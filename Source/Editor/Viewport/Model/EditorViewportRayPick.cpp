@@ -11,6 +11,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 
+#include "Dev/Engine/Data/Reflection/ReflectedField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -38,6 +39,8 @@ namespace sw::editor
 {
     namespace
     {
+        const ReflectedField<AnimationCrowd, float64> kCrowdClock{ "_clock" };
+
         struct EditorViewportRayPickInternal
         {
             /** @brief float3 의 축 성분입니다(0 · 1 · 2 = X · Y · Z). */
@@ -385,7 +388,7 @@ namespace sw::editor
 
         PickResult best{};
         best._distance                     = MathUtil::kMaxFloat;
-        const float64 vertexAnimationClock = pManager->getSubsystem<AnimationSubsystem>().getCrowd().getClock(); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
+        const float64 vertexAnimationClock = kCrowdClock.read( pManager->getSubsystem<AnimationSubsystem>().getCrowd() ); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
 
         pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {

@@ -233,9 +233,11 @@ namespace sw
      * @class AnimationCrowd
      * @brief 묶음, VAT 메시 캐시와 군중 시계입니다. `AnimationSubsystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
      */
+    REFLECT( DevReflect )
     class SW_API AnimationCrowd
     {
     public:
+        REFLECT_BODY( DevReflect );
         AnimationCrowd();
         ~AnimationCrowd();
         AnimationCrowd( const AnimationCrowd& )            = delete;
@@ -285,8 +287,6 @@ namespace sw
         shared_ptr<Mesh> getOrCreateVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
                                                          bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath );
 
-        /** @brief 군중 시계(초)입니다. 셰이더로는 접어 보낸다(`getShaderClock`). */
-        float64 getClock() const { return _clock; }
         /**
          * @brief 셰이더로 보내는 VAT 시계(초)입니다 — 군중 시계를 @p rolloverSeconds 주기로 접은 값입니다(`Duration::wrap`, 감사 C-12).
          * @details 렌더 스냅샷(`GPUSceneSnapshot::_vertexAnimationTime`)과 유닛의 VAT 오프셋(`SkeletalMeshComponent`)이 같은 이 값으로 잰다 — 한쪽만 접으면 둘의 합이 클립 시각이 아니다.
@@ -340,8 +340,9 @@ namespace sw
         vector<AnimationCrowdBucket*>                                 _listScratchEvaluate;
         unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _mapVertexAnimation;
         TaskGroupHandle                                               _vertexAnimationTaskGroup; ///< VAT 읽기 · 베이크 태스크
-        float64                                                       _clock;
-        uint32                                                        _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)
-        uint32                                                        _evaluatedBucketCount;
+        PROPERTY( NoSave )
+        float64 _clock;      ///< 군중 시계(초). 셰이더로는 접어 보낸다(`getShaderClock`)
+        uint32  _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)
+        uint32  _evaluatedBucketCount;
     };
 } // namespace sw

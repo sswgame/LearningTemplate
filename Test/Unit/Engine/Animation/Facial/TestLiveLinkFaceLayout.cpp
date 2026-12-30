@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringBuilder.h"
 
@@ -193,11 +194,11 @@ SW_TEST_CASE( LiveLinkFaceTest, LayoutRejectsBadChannels )
     LiveLinkFaceLayout layout{};
     SW_EXPECT_TRUE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"><_listChannel><item>A</item><item>B</item></_listChannel></LiveLinkFaceLayout>", "good" ) );
     SW_EXPECT_EQUAL( 6, layout._packetVersion );
-    SW_EXPECT_TRUE( layout.findChannelIndex( hashed_string{ "B" } ) == 1u );
-    SW_EXPECT_FALSE( layout.findChannelIndex( hashed_string{ "C" } ).has_value() );
+    const vector<hashed_string> listGoodChannel{ hashed_string{ "A" }, hashed_string{ "B" } };
+    SW_EXPECT_TRUE( layout._listChannel == listGoodChannel );
 
     SW_EXPECT_FALSE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"><_listChannel><item>A</item><item>A</item></_listChannel></LiveLinkFaceLayout>", "duplicate" ) );
-    SW_EXPECT_TRUE( layout.findChannelIndex( hashed_string{ "B" } ) == 1u ); // 진 다시 읽기는 앞 표를 지킨다
+    SW_EXPECT_TRUE( layout._listChannel == listGoodChannel ); // 진 다시 읽기는 앞 표를 지킨다
     SW_EXPECT_FALSE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"/>", "empty" ) );
 }
 
@@ -223,11 +224,11 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingHoldsItsLayout )
     };
     LiveLinkFaceMapping mapping{};
     SW_REQUIRE_TRUE( mapping.loadFromDetachedText( makeMapping( "JawOpen" ), "known channel" ) );
-    SW_EXPECT_TRUE( mapping.getLayout().findChannelIndex( hashed_string{ "JawOpen" } ).has_value() );
+    SW_EXPECT_TRUE( VectorUtil::contains( mapping.getLayout()._listChannel, hashed_string{ "JawOpen" } ) );
 
     SW_EXPECT_LOG( "LiveLinkFace.LiveLinkFaceMapping3" );
     SW_EXPECT_FALSE( mapping.loadFromDetachedText( makeMapping( "NoSuchChannel" ), "unknown channel" ) );
-    SW_EXPECT_TRUE( mapping.getLayout().findChannelIndex( hashed_string{ "JawOpen" } ).has_value() ); // 진 다시 읽기는 앞 연결 표와 배치 표를 지킨다
+    SW_EXPECT_TRUE( VectorUtil::contains( mapping.getLayout()._listChannel, hashed_string{ "JawOpen" } ) ); // 진 다시 읽기는 앞 연결 표와 배치 표를 지킨다
 }
 
 SW_TEST_FILE_END()

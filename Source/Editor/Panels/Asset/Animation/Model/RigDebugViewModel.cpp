@@ -7,6 +7,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/ReflectedField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
@@ -31,6 +32,8 @@ namespace sw::editor
 {
     namespace
     {
+        const ReflectedField<RigInstance, SharedAssetRef<RigAsset>> kRigAsset{ "_asset" };
+
         struct RigDebugViewModelInternal
         {
             static constexpr float32 kMarkerRadius = 0.03f;
@@ -229,7 +232,7 @@ namespace sw::editor
     {
         using Internal                              = RigDebugViewModelInternal;
         const SkeletalMeshComponent* const pUnit    = Internal::findUnit( modifier );
-        const IdentityToken                rigID    = instance.getAsset()->getContentID();
+        const IdentityToken                rigID    = kRigAsset.readReference( instance )->getContentID();
         const IdentityToken                boneID   = pUnit != nullptr ? pUnit->getSkeleton().getContentID() : IdentityToken{};
         const bool                         bRigSame = rigID == _listRigContentID && boneID == _listSkeletonID;
         if ( bRigSame && _listAttributeNode == _selectedNode )

@@ -209,7 +209,7 @@ namespace sw
             /**
              * @class Builder
              * @brief 유닛과 의존 간선으로 성분을 짓습니다. 위상 정렬(Kahn)한 뒤 같은 간선으로 유닛을 성분으로 묶고(union-find) 성분마다 위상 순서대로 놓습니다.
-             * @details 짓는 데만 쓰는 버퍼를 여기 두고 재사용한다. 프레임마다 채우는 활성 목록(`AnimationSubsystem::getActiveComponents`)은 이 버퍼를 들지 않는다.
+             * @details 짓는 데만 쓰는 버퍼를 여기 두고 재사용한다. 프레임마다 채우는 활성 목록(`AnimationSubsystem::_componentActive`)은 이 버퍼를 들지 않는다.
              */
             class SW_API Builder
             {
@@ -297,9 +297,11 @@ namespace sw
          * @class LODBudget
          * @brief LOD 클라이언트의 등록 · 판정(가시성, 화면 크기, 주기, 본 LOD) · 예산 배분 · 적용을 맡습니다. 뷰는 시스템이 넘깁니다(`AnimationSubsystem::setLODViews`).
          */
+        REFLECT( DevReflect )
         class SW_API LODBudget
         {
         public:
+            REFLECT_BODY( DevReflect );
             /** @brief 그림자를 드리우는 점광 · 스포트 하나의 닿는 범위입니다(화면 밖 유닛의 그림자가 화면에 닿는지 판정). */
             struct ShadowLight
             {
@@ -319,8 +321,6 @@ namespace sw
             [[nodiscard]] Subscription registerClient( IAnimationLODClient* pClient );
             /** @brief @p views 로 판정해 클라이언트에 알립니다. @p bViewsSet 이 거짓이면(뷰를 받은 적이 없다) LOD 가 꺼진 것으로 보고 지난 판정만 한 번 되돌립니다. */
             void update( GameObjectManager& manager, const LODViewSet& views, bool bViewsSet );
-            /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
-            float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
 
         private:
             /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
@@ -334,9 +334,10 @@ namespace sw
             vector<AnimationBudgetItem>      _listScratchBudgetItem;  ///< 예산 배분 입력(재사용)
             vector<ShadowLight>              _listScratchShadowLight; ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
             AnimationLODSettings             _settings;
-            float32                          _expectedEvaluationMicroseconds;
-            AsyncLoadState                   _settingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
-            uint8                            _bApplied;      ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
+            PROPERTY( NoSave )
+            float32        _expectedEvaluationMicroseconds; ///< 지난 판정에서 예산 배분 뒤의 예상 비용(개발 HUD 가 읽는다)
+            AsyncLoadState _settingsState;                  ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
+            uint8          _bApplied;                       ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
 
         private:
             /** @brief 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
@@ -397,10 +398,6 @@ namespace sw
          */
         void setPendingLODView( const LODView& view );
         void clearPendingLODView();
-        /** @brief 지난 평가에서 실제로 포즈를 만든 유닛 수입니다. */
-        uint32 getPoseEvaluatedMeshCount() const { return _poseEvaluatedMeshCount; }
-        /** @brief 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합입니다(본 LOD 가 뺀 본은 세지 않는다 — 감시 값 `Animation.EvaluatedBones`). */
-        uint32 getPoseEvaluatedBoneCount() const { return _poseEvaluatedBoneCount; }
 
         // --- 군중 공유 (AnimationCrowd.h) ---
         /** @brief 군중(묶음, VAT 캐시, 시계)을 반환합니다. */
@@ -413,25 +410,14 @@ namespace sw
         uint32 getSkeletalMeshCount() const { return _skeletalMeshList.getCount(); }
         /** @brief 등록된 유닛 전부입니다(등록 순서이고 평가 순서는 아닙니다). 성분은 다음 평가 때 고쳐지므로 "지금 있는 유닛"은 이 함수로 봅니다. */
         const vector<SkeletalMeshComponent*>& getSkeletalMeshes() const { return _skeletalMeshList.getItems(); }
-        /** @brief 지난 평가에서 일한(쉬지 않은) 유닛만 성분별로 모은 것입니다. 일하는 유닛이 없는 성분은 빠집니다. */
-        const ComponentPartition& getActiveComponents() const { return _componentActive; }
-        /** @brief 평가한 프레임 수입니다. */
-        uint64 getFrameIndex() const { return _frameIndex; }
         /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`TickSchedule::isOnFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
         uint64 getUpdateFrame() const { return _updateFrame; }
         /** @brief 갱신 주기의 위상을 등록한 순서로 하나 냅니다 — 같은 주기의 유닛이 프레임마다 고르게 나뉘고, 같은 씬이면 늘 같은 값이다(핸들 번호는 앞서 돈 씬에 달렸다). */
         uint32 takeUpdatePhase() { return _nextUpdatePhase++; }
         /** @brief 이 씬의 유닛이 함께 쓰는 본 LOD 마스크 캐시입니다. */
         SkeletonBoneLODMaskCache& getBoneLODMaskCache() { return *_pBoneLODMaskCache; }
-        /** @brief 지난 프레임에 일한(쉬지 않은) 유닛 수를 반환합니다. */
-        uint32 getActiveMeshCount() const { return _activeMeshCount; }
-        // --- 프레임 관찰자(AnimationFrameHook.h — 개발 도구가 스스로 등록하고, 배포본에는 없다) ---
-        /** @brief 이름이 @p name 인 관찰자입니다. 없으면(배포본 · 등록 없음) nullptr 입니다. */
-        [[nodiscard]] IAnimationFrameHook* findFrameHook( string_view name ) const;
         /** @brief 관찰자가 평가를 대신하는 중이면 true 입니다(되감기 — 스스로 시간을 흘리는 컴포넌트가 멈춘다). */
         [[nodiscard]] bool isEvaluationReplaced() const;
-        /** @brief 이 시스템이 붙은 매니저입니다. 관찰자(개발 도구)가 같은 씬의 컴포넌트(스프라이트 애니메이터)를 직접 돌 때 씁니다. */
-        [[nodiscard]] GameObjectManager& getObjectManager() const { return *_pManager; }
 
     private:
         /**
@@ -483,30 +469,38 @@ namespace sw
         MeshList                                    _skeletalMeshList;
         unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval; ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
         ComponentPartition                          _componentAll;           ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
-        ComponentPartition                          _componentActive;        ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
-        vector<uint8>                               _listScratchActive;      ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
-        vector<uint8>                               _listScratchFinish;      ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
-        unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;      ///< 유닛이 함께 쓰는 본 LOD 마스크
-        ComponentPartition::Builder                 _componentBuilder;
-        vector<DependencyEdge>                      _listScratchEdge; ///< 성분을 지을 때 모은 의존 간선이다(재사용)
-        GroupSync                                   _groupSync;
-        LODBudget                                   _lodBudget;
+        // `PROPERTY( NoSave )` 가 붙은 칸은 개발 도구(되감기 기록 · 감시 값)가 `ReflectedField` 로 읽는다
         PROPERTY( NoSave )
-        LODViewSet                              _lodViews; ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
-        AnimationCrowd                          _crowd;
+        ComponentPartition                   _componentActive;   ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
+        vector<uint8>                        _listScratchActive; ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
+        vector<uint8>                        _listScratchFinish; ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
+        unique_ptr<SkeletonBoneLODMaskCache> _pBoneLODMaskCache; ///< 유닛이 함께 쓰는 본 LOD 마스크
+        ComponentPartition::Builder          _componentBuilder;
+        vector<DependencyEdge>               _listScratchEdge; ///< 성분을 지을 때 모은 의존 간선이다(재사용)
+        GroupSync                            _groupSync;
+        LODBudget                            _lodBudget;
+        PROPERTY( NoSave )
+        LODViewSet     _lodViews; ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
+        AnimationCrowd _crowd;
+        PROPERTY( NoSave )
         vector<unique_ptr<IAnimationFrameHook>> _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
-        GameObjectManager*                      _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
-        uint64                                  _frameIndex;
-        uint64                                  _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
-        uint32                                  _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
-        float32                                 _deltaSeconds;
-        uint32                                  _activeMeshCount;
-        uint32                                  _poseEvaluatedMeshCount;
-        uint32                                  _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
-        uint32                                  _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
-        uint8                                   _bOrderDirty;
-        uint8                                   _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        AsyncLoadState                          _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
-        uint8                                   _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
+        PROPERTY( NoSave )
+        GameObjectManager* _pManager; ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
+        PROPERTY( NoSave )
+        uint64  _frameIndex;      ///< 평가한 프레임 수
+        uint64  _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
+        uint32  _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
+        float32 _deltaSeconds;
+        PROPERTY( NoSave )
+        uint32 _activeMeshCount; ///< 지난 프레임에 일한(쉬지 않은) 유닛 수
+        PROPERTY( NoSave )
+        uint32 _poseEvaluatedMeshCount; ///< 지난 평가에서 실제로 포즈를 만든 유닛 수
+        PROPERTY( NoSave )
+        uint32         _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
+        uint32         _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
+        uint8          _bOrderDirty;
+        uint8          _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
+        AsyncLoadState _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
+        uint8          _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
     };
 } // namespace sw

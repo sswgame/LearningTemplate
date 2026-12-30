@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/ReflectedField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
@@ -40,6 +41,11 @@ namespace sw
 {
     namespace
     {
+        const ReflectedField<AnimationSubsystem, uint32>             kActiveMeshCount{ "_activeMeshCount" };
+        const ReflectedField<AnimationSubsystem, uint32>             kPoseEvaluatedMeshCount{ "_poseEvaluatedMeshCount" };
+        const ReflectedField<AnimationSubsystem, uint32>             kPoseEvaluatedBoneCount{ "_poseEvaluatedBoneCount" };
+        const ReflectedField<AnimationSubsystem::LODBudget, float32> kExpectedEvaluationMicroseconds{ "_expectedEvaluationMicroseconds" };
+
         struct AnimationWatchesInternal
         {
             /** @brief HUD 섹션 순서 — 물리(50) 바로 아래다. */
@@ -191,7 +197,7 @@ namespace sw
                 }
                 writer.addLineFormat( "crowd buckets", "%# (%# evaluated, %# visible members)", static_cast<uint32>( animation.getCrowd().getBuckets().size() ), animation.getCrowd().getEvaluatedBucketCount(),
                                       visibleMemberCount );
-                writer.addLineFormat( "expected evaluation", "%.0f us", static_cast<float64>( animation.getLODBudget().getExpectedEvaluationMicroseconds() ) );
+                writer.addLineFormat( "expected evaluation", "%.0f us", static_cast<float64>( kExpectedEvaluationMicroseconds.read( animation.getLODBudget() ) ) );
             }
         };
     } // namespace
@@ -203,9 +209,9 @@ namespace sw
                          &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::Solo>, DrawnFrame );
     SW_AUTOMATION_WATCH( animationCrowdVertexAnimationMeshes, "Animation.CrowdVertexAnimationMeshes", "Units drawn with vertex animation last frame (very far crowd skeletalMeshes)",
                          &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::VertexAnimation>, DrawnFrame );
-    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>, Simulation );
+    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AutomationWatchUtil::tryGetSceneSubsystemField<&kActiveMeshCount>, Simulation );
     SW_AUTOMATION_WATCH( animationPoseEvaluatedUnits, "Animation.PoseEvaluatedSkeletalMeshes", "Skeletal skeletalMeshes that built their own pose last frame (crowd-shared skeletalMeshes do not)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedMeshCount>, DrawnFrame );
+                         &AutomationWatchUtil::tryGetSceneSubsystemField<&kPoseEvaluatedMeshCount>, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneAxis<&float3::_x>, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( animationBoneY, "Animation.BoneY", "World Y of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneAxis<&float3::_y>, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::tryGetMorphWeight, true, true, Simulation );
@@ -213,7 +219,7 @@ namespace sw
     SW_DEV_COMMAND( FaceSpeak, "face.speak", "face.speak <object> <audio>", "Make a named object's face speak a voice asset", &AnimationWatchesInternal::runSpeak );
     SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::tryGetState, true, false, Simulation );
     SW_AUTOMATION_WATCH( animationEvaluatedBones, "Animation.EvaluatedBones", "Bones the skeletalMeshes that built their own pose evaluated last frame (bone LOD skips the rest)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedBoneCount>, DrawnFrame );
+                         &AutomationWatchUtil::tryGetSceneSubsystemField<&kPoseEvaluatedBoneCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getSkeletalMeshCount>, Simulation );
     SW_AUTOMATION_SCENE_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
                                "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",

@@ -26,7 +26,7 @@ namespace sw
     public:
         virtual ~IAnimationFrameHook() = default;
 
-        /** @brief 등록 이름입니다(`AnimationSubsystem::findFrameHook` 가 찾는다). */
+        /** @brief 등록 이름입니다(관찰자를 등록한 도구가 제 관찰자를 이 이름으로 찾는다). */
         [[nodiscard]] virtual const utf8* getHookName() const = 0;
         /** @brief 평가 앞입니다. 이번 프레임을 이 관찰자가 대신했으면(포즈를 스스로 걸었다) true — 시스템은 평가하지 않는다. */
         [[nodiscard]] virtual bool tryReplaceEvaluation( AnimationSubsystem& system ) = 0;

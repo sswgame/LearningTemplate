@@ -55,6 +55,7 @@
 #include "Engine/Data/Content/CookCodeDigest.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
@@ -901,7 +902,7 @@ namespace sw::editor
                 if ( writeAttachments( assetPaths, sideFolder, result ) == false )
                     return false;
                 const AbsolutePath skeletonPath = ModelImporter::makeImportedSkeletonPath( sideFolder, stem );
-                if ( result._skeleton.saveToFile( skeletonPath ) == false )
+                if ( ReflectedXMLFile::saveDesc( skeletonPath, result._skeleton ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", skeletonPath.c_str() );
                     return false;
@@ -1022,11 +1023,12 @@ namespace sw::editor
                         return false;
                     }
                     animationSet.setClip( imported._fileStem, ModelImporter::recordOutputIdentity( assetPaths, clipPath ) );
-                    inoutRawByteTotal += imported._stats._rawByteCount;
-                    inoutCompressedByteTotal += imported._stats._compressedByteCount;
+                    const AnimationCodecStats& stats = imported._stats;
+                    inoutRawByteTotal += stats._rawByteCount;
+                    inoutCompressedByteTotal += stats._compressedByteCount;
+                    const float32 ratio = stats._compressedByteCount > 0 ? static_cast<float32>( stats._rawByteCount ) / static_cast<float32>( stats._compressedByteCount ) : 0.0f;
                     SW_LOG_INFO_ID( "ModelImporter.ClipBytesXMax", "Clip '%#' (%#): %# s, %# -> %# bytes (x%#), max error %# mm", imported._clip.getName().c_str(), rule._animationCodec.c_str(),
-                                    imported._clip.getDuration().toSeconds(), imported._stats._rawByteCount, imported._stats._compressedByteCount, imported._stats.computeRatio(),
-                                    imported._stats._maxError * kMillimetersPerMeter );
+                                    imported._clip.getDuration().toSeconds(), stats._rawByteCount, stats._compressedByteCount, ratio, stats._maxError * kMillimetersPerMeter );
                 }
                 const AbsolutePath setPath = ModelImportUtil::makeSidePath( sideFolder, stem, AnimationSet::kExtension );
                 if ( FileUtil::writeFile( setPath, animationSet.saveToString() ).has_value() == false )

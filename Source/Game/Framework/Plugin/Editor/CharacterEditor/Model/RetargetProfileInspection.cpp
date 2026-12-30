@@ -6,6 +6,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Reflection/ReflectedField.h"
+
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -16,6 +18,8 @@ namespace sw::editor
 {
     namespace
     {
+        const ReflectedField<PoseRetargeter, float32> kHeightRatio{ "_heightRatio" };
+
         struct RetargetProfileInspectionInternal
         {
             /** @brief 레퍼런스 포즈에서 이름 사슬의 마디 길이 합(m)입니다. 모르는 본은 건너뜁니다(묶기가 이미 오류로 거른다). */
@@ -176,7 +180,7 @@ namespace sw::editor
         PoseRetargeter retargeter;
         if ( retargeter.initialize( profile, *pSourceSkeleton, *pTargetSkeleton, nullptr ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The profile does not bind to the two skeletons - see the log" } );
-        outInspection._heightRatio           = retargeter.getHeightRatio();
+        outInspection._heightRatio           = kHeightRatio.read( retargeter );
         outInspection._mappedTargetBoneCount = retargeter.getMappedBoneCount();
         outInspection._targetBoneCount       = pTargetSkeleton->getBoneCount();
         for ( const RetargetChain& chain : profile.getChains() )

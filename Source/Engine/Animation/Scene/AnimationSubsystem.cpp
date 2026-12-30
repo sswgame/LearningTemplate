@@ -999,16 +999,6 @@ namespace sw
         }
     }
 
-    IAnimationFrameHook* AnimationSubsystem::findFrameHook( string_view name ) const
-    {
-        for ( const unique_ptr<IAnimationFrameHook>& pHook : _listFrameHook )
-        {
-            if ( name == pHook->getHookName() )
-                return pHook.get();
-        }
-        return nullptr;
-    }
-
     bool AnimationSubsystem::isEvaluationReplaced() const
     {
         return ContainerUtil::containsIf( _listFrameHook, []( const unique_ptr<IAnimationFrameHook>& pHook )

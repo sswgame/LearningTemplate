@@ -66,8 +66,6 @@ namespace sw
          * @param pTargetReference 대상의 레퍼런스 덮어쓰기(본 비율을 건 포즈 등, 본 수 = 대상 본 수). nullptr 이면 대상 스켈레톤의 레퍼런스입니다.
          */
         [[nodiscard]] bool initialize( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, const Pose* pTargetReference );
-        /** @brief 골반 높이 비(대상 / 원본)입니다. */
-        float32 getHeightRatio() const { return _heightRatio; }
         /** @brief 짝지은 대상 본 수입니다(루트 · 골반 · 사슬 · 이름 테이블 · 같은 이름, 겹침 제외). 나머지 대상 본은 레퍼런스 그대로입니다. */
         uint32 getMappedBoneCount() const { return static_cast<uint32>( _listPair.size() ); }
 
@@ -123,14 +121,15 @@ namespace sw
         vector<int32>    _listSourceParent;
         vector<int32>    _listTargetParent;
         PROPERTY( NoSave )
-        Pose                    _targetReference;
-        RigPoseBuffer           _sourceBuffer;
-        RigPoseBuffer           _targetBuffer;
-        float3                  _sourceRootReference;
-        float3                  _targetRootReference;
-        float3                  _sourcePelvisReference;
-        float3                  _targetPelvisReference;
-        float32                 _heightRatio;
+        Pose          _targetReference;
+        RigPoseBuffer _sourceBuffer;
+        RigPoseBuffer _targetBuffer;
+        float3        _sourceRootReference;
+        float3        _targetRootReference;
+        float3        _sourcePelvisReference;
+        float3        _targetPelvisReference;
+        PROPERTY( NoSave )
+        float32                 _heightRatio; ///< 골반 높이 비(대상 / 원본)
         uint32                  _sourceRoot;
         uint32                  _targetRoot;
         uint32                  _sourcePelvis;

@@ -44,8 +44,6 @@ namespace sw
 
         /** @brief 채널이 있고, 이름이 비지 않고 겹치지 않는지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
-        /** @brief 채널 번호입니다. 없으면 비어 있습니다. */
-        optional<uint32> findChannelIndex( const hashed_string& channel ) const;
     };
 
     /** @struct LiveLinkFaceChannelWeight @brief 표정 하나에 더하는 패킷 채널 하나와 그 배율입니다. */

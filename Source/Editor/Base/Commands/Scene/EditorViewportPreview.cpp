@@ -7,6 +7,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Dev/Engine/Data/Reflection/ReflectedField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
@@ -35,6 +36,8 @@ namespace sw::editor
 {
     namespace
     {
+        const ReflectedField<SpriteAnimatorComponent, AssetRef<AnimationGraphAsset>> kAnimationGraphPath{ "_animationGraphPath" };
+
         struct EditorViewportPreviewInternal
         {
             static bool matchesAnimationGraphPath( const SpriteAnimatorComponent* pAnimator, string_view graphPath )
@@ -43,7 +46,7 @@ namespace sw::editor
                     return false;
                 if ( graphPath.empty() )
                     return true;
-                const string& animatorPath = pAnimator->getAnimationGraphPath();
+                const string& animatorPath = kAnimationGraphPath.readReference( *pAnimator ).path();
                 if ( animatorPath.empty() )
                     return true;
                 return PathUtil::isSameAssetID( animatorPath, graphPath ); // 둘 다 에셋 id 다

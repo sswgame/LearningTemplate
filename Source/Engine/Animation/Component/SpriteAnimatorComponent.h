@@ -81,8 +81,6 @@ namespace sw
         FUNCTION( Category = "Playback", DisplayName = "Resume", CallInEditor )
         void resume();
 
-        const string& getAnimationGraphPath() const { return _animationGraphPath.path(); }
-
         bool isPlaying() const;
         /**
          * @brief 알림을 받는 쪽을 등록합니다(소유하지 않으며, nullptr 이면 해제합니다). 틱(워커)마다 지나간 구간 알림을 넘깁니다(`AnimationNotifyFrame::_bFromTick`).
