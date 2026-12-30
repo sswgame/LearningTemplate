@@ -2042,12 +2042,9 @@ namespace sw
 
     Scene::AssemblySnapshot Scene::captureAssembly() const
     {
-        AssemblySnapshot snapshot{};
-        snapshot._assembly    = _assembly;
-        snapshot._dataLayers  = _objectManager->getSubsystem<SceneDataLayerSubsystem>().captureState();
-        snapshot._subLevels   = _objectManager->getSubsystem<SceneSubLevelSubsystem>().captureState();
-        snapshot._worldOrigin = getWorldOrigin();
-        return snapshot;
+        // 만든 뒤 대입하지 않는다 - 레이어 표는 대입하면 제 개정 번호를 세어, 찍은 표의 번호가 원본과 달라진다.
+        return AssemblySnapshot{ _assembly, _objectManager->getSubsystem<SceneDataLayerSubsystem>().captureState(), _objectManager->getSubsystem<SceneSubLevelSubsystem>().captureState(),
+                                 getWorldOrigin() };
     }
 
     void Scene::restoreAssembly( AssemblySnapshot snapshot )

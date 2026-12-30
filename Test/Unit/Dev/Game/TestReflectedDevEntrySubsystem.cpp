@@ -231,8 +231,15 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, LocalStoreWatchesFollowTheWallCloc
 {
     const TypeInfo* const pType = SaveGameSubsystem::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
+    // 도구만 읽는 감시 값은 Dev 의 짝 클래스가, 게임도 읽는 것(`Save.Blocked`)은 대상 형식이 든다.
+    vector<const TypeInfo*> listType;
+    DevEntryExtensionRegistration::collectExtensionTypes( *pType, listType );
+    listType.push_back( pType );
     vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
-    ReflectedDevEntrySubsystemTestAccess::collectEntries( *pType, false, listEntry );
+    for ( const TypeInfo* const pEntryType : listType )
+    {
+        ReflectedDevEntrySubsystemTestAccess::collectEntries( *pEntryType, false, listEntry );
+    }
     uint32 wallWatchCount = 0;
     for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
     {
