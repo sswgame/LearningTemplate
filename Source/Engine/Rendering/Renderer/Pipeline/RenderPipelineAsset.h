@@ -302,6 +302,16 @@ namespace sw
         const RenderGraphPassDesc* findSlotPass( const PassSlot& slot, const utf8* pWhat ) const;
         /** @brief `_desc` 의 패스 목록으로 조회 표를 짓습니다. 서술이 바뀌는 자리(`validate` · `replaceDesc`)가 부른다. */
         void rebuildPassSlots();
+
+        // 규칙 검사 단계(RenderPipelineAssetRules.cpp)입니다. `validate` 가 해석 사이사이에 이 차례로 부르고, 저마다 찾은 문제를 오류 로그로 남기고 그 수를 돌려준다.
+        /** @brief 0) 패스가 적은 종류 이름이 종류 표에 있는지 봅니다. 하나라도 없으면 `validate` 가 뒤 단계를 돌리지 않는다. */
+        [[nodiscard]] uint32 validatePassTypesKnown( string_view sourcePath ) const;
+        /** @brief 1) 패스 해석 앞의 규칙입니다 — 첨부 · 셰이딩 방식 · 패스 이름 · 종류 · 퍼뮤테이션. */
+        [[nodiscard]] uint32 validateDeclarations( string_view sourcePath );
+        /** @brief 2 ~ 3) 패스 해석 값(`_resolved*`)을 읽는 규칙입니다. */
+        [[nodiscard]] uint32 validateResolvedPasses( string_view sourcePath );
+        /** @brief 4) 뷰 그래프 · 프레임 그래프를 서술만으로 한 번 컴파일해 봅니다. 앞 단계의 문제가 없을 때만 부른다. */
+        [[nodiscard]] uint32 validateGraphsCompile( string_view sourcePath ) const;
         /** @brief 2-0a) 뷰 패스 종류 · 톤맵하는 패스가 한 번인지 봅니다. 첫 패스 번호는 조회 표가 쥔 것을 쓴다(`validate` 가 표를 먼저 짓는다). 문제 수를 돌려줍니다. */
         [[nodiscard]] uint32 validatePassTypesUnique( string_view sourcePath ) const;
 

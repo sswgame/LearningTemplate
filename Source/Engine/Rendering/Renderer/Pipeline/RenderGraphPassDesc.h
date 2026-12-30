@@ -284,6 +284,8 @@ namespace sw
 
         /** @brief 기록을 두는 첨부(`_history` 가 None 이 아님)면 true 입니다. */
         [[nodiscard]] bool hasHistory() const { return _history != RenderHistoryBlend::None; }
+        /** @brief 깊이 형식 첨부면 true 입니다. */
+        [[nodiscard]] bool isDepth() const;
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
         /** @brief 멀티샘플 첨부(`_sampleCount` 가 1 보다 큼)면 true 입니다. 셰이더 읽기 · 기록 · 나눠 쓰기를 받지 않는다. */
@@ -608,6 +610,9 @@ namespace sw
 
         /** @brief 이 패스가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. 여는 첨부는 입력에 적혀 있어도 차례 선언일 뿐 셰이더가 읽지 못한다(`FrameRecorder::registerDeclaredInputs`). */
         [[nodiscard]] bool usesAttachmentAsTarget( const hashed_string& name ) const;
+
+        /** @brief 이 패스가 첨부로 여는 이름을 @p outListAttachment 에 새로 채웁니다 — 컬러 출력(선언 차례) 뒤에 깊이. 렌더 패스 하나의 첨부 집합이다. */
+        void collectOpenedAttachments( vector<hashed_string>& outListAttachment ) const;
 
         /** @brief 선언한 입력(`_listResolvedInput`) 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
         [[nodiscard]] const ResolvedAttachment* findInputByRole( EngineTextureRole role ) const;

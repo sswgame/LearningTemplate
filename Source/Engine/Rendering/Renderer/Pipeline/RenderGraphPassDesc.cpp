@@ -39,6 +39,11 @@ namespace sw
         return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp, static_cast<uint8>( _sampleCount ) };
     }
 
+    bool RenderPassAttachment::isDepth() const
+    {
+        return RHIFormatInfo::isDepth( _format );
+    }
+
     RenderGraphPassDesc::RenderGraphPassDesc()
         : _bTemporalJitter{ SW_FALSE }
         , _bSuspendRenderPass{ SW_FALSE }
@@ -59,6 +64,18 @@ namespace sw
         return name.empty() == false && ( VectorUtil::contains( _listOutput, name ) || _depthAttachment == name );
     }
 
+    void RenderGraphPassDesc::collectOpenedAttachments( vector<hashed_string>& outListAttachment ) const
+    {
+        outListAttachment.clear();
+        for ( const hashed_string& output : _listOutput )
+        {
+            if ( output != _depthAttachment )
+                outListAttachment.push_back( output );
+        }
+        if ( _depthAttachment.empty() == false )
+            outListAttachment.push_back( _depthAttachment );
+    }
+
     uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const
     {
         if ( _listOutput.empty() )
@@ -72,7 +89,7 @@ namespace sw
             // 스왑체인은 대상마다 형식이 달라 Unknown 으로 둔다. 선언하지 않은 이름 · 깊이 첨부는 컬러 칸이 아니다.
             const bool                        bSwapchain  = outName == RenderGraphPassDesc::getSwapchainOutputName();
             const RenderPassAttachment* const pAttachment = bSwapchain ? nullptr : VectorUtil::findBy<&RenderPassAttachment::_name>( listAttachment, outName );
-            const bool                        bColor      = pAttachment != nullptr && RHIFormatInfo::isDepth( pAttachment->_format ) == false;
+            const bool                        bColor      = pAttachment != nullptr && pAttachment->isDepth() == false;
             if ( bSwapchain == false && bColor == false )
                 continue;
             if ( pOutFormat != nullptr )
