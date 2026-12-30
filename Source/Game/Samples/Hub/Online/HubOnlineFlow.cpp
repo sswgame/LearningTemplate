@@ -28,6 +28,7 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerList.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
@@ -402,6 +403,7 @@ namespace sw
         , _pMatchSession{ make_unique<MatchSession>( *_pLobby, _sessionKick ) }
         , _pSocial{ make_unique<Social>() }
         , _pMailbox{ make_unique<Mailbox>() }
+        , _pServerList{ make_unique<ServerList>() }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
         , _selfMailSentCount{ 0 }
@@ -463,7 +465,8 @@ namespace sw
             _sessionKick.close();
         if ( netSession.getConnectedCount() == 0 )
             _sessionKick.clearRoster();
-        _pMatchSession->updateHubLoss( session, instance ); // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
+        _pMatchSession->updateHubLoss( session, instance );                // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
+        _pServerList->initialize( session.find<ServerDirectoryClient>() ); // 목록 요청은 로그인 없이 낸다
         if ( pAccount == nullptr )
             return;
         if ( _accountRevision != pAccount->getAccountRevision() )
@@ -710,6 +713,11 @@ namespace sw
     const FriendList& HubOnlineFlow::getFriends() const
     {
         return _pSocial->getFriends();
+    }
+
+    ServerList& HubOnlineFlow::getServerList()
+    {
+        return *_pServerList;
     }
 
     void HubOnlineFlow::requestFriend( OnlineSessionSubsystem& session, string_view displayName )

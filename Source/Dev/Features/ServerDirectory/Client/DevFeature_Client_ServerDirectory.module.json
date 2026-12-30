@@ -1,0 +1,22 @@
+{
+  "_name": "DevFeature_Client_ServerDirectory",
+  "_type": "DevFeature",
+  "_description": "키트 Game_Client_ServerDirectory 의 개발 몫 — 게임의 서버 목록 모델에 서버 고르기 화면을 여는 개발 명령과 고른 서버 감시 값. 배포 구성은 짓지 않는다",
+  "_listDependency": [
+    {
+      "_name": "GameFramework"
+    },
+    {
+      "_name": "Game_ServerDirectory"
+    },
+    {
+      "_name": "Game_Client_ServerDirectory"
+    }
+  ],
+  "_listConfiguration": [
+    "Dev"
+  ],
+  "_listTarget": [
+    "Client"
+  ]
+}

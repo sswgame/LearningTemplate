@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   표식(핑) — 무대 maps/gameplay/inventory_rules_demo 의 Player(MarkComponent: 수명 3 초, 최대 2 개, 도배 간격 0.2 초).
-  ⑴ 앞에 적 표식을 세운다, ⑵ 상한을 넘으면 오래된 것을 거둔다, ⑶ 같은 자리의 같은 종류를 다시 누르면 거둔다, ⑷ 수명이 지나면 사라진다.
+  ⑴ 앞에 적 표식을 세운다, ⑵ 상한을 넘으면 오래된 것을 거둔다, ⑶ 같은 자리의 같은 종류를 다시 누르면 거둔다, ⑷ 수명이 지나면 사라진다,
+  ⑸ 적 태그는 대상을 따라간다, ⑹ 핑 휠에서 고른 종류의 표식이 선다.
   실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.gameplay.mark" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -36,5 +37,15 @@
 	<WaitUntil watch="Mark.NewestX" target="Player" atLeast="2.5" timeoutFrames="30"/>
 	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
 	<Expect watch="Mark.Outlined" target="Player" equals="0"/>
+
+	<!-- ⑹ 핑 휠(Mark.Wheel)을 열고 오른쪽 스틱으로 둘째 칸(Danger)을 골라 확인한다. -->
+	<Tap slot="Gamepad.RightShoulder" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" timeoutFrames="30"/>
+	<GamepadAxis axis="2" value="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Wheel1" timeoutFrames="10"/>
+	<GamepadAxis axis="2" value="0"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<Expect watch="Mark.Types" target="Player" is="Danger"/>
 	<Pass/>
 </Scenario>

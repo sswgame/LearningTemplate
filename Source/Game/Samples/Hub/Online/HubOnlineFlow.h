@@ -35,6 +35,7 @@ namespace sw
     class HubGuildModel;
     class OfferCatalog;
     class OnlineSessionSubsystem;
+    class ServerList;
     struct NetAddress;
 
     enum class MailboxMailType : uint8;
@@ -83,6 +84,8 @@ namespace sw
         /** @brief 친구 목록 모델입니다 — 게임이 게임 범위에 걸어 친구 화면(`social.friendlist`)이 빌린다. 세션의 친구 클라이언트가 서면 `update` 가 붙인다. */
         FriendList&       getFriends();
         const FriendList& getFriends() const;
+        /** @brief 서버 목록 모델입니다 — 게임 범위에 걸어 서버 고르기 화면(`serverdirectory.browser`)이 빌린다. `update` 가 서버 디렉터리 클라이언트를 붙인다. */
+        ServerList& getServerList();
         /** @brief 표시 이름 @p displayName 에게 친구를 신청합니다. 이름은 서버가 찾는다 — 없으면 거절(`getSocialRefusedCount`). */
         void requestFriend( OnlineSessionSubsystem& session, string_view displayName );
         /** @brief 받은 친구 신청을 모두 받습니다. */
@@ -229,6 +232,7 @@ namespace sw
         unique_ptr<MatchSession>                _pMatchSession;   ///< 매치 세션의 걸음(`_pLobby` · `_sessionKick` 을 빌린다)
         unique_ptr<Social>                      _pSocial;         ///< 친구 · 길드 · 거래
         unique_ptr<Mailbox>                     _pMailbox;        ///< 우편 · 소포 · 창고
+        unique_ptr<ServerList>                  _pServerList;     ///< 서버 목록 화면의 모델
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
         int32                                   _selfMailSentCount;
