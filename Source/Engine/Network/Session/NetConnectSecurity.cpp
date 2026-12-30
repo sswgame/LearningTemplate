@@ -66,7 +66,7 @@ namespace sw
         return _pAuthenticator != nullptr;
     }
 
-    bool NetConnectSecurity::tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID )
+    NetAuthenticationResult NetConnectSecurity::authenticate( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID )
     {
         const ScopedDeferredLog deferredLog;
         scoped_lock<mutex>      lock{ _mutex };
@@ -76,8 +76,8 @@ namespace sw
             const uint64 count = _refusedWhileUnbound.fetch_add( 1, std::memory_order_relaxed ) + 1;
             if ( ( count & ( count - 1 ) ) == 0 )
                 SW_LOG_WARNING_ID( "NetConnectSecurity.GameConnectRefusedNo", "Game connect refused - no authenticator is bound yet (%# so far)", count );
-            return false;
+            return NetAuthenticationResult::Rejected;
         }
-        return _pAuthenticator->tryGetSessionSecret( pToken, tokenSize, outSecret, outPrincipalID );
+        return _pAuthenticator->authenticate( pToken, tokenSize, outSecret, outPrincipalID );
     }
 } // namespace sw

@@ -40,7 +40,7 @@ namespace
     class UnknownTokenAuthenticator final : public INetConnectAuthenticator
     {
     public:
-        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override { return false; }
+        NetAuthenticationResult authenticate( const uint8*, int32, NetSessionSecret&, uint64& ) override { return NetAuthenticationResult::Rejected; }
     };
 } // namespace
 

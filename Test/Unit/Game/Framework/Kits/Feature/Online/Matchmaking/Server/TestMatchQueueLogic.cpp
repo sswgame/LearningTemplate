@@ -1090,8 +1090,8 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
     agent.shutdown();
 }
 
-/** @brief [MatchQueueLogicTest] 명단에 없는 계정이 접속을 시도하면 게임 서버가 1 초 주기를 기다리지 않고 다음 틱에 목록을 읽는다 — 버스를 잃은 첫 접속의 재시도가 바로 받아들여진다(감사 O-6) */
-SW_TEST_CASE( MatchQueueLogicTest, RefusedConnectReadsMatchListAtOnce )
+/** @brief [MatchQueueLogicTest] 명단에 없는 계정이 접속하면 게임 서버는 답을 미루고, 1 초 주기를 기다리지 않고 다음 틱에 목록을 읽어 정한다 — 버스를 잃은 첫 접속이 거절 없이 받아들여진다(감사 O-6) */
+SW_TEST_CASE( MatchQueueLogicTest, UnknownConnectWaitsForTheMatchList )
 {
     SoloWorld world; // 버스가 없다 — 배정 버스 메시지를 잃은 것과 같다
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
@@ -1106,10 +1106,13 @@ SW_TEST_CASE( MatchQueueLogicTest, RefusedConnectReadsMatchListAtOnce )
     world._server.update( kNow + Duration::fromMilliseconds( 1 ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), world._server.takeNotifications().size() );
 
-    SW_EXPECT_FALSE( agent.isAccepted( kAlice ) ); // 첫 시도는 거절된다
+    SW_EXPECT_TRUE( agent.evaluateAdmission( kAlice ) == NetAuthenticationResult::Pending );
+    SW_EXPECT_TRUE( agent.evaluateAdmission( kCarol ) == NetAuthenticationResult::Pending ); // 배정받지 않았는지 아직 모른다
     agent.update( kNow + Duration::fromMilliseconds( 2 ) );
     world._server.poll( kNow + Duration::fromMilliseconds( 2 ) );
-    SW_EXPECT_TRUE( agent.isAccepted( kAlice ) ); // 재시도는 주기(1 초)를 기다리지 않는다
+    SW_EXPECT_TRUE( agent.evaluateAdmission( kAlice ) == NetAuthenticationResult::Accepted ); // 주기(1 초)를 기다리지 않는다
+    SW_EXPECT_TRUE( agent.evaluateAdmission( kCarol ) == NetAuthenticationResult::Rejected ); // 다 읽어도 없다
+    SW_EXPECT_TRUE( agent.evaluateAdmission( kCarol ) == NetAuthenticationResult::Pending );  // 새 접속은 새로 읽고 정한다
     agent.shutdown();
 }
 

@@ -136,14 +136,15 @@ namespace sw
         _bLoaded    = SW_TRUE;
     }
 
-    bool ServerDirectoryLogic::MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
+    NetAuthenticationResult ServerDirectoryLogic::MaintenanceConnectAdmission::evaluateAdmission( AccountID accountID ) const
     {
         const UnixMilliseconds now = _now.load( std::memory_order_relaxed );
         scoped_lock<mutex>     lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
-            return false;
-        return ContainerUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceSpan& window )
-        { return window.isBlocking( _type, accountID, now ); } ) == false;
+            return NetAuthenticationResult::Rejected;
+        const bool bBlocked = ContainerUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceSpan& window )
+        { return window.isBlocking( _type, accountID, now ); } );
+        return bBlocked ? NetAuthenticationResult::Rejected : NetAuthenticationResult::Accepted;
     }
 
     bool ServerDirectoryLogic::MaintenanceConnectAdmission::isLoaded() const

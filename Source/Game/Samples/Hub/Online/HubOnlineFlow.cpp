@@ -213,7 +213,6 @@ namespace sw
             , _lastQueueResult{ MatchmakingResult::Ok }
             , _reconnectDeadline{}
             , _queueTicketID{ 0 }
-            , _matchRetryCount{ 0 }
             , _matchState{ HubMatchState::None }
             , _bHubTicket{ SW_FALSE }
             , _bReconnectHub{ SW_FALSE }
@@ -224,13 +223,13 @@ namespace sw
         [[nodiscard]] bool requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address );
         /** @brief 티켓이 왔습니다 — 씬의 링크를 떼고 티켓을 맡겨 둡니다(다음 `update` 가 연다). */
         void onGameTicket( const NetGameTicket& ticket );
-        /** @brief 티켓을 받지 못했습니다 — 허브를 떠나기 전이면 남고, 매치 접속을 다시 하던 중이면 허브로 돌아가고, 돌아오는 길이면 서버의 허브를 떠납니다. */
-        void onGameTicketRefused( OnlineSessionSubsystem& session );
+        /** @brief 티켓을 받지 못했습니다 — 매치 전이면 허브에 남고, 돌아오는 길이면 서버의 허브를 떠납니다. */
+        void onGameTicketRefused();
         /** @brief 맡겨 둔 티켓으로 기다리던 세션(매치 · 허브)을 엽니다. */
         void openTicketSession( OnlineSessionSubsystem& session );
         /** @brief 매칭 클라이언트의 배정 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
         void pollMatches( OnlineSessionSubsystem& session );
-        /** @brief 매치 서버에 붙었는지 봅니다 — 붙었으면 미니게임으로 들어가고, 거절당했으면 새 티켓으로 한도까지 다시 붙고, 그래도 붙지 못했으면 허브로 돌아갑니다. */
+        /** @brief 매치 서버에 붙었는지 봅니다 — 붙었으면 미니게임으로 들어가고, 붙지 못했으면 허브로 돌아갑니다. */
         void updateMatchConnect( OnlineSessionSubsystem& session );
         /** @brief 매치 미니게임에서 나왔는지 보고(판 도중 서버를 잃으면 나오게 하고) 허브 세션으로 돌아갑니다. */
         void updateMatchExit( OnlineSessionSubsystem& session );
@@ -254,8 +253,6 @@ namespace sw
         void failRoomMatch( const OnlineResult<MatchmakingLobbyReply>& result );
         /** @brief 배정된 매치로 옮기기 시작합니다 — 지금 허브를 적어 두고 매치 서버의 티켓을 청합니다. */
         void startMatch( OnlineSessionSubsystem& session );
-        /** @brief 배정된 매치 서버의 접속 티켓을 청합니다(답은 `update` 가 받는다). */
-        void requestMatchTicket( OnlineSessionSubsystem& session );
         /** @brief 떠나온 허브에 다시 붙을 수 있는지입니다 — 한도(`onlineHubReconnect`)가 있고, 티켓으로 붙었던 허브는 로그인과 허브 서버 이름이 있어야 새 티켓을 청한다. */
         [[nodiscard]] bool canReturnToHub( OnlineSessionSubsystem& session ) const;
         /** @brief 서버의 허브를 떠나기 시작합니다 — 링크를 먼저 떼고, 씬의 처리기가 내려간 다음 `update` 가 세션을 닫고 세션 전 자리로 보낸다. */
@@ -277,7 +274,6 @@ namespace sw
         MatchmakingServiceResult _lastQueueResult;
         MonotonicNanoseconds     _reconnectDeadline; ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
         uint64                   _queueTicketID;     ///< 기다리는 줄의 티켓(0 이면 응답 전이거나 줄에 없다)
-        int32                    _matchRetryCount;   ///< 배정된 매치 서버가 거절해 새 티켓을 청한 횟수. 0 보다 크면 허브 세션은 이미 닫혔다
         HubMatchState            _matchState;
         uint8                    _bHubTicket    : 1; ///< 떠나온 허브에 접속 티켓으로 붙어 있었다
         uint8                    _bReconnectHub : 1; ///< 잃은 허브에 다시 붙는다(`HubLost`)
@@ -498,7 +494,7 @@ namespace sw
             {
                 SW_LOG_WARNING_ID( "Hub.OnlineAccountFailed", "[Hub] online account call failed (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result._result ) );
                 if ( reply.isReplyOf<AccountIssueGameTicketMethod>() )
-                    _pMatchSession->onGameTicketRefused( session );
+                    _pMatchSession->onGameTicketRefused();
             }
             else if ( reply.isReplyOf<AccountLoginMethod>() )
             {
@@ -1152,14 +1148,8 @@ namespace sw
         const bool                 bInHub     = netSession.getRole() == NetSessionRole::Client;
         _hubAddress                           = bInHub ? netSession.getServerAddress() : NetAddress{}; // 혼자 하는 허브면 돌아갈 세션이 없다
         _bHubTicket                           = bInHub && netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
-        _matchRetryCount                      = 0;
-        requestMatchTicket( session );
-    }
-
-    void HubOnlineFlow::MatchSession::requestMatchTicket( OnlineSessionSubsystem& session )
-    {
-        _matchState = HubMatchState::MatchTicket;
-        (void)session.get<AccountClient>().issueGameTicket( ServiceKeyUtil::makeHex64( _assignment._serverID ) );
+        _matchState                           = HubMatchState::MatchTicket;
+        (void)session.get<AccountClient>().issueGameTicket( ServiceKeyUtil::makeHex64( _assignment._serverID ) ); // 답은 `update` 가 받는다
     }
 
     bool HubOnlineFlow::MatchSession::requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address )
@@ -1231,14 +1221,11 @@ namespace sw
         clearMatch(); // 허브로 돌아왔다
     }
 
-    void HubOnlineFlow::MatchSession::onGameTicketRefused( OnlineSessionSubsystem& session )
+    void HubOnlineFlow::MatchSession::onGameTicketRefused()
     {
         if ( _matchState == HubMatchState::MatchTicket )
         {
-            if ( _matchRetryCount == 0 )
-                clearMatch(); // 아직 허브를 떠나지 않았다
-            else
-                reconnectHub( session );
+            clearMatch(); // 아직 허브를 떠나지 않았다
         }
         else if ( _matchState == HubMatchState::HubTicket )
         {
@@ -1256,15 +1243,6 @@ namespace sw
         {
             if ( netSession.hasConnectFailed() == false )
                 return; // 붙는 중이다
-            // 배정 알림은 매치 서버가 명단을 읽기 전에 올 수 있다. 서버는 모르는 계정을 거절하고 그때 명단을 읽으므로(`MatchServerRoster::isAccepted`) 다시 붙는다. 티켓은 되쓰지 않는다.
-            const bool bRefused = netSession.getLostReason().value_or( NetDisconnectReason::Timeout ) == NetDisconnectReason::AuthenticationFailed;
-            if ( bRefused && _matchRetryCount < session.getGameSettings()._onlineRequestRetryLimit )
-            {
-                ++_matchRetryCount;
-                SW_LOG_INFO_ID( "Hub.MatchConnectRetried", "[Hub] the server of match %# refused the ticket - asking for a new one (retry %#)", _assignment._matchID, _matchRetryCount );
-                requestMatchTicket( session );
-                return;
-            }
             SW_LOG_WARNING_ID( "Hub.MatchNotConnected", "[Hub] the server of match %# could not be reached - returning to the hub", _assignment._matchID );
             reconnectHub( session );
             return;
@@ -1415,14 +1393,13 @@ namespace sw
 
     void HubOnlineFlow::MatchSession::clearMatch()
     {
-        _matchState      = HubMatchState::None;
-        _pendingTicket   = nullopt;
-        _queueTicketID   = 0;
-        _matchRetryCount = 0;
-        _matchMinigame   = hashed_string{};
-        _hubAddress      = NetAddress{};
-        _bHubTicket      = SW_FALSE;
-        _bReconnectHub   = SW_FALSE;
+        _matchState    = HubMatchState::None;
+        _pendingTicket = nullopt;
+        _queueTicketID = 0;
+        _matchMinigame = hashed_string{};
+        _hubAddress    = NetAddress{};
+        _bHubTicket    = SW_FALSE;
+        _bReconnectHub = SW_FALSE;
     }
 
     void HubOnlineFlow::Social::requestFriend( OnlineSessionSubsystem& session, string_view displayName )

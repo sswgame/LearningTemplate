@@ -52,7 +52,7 @@ namespace sw
 
     /**
      * @class MatchServerRoster
-     * @brief 게임 서버 쪽에서 배정을 받는 객체입니다. `isAccepted` 외에는 서버 루프 스레드 하나에서 씁니다.
+     * @brief 게임 서버 쪽에서 배정을 받는 객체입니다. `evaluateAdmission` 외에는 서버 루프 스레드 하나에서 씁니다.
      */
     REFLECT( DevReflect )
     class SW_KIT_SERVER_API MatchServerRoster final : public IConnectAdmission
@@ -95,8 +95,12 @@ namespace sw
         /** @brief 시한이 지난 접속 예정자를 지우고, 주기가 되면 명단 기록 목록을 읽습니다. */
         void update( UnixMilliseconds now );
 
-        /** @brief 접속 예정자이면 true 입니다. 접속 인증기가 네트워크 스레드에서 부릅니다. 아니면 다음 `update` 가 주기를 기다리지 않고 목록을 읽는다 — Found 는 기록이 남은 뒤에 가므로 막 배정받은 사람의 재시도가 1 초 주기에 막히지 않는다. */
-        bool isAccepted( AccountID accountID ) const override;
+        /**
+         * @brief 접속 예정자이면 받습니다. 접속 인증기가 네트워크 스레드에서 부릅니다.
+         * @details 명단에 없으면 보류하고, 다음 `update` 가 주기를 기다리지 않고 목록을 읽습니다. 그 읽기가 끝나도 없으면 거절합니다. Found 는 기록이 남은 뒤에 가므로
+         *          막 배정받은 사람은 한 번 읽으면 명단에 있다 — 첫 접속을 거절하면 티켓을 새로 받아야 한다.
+         */
+        NetAuthenticationResult evaluateAdmission( AccountID accountID ) const override;
         /** @brief 클라이언트는 배정(`MatchAssignment::_serverID`)만 알고 오므로 티켓 이름이 서버 id 여야 합니다. */
         bool needsServerIDTicketName() const override { return true; }
         /** @brief 경기 @p matchID 에 남은(꺼내지 않은) 자리 수입니다. 서버 루프에서 부릅니다. */
@@ -111,6 +115,12 @@ namespace sw
     private:
         void onListReply( const CacheReply& reply );
         void onRecordReply( const string& recordName, const CacheReply& reply );
+        /** @brief 목록 @p reply 에서 처음 보는 명단 기록을 읽고, 끝난 경기는 목록에서 지웁니다. */
+        void requestNewRecords( const CacheReply& reply );
+        /** @brief 읽은 명단 기록 @p reply 의 계정을 받습니다. */
+        void acceptRecord( const string& recordName, const CacheReply& reply );
+        /** @brief 목록과 기록을 모두 읽었으면 그 읽기를 끝난 것으로 셉니다. 기다리던 계정의 판정이 여기서 난다. */
+        void finishRead();
         /** @brief 명단의 계정을 @p expires 까지 받습니다. 이미 더 늦게까지 받는 계정은 그대로 둡니다. */
         void acceptMatch( const MatchFormed& match, UnixMilliseconds expires );
         /** @brief 받을 사람이 정원을 넘으면 가장 오래된 경기의 사람부터 받지 않습니다(경기 하나만 남으면 그만둔다). */
@@ -121,16 +131,22 @@ namespace sw
         mutable mutex _mutex; ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
         PROPERTY( NoSave )
         unordered_map<AccountID, UnixMilliseconds> _mapAccountToExpireTime SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
-        unordered_map<string, UnixMilliseconds>                            _mapRecordToExpireTime;  ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
-        unordered_map<AccountID, PlayerSlot>                               _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
-        CacheStoreRouter*                                                  _pRouter;
-        Subscription                                                       _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
-        uint64                                                             _serverID;
-        MatchServerRosterSettings                                          _policy;                 ///< 운영 값(`initialize`)
-        uint8                                                              _bListPending;           ///< 목록 읽기를 기다린다
-        mutable uint8 _bReadRequested                                      SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
-        int32                                                              _seatCapacity;           ///< 이 서버의 정원이다
-        UnixMilliseconds                                                   _nextListRead;
-        UnixMilliseconds                                                   _now;
+        PROPERTY( NoSave )
+        mutable unordered_map<AccountID, uint64> _mapAccountToReadCount SW_GUARDED_BY( _mutex ); ///< 명단에 없는 채 접속한 계정과 판정을 내릴 읽기 번호다. 그 읽기가 끝날 때까지 보류한다
+        uint64 _startedReadCount                                        SW_GUARDED_BY( _mutex ); ///< 시작한 목록 읽기 수다
+        uint64 _finishedReadCount                                       SW_GUARDED_BY( _mutex ); ///< 기록까지 다 읽은 읽기의 번호다
+        unordered_map<string, UnixMilliseconds>                         _mapRecordToExpireTime;  ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
+        unordered_map<AccountID, PlayerSlot>                            _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
+        CacheStoreRouter*                                               _pRouter;
+        Subscription                                                    _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
+        uint64                                                          _serverID;
+        MatchServerRosterSettings                                       _policy;                 ///< 운영 값(`initialize`)
+        int32                                                           _pendingRecordCount;     ///< 답을 기다리는 명단 기록 수다
+        uint8                                                           _bReadFailed;            ///< 이번 읽기에서 캐시에 닿지 못한 것이 있다. 이 읽기로는 거절하지 않는다
+        uint8                                                           _bListPending;           ///< 목록 읽기를 기다린다
+        mutable uint8 _bReadRequested                                   SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
+        int32                                                           _seatCapacity;           ///< 이 서버의 정원이다
+        UnixMilliseconds                                                _nextListRead;
+        UnixMilliseconds                                                _now;
     };
 } // namespace sw

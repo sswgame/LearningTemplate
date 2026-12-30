@@ -611,16 +611,23 @@ namespace sw
         if ( bTokenBound )
         {
             // 이 주소가 실패 몫을 다 썼으면 인증기를 부르지 않는다(인증기는 엔드포인트 잠금을 쥔 채 돈다).
-            const bool  bRemoteLimited = _authFailureLimiter.isLimited( remote, packet._now );
-            const int32 tokenSize      = static_cast<int32>( listToken.size() );
-            const bool  bKnown         = bRemoteLimited == false && _settings._security._pAuthenticator->tryGetSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
-                                         NetPacketSealer::isProofTagValid( provider, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
-                                                                           tokenSize, arrProof );
+            const bool                    bRemoteLimited = _authFailureLimiter.isLimited( remote, packet._now );
+            const int32                   tokenSize      = static_cast<int32>( listToken.size() );
+            const NetAuthenticationResult result         = bRemoteLimited ? NetAuthenticationResult::Rejected
+                                                                          : _settings._security._pAuthenticator->authenticate( listToken.data(), tokenSize, secret, principalID );
+            // 보류한 응답도 증명을 먼저 본다 — 엿본 토큰만 가진 쪽은 기다리지 못하고 거절된다.
+            const bool bKnown = result != NetAuthenticationResult::Rejected &&
+                                NetPacketSealer::isProofTagValid( provider, secret, clientSalt, challenge, arrClientPublic, listToken.data(), tokenSize, arrProof );
             if ( bKnown == false )
             {
                 ++_counters._authenticationFailureCount;
                 _authFailureLimiter.recordFailure( remote, packet._now );
                 denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
+                return false;
+            }
+            if ( result == NetAuthenticationResult::Pending )
+            {
+                inoutConsumed._recheckTime = packet._now + _settings._connectRetryInterval / 2; // 클라이언트가 되풀이하는 간격보다 짧아 다음 응답은 놓치지 않는다
                 return false;
             }
         }
@@ -1322,8 +1329,9 @@ namespace sw
             ++_counters._rejectedPacketCount; // 위조되었거나 만료된 응답.
             return;
         }
-        const ConsumedChallenge* pConsumed = _consumedTable.find( packet._now, packet._valueB );
-        if ( pConsumed != nullptr )
+        ConsumedChallenge* pConsumed = _consumedTable.find( packet._now, packet._valueB );
+        const bool         bRecheck  = pConsumed != nullptr && pConsumed->_recheckTime.has_value() && packet._now >= *pConsumed->_recheckTime;
+        if ( pConsumed != nullptr && bRecheck == false )
         {
             // 이미 키 교환까지 간 응답을 되풀이했다(닫힌 연결의 응답을 엿본 쪽, 거절을 잃은 클라이언트). 다시 계산하지 않고, 거절로 끝났으면 같은 거절만 다시 보낸다.
             ++_counters._rejectedPacketCount;
@@ -1348,7 +1356,9 @@ namespace sw
         const int32 freeIndex = *freeSlot;
         // 여기서부터 키 교환 · 증명 확인을 하므로 챌린지를 먼저 쓴다. 거절된 응답도 같은 챌린지로 계산을 되풀이시키지 못한다.
         // 위의 거절(빈 슬롯 없음 · 주소당 상한)은 계산이 없어 쓰지 않는다. 곧 빌 슬롯을 기다리는 클라이언트는 같은 응답을 다시 보낸다.
-        ConsumedChallenge& consumed = _consumedTable.consume( packet._now, packet._valueB );
+        // 인증기가 보류한 응답은 이미 쓴 기록으로 다시 묻는다.
+        ConsumedChallenge& consumed = bRecheck ? *pConsumed : _consumedTable.consume( packet._now, packet._valueB );
+        consumed._recheckTime.reset();
         // 암호화 방식에서는 주소가 확인된(챌린지를 통과한) 응답에만 X25519 를 계산한다. 토큰 결속이면 증명이 맞아야 슬롯을 할당한다.
         unique_ptr<NetSlotSecurity> security;
         uint64                      principalID = 0;
@@ -1649,7 +1659,7 @@ namespace sw
         return bDue ? pRecord : nullptr;
     }
 
-    const NetEndpoint::ConsumedChallenge* NetEndpoint::ConsumedChallengeTable::find( MonotonicNanoseconds now, uint64 token ) const
+    NetEndpoint::ConsumedChallenge* NetEndpoint::ConsumedChallengeTable::find( MonotonicNanoseconds now, uint64 token )
     {
         return VectorUtil::findIf( _listConsumed, [now, token]( const ConsumedChallenge& consumed )
         { return consumed._token == token && now < consumed._expireTime; } );
@@ -1665,7 +1675,7 @@ namespace sw
             const optional<size_t> failedIndex = VectorUtil::findIndexBy<&ConsumedChallenge::_bOpenedSlot>( _listConsumed, false );
             VectorUtil::removeAt( _listConsumed, failedIndex.value_or( 0 ) );
         }
-        _listConsumed.push_back( ConsumedChallenge{ token, now + NetChallenge::kTimeStep * 2, NetDisconnectReason::None, false } );
+        _listConsumed.push_back( ConsumedChallenge{ token, now + NetChallenge::kTimeStep * 2, NetDisconnectReason::None, false, nullopt } );
         return _listConsumed.back();
     }
 
