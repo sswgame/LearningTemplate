@@ -1,7 +1,7 @@
 /**
  * @file normal_map.hlsli
  * @brief 탄젠트 공간 노멀 맵을 월드 노멀로 옮기는 공용 함수입니다(툰 · PBR 머티리얼과 머티리얼 그래프가 함께 쓴다).
- * @details 탄젠트 틀은 탄젠트를 노멀에 다시 직교화하고 바이탄젠트를 cross( N, T ) × w 로 둔다(glTF · MikkTSpace — C++ `Mesh::computeTangents`). 맵은 OpenGL 방향(+Y 위, glTF 규약)이다.
+ * @details 탄젠트 틀은 탄젠트를 노멀에 다시 직교화하고 바이탄젠트를 cross( N, T ) × w 로 둔다(glTF · MikkTSpace — C++ `MeshTangentBuilder::computeTangents`). 맵은 OpenGL 방향(+Y 위, glTF 규약)이다.
  *          디테일 노멀 섞기(SurfaceFunction::blendNormalRNM)와 시차 오클루전(SurfaceFunction::computeParallaxOcclusionUV)이 같은 틀을 읽는다.
  */
 #ifndef SW_NORMAL_MAP_HLSLI

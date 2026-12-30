@@ -1,4 +1,4 @@
-// MeshDynamicTangentsTest — 동적 메시(`Mesh::setDynamicVertices`)의 갱신 탄젠트가 정렬부터 다시 구한 값(`Mesh::computeTangents`)과 비트까지 같은가입니다. 디바이스 없음(nogpu).
+// MeshDynamicTangentsTest — 동적 메시(`Mesh::setDynamicVertices`)의 갱신 탄젠트가 정렬부터 다시 구한 값(`MeshTangentBuilder::computeTangents`)과 비트까지 같은가입니다. 디바이스 없음(nogpu).
 #include "pch.h"
 
 #include "Core/Container/vector.h"
@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -79,11 +80,11 @@ namespace
         }
     };
 
-    /** @brief @p vertices 로 한 번 갱신하고, 메시가 든 정점이 같은 입력을 정렬부터 다시 구한 값(`Mesh::computeTangents`)과 비트까지 같은가입니다. */
+    /** @brief @p vertices 로 한 번 갱신하고, 메시가 든 정점이 같은 입력을 정렬부터 다시 구한 값(`MeshTangentBuilder::computeTangents`)과 비트까지 같은가입니다. */
     bool updateMatchesFullTangents( Mesh& mesh, vector<MeshVertex> listVertex )
     {
         vector<MeshVertex> listExpected = listVertex;
-        Mesh::computeTangents( listExpected );
+        MeshTangentBuilder::computeTangents( listExpected );
         if ( mesh.setDynamicVertices( std::move( listVertex ) ) == false )
             return false;
         const vector<MeshVertex>& listActual = mesh.getDynamicVertices()->_listVertex;

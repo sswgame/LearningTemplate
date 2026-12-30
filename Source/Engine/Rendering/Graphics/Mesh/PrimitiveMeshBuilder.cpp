@@ -13,6 +13,7 @@
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 
 namespace sw
 {
@@ -638,7 +639,7 @@ namespace sw
             return pMesh;
         vector<MeshVertex> listVertex = pMesh->getCPUView().getVertices();
         vector<uint32>     listIndex  = pMesh->getIndices();
-        Mesh::refineSeamEdges( listVertex, listIndex ); // 내장 도형도 임포트한 메시처럼 이음매 변을 가른다
+        MeshTangentBuilder::refineSeamEdges( listVertex, listIndex ); // 내장 도형도 임포트한 메시처럼 이음매 변을 가른다
         if ( vertexColor == PrimitiveVertexColor::White )
         {
             // 생성기는 검증 색으로 만든다. 게임이 쓰는 도형은 색을 모두 1 로 — 머티리얼 색이 그대로 보이게.

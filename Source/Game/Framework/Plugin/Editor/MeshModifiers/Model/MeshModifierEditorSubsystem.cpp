@@ -28,6 +28,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -74,7 +75,7 @@ namespace sw::editor
                     if ( inoutData._listSkinVertex.empty() == false )
                         listSkin.push_back( inoutData._listSkinVertex[index] );
                 }
-                inoutData._listIndex      = Mesh::makeTriangleListIndices( static_cast<uint32>( listVertex.size() ) );
+                inoutData._listIndex      = MeshTangentBuilder::makeTriangleListIndices( static_cast<uint32>( listVertex.size() ) );
                 inoutData._listVertex     = std::move( listVertex );
                 inoutData._listSkinVertex = std::move( listSkin );
             }

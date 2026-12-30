@@ -13,6 +13,7 @@
 
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
@@ -120,7 +121,7 @@ namespace
                     level._listVertex[index]._arrNormal[2]   = 1.0f;
                     level._listSkinVertex[index]             = makeSkinVertex( vertexCount + index );
                 }
-                Mesh::computeTangents( level._listVertex );
+                MeshTangentBuilder::computeTangents( level._listVertex );
                 level._listIndex = { 0, 1, 2 };
                 level._error     = 0.5f;
                 vector<MeshLODLevel> listLevel;

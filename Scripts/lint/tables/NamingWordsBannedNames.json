@@ -7702,7 +7702,7 @@
     "kImportDomain": "AssetPaths::getDomainName( AssetDomainRole::ImportScratch ) — 도메인 이름은 `ContentFolders.json` 의 `_domainRoles` 표가 정하고 코드는 역할로만 묻는다",
     "kSavedDomain": "AssetPaths::getDomainName( AssetDomainRole::Automation ) — 도메인 이름은 `ContentFolders.json` 의 `_domainRoles` 표가 정하고 코드는 역할로만 묻는다",
     "kImportTempFolder": "AssetPaths::getDomainName( AssetDomainRole::ImportScratch ) — 도메인 이름은 `ContentFolders.json` 의 `_domainRoles` 표가 정하고 코드는 역할로만 묻는다",
-    "requireCPUVertices": "tryRetainCPUVerticesFor — require 는 멈춘다. 실패를 bool 로 돌려주므로 try 로 바꿨다",
+    "requireCPUVertices": "CPUVertices::tryRetainFor —require 는 멈춘다. 실패를 bool 로 돌려주므로 try 로 바꿨다",
     "flushPathQueue": "advancePathQueue — 줄을 다 비우지 않고 반복 예산만큼만 돌린다",
     "PlaygroundGame": "HubGame — playground 팩이 game/hub · testbed · 게임 팩으로 갈라져 게임 이름이 Hub 다(게임 프리셋 팩 루트 game/hub)",
     "PlaygroundNetIDs": "HubNetTypeTable — playground 팩이 game/hub · testbed · 게임 팩으로 갈라져 게임 이름이 Hub 다(게임 프리셋 팩 루트 game/hub)",

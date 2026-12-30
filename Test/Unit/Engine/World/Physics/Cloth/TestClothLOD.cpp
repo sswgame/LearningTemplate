@@ -8,6 +8,7 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Physics/Cloth/ClothComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -146,7 +147,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     const IdentityToken                         contentID = pFirst->getContentID();
     const shared_ptr<const MeshDynamicVertices> pBefore   = pFirst->getDynamicVertices();
     SW_REQUIRE_TRUE( pBefore != nullptr );
-    const float3 centerBefore = pBefore->_boundsCenter;
+    const float3 centerBefore = pBefore->_bounds._center;
 
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pFirst->getDynamicVertices() == pBefore ); // 정점이 그대로면(잠든 천 · LOD 로 내린 천) 다시 올리지 않는다
@@ -159,7 +160,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_EXPECT_TRUE( pMesh->getRawMesh() == pFirst );
     SW_EXPECT_TRUE( pFirst->getContentID() == contentID );
     SW_EXPECT_TRUE( pFirst->getDynamicVertices() != pBefore );
-    SW_EXPECT_TRUE( Util::isNear( centerBefore, pBefore->_boundsCenter ) );
+    SW_EXPECT_TRUE( Util::isNear( centerBefore, pBefore->_bounds._center ) );
     SW_EXPECT_TRUE( Util::isNear( centerBefore + float3{ 1.0f, 0.0f, 0.0f }, pFirst->getLocalBoundsCenter() ) );
 
     test::ReflectedFieldRead::edit<uint32>( *pCloth, "_columnCount" ) = 5;
@@ -169,7 +170,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
 }
 
 /**
- * @brief [ClothLODTest] 천이 올린 정점의 탄젠트는 갱신마다 정렬부터 다시 구한 값(`Mesh::computeTangents`)과 비트까지 같고, UV 는 격자 자리(열 · 행을 0..1 로 편 값)다
+ * @brief [ClothLODTest] 천이 올린 정점의 탄젠트는 갱신마다 정렬부터 다시 구한 값(`MeshTangentBuilder::computeTangents`)과 비트까지 같고, UV 는 격자 자리(열 · 행을 0..1 로 편 값)다
  * @details 변이: 동적 메시가 앞 갱신의 정점 순서로 구한 탄젠트가 다시 구한 값과 다르면 비트 대조가 지고, 천이 칸의 귀와 UV 를 어긋나게 풀면 UV 단언이 진다.
  */
 SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
@@ -197,7 +198,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
         SW_REQUIRE_TRUE( pVertices != nullptr );
         // 탄젠트는 위치 · 노멀 · UV 만으로 정해진다 — 올린 정점에서 다시 구하면 올린 값 그대로여야 한다.
         vector<MeshVertex> listExpected = pVertices->_listVertex;
-        Mesh::computeTangents( listExpected );
+        MeshTangentBuilder::computeTangents( listExpected );
         SW_EXPECT_TRUE( Memory::compare( listExpected.data(), pVertices->_listVertex.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0 );
     }
 

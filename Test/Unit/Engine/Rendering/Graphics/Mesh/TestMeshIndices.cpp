@@ -5,6 +5,7 @@
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
@@ -41,7 +42,7 @@ SW_TEST_CASE( MeshIndicesTest, SetGeometryKeepsSharedVerticesAndRejectsBadIndice
 
     // 삼각형 목록은 인덱스 0..n-1 이다.
     mesh->setVertices( sw::vector<sw::MeshVertex>( 6 ) );
-    SW_EXPECT_TRUE( mesh->getIndices() == sw::Mesh::makeTriangleListIndices( 6 ) );
+    SW_EXPECT_TRUE( mesh->getIndices() == sw::MeshTangentBuilder::makeTriangleListIndices( 6 ) );
 }
 
 /**
@@ -54,7 +55,7 @@ SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
     sw::MeshLODLevel level{};
     level._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     level._listVertex.resize( 3 );
-    sw::Mesh::computeTangents( level._listVertex );
+    sw::MeshTangentBuilder::computeTangents( level._listVertex );
     level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
     level._error     = 0.5f;
     sw::vector<sw::MeshLODLevel> listLevel;
@@ -88,7 +89,7 @@ SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
     sw::MeshLODLevel level{};
     level._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     level._listVertex.resize( 3 );
-    sw::Mesh::computeTangents( level._listVertex );
+    sw::MeshTangentBuilder::computeTangents( level._listVertex );
     level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
     level._error     = 0.5f;
     level._listSectionRange.push_back( sw::MeshLODSectionRange{ 0, 3 } );
@@ -172,7 +173,7 @@ SW_TEST_CASE( MeshIndicesTest, WeldTriangleListMergesOnlyBitIdenticalVertices )
     listTriangle[4]._arrUV[0] += 0.25f;
     sw::vector<sw::MeshVertex> listVertex;
     sw::vector<uint32>         listIndex;
-    sw::Mesh::weldTriangleList( listTriangle, listVertex, listIndex );
+    sw::MeshTangentBuilder::weldTriangleList( listTriangle, listVertex, listIndex );
     SW_EXPECT_EQUAL( 5u, static_cast<uint32>( listVertex.size() ) );
     SW_EXPECT_TRUE( listIndex == ( sw::vector<uint32>{ 0, 1, 2, 0, 3, 4 } ) );
 
@@ -180,7 +181,7 @@ SW_TEST_CASE( MeshIndicesTest, WeldTriangleListMergesOnlyBitIdenticalVertices )
     sw::shared_ptr<sw::Mesh> welded = sw::Mesh::create( sw::MeshCPUAccess::Keep );
     welded->setTriangleListWelded( sw::vector<sw::MeshVertex>( listTriangle ) );
     sw::vector<sw::MeshVertex> listExpected = listTriangle;
-    sw::Mesh::computeTangents( listExpected );
+    sw::MeshTangentBuilder::computeTangents( listExpected );
     SW_REQUIRE_EQUAL( 6u, welded->getIndexCount() );
     for ( uint32 corner = 0; corner < 6; ++corner )
     {

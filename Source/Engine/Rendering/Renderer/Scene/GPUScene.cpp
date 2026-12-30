@@ -657,10 +657,10 @@ namespace sw
             float32               radius = 0.0f;
             if ( pDynamic != nullptr )
             {
-                const MeshDynamicVertices& vertices = *pDynamic->_pVertices;
-                center                              = vertices._boundsCenter;
-                extent                              = ( vertices._boundsMax - vertices._boundsMin ) * 0.5f;
-                radius                              = vertices._boundingRadius;
+                const MeshBounds& bounds = pDynamic->_pVertices->_bounds;
+                center                   = bounds._center;
+                extent                   = ( bounds._max - bounds._min ) * 0.5f;
+                radius                   = bounds._radius;
             }
             else if ( bHasBounds )
             {
