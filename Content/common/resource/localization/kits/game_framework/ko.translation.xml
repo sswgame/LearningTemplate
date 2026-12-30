@@ -125,6 +125,10 @@
 		<entry key="Customization.Param.Voice" text="목소리" sourceHash="47a9f592c61daa59" />
 		<entry key="Customization.Swatch" text="색 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
 		<entry key="Customization.Title" text="옷장" sourceHash="f4205e28703caee5" />
+		<entry key="Enum.CounterMove.Jump" text="위험: 쓸기 - 뛰어넘는다" sourceHash="bbe83e4ab1f4f27b" />
+		<entry key="Enum.CounterMove.StepIn"
+		       text="위험: 찌르기 - 파고들어 구른다"
+		       sourceHash="5475fd624309b1f4" />
 		<entry key="Enum.EnhanceResult.Destroyed" text="장비가 부서졌습니다." sourceHash="b6b85422a005ae61" />
 		<entry key="Enum.EnhanceResult.Downgraded"
 		       text="강화에 실패해 단계가 내려갔습니다."

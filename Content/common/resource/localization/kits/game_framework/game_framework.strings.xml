@@ -351,6 +351,16 @@
 			</origins>
 		</entry>
 		<entry key="Customization.Title" source="Wardrobe" />
+		<entry key="Enum.CounterMove.Jump" source="Danger: a sweep - jump over it">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Defense/DefenseState.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.CounterMove.StepIn" source="Danger: a thrust - roll into it">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Defense/DefenseState.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.EnhanceResult.Destroyed" source="The item was destroyed.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>

@@ -141,8 +141,6 @@
 		<entry key="Enum.CollisionResponse.Block" text="ブロック" sourceHash="2b2ae20d26f78ac2" />
 		<entry key="Enum.CollisionResponse.Ignore" text="無視" sourceHash="917734d83f35efa3" />
 		<entry key="Enum.CollisionResponse.Overlap" text="オーバーラップ" sourceHash="7ed143cddb1bffa8" />
-		<entry key="Enum.CounterMove.Jump" text="危険: 薙ぎ払い - 跳び越えろ" sourceHash="bbe83e4ab1f4f27b" />
-		<entry key="Enum.CounterMove.StepIn" text="危険: 突き - 踏み込んで転がれ" sourceHash="5475fd624309b1f4" />
 		<entry key="Enum.FarmTool.Hand" text="手" sourceHash="58ba95d8757c67c0" />
 		<entry key="Enum.FarmTool.Hoe" text="クワ" sourceHash="49683519cdaec3b7" />
 		<entry key="Enum.FarmTool.Seeds" text="種" sourceHash="1ab193968d6033cd" />

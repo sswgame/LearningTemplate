@@ -576,16 +576,6 @@ msgctxt "Enum.CollisionResponse.Overlap"
 msgid "Overlap"
 msgstr "겹침"
 
-#: Source/Game/Framework/Runtime/Gameplay/Defense/DefenseState.h
-msgctxt "Enum.CounterMove.Jump"
-msgid "Danger: a sweep - jump over it"
-msgstr "위험: 쓸기 - 뛰어넘는다"
-
-#: Source/Game/Framework/Runtime/Gameplay/Defense/DefenseState.h
-msgctxt "Enum.CounterMove.StepIn"
-msgid "Danger: a thrust - roll into it"
-msgstr "위험: 찌르기 - 파고들어 구른다"
-
 #: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
 msgctxt "Enum.FarmTool.Hand"
 msgid "Hand"

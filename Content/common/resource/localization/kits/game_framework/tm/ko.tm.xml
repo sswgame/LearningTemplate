@@ -45,6 +45,8 @@
 		       text="상점에 연결하지 못했습니다. 지갑에는 서버가 가진 값이 보입니다." />
 		<entry source="Court record" text="법정 기록" />
 		<entry source="Current PIN: {digits}" text="현재 PIN: {digits}" />
+		<entry source="Danger: a sweep - jump over it" text="위험: 쓸기 - 뛰어넘는다" />
+		<entry source="Danger: a thrust - roll into it" text="위험: 찌르기 - 파고들어 구른다" />
 		<entry source="Deep" text="낮은 목소리" />
 		<entry source="Default" text="기본" />
 		<entry source="Delay +" text="지연 +" />

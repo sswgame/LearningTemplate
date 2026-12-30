@@ -562,16 +562,6 @@
 				<item>Source/Engine/World/Physics/Collision/CollisionLayers.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.CounterMove.Jump" source="Danger: a sweep - jump over it">
-			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Defense/DefenseState.h</item>
-			</origins>
-		</entry>
-		<entry key="Enum.CounterMove.StepIn" source="Danger: a thrust - roll into it">
-			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Defense/DefenseState.h</item>
-			</origins>
-		</entry>
 		<entry key="Enum.FarmTool.Hand" source="Hand">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h</item>

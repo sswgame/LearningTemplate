@@ -129,6 +129,8 @@
 		<entry key="Customization.Param.Voice" text="声" sourceHash="47a9f592c61daa59" />
 		<entry key="Customization.Swatch" text="色 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
 		<entry key="Customization.Title" text="ワードローブ" sourceHash="f4205e28703caee5" />
+		<entry key="Enum.CounterMove.Jump" text="危険: 薙ぎ払い - 跳び越えろ" sourceHash="bbe83e4ab1f4f27b" />
+		<entry key="Enum.CounterMove.StepIn" text="危険: 突き - 踏み込んで転がれ" sourceHash="5475fd624309b1f4" />
 		<entry key="Enum.EnhanceResult.Destroyed" text="装備が壊れました。" sourceHash="b6b85422a005ae61" />
 		<entry key="Enum.EnhanceResult.Downgraded"
 		       text="強化に失敗し、段階が下がりました。"

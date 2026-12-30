@@ -45,6 +45,8 @@
 		       text="ストアに接続できませんでした。ウォレットにはサーバーの値が表示されます。" />
 		<entry source="Court record" text="法廷記録" />
 		<entry source="Current PIN: {digits}" text="現在のPIN: {digits}" />
+		<entry source="Danger: a sweep - jump over it" text="危険: 薙ぎ払い - 跳び越えろ" />
+		<entry source="Danger: a thrust - roll into it" text="危険: 突き - 踏み込んで転がれ" />
 		<entry source="Deep" text="低い声" />
 		<entry source="Default" text="標準" />
 		<entry source="Delay +" text="遅延 +" />
