@@ -30,7 +30,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from common.script_command import ScriptContext  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
-from lint.lint import run_vcpkg_manifest_format  # noqa: E402
+from lint.lint import FormatCommand, run_vcpkg_manifest_format  # noqa: E402
 from lint.tool_checks import (CheckReport, DXC_TOOL_PATH, SYNTAX_CHECK_DEFINE, SYSTEM_INCLUDE_PATTERN, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_compiler,
                               find_disallowed_warnings, find_include_roots, is_standalone_header, load_database, make_cache_key, make_compile_command,
                               read_dependency_dump, read_diagnostics, read_problems, read_variants, select_check_args, select_entries, select_variants,
@@ -437,6 +437,18 @@ for path in sys.argv[2:]:
 """
 UNSORTED = '{"b": 1, "a": 2}'
 SORTED = '{"a": 2, "b": 1}'
+
+
+class FormatArgumentTest(unittest.TestCase):
+    def test_files_are_taken_with_and_without_the_option(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            write(root / "a.h")
+            write(root / "b.h")
+            parser = argparse.ArgumentParser()
+            FormatCommand().add_arguments(parser)
+            for list_argument, expected in ((["a.h", "b.h"], ("a.h", "b.h")), (["--files", "a.h", "b.h"], ("a.h", "b.h")), (["--check", "b.h"], ("b.h",))):
+                self.assertEqual(FormatCommand.select_scope(root, parser.parse_args(list_argument)).list_file, expected, list_argument)
 
 
 class VcpkgManifestFormatTest(unittest.TestCase):

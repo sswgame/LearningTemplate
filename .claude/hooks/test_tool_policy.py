@@ -137,7 +137,7 @@ class RefusalTest(PolicyTestCase):
                           ["cmake --build --preset Ninja-Debug", f"git -C {WORKTREE} log; cmake --build --preset Ninja-Debug", f"(cd {WORKTREE} && git log -1); cmake --build --preset Ninja-Debug",
                            f"cd {WORKTREE} && git log -1; cd D:/P && cmake --preset Ninja-Debug",
 "cd build/Ninja-Debug && ctest -R foo",
-                           f"cd {WORKTREE} && cmake -DWORK_DIR=C:/tmp/a -P Test/Run.cmake", f"cd {WORKTREE} && py -3 -m Scripts lint", "echo 'cmake 는 LT-wt/x 에서 돌리지 않는다'"])
+                           f"cd {WORKTREE} && cmake -DWORK_DIR=C:/tmp/a -P Test/Run.cmake", f"cd {WORKTREE} && py -3 -m Scripts lint", f"cd {WORKTREE}; cmake --list-presets=build . | head", "echo 'cmake 는 LT-wt/x 에서 돌리지 않는다'"])
 
     def test_push_keeps_the_verification(self) -> None:
         self.assert_shell("no-unverified-push", ["git push --no-verify origin abc:main", "git -c core.hooksPath=/dev/null push origin abc:main", "timeout 300 git push --no-verify origin abc:main"],
@@ -147,9 +147,14 @@ class RefusalTest(PolicyTestCase):
         self.assert_shell("no-shell-code-exploration",
                           ["grep -rn foo Source", "timeout --signal=KILL 60 grep -rn foo Source", "cd Source/Engine && cat A.h", "git grep -n foo -- Test", "sed -i 's/a/b/' Source/A.h", "ls; find Source -name '*.h'", "git ls-files | xargs grep foo Source/A.cpp",
                            f"cd {WORKTREE}/Source && git grep foo", "S=Source/Core; sed -n 1,5p $S/A.h", "c\"\"at Source/A.h", "codegraph query Foo && grep -rn Foo Source",
+                           "grep -rn foo Source --include=*.h --include=*.xml", "grep -rn foo --include=* Test", "find Source ! -name '*.json'", "find Test -name 'Test*Map*' -o -name '*.xml'", "cd \"$(git rev-parse --show-toplevel)\" && cat Source/A.h",
+                           "git grep -n foo -- Scripts Test",
                            ("PowerShell", "Get-Content Source/A.h | Select-String x"), ("PowerShell", "Select-String -Path Test/a.cpp -Pattern x"), ("PowerShell", "$t = Get-Content Source\\A.h; $t")],
                           ["ctest -R foo | grep Passed", "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p", "git log --grep Source", "grep -n x build/p.log", "cat C:/Users/u/scratchpad/a.txt",
                            "grep -rn foo Scripts docs", "grep -n name Source/Game/Hub.online.json", "cat > msg.txt <<'EOF'\ngrep foo Source\nEOF", "git diff -- Source | grep '^+'",
+                           "sed -n 1,80p Scripts/Test/lint/test_tool_checks.py", "find Scripts/Test -name 'test_*'", "cat build/Ninja-Debug/Source/Dev/Tools/CMakeFiles/DevTools.dir/cmake_pch.hxx",
+                           "cd C:/Users/u/scratchpad/w-a; grep -rn Probe probe/Source/Engine; sed -n 1,9p dry/Source/A.h", "grep -n Tracked Source/sw.natvis Config/a.toml",
+                           "grep -rn _listTarget Source --include=*.module.json", "grep -rn sw_add --include=CMakeLists.txt Source", "find Source/Game -name '*.module.json'",
                            "codegraph query \"find grep callers\" | head -20", ("PowerShell", "git ls-files Source | Select-String -Pattern 'Foo'"), ("PowerShell", "Get-Content build/p.log -Tail 20")])
 
     def test_shell_reading_code_is_refused_once_per_context(self) -> None:
@@ -197,7 +202,9 @@ class RefusalTest(PolicyTestCase):
             self.assertIn("no-subagent-write-in-main-tree", self.find_refusal(tool, tool_input, **worker), tool_input)
             self.assertEqual(self.find_refusal(tool, tool_input, cwd=MAIN_TREE), "", tool_input)
             self.assertEqual(self.find_refusal(tool, tool_input, **{**worker, "agent_type": "integrator"}), "", tool_input)
-        for tool, tool_input in (("Write", {"file_path": "C:/Users/u/scratchpad/a.txt"}), ("Bash", {"command": "ls > build/list.txt; ls > /dev/null 2>&1"}), ("Bash", {"command": "cd /tmp/x && echo a > b.txt"})):
+        for tool, tool_input in (("Write", {"file_path": "C:/Users/u/scratchpad/a.txt"}), ("Bash", {"command": "ls > build/list.txt; ls > /dev/null 2>&1"}), ("Bash", {"command": "cd /tmp/x && echo a > b.txt"}),
+                                 ("Bash", {"command": "cd $TEMP/scratchpad/w-a && py -3 scan.py > ns.txt"}), ("Bash", {"command": "cd \"$(mktemp -d)\"; echo a > b.txt"}),
+                                 ("PowerShell", {"command": "$p='C:\\s\\a.py'; Set-Location (Split-Path $p); py -3 a.py > a.txt"})):
             self.assertEqual(self.find_refusal(tool, tool_input, **worker), "", tool_input)
 
 
@@ -254,13 +261,15 @@ class AdviceTest(PolicyTestCase):
         self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "opus", "effort": "medium", "prompt": prompt}), {})
 
         def start(agent_id: str) -> str:
-            return hook_policy.on_agent_start({"session_id": "t", "agent_id": agent_id, "agent_type": "implementer"})["hookSpecificOutput"]["additionalContext"]
+            return hook_policy.on_agent_start({"hook_event_name": "SubagentStart", "session_id": "t", "agent_id": agent_id, "agent_type": "implementer"})["hookSpecificOutput"]["additionalContext"]
 
         first = start("w1")
         for word in ("[맡은 경로의 기준]", "EditorUI.md", "CppStyle.md", "NamingCpp.md"):
             self.assertIn(word, first)
         hook_policy.on_pre_compact({"agent_id": "w1", "session_id": "t"})
         self.assertEqual(start("w1"), first)
+        compact = {"hook_event_name": "SessionStart", "source": "compact", "session_id": "t", "agent_id": "w1", "agent_type": "implementer"}
+        self.assertEqual(hook_policy.on_session_start(compact), {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": first}})   # 요약은 시작 글을 지우고 SubagentStart 는 다시 오지 않는다
         self.assertNotIn("[맡은 경로의 기준]", start("w2"))
         self.assertEqual(self.run_call("Read", {"file_path": f"{WORKTREE}/Scripts/lint/a.py"}, agent_id="w3", agent_type="scout"), {})
 
@@ -269,7 +278,7 @@ class AdviceTest(PolicyTestCase):
         everything = sorted({name for entry in TABLE["_advise"] for name in entry["names"]})
         for agent_type in TABLE["_subagentStart"]["editors"]["agentTypes"] + ["scout"]:
             hook_policy.AgentStartContext.leave("t", agent_type, everything, [])
-            context = hook_policy.on_agent_start({"session_id": "t", "agent_id": agent_type, "agent_type": agent_type})["hookSpecificOutput"]["additionalContext"]
+            context = hook_policy.on_agent_start({"hook_event_name": "SubagentStart", "session_id": "t", "agent_id": agent_type, "agent_type": agent_type})["hookSpecificOutput"]["additionalContext"]
             self.assertLessEqual(len(context), 10000, agent_type)
             self.assertEqual("C++17" in context, agent_type != "scout", agent_type)
 
@@ -308,7 +317,7 @@ class SessionStateTest(PolicyTestCase):
 
     @staticmethod
     def run_worker(event: str, agent_id: str, session_id: str = "t", agent_type: str = "implementer") -> None:
-        hook_policy.HANDLERS[event]({"session_id": session_id, "agent_id": agent_id, "agent_type": agent_type})
+        hook_policy.HANDLERS[event]({"hook_event_name": event, "session_id": session_id, "agent_id": agent_id, "agent_type": agent_type})
 
     def use_worktree(self, agent_id: str, folder: Path, session_id: str = "t") -> None:
         """작업자가 @p folder 에서 명령을 돌린다."""
@@ -477,7 +486,8 @@ class SessionStateTest(PolicyTestCase):
                        "다음 물결은 에디터부터 해. " + "가" * 3000, opened + "<WaitUntil> gave up 이 또 나와", "줄\u2028나눔\u2029글자\u0085셋", "문서는 바로 push 해"):
             self.assertIsNone(submit({"session_id": "t", "prompt": prompt}))
         self.assertIsNone(hook_policy.on_session_start({"session_id": "t", "source": "startup"}))
-        self.assertIsNone(hook_policy.on_session_start({"session_id": "t", "source": "compact", "agent_id": "a1"}))
+        worker = {"hook_event_name": "SessionStart", "session_id": "t", "source": "compact", "agent_id": "a1", "agent_type": "scout"}
+        self.assertNotIn("워크트리 지워", hook_policy.on_session_start(worker)["hookSpecificOutput"]["additionalContext"])   # 사용자와 나눈 말은 메인 세션의 것이다
         self.assertIsNone(hook_policy.on_session_start({"session_id": "none", "source": "compact"}))
         with next(Path(hook_policy.STATE_DIR).glob("prompts-t*")).open("a", encoding="utf-8") as stream:
             stream.write('["12-25 10:00", "쓰다가 끊긴 줄')
@@ -705,7 +715,7 @@ class RuleTableTest(PolicyTestCase):
             saved, hook_policy.STATE_DIR = hook_policy.STATE_DIR, folder
             try:
                 for agent_type, is_told in (("implementer", False), ("code-simplifier:code-simplifier", True)):
-                    hook_policy.on_agent_start({"session_id": "p", "agent_id": agent_type, "agent_type": agent_type})
+                    hook_policy.on_agent_start({"hook_event_name": "SubagentStart", "session_id": "p", "agent_id": agent_type, "agent_type": agent_type})
                     call = {"hook_event_name": "PreToolUse", "session_id": "p", "agent_id": agent_type, "agent_type": agent_type, "tool_name": "Read", "tool_input": {"file_path": "D:/P/Source/Core/A.h"}}
                     advice = hook_policy.on_pre_tool_use(call)["hookSpecificOutput"]["additionalContext"]
                     self.assertEqual(("CppStyle.md" in advice, "ponytail" in advice), (True, is_told), agent_type)
