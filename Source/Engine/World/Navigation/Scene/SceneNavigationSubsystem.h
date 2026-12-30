@@ -20,14 +20,14 @@
  *          한다(`ensureNavMesh` 는 게임 스레드에서 지금 베이크한다). 에이전트(`NavMeshAgentComponent`)의 경로는 군중이 자기 경로 줄(Detour `dtPathQueue`)로 ⑤ 안에서
  *          구한다 — 군중 진행이 워커로 가면서 그 경로 찾기도 게임 스레드를 떠났다.
  *
- *          이 클래스는 레지스트리 · 종류별 내비메시 마련(쿠킹본 · 전체 베이크) · 질의 · 갱신 순서만 갖고, 바뀌는 이유가 다른 일은 조각이 맡습니다.
- *          기하 모으기는 `NavGeometryCollector`, 장애물 · 알린 영역의 타일 재베이크는 `NavTileRebaker`(값 멤버), 에이전트와 군중 사이 옮기기는
- *          `NavAgentCrowdSync`, 디버그 그리기는 `NavDebugView`(값 멤버)입니다. 모두 비가상 직접 호출입니다.
+ *          이 클래스는 알린 영역 · 종류별 내비메시 마련(쿠킹본 · 전체 베이크) · 질의 · 갱신 순서만 갖습니다. 내비메시 하나의 상태와 규칙(타일 굽기 · 스트리밍 타일과 먼 경로 ·
+ *          장애물 캐시 · 군중과 에이전트 사이)은 `NavMeshState`, 기하 모으기는 `NavGeometryCollector`, 디버그 그리기는 `NavDebugView`(값 멤버)입니다. 모두 비가상 직접 호출입니다.
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/DevCounter.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -42,10 +42,9 @@
 #include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/NavPath.h"
 #include "Engine/World/Navigation/PathRequestQueue.h"
-#include "Engine/World/Navigation/Scene/NavAgentCrowdSync.h"
 #include "Engine/World/Navigation/Scene/NavGeometryCollector.h"
+#include "Engine/World/Navigation/Scene/NavMeshStateTable.h"
 #include "Engine/World/Navigation/Scene/NavPathSolver.h"
-#include "Engine/World/Navigation/Scene/NavTileRebaker.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/FrameJob.h"
@@ -55,22 +54,25 @@
 
 namespace sw
 {
-    struct NavMeshState;
-    class Subscription;
+    struct NavAgentWriteResult;
+    struct SceneTransformWrite;
+    struct WorldOrigin;
 
     class ComponentRegistry;
     class GameObject;
     class GameObjectManager;
     class INavCrowd;
+    class INavGeometrySource;
     class INavMesh;
     class IPhysicsDebugRenderer;
     class NavMeshAgentComponent;
     class NavMeshGeometry;
     class NavMeshLinkComponent;
     class NavMeshObstacleComponent;
+    class NavMeshState;
     class NavMeshSurfaceComponent;
     class NavMeshWriteAccess;
-    struct WorldOrigin;
+    class Subscription;
 
     /** @brief 디버그 그리기에서 무엇을 그릴지입니다(디버그 HUD 범주 `navmesh` · `navagents` · `navobstacles` · `navstream` 이 고른다). */
     ENUM( Flags )
@@ -96,17 +98,17 @@ namespace sw
         NavDebugView() = default;
 
         /** @brief @p flags(`NavDebugDrawFlag`)의 선(테두리 · 경로 · 속도 · 장애물 · 대략 그래프와 먼 경로)을 로컬 월드로 냅니다(내비메시 · 군중의 절대 자리는 @p origin 으로 옮긴다). */
-        static void drawLines( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
+        static void drawLines( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listState,
                                const ComponentRegistry& registry );
         /**
          * @brief @p bShown 이고 내비메시가 있으면 걷는 면(영역 색 · 폴리곤마다 명암 — 내비메시 판이 바뀐 때만 다시 짓는다)과 에이전트 경로 띠를
          *        메시 하나씩으로 지어 씬의 오브젝트(베이크에서 빠진다)에 걸고, 아니면 그 오브젝트를 지웁니다.
          */
-        void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime );
+        void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listState );
 
     private:
         /** @brief 대략 그래프(클러스터 · 간선 — 타일 스트리밍 단계 색)와 에이전트의 먼 경로를 선으로 냅니다(`NavDebugDrawFlag::Cluster`). */
-        static void drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
+        static void drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listState,
                                       const ComponentRegistry& registry );
 
     private:
@@ -124,29 +126,6 @@ namespace sw
         vector<BuiltRevision> _listSurfaceRevision; ///< 걷는 면을 지은 때의 판
         GameObjectHandle      _surfaceObject;       ///< 걷는 면 오브젝트
         GameObjectHandle      _pathObject;          ///< 경로 띠 오브젝트
-    };
-
-    /**
-     * @class INavGeometrySource
-     * @brief 그리는 메시 · 강체만으로는 모양을 알 수 없는 오브젝트가 베이크 기하를 직접 냅니다(파괴 오브젝트 — 붙어 있는 조각만).
-     * @details 등록한 소스의 주인 오브젝트는 메시 · 강체를 모으지 않고 이 소스만 씁니다. 모양이 바뀌면 소스가 `SceneNavigationSubsystem::invalidateArea` 를 부릅니다.
-     */
-    class INavGeometrySource
-    {
-    public:
-        virtual ~INavGeometrySource() = default;
-
-        /** @brief 기하를 대신 내는 오브젝트입니다. */
-        virtual const GameObject* getNavGeometryOwner() const = 0;
-        /** @brief 지금 주인의 메시 · 강체 대신 이 소스를 써야 하면 true 입니다(온전한 파괴 오브젝트는 false — 보통 규칙으로 모은다). */
-        virtual bool shouldOverrideOwnerGeometry() const = 0;
-        /** @brief 월드 공간 기하를 @p outGeometry 에 더합니다(영역 @p area). */
-        virtual void collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const = 0;
-
-    protected:
-        INavGeometrySource()                                       = default;
-        INavGeometrySource( const INavGeometrySource& )            = default;
-        INavGeometrySource& operator=( const INavGeometrySource& ) = default;
     };
 
     /** @class SceneNavigationSubsystem @brief 파일 머리말 참고. */
@@ -171,8 +150,6 @@ namespace sw
 
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
-        /** @brief 군중에 없는 자리입니다(`_crowdIndex`). */
-        static constexpr uint32 kNotRegistered = constant::InvalidIndex::kUint32;
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "SceneNavigationSubsystem", MemoryTag::Navigation );
 
@@ -202,7 +179,7 @@ namespace sw
         /** @brief 워커에 넘긴 군중 진행을 기다리고 결과(⑥)를 오브젝트 · 컨트롤러에 씁니다(`FlushPostAnimation` 단계 본문 앞, 게임 스레드). 넘긴 것이 없으면 할 일이 없습니다. */
         void completeFrameJob() override;
         /**
-         * @brief 리플레이 키가 싣는 내비게이션 상태를 씁니다 — 에이전트마다 주인 오브젝트 id 와 이동 결과 칸 · 군중 상태(`NavAgentCrowdSync::SimulationState`), 주인 id 차례.
+         * @brief 리플레이 키가 싣는 내비게이션 상태를 씁니다 — 에이전트마다 주인 오브젝트 id 와 이동 결과 칸 · 군중 상태(`NavMeshAgentComponent::SimulationState`), 주인 id 차례.
          * @details 씬 스냅숏은 목적지만 싣는다. 군중의 통로 · 속도 · 목표 요청이 빠지면 되돌린 에이전트가 경로를 처음부터 찾고 속도 0 에서 출발해 기록과 갈린다.
          *          군중 진행을 워커에 넘긴 채(⑤ 뒤 ⑥ 앞)면 컴포넌트 칸과 군중이 다른 틱이라 오류를 남기고 false 입니다.
          */
@@ -232,8 +209,8 @@ namespace sw
         void onSurfaceRegistered( const NavMeshSurfaceComponent& surface );
         /** @brief 표면이 빠졌습니다. 그 표면으로 마련한 내비메시의 참조를 끊습니다. */
         void onSurfaceUnregistered( const NavMeshSurfaceComponent& surface );
-        /** @brief 장애물이 빠졌습니다. 내비메시에서 뺍니다. */
-        void onObstacleUnregistered( NavMeshObstacleComponent& obstacle );
+        /** @brief 장애물을 내비메시에서 뺍니다(다시 베이크 방식은 그 자리를 알리고, 캐시 방식은 캐시 장애물을 뺀다). */
+        void releaseObstacle( NavMeshObstacleComponent& obstacle );
         /** @brief 기하 소스를 올리고 그 구독을 돌려줍니다. 구독이 사라지면 빠집니다. nullptr 이거나 이미 올라 있으면 빈 구독입니다. */
         [[nodiscard]] Subscription registerGeometrySource( INavGeometrySource* pSource );
         /** @brief 지금 자세의 번호가 @p linkID 인 링크 컴포넌트입니다(에이전트가 건너는 링크의 종류 찾기). 없으면 nullptr 입니다. 링크는 씬당 수십 ~ 수백이라 선형으로 훑습니다(수천이 되면 id 색인). */
@@ -269,7 +246,7 @@ namespace sw
 
         /**
          * @brief 비동기 경로 요청 — 에이전트 종류의 거름(넘길 때의 영역 비용)으로 @p start 에서 @p end 까지를 줄에 세웁니다. 아무 스레드(병렬 틱)에서 부릅니다.
-         * @details 경로는 계층 경로다(`findStreamingPath` 와 같은 `NavStreamRoute::findPath`) — 오르지 않은 타일 너머 끝은 `Partial` 과 대략 점(`NavPath::_listCoarsePoint`)이다.
+         * @details 경로는 계층 경로다(`findStreamingPath` 와 같은 `NavMeshState::StreamTileSet::findPath`) — 오르지 않은 타일 너머 끝은 `Partial` 과 대략 점(`NavPath::_listCoarsePoint`)이다.
          *          다음 갱신이 워커에 넘기고 그다음 갱신(⓪)이 수확한다. 요청자는 이동 전용 표를 쥐고 `takePathResult` 로 받는다 — 표가 사라지거나 `cancel` 하면
          *          버린다(언리얼 `AbortAsyncFindPathRequest`). 한 갱신은 설정의 `_maxPathRequestsPerUpdate` 까지 넘긴다. 씬을 비우면 모든 요청이 사라진다(남은 표는 `Unknown`). 아직 베이크하지 않은 종류면 결과는 `Failed` 경로다.
          */
@@ -284,7 +261,7 @@ namespace sw
         /** @brief 경로: 에이전트 종류의 기본 거름(표의 영역 비용)입니다. 찾는 범위는 종류의 몸 크기입니다. 동기 질의라 대상 수만큼 매 프레임 묻는 곳은 `requestPath` 를 쓴다. */
         NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, NavPath& outPath ) const;
         /**
-         * @brief 계층 경로 — 스트리밍 씬에서 목적지 쪽 타일이 아직 오르지 않았어도 대략 그래프(`NavClusterGraph`)로 지나갈 길을 정합니다(`NavStreamRoute::findPath`).
+         * @brief 계층 경로 — 스트리밍 씬에서 목적지 쪽 타일이 아직 오르지 않았어도 대략 그래프(`NavClusterGraph`)로 지나갈 길을 정합니다(`NavMeshState::StreamTileSet::findPath`).
          * @details 목적지까지 타일이 이어 올라 있으면 `findPath` 와 같다. 아니면 @p outPath 는 앞선 타일 가장자리까지의 세밀 경로이고 그 너머는 `NavPath::_listCoarsePoint`
          *          (클러스터 중심들 · 마지막은 @p end)이며 결과는 `Partial` 이다. 대략 그래프가 없거나(스트리밍하지 않는 씬) 이어지지 않으면 `findPath` 와 같다. 동기 질의다 —
          *          비동기 요청(`requestPath`)과 경로 감시 값도 같은 함수를 지난다.
@@ -324,8 +301,6 @@ namespace sw
         void updateDebugView( bool bShown );
 
     private:
-        friend class NavPathSolver; // 넘기기 직전 에이전트 종류를 내비메시로 푼다(`findRuntime`)
-
         /** @brief 영역 비용 덮어쓰기 하나입니다(`setAgentAreaCost`). */
         struct AreaCostOverride
         {
@@ -335,6 +310,40 @@ namespace sw
             float32       _cost{ 1.0f };
         };
 
+        /** @class DirtyAreaSet @brief 바뀌었다고 알린 영역입니다 — 다음 갱신이 타일로 바꿉니다. `add` 만 아무 스레드에서 부르고(스핀 잠금), 나머지는 게임 스레드에서 부릅니다. */
+        class DirtyAreaSet
+        {
+        public:
+            /** @brief 갱신 하나가 처리할 영역입니다(`take`). */
+            struct Batch
+            {
+                vector<AABB> _listArea;
+                vector<AABB> _listObstacleArea; ///< 장애물이 바꾼 자리 — 다시 베이크 방식의 내비메시에만 닿는다(캐시 방식은 캐시 장애물로 받는다)
+                bool         _bGeometryDirty{ false };
+                bool         _bObstacleVolumeDirty{ false };
+            };
+
+            DirtyAreaSet();
+
+            /** @brief 유효하지 않은 상자는 버립니다. @p bGeometryChanged 면 처리할 때 기하를 다시 모읍니다. */
+            void add( const AABB& bounds, bool bGeometryChanged );
+            /** @brief 장애물이 바꾼 자리입니다. 처리할 때 덧칠 부피를 다시 모읍니다. */
+            void addObstacleArea( const AABB& bounds );
+            /** @brief 알린 것을 모두 꺼내고 비웁니다. */
+            Batch take();
+            /** @brief 지금 처리할 수 없는 영역과 기하 표시를 되돌려 놓습니다(메시를 아직 읽는 중). 덧칠 부피는 이미 바꿨으므로 되돌리지 않습니다. */
+            void restore( const Batch& batch );
+            /** @brief 아직 타일로 바꾸지 않은 영역 수입니다(장애물 자리는 세지 않는다). */
+            uint32 getPendingCount() const;
+
+        private:
+            vector<AABB>      _listArea;         ///< `_areaLock` 아래
+            vector<AABB>      _listObstacleArea; ///< 게임 스레드만
+            mutable spin_lock _areaLock;
+            bool              _bGeometryDirty; // NOLINT(sw-bool-flag): `_areaLock` 아래 칸 — 잠금 밖에서 쓰는 비트 깃발과 바이트를 나누면 쓰기가 사라진다
+            uint8             _bObstacleVolumeDirty : 1;
+        };
+
         /** @brief 덮어쓰기를 거름 @p inoutFilter 에 얹습니다(종류 @p agentType 의 것만). */
         void applyAreaCostOverrides( const hashed_string& agentType, NavQueryFilter& inoutFilter ) const;
         /** @brief 매니저에 놓인 표면 중 @p agentType 을 맡는 첫 표면입니다. */
@@ -342,16 +351,17 @@ namespace sw
         /** @brief 경로의 점을 절대에서 로컬로 옮깁니다(질의 결과를 돌려주기 직전). */
         void makePathLocal( NavPath& inoutPath ) const;
         /** @brief 모든 군중이 다음 갱신에 경로 탐색을 빈 줄에서 다시 세우게 합니다(`INavCrowd::restartPathSearches`). 리플레이 키를 뜨고 입힐 때 부른다. */
-        void          restartCrowdPathSearches() const;
-        NavMeshState* findRuntime( const hashed_string& agentType ) const;
+        void restartCrowdPathSearches() const;
         /**
-         * @brief 종류의 내비메시를 마련합니다(쿠킹본 또는 베이크). 모르는 종류 · 마련 실패면 nullptr 입니다.
+         * @brief 종류의 내비메시를 돌려주고, 아직 없으면 마련합니다(쿠킹본 또는 베이크). 모르는 종류 · 마련 실패면 nullptr 입니다.
          * @details @p arrival 이 `Defer` 이고 기하의 메시를 아직 읽는 중이면 마련하지 않고 nullptr 을 돌려준다 — `_waitingMeshCount` 가 그 수를 들고, 다음 갱신이 다시 마련한다.
          */
-        NavMeshState* createRuntime( const hashed_string& agentType, NavPendingMeshPolicy arrival );
-        /** @brief 마련한 내비메시가 있으면 그것을, 없으면 `createRuntime` 입니다. */
-        NavMeshState*          getOrCreateRuntime( const hashed_string& agentType, NavPendingMeshPolicy arrival );
-        const NavAgentTypeDef* resolveAgentType( const hashed_string& agentType );
+        NavMeshState* ensureState( const hashed_string& agentType, NavPendingMeshPolicy arrival );
+        /** @brief 표면의 규칙으로 베이크 기하를 모읍니다. 메시를 아직 읽는 중이면(@p arrival 이 `Defer`) nullptr 이고 @p outPendingMeshCount 가 그 수입니다 — 덜 모인 기하로 굽거나 견주지 않는다. */
+        shared_ptr<NavMeshGeometry> tryCollectGeometry( const NavMeshSurfaceComponent* pSurface, NavPendingMeshPolicy arrival, uint32& outPendingMeshCount ) const;
+        /** @brief 뚫고 있는 장애물의 덧칠 부피를 모읍니다. */
+        shared_ptr<const vector<NavConvexVolume>> collectObstacleVolumes() const;
+        const NavAgentTypeDef*                    resolveAgentType( const hashed_string& agentType );
         /** @brief `installCooked` 의 결과입니다. */
         ENUM()
         enum class CookedInstall : uint8
@@ -362,18 +372,27 @@ namespace sw
         };
         /**
          * @brief 쿠킹본이 맞으면 그것으로 채웁니다. 낡은 쿠킹본을 받아 굽는 것은 소스 실행뿐이다 — 배포가 매 기동 조용히 느려지지 않게.
-         * @details @p geometry 의 전체 입력 해시는 견줄 항목(스트리밍이 아닌 씬 · 설정이 맞는 항목)이 있을 때만 잰다. 쿠킹본만 읽는 실행에서 전체 해시가 다르면
-         *          타일 입력 해시가 있는 쿠킹본은 끼운 뒤 다른 타일만 재베이크 줄에 넣는다(@p geometry 의 공간 색인을 짓는다).
+         * @details @p pGeometry 의 전체 입력 해시는 견줄 항목(스트리밍이 아닌 씬 · 설정이 맞는 항목)이 있을 때만 잰다. 쿠킹본만 읽는 실행에서 전체 해시가 다르면
+         *          타일 입력 해시가 있는 쿠킹본은 끼운 뒤 다른 타일만 재베이크 줄에 넣는다. 채웠으면 @p pGeometry 가 그 내비메시의 베이크 기하가 된다.
          */
-        CookedInstall installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, NavMeshGeometry& geometry );
-        /** @brief 알린 영역을 재베이크 줄로 바꿉니다(`NavTileRebaker::processDirtyAreas` 에 이 씬의 입력을 넘긴다). 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다. */
+        CookedInstall installCooked( NavMeshState& state, const NavAgentTypeDef& agentType, const shared_ptr<NavMeshGeometry>& pGeometry );
+        /**
+         * @brief 장애물마다 생기거나 사라졌거나 `_obstacleMoveThreshold` 넘게 움직였거나 돌았으면 내비메시에 알립니다.
+         * @details 다시 베이크 방식에는 옛 · 새 자리를 장애물 영역으로 알리고, 장애물 캐시 방식에는 캐시 장애물을 빼고 새 자세로 다시 넣는다(`NavObstacleMode` — 종류마다 다를 수 있다).
+         */
+        void updateObstacles();
+        /**
+         * @brief 알린 영역을 각 종류의 타일로 바꿔 재베이크 줄에 넣습니다. 장애물이 바뀌었으면 부피 목록을, 정적 기하가 바뀌었으면 기하를 새 사본으로 바꿉니다.
+         * @details 기하를 다시 모을 때 메시를 아직 읽는 중이면 옛 기하를 그대로 두고 알린 것을 다음 갱신으로 넘긴다. 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다.
+         */
         void processDirtyAreas( NavPendingMeshPolicy arrival );
         /** @brief 재베이크 줄의 타일을 모두 지금 베이크해 끼우고 장애물 캐시 줄도 비웁니다. @p arrival 이 `Defer` 면 메시를 읽는 중인 영역은 남는다(`flushTileBakes` 는 `Wait`). */
         void finishTileJobs( const NavMeshWriteAccess& access, NavPendingMeshPolicy arrival );
+        /** @brief 모든 종류의 재베이크 줄에 섰거나 굽는 중인 타일 수입니다(아직 타일로 바꾸지 않은 영역은 세지 않는다). */
+        uint32 countBakingTiles() const;
         /**
-         * @brief 스트리밍 씬의 쿠킹본 타일을 씬 셀과 같은 원점 · 반경(`SceneStreamingSubsystem`)으로 올리고 내립니다 — Recast/Detour 의 타일 단위 `addTile` · `removeTile`(`replaceTile`).
-         * @details 멀어진 타일은 빼고(군중 · 경로 질의는 빠진 타일을 기존 "경로 없음" 으로 받는다), 다가온 타일은 구간을 비동기로 읽어 다음 갱신 이후에 끼운다. 끼운 타일에 장애물이 닿으면 재베이크 줄에 넣는다.
-         *          타일을 바꾸므로 쓰기 증표가 있는 자리에서만 부른다. 결정적 실행은 읽기를 그 자리에서 기다린다.
+         * @brief 스트리밍 씬의 쿠킹본 타일을 씬 셀과 같은 원점 · 반경(`SceneStreamingSubsystem`)으로 올리고 내립니다(`NavMeshState::StreamTileSet::update`).
+         * @details 셀이나 하위 레벨이 오르내렸으면 그 종류의 기하를 먼저 다시 모은다. 메시를 아직 읽는 중이면 번호를 따라가지 않고 다음 갱신이 다시 모은다.
          */
         void updateTileStreaming( const NavMeshWriteAccess& access );
         /**
@@ -381,7 +400,7 @@ namespace sw
          *        `SceneStreamingSubsystem::getChangeSerial`) 기하를 다시 모으고, 입력이 바뀐 타일만 재베이크 줄에 넣습니다.
          * @details 끈 레이어에 든 벽 · 다리는 표면이 늘 켜져 있어도 내비메시에 없다. 레이어를 켜면 그 자리가 막히거나 이어져야 한다(언리얼의 동적 내비 생성이 레벨 · 데이터 레이어가 오른 자리를 다시 짓는 것과 같다).
          *          타일마다 옛 · 새 기하의 영역 해시(`NavMeshGeometry::computeRegionHash`)를 견줘 다른 타일만 굽는다. 오른 것의 메시를 아직 읽는 중이면 번호를 따라가지 않고 다음 갱신이 다시 모은다.
-         *          쿠킹본 타일을 원점 둘레로 올리는 종류(`NavMeshState::_listStreamTile`)는 `updateTileStreaming` 이 맡는다.
+         *          쿠킹본 타일을 원점 둘레로 올리는 종류(`NavMeshState::StreamTileSet`)는 `updateTileStreaming` 이 맡는다.
          */
         void refreshSceneContentGeometry();
         /** @brief 내비메시를 읽는 워커가 없게 합니다 — 군중 진행을 기다리고 경로 질의를 수확한다(결과가 칸에 든다). 그 증표로 타일을 바꾼다. 게임 스레드에서만 부릅니다. */
@@ -400,8 +419,6 @@ namespace sw
         void releaseNavMeshes();
         /** @brief 기하 소스를 순서를 지키며 뺍니다(구독이 풀렸을 때). */
         void releaseGeometrySource( INavGeometrySource* pSource );
-        /** @brief 경로 — 거름을 줍니다. */
-        NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
         /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
         FUNCTION( TestCallable )
         INavCrowd* findCrowd( const hashed_string& agentType ) const;
@@ -422,11 +439,11 @@ namespace sw
         const INavMesh* ensureNavMesh( const hashed_string& agentType );
 
     private:
-        mutable NavMeshSettings          _settings;
-        string                           _sourcePath;
-        shared_ptr<const NavMeshAsset>   _pCookedAsset;
-        vector<unique_ptr<NavMeshState>> _listRuntime;
-        vector<hashed_string>            _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
+        mutable NavMeshSettings        _settings;
+        string                         _sourcePath;
+        shared_ptr<const NavMeshAsset> _pCookedAsset;
+        NavMeshStateTable              _stateTable;                  ///< 마련한 내비메시(`_settings` 의 기본 종류로 찾는다)
+        vector<hashed_string>          _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
 
         uint64                               _streamingChangeSerial{ 0 };   ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 스트리밍 타일이 어디까지 반영했는가
         uint64                               _streamingSubLevelSerial{ 0 }; ///< 하위 레벨이 오르내린 번호(`SceneSubLevelSubsystem::getContentSerial`)를 스트리밍 타일이 어디까지 반영했는가
@@ -434,10 +451,11 @@ namespace sw
         RegistrationList<INavGeometrySource> _listGeometrySource;           ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)
         vector<hashed_string>                _listFailedAgentType;          ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
         vector<AreaCostOverride>             _listAreaCostOverride;         ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
+        DirtyAreaSet                         _dirtyAreas;
         PROPERTY( NoSave )
-        NavTileRebaker                  _tileRebaker;
+        DevCounter                      _rebakedTileCount; ///< 재베이크로 끼운 타일 수(누적, 진단 — getter 없이 반사로 읽는다)
         NavDebugView                    _debugView;
-        NavPathSolver                   _pathSolver;              ///< `_pathQueue` 의 풀이(이 내비게이션의 내비메시 표를 읽는다) — 줄보다 먼저 선언한다
+        NavPathSolver                   _pathSolver;              ///< `_pathQueue` 의 풀이(`_stateTable` 을 읽는다) — 줄보다 먼저 선언한다
         PathRequestQueue<NavPathSolver> _pathQueue;               ///< 비동기 경로 요청(⓪ 수확 · ④ 넘기기)
         vector<SceneTransformWrite>     _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)
         vector<NavMeshAgentComponent*>  _listWrittenAgent;        ///< ⑥ 에서 결과를 쓴 에이전트(쓰기를 펼친 뒤 쓴 번호를 적는다)

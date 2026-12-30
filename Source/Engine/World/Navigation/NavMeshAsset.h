@@ -46,7 +46,7 @@ namespace sw
         vector<NavTileData> _listTile;          ///< 타일 자리와 바이트. 머리만 읽은 쿠킹본(`loadHeadFromAsset`)은 바이트가 비어 있다 — `_listTileRange` 로 읽는다
         vector<ByteRange>   _listTileRange;     ///< 쿠킹본에서 읽었으면 타일마다 파일 안 구간(`_listTile` 과 같은 순서). 크기가 0 이면 그 타일에 걸을 곳이 없다. 쓰기는 보지 않는다
         vector<uint64>      _listTileInputHash; ///< 타일마다 그 베이크 영역의 입력 해시(`NavMeshGeometry::computeRegionHash`, `_listTile` 과 같은 순서). 비었거나 0 이면 모른다 — 런타임이 그 타일을 다시 굽는다
-        NavClusterGraph     _clusterGraph;      ///< 모든 타일을 끼운 내비메시의 대략 그래프(쿠킹). 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
+        NavClusterGraph     _clusterGraph;      ///< 모든 타일을 끼운 내비메시의 대략 그래프(쿠킹). 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavMeshState::StreamTileSet`)
     };
 
     struct NavMeshBakeStats;

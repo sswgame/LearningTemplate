@@ -96,7 +96,7 @@ namespace sw
 
         vector<float3>       _listPoint;
         vector<LinkCrossing> _listLinkCrossing; ///< 오프 메시 링크를 건너는 곳(경로 순서)
-        vector<float3>       _listCoarsePoint;  ///< 계층 경로(스트리밍 월드 — `NavStreamRoute::findPath`)만: 세밀 경로 끝 너머 오르지 않은 타일을 지나는 대략 점(마지막은 끝). 비면 세밀 경로가 전부다
+        vector<float3>       _listCoarsePoint;  ///< 계층 경로(스트리밍 월드 — `NavMeshState::StreamTileSet::findPath`)만: 세밀 경로 끝 너머 오르지 않은 타일을 지나는 대략 점(마지막은 끝). 비면 세밀 경로가 전부다
         NavPathStatus        _status{ NavPathStatus::Failed };
         uint32               _polyCount{ 0 }; ///< 지나는 폴리곤 수(진단)
 

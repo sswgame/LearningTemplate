@@ -4,8 +4,7 @@
 
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/Scene/NavMeshState.h"
-#include "Engine/World/Navigation/Scene/NavStreamRoute.h"
-#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Navigation/Scene/NavMeshStateTable.h"
 
 namespace sw
 {
@@ -13,27 +12,24 @@ namespace sw
     {
         for ( Job& job : inoutListJob )
         {
-            const NavMeshState* pRuntime = _pNavigation->findRuntime( job._agentType );
-            if ( pRuntime == nullptr || pRuntime->_pNavMesh == nullptr )
-            {
-                job._pRuntime = nullptr;
+            const NavMeshState* pState = _pStateTable->find( job._agentType );
+            job._pState                = pState;
+            if ( pState == nullptr )
                 continue;
-            }
-            job._pRuntime     = pRuntime;
-            job._searchExtent = pRuntime->_searchExtent;
+            job._searchExtent = pState->getSearchExtent();
             if ( job._bCustomFilter == false )
-                job._filter = pRuntime->_filter;
+                job._filter = pState->getFilter();
         }
     }
 
     void NavPathSolver::solve( Job& inoutJob, uint32 /*chunkIndex*/ ) const
     {
-        if ( inoutJob._pRuntime == nullptr )
+        if ( inoutJob._pState == nullptr )
         {
             inoutJob._path = NavPath{};
             return;
         }
         // 동기 질의(`SceneNavigationSubsystem::findStreamingPath`)와 같은 함수 — 스트리밍 씬의 오르지 않은 타일 너머 끝을 실패로 끝내지 않는다. 상태는 `_path._status` 에도 있다.
-        (void)NavStreamRoute::findPath( *inoutJob._pRuntime, inoutJob._start, inoutJob._end, inoutJob._searchExtent, inoutJob._filter, inoutJob._path );
+        (void)inoutJob._pState->getStreamTiles().findPath( inoutJob._start, inoutJob._end, inoutJob._searchExtent, inoutJob._filter, inoutJob._path );
     }
 } // namespace sw
