@@ -27,10 +27,7 @@ namespace sw
 {
     namespace
     {
-        struct SkirmishGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "RTMS" };
-        };
+        constexpr StateFormatDesc kStateFormat{ "RTMS" };
     } // namespace
 
     SkirmishGameModeComponent::SkirmishGameModeComponent( GameObject& owner )
@@ -66,7 +63,7 @@ namespace sw
 
     void SkirmishGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( SkirmishGameModeComponentInternal::kStateFormat );
+        io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

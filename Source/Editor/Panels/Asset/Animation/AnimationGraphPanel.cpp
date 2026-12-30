@@ -41,43 +41,40 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 칸 끌기 속도 · 선 굵기 · 열 너비처럼 이 창만 쓰는 값입니다. */
-        struct AnimationGraphPanelInternal
-        {
-            static constexpr float32  kConditionDragSpeed       = 0.05f;
-            static constexpr float32  kConditionedLinkThickness = 2.5f;
-            static constexpr float32  kLinkThickness            = 1.5f;
-            static constexpr Duration kMaxTransitionBlend       = Duration::fromSeconds( 10.0 );
+        constexpr float32  kConditionDragSpeed       = 0.05f;
+        constexpr float32  kConditionedLinkThickness = 2.5f;
+        constexpr float32  kLinkThickness            = 1.5f;
+        constexpr Duration kMaxTransitionBlend       = Duration::fromSeconds( 10.0 );
 
-            /** @brief 몽타주 섹션 시작 칸의 끌기 속도(초 / 픽셀)와 상한(초)입니다. */
-            static constexpr float32 kSectionStartDragSpeed = 0.01f;
-            static constexpr float32 kSectionStartMax       = 600.0f;
-            /** @brief 새 섹션이 마지막 섹션 뒤에서 시작하는 간격(초)입니다(시작 차례 계약). */
-            static constexpr float32 kNewSectionGap = 0.1f;
+        /** @brief 몽타주 섹션 시작 칸의 끌기 속도(초 / 픽셀)와 상한(초)입니다. */
+        constexpr float32 kSectionStartDragSpeed = 0.01f;
+        constexpr float32 kSectionStartMax       = 600.0f;
+        /** @brief 새 섹션이 마지막 섹션 뒤에서 시작하는 간격(초)입니다(시작 차례 계약). */
+        constexpr float32 kNewSectionGap = 0.1f;
 
-            // 레이어 · 본 마스크 탭
-            static constexpr int32   kLayerMoveUp          = -1; ///< 레이어 목록에서 한 칸 위로
-            static constexpr float32 kBoneColumnWeight     = 3.0f;
-            static constexpr float32 kWeightBarTopRatio    = 0.2f;
-            static constexpr float32 kWeightBarBottomRatio = 0.8f;
-            /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
-            static constexpr float32 kBoneTreeLines = 12.0f;
-            /** @brief 가중치 막대의 폭(글자 칸)입니다. */
-            static constexpr float32 kWeightBarColumns = 4.0f;
+        // 레이어 · 본 마스크 탭
+        constexpr int32   kLayerMoveUp          = -1; ///< 레이어 목록에서 한 칸 위로
+        constexpr float32 kBoneColumnWeight     = 3.0f;
+        constexpr float32 kWeightBarTopRatio    = 0.2f;
+        constexpr float32 kWeightBarBottomRatio = 0.8f;
+        /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
+        constexpr float32 kBoneTreeLines = 12.0f;
+        /** @brief 가중치 막대의 폭(글자 칸)입니다. */
+        constexpr float32 kWeightBarColumns = 4.0f;
 
-            // 파라미터 탭
-            static constexpr AnimationParameterType kArrAcceptedParameterType[] = { AnimationParameterType::Float, AnimationParameterType::Bool, AnimationParameterType::Trigger };
-            /** @brief 기본값 칸의 끌기 속도(값 / 픽셀)입니다. 전이 비교값 칸과 같다. */
-            static constexpr float32 kParameterDragSpeed = 0.05f;
-            /** @brief 켜진 불 · 꺼진 불의 값입니다(불 파라미터는 0 · 1 이다). */
-            static constexpr float32 kBoolOn  = 1.0f;
-            static constexpr float32 kBoolOff = 0.0f;
-            /** @brief 이름 · 기본값 열의 늘어남 가중치입니다(이름이 더 넓다). */
-            static constexpr float32 kParameterNameColumnWeight = 3.0f;
-            static constexpr float32 kDefaultColumnWeight       = 2.0f;
+        // 파라미터 탭
+        constexpr AnimationParameterType kArrAcceptedParameterType[] = { AnimationParameterType::Float, AnimationParameterType::Bool, AnimationParameterType::Trigger };
+        /** @brief 기본값 칸의 끌기 속도(값 / 픽셀)입니다. 전이 비교값 칸과 같다. */
+        constexpr float32 kParameterDragSpeed = 0.05f;
+        /** @brief 켜진 불 · 꺼진 불의 값입니다(불 파라미터는 0 · 1 이다). */
+        constexpr float32 kBoolOn  = 1.0f;
+        constexpr float32 kBoolOff = 0.0f;
+        /** @brief 이름 · 기본값 열의 늘어남 가중치입니다(이름이 더 넓다). */
+        constexpr float32 kParameterNameColumnWeight = 3.0f;
+        constexpr float32 kDefaultColumnWeight       = 2.0f;
 
-            static bool isAcceptedType( AnimationParameterType declared, AnimationParameterType type, AnimationParameterType otherType ) { return declared == type || declared == otherType; }
-        };
+        bool isAcceptedType( AnimationParameterType declared, AnimationParameterType type, AnimationParameterType otherType )
+        { return declared == type || declared == otherType; }
     } // namespace
 
     SW_EDITOR_PANEL( AnimationGraphPanel, AnimationGraphPanel::kPanelID, EditorPanelCategory::Tool, AnimationGraph );
@@ -283,7 +280,7 @@ namespace sw::editor
             const bool   bConditioned = link._condition != AnimationConditionType::None;
             const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "Text" ) );
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphEditModel::makeOutputPinID( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphEditModel::makeInputPinID( link._toNode ) ), color,
-                      bConditioned ? AnimationGraphPanelInternal::kConditionedLinkThickness : AnimationGraphPanelInternal::kLinkThickness );
+                      bConditioned ? kConditionedLinkThickness : kLinkThickness );
         }
         // 미리보기가 전이를 탔으면 그 링크에 흐름을 보인다(플레이 중 현재 전이 강조).
         const uint32 flowLinkID = _preview.takeFlowLinkID();
@@ -658,7 +655,7 @@ namespace sw::editor
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionStart" ), SW_LOCKEY( "EditorAnimationGraph", "SectionStartTip" ) );
                 EditorWidth::fill().applyToNextItem();
                 float32 startSeconds = section._startSeconds;
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &startSeconds, AnimationGraphPanelInternal::kSectionStartDragSpeed, 0.0f, AnimationGraphPanelInternal::kSectionStartMax, "%.2f s" ) )
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &startSeconds, kSectionStartDragSpeed, 0.0f, kSectionStartMax, "%.2f s" ) )
                 {
                     edit()._listSection[sectionIndex]._startSeconds = startSeconds;
                     bDraftChanged                                   = true;
@@ -703,7 +700,7 @@ namespace sw::editor
                 AnimationGraphPoseNodeDef& target = edit();
                 AnimationMontageSection    added{};
                 added._name         = AnimationGraphEditModel::makeNewSectionName( target._listSection );
-                added._startSeconds = target._listSection.back()._startSeconds + AnimationGraphPanelInternal::kNewSectionGap;
+                added._startSeconds = target._listSection.back()._startSeconds + kNewSectionGap;
                 target._listSection.push_back( added );
                 bEdited = true;
             }
@@ -819,7 +816,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Value" ) );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();
-        EditorWidgets::dragFloat( SW_WIDGET_ID( "##conditionValue" ), &pLink->_threshold, AnimationGraphPanelInternal::kConditionDragSpeed );
+        EditorWidgets::dragFloat( SW_WIDGET_ID( "##conditionValue" ), &pLink->_threshold, kConditionDragSpeed );
         EditorAutomationTags::record( "animationGraph.condition.value" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionValueTip" ) );
         bEdited = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
@@ -827,7 +824,7 @@ namespace sw::editor
         ImGui::SameLine();
         // 체크를 끄면 링크가 길이를 적지 않는다(플레이어 기본값). 체크는 누르는 즉시, 끌기는 놓을 때 한 번 커밋한다.
         const bool bBlendSetBefore = pLink->_blend.has_value();
-        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blend, Duration::zero(), AnimationGraphPanelInternal::kMaxTransitionBlend, "(player default)" );
+        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blend, Duration::zero(), kMaxTransitionBlend, "(player default)" );
         EditorAutomationTags::record( "animationGraph.condition.blend" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendTip" ) );
         bEdited = pLink->_blend.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;
@@ -927,7 +924,7 @@ namespace sw::editor
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
                 if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
                 {
-                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), AnimationGraphPanelInternal::kLayerMoveUp ) );
+                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), kLayerMoveUp ) );
                     pEdit = "Reorder Animation Layers";
                 }
             }
@@ -1127,7 +1124,7 @@ namespace sw::editor
             size_t                   removeIndex = inoutMask._listEntry.size();
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##maskEntries",
                                                                                   {
-                                                                                      EditorWidgets::TableColumn::stretch( "Bone", AnimationGraphPanelInternal::kBoneColumnWeight ),
+                                                                                      EditorWidgets::TableColumn::stretch( "Bone", kBoneColumnWeight ),
                                                                                       EditorWidgets::TableColumn::stretch( "Weight", 2.0f ),
                                                                                       {"Children", ImGuiTableColumnFlags_WidthFixed},
                                                                                       {"##remove", ImGuiTableColumnFlags_WidthFixed}
@@ -1206,11 +1203,11 @@ namespace sw::editor
     {
         const ScopedEditorID idScope( static_cast<int32>( rowIndex ) );
         const float32        indent    = ImGui::GetStyle().IndentSpacing * static_cast<float32>( row._depth );
-        const float32        barWidth  = EditorChrome::measureColumns( AnimationGraphPanelInternal::kWeightBarColumns );
+        const float32        barWidth  = EditorChrome::measureColumns( kWeightBarColumns );
         const ImVec2         start     = ImGui::GetCursorScreenPos();
         const float32        height    = ImGui::GetTextLineHeight();
-        const float32        barTop    = start.y + height * AnimationGraphPanelInternal::kWeightBarTopRatio;
-        const float32        barBottom = start.y + height * AnimationGraphPanelInternal::kWeightBarBottomRatio;
+        const float32        barTop    = start.y + height * kWeightBarTopRatio;
+        const float32        barBottom = start.y + height * kWeightBarBottomRatio;
         // 가중치 막대는 데이터라 강조색이다(바탕 칸 위에 값만큼). 이름은 이 본의 항목이면 본문 색, 물려받았거나 닿지 않으면 흐린 색이다.
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         pDrawList->AddRectFilled( ImVec2( start.x, barTop ), ImVec2( start.x + barWidth, barBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
@@ -1269,7 +1266,7 @@ namespace sw::editor
             };
             ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "MaskMissingBones", TextArgumentList().addText( "bones", names.c_str() ) ).c_str() );
         }
-        const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * AnimationGraphPanelInternal::kBoneTreeLines;
+        const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * kBoneTreeLines;
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##maskBones", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( _listBoneRow.size() ) ); // 보이는 줄만 그린다(본 수백 개 스켈레톤)
@@ -1326,7 +1323,7 @@ namespace sw::editor
     {
         bool bEdited = false;
         // 종류마다 더하기 단추 하나(유니티 Parameters 탭의 + 메뉴). 새 이름은 겹치지 않게 모델이 짓는다.
-        for ( const AnimationParameterType type : AnimationGraphPanelInternal::kArrAcceptedParameterType )
+        for ( const AnimationParameterType type : kArrAcceptedParameterType )
         {
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "Add %#", EnumNameCache::getEnumName( type ) );
@@ -1349,9 +1346,9 @@ namespace sw::editor
         AnimationGraphEditModel::collectParameterUseCounts( inoutGraph, _useCount );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##parameters",
                                                                               {
-                                                                                  EditorWidgets::TableColumn::stretch( "Name", AnimationGraphPanelInternal::kParameterNameColumnWeight ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Name", kParameterNameColumnWeight ),
                                                                                   {    "Type", ImGuiTableColumnFlags_WidthFixed},
-                                                                                  EditorWidgets::TableColumn::stretch( "Default", AnimationGraphPanelInternal::kDefaultColumnWeight ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Default", kDefaultColumnWeight ),
                                                                                   {    "Uses", ImGuiTableColumnFlags_WidthFixed},
                                                                                   {"##remove", ImGuiTableColumnFlags_WidthFixed},
         },
@@ -1377,7 +1374,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##type", EnumNameCache::getEnumName( entry._type ) ) )
                 {
-                    for ( const AnimationParameterType type : AnimationGraphPanelInternal::kArrAcceptedParameterType )
+                    for ( const AnimationParameterType type : kArrAcceptedParameterType )
                     {
                         if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ), type == entry._type } ) && type != entry._type )
                         {
@@ -1395,7 +1392,7 @@ namespace sw::editor
                 {
                     EditorWidth::fill().applyToNextItem();
                     float32& value = inoutGraph._listParameter[index]._value;
-                    (void)EditorWidgets::dragFloat( SW_WIDGET_ID( "##default" ), &value, AnimationGraphPanelInternal::kParameterDragSpeed );
+                    (void)EditorWidgets::dragFloat( SW_WIDGET_ID( "##default" ), &value, kParameterDragSpeed );
                     if ( ImGui::IsItemDeactivatedAfterEdit() )
                     {
                         AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, value );
@@ -1404,10 +1401,10 @@ namespace sw::editor
                 }
                 else if ( entry._type == AnimationParameterType::Bool )
                 {
-                    bool bOn = entry._value != AnimationGraphPanelInternal::kBoolOff;
+                    bool bOn = entry._value != kBoolOff;
                     if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##default", &bOn } ) )
                     {
-                        AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, bOn ? AnimationGraphPanelInternal::kBoolOn : AnimationGraphPanelInternal::kBoolOff );
+                        AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, bOn ? kBoolOn : kBoolOff );
                         bEdited = true;
                     }
                 }
@@ -1455,7 +1452,7 @@ namespace sw::editor
                                                            const AnimationParameterType otherType, const bool bAllowNone )
     {
         const AnimationParameterEntry*          pCurrent  = graph.findParameter( inoutName );
-        const bool                              bDeclared = pCurrent != nullptr && AnimationGraphPanelInternal::isAcceptedType( pCurrent->_type, type, otherType );
+        const bool                              bDeclared = pCurrent != nullptr && isAcceptedType( pCurrent->_type, type, otherType );
         fixed_string<constant::buffer::kMax128> preview;
         if ( inoutName.empty() )
             formatstring( preview, "(none)" );
@@ -1480,7 +1477,7 @@ namespace sw::editor
         bool bAnyListed = false;
         for ( const AnimationParameterEntry& entry : graph._listParameter )
         {
-            if ( AnimationGraphPanelInternal::isAcceptedType( entry._type, type, otherType ) == false )
+            if ( isAcceptedType( entry._type, type, otherType ) == false )
                 continue;
             bAnyListed = true;
             if ( EditorWidgets::drawSelectable( { entry._name.c_str(), entry._name == inoutName } ) && entry._name != inoutName )

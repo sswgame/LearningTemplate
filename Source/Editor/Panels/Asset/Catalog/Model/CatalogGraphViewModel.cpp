@@ -8,11 +8,8 @@ namespace sw::editor
 {
     namespace
     {
-        struct CatalogGraphViewModelInternal
-        {
-            static constexpr float32 kColumnSpacing = 260.0f; ///< 열마다 오른쪽으로 벌리는 간격(캔버스 좌표)
-            static constexpr float32 kRowSpacing    = 120.0f; ///< 같은 열의 노드마다 아래로 벌리는 간격(캔버스 좌표)
-        };
+        constexpr float32 kColumnSpacing = 260.0f; ///< 열마다 오른쪽으로 벌리는 간격(캔버스 좌표)
+        constexpr float32 kRowSpacing    = 120.0f; ///< 같은 열의 노드마다 아래로 벌리는 간격(캔버스 좌표)
     } // namespace
 
     CatalogGraphViewModel::CatalogGraphViewModel()
@@ -58,7 +55,6 @@ namespace sw::editor
 
     vector<EditorGraphNodePlacement> CatalogGraphViewModel::computeLayout() const
     {
-        using Internal = CatalogGraphViewModelInternal;
         vector<EditorGraphNodePlacement> listPlacement;
         listPlacement.reserve( _graph._listNode.size() );
         unordered_map<int32, uint32> mapColumnCount; // 열마다 지금까지 놓은 노드 수
@@ -67,7 +63,7 @@ namespace sw::editor
             const int32  column = _graph._listNode[node]._column;
             const uint32 row    = mapColumnCount[column]++;
             listPlacement.push_back( EditorGraphNodePlacement{
-                makeNodeID( node ), float2{ static_cast<float32>( column ) * Internal::kColumnSpacing, static_cast<float32>( row ) * Internal::kRowSpacing }
+                makeNodeID( node ), float2{ static_cast<float32>( column ) * kColumnSpacing, static_cast<float32>( row ) * kRowSpacing }
             } );
         }
         return listPlacement;
