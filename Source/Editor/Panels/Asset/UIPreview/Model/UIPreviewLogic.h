@@ -21,15 +21,18 @@ namespace sw
 {
     struct PropertyInfo;
     struct TypeInfo;
+    struct UIAnimation;
     struct UIResolutionPreset;
     struct UIScaleSettings;
     struct WidgetLayoutSlot;
 
+    class AssetTagSet;
     class BoxPanel;
     class GridPanel;
     class hashed_string;
     class PanelWidget;
     class TypeRegistry;
+    class UIAnimationPlayer;
     class UIScreen;
     class UIDocumentCacheSubsystem;
     class Widget;
@@ -359,6 +362,10 @@ namespace sw::editor
          * @return 옮길 수 있으면 true 입니다. 루트이거나 형제 끝을 넘으면 false 입니다.
          */
         [[nodiscard]] static bool tryGetSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex );
+        /** @brief 재생기가 든 문서의 애니메이션 목록입니다. */
+        static const vector<UIAnimation>& getAnimations( const UIAnimationPlayer& player );
+        /** @brief 화면을 지은 문서 변형의 태그입니다. 비면 엔진 태그로 지었다. */
+        static const AssetTagSet& getAssetTagOverride( const UIScreen& screen );
         /** @brief 시간 막대 줄입니다 — "0.25 / 1.00 s". */
         static string makeTimeLabel( float32 time, Duration duration );
 

@@ -92,8 +92,6 @@ namespace sw
         const string& getDocumentPath() const { return _documentPath; }
         /** @brief 문서에서 분리한 바인딩 식입니다(위젯 번호가 채워진 것이며, 바인딩 단계가 연결합니다). */
         const vector<UIBindingDef>& getBindings() const { return _listBinding; }
-        /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
-        const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
         UIStyleResolver* findStyleResolver() const { return _styleResolver.get(); }
         /** @brief 다른 화면에 덮일 때 포커스를 가졌던 위젯입니다(다시 활성이 되면 `UIInputRouter::restoreFocus` 가 돌려준다). 없으면 `kInvalidWidgetID` 입니다. */
@@ -200,7 +198,7 @@ namespace sw
         WidgetTree                   _tree;
         UIScreenDef                  _desc;
         string                       _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
-        AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
+        AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`UIScreenDocuments::setAssetTagOverride`). 비면 엔진 판
         hashed_string                _themeOverride;    ///< 이 화면만 쓰는 테마(`UIScreenDocuments::setThemeOverride`). 비면 지금 테마
         vector<UIBindingDef>         _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
         vector<string>               _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.

@@ -63,15 +63,6 @@ namespace sw
             bool           _bRunsInGamePause{ false }; ///< 게임이 멈춘 동안에도 시간이 흐른다 — 멈추지 않는 버스의 음성이 낸 줄이다. 그 밖의 줄은 소리 · 시퀀스와 같이 선다
         };
 
-        /** @brief 지금 보이는 자막 줄의 배치 결과입니다(감시 값 · 진단). 마지막 UI 배치 기준입니다. */
-        struct LayoutReport
-        {
-            string  _newestTextFontFamily{};     ///< 가장 최근 줄의 본문을 그리는 글꼴 패밀리(테마 시트가 정한 것). 화면이 없거나 카탈로그 기본 패밀리면 빈 글
-            float32 _newestTextFontSize{ 0.0f }; ///< 가장 최근 줄의 본문 글 크기(크기 설정을 곱한 값). 화면이 없으면 0
-            uint32  _maxWrappedLineCount{ 0 };   ///< 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수
-            bool    _bOverflow{ false };         ///< 본문이 잘렸거나(`TextLayoutResult::_bTruncated`) 자기 칸 · 화면 폭을 넘었다
-        };
-
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::EngineScopeUtil::getSubsystem<UISubtitleSubsystem>()`, 게임은 `GameInstanceSubsystem::getSubsystem<UISubtitleSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
@@ -100,10 +91,6 @@ namespace sw
         uint32 getActiveLineCount() const { return static_cast<uint32>( _listActive.size() ); }
         /** @brief 지금 보이는 줄 @p index(0 = 가장 오래된 것)입니다. */
         const Line& getActiveLine( uint32 index ) const { return _listActive[index]; }
-        /** @brief 자막 화면입니다(열려 있지 않으면 무효 핸들). */
-        UIScreenHandle getScreen() const { return _screen.getHandle(); }
-        /** @brief 보이는 줄의 마지막 배치 결과(글 크기 · 접힌 줄 수 · 넘침)입니다. 화면이 없으면 빈 결과입니다. */
-        LayoutReport makeLayoutReport() const;
 
     private:
         /** @brief 떠 있는 자막 화면입니다. 새로 열면 줄 슬롯을 확인하고 문서의 크기 · 바탕을 읽습니다. 열지 못했거나 슬롯이 모자라면 오류를 한 번 남기고 다시 시도하지 않으며 nullptr 입니다. */

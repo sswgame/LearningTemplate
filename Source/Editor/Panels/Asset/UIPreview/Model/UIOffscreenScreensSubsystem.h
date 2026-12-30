@@ -1,6 +1,6 @@
 /**
  * @file UIOffscreenScreensSubsystem.h
- * @brief 화면 스택 밖에서 렌더 텍스처에 그리는 화면들(에디터 UI 미리보기)입니다(엔진 범위 서브시스템 `UIOffscreenScreensSubsystem`).
+ * @brief 화면 스택 밖에서 렌더 텍스처에 그리는 화면들(UI 미리보기)입니다(에디터 서브시스템 `UIOffscreenScreensSubsystem`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -10,11 +10,10 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Editor/Base/EditorSubsystem.h"
+
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -26,19 +25,23 @@ namespace sw
 
     class LocalizationSubsystem;
     class UISubsystem;
+} // namespace sw
 
+namespace sw::editor
+{
     /**
      * @class UIOffscreenScreensSubsystem
-     * @brief 오프스크린 화면 목록입니다(엔진 범위 서브시스템 `UIOffscreenScreensSubsystem`, 에디터는 `editor::EditorSubsystem::findSubsystem<UIOffscreenScreensSubsystem>()`). 입력과 포커스가 없고,
+     * @brief 오프스크린 화면 목록입니다(`editor::EditorSubsystem::findSubsystem<UIOffscreenScreensSubsystem>()`). 입력과 포커스가 없고,
      *        화면마다 자기 뷰포트로 스타일, 레이아웃, 그리기를 돌려 렌더 텍스처 대상 목록을 내놓습니다.
      * @details 화면 스택에 들지 않으므로 화면 스택의 값 멤버가 아니다(Godot `SubViewport` · 언리얼 위젯 미리보기의 렌더 타깃처럼 따로 선다).
      *          문서 생성과 핸들 발급은 스택 화면과 같은 경로라 문서 묶음에 맡기고(`UIScreenDocuments::createScreen`), 화면을 문서 묶음의 스택 밖 화면으로 건다
      *          (`registerExternalScreen`). 문서 · 스타일 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜은 문서 묶음이 스택 화면과 함께 다시 맞추고, 화면이 제 테마를 든다.
-     *          프레임 처리는 UI 갱신의 레이아웃 뒤 칸(`UISubsystem::onUpdateAfterLayout`)에서 돈다 — 화면 그리기를 막은 동안에도 미리보기는 계속 그린다.
+     *          프레임 처리는 UI 갱신의 레이아웃 뒤 칸(`UISubsystem::onUpdateAfterLayout`)에서 돌고 그린 목록은 `UISubsystem::onCollectCanvasTargets` 에서 넘긴다 — 화면 그리기를 막은 동안에도 미리보기는 계속 그린다.
+     *          두 칸은 첫 화면을 열 때 건다(엔진 UI 가 없는 셸 · 테스트에서도 에디터 범위가 선다).
      *          `DevOverlayScreensSubsystem` 과 문서 묶음 등록 · 갱신 칸 · 화면 핸들은 같은 길이지만 합치지 않는다: 저쪽은 코드로 지은 화면에 `onTick` 을 돌려 소유 값으로 맡고 사진 뒤 겹치기 층에 칠하고,
      *          이쪽은 문서 화면을 뷰포트 · 문화권 · 렌더 텍스처 대상별로 돌린다(틱 · 소유 · 그리기 본문이 겹치지 않는다).
      */
-    class SW_API UIOffscreenScreensSubsystem final : public Subsystem
+    class UIOffscreenScreensSubsystem final : public EditorSubsystem
     {
     public:
         /** @struct Screen @brief 화면 스택 밖의 화면 하나입니다. 렌더 텍스처 경로, 뷰포트, 그리기 목록을 가집니다(에디터 미리보기). */
@@ -57,13 +60,11 @@ namespace sw
         UIOffscreenScreensSubsystem();
         ~UIOffscreenScreensSubsystem() override;
 
-        // Subsystem — 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트)에 의존한다. 종료는 화면을 모두 지운다.
-        /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIOffscreenScreensSubsystem", MemoryTag::UI );
-        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
-        SubsystemInitResult                initializeSubsystem() override;
-        void                               shutdownSubsystem() override;
-        span<const utf8* const>            getSubsystemDependencies() const override;
+        SW_SUBSYSTEM_NAME( "UIOffscreenScreensSubsystem", MemoryTag::Editor );
+        /** @brief 화면을 모두 지우고 UI 갱신 칸을 푼다. */
+        void shutdownSubsystem() override;
+        /** @brief 비울 것이 없다 — 화면은 연 미리보기 창이 닫힐 때 지운다(`UIPreviewViewModel::closePreview`). */
+        void resetToFreshEditor() override {}
 
         /**
          * @brief 문서 @p documentPath 를 화면 스택 밖에서 생성해 렌더 텍스처 @p targetPath(`rendertarget/...`)에 그립니다. 입력과 포커스가 없고 게임 UI 와 섞이지 않습니다.
@@ -91,10 +92,10 @@ namespace sw
         void setTargetPath( UIScreenHandle handle, const hashed_string& targetPath );
         /** @brief 화면 @p handle 의 입력 방식을 정합니다(탐색이면 `:focus-visible` 상태가 켜진다). 방식이 바뀌면 스타일을 다시 맞춥니다. */
         void setNavigationMode( UIScreenHandle handle, bool bNavigationMode );
-        /** @brief 뷰포트가 있는 화면마다 렌더 텍스처 대상 그리기 목록을 덧붙입니다(불투명 바탕으로 지웁니다). 렌더 패킷이 캔버스 대상 목록에 넣습니다. */
-        void appendCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const;
 
     private:
+        /** @brief 뷰포트가 있는 화면마다 렌더 텍스처 대상 그리기 목록을 덧붙입니다(불투명 바탕으로 지웁니다). 렌더 패킷이 캔버스 대상을 모을 때(`UISubsystem::onCollectCanvasTargets`) 불립니다. */
+        void appendCanvases( vector<CanvasTargetDrawList>& inoutListTarget );
         /** @brief UI 갱신의 레이아웃 뒤 칸입니다 —미리보기가 튼 애니메이션을 진행하고(스택 밖 화면은 `Open` 을 틀지 않는다) 화면마다 스타일, 레이아웃, 그리기를 돌립니다. */
         void update( RealSeconds unscaledDeltaTime );
         /** @brief 재생 중인 애니메이션이 있는 화면의 애니메이션을 @p deltaSeconds 만큼 진행합니다(미리보기의 애니메이션 재생). */
@@ -107,9 +108,8 @@ namespace sw
 
     private:
         vector<Screen> _listOffscreen;
-        UISubsystem*   _pUI;                ///< 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트, 기동이 찾는다)
+        UISubsystem*   _pUI;                ///< 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트). 첫 화면을 열기 전에는 nullptr 이다
         Subscription   _updateSubscription; ///< UI 갱신의 레이아웃 뒤 칸(`UISubsystem::onUpdateAfterLayout`) 구독
-
-        SW_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem, Required, HostOnly );
+        Subscription   _canvasSubscription; ///< 캔버스 대상 모으기 칸(`UISubsystem::onCollectCanvasTargets`) 구독
     };
-} // namespace sw
+} // namespace sw::editor

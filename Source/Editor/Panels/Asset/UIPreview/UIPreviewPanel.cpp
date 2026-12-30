@@ -465,7 +465,7 @@ namespace sw::editor
     void UIPreviewPanel::drawAnimationBar( UIScreen& screen )
     {
         UIAnimationPlayer&         player        = screen.getAnimationPlayer();
-        const vector<UIAnimation>& listAnimation = player.getAnimations();
+        const vector<UIAnimation>& listAnimation = UIPreviewLogic::getAnimations( player );
         if ( listAnimation.empty() )
         {
             ImGui::SameLine();

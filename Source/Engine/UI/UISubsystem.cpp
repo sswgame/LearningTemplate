@@ -11,8 +11,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/FormatString.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -48,8 +46,6 @@
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
-
 /** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScaleSettings.cpp`). */
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );
 
@@ -63,32 +59,6 @@ namespace sw
     {
         struct UISubsystemInternal
         {
-            /**
-             * @brief 위젯과 자손을 문서 순서로 한 줄씩 씁니다(`makeLayoutDump`). 한 줄은 `<깊이 × 공백 둘><이름> <x> <y> <w> <h>` 이고 소수 둘째 자리까지, 렌더 변환 전의 레이아웃 사각형입니다.
-             * @details 이름이 없는 위젯은 리플렉션 타입 이름을 쓴다. Collapsed 위젯은 `<이름> collapsed` 한 줄이고 자식은 쓰지 않는다. @p physicalScale 이 UI 배율이면 물리 픽셀 사각형이다.
-             */
-            static void appendLayoutDump( const Widget& widget, uint32 depth, float32 physicalScale, StringBuilder<constant::buffer::kMax4096>& inoutText )
-            {
-                for ( uint32 level = 0; level < depth; ++level )
-                {
-                    inoutText.append( "  " );
-                }
-                const TypeInfo* pType = widget.getTypeInfo();
-                inoutText.append( widget.getName().empty() == false ? string_view( widget.getName().c_str() ) : ( pType != nullptr ? string_view( pType->_name.c_str() ) : string_view( "Widget" ) ) );
-                if ( widget.getVisibility() == WidgetVisibility::Collapsed )
-                {
-                    inoutText.append( " collapsed\n" );
-                    return;
-                }
-                const WidgetGeometry& geometry = widget.getGeometry();
-                inoutText.appendFormat( " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale, geometry._size._x * physicalScale,
-                                        geometry._size._y * physicalScale );
-                for ( const unique_ptr<Widget>& child : widget.getChildren() )
-                {
-                    appendLayoutDump( *child, depth + 1, physicalScale, inoutText );
-                }
-            }
-
             /** @brief 글자 배율입니다(`gv_uiTextScale`, 0 이하면 1). */
             static float32 getTextScale() { return gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f; }
 
@@ -116,6 +86,7 @@ namespace sw
         , _onUpdateBeforeLayout{}
         , _onUpdateAfterLayout{}
         , _onPointerProcessed{}
+        , _onCollectCanvasTargets{}
         , _actionGlyphs{}
         , _input{ make_unique<UIInputRouter>() }
         , _pFontSubsystem{ nullptr }
@@ -336,18 +307,6 @@ namespace sw
     IUILayerVisibility& UISubsystem::getUILayerVisibility()
     {
         return *_screens;
-    }
-
-    string UISubsystem::makeLayoutDump() const
-    {
-        StringBuilder<constant::buffer::kMax4096> text;
-        for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-        {
-            text.appendFormat( "## %#\n", screen->getDocumentPath().empty() ? string_view( "(code)" ) : string_view( screen->getDocumentPath() ) );
-            if ( screen->getTree().getRoot() != nullptr )
-                UISubsystemInternal::appendLayoutDump( *screen->getTree().getRoot(), 0, _viewport._uiScale, text );
-        }
-        return text.toString();
     }
 
     bool UISubsystem::InputCaptureQuery::isGameInputCaptured() const

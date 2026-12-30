@@ -50,6 +50,8 @@ namespace sw
 
     /** @brief UI 갱신(`UISubsystem::update`)의 정해진 자리에서 도는 UI 서비스의 함수 칸입니다. 인자는 실제 프레임 시간입니다 — 정지 메뉴 아래서도 흐르며, 게임과 같이 서야 하는 서비스(자막)는 정지 여부를 따로 받습니다. */
     using UIUpdateDelegate = MulticastDelegate<void( RealSeconds unscaledDeltaTime )>;
+    /** @brief 렌더 패킷이 렌더 텍스처에 그릴 캔버스를 모을 때 도는 함수 칸입니다. 받은 목록 끝에 자기 대상을 덧붙입니다. */
+    using UICanvasTargetDelegate = MulticastDelegate<void( vector<CanvasTargetDrawList>& inoutListTarget )>;
 
     /**
      * @class UISubsystem
@@ -76,7 +78,7 @@ namespace sw
      *          문서 묶음이 받는 문서 · 스타일 시트 캐시 `UIDocumentCacheSubsystem` · 테마 `UIThemeSubsystem`.
      *          이 시스템에 의존하고 UI 갱신 칸(`onPointerProcessed` · `onUpdateBeforeScreens` · `onUpdateAfterScreens` · `onUpdateBeforeLayout` · `onUpdateAfterLayout`)에 거는 것 —
      *          알림 `UINotificationSubsystem` · 자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem` · 접근성 `UIAccessibilitySubsystem` ·
-     *          위젯 컴포넌트(화면 마커 · World 위젯) `UIWidgetComponentSubsystem` · 오프스크린 화면 `UIOffscreenScreensSubsystem`.
+     *          위젯 컴포넌트(화면 마커 · World 위젯) `UIWidgetComponentSubsystem` · 에디터의 오프스크린 화면 `UIOffscreenScreensSubsystem`(칠한 캔버스는 `onCollectCanvasTargets`).
      */
     REFLECT( DevReflect )
     class SW_API UISubsystem final : public Subsystem
@@ -164,8 +166,6 @@ namespace sw
         const string& getOptionsMenuDocument() const { return _optionsMenuDocument; }
         /** @brief 설정 출처입니다. `setUserSettings` 로 받은 것(기동이 엔진 서비스를 넘긴다)이고, 받지 않았으면 nullptr 입니다. 옵션 메뉴와 설정 바인딩이 씁니다. */
         UserSettingsSubsystem* findUserSettings() const;
-        /** @brief `[action=이름]` 태그의 글리프 출처입니다(게임 입력 맵, UI 맵, 지금 장치 종류). */
-        const UIActionGlyphSource& getActionGlyphs() const { return _actionGlyphs; }
 
         // --- 문서 묶음 ---------------------------------------------------------------
         /**
@@ -200,6 +200,8 @@ namespace sw
          * @details 이번 프레임의 포인터 이벤트는 `getInputRouter().getFramePointerEvents()` 다. 화면 그리기를 막은 동안(`isOnScreenSuppressed`)에는 포인터를 보내지 않으므로 이 칸도 불리지 않는다.
          */
         UIUpdateDelegate& onPointerProcessed() { return _onPointerProcessed; }
+        /** @brief 화면 스택 밖에서 칠한 렌더 텍스처 캔버스를 이번 렌더 패킷에 넣는 칸입니다(에디터 UI 미리보기 `UIOffscreenScreensSubsystem`). 렌더 패킷을 지을 때마다 불린다. */
+        UICanvasTargetDelegate& onCollectCanvasTargets() { return _onCollectCanvasTargets; }
 
         // --- 게임 쪽이 묻는 것 -----------------------------------------------------------
         /** @brief 일시정지 메뉴 문서가 있으면 true 입니다. 있으면 화면이 없을 때 UI 맵의 일시정지 액션을 켭니다(`UIInputRouter::syncInputLayers`). */
@@ -249,11 +251,6 @@ namespace sw
          *          `Engine` 가 렌더 패킷의 주 출력 캔버스에 싣고, 자동화 감시 값 `UI.DeferredGlyphs` 가 읽는다.
          */
         const UICanvasPaintState& getPaintState() const { return _paintState; }
-        /**
-         * @brief 스택의 화면마다 레이아웃 덤프(`UILayoutDump`, 물리 픽셀)를 그리기 순서로 이어 씁니다. 화면마다 첫 줄은 `## <문서 경로 또는 (code)>` 입니다.
-         * @details 실기동 시나리오(단계 `UILayoutDump`)가 위젯 이름으로 스크린샷 안의 사각형을 찾는 경로다.
-         */
-        string makeLayoutDump() const;
 
     private:
         friend class UIOwnedScreen; ///< 연 화면을 스택에 맡긴다(`UIScreenStack::ownScreen`)
@@ -389,6 +386,7 @@ namespace sw
         UIUpdateDelegate              _onUpdateBeforeLayout;        ///< 레이아웃 앞의 UI 서비스(화면 마커)
         UIUpdateDelegate              _onUpdateAfterLayout;         ///< 레이아웃 뒤 · 그리기 앞의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
         UIUpdateDelegate              _onPointerProcessed;          ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
+        UICanvasTargetDelegate        _onCollectCanvasTargets;      ///< 화면 스택 밖 화면의 렌더 텍스처 캔버스(에디터 UI 미리보기)
         UIActionGlyphSource           _actionGlyphs;                ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
         unique_ptr<UIInputRouter>     _input;                       ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다. 생성자가 만들고 소멸까지 바뀌지 않는다.
         FontSubsystem*                _pFontSubsystem;

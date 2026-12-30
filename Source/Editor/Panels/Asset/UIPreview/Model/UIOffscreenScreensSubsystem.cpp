@@ -1,11 +1,12 @@
 #include "pch.h"
 
-#include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
+#include "Editor/Panels/Asset/UIPreview/Model/UIOffscreenScreensSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
@@ -16,7 +17,7 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
-namespace sw
+namespace sw::editor
 {
     namespace
     {
@@ -37,20 +38,15 @@ namespace sw
         : _listOffscreen{}
         , _pUI{ nullptr }
         , _updateSubscription{}
+        , _canvasSubscription{}
     {
     }
 
     UIOffscreenScreensSubsystem::~UIOffscreenScreensSubsystem() = default;
 
-    SubsystemInitResult UIOffscreenScreensSubsystem::initializeSubsystem()
-    {
-        _pUI                = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
-        _updateSubscription = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
-        return SubsystemInitResult::Succeeded;
-    }
-
     void UIOffscreenScreensSubsystem::shutdownSubsystem()
     {
+        _canvasSubscription.reset();
         _updateSubscription.reset();
         for ( const Screen& offscreen : _listOffscreen )
         {
@@ -60,14 +56,14 @@ namespace sw
         _pUI = nullptr;
     }
 
-    span<const utf8* const> UIOffscreenScreensSubsystem::getSubsystemDependencies() const
-    {
-        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
-        return kArrDependency;
-    }
-
     UIScreenHandle UIOffscreenScreensSubsystem::open( string_view documentPath, string_view targetPath )
     {
+        if ( _pUI == nullptr )
+        {
+            _pUI                = &EditorSubsystem::getSubsystem<UISubsystem>();
+            _updateSubscription = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
+            _canvasSubscription = _pUI->onCollectCanvasTargets().add( SW_DELEGATE_METHOD( Delegate<void( vector<CanvasTargetDrawList>& )>, &UIOffscreenScreensSubsystem::appendCanvases, this ) );
+        }
         unique_ptr<UIScreen> screen = _pUI->getScreenDocuments().createScreen<UIScreen>( documentPath );
         if ( screen == nullptr )
             return kInvalidUIScreenHandle; // 오류는 문서 생성 단계가 남겼다
@@ -197,7 +193,7 @@ namespace sw
         }
     }
 
-    void UIOffscreenScreensSubsystem::appendCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const
+    void UIOffscreenScreensSubsystem::appendCanvases( vector<CanvasTargetDrawList>& inoutListTarget )
     {
         // 오프스크린 화면(에디터 미리보기)은 불투명 바탕으로 지운다(ImGui 이미지가 알파를 섞지 않게 하기 위해서다).
         for ( const Screen& offscreen : _listOffscreen )
@@ -212,6 +208,5 @@ namespace sw
         }
     }
 
-    // 화면 스택 밖 화면(에디터 UI 미리보기) — UI 갱신의 레이아웃 뒤 칸에 건다.
-    SW_ENGINE_SUBSYSTEM( UIOffscreenScreensSubsystem, Startup, engine::kDefaultSubsystemFactory );
-} // namespace sw
+    SW_EDITOR_SUBSYSTEM( UIOffscreenScreensSubsystem );
+} // namespace sw::editor
