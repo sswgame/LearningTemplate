@@ -1,6 +1,6 @@
 /**
  * @file PrivateField.h
- * @brief 개발 도구 · 에디터가 런타임 형식의 비공개 멤버 하나를 읽는 상수입니다. 멤버 포인터를 묶으므로 이름 · 대상 형식이 어긋나면 컴파일이 멈추고, 값 형식은 멤버 선언에서 받아 어긋날 수 없습니다.
+ * @brief 개발 도구 · 에디터가 런타임 형식의 비공개 멤버 하나를 읽는(개발 명령은 고치는) 상수입니다. 멤버 포인터를 묶으므로 이름 · 대상 형식이 어긋나면 컴파일이 멈추고, 값 형식은 멤버 선언에서 받아 어긋날 수 없습니다.
  * @details 도구만 읽는 값에 런타임 getter · friend · 리플렉션 표지를 두지 않는다. 읽는 .cpp 의 익명 이름공간에 기본 템플릿 하나를 두고, 멤버마다 한 문장으로 특수화한다.
  *          @code
  *          template <typename TName>
@@ -34,5 +34,7 @@ namespace sw
         using Object = TObject;
 
         constexpr const TValue& read( const TObject& object ) const { return object.*kMember; }
+        /** @brief 멤버를 고칠 참조입니다. 짝 클래스(`DevEntryExtension`)의 개발 명령이 상태를 바꿀 때만 쓴다 — 감시 값과 화면은 `read` 다. */
+        constexpr TValue& edit( TObject& object ) const { return object.*kMember; }
     };
 } // namespace sw

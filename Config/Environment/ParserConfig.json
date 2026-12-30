@@ -27,6 +27,10 @@
             "Subsystem",
             "sw::Subsystem"
         ],
+        "dev_entry_extension_base_types": [
+            "DevEntryExtension",
+            "sw::DevEntryExtension"
+        ],
         "type_strip_prefixes": [
             "const ",
             "volatile ",

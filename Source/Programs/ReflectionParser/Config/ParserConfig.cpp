@@ -35,10 +35,11 @@ namespace sw
             constexpr const utf8* kTargetOptionIgnore = "target_option_ignored_prefixes";
 
             // parsing.*
-            constexpr const utf8* kParsingComponentBaseTypes = "component_base_types";
-            constexpr const utf8* kParsingSubsystemBaseTypes = "subsystem_base_types";
-            constexpr const utf8* kParsingTypeStripPrefixes  = "type_strip_prefixes";
-            constexpr const utf8* kParsingCheckSkipPaths     = "check_skip_paths";
+            constexpr const utf8* kParsingComponentBaseTypes         = "component_base_types";
+            constexpr const utf8* kParsingSubsystemBaseTypes         = "subsystem_base_types";
+            constexpr const utf8* kParsingDevEntryExtensionBaseTypes = "dev_entry_extension_base_types";
+            constexpr const utf8* kParsingTypeStripPrefixes          = "type_strip_prefixes";
+            constexpr const utf8* kParsingCheckSkipPaths             = "check_skip_paths";
 
             // tuning.*
             constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
@@ -260,10 +261,11 @@ namespace sw
             };
 
             static constexpr ListBinding kArrParsingBinding[] = {
-                {&ParserConfig::_listComponentBaseType,  true, jsonkey::kParsingComponentBaseTypes},
-                {&ParserConfig::_listSubsystemBaseType,  true, jsonkey::kParsingSubsystemBaseTypes},
-                {  &ParserConfig::_listTypeStripPrefix,  true,  jsonkey::kParsingTypeStripPrefixes},
-                {    &ParserConfig::_listCheckSkipPath, false,     jsonkey::kParsingCheckSkipPaths},
+                {        &ParserConfig::_listComponentBaseType,  true,         jsonkey::kParsingComponentBaseTypes},
+                {        &ParserConfig::_listSubsystemBaseType,  true,         jsonkey::kParsingSubsystemBaseTypes},
+                {&ParserConfig::_listDevEntryExtensionBaseType,  true, jsonkey::kParsingDevEntryExtensionBaseTypes},
+                {          &ParserConfig::_listTypeStripPrefix,  true,          jsonkey::kParsingTypeStripPrefixes},
+                {            &ParserConfig::_listCheckSkipPath, false,             jsonkey::kParsingCheckSkipPaths},
             };
 
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
@@ -446,6 +448,7 @@ namespace sw
         , _listForceInclude{}
         , _listComponentBaseType{}
         , _listSubsystemBaseType{}
+        , _listDevEntryExtensionBaseType{}
         , _listTypeStripPrefix{}
         , _listCheckSkipPath{}
         , _listLoadedFile{}

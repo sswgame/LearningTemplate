@@ -21,6 +21,8 @@ namespace sw
         vector<string> _listComponentBaseType;
         /** @brief 서브시스템 기반 형식입니다. 그 파생은 생성자를 반사하지 않는다 — 컬렉션이 만들고, 생성자 인자(빌린 참조)는 반사 값이 아니다. */
         vector<string> _listSubsystemBaseType;
+        /** @brief 짝 클래스(런타임 형식의 개발 명령 · 감시 값을 Dev 쪽에서 얹는 형식)의 기반 형식입니다. */
+        vector<string> _listDevEntryExtensionBaseType;
         vector<string> _listTypeStripPrefix;
         /** @brief 이름 · 경로 칸 기본값과 멤버의 상태 선언을 묻지 않는 헤더 경로 조각입니다(단위 테스트 형식은 기본값 · 선언 없는 값 자체를 시험한다). */
         vector<string> _listCheckSkipPath;

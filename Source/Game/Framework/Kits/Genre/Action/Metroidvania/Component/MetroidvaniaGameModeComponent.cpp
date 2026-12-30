@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 
-#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -390,50 +389,10 @@ namespace sw
         return tryMakeCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
     }
 
-    optional<float32> MetroidvaniaGameModeComponent::findNearestEnemyHealth() const
-    {
-        NearestList<float32, 1> nearest;
-        for ( size_t index = 0; _run.has_value() && index < _listEnemy.size(); ++index )
-        {
-            if ( isEnemyAlive( index ) )
-                nearest.offer( float2::getDistanceSquared( _listEnemy[index]._position, _motor.getPosition() ), _listEnemy[index]._duelist.getHealthStateMachine().getHealth() );
-        }
-        return nearest.getBest();
-    }
-
-    optional<int32> MetroidvaniaGameModeComponent::findNearestEnemyPhase() const
-    {
-        NearestList<int32, 1> nearest;
-        for ( size_t index = 0; _run.has_value() && index < _listEnemy.size(); ++index )
-        {
-            if ( _listEnemy[index]._brain.has_value() && isEnemyAlive( index ) )
-                nearest.offer( float2::getDistanceSquared( _listEnemy[index]._position, _motor.getPosition() ), _listEnemy[index]._brain->getPhaseCount() );
-        }
-        return nearest.getBest();
-    }
-
     optional<int32> MetroidvaniaGameModeComponent::findDeathsLeft() const
     {
         const int32 limit = _run.has_value() ? _pCatalog->getRules()._deathLimit : 0;
         return limit > 0 ? optional<int32>{ MathUtil::max( 0, limit - _deathCount ) } : nullopt;
-    }
-
-    bool MetroidvaniaGameModeComponent::devPlace( float32 x, float32 y )
-    {
-        if ( isAcceptingInput() == false || _phase != MetroidvaniaPhase::Explore )
-            return false;
-        _motor.setPosition( float2{ x, y } );
-        _motor.setVelocity( float2{ 0.0f, 0.0f } );
-        return true;
-    }
-
-    bool MetroidvaniaGameModeComponent::devHurt( float32 damage )
-    {
-        const bool bInExplore = isAcceptingInput() && _phase == MetroidvaniaPhase::Explore;
-        if ( bInExplore == false || damage <= 0.0f )
-            return false;
-        (void)requireRun()._player.getHealthStateMachine().applyDamage( damage );
-        return true;
     }
 
     optional<int32> MetroidvaniaGameModeComponent::findSiteInReach() const
@@ -806,20 +765,6 @@ namespace sw
         const GameObjectManager* const pManager = getOwner().getManager();
         if ( pManager != nullptr )
             rules.presentCue( type, *pManager, toAbsolute( position )._value );
-    }
-
-    optional<float32> MetroidvaniaGameModeComponent::findEnemyStartup() const
-    {
-        optional<float32> shortest;
-        for ( size_t index = 0; _run.has_value() && index < _listEnemy.size(); ++index )
-        {
-            const Countdown& startup    = _listEnemy[index]._startup;
-            const bool       bWindingUp = isEnemyAlive( index ) && startup.isActive();
-            const bool       bShorter   = shortest.has_value() == false || startup.getRemaining() < *shortest;
-            if ( bWindingUp && bShorter )
-                shortest = startup.getRemaining();
-        }
-        return shortest;
     }
 
     void MetroidvaniaGameModeComponent::collectPickup( const hashed_string& pickupID )

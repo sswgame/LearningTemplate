@@ -2,6 +2,7 @@
  * @file ReflectedDevEntrySubsystem.h
  * @brief 반사 함수의 `FUNCTION( DevCommand = "…" )` · `FUNCTION( Watch = "…" )` 와 반사 필드의 `PROPERTY( Watch = "…" )` 를 개발 명령 · 자동화 감시 값으로 올리는 색인입니다(언리얼 `UFUNCTION(Exec)` 자리).
  * @details 런타임 형식은 메타데이터 한 줄만 적고 Dev 는 그 형식의 헤더를 include 하지 않는다. 형식 이름과 메서드 · 필드 이름으로 찾는다. 필드 감시 값은 getter 없이 private 필드를 읽는다.
+ *          개발 도구만 부르는 함수는 런타임 형식이 아니라 Dev 쪽 짝 클래스(`DevEntryExtension`)에 둔다. 이름 · 대상 고르기는 대상 형식에 둔 것과 같다.
  *          모듈이 오르면 그 모듈의 형식을 훑어 줄을 짓고(`ModulePhase::TypesRegistered`), 내리기 전에 뺀다(`ModulePhase::Unloading`).
  *          줄은 `FunctionInfo` · `PropertyInfo` 를 쥐지 않고 부를 때마다 이름으로 찾는다. 내려간 모듈의 줄이 남아도 "형식이 없다" 로 진다.
  *          대상: 컴포넌트는 이름 붙은 오브젝트의 그 형식 컴포넌트(명령은 첫 낱말, 감시 값은 단계의 `target`. 감시 값 단계에 `target` 이 없으면 활성 씬에서 그 형식의
@@ -71,7 +72,7 @@ namespace sw
         /** @brief 모듈 @p moduleName 의 줄을 레지스트리에서 빼고 지웁니다. */
         void removeModule( string_view moduleName );
         /**
-         * @brief 형식 @p type 이 선언한 메서드 · 필드에서 줄을 짓습니다(기반의 것은 기반 형식의 몫이다). @p bComponent 면 대상은 오브젝트의 컴포넌트입니다.
+         * @brief 형식 @p type 이 선언한 메서드 · 필드에서 줄을 짓습니다(기반의 것은 기반 형식의 몫이다). @p bComponent 면 대상(짝 클래스면 그 대상 형식)은 오브젝트의 컴포넌트입니다.
          * @details 레지스트리에 올리지 않는다. 테스트가 짓는 규칙만 본다. 설명(`Tooltip`)이 없거나 수가 아닌 감시 값은 생성 코드가 이미 컴파일에서 막는다.
          */
         FUNCTION( TestCallable )

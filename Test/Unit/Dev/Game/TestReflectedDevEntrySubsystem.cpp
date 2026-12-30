@@ -3,6 +3,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Game/ReflectedDevEntrySubsystem.h"
 
@@ -11,7 +12,11 @@
 
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/ReflectedFieldRead.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Dev/Game/ReflectedDevEntryTestComponent.h"
@@ -131,8 +136,9 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
     // 오브젝트를 바로 쥔 질의는 이름으로 다시 찾지 않고, 모으기는 키가 필요하거나 바깥 일을 따르는 것을 뺀다
     vector<const AutomationWatchRegistration*> listWatch;
     AutomationWatchRegistry::collectObjectWatches( *pLater, listWatch );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listWatch.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listWatch.size() );
     SW_EXPECT_TRUE( VectorUtil::contains( listWatch, pWatch ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listWatch, AutomationWatchRegistry::find( "Test.ExtendedLabelDouble" ) ) ); // 짝 클래스의 것도 그 오브젝트의 감시 값이다
     SW_EXPECT_TRUE( VectorUtil::contains( listWatch, AutomationWatchRegistry::find( "Test.ReflectedHasLabel" ) ) );
     SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::makeForObject( manager, *pLater ), value ) );
     SW_EXPECT_EQUAL( 10.0, value._number );
@@ -166,11 +172,54 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pKeyWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pBoolWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", "med" ), value ) );
 
+    // 짝 클래스의 감시 값도 대상 컴포넌트에서 읽고, 대상을 고르는 규칙은 컴포넌트에 둔 감시 값과 같다
+    const AutomationWatchRegistration* const pExtendedWatch = AutomationWatchRegistry::find( "Test.ExtendedLabelDouble" );
+    SW_REQUIRE_NOT_NULL( pExtendedWatch );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pExtendedWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
+    SW_EXPECT_EQUAL( 10.0, value._number ); // "named" 의 두 배
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pExtendedWatch, AutomationWatchQuery::make( &manager, {}, {} ), value ) );
+    SW_EXPECT_EQUAL( 10.0, value._number );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pExtendedWatch, AutomationWatchQuery::make( &manager, "ReflectedLater", {} ), value ) );
+    SW_EXPECT_EQUAL( 0.0, value._number );
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pExtendedWatch, AutomationWatchQuery::make( &emptyManager, {}, {} ), value ) );
+
     if ( pOwnIndex != nullptr )
     {
         pOwnIndex->shutdownSubsystem();
         SW_EXPECT_NULL( AutomationWatchRegistry::find( "Test.ReflectedCount" ) );
     }
+}
+
+/**
+ * @brief [ReflectedDevEntrySubsystemTest] 짝 클래스는 등록 줄 없이 스스로 올라 대상 형식을 답하고, 개발 명령은 대상 인스턴스를 얹어 부른다
+ * @details 변이: `DevEntryExtension` 의 생성자가 정적 등록자를 끌어오지 않으면 대상 형식이 짝 클래스 자신으로 나온다.
+ */
+SW_TEST_CASE( ReflectedDevEntrySubsystemTest, ExtensionCommandActsOnTheTarget )
+{
+    const TypeInfo* const pExtensionType = ReflectedDevEntryTestExtension::StaticType();
+    const TypeInfo* const pTargetType    = ReflectedDevEntryTestComponent::StaticType();
+    SW_REQUIRE_NOT_NULL( pExtensionType );
+    SW_REQUIRE_NOT_NULL( pTargetType );
+    SW_EXPECT_TRUE( DevEntryExtensionRegistration::findTargetType( *pExtensionType ) == pTargetType );
+    SW_EXPECT_TRUE( DevEntryExtensionRegistration::findTargetType( *pTargetType ) == pTargetType ); // 짝 클래스가 아니면 자신이다
+    vector<const TypeInfo*> listExtensionType;
+    DevEntryExtensionRegistration::collectExtensionTypes( *pTargetType, listExtensionType );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listExtensionType.size() );
+    SW_EXPECT_TRUE( listExtensionType[0] == pExtensionType );
+
+    const FunctionInfo* const pFunction = pExtensionType->findMethod( hashed_string( "addTwice" ) );
+    SW_REQUIRE_NOT_NULL( pFunction );
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "ExtendedTarget" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    ReflectedDevEntryTestComponent* const pComponent = pObject->addComponent<ReflectedDevEntryTestComponent>();
+    SW_REQUIRE_NOT_NULL( pComponent );
+    ReflectedValue returned;
+    SW_EXPECT_TRUE( DevEntryExtensionRegistration::callWithText( *pExtensionType, *pFunction, pComponent, { "4" }, &returned ) == ReflectCallResult::Ok );
+    SW_REQUIRE_NOT_NULL( returned.findValue<bool>() );
+    SW_EXPECT_TRUE( *returned.findValue<bool>() );
+    SW_EXPECT_EQUAL( 8, ReflectedFieldRead::read<int32>( *pComponent, "_count" ) );
+    SW_EXPECT_TRUE( DevEntryExtensionRegistration::callWithText( *pExtensionType, *pFunction, nullptr, { "4" }, &returned ) == ReflectCallResult::NullInstance );
 }
 
 /**

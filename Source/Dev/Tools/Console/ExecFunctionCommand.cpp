@@ -4,6 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
@@ -21,6 +22,13 @@ namespace sw
 {
     namespace
     {
+        /** @brief 형식 @p type 에서 이름이 @p name 인 `FUNCTION( DevCommand )` 입니다. 없으면 nullptr 입니다. */
+        const FunctionInfo* findDevCommand( const TypeInfo& type, const hashed_string& name )
+        {
+            const FunctionInfo* const pFunction = type.findMethod( name );
+            return pFunction != nullptr && pFunction->_metadata->getEditor()._devCommand.has_value() ? pFunction : nullptr;
+        }
+
         /** @brief `exec <object> <function> [argument...]` */
         DevCommandResult runExecCommand( const vector<string>& listArgument )
         {
@@ -35,16 +43,29 @@ namespace sw
     {
         const hashed_string                      name( functionName );
         StringBuilder<constant::buffer::kMax256> reply;
+        vector<const TypeInfo*>                  listExtensionType;
         for ( Component* pComponent : object.getComponents() )
         {
             if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                 continue;
-            const TypeInfo*     pType     = pComponent->getCachedTypeInfo();
-            const FunctionInfo* pFunction = pType != nullptr ? pType->findMethod( name ) : nullptr;
-            if ( pFunction == nullptr || pFunction->_metadata->getEditor()._devCommand.has_value() == false )
+            const TypeInfo* const pType = pComponent->getCachedTypeInfo();
+            if ( pType == nullptr )
+                continue;
+            const TypeInfo*     pDeclaringType = pType;
+            const FunctionInfo* pFunction      = findDevCommand( *pType, name );
+            if ( pFunction == nullptr )
+            {
+                DevEntryExtensionRegistration::collectExtensionTypes( *pType, listExtensionType );
+                for ( size_t index = 0; index < listExtensionType.size() && pFunction == nullptr; ++index )
+                {
+                    pDeclaringType = listExtensionType[index];
+                    pFunction      = findDevCommand( *pDeclaringType, name );
+                }
+            }
+            if ( pFunction == nullptr )
                 continue;
             ReflectedValue          returned;
-            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned, firstArgument );
+            const ReflectCallResult result = DevEntryExtensionRegistration::callWithText( *pDeclaringType, *pFunction, pComponent, listArgument, &returned, firstArgument );
             if ( result != ReflectCallResult::Ok )
                 return DevCommandFailure::makeFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), EnumNameCache::getEnumName( result ) );
             reply.appendFormat( "%#.%#", pType->_name.c_str(), functionName );

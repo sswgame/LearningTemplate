@@ -16,6 +16,15 @@ namespace sw
     class TypeNameMap;
     struct ParserConfig;
 
+    /** @brief 개발 명령 · 감시 값을 단 형식이 무엇인지입니다. 개발 도구가 인스턴스를 찾는 길이 이것으로 갈린다. */
+    enum class DevEntryOwner : uint8
+    {
+        Component, ///< 오브젝트에서 찾는다
+        Subsystem, ///< 형식 이름으로 찾는다
+        Extension, ///< 짝 클래스(`DevEntryExtension`) — 대상 형식에서 찾는다
+        Other,     ///< 찾을 길이 없다
+    };
+
     /** @brief 수집한 선언이 뜻이 맞는지 봅니다 — 어긋나면 그 헤더의 이름으로 알리고 false 입니다. */
     struct DeclarationValidator
     {
@@ -140,10 +149,11 @@ namespace sw
         /**
          * @brief 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch | WallWatch )` · `PROPERTY( Watch )`)의 도움말 · 서명과 그것을 단 형식을 봅니다. 틀리면 알리고 false 입니다.
          * @details 개발 도구(`ReflectedDevEntrySubsystem`)는 형식 이름으로 인스턴스를 찾는다. 그래서 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
+         *          짝 클래스(`DevEntryExtension`)는 대상의 인스턴스를 얹어 부르므로 어느 쪽도 아니어도 된다. 부를 때마다 새로 만드는 객체라 필드 감시 값은 받지 않는다.
          *          이름 없는 개발 명령은 `exec` 가 오브젝트 이름으로 찾아 도움말 줄도 형식 조건도 없다. 필드 감시 값의 형식은 `isWatchAllowed` 가 본다.
          * @param subsystemName 형식이 선언한 `kSubsystemName` 의 글. 선언이 없거나 글 리터럴이 아니면 비어 있다
          */
-        [[nodiscard]] static bool validateDevEntries( const ParsedTypeInfo& type, bool bComponent, bool bSubsystem, string_view subsystemName );
+        [[nodiscard]] static bool validateDevEntries( const ParsedTypeInfo& type, DevEntryOwner owner, string_view subsystemName );
 
         /**
          * @brief 멤버에 붙은 애노테이션이 REFLECT 타입 안에 있는지 봅니다. 아니면 알리고 false 입니다.

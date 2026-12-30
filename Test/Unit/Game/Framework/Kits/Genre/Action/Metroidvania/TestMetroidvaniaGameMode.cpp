@@ -13,6 +13,8 @@
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
+#include "Foundation/Reflection/ReflectedFieldRead.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
@@ -28,10 +30,28 @@ namespace
     /** @struct MetroidvaniaGameModeComponentTestAccess @brief `MetroidvaniaGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MetroidvaniaGameModeComponentTestAccess
     {
-        static constexpr const utf8* kGetAbilityCount = "getAbilityCount";
+        static constexpr const utf8* kGetAbilityCount   = "getAbilityCount";
+        static constexpr const utf8* kRun               = "_run";
+        static constexpr const utf8* kSoul              = "_soul";
+        static constexpr const utf8* kFocusCount        = "_focusCount";
+        static constexpr const utf8* kPogoCount         = "_pogoCount";
+        static constexpr const utf8* kParryCount        = "_parryCount";
+        static constexpr const utf8* kChargedSwingCount = "_chargedSwingCount";
+        static constexpr const utf8* kCarveCount        = "_carveCount";
+        static constexpr const utf8* kToolHitCount      = "_toolHitCount";
+        static constexpr const utf8* kThoughtCount      = "_thoughtCount";
+        static constexpr const utf8* kRushRound         = "_rushRound";
+        static constexpr const utf8* kRushClearCount    = "_rushClearCount";
 
         static int32 getAbilityCount( const MetroidvaniaGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetAbilityCount ); }
+        static int32 readCount( const MetroidvaniaGameModeComponent& self, const utf8* pFieldName ) { return ReflectedFieldRead::read<int32>( self, pFieldName ); }
+        /** @brief 부적 상태입니다. 열린 판에서만 읽는다. */
+        static const MetroidvaniaCharmLoadout& getLoadout( const MetroidvaniaGameModeComponent& self )
+        {
+            return ReflectedFieldRead::readReference<optional<MetroidvaniaGameModeComponent::State>>( self, kRun )->_loadout;
+        }
     };
+    using DirectorAccess = MetroidvaniaGameModeComponentTestAccess;
 
     constexpr const utf8* kMetroidvaniaDirectorCatalogXML = R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Health maxHealth="10"/>
@@ -145,7 +165,6 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, InputBeforeTheGameOpensIsRefused )
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
     SW_EXPECT_FALSE( pGameMode->findCurrency().has_value() ); // 열리기 전의 감시 값은 비어 있다(0 이 아니다)
-    SW_EXPECT_FALSE( pGameMode->findAbilityCount().has_value() );
 }
 
 /** @brief [MetroidvaniaGameModeTest] 판이 열리기 전의 상태 쓰기는 빈 규칙 상태를 역참조하지 않고 아무것도 싣지 않는다(기반 `GameModeComponent::serializeState` 가 막는다) */
@@ -205,7 +224,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     SW_EXPECT_EQUAL( 1, MetroidvaniaGameModeComponentTestAccess::getAbilityCount( *test._pGameMode ) ); // 시작 자리의 날개
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getVisitedAreaCount() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getAreaGraph().getVisitedCount() );
     SW_EXPECT_FALSE( test._pGameMode->isPickupLeft( 0 ) );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
 
@@ -220,7 +239,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 1, MetroidvaniaGameModeComponentTestAccess::getAbilityCount( *test._pGameMode ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getVisitedAreaCount() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getAreaGraph().getVisitedCount() );
     SW_EXPECT_TRUE( test._pGameMode->getRespawnState().getRespawnSite() == hashed_string( "bench" ) );
     Archive rewritten;
     test._pGameMode->writeState( rewritten );
@@ -249,28 +268,28 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PickupsUpgradeTheRunAndCharmsToggleAtThe
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     const MetroidvaniaRules& rules = test._catalog.getRules();
-    SW_EXPECT_EQUAL( rules._flaskCharges + 1, *test._pGameMode->findFlaskMaxCharges() );
-    SW_EXPECT_NEAR( rules._flaskHeal + rules._flaskHealPerUpgrade, *test._pGameMode->findFlaskHeal(), 0.01f );
-    SW_EXPECT_EQUAL( rules._charmNotches + 1, *test._pGameMode->findNotchCount() );
-    SW_EXPECT_EQUAL( 1, *test._pGameMode->findEquippedCharmCount() );
-    SW_EXPECT_NEAR( 1.0f, *test._pGameMode->findCollectionRatio(), 0.01f ); // 다섯 줍는 것이 모두 시작 자리다
+    SW_EXPECT_EQUAL( rules._flaskCharges + 1, test._pGameMode->getRespawnState().getFlaskMaxCharges() );
+    SW_EXPECT_NEAR( rules._flaskHeal + rules._flaskHealPerUpgrade, test._pGameMode->getRespawnState().computeFlaskHeal(), 0.01f );
+    SW_EXPECT_EQUAL( rules._charmNotches + 1, DirectorAccess::getLoadout( *test._pGameMode ).getNotchCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), DirectorAccess::getLoadout( *test._pGameMode ).getEquipped().size() );
+    SW_EXPECT_NEAR( 1.0f, test._pGameMode->getMapState().computeCollectionRatio(), 0.01f ); // 다섯 줍는 것이 모두 시작 자리다
 
     MetroidvaniaPlayerCommand charm;
     charm.press( MetroidvaniaPress::Charm );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( charm ) );
     test.run( 3 );
-    SW_EXPECT_EQUAL( 0, *test._pGameMode->findEquippedCharmCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), DirectorAccess::getLoadout( *test._pGameMode ).getEquipped().size() );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( charm ) );
     test.run( 3 );
-    SW_EXPECT_EQUAL( 1, *test._pGameMode->findEquippedCharmCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), DirectorAccess::getLoadout( *test._pGameMode ).getEquipped().size() );
 
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 1, MetroidvaniaGameModeComponentTestAccess::getAbilityCount( *test._pGameMode ) ); // 날개는 플래그에서 되살아난다
-    SW_EXPECT_EQUAL( rules._charmNotches + 1, *test._pGameMode->findNotchCount() );
-    SW_EXPECT_EQUAL( 1, *test._pGameMode->findEquippedCharmCount() );
+    SW_EXPECT_EQUAL( rules._charmNotches + 1, DirectorAccess::getLoadout( *test._pGameMode ).getNotchCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), DirectorAccess::getLoadout( *test._pGameMode ).getEquipped().size() );
     test._manager.endPlay();
 }
 
@@ -296,13 +315,13 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DownSlashBouncesOffTheEnemy )
     slash.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( slash ) );
     // 튀어 오른 걸음에서 멈춘다 — 방이 낮아 다음 걸음은 천장에 닿아 위 속도가 0 이 된다.
-    for ( int32 frame = 0; frame < 3 && test._pGameMode->getPogoCount() == 0; ++frame )
+    for ( int32 frame = 0; frame < 3 && DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kPogoCount ) == 0; ++frame )
     {
         test.run( 1 );
     }
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getPogoCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kPogoCount ) );
     SW_EXPECT_TRUE( test._pGameMode->getMotor().getVelocity()._y > 0.0f );
-    SW_EXPECT_EQUAL( test._catalog.getRules()._soulPerHit, test._pGameMode->getSoul() );
+    SW_EXPECT_EQUAL( test._catalog.getRules()._soulPerHit, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kSoul ) );
     test._manager.endPlay();
 }
 
@@ -329,9 +348,9 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestToolHitsAheadAndListeningReadsAThou
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( command ) );
     test.run( 10 ); // 1.5 m 를 14 m/s 로 날아간다
     SW_EXPECT_EQUAL( 1, test._pGameMode->getToolAmmo() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getInkCount() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getThoughtCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kToolHitCount ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getInk()._count );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kThoughtCount ) );
     SW_EXPECT_TRUE( test._pGameMode->getThought() == "the bell" );
     test.run( 200 ); // 3 초가 지나면 글이 지워진다
     SW_EXPECT_TRUE( test._pGameMode->getThought().empty() );
@@ -357,25 +376,25 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ThrownToolFliesSurvivesRestoreAndStopsAt
     throwCommand.press( MetroidvaniaPress::Tool );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
     test.run( 2 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getFlyingToolCount() );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getToolHitCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), test._pGameMode->getTools().size() );
+    SW_EXPECT_EQUAL( 0, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kToolHitCount ) );
 
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getFlyingToolCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), test._pGameMode->getTools().size() );
     test.run( 30 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kToolHitCount ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), test._pGameMode->getTools().size() );
 
     throwCommand._move = float2{ -1.0f, 0.0f }; // 왼쪽을 보고 던진다
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
     test.run( 1 );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
     test.run( 40 ); // 사거리(30 m)보다 훨씬 앞에서 벽에 닿는다
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), test._pGameMode->getTools().size() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kToolHitCount ) );
     test._manager.endPlay();
 }
 
@@ -396,8 +415,8 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, FastToolStopsAtTheThinWall )
     throwCommand.press( MetroidvaniaPress::Tool );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
     test.run( 10 );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getToolHitCount() ); // 벽 너머의 적에 닿지 않았다
+    SW_EXPECT_EQUAL( size_t( 0 ), test._pGameMode->getTools().size() );
+    SW_EXPECT_EQUAL( 0, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kToolHitCount ) ); // 벽 너머의 적에 닿지 않았다
     test._manager.endPlay();
 }
 
@@ -421,8 +440,8 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ReturningToolHitsTheSameEnemyTwice )
     throwCommand.press( MetroidvaniaPress::Tool );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
     test.run( 60 );
-    SW_EXPECT_EQUAL( 2, test._pGameMode->getToolHitCount() );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
+    SW_EXPECT_EQUAL( 2, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kToolHitCount ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), test._pGameMode->getTools().size() );
     test._manager.endPlay();
 }
 
@@ -461,11 +480,11 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, BossRushRunsRoundsWithoutWinningTheGame 
     attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 30 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getRushRound() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kRushRound ) );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 1 ) ); // 둘째 판의 상대
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 3 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getRushClearCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kRushClearCount ) );
     SW_EXPECT_EQUAL( 20, test._pGameMode->getCurrency() ); // 상대의 통화(60)는 없고 보상만
     SW_EXPECT_EQUAL( size_t( 1 ), test._pGameMode->getEnemies().size() );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
@@ -505,7 +524,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
     focus._bFocusHeld = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( focus ) );
     test.run( 12 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getFocusCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kFocusCount ) );
     test._manager.endPlay();
 }
 
@@ -546,7 +565,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
         test.run( 1 );
     }
     SW_EXPECT_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
-    SW_EXPECT_NEAR( 2.5f, test._pGameMode->getPlayerX(), 0.05f );
+    SW_EXPECT_NEAR( 2.5f, test._pGameMode->getMotor().getPosition()._x, 0.05f );
     SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth() );
     test._manager.endPlay();
 }
@@ -605,7 +624,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyWalksInAttacksAndChangesPhas
     test.run( 30 );
     const float32 walkedX = test._pGameMode->getEnemies()[0]._position._x;
     SW_EXPECT_TRUE( walkedX < 6.5f ); // 0.5 초에 1.5 m
-    SW_EXPECT_FALSE( test._pGameMode->findEnemyStartup().has_value() );
+    SW_EXPECT_FALSE( test._pGameMode->getEnemies()[0]._startup.isActive() );
 
     Archive written;
     test._pGameMode->writeState( written );
@@ -613,24 +632,24 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyWalksInAttacksAndChangesPhas
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( walkedX, test._pGameMode->getEnemies()[0]._position._x, 0.001f );
 
-    for ( int32 frame = 0; frame < 120 && test._pGameMode->findEnemyStartup().has_value() == false; ++frame )
+    for ( int32 frame = 0; frame < 120 && test._pGameMode->getEnemies()[0]._startup.isActive() == false; ++frame )
     {
         test.run( 1 );
     }
-    SW_REQUIRE_TRUE( test._pGameMode->findEnemyStartup().has_value() );
+    SW_REQUIRE_TRUE( test._pGameMode->getEnemies()[0]._startup.isActive() );
     const float32 cutX = test._pGameMode->getEnemies()[0]._position._x;
-    SW_EXPECT_TRUE( cutX - test._pGameMode->getPlayerX() <= 1.5f );
+    SW_EXPECT_TRUE( cutX - test._pGameMode->getMotor().getPosition()._x <= 1.5f );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getEnemyCue()._count ); // 예고 효과는 준비 동작마다 한 번, 그 적의 자리다
     SW_EXPECT_NEAR( cutX, test._pGameMode->getEnemyCue()._position._x, 0.001f );
     test.run( 20 );
     SW_EXPECT_NEAR( 9.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth(), 0.01f );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getEnemies()[0]._brain->getPhaseCount() );
 
     MetroidvaniaPlayerCommand attack;
     attack.press( MetroidvaniaPress::Attack );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
     test.run( 10 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getEnemies()[0]._brain->getPhaseCount() );
     test.run( 200 ); // 벽(x 9)까지 물러나 멈춘다
     const float32 backX = test._pGameMode->getEnemies()[0]._position._x;
     SW_EXPECT_TRUE( backX > cutX + 2.0f );
@@ -655,7 +674,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyStandsStillUnderThePlayer )
     test.run( 150 ); // 5 m 를 3 m/s 로 — 100 걸음이면 닿는다
     const float32 reachedX      = test._pGameMode->getEnemies()[0]._position._x;
     const float32 reachedFacing = test._pGameMode->getEnemies()[0]._facing;
-    SW_EXPECT_NEAR( test._pGameMode->getPlayerX(), reachedX, 0.001f );
+    SW_EXPECT_NEAR( test._pGameMode->getMotor().getPosition()._x, reachedX, 0.001f );
     for ( int32 frame = 0; frame < 2; ++frame )
     {
         test.run( 1 );
@@ -688,7 +707,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
     focus._bFocusHeld = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( focus ) );
     test.run( 30 ); // 1 초 가운데 반
-    SW_REQUIRE_EQUAL( 0, test._pGameMode->getFocusCount() );
+    SW_REQUIRE_EQUAL( 0, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kFocusCount ) );
 
     SW_REQUIRE_TRUE( test._pGameMode->killPlayer() );
     for ( int32 frame = 0; frame < 60 && test._pGameMode->getPhase() == MetroidvaniaPhase::Dead; ++frame )
@@ -697,9 +716,9 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
     }
     SW_REQUIRE_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
     test.run( 40 ); // 누른 채 0.67 초 — 죽기 전의 반이 남았으면 여기서 찬다
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getFocusCount() );
+    SW_EXPECT_EQUAL( 0, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kFocusCount ) );
     test.run( 45 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getFocusCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kFocusCount ) );
     test._manager.endPlay();
 }
 
@@ -731,17 +750,17 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CarvedBossStaysCarvedAfterRest )
     use.press( MetroidvaniaPress::Use );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 3 );
-    SW_REQUIRE_EQUAL( 1, test._pGameMode->getCarveCount() );
+    SW_REQUIRE_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kCarveCount ) );
     SW_EXPECT_TRUE( test._pGameMode->getRespawnState().getRespawnSite().empty() ); // 갈무리한 걸음은 쉬지 않는다
 
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 3 );
     SW_REQUIRE_TRUE( test._pGameMode->getRespawnState().getRespawnSite() == hashed_string( "bench" ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getCarveCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kCarveCount ) );
 
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) ); // 쉰 뒤의 주검
     test.run( 3 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getCarveCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kCarveCount ) );
     SW_EXPECT_FALSE( test._pGameMode->isEnemyAlive( 0 ) );
     test._manager.endPlay();
 }
@@ -801,10 +820,10 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ChargedHeavyAttackSwingsOnReleaseAndBrea
     heavy._bHeavyHeld = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( heavy ) );
     test.run( 60 );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getChargedSwingCount() ); // 아직 쥐고 있다
+    SW_EXPECT_EQUAL( 0, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kChargedSwingCount ) ); // 아직 쥐고 있다
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
     test.run( 3 );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getChargedSwingCount() );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kChargedSwingCount ) );
     SW_EXPECT_TRUE( test._pGameMode->getEnemies()[0]._duelist.getHealthStateMachine().isPoiseBroken() );
 
     // 무너진 적을 다시 치면 일격 처치이고, 처치 효과의 자리는 그 적이다
@@ -861,8 +880,8 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ParriedGuardingEnemyIsStaggeredAndCannot
 
     const auto isAboutToHit = [&test]()
     {
-        const optional<float32> startup = test._pGameMode->findEnemyStartup();
-        return startup.has_value() && *startup <= 0.05f;
+        const Countdown& startup = test._pGameMode->getEnemies()[0]._startup;
+        return startup.isActive() && startup.getRemaining() <= 0.05f;
     };
     for ( int32 frame = 0; frame < 120 && isAboutToHit() == false; ++frame )
     {
@@ -872,11 +891,11 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ParriedGuardingEnemyIsStaggeredAndCannot
     MetroidvaniaPlayerCommand parry;
     parry.press( MetroidvaniaPress::Parry );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( parry ) );
-    for ( int32 frame = 0; frame < 30 && test._pGameMode->getParryCount() == 0; ++frame )
+    for ( int32 frame = 0; frame < 30 && DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kParryCount ) == 0; ++frame )
     {
         test.run( 1 );
     }
-    SW_REQUIRE_EQUAL( 1, test._pGameMode->getParryCount() );
+    SW_REQUIRE_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kParryCount ) );
     test.run( 10 ); // 바로 다음 걸음은 준비 동작 때 내린 가드가 남아 있어 옛 코드도 맞는다
 
     MetroidvaniaPlayerCommand attack;
