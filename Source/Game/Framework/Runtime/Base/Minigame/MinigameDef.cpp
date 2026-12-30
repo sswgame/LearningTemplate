@@ -7,9 +7,11 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -71,5 +73,16 @@ namespace sw
             return true;
         SW_LOG_ERROR_ID( "MinigameDef.InputContextsConflict", "%#: the input contexts cannot be on together - a virtual cursor layer and a layer that binds the same stick or buttons (listed above)", sourceName );
         return false;
+    }
+
+    bool MinigameDef::validateInGame() const
+    {
+        const string_view name = _name.view();
+        // 등록부는 GameFramework 의 모듈 서브시스템이다 — 없으면 호스트가 모듈을 올리지 않은 것이라 멈춘다.
+        if ( validate( GameInstanceSubsystem::getSubsystem<GameFeatureSubsystem>(), name ) == false )
+            return false;
+        // 입력 서비스가 없는 실행(전용 서버)은 켤 입력이 없다.
+        const InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
+        return pInput == nullptr || validateInputLayers( pInput->getInputMap(), name );
     }
 } // namespace sw

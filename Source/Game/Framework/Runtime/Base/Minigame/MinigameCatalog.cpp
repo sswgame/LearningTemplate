@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameCatalog.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -29,6 +31,59 @@ namespace sw
             }
         }
         return {};
+    }
+
+    expected<vector<SharedAssetRef<MinigameCatalog>>> MinigameCatalog::loadCatalogs( string_view packRoot )
+    {
+        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( packRoot ); // 부를 때마다 목록을 다시 읽지 않는다
+        if ( packs.has_value() == false )
+            return unexpected( packs.error() );
+        const expected<vector<string>> listAssetID = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataType );
+        if ( listAssetID.has_value() == false )
+            return unexpected( listAssetID.error() );
+        vector<SharedAssetRef<MinigameCatalog>> listCatalog;
+        for ( const string& assetID : *listAssetID )
+        {
+            // 캐시가 쥐어 둔다 — 이 목록은 받는 쪽이 바로 놓아(지역 값) 약한 입구로는 부를 때마다(씬이 설 때 · 입구 나열 · 들어갈 때) 정의 파일을 다시 읽었다.
+            SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::loadRetained( assetID );
+            if ( pCatalog == nullptr )
+                return unexpected( Error{ Error::Type::InvalidArgument, "a minigame file could not be read (see the messages above)", assetID } );
+            for ( const SharedAssetRef<MinigameCatalog>& pEarlier : listCatalog )
+            {
+                const expected<void> distinct = pCatalog->validateDistinctFrom( *pEarlier );
+                if ( distinct.has_value() == false )
+                    return unexpected( distinct.error() );
+            }
+            listCatalog.push_back( std::move( pCatalog ) );
+        }
+        return listCatalog;
+    }
+
+    const MinigameDef* MinigameCatalog::findMinigame( const vector<SharedAssetRef<MinigameCatalog>>& listCatalog, const hashed_string& name )
+    {
+        for ( const SharedAssetRef<MinigameCatalog>& pCatalog : listCatalog )
+        {
+            const MinigameDef* const pDefinition = pCatalog->findMinigame( name );
+            if ( pDefinition != nullptr )
+                return pDefinition;
+        }
+        return nullptr;
+    }
+
+    void MinigameCatalog::collectOwnersOfMap( const vector<SharedAssetRef<MinigameCatalog>>& listCatalog, string_view sceneID, bool ( *pAccept )( const MinigameDef& ), vector<string>& outListName )
+    {
+        for ( const SharedAssetRef<MinigameCatalog>& pCatalog : listCatalog )
+        {
+            for ( const MinigameDef& definition : pCatalog->getMinigames() )
+            {
+                const bool bMap = definition._map.isSet() && definition._map.get() == sceneID && ( pAccept == nullptr || pAccept( definition ) );
+                if ( bMap == false )
+                    continue;
+                outListName.push_back( string( definition._name.view() ) );
+                if ( outListName.size() == 2 )
+                    return;
+            }
+        }
     }
 
     XMLElementReadResult MinigameCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

@@ -92,5 +92,7 @@ namespace sw
          * @return 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. 없는 레이어는 켤 때 거절한다(`MinigameSubsystem`).
          */
         [[nodiscard]] bool validateInputLayers( const InputMap& inputMap, string_view sourceName ) const;
+        /** @brief 지금 게임 범위의 게임 기능 등록부와 입력 맵으로 `validate` · `validateInputLayers` 를 봅니다 — 들어가기 · 허브 입구 나열이 켜기 전에 본다. 입력 서비스가 없는 실행은 입력 문맥을 보지 않는다. */
+        [[nodiscard]] bool validateInGame() const;
     };
 } // namespace sw
