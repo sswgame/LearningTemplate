@@ -28,7 +28,6 @@
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
-#include "Editor/Panels/Level/Inspector/Model/InspectorMultiSelection.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridObjectEdit.h"
 
 #include "Engine/Data/Content/AssetID.h"
@@ -37,6 +36,7 @@
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Scene/Scene.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
@@ -50,16 +50,18 @@ namespace sw::editor
     {
         vector<unordered_map<const PropertyInfo*, InspectorMixedScan>> _listMixedScan; ///< 공통 컴포넌트마다(`_listCommon` 과 같은 차례) 프로퍼티의 혼합 판정
 
-        vector<GameObject*>                  _listObject;          ///< 살아 있는 선택(주 선택이 앞)
-        vector<EditorMultiEditGroup>         _listCommon;          ///< 공통 컴포넌트
-        optional<uint64>                     _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelectionSubsystem::getRevision`). 없으면 아직 모으지 않았다
-        uint64                               _structureGeneration; ///< 마지막으로 모은 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`)
-        uint64                               _historyGeneration;   ///< 마지막으로 본 되돌리기 내역 세대 — 되돌리기 · 다시 하기가 바꾼 값을 바로 다시 견준다
-        InspectorMixedScan                   _activeScan;          ///< 활성 칸의 혼합 판정
-        InspectorMultiSelection::ActiveState _activeState;         ///< 활성 칸
-        uint8                                _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
-        uint32                               _mixedCallCount;      ///< 이번 gather 뒤 `updateMixed` 를 부른 수
-        uint32                               _mixedValuesPerStep;  ///< 이번 프레임의 `updateMixed` 하나가 견줄 값 수
+        vector<GameObject*>                     _listObject;          ///< 살아 있는 선택(주 선택이 앞)
+        vector<EditorMultiEditGroup>            _listCommon;          ///< 공통 컴포넌트
+        optional<uint64>                        _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelectionSubsystem::getRevision`). 없으면 아직 모으지 않았다
+        uint64                                  _structureGeneration; ///< 마지막으로 모은 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`)
+        uint64                                  _historyGeneration;   ///< 마지막으로 본 되돌리기 내역 세대 — 되돌리기 · 다시 하기가 바꾼 값을 바로 다시 견준다
+        InspectorMixedScan                      _activeScan;          ///< 활성 칸의 혼합 판정
+        InspectorMultiSelection::ActiveState    _activeState;         ///< 활성 칸
+        vector<InspectorMultiSelection::TagRow> _listTag;             ///< 선택이 가진 태그
+        optional<uint64>                        _tagGeneration;       ///< 태그를 모은 때의 `TagIndex::getGeneration`. 없으면 다시 모은다
+        uint8                                   _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
+        uint32                                  _mixedCallCount;      ///< 이번 gather 뒤 `updateMixed` 를 부른 수
+        uint32                                  _mixedValuesPerStep;  ///< 이번 프레임의 `updateMixed` 하나가 견줄 값 수
 
         MultiSelectionComponents()
             : _listMixedScan{}
@@ -70,6 +72,8 @@ namespace sw::editor
             , _historyGeneration{ 0 }
             , _activeScan{}
             , _activeState{}
+            , _listTag{}
+            , _tagGeneration{}
             , _bShown{ SW_FALSE }
             , _mixedCallCount{ 0 }
             , _mixedValuesPerStep{ 0 }
@@ -97,12 +101,20 @@ namespace sw::editor
                 if ( _listObject.size() > 1 )
                     EditorMultiEditGroup::collectCommonComponents( _listObject, _listCommon );
             }
-            if ( bChanged || _historyGeneration != historyGeneration )
+            const bool bValueChanged = bChanged || _historyGeneration != historyGeneration;
+            if ( bValueChanged )
             {
                 _historyGeneration = historyGeneration;
                 _listMixedScan.clear();
                 _listMixedScan.resize( _listCommon.size() );
                 _activeScan.reset();
+            }
+            // 태그도 선택 수만큼 도므로 바뀌었을 때만 모은다. 플레이 · 콘솔의 쓰기는 색인 세대가 알린다.
+            const uint64 tagGeneration = pManager != nullptr ? pManager->getTagIndex().getGeneration() : 0;
+            if ( bValueChanged || _tagGeneration != tagGeneration )
+            {
+                _tagGeneration = tagGeneration;
+                InspectorMultiSelection::collectTags( _listObject, _listTag );
             }
             _activeState        = _activeScan.updateActiveState( _listObject );
             _mixedValuesPerStep = InspectorMixedScan::computeValuesPerStep( _mixedCallCount ); // 지난 프레임에 부른 수로 나눈다
@@ -142,6 +154,26 @@ namespace sw::editor
                     GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
                     if ( pObject != nullptr )
                         edit( transaction, *pObject );
+                } );
+            }
+
+            /** @brief 오브젝트들을 게임 단계에서 id 로 다시 찾아 @p edit 를 부릅니다. 그 사이 사라진 것은 빠집니다. */
+            template <typename TEdit>
+            static void requestObjectsEdit( const vector<GameObject*>& listObject, const TEdit& edit )
+            {
+                vector<uint64> listObjectID;
+                for ( const GameObject* pObject : listObject )
+                {
+                    listObjectID.push_back( pObject->getObjectID() );
+                }
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listObjectID, edit]( EditorTransaction& /*transaction*/ )
+                {
+                    GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
+                    if ( pManager == nullptr )
+                        return;
+                    vector<GameObject*> listFound;
+                    EditorSceneUtil::collectObjectsByID( *pManager, listObjectID, listFound );
+                    edit( listFound ); // 안쪽 거래는 바깥 거래에 합쳐지고 이름을 단다
                 } );
             }
 
@@ -196,6 +228,7 @@ namespace sw::editor
         , _objectName{}
         , _parentName{}
         , _listTag{}
+        , _listMultiTag{}
         , _prefabPath{}
         , _outerName{}
         , _outerPrefabPath{}
@@ -250,6 +283,7 @@ namespace sw::editor
         outState._listFavorite.clear();
         outState._listDataLayer.clear();
         outState._listTag.clear();
+        outState._listMultiTag.clear();
         _pMultiEdit->_bShown = SW_FALSE;
         _shownObjectID       = 0;
         _shownScope          = EditorPropertyGridScope::None;
@@ -293,6 +327,7 @@ namespace sw::editor
             // 활성은 모든 선택에 적용한다. 값이 섞여 있으면 혼합으로 표시하고, 체크는 주 선택의 값을 따른다.
             outState._bActive      = _pMultiEdit->_activeState._bActive ? SW_TRUE : SW_FALSE;
             outState._bActiveMixed = _pMultiEdit->_activeState._bMixed ? SW_TRUE : SW_FALSE;
+            outState._listMultiTag = _pMultiEdit->_listTag;
             for ( const EditorMultiEditGroup& common : _pMultiEdit->_listCommon )
             {
                 outState._listComponent.push_back( Internal::makeComponentCard( *common._listComponent[0], 0 ) );
@@ -462,20 +497,18 @@ namespace sw::editor
     {
         if ( _pMultiEdit->_bShown == SW_FALSE )
             return;
-        vector<uint64> listObjectID;
-        for ( const GameObject* pObject : _pMultiEdit->_listObject )
-        {
-            listObjectID.push_back( pObject->getObjectID() );
-        }
-        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listObjectID, bActive]( EditorTransaction& /*transaction*/ )
-        {
-            GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
-            if ( pManager == nullptr )
-                return;
-            vector<GameObject*> listObject;
-            EditorSceneUtil::collectObjectsByID( *pManager, listObjectID, listObject );
-            InspectorMultiSelection::applyActive( listObject, bActive ); // 안쪽 거래는 바깥 거래에 합쳐지고 이름을 단다
-        } );
+        InspectorViewModelInternal::requestObjectsEdit( _pMultiEdit->_listObject, [bActive]( const vector<GameObject*>& listObject )
+        { InspectorMultiSelection::applyActive( listObject, bActive ); } );
+    }
+
+    void InspectorViewModel::setMultiTag( TagID tag, bool bAdd )
+    {
+        if ( _pMultiEdit->_bShown == SW_FALSE )
+            return;
+        InspectorViewModelInternal::requestObjectsEdit( _pMultiEdit->_listObject, [tag, bAdd]( const vector<GameObject*>& listObject )
+        { InspectorMultiSelection::applyTag( listObject, tag, bAdd ); } );
+        // 플레이 중에는 내역이 없고, 조상 태그가 이미 색인에 있으면 색인 세대도 그대로다 — 다음 gather 가 다시 모으게 한다.
+        _pMultiEdit->_tagGeneration.reset();
     }
 
     void InspectorViewModel::applyToPrefab( uint64 objectID )

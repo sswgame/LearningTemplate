@@ -5524,6 +5524,7 @@
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsTableView.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 				<item>Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
@@ -8081,6 +8082,16 @@
 		<entry key="EditorInputMap.WaitingForInput" source="Waiting for input...">
 			<origins>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.AddTag" source="Add Tag">
+			<origins>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.AddTagToAll" source="Add to All">
+			<origins>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.AddToActions" source="Pin to the top of the function list (saved)">

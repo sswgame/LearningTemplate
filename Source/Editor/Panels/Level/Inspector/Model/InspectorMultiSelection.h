@@ -1,13 +1,14 @@
 /**
  * @file InspectorMultiSelection.h
  * @brief 인스펙터가 여러 오브젝트를 고른 상태에서 화면 없이 정하는 일입니다(ImGui 없음). 그리기는 `InspectorPanel::drawMultiSelection` 입니다.
- * @details 공통 컴포넌트 모으기와 프로퍼티 입히기는 `EditorMultiEditGroup` 가 맡고, 여기는 그 위의 활성 칸 · 공통 아닌 컴포넌트 수 · 혼합 판정입니다.
+ * @details 공통 컴포넌트 모으기와 프로퍼티 입히기는 `EditorMultiEditGroup` 가 맡고, 여기는 그 위의 활성 칸 · 태그 · 공통 아닌 컴포넌트 수 · 혼합 판정입니다.
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagID.h"
 
 namespace sw
 {
@@ -31,8 +32,22 @@ namespace sw::editor
             bool _bMixed{ false };
         };
 
+        /** @brief 선택이 가진 태그 한 줄입니다. */
+        struct TagRow
+        {
+            TagID  _tag{};
+            uint32 _objectCount{ 0 }; ///< 이 태그를 가진 선택 오브젝트 수. 선택 수보다 작으면 혼합이다
+        };
+
         /** @brief 모든 오브젝트의 활성 비트를 @p bActive 로 바꿉니다. 바뀐 오브젝트들을 되돌리기 한 번으로 묶고, 이미 그 값인 오브젝트는 기록하지 않습니다. */
         static void applyActive( const vector<GameObject*>& listObject, bool bActive );
+        /** @brief 선택이 가진 태그를 겹치지 않게 이름순으로 @p outListRow 에 채웁니다(비우고 채운다). */
+        static void collectTags( const vector<GameObject*>& listObject, vector<TagRow>& outListRow );
+        /**
+         * @brief 모든 오브젝트에 태그 @p tag 를 붙이거나(@p bAdd) 뗍니다. 다른 태그는 그대로다.
+         *        바뀐 오브젝트들을 되돌리기 한 번으로 묶고, 이미 그 상태인 오브젝트는 기록하지 않습니다.
+         */
+        static void applyTag( const vector<GameObject*>& listObject, TagID tag, bool bAdd );
         /**
          * @brief 주 선택의 컴포넌트 중 공통 목록(@p listCommon)에 타입이 없는 것의 수입니다.
          * @details 공통 타입의 두 번째 컴포넌트는 세지 않는다 — "모든 오브젝트에 있지 않은 컴포넌트" 를 보이는 수라서, 같은 타입이 둘이어도 그 타입은 모두에게 있다.

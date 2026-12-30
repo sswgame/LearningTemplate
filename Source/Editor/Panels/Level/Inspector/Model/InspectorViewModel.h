@@ -15,6 +15,7 @@
 
 #include "Editor/Base/Job/EditorFileCollectJob.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorImportEditModel.h"
+#include "Editor/Panels/Level/Inspector/Model/InspectorMultiSelection.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
@@ -107,11 +108,12 @@ namespace sw::editor
             DataLayerRow();
         };
 
-        uint64         _objectID; ///< 보이는 오브젝트(다중이면 주 선택)
-        uint64         _lockedObjectID;
-        string         _objectName;
-        string         _parentName; ///< 부모 이름. 루트이면 비어 있다(`_bHasParent`)
-        vector<string> _listTag;
+        uint64                                  _objectID; ///< 보이는 오브젝트(다중이면 주 선택)
+        uint64                                  _lockedObjectID;
+        string                                  _objectName;
+        string                                  _parentName; ///< 부모 이름. 루트이면 비어 있다(`_bHasParent`)
+        vector<string>                          _listTag;
+        vector<InspectorMultiSelection::TagRow> _listMultiTag; ///< 다중 선택이 가진 태그(이름순)
         // 프리팹 · 씬 인스턴스
         string               _prefabPath;      ///< 프리팹 인스턴스의 프리팹 경로. 아니면 비어 있다
         string               _outerName;       ///< 중첩 부품이면 바깥 인스턴스 이름
@@ -176,6 +178,8 @@ namespace sw::editor
         void removeComponent( uint64 objectID, uint64 componentID );
         /** @brief 다중 선택 전부의 활성을 @p bActive 로 바꿉니다. */
         void setMultiActive( bool bActive );
+        /** @brief 다중 선택 전부에 태그 @p tag 를 붙이거나(@p bAdd) 뗍니다. */
+        void setMultiTag( TagID tag, bool bAdd );
         void applyToPrefab( uint64 objectID );
         void revertToPrefab( uint64 objectID );
         void unlinkPrefab( uint64 objectID );

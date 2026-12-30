@@ -10,12 +10,14 @@
 
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
@@ -23,7 +25,7 @@ SW_TEST_FILE_BEGIN( TestInspectorMultiSelection )
 using namespace sw;
 using namespace sw::editor;
 
-// InspectorMultiSelectionTest — 여러 오브젝트를 고른 인스펙터의 활성 칸 · 공통 아닌 컴포넌트 수 · 혼합 판정. 씬 밖의 지역 매니저로 본다.
+// InspectorMultiSelectionTest — 여러 오브젝트를 고른 인스펙터의 활성 칸 · 태그 · 공통 아닌 컴포넌트 수 · 혼합 판정. 씬 밖의 지역 매니저로 본다.
 
 namespace
 {
@@ -180,7 +182,90 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
 }
 
 /**
- * @brief [InspectorMultiSelectionTest] 공통 아닌 컴포넌트 수 — 결함: 공통 타입의 두 번째 컴포넌트까지 "모든 오브젝트에 있지 않다" 로 셌다
+ * @brief [InspectorMultiSelectionTest] 태그 줄은 선택이 가진 태그를 이름순으로 한 번씩 보이고, 가진 오브젝트 수가 선택 수보다 적으면 혼합이다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, CollectTagsCountsTheObjectsHoldingEachTag )
+{
+    using Internal = InspectorMultiSelectionTestInternal;
+    using Multi    = sw::editor::InspectorMultiSelection;
+
+    sw::GameObjectManager manager;
+    sw::GameObject*       pFirst  = Internal::spawn( manager, "First", true );
+    sw::GameObject*       pSecond = Internal::spawn( manager, "Second", true );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    pFirst->addTag( "Test.Bulk.Red"_tag );
+    pFirst->addTag( "Test.Bulk.Blue"_tag );
+    pSecond->addTag( "Test.Bulk.Red"_tag );
+
+    sw::vector<Multi::TagRow> listRow{ Multi::TagRow{} }; // 먼저 비운다
+    Multi::collectTags( { pFirst, pSecond }, listRow );
+    SW_REQUIRE_EQUAL( listRow.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( listRow[0]._tag == "Test.Bulk.Blue"_tag );
+    SW_EXPECT_EQUAL( listRow[0]._objectCount, 1u );
+    SW_EXPECT_TRUE( listRow[1]._tag == "Test.Bulk.Red"_tag );
+    SW_EXPECT_EQUAL( listRow[1]._objectCount, 2u );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 태그 붙이기 · 떼기는 선택 전부에 닿고 다른 태그는 남긴다 — 바뀐 것만 되돌리기 한 번으로 묶고, 되돌리면 오브젝트마다의 처음 태그다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, ApplyTagChangesEveryObjectInOneUndo )
+{
+    using Internal = InspectorMultiSelectionTestInternal;
+    using Multi    = sw::editor::InspectorMultiSelection;
+
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "InspectorMultiTagPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& stack )
+    {
+        const sw::TagID red  = "Test.Bulk.Red"_tag;
+        const sw::TagID blue = "Test.Bulk.Blue"_tag;
+
+        sw::GameObject* pFirst  = Internal::spawn( manager, "First", true );
+        sw::GameObject* pSecond = Internal::spawn( manager, "Second", true );
+        sw::GameObject* pThird  = Internal::spawn( manager, "Third", true );
+        SW_REQUIRE_NOT_NULL( pFirst );
+        SW_REQUIRE_NOT_NULL( pSecond );
+        SW_REQUIRE_NOT_NULL( pThird );
+        pFirst->addTag( red );
+        pSecond->addTag( blue );
+        manager.mergePendingAdds();
+        const sw::vector<sw::GameObject*> listObject{ pFirst, pSecond, pThird };
+        const auto                        hasTag = []( const sw::GameObject* pObject, sw::TagID tag )
+        { return pObject->getTags().hasTag( tag, sw::TagMatch::Exact ); };
+
+        // 이미 가진 First 는 기록하지 않는다 — 안쪽 명령은 둘, 스택에는 하나
+        Multi::applyTag( listObject, red, true );
+        SW_EXPECT_TRUE( hasTag( pSecond, red ) );
+        SW_EXPECT_TRUE( hasTag( pSecond, blue ) );
+        SW_EXPECT_TRUE( hasTag( pThird, red ) );
+        SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 1 } );
+        SW_EXPECT_TRUE( stack.getCommand( 0 )._label == "Add Tag (multiple)" );
+        SW_REQUIRE_NOT_NULL( stack.getCommand( 0 )._listChild.get() );
+        SW_EXPECT_EQUAL( stack.getCommand( 0 )._listChild->size(), size_t{ 2 } );
+
+        Multi::applyTag( listObject, red, false );
+        SW_EXPECT_FALSE( hasTag( pFirst, red ) );
+        SW_EXPECT_FALSE( hasTag( pSecond, red ) );
+        SW_EXPECT_FALSE( hasTag( pThird, red ) );
+        SW_EXPECT_TRUE( hasTag( pSecond, blue ) );
+        SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 2 } );
+        SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Remove Tag (multiple)" );
+
+        // 되돌리기 한 번이 선택 전부를 돌린다
+        SW_REQUIRE_TRUE( stack.undo() );
+        SW_EXPECT_TRUE( hasTag( pFirst, red ) );
+        SW_EXPECT_TRUE( hasTag( pSecond, red ) );
+        SW_EXPECT_TRUE( hasTag( pThird, red ) );
+        SW_REQUIRE_TRUE( stack.undo() );
+        SW_EXPECT_TRUE( hasTag( pFirst, red ) );
+        SW_EXPECT_FALSE( hasTag( pSecond, red ) );
+        SW_EXPECT_FALSE( hasTag( pThird, red ) );
+        SW_EXPECT_TRUE( hasTag( pSecond, blue ) );
+    } );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 공통 아닌 컴포넌트 수 —결함: 공통 타입의 두 번째 컴포넌트까지 "모든 오브젝트에 있지 않다" 로 셌다
  */
 SW_TEST_CASE( InspectorMultiSelectionTest, UnsharedCountIgnoresSecondComponentOfASharedType )
 {

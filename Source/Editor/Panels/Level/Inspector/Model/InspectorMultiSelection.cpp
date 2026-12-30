@@ -7,9 +7,11 @@
 #include "Editor/Base/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridObjectEdit.h"
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -22,6 +24,43 @@ namespace sw::editor
         for ( GameObject* pObject : listObject )
         {
             EditorSceneCommands::setActive( transaction, pObject, bActive );
+        }
+    }
+
+    void InspectorMultiSelection::collectTags( const vector<GameObject*>& listObject, vector<TagRow>& outListRow )
+    {
+        outListRow.clear();
+        for ( const GameObject* pObject : listObject )
+        {
+            for ( const TagID& tag : pObject->getTags().getTags() )
+            {
+                TagRow* pRow = VectorUtil::findBy<&TagRow::_tag>( outListRow, tag );
+                if ( pRow == nullptr )
+                    outListRow.push_back( TagRow{ tag, 1 } );
+                else
+                    ++pRow->_objectCount;
+            }
+        }
+        // `TagID` 의 `<` 는 ID 순이라 화면 순서는 이름으로 세운다.
+        VectorUtil::sort( outListRow, []( const TagRow& lhs, const TagRow& rhs )
+        { return string_view( lhs._tag.c_str() ) < string_view( rhs._tag.c_str() ); } );
+    }
+
+    void InspectorMultiSelection::applyTag( const vector<GameObject*>& listObject, TagID tag, bool bAdd )
+    {
+        const utf8* const pLabel = bAdd ? "Add Tag (multiple)" : "Remove Tag (multiple)";
+        EditorTransaction transaction{ pLabel };
+        for ( GameObject* pObject : listObject )
+        {
+            if ( pObject->getTags().hasTag( tag, TagMatch::Exact ) == bAdd )
+                continue;
+            PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, pLabel, [pObject, tag, bAdd]
+            {
+                if ( bAdd )
+                    pObject->addTag( tag );
+                else
+                    pObject->removeTag( tag );
+            } );
         }
     }
 

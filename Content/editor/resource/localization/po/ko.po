@@ -5441,6 +5441,7 @@ msgstr "다시 읽기"
 #: Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 #: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsTableView.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 #: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdVerb.Remove"
 msgid "Remove"
@@ -7856,6 +7857,16 @@ msgstr "* 저장하지 않은 변경"
 msgctxt "EditorInputMap.WaitingForInput"
 msgid "Waiting for input..."
 msgstr "입력을 기다리는 중..."
+
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.AddTag"
+msgid "Add Tag"
+msgstr "태그 더하기"
+
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.AddTagToAll"
+msgid "Add to All"
+msgstr "모두에 붙이기"
 
 #: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.AddToActions"
