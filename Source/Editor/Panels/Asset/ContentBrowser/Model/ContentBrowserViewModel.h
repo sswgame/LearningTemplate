@@ -140,12 +140,12 @@ namespace sw::editor
 
         private:
             vector<EditorAssetBrowserFilter> _listFilter;
-            EditorAssetType                  _selectedType;       ///< 고른 종류. All · Other 는 빈 값이다
-            ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
             uint32                           _generation;         ///< 목록을 만든 종류 등록의 세대
-            uint64                           _revision;           ///< `getRevision`
+            EditorAssetType                  _selectedType;       ///< 고른 종류. All · Other 는 빈 값이다
             uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
             uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다
+            ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
+            uint64                           _revision;           ///< `getRevision`
         };
 
         /** @brief 이름이 있는 콘텐츠 루트입니다. 표시 이름과 절대 경로를 가집니다. */

@@ -89,13 +89,17 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax32> secondsBuffer;
                 formatstring( secondsBuffer, "%.2f", static_cast<float64>( duration ) );
-                const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingSucceeded", TextArgumentList().addText( "target", displayName ).addText( "seconds", secondsBuffer.c_str() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationType::Success, kSucceededToast } );
+                const string           content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingSucceeded", TextArgumentList().addText( "target", displayName ).addText( "seconds", secondsBuffer.c_str() ) );
+                EditorNotificationDesc toast{ SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationType::Success };
+                toast._duration = kSucceededToast;
+                notifications.push( toast );
             }
             else if ( state == RunState::Failed )
             {
-                const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingFailed", TextArgumentList().addText( "target", displayName ).addInteger( "code", compiler.getLastExitCode() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationType::Error, kFailedToast } );
+                const string           content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingFailed", TextArgumentList().addText( "target", displayName ).addInteger( "code", compiler.getLastExitCode() ) );
+                EditorNotificationDesc toast{ SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationType::Error };
+                toast._duration = kFailedToast;
+                notifications.push( toast );
             }
         }
 

@@ -31,8 +31,8 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyReferrerBlocksTheMove )
     plan._listReferrerID.push_back( "game/a/materials/rock.material" );
 
     vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "game/a/materials/rock.material", false } ); // 깨끗하다 — 디스크 글을 고쳐도 덮을 편집이 없다
-    listOpen.push_back( EditorOpenDocument{ "game/a/maps/level.scene.xml", true } );     // 미저장이지만 옮기는 에셋을 적지 않았다
+    listOpen.push_back( EditorOpenDocument{ "game/a/materials/rock.material", {}, false } ); // 깨끗하다 — 디스크 글을 고쳐도 덮을 편집이 없다
+    listOpen.push_back( EditorOpenDocument{ "game/a/maps/level.scene.xml", {}, true } );     // 미저장이지만 옮기는 에셋을 적지 않았다
     SW_EXPECT_FALSE( EditorAssetFileCommandsTestAccess::findDirtyReferrerDocument( plan, listOpen ).has_value() );
 
     listOpen[0]._bDirty               = true;
@@ -48,7 +48,7 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, UnsavedNewReferenceBlocksTheMove
     plan._listMove.push_back( EditorAssetMove{ {}, {}, "game/a/textures/rock.png", "game/a/textures/stone.png" } );
 
     vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "game/a/materials/wall.material", true, "<Material><Texture path=\"game/a/textures/rock.png.bak\"/></Material>" } );
+    listOpen.push_back( EditorOpenDocument{ "game/a/materials/wall.material", "<Material><Texture path=\"game/a/textures/rock.png.bak\"/></Material>", true } );
     SW_EXPECT_FALSE( EditorAssetFileCommandsTestAccess::findDirtyReferrerDocument( plan, listOpen ).has_value() );
 
     listOpen[0]._unsavedText          = "<Material><Texture path=\"game/a/textures/rock.png\"/></Material>";
@@ -64,7 +64,7 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyMovedDocumentFollows )
     plan._listMove.push_back( EditorAssetMove{ {}, {}, "scratch/assetmove/target/keep.material", "scratch/assetmove/target/kept.material" } );
 
     vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "scratch/assetmove/target/keep.material", true } );
+    listOpen.push_back( EditorOpenDocument{ "scratch/assetmove/target/keep.material", {}, true } );
     SW_EXPECT_FALSE( EditorAssetFileCommandsTestAccess::findDirtyReferrerDocument( plan, listOpen ).has_value() );
 
     listOpen[0]._bFollowsMove = false; // 글이 없는 문서(프리팹 · UI 미리보기)는 새 자리에서 다시 읽으면 편집을 잃는다 — 먼저 저장한다
@@ -75,7 +75,7 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyMovedDocumentFollows )
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, OpenDocumentBlocksTheDelete )
 {
     vector<EditorOpenDocument> listOpen;
-    listOpen.push_back( EditorOpenDocument{ "game/a/materials/rock.material", false } );
+    listOpen.push_back( EditorOpenDocument{ "game/a/materials/rock.material", {}, false } );
 
     const optional<string> sameFile = EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials/rock.material", listOpen );
     SW_REQUIRE_TRUE( sameFile.has_value() );

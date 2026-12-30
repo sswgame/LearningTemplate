@@ -303,6 +303,8 @@ namespace sw
         /** @brief 다시 등록되어 물러난 묶음입니다(옛 정보 사본이 가리킬 수 있어 지우지 않는다). */
         vector<unique_ptr<TypeEditorMetadataSet>> _listRetiredTypeEditorMetadata SW_GUARDED_BY( _mutex );
         vector<unique_ptr<EnumEditorMetadata>> _listRetiredEnumEditorMetadata    SW_GUARDED_BY( _mutex );
+        /** @brief `registerPendingTypes` 의 깊이입니다. 0 이 아니면 `registerClass` · 별칭은 바뀐 타입만 모으고(`_pBatchRoot`), 배치 끝이 자손을 한 번에 찾아 다시 짓는다. */
+        uint32 _batchDepth SW_GUARDED_BY( _mutex ){ 0 };
         /** @brief 모든 타입 공급자가 등록을 끝냈는지 나타냅니다(`markAllModuleTypesRegistered`). 기동 스레드가 쓰고 씬을 읽는 쪽이 읽습니다. */
         atomic<bool> _bAllModuleTypesRegistered;
         /**
@@ -310,8 +312,6 @@ namespace sw
          * @details 계측이라 전체 다시 짓기(`TypeRegistryTestAccess::populateLookupCaches`, const)도 세므로 mutable 이다.
          */
         mutable atomic<uint64> _inheritedCacheInvalidations{ 0 };
-        /** @brief `registerPendingTypes` 의 깊이입니다. 0 이 아니면 `registerClass` · 별칭은 바뀐 타입만 모으고(`_pBatchRoot`), 배치 끝이 자손을 한 번에 찾아 다시 짓는다. */
-        uint32 _batchDepth SW_GUARDED_BY( _mutex ){ 0 };
         /** @brief 이 배치에서 다시 등록됐거나 별칭이 붙은 타입입니다. 생성자가 만들고 비지 않는다. */
         unique_ptr<TypeInvalidationRoots> _pBatchRoot SW_GUARDED_BY( _mutex );
 

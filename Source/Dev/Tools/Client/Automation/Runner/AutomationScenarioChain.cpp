@@ -27,11 +27,11 @@ namespace sw
         , _listFailedStageLine{}
         , _listRepeatCount{}
         , _repeatedFailureLine{}
-        , _repeatedFailureLimit{ 0 }
         , _stageIndex{ 0 }
         , _skippedStageCount{ 0 }
         , _failedStageCount{ 0 }
         , _skippedResultCount{ 0 }
+        , _repeatedFailureLimit{ 0 }
         , _firstNonPassResult{ AutomationResult::Passed }
         , _finalResult{ AutomationResult::Running }
         , _failurePolicy{ ScenarioFailurePolicy::StopAtFailure }

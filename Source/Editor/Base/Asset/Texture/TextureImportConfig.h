@@ -139,10 +139,10 @@ namespace sw::editor
         PROPERTY()
         uint8                  _bDilateColor : 1; ///< 알파 0 칸의 색을 가장 가까운 불투명 칸들의 평균으로 채운다. 밉 · 쌍선형 필터가 투명 칸의 색을 끌어와 테두리가 번지는 것을 막는다
         [[maybe_unused]] uint8 _reserved     : 2;
-        PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _mipCoverageAlphaRef{ 0.5f }; ///< 커버리지 보존 밉의 알파 문턱이다. 머티리얼의 알파 테스트 문턱과 같게 둔다
         PROPERTY()
         TextureRoughnessChannel _normalRoughnessChannel{ TextureRoughnessChannel::Green }; ///< 노멀 분산 거칠기가 고치는 채널
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _mipCoverageAlphaRef{ 0.5f }; ///< 커버리지 보존 밉의 알파 문턱이다. 머티리얼의 알파 테스트 문턱과 같게 둔다
 
         TextureTypeRule()
             : _bGenerateMips{ SW_TRUE }

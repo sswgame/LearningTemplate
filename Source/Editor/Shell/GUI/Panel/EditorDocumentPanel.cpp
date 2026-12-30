@@ -207,7 +207,6 @@ namespace sw::editor
 
     EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorTextExtent initialSize )
         : EditorDocumentPanelBase{ initialSize }
-        , _type{ type }
         , _loadedAssetPath{}
         , _pendingFocusPath{}
         , _acceptedAssetPath{}
@@ -218,16 +217,17 @@ namespace sw::editor
     { return EditorWidgets::getEditInteraction(); } ) ) }
         , _listRecentPath{}
         , _listOpenCandidate{}
+        , _type{ type }
         , _openFilter{}
-        , _listOpenShown{}
-        , _openShownFilter{}
-        , _movedText{}
-        , _lastCopyTextHash{ 0 }
         , _bLoaded{ SW_FALSE }
         , _bConfirmSwitch{ SW_FALSE }
         , _bLoadFailed{ SW_FALSE }
         , _bMovedUnsaved{ SW_FALSE }
         , _reserved{ 0 }
+        , _listOpenShown{}
+        , _openShownFilter{}
+        , _movedText{}
+        , _lastCopyTextHash{ 0 }
     {
         bindTextSource();
         if ( loadPolicy == EditorDocumentLoadPolicy::OnFocus )

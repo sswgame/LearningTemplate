@@ -77,13 +77,13 @@ namespace sw
         , _parameterHLSLType{}
         , _include{ pInclude }
         , _source{ pSource }
-        , _parameterPropertyType{ MaterialPropertyType::Unknown }
         , _arrInput{}
         , _arrOutput{}
         , _arrSetting{}
         , _inputCount{ 0 }
         , _outputCount{ 0 }
         , _settingCount{ 0 }
+        , _parameterPropertyType{ MaterialPropertyType::Unknown }
         , _role{ role }
         , _domain{ domain }
         , _registration{}

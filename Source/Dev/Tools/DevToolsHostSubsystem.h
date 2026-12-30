@@ -114,10 +114,10 @@ namespace sw
         unique_ptr<FileReadDiagnostics>  _pFileReadDiagnostics;    ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다
         Subscription                     _leakBaselineDetailQuery; ///< 누수 기준선 창의 기록 수준 질의(이 객체와 함께 걷힌다)
         FrameHitchInjection              _frameHitchInjection;     ///< `profile.stall` 이 건 지연(`onAfterSceneTick` 이 소비한다)
+        uint32                           _sessionInputBeginFrame;  ///< 마지막으로 담은 `InputSubsystem::getBeginFrameCount`(같은 프레임을 두 번 담지 않게)
         SceneLoadLeakCheck               _sceneLoadLeakCheck;      ///< `scene.leakcurve` 가 시작한 측정(`onFrameEnd` 가 진행한다)
         ReplayRawInputTrack              _sessionInput;            ///< 버그 리포트용 세션 입력 기록(`startSessionInputRecording`, 고정 용량)
         Subscription                     _sessionInputPlayback;    ///< 세션 입력 기록 재생의 붙임(`playSessionInput`). 입력 관리자가 먼저 사라지면 무효가 된다
-        uint32                           _sessionInputBeginFrame;  ///< 마지막으로 담은 `InputSubsystem::getBeginFrameCount`(같은 프레임을 두 번 담지 않게)
         DevFeatureRegistrySubsystem*     _pDevFeatures;            ///< `attachDevFeatures` 가 찾은 프로세스 범위 등록부(빌려 쓴다). 엔진이 선 뒤 붙이고 내리기 전에 푼다
     };
 } // namespace sw

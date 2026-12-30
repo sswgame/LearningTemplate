@@ -99,13 +99,13 @@ namespace sw::editor
         PlaySessionState _queuedState{ PlaySessionState::Stopped };
         /** @brief 씬 편집을 막고 있는 작업 수입니다(`EditorPlaySessionSubsystem::lockSceneEdits` — 베이크하는 동안 물리 셰이프가 바뀌지 않게). */
         uint32 _sceneEditHoldCount;
-        /** @brief 막는 동안 씬이 바뀐 횟수입니다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`). */
-        uint32 _heldSceneEditCount;
         /**
          * @brief 마지막으로 거절 로그를 남긴 편집 이름입니다(`EditorPlaySessionSubsystem::validateSceneEdit`). 편집이 다시 허용되면 비웁니다.
          * @details 기즈모 드래그처럼 매 프레임 같은 편집을 부르는 경로가 플레이 중에 줄마다 경고를 쏟지 않게, 같은 편집과 같은 이유의 연속 거절은 한 번만 남긴다.
          */
         string _lastRefusedAction;
+        /** @brief 막는 동안 씬이 바뀐 횟수입니다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`). */
+        uint32 _heldSceneEditCount;
         uint8  _bLastRefusedByHold : 1; ///< `_lastRefusedAction` 을 거절한 이유가 작업의 편집 막기(`lockSceneEdits`)였다
         uint8  _bStartQueued       : 1; ///< 씬을 여는 중이라 시작을 미뤘다(언리얼의 RequestPlaySession 대기 요청에 해당)
         uint8  _bSimulate          : 1; ///< 월드만 실행한다. 게임 모듈 업데이트와 게임 입력이 없고 에디터 카메라를 유지한다(언리얼의 Simulate)
@@ -120,8 +120,8 @@ namespace sw::editor
             , _state{ PlaySessionState::Stopped }
             , _queuedState{ PlaySessionState::Stopped }
             , _sceneEditHoldCount{ 0 }
-            , _heldSceneEditCount{ 0 }
             , _lastRefusedAction{}
+            , _heldSceneEditCount{ 0 }
             , _bLastRefusedByHold{ SW_FALSE }
             , _bStartQueued{ SW_FALSE }
             , _bSimulate{ SW_FALSE }

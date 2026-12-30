@@ -167,8 +167,8 @@ namespace sw::editor
         uint8                                   _bOnlySelectedEvent;      ///< 재생 중 목록을 고른 이벤트로 거른다
         uint8                                   _bVisibleEventStale  : 1; ///< 이름 목록이 바뀌어 다시 걸러야 한다
         uint8                                   _bConfirmStopEditing : 1; ///< 저장하지 않은 사본을 버릴지 묻는 중이다
-        const void*                             _pEventNameEngine;        ///< `_listEventName` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
         uint32                                  _eventNameGeneration;     ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
+        const void*                             _pEventNameEngine;        ///< `_listEventName` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
         string                                  _visibleEventFilter;      ///< `_listVisibleEvent` 를 거른 검색 글
         hashed_string                           _detailEvent;             ///< `_detailDesc` 를 읽은 이벤트. 비면 다시 읽는다(고른 이벤트가 바뀌거나 라이브러리 세대가 바뀔 때 비운다)
         AudioEventDef                           _detailDesc;              ///< 고른 이벤트의 설명자 사본(클립 목록이 있어 프레임마다 복사하지 않는다)
@@ -191,8 +191,8 @@ namespace sw::editor
         , _bOnlySelectedEvent{ SW_FALSE }
         , _bVisibleEventStale{ SW_TRUE }
         , _bConfirmStopEditing{ SW_FALSE }
-        , _pEventNameEngine{ nullptr }
         , _eventNameGeneration{ 0 }
+        , _pEventNameEngine{ nullptr }
         , _visibleEventFilter{}
         , _detailEvent{}
         , _detailDesc{}

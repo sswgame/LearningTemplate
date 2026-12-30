@@ -410,22 +410,22 @@ namespace sw::editor
         , _editorToolDefaults{ nullptr }
         , _pIconGlyphTable{ nullptr }
         , _fontSetup{}
+        , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
         , _defaultAssets{ nullptr }
         , _pComponentIconTable{ nullptr }
         , _editorScope{ nullptr }
         , _dockLayout{}
         , _arrDrawSnapshot{}
         , _drawSnapshotHandoff{}
-        , _lastDrawSnapshotSequence{ 0 }
-        , _pUICapture{ nullptr }
-        , _listFrameDrawData{}
-        , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
-        , _gameStepScopes{}
-        , _frameStepScopes{}
         , _panelDump{}
         , _bInitialized{ SW_FALSE }
         , _bAppExiting{ SW_FALSE }
         , _reservedFlags{ 0 }
+        , _lastDrawSnapshotSequence{ 0 }
+        , _pUICapture{ nullptr }
+        , _listFrameDrawData{}
+        , _gameStepScopes{}
+        , _frameStepScopes{}
     {
     }
 

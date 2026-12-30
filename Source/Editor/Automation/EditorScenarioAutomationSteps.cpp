@@ -90,9 +90,9 @@ namespace sw::editor
         PROPERTY( Required )
         string _name{};
         PROPERTY()
-        uint32 _count{ 1 };
-        PROPERTY()
         string _component{};
+        PROPERTY()
+        uint32 _count{ 1 };
         PROPERTY( Max = 1 )
         uint32 _selected{ 0 }; ///< 1 이면 그 오브젝트가 선택돼 있어야 한다
     };

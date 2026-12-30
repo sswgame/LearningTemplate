@@ -68,12 +68,12 @@ namespace sw
         {
             SceneDocument     _doc{};
             vector<CookInput> _listDocInput{};
-            bool              _bDocTried{ false };
-            bool              _bDocRead{ false };
 
             SceneDocument     _transformDoc{}; ///< 묶은 문서. 곁 출력의 오브젝트가 이것으로 지어졌다
             unique_ptr<Scene> _pTransformScene{};
             vector<CookInput> _listTransformInput{};
+            bool              _bDocTried{ false };
+            bool              _bDocRead{ false };
             CookOutputResult  _transformResult{ CookOutputResult::Failed };
             bool              _bTransformTried{ false };
 

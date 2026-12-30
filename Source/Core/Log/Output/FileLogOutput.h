@@ -78,8 +78,8 @@ namespace sw
         AbsolutePath                          _logFolderPath;
         string _currentLogFileName            SW_GUARDED_BY( _mutex );
         std::FILE* _pFile                     SW_GUARDED_BY( _mutex );
-        int32 _lastLogHour                    SW_GUARDED_BY( _mutex ); ///< 시간별 로그 파일 교체를 감지하는 데 쓴다
         MonotonicNanoseconds _nextOpenAttempt SW_GUARDED_BY( _mutex ); ///< 열기에 진 뒤 이 시각 전에는 다시 열지 않는다(줄마다 열지 않게)
+        int32 _lastLogHour                    SW_GUARDED_BY( _mutex ); ///< 시간별 로그 파일 교체를 감지하는 데 쓴다
         bool _bOpened                         SW_GUARDED_BY( _mutex );
         bool _bFixedFileStarted               SW_GUARDED_BY( _mutex ); ///< 고정 경로를 한 번 열었다(다시 열면 덮어쓰지 않고 이어 쓴다)
         bool _bOpenFailureReported            SW_GUARDED_BY( _mutex ); ///< 이번 실패를 알렸다(열리면 다시 false)

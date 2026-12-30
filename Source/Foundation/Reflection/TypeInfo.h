@@ -373,6 +373,7 @@ namespace sw
          *          예전에는 첫 상속 검사(읽기)도 표를 지어, 등록이 비운 표를 읽기가 낡은 사슬로 다시 적을 수 있었다. 레지스트리 밖 사본만 첫 검사가 짓는다.
          */
         TypeCastHeader _castHeader;
+        uint32         _typeID;
         size_t         _size;
         /** @brief `$ctor` 로 placement new 한 인스턴스를 소멸시킵니다. 없으면 nullptr 입니다. */
         void ( *_destroyInstance )( void* ) = nullptr;
@@ -421,16 +422,15 @@ namespace sw
          * @brief 이 형식이 선언한 인터페이스 표입니다(`PROPERTY( Interface = I )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfaces`.
          * @details 직렬화하지 않는다 — 형식의 성질이다(언리얼 `UClass::Interfaces` 와 같은 자리).
          */
-        InterfaceTable                   _ownInterfaces;
-        ReflectMetadataBox<TypeMetadata> _metadata; ///< `REFLECT()` 에 적은 메타데이터(`PropertyMetadata.h`)
-        /** @brief 선언에서 파생된 캐시 묶음입니다(`DerivedCache`). 비우기는 `_derived = {}` 한 줄입니다. */
-        DerivedCache _derived;
-        uint32       _typeID;
+        InterfaceTable _ownInterfaces;
         /**
          * @brief 이 내용이 등록된 때의 타입 표 세대입니다(`TypeRegistry::registerClass` 가 적는다, 사본 · 미등록은 0).
          * @details 같은 정규 이름을 다시 등록하면(핫 리로드) 주소는 그대로 두고 목록을 바꾸므로 이 값이 바뀐다 — 오래 든 프로퍼티 참조(`PropertyHandle`)가 낡았음을 안다.
          */
-        uint32 _contentGeneration;
+        uint32                           _contentGeneration;
+        ReflectMetadataBox<TypeMetadata> _metadata; ///< `REFLECT()` 에 적은 메타데이터(`PropertyMetadata.h`)
+        /** @brief 선언에서 파생된 캐시 묶음입니다(`DerivedCache`). 비우기는 `_derived = {}` 한 줄입니다. */
+        DerivedCache _derived;
         /** @brief 켜진 `TypeDescFlag` 비트입니다. 서술자(`TypeDesc::_flags`)를 그대로 옮긴다. */
         TypeDescFlag _flags;
         /** @brief 인스턴스 정렬(`alignof`, 128 이하)입니다. `ReflectedInstance::create` 가 이 정렬로 블록을 잡는다(AVX 멤버 같은 큰 정렬을 어긋난 주소에 짓지 않게). */

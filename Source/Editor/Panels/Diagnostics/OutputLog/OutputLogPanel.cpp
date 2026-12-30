@@ -177,6 +177,7 @@ namespace sw::editor
 
     OutputLogPanel::OutputLogPanel()
         : _listEntry{}
+        , _cachedTagRevision{ 0 }
         , _listDrawSnapshot{}
         , _listTagCache{}
         , _listVisible{}
@@ -184,7 +185,6 @@ namespace sw::editor
         , _selection{}
         , _cachedFilter{}
         , _tagFilter{}
-        , _cachedTagRevision{ 0 }
         , _entriesMutex{}
         , _pScenarioLogPolicy{}
         , _logListenerSubscription{}
@@ -197,8 +197,8 @@ namespace sw::editor
         , _levelCountGeneration{ 0 }
         , _levelCounts{}
         , _visibleGeneration{ 1 }
-        , _filterBuffer{}
         , _devConsole{}
+        , _filterBuffer{}
         , _commandBuffer{}
         , _arrLevelEnabled{}
         , _arrCachedLevelEnabled{}

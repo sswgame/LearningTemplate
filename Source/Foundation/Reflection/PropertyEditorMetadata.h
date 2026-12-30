@@ -198,19 +198,19 @@ namespace sw
 
             Target      _target;
             uint8       _field;  ///< 대상의 칸 열거(`ReflectField` · `PropertyField` …)의 값
+            float32     _number; ///< 숫자 칸의 값
             const utf8* _pName;  ///< 프로퍼티 · 이벤트 이름, 메서드의 찾는 이름, 열거자 이름. 타입 · 열거형 자신이면 nullptr
             const utf8* _pText;  ///< 글 칸의 글(깃발 · 숫자 칸이면 nullptr — 깃발은 줄이 있으면 켠다)
             const utf8* _pKey;   ///< 커스텀 메타의 키
-            float32     _number; ///< 숫자 칸의 값
 
             template <typename TField>
             constexpr Row( const Target target, const TField field, const utf8* pName, const utf8* pText = nullptr, const utf8* pKey = nullptr, const float32 number = 0.0f ) noexcept
                 : _target{ target }
                 , _field{ static_cast<uint8>( field ) }
+                , _number{ number }
                 , _pName{ pName }
                 , _pText{ pText }
                 , _pKey{ pKey }
-                , _number{ number }
             {
             }
         };

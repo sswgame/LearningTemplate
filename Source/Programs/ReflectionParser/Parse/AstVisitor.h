@@ -104,8 +104,8 @@ namespace sw
         vector<CXFile>         _listTargetFile;
         vector<ParsedHeader>   _listHeader;
         mutable CXFile         _pLastFile;       ///< 직전에 본 파일 — 같은 헤더의 선언은 몰려 나온다
-        mutable int32          _lastTargetIndex; ///< `_pLastFile` 의 답
         PendingMarker          _pendingMarker;   ///< 짝을 기다리는 표식(없으면 `_pDesc` 가 nullptr)
+        mutable int32          _lastTargetIndex; ///< `_pLastFile` 의 답
         uint8                  _bHasError : 1;
         [[maybe_unused]] uint8 _reserved  : 7;
     };

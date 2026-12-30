@@ -132,9 +132,6 @@ REGISTER_ENUMERATOR_FIELD( Meta, CustomMeta, _customMeta, Display )
 REGISTER_PROPERTY_FIELD( Category, Text, _category, Display )
 REGISTER_PROPERTY_FIELD( DisplayName, Text, _displayName, Display )
 REGISTER_PROPERTY_FIELD( Tooltip, Text, _tooltip, Display )
-// 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
-// 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
-REGISTER_PROPERTY_FIELD( Inspector, InspectorMode, _inspector, Display )
 REGISTER_PROPERTY_FIELD( Meta, CustomMeta, _customMeta, Display )
 // 다른 프로퍼티가 참일 때만 고친다: "bEnabled" · "!bLocked" · "mode == Orbit" · "mode != Off". 거짓이면 인스펙터가 막는다
 REGISTER_PROPERTY_FIELD( EditCondition, Text, _editCondition, Editor )
@@ -144,6 +141,9 @@ REGISTER_PROPERTY_FIELD( VisibleCondition, Text, _visibleCondition, Editor )
 REGISTER_PROPERTY_FIELD( ColorHDR, Flag, _bColorHDR, Editor )
 // 여러 줄 글 칸(string)
 REGISTER_PROPERTY_FIELD( Multiline, Flag, _bMultiline, Editor )
+// 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
+// 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
+REGISTER_PROPERTY_FIELD( Inspector, InspectorMode, _inspector, Display )
 // 경로 칸이 받는 파일: "*.png;*.dds". 끌어다 놓은 경로가 맞지 않으면 받지 않는다
 REGISTER_PROPERTY_FIELD( FileFilter, Text, _fileFilter, Editor )
 // 이 이름의 자동화 감시 값이다(`Watch = "Save.Written"`). 수 · bool 필드를 getter 없이 그대로 읽는다(언리얼 감시 창이 UPROPERTY 를 읽는 자리). 찾는 대상은 FUNCTION( Watch ) 와 같다. 에디터 메타데이터라 배포에는 없다

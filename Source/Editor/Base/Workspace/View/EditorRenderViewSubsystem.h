@@ -335,12 +335,12 @@ namespace sw::editor
         const EditorPreviewViewTarget* findPreviewTarget( uint32 id ) const;
 
     private:
-        IDAllocator<uint32>                            _targetSerialAllocator{}; ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)
-        IRHIDevice*                                    _pRHIDevice{ nullptr };   ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
-        ImGuiRenderer*                                 _pRenderer{ nullptr };    ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다 — View 패널만 부른다)
-        UITextureSink                                  _uiTextureSink{};         ///< 그 백엔드의 텍스처 창구(Model 쪽 호출은 이것으로만)
+        IRHIDevice*                                    _pRHIDevice{ nullptr }; ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
+        ImGuiRenderer*                                 _pRenderer{ nullptr };  ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다 — View 패널만 부른다)
+        UITextureSink                                  _uiTextureSink{};       ///< 그 백엔드의 텍스처 창구(Model 쪽 호출은 이것으로만)
         EnumArray<EditorViewType, EditorViewTarget>    _arrViewTarget{};
         vector<EditorPreviewViewTarget>                _listPreviewTarget{};                    ///< 툴 창의 미리보기 타깃(게임 스레드 — 첫 `ensurePreviewTargetSize` 가 만든다)
+        IDAllocator<uint32>                            _targetSerialAllocator{};                ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)
         IDAllocator<uint32, IDPolicy::AtomicMonotonic> _previewTargetIDs{};                     ///< 미리보기 타깃 id 공간(`allocatePreviewTarget` — UI 가 받는다)
         mutable mutex                                  _targetStatesMutex{};                    ///< 넘긴 타깃 값 묶음을 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다
         TargetSnapshot _publishedTargets               SW_GUARDED_BY( _targetStatesMutex ){};   ///< 게임 스레드가 마지막으로 넘긴 타깃 값(`applyReadyAndPublishTargets`)

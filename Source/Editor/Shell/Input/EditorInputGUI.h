@@ -109,11 +109,11 @@ namespace sw::editor
         struct ContextMenuSubject
         {
             const utf8*              _pPopupID{ nullptr };                   ///< 팝업 id(패널 안에서 유일). 같은 자리를 매 프레임 같은 id 로 부른다
-            EditorCommandTargetType  _type{ EditorCommandTargetType::None }; ///< 메뉴 종류 = 대상 종류(R5)
             uint64                   _hoveredID{ 0 };                        ///< 누른 항목 id. 0 이면 빈 곳 메뉴다(창 위, 항목 밖)
             const vector<uint64>*    _pListSelectedID{ nullptr };            ///< 지금 선택(같은 종류의 id, 빌림). 없으면 nullptr. 패널이 프레임마다 부르므로 선택을 복사해 담지 않는다
             Delegate<void( uint64 )> _selectOnly{};                          ///< 선택 밖 항목에서 열 때 그 항목만 고른다(R2). 빈 곳 메뉴는 부르지 않는다
             float3                   _worldPosition{};                       ///< 뷰포트: 누른 레이가 바닥 평면과 만난 점
+            EditorCommandTargetType  _type{ EditorCommandTargetType::None }; ///< 메뉴 종류 = 대상 종류(R5)
             bool                     _bHasWorldPosition{ false };
             /** @brief 자리 판정을 부른 쪽이 한다(뷰포트처럼 항목이 아닌 캔버스 — 비행과 메뉴를 그쪽이 가른다). true 면 `_bOpenRequested` 만 본다. */
             bool _bCallerDecidesOpen{ false };
@@ -128,9 +128,9 @@ namespace sw::editor
         struct DropTargetDesc
         {
             EditorPayloadTypeSet _acceptedTypes{};
+            EditorDropPhase      _phase{ EditorDropPhase::Delivered };
             /** @brief 에셋 확장자 거르개(쉼표 · 공백으로 나눈 목록, `".png,.jpg"`)입니다. 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11). nullptr 이나 빈 글이면 모두 받는다. */
-            const utf8*     _pAssetExtensions{ nullptr };
-            EditorDropPhase _phase{ EditorDropPhase::Delivered };
+            const utf8* _pAssetExtensions{ nullptr };
             /** @brief nullptr 이면 직전 항목이 놓을 자리다. 아니면 `_rectMin` ~ `_rectMax` 화면 사각형이 자리이고 이 글은 창 안에서 그 자리를 가리는 이름이다(위에 오버레이가 그려지는 캔버스). */
             const utf8* _pRectID{ nullptr };
             float2      _rectMin{};

@@ -61,11 +61,11 @@ namespace sw
         PROPERTY( Min = 0, Units = s )
         optional<Duration> _holdTime{};
         PROPERTY()
-        uint32 _count{ 1 };
-        PROPERTY()
         optional<uint32> _interval{};
         PROPERTY( Min = 0, Units = s )
         optional<Duration> _intervalTime{};
+        PROPERTY()
+        uint32 _count{ 1 };
         PROPERTY()
         optional<InputDeviceType> _device{};
     };

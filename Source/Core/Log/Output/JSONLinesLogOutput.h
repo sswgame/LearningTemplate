@@ -27,11 +27,11 @@ namespace sw
         {
             LogEvent::Metadata _metadata{}; ///< 남긴 순간 — 유닉스 밀리초 · 순번 · 스레드 · 시계 · 문맥 칸의 값이다
             string_view        _time{};     ///< 지역 시각 글(`2026-10-28 9:5:3.042`)
-            LogLevel           _level{ LogLevel::Info };
             string_view        _tag{};
             string_view        _message{}; ///< 유효한 UTF-8 이어야 한다(잘못된 바이트는 부르는 쪽이 `\xNN` 으로 바꾼다)
             string_view        _id{};      ///< 줄의 종류 id(`SW_LOG_ERROR_ID`). 비어 있으면 칸을 뺀다
             string_view        _file{};
+            LogLevel           _level{ LogLevel::Info };
             int32              _line{ 0 };
         };
 

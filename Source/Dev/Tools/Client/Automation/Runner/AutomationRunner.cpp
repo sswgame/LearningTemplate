@@ -131,13 +131,13 @@ namespace sw
         , _reserved{ 0 }
         , _assetStableFrameCount{ 0 }
         , _stableHoldFrame{ kNotStable }
+        , _holdFrameCount{ 0 }
         , _stabilityStallClock{}
         , _stabilityPresentedFrames{ 0 }
         , _historyRestartPresentedFrames{}
         , _pHeldStepState{}
         , _pHeldStateStep{ nullptr }
         , _pRetiredStepState{}
-        , _holdFrameCount{ 0 }
         , _holdStart{}
         , _wallStallClock{}
         , _clockHoldFrameCount{ 0 }
@@ -180,12 +180,6 @@ namespace sw
         , _reportPath{}
         , _wallProfile{}
         , _outputFolder{}
-        , _bStarted{ SW_FALSE }
-        , _bEnded{ SW_FALSE }
-        , _bHangWatchArmed{ SW_FALSE }
-        , _bInputHoldsControl{ SW_FALSE }
-        , _bLoadCheckStarted{ SW_FALSE }
-        , _reserved{ 0 }
         , _startedAt{}
         , _reproduceInput{}
         , _hangPayload{}
@@ -196,6 +190,12 @@ namespace sw
         , _startScenePath{}
         , _startSceneLoad{}
         , _runResult{}
+        , _bStarted{ SW_FALSE }
+        , _bEnded{ SW_FALSE }
+        , _bHangWatchArmed{ SW_FALSE }
+        , _bInputHoldsControl{ SW_FALSE }
+        , _bLoadCheckStarted{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 

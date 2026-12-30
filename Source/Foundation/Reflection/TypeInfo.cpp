@@ -212,7 +212,8 @@ namespace sw
     }
 
     TypeInfo::TypeInfo() noexcept
-        : _size{ 0 }
+        : _typeID{ 0 }
+        , _size{ 0 }
         , _destroyInstance{ nullptr }
         , _addComponent{ nullptr }
         , _pReadValidate{ nullptr }
@@ -229,10 +230,9 @@ namespace sw
         , _listDevProperty{}
         , _listDevMethod{}
         , _ownInterfaces{}
+        , _contentGeneration{ 0 }
         , _metadata{}
         , _derived{}
-        , _typeID{ 0 }
-        , _contentGeneration{ 0 }
         , _flags{ TypeDescFlag::None }
         , _alignment{ alignof( std::max_align_t ) }
         , _reservedPadding{ 0, 0, 0 }

@@ -101,8 +101,8 @@ namespace sw::editor
          */
         struct SceneFileRequest
         {
+            string                     _path; ///< Open: 에셋 id(디스크 경로는 받는 쪽이 `AssetPaths::toAssetID` 로 바꿔 온다), SaveAs: 디스크 절대 경로
             EditorSceneFileRequestType _type{ EditorSceneFileRequestType::Open };
-            string                     _path;                                ///< Open: 에셋 id(디스크 경로는 받는 쪽이 `AssetPaths::toAssetID` 로 바꿔 온다), SaveAs: 디스크 절대 경로
             EditorUnsavedChoice        _choice{ EditorUnsavedChoice::None }; ///< UnsavedChoice: 확인 창에서 고른 것
         };
 
@@ -368,8 +368,8 @@ namespace sw::editor
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
         GizmoOperation                                         _gizmoOperation;
         EditorPendingSceneAction                               _pendingSceneAction;
-        uint32                                                 _sceneEditSerial; ///< 씬 편집 횟수(`notifySceneEdited` — `getSceneEditSerial`)
         uint8                                                  _bGizmoLocalSpace  : 1;
         [[maybe_unused]] uint8                                 _reservedWorkspace : 6;
+        uint32                                                 _sceneEditSerial; ///< 씬 편집 횟수(`notifySceneEdited` — `getSceneEditSerial`)
     };
 } // namespace sw::editor

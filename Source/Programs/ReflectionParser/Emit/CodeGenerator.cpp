@@ -942,13 +942,13 @@ namespace sw
         if ( listAlias.empty() == false )
         {
             tableEmit.textTable( "kArrEnumAlias", listAlias );
-            aliases.appendFormat( ", kArrEnumAlias, %#u", static_cast<uint32>( listAlias.size() ) );
+            aliases.appendFormat( ", %#u, kArrEnumAlias", static_cast<uint32>( listAlias.size() ) );
         }
         // `_listText` · `_data` 는 별칭 칸 뒤의 칸이다. 앞 칸이 비어도 자리를 채워야 닿는다.
         const bool bHasData       = enumInfo._dataTypeName.empty() == false;
         const bool bHasTailColumn = bHasText || bHasData;
         if ( bHasTailColumn && listAlias.empty() )
-            aliases.append( ", nullptr, 0" );
+            aliases.append( ", 0, nullptr" );
         if ( bHasTailColumn )
             aliases.append( bHasText ? ", kArrText" : ", {}" );
         if ( bHasData )
@@ -1432,12 +1432,12 @@ namespace sw
         const string cells = CodeEmit::cellList( {
             {                      CodeEmit::quotedOrNull( prop._handleTargetTypeName ), "nullptr"},
             {                                                                aliasTable, "nullptr"},
-            {                                                     aliasCount.toString(),      "0u"},
             {                                                                  accessor, "nullptr"},
             {                                                                 repNotify, "nullptr"},
             {                                                                    setBit, "nullptr"},
             {prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
             {                                                                stateValue, "nullptr"},
+            {                                                     aliasCount.toString(),      "0u"},
             {                  string( prop._exactName.empty() == false ? "1u" : "0u" ),      "0u"},
         } );
         if ( cells.empty() )

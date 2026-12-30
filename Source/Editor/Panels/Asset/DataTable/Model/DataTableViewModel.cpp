@@ -36,7 +36,6 @@ namespace sw::editor
         , _pendingRecordLabel{}
         , _readInteraction{ std::move( readInteraction ) }
         , _localizationToolStatus{}
-        , _runningTool{ LocalizationTool::CheckText }
         , _pRecorder{ &recorder }
         , _localizationSheet{}
         , _listLocalizationProject{}
@@ -45,6 +44,7 @@ namespace sw::editor
         , _localizationJob{}
         , _gameDataJob{}
         , _selectedProjectIndex{}
+        , _runningTool{ LocalizationTool::CheckText }
         , _requestedProjectIndex{ 0 }
         , _sheetRevision{ 1 }
         , _bLocalizationLoaded{ SW_FALSE }

@@ -91,9 +91,8 @@ namespace sw::editor
         ReadResult loadDocument( string_view path ) override;
 
     private:
-        DataTableViewModel                      _model;
-        fixed_string<constant::buffer::kMax128> _localizationFilter;
-        string                                  _newKeyBuffer; ///< 새 현지화 키 칸의 글(길이 상한 없음 — 잘린 키가 그대로 더해지지 않게)
+        DataTableViewModel _model;
+        string             _newKeyBuffer; ///< 새 현지화 키 칸의 글(길이 상한 없음 — 잘린 키가 그대로 더해지지 않게)
         /** @brief 보일 행의 인덱스입니다. 표 판 · 검색어 · 보기가 바뀔 때 지우고 다시 채우는 재사용 버퍼입니다. */
         vector<size_t>                      _listVisibleLocalizationIndex;
         vector<LocalizationCultureProgress> _listCultureProgress; ///< 문화권별 진행도(`collectCultureProgress`). 표 판이 바뀔 때 다시 센다
@@ -104,10 +103,11 @@ namespace sw::editor
         /** @brief 표 편집기가 본 모델의 게임 데이터 읽기 횟수입니다. 다르면 표 편집기 상태(고른 칸 · 되돌리기 위치)를 지운다. */
         uint32 _seenGameDataLoadCount;
         /** @brief 진행도 · 보이는 줄을 센 때의 표 판(`DataTableViewModel::getSheetRevision`)입니다. 0 이면 아직 세지 않았다. 표 전체를 훑으니 판 · 검색어 · 보기가 그대로인 프레임은 다시 세지 않는다. */
-        uint32 _progressRevision;
-        uint32 _visibleRevision;
-        uint8  _bGameDataRaw;
-        uint8  _bNeedsWorkOnly;        ///< 할 일이 남은 행만 본다
-        uint8  _bVisibleNeedsWorkOnly; ///< `_listVisibleLocalizationIndex` 를 거른 때의 `_bNeedsWorkOnly`
+        uint32                                  _progressRevision;
+        uint32                                  _visibleRevision;
+        fixed_string<constant::buffer::kMax128> _localizationFilter;
+        uint8                                   _bGameDataRaw;
+        uint8                                   _bNeedsWorkOnly;        ///< 할 일이 남은 행만 본다
+        uint8                                   _bVisibleNeedsWorkOnly; ///< `_listVisibleLocalizationIndex` 를 거른 때의 `_bNeedsWorkOnly`
     };
 } // namespace sw::editor

@@ -479,9 +479,9 @@ namespace sw
             struct WalkContext
             {
                 string                             _folder; ///< `/` 구분, 끝에 구분자 없음
-                ScanDepth                          _depth{ ScanDepth::TopOnly };
                 FileUtil::FolderEntryVisitFunction _visit{ nullptr };
                 void*                              _pContext{ nullptr };
+                ScanDepth                          _depth{ ScanDepth::TopOnly };
                 bool                               _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
             };
 

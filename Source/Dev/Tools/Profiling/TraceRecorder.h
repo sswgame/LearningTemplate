@@ -110,14 +110,14 @@ namespace sw
         FrameProfilerSubsystem&    _profiler;
         optional<LongCapture>      _longCapture; ///< 비었으면 진행 중이 아니다
         FrameProfilerEnableRequest _longCaptureRequest;
+        PROPERTY( NoSave )
+        uint32 _slowFramesUntilSave; ///< 0 이면 저장 대기 없음
 
         // 느린 틱 자동 캡처(`-gv_traceSlowTickMs`)
         MonotonicNanoseconds _slowCooldownEnd;
         uint64               _slowBeginNanos;
         uint64               _slowEndNanos;
-        PROPERTY( NoSave )
-        uint32       _slowFramesUntilSave; ///< 0 이면 저장 대기 없음
-        uint32       _slowSavedFileCount;
-        TimelineHold _slowTimeline;
+        uint32               _slowSavedFileCount;
+        TimelineHold         _slowTimeline;
     };
 } // namespace sw

@@ -27,8 +27,8 @@ namespace sw
         , _listTargetFile{}
         , _listHeader{}
         , _pLastFile{ nullptr }
-        , _lastTargetIndex{ kNoTarget }
         , _pendingMarker{}
+        , _lastTargetIndex{ kNoTarget }
         , _bHasError{ SW_FALSE }
         , _reserved{ 0 }
     {

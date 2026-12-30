@@ -147,6 +147,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "regen-goldens": CommandEntry("verify.golden_review", "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"),
     "render-doc-inspect": CommandEntry("verify.golden_review", "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --vertices · --png)"),
     "scenario-bisect": CommandEntry("verify.scenario_bisect", "시나리오 체인의 진 단계를 혼자 → 앞 단계를 붙여 → 이분 탐색으로 다시 돈다(--rerun-failed 는 마지막 보고에서 고른다)"),
+    "struct-padding": CommandEntry("verify.struct_padding", "칸 순서만 바꾸면 작아지는 형식을 libclang 으로 잰다(본 트리 컴파일 DB 를 읽기만 한다, --folders 로 폴더만) — 둔 형식과 까닭은 StructPadding.json. 몇 분 걸려 손으로 돌린다"),
     "verify-history": CommandEntry("verify.verify_history", "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · changed · skip · pass · clear · ok(build/Verify/ok) · failed(진 ctest 이름) · pre-push(git 게이트) · failures(실패 요약)"),
     "watch-scenarios": CommandEntry("verify.golden_review", "사람이 보면서 시나리오를 돌린다(창을 띄운다 — 판정은 무인 실행과 같다). --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음"),
     "web-package-check": CommandEntry("verify.shipping_check", "Web-Shipping 묶음을 브라우저(헤드리스 Chrome · Edge)에서 두 번 띄워 기동 · WebGPU · 오류 없음 · 화면 PNG · IDBFS 영속을 본다(게임은 GAME_NAME)"),

@@ -210,12 +210,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 10, Max = 1000000000, Tooltip = "Measured frames after the warm-up; at least one frame per memory round" )
-        uint32 _frames{ 0 };
         PROPERTY( Required, Tooltip = "Scales to measure, comma separated and ascending; {scale} in any value becomes the scale of this run" )
         string _scales{};
         PROPERTY( Required, Tooltip = "Profile scopes this scenario watches against the budget, comma separated" )
         string _scope{};
+        PROPERTY( Required, Min = 10, Max = 1000000000, Tooltip = "Measured frames after the warm-up; at least one frame per memory round" )
+        uint32 _frames{ 0 };
         PROPERTY( Name = "steadyMemory", Tooltip = "Memory must settle inside the window (default true); false only when the window builds content up" )
         bool _bSteadyMemory{ true };
 
@@ -387,8 +387,8 @@ namespace sw
         AutomationTestParams     _testParams;
         string                   _name;
         string                   _sourcePath;
-        float32                  _fixedDelta;
         Duration                 _wallTimeout;
+        float32                  _fixedDelta;
         uint32                   _timeoutFrames;
         uint32                   _startTimeoutFrames;
         AutomationStartCondition _startCondition;

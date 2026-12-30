@@ -43,8 +43,8 @@ namespace sw
     } // namespace
 
     SceneLoadLeakCheck::SceneLoadLeakCheck()
-        : _phase{ Phase::Idle }
-        , _scenePath{}
+        : _scenePath{}
+        , _phase{ Phase::Idle }
         , _totalRounds{ 0 }
         , _round{ 0 }
         , _stabilityFrames{ 0 }

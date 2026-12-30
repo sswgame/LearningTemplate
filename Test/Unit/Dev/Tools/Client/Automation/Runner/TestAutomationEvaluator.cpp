@@ -450,7 +450,7 @@ SW_TEST_CASE( AutomationEvaluatorTest, StepsRecordOneFailureLinePerMiss )
     } );
     fixture._evaluator.runRecord( fixture._context, recordNumber );
     SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._evaluator.getRecords().size() );
-    SW_EXPECT_TRUE( ( fixture._evaluator.getRecords()[0] == AutomationRecord{ 12, "EvaluatorTest.Number", "3", false } ) );
+    SW_EXPECT_TRUE( ( fixture._evaluator.getRecords()[0] == AutomationRecord{ "EvaluatorTest.Number", "3", 12, false } ) );
 
     s_bWatchHasValue                = false;
     const AutomationStep expectText = Fixture::makeStep( "Expect", {

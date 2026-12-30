@@ -84,13 +84,13 @@ namespace sw
         {
             const utf8*               _pHandleTargetTypeName{ nullptr };
             const utf8* const*        _ppAlias{ nullptr }; ///< `_aliasCount` 개의 옛 이름
-            uint32                    _aliasCount{ 0 };
             PropertyValueAccessor     _pValueAccessor{ nullptr };
             PropertyRepNotifyFunction _pRepNotify{ nullptr };
             PropertySetBitFunction    _pSetBit{ nullptr };     ///< 비트필드면 그 비트만 세우는 함수
             size_t                    _ownerSize{ 0 };         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
             StateValueFunction        _pStateValue{ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`StateIO::findStateValue`)
-            uint8                     _bExactName{ 0 };        ///< `PROPERTY( Name = … )` 로 직접 적은 이름이다(`PropertyInfo::_bExactName`)
+            uint32                    _aliasCount{ 0 };
+            uint8                     _bExactName{ 0 }; ///< `PROPERTY( Name = … )` 로 직접 적은 이름이다(`PropertyInfo::_bExactName`)
         };
 
         const utf8*                _pName{};
@@ -243,8 +243,8 @@ namespace sw
         uint32                  _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
         // 배포에서도 칸은 있다(늘 비어 있다) — 표를 내는 생성 코드만 배포 분기를 갖는다(린트 `dev-macros`: 런타임 모듈의 배포 분기를 늘리지 않는다).
         const PropertyDesc*  _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_listDevProperty`)
+        const DevMethodDesc* _pDevMethod{ nullptr };   ///< 개발 구성 메서드(`withDevMethods`, `TypeInfo::_listDevMethod`)
         uint32               _devPropertyCount{ 0 };
-        const DevMethodDesc* _pDevMethod{ nullptr }; ///< 개발 구성 메서드(`withDevMethods`, `TypeInfo::_listDevMethod`)
         uint32               _devMethodCount{ 0 };
 
         /** @brief C++ 타입 @p T 의 서술자입니다 — 크기 · 정렬과 소멸 함수를 채운다. */
@@ -415,16 +415,16 @@ namespace sw
         const utf8*                   _pName;
         const utf8*                   _pFullyQualifiedName;
         const utf8*                   _pModuleName;
-        span<const NamedValue<int64>> _listEntry;          ///< 선언 순서의 열거자 전부(표식 열거자 포함)
-        span<const NamedValue<int64>> _listRedirect;       ///< 옛 열거자 이름 → 지금 값(`ValueAlias`)
-        const utf8*                   _pInvalidName;       ///< `Invalid` 표식 열거자 이름. 없으면 nullptr
-        const utf8*                   _pCountName;         ///< `Count` 표식 열거자 이름(끝 열거자 `Count` 는 생성기가 자동으로 넣는다). 없으면 nullptr
-        bool                          _bIsBitFlag;         //
-        uint8                         _size;               ///< 열거형의 바이트 크기
-        bool                          _bSigned;            ///< 밑바탕 타입이 부호 있는 정수다
-        const utf8* const*            _ppAlias{ nullptr }; ///< `ENUM( Alias = … )` 의 옛 이름 `_aliasCount` 개
+        span<const NamedValue<int64>> _listEntry;    ///< 선언 순서의 열거자 전부(표식 열거자 포함)
+        span<const NamedValue<int64>> _listRedirect; ///< 옛 열거자 이름 → 지금 값(`ValueAlias`)
+        const utf8*                   _pInvalidName; ///< `Invalid` 표식 열거자 이름. 없으면 nullptr
+        const utf8*                   _pCountName;   ///< `Count` 표식 열거자 이름(끝 열거자 `Count` 는 생성기가 자동으로 넣는다). 없으면 nullptr
+        bool                          _bIsBitFlag;   //
+        uint8                         _size;         ///< 열거형의 바이트 크기
+        bool                          _bSigned;      ///< 밑바탕 타입이 부호 있는 정수다
         uint32                        _aliasCount{ 0 };
-        span<const NamedValue<int64>> _listText{}; ///< 열거자 고정 글 → 값(`ENUMERATOR( Text = … )`). 적은 열거형만 있고, 있으면 끝 표식을 뺀 열거자 전부다(생성기가 본다)
-        EnumDataDesc                  _data{};     ///< 열거자마다 드는 값(`ENUMERATOR( Data = … )`)
+        const utf8* const*            _ppAlias{ nullptr }; ///< `ENUM( Alias = … )` 의 옛 이름 `_aliasCount` 개
+        span<const NamedValue<int64>> _listText{};         ///< 열거자 고정 글 → 값(`ENUMERATOR( Text = … )`). 적은 열거형만 있고, 있으면 끝 표식을 뺀 열거자 전부다(생성기가 본다)
+        EnumDataDesc                  _data{};             ///< 열거자마다 드는 값(`ENUMERATOR( Data = … )`)
     };
 } // namespace sw

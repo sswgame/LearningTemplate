@@ -64,8 +64,8 @@ namespace sw::editor
     struct ToonTextureSlotInfo
     {
         string_view _propertyName;
-        TextureType _type{ TextureType::Color };
         string_view _maskStrengthName; ///< 마스크 채널 칸이면 그 세기 프로퍼티입니다. 아니면 비어 있습니다
+        TextureType _type{ TextureType::Color };
         uint32      _maskChannel{ 0 }; ///< 엔진 마스크의 채널(MToon 1.0 원본의 채널과 같다)
 
         [[nodiscard]] bool isMask() const { return _maskStrengthName.empty() == false; }

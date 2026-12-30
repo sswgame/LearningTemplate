@@ -35,8 +35,8 @@ namespace sw
         /** @brief 샤드 맵 검색용 키입니다(비소유 포인터). */
         struct StringKey final
         {
-            uint32      _hash{ 0 };
             const utf8* _pStr{ nullptr };
+            uint32      _hash{ 0 };
             uint32      _stringLength{ 0 };
 
             /** @brief FNV 해시를 그대로 맵 해시로 씁니다(`DefaultHash` 가 부른다). */
@@ -87,7 +87,6 @@ namespace sw
         };
 
         PagedArray<Entry, PagedArrayIndexed<hashed_string::kChunkSize, hashed_string::kMaxChunks>> _entryTable;        /**< 1024 단위 엔트리 청크 표(락 없는 O(1) 조회, 청크는 `_globalAppendMutex` 아래서 만든다) */
-        atomic<uint32>                                                                             _entryCount{ 0 };   /**< 지금까지 등록된 문자열 수(단조 증가하는 인덱스) */
         mutex                                                                                      _globalAppendMutex; /**< 새 청크를 만들거나 64KB 아레나 블록을 더할 때 쓰는 뮤텍스 */
 
         vector<MemoryBlock> _listArenaBlock;                /**< 64KB 단위 연속 문자열 아레나 블록 목록(목록이 소유한다) */
@@ -98,6 +97,7 @@ namespace sw
         Shard _arrShard[hashed_string::kShardCount]; /**< 32개 샤드 해시맵 배열 */
 
         HashedStringPool::DeclaredNameTable _arrDeclaredNameTable[HashedStringPool::kMaxDeclaredNameTableCount];       ///< `HashedStringPool::findDeclaredNameTable`
+        atomic<uint32>                      _entryCount{ 0 };                                                          /**< 지금까지 등록된 문자열 수(단조 증가하는 인덱스) */
         atomic<uint32>                      _arrDeclaredNameDomainKey[HashedStringPool::kMaxDeclaredNameTableCount]{}; ///< 자리마다 잡은 종류 키(0 은 빈 자리). 풀을 비워도 남아 다시 세운 풀에서 같은 자리다
         atomic<uint32>                      _numberedNameCount{ 0 };                                                   ///< `HashedStringPool::tryClaimNumberedName`
 

@@ -1,0 +1,11 @@
+{
+  "_comment": "struct-padding 명령(Scripts/verify/struct_padding.py)이 줄어든다고 재도 그대로 두는 형식 → 까닭. 이름은 명령이 찍는 정규 이름이다. 줄이면 그 줄을 지운다(남은 줄은 명령이 오류로 찍는다).",
+  "_kept": {
+    "sw::ParsedFunctionAnnotation": "칸이 PredefinedAnnotationField.xxx 의 표 줄에서 나오고, 줄 차례는 키 설명을 읽는 차례다. 파서가 선언 하나를 읽는 동안만 산다",
+    "sw::ParsedPropertyAnnotation": "칸이 PredefinedAnnotationField.xxx 의 표 줄에서 나오고, 줄 차례는 키 설명을 읽는 차례다. 파서가 선언 하나를 읽는 동안만 산다",
+    "sw::ParsedTypeAnnotation": "칸이 PredefinedAnnotationField.xxx 의 표 줄에서 나오고, 줄 차례는 키 설명을 읽는 차례다. 파서가 선언 하나를 읽는 동안만 산다",
+    "sw::editor::EditorWidgets::ButtonDesc": "호출처가 칸 차례대로 중괄호로 채운다(478 곳, 앞 칸이 자주 쓰는 칸). 위젯을 그리는 동안만 스택에 산다",
+    "sw::editor::EditorWidgets::ToggleDesc": "호출처가 칸 차례대로 중괄호로 채운다(119 곳, 앞 칸이 자주 쓰는 칸). 위젯을 그리는 동안만 스택에 산다",
+    "sw::editor::EditorWidgets::TreeNodeDesc": "호출처가 칸 차례대로 중괄호로 채운다(58 곳, 앞 칸이 자주 쓰는 칸). 위젯을 그리는 동안만 스택에 산다"
+  }
+}

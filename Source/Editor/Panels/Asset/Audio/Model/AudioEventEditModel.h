@@ -50,9 +50,9 @@ namespace sw::editor
             uint32  _peakRealVoiceCount{ 0 };
             uint32  _maxRealVoiceCount{ 0 }; ///< 0 이면 믹서 그래프가 아직 없다.
             uint32  _maxVoiceCount{ 0 };
-            uint32  _instanceCount{ 0 };
             uint64  _playedEventCount{ 0 };
             uint64  _droppedEventCount{ 0 };
+            uint32  _instanceCount{ 0 };
             float32 _realUsage{ 0.0f };  ///< 실제 보이스 수 / 실제 상한([0, 1]로 자른다).
             float32 _voiceUsage{ 0.0f }; ///< 보이스 수 / 보이스 상한([0, 1]로 자른다).
             bool    _bRealLimitReached{ false };

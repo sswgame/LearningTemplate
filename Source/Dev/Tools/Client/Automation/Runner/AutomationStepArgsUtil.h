@@ -70,8 +70,8 @@ namespace sw
          */
         struct WaitTimeoutParams
         {
-            uint32   _timeoutFrames{ AutomationTimeLimits::kDefaultWaitTimeoutFrames };
             Duration _gameTimeout{}; ///< `timeout`
+            uint32   _timeoutFrames{ AutomationTimeLimits::kDefaultWaitTimeoutFrames };
             bool     _bSeconds{ false };
             Duration _wallTimeout{}; ///< `timeoutWall`
             bool     _bWallSeconds{ false };

@@ -107,9 +107,9 @@ namespace sw
 
             struct DecodedCodepoint
             {
-                uint32 _codepoint;
                 size_t _byteCount; ///< 이 글자로 소비한 바이트 수. 잘못된 입력이어도 1 이상입니다.
-                bool   _bValid;    ///< 올바른 UTF-8 이었으면 true. false 면 `_codepoint` 는 U+FFFD 입니다.
+                uint32 _codepoint;
+                bool   _bValid; ///< 올바른 UTF-8 이었으면 true. false 면 `_codepoint` 는 U+FFFD 입니다.
             };
 
             /**
@@ -123,7 +123,7 @@ namespace sw
             {
                 const UTF8LeadInfo lead = classifyUTF8LeadByte( static_cast<uint8>( pData[0] ) );
                 if ( lead._sequenceLength == 0 )
-                    return { CharUtil::kReplacementCodepoint, 1, false };
+                    return { 1, CharUtil::kReplacementCodepoint, false };
 
                 uint32 codepoint = lead._initialBits;
                 for ( size_t byteIndex = 1; byteIndex < lead._sequenceLength; ++byteIndex )
@@ -131,7 +131,7 @@ namespace sw
                     // 잘렸거나 연속 바이트가 아니면 거기까지를 한 글자로 치고, 그 바이트부터 다시 읽는다(삼키지 않는다).
                     const bool bTruncated = byteIndex >= remaining;
                     if ( bTruncated || CharUtil::isUTF8Continuation( pData[byteIndex] ) == false )
-                        return { CharUtil::kReplacementCodepoint, byteIndex, false };
+                        return { byteIndex, CharUtil::kReplacementCodepoint, false };
                     codepoint = ( codepoint << 6 ) | ( static_cast<uint8>( pData[byteIndex] ) & kUTF8ContinuationPayloadMask );
                 }
 
@@ -140,9 +140,9 @@ namespace sw
                 const bool bIsOutOfRange     = codepoint > kMaxUnicodeCodepoint;
                 const bool bInvalidCodepoint = bIsOverlong || bIsSurrogate || bIsOutOfRange;
                 if ( bInvalidCodepoint )
-                    return { CharUtil::kReplacementCodepoint, lead._sequenceLength, false };
+                    return { lead._sequenceLength, CharUtil::kReplacementCodepoint, false };
 
-                return { codepoint, lead._sequenceLength, true };
+                return { lead._sequenceLength, codepoint, true };
             }
 
             /** @brief 코드 포인트 하나를 UTF-16 단위로 @p outValue 끝에 붙입니다 — 평면 밖은 서로게이트 쌍이다(인코딩은 여기 하나). */

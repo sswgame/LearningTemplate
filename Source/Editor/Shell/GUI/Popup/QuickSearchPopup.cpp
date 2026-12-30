@@ -207,11 +207,11 @@ namespace sw::editor
         , _listTailItem{}
         , _fileIndexJob{}
         , _searchBuffer{}
+        , _itemGeneration{ 1 }
         , _selectedIndex{}
         , _scrollFollow{}
         , _listFiltered{}
         , _filteredPattern{}
-        , _itemGeneration{ 1 }
         , _filteredGeneration{ 0 }
         , _widestBadgeWidth{ 0.0f }
         , _badgeFontSize{ 0.0f }

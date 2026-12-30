@@ -31,9 +31,9 @@ SW_TEST_CASE( EditorFocusedCommandStackTest, FocusedPanelWinsOverTheRegisteredSt
     };
 
     const vector<EditorPanelCommandStack> listPanel{
-        EditorPanelCommandStack{kDocumentWindow, &documentStack, false,   "document"},
-        EditorPanelCommandStack{   kSceneWindow,        nullptr, false, "scene_view"},
-        EditorPanelCommandStack{ kHistoryWindow,        nullptr,  true,    "history"},
+        EditorPanelCommandStack{&documentStack, kDocumentWindow, false,   "document"},
+        EditorPanelCommandStack{   nullptr, kSceneWindow, false, "scene_view"},
+        EditorPanelCommandStack{ nullptr, kHistoryWindow,  true,    "history"},
     };
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( kDocumentWindow, listPanel, "other_document", &mainStack ) == &documentStack );
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( kSceneWindow, listPanel, "other_document", &mainStack ) == &mainStack );
@@ -50,8 +50,8 @@ SW_TEST_CASE( EditorFocusedCommandStackTest, NonPanelFocusKeepsTheRegisteredStac
     };
 
     const vector<EditorPanelCommandStack> listPanel{
-        EditorPanelCommandStack{kDocumentWindow, &documentStack, false, "document"},
-        EditorPanelCommandStack{ kHistoryWindow,        nullptr,  true,  "history"},
+        EditorPanelCommandStack{&documentStack, kDocumentWindow, false, "document"},
+        EditorPanelCommandStack{ nullptr, kHistoryWindow,  true,  "history"},
     };
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( kHistoryWindow, listPanel, "document", &mainStack ) == &documentStack );
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( kMenuWindow, listPanel, "document", &mainStack ) == &documentStack );
@@ -66,7 +66,7 @@ SW_TEST_CASE( EditorFocusedCommandStackTest, ClosedRememberedPanelFallsBackToMai
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     const vector<EditorPanelCommandStack> listPanel{
-        EditorPanelCommandStack{ kHistoryWindow, nullptr, true, "history" },
+        EditorPanelCommandStack{ nullptr, kHistoryWindow, true, "history" },
     };
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( kHistoryWindow, listPanel, "document", &mainStack ) == &mainStack );
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( kMenuWindow, listPanel, "document", &mainStack ) == &mainStack );

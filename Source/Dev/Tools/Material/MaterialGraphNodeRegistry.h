@@ -162,13 +162,13 @@ namespace sw
         string_view             _parameterHLSLType;
         string_view             _include;
         string_view             _source;
-        MaterialPropertyType    _parameterPropertyType;
         MaterialGraphInputInfo  _arrInput[kMaxInput];
         OutputInfo              _arrOutput[kMaxOutput];
         SettingInfo             _arrSetting[kMaxSetting];
         uint32                  _inputCount;
         uint32                  _outputCount;
         uint32                  _settingCount;
+        MaterialPropertyType    _parameterPropertyType;
         MaterialGraphNodeRole   _role;
         MaterialGraphNodeDomain _domain;
         Subscription            _registration; ///< 등록표에 오른 이 종류(거절이면 빈 구독). 맨 끝 멤버라 다른 칸보다 먼저 풀린다

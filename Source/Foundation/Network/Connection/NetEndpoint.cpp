@@ -172,6 +172,7 @@ namespace sw
         , _outgoing{}
         , _client{}
         , _schedule{}
+        , _updateDepth{ 0 }
         , _updateThread{}
         , _listReceived{}
         , _flushBatch{}
@@ -192,7 +193,6 @@ namespace sw
         , _slotVisitCount{}
         , _lastUpdateTime{ MonotonicNanoseconds::min() }
         , _nextDebuggerPollTime{}
-        , _updateDepth{ 0 }
         , _idleWake{ 0 }
         , _role{ NetPeerRole::Client }
         , _bDebugHold{ SW_FALSE }
@@ -528,7 +528,7 @@ namespace sw
             for ( size_t index = 0; index < chunkCount; ++index )
             {
                 const OutgoingDatagram& datagram = batch.getDatagramList()[first + index];
-                arrView[index]                   = NetDatagramView{ datagram._to, batch.getData( datagram ), datagram._size };
+                arrView[index]                   = NetDatagramView{ datagram._to, datagram._size, batch.getData( datagram ) };
             }
             (void)pTransport->sendBatch( arrView, static_cast<int32>( chunkCount ) );
         }

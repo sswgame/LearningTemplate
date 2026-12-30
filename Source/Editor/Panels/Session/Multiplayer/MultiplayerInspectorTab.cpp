@@ -86,16 +86,16 @@ namespace sw::editor
         void drawConsole();
 
     private:
-        MultiplayerInspectorViewModel           _viewModel;
         MultiplayerInspectorViewModel::State    _viewState;
+        MultiplayerInspectorViewModel           _viewModel;
         MultiplayerChannelInput                 _channel;                 ///< 주소로 붙기 — 주소 · 토큰(편집 필드)
         fixed_string<constant::buffer::kMax512> _commandLine;             ///< 입력줄(편집 필드)
         uint8                                   _bScrollConsoleToEnd : 1; ///< 새 결과가 왔으니 다음 그리기에서 끝으로 스크롤
     };
 
     MultiplayerInspectorTab::MultiplayerInspectorTab()
-        : _viewModel{}
-        , _viewState{}
+        : _viewState{}
+        , _viewModel{}
         , _channel{}
         , _commandLine{}
         , _bScrollConsoleToEnd{ SW_FALSE }

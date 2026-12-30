@@ -113,11 +113,11 @@ namespace sw::editor
         , _nameDraft{}
         , _listPoseTypeName{}
         , _poseDraft{}
-        , _poseDraftNodeID{ 0 }
         , _listSelectionOrder{}
         , _uniqueLinkedIn{}
         , _uniqueLinkedOut{}
         , _unreachableGraphKey{ 0 }
+        , _poseDraftNodeID{ 0 }
         , _selectedNodeID{ 0 }
         , _selectedLinkID{ 0 }
         , _canvasLinkID{ 0 }

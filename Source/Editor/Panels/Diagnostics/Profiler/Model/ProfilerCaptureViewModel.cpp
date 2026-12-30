@@ -36,11 +36,11 @@ namespace sw::editor
         , _builtFrameCount{ 0 }
         , _clock{ clock }
         , _builtTime{}
-        , _spikeThresholdMs{ 33.3f }
         , _bCollect{ SW_TRUE }
         , _bPauseOnSpike{ SW_FALSE }
         , _bCapturePaused{ SW_FALSE }
         , _bRowsStale{ SW_TRUE }
+        , _spikeThresholdMs{ 33.3f }
     {
     }
 

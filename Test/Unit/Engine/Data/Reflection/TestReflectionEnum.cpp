@@ -645,7 +645,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorTextRoundTripsBySpelling )
         {  "none", 0},
         {"viewer", 1},
     };
-    const sw::EnumInfo info = sw::EnumInfo::createFromDesc( { "TextEnum", "swtest::TextEnum", "TestTextEnum", kArrEntry, {}, nullptr, "Count", false, 1, false, nullptr, 0, kArrText } );
+    const sw::EnumInfo info = sw::EnumInfo::createFromDesc( { "TextEnum", "swtest::TextEnum", "TestTextEnum", kArrEntry, {}, nullptr, "Count", false, 1, false, 0, nullptr, kArrText } );
 
     SW_EXPECT_TRUE( sw::string_view( info.findTextByValue( 1 ) ) == "viewer" );
     SW_EXPECT_TRUE( sw::string_view( info.findTextByValue( 0 ) ) == "none" );

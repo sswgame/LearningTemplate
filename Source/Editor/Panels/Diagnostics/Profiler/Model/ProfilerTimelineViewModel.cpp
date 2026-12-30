@@ -30,12 +30,12 @@ namespace sw::editor
         , _windowEnd{ 0 }
         , _viewBegin{ 0 }
         , _viewEnd{ 0 }
-        , _frameCount{ 4 }
         , _callTree{}
         , _listCallFrame{}
         , _listCallFrameBegin{}
         , _callTreeFrameEnd{ 0 }
         , _callTreeOrderTime{ MonotonicNanoseconds::min() }
+        , _frameCount{ 4 }
         , _bTimelineFrozen{ SW_FALSE }
         , _bTimelineZoomed{ SW_FALSE }
         , _bCallTreeFrozen{ SW_FALSE }
@@ -47,8 +47,8 @@ namespace sw::editor
         , _listLoadedFrameDraw{}
         , _traceStatus{}
         , _traceSearch{}
-        , _drawShift{ 0 }
         , _traceSearchMatched{ 0 }
+        , _drawShift{ 0 }
     {
     }
 

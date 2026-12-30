@@ -262,9 +262,9 @@ namespace sw
     private:
         friend class SubsystemCollection;
         friend class ToolStateSlot;
-        MemoryTag                _memoryTag{ MemoryTag::Unknown };                             ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`(붙이기 전에는 Unknown)
         ToolStateSlot*           _pFirstToolState{ nullptr };                                  ///< 도구 상태 칸 목록(`ToolStateSlot::registerOwner`)
         SubsystemSimulationState _simulationState{ SubsystemSimulationStateType::Process, 0 }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSimulationState`
+        MemoryTag                _memoryTag{ MemoryTag::Unknown };                             ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`(붙이기 전에는 Unknown)
         SubsystemHostMask        _host{ SubsystemHostMask::All };                              ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemHost`
     };
 

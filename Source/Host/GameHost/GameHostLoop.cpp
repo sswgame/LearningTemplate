@@ -65,10 +65,10 @@ namespace sw
         , _pSceneManager{ nullptr }
         , _pEngineUI{ nullptr }
         , _frameState{}
+        , _bShutDown{ SW_FALSE }
         , _views{}
         , _moduleLoader{ nullptr }
         , _hostModule{ nullptr }
-        , _bShutDown{ SW_FALSE }
     {
     }
 

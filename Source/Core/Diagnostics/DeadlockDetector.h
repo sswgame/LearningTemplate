@@ -60,8 +60,8 @@ namespace sw
         struct ThreadState
         {
             thread::id                      _threadID;
-            void*                           _pWaitingLock{ nullptr };
             LockMode                        _waitingAccess{ LockMode::Exclusive }; ///< `_pWaitingLock` 을 기다리는 방식
+            void*                           _pWaitingLock{ nullptr };
             vector<void*>                   _listHeldLock;
             CallStack                       _waitingCallStack;
             unordered_map<void*, CallStack> _mapAcquiredCallStack;

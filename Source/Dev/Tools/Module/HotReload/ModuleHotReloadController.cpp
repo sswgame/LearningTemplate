@@ -135,13 +135,13 @@ namespace sw
         unique_ptr<ModuleHotReloadManager> _moduleHotReloadManager;
         /** @brief 자신을 건 호스트 범위입니다(소유하지 않는다). 씬 뒤 훅이 여기서 자신을 풉니다. */
         SubsystemCollection* _pHostScope = nullptr;
+        /** @brief `queueRebuild` 가 처음 부를 때 만드는 컴파일러입니다(빌드 시작 · 끝을 매니저의 빌드 감시에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
+        unique_ptr<IModuleCompiler> _rebuildCompiler;
         /**
          * @brief 예약한 리로드가 끝났다고 볼 끝난 연쇄 수입니다(예약 때의 `getFinishedReloadCount` + 1). 0 이면 예약한 적이 없다.
          *        진 리로드도 센다 — 성공 수로 보면 준비 실패 · 배치 거절에서 `Module.ReloadPending` 이 1 로 남아 시나리오 시계가 멈춘다.
          */
         uint32 _reloadTargetCount = 0;
-        /** @brief `queueRebuild` 가 처음 부를 때 만드는 컴파일러입니다(빌드 시작 · 끝을 매니저의 빌드 감시에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
-        unique_ptr<IModuleCompiler> _rebuildCompiler;
         /** @brief 마지막 예약의 종류입니다 — 다시 짓기(`queueRebuild`)면 컴파일러의 빌드 상태가 끝을 정한다. */
         ReloadRequestType _requestType = ReloadRequestType::Reload;
     };

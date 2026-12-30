@@ -60,9 +60,9 @@ namespace sw
         {
             string               _name;
             string               _hlslType;
-            MaterialPropertyType _propertyType{ MaterialPropertyType::Unknown }; ///< 글로는 `makeMaterialText` 가 `MaterialPacking::typeToString` 으로 낸다
             string               _defaultValue;
             string               _assetPath;
+            MaterialPropertyType _propertyType{ MaterialPropertyType::Unknown }; ///< 글로는 `makeMaterialText` 가 `MaterialPacking::typeToString` 으로 낸다
             float32              _min{ 0.0f };
             float32              _max{ 1.0f };
             bool                 _bSRGB{ true };

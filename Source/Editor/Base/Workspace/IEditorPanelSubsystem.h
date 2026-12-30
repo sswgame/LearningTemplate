@@ -26,8 +26,8 @@ namespace sw::editor
      */
     struct EditorPanelCommandStack
     {
-        uint32        _windowID{ 0 };     ///< 패널 창의 ImGui 창 id(`EditorPanel::getWindowID`)
         CommandStack* _pStack{ nullptr }; ///< 그 창이 답한 스택(`EditorPanel::findPanelCommandStack`). nullptr 이면 메인 스택
+        uint32        _windowID{ 0 };     ///< 패널 창의 ImGui 창 id(`EditorPanel::getWindowID`)
         bool          _bKeepFocusedStack{ false };
         string_view   _panelID{}; ///< 패널 등록 id(패널 매니저의 항목 글 — 이 목록을 쓰는 동안 산다). 앞 포커스 패널을 이 id 로 찾는다
     };
@@ -39,8 +39,8 @@ namespace sw::editor
     struct EditorOpenDocument
     {
         string _assetID;
+        string _unsavedText{}; ///< 미저장 문서의 글(`EditorDocumentPanelBase::captureUnsavedText`) — 디스크에 아직 없는 참조를 옮기기 계획이 찾는다
         bool   _bDirty{ false };
-        string _unsavedText{};        ///< 미저장 문서의 글(`EditorDocumentPanelBase::captureUnsavedText`) — 디스크에 아직 없는 참조를 옮기기 계획이 찾는다
         bool   _bFollowsMove{ true }; ///< 이 문서 자신을 옮겨도 미저장 편집이 새 자리를 따라간다
     };
 

@@ -43,8 +43,8 @@ namespace sw::editor
     struct EditorGizmoViewState
     {
         vector<EditorGizmoTarget> _listTarget;                             ///< 선택의 최상위 집합 가운데 씬 컴포넌트가 있는 것(자식은 부모를 따라 움직인다 — 유니티 `SelectionMode.TopLevel`)
-        float3                    _center{};                               ///< 대상 위치의 무게중심(그룹 기즈모 자리)
         uint64                    _sceneDigest{ 0 };                       ///< `_listTarget` 을 모은 때의 `EditorSelectionSubsystem::makeSceneDigest`
+        float3                    _center{};                               ///< 대상 위치의 무게중심(그룹 기즈모 자리)
         GizmoOperation            _operation{ GizmoOperation::Translate }; ///< 워크스페이스 조작
         bool                      _bLocalSpace{ false };
         bool                      _bEditsAllowed{ false };
@@ -58,8 +58,8 @@ namespace sw::editor
      */
     struct EditorGizmoCommand
     {
-        EditorDragCommandType     _type{ EditorDragCommandType::End };
         vector<EditorGizmoTarget> _listTarget;
+        EditorDragCommandType     _type{ EditorDragCommandType::End };
         bool                      _bSurfaceSnap{ false };
     };
 

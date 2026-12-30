@@ -21,8 +21,8 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
     const AutomationRunResult      failed = AutomationRunResult::failed( AutomationFailureType::Assertion, "frame 3: got 2", "<Expect> #1" );
     const vector<string>           listFailure{ "frame 3: got 2" };
     const vector<AutomationRecord> listRecord{
-        {3, "Object.X(Player)", "1.5", false},
-        {4,       "Frame.Time",    "",  true}
+        {"Object.X(Player)", "1.5", 3, false},
+        {"Frame.Time", "", 4,  true}
     };
     AutomationReportParams params;
     params._scenarioName = "game.probe";

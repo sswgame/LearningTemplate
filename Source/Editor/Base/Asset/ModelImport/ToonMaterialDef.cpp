@@ -316,15 +316,15 @@ namespace sw::editor
 
             /** @brief 텍스처 칸을 툰 견본에 담는 표입니다(`ToonTextureSlotInfo::get`). 마스크는 압축하지 않는 선형 데이터다 — 서로 무관한 채널 셋을 BC1 로 묶으면 번진다. */
             static constexpr EnumArray<ToonTextureSlot, ToonTextureSlotInfo> kArrSlotInfo = EnumArray<ToonTextureSlot, ToonTextureSlotInfo>::makeKeyed( {
-                {      ToonTextureSlot::BaseColor, { kMaterialStandardProperties._baseColorMap._name, TextureType::Color, {}, 0 }},
-                {          ToonTextureSlot::Shade,                                     { "_shadeMap", TextureType::Color, {}, 0 }},
-                {       ToonTextureSlot::Emissive,  { kMaterialStandardProperties._emissiveMap._name, TextureType::Color, {}, 0 }},
-                {         ToonTextureSlot::Matcap,                                    { "_matcapMap", TextureType::Color, {}, 0 }},
-                {         ToonTextureSlot::Normal,   { kMaterialStandardProperties._normalMap._name, TextureType::Normal, {}, 0 }},
-                {    ToonTextureSlot::RimMultiply,                               { "_rimMultiplyMap", TextureType::Color, {}, 0 }},
-                {   ToonTextureSlot::ShadingShift,              { "_maskMap", TextureType::Data, "_shadingShiftTextureScale", 0 }},
-                {   ToonTextureSlot::OutlineWidth,              { "_maskMap", TextureType::Data, "_outlineWidthMaskStrength", 1 }},
-                {ToonTextureSlot::UVAnimationMask,               { "_maskMap", TextureType::Data, "_uvAnimationMaskStrength", 2 }},
+                {      ToonTextureSlot::BaseColor, { kMaterialStandardProperties._baseColorMap._name, {}, TextureType::Color, 0 }},
+                {          ToonTextureSlot::Shade,                                     { "_shadeMap", {}, TextureType::Color, 0 }},
+                {       ToonTextureSlot::Emissive,  { kMaterialStandardProperties._emissiveMap._name, {}, TextureType::Color, 0 }},
+                {         ToonTextureSlot::Matcap,                                    { "_matcapMap", {}, TextureType::Color, 0 }},
+                {         ToonTextureSlot::Normal,   { kMaterialStandardProperties._normalMap._name, {}, TextureType::Normal, 0 }},
+                {    ToonTextureSlot::RimMultiply,                               { "_rimMultiplyMap", {}, TextureType::Color, 0 }},
+                {   ToonTextureSlot::ShadingShift,              { "_maskMap", "_shadingShiftTextureScale", TextureType::Data, 0 }},
+                {   ToonTextureSlot::OutlineWidth,              { "_maskMap", "_outlineWidthMaskStrength", TextureType::Data, 1 }},
+                {ToonTextureSlot::UVAnimationMask,               { "_maskMap", "_uvAnimationMaskStrength", TextureType::Data, 2 }},
             } );
 
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */

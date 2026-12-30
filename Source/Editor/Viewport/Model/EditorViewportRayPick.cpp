@@ -67,16 +67,16 @@ namespace sw::editor
                 const utf8* _pName; ///< 진단용 이름
                 uint8       _order3D;
                 uint8       _order2D;
-                float32     _pickPadding;
                 PickShape   _shape;
+                float32     _pickPadding;
                 const TypeInfo* ( *_pStaticType )();
             };
 
             /** @brief 종류를 아는 순서 표입니다. 새 종류는 경계만 선언하면 집히고, 순서가 따로 필요할 때만 여기에 한 줄을 더합니다. */
             inline static const PickOrderRow s_arrOrder[] = {
-                {         "MeshComponent", 0, 2, 0.0f, PickShape::Triangles,          &MeshComponent::StaticType},
-                {       "SpriteComponent", 1, 0, 0.1f,       PickShape::Box,        &SpriteComponent::StaticType},
-                {"BoxCollider2DComponent", 2, 1, 0.1f,       PickShape::Box, &BoxCollider2DComponent::StaticType}
+                {         "MeshComponent", 0, 2, PickShape::Triangles, 0.0f,          &MeshComponent::StaticType},
+                {       "SpriteComponent", 1, 0,       PickShape::Box, 0.1f,        &SpriteComponent::StaticType},
+                {"BoxCollider2DComponent", 2, 1,       PickShape::Box, 0.1f, &BoxCollider2DComponent::StaticType}
             };
 
             static constexpr uint32 kOrderRowCount = static_cast<uint32>( sizeof( s_arrOrder ) / sizeof( s_arrOrder[0] ) );

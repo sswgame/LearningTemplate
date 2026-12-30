@@ -103,10 +103,10 @@ namespace sw::editor
         , _note{ "Cinematic notes (not a clip track)." }
         , _itemSelection{}
         , _trackSelection{}
-        , _selectedBinding{ kSequenceNoBinding }
         , _listSelectedKey{}
         , _listCopiedKey{}
         , _copiedItem{}
+        , _selectedBinding{ kSequenceNoBinding }
         , _viewFirstFrame{ 0 }
         , _viewFrameSpan{ 0 }
         , _bItemDraft{ SW_FALSE }

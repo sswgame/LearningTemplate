@@ -104,10 +104,10 @@ namespace sw::editor
 
         SW_EDITOR_EXTENSION_TYPE( "visualizer" );
 
-        EditorIconName _pIconName;      ///< 툴바 토글 버튼의 아이콘 이름(`SW_EDITOR_ICON_NAME`). 비었으면 라벨 문자로 된 버튼이다
+        EditorIconName _pIconName; ///< 툴바 토글 버튼의 아이콘 이름(`SW_EDITOR_ICON_NAME`). 비었으면 라벨 문자로 된 버튼이다
+        uint8          _bDefaultOn : 1;
         const utf8*    _pToggleLabel{}; ///< 짧은 이름. 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다
         const utf8*    _pTooltip{};
-        uint8          _bDefaultOn : 1;
         ToolFunction   _pTool{};
         GatherFunction _pGather{ nullptr };
     };
@@ -155,7 +155,7 @@ namespace sw::editor
  * @param pGather      `void( const EditorViewportVisualizerArgs&, EditorVisualizerDrawList& )` 모으기 함수입니다.
  */
 // pToggleLabel · pTooltip 은 현지화 키다(`SW_LOCKEYREF( "EdVisualizer", "..." )`) — 툴바가 그릴 때 지금 언어로 푼다.
-#define SW_EDITOR_VISUALIZER_GATHER( name, pID, order, pIcon, pToggleLabel, pTooltip, bDefaultOn, pGather ) SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, pToggleLabel, pTooltip, bDefaultOn, nullptr, pGather )
+#define SW_EDITOR_VISUALIZER_GATHER( name, pID, order, pIcon, pToggleLabel, pTooltip, bDefaultOn, pGather ) SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, bDefaultOn, pToggleLabel, pTooltip, nullptr, pGather )
 /**
  * @brief 화면 도구(`_pTool` — 값을 그리고 마우스를 명령으로 낸다)가 있는 시각화를 등록합니다. MVVM View 파일에서만 컴파일된다(위 주석). 앞 인자는
  *        `SW_EDITOR_VISUALIZER_GATHER` 와 같고, @p pGather 는 모으기가 없으면 nullptr 입니다(Model 의 모으기 함수는 그 Model 헤더가 선언한다).
@@ -163,4 +163,4 @@ namespace sw::editor
 #define SW_EDITOR_VISUALIZER_TOOL( name, pID, order, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )                                            \
     static_assert( SW_EDITOR_PANEL_VIEW, "SW_EDITOR_VISUALIZER_TOOL: a viewport tool draws values and sends commands - register it from an MVVM View file " \
                                          "(not in [panelViewExempt] or [extensionViewExempt] of Config/Build/Layers/EditorLayers.toml)" );                  \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )
+    SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, bDefaultOn, pToggleLabel, pTooltip, pTool, pGather )

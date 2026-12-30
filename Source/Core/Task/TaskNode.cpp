@@ -52,17 +52,17 @@ namespace sw
     }
 
     TaskNodePool::TaskNodePool( TaskSubsystem* pOwner )
-        : _pOwner{ pOwner }
-        , _freeQueue{}
+        : _freeQueue{}
+        , _pOwner{ pOwner }
         , _listOverflowFree{}
         , _listSlab{}
         , _slabMutex{}
         , _listTaskGroupFree{}
         , _listTaskGroupAll{}
         , _taskGroupMutex{}
-        , _groupPool{}
         , _liveCount{ 0 }
         , _dependencyMutex{}
+        , _groupPool{}
     {
     }
 

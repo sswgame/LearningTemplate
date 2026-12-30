@@ -56,11 +56,10 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Write a copy of the scene you are editing every interval while it has unsaved changes (the original file is never overwritten)" )
-        bool _bEnabled{ true };
-
         PROPERTY( Min = 30.0, Max = 3600.0, Tooltip = "Seconds between autosave copies", Units = s )
         Duration _interval{ Duration::fromSeconds( 300 ) };
+        PROPERTY( Tooltip = "Write a copy of the scene you are editing every interval while it has unsaved changes (the original file is never overwritten)" )
+        bool _bEnabled{ true };
 
         PROPERTY( Min = 1, Max = 20, Tooltip = "Copies kept per scene - the oldest is removed when a new one is written" )
         uint32 _keepGenerations{ 3 };

@@ -273,6 +273,7 @@ namespace sw
         ConsumerToken              _matchToken;
         ConsumerToken              _mailboxToken;
         DeterministicRandom32      _random;
+        int32                      _botIndex;
         LoadBotSchedule            _schedule; ///< 기다림이 끝나는 시각과 지연을 잴 기준 시각이다(시나리오 `_pacing`)
         vector<Frame>              _listFrame;
         vector<AccountClientReply> _listAccountReply;
@@ -294,7 +295,6 @@ namespace sw
         LoadBotMatchProgress       _matchProgress;
         MonotonicNanoseconds       _waitUntil;
         MonotonicNanoseconds       _requestStart; ///< 지연을 잴 기준 시각이다. 열린 루프면 보내려던 시각이다
-        int32                      _botIndex;
         int32                      _sendSequence;
         uint16                     _pendingAccountOperation;
         LoadBotAction              _pendingAction;

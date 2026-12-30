@@ -222,12 +222,12 @@ namespace sw::editor
         uint64                                  _windowEnd;
         uint64                                  _viewBegin; ///< 보이는 범위(확대와 이동의 결과)
         uint64                                  _viewEnd;
-        uint32                                  _frameCount;             ///< 최근 프레임 수(1 · 4 · 16)
         ProfilerCallTreeVisibleRange            _callTree;               ///< 최근 N 프레임의 호출 트리(새 프레임만 더하고 빠진 프레임은 뺀다, Freeze 면 그대로)
         vector<ProfilerTimelineThread>          _listCallFrame;          ///< 호출 트리에 더할 한 프레임의 사건(다시 쓰는 버퍼)
         vector<uint64>                          _listCallFrameBegin;     ///< 호출 트리에 아직 더하지 않은 프레임 시작 시각(다시 쓰는 버퍼)
         uint64                                  _callTreeFrameEnd;       ///< 호출 트리에 마지막으로 더한 프레임의 끝(같으면 새 프레임이 없다)
         MonotonicNanoseconds                    _callTreeOrderTime;      ///< 호출 트리의 정렬을 마지막으로 다시 지은 시각(`min()` 이면 아직 없다)
+        uint32                                  _frameCount;             ///< 최근 프레임 수(1 · 4 · 16)
         uint8                                   _bTimelineFrozen    : 1; ///< Freeze 상태다. 녹화는 계속하고 화면만 멈춘다
         uint8                                   _bTimelineZoomed    : 1; ///< 사용자가 확대하거나 이동했다. 아니면 보이는 범위가 수집한 구간을 따라간다
         uint8                                   _bCallTreeFrozen    : 1; ///< 호출 트리를 다시 합치지 않는다
@@ -239,7 +239,7 @@ namespace sw::editor
         vector<uint64>                          _listLoadedFrameDraw;    ///< 불러온 트레이스의 프레임 경계(살아 있는 기록의 시각으로 변환한 것)
         string                                  _traceStatus;            ///< 마지막 불러오기 결과 한 줄
         fixed_string<constant::buffer::kMax128> _traceSearch;
-        int64                                   _drawShift; ///< `_listDraw` 를 지을 때 불러온 트레이스를 옮긴 나노초
         uint32                                  _traceSearchMatched;
+        int64                                   _drawShift; ///< `_listDraw` 를 지을 때 불러온 트레이스를 옮긴 나노초
     };
 } // namespace sw::editor

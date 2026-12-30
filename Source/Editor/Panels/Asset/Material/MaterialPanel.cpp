@@ -240,9 +240,9 @@ namespace sw::editor
     private:
         MaterialViewModel                      _model;
         fixed_string<constant::buffer::kMax64> _propertyFilter;      ///< 프로퍼티 검색 글(이름 · 표시 이름 부분 일치)
+        float32                                _previewRedMinusBlue; ///< 같은 입력의 평균 (R - B)
         MaterialPreviewInputs                  _previewInputs;       ///< `_listPreviewVertex` 를 셈한 때의 입력
         vector<PreviewVertex>                  _listPreviewVertex;   ///< 구 미리보기 꼭짓점(비어 있으면 아직 셈하지 않았다)
-        float32                                _previewRedMinusBlue; ///< 같은 입력의 평균 (R - B)
         MaterialProperty                       _editedProperty;      ///< 프로퍼티 목록이 행마다 위젯으로 고치는 사본(`drawPropertyList` 안에서만 쓴다)
     };
 
@@ -268,9 +268,9 @@ namespace sw::editor
         : EditorPreviewPanel{ EditorAssetType{ Material::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _propertyFilter{}
+        , _previewRedMinusBlue{ 0.0f }
         , _previewInputs{}
         , _listPreviewVertex{}
-        , _previewRedMinusBlue{ 0.0f }
         , _editedProperty{}
     {
         _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)

@@ -74,9 +74,9 @@ namespace sw::editor
         string                    _source{};                             ///< 원천(local · 원격 주소)
         vector<TagBar>            _listTagBar{};
         vector<MemoryHeapRow>     _listHeapRow{}; ///< 보는 스냅숏을 찍을 때의 GPU 힙(빈 목록이면 할당기 통계가 없다)
-        MemorySheetType           _sheet{ MemorySheetType::Tags };
         vector<MemoryTableColumn> _listColumn{};
         vector<MemoryTableRow>    _listRow{};
+        MemorySheetType           _sheet{ MemorySheetType::Tags };
         uint32                    _sheetRowCount{ 0 }; ///< 거르기 전 줄 수
         uint32                    _sortColumn{ 0 };
         SortOrder                 _sortOrder{ SortOrder::Descending };
@@ -193,12 +193,12 @@ namespace sw::editor
         MemorySheetType                              _sheet;
         uint32                                       _sortColumn;
         string                                       _nameFilter;
-        uint32                                       _filterIndex;
         string                                       _statusLine;
         uint32                                       _visibleRowCount;
         uint32                                       _finishedExportCount;
         /// CSV 를 워커에서 쓴다(큰 표의 글 짓기 · 쓰기가 UI 를 막지 않게). 에디터 백그라운드 잡이라 시나리오의 정지 대기가 끝을 기다린다
         EditorBackgroundJob<ExportRequest, PanelExportResult> _exportJob;
+        uint32                                                _filterIndex;
         SortOrder                                             _sortOrder;
         uint64                                                _mutationGeneration; ///< 스냅숏 · 보기 설정이 바뀔 때마다 오른다(1 부터). 표를 프레임마다 다시 짓지 않는 열쇠
     };

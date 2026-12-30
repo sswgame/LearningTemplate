@@ -285,12 +285,12 @@ namespace sw
 
     Process::Params::Params()
         : _workingFolder{}
+        , _releaseMode{ ReleaseMode::WaitForExit }
         , _bCreateWindow{ SW_FALSE }
         , _bPipeStandardInput{ SW_FALSE }
         , _bNewProcessGroup{ SW_FALSE }
         , _bEndWithParent{ SW_FALSE }
         , _listEnvironment{}
-        , _releaseMode{ ReleaseMode::WaitForExit }
     {
     }
 

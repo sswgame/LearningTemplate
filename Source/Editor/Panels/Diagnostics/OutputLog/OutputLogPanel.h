@@ -108,6 +108,7 @@ namespace sw::editor
         deque<OutputLogEntry> _listEntry SW_GUARDED_BY( _entriesMutex );
         PROPERTY( NoSave )
         ThreadRole _uiThread; ///< UI 스레드 역할 — 그리기용 사본 · 행 · 선택은 패널을 그리는 스레드만 만진다(잠금이 아니라 분석용 능력)
+        uint32     _cachedTagRevision;
         PROPERTY( NoSave )
         deque<OutputLogEntry> _listDrawSnapshot SW_GUARDED_BY( _uiThread ); ///< 꽉 찬 뒤에도 새 줄마다 앞줄을 O(1) 로 뺀다(vector 앞 지우기는 전체를 민다)
         vector<string> _listTagCache            SW_GUARDED_BY( _uiThread ); ///< 태그 팝업이 보이는 태그 목록. `_snapshotGeneration` 이 바뀐 뒤 팝업을 열 때만 다시 짓는다
@@ -117,23 +118,22 @@ namespace sw::editor
         ListSelection _selection                   SW_GUARDED_BY( _uiThread ); ///< 고른 행(Shift · 끌기는 구간, Ctrl 은 낱개)
         string                                     _cachedFilter;
         PROPERTY( NoSave )
-        EditorLogTagFilter                      _tagFilter;
-        uint32                                  _cachedTagRevision;
-        mutex                                   _entriesMutex;
-        shared_ptr<const AutomationLogPolicy>   _pScenarioLogPolicy;            ///< 시나리오 세션의 로그 선언(`AutomationSessionSubsystem::getLogPolicy`) — 구독 전에 한 번 정하고 바꾸지 않는다. 세션이 없으면 nullptr
-        Subscription                            _logListenerSubscription;       ///< 전역 로그 리스너. 소멸자 · `shutdown` 이 항목보다 먼저 푼다(콜백이 항목을 만진다)
-        uint64 _errorSerial                     SW_GUARDED_BY( _entriesMutex ); ///< 받은 오류 행의 누계
-        uint64 _entrySerial                     SW_GUARDED_BY( _entriesMutex ); ///< 받은 행의 누계
-        uint64                                  _snapshotSerial;                ///< 그리기용 복사본이 따라잡은 누계. UI 스레드만 쓴다
-        uint64                                  _seenErrorSerial;               ///< Error Pause 가 마지막으로 확인한 누계
-        uint64                                  _snapshotGeneration;            ///< 그리기용 복사본이 바뀔 때(새 줄 · 지우기)마다 오른다. UI 스레드만 쓴다
-        uint64                                  _tagCacheGeneration;            ///< `_listTagCache` 를 지은 때의 `_snapshotGeneration`
-        uint64                                  _levelCountGeneration;          ///< `_levelCounts` 를 센 때의 `_snapshotGeneration`. 복사본이 바뀐 프레임에만 다시 센다
-        LevelCounts                             _levelCounts;                   ///< 툴바 칩의 레벨별 줄 수
-        uint64                                  _visibleGeneration;             ///< `_listVisible` · `_listRow` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
-        fixed_string<constant::buffer::kMax128> _filterBuffer;
+        EditorLogTagFilter                    _tagFilter;
+        mutex                                 _entriesMutex;
+        shared_ptr<const AutomationLogPolicy> _pScenarioLogPolicy;            ///< 시나리오 세션의 로그 선언(`AutomationSessionSubsystem::getLogPolicy`) — 구독 전에 한 번 정하고 바꾸지 않는다. 세션이 없으면 nullptr
+        Subscription                          _logListenerSubscription;       ///< 전역 로그 리스너. 소멸자 · `shutdown` 이 항목보다 먼저 푼다(콜백이 항목을 만진다)
+        uint64 _errorSerial                   SW_GUARDED_BY( _entriesMutex ); ///< 받은 오류 행의 누계
+        uint64 _entrySerial                   SW_GUARDED_BY( _entriesMutex ); ///< 받은 행의 누계
+        uint64                                _snapshotSerial;                ///< 그리기용 복사본이 따라잡은 누계. UI 스레드만 쓴다
+        uint64                                _seenErrorSerial;               ///< Error Pause 가 마지막으로 확인한 누계
+        uint64                                _snapshotGeneration;            ///< 그리기용 복사본이 바뀔 때(새 줄 · 지우기)마다 오른다. UI 스레드만 쓴다
+        uint64                                _tagCacheGeneration;            ///< `_listTagCache` 를 지은 때의 `_snapshotGeneration`
+        uint64                                _levelCountGeneration;          ///< `_levelCounts` 를 센 때의 `_snapshotGeneration`. 복사본이 바뀐 프레임에만 다시 센다
+        LevelCounts                           _levelCounts;                   ///< 툴바 칩의 레벨별 줄 수
+        uint64                                _visibleGeneration;             ///< `_listVisible` · `_listRow` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
         PROPERTY( NoSave )
         DevConsole                              _devConsole;
+        fixed_string<constant::buffer::kMax128> _filterBuffer;
         fixed_string<constant::buffer::kMax512> _commandBuffer;
         EnumArray<LogLevel, bool>               _arrLevelEnabled;               ///< 레벨마다 보이는지
         EnumArray<LogLevel, bool>               _arrCachedLevelEnabled;         ///< 목록을 지은 때의 `_arrLevelEnabled`

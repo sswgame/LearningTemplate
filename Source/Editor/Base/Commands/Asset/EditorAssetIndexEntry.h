@@ -20,10 +20,10 @@ namespace sw::editor
         string       _relativePath;
         AbsolutePath _absolutePath;
         string       _extension;
+        uint32       _subAssetCount{ 0 }; ///< 원본 항목이면 같은 목록에 든 하위 에셋 수다
         bool         _bIsFolder{ false };
         bool         _bReadOnly{ false }; ///< 파일이 읽기 전용이다. 버전 관리가 잠그기 전이거나 사람이 막은 경우다. 목록을 만들 때 워커가 확인한다.
         string       _ownerSourceID{};    ///< 원본 폴더 목록에 더한 임포트 산출물이면 그 원본 항목의 에셋 id 다. 원본 아래 하위 에셋으로 보인다(`EditorFolderListing::attachImportedOutputs`)
-        uint32       _subAssetCount{ 0 }; ///< 원본 항목이면 같은 목록에 든 하위 에셋 수다
     };
 
     /** @brief 콘텐츠 스캔으로 만든 퀵 런처용 파일 항목 */

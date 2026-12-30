@@ -385,8 +385,8 @@ namespace sw::editor
         string                            _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
         ViewParams                        _viewParams;
         AnimationPlayback                 _animation;
+        UIPointerState                    _pointer; ///< 입력 흉내의 포인터 상태(미리보기 트리 하나만 본다)
         UIViewport                        _viewport;
-        UIPointerState                    _pointer;        ///< 입력 흉내의 포인터 상태(미리보기 트리 하나만 본다)
         UIPreviewPointerTracker           _pointerTracker; ///< 입력 흉내의 포인터 판단(누른 버튼 · 안에 있음 · 마지막 위치)
         UIFocusManager                    _focus;          ///< 입력 흉내의 포커스(탐색 방향)
         unique_ptr<LocalizationSubsystem> _pLocalization;  ///< 이 미리보기의 문화권 관리자 사본(언어를 골랐을 때만)

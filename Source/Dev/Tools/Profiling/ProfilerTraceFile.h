@@ -38,12 +38,12 @@ namespace sw
         };
 
         string         _processName;
-        string         _hostName; ///< 같은 기계에서 나온 파일끼리는 단조 시계를 그대로 맞춘다(합치기)
-        int32          _processID{ 0 };
+        string         _hostName;                  ///< 같은 기계에서 나온 파일끼리는 단조 시계를 그대로 맞춘다(합치기)
         int64          _wallUnixMilliseconds{ 0 }; ///< 저장 시점의 UTC 유닉스 시각 — 아래 단조 시계와 한 쌍입니다
         uint64         _monotonicNanoseconds{ 0 }; ///< 저장 시점의 단조 시계(`MonotonicClock::now` 의 count)
-        bool           _bTruncated{ false };       ///< 긴 캡처가 예산을 넘어 뒤를 담지 못했다 — 머리말과 전역 표식으로 알린다
-        vector<Marker> _listMarker;                ///< 전역 인스턴트로 찍을 표식(쓰기 전용 — 읽을 때는 비어 있다)
+        int32          _processID{ 0 };
+        bool           _bTruncated{ false }; ///< 긴 캡처가 예산을 넘어 뒤를 담지 못했다 — 머리말과 전역 표식으로 알린다
+        vector<Marker> _listMarker;          ///< 전역 인스턴트로 찍을 표식(쓰기 전용 — 읽을 때는 비어 있다)
         /**
          * @brief 네트워크 메시지 흐름(쓰기 전용 — 읽을 때는 비어 있다). "Net messages" 줄에 짧은 구간과 흐름 이벤트(`s` · `f`)로 씁니다.
          * @details 파일로 저장하는 길(`writeTraceFile`)이 저장하는 사건의 시간 구간으로 `NetFlowLog::collect` 를 불러 채운다.

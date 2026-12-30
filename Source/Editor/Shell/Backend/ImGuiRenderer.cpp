@@ -241,13 +241,13 @@ namespace sw::editor
         /// @brief 셰이더 재컴파일 알림과 되돌림 보고의 창구입니다(개발 도구 — `gv_shaderHotReload` 이 꺼진 실행 · 자리만 둔 구성에서는 nullptr). 이 렌더러보다 오래 산다.
         ShaderHotReloadSubsystem*                  _pShaderHotReload{ nullptr };
         Subscription                               _shaderReloadSubscription{}; ///< `ShaderHotReloadSubsystem::subscribeRendererReload` — `shutdown` 이 놓는다
-        bool                                       _bShaderStale{ false };      ///< UI 셰이더가 다시 컴파일됐다 — 다음 `updatePSO` 가 워커에 다시 컴파일을 맡긴다(렌더 스레드만 쓴다)
         RHIStructuredBuffer                        _wordBuffer{};               ///< 이번 프레임의 정점 · 인덱스(uint 칸)
         unordered_map<const ImDrawList*, ListBase> _mapListBase;                ///< 이번 프레임에 올린 목록의 시작 칸
         vector<FrameTexture>                       _listFrameTexture;           ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
         /// @brief 패널이 등록한(이 렌더러가 만들지 않은) 텍스처마다 한 번 받은 bindless 번호입니다(렌더 스레드 전용). 번호는 텍스처 주인의 파괴가 놓는다 — 이 렌더러는
         ///        해제하지 않는다(늦은 해제가 다시 발급된 번호를 놓지 않게). 핸들은 세대가 있어 다시 쓰이지 않으므로 사라진 텍스처의 항목은 읽히지 않는다.
         unordered_map<RHITextureHandle, RHITextureSRVIndex> _mapForeignSRV;
+        bool                                                _bShaderStale{ false };     ///< UI 셰이더가 다시 컴파일됐다 — 다음 `updatePSO` 가 워커에 다시 컴파일을 맡긴다(렌더 스레드만 쓴다)
         atomic<uint32>                                      _platformWindowFrames{ 0 }; ///< 보조 창에 그린 횟수(감시 값 `Editor.PlatformWindowFrames`) — 렌더 스레드가 올리고 게임 스레드가 읽는다
 
         mutable mutex                                  _textureMutex; ///< 칸 표 — UI 스레드(등록 · 해제 예약)와 렌더 스레드(번호 등록 · 반환)가 함께 쓴다

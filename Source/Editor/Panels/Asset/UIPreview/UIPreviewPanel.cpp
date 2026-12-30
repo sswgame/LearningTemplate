@@ -198,15 +198,15 @@ namespace sw::editor
     private:
         UIPreviewViewModel                     _model;               ///< 상태와 명령(ImGui 없음)
         EditorPropertyGrid                     _grid;                ///< 고른 위젯의 프로퍼티 그리드
-        fixed_string<constant::buffer::kMax64> _paletteFilter;       ///< 팔레트 검색어
         vector<uint32>                         _listTreeRow;         ///< 위젯 목록에 보이는 줄 번호(그릴 때마다 채운다)
         vector<UIRect>                         _listLayoutRect;      ///< 레이아웃 사각형(그릴 때마다 채운다)
-        fixed_string<constant::buffer::kMax64> _treeFilter;          ///< 위젯 목록 검색어
         string                                 _slotDragBaseline;    ///< 슬롯 손잡이를 끌기 시작할 때의 `_slot` 텍스트
         string                                 _slotFieldBaseline;   ///< Slot 필드 컨트롤을 끌기 시작할 때의 `_slot` 텍스트
         EditorViewImageRegistration            _image;               ///< 미리보기 화면의 ImGui 등록(이 패널 소유)
         optional<uint32>                       _slotDragOrdinal;     ///< 슬롯 손잡이를 끄는 위젯의 문서 순서 번호(고른 위젯이 없으면 비어 있다)
         EditorTimelineState                    _animationTimeline;   ///< 애니메이션 시간 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
+        fixed_string<constant::buffer::kMax64> _paletteFilter;       ///< 팔레트 검색어
+        fixed_string<constant::buffer::kMax64> _treeFilter;          ///< 위젯 목록 검색어
         uint8                                  _bShowLayout;         ///< 레이아웃 사각형을 겹쳐 그린다
         uint8                                  _bSlotDragging   : 1; ///< 슬롯 손잡이를 끄는 중인지
         uint8                                  _bLayoutDragging : 1; ///< 상자 · 격자 옮기기 손잡이를 끄는 중인지
@@ -261,15 +261,15 @@ namespace sw::editor
         : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, EditorDocumentLoadPolicy::OnOpen, kInitialSize ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
         , _model{ getDocumentCommandStack() }                                                                                   // 기반이 먼저 섰다 — 문서의 스택이 있다
         , _grid{}
-        , _paletteFilter{}
         , _listTreeRow{}
         , _listLayoutRect{}
-        , _treeFilter{}
         , _slotDragBaseline{}
         , _slotFieldBaseline{}
         , _image{ EditorViewImageUse::Canvas }
         , _slotDragOrdinal{}
         , _animationTimeline{}
+        , _paletteFilter{}
+        , _treeFilter{}
         , _bShowLayout{ SW_TRUE }
         , _bSlotDragging{ SW_FALSE }
         , _bLayoutDragging{ SW_FALSE }

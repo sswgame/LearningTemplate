@@ -218,7 +218,7 @@ namespace sw::editor
         const utf8* const pSpawn = SW_LOCKEY( "EdText", "Spawn" );
         (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.getMutableTargetPrefabPath(), EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pSpawn ) + ImGui::GetStyle().ItemSpacing.x ) );
         EditorInputGUI::DropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, ".prefab.xml" }, drop ) )
+        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, EditorDropPhase::Delivered, ".prefab.xml" }, drop ) )
             _model.getMutableTargetPrefabPath() = drop._name;
         EditorAutomationTags::record( "vfx.targetField" );
         ImGui::SameLine();

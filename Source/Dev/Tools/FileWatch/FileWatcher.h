@@ -159,20 +159,18 @@ namespace sw
         /** @brief 감시 중인 디렉터리입니다. 합성 리스캔 이벤트에 이 값을 넣습니다. */
         DiskPath _folderPath;
 
-        /** @brief 하위 폴더까지 보는지입니다(`startWatching` 이 받는다). */
-        ScanDepth _depth{ ScanDepth::Recursive };
-
         /** @brief 플랫폼 워커 스레드입니다. 플랫폼 `stopWatching` 이 깨워 합류한다(소멸자도 그 길을 탄다). */
         sw::thread _workerThread;
-
-        /** @brief 워커가 돈다. `stopWatching` 이 내리고, 워커가 OS 오류로 끝날 때도 스스로 내린다. */
-        atomic<bool> _bIsWatching{ false };
 
         /** @brief 큐를 보호합니다. 플랫폼 워커가 넣고, 폴링하는 쪽이 꺼냅니다. */
         mutex _eventMutex;
 
         /** @brief 폴링하기 전까지 쌓이는 변경 목록입니다. */
         vector<FileChangeEvent> _listEventQueue SW_GUARDED_BY( _eventMutex );
+        /** @brief 워커가 돈다. `stopWatching` 이 내리고, 워커가 OS 오류로 끝날 때도 스스로 내린다. */
+        atomic<bool> _bIsWatching{ false };
+        /** @brief 하위 폴더까지 보는지입니다(`startWatching` 이 받는다). */
+        ScanDepth _depth{ ScanDepth::Recursive };
 
         /** @brief 상한에 걸려 개별 이벤트를 버렸다는 표시입니다. 다음 폴링이 합성 리스캔으로 바꿔 전달합니다. */
         bool _bEventQueueOverflowed SW_GUARDED_BY( _eventMutex ){ false };

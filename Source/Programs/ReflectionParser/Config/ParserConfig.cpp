@@ -255,15 +255,15 @@ namespace sw
             struct ListBinding
             {
                 vector<string> ParserConfig::* _member{ nullptr };
-                const utf8*                    _pKey{ nullptr };
                 bool                           _bRequired{ false };
+                const utf8*                    _pKey{ nullptr };
             };
 
             static constexpr ListBinding kArrParsingBinding[] = {
-                {&ParserConfig::_listComponentBaseType, jsonkey::kParsingComponentBaseTypes,  true},
-                {&ParserConfig::_listSubsystemBaseType, jsonkey::kParsingSubsystemBaseTypes,  true},
-                {  &ParserConfig::_listTypeStripPrefix,  jsonkey::kParsingTypeStripPrefixes,  true},
-                {    &ParserConfig::_listCheckSkipPath,     jsonkey::kParsingCheckSkipPaths, false},
+                {&ParserConfig::_listComponentBaseType,  true, jsonkey::kParsingComponentBaseTypes},
+                {&ParserConfig::_listSubsystemBaseType,  true, jsonkey::kParsingSubsystemBaseTypes},
+                {  &ParserConfig::_listTypeStripPrefix,  true,  jsonkey::kParsingTypeStripPrefixes},
+                {    &ParserConfig::_listCheckSkipPath, false,     jsonkey::kParsingCheckSkipPaths},
             };
 
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )

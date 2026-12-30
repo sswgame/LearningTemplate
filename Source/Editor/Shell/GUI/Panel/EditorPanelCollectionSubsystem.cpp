@@ -570,7 +570,7 @@ namespace sw::editor
             const bool bDirty      = pDocument->isDocumentDirty();
             string     unsavedText = bDirty ? pDocument->captureUnsavedText() : string{};
             const bool bFollows    = bDirty == false || unsavedText.empty() == false; // 글이 있어야 새 자리에서 다시 읽은 뒤 편집을 얹는다
-            outList.push_back( EditorOpenDocument{ string{ pDocument->getDocumentAssetPath() }, bDirty, std::move( unsavedText ), bFollows } );
+            outList.push_back( EditorOpenDocument{ string{ pDocument->getDocumentAssetPath() }, std::move( unsavedText ), bDirty, bFollows } );
         }
     }
 
@@ -583,7 +583,7 @@ namespace sw::editor
             EditorPanel* const pPanel = entry._pInstance.get();
             if ( pPanel == nullptr || pPanel->isOpen() == false )
                 continue;
-            outList.push_back( EditorPanelCommandStack{ pPanel->getWindowID(), pPanel->findPanelCommandStack(), pPanel->shouldKeepFocusedCommandStack(), entry._id } );
+            outList.push_back( EditorPanelCommandStack{ pPanel->findPanelCommandStack(), pPanel->getWindowID(), pPanel->shouldKeepFocusedCommandStack(), entry._id } );
         }
     }
 

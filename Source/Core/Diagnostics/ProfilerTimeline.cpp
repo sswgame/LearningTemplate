@@ -77,11 +77,11 @@ namespace sw
         , _threadCount{ 0 }
         , _bRecording{ SW_FALSE }
 #if !defined( SW_SHIPPING )
-        , _longLimit{ 0 }
-        , _longEpoch{ 0 }
         , _bLongTruncated{ false }
         , _bLongPreviousRecording{ false }
         , _bLongFrameBusy{ false }
+        , _longLimit{ 0 }
+        , _longEpoch{ 0 }
 #endif
     {
     }

@@ -177,7 +177,7 @@ namespace sw
         HashedStringPoolStorage&                 storage = HashedStringPool::getPoolStorage();
         const hash_type                          hash    = computeHash( text );
         HashedStringPoolStorage::Shard&          shard   = storage.getShard( hash );
-        const HashedStringPoolStorage::StringKey lookupKey{ hash, text.data(), static_cast<size_type>( text.size() ) };
+        const HashedStringPoolStorage::StringKey lookupKey{ text.data(), hash, static_cast<size_type>( text.size() ) };
 
         shared_lock<spin_lock> readLock{ shard._mutex };
         // 그 철자가 있으면 그것을, 없고 이름만 있으면 이름의 첫 철자를 반환한다(철자를 새로 넣지 않고 찾기만 한다).
@@ -218,7 +218,7 @@ namespace sw
             return {};
 
         HashedStringPoolStorage::Shard&          shard = storage.getShard( hash );
-        const HashedStringPoolStorage::StringKey lookupKey{ hash, pStr, length };
+        const HashedStringPoolStorage::StringKey lookupKey{ pStr, hash, length };
 
         // 1단계: 샤드 공유 락으로 빠르게 조회한다(이미 등록된 철자는 대부분 여기서 끝난다).
         {
@@ -265,7 +265,7 @@ namespace sw
 
         storage._entryCount.store( newIndex + 1, std::memory_order_release );
 
-        const HashedStringPoolStorage::StringKey internedKey{ hash, pInternedString, length };
+        const HashedStringPoolStorage::StringKey internedKey{ pInternedString, hash, length };
         shard._mapExactKeyToIndex.emplace( internedKey, newIndex );
         if ( bKnownName == false )
             shard._mapKeyToIndex.emplace( internedKey, newIndex );

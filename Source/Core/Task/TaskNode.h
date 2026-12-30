@@ -320,8 +320,6 @@ namespace sw
 
         atomic<int32> _unresolvedDependencies{ 1 }; ///< 1 = 빌더 의존성(`submit` 이 해제한다) + 선행 태스크 수 + 병렬 그룹 1
 
-        TaskThreadAffinity _affinity = TaskThreadAffinity::Any;
-        Priority           _priority{ Priority::Normal };
         /**
          * @brief 큐에 한 번 넣었는지입니다. 두 번 넣지 않게 막는 문 하나입니다.
          * @details 의존성 수는 0 을 한 번만 지나지만, 이미 제출한 태스크에 `runBefore` 로 선행을 더 걸면 수가 다시 올랐다가
@@ -353,8 +351,10 @@ namespace sw
          * @details 주의: "자식 수" 와 "상태 = 자식 대기" 를 따로 두면, 본문이 상태를 적고 자식 수를 읽는 사이에 마지막 자식이 수를 내리고
          *          상태를 읽어 둘 다 완료를 처리할 수 있습니다. 본문 자신을 1 로 세어 두면 카운터 하나로 끝나고 seq_cst 도 필요 없습니다. `TaskHandle::isCompleted` 도 이 값이 0 인지를 봅니다.
          */
-        atomic<int32> _pendingChildren{ 1 };
-        atomic<int32> _refCount{ 1 };
+        atomic<int32>      _pendingChildren{ 1 };
+        atomic<int32>      _refCount{ 1 };
+        TaskThreadAffinity _affinity = TaskThreadAffinity::Any;
+        Priority           _priority{ Priority::Normal };
         /**
          * @brief 만든 스레드의 할당 태그입니다. 본문을 실행하는 동안 실행 스레드의 태그가 됩니다(워커의 로드가 Unknown 으로 새지 않게).
          * @details 마지막 카운터 뒤의 패딩 영역에 둡니다 — 노드 크기가 늘지 않습니다(프레임마다 수백 개를 기록하는 노드다).
@@ -455,8 +455,8 @@ namespace sw
         static constexpr uint32 kFreeQueueCapacity = 4096;        ///< 돌아온 노드를 락 없이 받는 큐의 칸 수. 넘치면 `_listOverflowFree`
         static constexpr uint32 kDetachedBit       = 0x80000000u; ///< `_liveCount` 의 맨 위 비트. `detachOwner` 가 세운다
 
-        atomic<TaskSubsystem*>                         _pOwner; ///< 노드를 낸 매니저. `detachOwner` 뒤 nullptr. 핸들을 놓는 임의 스레드가 읽는다
         ConcurrentQueue<TaskNode*, kFreeQueueCapacity> _freeQueue;
+        atomic<TaskSubsystem*>                         _pOwner; ///< 노드를 낸 매니저. `detachOwner` 뒤 nullptr. 핸들을 놓는 임의 스레드가 읽는다
         vector<TaskNode*> _listOverflowFree            SW_GUARDED_BY( _slabMutex );
         vector<MemoryBlock> _listSlab                  SW_GUARDED_BY( _slabMutex ); ///< 64개 슬랩의 바이트 블록. 소유한다(노드의 소멸은 `~TaskNodePool`)
         mutex                                          _slabMutex;
@@ -468,8 +468,8 @@ namespace sw
          */
         vector<unique_ptr<TaskGroup>> _listTaskGroupAll SW_GUARDED_BY( _taskGroupMutex );
         mutex                                           _taskGroupMutex;
-        ParallelGroupPool                               _groupPool;
         atomic<uint32>                                  _liveCount;       ///< 나가 있는 노드 · 태스크 그룹 수 + 떼기 표시(`kDetachedBit`)
         mutex                                           _dependencyMutex; ///< 의존 간선 검사 + 붙이기를 직렬화한다(`getDependencyMutex`)
+        ParallelGroupPool                               _groupPool;
     };
 } // namespace sw

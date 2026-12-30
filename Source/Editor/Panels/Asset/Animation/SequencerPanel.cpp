@@ -83,7 +83,7 @@ namespace sw::editor
                     bEdited = true;
                 }
                 EditorInputGUI::DropResult drop{};
-                if ( pExpectedExt != nullptr && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, pExpectedExt }, drop ) )
+                if ( pExpectedExt != nullptr && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, EditorDropPhase::Delivered, pExpectedExt }, drop ) )
                 {
                     text    = drop._name;
                     bEdited = true;

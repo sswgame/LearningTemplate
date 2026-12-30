@@ -351,8 +351,8 @@ namespace sw::editor
     EditorTimelineSection::EditorTimelineSection( float64 begin, float64 end, uint32 color, const utf8* pLabel, bool bSelected )
         : _begin{ begin }
         , _end{ end }
-        , _color{ color }
         , _pLabel{ pLabel }
+        , _color{ color }
         , _bSelected{ bSelected ? SW_TRUE : SW_FALSE }
         , _reserved{ 0 }
     {

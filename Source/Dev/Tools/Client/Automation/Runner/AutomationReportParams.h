@@ -30,11 +30,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        uint32 _frame{ 0 };
-        PROPERTY( Required )
         string _watch{}; ///< 감시 값과 대상(`Object.X(Player)`)
         PROPERTY()
         string _value{}; ///< 값 글(`AutomationStepArgsUtil::makeValueText`). 빌 수 있다
+        PROPERTY( Required )
+        uint32 _frame{ 0 };
         PROPERTY( Required )
         bool _bMeasured{ false }; ///< 측정값(시간 · 메모리, `AutomationWatchRegistration::_bMeasured`)이라 백엔드 대조는 이름만 본다
 

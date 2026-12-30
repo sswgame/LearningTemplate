@@ -46,22 +46,22 @@ namespace sw::editor
          */
         struct TextureImportFormatEntry
         {
-            TextureImportFormat _format;
             uint32              _dxgiFormat;
             uint32              _srgbDXGIFormat;
+            TextureImportFormat _format;
             TextureFormatUsage  _usage;
         };
         constexpr TextureImportFormatEntry kArrTextureImportFormatEntry[] = {
-            {              TextureImportFormat::BC1, 71, 72,  TextureFormatUsage::Color},
-            {              TextureImportFormat::BC3, 77, 78,  TextureFormatUsage::Color},
-            {              TextureImportFormat::BC4, 80, 80,   TextureFormatUsage::Mask},
-            {              TextureImportFormat::BC5, 83, 83, TextureFormatUsage::Normal},
-            {             TextureImportFormat::BC6H, 95, 95,    TextureFormatUsage::HDR},
-            {              TextureImportFormat::BC7, 98, 99,  TextureFormatUsage::Color},
-            {         TextureImportFormat::B8G8R8A8, 87, 91,    TextureFormatUsage::Raw},
-            {         TextureImportFormat::R8G8B8A8, 28, 29,    TextureFormatUsage::Raw},
-            {TextureImportFormat::R16G16B16A16Float, 10, 10,    TextureFormatUsage::Raw},
-            {               TextureImportFormat::R8, 61, 61,    TextureFormatUsage::Raw},
+            {71, 72,               TextureImportFormat::BC1,  TextureFormatUsage::Color},
+            {77, 78,               TextureImportFormat::BC3,  TextureFormatUsage::Color},
+            {80, 80,               TextureImportFormat::BC4,   TextureFormatUsage::Mask},
+            {83, 83,               TextureImportFormat::BC5, TextureFormatUsage::Normal},
+            {95, 95,              TextureImportFormat::BC6H,    TextureFormatUsage::HDR},
+            {98, 99,               TextureImportFormat::BC7,  TextureFormatUsage::Color},
+            {87, 91,          TextureImportFormat::B8G8R8A8,    TextureFormatUsage::Raw},
+            {28, 29,          TextureImportFormat::R8G8B8A8,    TextureFormatUsage::Raw},
+            {10, 10, TextureImportFormat::R16G16B16A16Float,    TextureFormatUsage::Raw},
+            {61, 61,                TextureImportFormat::R8,    TextureFormatUsage::Raw},
         };
 
         /** @brief 규칙 @p rule 이 sRGB 로 읽는데 형식에 sRGB 짝이 없으면 그 오류 글이고, 아니면 빈 글입니다. 그런 규칙은 읽기 오류다(선형으로 조용히 굽지 않는다). */

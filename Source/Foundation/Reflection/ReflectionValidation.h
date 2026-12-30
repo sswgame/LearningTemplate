@@ -50,8 +50,8 @@ namespace sw
         hashed_string          _propertyName; ///< 프로퍼티 검증이면 그 이름, 타입 검증이면 비어 있다
         uint64                 _sourceID{ 0 };
         uint64                 _componentID{ 0 };              ///< 출처 오브젝트 안에서 검증한 컴포넌트의 id(0 은 컴포넌트가 아님). 같은 타입 컴포넌트가 여럿이어도 고침이 그 컴포넌트에 간다
-        uint32                 _line{ 0 };                     ///< 출처 안의 줄(1 부터, 0 은 모름). `report` 가 `출처:줄:` 로 낸다
         const utf8*            _pLogID{ nullptr };             ///< 로그 id(`"영역.사건"` 글자 상수). 리플렉션 검증 함수가 적은 것은 비어 있다
+        uint32                 _line{ 0 };                     ///< 출처 안의 줄(1 부터, 0 은 모름). `report` 가 `출처:줄:` 로 낸다
         LogLevel               _severity{ LogLevel::Warning }; ///< `addError` 는 Error, `addWarning` 은 Warning 만 적는다(`report` 가 이 수준으로 로그를 낸다)
 
         /** @brief 모든 칸이 같으면 true 입니다. 로그 id 는 글자로 견준다(같은 id 도 번역 단위마다 주소가 다를 수 있다). 결과 표가 같은 결과로 바꾸는 검증을 바뀜으로 세지 않으려고 쓴다. */

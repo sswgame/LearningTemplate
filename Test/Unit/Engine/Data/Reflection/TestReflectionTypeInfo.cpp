@@ -262,7 +262,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MetadataBoxCopiesByValue )
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
 {
     static constexpr const utf8*                    kAlias[] = { "oldValue" };
-    static constexpr sw::PropertyDesc::BindingDesc  kBinding{ nullptr, kAlias, 1u };
+    static constexpr sw::PropertyDesc::BindingDesc  kBinding{ nullptr, kAlias, nullptr, nullptr, nullptr, 0, nullptr, 1u };
     static constexpr sw::PropertyDesc::MetadataDesc kMeta{ { sw::PropertyMetadataFlag::NoSave } };
     static constexpr sw::PropertyDesc               kArrProperty[] = {
         { "value", "int32", 4u, nullptr, nullptr, &kBinding },

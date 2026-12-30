@@ -1054,7 +1054,7 @@ namespace sw::editor
         drawAssetTypeIcon( text );
         HintFieldResult            result = drawHintField( pID, text, pHint, nullptr, bSubmitOnEnter );
         EditorInputGUI::DropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, pExpectedExt }, drop ) )
+        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, EditorDropPhase::Delivered, pExpectedExt }, drop ) )
         {
             text                          = drop._name;
             result._bChanged              = SW_TRUE;
@@ -1128,7 +1128,7 @@ namespace sw::editor
             slotItem = ImGui::GetCurrentContext()->LastItemData;
 
             EditorInputGUI::DropResult drop{};
-            if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, pExpectedExt }, drop ) )
+            if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, EditorDropPhase::Delivered, pExpectedExt }, drop ) )
             {
                 assetPath = drop._name;
                 bChanged  = true;

@@ -498,14 +498,14 @@ namespace sw
     struct SW_API GlobalVariableInfo
     {
         string                                     _name;
-        GlobalVariableType                         _type = GlobalVariableType::Boolean;
         void*                                      _pData{ nullptr }; ///< 값 칸(`GlobalVariableUtil::getData`): 값 변수는 `GlobalValueStorage<Bits>`, 글 변수는 `GlobalString` 계열
         std::variant<bool, int32, float32, string> _defaultValue;
         string                                     _description;
         string                                     _enumType;
         string                                     _moduleName;
-        uint32                                     _typeSize{ 4 };
         GlobalVariableRange                        _range{}; ///< 받는 값의 범위. 등록이 칸(`GlobalRangedValue`)에서 옮겨 적는다(범위 없는 칸은 끝이 없다)
+        uint32                                     _typeSize{ 4 };
+        GlobalVariableType                         _type = GlobalVariableType::Boolean;
         /**
          * @brief 테스트용(`SW_TEST_GLOBAL_VARIABLE`)이면 true 입니다.
          * @details 에디터 목록과 프리셋에서 빠집니다. 실행 인자(`-gv_*`)와 `findVariable` 은 그대로 됩니다.

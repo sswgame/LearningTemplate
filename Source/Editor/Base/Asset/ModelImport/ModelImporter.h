@@ -97,9 +97,9 @@ namespace sw::editor
         float32 _alphaCutoff{ 0.5f };      ///< glTF alphaCutoff(명세 기본 0.5) — `_bAlphaCutoff` 일 때만 쓴다
         uint8   _bAlphaCutoff{ SW_FALSE }; ///< glTF alphaMode MASK(잎 · 꽃) — 머티리얼의 `alphaMode="Mask"`
         uint8   _bTwoSided{ SW_FALSE };    ///< glTF doubleSided — 머티리얼의 `cullMode="None"` · `twoSidedLighting`
+        uint8   _bPresent{ SW_FALSE };     ///< PBR 머티리얼을 읽었다
         float3  _emissiveColor{};          ///< glTF emissiveFactor. 0 이 아니면 머티리얼의 `surfaceModel="Emissive"`
         float32 _emissiveStrength{ 1.0f }; ///< KHR_materials_emissive_strength
-        uint8   _bPresent{ SW_FALSE };     ///< PBR 머티리얼을 읽었다
         /** @brief 칸마다의 원본 이미지입니다. */
         EnumArray<PBRTextureSlot, ModelImportTexture> _arrTexture;
 

@@ -32,8 +32,8 @@ namespace sw
         , _logFolderPath{}
         , _currentLogFileName{}
         , _pFile{ nullptr }
-        , _lastLogHour{ kNoLogHour }
         , _nextOpenAttempt{}
+        , _lastLogHour{ kNoLogHour }
         , _bOpened{ false }
         , _bFixedFileStarted{ false }
         , _bOpenFailureReported{ false }

@@ -74,8 +74,8 @@ namespace sw
             AbsolutePosition _position{};                         ///< 절대 자리(서버는 원점을 옮기지 않고, 클라이언트는 제 원점을 더해 모은다)
             float4           _rotation{ 0.0f, 0.0f, 0.0f, 1.0f }; ///< 월드 회전 쿼터니언(x y z w)
             AbsolutePosition _boxCenter{};                        ///< 절대 자리
+            GameObjectHandle _object{};                           ///< 로컬 포즈의 오브젝트다(`collectPoses`). 서버 글에서 읽은 포즈는 비어 있다
             float3           _boxHalfExtent{};
-            GameObjectHandle _object{}; ///< 로컬 포즈의 오브젝트다(`collectPoses`). 서버 글에서 읽은 포즈는 비어 있다
             bool             _bHasRotation{ false };
             bool             _bHasBox{ false };
         };
@@ -128,7 +128,6 @@ namespace sw
         mutable mutex                         _mutex;
         string _latestText                    SW_GUARDED_BY( _mutex );        ///< 읽기 태스크가 받은 최근 `scene.poses` 답(`_mutex`)
         string _parsedText                    SW_GUARDED_BY( _mutex );        ///< 마지막으로 파싱한 글(게임 스레드)
-        ThreadRole                            _updateThread;                  ///< update 스레드 역할 — 풀어 둔 서버 자세는 update 를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
         vector<AuthorityPose> _listServerPose SW_GUARDED_BY( _updateThread ); ///< 게임 스레드
         vector<AuthorityPose> _listLocalPose  SW_GUARDED_BY( _updateThread ); ///< 로컬 이름 순 포즈(게임 스레드). 오브젝트 목록은 구조 세대가 바뀔 때만 다시 모으고 위치만 프레임마다 읽는다
         uint64 _localStructureGeneration      SW_GUARDED_BY( _updateThread ); ///< `_listLocalPose` 를 모은 때의 구조 세대(`GameObjectManager::getStructureGeneration`, 매니저끼리 겹치지 않는다)
@@ -136,6 +135,7 @@ namespace sw
         MonotonicNanoseconds _nextPollTime    SW_GUARDED_BY( _mutex );        ///< 다음 읽기를 낼 때(단조 시계). 읽기 태스크가 끝날 때 적는다 — 붙지 못했으면 더 늦게
         unique_ptr<DebugChannelClient>        _pClient;                       ///< 서버 연결. 읽기 태스크만 만진다(한 번에 하나, 태스크 그룹 완료가 다음 태스크와의 순서를 세운다) — `shutdown` 은 기다린 뒤 닫는다
         TaskGroupHandle                       _pollTaskGroup;                 ///< 낸 읽기 태스크(게임 스레드가 낸다). 끝났으면 다음을 낼 수 있고, `shutdown` 이 이것만 기다린다
+        ThreadRole                            _updateThread;                  ///< update 스레드 역할 — 풀어 둔 서버 자세는 update 를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
         uint8                                 _bStarted : 1;
         [[maybe_unused]] uint8                _reserved : 7;
         bool _bReceived                       SW_GUARDED_BY( _mutex ); // NOLINT(sw-bool-flag): 읽기 태스크가 쓴다 — 게임 스레드의 비트 깃발과 바이트를 나누면 쓰기가 사라진다

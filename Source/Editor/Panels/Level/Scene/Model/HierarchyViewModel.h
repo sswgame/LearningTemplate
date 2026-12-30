@@ -59,9 +59,9 @@ namespace sw::editor
         string                                  _label{};                   ///< 트리 노드 라벨(아이콘 · 이름 · `###` 뒤 id — 이름이 바뀌어도 노드 id 가 같다). 이름이 길어도 id 가 잘리지 않게 고정 버퍼에 두지 않는다
         fixed_string<constant::buffer::kMax256> _badge{};                   ///< 이름 뒤에 회색으로 얹는 범주 배지(오브젝트 행만)
         fixed_string<constant::buffer::kMax128> _name{};                    ///< 오브젝트 이름(자체 테스트 표식 · 이름 바꾸기 칸)
+        uint32                                  _skippedObjectRows{ 0 };    ///< 묶음: 세부 없이 넘긴 오브젝트 행 수
         uint64                                  _id{ 0 };                   ///< 오브젝트 행은 오브젝트 id, 컴포넌트 행은 컴포넌트 id
         uint64                                  _objectID{ 0 };             ///< 행의 오브젝트(주인) id
-        uint32                                  _skippedObjectRows{ 0 };    ///< 묶음: 세부 없이 넘긴 오브젝트 행 수
         uint32                                  _skippedComponentRows{ 0 }; ///< 묶음: 세부 없이 넘긴 컴포넌트 행 수
         uint16                                  _depth{ 0 };
         HierarchyRowType                        _type{ HierarchyRowType::Object };

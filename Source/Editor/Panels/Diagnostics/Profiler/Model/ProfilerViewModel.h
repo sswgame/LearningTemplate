@@ -38,9 +38,9 @@ namespace sw::editor
         vector<ComponentRow> _listRow{};
         uint32               _objectCount{ 0 };
         uint32               _rootCount{ 0 };
-        uint32               _componentCount{ 0 };
         uint64               _structureGeneration{ 0 }; ///< 집계한 때의 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`). 같으면 `gatherScene` 이 씬을 다시 훑지 않는다
-        uint8                _bHasScene{ SW_FALSE };    ///< 편집 중인 씬이 있다
+        uint32               _componentCount{ 0 };
+        uint8                _bHasScene{ SW_FALSE }; ///< 편집 중인 씬이 있다
     };
 
     /** @brief GPU Memory 탭이 한 프레임 그릴 값입니다. 장치에 닿지 않는다(MVVM 계약). */

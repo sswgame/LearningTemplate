@@ -123,8 +123,8 @@ namespace sw
         , _fullyQualifiedName{}
         , _element{ nullptr }
         , _enum{ nullptr }
-        , _type{ ValueType::Ineligible }
         , _listMathMember{}
+        , _type{ ValueType::Ineligible }
         , _bPacked{ SW_FALSE }
         , _bIntegerMath{ SW_FALSE }
         , _bAngle{ SW_FALSE }

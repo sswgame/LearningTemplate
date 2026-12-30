@@ -43,12 +43,12 @@ namespace sw::editor
         , _selectedLabel{}
         , _exportStatus{}
         , _profilerRequest{}
+        , _sortOrder{ SortOrder::Ascending }
+        , _bDirty{ SW_TRUE }
         , _exportCount{ 0 }
         , _refreshTimer{}
         , _sectionIndex{ 0 }
         , _sortColumn{ kUnsorted }
-        , _sortOrder{ SortOrder::Ascending }
-        , _bDirty{ SW_TRUE }
     {
         _pWriter->showAllLines();
     }

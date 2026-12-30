@@ -449,7 +449,7 @@ namespace sw
          * @brief 오프셋과 비트 마스크는 이 형식 안에서만 씁니다(`getRawPointer` · `getValue` · `setValue` · `writeBitFieldSilently`).
          * @details 밖에서 `인스턴스 + _offset` 을 만들면 비트필드는 그 바이트 주소가 되어 같은 바이트의 다른 플래그를 덮고, 접근자 프로퍼티는 엉뚱한 곳을 가리킨다.
          */
-        size_t _offset;
         uint8  _bitMask;
+        size_t _offset;
     };
 } // namespace sw

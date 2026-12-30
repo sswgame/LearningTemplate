@@ -96,12 +96,12 @@ namespace sw::editor
             ReadResult loadDocument( string_view path ) override;
 
         private:
-            fixed_string<constant::buffer::kMax128> _filter;
             CatalogFileList                         _files; ///< 거른 묶음도 든다(거르개 · 목록이 바뀐 때만 다시 모은다)
             EditorAssetIndexJob                     _indexJob;
             CatalogFileSession                      _session; ///< 문서는 틀의 상속 읽기 자리(`getInheritanceSource`)를 가리킨다
             CatalogTableEditor                      _tableEditor;
             string                                  _rawText; ///< 원문 글 상자 버퍼(프레임마다 원문 사본을 짓지 않는다 — 문서와 다를 때만 다시 채운다)
+            fixed_string<constant::buffer::kMax128> _filter;
             uint8                                   _bIndexLoaded : 1;
             uint8                                   _bRawMode;
 
@@ -112,13 +112,13 @@ namespace sw::editor
 
     CatalogPanel::CatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ kInitialSize, "catalog", EditorWidth::columns( kFileListColumns ) } )
-        , _filter{}
         , _files{}
         , _indexJob{}
         , _session{ getDocumentCommandStack(), &getInheritanceSource(), SW_DELEGATE_LAMBDA( CatalogDocument::InteractionDelegate, []()
     { return EditorWidgets::getEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _tableEditor{}
         , _rawText{}
+        , _filter{}
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ SW_FALSE }
     {

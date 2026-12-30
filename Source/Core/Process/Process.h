@@ -109,7 +109,9 @@ namespace sw
         struct SW_API Params
         {
             string _workingFolder;
-            uint8  _bCreateWindow : 1;
+            /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
+            ReleaseMode _releaseMode;
+            uint8       _bCreateWindow : 1;
             /** @brief 자식의 표준 입력을 파이프로 연결합니다 — `writeInput` · `closeInput` 으로 씁니다. 끄면 자식의 표준 입력은 비어 있다(NUL · /dev/null). */
             uint8 _bPipeStandardInput : 1;
             /**
@@ -132,8 +134,6 @@ namespace sw
              *          부모 프로세스의 환경은 바뀌지 않는다(`trySetEnvironment` 은 부모 전체에 새고 다른 스레드가 읽는다).
              */
             vector<EnvironmentEntry> _listEnvironment;
-            /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
-            ReleaseMode _releaseMode;
 
             Params();
         };

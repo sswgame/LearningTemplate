@@ -80,8 +80,8 @@ namespace sw
 
     OutfitAtlasMergeHook::OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect )
         : _groupName{ groupName }
-        , _atlasSize{ static_cast<float32>( atlasSize ) }
         , _listRect{ std::move( listRect ) }
+        , _atlasSize{ static_cast<float32>( atlasSize ) }
         , _clampedUVCount{ 0 }
     {
     }
