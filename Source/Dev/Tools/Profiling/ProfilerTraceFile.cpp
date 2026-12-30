@@ -17,13 +17,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -141,18 +139,6 @@ namespace sw
             return text;
         }
 
-        /** @brief 지금 이 프로세스의 머리말(이름 · 호스트 · pid · 시계 쌍)입니다. */
-        ProfilerTraceMeta makeCurrentMeta( string_view processName )
-        {
-            ProfilerTraceMeta meta;
-            meta._processName          = string( processName );
-            meta._hostName             = Process::getHostName();
-            meta._processID            = Process::getCurrentProcessID();
-            meta._wallUnixMilliseconds = WallClock::nowUnixMilliseconds().count();
-            meta._monotonicNanoseconds = static_cast<uint64>( MonotonicClock::now().count() );
-            return meta;
-        }
-
         /** @brief 프로파일러 슬롯 번호 → 구간 이름 표입니다. */
         vector<string> collectSlotNames( const FrameProfilerSubsystem& profiler )
         {
@@ -166,14 +152,6 @@ namespace sw
                     listSlotName[slot] = pName;
             }
             return listSlotName;
-        }
-
-        /** @brief 기본 저장 경로 `<실행 산출물>/Traces/<접두어>_<유닉스 밀리초>.trace.json` 입니다(`ProcessRoots::_output`). */
-        AbsolutePath makeDefaultTracePath( string_view prefix, int64 wallUnixMilliseconds )
-        {
-            StringBuilder<constant::buffer::kMax256> fileName; // 접두어는 부르는 쪽 글이라 길이를 모른다. 잘린 경로에 쓰지 않게 힙으로 늘린다
-            fileName.appendFormat( "%#_%#%#", prefix, wallUnixMilliseconds, ProfilerTraceFile::kFileExtension );
-            return ProcessRoots::get()._output.join( constant::path::kTracesFolder ).join( fileName.view() );
         }
 
         /** @brief 합치기에서 파일 하나의 정보입니다. */
@@ -272,11 +250,7 @@ namespace sw
 
         struct ProfilerTraceFileInternal
         {
-            static constexpr int64 kNoTimestamp                     = -1; ///< 아직 읽은 시각이 없다
-            static constexpr int32 kMicrosecondsPerTenthMillisecond = 100;
-
-            /** @brief 느린 틱 저장 사이의 최소 간격입니다. 저장 자체가 틱을 늦추므로 연달아 잡지 않습니다. */
-            static constexpr Duration kSlowFrameCooldown = Duration::fromSeconds( 30 );
+            static constexpr int64 kNoTimestamp = -1; ///< 아직 읽은 시각이 없다
 
             /** @brief 머리말(`otherData`) 칸을 읽습니다. 칸은 모두 선택이다(다른 도구가 쓴 파일). 없으면 머리말의 초기값이고, 타입이 다르면 오류입니다. */
             [[nodiscard]] static expected<void> readMeta( const JSONValue& root, ProfilerTraceMeta& outMeta )
@@ -654,139 +628,19 @@ namespace sw
                     writer.endObject();
                 }
             }
-
-            /** @brief 파일들을 읽어 `mergeTraceJSON` 으로 합치고 @p outputPath 에 씁니다. 이름은 각 파일의 머리말 프로세스 이름입니다. @return 요약 답 글 또는 까닭 */
-            static expected<DevCommandReply, DevCommandFailure> mergeTraceFiles( const vector<AbsolutePath>& listInputPath, const AbsolutePath& outputPath )
-            {
-                vector<ProfilerTraceFile::MergeInput> listInput;
-                for ( const AbsolutePath& path : listInputPath )
-                {
-                    ProfilerTraceFile::MergeInput input;
-                    if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
-                        return DevCommandFailure::makeFormat( "cannot read %#", path.str() );
-                    listInput.push_back( std::move( input ) );
-                }
-                const expected<ProfilerTraceFile::Merged> merged = ProfilerTraceFile::mergeTraceJSON( listInput );
-                if ( merged.has_value() == false )
-                    return DevCommandFailure::make( merged.error() );
-                if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )
-                    return DevCommandFailure::makeFormat( "cannot write %#", outputPath.str() );
-                return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
-            }
         };
-
-        /** @brief @p first 부터의 인자를 읽습니다. 숫자만으로 된 낱말은 @p inoutNumber, 나머지는 절대 경로 @p outPath 입니다(`record` · `save` 가 같은 규칙). */
-        [[nodiscard]] expected<void, DevCommandFailure> readNumberOrPathArguments( const vector<string>& listArgument, size_t first, uint32& inoutNumber, AbsolutePath& outPath )
-        {
-            for ( size_t index = first; index < listArgument.size(); ++index )
-            {
-                const string& argument = listArgument[index];
-                int32         number{ 0 };
-                if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
-                {
-                    inoutNumber = static_cast<uint32>( number );
-                    continue;
-                }
-                expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
-                if ( read.has_value() == false )
-                    return DevCommandFailure::make( read.error() );
-                outPath = std::move( *read );
-            }
-            return {};
-        }
-
-        constexpr const utf8* kRecordUsage = "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]";
-
-        /** @brief `profile.trace save [<경로>] [<프레임 수>]` — 최근 프레임의 타임라인을 트레이스 파일로 저장합니다. */
-        DevCommandResult runTrace( const vector<string>& listArgument )
-        {
-            FrameProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>();
-            if ( pProfiler == nullptr )
-                return DevCommandFailure::make( "profile.trace: engine services are not bound" );
-            bool                                 bOn{ false };
-            const ProfilerTraceFile::CommandWord word = ProfilerTraceFile::parseCommandWord( listArgument[0], bOn );
-            if ( word == ProfilerTraceFile::CommandWord::Unknown )
-                return DevCommandFailure::invalidArguments(); // 사용법 글은 등록 줄 하나에만 둔다
-            if ( word == ProfilerTraceFile::CommandWord::Merge )
-            {
-                // 프로세스마다 저장한 파일(서버 · 클라이언트)을 한 타임라인으로 — 첫 입력이 시간 기준이다.
-                if ( listArgument.size() < 4 )
-                    return DevCommandFailure::make( "usage: profile.trace merge <out> <in1> <in2> [...]" );
-                // 파일 인자는 모두 절대 경로다(`DevCommandRegistrySubsystem::readDiskPathArgument` - 작업 폴더 상대 경로를 받지 않는다).
-                const expected<AbsolutePath, DevCommandFailure> outputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
-                if ( outputPath.has_value() == false )
-                    return DevCommandFailure::make( outputPath.error() );
-                vector<AbsolutePath> listInputPath;
-                for ( size_t index = 2; index < listArgument.size(); ++index )
-                {
-                    expected<AbsolutePath, DevCommandFailure> inputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[index] );
-                    if ( inputPath.has_value() == false )
-                        return DevCommandFailure::make( inputPath.error() );
-                    listInputPath.push_back( std::move( *inputPath ) );
-                }
-                return ProfilerTraceFileInternal::mergeTraceFiles( listInputPath, *outputPath );
-            }
-            if ( word == ProfilerTraceFile::CommandWord::Switch )
-            {
-                // 링 버퍼 기록을 켜고 끈다(에디터 Timeline 탭의 Record 와 같다) — bugreport 이 최근 프레임을 trace.trace.json 으로 같이 담는다.
-                pProfiler->getCommandRequests()._timeline.set( bOn );
-                if ( bOn )
-                    pProfiler->getTimeline().clear();
-                pProfiler->getTimeline().setRecording( bOn );
-                return DevCommandReply::ok( bOn ? "timeline recording on" : "timeline recording off" );
-            }
-            if ( word == ProfilerTraceFile::CommandWord::Record )
-            {
-                if ( listArgument.size() < 2 )
-                    return DevCommandFailure::make( kRecordUsage );
-                AbsolutePath                            recordPath;
-                uint32                                  budget       = 0;
-                const expected<void, DevCommandFailure> recordedRead = readNumberOrPathArguments( listArgument, 2, budget, recordPath );
-                if ( recordedRead.has_value() == false )
-                    return DevCommandFailure::make( recordedRead.error() );
-                float64    seconds{ 0.0 };
-                Duration   length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
-                const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
-                if ( bNoPositiveSeconds || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
-                    return DevCommandFailure::make( kRecordUsage );
-                return ProfilerTraceFile::startRecording( *pProfiler, length, recordPath, ProfilerTraceFile::getProcessName(), budget );
-            }
-            AbsolutePath                            path;
-            uint32                                  frameCount = ProfilerTimeline::kFrameCapacity - 1;
-            const expected<void, DevCommandFailure> savedRead  = readNumberOrPathArguments( listArgument, 1, frameCount, path );
-            if ( savedRead.has_value() == false )
-                return DevCommandFailure::make( savedRead.error() );
-            return ProfilerTraceFile::saveRecentFrames( *pProfiler, frameCount, path, ProfilerTraceFile::getProcessName() );
-        }
-
-        /** @brief 모은 사건을 머리말과 함께 @p path 에 씁니다. */
-        [[nodiscard]] DevCommandResult writeTraceFile( const AbsolutePath& path, const vector<ProfilerTimelineThread>& listThread, const vector<uint64>& listFrameBegin,
-                                                       const vector<string>& listSlotName, const ProfilerTraceMeta& meta )
-        {
-            // 네트워크 흐름은 저장하는 사건의 시간 구간만 담는다(흐름 링은 프로세스 하나 — `NetFlowLog::collect`).
-            ProfilerTraceMeta     metaWithFlow = meta;
-            const TraceEventRange range        = computeEventRange( listThread );
-            if ( range._beginNanos <= range._endNanos )
-                NetFlowLog::collect( range._beginNanos, range._endNanos, metaWithFlow._listFlow );
-            if ( FileUtil::writeFile( path, ProfilerTraceFile::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
-                return DevCommandFailure::makeFormat( "cannot write %#", path.str() );
-            return DevCommandReply::okFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
-        }
-
-        /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
-        [[nodiscard]] DevCommandResult saveRecentFramesWithMeta( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, const ProfilerTraceMeta& meta )
-        {
-            const ProfilerTimeline&        timeline = profiler.getTimeline();
-            vector<ProfilerTimelineThread> listThread;
-            uint64                         beginNanos{ 0 };
-            uint64                         endNanos{ 0 };
-            if ( timeline.collectRecentFrames( frameCount, listThread, beginNanos, endNanos ) == false )
-                return DevCommandFailure::make( "no recorded frames - turn the timeline recording on first (profiler panel Timeline tab)" );
-            vector<uint64> listFrameBegin;
-            timeline.collectFrameBegins( beginNanos, endNanos, listFrameBegin );
-            return writeTraceFile( path, listThread, listFrameBegin, collectSlotNames( profiler ), meta );
-        }
     } // namespace
+
+    ProfilerTraceMeta ProfilerTraceMeta::makeCurrent( string_view processName )
+    {
+        ProfilerTraceMeta meta;
+        meta._processName          = string( processName );
+        meta._hostName             = Process::getHostName();
+        meta._processID            = Process::getCurrentProcessID();
+        meta._wallUnixMilliseconds = WallClock::nowUnixMilliseconds().count();
+        meta._monotonicNanoseconds = static_cast<uint64>( MonotonicClock::now().count() );
+        return meta;
+    }
 
     const utf8* ProfilerTraceFile::getProcessName()
     {
@@ -829,6 +683,7 @@ namespace sw
         json += '\n';
         return json;
     }
+
     expected<ProfilerLoadedTrace> ProfilerTraceFile::parseTraceJSON( string_view json )
     {
         using Internal = ProfilerTraceFileInternal;
@@ -893,156 +748,37 @@ namespace sw
         return latest;
     }
 
-    DevCommandResult ProfilerTraceFile::startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path, string_view processName, uint32 budget )
+    AbsolutePath ProfilerTraceFile::makeDefaultPath( string_view prefix, int64 wallUnixMilliseconds )
     {
-        FrameProfilerSubsystem::TraceSession& session = profiler.getTraceSession();
-        if ( session._bLongRecordingActive.load( std::memory_order_acquire ) )
-            return DevCommandFailure::make( "a trace recording is already running" );
-        session._longRecordingRequest.set( profiler, true ); // 스코프가 시계를 읽어야 사건이 쌓인다
-        profiler.getTimeline().beginLongCapture( budget == 0 ? kDefaultEventBudgetPerThread : budget );
-        const bool bTimed                 = length > Duration::zero();
-        session._longRecordingEnd         = bTimed ? optional<MonotonicNanoseconds>{ MonotonicClock::now() + length } : nullopt;
-        session._longRecordingPath        = path;
-        session._longRecordingProcessName = string( processName );
-        session._bLongRecordingActive.store( true, std::memory_order_release );
-        if ( bTimed )
-            return DevCommandReply::okFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
-        return DevCommandReply::ok( "recording until finished" );
+        StringBuilder<constant::buffer::kMax256> fileName; // 접두어는 부르는 쪽 글이라 길이를 모른다. 잘린 경로에 쓰지 않게 힙으로 늘린다
+        fileName.appendFormat( "%#_%#%#", prefix, wallUnixMilliseconds, kFileExtension );
+        return ProcessRoots::get()._output.join( constant::path::kTracesFolder ).join( fileName.view() );
     }
 
-    bool ProfilerTraceFile::isRecording( const FrameProfilerSubsystem& profiler )
+    DevCommandResult ProfilerTraceFile::writeTraceFile( const FrameProfilerSubsystem& profiler, const AbsolutePath& path, const vector<ProfilerTimelineThread>& listThread,
+                                                        const vector<uint64>& listFrameBegin, const ProfilerTraceMeta& meta )
     {
-        return profiler.getTraceSession()._bLongRecordingActive.load( std::memory_order_acquire );
+        // 네트워크 흐름은 저장하는 사건의 시간 구간만 담는다(흐름 링은 프로세스 하나 — `NetFlowLog::collect`).
+        ProfilerTraceMeta     metaWithFlow = meta;
+        const TraceEventRange range        = computeEventRange( listThread );
+        if ( range._beginNanos <= range._endNanos )
+            NetFlowLog::collect( range._beginNanos, range._endNanos, metaWithFlow._listFlow );
+        if ( FileUtil::writeFile( path, makeTraceJSON( listThread, listFrameBegin, collectSlotNames( profiler ), metaWithFlow ) ).has_value() == false )
+            return DevCommandFailure::makeFormat( "cannot write %#", path.str() );
+        return DevCommandReply::okFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
     }
 
-    void ProfilerTraceFile::updateRecording( FrameProfilerSubsystem& profiler )
+    DevCommandResult ProfilerTraceFile::saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, const ProfilerTraceMeta& meta )
     {
-        const FrameProfilerSubsystem::TraceSession& session = profiler.getTraceSession();
-        if ( session._bLongRecordingActive.load( std::memory_order_acquire ) == false )
-            return;
-        if ( session._longRecordingEnd.has_value() == false || MonotonicClock::now() < *session._longRecordingEnd )
-            return;
-        (void)finishRecording( profiler ); // 결과는 finishRecording 이 로그로 남긴다
-    }
-
-    bool ProfilerTraceFile::finishRecording( FrameProfilerSubsystem& profiler )
-    {
-        FrameProfilerSubsystem::TraceSession& session = profiler.getTraceSession();
-        if ( session._bLongRecordingActive.load( std::memory_order_acquire ) == false )
-            return false;
-        ProfilerTimeline& timeline = profiler.getTimeline();
-        timeline.endLongCapture();
-        session._bLongRecordingActive.store( false, std::memory_order_release );
-        session._longRecordingRequest.set( profiler, false );
-
+        const ProfilerTimeline&        timeline = profiler.getTimeline();
         vector<ProfilerTimelineThread> listThread;
-        vector<uint64>                 listFrameBegin;
-        bool                           bTruncated = false;
-        if ( timeline.collectLongCapture( listThread, listFrameBegin, bTruncated ) == false )
-        {
-            SW_LOG_WARNING_ID( "ProfilerTraceFile.TraceRecordingEndedNo", "Trace recording ended with no events" );
-            return false;
-        }
-        ProfilerTraceMeta meta = makeCurrentMeta( session._longRecordingProcessName );
-        meta._bTruncated       = bTruncated;
-
-        const AbsolutePath     savedPath = session._longRecordingPath.empty() ? makeDefaultTracePath( "trace", meta._wallUnixMilliseconds ) : session._longRecordingPath;
-        const DevCommandResult written   = writeTraceFile( savedPath, listThread, listFrameBegin, collectSlotNames( profiler ), meta );
-        if ( written.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "ProfilerTraceFile.TraceRecordingCouldNot", "Trace recording could not be written: %#", written.error()._reason );
-            return false;
-        }
-        SW_LOG_INFO_ID( "ProfilerTraceFile.TraceRecordingSavedThreads", "Trace recording saved %# (%# threads, %# frame marks%#)", savedPath.str(), listThread.size(), listFrameBegin.size(),
-                        bTruncated ? ", TRUNCATED" : "" );
-        return true;
-    }
-
-    void ProfilerTraceFile::updateSlowFrameCapture( FrameProfilerSubsystem& profiler, int32 budgetMilliseconds, uint64 frameBeginNanos, uint64 frameEndNanos, string_view processName )
-    {
-        FrameProfilerSubsystem::TraceSession& capture  = profiler.getTraceSession();
-        ProfilerTimeline&                     timeline = profiler.getTimeline();
-        if ( budgetMilliseconds <= 0 )
-        {
-            capture._slowFramesUntilSave = 0; // 기록을 다른 쪽이 켰어도 버린다 — 남기면 다시 켤 때 옛 틱을 저장한다
-            if ( capture._bSlowRecordingByCapture )
-            {
-                timeline.setRecording( false );
-                capture._bSlowRecordingByCapture = false;
-                capture._slowCaptureRequest.set( profiler, false );
-            }
-            return;
-        }
-        if ( timeline.isRecording() == false )
-        {
-            // 링 버퍼가 돌고 있어야 넘긴 틱의 앞을 저장할 수 있다. 다른 사람이 끈 기록도 다시 켠다(이 스위치를 켠 동안은 늘 켜져 있다).
-            capture._slowCaptureRequest.set( profiler, true );
-            timeline.setRecording( true );
-            capture._bSlowRecordingByCapture = true;
-            return;
-        }
-
-        if ( capture._slowFramesUntilSave > 0 )
-        {
-            if ( --capture._slowFramesUntilSave > 0 )
-                return;
-            ProfilerTraceMeta                        meta      = makeCurrentMeta( processName );
-            const uint64                             tickMicro = ( capture._slowEndNanos - capture._slowBeginNanos ) / constant::time::kNanosecondsPerMicrosecond;
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "Slow tick %#.%# ms", tickMicro / constant::time::kMicrosecondsPerMillisecond, ( tickMicro % constant::time::kMicrosecondsPerMillisecond ) / ProfilerTraceFileInternal::kMicrosecondsPerTenthMillisecond );
-            meta._listMarker.push_back(
-                { textBuilder.toString(), capture._slowBeginNanos } );
-            const AbsolutePath     path  = makeDefaultTracePath( "slowtick", meta._wallUnixMilliseconds );
-            const DevCommandResult saved = saveRecentFramesWithMeta( profiler, ProfilerTimeline::kFrameCapacity - 1, path, meta );
-            if ( saved.has_value() )
-            {
-                ++capture._slowSavedFileCount;
-                SW_LOG_WARNING_ID( "ProfilerTraceFile.SlowTickUsBudget", "Slow tick %# us (budget %# ms) - trace saved %#", tickMicro, budgetMilliseconds, path.str() );
-            }
-            else
-            {
-                SW_LOG_WARNING_ID( "ProfilerTraceFile.SlowTickUsTrace", "Slow tick %# us - trace not saved: %#", tickMicro, saved.error()._reason );
-            }
-            // 저장 자체가 이 틱을 늦췄다 — 쿨다운은 저장이 끝난 뒤부터 센다.
-            capture._slowCooldownEnd = MonotonicClock::now() + ProfilerTraceFileInternal::kSlowFrameCooldown;
-            return;
-        }
-
-        const uint64 budgetNanos = static_cast<uint64>( budgetMilliseconds ) * static_cast<uint64>( constant::time::kNanosecondsPerMillisecond );
-        if ( frameEndNanos <= frameBeginNanos || frameEndNanos - frameBeginNanos <= budgetNanos )
-            return;
-        if ( capture._slowSavedFileCount >= kSlowFrameMaxFileCount || MonotonicClock::now() < capture._slowCooldownEnd )
-            return;
-        capture._slowBeginNanos      = frameBeginNanos;
-        capture._slowEndNanos        = frameEndNanos;
-        capture._slowFramesUntilSave = kSlowFrameFramesAfter;
-    }
-
-    DevCommandResult ProfilerTraceFile::saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, string_view processName )
-    {
-        const ProfilerTraceMeta meta = makeCurrentMeta( processName );
-        return saveRecentFramesWithMeta( profiler, frameCount, path.empty() ? makeDefaultTracePath( "trace", meta._wallUnixMilliseconds ) : path, meta );
-    }
-
-    void ProfilerTraceFile::startExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path )
-    {
-        profiler.enableForProcess(); // 스코프가 시계를 읽어야 사건이 쌓인다. 종료까지 담으므로 단계 사이 되돌리기에도 남는다
-        profiler.getTimeline().setRecording( true );
-        // 기동 자체를 첫 구간으로 연다 — 프레임을 몇 번 돌았는지와 상관없이 종료 저장에 구간이 생긴다(finishExitCapture 가 닫는다)
-        profiler.getTimeline().recordFrameBegin( static_cast<uint64>( MonotonicClock::now().count() ) );
-        SW_LOG_INFO_ID( "ProfilerTraceFile.TimelineRecordingTraceSaved", "Timeline recording on - the trace is saved to %# on exit", path.str() );
-    }
-
-    void ProfilerTraceFile::finishExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path, string_view processName )
-    {
-        // 마지막 프레임부터 종료까지를 닫는다 — 구간의 끝은 마지막 프레임 시작이라, 닫지 않으면 마지막 프레임과 종료 사건이 빠지고
-        // 접속 직후 멈춘 프로세스(멀티 프로세스 재생의 클라이언트)는 프레임 표시가 둘이 안 돼 저장하지 못했다
-        profiler.getTimeline().recordFrameBegin( static_cast<uint64>( MonotonicClock::now().count() ) );
-        const DevCommandResult saved = saveRecentFrames( profiler, ProfilerTimeline::kFrameCapacity - 1, path, processName );
-        if ( saved.has_value() )
-            SW_LOG_INFO_ID( "ProfilerTraceFile.ExitTraceSaved", "Exit trace %#", *saved );
-        else
-            SW_LOG_WARNING_ID( "ProfilerTraceFile.ExitTraceNotSaved", "Exit trace not saved to %#: %#", path.str(), saved.error()._reason );
+        uint64                         beginNanos{ 0 };
+        uint64                         endNanos{ 0 };
+        if ( timeline.collectRecentFrames( frameCount, listThread, beginNanos, endNanos ) == false )
+            return DevCommandFailure::make( "no recorded frames - turn the timeline recording on first (profiler panel Timeline tab)" );
+        vector<uint64> listFrameBegin;
+        timeline.collectFrameBegins( beginNanos, endNanos, listFrameBegin );
+        return writeTraceFile( profiler, path.empty() ? makeDefaultPath( "trace", meta._wallUnixMilliseconds ) : path, listThread, listFrameBegin, meta );
     }
 
     expected<ProfilerTraceFile::Merged> ProfilerTraceFile::mergeTraceJSON( const vector<MergeInput>& listInput )
@@ -1087,20 +823,4 @@ namespace sw
             return unexpected( Error{ Error::Type::InvalidArgument, "the traces have no events" } );
         return merged;
     }
-
-    ProfilerTraceFile::CommandWord ProfilerTraceFile::parseCommandWord( string_view word, bool& outbRecordingOn )
-    {
-        if ( word == "save" )
-            return CommandWord::Save;
-        if ( word == "record" )
-            return CommandWord::Record;
-        if ( word == "merge" )
-            return CommandWord::Merge;
-        return StringUtil::tryParseBool( word, outbRecordingOn ) ? CommandWord::Switch : CommandWord::Unknown;
-    }
-
-    SW_DEV_COMMAND( ProfileTrace, "profile.trace",
-                    "profile.trace on|off | save [<path>] [<frames>] | record <seconds> [<path>] [<budget>] | merge <out> <in1> <in2> [...]",
-                    "Save the profiler timeline as a Chrome trace (.trace.json), or merge traces of several processes into one",
-                    &runTrace );
 } // namespace sw

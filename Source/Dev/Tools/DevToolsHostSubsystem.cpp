@@ -36,7 +36,6 @@
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
-#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -242,8 +241,8 @@ namespace sw
 
     void DevToolsHostSubsystem::onFrameBegin( [[maybe_unused]] const EngineFrameContext& context )
     {
-        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::EngineScopeUtil::findSubsystem<ProfilerLaunchSubsystem>() )
-            pProfilerSwitches->onFrameBegin(); // 느린 프레임 판정의 시작 시각
+        if ( ProfilerLaunchSubsystem* const pProfilerLaunch = engine::EngineScopeUtil::findSubsystem<ProfilerLaunchSubsystem>() )
+            pProfilerLaunch->onFrameBegin(); // 느린 프레임 판정의 시작 시각
         // 로드 워커가 읽는 에셋 로드 기록 켜짐의 사본을 게임 스레드에서 다시 뜬다(콘솔이 바꾼 값이 이번 프레임의 로드 기록부터 든다).
         if ( AssetLoadProfilerSubsystem* const pAssetLoadProfiler = engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>() )
             pAssetLoadProfiler->refreshEnabled();
@@ -278,9 +277,10 @@ namespace sw
             (void)startup.emplaceSubsystem<NetListenLaunchSubsystem>( *pNetSession );
         }
         // 프로파일러 출력의 실행 인자(Tracy · 종료 트레이스 · 느린 프레임 캡처) — 서비스 범위의 프레임 프로파일러가 이미 섰다.
-        (void)startup.emplaceSubsystem<ProfilerLaunchSubsystem>();
+        // 엔진 창구(`engine::EngineScopeUtil`)는 아직 묶이지 않아 범위를 올라가 찾는다.
+        ProfilerLaunchSubsystem& profilerLaunch = startup.emplaceSubsystem<ProfilerLaunchSubsystem>( ISubsystemLocator::getSubsystemFrom<FrameProfilerSubsystem>( &startup ) );
         // 프레임 프로파일 실행(`-gv_profileFrames` · `-gv_profileSeconds`, 부하 시나리오의 측정 창) — 프레임 끝 훅이 돌린다. GPU 메모리 표는 렌더러 창구로 묻는다(전용 서버는 없다).
-        (void)startup.emplaceSubsystem<FrameProfileSessionSubsystem>( pEngineRenderer );
+        (void)startup.emplaceSubsystem<FrameProfileSessionSubsystem>( pEngineRenderer, profilerLaunch.getTraceRecorder() );
         // 메모리 스냅숏 내보내기 — 개발 명령 `memory.export` 의 워커 쓰기와 `-memory-export` 의 루프 끝 쓰기의 주인이다.
         (void)startup.emplaceSubsystem<MemoryExportSubsystem>();
         // 틱별 상태 해시 이력(`-gv_stateHashHistory`) — 이력 서비스는 서비스 범위라 이미 섰다. 초기화 때 용량을 건다.
@@ -321,9 +321,9 @@ namespace sw
 
     EngineFrameExit DevToolsHostSubsystem::onFrameEnd( const EngineFrameContext& context )
     {
-        // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
-        // 엔진 루프가 이름으로 부르지 않고 이 훅이 부른다(언리얼 Insights 내보내기도 Developer 쪽).
-        ProfilerTraceFile::updateRecording( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>() );
+        // 긴 캡처(`profile.trace record`)의 끝과 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤, 측정 창보다 먼저다(끝난 캡처가 새 측정 창의 기록을 막지 않게).
+        if ( ProfilerLaunchSubsystem* const pProfilerLaunch = engine::EngineScopeUtil::findSubsystem<ProfilerLaunchSubsystem>() )
+            pProfilerLaunch->onFrameEnd();
         // 세션 입력 기록(`bugreport.input.start`) — 입력 프레임을 닫기 전이라 이번 `beginFrame` 의 이벤트가 아직 있다.
         if ( context._pInput != nullptr )
             updateSessionInput( *context._pInput, context._unscaledDeltaTime );
@@ -334,8 +334,6 @@ namespace sw
         EngineFrameExit exitCode = kEngineFrameRunning;
         if ( FrameProfileSessionSubsystem* const pProfileSession = engine::EngineScopeUtil::findSubsystem<FrameProfileSessionSubsystem>() )
             exitCode = pProfileSession->onFrameEnd( context._activeSceneID );
-        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::EngineScopeUtil::findSubsystem<ProfilerLaunchSubsystem>() )
-            pProfilerSwitches->onFrameEnd(); // 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`)
         // 셰이더 재컴파일 · 강제 리로드 단축키(`gv_shaderHotReload`) · 시작 인자 사진 — 클라이언트 전용 부분이 한다. 먼저 끝난 쪽의 종료 코드를 돌려준다.
         if ( IDevToolsClientSubsystem* const pClientSubsystem = findClientSubsystem() )
             exitCode = EngineFrameHookList::keepFirstExit( exitCode, pClientSubsystem->onFrameEnd() );

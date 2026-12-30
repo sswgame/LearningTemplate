@@ -1,4 +1,4 @@
-// ProfilerTraceFile — Trace Event JSON 의 형식 · 이름 · 마이크로초 단위 · 머리말, 되읽기, 여러 프로세스 합치기, 표식 · 네트워크 흐름.
+// ProfilerTraceFile — Trace Event JSON 의 형식 · 이름 · 마이크로초 단위 · 머리말, 되읽기, 여러 프로세스 합치기, 표식 · 네트워크 흐름. TraceRecorder — 종료 · 느린 틱 · 긴 캡처, 명령이 쥔 요청의 되돌리기.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -7,6 +7,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
+#include "Dev/Tools/Profiling/TraceRecorder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -14,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Engine/System/Console/DevCommandRegistrySubsystemTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #if !defined( SW_SHIPPING )
@@ -29,6 +31,14 @@ namespace
         static constexpr const utf8* kParseTraceJSON = "parseTraceJSON";
 
         static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json ) { return test::ReflectedMethod<expected<ProfilerLoadedTrace>( string_view )>::callStatic<ProfilerTraceFile>( kParseTraceJSON, json ); }
+    };
+
+    /** @struct TraceRecorderTestAccess @brief `TraceRecorder` 의 비공개 값을 테스트에 엽니다. */
+    struct TraceRecorderTestAccess
+    {
+        static constexpr const utf8* kSlowFramesUntilSaveField = "_slowFramesUntilSave";
+
+        static uint32 getSlowFramesUntilSave( const TraceRecorder& self ) { return test::ReflectedFieldRead::read<uint32>( self, kSlowFramesUntilSaveField ); }
     };
 
     sw::vector<sw::ProfilerTimelineThread> makeThreads()
@@ -196,24 +206,24 @@ SW_TEST_CASE( ProfilerTraceExportTest, EmptyInputIsStillValidJSON )
  */
 SW_TEST_CASE( ProfilerTraceExportTest, CommandWordUsesOneBoolSpellingTable )
 {
-    using Word = sw::ProfilerTraceFile::CommandWord;
+    using Word = sw::ProfilerLaunchSubsystem::CommandWord;
     bool bOn{ false };
-    SW_EXPECT_TRUE( sw::ProfilerTraceFile::parseCommandWord( "save", bOn ) == Word::Save );
-    SW_EXPECT_TRUE( sw::ProfilerTraceFile::parseCommandWord( "record", bOn ) == Word::Record );
-    SW_EXPECT_TRUE( sw::ProfilerTraceFile::parseCommandWord( "merge", bOn ) == Word::Merge );
+    SW_EXPECT_TRUE( sw::ProfilerLaunchSubsystem::parseCommandWord( "save", bOn ) == Word::Save );
+    SW_EXPECT_TRUE( sw::ProfilerLaunchSubsystem::parseCommandWord( "record", bOn ) == Word::Record );
+    SW_EXPECT_TRUE( sw::ProfilerLaunchSubsystem::parseCommandWord( "merge", bOn ) == Word::Merge );
     for ( const utf8* pText : { "on", "ON", "1", "true", "yes" } )
     {
         bOn = false;
-        SW_EXPECT_TRUE_MSG( sw::ProfilerTraceFile::parseCommandWord( pText, bOn ) == Word::Switch && bOn, pText );
+        SW_EXPECT_TRUE_MSG( sw::ProfilerLaunchSubsystem::parseCommandWord( pText, bOn ) == Word::Switch && bOn, pText );
     }
     for ( const utf8* pText : { "off", "Off", "0", "false", "no" } )
     {
         bOn = true;
-        SW_EXPECT_TRUE_MSG( sw::ProfilerTraceFile::parseCommandWord( pText, bOn ) == Word::Switch && bOn == false, pText );
+        SW_EXPECT_TRUE_MSG( sw::ProfilerLaunchSubsystem::parseCommandWord( pText, bOn ) == Word::Switch && bOn == false, pText );
     }
     for ( const utf8* pText : { "", "2", "start", "Save" } )
     {
-        SW_EXPECT_TRUE_MSG( sw::ProfilerTraceFile::parseCommandWord( pText, bOn ) == Word::Unknown, pText );
+        SW_EXPECT_TRUE_MSG( sw::ProfilerLaunchSubsystem::parseCommandWord( pText, bOn ) == Word::Unknown, pText );
     }
 }
 
@@ -489,17 +499,18 @@ SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
 {
     const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
     const sw::AbsolutePath                           path      = sw::test::TestRunner::makeScratchPath( "exit.trace.json" );
-    sw::ProfilerTraceFile::startExitCapture( *pProfiler, path );
+    sw::TraceRecorder                                recorder{ *pProfiler };
+    recorder.startExitCapture( path );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     pProfiler->getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 ); // 기동 중 사건 하나 — beginFrame 은 부르지 않는다
-    sw::ProfilerTraceFile::finishExitCapture( *pProfiler, path, "Client1" );
+    recorder.finishExitCapture( path );
     pProfiler->getTimeline().setRecording( false ); // 네트워크 흐름 기록자를 돌려 놓는다
 
     sw::string json;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
     const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
-    SW_EXPECT_EQUAL( sw::string( "Client1" ), parsed->_meta._processName );
+    SW_EXPECT_EQUAL( sw::string( sw::ProfilerTraceFile::getProcessName() ), parsed->_meta._processName );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), parsed->_listThread.size() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), parsed->_listThread[0]._listEvent.size() );
 }
@@ -511,13 +522,15 @@ SW_TEST_CASE( ProfilerTraceExportTest, DisablingSlowCaptureDropsThePendingSave )
 {
     const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
     pProfiler->getTimeline().setRecording( true );                                                              // 캡처가 아닌 쪽이 켠 기록
-    const uint64 tickNanos = 2 * static_cast<uint64>( sw::constant::time::kNanosecondsPerMillisecond );
-    sw::ProfilerTraceFile::updateSlowFrameCapture( *pProfiler, 1, 1, 1 + tickNanos, "Game" );
-    SW_EXPECT_EQUAL( sw::ProfilerTraceFile::kSlowFrameFramesAfter, pProfiler->getTraceSession()._slowFramesUntilSave );
+    sw::TraceRecorder recorder{ *pProfiler };
+    const uint64      tickNanos =2 * static_cast<uint64>( sw::constant::time::kNanosecondsPerMillisecond );
+    recorder.updateSlowFrameCapture( 1, 1, 1 + tickNanos );
+    SW_EXPECT_EQUAL( sw::TraceRecorder::kSlowFrameFramesAfter, TraceRecorderTestAccess::getSlowFramesUntilSave( recorder ) );
 
-    sw::ProfilerTraceFile::updateSlowFrameCapture( *pProfiler, 0, 1, 1 + tickNanos, "Game" );
-    SW_EXPECT_EQUAL( 0u, pProfiler->getTraceSession()._slowFramesUntilSave );
+    recorder.updateSlowFrameCapture( 0, 1, 1 + tickNanos );
+    SW_EXPECT_EQUAL( 0u, TraceRecorderTestAccess::getSlowFramesUntilSave( recorder ) );
     SW_EXPECT_TRUE( pProfiler->getTimeline().isRecording() ); // 남의 기록은 끄지 않는다
+    SW_EXPECT_FALSE( pProfiler->isEnabled() );                // 제 요청은 놓는다
     pProfiler->getTimeline().setRecording( false );           // 네트워크 흐름 기록자를 돌려 놓는다
 }
 
@@ -527,21 +540,55 @@ SW_TEST_CASE( ProfilerTraceExportTest, DisablingSlowCaptureDropsThePendingSave )
  */
 SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
 {
-    sw::FrameProfilerSubsystem& profiler = sw::engine::EngineScopeUtil::getSubsystem<sw::FrameProfilerSubsystem>(); // 기동 단계 종료가 묻는 프로파일러다
-    const sw::AbsolutePath      path     = sw::test::TestRunner::makeScratchPath( "open.trace.json" );
-    SW_REQUIRE_TRUE( sw::ProfilerTraceFile::startRecording( profiler, sw::Duration::fromSeconds( sw::constant::time::kSecondsPerHour ), path, "Game", 0 ).has_value() );
+    const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
+    sw::ProfilerLaunchSubsystem                      launch{ *pProfiler };
+    const sw::AbsolutePath                           path = sw::test::TestRunner::makeScratchPath( "open.trace.json" );
+    SW_REQUIRE_TRUE( launch.getTraceRecorder().startRecording( sw::Duration::fromSeconds( sw::constant::time::kSecondsPerHour ), path, 0 ).has_value() );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
-    profiler.getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );
+    pProfiler->getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );
 
-    sw::ProfilerLaunchSubsystem launch;
     launch.shutdownSubsystem();
 
-    SW_EXPECT_FALSE( sw::ProfilerTraceFile::isRecording( profiler ) );
+    SW_EXPECT_FALSE( launch.getTraceRecorder().isRecording() );
+    SW_EXPECT_FALSE( pProfiler->isEnabled() ); // 프로파일러가 더 오래 산다 — 쥔 요청을 남기지 않는다
     sw::string json;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
     const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     SW_EXPECT_TRUE( parsed->_listThread.empty() == false );
+}
+
+/**
+ * @brief [ProfilerTraceExportTest] 자동화 단계 사이의 되돌리기는 콘솔 명령이 켠 계측 · 링 버퍼 기록을 놓고, 다른 쪽이 쥔 요청과 켠 기록은 둔다
+ * @details 결함: `gpu.timings on` 이 쥔 요청이 단계 사이에 남아 앞 단계가 켠 계측이 뒤 단계에 이어졌고, 요청만 놓은 뒤에도 `profile.trace on` 이 켠 링 버퍼 기록은 남았다.
+ */
+SW_TEST_CASE( ProfilerTraceExportTest, ToolStateResetReleasesOnlyCommandRequests )
+{
+    const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
+    sw::ProfilerLaunchSubsystem                      launch{ *pProfiler };
+    launch.getCommandRequests().setGPUTimings( true );
+    SW_EXPECT_TRUE( pProfiler->isEnabled() );
+    launch.resetToolState();
+    SW_EXPECT_FALSE( pProfiler->isEnabled() );
+
+    launch.getCommandRequests().setTimelineRecording( true );
+    SW_EXPECT_TRUE( pProfiler->isEnabled() );
+    SW_EXPECT_TRUE( pProfiler->getTimeline().isRecording() );
+    launch.resetToolState();
+    SW_EXPECT_FALSE( pProfiler->isEnabled() );
+    SW_EXPECT_FALSE( pProfiler->getTimeline().isRecording() );
+
+    sw::FrameProfilerEnableRequest windowRequest;
+    windowRequest.set( *pProfiler, true );
+    pProfiler->getTimeline().setRecording( true ); // 창이 켠 기록
+    launch.getCommandRequests().setTimelineRecording( true );
+    launch.resetToolState();
+    SW_EXPECT_TRUE( pProfiler->isEnabled() );
+    SW_EXPECT_TRUE( pProfiler->getTimeline().isRecording() );
+    launch.getCommandRequests().setTimelineRecording( false ); // `profile.trace off` 는 누가 켰든 끈다
+    SW_EXPECT_FALSE( pProfiler->getTimeline().isRecording() );
+    windowRequest.set( *pProfiler, false );
+    SW_EXPECT_FALSE( pProfiler->isEnabled() );
 }
 
 /**
@@ -557,7 +604,9 @@ SW_TEST_CASE( ProfilerTraceExportTest, CommandRecordingUsesTheProcessName )
     SW_REQUIRE_TRUE( sw::DevCommandRegistrySubsystemTestAccess::run( *pTrace, { "record", "3600", path.str() } ).has_value() );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     profiler.getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );
-    SW_REQUIRE_TRUE( sw::ProfilerTraceFile::finishRecording( profiler ) );
+    sw::ProfilerLaunchSubsystem* const pLaunch = sw::engine::EngineScopeUtil::findSubsystem<sw::ProfilerLaunchSubsystem>();
+    SW_REQUIRE_NOT_NULL( pLaunch );
+    SW_REQUIRE_TRUE( pLaunch->getTraceRecorder().finishRecording() );
 
     sw::string json;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );

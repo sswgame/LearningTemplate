@@ -439,7 +439,7 @@ namespace sw
         if ( inputs._pFrameProfiler != nullptr )
         {
             // 타임라인 기록이 켜져 있었으면 최근 프레임의 시간축을 같이 담는다(꺼져 있으면 조용히 건너뛴다).
-            const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1, directory.join( kTraceFileName ), ProfilerTraceFile::getProcessName() );
+            const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1, directory.join( kTraceFileName ), ProfilerTraceMeta::makeCurrent( ProfilerTraceFile::getProcessName() ) );
             if ( saved.has_value() )
                 SW_LOG_INFO_ID( "BugReport.BugreportTimelineTraceSaved", "bugreport: timeline trace saved (%#)", *saved );
         }

@@ -23,7 +23,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
-#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
+#include "Dev/Tools/Profiling/TraceRecorder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
@@ -133,8 +133,9 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_profileReportPath, "", "측정 창의 보고를 이 경로에 JSON 으로 저장 (비면 끄기)" );
 
-    FrameProfileSessionSubsystem::FrameProfileSessionSubsystem( IEngineRenderer* pEngineRenderer )
+    FrameProfileSessionSubsystem::FrameProfileSessionSubsystem( IEngineRenderer* pEngineRenderer, TraceRecorder& traceRecorder )
         : _pEngineRenderer{ pEngineRenderer }
+        , _traceRecorder{ traceRecorder }
         , _frameTarget{ 0 }
         , _secondsTarget{ 0 }
         , _window{}
@@ -213,7 +214,7 @@ namespace sw
                             _frameTarget );
             if ( gv_profileTracePath.get().empty() == false )
             {
-                const DevCommandResult started  = ProfilerTraceFile::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), ProfilerTraceFile::getProcessName(), 0 );
+                const DevCommandResult started  = _traceRecorder.startRecording( Duration::zero(), gv_profileTracePath.getPath(), 0 );
                 _window._bTraceRecordingStarted = started.has_value();
                 if ( started.has_value() == false )
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
@@ -275,7 +276,7 @@ namespace sw
     {
         // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
         if ( _window._bTraceRecordingStarted )
-            (void)ProfilerTraceFile::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
+            (void)_traceRecorder.finishRecording(); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
         _profilerRequest.set( profiler, false );
         MemoryProfiler* const pMemory = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( _window._bAllocationTrackingStarted && pMemory != nullptr )

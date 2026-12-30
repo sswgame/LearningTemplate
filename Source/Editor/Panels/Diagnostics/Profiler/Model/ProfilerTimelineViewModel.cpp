@@ -202,7 +202,7 @@ namespace sw::editor
 
     void ProfilerTimelineViewModel::saveTrace() const
     {
-        const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( getFrameProfiler(), _frameCount, {}, "Editor" );
+        const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( getFrameProfiler(), _frameCount, {}, ProfilerTraceMeta::makeCurrent( "Editor" ) );
         if ( saved.has_value() )
             SW_LOG_INFO_ID( "Profiler.TimelineTrace", "Timeline trace: %#", *saved );
         else

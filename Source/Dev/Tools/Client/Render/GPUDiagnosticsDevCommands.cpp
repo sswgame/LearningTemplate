@@ -1,7 +1,7 @@
 /**
  * @file GPUDiagnosticsDevCommands.cpp
  * @brief GPU 진단 개발 명령입니다. `gpu.inspect x y [첨부] | off`(픽셀 검사 · 셰이더 출력 선택), `gpu.thread n` · `gpu.vertex n` · `gpu.primitive n`(컴퓨트 스레드 · 정점 · 프리미티브 선택), `gpu.rhicontract`(RHI 계약 검사, `RHIContractCheck`), `gpu.timings [on|off]`(패스별 GPU 시간 줄).
- * @details 언리얼 `r.ShaderPrint` 커서 · `stat gpu`, RenderDoc 픽셀 기록과 같은 자리다. 상태는 엔진 서브시스템(`GPUPixelInspectorSubsystem` · `FrameProfilerSubsystem`)이 들고, 이 파일은 명령 줄만 푼다.
+ * @details 언리얼 `r.ShaderPrint` 커서 · `stat gpu`, RenderDoc 픽셀 기록과 같은 자리다. 상태는 서브시스템(`GPUPixelInspectorSubsystem` · `ProfilerLaunchSubsystem`)이 들고, 이 파일은 명령 줄만 푼다.
  *          셰이더 출력(`SW_GPU_PRINT_TEXT`)은 `-gv_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
  *          우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리하는 검사 셋은 `RenderDebugChecks.cpp` 다.
  */
@@ -15,6 +15,7 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
+#include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -117,20 +118,21 @@ namespace sw
 
             static DevCommandResult runTimings( const vector<string>& listArgument )
             {
-                FrameProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>();
-                if ( pProfiler == nullptr )
-                    return DevCommandFailure::make( "no frame profiler in this process" );
+                ProfilerLaunchSubsystem* const pLaunch = engine::EngineScopeUtil::findSubsystem<ProfilerLaunchSubsystem>();
+                if ( pLaunch == nullptr )
+                    return DevCommandFailure::make( "no profiler launch subsystem in this process" );
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;
                     if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bOn ) == false )
                         return DevCommandFailure::invalidArguments();
-                    pProfiler->getCommandRequests()._gpuTimings.set( bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
+                    pLaunch->getCommandRequests().setGPUTimings( bOn );
                     return DevCommandReply::ok( bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off" );
                 }
-                if ( pProfiler->isEnabled() == false )
+                const FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
+                if ( profiler.isEnabled() == false )
                     return DevCommandFailure::make( "the profiler is off - run gpu.timings on first" );
-                const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
+                const vector<GPUTimingRow> listRow = GPUTimingRow::collect( profiler );
                 for ( const GPUTimingRow& row : listRow )
                 {
                     SW_LOG_INFO_ID( "GPUTiming.Pass", "GPU %# ms %#", row._milliseconds, row._name.c_str() );
