@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Gameplay/Behavior/AttributeName.h"
@@ -55,14 +56,86 @@ namespace sw
         string _from{}; ///< `Target` 이면 맞는 쪽을 읽는다(그 밖은 쏜 쪽)
     };
 
-    /** @brief 클래스 이름 하나를 받는 원소(`<Execution class>` · `<AttributeSet class>`)의 칸입니다. 실행 클래스의 인자는 그 클래스가 읽는다. */
+    /** @brief 실행 계산(`<Execution class …>`)의 칸입니다. `class` 밖의 속성은 그 클래스의 인자이고 클래스가 제 형식으로 읽는다. */
     REFLECT()
-    struct AbilityClassParams
+    struct AbilityExecutionParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _class{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listArgument{};
+    };
+
+    /** @brief `<AbilityEffect>` 의 칸입니다. 머리 속성에 자식 원소 줄을 더합니다. */
+    REFLECT()
+    struct AbilityEffectFileParams : public AbilityEffectParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Modifier" )
+        vector<AbilityModifierParams> _listModifier{};
+        PROPERTY( XMLForm = Repeated, Name = "Execution" )
+        vector<AbilityExecutionParams> _listExecution{};
+        PROPERTY( XMLForm = Repeated, Name = "AssetTag" )
+        vector<AbilityTagParams> _listAssetTag{};
+        PROPERTY( XMLForm = Repeated, Name = "GrantedTag" )
+        vector<AbilityTagParams> _listGrantedTag{};
+        PROPERTY( XMLForm = Repeated, Name = "RequiredTag" )
+        vector<AbilityTagParams> _listRequiredTag{};
+        PROPERTY( XMLForm = Repeated, Name = "BlockedTag" )
+        vector<AbilityTagParams> _listBlockedTag{};
+        PROPERTY( XMLForm = Repeated, Name = "RemoveEffectsWithTag" )
+        vector<AbilityTagParams> _listRemoveTag{};
+        PROPERTY( XMLForm = Repeated, Name = "Cue" )
+        vector<AbilityTagParams> _listCue{};
+        PROPERTY( XMLForm = Repeated, Name = "OngoingRequiredTag" )
+        vector<AbilityTagParams> _listOngoingRequiredTag{};
+        PROPERTY( XMLForm = Repeated, Name = "GrantAbility" )
+        vector<AbilityIDParams> _listGrant{};
+    };
+
+    /** @brief `<Ability>` 의 칸입니다. 머리 속성에 태그 줄과 `<Param>` 줄을 더합니다. */
+    REFLECT()
+    struct AbilityFileParams : public AbilityParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "AbilityTag" )
+        vector<AbilityTagParams> _listAbilityTag{};
+        PROPERTY( XMLForm = Repeated, Name = "CancelTag" )
+        vector<AbilityTagParams> _listCancelTag{};
+        PROPERTY( XMLForm = Repeated, Name = "BlockTag" )
+        vector<AbilityTagParams> _listBlockTag{};
+        PROPERTY( XMLForm = Repeated, Name = "OwnedTag" )
+        vector<AbilityTagParams> _listOwnedTag{};
+        PROPERTY( XMLForm = Repeated, Name = "RequiredTag" )
+        vector<AbilityTagParams> _listRequiredTag{};
+        PROPERTY( XMLForm = Repeated, Name = "BlockedTag" )
+        vector<AbilityTagParams> _listBlockedTag{};
+        PROPERTY( XMLForm = Repeated, Name = "TriggerTag" )
+        vector<AbilityTagParams> _listTriggerTag{};
+        PROPERTY( XMLForm = Repeated, Name = "OwnedTagTrigger" )
+        vector<AbilityTagParams> _listOwnedTagTrigger{};
+        PROPERTY( XMLForm = Repeated, Name = "Param" )
+        vector<AbilityParamEntryParams> _listParam{};
+    };
+
+    /** @brief `<AbilitySet>` 의 칸입니다. */
+    REFLECT()
+    struct AbilitySetFileParams : public AbilityIDParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "AttributeSet" )
+        vector<AbilitySetAttributeSetEntry> _listAttributeSet{};
+        PROPERTY( XMLForm = Repeated, Name = "Ability" )
+        vector<AbilitySetAbilityEntry> _listAbility{};
+        PROPERTY( XMLForm = Repeated, Name = "Effect" )
+        vector<AbilitySetEffectEntry> _listEffect{};
+        PROPERTY( XMLForm = Repeated, Name = "Tag" )
+        vector<AbilityTagParams> _listTag{};
     };
 
     /** @brief 피해 실행(`<Execution class="Damage" setByCaller attackPowerCoefficient base/>`)의 인자입니다. 셋 다 필수다. */
@@ -71,8 +144,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _class{};
         PROPERTY( Required )
         hashed_string _setByCaller{};
         PROPERTY( Required )
@@ -87,42 +158,36 @@ namespace sw
         {
             static constexpr uint32 kMaxLevelTableCount = 256; ///< 레벨 표(`table`)의 칸 수 상한
 
-            /** @brief `<X tag="A.B"/>` 자식들을 컨테이너에 추가합니다. 태그 속성이 비어 있는 노드는 건너뜁니다. */
-            static void readTagChildren( const XMLNode& parent, const utf8* pChildName, TagContainer& outTags, ValidationContext& context )
+            /** @brief `<X tag="A.B"/>` 줄 @p pList 를 컨테이너에 추가합니다. 태그 속성이 비어 있는 줄은 건너뜁니다. */
+            template <typename TFile>
+            static void addTags( const TFile& file, vector<AbilityTagParams> TFile::* pList, TagContainer& outTags, ValidationContext& context )
             {
-                for ( const XMLNode child : parent.children( pChildName ) )
+                for ( const AbilityTagParams& params : file.*pList )
                 {
-                    auto [params, bParamsRead] = XMLFields::readProperties<AbilityTagParams>( child, context );
-                    if ( bParamsRead == false || params._tag.empty() )
+                    if ( params._tag.empty() )
                         continue;
                     const optional<TagID> tag = TagRegistry::find( params._tag );
                     if ( tag.has_value() == false )
                     {
-                        context.addError( "AbilityCatalog.TagUndeclared", "<%# tag=\"%#\"> is not declared in the tag tables (*.tags.xml)", pChildName, params._tag.c_str() );
+                        context.addError( "AbilityCatalog.TagUndeclared", "<%# tag=\"%#\"> is not declared in the tag tables (*.tags.xml)", XMLFields::getFieldAttributeName( pList ).c_str(), params._tag.c_str() );
                         continue;
                     }
                     outTags.addTag( *tag );
                 }
             }
 
-            /** @brief 이펙트의 태그 자식과 `<GrantAbility>` 를 읽고 즉시 이펙트에 줄 동안 항목이 없는지 확인합니다. 어긋나면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readEffectTagsAndGrants( const XMLNode& node, const utf8* pID, ValidationContext& context, AbilityEffectDef& outDef )
+            /** @brief 이펙트의 태그 줄과 `<GrantAbility>` 줄을 옮기고 즉시 이펙트에 줄 동안 항목이 없는지 확인합니다. 어긋나면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool addEffectTagsAndGrants( const AbilityEffectFileParams& file, ValidationContext& context, AbilityEffectDef& outDef )
             {
-                readTagChildren( node, "AssetTag", outDef._assetTags, context );
-                readTagChildren( node, "GrantedTag", outDef._grantedTags, context );
-                readTagChildren( node, "RequiredTag", outDef._applicationRequiredTags, context );
-                readTagChildren( node, "BlockedTag", outDef._applicationBlockedTags, context );
-                readTagChildren( node, "RemoveEffectsWithTag", outDef._removeEffectsWithTags, context );
-                readTagChildren( node, "Cue", outDef._cueTags, context );
-                readTagChildren( node, "OngoingRequiredTag", outDef._ongoingRequiredTags, context );
-                for ( const XMLNode grantNode : node.children( "GrantAbility" ) )
+                addTags( file, &AbilityEffectFileParams::_listAssetTag, outDef._assetTags, context );
+                addTags( file, &AbilityEffectFileParams::_listGrantedTag, outDef._grantedTags, context );
+                addTags( file, &AbilityEffectFileParams::_listRequiredTag, outDef._applicationRequiredTags, context );
+                addTags( file, &AbilityEffectFileParams::_listBlockedTag, outDef._applicationBlockedTags, context );
+                addTags( file, &AbilityEffectFileParams::_listRemoveTag, outDef._removeEffectsWithTags, context );
+                addTags( file, &AbilityEffectFileParams::_listCue, outDef._cueTags, context );
+                addTags( file, &AbilityEffectFileParams::_listOngoingRequiredTag, outDef._ongoingRequiredTags, context );
+                for ( const AbilityIDParams& grant : file._listGrant )
                 {
-                    auto [grant, bGrantRead] = XMLFields::readProperties<AbilityIDParams>( grantNode, context );
-                    if ( bGrantRead == false )
-                    {
-                        context.addError( "AbilityCatalog.EffectGrantAbilityWithoutId", "effect '%#' has a <GrantAbility> without an id - skipped", pID );
-                        return false;
-                    }
                     outDef._listGrantedAbility.push_back( grant._id );
                 }
                 // 즉시 이펙트는 걸려 있지 않으므로 줄 동안이 없다 — 적은 것을 조용히 버리지 않고 오류로 둔다.
@@ -130,22 +195,15 @@ namespace sw
                                                  ( outDef._listGrantedAbility.empty() == false || outDef._ongoingRequiredTags.getTagCount() > 0 );
                 if ( bInstantWithLasting )
                 {
-                    context.addError( "AbilityCatalog.EffectInstantButGrantAbility", "effect '%#' is Instant but has <GrantAbility> or <OngoingRequiredTag> - skipped", pID );
+                    context.addError( "AbilityCatalog.EffectInstantButGrantAbility", "effect '%#' is Instant but has <GrantAbility> or <OngoingRequiredTag> - skipped", file._id.c_str() );
                     return false;
                 }
                 return true;
             }
 
-            /** @brief `<Modifier>` 하나를 읽습니다. 어트리뷰트가 없거나 열거형 이름을 알 수 없으면 경고를 남기고 false 를 반환합니다. */
-            [[nodiscard]] static bool readModifier( const XMLNode& node, const utf8* pEffectID, ValidationContext& context, AbilityEffectModifier& outModifier )
+            /** @brief `<Modifier>` 줄 하나를 옮깁니다(칸 · 열거 이름은 `AbilityModifierParams` 의 PROPERTY 가 이미 보았다). 어긋나면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool tryMakeModifier( const AbilityModifierParams& params, const utf8* pEffectID, ValidationContext& context, AbilityEffectModifier& outModifier )
             {
-                // 칸 · 열거 이름은 AbilityModifierParams 의 PROPERTY 가 본다. 깨진 칸은 그 모디파이어를 넣지 않는 오류다.
-                auto [params, bParamsRead] = XMLFields::readProperties<AbilityModifierParams>( node, context );
-                if ( bParamsRead == false )
-                {
-                    context.addError( "AbilityCatalog.EffectModifierInvalidParams", "effect '%#' has a <Modifier> with invalid fields - skipped", pEffectID );
-                    return false;
-                }
                 outModifier._attribute                    = params._attribute;
                 outModifier._op                           = params._op;
                 outModifier._magnitudeSource              = params._source;
@@ -163,7 +221,7 @@ namespace sw
                                       static_cast<uint32>( params._listTableValue.size() ), kMaxLevelTableCount );
                     return false;
                 }
-                outModifier._scalableMagnitude._listValue = std::move( params._listTableValue );
+                outModifier._scalableMagnitude._listValue = params._listTableValue;
 
                 // 빠진 칸 · 모르는 값은 그 모디파이어만 빼고 이펙트를 남기지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다.
                 const bool bUnknownFrom = params._from.empty() == false && StringUtil::equals( params._from, "Target" ) == false && StringUtil::equals( params._from, "Source" ) == false;
@@ -188,13 +246,10 @@ namespace sw
                 return true;
             }
 
-            /** @brief 노드의 매개변수로 "Damage" 실행 계산을 만듭니다. 세 매개변수는 필수이고, 빠지거나 깨졌으면 오류를 남기고 nullptr 입니다. */
-            static shared_ptr<const IAbilityEffectExecution> createDamageExecution( const XMLNode& node )
+            /** @brief `<Execution class="Damage">` 의 인자로 "Damage" 실행 계산을 만듭니다. 세 인자는 필수이고, 빠지거나 깨졌으면 오류를 남기고 nullptr 입니다. */
+            static shared_ptr<const IAbilityEffectExecution> createDamageExecution( const vector<NamedText>& listArgument, ValidationContext& context )
             {
-                // 실행 계산 팩토리는 등록 줄에 든 함수(`ExecutionFactoryFunction`)라 문서의 문맥을 받지 못한다 — 이 읽기의 판정을 여기서 낸다.
-                ValidationContext context( "AbilityCatalog" );
-                auto [params, bRead] = XMLFields::readProperties<DamageExecutionParams>( node, context ); // 세 인자 모두 필수
-                (void)context.report();
+                auto [params, bRead] = XMLFields::readNamedValues<DamageExecutionParams>( "Execution", listArgument, context ); // 세 인자 모두 필수
                 if ( bRead == false )
                     return nullptr;
                 shared_ptr<DamageExecution> pExecution = make_shared<DamageExecution>();
@@ -389,7 +444,7 @@ namespace sw
     bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const
     {
         // 칸 · 열거 이름 · 범위(주기 >= 0 · 겹침 상한 >= 1)는 AbilityEffectParams 의 PROPERTY 가 본다. 깨진 칸은 그 이펙트를 넣지 않는 오류다(자르지 않는다).
-        auto [params, bParamsRead] = XMLFields::readProperties<AbilityEffectParams>( node, context );
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilityEffectFileParams>( node, context );
         if ( bParamsRead == false )
         {
             context.addError( "AbilityCatalog.EffectInvalidFieldsSkipped", "<AbilityEffect id=\"%#\"> has invalid fields - skipped", params._id.c_str() );
@@ -419,41 +474,32 @@ namespace sw
         if ( bDurationWithoutLength )
             context.addWarning( "AbilityCatalog.EffectHasDurationButSeconds", "effect '%#' is HasDuration but 'seconds' is not positive - it expires on the next update", pID );
 
-        for ( const XMLNode modifierNode : node.children( "Modifier" ) )
+        for ( const AbilityModifierParams& modifierParams : params._listModifier )
         {
             AbilityEffectModifier modifier;
-            if ( AbilityCatalogInternal::readModifier( modifierNode, pID, context, modifier ) == false )
+            if ( AbilityCatalogInternal::tryMakeModifier( modifierParams, pID, context, modifier ) == false )
                 return false;
             outDef._listModifier.push_back( modifier );
         }
 
-        for ( const XMLNode executionNode : node.children( "Execution" ) )
+        for ( const AbilityExecutionParams& execution : params._listExecution )
         {
-            // 인자는 실행 클래스가 제 스키마로 읽는다 — 여기서는 클래스 이름만 본다.
-            const auto [execution, bExecutionRead] = XMLFields::readProperties<AbilityClassParams>( executionNode, context, []( const utf8* )
-            { return true; } );
-            const hashed_string className          = execution._class;
-            if ( bExecutionRead == false )
-            {
-                context.addError( "AbilityCatalog.EffectExecutionWithoutClass", "effect '%#' has an <Execution> without a class - skipped", pID );
-                return false;
-            }
-            const AbilityExecutionEntry* const pEntry = AbilityExecutionRegistry::find( className.view() );
+            const AbilityExecutionEntry* const pEntry = AbilityExecutionRegistry::find( execution._class.view() );
             if ( pEntry == nullptr )
             {
-                context.addError( "AbilityCatalog.EffectUsesExecutionClass", "이펙트 '%#' 의 실행 클래스 '%#' 가 등록되지 않았다 - 이펙트를 건너뛴다", pID, className.c_str() );
+                context.addError( "AbilityCatalog.EffectUsesExecutionClass", "이펙트 '%#' 의 실행 클래스 '%#' 가 등록되지 않았다 - 이펙트를 건너뛴다", pID, execution._class.c_str() );
                 return false;
             }
-            shared_ptr<const IAbilityEffectExecution> pExecution = pEntry->_pCreate( executionNode );
+            shared_ptr<const IAbilityEffectExecution> pExecution = pEntry->_pCreate( execution._listArgument, context );
             if ( pExecution == nullptr )
             {
-                context.addError( "AbilityCatalog.EffectExecutionClassInvalid", "effect '%#' has an <Execution class=\"%#\"> with invalid parameters - skipped", pID, className.c_str() );
+                context.addError( "AbilityCatalog.EffectExecutionClassInvalid", "effect '%#' has an <Execution class=\"%#\"> with invalid parameters - skipped", pID, execution._class.c_str() );
                 return false;
             }
             outDef._listExecution.push_back( std::move( pExecution ) );
         }
 
-        return AbilityCatalogInternal::readEffectTagsAndGrants( node, pID, context, outDef );
+        return AbilityCatalogInternal::addEffectTagsAndGrants( params, context, outDef );
     }
 
     bool AbilityCatalog::readCue( const XMLNode& node, ValidationContext& context, AbilityCueDef& outDef )
@@ -497,10 +543,10 @@ namespace sw
 
     bool AbilityCatalog::readAbility( const XMLNode& node, ValidationContext& context, AbilityDef& outDef ) const
     {
-        auto [params, bParamsRead] = XMLFields::readProperties<AbilityParams>( node, context ); // id · 클래스 필수
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilityFileParams>( node, context ); // id · 클래스 필수
         if ( bParamsRead == false )
         {
-            context.addWarning( "AbilityCatalog.AbilityInvalidHeadSkipped", "<Ability id=\"%#\"> has an invalid head (id, class) - skipped", params._id.c_str() );
+            context.addError( "AbilityCatalog.AbilityInvalidFieldsSkipped", "<Ability id=\"%#\"> has invalid fields - skipped", params._id.c_str() );
             return false;
         }
         const utf8* const pID = params._id.c_str();
@@ -526,23 +572,17 @@ namespace sw
             bValid = false;
         }
 
-        AbilityCatalogInternal::readTagChildren( node, "AbilityTag", outDef._abilityTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "CancelTag", outDef._cancelAbilitiesWithTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "BlockTag", outDef._blockAbilitiesWithTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "OwnedTag", outDef._activationOwnedTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "RequiredTag", outDef._activationRequiredTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "BlockedTag", outDef._activationBlockedTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "TriggerTag", outDef._triggerEventTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "OwnedTagTrigger", outDef._ownedTagTriggerTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listAbilityTag, outDef._abilityTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listCancelTag, outDef._cancelAbilitiesWithTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listBlockTag, outDef._blockAbilitiesWithTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listOwnedTag, outDef._activationOwnedTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listRequiredTag, outDef._activationRequiredTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listBlockedTag, outDef._activationBlockedTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listTriggerTag, outDef._triggerEventTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilityFileParams::_listOwnedTagTrigger, outDef._ownedTagTriggerTags, context );
 
-        for ( const XMLNode paramNode : node.children( "Param" ) )
+        for ( const AbilityParamEntryParams& param : params._listParam )
         {
-            auto [param, bParamRead] = XMLFields::readProperties<AbilityParamEntryParams>( paramNode, context );
-            if ( bParamRead == false )
-            {
-                bValid = false; // 이름 없는 · 깨진 매개변수를 조용히 건너뛰지 않는다
-                continue;
-            }
             if ( param._text.has_value() )
             {
                 outDef._mapNameParameter.insert_or_assign( param._name, *param._text );
@@ -564,35 +604,20 @@ namespace sw
 
     bool AbilityCatalog::readAbilitySet( const XMLNode& node, ValidationContext& context, AbilitySetDef& outDef ) const
     {
-        auto [head, bHeadRead] = XMLFields::readProperties<AbilityIDParams>( node, context );
-        if ( bHeadRead == false )
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilitySetFileParams>( node, context ); // 줄의 id 필수 · 레벨 >= 1 · 입력 >= -1
+        if ( bParamsRead == false )
         {
-            context.addWarning( "AbilityCatalog.AbilitySetWithoutIdSkipped", "<AbilitySet> without an id - skipped" );
+            context.addError( "AbilityCatalog.AbilitySetInvalidFieldsSkipped", "<AbilitySet id=\"%#\"> has invalid fields - skipped", params._id.c_str() );
             return false;
         }
-        const utf8* const pID = head._id.c_str();
-        outDef._id            = head._id;
+        const utf8* const pID = params._id.c_str();
+        outDef._id            = params._id;
 
-        for ( const XMLNode setNode : node.children( "AttributeSet" ) )
+        for ( const AbilitySetAttributeSetEntry& setEntry : params._listAttributeSet )
         {
-            AbilitySetAttributeSetEntry setEntry;
-            auto [setProperties, bSetRead] = XMLFields::readProperties<AbilityClassParams>( setNode, context );
-            setEntry._className            = setProperties._class;
-            if ( bSetRead == false )
+            // 범위는 적은 쪽만 막는다 — 적지 않은 쪽은 빈 값이라 "제한 없음" 이다.
+            for ( const AbilitySetAttributeEntry& attributeEntry : setEntry._listAttribute )
             {
-                context.addError( "AbilityCatalog.AbilitySetAttributeSetWithout", "ability set '%#' has an <AttributeSet> without a class - skipped", pID );
-                return false;
-            }
-
-            for ( const XMLNode attributeNode : setNode.children( "Attribute" ) )
-            {
-                // 범위는 적은 쪽만 막는다 — 적지 않은 쪽은 빈 값이라 "제한 없음" 이다.
-                auto [attributeEntry, bAttributeEntryRead] = XMLFields::readProperties<AbilitySetAttributeEntry>( attributeNode, context );
-                if ( bAttributeEntryRead == false )
-                {
-                    context.addError( "AbilityCatalog.AbilitySetAttributeInvalid", "ability set '%#' has an <Attribute> with invalid fields - skipped", pID );
-                    return false;
-                }
                 // 뒤바뀐 범위를 조용히 맞바꾸지 않는다 — 적은 사람이 어느 끝을 틀렸는지 코드가 알 수 없다.
                 const bool bRangeInverted = attributeEntry._minValue.has_value() && attributeEntry._maxValue.has_value() && *attributeEntry._minValue > *attributeEntry._maxValue;
                 if ( bRangeInverted )
@@ -601,34 +626,13 @@ namespace sw
                                       *attributeEntry._maxValue );
                     return false;
                 }
-                setEntry._listAttribute.push_back( attributeEntry );
             }
-            outDef._listAttributeSet.push_back( std::move( setEntry ) );
         }
+        outDef._listAttributeSet = std::move( params._listAttributeSet );
+        outDef._listAbility      = std::move( params._listAbility );
+        outDef._listEffect       = std::move( params._listEffect );
 
-        for ( const XMLNode abilityNode : node.children( "Ability" ) )
-        {
-            auto [abilityEntry, bAbilityEntryRead] = XMLFields::readProperties<AbilitySetAbilityEntry>( abilityNode, context ); // id 필수 · 레벨 >= 1 · 입력 >= -1
-            if ( bAbilityEntryRead == false )
-            {
-                context.addError( "AbilityCatalog.AbilitySetGrantsAbility", "ability set '%#' has an <Ability> with invalid fields - skipped", pID );
-                return false;
-            }
-            outDef._listAbility.push_back( abilityEntry );
-        }
-
-        for ( const XMLNode effectNode : node.children( "Effect" ) )
-        {
-            auto [effectEntry, bEffectEntryRead] = XMLFields::readProperties<AbilitySetEffectEntry>( effectNode, context ); // id 필수 · 레벨 >= 1
-            if ( bEffectEntryRead == false )
-            {
-                context.addError( "AbilityCatalog.AbilitySetAppliesEffect", "ability set '%#' has an <Effect> with invalid fields - skipped", pID );
-                return false;
-            }
-            outDef._listEffect.push_back( effectEntry );
-        }
-
-        AbilityCatalogInternal::readTagChildren( node, "Tag", outDef._looseTags, context );
+        AbilityCatalogInternal::addTags( params, &AbilitySetFileParams::_listTag, outDef._looseTags, context );
         return true;
     }
 

@@ -41,9 +41,19 @@ namespace sw
         int32 _extraHitPenalty{ 1 }; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };
 
-    /** @brief `<Honor>` 의 값 범위(최소 · 최대 · 시작)입니다. 시작은 범위 안이어야 합니다. */
+    /** @brief `<Honor><Tier>` 하나입니다 — 효과(`WesternHonorTierDef`)에 시작하는 명예 값을 더합니다. */
     REFLECT()
-    struct WesternHonorRangeDef
+    struct WesternHonorTierParams : public WesternHonorTierDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        int32 _min{ 0 }; ///< 이 단계가 시작하는 명예 값
+    };
+
+    /** @brief `<Honor>` 의 칸입니다. 값 범위(최소 · 최대 · 시작, 시작은 범위 안)와 자식 `<Tier>` · `<Action>` 입니다. */
+    REFLECT()
+    struct WesternHonorParams
     {
         REFLECT_BODY();
 
@@ -53,16 +63,10 @@ namespace sw
         int32 _max{ 1000 };
         PROPERTY( Min = "_min", Max = "_max" )
         int32 _start{ 0 };
-    };
-
-    /** @brief `<Honor><Tier>` 하나의 경계입니다(효과는 `WesternHonorTierDef`). */
-    REFLECT()
-    struct WesternHonorTierBoundDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        int32 _min{ 0 }; ///< 이 단계가 시작하는 명예 값
+        PROPERTY( XMLForm = Repeated, Name = "Tier" )
+        vector<WesternHonorTierParams> _listTier{};
+        PROPERTY( XMLForm = Repeated, Name = "Action" )
+        vector<WesternHonorActionDef> _listAction{};
     };
 
     namespace
@@ -226,42 +230,30 @@ namespace sw
 
     bool WesternCatalog::loadHonor( const XMLNode& node, ValidationContext& context )
     {
-        auto [range, bRangeRead] = XMLFields::readProperties<WesternHonorRangeDef>( node, context );
-        if ( bRangeRead == false )
+        auto [honor, bRead] = XMLFields::readProperties<WesternHonorParams>( node, context );
+        if ( bRead == false )
             return false; // 깨진 범위로 세력을 만들면 값을 뒤집힌 범위로 자른다
         bool       bValid = true;
         FactionDef faction;
         faction._id         = hashed_string( kHonorFactionID );
         faction._name       = "Honor";
-        faction._minValue   = range._min;
-        faction._maxValue   = range._max;
-        faction._startValue = range._start;
+        faction._minValue   = honor._min;
+        faction._maxValue   = honor._max;
+        faction._startValue = honor._start;
         _listHonorTier.clear();
-        for ( const XMLNode child : node.children( "Tier" ) )
+        for ( const WesternHonorTierParams& params : honor._listTier )
         {
-            // 한 원소가 두 스키마(경계와 효과)로 읽힌다 — 서로의 칸은 손으로 읽는 칸으로 넘긴다.
-            auto [bound, bBound]   = XMLFields::readProperties<WesternHonorTierBoundDef>( child, context, &XMLFields::isFieldName<WesternHonorTierDef> );
-            auto [effect, bEffect] = XMLFields::readProperties<WesternHonorTierDef>( child, context, &XMLFields::isFieldName<WesternHonorTierBoundDef> );
-            if ( bBound == false || bEffect == false )
-            {
-                bValid = false;
-                continue;
-            }
             ReputationTier tier;
-            tier._name     = effect._name;
-            tier._minValue = bound._min;
+            tier._name     = params._name;
+            tier._minValue = params._min;
             faction._listTier.push_back( tier );
-            _listHonorTier.push_back( effect );
+            _listHonorTier.push_back( static_cast<const WesternHonorTierDef&>( params ) );
         }
         VectorUtil::sort<SortStability::Stable>( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
         { return *lhs._minValue < *rhs._minValue; } );
-        for ( const XMLNode child : node.children( "Action" ) )
+        for ( const WesternHonorActionDef& action : honor._listAction )
         {
-            auto [action, bActionRead] = XMLFields::readProperties<WesternHonorActionDef>( child, context );
-            if ( bActionRead )
-                bValid = GameDataXML::addUnique( action, context, _honorActionCatalog ) && bValid;
-            else
-                bValid = false;
+            bValid = GameDataXML::addUnique( action, context, _honorActionCatalog ) && bValid;
         }
         return GameDataXML::addUnique( faction, context, _honorReputation ) && bValid;
     }

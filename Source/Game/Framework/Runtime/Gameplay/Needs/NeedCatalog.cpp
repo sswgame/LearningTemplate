@@ -121,48 +121,6 @@ namespace sw
         auto [def, bRead] = XMLFields::readProperties<NeedDef>( node, context );
         if ( bRead == false )
             return false;
-        for ( const XMLNode child : node.children() )
-        {
-            if ( XMLNode::isSameName( child.getName(), "Stress" ) )
-            {
-                auto [stress, bStressRead] = XMLFields::readProperties<NeedStressDef>( child, context );
-                if ( bStressRead == false )
-                    return false;
-                def._listStress.push_back( stress );
-                continue;
-            }
-            if ( XMLNode::isSameName( child.getName(), "Stage" ) == false )
-            {
-                context.addError( "NeedCatalog.UnknownElement", "<Need id=\"%#\"> has the unknown element <%#>", def._id.c_str(), child.getName() );
-                return false;
-            }
-            auto [stage, bStageRead] = XMLFields::readProperties<NeedLevelDef>( child, context );
-            if ( bStageRead == false )
-                return false;
-            for ( const XMLNode entry : child.children() )
-            {
-                if ( XMLNode::isSameName( entry.getName(), "Modifier" ) )
-                {
-                    auto [modifier, bModifierRead] = XMLFields::readProperties<NeedModifierDef>( entry, context );
-                    if ( bModifierRead == false )
-                        return false;
-                    stage._listModifier.push_back( modifier );
-                }
-                else if ( XMLNode::isSameName( entry.getName(), "Drift" ) )
-                {
-                    auto [drift, bDriftRead] = XMLFields::readProperties<NeedDriftDef>( entry, context );
-                    if ( bDriftRead == false )
-                        return false;
-                    stage._listDrift.push_back( drift );
-                }
-                else
-                {
-                    context.addError( "NeedCatalog.UnknownElement", "<Stage id=\"%#\"> has the unknown element <%#>", stage._id.c_str(), entry.getName() );
-                    return false;
-                }
-            }
-            def._listStage.push_back( std::move( stage ) );
-        }
         const utf8* pProblem = findProblem( def );
         if ( pProblem != nullptr )
         {
@@ -178,18 +136,6 @@ namespace sw
         auto [def, bRead] = XMLFields::readProperties<NeedActionDef>( node, context );
         if ( bRead == false )
             return false;
-        for ( const XMLNode child : node.children() )
-        {
-            if ( XMLNode::isSameName( child.getName(), "Change" ) == false )
-            {
-                context.addError( "NeedCatalog.UnknownElement", "<Action id=\"%#\"> has the unknown element <%#>", def._id.c_str(), child.getName() );
-                return false;
-            }
-            auto [change, bChangeRead] = XMLFields::readProperties<NeedChangeDef>( child, context );
-            if ( bChangeRead == false )
-                return false;
-            def._listChange.push_back( change );
-        }
         const utf8* pProblem = findProblem( def );
         if ( pProblem != nullptr )
         {

@@ -39,7 +39,17 @@ namespace sw
         float3 _position{};
     };
 
-    /** @brief 상황 머리(`<Context name priority action>`)의 칸입니다. 바꿀 프리셋은 자식 `<Map from to>` 다. */
+    /** @brief `<Dolly>` 의 칸입니다. 경로 칸에 점 줄(`<Point>`)을 더합니다(읽은 뒤 `_listPoint` 로 옮긴다). */
+    REFLECT()
+    struct CameraDollyParams : public CameraDollyDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Point" )
+        vector<CameraDollyPointParams> _listPointRow{};
+    };
+
+    /** @brief 상황(`<Context name priority action>`)의 칸입니다. 바꿀 프리셋은 자식 `<Map from to>` 다. */
     REFLECT()
     struct CameraContextParams
     {
@@ -51,6 +61,8 @@ namespace sw
         int32 _priority{ 0 }; ///< 켜진 상황이 여럿이면 큰 쪽이 이긴다. 같으면 먼저 적은 쪽
         PROPERTY()
         hashed_string _action{}; ///< 비어 있지 않으면 이 입력 맵 액션을 누르고 있는 동안 상황이 켜진다(입력을 읽는 디렉터만)
+        PROPERTY( XMLForm = Repeated, Name = "Map" )
+        vector<CameraContextMap> _listMap{};
     };
 
     /** @brief `<Blend>` 줄의 스키마입니다. 블렌드 칸에 두 끝 프리셋 이름을 더한다(읽은 뒤 `CameraPresetCatalog::BlendRule` 로 옮긴다). */
@@ -160,24 +172,20 @@ namespace sw
             /** @brief 돌리 경로를 읽습니다. `<Point>` 의 `position` 은 필수이고 점은 둘 이상이어야 합니다. */
             [[nodiscard]] static bool readDolly( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
-                PropertyReadResult<CameraDollyDef> read  = XMLFields::readProperties<CameraDollyDef>( node, context );
-                CameraDollyDef&                    dolly = read._value;
-                if ( node.findChild( "Point" ).isValid() )
+                PropertyReadResult<CameraDollyParams> read  = XMLFields::readProperties<CameraDollyParams>( node, context );
+                CameraDollyParams&                    dolly = read._value;
+                if ( dolly._listPointRow.empty() == false )
                     dolly._listPoint.clear();
-                for ( const XMLNode pointNode : node.children( "Point" ) )
+                for ( const CameraDollyPointParams& point : dolly._listPointRow )
                 {
-                    auto [point, bPointRead] = XMLFields::readProperties<CameraDollyPointParams>( pointNode, context );
-                    if ( bPointRead )
-                        dolly._listPoint.push_back( point._position );
-                    else
-                        read._bValid = false;
+                    dolly._listPoint.push_back( point._position );
                 }
                 if ( dolly._listPoint.size() < 2 )
                 {
                     context.addError( "CameraPreset.DollyNeedsLeastTwo", "<Dolly> needs at least two <Point>" );
                     read._bValid = false;
                 }
-                inoutDef._dolly = std::move( read._value );
+                inoutDef._dolly = static_cast<CameraDollyDef&&>( dolly );
                 return read._bValid;
             }
 
@@ -480,24 +488,16 @@ namespace sw
             issues.addError( "CameraPreset.ContextDefinedTwice", "context '%#' is defined twice - skipped", head._name.c_str() );
             return false;
         }
+        if ( head._listMap.empty() )
+        {
+            issues.addError( "CameraPreset.ContextNeedsMaps", "context '%#' needs one or more <Map from to> - skipped", head._name.c_str() );
+            return false;
+        }
         ContextDef context;
         context._name     = head._name;
         context._action   = head._action;
         context._priority = head._priority;
-        bool bValid       = true;
-        for ( const XMLNode mapNode : node.children( "Map" ) )
-        {
-            auto [map, bMapRead] = XMLFields::readProperties<CameraContextMap>( mapNode, issues );
-            if ( bMapRead )
-                context._listMap.push_back( map );
-            else
-                bValid = false;
-        }
-        if ( bValid == false || context._listMap.empty() )
-        {
-            issues.addError( "CameraPreset.ContextNeedsMaps", "context '%#' needs one or more valid <Map from to> - skipped", head._name.c_str() );
-            return false;
-        }
+        context._listMap  = std::move( head._listMap );
         _listContext.push_back( std::move( context ) );
         return true;
     }

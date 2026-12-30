@@ -36,6 +36,7 @@
 namespace sw
 {
     class XMLNode;
+    struct NamedText;
 
     class AbilityCatalog;
 
@@ -43,8 +44,11 @@ namespace sw
     using AbilityFactoryFunction = unique_ptr<Ability> ( * )();
     /** @brief 어트리뷰트 세트 클래스 하나를 만드는 함수입니다(`AbilityClassRegistry::registerAttributeSetClass`). */
     using AttributeSetFactoryFunction = unique_ptr<AttributeSet> ( * )();
-    /** @brief XML `<Execution class="...">` 노드로 실행 계산을 만드는 함수입니다(`AbilityExecutionEntry`). */
-    using ExecutionFactoryFunction = shared_ptr<const IAbilityEffectExecution> ( * )( const XMLNode& node );
+    /**
+     * @brief XML `<Execution class="...">` 의 나머지 속성 @p listArgument 로 실행 계산을 만드는 함수입니다(`AbilityExecutionEntry`).
+     * @details 제 인자 구조체로 `XMLFields::readNamedValues` 를 읽고, 틀리면 @p context 에 오류를 남기고 nullptr 입니다.
+     */
+    using ExecutionFactoryFunction = shared_ptr<const IAbilityEffectExecution> ( * )( const vector<NamedText>& listArgument, ValidationContext& context );
 
     /**
      * @struct AbilityExecutionEntry
@@ -90,7 +94,7 @@ namespace sw
 
     /**
      * @brief 어빌리티 데이터(`<AbilityCatalog>`)의 원소마다 받는 칸입니다(파일 스키마 — 런타임 구조체로 옮기기 전의 글 그대로).
-     * @details 초기값은 런타임 구조체의 초기값을 그대로 가져온다(기본값의 정본은 하나). 태그 자식 · 매개변수 · 실행 클래스의 인자는 원소마다 따로 읽는다.
+     * @details 초기값은 런타임 구조체의 초기값을 그대로 가져온다(기본값의 정본은 하나). 태그 · 매개변수 · 실행 계산 같은 자식 줄은 `AbilityCatalog.cpp` 의 파일 형식이 더한다.
      */
     REFLECT()
     struct SW_GAME_API AbilityEffectParams
@@ -218,10 +222,15 @@ namespace sw
         optional<float32> _maxValue{}; ///< 비면 위로 막지 않는다
     };
 
-    /** @brief 세트가 붙일 어트리뷰트 세트 하나입니다. */
-    struct AbilitySetAttributeSetEntry
+    /** @brief 세트가 붙일 어트리뷰트 세트 하나입니다(`<AttributeSet class><Attribute/></AttributeSet>`). */
+    REFLECT()
+    struct SW_GAME_API AbilitySetAttributeSetEntry
     {
-        hashed_string                    _className{}; ///< `registerAttributeSetClass` 로 등록한 이름("Combat", "Generic")
+        REFLECT_BODY();
+
+        PROPERTY( Name = "class", Required )
+        hashed_string _className{}; ///< `registerAttributeSetClass` 로 등록한 이름("Combat", "Generic")
+        PROPERTY( XMLForm = Repeated, Name = "Attribute" )
         vector<AbilitySetAttributeEntry> _listAttribute{};
     };
 

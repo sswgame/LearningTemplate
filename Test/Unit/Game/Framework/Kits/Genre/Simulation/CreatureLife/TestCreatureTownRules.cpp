@@ -177,6 +177,29 @@ SW_TEST_CASE( CreatureTownRulesTest, AppearanceConditionIgnoresTheChanceRoll )
     SW_EXPECT_FALSE( pSprout->canAppearIn( sw::DayPhase::Day, "rain" ) );
 }
 
+/** @brief [CreatureTownRulesTest] 서식지의 `<Key>` · `<Row>` 줄이 행 우선 셀이 되고, 모르는 자식 줄은 파일째 거절한다 */
+SW_TEST_CASE( CreatureTownRulesTest, HabitatPatternRowsBecomeCells )
+{
+    sw::CreatureLifeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CreatureLifeCatalog>
+  <Habitat id="pond" name="Pond"><Key symbol="T" object="tree"/><Key symbol="e" object="empty"/><Row cells="T.e"/><Row cells="eeT"/></Habitat>
+</CreatureLifeCatalog>)",
+                                                   "CreatureTownRulesTest" ) );
+    const sw::HabitatDef* pHabitat = catalog.findHabitat( "pond" );
+    SW_REQUIRE_NOT_NULL( pHabitat );
+    SW_REQUIRE_EQUAL( 3, pHabitat->_topology._width );
+    SW_REQUIRE_EQUAL( 2, pHabitat->_topology._height );
+    SW_EXPECT_TRUE( pHabitat->getCell( 0, 0 )._object == sw::hashed_string( "tree" ) );
+    SW_EXPECT_TRUE( pHabitat->getCell( 1, 0 )._bAny != SW_FALSE );
+    SW_EXPECT_TRUE( pHabitat->getCell( 2, 0 )._object.empty() );
+    SW_EXPECT_TRUE( pHabitat->getCell( 2, 1 )._object == sw::hashed_string( "tree" ) );
+    SW_EXPECT_EQUAL( 5, pHabitat->countClaimedCells() );
+
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CreatureLifeCatalog><Habitat id="pond" name="Pond"><Row cells="."/><Kye symbol="T" object="tree"/></Habitat></CreatureLifeCatalog>)",
+                                                   "CreatureTownRulesTest" ) );
+}
+
 /** @brief [CreatureTownRulesTest] 산출물이 가방에 다 들어가지 않으면 능력을 쓰지 않는다. 예전에는 산출물이 사라지고 횟수 · 셀만 썼다. */
 SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
 {

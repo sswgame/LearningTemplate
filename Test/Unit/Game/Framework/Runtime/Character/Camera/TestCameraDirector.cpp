@@ -382,6 +382,29 @@ SW_TEST_CASE( CameraContextTest, OneUnknownPresetLineFailsTheLoad )
     SW_REQUIRE_NOT_NULL( catalog.findContext( hashed_string( "Aim" ) ) );
 }
 
+/** @brief [CameraContextTest] `<Dolly>` 의 `<Point>` 줄은 적은 순서대로 레일 점이 되고, 모르는 자식 줄은 파일째 거절합니다. */
+SW_TEST_CASE( CameraContextTest, DollyPointRowsBecomeTheRail )
+{
+    CameraPresetCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="rail"><View mode="Dolly"/><Dolly pathOffset="-2"><Point position="0,2,-10"/><Point position="10,3,-5"/></Dolly></Preset>
+</CameraPresetCatalog>)",
+                                                  "test.cameras.xml" ) );
+    const CameraPresetDef* const pPreset = catalog.find( hashed_string( "rail" ) );
+    SW_REQUIRE_NOT_NULL( pPreset );
+    SW_REQUIRE_TRUE( pPreset->_dolly._listPoint.size() == 2 );
+    SW_EXPECT_NEAR( -10.0f, pPreset->_dolly._listPoint[0]._z, MathUtil::kCoarseEpsilon );
+    SW_EXPECT_NEAR( 10.0f, pPreset->_dolly._listPoint[1]._x, MathUtil::kCoarseEpsilon );
+    SW_EXPECT_NEAR( -2.0f, pPreset->_dolly._pathOffset, MathUtil::kCoarseEpsilon );
+
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_LOG( "CameraPreset.PresetInvalidFieldsSkipped" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="rail"><View mode="Dolly"/><Dolly><Point position="0,0,0"/><Point position="1,0,0"/><Ponit position="2,0,0"/></Dolly></Preset>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+}
+
 /**
  * @brief [CameraDirectorTest] 결함: 대상의 순간이동을 앞보기가 속도로, 감쇠가 이동으로 읽어 문 · 리스폰 뒤 카메라가 두 자리 사이를 쓸고 갔다 — 운동을 지운 순간이동은 새 자리에서 컷으로 시작하고,
  *        속도를 잇는 순간이동은 감쇠로 따라가되 앞보기에 넣지 않는다

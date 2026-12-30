@@ -2,9 +2,16 @@
 // (참조 표 `engine/settings/data_catalog_references.xml`), 같은 종류 id 겹침은 XML 에서도 코드 추가 API 에서도 거절이다.
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/TagRegistry.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
@@ -180,6 +187,129 @@ SW_TEST_CASE( AbilityCatalogTest, InvertedAttributeRangeIsRejected )
     const expected<int32> added = AbilityCatalogTestAccess::addAbilitySet( catalog, codeSet ); // 코드로 더하는 길도 같은 규칙이다
     SW_REQUIRE_FALSE( added.has_value() );
     SW_EXPECT_TRUE( added.error().type() == Error::Type::InvalidArgument );
+}
+
+/** @brief [AbilityCatalogTest] 이펙트 · 어빌리티 · 세트의 자식 줄이 종류마다 제 칸에 들어갑니다. 실행 계산의 세 인자는 한 번 돌려 확인합니다. */
+SW_TEST_CASE( AbilityCatalogTest, EveryChildRowIsRead )
+{
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityEffect id="GE_Full" durationPolicy="Infinite">
+    <Modifier attribute="Health" op="Add" magnitude="2" perLevel="1" table="3,4"/>
+    <AssetTag tag="State.Burning"/>
+    <GrantedTag tag="Cooldown.Melee"/>
+    <RequiredTag tag="Ability.Skill.Heal"/>
+    <BlockedTag tag="Ability.Skill.Nova"/>
+    <RemoveEffectsWithTag tag="Ability.Skill.Fireball"/>
+    <Cue tag="AbilityCue.Hit.Fire"/>
+    <OngoingRequiredTag tag="Ability.Attack.Melee"/>
+    <GrantAbility id="GA_Full"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_Hit" durationPolicy="Instant"><Execution class="Damage" setByCaller="Raw" attackPowerCoefficient="0.5" base="3"/></AbilityEffect>
+  <Ability id="GA_Full" class="ApplyEffects" cooldown="GE_Full">
+    <AbilityTag tag="Ability.Skill.Fireball"/>
+    <CancelTag tag="Ability.Skill.Heal"/>
+    <BlockTag tag="Ability.Skill.Nova"/>
+    <OwnedTag tag="State.Burning"/>
+    <RequiredTag tag="Ability.Attack.Melee"/>
+    <BlockedTag tag="Ability.Movement.Dash"/>
+    <TriggerTag tag="AbilityCue.Hit.Fire"/>
+    <OwnedTagTrigger tag="Cooldown.Melee"/>
+    <Param name="projectile" text="arena_bolt"/>
+    <Param name="range" value="6"/>
+  </Ability>
+  <AbilitySet id="AS_Full">
+    <AttributeSet class="Generic"><Attribute name="Health" base="10" min="1" max="20"/></AttributeSet>
+    <Ability id="GA_Full" level="2" input="3"/>
+    <Effect id="GE_Full" level="4"/>
+    <Tag tag="State.Burning"/>
+  </AbilitySet>
+</AbilityCatalog>)",
+                                                  "AbilityCatalogTest" ) );
+    const auto holds = []( const TagContainer& tags, const utf8* pTag )
+    {
+        const optional<TagID> tag = TagRegistry::find( pTag );
+        return tag.has_value() && tags.getTagCount() == 1 && tags.hasTag( *tag, TagMatch::Exact );
+    };
+
+    const shared_ptr<const AbilityEffectDef> pEffect = catalog.findEffect( "GE_Full" );
+    SW_REQUIRE_NOT_NULL( pEffect );
+    SW_REQUIRE_TRUE( pEffect->_listModifier.size() == 1 );
+    const AbilityEffectModifier& modifier = pEffect->_listModifier[0];
+    SW_EXPECT_TRUE( modifier._attribute == hashed_string( "Health" ) );
+    SW_EXPECT_NEAR( 2.0f, modifier._scalableMagnitude._baseValue, MathUtil::kCoarseEpsilon );
+    SW_EXPECT_NEAR( 1.0f, modifier._scalableMagnitude._perLevel, MathUtil::kCoarseEpsilon );
+    SW_REQUIRE_TRUE( modifier._scalableMagnitude._listValue.size() == 2 );
+    SW_EXPECT_NEAR( 4.0f, modifier._scalableMagnitude._listValue[1], MathUtil::kCoarseEpsilon );
+    SW_EXPECT_TRUE( holds( pEffect->_assetTags, "State.Burning" ) );
+    SW_EXPECT_TRUE( holds( pEffect->_grantedTags, "Cooldown.Melee" ) );
+    SW_EXPECT_TRUE( holds( pEffect->_applicationRequiredTags, "Ability.Skill.Heal" ) );
+    SW_EXPECT_TRUE( holds( pEffect->_applicationBlockedTags, "Ability.Skill.Nova" ) );
+    SW_EXPECT_TRUE( holds( pEffect->_removeEffectsWithTags, "Ability.Skill.Fireball" ) );
+    SW_EXPECT_TRUE( holds( pEffect->_cueTags, "AbilityCue.Hit.Fire" ) );
+    SW_EXPECT_TRUE( holds( pEffect->_ongoingRequiredTags, "Ability.Attack.Melee" ) );
+    SW_REQUIRE_TRUE( pEffect->_listGrantedAbility.size() == 1 );
+    SW_EXPECT_TRUE( pEffect->_listGrantedAbility[0] == hashed_string( "GA_Full" ) );
+
+    const AbilityDef* const pAbility = catalog.findAbility( "GA_Full" );
+    SW_REQUIRE_NOT_NULL( pAbility );
+    SW_EXPECT_TRUE( holds( pAbility->_abilityTags, "Ability.Skill.Fireball" ) );
+    SW_EXPECT_TRUE( holds( pAbility->_cancelAbilitiesWithTags, "Ability.Skill.Heal" ) );
+    SW_EXPECT_TRUE( holds( pAbility->_blockAbilitiesWithTags, "Ability.Skill.Nova" ) );
+    SW_EXPECT_TRUE( holds( pAbility->_activationOwnedTags, "State.Burning" ) );
+    SW_EXPECT_TRUE( holds( pAbility->_activationRequiredTags, "Ability.Attack.Melee" ) );
+    SW_EXPECT_TRUE( holds( pAbility->_activationBlockedTags, "Ability.Movement.Dash" ) );
+    SW_EXPECT_TRUE( holds( pAbility->_triggerEventTags, "AbilityCue.Hit.Fire" ) );
+    SW_EXPECT_TRUE( holds( pAbility->_ownedTagTriggerTags, "Cooldown.Melee" ) );
+    const auto name = pAbility->_mapNameParameter.find( hashed_string( "projectile" ) );
+    SW_REQUIRE_TRUE( name != pAbility->_mapNameParameter.end() );
+    SW_EXPECT_TRUE( name->second == hashed_string( "arena_bolt" ) );
+    const auto range = pAbility->_mapParameter.find( hashed_string( "range" ) );
+    SW_REQUIRE_TRUE( range != pAbility->_mapParameter.end() );
+    SW_EXPECT_NEAR( 6.0f, range->second, MathUtil::kCoarseEpsilon );
+
+    const AbilitySetDef* const pSet = catalog.findAbilitySet( "AS_Full" );
+    SW_REQUIRE_NOT_NULL( pSet );
+    SW_REQUIRE_TRUE( pSet->_listAttributeSet.size() == 1 && pSet->_listAbility.size() == 1 && pSet->_listEffect.size() == 1 );
+    SW_EXPECT_TRUE( pSet->_listAttributeSet[0]._className == hashed_string( "Generic" ) );
+    SW_REQUIRE_TRUE( pSet->_listAttributeSet[0]._listAttribute.size() == 1 );
+    const AbilitySetAttributeEntry& attribute = pSet->_listAttributeSet[0]._listAttribute[0];
+    SW_EXPECT_TRUE( attribute._attribute == hashed_string( "Health" ) );
+    SW_EXPECT_NEAR( 10.0f, attribute._baseValue, MathUtil::kCoarseEpsilon );
+    SW_REQUIRE_TRUE( attribute._minValue.has_value() && attribute._maxValue.has_value() );
+    SW_EXPECT_NEAR( 1.0f, *attribute._minValue, MathUtil::kCoarseEpsilon );
+    SW_EXPECT_NEAR( 20.0f, *attribute._maxValue, MathUtil::kCoarseEpsilon );
+    SW_EXPECT_TRUE( pSet->_listAbility[0]._abilityID == hashed_string( "GA_Full" ) );
+    SW_EXPECT_EQUAL( 2, pSet->_listAbility[0]._level );
+    SW_EXPECT_EQUAL( 3, pSet->_listAbility[0]._inputID );
+    SW_EXPECT_TRUE( pSet->_listEffect[0]._effectID == hashed_string( "GE_Full" ) );
+    SW_EXPECT_EQUAL( 4, pSet->_listEffect[0]._level );
+    SW_EXPECT_TRUE( holds( pSet->_looseTags, "State.Burning" ) );
+
+    const shared_ptr<const AbilityEffectDef> pHit = catalog.findEffect( "GE_Hit" );
+    SW_REQUIRE_NOT_NULL( pHit );
+    SW_REQUIRE_TRUE( pHit->_listExecution.size() == 1 );
+    GameObjectManager       manager;
+    GameObject*             pObject    = manager.createGameObject( hashed_string( "Target" ) );
+    AbilitySystemComponent* pAbilities = pObject->addComponent<AbilitySystemComponent>();
+    AbilityEffectSpec       spec;
+    spec._mapSourceAttribute.insert_or_assign( CombatAttributes::attackPower(), 4.0f );
+    spec.setSetByCallerMagnitude( hashed_string( "Raw" ), 10.0f );
+    vector<EvaluatedModifier> listEvaluated;
+    pHit->_listExecution[0]->execute( AbilityEffectExecutionParams{ &spec, pAbilities, 1 }, listEvaluated );
+    SW_REQUIRE_TRUE( listEvaluated.size() == 1 );
+    SW_EXPECT_NEAR( 15.0f, listEvaluated[0]._magnitude, MathUtil::kCoarseEpsilon ); // 3 + 4 x 0.5 + 10, 방어 없음
+}
+
+/** @brief [AbilityCatalogTest] 모르는 자식 줄(`<Modifer>`)은 조용히 버리지 않고 카탈로그를 파일째 거절합니다. */
+SW_TEST_CASE( AbilityCatalogTest, UnknownChildRowIsRejected )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectInvalidFieldsSkipped" );
+    AbilityCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Typo" durationPolicy="Infinite"><Modifer attribute="Health" op="Add"/></AbilityEffect></AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_Typo" ) );
 }
 
 /** @brief [AbilityClassRegistryTest] 이미 있는 어빌리티 · 어트리뷰트 세트 클래스 이름은 거절하고(앞의 것이 남는다), 내린 이름은 다시 올릴 수 있다 — 게임 기능이 켜고 끌 때의 길 */

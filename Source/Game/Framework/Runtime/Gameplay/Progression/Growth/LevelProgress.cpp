@@ -25,6 +25,16 @@ namespace sw
         int32 _xp{ 1 };
     };
 
+    /** @brief 곡선 원소의 칸입니다. 공식 속성에 표의 줄(`<Level>`)을 더합니다. */
+    REFLECT()
+    struct ExperienceCurveFileParams : public ExperienceCurveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Level" )
+        vector<ExperienceLevelParams> _listLevel{};
+    };
+
     float32 ExperienceCurveParams::computeXP( int32 level ) const
     {
         return _base * MathUtil::pow( static_cast<float32>( level ), _exponent ) + _linear * static_cast<float32>( level );
@@ -76,25 +86,19 @@ namespace sw
     {
         // 표(`<Level xp>`)가 있으면 표, 없으면 공식이다. 표의 xp 는 필수이고 1 이상, 공식의 빠진 칸은 생성자의 초기값이다.
         // 깨진 값 · 범위 밖 값은 오류이고 곡선을 바꾸지 않는다(자르지 않는다).
-        bool          bValid = true;
-        vector<int64> listXPToNext;
-        for ( const XMLNode child : node.children( "Level" ) )
-        {
-            auto [level, bLevelRead] = XMLFields::readProperties<ExperienceLevelParams>( child, context ); // xp 필수 · >= 1 은 PROPERTY 가 본다
-            if ( bLevelRead )
-                listXPToNext.push_back( level._xp );
-            else
-                bValid = false;
-        }
-        if ( bValid == false )
+        ExperienceCurveFileParams params;
+        static_cast<ExperienceCurveParams&>( params ) = _params;
+        if ( XMLFields::overlayProperties( node, params, context ) == false )
             return false;
-        if ( listXPToNext.empty() == false )
+        if ( params._listLevel.empty() )
+            return setFormula( params );
+        vector<int64> listXPToNext;
+        for ( const ExperienceLevelParams& level : params._listLevel )
         {
-            setTable( listXPToNext );
-            return true;
+            listXPToNext.push_back( level._xp );
         }
-        ExperienceCurveParams params = _params;
-        return XMLFields::overlayProperties( node, params, context ) && setFormula( params );
+        setTable( listXPToNext );
+        return true;
     }
 
     int64 ExperienceCurve::getXPToNext( int32 level ) const

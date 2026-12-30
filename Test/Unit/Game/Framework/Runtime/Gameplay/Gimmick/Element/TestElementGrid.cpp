@@ -101,6 +101,8 @@ SW_TEST_CASE( ElementGridTest, CatalogRefusesUndeclaredNames )
     SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<ElementRules><Material id="A"/><Stimulus id="S"><On elementMaterial="B" setMaterial="A"/></Stimulus></ElementRules>)", "test" ) );
     SW_EXPECT_LOG( "ElementRuleCatalog.FloodStatusNeedsThroughFlag" );
     SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<ElementRules><Status id="X"/><Material id="A"/><Stimulus id="S"><On floodStatus="X"/></Stimulus></ElementRules>)", "test" ) );
+    SW_EXPECT_LOG( "Xml.UnknownElement" ); // 결함: 자극 안의 오타 줄(`<Onn>`)은 조용히 빠졌다
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<ElementRules><Material id="A"/><Stimulus id="S"><Onn setMaterial="A"/></Stimulus></ElementRules>)", "test" ) );
 }
 
 /** @brief [ElementGridTest] 자극은 위에서부터 처음 맞는 규칙 하나만 적용한다 — 얼음은 녹기만 하고, 타는 칸에는 다시 붙지 않는다 */

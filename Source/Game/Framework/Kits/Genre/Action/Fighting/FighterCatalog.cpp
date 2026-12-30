@@ -215,7 +215,10 @@ namespace sw
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
                 // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
                 auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context );
-                fighter._bPlanar       = _bPlanar;
+                // 자식은 아래에서 손으로 읽는다 — 겹친 id 오류에 두 줄의 원문 줄 번호를 달려면 줄마다의 원소가 필요하다(`GameDataXML::addUnique`).
+                static constexpr const utf8* kArrChildName[] = { MoveCatalog::kMoveElement, "Weapon" };
+                bValid                                       = node.reportUnknownChildren( kArrChildName, context ) && bValid;
+                fighter._bPlanar                             = _bPlanar;
                 const bool bPlaneCommandWritten =
                     fighter._sidestepUpNotation.empty() == false || fighter._sidestepDownNotation.empty() == false || fighter._jumpNotation.empty() == false;
                 if ( _bPlanar == false )

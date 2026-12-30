@@ -76,8 +76,10 @@ namespace sw
         PROPERTY()
         hashed_string _effect{}; ///< 이 구간에 있는 동안 거는 `AbilityEffect` id(없으면 비운다)
 
+        PROPERTY( XMLForm = Repeated, Name = "Modifier" )
         vector<NeedModifierDef> _listModifier;
-        vector<NeedDriftDef>    _listDrift;
+        PROPERTY( XMLForm = Repeated, Name = "Drift" )
+        vector<NeedDriftDef> _listDrift;
     };
 
     /** @brief 수치 하나의 정의입니다. */
@@ -104,7 +106,9 @@ namespace sw
         PROPERTY()
         bool _bProgressOnceHurt{ false };
 
-        vector<NeedLevelDef>  _listStage;
+        PROPERTY( XMLForm = Repeated, Name = "Stage" )
+        vector<NeedLevelDef> _listStage;
+        PROPERTY( XMLForm = Repeated, Name = "Stress" )
         vector<NeedStressDef> _listStress;
     };
 
@@ -137,6 +141,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Time units an autonomous character spends on the action before it takes effect (0 = at once)" )
         float32 _timeUnits{ 0.0f };
 
+        PROPERTY( XMLForm = Repeated, Name = "Change" )
         vector<NeedChangeDef> _listChange;
     };
 
