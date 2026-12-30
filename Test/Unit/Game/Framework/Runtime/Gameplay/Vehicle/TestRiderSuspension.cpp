@@ -121,6 +121,7 @@ SW_TEST_CASE( RiderSuspensionTest, MotionResettingTeleportClearsTheWalkVelocity 
 SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
+    SW_EXPECT_LOG( "SocketBinding.RigidBodyNotRoot" ); // 루트는 캐릭터 컨트롤러다
     RiderSuspensionFixture fixture;
     GameObject& owner = fixture._pRiderPawn->getOwner();
     (void)owner.addComponent<RigidBodyComponent>();
