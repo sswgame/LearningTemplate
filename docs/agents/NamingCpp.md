@@ -87,7 +87,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 - `Anim` 은 `Animation` 으로 풀어 쓴다(바깥 용어 `AnimInstance` 는 예외).
 - bool 변수 · 멤버는 `b` 접두어(`_bOpen`). bool 을 돌려주는 함수는 [Predicates](#predicates-callbacks-results) 를 따른다.
 - 그래픽스 형식은 언리얼 · 유니티의 게임 프로그래머가 부를 이름으로 짓는다. 그래픽스 코드의 `Slot` 은 셰이더 바인딩 슬롯이나 링의 위치만 뜻한다(게임플레이 인벤토리 · 장비 · 세이브 슬롯은 `Slot` 그대로). 버퍼를 소유하는 형식은 버퍼 이름을 딴다. 장부 은유(`Ledger`) 대신 `…Tracker` · `…Registry` · `…Allocator`.
-- `Scene` 은 한 씬의 데이터를 소유하고, `GameObjectManager` 는 그 오브젝트의 수명을 관리하고, `GameObjectRegistry` 는 오브젝트를 만들고 · 이름 붙이고 · 찾고 · 파괴한다.
+- `Scene` 은 한 씬의 데이터를 소유하고, `GameObjectManager` 는 그 오브젝트의 수명을 관리하며 오브젝트를 만들고 · 이름 붙이고 · 찾고 · 파괴한다.
 
 ### 컴포넌트 이름
 
@@ -216,7 +216,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 알림: 버스의 "바뀌었다" 는 `<X>Changed` · `<X>Revoked`, 플레이어 알림 `<X>Notification`, 운영 공지 `Announcement`. `Notice` 는 영어 관용구만 |
 | 은유 대신 내용: 셈 `Stats`, 기록 `History`, `InstancedStruct`. 매크로는 낱말마다 `_`(`SW_THEME_COLOR`) |
 | Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 둔다 |
-| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다 |
+| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectManager` 이고 이름 표(`GameObjectNameTable`) · 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다 |
 | 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 |
 | 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 |
 | `Window` 는 OS · UI 창만, 시간 구간은 `Interval` · `Span`. 예외는 업계가 window 라 부르는 판정 구간(`TimingWindow` · `MotionWarpingComponent::WarpWindow` · `MoveCancelWindow` · `RhythmJudgeWindow` · 알림 `HitWindow`)이다. 순번 · 흐름 제어 창(재전송 방지 · 송신 · 샘플 버퍼), 서버 사이 요청 한도의 셈(`SharedWindowCounter`), 게임 속 창문은 시간 구간이 아니라 `Window` 그대로다. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` |

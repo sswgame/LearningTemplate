@@ -287,7 +287,7 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "C" ) )->addComponent<SceneComponent>() );
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "D" ) )->addComponent<SceneComponent>() );
     pManager->mergePendingAdds();
-    // 맨 앞의 Marker 를 지우면 저장소가 끝의 D 를 그 칸으로 옮긴다(`GameObjectRegistry::processDeferredDestruction`). 순회 차례(D · A · B · C)가 id 차례와 달라야
+    // 맨 앞의 Marker 를 지우면 저장소가 끝의 D 를 그 칸으로 옮긴다(`GameObjectManager::processDeferredDestruction`). 순회 차례(D · A · B · C)가 id 차례와 달라야
     // 자리 표의 정렬이 빠졌을 때 이 케이스가 진다.
     pManager->destroyGameObject( pManager->findGameObjectByName( hashed_string( "Marker" ) ) );
     pManager->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );

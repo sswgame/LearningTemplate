@@ -32,7 +32,6 @@
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
 - `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
-  - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 함께 고친다. 승인됨(2026-12-30), 갈래 `w-registry` 가 진행한다.
   - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다.
 - Engine 의 나머지 폴더(Rendering · World 의 Object 밖 · Data · UI · Text · Animation · Audio · Platform · Network · Base · Diagnostics · Gameplay · System)도 Object 폴더처럼 구조를 개편한다(사용자 지시 2026-12-30). 파일 정리가 아니라 구조(책임 · 소유 · 형식 관계 · 불필요한 층 · 폴더 구성) 개편이다. 계획자 여섯이 계획을 내는 중이고, 계획이 모이면 겹치지 않는 묶음으로 나눠 구현한다. Engine 다음 차례는 Game 폴더, 그다음은 Editor 의 구조 개편이다.
 - DX12 에서 놓인 텍스처의 전송 시리얼 칸이 남던 결함(`656213aff9a`)에 회귀 테스트가 없다: 증상이 내부 표뿐이라 장치 없이 `D3D12RHIDevice` 를 세우는 창구가 먼저다(`reports/w-nexttests.md` 남긴 것 2).

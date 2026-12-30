@@ -366,7 +366,7 @@ namespace sw
                 return bComplete;
             }
 
-            /** @brief 문서로 쓸 때 오브젝트 순회 밖에서 미리 정해 두는 입력입니다(순회 안에서는 어느 매니저에도 오브젝트를 만들 수 없다 — `GameObjectManager::ScopedIteration`). */
+            /** @brief 문서로 쓸 때 오브젝트 순회 밖에서 미리 정해 두는 입력입니다(순회 안에서는 어느 매니저에도 오브젝트를 만들 수 없다 — GameObjectManager.cpp 의 `ScopedIteration`). */
             struct SaveInputs
             {
                 ObjectSavedIDMap                                  _mapSavedID;            ///< 파일 id 를 먼저 모두 정한다. 자식의 부착이 부모의 파일 id 를 적으므로, 쓰는 동안 부모의 id 가 이미 있어야 한다.

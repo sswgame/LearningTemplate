@@ -7,12 +7,12 @@
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectRegistry.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw
 {
-    SpawnedChildRegistry::SpawnedChildRegistry( const GameObjectRegistry& registry )
-        : _registry{ registry }
+    SpawnedChildRegistry::SpawnedChildRegistry( const GameObjectManager& manager )
+        : _manager{ manager }
         , _mapDerivedSpawn{}
         , _mapSpawnerDerived{}
         , _listRestored{}
@@ -46,7 +46,7 @@ namespace sw
         {
             if ( findLiveSpawnedChild( entry.second ) == nullptr )
                 continue;
-            const Component* const pSpawner = _registry.resolveComponent( entry.second._spawner );
+            const Component* const pSpawner = _manager.resolveComponent( entry.second._spawner );
             if ( pSpawner != nullptr && pSpawner->isPendingDestroy() == false )
                 outListRecord.push_back( entry.second );
         }
@@ -75,7 +75,7 @@ namespace sw
 
     const GameObject* SpawnedChildRegistry::findLiveSpawnedChild( const SpawnedChildRecord& record ) const
     {
-        const GameObject* const pDerived = _registry.resolveGameObject( record._object );
+        const GameObject* const pDerived = _manager.resolveGameObject( record._object );
         const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActiveSelf();
         return bLive ? pDerived : nullptr;
     }
@@ -131,7 +131,7 @@ namespace sw
                 outListMatched.push_back( MatchedState{ restored._object, std::move( restored._state ) } );
                 continue;
             }
-            const Component* const pSpawner     = _registry.resolveComponent( restored._spawner );
+            const Component* const pSpawner     = _manager.resolveComponent( restored._spawner );
             const bool             bSpawnerGone = pSpawner == nullptr || pSpawner->isPendingDestroy();
             if ( bSpawnerGone || pSpawner->hasBegunPlay() )
                 continue; // 주인이 시작했는데 그 열쇠를 다시 세우지 않았다(저장 뒤 사라진 몸)

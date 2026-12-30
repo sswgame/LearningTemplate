@@ -412,8 +412,8 @@
     </Expand>
   </Type>
 
-  <!-- sw::GameObjectRegistry::ObjectIDTable — id 의 아래 비트로 고르는 칸과 넘침 맵 -->
-  <Type Name="sw::GameObjectRegistry::ObjectIDTable">
+  <!-- sw::ObjectIDTable — id 의 아래 비트로 고르는 칸과 넘침 맵 -->
+  <Type Name="sw::ObjectIDTable">
     <DisplayString>{{ overflow={*(unsigned int*)&amp;_overflowCount} }}</DisplayString>
     <Expand>
       <Item Name="[slots]">_listSlot</Item>

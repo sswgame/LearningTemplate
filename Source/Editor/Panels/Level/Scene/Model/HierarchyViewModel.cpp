@@ -338,7 +338,7 @@ namespace sw::editor
     {
         const HierarchyRowTree::TreeRow& treeRow    = _rowModel.getRows()[row];
         const bool                       bObjectRow = treeRow._type == HierarchyRowType::Object;
-        // 행은 id 만 든다. 세부를 채우는 행(화면에 보이는 수십 개)마다 찾고, 찾기는 잠금 · 해시 없는 칸 읽기다(`GameObjectRegistry::findGameObjectByID` 의 빠른 길).
+        // 행은 id 만 든다. 세부를 채우는 행(화면에 보이는 수십 개)마다 찾고, 찾기는 잠금 · 해시 없는 칸 읽기다(`GameObjectManager::findGameObjectByID` 의 빠른 길).
         GameObject* const pObject    = manager.findGameObjectByID( treeRow._objectID );
         Component* const  pComponent = pObject != nullptr && bObjectRow == false ? pObject->findComponentByID( treeRow._id ) : nullptr;
         const bool        bRowGone   = pObject == nullptr || ( bObjectRow == false && pComponent == nullptr );

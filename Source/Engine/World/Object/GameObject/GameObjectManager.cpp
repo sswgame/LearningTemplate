@@ -1,6 +1,6 @@
 /**
  * @file GameObjectManager.cpp
- * @brief GameObjectManager 의 소유 · 비우기, 이름으로 컴포넌트 만들기, 프레임 경로(tick 의 단계 · 물리 · 트랜스폼 전달)입니다. 저장소는 `GameObjectRegistry`, 디스패치는 `SceneTickScheduler` 입니다.
+ * @brief GameObjectManager 의 소유 · 비우기, 이름으로 컴포넌트 만들기, 프레임 경로(tick 의 단계 · 물리 · 트랜스폼 전달)입니다. 오브젝트 저장소의 상태는 `GameObjectManager::State` 가 들고, 디스패치는 `SceneTickScheduler` 입니다.
  */
 #include "pch.h"
 
@@ -10,10 +10,14 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
+#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/PoolAllocator.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -24,7 +28,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -34,9 +37,11 @@
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
+#include "Engine/World/Object/GameObject/ComponentPoolTable.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectRegistry.h"
+#include "Engine/World/Object/GameObject/GameObjectNameTable.h"
 #include "Engine/World/Object/GameObject/ObjectIDAllocatorSubsystem.h"
+#include "Engine/World/Object/GameObject/ObjectIDTable.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
@@ -44,16 +49,15 @@
 #include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemList.h"
 #include "Engine/World/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
-#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneFrameSystemList.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -158,6 +162,83 @@ namespace sw
                 return pType;
             }
         };
+
+        /**
+         * @class ScopedIteration
+         * @brief 순회(`visitGameObjects` · `visitComponentsOfType`)가 공유 잠금을 쥔 동안을 표시합니다(스레드별 범위 사슬). 그 안에서 구조를 바꾸는 호출은 Debug 에서 단언합니다.
+         * @details 오브젝트 잠금(`State::_mutex`)은 재진입하지 않는다. 순회 콜백이 오브젝트를 만들거나(배타 잠금) 컴포넌트를 붙이면(풀 맵의 배타 잠금) 같은
+         *          스레드가 자기 공유 잠금을 기다리며 멈춘다. 예를 들어 beginPlay → onBeginPlay → addTag → addComponent 경로에서 에디터 Play 가 멈춘다.
+         *          멈추는 대신 단언으로 알린다. 범위 사슬은 이 TU 의 변수 하나라서 모듈이 순회를 인스턴스화해도 같은 변수를 본다(헤더의 `inline thread_local` 이면 모듈마다 따로 생긴다).
+         *          범위가 쥔 잠금을 들고 있어서, 콜백 안의 찾기(`findGameObjectByName`, 넘침 맵을 보는 `findGameObjectByID`)는 이미 쥔 공유 잠금을 다시 잡지 않는다.
+         */
+        class ScopedIteration
+        {
+        public:
+            explicit ScopedIteration( const spin_lock& mutex )
+                : _pMutex{ &mutex }
+                , _pOuter{ _t_pInnerScope }
+            {
+                _t_pInnerScope = this;
+            }
+
+            ~ScopedIteration()
+            {
+                SW_ASSERT( _t_pInnerScope == this ); // 범위는 스택이다
+                _t_pInnerScope = _pOuter;
+            }
+
+            ScopedIteration( const ScopedIteration& )            = delete;
+            ScopedIteration& operator=( const ScopedIteration& ) = delete;
+
+            /** @brief 지금 스레드가 순회 콜백 안에 있으면 true 입니다. */
+            static bool isIterating() { return _t_pInnerScope != nullptr; }
+            /** @brief 지금 스레드가 @p mutex 가 지키는 저장소를 도는 중이라 그 공유 잠금을 이미 쥐었으면 true 입니다. */
+            static bool isIterating( const spin_lock& mutex )
+            {
+                for ( const ScopedIteration* pScope = _t_pInnerScope; pScope != nullptr; pScope = pScope->_pOuter )
+                {
+                    if ( pScope->_pMutex == &mutex )
+                        return true;
+                }
+                return false;
+            }
+
+        private:
+            const spin_lock*       _pMutex;
+            const ScopedIteration* _pOuter; ///< 이 스레드에서 바깥에 열린 범위(다른 매니저를 도는 콜백 안에서 또 돌 때)
+
+            inline static thread_local const ScopedIteration* _t_pInnerScope = nullptr; ///< 이 스레드에서 가장 안쪽에 열린 범위
+        };
+
+        /**
+         * @class ObjectReadLock
+         * @brief 오브젝트 잠금을 공유로 잡되, 이 스레드가 그 저장소를 도는 콜백 안이면(`ScopedIteration::isIterating`) 이미 쥔 잠금을 씁니다.
+         * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이에 기다리기 시작한 배타 잠금 뒤에 줄을 서서 자기 잠금을 기다린다(`spin_lock` 은 쓰기 우선).
+         *          `sw::spin_lock` 은 검사 빌드에서 그 재진입을 멈추게 한다. 어느 쪽이든 범위 동안 이 스레드가 공유 잠금을 쥐므로 분석에는 잡은 것으로 알린다
+         *          (몸체는 쥠 여부가 값이라 `unique_lock` 처럼 분석에서 뺀다).
+         */
+        class SW_SCOPED_CAPABILITY ObjectReadLock
+        {
+        public:
+            explicit ObjectReadLock( spin_lock& mutex ) SW_ACQUIRE_SHARED_LOCK( mutex ) SW_NO_THREAD_SAFETY_ANALYSIS
+                : _pLock{ ScopedIteration::isIterating( mutex ) ? nullptr : &mutex }
+            {
+                if ( _pLock != nullptr )
+                    _pLock->lock_shared();
+            }
+
+            ~ObjectReadLock() SW_RELEASE_LOCK() SW_NO_THREAD_SAFETY_ANALYSIS
+            {
+                if ( _pLock != nullptr )
+                    _pLock->unlock_shared();
+            }
+
+            ObjectReadLock( const ObjectReadLock& )            = delete;
+            ObjectReadLock& operator=( const ObjectReadLock& ) = delete;
+
+        private:
+            spin_lock* _pLock;
+        };
     } // namespace
 
     bool SceneFrameAccess::hasConflictWith( const SceneFrameAccess& later ) const
@@ -199,54 +280,6 @@ namespace sw
         SceneJobContext context{ manager, manager._structuralChangeBuffer, deltaTime };
         runOnAnyThread( context );
     }
-
-    /**
-     * @brief 이 매니저가 만든 씬 서브시스템과 그 범위입니다 — 만들기 · 의존 순서 · 단계마다의 갱신 · 프레임 일의 대기와 마침을 맡습니다.
-     * @details 코어는 서비스 타입을 모르고 등록 줄(`SceneSubsystemRegistration`)만 본다(언리얼 `FSubsystemCollection` 자리).
-     */
-    class SceneSubsystemList
-    {
-    public:
-        explicit SceneSubsystemList( const ISubsystemLocator* pEngineScope );
-
-        /** @brief 등록된 서비스를 모두 만들어 의존 순서로 세웁니다. 서비스가 생성자에서 매니저를 읽으므로 매니저의 다른 부품이 선 뒤에 부릅니다. */
-        void create( GameObjectManager& manager );
-        /** @brief 등록 줄의 단계가 @p step 인 서비스를 의존 순서로 갱신합니다. `update` 가 모든 단계 끝에 부른다 — 본문은 부르지 않는다. */
-        void update( SceneFrameStep step, GameSeconds deltaTime );
-        /** @brief 등록 줄의 마치는 단계가 @p step 인 서비스의 프레임 일을 모두 기다린 뒤 마칩니다(`completeFrameJob`). `update` 가 모든 단계 본문 앞에 부른다. */
-        void completeJobs( SceneFrameStep step );
-        /** @brief 넘긴 프레임 일을 모두 기다립니다(결과는 남긴다). 컴포넌트를 틱 밖에서 지우기 앞(씬 비우기 · 모듈 내림)에 부른다. */
-        void waitJobs();
-
-        /** @brief 서비스마다 의존 순서로 @p func( ISceneSubsystem& ) 를 부릅니다. */
-        template <typename TFunc>
-        void forEach( TFunc&& func ) const
-        {
-            for ( const Entry& entry : _listEntry )
-            {
-                func( *entry._pService );
-            }
-        }
-        const SubsystemCollection& getScope() const { return _scope; }
-
-    private:
-        struct Entry
-        {
-            const SceneSubsystemRegistration* _pRegistration;
-            ISceneSubsystem*                  _pService;
-            ProfileScopeID                    _updateScopeID;   ///< `update` 구간(`GT.Scene.service.<이름>`) — 서비스 이름으로 만들 때 한 번 받는다
-            ProfileScopeID                    _completeScopeID; ///< `completeFrameJob` 구간(`GT.Scene.serviceJob.<이름>`)
-        };
-        /**
-         * @brief 프레임 일의 등록 줄이 맞는지 봅니다(만들 때 한 번) — 다음 프레임에 마치는 일(마치는 단계가 넘기는 단계 이하)은 씬 접근 선언이 비었는가, 사이가 겹치는 두 서비스의 일이 겹치는 접근을 선언하지 않았는가.
-         * @details 어긋나면 오류로 남긴다. 서비스는 그대로 만든다 — 등록 줄은 정적 데이터라 고칠 곳은 그 줄이고, 이 검사는 그 줄을 쓴 사람이 첫 실행에서 보게 하는 자리다.
-         */
-        void validateJobs() const;
-
-    private:
-        SubsystemCollection _scope;     ///< 기능 서비스(물리 · 오디오 · 내비게이션 …)를 소유한다. 부모는 엔진 범위
-        vector<Entry>       _listEntry; ///< 범위의 초기화 순서
-    };
 
     /** @brief 미룬 컴포넌트 등록 · 로드 뒤 처리의 줄입니다(붙은 순서). 핸들만 든다 — 훅을 부르는 것은 매니저다(`GameObjectManager::processQueuedRegistration`). */
     class DeferredRegistrationQueue
@@ -291,11 +324,48 @@ namespace sw
     };
 
     /**
+     * @class ComponentBeginPlayQueue
+     * @brief "플레이 중" 표시와, 플레이 중에 붙어 onBeginPlay 를 기다리는 컴포넌트 대기열입니다. 훅을 부르는 것은 매니저다(`State::startPendingComponents`).
+     * @details 비동기 씬 로드는 워커에서 컴포넌트를 붙이므로 대기열은 자기 잠금으로 지킨다. 핸들로 보관해 기다리는 사이에 해체돼도 안전하다.
+     *          이 잠금을 쥔 채 바깥 코드를 부르지 않으므로 늘 가장 안쪽 잠금이다(오브젝트 잠금을 쥔 채 `clear` 를 불러도 순서가 뒤집히지 않는다).
+     */
+    class ComponentBeginPlayQueue
+    {
+    public:
+        /** @brief 플레이 중(`start` 뒤, `stop` 전)이면 true 입니다. */
+        bool hasBegunPlay() const { return _bHasBegunPlay.load( std::memory_order_acquire ); }
+        /** @brief 플레이 중으로 표시합니다. 이 뒤에 붙는 컴포넌트는 대기열에 든다. */
+        void start() { _bHasBegunPlay.store( true, std::memory_order_release ); }
+        /** @brief 플레이를 끝내고 대기열을 비웁니다. */
+        void stop();
+        /** @brief 컴포넌트 하나를 대기열에 넣습니다. 어느 스레드에서나 됩니다. */
+        void push( ComponentHandle handle );
+        /** @brief 대기열을 비웁니다(플레이 표시는 그대로). */
+        void clear();
+        /** @brief 대기열을 빈 목록 @p inoutListTaken 과 맞바꿔 꺼냅니다(할당 재사용). 기다리는 것이 없으면 false 입니다. */
+        [[nodiscard]] bool takePending( vector<ComponentHandle>& inoutListTaken );
+        /** @brief 아직 시작하지 않는 것을 대기열 뒤에 돌려놓습니다. */
+        void returnPending( const vector<ComponentHandle>& listHandle );
+
+    private:
+        atomic<bool>                         _bHasBegunPlay{ false };
+        mutex                                _mutex;
+        vector<ComponentHandle> _listPending SW_GUARDED_BY( _mutex );
+    };
+
+    /**
      * @brief 매니저가 드는 씬 부품입니다(`GameObjectManager::_pState`). 선언 순서가 생성 순서다 — 틱 스케줄러가 계층 · 프리미티브 레지스트리를,
      *        저장소가 틱 스케줄러를 참조하므로 그 뒤에 선다. 소멸은 역순이라 씬 범위(서비스)가 저장소보다 먼저 사라진다.
+     * @details 오브젝트 저장소(풀 · 목록 · 이름 표 · id 표 · 지연 파괴 목록)는 언리얼의 `ULevel::Actors` 와 `FUObjectArray`, 유니티 DOTS 의 `EntityManager` 에 해당한다.
+     *          `_mutex` 하나가 지키고, 잠금 순서는 `_mutex` → `ComponentBeginPlayQueue` 의 잠금 · `TickRegistry` 의 잠금(둘 다 가장 안쪽)이다.
+     *          매니저 함수 하나만 쓰는 일은 그 함수에 있고, 여기 함수는 여럿이 쓰는 것뿐이다.
      */
     struct GameObjectManager::State
     {
+        /** @brief 구조 세대의 시작 값에서 오브젝트 id 를 올려 둘 비트 수입니다(`getStructureGeneration`). */
+        static constexpr uint32 kStructureGenerationShift = 24;
+
+        GameObjectManager&      _manager;     ///< 이 부품의 주인. 만든 오브젝트의 소유 매니저다
         SceneTimeClocks         _timeClocks;  ///< 씬의 시계 트리(`getTimeClocks`). 컴포넌트가 정지 구독을 쥐므로 맨 앞에 둔다(가장 늦게 사라진다)
         WorldOrigin             _worldOrigin; ///< 오브젝트 자리가 기준한 월드 원점(`getWorldOrigin`)
         SceneTransformHierarchy _transformHierarchy;
@@ -306,8 +376,33 @@ namespace sw
         SceneTickScheduler      _tickScheduler;
         /** @brief 타입별 컴포넌트 레지스트리입니다(빛 포함). */
         ComponentRegistry _componentRegistry;
-        /** @brief 오브젝트 저장소(생성 · 이름 · id 표 · 조회 · 지연 파괴 · 컴포넌트 풀 · 시작 줄)입니다. 게임이 부르는 API 는 매니저의 전달 함수입니다. */
-        GameObjectRegistry _registry;
+
+        mutable spin_lock _mutex; ///< 오브젝트 저장소의 잠금. 잎이라 쥔 채 로그를 쓰지 않는다
+
+        TypedPoolAllocator<GameObject>         _poolGameObject;
+        ComponentPoolTable _componentPoolTable SW_GUARDED_BY( _mutex );
+        GameObjectNameTable _nameTable         SW_GUARDED_BY( _mutex );
+        ObjectIDTable                          _objectIDTable; ///< id → 오브젝트(삭제 대기 포함). 고치기는 `_mutex` 배타 잠금 아래, 칸 찾기는 잠금 없이
+
+        vector<GameObject*>                                  _listGameObject;
+        vector<GameObject*>                                  _listPendingAdd;
+        vector<GameObject*>                                  _listStagedObject; ///< 나눠 짓는 셀의 아직 드러나지 않은 오브젝트(`stageGameObjects`). 병합하지 않는다
+        vector<GameObject*> _listPendingDestroyObject        SW_GUARDED_BY( _mutex );
+        vector<ComponentHandle> _listPendingDestroyComponent SW_GUARDED_BY( _mutex ); ///< 핸들로 보관한다(`destroyComponent` 설명 참고)
+        vector<GameObject*>                                  _listProcessingDestroyObject;
+        vector<ComponentHandle>                              _listProcessingDestroyComponent;
+
+        vector<GameObject*>     _listPlayIteration; ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
+        ComponentBeginPlayQueue _beginPlayQueue;
+        vector<ComponentHandle> _listProcessingBeginPlay; ///< `startPendingComponents` 가 도는 목록이다(게임 스레드만, 할당 재사용)
+        /**
+         * @brief 구조 세대입니다(`getStructureGeneration`). 읽기는 잠금이 없습니다.
+         * @details 시작 값은 매니저마다 한 번 받는 오브젝트 id 를 위 비트(`kStructureGenerationShift`)에 둔 값이다. id 는 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진 범위)에서 한 번만 나오므로
+         *          같은 엔진의 매니저끼리 세대가 겹치지 않는다(카운터를 새로 두지 않는다). 한 매니저가 2^24 번 넘게 올려야 다른 매니저의 범위에 닿고,
+         *          그래도 캐시가 틀리려면 그 매니저가 같은 주소에 있어야 한다.
+         */
+        atomic<uint64> _structureGeneration;
+        uint8          _bProcessingDestruction : 1; ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
 #if defined( SW_DO_CHECKS )
         vector<ObjectPoolUsage> _listExternalPool{}; ///< `recordExternalPool` 이 적은 풀
         uint64                  _lastExternalPoolKey{ 0 };
@@ -324,27 +419,64 @@ namespace sw
         /** @brief 남긴 컴포넌트 참조의 키 해시 → 키 글입니다(`rememberComponentKey`). */
         unordered_map<uint64, string> _mapComponentKey;
 
-        State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
-            : _timeClocks{}
+        State( GameObjectManager& manager, const SceneEngineSubsystems& services )
+            : _manager{ manager }
+            , _timeClocks{}
             , _worldOrigin{}
             , _transformHierarchy{}
             , _moveQueue{}
             , _primitiveRegistry{}
             , _cameraRegistry{ _componentRegistry } // 참조만 쥔다 — 타입별 레지스트리는 바로 아래 칸에서 선다
             , _tagIndex{}
-            , _tickScheduler{ manager, _transformHierarchy, _primitiveRegistry, structuralChangeBuffer }
+            , _tickScheduler{ manager, _transformHierarchy, _primitiveRegistry, manager._structuralChangeBuffer }
             , _componentRegistry{}
-            , _registry{ manager, _tickScheduler, structuralChangeBuffer, objectIDAllocator }
+            , _mutex{}
+            , _poolGameObject{ ComponentPoolEntry::kMemoryTag, 256 }
+            , _componentPoolTable{}
+            , _nameTable{}
+            , _objectIDTable{}
+            , _listGameObject{}
+            , _listPendingAdd{}
+            , _listStagedObject{}
+            , _listPendingDestroyObject{}
+            , _listPendingDestroyComponent{}
+            , _listProcessingDestroyObject{}
+            , _listProcessingDestroyComponent{}
+            , _listPlayIteration{}
+            , _beginPlayQueue{}
+            , _listProcessingBeginPlay{}
+            , _structureGeneration{ manager._pObjectIDAllocator->allocateObjectID() << kStructureGenerationShift }
+            , _bProcessingDestruction{ SW_FALSE }
             , _sceneSubsystems{ services._pEngineSubsystems }
             , _views{ manager }
             , _deferredRegistrations{}
-            , _derivedSpawns{ _registry }
+            , _derivedSpawns{ manager }
             , _frameSystems{}
             , _listDestroyedObjectID{}
             , _mapComponentKey{}
         {
         }
 
+        /** @brief `_mutex` 를 쥔 채 @p objectID 로 오브젝트를 만들어 이름 표, id 표, 병합 대기 목록에 올립니다. */
+        GameObject* createGameObjectLocked( const hashed_string& name, uint64 objectID ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief id 로 살아 있는 오브젝트를 찾습니다. 칸이 그 id 를 들고 있으면 잠금을 쓰지 않습니다. */
+        GameObject* findObjectByID( uint64 objectID ) const;
+        /** @brief 핸들이 가리키는 오브젝트를 찾습니다. 파괴됐거나 삭제 대기 중이거나 같은 id 의 다른 생이면 nullptr 입니다. */
+        GameObject* findObjectByHandle( GameObjectHandle handle ) const;
+        /** @brief 핸들이 가리키는 컴포넌트를 찾습니다. 삭제 대기 중이어도 돌려주므로 호출부가 `isPendingDestroy()` 를 봅니다. `resolveComponent` 와 달리 병렬 틱의 남 찾기를 단언하지 않는다. */
+        Component* findComponent( ComponentHandle handle ) const;
+        /**
+         * @brief 잠금 안에서 @p listObjectID 의 오브젝트 중 @p inoutListFrom 에 있는 것을 @p inoutListTo 끝으로 옮기고 옮긴 것을 id 차례로 @p outListMoved 에 담습니다(비우고 채운다).
+         *        옮긴 오브젝트의 컴포넌트는 대기 표시(`Component::_bStaged`)를 @p bStaged 로 둡니다.
+         */
+        void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, bool bStaged, vector<GameObject*>& outListMoved )
+            SW_REQUIRES_LOCK( _mutex );
+        /** @brief 시작 대기열의 컴포넌트를 핸들로 다시 찾아 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 동안 들어온 것은 다음 번에 부릅니다. 하나라도 시작했으면 true 입니다. */
+        bool startPendingComponents();
+        /** @brief 오브젝트를 자손과 함께 삭제 대기로 표시하고 지연 삭제 목록에 넣습니다. 파괴를 맡는 컴포넌트에 묻지 않는다. nullptr 이면 할 일이 없습니다. */
+        void queueDestruction( GameObject* pTarget );
+        /** @brief 지연 삭제 목록의 오브젝트 · 컴포넌트를 실제로 해제하고, 놓은 오브젝트 가운데 이제 id 로 찾을 수 없는 것의 id 를 `_listDestroyedObjectID` 뒤에 붙입니다(같은 id 로 다시 만든 것은 빠진다). */
+        void releaseQueuedObjects();
         /** @brief 저장소가 `_listDestroyedObjectID` 에 모은 놓은 오브젝트를 장부와 서비스에 알리고 목록을 비웁니다. 지연 파괴를 부르는 길마다 끝에 부른다. */
         void notifyObjectsDestroyed()
         {
@@ -359,148 +491,282 @@ namespace sw
         }
     };
 
-    SceneSubsystemList::SceneSubsystemList( const ISubsystemLocator* pEngineScope )
-        : _scope{ pEngineScope }
-        , _listEntry{}
+    GameObject* GameObjectManager::State::createGameObjectLocked( const hashed_string& name, uint64 objectID )
     {
+        SW_ASSERT( objectID <= GameObjectHandle::kMaxObjectID );
+        GameObject* const pTarget = _poolGameObject.create( name );
+        pTarget->_objectID        = objectID;
+        pTarget->_pOwnerManager   = &_manager;
+        pTarget->_name            = _nameTable.add( name, pTarget );
+        _objectIDTable.insert( objectID, pTarget );
+
+        _listPendingAdd.push_back( pTarget );
+        _manager.notifyStructureChanged();
+        if ( _manager.isTransient() == false ) // 프리팹 원형 같은 씬 밖 매니저는 게임의 생성이 아니다
+            SW_PROFILE_COUNT( ProfileKey::kObjectsSpawned.c_str(), 1 );
+        return pTarget;
     }
 
-    void SceneSubsystemList::create( GameObjectManager& manager )
+    GameObject* GameObjectManager::State::findObjectByID( uint64 objectID ) const
     {
-        // 기능 서비스는 기능 폴더가 정적 초기화에서 올린 줄로 만든다 — 코어는 그 타입을 모른다(`ISceneSubsystem.h`). 씬 범위가 소유하고 의존 순서로 세운다.
-        const vector<const SceneSubsystemRegistration*>& listRegistration = SceneSubsystemRegistry::getAll();
-        vector<Entry>                                    listCreated;
-        listCreated.reserve( listRegistration.size() );
-        for ( const SceneSubsystemRegistration* pRegistration : listRegistration )
-        {
-            ISceneSubsystem& service = pRegistration->_pCreate( manager, _scope );
-            // 구간은 서비스 이름으로 여기서 한 번 받는다 — 서비스마다 손으로 구간을 걸지 않아도 새 서비스가 계측에서 빠지지 않는다.
-            const utf8* pName = service.getSubsystemName();
-            // 프레임 일이 없는 서비스는 `completeFrameJob` 구간을 받지 않는다(불리지 않는다 — 구간 슬롯을 아낀다).
-            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, &ProfileStatGroup::kSceneService );
-            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, nullptr ) : ProfileScopeID{};
-            listCreated.push_back( Entry{ pRegistration, &service, updateScopeID, completeScopeID } );
-        }
-        // 한 단계 안에서는 프레임 일을 넘기는 서비스가 먼저 돈다 — 일이 같은 단계의 뒤 서비스와 겹친다. 의존은 "일 없는 쪽 → 일 있는 쪽" 뿐이라 접근 선언이 무엇이든 순환이 생기지 않는다
-        // (일을 넘기는 서비스가 같은 단계의 일 없는 서비스에 기대면 순환 오류다). 뒤 서비스가 일의 데이터를 고치면 `validateJobs` 가 알린다.
-        for ( const Entry& job : listCreated )
-        {
-            if ( job._pRegistration->hasFrameJob() == false )
-                continue;
-            for ( const Entry& plain : listCreated )
-            {
-                if ( plain._pRegistration->hasFrameJob() == false && plain._pRegistration->_frameStep == job._pRegistration->_frameStep )
-                    _scope.addDependency( *plain._pService, *job._pService );
-            }
-        }
-        if ( _scope.initializeAll( SubsystemHostMask::All ) == false )
-            SW_LOG_ERROR_ID( "GameObjectManager.SceneSubsystemsFailedStart", "Scene subsystems failed to start: %#", _scope.getError().c_str() );
-        // 갱신도 초기화 순서다 — 같은 단계의 서비스가 서로 기대면 의존으로 적는다.
-        _listEntry.reserve( listCreated.size() );
-        for ( const uint32 index : _scope.getInitializeOrder() )
-        {
-            const Subsystem& subsystem = _scope.getSubsystem( index );
-            for ( const Entry& entry : listCreated )
-            {
-                if ( entry._pService == &subsystem )
-                    _listEntry.push_back( entry );
-            }
-        }
-        validateJobs();
+        // 빠른 경로: 잠금도 해시도 없다. 핸들 해석이 프레임당 오브젝트 수만큼 도는 곳이라
+        // 공유 잠금 하나가 곧 밀리초가 된다(벤치 실측: 호출당 110ns → 프레임당 2.2ms).
+        GameObject* pSlotObject = _objectIDTable.findInSlot( objectID );
+        if ( pSlotObject != nullptr )
+            return ( pSlotObject->isPendingDestroy() == false ) ? pSlotObject : nullptr;
+
+        // 칸이 막혀 넘침 맵에 들어간 오브젝트가 있을 때만 잠근다(보통 없다). 없는 id 를 묻는 핸들(파괴된 대상)도 잠그지 않는다.
+        if ( _objectIDTable.getOverflowCount() == 0 )
+            return nullptr;
+        const ObjectReadLock lock{ _mutex };
+        GameObject* const    pTarget = _objectIDTable.find( objectID );
+        return ( pTarget != nullptr && pTarget->isPendingDestroy() == false ) ? pTarget : nullptr;
     }
 
-    void SceneSubsystemList::validateJobs() const
+    GameObject* GameObjectManager::State::findObjectByHandle( GameObjectHandle handle ) const
     {
-        for ( size_t serviceIndex = 0; serviceIndex < _listEntry.size(); ++serviceIndex )
+        GameObject* const pObject = findObjectByID( handle.objectID() );
+        return pObject != nullptr && pObject->getHandle() == handle ? pObject : nullptr; // 다른 생을 가리키면 없는 대상이다
+    }
+
+    Component* GameObjectManager::State::findComponent( ComponentHandle handle ) const
+    {
+        if ( handle.isValid() == false )
+            return nullptr;
+        GameObject* pTarget = findObjectByID( handle.objectID() );
+        if ( pTarget == nullptr )
+            return nullptr;
+        return pTarget->findComponentByID( handle.getComponentID(), true );
+    }
+
+    void GameObjectManager::State::moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, const bool bStaged,
+                                                     vector<GameObject*>& outListMoved )
+    {
+        outListMoved.clear();
+        // 셀 하나가 오브젝트 수천 개를 한 번에 숨기고 드러낸다 — id 마다 목록을 훑으면 (id 수 × 목록 길이)라 한 번 훑어 집합으로 거른다.
+        unordered_set<GameObject*> uniqueListed;
+        for ( const uint64 objectID : listObjectID )
         {
-            const SceneSubsystemRegistration& registration = *_listEntry[serviceIndex]._pRegistration;
-            if ( registration.hasFrameJob() == false )
+            GameObject* const pTarget = _objectIDTable.find( objectID );
+            if ( pTarget != nullptr )
+                uniqueListed.insert( pTarget );
+        }
+        unordered_set<GameObject*> uniqueFound;
+        (void)VectorUtil::removeIf( inoutListFrom, [&uniqueListed, &uniqueFound]( GameObject* pTarget )
+        {
+            if ( ContainerUtil::contains( uniqueListed, pTarget ) == false )
+                return false;
+            uniqueFound.insert( pTarget );
+            return true;
+        } );
+        // 옮긴 차례는 부르는 쪽 id 차례다(같은 id 가 두 번 와도 한 번만).
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* const pTarget = _objectIDTable.find( objectID );
+            if ( pTarget == nullptr || uniqueFound.erase( pTarget ) == 0 )
                 continue;
-            const utf8* pName = _listEntry[serviceIndex]._pService->getSubsystemName();
-            if ( _listEntry[serviceIndex]._pService->findFrameJob() == nullptr )
-                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobMissing", "Scene service '%#' is registered with a frame job but findFrameJob() returns none - the manager cannot wait for it", pName );
-            // 마치는 단계가 넘기는 단계 뒤가 아니면 일은 다음 프레임의 그 단계 앞에서 마친다. 그 사이 씬이 통째로 바뀌므로 일은 씬 데이터를 읽지 않아야 한다(제 사본만).
-            const SceneFrameStep completeStep = *registration._completeStep;
-            if ( completeStep <= registration._frameStep )
+            inoutListTo.push_back( pTarget );
+            outListMoved.push_back( pTarget );
+            for ( Component* pComp : pTarget->getComponents() )
             {
-                const SceneFrameAccess& jobAccess     = registration._jobAccess;
-                const bool              bReadsNothing = jobAccess._reads.isEmpty() && jobAccess._readsPrevious.isEmpty();
-                const bool              bNoAccess     = jobAccess._writes.isEmpty() && bReadsNothing;
-                if ( bNoAccess == false )
+                if ( pComp != nullptr )
+                    pComp->_bStaged = bStaged ? SW_TRUE : SW_FALSE;
+            }
+        }
+    }
+
+    bool GameObjectManager::State::startPendingComponents()
+    {
+        if ( _beginPlayQueue.takePending( _listProcessingBeginPlay ) == false )
+            return false;
+        bool bDispatched = false;
+        // 삭제 대기면 dispatchBeginPlay 가 거른다. 대기열에 선 뒤 분리되었거나 오브젝트째 지워졌으면 찾히지 않는다.
+        vector<ComponentHandle> listStillStaged; // 나눠 짓는 셀의 컴포넌트는 다 지어 드러날 때까지 대기열에 남긴다
+        for ( const ComponentHandle handle : _listProcessingBeginPlay )
+        {
+            Component* pComp = findComponent( handle );
+            if ( pComp != nullptr && pComp->isStaged() )
+            {
+                listStillStaged.push_back( handle );
+            }
+            else if ( pComp != nullptr )
+            {
+                pComp->dispatchBeginPlay();
+                bDispatched = true;
+            }
+        }
+        _listProcessingBeginPlay.clear();
+        if ( listStillStaged.empty() == false )
+            _beginPlayQueue.returnPending( listStillStaged );
+        return bDispatched;
+    }
+
+    void GameObjectManager::State::queueDestruction( GameObject* pTarget )
+    {
+        if ( pTarget == nullptr )
+            return;
+        SW_ASSERT( ScopedIteration::isIterating() == false );
+
+        // 표시를 먼저, 원자적으로 선점한다. 같은 오브젝트를 두 번 지우면(틱 뒤 작업 둘이 같은 적을 지우거나, 로드 워커가 겹치는 경우) 선점한 쪽만 진행해
+        // 파괴 목록에 같은 포인터가 두 번 들어가지 않는다(`_poolGameObject.destroy` 가 같은 블록을 두 번 반납하지 않는다).
+        // 병렬 틱은 여기로 오지 않는다(매니저가 `StructuralChangeBuffer::isInParallelTick` 이면 틱 뒤로 미룬다) — 표시가 서는 순서는 늘 정해져 있다.
+        // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`) — 순회(`visitComponentsOfType`)가 컴포넌트 표시만 읽는다(헤더 설명).
+        // 계층 활성은 다시 맞추지 않는다. 삭제 대기는 그 값의 입력이 아니다.
+        // 자손은 명시적 스택으로 걷는다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다.
+        vector<GameObject*> listMarked;
+        vector<GameObject*> listStack;
+        vector<GameObject*> listChild;
+        listStack.push_back( pTarget );
+        while ( listStack.empty() == false )
+        {
+            GameObject* const pObject = listStack.back();
+            listStack.pop_back();
+            if ( pObject->tryMarkPendingDestroy() == false )
+                continue;
+            // 표시한 순간 순회에서 빠진다. 해체(지연 파괴 · `clear`)는 늘 세대가 오른 뒤라, 포인터를 캐시한 쪽은 쓰기 전에 세대만 보면 해체된 포인터를 읽지 않는다.
+            _manager.notifyStructureChanged();
+            listMarked.push_back( pObject );
+            listChild.clear();
+            pObject->getChildren( listChild );
+            for ( GameObject* pChild : listChild )
+            {
+                if ( pChild != nullptr && pChild->isKeptWhenParentDestroyed() == false )
+                    listStack.push_back( pChild );
+            }
+        }
+        if ( listMarked.empty() )
+            return;
+        if ( _manager.isTransient() == false )
+            SW_PROFILE_COUNT( ProfileKey::kObjectsDestroyed.c_str(), listMarked.size() );
+
+        {
+            // 표시한 차례를 거꾸로 넣는다. 그러면 자손이 조상보다 앞서고 형제는 붙은 순서다(재귀의 후위 순서와 같다 — 지연 파괴가 자식을 부모보다 먼저 해체한다).
+            unique_lock<spin_lock> lock{ _mutex };
+            for ( size_t markedIndex = listMarked.size(); markedIndex > 0; --markedIndex )
+            {
+                _listPendingDestroyObject.push_back( listMarked[markedIndex - 1] );
+            }
+        }
+        // 틱 레지스트리에는 아무것도 알리지 않는다. 삭제 대기 오브젝트는 디스패치가 건너뛰고, 실제 파괴가 레지스트리에서 뺀다.
+    }
+
+    void GameObjectManager::State::releaseQueuedObjects()
+    {
+        // 처리 목록을 돌며 컴포넌트와 오브젝트 소멸자를 부른다. 그 안에서 다시 들어오면 순회 중인 목록을 맞바꿔 버린다.
+        SW_ASSERT( _bProcessingDestruction == false );
+        // 동결 구간 안이면 아래 `removeComponent` 가 다시 미루기만 해 아무것도 빠지지 않는다.
+        SW_ASSERT( _manager._structuralChangeBuffer.isComponentDestroyDeferred() == false );
+        {
+            unique_lock<spin_lock> lock{ _mutex };
+            if ( _listPendingDestroyObject.empty() && _listPendingDestroyComponent.empty() )
+                return;
+
+            _listProcessingDestroyObject.swap( _listPendingDestroyObject );
+            _listProcessingDestroyComponent.swap( _listPendingDestroyComponent );
+        }
+        _bProcessingDestruction = SW_TRUE;
+
+        for ( const ComponentHandle handle : _listProcessingDestroyComponent )
+        {
+            // 소유 오브젝트가 삭제 대기면 건너뛴다. 오브젝트를 없앨 때 컴포넌트도 함께 없앤다(아래). 즉시 경로가 이미 해제했으면
+            // 목록에 없다. 둘 다 아니고 여전히 삭제 표시된 것만 뺀다.
+            Component* pComp = findComponent( handle );
+            if ( pComp != nullptr && pComp->isPendingDestroy() )
+                (void)pComp->getOwner().removeComponent( pComp ); // 실패(목록에 없음)는 removeComponent 가 알린다
+        }
+
+        if ( _listProcessingDestroyObject.empty() == false )
+        {
+            unique_lock<spin_lock>     lock{ _mutex };
+            unordered_set<GameObject*> uniqueUnmerged;
+            for ( GameObject* pTarget : _listProcessingDestroyObject )
+            {
+                if ( pTarget != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "GameObjectManager.NextFrameJobAccess", "Scene service '%#' completes its frame job at step %# of the next frame but declares scene data access - a job that spans frames may only read its own copy",
-                                     pName, EnumNameCache::getEnumName( completeStep ) );
+                    const uint32 index = pTarget->_managerIndex;
+                    if ( index < _listGameObject.size() && _listGameObject[index] == pTarget )
+                    {
+                        GameObject* pBackObject    = _listGameObject.back();
+                        _listGameObject[index]     = pBackObject;
+                        pBackObject->_managerIndex = index;
+                        _listGameObject.pop_back();
+                    }
+                    else
+                    {
+                        // 본 목록에 없으면 이번 프레임에 만들어져 아직 병합되지 않은 것이다(나눠 짓는 셀의 드러나지 않은 오브젝트면 `_listStagedObject`).
+                        // 모아 두었다가 아래에서 두 대기 목록을 한 번씩만 훑는다 — 오브젝트마다 훑으면 만들고 바로 지운 수의 제곱이다.
+                        uniqueUnmerged.insert( pTarget );
+                    }
+                    _nameTable.remove( pTarget );
+                    _objectIDTable.erase( pTarget->getObjectID(), pTarget );
+                    _listDestroyedObjectID.push_back( pTarget->getObjectID() );
                 }
-                continue;
             }
-            for ( size_t otherIndex = serviceIndex + 1; otherIndex < _listEntry.size(); ++otherIndex )
+            if ( uniqueUnmerged.empty() == false )
             {
-                const SceneSubsystemRegistration& other = *_listEntry[otherIndex]._pRegistration;
-                // 두 일의 사이(넘긴 단계 끝 ~ 마치는 단계 앞)가 겹치면 같이 돈다 — 겹치는 접근이면 워커끼리 경합한다.
-                const bool bWindowsOverlap = other.hasFrameJob() && other._frameStep < completeStep && registration._frameStep < *other._completeStep;
-                if ( bWindowsOverlap == false || registration._jobAccess.hasConflictWith( other._jobAccess ) == false )
-                    continue;
-                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobAccessConflict", "Scene services '%#' and '%#' run frame jobs at the same time with conflicting scene data access - move one completion step or split the data",
-                                 pName, _listEntry[otherIndex]._pService->getSubsystemName() );
-            }
-            // 일이 도는 사이(넘긴 단계의 뒤 서비스 ~ 마치는 단계 앞)에 다른 서비스의 갱신이 겹치는 데이터를 고치거나 일이 쓰는 데이터를 읽으면 경합이다 — 갱신의 접근 선언을 읽는 자리.
-            for ( size_t otherIndex = 0; otherIndex < _listEntry.size(); ++otherIndex )
-            {
-                const SceneSubsystemRegistration& other         = *_listEntry[otherIndex]._pRegistration;
-                const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
-                const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < completeStep;
-                const bool                        bDuringJob    = otherIndex != serviceIndex && ( bAfterLaunch || bInsideWindow );
-                if ( bDuringJob == false || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
-                    continue;
-                SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
-                                 _listEntry[otherIndex]._pService->getSubsystemName(), EnumNameCache::getEnumName( other._frameStep ), pName );
+                const auto isUnmerged = [&uniqueUnmerged]( GameObject* pTarget )
+                { return ContainerUtil::contains( uniqueUnmerged, pTarget ); };
+                (void)VectorUtil::removeIf( _listPendingAdd, isUnmerged );
+                (void)VectorUtil::removeIf( _listStagedObject, isUnmerged ); // 둘 다에 없으면 이미 빠진 것이다
             }
         }
+        // 처리 목록은 이 함수만 만진다(대기 목록과 맞바꾼 것이다). 지역 벡터로 복사하지 않는다. 목록은 용량을 가지고 있다.
+        for ( GameObject* pTarget : _listProcessingDestroyObject )
+        {
+            if ( pTarget == nullptr )
+                continue;
+#if defined( SW_DO_CHECKS )
+            // 순회가 컴포넌트 표시만 보는 근거(`GameObject::isPendingDestroy` 의 불변식)를 파괴 직전에 확인한다. 깨졌으면 그 프레임 동안 순회가
+            // 삭제 예정 오브젝트의 컴포넌트를 방문했다.
+            for ( const Component* pComp : pTarget->getComponents() )
+            {
+                SW_ASSERT( pComp == nullptr || pComp->isPendingDestroy() );
+            }
+#endif
+            // 메모리를 해제하기 전에 레지스트리의 그룹 목록에서 뺀다. 제거한 컴포넌트 쪽은 소유 오브젝트가 표시되어 틱 전에 다시 만들어진다.
+            _tickScheduler.getTickRegistry().unregisterObject( pTarget );
+            _poolGameObject.destroy( pTarget );
+        }
+        _listProcessingDestroyObject.clear();
+        _listProcessingDestroyComponent.clear();
+        _bProcessingDestruction = SW_FALSE;
+        // 해체 콜백(onDestroy)이 같은 id 로 다시 만든 오브젝트의 id 는 알리지 않는다. 받는 쪽이 산 오브젝트의 기록을 지우게 된다.
+        // 해체가 끝난 뒤에 본다. 앞 호출(`destroyComponentsOfModule` 의 첫 거두기)이 덧붙인 id 도 함께 본다.
+        (void)VectorUtil::removeIf( _listDestroyedObjectID, [this]( uint64 objectID )
+        { return findObjectByID( objectID ) != nullptr; } );
     }
 
-    void SceneSubsystemList::waitJobs()
+    void ComponentBeginPlayQueue::stop()
     {
-        for ( Entry& entry : _listEntry )
-        {
-            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
-                pJob->wait();
-        }
+        _bHasBegunPlay.store( false, std::memory_order_release );
+        clear();
     }
 
-    void SceneSubsystemList::completeJobs( SceneFrameStep step )
+    void ComponentBeginPlayQueue::push( ComponentHandle handle )
     {
-        // 이 단계에서 마치는 일을 모두 기다린 뒤 결과를 쓴다 — 한 서비스의 쓰기(씬)가 아직 도는 다른 일의 읽기와 겹치지 않는다.
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._pRegistration->_completeStep != step )
-                continue;
-            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
-            {
-                const ScopedFrameProfile serviceScope{ entry._completeScopeID }; // 서비스 구간은 기다림까지 센다
-                SW_PROFILE_SCOPE( "GT.Scene.serviceJob.wait" );
-                pJob->wait();
-            }
-        }
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._pRegistration->_completeStep != step )
-                continue;
-            const ScopedFrameProfile serviceScope{ entry._completeScopeID };
-            const ScopedMemoryTag    serviceMemoryTag{ entry._pService->getSubsystemMemoryTag() };
-            entry._pService->completeFrameJob();
-        }
+        scoped_lock<mutex> lock{ _mutex };
+        _listPending.push_back( handle );
     }
 
-    void SceneSubsystemList::update( SceneFrameStep step, GameSeconds deltaTime )
+    void ComponentBeginPlayQueue::clear()
     {
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._pRegistration->_frameStep != step )
-                continue;
-            const ScopedFrameProfile serviceScope{ entry._updateScopeID };
-            const ScopedMemoryTag    serviceMemoryTag{ entry._pService->getSubsystemMemoryTag() }; // 서비스가 태그를 적지 않는다(물리 · 내비게이션은 형식이 가린다)
-            entry._pService->update( deltaTime );
-        }
+        scoped_lock<mutex> lock{ _mutex };
+        _listPending.clear();
+    }
+
+    bool ComponentBeginPlayQueue::takePending( vector<ComponentHandle>& inoutListTaken )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        if ( _listPending.empty() )
+            return false;
+        inoutListTaken.swap( _listPending );
+        return true;
+    }
+
+    void ComponentBeginPlayQueue::returnPending( const vector<ComponentHandle>& listHandle )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        _listPending.insert( _listPending.end(), listHandle.begin(), listHandle.end() );
     }
 
     DeferredRegistrationQueue::DeferredRegistrationQueue()
@@ -562,7 +828,7 @@ namespace sw
         : _pOwnedObjectIDAllocator{ services._pObjectIDAllocator == nullptr ? make_unique<ObjectIDAllocatorSubsystem>() : nullptr } // 엔진 범위가 없으면 이 매니저가 번호 공간의 주인이다
         , _pObjectIDAllocator{ services._pObjectIDAllocator != nullptr ? services._pObjectIDAllocator : _pOwnedObjectIDAllocator.get() }
         , _structuralChangeBuffer{}
-        , _pState{ make_unique<State>( *this, _structuralChangeBuffer, *_pObjectIDAllocator, services ) }
+        , _pState{ make_unique<State>( *this, services ) }
         , _services{ services }
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
@@ -593,91 +859,205 @@ namespace sw
 
     GameObject* GameObjectManager::createGameObject( const hashed_string& name )
     {
-        return _pState->_registry.createGameObject( name );
+        State& state = *_pState;
+        SW_ASSERT( ScopedIteration::isIterating() == false );
+        const ScopedDeferredLog deferredLog;
+        unique_lock<spin_lock>  lock{ state._mutex };
+        return state.createGameObjectLocked( name, _pObjectIDAllocator->allocateObjectID() );
     }
 
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName, const ObjectDestructionKey& /*key*/ )
     {
-        _pState->_sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
+        State& state = *_pState;
+        state._sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
-        _pState->_sceneSubsystems.forEach( [moduleName]( ISceneSubsystem& service )
+        state._sceneSubsystems.forEach( [moduleName]( ISceneSubsystem& service )
         { service.onModuleUnloading( moduleName ); } );
         if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
-        const uint32 count = _pState->_registry.destroyComponentsOfModule( moduleName, _pState->_listDestroyedObjectID );
-        _pState->notifyObjectsDestroyed(); // 모듈 컴포넌트의 콜백이 지운 오브젝트도 같은 알림을 받는다
+        SW_ASSERT( _structuralChangeBuffer.isComponentDestroyDeferred() == false );
+        // 지연 파괴 목록부터 비운다. 거기 남은 컴포넌트의 소멸자도 모듈 코드이기 때문이다.
+        state.releaseQueuedObjects();
+        {
+            // 숨긴 오브젝트는 아래 순회가 보지 않는다 — 나눠 짓던 서브시스템이 `onModuleUnloading` 에서 버렸어야 한다.
+            unique_lock<spin_lock> lock{ state._mutex };
+            SW_ASSERT( state._listStagedObject.empty() );
+        }
+
+        const hashed_string     hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
+        vector<ComponentHandle> listToDestroy;
+        vector<GameObject*>     listObject;
+        getAllGameObjects( SceneIterationKey{}, listObject );
+        for ( const GameObject* pTarget : listObject )
+        {
+            pTarget->forEachComponent( [&]( Component* pComp )
+            {
+                const TypeInfo* pTypeInfo = pComp->getTypeInfo();
+                if ( pTypeInfo != nullptr && pTypeInfo->_moduleName == hashModule )
+                    listToDestroy.push_back( pComp->getHandle() );
+            } );
+        }
+        // 핸들로 모으고 매번 다시 찾는다. 지우는 동안 모듈 콜백(onEndPlay, onUnregister, onDestroy)이 돌고, 그 콜백이 형제 컴포넌트를
+        // 곧바로 지울 수 있다. 날 포인터로 순회하면 다음 차례가 풀에 반납된 위치(다른 컴포넌트가 다시 받았으면 엉뚱한 것)를
+        // 지운다. 지연 파괴(`State::releaseQueuedObjects`)가 핸들로 다시 찾는 것과 같은 이유다.
+        uint32 count{ 0 };
+        for ( const ComponentHandle handle : listToDestroy )
+        {
+            Component* pComp = state.findComponent( handle );
+            if ( pComp == nullptr )
+                continue;
+            GameObject& owner = pComp->getOwner();
+            if ( owner.removeComponent( pComp ) )
+                ++count;
+        }
+        // removeComponent 는 막혀 있으면 미룬다. 위에서 단언했지만, 미뤄졌더라도 여기서 끝낸다.
+        state.releaseQueuedObjects();
+
+        if ( count > 0 )
+            SW_LOG_INFO_ID( "GameObjectManager.DestroyedLiveComponentModule", "Destroyed %# live component(s) of module '%#' before unload.", count, moduleName );
+        state.notifyObjectsDestroyed(); // 모듈 컴포넌트의 콜백이 지운 오브젝트도 같은 알림을 받는다
         return count;
     }
 
     void GameObjectManager::visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const
     {
-        _pState->_registry.visitGameObjects( pVisit, pContext );
+        const State&            state = *_pState;
+        const ScopedDeferredLog deferredLog; // 콜백은 부르는 쪽 코드라 로그를 남길 수 있다 — 잠금을 놓은 뒤에 쓴다
+        const ObjectReadLock    lock{ state._mutex };
+        const ScopedIteration   iterationScope{ state._mutex };
+        for ( const vector<GameObject*>* pList : { &state._listGameObject, &state._listPendingAdd } )
+        {
+            for ( GameObject* pTarget : *pList )
+            {
+                if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
+                    pVisit( pContext, pTarget );
+            }
+        }
     }
 
     void GameObjectManager::visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const
     {
-        _pState->_registry.visitComponentsOfType( pToType, pVisit, pContext );
+        const State& state = *_pState;
+        if ( pToType == nullptr )
+            return;
+        const ScopedDeferredLog deferredLog; // `visitGameObjects` 와 같은 까닭
+        const ObjectReadLock    lock{ state._mutex };
+        const ScopedIteration   iterationScope{ state._mutex };
+        for ( const ComponentPoolEntry* pEntry : state._componentPoolTable.getEntries() )
+        {
+            if ( TypeCastUtil::isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
+                continue;
+            for ( Component* pComp : pEntry->_listComponent )
+            {
+                // Debug 에서만 불변식을 확인한다. 소유자를 먼저 읽어야 한다. 컴포넌트 표시가 오브젝트 표시보다 먼저라, 오브젝트가 삭제 대기인 것을
+                // 본 뒤에는 컴포넌트도 삭제 대기로 보인다. 순서를 바꾸면 그 사이에 표시한 다른 스레드 때문에 거짓으로 걸린다.
+                SW_ASSERT( pComp->getOwner().isPendingDestroy() == false || pComp->isPendingDestroy() );
+                if ( pComp->isPendingDestroy() || pComp->isStaged() ) // 나눠 짓는 셀의 컴포넌트는 다 지어 드러날 때까지 보이지 않는다
+                    continue;
+                pVisit( pContext, pComp );
+            }
+        }
     }
 
     GameObject* GameObjectManager::createGameObjectWithID( const hashed_string& name, uint64 objectID )
     {
-        return _pState->_registry.createGameObjectWithID( name, objectID );
+        State& state = *_pState;
+        SW_ASSERT( ScopedIteration::isIterating() == false );
+        const ScopedDeferredLog deferredLog;
+        unique_lock<spin_lock>  lock{ state._mutex };
+        if ( objectID == 0 )
+            return state.createGameObjectLocked( name, _pObjectIDAllocator->allocateObjectID() );
+
+        // 그 id 로 등록된 것이 아직 있으면(삭제 대기 포함) 쓰지 않는다. 이전 오브젝트의 지연 파괴가 id 로 정리하는 항목을 새 오브젝트의 항목까지 지우게 된다.
+        if ( state._objectIDTable.find( objectID ) != nullptr )
+        {
+            GameObject* pRenamed = state.createGameObjectLocked( name, _pObjectIDAllocator->allocateObjectID() );
+            lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
+            SW_LOG_WARNING_ID( "GameObjectManager.CreateGameObjectWithIDIdStillRegistered", "createGameObjectWithID: id %# is still registered, so '%#' gets a new id. Handles to the old object will not follow it.", objectID, name.c_str() );
+            return pRenamed;
+        }
+
+        return state.createGameObjectLocked( name, _pObjectIDAllocator->reserveObjectID( objectID ) );
     }
 
     void GameObjectManager::notifyNameChanged( GameObject* pTarget, const hashed_string& oldName, const hashed_string& newName )
     {
-        _pState->_registry.notifyNameChanged( pTarget, oldName, newName );
+        State& state = *_pState;
+        if ( pTarget == nullptr )
+            return;
+        SW_ASSERT( ScopedIteration::isIterating() == false );
+
+        const ScopedDeferredLog deferredLog;
+        unique_lock<spin_lock>  lock{ state._mutex };
+        if ( state._objectIDTable.find( pTarget->getObjectID() ) != pTarget )
+            return;
+        notifyStructureChanged();
+
+        pTarget->_name = state._nameTable.rename( oldName, newName, pTarget );
     }
 
     void GameObjectManager::collectGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outListGameObject )
     {
-        _pState->_registry.collectGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
+        const ObjectReadLock lock{ _pState->_mutex };
+        _pState->_nameTable.collectByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
     }
 
     void GameObjectManager::collectGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outListGameObject ) const
     {
-        _pState->_registry.collectGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
+        const ObjectReadLock lock{ _pState->_mutex };
+        _pState->_nameTable.collectByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
     }
 
     string_view GameObjectManager::computeBaseName( string_view name )
     {
-        return GameObjectRegistry::computeBaseName( name );
+        return GameObjectNameTable::computeBaseName( name );
     }
 
     GameObject* GameObjectManager::findGameObjectByName( const hashed_string& name )
     {
-        return _pState->_registry.findGameObjectByName( name );
+        return const_cast<GameObject*>( static_cast<const GameObjectManager*>( this )->findGameObjectByName( name ) );
     }
 
     const GameObject* GameObjectManager::findGameObjectByName( const hashed_string& name ) const
     {
-        return _pState->_registry.findGameObjectByName( name );
+        const ObjectReadLock lock{ _pState->_mutex };
+        return _pState->_nameTable.find( name );
     }
 
     GameObject* GameObjectManager::findGameObjectByID( uint64 objectID )
     {
-        return _pState->_registry.findGameObjectByID( objectID );
+        return _pState->findObjectByID( objectID );
     }
 
     const GameObject* GameObjectManager::findGameObjectByID( uint64 objectID ) const
     {
-        return _pState->_registry.findGameObjectByID( objectID );
+        return _pState->findObjectByID( objectID );
     }
 
     void GameObjectManager::getAllGameObjects( const SceneIterationKey& /*key*/, vector<GameObject*>& outListGameObject ) const
     {
-        _pState->_registry.getAllGameObjects( outListGameObject );
+        const State& state = *_pState;
+        outListGameObject.clear();
+        const ObjectReadLock lock{ state._mutex };
+        outListGameObject.reserve( state._listGameObject.size() + state._listPendingAdd.size() );
+        outListGameObject.insert( outListGameObject.end(), state._listGameObject.begin(), state._listGameObject.end() );
+        outListGameObject.insert( outListGameObject.end(), state._listPendingAdd.begin(), state._listPendingAdd.end() );
     }
 
     uint64 GameObjectManager::getStructureGeneration() const
     {
-        return _pState->_registry.getStructureGeneration();
+        return _pState->_structureGeneration.load( std::memory_order_relaxed );
     }
 
 #if defined( SW_DO_CHECKS )
     void GameObjectManager::collectPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
     {
-        _pState->_registry.appendPoolUsage( outListUsage );
+        {
+            const shared_lock<spin_lock> lock{ _pState->_mutex };
+            const PoolAllocator::Usage   usage = _pState->_poolGameObject.getUsage();
+            outListUsage.push_back( ObjectPoolUsage{ "GameObject", usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
+            _pState->_componentPoolTable.appendPoolUsage( outListUsage );
+        }
         outListUsage.insert( outListUsage.end(), _pState->_listExternalPool.begin(), _pState->_listExternalPool.end() );
     }
 
@@ -709,22 +1089,45 @@ namespace sw
 
     void GameObjectManager::notifyStructureChanged()
     {
-        _pState->_registry.notifyStructureChanged();
+        _pState->_structureGeneration.fetch_add( 1, std::memory_order_relaxed );
     }
 
     void GameObjectManager::beginPlay()
     {
-        _pState->_registry.beginPlay();
+        State& state = *_pState;
+        // 표시를 먼저 켠다. 순회하는 동안 onBeginPlay 가 붙이는 컴포넌트도 대기열에 들어간다(이미 시작했으면 비트가 걸러 낸다).
+        state._beginPlayQueue.start();
+        mergePendingAdds();
+        // 잠금을 쥔 채 컴포넌트 코드를 부르지 않는다. 순회의 공유 잠금 안에서 onBeginPlay 를 부르면, onBeginPlay 가
+        // 태그를 붙일 때(`addTag` → `addComponent<TagComponent>` → 풀 맵의 배타 잠금) 같은 스레드가 자기 공유 잠금을 기다려
+        // 에디터 Play 가 멈춘다. 목록을 받아 잠금 없이 순회한다. 활성 여부와 무관하게
+        // 시작한다(언리얼과 같다. 짝은 컴포넌트의 "시작됨" 비트가 맞춘다). 순회하는 동안 생긴 오브젝트는 아래 대기열 처리가 시작한다.
+        getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
+        for ( GameObject* pTarget : state._listPlayIteration )
+        {
+            if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
+                pTarget->beginPlay();
+        }
+        state._listPlayIteration.clear();
+        (void)state.startPendingComponents();
     }
 
     void GameObjectManager::endPlay()
     {
-        _pState->_registry.endPlay();
+        State& state = *_pState;
+        state._beginPlayQueue.stop();
+        getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
+        for ( GameObject* pTarget : state._listPlayIteration )
+        {
+            if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
+                pTarget->endPlay();
+        }
+        state._listPlayIteration.clear();
     }
 
     bool GameObjectManager::hasBegunPlay() const
     {
-        return _pState->_registry.hasBegunPlay();
+        return _pState->_beginPlayQueue.hasBegunPlay();
     }
 
     ComponentRegistry& GameObjectManager::getComponentRegistry()
@@ -744,7 +1147,7 @@ namespace sw
 
     const Component* GameObjectManager::resolveComponent( ComponentHandle handle ) const
     {
-        const Component* pComponent = _pState->_registry.resolveComponent( handle );
+        const Component* pComponent = _pState->findComponent( handle );
 #if defined( SW_DO_CHECKS )
         if ( pComponent != nullptr )
             pComponent->getOwner().assertParallelTickRead(); // 병렬 틱의 남 찾기는 멈춘다 — 남 읽기는 `TickContext::readOther`
@@ -765,12 +1168,12 @@ namespace sw
 
     GameObject* GameObjectManager::resolveGameObject( GameObjectHandle handle )
     {
-        return _pState->_registry.resolveGameObject( handle );
+        return _pState->findObjectByHandle( handle );
     }
 
     const GameObject* GameObjectManager::resolveGameObject( GameObjectHandle handle ) const
     {
-        return _pState->_registry.resolveGameObject( handle );
+        return _pState->findObjectByHandle( handle );
     }
 
     const SubsystemCollection& GameObjectManager::getSceneScope() const
@@ -792,7 +1195,7 @@ namespace sw
         const IDestroyHandler* pHandler = pTarget->findTickSafeInterface<IDestroyHandler>();
         if ( pHandler != nullptr && pHandler->handleDestroy() )
             return;
-        _pState->_registry.destroyGameObject( pTarget );
+        _pState->queueDestruction( pTarget );
     }
 
     void GameObjectManager::destroyGameObjectAfterTransfer( GameObject* pTarget, DestroyUndo undo )
@@ -814,7 +1217,7 @@ namespace sw
             pHandler->holdDestroyUndo( std::move( undo ) );
             return;
         }
-        _pState->_registry.destroyGameObject( pTarget );
+        _pState->queueDestruction( pTarget );
     }
 
     DestroyUndo GameObjectManager::makeReplacementUndo( const GameObjectHandle& replacement )
@@ -831,7 +1234,7 @@ namespace sw
 
     void GameObjectManager::destroyGameObject( GameObjectHandle handle )
     {
-        destroyGameObject( _pState->_registry.resolveGameObject( handle ) );
+        destroyGameObject( resolveGameObject( handle ) );
     }
 
     void GameObjectManager::removeGameObject( GameObject* pTarget, const ObjectRemovalKey& /*key*/ )
@@ -841,10 +1244,10 @@ namespace sw
         if ( StructuralChangeBuffer::isInParallelTick() )
         {
             _structuralChangeBuffer.deferPostTick( *this, SW_DELEGATE_LAMBDA( DeferredDelegateQueue::SceneCallback, [target = pTarget->getHandle()]( GameObjectManager& manager )
-            { manager._pState->_registry.destroyGameObject( manager.resolveGameObject( target ) ); } ) );
+            { manager._pState->queueDestruction( manager.resolveGameObject( target ) ); } ) );
             return;
         }
-        _pState->_registry.destroyGameObject( pTarget );
+        _pState->queueDestruction( pTarget );
     }
 
     void GameObjectManager::destroyGameObjects( vector<GameObjectHandle>& inoutListHandle )
@@ -867,23 +1270,97 @@ namespace sw
             { component.getOwner().getMutableManager()->destroyComponent( &component ); } ) );
             return;
         }
-        _pState->_registry.destroyComponent( pComp );
+        // `State::queueDestruction` 과 같은 이유로 먼저 선점한다. 여기 목록에 두 번 들어가면
+        // `removeComponent` 가 두 번 불리고 컴포넌트 풀이 같은 블록을 두 번 받는다.
+        if ( pComp->tryMarkPendingDestroy() == false )
+            return;
+
+        // 포인터가 아니라 핸들로 기록한다. 대기열에 선 뒤에도 즉시 경로(틱 밖의 `removeComponent`, 상태를 되돌리는 로드의
+        // `clearComponents`)가 먼저 해제할 수 있다. 날 포인터로 보관하면 처리할 때 해제된 블록을(그새 같은 위치에 새
+        // 컴포넌트가 들어왔으면 엉뚱한 컴포넌트를) 지운다. 핸들은 처리할 때 다시 찾아, 이미 없으면 건너뛴다.
+        unique_lock<spin_lock> lock{ _pState->_mutex };
+        _pState->_listPendingDestroyComponent.push_back( pComp->getHandle() );
+        // 틱에 참여하던 컴포넌트면 소유 오브젝트의 항목을 다시 만들게 한다. 나머지는 레지스트리와 무관하다.
+        if ( pComp->hasTickJobs() )
+            getTickRegistry().markObjectDirty( &pComp->getOwner() );
     }
 
     void GameObjectManager::destroyComponentInstance( Component* pComp )
     {
-        _pState->_registry.destroyComponentInstance( pComp );
+        if ( pComp == nullptr )
+            return;
+        // 해체는 동결 구간(틱 · 콜백) 밖에서만 한다. 구간 안의 제거와 비우기는 미뤄지고, 파괴 단계의 지연 파괴가 여기로 온다.
+        SW_ASSERT( _structuralChangeBuffer.isComponentDestroyDeferred() == false );
+
+        // 버킷에서 먼저 뺀다. 오브젝트 목록에서 빠진 뒤라(`removeComponent`, `clearComponents`) 아래 콜백(onEndPlay, onUnregister) 동안
+        // 매니저 순회에도 보이지 않아야 오브젝트 순회와 같은 답이다. 배타 잠금을 새로 잡으므로 순회 콜백 안에서 부르면 멈춘다(단언으로 알린다).
+        ComponentPoolEntry* pEntry = pComp->_pPoolEntry;
+        if ( pEntry != nullptr && pComp->_poolEntrySlot != Component::kNotInPoolEntry )
+        {
+            SW_ASSERT( ScopedIteration::isIterating() == false );
+            unique_lock<spin_lock> lock{ _pState->_mutex };
+            _pState->_componentPoolTable.removeFromBucket( pComp );
+        }
+
+        // 컴포넌트 해체는 여기 하나다. 등록 해제, 파괴 콜백, 소멸, 반납 순서로 진행한다.
+        // 레지스트리는 raw 포인터를 가지고 있다(렌더 경로가 프레임마다 전부 훑으므로 핸들은 비싸다). 그래서 메모리를 실제로 해제하는
+        // 이 지점에서 등록을 해제해 "등록된 채로 해제"가 구조적으로 없게 한다. `onUnregister` 는 여기서 정확히 한 번 불린다.
+        // 소멸자 호출 전이어야 가상 디스패치가 유효하다. 시작했던 컴포넌트는 여기서 끝낸다. 분리, 비우기, 지연 파괴, 모듈 언로드가
+        // 모두 이 한 곳을 지나므로 onEndPlay 가 빠지는 경로가 없다(모듈 코드가 아직 로드되어 있는 시점이다).
+        pComp->dispatchEndPlay();
+        pComp->dispatchUnregister( *this ); // 미룬 등록을 받기 전에 해체되면(씬을 버림) 부르지 않는다
+        if ( pComp->isSceneComponent() )
+            static_cast<SceneComponent*>( pComp )->unlinkFromManager( *this );
+        pComp->onDestroy();
+
+        // 풀은 컴포넌트가 가지고 있다(`_pPoolEntry`. 생성할 때 기록한다). 이름이나 타입 테이블로 다시 찾지 않는다. 이름은 바뀔 수 있고
+        // 타입은 그새 해제될 수 있어, 찾지 못하면 풀 블록을 힙으로 반납해 힙이 깨진다(Shipping 0xc0000374). 항목은 한 번
+        // 만들어지면 매니저가 죽을 때까지 그 위치에 있고 풀은 자체 잠금을 가지고 있으므로 _mutex 없이 반납한다.
+        if ( pEntry != nullptr )
+        {
+            pComp->~Component();
+            pEntry->_pool.free( pComp );
+            return;
+        }
+
+        Memory::destroy( pComp );
     }
 
     void GameObjectManager::processDeferredDestruction( const ObjectDestructionKey& /*key*/ )
     {
-        _pState->_registry.processDeferredDestruction( _pState->_listDestroyedObjectID );
+        _pState->releaseQueuedObjects();
         _pState->notifyObjectsDestroyed();
     }
 
     void GameObjectManager::mergePendingAdds()
     {
-        _pState->_registry.mergePendingAdds();
+        State& state = *_pState;
+        // 잠금 한 번에 옮긴다. 대기 목록을 지역 벡터로 옮기지 않는다(그러면 대기 목록이 매번 용량을 잃고 다음 스폰이 다시 할당한다).
+        // 이름 맵과 id 테이블은 만들 때(`createGameObjectLocked`) 이미 넣었다. 여기서 다시 넣지 않는다.
+        size_t firstNewIndex = 0;
+        {
+            unique_lock<spin_lock> lock{ state._mutex };
+            if ( state._listPendingAdd.empty() )
+                return;
+            // 본 목록에 꼭 맞게 잡지 않는다 — 스폰이 있는 프레임마다 목록 전체를 옮기게 된다. push_back 의 두 배 늘리기에 맡긴다.
+            firstNewIndex = state._listGameObject.size();
+            for ( GameObject* pTarget : state._listPendingAdd )
+            {
+                if ( pTarget != nullptr )
+                {
+                    pTarget->_managerIndex = static_cast<uint32>( state._listGameObject.size() );
+                    state._listGameObject.push_back( pTarget );
+                }
+            }
+            state._listPendingAdd.clear();
+        }
+
+        // 계층 활성은 잠금 밖에서 맞춘다(컴포넌트 콜백이 돈다). 본 목록을 바꾸는 것은 게임 스레드의 병합과 파괴뿐이라 인덱스로 읽어도 된다.
+        for ( size_t objectIndex = firstNewIndex; objectIndex < state._listGameObject.size(); ++objectIndex )
+        {
+            state._listGameObject[objectIndex]->refreshActiveInHierarchy();
+        }
+        // 틱 항목은 addComponent 가 틱에 참여하는 컴포넌트를 붙일 때 이미 더티로 표시했다. 병합 자체는 멤버십을 바꾸지 않는다.
     }
 
     bool GameObjectManager::dispatchPendingBeginPlay()
@@ -895,17 +1372,17 @@ namespace sw
         state._derivedSpawns.takeMatchedStates( listApply );
         for ( const SpawnedChildRegistry::MatchedState& restored : listApply )
         {
-            GameObject* const pObject = state._registry.resolveGameObject( restored._object );
+            GameObject* const pObject = resolveGameObject( restored._object );
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
                 ComponentStateCodec::restoreObject( *pObject, restored._state._bytes, restored._state._pRemap );
         }
-        const bool bStarted = state._registry.dispatchPendingBeginPlay();
+        const bool bStarted = state.startPendingComponents();
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
         // 언리얼 리플레이에서 스폰한 액터도 BeginPlay 뒤에 오는 스트림 값이 스폰 값을 덮는다. 컴포넌트마다 "되살린 것인가" 를 묻게 하지 않는다(28cd5c50e6 에서 지운 깃발).
         vector<uint8> bytesAfter;
         for ( const SpawnedChildRegistry::MatchedState& restored : listApply )
         {
-            GameObject* const pObject = state._registry.resolveGameObject( restored._object );
+            GameObject* const pObject = resolveGameObject( restored._object );
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 continue;
             // 못 뜬 오브젝트는 견줄 수 없다(이유는 코덱이 알렸다). 비운 바이트와 견주면 읽은 상태 전부를 다시 입히므로 다시 입히지 않고 둔다.
@@ -947,17 +1424,27 @@ namespace sw
 
     void GameObjectManager::queueBeginPlay( ComponentHandle handle )
     {
-        _pState->_registry.queueBeginPlay( handle );
+        _pState->_beginPlayQueue.push( handle );
     }
 
     ComponentPoolEntry* GameObjectManager::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
-        return _pState->_registry.getOrCreateComponentPoolEntry( pTypeInfo, typeSize, alignment );
+        SW_ASSERT( ScopedIteration::isIterating() == false );
+        unique_lock<spin_lock> lock{ _pState->_mutex };
+        return _pState->_componentPoolTable.getOrCreate( pTypeInfo, typeSize, alignment );
     }
 
     void GameObjectManager::registerTypedComponent( Component* pComp )
     {
-        _pState->_registry.registerTypedComponent( pComp );
+        if ( pComp->_pPoolEntry == nullptr )
+        {
+            // 항목이 없는 것은 타입 정보가 없어 힙에서 잡은 컴포넌트뿐이다. 타입이 있는데 항목이 없으면 순회에서 빠지므로 알린다.
+            SW_ASSERT( pComp->_pTypeInfo == nullptr );
+            return;
+        }
+        SW_ASSERT( ScopedIteration::isIterating() == false );
+        unique_lock<spin_lock> lock{ _pState->_mutex };
+        _pState->_componentPoolTable.addToBucket( pComp );
     }
 
     TagIndex& GameObjectManager::getTagIndex()
@@ -1037,18 +1524,67 @@ namespace sw
 
     void GameObjectManager::clear( const ObjectDestructionKey& /*key*/ )
     {
-        _pState->_sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
+        State& state = *_pState;
+        state._sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
-        _pState->_frameSystems.clear();
+        state._frameSystems.clear();
         // 저장소가 오브젝트를 지우기 전에 미룬 일 · 루트 목록을 버린다 — 지울 오브젝트를 가리킨다.
         _structuralChangeBuffer.clear();
-        _pState->_transformHierarchy.clear();
-        _pState->_registry.clear();
-        _pState->_tickScheduler.getTickRegistry().clear();
+        state._transformHierarchy.clear();
+        // 지연 파괴가 도는 목록을 여기서 비우면 그 루프가 풀린 메모리를 읽는다.
+        SW_ASSERT( state._bProcessingDestruction == false );
+        // 해체 콜백(onDestroy · onEndPlay)이 새 오브젝트를 만들 수 있다(죽을 때 남기는 파편 · 드롭). 한 번만 거두면 그것들이 대기 목록에 남은 채 아래에서
+        // 풀이 비워져, 대기 목록 · 이름 색인이 풀린 메모리를 가리켰다. 거둘 것이 없어질 때까지 다시 거둔다(고정점). 언리얼은 월드 정리 중 생성을 막는다 —
+        // 여기서는 막지 않고 함께 거둔다(생성 경로마다 실패를 받게 하지 않는다).
+        uint32 round = 0;
+        for ( ;; )
+        {
+            vector<GameObject*> listToDestroy;
+            {
+                unique_lock<spin_lock> lock{ state._mutex };
+
+                listToDestroy.reserve( state._listGameObject.size() + state._listPendingAdd.size() + state._listStagedObject.size() );
+                listToDestroy.insert( listToDestroy.end(), state._listGameObject.begin(), state._listGameObject.end() );
+                listToDestroy.insert( listToDestroy.end(), state._listPendingAdd.begin(), state._listPendingAdd.end() );
+                listToDestroy.insert( listToDestroy.end(), state._listStagedObject.begin(), state._listStagedObject.end() );
+
+                state._listPendingDestroyObject.clear();
+                state._listPendingDestroyComponent.clear();
+                state._listProcessingDestroyObject.clear();
+                state._listProcessingDestroyComponent.clear();
+                state._beginPlayQueue.clear();
+
+                state._listGameObject.clear();
+                state._listPendingAdd.clear();
+                state._listStagedObject.clear();
+                state._nameTable.clear();
+                state._objectIDTable.clear();
+            }
+            if ( listToDestroy.empty() )
+                break;
+            // 해체가 해체를 끝없이 낳는 콘텐츠 결함이다. 남은 것을 두고 풀을 비우면 소멸자 없이 메모리만 놓여 포인터가 매달리므로 멈춘다.
+            if ( round >= kMaxClearRounds )
+                FatalFormat::reportFatalError( "GameObjectManager::clear: teardown callbacks kept creating objects for %# rounds (%# left)", round, listToDestroy.size() );
+            notifyStructureChanged(); // 아래에서 해체한다 — 포인터를 캐시한 쪽이 세대로 알아챈다
+
+            for ( GameObject* pTarget : listToDestroy )
+            {
+                if ( pTarget != nullptr )
+                    state._poolGameObject.destroy( pTarget );
+            }
+            ++round;
+        }
+
+        {
+            unique_lock<spin_lock> lock{ state._mutex };
+            state._poolGameObject.clear();
+            state._componentPoolTable.clearPools();
+        }
+        state._tickScheduler.getTickRegistry().clear();
         markTickStagesDirty();
-        _pState->_derivedSpawns.clear();
+        state._derivedSpawns.clear();
         // 컴포넌트가 바디 · 등록을 놓았다 — 서비스가 남은 것을 버린다(물리는 빈 씬과 쌓인 시간을 버리고 다음 씬은 처음 쓸 때 새로 만든다).
-        _pState->_sceneSubsystems.forEach( []( ISceneSubsystem& service )
+        state._sceneSubsystems.forEach( []( ISceneSubsystem& service )
         { service.onSceneCleared(); } );
     }
 
@@ -1117,7 +1653,7 @@ namespace sw
     void GameObjectManager::collectLiveComponents( vector<Component*>& outListComponent ) const
     {
         vector<GameObject*> listObject;
-        _pState->_registry.getAllGameObjects( listObject );
+        getAllGameObjects( SceneIterationKey{}, listObject );
         for ( const GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
@@ -1237,7 +1773,7 @@ namespace sw
         if ( handle.isValid() == false )
             return TypedHandleResult::Success;
         const utf8*      pExpected  = pToType != nullptr ? pToType->_fullyQualifiedName.c_str() : "(no type)";
-        const Component* pComponent = _pState->_registry.resolveComponent( handle );
+        const Component* pComponent = _pState->findComponent( handle );
         if ( pComponent == nullptr )
         {
             SW_LOG_ERROR_ID( "GameObjectManager.TypedHandleCouldNot", "Typed handle to '%#' could not be made: component %#:%# does not exist (destroyed or pending destroy)", pExpected, handle.objectID(),
@@ -1368,7 +1904,7 @@ namespace sw
             {
                 _pState->_tickScheduler.setFrameTimes( _pState->_timeClocks.getFrameTimes() ); // 두 틱 단계가 같은 프레임 시간을 본다
                 // 오브젝트가 없으면 컴포넌트 틱만 건너뛴다(적용 · 병합 · 파괴는 늘 돈다).
-                if ( _pState->_registry.hasMergedObjects() )
+                if ( _pState->_listGameObject.empty() == false )
                     _pState->_tickScheduler.tickPhase( 0, static_cast<uint32>( TickGroup::PostPhysics ) );
                 break;
             }
@@ -1396,7 +1932,7 @@ namespace sw
             }
             case SceneFrameStep::TickPostPhysics:
             {
-                if ( _pState->_registry.hasMergedObjects() )
+                if ( _pState->_listGameObject.empty() == false )
                     _pState->_tickScheduler.tickPhase( static_cast<uint32>( TickGroup::PostPhysics ), TickRegistry::kGroupCount );
                 break;
             }
@@ -1487,13 +2023,20 @@ namespace sw
 
     void GameObjectManager::stageGameObjects( span<const uint64> listObjectID )
     {
-        _pState->_registry.stageGameObjects( listObjectID );
+        State&                 state = *_pState;
+        unique_lock<spin_lock> lock{ state._mutex };
+        vector<GameObject*>    listMoved;
+        state.moveListedLocked( listObjectID, state._listPendingAdd, state._listStagedObject, true, listMoved );
     }
 
     void GameObjectManager::releaseStagedGameObjects( span<const uint64> listObjectID )
     {
+        State&              state = *_pState;
         vector<GameObject*> listUnstaged;
-        _pState->_registry.releaseStagedGameObjects( listObjectID, listUnstaged );
+        {
+            unique_lock<spin_lock> lock{ state._mutex };
+            state.moveListedLocked( listObjectID, state._listStagedObject, state._listPendingAdd, false, listUnstaged );
+        }
         // 드러난 컴포넌트로 틱 항목을 다시 만든다 — 숨어 있는 동안 만든 항목에는 빠져 있다.
         for ( GameObject* pTarget : listUnstaged )
         {
