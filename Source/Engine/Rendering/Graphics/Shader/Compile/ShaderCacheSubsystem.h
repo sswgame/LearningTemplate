@@ -18,7 +18,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/BusyTimeAccumulator.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -117,13 +116,13 @@ namespace sw
             const shared_ptr<const ShaderCompileResult>& getAsset() const { return _pResult; }
             /** @brief 끝난 로드의 결과입니다. 실패해도 오류 문구가 들어 있습니다. 끝나기 전에는 nullptr 입니다. */
             const shared_ptr<const ShaderCompileResult>& getResult() const { return _pResult; }
+            /** @brief 받은 요청입니다(만든 뒤 바뀌지 않는다). */
+            const ShaderCompileDesc& getDesc() const { return _desc; }
 
         protected:
             [[nodiscard]] expected<void> runLoad() override;
 
         private:
-            friend class ShaderCacheSubsystem;
-
             ShaderCacheSubsystem*                 _pCache;
             ShaderCompileDesc                     _desc;
             string                                _cacheKey;
@@ -194,24 +193,13 @@ namespace sw
          */
         [[nodiscard]] bool replaceCompiled( const ShaderCompileDesc& desc, const ShaderCompileResult& result );
         /**
-         * @brief 실시간 컴파일이 실제로 쓰는 요청입니다. @p bDebugCodegen 이 켜졌으면 디버그 코드젠(RenderDoc 에서 한 줄씩), 아니면 요청 그대로(쿠킹과 같은 최적화)입니다.
-         * @details 캐시의 실시간 컴파일과 `ShaderRecompiler` 의 재컴파일이 이 하나로 코드젠을 정합니다. 깃발은 둘 다 `isRuntimeDebugCodegen` 의 값을 넘긴다.
-         *          둘이 따로 정하면 DDC 에 두 코드젠이 섞이고, 핫 리로드한 셰이더만 디버그 정보를 잃습니다.
-         *          쿠킹된 바이너리는 이 규칙을 타지 않습니다(쿠커는 늘 최적화 코드젠).
+         * @brief 요청 @p desc 를 이 실행이 실제로 컴파일하는 꼴로 바꾼 사본입니다 — 엔진 설정 사본을 싣고, 진단 정책이 켰으면 디버그 코드젠(RenderDoc 에서 한 줄씩)이다. 아무 스레드에서 불러도 된다(잠근다).
+         * @details 공급자에 넘기는 요청과 `ShaderRecompiler` 의 재컴파일이 이 규칙 하나를 쓴다. 둘이 따로 정하면 DDC 에 두 코드젠이 섞이고, 핫 리로드한 셰이더만 디버그 정보를 잃는다.
+         *          요청이 실어 온 설정은 덮는다. 메모리 키에는 설정이 없어(`makeCacheKey`) 한 키가 두 설정을 보면 적중이 모두 낡음으로 판정돼 항목이 매번 다시 로드된다.
+         *          디버그 코드젠은 진단 정책(`RenderDiagnosticsPolicy::_bShaderDebugCodegen`)을 기동에서 한 번 뜬 값이다 — 컴파일 워커가 개발 변수를 직접 읽으면 콘솔 쓰기와 겹친다.
+         *          쿠킹한 바이너리는 늘 최적화 코드젠이고 쿠킹본 공급자는 이 칸을 보지 않는다.
          */
-        [[nodiscard]] static ShaderCompileDesc makeLiveCompileDesc( const ShaderCompileDesc& desc, bool bDebugCodegen );
-        /**
-         * @brief 실시간 컴파일의 디버그 코드젠 깃발입니다. 진단 정책(`RenderDiagnosticsPolicy::_bShaderDebugCodegen`)을 기동(`initialize`, 기동 스레드)에서 한 번 뜬 값이다.
-         * @details 진단 정책의 채우는 쪽은 개발 변수(`gv_shaderDebugCodegen`)를 읽는다 — 컴파일 워커가 그것을 직접 읽으면 콘솔 쓰기와 겹친다. 기동 때 컴파일한 셰이더도 따라야 해
-         *          명령줄로 주는 값이라 실행 중 바꿀 일이 없다 — 공급자(`RuntimeShaderBytecodeProvider`)가 만들 때 사본을 든다.
-         */
-        [[nodiscard]] bool isRuntimeDebugCodegen() const { return _bLiveDebugCodegen != SW_FALSE; }
-
-        /**
-         * @brief 요청에 싣는 엔진 설정 사본입니다(`initialize` 와 설정 다시 읽기 알림이 뜬다). 엔진 없이 공급자만 건 캐시(`initializeWithProvider` — 테스트)는 비어 있다.
-         * @details 캐시를 거치지 않고 컴파일하는 쪽(`ShaderRecompiler`)이 요청에 이것을 싣는다. 아무 스레드에서 불러도 된다(잠근다).
-         */
-        [[nodiscard]] optional<ShaderEnginePolicy> findEnginePolicy() const;
+        [[nodiscard]] ShaderCompileDesc makeLiveCompileDesc( const ShaderCompileDesc& desc ) const;
         /**
          * @brief 컴파일(셰이더 공급자 로드인 팩 읽기 · 컴파일, 그리고 RHI 의 파이프라인 생성인 드라이버 링크 · 특수화)이 하나라도 진행 중이던 벽시계 시간입니다(겹친 일은 한 번).
          * @details 자동화의 모든 벽시계 시한(전체 · `WaitUntil timeoutWall`)과 행 감시가 이만큼을 뺀다 — 빈 캐시의 첫 실행이 컴파일하는 동안 시한에 지지 않게.
@@ -279,20 +267,22 @@ namespace sw
         static string makeCacheKey( const ShaderCompileDesc& desc );
         /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`TaskExecutionThread`). */
         Handle requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement );
+        /** @brief `makeLiveCompileDesc` 의 본문입니다. 캐시 표를 이미 잠근 자리가 부른다. */
+        ShaderCompileDesc makeLiveCompileDescLocked( const ShaderCompileDesc& desc ) const SW_REQUIRES_LOCK( _mutexCache );
         /**
-         * @brief @p desc 에 엔진 설정 사본(`_enginePolicy`)을 실은 사본입니다. 로드 작업과 메모리 적중 판정이 같은 설정으로 본다.
-         * @details 요청이 실어 온 값은 덮는다. 메모리 키에는 설정이 없어(`makeCacheKey`) 한 키가 두 설정을 보면 적중이 모두 낡음으로 판정돼 항목이 매번 다시 로드된다 — 주인은 이 캐시 하나다.
-         */
-        ShaderCompileDesc makeLoadDescLocked( const ShaderCompileDesc& desc ) const SW_REQUIRES_LOCK( _mutexCache );
-        /**
-         * @brief 메모리 캐시의 @p cached 가 요청 @p desc 에도 맞는지 공급자에게 묻고(`IShaderBytecodeProvider::isCurrent`, 구간 `Shader.memoryHitCheck`) 맞으면 적중으로 셉니다.
+         * @brief 메모리 캐시의 @p cached 가 요청 @p liveDesc(`makeLiveCompileDesc`)에도 맞는지 공급자에게 묻고(`IShaderBytecodeProvider::isCurrent`, 구간 `Shader.memoryHitCheck`) 맞으면 적중으로 셉니다.
          * @details `getOrCompile` 의 앞 판정과 로드 단계(`loadOrCompile`)가 같은 판정 · 계수를 쓴다. 파일을 볼 수 있어 잠금 밖에서 부른다.
          */
-        [[nodiscard]] bool takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& desc );
+        [[nodiscard]] bool takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& liveDesc );
         /** @brief 로드 단계 본문입니다 — 인메모리 캐시 다음, 쿠킹본 정책은 팩의 쿠킹본만, 소스 정책은 컴파일(셰이더 DDC 를 먼저 본다)입니다(이 스레드). */
         shared_ptr<const ShaderCompileResult> loadOrCompile( const ShaderCompileDesc& desc, const string& cacheKey, uint64 replaceCountAtStart );
+        /**
+         * @brief 로드 작업 @p operation 을 진행 중 표에서 빼고 그 로드의 답을 정합니다. 읽는 동안 재컴파일이 항목을 바꿨으면 바뀐 항목이고, 아니면 @p pResult 입니다.
+         * @details 옛 소스를 읽었을 수 있는 로드가 새 항목 대신 답이 되지 않게 한다. 표에서 빼는 것과 한 잠금이라 합류한 요청도 같은 답을 받는다.
+         */
+        shared_ptr<const ShaderCompileResult> finishLoad( const LoadOperation& operation, const string& cacheKey, uint64 replaceCountAtStart, shared_ptr<const ShaderCompileResult> pResult );
         /** @brief 실패 @p failed 를 걸린 창에 묻고, 다시 컴파일을 고를 때마다 @p provider 로 다시 얻습니다. 창이 없거나 건너뛰면 마지막 실패를 돌려준다. */
-        ShaderCompileResult retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& desc, const string& cacheKey, ShaderCompileResult failed );
+        ShaderCompileResult retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& liveDesc, const string& cacheKey, ShaderCompileResult failed );
         /** @brief 기동 때 고른 공급자입니다. 초기화 전에 부르면 멈춘다. */
         const IShaderBytecodeProvider& getProvider() const;
         /** @brief 진행 중인 로드를 모두 기다립니다(종료 — 워커의 로드가 사라진 캐시에 쓰지 않게). 테스트가 공급자를 바꾸기 전에 개발 메서드로 부른다. */
@@ -300,11 +290,6 @@ namespace sw
         void waitForLoadsInFlight();
         /** @brief 설정 다시 읽기 알림입니다(게임 스레드). 엔진 설정이면 요청에 실을 사본을 다시 뜬다. */
         void onConfigReloaded( const hashed_string& configTypeName );
-        /**
-         * @brief 처음 만난 요청 @p desc 를 이 실행의 기록 파일(`ShaderRequestLog::getFolderPath`)에 덧붙입니다. 다시 풀 수 없는 소스(작업 도메인)와 쿠킹본 정책은 적지 않는다.
-         * @details 만난 자리에서 바로 쓴다. 굽지 않은 엔진 패스는 치명적 오류로 이어져 종료 때 쓰면 그 요청이 남지 않는다. 스스로 잠근다(`_mutexCache` 밖에서 부른다).
-         */
-        void recordRequest( const ShaderCompileDesc& desc, uint64 dependencyKey );
         /** @brief 소스 @p source 를 실행 중에 컴파일해도 되면 증표이고 아니면 nullptr 입니다 — 작업 도메인 · 고친 소스(`allowCompile`) · 디버그 코드젠만이다. */
         [[nodiscard]] const ShaderCompileKey* findCompileKeyFor( const ShaderSourceID& source ) const;
 
@@ -316,13 +301,11 @@ namespace sw
         unordered_map<string, weak_ptr<LoadOperation>> _mapLoading SW_GUARDED_BY( _mutexCache ); ///< 읽거나 컴파일 중인 로드(같은 요청은 같은 로드 작업). `_mutexCache` 로 지킨다
         unordered_map<string, FailedLoad> _mapFailedLoad           SW_GUARDED_BY( _mutexCache ); ///< 성공 판 없이 진 요청 — 캐시 항목이 없어도 수동 리로드가 다시 컴파일한다(`collectCompiledDescs`)
         mutable mutex                                              _mutexCache;
-        optional<ShaderEnginePolicy> _enginePolicy                 SW_GUARDED_BY( _mutexCache );      ///< 요청에 싣는 엔진 설정 사본(`findEnginePolicy`) — 워커가 설정을 직접 읽지 않게 요청을 받는 자리에서 싣는다
-        uint64 _replaceCount                                       SW_GUARDED_BY( _mutexCache );      ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다
-        mutex                                                      _mutexRequestLog;                  ///< 기록과 기록 파일을 지킨다. 파일을 쓰므로 `_mutexCache` 와 나눈다
-        ShaderRequestLog _requestLog                               SW_GUARDED_BY( _mutexRequestLog ); ///< 굽지 않아 졌거나 편집하며 컴파일한 요청(백엔드 교체로 메모리 캐시를 비워도 남는다)
-        AbsolutePath _requestLogPath                               SW_GUARDED_BY( _mutexRequestLog ); ///< 이 실행의 기록 파일. 첫 요청을 적을 때 정한다
-        unordered_set<string> _setEditedSource                     SW_GUARDED_BY( _mutexCache );      ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
-        Subscription                                               _configReloadedSubscription;       ///< 설정 다시 읽기 알림 구독(`onConfigReloaded`)
+        optional<ShaderEnginePolicy> _enginePolicy                 SW_GUARDED_BY( _mutexCache ); ///< 요청에 싣는 엔진 설정 사본(`makeLiveCompileDesc`). `initialize` 와 설정 다시 읽기 알림이 뜬다. 공급자만 건 캐시(테스트)는 비어 있다
+        uint64 _replaceCount                                       SW_GUARDED_BY( _mutexCache ); ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다
+        ShaderRequestRecorder                                      _requestRecorder;             ///< 굽지 않아 졌거나 편집하며 컴파일한 요청을 적는다. 소스 정책의 기동에서만 시작한다
+        unordered_set<string> _setEditedSource                     SW_GUARDED_BY( _mutexCache ); ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
+        Subscription                                               _configReloadedSubscription;  ///< 설정 다시 읽기 알림 구독(`onConfigReloaded`)
         PROPERTY( NoSave )
         DevCounter _memoryHitCount; ///< `getMemoryHitCount` — 로드 워커가 함께 센다
         PROPERTY( NoSave )
@@ -330,8 +313,8 @@ namespace sw
         BusyTimeAccumulator                                                       _compileBusy;         ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
         ShaderCompileRetryPrompt<build::PresentInDev<ShaderCompileRetryDelegate>> _compileRetryPrompt;  ///< `subscribeCompileRetryDialog` 의 창
         atomic<uint8>                                                             _bEditCompileAllowed; ///< `setEditCompileAllowed` — 로드 워커가 읽는다
-        uint8                                                                     _bLiveDebugCodegen;   ///< `isRuntimeDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
-        uint8                                                                     _bRecordsRequests;    ///< 소스 정책이라 요청을 적는다 — 기동에서만 쓴다
+        PROPERTY( NoSave )
+        uint8 _bLiveDebugCodegen; ///< `makeLiveCompileDesc` 의 디버그 코드젠. 기동에서만 쓴다(그때는 로드가 없다)
 
         SW_SUBSYSTEM_SLOT( ShaderCacheSubsystem, Required, GameVisible );
     };

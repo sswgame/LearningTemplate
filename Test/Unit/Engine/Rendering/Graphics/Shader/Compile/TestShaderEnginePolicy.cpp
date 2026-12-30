@@ -18,6 +18,7 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShaderEnginePolicy )
 
@@ -68,6 +69,24 @@ namespace
             }
             return count;
         }
+    };
+
+    /** @brief 받은 요청의 코드젠을 적어 두는 공급자입니다. */
+    class CodegenSeenProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        mutable uint8 _bLoadedDebugCodegen{ SW_FALSE };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            _bLoadedDebugCodegen = desc._bDebugCodegen;
+            ShaderCompileResult result;
+            result._bytecode = { 1 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 } // namespace
 
@@ -312,18 +331,34 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BatchReportsEveryRequestOnce )
 }
 
 /**
- * @brief [ShaderEngineDefinesTest] 실시간 컴파일의 코드젠은 넘겨받은 깃발(기동에서 뜬 진단 정책 사본)이 정한다 — 컴파일 워커가 진단 정책을 직접 읽지 않는다
+ * @brief [ShaderEngineDefinesTest] 실시간 컴파일의 코드젠은 캐시가 기동에서 뜬 깃발이 정하고, 공급자는 그 요청을 받는다 — 표와 리로드 목록에는 받은 요청이 남는다
  * @details 깃발이 꺼졌으면 요청 그대로(쿠킹과 같은 최적화)이고, 켜졌으면 디버그 코드젠이다. 요청이 이미 디버그면 깃발이 꺼도 그대로다.
+ *          변이: 캐시가 받은 요청을 공급자에 그대로 넘기면 공급자가 본 코드젠이, 바꾼 요청을 항목에 두면 목록 단언이 진다.
  */
-SW_TEST_CASE( ShaderEngineDefinesTest, LiveCodegenComesFromTheCarriedFlag )
+SW_TEST_CASE( ShaderEngineDefinesTest, LiveCodegenComesFromTheCacheFlag )
 {
+    ShaderCacheSubsystem                cache;
+    unique_ptr<CodegenSeenProvider>     pOwnedProvider = make_unique<CodegenSeenProvider>();
+    const CodegenSeenProvider* const    pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
     ShaderCompileDesc desc{};
+    desc._source     = ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" };
     desc._entryPoint = "PSMain";
     desc._stage      = ShaderStage::Pixel;
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), ShaderCacheSubsystem::makeLiveCompileDesc( desc, false )._bDebugCodegen );
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), ShaderCacheSubsystem::makeLiveCompileDesc( desc, true )._bDebugCodegen );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), cache.makeLiveCompileDesc( desc )._bDebugCodegen );
+
+    ShaderCacheSubsystemTestAccess::setLiveDebugCodegen( cache, true );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), cache.makeLiveCompileDesc( desc )._bDebugCodegen );
+    SW_REQUIRE_TRUE( cache.getOrCompile( desc )->_bSuccess );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), pProvider->_bLoadedDebugCodegen );
+    vector<ShaderCompileDesc> listDesc;
+    cache.collectCompiledDescs( listDesc );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listDesc.size() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), listDesc[0]._bDebugCodegen );
+
+    ShaderCacheSubsystemTestAccess::setLiveDebugCodegen( cache, false );
     desc._bDebugCodegen = SW_TRUE;
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), ShaderCacheSubsystem::makeLiveCompileDesc( desc, false )._bDebugCodegen );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), cache.makeLiveCompileDesc( desc )._bDebugCodegen );
 }
 
 /**

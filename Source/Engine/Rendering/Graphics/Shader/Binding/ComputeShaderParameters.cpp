@@ -140,16 +140,18 @@ namespace sw
             return false;
         for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
         {
-            const bool bSameRow = _pParameter[ordinal]._type == table._pParameter[ordinal]._type && string_view( _pParameter[ordinal]._pName ) == string_view( table._pParameter[ordinal]._pName );
-            if ( bSameRow == false )
+            const ComputeShaderParameter& resolved  = _pParameter[ordinal];
+            const ComputeShaderParameter& given     = table._pParameter[ordinal];
+            const bool                    bSameName = resolved._pName == given._pName || string_view( resolved._pName ) == string_view( given._pName );
+            if ( bSameName == false || resolved._type != given._type )
                 return false;
         }
         return true;
     }
 
-    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& declaration, const ComputeShaderParameter* pValue ) const
+    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& values ) const
     {
-        if ( pso == nullptr || isResolvedFor( declaration ) == false )
+        if ( pso == nullptr || isResolvedFor( values ) == false )
         {
             SW_LOG_ERROR_ID( "ComputeShaderBindings.PipelineTableMismatch", "A compute pipeline was applied with another shader's parameter table (or without a PSO) - the dispatch is skipped" );
             return false;
@@ -158,7 +160,7 @@ namespace sw
         for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
         {
             const uint8  slot  = _arrSlot[ordinal];
-            const uint32 value = pValue[ordinal]._value;
+            const uint32 value = values._pParameter[ordinal]._value;
             if ( slot == kAbsentSlot || value == static_cast<uint32>( kInvalidDescriptorIndex ) )
                 continue;
             getParameterTypeInfo( _pParameter[ordinal]._type )._pBind( commands, value, slot );

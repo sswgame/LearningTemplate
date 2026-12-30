@@ -33,7 +33,6 @@
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"

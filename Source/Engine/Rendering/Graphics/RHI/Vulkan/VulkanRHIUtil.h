@@ -22,7 +22,6 @@
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include <vulkan/vulkan.h>

@@ -18,8 +18,6 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedBufferWrite.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureUpload.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw

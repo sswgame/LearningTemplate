@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderRequestLog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/set.h"
 #include "Core/Encoding/HexUtil.h"
@@ -10,6 +11,8 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -275,7 +278,7 @@ namespace sw
         }
     }
 
-    ShaderWarmSummary ShaderRequestLog::compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const
+    ShaderWarmSummary ShaderRequestLog::compileAll( const ShaderCompileKey& key, const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const
     {
         using Internal = ShaderRequestLogInternal;
         ShaderWarmSummary summary{};
@@ -302,7 +305,7 @@ namespace sw
         }
 
         const vector<Internal::WarmResult> listWarmResult =
-            ShaderCompiler::compileBatch( ShaderCompileKey{}, listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<Internal::WarmResult>, &Internal::makeWarmResult ) );
+            ShaderCompiler::compileBatch( key, listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<Internal::WarmResult>, &Internal::makeWarmResult ) );
         for ( size_t index = 0; index < listWarmResult.size(); ++index )
         {
             const ShaderCompileDesc& desc      = listDesc[index];
@@ -336,7 +339,7 @@ namespace sw
         return summary;
     }
 
-    bool ShaderRequestLog::warmFromFolder( const AbsolutePath& folder )
+    bool ShaderRequestLog::warmFromFolder( const ShaderCompileKey& key, const AbsolutePath& folder )
     {
         using Internal = ShaderRequestLogInternal;
         vector<AbsolutePath>             listFile;
@@ -352,7 +355,7 @@ namespace sw
             return true;
         }
         ShaderRequestLog        kept;
-        const ShaderWarmSummary summary = requestLog->compileAll( ShaderEnginePolicy::capture(), kept );
+        const ShaderWarmSummary summary = requestLog->compileAll( key, ShaderEnginePolicy::capture(), kept );
         SW_LOG_INFO_ID( "ShaderRequestLog.Warmed", "Shader warm-up from '%#': %# request(s), %# baked for every backend, %# skipped (source gone), %# stale (source or include changed), %# not for another backend, %# failed",
                         folder.str(), summary._requestCount, summary._bakedCount, summary._missingSourceCount, summary._staleCount, summary._otherBackendFailedCount, summary._failedCount );
         if ( summary._failedCount != 0 )
@@ -372,5 +375,35 @@ namespace sw
                 SW_LOG_WARNING_ID( "ShaderRequestLog.NotRemoved", "Could not remove the merged shader request log '%#' - the next bake reads it again", path.str() );
         }
         return true;
+    }
+
+    ShaderRequestRecorder::ShaderRequestRecorder()
+        : _mutex{}
+        , _folder{}
+        , _path{}
+        , _requestLog{}
+    {
+    }
+
+    void ShaderRequestRecorder::start( const AbsolutePath& folder )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        _folder = folder;
+    }
+
+    void ShaderRequestRecorder::record( const ShaderCompileDesc& desc, uint64 dependencyKey )
+    {
+        // 작업 도메인의 소스는 이 실행과 함께 사라져 다음 굽기가 풀지 못한다.
+        if ( AssetPaths::isScratchAssetID( desc._source.str() ) )
+            return;
+        ScopedDeferredLog  deferredLog; // 잠금 안의 파일 쓰기가 남기는 줄은 잠금을 놓은 뒤 나간다
+        scoped_lock<mutex> lock{ _mutex };
+        if ( _folder.empty() || _requestLog.add( desc, dependencyKey ) == false )
+            return;
+        // 실행마다 새 파일이다. 여러 백엔드가 함께 돌고, 굽기가 읽은 파일만 지운다.
+        if ( _path.empty() )
+            _path = FileUtil::reserveUniquePath( _folder.join( to_string( Process::getCurrentProcessID() ) ), ShaderRequestLog::kFileExtension, FileEntryType::File );
+        if ( FileUtil::writeFile( _path, ShaderRequestLog::makeAppendText( desc, dependencyKey ), FileUtil::WriteParams{ FileUtil::WriteParams::Mode::Append } ).has_value() == false )
+            SW_LOG_WARNING_ID( "ShaderRequestRecorder.NotWritten", "Could not write the shader request log '%#' - the next bake does not cover this run", _path.str() );
     }
 } // namespace sw

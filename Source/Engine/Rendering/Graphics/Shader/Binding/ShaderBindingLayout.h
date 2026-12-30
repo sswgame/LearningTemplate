@@ -12,7 +12,7 @@
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderStage.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

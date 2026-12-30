@@ -473,7 +473,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
     unique_ptr<HashedSPIRVProvider> pOwnedProvider = make_unique<HashedSPIRVProvider>();
     HashedSPIRVProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
-    const RuntimeShaderBytecodeProvider live{ false, Duration::fromHours( 1 ) };
+    const RuntimeShaderBytecodeProvider live{ Duration::fromHours( 1 ) };
 
     // 공급자 몫(컴파일)은 인자로 받은 캐시가 맡는다 — 리플렉션과 기억 표만 실시간 공급자의 것이다.
     const shared_ptr<const ShaderReflectionData> pFirst = live.loadReflection( cache, makeDesc( "PSMain" ) );
@@ -515,7 +515,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     desc._enginePolicy     = ShaderEnginePolicy{};
 
     const ContentHashCacheSubsystem&    hashCache = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
-    const RuntimeShaderBytecodeProvider sessionProvider{ false, Duration::fromHours( 1 ) };
+    const RuntimeShaderBytecodeProvider sessionProvider{ Duration::fromHours( 1 ) };
     const uint64                        base = hashCache.getHashedByteCount();
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
     SW_EXPECT_EQUAL( base + 4, hashCache.getHashedByteCount() );

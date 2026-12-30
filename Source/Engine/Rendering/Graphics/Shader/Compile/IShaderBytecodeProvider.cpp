@@ -79,7 +79,7 @@ namespace sw
         return nullptr;
     }
 
-    RuntimeShaderBytecodeProvider::RuntimeShaderBytecodeProvider( bool bDebugCodegen, Duration sessionSpan )
+    RuntimeShaderBytecodeProvider::RuntimeShaderBytecodeProvider( Duration sessionSpan )
         : _pClaims{ make_unique<ShaderCompileClaims>() }
         , _sessionSpan{ sessionSpan }
         , _sessionMutex{}
@@ -88,7 +88,6 @@ namespace sw
         , _sessionWriteSerial{ 0 }
         , _reflectionMutex{}
         , _mapReflectionByBytecode{}
-        , _bDebugCodegen{ static_cast<uint8>( bDebugCodegen ? SW_TRUE : SW_FALSE ) }
     {
     }
 
@@ -122,20 +121,20 @@ namespace sw
     ShaderCompileResult RuntimeShaderBytecodeProvider::load( const ShaderCompileDesc& desc ) const
     {
         const shared_ptr<ShaderCompileSession> pSession = getOrCreateSession();
-        return ShaderCompiler::loadCompiled( ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), *pSession );
+        return ShaderCompiler::loadCompiled( desc, *pSession );
     }
 
     ShaderCompileResult RuntimeShaderBytecodeProvider::compile( const ShaderCompileKey& key, const ShaderCompileDesc& desc ) const
     {
-        // 컴파일러가 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 먼저 본다(언리얼 에디터의 DDC). 코드젠은 기동에서 뜬 진단 정책 사본이 정한다(makeLiveCompileDesc).
+        // 컴파일러가 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 먼저 본다(언리얼 에디터의 DDC).
         const shared_ptr<ShaderCompileSession> pSession = getOrCreateSession();
-        return ShaderCompiler::compileHLSL( key, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get(), pSession.get() );
+        return ShaderCompiler::compileHLSL( key, desc, _pClaims.get(), pSession.get() );
     }
 
     bool RuntimeShaderBytecodeProvider::isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const
     {
         const shared_ptr<ShaderCompileSession> pSession = getOrCreateSession();
-        return ShaderCompiler::isResultCurrent( result, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), *pSession );
+        return ShaderCompiler::isResultCurrent( result, desc, *pSession );
     }
 
     shared_ptr<const ShaderReflectionData> RuntimeShaderBytecodeProvider::loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const

@@ -127,23 +127,20 @@ namespace sw
          */
         [[nodiscard]] static bool tryResolve( const ShaderBindingLayout& layout, const ComputeShaderParameterTable& table, string_view label, ComputeShaderBindings& outBindings );
 
-    private:
         /**
-         * @brief @p pso 를 걸고 풀어 둔 번호로 @p pValue(선언 순서의 칸, 무효 번호는 걸지 않는다)를 겁니다. 이 표가 @p declaration 으로 풀리지 않았으면 오류를 남기고 false 입니다.
-         * @details 템플릿이 아닌 몸통이다 — 셰이더 형식마다 명령 면 헤더를 끌지 않는다.
+         * @brief @p pso 를 걸고 풀어 둔 번호로 @p values 의 값(무효 번호는 걸지 않는다)을 겁니다. @p values 의 줄(이름 · 종류)이 풀 때 쓴 표와 다르면 오류를 남기고 false 입니다.
+         * @details 값과 선언이 한 줄이라 다른 셰이더의 값을 이 표의 번호에 걸 수 없다. 템플릿이 아닌 몸통이다 — 셰이더 형식마다 명령 면 헤더를 끌지 않는다.
          */
-        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& declaration, const ComputeShaderParameter* pValue ) const;
+        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& values ) const;
 
-        /** @brief @p table 이 풀 때 쓴 표와 같은지입니다. 표는 헤더의 상수라 DLL 마다 사본이 있다 — 주소가 다르면 줄을 견준다. */
+    private:
+        /** @brief @p table 의 줄이 풀 때 쓴 표와 같은지입니다. 이름 글은 대개 같은 상수라 주소만 보고, DLL 이 달라 주소가 다를 때만 글을 견준다. */
         bool isResolvedFor( const ComputeShaderParameterTable& table ) const;
 
         struct ParameterTypeInfo;
         static const ParameterTypeInfo& getParameterTypeInfo( RHIShaderSlotType type );
 
     private:
-        template <class TShader>
-        friend class ComputeShaderParameters;
-
         const ComputeShaderParameter* _pParameter{ nullptr };
         uint32                        _count{ 0 };
         uint8                         _arrSlot[kMaxParameters]; ///< 선언 순서 → 레지스터(`kAbsentSlot` 은 걸지 않는다)
@@ -180,7 +177,7 @@ namespace sw
         [[nodiscard]] bool apply( IRHIPassCommandList& commands, const ComputePipeline& pipeline ) const
         {
             const TShader& values = *this;
-            return pipeline._bindings.apply( commands, pipeline._pso, ComputeShaderParameterTable::ofType<TShader>(), ComputeShaderParameterTable::of( values )._pParameter );
+            return pipeline._bindings.apply( commands, pipeline._pso, ComputeShaderParameterTable::of( values ) );
         }
     };
 } // namespace sw

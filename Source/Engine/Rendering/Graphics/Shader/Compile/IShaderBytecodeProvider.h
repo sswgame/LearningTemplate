@@ -26,6 +26,7 @@ namespace sw
      * @class IShaderBytecodeProvider
      * @brief 바이트코드 공급자 계약입니다(데이터 없는 인터페이스). 구현은 `CookedShaderBytecodeProvider` · `RuntimeShaderBytecodeProvider` 둘이고 `ShaderCacheSubsystem::initialize` 가 콘텐츠 정책으로 고른다.
      * @details 스레드 계약: 로드 워커가 동시에 부른다 — 구현은 여러 스레드가 함께 써도 된다.
+     *          `load` · `compile` · `isCurrent` 의 요청은 캐시가 엔진 설정과 코드젠을 정해 넘긴 것이다(`ShaderCacheSubsystem::makeLiveCompileDesc`). 구현은 그대로 쓴다.
      */
     class IShaderBytecodeProvider
     {
@@ -79,11 +80,8 @@ namespace sw
          */
         static constexpr Duration kSessionSpan = Duration::fromMilliseconds( 500 );
 
-        /**
-         * @brief @p bDebugCodegen 은 기동에서 뜬 디버그 코드젠 깃발입니다(`ShaderCacheSubsystem::isRuntimeDebugCodegen`) — 컴파일 워커가 진단 정책을 직접 읽지 않는다.
-         * @param sessionSpan 세션을 새로 짓는 간격입니다(운영은 `kSessionSpan`, 테스트는 시계에 기대지 않게 아주 길거나 0 으로 정한다).
-         */
-        RuntimeShaderBytecodeProvider( bool bDebugCodegen, Duration sessionSpan );
+        /** @brief @p sessionSpan 은 세션을 새로 짓는 간격입니다(운영은 `kSessionSpan`, 테스트는 시계에 기대지 않게 아주 길거나 0 으로 정한다). */
+        explicit RuntimeShaderBytecodeProvider( Duration sessionSpan );
         ~RuntimeShaderBytecodeProvider() override;
         [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] ShaderCompileResult                    compile( const ShaderCompileKey& key, const ShaderCompileDesc& desc ) const override;
@@ -109,6 +107,5 @@ namespace sw
          * @details 바이트 내용으로 찾으므로 소스를 고쳐 다시 컴파일하면 다른 칸을 본다(낡은 값을 줄 길이 없다). 백엔드마다 바이트코드가 달라 형식은 키에 넣지 않는다.
          */
         mutable unordered_map<uint64, shared_ptr<const ShaderReflectionData>> _mapReflectionByBytecode SW_GUARDED_BY( _reflectionMutex );
-        uint8                                                                                          _bDebugCodegen; ///< 실시간 컴파일의 디버그 코드젠(만들 때 받은 사본)
     };
 } // namespace sw

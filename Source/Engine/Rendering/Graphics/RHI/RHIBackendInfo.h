@@ -15,7 +15,7 @@
 #include "Core/Container/span.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderStage.h"
 #include "Engine/System/Config/RHIBackend.h"
 
 #include "sw/config/CookContract.gen.h"
