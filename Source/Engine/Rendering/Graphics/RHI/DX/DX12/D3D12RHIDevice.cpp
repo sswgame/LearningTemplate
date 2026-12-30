@@ -158,16 +158,12 @@ namespace sw
         , _device{ nullptr }
         , _allocator{ nullptr }
         , _commandQueue{ nullptr }
-        , _computeQueue{ nullptr }
-        , _queueSyncFence{ nullptr }
-        , _computeFence{ nullptr }
-        , _queueSyncValue{ 0 }
-        , _computeFenceValue{ 0 }
-        , _computeWaitedValue{ 0 }
+        , _asyncComputeQueue{}
         , _rtvHeap{ nullptr }
         , _cbvHeap{ nullptr }
         , _offlineViewHeap{ nullptr }
         , _rootSignature{ nullptr }
+        , _pipelineLibrary{}
         , _drawCommandSignature{ nullptr }
         , _drawIndexedCommandSignature{ nullptr }
         , _dispatchCommandSignature{ nullptr }
@@ -177,19 +173,14 @@ namespace sw
         , _commandListPoolMutex{}
         , _listFreeCmdListEntry{}
         , _listFreeComputeCmdListEntry{}
-        , _onlineBlockMutex{}
-        , _freeOnlineBlock{}
+        , _onlineBlockPool{}
         , _timestampFrequency{ 0 }
         , _computeClockOffsetTick{ 0 }
         , _computeClockAgeFrames{ 0 }
         , _bComputeTimestampComparable{ SW_FALSE }
         , _gpuBuffers{ _frameFenceRing }
         , _gpuTextures{ _frameFenceRing }
-        , _offscreenViewMutex{}
-        , _nextOffscreenRTVIndex{ 0 }
-        , _nextOffscreenDSVIndex{ 0 }
-        , _freeOffscreenRTV{}
-        , _freeOffscreenDSV{}
+        , _offscreenViewHeap{}
         , _constantBufferMirror{}
         , _pipelineStates{ _frameFenceRing }
         , _swapChain{}
@@ -200,7 +191,6 @@ namespace sw
         , _reservedPassFlags{ 0 }
         , _bDeviceRemovedLogged{ SW_FALSE }
         , _arrBreadcrumb{}
-        , _bOnlineHeapExhaustedLogged{ SW_FALSE }
         , _validationMessageCount{ 0 }
         , _validationCallbackCookie{ 0 }
         , _frameStreamState{}
@@ -312,51 +302,58 @@ namespace sw
         return true;
     }
 
-    bool D3D12RHIDevice::allocateOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle )
+    bool D3D12RHIDevice::OffscreenViewHeap::ViewPageList::allocate( ID3D12Device& device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle )
     {
-        IDAllocator<uint32, IDPolicy::Reuse>&                 freeList = bDepth ? _freeOffscreenDSV : _freeOffscreenRTV;
-        uint32&                                               nextSlot = bDepth ? _nextOffscreenDSVIndex : _nextOffscreenRTVIndex;
-        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>>& listPage = bDepth ? _listOffscreenDSVPage : _listOffscreenRTVPage;
-        const D3D12_DESCRIPTOR_HEAP_TYPE                      heapType = bDepth ? D3D12_DESCRIPTOR_HEAP_TYPE_DSV : D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-        if ( _device == nullptr )
-            return false;
         uint32 slot{ 0 };
-        if ( freeList.tryPop( slot ) == false )
+        if ( _freeSlot.tryPop( slot ) == false )
         {
-            slot = nextSlot;
-            if ( slot / kOffscreenViewPageSize >= listPage.size() )
+            slot = _nextSlot;
+            if ( slot / kPageSize >= _listPage.size() )
             {
                 D3D12_DESCRIPTOR_HEAP_DESC pageDesc{};
-                pageDesc.NumDescriptors = kOffscreenViewPageSize;
+                pageDesc.NumDescriptors = kPageSize;
                 pageDesc.Type           = heapType;
                 pageDesc.Flags          = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
                 Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> page;
-                if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDescriptorHeap( &pageDesc, IID_PPV_ARGS( page.GetAddressOf() ) ), "CreateDescriptorHeap (offscreen view page)" ) == false )
+                if ( D3DInfoQueueUtil::isHrSuccess( device.CreateDescriptorHeap( &pageDesc, IID_PPV_ARGS( page.GetAddressOf() ) ), "CreateDescriptorHeap (offscreen view page)" ) == false )
                     return false;
-                listPage.push_back( std::move( page ) );
+                _listPage.push_back( std::move( page ) );
             }
-            ++nextSlot;
+            ++_nextSlot;
         }
         outSlot   = slot;
-        outHandle = listPage[slot / kOffscreenViewPageSize]->GetCPUDescriptorHandleForHeapStart();
-        outHandle.ptr += static_cast<SIZE_T>( slot % kOffscreenViewPageSize ) * _device->GetDescriptorHandleIncrementSize( heapType );
+        outHandle = _listPage[slot / kPageSize]->GetCPUDescriptorHandleForHeapStart();
+        outHandle.ptr += static_cast<SIZE_T>( slot % kPageSize ) * device.GetDescriptorHandleIncrementSize( heapType );
         return true;
     }
 
-    void D3D12RHIDevice::freeOffscreenViews( const OffscreenTextureRecord& offscreen )
+    void D3D12RHIDevice::OffscreenViewHeap::releaseViews( const OffscreenTextureRecord& record )
     {
-        if ( offscreen._bHasRTV != SW_FALSE )
-            _freeOffscreenRTV.push( offscreen._rtvIndex );
-        if ( offscreen._bHasDSV != SW_FALSE )
-            _freeOffscreenDSV.push( offscreen._dsvIndex );
-        for ( const uint32 rtvSlot : offscreen._listExtraRTVIndex )
+        scoped_lock<mutex> lock{ _mutex };
+        releaseViewsLocked( record );
+    }
+
+    void D3D12RHIDevice::OffscreenViewHeap::releaseViewsLocked( const OffscreenTextureRecord& record )
+    {
+        if ( record._bHasRTV != SW_FALSE )
+            _rtv._freeSlot.push( record._rtvIndex );
+        if ( record._bHasDSV != SW_FALSE )
+            _dsv._freeSlot.push( record._dsvIndex );
+        for ( const uint32 rtvSlot : record._listExtraRTVIndex )
         {
-            _freeOffscreenRTV.push( rtvSlot );
+            _rtv._freeSlot.push( rtvSlot );
         }
-        for ( const uint32 dsvSlot : offscreen._listExtraDSVIndex )
+        for ( const uint32 dsvSlot : record._listExtraDSVIndex )
         {
-            _freeOffscreenDSV.push( dsvSlot );
+            _dsv._freeSlot.push( dsvSlot );
         }
+    }
+
+    void D3D12RHIDevice::OffscreenViewHeap::shutdown()
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        _rtv = ViewPageList{};
+        _dsv = ViewPageList{};
     }
 
     D3D12_CPU_DESCRIPTOR_HANDLE D3D12RHIDevice::offlineDescriptorAt( uint32 index ) const
@@ -424,16 +421,48 @@ namespace sw
 
     uint32 D3D12RHIDevice::allocateOnlineBlock()
     {
-        const ScopedDeferredLog deferredLog;
-        scoped_lock<mutex>      lock{ _onlineBlockMutex };
-        // 프레임 끝까지 기다리지 않고 펜스가 지난 묶음을 먼저 거둔다 — 한 프레임에 리스트가 많으면(미리보기 씬 · 컴퓨트) 블록 수보다 리스트가 많다.
-        if ( _freeOnlineBlock.empty() )
-            recycleCompletedOnlineBlocksLocked( _fence->GetCompletedValue() );
-        if ( _freeOnlineBlock.empty() )
+        return _onlineBlockPool.allocate( *_fence.Get() );
+    }
+
+    void D3D12RHIDevice::freeOnlineBlocksDeferred( RecordingState& state )
+    {
+        state._onlineCursor = 0;
+        state._onlineEnd    = 0;
+        if ( state._listOnlineBlock.empty() == false )
+            _onlineBlockPool.freeDeferred( state._listOnlineBlock, _frameFenceRing.getRecordingSerial() ); // GPU 가 이 리스트의 테이블을 아직 읽는 중이다
+    }
+
+    void D3D12RHIDevice::OnlineBlockPool::initialize()
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        _freeBlock.clear();
+        _listPendingRecycle.clear();
+        for ( uint32 block = kOnlineBlockCount; block > 0; --block )
         {
-            if ( _bOnlineHeapExhaustedLogged == SW_FALSE )
+            _freeBlock.push( block - 1 );
+        }
+        _bExhaustedLogged = SW_FALSE;
+    }
+
+    void D3D12RHIDevice::OnlineBlockPool::shutdown()
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        _freeBlock.clear();
+        _listPendingRecycle.clear();
+    }
+
+    uint32 D3D12RHIDevice::OnlineBlockPool::allocate( ID3D12Fence& fence )
+    {
+        const ScopedDeferredLog deferredLog;
+        scoped_lock<mutex>      lock{ _mutex };
+        // 프레임 끝까지 기다리지 않고 펜스가 지난 묶음을 먼저 거둔다 — 한 프레임에 리스트가 많으면(미리보기 씬 · 컴퓨트) 블록 수보다 리스트가 많다.
+        if ( _freeBlock.empty() )
+            recycleCompletedLocked( fence.GetCompletedValue() );
+        if ( _freeBlock.empty() )
+        {
+            if ( _bExhaustedLogged == SW_FALSE )
             {
-                _bOnlineHeapExhaustedLogged = SW_TRUE;
+                _bExhaustedLogged = SW_TRUE;
                 // 실제 동작은 건너뛰기다 — flushBindings 가 false 를 받아 드로우 · 디스패치를 내지 않는다(앞 테이블로 그리지 않는다).
                 SW_LOG_ERROR_ID( "D3D12.OutOnlineDescriptorBlocks", "Out of online descriptor blocks (%#x%#) - draws and dispatches that need a new slot table are skipped.",
                                  kOnlineBlockCount, kOnlineBlockDescriptorCount );
@@ -441,42 +470,36 @@ namespace sw
             return UINT32_MAX;
         }
         uint32 block{ 0 };
-        (void)_freeOnlineBlock.tryPop( block ); // 위에서 비지 않았음을 봤다
+        (void)_freeBlock.tryPop( block ); // 위에서 비지 않았음을 봤다
         return block;
     }
 
-    void D3D12RHIDevice::freeOnlineBlocksDeferred( RecordingState& state )
+    void D3D12RHIDevice::OnlineBlockPool::freeDeferred( vector<uint32>& inoutListBlock, uint64 fenceValue )
     {
-        state._onlineCursor = 0;
-        state._onlineEnd    = 0;
-        if ( state._listOnlineBlock.empty() )
-            return;
-
-        // GPU 가 이 리스트의 테이블을 아직 읽는 중이다. 현재 펜스가 지난 뒤에야 블록을 다시 내준다.
         // 벡터를 복사하지 않고 통째로 묶음에 옮긴다. 상태는 풀에서 온 빈 벡터를 받아 다음 기록에 그대로 쓴다.
-        scoped_lock<mutex>      lock{ _onlineBlockMutex };
-        OnlineBlockRecycleBatch batch{};
-        batch._fence = _frameFenceRing.getRecordingSerial();
-        if ( _listOnlineRecyclePool.empty() == false )
+        scoped_lock<mutex> lock{ _mutex };
+        RecycleBatch       batch{};
+        batch._fence = fenceValue;
+        if ( _listEmptyList.empty() == false )
         {
-            batch._listBlock.swap( _listOnlineRecyclePool.back() );
-            _listOnlineRecyclePool.pop_back();
+            batch._listBlock.swap( _listEmptyList.back() );
+            _listEmptyList.pop_back();
         }
-        batch._listBlock.swap( state._listOnlineBlock );
-        _listPendingOnlineRecycle.push_back( std::move( batch ) );
+        batch._listBlock.swap( inoutListBlock );
+        _listPendingRecycle.push_back( std::move( batch ) );
     }
 
-    void D3D12RHIDevice::recycleCompletedOnlineBlocks( uint64 completedFence )
+    void D3D12RHIDevice::OnlineBlockPool::recycleCompleted( uint64 completedFence )
     {
-        scoped_lock<mutex> lock{ _onlineBlockMutex };
-        recycleCompletedOnlineBlocksLocked( completedFence );
+        scoped_lock<mutex> lock{ _mutex };
+        recycleCompletedLocked( completedFence );
     }
 
-    void D3D12RHIDevice::recycleCompletedOnlineBlocksLocked( uint64 completedFence )
+    void D3D12RHIDevice::OnlineBlockPool::recycleCompletedLocked( uint64 completedFence )
     {
-        for ( size_t index = 0; index < _listPendingOnlineRecycle.size(); )
+        for ( size_t index = 0; index < _listPendingRecycle.size(); )
         {
-            OnlineBlockRecycleBatch& batch = _listPendingOnlineRecycle[index];
+            RecycleBatch& batch = _listPendingRecycle[index];
             if ( batch._fence > completedFence )
             {
                 ++index;
@@ -484,11 +507,11 @@ namespace sw
             }
             for ( const uint32 block : batch._listBlock )
             {
-                _freeOnlineBlock.push( block );
+                _freeBlock.push( block );
             }
             batch._listBlock.clear();
-            _listOnlineRecyclePool.push_back( std::move( batch._listBlock ) );
-            VectorUtil::removeAtSwap( _listPendingOnlineRecycle, index );
+            _listEmptyList.push_back( std::move( batch._listBlock ) );
+            VectorUtil::removeAtSwap( _listPendingRecycle, index );
         }
     }
 
@@ -992,23 +1015,7 @@ namespace sw
         queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
         if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandQueue( &queueDesc, IID_PPV_ARGS( _commandQueue.GetAddressOf() ) ), "CreateCommandQueue" ) == false )
             return false;
-        // 비동기 컴퓨트 큐와 두 큐를 잇는 펜스 둘이다. 셋 중 하나라도 없으면 능력이 거짓이다 — 렌더 그래프가 AsyncCompute 패스를 그래픽스 큐에서 돌린다(장치를 실패로 보지 않는다).
-        D3D12_COMMAND_QUEUE_DESC computeQueueDesc{};
-        computeQueueDesc.Type         = D3D12_COMMAND_LIST_TYPE_COMPUTE;
-        computeQueueDesc.Flags        = D3D12_COMMAND_QUEUE_FLAG_NONE;
-        const bool bAsyncComputeReady = D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandQueue( &computeQueueDesc, IID_PPV_ARGS( _computeQueue.GetAddressOf() ) ), "CreateCommandQueue (compute)" ) &&
-                                        D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _queueSyncFence.GetAddressOf() ) ), "CreateFence (queue sync)" ) &&
-                                        D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _computeFence.GetAddressOf() ) ), "CreateFence (compute)" );
-        if ( bAsyncComputeReady == false )
-        {
-            _computeQueue.Reset();
-            _queueSyncFence.Reset();
-            _computeFence.Reset();
-            SW_LOG_WARNING_ID( "D3D12.AsyncComputeQueueUnavailable", "D3D12 async compute queue could not be created - AsyncCompute passes run on the graphics queue" );
-        }
-        _queueSyncValue     = 0;
-        _computeFenceValue  = 0;
-        _computeWaitedValue = 0;
+        _asyncComputeQueue.initialize( *_device.Get() );
         _transferQueue.createCopyQueue( *_device.Get() );
 
         _swapChain.setBarrierValidator( this );
@@ -1018,7 +1025,7 @@ namespace sw
 
         _frameStreamState = RecordingState{};
 
-        // 메인 스왑체인 백버퍼의 RTV 힙이다(디바이스가 소유한다 — resize 가 같은 힙에 다시 만든다). 오프스크린 RTV · DSV 는 쪽 목록(`allocateOffscreenView`)이다.
+        // 메인 스왑체인 백버퍼의 RTV 힙이다(디바이스가 소유한다 — resize 가 같은 힙에 다시 만든다). 오프스크린 RTV · DSV 는 쪽 목록(`OffscreenViewHeap`)이다.
         D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
         rtvHeapDesc.NumDescriptors = _swapChain.getBufferCount();
         rtvHeapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
@@ -1077,15 +1084,7 @@ namespace sw
             unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
         }
-        {
-            scoped_lock<mutex> lock{ _onlineBlockMutex };
-            _freeOnlineBlock.clear();
-            for ( uint32 block = kOnlineBlockCount; block > 0; --block )
-            {
-                _freeOnlineBlock.push( block - 1 );
-            }
-            _bOnlineHeapExhaustedLogged = SW_FALSE;
-        }
+        _onlineBlockPool.initialize();
 
         for ( uint32 frameIndex = 0; frameIndex < constant::render::kMaxFrameCountInFlight; ++frameIndex )
         {
@@ -1126,7 +1125,7 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveInterval must be > 0 - the D3D12 backend does not start" );
             return false;
         }
-        initializePipelineLibrary( *adapter.Get(), deviceDesc._pipelineCacheSaveInterval );
+        _pipelineLibrary.open( _device, *adapter.Get(), deviceDesc._pipelineCacheSaveInterval, _bValidationLayer != SW_FALSE );
 
         _frameStreamContext = sw::make_unique<D3D12RHICommandContext>( this, _commandList.Get(), &_frameStreamState );
 
@@ -1186,13 +1185,13 @@ namespace sw
         return filled;
     }
 
-    void D3D12RHIDevice::initializePipelineLibrary( IDXGIAdapter1& adapter, Duration saveInterval )
+    void D3D12RHIDevice::PipelineLibrary::open( const Microsoft::WRL::ComPtr<ID3D12Device>& device, IDXGIAdapter1& adapter, Duration saveInterval, bool bValidationLayer )
     {
         D3D12_FEATURE_DATA_SHADER_CACHE       shaderCache{};
         Microsoft::WRL::ComPtr<ID3D12Device1> device1;
-        const bool                            bSupported = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_SHADER_CACHE, &shaderCache, sizeof( shaderCache ) ) ) &&
-                                                           ( shaderCache.SupportFlags & D3D12_SHADER_CACHE_SUPPORT_LIBRARY ) != 0 && SUCCEEDED( _device.As( &device1 ) );
-        if ( bSupported == false || _bValidationLayer != SW_FALSE )
+        const bool                            bSupported = SUCCEEDED( device->CheckFeatureSupport( D3D12_FEATURE_SHADER_CACHE, &shaderCache, sizeof( shaderCache ) ) ) &&
+                                                           ( shaderCache.SupportFlags & D3D12_SHADER_CACHE_SUPPORT_LIBRARY ) != 0 && SUCCEEDED( device.As( &device1 ) );
+        if ( bSupported == false || bValidationLayer )
         {
             SW_LOG_INFO_ID( "D3D12.PipelineLibraryOff", "Pipeline library is not used (%#) - pipelines are built from scratch", bSupported ? "validation layer is on" : "the driver does not support it" );
             return;
@@ -1203,77 +1202,135 @@ namespace sw
         (void)adapter.CheckInterfaceSupport( __uuidof( IDXGIDevice ), &driverVersion ); // 못 물으면(WARP) 0 — 드라이버가 바뀌면 아래 CreatePipelineLibrary 가 거절한다
         const AbsolutePath path = ProcessRoots::get()._cache.join(
             RHIPipelineCacheFile::makeRelativePath( "d3d12_pipeline_library", adapterDesc.VendorId, adapterDesc.DeviceId, static_cast<uint64>( driverVersion.QuadPart ) ) );
-        _pipelineCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &D3D12RHIDevice::serializePipelineLibrary, this ), _listPipelineLibraryBlob );
+        _file.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &PipelineLibrary::serialize, this ), _listByte );
 
-        HRESULT hr = device1->CreatePipelineLibrary( _listPipelineLibraryBlob.data(), _listPipelineLibraryBlob.size(), IID_PPV_ARGS( _pipelineLibrary.GetAddressOf() ) );
-        if ( FAILED( hr ) && _listPipelineLibraryBlob.empty() == false )
+        HRESULT hr = device1->CreatePipelineLibrary( _listByte.data(), _listByte.size(), IID_PPV_ARGS( _library.GetAddressOf() ) );
+        if ( FAILED( hr ) && _listByte.empty() == false )
         {
             SW_LOG_INFO_ID( "D3D12.PipelineLibraryDiscarded", "Saved pipeline library was discarded (hr=0x%08x, other driver or damaged file) - starting empty", static_cast<uint32>( hr ) );
-            _listPipelineLibraryBlob.clear();
-            hr = device1->CreatePipelineLibrary( nullptr, 0, IID_PPV_ARGS( _pipelineLibrary.GetAddressOf() ) );
+            _listByte.clear();
+            hr = device1->CreatePipelineLibrary( nullptr, 0, IID_PPV_ARGS( _library.GetAddressOf() ) );
         }
         if ( FAILED( hr ) )
         {
             SW_LOG_WARNING_ID( "D3D12.PipelineLibraryCreateFailed", "CreatePipelineLibrary failed (hr=0x%08x) - pipelines are built from scratch", static_cast<uint32>( hr ) );
-            _pipelineLibrary.Reset();
+            _library.Reset();
             return;
         }
-        if ( _listPipelineLibraryBlob.empty() == false )
-            SW_LOG_INFO_ID( "D3D12.LoadedPipelineLibraryBytes", "Loaded pipeline library (%# bytes).", _listPipelineLibraryBlob.size() );
+        if ( _listByte.empty() == false )
+            SW_LOG_INFO_ID( "D3D12.LoadedPipelineLibraryBytes", "Loaded pipeline library (%# bytes).", _listByte.size() );
     }
 
-    void D3D12RHIDevice::savePipelineLibrary()
+    void D3D12RHIDevice::PipelineLibrary::saveIfDue()
+    {
+        if ( _library != nullptr && _file.isIntervalPassed() )
+            _file.saveIfDue( static_cast<uint64>( _library->GetSerializedSize() ) ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다
+    }
+
+    void D3D12RHIDevice::PipelineLibrary::saveAndRelease( bool bDeviceLost )
     {
         // 장치를 잃었으면 저장하지 않는다 — 직렬화가 실패하고, 주기 저장이 남긴 파일이 있다.
-        if ( _pipelineLibrary != nullptr && isDeviceLost() == false )
-            _pipelineCacheFile.saveAndClose();
-        _pipelineLibrary.Reset();
+        if ( _library != nullptr && bDeviceLost == false )
+            _file.saveAndClose();
+        _library.Reset();
     }
 
-    bool D3D12RHIDevice::serializePipelineLibrary( vector<uint8>& outBytes )
+    bool D3D12RHIDevice::PipelineLibrary::serialize( vector<uint8>& outBytes )
     {
-        const SIZE_T sizeBytes = _pipelineLibrary != nullptr ? _pipelineLibrary->GetSerializedSize() : 0;
+        const SIZE_T sizeBytes = _library != nullptr ? _library->GetSerializedSize() : 0;
         if ( sizeBytes == 0 )
             return false;
         outBytes.resize( sizeBytes );
         // 크기를 물은 뒤 다른 스레드가 파이프라인을 더하면 모자라 실패한다 — 다음 주기에 다시 쓴다.
-        return SUCCEEDED( _pipelineLibrary->Serialize( outBytes.data(), outBytes.size() ) );
+        return SUCCEEDED( _library->Serialize( outBytes.data(), outBytes.size() ) );
     }
 
-    HRESULT D3D12RHIDevice::createGraphicsPipeline( const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO )
+    HRESULT D3D12RHIDevice::PipelineLibrary::createGraphicsPipeline( ID3D12Device& device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc, uint64 rootSignatureHash, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO )
     {
-        if ( _pipelineLibrary == nullptr )
-            return _device->CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
+        if ( _library == nullptr )
+            return device.CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
         utf16 arrName[D3D12RHIDeviceInternal::kNameLength]{};
-        D3D12RHIDeviceInternal::makeName( D3D12RHIDeviceInternal::computeHash( desc, _rootSignatureHash ), arrName );
+        D3D12RHIDeviceInternal::makeName( D3D12RHIDeviceInternal::computeHash( desc, rootSignatureHash ), arrName );
         return D3D12RHIDeviceInternal::loadOrCreate(
-            *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
+            *_library.Get(), _mutex, arrName, outPSO,
             [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
-        { return _pipelineLibrary->LoadGraphicsPipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
-            [this, &desc]( ID3D12PipelineState** ppPSO )
-        { return _device->CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( ppPSO ) ); } );
+        { return _library->LoadGraphicsPipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
+            [&device, &desc]( ID3D12PipelineState** ppPSO )
+        { return device.CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( ppPSO ) ); } );
     }
 
-    HRESULT D3D12RHIDevice::createComputePipeline( const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO )
+    HRESULT D3D12RHIDevice::PipelineLibrary::createComputePipeline( ID3D12Device& device, const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc, uint64 rootSignatureHash, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO )
     {
-        if ( _pipelineLibrary == nullptr )
-            return _device->CreateComputePipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
+        if ( _library == nullptr )
+            return device.CreateComputePipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
         utf16  arrName[D3D12RHIDeviceInternal::kNameLength]{};
         Hasher computeHasher;
-        computeHasher.add( _rootSignatureHash );
+        computeHasher.add( rootSignatureHash );
         D3D12RHIDeviceInternal::appendShader( computeHasher, desc.CS );
         D3D12RHIDeviceInternal::makeName( computeHasher.finish(), arrName );
         return D3D12RHIDeviceInternal::loadOrCreate(
-            *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
+            *_library.Get(), _mutex, arrName, outPSO,
             [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
-        { return _pipelineLibrary->LoadComputePipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
-            [this, &desc]( ID3D12PipelineState** ppPSO )
-        { return _device->CreateComputePipelineState( &desc, IID_PPV_ARGS( ppPSO ) ); } );
+        { return _library->LoadComputePipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
+            [&device, &desc]( ID3D12PipelineState** ppPSO )
+        { return device.CreateComputePipelineState( &desc, IID_PPV_ARGS( ppPSO ) ); } );
+    }
+
+    void D3D12RHIDevice::AsyncComputeQueue::initialize( ID3D12Device& device )
+    {
+        // 큐와 두 큐를 잇는 펜스 둘이다. 셋 중 하나라도 없으면 능력이 거짓이다 — 렌더 그래프가 AsyncCompute 패스를 그래픽스 큐에서 돌린다(장치를 실패로 보지 않는다).
+        D3D12_COMMAND_QUEUE_DESC queueDesc{};
+        queueDesc.Type    = D3D12_COMMAND_LIST_TYPE_COMPUTE;
+        queueDesc.Flags   = D3D12_COMMAND_QUEUE_FLAG_NONE;
+        const bool bReady = D3DInfoQueueUtil::isHrSuccess( device.CreateCommandQueue( &queueDesc, IID_PPV_ARGS( _queue.GetAddressOf() ) ), "CreateCommandQueue (compute)" ) &&
+                            D3DInfoQueueUtil::isHrSuccess( device.CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _queueSyncFence.GetAddressOf() ) ), "CreateFence (queue sync)" ) &&
+                            D3DInfoQueueUtil::isHrSuccess( device.CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _computeFence.GetAddressOf() ) ), "CreateFence (compute)" );
+        if ( bReady == false )
+        {
+            shutdown();
+            SW_LOG_WARNING_ID( "D3D12.AsyncComputeQueueUnavailable", "D3D12 async compute queue could not be created - AsyncCompute passes run on the graphics queue" );
+        }
+        _queueSyncValue    = 0;
+        _computeFenceValue = 0;
+        _waitedValue       = 0;
+    }
+
+    void D3D12RHIDevice::AsyncComputeQueue::shutdown()
+    {
+        _queueSyncFence.Reset();
+        _computeFence.Reset();
+        _queue.Reset();
+    }
+
+    RHIQueueSyncPoint D3D12RHIDevice::AsyncComputeQueue::submit( ID3D12CommandQueue& graphicsQueue, ID3D12CommandList* pList )
+    {
+        ++_queueSyncValue;
+        D3DInfoQueueUtil::requireHr( graphicsQueue.Signal( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Signal (fork)" );
+        D3DInfoQueueUtil::requireHr( _queue->Wait( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Wait (fork)" );
+        ID3D12CommandList* arrList[] = { pList };
+        _queue->ExecuteCommandLists( 1, arrList );
+        ++_computeFenceValue;
+        D3DInfoQueueUtil::requireHr( _queue->Signal( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Signal (compute)" );
+        return RHIQueueSyncPoint{ _computeFenceValue };
+    }
+
+    void D3D12RHIDevice::AsyncComputeQueue::waitOnGraphicsQueue( ID3D12CommandQueue& graphicsQueue, RHIQueueSyncPoint point )
+    {
+        D3DInfoQueueUtil::requireHr( graphicsQueue.Wait( _computeFence.Get(), point._value ), "ID3D12CommandQueue::Wait (join)" );
+        _waitedValue = point._value;
+    }
+
+    void D3D12RHIDevice::AsyncComputeQueue::waitForRemaining( ID3D12CommandQueue& graphicsQueue )
+    {
+        if ( isReady() == false || _computeFenceValue <= _waitedValue )
+            return;
+        D3DInfoQueueUtil::requireHr( graphicsQueue.Wait( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Wait (end of frame)" );
+        _waitedValue = _computeFenceValue;
     }
 
     void D3D12RHIDevice::shutdownInternal()
     {
-        savePipelineLibrary();
+        _pipelineLibrary.saveAndRelease( isDeviceLost() );
         logShutdownPhase( "pipelineCache" );
         for ( BreadcrumbTrack& track : _arrBreadcrumb )
         {
@@ -1296,15 +1353,7 @@ namespace sw
         _gpuTextures.clear();
         logShutdownPhase( "resources" );
         _frameStreamState = RecordingState{};
-        {
-            scoped_lock<mutex> lock{ _offscreenViewMutex };
-            _nextOffscreenRTVIndex = 0;
-            _nextOffscreenDSVIndex = 0;
-            _freeOffscreenRTV.clear();
-            _freeOffscreenDSV.clear();
-            _listOffscreenRTVPage.clear();
-            _listOffscreenDSVPage.clear();
-        }
+        _offscreenViewHeap.shutdown();
 
         _windowSwapChains.clearFrame();
         for ( const unique_ptr<D3D12RHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
@@ -1323,10 +1372,7 @@ namespace sw
         getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( _cbvHeap.Get() ) );
         _cbvHeap.Reset();
         _offlineViewHeap.Reset();
-        {
-            scoped_lock<mutex> lock{ _onlineBlockMutex };
-            _freeOnlineBlock.clear();
-        }
+        _onlineBlockPool.shutdown();
         _rtvHeap.Reset();
         _commandList.Reset();
         for ( Microsoft::WRL::ComPtr<ID3D12CommandAllocator>& allocator : _arrCommandAllocator )
@@ -1343,9 +1389,7 @@ namespace sw
         shutdownTransfers();
         _fence.Reset();
         _idleFence.Reset();
-        _queueSyncFence.Reset();
-        _computeFence.Reset();
-        _computeQueue.Reset();
+        _asyncComputeQueue.shutdown();
         _transferQueue.releaseQueue();
         _commandQueue.Reset();
         logShutdownPhase( "queues" );
@@ -1367,7 +1411,7 @@ namespace sw
         _validationCallbackCookie = 0;
         infoQueue1.Reset();
         _device.Reset();
-        _listPipelineLibraryBlob.clear(); // 라이브러리에서 나온 파이프라인이 모두 사라진 뒤다
+        _pipelineLibrary.releaseBytes(); // 라이브러리에서 나온 파이프라인이 모두 사라진 뒤다
 
         _frameFenceRing.reset();
         _rtvDescriptorSize = 0;
@@ -1508,8 +1552,8 @@ namespace sw
         ScopedThreadRoleBorrow borrow{ _swapChain.getRenderThreadRole() };
         const bool             bIdle = waitForPreviousFrame();
         // 프레임 안에서 낸 비동기 컴퓨트 일은 프레임 펜스가 덮지만, 프레임 도중에 세웠으면 아직 돌 수 있다 — 끝날 때까지 기다린다.
-        if ( _computeFence != nullptr )
-            (void)waitForFenceValue( *_computeFence.Get(), _computeFenceValue, "waitIdle: compute queue fence" );
+        if ( ID3D12Fence* const pComputeFence = _asyncComputeQueue.getFence() )
+            (void)waitForFenceValue( *pComputeFence, _asyncComputeQueue.getFenceValue(), "waitIdle: compute queue fence" );
         // 복사 큐는 프레임 펜스가 덮지 않는다(그래픽스 큐가 기다리기 전에 낸 복사가 남을 수 있다) — 컴퓨트와 같이 끝날 때까지 기다린다.
         if ( ID3D12Fence* const pCopyFence = _transferQueue.getCopyFence() )
             (void)waitForFenceValue( *pCopyFence, _transferQueue.getCopyFenceValue(), "waitIdle: copy queue fence" );
@@ -1662,7 +1706,7 @@ namespace sw
 
     unique_ptr<IRHICommandList> D3D12RHIDevice::createAsyncComputeCommandList()
     {
-        if ( _computeQueue == nullptr )
+        if ( _asyncComputeQueue.isReady() == false )
             return IRHIDevice::createAsyncComputeCommandList(); // 능력이 거짓인 길 — 오류를 남기고 nullptr
         unique_ptr<D3D12RHICommandContext> list = make_unique<D3D12RHICommandContext>( this, D3D12_COMMAND_LIST_TYPE_COMPUTE );
         if ( list->isValid() == false )
@@ -1676,36 +1720,28 @@ namespace sw
     RHIQueueSyncPoint D3D12RHIDevice::submitAsyncComputeInternal( IRHICommandList* pCmdList )
     {
         D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
-        if ( _computeQueue == nullptr )
+        if ( _asyncComputeQueue.isReady() == false )
             return IRHIDevice::submitAsyncComputeInternal( pCmdList );
         if ( pNative == nullptr || pNative->getNativeCommandList() == nullptr )
             return RHIQueueSyncPoint{};
         // 포크: 지금까지 넘긴 그래픽스 일(프레임 스트림 · 리스트 · 구조 버퍼 복사)을 큐에 내고 그 끝을 신호한다. 컴퓨트 큐는 그 신호를 기다린 뒤 이 리스트를 실행한다.
         // 버퍼는 ExecuteCommandLists 경계에서 COMMON 으로 돌아가므로(상태 감쇠) 큐 사이 소유권 이전이 따로 없다 — 텍스처는 생산자가 컴퓨트에서 쓸 상태로 넘겨 둔다.
         submitFrameJobNow();
-        ++_queueSyncValue;
-        D3DInfoQueueUtil::requireHr( _commandQueue->Signal( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Signal (fork)" );
-        D3DInfoQueueUtil::requireHr( _computeQueue->Wait( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Wait (fork)" );
-        ID3D12CommandList* arrList[] = { pNative->getNativeCommandList() };
-        _computeQueue->ExecuteCommandLists( 1, arrList );
-        ++_computeFenceValue;
-        D3DInfoQueueUtil::requireHr( _computeQueue->Signal( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Signal (compute)" );
-        return RHIQueueSyncPoint{ _computeFenceValue };
+        return _asyncComputeQueue.submit( *_commandQueue.Get(), pNative->getNativeCommandList() );
     }
 
     void D3D12RHIDevice::waitForAsyncCompute( RHIQueueSyncPoint point )
     {
-        if ( _computeQueue == nullptr )
+        if ( _asyncComputeQueue.isReady() == false )
         {
             IRHIDevice::waitForAsyncCompute( point );
             return;
         }
-        if ( point.isValid() == false || point._value <= _computeWaitedValue )
+        if ( _asyncComputeQueue.needsWait( point ) == false )
             return;
         // 조인: 그 전 그래픽스 일은 기다리지 않게 먼저 큐에 낸다 — 포크와 조인 사이의 그래픽스 일이 컴퓨트와 겹친다.
         submitFrameJobNow();
-        D3DInfoQueueUtil::requireHr( _commandQueue->Wait( _computeFence.Get(), point._value ), "ID3D12CommandQueue::Wait (join)" );
-        _computeWaitedValue = point._value;
+        _asyncComputeQueue.waitOnGraphicsQueue( *_commandQueue.Get(), point );
     }
 
     void D3D12RHIDevice::flushPendingUploads( bool bExecuteNow )
@@ -1888,7 +1924,7 @@ namespace sw
         const uint64 completedFence = _fence->GetCompletedValue();
         _frameFenceRing.markCompleted( completedFence );
         releaseCompletedFrames();
-        recycleCompletedOnlineBlocks( completedFence );
+        _onlineBlockPool.recycleCompleted( completedFence );
         // 프레임을 돌리는 동안 폴링하는 쪽이 없어도 끝난 전송의 작업 · 스테이징 구간 · 전송을 기다리던 해제가 돌아오게 한다(기다리지 않는다).
         retireCompletedTransfers();
     }
@@ -2042,14 +2078,14 @@ namespace sw
 
     bool D3D12RHIDevice::measureComputeQueueClock( uint64 directFrequency )
     {
-        const bool bNoQueue = _computeQueue == nullptr || _commandQueue == nullptr;
+        const bool bNoQueue = _asyncComputeQueue.isReady() == false || _commandQueue == nullptr;
         if ( bNoQueue || directFrequency == 0 )
             return false;
         // 표본의 중앙값에 남는 호출 잡음보다 넉넉한 어긋남은 같은 시계로 본다 — 잡음을 패스 시간에 더하지 않는다.
         constexpr Duration kSameClockTolerance = Duration::fromMicroseconds( 100 );
         constexpr uint32   kSampleCount        = 5; // 중앙값 — 한 표본이 두 호출 사이에 선점돼도 남는다
         UINT64             computeFrequency{ 0 };
-        if ( FAILED( _computeQueue->GetTimestampFrequency( &computeFrequency ) ) || computeFrequency != directFrequency )
+        if ( FAILED( _asyncComputeQueue.getQueue()->GetTimestampFrequency( &computeFrequency ) ) || computeFrequency != directFrequency )
         {
             SW_LOG_INFO_ID( "D3D12.ComputeTimestampFrequency", "Async compute pass timings are off: the compute queue timestamp frequency (%#) differs from the direct queue (%#)",
                             computeFrequency, directFrequency );
@@ -2068,7 +2104,7 @@ namespace sw
             UINT64     computeGPUTick{ 0 };
             UINT64     computeCPUTick{ 0 };
             const bool bSampled = SUCCEEDED( _commandQueue->GetClockCalibration( &directGPUTick, &directCPUTick ) ) &&
-                                  SUCCEEDED( _computeQueue->GetClockCalibration( &computeGPUTick, &computeCPUTick ) );
+                                  SUCCEEDED( _asyncComputeQueue.getQueue()->GetClockCalibration( &computeGPUTick, &computeCPUTick ) );
             if ( bSampled == false )
                 return false;
             listSample.push_back( RHITimestampFrame::QueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
@@ -2127,8 +2163,7 @@ namespace sw
 
     void D3D12RHIDevice::beginFrameInternal()
     {
-        if ( _pipelineLibrary != nullptr && _pipelineCacheFile.isIntervalPassed() )
-            _pipelineCacheFile.saveIfDue( static_cast<uint64>( _pipelineLibrary->GetSerializedSize() ) ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다
+        _pipelineLibrary.saveIfDue();
         if ( _frameStreamState._bRecording == SW_FALSE )
         {
             prepareRecordingSlot();
@@ -2234,11 +2269,7 @@ namespace sw
             // 텍스처 전송은 제출 때 이미 큐에 나갔다 — 이 프레임 리스트들보다 먼저 실행된다(계약 3).
             // 아직 기다리지 않은 비동기 컴퓨트 일이 있으면 마지막 그래픽스 일 앞에서 기다린다 — 뒤의 프레임 펜스 하나가 두 큐의 끝을 덮어야
             // 컴퓨트 리스트 얼로케이터와 지연 해제가 프레임 펜스로 충분하다.
-            if ( _computeQueue != nullptr && _computeFenceValue > _computeWaitedValue )
-            {
-                D3DInfoQueueUtil::requireHr( _commandQueue->Wait( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Wait (end of frame)" );
-                _computeWaitedValue = _computeFenceValue;
-            }
+            _asyncComputeQueue.waitForRemaining( *_commandQueue.Get() );
             {
                 const ScopedDeferredLog deferredLog;
                 scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };

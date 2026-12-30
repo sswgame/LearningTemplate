@@ -902,113 +902,15 @@ namespace sw
         const RHITextureHandle                 handle  = storeTexture( texture );
         ID3D12Resource*                        pNative = resolveTexture( handle );
         D3D12RHIDevice::OffscreenTextureRecord record{};
-        record._format     = bDepth ? dsvFormat : colorFormat;
-        record._bHasRTV    = SW_FALSE;
-        record._bHasDSV    = SW_FALSE;
-        record._info       = RHITextureInfo::fromDesc( desc );
-        record._reserved   = 0;
-        const bool bSliced = desc._dimension != RHITextureDimension::Texture2D;
+        record._format   = bDepth ? dsvFormat : colorFormat;
+        record._bHasRTV  = SW_FALSE;
+        record._bHasDSV  = SW_FALSE;
+        record._info     = RHITextureInfo::fromDesc( desc );
+        record._reserved = 0;
 
         // RTV · DSV 칸 발급기만 잠근다. 오프스크린 레코드는 핸들 테이블 칸에 들어가고, 핸들을 돌려주기 전이라 기록 워커가 그 칸을 아직 모른다.
         // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
-        const uint32 mipLevels     = desc._mipLevels;
-        const uint32 viewCount     = RHISubresourceRange::getViewCount( mipLevels, desc._arraySize );
-        bool         bViewsCreated = pNative != nullptr;
-        {
-            const ScopedDeferredLog deferredLog;
-            scoped_lock<mutex>      offscreenLock{ _offscreenViewMutex };
-            for ( uint32 viewIndex = 0; bViewsCreated && desc._bIsRenderTarget && viewIndex < viewCount; ++viewIndex )
-            {
-                const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
-                const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
-                uint32                      rtvSlot{ 0 };
-                D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle{};
-                if ( allocateOffscreenView( false, rtvSlot, rtvHandle ) == false )
-                {
-                    bViewsCreated = false;
-                    break;
-                }
-                D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
-                rtvDesc.Format = colorFormat;
-                if ( bSliced )
-                {
-                    rtvDesc.ViewDimension                  = D3D12_RTV_DIMENSION_TEXTURE2DARRAY;
-                    rtvDesc.Texture2DArray.MipSlice        = mip;
-                    rtvDesc.Texture2DArray.FirstArraySlice = slice;
-                    rtvDesc.Texture2DArray.ArraySize       = 1;
-                    rtvDesc.Texture2DArray.PlaneSlice      = 0;
-                }
-                else if ( desc._sampleCount > 1 )
-                {
-                    rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2DMS;
-                }
-                else
-                {
-                    rtvDesc.ViewDimension        = D3D12_RTV_DIMENSION_TEXTURE2D;
-                    rtvDesc.Texture2D.MipSlice   = mip;
-                    rtvDesc.Texture2D.PlaneSlice = 0;
-                }
-                _device->CreateRenderTargetView( pNative, &rtvDesc, rtvHandle );
-                if ( viewIndex == 0 )
-                {
-                    record._rtvIndex  = rtvSlot;
-                    record._rtvHandle = rtvHandle;
-                    record._bHasRTV   = SW_TRUE;
-                }
-                else
-                {
-                    record._listExtraRTVIndex.push_back( rtvSlot );
-                    record._listExtraRTVHandle.push_back( rtvHandle );
-                }
-            }
-
-            for ( uint32 viewIndex = 0; bViewsCreated && bDepth && viewIndex < viewCount; ++viewIndex )
-            {
-                const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
-                const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
-                uint32                      dsvSlot{ 0 };
-                D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle{};
-                if ( allocateOffscreenView( true, dsvSlot, dsvHandle ) == false )
-                {
-                    bViewsCreated = false;
-                    break;
-                }
-                D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-                dsvDesc.Format = dsvFormat;
-                dsvDesc.Flags  = D3D12_DSV_FLAG_NONE;
-                if ( bSliced )
-                {
-                    dsvDesc.ViewDimension                  = D3D12_DSV_DIMENSION_TEXTURE2DARRAY;
-                    dsvDesc.Texture2DArray.MipSlice        = mip;
-                    dsvDesc.Texture2DArray.FirstArraySlice = slice;
-                    dsvDesc.Texture2DArray.ArraySize       = 1;
-                }
-                else if ( desc._sampleCount > 1 )
-                {
-                    dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2DMS;
-                }
-                else
-                {
-                    dsvDesc.ViewDimension      = D3D12_DSV_DIMENSION_TEXTURE2D;
-                    dsvDesc.Texture2D.MipSlice = mip;
-                }
-                _device->CreateDepthStencilView( pNative, &dsvDesc, dsvHandle );
-                if ( viewIndex == 0 )
-                {
-                    record._dsvIndex  = dsvSlot;
-                    record._dsvHandle = dsvHandle;
-                    record._bHasDSV   = SW_TRUE;
-                }
-                else
-                {
-                    record._listExtraDSVIndex.push_back( dsvSlot );
-                    record._listExtraDSVHandle.push_back( dsvHandle );
-                }
-            }
-
-            if ( bViewsCreated == false )
-                freeOffscreenViews( record );
-        }
+        const bool bViewsCreated = pNative != nullptr && _offscreenViewHeap.createViews( *_device.Get(), pNative, desc, colorFormat, dsvFormat, bDepth, record );
         if ( bViewsCreated == false )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.OffscreenViewPageFailed", "Could not create the RTV/DSV views of a %#x%# texture (%# slices) - texture creation fails", desc._width, desc._height,
@@ -1022,8 +924,111 @@ namespace sw
         if ( pTextureRecord == nullptr )
             FatalFormat::reportFatalError( "D3D12: texture handle %# vanished while it was being created", handle.getPacked() );
         pTextureRecord->_offscreen = std::move( record );
-        pTextureRecord->_state.initialize( static_cast<uint16>( mipLevels ), static_cast<uint16>( desc._arraySize ), D3D12_RESOURCE_STATE_COMMON );
+        pTextureRecord->_state.initialize( static_cast<uint16>( desc._mipLevels ), static_cast<uint16>( desc._arraySize ), D3D12_RESOURCE_STATE_COMMON );
         return handle;
+    }
+
+    bool D3D12RHIDevice::OffscreenViewHeap::createViews( ID3D12Device& device, ID3D12Resource* pResource, const RHITextureDesc& desc, DXGI_FORMAT colorFormat, DXGI_FORMAT dsvFormat, bool bDepth,
+                                                         OffscreenTextureRecord& outRecord )
+    {
+        const bool   bSliced       = desc._dimension != RHITextureDimension::Texture2D;
+        const uint32 viewCount     = RHISubresourceRange::getViewCount( desc._mipLevels, desc._arraySize );
+        bool         bViewsCreated = true;
+
+        const ScopedDeferredLog deferredLog;
+        scoped_lock<mutex>      lock{ _mutex };
+        for ( uint32 viewIndex = 0; bViewsCreated && desc._bIsRenderTarget && viewIndex < viewCount; ++viewIndex )
+        {
+            const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
+            const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
+            uint32                      rtvSlot{ 0 };
+            D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle{};
+            if ( _rtv.allocate( device, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, rtvSlot, rtvHandle ) == false )
+            {
+                bViewsCreated = false;
+                break;
+            }
+            D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
+            rtvDesc.Format = colorFormat;
+            if ( bSliced )
+            {
+                rtvDesc.ViewDimension                  = D3D12_RTV_DIMENSION_TEXTURE2DARRAY;
+                rtvDesc.Texture2DArray.MipSlice        = mip;
+                rtvDesc.Texture2DArray.FirstArraySlice = slice;
+                rtvDesc.Texture2DArray.ArraySize       = 1;
+                rtvDesc.Texture2DArray.PlaneSlice      = 0;
+            }
+            else if ( desc._sampleCount > 1 )
+            {
+                rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2DMS;
+            }
+            else
+            {
+                rtvDesc.ViewDimension        = D3D12_RTV_DIMENSION_TEXTURE2D;
+                rtvDesc.Texture2D.MipSlice   = mip;
+                rtvDesc.Texture2D.PlaneSlice = 0;
+            }
+            device.CreateRenderTargetView( pResource, &rtvDesc, rtvHandle );
+            if ( viewIndex == 0 )
+            {
+                outRecord._rtvIndex  = rtvSlot;
+                outRecord._rtvHandle = rtvHandle;
+                outRecord._bHasRTV   = SW_TRUE;
+            }
+            else
+            {
+                outRecord._listExtraRTVIndex.push_back( rtvSlot );
+                outRecord._listExtraRTVHandle.push_back( rtvHandle );
+            }
+        }
+
+        for ( uint32 viewIndex = 0; bViewsCreated && bDepth && viewIndex < viewCount; ++viewIndex )
+        {
+            const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
+            const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
+            uint32                      dsvSlot{ 0 };
+            D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle{};
+            if ( _dsv.allocate( device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, dsvSlot, dsvHandle ) == false )
+            {
+                bViewsCreated = false;
+                break;
+            }
+            D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+            dsvDesc.Format = dsvFormat;
+            dsvDesc.Flags  = D3D12_DSV_FLAG_NONE;
+            if ( bSliced )
+            {
+                dsvDesc.ViewDimension                  = D3D12_DSV_DIMENSION_TEXTURE2DARRAY;
+                dsvDesc.Texture2DArray.MipSlice        = mip;
+                dsvDesc.Texture2DArray.FirstArraySlice = slice;
+                dsvDesc.Texture2DArray.ArraySize       = 1;
+            }
+            else if ( desc._sampleCount > 1 )
+            {
+                dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2DMS;
+            }
+            else
+            {
+                dsvDesc.ViewDimension      = D3D12_DSV_DIMENSION_TEXTURE2D;
+                dsvDesc.Texture2D.MipSlice = mip;
+            }
+            device.CreateDepthStencilView( pResource, &dsvDesc, dsvHandle );
+            if ( viewIndex == 0 )
+            {
+                outRecord._dsvIndex  = dsvSlot;
+                outRecord._dsvHandle = dsvHandle;
+                outRecord._bHasDSV   = SW_TRUE;
+            }
+            else
+            {
+                outRecord._listExtraDSVIndex.push_back( dsvSlot );
+                outRecord._listExtraDSVHandle.push_back( dsvHandle );
+            }
+        }
+
+        if ( bViewsCreated == false )
+            releaseViewsLocked( outRecord );
+        return bViewsCreated;
     }
 
     bool D3D12RHIDevice::destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased )
@@ -1033,11 +1038,7 @@ namespace sw
         D3D12RHIDevice::TextureRecord taken{};
         if ( _gpuTextures.take( texture, taken ) == false )
             return false;
-        {
-            // 뷰를 붙이기 전의 레코드(뷰 생성 실패)는 칸이 비어 돌려줄 것이 없다(`freeOffscreenViews` 는 `_bHasRTV` · `_bHasDSV` · 추가 목록만 본다).
-            scoped_lock<mutex> offscreenLock{ _offscreenViewMutex };
-            freeOffscreenViews( taken._offscreen );
-        }
+        _offscreenViewHeap.releaseViews( taken._offscreen );
         Microsoft::WRL::ComPtr<ID3D12Resource> owned = std::move( taken._resource );
 
         // 이 텍스처에 발급한 bindless 번호는 파괴가 모두 놓는다(DX11 · GL · Vulkan 과 같은 규칙 — IRHIDevice::registerBindlessTexture). 남겨 두면 등록한 쪽이 해제를
@@ -1424,7 +1425,7 @@ namespace sw
         // 생성에 실패하면 PSO 를 만들지 않는다(핸들 0, 다른 백엔드와 같은 규칙). 빈 레코드를 등록하면 부르는 쪽은 PSO 가 있는 줄 알고
         // 그리다가 드로우 계약(PSO 없는 드로우는 멈춤)에 걸린다 — 0 이면 렌더러가 그 패스를 건너뛴다.
         Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
-        const HRESULT                               hrPSO = createGraphicsPipeline( psoDesc, pso );
+        const HRESULT                               hrPSO = _pipelineLibrary.createGraphicsPipeline( *_device.Get(), psoDesc, _rootSignatureHash, pso );
         if ( FAILED( hrPSO ) )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.CreateGraphicsPipelineStateFailedHrVS", "CreateGraphicsPipelineState failed (hr=%#): VS '%#' PS '%#'", static_cast<uint32>( hrPSO ), desc._vertexShaderPath.c_str(), desc._pixelShaderPath.c_str() );
@@ -1445,7 +1446,7 @@ namespace sw
         psoDesc.CS             = { computeStage._bytecode.data(), computeStage._bytecode.size() };
 
         Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
-        const HRESULT                               hr = createComputePipeline( psoDesc, pso );
+        const HRESULT                               hr = _pipelineLibrary.createComputePipeline( *_device.Get(), psoDesc, _rootSignatureHash, pso );
         if ( FAILED( hr ) )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.CreateComputePipelineStateFailedHrX", "CreateComputePipelineState failed hr=0x%# '%#'", static_cast<uint32>( hr ), label );
