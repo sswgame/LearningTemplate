@@ -155,13 +155,14 @@ class FormatCommand(Command):
     """
     C++ · 셰이더 소스와 vcpkg 매니페스트를 고친다 — 고치는 명령은 `format` 하나다: clang-format(include 순서 · 묶음도 `.clang-format` 의 IncludeCategories 가 정한다)과
     `vcpkg format-manifest`(모든 `vcpkg.json` — 저장소 매니페스트 · 오버레이 포트). 린트의 format 안내도 이 명령을 가리킨다.
-    대상은 `--files` > `--all` > git 변경분 > 전체다 — 변경분이 없으면 전체를 본다(처음 받은 저장소에서도 한 번에 맞춰진다). 줄 끝 · BOM 은 건드리지 않는다.
+    대상은 준 파일 > `--all` > git 변경분 > 전체다 — 변경분이 없으면 전체를 본다(처음 받은 저장소에서도 한 번에 맞춰진다). 줄 끝 · BOM 은 건드리지 않는다.
     """
 
     name = "format"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--files", nargs="*", default=None, help="대상 파일(없으면 git 변경 파일, 그것도 없으면 전체)")
+        parser.add_argument("files", nargs="*", metavar="파일", help="대상 파일 · 폴더(없으면 git 변경 파일, 그것도 없으면 전체)")
+        parser.add_argument("--files", nargs="*", default=[], dest="option_files", metavar="파일", help="위와 같다(`lint <규칙> --files` 와 같은 꼴)")
         parser.add_argument("--all", action="store_true", help="저장소 전체")
         parser.add_argument("--check", action="store_true", help="고치지 않고 다른 파일만 알린다")
 
@@ -174,8 +175,9 @@ class FormatCommand(Command):
 
     @staticmethod
     def select_scope(root: Path, args: argparse.Namespace) -> LintScope:
-        if args.files:
-            return make_file_scope(root, args.files)
+        list_file = args.files + args.option_files
+        if list_file:
+            return make_file_scope(root, list_file)
         changed = None if args.all else make_changed_scope(root)
         return changed if changed is not None and (_select_format_files(changed) or _select_vcpkg_manifests(changed)) else make_whole_scope(root)
 
@@ -377,7 +379,7 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
     # vcpkg 실행 파일을 한 번 띄운다 — 매니페스트가 스테이지에 있을 때만(`--all` 은 모두).
     if run_vcpkg_manifest_format([project_root / path for path in _select_vcpkg_manifests(scope)], check_only=True) != 0:
         has_errors = True
-        print("[format] FAIL — 'py -3 -m Scripts format --files <vcpkg.json>' 으로 고친 뒤 다시 git add 한다.")
+        print("[format] FAIL — 'py -3 -m Scripts format <vcpkg.json>' 으로 고친 뒤 다시 git add 한다.")
     # 표와 PO 를 함께 쓰지 않는 길은 손 편집뿐이다(`rewrite-localization` 의 `--check`).
     localization_problems = list_localization_problems(project_root, scope)
     if localization_problems:

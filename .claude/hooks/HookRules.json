@@ -24,15 +24,17 @@
     "harnessTags": ["task-notification", "system-reminder", "command-name", "command-message", "command-args", "local-command-caveat", "local-command-stdout", "local-command-stderr", "ide_opened_file", "ide_selection"]
   },
   "_subagentStart": {
-    "_comment": "context 는 모든 하위 에이전트, editors.context 는 코드를 고치는 에이전트(agentTypes)가 더 받는다. 지시문에 적힌 경로의 문서 · 스킬은 _advise 에서 골라 뒤에 붙는다. 모두 합쳐 10,000 자를 넘으면 앞머리만 전해진다(test_tool_policy 가 본다). preloadedSkills 는 에이전트 정의의 skills 칸이 시작할 때 본문을 싣는 스킬이라 다시 알리지 않는다(정의와 같은지 테스트가 본다).",
+    "_comment": "자동 요약은 이 글을 지우므로 요약 뒤에도 같은 글을 다시 넣는다. context 는 모든 하위 에이전트, editors.context 는 코드를 고치는 에이전트(agentTypes)가 더 받는다. 지시문에 적힌 경로의 문서 · 스킬은 _advise 에서 골라 뒤에 붙는다. 모두 합쳐 10,000 자를 넘으면 앞머리만 전해진다(test_tool_policy 가 본다). preloadedSkills 는 에이전트 정의의 skills 칸이 시작할 때 본문을 싣는 스킬이라 다시 알리지 않는다(정의와 같은지 테스트가 본다).",
     "context": [
       "[저장소 규칙] 하위 에이전트에게도 적용된다.",
       "1. Source · Test 의 심볼 · 호출처 · 영향은 CodeGraph(`mcp__codegraph__codegraph_explore`, 없으면 `codegraph query` · `callers` · `impact`)로 찾는다. 경로를 아는 파일은 바로 Read 한다. Scripts · Config · docs 는 그래프에 없으니 Grep 한다.",
-      "2. Source · Test 코드를 셸의 grep · sed · cat · find 로 읽거나 고치지 않는다(훅이 거절한다). 실행 결과를 거르거나 로그 · 스크래치패드를 읽는 데는 써도 된다.",
+      "2. Source · Test 코드를 셸의 `git grep` · grep · sed · cat · find · awk 로 읽거나 고치지 않는다. 여러 명령을 이은 것 가운데 하나만 그래도 훅이 전체를 거절한다. 글자 찾기 · 수 세기 · 이름 바꾼 뒤 확인은 Grep 도구(path 에 워크트리, output_mode count), 파일 목록은 Glob, 여러 파일은 한 메시지에 Read 여럿, 고치기는 Edit 다. 실행 결과 · 로그 · 스크래치패드 · build/ · Scripts · Config · docs 를 셸로 읽는 것은 된다.",
+      "   기다릴 때 sleep · until 되풀이 · `tail -f` 를 쓰지 않는다(훅이 거절한다). 오래 걸리는 명령은 run_in_background 로 돌리고 다른 일을 하다가, 더 할 일이 없으면 상태 한 줄로 턴을 끝낸다. 완료 알림이 다시 깨운다.",
+      "   Grep · Glob 은 전후방 탐색(`(?!…)` · `(?<=…)`)과 중괄호 속 중괄호(`{a,{b,c}}`)를 받지 않고, 줄을 넘는 식은 multiline: true 다. Read 는 한 번에 25,000 토큰(C++ 450 줄쯤)까지다. 폴더 · 파일 경로는 짐작해 열지 말고 Glob · CodeGraph 로 찾은 것을 쓴다.",
       "3. 일에 맞는 스킬을 먼저 부른다: 글 · 코드를 쓸 때 ponytail(implementer · mechanical · integrator 는 시작할 때 본문이 실려 있다), 온라인 · 서버 · 보안 security-and-hardening, 외부 API source-driven-development, 옮기기 · 이름 바꾸기 deprecation-and-migration, 병합 · 점검 code-review-and-quality, 시나리오 실패 · 크래시 덤프 scenario-debug, 검증 · push preflight, Linux linux-verify. Skill 도구가 없으면 `.claude/skills/<이름>/SKILL.md` 를 Read 한다.",
       "4. 자동 요약 뒤에는 쓰던 스킬 · 규칙 문서를 다시 읽는다.",
       "5. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
-      "6. 보고는 한국어로 쓴다(식별자 · 경로 · 명령만 원문). 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 제목 다섯(`## 한 것` · `## 원인` · `## 찾은 방법과 찾지 않은 범위` · `## 버린 가설` · `## 남긴 것`, 없으면 `없음`)으로 쓴다. 다음 작업자는 이 파일만 받는다: `## 한 것` 에는 고칠 때 읽어야 하는 파일:줄 범위와 함정(겉보기와 다른 전제), 확인 명령을 적는다. 지시문이 영역 수첩(`D:/Projects/Personal/LT-wt/notes/area/<영역>.md`)을 주면 먼저 읽고 끝에 고쳐 쓴다. 돌려주는 것은 5 줄 이내이고 `남긴 것 N 건` 을 넣는다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 적는다."
+      "6. 보고는 한국어로 쓴다(식별자 · 경로 · 명령만 원문). 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 제목 다섯(`## 한 것` · `## 원인` · `## 찾은 방법과 찾지 않은 범위` · `## 버린 가설` · `## 남긴 것`, 없으면 `없음`)으로 쓴다. 다음 작업자는 이 파일만 받는다: `## 한 것` 에는 고칠 때 읽어야 하는 파일:줄 범위와 함정(겉보기와 다른 전제), 확인 명령을 적는다. 지시문이 영역 수첩 파일을 주면 먼저 읽고 끝에 고쳐 쓴다. 돌려주는 것은 5 줄 이내이고 `남긴 것 N 건` 을 넣는다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 적는다."
     ],
     "editors": {
       "agentTypes": ["mechanical", "implementer", "integrator", "code-simplifier:code-simplifier"],
@@ -128,7 +130,7 @@
       "name": "no-polling-wait",
       "kind": "shell",
       "shell": "(?m)^(?i:while|until)$(?!\\n(?:\\| )?read\\b)(?:\\n(?!done\\b).*)*\\n(?:(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$)|:$)|^(?i:do)$(?:\\n(?!done\\b).*)*?\\n(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$).*(?:\\n(?!done\\b).*)*?\\n(?i:while|until)$|(?:^do\\n(?i:sleep|Start-Sleep)(?= ).*\\ndone|^(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$).*(?<! &))(?:\\n(?:echo|printf|date|cd|if|then|!|\\d+|(?i:Write-Host|Write-Output))(?= |$).*)*\\n(?:\\| )?(?:cat|tail|head|grep|rg|sed|awk|wc|ls|stat|test|\\[\\[?|ps|pgrep|tasklist|git(?: -C \\S+)? (?:status|log)|(?i:Get-Content|gc|type|Get-ChildItem|gci|Get-Item|Test-Path|Get-Process|Select-String))(?= |$)|^(?:(?i:do|for|foreach)|(?:\\| )?(?:%|(?i:ForEach-Object)))$(?:\\n(?!done\\b).*)*?\\n(?:\\| )?(?:cat|tail|head|grep|rg|ls|stat|test|\\[\\[?|pgrep|tasklist|(?i:Get-Content|gc|Get-ChildItem|gci|Get-Item|Test-Path|Get-Process|Select-String))(?= |$).*(?:\\n(?!done\\b).*)*?\\n(?i:sleep|Start-Sleep|\\[[\\w.]*Thread\\]::Sleep)(?= |$)",
-      "hint": "sleep 하고 나서 파일 · 프로세스를 읽는 것과 sleep 을 낀 확인 되풀이는 폴링이라 기다리는 시간이 버려지고, 끝나지 않는 조건이면 셸이 영원히 남는다. 대신 기다릴 명령을 run_in_background 로 돌리고 완료 알림을 받는다(남이 돌리는 것은 `timeout 500 tail -f <파일> | grep -m1 <글>`)."
+      "hint": "sleep 하고 나서 파일 · 프로세스를 읽는 것과 sleep 을 낀 확인 되풀이는 폴링이라 기다리는 시간이 버려지고, 끝나지 않는 조건이면 셸이 영원히 남는다. 대신 기다릴 명령을 run_in_background 로 돌리고, 더 할 일이 없으면 상태 한 줄로 턴을 끝낸다(완료 알림이 다시 깨운다). 남이 띄운 것은 PowerShell `Wait-Process -Id <PID> -Timeout 100`. `tail -f <파일> | grep -m1 <글>` 은 글이 나와도 다음 줄이 쓰일 때까지 끝나지 않는다."
     },
     {
       "name": "no-endless-follow",
@@ -157,7 +159,7 @@
     {
       "name": "one-build-in-main-tree",
       "kind": "shell",
-      "shell": "^(?:\\| )?(?:cmake|ninja|ctest)\\b(?!.* (?:-[PEN]|--help|--version)(?: |$))",
+      "shell": "^(?:\\| )?(?:cmake|ninja|ctest)\\b(?!.* (?:-[PEN]|--help|--version|--list-presets(?:=\\w+)?)(?: |$))",
       "directory": "(?i)/LT-wt/|\\.claude/worktrees/",
       "hint": "워크트리에서 빌드 · 구성 · ctest 를 돌리지 않는다(디스크 · 공용 vcpkg 충돌). 커밋까지만 하고 빌드는 통합이 메인 작업 폴더에서 한다."
     },
@@ -212,8 +214,8 @@
       "kind": "shellRead",
       "isOncePerContext": true,
       "path": "/(?:Source|Test|Mods)(?:/|$)",
-      "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta)$",
-      "hint": "대신 `codegraph_explore {\"query\": \"<심볼 · 파일 이름>\"}`, 아는 줄은 Read(offset · limit), 글자 찾기는 Grep 도구, 고치기는 Edit · `py -3 -m Scripts rename-symbol`."
+      "exceptPath": "\\.(?:json|xml|natvis|md|txt|toml|ya?ml|ini|cmake|csv|meta)$|/Scripts/Test(?:/|$)|/(?:build|Saved|scratchpad)/",
+      "hint": "명령 전체가 돌지 않았다. 대신 `codegraph_explore {\"query\": \"<심볼 · 파일 이름>\"}`, 아는 줄은 Read(offset · limit), 글자 찾기는 Grep 도구, 고치기는 Edit · `py -3 -m Scripts rename-symbol`."
     }
   ],
   "_advise": [

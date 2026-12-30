@@ -4,7 +4,7 @@
   Agent 호출은 작업 종류 표(`_agentPrompt`)로 보고, 지시문에 적힌 경로의 문서를 골라 그 작업자가 시작할 때 넣을 쪽지로 둔다.
 - SubagentStart: 공통 글(`_subagentStart`)과 그 쪽지를 넣는다. 입력에 지시문이 없어 쪽지로 잇는다. 고치는 작업자는 SubagentStop 까지 도는 수에 든다.
 - PreCompact: 알린 기록을 지운다. 요약된 문맥에는 문서 본문이 없다.
-- UserPromptSubmit: 사용자가 한 말을 장부에 적는다. SessionStart(compact): 요약이 지운 그 말을 다시 넣는다.
+- UserPromptSubmit: 사용자가 한 말을 장부에 적는다. SessionStart(compact): 요약이 지운 것을 다시 넣는다. 메인 세션에는 그 말, 하위 에이전트에는 시작 글이다.
 - Stop: 마지막 답(`_reply`)과 턴 끝의 사실(`_turnEnd`: 합쳐졌는데 남은 워크트리 · 줄어든 작업자 수)을 본다. 장부는 `session_state.py` 다.
 
 막는 것은 되돌릴 수 없거나 다른 작업에 해가 되는 일뿐이다. 품질 규칙은 pre-commit 린트 · commit-msg · pre-push 가 본다. 2026-12-25 까지 "먼저 읽어라" 를 거절로
@@ -473,7 +473,7 @@ def on_pre_tool_use(payload: dict) -> dict | None:
 
 
 def on_agent_start(payload: dict) -> dict:
-    """같은 작업자를 재개하면 첫 시작과 같은 글을 낸다. Claude Code 는 문맥에 그 글이 남아 있으면 다시 넣지 않는다."""
+    """작업자의 시작 글. 같은 작업자를 재개하거나 자동 요약이 끝나면(SessionStart) 첫 시작과 같은 글을 낸다. 재개할 때 Claude Code 는 문맥에 그 글이 남아 있으면 다시 넣지 않는다."""
     table = RuleTable().table
     start, agent_type = table["_subagentStart"], str(payload.get("agent_type", ""))
     lines = list(start["context"])
@@ -487,12 +487,12 @@ def on_agent_start(payload: dict) -> dict:
             state.start_names, state.start_paths = note["names"], note["paths"]
             state.known |= set(state.start_names) | {f"skill:{name}" for name in start["editors"]["preloadedSkills"].get(agent_type, [])}
             state.save()
-        WorkerTracker(STATE_DIR, session_id).start(agent_id, agent_type, state.start_paths)
+        WorkerTracker(STATE_DIR, session_id).start(agent_id, agent_type, state.start_paths + state.worktree_roots)
         if state.start_names:
             lines.append(f"[맡은 경로의 기준] 첫 고침 전에 읽는다: {Advice.format(state.start_names)}.")
     if "_localDisabledRule" in table:
         lines.append(f"[로컬 덮어쓰기] {LOCAL_RULES_PATH} 가 알림 {table['_localDisabledRule']} 을 껐다(사람이 만든 실험 설정).")
-    return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "\n".join(lines)}}
+    return {"hookSpecificOutput": {"hookEventName": payload["hook_event_name"], "additionalContext": "\n".join(lines)}}
 
 
 def on_pre_compact(payload: dict) -> None:
@@ -519,9 +519,12 @@ def _on_prompt_submit(payload: dict) -> None:
 
 
 def on_session_start(payload: dict) -> dict | None:
-    """자동 요약 뒤의 새 문맥에 사용자가 이 세션에서 한 말을 넣는다. 요약은 대화에만 있던 지시 · 결정을 지운다(code.claude.com/docs/en/memory "Instructions seem lost after /compact")."""
-    if payload.get("source") != "compact" or payload.get("agent_id"):
+    """자동 요약 뒤의 새 문맥에 사용자가 이 세션에서 한 말을 넣는다. 요약은 대화에만 있던 지시 · 결정을 지운다(code.claude.com/docs/en/memory "Instructions seem lost after /compact").
+    하위 에이전트의 요약은 시작 글을 지우고 SubagentStart 는 다시 오지 않는다. 다시 넣지 않던 동안 `no-shell-code-exploration` 거절 137 건 가운데 79 건이 요약 뒤에 났다(2026-12-30)."""
+    if payload.get("source") != "compact":
         return None
+    if payload.get("agent_id"):
+        return on_agent_start(payload)
     from session_state import PromptHistory
     count, text = PromptHistory(STATE_DIR, _find_session_id(payload)).format_recent(RuleTable().table["_turnEnd"]["promptContextLetters"])
     if not text:

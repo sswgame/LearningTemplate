@@ -15,6 +15,7 @@ VALUE_ARGUMENTS = frozenset(("-A", "-B", "-C", "-m", "-g", "-t", "-F", "-v", "-T
 FILE_WRITERS = frozenset(("tee", "rm", "Remove-Item", "Set-Content", "Add-Content", "Out-File"))
 COPY_COMMANDS = frozenset(("cp", "mv", "Copy-Item", "Move-Item"))   # 마지막 피연산자에 쓴다
 PATH_ARGUMENTS = frozenset(("-Path", "-LiteralPath", "-FilePath"))
+UNKNOWN_FOLDER = "?:"   # 돌려 봐야 아는 폴더(`cd "$(…)"` · `Set-Location (Split-Path $p)`). 절대 경로 꼴이라 그 아래 상대 경로가 호출한 폴더로 풀리지 않는다
 
 
 def resolve_path(directory: str, path: str) -> str:
@@ -77,6 +78,16 @@ class SimpleCommand:
             index += 1
         return operands, named, has_expression
 
+    @staticmethod
+    def _list_name_filters(arguments: list, options: tuple) -> list:
+        """`--include=*.xml` · `-name '*.json'` 이 고른 파일 이름들. 뺄 이름(`! -name`)은 고른 것이 아니다."""
+        around = zip([""] + arguments, arguments, arguments[1:] + [""])
+        return [word.partition("=")[2] or following for before, word, following in around if word.partition("=")[0] in options and before not in ("!", "-not")]
+
+    def _resolve_searches(self, folders: list, name_filters: list) -> list:
+        """폴더를 뒤지는 명령이 여는 경로. 이름을 골랐으면 그 이름의 파일만 연다."""
+        return self._resolve([f"{folder}/{name}" for folder in folders for name in name_filters] if name_filters else folders)
+
     def _resolve(self, paths: list) -> list:
         return [resolve_path(self.directory, path) for path in paths if path and not path.startswith(("$", "/dev/"))]
 
@@ -86,7 +97,7 @@ class SimpleCommand:
         operands, named, has_expression = self._find_operands(arguments)
         if program == "find":
             end = next((index for index, word in enumerate(arguments) if word.startswith("-")), len(arguments))
-            return self._resolve(arguments[:end] or ["."])
+            return self._resolve_searches(arguments[:end] or ["."], self._list_name_filters(arguments, ("-name", "-iname")))
         if program == "Select-String":
             return self._resolve(named + operands[1:])
         if program in FILE_READERS:
@@ -95,7 +106,7 @@ class SimpleCommand:
             return []
         paths = operands if has_expression else operands[1:]
         searches_folder = self.words[0] == "git" or program == "rg" or any(word.startswith("-") and not word.startswith("--") and "r" in word.lower() for word in arguments)
-        return self._resolve(paths or (["."] if searches_folder and not self.is_piped and self.words[0] != "xargs" else []))
+        return self._resolve_searches(paths or (["."] if searches_folder and not self.is_piped and self.words[0] != "xargs" else []), self._list_name_filters(arguments, ("--include",)))
 
     def list_writes(self) -> list:
         """리다이렉트 · `sed -i` · 쓰기 명령이 고치거나 지우는 경로."""
@@ -287,8 +298,9 @@ class ShellParser:
         if words or redirects:
             command = SimpleCommand(words or [":"], self._directory, self._is_piped, has_input, redirects, is_time_limited)
             self.commands.append(command)
-            if command.words[0] in CHANGE_FOLDER_COMMANDS and len(words) > 1:
-                self._directory = resolve_path(self._directory, words[-1])
+            if command.words[0] in CHANGE_FOLDER_COMMANDS:
+                target = words[-1] if len(words) > 1 else "$"   # PowerShell 의 `(…)` 는 따로 풀려 낱말이 남지 않는다
+                self._directory = UNKNOWN_FOLDER if target[:1] in ("-", "~") or "$" in target or "`" in target else resolve_path(self._directory, target)
         if separator.strip() == "&" and self.commands:
             self.commands[-1].is_background = True
         self._is_piped = separator.strip() in ("|", "|&")
