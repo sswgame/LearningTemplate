@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -22,6 +23,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ConquestGameModeComponentTestAccess @brief `ConquestGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct ConquestGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kSimulationField = "_simulation";
+
+        static optional<int32> findBuildingCount( const ConquestGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<ConquestSimulation>>( self, kSimulationField ).transform( []( const ConquestSimulation& world )
+            { return static_cast<int32>( world.getBuildings().size() ); } );
+        }
+        static optional<int32> findTerritory( const ConquestGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<optional<ConquestSimulation>>( self, kSimulationField ).transform( &ConquestSimulation::computeTerritory ); }
+    };
+
     constexpr float32 kConquestFrame     = 1.0f / 60.0f;
     constexpr int32   kMaxConquestFrames = 60 * 120; ///< 이긴 판이 끝나고도 남는 시뮬레이션 시간(프레임) — 벽시계와 무관하다
 
@@ -80,7 +94,7 @@ SW_TEST_CASE( ConquestGameModeTest, CommandsBeforeTheMatchOpensAreRefused )
     SW_EXPECT_FALSE( pGameMode->submitOrder( ConquestOrder::Charge ) );
     SW_EXPECT_TRUE( pGameMode->submitTrain() == ConquestActionResult::InvalidBuilding );
     SW_EXPECT_TRUE( pGameMode->submitBuild() == ConquestActionResult::InvalidBuilding );
-    SW_EXPECT_FALSE( pGameMode->findTerritory().has_value() );
+    SW_EXPECT_FALSE( ConquestGameModeComponentTestAccess::findTerritory( *pGameMode ).has_value() );
 }
 
 /** @brief [ConquestGameModeTest] 건설 명령은 지휘관 곁 거점에 짓는다 - 칸이 찬 거점이면 비용 없이 거절한다 */
@@ -88,9 +102,9 @@ SW_TEST_CASE_F( ConquestGameModeTest, BuildCommandRefusedWhenTheNearestSiteIsFul
 {
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( 1, _pGameMode->findBuildingCount().value_or( 0 ) );
+    SW_EXPECT_EQUAL( 1, ConquestGameModeComponentTestAccess::findBuildingCount( *_pGameMode ).value_or( 0 ) );
     SW_EXPECT_TRUE( _pGameMode->submitBuild() == ConquestActionResult::NoBuildSlot ); // 지휘관은 본진에 있고 본진의 칸 하나는 시작 건물이 쓴다
-    SW_EXPECT_EQUAL( 1, _pGameMode->findBuildingCount().value_or( 0 ) );
+    SW_EXPECT_EQUAL( 1, ConquestGameModeComponentTestAccess::findBuildingCount( *_pGameMode ).value_or( 0 ) );
     SW_EXPECT_EQUAL( 20, _pGameMode->getSimulation().getResource( hashed_string( "gold" ) ) ); // 거절은 비용을 받지 않는다
     _manager.endPlay();
 }
