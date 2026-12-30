@@ -147,7 +147,7 @@ namespace sw
         unique_ptr<ImpostorDraw> pCreated = sw::make_unique<ImpostorDraw>();
         pCreated->_meshID                 = mesh.getContentID();
         pCreated->_tint                   = tint;
-        pCreated->_materialHandle         = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
+        pCreated->_materialHandle         = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get(), MaterialCache::AcquireMode::Draw );
         pCreated->_card                   = mesh.getImpostor().createCard();
         if ( pCreated->_materialHandle.get() == nullptr || pCreated->_card == nullptr )
             return nullptr;

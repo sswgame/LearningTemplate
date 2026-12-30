@@ -65,8 +65,8 @@ SW_TEST_CASE( AssetCacheReloadResultTest, BrokenMaterialFailsAndKeepsPreviousVer
     const AssetID                   id = test::ScopedScratchDomain::makeID( "probe.material" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "probe.material" ), kMaterialXML ).has_value() );
 
-    MaterialCache& cache     = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-    Material*      pMaterial = cache.acquire( id.view() );
+    const MaterialCache::Handle handle    = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( id.view(), MaterialCache::AcquireMode::EntryOnly );
+    Material* const             pMaterial = handle.get();
     SW_REQUIRE_NOT_NULL( pMaterial );
     SW_REQUIRE_TRUE( pMaterial->loadFromAsset( id ) );
 
@@ -81,7 +81,6 @@ SW_TEST_CASE( AssetCacheReloadResultTest, BrokenMaterialFailsAndKeepsPreviousVer
     HotReloadTrackerSubsystem tracker;
     tracker.record( HotReloadType::Asset, id.view(), result, "parse failed" );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
-    cache.release( id.view() );
 }
 
 /**

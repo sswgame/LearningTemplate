@@ -68,9 +68,6 @@ namespace sw
                 listPair.push_back( { key, bState } );
                 return true;
             }
-
-            /** @brief 덮어쓴 텍스처 @p load 가 쥔 텍스처입니다. 없거나 실패했으면 nullptr(표지 없음)입니다. */
-            static const Texture2D* findLoadedTexture( const TextureHandle& load ) { return load.isValid() && load.hasFailed() == false ? load.getOperation()->getTexture() : nullptr; }
         };
     } // namespace
 
@@ -116,16 +113,9 @@ namespace sw
 
     bool MaterialInstance::hasPendingTextureLoad() const
     {
-        for ( const TextureOverride& texture : _listTextureOverride )
-        {
-            const bool bLoadComplete = texture._load.isReady() || texture._load.hasFailed();
-            if ( texture._load.isValid() && bLoadComplete == false )
-                return true;
-            // 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌렸다. 색 공간이 알려지면 표시 신호 표지를 다시 정해 담는다(`syncTextureOverrides`).
-            if ( Texture2D::isAwaitingColorSpace( texture._assetPath, MaterialInstanceInternal::findLoadedTexture( texture._load ) ) )
-                return true;
-        }
-        return false;
+        // 색 공간 알림: 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌렸다. 알려지면 표시 신호 표지를 다시 정해 담는다(`syncTextureOverrides`).
+        return ContainerUtil::containsIf( _listTextureOverride, []( const TextureOverride& texture )
+        { return texture._load.isLoading() || texture._load.isAwaitingColorSpace(); } );
     }
 
     void MaterialInstance::clearRHI( IRHIDevice* pDevice )
@@ -187,14 +177,14 @@ namespace sw
             const bool bNativeBindless = pDevice != nullptr && pDevice->supportsNativeBindlessSampling();
             for ( TextureOverride& texture : _listTextureOverride )
             {
-                const RHITextureSRVIndex srv = texture.getStableSRV();
+                const RHITextureSRVIndex srv = texture._load.getStableSRV();
                 if ( srv == kInvalidDescriptorIndex || pDevice == nullptr )
                     continue;
                 const optional<uint32>        ordinal = bNativeBindless ? optional<uint32>{ 0u } : findTextureSlot( texture._name ); // 네이티브는 서수를 읽지 않는다
                 const MaterialProperty* const pProp   = _pParentMaterial->resolveProperty( texture._name, texture._handle );
                 if ( ordinal.has_value() == false || pProp == nullptr )
                     continue;
-                const uint32 textureIndex = Texture2D::getMaterialTextureIndex( *pDevice, srv, *ordinal, MaterialInstanceInternal::findLoadedTexture( texture._load ) );
+                const uint32 textureIndex = Texture2D::getMaterialTextureIndex( *pDevice, srv, *ordinal, texture._load.findTexture() );
                 (void)MaterialPacking::packTextureIndexIntoBuffer( *pProp, textureIndex, data->_bytes ); // 텍스처 칸이 아닌 이름은 부모 `setTextureParameter` 처럼 쓰지 않는다
             }
         }
@@ -320,29 +310,23 @@ namespace sw
 
         for ( TextureOverride& texture : _listTextureOverride )
         {
-            if ( texture._acquiredPath != texture._assetPath )
+            if ( texture._load.request( textures, texture._assetPath ) )
             {
-                texture._load.reset();
-                texture._acquiredPath = texture._assetPath;
-                bChanged              = true;
-                // 게임 스레드가 디스크를 기다리지 않게 워커가 읽는다 — 다 읽기 전 프레임은 로드 중 텍스처가 보인다(`Material` 의 텍스처 자리와 같은 길, 언리얼 MID 도
-                // 스트리밍 중인 텍스처 파라미터는 낮은 밉 · 기본 텍스처로 그린다). 요청이 곧바로 번호를 주고 업로드가 끝나면 같은 번호를 다시 묶으므로 다시 패킹하지 않는다.
-                if ( texture._assetPath.empty() == false )
-                    texture._load = textures.request( texture._assetPath, TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
+                bChanged = true;
                 // 끝나는 때(성공 · 실패)를 머티리얼 캐시가 지켜본다 — 끝나면 이 인스턴스가 렌더 값 변경 기록에 실려 다음 맞추기가 다시 본다(실패면 부모 텍스처로 다시 패킹).
                 // 아무도 이 인스턴스를 만지지 않는 프레임에 실패가 오면, 바뀐 주인만 맞추는 장면 빌더가 그것을 보지 못한다.
                 MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
                 if ( pCache != nullptr && hasPendingTextureLoad() )
                     pCache->getCompletionWatch().track( this, &MaterialInstance::pollTextureCompletion );
             }
-            if ( texture._load.hasFailed() )
+            // 경로는 로드에 남아 다시 묻지 않는다(같은 경로를 다시 주면 `setTextureParameter` 가 다시 시도하게 한다).
+            if ( const optional<string> failure = texture._load.takeFailure() )
             {
                 SW_LOG_WARNING_ID( "MaterialInstance.MaterialInstanceTextureCouldNot", "Material instance of '%#': texture '%#' for '%#' could not be loaded (%#) — the parent's texture stays.", getParentName(),
-                                   texture._assetPath.c_str(), texture._name.c_str(), texture._load.getError().c_str() );
-                texture._load.reset(); // 경로는 적어 두었다 — 다시 묻지 않는다(같은 경로를 다시 주면 `setTextureParameter` 가 다시 시도하게 한다)
-                bChanged = true;       // 쥐던 번호(누락 체커)를 놓았다 — 부모의 텍스처로 다시 패킹한다
+                                   texture._assetPath.c_str(), texture._name.c_str(), failure->c_str() );
+                bChanged = true; // 쥐던 번호(누락 체커)를 놓았다 — 부모의 텍스처로 다시 패킹한다
             }
-            const Texture2D* const pLoaded        = MaterialInstanceInternal::findLoadedTexture( texture._load );
+            const Texture2D* const pLoaded        = texture._load.findTexture();
             const bool             bDisplaySignal = pLoaded != nullptr && pLoaded->isDisplaySignal();
             if ( bDisplaySignal != texture._bDisplaySignal )
             {
@@ -352,7 +336,7 @@ namespace sw
         }
         // 지운 덮어쓰기(빈 경로)는 놓은 뒤 뺀다.
         VectorUtil::removeIf( _listTextureOverride, []( const TextureOverride& texture )
-        { return texture._assetPath.empty() && texture._load.isValid() == false; } );
+        { return texture._assetPath.empty() && texture._load.isRequested() == false; } );
 
         return bChanged;
     }
@@ -362,7 +346,6 @@ namespace sw
         for ( TextureOverride& texture : _listTextureOverride )
         {
             texture._load.reset(); // 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다(`Material::releaseTextureAssets` 와 같다)
-            texture._acquiredPath.clear();
         }
         _pTextureDevice = nullptr;
         _bRebuildAll    = SW_TRUE;
@@ -385,7 +368,7 @@ namespace sw
         _pParentMaterial->copyTextureSRVs( pOutSlot, slotCount );
         for ( const TextureOverride& texture : _listTextureOverride )
         {
-            const RHITextureSRVIndex srv = texture.getStableSRV();
+            const RHITextureSRVIndex srv = texture._load.getStableSRV();
             if ( srv == kInvalidDescriptorIndex )
                 continue;
             const optional<uint32> slot = findTextureSlot( texture._name );
@@ -483,8 +466,8 @@ namespace sw
                 continue;
             texture._assetPath = string( textureAssetPath );
             // 같은 경로를 다시 주면 지난번에 읽지 못한 것을 다시 시도한다(파일을 고친 뒤). 읽는 중이거나 준비된 것은 그대로 둔다.
-            if ( texture._load.isValid() == false )
-                texture._acquiredPath.clear();
+            if ( texture._load.isRequested() == false )
+                texture._load.reset();
             return;
         }
         if ( textureAssetPath.empty() )

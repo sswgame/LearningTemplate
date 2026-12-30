@@ -362,8 +362,8 @@ namespace sw
         void collectPreloadAssetPaths( vector<string>& outListPath ) const;
         /** @brief 만들 때 받은 엔진 서비스 묶음입니다. */
         const SceneEngineSubsystems& getSceneEngineSubsystems() const { return _services; }
-        /** @brief 씬 기본 머티리얼입니다(MaterialCache 에서 빌린 포인터, 소유하지 않음). */
-        Material* getMaterial() const { return _pMaterial; }
+        /** @brief 씬 기본 머티리얼입니다(`MaterialCache` 에서 빌린 것). `initialize` 가 잡지 못했으면 nullptr 입니다. */
+        Material* getMaterial() const;
         /** @brief 활성 게임 카메라를 반환합니다. */
         CameraComponent* getActiveGameCamera() const;
 
@@ -454,8 +454,6 @@ namespace sw
         void updateOriginRebase();
         /** @brief 붙들고 있던 GPU · 머티리얼 자원과 오브젝트를 놓습니다. 소멸자만 부릅니다(내리는 길을 소멸 하나로 둔다). */
         void shutdown();
-        /** @brief 기본 머티리얼 참조를 해제합니다. */
-        void releaseDefaultMaterial();
         /** @brief 새 오브젝트에 줄 파일 id 입니다 — 이 씬이 쓴 어느 파일 id(해석하지 못한 씬 오브젝트 · 짓지 않은 레이어 씬 오브젝트 · 스트리밍 셀이 든 씬 오브젝트 포함)보다 큽니다. 인스턴스 멤버의 평평한 id 는 넓은 값이라 세지 않습니다(`FileIDTable`). */
         uint64 computeNextFileID() const { return _fileIDTable.getMaxUsedFileID() + 1; }
         /**
@@ -487,6 +485,8 @@ namespace sw
         [[nodiscard]] bool instantiateNodes( const vector<SceneDocument::GameObjectNode>& listNode, NodeBuild build, vector<uint64>* pOutListObjectID, const StopToken& stopToken );
         /** @brief 짓는 배치 하나의 상태입니다(배치 · 프리팹 원형 · 프리팹 씬 오브젝트). 정의는 Scene.cpp. */
         struct NodeBuildContext;
+        /** @brief 빌린 기본 머티리얼(`MaterialCache::Handle`)입니다. 정의는 Scene.cpp — 씬 헤더가 머티리얼 헤더를 끌지 않게 한다. */
+        struct DefaultMaterial;
         /**
          * @brief @p listObjectID 와 함께 내려가는 오브젝트를 모읍니다(비우고 채웁니다 — 앞이 @p listObjectID, 뒤가 중첩 프리팹 부품과 붙은 자손).
          * @details 뜨는 쪽(`captureCellNodes`)과 지우는 쪽(`unloadCell`)이 같은 것을 본다 — 뜨지 않고 지우면 그 오브젝트를 잃고, 지우지 않으면 기록이 남는다.
@@ -512,11 +512,10 @@ namespace sw
         uint64                        _handleSerial; ///< 씬 매니저가 씬을 받을 때 매긴다(`SceneSubsystem::applyScene`)
         string                        _name;
         string                        _sourcePath;
-        string                        _defaultMaterialPath;
         SceneSettings                 _sceneSettings; ///< 씬 파일의 월드 설정(`instantiate` 가 읽고 `serializeToDocument` 가 쓴다)
         SceneEngineSubsystems         _services;      ///< 만들 때 받은 엔진 서비스(빌림). 오브젝트 매니저도 같은 묶음으로 만든다
         unique_ptr<GameObjectManager> _objectManager;
-        Material*                     _pMaterial;
+        unique_ptr<DefaultMaterial>   _defaultMaterial;
         /** @brief 놓인 인스턴스의 오브젝트 id → 프리팹 기록입니다. */
         unordered_map<uint64, PlacedPrefab>        _mapPrefabSource;
         string                                     _baseScenePath;    ///< 씬 상속의 부모(문서에서 읽고 저장이 차이로 쓴다)

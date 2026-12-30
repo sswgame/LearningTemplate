@@ -21,11 +21,6 @@ namespace sw
     {
     }
 
-    RenderPacketViewSetup::PostProcessMaterialManager::~PostProcessMaterialManager()
-    {
-        releaseAll();
-    }
-
     RenderPacketViewSetup::PostProcessMaterialManager::Entry* RenderPacketViewSetup::PostProcessMaterialManager::getOrCreateEntry( const hashed_string& path )
     {
         Entry* pFound = VectorUtil::findBy<&Entry::_path>( _listEntry, path );
@@ -33,15 +28,13 @@ namespace sw
             return pFound;
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return nullptr;
-        MaterialCache& cache     = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-        Material*      pMaterial = cache.acquire( path.view() );
-        if ( pMaterial == nullptr )
+        MaterialCache::Handle material = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path.view(), MaterialCache::AcquireMode::Initialize );
+        if ( material.get() == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "PostProcessMaterialManager.CouldNotAcquire", "Post process material '%#' could not be acquired - the blendable is not drawn", path.c_str() );
             return nullptr;
         }
-        cache.requestInitialize( path.view() );
-        _listEntry.push_back( Entry{ path, pMaterial, _frame, SW_FALSE } );
+        _listEntry.push_back( Entry{ path, std::move( material ), _frame, SW_FALSE } );
         return &_listEntry.back();
     }
 
@@ -60,7 +53,7 @@ namespace sw
             if ( pEntry == nullptr )
                 continue;
             pEntry->_lastUsedFrame = _frame;
-            Material& material     = *pEntry->_pMaterial;
+            Material& material     = *pEntry->_material.get();
             // 읽는 중이면 이번 프레임은 싣지 않는다(다음 프레임에 실린다). 실패는 머티리얼이 이유를 남겼다.
             if ( material.getInitState() != AsyncLoadState::Ready )
                 continue;
@@ -89,29 +82,8 @@ namespace sw
     void RenderPacketViewSetup::PostProcessMaterialManager::endFrame()
     {
         // 이번 프레임에 어느 뷰도 쓰지 않은 머티리얼은 놓는다 — 볼륨을 나간 뒤에도 참조를 쥐면 머티리얼이 캐시에 남는다.
-        const uint64 frame = _frame;
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._lastUsedFrame == frame || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
-                continue;
-            engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( entry._path.view() );
-            entry._pMaterial = nullptr;
-        }
-        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
-        { return entry._pMaterial == nullptr; } );
+        VectorUtil::removeIf( _listEntry, [frame = _frame]( const Entry& entry )
+        { return entry._lastUsedFrame != frame; } );
         ++_frame;
-    }
-
-    void RenderPacketViewSetup::PostProcessMaterialManager::releaseAll()
-    {
-        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
-        {
-            MaterialCache& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-            for ( const Entry& entry : _listEntry )
-            {
-                cache.release( entry._path.view() );
-            }
-        }
-        _listEntry.clear();
     }
 } // namespace sw

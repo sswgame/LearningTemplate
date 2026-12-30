@@ -163,37 +163,21 @@ namespace sw::editor
 
     void EditorViewportPreview::applyMaterial( Material* pMaterial, string_view assetPath )
     {
-        string previousAcquiredPath;
+        // 옛 참조는 새 것을 메시에 건 뒤에 놓는다. 먼저 놓으면 참조가 0 이 되어 캐시가 지우는데, 메시가 아직 그 포인터를 보관하고 있을 수 있다.
+        MaterialCache::Handle previousMaterial;
         if ( assetPath.empty() == false )
         {
-            AssetManager* pAssetManager = &editor::EditorSubsystem::getSubsystem<AssetManager>(); // 필수 - 머티리얼 캐시가 없으면 미리보기가 참조를 못 쥔다
+            // 편집 중인 내용을 넣으므로 초기화 줄에 넣지 않는다(초기화하면 파일 내용으로 덮인다).
+            MaterialCache::Handle& previewMaterial = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getPreviewMaterial();
+            previousMaterial                       = std::move( previewMaterial );
+            previewMaterial                        = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( assetPath, MaterialCache::AcquireMode::EntryOnly );
+            if ( pMaterial != nullptr )
             {
-                // 같은 경로를 다시 걸 때는 이미 보관하고 있는 참조를 그대로 쓴다. 부를 때마다 올리면 편집 한 번에 참조가 하나씩 쌓이고,
-                // 그 머티리얼은 캐시에서 영영 지워지지 않는다.
-                string&    heldPath     = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getPreviewMaterial()._acquiredPath;
-                const bool bAlreadyHeld = ( heldPath == assetPath );
-                Material*  pCached      = pAssetManager->getAssetCache<MaterialCache>().acquire( assetPath );
-                if ( pCached != nullptr )
-                {
-                    if ( bAlreadyHeld )
-                    {
-                        // 방금 늘린 참조는 곧바로 되돌린다. 프리뷰가 가진 참조는 언제나 하나다.
-                        pAssetManager->getAssetCache<MaterialCache>().release( assetPath );
-                    }
-                    else
-                    {
-                        previousAcquiredPath = heldPath;
-                        heldPath             = string{ assetPath };
-                    }
-
-                    if ( pMaterial != nullptr )
-                    {
-                        if ( pCached->loadFromDetachedText( pMaterial->saveToString() ) == false )
-                            SW_LOG_WARNING_ID( "EditorViewportPreview.MaterialPreviewCouldNot", "Material preview could not copy the edited material - the preview shows the cached one" );
-                        pCached->rebuildPackedBuffer();
-                        pMaterial = pCached;
-                    }
-                }
+                Material* const pCached = previewMaterial.get();
+                if ( pCached->loadFromDetachedText( pMaterial->saveToString() ) == false )
+                    SW_LOG_WARNING_ID( "EditorViewportPreview.MaterialPreviewCouldNot", "Material preview could not copy the edited material - the preview shows the cached one" );
+                pCached->rebuildPackedBuffer();
+                pMaterial = pCached;
             }
         }
 
@@ -203,11 +187,7 @@ namespace sw::editor
         if ( pMesh != nullptr && pMaterial != nullptr )
             pMesh->setMaterial( pMaterial );
 
-        // 옛 참조는 새 것을 건 뒤에 놓는다. 먼저 놓으면 참조가 0 이 되어 캐시가 지우는데,
-        // 메시가 아직 그 포인터를 보관하고 있을 수 있다.
-        if ( previousAcquiredPath.empty() == false )
-            editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( previousAcquiredPath ); // 필수 - 놓지 못하면 참조가 샌다
-
+        previousMaterial.reset();
         if ( pPrimary == nullptr )
             return;
 

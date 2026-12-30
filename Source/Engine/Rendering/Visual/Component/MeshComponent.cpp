@@ -111,7 +111,7 @@ namespace sw
             return;
         _requestedMaterialPath = path;
         // 새 머티리얼을 넘긴 뒤 옛 것을 놓는다(옮겨 받는 대입이 옛 값을 마지막에 반납한다).
-        MaterialCache::Handle handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path.view() );
+        MaterialCache::Handle handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path.view(), MaterialCache::AcquireMode::Draw );
         setMaterial( handle.get() );
         _materialHandle = std::move( handle );
     }

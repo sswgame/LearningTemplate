@@ -733,7 +733,7 @@ namespace sw
         }
         for ( const StressTestScanProp& prop : _settings._listScanProp )
         {
-            // 머티리얼은 컴포넌트가 경로로 캐시에서 확보해야 GPU 자원이 만들어진다(`MaterialCache::requestInitialize`) — 직접 읽은 Material 은 그려지지 않는다.
+            // 머티리얼은 컴포넌트가 경로로 캐시에서 확보해야 GPU 자원이 만들어진다(`MaterialCache::AcquireMode::Draw`) — 직접 읽은 Material 은 그려지지 않는다.
             MeshVariant variant{ MeshCache::load( prop._mesh, MeshCPUAccess::ReleaseAfterUpload ), prop._material.path() };
             if ( variant._mesh == nullptr || AssetIO::hasAsset( prop._material.getAssetID() ) == false )
             {

@@ -26,7 +26,7 @@ namespace sw
         release();
         if ( path.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return false;
-        _materialHandle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path );
+        _materialHandle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path, MaterialCache::AcquireMode::Draw );
         if ( _materialHandle.get() == nullptr )
             return false;
         _instance = MaterialInstance::create( _materialHandle.get() );

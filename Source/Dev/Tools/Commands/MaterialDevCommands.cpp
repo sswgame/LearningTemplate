@@ -79,10 +79,8 @@ namespace sw
                 MaterialCache* const pCache       = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
                 if ( pCache == nullptr || pCache->isCached( materialPath ) == false )
                     return DevCommandFailure::makeFormat( "material %# is not loaded", materialPath );
-                Material* const pMaterial = pCache->acquire( materialPath );
-                const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), bOn );
-                pCache->release( materialPath );
-                if ( bSet == false )
+                const MaterialCache::Handle material = pCache->acquire( materialPath, MaterialCache::AcquireMode::EntryOnly );
+                if ( material.get()->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), bOn ) == false )
                     return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], materialPath );
                 return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }

@@ -320,32 +320,36 @@ namespace sw
             // 진짜 텍스처는 늘 워커가 읽는다. 캐시가 로드를 시작할 때 번호를 예약해 로드 중 텍스처(회색)를 가리키게 하고, 업로드가 끝나면 같은 번호를 진짜 텍스처로,
             // 실패하면 마젠타 체커로 다시 묶는다 — 그 번호를 한 번 받아 쥐면 된다(밉 올리기 · 핫 리로드도 같은 번호). 언리얼 · 유니티도 스트리밍이 끝날 때까지
             // 기본 텍스처를 그린다(초기화하는 스레드가 디스크를 기다리지 않는다).
-            TextureHandle      load = textures.request( prop._assetPath, TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
-            string             borrowedPath;
-            RHITextureSRVIndex srv = load.isValid() ? load.getOperation()->getStableSRV() : kInvalidDescriptorIndex;
-            if ( srv == kInvalidDescriptorIndex )
+            TextureSlot slot{ propName };
+            (void)slot._load.request( textures, prop._assetPath );
+            slot._cacheKey = AssetIndex::toCacheKey( prop._assetPath );
+            slot._srv      = slot._load.getStableSRV();
+            if ( slot._srv == kInvalidDescriptorIndex )
             {
                 // 시작 전에 실패했거나(경로 · 디바이스 없음) 번호를 예약하지 못했다 — 마젠타 체커를 빌린다. 흰색이면 화면에서 빠진 것을 알 수 없다(Shipping 도 같다).
+                const optional<string> failure = slot._load.takeFailure();
                 SW_LOG_ERROR_ID( "Material.MaterialTextureCouldNot", "Material '%#': texture '%#' for '%#' has no bindless index (%#) — sampling the missing-texture checker.", _desc._name.c_str(),
-                                 prop._assetPath.c_str(), prop._name.c_str(), load.hasFailed() ? load.getError().c_str() : "no index was reserved" );
-                borrowedPath              = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._missingTexture.get();
-                const Texture2D* pStandIn = textures.acquire( borrowedPath );
+                                 prop._assetPath.c_str(), prop._name.c_str(), failure.has_value() ? failure->c_str() : "no index was reserved" );
+                slot._load.reset(); // 번호 없는 로드는 끝나도 그릴 길이 없다
+                const string& standInPath            = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._missingTexture.get();
+                slot._standIn                        = textures.request( standInPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
+                const shared_ptr<Texture2D> pStandIn = slot._standIn.wait();
                 if ( pStandIn == nullptr )
                 {
                     // 체커는 엔진 필수 데이터다. 그것마저 없으면 흰색으로 그리지 않고 머티리얼 초기화가 실패한다.
                     SW_LOG_ERROR_ID( "Material.MaterialTextureNotReady", "Material '%#': texture '%#' for '%#' has no bindless index and the stand-in texture '%#' could not be loaded either",
-                                     _desc._name.c_str(), prop._assetPath.c_str(), prop._name.c_str(), borrowedPath.c_str() );
+                                     _desc._name.c_str(), prop._assetPath.c_str(), prop._name.c_str(), standInPath.c_str() );
                     return false;
                 }
-                srv = pStandIn->getSRV();
+                slot._srv = pStandIn->getSRV();
             }
 
             // 표시 신호 렌더 타깃(월드 UI)이면 셰이더가 sRGB 를 풀도록 번호에 표지가 붙는다. 색 공간 알림이 아직이면 알림이 온 뒤 다시 담는다(`syncTextureDisplaySignals`).
-            const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
-            if ( Texture2D::isAwaitingColorSpace( prop._assetPath, pLoadedTexture ) )
+            if ( slot._load.isAwaitingColorSpace() )
                 _bAwaitingColorSpace = SW_TRUE;
-            slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ), AssetIndex::toCacheKey( prop._assetPath ) };
-            setTextureParameter( propName, Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
+            const uint32 shaderIndex = Texture2D::getMaterialTextureIndex( *pRHI, slot._srv, ordinal, slot._load.findTexture() );
+            slotAt( ordinal )        = std::move( slot );
+            setTextureParameter( propName, shaderIndex );
         }
         MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
@@ -359,7 +363,7 @@ namespace sw
     bool Material::hasTextureAwaitingColorSpace() const
     {
         return ContainerUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
-        { return slot.hasOwnLoad() && Texture2D::isAwaitingColorSpace( slot._acquiredPath, slot._load.getOperation()->getTexture() ); } );
+        { return slot._load.isAwaitingColorSpace(); } );
     }
 
     void Material::syncTextureDisplaySignals()
@@ -370,9 +374,9 @@ namespace sw
         for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( _listTextureSlot.size() ); ++ordinal )
         {
             const TextureSlot& slot = _listTextureSlot[ordinal];
-            if ( slot.hasOwnLoad() == false )
+            if ( slot._load.isRequested() == false )
                 continue;
-            const uint32            shaderIndex = Texture2D::getMaterialTextureIndex( *_pRHIDevice, slot._srv, ordinal, slot._load.getOperation()->getTexture() );
+            const uint32            shaderIndex = Texture2D::getMaterialTextureIndex( *_pRHIDevice, slot._srv, ordinal, slot._load.findTexture() );
             const MaterialProperty* pProp       = findProperty( slot._name );
             if ( pProp != nullptr && pProp->_textureIndex != shaderIndex )
                 (void)setTextureParameter( slot._name, shaderIndex ); // 세대가 올라 인스턴스 사본도 다시 짓는다
@@ -409,15 +413,9 @@ namespace sw
     void Material::releaseTextureAssets()
     {
         if ( ContainerUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
-        { return slot._acquiredPath.empty() == false; } ) == false )
+        { return slot._cacheKey.empty() == false; } ) == false )
             return;
-        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
-        for ( const TextureSlot& slot : _listTextureSlot )
-        {
-            if ( pTextures != nullptr && slot._borrowedPath.empty() == false )
-                pTextures->release( slot._borrowedPath );
-        }
-        _listTextureSlot.clear();        // 진짜 텍스처의 참조는 칸의 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
+        _listTextureSlot.clear();        // 텍스처의 참조는 칸의 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
         _bAwaitingColorSpace = SW_FALSE; // 지켜보기는 남아도 기다릴 텍스처가 없어 다음 물음에서 끝난다
         _bufferGeneration.bump( this );  // 슬롯 목록이 비었다 — 놓은 텍스처의 SRV 를 렌더 사본에 남기지 않는다
         for ( MaterialProperty& prop : _data._listProperty )
