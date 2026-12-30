@@ -4,10 +4,10 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
@@ -15,10 +15,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<ElementStatusComponent> s_elementStatusComponentStateRegistration{ "ElementStatusComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( ElementStatusComponent )
 
     ElementStatusComponent::ElementStatusComponent( GameObject& owner )
         : Component{ owner }

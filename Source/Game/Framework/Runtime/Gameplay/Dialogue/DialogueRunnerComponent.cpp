@@ -12,6 +12,7 @@
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -25,7 +26,6 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
@@ -41,7 +41,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentAutoRegister<DialogueRunnerComponent> s_dialogueRunnerComponentStateRegistration{ "DialogueRunnerComponent" };
+        SW_COMPONENT_STATE_CODEC( DialogueRunnerComponent )
 
         struct DialogueRunnerComponentInternal
         {

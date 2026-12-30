@@ -134,20 +134,41 @@ namespace sw
                 vector<uint8> _stateBytes;
             };
 
-            /** @brief `captureObject` 바이트를 기록마다 @p outListEntry 에 읽습니다. 깨진 뒤는 읽지 않고(그때까지 읽은 것만 둔다) false 입니다. */
+            /**
+             * @brief @p entry 가 등록 없는 이름으로 같은 컴포넌트의 같은 바이트를 한 번 더 실은 기록이면 true 입니다.
+             * @details 바탕 코덱과 파생 등록이 함께 있던 때의 세이브(`HousingPlotComponent`)가 이 꼴이다. 상태는 짝 기록이 돌려주므로 버려도 잃는 것이 없다.
+             *          바이트가 다르거나 짝이 없으면 남아 `restoreObject` 가 경고한다.
+             */
+            static bool isRepeatedEntry( const vector<CapturedEntry>& listEntry, const CapturedEntry& entry )
+            {
+                if ( string_view( entry._typeName ) == kDerivedBodiesName || NamedEntryRegistry<ComponentStateCodec>::find( entry._typeName ) != nullptr )
+                    return false;
+                return ContainerUtil::containsIf( listEntry, [&entry]( const CapturedEntry& other )
+                {
+                    return other._stableKey == entry._stableKey && other._stateBytes == entry._stateBytes && NamedEntryRegistry<ComponentStateCodec>::find( other._typeName ) != nullptr;
+                } );
+            }
+
+            /** @brief `captureObject` 바이트를 기록마다 @p outListEntry 에 읽습니다. 겹친 기록(`isRepeatedEntry`)은 뺍니다. 깨진 뒤는 읽지 않고(그때까지 읽은 것만 둔다) false 입니다. */
             [[nodiscard]] static bool readCapturedEntries( const vector<uint8>& bytes, vector<CapturedEntry>& outListEntry )
             {
                 outListEntry.clear();
                 Archive arch( bytes.data(), bytes.size() );
-                while ( arch.getRemainingBytes() > 0 )
+                while ( arch.getRemainingBytes() > 0 && arch.isError() == false )
                 {
                     CapturedEntry entry;
                     arch >> entry._typeName >> entry._stableKey >> entry._stateBytes;
-                    if ( arch.isError() )
-                        return false;
-                    outListEntry.push_back( std::move( entry ) );
+                    if ( arch.isError() == false )
+                        outListEntry.push_back( std::move( entry ) );
                 }
-                return true;
+                for ( size_t index = 0; index < outListEntry.size(); )
+                {
+                    if ( isRepeatedEntry( outListEntry, outListEntry[index] ) )
+                        outListEntry.erase( outListEntry.begin() + static_cast<ptrdiff_t>( index ) ); // 짝은 등록된 이름이라 지워지지 않는다
+                    else
+                        ++index;
+                }
+                return arch.isError() == false;
             }
 
             static void writeCapturedEntry( Archive& arch, const CapturedEntry& entry ) { arch << string_view( entry._typeName ) << string_view( entry._stableKey ) << entry._stateBytes; }

@@ -2,20 +2,17 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/AutoHuntComponent.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<AutoHuntComponent> s_autoHuntStateRegistration{ "AutoHuntComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( AutoHuntComponent )
 
     AutoHuntComponent::AutoHuntComponent( GameObject& owner )
         : Component{ owner }

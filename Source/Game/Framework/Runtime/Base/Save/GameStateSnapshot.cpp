@@ -480,7 +480,7 @@ namespace sw
                     {
                         SW_LOG_ERROR_ID( "GameStateSnapshot.StateCodecMissing",
                                          "Component type '%#' has serializeState but no state codec is registered - its state is left out of saves and replay keys "
-                                         "(register it with StatefulComponentAutoRegister)",
+                                         "(register it with SW_COMPONENT_STATE_CODEC)",
                                          pType->_name.c_str() );
                     }
                 }

@@ -4,9 +4,9 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -16,10 +16,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<QuickSlotComponent> s_quickSlotStateRegistration{ "QuickSlotComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( QuickSlotComponent )
 
     QuickSlotComponent::QuickSlotComponent( GameObject& owner )
         : Component{ owner }

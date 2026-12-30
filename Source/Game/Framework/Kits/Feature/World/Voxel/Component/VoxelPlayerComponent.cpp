@@ -10,6 +10,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -19,7 +20,6 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
@@ -73,7 +73,7 @@ namespace sw
         };
 
         /** @brief 몸의 위치 · 가방을 모든 게임의 상태 스냅샷에 싣는다(게임마다 올리지 않는다). */
-        const StatefulComponentAutoRegister<VoxelPlayerComponent> s_voxelPlayerComponentStateRegistration{ "VoxelPlayerComponent" };
+        SW_COMPONENT_STATE_CODEC( VoxelPlayerComponent )
     } // namespace
 
     VoxelPlayerComponent::VoxelPlayerComponent( GameObject& owner )

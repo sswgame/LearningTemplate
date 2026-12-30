@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -24,7 +25,6 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
@@ -50,7 +50,7 @@ namespace sw
 
     namespace
     {
-        const StatefulComponentAutoRegister<InfectedComponent> s_threatStateRegistration{ "InfectedComponent" };
+        SW_COMPONENT_STATE_CODEC( InfectedComponent )
 
         const SpatialGridLayerDesc kInfectedLayer{ "Infected", WorldPlane::XZ, 0 };
 

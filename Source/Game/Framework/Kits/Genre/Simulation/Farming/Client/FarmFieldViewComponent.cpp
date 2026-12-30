@@ -33,7 +33,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmLifeGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"

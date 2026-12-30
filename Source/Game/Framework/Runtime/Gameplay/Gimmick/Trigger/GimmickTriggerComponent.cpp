@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -14,7 +15,6 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
@@ -47,7 +47,7 @@ namespace sw
     {
         constexpr StateFormatDesc kGimmickTriggerStateFormat{ "GTRG" };
 
-        const StatefulComponentAutoRegister<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };
+        SW_COMPONENT_STATE_CODEC( GimmickTriggerComponent )
     } // namespace
 
     GimmickTriggerComponent::GimmickTriggerComponent( GameObject& owner )

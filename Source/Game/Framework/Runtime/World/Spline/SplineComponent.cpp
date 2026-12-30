@@ -2,22 +2,18 @@
 
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
-
 #include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 굳힌 월드 조절점을 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentAutoRegister<SplineComponent> s_splineComponentStateRegistration{ "SplineComponent" };
-    } // namespace
+    /** @brief 굳힌 월드 조절점을 모든 게임의 상태 스냅샷에 싣는다. */
+    SW_COMPONENT_STATE_CODEC( SplineComponent )
 
     SplineComponent::SplineComponent( GameObject& owner )
         : SceneComponent{ owner }

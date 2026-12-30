@@ -8,12 +8,12 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -64,11 +64,8 @@ namespace sw
         static constexpr uint32 kMaxLinkCount = 4096;
     };
 
-    namespace
-    {
-        /** @brief 체인이 흐른 거리를 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentAutoRegister<ChainTrackComponent> s_chainTrackComponentStateRegistration{ "ChainTrackComponent" };
-    } // namespace
+    /** @brief 체인이 흐른 거리를 모든 게임의 상태 스냅샷에 싣는다. */
+    SW_COMPONENT_STATE_CODEC( ChainTrackComponent )
 
     ChainTrackComponent::ChainTrackComponent( GameObject& owner )
         : Component{ owner }

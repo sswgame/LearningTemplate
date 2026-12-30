@@ -16,7 +16,6 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
@@ -54,7 +53,7 @@ namespace
         }
     };
 
-    const StatefulComponentAutoRegister<GameModeBodyCounterTestComponent> s_gameModeBodyCounterStateRegistration{ "GameModeBodyCounterTestComponent" };
+    SW_COMPONENT_STATE_CODEC( GameModeBodyCounterTestComponent )
 
     /** @brief 디렉터 상태를 리플레이 키에 싣는 게임 인스턴스입니다. 코덱은 형식의 .cpp 가 올려 여기서 등록하지 않는다. 기동하지 않고 키 찍기 · 되돌리기만 쓴다. */
     class GameModeKeyTestGame final : public GameInstance

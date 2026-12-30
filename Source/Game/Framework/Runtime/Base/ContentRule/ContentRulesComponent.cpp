@@ -8,8 +8,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/Device/MicrophoneDevice.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
@@ -17,7 +19,6 @@
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
@@ -25,10 +26,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<ContentRulesComponent> s_contentRulesStateRegistration{ "ContentRulesComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( ContentRulesComponent )
 
     ContentRulesComponent::ContentRulesComponent( GameObject& owner )
         : Component{ owner }

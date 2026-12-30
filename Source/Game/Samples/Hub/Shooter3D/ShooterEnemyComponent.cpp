@@ -14,6 +14,7 @@
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -21,7 +22,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Combat/CombatAnimationParameter.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -62,7 +62,7 @@ namespace sw
         };
 
         /** @brief 적의 규칙 상태입니다. 적은 감독이 세운 몸이라 감독의 몸 상태(`GameModeComponent`)가 이 코덱의 바이트를 싣는다. */
-        const StatefulComponentAutoRegister<ShooterEnemyComponent> s_shooterEnemyComponentStateRegistration{ "ShooterEnemyComponent" };
+        SW_COMPONENT_STATE_CODEC( ShooterEnemyComponent )
     } // namespace
 
     ShooterEnemyComponent::ShooterEnemyComponent( GameObject& owner )

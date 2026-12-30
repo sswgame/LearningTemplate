@@ -142,6 +142,38 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
 }
 
 /**
+ * @brief [ComponentStateCodecTest] 등록 없는 이름이 같은 컴포넌트의 같은 바이트를 한 번 더 실은 옛 세이브는 로그 없이 읽는다
+ * @details 바탕 코덱과 파생 등록이 함께 있던 `HousingPlotComponent` 세이브의 꼴이다. 겹친 기록을 거르지 않으면 `ComponentStateCodec.TargetMissing` 경고가 난다.
+ */
+SW_TEST_CASE( ComponentStateCodecTest, RepeatedEntryOfARemovedRegistrationReadsSilently )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Plot" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    HandleTargetTestComponent* pTarget = pObject->addComponent<HandleTargetTestComponent>();
+    SW_REQUIRE_NOT_NULL( pTarget );
+    pTarget->_value = 11;
+
+    const ComponentStateCodec codec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeValue, &Util::restoreValue };
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pObject, bytes ) );
+
+    Archive       repeated;
+    const string  stableKey = ComponentStableKey::makeKey( pTarget );
+    vector<uint8> stateBytes{ 11 };
+    repeated << string_view( "RemovedDerivedTestComponent" ) << string_view( stableKey ) << stateBytes;
+    vector<uint8> repeatedBytes;
+    repeated.writeData( repeatedBytes );
+    bytes.insert( bytes.end(), repeatedBytes.begin(), repeatedBytes.end() );
+
+    pTarget->_value = 0;
+    ComponentStateCodec::restoreObject( *pObject, bytes );
+    SW_EXPECT_EQUAL( int32{ 11 }, pTarget->_value );
+}
+
+/**
  * @brief [ComponentStateCodecTest] 되살린 파생 몸의 시작(onBeginPlay)이 스폰 초기화로 입힌 칸을 덮어도, 시작 뒤에 그 기록만 다시 입혀 읽은 값이 남는다
  * @details 결함 모양: 폰의 조종 회전(7412aa5b9c) · AI 조종자(shooter3dreplay)처럼 시작이 입힌 상태를 바꿔 `GameObjectManager.DerivedStateOverwritten` 이 났고 컴포넌트마다 때웠다.
  *          매니저가 시작 뒤에 다시 입히므로 컴포넌트는 "되살린 것인가" 를 묻지 않는다.

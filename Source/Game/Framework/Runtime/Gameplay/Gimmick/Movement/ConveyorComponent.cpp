@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -17,7 +18,6 @@
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
@@ -104,11 +104,8 @@ namespace sw
         uint8 _bSolidBelt : 1; ///< 이번 틱에 면 속도를 준 막는 강체가 있다
     };
 
-    namespace
-    {
-        /** @brief 벨트 그림 위치를 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentAutoRegister<ConveyorComponent> s_conveyorComponentStateRegistration{ "ConveyorComponent" };
-    } // namespace
+    /** @brief 벨트 그림 위치를 모든 게임의 상태 스냅샷에 싣는다. */
+    SW_COMPONENT_STATE_CODEC( ConveyorComponent )
 
     ConveyorComponent::ConveyorComponent( GameObject& owner )
         : Component{ owner }

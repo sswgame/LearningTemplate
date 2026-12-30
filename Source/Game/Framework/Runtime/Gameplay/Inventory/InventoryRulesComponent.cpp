@@ -12,11 +12,11 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
@@ -98,10 +98,7 @@ namespace sw
         int32 _tier;
     };
 
-    namespace
-    {
-        const StatefulComponentAutoRegister<InventoryRulesComponent> s_inventoryRulesStateRegistration{ "InventoryRulesComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( InventoryRulesComponent )
 
     InventoryRulesComponent::InventoryRulesComponent( GameObject& owner )
         : Component{ owner }

@@ -12,13 +12,13 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
@@ -31,7 +31,7 @@ namespace sw
     namespace
     {
         /** @brief 고른 유닛 · 부대를 모든 게임의 상태 스냅샷에 올립니다. */
-        const StatefulComponentAutoRegister<RTSCommandInputComponent> s_rTSCommandInputComponentStateRegistration{ "RTSCommandInputComponent" };
+        SW_COMPONENT_STATE_CODEC( RTSCommandInputComponent )
 
         struct RTSCommandInputComponentInternal
         {

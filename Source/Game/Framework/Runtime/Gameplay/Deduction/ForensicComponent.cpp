@@ -4,17 +4,14 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<ForensicComponent> s_forensicComponentStateRegistration{ "ForensicComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( ForensicComponent )
 
     bool ForensicTest::reveal( int32 x, int32 y, vector<int32>& inoutListRevealed ) const
     {
