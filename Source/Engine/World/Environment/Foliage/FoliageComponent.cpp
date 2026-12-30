@@ -20,6 +20,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -27,7 +28,6 @@
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/World/Environment/EnvironmentMaterial.h"
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
@@ -165,9 +165,9 @@ namespace sw
             }
 
             /** @brief 메시 @p meshPath 의 임포스터 머티리얼입니다 — 엔진 기본 임포스터 머티리얼에 아틀라스 · 경계 구 · 프레임 격자 · 레이어 색을 싣는다. */
-            static unique_ptr<EnvironmentMaterial> createImpostorMaterial( const FoliageLayer& layer, const MeshImpostor& impostor, string_view meshPath )
+            static unique_ptr<CachedMaterialInstance> createImpostorMaterial( const FoliageLayer& layer, const MeshImpostor& impostor, string_view meshPath )
             {
-                unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
+                unique_ptr<CachedMaterialInstance> pMaterial = sw::make_unique<CachedMaterialInstance>();
                 (void)pMaterial->acquire( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
                 if ( pMaterial->getInstance() != nullptr )
                     impostor.applyMaterialParameters( *pMaterial->getInstance(), meshPath, layer._tint.toLinear() );
@@ -175,9 +175,9 @@ namespace sw
             }
 
             /** @brief 머티리얼 @p path 를 잡고 레이어 색(선형으로 푼 값)을 싣습니다(못 잡으면 씬 기본 머티리얼 — 경고는 안에서). */
-            static unique_ptr<EnvironmentMaterial> createLayerMaterial( string_view path, const SRGBColor& tint )
+            static unique_ptr<CachedMaterialInstance> createLayerMaterial( string_view path, const SRGBColor& tint )
             {
-                unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
+                unique_ptr<CachedMaterialInstance> pMaterial = sw::make_unique<CachedMaterialInstance>();
                 (void)pMaterial->acquire( path );
                 pMaterial->setVector( kMaterialStandardProperties._tint.makeName(), tint.toLinear() );
                 return pMaterial;
@@ -377,14 +377,14 @@ namespace sw
             LayerMaterials& materials = _listLayerMaterial[layerIndex];
             if ( materials._layer != nullptr )
                 materials._layer->setVector( tintName, tint );
-            for ( vector<unique_ptr<EnvironmentMaterial>>& listSection : materials._listMeshSection )
+            for ( vector<unique_ptr<CachedMaterialInstance>>& listSection : materials._listMeshSection )
             {
-                for ( unique_ptr<EnvironmentMaterial>& pSection : listSection )
+                for ( unique_ptr<CachedMaterialInstance>& pSection : listSection )
                 {
                     pSection->setVector( tintName, tint );
                 }
             }
-            for ( unique_ptr<EnvironmentMaterial>& pImpostor : materials._listMeshImpostor )
+            for ( unique_ptr<CachedMaterialInstance>& pImpostor : materials._listMeshImpostor )
             {
                 if ( pImpostor != nullptr )
                     pImpostor->setVector( tintName, tint );
@@ -1034,7 +1034,7 @@ namespace sw
             cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( mesh, materials._layer->getMaterial(), materials._layer->getInstance(), entryCount, ProcessorType::CPU ) );
         for ( size_t sectionIndex = 0; sectionIndex < foliageMesh._listSection.size(); ++sectionIndex )
         {
-            const EnvironmentMaterial& material = *materials._listMeshSection[meshIndex][sectionIndex];
+            const CachedMaterialInstance& material = *materials._listMeshSection[meshIndex][sectionIndex];
             cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( mesh, material.getMaterial(), material.getInstance(), entryCount, ProcessorType::CPU ) );
             cell._listBatch.back()->setDrawSection( hashed_string( foliageMesh._listSection[sectionIndex]._sectionName.c_str() ) );
         }
@@ -1042,7 +1042,7 @@ namespace sw
         const bool bImpostor = meshIndex < materials._listMeshImpostor.size() && materials._listMeshImpostor[meshIndex] != nullptr;
         if ( bImpostor )
         {
-            const EnvironmentMaterial& impostor = *materials._listMeshImpostor[meshIndex];
+            const CachedMaterialInstance& impostor = *materials._listMeshImpostor[meshIndex];
             cell._listBatch.push_back( sw::make_unique<MeshInstanceBatch>( materials._listImpostorCard[meshIndex], impostor.getMaterial(), impostor.getInstance(), entryCount, ProcessorType::CPU ) );
             cell._listBatch.back()->setVisible( false );
             cell._bHasImpostor = SW_TRUE;
@@ -1143,7 +1143,7 @@ namespace sw
         {
             const Internal::ViewMaterialNames& names          = Internal::getViewMaterialNames();
             const FoliageLayer&                layer          = _listLayer[layerIndex];
-            const auto                         applyLayerView = [&]( EnvironmentMaterial& material )
+            const auto                         applyLayerView = [&]( CachedMaterialInstance& material )
             {
                 // 머티리얼 값은 VS 가 읽는다(foliage.hlsl). x 와 y 는 방향, z 는 세기 × 반응이다. 바람 시간 · 카메라 위치 · 휘게 하는 구는 모든 식생에 같은 값이라 전역 상수다(`SceneEnvironmentSubsystem::collectMaterialGlobals`) —
                 // 여기 실으면 바람이 그대로여도 매 프레임 레이어 · 구간마다 사본을 다시 만든다.
@@ -1156,15 +1156,15 @@ namespace sw
             // 구간 없는 메시의 머티리얼과 구간 머티리얼 모두 — 바람 · 페이드는 레이어 값이다.
             LayerMaterials& materials = _listLayerMaterial[layerIndex];
             applyLayerView( *materials._layer );
-            for ( vector<unique_ptr<EnvironmentMaterial>>& listSectionMaterial : materials._listMeshSection )
+            for ( vector<unique_ptr<CachedMaterialInstance>>& listSectionMaterial : materials._listMeshSection )
             {
-                for ( unique_ptr<EnvironmentMaterial>& pMaterial : listSectionMaterial )
+                for ( unique_ptr<CachedMaterialInstance>& pMaterial : listSectionMaterial )
                 {
                     applyLayerView( *pMaterial );
                 }
             }
             // 임포스터는 흔들리지 않는다(먼 거리). 페이드와 뿌리 그늘 높이(메시의 흔들림 높이 — 메시 LOD 와 같은 밝기)만 레이어 값이다.
-            for ( unique_ptr<EnvironmentMaterial>& pImpostor : materials._listMeshImpostor )
+            for ( unique_ptr<CachedMaterialInstance>& pImpostor : materials._listMeshImpostor )
             {
                 if ( pImpostor != nullptr )
                     pImpostor->setVector( names._fadeParams, float4{ layer._fadeStart, layer._fadeEnd, layer._swayHeight, 0.0f } );

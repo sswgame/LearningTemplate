@@ -56,13 +56,13 @@ namespace sw
 
     void FramePostProcessMaterials::prepareView( const RHIUploadPhase& phase, FrameViewTarget& view )
     {
-        view._listPostProcessMaterialPass.clear();
+        view._postProcess._listMaterialPass.clear();
         if ( _pDevice == nullptr )
             return;
         if ( view._settings._listPostProcessMaterial.empty() )
         {
-            view._postProcessChainBeforeTonemap.release( _pDevice );
-            view._postProcessChainAfterTonemap.release( _pDevice );
+            view._postProcess._chainBeforeTonemap.release( _pDevice );
+            view._postProcess._chainAfterTonemap.release( _pDevice );
             return;
         }
         for ( const RenderViewSettings::PostProcessMaterialDraw& draw : view._settings._listPostProcessMaterial )
@@ -91,11 +91,11 @@ namespace sw
             drawPass._pTextureSRV = draw._binding._data->_arrTextureSRV;
             drawPass._weight      = draw._weight;
             drawPass._location    = draw._location;
-            view._listPostProcessMaterialPass.push_back( drawPass );
+            view._postProcess._listMaterialPass.push_back( drawPass );
         }
         // 같은 자리의 둘째 머티리얼부터 앞 결과를 이어 읽는다(언리얼 블렌더블의 PostProcessInput0) — 출력에 그리며 같은 출력을 읽을 수 없어 뷰의 사본으로 옮겨 읽는다.
-        prepareChain( view, PostProcessBlendableLocation::BeforeTonemap, view._postProcessChainBeforeTonemap );
-        prepareChain( view, PostProcessBlendableLocation::AfterTonemap, view._postProcessChainAfterTonemap );
+        prepareChain( view, PostProcessBlendableLocation::BeforeTonemap, view._postProcess._chainBeforeTonemap );
+        prepareChain( view, PostProcessBlendableLocation::AfterTonemap, view._postProcess._chainAfterTonemap );
     }
 
     bool FramePostProcessMaterials::isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex )
@@ -113,7 +113,7 @@ namespace sw
 
     void FramePostProcessMaterials::prepareChain( FrameViewTarget& view, PostProcessBlendableLocation location, RHITextureSlot& chain )
     {
-        vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = view._listPostProcessMaterialPass;
+        vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = view._postProcess._listMaterialPass;
         bool                                              bChained = false;
         for ( size_t index = 0; index < listDraw.size(); ++index )
         {

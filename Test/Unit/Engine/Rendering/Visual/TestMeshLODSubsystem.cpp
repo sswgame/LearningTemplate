@@ -256,7 +256,7 @@ SW_TEST_CASE( MeshLODSystemTest, LODListSurvivesRemovalFromTheMiddle )
 
 /**
  * @brief [MeshLODSystemTest] 기본 정책을 읽을 때 파일을 열지 않는다
- * @details GPU 컬링(`FramePassRecorder::fillCullParams`)이 렌더 스레드에서 처음 읽을 수 있다. 변이: `getDefault` 를 처음 부를 때 파일을 읽는 꼴로 되돌리면
+ * @details GPU 컬링(`FrameGPUCulling::fillCullParams`)이 렌더 스레드에서 처음 읽을 수 있다. 변이: `getDefault` 를 처음 부를 때 파일을 읽는 꼴로 되돌리면
  *          이 테스트가 먼저 불렀을 때 연 파일 수가 0 이 아니다.
  */
 SW_TEST_CASE( MeshLODSystemTest, DefaultSettingsReadWithoutDiskIO )

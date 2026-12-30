@@ -43,13 +43,13 @@ namespace sw
 
     void FrameUpscale::releaseUpscaleIntermediate( FrameViewTarget& view )
     {
-        view._upscaleIntermediate.release( _pDevice );
-        view._bUpscaleThisFrame = SW_FALSE;
+        view._postProcess._upscaleIntermediate.release( _pDevice );
+        view._postProcess._bUpscaleThisFrame = SW_FALSE;
     }
 
     void FrameUpscale::prepareUpscale( FrameViewTarget& view, uint32 viewportWidth, uint32 viewportHeight )
     {
-        view._bUpscaleThisFrame                   = SW_FALSE;
+        view._postProcess._bUpscaleThisFrame      = SW_FALSE;
         const TransientAttachmentPool& pool       = view._transientPool;
         const bool                     bSpatial   = _frameSettings._upscaler == kUpscalerSpatial;
         const bool                     bSmaller   = view._outputRect._width < viewportWidth || view._outputRect._height < viewportHeight; // Present 원본(출력 공간)의 사각형이 화면보다 작다(풀 배율 · 자동 렌더 배율)
@@ -70,17 +70,17 @@ namespace sw
         }
         // EASU PSO 와 같은 포맷 한 곳
         const RHITextureDesc desc = RHITextureDesc::makeColorTarget( viewportWidth, viewportHeight, RenderPassTypeInfo::find( "UpscaleEasu" ).getColorFormats()[0] );
-        if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == RHITextureEnsureResult::Failed )
+        if ( view._postProcess._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameUpscale.FailedCreateFSRIntermediate", "Failed to create the FSR 1 intermediate (%#x%#, RGB10A2 RT) - this view is upscaled linearly", viewportWidth, viewportHeight );
             return;
         }
-        view._bUpscaleThisFrame = SW_TRUE;
+        view._postProcess._bUpscaleThisFrame = SW_TRUE;
     }
 
     bool FrameUpscale::recordUpscaleEasu( FramePassContext& context, const FrameViewTarget& view, const hashed_string& sourceName ) const
     {
-        if ( view._bUpscaleThisFrame == SW_FALSE )
+        if ( view._postProcess._bUpscaleThisFrame == SW_FALSE )
             return false;
         const TransientAttachmentPool::Attachment& source = view._transientPool.find( sourceName );
         if ( source._texture == nullptr )
@@ -88,8 +88,8 @@ namespace sw
 
         // 원본은 Present 의 입력 선언이, 중간 RT 는 이 패스의 렌더 타깃 선언(`ViewGraphResource::getUpscaleIntermediate` — 키우는 뷰만 등록)이 레벨 콜백에서 옮겼다.
         IRHIPassCommandList& cmd = *context._pCmd;
-        context.beginRenderPass( RHIRenderPassBeginInfo::color( view._upscaleIntermediate._texture, RHIRenderPassLoadOp::DontCare )
-                                     .setExtent( RHIPhysicalExtent{ view._upscaleIntermediate._desc._width, view._upscaleIntermediate._desc._height } ) );
+        context.beginRenderPass( RHIRenderPassBeginInfo::color( view._postProcess._upscaleIntermediate._texture, RHIRenderPassLoadOp::DontCare )
+                                     .setExtent( RHIPhysicalExtent{ view._postProcess._upscaleIntermediate._desc._width, view._postProcess._upscaleIntermediate._desc._height } ) );
         context.setPipeline( _psoManager.getEnginePSO( "UpscaleEasu" ) );
         // 원본 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor 칸(fsr1.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         shadermath::FSRRootConstants constants{};
@@ -98,8 +98,8 @@ namespace sw
         constants._inputHeight        = static_cast<float32>( view.scaleToRect( source, false ) );
         constants._inputTextureWidth  = static_cast<float32>( source._width );
         constants._inputTextureHeight = static_cast<float32>( source._height );
-        constants._outputWidth        = static_cast<float32>( view._upscaleIntermediate._desc._width );
-        constants._outputHeight       = static_cast<float32>( view._upscaleIntermediate._desc._height );
+        constants._outputWidth        = static_cast<float32>( view._postProcess._upscaleIntermediate._desc._width );
+        constants._outputHeight       = static_cast<float32>( view._postProcess._upscaleIntermediate._desc._height );
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
@@ -114,9 +114,9 @@ namespace sw
         IRHIPassCommandList&         cmd = *context._pCmd;
         context.setPipeline( pso );
         shadermath::FSRRootConstants constants{};
-        constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, view._upscaleIntermediate._srv );
-        constants._outputWidth  = static_cast<float32>( view._upscaleIntermediate._desc._width ); // 픽셀 = 정점 UV × 중간 RT 크기(SV_Position 은 GL 기본 프레임버퍼에서 원점이 다르다)
-        constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._desc._height );
+        constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, view._postProcess._upscaleIntermediate._srv );
+        constants._outputWidth  = static_cast<float32>( view._postProcess._upscaleIntermediate._desc._width ); // 픽셀 = 정점 UV × 중간 RT 크기(SV_Position 은 GL 기본 프레임버퍼에서 원점이 다르다)
+        constants._outputHeight = static_cast<float32>( view._postProcess._upscaleIntermediate._desc._height );
         constants._sharpness    = _frameSettings._upscalerSharpness; // 사본을 뜰 때 0 아래를 잘랐다
         // 픽셀은 uv × 중간 RT 크기라 RCAS 픽셀 단계는 회전을 모른다. 정점 단계만 클립 위치를 돌린다(fullscreen.hlsli).
         constants._quarterTurns = quarterTurns;

@@ -40,7 +40,7 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevReflect );
-        /** @brief 그 프레임에 컬링이 돈 슬롯 하나와 그 슬롯의 시점입니다(`FramePassRecorder` 가 돌린 목록에서 적는다). */
+        /** @brief 그 프레임에 컬링이 돈 슬롯 하나와 그 슬롯의 시점입니다(`FrameGPUCulling` 이 돌린 목록에서 적는다). */
         struct CullViewSlot
         {
             uint32             _cullSlot{ 0 };
@@ -86,7 +86,7 @@ namespace sw
         void copyViewCullStats( vector<RenderViewCullStats>& outListView ) const;
         /** @brief 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값이 읽을 때마다). 어느 스레드에서 불러도 되고, 마지막 요청 뒤 `kCullReasonHoldFrames` 동안 센다. */
         void requestCullReasons() const { _bCullReasonsRequested.store( 1 ); }
-        /** @brief 이번 프레임 컬링이 시점마다 빠진 수를 세는지입니다(렌더 스레드 — `FramePassRecorder::fillCullParams`). */
+        /** @brief 이번 프레임 컬링이 시점마다 빠진 수를 세는지입니다(렌더 스레드 — `FrameGPUCulling::fillCullParams`). */
         [[nodiscard]] bool isCountingCullReasons() const { return _cullReasonFramesLeft > 0; }
         /** @brief 두 누적 수를 0 으로 돌립니다(게임 인스턴스 경계 — `FrameRenderer::resetGameInstanceCounters`). */
         void resetCounters()

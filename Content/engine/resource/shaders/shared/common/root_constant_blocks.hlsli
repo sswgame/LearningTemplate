@@ -73,7 +73,7 @@ struct DeferredTileRootConstants
     uint _mode        SW_SHADER_SHARED_VALUE_INIT; // SW_DEFERRED_TILE_MODE_CLEAR(간접 인자 지우기) · SW_DEFERRED_TILE_MODE_CLASSIFY(분류)
 };
 
-/** instance_sort.hlsl 의 여러 패스 정렬(SW_SORT_MULTI_PASS) — C++ FramePassRecorder::dispatchMultiPassSort. */
+/** instance_sort.hlsl 의 여러 패스 정렬(SW_SORT_MULTI_PASS) — C++ FrameGPUCulling::dispatchMultiPassSort. */
 struct InstanceSortRootConstants
 {
     uint _batch SW_SHADER_SHARED_VALUE_INIT; // 정렬할 배치
@@ -81,7 +81,7 @@ struct InstanceSortRootConstants
     uint _span  SW_SHADER_SHARED_VALUE_INIT; // 뒤집기 합치기의 블록 칸 수 · 펼치기의 거리
 };
 
-/** meshlet_cull.hlsl — 메시렛 컬링 대상 배치 하나. C++ FramePassRecorder::dispatchMeshletCull. */
+/** meshlet_cull.hlsl — 메시렛 컬링 대상 배치 하나. C++ FrameGPUCulling::dispatchMeshletCull. */
 struct MeshletCullRootConstants
 {
     uint _batch             SW_SHADER_SHARED_VALUE_INIT; // 배치(컬링 슬롯 인자 안 원소)

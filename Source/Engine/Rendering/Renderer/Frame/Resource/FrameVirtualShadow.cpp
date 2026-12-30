@@ -8,7 +8,6 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 
 namespace sw
 {
@@ -73,7 +72,7 @@ namespace sw
             if ( _clipmap.tryMakeLevelCullViewProj( level, cullViewProj ) == false )
                 continue;
             RenderView& input = _arrCullInput[level];
-            if ( input._cullCb.isValid() == false && input._cullCb.create( pDevice, sizeof( GPUCullParams ) ) == false )
+            if ( input._cullCb.isValid() == false && input._cullCb.create( pDevice, sizeof( shadermath::GPUCullParams ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameVirtualShadow.FailedCreateCullConstant", "가상 그림자 컬링 상수 버퍼를 만들지 못했습니다. 방향광 그림자는 캐스케이드만 그립니다" );
                 _clipmap.invalidate();

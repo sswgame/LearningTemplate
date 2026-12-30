@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/Time/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
@@ -18,8 +18,8 @@
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -203,8 +203,8 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
     SW_EXPECT_TRUE( fixture.has( "ShadowMap" ) );
     SW_EXPECT_FALSE( fixture.has( "DBufferA" ) );
     SW_EXPECT_FALSE( fixture.has( "LocalShadowMap" ) );
-    SW_EXPECT_TRUE( fixture._view._depthHistory.isValid() ); // 장면 깊이가 생긴 프레임에 따라 생긴다
-    SW_EXPECT_FALSE( fixture.select( sceneState ) );         // 같은 상태의 다음 프레임은 만들지 않는다
+    SW_EXPECT_TRUE( fixture._view._depthHistory._copy.isValid() ); // 장면 깊이가 생긴 프레임에 따라 생긴다
+    SW_EXPECT_FALSE( fixture.select( sceneState ) );               // 같은 상태의 다음 프레임은 만들지 않는다
 
     sceneState._bDecals       = SW_TRUE;
     sceneState._bLocalShadows = SW_TRUE;
@@ -282,7 +282,7 @@ SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
  */
 SW_TEST_CASE( FrameViewResourcesTest, EmptyOverdrawPassesLeaveTheViewPlan )
 {
-    static constexpr const utf8* kArrOverdrawPass[] = { "Sky",              "Fog",                   "LensFlare",         "Transparent",    "MeshOutline",
+    static constexpr const utf8* kArrOverdrawPass[] = { "Sky", "Fog", "LensFlare", "Transparent", "MeshOutline",
                                                         "HighlightOutline", "HighlightOccludedMask", "HighlightOccluded", "HighlightSense", "LateOcclusion" };
     ViewSelectionFixture         fixture;
     SW_REQUIRE_TRUE( fixture.load() );
@@ -517,7 +517,7 @@ SW_TEST_CASE( FrameViewResourcesTest, FailedHZBIsNotRetriedAtTheSameSize )
     FrameViewResources::ViewPassSceneState sceneState{};
     SW_EXPECT_TRUE( fixture.select( sceneState ) );
     SW_EXPECT_EQUAL( 1u, fixture._device._failedStructuredCreateCount );
-    SW_EXPECT_FALSE( fixture._view._hzb.isValid() );
+    SW_EXPECT_FALSE( fixture._view._depthHistory._hzb.isValid() );
 
     sceneState._bDecals = SW_TRUE;
     SW_EXPECT_TRUE( fixture.select( sceneState ) ); // DBuffer 가 새로 생겨 크기를 따르는 자원을 다시 본다
@@ -571,14 +571,14 @@ SW_TEST_CASE( FrameViewResourcesTest, CloudFarMapBakesOnlyWhenCloudInputsChange 
     SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::makeRotationY( 1.0f ) ), 0u );
     SW_EXPECT_TRUE( fixture.has( "CloudFarMap" ) );
 
-    SW_EXPECT_EQUAL( fixture._view._cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount ); // 맵이 없던 프레임은 통째로
+    SW_EXPECT_EQUAL( fixture._view._skyCache._cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount ); // 맵이 없던 프레임은 통째로
 
     // 값이 바뀌면 열 묶음을 한 프레임에 하나씩, 한 바퀴만 굽는다
     sceneState._cloudFarInputs._shape._x = 0.7f;
     for ( uint32 slice = 0; slice < CloudFarInputs::kColumnSliceCount; ++slice )
     {
         SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );
-        SW_EXPECT_EQUAL( fixture._view._cloudFarDrawSlice, slice );
+        SW_EXPECT_EQUAL( fixture._view._skyCache._cloudFarDrawSlice, slice );
     }
     SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
 

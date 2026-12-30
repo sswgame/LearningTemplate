@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Environment/EnvironmentMaterial.h"
+#include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -10,18 +10,18 @@
 
 namespace sw
 {
-    EnvironmentMaterial::EnvironmentMaterial()
+    CachedMaterialInstance::CachedMaterialInstance()
         : _materialHandle{}
         , _instance{}
     {
     }
 
-    EnvironmentMaterial::~EnvironmentMaterial()
+    CachedMaterialInstance::~CachedMaterialInstance()
     {
         release();
     }
 
-    bool EnvironmentMaterial::acquire( string_view path )
+    bool CachedMaterialInstance::acquire( string_view path )
     {
         release();
         if ( path.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
@@ -33,20 +33,20 @@ namespace sw
         return true;
     }
 
-    void EnvironmentMaterial::release()
+    void CachedMaterialInstance::release()
     {
         // 인스턴스를 먼저 해제한다. 머티리얼을 해제하는 순간 캐시가 지울 수 있다.
         _instance.reset();
         _materialHandle.reset();
     }
 
-    void EnvironmentMaterial::setVector( const hashed_string& name, const float4& value )
+    void CachedMaterialInstance::setVector( const hashed_string& name, const float4& value )
     {
         if ( _instance != nullptr )
             _instance->setVectorParameter( name, value );
     }
 
-    void EnvironmentMaterial::setTexture( const hashed_string& name, string_view texturePath )
+    void CachedMaterialInstance::setTexture( const hashed_string& name, string_view texturePath )
     {
         if ( _instance != nullptr && texturePath.empty() == false )
             _instance->setTextureParameter( name, texturePath );

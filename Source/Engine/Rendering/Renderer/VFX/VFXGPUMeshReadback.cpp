@@ -25,6 +25,7 @@ namespace sw
     VFXGPUMeshReadback::VFXGPUMeshReadback()
         : _probeBuffer{}
         , _readback{}
+        , _listSource{}
         , _listPollBytes{}
         , _listBefore{}
         , _listAfter{}
@@ -36,13 +37,14 @@ namespace sw
 
     VFXGPUMeshReadback::~VFXGPUMeshReadback() = default;
 
-    void VFXGPUMeshReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const vector<VFXGPUSimulation::MeshProbeSource>& listSource, const vector<GPUInstance>& listInstance,
+    void VFXGPUMeshReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const VFXGPUSimulation& simulation, const vector<GPUInstance>& listInstance,
                                               RHIBufferHandle mainIndirectArgs, bool bGPUCullingActive )
     {
         // 컬링이 돌지 않은 프레임의 인자는 CPU 가 채운 배치 전체 수다 — 그린 수가 아니라 되읽지 않는다(진단 gv_gpuCulling=0).
         if ( bGPUCullingActive == false || mainIndirectArgs == nullptr )
             return;
-        if ( listSource.empty() )
+        simulation.collectMeshProbeSources( _listSource );
+        if ( _listSource.empty() )
         {
             _readback.discardPending(); // 0 을 바로 냈으니 그 앞 요청의 사본은 받지 않는다
             publish( 0, 0, 0 );
@@ -64,7 +66,7 @@ namespace sw
         _listBefore.push_back( RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDestination } );
         _listBefore.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::CopySource } );
         _listAfter.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::IndirectArgument } ); // 그리기가 읽던 상태로 되돌린다
-        for ( const VFXGPUSimulation::MeshProbeSource& source : listSource )
+        for ( const VFXGPUSimulation::MeshProbeSource& source : _listSource )
         {
             const bool bKnownSlot = source._instanceSlot < listInstance.size();
             if ( meta._emitterCount >= kMaxEmitters || bKnownSlot == false )
@@ -78,7 +80,7 @@ namespace sw
             return;
         cmd.transitionBuffers( _listBefore.data(), static_cast<uint32>( _listBefore.size() ) );
         uint32 emitterIndex = 0;
-        for ( const VFXGPUSimulation::MeshProbeSource& source : listSource )
+        for ( const VFXGPUSimulation::MeshProbeSource& source : _listSource )
         {
             if ( emitterIndex >= meta._emitterCount || source._instanceSlot >= listInstance.size() )
                 continue;

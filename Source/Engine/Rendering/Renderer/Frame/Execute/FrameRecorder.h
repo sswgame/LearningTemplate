@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/atomic.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -17,22 +16,21 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameDrawCounters.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphBarriers.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
-#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshBatchBinding.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct CanvasDrawList;
+    struct ComputePipeline;
     class ExtensionConstant;
     class FrameExtensionPasses;
     struct ExtensionFramePass;
@@ -42,7 +40,10 @@ namespace sw
     class FrameAutoExposure;
     class FrameFog;
     class FrameUpscale;
+    class FrameGPUCulling;
     class FramePSOManager;
+    struct GPUMeshBatch;
+    struct GPUMeshBatchBinding;
     struct GPUMeshBatchPSO;
     class IRHICommandList;
     class IRHIDevice;
@@ -53,6 +54,7 @@ namespace sw
     struct ViewPassExecuteContext;
     template <typename TPass>
     struct PassExecutorBody;
+    enum class DrawGroupBreak : uint8;
     enum class EngineConstantBuffer : uint8;
     namespace shaderslot
     {
@@ -92,7 +94,7 @@ namespace sw
     /**
      * @class FrameRecorder
      * @brief 렌더러가 소유하는 패스 실행기입니다. 프레임 데이터와 협력 객체(PSO · 후처리 · 확장 · 캡처)를 참조로 받고, 기록에만 쓰는 상태(커맨드 리스트 · 패스 컨텍스트 슬롯 ·
-     *        래치 · 컬링 자리표 · 가림 되읽기 · GPU assert · NaN 감시)를 가집니다.
+     *        래치 · GPU assert · NaN 감시)를 가집니다.
      * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(다른 협력 객체와 같다). 그래프 콜백은 `RenderGraphPassContext` 만 받으므로 지금 그리는 뷰는
      *          이 객체가 기억한다(`_pActiveView` — 프레임 밖에서는 늘 주 시점). 뷰를 바꾸는 곳은 `renderExtraView` 하나다.
      *          셋업이 쓰는 뷰 상수(`applyViewEngineConstants` · `applyViewProjection`)는 뷰를 인자로 받는다.
@@ -107,7 +109,7 @@ namespace sw
 
         FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                        FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
-                       FrameDisplayEncode& displayEncode );
+                       FrameDisplayEncode& displayEncode, FrameGPUCulling& gpuCulling );
         ~FrameRecorder(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
         FrameRecorder( const FrameRecorder& )            = delete;
         FrameRecorder& operator=( const FrameRecorder& ) = delete;
@@ -115,7 +117,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명: 상주 자원과 디바이스
         // ------------------------------------------------------------------------------
-        /** @brief 기록이 쓰는 상주 자원(GPU assert 링 · NaN 감시 · 정렬 · 컬링 자리표)을 만듭니다. assert 링을 만들지 못하면 멈춥니다(폴백 없음). 엔진 PSO 보다 먼저 부릅니다. */
+        /** @brief 기록이 쓰는 상주 자원(GPU 컬링 · GPU assert 링 · NaN 감시)을 만듭니다. assert 링을 만들지 못하면 멈춥니다(폴백 없음). 엔진 PSO 보다 먼저 부릅니다. */
         void ensureResources();
         /** @brief NaN 감시의 카운터를 진단 정책에 맞춥니다(켜졌으면 만들고 꺼졌으면 놓는다). 켜졌는데 만들지 못하면 멈춥니다. 개발 도구가 없으면 아무것도 하지 않습니다. */
         void ensureNanCheck();
@@ -132,7 +134,7 @@ namespace sw
          * @details 뷰 그래프 콜백은 이 객체의 `onGraphPassExecute` · `onGraphLevelPrologue`, 프레임 그래프 콜백은 `onFrameGraphPassExecute` 다.
          */
         [[nodiscard]] bool registerPassCallbacks();
-        /** @brief 프레임 패스의 실행(`_listFramePass` 의 종류마다)입니다. 렌더러가 업로드 전에 묻는 값(`usesGPUGeneratedCommands` · 모프 풀 · VFX 입력)도 여기에 있다. */
+        /** @brief 프레임 패스의 실행(`_listFramePass` 의 종류마다)입니다. 렌더러가 묻는 값(셰이더 메시지 선택 · VFX 입력)도 여기에 있다. */
         FramePassRecorder& getFramePassRecorder() { return _framePassRecorder; }
         /** @brief 이번 프레임 한 뷰의 그림자 패스가 그리는 타일 수입니다(상수 버퍼 링 용량 산정). */
         uint32 computeShadowTileCountPerView() const;
@@ -176,29 +178,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 5) 조회
         // ------------------------------------------------------------------------------
-        /** @brief 주 시점 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다(`FrameRenderer::getOcclusionSnapshot`). 어느 스레드에서 불러도 됩니다. */
-        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _framePassRecorder.getOcclusionSnapshot(); }
-        /**
-         * @brief 지난 `submitGraph` 가 PSO 가 아직 만드는 중이라 건너뛰었거나 기본 변형으로 대신 그린 배치 묶음 수입니다. 0 이 아니면 그 프레임은 다 그린 그림이 아니다.
-         * @details 직전 변형으로 그린 묶음(런타임 스위치)은 세지 않는다 — 그 그림은 바꾸기 전 그림이라 사진이 기다릴 까닭이 없다(material_switch 시나리오).
-         */
-        uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /**
-         * @brief 지난 `submitGraph` 가 그리지 못한 배치 묶음 수입니다 — PSO 를 만들지 못했거나 그릴 자원이 없어 버렸다. 기다려도 그려지지 않으니 `getPendingPSOBatchCount` 와 따로 센다.
-         * @details 버리는 자리는 모두 오류를 남긴다. 패스 PSO 가 없는 패스는 세지 않는다 — 디바이스 능력에 따라 만들지 않는 패스가 있다.
-         */
-        uint32 getFailedBatchCount() const { return _failedBatchCount.load( std::memory_order_relaxed ); }
-        /**
-         * @brief 지난 `submitGraph` 에서 PSO 를 아직 만드는 중이던 배치 묶음 수입니다 — 건너뛴 것과 직전 · 기본 변형으로 대신 그린 것을 모두 셉니다.
-         * @details 한 번 그려 오래 남기는 그림(그림자 캐시 층 · 에디터 썸네일)은 이것이 0 이어야 한다. 직전 변형으로 그린 그림을 굳히면 바뀐 머티리얼이 옛 모습으로 남는다.
-         */
-        uint32 getBuildingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
-        uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`). 컬링이 인자를 써도 그리는 쪽이 배치 인자를 쓰면 0 이다. */
-        uint32 getMeshletDrawCount() const { return _meshletDrawCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 그림자 캐스케이드 슬롯의 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
-        uint32 getMeshletShadowDrawCount() const { return _meshletShadowDrawCount.load( std::memory_order_relaxed ); }
+        /** @brief 지난 `submitGraph` 가 그린 · 못 그린 배치 묶음 수입니다. */
+        const FrameDrawCounters& getDrawCounters() const { return _drawCounters; }
 
     private:
         friend class ExtensionPassContext;
@@ -285,8 +266,6 @@ namespace sw
         void onGraphLevelPrologue( const RenderGraphLevelContext& context );
         /** @brief 프레임 그래프의 레벨 콜백입니다 — 등록 자원 표가 프레임 자원 표(`_importedResourceTable`)인 것만 뷰 그래프 판(`onGraphLevelPrologue`)과 다르다. */
         void onFrameGraphLevelPrologue( const RenderGraphLevelContext& context );
-        /** @brief 레벨의 전이를 냅니다 — 등록 자원은 @p table 에서, 나머지 텍스처(첨부)는 지금 뷰의 풀에서 찾는다. 두 레벨 콜백이 함께 쓴다. */
-        void issueLevelBarriers( const RenderGraphLevelContext& context, const RenderGraphImportedResourceTable& table );
         /**
          * @brief 패스 타입에 맞는 실행 원형을 부릅니다. 공통 입력(`ViewPassExecuteContext`)을 한 번 정하고 종류의 줄이 고른 원형(등록부 `ViewPassExecutorRegistration`)에 넘깁니다.
          * @details 패스 서술을 참조로 받는다 — 서술 없이 원본 이름(SceneColor · TAAColor 등)으로 타깃을 짐작하던 길을 형식으로 막았다.
@@ -510,7 +489,7 @@ namespace sw
          * @return 셰이더가 그 버퍼를 읽지 않거나 링이 고갈되면 무효 번호입니다.
          */
         RHIBufferSRVIndex resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
-                                                       SharedConstantBufferTable& table, FramePassContext::SharedCbMemo& memo );
+                                                       SharedConstantBufferTable& table, FramePassContext::BindingCache::SharedCbMemo& memo );
         /**
          * @brief 드로우 직전에 리플렉션 기반으로 바인딩합니다. PassCB · ViewCB · FrameCB, MaterialCB, 텍스처, 인스턴스 버퍼가 대상입니다.
          * @details 이 패스의 앞 드로우가 이미 올린 상수 슬롯에 바뀐 값을 쓰게 되면 새 슬롯을 받는다(같은 슬롯을 덮으면 앞 드로우도 새 값으로 그려진다).
@@ -520,7 +499,7 @@ namespace sw
         [[nodiscard]] bool bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
                                         const RHITextureSRVIndex* pMaterialTextureSRV = nullptr, uint32 surfaceQuarterTurns = 0 );
         /**
-         * @brief 패스의 PSO 캐시(`FramePassContext::_lastLayoutPSO` 와 그 레이아웃 · 루트 칸 수 · 원본 읽기)를 @p pso 로 한 번에 채웁니다.
+         * @brief 패스의 PSO 캐시(`FramePassContext::BindingCache::_lastLayoutPSO` 와 그 레이아웃 · 루트 칸 수 · 원본 읽기)를 @p pso 로 한 번에 채웁니다.
          * @details 레이아웃만 채우고 칸 수를 남기면 다음 `bindForDraw` 가 앞 PSO 의 칸 수로 루트 상수를 쓴다. 그래서 캐시는 이 함수로만 채운다.
          */
         void rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const;
@@ -717,6 +696,7 @@ namespace sw
         FrameExtensionPasses&      _extensionHost;
         IFrameCapture* const       _pCapture;      ///< 렌더러가 든 캡처(개발 도구가 없는 구성은 nullptr)
         FrameDisplayEncode&        _displayEncode; ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
+        FrameGPUCulling&           _gpuCulling;    ///< 이번 프레임의 GPU 컬링 — 드로우가 인자 · 가시 목록 · meshlet 인자를 쓸지 묻는다
         /// @brief 프레임 패스 종류마다의 실행(깊이 히스토리 · 가림 타일 · 입자 · 변형 · 컬링 · 라이트 그리드 · 볼륨 안개 · 프로브 · 마커)입니다. 순서는 프레임 그래프가 정한다.
         FramePassRecorder _framePassRecorder;
         /// @brief 프레임 그래프 실행 상태입니다(뷰 그래프와 따로 — 자원 이름이 다르고 프레임에 한 번 돈다).
@@ -732,10 +712,8 @@ namespace sw
         vector<uint8> _listScratchPassState;
         /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderFrameValidator`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
         unique_ptr<IRenderFrameValidator> _pDebugChecks;
-        /// @brief 레벨 콜백이 모은 버퍼 전이입니다(`transitionBuffers` 한 번). 레벨 콜백은 한 스레드에서만 돈다 — 용량을 프레임 사이에 다시 쓴다.
-        RHIBufferTransitionBatch _levelBufferTransitions;
-        /// @brief 이번 프레임에 레벨 콜백이 낸 전이 · UAV 배리어 수입니다(지표 `RT.Graph.transitions` — 그래프로 옮긴 단계가 이 수를 늘리지 않아야 한다).
-        uint32 _graphTransitionCount{ 0 };
+        /// @brief 두 그래프의 레벨 콜백이 내는 전이입니다.
+        FrameGraphBarriers _graphBarriers;
         /// @brief 지금 그리는 뷰입니다. 프레임 밖에서는 항상 주 시점(`FrameRenderState::getMainView`)입니다. 바꾸는 곳은 `renderExtraView` 하나다.
         FrameViewTarget* _pActiveView;
         /// @brief 주 시점(`FrameRenderState::getMainView`)입니다 — 인라인 판정(`isRenderingExtraView`)이 FrameRenderState.h 없이 견준다.
@@ -772,17 +750,7 @@ namespace sw
          * @details 병렬 기록 워커가 함께 잡는다(`LinearAllocator::allocate` 는 여러 스레드에서 안전하다). 언리얼 렌더 스레드의 `FMemStack` 자리다.
          */
         LinearAllocator _frameArena;
-        /// @brief 이번 프레임에 PSO 가 만드는 중이라 건너뛴 묶음 수입니다(`getPendingPSOBatchCount`). 같은 이유로 atomic 입니다.
-        atomic<uint32> _pendingPSOBatchCount;
-        /// @brief 이번 프레임에 그리지 못하고 버린 묶음 수입니다(`getFailedBatchCount`).
-        atomic<uint32> _failedBatchCount;
-        /// @brief 이번 프레임에 PSO 를 만드는 중이라 직전 변형으로 그린 묶음 수입니다. 화면에는 늦은 전환일 뿐이지만 다시 그리지 않는 그림자 캐시 층에는 굳으면 안 된다(`prepareShadowCacheLayer`).
-        atomic<uint32> _fallbackPSOBatchCount;
-        /// @brief `_fallbackPSOBatchCount` 가운데 기본 변형으로 그린 묶음 수입니다(`getBaseFallbackPSOBatchCount`).
-        atomic<uint32> _baseFallbackPSOBatchCount;
-        /// @brief 이번 프레임에 meshlet 인자로 낸 간접 드로우 수입니다(`getMeshletDrawCount`). 병렬 기록이라 atomic 입니다.
-        atomic<uint32> _meshletDrawCount;
-        /// @brief 그림자 캐스케이드 몫(`getMeshletShadowDrawCount`).
-        atomic<uint32> _meshletShadowDrawCount;
+        /// @brief 이번 프레임의 그리기 수입니다. 병렬 기록의 워커가 함께 더한다.
+        FrameDrawCounters _drawCounters;
     };
 } // namespace sw

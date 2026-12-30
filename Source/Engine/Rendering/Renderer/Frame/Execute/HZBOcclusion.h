@@ -4,10 +4,10 @@
  * @details 피라미드는 뷰의 깊이 사본(깊이 히스토리 텍스처 — R32, RW 텍스처로 읽는다)에서 짓는다(hzb_build.hlsl, 밉마다 디스패치 하나). 한 프레임에 세 번까지 짓는다:
  *          1) 프레임 처음(프레임 패스 `HZBBuild`) — 지난 프레임 장면 깊이. 컬링의 앞 단계(또는 한 단계)가 읽고, 주 시점은 16 px 밉의 최대 깊이를 가림 타일 버퍼에도 써
  *             몇 프레임 늦게 CPU 로 되읽는다(`requestReadback` · `getSnapshot` — 게임 스레드의 가림 질의).
- *          2) 깊이 프리패스 뒤(2 단계 가림의 뒤 단계 패스 `LateOcclusion`, `FramePassRecorder::recordLateOcclusion`) — 이번 프레임에 앞 단계가 그린 깊이. 뒤 단계 컬링이 읽는다.
+ *          2) 깊이 프리패스 뒤(2 단계 가림의 뒤 단계 패스 `LateOcclusion`, `FramePassRecorder::recordSceneDepthHZB`) — 이번 프레임에 앞 단계가 그린 깊이. 뒤 단계 컬링이 읽는다.
  *          3) 화면 공간 반사 앞(`FramePassRecorder::recordSceneDepthHZB`) — 이번 프레임 불투명을 다 그린 깊이. hi-z trace 가 최소 깊이를 읽는다.
- *          버퍼는 뷰마다 하나이고 짓는 때마다 덮는다 — 읽는 쪽은 늘 바로 앞에 지은 것을 읽는다(그래서 무엇을 그린 깊이인지 · 배치를 뷰가 함께 든다: `FrameViewTarget::_hzbLayout`).
- *          명령 리스트 · 디바이스 · PSO 는 실행기(`FramePassRecorder`)가 넘긴다 — 이 객체는 되읽기 고리 · 우편함 · 자리표만 든다.
+ *          버퍼는 뷰마다 하나이고 짓는 때마다 덮는다 — 읽는 쪽은 늘 바로 앞에 지은 것을 읽는다(그래서 무엇을 그린 깊이인지 · 배치를 뷰가 함께 든다: `FrameViewDepthHistory::_hzbLayout`).
+ *          명령 리스트 · 디바이스 · PSO 는 짓는 쪽(`FramePassRecorder` 와 그 원형)이 넘긴다 — 이 객체는 되읽기 고리 · 우편함 · 자리표만 든다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -17,7 +17,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 
 namespace sw
@@ -53,7 +53,7 @@ namespace sw
         static void registerFrameResources( RenderGraphImportedResourceTable& table, uint32 viewSlot, const FrameViewTarget& target );
 
         /**
-         * @brief 뷰 @p target 의 깊이 사본(이미 채운 `_depthHistory`)으로 피라미드를 짓는 디스패치를 기록하고, 지은 배치 · 뷰-투영을 뷰에 적습니다(`_bHZBValid`).
+         * @brief 뷰 @p target 의 깊이 사본(이미 채운 `FrameViewDepthHistory::_copy`)으로 피라미드를 짓는 디스패치를 기록하고, 지은 배치 · 뷰-투영을 뷰에 적습니다(`_bHZBValid`).
          * @details 프레임 패스 `HZBBuild` 와 뷰 그래프 패스(2 단계 가림의 뒤 단계 · 화면 공간 반사 앞, 칸 0)가 함께 부른다. 앞 UAV 전이는 그래프 레벨 콜백이 냈고,
          *          밉 사이 의존은 선언한 UAV 핸들의 `uavBarrier` 다. 같은 뷰 패스가 피라미드를 읽으면 부르는 쪽이 끝에 셰이더 읽기로 `transition` 한다.
          *          깊이 사본은 생산자(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB`)가 RW 텍스처 상태로 넘겨 둔다.
@@ -76,9 +76,9 @@ namespace sw
         /**
          * @brief 컬링 상수에 뷰 @p view 의 지금 피라미드로 가림 판정 값을 채웁니다. 피라미드가 없으면(`_bHZBValid` 가 아님) 판정을 끈다(발자국 0).
          * @details 프레임 처음 피라미드는 지난 프레임 깊이로 이번 경계를 보므로 그 사이에 드러난 물체는 한 프레임 늦게 나온다 — 2 단계 가림의 뒤 단계가 그것을 이번 프레임 깊이로
-         *          다시 본다(`FramePassRecorder::recordLateOcclusion`). 컷 프레임은 프레임 처음 피라미드를 짓지 않는다(지난 깊이가 다른 장면이다).
+         *          다시 본다(`FrameGPUCulling::recordLateOcclusion`). 컷 프레임은 프레임 처음 피라미드를 짓지 않는다(지난 깊이가 다른 장면이다).
          */
-        static void fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, GPUCullView& inoutParams );
+        static void fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, shadermath::GPUCullView& inoutParams );
         /** @brief 뷰 @p view 의 컬링이 지금 피라미드로 가림을 판정하는지입니다(`fillCullParams` 가 켜는 조건). 가림을 보는 슬롯은 자기 피라미드를 걸어야 해 다른 슬롯과 한 디스패치로 묶이지 않는다. */
         static bool usesOcclusion( const FrameViewTarget& view );
 

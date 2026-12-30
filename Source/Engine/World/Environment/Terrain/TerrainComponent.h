@@ -16,7 +16,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Environment/EnvironmentMaterial.h"
+#include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Environment/Terrain/TerrainLayerRule.h"
 #include "Engine/World/Environment/Terrain/TerrainMeshBuilder.h"
@@ -427,7 +427,7 @@ namespace sw
         PROPERTY( NoSave )
         DevCounter _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(테스트가 읽는다)
         PROPERTY( NoSave )
-        EnvironmentMaterial _material;
+        CachedMaterialInstance _material;
         PROPERTY( NoSave )
         string             _arrCPUSplatPath[SurfaceLayerWeights::kPlaneCount]; ///< 가중치로 만든 자기 스플랫 텍스처 둘(평면 0 은 레이어 0..3, 1 은 4..7)
         PrimitiveRegistry* _pPrimitiveRegistry;                                ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)

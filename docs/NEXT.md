@@ -107,6 +107,7 @@
 - `FreeTypeRasterizer::getKerning` 의 전역 잠금을 줄인다(kern 표가 있는 대체 글꼴의 글을 나눠 배치하면 글자 쌍마다 잠근다).
 - 모든 `parallelFor` 의 부른 스레드 · 워커 청크 수를 `TaskSubsystem::WaitStats` 로 낸다(내보내는 곳은 `Engine.cpp:841-846`).
 - 에디터 문서 패널의 첫 그리기 동기 준비 둘(catalog_editor 57 ms · audioevents 37 ms)과 multiplayer 패널의 세션 띄우기 306 ms 를 줄인다.
+- `Renderer/Frame` 아래 폴더 여섯을 `Renderer/` 바로 아래로 옮긴다(렌더 구조 계획 7 번). include 177 파일이 바뀌므로 열린 갈래가 없을 때 `move-source` 로 한다.
 - 렌더 텍스처 뷰(뷰 하나에 542 us)의 빈 패스를 뺀 뒤 뷰 패스 시간을 load 로 다시 잰다.
 - 4 백엔드 값으로 `load-budget fill` 을 다시 돌린다.
 - 메모리 태그 예산을 다시 잰다.

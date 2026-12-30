@@ -77,9 +77,9 @@ namespace sw
             const hashed_string&         target = input._listDeclaredColor[0]._attachment;
             const RHIPipelineStateHandle pso    = recorder._psoManager.getPassPSO( input._passDesc );
             // 먼 구름 맵은 이번 프레임의 열 묶음만 가위로 칠한다(첨부가 Load 라 나머지 열은 남는다). 통째로 굽는 프레임은 아래 길이다.
-            if ( recorder._pActiveView->_cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
+            if ( recorder._pActiveView->_skyCache._cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
             {
-                executeFullscreenColumnSlice( recorder, input._context, pso, target, recorder._pActiveView->_cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
+                executeFullscreenColumnSlice( recorder, input._context, pso, target, recorder._pActiveView->_skyCache._cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
                 return;
             }
             recorder.executeFullscreenInto( input._context, pso, target );

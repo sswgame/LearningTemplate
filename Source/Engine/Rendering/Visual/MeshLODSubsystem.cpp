@@ -13,8 +13,8 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
-#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -37,11 +37,10 @@ namespace sw
 {
     struct MeshLODSubsystem::ImpostorDraw
     {
-        IdentityToken                _meshID{};
-        float4                       _tint{};
-        MaterialCache::Handle        _materialHandle{};
-        shared_ptr<Mesh>             _card{};
-        shared_ptr<MaterialInstance> _instance{}; ///< 빌린 머티리얼보다 먼저 놓는다(선언이 뒤라 먼저 소멸)
+        IdentityToken          _meshID{};
+        float4                 _tint{};
+        shared_ptr<Mesh>       _card{};
+        CachedMaterialInstance _material;
     };
 
     namespace
@@ -128,7 +127,7 @@ namespace sw
                                                      MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), refineHysteresis );
             const ImpostorDraw* const pDraw        = bShow ? getOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
             if ( pDraw != nullptr )
-                pComponent->setDrawProxy( MeshComponent::DrawProxy{ pDraw->_card, pDraw->_materialHandle.get(), pDraw->_instance } );
+                pComponent->setDrawProxy( MeshComponent::DrawProxy{ pDraw->_card, pDraw->_material.getMaterial(), pDraw->_material.getInstance() } );
             else
                 pComponent->setDrawProxy( MeshComponent::DrawProxy{} );
             pImpostor->setShowingImpostor( pDraw != nullptr );
@@ -147,12 +146,10 @@ namespace sw
         unique_ptr<ImpostorDraw> pCreated = sw::make_unique<ImpostorDraw>();
         pCreated->_meshID                 = mesh.getContentID();
         pCreated->_tint                   = tint;
-        pCreated->_materialHandle         = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get(), MaterialCache::AcquireMode::Draw );
         pCreated->_card                   = mesh.getImpostor().createCard();
-        if ( pCreated->_materialHandle.get() == nullptr || pCreated->_card == nullptr )
+        if ( pCreated->_card == nullptr || pCreated->_material.acquire( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() ) == false )
             return nullptr;
-        pCreated->_instance = MaterialInstance::create( pCreated->_materialHandle.get() );
-        mesh.getImpostor().applyMaterialParameters( *pCreated->_instance, component.getMeshID(), tint );
+        mesh.getImpostor().applyMaterialParameters( *pCreated->_material.getInstance(), component.getMeshID(), tint );
         _listImpostorDraw.push_back( std::move( pCreated ) );
         return _listImpostorDraw.back().get();
     }

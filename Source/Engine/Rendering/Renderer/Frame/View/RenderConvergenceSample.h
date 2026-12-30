@@ -35,7 +35,7 @@ namespace sw
         uint32  _cameraStillFrameCount{ 0 };        ///< 카메라만 서 있던 이어진 프레임 수(TAA 기록이 쌓인 프레임 — 물체 움직임은 보지 않는다). 시간 누적을 쌓는 뷰들 가운데 가장 짧은 것
         uint32  _temporalJitterPhase{ 0 };          ///< 다음 프레임의 TAA 지터 표본 번호(`TemporalJitterSequence::getNextSampleIndex`)의 뷰들 가운데 가장 큰 값. 0 이면 모든 뷰가 바퀴의 처음이다
         uint8   _bTemporalAccumulation{ SW_FALSE }; ///< 이번 프레임 그린 뷰 하나라도 TAA 나 볼륨 구름을 쌓았다(`FrameViewTarget::hasTemporalAccumulation`). 아니면 TAA 조건은 해당 없음이다
-        uint8   _bAutoExposure{ SW_FALSE };         ///< 이번 프레임 주 시점이 노출을 쟀다(`FrameViewTarget::_autoExposureHistory`). 아니면 노출 조건은 해당 없음이다
+        uint8   _bAutoExposure{ SW_FALSE };         ///< 이번 프레임 주 시점이 노출을 쟀다(`FrameViewState::Exposure::_history`). 아니면 노출 조건은 해당 없음이다
         uint8   _bRealtimeGI{ SW_FALSE };           ///< 이번 프레임에 실시간 프로브를 갱신했다(`RealtimeProbeUpdater::isActive`). 아니면 실시간 GI 조건은 해당 없음이다
         uint8   _bFixedWeightHistory{ SW_FALSE };   ///< 이번 프레임 기다리는 뷰에서 고정 비율 기록을 쌓았다(`addFixedWeightHistory`). 아니면 기록 수렴 조건은 해당 없음이다
         uint32  _historyFrames{ 0 };                ///< 첫 표본이 가장 많이 남은 고정 비율 기록이 새로 시작한 뒤 쌓은 프레임 수 — 기록 수렴 조건의 진척

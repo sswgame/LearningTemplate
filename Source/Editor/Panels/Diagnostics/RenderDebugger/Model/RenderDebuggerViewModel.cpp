@@ -61,7 +61,7 @@ namespace sw::editor
         sources._pProfiler                                 = editor::EditorSubsystem::findSubsystem<FrameProfilerSubsystem>();
         sources._pMaterialChange                           = editor::EditorSubsystem::findSubsystem<MaterialChangeHistorySubsystem>();
         const FrameRendererSubsystem* const pFrameRenderer = editor::EditorSubsystem::findSubsystem<FrameRendererSubsystem>();
-        sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
+        sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getGPUCulling().getOcclusion().getSnapshot() : nullptr;
         if ( pFrameRenderer != nullptr )
         {
             // 창이 그려지는 동안만 컬링이 빠진 수를 나눠 센다(원자 연산 비용).

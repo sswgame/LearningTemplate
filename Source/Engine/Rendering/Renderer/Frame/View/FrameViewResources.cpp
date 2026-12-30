@@ -10,7 +10,6 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/Duration.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -18,6 +17,8 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -27,6 +28,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
+#include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphMemoryPlan.h"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
@@ -34,9 +36,9 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Scene/GPUScene.h"
+#include "Engine/Rendering/Renderer/Scene/GPUTransparentSorter.h"
 #include "Engine/System/Config/EngineConfig.h"
-
-#include "shared/binding/binding_slots.hlsli" // SW_CLOUD_FAR_START_KM(셰이더와 한 벌)
 
 namespace sw
 {
@@ -46,63 +48,21 @@ namespace sw
         static_cast<FrameViewState&>( *this ) = FrameViewState{};
     }
 
-    CloudFarInputs CloudFarInputs::make( const FrameSkyState& sky, const float4& keyLightColor, const float4& keyLight, Duration materialClock, uint32 mapWidth )
-    {
-        // 맵 방위 텍셀 하나가 가장 가까운 먼 거리에서 덮는 폭(km)이다 — 바람이 이만큼 흘러야 다시 굽는다. 더 먼 구름은 오차가 더 작다.
-        const float32  windStepKm = SW_CLOUD_FAR_START_KM * MathUtil::kTwoPi / static_cast<float32>( MathUtil::max( mapWidth, 1u ) );
-        CloudFarInputs inputs{};
-        inputs._shape              = sky._cloudShape;
-        inputs._wind               = sky._cloudWind;
-        inputs._color              = sky._cloudColor;
-        inputs._volume             = sky._cloudVolume;
-        inputs._volume._z          = 0.0f;
-        inputs._sun                = sky._cloudSun;
-        inputs._ambient            = sky._cloudAmbient;
-        inputs._ground             = sky._cloudGround;
-        inputs._keyLightColor      = keyLightColor;
-        inputs._keyLight           = keyLight;
-        inputs._windStepAndMode._x = MathUtil::floor( sky._cloudWind._z * materialClock.toSecondsFloat32() / windStepKm );
-        inputs._windStepAndMode._y = sky._atmosphereRayleigh._w;
-        return inputs;
-    }
-
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
         return _transientPool.find( AttachmentNames::getBuiltin()._sceneDepth );
     }
 
-    void FrameViewTarget::clearTransparentOrder()
+    uint32 FrameViewTarget::computeTemporalJitterPhaseCount() const
     {
-        _listTransparentBatchOrder.clear();
-        _listParticleSlot.clear();
-        _bHasParticleOrder   = SW_FALSE;
-        _bHasTransparentRank = SW_FALSE;
-        _bUsesViewSlotStream = SW_FALSE;
+        const uint32 outputWidth = _transientPool.getOutputWidth();
+        return TemporalJitterSequence::computePhaseCount( outputWidth > 0 ? static_cast<float32>( _transientPool.getWidth() ) / static_cast<float32>( outputWidth ) : 1.0f );
     }
 
     namespace
     {
         struct FrameViewResourcesInternal
         {
-            /**
-             * @brief 이번 프레임에 먼 구름 맵의 어디를 구울지 정합니다. 맵이 없던 프레임(처음 · 패스가 빠졌다 돌아온 뒤)은 통째로, 그 뒤 값이 바뀌면 열 묶음을 돌려 가며 하나씩 굽는다.
-             * @details 값이 프레임마다 바뀌어도(시간대 변화) 처음 묶음부터 다시 시작하지 않아 모든 열이 차례로 갱신된다.
-             */
-            static void selectCloudFarSlice( FrameViewTarget& view, bool bHadMap )
-            {
-                if ( bHadMap == false )
-                {
-                    view._cloudFarDrawSlice     = CloudFarInputs::kColumnSliceCount;
-                    view._cloudFarPendingSlices = 0;
-                    return;
-                }
-                if ( view._cloudFarPendingSlices == 0 )
-                    return;
-                view._cloudFarDrawSlice   = view._cloudFarSliceCursor;
-                view._cloudFarSliceCursor = ( view._cloudFarSliceCursor + 1 ) % CloudFarInputs::kColumnSliceCount;
-                --view._cloudFarPendingSlices;
-            }
-
             /** @brief 선언한 첨부 @p index 의 칸을 올립니다. 칸은 선언한 첨부 자리마다 하나다(선언 밖 이름은 번호가 없어 적지 않는다). */
             static void setFlag( const optional<uint32> index, vector<uint8>& outListFlag )
             {
@@ -259,23 +219,6 @@ namespace sw
                 }
                 return false;
             }
-
-            /**
-             * @brief 지난번 구운 값과 같은 프레임 값의 가장 넓은 묶음입니다(`RenderPassCacheInputs` 차례). 이 값 이하를 읽는 패스는 남은 출력을 그대로 읽어도 된다.
-             * @details 나눠 쓰는 풀(추가 뷰)은 다른 뷰가 같은 텍스처에 구우므로 늘 None 이다. 값은 비트 그대로 견준다(0.0 과 -0.0 이 다르면 한 번 더 구울 뿐이다).
-             */
-            static RenderPassCacheInputs findUnchangedCacheInputs( const FrameViewTarget& view, const SkyLUTInputs& inputs, const float4x4& viewProj )
-            {
-                if ( view._transientPool.hasSharedPool() )
-                    return RenderPassCacheInputs::None;
-                if ( Memory::compare( view._skyLUTInputs._arrAtmosphere, inputs._arrAtmosphere, sizeof( inputs._arrAtmosphere ) ) != 0 )
-                    return RenderPassCacheInputs::None;
-                if ( Memory::compare( &view._skyLUTInputs._toLight, &inputs._toLight, sizeof( float4 ) ) != 0 )
-                    return RenderPassCacheInputs::Atmosphere;
-                if ( Memory::compare( &view._skyLUTViewProj, &viewProj, sizeof( float4x4 ) ) != 0 )
-                    return RenderPassCacheInputs::AtmosphereLight;
-                return RenderPassCacheInputs::AtmosphereLightView;
-            }
         };
     } // namespace
 
@@ -291,6 +234,7 @@ namespace sw
         , _listScratchNeededAttachment{}
         , _listScratchNeededIfVisible{}
         , _listScratchWrittenAttachment{}
+        , _listScratchTailSlot{}
     {
     }
 
@@ -318,8 +262,8 @@ namespace sw
         // 첨부는 여기서 만들지 않는다 — 크기만 정하고, 도는 패스가 쓰는 첨부를 고르기가 처음 쓰일 때 만든다(`applyViewPassSelection` → `makeAttachments`, 언리얼 RDG 트랜지언트 할당기와 같다).
         _autoExposure.ensureAutoExposureHistory( view );
         // 새 풀의 장면 깊이에는 아직 아무것도 없다 — 이 뷰를 한 번 그릴 때까지 깊이 충돌은 보지 않는다. 시간 누적 기록(TAA · 지난 뷰-투영 · 노출)도 새것이라 첫 프레임은 버린다.
-        view._bLastFrameDepthValid = SW_FALSE;
-        view._bHasHistory          = SW_FALSE;
+        view._depthHistory._bLastFrameDepthValid = SW_FALSE;
+        view._bHasHistory                        = SW_FALSE;
         return true;
     }
 
@@ -378,7 +322,7 @@ namespace sw
 
     void FrameViewResources::ensureDepthHistory( FrameViewTarget& view )
     {
-        if ( _pDevice == nullptr || view._depthHistory.isValid() )
+        if ( _pDevice == nullptr || view._depthHistory._copy.isValid() )
             return;
         const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
         if ( depth._texture == nullptr )
@@ -387,7 +331,7 @@ namespace sw
         // 복사 PSO 와 같은 포맷 한 곳
         RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassTypeInfo::find( "DepthHistory" ).getColorFormats()[0] );
         historyDesc._bIsUnorderedAccess = SW_TRUE;
-        if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
+        if ( view._depthHistory._copy.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
     }
 
@@ -448,28 +392,27 @@ namespace sw
 
     void FrameViewResources::ensureHZB( FrameViewTarget& view )
     {
-        const bool bNotNeeded = _pDevice == nullptr || view._depthHistory.isValid() == false || ( view._hzb.isValid() && view._occlusionTiles.isValid() );
+        const bool bNotNeeded = _pDevice == nullptr || view._depthHistory._copy.isValid() == false || view._depthHistory.hasHZB();
         if ( bNotNeeded )
             return;
         const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
         // 만들지 못한 크기는 다시 묻지 않는다. 첨부가 새로 생길 때마다 이 함수가 불려 같은 할당 실패와 오류가 되풀이된다.
         const RHILogicalExtent depthExtent{ depth._width, depth._height };
-        if ( depth._texture == nullptr || view._hzbCreate.canAttempt( depthExtent ) == false )
+        if ( depth._texture == nullptr || view._depthHistory._hzbCreate.canAttempt( depthExtent ) == false )
             return;
         // 피라미드는 풀(텍스처) 크기의 배치로 만든다 — 자동 렌더 배율의 사각형은 그보다 작아 늘 들어간다(`HZBOcclusion::record` 가 확인한다).
-        const HZBLayout layout = HZBLayout::make( depth._width, depth._height );
-        view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, HZBLayout::kOcclusionTileSize );
-        view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, HZBLayout::kOcclusionTileSize );
-        const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                                 view._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
+        const HZBLayout layout               = HZBLayout::make( depth._width, depth._height );
+        view._depthHistory._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, HZBLayout::kOcclusionTileSize );
+        view._depthHistory._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, HZBLayout::kOcclusionTileSize );
+        const bool bCreated                  = view._depthHistory._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
+                                               view._depthHistory._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._depthHistory._occlusionColumns * view._depthHistory._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateHZB",
                                   "Failed to create the HZB (%# texels for %#x%#) and occlusion tiles - this view culls without occlusion and draws no screen space reflection", layout._texelCount,
                                   depth._width, depth._height );
-            view._hzb.release( _pDevice );
-            view._occlusionTiles.release( _pDevice );
-            view._hzbCreate.record( RHISubmitResult::Rejected, depthExtent );
+            view._depthHistory.releaseHZB( _pDevice );
+            view._depthHistory._hzbCreate.record( RHISubmitResult::Rejected, depthExtent );
         }
     }
 
@@ -492,22 +435,12 @@ namespace sw
             _viewCapture.release();
         _autoExposure.releaseAutoExposureHistory( view );
         _upscale.releaseUpscaleIntermediate( view );
-        view._postProcessChainBeforeTonemap.release( _pDevice );
-        view._postProcessChainAfterTonemap.release( _pDevice );
-        view._bOcclusionTilesThisFrame = SW_FALSE;
-        view._bHZBValid                = SW_FALSE;
-        view._listPassCacheValid.clear(); // 남은 출력도 풀과 함께 놓인다
-        // 아래 release 는 모두 장치가 없으면 핸들만 잊는다. 장치가 사라졌으면 HZB 를 만들던 재시도 기록도 버린다.
-        if ( _pDevice == nullptr )
-            view._hzbCreate.reset();
-
-        // HZB · 가림 타일은 깊이 히스토리 크기를, 디퍼드 조명 타일 수는 G버퍼 크기를 따른다.
-        view._hzb.release( _pDevice );
-        view._occlusionTiles.release( _pDevice );
-        view._deferredTileCapacity = 0;
-        // 깊이 히스토리도 풀 크기를 따른다.
+        view._postProcess._chainBeforeTonemap.release( _pDevice );
+        view._postProcess._chainAfterTonemap.release( _pDevice );
+        view._skyCache._listPassValid.clear(); // 남은 출력도 풀과 함께 놓인다
+        // 깊이 히스토리(사본 · HZB · 가림 타일)는 풀 크기를, 디퍼드 조명 타일 수는 G버퍼 크기를 따른다. 장치가 없으면 핸들만 잊는다.
         view._depthHistory.release( _pDevice );
-        view._bLastFrameDepthValid = SW_FALSE;
+        view._deferredTileCapacity = 0;
 
         // 기록은 출력의 복사본이라 크기가 정확히 같아야 한다(CopyResource 제약). 트랜지언트가
         // 새 크기로 다시 잡히면 이것도 같이 버려야 updateOutputHistory 가 새 크기로 다시 만든다.
@@ -666,10 +599,9 @@ namespace sw
         const bool bRefractionHidden = isHiddenType( RenderPassVisibility::Refraction );
         // 남은 출력을 다시 읽는 패스(대기 LUT) — 읽는 값이 지난번과 같으면 패스는 기록하지 않고(빠진 패스 목록) 첨부는 도는 패스처럼 쥐어 읽는 쪽이 남은 내용을 건다.
         // 칸은 패스마다 읽고 바로 내린다. 아래에서 돌거나 다시 읽힌 패스만 올린다.
-        const RenderPassCacheInputs unchangedInputs = Internal::findUnchangedCacheInputs( view, sceneState._skyLUTInputs, viewProj );
-        if ( Memory::compare( &view._cloudFarInputs, &sceneState._cloudFarInputs, sizeof( CloudFarInputs ) ) != 0 )
-            view._cloudFarPendingSlices = CloudFarInputs::kColumnSliceCount;
-        vector<uint8>& listCacheValid = view._listPassCacheValid;
+        const RenderPassCacheInputs unchangedInputs = pool.hasSharedPool() ? RenderPassCacheInputs::None : view._skyCache.findUnchangedInputs( sceneState._skyLUTInputs, viewProj ); // 나눠 쓰는 풀은 다른 뷰가 같은 텍스처에 굽는다
+        view._skyCache.markCloudFarChange( sceneState._cloudFarInputs );
+        vector<uint8>& listCacheValid = view._skyCache._listPassValid;
         if ( listCacheValid.size() != listPass.size() )
             listCacheValid.assign( listPass.size(), SW_FALSE );
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
@@ -684,7 +616,7 @@ namespace sw
             const bool bTypeHidden    = bEffectOff == false && isHiddenType( info.getRequiredVisibleBatches() );
             const bool bTransparent   = info.usesTransparentBatch();
             const bool bSkipCopies    = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
-            const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
+            const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._skyCache._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
             const bool bHadOutput     = listCacheValid[passIndex] == SW_TRUE;
             const bool bCacheValid    = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
             listCacheValid[passIndex] = SW_FALSE;
@@ -753,7 +685,7 @@ namespace sw
             {
                 listCacheValid[passIndex] = SW_TRUE;
                 if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
-                    Internal::selectCloudFarSlice( view, bHadOutput );
+                    view._skyCache.selectCloudFarSlice( bHadOutput );
                 if ( bCacheValid )
                     view._listPassDisabled[passIndex] = SW_TRUE;
                 else if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
@@ -772,9 +704,7 @@ namespace sw
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).
         if ( pool.hasSharedPool() )
             listCacheValid.assign( listPass.size(), SW_FALSE );
-        view._skyLUTInputs   = sceneState._skyLUTInputs;
-        view._skyLUTViewProj = viewProj;
-        view._cloudFarInputs = sceneState._cloudFarInputs;
+        view._skyCache.rememberInputs( sceneState._skyLUTInputs, viewProj, sceneState._cloudFarInputs );
         // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameRecorder::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
         const bool bAllocated = makeAttachments( view, aliasPlan );
@@ -803,5 +733,100 @@ namespace sw
         result._bTargetsRebound = bForwardSet ? SW_TRUE : SW_FALSE;
         result._bTargetsChanged = ( bAllocated || bReleased ) ? SW_TRUE : SW_FALSE;
         return result;
+    }
+
+    bool FrameViewResources::ensureViewCullBuffers( FrameViewTarget& view )
+    {
+        // 컬링 · 정렬 상수버퍼는 뷰마다 자기 것이다(나눠 쓰면 뒤 업로드가 앞 디스패치를 덮어쓴다). 그림자 패스의 컬링도 뷰마다 자기 슬롯 · 상수버퍼다
+        // (정렬은 그림자에 필요 없다 — 깊이만 쓴다).
+        const bool bCullCb       = view._cullInput._cullCb.isValid() || view._cullInput._cullCb.create( _pDevice, sizeof( shadermath::GPUCullParams ) );
+        const bool bSortCb       = view._cullInput._sortCb.isValid() || view._cullInput._sortCb.create( _pDevice, sizeof( shadermath::GPUSortParams ) );
+        const bool bShadowCullCb = view._shadowCullInput._cullCb.isValid() || view._shadowCullInput._cullCb.create( _pDevice, sizeof( shadermath::GPUCullParams ) );
+        const bool bAllBuffers   = bCullCb && bSortCb && bShadowCullCb;
+        if ( bAllBuffers )
+            return true;
+        SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateCullSort", "Failed to create the cull / sort constant buffers of view %# - it is not culled on the GPU (an extra view is not drawn)", view._viewID );
+        return false;
+    }
+
+    void FrameViewResources::releaseViewDrawInputs( FrameViewTarget& view )
+    {
+        view._cullInput._cullCb.release( _pDevice );
+        view._cullInput._sortCb.release( _pDevice );
+        view._shadowCullInput._cullCb.release( _pDevice );
+        view._transparentOrder.release( _pDevice );
+    }
+
+    void FrameViewResources::releaseView( FrameViewTarget& view )
+    {
+        releaseViewTransients( view );
+        releaseViewDrawInputs( view );
+        view._commandList.reset();
+        view._output.releaseTexture();
+    }
+
+    void FrameViewResources::applyViewTransparentOrder( const RHIUploadPhase& phase, const GPUScene& gpuScene, FrameViewTarget& view )
+    {
+        FrameViewTransparentOrder& viewOrder = view._transparentOrder;
+        viewOrder.clear();
+        const GPUViewTransparentOrder* pOrder = gpuScene.findViewTransparentOrder( view._viewID );
+        // 배치 순서와 입자 자리는 한 쌍이다 — 입자 자리(`_drawPosition`)는 그 순서 안의 번호라, 뷰의 순서에 주 시점의 자리를 섞으면 입자가 엉뚱한 배치 사이에 끼인다.
+        // 그래서 둘 다 이 뷰의 것을 쓰거나 둘 다 주 시점의 것을 쓴다. 빌더는 입자마다 자리를 싣는다(`computeViewTransparentOrders`) — 수가 다르면 계약 위반이다.
+        const bool bParticleSlotsComplete = pOrder != nullptr && pOrder->_listParticleSlot.size() == gpuScene.getParticleBatches().size();
+        SW_ASSERT( pOrder == nullptr || bParticleSlotsComplete );
+        const bool bUsable = bParticleSlotsComplete && pOrder->_pListRank != nullptr &&
+                             pOrder->_listBatchOrder.size() == gpuScene.getTransparentBatches().size() &&
+                             pOrder->_tailBase + pOrder->_pListRank->size() == gpuScene.getInstanceOrderCount();
+        // 메시 투명이 없으면 입자 자리만 이 뷰의 것이다(배치 순서가 비어 짝이 될 것이 없다).
+        const bool bParticleOrderOnly  = bParticleSlotsComplete && pOrder->_listBatchOrder.empty() && gpuScene.getTransparentBatches().empty();
+        const bool bParticleSlotsMatch = bUsable || bParticleOrderOnly;
+        if ( bParticleSlotsMatch )
+        {
+            viewOrder._listParticleSlot  = pOrder->_listParticleSlot;
+            viewOrder._bHasParticleOrder = SW_TRUE;
+        }
+        if ( bUsable == false )
+            return;
+        viewOrder._listBatchOrder = pOrder->_listBatchOrder;
+        viewOrder._tailBase       = pOrder->_tailBase;
+        const uint32 tailCount    = static_cast<uint32>( pOrder->_pListRank->size() );
+        if ( gpuScene.isIndirectCountGPUFilled() )
+        {
+            // GPU 정렬이 순번으로 되돌린다(instance_sort.hlsl). 표는 뷰마다 자기 것 — 나눠 쓰면 뒤 업로드가 앞 디스패치를 덮는다(정렬 CB 와 같은 함정).
+            if ( viewOrder._rank.ensureCapacity( _pDevice, sizeof( uint32 ), tailCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
+                return;
+            // 못 올렸으면 이번 프레임은 순번 표 없이 그린다(다음 프레임이 다시 낸다).
+            if ( viewOrder._rank.upload( phase, pOrder->_pListRank->data(), tailCount * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
+                viewOrder._bHasRank = SW_TRUE;
+            return;
+        }
+        // 컬링이 없는 백엔드는 인스턴스 슬롯 스트림이 곧 그리는 순서다. 앞(불투명)은 항등, 꼬리는 배치 안을 뷰 순서로 다시 놓는다 — 컬링이 돌면 GPU 정렬이 하는 일이라
+        // 여기(컬링 없음)에서만 CPU 로 한다(`GPUTransparentSorter::computeViewTailSlots`).
+        // 내용이 지난 프레임과 같으면 버퍼를 그대로 쓴다(뷰 카메라 · 투명 물체가 서 있으면 순서가 같다).
+        GPUTransparentSorter::computeViewTailSlots( vector_reference<const uint32>( *pOrder->_pListRank ), pOrder->_tailBase, gpuScene.getTransparentBatches(), _listScratchTailSlot );
+        const uint32 instanceCount = pOrder->_tailBase + tailCount;
+        const bool   bSameContent  = viewOrder._instanceSlotStream.isValid() && viewOrder._listInstanceSlot.size() == instanceCount &&
+                                     Memory::compare( viewOrder._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) ) == 0;
+        if ( bSameContent == false )
+        {
+            // 수가 같으면 버퍼를 그대로 두고 내용만 덮는다 — 카메라가 도는 동안 뷰마다 · 프레임마다 버퍼를 새로 만들지 않는다.
+            const bool bSameSize = viewOrder._instanceSlotStream.isValid() && viewOrder._listInstanceSlot.size() == instanceCount;
+            viewOrder._listInstanceSlot.resize( instanceCount );
+            for ( uint32 slot = 0; slot < pOrder->_tailBase; ++slot )
+            {
+                viewOrder._listInstanceSlot[slot] = slot;
+            }
+            Memory::copy( viewOrder._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) );
+            // 덮어쓰기는 프레임 스트림의 순서가 앞 프레임의 읽기 뒤에 두고, 다시 만들 때의 옛 버퍼 반환은 디바이스가 미룬다(releaseHandle).
+            const uint32 sizeBytes = instanceCount * static_cast<uint32>( sizeof( uint32 ) );
+            const bool   bWritten  = bSameSize ? _pDevice->updateBufferRange( viewOrder._instanceSlotStream._buffer, viewOrder._listInstanceSlot.data(), sizeBytes, 0 ) == RHISubmitResult::Accepted
+                                               : viewOrder._instanceSlotStream.createVertex( *_pDevice, viewOrder._listInstanceSlot.data(), sizeBytes );
+            if ( bWritten == false )
+            {
+                viewOrder._listInstanceSlot.clear(); // 다음 프레임에 다시 만든다
+                return;
+            }
+        }
+        viewOrder._bUsesInstanceSlotStream = SW_TRUE;
     }
 } // namespace sw

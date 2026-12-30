@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Lighting/SceneVoxelizeInput.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelizeInput.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/PackedValues.h"

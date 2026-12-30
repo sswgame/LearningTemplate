@@ -20,6 +20,7 @@
 #include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
@@ -32,7 +33,6 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameResourceRegistry.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
-#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
@@ -233,9 +233,9 @@ namespace sw
 
         /** @brief 마지막 프레임에서 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 · 코드 PSO 요청(`FramePSOManager::takePendingGlobalPSOCount`)과 갈아 끼우기를 기다리는 패스 PSO 묶음의 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
         uint32 getLastPendingPSOBatchCount() const { return _lastPendingPSOBatchCount; }
-        /** @brief 마지막 프레임에서 PSO 를 아직 만드는 중이던 수입니다 — 배치 묶음(`FrameRecorder::getBuildingPSOBatchCount`, 직전 변형으로 대신 그린 것도 센다)과 코드 PSO 요청 · 패스 PSO 묶음. */
+        /** @brief 마지막 프레임에서 PSO 를 아직 만드는 중이던 수입니다 — 배치 묶음(`FrameDrawCounters::getBuildingPSOBatchCount`, 직전 변형으로 대신 그린 것도 센다)과 코드 PSO 요청 · 패스 PSO 묶음. */
         uint32 getLastBuildingPSOBatchCount() const { return _lastBuildingPSOBatchCount; }
-        /** @brief 마지막 프레임이 그리지 못하고 버린 배치 묶음 수입니다(`FrameRecorder::getFailedBatchCount`). 0 이 아니면 기다려도 대상이 빠진 그림이다. */
+        /** @brief 마지막 프레임이 그리지 못하고 버린 배치 묶음 수입니다(`FrameDrawCounters::getFailedBatchCount`). 0 이 아니면 기다려도 대상이 빠진 그림이다. */
         uint32 getLastFailedBatchCount() const { return _lastFailedBatchCount; }
         /** @brief 마지막 프레임의 볼륨 안개 상태(켜졌거나 왜 꺼졌는지)입니다. 렌더 스레드가 주 렌더러의 값을 올린다(`FrameFog::publishMainVolumeState`). */
         FogVolumeState getFogVolumeState() const { return _fog.getVolumeState(); }
@@ -306,11 +306,11 @@ namespace sw
         /** @brief 이 렌더러가 그리는 디바이스입니다. 초기화 전이면 nullptr 이며, 백엔드 이름 같은 정보를 읽을 때 씁니다. */
         IRHIDevice* getDevice() const { return _pDevice; }
         /**
-         * @brief 주 시점의 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다. 어느 스레드에서 불러도 됩니다.
-         * @details 가림 판정(`RenderFrameSettings::_bOcclusionCulling`)이 꺼졌거나 사본이 아직 없거나 기록을 버린 프레임(처음 · 컷) 뒤면 nullptr — 부르는 쪽은 가림을 보지 않는다.
+         * @brief GPU 컬링입니다. 렌더 스레드 밖은 주 시점 가림 타일의 가장 최근 사본(`getOcclusion().getSnapshot()`)만 읽습니다.
+         * @details 사본은 몇 프레임 늦고, 가림 판정(`RenderFrameSettings::_bOcclusionCulling`)이 꺼졌거나 사본이 아직 없거나 기록을 버린 프레임(처음 · 컷) 뒤면 nullptr — 부르는 쪽은 가림을 보지 않는다.
          *          `RenderViewCollector` 가 모니터의 "지난 프레임에 그려졌나" 판정에 쓴다(`OcclusionTileSnapshot::isSphereOccluded`).
          */
-        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _recorder.getOcclusionSnapshot(); }
+        const FrameGPUCulling& getGPUCulling() const { return _gpuCulling; }
         /** @brief 찍는 뷰(`RenderViewRequest::_captureSerial`)의 그림을 받는 우편함입니다. 게임 스레드가 읽습니다. */
         const shared_ptr<FrameViewCaptureMailbox>& getViewCaptureMailbox() const { return _viewResources.getViewCapture().getMailbox(); }
         /** @brief 프레임마다 올리는 진단 값입니다. 어느 스레드에서 읽어도 됩니다. */
@@ -406,14 +406,8 @@ namespace sw
         void ensureTransientResources( const RHIUploadPhase& phase );
         /** @brief HDR 출력의 두 RT 를 지금 백버퍼 색 공간과 화면 크기에 맞추고, RT 가 바뀌면 렌더 타깃 목록을 다시 싣습니다. */
         void prepareDisplayEncode();
-        /** @brief 추가 뷰 하나를 통째로 해제합니다. 트랜지언트, 컬링 상수 버퍼, 리스트, 빌린 렌더 텍스처가 해당합니다. */
-        void releaseExtraView( FrameViewTarget& view );
         /** @brief 추가 뷰를 모두 놓고 목록에 주 시점만 남깁니다. */
         void releaseExtraViews();
-        /** @brief 뷰 @p view 의 컬링 · 정렬 · 그림자 컬링 상수 버퍼를 갖춥니다(주 시점 · 추가 뷰 같음). 만들지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool ensureViewCullBuffers( FrameViewTarget& view );
-        /** @brief 뷰 @p view 의 컬링 · 정렬 · 그림자 컬링 상수 버퍼를 놓습니다. */
-        void releaseViewCullBuffers( FrameViewTarget& view );
         /**
          * @brief 이번 프레임의 추가 뷰 요청을 뷰 상태에 반영합니다. 새 뷰를 만들고, 사라진 뷰를 해제하고, 출력 텍스처, 풀 크기, 컬링 입력을 맞추고,
          *        GPUScene 의 컬링 슬롯 수를 정합니다. 업로드 전에(셋업 단계) 불러야 합니다. 버퍼와 텍스처 생성은 기록 중에 할 수 없습니다.
@@ -435,13 +429,6 @@ namespace sw
         FrameViewTarget& getOrCreateExtraView( uint64 viewID );
         /** @brief 요청 하나로 추가 뷰 @p view(`getOrCreateExtraView` 가 준 것)를 준비합니다(설정 · 출력 · 렌더 텍스처 빌리기 · 컬링 상수버퍼 · 트랜지언트). 준비하지 못하면 이번 프레임에 그리지 않습니다. */
         void prepareExtraView( const RHIUploadPhase& phase, FrameViewTarget& view, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState );
-        /**
-         * @brief 스냅샷에 든 이 뷰의 투명 순서를 뷰 자원(순번 테이블, 슬롯 스트림, 배치 순서)에 옮깁니다. 없으면 주 순서로 그립니다.
-         * @details GPU 정렬 백엔드는 순번 테이블을 정렬 디스패치에 쓰고, 컬링이 없는 백엔드는 배치 안을 뷰 순서로 다시 배치한 슬롯 스트림을 드로우에 쓴다. 업로드 뒤, 기록 전에 부른다.
-         */
-        void applyViewTransparentOrder( const RHIUploadPhase& phase, FrameViewTarget& view );
-        /** @brief 뷰 하나의 투명 순서 자원(순번 테이블, 슬롯 스트림)을 해제합니다. 디바이스가 없으면 핸들만 잊습니다. */
-        void releaseViewTransparentOrder( FrameViewTarget& view );
         /** @brief 트랜지언트 텍스처를 해제합니다. */
         void releaseTransientResources();
 
@@ -551,17 +538,18 @@ namespace sw
         vector<float4x4> _listScratchGridViewProj;   ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
         /// @brief GPU 방출기의 파티클 라이트 슬롯 범위입니다. 라이트 버퍼의 GPU 구간 크기를 정하는 데만 쓴다(범위는 시뮬레이션이 같은 함수로 다시 얻는다).
         vector<VFXGPULightRange> _listScratchGPULightRange;
-        /// @brief 컬링이 없는 백엔드에서 추가 뷰의 꼬리 슬롯을 만드는 임시 배열입니다(`applyViewTransparentOrder`, 뷰마다 다시 쓴다).
-        vector<uint32> _listScratchTailSlot;
 
         /// @brief 캡처 · 되읽기입니다(개발 도구가 없는 구성은 nullptr). `_pDevice` · 주 시점 풀 · 파이프라인을 빌려 쓰므로 그 셋보다 뒤에 선언한다.
         unique_ptr<IFrameCapture> _pCapture;
         /// @brief HDR 화면 출력입니다. HDR 이면 장면 출력 RT · SDR UI RT 를 갖고 끝에 합성 · 인코딩한다 — `_pDevice` · `_psoManager` 를 참조하므로 그 뒤에 선언한다.
         PROPERTY( NoSave )
         FrameDisplayEncode _displayEncode;
+        /// @brief GPU 컬링(슬롯 일감 · 디스패치 · 2 단계 가림 · 되읽기)입니다. 셋업은 업로드 전에 묻고 패스 실행이 기록한다 — `_state` · `_psoManager` 를 참조하므로 그 뒤, 패스 실행 앞에 선언한다.
+        PROPERTY( NoSave )
+        FrameGPUCulling _gpuCulling;
         /**
          * @brief 패스 실행 — 프레임 그래프, 그래프 콜백과 패스별 기록, 드로우, 뷰별 커맨드 리스트 제출입니다. 셋업이 끝난 뒤 `submitGraph` 로 넘긴다.
-         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
+         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode` · `_gpuCulling`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
         FrameRecorder    _recorder;

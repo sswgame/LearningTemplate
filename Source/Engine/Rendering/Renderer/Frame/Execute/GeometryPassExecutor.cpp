@@ -10,6 +10,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -85,7 +86,7 @@ namespace sw
             // 프리패스가 돌았는지는 뷰 패스 고르기의 답이다 — 이 뷰에서 켜진 프리패스는 이 패스보다 앞서 깊이를 썼다(일반 원형은 켜진 패스의 타깃을 늘 연다).
             const RenderGraphPassDesc* const pPrepass          = recorder._pipelineResource.findUniquePass( "DepthPrepass" );
             const bool                       bSameDepth        = pPrepass != nullptr && pPrepass->_depthAttachment == input._passDepth;
-            const bool                       bNoLateInstances  = recorder._pActiveView != recorder._pMainView || recorder._framePassRecorder.hasLatePhaseRun() == false;
+            const bool                       bNoLateInstances  = recorder._pActiveView != recorder._pMainView || recorder._gpuCulling.hasLatePhaseRun() == false;
             const bool                       bPrepassRan       = recorder.isPassEnabledInView( pPrepass ) && bSameDepth;
             const bool                       bPrepassCoversAll = bPrepassRan && bNoLateInstances;
             // 깊이를 쓰지 않는 슬롯은 종류 표가 고른다(이 종류를 대신 그리는 내부 슬롯 — `RenderPassTypeInfo::getDepthPrimedSlot`). 슬롯이 없는 종류는 늘 자기 PSO 로 그린다.

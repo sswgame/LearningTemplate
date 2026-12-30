@@ -28,7 +28,7 @@ namespace sw
     struct VFXEffectDef;
     struct GPULight;
 
-    class EnvironmentMaterial;
+    class CachedMaterialInstance;
     class GameObjectManager;
     class MeshInstanceBatch;
     class PrimitiveRegistry;
@@ -251,7 +251,7 @@ namespace sw
             SharedVectorPool<GPUParticle>         _particlePool;  ///< CPU 방출기의 입자 배열(패킷이 다 놓은 배열을 다시 쓴다)
             VFXGPUEmitterRequest                  _gpuRequest;    ///< GPU 방출기의 이번 요청(내지 않았으면 `_pDef` 가 nullptr)
             MeshHandle                            _meshLoad;      ///< 메시 로드(메시 방출기가 아니거나 내장 도형이면 빈 핸들)
-            unique_ptr<EnvironmentMaterial>       _meshMaterial;  ///< 배치가 빌린다 — 배치보다 앞에 선언해 뒤에 놓인다
+            unique_ptr<CachedMaterialInstance>    _meshMaterial;  ///< 배치가 빌린다 — 배치보다 앞에 선언해 뒤에 놓인다
             unique_ptr<MeshInstanceBatch>         _meshBatch;
             VFXMeshSlotVisibility                 _meshVisibility;  ///< 살아 있는 입자의 칸만 보이게 둔다(CPU 메시 방출기)
             vector<uint32>                        _listSlotScratch; ///< 이번 틱 살아 있는 입자의 칸(`VFXCPUSimulation::writeInstanceSlots`) — 틱마다 다시 쓴다

@@ -42,7 +42,6 @@
 #include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameValidator.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
@@ -83,7 +82,8 @@ namespace sw
         , _bOffscreenRenderer{ SW_FALSE }
         , _pCapture{ IFrameCapture::create( _pDevice, _state.getMainView()._transientPool, _pipelineResource ) }
         , _displayEncode{ _pDevice, _psoManager }
-        , _recorder{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode }
+        , _gpuCulling{ _pDevice, _pipelineResource, _state, _psoManager }
+        , _recorder{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode, _gpuCulling }
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
         , _status{ FrameRendererStatus::Uninitialized }
@@ -125,7 +125,7 @@ namespace sw
         // 패스별 GPU 시간을 보고할 프로파일러다 — 호스트가 건 렌더러 하나만 계측한다(타임스탬프 슬롯 · `GPU.<패스>` 구간이 하나다).
         _state._gpuPassTimeline.linkProfiler( _state._host._pProfiler );
 
-        if ( FramePassRecorder::isMeshMorphDiagValid( _state._settings._meshMorphDebugMode ) == false )
+        if ( FrameMeshDeformState::isMeshMorphDiagValid( _state._settings._meshMorphDebugMode ) == false )
         {
             _status        = FrameRendererStatus::Failed;
             _statusMessage = "the frame settings have no valid mesh morph diagnostic mode";
@@ -480,7 +480,7 @@ namespace sw
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             pView->markFrameSkipped();
-            pView->_bLastFrameDepthValid = SW_FALSE;
+            pView->_depthHistory._bLastFrameDepthValid = SW_FALSE;
         }
     }
 
@@ -488,9 +488,9 @@ namespace sw
     {
         // 컬링 컴퓨트가 개수를 만들지 업로드 전에 알려야 한다. 간접 인자의 초기값이 달라지기 때문이다.
         // 실제로 그렇게 되었는지는 upload 뒤에 isIndirectCountGPUFilled() 가 알려 준다.
-        _state._gpuScene.setIndirectCountsFilledByGPU( _recorder.getFramePassRecorder().usesGPUGeneratedCommands() );
+        _state._gpuScene.setIndirectCountsFilledByGPU( _gpuCulling.usesGPUGeneratedCommands() );
         // 모프 풀 오프셋은 배치 테이블에 실려 업로드 시점에 완성되어 있어야 한다.
-        _recorder.getFramePassRecorder().prepareMeshMorphPool( phase );
+        _state._deform.prepareMorphPool( phase, _state._gpuScene, _psoManager, _state._settings._meshMorphDebugMode );
         _state._gpuScene.setVertexPoolEnabled( _state._settings._bVertexPool != SW_FALSE );
         _state._gpuScene.setMeshletCulling( _state._settings._bMeshletCulling != SW_FALSE );
         _state._gpuScene.upload( phase, engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshPoolMaxVertices );
@@ -582,7 +582,7 @@ namespace sw
         {
             FrameViewTarget& view = *_state._listView[viewIndex];
             if ( view._bRenderThisFrame == SW_TRUE )
-                applyViewTransparentOrder( phase, view );
+                _viewResources.applyViewTransparentOrder( phase, _state._gpuScene, view );
         }
 
         // 병렬 기록은 상수 버퍼 슬롯을 늘릴 수 없다 — 지금까지 한 프레임 최고 수위의 두 배를 기록 전에 붙여 둔다(직렬 기록은 모자라면 그 자리에서 는다).
@@ -621,25 +621,25 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Packet.submitGraph" ); // 안쪽 `RT.Graph.executeParallel` 과의 차이가 그래프 바깥의 기록 준비 · 제출이다
             bOk = _recorder.submitGraph( pDevice );
         }
-        _watchValues._occlusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
-        _watchValues._occlusionTwoPhase.store( _recorder.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
-        _watchValues._occlusionLatePhase.store( _recorder.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
-        _watchValues._meshletDraws.store( _recorder.getMeshletDrawCount() );
-        _watchValues._meshletShadowDraws.store( _recorder.getMeshletShadowDrawCount() );
+        _watchValues._occlusionTilesBuilt.store( _state.getMainView()._depthHistory._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
+        _watchValues._occlusionTwoPhase.store( _gpuCulling.isTwoPhaseOcclusionEnabled() ? 1u : 0u );
+        _watchValues._occlusionLatePhase.store( _gpuCulling.hasLatePhaseRun() ? 1u : 0u );
+        _watchValues._meshletDraws.store( _recorder.getDrawCounters().getMeshletDrawCount() );
+        _watchValues._meshletShadowDraws.store( _recorder.getDrawCounters().getMeshletShadowDrawCount() );
         _watchValues._virtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
         _watchValues._virtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
         _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
         const uint32 pendingCodePSOs = _psoManager.takePendingGlobalPSOCount() + static_cast<uint32>( _listPassPSOChange.size() ); // 코드 PSO 와 패스 PSO 도 만드는 중이다
-        _lastPendingPSOBatchCount    = _recorder.getPendingPSOBatchCount() + pendingCodePSOs;
-        _lastBuildingPSOBatchCount   = _recorder.getBuildingPSOBatchCount() + pendingCodePSOs;
-        _lastFailedBatchCount        = _recorder.getFailedBatchCount();
+        _lastPendingPSOBatchCount    = _recorder.getDrawCounters().getPendingPSOBatchCount() + pendingCodePSOs;
+        _lastBuildingPSOBatchCount   = _recorder.getDrawCounters().getBuildingPSOBatchCount() + pendingCodePSOs;
+        _lastFailedBatchCount        = _recorder.getDrawCounters().getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();
-        _watchValues._psoBaseFallbackBatches.store( _recorder.getBaseFallbackPSOBatchCount() );
-        _watchValues._psoBaseFallbackBatchesTotal.add( _recorder.getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatches.store( _recorder.getDrawCounters().getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatchesTotal.add( _recorder.getDrawCounters().getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
         if ( _state._host._pProfiler != nullptr )
@@ -1017,7 +1017,7 @@ namespace sw
     {
         // PSO · 레이아웃 · 패스 CB 가 여기서 사라진다. 그것을 가리키던 드로우 캐시도 같이 잊는다.
         // (새 디바이스의 핸들이 옛 값과 겹치면 캐시가 "그대로" 라고 속는다. 백엔드 교체 뒤 빈 화면의 원인이다.)
-        _state._frameContext.resetBindingCache();
+        _state._frameContext._bindingCache = FramePassContext::BindingCache{};
         // 모듈 요소의 메시(GPU 정점 버퍼)도 이 디바이스의 것이다 — 다음 프레임의 셋업이 다시 읽고 올린다.
         _extensionHost.releaseMeshes();
 
@@ -1039,8 +1039,7 @@ namespace sw
         // 뷰마다의 컬링 · 정렬 상수버퍼도 이 디바이스의 것이다(다음 프레임의 prepareExtraViews 가 다시 만든다).
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
-            releaseViewCullBuffers( *pView );
-            releaseViewTransparentOrder( *pView );
+            _viewResources.releaseViewDrawInputs( *pView );
         }
         // 그림자 타일의 컬링 상수버퍼도 마찬가지다(assignCullSlots 가 다시 만든다).
         _state._cullSlots.release( _pDevice );
@@ -1082,7 +1081,7 @@ namespace sw
             _psoManager.onShaderRecompiled( shaderPath );
         }
         // 그리기 캐시가 놓은 PSO 핸들을 쥐고 있을 수 있다 — 다음 그리기가 다시 건다.
-        _state._frameContext.resetBindingCache();
+        _state._frameContext._bindingCache = FramePassContext::BindingCache{};
         // 빠진 엔진 · 출력 · 파이프라인 컴퓨트 PSO 와 디퍼드 타일 변형을 채운다(있는 것은 건너뛴다). 머티리얼 변형 · 입자 · 모듈 프로그램은 다음 셋업이 지연 생성한다.
         if ( _bPassResourcesReady != SW_FALSE )
             createPassPSOs();
@@ -1257,8 +1256,8 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
-        // 주 시점은 늘 있다 — 컬링 상수 버퍼를 못 만들면 오류가 남고 GPU 컬링이 그 슬롯을 돌리지 않는다(`FramePassRecorder::isCullViewReady`).
-        (void)ensureViewCullBuffers( _state.getMainView() );
+        // 주 시점은 늘 있다 — 컬링 상수 버퍼를 못 만들면 오류가 남고 GPU 컬링이 그 슬롯을 돌리지 않는다(`FrameGPUCulling::isCullViewReady`).
+        (void)_viewResources.ensureViewCullBuffers( _state.getMainView() );
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             pView->_bSeenThisFrame = SW_FALSE;
@@ -1279,7 +1278,7 @@ namespace sw
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             if ( pView->_bSeenThisFrame == SW_FALSE )
-                releaseExtraView( *pView );
+                _viewResources.releaseView( *pView );
         }
         VectorUtil::removeIf( _state._listView, []( const unique_ptr<FrameViewTarget>& pView )
         { return pView->_bSeenThisFrame == SW_FALSE; } );
@@ -1310,7 +1309,7 @@ namespace sw
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             // 렌더 텍스처 뷰(CCTV · 백미러)는 캡처 패스다(언리얼 bHiddenInSceneCapture 자리). 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다.
-            const GPUInstance::Flag pass = pView->_outputType == RenderViewOutputType::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
+            const GPUInstance::Flag pass = pView->_output._type == RenderViewOutputType::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
             pView->_cullSlot             = slots.add( GPUCullSlotVisibility::makeView( pass, pView->_settings._renderLayerMask ) );
             pView->_shadowCullSlot       = slots.add( GPUCullSlotVisibility::makeShadow( shadowChannels ) );
         }
@@ -1356,7 +1355,7 @@ namespace sw
     {
         // 페이지는 컬링 뷰의 간접 인자로 그리고 조명 셰이더가 풀을 읽는다 — 하나라도 안 되면 끈다(캐스케이드만 쓴다).
         const bool bPoolUnreadable = _pDevice != nullptr && FrameVirtualShadow::isSupported( _pDevice->getBackendType() ) == false;
-        const bool bSupported      = _pDevice != nullptr && bPoolUnreadable == false && _recorder.getFramePassRecorder().usesGPUGeneratedCommands();
+        const bool bSupported      = _pDevice != nullptr && bPoolUnreadable == false && _gpuCulling.usesGPUGeneratedCommands();
         const bool bRequested      = _state._settings._bVirtualShadowMap != SW_FALSE;
         const bool bEnabled        = bSupported && bRequested;
         // GPU 컬링은 PSO 가 준비될 때까지 잠깐 꺼져 있을 수 있어 백엔드가 못 하는 것만 알린다.
@@ -1364,7 +1363,7 @@ namespace sw
             SW_LOG_WARNING_ONCE_ID( "FrameRenderer.VirtualShadowUnsupported", "gv_virtualShadowMap 을 켰지만 이 백엔드는 단계 텍스처 한도가 모자라 페이지 풀을 읽지 못합니다. 방향광 그림자는 캐스케이드만 그립니다" );
 
         // 지난 프레임 깊이의 타일 — 고운 레벨의 페이지를 보이는 곳으로 거른다. 입력이 사는 동안 잡는다.
-        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _recorder.getOcclusionSnapshot();
+        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _gpuCulling.getOcclusion().getSnapshot();
 
         VirtualShadowInput        input{};
         const VirtualShadowInput* pInput      = nullptr;
@@ -1406,72 +1405,51 @@ namespace sw
         return view;
     }
 
-    bool FrameRenderer::ensureViewCullBuffers( FrameViewTarget& view )
-    {
-        // 컬링 · 정렬 상수버퍼는 뷰마다 자기 것이다(나눠 쓰면 뒤 업로드가 앞 디스패치를 덮어쓴다). 그림자 패스의 컬링도 뷰마다 자기 슬롯 · 상수버퍼다
-        // (정렬은 그림자에 필요 없다 — 깊이만 쓴다).
-        const bool bCullCb       = view._cullInput._cullCb.isValid() || view._cullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
-        const bool bSortCb       = view._cullInput._sortCb.isValid() || view._cullInput._sortCb.create( _pDevice, sizeof( GPUSortParams ) );
-        const bool bShadowCullCb = view._shadowCullInput._cullCb.isValid() || view._shadowCullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
-        const bool bAllBuffers   = bCullCb && bSortCb && bShadowCullCb;
-        if ( bAllBuffers )
-            return true;
-        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.FailedCreateCullSort", "Failed to create the cull / sort constant buffers of view %# - it is not culled on the GPU (an extra view is not drawn)", view._viewID );
-        return false;
-    }
-
-    void FrameRenderer::releaseViewCullBuffers( FrameViewTarget& view )
-    {
-        view._cullInput._cullCb.release( _pDevice );
-        view._cullInput._sortCb.release( _pDevice );
-        view._shadowCullInput._cullCb.release( _pDevice );
-    }
-
     void FrameRenderer::prepareExtraView( const RHIUploadPhase& phase, FrameViewTarget& view, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState )
     {
         view._bSeenThisFrame = SW_TRUE;
         view._settings       = request._settings;
-        view._outputType     = request._outputType;
+        view._output._type   = request._outputType;
         view._captureSerial  = request._captureSerial;
         // 찍는 뷰는 앞 그림의 되읽기가 끝난 프레임에만 그린다. 되읽기는 풀을 다시 만들 수 있는 아래 준비보다 먼저 나아간다.
         const bool  bCaptureView = view._captureSerial != 0;
         const bool  bCaptureHeld = bCaptureView && _viewResources.getViewCapture().update( view, view._captureSerial ) == false;
         const uint8 bRender      = bCaptureHeld ? SW_FALSE : request._bRender;
         view.acceptDrawRequest( bRender );
-        view._bRenderThisFrame = bRender;
-        view._outputWidth      = request._outputWidth;
-        view._outputHeight     = request._outputHeight;
-        view._viewportTarget   = request._outputType == RenderViewOutputType::ViewportTarget ? request._viewportTarget : RHITextureHandle{ 0 };
-        if ( view._outputType == RenderViewOutputType::ViewportTarget && view._viewportTarget == nullptr )
+        view._bRenderThisFrame       = bRender;
+        view._output._width          = request._outputWidth;
+        view._output._height         = request._outputHeight;
+        view._output._viewportTarget = request._outputType == RenderViewOutputType::ViewportTarget ? request._viewportTarget : RHITextureHandle{ 0 };
+        if ( view._output._type == RenderViewOutputType::ViewportTarget && view._output._viewportTarget == nullptr )
             view._bRenderThisFrame = SW_FALSE;
 
         // 렌더 텍스처는 캐시에서 빌린다 — 머티리얼이 같은 경로로 읽는다. 크기는 텍스처의 실제 크기다(먼저 만든 쪽이 정했다).
-        const bool bRenderTexture       = view._outputType == RenderViewOutputType::RenderTexture;
-        const bool bBorrowRenderTexture = bRenderTexture && ( view._outputPath == request._renderTexture ) == false && engine::EngineScopeUtil::isEveryEngineSubsystemBound();
+        const bool bRenderTexture       = view._output._type == RenderViewOutputType::RenderTexture;
+        const bool bBorrowRenderTexture = bRenderTexture && ( view._output._path == request._renderTexture ) == false && engine::EngineScopeUtil::isEveryEngineSubsystemBound();
         if ( bBorrowRenderTexture )
         {
             TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             textures.getRenderTargetDeclarationSink().declareRenderTarget( request._renderTexture.view(), request._outputWidth, request._outputHeight, RenderTargetColorSpace::Linear ); // 선형 장면 값(FrameRecorder `g_DisplayOutput.z`)
             // 기다리지 않고 요청한다 — 0 채우기 전송은 진행 중인 프레임 뒤에 실행되므로(전송 계약 3) 이 스레드의 펌프가 끝낸다(`CanvasTextureReferences::prepareTargets` 와 같다).
             // 옛 경로의 핸들은 덮어쓰며 놓인다(캐시에 돌려준다).
-            view._outputLoad     = textures.request( request._renderTexture.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
-            view._pOutputTexture = nullptr;
-            view._outputPath     = request._renderTexture;
+            view._output._load     = textures.request( request._renderTexture.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
+            view._output._pTexture = nullptr;
+            view._output._path     = request._renderTexture;
         }
         if ( bRenderTexture )
         {
-            if ( view._pOutputTexture == nullptr && view._outputLoad.isReady() )
-                view._pOutputTexture = view._outputLoad.getOperation()->getTexture();
-            if ( view._pOutputTexture == nullptr || view._pOutputTexture->isRHIValid() == false )
+            if ( view._output._pTexture == nullptr && view._output._load.isReady() )
+                view._output._pTexture = view._output._load.getOperation()->getTexture();
+            if ( view._output._pTexture == nullptr || view._output._pTexture->isRHIValid() == false )
             {
                 view._bRenderThisFrame = SW_FALSE;
                 return;
             }
-            view._outputWidth  = view._pOutputTexture->getWidth();
-            view._outputHeight = view._pOutputTexture->getHeight();
+            view._output._width  = view._output._pTexture->getWidth();
+            view._output._height = view._output._pTexture->getHeight();
         }
 
-        if ( ensureViewCullBuffers( view ) == false )
+        if ( _viewResources.ensureViewCullBuffers( view ) == false )
         {
             view._bRenderThisFrame = SW_FALSE;
             return;
@@ -1493,9 +1471,9 @@ namespace sw
         view._shadowCullInput._position = request._position;
         // 정수 업스케일(화면 사각형 뷰)이면 사각형 픽셀 / 배율(내림)이다. 렌더 텍스처 · 호스트 타깃은 자기 크기에 그대로 그린다.
         const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
-        const uint32  zoom   = view._outputType == RenderViewOutputType::ScreenRect ? view._settings._upscaleZoom : 0u;
-        const uint32  width  = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._outputWidth ), scale, zoom );
-        const uint32  height = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._outputHeight ), scale, zoom );
+        const uint32  zoom   = view._output._type == RenderViewOutputType::ScreenRect ? view._settings._upscaleZoom : 0u;
+        const uint32  width  = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._output._width ), scale, zoom );
+        const uint32  height = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._output._height ), scale, zoom );
         (void)_viewResources.updateViewTransients( view, width, height, _state._transientAliasGeneration, false );
         view.updateViewRect( zoom > 0 ? 1.0f : view._settings._rectScale );
         // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 그리기(renderExtraView)가 아니라 여기서 정한다.
@@ -1510,7 +1488,7 @@ namespace sw
         const RenderGraphAliasPlan  ownedPlan{};
         const RenderGraphAliasPlan& aliasPlan = bCaptureView ? ownedPlan : _state._transientAliasPlan;
         (void)_viewResources.applyViewPassSelection( view, request._viewProj, extraState, aliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
-        _upscale.prepareUpscale( view, view._outputWidth, view._outputHeight );
+        _upscale.prepareUpscale( view, view._output._width, view._output._height );
         _postProcessMaterials.prepareView( phase, view );
         if ( bCaptureView )
             _viewResources.getViewCapture().markDrawn( view._captureSerial );
@@ -1521,12 +1499,12 @@ namespace sw
         const FrameViewTarget&  mainView = _state.getMainView();
         RenderConvergenceSample sample{};
         sample._stillFrameCount      = mainView._stillFrameCount;
-        sample._exposureErrorEv      = mainView._exposureErrorEv;
-        sample._exposureAdaptationEv = mainView._exposureAdaptationEv.value_or( 0.0f );
-        sample._bExposureAdaptation  = mainView._exposureAdaptationEv.has_value() ? SW_TRUE : SW_FALSE;
+        sample._exposureErrorEv      = mainView._exposure._errorEv;
+        sample._exposureAdaptationEv = mainView._exposure._adaptationEv.value_or( 0.0f );
+        sample._bExposureAdaptation  = mainView._exposure._adaptationEv.has_value() ? SW_TRUE : SW_FALSE;
         sample._giAccumulatedFrames  = _state._probeUpdater.getAccumulatedFrames();
         sample._giError              = _state._probeUpdater.getError();
-        sample._bAutoExposure        = mainView._autoExposureHistory.isWritten() ? SW_TRUE : SW_FALSE;
+        sample._bAutoExposure        = mainView._exposure._history.isWritten() ? SW_TRUE : SW_FALSE;
         sample._bRealtimeGI          = _state._probeUpdater.isActive() ? SW_TRUE : SW_FALSE;
         // 시간 누적은 기록 첨부(TAA · 볼륨 구름 · XML 이 더한 것)다. 쌓이는 뷰 모두의 카메라 정지 프레임 · 지터 위상을 기다린다. 갱신 주기를 낮춘 추가 뷰만 뺀다.
         // 주 시점은 늘 기다린다(건너뛴 프레임이 잇달아도 정지 프레임이 0 이라 기다리는 쪽이 맞다).
@@ -1564,9 +1542,8 @@ namespace sw
         releaseExtraViews();
         releaseTransientResources(); // 주 시점의 풀 · 기록, 렌더 타깃 목록, 캡처 — 다음 `ensureTransientResources` 가 다시 만든다
         FrameViewTarget& mainView = _state.getMainView();
-        releaseViewTransparentOrder( mainView );
-        releaseViewCullBuffers( mainView ); // 다음 프레임의 `prepareExtraViews` 가 다시 만든다
-        mainView.resetState();              // 커맨드 리스트도 여기서 놓는다. 풀은 위 `releaseTransientResources` 가 비웠다
+        _viewResources.releaseViewDrawInputs( mainView ); // 다음 프레임의 `prepareExtraViews` 가 다시 만든다
+        mainView.resetState();                            // 커맨드 리스트도 여기서 놓는다. 풀은 위 `releaseTransientResources` 가 비웠다
         // 지터 위상도 처음으로 — TAA 가 없는 주 시점은 원점을 옮기지 않으므로, 추가 뷰의 위상이 앞 단계에서 흐른 프레임 수를 따르지 않게 여기서 정한다.
         _state._temporalJitter.restart();
         _state._frameClock = RenderFrameClock{}; // 인스턴스 회전 · 모프의 위상도 앞 단계에서 그린 프레임 수를 따르지 않는다
@@ -1585,100 +1562,17 @@ namespace sw
     {
         if ( _pDevice == nullptr || _psoManager.hasOwnCache() == false )
             return;
-        (void)_psoManager.getCache().releaseMaterialPSOs( _pDevice ); // 놓은 수는 쓰지 않는다 — 빈 자리는 다음 셋업의 지연 생성이 채운다
-        _state._frameContext.resetBindingCache();                     // 그리기 캐시가 놓은 핸들을 쥐고 있을 수 있다
+        (void)_psoManager.getCache().releaseMaterialPSOs( _pDevice );          // 놓은 수는 쓰지 않는다 — 빈 자리는 다음 셋업의 지연 생성이 채운다
+        _state._frameContext._bindingCache = FramePassContext::BindingCache{}; // 그리기 캐시가 놓은 핸들을 쥐고 있을 수 있다
     }
 
     void FrameRenderer::releaseExtraViews()
     {
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
-            releaseExtraView( *_state._listView[viewIndex] );
+            _viewResources.releaseView( *_state._listView[viewIndex] );
         }
         _state._listView.resize( FrameRenderState::kFirstExtraViewIndex );
-    }
-
-    void FrameRenderer::releaseExtraView( FrameViewTarget& view )
-    {
-        _viewResources.releaseViewTransients( view );
-        releaseViewCullBuffers( view );
-        releaseViewTransparentOrder( view );
-        view._commandList.reset();
-        view._outputLoad.reset(); // 핸들이 쥔 참조를 놓는다(캐시에 돌려준다)
-        view._pOutputTexture = nullptr;
-        view._outputPath     = hashed_string{};
-    }
-
-    void FrameRenderer::applyViewTransparentOrder( const RHIUploadPhase& phase, FrameViewTarget& view )
-    {
-        view.clearTransparentOrder();
-        const GPUViewTransparentOrder* pOrder = _state._gpuScene.findViewTransparentOrder( view._viewID );
-        // 배치 순서와 입자 자리는 한 쌍이다 — 입자 자리(`_drawPosition`)는 그 순서 안의 번호라, 뷰의 순서에 주 시점의 자리를 섞으면 입자가 엉뚱한 배치 사이에 끼인다.
-        // 그래서 둘 다 이 뷰의 것을 쓰거나 둘 다 주 시점의 것을 쓴다. 빌더는 입자마다 자리를 싣는다(`computeViewTransparentOrders`) — 수가 다르면 계약 위반이다.
-        const bool bParticleSlotsComplete = pOrder != nullptr && pOrder->_listParticleSlot.size() == _state._gpuScene.getParticleBatches().size();
-        SW_ASSERT( pOrder == nullptr || bParticleSlotsComplete );
-        const bool bUsable = bParticleSlotsComplete && pOrder->_pListRank != nullptr &&
-                             pOrder->_listBatchOrder.size() == _state._gpuScene.getTransparentBatches().size() &&
-                             pOrder->_tailBase + pOrder->_pListRank->size() == _state._gpuScene.getInstanceOrderCount();
-        // 메시 투명이 없으면 입자 자리만 이 뷰의 것이다(배치 순서가 비어 짝이 될 것이 없다).
-        const bool bParticleOrderOnly  = bParticleSlotsComplete && pOrder->_listBatchOrder.empty() && _state._gpuScene.getTransparentBatches().empty();
-        const bool bParticleSlotsMatch = bUsable || bParticleOrderOnly;
-        if ( bParticleSlotsMatch )
-        {
-            view._listParticleSlot  = pOrder->_listParticleSlot;
-            view._bHasParticleOrder = SW_TRUE;
-        }
-        if ( bUsable == false )
-            return;
-        view._listTransparentBatchOrder = pOrder->_listBatchOrder;
-        view._transparentTailBase       = pOrder->_tailBase;
-        const uint32 tailCount          = static_cast<uint32>( pOrder->_pListRank->size() );
-        if ( _state._gpuScene.isIndirectCountGPUFilled() )
-        {
-            // GPU 정렬이 순번으로 되돌린다(instance_sort.hlsl). 표는 뷰마다 자기 것 — 나눠 쓰면 뒤 업로드가 앞 디스패치를 덮는다(정렬 CB 와 같은 함정).
-            if ( view._transparentRank.ensureCapacity( _pDevice, sizeof( uint32 ), tailCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
-                return;
-            // 못 올렸으면 이번 프레임은 순번 표 없이 그린다(다음 프레임이 다시 낸다).
-            if ( view._transparentRank.upload( phase, pOrder->_pListRank->data(), tailCount * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
-                view._bHasTransparentRank = SW_TRUE;
-            return;
-        }
-        // 컬링이 없는 백엔드는 인스턴스 슬롯 스트림이 곧 그리는 순서다. 앞(불투명)은 항등, 꼬리는 배치 안을 뷰 순서로 다시 놓는다 — 컬링이 돌면 GPU 정렬이 하는 일이라
-        // 여기(컬링 없음)에서만 CPU 로 한다(`GPUTransparentSorter::computeViewTailSlots`).
-        // 내용이 지난 프레임과 같으면 버퍼를 그대로 쓴다(뷰 카메라 · 투명 물체가 서 있으면 순서가 같다).
-        GPUTransparentSorter::computeViewTailSlots( vector_reference<const uint32>( *pOrder->_pListRank ), pOrder->_tailBase, _state._gpuScene.getTransparentBatches(), _listScratchTailSlot );
-        const uint32 instanceCount = pOrder->_tailBase + tailCount;
-        const bool   bSameContent  = view._instanceSlotStream.isValid() && view._listInstanceSlot.size() == instanceCount &&
-                                     Memory::compare( view._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) ) == 0;
-        if ( bSameContent == false )
-        {
-            // 수가 같으면 버퍼를 그대로 두고 내용만 덮는다 — 카메라가 도는 동안 뷰마다 · 프레임마다 버퍼를 새로 만들지 않는다.
-            const bool bSameSize = view._instanceSlotStream.isValid() && view._listInstanceSlot.size() == instanceCount;
-            view._listInstanceSlot.resize( instanceCount );
-            for ( uint32 slot = 0; slot < pOrder->_tailBase; ++slot )
-            {
-                view._listInstanceSlot[slot] = slot;
-            }
-            Memory::copy( view._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) );
-            // 덮어쓰기는 프레임 스트림의 순서가 앞 프레임의 읽기 뒤에 두고, 다시 만들 때의 옛 버퍼 반환은 디바이스가 미룬다(releaseHandle).
-            const uint32 sizeBytes = instanceCount * static_cast<uint32>( sizeof( uint32 ) );
-            const bool   bWritten  = bSameSize ? _pDevice->updateBufferRange( view._instanceSlotStream._buffer, view._listInstanceSlot.data(), sizeBytes, 0 ) == RHISubmitResult::Accepted
-                                               : view._instanceSlotStream.createVertex( *_pDevice, view._listInstanceSlot.data(), sizeBytes );
-            if ( bWritten == false )
-            {
-                view._listInstanceSlot.clear(); // 다음 프레임에 다시 만든다
-                return;
-            }
-        }
-        view._bUsesViewSlotStream = SW_TRUE;
-    }
-
-    void FrameRenderer::releaseViewTransparentOrder( FrameViewTarget& view )
-    {
-        view._transparentRank.release( _pDevice );
-        view._instanceSlotStream.release( _pDevice );
-        view._listInstanceSlot.clear();
-        view.clearTransparentOrder();
     }
 
     uint32 FrameRenderer::collectFrameViewModeMask() const

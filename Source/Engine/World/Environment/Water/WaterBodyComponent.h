@@ -17,7 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/World/Environment/EnvironmentMaterial.h"
+#include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 #include "Engine/World/Environment/Water/WaterWaveMath.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 
@@ -345,7 +345,7 @@ namespace sw
         hashed_string _bakedSection{};
 
         PROPERTY( NoSave )
-        EnvironmentMaterial _material;
+        CachedMaterialInstance _material;
         PROPERTY( NoSave )
         unique_ptr<MeshInstanceBatch> _batch;
         PrimitiveRegistry*            _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)

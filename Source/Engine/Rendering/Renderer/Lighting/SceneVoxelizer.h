@@ -21,8 +21,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/Lighting/SceneVoxelizeInput.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelizeInput.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -505,7 +505,7 @@
 // 12) 패스별 입력 행 · 식 상수 — 컴퓨트 하나와 그 C++ 기록자(또는 같은 값을 읽는 셰이더 둘)가 같아야 하는 수다. 두 쪽에 같은 이름 · 같은 값으로 따로 적던 것을 여기로 모았다
 //     (언리얼 ShaderParameterMacros · 유니티 ShaderVariables 의 공유 헤더 자리). 각 파일은 제 이름의 상수를 이 값으로 정의해 쓴다.
 // ------------------------------------------------------------------------------
-// GPU 컬링 단계(gpu_cull.hlsl g_CullPhase.x · C++ FrameRendererUtil::kCullPhase*) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
+// GPU 컬링 단계(gpu_cull.hlsl g_CullPhase.x · C++ FrameGPUCulling.cpp 의 kCullPhase*) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
 #define SW_CULL_PHASE_SINGLE 0u
 #define SW_CULL_PHASE_EARLY  1u
 #define SW_CULL_PHASE_LATE   2u
@@ -543,7 +543,7 @@
 // 이 비트가 서면 그 비율을 뷰의 구멍 원(PassCB g_CameraOcclusionHole) 안에서만 쓴다.
 #define SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK 0xFFFFu
 #define SW_INSTANCE_CAMERA_FADE_HOLE        0x10000u
-// 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FramePassRecorder::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
+// 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FrameGPUCulling::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
 // 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
 #define SW_OCCLUDED_ORDERS_COUNT_WORD   3u
 #define SW_OCCLUDED_ORDERS_HEADER_UINTS 4u
@@ -690,7 +690,7 @@
 #define SW_GOLDEN_ANGLE 2.39996323f
 // HZB 밉 수 상한, 깊이 한 축 2^16 px 까지 1 x 1 에 닿는다(hzb.hlsli HZB::computeMipOffset · C++ HZBLayout).
 #define SW_HZB_MAX_MIP_COUNT 16u
-// 메시렛 컬링의 단계(meshlet_cull.hlsl 루트 상수 _step · C++ FramePassRecorder::dispatchMeshletCull). 살아남은 그리기를 (칸, 메시렛) 차례를 지켜 앞으로 모은다.
+// 메시렛 컬링의 단계(meshlet_cull.hlsl 루트 상수 _step · C++ FrameGPUCulling::dispatchMeshletCull). 살아남은 그리기를 (칸, 메시렛) 차례를 지켜 앞으로 모은다.
 // 보임 마스크는 그리기 32 개마다 낱말 하나라 낱말 뒤에 낱말마다의 시작 자리가 붙는다(C++ GPUMeshletDrawJob::getArgsElementCount).
 #define SW_MESHLET_STEP_RESET   0u
 #define SW_MESHLET_STEP_CULL    1u

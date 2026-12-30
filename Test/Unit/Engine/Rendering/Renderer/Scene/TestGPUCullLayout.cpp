@@ -4,7 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -83,13 +83,13 @@ SW_TEST_CASE( GPUCullLayoutTest, CompactBlocksDoNotOverlap )
  */
 SW_TEST_CASE( GPUCullLayoutTest, CullParamsMatchShaderLayout )
 {
-    using Params = GPUCullParams;
+    using Params = shadermath::GPUCullParams;
     SW_EXPECT_EQUAL( 32u, static_cast<uint32>( offsetof( Params, _views ) ) );
-    SW_EXPECT_EQUAL( 256u, static_cast<uint32>( sizeof( GPUCullView ) ) );
-    SW_EXPECT_EQUAL( 32u + FrameRendererUtil::kMaxCullViewsPerDispatch * 256u, static_cast<uint32>( sizeof( Params ) ) );
-    SW_EXPECT_EQUAL( 208u, static_cast<uint32>( offsetof( GPUCullView, _hzbDepthBias ) ) );
-    SW_EXPECT_EQUAL( 224u, static_cast<uint32>( offsetof( GPUCullView, _bLODStateReset ) ) );
-    SW_EXPECT_EQUAL( 240u, static_cast<uint32>( offsetof( GPUCullView, _viewMask ) ) );
+    SW_EXPECT_EQUAL( 256u, static_cast<uint32>( sizeof( shadermath::GPUCullView ) ) );
+    SW_EXPECT_EQUAL( 32u + FrameGPUCulling::kMaxCullViewsPerDispatch * 256u, static_cast<uint32>( sizeof( Params ) ) );
+    SW_EXPECT_EQUAL( 208u, static_cast<uint32>( offsetof( shadermath::GPUCullView, _hzbDepthBias ) ) );
+    SW_EXPECT_EQUAL( 224u, static_cast<uint32>( offsetof( shadermath::GPUCullView, _bLODStateReset ) ) );
+    SW_EXPECT_EQUAL( 240u, static_cast<uint32>( offsetof( shadermath::GPUCullView, _viewMask ) ) );
     SW_EXPECT_TRUE( sizeof( Params ) <= size_t{ 16 } * 1024u ); // GL UBO 최소 상한(GL_MAX_UNIFORM_BLOCK_SIZE 16 KB) 안이어야 GL · GLES 가 표를 한 블록으로 받는다
 }
 

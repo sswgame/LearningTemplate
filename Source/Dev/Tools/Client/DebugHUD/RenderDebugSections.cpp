@@ -3,7 +3,7 @@
  * @brief 렌더링 런타임 디버그의 HUD 범주입니다. `occlusion`(가림 타일 · 가려진 프리미티브), `streaming`(텍스처 스트리밍: 요청 밉 대 올라온 밉 · 대기 · 메모리),
  *        `framedebug`(프레임 디버거 멈춤 지점), `cullviews`(컬링 시점마다 그린 수 · 빠진 수), `gpumemory`(GPU 자원이 차지한 메모리와 예산), `rendertargets`(렌더 타깃 목록),
  *        `materialchanges`(머티리얼을 바꾼 코드와 앞뒤 값). 게임 중에 에디터 렌더 디버거 창과 같은 값을 본다(유니티 Rendering Debugger 의 런타임 화면 자리).
- * @details 이미 있는 값에서 읽기만 한다: 가림 타일 CPU 사본(`FrameRenderer::getOcclusionSnapshot`), 프로파일러 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`),
+ * @details 이미 있는 값에서 읽기만 한다: 가림 타일 CPU 사본(`HZBOcclusion::getSnapshot`), 프로파일러 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`),
  *          `RenderDebugRegistrySubsystem`. 꺼진 섹션은 아무것도 읽지 않는다(HUD 계약).
  */
 #include "pch.h"
@@ -61,7 +61,7 @@ namespace sw
             static void writeOcclusion( DebugHUDSectionWriter& writer )
             {
                 const FrameRendererSubsystem* const           pRenderer = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
-                const shared_ptr<const OcclusionTileSnapshot> pSnapshot = pRenderer != nullptr ? pRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
+                const shared_ptr<const OcclusionTileSnapshot> pSnapshot = pRenderer != nullptr ? pRenderer->getFrameRenderer().getGPUCulling().getOcclusion().getSnapshot() : nullptr;
                 if ( pSnapshot == nullptr || pSnapshot->isValid() == false )
                 {
                     // 가림 판정이 꺼져 있거나(`-gv_occlusionCulling`) 컬링이 없는 백엔드다 — 사본이 없다.
