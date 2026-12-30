@@ -433,9 +433,33 @@ if(WIN32)
 		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PASS_REGULAR_EXPRESSION "<CaptureWindow> #[0-9]+: the window is not in front")
 endif()
 
-# 어느 항목도 띄우지 않는 시나리오 — 새 하위 폴더 · 새 이름 규칙을 만들고 등록을 잊으면 아무도 돌리지 않아 썩는다(여러 프로세스 시나리오가 그랬다). 모든 항목이 서는 구성
-# (Windows Release, 편집기 포함)에서 폴더 전체와 등록한 것을 견주어, 남은 것이 `ManualScenarios.json`(돌릴 수 없는 까닭)에 없으면 구성을 세운다. 낡은 줄(가리키는 시나리오가 없다)도 세운다.
+# 모든 항목이 서는 구성(Windows Release, 편집기 · 서버 포함) — 아래 두 검사(먼저 띄울 항목의 이름 · 띄우지 않는 시나리오)는 여기서만 견준다(다른 구성은 항목이 빠진다).
+set(is_every_item_configuration FALSE)
 if(WIN32 AND TARGET EditorModule AND TARGET Server AND CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT SW_ENABLE_SANITIZER)
+	set(is_every_item_configuration TRUE)
+endif()
+
+# 먼저 띄울 항목(선언 표 `_startFirst`) — 긴 체인이 맨 뒤에 남으면 그 하나가 혼자 돌며 전체 시간을 늘린다. 적은 차례대로 큰 `COST` 를 준다: `ctest -j` 는 같은 의존 깊이 안에서
+# COST 가 큰 것부터 띄우고, 구성이 준 COST 는 비용 기록(`Testing/Temporary/CTestCostData.txt`)의 평균보다 앞선다(기록은 COST 가 0 인 항목에만 읽힌다). 지난 실행에서 진 항목은
+# ctest 가 COST 와 무관하게 먼저 띄운다. 1000000 은 기록에 남는 초 단위 평균보다 늘 크게 하려는 바닥이다. ctest 는 이 값을 실행 시간과 평균해 기록에 남기므로
+# 표에서 뺀 항목은 그 빌드 폴더의 `CTestCostData.txt` 를 지울 때까지 앞에 남는다.
+sw_require_json_value(start_first_count "${scenario_chains_file}" LENGTH _startFirst)
+if(start_first_count GREATER 0)
+	math(EXPR start_first_last "${start_first_count} - 1")
+	foreach(start_first_index RANGE ${start_first_last})
+		sw_require_json_value(start_first_test "${scenario_chains_file}" _startFirst ${start_first_index})
+		if(TEST ${start_first_test})
+			math(EXPR start_first_cost "1000000 - ${start_first_index}")
+			set_tests_properties(${start_first_test} PROPERTIES COST ${start_first_cost})
+		elseif(is_every_item_configuration)
+			sw_log(Test FATAL_ERROR "Scenario: ${scenario_chains_file}: _startFirst '${start_first_test}' is not a ctest item - drop or fix the line")
+		endif()
+	endforeach()
+endif()
+
+# 어느 항목도 띄우지 않는 시나리오 — 새 하위 폴더 · 새 이름 규칙을 만들고 등록을 잊으면 아무도 돌리지 않아 썩는다(여러 프로세스 시나리오가 그랬다). 모든 항목이 서는 구성에서
+# 폴더 전체와 등록한 것을 견주어, 남은 것이 `ManualScenarios.json`(돌릴 수 없는 까닭)에 없으면 구성을 세운다. 낡은 줄(가리키는 시나리오가 없다)도 세운다.
+if(is_every_item_configuration)
 	set(list_all_scenario_glob "automation/engine/*.scenario.xml")
 	if(active_game_target)
 		list(TRANSFORM list_automation_dir APPEND "/*.scenario.xml" OUTPUT_VARIABLE list_game_scenario_glob)

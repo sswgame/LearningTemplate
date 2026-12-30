@@ -1,5 +1,5 @@
 {
-    "_comment": "시나리오 체인 구성의 선언(Content 기준 경로). 백엔드를 차례로 도는 체인의 소속은 시나리오 머리의 chain 속성이 정한다. _runLast 는 체인의 맨 뒤에 두는 시나리오다(모듈 리로드는 코드 이미지를 갈아 끼우므로 그 단계가 남긴 것이 다른 단계에 닿지 않게). _soak 는 긴 부하 실행(라벨 soak, `py -3 -m Scripts load-budget soak`)을 더 세울 부하 시나리오이고 _soakFrames 는 그 실행이 재는 프레임 수다(36000 = 게임 시간 10 분. 묶음 검증에는 없고 메모리 기울기 · 로그만 본다. 언리얼 Gauntlet 의 장시간 테스트 자리). _oneBackendSlots 는 백엔드 하나에서만 도는 몫(시나리오를 하나씩 나누는 체인 전체와, 게임 · 편집기 체인에서 돌아가며 하나에서 도는 시나리오를 뗀 항목 Scenario.<체인>.onebackend)이 함께 띄우는 자식 수이자 그 ctest 항목이 쥐는 슬롯 수다. 2 인 까닭: ctest 슬롯 8(Scripts/verify/Verify.json _ctestJobs)에서 모든 백엔드 몫(4) · 차례로 도는 체인(1)과 함께 들어가는 수다 — _ctestJobs 를 바꾸면 함께 본다(`Scripts.Preflight` 가 셋의 합을 견준다). 이 플랫폼의 검증 백엔드 수 이상이면 몫을 떼지 않는다. _overlap 은 혼자 도는 시나리오 항목(desktop/ · rhi_swap/) 가운데 RUN_SERIAL 을 걸지 않는 것이다 — 전경 · 커서 · OS 입력 · 빌드 트리 · 장치 제거 · 벽시계 판정에 닿지 않아 다른 항목과 겹쳐 돈다(상태 · 사용자 데이터 뿌리는 실행마다 따로다). 새 시나리오는 적지 않으면 혼자 돈다. 시나리오 이름 · 접두로 고르지 않는다. 가리키는 시나리오가 없거나 그 체인이 줍는 시나리오가 아니면 구성이 선다(Test/Integration/Scenario/CMakeLists.txt).",
+    "_comment": "시나리오 체인 구성의 선언(Content 기준 경로). 백엔드를 차례로 도는 체인의 소속은 시나리오 머리의 chain 속성이 정한다. _runLast 는 체인의 맨 뒤에 두는 시나리오다(모듈 리로드는 코드 이미지를 갈아 끼우므로 그 단계가 남긴 것이 다른 단계에 닿지 않게). _soak 는 긴 부하 실행(라벨 soak, `py -3 -m Scripts load-budget soak`)을 더 세울 부하 시나리오이고 _soakFrames 는 그 실행이 재는 프레임 수다(36000 = 게임 시간 10 분. 묶음 검증에는 없고 메모리 기울기 · 로그만 본다. 언리얼 Gauntlet 의 장시간 테스트 자리). _oneBackendSlots 는 백엔드 하나에서만 도는 몫(시나리오를 하나씩 나누는 체인 전체와, 게임 · 편집기 체인에서 돌아가며 하나에서 도는 시나리오를 뗀 항목 Scenario.<체인>.onebackend)이 함께 띄우는 자식 수이자 그 ctest 항목이 쥐는 슬롯 수다. 2 인 까닭: ctest 슬롯 8(Scripts/verify/Verify.json _ctestJobs)에서 모든 백엔드 몫(4) · 차례로 도는 체인(1)과 함께 들어가는 수다 — _ctestJobs 를 바꾸면 함께 본다(`Scripts.Preflight` 가 셋의 합을 견준다). 이 플랫폼의 검증 백엔드 수 이상이면 몫을 떼지 않는다. _overlap 은 혼자 도는 시나리오 항목(desktop/ · rhi_swap/) 가운데 RUN_SERIAL 을 걸지 않는 것이다 — 전경 · 커서 · OS 입력 · 빌드 트리 · 장치 제거 · 벽시계 판정에 닿지 않아 다른 항목과 겹쳐 돈다(상태 · 사용자 데이터 뿌리는 실행마다 따로다). 새 시나리오는 적지 않으면 혼자 돈다. 시나리오 이름 · 접두로 고르지 않는다. 가리키는 시나리오가 없거나 그 체인이 줍는 시나리오가 아니면 구성이 선다(Test/Integration/Scenario/CMakeLists.txt). _startFirst 만 ctest 항목 이름이다: `ctest -j` 가 먼저 띄울 긴 체인을 띄울 차례대로 적는다(오래 걸리는 것부터, 앞의 셋은 2 + 4 + 2 = 8 슬롯이라 함께 뜬다). 적지 않은 항목은 그 뒤에 ctest 의 비용 기록 순서로 돈다. 모든 항목이 서는 구성(Windows Release)에 없는 이름이면 구성이 선다.",
     "_runLast": [
         "dev/engine/automation/engine/editor/editor_module_reload.scenario.xml",
         "dev/editor/automation/engine/editor/game_module_reload.scenario.xml",
@@ -12,6 +12,14 @@
         "dev/game/automation/testbed/desktop/editor/shader_broken_first_load.scenario.xml",
         "dev/game/automation/testbed/desktop/editor/shader_reload.scenario.xml",
         "dev/game/automation/testbed/desktop/texture_quality.scenario.xml"
+    ],
+    "_startFirst": [
+        "Scenario.hub.onebackend",
+        "Scenario.hub",
+        "Scenario.editor.onebackend",
+        "Scenario.load_check",
+        "Scenario.editor.load_check",
+        "Scenario.editor"
     ],
     "_oneBackendSlots": 2,
     "_soakFrames": 36000,
