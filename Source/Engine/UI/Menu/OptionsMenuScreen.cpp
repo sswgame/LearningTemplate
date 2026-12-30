@@ -60,8 +60,8 @@ namespace sw
         , _listRow{}
         , _pSettings{ nullptr }
         , _promptScreen{ kInvalidUIScreenHandle }
-        , _settingsSubscription{}
         , _selectedTab{ 0 }
+        , _settingsSubscription{}
         , _seenGlyphRevision{ 0 }
         , _bRowsDirty{ SW_TRUE }
     {

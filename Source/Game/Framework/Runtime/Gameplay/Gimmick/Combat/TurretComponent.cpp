@@ -339,7 +339,7 @@ namespace sw
             const float3                    normal    = event._hit._normal;
             const uint32                    poolSize  = _pTable->_stepEffectPoolSize;
             manager.executeOrDeferPostTickOnScene( [pReaction, point, normal, poolSize]( GameObjectManager& sceneManager )
-            { sceneManager.getSubsystem<SurfaceReactionSubsystem>().play( *pReaction, SurfaceReactionSubsystem::PlayDesc{ point, normal, poolSize } ); } );
+            { sceneManager.getSubsystem<SurfaceReactionSubsystem>().play( *pReaction, SurfaceReactionSubsystem::PlayDesc{ point, normal, nullptr, poolSize } ); } );
         }
         if ( event._type != ProjectileEvent::Type::Hit )
             return 0;

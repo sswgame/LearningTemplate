@@ -12,13 +12,13 @@ namespace sw
 {
     LiveLinkFaceComponent::LiveLinkFaceComponent( GameObject& owner )
         : Component{ owner }
-        , _port{ kDefaultPort }
         , _layout{}
         , _source{}
         , _frame{}
         , _listReceive{}
         , _transport{}
         , _sender{}
+        , _port{ kDefaultPort }
         , _bLoopbackOnly{ SW_TRUE } // 배포 빌드가 모든 네트워크 카드에서 받지 않게 한다(언리얼 Live Link 도 원격 소스는 사용자가 켠다)
         , _bReportedError{ SW_FALSE }
         , _reserved{ 0 }

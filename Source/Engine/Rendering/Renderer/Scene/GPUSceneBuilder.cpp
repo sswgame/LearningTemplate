@@ -563,8 +563,8 @@ namespace sw
                         candidate._permutationHash,
                         candidate._bReverseCulling,
                         candidate._bStaticShadowCaster,
-                        getCandidateRenderQueue( candidate ),
                         candidate._material != nullptr ? candidate._material->getOpaqueDrawOrder() : OpaqueDrawOrder::Ordinary,
+                        getCandidateRenderQueue( candidate ),
                         pKeyMaterial != nullptr ? pKeyMaterial->getAssetIDHash() : 0u,
                         candidate._mesh != nullptr ? candidate._mesh->getSourceAssetHash() : 0u };
     }

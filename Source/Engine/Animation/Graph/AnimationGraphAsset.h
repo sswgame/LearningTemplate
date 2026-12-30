@@ -170,8 +170,7 @@ namespace sw
     /** @brief 애니메이션 그래프 노드입니다. */
     struct AnimationGraphNode
     {
-        string _name;    /**< 노드 이름. 클립을 묶는 열쇠입니다. */
-        uint32 _id{ 0 }; /**< 그래프 안에서 유일한 노드 id 입니다. 1 이상이어야 합니다. */
+        string _name; /**< 노드 이름. 클립을 묶는 열쇠입니다. */
         /** @brief 그래프 에디터에서의 노드 위치입니다. XML 키는 "x", "y" 그대로라 파일 형식은 바뀌지 않습니다. */
         float2 _position{ 40.0f, 40.0f };
         /**
@@ -183,6 +182,7 @@ namespace sw
         AnimationGraphBlendSpaceDef _blendSpace{};
         /** @brief 포즈 노드 상태의 데이터입니다(XML "pose_node", 선택). 블렌드 스페이스와 함께 적으면 로드 오류입니다. */
         AnimationGraphPoseNodeDef _poseNode{};
+        uint32                    _id{ 0 }; /**< 그래프 안에서 유일한 노드 id 입니다. 1 이상이어야 합니다. */
         /**
          * @brief 이 상태의 반복 방식입니다(XML "loopMode", 선택, `Once` · `Loop`). 값이 없으면 적지 않았다는 뜻입니다 — 직접 재생은 호출한 쪽이 정하고, "끝나면 다음"으로 들어오면 반복하지 않습니다.
          *        `PingPong` 은 애니메이션 커서가 못 하므로 로드 오류다.
@@ -239,10 +239,10 @@ namespace sw
         uint32 _fromNode{ 0 }; /**< 출발 노드 id 입니다. */
         PROPERTY( Name = "to", Required )
         uint32 _toNode{ 0 }; /**< 도착 노드 id 입니다. */
-        PROPERTY( Min = 0.0, Units = s )
-        optional<Duration> _blend{}; /**< 크로스페이드 길이입니다. 적지 않으면 비어 플레이어 기본값을 쓰고, 적은 0 은 바로 바꾼다. */
         PROPERTY( Name = "blend_mode" )
         AnimationBlendMode _blendMode{ AnimationBlendMode::Crossfade }; /**< 포즈를 잇는 방식입니다. */
+        PROPERTY( Min = 0.0, Units = s )
+        optional<Duration> _blend{}; /**< 크로스페이드 길이입니다. 적지 않으면 비어 플레이어 기본값을 쓰고, 적은 0 은 바로 바꾼다. */
         /** @brief inertialization 반감기입니다. "blend_mode" 가 "inertialization" 이면 반드시 0 보다 큰 값을 적어야 합니다(없으면 로드 오류). */
         PROPERTY( Min = 0.0, Units = s )
         Duration               _halfLife{};
@@ -292,7 +292,7 @@ namespace sw
         string _entryNode;
         string _baseID; /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
         /** @brief 이 에셋 종류입니다(등록은 `AnimationGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief 빈 그래프를 만듭니다. */
         AnimationGraphAsset() = default;

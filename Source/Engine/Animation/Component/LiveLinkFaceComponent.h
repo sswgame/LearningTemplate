@@ -48,8 +48,6 @@ namespace sw
     private:
         PROPERTY( Category = "Live Link Face", DisplayName = "Mapping", Tooltip = "Channel to expression mapping of this head (*.livelinkface.xml)" )
         AssetRef<LiveLinkFaceMapping> _mappingPath{};
-        PROPERTY( Category = "Live Link Face", DisplayName = "Port", Min = 0, Max = 65535, Tooltip = "UDP port the Live Link Face app sends to (0 lets the OS pick)" )
-        int32 _port;
         PROPERTY( Category = "Live Link Face", DisplayName = "Packet Timeout", Min = 0.0, Units = s, Tooltip = "Without packets for this long the live expressions return to 0 (0 keeps the last face)" )
         Duration _packetTimeout{ Duration::fromSeconds( 1 ) }; ///< 앱은 60 Hz 로 보낸다 — 1 초면 망이 흔들린 것이 아니라 끊긴 것이다
 
@@ -68,6 +66,8 @@ namespace sw
         PROPERTY( NoSave )
         NetAddress   _sender;           ///< 처음으로 유효한 패킷을 보낸 주소(이번 재생). 아직 없으면 포트 0
         Subscription _faceRegistration; ///< 얼굴에 건 입력의 구독(`onBeginPlay` 가 받고 `onEndPlay` 가 놓는다)
+        PROPERTY( Category = "Live Link Face", DisplayName = "Port", Min = 0, Max = 65535, Tooltip = "UDP port the Live Link Face app sends to (0 lets the OS pick)" )
+        int32 _port;
         PROPERTY( Category = "Live Link Face", DisplayName = "Loopback Only", Tooltip = "Accept packets from this machine only (local sender, tests)" )
         uint8 _bLoopbackOnly : 1;
         PROPERTY( NoSave )

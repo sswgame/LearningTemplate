@@ -373,7 +373,7 @@ namespace sw
         AABB                           _bounds;
         float3                         _searchExtent;
         float32                        _crowdDeltaTime; ///< 워커에 넘긴 군중 진행의 시간
-        uint64                         _routeReplanCount;
         uint8                          _bFromCooked : 1;
+        uint64                         _routeReplanCount;
     };
 } // namespace sw

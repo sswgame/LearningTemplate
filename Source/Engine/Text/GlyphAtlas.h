@@ -144,8 +144,8 @@ namespace sw
         vector<Page>     _listPage;
         GlyphAtlasLayout _layout;
         GlyphFieldType   _type;
+        uint64           _uploadSequence; ///< 마지막으로 낸 묶음 번호입니다(0 = 아직 없음).
         uint32           _generation;
-        uint64           _uploadSequence;       ///< 마지막으로 낸 묶음 번호입니다(0 = 아직 없음).
         atomic<bool>     _bFullUploadRequested; ///< 렌더러 거울이 묶음을 놓쳤다(`requestFullUpload`)
     };
 } // namespace sw

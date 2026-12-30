@@ -153,8 +153,8 @@ namespace sw
         struct Group
         {
             GPUMessageRecord _first;
-            uint64           _frame{ 0 };
             uint32           _count{ 0 };
+            uint64           _frame{ 0 };
         };
 
         /** @brief 도착한 사본을 읽어 `_listPending` 에 묶음을 더하고, 처음 보는 번호의 글 읽기를 워커에 맡깁니다. */

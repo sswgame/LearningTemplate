@@ -105,12 +105,12 @@ namespace sw
         vector<GameObjectHandle> _listRoleObject{}; ///< 시작한 세션의 역할(에셋 순서)마다 참가 오브젝트, 바인딩 없는 역할은 빈 핸들. 상태 코덱의 진행과 짝이다
 
         shared_ptr<const PairedAnimationDef> _def;
-        PROPERTY( NoSave )
-        uint32 _sessionID; ///< 마지막으로 시작한 세션 id(없으면 0)
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( NoSave )
         vector<uint8> _resumeSnapshotBytes; ///< 읽었지만 참가자가 준비되기를 기다리는 세션 진행. 그 동안 쓰기는 이것을 그대로 쓴다
+        PROPERTY( NoSave )
+        uint32 _sessionID; ///< 마지막으로 시작한 세션 id(없으면 0)
         PROPERTY( NoSave )
         AssetReloadWatch<PairedAnimationDef> _defReload; ///< 에셋을 받을 때의 `SharedAssetCache<PairedAnimationDef>::getReloadCount`. 달라지면 시작 전에 다시 받는다
         PROPERTY( NoSave )

@@ -129,7 +129,7 @@ namespace sw
 #undef SW_BUILTIN_MESH_NAME
         /** @brief 이 에셋 종류입니다(등록은 `MeshAssetFormat.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
+            AssetTypeDesc{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} }.withBuiltinNames( kArrBuiltinName );
 
         /** @brief 경로가 메시 에셋(`.mesh`)을 가리키는지 확인합니다. 내장 도형 이름("Cube" 등)은 해당하지 않습니다. */
         static bool isMeshAssetPath( string_view path );

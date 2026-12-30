@@ -294,7 +294,7 @@ namespace sw
     } // namespace
 
     /** @brief 매니페스트도 에셋 종류다. 쿠킹하지 않고 팩에 그대로 담는다. */
-    SW_ASSET_TYPE( ContentPackManifest, AssetTypeDesc{ "contentpack", ContentPackManifestInternal::kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( ContentPackManifestInternal::kArrAssetSuffix ) ), {}, 0, {} } );
+    SW_ASSET_TYPE( ContentPackManifest, AssetTypeDesc{ "contentpack", ContentPackManifestInternal::kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( ContentPackManifestInternal::kArrAssetSuffix ) ), 0, {}, {} } );
 
     string ContentPackManifest::makeAssetID( string_view packRoot )
     {

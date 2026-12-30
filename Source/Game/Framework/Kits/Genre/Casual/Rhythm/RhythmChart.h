@@ -123,7 +123,7 @@ namespace sw
             { ".chart.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RhythmChart.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "RhythmChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RhythmChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         RhythmChart();
 

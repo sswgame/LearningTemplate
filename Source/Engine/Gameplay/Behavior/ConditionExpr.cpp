@@ -29,8 +29,8 @@ namespace sw
             const ConditionNameResolver*        _pNames{ nullptr };
             vector<ConditionExpr::Instruction>* _pListInstruction{ nullptr }; ///< 짓는 식의 명령 배열
             vector<RegisteredParams>*           _pListArgs{ nullptr };        ///< 짓는 식의 호출 인자
-            uint32                              _registryGeneration{ 0 };     ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
             string                              _error{};
+            uint32                              _registryGeneration{ 0 }; ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
             uint32                              _depth{ 0 };
 
             static bool isNameChar( utf8 value )

@@ -29,8 +29,8 @@ namespace sw
         , _listBefore{}
         , _listAfter{}
         , _emitterCount{ 0 }
-        , _packedCounts{ 0 }
         , _bHasValue{ 0 }
+        , _packedCounts{ 0 }
     {
     }
 

@@ -284,8 +284,8 @@ namespace sw
         , _listMorphWeight{}
         , _pCrowdBucket{ nullptr }
         , _pVertexAnimationClip{ nullptr }
-        , _crowdMode{ AnimationCrowdMode::Own }
         , _drawnSkinSlot{ AnimationSkinAllocation::kNone }
+        , _crowdMode{ AnimationCrowdMode::Own }
         , _bFollowParentPose{ SW_FALSE }
         , _bVisibleHint{ SW_TRUE }
         , _bPoseDirty{ SW_TRUE }

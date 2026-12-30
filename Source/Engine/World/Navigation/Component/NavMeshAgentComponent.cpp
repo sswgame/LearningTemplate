@@ -66,11 +66,11 @@ namespace sw
         , _linkType{}
         , _listRoutePoint{}
         , _routeTarget{}
+        , _writtenTransformVersion{ 0 }
         , _pendingCrowdState{}
         , _crowdAgentID{ NavCrowdAgentID{} }
         , _pendingCrowdSlot{ NavCrowdAgentID{} }
         , _teleport{}
-        , _writtenTransformVersion{ 0 }
         , _routeRevision{ 0 }
         , _routeReplanCount{ 0 }
         , _moveStatus{ NavMoveStatus::Idle }

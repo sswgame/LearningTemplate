@@ -404,7 +404,7 @@ namespace sw
             PoolSlot& slot = _arrSlot[slotIndex];
             if ( slot._bUsed )
                 _mapSlot.erase( makeKey( slot._page._level, slot._page._pageX, slot._page._pageY ) );
-            slot = PoolSlot{ request, _frameIndex, true };
+            slot = PoolSlot{ request, true, _frameIndex };
             _mapSlot.emplace( key, slotIndex );
 
             const float32         pageSize = _arrLevel[request._level]._pageSize;

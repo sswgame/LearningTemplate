@@ -45,9 +45,9 @@ namespace sw
     {
         float4x4           _viewProj{};
         float3             _cameraPosition{};
+        SceneKey           _sceneKey{};
         RenderViewSettings _settings{};
         ViewportTarget     _target{};
-        SceneKey           _sceneKey{};
     };
 
     /**

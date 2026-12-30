@@ -34,11 +34,11 @@ namespace sw
 
     GroundSurfaceComponent::GroundSurfaceComponent( GameObject& owner )
         : Component{ owner }
+        , _bSampledThisFrame{ SW_FALSE }
+        , _reserved{ 0 }
         , _lastSample{}
         , _surfaceTypes{}
         , _groundType{}
-        , _bSampledThisFrame{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

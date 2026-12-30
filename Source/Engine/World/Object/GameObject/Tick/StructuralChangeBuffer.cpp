@@ -218,8 +218,8 @@ namespace sw
     }
 
     StructuralChangeBuffer::StructuralChangeBuffer()
-        : _bFrozen{ false }
-        , _freezeDepth{ 0 }
+        : _freezeDepth{ 0 }
+        , _bFrozen{ false }
         , _bDeferredHierarchyChange{ SW_FALSE }
         , _structuralQueue{}
         , _postTickQueue{}

@@ -92,6 +92,8 @@ namespace sw
         float3 _position{};
         /// @brief `_viewProj` 에서 뽑은 절두체 평면 여섯 개입니다(왼쪽, 오른쪽, 아래, 위, 근평면, 원평면이며 정규화되어 있습니다). 식은 `Frustum` 하나로, CPU 공간 질의(`BVHTree3D`)와 같습니다.
         Frustum _frustum{};
+        /// @brief `setViewProjection` 이 절두체를 뽑은 적이 있는지입니다.
+        uint8 _bHasFrustum{ SW_FALSE };
         /**
          * @brief 이 뷰 전용 컬링 상수 버퍼입니다.
          * @details 뷰마다 하나여야 한다. 하나를 나눠 쓰면 두 번째 업로드가 첫 번째 디스패치가 읽을
@@ -103,8 +105,6 @@ namespace sw
          * @details 컬링 상수 버퍼와 같은 이유로 뷰마다 하나다. 하나를 나눠 쓰면 모든 뷰가 마지막 뷰의 눈 위치로 정렬한다.
          */
         RHIConstantBuffer _sortCb;
-        /// @brief `setViewProjection` 이 절두체를 뽑은 적이 있는지입니다.
-        uint8 _bHasFrustum{ SW_FALSE };
 
         /** @brief 컬링을 돌릴 준비가 되었는지(상수 버퍼가 있는지) 반환합니다. */
         bool isReadyForCulling() const { return _cullCb.isValid(); }

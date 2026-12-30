@@ -226,11 +226,11 @@ namespace sw
         vector<hashed_string> _listPassPSOOwner;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
         MaterialPSOVariantManager _variants;
-        uint32                    _pendingGlobalRequestCount; ///< `takePendingGlobalPSOCount` 뒤로 `Pending` 을 돌려준 `requestGlobalPSO` 수
         /// @brief 화면에 내는 종류마다 PSO 를 만든 앞단입니다(소유자만). 백버퍼 포맷 · 모니터 능력이 바뀌면 이것으로 새 PSO 를 만든다(`createOutputPSOs`). 새 앞단으로 모두 만들었을 때만 바꿔 든다.
         unordered_map<hashed_string, PreparedGraphicsPSO> _mapOutputPrepared;
-        PassPSOEnvironment                                _environment;  ///< 소유한 저장소의 패스 PSO 를 지은 정책
-        const PassPSOEnvironment*                         _pEnvironment; ///< 쓰는 저장소의 정책 — 자기 것이거나 소유자의 것이다(`shareCache`)
+        uint32                                            _pendingGlobalRequestCount; ///< `takePendingGlobalPSOCount` 뒤로 `Pending` 을 돌려준 `requestGlobalPSO` 수
+        PassPSOEnvironment                                _environment;               ///< 소유한 저장소의 패스 PSO 를 지은 정책
+        const PassPSOEnvironment*                         _pEnvironment;              ///< 쓰는 저장소의 정책 — 자기 것이거나 소유자의 것이다(`shareCache`)
         Impl( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings )
             : _pDevice{ pDevice }
             , _pipeline{ pipeline }
@@ -240,8 +240,8 @@ namespace sw
             , _pCache{ &_cache }
             , _listPassPSOOwner{}
             , _variants{ pDevice, _pCache, pipeline, gpuScene, frameSettings, _listPassPSOOwner }
-            , _pendingGlobalRequestCount{ 0 }
             , _mapOutputPrepared{}
+            , _pendingGlobalRequestCount{ 0 }
             , _environment{}
             , _pEnvironment{ &_environment }
         {

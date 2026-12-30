@@ -25,8 +25,8 @@ namespace sw
         struct Change
         {
             uint32   _screen{ 0 };
-            WidgetID _widget{ kInvalidWidgetID };
             bool     _bGained{ false };
+            WidgetID _widget{ kInvalidWidgetID };
         };
 
         uint32   _screen{ 0 };
@@ -42,9 +42,9 @@ namespace sw
                 return 0;
             uint32 count = 0;
             if ( previous._widget != kInvalidWidgetID )
-                outArrChange[count++] = Change{ previous._screen, previous._widget, false };
+                outArrChange[count++] = Change{ previous._screen, false, previous._widget };
             if ( current._widget != kInvalidWidgetID )
-                outArrChange[count++] = Change{ current._screen, current._widget, true };
+                outArrChange[count++] = Change{ current._screen, true, current._widget };
             return count;
         }
     };

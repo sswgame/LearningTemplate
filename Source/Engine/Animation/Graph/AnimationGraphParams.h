@@ -85,9 +85,9 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         uint32 _id{ 0 };
         PROPERTY()
-        string _name{};
-        PROPERTY()
         float32 _x{ 40.0f };
+        PROPERTY()
+        string _name{};
         PROPERTY()
         float32 _y{ 40.0f };
         PROPERTY( Name = "sync_group" )

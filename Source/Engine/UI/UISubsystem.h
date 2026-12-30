@@ -397,6 +397,7 @@ namespace sw
         unique_ptr<TextLayoutEngine>  _textLayout;
         UIScaleSettings               _scaleSettings;
         UIViewport                    _viewport;
+        uint32                        _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
         AssetTagSet                   _screenTags;               ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
         float4                        _screenTagInput;           ///< `_screenTags` 를 가른 뷰포트 값(물리 너비 · UI 크기 · 창 배율). 같으면 태그를 다시 만들지 않는다(`_bScreenTagInputKnown`)
         UICanvasPaintState            _paintState;               ///< 그리기 목록과 띄운 그리기, 재사용 판정 상태입니다.
@@ -404,7 +405,6 @@ namespace sw
         const EngineDefaultAssets*    _pEngineDefaultAssets;     ///< 엔진 UI 문서 경로가 든 엔진 서비스의 표입니다(`initialize` 가 든다).
         string                        _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
         string                        _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
-        uint32                        _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
         uint32                        _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistry::getList().getGeneration()`).
         uint32                        _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
         uint32                        _glyphBindingRevision;     ///< 마지막으로 본 게임 · UI 입력 맵의 바인딩 번호 합입니다.

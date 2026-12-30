@@ -38,9 +38,9 @@ namespace sw
         , _pScreenStack{ nullptr }
         , _pCommandSource{ nullptr }
         , _handle{ kInvalidUIScreenHandle }
-        , _lastFocused{ kInvalidWidgetID }
         , _bClosing{ SW_FALSE }
         , _bCommandRefused{ SW_FALSE }
+        , _lastFocused{ kInvalidWidgetID }
     {
         _tree._pScreen = this;
         _tree.setRoot( std::move( root ) );

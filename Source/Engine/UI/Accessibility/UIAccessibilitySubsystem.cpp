@@ -18,9 +18,9 @@ namespace sw
         , _bridge{}
         , _beforeLayoutSubscription{}
         , _focusScreen{ kInvalidUIScreenHandle }
+        , _bSnapshotValid{ SW_FALSE }
         , _focusWidget{ kInvalidWidgetID }
         , _snapshot{ make_unique<UIAccessibilitySnapshot>() }
-        , _bSnapshotValid{ SW_FALSE }
     {
     }
 

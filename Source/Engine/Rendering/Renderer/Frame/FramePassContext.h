@@ -91,13 +91,19 @@ namespace sw
         RHIBufferSlice       _passCb{};                               ///< 이 패스의 PassCB 링 칸(덩어리 버퍼의 구간)
         RHIBufferSRVIndex    _passCbIndex{ kInvalidDescriptorIndex }; ///< 그 구간의 디스크립터 — 칸마다 달라 칸을 가르는 값이다
         /**
+         * @brief 이 패스가 어느 컬링 슬롯의 결과를 쓸지 정합니다. 뷰 번호 n 의 시점이 2n, 그림자가 2n + 1 입니다(`kCullSlotsPerView`).
+         * @details 그림자 패스만 그림자 슬롯을 쓰고, 나머지는 지금 그리는 뷰의 슬롯을 쓴다. 컬링 결과는 절두체에 종속되므로
+         *          뷰를 잘못 고르면 그림자 캐스터가 사라지거나 화면 밖 물체를 그린다.
+         */
+        uint32 _cullViewIndex{ 0 };
+        /**
          * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameRecorder::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
          * @details 패스 시작 때 프레임 시드에서 복사돼 와도 세대가 지난 뷰 · 프레임의 것이면 맞지 않아 다시 찾는다.
          */
         struct SharedCbMemo
         {
-            uint32            _generation{ 0 };
             uint64            _tableKey{ 0 }; ///< 표의 키(배치 해시, 리스트마다 따로 두는 백엔드는 리스트까지 섞은 값)
+            uint32            _generation{ 0 };
             RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
         };
         SharedCbMemo _viewCbMemo{};
@@ -114,8 +120,17 @@ namespace sw
         uint64            _lastCbLayoutHash{ 0 };        ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
         /// 마지막으로 올린 PassCB 바이트의 해시(`ShaderParameterBinder::hashPassConstantBuffer`). 버전이 바뀌어도 이 값이 같으면 칸을 새로 잡지 않는다
         uint64 _lastCbBytesHash{ 0 };
+        /// @brief bindForDraw 가 마지막으로 조회한 PSO 와 그 레이아웃입니다. 같은 PSO 로 연속해서 드로우할 때
+        ///        `RenderPSOCache::findLayout` 의 뮤텍스와 해시맵 조회를 건너뛰는 패스 로컬 캐시입니다(1항목).
+        RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
+        const ShaderBindingLayout* _pLastLayout{ nullptr };
+        uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)
+        /// 그 PSO 의 셰이더 블록 길이를 알고 `kSourceDwordEnd` 이상인지. 그런 셰이더는 원본 번호를 PassCB 가 아니라 루트(g_SwDrawSource)에서 읽는다(binding.hlsli 2 절)
+        uint8 _bLastLayoutReadsRootSource{ SW_FALSE };
         /// 마지막으로 올린 PassCB 에서 원본 번호 칸을 뺐는지. 칸을 뺀 링 슬롯은 원본을 루트에서 읽는 PSO 만 다시 쓴다
         uint8 _bLastCbSkippedSource{ SW_FALSE };
+        /// @brief 그림자 캐시가 정한 배치 거르기입니다. 그림자 패스의 타일 그리기만 바꾸고 바로 되돌린다 — 병렬 기록에서 패스마다 사본이라 다른 패스로 새지 않는다.
+        ShadowCasterFilter _shadowCasterFilter{ ShadowCasterFilter::All };
         /**
          * @brief 마지막으로 리소스를 실제로 바인딩한 PSO 입니다.
          * @details 슬롯 상태는 PSO 단위다. `setPipelineState` 는 이전 PSO 가 바인딩한 t/u 슬롯이 다음 PSO 로
@@ -126,30 +141,15 @@ namespace sw
          */
         RHIPipelineStateHandle _lastBindPSO{ 0 };
         RHIPipelineStateHandle _boundPSO{ 0 }; ///< 이 패스가 마지막으로 건 PSO(`setPipeline`) — 다른 PSO 를 걸면 슬롯이 비므로 `_lastBindPSO` 를 잊는다
-        /**
-         * @brief 이 패스가 어느 컬링 슬롯의 결과를 쓸지 정합니다. 뷰 번호 n 의 시점이 2n, 그림자가 2n + 1 입니다(`kCullSlotsPerView`).
-         * @details 그림자 패스만 그림자 슬롯을 쓰고, 나머지는 지금 그리는 뷰의 슬롯을 쓴다. 컬링 결과는 절두체에 종속되므로
-         *          뷰를 잘못 고르면 그림자 캐스터가 사라지거나 화면 밖 물체를 그린다.
-         */
-        uint32 _cullViewIndex{ 0 };
         /// @brief 지금 기록하는 패스의 종류입니다. `executePass` 가 정하며, 드로우 루프가 이 패스에서 그리지 않는 머티리얼의 배치를 거를 때 봅니다.
         hashed_string _passType{ hashed_string{} };
         /// @brief 지금 기록하는 파이프라인 패스의 서술입니다(`executePass` 가 정한다). 그 패스의 PSO(`FramePSOManager::getPassPSO`)를 찾는다. 파이프라인 패스 밖(모듈 확장 패스)이면 nullptr 이다.
         const RenderGraphPassDesc* _pPassDesc{ nullptr };
-        /// @brief 그림자 캐시가 정한 배치 거르기입니다. 그림자 패스의 타일 그리기만 바꾸고 바로 되돌린다 — 병렬 기록에서 패스마다 사본이라 다른 패스로 새지 않는다.
-        ShadowCasterFilter _shadowCasterFilter{ ShadowCasterFilter::All };
         /// @brief 지금 기록하는 패스의 파이프라인 이름입니다(진단 로그용 — bindless 인덱스 검사가 어느 패스인지 적는다). 패스 밖이면 비어 있습니다.
         hashed_string _passName;
         /// @brief 다음 그리기의 루트 상수 값입니다. 배치마다 다른 값(인스턴스 시작, 모프 풀, 정점 풀)은 배치 테이블(g_SwBatches)과 인스턴스 슬롯 스트림이 제공하므로
         ///        묶음 안에서 루트 상수를 다시 걸지 않습니다. 회전 수 · 타일 원소는 `bindForDraw` 가 그리기마다 덮는다.
         DrawRootConstants _drawRoot{};
-        /// @brief bindForDraw 가 마지막으로 조회한 PSO 와 그 레이아웃입니다. 같은 PSO 로 연속해서 드로우할 때
-        ///        `RenderPSOCache::findLayout` 의 뮤텍스와 해시맵 조회를 건너뛰는 패스 로컬 캐시입니다(1항목).
-        RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
-        const ShaderBindingLayout* _pLastLayout{ nullptr };
-        uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)
-        /// 그 PSO 의 셰이더 블록 길이를 알고 `kSourceDwordEnd` 이상인지. 그런 셰이더는 원본 번호를 PassCB 가 아니라 루트(g_SwDrawSource)에서 읽는다(binding.hlsli 2 절)
-        uint8 _bLastLayoutReadsRootSource{ SW_FALSE };
 
         /** @brief 렌더 패스를 엽니다. 패스를 열면 커맨드 리스트가 PSO 와 슬롯을 비우므로(`IRHICommandContext`) 바인딩 캐시도 잊습니다 — 패스 기록은 리스트를 직접 열지 않고 이것을 부른다. */
         void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo );

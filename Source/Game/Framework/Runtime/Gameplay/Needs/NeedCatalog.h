@@ -177,7 +177,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".needs.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "NeedCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "NeedCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         NeedCatalog();
 

@@ -42,8 +42,8 @@ namespace sw
         int32            _musicSegment{ constant::InvalidIndex::kInt32 }; ///< 음악 레이어의 구간이다(-1 = 음악 아님).
         int32            _musicLayer{ constant::InvalidIndex::kInt32 };   ///< 음악 레이어 번호다.
         float32          _musicGain{ 1.0f };                              ///< 파라미터로 페이드하는 레이어 게인이다.
-        uint64           _startFrame{ 0 };                                ///< 음악에서 소리가 시작할 음악 시계의 프레임이다. 클립이 늦게 와도 박을 지킨다.
         AudioVirtualMode _virtualMode{ AudioVirtualMode::Virtualize };
+        uint64           _startFrame{ 0 }; ///< 음악에서 소리가 시작할 음악 시계의 프레임이다. 클립이 늦게 와도 박을 지킨다.
         LoopMode         _loopMode{ LoopMode::Once };
         bool             _bInUse{ false };
         bool             _bWaitingForClip{ false };   ///< 클립 디코드를 기다린다

@@ -82,9 +82,9 @@ namespace sw
         hashed_string _space{};
         PROPERTY( Name = "point" )
         bool          _bHostPoint{ false };
+        RigTargetType _type{ RigTargetType::Bone };
         BoneTransform _offset{};
         TraceDef      _trace{}; ///< `RigTargetType::Trace` 의 광선(쏘는 본은 `_bone`). `_blendSpeed` 는 `Point` 도 쓴다
-        RigTargetType _type{ RigTargetType::Bone };
 
         /** @brief 다른 유닛 · 오브젝트를 따라가거나 호스트 점이라 호스트가 값을 넣어야 하는 대상인지 반환합니다. */
         bool isExternal() const { return _type == RigTargetType::Object || _type == RigTargetType::Point || _skeletalMesh.empty() == false; }

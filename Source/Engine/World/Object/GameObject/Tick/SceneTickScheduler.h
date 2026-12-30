@@ -38,8 +38,8 @@ namespace sw
         {
             SceneTransformHierarchy*  _pHierarchy{ nullptr };
             uint32                    _dispatchOrdinal{ 0 }; ///< `TickThreadState::_dispatchOrdinal`
+            uint8                     _group{ 0 };           ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
             TickFrameTime             _time{};
-            uint8                     _group{ 0 };      ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
             span<const TickFrameTime> _listClockTime{}; ///< 시계별 시간(`SceneTimeClocks::getFrameTimes`) — 컴포넌트는 소유 오브젝트의 시계를 읽는다
         };
 
@@ -111,7 +111,7 @@ namespace sw
         /** @brief 이번 프레임 · 이 씬의 디스패치 문맥입니다. */
         DispatchContext makeDispatch( uint32 dispatchOrdinal, uint8 group ) const
         {
-            return DispatchContext{ _pHierarchy, dispatchOrdinal, _frameTime, group, _listClockTime };
+            return DispatchContext{ _pHierarchy, dispatchOrdinal, group, _frameTime, _listClockTime };
         }
 
         /** @brief 레지스트리의 오브젝트를 그룹 순으로 틱합니다(그룹마다 모드 → 그 그룹의 선행 조건 스테이지). */

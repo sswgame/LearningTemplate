@@ -696,13 +696,13 @@ namespace sw
 
     RigidBodyBaseComponent::RigidBodyBaseComponent( GameObject& owner, const float32 defaultDamping )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
-        , _linearDamping{ defaultDamping }
-        , _angularDamping{ defaultDamping }
         , _bTrigger{ SW_FALSE }
         , _bContinuous{ SW_FALSE }
         , _bLockRotation{ SW_FALSE }
         , _bInterpolate{ SW_TRUE }
         , _bNotifyContactStay{ SW_FALSE }
+        , _linearDamping{ defaultDamping }
+        , _angularDamping{ defaultDamping }
     {
     }
 

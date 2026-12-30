@@ -303,8 +303,6 @@ namespace sw
         float3 computeOceanCenter( const float3& viewPosition ) const;
 
     private:
-        PROPERTY( Category = "Water", DisplayName = "Shape" )
-        WaterBodyShape _shape{ WaterBodyShape::Lake };
         PROPERTY( Required, Category = "Water", DisplayName = "Material", Tooltip = "Water surface material (water.material)" )
         AssetRef<Material> _materialPath;
         PROPERTY( Category = "Water", DisplayName = "Surface Type",
@@ -314,21 +312,21 @@ namespace sw
         float2 _size{ 64.0f, 64.0f };
         PROPERTY( Category = "Water", DisplayName = "Cell Size", Min = 0.1, Units = m, Tooltip = "Surface grid spacing (waves need vertices)" )
         float32 _cellSize{ 1.0f };
+        PROPERTY( Category = "Water", DisplayName = "River Width", Min = 0.1, Units = m )
+        float32 _riverWidth{ 6.0f };
         PROPERTY( Category = "Water", DisplayName = "River Points", Units = m, EditCondition = "!_bRiverPathDriven", Meta = "Shape=Points,ShapeAxes=World",
                   Tooltip = "River centerline relative to the owner; y is the surface height (a path adapter on the same object overwrites it)" )
         vector<float3> _listRiverPoint{};
-        PROPERTY( Category = "Water", DisplayName = "River Width", Min = 0.1, Units = m )
-        float32 _riverWidth{ 6.0f };
         PROPERTY( Category = "Waves", DisplayName = "Waves", Tooltip = "Up to four Gerstner waves" )
         vector<GerstnerWave> _listWave{};
+        PROPERTY( Category = "Flow", DisplayName = "Obstacles", Tooltip = "Pillars, rocks and walls the current goes around (the drawn ripples of a river follow too). A wall end outside the water is a bank: all water passes the other end" )
+        vector<WaterFlowObstacle> _listFlowObstacle{};
         PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies, boats and the drawn ripples drift with (rivers: along the path, first point to last)" )
         float32 _flowSpeed{ 0.0f };
         PROPERTY( Category = "Flow", DisplayName = "Rapid Speed Scale", Min = 1.0, Tooltip = "Flow speed multiplier where the river path drops at 45 degrees or more (rapids and waterfalls)" )
         float32 _rapidSpeedScale{ 3.0f };
         PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
         Radians _flowDirection{};
-        PROPERTY( Category = "Flow", DisplayName = "Obstacles", Tooltip = "Pillars, rocks and walls the current goes around (the drawn ripples of a river follow too). A wall end outside the water is a bank: all water passes the other end" )
-        vector<WaterFlowObstacle> _listFlowObstacle{};
         PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )
         SRGBColor _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f };
         PROPERTY( Category = "Shading", DisplayName = "Deep Color", Tooltip = "Alpha = opacity in deep water" )
@@ -345,12 +343,12 @@ namespace sw
         SRGBColor _fogColor{ 0.05f, 0.20f, 0.25f, 1.0f };
         PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
         float32 _fogDensity{ 0.15f };
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the surface" )
+        PrimitiveRenderFlags _renderFlags;
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Surface", Tooltip = "Surface mesh the cook baked for this water (written by the cook, empty in source scenes)" )
         AssetRef<MeshAssetFormat> _bakedSurface;
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section of this water in the baked surface mesh (written by the cook)" )
         hashed_string _bakedSection{};
-        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the surface" )
-        PrimitiveRenderFlags _renderFlags;
 
         PROPERTY( NoSave )
         EnvironmentMaterial _material;
@@ -375,6 +373,8 @@ namespace sw
         uint32 _shoreCircleCount{ 0 };
         PROPERTY( NoSave )
         SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findWaterAt` · `tryGetUnderwaterFog`, 등록 ~ 해제)
+        PROPERTY( Category = "Water", DisplayName = "Shape" )
+        WaterBodyShape _shape{ WaterBodyShape::Lake };
         PROPERTY( NoSave )
         atomic<bool> _bOriginDirty; ///< 오너가 움직여 수면 원점이 낡았다
         PROPERTY( NoSave )

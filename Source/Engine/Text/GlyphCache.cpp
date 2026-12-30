@@ -24,11 +24,11 @@ namespace sw
         , _listCompactPage{}
         , _listRetainKey{}
         , _retainBytes{}
-        , _retainFrameCount{ atlasLayout._retainFrameCount }
         , _rasterBudgetNanoseconds{ 0 }
         , _rasterBudget{}
         , _budgetFrameIndex{ constant::InvalidIndex::kUint64 }
         , _frameIndex{ 0 }
+        , _retainFrameCount{ atlasLayout._retainFrameCount }
         , _bCompactRequested{ SW_FALSE }
         , _bAtlasFullWarned{ SW_FALSE }
     {

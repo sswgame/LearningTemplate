@@ -60,14 +60,14 @@ namespace sw
 
         PROPERTY( Tooltip = "Which way the billboard quad faces" )
         VFXSpriteAlignment _alignment{ VFXSpriteAlignment::FaceCamera };
+        PROPERTY( Tooltip = "Cross-fade each flipbook frame into the next" )
+        bool _bSubImageBlend{ false };
         PROPERTY( Min = 0.0, Units = s, Tooltip = "VelocityStretch only: extra length along the velocity per metre per second of speed" )
         float32 _velocityStretch{ 0.0f };
         PROPERTY( Min = 1, Tooltip = "Flipbook columns in the texture (1 = no flipbook)" )
         uint32 _subImageColumns{ 1 };
         PROPERTY( Min = 1, Tooltip = "Flipbook rows in the texture (1 = no flipbook)" )
         uint32 _subImageRows{ 1 };
-        PROPERTY( Tooltip = "Cross-fade each flipbook frame into the next" )
-        bool _bSubImageBlend{ false };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Fade the particle out over this distance in front of the scene depth (0 = hard edge)" )
         float32 _softFadeDistance{ 0.0f };
 

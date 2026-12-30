@@ -63,20 +63,14 @@ namespace sw
     private:
         PROPERTY( Category = "Stamp", DisplayName = "Stamp", Tooltip = "Shape, size, depth, rim, fill speed and spin of the stamp" )
         SurfaceStampDef _stamp{};
-        PROPERTY( Category = "Stamp", DisplayName = "Mode", Tooltip = "Hold: one stamp follows the object. Trail: bands along the path" )
-        SurfaceStampMode _mode{ SurfaceStampMode::Hold };
         PROPERTY( Category = "Stamp", DisplayName = "Trail Step", Min = 0.01, Units = m, EditCondition = "_mode == Trail", Tooltip = "Distance moved before the next band is stamped" )
         float32 _trailStep{ 0.1f };
         PROPERTY( Category = "Stamp", DisplayName = "Trail Break", Min = 0.01, Units = m, EditCondition = "_mode == Trail",
                   Tooltip = "A single move longer than this is a teleport: the path is not joined across it" )
         float32 _trailBreak{ 2.0f };
+        PROPERTY( Category = "Stamp", DisplayName = "Mode", Tooltip = "Hold: one stamp follows the object. Trail: bands along the path" )
+        SurfaceStampMode _mode{ SurfaceStampMode::Hold };
 
-        PROPERTY( NoSave )
-        SurfaceStampHandle _held;
-        PROPERTY( NoSave )
-        float3 _lastPoint;
-        PROPERTY( NoSave )
-        SceneTeleportCursor _teleport;
         PROPERTY( NoSave )
         uint8 _bHasLastPoint : 1;
         PROPERTY( NoSave )
@@ -84,5 +78,11 @@ namespace sw
         PROPERTY( NoSave )
         uint8                  _bValidStamp : 1; ///< 그 검사를 지났다 — 틀린 도장은 오류를 한 번 남기고 찍지 않는다
         [[maybe_unused]] uint8 _reserved    : 5;
+        PROPERTY( NoSave )
+        SurfaceStampHandle _held;
+        PROPERTY( NoSave )
+        float3 _lastPoint;
+        PROPERTY( NoSave )
+        SceneTeleportCursor _teleport;
     };
 } // namespace sw

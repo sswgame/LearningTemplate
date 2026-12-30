@@ -205,12 +205,12 @@ namespace sw
         ThermalStatus _forcedThermalStatus;
         /** @brief 마지막으로 플랫폼에 물은 열 상태입니다(`pollThermalStatus`). */
         ThermalStatus _thermalStatus;
-        /** @brief 다음 열 상태 질의까지 남은 프레임입니다(0 이면 이번 프레임에 묻는다). */
-        uint32 _thermalQueryCountdown;
-        uint8  _bAutoRenderScaleActive : 1;
+        uint8         _bAutoRenderScaleActive : 1;
         /** @brief 활성 씬에 쓸 카메라가 없다는 오류를 이미 알렸는지입니다. 카메라가 생기면 다시 알릴 수 있게 내립니다. */
         uint8 _bMissingCameraReported : 1;
         uint8 _bOriginShifted         : 1; ///< 이번 프레임에 월드 원점이 옮겨졌다(추가 뷰도 컷이다)
+        /** @brief 다음 열 상태 질의까지 남은 프레임입니다(0 이면 이번 프레임에 묻는다). */
+        uint32 _thermalQueryCountdown;
         /** @brief 지난 프레임 주 시점 카메라입니다(0 = 없음). 컴포넌트 번호는 같은 엔진의 씬끼리 겹치지 않아 씬 전환도 다른 번호다. */
         uint64 _lastMainCameraID;
         /** @brief 지난 프레임 활성 씬의 월드 원점입니다. */

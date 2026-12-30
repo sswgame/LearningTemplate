@@ -305,12 +305,12 @@ namespace sw
             unordered_map<uint64, RenderBatchStats>                 _mapMesh;     ///< 키는 원본 에셋 id 해시
             unordered_map<hashed_string, RenderBatchStats>          _mapMaterial; ///< 키는 머티리얼 이름
             uint32                                                  _arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Count )]{};
+            uint32                                                  _shadowViewCount{ 0 };
             unordered_map<uint64, shared_ptr<const vector<string>>> _mapPSOBinding; ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
             vector<FrameDebugDrawEvent>                             _listEvent;
             optional<uint32>                                        _stopOrder; ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
             uint64                                                  _drawCount{ 0 };
             uint64                                                  _triangleCount{ 0 };
-            uint32                                                  _shadowViewCount{ 0 };
 
             /** @brief 앞 프레임의 기록을 비우고 이 프레임의 설정 · 패스 순서를 적습니다. */
             void begin( const FrameDebuggerSettings& settings, const vector<hashed_string>& listPassOrder );
@@ -344,8 +344,8 @@ namespace sw
         atomic<uint64> _bufferListSerial{ 0 };
         atomic<uint32> _bufferContentSerial{ 0 };
         atomic<uint32> _statsWantedFrames{ 0 };
-        atomic<uint8>  _bRecording{ SW_FALSE };
         atomic<uint64> _nanTexelCount{ 0 };
+        atomic<uint8>  _bRecording{ SW_FALSE };
         atomic<uint8>  _bNanCheckActive{ SW_FALSE };
         RequestFlag    _graphCaptureRequest;
         RequestFlag    _meshVertexCheckRequest;

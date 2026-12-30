@@ -117,6 +117,10 @@ namespace sw
         SurfaceEvent _event{ SurfaceEvent::Footstep };
         PROPERTY( Tooltip = "Only while the ground is wet (wetness at or above the table's _wetThreshold); put wet rows above dry ones" )
         bool _bWet{ false };
+        PROPERTY( Tooltip = "What the projectile does (ProjectileHit rows only); Default keeps the projectile's own bounce and pierce counts" )
+        SurfaceProjectileResult _result{ SurfaceProjectileResult::Default };
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Effect size" )
+        float32 _effectSize{ 0.1f };
         PROPERTY( Tooltip = "Tags the instigator must all have (projectile tags such as Ammo.Incendiary); empty matches any. Put tagged rows above untagged ones" )
         vector<TagID> _listRequiredTag;
         PROPERTY( Tooltip = "Audio event posted at the point (empty: silent). Event libraries belong to games, so games fill this through an override layer" )
@@ -125,8 +129,6 @@ namespace sw
         DataPath _effect;
         PROPERTY( ColorHDR, Tooltip = "Effect tint, HDR linear (rgb above 1 glows)" )
         float4 _effectColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "Effect size" )
-        float32 _effectSize{ 0.1f };
         PROPERTY( Tooltip = "Decal prefab (its primary component a Decal) stamped on the surface at the point - ProjectileHit and Impact rows only (empty: none)" )
         AssetRef<PrefabAsset> _decal;
         PROPERTY( Min = 0.01, Units = m, Tooltip = "Decal side" )
@@ -137,8 +139,6 @@ namespace sw
         float32 _feetWetness{ 0.0f };
         PROPERTY( Tooltip = "Ripple the foot, projectile or body raises on the water surface at the point - Footstep, ProjectileHit and Impact rows only (no depth: none)" )
         SurfaceRippleDef _ripple;
-        PROPERTY( Tooltip = "What the projectile does (ProjectileHit rows only); Default keeps the projectile's own bounce and pierce counts" )
-        SurfaceProjectileResult _result{ SurfaceProjectileResult::Default };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance the row applies; a failed roll falls through to the next row (ProjectileHit rows only)" )
         float32 _chance{ 1.0f };
         PROPERTY( Min = 0.0, Max = 90.0, Tooltip = "Smallest angle from the surface normal the row applies to (ProjectileHit rows only; skipping needs a high value)" )

@@ -44,8 +44,8 @@ namespace sw
             int32          _segment{ constant::InvalidIndex::kInt32 }; ///< 구간 번호다(스팅어는 `kStingerSegment`).
             int32          _layer{ constant::InvalidIndex::kInt32 };   ///< 레이어 번호다(-1 = 스팅어, 게인을 따라가지 않는다).
             float32        _gain{ 1.0f };                              ///< 시작 레이어 게인(선형)
-            Duration       _fadeIn{};
             LoopMode       _loopMode{ LoopMode::Once };
+            Duration       _fadeIn{};
         };
 
         /**

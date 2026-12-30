@@ -72,11 +72,11 @@ namespace sw
         const AnimationClip* _pClip{ nullptr };                         ///< 지금 재생하는 반복 클립 하나
         float32              _time{ 0.0f };                             ///< 유닛 자신의 클립 시간(초)이다. 변형 구간을 고르는 데 쓴다
         float32              _playRate{ 1.0f };                         ///< 재생 속도 배율(키의 일부)
-        uint8                _bAnchorRootMotion{ SW_FALSE };            ///< 루트 모션 본을 시작 위치에 고정하는지 나타낸다(키의 일부)
         const AnimationClip* _pNextClip{ nullptr };                     ///< 섞는 중이면 들어가는 반복 클립(아니면 nullptr)
         float32              _nextTime{ 0.0f };                         ///< 들어가는 클립의 유닛 시각(초)
         float32              _blendAlpha{ 0.0f };                       ///< 들어가는 클립의 섞임 가중치(0..1, 플레이어의 `getBlendAlpha`)
         Duration             _fade{};                                   ///< 섞기 길이(키의 일부 — 같이 시작한 유닛은 같은 가중치로 간다)
+        uint8                _bAnchorRootMotion{ SW_FALSE };            ///< 루트 모션 본을 시작 위치에 고정하는지 나타낸다(키의 일부)
         SkinningMethod       _skinningMethod{ SkinningMethod::Linear }; ///< 유닛의 스키닝 방식(키의 일부 — 묶음 팔레트를 그 방식으로 싣는다)
     };
 
@@ -91,10 +91,10 @@ namespace sw
 
         PROPERTY( Name = "variations_per_clip", Required, Min = 1 )
         uint32 _variationsPerClip{ 4 }; ///< 클립 하나를 몇 개의 위상으로 나눌지 정한다(많을수록 덜 똑같아 보이지만 묶음과 평가가 늘어난다)
-        PROPERTY( Name = "bucketKeep", Required, Min = 0.0, Units = s )
-        Duration _bucketKeep{ Duration::fromSeconds( 2 ) }; ///< 멤버가 없는 묶음을 이 시간(초)이 지난 뒤 지운다(상태가 오가며 메시를 다시 만들지 않게 하려는 것이다)
         PROPERTY( Name = "vertex_animation_frames_per_second", Required, Min = 0.001 )
         float32 _vertexAnimationFramesPerSecond{ 15.0f }; ///< VAT 를 베이크할 프레임 레이트
+        PROPERTY( Name = "bucketKeep", Required, Min = 0.0, Units = s )
+        Duration _bucketKeep{ Duration::fromSeconds( 2 ) }; ///< 멤버가 없는 묶음을 이 시간(초)이 지난 뒤 지운다(상태가 오가며 메시를 다시 만들지 않게 하려는 것이다)
 
         /** @brief 에셋 경로의 파일을 읽습니다(`ReflectedXMLFile::loadDesc` — LOD 표와 같은 리플렉션 읽기). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
@@ -113,10 +113,10 @@ namespace sw
         const AnimationClip* _pClip{ nullptr };
         float32              _playRate{ 1.0f };
         uint32               _variation{ 0 };
+        const AnimationClip* _pNextClip{ nullptr }; ///< 섞기 묶음이면 들어가는 클립(아니면 nullptr)
+        Duration             _fade{};               ///< 섞기 묶음의 섞기 길이
+        uint32               _blendStartFrame{ 0 }; ///< 섞기 묶음이 생긴 군중 프레임 — 같은 프레임에 같은 전이를 시작한 유닛만 같은 가중치다
         uint8                _bAnchorRootMotion{ SW_FALSE };
-        const AnimationClip* _pNextClip{ nullptr };                     ///< 섞기 묶음이면 들어가는 클립(아니면 nullptr)
-        Duration             _fade{};                                   ///< 섞기 묶음의 섞기 길이
-        uint32               _blendStartFrame{ 0 };                     ///< 섞기 묶음이 생긴 군중 프레임 — 같은 프레임에 같은 전이를 시작한 유닛만 같은 가중치다
         SkinningMethod       _skinningMethod{ SkinningMethod::Linear }; ///< 멤버의 스키닝 방식 — 팔레트를 이 방식으로 싣는다(방식이 다른 유닛은 다른 묶음)
 
         bool operator==( const AnimationCrowdBucketKey& other ) const { return isSameState( other ) && _variation == other._variation; }

@@ -89,8 +89,8 @@ namespace sw
     private:
         PhysicsSettings        _settings;
         PhysicsLayerMask       _groundQueryLayerMask; ///< `_settings` 에서 만든 값(`applySettings`)
-        vector<TraceLayerMask> _listTraceLayerMask;   ///< 위와 같다 — 트레이스 채널마다 하나
         uint8                  _bInitialized : 1;
+        vector<TraceLayerMask> _listTraceLayerMask; ///< `_settings` 에서 만든 값 — 트레이스 채널마다 하나
 
         SW_SUBSYSTEM_SLOT( PhysicsSubsystem, Required, GameVisible );
     };

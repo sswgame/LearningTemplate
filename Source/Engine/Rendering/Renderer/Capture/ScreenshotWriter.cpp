@@ -116,8 +116,8 @@ namespace sw
 
     ScreenshotWriter::ScreenshotWriter()
         : _bScenarioCaptureEnabled{ false }
-        , _request{}
         , _requestWaitFrames{ 0 }
+        , _request{}
         , _pInFlightWriteCount{ make_shared<atomic<uint32>>( 0u ) }
     {
     }

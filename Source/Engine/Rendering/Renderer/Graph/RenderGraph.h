@@ -376,8 +376,8 @@ namespace sw
             vector<RenderGraphResourceAccess> _listAccess;                      ///< 선언한 접근 전부 — 전이는 이것에서 추론한다
             vector<RenderGraphResourceAccess> _listExitAccess;                  ///< 이번 기록의 패스 안 전이(`RenderGraphPassContext::transition`)가 옮긴 접근, 옮긴 차례(같은 자원은 뒤의 것이 끝 접근)
             RenderGraphPassExecuteFunction    _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
-            RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
             uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
+            RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
             uint8                             _bOverlapsAsync{ 0 };             ///< 앞 그래프의 남은 비동기 결과를 선언 밖으로 읽지 않는다(`allowAsyncOverlap`)
         };
 

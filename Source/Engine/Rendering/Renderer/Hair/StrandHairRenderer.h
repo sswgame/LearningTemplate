@@ -110,8 +110,8 @@ namespace sw
         vector<Instance>           _listInstance;
         vector<DepthPSO>           _listDepthPSO;
         atomic<uint32>             _shadowDrawCount;
+        float32                    _previousTime;
         RHIPipelineStateHandle     _psoSource;
         uint64                     _psoDescHash;
-        float32                    _previousTime;
     };
 } // namespace sw

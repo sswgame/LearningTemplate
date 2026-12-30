@@ -124,6 +124,7 @@ namespace sw
         , _textLayout{}
         , _scaleSettings{}
         , _viewport{}
+        , _textRevision{ 0 }
         , _screenTags{}
         , _screenTagInput{}
         , _paintState{}
@@ -131,7 +132,6 @@ namespace sw
         , _pEngineDefaultAssets{ nullptr }
         , _optionsMenuDocument{}
         , _pauseMenuDocument{}
-        , _textRevision{ 0 }
         , _converterRevision{ 0 }
         , _glyphRevision{ 0 }
         , _glyphBindingRevision{ 0 }

@@ -1772,9 +1772,9 @@ namespace sw
         , _renderTargetHeight{ TextureCache::kDefaultRenderTargetSize }
         , _source{ source }
         , _residency{ TextureResidency::Full }
+        , _bHoldsReference{ SW_FALSE }
         , _failedSRV{ kInvalidDescriptorIndex }
         , _pFailedSRVDevice{ nullptr }
-        , _bHoldsReference{ SW_FALSE }
     {
     }
 

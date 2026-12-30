@@ -59,15 +59,15 @@ namespace sw
 
     NavMeshObstacleComponent::NavMeshObstacleComponent( GameObject& owner )
         : Component{ owner }
+        , _bCarved{ SW_FALSE }
+        , _bShapeDirty{ SW_FALSE }
+        , _reserved{ 0 }
+        , _carvedYaw{ 0.0f }
         , _volume{}
         , _pSeenScene{ nullptr }
         , _carvedBounds{}
         , _carvedPosition{}
-        , _carvedYaw{ 0.0f }
         , _seenTransformVersion{ 0 }
-        , _bCarved{ SW_FALSE }
-        , _bShapeDirty{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

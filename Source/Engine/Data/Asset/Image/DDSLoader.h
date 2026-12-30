@@ -25,8 +25,8 @@ namespace sw
         uint32       _mipCount{ 1 };
         uint32       _layerCount{ 1 }; ///< 배열 원소 × 큐브 면 — 바이트는 층마다 밉 사슬 하나씩이다
         uint32       _dxgiFormat{ 0 };
-        uint32       _dataOffset{ 0 }; ///< 파일 처음에서 픽셀이 시작하는 자리(매직 + 머리 + DX10 머리) — 밉 범위를 파일 구간으로 바꿀 때 쓴다(`Texture2D::makeMipLayout`)
         DDSFormatRow _formatRow{};     ///< 형식의 블록 크기(읽기가 쓰는 표의 줄)
+        uint32       _dataOffset{ 0 }; ///< 파일 처음에서 픽셀이 시작하는 자리(매직 + 머리 + DX10 머리) — 밉 범위를 파일 구간으로 바꿀 때 쓴다(`Texture2D::makeMipLayout`)
         uint8        _bIsBgra{ 0 };
         uint8        _bCompressed{ 0 };
         uint8        _bOpaqueAlpha{ 0 }; ///< 알파 마스크가 없는 RGBX 를 RGBA 형식으로 읽는다 — 읽은 픽셀의 알파를 255 로 채워야 한다

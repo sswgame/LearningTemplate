@@ -189,6 +189,7 @@ namespace sw
 
     TerrainComponent::TerrainComponent( GameObject& owner )
         : SceneComponent{ owner }
+        , _heightfieldGeneration{ 0 }
         , _heightfield{}
         , _listBaseHeight{}
         , _heightOverlay{}
@@ -200,7 +201,6 @@ namespace sw
         , _listStaleChunk{}
         , _material{}
         , _pPrimitiveRegistry{ nullptr }
-        , _heightfieldGeneration{ 0 }
         , _splatRevision{ 0 }
         , _bOriginDirty{ false }
         , _bHeightsWritten{ SW_FALSE }

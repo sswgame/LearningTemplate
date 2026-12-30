@@ -766,11 +766,13 @@ namespace sw
         PROPERTY()
         RenderPassExecution _execution{ RenderPassExecution::Graphics }; ///< GPU 에서 도는 방식입니다
         PROPERTY()
+        RenderPassViewCondition _viewCondition{ RenderPassViewCondition::Always };
+        PROPERTY()
+        RenderPassBlend _blend{ RenderPassBlend::None };
+        PROPERTY()
         RenderPassTraitFlag _flags{ RenderPassTraitFlag::None };
         PROPERTY()
         hashed_string _executor;
-        PROPERTY()
-        RenderPassViewCondition _viewCondition{ RenderPassViewCondition::Always };
         PROPERTY()
         hashed_string _defaultShader; ///< 엔진 기본 에셋(`EngineDefaultAssets`)의 셰이더 칸 이름입니다(`findDefaultShader`)
         PROPERTY()
@@ -778,38 +780,37 @@ namespace sw
         PROPERTY()
         optional<EngineConstant> _computeImplementationConstant{}; ///< 컴퓨트 구현이 루트 상수로 받는 효과 값입니다(`getComputeImplementationConstant`). 실행 종류가 `GraphicsOrCompute` 인 줄만, 꼭 적는다
         PROPERTY()
+        EngineTextureRole _defaultHistoryRole{ EngineTextureRole::Invalid };
+        PROPERTY()
+        uint32 _colorTargetCount{ 1 };
+        PROPERTY()
         string _passDefine;
         PROPERTY()
         string _requiredMaterialDefine; ///< 그리는 배치의 머티리얼 퍼뮤테이션에 있어야 하는 define 의 기본값입니다(`getDefaultMaterialFilter`)
         PROPERTY()
         string _excludedMaterialDefine; ///< 빼는 배치의 머티리얼 define 의 기본값입니다
         PROPERTY()
-        uint32 _colorTargetCount{ 1 };
-        PROPERTY()
         vector<RHIFormat> _listColorFormat; ///< 고정 컬러 포맷입니다. 적으면 컬러 RT 수는 이 길이다(포맷과 수를 따로 적지 않는다)
-        PROPERTY()
-        RenderPassBlend _blend{ RenderPassBlend::None };
         PROPERTY()
         vector<EngineTextureRole> _listRequiredInput; ///< 입력 계약의 필수 역할입니다(`HasInputContract` 와 함께 적는다)
         PROPERTY()
         vector<EngineTextureRole> _listOptionalInput; ///< 입력 계약의 선택 역할입니다
         PROPERTY()
-        EngineTextureRole _defaultHistoryRole{ EngineTextureRole::Invalid };
-        PROPERTY()
         hashed_string _depthPrimedSlot; ///< 깊이 프리패스 뒤에 이 종류 대신 그리는 내부 슬롯의 이름입니다(`getDepthPrimedSlot`). 슬롯의 줄은 로드가 만든다
         PROPERTY()
         vector<RenderPassEngineResource> _listEngineResource; ///< 쓰는 엔진 자원입니다(`usesEngineResource`)
+        PROPERTY()
+        vector<InstanceHighlightStyle> _listHighlightStyle; ///< 이 패스가 그리는 인스턴스 강조 방식입니다(`getHighlightStyleMask`)
+        PROPERTY()
+        vector<RenderPassRule> _listRule; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
         PROPERTY()
         RenderPassVisibility _requiredVisibleBatches{ RenderPassVisibility::None };
         PROPERTY()
         RenderPassCacheInputs _cacheInputs{ RenderPassCacheInputs::None };
         PROPERTY()
         RenderDiagnosticSwitch _diagnosticRequest{ RenderDiagnosticSwitch::None }; ///< 이 패스를 켜는 진단 정책의 스위치입니다(None 이면 진단 패스가 아니다)
-        PROPERTY()
-        vector<InstanceHighlightStyle> _listHighlightStyle; ///< 이 패스가 그리는 인스턴스 강조 방식입니다(`getHighlightStyleMask`)
-        PROPERTY()
-        vector<RenderPassRule> _listRule; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
 
+        uint8 _highlightStyleMask{ 0 };
         // 아래는 읽은 뒤 단계(`RenderPassTypeTable::postLoad`)가 위 칸에서 한 번 푼 값이다(직렬화 대상이 아니다). 프레임마다 도는 질의가 목록 · 글을 다시 훑지 않는다.
         RenderPassInputSignature      _inputContract{};
         MaterialPassFilter            _defaultMaterialFilter{};
@@ -819,7 +820,6 @@ namespace sw
         uint32                        _ruleMask{ 0 };
         hashed_string                 _targetSourceType{}; ///< 로드가 만든 대신 그리는 슬롯만 채운다(`getTargetSourceType`)
         uint32                        _index{ 0 };
-        uint8                         _highlightStyleMask{ 0 };
     };
 
     /** @struct ShaderStages @brief 패스 하나가 컴파일하는 셰이더 스테이지 전부입니다(`RenderPassTypeInfo::enumerateShaderStages`). */

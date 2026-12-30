@@ -213,14 +213,14 @@ namespace sw
         hashed_string _flinchClip{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Blend Back Seconds", Min = 0.0, Max = 3.0, Units = s )
         Duration _blendBack{ Duration::fromMilliseconds( 500 ) };
-        PROPERTY( Category = "Ragdoll", DisplayName = "Settle Speed", Min = 0.0, Tooltip = "Bodies slower than this count as resting", Units = "m/s" )
-        float32 _sleepSpeed{ 0.15f };
         PROPERTY( Category = "Ragdoll", DisplayName = "Settle Seconds", Min = 0.0, Units = s )
         Duration _sleep{ Duration::fromMilliseconds( 500 ) };
-        PROPERTY( Category = "Hit Reaction", DisplayName = "Reaction Seconds", Min = 0.0, Max = 3.0, Units = s )
-        Duration _hitReaction{ Duration::fromMilliseconds( 350 ) };
+        PROPERTY( Category = "Ragdoll", DisplayName = "Settle Speed", Min = 0.0, Tooltip = "Bodies slower than this count as resting", Units = "m/s" )
+        float32 _sleepSpeed{ 0.15f };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Reaction Weight", Min = 0.0, Max = 1.0, Tooltip = "Physics blend weight right after a hit" )
         float32 _hitReactionWeight{ 0.6f };
+        PROPERTY( Category = "Hit Reaction", DisplayName = "Reaction Seconds", Min = 0.0, Max = 3.0, Units = s )
+        Duration _hitReaction{ Duration::fromMilliseconds( 350 ) };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Flinch Seconds", Min = 0.0, Max = 3.0, Units = s )
         Duration _flinch{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Ragdoll", DisplayName = "Powered Max Torque", Min = 0.0, Units = "N*m",

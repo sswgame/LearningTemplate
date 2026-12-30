@@ -124,6 +124,7 @@ namespace sw
         SkyLightConstants _skyLight{};
         /** @brief 씬의 안개(`FogComponent`, 카메라가 물속이면 물속 안개로 덮은 값)입니다. `_bHasFog` 가 0 이면 값이 없고 안개 패스가 그리지 않는다. */
         FogSettings _fog{};
+        uint32      _scenePreviewCount{ 0 };
         /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLights`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
         vector<LocalFogVolumeDrawData> _listLocalFogVolume{};
         /** @brief 켜진 연막 구름의 구멍(`SmokeCloudComponent::getHoles`)입니다. 지역 안개 볼륨 원소 뒤에 붙여 올린다. */
@@ -159,21 +160,12 @@ namespace sw
          *          렌더 스레드는 씬 키(`_sceneKey`)마다 따로 둔 렌더러로 그립니다(`OffscreenSceneRenderers`). 미리보기 패킷 안의 이 목록은 항상 비어 있습니다.
          */
         vector<unique_ptr<RenderFramePacket>> _listScenePreview{};
-        uint32                                _scenePreviewCount{ 0 };
         /** @brief 일회성 차분 · 알림입니다. 렌더 스레드가 받는 즉시 통째로 옮긴다(`RenderFramePacketDeltas`). 미리보기 패킷의 것은 늘 비어 있다. */
         RenderFramePacketDeltas _deltas{};
         /** @brief 이 패킷을 그리는 렌더러를 고르는 씬 키입니다. 활성 씬(주 패킷), 미리보기 씬, 화면 밖 캡처(`OffscreenSceneRenderers::allocateCaptureSceneKey`) 가운데 하나입니다. */
-        SceneKey         _sceneKey{};
-        RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력의 오프스크린 RT(에디터 게임 뷰, 씬 뷰만 보일 때는 씬 뷰). 0 = 백버퍼 경로
-        /// @brief 그래프가 끝난 뒤 읽을 주 시점 첨부입니다(장면 캡처의 `readbackTransient`). 그 첨부의 마지막 쓰기를 버리지 않는다(언리얼 RDG `QueueTextureExtraction`). 비면 없다.
-        hashed_string _extractedAttachment{};
-        uint32        _viewportWidth{ 0 };  ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
-        uint32        _viewportHeight{ 0 }; ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
-        uint64        _frameIndex{ 0 };
+        SceneKey _sceneKey{};
         /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`FrameSkipSubsystem`). */
         FrameDrawMode _drawMode{ FrameDrawMode::Draw };
-        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`FrameSkipSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
-        uint64 _simulationOnlySerial{ 0 };
         /** @brief `_viewProj` · `_cameraPosition` 가 카메라에서 온 주 시점이면 1 입니다. 0 인 패킷은 그리지 않습니다(`FrameRenderer::executePacket` — 기본 카메라로 대신 그리지 않는다). `setMainView` 로만 켭니다. */
         uint8 _bHasViewProj : 1;
         uint8 _bValid       : 1;
@@ -186,6 +178,14 @@ namespace sw
         /** @brief 자동 렌더 배율이 켜져 GPU 프레임 시간(`GPUFrameTimer`)을 원하면 1 입니다. 렌더 스레드가 시계에 넘긴다(`FrameRenderer::executePacket`). */
         uint8                  _bWantsGPUFrameTime : 1;
         [[maybe_unused]] uint8 _reserved           : 2;
+        RHITextureHandle       _outputRenderTarget{ 0 }; ///< 주 출력의 오프스크린 RT(에디터 게임 뷰, 씬 뷰만 보일 때는 씬 뷰). 0 = 백버퍼 경로
+        /// @brief 그래프가 끝난 뒤 읽을 주 시점 첨부입니다(장면 캡처의 `readbackTransient`). 그 첨부의 마지막 쓰기를 버리지 않는다(언리얼 RDG `QueueTextureExtraction`). 비면 없다.
+        hashed_string _extractedAttachment{};
+        uint32        _viewportWidth{ 0 };  ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
+        uint32        _viewportHeight{ 0 }; ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
+        uint64        _frameIndex{ 0 };
+        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`FrameSkipSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
+        uint64 _simulationOnlySerial{ 0 };
 
         RenderFramePacket()
             : _bHasViewProj{ SW_FALSE }

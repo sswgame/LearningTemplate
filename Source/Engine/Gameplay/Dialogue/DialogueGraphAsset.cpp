@@ -369,16 +369,16 @@ namespace sw
         using Internal                                   = DialogueGraphAssetInternal;
         using Output                                     = DialogueNodeOutput;
         static constexpr DialogueOutputPin kArrNextPin[] = {
-            { kPinOffsetOut, "Next ->" }
+            { "Next ->", kPinOffsetOut }
         };
         static constexpr DialogueOutputPin kArrBranchPin[] = {
-            { kPinOffsetTrue,  "True ->", true,  true},
-            {kPinOffsetFalse, "False ->", true, false}
+            { "True ->",  kPinOffsetTrue, true,  true},
+            {"False ->", kPinOffsetFalse, true, false}
         };
         static constexpr DialogueOutputPin kArrTestimonyPin[] = {
-            {    kPinOffsetOut,    "Next ->"},
-            {  kPinOffsetPress,   "Press ->"},
-            {kPinOffsetPresent, "Present ->"}
+            {   "Next ->",     kPinOffsetOut},
+            {  "Press ->",   kPinOffsetPress},
+            {"Present ->", kPinOffsetPresent}
         };
         static constexpr auto kArrInfo = EnumArray<Output, DialogueOutputInfo>::makeKeyed( {
             {     Output::None,                                     { nullptr, {}, false, false }},

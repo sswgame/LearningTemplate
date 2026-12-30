@@ -58,8 +58,8 @@ namespace sw
         float3                    _point{};
         float3                    _normal{}; ///< 반응을 낸 표면에서 밖을 향하는 법선
         float32                   _speed{ 0.0f };
-        PhysicsBodyPairKey        _pair{};
         SurfaceReactionAction     _action{ SurfaceReactionAction::Play };
+        PhysicsBodyPairKey        _pair{};
     };
 
     /**
@@ -147,11 +147,11 @@ namespace sw
         {
             float3            _point{};
             float3            _normal{};                ///< 데칼을 세우는 면에서 밖을 향하는 법선
-            uint32            _effectPoolSize{ 0 };     ///< 표의 `_stepEffectPoolSize`
             const GameObject* _pClockSource{ nullptr }; ///< 소리 · 효과가 이 오브젝트의 시계(배속 · 정지)를 따른다. 없으면 월드의 시계다
+            uint32            _effectPoolSize{ 0 };     ///< 표의 `_stepEffectPoolSize`
             optional<float32> _footprintYaw{};          ///< 적으면 줄의 발자국 도장을 이 방향(라디안)으로 찍는다
-            bool              _bDecal{ true };          ///< 줄의 데칼을 세우는지
             optional<float3>  _decalPoint{};            ///< 데칼만 `_point` 가 아닌 면에 세울 때의 점(몸에 맞은 탄의 피는 몸 뒤의 면에 튄다)
+            bool              _bDecal{ true };          ///< 줄의 데칼을 세우는지
         };
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 접촉을 소리 · 효과 · 데칼로 바꾼다. 다음 틱 상태에 닿지 않는다.

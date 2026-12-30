@@ -30,10 +30,10 @@ namespace sw
         struct AccessibleNode
         {
             WidgetID         _widget{ kInvalidWidgetID }; ///< 위젯 토큰입니다(`WidgetID`).
-            uint32           _screen{ 0 };                ///< 위젯이 속한 화면 핸들입니다(`UIScreenHandle`, 0 은 화면 없음).
             optional<uint32> _parent{};                   ///< 가장 가까운 노드 조상의 목록 번호입니다(비어 있으면 접근성 루트 바로 아래).
             float4           _bounds{};                   ///< 화면 사각형입니다(x, y, 너비, 높이, UI 단위·뷰포트 원점 기준).
             AccessibleInfo   _info{};
+            uint32           _screen{ 0 }; ///< 위젯이 속한 화면 핸들입니다(`UIScreenHandle`, 0 은 화면 없음).
 
             // 아래 다섯 칸은 `UIAccessibilitySnapshot::appendNode` 가 채운다(읽는 쪽이 목록을 훑지 않고 이웃으로 바로 간다). 손으로 쓰지 않는다.
             optional<uint32> _firstChild{};       ///< 첫째 자식의 목록 번호입니다.

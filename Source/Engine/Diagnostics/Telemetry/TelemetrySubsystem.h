@@ -197,6 +197,7 @@ namespace sw
         TelemetrySchema                 _schema;
         OnceInit<TelemetryContext>      _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
         Stats _stats                    SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
+        uint32 _sequence                SW_GUARDED_BY( _mutex );
         FrameHistogram _frames          SW_GUARDED_BY( _mutex );
         ConsentSettingListener<bool>    _consentSettingListener;   ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
         Subscription                    _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
@@ -208,7 +209,6 @@ namespace sw
         float64 _sessionSeconds             SW_GUARDED_BY( _mutex ); ///< 실제 시간으로 센 세션 경과
         uint64 _lastSubmittedJob            SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
         RealCountdown _flushTimer           SW_GUARDED_BY( _mutex ); ///< 다음 flush 까지 남은 시간
-        uint32 _sequence                    SW_GUARDED_BY( _mutex );
         uint8                               _bInitialized    : 1 SW_GUARDED_BY( _mutex );
         uint8                               _bConsent        : 1 SW_GUARDED_BY( _mutex );
         uint8                               _bSessionSampled : 1 SW_GUARDED_BY( _mutex );

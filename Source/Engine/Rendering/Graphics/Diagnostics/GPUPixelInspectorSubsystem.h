@@ -56,12 +56,12 @@ namespace sw
     private:
         mutable mutex                  _mutex;
         GPUMessageSelection _selection SW_GUARDED_BY( _mutex ); ///< 한 벌로 읽고 쓴다. 칸마다 원자 값이면 (새 x, 옛 y) 조합이 읽힌다
-        string _pendingAttachment      SW_GUARDED_BY( _mutex ); ///< 읽을 첨부 이름(비면 모두)
         uint32 _pendingX               SW_GUARDED_BY( _mutex ){ 0 };
+        string _pendingAttachment      SW_GUARDED_BY( _mutex ); ///< 읽을 첨부 이름(비면 모두)
         uint32 _pendingY               SW_GUARDED_BY( _mutex ){ 0 };
         uint8 _bDumpPending            SW_GUARDED_BY( _mutex ){ SW_FALSE };
-        string _visualizedAttachment   SW_GUARDED_BY( _mutex );   ///< Present 원본을 바꾼 첨부 이름(비면 바꾸지 않음)
         atomic<uint8>                  _bVisualizing{ SW_FALSE }; ///< `_visualizedAttachment` 가 비지 않았는지 — 렌더 스레드가 잠금 없이 먼저 본다
+        string _visualizedAttachment   SW_GUARDED_BY( _mutex );   ///< Present 원본을 바꾼 첨부 이름(비면 바꾸지 않음)
 
         SW_SUBSYSTEM_SLOT( GPUPixelInspectorSubsystem, Optional, HostOnly );
     };

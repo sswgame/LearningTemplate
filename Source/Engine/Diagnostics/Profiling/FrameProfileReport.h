@@ -107,6 +107,8 @@ namespace sw
         PROPERTY()
         uint32 _scale{ 0 }; ///< 부하 시나리오의 규모(`-scenario-scale`). 부하 시나리오가 아니면 0
         PROPERTY()
+        bool _bMemoryBaseline{ false }; ///< 할당 추적이 창보다 먼저(`-memory-tracking`) 켜져 있었다. false 면 태그 값은 창 안에서 잡은 몫뿐이라 예산과 견줄 수 없다
+        PROPERTY()
         int64 _warmupFrames{ 0 };
         PROPERTY()
         int64 _frames{ 0 };
@@ -134,8 +136,6 @@ namespace sw
         int64 _allocationsPerFrameX10{ 0 };
         PROPERTY()
         int64 _allocationTracked{ 0 }; ///< 할당을 셌으면 1(0 인 할당 수가 "없음" 인지 "안 셈" 인지 가른다)
-        PROPERTY()
-        bool _bMemoryBaseline{ false }; ///< 할당 추적이 창보다 먼저(`-memory-tracking`) 켜져 있었다. false 면 태그 값은 창 안에서 잡은 몫뿐이라 예산과 견줄 수 없다
         PROPERTY()
         vector<FrameProfileMemoryTag> _listMemoryTag; ///< 모든 메모리 태그와 `GPU` 한 줄(할당을 세지 않았으면 빈다)
         PROPERTY()

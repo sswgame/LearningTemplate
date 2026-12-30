@@ -14,8 +14,8 @@ namespace sw
         : _listPage{}
         , _layout{ layout }
         , _type{ type }
-        , _generation{ 0 }
         , _uploadSequence{ 0 }
+        , _generation{ 0 }
         , _bFullUploadRequested{ false }
     {
         if ( layout.isValid() == false )

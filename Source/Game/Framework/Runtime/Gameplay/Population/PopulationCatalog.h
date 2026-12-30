@@ -123,7 +123,7 @@ namespace sw
             { ".population.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PopulationCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "PopulationCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "PopulationCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         const PopulationCatalogRootParams& getParams() const { return _params; }
         /** @brief 구역 @p zone 의 밀도 줄이 있으면 true 입니다. 겹친 구역 볼륨 가운데 인구가 아는 것을 고를 때 봅니다. */

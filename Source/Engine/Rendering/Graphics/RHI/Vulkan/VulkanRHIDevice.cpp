@@ -67,8 +67,8 @@ namespace sw
         , _physicalDevice{ nullptr }
         , _device{}
         , _graphicsQueue{ nullptr }
-        , _graphicsQueueFamilyIndex{ 0 }
         , _asyncComputeQueue{ nullptr }
+        , _graphicsQueueFamilyIndex{ 0 }
         , _swapChain{}
         , _objects{}
         , _oneShotMutex{}
@@ -76,7 +76,6 @@ namespace sw
         , _queueMutex{}
         , _liveCommandLists{}
         , _frameSubmitQueue{}
-        , _timestampPeriod{ 0.0f }
         , _activeFrameBuffer{ nullptr }
         , _timestampPool{}
         , _listCommandBuffer{}
@@ -89,6 +88,7 @@ namespace sw
         , _requestedExtent{}
         , _depthFormat{ 0 }
         , _surfaceLostCount{ 0 }
+        , _lastSubmittedEventMarker{}
         , _bEnableValidationLayers{ SW_FALSE }
         , _bMultiDrawIndirect{ SW_FALSE }
         , _bDrawIndirectCount{ SW_FALSE }
@@ -121,6 +121,7 @@ namespace sw
         , _pCmdBeginDebugLabel{ nullptr }
         , _pCmdEndDebugLabel{ nullptr }
         , _pSetDebugObjectName{ nullptr }
+        , _timestampPeriod{ 0.0f }
         , _pCmdDrawIndirectCount{ nullptr }
         , _pCmdDrawIndexedIndirectCount{ nullptr }
         , _gpuBuffers{ _frameFenceRing }
@@ -144,7 +145,6 @@ namespace sw
         , _transferMutex{}
         , _transferJobPool{}
         , _frameStreamContext{ nullptr }
-        , _lastSubmittedEventMarker{}
         , _submittedMarkerMutex{}
     {
     }

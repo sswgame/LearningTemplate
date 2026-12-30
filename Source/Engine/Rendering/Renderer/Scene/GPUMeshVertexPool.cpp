@@ -20,18 +20,18 @@
 namespace sw
 {
     GPUMeshVertexPool::GPUMeshVertexPool( MeshVertexFormat format )
-        : _format{ format }
-        , _spans{}
+        : _spans{}
         , _vertexBuffer{}
         , _indexBuffer{}
         , _listScratchBusy{}
         , _listScratchByte{}
         , _listScratchIndex{}
         , _listScratchIndexRegion{}
-        , _liveVertexCount{ 0 }
         , _listPendingCopy{}
         , _listRetiredBuffer{}
+        , _format{ format }
         , _uploadRetry{}
+        , _liveVertexCount{ 0 }
     {
     }
 

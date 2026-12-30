@@ -28,7 +28,7 @@ namespace sw::fixture
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".fixture.xml", AssetSuffixRole::Plain }
         };
-        static constexpr AssetTypeDesc kAssetType{ "FixtureAsset", kArrAssetSuffix, 1, {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FixtureAsset", kArrAssetSuffix, 1, 0, {}, {} };
     };
 
     /** @brief 값 하나 · 한 겹 시퀀스 · 데이터 경로 칸과 그 시퀀스가 모두 생성 목록에 든다. 경로가 아닌 글 칸 · 이름 칸은 들지 않는다. 쓰는 자리 칸은 셋째 열이 `write` 다. */

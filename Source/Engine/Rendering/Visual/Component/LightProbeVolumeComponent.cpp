@@ -52,11 +52,11 @@ namespace sw
         : SceneComponent{ owner }
         , _volume{ VolumeBox::make( float3{ 5.0f, 2.0f, 5.0f } ) }
         , _bRealtime{ SW_FALSE }
+        , _realtimeVoxelCellSize{ 0.0f }
         , _probeData{}
         , _pRealtimeVoxelScene{}
         , _realtimeVoxelVersion{}
         , _realtimeVoxelBounds{}
-        , _realtimeVoxelCellSize{ 0.0f }
     {
     }
 

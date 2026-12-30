@@ -131,13 +131,13 @@ namespace sw
         struct SubLevelDesc
         {
             string                               _name;
-            string                               _contentPath; ///< 셀 내용이 든 쿠킹본
-            SceneSettings                        _settings;    ///< 그 씬의 월드 설정(격자 · 반경 · 예산)
-            vector<SceneDocument::StreamingCell> _listCell;    ///< 문서 그대로의 셀(멤버 id 로 옮기는 것은 `Grid::beginSubLevel` 이 한다)
-            float3                               _placement{}; ///< 놓은 자리(절대)
+            string                               _contentPath;       ///< 셀 내용이 든 쿠킹본
+            SceneSettings                        _settings;          ///< 그 씬의 월드 설정(격자 · 반경 · 예산)
+            vector<SceneDocument::StreamingCell> _listCell;          ///< 문서 그대로의 셀(멤버 id 로 옮기는 것은 `Grid::beginSubLevel` 이 한다)
+            float3                               _placement{};       ///< 놓은 자리(절대)
+            float32                              _timeScale{ 1.0f }; ///< 따라잡기 배속
             uint64                               _anchorFileID{ 0 };
             uint64                               _anchorObjectID{ 0 };
-            float32                              _timeScale{ 1.0f }; ///< 따라잡기 배속
         };
         /** @brief 세이브에 싣는 조각 하나의 상태입니다(`Grid::captureSaveState` · `readSaveState`). 문서 내용 그대로인 조각은 싣지 않습니다. */
         struct SW_API SavedCell
@@ -170,8 +170,8 @@ namespace sw
         {
             StreamingCellCoord _cell{};
             vector<string>     _listDataLayer;
+            float32            _distance{ 0.0f }; ///< 가장 가까운 원점까지 조각 경계의 거리(m)
             Priority           _priority{ Priority::Lowest };
-            float32            _distance{ 0.0f };                      ///< 가장 가까운 원점까지 조각 경계의 거리(m)
             StreamingCellState _state{ StreamingCellState::Unloaded }; ///< Unloaded · Loading · Ready · Building 가운데 하나
         };
 
@@ -403,8 +403,8 @@ namespace sw
             CellState                             _state{ CellState::Unloaded };
             StreamingCellBounds                   _bounds{};                                       ///< 셀 사각형 + 내용 경계(절대) — 올리기 · 내리기를 이것으로 잰다
             uint32                                _slotIndex{ 0 };                                 ///< 자기 번호(`_listCell`)
-            uint32                                _activeIndex{ constant::InvalidIndex::kUint32 }; ///< `_listActive` 안 자리(없으면 무효 — `setSlotState` 만 쓴다)
             uint64                                _changeSerial{ 0 };                              ///< 마지막으로 오르거나 내려간 때의 `SceneStreamingSubsystem::_changeSerial`
+            uint32                                _activeIndex{ constant::InvalidIndex::kUint32 }; ///< `_listActive` 안 자리(없으면 무효 — `setSlotState` 만 쓴다)
             bool                                  _bContentHeld{ SW_FALSE };                       ///< `_listNode` 를 짓고 나서도 든다(메모리 문서의 셀 · 떠 둔 상태) — 아니면 지은 뒤 버리고 다시 올릴 때 다시 읽는다
             bool                                  _bFromDocument{ SW_FALSE };                      ///< 문서(쿠킹본)의 조각이다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각은 아니다
 
@@ -528,8 +528,8 @@ namespace sw
         // 하위 레벨의 격자만 채운다(`beginSubLevel`). 바탕 씬의 격자는 이름 · 앵커가 없고 자리가 0, 배속이 1 이다
         string  _name;
         float3  _placement; ///< 놓은 자리(절대)
+        float32 _timeScale; ///< 따라잡기 배속
         uint64  _memberAnchorFileID;
         uint64  _anchorObjectID;
-        float32 _timeScale; ///< 따라잡기 배속
     };
 } // namespace sw

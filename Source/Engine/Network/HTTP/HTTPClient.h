@@ -136,10 +136,10 @@ namespace sw
             SecretBuffer                                 _plainBytes{};  ///< TLS 가 푼 받은 바이트(토큰 응답). 파서 · 연결에 먹인 뒤 지운다
             SecretBuffer                                 _outBytes{};    ///< 보낼 바이트(HTTP/1.1 요청 하나 또는 HTTP/2 프레임 — 토큰이 든다). 전송이 다 받으면 지운다(`flushOutLocked`)
             string                                       _key{};         ///< 호스트:포트
-            NetAddress                                   _address{};     ///< 연결할 주소. 해석이 끝나면 채운다
             uint64                                       _sessionID{ 0 };
             uint64                                       _http1RequestID{ 0 }; ///< 이 연결로 보낸 HTTP/1.1 요청. 끝났거나 없으면 0
             size_t                                       _outOffset{ 0 };      ///< `_outBytes` 가운데 전송에 넘긴 앞부분
+            NetAddress                                   _address{};           ///< 연결할 주소. 해석이 끝나면 채운다
             SessionState                                 _state{ SessionState::Resolving };
             AsyncLoadState                               _resolveState{ AsyncLoadState::Pending };
             uint8                                        _bAccepting{ SW_TRUE };         ///< 새 요청을 받는가 — HTTP/1.1 연결 · 실패 · GOAWAY 뒤에는 꺼진다

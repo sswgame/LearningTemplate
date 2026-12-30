@@ -24,10 +24,10 @@ namespace sw
 
         PROPERTY( DisplayName = "Time", Min = 0.0, Units = s )
         float32 _time{ 0.0f };
-        PROPERTY( DisplayName = "Value", Tooltip = "Value in the target property's text form (0.5 · 0,12 · 1,0,0,1 · Collapsed)" )
-        string _value{};
         PROPERTY( DisplayName = "Curve", Tooltip = "Curve from the previous key to this key (Curve/BlendCurve — the camera and sequencer curves)" )
         BlendCurve _curve{ BlendCurve::EaseInOut };
+        PROPERTY( DisplayName = "Value", Tooltip = "Value in the target property's text form (0.5 · 0,12 · 1,0,0,1 · Collapsed)" )
+        string _value{};
     };
 
     /** @brief 곡선 위 사건이 보는 지나감의 방향입니다. */

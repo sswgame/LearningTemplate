@@ -28,9 +28,9 @@ namespace sw
 
         mutex                  _mutex;
         IRHIDevice* _pDevice   SW_GUARDED_BY( _mutex ); ///< `shutdown` 이 null 로 만든다 — 그 뒤의 콜백은 읽지 않는다
-        const uint32           _sizeBytes;
         RHIBufferHandle        _arrBuffer[kSlotCount] SW_GUARDED_BY( _mutex ){};
         uint64                 _arrTag[kSlotCount] SW_GUARDED_BY( _mutex ){};
+        const uint32           _sizeBytes;
         SlotState              _arrSlotState[kSlotCount] SW_GUARDED_BY( _mutex ){}; ///< 칸마다 `SlotState`(0 = Free)
         vector<uint8> _latest  SW_GUARDED_BY( _mutex ){};                           ///< 가장 최근에 도착한 내용
         vector<uint8> _scratch SW_GUARDED_BY( _mutex ){};                           ///< 읽는 그릇 — 성공하면 `_latest` 와 맞바꾼다

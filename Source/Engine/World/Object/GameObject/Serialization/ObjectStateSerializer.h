@@ -62,6 +62,18 @@ namespace sw
         /** @brief 있으면 다른 오브젝트의 런타임 id 를 이 테이블로 바꿔 적습니다(씬 파일 id). 없으면 런타임 id 를 그대로 적습니다(같은 실행의 스냅샷). */
         const ObjectSavedIDMap* _pMapSavedID{ nullptr };
         /**
+         * @brief 있으면 이 저장이 가리킨 다른 오브젝트의 런타임 id(0 제외)를 모두 더합니다. 쿠커가 셀을 넘는 참조를 찾는 데 씁니다(`SceneCooker`).
+         * @details 참조는 모두 `getSavedObjectID` 를 거치므로 여기서 모으면 부착 · 핸들 PROPERTY 를 타입마다 따로 훑지 않아도 된다.
+         */
+        vector<uint64>* _pOutListReferencedID{ nullptr };
+        /**
+         * @brief 0 이 아니면 이 런타임 id 의 오브젝트로의 부착을 적지 않습니다. 씬 인스턴스 앵커가 그 멤버 루트에 쓴다 — 앵커에 붙는 것은 인스턴스가 정하는 자리라 내부 씬의 상태에 없고, 덮어쓴 것으로 적으면 안 된다.
+         * @details `_bOmitExternalParent` 와 달리 다른 부착과 핸들은 그대로 적는다.
+         */
+        uint64 _omitAttachToObjectID{ 0 };
+        /** @brief 비어 있지 않으면 부착이 적는 부모 이름에서 이 앞머리를 뗍니다. 인스턴스 멤버의 이름은 앵커 이름이 붙은 것이라(`HouseLeft/Box`) 내부 씬의 상태(`Box`)와 비교하려면 떼어야 한다. */
+        string_view _attachOwnerNamePrefix{};
+        /**
          * @brief 다른 오브젝트를 가리키는 참조를 적지 않습니다. 프리팹이 씁니다(프리팹 루트에는 부모가 없고, 핸들 PROPERTY 는 비워서 적습니다).
          * @details 이 값이 없으면 자식 인스턴스로 프리팹을 만들 때 원래 부모의 이름이 프리팹에 들어가, 그 프리팹을 스폰할 때마다 그 이름의 오브젝트에
          *          붙는다. 핸들도 같다. 프리팹의 런타임 id 는 스폰한 실행에서 엉뚱한 오브젝트를 가리킨다.
@@ -74,18 +86,6 @@ namespace sw
         uint8 _bSkipValidation : 1;
         /** @brief 바이너리 상태를 배치 차례로(태그 없이) 씁니다(`SerializeContext::setSchemaLayout`). 쿠커만 켠다 — 쿠킹 키가 리플렉션 지문을 들어 배치가 바뀌면 다시 굽는다. */
         uint8 _bSchemaLayout : 1;
-        /**
-         * @brief 있으면 이 저장이 가리킨 다른 오브젝트의 런타임 id(0 제외)를 모두 더합니다. 쿠커가 셀을 넘는 참조를 찾는 데 씁니다(`SceneCooker`).
-         * @details 참조는 모두 `getSavedObjectID` 를 거치므로 여기서 모으면 부착 · 핸들 PROPERTY 를 타입마다 따로 훑지 않아도 된다.
-         */
-        vector<uint64>* _pOutListReferencedID{ nullptr };
-        /**
-         * @brief 0 이 아니면 이 런타임 id 의 오브젝트로의 부착을 적지 않습니다. 씬 인스턴스 앵커가 그 멤버 루트에 쓴다 — 앵커에 붙는 것은 인스턴스가 정하는 자리라 내부 씬의 상태에 없고, 덮어쓴 것으로 적으면 안 된다.
-         * @details `_bOmitExternalParent` 와 달리 다른 부착과 핸들은 그대로 적는다.
-         */
-        uint64 _omitAttachToObjectID{ 0 };
-        /** @brief 비어 있지 않으면 부착이 적는 부모 이름에서 이 앞머리를 뗍니다. 인스턴스 멤버의 이름은 앵커 이름이 붙은 것이라(`HouseLeft/Box`) 내부 씬의 상태(`Box`)와 비교하려면 떼어야 한다. */
-        string_view _attachOwnerNamePrefix{};
         /** @brief 목적 @p purpose 로 저장합니다. 참조는 런타임 id 그대로 적습니다(아래 필드로 바꾼다). */
         explicit ObjectSaveParams( SerializePurpose purpose )
             : _bOmitExternalParent{ SW_FALSE }, _bSkipValidation{ SW_FALSE }, _bSchemaLayout{ SW_FALSE }, _purpose{ purpose }
@@ -140,10 +140,10 @@ namespace sw
          * @details 상태는 내부 씬의 파일 id 로 적혀 있고 배치는 인스턴스마다 겹치지 않는 평평한 id 를 쓴다. XOR 라서 범위 밖(바깥 씬)의 대상도 같은 식으로 왕복한다(유니티 스트립 오브젝트의 fileID 도 XOR 이다 — 기억에 의존).
          */
         uint64 _savedIDScope{ 0 };
-        /** @brief false 이면 다른 오브젝트로의 부착을 읽지 않습니다. 프리팹은 루트에 부모가 없으므로 false 입니다. 오브젝트 안의 부착은 그대로 연결합니다. */
-        bool _bExternalParentAllowed{ true }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         /** @brief 상태가 온 파일(씬 경로 · 프리팹 이름)입니다. 읽기 · 연결의 오류와 경고에 적습니다. 메모리에 떠 둔 상태(되돌리기 · 복제 · 세이브)는 비워 둡니다. 읽는 동안만 살아 있으면 됩니다. */
         string_view _sourceName{};
+        /** @brief false 이면 다른 오브젝트로의 부착을 읽지 않습니다. 프리팹은 루트에 부모가 없으므로 false 입니다. 오브젝트 안의 부착은 그대로 연결합니다. */
+        bool _bExternalParentAllowed{ true }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         /**
          * @brief 읽기에 실패하면 오브젝트를 읽기 전 상태로 되돌립니다(기본). 되돌리기 로드만 끕니다.
          * @details 제자리 로드는 컴포넌트를 먼저 비우므로, 되돌리지 않으면 읽기가 실패할 때 빈 오브젝트가 남는다. 되돌리기, 복제, 프리팹

@@ -176,7 +176,7 @@ namespace sw
                         const float32  fieldOfView = 2.0f * MathUtil::atan2( tanHalf, 1.0f );
                         const float4x4 viewProj    = float4x4::makeLookAt( position, position + forward, up ) *
                                                      float4x4::makePerspectiveFieldOfView( fieldOfView, 1.0f, nearPlane, radius );
-                        outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._light._lightID, faceIndex ), entry._light._lightingChannels } );
+                        outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, entry._light._lightingChannels, LocalShadowAtlas::makeTileKey( entry._light._lightID, faceIndex ) } );
 
                         // 셰이딩은 아틀라스 자리를 접은 행렬로 투영한다 — 클립 공간 변환이라 원근 나눗셈 뒤에도 칸 안에 떨어진다.
                         outFrame._listTileElement.push_back( Internal::makeMatrixElement( viewProj * Internal::makeAtlasPlacement( cell, atlasResolution ) ) );
@@ -229,7 +229,7 @@ namespace sw
                 {
                     const bool bUsed                   = cascadeIndex < data._cascadeCount;
                     data._arrCascade[cascadeIndex]     = projection.computeCascadeShaderValue( bUsed ? cascadeIndex : shaderslot::kShadowCascadeMax );
-                    data._arrCascadeTile[cascadeIndex] = ShadowTileDraw{ bUsed ? projection.computeCascadeViewProj( cascadeIndex ) : float4x4{}, layout.getCascadeCell( cascadeIndex ), 0u, lightingChannels };
+                    data._arrCascadeTile[cascadeIndex] = ShadowTileDraw{ bUsed ? projection.computeCascadeViewProj( cascadeIndex ) : float4x4{}, layout.getCascadeCell( cascadeIndex ), lightingChannels, 0u };
                 }
                 data._bValid = SW_TRUE;
                 return data;

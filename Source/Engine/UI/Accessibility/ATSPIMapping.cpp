@@ -35,23 +35,23 @@ namespace sw
         struct ATSPIRoleRow
         {
             uint32         _role;       ///< `AtspiRole` 번호(atspi-constants.h)
-            const utf8*    _pName;      ///< `GetRoleName` 이 내는 글
             ATSPIInterface _interfaces; ///< Component 말고 더 노출하는 인터페이스(`ATSPIInterface` 비트)
+            const utf8*    _pName;      ///< `GetRoleName` 이 내는 글
         };
 
         constexpr auto kArrRoleRow = EnumArray<AccessibleRole, ATSPIRoleRow>::makeKeyed( {
-            {       AccessibleRole::None,        { 0, "invalid", ATSPIInterface::None }}, // ATSPI_ROLE_INVALID
-            {      AccessibleRole::Group,         { 39, "panel", ATSPIInterface::None }}, // PANEL
-            {       AccessibleRole::Text,         { 29, "label", ATSPIInterface::None }}, // LABEL
-            {      AccessibleRole::Image,         { 27, "image", ATSPIInterface::None }}, // IMAGE
-            {     AccessibleRole::Button, { 43, "push button", ATSPIInterface::Action }}, // PUSH_BUTTON
-            {   AccessibleRole::CheckBox,    { 7, "check box", ATSPIInterface::Action }}, // CHECK_BOX
-            {     AccessibleRole::Slider,       { 51, "slider", ATSPIInterface::Value }}, // SLIDER
-            {AccessibleRole::ProgressBar, { 42, "progress bar", ATSPIInterface::Value }}, // PROGRESS_BAR
-            {   AccessibleRole::ComboBox,   { 11, "combo box", ATSPIInterface::Action }}, // COMBO_BOX
-            { AccessibleRole::SpinButton, { 52, "spin button", ATSPIInterface::Action }}, // SPIN_BUTTON
-            {  AccessibleRole::TextInput,          { 61, "text", ATSPIInterface::None }}, // TEXT
-            {       AccessibleRole::List,          { 31, "list", ATSPIInterface::None }}, // LIST
+            {       AccessibleRole::None,        { 0, ATSPIInterface::None, "invalid" }}, // ATSPI_ROLE_INVALID
+            {      AccessibleRole::Group,         { 39, ATSPIInterface::None, "panel" }}, // PANEL
+            {       AccessibleRole::Text,         { 29, ATSPIInterface::None, "label" }}, // LABEL
+            {      AccessibleRole::Image,         { 27, ATSPIInterface::None, "image" }}, // IMAGE
+            {     AccessibleRole::Button, { 43, ATSPIInterface::Action, "push button" }}, // PUSH_BUTTON
+            {   AccessibleRole::CheckBox,    { 7, ATSPIInterface::Action, "check box" }}, // CHECK_BOX
+            {     AccessibleRole::Slider,       { 51, ATSPIInterface::Value, "slider" }}, // SLIDER
+            {AccessibleRole::ProgressBar, { 42, ATSPIInterface::Value, "progress bar" }}, // PROGRESS_BAR
+            {   AccessibleRole::ComboBox,   { 11, ATSPIInterface::Action, "combo box" }}, // COMBO_BOX
+            { AccessibleRole::SpinButton, { 52, ATSPIInterface::Action, "spin button" }}, // SPIN_BUTTON
+            {  AccessibleRole::TextInput,          { 61, ATSPIInterface::None, "text" }}, // TEXT
+            {       AccessibleRole::List,          { 31, ATSPIInterface::None, "list" }}, // LIST
         } );
     } // namespace
 

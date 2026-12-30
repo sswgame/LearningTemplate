@@ -185,7 +185,7 @@ namespace sw
             releaseSlot( device, slot );
             return false;
         }
-        outSlice._record = ConstantBufferSliceRecord{ slot, range, index };
+        outSlice._record = ConstantBufferSliceRecord{ slot, index, range };
         return true;
     }
 

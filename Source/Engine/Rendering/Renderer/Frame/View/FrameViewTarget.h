@@ -161,6 +161,7 @@ namespace sw
         Texture2D*                  _pOutputTexture{ nullptr }; ///< 준비된 렌더 텍스처(`_outputLoad` 가 쥐는 동안 유효). 만드는 중이면 nullptr — 그 뷰는 그리지 않는다
         RHITextureHandle            _viewportTarget{ 0 };       ///< 호스트 타깃 뷰의 출력(호스트가 소유한다)
         uint64                      _viewID{ 0 };
+        uint64                      _captureSerial{ 0 }; ///< 찍는 뷰의 그림 번호(`RenderViewRequest::_captureSerial`). 0 이면 보통 뷰다
         /// @brief 기록 첨부마다의 기록입니다(파이프라인의 `_history` 첨부 차례 — `FrameViewResources::syncAttachmentHistories` 가 맞춘다). TAA · 볼륨 구름도 여기 하나다.
         vector<FrameAttachmentHistory> _listAttachmentHistory;
         /**
@@ -168,20 +169,18 @@ namespace sw
          * @details 깊이 텍스처는 RW 텍스처가 될 수 없고 에뮬 백엔드의 컴퓨트는 샘플 텍스처를 못 읽어서, 프레임 처음에 풀스크린으로 옮겨 둔다.
          *          장면 깊이 첨부는 프레임 사이에 그대로 남아 있으므로 옮기는 때는 다음 프레임의 프레임 그래프다(복사본을 프레임 끝에 따로 만들지 않는다).
          */
-        RHITextureSlot _depthHistory;
-        float4x4       _depthHistoryViewProj{};           ///< 장면 깊이를 그린 프레임의 뷰-투영(그 프레임 끝에 적는다)
-        float3         _depthHistoryEye{};                ///< 그 프레임의 눈 위치
-        uint8          _bLastFrameDepthValid{ SW_FALSE }; ///< 장면 깊이 첨부에 이 뷰가 그린 깊이가 남아 있다(풀을 새로 만들면 내린다)
+        RHITextureSlot                            _depthHistory;
+        float4x4                                  _depthHistoryViewProj{}; ///< 장면 깊이를 그린 프레임의 뷰-투영(그 프레임 끝에 적는다)
+        float3                                    _depthHistoryEye{};      ///< 그 프레임의 눈 위치
+        RHIRejectedRequestCache<RHILogicalExtent> _hzbCreate;              ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
         /**
          * @brief HZB 피라미드 — 깊이 사본에서 지은 최소 · 최대 깊이 밉 사슬의 구조 버퍼(float2, SRV + UAV, 배치는 `HZBLayout`)입니다. 컬링의 가림 판정(t2)과 화면 공간 반사(t11)가 읽는다.
          * @details 깊이 히스토리와 수명이 같고 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`). 한 프레임에 여러 번 덮어 짓는다(`HZBOcclusion` 머리말) —
          *          `_hzbLayout` · `_hzbViewProj` 는 지금 버퍼의 것(지은 깊이 사각형 · 그 깊이를 그린 뷰-투영)이고, `_bHZBValid` 는 이번 프레임에 지어 읽을 수 있는지다.
          */
-        RHIStructuredBuffer                       _hzb;
-        HZBLayout                                 _hzbLayout{};
-        float4x4                                  _hzbViewProj{};
-        uint8                                     _bHZBValid{ SW_FALSE };
-        RHIRejectedRequestCache<RHILogicalExtent> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
+        RHIStructuredBuffer _hzb;
+        HZBLayout           _hzbLayout{};
+        float4x4            _hzbViewProj{};
         /**
          * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`HZBLayout::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). HZB 와 수명이 같다. `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.
@@ -189,20 +188,18 @@ namespace sw
         RHIStructuredBuffer _occlusionTiles;
         uint32              _occlusionColumns{ 0 };
         uint32              _occlusionRows{ 0 };
-        uint8               _bOcclusionTilesThisFrame{ SW_FALSE };
         /**
          * @brief 디퍼드 조명 타일 목록의 종류 하나 칸 수입니다 — 풀 크기(G버퍼 알베도)의 타일 수(`FrameViewResources::updateDeferredTileCapacity`).
          * @details 목록(종류 c 는 c × 이 값부터)과 종류마다의 간접 그리기 인자는 뷰 그래프가 만든다(`RenderGraph::createBuffer`). 네이티브 bindless · 간접 인자 능력이 없거나 조명 패스가 없으면 0 이고 조명은 풀스크린이다.
          */
         uint32              _deferredTileCapacity{ 0 };
+        uint32              _transparentTailBase{ 0 };  ///< 순번 테이블 0번의 인스턴스 번호
         RHIStructuredBuffer _transparentRank;           ///< 이 뷰의 투명 순번 테이블(정렬 디스패치 t2). GPU 정렬 백엔드에서 쓴다.
         vector<uint32>      _listTransparentBatchOrder; ///< 이번 프레임 이 뷰의 투명 배치 순서(비면 주 순서를 쓴다)
         /// @brief 이번 프레임 이 뷰의 입자 그리기 순서와 자리(`_listTransparentBatchOrder` 안의 자리)입니다. `_bHasParticleOrder` 가 0 이면 주 시점의 것을 쓴다.
         vector<GPUTransparentParticleSlot> _listParticleSlot;
-        uint8                              _bHasParticleOrder{ SW_FALSE }; ///< `_listParticleSlot` 이 이 뷰의 배치 순서와 짝인지
-        vector<uint32>                     _listInstanceSlot;              ///< 지금 `_instanceSlotStream` 에 들어 있는 내용(같으면 다시 만들지 않는다)
-        RHIGeometryBuffer                  _instanceSlotStream;            ///< 이 뷰의 인스턴스 슬롯 스트림(꼬리만 뷰 순서). 컬링이 없는 백엔드(DX11)에서 쓴다.
-        uint32                             _transparentTailBase{ 0 };      ///< 순번 테이블 0번의 인스턴스 번호
+        vector<uint32>                     _listInstanceSlot;   ///< 지금 `_instanceSlotStream` 에 들어 있는 내용(같으면 다시 만들지 않는다)
+        RHIGeometryBuffer                  _instanceSlotStream; ///< 이 뷰의 인스턴스 슬롯 스트림(꼬리만 뷰 순서). 컬링이 없는 백엔드(DX11)에서 쓴다.
         /**
          * @brief 이 뷰의 방향광 그림자(셰이더 상수 · 캐스케이드 타일 · 컬링 절두체)입니다. 주 시점은 프레임의 것, 추가 뷰는 자기 카메라에 맞춘 것이다.
          * @details 추가 뷰가 주 시점 볼륨을 쓰면 다른 곳을 보는 CCTV · 분할 화면은 그림자가 빠진다(언리얼의 뷰별 그림자 뷰).
@@ -251,8 +248,14 @@ namespace sw
         /// @brief 톤맵 앞 · 뒤 자리의 이어 읽기 사본입니다(그 자리에 머티리얼이 둘 이상일 때만 있다 — `FramePostProcessMaterials::prepareView`). 풀과 수명이 같다.
         RHITextureSlot _postProcessChainBeforeTonemap;
         RHITextureSlot _postProcessChainAfterTonemap;
+        /**
+         * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGB10A2)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
+         * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.
+         */
+        RHITextureSlot _upscaleIntermediate;
         /// @brief 파이프라인 패스(`RenderPipelineDesc::_listPass` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)가 정하고, 기록 때에야 아는 두 패스는 `applyRecordPassSelection` 이 더한다. 실행 입구(`FrameRecorder::executePass`)가 그대로 따른다.
         vector<uint8> _listPassDisabled;
+        vector<uint8> _listPassCacheValid;
         /// @brief 남은 출력을 다시 읽는 패스(`RenderPassTypeInfo::getCacheInputs`)가 마지막으로 구운 값(`SkyLUTInputs` · 뷰-투영)과, 파이프라인 패스마다 그 값으로 구운 출력이 첨부에 남았으면 1 인 표입니다.
         ///        풀을 새로 만들거나 패스가 한 프레임이라도 빠지면 그 칸이 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
         SkyLUTInputs _skyLUTInputs{};
@@ -262,18 +265,15 @@ namespace sw
         /// @brief 이번 프레임에 구울 열 묶음입니다. `CloudFarInputs::kColumnSliceCount` 면 통째로 굽는다.
         uint32 _cloudFarDrawSlice{ CloudFarInputs::kColumnSliceCount };
         /// @brief 다음에 구울 열 묶음(돌려 가며 굽는다)과, 값이 바뀐 뒤 아직 굽지 않은 묶음 수입니다.
-        uint32        _cloudFarSliceCursor{ 0 };
-        uint32        _cloudFarPendingSlices{ 0 };
-        vector<uint8> _listPassCacheValid;
-        /**
-         * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGB10A2)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
-         * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.
-         */
-        RHITextureSlot       _upscaleIntermediate;
-        uint64               _captureSerial{ 0 }; ///< 찍는 뷰의 그림 번호(`RenderViewRequest::_captureSerial`). 0 이면 보통 뷰다
+        uint32               _cloudFarSliceCursor{ 0 };
+        uint32               _cloudFarPendingSlices{ 0 };
         RenderViewOutputType _outputType{ RenderViewOutputType::ScreenRect };
         uint8                _bRenderThisFrame{ SW_FALSE };
         uint8                _bSeenThisFrame{ SW_FALSE };
+        uint8                _bLastFrameDepthValid{ SW_FALSE }; ///< 장면 깊이 첨부에 이 뷰가 그린 깊이가 남아 있다(풀을 새로 만들면 내린다)
+        uint8                _bHZBValid{ SW_FALSE };
+        uint8                _bOcclusionTilesThisFrame{ SW_FALSE };
+        uint8                _bHasParticleOrder{ SW_FALSE };   ///< `_listParticleSlot` 이 이 뷰의 배치 순서와 짝인지
         uint8                _bHasTransparentRank{ SW_FALSE }; ///< 이번 프레임에 `_transparentRank` 로 정렬한다.
         uint8                _bUsesViewSlotStream{ SW_FALSE }; ///< 이번 프레임에 `_instanceSlotStream` 으로 그린다.
         /**

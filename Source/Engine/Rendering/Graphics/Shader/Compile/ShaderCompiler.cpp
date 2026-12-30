@@ -723,10 +723,10 @@ namespace sw
                     , _listWinner{}
                     , _listFollower{}
                     , _listCompileOrder{}
+                    , _recordScope{ recordScope }
                     , _listResult{}
                     , _mapWinner{}
                     , _mutex{}
-                    , _recordScope{ recordScope }
                 {
                     const size_t requestCount = end - begin;
                     _listSetup.resize( requestCount );
@@ -987,10 +987,10 @@ namespace sw
                 vector<Follower>                                            _listFollower;     ///< 같은 글의 나머지 요청
                 vector<uint32>                                              _listCompileOrder; ///< `_listWinner` 자리를 긴 글부터 세운 차례
                 atomic<uint32>                                              _nextCompile{ 0 }; ///< 다음에 컴파일할 `_listCompileOrder` 자리
-                vector<ShaderCompileResult>                                 _listResult;       ///< `_listWinner` 와 짝
-                unordered_map<uint64, uint32>                               _mapWinner;        ///< 글 키 → 컴파일하는 요청
-                mutex                                                       _mutex;            ///< `_mapWinner` 와 진 요청의 글
                 ShaderRecordScope                                           _recordScope;
+                vector<ShaderCompileResult>                                 _listResult; ///< `_listWinner` 와 짝
+                unordered_map<uint64, uint32>                               _mapWinner;  ///< 글 키 → 컴파일하는 요청
+                mutex                                                       _mutex;      ///< `_mapWinner` 와 진 요청의 글
                 // 병렬 단계가 칸을 읽고 쓰는 창 — 워커마다 제 칸만 쓴다. `vector::operator[]` 를 워커에서 부르면 겹친 쓰기로 잡힌다(`RaceDetectContext`). 단계 앞에서(한 스레드) 다시 잡는다.
                 span<optional<CompileSetup>>   _listSlotSetup{};
                 span<uint64>                   _listSlotActionKey{};

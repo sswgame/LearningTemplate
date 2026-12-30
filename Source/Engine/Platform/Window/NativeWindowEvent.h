@@ -57,9 +57,9 @@ namespace sw
         SW_API bool isInputRelease() const;
 
     private:
-        /** @brief 이벤트를 낸 창의 핸들입니다. 뜻은 `_windowType` 가 정한다. 읽기는 `findWin32Window` 로만 한다. */
-        void* _pNativeWindow{ nullptr };
         /** @brief `_pNativeWindow` 의 창 시스템입니다. */
         NativeSurfaceType _windowType{ NativeSurfaceType::Win32 };
+        /** @brief 이벤트를 낸 창의 핸들입니다. 뜻은 `_windowType` 가 정한다. 읽기는 `findWin32Window` 로만 한다. */
+        void* _pNativeWindow{ nullptr };
     };
 } // namespace sw

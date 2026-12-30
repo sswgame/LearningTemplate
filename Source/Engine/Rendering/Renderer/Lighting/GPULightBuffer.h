@@ -371,31 +371,31 @@ namespace sw
         shared_ptr<const vector<float4>> _pListUploadedProbeElement;               ///< 프로브 버퍼에 들어 있는 묶음(컴퓨트가 쓰지 않은 것만. 쥐고 있어 같은 주소의 다른 묶음이 생기지 않는다)
         uint32                           _probeElementCount{ 0 };                  ///< 이번 프레임에 올린 프로브 원소 수(0 이면 프로브 버퍼를 걸지 않는다)
         uint8                            _bProbeWritable{ SW_FALSE };              ///< 이번 프레임에 컴퓨트가 프로브 버퍼를 쓴다(`populate`)
-        vector<GPULight>                 _listLightScratch;                        ///< 이번 프레임의 CPU 라이트(`populate` 가 담고 `update` 가 상한을 맞춰 올린다)
-        vector<uint32>                   _listSourceToUploaded;                    ///< 상한을 넘은 프레임의 목록 번호 → 올라간 번호(넘지 않았으면 비었다 — 번호가 그대로다)
-        LightCullScratch                 _cullScratch;                             ///< 상한을 넘은 프레임의 빛 고르기 임시 목록(`cullLightsToLimit`)
-        vector<GPULight>                 _listTileScratch;                         ///< 이번 프레임의 그림자 타일 원소(`populate` 가 담는다)
-        vector<GPULight>                 _listMaskScratch;                         ///< 이번 프레임의 마스크 볼륨 원소(`populate` 가 담는다, 타일 뒤에 붙는다)
-        vector<GPULight>                 _listUploadScratch;                       ///< CPU 라이트 · GPU 구간(죽은 라이트) · 그림자 타일을 이어 붙여 한 번에 업로드하는 임시 버퍼(프레임마다 다시 쓴다)
-        vector<GPULight>                 _listUploadedLight;                       ///< 라이트 버퍼에 지난번에 올린 내용(바뀐 구간만 올리려고 견준다 — `_listUploadScratch` 와 바꿔 쓴다)
-        vector<RHIBufferCopyRegion>      _listScratchRegion;                       ///< 바뀐 구간 조각(라이트 · 프로브가 프레임마다 다시 쓴다)
-        uint64                           _uploadedProbeBufferGeneration{ 0 };      ///< `_pListUploadedProbeElement` 를 올린 프로브 버퍼의 세대 번호
-        uint64                           _uploadedLightBufferGeneration{ 0 };      ///< `_listUploadedLight` 를 올린 버퍼의 세대 번호(`RHIStructuredBuffer::_generation` — 다시 만들어졌으면 통째로 올린다)
-        uint32                           _uploadedCPUCount{ 0 };                   ///< `_listUploadedLight` 의 CPU 라이트 수(구간 배치가 바뀌면 통째로 올린다)
-        uint32                           _uploadedGPULightCount{ 0 };              ///< `_listUploadedLight` 의 GPU 구간 슬롯 수
-        vector<LightGrid>                _listGrid;                                ///< 뷰마다의 라이트 그리드(CPU 생산자, 저장소를 프레임마다 다시 쓴다)
-        vector<uint32>                   _listGridWordScratch;                     ///< 뷰마다의 그리드 단어를 이어 붙인 업로드 임시 버퍼(CPU 생산자)
-        vector<float4>                   _listGridViewScratch;                     ///< 뷰마다의 뷰 정보(GPU 생산자)
-        vector<uint32>                   _listGridBase;                            ///< 뷰마다 그리드의 첫 단어(없으면 constant::InvalidIndex::kUint32)
-        uint32                           _count{ 0 };                              ///< 셰이더가 보는 라이트 수 = CPU 라이트 + GPU 구간
-        uint32                           _cpuCount{ 0 };                           ///< 올라간 CPU 라이트 수(= GPU 구간의 첫 번호)
-        uint32                           _gpuLightCount{ 0 };                      ///< 받은 GPU 구간의 슬롯 수
-        uint32                           _maskVolumeFirst{ 0 };                    ///< 올린 버퍼 안 마스크 볼륨의 첫 원소
-        uint32                           _maskVolumeCount{ 0 };                    ///< 올린 마스크 볼륨 수(못 올렸으면 0)
-        uint32                           _gpuGridViewCount{ 0 };                   ///< GPU 생산자가 이번 프레임에 채울 뷰 수
         LightGridProducer                _gridProducer{ LightGridProducer::None }; ///< 이번 프레임에 그리드 버퍼를 채운 쪽
         /// @brief 백엔드가 라이트 버퍼의 UAV 를 거절했습니다(다시 잡아 봐야 같다 — 오류도 한 번만).
-        uint8 _bUAVDenied{ SW_FALSE };
-        uint8 _bProbeUAVDenied{ SW_FALSE }; ///< 프로브 버퍼의 UAV 를 백엔드가 거절했다(한 번만 알리고 다시 잡지 않는다)
+        uint8                       _bUAVDenied{ SW_FALSE };
+        uint8                       _bProbeUAVDenied{ SW_FALSE };        ///< 프로브 버퍼의 UAV 를 백엔드가 거절했다(한 번만 알리고 다시 잡지 않는다)
+        vector<GPULight>            _listLightScratch;                   ///< 이번 프레임의 CPU 라이트(`populate` 가 담고 `update` 가 상한을 맞춰 올린다)
+        vector<uint32>              _listSourceToUploaded;               ///< 상한을 넘은 프레임의 목록 번호 → 올라간 번호(넘지 않았으면 비었다 — 번호가 그대로다)
+        LightCullScratch            _cullScratch;                        ///< 상한을 넘은 프레임의 빛 고르기 임시 목록(`cullLightsToLimit`)
+        vector<GPULight>            _listTileScratch;                    ///< 이번 프레임의 그림자 타일 원소(`populate` 가 담는다)
+        vector<GPULight>            _listMaskScratch;                    ///< 이번 프레임의 마스크 볼륨 원소(`populate` 가 담는다, 타일 뒤에 붙는다)
+        vector<GPULight>            _listUploadScratch;                  ///< CPU 라이트 · GPU 구간(죽은 라이트) · 그림자 타일을 이어 붙여 한 번에 업로드하는 임시 버퍼(프레임마다 다시 쓴다)
+        vector<GPULight>            _listUploadedLight;                  ///< 라이트 버퍼에 지난번에 올린 내용(바뀐 구간만 올리려고 견준다 — `_listUploadScratch` 와 바꿔 쓴다)
+        vector<RHIBufferCopyRegion> _listScratchRegion;                  ///< 바뀐 구간 조각(라이트 · 프로브가 프레임마다 다시 쓴다)
+        uint64                      _uploadedProbeBufferGeneration{ 0 }; ///< `_pListUploadedProbeElement` 를 올린 프로브 버퍼의 세대 번호
+        uint64                      _uploadedLightBufferGeneration{ 0 }; ///< `_listUploadedLight` 를 올린 버퍼의 세대 번호(`RHIStructuredBuffer::_generation` — 다시 만들어졌으면 통째로 올린다)
+        uint32                      _uploadedCPUCount{ 0 };              ///< `_listUploadedLight` 의 CPU 라이트 수(구간 배치가 바뀌면 통째로 올린다)
+        uint32                      _uploadedGPULightCount{ 0 };         ///< `_listUploadedLight` 의 GPU 구간 슬롯 수
+        vector<LightGrid>           _listGrid;                           ///< 뷰마다의 라이트 그리드(CPU 생산자, 저장소를 프레임마다 다시 쓴다)
+        vector<uint32>              _listGridWordScratch;                ///< 뷰마다의 그리드 단어를 이어 붙인 업로드 임시 버퍼(CPU 생산자)
+        vector<float4>              _listGridViewScratch;                ///< 뷰마다의 뷰 정보(GPU 생산자)
+        vector<uint32>              _listGridBase;                       ///< 뷰마다 그리드의 첫 단어(없으면 constant::InvalidIndex::kUint32)
+        uint32                      _count{ 0 };                         ///< 셰이더가 보는 라이트 수 = CPU 라이트 + GPU 구간
+        uint32                      _cpuCount{ 0 };                      ///< 올라간 CPU 라이트 수(= GPU 구간의 첫 번호)
+        uint32                      _gpuLightCount{ 0 };                 ///< 받은 GPU 구간의 슬롯 수
+        uint32                      _maskVolumeFirst{ 0 };               ///< 올린 버퍼 안 마스크 볼륨의 첫 원소
+        uint32                      _maskVolumeCount{ 0 };               ///< 올린 마스크 볼륨 수(못 올렸으면 0)
+        uint32                      _gpuGridViewCount{ 0 };              ///< GPU 생산자가 이번 프레임에 채울 뷰 수
     };
 } // namespace sw

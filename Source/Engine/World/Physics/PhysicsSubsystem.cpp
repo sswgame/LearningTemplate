@@ -22,8 +22,8 @@ namespace sw
     PhysicsSubsystem::PhysicsSubsystem()
         : _settings{}
         , _groundQueryLayerMask{ PhysicsLayerMask::makeEmpty() } // 설정이 없으면 물리 씬도 없다
-        , _listTraceLayerMask{}
         , _bInitialized{ SW_FALSE }
+        , _listTraceLayerMask{}
     {
     }
 

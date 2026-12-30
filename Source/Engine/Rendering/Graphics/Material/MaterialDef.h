@@ -147,9 +147,7 @@ namespace sw
     /// @brief 머티리얼 프로퍼티입니다(타입, 기본값, 패킹 오프셋).
     struct SW_API MaterialProperty
     {
-        string               _name;
-        MaterialPropertyType _type;
-        MaterialPropertyType _shaderType;
+        string _name;
 
         /** @brief 작성 기본값입니다. XML 의 `_defaultValue` 이며, 로드할 때 `_value` 의 기본으로 씁니다. */
         string _defaultValue;
@@ -169,12 +167,14 @@ namespace sw
         /** @brief 묶음 안의 이름입니다. `_collectionPath` 와 함께 적습니다. */
         string _collectionParameter;
 
-        float32 _min;
-        float32 _max;
-        uint32  _offset;
-        uint32  _size;
-        uint32  _textureIndex; ///< 셰이더가 읽는 텍스처 값 — 네이티브 bindless 는 SRV 번호, 에뮬(DX11 · GL · WebGPU)은 칸 서수. 없으면 `kInvalidDescriptorIndex` 와 같은 값
+        float32              _min;
+        float32              _max;
+        uint32               _offset;
+        uint32               _size;
+        uint32               _textureIndex; ///< 셰이더가 읽는 텍스처 값 — 네이티브 bindless 는 SRV 번호, 에뮬(DX11 · GL · WebGPU)은 칸 서수. 없으면 `kInvalidDescriptorIndex` 와 같은 값
+        MaterialPropertyType _type;
 
+        MaterialPropertyType   _shaderType;
         uint8                  _bHDR      : 1;
         uint8                  _bSRGB     : 1;
         uint8                  _bHidden   : 1;
@@ -205,9 +205,9 @@ namespace sw
         PROPERTY()
         MaterialQualityLevel _quality{ MaterialQualityLevel::High };
         PROPERTY()
-        uint32 _shaderLOD{ 300 }; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderSettings::_maxShaderLOD` 중 낮은 쪽이다
-        PROPERTY()
         MaterialUsageFlags _usage{ MaterialUsageFlags::StaticMesh };
+        PROPERTY()
+        uint32 _shaderLOD{ 300 }; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderSettings::_maxShaderLOD` 중 낮은 쪽이다
         PROPERTY( ChildElement, Name = "_alwaysDefines" )
         vector<string> _listAlwaysDefine{};
         PROPERTY( Name = "_staticSwitches" )
@@ -243,10 +243,10 @@ namespace sw
         string                 _shaderPath;
         MaterialAlphaMode      _alphaMode{ MaterialAlphaMode::Opaque };    ///< 어느 배치 목록으로 가고 알파를 어떻게 쓰는지입니다
         MaterialSurfaceModel   _surfaceModel{ MaterialSurfaceModel::Lit }; ///< 표면 값을 빛과 합치는 법입니다. `.material` 에서는 필수 칸이다(초기값은 코드로 만든 머티리얼의 형식일 뿐)
-        float32                _alphaCutoff{ 0.5f };                       ///< `Mask` 의 문턱값입니다. 셰이더의 `_alphaCutoff` 프로퍼티로 간다
-        int32                  _renderQueue{ 0 };                          ///< 그리기 순서입니다. 작은 것부터 그립니다(유니티 renderQueue · 언리얼 Translucency Sort Priority 자리). 0 이 기본입니다
         uint8                  _bTwoSidedLighting{ SW_FALSE };             ///< 뒷면에서 노멀을 뒤집습니다(`MATERIAL_TWO_SIDED`). `cullMode="None"` 과 함께 적습니다
+        float32                _alphaCutoff{ 0.5f };                       ///< `Mask` 의 문턱값입니다. 셰이더의 `_alphaCutoff` 프로퍼티로 간다
         string                 _blendPreset;                               ///< 블렌드 프리셋 이름입니다. 저장용 — 값은 `_renderStateOverride` 에 풀려 있다
+        int32                  _renderQueue{ 0 };                          ///< 그리기 순서입니다. 작은 것부터 그립니다(유니티 renderQueue · 언리얼 Translucency Sort Priority 자리). 0 이 기본입니다
         RenderStateOverride    _renderStateOverride;                       ///< 패스의 렌더 상태 위에 덮는 칸입니다(표: `docs/agents/Rendering.md`). 프리셋이 없으면 블렌드 칸 `[0, _blendTargetCount)` 가 `.material` 의 `_listBlendTarget` 이다
         MaterialPermutationDef _permutations;
         /** @brief 부모 머티리얼(`.material` 루트의 `_base`)입니다. 비어 있지 않으면 위 칸은 부모를 펼친 값이고, 저장은 부모와 다른 칸만 적는다. */

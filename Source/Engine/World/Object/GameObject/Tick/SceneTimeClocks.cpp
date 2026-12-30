@@ -21,8 +21,8 @@ namespace sw
         , _listFrameTime{}
         , _pauseSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &SceneTimeClocks::releasePauseRequest, this ) }
         , _hostDelta{}
-        , _extraStepTotal{ 0 }
         , _worldStepCount{ 1 }
+        , _extraStepTotal{ 0 }
         , _totalStepCount{ 1 }
         , _bExtraStep{ SW_FALSE }
     {

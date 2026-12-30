@@ -59,6 +59,7 @@ namespace sw
         , _listPendingCommand{}
         , _pCommandQueue{ make_unique<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
         , _pRetireQueue{ make_unique<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
+        , _peakRealVoiceCount{ 0 }
         , _applyingCommand{}
         , _retireOverflowCount{}
         , _mapGameLibrary{}
@@ -79,11 +80,10 @@ namespace sw
         , _appliedPlayingID{ 0 }
         , _lastPublishNanoseconds{ 0 }
         , _peakPublishNanoseconds{ 0 }
-        , _peakRealVoiceCount{ 0 }
         , _blockCursor{ AudioBlockView::kBlockFrameCount }
         , _layout{ AudioChannelLayout::Stereo }
-        , _published{}
         , _bInitialized{ SW_FALSE }
+        , _published{}
     {
     }
 

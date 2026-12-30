@@ -215,13 +215,13 @@ namespace sw
             /// 서술자의 이름 해시다. 서술자는 게임 모듈의 정적이라 모듈이 내려가면 사라지므로 쓰는 값은 아래에 옮겨 둔다.
             uint64            _key{ 0 };
             WorldPlane        _plane{ WorldPlane::XY };
+            uint8             _bRebuildBack{ SW_FALSE }; ///< 넘긴 일이 뒤 버퍼를 새 셀로 다시 짓는다
             uint32            _minUserCount{ 0 };
             SpatialHashGrid2D _arrGrid[2];        ///< 앞 · 뒤 버퍼(기본 생성자가 explicit 이라 `{}` 로 복사 목록 초기화하지 않는다)
             float32           _arrBuiltCell[2]{}; ///< 버퍼마다 지은 셀 크기. 0 이면 짓지 않았다
             float32           _cellSize{ 0.0f };  ///< 받은 셀 크기와 항목 반 크기 두 배 중 큰 값
             uint32            _userCount{ 0 };
             vector<uint32>    _listEntryIndex{};
-            uint8             _bRebuildBack{ SW_FALSE }; ///< 넘긴 일이 뒤 버퍼를 새 셀로 다시 짓는다
 
             bool needsGrid() const { return _userCount >= _minUserCount && _cellSize > 0.0f; }
             /**
@@ -281,10 +281,10 @@ namespace sw
         vector<Change>                               _listChange;    ///< 이번에 넘긴 일의 몫
         Layer*                                       _pJobLayer;     ///< 넘긴 일이 보는 층 배열(일을 띄울 때 잡는다 — 일이 도는 동안 층 벡터는 자라지 않는다)
         uint32                                       _jobLayerCount; ///< 위 배열의 수
+        uint8                                        _frontIndex;
         uint64                                       _nextSequence;
         PROPERTY( NoSave )
         DevCounter _appliedChangeCount;
-        uint8      _frontIndex;
         FrameJob   _job; ///< 넘긴 뒤 버퍼 맞추기. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
     };
 } // namespace sw

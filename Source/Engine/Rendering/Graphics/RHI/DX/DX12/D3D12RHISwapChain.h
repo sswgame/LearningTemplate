@@ -112,6 +112,7 @@ namespace sw
 
     private:
         ThreadRole                                                     _renderThread; ///< 렌더 스레드 역할 — 백 버퍼 목록 · 인덱스는 프레임 진행(렌더 스레드와 그 병렬 기록 태스크)만 만지고 인덱스는 기록 밖(selectNextImage)에서만 바뀐다(잠금이 아니라 분석용 능력)
+        uint32                                                         _bufferCount;
         vector<Microsoft::WRL::ComPtr<ID3D12Resource>> _listBackBuffer SW_GUARDED_BY( _renderThread );
         vector<D3D12_CPU_DESCRIPTOR_HANDLE>                            _listBackBufferRTV;
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>                   _ownedRTVHeap; ///< 다른 창의 백버퍼 RTV 힙입니다(`createOwnedRTVHeap`). 메인 창은 비어 있다
@@ -119,7 +120,6 @@ namespace sw
         /// @brief 소유하지 않는 감시자입니다(setBarrierValidator 참고).
         const IRHIDevice* _pBarrierWatcher;
 
-        uint32                  _bufferCount;
         uint32 _backBufferIndex SW_GUARDED_BY( _renderThread ){ 0 };
 
         /// @brief 현재 백버퍼의 실제 리소스 상태입니다. `transitionTo` 만 이 값을 바꿉니다.

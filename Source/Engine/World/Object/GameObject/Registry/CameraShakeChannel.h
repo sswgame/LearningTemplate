@@ -18,8 +18,8 @@ namespace sw
     struct CameraShakeRequest
     {
         float3   _origin{};
-        uint64   _sourceObjectID{ 0 };
         float32  _amplitude{ 0.1f };
+        uint64   _sourceObjectID{ 0 };
         Duration _duration{ Duration::fromSeconds( 0.3 ) };
         float32  _frequency{ 30.0f };
         float32  _falloffRadius{ 0.0f };

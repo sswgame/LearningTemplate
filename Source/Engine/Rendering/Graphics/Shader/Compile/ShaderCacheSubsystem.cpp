@@ -54,7 +54,6 @@ namespace sw
         , _mapLoading{}
         , _mapFailedLoad{}
         , _mutexCache{}
-        , _enginePolicy{}
         , _replaceCount{ 0 }
         , _requestRecorder{}
         , _setEditedSource{}
@@ -63,6 +62,7 @@ namespace sw
         , _providerLoadCount{}
         , _compileBusy{}
         , _compileRetryPrompt{}
+        , _enginePolicy{}
         , _bEditCompileAllowed{ SW_TRUE }
         , _bLiveDebugCodegen{ SW_FALSE }
     {

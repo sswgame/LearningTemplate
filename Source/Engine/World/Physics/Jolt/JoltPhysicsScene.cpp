@@ -183,8 +183,8 @@ namespace sw
                 QueryBodyFilter( const JoltPhysicsScene& scene, JPH::BodyID ignoreBody, const PhysicsQueryFilter& filter )
                     : _scene{ scene }
                     , _ignoreBody{ ignoreBody }
-                    , _ignoreUserData{ filter._ignoreUserData }
                     , _bIncludeTriggers{ filter._bIncludeTriggers }
+                    , _ignoreUserData{ filter._ignoreUserData }
                 {
                 }
 
@@ -200,8 +200,8 @@ namespace sw
             private:
                 const JoltPhysicsScene& _scene;
                 JPH::BodyID             _ignoreBody;
-                uint64                  _ignoreUserData;
                 uint8                   _bIncludeTriggers : 1;
+                uint64                  _ignoreUserData;
             };
 
             /** @brief 질의 하나의 레이어 · 바디 필터입니다. 무시할 바디는 부르는 쪽이 Jolt 번호로 풀어 준다(`BodyTable::findID`). */
@@ -548,6 +548,7 @@ namespace sw
         , _tempAllocator{ settings._tempAllocatorBytes }
         , _system{}
         , _pJobSystem{ pJobSystem }
+        , _listActiveBodyID{}
         , _serialJobSystem{ JoltJobManager::kMaxJobCount }
         , _shapes{ _settings }
         , _joints{ _system }
@@ -555,7 +556,6 @@ namespace sw
         , _vehicles{ _system, _contactListener.getSurfaceVelocityMap() }
         , _softBodies{ _system, _tempAllocator }
         , _listMovedBody{}
-        , _listActiveBodyID{}
         , _uniqueDestroyScratch{}
         , _listRemoveIDScratch{}
         , _listDestroyIDScratch{}
@@ -627,9 +627,9 @@ namespace sw
         struct FrozenBody
         {
             JPH::BodyID                        _bodyID{};
-            unique_ptr<JPH::StateRecorderImpl> _pState{};
             JPH::EMotionType                   _motionType{ JPH::EMotionType::Dynamic };
             bool                               _bActive{ false };
+            unique_ptr<JPH::StateRecorderImpl> _pState{};
         };
         /** @brief 접촉 캐시에서 이번 걸음에 갱신되는 쌍(@p bStepped) 또는 서 있는 쌍만 고릅니다. */
         class ContactFilter final : public JPH::StateRecorderFilter
@@ -686,7 +686,7 @@ namespace sw
             const PhysicsBodyType  bodyType                       = motionType == JPH::EMotionType::Static ? PhysicsBodyType::Static : movingType;
             partial._mapOwner[bodyID.GetIndexAndSequenceNumber()] = PartialStep::Owner{ userData, bodyType };
             if ( motionType != JPH::EMotionType::Static && filter.isStepped( userData ) == false )
-                partial._listFrozen.push_back( PartialStep::FrozenBody{ bodyID, nullptr, motionType, false } );
+                partial._listFrozen.push_back( PartialStep::FrozenBody{ bodyID, motionType, false, nullptr } );
         };
         // 키네마틱 바디(캐릭터 속 바디 포함)도 세운다 — 지난 `moveKinematic` 의 속도가 남아 흘러간다.
         _bodies.forEach( [&addBody]( PhysicsBodyHandle /*body*/, const JoltBodyRecord& record )

@@ -239,9 +239,9 @@ namespace sw
             vector<unique_ptr<MeshInstanceBatch>> _listBatch;
             float3                                _center{};
             float32                               _radius{ 0.0f };
-            CellKey                               _key{};            ///< 레이어 안에서 하나
-            uint64                                _contentHash{ 0 }; ///< 셀 인스턴스들의 내용 해시 — 같으면 다시 만들지 않는다
+            CellKey                               _key{}; ///< 레이어 안에서 하나
             uint32                                _layerIndex{ 0 };
+            uint64                                _contentHash{ 0 }; ///< 셀 인스턴스들의 내용 해시 — 같으면 다시 만들지 않는다
             uint32                                _instanceCount{ 0 };
             uint8                                 _bHasImpostor{ SW_FALSE };  ///< `_listBatch` 의 마지막이 임포스터 배치다
             uint8                                 _bShowImpostor{ SW_FALSE }; ///< 지금 임포스터를 그린다(바꾸는 거리에 여유를 두는 상태)
@@ -341,10 +341,10 @@ namespace sw
         vector<FoliageLayer> _listLayer{};
         PROPERTY( Category = "Foliage", DisplayName = "Region Size", Units = m, Tooltip = "Extent around the owner; zero covers the terrain below" )
         float2 _regionSize{ 0.0f, 0.0f };
-        PROPERTY( Category = "Foliage", DisplayName = "Cell Size", Min = 4.0, Units = m, Tooltip = "Culling cell (one instance batch per mesh and cell)" )
-        float32 _cellSize{ 32.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut", Units = s )
         Duration _regrow{};
+        PROPERTY( Category = "Foliage", DisplayName = "Cell Size", Min = 4.0, Units = m, Tooltip = "Culling cell (one instance batch per mesh and cell)" )
+        float32 _cellSize{ 32.0f };
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags;
 

@@ -219,17 +219,17 @@ namespace sw
          */
         uint8 _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         /**
-         * @brief 장치가 켠 기능의 비트입니다(`RHIDeviceFeatureTable`, `RHIDeviceFeatureTable::makeBit` 의 합). PSO 공용 입구가 셰이더가 요구하는 기능(`RHICompiledShaderStage::_requiredFeatures`)과 대조한다.
-         * @details Vulkan 은 표로 켠 것이다. 셰이더 요구를 SPIR-V(Vulkan 대상)에서만 읽으므로 다른 백엔드의 능력 표는 모두 켠다(D3D · GL 은 이 기능들이 코어이고, WebGPU 셰이더 꾸러미는 읽지 않는다).
-         */
-        RHIDeviceFeatureMask _deviceFeatures{ 0 };
-        /**
          * @brief 블릿이 RGBA8 ↔ BGRA8 UNORM 을 채널 순서를 바꿔 옮길 수 있는지입니다(`RHICheckedTextureBlit`).
          * @details Vulkan 은 두 형식의 최적 타일링에 BLIT_SRC · BLIT_DST 기능이 있을 때(`vkCmdBlitImage` 의 형식 변환), GL 은 늘 참이다(`glBlitFramebuffer` 는 정규화 형식끼리 바꿔 쓴다).
          *          D3D11 · D3D12 의 `CopyResource` 류와 WebGPU `copyTextureToTexture` 는 같은 형식군만 받아 거짓이다 — 그 장치의 Present 캡처는 백버퍼 형식으로 만든다.
          *          https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion · https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
          */
         uint8 _bBlitChannelSwizzle{ SW_FALSE };
+        /**
+         * @brief 장치가 켠 기능의 비트입니다(`RHIDeviceFeatureTable`, `RHIDeviceFeatureTable::makeBit` 의 합). PSO 공용 입구가 셰이더가 요구하는 기능(`RHICompiledShaderStage::_requiredFeatures`)과 대조한다.
+         * @details Vulkan 은 표로 켠 것이다. 셰이더 요구를 SPIR-V(Vulkan 대상)에서만 읽으므로 다른 백엔드의 능력 표는 모두 켠다(D3D · GL 은 이 기능들이 코어이고, WebGPU 셰이더 꾸러미는 읽지 않는다).
+         */
+        RHIDeviceFeatureMask _deviceFeatures{ 0 };
         /** @brief 장치 한도 표입니다. 팩터리 입구가 생성 요청 · PSO 를 이 값과 견준다. */
         RHIDeviceLimits _limits{};
         /** @brief 모니터가 알린 최대 휘도(nits)입니다. 모르면(SDR 만 내는 백엔드 · 표면 정보 없음) 0 입니다. 옵션 메뉴의 최대 휘도 기본을 고를 때 본다. */

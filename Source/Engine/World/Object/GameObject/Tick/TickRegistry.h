@@ -160,7 +160,6 @@ namespace sw
         };
 
         TickBatchFunction        _pFunction{ nullptr }; ///< 이 목록 타입의 일괄 틱 함수(목록 키의 첫 칸)
-        uint32                   _subTickID{ 0 };       ///< 목록 키의 둘째 칸 — 0 은 주 틱
         Duration                 _interval{};           ///< 목록 키의 셋째 칸 — 주기, 0 은 매 프레임
         vector<TickBatchElement> _listElement;          ///< 계층에서 켜진 Batch 모드 오브젝트의 그 항목
         ProfileScopeID           _scopeID{};            ///< 구간 `GT.Scene.tick.type.<타입>`(파도 목록을 만들 때 받는다). 스테이지 목록은 비어 있어 재지 않는다
@@ -169,6 +168,7 @@ namespace sw
         // 정렬 벡터로 두는 까닭(`sw::set` 으로 옮기지 않는다): 틱마다 `_listElement` 를 자리 순으로 이어 훑고, 키는 같은 자리의 나란한 배열이며, 뺀 원소는 키를 남긴 빈 자리로 둔다 — 집합은 자리 · 빈 자리 · 겹친 키를 못 든다.
         vector<uint64>         _listSortKey;       ///< `_listElement` 와 같은 자리의 정렬 키(오름차순)
         vector<PendingElement> _listPending;       ///< `refresh` 끝의 병합을 기다리는 원소
+        uint32                 _subTickID{ 0 };    ///< 목록 키의 둘째 칸 — 0 은 주 틱
         uint32                 _removedCount{ 0 }; ///< 자리만 비운(컴포넌트 nullptr) 원소 수
 
         /** @brief @p item 을 함수 @p pFunction 으로 돌 때의 키가 이 목록의 키와 같으면 true 입니다. 파도와 스테이지가 같은 키를 씁니다. */
@@ -340,9 +340,9 @@ namespace sw
         vector<uint64> _listDirtyObjectID SW_GUARDED_BY( _dirtyLock );    ///< 다시 훑을 오브젝트 id 다. 사라졌으면 해석 결과가 비어 건너뛴다
         vector<uint64>                    _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
         spin_lock                         _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`SceneNavigationSubsystem::DirtyAreaSet::_areaLock` 과 같은 모양)
-        atomic<uint8>                     _bAllDirty;                     ///< 전부 다시 훑을지 여부
         PROPERTY( NoSave )
         uint32                     _prerequisiteCount; ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
+        atomic<uint8>              _bAllDirty;         ///< 전부 다시 훑을지 여부
         uint8                      _bBatchListDirty;   ///< 빈 자리나 병합을 기다리는 원소가 있다
         uint8                      _bMainEntryDirty;   ///< Main 칸을 넣거나 빼서 id 순이 깨졌을 수 있다
         unique_ptr<TickStageGraph> _pStageGraph;       ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)

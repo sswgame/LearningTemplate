@@ -22,8 +22,8 @@ namespace sw
             {
                 string        _name;
                 uint32        _version{ 0 };
-                vector<uint8> _bytes;
                 bool          _bClaimed{ false }; ///< 싣지 않는다 — 읽은 뒤 서브시스템과 짝지을 때만 쓴다
+                vector<uint8> _bytes;
             };
             vector<Chunk> _listChunk;
 

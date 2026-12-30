@@ -77,7 +77,7 @@ namespace sw
          */
         using CreateKey = OwnerKey<Material>;
         /** @brief 머티리얼 에셋 종류입니다(등록은 `MaterialCache.cpp` 의 `SW_ASSET_TYPE`). 판 0. */
-        static constexpr AssetTypeDesc kAssetType{ "Material", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Material", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
         /** @brief create() 전용 생성자입니다. 키 없이는 만들 수 없습니다. */
         explicit Material( const CreateKey& );
         /** @brief 빈 머티리얼을 Engine.dll 안에서 shared_ptr 로 만듭니다. Material 을 얻는 유일한 방법입니다. */
@@ -450,9 +450,9 @@ namespace sw
         MaterialDef                              _desc;
         Data                                     _data;
         atomic<AsyncLoadState>                   _initState{ AsyncLoadState::Idle }; /**< 캐시의 줄이 잠금 아래에서 읽는다. */
+        uint32                                   _renderDataGeneration;              /**< `_renderData` 를 만들 때의 `_bufferGeneration`. */
         shared_ptr<MaterialRenderProxy>          _renderProxy;                       /**< 렌더 스레드 쪽 객체(상수 버퍼). 렌더 스레드만 고친다. */
         shared_ptr<const MaterialRenderSnapshot> _renderData;                        /**< 마지막으로 만든 불변 사본(`updateRenderBinding`). */
-        uint32                                   _renderDataGeneration;              /**< `_renderData` 를 만들 때의 `_bufferGeneration`. */
         uint32                                   _elementStride;                     /**< g_SwMaterials 원소 stride(리플렉션). 0이면 구조 버퍼 머티리얼이 아니다. */
         MaterialRenderVersion                    _bufferGeneration;                  /**< 렌더 값(바이트, stride, 텍스처 슬롯)이 바뀔 때마다 오른다(`bump` — 전역 번호도 오른다, `MaterialRenderVersion`). 인스턴스 복사본과 렌더 사본이 낡았는지 확인한다. */
         uint32                                   _loadGeneration;                    /**< `getLoadGeneration` */
@@ -467,8 +467,8 @@ namespace sw
 
         mutable MaterialDefineCache _defineCache;
         uint64                      _shaderPathHash;          ///< `getShaderPathHash`
-        MaterialQualityLevel        _qualityLevel;            ///< `setQualityCap`
         uint32                      _maxShaderLOD;            ///< `setQualityCap`
+        MaterialQualityLevel        _qualityLevel;            ///< `setQualityCap`
         uint8                       _bShaderLayoutSynced : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
         uint8                       _bAwaitingColorSpace : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
         [[maybe_unused]] uint8      _reservedMaterial    : 6;

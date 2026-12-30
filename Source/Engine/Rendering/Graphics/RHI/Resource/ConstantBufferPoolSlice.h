@@ -20,8 +20,8 @@ namespace sw
     struct ConstantBufferSliceRecord
     {
         ConstantBufferSlot _slot;
-        RHIBufferSlice     _range;
         RHIBufferSRVIndex  _descriptorIndex{ kInvalidDescriptorIndex };
+        RHIBufferSlice     _range;
     };
 
     /**

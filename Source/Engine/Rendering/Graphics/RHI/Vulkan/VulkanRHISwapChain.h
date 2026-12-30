@@ -260,8 +260,6 @@ namespace sw
         RHIColorSpace _colorSpace{ RHIColorSpace::SRGBNonLinear };
         /// @brief 표면이 받는 출력의 비트입니다(SDR 비트는 늘 있다).
         uint8 _displayOutputSupport{ RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
-        /// @brief 요청한 백버퍼 개수입니다. 0 이면 서피스 최소값 + 1 을 씁니다.
-        uint32 _requestedBufferCount;
         /// @brief 마지막 `create` 가 서피스 크기 0 이라 물러났는지입니다. `create` 가 매번 다시 정합니다.
         uint8 _bSurfaceEmpty : 1;
         /// @brief 획득했지만 아직 표시하지 않은 이미지를 쥐고 있는가입니다. `present` · `destroy` 가 내린다.
@@ -270,5 +268,7 @@ namespace sw
         uint8 _bImageCarriedOver : 1;
         /// @brief 인스턴스에 `VK_EXT_swapchain_colorspace` 를 켰는가입니다(`setRequestedColorSpace`). 끄면 HDR 색 공간을 받지 않는다.
         uint8 _bColorSpaceExtension : 1;
+        /// @brief 요청한 백버퍼 개수입니다. 0 이면 서피스 최소값 + 1 을 씁니다.
+        uint32 _requestedBufferCount;
     };
 } // namespace sw

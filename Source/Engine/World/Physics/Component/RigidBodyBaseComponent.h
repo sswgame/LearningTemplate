@@ -216,6 +216,16 @@ namespace sw
     private:
         PROPERTY( Category = "Body", Tooltip = "Static never moves, Kinematic follows the transform, Dynamic is simulated" )
         PhysicsBodyType _bodyType{ PhysicsBodyType::Dynamic };
+        PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
+        uint8 _bTrigger : 1;
+        PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
+        uint8 _bContinuous : 1;
+        PROPERTY( Category = "Body", Tooltip = "Never rotates" )
+        uint8 _bLockRotation : 1;
+        PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
+        uint8 _bInterpolate : 1;
+        PROPERTY( Category = "Body", Tooltip = "Reports touching contacts every step (Stay), so Slide and Roll surface reactions play for this body (impacts play without it)" )
+        uint8 _bNotifyContactStay : 1;
         PROPERTY( DefaultName, Category = "Body", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Default" };
         PROPERTY( Category = "Body", Tooltip = "Physics material name (empty: the physics settings' _defaultMaterial)", NameSource = PhysicsMaterial )
@@ -232,15 +242,5 @@ namespace sw
         float32 _gravityFactor{ 1.0f };
         PROPERTY( NoSave )
         Subscription _contactStaySubscription; ///< 유지 듣기 구독(`_bNotifyContactStay` 를 켠 동안)
-        PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
-        uint8 _bTrigger : 1;
-        PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
-        uint8 _bContinuous : 1;
-        PROPERTY( Category = "Body", Tooltip = "Never rotates" )
-        uint8 _bLockRotation : 1;
-        PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
-        uint8 _bInterpolate : 1;
-        PROPERTY( Category = "Body", Tooltip = "Reports touching contacts every step (Stay), so Slide and Roll surface reactions play for this body (impacts play without it)" )
-        uint8 _bNotifyContactStay : 1;
     };
 } // namespace sw

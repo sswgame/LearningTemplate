@@ -154,8 +154,8 @@ namespace sw
             Placement                             _placement{};
             vector<SceneDocument::GameObjectNode> _listNode{};
             float32                               _timeScale{ 1.0f }; ///< 내려가 있는 동안의 배속
-            SceneStreamingSubsystem::SaveState    _cells{};           ///< 셀 격자의 달라진 상태
             bool                                  _bHasCells{ false };
+            SceneStreamingSubsystem::SaveState    _cells{}; ///< 셀 격자의 달라진 상태
         };
         /**
          * @brief 세이브에 싣는 하위 레벨 하나입니다.
@@ -214,20 +214,20 @@ namespace sw
             Placement                             _placement{};
             uint64                                _anchorFileID{ 0 };
             uint64                                _anchorObjectID{ 0 };
-            vector<SceneDocument::GameObjectNode> _listNode;     ///< 지을 씬 오브젝트(짓는 동안 바꾸지 않는다)
-            shared_ptr<DocumentRead>              _pRead;        ///< 읽는 중인 결과(`Loading` 일 때만)
-            shared_ptr<Scene::CellBuild>          _pBuild;       ///< 짓는 중인 진행(`Building` 일 때만)
-            vector<uint64>                        _listObjectID; ///< 앵커와 지은 멤버(씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
+            vector<SceneDocument::GameObjectNode> _listNode;          ///< 지을 씬 오브젝트(짓는 동안 바꾸지 않는다)
+            shared_ptr<DocumentRead>              _pRead;             ///< 읽는 중인 결과(`Loading` 일 때만)
+            shared_ptr<Scene::CellBuild>          _pBuild;            ///< 짓는 중인 진행(`Building` 일 때만)
+            vector<uint64>                        _listObjectID;      ///< 앵커와 지은 멤버(씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
+            optional<Duration>                    _heldSince;         ///< 떠 둔 상태로 짓는 중이면 그 상태를 뜬 세계 시간 — 다 지으면 따라잡고 비운다
+            float32                               _timeScale{ 1.0f }; ///< 내려가 있는 동안의 배속
             SubLevelState                         _state{ SubLevelState::Queued };
             SubLevelBuildStart                    _start{ SubLevelBuildStart::WhenRead }; ///< `OnRelease` 인 동안 짓지 않는다
-            optional<Duration>                    _heldSince;                             ///< 떠 둔 상태로 짓는 중이면 그 상태를 뜬 세계 시간 — 다 지으면 따라잡고 비운다
-            float32                               _timeScale{ 1.0f };                     ///< 내려가 있는 동안의 배속
             bool                                  _bHold{ false };                        ///< 빼는 중이며 상태를 떠 둔다(`stashSubLevel`)
+            bool                                  _bKeepNodes{ false };                   ///< `_listNode` 가 떠 둔 상태다 — 읽은 문서에서는 셀만 쓴다
             vector<SceneDocument::StreamingCell>  _listCell;                              ///< 셀을 나눈 씬의 셀(색인)
             SceneSettings                         _cellSettings;
             string                                _contentPath;
-            SceneStreamingSubsystem::SaveState    _cellState;           ///< 격자를 더하면 얹을 상태
-            bool                                  _bKeepNodes{ false }; ///< `_listNode` 가 떠 둔 상태다 — 읽은 문서에서는 셀만 쓴다
+            SceneStreamingSubsystem::SaveState    _cellState; ///< 격자를 더하면 얹을 상태
 #if defined( SW_DO_CHECKS )
             MonotonicNanoseconds _loadStart{};  ///< `requestDocument` 를 부른 시각
             optional<Duration>   _loadDuration; ///< `_loadStart` 부터 다 지은 때까지

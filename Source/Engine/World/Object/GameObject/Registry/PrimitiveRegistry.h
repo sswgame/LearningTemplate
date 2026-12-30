@@ -322,8 +322,7 @@ namespace sw
         vector<AssetWaiter>                                     _listAssetWaiter;                                    ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다
         /// @brief 컴포넌트 → `_listAssetWaiter` 자리. 씬을 올리는 동안 걸기 · 풀기가 대기자 수만큼 훑지 않는다.
         unordered_map<const Component*, uint32> _mapAssetWaiterToIndex SW_GUARDED_BY( _mutex );
-        uint8 _bWalkingAssetWaiters                                    SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다
-        vector<MeshComponent*>                                         _listLODPrimitive;                   ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 게임 스레드만 씁니다
+        vector<MeshComponent*>                                         _listLODPrimitive; ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 게임 스레드만 씁니다
         /// @brief 컴포넌트 → `_listLODPrimitive` 자리. 걸기 · 떼기가 O(1) 이라 씬 로드가 O(N^2) 가 되지 않는다.
         unordered_map<const MeshComponent*, uint32> _mapLODPrimitiveToIndex SW_GUARDED_BY( _mutex );
         /**
@@ -340,7 +339,8 @@ namespace sw
          */
         unique_ptr<atomic<uint64>[]> _arrTransformDirtyWord;
         /// @brief 더티 비트가 덮는 슬롯 수입니다. 항상 64 의 배수이고 번호 공간(`getSlotCount`) 이상입니다.
-        uint32 _dirtyFlagCapacity{ 0 };
+        uint32                      _dirtyFlagCapacity{ 0 };
+        uint8 _bWalkingAssetWaiters SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다
         /**
          * @brief "켜진 플래그가 하나라도 있다"는 표시입니다. `hasDirty` 가 배열을 훑지 않고 답하는 근거입니다.
          * @details 개수가 아니라 플래그로 둔 이유는, 개수를 쓰면 워커 14개가 같은 캐시 라인을 8000 번 fetch_add 해서

@@ -259,7 +259,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AudioMixerDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "AudioMixerDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AudioMixerDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         PROPERTY( Tooltip = "Buses (submixes); the master bus is the only root" )
         vector<AudioBusDef> _listBus{};
@@ -267,10 +267,10 @@ namespace sw
         vector<AudioAttenuationDef> _listAttenuation{};
         PROPERTY( Tooltip = "How occlusion (0..1) turns into volume and low-pass" )
         AudioOcclusionDef _occlusion{};
-        PROPERTY( Tooltip = "Split screen: measure each sound from the loudest listener, or sum every listener by power" )
-        AudioListenerMixMode _listenerMix{ AudioListenerMixMode::Loudest };
         PROPERTY( Tooltip = "Mix snapshots (bus, send and effect parameter sets blended over time)" )
         vector<AudioSnapshotDef> _listSnapshot{};
+        PROPERTY( Tooltip = "Split screen: measure each sound from the loudest listener, or sum every listener by power" )
+        AudioListenerMixMode _listenerMix{ AudioListenerMixMode::Loudest };
         PROPERTY( Min = 1, Tooltip = "Most voices alive at once (real and virtual)" )
         uint32 _maxVoiceCount{ 256 };
         PROPERTY( Min = 1, Tooltip = "Most voices mixed at once; the quietest lowest-priority rest go virtual" )

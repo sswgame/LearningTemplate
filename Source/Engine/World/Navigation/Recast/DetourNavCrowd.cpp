@@ -110,8 +110,8 @@ namespace sw
         struct Corner
         {
             float3 _vertex{};
-            uint64 _poly{ 0 };
             uint8  _flags{ 0 };
+            uint64 _poly{ 0 };
         };
         float3         _arrMotion[4]{}; ///< npos · dvel · nvel · vel
         vector<Corner> _listCorner;     ///< 갱신 앞에서 링크 폴리곤을 읽는 데 쓴다(`update` 첫머리)
@@ -122,11 +122,11 @@ namespace sw
         float3         _boundaryCenter{}; ///< 지역 경계는 (첫 폴리곤, 중심)으로 다시 지으면 같은 벽 조각이 나온다(`dtLocalBoundary::update` 는 둘만 읽는다)
         float3         _arrAnim[3]{};     ///< 링크 애니메이션의 initPos · startPos · endPos
         float3         _target{};
+        float32        _topologyOptTime{ 0.0f };
         LinkTraversal  _link{};
         uint64         _targetRef{ 0 };
         uint64         _boundaryPoly{ 0 };
         uint64         _animPoly{ 0 };
-        float32        _topologyOptTime{ 0.0f };
         float32        _desiredSpeed{ 0.0f };
         float32        _targetReplanTime{ 0.0f };
         float32        _animTime{ 0.0f };
@@ -906,7 +906,7 @@ namespace sw
         state._arrMotion[3]    = float3( pAgent->vel );
         for ( int32 cornerIndex = 0; cornerIndex < pAgent->ncorners; ++cornerIndex )
         {
-            state._listCorner.push_back( AgentState::Corner{ float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ), static_cast<uint64>( pAgent->cornerPolys[cornerIndex] ), pAgent->cornerFlags[cornerIndex] } );
+            state._listCorner.push_back( AgentState::Corner{ float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ), pAgent->cornerFlags[cornerIndex], static_cast<uint64>( pAgent->cornerPolys[cornerIndex] ) } );
         }
         state._targetState = pAgent->targetState;
         // 목표가 없거나 실패 · 속도 요청이면 Detour 는 targetRef 를 읽지 않고, 타일을 다시 지은 뒤의 낡은 값이 남아 있다 — 0 으로 써야 읽는 쪽이 거절하지 않는다.

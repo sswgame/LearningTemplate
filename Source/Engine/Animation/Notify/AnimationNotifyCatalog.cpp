@@ -53,8 +53,8 @@ namespace sw
         const utf8*              _pName{ nullptr };
         AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
         bool                     _bRequired{ false };
-        float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
         bool                     _bAbsentBool{ false }; ///< 적지 않은 선택 참거짓 인자의 값
+        float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
     };
 
     /** @brief `SpawnPrefab` 처리기의 에셋 인자입니다. */
@@ -325,7 +325,7 @@ namespace sw
             static constexpr float32                  kMinFootstepProbeDistance = 0.01f;
             static constexpr AnimationNotifyParamDesc kArrParam[]               = {
                 { kParamSocket, AnimationNotifyParamType::Name, true },
-                { kParamDistance, AnimationNotifyParamType::Float, false, 0.5f },
+                { kParamDistance, AnimationNotifyParamType::Float, false, false, 0.5f },
             };
         };
         SW_STATIC_REGISTRATION( FootstepHandler, Footstep, );
@@ -456,9 +456,9 @@ namespace sw
                 { kParamSocketA, AnimationNotifyParamType::Name, true },
                 { kParamSocketB, AnimationNotifyParamType::Name, true },
                 { kParamRadius, AnimationNotifyParamType::Float, false },
-                { kParamDamage, AnimationNotifyParamType::Float, false, 1.0f },
+                { kParamDamage, AnimationNotifyParamType::Float, false, false, 1.0f },
                 { kParamImpulse, AnimationNotifyParamType::Float, false },
-                { kParamSamples, AnimationNotifyParamType::Float, false, 3.0f },
+                { kParamSamples, AnimationNotifyParamType::Float, false, false, 3.0f },
                 { kParamFoliage, AnimationNotifyParamType::Float, false },
                 { kParamTrailStart, AnimationNotifyParamType::Name, false },
                 { kParamTrailEnd, AnimationNotifyParamType::Name, false },
@@ -495,9 +495,9 @@ namespace sw
 
         private:
             static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                { kParamAmplitude, AnimationNotifyParamType::Float, false, 0.1f },
-                { kParamDuration, AnimationNotifyParamType::Float, false, 0.3f },
-                { kParamFrequency, AnimationNotifyParamType::Float, false, 30.0f },
+                { kParamAmplitude, AnimationNotifyParamType::Float, false, false, 0.1f },
+                { kParamDuration, AnimationNotifyParamType::Float, false, false, 0.3f },
+                { kParamFrequency, AnimationNotifyParamType::Float, false, false, 30.0f },
                 { kParamRadius, AnimationNotifyParamType::Float, false },
                 { kParamSocket, AnimationNotifyParamType::Name, false },
             };
@@ -575,8 +575,8 @@ namespace sw
         private:
             static constexpr AnimationNotifyParamDesc kArrParam[] = {
                 { kParamTarget, AnimationNotifyParamType::Name, true },
-                { kParamTranslation, AnimationNotifyParamType::Bool, false, 0.0f, true },
-                { kParamRotation, AnimationNotifyParamType::Bool, false, 0.0f, true },
+                { kParamTranslation, AnimationNotifyParamType::Bool, false, true, 0.0f },
+                { kParamRotation, AnimationNotifyParamType::Bool, false, true, 0.0f },
                 { kParamVertical, AnimationNotifyParamType::Bool, false },
             };
         };

@@ -77,8 +77,12 @@ namespace sw
         Job* popQueuedJob();
 
     private:
+        TaskSubsystem* _pTaskManager; ///< 엔진 서비스가 묶여 있지 않으면 nullptr 이다(잡을 그 자리에서 실행한다)
+        /** @brief 이 잡 시스템이 낸 엔진 태스크 전부입니다. 소멸이 `waitTaskGroup` 로 기다린다(따로 센 수를 양보하며 돌지 않는다 — 태스크 매니저의 대기 · 진단을 쓴다). */
+        TaskGroupHandle             _jobTaskGroup;
+        uint32                      _maxConcurrency;
         ExecutorSlot                _arrExecutorSlot[kMaxExecutorSlotCount];
-        EventCount                  _executorExit; ///< 칸의 나옴 수가 오를 때 깨운다(`WaitForJobs` 가 잠드는 곳)
+        EventCount                  _executorExit; ///< 칸의 나옴 수가 오를 때 깨운다(`WaitForJobs` 가 잠드는 곳). 워커마다 쓰므로 읽기만 하는 앞 칸들과 같은 캐시 라인에 두지 않는다(그래서 패딩 64 바이트를 남긴다)
         JPH::FixedSizeFreeList<Job> _jobs;
         /**
          * @brief 실행을 기다리는 잡입니다(MPMC 락프리, Jolt `JobSystemThreadPool` 의 잡 큐와 같은 자리).
@@ -86,9 +90,5 @@ namespace sw
          *          그래서 가득 참은 결함이고 멈춘다. Vyukov 링의 잠깐 false(`ConcurrentQueue.h` 머리말)는 다시 시도한다.
          */
         ConcurrentQueue<Job*, kRuntimeQueueCapacity> _queuedJob;
-        TaskSubsystem*                               _pTaskManager; ///< 엔진 서비스가 묶여 있지 않으면 nullptr 이다(잡을 그 자리에서 실행한다)
-        /** @brief 이 잡 시스템이 낸 엔진 태스크 전부입니다. 소멸이 `waitTaskGroup` 로 기다린다(따로 센 수를 양보하며 돌지 않는다 — 태스크 매니저의 대기 · 진단을 쓴다). */
-        TaskGroupHandle _jobTaskGroup;
-        uint32          _maxConcurrency;
     };
 } // namespace sw

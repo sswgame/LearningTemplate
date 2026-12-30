@@ -181,7 +181,6 @@ namespace sw
         void abandonPlacement( Entry& inoutEntry );
 
     private:
-        MeshVertexFormat      _format;
         SpanPool              _spans; ///< 메시 내용 토큰 → 정점 · 인덱스 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         RHIGeometryBuffer     _vertexBuffer;
         RHIGeometryBuffer     _indexBuffer;
@@ -193,10 +192,11 @@ namespace sw
         vector<uint32>              _listScratchIndex;
         vector<RHIBufferCopyRegion> _listScratchIndexRegion;
         PROPERTY( NoSave )
-        uint32 _liveVertexCount;
-        PROPERTY( NoSave )
         vector<PendingCopy>       _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
         vector<RHIGeometryBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
-        RHIBusyRetry              _uploadRetry;       ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
+        MeshVertexFormat          _format;
+        RHIBusyRetry              _uploadRetry; ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
+        PROPERTY( NoSave )
+        uint32 _liveVertexCount;
     };
 } // namespace sw

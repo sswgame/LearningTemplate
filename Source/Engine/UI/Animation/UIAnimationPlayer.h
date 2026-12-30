@@ -123,9 +123,9 @@ namespace sw
             UIAnimatedValue    _to{};
             string             _path{};
             float32            _elapsed{ 0.0f };
+            bool               _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.
             TweenTiming        _timing{};
             WidgetID           _widget{ kInvalidWidgetID };
-            bool               _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.
         };
 
     private:

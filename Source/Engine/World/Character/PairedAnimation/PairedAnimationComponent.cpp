@@ -44,9 +44,9 @@ namespace sw
     PairedAnimationComponent::PairedAnimationComponent( GameObject& owner )
         : Component{ owner }
         , _def{}
-        , _sessionID{ 0 }
         , _restore{}
         , _resumeSnapshotBytes{}
+        , _sessionID{ 0 }
         , _defReload{}
         , _startRetryFrames{ 0 }
         , _bSystemUser{ SW_FALSE }

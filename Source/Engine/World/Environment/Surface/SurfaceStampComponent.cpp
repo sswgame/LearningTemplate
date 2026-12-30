@@ -15,13 +15,13 @@ namespace sw
 {
     SurfaceStampComponent::SurfaceStampComponent( GameObject& owner )
         : Component{ owner }
-        , _held{}
-        , _lastPoint{}
-        , _teleport{}
         , _bHasLastPoint{ SW_FALSE }
         , _bStampChecked{ SW_FALSE }
         , _bValidStamp{ SW_FALSE }
         , _reserved{ 0 }
+        , _held{}
+        , _lastPoint{}
+        , _teleport{}
     {
     }
 

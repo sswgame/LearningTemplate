@@ -125,6 +125,8 @@ namespace sw
 
         PROPERTY( Tooltip = "Shape type" )
         PhysicsShapeType2D _type{ PhysicsShapeType2D::Box };
+        PROPERTY( Tooltip = "Chain: connect the last point back to the first" )
+        bool _bLoop{ SW_FALSE };
         PROPERTY( Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localAngle, ShapeScale=Physics2D" )
         float2 _halfExtents{ 0.5f, 0.5f };
         PROPERTY( Min = 0.0, Tooltip = "Circle / capsule radius", Units = m,
@@ -140,7 +142,5 @@ namespace sw
         vector<float2> _listPoint;
         PROPERTY( Tooltip = "Physics material name (empty: the body's material)", NameSource = PhysicsMaterial )
         hashed_string _material{};
-        PROPERTY( Tooltip = "Chain: connect the last point back to the first" )
-        bool _bLoop{ SW_FALSE };
     };
 } // namespace sw

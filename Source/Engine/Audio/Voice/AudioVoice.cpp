@@ -83,10 +83,10 @@ namespace sw
     AudioVoice::AudioVoice()
         : _pClip{ nullptr }
         , _lowPass{}
+        , _firstFrameLeft{ 0.0f }
         , _binaural{}
         , _stream{}
         , _pGraph{ nullptr }
-        , _firstFrameLeft{ 0.0f }
         , _firstFrameRight{ 0.0f }
         , _bHaveFirstFrame{ SW_FALSE }
         , _position{ 0.0 }

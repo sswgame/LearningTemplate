@@ -47,12 +47,12 @@ namespace sw
         , _pState{ nullptr }
         , _pDescriptorPoolSet{ nullptr }
         , _lastEventMarker{}
-        , _breadcrumbSlotBase{ 0 }
-        , _entry{ bCommandList && pDevice != nullptr ? pDevice->acquireCommandListEntry() : VulkanRHIDevice::CommandListEntry{} }
-        , _ownState{}
         , _bCommandList{ bCommandList ? SW_TRUE : SW_FALSE }
         , _bEntryDirty{ SW_FALSE }
         , _bComputeQueueList{ SW_FALSE }
+        , _breadcrumbSlotBase{ 0 }
+        , _entry{ bCommandList && pDevice != nullptr ? pDevice->acquireCommandListEntry() : VulkanRHIDevice::CommandListEntry{} }
+        , _ownState{}
     {
         if ( bCommandList == false )
         {

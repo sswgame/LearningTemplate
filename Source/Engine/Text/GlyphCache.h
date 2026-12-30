@@ -35,8 +35,8 @@ namespace sw
         float2         _bearingPx{};          ///< 원점에서 비트맵 왼쪽 위까지입니다(래스터 픽셀이며 SDFRasterParams::_pixelSize 기준, y 는 기준선 위가 +).
         float32        _advancePx{ 0.0f };    ///< 래스터 픽셀 전진
         uint32         _atlasGeneration{ 0 }; ///< 올리거나 옮긴 때의 아틀라스 세대입니다. 다르면 페이지가 비워졌을 수 있습니다.
-        uint64         _lastUsedFrame{ 0 };   ///< 마지막으로 찾은 프레임입니다(압축 때 옮겨 살릴지의 근거).
         uint8          _bFailed{ SW_FALSE };  ///< 래스터화가 졌거나 페이지보다 커 사각형 없이 기억한 실패입니다. 조회는 `Failed` 를 돌려주고 다시 굽지 않는다.
+        uint64         _lastUsedFrame{ 0 };   ///< 마지막으로 찾은 프레임입니다(압축 때 옮겨 살릴지의 근거).
     };
 
     /** @brief `GlyphCache::getOrCreateGlyph` 의 결과 상태입니다. 실패와 미룸을 가르는 것이 이유입니다 — 미룬 글리프는 다음 프레임에 다시 부르면 만들어지지만 실패는 그렇지 않습니다. */
@@ -137,11 +137,11 @@ namespace sw
         vector<uint8>                      _listCompactPage;         ///< 압축할 페이지 표시입니다(페이지 번호 → SW_TRUE). 재사용 버퍼입니다.
         vector<uint64>                     _listRetainKey;           ///< 옮겨 살릴 글리프 키를 받는 재사용 버퍼입니다.
         vector<uint8>                      _retainBytes;             ///< 옮겨 살릴 글리프 바이트를 이어 붙인 재사용 버퍼입니다(`_listRetainKey` 순서).
-        uint32                             _retainFrameCount;        ///< 최근으로 치는 프레임 수입니다(`GlyphAtlasLayout::_retainFrameCount`).
         int64                              _rasterBudgetNanoseconds; ///< 프레임당 새 글리프 시간 예산입니다(0 이면 제한 없음).
         FrameTimeBudget                    _rasterBudget;            ///< `_budgetFrameIndex` 프레임의 예산과 새 글리프에 쓴 시간입니다(결정적 실행이면 무제한).
         uint64                             _budgetFrameIndex;        ///< `_rasterBudget` 이 센 프레임입니다(다른 프레임 번호가 오면 새로 정합니다).
         uint64                             _frameIndex;              ///< 프레임 시계입니다(`beginFrame` 이 올린다).
+        uint32                             _retainFrameCount;        ///< 최근으로 치는 프레임 수입니다(`GlyphAtlasLayout::_retainFrameCount`).
         uint8                              _bCompactRequested : 1;   ///< 이번 프레임에 아틀라스가 찼다 — 다음 `beginFrame` 이 압축한다.
         uint8                              _bAtlasFullWarned  : 1;   ///< 최근 글리프만으로 찬 아틀라스를 이미 경고했다(압축이 무언가 비우면 되돌린다).
     };

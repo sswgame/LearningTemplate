@@ -33,7 +33,7 @@ namespace sw
             {".flac", AssetSuffixRole::Plain,  AssetSuffix::makeFormat( AudioFileFormat::Other )},
         };
         /** @brief 소리 에셋 종류입니다. 전용 서버 패키지가 빼는 묶음 `Audio` 다. */
-        static constexpr AssetTypeDesc kAssetType{ "Audio", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "Audio" };
+        static constexpr AssetTypeDesc kAssetType{ "Audio", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, "Audio" };
 
         /** @brief @p path 의 코덱입니다(접미사 칸). 소리 파일이 아니면 `Other` 입니다. */
         [[nodiscard]] static AudioFileFormat findFileFormat( string_view path )
@@ -54,7 +54,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 소리 파일과 같이 전용 서버 패키지가 빼는 묶음 `Audio` 다(서버는 그래프를 읽지 않는다). */
-        static constexpr AssetTypeDesc kAssetType{ "AudioGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "Audio" };
+        static constexpr AssetTypeDesc kAssetType{ "AudioGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, "Audio" };
     };
 
     /**
@@ -76,6 +76,6 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "AudioMusic", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AudioMusic", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
     };
 } // namespace sw

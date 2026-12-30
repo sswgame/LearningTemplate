@@ -116,9 +116,9 @@ namespace sw
                 const LODViewSet*                                 _pViews{ nullptr };
                 const AnimationLODSettings*                       _pSettings{ nullptr };
                 AnimationLODState*                                _pState{ nullptr };
-                float3                                            _shadowSweep{};           ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
-                const AnimationSubsystem::LODBudget::ShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
+                float3                                            _shadowSweep{}; ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
                 uint32                                            _shadowLightCount{ 0 };
+                const AnimationSubsystem::LODBudget::ShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
 
                 /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. */
                 float32 computeShadowScreenSize( const float3& center, float32 radius ) const

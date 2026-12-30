@@ -28,38 +28,23 @@ namespace sw
             static constexpr uint32 kNotBlend         = kAnyAlphaMode & ~kBlendOnly;
 
             const utf8* _pDefine{ nullptr };
-            uint32      _alphaModeMask{ kAnyAlphaMode };         ///< 받는 알파 모드(비트 = `MaterialAlphaMode`)
             const utf8* _pReason{ nullptr };                     ///< 다른 알파 모드가 안 되는 까닭
             const utf8* _pRequiredProperty{ nullptr };           ///< 셰이더가 읽는 필수 프로퍼티
             const utf8* _arrConflictDefine[kMaxConflictCount]{}; ///< 함께 쓸 수 없는 기능 define
+            uint32      _alphaModeMask{ kAnyAlphaMode };         ///< 받는 알파 모드(비트 = `MaterialAlphaMode`)
             bool        _bNeedsBackCull{ false };                ///< `cullMode` 를 덮어 뒷면 말고 다른 면을 거르면 안 된다
             bool        _bNeedsPassBlend{ false };               ///< 블렌드(`blendPreset` · `_listBlendTarget`)를 덮으면 안 된다
         };
 
         /** @brief 기능 define 표입니다 — 새 기능은 여기 한 줄이다. */
         constexpr MaterialFeatureRule kArrFeatureRule[] = {
-            { kMaterialRefractionDefine, MaterialFeatureRule::kBlendOnly, "refraction reads the scene colour copy, which exists only for the transparent pass", nullptr, {} },
-            { kMaterialDistortionDefine, MaterialFeatureRule::kBlendOnly, "the distortion pass draws transparent batches only", nullptr, {} },
-            { kMaterialOrderIndependentDefine,
-             MaterialFeatureRule::kBlendOnly,
-             "the weighted transparent pass draws transparent batches only",
-             nullptr,
-             { kMaterialRefractionDefine, kMaterialDistortionDefine },
-             false,
-             true },
-            { kMaterialOutlineDefine, MaterialFeatureRule::kNotBlend, "the mesh outline pass draws opaque batches only", nullptr, {} },
-            { kMaterialDisplacementDefine, MaterialFeatureRule::kAnyAlphaMode, nullptr, kMaterialDisplacementMapProperty, { kMaterialOutlineDefine } },
-            { kMaterialDomainPostProcessDefine,
-             MaterialFeatureRule::kOpaqueOnly,
-             "a post process material is a fullscreen draw without alpha",
-             nullptr,
-             { kMaterialDomainSurfaceDefine, kMaterialDistortionDefine, kMaterialOutlineDefine, kMaterialVertexDeformDefine, kMaterialDisplacementDefine, kMaterialRefractionDefine, kMaterialTranslucentDefine, kMaterialOrderIndependentDefine } },
-            { kMaterialMeshletCullingDefine,
-             MaterialFeatureRule::kNotBlend,
-             "meshlet culling draws opaque batches only",
-             nullptr,
-             { kMaterialVertexDeformDefine, kMaterialDisplacementDefine, kMaterialTwoSidedDefine, kMaterialDomainPostProcessDefine },
-             true },
+            { kMaterialRefractionDefine, "refraction reads the scene colour copy, which exists only for the transparent pass", nullptr, {}, MaterialFeatureRule::kBlendOnly },
+            { kMaterialDistortionDefine, "the distortion pass draws transparent batches only", nullptr, {}, MaterialFeatureRule::kBlendOnly },
+            { kMaterialOrderIndependentDefine, "the weighted transparent pass draws transparent batches only", nullptr, { kMaterialRefractionDefine, kMaterialDistortionDefine }, MaterialFeatureRule::kBlendOnly, false, true },
+            { kMaterialOutlineDefine, "the mesh outline pass draws opaque batches only", nullptr, {}, MaterialFeatureRule::kNotBlend },
+            { kMaterialDisplacementDefine, nullptr, kMaterialDisplacementMapProperty, { kMaterialOutlineDefine }, MaterialFeatureRule::kAnyAlphaMode },
+            { kMaterialDomainPostProcessDefine, "a post process material is a fullscreen draw without alpha", nullptr, { kMaterialDomainSurfaceDefine, kMaterialDistortionDefine, kMaterialOutlineDefine, kMaterialVertexDeformDefine, kMaterialDisplacementDefine, kMaterialRefractionDefine, kMaterialTranslucentDefine, kMaterialOrderIndependentDefine }, MaterialFeatureRule::kOpaqueOnly },
+            { kMaterialMeshletCullingDefine, "meshlet culling draws opaque batches only", nullptr, { kMaterialVertexDeformDefine, kMaterialDisplacementDefine, kMaterialTwoSidedDefine, kMaterialDomainPostProcessDefine }, MaterialFeatureRule::kNotBlend, true },
         };
 
         /** @brief 엔진 패스 · 렌더러가 읽는 표지입니다. 표지 머리를 붙이기 전의 이름을 거절하는 데 씁니다(`findRenamedTag`). */

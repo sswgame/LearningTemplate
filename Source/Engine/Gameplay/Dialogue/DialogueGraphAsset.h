@@ -94,10 +94,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 1, Tooltip = "Speaker id the nodes refer to, unique in the graph and 1 or more" )
-        uint32 _id{ kDialogueNoSpeaker };
         PROPERTY( Required, Meta = "Localizable", Tooltip = "Display name or localization key (not used to find scene objects)" )
         string _name;
+        PROPERTY( Required, Min = 1, Tooltip = "Speaker id the nodes refer to, unique in the graph and 1 or more" )
+        uint32 _id{ kDialogueNoSpeaker };
         PROPERTY( Min = 0, Tooltip = "Typewriter speed in characters per second (0: the whole line at once)" )
         float32 _charsPerSecond{ 30.0f };
         PROPERTY( Tooltip = "Sound event played while this speaker's line is being typed" )
@@ -136,9 +136,18 @@ namespace sw
         uint32 _id{ 0 };
         PROPERTY( Required, Tooltip = "Node type" )
         DialogueAssetNodeType _type{ DialogueAssetNodeType::Dialogue };
+        PROPERTY( Tooltip = "Choice node: the speaker remembers what was chosen" )
+        bool _bRemember{ false };
+        PROPERTY( Tooltip = "Check node: a failed check is never retried (off: retried once the skill value has risen)" )
+        bool _bOneShot{ false };
+        PROPERTY( Tooltip = "Check node: advantage or disadvantage" )
+        DialogueRollMode _checkEdge{ DialogueRollMode::Normal };
+
         /** @brief 화자(`DialogueGraphAsset::_listSpeaker` 의 id)입니다. 0 은 화자 없음이다. 이름으로 씬 오브젝트를 찾지 않는다 — 어느 오브젝트인지는 러너의 화자 표가 정한다. */
         PROPERTY( Tooltip = "Speaker id of the graph's speaker list (0: no speaker)" )
         uint32 _speaker{ kDialogueNoSpeaker };
+        PROPERTY( Min = 0, Tooltip = "Camera shake amplitude when the line shows (0: none)" )
+        float32 _shake{ 0.0f };
         PROPERTY( Tooltip = "Line text or localization key" )
         string _text;
         PROPERTY( Tooltip = "Condition expression the Branch node evaluates, for example hasKey && weather(rain); flags must be declared in the pack's *.flags.xml" )
@@ -150,8 +159,6 @@ namespace sw
         vector<string> _listChoice;
         PROPERTY( Units = s, Tooltip = "Choice node: seconds to answer; when it runs out the default Out pin is taken as silence (0: no limit)" )
         Duration _timeLimit{};
-        PROPERTY( Tooltip = "Choice node: the speaker remembers what was chosen" )
-        bool _bRemember{ false };
         PROPERTY( Tooltip = "Statement node: evidence that contradicts this testimony (empty: none)" )
         hashed_string _evidence{};
         PROPERTY( Tooltip = "Statement node: id of another statement that contradicts this one (0: none)" )
@@ -162,14 +169,10 @@ namespace sw
         hashed_string _grant{};
         PROPERTY( Min = 0, Tooltip = "Revision of the granted evidence description" )
         int32 _grantRevision{ 0 };
-        PROPERTY( Tooltip = "Check node: flag that holds the skill value added to the roll (empty: no modifier)" )
-        FlagName _checkStat{};
         PROPERTY( Tooltip = "Check node: total (d20 + skill) needed to succeed; 20 on the die always succeeds, 1 always fails" )
         int32 _checkDifficulty{ 10 };
-        PROPERTY( Tooltip = "Check node: advantage or disadvantage" )
-        DialogueRollMode _checkEdge{ DialogueRollMode::Normal };
-        PROPERTY( Tooltip = "Check node: a failed check is never retried (off: retried once the skill value has risen)" )
-        bool _bOneShot{ false };
+        PROPERTY( Tooltip = "Check node: flag that holds the skill value added to the roll (empty: no modifier)" )
+        FlagName _checkStat{};
         PROPERTY( Tooltip = "Pose (portrait) of the speaker while this line shows" )
         hashed_string _pose{};
         PROPERTY( Tooltip = "Music asset that starts with this line" )
@@ -180,8 +183,6 @@ namespace sw
         AssetRef<AudioPlayableAsset> _voice;
         PROPERTY( Tooltip = "Facial expression the speaker holds while this line shows (empty: none)" )
         hashed_string _expression{};
-        PROPERTY( Min = 0, Tooltip = "Camera shake amplitude when the line shows (0: none)" )
-        float32 _shake{ 0.0f };
         PROPERTY( Meta = "Localizable", Tooltip = "Interjection shown big with speed lines when the line shows (empty: none)" )
         string _shout;
         PROPERTY( Min = 0, Tooltip = "Statement node: locks of the listener's mind still closed at this line (0: not a mind lock)" )
@@ -200,8 +201,8 @@ namespace sw
     /** @brief 늘 있는 출력 핀 하나입니다. */
     struct DialogueOutputPin
     {
-        uint32      _offset{ 0 };               /**< 핀 오프셋입니다(`DialogueGraphAsset::kPinOffsetOut` …). */
         const utf8* _pLabel{ nullptr };         /**< 에디터가 핀 옆에 그리는 글입니다. */
+        uint32      _offset{ 0 };               /**< 핀 오프셋입니다(`DialogueGraphAsset::kPinOffsetOut` …). */
         bool        _bConditionAnswer{ false }; /**< 조건식의 답(참 · 거짓)마다의 핀입니다. */
         bool        _bWhenMet{ false };         /**< 조건식의 답마다의 핀이면, 조건이 참일 때 고르는 쪽입니다. */
     };
@@ -284,7 +285,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `DialogueGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
         static const utf8* nodeTypeName( DialogueAssetNodeType type );

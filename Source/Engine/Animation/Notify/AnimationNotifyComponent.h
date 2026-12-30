@@ -51,8 +51,8 @@ namespace sw
             hashed_string        _handler{};
             hashed_string        _detail{}; ///< 처리기마다 다르다. 발소리는 바닥 재질, 소리는 경로, 판정은 맞은 히트 존이다.
             float3               _position{};
-            uint64               _targetObjectID{ 0 }; ///< 맞힌 오브젝트(판정)이거나 스폰한 오브젝트다.
             AnimationNotifyPhase _phase{ AnimationNotifyPhase::Instant };
+            uint64               _targetObjectID{ 0 }; ///< 맞힌 오브젝트(판정)이거나 스폰한 오브젝트다.
         };
 
         REFLECT_BODY();

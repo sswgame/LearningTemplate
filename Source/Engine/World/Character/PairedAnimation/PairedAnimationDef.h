@@ -77,12 +77,12 @@ namespace sw
         float3 _offset{}; ///< 앵커 요로 돌릴 앵커 기준 자리(m)
         PROPERTY()
         Radians _yaw{}; ///< 앵커 요에 더할 요
-        PROPERTY( Name = "start", Units = s )
-        float32 _startSeconds{ 0.0f }; ///< 공유 타임라인에서 들어오는 시각
         PROPERTY( Required, Units = s )
         Duration _enterBlend{};
         PROPERTY( Required, Units = s )
         Duration _exitBlend{};
+        PROPERTY( Name = "start", Units = s )
+        float32 _startSeconds{ 0.0f }; ///< 공유 타임라인에서 들어오는 시각
         PROPERTY( Name = "warpEnd", Units = s )
         float32 _warpEndSeconds{ 0.0f }; ///< `Warp` 창 끝(역할 클립 시각)
         PROPERTY( Units = m )
@@ -139,8 +139,8 @@ namespace sw
         vector<PairedAnimationRoleDef>   _listRole{};
         vector<PairedAnimationNotifyDef> _listNotify{};
         PairedAnimationSelectDef         _select{};
-        Duration                         _duration{};
         bool                             _bHasSelect{ false };
+        Duration                         _duration{};
     };
 
     /**
@@ -158,7 +158,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PairedAnimationDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "PairedAnimationDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "PairedAnimationDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         PairedAnimationDef();
 

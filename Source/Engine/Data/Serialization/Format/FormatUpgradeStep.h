@@ -83,8 +83,8 @@ namespace sw
         using Function = bool ( * )( Payload& payload );
 
         FormatUpgradeDomain _domain;      ///< 데이터의 자리
-        const utf8*         _pType;       ///< 종류 이름
         uint32              _fromVersion; ///< 이 판을 `_fromVersion + 1` 로 올린다
+        const utf8*         _pType;       ///< 종류 이름
         Function            _pFunction;   ///< 올리는 함수
 
         static constexpr const utf8* kEntryType = "Format upgrade step";
@@ -118,7 +118,7 @@ namespace sw
  */
 #define SW_ASSET_FORMAT_UPGRADE( id, typeName, fromVersion, toVersion, pFunction )                             \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( FormatUpgradeStep, id, ::sw::FormatUpgradeDomain::AssetXML, typeName, fromVersion, pFunction )
+    SW_STATIC_REGISTRATION( FormatUpgradeStep, id, ::sw::FormatUpgradeDomain::AssetXML, fromVersion, typeName, pFunction )
 
 /**
  * @brief 리플렉션 타입 @p typeFullyQualifiedName(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatDescUpgradeFunction`)을 등록합니다.
@@ -128,4 +128,4 @@ namespace sw
  */
 #define SW_TYPE_VERSION_PATCH( id, typeFullyQualifiedName, fromVersion, toVersion, pFunction )                 \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( FormatUpgradeStep, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFullyQualifiedName, fromVersion, +[]( ::sw::FormatUpgradeStep::Payload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )
+    SW_STATIC_REGISTRATION( FormatUpgradeStep, id, ::sw::FormatUpgradeDomain::ReflectedType, fromVersion, typeFullyQualifiedName, +[]( ::sw::FormatUpgradeStep::Payload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )

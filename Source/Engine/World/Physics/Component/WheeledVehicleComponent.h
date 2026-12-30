@@ -142,14 +142,14 @@ namespace sw
         PROPERTY( Category = "Motorcycle", DisplayName = "Max Lean Angle", Min = 0.0, Max = 85.9, Tooltip = "Above 0 the car balances like a motorcycle" )
         Radians _maxLeanAngle{ Radians::fromRadians( 0.0f ) };
 
-        PhysicsCommandSlot<VehicleDriverInput> _inputSlot; ///< 운전 입력 칸(`PhysicsBodyStorageSubsystem::getCommandPool`)
+        PROPERTY( NoSave )
+        VehicleDriveModifier                   _driveModifier; ///< 손상 컴포넌트가 복원 때 다시 넣는다
+        PhysicsCommandSlot<VehicleDriverInput> _inputSlot;     ///< 운전 입력 칸(`PhysicsBodyStorageSubsystem::getCommandPool`)
         PROPERTY( NoSave )
         PhysicsVehicleState _state; ///< 마지막 물리 프레임의 끝(게임 스레드가 쓴다)
         PROPERTY( NoSave )
         PhysicsVehicleHandle _vehicle;
         PROPERTY( NoSave )
         PhysicsBodyHandle _vehicleChassis; ///< 차를 지은 차체 바디(다시 지어졌는지 본다)
-        PROPERTY( NoSave )
-        VehicleDriveModifier _driveModifier; ///< 손상 컴포넌트가 복원 때 다시 넣는다
     };
 } // namespace sw

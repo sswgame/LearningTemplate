@@ -155,8 +155,8 @@ namespace sw
         struct ClockStepTimer
         {
             FixedStepTimer _timer{};
-            uint64         _lastStepSerial{ 0 };
             uint16         _clock{ 0 };
+            uint64         _lastStepSerial{ 0 };
         };
 
     private:

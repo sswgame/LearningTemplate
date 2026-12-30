@@ -100,12 +100,12 @@ namespace sw
         , _usage{ WGPUBufferUsage_None }
         , _elementSize{ 0 }
         , _type{ RHIBufferType::Constant }
-        , _overrideSerial{ 0 }
-        , _overrideBuffer{ nullptr }
-        , _overrideOffset{ 0 }
         , _bReadbackReady{ SW_FALSE }
         , _bReadbackQueued{ SW_FALSE }
         , _reserved{ 0 }
+        , _overrideSerial{ 0 }
+        , _overrideBuffer{ nullptr }
+        , _overrideOffset{ 0 }
     {
     }
 
@@ -427,12 +427,12 @@ namespace sw
         , _timestampResolveBuffer{}
         , _arrTimestampReadback{}
         , _listConstantRing{}
-        , _activeRingIndex{ 0 }
         , _transferQueue{ _transferSerials }
         , _readbackTable{}
         , _listQueuedReadbackBuffer{}
         , _liveCommandLists{}
         , _arrFrameFence{}
+        , _activeRingIndex{ 0 }
         , _bInitialized{ SW_FALSE }
         , _bTextureFormatsTier1{ SW_FALSE }
         , _bDepth32Stencil8{ SW_FALSE }

@@ -176,7 +176,6 @@ namespace sw
         , _timestampFrequency{ 0 }
         , _computeClockOffsetTick{ 0 }
         , _computeClockAgeFrames{ 0 }
-        , _bComputeTimestampComparable{ SW_FALSE }
         , _gpuBuffers{ _frameFenceRing }
         , _gpuTextures{ _frameFenceRing }
         , _offscreenViewHeap{}
@@ -189,6 +188,8 @@ namespace sw
         , _bVertexPipelineShaderWrites{ SW_FALSE }
         , _reservedPassFlags{ 0 }
         , _bDeviceRemovedLogged{ SW_FALSE }
+        , _bComputeTimestampComparable{ SW_FALSE }
+        , _commandListEntryCreated{ 0 }
         , _arrBreadcrumb{}
         , _validationMessageCount{ 0 }
         , _validationCallbackCookie{ 0 }
@@ -198,7 +199,6 @@ namespace sw
         , _arrBindlessReadSlot{ makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>() }
         , _rtvDescriptorSize{ 0 }
         , _cbvDescriptorSize{ 0 }
-        , _commandListEntryCreated{ 0 }
         , _fence{ nullptr }
         , _idleFence{ nullptr }
         , _idleFenceValue{ 0 }

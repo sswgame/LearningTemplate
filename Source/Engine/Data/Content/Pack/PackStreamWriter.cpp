@@ -104,9 +104,9 @@ namespace sw
         , _contentHash{ ContentHash::kInitialState }
         , _lastPathHash{ 0 }
         , _entryCount{ 0 }
+        , _state{ State::Closed }
         , _stats{}
         , _openTime{ MonotonicClock::now() }
-        , _state{ State::Closed }
     {
     }
 

@@ -244,8 +244,8 @@ namespace sw
         using Vector = typename TDimension::Vector;
 
         Vector  _position{};
-        uint64  _userData{ 0 };
         float32 _radius{ 0.3f };
+        uint64  _userData{ 0 };
         float32 _halfHeight{ 0.6f };                        ///< 원기둥 부분의 반 높이다. 키는 2 × (반 높이 + 반지름)이다.
         float32 _maxSlopeAngle{ MathUtil::kHalfPi * 0.5f }; ///< 걸어 오를 수 있는 가장 가파른 바닥이다(라디안, 기본 45 도).
         float32 _stepHeight{ 0.3f };                        ///< 걸어 오를 수 있는 가장 높은 턱이다(미터). 2D 는 쓰지 않는다.

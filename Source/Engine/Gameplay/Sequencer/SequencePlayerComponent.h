@@ -284,8 +284,10 @@ namespace sw
         /** @brief 재생 속도의 크기입니다. 방향은 `play` 의 `PlayDirection` 이다. 0 이하면 시작에서 오류로 틀지 않는다. */
         PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed above 0; the direction comes from Play (0 or below is rejected)" )
         float32 _playRate{ 1.0f };
-        PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "At the end of the range: stop, loop, or ping-pong" )
-        LoopMode _loopMode{ LoopMode::Once };
+
+        /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 끝낸 재생의 구간을 적용하지 않도록 끝내기가 비운다. 저장하지 않는다. */
+        PROPERTY( NoSave )
+        optional<SequencePlaybackStep> _pendingStep;
         PROPERTY( Category = "Cutscene", DisplayName = "Player Movement", Tooltip = "Player input during playback: free, blocked (movement, look and game actions), or confined to a radius" )
         SequencePlayerMovement _playerMovement{ SequencePlayerMovement::Free };
         /** @brief 범위 제한을 받는 오브젝트(보통 플레이어 폰)입니다. `Confined` 일 때 필수입니다. */
@@ -296,6 +298,8 @@ namespace sw
         GameObjectHandle _confineCenter{};
         PROPERTY( Category = "Cutscene", DisplayName = "Confine Radius", Min = 0.0, Units = m, Tooltip = "Confined: radius of the allowed circle on the ground plane" )
         float32 _confineRadius{ 0.0f };
+        PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "At the end of the range: stop, loop, or ping-pong" )
+        LoopMode _loopMode{ LoopMode::Once };
         PROPERTY( Category = "Playback", DisplayName = "Auto Play" )
         uint8 _bAutoPlay : 1;
         PROPERTY( Category = "Cutscene", DisplayName = "Hide HUD", Tooltip = "Hide the game HUD layer during playback" )
@@ -316,9 +320,6 @@ namespace sw
         CutsceneControl _cutscene; ///< 재생 동안 건 컷씬 조작. 저장하지 않고 복원이 다시 건다
         PROPERTY( NoSave )
         SequencePlayer _player; ///< 진행은 상태 코덱(`serializeState`)이 싣는다
-        /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 끝낸 재생의 구간을 적용하지 않도록 끝내기가 비운다. 저장하지 않는다. */
-        PROPERTY( NoSave )
-        optional<SequencePlaybackStep> _pendingStep;
         PROPERTY( NoSave )
         SequencePlayback _playback; ///< 재생이 씬에 건 것. 되돌릴 값만 상태 코덱(`serializeState`)이 싣고 나머지는 복원이 다시 세운다
         /** @brief 최근 재생 기록입니다. 저장하지 않는다. */

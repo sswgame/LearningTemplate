@@ -61,7 +61,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 등록은 `MaterialGraphNodeLibrary.cpp` 의 `SW_ASSET_TYPE`. 판 0. */
-        static constexpr AssetTypeDesc kAssetType{ "MaterialGraphNodeLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MaterialGraphNodeLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         PROPERTY( Name = "formatVersion", Required, Tooltip = "Schema version of the file" )
         uint32 _formatVersion{ 0 };

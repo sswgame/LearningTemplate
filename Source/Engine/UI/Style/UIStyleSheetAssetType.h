@@ -17,7 +17,7 @@ namespace sw
             { ".uistyle.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `UIStyleSheetAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "UIStyleSheetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "UIStyleSheetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
     };
 
     /** @brief `UIStyleSheetAsset` 이 완전하지 않은 곳에서도 칸의 종류를 안다. */

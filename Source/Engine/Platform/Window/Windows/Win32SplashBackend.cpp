@@ -26,8 +26,8 @@ namespace sw
     {
         mutex                  _mutex;
         SplashStartupHandshake _startup;                           ///< 스플래시 스레드가 창을 만들었거나 실패했다(리눅스 스플래시와 같은 합의)
-        string _status         SW_GUARDED_BY( _mutex );            ///< 그릴 상태 글(기동 스레드가 적고 스플래시 스레드가 읽는다)
         float32 _progress      SW_GUARDED_BY( _mutex ){ 0.0f };    ///< 그릴 진행률
+        string _status         SW_GUARDED_BY( _mutex );            ///< 그릴 상태 글(기동 스레드가 적고 스플래시 스레드가 읽는다)
         HWND _hWnd             SW_GUARDED_BY( _mutex ){ nullptr }; ///< 스플래시 스레드가 만든 창(준비를 알린 뒤에는 바뀌지 않는다)
         DDSImageData           _image;                             ///< 배경 이미지 사본(BGRA). 없으면 무효다
         uint32                 _width{ 0 };                        ///< 창 크기(`open`)

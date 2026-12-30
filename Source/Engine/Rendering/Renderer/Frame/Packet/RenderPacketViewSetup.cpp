@@ -41,10 +41,10 @@ namespace sw
         , _forcedAutoRenderScale{ 0.0f }
         , _forcedThermalStatus{ ThermalStatus::Unknown }
         , _thermalStatus{ ThermalStatus::Unknown }
-        , _thermalQueryCountdown{ 0 }
         , _bAutoRenderScaleActive{ SW_FALSE }
         , _bMissingCameraReported{ SW_FALSE }
         , _bOriginShifted{ SW_FALSE }
+        , _thermalQueryCountdown{ 0 }
         , _lastMainCameraID{ 0 }
         , _lastWorldOrigin{}
     {

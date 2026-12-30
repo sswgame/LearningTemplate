@@ -36,15 +36,15 @@ namespace sw
         struct Entry
         {
             hashed_string           _name;
-            uint32                  _slot{ 0 };
             uint64                  _handle{ 0 }; ///< packed 값(종류는 `_viewable`)
+            uint32                  _slot{ 0 };
             RHIViewableType         _viewable{ RHIViewableType::Buffer };
             RenderGraphAccess       _initialAccess{ RenderGraphAccess::ShaderRead }; ///< 그래프 실행의 시작이자 끝의 접근 — 그래프가 들이고 끝에 되돌린다(`RenderGraph::importResources`)
-            uint32                  _elementSize{ 0 };                               ///< 버퍼 원소 바이트(텍스처는 0)
-            uint32                  _elementCount{ 0 };                              ///< 원소 수(버퍼 용량, 텍스처는 0)
-            RHIBufferSRVIndex       _srv{ kInvalidDescriptorIndex };                 ///< 버퍼의 SRV 번호(버퍼 보기가 읽는 셰이더를 찾는다)
-            RHIUnorderedAccessIndex _uav{ kInvalidDescriptorIndex };                 ///< 버퍼의 UAV 번호
             bool                    _bGraphOwned{ false };
+            uint32                  _elementSize{ 0 };               ///< 버퍼 원소 바이트(텍스처는 0)
+            uint32                  _elementCount{ 0 };              ///< 원소 수(버퍼 용량, 텍스처는 0)
+            RHIBufferSRVIndex       _srv{ kInvalidDescriptorIndex }; ///< 버퍼의 SRV 번호(버퍼 보기가 읽는 셰이더를 찾는다)
+            RHIUnorderedAccessIndex _uav{ kInvalidDescriptorIndex }; ///< 버퍼의 UAV 번호
 
             /** @brief 버퍼 등록이면 그 버퍼, 아니면 0 입니다. */
             RHIBufferHandle getBuffer() const { return _viewable == RHIViewableType::Buffer ? RHIBufferHandle{ _handle } : RHIBufferHandle{}; }

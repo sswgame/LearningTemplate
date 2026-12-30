@@ -126,9 +126,9 @@ namespace sw
         {
             uint32   _sourceIndex{ 0 };
             float32  _thresholdDb{ 0.0f };
-            float32  _depthDb{ 0.0f };
             Duration _attack{};
             Duration _release{};
+            float32  _depthDb{ 0.0f };
             float32  _currentDb{ 0.0f }; ///< 지금 눌림(0 이하)
         };
 

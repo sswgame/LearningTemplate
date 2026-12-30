@@ -68,8 +68,8 @@ namespace sw
         , _socketInHolder{}
         , _returnFrom{}
         , _socketName{}
-        , _holder{}
         , _returnElapsed{ 0.0f }
+        , _holder{}
     {
         // 쉬는 단위는 비용이 없다. 틱은 되돌아가기 동안만 켠다(`enterState`).
         setCanEverTick( false );

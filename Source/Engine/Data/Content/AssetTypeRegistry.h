@@ -155,15 +155,15 @@ namespace sw
         string_view        _name{};                  ///< 종류 이름 — 로그 · 에디터 레이블 키 · 공유 캐시의 종류 이름. 등록된 종류끼리 겹치지 않는다(대소문자 무시)
         const AssetSuffix* _pSuffix{ nullptr };      ///< 접미사 목록(파일로 가르지 않는 종류는 nullptr)
         uint32             _suffixCount{ 0 };        ///< `_pSuffix` 의 수
-        string_view        _cookedSuffix{};          ///< 쿠킹본 접미사(쿠킹하지 않는 종류는 빈 글)
         AssetFormatVersion _formatVersion{ 0 };      ///< 저작 XML 의 현재 판. 저장 형태가 호환되지 않게 바뀌면 올린다
+        string_view        _cookedSuffix{};          ///< 쿠킹본 접미사(쿠킹하지 않는 종류는 빈 글)
         string_view        _excludeGroup{};          ///< 빌드 타깃이 패키지에서 뺄 수 있는 묶음(`Texture` · `ShaderBinary` · `Audio`). 없으면 빈 글 — 쿠킹 표의 `target_excluded_asset_types` 가 이 이름을 가리킨다
         PathRule           _pathRule{};              ///< 데이터 파일의 경로 규칙(`.render2d.xml`, 접미사가 있는 종류는 `withSuffixPathRule`). 이것도 팩 선언도 없으면 카탈로그 편집기에 나오지 않는다
         AssetTypeLoader    _loader{};                ///< 진짜 로더와 읽는 방식(등록 줄이 넣는다)
         const string_view* _pBuiltinName{ nullptr }; ///< 파일이 아니라 엔진이 만드는 에셋의 이름(내장 도형 `Cube`). 없으면 nullptr
         uint32             _builtinNameCount{ 0 };   ///< `_pBuiltinName` 의 수
-        PathRule           _runtimePath{};           ///< 파일이 아니라 실행 중에 만드는 자원의 경로 규칙(렌더 텍스처 `rendertarget/`). 비어 있으면 없다
         bool               _bPackDeclared{ false };  ///< 팩 매니페스트가 이 종류의 에셋을 선언한다(`<Data>` 줄). 경로로 가르지 않고 `IAssetTypeSource` 가 답한다
+        PathRule           _runtimePath{};           ///< 파일이 아니라 실행 중에 만드는 자원의 경로 규칙(렌더 텍스처 `rendertarget/`). 비어 있으면 없다
         /**
          * @brief 합 종류를 이루는 종류들입니다(소리 참조 = 소리 파일 + 소리 그래프). 합 종류는 자기 접미사 없이 이 종류들의 경로를 받는다(`makeUnion`).
          * @details 언리얼 `USoundBase` 칸이 `USoundWave` · `USoundCue` 를 받는 자리다. 접미사를 한 벌 더 적으면 구성 종류에 형식을 더할 때 합 종류가 뒤처진다.
@@ -363,4 +363,4 @@ namespace sw
     static constexpr ::sw::AssetSuffix kArrAssetSuffix[] = {      \
         { "." #type ".xml", ::sw::AssetSuffixRole::Plain } \
     };  \
-    static constexpr ::sw::AssetTypeDesc kAssetType = ::sw::AssetTypeDesc{ kDataType, kArrAssetSuffix, 1, {}, 0, {} }.withPackDeclaration()
+    static constexpr ::sw::AssetTypeDesc kAssetType = ::sw::AssetTypeDesc{ kDataType, kArrAssetSuffix, 1, 0, {}, {} }.withPackDeclaration()

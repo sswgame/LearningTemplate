@@ -317,8 +317,7 @@ namespace sw
         [[nodiscard]] SceneNetContext makeNetLink()
         {
             const bool bServer = _state._role == NetSessionRole::Server;
-            return SceneNetContext{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _state._bTicketBound : uint8{ SW_FALSE },
-                                    _state._bLocalPlayer };
+            return SceneNetContext{ &_peers, &_router, _router.getSessionSerial(), bServer ? NetPeerRole::Server : NetPeerRole::Client, bServer ? _state._bTicketBound : uint8{ SW_FALSE }, _state._bLocalPlayer };
         }
         /** @brief 키트와 게임이 메시지 처리기를 다는 라우터입니다. `update` 가 모든 샤드를 poll 합니다. */
         NetMessageRouter& getRouter() { return _router; }

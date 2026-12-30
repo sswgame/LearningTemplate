@@ -98,7 +98,6 @@ namespace sw
         mutex                                                 _cacheMutex{};
         uint64 _layoutGeneration                              SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 검색 목록 · 루트 · 마운트가 바뀔 때마다 오른다(`clearPathCache`)
         unordered_map<string, ResolvedEntry> _mapResolvedPath SW_GUARDED_BY( _cacheMutex ){};
-        uint32 _missingEntryCount                             SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 캐시의 "없음" 칸 수(`kMaxMissingEntries` 까지만 쌓는다)
 
         // --- 경로 표 ---
         /**
@@ -109,18 +108,19 @@ namespace sw
         atomic<const AssetPathTable*>                          _pCurrentTable{ &_initialTable };
         mutex                                                  _publishMutex{};
         vector<unique_ptr<AssetPathTable>> _listPublishedTable SW_GUARDED_BY( _publishMutex ){};
-        bool                                                   _bInitialized{ SW_FALSE }; ///< `initialize()` 가 성공했는지(소유자가 직렬 구간에서만 쓴다)
 
         // --- 붙인 디스크 도메인 ---
         mutex                                     _diskDomainMutex{};
         vector<MountedDiskDomain> _listDiskDomain SW_GUARDED_BY( _diskDomainMutex ){};
-        atomic<uint64>                            _diskDomainGeneration{ 0 }; ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
-        atomic<uint32>                            _diskDomainCount{ 0 };      ///< `_listDiskDomain` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
-        DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};   ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
+        atomic<uint64>                            _diskDomainGeneration{ 0 };        ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
+        uint32 _missingEntryCount                 SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 캐시의 "없음" 칸 수(`kMaxMissingEntries` 까지만 쌓는다)
+        atomic<uint32>                            _diskDomainCount{ 0 };             ///< `_listDiskDomain` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
+        DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};          ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
 
         // --- 콘텐츠 소스 ---
-        DiskContentFileSource                                                          _diskFileSource{};   ///< 데스크톱의 기본 소스
-        Subscription::Target<const IContentFileSource, Subscription::Capacity::Single> _fileSourceTarget{}; ///< 건 소스(`setFileSource`). 읽기 스레드가 잠금 없이 읽는다
+        DiskContentFileSource                                                          _diskFileSource{};         ///< 데스크톱의 기본 소스
+        Subscription::Target<const IContentFileSource, Subscription::Capacity::Single> _fileSourceTarget{};       ///< 건 소스(`setFileSource`). 읽기 스레드가 잠금 없이 읽는다
+        bool                                                                           _bInitialized{ SW_FALSE }; ///< `initialize()` 가 성공했는지(소유자가 직렬 구간에서만 쓴다)
 
         // --- 쿠킹 세션 ---
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)

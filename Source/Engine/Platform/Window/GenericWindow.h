@@ -655,8 +655,8 @@ namespace sw
         optional<int2> _restorePosition;
         uint32         _minClientWidth;             /**< 사용자가 줄일 수 있는 가장 작은 클라이언트 가로(물리 픽셀)입니다. 0 이면 제한이 없습니다. */
         uint32         _minClientHeight;            /**< 위와 같습니다(세로). */
-        uint32         _monitorGeneration;          /**< `getMonitorGeneration` 의 값입니다. */
         DevCounter     _renderPausedTickCount;      /**< `getRenderPausedTickCount` 의 값입니다. */
+        uint32         _monitorGeneration;          /**< `getMonitorGeneration` 의 값입니다. */
         uint32         _simulatedInterruptionTicks; /**< 흉내 낸 멈춤의 남은 틱입니다(`simulateAppInterruption`). 0 이면 흉내 내지 않습니다. */
 
     private:

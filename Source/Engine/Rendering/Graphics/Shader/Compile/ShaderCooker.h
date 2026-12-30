@@ -39,7 +39,6 @@ namespace sw
 
         string         _shaderPath;
         string         _entryPoint;
-        ShaderStage    _stage{ ShaderStage::Vertex };
         vector<string> _listPermutation;
         /// @brief `_listPermutation` 의 해시입니다. 쿠킹된 파일 이름에 들어갑니다(순서 무관).
         uint64 _permutationHash{ 0 };
@@ -54,7 +53,8 @@ namespace sw
          * @brief 이 바이너리가 읽어도 되는 엔진 역할 텍스처(`g_<Role>Index`)의 비트 집합입니다(비트 번호 = 렌더 패스 입력 역할 값, `RenderPassTypeInfo::getReadableRoleMask`).
          * @details 요청을 낸 패스 종류들의 입력 계약을 모두 만족해야 하므로 합칠 때 교집합이다. 모두 켜져 있으면(머티리얼 · 계약 없는 종류) 보지 않는다. 쿠커가 리플렉션과 대조해 밖의 역할을 읽으면 쿠킹 오류다.
          */
-        uint64 _readableRoleMask{ ~uint64{ 0 } };
+        uint64      _readableRoleMask{ ~uint64{ 0 } };
+        ShaderStage _stage{ ShaderStage::Vertex };
         /**
          * @brief 이 바이너리를 쓰는 PSO 의 스테이지 전부입니다(지오메트리 · 헐 · 도메인이 들면 그 스테이지가 없는 형식에 굽지 않는다 — `RHIBackendInfoTable::canCreatePipeline`).
          * @details 쓰는 PSO 가 여럿이면 합칠 때 교집합이다. 하나라도 선택 스테이지 없이 쓰면 모든 형식에 굽는다. None 이면 요청 자기 스테이지만 본다.
@@ -129,7 +129,7 @@ namespace sw
         }
 
         /** @brief 셰이더 바이너리 에셋 종류입니다(등록은 `ShaderCooker.cpp` 의 `SW_ASSET_TYPE`). 전용 서버 패키지가 빼는 묶음 `ShaderBinary` 다. */
-        static constexpr AssetTypeDesc kAssetType{ "ShaderBinary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "ShaderBinary" };
+        static constexpr AssetTypeDesc kAssetType{ "ShaderBinary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, "ShaderBinary" };
 
         /**
          * @brief 쿠킹 요청 하나의 컴파일 요청입니다(굽기와 쿠킹본 판정이 같은 요청으로 기록을 찾는다).

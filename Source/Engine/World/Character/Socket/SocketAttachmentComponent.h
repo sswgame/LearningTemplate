@@ -135,8 +135,8 @@ namespace sw
         PROPERTY( NoSave )
         hashed_string _socketName;
         PROPERTY( NoSave )
-        GameObjectHandle _holder;
-        PROPERTY( NoSave )
         float32 _returnElapsed;
+        PROPERTY( NoSave )
+        GameObjectHandle _holder;
     };
 } // namespace sw

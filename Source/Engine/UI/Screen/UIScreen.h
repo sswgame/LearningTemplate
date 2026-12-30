@@ -210,9 +210,9 @@ namespace sw
         UIScreenStack*               _pScreenStack;     ///< 이 화면을 올린 스택입니다(올리기 전 · 스택 밖 화면은 nullptr).
         Widget*                      _pCommandSource;   ///< 지금 도는 명령 함수를 부른 위젯(`getCommandSource`). `onCommand` 가 그 호출 동안만 건다
         UIScreenHandle               _handle;
-        WidgetID                     _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
         uint8                        _bClosing;
         uint8                        _bCommandRefused; ///< 지금 도는 명령 함수가 거절했다(`refuseCommand`). `onCommand` 가 그 호출 동안만 읽는다
+        WidgetID                     _lastFocused;     ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
 
     private:
         /** @brief 명령 → 처리 함수입니다(`registerCommand`). 맨 끝 멤버라 먼저 사라져 남은 등록 구독을 무효화한다. */

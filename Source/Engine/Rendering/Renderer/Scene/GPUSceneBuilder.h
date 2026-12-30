@@ -431,10 +431,10 @@ namespace sw
             uint8 _bReverseCulling{ SW_FALSE };
             /** @brief 정적 메시의 배치인지 나타냅니다. 그림자 캐시가 정적과 움직이는 배치를 가르므로 키입니다. */
             uint8 _bStaticShadowCaster{ SW_FALSE };
-            /** @brief 그리기 순서입니다. 불투명 정렬의 첫 키이고(스텐실 마스크는 받는 쪽보다 먼저 그려야 한다), 값이 같은 퍼뮤테이션 안에서 하나라 비교에는 넣지 않는다. */
-            int32 _renderQueue{ 0 };
             /** @brief 불투명 그리기 띠입니다(`Material::getOpaqueDrawOrder`). 차례보다 앞선 첫 키이고, 차례와 같이 머티리얼마다 하나라 비교에는 넣지 않는다. */
             OpaqueDrawOrder _drawBand{ OpaqueDrawOrder::Ordinary };
+            /** @brief 그리기 순서입니다. 불투명 정렬의 첫 키이고(스텐실 마스크는 받는 쪽보다 먼저 그려야 한다), 값이 같은 퍼뮤테이션 안에서 하나라 비교에는 넣지 않는다. */
+            int32 _renderQueue{ 0 };
             /** @brief 머티리얼의 에셋 id 해시입니다(`Material::getAssetIDHash`). 머티리얼 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
             uint64 _materialOrder{ 0 };
             /** @brief 메시의 에셋 id 해시입니다(`Mesh::getSourceAssetHash`). 메시 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
