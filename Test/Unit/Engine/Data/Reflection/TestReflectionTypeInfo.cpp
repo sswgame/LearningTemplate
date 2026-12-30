@@ -1074,7 +1074,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
  * @brief [ReflectionTypeRegistryTest] 배치 등록 뒤 조회 캐시가 전부 만들어져 있는지 검증
  * @details `TypeInfo` 의 이름→프로퍼티 맵과 상속 병합 목록은 첫 조회 때 `mutable` 로, 잠금 없이
  *          채워진다. 워커 둘이 같은 타입을 처음 조회하면 같은 맵에 동시에 삽입한다.
- *          등록 · 별칭 · 해제가 바뀐 타입의 캐시를 쓰기 잠금 안에서 만들어 그 창을 없앤다(`relinkAffectedLocked`).
+ *          등록 · 별칭 · 해제가 바뀐 타입의 캐시를 쓰기 잠금 안에서 만들어 그 창을 없앤다(`TypeRegistry::InheritanceCacheBuilder::rebuild`).
  *
  *          등록하는 자리에서 하나씩 만들 수 없다는 것이 이 테스트의 핵심이다. 타입 표는 밀집
  *          배열이라 커질 때 원소를 옮기고, 그때 `TypeInfo` 이동 생성자가 캐시를 비운다 — 뒤이은
@@ -1083,9 +1083,6 @@ SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
 SW_TEST_CASE( ReflectionTypeRegistryTest, LookupCachesAreBuiltAfterRegistrationBatch )
 {
     const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
-
-    // 전체를 다시 짓는 길(`populateLookupCaches`)은 제품이 부르지 않는다. 여기서 한 번 돌려 배치 밖에서 등록된 픽스처 타입까지 지어진 상태로 만든다.
-    sw::TypeRegistryTestAccess::populateLookupCaches( registry );
 
     uint32 checkedCount = 0;
     uint32 coldCount    = 0;
@@ -1157,8 +1154,8 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
 }
 
 /**
- * @brief [ReflectionTypeRegistryTest] 부모 포인터가 배치 끝에서 풀리고, 포인터 걷기가 이름 걷기와 같은 답을 내는지
- * @details 등록 배치 끝(`relinkAffectedLocked`)에서 부모를 포인터로 한 번 풀어 두고, 캐스트는 그 포인터만 걷는다 —
+ * @brief [ReflectionTypeRegistryTest] 부모 포인터가 등록에서 풀리고, 포인터 걷기가 이름 걷기와 같은 답을 내는지
+ * @details 등록 배치 끝(`TypeRegistry::InheritanceCacheBuilder::rebuild`)에서 부모를 포인터로 한 번 풀어 두고, 캐스트는 그 포인터만 걷는다 —
  *          조상마다 `findType(_parentFullyQualifiedName)`(잠금 + 해시맵)을 부르지 않는다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ParentTypePointerIsResolvedAfterBatch )
@@ -1186,7 +1183,6 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentTypePointerIsResolvedAfterBatch 
     sw::TypeRegistryTestAccess::registerClass( registry, typeRoot );
     sw::TypeRegistryTestAccess::registerClass( registry, typeMid );
     sw::TypeRegistryTestAccess::registerClass( registry, typeLeaf );
-    sw::TypeRegistryTestAccess::populateLookupCaches( registry );
 
     const sw::TypeInfo* pRoot = registry.findType( sw::hashed_string( "swtest::ChainRoot" ) );
     const sw::TypeInfo* pMid  = registry.findType( sw::hashed_string( "swtest::ChainMid" ) );
@@ -1255,7 +1251,6 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     {
         sw::TypeRegistryTestAccess::registerClass( registry, makeType( arrDeepFullyQualifiedName[index] + 8, arrDeepFullyQualifiedName[index], index == 0 ? nullptr : arrDeepFullyQualifiedName[index - 1] ) );
     }
-    sw::TypeRegistryTestAccess::populateLookupCaches( registry );
 
     auto find = [&]( const utf8* pFullyQualifiedName )
     {
@@ -1341,16 +1336,11 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     SW_EXPECT_FALSE( pLeaf->isDerivedFrom( pRoot ) );
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( pOther ) );
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( pMid ) );
-    sw::TypeRegistryTestAccess::populateLookupCaches( registry );
-    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pLeaf ) );
-    SW_EXPECT_FALSE( pLeaf->isDerivedFrom( pRoot ) );
-    SW_EXPECT_TRUE( pLeaf->isDerivedFrom( pOther ) );
 
     // (3b) 부모가 아직 등록되지 않은 타입 — `Component` 처럼 REFLECT 가 아닌 기반이거나 아직 안 올라온 모듈.
     //      안 풀리는 부모는 사슬의 끝이라 표는 선다(걷기가 매번 그 이름을 잠금 잡고 찾던 것이 사라진다). 부모가
     //      뒤늦게 등록되면 등록이 표를 비우고, 다음 조회가 이어진 사슬로 다시 세운다.
     sw::TypeRegistryTestAccess::registerClass( registry, makeType( "DispOrphan", "swtest::DispOrphan", "swtest::DispLateParent" ) );
-    sw::TypeRegistryTestAccess::populateLookupCaches( registry );
     const sw::TypeInfo* pOrphan = find( "swtest::DispOrphan" );
     pRoot                       = find( "swtest::DispRoot" );
     SW_REQUIRE_NOT_NULL( pOrphan );
@@ -1455,7 +1445,6 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
     sw::TypeRegistryTestAccess::registerClass( registry, typeRoot );
     SW_EXPECT_LOG( "Reflection.PropertyHidesBase" );
     sw::TypeRegistryTestAccess::registerClass( registry, typeLeaf );
-    sw::TypeRegistryTestAccess::populateLookupCaches( registry );
 
     const sw::TypeInfo* pLeaf = registry.findType( sw::hashed_string( "swtest::MapLeaf" ) );
     SW_REQUIRE_NOT_NULL( pLeaf );
@@ -1722,7 +1711,6 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoAddressIsStableAcrossRegistrat
         typeFiller._moduleName         = sw::hashed_string( "TestStableAddress" );
         sw::TypeRegistryTestAccess::registerClass( registry, typeFiller );
     }
-    sw::TypeRegistryTestAccess::populateLookupCaches( registry );
 
     SW_EXPECT_TRUE( registry.findType( sw::hashed_string( "swtest::StableFirst" ) ) == pFirst );
     SW_EXPECT_TRUE( pFirst->_fullyQualifiedName == sw::hashed_string( "swtest::StableFirst" ) );
@@ -2490,10 +2478,57 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAliasDoesNotOverwriteALiveTarget )
 }
 
 /**
+ * @brief [ReflectionTypeRegistryTest] 이름만 적은 별칭이 만드는 네임스페이스까지 적은 꼴도, 다른 살아 있는 타입의 별칭이면 덮지 않고 오류다
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, QualifiedFormOfATypeAliasDoesNotOverwriteALiveTarget )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestQualifiedAlias" );
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
+    registerEmptyTestClass( "QualifiedAliasFirst", "swtest::QualifiedAliasFirst", "TestQualifiedAlias" );
+    registerEmptyTestClass( "QualifiedAliasSecond", "swtest::QualifiedAliasSecond", "TestQualifiedAlias" );
+    sw::TypeRegistryTestAccess::registerTypeAlias( registry, "swtest::QualifiedAliasOld", "swtest::QualifiedAliasFirst" );
+    {
+        SW_EXPECT_LOG( "Reflection.TypeAliasConflict" );
+        sw::TypeRegistryTestAccess::registerTypeAlias( registry, "QualifiedAliasOld", "swtest::QualifiedAliasSecond" );
+    }
+    SW_EXPECT_TRUE( registry.findType( sw::hashed_string( "swtest::QualifiedAliasOld" ) ) == registry.findType( sw::hashed_string( "swtest::QualifiedAliasFirst" ) ) );
+    SW_EXPECT_TRUE( registry.findType( sw::hashed_string( "QualifiedAliasOld" ) ) == registry.findType( sw::hashed_string( "swtest::QualifiedAliasSecond" ) ) );
+}
+
+/**
+ * @brief [ReflectionTypeRegistryTest] 핫 리로드로 이름을 바꾼 타입은 옛 정규 이름의 별칭으로 찾힌다 — 옛 이름의 묘비가 별칭을 가리지 않고, 옛 이름을 부모로 적은 타입도 이어진다
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, AliasOfARenamedTypeIsFoundPastItsTombstone )
+{
+    const sw::test::ScopedTestModule childModule( "TestRenamedChild" );
+    const sw::test::ScopedTestModule scopedModule( "TestRenamedType" );
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
+    const sw::hashed_string          oldName( "swtest::RenamedTypeOld" );
+    sw::TypeInfo                     child;
+    child._name                     = sw::hashed_string( "RenamedTypeChild" );
+    child._fullyQualifiedName       = sw::hashed_string( "swtest::RenamedTypeChild" );
+    child._parentFullyQualifiedName = oldName;
+    child._moduleName               = sw::hashed_string( "TestRenamedChild" );
+    registerEmptyTestClass( "RenamedTypeOld", oldName.c_str(), "TestRenamedType" );
+    sw::TypeRegistryTestAccess::registerClass( registry, child );
+    registry.unregisterTypesByModule( "TestRenamedType" );
+    SW_EXPECT_NULL( registry.findType( oldName ) );
+
+    registerEmptyTestClass( "RenamedTypeNew", "swtest::RenamedTypeNew", "TestRenamedType" );
+    sw::TypeRegistryTestAccess::registerTypeAlias( registry, "RenamedTypeOld", "swtest::RenamedTypeNew" );
+    const sw::TypeInfo* const pNew   = registry.findType( sw::hashed_string( "swtest::RenamedTypeNew" ) );
+    const sw::TypeInfo* const pChild = registry.findType( sw::hashed_string( "swtest::RenamedTypeChild" ) );
+    SW_REQUIRE_NOT_NULL( pNew );
+    SW_REQUIRE_NOT_NULL( pChild );
+    SW_EXPECT_TRUE( registry.findType( oldName ) == pNew );
+    SW_EXPECT_TRUE( pChild->isDerivedFrom( pNew ) );
+}
+
+/**
  * @brief [ReflectionTypeRegistryTest] getDerivedTypes · 캐스트는 별칭을 쉬지 않고 거는 쓰기와 함께 돌아도 멈추지 않고 답이 흔들리지 않는다
- * @details 예전에는 사슬 걷기(`getParentType`)가 세대가 오를 때마다 부모가 미등록인 타입마다 `findType` 을 잠가, 쉬지 않는 쓰기 잠금과 다투다 Release 에서
+ * @details 예전에는 사슬 걷기(`getTypeChain`)가 세대가 오를 때마다 부모가 미등록인 타입마다 `findType` 을 잠가, 쉬지 않는 쓰기 잠금과 다투다 Release 에서
  *          시한에 걸렸다. 또 등록이 부모 링크 · 조상 표를 비운 뒤 잠금 밖에서 다시 지어, 그 틈에 읽기가 끊긴 사슬을 보거나 표를 함께 지었다.
- *          지금은 쓰기가 독점 잠금 안에서 링크 · 표를 새 값으로 바로 바꾸고(`relinkAffectedLocked`) 읽기는 잠그지 않는다.
+ *          지금은 쓰기가 독점 잠금 안에서 링크 · 표를 새 값으로 바로 바꾸고(`TypeRegistry::InheritanceCacheBuilder::rebuild`) 읽기는 잠그지 않는다.
  *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummySubject`(자손)를 매번 다시 잇게 하고, 읽기는 그 사이 파생 검사가 늘 참인지 본다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistryLock, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
@@ -2530,7 +2565,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
 
 /**
  * @brief [ReflectionTypeRegistryTest] 상속 목록 조회는 자손을 다시 잇는 쓰기와 함께 돌아도 멈추지 않고 늘 같은 목록을 본다
- * @details 예전에는 다시 잇기가 독점 잠금 안에서 상속 목록을 비우고(`clearInheritedProperties`) 잠금 밖에서 같은 벡터를 다시 채워, 그 틈의 조회가
+ * @details 예전에는 다시 잇기가 독점 잠금 안에서 상속 목록을 비우고 잠금 밖에서 같은 벡터를 다시 채워, 그 틈의 조회가
  *          "짓지 않았다" 로 멈추거나 반쯤 찬 목록을 읽었다. 지금은 잠금 안에서 새 판을 지어 원자 교체하고 옛 판은 레지스트리 수명 동안 산다(`TypeInfo::InheritedPropertySlot`).
  *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummySubject`(자손, 프로퍼티 셋)를 매번 다시 잇게 하고, 읽기는 그 사이 목록 크기와 이름 조회가 늘 맞는지 본다.
  */

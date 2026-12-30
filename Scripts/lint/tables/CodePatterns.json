@@ -366,7 +366,7 @@
     },
     "_staticAccessors": {
         "Source/Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h|BindlessIndexValidationLayer::get": "알림 칸에 건 하나다(s_boundLayer). 켜고 끄는 검증 기능 DLL 과 감시 값이 문맥 없는 함수에서 그 하나를 가리킨다.",
-        "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType` 은 값과 형식만 받아 문맥 인자가 없고, Foundation 은 위층의 engine::EngineScopeUtil::findSubsystem 을 부를 수 없다(layers). 엔진이 서기 전에는 비어 있어 nullptr 로 답한다. private 이라 반사 형식(friend)만 부른다.",
+        "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `T::StaticType()` · `TypeInfo::getTypeChain` 은 값과 형식만 받아 문맥 인자가 없고, Foundation 은 위층의 engine::EngineScopeUtil::findSubsystem 을 부를 수 없다(layers). 엔진이 서기 전에는 비어 있어 nullptr 로 답한다. private 이라 레지스트리의 문맥 없는 조회(`isBound` · `tryFindBoundType` …)만 부르고, 그 조회는 레지스트리를 내주지 않는다.",
         "Source/Core/File/FileSession.h|FileSession::get": "프로세스 바닥이다. `FileUtil` 의 원자적 쓰기(정적 함수, 문맥 인자 없음)가 임시 파일을 기록하고, 로거 · 도구처럼 엔진 범위가 서기 전과 정적 소멸 중에도 쓴다. 저장소는 Process.cpp 의 s_session 이다.",
         "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "실행 파일 위치로 한 번 정하고 바뀌지 않는 경로 묶음이다. `FileSession::getDefaultRoot` · 로그 파일 · `DynamicLibrary` · Android 진입점이 엔진 범위가 서기 전에 읽는다(언리얼 FPaths 자리)."
     },

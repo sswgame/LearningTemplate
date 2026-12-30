@@ -278,7 +278,7 @@ namespace sw
         vector<string_view>               listSeenAlias{};
         // 두 칸의 속성 이름(앞의 `_` · 불리언 `b` 를 뗀 것, `_glide` 와 `_bGlide` 는 둘 다 `glide`, 직접 적은 `Name` 은 그대로)이 겹치면
         // 속성으로 읽는 문서(`XMLFields` · JSON 키)에서 한 속성이 두 칸에 걸리고 앞의 칸은 말없이 초기값으로 남는다. 파서는 어느 형식이 그런 문서로
-        // 읽히는지 모르므로 모든 형식에서 막는다. 기반 칸과의 겹침은 한 헤더에서 보이지 않아 등록이 본다(`TypeRegistry::reportHiddenBaseProperties`).
+        // 읽히는지 모르므로 모든 형식에서 막는다. 기반 칸과의 겹침은 한 헤더에서 보이지 않아 등록이 본다(`TypeRegistry::reportInheritanceProblems`).
         vector<string> listKey{};
         for ( const ParsedPropertyInfo& prop : listProperty )
         {

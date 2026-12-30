@@ -164,7 +164,7 @@ namespace sw
 
             /**
              * @brief 칸을 더합니다. 같은 인터페이스가 이미 있거나 칸이 찼으면 더하지 않고 false 입니다.
-             * @details 생성 코드(자기 표)와 상속 병합(`TypeInfo::rebuildDerivedCaches`)이 부른다 — 거절은 등록 검사(`TypeRegistry::reportInterfaceProblems`)가 오류로 알린다.
+             * @details 생성 코드(자기 표)와 상속 병합(`TypeInfo::rebuildDerivedCaches`)이 부른다 — 거절은 등록 검사(`TypeRegistry::reportInheritanceProblems`)가 오류로 알린다.
              */
             [[nodiscard]] bool add( const hashed_string& interfaceName, uint32 portOffset )
             {
@@ -229,10 +229,10 @@ namespace sw
 
         /**
          * @class InheritedPropertySlot
-         * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다(RCU). 읽고 쓰는 것은 `TypeInfo` 만이다(friend — `DerivedCache::ParentLink` 와 같은 이유).
+         * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다(RCU). 발행은 비 const 라 `const TypeInfo*` 만 받는 밖에서는 부르지 못합니다.
          * @details 쓰는 쪽(`TypeRegistry` 의 독점 잠금 안 `TypeInfo::rebuildDerivedCaches`)은 새 판을 다 지은 뒤 원자 포인터 하나로 바꿔 끼우고, 옛 판은 지우지 않고
          *          이 칸이 사는 동안(레지스트리 수명) 들고 있다 — 잠금 없이 판을 든 읽기(`getProperties` · `findProperty`)가 끝까지 산 배열을 본다.
-         *          예전에는 같은 벡터를 잠금 밖에서 비우고 다시 채워(`clearInheritedProperties` → `rebuildDerivedCaches`), 별칭 · 모듈 등록이 자손을 다시 잇는 동안
+         *          예전에는 같은 벡터를 잠금 밖에서 비우고 다시 채워(비우기 → `rebuildDerivedCaches`), 별칭 · 모듈 등록이 자손을 다시 잇는 동안
          *          다른 스레드의 읽기가 반쯤 찬 벡터를 보거나 "짓지 않았다" 로 멈췄다. 내용이 같은 판은 새로 두지 않아(`publish`) 옛 판은 실제로 바뀐 횟수만큼만 쌓인다.
          *          언리얼 `UStruct` 의 `PropertyLink` 는 링크 때만 바뀌고 GC 가 옛 것을 거두며, 여기는 그 거두기 대신 레지스트리 수명으로 둔다(에디터 메타데이터의 옛 판과 같은 규칙).
          */
@@ -247,9 +247,6 @@ namespace sw
                 InterfaceTable                                    _interfaces;                  ///< 조상부터 합친 인터페이스 표(`PROPERTY( Interface )`) — 찾기에 사슬 걷기가 없다
                 vector<hashed_string>                             _listRegisteredComponentType; ///< 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식의 정규 이름(`SW_REGISTERED_COMPONENT`)
             };
-
-        private:
-            friend struct TypeInfo;
 
             /** @brief 지금 판입니다. nullptr 이면 아직 짓지 않았거나 비웠다. */
             const Snapshot* load() const { return _pPublished.load( std::memory_order_acquire ); }
@@ -270,14 +267,11 @@ namespace sw
                 static const Snapshot s_emptySnapshot{};
                 _pPublished.store( &s_emptySnapshot, std::memory_order_release );
             }
-            /** @brief 발행을 거둡니다(다음 조회는 "짓지 않았다"). 판 자체는 지우지 않는다 — 든 읽기가 있을 수 있다. */
-            void withdraw() { _pPublished.store( nullptr, std::memory_order_release ); }
 
-        public:
             InheritedPropertySlot() = default;
             /**
              * @brief @p other 의 발행 판을 넘겨받습니다. 이 칸이 들던 옛 판은 지우지 않고 계속 든다(RCU — 든 읽기가 있을 수 있다).
-             * @details 빈 칸을 대입하면 `withdraw` 와 같다 — `DerivedCache` 를 통째로 비우는 대입(`_derived = {}`)이 이 길을 탄다.
+             * @details 빈 칸을 대입하면 발행만 거둔다(다음 조회는 "짓지 않았다") — `DerivedCache` 를 통째로 비우는 대입(`_derived = {}`)이 이 길을 탄다.
              */
             InheritedPropertySlot& operator=( InheritedPropertySlot&& other ) noexcept
             {
@@ -300,26 +294,111 @@ namespace sw
 
         /**
          * @struct DerivedCache
-         * @brief `TypeInfo` 의 선언에서 파생된 캐시(상속 병합 목록, 자기 이름 맵, 부모 포인터, 판정)를 한 칸에 묶습니다.
+         * @brief `TypeInfo` 의 선언에서 파생된 캐시(상속 병합 목록, 자기 이름 색인, 부모 링크, 판정)를 한 칸에 묶습니다.
          * @details 비우기는 `_derived = {}` 한 줄입니다(`TypeInfo::invalidateDerivedCaches`) — 칸마다 손으로 비우던 목록은 캐시를 더하고 비우기를 빠뜨리면
          *          대입된 타입이 이전 타입의 캐시로 답했다(이름 조회가 다른 오프셋). 새 캐시는 이 구조체에 기본값과 함께 두면 저절로 비워진다.
          *          원자 칸(`sw::reflected_atomic`)은 대입이 값을 옮기고, 상속 판 칸은 대입이 옛 판을 지우지 않는다(`InheritedPropertySlot`).
          *          조상 테이블(`TypeInfo::_castHeader`)은 캐스트가 맨 앞 주소로 읽어 이 묶음 밖에 둔다.
+         *          칸은 공개이고 막을 것은 칸의 형식이 막는다 — `TypeInfo` 의 칸마다 접근이 섞이면 표준 배치가 깨져 `_castHeader` 를 주소로 읽는 캐스트의 전제가 흔들린다.
          */
         struct DerivedCache
         {
             /**
              * @class ParentLink
-             * @brief `TypeInfo` 가 한 번 찾아 둔 부모 포인터입니다. 읽고 쓰는 것은 `TypeInfo` 만이다(friend) — 밖에서 포인터를 따라 사슬을 손으로 걸으면 고리 방지가 빠진다.
-             * @details 칸 자체는 `TypeInfo` 의 다른 칸처럼 공개로 둔다 — 칸마다 접근이 섞이면 표준 배치가 깨져 맨 앞 `_castHeader` 를 주소로 읽는 캐스트의 전제가
-             *          흔들린다. 그래서 칸의 접근 대신 이 형식의 접근으로 막는다(포인터 하나라 크기 · 비용은 원자 포인터 그대로). 사슬은 `TypeInfo::getTypeChain` 한 곳이 걷는다.
+             * @brief `_parentFullyQualifiedName` 을 한 번 찾아 둔 부모 포인터입니다. 읽는 길은 사슬 하나(`collectChain`)뿐이다 — 포인터를 내주면 밖에서 손으로 걸어 고리 방지가 빠진다(고리 사슬에서 끝나지 않았다).
+             * @details `isDerivedFrom` 이 조상마다 `findType(_parentFullyQualifiedName)`(spin_lock 잠금과 해시맵 조회)을 부르지 않도록,
+             *          등록 배치가 끝날 때(`TypeRegistry::InheritanceCacheBuilder::rebuild`) 한 번 찾아 둔다. 그러면 조상을 따라가는 비용은 포인터 역참조 몇 번이다.
+             *
+             *          레지스트리에 든 타입은 쓰기 쪽만 이 값을 바꾼다. 등록 · 별칭 · 해제가 바뀐 타입과 자손의 부모를 독점 잠금 안에서 이름으로 다시 찾아
+             *          새 값으로 바로 바꾼다(비웠다가 잠금 밖에서 다시 찾던 틈이 없다). 그래서 읽기는
+             *          레지스트리를 잠그지 않는다 — 예전에는 세대가 오를 때마다 부모가 미등록인 타입마다 `findType` 을 잠가, 별칭을 쉬지 않고 거는 쓰기와
+             *          `getDerivedTypes` 가 잠금을 다투다 시한에 걸렸다. 레지스트리 밖 사본만 첫 조회가 이름으로 찾는다(여러 스레드가 같은 값을 써 relaxed 로 충분하다).
              */
             class ParentLink
             {
+            public:
+                /** @brief 레지스트리가 찾은 부모로 바꿉니다. 없으면 nullptr 입니다. */
+                void link( const TypeInfo* pParent )
+                {
+                    _pType.store( pParent, std::memory_order_release ); // 읽기가 잠금 없이 부모의 칸을 따라간다
+                    _missGeneration.store( 0, std::memory_order_relaxed );
+                }
+                /** @brief @p type 부터 기반까지의 사슬입니다(`TypeInfo::getTypeChain`). 부모 링크를 따라가는 유일한 자리라 고리 · 상한을 여기서만 막는다. */
+                static Chain collectChain( const TypeInfo& type );
+
             private:
-                friend struct TypeInfo;
+                /** @brief @p type 의 부모입니다. 없거나 등록되지 않았으면 nullptr 입니다. 레지스트리에 든 타입은 링크만 읽고, 레지스트리 밖 사본만 이름으로 찾아 적는다. */
+                static const TypeInfo* resolve( const TypeInfo& type );
 
                 atomic<const TypeInfo*> _pType{ nullptr };
+                /**
+                 * @brief 부모를 이름으로 찾아 봤지만 찾지 못했던 때의 타입 테이블 세대입니다. 0 이면 아직 찾아 보지 않았습니다. 레지스트리 밖 사본만 씁니다.
+                 * @details 등록되지 않은 기반 타입은 이름만 적혀 있다. 부모를 물을 때마다(계층 프로퍼티 조회, 이름 따라가기, 기본값 체인 수집)
+                 *          레지스트리를 잠그고 다시 찾지 않도록, 세대가 같으면 결과도 같으므로 세대를 적어 두고 등록이나 해제로 세대가 바뀔 때만 다시 찾는다.
+                 */
+                atomic<uint32> _missGeneration{ 0 };
+            };
+
+            /**
+             * @class OwnNameIndex
+             * @brief 자기 선언(`_listProperty` · `_listMethod`)의 이름 맵입니다. 목록이 `kLinearSearchThreshold` 를 넘을 때만 짓고, 맵이 없으면 선형으로 찾습니다.
+             * @details 맵이 비었는지가 곧 "짓지 않았다" 라 따로 표시를 두지 않는다. 임계 이하인 목록은 조회가 늘 선형이라 지어도 쓰지 않는다.
+             */
+            class OwnNameIndex
+            {
+            public:
+                /** @brief 아직 없는 맵만 짓습니다. 자손을 다시 잇는 일은 자기 선언을 바꾸지 않으니 잠금 없이 읽는 맵을 제자리에서 비우고 채우지 않는다. */
+                void build( const TypeInfo& type );
+                /** @brief 맵을 비웁니다(묘비가 목록을 비울 때). */
+                void clear();
+                /** @brief 임계를 넘는 목록의 맵이 모두 지어져 있으면 true 입니다. */
+                bool isBuilt( const TypeInfo& type ) const
+                {
+                    const bool bPropertyReady = type._listProperty.size() <= constant::reflection::kLinearSearchThreshold || _mapNameToProperty.empty() == false;
+                    const bool bMethodReady   = type._listMethod.size() <= constant::reflection::kLinearSearchThreshold || _mapNameToMethod.empty() == false;
+                    return bPropertyReady && bMethodReady;
+                }
+                const PropertyInfo* findProperty( const TypeInfo& type, const hashed_string& nameOrAlias ) const;
+                const FunctionInfo* findMethod( const TypeInfo& type, const hashed_string& name ) const;
+
+            private:
+                unordered_map<hashed_string, const PropertyInfo*> _mapNameToProperty;
+                unordered_map<hashed_string, const FunctionInfo*> _mapNameToMethod;
+            };
+
+            /**
+             * @class DerivedFlagSlot
+             * @brief 판정(POD · 세이브 · 검증)과 "구했다" 표시의 비트(`TypeDerivedFlag`), 저작 칸의 배치 해시입니다. `TypeInfo::computeDerivedFlags` 가 한 번에 구해 발행한다 — 조회는 읽기만 한다.
+             * @details 레지스트리는 등록 · 별칭 · 해제 때 바뀐 타입의 상속 목록을 모두 다시 지은 뒤 같은 독점 잠금 안에서 판정을 구한다(`TypeRegistry::InheritanceCacheBuilder::rebuild`)
+             *          — 발행 전에 끝나 다른 스레드가 "구하지 않은" 타입을 보지 않는다. 검증 판정이 칸 타입의 상속 목록을 재귀로 읽어 모두 지은 뒤다.
+             *          원자값인 까닭: 자손을 다시 이을 때 잠금 없이 읽는 스레드(`canConstruct` 등)와 겹쳐 쓴다 — 비트필드였을 때는 쓰기의 읽고-고쳐-쓰기가
+             *          같은 바이트의 다른 비트를 옛 값으로 되돌릴 수 있었다. 레지스트리 밖 사본(테스트)은 `rebuildDerivedCaches` → `computeDerivedFlags( resolver )` 를 직접 부른다.
+             *          구하지 않은 채 물으면 멈춘다.
+             */
+            class DerivedFlagSlot
+            {
+            public:
+                TypeDerivedFlag load() const { return _flags.load( std::memory_order_acquire ); }
+                /** @brief 판정 깃발입니다. 아직 구하지 않았으면 단언으로 멈춘다(판정 접근자의 공통 앞부분). */
+                TypeDerivedFlag loadBuilt() const;
+                /** @brief 저작 저장이 쓰는 칸의 상속 포함 배치 해시입니다(`TypeInfo::getSchemaLayoutHash`). 깃발의 acquire 뒤에 읽는다. */
+                uint32 loadSchemaLayoutHash() const
+                {
+                    (void)loadBuilt();
+                    return _schemaLayoutHash.load( std::memory_order_relaxed );
+                }
+                /** @brief 한 번에 바꿉니다 — 읽기는 옛 판정이나 새 판정 하나를 본다. 깃발의 release 가 해시를 함께 발행한다. */
+                void publish( TypeDerivedFlag flags, uint32 schemaLayoutHash )
+                {
+                    _schemaLayoutHash.store( schemaLayoutHash, std::memory_order_relaxed );
+                    _flags.store( flags, std::memory_order_release );
+                }
+                /** @brief 판정을 거둡니다(묘비). 다시 구할 때까지 물으면 멈춘다. */
+                void withdraw() { _flags.store( TypeDerivedFlag::None, std::memory_order_release ); }
+
+            private:
+                atomic<uint32>          _schemaLayoutHash{ 0 };
+                atomic<TypeDerivedFlag> _flags{ TypeDerivedFlag::None };
             };
 
             /**
@@ -327,38 +406,10 @@ namespace sw
              * @details `TypeRegistry` 가 등록 · 해제 때 그 타입과 자손만 독점 잠금 안에서 새 판으로 바꾼다(`rebuildDerivedCaches`). 조회는 잠금 없이 판 하나를 읽는다
              *          (`InheritedPropertySlot`) — `mutable` 지연 캐시가, 다음에는 잠금 밖 제자리 다시 짓기가 워커의 조회와 경합하던 자리다.
              */
-            InheritedPropertySlot                             _inheritedProperties;
-            unordered_map<hashed_string, const PropertyInfo*> _mapNameToProperty;
-            unordered_map<hashed_string, const FunctionInfo*> _mapNameToMethod;
-            /**
-             * @brief `_parentFullyQualifiedName` 을 한 번 찾아 둔 부모 `TypeInfo` 입니다. 없거나 아직 찾지 못했으면 nullptr 입니다.
-             * @details `isDerivedFrom` 이 조상마다 `findType(_parentFullyQualifiedName)`(spin_lock 잠금과 해시맵 조회)을 부르지 않도록,
-             *          등록 배치가 끝날 때(`TypeRegistry::relinkAffectedLocked`) 한 번 찾아 둔다. 그러면 조상을 따라가는 비용은 포인터 역참조 몇 번이다.
-             *
-             *          레지스트리에 든 타입은 쓰기 쪽만 이 값을 바꾼다. 등록 · 별칭 · 해제가 바뀐 타입과 자손의 부모를 독점 잠금 안에서 이름으로 다시 찾아
-             *          새 값으로 바로 바꾼다(`TypeRegistry::relinkAffectedLocked` — 비웠다가 잠금 밖에서 다시 찾던 틈이 없다). 그래서 읽기(`getParentType`)는
-             *          레지스트리를 잠그지 않는다 — 예전에는 세대가 오를 때마다 부모가 미등록인 타입마다 `findType` 을 잠가, 별칭을 쉬지 않고 거는 쓰기와
-             *          `getDerivedTypes` 가 잠금을 다투다 시한에 걸렸다. 레지스트리 밖 사본만 첫 조회가 이름으로 찾는다(여러 스레드가 같은 값을 써 relaxed 로 충분하다).
-             */
-            mutable ParentLink _parentLink;
-            /**
-             * @brief `_parentFullyQualifiedName` 을 이름으로 찾아 봤지만 찾지 못했던 때의 타입 테이블 세대입니다. 0 이면 아직 찾아 보지 않았습니다. 레지스트리 밖 사본만 씁니다.
-             * @details 등록되지 않은 기반 타입은 이름만 적혀 있다. 부모를 물을 때마다(계층 프로퍼티 조회, 이름 따라가기, 기본값 체인 수집)
-             *          레지스트리를 잠그고 다시 찾지 않도록, 세대가 같으면 결과도 같으므로 세대를 적어 두고 등록이나 해제로 세대가 바뀔 때만 다시 찾는다.
-             */
-            mutable atomic<uint32> _parentMissGeneration{ 0 };
-            /**
-             * @brief 판정(POD · 세이브 · 검증)과 "구했다" 표시의 비트(`TypeDerivedFlag`)입니다. `TypeInfo::computeDerivedFlags` 가 한 번에 구한다 — 조회는 읽기만 한다.
-             * @details 레지스트리는 등록 · 별칭 · 해제 때 바뀐 타입의 상속 목록을 모두 다시 지은 뒤 같은 독점 잠금 안에서 판정을 구한다(`TypeRegistry::relinkAffectedLocked`)
-             *          — 발행 전에 끝나 다른 스레드가 "구하지 않은" 타입을 보지 않는다. 검증 판정이 칸 타입의 상속 목록을 재귀로 읽어 모두 지은 뒤다.
-             *          원자값인 까닭: 자손을 다시 이을 때 잠금 없이 읽는 스레드(`canConstruct` 등)와 겹쳐 쓴다 — 비트필드였을 때는 쓰기의 읽고-고쳐-쓰기가
-             *          같은 바이트의 다른 비트를 옛 값으로 되돌릴 수 있었다. 레지스트리 밖 사본(테스트)은 `rebuildDerivedCaches` → `computeDerivedFlags( resolver )` 를 직접 부른다.
-             *          구하지 않은 채 물으면 멈춘다.
-             */
-            atomic<TypeDerivedFlag> _derivedFlags{ TypeDerivedFlag::None };
-            /** @brief 저작 저장이 쓰는 칸의 상속 포함 배치 해시입니다. 판정과 함께 구하고 같은 "구했다" 비트로 발행한다(`TypeInfo::getSchemaLayoutHash`). */
-            atomic<uint32> _schemaLayoutHash{ 0 };
-            uint8          _bIsCacheBuilt{ SW_FALSE }; ///< 자기 이름 맵(`_mapNameToProperty` · `_mapNameToMethod`)을 지었다. 아니면 이름 조회는 선형으로 찾는다
+            InheritedPropertySlot _inheritedProperties;
+            OwnNameIndex          _ownNameIndex;
+            mutable ParentLink    _parentLink; ///< 레지스트리 밖 사본은 첫 조회(const)가 찾아 적는다
+            DerivedFlagSlot       _derivedFlags;
         };
 
         /**
@@ -368,8 +419,8 @@ namespace sw
          *          포인터가 아니라 이름을 비교하므로, 레지스트리 밖 사본(테스트 목이 손으로 만든 `StaticType()`)도 이름이 같으면 같은 타입으로 본다.
          *          이 규칙은 부모를 따라가는 `isSameTypeName` 과 같다. `_typeID` 를 쓰지 않는 이유도 그 사본이다. 사본은 자기 id 를 따로 가진다.
          *          등록이나 해제로 부모 체인이 바뀔 수 있으면 `TypeRegistry` 가 깊이를 `kAncestorDepthUnknown` 으로 비우고,
-         *          등록 배치가 끝날 때(`relinkAffectedLocked`)나 첫 상속 검사가 테이블을 다시 만든다.
-         *          레지스트리에 든 타입의 표는 쓰기 쪽만 짓는다 — `TypeRegistry` 가 독점 잠금 안에서(`relinkAffectedLocked`). 읽기는 잠금 없이 원자값만 본다.
+         *          등록 배치가 끝날 때(`TypeRegistry::InheritanceCacheBuilder::rebuild`)나 첫 상속 검사가 테이블을 다시 만든다.
+         *          레지스트리에 든 타입의 표는 쓰기 쪽만 짓는다 — `TypeRegistry` 가 독점 잠금 안에서(`rebuild`). 읽기는 잠금 없이 원자값만 본다.
          *          예전에는 첫 상속 검사(읽기)도 표를 지어, 등록이 비운 표를 읽기가 낡은 사슬로 다시 적을 수 있었다. 레지스트리 밖 사본만 첫 검사가 짓는다.
          */
         TypeCastHeader _castHeader;
@@ -401,7 +452,7 @@ namespace sw
         vector<FunctionInfo>   _listMethod;
         vector<EventInfo>      _listEvent; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
         /// @brief `REFLECT( RemovedField = … )` 로 적은 지운 필드 이름입니다. 옛 세이브에는 이 이름의 해시가 남아 있어 새 필드가 그 이름 · 해시를 쓰면 등록이 오류를 남긴다
-        ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
+        ///        (`TypeRegistry::reportInheritanceProblems`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
         vector<hashed_string> _listRemovedProperty;
         /**
          * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 멤버(생성 코드 `TypeDesc::withDevProperties`). 평범한 값이 아닌 멤버는
@@ -483,7 +534,7 @@ namespace sw
         uint32 getSchemaLayoutHash() const;
         /**
          * @brief 상속한 기반까지 포함해 `SaveGame` 프로퍼티가 하나라도 있으면 true 입니다. 세이브 직렬화가 그 프로퍼티만 쓰는 타입(옵트인)인지 나타냅니다.
-         * @details 상속 목록 캐시와 함께 비우고 다시 구한다(`clearInheritedProperties` → `computeDerivedFlags`).
+         * @details 상속 목록을 다시 지은 뒤 함께 다시 구한다(`computeDerivedFlags`).
          */
         bool hasSaveGameProperty() const;
         /** @brief 검증 함수 유무입니다(`ReflectionValidation::hasValidator` 가 읽는다). */
@@ -498,7 +549,7 @@ namespace sw
          */
         void computeDerivedFlags( const TypeResolver& resolver );
         /** @brief 판정을 구했는지입니다(`computeDerivedFlags`). 레지스트리에 든 살아 있는 타입은 늘 true 입니다. */
-        bool hasDerivedFlags() const { return EnumUtil::hasAnyFlag( _derived._derivedFlags.load( std::memory_order_acquire ), TypeDerivedFlag::Built ); }
+        bool hasDerivedFlags() const { return EnumUtil::hasAnyFlag( _derived._derivedFlags.load(), TypeDerivedFlag::Built ); }
         /** @brief 이 타입이 targetFullyQualifiedName 이거나 그 파생이면 true 입니다. 부모가 등록되지 않았어도 `_parentFullyQualifiedName` 이 같으면 true 입니다. */
         bool isDerivedFrom( const hashed_string& targetFullyQualifiedName ) const;
         /**
@@ -519,12 +570,8 @@ namespace sw
         }
         /** @brief 조상 테이블이 없을 때의 경로입니다. 레지스트리 밖 사본은 만들어서 답하고, 아니면 부모 포인터를 따라갑니다. */
         bool isDerivedFromSlow( const TypeInfo* pTarget ) const;
-        /** @brief 레지스트리가 찾은 부모로 부모 포인터를 바꿉니다. `TypeRegistry` 가 독점 잠금 안에서만 부릅니다(`relinkAffectedLocked`). 자기 자신은 nullptr 로 둡니다. */
-        void linkParentType( const TypeInfo* pParent ) const
-        {
-            _derived._parentLink._pType.store( pParent != this ? pParent : nullptr, std::memory_order_release ); // 읽기가 잠금 없이 부모의 칸을 따라간다
-            _derived._parentMissGeneration.store( 0, std::memory_order_relaxed );
-        }
+        /** @brief 레지스트리가 찾은 부모로 부모 포인터를 바꿉니다. `TypeRegistry` 가 독점 잠금 안에서만 부릅니다(`InheritanceCacheBuilder::rebuild`). 자기 자신은 nullptr 로 둡니다. */
+        void linkParentType( const TypeInfo* pParent ) const { _derived._parentLink.link( pParent != this ? pParent : nullptr ); }
         /**
          * @brief 부모 포인터를 따라 조상 테이블을 만듭니다. 체인을 모두 찾았고 테이블 깊이 안에 들어오면 true 입니다.
          * @details 이름이 없거나, 순환이거나, 테이블보다 깊으면 `kAncestorDepthNone` 을 적고 false 를 반환한다. 그 타입은 다음
@@ -539,11 +586,11 @@ namespace sw
             _castHeader._ancestorDepth.store( constant::reflection::kAncestorDepthUnknown, std::memory_order_relaxed );
         }
         /**
-         * @brief 자기 이름 맵(아직 없을 때만)을 짓고, 상속 병합 목록 · 그 이름 맵을 지금의 부모 사슬로 새 판으로 지어 발행합니다.
-         * @details 레지스트리에 든 타입은 `TypeRegistry` 가 독점 잠금 안에서 부른다(`relinkAffectedLocked` — 사슬 걷기는 레지스트리 타입에서 잠그지 않는다). 레지스트리를
+         * @brief 자기 이름 색인(아직 없을 때만)을 짓고, 상속 병합 목록 · 그 이름 맵을 지금의 부모 사슬로 새 판으로 지어 발행합니다.
+         * @details 레지스트리에 든 타입은 `TypeRegistry` 가 독점 잠금 안에서 부른다(`InheritanceCacheBuilder::rebuild` — 사슬 걷기는 레지스트리 타입에서 잠그지 않는다). 레지스트리를
          *          다시 잠그거나 로그를 남기지 않는다. 사슬의 단계마다 자기 선언 목록만 접어 넣으므로(부모의 병합 목록을 읽지 않는다) 같은 배치에서 부모가 아직
          *          다시 지어지지 않았어도 답이 같다. 사슬이 순환하면(`_parentFullyQualifiedName` 이 자손을 가리키는 핫 리로드) 자기 목록만 둔다 — 오류 로그는 잠금 밖
-         *          `TypeRegistry::rebuildAffected` 가 남긴다. 판정(POD · 세이브 · 검증)은 부르는 쪽이 이어서 구한다.
+         *          `TypeRegistry::reportInheritanceProblems` 가 남긴다. 판정(POD · 세이브 · 검증)은 부르는 쪽이 이어서 구한다.
          */
         void rebuildDerivedCaches();
         /** @brief 레지스트리에 살아 있으면 true 입니다. 모듈을 해제하면 내려가고 다시 등록하면 올라갑니다. 사본은 항상 true 입니다. */
@@ -656,16 +703,8 @@ namespace sw
         Chain getTypeChain() const;
 
     private:
-        /**
-         * @brief 부모 TypeInfo 입니다. 부모가 없거나 등록되지 않았으면 nullptr 입니다. 레지스트리에 든 타입은 잠그지 않고 링크만 읽고,
-         *        레지스트리 밖 사본만 찾아 둔 것이 없을 때 이름으로 찾아 기록합니다.
-         * @details 비공개다 — 밖에서 `p = p->getParentType()` 으로 손으로 걸으면 고리 방지가 빠진다(고리 사슬에서 끝나지 않았다). 사슬은 `getTypeChain` 한 곳이 걷는다.
-         */
-        const TypeInfo* getParentType() const;
         /** @brief 지금 발행된 상속 판입니다(부모가 있는 타입만). 짓지 않았으면 멈춘다 — 목록과 맵을 같은 판에서 읽도록 한 번만 부른다. */
         const InheritedPropertySlot::Snapshot& loadInheritedProperties() const;
-        /** @brief 파생 판정 깃발입니다. 아직 구하지 않았으면 단언으로 멈춘다(판정 접근자 여섯의 공통 앞부분). */
-        TypeDerivedFlag loadBuiltDerivedFlags() const;
         /** @brief 선언 멤버(파생 캐시 · 조상 표 · 내용 세대 밖)를 @p source 에서 가져오고 파생 캐시를 비웁니다. 복사 · 이동 대입이 함께 쓴다(값 범주대로 목록을 복사하거나 옮긴다). */
         template <typename TSource>
         void assignDeclared( TSource&& source );
@@ -673,13 +712,7 @@ namespace sw
         /** @brief 레지스트리가 가진 타입이면 true 입니다(`registerClass` 가 내용 세대를 적는다). 사본 · 미등록은 0 이라 false 입니다. */
         bool isRegistryOwned() const { return _contentGeneration != 0; }
         /**
-         * @brief 부모에게서 물려받은 캐시(상속 포함 목록 · 그 이름 맵의 발행, POD · 세이브 · 검증 판정)를 거둡니다. 다시 지을 때까지 상속 목록을 물으면 멈춥니다.
-         * @details 자기 내용이 바뀌는 대입 · 묘비만 부른다. 자손을 다시 잇는 일(`TypeRegistry::relinkAffectedLocked`)은 거두지 않고 새 판으로 바로 바꾼다 — 거둔 틈에 다른
-         *          스레드의 조회가 멈췄다. 옛 판은 지우지 않는다(`InheritedPropertySlot`).
-         */
-        void clearInheritedProperties();
-        /**
-         * @brief 선언에서 파생된 캐시(이름 맵, 상속 포함 목록, 부모 포인터, 조상 테이블, POD 판정)를 모두 비웁니다.
+         * @brief 선언에서 파생된 캐시(이름 색인, 상속 포함 목록, 부모 링크, 조상 테이블, 판정)를 모두 비웁니다.
          * @details 복사 대입과 이동 대입이 함께 쓴다. 파생 캐시는 `_derived` 한 칸이라 `_derived = {}` 로 모두 비워진다 — 새 캐시는 `DerivedCache` 에 둔다
          *          (예전의 손 목록은 빠뜨리면 대입된 타입이 이전 타입의 캐시로 답했다). 조상 테이블만 맨 앞 `_castHeader` 에 있어 따로 비운다.
          */
