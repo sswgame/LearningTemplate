@@ -52,12 +52,18 @@ namespace sw
         CommandLogNetSession( const CommandLogNetSession& )            = delete;
         CommandLogNetSession& operator=( const CommandLogNetSession& ) = delete;
 
-        /** @brief 넷 세션이 열려 있으면 처리기를 답니다. 혼자 하는 판이면 아무것도 하지 않고 true 입니다. 영역을 남이 쥐었으면 false 입니다. */
-        [[nodiscard]] bool open( const Catalog& catalog )
+        /**
+         * @brief 넷 세션이 열려 있으면 방금 연 판 @p match 에 처리기를 답니다. 혼자 하는 판이면 아무것도 하지 않고 true 입니다. 영역을 남이 쥐었으면 false 입니다.
+         * @details 클라이언트의 판은 서버의 기록만 받는다 — 디렉터가 시작하며 넣은 자동 플레이 명령을 버리게 판을 다시 연다.
+         */
+        [[nodiscard]] bool open( Match& match )
         {
+            const Catalog& catalog = *match.getCatalog();
             close();
             _pCatalog = &catalog;
-            return _link.attach( *this );
+            if ( _link.attach( *this ) == false )
+                return false;
+            return isClient() == false || match.restart();
         }
         void close()
         {

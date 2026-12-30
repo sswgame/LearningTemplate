@@ -80,12 +80,7 @@ namespace sw
 
     bool NetAreaSurvivalGameModeComponent::startGame()
     {
-        if ( AreaSurvivalGameModeComponent::startGame() == false || _session.open( *getMatch().getCatalog() ) == false )
-            return false;
-        if ( _session.isClient() == false )
-            return true;
-        // 클라이언트의 판은 서버의 기록만 받는다 — 시작하며 넣은 자동 플레이 명령을 버리고 다시 연다.
-        return restartMatch();
+        return AreaSurvivalGameModeComponent::startGame() && _session.open( getMutableMatch() );
     }
 
     void NetAreaSurvivalGameModeComponent::advanceMatch( GameSeconds frameTime )

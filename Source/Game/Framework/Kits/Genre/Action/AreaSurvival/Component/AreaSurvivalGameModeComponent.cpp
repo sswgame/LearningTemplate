@@ -36,7 +36,7 @@ namespace sw
             return false;
         if ( loadRequired( _recipePath.path(), _pRecipes ) == false || loadRequired( _lootPath.path(), _pLoot ) == false )
             return false;
-        if ( restartMatch() == false )
+        if ( _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, getSeed() ) == false )
             return false;
         _timer.reset();
         return applyPlayerBot();

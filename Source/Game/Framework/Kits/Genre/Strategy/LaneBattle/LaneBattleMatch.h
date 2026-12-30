@@ -170,6 +170,8 @@ namespace sw
 
         /** @brief 카탈로그와 씨앗으로 밴픽부터 엽니다. 밴픽 규칙이 틀리면 false 입니다. */
         [[nodiscard]] bool initialize( const LaneBattleCatalog& catalog, uint32 seed );
+        /** @brief 연 판을 같은 카탈로그 · 씨앗으로 처음부터 다시 엽니다. 명령 기록과 걸음도 비웁니다. */
+        [[nodiscard]] bool restart() { return initialize( *_pCatalog, _seed ); }
         /** @brief 고정 걸음 하나를 흘립니다. */
         void step();
         /** @brief 같은 씨앗으로 다시 열어 기록한 명령을 그 걸음에 넣으며 @p stepCount 걸음까지 흘립니다(리플레이 · 상태 읽기). 명령이 거절되면 false 입니다. */
