@@ -263,7 +263,7 @@ namespace sw
                                                const shared_ptr<const AnimationClip>& nextClip );
         /**
          * @brief 리더 포즈를 따르는 유닛(옷 · 머리 부품)이 리더 묶음과 같은 클립 · 변형 칸의 묶음에 듭니다. 스켈레톤과 스킨 원본만 따르는 유닛의 것입니다.
-         * @details 리더 포즈가 클립 하나이므로 그 포즈를 본 이름으로 옮긴 결과(`SkeletalMeshComponent::copyLeaderPose`)와 같은 클립을 같은 시각에 자기 스켈레톤으로
+         * @details 리더 포즈가 클립 하나이므로 그 포즈를 본 이름으로 옮긴 결과(`LeaderBoneMap::copyPose`)와 같은 클립을 같은 시각에 자기 스켈레톤으로
          *          샘플한 결과가 같다. 그래서 부품도 묶음 하나 · 결과 구간 하나를 나눈다.
          * @return 묶음(소유는 군중). 스켈레톤이나 스킨 원본이 없으면 nullptr 입니다.
          */
