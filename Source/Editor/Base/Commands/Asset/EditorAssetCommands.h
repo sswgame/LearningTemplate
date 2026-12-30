@@ -52,7 +52,7 @@ namespace sw::editor
         /** @brief 포커스 애셋 경로만 바꿉니다. */
         static void focusPath( string_view relativePath );
         /**
-         * @brief 프리팹을 스폰하고 워크스페이스에 프리팹 경로를 적습니다. 부모 · 자세 · 되돌리기 기록은 @p desc 가 정합니다.
+         * @brief 프리팹을 스폰하고 씬에 프리팹 경로를 적습니다. 부모 · 자세 · 되돌리기 기록은 @p desc 가 정합니다.
          * @details 실패하면 로그를 남기고 nullptr 을 반환합니다. 기록하면(`EditorSpawnUndo::Record`) 플레이 중 편집 잠금에서 거절하고, 만든 것을 선택합니다.
          */
         static GameObject* spawnPrefab( GameObjectManager* pManager, const utf8* pPath, const PrefabSpawnDesc& desc );

@@ -15,7 +15,7 @@
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -310,7 +310,7 @@ namespace sw::editor
                     }
                     if ( stepIndex == testState._listItem.size() )
                         return test::TestStep::Continue; // 마지막 패널을 닫은 프레임을 그린 뒤 끝낸다
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._listItem[stepIndex]._id );
+                    editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( testState._listItem[stepIndex]._id );
                     return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                 }
 

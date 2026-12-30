@@ -11,8 +11,8 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -118,7 +118,7 @@ namespace sw::editor
             {
                 GameObject* const pApplied = editor::EditorSceneUtil::findObjectInScene( editor::EditorSceneUtil::findSceneByKey( sceneKey ), objectID );
                 if ( pApplied != nullptr )
-                    EditorWorkspaceSubsystem::setPrefabSourceHash( *pApplied, sourceHash );
+                    EditorSceneUtil::setPrefabSourceHash( *pApplied, sourceHash );
             }
 
             /**
@@ -163,7 +163,7 @@ namespace sw::editor
                         pNewRoot->setLocalRotation( rotation );
                     }
                 }
-                EditorWorkspaceSubsystem::setPrefabSourceHash( *pInstance, pAsset->getSourceHash() ); // 이제 이 판에서 나온 내용이다
+                EditorSceneUtil::setPrefabSourceHash( *pInstance, pAsset->getSourceHash() ); // 이제 이 판에서 나온 내용이다
                 return true;
             }
 
@@ -208,8 +208,8 @@ namespace sw::editor
         const bool bNothingToApply = pObject == nullptr || assetID.view().empty();
         if ( bNothingToApply )
             return false;
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace == nullptr )
+        EditorSceneSessionSubsystem* const pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
+        if ( pSceneSession == nullptr )
         {
             AssetWriter writer{ AssetWriteBaseline::None }; // 인스턴스 기록이 없는 도구다 — 파일만 쓴다
             return applyToPrefab( writer, pObject, assetID );
@@ -218,12 +218,12 @@ namespace sw::editor
         if ( filePath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
         // 연 문서가 없으므로 기준은 인스턴스가 나온 판이다. 지금 디스크를 기준으로 뜨면 밖에서 바뀐 내용을 옛 인스턴스가 말없이 덮는다.
-        const bool   bInstanceOfPrefab = PathUtil::isSameAssetID( pWorkspace->findPrefabPath( pObject ), assetID.view() );
-        const uint64 sourceHash        = bInstanceOfPrefab ? EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject ) : 0;
+        const bool   bInstanceOfPrefab = PathUtil::isSameAssetID( EditorSceneUtil::findPrefabPath( pObject ), assetID.view() );
+        const uint64 sourceHash        = bInstanceOfPrefab ? EditorSceneUtil::findPrefabSourceHash( *pObject ) : 0;
         if ( sourceHash == 0 && AssetWriter::validateCreate( *filePath ) == false )
             return false; // 판을 모르는 채 이미 있는 프리팹을 덮지 않는다(이유는 문이 알렸다)
-        pWorkspace->getPrefabApplyWriter().captureLoaded( *filePath, sourceHash );
-        return applyToPrefab( pWorkspace->getPrefabApplyWriter(), pObject, assetID );
+        pSceneSession->getPrefabApplyWriter().captureLoaded( *filePath, sourceHash );
+        return applyToPrefab( pSceneSession->getPrefabApplyWriter(), pObject, assetID );
     }
 
     bool EditorInspectorCommands::applyToPrefab( AssetWriter& writer, GameObject* pObject, const AssetID& assetID )
@@ -236,8 +236,7 @@ namespace sw::editor
             return false;
 
         // 도구나 테스트처럼 에셋 관리자와 에디터 범위가 없으면 파일만 쓴다. 캐시도 다른 인스턴스도 없기 때문이다.
-        EditorWorkspaceSubsystem* const pWorkspace   = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        PrefabCache*                    pPrefabCache = AssetManager::findAssetCache<PrefabCache>( editor::EditorSubsystem::findSubsystem<AssetManager>() );
+        PrefabCache* pPrefabCache = AssetManager::findAssetCache<PrefabCache>( editor::EditorSubsystem::findSubsystem<AssetManager>() );
 
         // 고치기 전의 원형과 파일 내용이다. 다른 인스턴스의 덮어쓴 값을 옛 원형과 비교해 뽑고, 되돌리기가 이것으로 파일을 되돌린다.
         const optional<DiskPath> filePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
@@ -278,24 +277,23 @@ namespace sw::editor
         const bool bCanRedo = FileUtil::readTextFile( *filePath, newFileText ).has_value() && newFileText.empty() == false;
 
         SW_LOG_INFO_ID( "Prefab.Saved", "Saved prefab changes to %#", string{ prefabPath }.c_str() );
-        if ( pPrefabCache == nullptr || pWorkspace == nullptr )
+        if ( pPrefabCache == nullptr || EditorSubsystem::findEditorScope() == nullptr )
             return true;
         // 캐시된 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽도록 한다.
         PrefabCache& prefabCache = *pPrefabCache;
         (void)prefabCache.reload( assetID ); // 방금 쓴 파일이다 — 못 읽으면 캐시가 오류를 남기고 이전 판을 지킨다
 
         // 같은 프리팹의 다른 인스턴스에 퍼뜨린다(덮어쓴 값은 남긴다). 파일 쓰기와 인스턴스 갱신을 되돌리기 하나로 묶는다.
-        // 인스턴스는 두 종류다. 씬에 놓은 인스턴스(에디터 작업 공간이 경로를 기록)와 다른 프리팹 인스턴스가 스폰한 중첩 부품이다.
+        // 인스턴스는 두 종류다. 씬에 놓은 인스턴스(그 씬이 경로를 기록)와 다른 프리팹 인스턴스가 스폰한 중첩 부품이다.
         // (`PrefabInstanceRegistrySubsystem`). 부품은 씬에 저장되지 않고 바깥 프리팹이 다시 스폰하므로 지금 보이는 부품만 고치면 된다(언리얼 차일드 액터).
-        EditorWorkspaceSubsystem& workspace = *pWorkspace;
-        GameObjectManager*        pManager  = pObject->getMutableManager();
+        GameObjectManager* pManager = pObject->getMutableManager();
         // 적용한 인스턴스는 이제 쓴 판과 같은 내용이다. 쓴 글을 다시 읽지 못했으면 옛 판으로 남아 다음 적용이 거절하고 묻는다.
-        const bool   bInstanceOfPrefab = PathUtil::isSameAssetID( workspace.findPrefabPath( pObject ), prefabPath );
-        const uint64 appliedSourceHash = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+        const bool   bInstanceOfPrefab = PathUtil::isSameAssetID( EditorSceneUtil::findPrefabPath( pObject ), prefabPath );
+        const uint64 appliedSourceHash = EditorSceneUtil::findPrefabSourceHash( *pObject );
         const uint64 newSourceHash     = bCanRedo ? ContentHash::computeBytesHash( { reinterpret_cast<const uint8*>( newFileText.data() ), newFileText.size() } ) : 0;
         const bool   bAdvanceApplied   = bInstanceOfPrefab && bCanRedo;
         if ( bAdvanceApplied )
-            EditorWorkspaceSubsystem::setPrefabSourceHash( *pObject, newSourceHash );
+            EditorSceneUtil::setPrefabSourceHash( *pObject, newSourceHash );
         vector<GameObject*> listInstance;
         if ( pManager != nullptr && oldBaseState.empty() == false )
         {
@@ -304,7 +302,7 @@ namespace sw::editor
                 const bool bNotOtherLiveObject = pOther == nullptr || pOther == pObject || pOther->isPendingDestroy();
                 if ( bNotOtherLiveObject )
                     return;
-                const string_view otherPrefab = workspace.findPrefabPath( pOther );
+                const string_view otherPrefab = EditorSceneUtil::findPrefabPath( pOther );
                 if ( otherPrefab.empty() == false && PathUtil::isSameAssetID( otherPrefab, prefabPath ) ) // 프리팹 경로는 에셋 id 다
                     listInstance.push_back( pOther );
             } );
@@ -330,11 +328,11 @@ namespace sw::editor
                 if ( transaction.modify( pInstance, "Update Prefab Instance", [&]
                 {
                     // 고치기 전 판에서 나온 인스턴스만 새 판이 된다. 더 옛 판의 인스턴스는 그 사이 바뀐 칸이 덮어쓴 값으로 남으므로, 새 판으로 적으면 그 적용이 바깥 변경을 말없이 되돌린다.
-                    const bool bFromOldVersion = oldSourceHash != 0 && EditorWorkspaceSubsystem::findPrefabSourceHash( *pInstance ) == oldSourceHash;
+                    const bool bFromOldVersion = oldSourceHash != 0 && EditorSceneUtil::findPrefabSourceHash( *pInstance ) == oldSourceHash;
                     if ( EditorInspectorCommandsInternal::updateInstance( prefabCache, pInstance, oldBaseState, prefabPath ) == false )
                         return false;
                     if ( bFromOldVersion && bCanRedo )
-                        EditorWorkspaceSubsystem::setPrefabSourceHash( *pInstance, newSourceHash );
+                        EditorSceneUtil::setPrefabSourceHash( *pInstance, newSourceHash );
                     return true;
                 } ) == false )
                 {
@@ -375,23 +373,22 @@ namespace sw::editor
         if ( pObject == nullptr )
             return false;
 
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 - 에디터 명령이다
         // 부품은 바깥 프리팹 인스턴스가 다시 스폰한다. 부품만 연결을 끊으면 다음 로드에 같은 부품이 하나 더 생긴다. 유니티도 중첩 자식만 따로 풀지 못한다.
         // 그래서 맨 바깥에 놓인 인스턴스를 한 단계 푼다(유니티 Unpack Prefab). 그 바로 아래 부품은 씬이 자기 프리팹의 인스턴스로 기록한다.
         GameObject* pTarget = pObject;
-        while ( workspace.isNestedPrefabPart( pTarget ) )
+        while ( EditorSceneUtil::isNestedPrefabPart( pTarget ) )
         {
             pTarget = findOuterInstance( pTarget );
         }
-        if ( pTarget == nullptr || workspace.getPlacedPrefabPath( *pTarget ).empty() )
+        if ( pTarget == nullptr || EditorSceneUtil::getPlacedPrefabPath( *pTarget ).empty() )
         {
             SW_LOG_WARNING_ID( "EditorInspectorCommands.NoPlacedPrefabInstance", "'%#' has no placed prefab instance to unlink", pObject->getName().c_str() );
             return false;
         }
         if ( pTarget != pObject )
             SW_LOG_INFO_ID( "EditorInspectorCommands.NestedPrefabPartOutermost", "'%#' is a nested prefab part - its outermost instance '%#' is unpacked one level", pObject->getName().c_str(), pTarget->getName().c_str() );
-        workspace.setPlacedPrefabPath( *pTarget, "", 0 );
-        workspace.markSceneUnsaved();
+        EditorSceneUtil::setPlacedPrefabPath( *pTarget, "", 0 );
+        editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().markSceneUnsaved(); // 필수 - 에디터 명령이다
         return true;
     }
 
@@ -414,7 +411,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorInspectorCommands.ApplyOuterPrefabRefused", "Apply to outer prefab refused: '%#' has no attached outer instance", pPart != nullptr ? pPart->getName().c_str() : "(null)" );
             return false;
         }
-        const string outerPath{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOuter ) };
+        const string outerPath{ editor::EditorSceneUtil::findPrefabPath( pOuter ) };
         if ( outerPath.empty() )
         {
             SW_LOG_WARNING_ID( "EditorInspectorCommands.OuterInstanceNoPrefab", "The outer instance '%#' of '%#' has no prefab - nothing to apply to", pOuter->getName().c_str(), pPart->getName().c_str() );
@@ -435,7 +432,6 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabCreationRefused", "Prefab creation refused: %#", rejected._rejectReason.c_str() );
             return rejected;
         }
-        EditorWorkspaceSubsystem&        workspace    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 서비스 - 없으면 버그라 멈춘다(대상 확인 뒤에 조회: 대상 없는 호출은 위에서 거절)
         SceneSubsystem&                  sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
         PrefabInstanceRegistrySubsystem& registry     = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
 
@@ -453,7 +449,7 @@ namespace sw::editor
             {
                 if ( pChild == nullptr || pChild->isPendingDestroy() )
                     continue;
-                if ( workspace.getPlacedPrefabPath( *pChild ).empty() )
+                if ( EditorSceneUtil::getPlacedPrefabPath( *pChild ).empty() )
                     continue; // 프리팹 인스턴스가 아니므로 프리팹 본문에 들어가지 않는다
                 listAttach.push_back( pChild );
                 listPending.push_back( pChild );
@@ -475,9 +471,9 @@ namespace sw::editor
 
         for ( GameObject* pChild : listAttach )
         {
-            const string childPrefab{ workspace.getPlacedPrefabPath( *pChild ) };
-            registry.registerNestedPart( pChild->getObjectID(), pRoot->getObjectID(), childPrefab, {}, EditorWorkspaceSubsystem::findPrefabSourceHash( *pChild ) ); // 노드는 프리팹을 쓸 때 생기므로 키는 다음 로드에서 얻는다
-            workspace.setPlacedPrefabPath( *pChild, "", 0 );
+            const string childPrefab{ EditorSceneUtil::getPlacedPrefabPath( *pChild ) };
+            registry.registerNestedPart( pChild->getObjectID(), pRoot->getObjectID(), childPrefab, {}, EditorSceneUtil::findPrefabSourceHash( *pChild ) ); // 노드는 프리팹을 쓸 때 생기므로 키는 다음 로드에서 얻는다
+            EditorSceneUtil::setPlacedPrefabPath( *pChild, "", 0 );
         }
         result._attachedCount = static_cast<uint32>( listAttach.size() );
         if ( result._attachedCount > 0 )

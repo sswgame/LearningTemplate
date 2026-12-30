@@ -15,12 +15,13 @@
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSyncSubsystem.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFavorite.h"
@@ -47,9 +48,9 @@ namespace sw::editor
     void ContentBrowserViewModel::postRequest( ContentBrowserRequestType type, const AbsolutePath& absolutePath )
     {
         editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getRequests().push_back( ContentBrowserRequest{ type, absolutePath } );
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace != nullptr )
-            pWorkspace->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
+        EditorPanelRequestSubsystem* const pPanelRequest = editor::EditorSubsystem::findSubsystem<EditorPanelRequestSubsystem>();
+        if ( pPanelRequest != nullptr )
+            pPanelRequest->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
     }
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
@@ -641,7 +642,7 @@ namespace sw::editor
         _selectedAssetAbs = entry._absolutePath;
         if ( entry._bIsFolder )
             return;
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
     }
 
     AbsolutePath ContentBrowserViewModel::findAssetFile( string_view assetID )
@@ -675,7 +676,7 @@ namespace sw::editor
         }
         // 폴더를 고르면 선택이 비므로 그 뒤에 고른다 — 목록이 새로 와도 경로로 고르므로 그 타일이 고른 채 선다.
         _selectedAssetAbs = *filePath;
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
         return true;
     }
 

@@ -6,7 +6,6 @@
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
@@ -53,13 +52,9 @@ namespace sw::editor
             static string findObjectAssetPath( const GameObject& object )
             {
                 // 프리팹 인스턴스가 먼저다 — 프리팹 안의 메시가 아니라 놓은 프리팹이 그 오브젝트의 애셋이다(언리얼 Sync to Content Browser 가 액터의 블루프린트를 고르는 것과 같다).
-                const EditorWorkspaceSubsystem* pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-                if ( pWorkspace != nullptr )
-                {
-                    const string_view prefabPath = pWorkspace->findPrefabPath( &object );
-                    if ( prefabPath.empty() == false )
-                        return string{ prefabPath };
-                }
+                const string_view prefabPath = EditorSceneUtil::findPrefabPath( &object );
+                if ( prefabPath.empty() == false )
+                    return string{ prefabPath };
                 const MeshComponent* pMesh = object.getComponent<MeshComponent>();
                 if ( pMesh != nullptr && pMesh->getMeshID().empty() == false )
                     return pMesh->getMeshID();

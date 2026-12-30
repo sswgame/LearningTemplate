@@ -1,6 +1,6 @@
 /**
  * @file EditorMenuBarViewModel.h
- * @brief 메인 메뉴 막대(`EditorMenuBar`)의 ViewModel — 작업 공간 요청(패널 · 문서 열기, 씬 열기 · 미저장 확인), 이름 붙인 레이아웃 파일, 빌드 결과 알림, RHI 이름. ImGui 를 모릅니다.
+ * @brief 메인 메뉴 막대(`EditorMenuBar`)의 ViewModel — 요청(패널 · 문서 열기, 씬 열기 · 미저장 확인), 이름 붙인 레이아웃 파일, 빌드 결과 알림, RHI 이름. ImGui 를 모릅니다.
  * @details 메뉴 막대 View 는 작업 공간 · 씬 헤더를 보지 않는다(`docs/agents/EditorUI.md` MVVM). 메뉴 막대가 프레임 사이에 기억하는 보기 값은 `EditorMenuBarUIState` 이고 `EditorMainFrameSubsystem` 이 든다.
  */
 #pragma once

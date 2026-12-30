@@ -28,14 +28,15 @@
 #include "Editor/Base/Asset/EditorFileTransaction.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
@@ -552,7 +553,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorWorkspaceSubsystem::isSceneUnsaved`).
+             * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorSceneSessionSubsystem::isSceneUnsaved`).
              * @details 패널 서비스가 없는 호스트(셸 없는 테스트)는 연 패널이 없다 — 씬만 본다.
              */
             static void collectOpenDocuments( vector<EditorOpenDocument>& outList )
@@ -563,8 +564,8 @@ namespace sw::editor
                 const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene == nullptr || pScene->getSourcePath().empty() )
                     return;
-                const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-                outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), {}, pWorkspace != nullptr && pWorkspace->isSceneUnsaved() } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
+                const EditorSceneSessionSubsystem* const pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
+                outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), {}, pSceneSession != nullptr && pSceneSession->isSceneUnsaved() } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
             }
 
             /** @brief `showInFileExplorer` 가 실행할 명령줄입니다(경로가 비면 빈 문자열). 실행 없이 인자를 단언할 수 있게 따로 둔다. */
@@ -909,8 +910,8 @@ namespace sw::editor
             (void)AssetIndex::move( move._oldID, move._newID );
         }
         outPlan._fixedFileCount                    = static_cast<uint32>( referrerRewriteCount );
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace != nullptr )
+        EditorAssetPathSubsystem* const pAssetPath = editor::EditorSubsystem::findSubsystem<EditorAssetPathSubsystem>();
+        if ( pAssetPath != nullptr )
         {
             // 열린 문서 · 씬 · 포커스 · 선택이 새 id 를 따르고, 깨끗한 참조 문서는 고친 글을 다시 읽는다. `.meta`(`referrerRewriteCount` 뒤)는 문서가 아니다.
             EditorAssetMoveEvent event{};
@@ -925,7 +926,7 @@ namespace sw::editor
                 if ( listRewrite[index]._bConfig == false )
                     event._listRewrittenID.push_back( listRewrite[index]._referrerID );
             }
-            pWorkspace->notifyAssetsMoved( event );
+            pAssetPath->notifyAssetsMoved( event );
         }
         if ( outPlan._assetCount == 1 )
         {

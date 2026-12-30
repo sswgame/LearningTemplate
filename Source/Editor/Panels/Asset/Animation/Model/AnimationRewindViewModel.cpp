@@ -9,8 +9,8 @@
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -44,7 +44,7 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return nullptr;
-                const uint64                 objectID = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
+                const uint64                 objectID = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObjectID();
                 GameObject*                  pObject  = objectID != 0 ? pManager->findGameObjectByID( objectID ) : nullptr;
                 const SkeletalMeshComponent* pUnit    = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 return pUnit != nullptr && pUnit->getHandle().isValid() ? rewind.findTrack( pUnit->getHandle() ) : nullptr;

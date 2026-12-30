@@ -25,8 +25,8 @@
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
@@ -168,7 +168,7 @@ namespace sw::editor
 
     span<const utf8* const> EditorPanelCollectionSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorWorkspaceSubsystem::kSubsystemName }; // 패널 열기(`focusPanel`)가 작업 공간에 요청한다
+        static constexpr const utf8* kArrDependency[] = { EditorPanelRequestSubsystem::kSubsystemName }; // 패널 열기(`focusPanel`)가 여기에 요청한다
         return kArrDependency;
     }
 
@@ -523,7 +523,7 @@ namespace sw::editor
     {
         if ( findPanelByID( panelID.getView() ) == nullptr )
             return false;
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( panelID.getView() );
         return true;
     }
 

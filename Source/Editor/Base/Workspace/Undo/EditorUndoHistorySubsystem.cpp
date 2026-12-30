@@ -7,8 +7,8 @@
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/Module/IModuleStateTable.h"
@@ -72,13 +72,13 @@ namespace sw::editor
 
     span<const utf8* const> EditorUndoHistorySubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorWorkspaceSubsystem::kSubsystemName }; // 스택 주인이 먼저 서고 나중에 내려간다
+        static constexpr const utf8* kArrDependency[] = { EditorSceneSessionSubsystem::kSubsystemName }; // 스택 주인이 먼저 서고 나중에 내려간다
         return kArrDependency;
     }
 
     SubsystemInitResult EditorUndoHistorySubsystem::initializeSubsystem()
     {
-        _pStack = &editor::EditorSubsystem::getSubsystem<CommandStack>(); // 작업 공간이 드러낸 씬 문서 스택
+        _pStack = &editor::EditorSubsystem::getSubsystem<CommandStack>(); // 씬 세션이 드러낸 씬 문서 스택
         // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자 · 맡김 칸이 없다 — 그때는 비운 채로 시작한다.
         SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )

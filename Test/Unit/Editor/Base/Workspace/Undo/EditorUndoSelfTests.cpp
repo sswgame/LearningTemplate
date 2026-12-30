@@ -4,7 +4,7 @@
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
@@ -84,10 +84,10 @@ namespace sw::editor
                 (void)context.expect( EditorTransaction::captureSnapshot( pObject ).has_value(), "a live object did not capture a snapshot" );
                 (void)context.expect( EditorTransaction::captureSnapshot( nullptr ).has_value() == false, "a missing object captured a snapshot" );
 
-                EditorWorkspaceSubsystem& workspace   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+                EditorSceneSessionSubsystem& sceneSession   = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>();
                 CommandStack&             stack       = editor::EditorSubsystem::getSubsystem<CommandStack>();
-                const bool                bWasUnsaved = workspace.isSceneUnsaved();
-                workspace.markSceneSaved();
+                const bool                bWasUnsaved = sceneSession.isSceneUnsaved();
+                sceneSession.markSceneSaved();
                 const size_t commandCount = stack.getCommandCount();
                 {
                     EditorTransaction              transaction;
@@ -95,11 +95,11 @@ namespace sw::editor
                     transaction.recordModify( pObject, uncaptured, uncaptured, "Uncaptured Probe" );
                 }
                 (void)context.expect( stack.getCommandCount() == commandCount, "an uncaptured snapshot pushed an undo step" );
-                (void)context.expect( workspace.isSceneUnsaved(), "an edit with an uncaptured snapshot left the scene saved" );
+                (void)context.expect( sceneSession.isSceneUnsaved(), "an edit with an uncaptured snapshot left the scene saved" );
 
                 manager.destroyGameObject( pObject );
                 if ( bWasUnsaved == false )
-                    workspace.markSceneSaved();
+                    sceneSession.markSceneSaved();
                 return test::TestStep::Done;
             }
 

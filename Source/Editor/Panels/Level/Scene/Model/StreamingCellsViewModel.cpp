@@ -5,7 +5,7 @@
 #include "Dev/Tools/World/StreamingCellPreview.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -54,11 +54,11 @@ namespace sw::editor
     {
         // 위반 줄의 오브젝트 이름 글은 (미리보기, 씬 편집) 번호가 같은 동안 그대로다 — 프레임마다 다시 만들지 않게 쥐었다가 돌려준다(이름을 고치거나 오브젝트를 지우면 편집 번호가 올라 다시 만든다). 위반 상태를 벗어나면 버린다.
         // 창 상태는 패널 멤버 하나다 — 이 모델의 `gather` 는 한 상태 객체에만 부른다.
-        const EditorWorkspaceSubsystem* pWorkspace        = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
-        const uint32                    editSerial        = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
-        vector<State::CellViolationRow> listKeptViolation = std::move( outState._listViolation );
-        const bool                      bViolationCached  = _gatheredViolationSerial == _previewSerial && _gatheredViolationEditSerial == editSerial;
-        _gatheredViolationSerial                          = 0;
+        const EditorSceneSessionSubsystem* pSceneSession     = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
+        const uint32                       editSerial        = pSceneSession != nullptr ? pSceneSession->getSceneEditSerial() : 0;
+        vector<State::CellViolationRow>    listKeptViolation = std::move( outState._listViolation );
+        const bool                         bViolationCached  = _gatheredViolationSerial == _previewSerial && _gatheredViolationEditSerial == editSerial;
+        _gatheredViolationSerial                             = 0;
         outState._listViolation.clear();
         outState._listCell.clear();
         outState._content          = StreamingCellsContent::NoActiveScene;

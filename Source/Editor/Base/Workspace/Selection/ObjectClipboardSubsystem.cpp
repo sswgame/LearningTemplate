@@ -8,6 +8,10 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/World/Object/Component/Component.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
@@ -61,6 +65,22 @@ namespace sw::editor
                     << entry._bRoot;
         }
         pStore->store( kObjectClipboardSubsystemStoreKey, archive.releaseBytes() );
+    }
+
+    void ObjectClipboardSubsystem::copyComponent( const Component* pComp )
+    {
+        if ( pComp == nullptr || pComp->getTypeInfo() == nullptr )
+            return;
+
+        _copiedComponentTypeName = pComp->getTypeName().c_str();
+        _copiedComponentXML      = XMLSerializer::serialize( pComp, *pComp->getTypeInfo() );
+    }
+
+    void ObjectClipboardSubsystem::clear()
+    {
+        _listEntry.clear();
+        _copiedComponentXML.clear();
+        _copiedComponentTypeName.clear();
     }
 
     SW_EDITOR_SUBSYSTEM( ObjectClipboardSubsystem );

@@ -141,7 +141,7 @@ namespace sw::editor
             /**
              * @brief F8 Eject/Possess — 세션 종류(Simulate/Play)와 `_bEjected` 를 이 한 적용이 함께 바꾼다.
              * @details 플레이어 조종 중이면 조종을 놓는다 — 월드는 계속 돌고(Simulate) 에디터 카메라로 둘러본다. Eject 한 세션이면 다시 조종한다(언리얼 F8 Eject/Possess).
-             *          배치(최대화 되돌리기)와 패널 포커스는 UI 가 세션 전이를 보고 정한다(`EditorPlayCommands::update`) — 게임 스레드는 작업 공간을 고치지 않는다.
+             *          배치(최대화 되돌리기)와 패널 포커스는 UI 가 세션 전이를 보고 정한다(`EditorPlayCommands::update`) — 게임 스레드는 뷰 상태를 고치지 않는다.
              */
             static void toggleEject( const EditorPlaySessionWriteKey& key )
             {

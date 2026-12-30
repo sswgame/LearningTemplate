@@ -9,7 +9,7 @@
 
 #include "Editor/Base/Commands/Asset/RigSaveParams.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -131,7 +131,7 @@ namespace sw::editor
         outState._projection = pActiveCamera->getProjectionMatrix( canvasAspect );
         outState._world      = offset.toMatrix() * target._parentWorld;
         outState._object     = target._pModifier->getOwner().getHandle();
-        outState._bRotate    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
+        outState._bRotate    = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
         outState._bAvailable = true;
     }
 

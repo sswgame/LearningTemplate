@@ -21,7 +21,6 @@
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorLayoutStore.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
@@ -165,7 +164,7 @@ namespace sw::editor
                 (void)context.expect( EditorSceneCommands::selectObjects( listMatch ) == 2, "selectObjects did not take both tagged objects" );
                 (void)context.expect( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() == 2, "the editor selection does not hold both tagged objects" );
 
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+                editor::EditorFocusUtil::getMainSceneSelection().clearAll();
                 pManager->destroyGameObject( pFirst );
                 pManager->destroyGameObject( pOther );
                 return test::TestStep::Done;
@@ -232,7 +231,7 @@ namespace sw::editor
                 void finishGizmo( GameObjectManager* pManager ) const
                 {
                     sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+                    editor::EditorFocusUtil::getMainSceneSelection().clearAll();
                     GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );

@@ -176,7 +176,7 @@ namespace sw::editor
         /** @brief 문서 패널의 복구 후보입니다(감사 E-1). 씬 후보와 같이 지난 세션이 비정상 종료했을 때(또는 `autosave.rescan`)만 찬다. */
         static const vector<EditorDocumentAutosaveEntry>& getRecoverableDocuments();
         /**
-         * @brief 문서 후보 @p index 를 복원합니다 — 문서를 워크스페이스 포커스로 열게 하고(상태 문서는 그 패널을 연다), 그 문서 패널이 읽으면(`takePendingDocumentRestore`) 사본 글을 되돌리기와 같은 길로 적용해 dirty 로 둔다.
+         * @brief 문서 후보 @p index 를 복원합니다 — 문서를 에셋 포커스로 열게 하고(상태 문서는 그 패널을 연다), 그 문서 패널이 읽으면(`takePendingDocumentRestore`) 사본 글을 되돌리기와 같은 길로 적용해 dirty 로 둔다.
          * @details 거절 이유가 있거나 사본 글을 읽지 못하면 false 입니다. 다른 문서를 고치고 있었으면 미저장 확인은 문서 열기 길이 한다.
          */
         static bool restoreDocument( uint32 index );

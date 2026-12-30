@@ -10,8 +10,8 @@
 #include "Dev/Tools/Cook/CookSourceRules.h"
 
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetCookPath.h"
@@ -401,7 +401,7 @@ namespace sw::editor
 
     string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& type )
     {
-        const string& focused = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        const string& focused = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().getFocusedAssetPath();
         if ( matches( type, focused ) == false )
             return {};
         return focused;
@@ -409,7 +409,7 @@ namespace sw::editor
 
     bool EditorAssetTypeRegistry::syncWorkspaceFocusKey( string& inoutLastKey, uint64 extraToken )
     {
-        string scanKey = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        string scanKey = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().getFocusedAssetPath();
         scanKey += '|';
         scanKey += to_string( extraToken );
         if ( scanKey == inoutLastKey )

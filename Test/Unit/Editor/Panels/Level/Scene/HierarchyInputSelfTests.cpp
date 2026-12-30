@@ -12,12 +12,12 @@
 
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Panels/Level/Scene/HierarchyPanel.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -49,7 +49,7 @@ namespace sw::editor
                 ImGui::ClearActiveID(); // 검색 입력란의 입력 상태를 놓는다. 다음 테스트의 키가 이리 오지 않게 한다
                 if ( pHierarchy != nullptr )
                     sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+                editor::EditorFocusUtil::getMainSceneSelection().clearAll();
                 GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( _objectID ) : nullptr;
                 if ( pObject != nullptr )
                     pManager->destroyGameObject( pObject );
@@ -271,7 +271,7 @@ namespace sw::editor
                     if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                         return test::TestStep::Done;
                     objectID = pObject->getObjectID();
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
+                    editor::EditorFocusUtil::getMainSceneSelection().selectObject( pObject );
                     return test::TestStep::Continue;
                 }
 
@@ -292,7 +292,7 @@ namespace sw::editor
                     what += whatPart.c_str();
                     (void)context.expect( toggle._max._x <= row._min._x + 0.5f, what.c_str() );
                 }
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+                editor::EditorFocusUtil::getMainSceneSelection().clearAll();
                 GameObject* pObject = pManager->findGameObjectByID( objectID );
                 if ( pObject != nullptr )
                     pManager->destroyGameObject( pObject );

@@ -8,8 +8,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
@@ -22,6 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
 #include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -48,7 +49,7 @@ namespace
 
     struct EditorPlaySessionRestoreTestInternal
     {
-        static constexpr UndoBufferLimit kUndoLimit{ 128u, 1ull << 20 }; ///< 작업 공간 씬 문서의 스택 한도
+        static constexpr UndoBufferLimit kUndoLimit{ 128u, 1ull << 20 }; ///< 씬 문서의 스택 한도
         /** @brief 지역 씬 매니저에 오브젝트 하나짜리 편집 씬을 세웁니다. 실패하면 nullptr 입니다. */
         static GameObject* openEditScene( SceneSubsystem& sceneManager )
         {
@@ -217,30 +218,34 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
 SW_TEST_CASE( EditorPlaySessionRestoreTest, AnOutsideWriteWhileOpeningASceneIsSeen )
 {
     const test::ScopedScratchDomain domain;
+    test::FakeModuleStateTable      store;
     SceneSubsystem                  sceneManager;
     SubsystemCollection             scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<IModuleStateTable>( &store ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     const AbsolutePath path = domain.makeDiskPath( "next.scene.xml" );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( path ) );
 
-    EditorSelectionSubsystem selection;
-    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
-    SW_REQUIRE_TRUE( workspace.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    EditorSelectionSubsystem    selection;
+    EditorSceneSessionSubsystem sceneSession{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    SW_REQUIRE_TRUE( sceneSession.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const TaskFuture<SceneHandle> opened = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadType::Tool );
     SW_REQUIRE_TRUE( opened.isValid() );
     sceneManager.waitForPendingLoad();
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene note=\"outside\"/>" ).has_value() );
     sceneManager.updateTransitions();
     SW_REQUIRE_TRUE( opened.isReady() );
-    workspace.acceptOpenedScene();
-    SW_EXPECT_TRUE( workspace.getSceneDocument().getWriter().isChangedOnDisk( path ) );
+    sceneSession.setObservedSceneGeneration( sceneManager.getSceneGeneration() );
+    sceneSession.acceptOpenedScene();
+    SW_EXPECT_TRUE( sceneSession.getSceneDocument().getWriter().isChangedOnDisk( path ) );
+    sceneSession.storeEditSession();
 
-    EditorSelectionSubsystem nextSelection;
-    EditorWorkspaceSubsystem nextWorkspace{ nextSelection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
-    nextWorkspace.restoreSceneBaseline( workspace.getSceneBaselineHash() );
-    SW_EXPECT_TRUE( nextWorkspace.getSceneDocument().getWriter().isChangedOnDisk( path ) );
+    EditorSelectionSubsystem    nextSelection;
+    EditorSceneSessionSubsystem nextSession{ nextSelection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    SW_REQUIRE_TRUE( nextSession.restoreEditSession() );
+    SW_EXPECT_TRUE( nextSession.getSceneDocument().getWriter().isChangedOnDisk( path ) );
 }
 
 /** @brief [EditorPlaySessionRestoreTest] 플레이 중인 씬은 원본 파일에 쓰이지 않는다(사본은 쓴다) — 쓰면 플레이 상태가 레벨 파일을 덮는다 */
@@ -262,17 +267,17 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource 
 /** @brief [EditorPlaySessionRestoreTest] 플레이 중 레벨 이동은 맡긴 편집 씬의 미저장을 지우지 않고, 편집 중 씬 바꾸기는 지운다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDirty )
 {
-    EditorSelectionSubsystem selection;
-    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
-    CommandStack&            stack = workspace.getSceneDocument().getStack();
-    workspace.markSceneUnsaved();
+    EditorSelectionSubsystem    selection;
+    EditorSceneSessionSubsystem sceneSession{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    CommandStack&               stack = sceneSession.getSceneDocument().getStack();
+    sceneSession.markSceneUnsaved();
     stack.suspendHistory(); // Play 시작
-    SW_EXPECT_TRUE( workspace.applySceneGeneration( workspace.getObservedSceneGeneration() + 1 ) );
-    SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
+    SW_EXPECT_TRUE( sceneSession.applySceneGeneration( 1 ) );
+    SW_EXPECT_TRUE( sceneSession.isSceneUnsaved() );
     stack.resumeHistory(); // Stop
-    SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
-    SW_EXPECT_TRUE( workspace.applySceneGeneration( workspace.getObservedSceneGeneration() + 1 ) );
-    SW_EXPECT_FALSE( workspace.isSceneUnsaved() );
+    SW_EXPECT_TRUE( sceneSession.isSceneUnsaved() );
+    SW_EXPECT_TRUE( sceneSession.applySceneGeneration( 2 ) );
+    SW_EXPECT_FALSE( sceneSession.isSceneUnsaved() );
 }
 
 /** @brief [EditorPlaySessionRestoreTest] 되돌린 뒤 여러 선택이 id 로 이어진다 — 예전에는 주 선택 하나를 이름으로 다시 골라 나머지를 잃고, 이름이 같은 다른 오브젝트를 골랐다 */
@@ -290,11 +295,10 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_REQUIRE_NOT_NULL( pSpawned );
     EditorSelectionSubsystem selection;
-    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
-    workspace.selectGameObjects( { pFirst, pSecond, pSpawned } );
+    selection.selectObjects( { pFirst, pSecond, pSpawned }, SelectionMode::Replace );
 
     pObjects->destroyGameObject( pSpawned ); // 플레이가 만든 것은 Stop 이 없앤다
-    workspace.refreshSelectionAfterRestore();
+    selection.refreshAfterRestore();
 
     vector<GameObject*> listSelected;
     selection.getSelectedObjects( listSelected );
@@ -314,9 +318,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, LiveSelectionIgnoresDestroyedObjects
     SW_REQUIRE_NOT_NULL( pCrate );
     GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
     EditorSelectionSubsystem selection;
-    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
     SW_EXPECT_FALSE( selection.hasLiveSelectedObject() );
-    workspace.selectGameObjects( { pCrate } );
+    selection.selectObjects( { pCrate }, SelectionMode::Replace );
     SW_EXPECT_TRUE( selection.hasLiveSelectedObject() );
 
     pObjects->destroyGameObject( pCrate );

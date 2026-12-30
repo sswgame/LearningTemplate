@@ -9,8 +9,8 @@
 
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
@@ -70,7 +70,7 @@ namespace sw::editor
         if ( pManager == nullptr || pRay == nullptr )
             return false;
         pManager->flushSceneTransforms();
-        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorViewStateSubsystem& viewState = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>();
 
         if ( input._pListScreenBillboard != nullptr )
         {
@@ -78,7 +78,7 @@ namespace sw::editor
             if ( index != constant::InvalidIndex::kUint32 )
             {
                 const EditorVisualizerScreenBillboard& badge = ( *input._pListScreenBillboard )[index];
-                if ( workspace.isObjectLocked( badge._objectID ) || pManager->findGameObjectByID( badge._objectID ) == nullptr )
+                if ( viewState.isObjectLocked( badge._objectID ) || pManager->findGameObjectByID( badge._objectID ) == nullptr )
                     return false;
                 outHit._objectID    = badge._objectID;
                 outHit._componentID = badge._componentID;
@@ -89,7 +89,7 @@ namespace sw::editor
         // 어떤 컴포넌트 종류를 집을 수 있는지는 EditorViewportRayPick 의 테이블이 정한다.
         EditorViewportRayPick::PickResult pickResult{};
         const bool                        bNothingPicked = EditorViewportRayPick::pick( pManager, *pRay, input._viewDimension, pickResult ) == false || pickResult._pObject == nullptr ||
-                                                           workspace.isObjectLocked( pickResult._pObject->getObjectID() ) || pickResult._pObject->isRenderHidden();
+                                                           viewState.isObjectLocked( pickResult._pObject->getObjectID() ) || pickResult._pObject->isRenderHidden();
         if ( bNothingPicked )
             return false;
         outHit._objectID    = pickResult._pObject->getObjectID();
@@ -99,18 +99,18 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, SelectionMode mode )
     {
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         GameObject*               pObject   = editor::EditorSceneUtil::findActiveObject( hit._objectID );
         if ( pObject == nullptr )
         {
             if ( mode == SelectionMode::Replace )
-                workspace.clearSelection();
+                selection.clearAll();
             return;
         }
         if ( mode == SelectionMode::Replace )
-            workspace.selectComponent( pObject, hit._componentID != 0 ? pObject->findComponentByID( hit._componentID ) : nullptr );
+            selection.selectComponent( pObject, hit._componentID != 0 ? pObject->findComponentByID( hit._componentID ) : nullptr );
         else
-            workspace.selectGameObject( pObject, mode );
+            selection.selectObject( pObject, mode );
     }
 
     void EditorViewportPickViewModel::selectInRect( const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition, SelectionMode mode )
@@ -119,13 +119,13 @@ namespace sw::editor
         if ( pManager == nullptr )
             return;
         pManager->flushSceneTransforms();
-        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorViewStateSubsystem& viewState = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>();
         vector<GameObject*>             listInside;
         pManager->forEachGameObject( DevSceneIterationAccess::getKey(),
                                      [&]( GameObject* pCandidate )
         {
             const SceneComponent* pRoot    = pCandidate->getPrimarySceneComponent();
-            const bool            bSkipped = pCandidate->getObjectID() == input._skipObjectID || pRoot == nullptr || pCandidate->isRenderHidden() || workspace.isObjectLocked( pCandidate->getObjectID() );
+            const bool            bSkipped = pCandidate->getObjectID() == input._skipObjectID || pRoot == nullptr || pCandidate->isRenderHidden() || viewState.isObjectLocked( pCandidate->getObjectID() );
             if ( bSkipped )
                 return;
             if ( isTouchedByRect( *pCandidate, *pRoot, input, minPosition, maxPosition ) )

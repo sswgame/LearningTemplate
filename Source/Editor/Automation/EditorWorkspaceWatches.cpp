@@ -19,8 +19,8 @@
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorWatchUtil.h"
@@ -47,10 +47,10 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetSceneDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-            if ( pWorkspace == nullptr )
+            const EditorSceneSessionSubsystem* const pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
+            if ( pSceneSession == nullptr )
                 return false;
-            outValue = pWorkspace->isSceneUnsaved() ? 1.0 : 0.0;
+            outValue = pSceneSession->isSceneUnsaved() ? 1.0 : 0.0;
             return true;
         }
 
@@ -67,7 +67,7 @@ namespace sw::editor
             if ( pWindow == nullptr )
                 return false; // 창 없는 실행(헤드리스)에서는 값이 없다
             // 창에는 엔진이 프레임 끝에 건 제목(실행 정보 포함)이 있어 한 프레임 늦다 — 에디터가 정한 평소 제목을 본다.
-            outValue = EditorWorkspaceSubsystem::isDirtyWindowTitle( pWindowHost->getBaseTitle() ) ? 1.0 : 0.0;
+            outValue = EditorSceneSessionSubsystem::isDirtyWindowTitle( pWindowHost->getBaseTitle() ) ? 1.0 : 0.0;
             return true;
         }
 
@@ -255,11 +255,11 @@ namespace sw::editor
         /** @brief 씬 내용 · 선택 · 되돌리기 스택 · 변경 표시를 한 해시로 접습니다. 경계 하나를 넘은 뒤 "편집 상태가 그대로다" 를 한 줄로 단언합니다. */
         [[nodiscard]] bool tryGetEditorStateHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
-            const optional<uint64>                sceneHash = EditorWatchUtil::computeEditedSceneHash();
-            string                                selected;
-            string                                undoState;
-            const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-            const bool                            bReadable  = pWorkspace != nullptr && sceneHash.has_value() && tryMakeSelectedNames( selected ) && tryMakeUndoState( undoState );
+            const optional<uint64>                   sceneHash = EditorWatchUtil::computeEditedSceneHash();
+            string                                   selected;
+            string                                   undoState;
+            const EditorSceneSessionSubsystem* const pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
+            const bool                               bReadable     = pSceneSession != nullptr && sceneHash.has_value() && tryMakeSelectedNames( selected ) && tryMakeUndoState( undoState );
             if ( bReadable == false )
             {
                 outValue.setText( "no editor state" );
@@ -267,7 +267,7 @@ namespace sw::editor
             }
             uint64 hash = Hash::compute<HashAlgorithm::Local>( *sceneHash, Hash::compute( selected, TextCase::Exact ) );
             hash        = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( undoState, TextCase::Exact ) );
-            hash        = Hash::compute<HashAlgorithm::Local>( hash, pWorkspace->isSceneUnsaved() ? 1u : 0u );
+            hash        = Hash::compute<HashAlgorithm::Local>( hash, pSceneSession->isSceneUnsaved() ? 1u : 0u );
             outValue.setText( HexUtil::encodeUint64( hash ) );
             return true;
         }

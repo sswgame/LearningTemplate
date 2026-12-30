@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Level/Inspector/InspectorPanel.h"
 
@@ -55,7 +55,7 @@ namespace sw::editor
                     testState._objectID  = pObject->getObjectID();
                     testState._xmlBefore = *before;
                     (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<InspectorPanel>( true );
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
+                    editor::EditorFocusUtil::getMainSceneSelection().selectObject( pObject );
                     return test::TestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                 }
 
@@ -246,7 +246,7 @@ namespace sw::editor
                 _phase      = 1;
 
                 (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<InspectorPanel>( true );
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pChild );
+                editor::EditorFocusUtil::getMainSceneSelection().selectObject( pChild );
                 return test::TestStep::WaitStable; // 인스펙터가 단추를 그려 레이블이 생긴 뒤에 누른다
             }
 

@@ -220,7 +220,7 @@ namespace sw::editor
         // 문서(소켓 파일) 열기는 기반의 `loadDocument( path )` 다. 새 표에 읽어 다 읽었을 때만 소켓 표 · 경로 칸 · 고름을 바꾸므로, 읽지 못하면 열린 문서가 그대로다.
         /** @brief 연 소켓 파일 @p openPath(패널 기반의 열린 경로)를 디스크에서 다시 읽습니다(외부 변경 반영). 파일이 없거나 읽지 못하면 false 이고 열린 표는 그대로입니다. */
         [[nodiscard]] bool reloadSocketFile( string_view openPath );
-        /** @brief 소켓 파일 @p assetPath 를 작업 공간 포커스로 넘깁니다. 창의 다음 그리기가 문서 바꾸기 길(미저장 확인 · 열린 경로는 패널 기반)로 연다. */
+        /** @brief 소켓 파일 @p assetPath 를 에셋 포커스로 넘깁니다. 창의 다음 그리기가 문서 바꾸기 길(미저장 확인 · 열린 경로는 패널 기반)로 연다. */
         static void focusSocketFile( string_view assetPath );
         /**
          * @brief 연 소켓 파일 @p openPath(패널 기반의 열린 경로 — 다른 이름 저장을 따라간다)가 디스크에서 바뀌었는지 봅니다. 공유 캐시가 소켓을 다시 읽었고 그 파일이 읽은(쓴) 때의 내용과 다를 때다(우리 저장은 같은 내용이다).

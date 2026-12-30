@@ -91,7 +91,7 @@ namespace sw::editor
         [[nodiscard]] static auto* findSubsystem();
         /**
          * @brief 반드시 있어야 하는 에디터 · 호스트 서브시스템 @p T 입니다(`findSubsystem<T>()` 와 같은 순서). 없으면 부른 쪽의 잘못이라 모든 구성에서 오류 로그를 남기고 멈춥니다.
-         * @details 에디터가 떠 있으면 늘 있는 서비스(워크스페이스, 씬 관리자, 알림 관리자…)는 `findSubsystem` 으로 받아 nullptr 에서 조용히 돌아가지 말고 이것으로 받는다.
+         * @details 에디터가 떠 있으면 늘 있는 서비스(씬 세션, 씬 관리자, 알림 관리자…)는 `findSubsystem` 으로 받아 nullptr 에서 조용히 돌아가지 말고 이것으로 받는다.
          *          테스트나 도구에서 정말 없을 수 있는 것만 `findSubsystem` 으로 받고, 그 자리에 왜 선택인지 한 줄 적는다.
          */
         template <typename T>

@@ -17,7 +17,7 @@
 #include "Editor/Base/Commands/Scene/EditorMapCheck.h"
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -344,7 +344,7 @@ namespace sw::editor
 
     void MapCheckViewModel::requestOpenWindow( string_view panelID )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID );
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( panelID );
     }
 
     bool MapCheckViewModel::tryGetActiveIssueCount( uint32& outCount )

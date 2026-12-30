@@ -14,7 +14,6 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Shell/Widget/Model/EditorDisplayNameUtil.h"
@@ -303,11 +302,10 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief @p pObject 가 인스턴스인 프리팹의 경로입니다(`EditorWorkspaceSubsystem::findPrefabPath`). 프리팹 인스턴스가 아니거나 작업 공간이 없으면 빈 글입니다. */
+            /** @brief @p pObject 가 인스턴스인 프리팹의 경로입니다(`EditorSceneUtil::findPrefabPath`). 프리팹 인스턴스가 아니면 빈 글입니다. */
             static string findInstancePrefabPath( const sw::GameObject* pObject )
             {
-                const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-                return pObject != nullptr && pWorkspace != nullptr ? string{ pWorkspace->findPrefabPath( pObject ) } : string{};
+                return string{ EditorSceneUtil::findPrefabPath( pObject ) };
             }
         };
     } // namespace

@@ -119,7 +119,7 @@ namespace sw::editor
         virtual EditorDockSlot getDefaultDockSlot() const { return EditorDockSlot::Floating; }
         /**
          * @brief 이 패널이 여는 문서의 애셋 종류입니다. 문서 패널이 아니면 알 수 없음(빈 값)입니다.
-         * @details 경로와 애셋 종류로 여는 요청(`EditorWorkspaceSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
+         * @details 경로와 애셋 종류로 여는 요청(`EditorPanelRequestSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
          */
         virtual EditorAssetType getDocumentType() const;
         /** @brief 마지막 draw 에서 이 패널 창에 포커스가 있었으면 true 입니다. */

@@ -6,7 +6,7 @@
 
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -17,11 +17,11 @@ namespace sw::editor
     {
         struct EditorPrefabIsolationInternal
         {
-            static bool matchesPrefabPath( const EditorWorkspaceSubsystem& workspace, const GameObject* pObject, string_view prefabPath )
+            static bool matchesPrefabPath( const GameObject* pObject, string_view prefabPath )
             {
                 if ( pObject == nullptr || prefabPath.empty() )
                     return false;
-                const string_view mapped = workspace.findPrefabPath( pObject );
+                const string_view mapped = EditorSceneUtil::findPrefabPath( pObject );
                 return mapped.empty() == false && PathUtil::isSameAssetID( mapped, prefabPath ); // 프리팹 경로는 에셋 id 다
             }
 
@@ -65,10 +65,10 @@ namespace sw::editor
         };
     } // namespace
 
-    GameObject* EditorPrefabIsolation::findInstance( GameObjectManager& manager, const EditorWorkspaceSubsystem& workspace, string_view prefabPath, GameObject* pPreferred,
+    GameObject* EditorPrefabIsolation::findInstance( GameObjectManager& manager, string_view prefabPath, GameObject* pPreferred,
                                                      GameObject* pUnderRoot )
     {
-        const bool bPreferredMatches = pPreferred != nullptr && EditorPrefabIsolationInternal::matchesPrefabPath( workspace, pPreferred, prefabPath );
+        const bool bPreferredMatches = pPreferred != nullptr && EditorPrefabIsolationInternal::matchesPrefabPath( pPreferred, prefabPath );
         const bool bPreferredInRoot  = bPreferredMatches && ( pUnderRoot == nullptr || pPreferred->isDescendantOf( pUnderRoot ) );
         if ( bPreferredInRoot )
             return pPreferred;
@@ -80,7 +80,7 @@ namespace sw::editor
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 continue;
-            if ( EditorPrefabIsolationInternal::matchesPrefabPath( workspace, pObject, prefabPath ) == false )
+            if ( EditorPrefabIsolationInternal::matchesPrefabPath( pObject, prefabPath ) == false )
                 continue;
             if ( pUnderRoot != nullptr && pObject->isDescendantOf( pUnderRoot ) == false )
                 continue;

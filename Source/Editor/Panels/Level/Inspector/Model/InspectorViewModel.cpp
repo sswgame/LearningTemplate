@@ -22,7 +22,6 @@
 #include "Editor/Base/Commands/Scene/EditorTransformCommands.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
@@ -277,8 +276,8 @@ namespace sw::editor
             return;
         }
 
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        _pMultiEdit->refresh( editor::EditorFocusUtil::getMainSceneSelection() );
+        EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
+        _pMultiEdit->refresh( selection );
         if ( _pMultiEdit->_listObject.size() > 1 && _lockedObjectID == 0 )
         {
             _pMultiEdit->_bShown                  = SW_TRUE;
@@ -302,11 +301,11 @@ namespace sw::editor
         }
         else
         {
-            const uint64 shownObjectID = _lockedObjectID != 0 ? _lockedObjectID : workspace.getSelectedObjectID();
+            const uint64 shownObjectID = _lockedObjectID != 0 ? _lockedObjectID : selection.getPrimaryObjectID();
             if ( shownObjectID == 0 )
             {
                 // 오브젝트가 없고 고른 에셋이 임포트 원본이면 그 임포트 설정을 보인다(유니티 · 언리얼의 에셋 인스펙터 자리).
-                const string_view primaryAsset = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryAsset();
+                const string_view primaryAsset = selection.getPrimaryAsset();
                 const bool        bImport      = primaryAsset.empty() == false && _importParams.refresh( primaryAsset );
                 outState._content              = bImport ? InspectorContent::ImportParams : InspectorContent::NothingSelected;
                 return;
@@ -324,7 +323,7 @@ namespace sw::editor
                 if ( _lockedObjectID != 0 )
                     _lockedObjectID = 0; // 잠근 오브젝트가 사라졌으므로 선택을 따라가는 상태로 돌아간다
                 else
-                    workspace.clearSelection();
+                    selection.clearAll();
                 return;
             }
             outState._content         = InspectorContent::Single;
@@ -340,11 +339,11 @@ namespace sw::editor
             _shownScope    = EditorPropertyGridScope::MainScene;
 
             // 프리팹 줄 — 중첩 부품이면 바깥 인스턴스의 프리팹에도 적용할 수 있다.
-            outState._prefabPath      = string( workspace.findPrefabPath( pObject ) );
+            outState._prefabPath      = string( EditorSceneUtil::findPrefabPath( pObject ) );
             const GameObject* pOuter  = outState._prefabPath.empty() ? nullptr : EditorInspectorCommands::findOuterInstance( pObject );
             outState._bHasOuter       = pOuter != nullptr ? SW_TRUE : SW_FALSE;
             outState._outerName       = pOuter != nullptr ? pOuter->getName().c_str() : "";
-            outState._outerPrefabPath = pOuter != nullptr ? string( workspace.findPrefabPath( pOuter ) ) : string();
+            outState._outerPrefabPath = pOuter != nullptr ? string( EditorSceneUtil::findPrefabPath( pOuter ) ) : string();
 
             // 씬 인스턴스 · 데이터 레이어 — 멤버의 레이어는 내부 씬의 씬 오브젝트와 앵커가 정하므로 여기서 고치지 않는다.
             const string_view instancePath   = pScene->getSceneInstancePath( shownObjectID );
@@ -375,7 +374,7 @@ namespace sw::editor
                 }
             }
 
-            Internal::gatherComponentCards( *pObject, workspace.getScrollToComponentID(), outState._listComponent );
+            Internal::gatherComponentCards( *pObject, selection.getScrollToComponentID(), outState._listComponent );
         }
 
         // 즐겨찾기 구역 — 그릴 것이 있는 대상만 모은다(주 선택 오브젝트 기준).
@@ -395,13 +394,13 @@ namespace sw::editor
     void InspectorViewModel::toggleLock()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        _lockedObjectID = _lockedObjectID != 0 ? 0 : editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
+        _lockedObjectID = _lockedObjectID != 0 ? 0 : editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObjectID();
     }
 
     void InspectorViewModel::clearScrollTo()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setScrollToComponentID( 0 );
+        editor::EditorFocusUtil::getMainSceneSelection().clearScrollToComponent();
     }
 
     // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandSubsystem::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 값 사본만 붙잡는다.
@@ -482,7 +481,7 @@ namespace sw::editor
     {
         InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            (void)EditorInspectorCommands::applyToPrefab( &object, AssetID{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object ) } ); // 실패는 프리팹 저장이 알린다
+            (void)EditorInspectorCommands::applyToPrefab( &object, AssetID{ editor::EditorSceneUtil::findPrefabPath( &object ) } ); // 실패는 프리팹 저장이 알린다
         } );
     }
 
@@ -490,7 +489,7 @@ namespace sw::editor
     {
         InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            const string_view prefabPath = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object );
+            const string_view prefabPath = editor::EditorSceneUtil::findPrefabPath( &object );
             if ( EditorInspectorCommands::revertToPrefab( &object, prefabPath ) == false )
                 SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", object.getName().c_str(), prefabPath );
         } );

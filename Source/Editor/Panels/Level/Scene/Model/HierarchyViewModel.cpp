@@ -21,10 +21,10 @@
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Shell/GUI/Theme/Model/EditorComponentIconRow.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -233,11 +233,10 @@ namespace sw::editor
             outState._selectionRevision            = selection.getRevision();
             outState._selectionStructureGeneration = pManager->getStructureGeneration();
         }
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        const Scene*              pScene    = editor::EditorSceneUtil::getActiveScene();
-        outState._selectedComponentID       = workspace.getSelectedComponentID();
-        outState._visibleRootCount          = _rowModel.getVisibleRootCount();
-        outState._bFilterActive             = _rowModel.isFilterActive();
+        const Scene* pScene           = editor::EditorSceneUtil::getActiveScene();
+        outState._selectedComponentID = selection.getSelectedComponentID();
+        outState._visibleRootCount    = _rowModel.getVisibleRootCount();
+        outState._bFilterActive       = _rowModel.isFilterActive();
         if ( outState._bFilterActive == false && outState._visibleRootCount <= 1 )
         {
             const GameObject* const pOnlyRoot = _rowModel.getRows().empty() ? nullptr : pManager->findGameObjectByID( _rowModel.getRows()[0]._objectID );
@@ -252,7 +251,7 @@ namespace sw::editor
             appendSkippedRun( nextRow, row, outState._listEntry, entryCount );
             HierarchyRowEntry& entry = HierarchyViewModelInternal::takeEntry( outState._listEntry, entryCount );
             // 다시 짓기를 미룬 사이에 지워진 행 — 같은 높이의 빈 줄로 둬 아래 행이 밀리지 않는다(다음 다시 짓기에 빠진다).
-            if ( fillRowDetail( row, *pManager, workspace, selection, pScene, entry ) == false )
+            if ( fillRowDetail( row, *pManager, selection, pScene, entry ) == false )
             {
                 uint32& skippedRows = _rowModel.getRows()[row]._type == HierarchyRowType::Object ? entry._skippedObjectRows : entry._skippedComponentRows;
                 skippedRows         = 1;
@@ -336,7 +335,7 @@ namespace sw::editor
         entry._skippedComponentRows   = ( endRow - firstRow ) - objectRows;
     }
 
-    bool HierarchyViewModel::fillRowDetail( uint32 row, GameObjectManager& manager, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene,
+    bool HierarchyViewModel::fillRowDetail( uint32 row, GameObjectManager& manager, const EditorSelectionSubsystem& selection, const Scene* pScene,
                                             HierarchyRowEntry& outEntry ) const
     {
         const HierarchyRowTree::TreeRow& treeRow    = _rowModel.getRows()[row];
@@ -381,16 +380,16 @@ namespace sw::editor
             // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 씬 인스턴스의 앵커와 멤버도 같다 — 저장이 차이로 쓰는 오브젝트다.
             const bool bSceneInstance = pScene != nullptr && ( pScene->getSceneInstancePath( treeRow._id ).empty() == false ||
                                                                ContainerUtil::contains( kHierarchySceneField<SceneAssembly>.read( *pScene )._mapInstanceMember, treeRow._id ) );
-            outEntry._bPrefabInstance = bSceneInstance || workspace.findPrefabPath( &object ).empty() == false;
+            outEntry._bPrefabInstance = bSceneInstance || EditorSceneUtil::findPrefabPath( &object ).empty() == false;
             outEntry._bHiddenInEditor = object.isRenderHidden();
-            outEntry._bLocked         = workspace.isObjectLocked( treeRow._id );
+            outEntry._bLocked         = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().isObjectLocked( treeRow._id );
             outEntry._bRenaming       = treeRow._id == _renamingObjectID;
             outEntry._bScrollTo       = treeRow._id == _revealObjectID;
             return true;
         }
 
         Component& component = *pComponent;
-        outEntry._bSelected  = workspace.getSelectedObjectID() == treeRow._objectID && workspace.getSelectedComponentID() == treeRow._id;
+        outEntry._bSelected  = selection.getPrimaryObjectID() == treeRow._objectID && selection.getSelectedComponentID() == treeRow._id;
         if ( bBuildText == false )
             return true;
         outEntry._badge.clear(); // 앞 프레임에 오브젝트 행이던 칸일 수 있다
@@ -468,7 +467,7 @@ namespace sw::editor
 
     void HierarchyViewModel::setObjectLocked( uint64 objectID, bool bLocked )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setObjectLocked( objectID, bLocked );
+        editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().setObjectLocked( objectID, bLocked );
     }
 
     void HierarchyViewModel::clickRow( uint64 objectID, SelectionMode mode )
@@ -477,7 +476,7 @@ namespace sw::editor
         GameObject*        pFound   = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         _bClickedThisFrame                  = SW_TRUE;
         const SelectionModeInfo& info       = SelectionModeInfo::get( mode );
         const SelectionMode      setMode    = info._bReplace ? SelectionMode::Replace : SelectionMode::Add; // 범위를 푼 오브젝트 묶음을 놓는 모드
@@ -485,7 +484,7 @@ namespace sw::editor
         if ( bNoRange )
         {
             // 기준 행이 없으면 범위도 없다 — 범위 모드는 그 행 하나를 놓는다.
-            workspace.selectGameObject( pFound, info._bRange ? setMode : mode );
+            selection.selectObject( pFound, info._bRange ? setMode : mode );
             _anchorObjectID = objectID;
             return;
         }
@@ -497,7 +496,7 @@ namespace sw::editor
         const optional<size_t> clickIndex  = VectorUtil::findIndex( listRow, objectID );
         if ( anchorIndex.has_value() == false || clickIndex.has_value() == false )
         {
-            workspace.selectGameObject( pFound, SelectionMode::Add );
+            selection.selectObject( pFound, SelectionMode::Add );
             return;
         }
 
@@ -505,7 +504,7 @@ namespace sw::editor
         const size_t        last  = MathUtil::max( *anchorIndex, *clickIndex );
         vector<GameObject*> listRange;
         editor::EditorSceneUtil::collectObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
-        workspace.selectGameObjects( listRange, setMode ); // 범위를 한 번에 고른다(알림 한 번)
+        selection.selectObjects( listRange, setMode ); // 범위를 한 번에 고른다(알림 한 번)
     }
 
     void HierarchyViewModel::selectComponent( uint64 objectID, uint64 componentID )
@@ -517,7 +516,7 @@ namespace sw::editor
         if ( pComp == nullptr )
             return;
         _bClickedThisFrame = SW_TRUE; // 이 창에서 고른 것이라 따라가기 대상이 아니다
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectComponent( pFound, pComp );
+        editor::EditorFocusUtil::getMainSceneSelection().selectComponent( pFound, pComp );
     }
 
     void HierarchyViewModel::selectAllRows()
@@ -550,7 +549,7 @@ namespace sw::editor
         GameObject* pNext = pManager->findGameObjectByID( listRow[next] );
         if ( pNext == nullptr )
             return;
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pNext, SelectionMode::Replace );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObject( pNext, SelectionMode::Replace );
         _anchorObjectID    = pNext->getObjectID();
         _bClickedThisFrame = SW_TRUE; // 키로 선택한 것이므로 따라가기 대상이 아니다
     }
@@ -688,7 +687,7 @@ namespace sw::editor
     {
         GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound != nullptr )
-            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pFound, SelectionMode::Replace );
+            editor::EditorFocusUtil::getMainSceneSelection().selectObject( pFound, SelectionMode::Replace );
     }
 
     uint64 HierarchyCommands::findTargetObjectID( const EditorCommandTarget& target )

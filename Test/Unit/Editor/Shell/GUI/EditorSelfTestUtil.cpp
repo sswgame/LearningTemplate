@@ -6,9 +6,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
 
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -41,7 +41,7 @@ namespace sw::editor
     void EditorSelfTestUtil::destroyProbeObject( uint64 objectID )
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+        editor::EditorFocusUtil::getMainSceneSelection().clearAll();
         GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject != nullptr )
             pManager->destroyGameObject( pObject );
