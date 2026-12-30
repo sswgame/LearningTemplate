@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
+#include "Engine/World/Destruction/FractureBaseComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

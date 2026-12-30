@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Destruction/Fracture/FractureLeafShapeCacheSubsystem.h"
+#include "Engine/World/Destruction/FractureLeafShapeCacheSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
@@ -8,7 +8,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/IPhysicsScene.h"

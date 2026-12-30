@@ -18,7 +18,7 @@
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
-#include "Engine/World/Destruction/Fracture/FractureComponent.h"
+#include "Engine/World/Destruction/FractureComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 

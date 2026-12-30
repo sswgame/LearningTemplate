@@ -11,8 +11,8 @@
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/World/Destruction/DestructionProfile.h"
 #include "Engine/World/Destruction/DestructionState.h"
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
-#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/FractureAsset.h"
+#include "Engine/World/Destruction/FractureSettings.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

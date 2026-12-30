@@ -16,7 +16,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
-#include "Engine/World/Destruction/Fracture/FractureGraph.h"
+#include "Engine/World/Destruction/FractureGraph.h"
 
 #include <algorithm>
 

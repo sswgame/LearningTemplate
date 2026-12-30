@@ -20,7 +20,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
-#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/FractureSettings.h"
 
 #include "sw/config/ConfigConstants.h"
 

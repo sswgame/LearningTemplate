@@ -4,8 +4,8 @@
 
 #include "Editor/Base/Asset/ModelImport/MeshFractureUtil.h"
 
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
-#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/FractureAsset.h"
+#include "Engine/World/Destruction/FractureSettings.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

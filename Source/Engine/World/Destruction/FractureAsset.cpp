@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/FractureAsset.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/ReadResult.h"

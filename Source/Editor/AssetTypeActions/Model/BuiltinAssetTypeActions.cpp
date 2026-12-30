@@ -32,7 +32,7 @@
 #include "Engine/Text/Localization/LocalizationProject.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/LayerWeightsAsset.h"
 #include "Engine/World/TileMap/TileMapData.h"

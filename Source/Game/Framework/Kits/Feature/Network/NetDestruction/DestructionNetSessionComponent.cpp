@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/Session/NetSessionSubsystem.h"
-#include "Engine/World/Destruction/Fracture/FractureComponent.h"
+#include "Engine/World/Destruction/FractureComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"

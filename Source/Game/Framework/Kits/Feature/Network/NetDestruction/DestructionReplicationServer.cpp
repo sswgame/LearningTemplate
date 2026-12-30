@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
+#include "Engine/World/Destruction/FractureBaseComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
