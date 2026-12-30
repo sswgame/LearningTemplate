@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -15,6 +16,7 @@
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
+#include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCollectionStore.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFileActions.h"
 
@@ -23,6 +25,7 @@
 // 콘텐츠 브라우저의 참조 찾기입니다. Find References 와 Show Dependencies 의 결과를 가집니다. 색인은 에디터 전역(`AssetReferenceTracker`)의 것을 읽습니다.
 namespace sw::editor
 {
+    class IEditorAssetTypeActions;
     struct EditorNewAssetTemplate;
 
     /** @brief 에셋 명령(`Model/ContentBrowserCommands.cpp`)이 창에 넣는 요청의 종류입니다. 팝업 · 이름 칸은 창(View)이 연다. */
@@ -132,6 +135,8 @@ namespace sw::editor
             const utf8* getSelectedLabel() const;
             /** @brief 순번 @p index 의 필터를 고릅니다. 범위 밖이면 무시합니다. */
             void select( uint32 index );
+            /** @brief 라벨 @p label 의 필터를 고릅니다. 빈 라벨은 All 이고, 없는 라벨이면 지금 필터를 그대로 둡니다. */
+            void selectByLabel( string_view label );
             /** @brief 목록이나 고른 필터가 바뀔 때마다 오르는 번호입니다(1 부터). 같으면 `matches` 의 판정도 같습니다(종류 등록 세대는 따로 본다). */
             uint64 getRevision() const { return _revision; }
 
@@ -146,6 +151,60 @@ namespace sw::editor
             uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다
             ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
             uint64                           _revision;           ///< `getRevision`
+        };
+
+        /**
+         * @class CollectionBrowser
+         * @brief 저장 검색 · 컬렉션(`ContentBrowserCollectionStore`)과 그 화면 상태(펼친 컬렉션 · 이름 창의 입력)입니다. 바꾼 범위의 파일은 바꾼 함수가 바로 씁니다.
+         */
+        class CollectionBrowser
+        {
+        public:
+            /** @brief 저장 검색 · 새 컬렉션 이름 창의 입력입니다. */
+            struct NameInput
+            {
+                string _name;
+                bool   _bShared{ false }; ///< 공유 범위를 골랐다(`Config/Editor` 의 프로젝트 파일)
+            };
+
+            CollectionBrowser();
+
+            /** @brief 두 파일을 처음 한 번 읽습니다. 그리기 전에 부릅니다. */
+            void load();
+
+            const ContentBrowserCollectionStore& getStore() const { return _store; }
+            /** @brief 이름 창이 고치는 입력입니다. */
+            NameInput& editNameInput() { return _nameInput; }
+
+            /** @brief 펼친 컬렉션입니다. 폴더 보기이거나 그 컬렉션이 없어졌으면 nullptr 입니다. */
+            const ContentBrowserCollection* findActive() const;
+            bool                            isActive( const ContentBrowserCollection& collection ) const;
+            /** @brief 컬렉션을 폴더 대신 펼칩니다. */
+            void open( const ContentBrowserCollection& collection );
+            /** @brief 폴더 보기로 돌아갑니다. */
+            void close();
+
+            /** @brief 컬렉션에 에셋을 더합니다. */
+            void addAsset( string_view name, bool bShared, string_view assetID );
+            /** @brief 펼친 컬렉션에서 에셋을 뺍니다(에셋 파일은 그대로). */
+            void removeAssetFromActive( string_view assetID );
+            /** @brief 펼친 컬렉션을 지우고 폴더 보기로 돌아갑니다(에셋 파일은 그대로). */
+            void removeActive();
+            /** @brief 이름 창의 이름으로 검색을 저장합니다. @p typeFilterLabel 이 비면 All 입니다. */
+            void saveSearch( string_view typeFilterLabel, string_view searchText );
+            /** @brief 이름 창의 이름으로 컬렉션을 만들고 @p firstAssetID 가 있으면 넣습니다. */
+            void createCollection( string_view firstAssetID );
+
+        private:
+            /** @brief 바뀐 범위의 파일을 씁니다. */
+            void saveFile( bool bShared );
+
+        private:
+            ContentBrowserCollectionStore _store;
+            NameInput                     _nameInput;
+            string                        _activeName;        ///< 펼친 컬렉션의 이름. 비었으면 폴더 보기다
+            uint8                         _bActiveShared : 1; ///< 펼친 컬렉션이 공유 범위다
+            uint8                         _bLoaded       : 1; ///< 두 파일을 읽었다
         };
 
         /** @brief 이름이 있는 콘텐츠 루트입니다. 표시 이름과 절대 경로를 가집니다. */
@@ -264,6 +323,16 @@ namespace sw::editor
         /** @brief 항목이 고른 것이면 true 입니다. @p bFolderToo 면 지금 폴더인 폴더 항목도 고른 것으로 칩니다(타일 보기). */
         bool isSelected( const AssetEntry& entry, bool bFolderToo ) const;
 
+        CollectionBrowser& getCollectionBrowser() { return _collectionBrowser; }
+        /** @brief `getCollectionBrowser` 의 읽기 짝입니다(감시 값). */
+        const CollectionBrowser& getCollectionBrowser() const { return _collectionBrowser; }
+        /** @brief 저장 검색의 종류 필터를 다시 걸고 폴더 보기로 돌아갑니다. 검색 글은 창의 입력란이 받습니다. */
+        void applySavedSearch( const ContentBrowserCollectionStore::SavedSearch& search );
+        /** @brief 지금 종류 필터와 검색 글 @p searchText 를 이름 창의 이름으로 저장합니다. */
+        void saveSearch( string_view searchText );
+        /** @brief 이름 창의 이름으로 컬렉션을 만듭니다. 고른 에셋이 있으면 바로 넣습니다(언리얼의 "Add to new collection"). */
+        void createCollection();
+
         // ------------------------------------------------------------------------------
         // 4) 파일 관리 — 성공하면 결과를 고르고 목록을 다시 읽게 한다
         // ------------------------------------------------------------------------------
@@ -328,10 +397,12 @@ namespace sw::editor
         /** @brief 역색인 스캔이 워커에서 진행 중이면 true 입니다. */
         static bool isReferenceScanPending();
         /**
-         * @brief 색인에서 고르는 썸네일 이미지(머티리얼의 알베도 …)가 바뀔 수 있을 때마다 바뀌는 번호입니다. 창은 이 번호가 바뀌면 미리보기 경로 캐시를 비운다.
+         * @brief 색인에서 고르는 썸네일 이미지(머티리얼의 알베도 …)가 바뀔 수 있을 때마다 바뀌는 번호입니다. 이 번호가 바뀌면 미리보기 경로(`getOrCreatePreviewPath`)와 렌더한 썸네일을 다시 고른다.
          * @details 색인이 마지막 `Content/` 변경을 반영한 프레임(`update`)에 그 변경 번호로 바뀐다. 한 번도 반영하지 못했으면 0 이고, 스캔 도중에는 그대로라 지난 색인으로 고른 그림을 계속 쓴다.
          */
         uint64 getPreviewSourceRevision() const { return _previewSourceRevision; }
+        /** @brief 항목의 이미지 미리보기 경로입니다(종류 동작 @p actions 가 짓는다). 미리보기가 없으면 빈 글입니다. */
+        const string& getOrCreatePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry ) { return _previewPathCache.getOrCreate( actions, entry._relativePath, _previewSourceRevision ); }
 
         /** @brief 항목 옆에 그릴 버전 관리 표지입니다. 잠금(누가 걸었든)이 읽기 전용보다 먼저다. */
         ENUM()
@@ -356,6 +427,26 @@ namespace sw::editor
             uint32                                  _registryGeneration{ 0 }; ///< `EditorAssetTypeRegistry::getGeneration`(종류 판정이 바뀐다)
             uint32                                  _subAssetCount{ 0 };
             vector<const EditorFolderListingEntry*> _listVisible;
+        };
+
+        /**
+         * @class PreviewPathCache
+         * @brief 에셋 id → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`)입니다. 카드마다 프레임마다 경로 글을 짓지 않게 합니다.
+         */
+        class PreviewPathCache
+        {
+        public:
+            PreviewPathCache();
+
+            /** @brief 경로를 찾고 없으면 짓습니다. 종류 등록의 세대나 @p sourceRevision(`getPreviewSourceRevision`)이 바뀌었으면 모두 비우고 다시 짓습니다. */
+            const string& getOrCreate( const IEditorAssetTypeActions& actions, const string& assetID, uint64 sourceRevision );
+
+        private:
+            static constexpr size_t kMaxCount = 4096; ///< 넘으면 비우고 보이는 카드부터 다시 채운다
+
+            unordered_map<string, string> _mapPath;
+            uint64                        _sourceRevision;     ///< `_mapPath` 를 채운 때의 `getPreviewSourceRevision`
+            uint32                        _registryGeneration; ///< `_mapPath` 를 채운 때의 `EditorAssetTypeRegistry::getGeneration`
         };
 
         /**
@@ -465,12 +556,14 @@ namespace sw::editor
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         uint64                                                                          _visibleInputRevision;    /**< `_listEntry` 나 `_listExpandedSourceID` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
         uint64                                                                          _previewSourceRevision;   /**< `getPreviewSourceRevision` — 색인이 따라온 마지막 `Content/` 변경 번호 + 1(0 = 아직 색인 없음) */
-        VisibleCache                                                                    _visibleCache;            /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
-        vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
-        vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
-        ContentBrowserFavoriteList                                                      _favorites;               /**< 즐겨찾기 표와 지금 언어로 푼 이름 */
-        vector<AbsolutePath>                                                            _listFavoriteFolder;      /**< 즐겨찾기마다 푼 디스크 폴더(`loadFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
-        uint32                                                                          _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
+        PreviewPathCache                                                                _previewPathCache;
+        CollectionBrowser                                                               _collectionBrowser;
+        VisibleCache                                                                    _visibleCache;         /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
+        vector<string>                                                                  _listExpandedSourceID; /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
+        vector<string>                                                                  _listGamePackRoot;     /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
+        ContentBrowserFavoriteList                                                      _favorites;            /**< 즐겨찾기 표와 지금 언어로 푼 이름 */
+        vector<AbsolutePath>                                                            _listFavoriteFolder;   /**< 즐겨찾기마다 푼 디스크 폴더(`loadFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
+        uint32                                                                          _gameRootCount;        /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
         uint8                                                                           _bRootsDirty       : 1;
         uint8                                                                           _bFolderDirty      : 1;
         uint8                                                                           _bListingRecursive : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */

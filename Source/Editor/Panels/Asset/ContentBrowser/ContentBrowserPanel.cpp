@@ -3,7 +3,6 @@
 #include "Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -114,8 +113,6 @@ namespace sw::editor
             static constexpr float32 kFallbackGlyphSizeRatio = 0.5f;
             /** @brief 참조 결과 테이블이 스크롤 없이 보이는 최대 행 수입니다. */
             static constexpr size_t kReferenceVisibleRowCount = 12;
-            /** @brief 이미지 미리보기 경로 캐시(`_mapPreviewPath`)의 상한입니다. 넘으면 비우고 보이는 카드부터 다시 채운다. */
-            static constexpr size_t kPreviewPathCacheLimit = 4096;
             /** @brief 공 모양 썸네일(머티리얼)의 반지름입니다. 썸네일 짧은 변에 대한 비율입니다. */
             static constexpr float32 kRoundImageRadiusRatio = 0.42f;
             /** @brief 썸네일 아래 가장자리의 종류 색 띠 두께입니다. */
@@ -257,7 +254,7 @@ namespace sw::editor
                 ContentBrowserPanelInternal::drawThumbnailImage( pDrawList, minPosition, maxPosition, pRenderedTexture, 1.0f, false );
                 ++_renderedImageCount;
             }
-            const string* pPreviewPath = bDrawn == false && pActions != nullptr ? &getOrCreatePreviewPath( *pActions, entry ) : nullptr;
+            const string* pPreviewPath = bDrawn == false && pActions != nullptr ? &_model.getOrCreatePreviewPath( *pActions, entry ) : nullptr;
             if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
             {
                 float32 aspect     = 1.0f;
@@ -288,25 +285,6 @@ namespace sw::editor
 
         // 안쪽 테두리
         pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), ContentBrowserPanelInternal::kThumbnailRounding );
-    }
-
-    const string& ContentBrowserPanel::getOrCreatePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry )
-    {
-        const uint32 generation     = EditorAssetTypeRegistry::getGeneration();
-        const uint64 sourceRevision = _model.getPreviewSourceRevision();
-        const bool   bStale         = generation != _previewPathGeneration || sourceRevision != _previewSourceRevision;
-        if ( bStale || _mapPreviewPath.size() > ContentBrowserPanelInternal::kPreviewPathCacheLimit )
-        {
-            // 종류가 바뀌면 같은 경로의 미리보기도 바뀐다. 색인이 `Content/` 변경을 따라오면 색인에서 고른 그림(머티리얼의 알베도)도 다시 고른다.
-            // 폴더를 오래 돌아다닌 뒤의 부풀음도 같은 길로 비운다.
-            _mapPreviewPath.clear();
-            _previewPathGeneration = generation;
-            _previewSourceRevision = sourceRevision;
-        }
-        const auto found = _mapPreviewPath.find( entry._relativePath );
-        if ( found != _mapPreviewPath.end() )
-            return found->second;
-        return _mapPreviewPath.emplace( entry._relativePath, actions.findImagePreviewPath( entry._relativePath, ContentBrowserViewModel::getReferenceIndex() ) ).first->second;
     }
 
     void ContentBrowserPanel::drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
@@ -381,7 +359,7 @@ namespace sw::editor
         if ( type._pActions != nullptr )
             pTextureID = _renderedThumbnailCache.findTexture( entry._relativePath, type._pActions->findThumbnailSubject( entry._relativePath ) );
         if ( type._pActions != nullptr && pTextureID == nullptr )
-            pTextureID = _thumbnailCache.findTexture( getOrCreatePreviewPath( *type._pActions, entry ), &aspect );
+            pTextureID = _thumbnailCache.findTexture( _model.getOrCreatePreviewPath( *type._pActions, entry ), &aspect );
         if ( pTextureID != nullptr )
         {
             const float32 side   = ContentBrowserPanelInternal::kTooltipPreviewSide.toScreen();
@@ -424,12 +402,9 @@ namespace sw::editor
         : _model{}
         , _thumbnailCache{}
         , _renderedThumbnailCache{}
-        , _mapPreviewPath{}
         , _searchBuffer{}
         , _tileSize{ 96.0f }
         , _renameBuffer{}
-        , _previewSourceRevision{ 0 }
-        , _previewPathGeneration{ 0 }
         , _fallbackGlyphCount{ 0 }
         , _lastFallbackGlyphCount{ 0 }
         , _roundImageCount{ 0 }
@@ -444,13 +419,7 @@ namespace sw::editor
         , _openNewCollection{}
         , _bFocusRenameInput{ SW_FALSE }
         , _bContentVisible{ SW_FALSE }
-        , _bCollectionsLoaded{ SW_FALSE }
-        , _bActiveCollectionShared{ SW_FALSE }
-        , _bNewEntryShared{ SW_FALSE }
         , _reservedFlags2{ 0 }
-        , _collections{}
-        , _activeCollectionName{}
-        , _collectionNameBuffer{}
         , _syncedAssetID{}
         , _listFolderDropRect{}
         , _assetViewMin{}
@@ -460,27 +429,20 @@ namespace sw::editor
 
     int32 ContentBrowserPanel::getActiveCollectionItemCount() const
     {
-        const ContentBrowserCollection* pCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
+        const ContentBrowserCollection* pCollection = _model.getCollectionBrowser().findActive();
         return pCollection != nullptr ? static_cast<int32>( pCollection->getAssetCount() ) : int32{ constant::InvalidIndex::kInt32 };
-    }
-
-    void ContentBrowserPanel::saveCollections( bool bShared )
-    {
-        (void)_collections.saveFile( bShared ? ContentBrowserCollectionStore::getSharedFilePath() : ContentBrowserCollectionStore::getLocalFilePath(), bShared ); // 실패는 saveFile 이 알린다
     }
 
     void ContentBrowserPanel::drawCollectionsSection()
     {
-        if ( _bCollectionsLoaded == SW_FALSE )
-        {
-            _collections.loadFiles( ContentBrowserCollectionStore::getLocalFilePath(), ContentBrowserCollectionStore::getSharedFilePath() );
-            _bCollectionsLoaded = SW_TRUE;
-        }
+        ContentBrowserViewModel::CollectionBrowser& collections = _model.getCollectionBrowser();
+        collections.load();
+        const ContentBrowserCollectionStore& store = collections.getStore();
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorContentBrowser", "Collections" ) );
 
         // 저장 검색 — 누르면 검색 글과 종류 필터를 다시 건다(하위 폴더까지 찾는다)
         const ContentBrowserCollectionStore::SavedSearch* pApplySearch = nullptr;
-        for ( const ContentBrowserCollectionStore::SavedSearch& search : _collections.getSavedSearches() )
+        for ( const ContentBrowserCollectionStore::SavedSearch& search : store.getSavedSearches() )
         {
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label, "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
@@ -492,30 +454,19 @@ namespace sw::editor
         if ( pApplySearch != nullptr )
         {
             _searchBuffer.assignTruncated( pApplySearch->_searchText.c_str() );
-            ContentBrowserViewModel::TypeFilter&    typeFilter = _model.getTypeFilter();
-            const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
-            for ( uint32 filterIndex = 0; filterIndex < static_cast<uint32>( listFilter.size() ); ++filterIndex )
-            {
-                if ( pApplySearch->_typeFilterLabel.empty() ? filterIndex == 0 : pApplySearch->_typeFilterLabel == listFilter[filterIndex]._pLabel )
-                    typeFilter.select( filterIndex );
-            }
-            _activeCollectionName.clear();
+            _model.applySavedSearch( *pApplySearch );
         }
 
         // 컬렉션 — 누르면 오른쪽에 펼치고, 에셋을 놓으면 더한다(파일은 옮기지 않는다)
         string                     addTargetName;
         bool                       bAddTargetShared = false;
         EditorInputGUI::DropResult drop{};
-        for ( const ContentBrowserCollection& collection : _collections.getCollections() )
+        for ( const ContentBrowserCollection& collection : store.getCollections() )
         {
-            const bool                               bActive = collection.getName() == _activeCollectionName && collection.isShared() == ( _bActiveCollectionShared == SW_TRUE );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  %# (%#)%#", SW_EDITOR_ICON( "Bookmark" ), collection.getName(), collection.getAssetCount(), collection.isShared() ? "  shared" : "" );
-            if ( EditorWidgets::drawSelectable( { labelBuilder.c_str(), bActive } ) )
-            {
-                _activeCollectionName    = collection.getName();
-                _bActiveCollectionShared = collection.isShared() ? SW_TRUE : SW_FALSE;
-            }
+            if ( EditorWidgets::drawSelectable( { labelBuilder.c_str(), collections.isActive( collection ) } ) )
+                collections.open( collection );
             EditorAutomationTags::recordFormat( "contentBrowser.collection.%#", collection.getName() );
             if ( addTargetName.empty() && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
             {
@@ -523,10 +474,10 @@ namespace sw::editor
                 bAddTargetShared = collection.isShared();
             }
         }
-        if ( addTargetName.empty() == false && _collections.addToCollection( addTargetName, bAddTargetShared, drop._name ) )
-            saveCollections( bAddTargetShared );
+        if ( addTargetName.empty() == false )
+            collections.addAsset( addTargetName, bAddTargetShared, drop._name );
 
-        if ( _collections.getSavedSearches().empty() && _collections.getCollections().empty() )
+        if ( store.getSavedSearches().empty() && store.getCollections().empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoCollections" ) );
 
         const bool bSearchActive = EditorListFilter{ _searchBuffer.c_str() }.isActive();
@@ -534,8 +485,7 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSearchActive == false );
             if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "SaveSearch" ) } ) )
             {
-                _collectionNameBuffer = _searchBuffer.c_str();
-                _bNewEntryShared      = SW_FALSE;
+                collections.editNameInput() = { _searchBuffer.toString() };
                 _openSaveSearch.request();
             }
         }
@@ -544,8 +494,7 @@ namespace sw::editor
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "NewCollection" ) } ) )
         {
-            _collectionNameBuffer.clear();
-            _bNewEntryShared = SW_FALSE;
+            collections.editNameInput() = {};
             _openNewCollection.request();
         }
         EditorAutomationTags::record( "contentBrowser.newCollection" );
@@ -564,61 +513,38 @@ namespace sw::editor
             const ScopedEditorPopup popupScope = EditorWidgets::beginCenteredModal( pPopup );
             if ( popupScope.isOpen() == false )
                 continue;
-            const bool bSaveSearch = pPopup == kSaveSearchPopup;
-            (void)EditorWidgets::drawTextField( "Name###cb_collectionName", _collectionNameBuffer, EditorWidth::fill() ); // 값은 칸이 바로 바꾼다
+            ContentBrowserViewModel::CollectionBrowser::NameInput& input = _model.getCollectionBrowser().editNameInput();
+            (void)EditorWidgets::drawTextField( "Name###cb_collectionName", input._name, EditorWidth::fill() ); // 값은 칸이 바로 바꾼다
             const bool bEntered = EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter );
             EditorAutomationTags::record( "contentBrowser.collectionName" );
-            bool bShared = _bNewEntryShared == SW_TRUE;
-            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "SharedWithTheProject" ), &bShared } ) )
-                _bNewEntryShared = bShared ? SW_TRUE : SW_FALSE;
+            (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "SharedWithTheProject" ), &input._bShared } ); // 값은 칸이 바로 바꾼다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SharedCollectionTooltip" ) );
             ImGui::Separator();
-            const optional<ConfirmDialogResult> choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Save" ), "contentBrowser.collectionName.confirm", nullptr, _collectionNameBuffer.empty() == false, bEntered } );
-            if ( choice == ConfirmDialogResult::Accepted )
-            {
-                const bool bSharedScope = _bNewEntryShared == SW_TRUE;
-                bool       bChanged     = false;
-                if ( bSaveSearch )
-                {
-                    const ContentBrowserViewModel::TypeFilter& typeFilter = _model.getTypeFilter();
-                    const string                               typeLabel  = typeFilter.getSelectedIndex() == 0 ? string() : string( typeFilter.getSelectedLabel() );
-                    bChanged                                              = _collections.saveSearch( ContentBrowserCollectionStore::SavedSearch{ _collectionNameBuffer, typeLabel, _searchBuffer.toString(), bSharedScope } );
-                }
-                else
-                {
-                    bChanged = _collections.createCollection( _collectionNameBuffer.c_str(), bSharedScope );
-                    // 고른 에셋이 있으면 새 컬렉션에 바로 넣는다(언리얼의 "Add to new collection")
-                    const string selectedID    = EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() );
-                    const bool   bAddsSelected = bChanged && selectedID.empty() == false && FileUtil::isFolder( _model.getSelectedAssetPath() ) == false;
-                    if ( bAddsSelected )
-                        (void)_collections.addToCollection( _collectionNameBuffer.c_str(), bSharedScope, selectedID );
-                }
-                if ( bChanged )
-                    saveCollections( bSharedScope );
-            }
+            const optional<ConfirmDialogResult> choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Save" ), "contentBrowser.collectionName.confirm", nullptr, input._name.empty() == false, bEntered } );
+            if ( choice != ConfirmDialogResult::Accepted )
+                continue;
+            if ( pPopup == kSaveSearchPopup )
+                _model.saveSearch( _searchBuffer.view() );
+            else
+                _model.createCollection();
         }
     }
 
     void ContentBrowserPanel::drawCollectionView( const ContentBrowserCollection& collection )
     {
+        ContentBrowserViewModel::CollectionBrowser& collections = _model.getCollectionBrowser();
         ImGui::TextUnformatted( collection.getName().c_str() );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "BackToFolders" ) } ) )
         {
-            _activeCollectionName.clear();
+            collections.close();
             return;
         }
         EditorAutomationTags::record( "contentBrowser.collection.close" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "DeleteCollection" ) } ) )
         {
-            const bool bShared = collection.isShared();
-            // 지우는 원소를 가리키는 글로 비교하지 않게 먼저 복사한다(검사기는 `removeCollection` 이 그 원소를 지우는 것을 보지 못한다).
-            // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
-            const string name = collection.getName();
-            (void)_collections.removeCollection( name, bShared );
-            _activeCollectionName.clear();
-            saveCollections( bShared );
+            collections.removeActive();
             return;
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "DeleteCollectionTooltip" ) );
@@ -658,8 +584,8 @@ namespace sw::editor
                 EditorAutomationTags::recordFormat( "contentBrowser.collection.remove.%#", assetID );
             }
         }
-        if ( removeID.empty() == false && _collections.removeFromCollection( collection.getName(), collection.isShared(), removeID ) )
-            saveCollections( collection.isShared() );
+        if ( removeID.empty() == false )
+            collections.removeAssetFromActive( removeID );
     }
 
     void ContentBrowserPanel::requestDeleteAsset( const AbsolutePath& absolutePath )
@@ -1189,13 +1115,14 @@ namespace sw::editor
             EditorAutomationTags::recordRect( "contentBrowser.assetView", _assetViewMin, _assetViewMax );
 
             // 펼친 컬렉션이 있으면 폴더 대신 그 에셋 줄을 보인다
-            const ContentBrowserCollection* pActiveCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
+            ContentBrowserViewModel::CollectionBrowser& collections       = _model.getCollectionBrowser();
+            const ContentBrowserCollection* const       pActiveCollection = collections.findActive();
             if ( pActiveCollection != nullptr )
             {
                 drawCollectionView( *pActiveCollection );
                 return;
             }
-            _activeCollectionName.clear(); // 지운 컬렉션을 가리키지 않게
+            collections.close(); // 지운 컬렉션을 가리키지 않게
 
             drawBreadcrumbs();
             ImGui::Separator();

@@ -6,13 +6,11 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCollectionStore.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserViewModel.h"
 #include "Editor/Shell/GUI/EditorThumbnailCache.h"
 #include "Editor/Shell/GUI/Model/EditorRenderedThumbnailCache.h"
@@ -25,11 +23,9 @@ struct ImDrawList;
 
 namespace sw::editor
 {
-    class IEditorAssetTypeActions;
-
     /**
      * @brief 콘텐츠 루트를 탐색하고 애셋을 선택하거나 여는 창입니다.
-     * @details 창은 그리기(뷰)만 한다. 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인은 모델(`ContentBrowserViewModel`)이 가지고, 아래 공개 함수는 모델로 넘긴다.
+     * @details 창은 그리기(뷰)만 한다. 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 컬렉션은 모델(`ContentBrowserViewModel`)이 가지고, 아래 공개 함수는 모델로 넘긴다.
      *          창이 가진 것은 화면 상태뿐이다(입력란 글, 타일 크기, 보기 모드, 팝업을 열 표시, 썸네일 캐시).
      */
     REFLECT( DevReflect )
@@ -96,7 +92,7 @@ namespace sw::editor
         /** @brief 지난 그리기에서 원본 아래에 보인 하위 에셋(임포트 산출물) 수입니다(감시 값 `Editor.ContentVisibleSubAssetCount`). */
         uint32 getVisibleSubAssetCount() const { return _model.getVisibleSubAssetCount(); }
         /** @brief 저장 검색 수입니다(로컬 · 공유 합 — 감시 값 `Editor.ContentSavedSearchCount`). */
-        uint32 getSavedSearchCount() const { return static_cast<uint32>( _collections.getSavedSearches().size() ); }
+        uint32 getSavedSearchCount() const { return static_cast<uint32>( _model.getCollectionBrowser().getStore().getSavedSearches().size() ); }
         /** @brief 펼친 컬렉션의 에셋 수입니다. 펼친 컬렉션이 없으면 -1 입니다(감시 값 `Editor.ContentCollectionItemCount`). */
         int32 getActiveCollectionItemCount() const;
 
@@ -185,8 +181,6 @@ namespace sw::editor
         void drawCollectionView( const ContentBrowserCollection& collection );
         /** @brief 저장 검색 · 새 컬렉션 이름 창입니다(이름 · 공유 여부). */
         void drawCollectionNamePopups();
-        /** @brief 바뀐 범위의 파일을 씁니다. */
-        void saveCollections( bool bShared );
         /** @brief 참조 찾기 결과 창을 그립니다. `showReferences` 가 이 창을 엽니다. */
         void drawReferenceResults();
         /** @brief 툴바 Add 팝업을 그립니다. 새 폴더, 머티리얼, 씬, 프리팹을 만들 수 있습니다. */
@@ -198,9 +192,6 @@ namespace sw::editor
         /** @brief 애셋 항목의 썸네일이나 아이콘을 그립니다. */
         void drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition,
                                  const AssetEntry& entry );
-        /** @brief 항목의 이미지 미리보기 경로입니다. 종류 동작이 지은 값을 캐시에서 돌려주고(없는 종류 · 미리보기 없음은 빈 문자열), 캐시는 종류 등록이 바뀌면 비웁니다. */
-        const string& getOrCreatePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry );
-
         /** @brief 폴더 카드 아이콘을 그립니다. */
         void drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
         /** @brief 잠긴 파일이나 읽기 전용 파일이면 타일 오른쪽 위에 자물쇠를 그립니다. 이유는 항목 툴팁(`drawEntryTooltip`)이 보인다. */
@@ -229,16 +220,12 @@ namespace sw::editor
 
     private:
         PROPERTY( NoSave )
-        ContentBrowserViewModel      _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
-        EditorThumbnailCache         _thumbnailCache;
-        EditorRenderedThumbnailCache _renderedThumbnailCache; /**< 머티리얼 · 메시 · 프리팹을 렌더한 그림 */
-        /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대나 색인 번호(`ContentBrowserViewModel::getPreviewSourceRevision`)가 바뀌면 비운다. */
-        unordered_map<string, string>           _mapPreviewPath;
+        ContentBrowserViewModel                 _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 · 컬렉션 · 미리보기 경로 */
+        EditorThumbnailCache                    _thumbnailCache;
+        EditorRenderedThumbnailCache            _renderedThumbnailCache; /**< 머티리얼 · 메시 · 프리팹을 렌더한 그림 */
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         float32                                 _tileSize;
         string                                  _renameBuffer;           ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
-        uint64                                  _previewSourceRevision;  /**< `_mapPreviewPath` 를 채운 때의 `ContentBrowserViewModel::getPreviewSourceRevision` */
-        uint32                                  _previewPathGeneration;  /**< `_mapPreviewPath` 를 채운 종류 등록의 세대 */
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         uint32                                  _roundImageCount;        /**< 이번 그리기에서 공 모양 이미지로 그린 타일 수 */
@@ -246,23 +233,17 @@ namespace sw::editor
         uint32                                  _renderedImageCount;     /**< 이번 그리기에서 3D 로 렌더한 그림으로 그린 타일 수 */
         uint32                                  _lastRenderedImageCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         ViewMode                                _viewMode;
-        EditorDeferredPopup                     _openDeleteConfirm;           /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
-        EditorDeferredPopup                     _openReferenceResults;        /**< 다음 그리기에서 참조 결과 창을 연다 */
-        EditorDeferredPopup                     _openMoveConfirm;             /**< 다음 그리기에서 옮기기 확인 모달을 연다(끌어 놓기 대상 위에서는 창 단위 팝업을 열 수 없다) */
-        EditorDeferredPopup                     _openSaveSearch;              /**< 다음 그리기에서 저장 검색 이름 창을 연다 */
-        EditorDeferredPopup                     _openNewCollection;           /**< 다음 그리기에서 새 컬렉션 이름 창을 연다 */
-        uint8                                   _bFocusRenameInput       : 1; /**< 다음 그리기에서 이름 입력란에 포커스를 준다 */
-        uint8                                   _bContentVisible         : 1; /**< 마지막 그리기에서 내용을 그렸다(가려진 탭 · 접힌 창 · 닫힌 패널이 아니다) */
-        uint8                                   _bCollectionsLoaded      : 1; /**< 저장 검색 · 컬렉션 파일을 읽었다(첫 그리기) */
-        uint8                                   _bActiveCollectionShared : 1; /**< 보고 있는 컬렉션이 공유 범위다 */
-        uint8                                   _bNewEntryShared         : 1; /**< 이름 창에서 공유 범위를 골랐다(`Config/Editor` 의 프로젝트 파일) */
-        [[maybe_unused]] uint8                  _reservedFlags2          : 3;
-        ContentBrowserCollectionStore           _collections;          /**< 저장 검색 · 컬렉션(로컬 · 공유) */
-        string                                  _activeCollectionName; /**< 오른쪽에 펼친 컬렉션. 비었으면 폴더 보기다 */
-        string                                  _collectionNameBuffer; /**< 저장 검색 · 새 컬렉션 이름 입력 */
-        string                                  _syncedAssetID;        /**< 메인 씬에서 고른 오브젝트의 애셋(선택 동기화 채널의 메인 씬 칸) — 타일에 테두리로 보인다. 미리보기 창의 선택은 따르지 않는다 */
-        vector<FolderDropRect>                  _listFolderDropRect;   /**< 이번 프레임의 폴더 타일 · 줄 사각형(OS 파일 놓기 대상) */
-        float2                                  _assetViewMin;         /**< 이번 프레임의 에셋 영역(OS 파일 놓기를 받는 곳) */
+        EditorDeferredPopup                     _openDeleteConfirm;     /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
+        EditorDeferredPopup                     _openReferenceResults;  /**< 다음 그리기에서 참조 결과 창을 연다 */
+        EditorDeferredPopup                     _openMoveConfirm;       /**< 다음 그리기에서 옮기기 확인 모달을 연다(끌어 놓기 대상 위에서는 창 단위 팝업을 열 수 없다) */
+        EditorDeferredPopup                     _openSaveSearch;        /**< 다음 그리기에서 저장 검색 이름 창을 연다 */
+        EditorDeferredPopup                     _openNewCollection;     /**< 다음 그리기에서 새 컬렉션 이름 창을 연다 */
+        uint8                                   _bFocusRenameInput : 1; /**< 다음 그리기에서 이름 입력란에 포커스를 준다 */
+        uint8                                   _bContentVisible   : 1; /**< 마지막 그리기에서 내용을 그렸다(가려진 탭 · 접힌 창 · 닫힌 패널이 아니다) */
+        [[maybe_unused]] uint8                  _reservedFlags2    : 6;
+        string                                  _syncedAssetID;      /**< 메인 씬에서 고른 오브젝트의 애셋(선택 동기화 채널의 메인 씬 칸) — 타일에 테두리로 보인다. 미리보기 창의 선택은 따르지 않는다 */
+        vector<FolderDropRect>                  _listFolderDropRect; /**< 이번 프레임의 폴더 타일 · 줄 사각형(OS 파일 놓기 대상) */
+        float2                                  _assetViewMin;       /**< 이번 프레임의 에셋 영역(OS 파일 놓기를 받는 곳) */
         float2                                  _assetViewMax;
     };
 } // namespace sw::editor
