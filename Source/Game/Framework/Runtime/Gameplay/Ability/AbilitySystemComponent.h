@@ -384,7 +384,7 @@ namespace sw
             {
                 hashed_string        _effectID{};   ///< 이펙트 정의 id
                 hashed_string        _sourceName{}; ///< 건 길(`AbilityEffectContext::_sourceName`, 비면 어빌리티 · 코드)
-                float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
+                float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::_time`)
                 AbilityEffectLogType _type{ AbilityEffectLogType::Applied };
             };
 
@@ -452,8 +452,6 @@ namespace sw
          * @details 저장 상태는 `onBeginPlay` 가 여므로 그 전에 받은 시간은 들고 있다가 연 뒤에 흘립니다.
          */
         void catchUpTime( GameSeconds away );
-        /** @brief 이 컴포넌트가 지금까지 진행한 시간입니다. 시간으로 움직일 것이 없는 동안은 틱이 꺼져 멈춥니다. */
-        float32 getTime() const { return _time; }
         /** @brief true 면 주 틱을 늘 끄고 게임이 `advanceTime` 으로 시간을 넣습니다(턴제). false(기본)면 시간으로 움직일 것이 있을 때만 틱합니다. */
         void setManualTime( bool bManualTime );
 
@@ -496,9 +494,6 @@ namespace sw
          */
         TagCountContainer&       getOwnedTagCounts() { return _ownedTagCounts; }
         const TagCountContainer& getOwnedTagCounts() const { return _ownedTagCounts; }
-        /** @brief 태그 @p tag(하위 태그 포함)를 가졌는지입니다. 태그 표에 선언되지 않은 이름이면 값이 없다. */
-        FUNCTION( Watch = "Ability.HasTag", Tooltip = "1 when the target's ability system owns the tag named key (child tags count)" )
-        optional<bool> findOwnsTag( string_view tag ) const;
         /** @brief 지금 적용 중인 즉시 이펙트를 건 쪽입니다. 이펙트 밖(코드가 쓴 값 · 지속 이펙트 해제)이면 빈 핸들입니다. */
         GameObjectHandle getExecutingInstigator() const { return _pExecutingContext != nullptr ? _pExecutingContext->_instigator : GameObjectHandle{}; }
         /** @brief 주인이 무적 태그를 가졌으면 true 입니다. */
@@ -573,9 +568,6 @@ namespace sw
         bool removeLearnedAbility( const hashed_string& abilityID );
         /** @brief 부여한 어빌리티의 레벨을 바꿉니다(1 이상). 그 어빌리티가 자기에게 건 지속 · 무한 이펙트도 같은 레벨로 다시 계산합니다. 없으면 false 입니다. */
         bool setAbilityLevel( AbilitySpecHandle handle, int32 level );
-        /** @brief 어빌리티 @p abilityID 의 레벨입니다. 가지지 않았으면 0 입니다. */
-        FUNCTION( Watch = "Ability.Level", Tooltip = "Level of the granted ability whose id is key on the target (0 when not granted)" )
-        int32 findAbilityLevel( const hashed_string& abilityID ) const;
         /**
          * @brief 걸려 있는 지속 · 무한 이펙트의 레벨을 바꿉니다(1 이상). 레벨 표 · 레벨당 값(`ScalableFloat`) 모디파이어만 다시 계산합니다 — 걸 때 잡은 값(AttributeBased · SetByCaller)과 남은 시간은 그대로입니다.
          * @details 뗐다 다시 걸지 않으므로 최대 체력 버프의 레벨을 올려도 체력이 잘리지 않습니다. 이 이펙트가 준 어빌리티의 레벨도 따라갑니다.

@@ -9,6 +9,7 @@
 
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
@@ -30,6 +31,13 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kInteractionDebugField{};
+        template <>
+        constexpr PrivateField<&ZoneVolumeComponent::_tracker> kInteractionDebugField<struct Tracker>{};
+        template <>
+        constexpr PrivateField<&InteractableComponent::_cooldownLeft> kInteractionDebugField<struct CooldownLeft>{};
+
         struct InteractionDebugSectionsInternal
         {
             static float3 findWorldPosition( const GameObject& object )
@@ -57,8 +65,9 @@ namespace sw
                     const InteractionDef* const              pDef  = pInteractable->getDefinition();
                     StringBuilder<constant::buffer::kMax256> value;
                     value.append( pOwner != nullptr ? EnumNameCache::getEnumName( pInteractable->findBlockReason( *pOwner ) ) : "-" );
-                    if ( pInteractable->getCooldownRemaining() > 0.0f )
-                        value.appendFormat( " %#s", pInteractable->getCooldownRemaining() );
+                    const float32 cooldownLeft = kInteractionDebugField<CooldownLeft>.read( *pInteractable ).getRemaining();
+                    if ( cooldownLeft > 0.0f )
+                        value.appendFormat( " %#s", cooldownLeft );
                     if ( pOwner != nullptr && pDef != nullptr )
                     {
                         const float32 distance = ( findWorldPosition( owner ) - findWorldPosition( *pOwner ) ).getLength();
@@ -76,7 +85,7 @@ namespace sw
                     const GameObject&                       ownerObject = pVolume->getOwner();
                     fixed_string<constant::buffer::kMax256> label;
                     formatstring( label, "volume %#", ownerObject.getName().c_str() );
-                    writer.addLineFormat( label.view(), "%# inside", static_cast<uint64>( pVolume->getTracker().getOccupants().size() ) );
+                    writer.addLineFormat( label.view(), "%# inside", static_cast<uint64>( kInteractionDebugField<Tracker>.read( *pVolume ).getOccupants().size() ) );
                 }
             }
         };

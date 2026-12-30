@@ -12,7 +12,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
@@ -98,10 +97,6 @@ namespace sw
         /** @brief 주인 @p tamer 가 명령을 다음 것(따라와 → 공격 → 대기)으로 바꿉니다. 남의 생물이거나 말을 듣지 않으면(`isObedient` 거짓) false 입니다. */
         [[nodiscard]] bool cycleOrder( const GameObject& tamer );
 
-        /** @brief 개발 명령 — 이름의 오브젝트로 `tame` 을 부릅니다. 먹이 · 명령은 플레이어 입력(`TamerComponent`)만 있습니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "taming.tame", Tooltip = "Let the named object try to tame this creature (consumes food)" )
-        bool tameByName( const hashed_string& tamerName );
-
         /** @brief 지금 상태의 기록입니다. 체력 비율은 부르는 쪽이 판정한 @p healthRatio 입니다. */
         TamedCreatureRecord makeRecord( float32 healthRatio ) const;
         /**
@@ -120,20 +115,6 @@ namespace sw
         PartyOrder getOrder() const { return _order; }
         /** @brief 이 생물을 기록(보관)이나 새 몸(진화)으로 넘긴 뒤 조종자와 함께 지웁니다. @p undo 는 되감기가 넘긴 것을 거두는 일입니다. */
         void destroyAfterTransfer( GameObjectManager& manager, DestroyUndo undo );
-
-        FUNCTION( Watch = "Taming.Tamed", Tooltip = "1 when the creature on target is tamed" )
-        int32 getTamedValue() const { return _bTamed; }
-        FUNCTION( Watch = "Taming.Affinity", Tooltip = "Affinity of the creature on target" )
-        int32 getAffinity() const { return _affinity; }
-        FUNCTION( Watch = "Taming.Loyalty", Tooltip = "Loyalty of the tamed creature on target" )
-        int32 getLoyalty() const { return _loyalty; }
-        FUNCTION( Watch = "Taming.Species", Tooltip = "Species id of the creature on target" )
-        string describeSpecies() const { return string( _speciesID.c_str() ); }
-        FUNCTION( Watch = "Taming.LastResult", Tooltip = "Result name of the last tame or feed on target" )
-        string describeLastResult() const;
-        /** @brief 지금 폰의 조종자가 이 컴포넌트가 세운 길든 조종자면 1 입니다. */
-        FUNCTION( Watch = "Taming.Driven", Tooltip = "1 when the tamed controller drives the creature on target" )
-        int32 getDrivenValue() const;
 
         bool                    isTamed() const { return _bTamed == SW_TRUE; }
         const GameObjectHandle& getTamer() const { return _tamer; }
@@ -178,6 +159,7 @@ namespace sw
         bool    hasAuthority() const;
         float32 computeDistance( const GameObject& tamer ) const;
         /** @brief 결과를 적고, 성공(길들임 · 먹임)이면 true 입니다. */
+        FUNCTION( TestCallable )
         bool finish( TamingResult result );
         /** @brief 기록을 다시 세운 생물에 입힙니다(시작 전에 불러도 된다). 체력 비율 · 경험치는 다음 틱 뒤에 적용합니다. */
         FUNCTION( TestCallable )

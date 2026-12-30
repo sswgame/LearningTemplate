@@ -36,5 +36,10 @@ namespace sw
         static AbilitySpecHandle giveAbility( AbilitySystemComponent& self, unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID ) { return test::ReflectedMethod<AbilitySpecHandle( unique_ptr<Ability>&&, int32, int32 )>::call( self, kGiveAbility, std::move( pAbility ), level, inputID ); }
         static bool              clearAbility( AbilitySystemComponent& self, AbilitySpecHandle handle ) { return test::ReflectedMethod<bool( AbilitySpecHandle )>::call( self, kClearAbility, handle ); }
         static void              cancelAbilitiesWithTags( AbilitySystemComponent& self, const TagContainer& tags, const Ability* pIgnore = nullptr ) { test::ReflectedMethod<void( const TagContainer&, const Ability* )>::call( self, kCancelAbilitiesWithTags, tags, pIgnore ); }
+        static int32 findAbilityLevel( const AbilitySystemComponent& self, const hashed_string& abilityID )
+        {
+            const auto* const pSpec = self.abilities().find( self.abilities().findHandle( abilityID ) );
+            return pSpec != nullptr ? pSpec->_level : 0;
+        }
     };
 } // namespace sw

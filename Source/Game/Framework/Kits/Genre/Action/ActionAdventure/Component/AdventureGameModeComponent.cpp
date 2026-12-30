@@ -433,17 +433,6 @@ namespace sw
         return dungeonState;
     }
 
-    int32 AdventureGameModeComponent::getDiscoveredAreaCount() const
-    {
-        int32 discoveredCount = 0;
-        for ( const AreaDef& area : _graph.getAreas() )
-        {
-            if ( _graph.isDiscovered( area._id ) )
-                ++discoveredCount;
-        }
-        return discoveredCount;
-    }
-
     void AdventureGameModeComponent::visitArea()
     {
         const AreaDef* const pArea = _graph.findAreaAt( _playerPosition );
@@ -758,11 +747,6 @@ namespace sw
         }
     }
 
-    optional<string> AdventureGameModeComponent::getWorldLayerName() const
-    {
-        return string( EnumNameCache::getEnumName( _shadowWorld.getLayer() ) );
-    }
-
     void AdventureGameModeComponent::updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
         const AdventureRelicState::StepResult tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime, hasMetalGear() );
@@ -820,37 +804,6 @@ namespace sw
                     grantReward( hashed_string( AdventureCampaign::kRewardGold ), plate._gold, plate._id );
             }
         }
-    }
-
-    optional<string> AdventureGameModeComponent::getPowerName() const
-    {
-        return string( EnumNameCache::getEnumName( _relicState.getPower() ) );
-    }
-
-    optional<string> AdventureGameModeComponent::getMaskName() const
-    {
-        return string( EnumNameCache::getEnumName( _relicState.getMask() ) );
-    }
-
-    optional<string> AdventureGameModeComponent::getOrbRewardName() const
-    {
-        return string( EnumNameCache::getEnumName( _orbReward ) );
-    }
-
-    optional<float32> AdventureGameModeComponent::findPropX( const hashed_string& propID ) const
-    {
-        const AdventurePropState* const pProp = _relicState.findProp( propID );
-        if ( pProp == nullptr )
-            return nullopt;
-        return pProp->_position._x;
-    }
-
-    optional<float32> AdventureGameModeComponent::findNPCPositionX( const hashed_string& npcID ) const
-    {
-        const optional<int32> villagerIndex = _villagers.findNPCIndex( npcID );
-        if ( villagerIndex.has_value() == false )
-            return nullopt;
-        return computeVillagerPosition( *villagerIndex )._x;
     }
 
     void AdventureGameModeComponent::handlePlayerDowned( const AdventureRegionCatalog& regions )
@@ -981,26 +934,6 @@ namespace sw
         float3 focus = float3::fromHorizontal( _playerPosition ); // 지역 표 · 자리는 절대 자리다
         focus._y     = _relicState.getAltitude();
         return tryMakeCameraFocus( focus, outFocusObject, outFocusPosition );
-    }
-
-    bool AdventureGameModeComponent::isUniqueInScene() const
-    {
-        const GameObjectManager* const pManager = findManager();
-        return pManager != nullptr && pManager->getComponentRegistry().findUnique<AdventureGameModeComponent>() == this;
-    }
-
-    optional<string> AdventureGameModeComponent::findUniqueCurrentRegion() const
-    {
-        if ( isUniqueInScene() == false )
-            return nullopt;
-        return string( _currentRegion.c_str() );
-    }
-
-    optional<string> AdventureGameModeComponent::findUniqueRespawnRegion() const
-    {
-        if ( isUniqueInScene() == false )
-            return nullopt;
-        return string( getRespawnRegion().c_str() );
     }
 
     bool AdventureGameModeComponent::hasPendingSpawn() const

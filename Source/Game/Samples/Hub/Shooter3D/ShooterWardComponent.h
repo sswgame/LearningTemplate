@@ -58,33 +58,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         SW_DECLARE_STATE_IO( StateReadMode::OrRevert ) { io.reflected( *this ); }
 
-        FUNCTION( Watch = "Ward.AllyState", Tooltip = "LifeState name of the downed ally" )
-        LifeState getAllyState() const { return _allyHealth.getState(); }
-        FUNCTION( Watch = "Ward.GuardianState", Tooltip = "LifeState name of the guardian" )
-        LifeState getGuardianState() const { return _guardianHealth.getState(); }
-        FUNCTION( Watch = "Ward.GuardianHealth", Tooltip = "Guardian health" )
-        float32 getGuardianHealth() const { return _guardianHealth.getHealth(); }
-        FUNCTION( Watch = "Ward.GuardianHostile", Tooltip = "1 once the guardian attacks" )
-        bool isGuardianHostile() const { return _bHostile == SW_TRUE; }
-        FUNCTION( Watch = "Ward.FinisherReady", Tooltip = "1 while the guardian can be finished" )
-        bool isFinisherReady() const { return _bFinisherReady == SW_TRUE; }
-        FUNCTION( Watch = "Ward.Finishers", Tooltip = "Finishers performed" )
-        int32 getFinisherCount() const { return _finisherCount; }
-        FUNCTION( Watch = "Ward.Power", Tooltip = "ShooterWardPower name of the selected power" )
-        ShooterWardPower getPower() const { return _power; }
-        FUNCTION( Watch = "Ward.Charges", Tooltip = "Power charges left" )
-        int32 getCharges() const { return _charges; }
-        FUNCTION( Watch = "Ward.HackState", Tooltip = "RunState name of the terminal puzzle" )
-        RunState getHackState() const { return _hack.getState(); }
-        FUNCTION( Watch = "Ward.DoorOpen", Tooltip = "1 once the hacked door has opened" )
-        bool isDoorOpen() const { return _bDoorOpen == SW_TRUE; }
-        FUNCTION( Watch = "Ward.Otherworld", Tooltip = "1 while the otherworld is active" )
-        bool isOtherworld() const { return _bOtherworld == SW_TRUE; }
-        FUNCTION( Watch = "Ward.SpineLit", Tooltip = "Lit health segments worn on the body" )
-        int32 getSpineLit() const { return _spineLit; }
-        FUNCTION( Watch = "Ward.Fate", Tooltip = "0 undecided, 1 the child was rescued, 2 harvested" )
-        int32 getFate() const { return _fate; }
-
     private:
         /** @brief 병동 입력 한 프레임치입니다. */
         struct Command

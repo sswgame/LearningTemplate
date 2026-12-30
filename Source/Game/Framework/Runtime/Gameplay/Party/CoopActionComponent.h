@@ -54,9 +54,6 @@ namespace sw
         /** @brief 지금 채워진 자리 수입니다. */
         FUNCTION( Watch = "Coop.FilledRoles", Tooltip = "Role spots held right now" )
         int32 getFilledRoleCount() const;
-        /** @brief 함께 하기가 끝났는지입니다. */
-        FUNCTION( Watch = "Coop.Completed", Tooltip = "True once every role was held long enough" )
-        bool isCompleted() const { return _bCompleted; }
 
         SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 

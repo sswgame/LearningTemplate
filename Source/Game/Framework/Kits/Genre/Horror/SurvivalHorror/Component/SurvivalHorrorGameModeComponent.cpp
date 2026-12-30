@@ -184,36 +184,6 @@ namespace sw
         return DepletionUtil::ratio( requireSession().getHealth(), _pCatalog->getRules()._maxHealth ); // 세션이 있으면 카탈로그가 묶여 있다
     }
 
-    int32 SurvivalHorrorGameModeComponent::countMonsters() const
-    {
-        int32 count = 0;
-        for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
-        {
-            count += _stage._listSpot[spot]._type == SurvivalHorrorInteractionPointType::Monster && isSpotUsed( spot ) == false ? 1 : 0;
-        }
-        return count;
-    }
-
-    int32 SurvivalHorrorGameModeComponent::countBoxItems() const
-    {
-        int32 count = 0;
-        for ( int32 slot = 0; _itemBox.has_value() && slot < _itemBox->getSlotCount(); ++slot )
-        {
-            count += _itemBox->getSlot( slot ).isEmpty() ? 0 : 1;
-        }
-        return count;
-    }
-
-    bool SurvivalHorrorGameModeComponent::hurtPlayer( float32 health, float32 sanity )
-    {
-        const bool bNegative = health < 0.0f || sanity < 0.0f;
-        if ( isAcceptingInput() == false || bNegative )
-            return false;
-        requireSession().applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
-        requireSession().loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
-        return true;
-    }
-
     void SurvivalHorrorGameModeComponent::witnessMonsters()
     {
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )

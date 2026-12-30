@@ -33,9 +33,6 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 지금 켜져 있으면 true 입니다(방향지시등의 깜빡임은 켜진 것으로 친다). */
-        FUNCTION( Watch = "Vehicle.LampLit", Tooltip = "The lamp on target is lit" )
-        bool isLit() const { return _bLit == SW_TRUE; }
         /** @brief 램프를 깨거나 고칩니다. */
         void setBroken( bool bBroken ) { _bBroken = bBroken ? SW_TRUE : SW_FALSE; }
 

@@ -307,7 +307,9 @@ SW_TEST_CASE( MinigameReplicationTest, LosingTheObservedListKeepsTheAwaitedMap )
         return flow.hasPendingSceneLoad() == false;
     } ) );
     SW_EXPECT_FALSE( minigames.isEntering() );
-    SW_EXPECT_EQUAL( string( "arcade" ), minigames.describeActive() );
+    const MinigameDef* const pActive = minigames.findActiveDefinition();
+    SW_REQUIRE_NOT_NULL( pActive );
+    SW_EXPECT_EQUAL( string_view( "arcade" ), pActive->_name.view() );
     minigames.shutdownSubsystem();
     flow.shutdownSubsystem();
     sceneManager.shutdownSubsystem();

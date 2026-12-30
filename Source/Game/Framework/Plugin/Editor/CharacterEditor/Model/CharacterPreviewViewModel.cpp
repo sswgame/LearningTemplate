@@ -43,9 +43,11 @@ namespace sw::editor
     namespace
     {
         template <typename TName>
-        constexpr UnboundPrivateField kCharacterPreviewField{};
+        constexpr UnboundPrivateField kCharacterPreviewViewModelField{};
         template <>
-        constexpr PrivateField<&CharacterBodyDynamicsComponent::_wipeEvent> kCharacterPreviewField<struct WipeEvent>{};
+        constexpr PrivateField<&CharacterBodyDynamicsComponent::_wipeEvent> kCharacterPreviewViewModelField<struct WipeEvent>{};
+        template <>
+        constexpr PrivateField<&CharacterAppearanceComponent::MeshAssembly::_fitResultRevision> kCharacterPreviewViewModelField<struct FitResultRevision>{};
     } // namespace
 
     /** @class SocketPreviewPose @brief 미리보기 몸의 포즈 뼈 배열과 풀어 둔 소켓 표를 쥡니다. 패널 하나가 하나 쥐고 프레임마다 쓴다.
@@ -353,7 +355,7 @@ namespace sw::editor
             // 컴포넌트에 편집기 전용 setter 를 두지 않는다.
             CharacterBodyDynamicsComponent* pDynamics = pBody->addComponent<CharacterBodyDynamicsComponent>();
             if ( pDynamics != nullptr )
-                kCharacterPreviewField<WipeEvent>.edit( *pDynamics ) = _document.getPack()._wipeEvent;
+                kCharacterPreviewViewModelField<WipeEvent>.edit( *pDynamics ) = _document.getPack()._wipeEvent;
             _previewBody         = pBody->getHandle();
             _bPreviewBodyDressed = SW_FALSE;
         }
@@ -406,11 +408,11 @@ namespace sw::editor
             gatherSocketAxes( *pBody );
         gatherPenetrationPoints( *pBody );
         // 미리보기 조립이 푼 피팅 결과를 확인 표시에 올린다(세대가 바뀔 때만).
-        const bool bNewFit = pAppearance != nullptr && pAppearance->meshAssembly().getLastFitResult() != nullptr && pAppearance->meshAssembly().getFitResultRevision() != _seenFitRevision;
+        const bool bNewFit = pAppearance != nullptr && pAppearance->meshAssembly().getLastFitResult() != nullptr && kCharacterPreviewViewModelField<FitResultRevision>.read( pAppearance->meshAssembly() ) != _seenFitRevision;
         if ( bNewFit )
         {
             _document.setFitResult( *pAppearance->meshAssembly().getLastFitResult() );
-            _seenFitRevision = pAppearance->meshAssembly().getFitResultRevision();
+            _seenFitRevision = kCharacterPreviewViewModelField<FitResultRevision>.read( pAppearance->meshAssembly() );
         }
     }
 

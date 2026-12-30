@@ -55,12 +55,6 @@ namespace sw
         [[nodiscard]] bool submitPlayerInput( const TrampolineInput& input );
         /** @brief 락스텝 와이어(`TrampolineArena::writeInput`)로 쓴 @p player 의 입력을 받습니다. 사람의 입력(`submitPlayerInput`)도 이 길로 들어온다. 입력을 받지 않는 때이거나 바이트가 깨졌거나 남으면 false 입니다(버리고 경고를 남긴다). */
         [[nodiscard]] bool submitEncodedInput( int32 player, const vector<uint8>& bytes );
-        /** @brief 개발 명령: 아이템 효과를 줍니다(`TrampolineArena::giveItem`). 라운드를 겨루는 중이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "party.giveitem", Tooltip = "Give a party item to a player (0 is the local player)" )
-        bool givePlayerItem( int32 player, const hashed_string& itemID );
-        /** @brief 개발 명령: 사람을 그 자리의 공중에 멈춰 둡니다(`TrampolineArena::placePlayer`). 라운드를 겨루는 중이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "party.place", Tooltip = "Put a player still in the air: player, x, y, z (m, arena centre is the origin)" )
-        bool placePlayerAt( int32 player, float32 x, float32 y, float32 z );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 라운드를 겨루는 중이고 사람이 움직이면 true 입니다(자동 플레이면 false). */
@@ -70,26 +64,11 @@ namespace sw
         const PartySeriesState& getSeries() const { return requireSeries(); }
         /** @brief 사람 @p player 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getPlayerPosition( int32 player ) const;
-        FUNCTION( Watch = "PartyArena.Phase", Tooltip = "RoundSeriesPhase name of the party game" )
-        RoundSeriesPhase getPhase() const { return _phase; }
         int32            getRound() const { return requireSeries().getRoundNumber(); }
-        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(시리즈가 아직 없다). */
-        FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
-        optional<int32> findRound() const { return _series.transform( &PartySeriesState::getRoundNumber ); }
         FUNCTION( Watch = "PartyArena.PlayerScore", Tooltip = "Round score of the local player" )
         int32 getPlayerRoundScore() const;
         int32 getPlayerTotal() const { return requireSeries().getTotal( kLocalPlayer ); }
-        FUNCTION( Watch = "PartyArena.PlayerTotal", Tooltip = "Placement points of the local player" )
-        optional<int32> findPlayerTotal() const { return _series.transformWith( *this, &PartyGameModeComponent::getPlayerTotal ); }
-        int32           getPlayerRingOutCount() const { return _playerRingOutCount; }
-        FUNCTION( Watch = "PartyArena.PlayerCombo", Tooltip = "Bounce combo of the local player" )
-        int32 getPlayerCombo() const;
-        FUNCTION( Watch = "PartyArena.PlayerHeight", Tooltip = "Height of the local player above the trampoline (m)" )
-        float32 getPlayerHeight() const;
-        FUNCTION( Watch = "PartyArena.Invulnerable", Tooltip = "1 while the local player cannot be hit after a respawn" )
-        int32 getPlayerInvulnerable() const;
-        FUNCTION( Watch = "PartyArena.PlayerEventCount", Tooltip = "Arena events of the local player so far; key: TrampolineEventType name (Hit counts being hit)" )
-        optional<int32> findPlayerEventCount( const hashed_string& typeName ) const;
+        int32 getPlayerRingOutCount() const { return _playerRingOutCount; }
 
     protected:
         [[nodiscard]] bool startGame() override;

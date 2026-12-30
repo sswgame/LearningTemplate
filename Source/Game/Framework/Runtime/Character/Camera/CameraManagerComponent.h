@@ -76,9 +76,6 @@ namespace sw
         /** @brief 곧 볼 시점(대기 뷰)을 적습니다. 앞 대기 뷰를 갈음하고, 돌려준 구독이 풀리면(예고한 쪽이 사라지거나 컷이 왔다) 지웁니다 — 이미 다른 쪽이 갈음했으면 아무것도 하지 않습니다. */
         [[nodiscard]] Subscription setPendingView( const PendingView& view );
         const PendingView&         getPendingView() const { return _pendingView; }
-        /** @brief 대기 뷰 카메라 오브젝트의 이름입니다. 대기 뷰가 없거나 그 오브젝트가 사라졌으면 `none` 입니다. */
-        FUNCTION( Watch = "CameraManager.PendingCamera", Tooltip = "Name of the object the target's camera manager is about to look through; none without a pending view" )
-        string describePendingCamera() const;
 
         FUNCTION( Watch = "CameraManager.Blending", Tooltip = "1 while the target's camera manager blends between views" )
         bool isBlending() const { return _blender.isBlending(); }

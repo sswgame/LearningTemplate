@@ -97,19 +97,6 @@ namespace sw
         return true;
     }
 
-    optional<int32> CityBuilderGameModeComponent::findZoneDemand( CityZoneDemand demand ) const
-    {
-        if ( _city.has_value() == false )
-            return nullopt;
-        const vector<CityZoneDef>& listZone = _pCatalog->getZones();
-        for ( size_t index = 0; index < listZone.size(); ++index )
-        {
-            if ( listZone[index]._demand == demand )
-                return _city->computeZoneDemand( static_cast<int32>( index ) );
-        }
-        return nullopt;
-    }
-
     bool CityBuilderGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         return _speed.submitCommand( isStarted(), command );

@@ -46,11 +46,6 @@ namespace sw
             (void)useDirection( OrientationUtil::computeLookDirection( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch ) );
     }
 
-    bool ForceGrabComponent::use( float32 yawDegree, float32 pitchDegree )
-    {
-        return useDirection( OrientationUtil::computeLookDirection( yawDegree * MathUtil::kDegreeToRadian, pitchDegree * MathUtil::kDegreeToRadian ) );
-    }
-
     bool ForceGrabComponent::useDirection( const float3& direction )
     {
         GrabberComponent* const     pGrabber = getOwner().getComponent<GrabberComponent>();

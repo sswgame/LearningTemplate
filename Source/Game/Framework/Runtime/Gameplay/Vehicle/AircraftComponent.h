@@ -38,10 +38,6 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 지금 대기 속력(m/s)입니다. */
-        FUNCTION( Watch = "Aircraft.Airspeed", Tooltip = "Speed of the aircraft body in m/s" )
-        float32 getAirspeed() const;
-
     private:
         /** @brief 폰의 입력 목록에서 아날로그 @p name 의 첨자를 찾습니다. 빈 이름은 nullopt, 없는 이름은 오류를 남깁니다. */
         optional<int32> findAnalogIndex( const hashed_string& name ) const;

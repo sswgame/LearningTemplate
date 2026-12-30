@@ -22,6 +22,21 @@ using namespace sw;
 
 namespace
 {
+    /** @struct HubSimulationComponentTestAccess @brief `HubSimulationComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct HubSimulationComponentTestAccess
+    {
+        static constexpr const utf8* kServerField = "_pServer";
+        static constexpr const utf8* kRulesValidField = "_bRulesValid";
+
+        static NetSessionRole getNetRole( const HubSimulationComponent& self )
+        {
+            if ( test::ReflectedFieldRead::readReference<unique_ptr<IHubServer>>( self, kServerField ) != nullptr )
+                return NetSessionRole::Server;
+            return self.getClient().isActive() ? NetSessionRole::Client : NetSessionRole::None;
+        }
+        static int32 getRulesValid( const HubSimulationComponent& self ) { return test::ReflectedFieldRead::read<uint8>( self, kRulesValidField ) != SW_FALSE ? 1 : 0; }
+    };
+
     class FakeHubServer final : public IHubServer
     {
     public:
@@ -76,13 +91,13 @@ namespace
         sw::test::ReflectedFieldRead::edit<HubRules>( *pHub, "_rules" ) = rules;
         manager.beginPlay();
         manager.update( GameSeconds{ 1.0f / 60.0f } );
-        SW_EXPECT_EQUAL( 1, pHub->getRulesValid() );
+        SW_EXPECT_EQUAL( 1, HubSimulationComponentTestAccess::getRulesValid( *pHub ) );
         if ( bCloseSession )
         {
             link.closeSession();
             manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
-        return pHub->getNetRole();
+        return HubSimulationComponentTestAccess::getNetRole( *pHub );
     }
 } // namespace
 

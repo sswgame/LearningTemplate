@@ -57,9 +57,7 @@ namespace sw
         [[nodiscard]] MovementConstraint getMovementConstraint() const;
 
         FUNCTION( Watch = "Aim.Active", Tooltip = "1 while a body part is being picked" )
-        bool isAiming() const { return _aimLeft > 0.0f; }
-        FUNCTION( Watch = "Aim.Part", Tooltip = "Picked part: 0 torso, 1 head, 2 legs" )
-        int32   getPartIndex() const { return static_cast<int32>( _part ); }
+        bool    isAiming() const { return _aimLeft > 0.0f; }
         AimPart getPart() const { return _part; }
 
     private:

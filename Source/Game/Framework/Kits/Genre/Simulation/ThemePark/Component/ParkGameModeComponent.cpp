@@ -74,16 +74,6 @@ namespace sw
         }
     }
 
-    uint32 ParkGameModeComponent::getBreakdownCount() const
-    {
-        uint32 count = 0;
-        for ( const ParkRide& ride : _simulation.getRides() )
-        {
-            count += ride._breakdownCount;
-        }
-        return count;
-    }
-
     const CoasterTrain* ParkGameModeComponent::findCoasterTrain( int32 coasterIndex ) const
     {
         if ( VectorUtil::isValidIndex( _listCoaster, coasterIndex ) == false )
@@ -168,28 +158,6 @@ namespace sw
                 pWorst = &exhibit;
         }
         return pWorst != nullptr && _simulation.improveHabitat( pWorst->_rideIndex );
-    }
-
-    uint32 ParkGameModeComponent::getAnimalCount() const
-    {
-        int32 count = 0;
-        for ( const ParkExhibit& exhibit : _simulation.getExhibits() )
-        {
-            count += exhibit._animalCount;
-        }
-        return static_cast<uint32>( count );
-    }
-
-    optional<int32> ParkGameModeComponent::findTicketPrice( const hashed_string& rideID ) const
-    {
-        const ParkRide* const pRide = VectorUtil::findBy<&ParkRide::_id>( _simulation.getRides(), rideID );
-        return pRide != nullptr ? optional<int32>{ pRide->_price } : nullopt;
-    }
-
-    optional<int32> ParkGameModeComponent::findQueueLength( const hashed_string& rideID ) const
-    {
-        const ParkRide* const pRide = VectorUtil::findBy<&ParkRide::_id>( _simulation.getRides(), rideID );
-        return pRide != nullptr ? optional<int32>{ static_cast<int32>( pRide->_listQueue.size() ) } : nullopt;
     }
 
     bool ParkGameModeComponent::hasRide( int32 rideIndex ) const

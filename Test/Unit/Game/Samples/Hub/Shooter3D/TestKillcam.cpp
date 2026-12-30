@@ -13,12 +13,26 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestKillcam )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct KillcamComponentTestAccess @brief `KillcamComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct KillcamComponentTestAccess
+    {
+        static constexpr const utf8* kShotField = "_listShot";
+
+        static uint32 getLastHitCount( const KillcamComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<vector<KillcamShot>>( self, kShotField ).empty() ? 0u : static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<KillcamShot>>( self, kShotField ).back().getHits().size() );
+        }
+        static uint32 getShotCount( const KillcamComponent& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<KillcamShot>>( self, kShotField ).size() ); }
+    };
+
     struct KillcamTestUtil
     {
         /** @brief +Z 로 쏜 관통탄 — 10 m · 4 m(뒤에 넣어도 거리 순) · 끝 30 m, 10 m 명중이 쓰러뜨렸다. */
@@ -131,7 +145,7 @@ SW_TEST_CASE( KillcamTest, ComponentCutsToItsCameraAndReleases )
 
     SW_EXPECT_FALSE( pKillcam->playLastKill() ); // 기록이 없다
     pKillcam->recordShot( KillcamTestUtil::makePiercingShot() );
-    SW_EXPECT_EQUAL( 2u, pKillcam->getLastHitCount() );
+    SW_EXPECT_EQUAL( 2u, KillcamComponentTestAccess::getLastHitCount( *pKillcam ) );
     SW_REQUIRE_TRUE( pKillcam->playLastKill() );
     SW_EXPECT_TRUE( pKillcam->isPlaying() );
     SW_EXPECT_TRUE( manager.getCameraRegistry().getCutCamera() == pCamera );
@@ -149,7 +163,7 @@ SW_TEST_CASE( KillcamTest, ComponentCutsToItsCameraAndReleases )
     {
         pKillcam->recordShot( KillcamShot{} );
     }
-    SW_EXPECT_EQUAL( 8u, pKillcam->getShotCount() ); // 기본 용량
+    SW_EXPECT_EQUAL( 8u, KillcamComponentTestAccess::getShotCount( *pKillcam ) ); // 기본 용량
     SW_EXPECT_FALSE( pKillcam->playLastKill() );     // 쓰러뜨린 발은 덮였다
 
     SW_EXPECT_LOG( "Killcam.NoCamera" );

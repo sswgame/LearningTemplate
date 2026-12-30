@@ -66,14 +66,10 @@ namespace sw
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 이 볼륨이 건 효과의 출처(`volume:<오브젝트 이름>`)입니다. 준비되기 전(`_bReady` 가 꺼짐)에는 빈 이름입니다. */
-        const hashed_string&       getSourceName() const { return _sourceName; }
-        const ZoneTracker&         getTracker() const { return _tracker; }
-        const ZoneCompiledProfile& getCompiledProfile() const { return _compiled; }
+        const hashed_string& getSourceName() const { return _sourceName; }
         /** @brief 덮어쓰기 목록입니다(인스펙터가 물려받은 값과 바꾼 값을 가른다). */
         const vector<ZoneBehaviorDef>& getModuleOverrides() const { return _listModuleOverride; }
         vector<ZoneBehaviorDef>&       getModuleOverrides() { return _listModuleOverride; }
-        /** @brief 참조한 프로필 경로입니다. */
-        const AssetRef<ZoneProfile>& getProfileRef() const { return _zoneProfile; }
 
         /**
          * @brief 프로필에 덮어쓰기를 얹은 합친 결과를 만듭니다(시작 · 인스펙터 · 테스트). 프로필을 읽지 못하거나 덮어쓰기가 틀리면 오류를 남기고 false 입니다.

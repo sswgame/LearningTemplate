@@ -70,8 +70,7 @@ namespace sw
             }
             /** @brief 처치 수 값 이름입니다(`hub.minigames.xml` 의 `shooter3d_match` 의 matchScore). */
             static constexpr const utf8* kValueKills     = "kills";
-            static constexpr const utf8* kSpawnElite     = "elite"; ///< 개발 명령 `shooter.spawn` 이 정예를 부르는 이름
-            static constexpr float32     kBlastFlashSize = 0.5f;    ///< 폭발 반경에 대한 섬광 구 크기
+            static constexpr float32     kBlastFlashSize = 0.5f; ///< 폭발 반경에 대한 섬광 구 크기
             static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );
 
             /** @brief 눈에서 점까지 막는 상자가 없으면 true 입니다(시야). */
@@ -721,34 +720,6 @@ namespace sw
     float32 ShooterGameModeComponent::computeEnemySpeed() const
     {
         return MathUtil::min( _enemyGrowth._maxSpeed, _enemyGrowth._baseSpeed + _enemyGrowth._speedPerWave * static_cast<float32>( getWave() ) );
-    }
-
-    uint32 ShooterGameModeComponent::getEliteCount() const
-    {
-        uint32 eliteCount = 0;
-        for ( const EnemyView& view : _listEnemyView )
-        {
-            eliteCount += view._typeIndex == kEliteTypeIndex ? 1u : 0u;
-        }
-        return eliteCount;
-    }
-
-    bool ShooterGameModeComponent::spawnTypeAt( const hashed_string& type, float32 x, float32 z )
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager == nullptr || _bReplica == SW_TRUE )
-            return false;
-        optional<uint8> typeIndex;
-        if ( type == hashed_string( ShooterGameModeComponentInternal::kSpawnElite ) )
-            typeIndex = kEliteTypeIndex;
-        for ( uint32 index = 0; index < static_cast<uint32>( _listEnemyType.size() ) && typeIndex.has_value() == false; ++index )
-        {
-            if ( _listEnemyType[index]._preset.key() == type )
-                typeIndex = static_cast<uint8>( index );
-        }
-        if ( typeIndex.has_value() == false )
-            return false;
-        return standEnemy( *pManager, *typeIndex, static_cast<uint32>( _pacingSeed ), float3{ x, 0.0f, z }, computeEnemyHealth( 1.0f ), computeEnemySpeed(), 0 ).isValid();
     }
 
     void ShooterGameModeComponent::applyDirectorEvents()

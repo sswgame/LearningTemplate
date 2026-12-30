@@ -37,9 +37,6 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        FUNCTION( Watch = "Sense.Marked", Tooltip = "Interactables highlighted by the clue sense" )
-        int32 getMarkedCount() const { return static_cast<int32>( _listMarked.size() ); }
-
     private:
         /** @brief 감각을 켜거나 끕니다(게임 스레드, 틱 밖). 켤 때 반경 안의 대상을 한 번 잡고, 끌 때 잡은 것을 놓습니다. */
         FUNCTION( TestCallable )

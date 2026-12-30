@@ -140,9 +140,6 @@ namespace sw
         bool submitJob( const hashed_string& jobID );
         /** @brief 고를 수 있는 다음 직업으로 바꿉니다(입력용). 바꿀 직업이 없으면 false 입니다. */
         [[nodiscard]] bool submitNextJob();
-        /** @brief 저장한 피로도 · 직업 기록을 지웁니다(시나리오 · 테스트가 처음 상태에서 시작하게). */
-        FUNCTION( DevCommand = "monsterhunt.resetProgress", Tooltip = "Erase the saved fatigue use and hunter job levels" )
-        void resetProgress();
         /** @brief 남은 일일 피로도입니다(휴식 보너스 포함). */
         FUNCTION( Watch = "MonsterHunt.Fatigue", Tooltip = "Daily contract fatigue left, rest bonus included" )
         int32 getFatigueLeft() const;
@@ -156,75 +153,18 @@ namespace sw
         MonsterHuntPhase getPhase() const { return _phase; }
         /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. 열린 판에서만 부른다. */
         int32 getReward() const { return getHaggle().isClosed() ? getHaggle().getFinalReward() : getHaggle().getOffer(); }
-        FUNCTION( Watch = "MonsterHunt.Reward", Tooltip = "Current offer, or the settled reward once the haggling closed" )
-        optional<int32> findReward() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getReward ); }
-        FUNCTION( Watch = "MonsterHunt.Knowledge", Tooltip = "Bestiary knowledge level of the hunted monster" )
-        optional<int32> findKnowledge() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getKnowledge ); }
         /** @brief 조사한 단서 수입니다. */
         int32                 getFoundClueCount() const { return _foundClueCount; }
         const SkillTreeState& getSkills() const { return _skills; }
-        /** @brief 계약 퀘스트를 마쳤으면 1 입니다(감시 값). */
-        FUNCTION( Watch = "MonsterHunt.QuestDone", Tooltip = "1 when the quest of the contract is completed" )
-        optional<int32> findQuestDone() const;
-        /** @brief 사냥하는 괴물을 쓰러뜨린 횟수입니다(감시 값). 열린 판에서만 부른다. */
-        FUNCTION( Watch = "MonsterHunt.KillCount", Tooltip = "Kills of the hunted monster recorded in the bestiary" )
-        optional<int32> findKillCount() const
-        {
-            return _run.transform( [this]( const State& )
-            { return getBestiary().getKillCount( _monster.key() ); } );
-        }
-        /** @brief 단서 @p clueID 를 이미 찾았으면 1 입니다(감시 값, 지난 단계의 단서 포함). 열린 판에서만 값이 있다. */
-        FUNCTION( Watch = "MonsterHunt.ClueFound", Tooltip = "1 when the clue (key) is already found, including the clues of finished steps" )
-        optional<int32> findClueFound( const hashed_string& clueID ) const
-        {
-            return _run.transform( [this, &clueID]( const State& )
-            { return getInvestigation().isClueFound( clueID ) ? 1 : 0; } );
-        }
-        /** @brief 지금 조사 단계 id 입니다(감시 값). 조사가 끝났으면 none 입니다. */
-        FUNCTION( Watch = "MonsterHunt.Step", Tooltip = "Id of the investigation step in progress; none when solved" )
-        string describeStep() const;
         /** @brief 사냥꾼 레벨입니다(설정 레벨 + 훈련으로 오른 레벨, 감시 값). */
         FUNCTION( Watch = "MonsterHunt.HunterLevel", Tooltip = "Hunter level: the scene level plus the training levels" )
         int32 getHunterLevel() const { return _hunterLevel + _bonusLevel; }
-        /** @brief 지금 끼운 스킬 수입니다(열린 그룹만, 감시 값). */
-        FUNCTION( Watch = "MonsterHunt.EquippedSkills", Tooltip = "Skills slotted in the open slot groups; only these give stats" )
-        optional<int32> findEquippedSkillCount() const;
-        /** @brief 쌓인 아드레날린 포인트입니다(감시 값). */
-        FUNCTION( Watch = "MonsterHunt.AdrenalinePoints", Tooltip = "Whole adrenaline points the hunter holds" )
-        optional<int32> findAdrenalinePoints() const
-        {
-            return _run.transform( [this]( const State& )
-            { return getCombat().getAdrenalinePoints(); } );
-        }
-        /** @brief 회피 · 구르기로 맞지 않는 중이면 1 입니다(감시 값). */
-        FUNCTION( Watch = "MonsterHunt.Invulnerable", Tooltip = "1 while a dodge or roll keeps the hunter untouchable" )
-        int32 getInvulnerable() const { return _dodge.isActive() ? 1 : 0; }
-        /** @brief 괴물에게 상태이상이 걸려 있으면 1 입니다(감시 값). */
-        FUNCTION( Watch = "MonsterHunt.StatusActive", Tooltip = "1 while a status (slow, poison) from a sign is on the monster" )
-        int32 getStatusActive() const { return _monsterStatus.empty() ? 0 : 1; }
-        FUNCTION( Watch = "MonsterHunt.Enraged", Tooltip = "1 while the monster is in a rage (hits harder and walks faster)" )
-        int32 getEnraged() const { return _enrage.isActive() ? 1 : 0; }
-        /** @brief 배운 스킬 랭크 수입니다(감시 값). */
-        FUNCTION( Watch = "MonsterHunt.LearnedSkills", Tooltip = "Skill ranks learned in this hunt" )
-        int32 getLearnedSkillCount() const { return static_cast<int32>( _listLearnedSkill.size() ); }
         /** @brief 변이원과 스킬이 더한 표식 위력(%)입니다. 끼운 스킬 · 변이원 · 레벨이 바뀔 때 `refreshSignIntensity` 가 다시 구한 값이라 HUD 가 프레임마다 불러도 능력치를 다시 모으지 않는다. */
-        int32 getSignIntensity() const { return _signIntensity; }
-        FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
-        optional<int32> findSignIntensity() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getSignIntensity ); }
-        int32           getPlayerHP() const { return _playerHP; }
-        int32           getMonsterHP() const { return _monsterHP; }
-        int32           getOilHits() const { return getAlchemy().getOilHits(); }
-        FUNCTION( Watch = "MonsterHunt.OilHits", Tooltip = "Hits left on the blade oil" )
-        optional<int32> findOilHits() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getOilHits ); }
-        float32         getToxicity() const { return getAlchemy().getToxicity(); }
-        FUNCTION( Watch = "MonsterHunt.Toxicity", Tooltip = "Potion toxicity" )
-        optional<float32> findToxicity() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getToxicity ); }
-        /** @brief 공격 쿨다운이 끝났으면 1 입니다(감시 값). */
-        FUNCTION( Watch = "MonsterHunt.AttackReady", Tooltip = "1 when the attack cooldown is over" )
-        int32 isAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
-        /** @brief 괴물이 칼에 닿는 거리면 1 입니다(감시 값). */
-        FUNCTION( Watch = "MonsterHunt.MonsterInReach", Tooltip = "1 when the monster is within the attack reach" )
-        int32            getMonsterInReach() const { return _phase == MonsterHuntPhase::Hunt && computeMonsterDistance() <= _attackReach ? 1 : 0; }
+        int32            getSignIntensity() const { return _signIntensity; }
+        int32            getPlayerHP() const { return _playerHP; }
+        int32            getMonsterHP() const { return _monsterHP; }
+        int32            getOilHits() const { return getAlchemy().getOilHits(); }
+        float32          getToxicity() const { return getAlchemy().getToxicity(); }
         AbsolutePosition getMonsterPosition() const { return AbsolutePosition::fromGround( _monsterPosition ); }
         /** @brief 감각 반경 안에서 지금 찾을 수 있는 단서입니다. */
         void collectNearbyClues( vector<const MonsterHuntClueDef*>& outListClue ) const;
@@ -260,16 +200,19 @@ namespace sw
         /** @brief 배운 스킬과 열린 그룹의 변이원이 더한 능력치입니다. */
         void computeStats( StatBlock& outStats ) const;
         /** @brief `getSignIntensity` 의 값을 지금 스킬 · 변이원 · 레벨로 다시 구합니다. 그 셋을 바꾸는 명령 · 판 열기 · 읽기가 끝에서 부른다. */
+        FUNCTION( TestCallable )
         void refreshSignIntensity();
         /** @brief `isWeaknessKnown` 의 값을 지금 도감으로 다시 구합니다. 도감이 바뀌는 판 열기 · 읽기 · 도감 알림 처리가 부른다. */
         void refreshWeaknessKnown();
         /** @brief 판이 돌고 흥정이 끝나 사냥꾼이 움직이는 단계면 true 입니다. */
-        bool    isAlive() const { return isMatchEnded() == false && ( _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt ); }
+        bool isAlive() const { return isMatchEnded() == false && ( _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt ); }
+        FUNCTION( TestCallable )
         float32 computeMonsterDistance() const;
         /** @brief 저장한 진행을 읽고 피로도를 오늘로 맞춥니다. 플랫폼 저장이 없으면 컴포넌트가 든 값을 이어 쓰고, 진행 파일 이름이 틀렸으면 false 입니다. */
         [[nodiscard]] bool openProgress();
         void               saveProgress() const;
-        void               advanceFatigueDay();
+        FUNCTION( TestCallable )
+        void advanceFatigueDay();
         /** @brief 오늘 남은 피로도로 지금 계약을 받을 수 있으면 true 입니다. 모자라면 로그를 남깁니다. */
         [[nodiscard]] bool pollCanPayFatigue();
         /** @brief 흥정이 끝났으면 피로도를 쓰고 명상으로 횟수를 채워 조사로 넘어갑니다. */
@@ -291,10 +234,12 @@ namespace sw
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
         void finishGame( MatchResult result );
         /** @brief 규칙 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
+        FUNCTION( TestCallable )
         const MonsterHuntInvestigation& getInvestigation() const { return requireRun()._investigation; }
         const MonsterHuntHaggle&        getHaggle() const { return requireRun()._haggle; }
-        const MonsterHuntBestiary&      getBestiary() const { return requireRun()._bestiary; }
-        const MonsterHuntAlchemy&       getAlchemy() const { return requireRun()._alchemy; }
+        FUNCTION( TestCallable )
+        const MonsterHuntBestiary& getBestiary() const { return requireRun()._bestiary; }
+        const MonsterHuntAlchemy&  getAlchemy() const { return requireRun()._alchemy; }
         /** @brief 사냥하는 괴물의 도감 지식 단계입니다. 열린 판에서만 부른다. */
         FUNCTION( TestCallable )
         int32 getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }

@@ -8,7 +8,6 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
-#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -84,9 +83,6 @@ namespace sw
          *          협동 클라이언트(`CoopGroupComponent::canGrantLoot`)면 `NotUsable` 이고 아무것도 바꾸지 않는다. 협동 파티의 서버에서는 `giveTo` 와 같이 전리품 규칙이 고른 사람의 가방에 들어간다.
          */
         [[nodiscard]] InventoryCommandResult pickUp( Inventory& bag, const GameObject& bagObject );
-        /** @brief 개발 명령 `pickup.give <object> <target>` — 이름 @p targetName 의 오브젝트가 이 조각을 줍습니다(`giveTo`). 시나리오가 입력 없이 줍기를 만든다. */
-        FUNCTION( DevCommand = "pickup.give", Tooltip = "Make the named object pick this world item up" )
-        bool giveToNamed( const hashed_string& targetName );
 
         const InventorySlot& getItem() const { return _item; }
         /** @brief `spawn` 이 이것을 세운 프리팹 경로입니다. 씬에 둔 것은 비어 있습니다 — 복제가 씬 픽업(두 쪽에 이미 있다)과 플레이 중 생긴 것(클라이언트에 세워야 한다)을 이것으로 가릅니다. */

@@ -411,11 +411,6 @@ namespace sw
         return pFood != nullptr ? string_view{ pFood->_name } : string_view{};
     }
 
-    int32 ActionPlatformerGameModeComponent::countTagBonuses() const
-    {
-        return _rogue.countTagBonuses();
-    }
-
     bool ActionPlatformerGameModeComponent::openRogue()
     {
         const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
@@ -443,24 +438,6 @@ namespace sw
         if ( pRogue->validateFacilityUpgrades( *pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *pUpgrades ) == false )
             return false;
         return _rogue.open( *this, *pRogue, _rogueSeed );
-    }
-
-    void ActionPlatformerGameModeComponent::resetRogueProgress()
-    {
-        const ActionRogueDef* const pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
-        if ( pRogue != nullptr )
-            _rogue.resetProgress( *this, *pRogue, _rogueSeed );
-    }
-
-    void ActionPlatformerGameModeComponent::defeatEnemies()
-    {
-        if ( isAcceptingInput() == false )
-            return;
-        for ( Enemy& enemy : _listEnemy )
-        {
-            if ( enemy._bAlive == SW_TRUE )
-                hurtEnemy( enemy, enemy._health );
-        }
     }
 
     void ActionPlatformerGameModeComponent::clearRogueRoom()

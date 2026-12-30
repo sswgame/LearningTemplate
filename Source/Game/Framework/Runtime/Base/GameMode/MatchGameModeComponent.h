@@ -62,6 +62,7 @@ namespace sw
         explicit MatchGameModeComponent( GameObject& owner, Duration resultHoldSeconds );
 
         /** @brief 씨앗을 바꿉니다. 기본 씨앗이 다른 키트의 생성자(씬이 적으면 그 값이 덮는다)와 씨앗을 바꾸는 개발 명령이 부른다. 연 판은 다음에 열 때 새 씨앗을 쓴다. */
+        FUNCTION( TestCallable )
         void setSeed( uint32 seed ) { _seed = seed; }
 
         /** @brief 승리 보상 `money` 밖에 결과에 더 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 기본은 없음입니다. 한 판 임시 상태를 쥔 디렉터가 덮는다. */
@@ -84,6 +85,7 @@ namespace sw
         /** @brief 도는 판이면 `updateMatch` 를, 끝난 판이면 결과를 보이는 시간을 흘립니다. */
         void updateGame( GameSeconds frameTime ) override;
         /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
+        FUNCTION( TestCallable )
         bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
         /** @brief 이 판의 난수 씨앗(씬 칸 `_seed`)입니다. 규칙 객체는 씨앗을 인자로 받고, 키트는 씨앗 칸을 따로 두지 않는다. 같은 씨앗은 같은 판을 다시 연다. */
         uint32 getSeed() const { return _seed; }

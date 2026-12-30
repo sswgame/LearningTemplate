@@ -105,60 +105,16 @@ namespace sw
         /** @brief 마지막 사건을 화면 문장으로 만듭니다. 없으면 빈 글입니다. */
         string describeEvent() const;
 
-        FUNCTION( Watch = "HiddenRole.Phase", Tooltip = "HiddenRolePhase name of the round" )
-        optional<HiddenRolePhase> findPhase() const;
-        FUNCTION( Watch = "HiddenRole.Alive", Tooltip = "Players alive" )
-        optional<int32> findAliveCount() const;
-        FUNCTION( Watch = "HiddenRole.Ghost", Tooltip = "1 while the local player is a ghost" )
-        optional<int32> findGhost() const;
-        FUNCTION( Watch = "HiddenRole.TasksDone", Tooltip = "Finished tasks of the crew side" )
-        optional<int32> findTaskDoneCount() const;
-        FUNCTION( Watch = "HiddenRole.Meetings", Tooltip = "Meetings called in this round" )
-        optional<int32> findMeetingCount() const;
-        FUNCTION( Watch = "HiddenRole.Voting", Tooltip = "1 while votes are accepted" )
-        optional<int32> findVoting() const;
-        FUNCTION( Watch = "HiddenRole.Listeners", Tooltip = "Living players who hear the local player speak" )
-        optional<int32> findListenerCount() const;
-        FUNCTION( Watch = "HiddenRole.LightsOut", Tooltip = "1 while the lights are sabotaged" )
-        bool isLightsOut() const { return _round.isLightsOut(); }
-        FUNCTION( Watch = "HiddenRole.Winner", Tooltip = "HiddenRoleWinner name of the side that won (None until the round ends)" )
-        HiddenRoleWinner getWinner() const { return _round.getWinner(); }
-        FUNCTION( Watch = "HiddenRole.LastEvent", Tooltip = "HiddenRoleEvent name of the last thing that happened" )
-        HiddenRoleEvent getLastEvent() const { return _round.getEvent(); }
-        FUNCTION( Watch = "HiddenRole.PlayerX", Tooltip = "X of the local player on the map (m)" )
-        optional<float32> findPlayerX() const;
-        /** @brief 이 프로세스가 아는 판에서 시민이 아닌 역할의 수입니다. 가린 판(`HiddenRoleRound::makeSeatView`)을 받은 쪽은 자기 역할과 동료 살인자만 센다. */
-        FUNCTION( Watch = "HiddenRole.KnownSpecialRoles", Tooltip = "Players this process knows to hold a role other than Crew (a client sees only its own and its partners)" )
-        optional<int32> findKnownSpecialRoleCount() const;
-
-        // ---- 판 만들기(시나리오 · 개발 명령) ----
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.downcrew", Tooltip = "Down the first living crew bot where it stands" )
-        bool downCrew();
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.downself", Tooltip = "Turn the local player into a ghost" )
-        bool downSelf();
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.gototask", Tooltip = "Put the local player on the next unfinished task" )
-        bool goToTask();
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.gotobody", Tooltip = "Put the local player on the first body" )
-        bool goToBody();
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.gotoplayer", Tooltip = "Put the local player on the first other living player of a role" )
-        bool goToPlayer( HiddenRoleRole role );
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.goto", Tooltip = "Put the local player on a map position" )
-        bool goToPosition( float32 x, float32 y );
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.suspect", Tooltip = "Make every living bot suspect the first other living player of a role" )
-        bool suspectRole( HiddenRoleRole role );
-        FUNCTION( DevCommand = "hiddenrole.speak", Tooltip = "Say one thing without a microphone" )
-        void feedSpeech() { speak(); }
-
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        [[nodiscard]] bool downAndSettle( int32 playerIndex );
         /** @brief 내 명령입니다. 클라이언트면 보낼 줄에 세우고, 아니면 바로 실행합니다. */
         [[nodiscard]] bool submitCommand( HiddenRoleCommand command, int32 argument );
         /** @brief 판이 끝났으면 결과를 보이기 시작합니다. */
+        FUNCTION( TestCallable )
         void settle();
         void playChanges( HiddenRolePhase before );
         /** @brief 클라이언트: 지금 걸음 입력을 내 자리의 그리는 자리에 바로 적용합니다. 판의 자리는 받은 그대로입니다. */

@@ -54,11 +54,6 @@ namespace sw
             (void)shootDirection( portal, OrientationUtil::computeLookDirection( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch ) );
     }
 
-    bool PortalLauncherComponent::shoot( int32 portal, float32 yawDegree, float32 pitchDegree )
-    {
-        return shootDirection( portal, OrientationUtil::computeLookDirection( yawDegree * MathUtil::kDegreeToRadian, pitchDegree * MathUtil::kDegreeToRadian ) );
-    }
-
     bool PortalLauncherComponent::shootDirection( int32 portal, const float3& direction )
     {
         GameObjectManager* const    pManager = findMutableManager();

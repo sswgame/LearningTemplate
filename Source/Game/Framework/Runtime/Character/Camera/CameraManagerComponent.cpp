@@ -134,13 +134,6 @@ namespace sw
         _pendingView = PendingView{};
     }
 
-    string CameraManagerComponent::describePendingCamera() const
-    {
-        const GameObjectManager* const pManager = hasPendingView() ? findManager() : nullptr;
-        const GameObject* const        pPending = pManager != nullptr ? pManager->resolveGameObject( _pendingView._camera ) : nullptr;
-        return pPending != nullptr ? string( pPending->getName().c_str() ) : string( "none" );
-    }
-
     GameObjectHandle CameraManagerComponent::cycleViewTarget( CameraRole role )
     {
         const GameObject&        owner    = getOwner();

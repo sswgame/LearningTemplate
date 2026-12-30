@@ -52,6 +52,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RaisingComponentTestAccess @brief `RaisingComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct RaisingComponentTestAccess
+    {
+        static constexpr const utf8* kGenerationField = "_generation";
+
+        static int32 getGeneration( const RaisingComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kGenerationField ); }
+    };
+
+    /** @struct PartyComponentTestAccess @brief `PartyComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct PartyComponentTestAccess
+    {
+        static optional<PartyOrder> findOrder( const PartyComponent& self, const hashed_string& id )
+        {
+            const PartyMember* pMember = self.findMember( id );
+            if ( pMember == nullptr )
+                return nullopt;
+            return pMember->_order;
+        }
+    };
+
     /** @struct CoopGroupComponentTestAccess @brief `CoopGroupComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CoopGroupComponentTestAccess
     {
@@ -287,13 +307,13 @@ SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
     SW_EXPECT_TRUE( fixture.updateServer().size() == 2 );
 
     fixture.submitRecruit( "a" );
-    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 0 ); // 클라이언트는 스스로 바꾸지 않는다
+    SW_EXPECT_TRUE( static_cast<int32>( ( fixture._clientSeats._pGroup->findParty( 0 ) )->getMembers().size() ) == 0 ); // 클라이언트는 스스로 바꾸지 않는다
     fixture.deliverCommands( 2 );
     SW_EXPECT_TRUE( fixture.updateServer().size() == 2 );
-    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 1 );
-    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
-    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 1 );
-    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( fixture._serverSeats._pGroup->findParty( 1 ) )->getMembers().size() ) == 1 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( fixture._serverSeats._pGroup->findParty( 0 ) )->getMembers().size() ) == 0 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( fixture._clientSeats._pGroup->findParty( 0 ) )->getMembers().size() ) == 1 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( fixture._clientSeats._pGroup->findParty( 1 ) )->getMembers().size() ) == 0 );
 }
 
 /** @brief [CoopGroupComponentTest] 클라이언트의 육성 요청은 서버가 그 연결의 자리에서 판정하고, 상태는 그 자리의 연결에만 바뀔 때 간다. 정의에 없는 활동은 아무것도 바꾸지 않는다 */
@@ -331,7 +351,7 @@ SW_TEST_CASE( CoopGroupComponentTest, RaisingIsJudgedOnTheSeatOfTheRequest )
     fixture._client.update( *fixture._clientSeats._pGroup );
     fixture.deliverCommands( 2 );
     SW_EXPECT_TRUE( fixture.updateServer().size() == 1 );
-    SW_EXPECT_EQUAL( 1, pLocal->getGeneration() );
+    SW_EXPECT_EQUAL( 1, RaisingComponentTestAccess::getGeneration( *pLocal ) );
     SW_EXPECT_EQUAL( pSecond->findStat( stamina ), pLocal->findStat( stamina ) );
 }
 
@@ -355,8 +375,8 @@ SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected
     fixture.submitRecruit( "ghost" );
     fixture.deliverCommands( 1 );
     (void)fixture.updateServer();
-    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
-    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( fixture._serverSeats._pGroup->findParty( 0 ) )->getMembers().size() ) == 0 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( fixture._serverSeats._pGroup->findParty( 1 ) )->getMembers().size() ) == 0 );
 }
 
 /** @brief [CoopGroupComponentTest] 상한을 넘는 일원 수 · 표식 수 · 이름 길이는 싣지 못하고, 자리 수를 넘는 자리 번호는 받는 쪽이 거절한다 */
@@ -429,7 +449,7 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
     (void)fixture.updateServer();
     SW_EXPECT_TRUE( fixture._serverSeats._pGroup->collectMarks().size() == 1 );
     SW_EXPECT_TRUE( fixture._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
-    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *fixture._serverSeats._pGroup->findParty( 0 ), hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 
     SW_EXPECT_FALSE( fixture._serverSeats._pGroup->placePing( 3, PingType::Danger, float3{} ) );
     SW_EXPECT_FALSE( fixture._serverSeats._pGroup->placePing( 2, PingType::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
@@ -504,7 +524,7 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
     fixture.deliverCommands( 1 );
     (void)fixture.updateServer();
     PartyComponent* const pParty = fixture._serverSeats._pGroup->findParty( 0 );
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
     SW_REQUIRE_NOT_NULL( pParty->findMember( hashed_string( "a" ) ) );
     SW_EXPECT_TRUE( pParty->findMember( hashed_string( "a" ) )->_attackTarget == pServerFoe->getHandle() );
     SW_REQUIRE_TRUE( fixture._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
@@ -518,7 +538,7 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
     PartyComponent* const pOther = fixture._serverSeats._pGroup->findParty( 1 );
     pOther->orderAttack( pServerFoe->getHandle() );
     SW_EXPECT_TRUE( fixture._serverSeats._pGroup->placePing( 2, PingType::Help, float3{} ) );
-    SW_EXPECT_TRUE( pOther->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pOther, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
     SW_REQUIRE_NOT_NULL( pOther->findMember( hashed_string( "a" ) ) );
     SW_EXPECT_FALSE( pOther->findMember( hashed_string( "a" ) )->_attackTarget.isValid() );
 }
@@ -585,8 +605,8 @@ SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
     command._memberID = hashed_string( "a" );
     SW_EXPECT_FALSE( seats._pGroup->executeFrom( 5, command ) );
     SW_EXPECT_TRUE( seats._pGroup->executeFrom( 4, command ) );
-    SW_EXPECT_TRUE( seats._pGroup->findParty( 1 )->getMemberCount() == 1 );
-    SW_EXPECT_TRUE( seats._pGroup->findParty( 0 )->getMemberCount() == 0 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( seats._pGroup->findParty( 1 ) )->getMembers().size() ) == 1 );
+    SW_EXPECT_TRUE( static_cast<int32>( ( seats._pGroup->findParty( 0 ) )->getMembers().size() ) == 0 );
 
     seats._pGroup->leave( 4 );
     seats._pGroup->leave( 3 );
@@ -617,7 +637,7 @@ SW_TEST_CASE( CoopGroupComponentTest, HostKeepsItsScenePlayerFromTheFirstConnect
     recruit._memberID = hashed_string( "a" );
     SW_REQUIRE_TRUE( seats._pGroup->findParty( 0 )->execute( recruit ) );
     seats._pGroup->commandHostParty( PingType::Move, float3{ 2.0f, 0.0f, 0.0f }, GameObjectHandle{} );
-    SW_EXPECT_TRUE( seats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *seats._pGroup->findParty( 0 ), hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
     seats._pGroup->leave( CoopGroupComponent::kHostConnection ); // 연결 번호가 아니다
     SW_EXPECT_EQUAL( 2, seats._pGroup->getHumanCount() );
 }

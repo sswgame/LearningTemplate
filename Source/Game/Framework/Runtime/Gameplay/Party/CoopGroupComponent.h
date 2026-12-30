@@ -139,9 +139,6 @@ namespace sw
         /** @brief 이 월드의 표식 수입니다(권위면 자리의 것, 클라이언트면 받은 것). */
         FUNCTION( Watch = "Coop.MarkCount", Tooltip = "Team marks known in this world" )
         int32 countMarks() const;
-        /** @brief 개발 명령 `coop.mark <object> <connection> <type> <target>` — 그 연결이 @p targetName 의 자리에 @p typeName(`PingType`) 표식을 세웁니다. */
-        FUNCTION( DevCommand = "coop.mark", Tooltip = "Place a team mark for a connection at the named object" )
-        bool markByName( int32 connectionID, const hashed_string& typeName, const hashed_string& targetName );
 
         /**
          * @brief 연결 @p connectionID 를 자리에 앉힙니다. 이미 앉았으면 그 자리입니다.
@@ -194,11 +191,6 @@ namespace sw
 
         FUNCTION( Watch = "Coop.HumanCount", Tooltip = "Seats held by a person: connected players and the listen host" )
         int32 getHumanCount() const;
-        /** @brief 개발 명령 `coop.join <object> <connection>` — 연결 번호로 자리에 앉힙니다. */
-        FUNCTION( DevCommand = "coop.join", Tooltip = "Seat a connection in the co-op group" )
-        bool joinByConnectionID( int32 connectionID ) { return join( connectionID, 0 ).has_value(); }
-        FUNCTION( DevCommand = "coop.leave", Tooltip = "Free the seat of a connection" )
-        void leaveByConnectionID( int32 connectionID ) { leave( connectionID ); }
         /** @brief 개발 명령 `coop.use <object> <connection> <target>` — 그 연결의 폰이 @p targetName 의 상호작용을 끝냅니다. 한 프로세스 시나리오가 클라이언트 입력 없이 둘째 사람의 행동을 만든다. */
         FUNCTION( DevCommand = "coop.use", Tooltip = "Make the pawn of a connection finish the interaction of the named object" )
         bool useByConnection( int32 connectionID, const hashed_string& targetName );

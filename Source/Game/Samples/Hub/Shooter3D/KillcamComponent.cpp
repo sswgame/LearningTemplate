@@ -112,11 +112,6 @@ namespace sw
         }
     }
 
-    uint32 KillcamComponent::getLastHitCount() const
-    {
-        return _listShot.empty() ? 0u : static_cast<uint32>( _listShot.back().getHits().size() );
-    }
-
     KillcamComponent* KillcamComponent::findInScene( const GameObjectManager& manager )
     {
         return manager.getComponentRegistry().findUnique<KillcamComponent>(); // 씬에 하나 — 둘이면 오류로 기록하지 않는다(등록 순서로 고르지 않는다)

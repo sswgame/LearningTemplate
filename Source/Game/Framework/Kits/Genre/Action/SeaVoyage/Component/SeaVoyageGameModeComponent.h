@@ -84,46 +84,6 @@ namespace sw
         /** @brief 포탄 @p ball 이 난 시간(초)입니다. 궤적이 정해져 있어 받은 시각에서 서버 시계만큼 이어 갑니다. 나는 시간을 넘을 수 있습니다. */
         float32 computeShownBallTime( const SeaBall& ball ) const { return ball._time + _hostTrack.getSecondsSinceSample(); }
 
-        FUNCTION( Watch = "SeaVoyage.Hits", Tooltip = "Cannon balls that hit the enemy ship" )
-        optional<int32> findHitCount() const;
-        FUNCTION( Watch = "SeaVoyage.EnemyHull", Tooltip = "Remaining hull of the enemy ship (1 = intact)" )
-        optional<float32> findEnemyHull() const;
-        FUNCTION( Watch = "SeaVoyage.PlayerFlood", Tooltip = "Average water in the player ship (0..1)" )
-        optional<float32> findPlayerFlood() const;
-        FUNCTION( Watch = "SeaVoyage.Charted", Tooltip = "Sites already on the sea chart" )
-        optional<int32> findChartedCount() const;
-        FUNCTION( Watch = "SeaVoyage.Boarding", Tooltip = "1 while crews fight on one deck" )
-        optional<int32> findBoarding() const;
-        FUNCTION( Watch = "SeaVoyage.Gold", Tooltip = "Gold salvaged from wrecks" )
-        optional<int32> findGold() const;
-        FUNCTION( Watch = "SeaVoyage.InPort", Tooltip = "1 while the player ship is inside a harbour" )
-        optional<int32> findInPort() const;
-        FUNCTION( Watch = "SeaVoyage.Docks", Tooltip = "Times the ship was repaired in a harbour" )
-        optional<int32> findDockCount() const;
-        FUNCTION( Watch = "SeaVoyage.Upgrades", Tooltip = "Ship upgrades bought in harbours" )
-        optional<int32> findUpgradeCount() const;
-        FUNCTION( Watch = "SeaVoyage.Fish", Tooltip = "Fish caught from the deck" )
-        optional<int32> findFishCount() const;
-        FUNCTION( Watch = "SeaVoyage.Biting", Tooltip = "1 while a fish is on the hook and can be pulled" )
-        optional<int32> findBiting() const;
-        FUNCTION( Watch = "SeaVoyage.DeckForward", Tooltip = "Player position along the deck toward the bow, in metres" )
-        optional<float32> findDeckForward() const;
-        FUNCTION( Watch = "SeaVoyage.Depth", Tooltip = "Sea depth under the player ship, in metres" )
-        optional<float32> findDepth() const;
-        FUNCTION( Watch = "SeaVoyage.SailTrim", Tooltip = "How far the sail boom is let out (0 hauled in, 1 let out)" )
-        float32 getSailTrim() const { return _sailTrim; }
-        FUNCTION( Watch = "SeaVoyage.Grounded", Tooltip = "1 while the player ship sits on a shoal" )
-        optional<int32> findGrounded() const;
-        FUNCTION( Watch = "SeaVoyage.PlayerHealth", Tooltip = "Health of the player on deck" )
-        optional<float32> findPlayerHealth() const;
-        FUNCTION( Watch = "SeaVoyage.PlayerDeck", Tooltip = "Ship whose deck the player stands on (0 own, 1 enemy after boarding it)" )
-        optional<int32> findPlayerDeck() const;
-        FUNCTION( Watch = "SeaVoyage.Diving", Tooltip = "1 while the player dives" )
-        optional<int32> findDiving() const;
-
-        [[nodiscard]] FUNCTION( DevCommand = "seavoyage.flood", Tooltip = "Fill every section of the player ship with water (0..1)" )
-        bool devFlood( float32 water );
-
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;

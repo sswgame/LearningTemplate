@@ -139,10 +139,6 @@ namespace sw
         explicit CoopPawnNetSessionComponent( GameObject& owner );
         ~CoopPawnNetSessionComponent() override = default;
 
-        /** @brief 클라이언트: 서버에서 사라져 이 월드에서 감춘 씬 픽업 수입니다. */
-        FUNCTION( Watch = "Coop.HiddenPickupCount", Tooltip = "Scene pickups hidden on this client because the server no longer has them" )
-        int32 getHiddenPickupCount() const;
-
     protected:
         int32   getSeatCount() const override;
         void    updateServerGame( GameObjectManager& manager, SeatSessionServer& server ) override;

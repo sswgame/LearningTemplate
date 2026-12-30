@@ -112,39 +112,6 @@ namespace sw
         return true;
     }
 
-    bool PartyGameModeComponent::givePlayerItem( int32 player, const hashed_string& itemID )
-    {
-        return isAcceptingInput() && _arena.giveItem( player, itemID );
-    }
-
-    bool PartyGameModeComponent::placePlayerAt( int32 player, float32 x, float32 y, float32 z )
-    {
-        return isAcceptingInput() && _arena.placePlayer( player, float3{ x, y, z } );
-    }
-
-    int32 PartyGameModeComponent::getPlayerCombo() const
-    {
-        const TrampolineArena::Player* const pPlayer = _arena.findPlayer( kLocalPlayer );
-        return pPlayer != nullptr ? pPlayer->_combo : 0;
-    }
-
-    float32 PartyGameModeComponent::getPlayerHeight() const
-    {
-        return getPlayerPosition( kLocalPlayer )._value._y;
-    }
-
-    int32 PartyGameModeComponent::getPlayerInvulnerable() const
-    {
-        const TrampolineArena::Player* const pPlayer = _arena.findPlayer( kLocalPlayer );
-        return pPlayer != nullptr && pPlayer->_invulnerableTimer.isActive() ? 1 : 0;
-    }
-
-    optional<int32> PartyGameModeComponent::findPlayerEventCount( const hashed_string& typeName ) const
-    {
-        const optional<TrampolineEventType> type = EnumNameCache::tryParseEnum<TrampolineEventType>( typeName.c_str() );
-        return type.has_value() && *type != TrampolineEventType::Count ? optional<int32>{ _arrPlayerEventCount[*type] } : nullopt;
-    }
-
     AbsolutePosition PartyGameModeComponent::getPlayerPosition( int32 player ) const
     {
         const TrampolineArena::Player* const pPlayer = _arena.findPlayer( player );

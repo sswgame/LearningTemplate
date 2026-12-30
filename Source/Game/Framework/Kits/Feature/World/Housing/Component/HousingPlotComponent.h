@@ -82,12 +82,6 @@ namespace sw
         HousingPlaceResult receiveGuest( uint64 guestID );
         FUNCTION( Watch = "Housing.OpenToVisitors", Tooltip = "1 when the target housing plot accepts visitors" )
         bool isOpenToVisitors() const { return _layout.isOpenToVisitors(); }
-        FUNCTION( Watch = "Housing.VisitCount", Tooltip = "Visits counted on the target housing plot" )
-        int32 getVisitCount() const { return _layout.getVisitCount(); }
-        FUNCTION( Watch = "Housing.PlotSizeX", Tooltip = "Cells of the target housing plot along X, expansions included" )
-        int32 getPlotSizeX() const { return _layout.getSizeX(); }
-        FUNCTION( Watch = "Housing.PlotSizeZ", Tooltip = "Cells of the target housing plot along Z, expansions included" )
-        int32 getPlotSizeZ() const { return _layout.getSizeZ(); }
         /** @brief 주인 주체입니다(`HousingOwnerID` — 서버 · 혼자 하는 게임). 클라이언트는 주체를 받지 않는다(`isOwnedLocally`). */
         uint64 getOwnerID() const { return _ownerID; }
         /** @brief 이 월드의 플레이어가 편집할 수 있는 부지면 true 입니다(네트워크 없음, 또는 서버가 내 것이라고 보낸 부지). */
@@ -112,44 +106,17 @@ namespace sw
          * @details 동료가 될 수 있는 NPC 는 활동 뒤에 파티 영입을 시도한다 — 호감 문턱은 파티 일원 데이터가 정한다.
          */
         HousingUseResult visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID );
-        /** @brief 지금 사는 입주 NPC 수입니다. */
-        FUNCTION( Watch = "Housing.ResidentCount", Tooltip = "Residents living on the target housing plot" )
-        uint32 getResidentCount() const;
-        /** @brief 켜 둔 조명 수입니다. */
-        FUNCTION( Watch = "Housing.LitCount", Tooltip = "Lights switched on on the target housing plot" )
-        uint32 getLitCount() const;
-        FUNCTION( Watch = "Housing.SeatPlacement", Tooltip = "Placement id of the seat in use on the target housing plot (0 none)" )
-        uint32 getSeatPlacement() const { return _furnitureState.getSeatPlacement(); }
         FUNCTION( Watch = "Housing.RestedDays", Tooltip = "Days left of the rest bonus from a bed on the target housing plot" )
         int32 getRestedDays() const;
-        FUNCTION( Watch = "Housing.StoredItemCount", Tooltip = "Items held by the storage furniture of the target housing plot" )
-        int32 getStoredItemCount() const { return _furnitureState.getStoredItemCount(); }
-        FUNCTION( Watch = "Housing.LastUse", Tooltip = "Result of the target housing plot's last furniture use" )
-        HousingUseResult getLastUse() const { return _lastUse; }
 
         const HousingLayout& getLayout() const { return _layout; }
         FUNCTION( Watch = "Housing.Funds", Tooltip = "Balance of the target housing plot's wallet" )
         int64 getFunds() const;
-        FUNCTION( Watch = "Housing.PlacementCount", Tooltip = "Placements on the target housing plot" )
-        uint32 getPlacementCount() const { return static_cast<uint32>( _layout.getPlacements().size() ); }
         /** @brief 지금 서 있는 부품 뷰 수입니다(고스트 제외). 배치 수와 같아야 한다 — 다시 세우기의 중복 · 누락을 시나리오가 본다. */
         FUNCTION( Watch = "Housing.ViewCount", Tooltip = "Part objects standing for the target housing plot" )
         uint32 getViewCount() const;
-        FUNCTION( Watch = "Housing.DecorScore", Tooltip = "Sum of the decor values of the parts placed on the target housing plot" )
-        int32 getDecorScore() const { return _layout.computeDecorScore(); }
-        FUNCTION( Watch = "Housing.RoomCount", Tooltip = "Rooms closed by walls on the target housing plot" )
-        uint32 getRoomCount() const;
-        FUNCTION( Watch = "Housing.BedroomCount", Tooltip = "Closed rooms with a bed on the target housing plot" )
-        uint32 getBedroomCount() const;
-        FUNCTION( Watch = "Housing.BestRoomDecor", Tooltip = "Highest decor score of a closed room on the target housing plot" )
-        int32 getBestRoomDecor() const;
         FUNCTION( Watch = "Housing.LastResult", Tooltip = "Result of the target housing plot's last preview or edit" )
         HousingPlaceResult getLastResult() const { return _lastResult; }
-        /** @brief 고스트가 서 있고 놓을 수 있는 자리면 true 입니다. */
-        FUNCTION( Watch = "Housing.GhostPlaceable", Tooltip = "1 when the target housing plot's ghost stands where the part can go" )
-        bool isGhostPlaceable() const { return _bGhostShown == SW_TRUE && _ghostCheck._result == HousingPlaceResult::Ok; }
-        FUNCTION( Watch = "Housing.LandBound", Tooltip = "1 when the target housing plot claimed its cells on the shared land" )
-        bool hasClaimedLand() const { return _layout.hasClaimedLand(); }
 
         const HousingPlotDesc& getSettings() const { return _settings; }
         /**
@@ -157,11 +124,7 @@ namespace sw
          * @details 연 부지는 들고 있는 카탈로그, 열지 않은 부지는 카탈로그 에셋을 얻어 칸 크기를 읽는다. 루트 장면 컴포넌트나 카탈로그가 없으면 false 다(맵 검사가 까닭을 알린다).
          */
         [[nodiscard]] bool tryGetPlotGrid( float3& outOrigin, float32& outCellSize ) const;
-        // ---- 저작 값 읽기(맵 검사 — 개발 기능 DLL 의 데이터 검증 등록이 읽는다) ----
-        const AssetRef<HousingPartCatalog>& getPartCatalogRef() const { return _partCatalog; }
-        /** @brief 고스트 프리팹 둘(놓을 수 있음 · 없음)이 모두 정해졌으면 true 입니다. */
-        bool hasGhostPrefabs() const { return _ghostPlaceablePrefab.empty() == false && _ghostBlockedPrefab.empty() == false; }
-        void onEndPlay() override;
+        void               onEndPlay() override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -196,6 +159,7 @@ namespace sw
         /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
         optional<int32> findToday() const;
         /** @brief 조종자 파티의 일원을 보고 지금 사는 입주 NPC 를 셈합니다. */
+        FUNCTION( TestCallable )
         void computeResidents( vector<const HousingResidentDef*>& outListResident ) const;
 
         /** @brief 가구 일의 결과를 남기고 뷰 맞추기를 잡습니다. */

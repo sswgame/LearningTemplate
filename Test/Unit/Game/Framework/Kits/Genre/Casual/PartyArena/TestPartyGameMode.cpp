@@ -27,6 +27,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PartyGameModeComponentTestAccess @brief `PartyGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct PartyGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kPhaseField = "_phase";
+
+        static RoundSeriesPhase getPhase( const PartyGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<RoundSeriesPhase>( self, kPhaseField ); }
+    };
+
     constexpr float32 kPartyFrame     = 1.0f / 60.0f;
     constexpr int32   kMaxPartyFrames = 60 * 60; ///< 라운드 상한까지 하고도 남는 시뮬레이션 시간(프레임) — 벽시계와 무관하다
 
@@ -143,12 +151,12 @@ SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries 
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     TrampolineInput input;
     input._moveX = 1.0f;
-    for ( int32 frame = 0; frame < kMaxPartyFrames && _pGameMode->getPhase() != RoundSeriesPhase::Finished; ++frame )
+    for ( int32 frame = 0; frame < kMaxPartyFrames && PartyGameModeComponentTestAccess::getPhase( *_pGameMode ) != RoundSeriesPhase::Finished; ++frame )
     {
         (void)_pGameMode->submitPlayerInput( input ); // 쉬는 시간에는 받지 않는다
         advance( 1 );
     }
-    SW_REQUIRE_TRUE( _pGameMode->getPhase() == RoundSeriesPhase::Finished );
+    SW_REQUIRE_TRUE( PartyGameModeComponentTestAccess::getPhase( *_pGameMode ) == RoundSeriesPhase::Finished );
     SW_EXPECT_TRUE( _pGameMode->getPlayerRingOutCount() > 0 );
     SW_EXPECT_TRUE( _pGameMode->getPlayerTotal() > 0 ); // 순위 점수는 꼴찌도 받는다
     SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() );

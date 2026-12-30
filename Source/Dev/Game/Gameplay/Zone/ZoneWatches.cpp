@@ -11,6 +11,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
@@ -37,6 +38,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kZoneWatchesField{};
+        template <>
+        constexpr PrivateField<&ZoneVolumeComponent::_tracker> kZoneWatchesField<struct Tracker>{};
+        template <>
+        constexpr PrivateField<&ZoneVolumeComponent::_compiled> kZoneWatchesField<struct Compiled>{};
+        template <>
+        constexpr PrivateField<&ZoneContactComponent::_listSurfaceZone> kZoneWatchesField<struct ListSurfaceZone>{};
+
         struct ZoneWatchesInternal
         {
             static constexpr int32 kZoneSectionOrder = 285; ///< 디버그 HUD 섹션 `zone` 의 정렬 순서다
@@ -48,14 +58,14 @@ namespace sw
                 const GameObjectHandle handle = target.getHandle();
                 for ( const ZoneVolumeComponent* pVolume : manager.getComponentRegistry().getAll<ZoneVolumeComponent>() )
                 {
-                    const ZoneTracker::OccupantRecord* pOccupancy = pVolume->getTracker().findOccupancy( handle );
+                    const ZoneTracker::OccupantRecord* pOccupancy = kZoneWatchesField<Tracker>.read( *pVolume ).findOccupancy( handle );
                     if ( pOccupancy != nullptr && pOccupancy->_bEntered == SW_TRUE )
                         visit( pVolume->getSourceName(), pOccupancy->_sample );
                 }
                 const ZoneContactComponent* pContact = target.getComponent<ZoneContactComponent>();
                 if ( pContact == nullptr )
                     return;
-                for ( const unique_ptr<ZoneContactComponent::SurfaceZone>& pZone : pContact->getSurfaceZones() )
+                for ( const unique_ptr<ZoneContactComponent::SurfaceZone>& pZone : kZoneWatchesField<ListSurfaceZone>.read( *pContact ) )
                 {
                     const ZoneTracker::OccupantRecord* pOccupancy = pZone->_tracker.findOccupancy( handle );
                     if ( pOccupancy != nullptr && pOccupancy->_bEntered == SW_TRUE )
@@ -141,7 +151,7 @@ namespace sw
                 if ( pVolume == nullptr )
                     return false;
                 string joined;
-                StringUtil::appendJoined( joined, pVolume->getCompiledProfile().getModules(), ",", []( const ZoneCompiledBehavior& module )
+                StringUtil::appendJoined( joined, kZoneWatchesField<Compiled>.read( *pVolume ).getModules(), ",", []( const ZoneCompiledBehavior& module )
                 { return module._name.c_str(); } );
                 outValue.setText( joined );
                 return true;
@@ -162,7 +172,7 @@ namespace sw
                 }
                 const hashed_string moduleName{ moduleText };
                 const hashed_string paramName{ paramText };
-                for ( const ZoneCompiledBehavior& module : pVolume->getCompiledProfile().getModules() )
+                for ( const ZoneCompiledBehavior& module : kZoneWatchesField<Compiled>.read( *pVolume ).getModules() )
                 {
                     const ZoneCompiledBehavior::Param* pParam = module._name == moduleName ? module.findParam( paramName ) : nullptr;
                     if ( pParam != nullptr )

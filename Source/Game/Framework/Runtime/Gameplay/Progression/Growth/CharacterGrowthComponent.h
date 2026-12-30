@@ -201,8 +201,6 @@ namespace sw
 
         FUNCTION( Watch = "Growth.Level", Tooltip = "Character level of the target" )
         int32 getLevel() const { return _state._level.getLevel(); }
-        FUNCTION( Watch = "Growth.StatPoints", Tooltip = "Unspent stat points of the target" )
-        int32 getStatPoints() const { return _state._statPoints; }
         FUNCTION( Watch = "Growth.SkillPoints", Tooltip = "Unspent skill points of the target" )
         int32 getSkillPoints() const { return _state._skillPoints; }
         FUNCTION( Watch = "Growth.SkillRank", Tooltip = "Rank of the skill whose id is key on the target (0 when not learned)" )

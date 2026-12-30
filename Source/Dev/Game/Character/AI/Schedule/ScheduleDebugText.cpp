@@ -10,6 +10,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleDebugText.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
@@ -20,6 +22,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kScheduleDebugTextField{};
+        template <>
+        constexpr PrivateField<&ScheduleSimulation::_weather> kScheduleDebugTextField<struct Weather>{};
+
         struct ScheduleDebugTextInternal
         {
             static bool isValidNPC( const ScheduleSimulation& simulation, int32 npcIndex )
@@ -61,7 +68,7 @@ namespace sw
         const int32                               now     = ScheduleSimulation::toMinuteOfDay( simulation.getMinute() );
         StringBuilder<constant::buffer::kMax4096> text;
         text.appendFormat( "npc '%#' day %# (%#, %#, day %# of season, weather '%#') ", def._id.c_str(), planDay, context._weekday.c_str(), context._season.c_str(),
-                           context._dayOfSeason, simulation.getWeather().c_str() );
+                           context._dayOfSeason, kScheduleDebugTextField<Weather>.read( simulation ).c_str() );
         ScheduleDebugTextInternal::appendClock( text, now );
         text.appendFormat( " - %# %# at (%#, %#, %#) area '%#' [%#]\n", EnumNameCache::getEnumName( view._phase ), view._activity.c_str(), view._location._position._x,
                            view._location._position._y, view._location._position._z, view._location._area.c_str(), EnumNameCache::getEnumName( view._lod ) );

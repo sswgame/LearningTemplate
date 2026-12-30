@@ -31,6 +31,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSplineRoadBuilder )
@@ -49,6 +50,16 @@ namespace
 
         static float32 computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed ) { return test::ReflectedMethod<float32( const SplineRoadShape&, float32, bool )>::callStatic<SplineRoadBuilder>( kComputeBankAngle, shape, fraction, bClosed ); }
         static uint32  findMaterialSlot( const SplineRoadShape& shape, float32 fraction ) { return test::ReflectedMethod<uint32( const SplineRoadShape&, float32 )>::callStatic<SplineRoadBuilder>( kFindMaterialSlot, shape, fraction ); }
+    };
+
+    /** @struct SplineRoadComponentTestAccess @brief `SplineRoadComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct SplineRoadComponentTestAccess
+    {
+        static constexpr const utf8* kPreviewStateField = "_previewState";
+        static constexpr const utf8* kFlattenTerrainField = "_bFlattenTerrain";
+
+        static const SplineRoadComponent::PreviewState& getPreviewState( const SplineRoadComponent& self ) { return test::ReflectedFieldRead::readReference<SplineRoadComponent::PreviewState>( self, kPreviewStateField ); }
+        static bool isTerrainFlattened( const SplineRoadComponent& self ) { return test::ReflectedFieldRead::read<bool>( self, kFlattenTerrainField ); }
     };
 
     /** @brief 길 테스트 도우미입니다. */
@@ -297,12 +308,12 @@ SW_TEST_CASE( SplineRoadTest, PreviewReportsEachProblemOnce )
 
     SW_EXPECT_LOG( "SplineRoadComponent.SplineMissing" );
     pPreview->rebuild( *pRoad );
-    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadComponent::PreviewState::Problem::SplineMissing );
+    SW_EXPECT_TRUE( SplineRoadComponentTestAccess::getPreviewState( *pRoad )._reportedProblem == SplineRoadComponent::PreviewState::Problem::SplineMissing );
 
     SW_EXPECT_LOG( "SplineRoadComponent.ShapeUnusable" );
     SW_REQUIRE_NOT_NULL( pObject->addComponent<SplineComponent>() ); // 조절점이 없는 스플라인 — 쓸 수 있는 곡선이 없다
     pPreview->rebuild( *pRoad );
-    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadComponent::PreviewState::Problem::ShapeUnusable );
+    SW_EXPECT_TRUE( SplineRoadComponentTestAccess::getPreviewState( *pRoad )._reportedProblem == SplineRoadComponent::PreviewState::Problem::ShapeUnusable );
 }
 
 /**
@@ -448,7 +459,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     SW_REQUIRE_TRUE( pDirector != nullptr && pGround != nullptr );
     SplineRoadComponent* const pRoad    = pDirector->getComponent<SplineRoadComponent>();
     TerrainComponent* const    pTerrain = pGround->getComponent<TerrainComponent>();
-    SW_REQUIRE_TRUE( pRoad != nullptr && pTerrain != nullptr && pRoad->isTerrainFlattened() );
+    SW_REQUIRE_TRUE( pRoad != nullptr && pTerrain != nullptr && SplineRoadComponentTestAccess::isTerrainFlattened( *pRoad ) );
     ISplineRoadPreview* const pPreview = ISplineRoadPreview::find();
     SW_REQUIRE_NOT_NULL( pPreview );
     pPreview->rebuild( *pRoad );

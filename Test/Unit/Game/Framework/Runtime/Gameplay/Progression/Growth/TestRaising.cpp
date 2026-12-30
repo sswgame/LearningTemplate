@@ -31,6 +31,11 @@ namespace
 
         static void advanceDay( RaisingComponent& self ) { test::ReflectedMethod<void()>::call( self, kAdvanceDay ); }
         static void inheritFrom( RaisingComponent& self, const RaisingComponent& partner ) { test::ReflectedMethod<void( const RaisingComponent& )>::call( self, kInheritFrom, partner ); }
+
+        static constexpr const utf8* kGenerationField = "_generation";
+
+        static int32 getGeneration( const RaisingComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kGenerationField ); }
+        static bool isForm( const RaisingComponent& self, const hashed_string& form ) { return self.getForm() == form; }
     };
 
     struct RaisingTestUtil
@@ -81,15 +86,15 @@ SW_TEST_CASE( RaisingTest, ScheduleSlotsAndBranchingForms )
     SW_EXPECT_LOG( "Raising.UnknownActivity" );
     SW_EXPECT_TRUE( pSubject->perform( hashed_string( "nothing" ) ) == RaisingResult::UnknownActivity );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
-    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) );
+    SW_EXPECT_TRUE( RaisingComponentTestAccess::isForm( *pSubject, hashed_string( "warrior" ) ) );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::Done );
-    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) ); // 학자는 처음 형태에서만 갈라진다
+    SW_EXPECT_TRUE( RaisingComponentTestAccess::isForm( *pSubject, hashed_string( "warrior" ) ) ); // 학자는 처음 형태에서만 갈라진다
     SW_EXPECT_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::NoSlot );
 
     RaisingComponentTestAccess::advanceDay( *pSubject );
     RaisingComponentTestAccess::advanceDay( *pSubject );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
-    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "knight" ) ) );
+    SW_EXPECT_TRUE( RaisingComponentTestAccess::isForm( *pSubject, hashed_string( "knight" ) ) );
     SW_EXPECT_EQUAL( 10, pSubject->findStat( hashed_string( "str" ) ) );
 }
 
@@ -132,7 +137,7 @@ SW_TEST_CASE( RaisingTest, InheritanceCarriesPartOfBothParents )
     SW_REQUIRE_TRUE( pFirst->inheritByName( hashed_string( "Second" ) ) );
     SW_EXPECT_EQUAL( 1, pFirst->findStat( hashed_string( "str" ) ) ); // (5 + 0) * 50 / 200
     SW_EXPECT_EQUAL( 1, pFirst->findStat( hashed_string( "int" ) ) );
-    SW_EXPECT_EQUAL( 1, pFirst->getGeneration() );
+    SW_EXPECT_EQUAL( 1, RaisingComponentTestAccess::getGeneration( *pFirst ) );
     SW_EXPECT_EQUAL( 0, pFirst->getFatigue() );
 }
 
@@ -156,11 +161,11 @@ SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
     manager.beginPlay();
 
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
-    SW_EXPECT_FALSE( pSubject->isForm( hashed_string( "warrior" ) ) );
+    SW_EXPECT_FALSE( RaisingComponentTestAccess::isForm( *pSubject, hashed_string( "warrior" ) ) );
     SW_REQUIRE_TRUE( pRules->setRule( rule._id, 1 ) );
     test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::Done );
-    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) );
+    SW_EXPECT_TRUE( RaisingComponentTestAccess::isForm( *pSubject, hashed_string( "warrior" ) ) );
 }
 
 /** @brief [RaisingTest] 같은 이름의 어트리뷰트에는 기른 만큼이 타고난 값에 얹히고, 계승하면 새 세대의 몫으로 바뀐다 */

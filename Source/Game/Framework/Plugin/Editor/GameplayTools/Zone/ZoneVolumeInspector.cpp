@@ -14,6 +14,8 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/IComponentInspector.h"
@@ -34,6 +36,11 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kZoneVolumeInspectorField{};
+        template <>
+        constexpr PrivateField<&ZoneVolumeComponent::_zoneProfile> kZoneVolumeInspectorField<struct ProfileReference>{};
+
         /** @brief 지역 볼륨의 물려받은 · 바꾼 모듈 구역입니다(파일 머리말 참고). 도우미는 이 클래스의 private 정적 멤버다(같은 .cpp 에 선언된 클래스). */
         class ZoneVolumeInspector final : public IComponentInspector
         {
@@ -44,7 +51,7 @@ namespace sw::editor
                 if ( pVolume == nullptr )
                     return;
                 ImGui::SeparatorText( SW_LOCKEY( "EdSection", "ZoneBehaviors" ) );
-                const shared_ptr<const ZoneProfile> pPreset = pVolume->getProfileRef().load().snapshot();
+                const shared_ptr<const ZoneProfile> pPreset = kZoneVolumeInspectorField<ProfileReference>.read( *pVolume ).load().snapshot();
                 if ( pPreset == nullptr )
                 {
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTip", "ZoneNoProfile" ) );

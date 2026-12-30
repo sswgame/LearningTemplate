@@ -42,9 +42,6 @@ namespace sw
         /** @brief 손의 @p handIndex 번째 카드를 냅니다. 명령을 받지 않는 때(`isAwaitingCommand`)이거나 낼 수 없는 카드(없는 자리 · 에너지 부족)면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "cardbattle.play", Tooltip = "Play the card at a hand index (0 = leftmost)" )
         bool playCard( int32 handIndex );
-        /** @brief 카탈로그의 카드 한 장을 손에 쥐여 줍니다(`CardBattle::addCardToHand`). 명령을 받지 않는 때면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cardbattle.givehand", Tooltip = "Put one catalog card into the hand" )
-        bool giveCard( const hashed_string& cardID );
         /** @brief 내 턴을 마칩니다(상대가 할 일을 하고 다음 턴이 열린다). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool endTurn();
 
@@ -61,25 +58,6 @@ namespace sw
         int32                   getPlayerHP() const { return requireBattle().getPlayerHP(); }
         int32                   getHandCount() const { return requireBattle().getHand().getCount(); }
         int32                   getEnergy() const { return requireBattle().getEnergy(); }
-        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
-        FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
-        optional<MatchResult> findPhase() const { return _battle.transform( &CardBattle::getPhase ); }
-        FUNCTION( Watch = "CardBattle.Turn", Tooltip = "Deck battle turn (1 = first)" )
-        optional<int32> findTurn() const { return _battle.transform( &CardBattle::getTurn ); }
-        FUNCTION( Watch = "CardBattle.PlayerHP", Tooltip = "Player HP" )
-        optional<int32> findPlayerHP() const { return _battle.transform( &CardBattle::getPlayerHP ); }
-        FUNCTION( Watch = "CardBattle.EnemyHP", Tooltip = "Enemy HP" )
-        optional<int32> findEnemyHP() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getEnemyHP ); }
-        FUNCTION( Watch = "CardBattle.HandCount", Tooltip = "Cards in hand" )
-        optional<int32> findHandCount() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getHandCount ); }
-        FUNCTION( Watch = "CardBattle.Energy", Tooltip = "Energy left this turn" )
-        optional<int32> findEnergy() const { return _battle.transform( &CardBattle::getEnergy ); }
-        FUNCTION( Watch = "CardBattle.Block", Tooltip = "Player block left this turn" )
-        optional<int32> findPlayerBlock() const { return _battle.transform( &CardBattle::getPlayerBlock ); }
-        FUNCTION( Watch = "CardBattle.DrawPile", Tooltip = "Cards in the draw pile" )
-        optional<int32> findDrawPileCount() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getDrawPileCount ); }
-        FUNCTION( Watch = "CardBattle.ExhaustPile", Tooltip = "Cards exhausted in this battle" )
-        optional<int32> findExhaustPileCount() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getExhaustPileCount ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -100,9 +78,7 @@ namespace sw
         /** @brief 턴을 마치고 상대의 차례 결과의 소리를 쌓습니다. */
         void applyEndTurn();
         /** @brief 승패가 났으면 로그를 남기고 결과 보이기를 시작합니다. */
-        void  settle();
-        int32 getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
-        int32 getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
+        void settle();
         /** @brief 판이 열렸고 내 턴이며 사람이 하면 true 입니다(자동 플레이면 false). */
         FUNCTION( TestCallable )
         bool isAwaitingCommand() const;

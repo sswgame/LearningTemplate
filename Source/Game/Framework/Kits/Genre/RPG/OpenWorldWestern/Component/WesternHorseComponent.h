@@ -60,28 +60,11 @@ namespace sw
 
         /** @brief 말을 열었으면 그 상태이고, 아니면 nullptr 입니다(HUD · 감시 값이 읽는다). */
         const WesternHorse* findHorse() const { return _horse.findValue(); }
-        FUNCTION( Watch = "Western.Stamina", Tooltip = "Stamina ratio (0..1) of the western horse on target" )
-        optional<float32> findStaminaRatio() const
-        {
-            return _horse.transform( []( const WesternHorse& horse )
-            { return horse.getStamina().getRatio(); } );
-        }
-        FUNCTION( Watch = "Western.HorseFear", Tooltip = "Fear (0..1, 1 spooks it) of the western horse on target" )
-        optional<float32> findFear() const { return _horse.transform( &WesternHorse::getFear ); }
-        FUNCTION( Watch = "Western.HorseBond", Tooltip = "Bond experience of the western horse on target" )
-        optional<float32> findBondExperience() const { return _horse.transform( &WesternHorse::getBondExperience ); }
         /**
          * @brief 곁에서 돌봅니다. 같은 오브젝트 `RaisingComponent` 의 활동을 적힌 차례로 훑어, 말에게 지금 되는 첫 활동 하나를 합니다. 디렉터의 돌봄 버튼이 부른다.
          * @return 한 활동 id. 할 것이 없거나 말을 열지 않았으면 빈 id 입니다.
          */
         hashed_string care( const hashed_string& foodID );
-        FUNCTION( Watch = "Western.HorseGeneration", Tooltip = "Generation grade of the western horse on target" )
-        optional<int32> findGeneration() const { return _horse.transform( &WesternHorse::getGeneration ); }
-        FUNCTION( Watch = "Western.HorseBreedCount", Tooltip = "Times the western horse on target was used as a breeding partner" )
-        optional<int32> findBreedCount() const { return _horse.transform( &WesternHorse::getBreedCount ); }
-        /** @brief 개발 명령 `western.bond <object> <xp>` — 말의 유대 경험치를 더합니다. */
-        FUNCTION( DevCommand = "western.bond", Tooltip = "Add bond experience to the horse" )
-        bool grantBond( int32 experience );
         /** @brief 개발 명령 `western.frighten <object> <amount>` — 곁의 총소리처럼 겁을 줍니다(`frighten`). 말을 열지 않았거나 양이 0 이하면 false 입니다. */
         FUNCTION( DevCommand = "western.frighten", Tooltip = "Frighten the horse like a gunshot nearby" )
         bool scare( float32 amount );

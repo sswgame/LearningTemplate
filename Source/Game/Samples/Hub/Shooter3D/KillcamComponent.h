@@ -48,15 +48,7 @@ namespace sw
         void skip();
 
         FUNCTION( Watch = "Killcam.Playing", Tooltip = "1 while the first killcam replays a shot" )
-        bool isPlaying() const { return _bPlaying == SW_TRUE; }
-        FUNCTION( Watch = "Killcam.ShotCount", Tooltip = "Shots the first killcam keeps" )
-        uint32 getShotCount() const { return static_cast<uint32>( _listShot.size() ); }
-        /** @brief 가장 최근 기록의 명중 수입니다(관통탄이면 2 이상). */
-        FUNCTION( Watch = "Killcam.LastHitCount", Tooltip = "Hits of the most recent recorded shot (2 or more for a piercing shot)" )
-        uint32 getLastHitCount() const;
-        /** @brief 지금 재생 순간의 단계입니다(재생 중이 아니면 Done). */
-        FUNCTION( Watch = "Killcam.Phase", Tooltip = "KillcamPhase name of the first killcam replay" )
-        KillcamPhase           getPhase() const { return _pose._phase; }
+        bool                   isPlaying() const { return _bPlaying == SW_TRUE; }
         const KillcamSettings& getSettings() const { return _settings; }
         /** @brief 재생 중인 발과 이 순간의 자세입니다(재생 중이 아니면 마지막 값) — 명중 연출(X선)이 읽는다. */
         const KillcamShot& getPlayingShot() const { return _playing; }

@@ -64,16 +64,6 @@ namespace sw
         RhythmClock              getClock() const { return _clock; }
         float32                  getMusicTime() const { return _musicTime; }
         float32                  getMaxLife() const { return _playSettings._maxLife; }
-        FUNCTION( Watch = "Rhythm.LastGrade", Tooltip = "Grade of the last judgment (Miss for a missed one)" )
-        hashed_string getLastGrade() const { return _lastGrade; }
-        FUNCTION( Watch = "Rhythm.State", Tooltip = "MatchResult name of the song" )
-        MatchResult getState() const { return _session.getState(); }
-        FUNCTION( Watch = "Rhythm.Judged", Tooltip = "Judgments so far (long notes count twice)" )
-        int32 getJudged() const { return _session.getJudgedCount(); }
-        FUNCTION( Watch = "Rhythm.Missed", Tooltip = "Missed judgments" )
-        int32 getMissed() const { return _session.getMissCount(); }
-        FUNCTION( Watch = "Rhythm.MaxCombo", Tooltip = "Longest combo" )
-        int32 getMaxCombo() const { return _session.getMaxCombo(); }
         FUNCTION( Watch = "Rhythm.Score", Tooltip = "Score" )
         int32 getScore() const { return static_cast<int32>( _session.getScore() ); }
 

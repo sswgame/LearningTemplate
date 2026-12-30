@@ -147,10 +147,6 @@ namespace sw
         void          setExitOffset( const float3& offset ) { _exitOffset = offset; }
         /** @brief 핸들 · 발판의 가운데(탈것 기준)와 두 손 · 두 발의 좌우 간격 절반을 정합니다. 간격 0 은 그 쪽이 없는 좌석입니다. */
         void setLimbPoints( const float3& handPoint, float32 handSpread, const float3& footPoint, float32 footSpread );
-        /** @brief 매끄럽게 한 좌석 가속도입니다(탈것 기준 — x 오른쪽, y 위, z 앞, m/s²). 비었거나 아직 두 걸음을 재지 않았으면 0 입니다. */
-        const float3& getRideAcceleration() const { return _rideAcceleration; }
-        /** @brief 지금 탑승자 기울임입니다(x 앞으로 숙임, y 왼쪽 기울임, rad). */
-        const float2& getRiderLean() const { return _riderLean; }
 
     protected:
         void onRegister( GameObjectManager& manager ) override;

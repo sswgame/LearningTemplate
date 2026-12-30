@@ -59,14 +59,6 @@ namespace sw
         bool    isCarryingBody() const { return _carriedNetID != 0; }
         float32 getCarrySpeedScale() const { return _carrySpeedScale; }
 
-        FUNCTION( Watch = "Shooter.CorpsesFound", Tooltip = "Corpses a living enemy has come across this round" )
-        int32 getFoundCorpseCount() const { return _foundCorpseCount; }
-
-        FUNCTION( Watch = "Shooter.MineCount", Tooltip = "Mines the first shooter player can still place" )
-        int32 getMineCount() const { return _mineCapacity - _mineUsed; }
-        FUNCTION( Watch = "Shooter.TripwireCount", Tooltip = "Tripwires the first shooter player can still place" )
-        int32 getTripwireCount() const { return _tripwireCapacity - _tripwireUsed; }
-
     private:
         void flushDeploy();
         /** @brief 발 앞 @p ahead m(곁에 시체가 있으면 시체)에 @p prefab 을 @p pName 으로 놓습니다. */

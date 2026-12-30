@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
@@ -43,9 +42,6 @@ namespace sw
 
         GameFlags&       getProgressFlags() { return _progressFlags; }
         const GameFlags& getProgressFlags() const { return _progressFlags; }
-        /** @brief 진행 플래그 @p flag 의 값입니다(세운 적 없으면 0). 선언되지 않은 플래그(`*.flags.xml` 에 없음)면 값이 없다. */
-        FUNCTION( Watch = "Player.Flag", Tooltip = "Value of the progress flag named by key in the target's player state (0 when never set); no value for an undeclared flag" )
-        optional<int32> findProgressFlag( string_view flag ) const;
 
         /** @brief `ComponentStateCodec` 계약입니다 — 판 · 진행 플래그를 씁니다. */
         SW_DECLARE_STATE_IO( StateReadMode::OrRevert );

@@ -6,6 +6,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -33,6 +34,19 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kInventoryScreenWatchesField{};
+        template <>
+        constexpr PrivateField<&InventoryScreen::_heldSlot> kInventoryScreenWatchesField<struct HeldIndex>{};
+        template <>
+        constexpr PrivateField<&InventoryScreen::_menuSlot> kInventoryScreenWatchesField<struct MenuIndex>{};
+        template <>
+        constexpr PrivateField<&InventoryScreen::_lastResult> kInventoryScreenWatchesField<struct LastResult>{};
+        template <>
+        constexpr PrivateField<&InventoryScreen::_commandCount> kInventoryScreenWatchesField<struct CommandCount>{};
+        template <>
+        constexpr PrivateField<&InventoryScreen::_filter> kInventoryScreenWatchesField<struct Filter>{};
+
         struct InventoryScreenWatchesInternal
         {
             static const InventoryScreen* findTopInventory( AutomationWatchValue& outValue )
@@ -50,7 +64,7 @@ namespace sw
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
-                outValue.setNumber( pScreen->getHeldSlot() );
+                outValue.setNumber( kInventoryScreenWatchesField<HeldIndex>.read( *pScreen ) );
                 return true;
             }
 
@@ -60,7 +74,7 @@ namespace sw
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
-                outValue.setNumber( pScreen->getMenuSlot() );
+                outValue.setNumber( kInventoryScreenWatchesField<MenuIndex>.read( *pScreen ) );
                 return true;
             }
 
@@ -70,10 +84,10 @@ namespace sw
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
-                if ( pScreen->getCommandCount().get() == 0 )
+                if ( kInventoryScreenWatchesField<CommandCount>.read( *pScreen ).get() == 0 )
                     outValue.setText( "none" );
                 else
-                    outValue.setEnum( pScreen->getLastResult() );
+                    outValue.setEnum( kInventoryScreenWatchesField<LastResult>.read( *pScreen ) );
                 return true;
             }
 
@@ -83,7 +97,7 @@ namespace sw
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
-                outValue.setText( pScreen->getFilter().empty() ? "all" : pScreen->getFilter().c_str() );
+                outValue.setText( kInventoryScreenWatchesField<Filter>.read( *pScreen ).empty() ? "all" : kInventoryScreenWatchesField<Filter>.read( *pScreen ).c_str() );
                 return true;
             }
         };

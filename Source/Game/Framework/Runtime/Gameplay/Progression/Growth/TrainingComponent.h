@@ -54,9 +54,6 @@ namespace sw
         /** @brief 기록을 지웁니다(승급 시험 시작 · 연습 다시 하기). */
         FUNCTION( DevCommand = "dummy.reset", Tooltip = "Clear the measured record" )
         bool resetRecord();
-        /** @brief 개발 명령 `dummy.strike <object> <amount>` — 체력 어트리뷰트를 깎아 한 대 때립니다. */
-        FUNCTION( DevCommand = "dummy.strike", Tooltip = "Strike the dummy once for the given damage" )
-        bool strike( float32 amount );
 
         const Record& getRecord() const { return _record; }
         FUNCTION( Watch = "Dummy.Damage", Tooltip = "Total damage of the measured record" )
@@ -163,9 +160,6 @@ namespace sw
         /** @brief 지금 시작할 수 있는지만 봅니다. 시작하지도 값을 치르지도 않습니다(화면이 줄을 켜고 끄는 데 씁니다). */
         [[nodiscard]] TrainingResult evaluateStart( const hashed_string& drillID );
         [[nodiscard]] TrainingResult start( const hashed_string& drillID );
-        /** @brief 개발 명령 `train.away <object> <seconds>` — 게임을 끈 시간을 흉내 냅니다. */
-        FUNCTION( DevCommand = "train.away", Tooltip = "Advance training as if the game had been closed for the given seconds" )
-        bool simulateAway( float32 seconds );
         /** @brief 대련 상대가 때렸습니다. 타수를 세고 체력을 깎습니다(1 아래로는 깎지 않습니다). 대련 중이 아니면 false 입니다. */
         bool receiveSparHit( float32 damage );
         /** @brief 지금 과정의 표적(대련 상대)이 @p objectName 인지 봅니다. */
@@ -180,9 +174,6 @@ namespace sw
         /** @brief 하던 과정을 그만둡니다. 낸 비용은 돌려받지 않습니다. */
         FUNCTION( DevCommand = "train.cancel", Tooltip = "Cancel the current drill" )
         bool cancel();
-        /** @brief 개발 명령 `train.start <object> <drill>` — 시작했으면 true. */
-        FUNCTION( DevCommand = "train.start", Tooltip = "Start a training drill" )
-        bool startByName( const hashed_string& drillID ) { return start( drillID ) == TrainingResult::Started; }
 
         FUNCTION( Watch = "Training.Busy", Tooltip = "Whether a drill is in progress" )
         bool isTraining() const { return _drill.empty() == false; }
@@ -190,12 +181,6 @@ namespace sw
         int32 getFatigue() const { return static_cast<int32>( _fatigue ); }
         FUNCTION( Watch = "Training.Rank", Tooltip = "Training rank" )
         int32 getRank() const { return _rank; }
-        FUNCTION( Watch = "Training.Completed", Tooltip = "Drills finished, including failed trials" )
-        int32 getCompletedCount() const { return _completedCount; }
-        FUNCTION( Watch = "Training.Passed", Tooltip = "Whether the last finished drill was rewarded" )
-        bool isLastPassed() const { return _bLastPassed == SW_TRUE; }
-        FUNCTION( Watch = "Training.HitsTaken", Tooltip = "Sparring hits taken during the current or last drill" )
-        int32 getSparHits() const { return _sparHits; }
         FUNCTION( Watch = "Training.OfflineCompleted", Tooltip = "Drills finished while the game was closed, at the last restore" )
         int32 getOfflineCompletedCount() const { return _offlineCompletedCount; }
 

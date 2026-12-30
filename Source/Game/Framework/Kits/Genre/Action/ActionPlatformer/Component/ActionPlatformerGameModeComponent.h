@@ -170,70 +170,20 @@ namespace sw
         /** @brief 열린 판의 진행입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
         const ActionStageRun& getRun() const { return requireRun(); }
         /** @brief 씬이 놓은 비밀 자리입니다(스테이지 정의의 비밀 순서). */
-        const vector<float2>& getSecretPositions() const { return _listSecretPosition; }
-        float32               getGoalX() const { return _goalX; }
-        float2                getPlayerPosition() const { return _body.getPosition(); }
-        /** @brief 아래 감시 값 다섯은 판이 열리기 전이면 빈 값입니다(진행이 아직 없다). */
-        FUNCTION( Watch = "ActionPlatformer.State", Tooltip = "ActionStageState name of the action platformer run" )
-        optional<ActionStageState> findRunState() const { return _run.transform( &ActionStageRun::getState ); }
-        FUNCTION( Watch = "ActionPlatformer.Checkpoint", Tooltip = "Last checkpoint index passed (-1 = the stage start)" )
-        optional<int32> findCheckpointIndex() const { return _run.transform( &ActionStageRun::getCheckpointIndex ); }
-        FUNCTION( Watch = "ActionPlatformer.Secrets", Tooltip = "Secrets picked up (committed and carried)" )
-        optional<int32> findSecretCount() const
-        {
-            return _run.transform( []( const ActionStageRun& run )
-            { return run.getSecretCommittedCount() + run.getSecretPendingCount(); } );
-        }
-        FUNCTION( Watch = "ActionPlatformer.Lives", Tooltip = "Lives left" )
-        optional<int32> findLives() const { return _run.transform( &ActionStageRun::getLives ); }
-        FUNCTION( Watch = "ActionPlatformer.Score", Tooltip = "Run score 0..100 (time, hits, secrets)" )
-        optional<float32> findScore() const
-        {
-            return _run.transform( []( const ActionStageRun& run )
-            { return run.computeResult()._score; } );
-        }
-        FUNCTION( Watch = "ActionPlatformer.PlayerX", Tooltip = "Player body world X" )
-        float32 getPlayerX() const { return _body.getPosition()._x; }
-        FUNCTION( Watch = "ActionPlatformer.PlayerY", Tooltip = "Player body world Y" )
-        float32 getPlayerY() const { return _body.getPosition()._y; }
-        FUNCTION( Watch = "ActionPlatformer.RespawnPhase", Tooltip = "RespawnPhase name of the respawn flow" )
-        RespawnPhase getRespawnPhase() const { return _respawn.getPhase(); }
-        int32        getRespawnCount() const { return _respawnCount; }
-        /** @brief 마지막 부활의 정책입니다. 아직 부활하지 않았으면 값이 없다. */
-        FUNCTION( Watch = "ActionPlatformer.LastRespawnPolicy", Tooltip = "RespawnPolicyType name of the last respawn (no value before the first one)" )
-        optional<RespawnPolicyType> findLastRespawnPolicy() const { return _lastRespawnPolicy; }
-        FUNCTION( Watch = "ActionPlatformer.InPlaceUses", Tooltip = "Respawns used by the in-place policy" )
-        int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyType::InPlace ); }
-        FUNCTION( Watch = "ActionPlatformer.MoveMode", Tooltip = "ActionMoveMode name of the body (Normal, Glide, Grapple, Drill)" )
-        ActionMoveMode getMoveMode() const { return _body.getMode(); }
-        FUNCTION( Watch = "ActionPlatformer.Hooked", Tooltip = "ActionGrapplingHookTarget name of what the chain holds (None, Enemy, Shot)" )
-        ActionGrapplingHookTarget  getHookTarget() const { return _hook.getTarget(); }
+        const vector<float2>&      getSecretPositions() const { return _listSecretPosition; }
+        float32                    getGoalX() const { return _goalX; }
+        float2                     getPlayerPosition() const { return _body.getPosition(); }
+        int32                      getRespawnCount() const { return _respawnCount; }
         const ActionGrapplingHook& getHook() const { return _hook; }
         /** @brief 방 갈림길을 도는 판(`Rogue` 를 적은 판)이면 true 입니다. */
         bool                  isRogue() const { return _rogueID.empty() == false; }
         const ActionRogueRun& getRogue() const { return _rogue.getRun(); }
-        /** @brief 갈림길 판의 저장한 계정 진행을 지우고 준비 단계로 엽니다. */
-        FUNCTION( DevCommand = "actionplatformer.reset_rogue", Tooltip = "Forget permanent upgrades and gold of the rogue run" )
-        void resetRogueProgress();
-        /** @brief 지금 곳의 적을 모두 쓰러뜨립니다. 방의 모습을 씨앗이 정하는 판을 시나리오가 지나갈 때 쓴다. 진행 중이 아니면 아무것도 하지 않습니다. */
-        FUNCTION( DevCommand = "actionplatformer.clear_room", Tooltip = "Defeat every enemy of the current room" )
-        void defeatEnemies();
         /** @brief 보고 있는 컷신입니다. 없으면 nullptr 입니다. */
         const ActionCutsceneDef* findCutscene() const;
         FUNCTION( Watch = "ActionPlatformer.Cutscene", Tooltip = "Panel index of the cutscene on screen (no value = none)" )
         optional<int32> findCutscenePanel() const;
         /** @brief 갈림길 판의 지금 선택지 글입니다(칸 순서). 갈림길 판이 아니면 비웁니다. */
         void describeRogueChoices( vector<string>& outListText ) const;
-        FUNCTION( Watch = "ActionPlatformer.RoguePhase", Tooltip = "ActionRoguePhase name of the rogue run" )
-        ActionRoguePhase getRoguePhase() const { return _rogue.getRun().getPhase(); }
-        FUNCTION( Watch = "ActionPlatformer.Gold", Tooltip = "Gold of the rogue run (kept across runs)" )
-        int32 getRogueGold() const { return _rogue.getRun().getGold(); }
-        FUNCTION( Watch = "ActionPlatformer.Health", Tooltip = "Health of the rogue run" )
-        int32 getRogueHealth() const { return _rogue.getRun().getHealth(); }
-        FUNCTION( Watch = "ActionPlatformer.Mana", Tooltip = "Spell mana of the rogue run" )
-        int32 getRogueMana() const { return _rogue.getRun().getMana(); }
-        FUNCTION( Watch = "ActionPlatformer.Satiety", Tooltip = "How full the player of the rogue run is" )
-        int32 getSatiety() const { return _rogue.getRun().getSatiety(); }
         FUNCTION( Watch = "ActionPlatformer.Foods", Tooltip = "Foods in the bag of the rogue run" )
         int32 getFoodCount() const { return static_cast<int32>( _rogue.getRun().getFoods().size() ); }
         /** @brief 체력 · 마나 · 배부름을 최대에 견준 비율(0..1)입니다. 갈림길 판이 아니면 0 입니다(HUD 막대). */
@@ -246,47 +196,16 @@ namespace sw
         hashed_string getWornMaskID() const { return _rogue.getRun().getMasks().empty() ? hashed_string{} : _rogue.getRun().getMasks().front()._id; }
         /** @brief 든 가면 @p slot(0 은 쓴 것, 1 은 남는 것)의 랭크입니다(1 부터, 가면을 버리면 남은 가면이 오른다). 그 칸에 가면이 없으면 빈 값입니다. */
         optional<int32> findMaskRank( int32 slot ) const;
-        FUNCTION( Watch = "ActionPlatformer.MaskRank", Tooltip = "Rank of the mask worn now (no value = no mask)" )
-        optional<int32> findWornMaskRank() const { return findMaskRank( 0 ); }
-        FUNCTION( Watch = "ActionPlatformer.SpareMaskRank", Tooltip = "Rank of the spare mask (no value = no spare mask)" )
-        optional<int32> findSpareMaskRank() const { return findMaskRank( 1 ); }
-        /** @brief 가면을 다시 바꿔 쓸 수 있기까지 남은 프레임 수입니다(콤보 전환의 쿨다운). 싸움이 없는 판이면 빈 값입니다. */
-        FUNCTION( Watch = "ActionPlatformer.SwapWait", Tooltip = "Frames until the masks (or the two combos) can be swapped again" )
-        optional<int32> findSwapWaitFrames() const { return _combat.transform( &ActionPlatformerCombatSimulation::getSwitchCooldownFrames ); }
         /** @brief 든 가면 @p slot(0 은 쓴 것, 1 은 남는 것)의 이름입니다. 없으면 빈 글입니다. */
         string_view findMaskName( int32 slot ) const;
         /** @brief 가면을 다시 바꿔 쓸 수 있기까지 찬 비율(0..1, 1 이면 바로 바꾼다)입니다(HUD 막대). */
         float32 computeSwapReadyRatio() const;
         FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
         int32 getCurseCount() const { return static_cast<int32>( _rogue.getRun().getBuild()._listCurse.size() ); }
-        FUNCTION( Watch = "ActionPlatformer.Chapter", Tooltip = "Chapter index of the rogue run (0 = the first map)" )
-        int32 getRogueChapter() const { return _rogue.getRun().getChapterIndex(); }
-        FUNCTION( Watch = "ActionPlatformer.TagBonuses", Tooltip = "Tag count bonuses the boons of this run reached" )
-        int32 countTagBonuses() const;
-        FUNCTION( Watch = "ActionPlatformer.Upgrades", Tooltip = "Permanent upgrades owned" )
-        int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getRun().getPermanent()._listRank.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Facilities", Tooltip = "NPCs rescued in the rogue run (each opens its facility before a run)" )
         int32 getFacilityCount() const { return static_cast<int32>( _rogue.getRun().getRescued().size() ); }
-        /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
-        FUNCTION( Watch = "ActionPlatformer.ShotInReach", Tooltip = "1 while the chain could catch an enemy shot" )
-        int32 getShotInReach() const { return findShotInReach().has_value() ? 1 : 0; }
-        /** @brief 아래 감시 값 둘은 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "ActionPlatformer.Hits", Tooltip = "Hits the player took (they cost grade points)" )
-        optional<int32> findHitCount() const
-        {
-            return _run.transform( []( const ActionStageRun& run )
-            { return run.computeResult()._hitCount; } );
-        }
         FUNCTION( Watch = "ActionPlatformer.EnemiesAlive", Tooltip = "Enemies still standing" )
         optional<int32> findEnemiesAlive() const;
-        /** @brief 지금 든 콤보의 자리입니다(0 은 `Combo`, 1 은 `Switch Combo`). 싸움이 없는 판이면 빈 값입니다. */
-        FUNCTION( Watch = "ActionPlatformer.ComboSlot", Tooltip = "0 = the Combo weapon, 1 = the Switch Combo weapon" )
-        optional<int32> findComboSlot() const
-        {
-            if ( _combat.has_value() == false )
-                return nullopt;
-            return _combat->getComboID() == _switchComboID ? 1 : 0;
-        }
         /** @brief 플레이어가 눈앞을 향한 방향입니다(−1 · 1). */
         int32 getPlayerFacing() const { return _playerFacing; }
         /** @brief 겨눈 방향(길이 1)입니다. 조준 입력이 없으면 바라보는 쪽입니다. */
@@ -307,7 +226,7 @@ namespace sw
          * @brief 갈림길 판의 진행(`ActionRogueRun`)과 그 판이 쓰는 강화 표입니다. 진행의 규칙은 늘 이 판의 강화 표와 함께만 부르고, 판을 넘는 계정 진행의 읽기 · 쓰기도 여기서만 한다.
          * @details 상태 바이트는 진행만 싣는다(강화 표는 씬 데이터에서 다시 받는다).
          */
-        class RogueSession final
+        class SW_KIT_API RogueSession final
         {
         public:
             RogueSession();
@@ -398,6 +317,7 @@ namespace sw
         /** @brief 살아 있는 적(@p pExclude 는 뺀다)의 자리와 `_listEnemy` 번호를 담습니다. */
         void gatherAliveEnemies( const Enemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const;
         /** @brief 눈앞에 걸 수 있는 가장 가까운 적 탄입니다. */
+        FUNCTION( TestCallable )
         [[nodiscard]] optional<ProjectileState> findShotInReach() const;
         /** @brief 쥔 것을 눈앞 쪽으로 던집니다. */
         void throwHooked();
@@ -408,6 +328,7 @@ namespace sw
         void stepMelee();
         void stepEnemies();
         /** @brief 적 하나가 @p damage 만큼 맞습니다. 쓰러지면 로그를 남깁니다. */
+        FUNCTION( TestCallable )
         void hurtEnemy( Enemy& enemy, int32 damage = 1 );
         /** @brief 플레이어가 한 대 맞습니다(점수의 피격 감점, 목숨은 그대로). */
         void hurtPlayer();

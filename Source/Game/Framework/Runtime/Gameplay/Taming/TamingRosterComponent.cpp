@@ -30,13 +30,6 @@ namespace sw
         return pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
-    bool TamingRosterComponent::storeByName( const hashed_string& creatureName )
-    {
-        GameObjectManager* const pManager  = findMutableManager();
-        GameObject* const        pCreature = pManager != nullptr ? pManager->findGameObjectByName( creatureName ) : nullptr;
-        return pCreature != nullptr && store( *pCreature );
-    }
-
     bool TamingRosterComponent::store( GameObject& creature )
     {
         GameObjectManager* const      pManager  = findMutableManager();

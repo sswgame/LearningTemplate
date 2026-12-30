@@ -45,6 +45,15 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CharacterEquipmentComponentTestAccess @brief `CharacterEquipmentComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct CharacterEquipmentComponentTestAccess
+    {
+        static constexpr const utf8* kBagField = "_bag";
+
+        static int32 countUsedBagSlots( const CharacterEquipmentComponent& self )
+        { return test::ReflectedFieldRead::readReference<optional<Inventory>>( self, kBagField ).has_value() ? test::ReflectedFieldRead::readReference<optional<Inventory>>( self, kBagField )->getSlotCount() - test::ReflectedFieldRead::readReference<optional<Inventory>>( self, kBagField )->countEmptySlots() : 0; }
+    };
+
     /** @struct HubClientLinkTestAccess @brief `HubClientLink` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HubClientLinkTestAccess
     {
@@ -739,10 +748,10 @@ SW_TEST_CASE( HubNetSessionTest, BagStateAndResultsReachOnlyTheOwner )
 
     // 보낸 명령은 여기 가방을 바꾸지 않는다. 답이 와야 바뀐다.
     SW_EXPECT_FALSE( ownBag.splitItem( 0, 1 ).has_value() );
-    SW_EXPECT_EQUAL( 1, ownBag.countUsedBagSlots() );
+    SW_EXPECT_EQUAL( 1, CharacterEquipmentComponentTestAccess::countUsedBagSlots( ownBag ) );
     fixture.run( fixture._server, 0.2f );
-    SW_EXPECT_EQUAL( 2, serverBag.countUsedBagSlots() );
-    SW_EXPECT_EQUAL( 2, ownBag.countUsedBagSlots() );
+    SW_EXPECT_EQUAL( 2, CharacterEquipmentComponentTestAccess::countUsedBagSlots( serverBag ) );
+    SW_EXPECT_EQUAL( 2, CharacterEquipmentComponentTestAccess::countUsedBagSlots( ownBag ) );
     SW_EXPECT_EQUAL( 1u, ownBag.getLastReport()._count );
     SW_EXPECT_TRUE( ownBag.getLastReport()._result == InventoryCommandResult::Ok );
 
@@ -763,7 +772,7 @@ SW_TEST_CASE( HubNetSessionTest, BagStateAndResultsReachOnlyTheOwner )
     SW_EXPECT_TRUE( serverBag.getLastReport()._result == InventoryCommandResult::Ok );
     SW_EXPECT_TRUE( ownBag.getLastReport()._result == InventoryCommandResult::Refused );
 
-    SW_EXPECT_EQUAL( 0, otherBag.countUsedBagSlots() );
+    SW_EXPECT_EQUAL( 0, CharacterEquipmentComponentTestAccess::countUsedBagSlots( otherBag ) );
     SW_EXPECT_EQUAL( 0u, otherBag.getLastReport()._count );
 
     // 링크가 내려가면 가방은 다시 이 프로세스의 것이다.

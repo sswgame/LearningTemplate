@@ -8,9 +8,28 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestActionPlatformerGameMode )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ActionPlatformerGameModeComponentTestAccess @brief `ActionPlatformerGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct ActionPlatformerGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kRunField = "_run";
+        static constexpr const utf8* kBodyField = "_body";
+
+        static optional<int32> findHitCount( const ActionPlatformerGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<ActionStageRun>>( self, kRunField ).transform( []( const ActionStageRun& run )
+            { return run.computeResult()._hitCount; } );
+        }
+        static ActionMoveMode getMoveMode( const ActionPlatformerGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<ActionPlatformerMotor>( self, kBodyField ).getMode(); }
+    };
+} // namespace
 
 /** @brief [ActionPlatformerGameModeTest] 스테이지가 열리기 전에는 입력 명령도 죽이기 명령도 거절한다 — 클라이언트 · 개발 명령이 먼저 와도 진행을 바꾸지 않는다 */
 SW_TEST_CASE( ActionPlatformerGameModeTest, CommandsBeforeTheStageOpensAreRefused )
@@ -34,11 +53,11 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, CombatWatchesAreEmptyBeforeTheStageO
     GameObjectManager                  manager;
     ActionPlatformerGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<ActionPlatformerGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_EXPECT_FALSE( pGameMode->findHitCount().has_value() );
+    SW_EXPECT_FALSE( ActionPlatformerGameModeComponentTestAccess::findHitCount( *pGameMode ).has_value() );
     SW_EXPECT_FALSE( pGameMode->findEnemiesAlive().has_value() );
     SW_EXPECT_TRUE( pGameMode->findCombat() == nullptr );
     SW_EXPECT_TRUE( pGameMode->getEnemies().empty() );
-    SW_EXPECT_TRUE( pGameMode->getMoveMode() == ActionMoveMode::Normal );
+    SW_EXPECT_TRUE( ActionPlatformerGameModeComponentTestAccess::getMoveMode( *pGameMode ) == ActionMoveMode::Normal );
 }
 
 /** @brief [ActionPlatformerGameModeTest] 걸음이 쓰기 전에 다음 프레임의 명령이 덮어도 대시 누름은 남고 한 번만 꺼내지며, 누름 비우기는 이동 · 든 상태를 두고 누름만 버린다 */

@@ -85,8 +85,8 @@ SW_TEST_CASE( ActionCombatDirectorInputTest, RecordedDirectorInputReplaysTheSame
         ControlIntent       idleAnswered;
         idleWorld.step( GameModeInput( idle, idleAnswered, nullptr, idleWorld._manager, 0 ) );
     }
-    SW_EXPECT_TRUE( recordedWorld._pDirector->getPlayerX() > 0.0f );
-    SW_EXPECT_EQUAL( recordedWorld._pDirector->getPlayerX(), replayedWorld._pDirector->getPlayerX() );
+    SW_EXPECT_TRUE( recordedWorld._pDirector->getPlayerPosition()._x > 0.0f );
+    SW_EXPECT_EQUAL( recordedWorld._pDirector->getPlayerPosition()._x, replayedWorld._pDirector->getPlayerPosition()._x );
     SW_EXPECT_EQUAL( ControlSystem::computeStateHash( recordedWorld._manager ), ControlSystem::computeStateHash( replayedWorld._manager ) );
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
 }

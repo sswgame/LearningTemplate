@@ -74,11 +74,6 @@ namespace sw
         /** @brief 메시에 색을 겁니다. 머티리얼이 아직 없으면 아무것도 하지 않습니다. */
         void applyColor();
 
-        FUNCTION( Watch = "Paint.Red", Tooltip = "Red of the paint color on target" )
-        float32 getRed() const { return getColor()._x; }
-        FUNCTION( Watch = "Paint.Strokes", Tooltip = "Brush strokes painted on target" )
-        int32 getStrokeCount() const { return static_cast<int32>( _listStroke.size() ); }
-
     private:
         void releaseCanvas();
 

@@ -14,8 +14,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
-
 namespace sw
 {
     namespace
@@ -123,20 +121,5 @@ namespace sw
             return handle.isValid() && pAbility->canActivateAbility( handle ) == AbilityActivationResult::Activated;
         }
         return false;
-    }
-
-    string QuickSlotComponent::describeSlot( int32 local ) const
-    {
-        const QuickSlotEntry entry = _bar.getEntry( _bar.toSlotIndex( local ) );
-        if ( entry.isEmpty() )
-            return string( "(empty)" );
-        StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "%#:%#", EnumNameCache::getEnumName( entry._type ), entry._entryID.c_str() );
-        return builder.toString();
-    }
-
-    string QuickSlotComponent::describeLastResult() const
-    {
-        return string( EnumNameCache::getEnumName( _lastResult ) );
     }
 } // namespace sw

@@ -59,8 +59,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kPlayer   = 0;
-        static constexpr int32 kOpponent = 1;
+        static constexpr int32 kPlayer        = 0;
+        static constexpr int32 kOpponent      = 1;
+        static constexpr uint8 kLastDirection = 9; ///< 넘패드 방향 표기의 마지막 번호
 
         explicit FightingGameModeComponent( GameObject& owner );
         ~FightingGameModeComponent() override;
@@ -83,20 +84,6 @@ namespace sw
          */
         [[nodiscard]] bool setTraining( bool bTraining );
 
-        // ---- 개발 명령(시나리오 · 연습) ----
-        /** @brief 상대를 @p opponentX(무대 밖이면 벽 앞)에, 플레이어를 그 왼쪽 @p distance 에 세웁니다. 대전 중이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "fighting.place", Tooltip = "Put the opponent at x (clamped to the wall) and the player this far to its left" )
-        bool placeFighters( float32 distance, float32 opponentX );
-        /** @brief @p player 의 체력을 정합니다. 0 이면 다음 걸음에 K.O. 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "fighting.health", Tooltip = "Set the health of a fighter (0 player, 1 opponent)" )
-        bool setHealth( int32 player, int32 health );
-        /**
-         * @brief 상대의 손을 컴퓨터 대신 쥡니다. 넘패드 @p direction 을 계속 쥐고 @p buttons(비트)를 다음 걸음에 한 번 누릅니다. 방향 0 이면 컴퓨터에게 돌려줍니다.
-         * @details 상대는 왼쪽을 본다. 5 는 서서 막기, 1 은 막지 않고 제자리에 앉기다(뒤가 아닌 아래라 가드가 없다).
-         */
-        [[nodiscard]] FUNCTION( DevCommand = "fighting.dummy", Tooltip = "Hold a numpad direction on the opponent and press these button bits once (direction 0 gives it back to the computer)" )
-        bool holdOpponent( int32 direction, int32 buttons );
-
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 대전이 끝나지 않아 입력 명령을 받으면 true 입니다. */
         bool isAcceptingInput() const override;
@@ -108,113 +95,20 @@ namespace sw
         const utf8* findChoiceName( const hashed_string& id ) const;
         /** @brief 이 디렉터의 사람이 맡은 쪽입니다. `settle` 이 대전 끝 알림의 승자를 이김 · 짐으로 옮기는 기준입니다. */
         virtual int32 getLocalPlayer() const { return kPlayer; }
-        FUNCTION( Watch = "Fighting.Drafting", Tooltip = "1 while the stage is voted, the fighters are banned and picked or the styles are chosen" )
-        int32 getDrafting() const { return _setup.isActive() ? 1 : 0; }
-        FUNCTION( Watch = "Fighting.StageVoting", Tooltip = "1 while the stage is banned and voted" )
-        int32 getStageVoting() const { return _setup.isStagePhase() ? 1 : 0; }
-        FUNCTION( Watch = "Fighting.StageHalfSize", Tooltip = "Half size of the stage of the open match" )
-        optional<float32> findStageHalfSize() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getSettings()._stageHalfSize; } );
-        }
-        FUNCTION( Watch = "Fighting.DraftBans", Tooltip = "Choices banned in the open draft" )
-        int32 getDraftBanCount() const { return _setup.isActive() ? static_cast<int32>( _setup.findDraft()->getBans().size() ) : 0; }
         FUNCTION( Watch = "Fighting.Training", Tooltip = "1 while the match is a training match" )
         int32 getTraining() const { return _setup.isTraining() ? 1 : 0; }
-        FUNCTION( Watch = "Fighting.PlayerHeight", Tooltip = "Height of the player fighter above the floor in metres" )
-        optional<float32> findPlayerHeight() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kPlayer )._y; } );
-        }
-        FUNCTION( Watch = "Fighting.PlayerProjectile", Tooltip = "Frames left of the projectile the player fighter fired (0 while none flies)" )
-        optional<int32> findPlayerProjectile() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kPlayer )._projectile._framesLeft; } );
-        }
         /** @brief 캐릭터의 절대 자리입니다(무대 중심이 원점, y 는 점프 · 저글 높이). */
         AbsolutePosition getFighterPosition( int32 player ) const;
         /** @brief 캐릭터의 체력 비율(0..1)입니다. 판이 열리지 않았으면 0 입니다. */
         float32 computeHealthRatio( int32 player ) const;
         /** @brief 캐릭터의 파워 게이지 비율(0..1)입니다. 게이지가 없는 대전이면 0 입니다. */
         float32 computeMeterRatio( int32 player ) const;
-        FUNCTION( Watch = "Fighting.PlayerMeter", Tooltip = "Power meter of the player fighter" )
-        optional<int32> findPlayerMeter() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kPlayer )._meter; } );
-        }
         /** @brief 라운드의 남은 시간(초)입니다. */
         float32 computeSecondsRemaining() const;
-        /** @brief 대전이 열리지 않았으면 비어 있는 감시 값입니다. */
-        FUNCTION( Watch = "Fighting.OpponentHealth", Tooltip = "Health of the opponent fighter" )
-        optional<int32> findOpponentHealth() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kOpponent )._health; } );
-        }
-        int32 getPlayerRounds() const { return requireMatch().getRoundWins( kPlayer ); }
-        int32 getOpponentRounds() const { return requireMatch().getRoundWins( kOpponent ); }
-        FUNCTION( Watch = "Fighting.Round", Tooltip = "Fighting round number (1 = first)" )
-        optional<int32> findRound() const { return _match.transform( &FightingMatch::getRound ); }
+        int32   getPlayerRounds() const { return requireMatch().getRoundWins( kPlayer ); }
+        int32   getOpponentRounds() const { return requireMatch().getRoundWins( kOpponent ); }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
         int32 getMatchWinner() const { return requireMatch().getMatchWinner(); }
-        FUNCTION( Watch = "Fighting.PlayerWeapon", Tooltip = "Combo id of the weapon the player fighter holds (no value for a fighter without weapons)" )
-        optional<hashed_string> findPlayerWeapon() const
-        {
-            if ( _match.has_value() == false )
-                return nullopt;
-            const FighterInstance& fighter = _match->getFighter( kPlayer );
-            if ( fighter._pDef == nullptr || fighter._pDef->_listWeapon.empty() )
-                return nullopt;
-            return fighter._pDef->_listWeapon[static_cast<size_t>( fighter._weaponIndex )]._id;
-        }
-        FUNCTION( Watch = "Fighting.Distance", Tooltip = "Ground distance between the two fighters in metres" )
-        optional<float32> findDistance() const { return _match.transform( &FightingMatch::computeDistance ); }
-        FUNCTION( Watch = "Fighting.PlayerState", Tooltip = "FighterState name of the player fighter" )
-        optional<FighterState> findPlayerState() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kPlayer )._state; } );
-        }
-        FUNCTION( Watch = "Fighting.OpponentState", Tooltip = "FighterState name of the opponent fighter" )
-        optional<FighterState> findOpponentState() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kOpponent )._state; } );
-        }
-        FUNCTION( Watch = "Fighting.PlayerHealth", Tooltip = "Health of the player fighter" )
-        optional<int32> findPlayerHealth() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kPlayer )._health; } );
-        }
-        FUNCTION( Watch = "Fighting.PlayerRage", Tooltip = "1 while the player fighter is in rage" )
-        optional<int32> findPlayerRage() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return static_cast<int32>( match.getFighter( kPlayer )._bRage ); } );
-        }
-        FUNCTION( Watch = "Fighting.PlayerHeat", Tooltip = "Frames of heat left on the player fighter" )
-        optional<int32> findPlayerHeat() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kPlayer )._heatFrames; } );
-        }
-        FUNCTION( Watch = "Fighting.ComboHits", Tooltip = "Hits of the running combo on the opponent fighter" )
-        optional<int32> findComboHits() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getFighter( kOpponent )._comboHits; } );
-        }
-        FUNCTION( Watch = "Fighting.PlayerRounds", Tooltip = "Rounds the player has won" )
-        optional<int32> findPlayerRounds() const
-        {
-            return _match.transform( []( const FightingMatch& match )
-            { return match.getRoundWins( kPlayer ); } );
-        }
 
     protected:
         [[nodiscard]] bool startGame() override;

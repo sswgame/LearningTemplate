@@ -6,7 +6,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -38,9 +37,6 @@ namespace sw
         bool claimAchievementReward( const hashed_string& achievementID );
         /** @brief 이 업적의 보상을 받았으면 true 입니다. */
         bool hasClaimedReward( const hashed_string& achievementID ) const;
-
-        FUNCTION( Watch = "AchievementReward.ClaimedCount", Tooltip = "How many achievement rewards the target has claimed" )
-        int32 getClaimedCount() const { return static_cast<int32>( _listClaimed.size() ); }
 
         SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 

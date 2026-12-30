@@ -119,11 +119,6 @@ namespace sw
         return pRecipe != nullptr ? pRecipe->_station : hashed_string{};
     }
 
-    int32 RestaurantGameModeComponent::getFirstStationCount() const
-    {
-        return _simulation.has_value() ? _simulation->countStations( findDishStation( 0 ) ) : 0;
-    }
-
     bool RestaurantGameModeComponent::submitAddStation( int32 dishIndex )
     {
         const hashed_string station = findDishStation( dishIndex );
@@ -137,13 +132,6 @@ namespace sw
         getSoundQueue().queueEvent( _stationSound );
         SW_LOG_INFO_ID( "Restaurant.StationAdded", "[Restaurant] %# '%#' stations, %# gold left", simulation.countStations( station ), station.c_str(), getGold() );
         return true;
-    }
-
-    int32 RestaurantGameModeComponent::getFirstMenuPrice() const
-    {
-        if ( isStarted() == false || _pCatalog->getDishes().empty() )
-            return 0;
-        return static_cast<int32>( requireSimulation().getMenuPrice( _pCatalog->getDishes().front()._id ) );
     }
 
     bool RestaurantGameModeComponent::submitBuy( int32 ingredientIndex )
@@ -252,34 +240,6 @@ namespace sw
         _supplyDay = _day;
         SW_LOG_INFO_ID( "Restaurant.Supplied", "[Restaurant] the supply gave %# '%#'", addedCount, pIngredient->c_str() );
         return true;
-    }
-
-    int32 RestaurantGameModeComponent::getFirstDishOnMenu() const
-    {
-        if ( isStarted() == false || _pCatalog->getDishes().empty() )
-            return 0;
-        return requireSimulation().isDishOnMenu( _pCatalog->getDishes().front()._id ) ? 1 : 0;
-    }
-
-    optional<int32> RestaurantGameModeComponent::findStaffCount() const
-    {
-        if ( _simulation.has_value() == false )
-            return nullopt;
-        return _simulation->countHiredStaff( StaffRole::Cook ) + _simulation->countHiredStaff( StaffRole::Server ) + _simulation->countHiredStaff( StaffRole::Cashier );
-    }
-
-    optional<int32> RestaurantGameModeComponent::findFirstBuyPrice() const
-    {
-        if ( isStarted() == false )
-            return nullopt;
-        return _simulation->getMarket().computeBuyPrice( _shop, _listIngredient.front().key() ); // 열린 판은 재료가 하나 이상이다
-    }
-
-    optional<int32> RestaurantGameModeComponent::findFirstEarliestExpiry() const
-    {
-        if ( isStarted() == false )
-            return nullopt;
-        return _simulation->getStock().findEarliestExpiry( _listIngredient.front().key() );
     }
 
     bool RestaurantGameModeComponent::submitNextDay()

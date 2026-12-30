@@ -180,26 +180,8 @@ namespace sw
 
         FUNCTION( Watch = "Shooter.AdsBlend", Tooltip = "0 hip fire, 1 fully aiming down sights" )
         float32 getAdsBlend() const { return _handling.getAimBlend(); }
-        FUNCTION( Watch = "Shooter.Breath", Tooltip = "Breath left for holding the sights steady (0..1)" )
-        float32 getBreath() const { return _handling.getBreath(); }
-        FUNCTION( Watch = "Shooter.Reloading", Tooltip = "1 while the held weapon is reloading" )
-        int32 getReloadingFlag() const { return getCurrentWeapon().isReloading() ? 1 : 0; }
-        FUNCTION( Watch = "Shooter.ZeroDistance", Tooltip = "Zeroed distance of the current weapon in meters (0 = no zeroing)" )
-        float32 getZeroDistance() const { return getCurrentWeapon().getZeroDistance(); }
-        FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
-        uint32 getFlyingCount() const { return static_cast<uint32>( _bullets.getProjectiles().size() ); }
-        FUNCTION( Watch = "Shooter.ThrowCount", Tooltip = "Throwables left of the selected type" )
-        int32 getThrowCount() const { return _arrThrowCount[_throwType]; }
         FUNCTION( Watch = "Shooter.Flashlight", Tooltip = "1 while the flashlight is out instead of the weapon" )
         bool isFlashlightOut() const { return _bFlashlight == SW_TRUE; }
-        FUNCTION( Watch = "Shooter.InCover", Tooltip = "1 while the player is snapped to cover" )
-        bool isInCover() const { return _bInCover == SW_TRUE; }
-        FUNCTION( Watch = "Shooter.ThrownObjects", Tooltip = "Flash and smoke prefabs spawned this round" )
-        int32 getThrownObjectCount() const { return static_cast<int32>( _listThrownObject.size() ); }
-        FUNCTION( Watch = "Shooter.Lean", Tooltip = "Lean of the first shooter player (-1 left, 1 right)" )
-        float32 getLeanBlend() const { return _handling.getLeanBlend(); }
-        FUNCTION( Watch = "Shooter.HeartRate", Tooltip = "Heart rate of the first shooter player (beats per minute)" )
-        float32 getHeartRate() const { return _handling.getHeartRate(); }
 
         // ---- 디렉터, 몸, 조종자가 읽는 것(이 컴포넌트가 쓰지 않는 그룹) ----
         /** @brief 눈 자리입니다(씬 자리 — 카메라와 물리 질의가 그대로 쓴다). */
@@ -213,11 +195,6 @@ namespace sw
         FUNCTION( Watch = "Shooter.PlayerAlive", Tooltip = "1 while the first shooter player is alive" )
         bool               isAlive() const { return _healthStateMachine.isAlive(); }
         const WeaponState& getCurrentWeapon() const { return _arrWeapon[_weaponIndex]; }
-        FUNCTION( Watch = "Shooter.ReserveAmmo", Tooltip = "Reserve ammo of the first shooter player's weapon" )
-        int32 getReserveAmmo() const { return getCurrentWeapon().getReserveAmmo(); }
-        /** @brief 지금 무기에 장전한 탄의 한 알 피해입니다(무기 · 탄 · 수정자 조합의 결과). */
-        FUNCTION( Watch = "Shooter.ShotDamage", Tooltip = "Damage of one pellet of the projectile loaded in the first shooter player's weapon" )
-        float32 getShotDamage() const { return getCurrentWeapon().getShot()._damage; }
         /** @brief 무기 슬롯 @p weaponIndex(0 소총, 1 산탄총, 2 권총)의 무기입니다. */
         const WeaponState& getWeapon( int32 weaponIndex ) const { return _arrWeapon[weaponIndex]; }
         int32              getWeaponIndex() const { return _weaponIndex; }
@@ -232,9 +209,6 @@ namespace sw
         float3 getMoveVelocity() const;
         FUNCTION( Watch = "Shooter.OnGround", Tooltip = "1 while the first shooter player stands on the ground" )
         bool isOnGround() const;
-        /** @brief 지금 무기가 다음 발을 쏠 수 있으면 true 입니다 — 연사 쿨다운 · 재장전이 끝났고 탄창에 탄이 있다. */
-        FUNCTION( Watch = "Shooter.FireReady", Tooltip = "1 while the first shooter player's weapon can fire its next shot (cooldown and reload over, ammo in the magazine)" )
-        bool isFireReady() const { return getCurrentWeapon().isCoolingDown() == false && getCurrentWeapon().isReloading() == false && getCurrentWeapon().getMagazineAmmo() > 0; }
         /** @brief 마지막으로 쏜 뒤 지난 시간(s)입니다. */
         float32 getTimeSinceShot() const { return _timeSinceShot; }
         /** @brief 지금 든 총이 반동으로 밀려 있는 정도(0 ~ 1, `computeKickAmount`)입니다. 1인칭 시점 총과 몸의 총 쥔 손이 이만큼 밀립니다. */
@@ -254,9 +228,6 @@ namespace sw
         uint32            getHitCount() const { return _hitCount; }
         /** @brief 쏜 발 가운데 적을 맞힌 몫(0..1)입니다. 근접 적중은 빼고, 쏜 적이 없으면 0 입니다. */
         float64 computeShotAccuracy() const;
-        /** @brief 매치 서버가 알려 준 체력입니다(아직 받지 않았으면 -1). */
-        FUNCTION( Watch = "Shooter.ServerHealth", Tooltip = "Health the match server last reported to the first shooter player (-1 before the first report)" )
-        float32 getServerHealth() const { return _bServerHealth == SW_TRUE ? _serverHealth : -1.0f; }
         /** @brief 매치 서버가 이 사람을 쓰러뜨려 다시 태어나기를 기다리면 true 입니다(클라이언트). 걷지도 쏘지도 않는다. */
         bool isServerDown() const { return _bServerHealth == SW_TRUE && _serverHealth <= 0.0f; }
         /** @brief 이 사람의 처치 수입니다(서버 · 혼자). */

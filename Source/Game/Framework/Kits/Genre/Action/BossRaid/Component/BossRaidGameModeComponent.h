@@ -88,69 +88,10 @@ namespace sw
         /** @brief 끝난 판의 순위 · 최우수 선수 글입니다. 끝나지 않았으면 빈 글입니다. */
         string findResultLine() const;
 
-        FUNCTION( Watch = "BossRaid.Stage", Tooltip = "BossRaidPhase name of the raid" )
-        optional<BossRaidPhase> findStage() const;
-        FUNCTION( Watch = "BossRaid.Row", Tooltip = "Selected row of the preparation screen" )
-        optional<int32> findRow() const;
-        FUNCTION( Watch = "BossRaid.BossHealth", Tooltip = "Boss health ratio, 0 to 1" )
-        optional<float32> findBossHealth() const;
-        FUNCTION( Watch = "BossRaid.Counters", Tooltip = "Successful counters" )
-        optional<int32> findCounterCount() const;
-        FUNCTION( Watch = "BossRaid.Staggers", Tooltip = "Times the stagger gauge broke" )
-        optional<int32> findStaggerCount() const;
-        FUNCTION( Watch = "BossRaid.Gimmicks", Tooltip = "Gimmicks passed" )
-        optional<int32> findGimmickCount() const;
-        FUNCTION( Watch = "BossRaid.PartsBroken", Tooltip = "Broken or severed boss parts" )
-        optional<int32> findBrokenPartCount() const;
-        FUNCTION( Watch = "BossRaid.Enraged", Tooltip = "1 after the enrage time" )
-        optional<int32> findEnraged() const;
-        FUNCTION( Watch = "BossRaid.Rank", Tooltip = "Damage rank of the player, 1 is the highest" )
-        optional<int32> findPlayerRank() const;
-        FUNCTION( Watch = "BossRaid.RemoteMembers", Tooltip = "Party members driven by remote people instead of the ally AI" )
-        optional<int32> findRemoteMemberCount() const;
-        FUNCTION( Watch = "BossRaid.Tripods", Tooltip = "Skill branch nodes picked" )
-        optional<int32> findTripodCount() const;
         FUNCTION( Watch = "BossRaid.Gold", Tooltip = "Gold earned from weekly gate rewards" )
         optional<int32> findGold() const;
         FUNCTION( Watch = "BossRaid.ItemLevel", Tooltip = "Party item level that gates require" )
         optional<int32> findItemLevel() const;
-        FUNCTION( Watch = "BossRaid.Entry", Tooltip = "Whether the selected gate can be entered this week" )
-        optional<BossRaidEntryResult> findEntry() const;
-        FUNCTION( Watch = "BossRaid.Refusals", Tooltip = "Times a gate refused entry" )
-        optional<int32> findRefusalCount() const;
-
-        FUNCTION( DevCommand = "bossraid.reset", Tooltip = "Forget weekly clears, gold and item level" )
-        void resetProgress();
-        /** @brief 고른 관문을 깬 것으로 적습니다(보상 포함). 시나리오 · 확인이 뒤 관문을 바로 열 때 씁니다. */
-        FUNCTION( DevCommand = "bossraid.clear_gate", Tooltip = "Settle the selected gate as cleared this week" )
-        void clearSelectedGate();
-
-        FUNCTION( Watch = "BossRaid.Resurrects", Tooltip = "Party revives left in this raid" )
-        optional<int32> findRevivesLeft() const;
-        FUNCTION( Watch = "BossRaid.Alive", Tooltip = "Living party members" )
-        optional<int32> findAliveCount() const;
-        FUNCTION( Watch = "BossRaid.PlayerHealth", Tooltip = "Player health ratio, 0 to 1" )
-        optional<float32> findPlayerHealth() const;
-        FUNCTION( Watch = "BossRaid.Shield", Tooltip = "Share of damage the active identities keep off the party" )
-        optional<float32> findShield() const;
-        FUNCTION( Watch = "BossRaid.Identity", Tooltip = "Player identity gauge, 0 to 1" )
-        optional<float32> findIdentityFill() const;
-        FUNCTION( Watch = "BossRaid.SummonGauge", Tooltip = "Summon gauge, 0 to 1" )
-        optional<float32> findSummonGauge() const;
-        FUNCTION( Watch = "BossRaid.StaggerGauge", Tooltip = "Boss stagger gauge left, 0 to 1" )
-        optional<float32> findStaggerGauge() const;
-        FUNCTION( Watch = "BossRaid.PartDamage", Tooltip = "Damage piled up on the boss parts" )
-        optional<float32> findPartDamage() const;
-        FUNCTION( Watch = "BossRaid.AttackScale", Tooltip = "First skill damage of the player over its data value (engravings, branches, gems)" )
-        optional<float32> findAttackScale() const;
-        FUNCTION( DevCommand = "bossraid.time", Tooltip = "Set the seconds since the raid began" )
-        [[nodiscard]] bool setRaidTime( float32 seconds );
-        FUNCTION( DevCommand = "bossraid.gimmick", Tooltip = "Cut the boss down to the line of this gimmick id" )
-        [[nodiscard]] bool openGimmick( const hashed_string& gimmickID );
-        FUNCTION( DevCommand = "bossraid.hurt", Tooltip = "Hit a party member: index damage" )
-        [[nodiscard]] bool hurtMember( int32 index, float32 damage );
-        FUNCTION( DevCommand = "bossraid.fill_summon", Tooltip = "Fill the summon gauge" )
-        [[nodiscard]] bool fillSummonGauge();
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -189,7 +130,8 @@ namespace sw
         float2 computeTrackedMemberPosition( int32 index ) const;
         /** @brief 저장한 진행을 읽고 이번 주로 넘깁니다. 진행 파일 이름이 틀렸으면 false 입니다. */
         [[nodiscard]] bool openProgress();
-        void               saveProgress() const;
+        FUNCTION( TestCallable )
+        void saveProgress() const;
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
         void settle( BossRaidPhase before, int32 counterCount, int32 staggerCount );
         /** @brief `serializeGameState` 의 몸통입니다. 쓰기는 `io.isOk()`, 읽기는 읽은 판을 받아들였을 때만 true 입니다(데이터와 맞지 않으면 버리고 그대로 둔다). @p bPreparing 이면 읽은 판에 싸움이 없습니다. */

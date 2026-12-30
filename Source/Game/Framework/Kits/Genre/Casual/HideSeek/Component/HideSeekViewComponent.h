@@ -29,12 +29,8 @@ namespace sw
         explicit HideSeekViewComponent( GameObject& owner );
         ~HideSeekViewComponent() override = default;
 
-        FUNCTION( Watch = "HideSeek.BrushRed", Tooltip = "Red of the color picked by the eyedropper on target" )
-        float32 getBrushRed() const { return _brush._x; }
         FUNCTION( Watch = "HideSeek.Clones", Tooltip = "Standing clones of target" )
         int32 getCloneCount() const { return static_cast<int32>( _listClone.size() ); }
-        /** @brief 0 이면 풀린 자세, 아니면 고정한 자세 번호입니다. */
-        int32 getPose() const { return _pose; }
 
     private:
         friend class HideSeekComponent;

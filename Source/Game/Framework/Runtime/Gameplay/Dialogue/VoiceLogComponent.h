@@ -36,8 +36,6 @@ namespace sw
         /** @brief 녹음과 줄을 냅니다. 게임 스레드, 틱 밖. */
         FUNCTION( DevCommand = "voicelog.play", Tooltip = "Play the voice log" )
         void play();
-        FUNCTION( Watch = "VoiceLog.PlayCount", Tooltip = "How many times the target log was played" )
-        uint32 getPlayCount() const { return _playCount; }
 
     private:
         void handleUsed( const GameObject& user );

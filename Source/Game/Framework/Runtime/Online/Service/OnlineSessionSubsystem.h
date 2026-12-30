@@ -101,20 +101,16 @@ namespace sw
         const GameSettings& getGameSettings() const { return _settings; }
 
         OnlineServiceClient& getServiceClient() { return _client; }
-        FUNCTION( Watch = "Online.SessionState", Tooltip = "OnlineClientState name of the online session" )
-        OnlineClientState getState() const { return _client.getState(); }
-        bool              isReady() const { return _client.isReady(); }
-        bool              hasLocalServer() const { return _localServer != nullptr; }
-        FUNCTION( Watch = "Online.SessionClientCount", Tooltip = "Kit clients the online session built from the loaded kits" )
-        int32 getClientCount() const { return static_cast<int32>( _listClient.size() ); }
+        bool                 isReady() const { return _client.isReady(); }
 
-    private:
+        /** @brief 붙인 키트 클라이언트 하나와 그 형식의 해시입니다. */
         struct ClientEntry
         {
             unique_ptr<OnlineClientService> _client{};
             uint64                          _typeHash{ 0 };
         };
 
+    private:
         [[nodiscard]] OnlineClientService* findByType( uint64 typeHash ) const;
         /** @brief 전송과 보안을 직접 골라 연결합니다(테스트 · `startLocalServer`). @p pTransport 는 빌려 쓰고 세션보다 오래 삽니다. */
         [[nodiscard]] FUNCTION( TestCallable )
@@ -128,7 +124,9 @@ namespace sw
         unique_ptr<IOnlineLocalServer> _localServer;
         unique_ptr<ITLSContext>        _tlsContext; ///< 연결이 빌린다. `_client` 보다 먼저 선언해 나중에 지운다
         unique_ptr<IStreamTransport>   _transport;
-        OnlineServiceClient            _client;
-        vector<ClientEntry>            _listClient; ///< `_client` 보다 먼저 지워진다 - 소멸자가 스스로 등록을 푼다
+        PROPERTY( NoSave )
+        OnlineServiceClient _client;
+        PROPERTY( NoSave )
+        vector<ClientEntry> _listClient; ///< `_client` 보다 먼저 지워진다 - 소멸자가 스스로 등록을 푼다
     };
 } // namespace sw

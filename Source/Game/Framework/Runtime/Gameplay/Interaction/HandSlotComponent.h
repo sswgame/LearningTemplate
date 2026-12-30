@@ -33,8 +33,6 @@ namespace sw
         /** @brief 손전등과 무기를 바꿔 듭니다. 게임 스레드, 틱 밖. */
         FUNCTION( DevCommand = "hands.swap", Tooltip = "Swap between flashlight and weapon" )
         void swap();
-        FUNCTION( Watch = "Hands.Flashlight", Tooltip = "1 while the target holds the flashlight, 0 while it holds the weapon" )
-        bool isHoldingFlashlight() const { return _bHoldingFlashlight; }
 
     private:
         /** @brief 든 쪽만 켭니다. */

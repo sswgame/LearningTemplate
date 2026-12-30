@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/Component/MonsterHuntGameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -37,6 +38,35 @@ namespace
 
         static int32                      getKnowledge( const MonsterHuntGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetKnowledge ); }
         static const MonsterHuntMutagens& getMutagens( const MonsterHuntGameModeComponent& self ) { return test::ReflectedMethod<const MonsterHuntMutagens&()>::call( self, kGetMutagens ); }
+
+        static constexpr const utf8* kRunField = "_run";
+        static constexpr const utf8* kEnrageField = "_enrage";
+        static constexpr const utf8* kLearnedSkillField = "_listLearnedSkill";
+        static constexpr const utf8* kMonsterStatusValueField = "_monsterStatus";
+        static constexpr const utf8* kProgressField = "_progress";
+        static constexpr const utf8* kRefreshSignIntensity = "refreshSignIntensity";
+        static constexpr const utf8* kAdvanceFatigueDay = "advanceFatigueDay";
+
+        static optional<int32> findEquippedSkillCount( const MonsterHuntGameModeComponent& self )
+        {
+            if ( test::ReflectedFieldRead::readReference<optional<MonsterHuntGameModeComponent::State>>( self, kRunField ).has_value() == false )
+                return nullopt;
+            vector<hashed_string> listEquipped;
+            test::ReflectedMethod<const MonsterHuntMutagens &()>::call( self, kGetMutagens ).collectEquippedSkills( listEquipped );
+            return static_cast<int32>( listEquipped.size() );
+        }
+        static int32 getEnraged( const MonsterHuntGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<AwakeningGauge>( self, kEnrageField ).isActive() ? 1 : 0; }
+        static int32 getLearnedSkillCount( const MonsterHuntGameModeComponent& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<hashed_string>>( self, kLearnedSkillField ).size() ); }
+        static int32 getStatusActive( const MonsterHuntGameModeComponent& self ) { return test::ReflectedFieldRead::read<hashed_string>( self, kMonsterStatusValueField ).empty() ? 0 : 1; }
+        static void resetProgress( MonsterHuntGameModeComponent& self )
+        {
+            if ( self.isStarted() == false )
+                return;
+            test::ReflectedFieldRead::edit<MonsterHuntProgress>( self, kProgressField ) = MonsterHuntProgress{};
+            test::ReflectedMethod<void()>::call( self, kAdvanceFatigueDay );
+            test::ReflectedMethod<void()>::call( self, kRefreshSignIntensity );
+            PlayerStatsSubsystem::resetProgress( self, test::ReflectedFieldRead::edit<MonsterHuntProgress>( self, kProgressField ) );
+        }
     };
 
     // 괴물 HP 90: 표식 15 → 75, 오일 공격 20 × 1.5 = 30 두 번 → 15, 세 번째에 쓰러진다. 괴물은 제자리(속도 0)에서 2 초마다 친다.
@@ -286,7 +316,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractSpendsDailyFatigueAndRefusesWhenT
     SW_EXPECT_FALSE( fixture._pGameMode->submitAccept() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitRaise() );
     SW_EXPECT_EQUAL( MonsterHuntPhase::Haggle, fixture._pGameMode->getPhase() );
-    fixture._pGameMode->resetProgress();
+    MonsterHuntGameModeComponentTestAccess::resetProgress( *fixture._pGameMode );
     SW_EXPECT_TRUE( fixture._pGameMode->submitAccept() );
     fixture._manager.endPlay();
 }
@@ -350,13 +380,13 @@ SW_TEST_CASE( MonsterHuntGameModeTest, DamagedMonsterFliesIntoARageAndHitsHarder
     SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, {}, R"(<_enrageRules _capacity="15" _gainPerDamageTaken="1" _duration="3" _damageScale="2"/>)" ) );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture.beginHunt() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getEnraged() );
+    SW_EXPECT_EQUAL( 0, MonsterHuntGameModeComponentTestAccess::getEnraged( *fixture._pGameMode ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitSign( false ) ); // 15
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnraged() );
+    SW_EXPECT_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::getEnraged( *fixture._pGameMode ) );
     fixture.update( 16 ); // 첫 공격(2 초)은 분노 중(3 초)이다
     SW_EXPECT_EQUAL( 10, fixture._pGameMode->getPlayerHP() );
     fixture.update( 10 );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getEnraged() );
+    SW_EXPECT_EQUAL( 0, MonsterHuntGameModeComponentTestAccess::getEnraged( *fixture._pGameMode ) );
     fixture._manager.endPlay();
 }
 
@@ -372,7 +402,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, RageGaugeSurvivesARoundTrip )
     source.beginPlay();
     SW_REQUIRE_TRUE( source.beginHunt() );
     SW_REQUIRE_TRUE( source._pGameMode->submitSign( false ) ); // 15 — 게이지 절반
-    SW_REQUIRE_EQUAL( 0, source._pGameMode->getEnraged() );
+    SW_REQUIRE_EQUAL( 0, MonsterHuntGameModeComponentTestAccess::getEnraged( *source._pGameMode ) );
     Archive half;
     source._pGameMode->writeState( half );
 
@@ -382,11 +412,11 @@ SW_TEST_CASE( MonsterHuntGameModeTest, RageGaugeSurvivesARoundTrip )
     restored.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( half.getData(), half.getData() + half.getSize() ) );
     SW_REQUIRE_TRUE( restored._pGameMode->submitAttack( false ) ); // 20 — 이어 쌓여 문턱을 넘는다
-    SW_REQUIRE_EQUAL( 1, restored._pGameMode->getEnraged() );
+    SW_REQUIRE_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::getEnraged( *restored._pGameMode ) );
     Archive enragedState;
     restored._pGameMode->writeState( enragedState );
     sw::ComponentStateCodec::restoreComponent( *source._pGameMode, vector<uint8>( enragedState.getData(), enragedState.getData() + enragedState.getSize() ) );
-    SW_EXPECT_EQUAL( 1, source._pGameMode->getEnraged() );
+    SW_EXPECT_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::getEnraged( *source._pGameMode ) );
     restored._manager.endPlay();
     source._manager.endPlay();
 }
@@ -478,7 +508,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, SkillsAndMutagensStrengthenTheHunterAndSu
     restored.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
     SW_REQUIRE_EQUAL( MonsterHuntPhase::Hunt, restored._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 2, restored._pGameMode->getLearnedSkillCount() );
+    SW_EXPECT_EQUAL( 2, MonsterHuntGameModeComponentTestAccess::getLearnedSkillCount( *restored._pGameMode ) );
     SW_EXPECT_EQUAL( 30, restored._pGameMode->getSignIntensity() );
     SW_EXPECT_FALSE( restored._pGameMode->submitLearnSkill() );
     restored._manager.endPlay();
@@ -517,14 +547,14 @@ SW_TEST_CASE( MonsterHuntGameModeTest, OnlySlottedSkillsGiveStatsAndTrainingOpen
     SW_REQUIRE_TRUE( fixture._pGameMode->submitMutagen() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitLearnSkill() );
     SW_EXPECT_EQUAL( 30, fixture._pGameMode->getSignIntensity() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->findEquippedSkillCount().value_or( -1 ) );
+    SW_EXPECT_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::findEquippedSkillCount( *fixture._pGameMode ).value_or( -1 ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitUnequip() );
     SW_EXPECT_EQUAL( 20, fixture._pGameMode->getSignIntensity() ); // 색이 맞는 스킬이 슬롯을 떠났다
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->findEquippedSkillCount().value_or( -1 ) );
+    SW_EXPECT_EQUAL( 0, MonsterHuntGameModeComponentTestAccess::findEquippedSkillCount( *fixture._pGameMode ).value_or( -1 ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitUnequip() );    // 끼운 스킬이 없다
     SW_REQUIRE_TRUE( fixture._pGameMode->submitLearnSkill() ); // 새로 배우지 않고 슬롯에 도로 끼운다
     SW_EXPECT_EQUAL( 30, fixture._pGameMode->getSignIntensity() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getLearnedSkillCount() );
+    SW_EXPECT_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::getLearnedSkillCount( *fixture._pGameMode ) );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getHunterLevel() );
     SW_EXPECT_FALSE( MonsterHuntMutagensTestAccess::isGroupOpen( MonsterHuntGameModeComponentTestAccess::getMutagens( *fixture._pGameMode ), 1 ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitLevelUp() );
@@ -543,17 +573,17 @@ SW_TEST_CASE( MonsterHuntGameModeTest, SignStatusBurnsTheMonsterUntilItWearsOff 
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture.beginHunt() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getStatusActive() );
+    SW_EXPECT_EQUAL( 0, MonsterHuntGameModeComponentTestAccess::getStatusActive( *fixture._pGameMode ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitSign( false ) );
     SW_EXPECT_EQUAL( 75, fixture._pGameMode->getMonsterHP() ); // 표식 15
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getStatusActive() );
+    SW_EXPECT_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::getStatusActive( *fixture._pGameMode ) );
     fixture.update( 4 ); // 0.5 초 — 주기(0.3 초)가 한 번 돈다
     const int32 hpBurning = fixture._pGameMode->getMonsterHP();
     SW_EXPECT_TRUE( hpBurning < 75 );
     SW_EXPECT_EQUAL( 0, ( 75 - hpBurning ) % 5 ); // 고정 피해 5 의 배수다
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getStatusActive() );
+    SW_EXPECT_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::getStatusActive( *fixture._pGameMode ) );
     fixture.update( 10 ); // 1.75 초 — 1 초 지속이 끝났다
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getStatusActive() );
+    SW_EXPECT_EQUAL( 0, MonsterHuntGameModeComponentTestAccess::getStatusActive( *fixture._pGameMode ) );
     const int32 hpWornOff = fixture._pGameMode->getMonsterHP();
     SW_EXPECT_TRUE( hpWornOff <= hpBurning );
     fixture.update( 4 );

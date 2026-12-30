@@ -11,6 +11,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Duration.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
@@ -39,6 +40,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kGameplayDebugField{};
+        template <>
+        constexpr PrivateField<&AIControllerComponent::_moveStatus> kGameplayDebugField<struct MoveStatus>{};
+
         struct GameplayDebugSectionsInternal
         {
             static constexpr int32   kSectionOrder  = 46;
@@ -133,8 +139,8 @@ namespace sw
                 const AIControllerComponent* const pController = findTargetController( writer.getSceneIterationKey(), *pManager );
                 if ( pController == nullptr )
                     return;
-                writer.addLine( "target state", pController->describeStateName() );
-                writer.addLine( "target move", string_view{ EnumNameCache::getEnumName( pController->getMoveStatus() ) } );
+                writer.addLine( "target state", pController->getStateName().empty() ? string_view{ "none" } : pController->getStateName().view() );
+                writer.addLine( "target move", string_view{ EnumNameCache::getEnumName( kGameplayDebugField<MoveStatus>.read( *pController ) ) } );
                 const AIControllerComponent::SenseView sense = pController->findSense();
                 if ( sense._pPerception != nullptr )
                     writer.addLineFormat( "target perceives", "%#", static_cast<uint32>( sense._pPerception->getTargets().size() ) );

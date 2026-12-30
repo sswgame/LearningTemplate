@@ -32,9 +32,6 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        FUNCTION( Watch = "Build.Count", Tooltip = "Barricades built or repaired at once" )
-        int32 getBuildCount() const { return _buildCount; }
-
     private:
         /** @brief 닿는 방벽 하나를 짓거나 고칩니다(게임 스레드, 틱 밖). 할 것이 없거나 재료가 모자라면 false 입니다. */
         FUNCTION( TestCallable )

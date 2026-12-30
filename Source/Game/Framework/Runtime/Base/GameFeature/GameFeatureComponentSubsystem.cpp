@@ -67,14 +67,4 @@ namespace sw
         (void)VectorUtil::removeIf( _listReceiver, [&receiver]( const GameFeatureReceiverComponent* pOther ) // 두 번 빼도 된다
         { return pOther == &receiver; } );
     }
-
-    uint32 GameFeatureComponentSubsystem::countAddedComponents() const
-    {
-        uint32 count = 0;
-        for ( const GameFeatureReceiverComponent* pReceiver : _listReceiver )
-        {
-            count += pReceiver->getAddedCount();
-        }
-        return count;
-    }
 } // namespace sw

@@ -183,19 +183,10 @@ namespace sw
         optional<int64> findMatchScore() const;
         /** @brief 칸 스택입니다(읽기). */
         const MinigameStack& getStack() const { return _stack; }
-        /** @brief 쌓인 칸 수입니다(켜진 미니게임 + 덮인 미니게임). */
-        FUNCTION( Watch = "Minigame.Depth", Tooltip = "Stacked minigames (the active one and the ones it covers)" )
-        uint32 getDepth() const { return _stack.getDepth(); }
-        /** @brief 켜진 미니게임 이름입니다. 없거나 맵을 기다리는 중이면 `none` 입니다. */
-        FUNCTION( Watch = "Minigame.Active", Tooltip = "Name of the active (top) minigame; none without one (also while it waits for its map)" )
-        string describeActive() const;
         /** @brief 켰고 미니게임 맵이 서기를 기다리는 중이면 true 입니다. */
         bool isEntering() const { return _awaitedLoad != 0 && isLeaving() == false; }
         /** @brief 나가며 돌아갈 씬이 서기를 기다리는 중이면 true 입니다. */
         bool isLeaving() const { return _pReturning != nullptr; }
-        /** @brief 마지막으로 넘긴 결과 이름입니다. 넘긴 결과가 없으면 `none`, 결과 없이 나왔으면 빈 글입니다. */
-        FUNCTION( Watch = "Minigame.LastResult", Tooltip = "Result handed over by the last finished minigame (after its scene was restored); none before one finished" )
-        string describeLastResult() const { return _lastResult._minigame.empty() ? string( "none" ) : string( _lastResult._resultName.c_str() ); }
 
         /** @brief 팩 @p packConfig 의 게임이 싣는 팩들의 미니게임 정의(`MinigameCatalog`)에서 @p name 을 찾아 사본을 줍니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
         [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDef& outDefinition );

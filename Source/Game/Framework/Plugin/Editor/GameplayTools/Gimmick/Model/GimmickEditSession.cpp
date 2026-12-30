@@ -24,15 +24,17 @@ namespace sw::editor
     namespace
     {
         template <typename TName>
-        constexpr UnboundPrivateField kGimmickEditField{};
+        constexpr UnboundPrivateField kGimmickEditSessionField{};
         template <>
-        constexpr PrivateField<&GimmickComponent::_listNode> kGimmickEditField<struct ListNode>{};
+        constexpr PrivateField<&GimmickComponent::_listNode> kGimmickEditSessionField<struct ListNode>{};
         template <>
-        constexpr PrivateField<&GimmickComponent::_listNodeTarget> kGimmickEditField<struct ListNodeTarget>{};
+        constexpr PrivateField<&GimmickComponent::_listNodeTarget> kGimmickEditSessionField<struct ListNodeTarget>{};
         template <>
-        constexpr PrivateField<&GimmickComponent::_listWire> kGimmickEditField<struct ListWire>{};
+        constexpr PrivateField<&GimmickComponent::_listWire> kGimmickEditSessionField<struct ListWire>{};
         template <>
-        constexpr PrivateField<&GimmickComponent::_listComment> kGimmickEditField<struct ListComment>{};
+        constexpr PrivateField<&GimmickComponent::_listComment> kGimmickEditSessionField<struct ListComment>{};
+        template <>
+        constexpr PrivateField<&GimmickComponent::_contentRevision> kGimmickEditSessionField<struct ContentRevision>{};
 
         /**
          * @struct GimmickGraphUtil
@@ -87,10 +89,10 @@ namespace sw::editor
         {
             result = GimmickSyncResult::OwnerChanged;
         }
-        else if ( pCircuit->getContentRevision() != _seenRevision )
+        else if ( kGimmickEditSessionField<ContentRevision>.read( *pCircuit ) != _seenRevision )
         {
             // 판이 바뀐 프레임에만 내용을 대조한다. 판은 상태 쓰기처럼 목록을 안 바꾸는 알림에도 바뀌므로, 내용이 같으면 다시 읽지 않아 끌던 배치를 잃지 않는다.
-            _seenRevision = pCircuit->getContentRevision();
+            _seenRevision = kGimmickEditSessionField<ContentRevision>.read( *pCircuit );
             if ( GimmickGraphUtil::computeSignature( *pCircuit ) != signature )
                 result = GimmickSyncResult::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
         }
@@ -98,7 +100,7 @@ namespace sw::editor
             return result;
 
         _ownerHandle  = handle;
-        _seenRevision = pCircuit->getContentRevision();
+        _seenRevision = kGimmickEditSessionField<ContentRevision>.read( *pCircuit );
         GimmickGraphUtil::load( *pCircuit, outModel );
         return result;
     }
@@ -142,13 +144,13 @@ namespace sw::editor
             return true;
         } );
         if ( bCommitted )
-            _seenRevision = pCircuit->getContentRevision(); // 방금 쓴 내용은 창의 모델과 같다 — 다음 `sync` 가 이 판의 바뀜을 바깥 변경으로 읽지 않는다
+            _seenRevision = kGimmickEditSessionField<ContentRevision>.read( *pCircuit ); // 방금 쓴 내용은 창의 모델과 같다 — 다음 `sync` 가 이 판의 바뀜을 바깥 변경으로 읽지 않는다
         return bCommitted;
     }
 
     void GimmickGraphUtil::load( const GimmickComponent& component, GimmickGraphEditModel& outModel )
     {
-        outModel.populate( kGimmickEditField<ListNode>.read( component ), kGimmickEditField<ListNodeTarget>.read( component ), kGimmickEditField<ListWire>.read( component ), kGimmickEditField<ListComment>.read( component ) );
+        outModel.populate( kGimmickEditSessionField<ListNode>.read( component ), kGimmickEditSessionField<ListNodeTarget>.read( component ), kGimmickEditSessionField<ListWire>.read( component ), kGimmickEditSessionField<ListComment>.read( component ) );
     }
 
     uint64 GimmickGraphUtil::computeSignature( const GimmickComponent& component )
@@ -160,7 +162,7 @@ namespace sw::editor
 
     void GimmickGraphUtil::apply( GimmickComponent& component, const GimmickGraphEditModel& model )
     {
-        model.exportTo( kGimmickEditField<ListNode>.edit( component ), kGimmickEditField<ListNodeTarget>.edit( component ), kGimmickEditField<ListWire>.edit( component ), kGimmickEditField<ListComment>.edit( component ) );
+        model.exportTo( kGimmickEditSessionField<ListNode>.edit( component ), kGimmickEditSessionField<ListNodeTarget>.edit( component ), kGimmickEditSessionField<ListWire>.edit( component ), kGimmickEditSessionField<ListComment>.edit( component ) );
         component.onPropertyChanged( component.getTypeInfo()->requireCodeProperty( hashed_string( "_listNode" ) ).getPropertyName() ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다
     }
 } // namespace sw::editor

@@ -4,6 +4,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -17,10 +18,13 @@
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -31,6 +35,49 @@ using namespace sw;
 
 namespace
 {
+    /** @struct KartGameModeComponentTestAccess @brief `KartGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct KartGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kPlayerEventCountField = "_arrPlayerEventCount";
+        static constexpr const utf8* kRaceField = "_race";
+        static constexpr const utf8* kBoundItemCatalogField = "_pItemCatalog";
+
+        static optional<int32> findPlayerEventCount( const KartGameModeComponent& self, const hashed_string& typeName )
+        {
+            const optional<KartRaceEventType> type = EnumNameCache::tryParseEnum<KartRaceEventType>( typeName.c_str() );
+            return type.has_value() && *type != KartRaceEventType::Count ? optional<int32>{ test::ReflectedFieldRead::readReference<EnumArray<KartRaceEventType, int32>>( self, kPlayerEventCountField )[*type] } : nullopt;
+        }
+        static int32 getPlayerLap( const KartGameModeComponent& self )
+        {
+            const KartRace::Racer* const pPlayer = self.getRace().findRacer( KartGameModeComponent::kPlayerRacer );
+            return pPlayer != nullptr ? pPlayer->_lap : 0;
+        }
+        static float32 getPlayerSpeed( const KartGameModeComponent& self )
+        {
+            const KartRace::Racer* const pPlayer = self.getRace().findRacer( KartGameModeComponent::kPlayerRacer );
+            return pPlayer != nullptr ? pPlayer->_motor.getForwardSpeed() : 0.0f;
+        }
+        [[nodiscard]] static FUNCTION( DevCommand = "kart.giveitem", Tooltip = "Put an item in the hands of a kart (0 is the player)" )
+        bool giveRacerItem( KartGameModeComponent& self, int32 racer, const hashed_string& itemID )
+        {
+            const bool bKnownItem = test::ReflectedFieldRead::readReference<BoundAssetRef<ItemCatalog>>( self, kBoundItemCatalogField ).get() != nullptr && test::ReflectedFieldRead::readReference<BoundAssetRef<ItemCatalog>>( self, kBoundItemCatalogField )->findFragment<KartItemFragment>( itemID ) != nullptr;
+            if ( bKnownItem == false || self.getRace().findRacer( racer ) == nullptr )
+                return false;
+            test::ReflectedFieldRead::edit<KartRace>( self, kRaceField ).giveItem( racer, itemID );
+            return true;
+        }
+        [[nodiscard]] static FUNCTION( DevCommand = "kart.place", Tooltip = "Stop a kart and put it on the track: racer, place on the centre line (0..1), offset to the right (m), 1 to face forward or -1 backward" )
+        bool placeRacerOnTrack( KartGameModeComponent& self, int32 racer, float32 trackRatio, float32 offset, int32 facing )
+        {
+            const bool bFacingValid = MathUtil::abs( facing ) == 1;
+            if ( bFacingValid == false || self.getRace().findRacer( racer ) == nullptr )
+                return false;
+            const KartTrack::Frame frame = self.getTrack().sample( trackRatio * self.getTrack().getLength() );
+            test::ReflectedFieldRead::edit<KartRace>( self, kRaceField ).placeRacer( racer, frame.makePoint( offset ), OrientationUtil::computeYaw( frame._tangent * static_cast<float32>( facing ) ) );
+            return true;
+        }
+    };
+
     constexpr float32 kKartFrame     = 1.0f / 60.0f;
     constexpr int32   kMaxRaceFrames = 60 * 120; ///< 한 바퀴 경기가 끝나고도 남는 시뮬레이션 시간(프레임) — 벽시계와 무관하다
 
@@ -127,7 +174,7 @@ SW_TEST_CASE( KartGameModeTest, CommandsBeforeTheRaceOpensAreRefused )
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitDriverInput( 0, KartRacerInput{} ) );
     SW_EXPECT_NULL( pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer ) );
-    SW_EXPECT_EQUAL( 0, pGameMode->getFinishedCount() );
+    SW_EXPECT_EQUAL( 0, pGameMode->getRace().getFinishedCount() );
 }
 
 /** @brief [KartGameModeTest] 카탈로그에 없는 트랙이면 오류를 남기고 경기를 열지 않는다 */
@@ -167,7 +214,7 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     }
     const float3 driven = _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value;
     SW_EXPECT_TRUE( float3::getDistance( start, driven ) > 2.0f );
-    SW_EXPECT_TRUE( _pGameMode->getPlayerSpeed() > 2.0f );
+    SW_EXPECT_TRUE( KartGameModeComponentTestAccess::getPlayerSpeed( *_pGameMode ) > 2.0f );
 
     vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     const int32   place = _pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer )->_place;
@@ -184,31 +231,31 @@ SW_TEST_CASE_F( KartGameModeTest, PlacedKartRevokesTheLapBackward )
 {
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
-    SW_EXPECT_FALSE( _pGameMode->placeRacerOnTrack( 0, 0.25f, 0.0f, 0 ) );
-    SW_EXPECT_FALSE( _pGameMode->placeRacerOnTrack( 9, 0.25f, 0.0f, 1 ) );
-    SW_EXPECT_FALSE( _pGameMode->giveRacerItem( 0, hashed_string( "green" ) ) ); // 아이템을 끈 경기다
-    SW_REQUIRE_TRUE( _pGameMode->placeRacerOnTrack( 0, 0.25f, 0.0f, 1 ) );
+    SW_EXPECT_FALSE( KartGameModeComponentTestAccess::placeRacerOnTrack( *_pGameMode, 0, 0.25f, 0.0f, 0 ) );
+    SW_EXPECT_FALSE( KartGameModeComponentTestAccess::placeRacerOnTrack( *_pGameMode, 9, 0.25f, 0.0f, 1 ) );
+    SW_EXPECT_FALSE( KartGameModeComponentTestAccess::giveRacerItem( *_pGameMode, 0, hashed_string( "green" ) ) ); // 아이템을 끈 경기다
+    SW_REQUIRE_TRUE( KartGameModeComponentTestAccess::placeRacerOnTrack( *_pGameMode, 0, 0.25f, 0.0f, 1 ) );
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( float3{ 0.0f, 0.0f, 40.0f }, _pGameMode->getRacerPosition( 0 )._value ), 0.5f );
 
     KartRacerInput input;
     input._vehicle._throttle = 1.0f;
     const auto drive         = [&]( int32 lap )
     {
-        for ( int32 frame = 0; frame < 180 && _pGameMode->getPlayerLap() != lap; ++frame )
+        for ( int32 frame = 0; frame < 180 && KartGameModeComponentTestAccess::getPlayerLap( *_pGameMode ) != lap; ++frame )
         {
             SW_EXPECT_TRUE( _pGameMode->submitDriverInput( 0, input ) );
             advance( 1 );
         }
     };
-    SW_REQUIRE_TRUE( _pGameMode->placeRacerOnTrack( 0, 0.98f, 0.0f, 1 ) );
+    SW_REQUIRE_TRUE( KartGameModeComponentTestAccess::placeRacerOnTrack( *_pGameMode, 0, 0.98f, 0.0f, 1 ) );
     drive( 1 );
-    SW_EXPECT_EQUAL( 1, _pGameMode->getPlayerLap() );
-    SW_EXPECT_EQUAL( 0, _pGameMode->findPlayerEventCount( hashed_string( "LapRevoked" ) ).value_or( -1 ) );
-    SW_REQUIRE_TRUE( _pGameMode->placeRacerOnTrack( 0, 0.02f, 0.0f, -1 ) );
+    SW_EXPECT_EQUAL( 1, KartGameModeComponentTestAccess::getPlayerLap( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 0, KartGameModeComponentTestAccess::findPlayerEventCount( *_pGameMode, hashed_string( "LapRevoked" ) ).value_or( -1 ) );
+    SW_REQUIRE_TRUE( KartGameModeComponentTestAccess::placeRacerOnTrack( *_pGameMode, 0, 0.02f, 0.0f, -1 ) );
     drive( 0 );
-    SW_EXPECT_EQUAL( 0, _pGameMode->getPlayerLap() );
-    SW_EXPECT_EQUAL( 1, _pGameMode->findPlayerEventCount( hashed_string( "LapRevoked" ) ).value_or( -1 ) );
-    SW_EXPECT_FALSE( _pGameMode->findPlayerEventCount( hashed_string( "Nothing" ) ).has_value() );
+    SW_EXPECT_EQUAL( 0, KartGameModeComponentTestAccess::getPlayerLap( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 1, KartGameModeComponentTestAccess::findPlayerEventCount( *_pGameMode, hashed_string( "LapRevoked" ) ).value_or( -1 ) );
+    SW_EXPECT_FALSE( KartGameModeComponentTestAccess::findPlayerEventCount( *_pGameMode, hashed_string( "Nothing" ) ).has_value() );
     _manager.endPlay();
 }
 
@@ -241,12 +288,12 @@ SW_TEST_CASE_F( KartGameModeTest, AutoPlayedRaceEndsWithPlacesAndReward )
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() ); // AI 가 몬다
-    for ( int32 frame = 0; frame < kMaxRaceFrames && _pGameMode->getPhase() != MatchPhase::Ended; ++frame )
+    for ( int32 frame = 0; frame < kMaxRaceFrames && _pGameMode->getRace().getPhase() != MatchPhase::Ended; ++frame )
     {
         advance( 1 );
     }
-    SW_REQUIRE_EQUAL( MatchPhase::Ended, _pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( _pGameMode->getRace().getRacerCount(), _pGameMode->getFinishedCount() );
+    SW_REQUIRE_EQUAL( MatchPhase::Ended, _pGameMode->getRace().getPhase() );
+    SW_EXPECT_EQUAL( _pGameMode->getRace().getRacerCount(), _pGameMode->getRace().getFinishedCount() );
     const int32 place = _pGameMode->getPlayerFinishPlace();
     SW_REQUIRE_TRUE( 1 <= place && place <= 4 );
     vector<MinigameResultValue> listValue;
@@ -287,11 +334,11 @@ SW_TEST_CASE_F( KartGameModeTest, FinishedRaceKeepsTheGhostAndTheNextRaceRacesIt
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     _pStore->update(); // 슬롯 읽기가 끝난다 — 처음 달리는 트랙이라 기록이 없다
     SW_EXPECT_NULL( _pGameMode->findGhostMotor() );
-    for ( int32 frame = 0; frame < kMaxRaceFrames && _pGameMode->getPhase() != MatchPhase::Ended; ++frame )
+    for ( int32 frame = 0; frame < kMaxRaceFrames && _pGameMode->getRace().getPhase() != MatchPhase::Ended; ++frame )
     {
         advance( 1 );
     }
-    SW_REQUIRE_EQUAL( MatchPhase::Ended, _pGameMode->getPhase() );
+    SW_REQUIRE_EQUAL( MatchPhase::Ended, _pGameMode->getRace().getPhase() );
     advance( 60 ); // 기록 쓰기가 끝난다(결과 보이기도 지난다)
     _manager.endPlay();
 

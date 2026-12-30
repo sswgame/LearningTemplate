@@ -345,16 +345,6 @@ namespace sw
             (void)placeAhead( static_cast<PingType>( index ) );
     }
 
-    string MarkComponent::describeTypes() const
-    {
-        StringBuilder<constant::buffer::kMax256> builder;
-        for ( const PingBoard::Mark& mark : _board.getMarks() )
-        {
-            builder.appendFormat( "%#%#", builder.view().empty() ? "" : ",", EnumNameCache::getEnumName( mark._type ) );
-        }
-        return builder.view().empty() ? string( "-" ) : builder.toString();
-    }
-
     void MarkComponent::syncMarkers()
     {
         const GameObjectManager* const pManager = findManager();

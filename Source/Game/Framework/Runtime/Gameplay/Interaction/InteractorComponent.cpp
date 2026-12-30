@@ -197,19 +197,6 @@ namespace sw
         _bWasHeld = _bHeld;
     }
 
-    string InteractorComponent::describeFocus() const
-    {
-        const GameObjectManager* pManager = findManager();
-        const GameObject*        pFocus   = pManager != nullptr ? pManager->resolveGameObject( _focus ) : nullptr;
-        return pFocus != nullptr ? string( pFocus->getName().c_str() ) : string( "none" );
-    }
-
-    string InteractorComponent::describeStepMode() const
-    {
-        const InteractionStepDef* pStep = _session.getStep();
-        return pStep != nullptr ? string( EnumNameCache::getEnumName( pStep->_mode ) ) : string( "none" );
-    }
-
     void InteractorComponent::makeView( InteractionView& outViewer ) const
     {
         const SceneComponent* pScene = findOwnerScene();

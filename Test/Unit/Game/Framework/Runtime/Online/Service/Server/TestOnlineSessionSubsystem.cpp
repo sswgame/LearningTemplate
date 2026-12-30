@@ -14,6 +14,7 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -33,6 +34,12 @@ namespace
 
         static expected<void> connectTo( OnlineSessionSubsystem& self, IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address ) { return test::ReflectedMethod<expected<void>( IStreamTransport*, const OnlineClientSecurity&, const NetAddress& )>::call( self, kConnectTo, pTransport, security, address ); }
         static void           updateAt( OnlineSessionSubsystem& self, MonotonicMilliseconds now ) { test::ReflectedMethod<void( MonotonicMilliseconds )>::call( self, kUpdateAt, now ); }
+
+        static constexpr const utf8* kListClientField = "_listClient";
+        static constexpr const utf8* kClientField = "_client";
+
+        static int32 getClientCount( const OnlineSessionSubsystem& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<OnlineSessionSubsystem::ClientEntry>>( self, kListClientField ).size() ); }
+        static OnlineClientState getState( const OnlineSessionSubsystem& self ) { return test::ReflectedFieldRead::readReference<OnlineServiceClient>( self, kClientField ).getState(); }
     };
 
     constexpr test::OnlineTestClock kClock{ UnixMilliseconds{ 1700000000000ll } };
@@ -83,7 +90,7 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, BuildsRegisteredClients )
     SW_REQUIRE_TRUE( pClient != nullptr );
     SW_EXPECT_TRUE( pClient->_pBound == &_session.getServiceClient() );
     SW_EXPECT_TRUE( _session.find<UnregisteredTestClient>() == nullptr );
-    SW_EXPECT_TRUE( _session.getClientCount() >= 1 );
+    SW_EXPECT_TRUE( OnlineSessionSubsystemTestAccess::getClientCount( _session ) >= 1 );
 }
 
 /** @brief [OnlineSessionSubsystemTest] 주소나 빌드 글이 없으면 연결하지 않고 까닭을 돌려준다 */
@@ -102,7 +109,7 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, ConnectNeedsSettings )
     const expected<void> noRetry = _session.connect(); // 재시도 상한은 기본값이 없다
     SW_REQUIRE_FALSE( noRetry.has_value() );
     SW_EXPECT_TRUE( noRetry.error().message().find( "onlineRequestRetryLimit" ) != string_view::npos );
-    SW_EXPECT_TRUE( _session.getState() == OnlineClientState::Disconnected );
+    SW_EXPECT_TRUE( OnlineSessionSubsystemTestAccess::getState( _session ) == OnlineClientState::Disconnected );
 }
 
 /** @brief [OnlineSessionSubsystemTest] 루프백 서버에 붙어 Hello 를 마치고, 끊으면 다시 돌지 않는다 */

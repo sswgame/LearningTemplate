@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -60,15 +59,6 @@ namespace sw
          * @details 심각도는 추적의 단계(`_level`), 사람 수는 보안관 수(`_lawmen`)다. 자리는 법이 볼 때(@p bSeen)만 고친다 — 놓치면 마지막으로 본 자리로 간다.
          */
         void updatePursuit( const LawPursuitDef* pPursuit, const float3& targetPosition, bool bSeen );
-
-        FUNCTION( Watch = "Dispatch.Active", Tooltip = "Incidents the Dispatch component on target is handling, including the ones returning" )
-        int32 getActiveCount() const { return static_cast<int32>( _listIncident.size() ); }
-        FUNCTION( Watch = "Dispatch.OnScene", Tooltip = "Responders of the Dispatch component on target standing at their incident" )
-        int32 getOnSceneCount() const { return _onSceneCount; }
-        FUNCTION( Watch = "Dispatch.Blocks", Tooltip = "Cars the Dispatch component on target holds across a road" )
-        int32 countBlocks() const;
-        FUNCTION( Watch = "Dispatch.Radio", Tooltip = "Line id the dispatch radio on target is speaking (empty when silent)" )
-        string getRadioLine() const { return string( _radio.getSpeakingLineID().view() ); }
 
     private:
         /** @brief 서버이고 카탈로그가 있으면 true 입니다. */

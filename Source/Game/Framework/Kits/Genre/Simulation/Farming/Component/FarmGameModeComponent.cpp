@@ -437,11 +437,6 @@ namespace sw
         return findOn<PawnComponent>( _farmer );
     }
 
-    optional<PawnControllerType> FarmGameModeComponent::findFarmerControllerType() const
-    {
-        return ControlSystem::findControllerType( findFarmerPawn() );
-    }
-
     // ------------------------------------------------------------------------------
     // 농부 폰의 의도(PrePhysics, 워커). 의도는 조종 시스템이 틱 전에 채웠다.
     // ------------------------------------------------------------------------------

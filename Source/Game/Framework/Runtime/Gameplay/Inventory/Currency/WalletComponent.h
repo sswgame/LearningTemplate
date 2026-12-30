@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -53,9 +52,6 @@ namespace sw
         const Wallet& getWallet() const { return _wallet; }
         /** @brief 이 플레이어가 값을 치르고 보상을 받는 게임 안 통화입니다. 통화를 따로 적지 않는 비용(강화 · 스킬 초기화 · 수련)과 보상이 모두 이것을 쓴다. */
         const hashed_string& getCurrency() const { return _currency; }
-        /** @brief 이 지갑이 있는 씬의 하나뿐인 열린 지갑(`PlayerComponentUtil::findOpen`)이 쓰는 통화(`getCurrency`)의 잔액입니다. 없거나 둘 이상이면(오류) 값이 없다. */
-        FUNCTION( Watch = "Session.Money", Tooltip = "Balance in the wallet's own currency of the active scene's player wallet (WalletComponent)" )
-        optional<int64> findSoleDefaultBalance() const;
         /** @brief @p object 가 값을 치를 지갑입니다. 폰을 쥔 조종자 오브젝트의 것이고, 조종자가 없거나(NPC · 무대) 조종자에 지갑이 없으면 자기 것입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] static WalletComponent* findForObject( const GameObjectManager* pManager, GameObject& object );
 

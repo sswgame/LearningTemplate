@@ -78,10 +78,7 @@ namespace sw
         GameObjectHandle getHeld() const { return _held; }
         /** @brief 살아 있는 것을 들고 있으면 true 입니다(들고 있던 것이 지워졌으면 빈손이다). */
         bool isHolding() const { return findHeld() != nullptr; }
-        /** @brief 살아 있는 든 것의 이름입니다. 빈손이면 `none` 입니다. */
-        FUNCTION( Watch = "Grab.Held", Tooltip = "Name of the object the target's GrabberComponent holds; none when it holds nothing" )
-        string describeHeld() const;
-        void   setHoldOffset( const float3& offset ) { _holdOffset = offset; }
+        void setHoldOffset( const float3& offset ) { _holdOffset = offset; }
 
     protected:
         /** @brief 이 오브젝트가 셀 · 레이어와 함께 내려가는 알림을 구독합니다. */
@@ -106,6 +103,7 @@ namespace sw
         /** @brief 쥔 칸(`_held`)을 바꾸는 유일한 길입니다. 쥔 것 쪽 역색인(`OccupantIndex` 의 `Hold`)을 함께 고칩니다. */
         void setHeld( GameObjectHandle held );
         /** @brief 살아 있는 든 것입니다. 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const GameObject* findHeld() const;
         /** @brief 쥔 @p held 가 손과 함께 지워지지 않게 하고 그것이 내려가는 알림을 듣습니다. */
         void watchHeld( GameObject& held );

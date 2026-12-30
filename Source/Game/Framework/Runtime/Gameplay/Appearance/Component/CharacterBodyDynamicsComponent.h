@@ -62,31 +62,11 @@ namespace sw
         /** @brief 체액 방아쇠를 @p seconds 동안 @p strength 로 켭니다(편집 창 미리보기의 울기 · 침 단추, 시나리오). 애니메이터 커브와 큰 쪽을 쓰고 0..1 로 자른다(`computeTriggerStrength`). */
         FUNCTION( Category = "Dynamics", DevCommand )
         void triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength );
-        /**
-         * @brief 이 오브젝트의 발에서 @p height 위, 진행 방향의 오른쪽으로 @p side 를 @p yawDegrees 방향(0 = +Z)으로 지나는 맞음 하나를 실제 배달 길(`CharacterHitResult::deliverHit`)로 보냅니다. 시나리오 · 편집 확인용입니다.
-         */
-        [[nodiscard]] FUNCTION( DevCommand = "surface.hit", Tooltip = "Deliver a test hit at a height, travelling along a yaw, so it paints wound, blood and clothing tear" )
-        bool deliverTestHit( float32 height, float32 yawDegrees, float32 side );
         /** @brief 씻기 — 화장 번짐을 지운다(체액 자국은 표면 채널의 마르기가 지운다). */
         void clearSmears();
         /** @brief 쌓인 게임 초만큼 몸 동작을 진행합니다(`CharacterBodyDynamicsSystem` 이 틱 뒤 게임 스레드에서 부른다). */
         void update( GameObjectManager& manager );
 
-        float32 getFootLift() const { return _footLift; }
-        float32 getPupilSize() const { return _pupilSize; }
-        float32 getEyeLuminance() const { return _eyeLuminance; }
-        /** @brief 지글 노드 끝 입자가 애니메이션 자세에서 벗어난 가장 큰 거리(m)입니다(감시 값). */
-        FUNCTION( Watch = "Body.JiggleDisplacement", Tooltip = "Largest distance (m) a jiggle tip is away from its animated pose" )
-        float32 computeJiggleDisplacement() const;
-        /** @brief 체액 채널 마스크의 가장 큰 값입니다(감시 값 — 울면 오르고 마르면 내린다). */
-        FUNCTION( Watch = "Body.FluidWetness", Tooltip = "Largest tear / saliva mask value on the target" )
-        float32 computeFluidWetness() const;
-        /** @brief 피부 층 번짐의 가장 큰 묽음(0..1)입니다(감시 값 — 눈물 길 아래 마스카라가 묽어진다). */
-        FUNCTION( Watch = "Body.SmearDilution", Tooltip = "Largest makeup smear dilution (0..1) on the target" )
-        float32 computeMaxSmearDilution() const;
-        /** @brief 지금 방울 · 가닥을 내는 체액 효과 수입니다(감시 값 — 눈물이 턱에 닿으면 방울, 침 방아쇠가 켜진 동안 가닥). */
-        FUNCTION( Watch = "Body.FluidEffects", Tooltip = "Tear drip / saliva strand effects emitting on the target" )
-        float32 computeActiveFluidEffects() const;
         /** @brief 해석 순서의 피부 층 번짐 상태입니다(굽기가 읽는다). */
         const vector<SkinLayerSmearState>& getSmearStates() const { return _listSmear; }
 

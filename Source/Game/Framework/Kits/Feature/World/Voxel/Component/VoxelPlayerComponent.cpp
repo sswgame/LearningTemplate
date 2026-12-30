@@ -17,7 +17,6 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
@@ -278,11 +277,6 @@ namespace sw
             return false;
         outBlock = _target._block;
         return true;
-    }
-
-    optional<PawnControllerType> VoxelPlayerComponent::findControllerType() const
-    {
-        return ControlSystem::findControllerType( getOwner().getComponent<PawnComponent>() );
     }
 
     // ------------------------------------------------------------------------------
@@ -647,25 +641,6 @@ namespace sw
             }
         }
         _cartRequest = CartRequest::None;
-    }
-
-    string VoxelPlayerComponent::describeTargetStation() const
-    {
-        const VoxelBlockCatalog* const pCatalog = GameInstanceSubsystem::findSubsystem<const VoxelBlockCatalog>();
-        const VoxelBlockDef* const     pTarget  = pCatalog != nullptr && _bHasTarget == SW_TRUE ? pCatalog->findBlock( _target._blockIndex ) : nullptr;
-        return pTarget != nullptr ? string( pTarget->_station.c_str() ) : string{};
-    }
-
-    int32 VoxelPlayerComponent::computeBodyLight() const
-    {
-        const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
-        if ( pGameMode == nullptr || pGameMode->isStarted() == false )
-            return 0;
-        // 발은 바닥 경계보다 살짝 아래(몸의 여유 안)에 설 수 있어 발 칸에서 한 칸 올려 구하지 않는다.
-        const VoxelCoord eye = VoxelCoord::fromPosition( _body.getEyePosition() );
-        VoxelLight       light;
-        light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1, VoxelLight::computeSkyLevel( pGameMode->getHourOfDay() ) );
-        return light.getLevel( eye._x, eye._y, eye._z );
     }
 
     void VoxelPlayerComponent::updateBlueprint( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode )

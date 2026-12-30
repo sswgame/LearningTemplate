@@ -132,12 +132,6 @@ namespace sw
         FUNCTION( Category = "Inventory Command", Tooltip = "Reroll the option lines that are not kept" )
         void actReroll();
 
-        int32                  getHeldSlot() const { return _heldSlot; }
-        int32                  getMenuSlot() const { return _menuSlot; }
-        InventoryCommandResult getLastResult() const { return _lastResult; }
-        const DevCounter&      getCommandCount() const { return _commandCount; } ///< 감시 값만 읽는 개발 전용 칸(배포는 0)
-        const hashed_string&   getFilter() const { return _filter; }
-
     private:
         struct MenuTarget;
 

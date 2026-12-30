@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
@@ -27,6 +28,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kSRPGCursorDebugSectionsField{};
+        template <>
+        constexpr PrivateField<&SRPGGameModeComponent::_growthLog> kSRPGCursorDebugSectionsField<struct LevelUpLog>{};
+
         constexpr int32 kGrowthSectionOrder = 290; ///< 디버그 HUD 구역의 정렬 순서이다
 
         /** @brief 디렉터 전장 유닛의 지금 레벨 · 경험치와 최근 성장 기록을 씁니다. 디렉터가 없으면 그 줄 하나입니다. */
@@ -70,7 +76,7 @@ namespace sw
                 writer.addLine( label.view(), value.view() );
             }
             const uint32 used = static_cast<uint32>( listUnit.size() );
-            GrowthLogDebugLines::write( writer, pDirector->getGrowthLog(), GameplayDebugTarget::kMaxLines > used ? GameplayDebugTarget::kMaxLines - used : 0u );
+            GrowthLogDebugLines::write( writer, kSRPGCursorDebugSectionsField<LevelUpLog>.read( *pDirector ), GameplayDebugTarget::kMaxLines > used ? GameplayDebugTarget::kMaxLines - used : 0u );
         }
     } // namespace
 

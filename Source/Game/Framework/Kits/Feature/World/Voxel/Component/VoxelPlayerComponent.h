@@ -92,40 +92,9 @@ namespace sw
         uint32 getBrokenCount() const { return _brokenCount; }
         FUNCTION( Watch = "Voxel.PlacedCount", Tooltip = "Blocks the player has placed" )
         uint32 getPlacedCount() const { return _placedCount; }
-        /** @brief 겨눈 블록의 작업대 id 입니다. 겨눈 것이 없거나 작업대가 아니면 빈 글입니다. */
-        FUNCTION( Watch = "Voxel.TargetStation", Tooltip = "Station id of the targeted block (empty if it is not a station)" )
-        string describeTargetStation() const;
-        /** @brief 눈높이 칸의 광량(0 ~ 15)입니다. 월드가 아직 없으면 0 입니다. */
-        FUNCTION( Watch = "Voxel.BodyLight", Tooltip = "Light level at the player's eye cell" )
-        int32 computeBodyLight() const;
-        /** @brief 설계도에 담긴 블록 수입니다. */
-        FUNCTION( Watch = "Voxel.BlueprintCells", Tooltip = "Blocks held in the copied blueprint" )
-        uint32 getBlueprintCellCount() const { return static_cast<uint32>( _blueprint.getCells().size() ); }
-        /** @brief 몸을 처음 놓은 위치입니다. 테스트와 감시 값이 걸은 거리를 측정할 때 기준으로 씁니다. */
-        const AbsolutePosition& getStartPosition() const { return _startPosition; }
-        FUNCTION( Watch = "Voxel.HotbarSlot", Tooltip = "Selected hotbar slot (0-based)" )
-        int32 getHotbarSlot() const { return _survival.getSelectedIndex(); }
-        FUNCTION( Watch = "Voxel.HeldCount", Tooltip = "Item count in the selected hotbar slot" )
-        int32 getHeldCount() const { return _survival.getSelectedSlot()._count; }
-        FUNCTION( Watch = "Voxel.HeldDurability", Tooltip = "Remaining durability of the held tool (0 for other items)" )
-        float32 getHeldDurability() const { return _survival.getSelectedSlot()._durability; }
-        FUNCTION( Watch = "Voxel.ToolLevel", Tooltip = "Enhance level of the held tool" )
-        int32 getToolLevel() const { return _survival.getSelectedSlot()._enhanceLevel; }
-        FUNCTION( Watch = "Voxel.CraftQueue", Tooltip = "Jobs waiting in the furnace / brewing queue" )
-        int32 getCraftQueueSize() const { return _survival.getQueueSize(); }
-        bool  isCreative() const { return _bCreative; }
+        bool   isCreative() const { return _bCreative; }
         /** @brief 수레를 타고 미는 방향입니다. 타지 않았으면 길이 0 입니다. */
         const float3& getCartDrive() const { return _cartDrive; }
-        FUNCTION( Watch = "Voxel.Health", Tooltip = "Player health (0 to 20)" )
-        float32 getHealth() const { return _survival.getHealth(); }
-        FUNCTION( Watch = "Voxel.Hunger", Tooltip = "Player hunger (20 is full)" )
-        float32 getHunger() const { return _survival.getHunger(); }
-        /** @brief 몸이 땅을 딛고 있으면 true 입니다(첫 놓기 뒤 떨어져 자리를 잡았다). */
-        FUNCTION( Watch = "Voxel.OnGround", Tooltip = "1 while the player body stands on ground (it has landed after being placed)" )
-        bool isBodyOnGround() const { return _body.isOnGround(); }
-        /** @brief 같은 오브젝트 폰을 쥔 조종자의 종류입니다. 폰이 없으면 값이 없다. */
-        FUNCTION( Watch = "Voxel.ControllerType", Tooltip = "PawnControllerType name of who possesses the player pawn (AI is the auto play controller)" )
-        optional<PawnControllerType> findControllerType() const;
 
     private:
         static constexpr int32 kResyncDamage = -1;

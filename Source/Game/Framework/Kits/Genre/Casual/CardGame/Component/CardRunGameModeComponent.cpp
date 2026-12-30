@@ -296,13 +296,6 @@ namespace sw
         return optional<int32>{ _battle->getEnemy()._hp };
     }
 
-    optional<int32> CardRunGameModeComponent::findSlotCount() const
-    {
-        if ( _run.has_value() == false )
-            return nullopt;
-        return optional<int32>{ getSlotCount() };
-    }
-
     bool CardRunGameModeComponent::confirm( int32 slot )
     {
         if ( isAwaitingCommand() == false )

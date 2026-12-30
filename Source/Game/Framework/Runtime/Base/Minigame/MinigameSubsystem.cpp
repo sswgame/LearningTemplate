@@ -896,12 +896,6 @@ namespace sw
         return ( _pActivation->isActive() && pTop != nullptr && isObserving() == false ) ? &pTop->_definition : nullptr;
     }
 
-    string MinigameSubsystem::describeActive() const
-    {
-        const MinigameDef* const pActive = isEntering() ? nullptr : findActiveDefinition();
-        return pActive != nullptr ? string( pActive->_name.c_str() ) : string( "none" );
-    }
-
     void MinigameSubsystem::deactivateScope()
     {
         _awaitedLoad = 0; // 기다리던 맵의 완료 알림이 와도 할 일이 없다

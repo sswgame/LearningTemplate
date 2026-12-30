@@ -8,6 +8,7 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -19,12 +20,21 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kOnlineSessionCommandField{};
+        template <>
+        constexpr PrivateField<&OnlineSessionSubsystem::_localServer> kOnlineSessionCommandField<struct LocalServer>{};
+        template <>
+        constexpr PrivateField<&OnlineSessionSubsystem::_client> kOnlineSessionCommandField<struct Client>{};
+        template <>
+        constexpr PrivateField<&OnlineSessionSubsystem::_listClient> kOnlineSessionCommandField<struct ListClient>{};
+
         DevCommandResult runOnlineSessionStatus( const vector<string>& /*listArgument*/ )
         {
             const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
             if ( pSession == nullptr )
                 return DevCommandFailure::make( "online: no game instance" );
-            return DevCommandReply::okFormat( "online: %#, %# kit clients, local server %#", EnumNameCache::getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
+            return DevCommandReply::okFormat( "online: %#, %# kit clients, local server %#", EnumNameCache::getEnumName( kOnlineSessionCommandField<Client>.read( *pSession ).getState() ), kOnlineSessionCommandField<ListClient>.read( *pSession ).size(), kOnlineSessionCommandField<LocalServer>.read( *pSession ) != nullptr ? "on" : "off" );
         }
     } // namespace
 

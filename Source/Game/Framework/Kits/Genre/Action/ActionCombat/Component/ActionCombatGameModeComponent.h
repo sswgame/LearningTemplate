@@ -69,23 +69,9 @@ namespace sw
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         const ActionCombatRoom& getRoom() const { return _room; }
         ActionCombatPhase       getCombatPhase() const { return _phase; }
-        FUNCTION( Watch = "ActionCombat.Phase", Tooltip = "ActionCombatPhase name of the action combat game" )
-        ActionCombatPhase getPhase() const { return _phase; }
-        FUNCTION( Watch = "ActionCombat.Alive", Tooltip = "Living enemies in the action combat room" )
-        int32 getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
-        FUNCTION( Watch = "ActionCombat.Projectiles", Tooltip = "Enemy projectiles in flight in the action combat room" )
-        int32         getProjectileCount() const { return static_cast<int32>( _room.getProjectiles().size() ); }
-        int32         getPlayerHP() const { return _playerHP; }
-        int32         getPlayerMaxHP() const { return _playerMaxHP; }
-        const float2& getPlayerPosition() const { return _playerPosition; }
-        FUNCTION( Watch = "ActionCombat.PlayerX", Tooltip = "Player room-plane X (m) in the action combat run" )
-        float32 getPlayerX() const { return _playerPosition._x; }
-        FUNCTION( Watch = "ActionCombat.Cancels", Tooltip = "Recovery cancels done with command moves" )
-        int32 getCancelCount() const { return _moveRunner.getCancelCount(); }
-        FUNCTION( Watch = "ActionCombat.Awakened", Tooltip = "Whether the awakening state is on" )
-        bool isAwakened() const { return _awakening.isActive(); }
-        FUNCTION( Watch = "ActionCombat.AwakeningFill", Tooltip = "Awakening gauge 0 to 1" )
-        float32 getAwakeningFill() const { return _awakening.getFill( _awakeningRules ); }
+        int32                   getPlayerHP() const { return _playerHP; }
+        int32                   getPlayerMaxHP() const { return _playerMaxHP; }
+        const float2&           getPlayerPosition() const { return _playerPosition; }
         /** @brief 승리면 결과 값 `heal`(`_victoryHeal`)을 냅니다. 패배는 넘길 값이 없다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 

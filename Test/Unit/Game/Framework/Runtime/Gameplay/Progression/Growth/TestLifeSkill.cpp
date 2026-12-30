@@ -4,6 +4,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -19,6 +21,14 @@ namespace
         static constexpr const utf8* kGetTotalXP = "getTotalXP";
 
         static int64 getTotalXP( const LifeSkillComponent& self, LifeSkillType type ) { return test::ReflectedMethod<int64( LifeSkillType )>::call( self, kGetTotalXP, type ); }
+
+        static optional<int32> findLevel( const LifeSkillComponent& self, const hashed_string& skill )
+        {
+            const optional<LifeSkillType> type = EnumNameCache::tryParseEnum<LifeSkillType>( skill.c_str() );
+            if ( type.has_value() == false )
+                return nullopt;
+            return self.getLevel( *type );
+        }
     };
 } // namespace
 
@@ -36,8 +46,8 @@ SW_TEST_CASE( LifeSkillTest, ExperienceLevelsAndEnergy )
     SW_EXPECT_TRUE( pLife->gain( LifeSkillType::Hunting, 100000 ) >= 10 );
     SW_EXPECT_TRUE( pLife->getYieldBonus( LifeSkillType::Hunting ) >= 1 );
     SW_EXPECT_EQUAL( 1, pLife->getLevel( LifeSkillType::Fishing ) );
-    SW_EXPECT_TRUE( pLife->findLevel( hashed_string( "Gathering" ) ) == optional<int32>{ 2 } );
-    SW_EXPECT_FALSE( pLife->findLevel( hashed_string( "Sailing" ) ).has_value() );
+    SW_EXPECT_TRUE( LifeSkillComponentTestAccess::findLevel( *pLife, hashed_string( "Gathering" ) ) == optional<int32>{ 2 } );
+    SW_EXPECT_FALSE( LifeSkillComponentTestAccess::findLevel( *pLife, hashed_string( "Sailing" ) ).has_value() );
 
     SW_EXPECT_FALSE( pLife->trySpendEnergy( 101 ) );
     SW_EXPECT_TRUE( pLife->trySpendEnergy( 40 ) );

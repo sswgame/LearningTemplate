@@ -141,17 +141,6 @@ namespace sw
         bool isSelected( RTSUnitID unitID ) const { return _selection.isSelected( unitID ); }
         /** @brief 끌어서 선택하는 중이면 true 이고 끈 사각형의 중심과 크기를 채웁니다(`IGroundBoxSource`). */
         [[nodiscard]] bool tryGetGroundBox( float2& outCenter, float2& outSize ) const;
-        FUNCTION( Watch = "Skirmish.SelectedCount", Tooltip = "Units in the human selection" )
-        uint32 getSelectedCount() const { return static_cast<uint32>( _selection.getSelected().size() ); }
-        /** @brief 고른 유닛 가운데 앞 명령이 이동인 수입니다. 같은 오브젝트에 디렉터가 없으면 값이 없다. */
-        FUNCTION( Watch = "Skirmish.SelectedMovingCount", Tooltip = "Selected units whose current order is a move" )
-        optional<int32> countSelectedMoving() const;
-        /** @brief 고른 유닛들의 지금 명령 목표 가운데 가장 먼 둘의 거리입니다. 대형이면 자리가 갈라져 0 보다 크고, 아니면 모두 같은 점이라 0 입니다. */
-        FUNCTION( Watch = "Skirmish.FormationSpread", Tooltip = "Largest distance between the order targets of the selected units (0 without a formation)" )
-        optional<float32> findFormationSpread() const;
-        /** @brief 고른 건물(첫 유닛)의 생산 대기열 수입니다. 건물을 고르지 않았거나 같은 오브젝트에 디렉터가 없으면 값이 없다. */
-        FUNCTION( Watch = "Skirmish.PrimaryQueue", Tooltip = "Units queued at the primary selected building (empty when no building is selected)" )
-        optional<int32> countPrimaryQueue() const;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 새 판이면 맞추고, 알림을 내고, 시간이 흐르는 동안 입력을 명령으로 바꿉니다. */
@@ -173,8 +162,6 @@ namespace sw
         void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
         /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryGetCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
         [[nodiscard]] bool tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
-        /** @brief 같은 오브젝트의 디렉터입니다(감시 값). 없으면 nullptr 입니다. 틱 밖에서만 부릅니다. */
-        const SkirmishGameModeComponent* findGameMode() const;
 
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the mouse is picked through" )

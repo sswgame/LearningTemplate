@@ -127,29 +127,6 @@ namespace sw
         /** @brief 넷 걸음을 틱 뒤(게임 스레드)로 미룹니다 — 여러 폰의 물리 이동과 스폰이다(`GameModeComponent` 의 규칙과 같은 자리). */
         void onTick( TickContext& context ) override;
 
-        /** @brief 클라이언트가 자기 폰을 예측하고 있으면 1 입니다. */
-        FUNCTION( Watch = "Hub.PawnPredicted", Tooltip = "1 while this client predicts its own pawn" )
-        int32 getPredictedValue() const { return _localAvatarID != 0 ? 1 : 0; }
-        /** @brief 예측이 서버와 달라 되감아 다시 돌린 횟수입니다. */
-        FUNCTION( Watch = "Hub.PawnCorrections", Tooltip = "Times the server state rewound the predicted pawn" )
-        uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
-
-        /** @brief 자기 폰이 디딘 움직이는 바닥의 번호입니다(0 이면 없다). */
-        FUNCTION( Watch = "Hub.PawnFloor", Tooltip = "Number of the moving floor the own pawn stands on (0 none)" )
-        int32 getFloorNumber() const { return _floor.getNumber(); }
-        /** @brief 움직이는 바닥 위에 보이는 첫 남의 폰이 디딘 바닥의 번호입니다(0 이면 없다). */
-        FUNCTION( Watch = "Hub.RemotePawnFloor", Tooltip = "Number of the moving floor another player's pawn is shown standing on (0 none)" )
-        int32 getRemoteFloorNumber() const { return findRemoteFloor().getNumber(); }
-        // 바닥 기준 자리의 감시 값입니다. 두 클라이언트 시나리오가 `<Record>` 로 남기고 `Scripts login-connect-session mmo` 가 견준다. 바닥 위가 아니면 값이 없다.
-        FUNCTION( Watch = "Hub.PawnFloorX", Tooltip = "Own pawn's X on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorX() const { return _floor.findX(); }
-        FUNCTION( Watch = "Hub.PawnFloorZ", Tooltip = "Own pawn's Z on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorZ() const { return _floor.findZ(); }
-        FUNCTION( Watch = "Hub.RemotePawnFloorX", Tooltip = "Another player's shown X on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorX() const { return findRemoteFloor().findX(); }
-        FUNCTION( Watch = "Hub.RemotePawnFloorZ", Tooltip = "Another player's shown Z on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorZ() const { return findRemoteFloor().findZ(); }
-
         /** @brief 클라이언트 — 자기 폰에서 가장 가까운 바닥 아이템의 서버 이름입니다(`CharacterEquipmentComponent::pickUpItem` 의 인자). 보이는 것이 없으면 nullptr 입니다. */
         const string* findNearestPickupName() const;
 
@@ -181,8 +158,6 @@ namespace sw
             uint32            _netObjectID{ 0 };
         };
 
-        /** @brief 바닥 위에 보이는 첫 남의 폰의 바닥 자리입니다. 없으면 바닥 밖입니다. */
-        PawnBasedPosition findRemoteFloor() const { return PawnBasedPosition::findFirstRider( _remotePawnTable.getEntries() ); }
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */
         void runNetFrame( GameObjectManager& manager );
         /** @brief 허브 링크가 섰으면 역할에 맞는 복제기를 한 번 세웁니다. */

@@ -67,26 +67,10 @@ namespace sw
 
         FUNCTION( Watch = "CardRun.Step", Tooltip = "CardRunPhase name of the run" )
         optional<CardRunPhase> findStep() const { return _run.transform( &CardRun::getStep ); }
-        FUNCTION( Watch = "CardRun.Floor", Tooltip = "Floor of the current node (-1 before the first pick)" )
-        optional<int32> findFloor() const { return _run.transform( &CardRun::getFloor ); }
-        FUNCTION( Watch = "CardRun.Column", Tooltip = "Map column of the current node (-1 before the first pick)" )
-        optional<int32> findColumn() const { return _run.transform( &CardRun::getColumn ); }
-        FUNCTION( Watch = "CardRun.RunID", Tooltip = "Run id of the open run" )
-        optional<hashed_string> findRunID() const { return _run.transform( &CardRun::getRunID ); }
-        FUNCTION( Watch = "CardRun.DeckSize", Tooltip = "Cards in the run deck" )
-        optional<int32> findDeckSize() const { return _run.transform( &CardRun::getDeckSize ); }
-        FUNCTION( Watch = "CardRun.Imprints", Tooltip = "Imprinted effects on the deck" )
-        optional<int32> findImprintCount() const { return _run.transform( &CardRun::getImprintCount ); }
         FUNCTION( Watch = "CardRun.PlayerHP", Tooltip = "Player HP (of the battle while one is open)" )
         optional<int32> findPlayerHP() const;
         FUNCTION( Watch = "CardRun.EnemyHP", Tooltip = "Enemy HP while a battle is open" )
         optional<int32> findEnemyHP() const;
-        FUNCTION( Watch = "CardRun.SlotCount", Tooltip = "Choices in the current step" )
-        optional<int32> findSlotCount() const;
-        FUNCTION( Watch = "CardRun.ClockHour", Tooltip = "Hour the room clock shows" )
-        optional<int32> findClockHour() const { return _run.transform( &CardRun::getClockHour ); }
-        FUNCTION( Watch = "CardRun.Cartridges", Tooltip = "Times the cartridge from the safe was played" )
-        optional<int32> findCartridgeCount() const { return _run.transform( &CardRun::getCartridgeCount ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

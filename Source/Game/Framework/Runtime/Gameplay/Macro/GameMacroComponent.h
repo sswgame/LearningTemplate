@@ -101,13 +101,6 @@ namespace sw
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
 
-        FUNCTION( Watch = "Macro.Running", Tooltip = "Name of the running macro on target" )
-        string describeRunning() const;
-        FUNCTION( Watch = "Macro.Actions", Tooltip = "Actions taken by macros on target" )
-        int32 countActions() const { return _runner._actionCount; }
-        FUNCTION( Watch = "Macro.Text", Tooltip = "Share text of a macro on target" )
-        string describeMacro( const hashed_string& name ) const;
-
     private:
         void       runPendingStep();
         GameMacro* editMacro( const hashed_string& name );

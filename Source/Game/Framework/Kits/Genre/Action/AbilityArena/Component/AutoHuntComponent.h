@@ -52,9 +52,7 @@ namespace sw
         void applyPlayerInput( bool bToggle, bool bAction, float32 moveAmount );
 
         FUNCTION( Watch = "AutoHunt.On", Tooltip = "True while the player's auto hunt is switched on" )
-        bool isOn() const { return _bOn == SW_TRUE; }
-        FUNCTION( Watch = "AutoHunt.StopReason", Tooltip = "Why the last auto hunt ended" )
-        AutoHuntStopReason   getStopReason() const { return _stopReason; }
+        bool                 isOn() const { return _bOn == SW_TRUE; }
         const hashed_string& getToggleAction() const { return _toggleAction; }
 
         /** @brief @p position 이 사냥 범위 안입니다. 시작 자리를 잡기 전(꺼짐)에는 어디든 안입니다. */

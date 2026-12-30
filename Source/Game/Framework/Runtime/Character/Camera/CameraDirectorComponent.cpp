@@ -50,9 +50,6 @@ namespace sw
             /** @brief 땅 고르기 광선의 길이를 먼 면의 몇 배까지 볼지입니다. 직교 시점은 카메라가 땅에서 멀리 떨어져 있어 먼 면보다 길게 본다. */
             static constexpr float32 kGroundRayFarPlaneScale = 3.0f;
 
-            /** @brief 감시 값에 보일 프리셋 id 입니다. 비었으면 "none" 입니다. */
-            static string describePresetID( const hashed_string& id ) { return id.empty() ? string( "none" ) : string( id.c_str() ); }
-
             /** @brief 오브젝트의 월드 자리와 보는 쪽(요 · 피치)입니다. 씬 컴포넌트가 없으면 false 입니다. */
             [[nodiscard]] static bool tryGetFacing( const GameObject& object, float3& outPosition, float32& outYaw, float32& outPitch )
             {
@@ -146,54 +143,6 @@ namespace sw
         if ( pDirector == nullptr )
             return nullopt;
         return pDirector->photoMode().isActive();
-    }
-
-    string CameraDirectorComponent::describeActivePreset() const
-    {
-        return CameraDirectorComponentInternal::describePresetID( getActivePresetID() );
-    }
-
-    string CameraDirectorComponent::describeSelectedPreset() const
-    {
-        return CameraDirectorComponentInternal::describePresetID( _selectedPreset );
-    }
-
-    float32 CameraDirectorComponent::getFieldOfViewDegrees() const
-    {
-        return MathUtil::toDegree( getPose()._fieldOfViewY );
-    }
-
-    uint32 CameraDirectorComponent::countFadedOccluders() const
-    {
-        return static_cast<uint32>( ContainerUtil::countIf( _occlusion.getFader().getOccluders(), []( const CameraOcclusionFader::Occluder& occluder )
-        { return occluder._opacity < 1.0f; } ) );
-    }
-
-    float32 CameraDirectorComponent::findLowestOccluderOpacity() const
-    {
-        float32 opacity = 1.0f;
-        for ( const CameraOcclusionFader::Occluder& occluder : _occlusion.getFader().getOccluders() )
-        {
-            opacity = MathUtil::min( opacity, occluder._opacity );
-        }
-        return opacity;
-    }
-
-    optional<float32> CameraDirectorComponent::findTargetDistance() const
-    {
-        const GameObject* const     pTarget = findTarget();
-        const SceneComponent* const pScene  = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
-        if ( pScene == nullptr )
-            return nullopt;
-        return ( getPose()._position - pScene->getWorldMatrix().getTranslation() ).getLength();
-    }
-
-    optional<float32> CameraDirectorComponent::findOcclusionHoleRadius() const
-    {
-        const CameraComponent* const pCamera = getOwner().getComponent<CameraComponent>();
-        if ( pCamera == nullptr )
-            return nullopt;
-        return pCamera->getOcclusionHole()._z;
     }
 
     void CameraDirectorComponent::onUnregister( GameObjectManager& manager )

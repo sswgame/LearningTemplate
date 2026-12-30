@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -177,80 +176,12 @@ namespace sw
         return pBag != nullptr && pBag->consumeItem( item, count );
     }
 
-    optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
-    {
-        if ( _bag.has_value() == false )
-            return nullopt;
-        if ( bagSlot < 0 || bagSlot >= _bag->getSlotCount() )
-            return nullopt;
-        return _bag->getSlot( bagSlot )._count;
-    }
-
-    string CharacterEquipmentComponent::describeWornItem( const hashed_string& slot ) const
-    {
-        const InventorySlot* const pWorn = _equipment.has_value() ? _equipment->findEquipped( slot ) : nullptr;
-        return pWorn != nullptr && pWorn->isEmpty() == false ? string( pWorn->_itemID.c_str() ) : string( "(empty)" );
-    }
-
     float32 CharacterEquipmentComponent::computeEquippedStat( const hashed_string& stat ) const
     {
         StatBlock stats;
         if ( _equipment.has_value() )
             _equipment->computeStats( stats );
         return stats.getValue( stat );
-    }
-
-    optional<int32> CharacterEquipmentComponent::findWornEnhanceLevel( const hashed_string& slot ) const
-    {
-        const InventorySlot* const pWorn = _equipment.has_value() ? _equipment->findEquipped( slot ) : nullptr;
-        if ( pWorn == nullptr || pWorn->isEmpty() )
-            return nullopt;
-        return pWorn->_enhanceLevel;
-    }
-
-    optional<float32> CharacterEquipmentComponent::findBagEnhanceChance( int32 bagSlot ) const
-    {
-        if ( _bag.has_value() == false || _equipment.has_value() == false )
-            return nullopt;
-        return ItemWorkshop::findEnhanceChancePercent( *_bag, *_equipment, hashed_string{}, bagSlot );
-    }
-
-    optional<int32> CharacterEquipmentComponent::findBagEnhanceLevel( int32 bagSlot ) const
-    {
-        const InventorySlot* const pItem = _bag.has_value() ? _bag->findFilledSlot( bagSlot ) : nullptr;
-        if ( pItem == nullptr )
-            return nullopt;
-        return pItem->_enhanceLevel;
-    }
-
-    string CharacterEquipmentComponent::describeWornSockets( const hashed_string& slot ) const
-    {
-        const InventorySlot* const pWorn = _equipment.has_value() ? _equipment->findEquipped( slot ) : nullptr;
-        const ItemDef* const       pDef  = pWorn != nullptr && pWorn->isEmpty() == false ? _equipment->getCatalog().find( pWorn->_itemID ) : nullptr;
-        if ( pDef == nullptr || pDef->_listSocket.empty() )
-            return string( "(none)" );
-        StringBuilder<constant::buffer::kMax256> text;
-        for ( int32 socket = 0; socket < static_cast<int32>( pDef->_listSocket.size() ); ++socket )
-        {
-            const hashed_string item = pWorn->getSocketed( socket )._itemID;
-            if ( socket > 0 )
-                text.append( ',' );
-            text.append( item.empty() ? "-" : item.c_str() );
-        }
-        return text.toString();
-    }
-
-    optional<int32> CharacterEquipmentComponent::findWornTagCount( string_view tag ) const
-    {
-        const optional<TagID> tagID = TagRegistry::find( tag );
-        if ( tagID.has_value() == false || _equipment.has_value() == false )
-            return nullopt; // 태그 표에 없는 이름을 0 으로 답하면 철자 실수가 통과한다(`AbilitySystemComponent::findOwnsTag`)
-        return Equipment::countWornTag( _equipment->getSlots(), _equipment->getCatalog(), *tagID );
-    }
-
-    string CharacterEquipmentComponent::describeLastEnhance() const
-    {
-        return string( EnumNameCache::getEnumName( _lastEnhance ) );
     }
 
     void CharacterEquipmentComponent::onRegister( GameObjectManager& manager )

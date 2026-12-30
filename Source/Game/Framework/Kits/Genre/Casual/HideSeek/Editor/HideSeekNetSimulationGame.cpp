@@ -30,9 +30,11 @@ namespace sw
     namespace
     {
         template <typename TName>
-        constexpr UnboundPrivateField kHideSeekNetSimulationField{};
+        constexpr UnboundPrivateField kHideSeekNetSimulationGameField{};
         template <>
-        constexpr PrivateField<&SeatNetSessionComponent::_client> kHideSeekNetSimulationField<struct SeatClient>{};
+        constexpr PrivateField<&SeatNetSessionComponent::_client> kHideSeekNetSimulationGameField<struct SeatClient>{};
+        template <>
+        constexpr PrivateField<&HideSeekViewComponent::_pose> kHideSeekNetSimulationGameField<struct PoseNumber>{};
     } // namespace
 
     /** @brief 숨바꼭질의 한 프로세스 재생 게임입니다. 파일 머리말 참고. */
@@ -71,7 +73,7 @@ namespace sw
                 else if ( key == "Winner" )
                     outValue.setNumber( pGame->getWinner() );
                 else if ( key == "Pose" )
-                    outValue.setNumber( pAvatar->getPose() );
+                    outValue.setNumber( kHideSeekNetSimulationGameField<PoseNumber>.read( *pAvatar ) );
                 else if ( key == "Clones" )
                     outValue.setNumber( pAvatar->getCloneCount() );
                 else
@@ -117,7 +119,7 @@ namespace sw
                 if ( game.getSeekerCount() == 0 || bNotLoaded )
                     return;
                 // 컴포넌트가 자리를 받은 세션이다. 상태(비신뢰)가 자리 알림(신뢰)보다 먼저 올 수 있고, 자리가 없으면 `sendAction` 은 버린다.
-                SeatSessionClient& client = kHideSeekNetSimulationField<SeatClient>.edit( *pNet );
+                SeatSessionClient& client = kHideSeekNetSimulationGameField<SeatClient>.edit( *pNet );
                 if ( client.getSeat() == SeatSessionMessage::kNoSeat )
                     return;
                 // 자세를 먼저 처리해야 복제가 자세의 크기를 따른다(`HideSeekComponent` 의 버튼 차례).

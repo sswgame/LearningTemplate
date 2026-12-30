@@ -46,42 +46,11 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 규칙 데이터가 허브를 세울 수 있으면 1 입니다(세션과 상관없이 시작할 때 본다). */
-        FUNCTION( Watch = "Hub.RulesValid", Tooltip = "1 when the scene's hub rules build a valid hub" )
-        int32 getRulesValid() const { return _bRulesValid != SW_FALSE ? 1 : 0; }
-        FUNCTION( Watch = "Hub.NetRole", Tooltip = "NetSessionRole name of this process" )
-        NetSessionRole getNetRole() const;
-
         const HubRules& getRules() const { return _rules; }
         /** @brief 서버 역할로 선 서버 링크입니다. 서지 않았으면 nullptr 입니다(폰 복제가 읽는다 — `HubPawnReplicationComponent`). */
         IHubServer*          findServer() const { return _pServer.get(); }
         HubClientLink&       getClient() { return _client; }
         const HubClientLink& getClient() const { return _client; }
-
-        // 서버가 알린 값의 감시 값입니다. 접속 전 · 받기 전에는 값이 없다(0 과 구분한다).
-        FUNCTION( Watch = "Hub.AvatarID", Tooltip = "Avatar id the server gave this client" )
-        optional<uint32> findAvatarID() const { return findShown( &HubPlayerController::_avatarID ); }
-        FUNCTION( Watch = "Hub.Level", Tooltip = "Level the server last sent" )
-        optional<int32> findShownLevel() const { return findShown( &HubPlayerController::_shownLevel ); }
-        FUNCTION( Watch = "Hub.Experience", Tooltip = "Experience the server last sent" )
-        optional<int32> findShownExperience() const { return findShown( &HubPlayerController::_shownExperience ); }
-        FUNCTION( Watch = "Hub.Coins", Tooltip = "Coins the server last sent" )
-        optional<int32> findShownCoins() const { return findShown( &HubPlayerController::_shownCoins ); }
-        FUNCTION( Watch = "Hub.Herbs", Tooltip = "Herbs gathered, as the server last sent" )
-        optional<int32> findShownHerbCount() const { return findShown( &HubPlayerController::_shownHerbCount ); }
-        FUNCTION( Watch = "Hub.Defeats", Tooltip = "Creatures felled, as the server last sent" )
-        optional<int32> findShownDefeatCount() const { return findShown( &HubPlayerController::_shownDefeatCount ); }
-        FUNCTION( Watch = "Hub.PartySize", Tooltip = "Party size the server last sent (1 alone)" )
-        optional<int32> findShownPartySize() const { return findShown( &HubPlayerController::_shownPartySize ); }
-        FUNCTION( Watch = "Hub.ResultCount", Tooltip = "Action results the server sent" )
-        optional<int32> findResultCount() const { return _client.isActive() ? optional<int32>( _client.getPlayerController()._resultCount ) : nullopt; }
-        FUNCTION( Watch = "Hub.LastResult", Tooltip = "HubActionResult name of the last action result the server sent" )
-        optional<HubActionResult> findLastResult() const
-        {
-            return _client.isActive() && _client.getPlayerController()._resultCount > 0 ? optional<HubActionResult>( _client.getPlayerController()._lastResult ) : nullopt;
-        }
-        FUNCTION( Watch = "Hub.VisibleNetObjects", Tooltip = "Creatures, herbs and avatars the MMO replication shows this client" )
-        optional<int32> countVisibleNetObjects() const { return _client.isActive() ? optional<int32>( _client.getView().getNetObjectCount() ) : nullopt; }
 
     private:
         /** @brief 접속해 서버의 진행을 받은 뒤(아바타 번호가 있다)에만 @p pField 의 값입니다. */

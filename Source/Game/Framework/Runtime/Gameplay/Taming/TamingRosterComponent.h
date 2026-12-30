@@ -36,9 +36,6 @@ namespace sw
 
         /** @brief 이 주인의 길든 생물 @p creature 를 기록으로 바꾸고 오브젝트를 지웁니다. 남의 것 · 쓰러진 것 · 타는 중 · 자리 없음 · 상태를 정하는 월드가 아니면 false 입니다. */
         [[nodiscard]] bool store( GameObject& creature );
-        /** @brief 개발 명령 — 이름의 생물을 `store` 합니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "taming.store", Tooltip = "Store the named tamed creature of this owner" )
-        bool storeByName( const hashed_string& creatureName );
         /** @brief 기록 @p index 를 주인 곁에 다시 세웁니다. 없는 번호 · 상태를 정하는 월드가 아님 · 프리팹이 생물을 세우지 못하면 false 이고 기록은 남는다. */
         [[nodiscard]] FUNCTION( DevCommand = "taming.summon", Tooltip = "Summon the stored creature at the given index next to this owner" )
         bool summon( int32 index );

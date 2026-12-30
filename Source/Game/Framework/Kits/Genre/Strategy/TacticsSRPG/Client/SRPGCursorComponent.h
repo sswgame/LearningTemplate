@@ -47,16 +47,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-        // ---- 자동화 감시 값이 읽는 것 ----
-        FUNCTION( Watch = "SRPG.CursorX", Tooltip = "Cursor cell X" )
-        int32 getCursorX() const { return _cursor._x; }
-        FUNCTION( Watch = "SRPG.CursorY", Tooltip = "Cursor cell Y" )
-        int32 getCursorY() const { return _cursor._y; }
-        FUNCTION( Watch = "SRPG.ThreatCells", Tooltip = "Cells the unit under the cursor can strike (0 when the cursor is on no living unit)" )
-        int32 getThreatCells() const { return static_cast<int32>( _listThreat.size() ); }
-        FUNCTION( Watch = "SRPG.Screen", Tooltip = "HUD screen open over the field (0 none, 1 develop tree, 2 draw)" )
-        int32 getScreen() const { return static_cast<int32>( _screen ); }
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 읽어 커서 · 명령을 내고 전장을 그립니다. */
         void updateCursor( GameObjectManager& manager, SRPGGameModeComponent& director );

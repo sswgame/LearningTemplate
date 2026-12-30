@@ -197,23 +197,6 @@ namespace sw
         pIncident->setDemand( pPursuit->_level, pPursuit->_lawmen );
     }
 
-    int32 DispatchComponent::countBlocks() const
-    {
-        const GameObjectManager* const pManager = findManager();
-        if ( pManager == nullptr )
-            return 0;
-        int32 count = 0;
-        for ( const DispatchIncident& incident : _listIncident )
-        {
-            for ( const DispatchBlock& block : incident._listBlock )
-            {
-                if ( pManager->resolveGameObject( block._car ) != nullptr )
-                    ++count;
-            }
-        }
-        return count;
-    }
-
     DispatchIncident* DispatchComponent::addIncident( const GameObjectManager& manager, const hashed_string& serviceID, const float3& position, int32 severity )
     {
         if ( _pCatalog->find( serviceID ) == nullptr )

@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRecord.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -29,6 +30,7 @@
 #include "Unit/Engine/UI/Document/UIDocumentCacheSubsystemTestAccess.h"
 #include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -38,6 +40,30 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CaseViewComponentTestAccess @brief `CaseViewComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct CaseViewComponentTestAccess
+    {
+        static constexpr const utf8* kPopulateRecordRows = "populateRecordRows";
+        static constexpr const utf8* kPopulateActionRows = "populateActionRows";
+        static constexpr const utf8* kPageField = "_page";
+
+        static uint32 countRows( const CaseViewComponent& self )
+        {
+            vector<PanelRow>         listRow;
+            DialogueRunnerComponent* pRunner = self.getOwner().getComponent<DialogueRunnerComponent>();
+            if ( pRunner == nullptr )
+                return 0;
+            if ( getPage( self ) == CaseViewPage::Actions )
+                test::ReflectedMethod<void( const DialogueRunnerComponent &, vector<PanelRow> & )>::call( self, kPopulateActionRows, *pRunner, listRow );
+            else if ( getPage( self ) == CaseViewPage::Record )
+                test::ReflectedMethod<void( const DialogueRunnerComponent &, vector<PanelRow> & )>::call( self, kPopulateRecordRows, *pRunner, listRow );
+            else
+                return static_cast<uint32>( pRunner->getRecord().getBacklog().size() ) + 1;
+            return static_cast<uint32>( listRow.size() );
+        }
+        static CaseViewPage getPage( const CaseViewComponent& self ) { return test::ReflectedFieldRead::readReference<CaseViewPage>( self, kPageField ); }
+    };
+
     struct DialogueScreensTestInternal
     {
         static constexpr const utf8* kPanelPath       = "test/ui/dialogue_choice.ui.xml";
@@ -226,7 +252,7 @@ SW_TEST_CASE( DialogueScreensTest, CaseMenuRowsAreRecordedAndReplayed )
     ControlSystem& control = ControlSystem::getOrCreate( live._manager );
     ControlSystemTestAccess::setRecording( control, true, 16 );
     SW_REQUIRE_TRUE( live._pRunner->startDialogue() );
-    SW_REQUIRE_EQUAL( 4u, live._pView->countRows() ); // 법정 기록 · 지난 대화 · 선택지 둘
+    SW_REQUIRE_EQUAL( 4u, CaseViewComponentTestAccess::countRows( *live._pView ) ); // 법정 기록 · 지난 대화 · 선택지 둘
     SW_EXPECT_FALSE( live._pView->pickRow( 4 ) );
     SW_EXPECT_EQUAL( 0u, control.getPendingCommandByteCount() );
     SW_REQUIRE_TRUE( live._pView->pickRow( 3 ) );
@@ -234,14 +260,14 @@ SW_TEST_CASE( DialogueScreensTest, CaseMenuRowsAreRecordedAndReplayed )
     SW_REQUIRE_TRUE( live._pView->showPage( "Log" ) );
     SW_EXPECT_FALSE( live._pView->pickRow( 1 ) ); // 지난 대화의 글자 줄
     SW_EXPECT_FALSE( live._pView->showPage( "Nope" ) );
-    SW_EXPECT_TRUE( live._pView->getPage() == CaseViewPage::Log );
+    SW_EXPECT_TRUE( CaseViewComponentTestAccess::getPage( *live._pView ) == CaseViewPage::Log );
 
     Internal::World<CaseViewComponent> replay;
     SW_REQUIRE_TRUE( replay.populate() );
     SW_REQUIRE_TRUE( replay._pRunner->startDialogue() );
     SW_REQUIRE_TRUE( Internal::replayInto( live, replay ) );
     SW_EXPECT_EQUAL( Internal::kStayNode, replay._pRunner->getCurrentNodeID() );
-    SW_EXPECT_TRUE( replay._pView->getPage() == CaseViewPage::Log );
+    SW_EXPECT_TRUE( CaseViewComponentTestAccess::getPage( *replay._pView ) == CaseViewPage::Log );
     live._manager.endPlay();
 }
 

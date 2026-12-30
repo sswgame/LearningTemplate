@@ -15,12 +15,15 @@
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -48,6 +51,22 @@ namespace
         static constexpr const utf8* kRestoreTamed = "restoreTamed";
 
         static void restoreTamed( TameableComponent& self, const GameObjectHandle& owner, const TamedCreatureRecord& record ) { test::ReflectedMethod<void( const GameObjectHandle&, const TamedCreatureRecord& )>::call( self, kRestoreTamed, owner, record ); }
+
+        static constexpr const utf8* kLastResultField = "_lastResult";
+        static constexpr const utf8* kAffinityField = "_affinity";
+        static constexpr const utf8* kControllerField = "_controller";
+        static constexpr const utf8* kLoyaltyField = "_loyalty";
+
+        static string describeLastResult( const TameableComponent& self ) { return string( EnumNameCache::getEnumName( test::ReflectedFieldRead::readReference<TamingResult>( self, kLastResultField ) ) ); }
+        static int32 getAffinity( const TameableComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kAffinityField ); }
+        static int32 getDrivenValue( const TameableComponent& self )
+        {
+            const GameObjectManager* const   pManager = self.findManager();
+            const PawnComponent* const       pPawn    = self.getOwner().getComponent<PawnComponent>();
+            const ControllerComponent* const pCurrent = pManager != nullptr && pPawn != nullptr && pPawn->isPossessed() ? pManager->resolveComponent( pPawn->getController() ) : nullptr;
+            return pCurrent != nullptr && pCurrent->getOwner().getHandle() == test::ReflectedFieldRead::readReference<GameObjectHandle>( self, kControllerField ) ? 1 : 0;
+        }
+        static int32 getLoyalty( const TameableComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kLoyaltyField ); }
     };
 
     struct TamingTestUtil
@@ -227,11 +246,11 @@ SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
 
     SW_EXPECT_FALSE( pTameable->tame( *pOwner ) );
     SW_EXPECT_FALSE( pTameable->feed( *pOwner ) );
-    SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotAuthorized" );
+    SW_EXPECT_TRUE( TameableComponentTestAccess::describeLastResult( *pTameable ) == "NotAuthorized" );
     SW_EXPECT_FALSE( pTameable->cycleOrder( *pOwner ) );
     SW_EXPECT_FALSE( pRoster->store( *pCreature ) );
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
-    SW_EXPECT_TRUE( pTameable->getLoyalty() == 50 );
+    SW_EXPECT_TRUE( TameableComponentTestAccess::getLoyalty( *pTameable ) == 50 );
     SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
 }
 
@@ -257,13 +276,13 @@ SW_TEST_CASE( TamingTest, ReplicatedCopyShowsTheServerState )
         manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_TRUE( pTameable->isTamed() && pTameable->getTamer() == owner );
-    SW_EXPECT_EQUAL( 10, pTameable->getAffinity() );
-    SW_EXPECT_EQUAL( 60, pTameable->getLoyalty() );
+    SW_EXPECT_EQUAL( 10, TameableComponentTestAccess::getAffinity( *pTameable ) );
+    SW_EXPECT_EQUAL( 60, TameableComponentTestAccess::getLoyalty( *pTameable ) );
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Wait );
     SW_EXPECT_TRUE( pTameable->findHealthRatio() == 0.5f );
     SW_EXPECT_TRUE( pTameable->makeRecord( 1.0f )._experience == 100 );
     SW_EXPECT_EQUAL( 2, pGrowth->getLevel() );
-    SW_EXPECT_EQUAL( 0, pTameable->getDrivenValue() );
+    SW_EXPECT_EQUAL( 0, TameableComponentTestAccess::getDrivenValue( *pTameable ) );
 
     record._experience = 130; // 늘어난 30 만 더한다
     pTameable->applyReplicated( GameObjectHandle{}, record, true ); // 주인이 관심 영역 밖이어도 길든 것은 안다
@@ -300,7 +319,7 @@ SW_TEST_CASE( TamingTest, OnlyOwnerFeedsAndOrders )
     TameableComponentTestAccess::restoreTamed( *pTameable, pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
 
     SW_EXPECT_FALSE( pTameable->feed( *pStranger ) );
-    SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotTamed" );
+    SW_EXPECT_TRUE( TameableComponentTestAccess::describeLastResult( *pTameable ) == "NotTamed" );
     SW_EXPECT_FALSE( pTameable->cycleOrder( *pStranger ) );
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
 }
@@ -414,7 +433,7 @@ SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
         {
             SW_REQUIRE_NOT_NULL( manager.resolveGameObject( creature ) );
             SW_EXPECT_FALSE( pCreature->isDestroyed() );
-            SW_EXPECT_TRUE( pTameable->isTamed() && pTameable->getLoyalty() == 50 );
+            SW_EXPECT_TRUE( pTameable->isTamed() && TameableComponentTestAccess::getLoyalty( *pTameable ) == 50 );
         }
     }
 }

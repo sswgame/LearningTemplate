@@ -35,7 +35,7 @@ namespace sw::editor
     public:
         /**
          * @brief 겨누는 창의 선택에서 회로를 찾고(없으면 보던 회로), 다른 회로이거나 저장 내용의 서명이 @p signature 와 다르면 @p outModel 로 다시 읽습니다.
-         * @details 서명은 컴포넌트의 저장 목록 판(`GimmickComponent::getContentRevision`)이 지난번과 다를 때만 짓는다 — 판이 그대로인 프레임은 토큰 비교 하나다.
+         * @details 서명은 컴포넌트의 저장 목록 판(`GimmickComponent::_contentRevision`)이 지난번과 다를 때만 짓는다 — 판이 그대로인 프레임은 토큰 비교 하나다.
          */
         GimmickSyncResult sync( GimmickGraphEditModel& outModel, uint64 signature );
         /** @brief 회로를 가진 오브젝트의 이름입니다. 없으면 빈 글입니다. */
@@ -49,6 +49,6 @@ namespace sw::editor
 
     private:
         GameObjectHandle _ownerHandle{};  ///< 보는 회로를 가진 오브젝트
-        IdentityToken    _seenRevision{}; ///< 마지막으로 읽거나 쓴 컴포넌트의 `getContentRevision`. 들고 있으니 옛 판의 주소가 새 판에 다시 쓰이지 않는다
+        IdentityToken    _seenRevision{}; ///< 마지막으로 읽거나 쓴 컴포넌트의 `_contentRevision`. 들고 있으니 옛 판의 주소가 새 판에 다시 쓰이지 않는다
     };
 } // namespace sw::editor

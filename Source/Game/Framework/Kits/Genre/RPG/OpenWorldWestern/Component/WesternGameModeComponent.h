@@ -76,82 +76,8 @@ namespace sw
         const ItemCatalog* findItemCatalog() const { return isStarted() ? _pItemCatalog.get() : nullptr; }
         /** @brief 판이 열렸으면 플레이어의 명예 · 법 · 생존 · 사냥이고, 아니면 nullptr 입니다(클라이언트 모듈 · 감시 값이 읽는다). */
         const WesternOutlaw* findOutlaw() const { return _outlaw.findValue(); }
-
-        // 감시 값입니다. 판을 열기 전에는 값이 없다.
-        FUNCTION( Watch = "Western.Honor", Tooltip = "Honor of the western game mode on target" )
-        optional<int32> findHonor() const { return _outlaw.transform( &WesternOutlaw::getHonorValue ); }
-        FUNCTION( Watch = "Western.Bounty", Tooltip = "Bounty in the region of the western game mode on target" )
-        optional<int32> findBounty() const { return _outlaw.transform( &WesternOutlaw::getBounty ); }
         FUNCTION( Watch = "Western.Wanted", Tooltip = "Wanted level in the region of the western game mode on target" )
         optional<int32> findWantedLevel() const { return _outlaw.transform( &WesternOutlaw::getWantedLevel ); }
-        FUNCTION( Watch = "Western.PendingReports", Tooltip = "Witnesses waiting to report on the western game mode on target" )
-        optional<int32> countPendingReports() const { return _outlaw.transform( &WesternOutlaw::countPendingReports ); }
-        FUNCTION( Watch = "Western.Money", Tooltip = "Money in the catalog currency of the western game mode on target" )
-        optional<int64> findMoney() const { return _outlaw.transform( &WesternOutlaw::getMoney ); }
-        FUNCTION( Watch = "Western.SentenceDays", Tooltip = "Days left in jail on the western game mode on target (0 when free)" )
-        optional<int32> findSentenceDays() const { return _outlaw.transform( &WesternOutlaw::getSentenceDays ); }
-        FUNCTION( Watch = "Western.Day", Tooltip = "World clock day of the western game mode on target" )
-        optional<int32> findDay() const { return _outlaw.transform( &WesternOutlaw::getDay ); }
-        FUNCTION( Watch = "Western.Carcasses", Tooltip = "Carcasses held by the western game mode on target" )
-        optional<int32> countCarcasses() const { return _outlaw.transform( &WesternOutlaw::getCarcassCount ); }
-        FUNCTION( Watch = "Western.Pelts", Tooltip = "Pelts held by the western game mode on target" )
-        optional<int32> countPelts() const { return _outlaw.transform( &WesternOutlaw::getPeltCount ); }
-        FUNCTION( Watch = "Western.StaminaCore", Tooltip = "Stamina core (0..100) of the western game mode on target" )
-        optional<float32> findStaminaCore() const
-        {
-            return _outlaw.transform( []( const WesternOutlaw& outlaw )
-            { return outlaw.getSurvival().getCore( WesternCore::Stamina ); } );
-        }
-        FUNCTION( Watch = "Western.HealthCore", Tooltip = "Health core (0..100) of the western game mode on target" )
-        optional<float32> findHealthCore() const
-        {
-            return _outlaw.transform( []( const WesternOutlaw& outlaw )
-            { return outlaw.getSurvival().getCore( WesternCore::Health ); } );
-        }
-        FUNCTION( Watch = "Western.Raiders", Tooltip = "Raiders standing at the road ambush of the western game mode on target (0 before it is triggered)" )
-        optional<int32> findRaiderCount() const { return _encounter.transform( &WesternEncounter::getAliveCount ); }
-        FUNCTION( Watch = "Western.Warmth", Tooltip = "Warmth of the clothes worn on the western game mode on target" )
-        optional<float32> findWarmth() const
-        {
-            return _outlaw.transform( []( const WesternOutlaw& outlaw )
-            { return outlaw.getSurvival().computeWarmth(); } );
-        }
-        FUNCTION( Watch = "Western.SlowAimMarks", Tooltip = "Targets marked with dead eye (0 while it is off) on the western game mode on target" )
-        optional<int32> countSlowAimMarks() const
-        {
-            return _outlaw.transform( []( const WesternOutlaw& outlaw )
-            { return static_cast<int32>( outlaw.getSurvival().getMarks().size() ); } );
-        }
-        FUNCTION( Watch = "Western.SlowAimTimeScale", Tooltip = "Time scale dead eye asks of the world (1 while it is off) on the western game mode on target" )
-        optional<float32> findSlowAimTimeScale() const
-        {
-            return _outlaw.transform( []( const WesternOutlaw& outlaw )
-            { return outlaw.getSurvival().getTimeScale(); } );
-        }
-        FUNCTION( Watch = "Western.SlowAimLevel", Tooltip = "Dead eye level (rises with hunts) of the western game mode on target" )
-        optional<int32> findSlowAimLevel() const
-        {
-            return _outlaw.transform( []( const WesternOutlaw& outlaw )
-            { return outlaw.getSurvival().getSlowAimLevel(); } );
-        }
-
-        FUNCTION( Watch = "Western.Basket", Tooltip = "Goods picked and not yet paid on the western game mode on target" )
-        optional<int32> countBasket() const
-        {
-            return _store.transform( []( const WesternStore& store )
-            { return store.getBasketItems().getTotalCount(); } );
-        }
-        FUNCTION( Watch = "Western.Loaded", Tooltip = "Goods loaded on the horse on the western game mode on target" )
-        optional<int32> countLoaded() const
-        {
-            return _store.transform( []( const WesternStore& store )
-            { return store.getLoadedItems().getTotalCount(); } );
-        }
-
-        FUNCTION( Watch = "Western.WeaponFouling", Tooltip = "Worst weapon fouling (0..100) on the western game mode on target" )
-        optional<int32> findWeaponFouling() const { return _outlaw.transform( &WesternOutlaw::getWorstFouling ); }
-        FUNCTION( Watch = "Western.Properties", Tooltip = "Businesses owned on the western game mode on target" )
-        optional<int32> countProperties() const { return _outlaw.transform( &WesternOutlaw::getPropertyCount ); }
 
         /** @brief 지금 조종하는 주인공의 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;

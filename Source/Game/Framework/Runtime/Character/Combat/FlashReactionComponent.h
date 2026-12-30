@@ -49,13 +49,7 @@ namespace sw
         /** @brief 섬광 하나를 받습니다(게임 스레드, 틱 밖). 지금보다 약한 섬광은 남은 것을 줄이지 않습니다. */
         void applyFlash( float32 screenIntensity, float32 deafness );
 
-        FUNCTION( Watch = "Flash.Blindness", Tooltip = "Flash blindness of the target object (0..1)" )
-        float32 getBlindness() const { return _blindness; }
-        FUNCTION( Watch = "Flash.Deafness", Tooltip = "Bang deafness of the target object (0..1)" )
-        float32 getDeafness() const { return _deafness; }
-        FUNCTION( Watch = "Flash.ScreenWeight", Tooltip = "White-out weight on the screen of the target object after the photosensitivity setting (0..1)" )
-        float32 getScreenWeight() const { return _screenWeight; }
-        bool    isBlinded() const { return _blindness >= kSenseBlockThreshold; }
+        bool isBlinded() const { return _blindness >= kSenseBlockThreshold; }
         /** @brief 눈 자리(오브젝트 자리 + `_eyeHeight`)입니다. */
         float3 computeEyePosition() const;
         /** @brief 수평 시선 방향입니다 — 폰이면 조종 요, 아니면 오브젝트의 +Z. */

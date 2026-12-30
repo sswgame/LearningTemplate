@@ -9,7 +9,6 @@
  *          장르 완결 루프 시나리오: `dev/game/automation/monster_collector/monster_collector_slice.scenario.xml`.
  */
 #pragma once
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -100,9 +99,6 @@ namespace sw
          */
         [[nodiscard]] bool submitThrowBall();
         AbsolutePosition   getFieldMonsterPosition() const { return AbsolutePosition::fromGround( _fieldMonsterPosition ); }
-        /** @brief 감시 값: 들판에 보이는 야생의 수(0 · 1)입니다. */
-        FUNCTION( Watch = "MonsterCollector.FieldMonsters", Tooltip = "Wild monsters visible in the field" )
-        int32 getFieldMonsterCount() const { return _fieldMonster._speciesID.empty() ? 0 : 1; }
         /** @brief 들판에 보이는 야생입니다. 없으면 nullptr 입니다. */
         const MonsterInstance* findFieldMonster() const { return _fieldMonster._speciesID.empty() ? nullptr : &_fieldMonster; }
         /** @brief 쉼터에서 다음 지닌 물건(`Held Items`)을 파티 맨 앞 개체에 들립니다. 남은 것이 없거나 이미 들고 있으면 false 입니다. */
@@ -142,72 +138,10 @@ namespace sw
         /** @brief 전투에서 다음 명령이 향하는 플레이어 자리입니다 — 교체를 기다리는 자리가 먼저다. */
         int32 getCommandPosition() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
-        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && getBattle().findSwitchPosition( kPlayerTeam ).has_value(); }
-        /** @brief 감시 값: 명령을 받는 플레이어 자리의 순서입니다(1:1 과 전투 밖은 0). */
-        FUNCTION( Watch = "MonsterCollector.CommandSlot", Tooltip = "Battle slot the next player command goes to" )
-        int32 getCommandSlot() const { return _phase == MonsterCollectorPhase::Battle ? getCommandPosition() / MonsterBattle::kTeamCount : 0; }
-        /** @brief 감시 값: 플레이어 편에서 서 있는 개체 수입니다(전투 밖은 0). */
-        FUNCTION( Watch = "MonsterCollector.PlayerStanding", Tooltip = "Player monsters standing in the battle" )
-        int32 getPlayerStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( kPlayerTeam ) : 0; }
-        /** @brief 감시 값: 상대 편에서 서 있는 개체 수입니다(전투 밖은 0). */
-        FUNCTION( Watch = "MonsterCollector.FoeStanding", Tooltip = "Opposing monsters standing in the battle" )
-        int32 getFoeStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( kEnemyTeam ) : 0; }
-        /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
-        FUNCTION( Watch = "MonsterCollector.FoeHP", Tooltip = "HP of the wild monster (0 outside a battle)" )
-        int32 getFoeHP() const;
-        /** @brief 감시 값: 첫 상대 자리의 스피드 단계(−6..+6)입니다. 전투 중이 아니면 0 입니다. */
-        FUNCTION( Watch = "MonsterCollector.FoeSpeedStage", Tooltip = "Speed stage of the first opposing monster (0 outside a battle)" )
-        int32 getFoeSpeedStage() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getStage( kEnemyTeam, MonsterStat::Speed ) : 0; }
-        /** @brief 감시 값: 첫 플레이어 자리에 나선 파티 순서입니다. 전투 중이 아니면 0 입니다. */
-        FUNCTION( Watch = "MonsterCollector.ActiveIndex", Tooltip = "Party index of the monster in the first player slot (0 outside a battle)" )
-        int32 getActiveIndex() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getActiveIndex( kPlayerTeam ) : 0; }
-        /** @brief 감시 값: 명령을 받는 개체의 첫 기술 칸에 남은 PP 입니다. 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "MonsterCollector.LeadPP", Tooltip = "PP left in the first move slot of the monster that takes the commands" )
-        optional<int32> findLeadPP() const;
-        /** @brief 감시 값: 명령을 받는 개체의 종 id 입니다. 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "MonsterCollector.LeadSpecies", Tooltip = "Species id of the monster that takes the commands" )
-        optional<string> findLeadSpecies() const;
-        int32            getRemainingBallCount() const { return _remainingBallCount; }
-        int32            getCaptureCount() const { return _captureCount; }
-        int32            getCaptureGoal() const { return _captureGoal; }
-        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(보관함이 아직 없다). */
-        FUNCTION( Watch = "MonsterCollector.PartySize", Tooltip = "Monsters in the party" )
-        optional<int32> findPartySize() const { return _run.transformWith( *this, &MonsterCollectorGameModeComponent::getPartySize ); }
-        FUNCTION( Watch = "MonsterCollector.LeaderXP", Tooltip = "Total experience of the first party monster" )
-        optional<int32> findLeaderXP() const { return _run.transformWith( *this, &MonsterCollectorGameModeComponent::getLeaderXP ); }
-        FUNCTION( Watch = "MonsterCollector.PartyEggs", Tooltip = "Eggs still in the party" )
-        optional<int32> findPartyEggCount() const
-        {
-            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
-            {
-                return ContainerUtil::countIf( mode.getStorage().getParty(), []( const MonsterInstance& monster )
-                { return monster.isEgg(); } );
-            } );
-        }
-        FUNCTION( Watch = "MonsterCollector.BoxSize", Tooltip = "Monsters in the box" )
-        optional<int32> findBoxSize() const
-        {
-            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
-            { return static_cast<int32>( mode.getStorage().getBox().size() ); } );
-        }
-        FUNCTION( Watch = "MonsterCollector.DexSeen", Tooltip = "Species met" )
-        optional<int32> findDexSeen() const
-        {
-            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
-            { return mode.getStorage().getSeenCount(); } );
-        }
-        FUNCTION( Watch = "MonsterCollector.DexCaught", Tooltip = "Species owned at some point" )
-        optional<int32> findDexCaught() const
-        {
-            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
-            { return mode.getStorage().getCaughtCount(); } );
-        }
-        FUNCTION( Watch = "MonsterCollector.LeaderFriendship", Tooltip = "Friendship of the first party monster" )
-        optional<int32> findLeaderFriendship() const
-        {
-            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
-            { return mode.getStorage().getParty().front()._friendship._value; } );
-        }
+        bool  isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && getBattle().findSwitchPosition( kPlayerTeam ).has_value(); }
+        int32 getRemainingBallCount() const { return _remainingBallCount; }
+        int32 getCaptureCount() const { return _captureCount; }
+        int32 getCaptureGoal() const { return _captureGoal; }
         /** @brief 잡은 수 × `_captureReward` 를 돈으로 냅니다. 패배한 판은 내지 않습니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 

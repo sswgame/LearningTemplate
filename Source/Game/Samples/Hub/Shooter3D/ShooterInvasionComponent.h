@@ -118,15 +118,8 @@ namespace sw
         void callInvasion() { _invasion.call(); }
         /** @brief 저격수가 오기 전 예고 시간이면 true 입니다(HUD 경고). */
         bool isWarning() const { return _invasion._state == ShooterInvasionState::Warning; }
-        FUNCTION( Watch = "Shooter.InvasionWarnings", Tooltip = "Warnings given to the player this round" )
-        int32 getWarningCount() const { return _warningCount; }
         /** @brief 판을 다시 열 때 부릅니다(틱 뒤). 저격수의 몸은 감독이 거둡니다. */
         void reset();
-
-        FUNCTION( Watch = "Shooter.InvasionState", Tooltip = "0 dormant, 1 warning, 2 sniper in the round, 3 sniper down" )
-        int32 getStateCode() const { return static_cast<int32>( _invasion._state ); }
-        FUNCTION( Watch = "Shooter.InvaderShots", Tooltip = "Shots the invading sniper fired this round" )
-        int32 getShotCount() const { return _shotCount; }
 
     private:
         void flushInvasion();

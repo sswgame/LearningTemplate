@@ -84,30 +84,8 @@ namespace sw
         const FarmField& getField() const { return requireField(); }
         /** @brief 농부 자리입니다(절대 — 뷰 · AI 는 `WorldOrigin::toLocal` 로 옮겨 쓴다). */
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition{ _playerPosition }; }
-        FUNCTION( Watch = "Farm.FarmerX", Tooltip = "World X of the farmer" )
-        float32 getPlayerX() const { return _playerPosition._x; }
         FUNCTION( Watch = "Farm.Raining", Tooltip = "1 while the shared session weather is rain (its wetness is half or more)" )
-        bool isRaining() const { return _bRaining == SW_TRUE; }
-        FUNCTION( Watch = "Farm.TilledCount", Tooltip = "Tilled field tiles" )
-        optional<int32> findTilledCount() const
-        {
-            return _field.transform( []( const FarmField& field )
-            { return static_cast<int32>( field.getTilledCount() ); } );
-        }
-        FUNCTION( Watch = "Farm.WateredCount", Tooltip = "Field tiles watered today" )
-        optional<int32> findWateredCount() const
-        {
-            return _field.transform( []( const FarmField& field )
-            { return static_cast<int32>( field.getWateredCount() ); } );
-        }
-        FUNCTION( Watch = "Farm.CropCount", Tooltip = "Field tiles with a crop" )
-        optional<int32> findCropCount() const
-        {
-            return _field.transform( []( const FarmField& field )
-            { return static_cast<int32>( field.getCropCount() ); } );
-        }
-        FUNCTION( Watch = "Farm.ShippedCount", Tooltip = "Items in the shipping bin that are paid tonight" )
-        int32              getShippedCount() const { return _shipment.getShippedItemCount(); }
+        bool               isRaining() const { return _bRaining == SW_TRUE; }
         [[nodiscard]] bool tryGetHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;
@@ -138,9 +116,6 @@ namespace sw
         AbsolutePosition getShippingBinPosition() const { return _shippingBinPosition; }
         AbsolutePosition getShopPosition() const { return _shopPosition; }
         bool             isNearShop() const;
-        /** @brief 농부 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerType`). 폰이 없으면 값이 없다. */
-        FUNCTION( Watch = "Farm.FarmerControllerType", Tooltip = "PawnControllerType name of who holds the farmer (AI is the auto farmer AI)" )
-        optional<PawnControllerType> findFarmerControllerType() const;
 
         /** @brief 농부가 바라보는 타일을 반환합니다. 밭 밖이거나 판이 열리기 전(밭 없음)이면 false 입니다. */
         [[nodiscard]] bool tryGetTargetTile( int32& outX, int32& outY ) const;
@@ -189,6 +164,7 @@ namespace sw
          */
         void movePlayer( const float3& direction, float32 deltaTime );
         /** @brief 농부 폰을 반환합니다(`_farmer` 오브젝트). 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const PawnComponent* findFarmerPawn() const;
         /** @brief 바라보는 타일에 현재 도구를 씁니다. 체력이 모자라면 아무것도 하지 않습니다. */
         void useTool();

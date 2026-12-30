@@ -103,42 +103,13 @@ namespace sw
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
         /** @brief 가구 @p furniture 의 지도 자리입니다 — 방의 안쪽 벽(+Z)을 따라 카탈로그 순서로 놓인다. 방이 없으면 원점입니다. */
         float2 computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
-        // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
-        FUNCTION( Watch = "GhostHunt.Remaining", Tooltip = "Ghosts left in the current room" )
-        optional<int32> findRemainingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getRemainingGhosts ); }
         /** @brief 유령이 정해진 방(카탈로그의 방) 가운데 불이 켜진 수입니다. */
         int32 countLitRooms() const;
-        FUNCTION( Watch = "GhostHunt.LitRooms", Tooltip = "Rooms whose light is on" )
-        optional<int32> findLitRooms() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::countLitRooms ); }
-        int32           countRooms() const;
-        int32           getCoins() const;
-        FUNCTION( Watch = "GhostHunt.Coins", Tooltip = "Coins collected" )
-        optional<int32> findCoins() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getCoins ); }
+        int32 countRooms() const;
+        int32 getCoins() const;
         FUNCTION( Watch = "GhostHunt.Keys", Tooltip = "Keys in the bag" )
         int32   getKeyCount() const { return _bag.has_value() ? _bag->getSlotCount() - _bag->countEmptySlots() : 0; }
         float32 getHealthRatio() const;
-        FUNCTION( Watch = "GhostHunt.PlayerX", Tooltip = "Absolute X of the player (m)" )
-        float32 getPlayerX() const { return _playerPosition._x; }
-        FUNCTION( Watch = "GhostHunt.PlayerZ", Tooltip = "Absolute Z of the player (m)" )
-        float32 getPlayerZ() const { return _playerPosition._y; }
-        FUNCTION( Watch = "GhostHunt.Sucking", Tooltip = "1 while a ghost is in the vacuum" )
-        optional<bool> findSucking() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::isSucking ); }
-        FUNCTION( Watch = "GhostHunt.GhostState", Tooltip = "GhostState name of the first ghost left in the room; absent when none is left" )
-        optional<GhostState> findGhostState() const;
-        FUNCTION( Watch = "GhostHunt.GhostHealth", Tooltip = "Health of the first ghost left in the room; absent when none is left" )
-        optional<float32> findGhostHealth() const;
-        FUNCTION( Watch = "GhostHunt.StrobeCharge", Tooltip = "Seconds the strobe has charged" )
-        optional<float32> findStrobeCharge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getStrobeCharge ); }
-        FUNCTION( Watch = "GhostHunt.SurgeGauge", Tooltip = "Surge gauge of the vacuum (0 to 1)" )
-        optional<float32> findSurgeGauge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getSurgeGauge ); }
-        FUNCTION( Watch = "GhostHunt.VacuumStage", Tooltip = "Upgrade stage of the vacuum (0 at the start)" )
-        optional<int32> findVacuumStage() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getVacuumStage ); }
-        FUNCTION( Watch = "GhostHunt.BooCaught", Tooltip = "Hiding ghosts caught" )
-        optional<int32> findCaughtHidingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::countCaughtHidingGhosts ); }
-
-        // ---- 판 만들기(시나리오 · 개발 명령) ----
-        [[nodiscard]] FUNCTION( DevCommand = "ghosthunt.hurt", Tooltip = "Take health from the player" )
-        bool hurtPlayer( float32 damage );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -168,15 +139,12 @@ namespace sw
         void use();
         /** @brief 나타난 유령을 플레이어 쪽으로 다가오게 합니다. */
         void moveGhosts( float32 deltaTime );
-        /** @brief 지금 방에서 잡히지 않은 첫 유령입니다. 판을 열기 전이거나 없으면 null 입니다. */
-        const GhostInstance* findFirstGhost() const;
         /** @brief 이벤트를 피해 · 로그 · 결과로 옮깁니다. */
-        void    settle();
-        bool    isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
-        float32 getStrobeCharge() const { return requireMansion().getEncounter().getStrobeCharge(); }
-        float32 getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
-        int32   getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
-        int32   countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
+        void settle();
+        FUNCTION( TestCallable )
+        bool isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
+        FUNCTION( TestCallable )
+        int32 getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
         FUNCTION( TestCallable )
         int32 getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
 

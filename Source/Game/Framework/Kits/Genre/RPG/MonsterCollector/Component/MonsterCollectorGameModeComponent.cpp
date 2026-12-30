@@ -121,32 +121,6 @@ namespace sw
         return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( getCommandPosition() ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
     }
 
-    optional<int32> MonsterCollectorGameModeComponent::findLeadPP() const
-    {
-        const MonsterInstance* const pLead = findLead();
-        if ( pLead == nullptr )
-            return nullopt;
-        return pLead->_arrMove[0]._pp;
-    }
-
-    optional<string> MonsterCollectorGameModeComponent::findLeadSpecies() const
-    {
-        const MonsterInstance* const pLead = findLead();
-        if ( pLead == nullptr )
-            return nullopt;
-        return string( pLead->_speciesID.c_str() );
-    }
-
-    int32 MonsterCollectorGameModeComponent::getFoeHP() const
-    {
-        if ( _phase != MonsterCollectorPhase::Battle )
-            return 0;
-        // 2:2 에서 첫 자리가 비었으면 남은 상대의 HP 다.
-        const MonsterBattle& battle   = getBattle();
-        const int32          position = battle.isStanding( kEnemyTeam ) ? kEnemyTeam : MonsterBattle::computePosition( kEnemyTeam, battle.getSlotCount() - 1 );
-        return battle.getActive( position )._hp;
-    }
-
     int32 MonsterCollectorGameModeComponent::getLeaderXP() const
     {
         return static_cast<int32>( getStorage().getParty().front()._exp ); // 열린 판의 파티는 비지 않는다

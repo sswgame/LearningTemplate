@@ -46,27 +46,6 @@ namespace sw
         /** @brief 판이 열리기 전이면 nullptr 입니다. */
         const EstateCatalog* findCatalog() const { return _pCatalog.get(); }
 
-        FUNCTION( Watch = "Estate.LastResult", Tooltip = "EstateResult name of the last command" )
-        EstateResult getLastResult() const { return _lastResult; }
-        FUNCTION( Watch = "Estate.UsedContribution", Tooltip = "Contribution points tied up in connected nodes" )
-        int32 getUsedContribution() const;
-        FUNCTION( Watch = "Estate.Connected", Tooltip = "1 when the node named by key is connected" )
-        int32 findConnected( const hashed_string& node ) const;
-        FUNCTION( Watch = "Estate.TownStock", Tooltip = "Items stored in the warehouse of the town named by key" )
-        int32 findTownStock( const hashed_string& town ) const;
-        FUNCTION( Watch = "Estate.Stock", Tooltip = "Count of the item named by key over all warehouses" )
-        int32 findStock( const hashed_string& item ) const;
-        FUNCTION( Watch = "Estate.Shipments", Tooltip = "Shipments on the road" )
-        int32 getShipmentCount() const { return static_cast<int32>( _state._listShipment.size() ); }
-        FUNCTION( Watch = "Estate.Affinity", Tooltip = "Affinity with the person named by key" )
-        int32 findAffinity( const hashed_string& person ) const { return _state.getAffinity( person ); }
-        FUNCTION( Watch = "Estate.Knows", Tooltip = "1 when the topic named by key is known" )
-        int32 findKnowledge( const hashed_string& topic ) const { return _state.hasKnowledge( topic ) ? 1 : 0; }
-        FUNCTION( Watch = "Estate.TalkTurns", Tooltip = "Topics left in the running talk" )
-        int32 getTalkTurns() const { return _state._talkTurns; }
-        FUNCTION( Watch = "Estate.WorkerStamina", Tooltip = "Stamina of the hired worker named by key" )
-        optional<int32> findWorkerStamina( const hashed_string& worker ) const;
-
         /** @brief 개발 명령 `estate.connect <object> <node>` 입니다. 나머지 명령도 같은 꼴이며 한 일이 있으면 true 입니다. */
         FUNCTION( DevCommand = "estate.connect", Tooltip = "Connect a node with contribution points" )
         bool connectNode( const hashed_string& node );

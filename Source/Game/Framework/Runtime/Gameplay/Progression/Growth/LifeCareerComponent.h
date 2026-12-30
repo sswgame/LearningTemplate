@@ -90,16 +90,8 @@ namespace sw
 
         FUNCTION( Watch = "Career.Stage", Tooltip = "Life stage name, empty without stages" )
         hashed_string getStageName() const;
-        FUNCTION( Watch = "Career.Generation", Tooltip = "Generation of the family line, from 1" )
-        int32 getGeneration() const { return _generation; }
-        FUNCTION( Watch = "Career.AgeDays", Tooltip = "Days lived" )
-        int32 getAgeDays() const { return _ageDays; }
         FUNCTION( Watch = "Career.Level", Tooltip = "Job level from 1, 0 without a job" )
         int32 getCareerLevel() const { return _career.empty() ? 0 : _careerLevel + 1; }
-        FUNCTION( Watch = "Career.Performance", Tooltip = "Performance towards the next level (0..100)" )
-        int32 getPerformance() const { return _performance; }
-        FUNCTION( Watch = "Career.Earned", Tooltip = "Money earned by shifts" )
-        int32 getEarned() const { return _earned; }
         /** @brief 근무 기분(0..1)입니다. 같은 오브젝트의 `NeedsComponent` 에서 가장 낮은 욕구 비율이고 욕구가 없으면 1 입니다. */
         FUNCTION( Watch = "Career.Mood", Tooltip = "Lowest need ratio of the worker (1 without needs); scales the performance of a shift" )
         float32 getMood() const;

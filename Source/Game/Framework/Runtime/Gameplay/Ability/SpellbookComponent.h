@@ -121,16 +121,10 @@ namespace sw
         /** @brief 초안을 버립니다. */
         void discard() { _listDraft.clear(); }
 
-        FUNCTION( Watch = "Spell.DraftCount", Tooltip = "Effects in the draft" )
-        float32 getDraftCount() const { return static_cast<float32>( _listDraft.size() ); }
-        FUNCTION( Watch = "Spell.Count", Tooltip = "Effects in the inscribed spell" )
-        float32 getSpellCount() const { return static_cast<float32>( _listSpell.size() ); }
         /** @brief 외침 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_listShout` 에 적습니다. */
         void addShout( const SpellShout& shout ) { _listShout.push_back( shout ); }
         /** @brief 외침 @p shoutID 의 다음 단어를 배우고 그 외침을 고릅니다. 모르는 외침이거나 다 배웠으면 false 입니다. */
         bool learnWord( const hashed_string& shoutID );
-        FUNCTION( Watch = "Spell.WordCount", Tooltip = "Words learned of the chosen shout" )
-        float32 getWordCount() const { return static_cast<float32>( countWords( _chosenShout ) ); }
         FUNCTION( Watch = "Spell.ShoutResting", Tooltip = "1 while no shout can be used again yet" )
         bool isShoutResting() const { return _shoutCooldown.isActive(); }
 
@@ -141,7 +135,8 @@ namespace sw
     private:
         const SpellIngredient*  findIngredient( const hashed_string& ingredientID ) const;
         AbilitySystemComponent* findNearestOther() const;
-        int32                   countWords( const hashed_string& shoutID ) const;
+        FUNCTION( TestCallable )
+        int32 countWords( const hashed_string& shoutID ) const;
         /** @brief 효과 하나의 마나 비용입니다. */
         FUNCTION( TestCallable )
         static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration );

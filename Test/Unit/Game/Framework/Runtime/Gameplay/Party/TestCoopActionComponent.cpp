@@ -19,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CoopActionComponentTestAccess @brief `CoopActionComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct CoopActionComponentTestAccess
+    {
+        static constexpr const utf8* kCompletedField = "_bCompleted";
+
+        static bool isCompleted( const CoopActionComponent& self ) { return test::ReflectedFieldRead::read<bool>( self, kCompletedField ); }
+    };
+
     /** @brief 자리 둘(원점 · x 3)인 성소와 그 위에 선 폰 둘입니다. */
     struct CoopFixture
     {
@@ -84,7 +92,7 @@ SW_TEST_CASE( CoopActionComponentTest, HelperClaimsTheEmptyRoleOnlyAfterAStart )
     fixture.hold( *fixture._pLead, 120 );
     fixture.update( 90 );
     SW_EXPECT_EQUAL( 1, fixture._pAction->getFilledRoleCount() );
-    SW_EXPECT_FALSE( fixture._pAction->isCompleted() );
+    SW_EXPECT_FALSE( CoopActionComponentTestAccess::isCompleted( *fixture._pAction ) );
     const optional<float3> spot = fixture._pAction->claimRole( helper );
     SW_REQUIRE_TRUE( spot.has_value() );
     SW_EXPECT_NEAR( 3.0f, spot->_x, 1e-4f );
@@ -117,7 +125,7 @@ SW_TEST_CASE( CoopActionComponentTest, CompletesWhenEveryRoleIsHeld )
     fixture.hold( *fixture._pLead, 120 );
     fixture.hold( *fixture._pHelper, 120 );
     fixture.update( 90 );
-    SW_EXPECT_TRUE( fixture._pAction->isCompleted() );
+    SW_EXPECT_TRUE( CoopActionComponentTestAccess::isCompleted( *fixture._pAction ) );
     SW_EXPECT_EQUAL( 1.0f, fixture._pTrigger->getSignal() );
 }
 

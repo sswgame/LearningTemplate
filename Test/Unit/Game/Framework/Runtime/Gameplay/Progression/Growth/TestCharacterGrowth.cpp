@@ -163,8 +163,8 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
     SW_EXPECT_FALSE( pGrowth->evolveSkill( patience, tough ) ); // 숙련 1
     SW_REQUIRE_TRUE( pGrowth->addAbilityExperience( wait, 10 ) );
     SW_REQUIRE_TRUE( pGrowth->evolveSkill( patience, tough ) );
-    SW_EXPECT_EQUAL( 0, pHero->findAbilityLevel( wait ) );
-    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( tough ) ); // 랭크 1 + 숙련 2 - 1
+    SW_EXPECT_EQUAL( 0, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, wait ) );
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, tough ) ); // 랭크 1 + 숙련 2 - 1
     SW_EXPECT_FALSE( pGrowth->evolveSkill( patience, tough ) );
     SW_EXPECT_TRUE( pQuickSlot->getBar().getEntry( 0 )._entryID == tough ); // 퀵슬롯은 새 어빌리티를 가리킨다
 
@@ -175,8 +175,8 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
     SW_EXPECT_TRUE( pRestore->canDevolveSkill( patience ) );
 
     SW_REQUIRE_TRUE( pGrowth->devolveSkill( patience ) );
-    SW_EXPECT_EQUAL( 0, pHero->findAbilityLevel( tough ) );
-    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( wait ) );
+    SW_EXPECT_EQUAL( 0, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, tough ) );
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, wait ) );
     SW_EXPECT_FALSE( pGrowth->devolveSkill( patience ) );
 }
 
@@ -254,13 +254,13 @@ SW_TEST_CASE( AbilityLevelTest, LearnedAbilityAndItsLevelSurviveSaveAndRewind )
     SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pSource ), 1.0e-4f );
 
     SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pSource ), *pTarget ) );
-    SW_EXPECT_EQUAL( 2, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::findAbilityLevel( *pTarget, hashed_string( "GA_Tough" ) ) );
     SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pTarget ), 1.0e-4f );
     SW_EXPECT_EQUAL( 1u, pTarget->effects().getCount() ); // 다시 준 패시브가 이펙트를 한 번 더 걸지 않는다
 
     // 배우기 전으로 되감으면 어빌리티와 패시브 이펙트가 함께 없어진다.
     SW_REQUIRE_TRUE( GrowthFixture::read( before, *pTarget ) );
-    SW_EXPECT_EQUAL( 0, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_EQUAL( 0, AbilitySystemComponentTestAccess::findAbilityLevel( *pTarget, hashed_string( "GA_Tough" ) ) );
     SW_EXPECT_NEAR( 100.0f, GrowthFixture::maxHealth( *pTarget ), 1.0e-4f );
     SW_EXPECT_EQUAL( 0u, pTarget->effects().getCount() );
 
@@ -294,7 +294,7 @@ SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
 
     SW_EXPECT_EQUAL( 2, pGrowth->addExperience( 200 ) );
     SW_EXPECT_EQUAL( 3, pGrowth->getLevel() );
-    SW_EXPECT_EQUAL( 6, pGrowth->getStatPoints() );
+    SW_EXPECT_EQUAL( 6, pGrowth->getState()._statPoints );
     SW_EXPECT_EQUAL( 4, pGrowth->getSkillPoints() );
     SW_EXPECT_NEAR( 150.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
 
@@ -302,7 +302,7 @@ SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
     SW_EXPECT_TRUE( pGrowth->allocateStat( hashed_string( "strength" ), 1 ) );
     SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "strength" ), 4 ) );
     SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "luck" ), 1 ) );
-    SW_EXPECT_EQUAL( 3, pGrowth->getStatPoints() );
+    SW_EXPECT_EQUAL( 3, pGrowth->getState()._statPoints );
     SW_EXPECT_NEAR( 16.0f, GrowthFixture::attack( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 2u, pHero->effects().getCount() ); // 성장 · 힘 — 레벨이 바뀌어도 더 쌓이지 않는다
 }
@@ -318,13 +318,13 @@ SW_TEST_CASE( CharacterGrowthTest, SkillRankGrantsAbilityLevelAndRefundRemovesIt
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
     SW_EXPECT_EQUAL( 0, pGrowth->getSkillPoints() );
     SW_EXPECT_EQUAL( 2, pGrowth->findSkillRank( hashed_string( "toughness" ) ) );
-    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, hashed_string( "GA_Tough" ) ) );
     SW_EXPECT_NEAR( 140.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f ); // 100 + 성장 20 + 패시브 20
 
     SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
     SW_EXPECT_NEAR( 130.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
     SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
-    SW_EXPECT_EQUAL( 0, pHero->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_EQUAL( 0, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, hashed_string( "GA_Tough" ) ) );
     SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 2, pGrowth->getSkillPoints() );
 }
@@ -341,10 +341,10 @@ SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
     SW_REQUIRE_TRUE( pHero->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     AbilitySystemComponentTestAccess::advanceTime( *pHero, GameSeconds{ 0.6f } );
     SW_EXPECT_EQUAL( 2, pGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
-    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Wait" ) ) ); // 랭크 1 + 숙련 2 - 1
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, hashed_string( "GA_Wait" ) ) ); // 랭크 1 + 숙련 2 - 1
 
     SW_EXPECT_TRUE( pGrowth->addAbilityExperience( hashed_string( "GA_Wait" ), 10 ) );
-    SW_EXPECT_EQUAL( 3, pHero->findAbilityLevel( hashed_string( "GA_Wait" ) ) );
+    SW_EXPECT_EQUAL( 3, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, hashed_string( "GA_Wait" ) ) );
     SW_EXPECT_FALSE( pGrowth->addAbilityExperience( hashed_string( "GA_Tough" ), 10 ) ); // 숙련 대상이 아니다
 }
 
@@ -358,7 +358,7 @@ SW_TEST_CASE( CharacterGrowthTest, ProficiencyKeepsAnAbilityLearnedOutsideTheTre
 
     SW_REQUIRE_TRUE( pGrowth->addAbilityExperience( hashed_string( "GA_Wait" ), 10 ) );
     SW_EXPECT_EQUAL( 2, pGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
-    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Wait" ) ) );
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::findAbilityLevel( *pHero, hashed_string( "GA_Wait" ) ) );
 }
 
 SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )

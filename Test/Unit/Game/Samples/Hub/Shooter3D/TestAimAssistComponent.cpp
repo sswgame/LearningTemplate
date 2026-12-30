@@ -8,12 +8,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestAimAssistComponent )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct AimAssistComponentTestAccess @brief `AimAssistComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct AimAssistComponentTestAccess
+    {
+        static constexpr const utf8* kAimErrorField = "_aimError";
+
+        static float32 getAimError( const AimAssistComponent& self ) { return test::ReflectedFieldRead::read<float32>( self, kAimErrorField ); }
+    };
+
     /** @brief 오른쪽 5.7 도의 대상 1 과 왼쪽 11.3 도의 대상 2 입니다. */
     vector<LockOnCandidate> makeCandidates( uint8 bFirstVisible = SW_TRUE )
     {
@@ -40,7 +50,7 @@ SW_TEST_CASE( AimAssistComponentTest, PicksCenterAndPullsGamepadOnly )
 
     const float2 mouseDelta = pAssist->update( makeFrame( 0.01f, false ), makeCandidates() );
     SW_EXPECT_EQUAL( uint64( 1 ), pAssist->getTarget() );
-    SW_EXPECT_NEAR( kFirstYaw, pAssist->getAimError(), 0.001f );
+    SW_EXPECT_NEAR( kFirstYaw, AimAssistComponentTestAccess::getAimError( *pAssist ), 0.001f );
     SW_EXPECT_NEAR( 0.0f, mouseDelta._x, 0.0001f );
 
     const float2 slow = pAssist->update( makeFrame( 0.01f, true ), makeCandidates() );

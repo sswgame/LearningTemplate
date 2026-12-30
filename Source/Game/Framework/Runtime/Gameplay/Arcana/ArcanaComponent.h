@@ -128,13 +128,6 @@ namespace sw
         /** @brief 배운 마법을 가방의 장비 @p item 에 영혼석 @p gem 을 써서 겁니다. */
         bool enchant( Inventory& bag, const hashed_string& item, const hashed_string& enchantmentID, const hashed_string& gem );
 
-        FUNCTION( Watch = "Arcana.KnownEnchantments", Tooltip = "Enchantments learned" )
-        float32 getKnownEnchantmentCount() const { return static_cast<float32>( _listKnownEnchantment.size() ); }
-        FUNCTION( Watch = "Arcana.RevealedEffects", Tooltip = "Ingredient effects revealed" )
-        float32 getRevealedCount() const { return static_cast<float32>( _listRevealed.size() ); }
-        FUNCTION( Watch = "Arcana.Enchanted", Tooltip = "Pieces enchanted" )
-        float32 getEnchantedCount() const { return static_cast<float32>( _enchantedCount ); }
-
     private:
         void reveal( const hashed_string& item, const hashed_string& effect );
 

@@ -7,7 +7,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -63,9 +62,6 @@ namespace sw
         {
             return TypeCastUtil::castTo<WidgetType>( findWidget( name ) );
         }
-        /** @brief 이름이 @p name 인 HUD 글자 위젯에 지금 적힌 글입니다(바인딩이 넣은 값). 화면이 없거나 그런 글자 위젯이 없으면 값이 없습니다. */
-        FUNCTION( Watch = "HUD.WidgetText", Tooltip = "Text of the HUD text widget named key" )
-        optional<string> findWidgetText( const hashed_string& name ) const;
 
     private:
         /** @brief 묶인 UI 시스템에 화면을 엽니다. 이미 열었거나 문서가 없으면 아무것도 하지 않습니다. */

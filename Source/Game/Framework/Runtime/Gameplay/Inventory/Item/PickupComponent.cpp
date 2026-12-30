@@ -100,13 +100,6 @@ namespace sw
         return true;
     }
 
-    bool PickupComponent::giveToNamed( const hashed_string& targetName )
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        const GameObject* const  pTarget  = pManager != nullptr ? pManager->findGameObjectByName( targetName ) : nullptr;
-        return pTarget != nullptr && giveTo( *pTarget );
-    }
-
     void PickupComponent::consume( const GameObject& bagObject, bool bLootTurnTaken )
     {
         SW_LOG_INFO_ID( "Pickup.PickedUp", "Picked up %# x%#", _item._itemID.c_str(), _item._count );

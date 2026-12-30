@@ -104,10 +104,6 @@ namespace sw
          */
         void placeAtFeet( const AbsolutePosition& feet );
 
-        /** @brief 보폭 워핑 노드에 마지막으로 넣은 배율입니다(1 = 클립 그대로). 리그가 묶이기 전에는 없다. */
-        FUNCTION( Watch = "Shooter.StrideScale", Tooltip = "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound" )
-        optional<float32> findStrideScale() const { return _strideAppliedCount != 0 ? optional<float32>( _lastStrideScale ) : nullopt; }
-
         /**
          * @brief 몸의 팔에 체형이 준 길이 비입니다(1 = 기본 체형) — 두 손(`_leftHandBone` · `_rightHandBone`)의 위팔 · 아래팔을 지금 포즈에서 잰 값(`Pose::findLimbLengthRatio`) 가운데 작은 쪽이다.
          * @details 시점과 무관하게 재므로 3인칭에서 체형을 바꾸고 돌아와도 새 값이다. 외형을 아직 조립하지 않았거나 체형이 포즈에 실리기 전, 손 뼈가 없으면 값이 없다.
