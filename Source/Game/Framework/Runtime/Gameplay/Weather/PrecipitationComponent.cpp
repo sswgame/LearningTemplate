@@ -6,9 +6,10 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/VFX/VFXComponent.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -66,7 +67,8 @@ namespace sw
         }
         const float32 intensity = MathUtil::saturate( GameStateComponent::readWeather( context.getManager(), _weatherValue ) ); // 날씨가 없는 씬은 강수가 없다(0)
         float3        view{};
-        const bool    bActive = intensity > 0.0f && EnvironmentUtil::tryGetViewPosition( context.getManager(), view );
+        float3        viewForward{};
+        const bool    bActive = intensity > 0.0f && context.getManager().getViews().tryGetPose( view, viewForward );
         if ( bActive == false )
         {
             if ( pEffect->isPlaying() )

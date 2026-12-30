@@ -10,12 +10,13 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Foliage/FoliageInfluencerComponent.h"
 #include "Engine/World/Environment/Rain/RainOcclusionComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
 
@@ -44,7 +45,8 @@ namespace sw
         if ( isEnvironmentTimeFrozen() == false ) // 결정적 사진은 바람 시간을 0 에 멈춘다
             _environment._w += deltaTime.count();
         float3 viewPosition{};
-        if ( EnvironmentUtil::tryGetViewPosition( _manager, viewPosition ) )
+        float3 viewForward{};
+        if ( _manager.getViews().tryGetPose( viewPosition, viewForward ) )
         {
             _environment = float4{ viewPosition._x, viewPosition._y, viewPosition._z, _environment._w };
             WaterBodyComponent::followView( _manager, viewPosition ); // 끝없는 바다의 LOD 격자가 시점 밑으로 따라온다

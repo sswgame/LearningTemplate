@@ -11,11 +11,11 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
 namespace sw
@@ -209,7 +209,7 @@ namespace sw
     {
         float3 position;
         float3 forward;
-        if ( EnvironmentUtil::tryGetView( *_pManager, position, forward ) == false )
+        if ( _pManager->getViews().tryGetPose( position, forward ) == false )
             return false;
         // 땅을 내려다보는 카메라는 앞의 수평 성분이 작다 — 수평 방향만 쓰고 길이는 창 너비로 정한다.
         const float32 flatLength = float3::getHorizontalDistance( float3{}, forward );

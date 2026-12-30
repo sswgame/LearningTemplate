@@ -333,7 +333,7 @@ namespace sw
         // --- 환경 변수 ---
         // 프로세스의 환경 변수를 읽고 정하는 유일한 자리입니다. `std::getenv` · `GetEnvironmentVariable` 을 부르는 곳은 플랫폼 Process 구현 파일의 이 절뿐입니다.
         // 환경 변수에는 세 상태가 있다(없음, 빈 값 `FOO=`, 값 있음). 곳곳에서 `getenv` 를 직접 부르면 빈 값을 없음으로 읽는 곳과 있음으로 읽는 곳이 갈린다.
-        // 그래서 읽기를 두 함수로 나눠 호출 쪽이 정책을 이름으로 고른다(Godot `OS::get_environment` · `has_environment` 자리). 씬 환경(`EnvironmentUtil`)과 무관합니다.
+        // 그래서 읽기를 두 함수로 나눠 호출 쪽이 정책을 이름으로 고른다(Godot `OS::get_environment` · `has_environment` 자리).
         // Windows 는 `GetEnvironmentVariableW` 로 읽어 UTF-8 로 돌려준다(CRT 의 `getenv` 는 ANSI 코드 페이지라 한글 사용자 이름이 든 `LOCALAPPDATA` 가 깨진다). 정하기는 OS 환경과
         // CRT 복사본을 함께 바꾼다(CRT 를 쓰는 서드파티 코드인 Tracy 클라이언트가 `getenv` 로 읽는다). 메인 스레드 설정 단계에서 쓰는 것을 전제로 한다(`setenv` 는 스레드 안전하지 않다).
 
