@@ -1396,7 +1396,7 @@ namespace sw
             return nullptr;
 
         unique_ptr<D3D12RHISwapChain> pSwapChain = make_unique<D3D12RHISwapChain>();
-        pSwapChain->attachRenderThread( _renderThreadID.load( std::memory_order_acquire ) );
+        pSwapChain->attachRenderThread( _renderThreadLink.getThreadID() );
         ScopedThreadRoleBorrow borrow{ pSwapChain->getRenderThreadRole() };
         pSwapChain->setBarrierValidator( this );
         const bool bCreated = pSwapChain->initialize( factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );

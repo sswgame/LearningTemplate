@@ -3184,7 +3184,7 @@ namespace sw
 
     bool VulkanRHIDevice::isRecordingFrameOnThisThread() const
     {
-        return _bFrameStarted != SW_FALSE && _activeFrameBuffer != VK_NULL_HANDLE && isOffRenderThread() == false;
+        return _bFrameStarted != SW_FALSE && _activeFrameBuffer != VK_NULL_HANDLE && _renderThreadLink.isCurrentThreadOutside() == false;
     }
 
     bool VulkanRHIDevice::recordUploadCopy( const void* pData, uint64 sizeBytes, RHIBufferHandle destination, uint64 destinationOffset )
