@@ -14145,6 +14145,14 @@
     "LowLevelReporterSlot": "LowLevelReporterTarget — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "FileWritePolicySlots": "FileWritePolicyTargets — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "ElementStatusType": "ElementStatusMode — 값이 스텝마다 바뀌는 방식(어떻게 하는가)이라 Mode 다(NamingCpp 끝말, 사용자 2026-12-30)",
+    "requestLayerBake": "TextureLayerBakeQueue::request — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
+    "deferLayerBake": "TextureLayerBakeQueue::defer — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
+    "selectReadyLayerBakes": "TextureLayerBakeQueue::selectReady — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
+    "takeLayerBakes": "TextureLayerBakeQueue::take — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
+    "recordLayerBaked": "TextureLayerBakeQueue::recordBaked — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
+    "getLayerBakeSerial": "TextureLayerBakeQueue::getSerial — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
+    "wasLayerBakedAfter": "TextureLayerBakeQueue::wasBakedAfter — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
+    "kBakeHistoryCount": "TextureLayerBakeQueue::kHistoryCount — 층 굽기 줄을 캐시 함수 대신 제 형식으로 내준다(`TextureCache::getLayerBakes`)(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

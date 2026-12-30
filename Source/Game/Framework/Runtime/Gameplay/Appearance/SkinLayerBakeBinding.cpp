@@ -203,7 +203,7 @@ namespace sw
 
         // 1) 맡긴 굽기가 그려졌으면 머티리얼을 새 결과로 바꾼다 — 그 전에는 옛 결과를 그린다.
         const bool bPendingSubmitted = _pending._key != 0 && _pending._bSubmitted == SW_TRUE;
-        if ( bPendingSubmitted && pCache->wasLayerBakedAfter( _pending._albedoPath, _pending._submitSerial ) )
+        if ( bPendingSubmitted && pCache->getLayerBakes().wasBakedAfter( _pending._albedoPath, _pending._submitSerial ) )
         {
             instance.setTextureParameter( kMaterialStandardProperties._albedoMap.makeName(), _pending._albedoPath );
             instance.setTextureParameter( hashed_string( kSurfaceParameter ), _pending._surfacePath );
@@ -215,7 +215,7 @@ namespace sw
         const bool   bHasApplied   = _applied._key != 0 && appliedHandle != 0;
         if ( bHasApplied && appliedHandle != _applied._bakedHandle )
         {
-            pCache->requestLayerBake( _applied._request );
+            pCache->getLayerBakes().request( _applied._request );
             _applied._bakedHandle = appliedHandle;
         }
         // 3) 열쇠가 바뀌었으면 새 굽기를 준비한다(돌아온 열쇠면 기다리던 것을 버린다).
@@ -259,9 +259,9 @@ namespace sw
         const bool bPendingWaiting = _pending._key != 0 && _pending._bSubmitted == SW_FALSE;
         if ( bPendingWaiting && isEveryInputReady( _pending ) )
         {
-            _pending._submitSerial = pCache->getLayerBakeSerial();
+            _pending._submitSerial = pCache->getLayerBakes().getSerial();
             _pending._bakedHandle  = findResultHandle( _pending ); // 맡길 때의 타깃 — 그 사이 장치가 바뀌면 아래에서 머티리얼을 바꾼 뒤 2) 가 다시 굽는다
-            pCache->requestLayerBake( _pending._request );
+            pCache->getLayerBakes().request( _pending._request );
             _pending._bSubmitted = SW_TRUE;
         }
     }

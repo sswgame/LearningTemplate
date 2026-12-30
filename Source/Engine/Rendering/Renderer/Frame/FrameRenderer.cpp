@@ -581,7 +581,7 @@ namespace sw
         TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         {
             SW_PROFILE_SCOPE( "RT.Texture.regionFlush" );
-            textures.selectReadyLayerBakes(); // 이번 프레임에 끝나는 로드보다 앞 — 그 텍스처는 다음 프레임부터 셰이더에 보인다
+            textures.getLayerBakes().selectReady( textures ); // 이번 프레임에 끝나는 로드보다 앞 — 그 텍스처는 다음 프레임부터 셰이더에 보인다
             (void)textures.flushRegionUpdates( pDevice );
         }
         // 워커가 읽어 둔 비동기 텍스처를 올린다 — 디바이스를 쓰는 스레드는 여기다(DX11 즉시 컨텍스트 · GL). 프레임당 상한이 있다.

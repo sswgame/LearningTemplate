@@ -2,10 +2,13 @@
 
 #include "Engine/Rendering/Graphics/Texture/TextureStreamingPolicy.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/ProfileKey.h"
 #include "Engine/System/Config/EngineConfig.h"
 
 namespace sw
@@ -26,6 +29,127 @@ namespace sw
             }
         };
     } // namespace
+
+    void TextureStreamingDemand::mergeInto( unordered_map<string, TextureStreamingDemand>& inoutMapDemand, string_view cacheKey, const TextureStreamingDemand& demand )
+    {
+        const auto it = ContainerUtil::find( inoutMapDemand, cacheKey );
+        if ( it != inoutMapDemand.end() )
+            it->second.merge( demand );
+        else
+            inoutMapDemand.emplace( string{ cacheKey }, demand );
+    }
+
+    void TextureStreamingDemand::resetTable( unordered_map<string, TextureStreamingDemand>& inoutMapDemand )
+    {
+        for ( auto it = inoutMapDemand.begin(); it != inoutMapDemand.end(); )
+        {
+            if ( it->second._screenSize <= 0.0f )
+            {
+                it = inoutMapDemand.erase( it );
+                continue;
+            }
+            it->second = TextureStreamingDemand{};
+            ++it;
+        }
+    }
+
+    TextureStreamingRound::Slice TextureStreamingRound::beginSlice( uint32 slotCount, bool bFinishEachFrame )
+    {
+        // 바퀴가 도는 사이 목록이 줄어 커서가 넘었으면 처음부터 다시 돈다.
+        const uint32 begin = _cursor < slotCount ? _cursor : 0;
+        if ( begin == 0 )
+            TextureStreamingDemand::resetTable( _mapRound );
+        const uint32 sliceCount = MathUtil::min( slotCount - begin, TextureStreamingDemand::computeSliceCount( slotCount, _bFirstRound || bFinishEachFrame ) );
+        _slotCount              = slotCount;
+        _cursor                 = begin + sliceCount;
+        return Slice{ begin, sliceCount };
+    }
+
+    void TextureStreamingRound::record( string_view cacheKey, const TextureStreamingDemand& demand )
+    {
+        TextureStreamingDemand::mergeInto( _mapRound, cacheKey, demand );
+        TextureStreamingDemand::mergeInto( _mapPublished, cacheKey, demand );
+    }
+
+    void TextureStreamingRound::endSlice()
+    {
+        if ( _cursor < _slotCount )
+            return;
+        std::swap( _mapPublished, _mapRound ); // sw::unordered_map 은 멤버 swap 이 없다
+        _cursor = 0;
+        if ( _slotCount > 0 )
+            _bFirstRound = false;
+    }
+
+    void TextureStreamingRound::clear()
+    {
+        _mapRound.clear();
+        _mapPublished.clear();
+        _cursor      = 0;
+        _slotCount   = 0;
+        _bFirstRound = true;
+    }
+
+    TextureStreamingReservation::TextureStreamingReservation( atomic<uint64>& usedBytes, uint64 bytes )
+        : _pUsedBytes{ &usedBytes }
+        , _bytes{ bytes }
+    {
+    }
+
+    TextureStreamingReservation::~TextureStreamingReservation()
+    {
+        reset();
+    }
+
+    TextureStreamingReservation::TextureStreamingReservation( TextureStreamingReservation&& other ) noexcept
+        : _pUsedBytes{ other._pUsedBytes }
+        , _bytes{ other._bytes }
+    {
+        other._pUsedBytes = nullptr;
+        other._bytes      = 0;
+    }
+
+    TextureStreamingReservation& TextureStreamingReservation::operator=( TextureStreamingReservation&& other ) noexcept
+    {
+        if ( this != &other )
+        {
+            reset();
+            _pUsedBytes       = other._pUsedBytes;
+            _bytes            = other._bytes;
+            other._pUsedBytes = nullptr;
+            other._bytes      = 0;
+        }
+        return *this;
+    }
+
+    void TextureStreamingReservation::reset()
+    {
+        if ( _pUsedBytes != nullptr )
+            _pUsedBytes->fetch_sub( _bytes, std::memory_order_acq_rel );
+        _pUsedBytes = nullptr;
+        _bytes      = 0;
+    }
+
+    TextureStreamingPool::TextureStreamingPool()
+        : _usedBytes{ 0 }
+    {
+    }
+
+    TextureStreamingPool::~TextureStreamingPool()
+    {
+        SW_ASSERT( _usedBytes.load( std::memory_order_acquire ) == 0 ); // 예약(텍스처 항목)이 풀보다 먼저 사라져야 한다
+    }
+
+    optional<TextureStreamingReservation> TextureStreamingPool::tryReserve( uint64 bytes, uint64 budgetBytes )
+    {
+        uint64 used = _usedBytes.load( std::memory_order_acquire );
+        do
+        {
+            if ( used + bytes > budgetBytes )
+                return nullopt;
+        } while ( _usedBytes.compare_exchange_weak( used, used + bytes, std::memory_order_acq_rel, std::memory_order_acquire ) == false );
+        return TextureStreamingReservation{ _usedBytes, bytes };
+    }
 
     uint64 TextureStreamingCandidate::computeResidentBytes( uint32 firstMip ) const
     {
@@ -133,5 +257,21 @@ namespace sw
                 return lhs._priority > rhs._priority; // 급한 것(큰 값)부터
             return lhs._screenSize > rhs._screenSize;
         } );
+    }
+
+    TextureStreamingCounters TextureStreamingCounters::read( FrameProfilerSubsystem& profiler )
+    {
+        const auto readCounter = [&profiler]( ProfileKey key )
+        { return profiler.getLastFrameCount( profiler.registerScope( key.c_str() ) ); };
+
+        TextureStreamingCounters counters;
+        counters._textureCount     = readCounter( ProfileKey::kTextureStreamingTextures );
+        counters._belowWantedCount = readCounter( ProfileKey::kTextureStreamingBelowWanted );
+        counters._missingMipCount  = readCounter( ProfileKey::kTextureStreamingMissingMips );
+        counters._uploadsWaiting   = readCounter( ProfileKey::kTextureUploadWaiting );
+        counters._residentBytes    = readCounter( ProfileKey::kTextureStreamingResidentBytes );
+        counters._poolBytes        = readCounter( ProfileKey::kTextureStreamingPoolBytes );
+        counters._bytesInFlight    = readCounter( ProfileKey::kTextureStreamingBytesInFlight );
+        return counters;
     }
 } // namespace sw
