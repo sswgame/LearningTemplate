@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 

@@ -17,12 +17,9 @@ namespace sw
     struct ShaderCookerTestAccess
     {
         static constexpr const utf8* kComputeDefineHash = "computeDefineHash";
-        static constexpr const utf8* kMakeCanonicalPermutation = "makeCanonicalPermutation";
-
         static constexpr const utf8* kMakeCompileDefines = "makeCompileDefines";
 
         static uint64                    computePermutationHash( const vector<ShaderMacroDefine>& listDefine ) { return test::ReflectedMethod<uint64( const vector<ShaderMacroDefine>& )>::callStatic<ShaderCooker>( kComputeDefineHash, listDefine ); }
         static vector<ShaderMacroDefine> makeCompileDefines( const vector<string>& listPermutation ) { return test::ReflectedMethod<vector<ShaderMacroDefine>( const vector<string>& )>::callStatic<ShaderCooker>( kMakeCompileDefines, listPermutation ); }
-        static vector<string>            makeCanonicalDefines( const vector<string>& listPermutation ) { return test::ReflectedMethod<vector<string>( const vector<string>& )>::callStatic<ShaderCooker>( kMakeCanonicalPermutation, listPermutation ); }
     };
 } // namespace sw

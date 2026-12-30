@@ -473,11 +473,11 @@ SW_TEST_CASE( RHIDeferredHandleTest, DrainRenderThreadWaitsForGPUIdle )
 
     device.flushRenderThread();
     SW_EXPECT_EQUAL( size_t( 0 ), countNativeReleases( device ) ); // 미룬 채다
-    SW_EXPECT_EQUAL( uint64( 0 ), device.getGPUIdleWaitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 0 ), IRHIDeviceTestAccess::getGPUIdleWaitCount( device ) );
     SW_EXPECT_TRUE( device._listShutdownStep.empty() ); // `waitIdleInternal` 이 불리지 않았다
 
     device.waitIdle( RHIWaitIdleReason::Tool );
-    SW_EXPECT_EQUAL( uint64( 1 ), device.getGPUIdleWaitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), IRHIDeviceTestAccess::getGPUIdleWaitCount( device ) );
     SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
     device.notifyRenderFrameRetired();
 }
@@ -732,24 +732,21 @@ SW_TEST_CASE( RHIProgramBinaryTableTest, ReplacesRemovesAndStaysWithinTheLimit )
     SW_EXPECT_TRUE( table.tryGet( 3u, binaryFormat, binary ) );
 }
 
-/** @brief [RHIAvailabilityTest] 다른 백엔드: 지금 것이 아니고 이 플랫폼에서 되는 것이다. Windows 는 DX12 ↔ DX11, Linux 는 Vulkan ↔ OpenGL 이다 */
-SW_TEST_CASE( RHIAvailabilityTest, OtherBackendFitsThePlatform )
+/** @brief [RHIAvailabilityTest] 플랫폼 순서의 앞 두 백엔드가 실행 중 교체(`SwapBackend backend="other"`)가 오가는 짝이다. Windows 는 DX12 · DX11, Linux 는 Vulkan · OpenGL 이다 */
+SW_TEST_CASE( RHIAvailabilityTest, BackendOrderFitsThePlatform )
 {
-    sw::RHIBackend other{};
+    const auto listOrder = sw::RHIAvailability::getPlatformBackendOrder();
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::DirectX12, other ) );
-    SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX11 );
-    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::Vulkan, other ) );
-    SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX12 );
+    SW_REQUIRE_TRUE( listOrder.size() >= 2 );
+    SW_EXPECT_TRUE( listOrder[0] == sw::RHIBackend::DirectX12 );
+    SW_EXPECT_TRUE( listOrder[1] == sw::RHIBackend::DirectX11 );
 #elif defined( SW_PLATFORM_LINUX )
-    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::Vulkan, other ) );
-    SW_EXPECT_TRUE( other == sw::RHIBackend::OpenGL );
-    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::OpenGL, other ) );
-    SW_EXPECT_TRUE( other == sw::RHIBackend::Vulkan );
+    SW_REQUIRE_TRUE( listOrder.size() >= 2 );
+    SW_EXPECT_TRUE( listOrder[0] == sw::RHIBackend::Vulkan );
+    SW_EXPECT_TRUE( listOrder[1] == sw::RHIBackend::OpenGL );
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     // 백엔드가 하나뿐인 플랫폼(Android Vulkan · 웹 WebGPU)은 건너갈 곳이 없다.
-    SW_EXPECT_EQUAL( size_t{ 1 }, static_cast<size_t>( sw::RHIAvailability::getPlatformBackendOrder().size() ) );
-    SW_EXPECT_FALSE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIAvailability::getPlatformBackendOrder()[0], other ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, static_cast<size_t>( listOrder.size() ) );
 #else
     #error "Unsupported platform"
 #endif

@@ -91,8 +91,7 @@ SW_TEST_CASE( ShaderBakeVariantsTest, ListHoldsWhatEitherDeviceAsksFor )
     {
         for ( const RHICapabilities& capabilities : { RHIAvailability::getStaticCapabilities( backend ), weakDevice } )
         {
-            ShaderCompileDesc asked = ShaderCooker::makeCompileDesc( ShaderSourceID{ listRequest[0]._shaderPath }, listRequest[0]._entryPoint, listRequest[0]._stage, backend, ShaderEnginePolicy::capture(),
-                                                                     listRequest[0]._listPermutation );
+            ShaderCompileDesc asked = listRequest[0].makeCompileDesc( backend, ShaderEnginePolicy::capture() );
             RHIShaderRequest::applyDeviceDefines( asked, capabilities );
             const bool bBaked = ContainerUtil::containsIf( listBaked, [&asked, &hasDefine]( const ShaderCompileDesc& baked )
             {
@@ -116,9 +115,12 @@ SW_TEST_CASE( ShaderCookWebLossTest, WebCookNamesTheDroppedReads, ._timeout = Du
 {
     if constexpr ( build::kWithClientCode == false )
         SW_TEST_SKIP( "전용 서버는 DXC 를 싣지 않는다(sw_deploy_runtime_dependencies 는 App 만 부른다)" );
-    const ShaderCompileDesc   probeDesc = ShaderCooker::makeCompileDesc( ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" }, "PSMain", ShaderStage::Pixel, RHIBackend::WebGPU,
-                                                                         ShaderEnginePolicy::capture(), { "MATERIAL_SURFACE_MODEL_LIT=1", "MATERIAL_TEXTURE_COUNT=2" } );
-    const ShaderCompileResult probed    = ShaderCompiler::compileHLSL( ShaderCookTestKey::makeKey(), probeDesc );
+    ShaderCookRequest probeRequest;
+    probeRequest._shaderPath         = "engine/shaders/surface/forward_lit.hlsl";
+    probeRequest._entryPoint         = "PSMain";
+    probeRequest._stage              = ShaderStage::Pixel;
+    probeRequest._listPermutation    = { "MATERIAL_SURFACE_MODEL_LIT=1", "MATERIAL_TEXTURE_COUNT=2" };
+    const ShaderCompileResult probed = ShaderCompiler::compileHLSL( ShaderCookTestKey::makeKey(), probeRequest.makeCompileDesc( RHIBackend::WebGPU, ShaderEnginePolicy::capture() ) );
     if ( probed._bSuccess == false && StringUtil::contains( probed._errorMessage, "is not in Bin/ThirdParty" ) )
         SW_TEST_SKIP( "Tint 가 없는 빌드는 웹 셰이더를 굽지 않는다" );
 

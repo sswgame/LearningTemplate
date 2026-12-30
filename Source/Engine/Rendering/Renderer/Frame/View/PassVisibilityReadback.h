@@ -7,7 +7,7 @@
  *          (`GPUScene::mayDrawInFrustum` — 숨은 종류라도 배치 하나가 절두체에 걸치면 켠다). 절두체 밖 배치는 GPU 컬링도 그리지 않으므로 뺀 패스가 그림을 바꾸는 프레임이 없다.
  *          절두체 안에서 가려진 배치는 빼지 않는다(가림이 풀린 첫 프레임을 CPU 가 모른다). 컷 · 순간 이동 · 처음 나타남도 같은 판정이 덮는다.
  *          Spartan 엔진의 바다 가시 되읽기(30 프레임 유지)와 같은 자리이고, 켜는 쪽을 CPU 로 당긴 것은 언리얼 `FPrimitiveSceneInfo` 의 CPU 절두체 컬링을 빌렸다.
- *          GPU 가 그 프레임에 실제로 그린 숨은 종류는 되읽기가 뒤늦게 세어 둔다(`getHiddenDrawnFrames` — 0 이 아니면 판정이 틀렸다).
+ *          GPU 가 그 프레임에 실제로 그린 숨은 종류는 되읽기가 뒤늦게 세어 둔다(감시 값 `Render.VisibilityHiddenDrawnFrames` — 0 이 아니면 판정이 틀렸다).
  *          개발 도구가 빠진 수를 요청한 동안만(`requestCullReasons`) 그 프레임에 돈 모든 시점의 인자를 읽어 시점마다의 수도 낸다(`copyViewCullStats`).
  */
 #pragma once
@@ -88,10 +88,6 @@ namespace sw
         void requestCullReasons() const { _bCullReasonsRequested.store( 1 ); }
         /** @brief 이번 프레임 컬링이 시점마다 빠진 수를 세는지입니다(렌더 스레드 — `FramePassRecorder::fillCullParams`). */
         [[nodiscard]] bool isCountingCullReasons() const { return _cullReasonFramesLeft > 0; }
-        /** @brief 되읽기가 숨었다고 했는데 절두체 판정으로 켠 프레임의 누적 수입니다(감시 값 `Render.VisibilityFrustumOverrides`). */
-        const DevCounter& getFrustumOverrideFrames() const { return _frustumOverrideFrames; }
-        /** @brief 뺀 종류의 배치를 GPU 가 그 프레임에 그린 프레임의 누적 수입니다(감시 값 `Render.VisibilityHiddenDrawnFrames`, 0 이어야 한다). */
-        const DevCounter& getHiddenDrawnFrames() const { return _hiddenDrawnFrames; }
         /** @brief 두 누적 수를 0 으로 돌립니다(게임 인스턴스 경계 — `FrameRenderer::resetGameInstanceCounters`). */
         void resetCounters()
         {
@@ -114,13 +110,13 @@ namespace sw
         vector<uint8>                                          _listScratchReadbackByte{};      ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
         uint64                                                 _arrLastSeenFrame[kTypeCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
         uint64                                                 _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
-        DevCounter                                             _frustumOverrideFrames{};
-        DevCounter                                             _hiddenDrawnFrames{};
-        SeqlockCell<RenderCullStats, SeqlockWriters::Multiple> _stats{ RenderCullStats{} }; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
-        uint8                                                  _hiddenMask{ 0 };            ///< 마지막 `updateHiddenMask` 가 낸 값
-        uint8                                                  _bHasResult{ SW_FALSE };     ///< 되읽은 결과가 하나라도 있다
-        mutable atomic<uint8>                                  _bCullReasonsRequested{ 0 }; ///< 읽는 쪽이 세 달라고 넣는 우편함이라 const 로 읽는 쪽도 쓴다
-        uint32                                                 _cullReasonFramesLeft{ 0 };  ///< 렌더 스레드만 — 0 이 아니면 세는 중
+        DevCounter                                             _frustumOverrideFrames{};        ///< 되읽기가 숨었다고 했는데 절두체 판정으로 켠 프레임의 누적 수(감시 값 `Render.VisibilityFrustumOverrides`)
+        DevCounter                                             _hiddenDrawnFrames{};            ///< 뺀 종류의 배치를 GPU 가 그 프레임에 그린 프레임의 누적 수(감시 값 `Render.VisibilityHiddenDrawnFrames`, 0 이어야 한다)
+        SeqlockCell<RenderCullStats, SeqlockWriters::Multiple> _stats{ RenderCullStats{} };     ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
+        uint8                                                  _hiddenMask{ 0 };                ///< 마지막 `updateHiddenMask` 가 낸 값
+        uint8                                                  _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
+        mutable atomic<uint8>                                  _bCullReasonsRequested{ 0 };     ///< 읽는 쪽이 세 달라고 넣는 우편함이라 const 로 읽는 쪽도 쓴다
+        uint32                                                 _cullReasonFramesLeft{ 0 };      ///< 렌더 스레드만 — 0 이 아니면 세는 중
         mutable mutex                                          _viewStatsMutex;
         vector<RenderViewCullStats> _listViewStats             SW_GUARDED_BY( _viewStatsMutex ); ///< 마지막으로 되읽은 시점마다의 수(세지 않는 동안 비었다)
     };

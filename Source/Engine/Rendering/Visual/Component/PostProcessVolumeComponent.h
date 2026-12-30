@@ -41,8 +41,6 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~PostProcessVolumeComponent() override = default;
 
-        /** @brief 덮어쓰는 값입니다. */
-        const PostProcessSettings& getValues() const { return _values; }
         /** @brief 칸 @p valueName(`SW_PROPERTY_NAME( PostProcessSettings, … )`)을 덮어쓰는지 나타냅니다. */
         bool isOverridden( const PropertyName& valueName ) const;
         /** @brief 값과 덮어쓰는 칸(`PostProcessSettings` 의 멤버 이름)을 정합니다. */

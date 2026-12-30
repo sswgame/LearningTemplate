@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
@@ -17,6 +18,12 @@ namespace sw
 {
     namespace
     {
+        /** @brief 이 파일이 읽는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kCaptureWatchField{};
+        template <>
+        constexpr PrivateField<&RenderThread::_screenshotWriter> kCaptureWatchField<struct CaptureScreenshotWriter>{};
+
         /** @brief 감시 값 `Assets.Pending` 입니다. 씬이 기다리는 에셋 일의 수입니다(`AutomationBlocker::countPendingCaptureJobs`). 0 이면 화면이 다 읽힌 상태입니다. 활동 수도 이 값이다(일 하나가 끝날 때마다 바뀐다). */
         [[nodiscard]] bool tryGetAssetsPending( const GameObjectManager* pManager, float64& outValue )
         {
@@ -30,7 +37,7 @@ namespace sw
             const RenderThread* const pRenderThread = engine::EngineScopeUtil::findSubsystem<RenderThread>();
             if ( pRenderThread == nullptr || pRenderThread->isAttached() == false )
                 return false;
-            outValue = pRenderThread->isScenarioCaptureEnabled() ? 1.0 : 0.0;
+            outValue = kCaptureWatchField<CaptureScreenshotWriter>.read( *pRenderThread ).isScenarioCaptureEnabled() ? 1.0 : 0.0;
             return true;
         }
 

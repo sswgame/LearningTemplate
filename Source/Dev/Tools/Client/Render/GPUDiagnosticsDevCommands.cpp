@@ -14,6 +14,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/GPUTimingRow.h"
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 
@@ -22,7 +23,6 @@
 #include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 #include "Engine/Rendering/Renderer/RHISubsystem.h"
 
 namespace sw

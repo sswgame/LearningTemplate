@@ -25,6 +25,7 @@
 #include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
+#include "Dev/Tools/Cook/ShaderCookRequest.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

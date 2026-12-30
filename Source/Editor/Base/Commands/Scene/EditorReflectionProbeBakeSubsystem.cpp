@@ -7,6 +7,7 @@
 #include "Core/Math/PackedValues.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Client/Capture/SceneCapture.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
@@ -19,7 +20,6 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
-#include "Engine/Rendering/Renderer/Capture/SceneCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"

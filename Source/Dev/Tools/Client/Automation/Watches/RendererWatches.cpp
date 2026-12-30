@@ -3,13 +3,15 @@
  * @brief 주 렌더러가 올린 값의 자동화 감시 값입니다: 자동 렌더 배율 · 뷰 사각형 · 풀, 2 단계 HZB 가림, PSO 대신 그리기, 패스 빼기, 대기 LUT 굽기, 컬링 통계,
  *        추가 뷰 수집(`RenderView.*`), 볼륨 안개(`Render.FogVolumeState`), GPU 시간(`GPU.FrameMs`), GPU 메시 입자(`VFX.GPUMesh*`).
  * @details 시나리오 · 통합 측정만 읽는 값이라 렌더러 TU 가 아니라 이 파일에 둔다. 값은 렌더 스레드 · 패킷 빌더가 원자값으로 올린 것이다(`FrameWatchValues` ·
- *          `RenderPacketViewSetup::getLast*`). 렌더러가 없는 실행(서버 · 테스트)에는 값이 없다. 정착 조건 블록은 `RenderStabilityWatches.cpp` 에 있다.
+ *          `RenderPacketViewSetup`). 감시 값만 읽는 칸은 getter 없이 `PrivateField` 로 읽는다. 렌더러가 없는 실행(서버 · 테스트)에는 값이 없다. 정착 조건 블록은 `RenderStabilityWatches.cpp` 에 있다.
  */
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Client/Render/GPUTimingRow.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -18,13 +20,33 @@
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketBuilder.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Engine/Rendering/Renderer/Frame/View/RealtimeReflectionCapture.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 이 파일이 읽는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kRendererWatchField{};
+        template <>
+        constexpr PrivateField<&FrameRenderer::_state> kRendererWatchField<struct State>{};
+        template <>
+        constexpr PrivateField<&PassVisibilityReadback::_frustumOverrideFrames> kRendererWatchField<struct FrustumOverrideFrames>{};
+        template <>
+        constexpr PrivateField<&PassVisibilityReadback::_hiddenDrawnFrames> kRendererWatchField<struct HiddenDrawnFrames>{};
+        template <>
+        constexpr PrivateField<&RenderPacketViewSetup::_lastAutoRenderScale> kRendererWatchField<struct LastAutoRenderScale>{};
+        template <>
+        constexpr PrivateField<&RenderPacketViewSetup::_lastDrawnViewCount> kRendererWatchField<struct LastDrawnViewCount>{};
+        template <>
+        constexpr PrivateField<&RenderPacketViewSetup::_lastHiddenViewCount> kRendererWatchField<struct LastHiddenViewCount>{};
+        template <>
+        constexpr PrivateField<&RenderPacketViewSetup::_lastOverflowViewCount> kRendererWatchField<struct LastOverflowViewCount>{};
+        template <>
+        constexpr PrivateField<&RenderPacketViewSetup::_reflectionCapture> kRendererWatchField<struct ReflectionCapture>{};
+
         struct RendererWatchesInternal
         {
             /** @brief 주 렌더러가 올린 진단 값 하나(`FrameWatchValues` 의 칸 @p kValue)를 읽습니다. */
@@ -43,18 +65,29 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = AutomationWatchUtil::toWatchNumber( pSubsystem->getFrameRenderer().getWaterRippleSteps() );
+                outValue = AutomationWatchUtil::toWatchNumber( kRendererWatchField<State>.read( pSubsystem->getFrameRenderer() )._waterRipple.getStepCount() );
                 return true;
             }
 
-            /** @brief 주 렌더러의 패킷 빌더 뷰 설정이 지난 수집에서 남긴 값 하나(`RenderPacketViewSetup` 의 getter @p kGetter)를 읽습니다. */
-            template <auto kGetter>
+            /** @brief 주 렌더러의 패킷 빌더 뷰 설정이 지난 수집에서 남긴 값 하나(`RenderPacketViewSetup` 의 멤버 @p kField)를 읽습니다. */
+            template <auto kField>
             [[nodiscard]] static bool tryGetPacketValue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( kField->read( pSubsystem->getPacketBuilder().getViewSetup() ) );
+                return true;
+            }
+
+            /** @brief 감시 값 `Render.RealtimeReflectionUpdates` 입니다 — 실시간 반사 프로브의 데이터를 갈아 끼운 누계다. 켠 프로브가 한 번도 없었으면 0 이다. */
+            [[nodiscard]] static bool tryGetRealtimeReflectionUpdates( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                const unique_ptr<RealtimeReflectionCapture>& capture = kRendererWatchField<ReflectionCapture>.read( pSubsystem->getPacketBuilder().getViewSetup() );
+                outValue                                             = capture != nullptr ? static_cast<float64>( capture->getUpdateCount() ) : 0.0;
                 return true;
             }
 
@@ -76,14 +109,14 @@ namespace sw
                 return true;
             }
 
-            /** @brief 패스 빼기 판정의 누계 하나(`PassVisibilityReadback` 의 getter @p kGetter)를 읽습니다. */
-            template <auto kGetter>
+            /** @brief 패스 빼기 판정의 누계 하나(`PassVisibilityReadback` 의 멤버 @p kField)를 읽습니다. */
+            template <auto kField>
             [[nodiscard]] static bool tryGetPassVisibility( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().getPassVisibility().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( kField->read( pSubsystem->getFrameRenderer().getPassVisibility() ) );
                 return true;
             }
 
@@ -167,7 +200,7 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return nullptr;
-                const VFXGPUMeshReadback& readback = pSubsystem->getFrameRenderer().getVFXGPUMeshReadback();
+                const VFXGPUMeshReadback& readback = kRendererWatchField<State>.read( pSubsystem->getFrameRenderer() )._vfxMeshReadback;
                 return readback.hasValue() ? &readback : nullptr;
             }
 
@@ -245,12 +278,12 @@ namespace sw
                          &RendererWatchesInternal::tryGetCulledViews, Render );
     SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
                          "Frames since start where the readback still called a batch type hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
-                         &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getFrustumOverrideFrames>, Render );
+                         &RendererWatchesInternal::tryGetPassVisibility<&kRendererWatchField<FrustumOverrideFrames>>, Render );
     SW_AUTOMATION_WATCH( renderVisibilityHiddenDrawnFrames, "Render.VisibilityHiddenDrawnFrames",
                          "Frames since start where the GPU drew a batch type whose passes were left out that frame (cumulative, must stay 0)",
-                         &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getHiddenDrawnFrames>, Render );
+                         &RendererWatchesInternal::tryGetPassVisibility<&kRendererWatchField<HiddenDrawnFrames>>, Render );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDynamicResolutionScale>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&kRendererWatchField<LastAutoRenderScale>>, Render );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame",
                          &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_viewRectWidth>, Render );
     SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame",
@@ -285,16 +318,16 @@ namespace sw
     SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, DrawnFrame );
+                         &RendererWatchesInternal::tryGetPacketValue<&kRendererWatchField<LastOverflowViewCount>>, DrawnFrame );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastHiddenViewCount>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&kRendererWatchField<LastHiddenViewCount>>, Render );
     SW_AUTOMATION_WATCH( gpuNanCheckActive, "GPU.NanCheckActive", "1 when the GPU NaN check runs (-gv_nanCheck=1 on a backend with compute)", &RendererWatchesInternal::tryGetNanCheckActive, Render );
     SW_AUTOMATION_WATCH( gpuNanPixelCount, "GPU.NanPixelCount", "NaN and Inf texels found in pass outputs so far (read back a few frames late, no value while the check is off)",
                          &RendererWatchesInternal::tryGetNanPixelCount, Render );
     SW_AUTOMATION_WATCH( renderViewDrawnCount, "RenderView.DrawnCount", "Extra views drawn last frame after update rates and the budget (gv_renderViewBudget, gv_renderViewMegapixelBudget)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDrawnViewCount>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&kRendererWatchField<LastDrawnViewCount>>, Render );
     SW_AUTOMATION_WALL_WATCH( renderRealtimeReflectionUpdates, "Render.RealtimeReflectionUpdates", "Times a realtime reflection probe got newly captured data since the renderer started",
-                              &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getRealtimeReflectionUpdateCount>, nullptr, Render );
+                              &RendererWatchesInternal::tryGetRealtimeReflectionUpdates, nullptr, Render );
     SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState", "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)", &RendererWatchesInternal::tryGetFogVolumeState,
                          Render );
     SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &RendererWatchesInternal::tryGetGPUFrameMilliseconds,

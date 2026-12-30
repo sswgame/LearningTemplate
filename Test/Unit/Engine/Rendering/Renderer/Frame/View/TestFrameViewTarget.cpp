@@ -7,7 +7,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 SW_TEST_FILE_BEGIN( TestFrameViewTarget )
 
@@ -140,7 +139,7 @@ SW_TEST_CASE( FrameViewTargetTest, LateViewCloudSampleFollowsTheRendererPhase )
             SW_EXPECT_TRUE( extraView.hasTemporalAccumulation() );
             sample.addTemporalView( extraView._cameraStillFrameCount, jitter.getNextSampleIndex( extraView.computeTemporalJitterPhaseCount() ) );
         }
-        if ( sample.evaluateTemporalAccumulation( kMinStillFrames ).isWaiting() == false )
+        if ( sample._cameraStillFrameCount >= kMinStillFrames && sample._temporalJitterPhase == 0 ) // 개발 도구의 정착 조건 `RenderTemporalAccumulation` 과 같은 판정이다
             readyFrame = frame;
     }
     SW_EXPECT_EQUAL( 24u, readyFrame );

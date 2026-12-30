@@ -56,8 +56,6 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~LightProbeVolumeComponent() override = default;
 
-        /** @brief 볼륨 상자(반 크기)입니다. 격자는 축 정렬 상자에만 놓이므로 값 형식이 상자 하나다(`VolumeBox`). */
-        const VolumeBox& getVolume() const { return _volume; }
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 볼륨 상자를 설정합니다(인스펙터 편집과 같은 효과 — 간격을 프로브 상한에 맞춘다). */
@@ -66,8 +64,6 @@ namespace sw
         float32 getSpacing() const { return _spacing; }
         /** @brief 목표 간격을 설정합니다. */
         void setSpacing( float32 spacing );
-        /** @brief 베이크 결과(`.probes`) 경로입니다. 비었으면 베이크하지 않은 볼륨입니다. */
-        const string& getProbeDataPath() const { return _probeDataPath.path(); }
         /**
          * @brief 베이크가 레이가 닿은 면에 두는 반사율입니다. 물리 씬은 표면의 머티리얼을 모르므로 볼륨이 한 값으로 정한다(회색 0.5 가 기본).
          */

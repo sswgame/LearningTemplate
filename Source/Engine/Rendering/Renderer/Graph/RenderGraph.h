@@ -600,13 +600,6 @@ namespace sw
         /** @brief 리소스 하나의 수명입니다. 그래프가 모르는 이름이면 nullptr 입니다. */
         const ResourceLifetime* findResourceLifetime( const hashed_string& name ) const;
 
-        /**
-         * @brief 컴파일된 순서를 레벨마다 사람이 읽을 수 있는 글로 돌려줍니다. 레벨, 패스, 읽는 자원, 쓰는 자원이 들어 있습니다.
-         * @details 무엇이 어떤 순서로, 무엇과 같은 레벨에서 나란히 기록되는지 알 수 있다. "왜 이 패스가 저 패스보다 먼저 도나" 에 답하는 함수다. 개발 명령 `render.graph`(DevTools)가 이것을 답한다.
-         *          그래프 그림은 에디터가 `RenderGraphSnapshot` 으로 그린다.
-         */
-        string describeCompiledOrder() const;
-
         /** @brief 모든 패스와 컴파일 상태를 초기화합니다. */
         void clear();
 

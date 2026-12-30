@@ -23,6 +23,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
+#include "Dev/Tools/Profiling/Memory/RHIMemoryReport.h"
 #include "Dev/Tools/Profiling/TraceRecorder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -299,7 +300,7 @@ namespace sw
         const bool        bHasDevice = pRHI != nullptr && pRHI->hasDevice();
         const string_view rhiBackend = bHasDevice ? string_view( pRHI->getDevice().getBackendName() ) : string_view{};
         if ( bHasDevice )
-            pRHI->getDevice().getMemoryTracker().report( pRHI->getDevice().getBackendName() );
+            RHIMemoryReport::logTypeTable( pRHI->getDevice().getMemoryTracker(), pRHI->getDevice().getBackendName() );
         // 캐시 적중 · 실패 표도 같은 자리에서 남긴다.
         FrameProfileSessionSubsystemInternal::logReport( "profile window" );
         // 기계 판독 보고(`-gv_profileReportPath`). 실패는 `saveToFile` 이 오류로 남긴다.

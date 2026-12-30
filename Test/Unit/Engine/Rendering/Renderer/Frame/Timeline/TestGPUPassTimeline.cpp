@@ -1,12 +1,14 @@
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -24,6 +26,18 @@ namespace
         static constexpr const utf8* kReportFrame = "reportFrame";
 
         static void reportFrame( GPUPassTimeline& self, const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& listPass, const vector<RenderGraphPassDesc>& listFramePass ) { test::ReflectedMethod<void( const RHITimestampFrame&, const vector<RenderGraphPassDesc>&, const vector<RenderGraphPassDesc>& )>::call( self, kReportFrame, frame, listPass, listFramePass ); }
+
+        /** @brief 패스 @p passName 의 GPU 패스 구간이 지난 프레임에 받은 시간(ms)입니다. 그 구간이 없으면 비어 있다. */
+        static optional<float64> findPassMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName )
+        {
+            const string scopeName = GPUPassTimeline::makePassScopeName( passName );
+            for ( uint32 slot = 0; slot < profiler.getScopeCount(); ++slot )
+            {
+                if ( profiler.findScopeGroup( slot ) == &ProfileStatGroup::kGPUPass && StringUtil::equals( profiler.findScopeName( slot ), scopeName.c_str() ) )
+                    return profiler.getLastFrameMilliseconds( slot );
+            }
+            return nullopt;
+        }
     };
 } // namespace
 
@@ -85,13 +99,10 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
     GPUPassTimelineTestAccess::reportFrame( timeline, frame, listPass, listFramePass );
     pProfiler->endFrame();
 
-    float64 milliseconds = 0;
-    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Cull", milliseconds ) );
-    SW_EXPECT_NEAR( 0.05, milliseconds, 1e-6 );
-    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Shadow", milliseconds ) );
-    SW_EXPECT_NEAR( 0.3, milliseconds, 1e-6 );
+    SW_EXPECT_NEAR( 0.05, GPUPassTimelineTestAccess::findPassMilliseconds( *pProfiler, "Cull" ).value_or( -1.0 ), 1e-6 );
+    SW_EXPECT_NEAR( 0.3, GPUPassTimelineTestAccess::findPassMilliseconds( *pProfiler, "Shadow" ).value_or( -1.0 ), 1e-6 );
     // Grid 는 칸이 기록되지 않았다 — 구간은 등록됐지만 시간이 0 이다.
-    SW_EXPECT_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Grid", milliseconds ) == false || milliseconds == 0.0 );
+    SW_EXPECT_NEAR( 0.0, GPUPassTimelineTestAccess::findPassMilliseconds( *pProfiler, "Grid" ).value_or( 0.0 ), 0.0 );
 }
 
 /** @brief [GPUPassTimelineTest] 컴퓨트 큐 프레임 패스는 그래픽스 큐 패스와 겹친 시간을 따로 낸다. 패스 시간은 그대로이고 그래픽스 큐 패스는 겹침 구간이 없다. */
@@ -127,12 +138,9 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsAsyncPassGraphicsOverlap )
     GPUPassTimelineTestAccess::reportFrame( timeline, frame, listPass, listFramePass );
     pProfiler->endFrame();
 
-    float64 milliseconds = 0;
-    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Grid", milliseconds ) );
-    SW_EXPECT_NEAR( 0.3, milliseconds, 1e-6 );
-    SW_REQUIRE_TRUE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Grid (graphics overlap)", milliseconds ) );
-    SW_EXPECT_NEAR( 0.2, milliseconds, 1e-6 );
-    SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Cull (graphics overlap)", milliseconds ) );
+    SW_EXPECT_NEAR( 0.3, GPUPassTimelineTestAccess::findPassMilliseconds( *pProfiler, "Grid" ).value_or( -1.0 ), 1e-6 );
+    SW_EXPECT_NEAR( 0.2, GPUPassTimelineTestAccess::findPassMilliseconds( *pProfiler, "Grid (graphics overlap)" ).value_or( -1.0 ), 1e-6 );
+    SW_EXPECT_FALSE( GPUPassTimelineTestAccess::findPassMilliseconds( *pProfiler, "Cull (graphics overlap)" ).has_value() );
 }
 
 /** @brief [GPUPassTimelineTest] 바쁜 시간은 그래픽스 제출 조각 사이의 빈 구간을 빼고, 그 안에서 비동기 컴퓨트가 돈 시간은 남긴다. */

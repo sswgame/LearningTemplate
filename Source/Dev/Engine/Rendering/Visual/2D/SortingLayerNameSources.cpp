@@ -7,6 +7,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -16,9 +17,15 @@ namespace sw
 {
     namespace
     {
+        /** @brief 이 파일이 읽는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kSortingLayerField{};
+        template <>
+        constexpr PrivateField<&Render2DSettings::_listSortingLayer> kSortingLayerField<struct SortingLayers>{};
+
         void collectSortingLayerNames( vector<hashed_string>& outListName )
         {
-            outListName = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getSortingLayers();
+            outListName = kSortingLayerField<SortingLayers>.read( engine::EngineScopeUtil::getSubsystem<Render2DSettings>() );
         }
     } // namespace
 

@@ -28,6 +28,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
@@ -456,7 +457,7 @@ namespace sw
         }
         for ( const string_view name : listName )
         {
-            const bool bKnown = name == "all" ? listName.size() == 1 : RHIBackendInfoTable::findByCommandLineName( name ) != nullptr;
+            const bool bKnown = name == "all" ? listName.size() == 1 : RHIBackendCommandLine::findInfo( name ) != nullptr;
             if ( bKnown == false || ContainerUtil::countIf( listName, [name]( const string_view other )
             { return other == name; } ) > 1 )
                 return unexpected( Internal::makeBackendListError( "-scenario-backends takes each backend once, or all alone", name ) );
@@ -494,7 +495,7 @@ namespace sw
             const string_view key    = CommandLine::getArgumentName( argument );
             const bool        bOwned = ContainerUtil::containsIf( kArrOwnedSpelling, [key]( const utf8* pOwned )
             { return key == pOwned; } ) ||
-                                       RHIBackendInfoTable::findByCommandLineName( key ) != nullptr;
+                                       RHIBackendCommandLine::findInfo( key ) != nullptr;
             if ( bOwned == false )
                 listArgument.push_back( argument );
         }

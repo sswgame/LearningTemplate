@@ -1436,41 +1436,6 @@ namespace sw
         }
     }
 
-    string RenderGraph::describeCompiledOrder() const
-    {
-        if ( _listCompiledLevel.empty() )
-            return "render graph: not compiled (or the last compile failed)\n";
-
-        StringBuilder<constant::buffer::kMax8192> out;
-        out.appendFormat( "render graph: %# passes in %# levels (passes in one level record in parallel)\n",
-                          getCompiledPassCount(), static_cast<uint32>( _listCompiledLevel.size() ) );
-        const auto appendNames = [&out]( const vector<hashed_string>& listName )
-        {
-            StringUtil::appendJoined( out, listName, ", ", []( const hashed_string& name )
-            { return name.c_str(); } );
-        };
-        for ( size_t levelIndex = 0; levelIndex < _listCompiledLevel.size(); ++levelIndex )
-        {
-            out.appendFormat( "  level %#\n", static_cast<uint32>( levelIndex ) );
-            for ( const hashed_string& passName : _listCompiledLevel[levelIndex] )
-            {
-                const Node* pNode = findNode( passName );
-                out.appendFormat( "    %#", passName.c_str() );
-                if ( pNode == nullptr )
-                {
-                    out.append( "\n" );
-                    continue;
-                }
-                out.append( "  reads [" );
-                appendNames( pNode->_listInput );
-                out.append( "] writes [" );
-                appendNames( pNode->_listOutput );
-                out.append( "]\n" );
-            }
-        }
-        return out.toString();
-    }
-
     void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess )
     {
         for ( const RenderGraphResourceAccess& access : listAccess )

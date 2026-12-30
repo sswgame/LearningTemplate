@@ -120,7 +120,7 @@ namespace sw
         if ( _pGPUTracker != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> description;
-            description.appendFormat( "%# (%# size)", _gpuBackendName, EnumNameCache::getEnumName( _pGPUTracker->getSizeBasis() ) );
+            description.appendFormat( "%# (%# size)", _gpuBackendName, EnumNameCache::getEnumName( _pGPUTracker->makeSummary()._sizeBasis ) );
             snapshot._gpuDescription = description.toString();
         }
         return snapshot;

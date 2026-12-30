@@ -208,7 +208,7 @@ namespace sw::editor
             return true;
         }
         // G버퍼 첨부면 명세(`GBufferLayout::AttachmentDesc`)의 뜻으로 채널을 이름 짓고 값을 푼다(노멀은 옥타헤드럴을 풀어 단위 벡터) — 셰이더 읽기와 같은 식이다.
-        const GBufferLayout::AttachmentDesc* pDesc = GBufferLayout::findAttachment( pSelected->_name );
+        const GBufferLayout::AttachmentDesc* pDesc = GBufferTexelDecoder::findAttachment( pSelected->_name );
         outProbe._channelCount                     = RenderTargetReadback::getChannelCount( pSelected->_format, false );
         for ( uint32 channelIndex = 0; channelIndex < 4; ++channelIndex )
         {
@@ -217,7 +217,7 @@ namespace sw::editor
         if ( pDesc != nullptr )
         {
             outProbe._bGBuffer = SW_TRUE;
-            GBufferLayout::decodeTexel( *pDesc, value, outProbe._listDecodedValue );
+            GBufferTexelDecoder::decodeTexel( *pDesc, value, outProbe._listDecodedValue );
         }
         return true;
     }

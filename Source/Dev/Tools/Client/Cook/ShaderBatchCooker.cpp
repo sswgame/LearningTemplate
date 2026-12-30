@@ -1,7 +1,7 @@
 /**
  * @file ShaderBatchCooker.cpp
  * @brief 오프라인 쿠킹의 정책입니다. 요청 모두를 네 RHI 포맷으로 쿠킹하고 리플렉션 매니페스트를 씁니다.
- * @details 셰이더 하나를 컴파일하고 쓰는 법(`ShaderCompiler::compileBatch` · `ShaderCooker::writeBinary`)과 이름 짓기, 최신 판정은 `Shader/Compile` 의 메커니즘이고,
+ * @details 셰이더 하나를 컴파일하는 법(`ShaderCompiler::compileBatch`)과 이름 짓기, 최신 판정은 `Shader/Compile` 의 메커니즘이고,
  *          "무엇을 쿠킹하는가"는 파이프라인 XML 과 패스 종류를 아는 렌더러의 지식입니다. 그래서 이 파일은
  *          DevTools(`Dev/Tools/Client/Cook`)에 있고 `Shader/` 는 `Renderer/` 를 include 하지 않습니다.
  *
@@ -52,6 +52,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
@@ -223,9 +224,39 @@ namespace sw
             };
 
             /**
+             * @brief 컴파일 결과 @p compileResult 를 @p outputPath 에 둡니다. 이미 같은 내용이면 다시 쓰지 않습니다(@p outbWritten 은 새로 썼는지).
+             * @param desc 그 결과의 컴파일 요청(로그)
+             * @return 컴파일이 성공했고 파일이 그 바이트이면 true 입니다. 실패는 로그로 남습니다.
+             */
+            [[nodiscard]] static bool writeBinary( const ShaderCompileDesc& desc, const ShaderCompileResult& compileResult, const AbsolutePath& outputPath, bool& outbWritten )
+            {
+                outbWritten = false;
+                if ( compileResult._bSuccess == false || compileResult._bytecode.empty() )
+                {
+                    SW_LOG_WARNING_ID( "ShaderCooker.FailedCompileShader", "Failed to compile shader '%#' [%#] for %#: %#", desc._source.c_str(), desc._entryPoint, ShaderCooker::getSubfolderForFormat( desc._targetFormat ),
+                                       compileResult._errorMessage.c_str() );
+                    return false;
+                }
+
+                // 무변경 재쿠킹이 파일을 건드리지 않는다 — 내용 해시는 도장(크기 · 시각)이 그대로면 파일을 다시 읽지 않는다.
+                const expected<uint64> existingHash = FileUtil::isRegularFile( outputPath ) ? ContentHash::computeFile( outputPath ) : expected<uint64>{ uint64{ 0 } };
+                if ( existingHash.has_value() && *existingHash == compileResult._record._outputHash ) // 읽지 못한 옛 파일은 다시 쓴다
+                    return true;
+                if ( FileUtil::writeFile( outputPath, compileResult._bytecode ).has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "ShaderCooker.FailedWriteCookedBytecode", "Failed to write cooked bytecode to %#", outputPath.str() );
+                    return false;
+                }
+                SW_LOG_INFO_ID( "ShaderCooker.CookedShaderUBytes", "Cooked shader '%#' [%#] -> '%#' (%# bytes)", desc._source.c_str(), desc._entryPoint, outputPath.str(),
+                                static_cast<uint64>( compileResult._bytecode.size() ) );
+                outbWritten = true;
+                return true;
+            }
+
+            /**
              * @brief 쿠킹 한 번의 묶음 컴파일 결과를 사슬마다 작업 결과로 바꿉니다(`ShaderCompiler::compileBatch` 의 변환 — 워커에서 동시에 불린다). 컴파일 요청 하나가 사슬(같은 바이너리 파일을 만드는 작업의 묶음) 하나라 두 스레드가 한 파일을 쓰지 않습니다.
              *        반환값은 compileBatch 가 사슬 칸에 둔다 — 이 형식은 결과 칸을 쥐지 않는다.
-             * @details `ContentHash` · `ShaderCooker::writeBinary` · `ShaderReflectionData::reflect` · `ShaderBindingValidator::validate` 가 스레드 안전해야 하고,
+             * @details `ContentHash` · `writeBinary` · `ShaderReflectionData::reflect` · `ShaderBindingValidator::validate` 가 스레드 안전해야 하고,
              *          그 확인은 각 함수의 주석에 있다.
              */
             struct BatchReceiver
@@ -242,7 +273,7 @@ namespace sw
                     const ShaderCompileDesc& desc = ( *_pListDesc )[chainIndex];
                     FormatResult             outResult;
                     // 최신 판정은 컴파일의 쿠킹 기록 하나다 — 기록의 입력(소스 · 연 헤더 · 없던 앞자리 후보)과 도구가 그대로면 DDC 적중이라 컴파일러를 타지 않고, 파일은 내용이 다를 때만 쓴다.
-                    outResult._bCompileFailed = ShaderCooker::writeBinary( desc, compileResult, task._outPath, outResult._bCooked ) == false;
+                    outResult._bCompileFailed = writeBinary( desc, compileResult, task._outPath, outResult._bCooked ) == false;
                     if ( outResult._bCompileFailed )
                         return outResult;
                     outResult._bytecodeHash = compileResult._record._outputHash;
@@ -365,12 +396,12 @@ namespace sw
 
             /**
              * @brief 요청 @p request 가 형식 @p format 으로 만드는 바이너리의 자리입니다. 그 형식의 백엔드가 이 바이너리를 쓰는 PSO 를 만들지 못하면 없음입니다
-             *        (WebGPU 의 헐 · 도메인 · 지오메트리, GL · WebGPU 의 변위 머티리얼 — `RHIBackendInfoTable::canCreatePipeline`).
+             *        (WebGPU 의 헐 · 도메인 · 지오메트리, GL · WebGPU 의 변위 머티리얼 — `ShaderCookRequest::canCreatePipeline`).
              * @details 굽기(`planRequest`), 팩 쿠커에 넘기는 요청 바이너리 목록(`collectRequestedBinaries`), shader-syntax-check 의 컴파일 계획(`writeCompilePlan`)이 이 규칙 하나를 쓴다.
              */
             static optional<BinarySlot> findBinarySlot( const ShaderCookRequest& request, RHIBackend format )
             {
-                if ( RHIBackendInfoTable::canCreatePipeline( format, ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages, request._bMaterialTessellation != SW_FALSE ) == false )
+                if ( request.canCreatePipeline( format ) == false )
                     return nullopt;
                 const ShaderSourceID source{ request._shaderPath };
                 BinarySlot           slot;
@@ -455,7 +486,7 @@ namespace sw
                 {
                     const FormatTask&        task    = listTask[listTaskIndex.front()];
                     const ShaderCookRequest& request = *task._pRequest;
-                    listDesc.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, task._format, state._enginePolicy, request._listPermutation ) );
+                    listDesc.push_back( request.makeCompileDesc( task._format, state._enginePolicy ) );
                 }
                 BatchReceiver        receiver{ &listTask, &listChain, &listDesc };
                 vector<FormatResult> listChainResult =
@@ -607,7 +638,7 @@ namespace sw
                     if ( bInserted )
                     {
                         listGroup.push_back( VariantGroup{ &task, webMask, 0 } );
-                        listDesc.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, RHIBackend::OpenGL, enginePolicy, request._listPermutation ) );
+                        listDesc.push_back( request.makeCompileDesc( RHIBackend::OpenGL, enginePolicy ) );
                     }
                     ++listGroup[iter->second]._variantCount;
                 }
@@ -752,7 +783,7 @@ namespace sw
                         for ( const auto& [fileName, pRequest] : mapRequest )
                         {
                             listPlanned.push_back( pRequest );
-                            listDesc.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ pRequest->_shaderPath }, pRequest->_entryPoint, pRequest->_stage, targetFormat, enginePolicy, pRequest->_listPermutation ) );
+                            listDesc.push_back( pRequest->makeCompileDesc( targetFormat, enginePolicy ) );
                         }
                     }
                     const vector<optional<uint64>>                  listHash = ShaderCompiler::findCurrentBytecodeHashes( listDesc );
@@ -879,7 +910,7 @@ namespace sw
             {
                 if ( ShaderBatchCookerInternal::findBinarySlot( request, backend ).has_value() == false )
                     continue;
-                ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation );
+                ShaderCompileDesc desc = request.makeCompileDesc( backend, enginePolicy );
                 // 능력이 없는 장치가 청하는 원래 요청도 남긴다.
                 optional<ShaderCompileDesc> deviceDesc = ShaderBatchCookerInternal::makeDeviceVariant( desc );
                 outListDesc.push_back( std::move( desc ) );
@@ -1144,7 +1175,7 @@ namespace sw
             writer.valueString( argument );
         }
         writer.endArray();
-        // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
+        // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCookRequest::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
         // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax-check 는 거기 없는 형식으로 컴파일하지 않는다.
         // 장치 능력으로 define 이 느는 형식은 그 변형을 그 형식만의 요청으로 한 줄 더 적는다(`makeDeviceVariant` — 개발 굽기와 같은 규칙). 문법 검사가 그 define 도 컴파일한다.
         writer.key( ShaderPlanKey::kRequests );
@@ -1152,7 +1183,7 @@ namespace sw
         vector<RHIBackend> listBaked;
         for ( const ShaderCookRequest& request : listRequest )
         {
-            ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy, request._listPermutation );
+            ShaderCompileDesc desc = request.makeCompileDesc( RHIBackend::DirectX12, enginePolicy );
             listBaked.clear();
             for ( const RHIBackend format : listFormat )
             {
@@ -1201,7 +1232,7 @@ namespace sw
 
         // 같은 바이너리 이름에 다른 define 이 오면 한 파일을 두 변형이 덮어 틀린 셰이더가 조용히 실린다 — 쿠킹 실패로 세고 뒤 요청은 굽지 않는다.
         vector<uint8> listRejected( listRequest.size(), SW_FALSE );
-        for ( const ShaderCooker::BinaryNameCollision& collision : ShaderCooker::findBinaryNameCollisions( listRequest ) )
+        for ( const ShaderCookRequest::BinaryNameCollision& collision : ShaderCookRequest::findBinaryNameCollisions( listRequest ) )
         {
             ++state._summary._failedCount;
             listRejected[collision._secondIndex] = SW_TRUE;

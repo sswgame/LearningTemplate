@@ -131,7 +131,7 @@ namespace sw
      * @brief 할당기(VMA · D3D12MA) 힙 하나의 통계입니다. Vulkan 은 메모리 힙마다, DX12 는 메모리 세그먼트 그룹(로컬 · 비로컬)마다 하나다.
      * @details 바이트는 할당기가 센 값이라 드라이버 사용량(`RHIMemoryBudget`)과 다를 수 있다(스왑체인 · 드라이버 내부가 빠진다).
      */
-    struct SW_API RHIMemoryHeapStats
+    struct RHIMemoryHeapStats
     {
         uint64 _blockBytes{ 0 };            ///< 할당기가 드라이버에서 받은 블록 바이트(VmaStatistics::blockBytes · D3D12MA Statistics::BlockBytes)
         uint64 _allocationBytes{ 0 };       ///< 그 블록 안에서 자원이 쓰는 바이트
@@ -140,12 +140,6 @@ namespace sw
         uint32 _heapIndex{ 0 };             ///< Vulkan 메모리 힙 번호 · DX12 세그먼트 그룹 번호(0 로컬, 1 비로컬)
         uint8  _bDeviceLocal{ SW_FALSE };   ///< 비디오 메모리(VK_MEMORY_HEAP_DEVICE_LOCAL_BIT · DXGI_MEMORY_SEGMENT_GROUP_LOCAL)
         uint8  _bBudgetKnown{ SW_FALSE };   ///< 예산이 드라이버 값이다(Vulkan 은 VK_EXT_memory_budget 이 있을 때만 — VMA 의 어림값은 싣지 않는다)
-
-        /**
-         * @brief 빈 바이트 가운데 가장 큰 빈 구간에 들지 못한 몫(0 ~ 1)입니다. 빈 바이트가 없으면 0 이다.
-         * @details 1 - 가장 큰 빈 구간 / 빈 바이트 합. 0 이면 빈 곳이 한 덩어리라 그만한 자원이 바로 들어가고, 1 에 가까우면 빈 곳이 잘게 흩어져 있다.
-         */
-        [[nodiscard]] float32 computeFragmentation() const;
     };
 
     /**
@@ -228,13 +222,9 @@ namespace sw
 
         /** @brief 항목 하나의 현재 값입니다. */
         RHIMemoryTypeStats getStats( RHIMemoryType type ) const;
-        /** @brief 모든 항목의 바이트 합입니다(크기 모름 항목 제외). */
-        uint64 getTrackedBytes() const;
         /** @brief 항목을 바이트가 큰 순서로 늘어놓습니다(같으면 enum 순서). 보고와 에디터 패널이 같은 순서를 씁니다. */
         array<RHIMemoryType, kEnumCount<RHIMemoryType>> makeTypeOrderByLiveBytes() const;
 
-        /** @brief 이 추적기의 바이트 기준입니다. */
-        RHIMemorySizeBasis getSizeBasis() const { return _sizeBasis; }
         /** @brief 백엔드가 자기 기준을 기록합니다(초기화 때 한 번). */
         void setSizeBasis( RHIMemorySizeBasis basis ) { _sizeBasis = basis; }
 
@@ -243,14 +233,6 @@ namespace sw
 
         /** @brief 드라이버 값과 추적기를 맞춰 보고 "엔진 밖" 까지 계산합니다. */
         RHIMemorySummary makeSummary() const;
-
-        /**
-         * @brief `-gv_profileFrames` 보고의 GPU 테이블을 Info 로그로 남깁니다. CPU 의 "memory by tag" 테이블과 같은 형태입니다.
-         * @details 항목별(바이트가 큰 순서)로 살아 있는 바이트, 비율, 개수, 크기 모름 수와 드라이버 사용량, 예산, 남은 양, 엔진 밖을 적는다.
-         *          모르는 값은 "모름" 으로 찍는다. Info 로그가 빠지는 구성(Shipping)에서는 아무것도 하지 않는다.
-         * @param pBackendName 테이블 머리에 적을 백엔드 이름입니다.
-         */
-        void report( const utf8* pBackendName ) const;
 
     private:
         /** @brief 키 하나가 올라 있는 동안 기억하는 값입니다. 해제는 이 값을 그대로 뺍니다. */

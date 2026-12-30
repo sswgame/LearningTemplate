@@ -11,7 +11,6 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
@@ -48,6 +47,14 @@ namespace sw
         }
     }
 
+    string GPUPassTimeline::makePassScopeName( string_view passName )
+    {
+        // 앞머리는 보고 표에서 같은 이름의 CPU 구간과 눈으로 가르는 라벨이다. 무엇의 구간인지는 그룹(`ProfileStatGroup::kGPUPass`)이 든다.
+        string scopeName{ "GPU." };
+        scopeName += string{ passName };
+        return scopeName;
+    }
+
     bool GPUPassTimeline::isRecording() const
     {
         return _pProfiler != nullptr && _pProfiler->isEnabled();
@@ -64,7 +71,7 @@ namespace sw
 
         scope._passName     = passName;
         scope._overlapSlot  = FrameProfilerSubsystem::kInvalidSlot;
-        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName.view() ).c_str(), &ProfileStatGroup::kGPUPass );
+        scope._profilerSlot = _pProfiler->registerScope( makePassScopeName( passName.view() ).c_str(), &ProfileStatGroup::kGPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
         // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 구분 라벨이 필요 없다).
         scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), pCategory, "Engine/Rendering/Renderer", line );
@@ -170,7 +177,7 @@ namespace sw
             {
                 string overlapName{ listFramePass[framePassIndex]._name.view() };
                 overlapName += " (graphics overlap)";
-                scope._overlapSlot = profiler.registerScope( GPUTimingRow::makePassScopeName( overlapName ).c_str(), &ProfileStatGroup::kGPUPass );
+                scope._overlapSlot = profiler.registerScope( makePassScopeName( overlapName ).c_str(), &ProfileStatGroup::kGPUPass );
             }
             const float32 overlapMicro = computeGraphicsOverlap( listGPUTimestampMicro[beginSlot], endMicro );
             profiler.addSample( scope._overlapSlot, static_cast<uint64>( overlapMicro * constant::time::kNanosecondsPerMicrosecond ) );

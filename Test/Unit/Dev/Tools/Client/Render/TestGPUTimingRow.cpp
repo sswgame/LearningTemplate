@@ -6,7 +6,9 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Dev/Tools/Client/Render/GPUTimingRow.h"
+
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -22,8 +24,8 @@ SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     FrameProfilerEnableRequest         request;
     request.set( *pProfiler, true );
-    const uint32 slotLighting = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Lighting" ).c_str(), &ProfileStatGroup::kGPUPass );
-    const uint32 slotShadow   = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Shadow" ).c_str(), &ProfileStatGroup::kGPUPass );
+    const uint32 slotLighting = pProfiler->registerScope( GPUPassTimeline::makePassScopeName( "Lighting" ).c_str(), &ProfileStatGroup::kGPUPass );
+    const uint32 slotShadow   = pProfiler->registerScope( GPUPassTimeline::makePassScopeName( "Shadow" ).c_str(), &ProfileStatGroup::kGPUPass );
     const uint32 slotCPU      = pProfiler->registerScope( "RT.Frame" );
     const uint32 slotCounter  = pProfiler->registerScope( "GPU.Draws" );
     pProfiler->addSample( slotLighting, 1'500'000 );
@@ -34,9 +36,9 @@ SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
 
     const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == GPUTimingRow::makePassScopeName( "Shadow" ) );
+    SW_EXPECT_TRUE( listRow[0]._name == GPUPassTimeline::makePassScopeName( "Shadow" ) );
     SW_EXPECT_NEAR( 4.0, listRow[0]._milliseconds, 1e-9 );
-    SW_EXPECT_TRUE( listRow[1]._name == GPUTimingRow::makePassScopeName( "Lighting" ) );
+    SW_EXPECT_TRUE( listRow[1]._name == GPUPassTimeline::makePassScopeName( "Lighting" ) );
     SW_EXPECT_NEAR( 1.5, listRow[1]._milliseconds, 1e-9 );
 
     float64 milliseconds = 0;
@@ -54,7 +56,7 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     FrameProfilerEnableRequest         request;
     request.set( *pProfiler, true );
-    const uint32 slotPass    = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Opaque" ).c_str(), &ProfileStatGroup::kGPUPass );
+    const uint32 slotPass    = pProfiler->registerScope( GPUPassTimeline::makePassScopeName( "Opaque" ).c_str(), &ProfileStatGroup::kGPUPass );
     const uint32 slotFrame   = pProfiler->registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
     const uint32 slotCompute = pProfiler->registerScope( "GPU.Compute", &ProfileStatGroup::kGPUCompute );
     pProfiler->addSample( slotPass, 1'000'000 );
@@ -64,7 +66,7 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
 
     const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == GPUTimingRow::makePassScopeName( "Opaque" ) );
+    SW_EXPECT_TRUE( listRow[0]._name == GPUPassTimeline::makePassScopeName( "Opaque" ) );
 
     float64 milliseconds = 0;
     SW_EXPECT_FALSE( GPUTimingRow::tryGetMilliseconds( *pProfiler, "Frame", milliseconds ) );

@@ -68,9 +68,6 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽습니다. 실패하면 오류를 남기고 false 를 반환하며 설정은 바뀌지 않습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
-        /** @brief 정렬 레이어 이름입니다(그리는 차례, 앞이 먼저). */
-        const vector<hashed_string>& getSortingLayers() const { return _listSortingLayer; }
-
         /** @brief `Default` 레이어, 순서 0 의 키입니다. 빌더가 플레이스홀더 키(0)를 이 값으로 바꿉니다. */
         uint32 getDefaultSortKey() const { return makeSortKey( _defaultLayerIndex, 0 ); }
         /**

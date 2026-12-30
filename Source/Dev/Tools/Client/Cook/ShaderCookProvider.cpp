@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -113,7 +114,7 @@ namespace sw
                     {
                         // 층에 켜고 끄는 칸이 있는 기능은 층이 꺼야 한다(설정 메뉴가 그리지 않는 효과를 켜게 두지 않는다).
                         const RenderPipelineFeature feature  = row._feature;
-                        const bool                  bOmitted = row._bScreenEffect && layer._render.findFeatureEnabledFlag( feature ) == nullptr && pChosen->isDeclaredUnsupported( feature );
+                        const bool                  bOmitted = row._bScreenEffect && layer._render.findFeatureEnabledFlag( feature ) == nullptr && VectorUtil::contains( pChosen->getDesc()._listUnsupportedFeature, feature );
                         const bool                  bCovered = layer._render.isFeatureScaledOff( feature ) || pChosen->supportsFeature( feature ) || bOmitted;
                         if ( bCovered )
                             continue;

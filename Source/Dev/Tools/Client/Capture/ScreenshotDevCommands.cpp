@@ -3,9 +3,9 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Client/Capture/ScreenshotPath.h"
 
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 
 namespace sw
 {
@@ -17,7 +17,7 @@ namespace sw
             AbsolutePath path;
             if ( listArgument.empty() )
             {
-                path = RenderTargetImageFile::reserveScreenshotPath();
+                path = ScreenshotPath::reserve();
             }
             else
             {

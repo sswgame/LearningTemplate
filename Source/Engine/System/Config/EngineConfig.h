@@ -771,7 +771,7 @@ namespace sw
                 case RenderPipelineFeature::MotionBlur:
                     return &_bMotionBlur;
                 // 끄는 칸이 있는 기능만 적는다. DBuffer 데칼은 프로젝트 단위 요구라(언리얼 r.DBuffer 는 프로젝트 설정) 모바일도 프리패스 판으로 그리고,
-                // 화면 효과는 파이프라인 파일이 뺐다고 적는다(`RenderPipelineAsset::isDeclaredUnsupported`).
+                // 화면 효과는 파이프라인 파일이 뺐다고 적는다(`RenderPipelineDesc::_listUnsupportedFeature`).
                 default:
                     return nullptr;
             }

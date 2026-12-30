@@ -42,6 +42,7 @@
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshImpostorComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
@@ -223,6 +224,22 @@ namespace sw
                 outValue = static_cast<float64>( listSegment.size() );
                 return true;
             }
+
+            /** @brief 감시 값 `Impostor.ShownCount` 입니다. 지금 임포스터로 그리는 수입니다. 컴포넌트가 하나도 없으면 값이 없어 감시 값이 실패합니다(빈 측정으로 통과하지 않는다). */
+            [[nodiscard]] static bool tryGetImpostorShownCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                if ( pManager == nullptr || pManager->getComponentRegistry().getAll<MeshImpostorComponent>().empty() )
+                    return false;
+                uint32 count = 0;
+                for ( const MeshImpostorComponent* pImpostor : pManager->getComponentRegistry().getAll<MeshImpostorComponent>() )
+                {
+                    // 숨긴 메시(풀에서 대기하는 오브젝트)는 화면에 없다
+                    const MeshComponent* const pMesh = pImpostor->getOwner().getComponent<MeshComponent>();
+                    count += pImpostor->isShowingImpostor() && pMesh != nullptr && pMesh->isVisible() ? 1u : 0u;
+                }
+                outValue = static_cast<float64>( count );
+                return true;
+            }
         };
     } // namespace
 
@@ -245,6 +262,8 @@ namespace sw
 
     SW_AUTOMATION_WATCH( renderShadow2DSegments, "Render.Shadow2DSegments", "2D shadow occluder segments the scene adds to the light list (a box caster adds 4)",
                          &VisualWatchesInternal::tryGetShadow2DSegments, Simulation );
+
+    SW_AUTOMATION_WATCH( impostorShownCount, "Impostor.ShownCount", "Meshes of the scene currently drawn as impostor cards", &VisualWatchesInternal::tryGetImpostorShownCount, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( materialCollectionValue, "Material.CollectionValue",
                                "Value channel of a material parameter collection a material holds (target = collection path, key = <parameter>.<x|y|z|w>)",

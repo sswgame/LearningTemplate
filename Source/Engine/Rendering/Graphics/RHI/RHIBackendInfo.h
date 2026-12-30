@@ -235,43 +235,6 @@ namespace sw
             return index < SW_COUNT_OF( kArrInfo ) ? &kArrInfo[index] : nullptr;
         }
 
-        /** @brief 백엔드의 명령줄 이름(`RHIBackendInfo::_pCommandLineName`)입니다. 열거 범위 밖이면 nullptr 입니다. */
-        static constexpr const utf8* findCommandLineName( RHIBackend backend )
-        {
-            const RHIBackendInfo* const pInfo = find( backend );
-            return pInfo != nullptr ? pInfo->_pCommandLineName : nullptr;
-        }
-
-        /** @brief 명령줄 이름이 @p name 인 항목입니다. 별칭 · 대소문자 무시는 두지 않는다(`-vk` 와 같은 철자 하나). 없으면 nullptr 입니다. */
-        static constexpr const RHIBackendInfo* findByCommandLineName( string_view name )
-        {
-            for ( const RHIBackendInfo& info : kArrInfo )
-            {
-                if ( name == info._pCommandLineName )
-                    return &info;
-            }
-            return nullptr;
-        }
-
-        /**
-         * @brief 백엔드 @p backend 가 스테이지 @p stages 의 PSO 를 만들 수 있는지입니다(정적 능력 — 장치가 기동 때 더 좁힐 수는 있다).
-         * @details 쿠커가 이것으로 그 백엔드에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::populateGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
-         *          `MaterialPSOVariantManager` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 셰이더 쪽에 따로 적지 않는다. 열거 범위 밖 값이면 false 입니다.
-         */
-        static constexpr bool canCreatePipeline( RHIBackend backend, ShaderStageFlag stages, bool bMaterialTessellation )
-        {
-            const RHIBackendInfo* const pInfo = find( backend );
-            if ( pInfo == nullptr )
-                return false;
-            const RHICapabilities& caps = pInfo->_capabilities;
-            if ( EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Geometry ) && caps._bGeometryStage == SW_FALSE )
-                return false;
-            const bool bTessellation = EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Hull ) || EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Domain );
-            if ( bTessellation && caps._bTessellationStages == SW_FALSE )
-                return false;
-            return bMaterialTessellation == false || caps._bMaterialTessellation != SW_FALSE;
-        }
-
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
         static constexpr bool isOrderedByBackend()
         { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && EnumRange<RHIBackend>::isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
@@ -306,23 +269,13 @@ namespace sw
          */
         static span<const RHIBackend> getScenarioBackends() noexcept { return getPlatformRow()._listScenario; }
 
+        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
+        static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._listOrder; }
+
         /** @brief 이 OS/빌드에서 해당 백엔드를 만들 수 있으면 true 입니다. */
         static bool isAvailable( RHIBackend backend ) noexcept
         {
             return VectorUtil::contains( getPlatformBackendOrder(), backend );
-        }
-
-        /** @brief 이 OS/빌드에서 @p current 말고 건너갈 백엔드입니다(플랫폼 순서에서 처음 되는 것). 없으면 false 입니다. */
-        [[nodiscard]] static bool tryGetOtherBackend( RHIBackend current, RHIBackend& outBackend ) noexcept
-        {
-            for ( const RHIBackend candidate : getPlatformBackendOrder() )
-            {
-                if ( candidate == current )
-                    continue;
-                outBackend = candidate;
-                return true;
-            }
-            return false;
         }
 
         /** @brief 백엔드의 정적 capability 테이블을 반환합니다. 범위 밖 값이면 기본값(컴퓨트만)입니다. */
@@ -362,7 +315,5 @@ namespace sw
 
         /** @brief 이 빌드의 플랫폼 줄입니다. */
         static constexpr const PlatformBackendTable::Row& getPlatformRow() noexcept { return PlatformBackendTable::kArrRow[static_cast<size_t>( build::kPlatform )]; }
-        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
-        static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._listOrder; }
     };
 } // namespace sw

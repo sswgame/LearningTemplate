@@ -310,8 +310,6 @@ namespace sw
         vector_reference<const GPUMeshBatch> getOpaqueBatches() const { return _snapshot.getOpaqueBatches(); }
         /** @brief 투명 배치 구간(모든 배치의 뒤쪽)을 반환합니다. */
         vector_reference<const GPUMeshBatch> getTransparentBatches() const { return _snapshot.getTransparentBatches(); }
-        /** @brief 모든 배치의 렌더 쪽 값(`GPUMeshBatchBinding`)입니다. `getAllBatches` 와 같은 번호 · 같은 길이입니다. */
-        const vector<GPUMeshBatchBinding>& getBatchBindings() const { return _listBatchBinding; }
         /** @brief 불투명 배치 구간의 렌더 쪽 값입니다(`getOpaqueBatches` 와 같은 구간). */
         vector_reference<const GPUMeshBatchBinding> getOpaqueBatchBindings() const
         {

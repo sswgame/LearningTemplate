@@ -18,13 +18,11 @@ namespace sw
      * @struct GPUTimingRow
      * @brief 패스 하나의 지난 프레임 GPU 시간입니다.
      */
-    struct SW_API GPUTimingRow
+    struct SW_DEV_TOOLS_API GPUTimingRow
     {
-        string  _name;              ///< 구간 이름(표시 라벨, `makePassScopeName` 이 만든 것)
+        string  _name;              ///< 구간 이름(표시 라벨, `GPUPassTimeline::makePassScopeName` 이 만든 것)
         float64 _milliseconds{ 0 }; ///< 마지막으로 접힌 프레임의 GPU 시간
 
-        /** @brief 패스 @p passName 의 구간 이름(표시 라벨)입니다. 쓰는 쪽(`GPUPassTimeline`)과 이름으로 찾는 쪽이 이 함수 하나로 만든다. */
-        [[nodiscard]] static string makePassScopeName( string_view passName );
         /** @brief @p profiler 의 GPU 패스 구간을 시간이 큰 순서로 모읍니다. 프레임 · 컴퓨트 합계는 넣지 않는다. 계측이 꺼져 있으면(타임스탬프를 쓰지 않는다) 모두 0 이다. */
         [[nodiscard]] static vector<GPUTimingRow> collect( const FrameProfilerSubsystem& profiler );
         /** @brief 패스 @p passName 의 지난 프레임 GPU 시간입니다. 그 구간이 없으면 false 입니다. */

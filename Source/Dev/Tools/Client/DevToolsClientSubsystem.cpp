@@ -14,6 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/Audio/AudioDumpSubsystem.h"
@@ -95,6 +96,14 @@ namespace sw
 
     namespace
     {
+        /** @brief 이 파일이 고치는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kDevToolsClientField{};
+        template <>
+        constexpr PrivateField<&RenderPacketViewSetup::_forcedAutoRenderScale> kDevToolsClientField<struct ForcedAutoRenderScale>{};
+        template <>
+        constexpr PrivateField<&RenderPacketViewSetup::_forcedThermalStatus> kDevToolsClientField<struct ForcedThermalStatus>{};
+
         /**
          * @class DevConsoleScreen
          * @brief 창 위쪽 가로 전체의 패널 하나와 줄마다 글 위젯 하나입니다. 줄 수가 같으면 글과 색만 바꾼다(같은 글이면 무효화도 없다).
@@ -296,7 +305,7 @@ namespace sw
             }
 
             /**
-             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedDynamicResolutionScale` · `setForcedThermalStatus`).
+             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더 뷰 설정(`RenderPacketViewSetup`)에 겁니다.
              *        0 · Unknown 으로 돌아오면 고정을 풀고, 렌더러가 없는 실행은 아무것도 하지 않는다.
              */
             static void applyAutoRenderScaleForce()
@@ -304,9 +313,10 @@ namespace sw
                 FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return;
-                const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
-                pSubsystem->getPacketBuilder().getViewSetup().setForcedDynamicResolutionScale( forced > 0.0f ? forced : 0.0f );
-                pSubsystem->getPacketBuilder().getViewSetup().setForcedThermalStatus( gv_thermalStatusForce );
+                const float32          forced                                 = static_cast<float32>( gv_autoRenderScaleForce );
+                RenderPacketViewSetup& viewSetup                              = pSubsystem->getPacketBuilder().getViewSetup();
+                kDevToolsClientField<ForcedAutoRenderScale>.edit( viewSetup ) = forced > 0.0f ? forced : 0.0f;
+                kDevToolsClientField<ForcedThermalStatus>.edit( viewSetup )   = gv_thermalStatusForce;
             }
 
 #if defined( SW_PLATFORM_WINDOWS )

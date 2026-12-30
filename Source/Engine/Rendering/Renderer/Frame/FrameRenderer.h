@@ -317,10 +317,6 @@ namespace sw
         const shared_ptr<FrameViewCaptureMailbox>& getViewCaptureMailbox() const { return _viewResources.getViewCapture().getMailbox(); }
         /** @brief 프레임마다 올리는 진단 값입니다. 어느 스레드에서 읽어도 됩니다. */
         const FrameWatchValues& getWatchValues() const { return _watchValues; }
-        /** @brief 이번 게임 인스턴스에서 디스패치한 물 잔물결 걸음 수입니다(감시 값 `Render.WaterRippleSteps`). */
-        const DevCounter& getWaterRippleSteps() const { return _state._waterRipple.getStepCount(); }
-        /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
-        const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
         /** @brief 컬링 되읽기입니다 — 주 시점 · 시점마다의 컬링 통계와 그 요청(렌더 디버거), 패스 빼기 판정의 누적 수(감시 값 `Render.Visibility*`). const 함수는 어느 스레드에서 불러도 됩니다. */
         const PassVisibilityReadback& getPassVisibility() const { return _state._passVisibility; }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */

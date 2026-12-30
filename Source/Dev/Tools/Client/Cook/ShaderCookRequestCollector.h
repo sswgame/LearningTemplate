@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Dev/Tools/Cook/ShaderCookRequest.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

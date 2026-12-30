@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Capture/SceneCapture.h"
+#include "Dev/Tools/Client/Capture/SceneCapture.h"
 
 #include "Core/Base/atomic.h"
 #include "Core/Time/MonotonicClock.h"

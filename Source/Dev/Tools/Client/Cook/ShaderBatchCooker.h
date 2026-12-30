@@ -2,8 +2,8 @@
  * @file ShaderBatchCooker.h
  * @brief 오프라인 셰이더 쿠킹의 일괄 실행입니다. 요청(`ShaderCookRequestCollector` 가 모은다)을 모두 쿠킹하고 매니페스트를 씁니다.
  * @details 언리얼에서 "어떤 셰이더를 컴파일하는가"를 정하는 것은 머티리얼, 버텍스 팩토리, 렌더러이고,
- *          ShaderCore 는 셰이더 하나를 컴파일할 뿐입니다. 이 저장소도 같은 구조입니다: 셰이더 하나를 쿠킹하는 법과 이름 짓기, 최신
- *          판정(`Shader/Compile/ShaderCooker`)은 메커니즘이고, 파이프라인 XML 과 패스 종류(`RenderPassTypeInfo`)를
+ *          ShaderCore 는 셰이더 하나를 컴파일할 뿐입니다. 이 저장소도 같은 구조입니다: 셰이더 하나를 컴파일하는 법과 바이너리 이름 짓기
+ *          (`Shader/Compile/ShaderCompiler` · `ShaderCooker`)는 메커니즘이고, 파이프라인 XML 과 패스 종류(`RenderPassTypeInfo`)를
  *          읽어 요청을 만드는 것은 렌더러의 지식입니다. 둘을 한 곳에 두면 `Shader/` 가 `Renderer/` 를 include 하게
  *          됩니다.
  */
@@ -18,8 +18,8 @@
 #include "Core/Time/Duration.h"
 
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
+#include "Dev/Tools/Cook/ShaderCookRequest.h"
 
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/ConfigFileID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

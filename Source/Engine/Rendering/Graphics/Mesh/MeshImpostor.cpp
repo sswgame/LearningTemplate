@@ -14,8 +14,6 @@
 
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
-#include "Engine/Data/Asset/Image/DDSFormat.h"
-#include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -298,17 +296,6 @@ namespace sw
                 }
             }
 
-            /** @brief 밉 사슬(`MeshImpostor::makeAtlasMipChain`)을 이어 붙여 DDS 하나로 씁니다. */
-            [[nodiscard]] static bool writeMipChain( const AbsolutePath& path, const vector<vector<uint8>>& listMip, uint32 size, bool bAlbedo )
-            {
-                vector<uint8> payload;
-                for ( const vector<uint8>& level : listMip )
-                {
-                    payload.insert( payload.end(), level.begin(), level.end() );
-                }
-                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? DDSFormat::kDXGIFormatR8G8B8A8UnormSRGB : DDSFormat::kDXGIFormatR8G8B8A8Unorm );
-            }
-
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */
             static string makeSidePath( string_view meshPath, string_view suffix )
             {
@@ -428,16 +415,6 @@ namespace sw
         }
         outImpostor = impostor;
         return true;
-    }
-
-    bool MeshImpostor::writeAtlasTextures( const Atlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const
-    {
-        using Internal                         = MeshImpostorInternal;
-        const vector<vector<uint8>> listAlbedo = makeAtlasMipChain( atlas, true );
-        const vector<vector<uint8>> listNormal = makeAtlasMipChain( atlas, false );
-        if ( listAlbedo.empty() || listNormal.empty() )
-            return false;
-        return Internal::writeMipChain( albedoPath, listAlbedo, atlas._size, true ) && Internal::writeMipChain( normalDepthPath, listNormal, atlas._size, false );
     }
 
     vector<vector<uint8>> MeshImpostor::makeAtlasMipChain( const Atlas& atlas, const bool bAlbedo ) const
