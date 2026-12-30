@@ -145,14 +145,6 @@ namespace sw
         return false;
     }
 
-    optional<int32> MonsterHuntGameModeComponent::findQuestDone() const
-    {
-        if ( _run.has_value() == false )
-            return nullopt;
-        const MonsterHuntContractDef* const pContract = _pCatalog->findContract( _contract.key() ); // 열린 판의 계약은 validateSetup 이 보았다
-        return pContract->_questID.empty() == false && _questLog->getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
-    }
-
     bool MonsterHuntGameModeComponent::initializeSkills()
     {
         _listLearnedSkill.clear();
@@ -214,21 +206,6 @@ namespace sw
             }
         }
         return false;
-    }
-
-    optional<int32> MonsterHuntGameModeComponent::findEquippedSkillCount() const
-    {
-        if ( _run.has_value() == false )
-            return nullopt;
-        vector<hashed_string> listEquipped;
-        getMutagens().collectEquippedSkills( listEquipped );
-        return static_cast<int32>( listEquipped.size() );
-    }
-
-    string MonsterHuntGameModeComponent::describeStep() const
-    {
-        const hashed_string stepID = _run.has_value() ? getInvestigation().getStepID() : hashed_string{};
-        return stepID.empty() ? string( "none" ) : string( stepID.c_str() );
     }
 
     void MonsterHuntGameModeComponent::refreshSignIntensity()
@@ -414,16 +391,6 @@ namespace sw
                 return true;
         }
         return false;
-    }
-
-    void MonsterHuntGameModeComponent::resetProgress()
-    {
-        if ( isStarted() == false )
-            return;
-        _progress = MonsterHuntProgress{};
-        advanceFatigueDay();
-        refreshSignIntensity();
-        PlayerStatsSubsystem::resetProgress( *this, _progress );
     }
 
     bool MonsterHuntGameModeComponent::submitRaise()
