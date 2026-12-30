@@ -1,71 +1,11 @@
-/**
- * @file RollbackFightingGameModeComponent.cpp
- * @brief 격투 미니게임(fighting)의 디렉터 — 혼자 하면 격투 키트의 디렉터 그대로이고, 넷 세션이 열려 있으면 두 사람이 버튼 한 바이트만 나누는 롤백 대전입니다.
- * @details 격투 키트(`Game_Fighting`)와 락스텝 키트(`Game_NetLockstep`)를 섞는 게임 몫이다(키트끼리는 서로 모른다). 서버(리슨 호스트)가 0 번(왼쪽), 붙은 클라이언트가 1 번(오른쪽)을 쥐고
- *          컴퓨터 상대는 쓰지 않는다. 클라이언트의 승패는 자기 번호 기준이다(`getLocalPlayer`). HUD 와 카메라는 키트 그대로라 0 번 기준이다.
- */
 #include "pch.h"
 
+#include "Game/Samples/Hub/Fighting/RollbackFightingGameModeComponent.h"
+
 #include "Core/Base/Constants.h"
-#include "Core/Base/TypeAliases.h"
-#include "Core/Time/TimeSeconds.h"
-
-#include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
-#include "Game/Samples/Hub/Fighting/FightingRollbackSession.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /**
-     * @class RollbackFightingGameModeComponent
-     * @brief 넷 세션이 열렸으면 두 프로세스가 같은 프레임을 롤백으로 맞춰 돕니다. 판 끝 · 소리는 모든 입력이 확인된 프레임의 알림만 냅니다.
-     */
-    REFLECT( Category = "Fighting", DisplayName = "Rollback Fighting Game Mode", Tooltip = "Runs the fighting match; with an open net session two players share only their buttons (rollback)" )
-    class RollbackFightingGameModeComponent : public FightingGameModeComponent
-    {
-    public:
-        REFLECT_BODY();
-
-        explicit RollbackFightingGameModeComponent( GameObject& owner );
-        ~RollbackFightingGameModeComponent() override;
-
-        /** @brief 롤백을 닫고 판을 끝냅니다. */
-        void onEndPlay() override;
-
-        [[nodiscard]] bool submitPlayerDraft( const hashed_string& choice ) override;
-        int32              getLocalPlayer() const override { return _rollback.getLocalPlayer(); }
-
-        /** @brief 롤백 세션이 돌린 프레임 수입니다. 롤백 대전이 아니면 값이 없습니다. */
-        FUNCTION( Watch = "FightingRollback.Frame", Tooltip = "Frame the rollback match reached (no value outside a network match)" )
-        optional<int32> findRollbackFrame() const;
-        /** @brief 이 프로세스가 맡은 플레이어입니다(0 서버, 1 클라이언트). 롤백 대전이 아니면 값이 없습니다. */
-        FUNCTION( Watch = "FightingRollback.Player", Tooltip = "Player this process runs in the network match (0 host, 1 client; no value outside one)" )
-        optional<int32> findRollbackPlayer() const;
-        /** @brief 이 프로세스의 판을 상대와 한 번 갈라놓습니다(서버의 정정을 테스트한다). 롤백 대전이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "rollback.corrupt", Tooltip = "Make this process's rollback match diverge once so the host has to correct it" )
-        bool corruptState();
-
-    protected:
-        [[nodiscard]] bool startGame() override;
-        void               updateMatch( GameSeconds frameTime ) override;
-        void               advanceStep( bool bAutoPlay ) override;
-        bool               isSetupExternal() const override { return _rollback.isActive(); }
-        void               pollMatchEvents( vector<FightingEvent>& outListEvent ) override;
-
-    private:
-        /** @brief 지금 차례가 내 것이면 고른 후보의 입력 바이트를 냅니다(자동 플레이면 고를 수 있는 첫 후보). 아니면 빈 고르기입니다. */
-        uint8 makeDraftInput( bool bAutoPlay );
-
-    private:
-        PROPERTY( NoSave )
-        int32 _pendingChoice; ///< 고른 후보 번호. `_pendingTurn` 차례에만 보낸다
-        PROPERTY( NoSave )
-        int32 _pendingTurn; ///< 고른 때의 단계 · 차례(`FightingMatchSetup::computeTurnKey`)
-        PROPERTY( NoSave )
-        FightingRollbackSession _rollback; ///< 2 인 대전(넷 세션이 열렸을 때)의 롤백. 판 상태가 아니라 세이브에 싣지 않는다
-    };
-
     RollbackFightingGameModeComponent::RollbackFightingGameModeComponent( GameObject& owner )
         : FightingGameModeComponent{ owner }
         , _pendingChoice{ constant::InvalidIndex::kInt32 }
@@ -163,24 +103,4 @@ namespace sw
         else
             FightingGameModeComponent::pollMatchEvents( outListEvent );
     }
-
-    optional<int32> RollbackFightingGameModeComponent::findRollbackFrame() const
-    {
-        return _rollback.isActive() ? optional<int32>( _rollback.getSession().getFrame() ) : nullopt;
-    }
-
-    bool RollbackFightingGameModeComponent::corruptState()
-    {
-        if ( _rollback.isActive() == false )
-            return false;
-        _rollback.requestCorrupt();
-        return true;
-    }
-
-    optional<int32> RollbackFightingGameModeComponent::findRollbackPlayer() const
-    {
-        return _rollback.isActive() ? optional<int32>( _rollback.getLocalPlayer() ) : nullopt;
-    }
 } // namespace sw
-
-#include "RollbackFightingGameModeComponent.cpp.gen.inl"

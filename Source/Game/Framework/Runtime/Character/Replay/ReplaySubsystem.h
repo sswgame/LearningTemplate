@@ -117,9 +117,6 @@ namespace sw
         void stopPlayback();
         FUNCTION( Watch = "Replay.Playing", Tooltip = "1 while a replay or a killcam plays, else 0" )
         bool isPlaying() const { return _pPlayback != nullptr; }
-        /** @brief 트는 기록을 탐색하는 중이면 true 입니다(`ReplayPlayer::isSeeking`). 틀고 있지 않으면 false 입니다. */
-        FUNCTION( Watch = "Replay.Seeking", Tooltip = "1 while the playing replay seeks to a tick" )
-        bool isSeeking() const;
         /**
          * @brief 게임 범위의 리플레이 세션이 트는 중이면 true 입니다(언리얼 `UWorld::IsPlayingReplay` 자리). 세션이 없으면 false 다.
          * @details 트는 동안 UI 는 읽기 전용이다. 게임 상태를 바꾸는 화면 명령(인벤토리 · 상점)은 이 값을 보고 내지 않는다. 그 명령은 기록에 실리지 않아 재생이 기록과 갈린다.
@@ -127,9 +124,6 @@ namespace sw
         static bool isPlayingInGame();
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
-        /** @brief 트는 기록의 시작 틱부터 센 지금 틱입니다(`replay.seek 0s` 뒤 0). 틀고 있지 않으면 값이 없다. */
-        FUNCTION( Watch = "Replay.PlaybackTick", Tooltip = "Tick of the playing replay counted from its recording start (no value when nothing plays)" )
-        optional<uint32> findPlaybackTick() const;
 
         /**
          * @brief 로컬 킬캠입니다. 지금 기록의 마지막 @p length(기록 시간)를 다시 튼 뒤 이 자리로 돌아와 기록을 잇는다(언리얼 리플레이 킬캠의 로컬 판).
