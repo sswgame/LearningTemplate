@@ -126,7 +126,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ### Internal 규칙
 
-- TU 전용 도우미는 익명 네임스페이스 안에 두고 꼴은 함수 수로 고른다: 상수뿐이면 맨 `constexpr`, 함수 하나면 자유 함수(파일에서 유일한 이름, 상수는 그 옆에 맨 `constexpr`), 함수가 둘 이상이면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`, 테스트 파일의 꼴은 [NamingCpp](NamingCpp.md) "C++")에 함수와 상수를 함께 둔다. 상수만 담은 `XxxInternal` 은 만들지 않는다(언리얼도 TU 상수는 익명 · `Private` 네임스페이스에 두고 상수용 구조체를 세우지 않는다). 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 그 클래스의 private 정적 멤버로 둔다(사용자 결정).
+- TU 전용 도우미는 익명 네임스페이스 안에 두고 꼴은 함수 수로 고른다: 상수뿐이면 맨 `constexpr`, 함수 하나면 자유 함수(파일에서 유일한 이름, 상수는 그 옆에 맨 `constexpr`), 함수가 둘 이상이면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`, 테스트 파일의 꼴은 [NamingCpp](NamingCpp.md) "C++")에 함수와 상수를 함께 둔다. 상태(변수)를 든 `XxxInternal` 은 함수가 하나여도 그대로 둔다(사용자 결정 2026-12-30). 상수만 담은 `XxxInternal` 은 만들지 않는다(언리얼도 TU 상수는 익명 · `Private` 네임스페이스에 두고 상수용 구조체를 세우지 않는다). 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 그 클래스의 private 정적 멤버로 둔다(사용자 결정).
 - 파일마다 `namespace sw` 블록 하나(사용자 결정, `cpp-style` 규칙 32): 클래스 여럿을 한 블록에 두고 구역을 나누려고 다시 열지 않는다(`sw::editor` 같은 이름의 블록, 안쪽 `namespace internal` 도 한 번). `#if` 갈래는 블록 안에 두고, include · 전역 매크로 · `std` 특수화 · 앞 선언만 든 블록은 순서를 바꿔 합친다. 못 합치는 자리는 같은 `.cpp` 의 생성 코드(`.gen.inl`) 특수화를 뒤 블록이 쓰는 곳뿐이고 예외 `_splitNamespace` 에 까닭을 적는다. 순서를 바꾸지 않아도 되는 틈은 `py -3 -m Scripts merge-namespaces` 가 합친다.
 - `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고(`#if` 갈래가 갈리면 갈래마다 하나) 자유 `static` 함수는 쓰지 않는다. `cpp-style` 규칙 3 이 강제하는 것은 빈 블록뿐이고, 블록 수와 자유 `static` 은 검토가 본다(clang-tidy `misc-use-anonymous-namespace` 는 등록 매크로가 펼친 `static` 때문에 껐다, `.clang-tidy`).
 
