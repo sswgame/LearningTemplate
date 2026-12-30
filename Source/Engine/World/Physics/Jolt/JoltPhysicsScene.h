@@ -25,7 +25,9 @@
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/World/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Jolt/JoltSoftBodyManager.h"
 #include "Engine/World/Physics/Jolt/JoltUtil.h"
+#include "Engine/World/Physics/Jolt/JoltVehicleManager.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 
 #include <Jolt/Jolt.h>
@@ -43,13 +45,11 @@
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
-#include <Jolt/Physics/Vehicle/VehicleCollisionTester.h>
-#include <Jolt/Physics/Vehicle/VehicleConstraint.h>
 
 namespace sw
 {
     class IPhysicsDebugRenderer;
-    class JoltPhysicsScene;
+    class JoltJobManager;
 
     /** @brief 바디 하나의 엔진 기록입니다(`JoltPhysicsScene` 의 바디 표). */
     struct JoltBodyRecord : PhysicsBodyRecord<PhysicsDimension3D>
@@ -57,52 +57,10 @@ namespace sw
         JPH::BodyID _bodyID{};
         /// 캐릭터의 속 바디다(`PhysicsCharacterDesc::_bInnerBody`). Jolt 가 캐릭터와 함께 만들고 지우므로 `destroyBody` · 소멸자는 지우지 않고 `destroyCharacter` 가 표에서만 뺀다.
         bool _bCharacterInner{ false };
+
+        /** @brief 시뮬레이션 상태에 싣는 바디인지입니다 — 켜져 있고 캐릭터의 속 바디가 아니다(속 바디는 캐릭터가 짓는다). */
+        bool isInSimulationState() const { return _bEnabled && _bCharacterInner == false; }
     };
-
-    /**
-     * @class JoltBodyHandleIndex
-     * @brief BodyID 색인 → 엔진 핸들입니다. 콜백(`JoltPhysicsScene::ContactListener::OnContactRemoved` 는 BodyID 만 준다) · 질의 결과 · 캐릭터 이동이 씁니다.
-     */
-    class JoltBodyHandleIndex
-    {
-    public:
-        /** @brief @p bodyID 의 엔진 핸들입니다. 올리지 않은 바디면 무효 핸들입니다. */
-        PhysicsBodyHandle find( const JPH::BodyID& bodyID ) const
-        {
-            const Entry* const pEntry = findEntry( bodyID );
-            return pEntry != nullptr ? pEntry->_body : PhysicsBodyHandle{};
-        }
-        /** @brief @p bodyID 가 캐릭터의 속 바디인지입니다. 캐릭터 질의가 후보 바디마다 부르고 청크가 함께 읽는다 — 바디 표를 다시 찾지 않는다. */
-        bool isCharacterInner( const JPH::BodyID& bodyID ) const
-        {
-            const Entry* const pEntry = findEntry( bodyID );
-            return pEntry != nullptr && pEntry->_bCharacterInner;
-        }
-        /** @brief @p bodyID 의 핸들을 적습니다. 무효 핸들이면 칸을 비웁니다. */
-        void set( const JPH::BodyID& bodyID, PhysicsBodyHandle body, bool bCharacterInner );
-
-    private:
-        struct Entry
-        {
-            JPH::uint32       _bodyIDValue{ JPH::BodyID::cInvalidBodyID };
-            bool              _bCharacterInner{ false }; ///< `JoltBodyRecord::_bCharacterInner` 의 사본이다
-            PhysicsBodyHandle _body{};
-        };
-
-        const Entry* findEntry( const JPH::BodyID& bodyID ) const
-        {
-            const JPH::uint32 index = bodyID.GetIndex();
-            return index < _listEntry.size() && _listEntry[index]._bodyIDValue == bodyID.GetIndexAndSequenceNumber() ? &_listEntry[index] : nullptr;
-        }
-
-    private:
-        vector<Entry> _listEntry; ///< 자리는 Jolt 바디 색인이다
-    };
-
-    class JoltJobManager;
-
-    /** @brief 바디 핸들(`PhysicsBodyHandle::packed`) → 면 속도 표입니다(씬의 것). 스텝 사이에만 쓰이고 스텝 중에는 잡 스레드가 읽기만 합니다. */
-    using JoltSurfaceVelocityMap = unordered_map<uint64, float3>;
 
     /** @class JoltPhysicsScene @brief Jolt 로 도는 3D 물리 씬입니다. 파일 머리말 참고. */
     class JoltPhysicsScene final : public IPhysicsScene3D
@@ -154,6 +112,13 @@ namespace sw
             {
             }
 
+            /** @brief @p pMaterial 을 엔진 재질로 봅니다. 이 씬이 만드는 셰이프는 모두 이 형식을 단다 — Jolt 기본 재질이거나 없으면 nullptr 입니다. */
+            static const Material* find( const JPH::PhysicsMaterial* pMaterial )
+            {
+                const bool bNotOurs = pMaterial == nullptr || pMaterial == JPH::PhysicsMaterial::sDefault.GetPtr();
+                return bNotOurs ? nullptr : static_cast<const Material*>( pMaterial );
+            }
+
             const hashed_string& getName() const { return _name; }
             float32              getFriction() const { return _friction; }
             float32              getRestitution() const { return _restitution; }
@@ -162,6 +127,80 @@ namespace sw
             hashed_string _name;
             float32       _friction;
             float32       _restitution;
+        };
+
+        /**
+         * @class BodyTable
+         * @brief 씬의 바디 기록과 Jolt 바디 번호 → 엔진 핸들 색인입니다. 기록의 번호를 바꾸는 자리가 모두 여기라 둘이 어긋나지 않습니다.
+         * @details 번호로 찾기는 콜백(`ContactListener::OnContactRemoved` 는 BodyID 만 준다) · 질의 결과 · 캐릭터 이동이 쓴다. 고치기는 게임 스레드가 스텝 밖에서만 하고, 스텝 · 청크 중에는 여러 스레드가 함께 읽는다.
+         */
+        class BodyTable
+        {
+        public:
+            BodyTable()
+                : _bodies{}
+                , _listIndexEntry{}
+            {
+            }
+
+            const JoltBodyRecord* find( PhysicsBodyHandle body ) const { return _bodies.find( body.getSlot() ); }
+            JoltBodyRecord*       find( PhysicsBodyHandle body ) { return _bodies.find( body.getSlot() ); }
+            /** @brief @p body 의 Jolt 번호입니다. 없는 바디면 무효 번호입니다(질의의 무시할 바디 · 관절의 둘째 바디). */
+            JPH::BodyID findID( PhysicsBodyHandle body ) const
+            {
+                const JoltBodyRecord* const pRecord = find( body );
+                return pRecord != nullptr ? pRecord->_bodyID : JPH::BodyID{};
+            }
+            /** @brief @p bodyID 의 엔진 핸들입니다. 올리지 않은 바디면 무효 핸들입니다. */
+            PhysicsBodyHandle findHandle( const JPH::BodyID& bodyID ) const
+            {
+                const IndexEntry* const pEntry = findIndexEntry( bodyID );
+                return pEntry != nullptr ? pEntry->_body : PhysicsBodyHandle{};
+            }
+            /** @brief @p bodyID 가 캐릭터의 속 바디인지입니다. 캐릭터 질의가 후보 바디마다 부르고 청크가 함께 읽는다 — 기록을 다시 찾지 않는다. */
+            bool isCharacterInner( const JPH::BodyID& bodyID ) const
+            {
+                const IndexEntry* const pEntry = findIndexEntry( bodyID );
+                return pEntry != nullptr && pEntry->_bCharacterInner;
+            }
+            uint32 size() const { return _bodies.size(); }
+            /** @brief 기록마다 @p visitor( 핸들, 기록 ) 을 핸들 차례로 부릅니다. */
+            template <typename TVisitor>
+            void forEach( TVisitor&& visitor ) const
+            {
+                _bodies.forEachHandle( [&visitor]( SlotHandle slot, const JoltBodyRecord& record )
+                { visitor( PhysicsBodyHandle::fromSlot( slot ), record ); } );
+            }
+
+            /** @brief 기록을 올리고 그 번호(`JoltBodyRecord::_bodyID`)를 색인에 적습니다. Jolt 바디의 사용자 값(핸들)은 부른 쪽이 넣는다. */
+            PhysicsBodyHandle insert( JoltBodyRecord record );
+            /** @brief 기록을 꺼내고 그 번호를 색인에서 비웁니다. 없는 바디면 false 입니다. */
+            [[nodiscard]] bool take( PhysicsBodyHandle body, JoltBodyRecord& outRecord );
+            /** @brief 핸들은 그대로 두고 Jolt 바디를 @p bodyID 로 다시 지었습니다(`BodyRebuild`). 옛 번호는 지울 때 `releaseID` 로 비웠어야 한다. */
+            void setID( PhysicsBodyHandle body, const JPH::BodyID& bodyID );
+            /** @brief Jolt 에서 지운 번호를 색인에서 비웁니다(기록은 남는다 — 곧 다시 짓는다). */
+            void releaseID( const JPH::BodyID& bodyID ) { writeIndexEntry( bodyID, PhysicsBodyHandle{}, false ); }
+            void clear();
+
+        private:
+            struct IndexEntry
+            {
+                JPH::uint32       _bodyIDValue{ JPH::BodyID::cInvalidBodyID };
+                bool              _bCharacterInner{ false }; ///< `JoltBodyRecord::_bCharacterInner` 의 사본이다
+                PhysicsBodyHandle _body{};
+            };
+
+            const IndexEntry* findIndexEntry( const JPH::BodyID& bodyID ) const
+            {
+                const JPH::uint32 index = bodyID.GetIndex();
+                return index < _listIndexEntry.size() && _listIndexEntry[index]._bodyIDValue == bodyID.GetIndexAndSequenceNumber() ? &_listIndexEntry[index] : nullptr;
+            }
+            /** @brief @p bodyID 의 칸을 적습니다. 무효 핸들이면 칸을 비웁니다. */
+            void writeIndexEntry( const JPH::BodyID& bodyID, PhysicsBodyHandle body, bool bCharacterInner );
+
+        private:
+            SlotHandleTable<JoltBodyRecord> _bodies;
+            vector<IndexEntry>              _listIndexEntry; ///< 자리는 Jolt 바디 색인이다
         };
 
         /**
@@ -319,12 +358,12 @@ namespace sw
         /**
          * @class CharacterManager
          * @brief 한 Jolt 씬의 캐릭터(`CharacterVirtual`)들입니다 — 만들기 · 이동(하나씩 · 일괄 청크) · 확정 · 다른 캐릭터가 보는 사본을 맡습니다. 게임 스레드에서만 부릅니다.
-         * @details 씬의 바디 표와 번호 색인은 읽기만 한다. 속 바디를 바디 표에 올리고 빼는 일은 씬이 한다(`createCharacterImpl` · `destroyCharacter`).
+         * @details 씬의 바디 표는 읽기만 한다. 속 바디를 바디 표에 올리고 빼는 일은 씬이 한다(`createCharacterImpl` · `destroyCharacter`).
          */
         class CharacterManager
         {
         public:
-            /** @brief 상태 바이트의 캐릭터 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`readSimulationCharacters`). */
+            /** @brief 상태 바이트의 캐릭터 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`SimulationState::matchCharacters`). */
             struct SavedCharacter
             {
                 uint64        _userData{ 0 };
@@ -346,7 +385,7 @@ namespace sw
 
             /** @brief 인자는 모두 씬이 쥐고 이것보다 오래 산다. */
             CharacterManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator, const PhysicsSettings& settings, const ObjectLayerPairFilter& layerFilter,
-                              const SlotHandleTable<JoltBodyRecord>& bodies, const JoltBodyHandleIndex& bodyHandles );
+                              const BodyTable& bodies );
             ~CharacterManager() { clear(); }
             CharacterManager( const CharacterManager& )            = delete;
             CharacterManager& operator=( const CharacterManager& ) = delete;
@@ -463,11 +502,10 @@ namespace sw
             void runChunks( uint32 chunkStart, uint32 chunkEnd );
 
         private:
-            JPH::PhysicsSystem&                    _system;
-            JPH::TempAllocator&                    _tempAllocator; ///< 하나씩 옮길 때 씬과 나눠 쓴다(청크는 제 블록을 쓴다)
-            const PhysicsSettings&                 _settings;
-            const SlotHandleTable<JoltBodyRecord>& _bodies;
-            const JoltBodyHandleIndex&             _bodyHandles;
+            JPH::PhysicsSystem&    _system;
+            JPH::TempAllocator&    _tempAllocator; ///< 하나씩 옮길 때 씬과 나눠 쓴다(청크는 제 블록을 쓴다)
+            const PhysicsSettings& _settings;
+            const BodyTable&       _bodies;
             /// 캐릭터끼리 막는다(사본을 본다 — 청크가 함께 읽는다). 아래 둘은 `_records` 보다 먼저 선언해 나중에 사라진다.
             CharacterSnapshotCollision        _snapshot;
             CharacterContactListener          _contactListener;
@@ -489,8 +527,8 @@ namespace sw
         void                                 step( float32 fixedDeltaTime ) override;
         void                                 beginPartialStep( const IPhysicsStepFilter& filter ) override;
         void                                 endPartialStep() override;
-        const vector<PhysicsContactEvent3D>& getContactEvents() const override { return _listContactEvent; }
-        void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactTracker.setStayListener( userData, bListen ); }
+        const vector<PhysicsContactEvent3D>& getContactEvents() const override { return _contactListener.getEvents(); }
+        void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactListener.setStayListener( userData, bListen ); }
         float3                               getGravity() const override;
         void                                 setLayerCollision( const CollisionLayers& layers ) override;
         const CollisionLayers&               getLayerCollision() const override { return _objectLayerPairFilter.getLayers(); }
@@ -570,155 +608,147 @@ namespace sw
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
     private:
+        using ShapeDescList = vector<PhysicsShapeDesc3D>;
+
         /**
-         * @class VehicleManager
-         * @brief 한 Jolt 씬의 바퀴 차들입니다. 게임 스레드에서만 쓴다.
-         * @details 차는 구속이면서 스텝 리스너다(바퀴 충돌과 서스펜션은 스텝 앞에서 푼다). 만들 때 둘 다 넣고 지울 때 둘 다 뺀다. 씬이 차체 바디를 검증해 넘기고,
-         *          차체를 지우면 그 차도 지운다(`destroyAttachedTo`). 같은 입력과 같은 스텝이면 같은 결과가 나온다(같은 실행 안에서의 Jolt 결정성).
-         *          Jolt 헤더를 include 하므로 `Physics/Jolt` 밖에서는 보지 않는다.
+         * @class ShapeTable
+         * @brief 한 Jolt 씬의 나눠 쓰는 셰이프와 재질입니다. 서술자를 Jolt 셰이프로 짓는 일도 여기서 합니다. 게임 스레드에서만 쓴다.
          */
-        class VehicleManager
+        class ShapeTable
         {
         public:
-            /** @param mapSurfaceVelocity 씬의 면 속도 표(컨베이어)입니다. 차의 제어기가 스텝 중에 읽습니다. */
-            VehicleManager( JPH::PhysicsSystem& system, const JoltSurfaceVelocityMap& mapSurfaceVelocity )
-                : _system{ system }
-                , _mapSurfaceVelocity{ mapSurfaceVelocity }
-            {
-            }
-            ~VehicleManager() { clear(); }
-            VehicleManager( const VehicleManager& )            = delete;
-            VehicleManager& operator=( const VehicleManager& ) = delete;
-
-            /**
-             * @brief 차를 만듭니다. 차체는 씬이 검증한 동적 바디이고, 서술은 `PhysicsWheeledVehicleDesc::validate` 를 통과한 것입니다.
-             * @param testerLayer 바퀴 충돌이 쓰는 차체의 오브젝트 레이어입니다.
-             * @return 서술이 틀렸거나(바퀴 · 구동 차축) 차체를 잠그지 못하면 오류를 남기고 무효 핸들입니다.
-             */
-            [[nodiscard]] PhysicsVehicleHandle create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc );
-            /** @brief 차를 지웁니다. @return 지운 차의 차체입니다(씬이 깨운다). 없는 차면 무효 핸들입니다. */
-            PhysicsBodyHandle destroy( PhysicsVehicleHandle vehicle );
-            bool              isValid( PhysicsVehicleHandle vehicle ) const;
-            /** @brief 운전 입력을 넣습니다. @return 입력이 있어 깨워야 할 차체입니다(자는 바디에는 구속이 돌지 않는다). 없으면 무효 핸들입니다. */
-            PhysicsBodyHandle setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake );
-            bool              tryGetState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const;
-            /** @brief 차가 하나도 없는지입니다(바디 파괴가 차 표를 훑을지 정한다). */
-            bool empty() const { return _vehicles.empty(); }
-            /** @brief 차체(`PhysicsBodyHandle::packed`)가 @p uniqueBody 에 든 차를 지웁니다(바디를 지우기 전에 씬이 부른다). */
-            void destroyAttachedTo( const unordered_set<uint64>& uniqueBody );
-            /** @brief 차체가 @p body 인 차가 있는지입니다(구속이 그 바디를 붙들고 있어 다시 지을 수 없다). */
-            bool isAttachedTo( PhysicsBodyHandle body ) const
-            {
-                bool bAttached = false;
-                _vehicles.forEachHandle( [&bAttached, body]( SlotHandle /*handle*/, const Record& record )
-                { bAttached = bAttached || record._chassis == body; } );
-                return bAttached;
-            }
-            /** @brief 차마다 @p function( 차체, 구속 ) 을 핸들 차례로 부릅니다(씬의 시뮬레이션 상태 뜨기 · 되돌리기). */
-            template <typename TFunction>
-            void forEachConstraint( TFunction&& function ) const
-            {
-                _vehicles.forEachHandle( [&function]( SlotHandle /*handle*/, const Record& record )
-                { function( record._chassis, record._pConstraint.GetPtr() ); } );
-            }
-            /** @brief 모든 차를 시스템에서 빼고 지웁니다(씬이 바디를 지우기 전에 부른다). */
-            void clear();
-
-        private:
-            /** @brief 바퀴 차 하나입니다. 구속(스텝 리스너이기도 합니다)과 바퀴 충돌 테스터, 차체를 담습니다. */
+            /** @brief 핸들로 나눠 쓰는 셰이프 하나입니다. */
             struct Record
             {
-                JPH::Ref<JPH::VehicleConstraint>      _pConstraint;
-                JPH::Ref<JPH::VehicleCollisionTester> _pTester;
-                PhysicsBodyHandle                     _chassis{};
-                JPH::BodyID                           _chassisBodyID{};
+                JPH::RefConst<JPH::Shape>       _pShape;
+                shared_ptr<const ShapeDescList> _pListShape;
             };
 
-            /** @brief 구속을 시스템에서 제거합니다(구속과 스텝 리스너 모두). */
-            void remove( Record& record );
+            /** @param settings 재질 표를 담은 씬의 설정입니다. 씬이 쥐고 이것보다 오래 산다. */
+            explicit ShapeTable( const PhysicsSettings& settings );
+
+            [[nodiscard]] PhysicsShapeHandle create( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material );
+            /** @brief 셰이프들을 하나로 묶습니다. 낡은 자식 핸들이 있으면 오류를 남기고 무효 핸들입니다. */
+            [[nodiscard]] PhysicsShapeHandle createCompound( span<const PhysicsShapeHandle> listChild );
+            /** @brief 핸들을 놓습니다. 그 셰이프를 단 바디는 Jolt 의 참조가 붙들어 그대로 산다. */
+            void          destroy( PhysicsShapeHandle shape ) { _shapes.erase( shape.getSlot() ); }
+            const Record* find( PhysicsShapeHandle shape ) const { return _shapes.find( shape.getSlot() ); }
+            /** @brief 셰이프 서술자 여럿을 Jolt 셰이프 하나로 만듭니다(둘 이상이면 정적 컴파운드). 실패하면 오류를 남기고 nullptr 를 반환합니다. */
+            JPH::RefConst<JPH::Shape> createJoltShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& defaultMaterial, bool bAllowMesh ) const;
 
         private:
-            JPH::PhysicsSystem&           _system;
-            const JoltSurfaceVelocityMap& _mapSurfaceVelocity;
-            SlotHandleTable<Record>       _vehicles;
+            /** @brief 셰이프 하나를 로컬 위치와 회전 없이 만듭니다. */
+            static JPH::RefConst<JPH::Shape> createSingleJoltShape( const PhysicsShapeDesc3D& shape, const PhysicsMaterialDef& material, const JPH::PhysicsMaterial* pMaterial );
+            const JPH::PhysicsMaterial*      findJoltMaterial( const hashed_string& name ) const;
+
+        private:
+            const PhysicsSettings&     _settings;
+            vector<JPH::Ref<Material>> _listJoltMaterial; ///< `PhysicsSettings::_listMaterial` 과 같은 순서다
+            SlotHandleTable<Record>    _shapes;
         };
 
         /**
-         * @class SoftBodyManager
-         * @brief 한 Jolt 씬의 소프트 바디들입니다. 게임 스레드에서만 쓴다.
-         * @details 정점은 씬 스텝(`PhysicsSystem::Update`)이 강체와 함께 푼다. 고정 정점은 역질량 0 이라 구속이 움직이지 않고, `setPinnedTransform`
-         *          이 위치를 직접 쓴다(Jolt 의 키네마틱 정점 방식). 몸 자리는 만든 때 그대로 둔다(`mUpdatePosition` 끔) — 정점이 질량 중심 기준이라
-         *          몸이 정점을 따라 옮겨 다니면 고정 정점의 로컬 위치를 매번 다시 맞춰야 한다. 천이 멀리 가지 않는 쓰임(옷 · 깃발 · 커튼)이라 넓은 단계 상자가
-         *          커지는 값은 작다. 소프트 바디는 접촉 이벤트 · 질의 결과의 바디 표에 들지 않는다(강체 이벤트를 내지 않는다).
-         *          굽힘 구속은 거리형(`EBendType::Distance`, 공유 변 맞은편 두 정점 사이 거리)이다. 이면각형(`Dihedral`)은 쓰지 않는다 — 두 삼각형이 180° 로
-         *          접혀 법선이 반대가 되면 각도 부호(`(n2 × n1) · e`)가 반올림 잡음으로 정해져 보정이 반복마다 뒤집히고, 바닥에 떨어져 접히는 천이
-         *          수만 m 로 발산했다(Windows 에서 떨어뜨리는 자세 24 가지 중 4 가지, 리눅스 CI 는 기본 자세에서). 거리형은 접혀도 특이점이 없다.
-         *          Jolt 헤더를 include 하므로 `Physics/Jolt` 밖에서는 보지 않는다.
+         * @class JointTable
+         * @brief 한 Jolt 씬의 관절들입니다. 게임 스레드에서만 쓴다.
+         * @details 씬이 바디를 검증해 Jolt 번호로 넘기고, 바디 깨우기와 쌍 필터도 씬이 한다(이 형식은 물리 시스템만 안다). 바디를 지우기 전에 그 바디의 관절을 먼저 지워야 한다(`collectAttachedTo`).
          */
-        class SoftBodyManager
+        class JointTable
         {
         public:
-            SoftBodyManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator )
-                : _system{ system }
-                , _tempAllocator{ tempAllocator }
+            /** @brief 관절이 잇는 두 바디입니다. */
+            struct Bodies
             {
-            }
-            ~SoftBodyManager() { clear(); }
-            SoftBodyManager( const SoftBodyManager& )            = delete;
-            SoftBodyManager& operator=( const SoftBodyManager& ) = delete;
+                PhysicsBodyHandle _bodyA{};
+                PhysicsBodyHandle _bodyB{};                 ///< 월드에 건 관절이면 무효다
+                bool              _bPairFilterSet{ false }; ///< 만들 때 두 바디 쌍의 충돌을 껐다. 지울 때 씬이 되돌린다
 
-            /** @brief `PhysicsSoftBodyDesc::validate` 를 통과한 서술로 소프트 바디를 만들어 시스템에 넣습니다. 바디 수 상한에 닿으면 오류를 남기고 무효 핸들입니다. */
-            [[nodiscard]] PhysicsSoftBodyHandle create( const PhysicsSoftBodyDesc& desc );
-            void                                destroy( PhysicsSoftBodyHandle softBody );
-            bool                                isValid( PhysicsSoftBodyHandle softBody ) const;
-            bool                                tryGetVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const;
-            void                                setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation );
-            void                                setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll );
-            void                                setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount );
-            void                                setGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor );
-            void                                applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds );
-            /** @brief 소프트 바디마다 늘어남 구속을 선으로 냅니다(씬의 `drawDebug`). */
-            void drawDebug( IPhysicsDebugRenderer& renderer ) const;
-            /** @brief 모든 소프트 바디를 시스템에서 빼고 지웁니다(씬이 바디를 지우기 전에 부른다). */
-            void clear();
-            /** @brief 천을 모두 @p delta 만큼 옮깁니다(`IPhysicsScene::applyWorldOffset`). 정점은 질량 중심 기준이라 함께 옮는다. */
-            void applyWorldOffset( const JPH::Vec3& delta );
-            /** @brief 모든 소프트 바디의 정점 수 합입니다(자는 것 포함 — 씬이 한 스레드로 스텝할지 고른다). */
-            uint32 getVertexCount() const { return _vertexCount; }
-            /** @brief 소프트 바디마다 @p visitor( 사용자 값, Jolt 번호 ) 를 부릅니다. 차례는 정해져 있지 않다(리플레이 키가 사용자 값 · 차례로 정렬한다). */
-            template <typename TVisitor>
-            void forEachBody( TVisitor&& visitor ) const
+                bool isAttachedTo( const unordered_set<uint64>& uniqueBody ) const
+                {
+                    const bool bFirst  = _bodyA.isValid() && uniqueBody.count( _bodyA.getPacked() ) != 0;
+                    const bool bSecond = _bodyB.isValid() && uniqueBody.count( _bodyB.getPacked() ) != 0;
+                    return bFirst || bSecond;
+                }
+            };
+            /** @brief 바디를 다시 짓는 동안 시스템에서 뺀 관절 하나입니다(`detachFrom` → `attach`). */
+            struct Detached
             {
-                _softBodies.forEachHandle( [&visitor]( SlotHandle /*slot*/, const Record& record )
-                { visitor( record._userData, record._bodyID ); } );
-            }
-
-        private:
-            /**
-             * @brief 소프트 바디 하나입니다.
-             * @details Jolt 는 정점을 질량 중심 기준으로 든다. 몸 자리를 고정해(`mUpdatePosition` 끔) 질량 중심 변환이 만든 때 그대로이고, 고정 정점은
-             *          그 변환의 역으로 로컬 위치를 만든다.
-             */
-            struct Record
-            {
-                JPH::BodyID    _bodyID{};
-                uint64         _userData{ 0 };       ///< `PhysicsSoftBodyDesc::_userData`
-                vector<uint32> _listPinnedVertex;    ///< 고정 정점 인덱스(서술자 순서)
-                vector<float3> _listPinnedRestLocal; ///< 고정 정점의 서술자 로컬 위치(`_listPinnedVertex` 와 같은 순서)
-                uint32         _jointCount{ 0 };     ///< 스킨 구속이 기대하는 뼈 수(`_listInverseBind` 의 수 — 0 이면 스킨 구속이 없다)
-                uint32         _vertexCount{ 0 };    ///< 정점 수(`_vertexCount` 합에서 뺄 몫)
+                PhysicsJointHandle                _joint{};
+                JPH::Ref<JPH::ConstraintSettings> _pSettings{};
+                vector<uint8>                     _state{}; ///< Jolt `Constraint::SaveState`
             };
 
-            /** @brief 소프트 바디를 시스템에서 빼고 지웁니다. */
-            void remove( const Record& record );
+            explicit JointTable( JPH::PhysicsSystem& system )
+                : _system{ system }
+                , _joints{}
+            {
+            }
+            ~JointTable() { clear(); }
+            JointTable( const JointTable& )            = delete;
+            JointTable& operator=( const JointTable& ) = delete;
+
+            /** @brief 관절을 만들어 시스템에 넣습니다. @p bodyIDB 가 무효면 월드에 겁니다. Jolt 가 만들지 못하면 오류를 남기고 무효 핸들입니다. */
+            [[nodiscard]] PhysicsJointHandle create( const PhysicsJointDesc3D& desc, const JPH::BodyID& bodyIDA, const JPH::BodyID& bodyIDB );
+            /** @brief 관절을 시스템에서 빼고 지웁니다. 이었던 바디는 지우기 전에 `findBodies` 로 읽는다. */
+            void destroy( PhysicsJointHandle joint );
+            /** @brief 모든 관절을 시스템에서 빼고 지웁니다(씬이 바디를 지우기 전에 부른다). */
+            void clear();
+            bool isValid( PhysicsJointHandle joint ) const { return _joints.find( joint.getSlot() ) != nullptr; }
+            /** @brief 관절이 하나도 없는지입니다(바디 파괴가 관절 표를 훑을지 정한다). */
+            bool empty() const { return _joints.empty(); }
+            /** @brief 관절이 잇는 바디입니다. 없는 관절이면 둘 다 무효입니다. */
+            Bodies findBodies( PhysicsJointHandle joint ) const;
+            /** @brief 바디(`PhysicsBodyHandle::packed`)가 @p uniqueBody 에 든 관절을 @p outListJoint 에 붙입니다. */
+            void collectAttachedTo( const unordered_set<uint64>& uniqueBody, vector<PhysicsJointHandle>& outListJoint ) const;
+
+            /** @brief 모터를 바꿉니다. @return 구속이 바뀌어 두 바디를 깨워야 하면 true 입니다(아래 둘도 같다). */
+            [[nodiscard]] bool setMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor );
+            [[nodiscard]] bool setPulleyLength( PhysicsJointHandle joint, float32 maxLength );
+            [[nodiscard]] bool driveToRotation( PhysicsJointHandle joint, const quaternion& targetRotationA, const quaternion& targetRotationB, float32 maxTorque );
+            float32            getPosition( PhysicsJointHandle joint ) const;
+            /** @brief 관절의 월드 점을 @p delta 만큼 옮깁니다(`IPhysicsScene::applyWorldOffset` — 바디를 옮긴 뒤 부른다). */
+            void applyWorldOffset( const float3& delta );
+            /** @brief 시스템에 든 관절마다 @p function( 바디, 구속 ) 을 핸들 차례로 부릅니다. */
+            template <typename TFunction>
+            void forEachConstraint( TFunction&& function ) const
+            {
+                _joints.forEachHandle( [&function]( SlotHandle /*slot*/, const Record& record )
+                {
+                    if ( record._pConstraint != nullptr )
+                        function( record._bodies, record._pConstraint.GetPtr() );
+                } );
+            }
+
+            // 바디 다시 짓기(`BodyRebuild`) — Jolt 구속은 바디 포인터를 쥐어, 바디를 다시 지으면 구속도 새로 지어야 한다.
+            /** @brief 바디가 @p uniqueBody 에 든 관절의 설정 · 상태를 @p outListDetached 에 떠 붙이고 시스템에서 뺍니다. 핸들은 그대로 산다. */
+            void detachFrom( const unordered_set<uint64>& uniqueBody, vector<Detached>& outListDetached );
+            /** @brief 뺀 관절을 지금 바디 번호로 다시 지어 시스템에 넣습니다. 짓지 못하면 false 이고 그 관절은 힘을 내지 않습니다. */
+            [[nodiscard]] bool attach( const Detached& detached, const JPH::BodyID& bodyIDA, const JPH::BodyID& bodyIDB );
+            /** @brief 관절의 구속만 시스템에서 뺍니다(다시 이은 관절을 되돌릴 때 — 뜬 것은 부른 쪽이 들고 있다). */
+            void removeConstraint( PhysicsJointHandle joint );
+
+        private:
+            struct Record
+            {
+                JPH::Ref<JPH::TwoBodyConstraint> _pConstraint; ///< 시스템에 든 동안만 있다. 바디를 다시 짓다 되돌리지 못한 관절은 빈 채로 남는다
+                Bodies                           _bodies{};
+                float3                           _anchorA{}; ///< Distance 와 짐이 하나인 도르래 로프의 현재 길이를 측정하는 A 쪽 로컬 점이다(`computeAnchorDistance`).
+                float3                           _anchorB{}; ///< B 쪽 로컬 점이다. B 가 없으면 월드 점이다
+                PhysicsJointType                 _type{ PhysicsJointType::Fixed };
+            };
+
+            /** @brief 시스템에 구속이 든 관절의 기록입니다. 없거나 구속이 빠졌으면 nullptr 입니다. */
+            Record*       findAttached( PhysicsJointHandle joint ) { return const_cast<Record*>( static_cast<const JointTable*>( this )->findAttached( joint ) ); }
+            const Record* findAttached( PhysicsJointHandle joint ) const;
+            /** @brief 구속을 시스템에서 빼고 비웁니다. 이미 빠졌으면 할 일이 없습니다. */
+            void removeConstraint( Record& record );
+            /** @brief @p record 가 적어 둔 두 점 사이의 지금 거리입니다. 바디의 자세는 구속이 쥔 바디에서 읽는다. */
+            static float32 computeAnchorDistance( const Record& record );
+            /** @brief 짐이 둘인 도르래의 바퀴 점(월드)을 @p offset 만큼 옮깁니다(`applyWorldOffset`). */
+            void movePulleyWheels( Record& record, const JPH::Vec3& offset );
 
         private:
             JPH::PhysicsSystem&     _system;
-            JPH::TempAllocator&     _tempAllocator;
-            SlotHandleTable<Record> _softBodies;
-            vector<float3>          _listWindForce;    ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
-            vector<JPH::Mat44>      _listJointScratch; ///< `setSkinningPose` 가 뼈마다 모으는 질량 중심 기준 행렬(할당을 재사용한다)
-            uint32                  _vertexCount{ 0 }; ///< 모든 소프트 바디의 정점 수 합
+            SlotHandleTable<Record> _joints;
         };
 
         /** @brief 오브젝트 레이어를 넓은 단계 레이어(정적 0, 움직임 1)로 바꿉니다. */
@@ -742,15 +772,22 @@ namespace sw
             }
         };
 
+        /** @brief 일부만 흐르는 걸음(`beginPartialStep` ~ `endPartialStep`)의 상태입니다 — 세운 바디 · 구속 · 접촉의 걸음 앞 값(정의는 .cpp). */
+        struct PartialStep;
+
         /**
          * @class ContactListener
-         * @brief Jolt 의 접촉 콜백을 받아 씬에 넘기는 어댑터입니다. 씬이 하나 보관하고 자기 물리 시스템에 등록합니다(`SetContactListener`).
-         * @details 잡 스레드에서 호출된다. 씬의 쌍 필터는 읽기만 하고, 알림 목록은 씬이 `_reportMutex` 를 쥐고 붙인다.
+         * @brief 한 Jolt 씬의 접촉입니다. 잡 스레드의 콜백을 잠근 목록에 모았다가 스텝 뒤 정렬해 추적기에 넣고 이벤트를 냅니다.
+         * @details 콜백(`OnContact*`)은 잡 스레드에서 온다. 콜백이 읽는 것(레이어 표 · 바디 표 · 쌍 필터 · 면 속도 · 추적기)은 스텝 사이에만 바뀌고, 콜백이 쓰는 것은 `_reportMutex` 아래의 알림 목록뿐이다.
+         *          나머지 함수는 게임 스레드가 스텝 밖에서만 부른다.
          */
         class ContactListener final : public JPH::ContactListener
         {
         public:
-            explicit ContactListener( JoltPhysicsScene& owner );
+            using ContactTracker = PhysicsContactTracker<PhysicsDimension3D>;
+
+            /** @brief 인자는 모두 씬이 쥐고 이것보다 오래 산다. */
+            ContactListener( const ObjectLayerPairFilter& layerFilter, const BodyTable& bodies );
 
             JPH::ValidateResult OnContactValidate( const JPH::Body& bodyA, const JPH::Body& bodyB, JPH::RVec3Arg baseOffset,
                                                    const JPH::CollideShapeResult& collisionResult ) override;
@@ -758,9 +795,62 @@ namespace sw
             void                OnContactPersisted( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings ) override;
             void                OnContactRemoved( const JPH::SubShapeIDPair& subShapePair ) override;
 
+            /** @brief 지난 스텝의 이벤트 · 알림을 비우고 바뀐 유지 듣기를 적용합니다(스텝 앞). */
+            void beginStep();
+            /** @brief 스텝 동안 모은 알림을 정렬해 추적기에 넣고 이벤트를 냅니다(스텝 뒤). @p pPartialStep 은 일부만 흐르는 걸음의 상태이고, 온전한 걸음이면 nullptr 입니다. */
+            void flush( const JPH::PhysicsSystem& system, const PartialStep* pPartialStep );
+
+            const vector<PhysicsContactEvent3D>& getEvents() const { return _listEvent; }
+            void                                 setStayListener( uint64 userData, bool bListen ) { _tracker.setStayListener( userData, bListen ); }
+            void                                 setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) { _pairFilter.setPairCollisionEnabled( bodyA, bodyB, bCollide ); }
+            /** @brief 바디의 면 속도(컨베이어)를 적습니다. 0 이면 지웁니다. */
+            void setSurfaceVelocity( PhysicsBodyHandle body, const float3& velocity );
+            /** @brief 차의 제어기도 이 표를 스텝 중에 읽는다. */
+            const JoltSurfaceVelocityMap& getSurfaceVelocityMap() const { return _mapSurfaceVelocity; }
+            /** @brief 지운 바디의 접촉을 끝내고 쌍 필터 · 면 속도에서도 지웁니다. */
+            void removeBodies( span<const PhysicsBodyHandle> listBody );
+            /** @brief 시스템에서 뺀(꺼진) 바디의 접촉을 끝냅니다 — Jolt 는 빠진 바디의 접촉을 알리지 않는다. 쌍 필터 · 면 속도는 다시 켤 때까지 남는다. */
+            void endContacts( PhysicsBodyHandle body ) { _tracker.removeBodies( span<const PhysicsBodyHandle>{ &body, 1 } ); }
+            /** @brief 닿은 쌍입니다(시뮬레이션 상태가 뜨고, 되돌린 사본을 `setTracker` 로 바꿔 넣는다). */
+            const ContactTracker& getTracker() const { return _tracker; }
+            void                  setTracker( ContactTracker tracker ) { _tracker = std::move( tracker ); }
+
         private:
-            JoltPhysicsScene& _owner;
+            /** @brief 잡 스레드가 모으는 접촉 알림 하나입니다. */
+            struct Report
+            {
+                PhysicsContactBody  _bodyA{};
+                PhysicsContactBody  _bodyB{};
+                float3              _point{};
+                float3              _normal{};
+                float32             _impulse{ 0.0f };
+                JPH::uint32         _subShapeA{ 0 };
+                JPH::uint32         _subShapeB{ 0 };
+                PhysicsContactPhase _phase{ PhysicsContactPhase::Begin }; ///< 추가 · 유지 · 제거. 같은 쌍의 알림은 이 순서로 정렬한다
+            };
+
+            /** @brief 접촉이 생기거나 유지될 때 재질을 섞고 알림을 붙입니다(잡 스레드, `_reportMutex`). */
+            void record( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings, PhysicsContactPhase phase );
+            /** @brief 알림의 결정적 순서입니다(바디 쌍, 서브 셰이프, 종류 순). */
+            static bool isEarlierReport( const Report& lhs, const Report& rhs );
+            /** @brief 두 바디가 모두 활성이 아닌지입니다(잠든 섬 — 정적은 늘 활성이 아니다). 없는 바디면 false 입니다. */
+            bool isPairAsleep( const JPH::PhysicsSystem& system, PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
+
+        private:
+            const ObjectLayerPairFilter&  _layerFilter;
+            const BodyTable&              _bodies;
+            PhysicsPairFilter             _pairFilter;
+            JoltSurfaceVelocityMap        _mapSurfaceVelocity; ///< 바디 핸들 → 면 속도(0 이 아닌 것만)
+            ContactTracker                _tracker;
+            vector<PhysicsContactEvent3D> _listEvent;
+            mutex                         _reportMutex;
+            vector<Report> _listReport    SW_GUARDED_BY( _reportMutex ); ///< 스텝 중 잡 스레드가 붙이고 스텝 뒤 게임 스레드가 비운다
         };
+
+        /** @brief 시뮬레이션 상태의 값과 짝짓기입니다 — 바이트 배치, 산 씬에서 모으기, 뜬 칸과 산 것 짝짓기. 바이트 배치가 Jolt 형식을 써 정의는 .cpp 에 있다. */
+        struct SimulationState;
+        /** @brief 상태를 되돌릴 때 바디의 Jolt 번호를 저장된 것으로 맞추는 일입니다. 중간에 지면 앞 상태로 되돌린다(정의는 .cpp). */
+        class BodyRebuild;
 
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
         PhysicsShapeHandle     createShapeImpl( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material ) override;
@@ -774,134 +864,21 @@ namespace sw
         PhysicsVehicleHandle   createWheeledVehicleImpl( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
 
         PhysicsSoftBodyHandle createSoftBodyImpl( const PhysicsSoftBodyDesc& desc ) override;
-        using ShapeDescList = vector<PhysicsShapeDesc3D>;
-
-        struct JointRecord
-        {
-            JPH::Ref<JPH::TwoBodyConstraint> _pConstraint;
-            PhysicsBodyHandle                _bodyA{};
-            PhysicsBodyHandle                _bodyB{};
-            float3                           _anchorA{}; ///< Distance 와 짐이 하나인 도르래 로프의 현재 길이를 측정하는 A 쪽 로컬 점이다(`computeAnchorDistance`).
-            float3                           _anchorB{};
-            PhysicsJointType                 _type{ PhysicsJointType::Fixed };
-            bool                             _bPairFilterSet{ false }; ///< 만들 때 두 바디 쌍의 충돌을 껐다. 지울 때 되돌린다.
-        };
-
-        struct ShapeRecord
-        {
-            JPH::RefConst<JPH::Shape>       _pShape;
-            shared_ptr<const ShapeDescList> _pListShape;
-        };
-
-        /** @brief 잡 스레드가 모으는 접촉 알림 하나입니다. */
-        struct ContactReport
-        {
-            PhysicsContactBody  _bodyA{};
-            PhysicsContactBody  _bodyB{};
-            float3              _point{};
-            float3              _normal{};
-            float32             _impulse{ 0.0f };
-            JPH::uint32         _subShapeA{ 0 };
-            JPH::uint32         _subShapeB{ 0 };
-            PhysicsContactPhase _phase{ PhysicsContactPhase::Begin }; ///< 추가 · 유지 · 제거. 같은 쌍의 알림은 이 순서로 정렬한다
-        };
-
-        /** @brief 셰이프 서술자 여럿을 Jolt 셰이프 하나로 만듭니다(둘 이상이면 정적 컴파운드). 실패하면 오류를 남기고 nullptr 를 반환합니다. */
-        JPH::RefConst<JPH::Shape> createJoltShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& defaultMaterial, bool bAllowMesh ) const;
-        /** @brief 셰이프 하나를 로컬 위치와 회전 없이 만듭니다. */
-        JPH::RefConst<JPH::Shape>   createSingleJoltShape( const PhysicsShapeDesc3D& shape, const PhysicsMaterialDef& material, const JPH::PhysicsMaterial* pMaterial ) const;
-        const JPH::PhysicsMaterial* findJoltMaterial( const hashed_string& name ) const;
         /** @brief 바디 하나를 Jolt 에 만들기만 합니다(넣지 않는다). 실패하면 무효 핸들입니다. */
         PhysicsBodyHandle              createBodyUnadded( const PhysicsBodyDesc3D& desc );
         const JoltBodyRecord*          findBody( PhysicsBodyHandle body ) const override;
         JoltBodyRecord*                findBody( PhysicsBodyHandle body );
         const PhysicsCharacterState3D* findCharacterState( PhysicsCharacterHandle character ) const override;
-        /** @brief @p body 의 Jolt 번호입니다. 없는 바디면 무효 번호입니다(질의의 무시할 바디 · 관절의 둘째 바디). */
-        JPH::BodyID findBodyID( PhysicsBodyHandle body ) const;
-        /** @brief @p record 가 적어 둔 두 점(A 쪽은 A 의 로컬, B 쪽은 B 의 로컬이고 B 가 없으면 월드) 사이의 지금 거리입니다. */
-        float32 computeAnchorDistance( const JointRecord& record ) const;
+        /** @brief 관절이 잇는 두 바디를 깨웁니다. */
+        void wakeJointBodies( const JointTable::Bodies& bodies );
         /** @brief 광선 닿음 하나를 엔진 결과로 옮깁니다(법선과 재질 이름은 바디를 잠그고 읽는다). */
         void makeRayHit( const JPH::RRayCast& ray, const JPH::RayCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const;
         /** @brief 셰이프 캐스트 닿음 하나를 엔진 결과로 옮깁니다. */
-        void              makeShapeCastHit( const JPH::ShapeCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const;
-        PhysicsBodyHandle findHandle( const JPH::BodyID& bodyID ) const;
-        void              setHandle( const JPH::BodyID& bodyID, PhysicsBodyHandle body );
-        /** @brief 상태를 싣는 바디인지입니다 — 켜져 있고 캐릭터의 속 바디가 아니다(속 바디는 캐릭터가 짓는다). */
-        static bool isSimulationStateBody( const JoltBodyRecord& record ) { return record._bEnabled && record._bCharacterInner == false; }
-        /** @brief 일부만 흐르는 걸음(`beginPartialStep` ~ `endPartialStep`)의 상태입니다 — 세운 바디 · 구속 · 접촉의 걸음 앞 값(정의는 .cpp). */
-        struct PartialStep;
-        /** @brief 일부만 흐르는 걸음에서 두 바디의 접촉이 갱신되는가입니다. 온전한 걸음이면 늘 참입니다. */
-        bool isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
-        struct SimulationBody;
-        /**
-         * @brief 상태를 싣는 바디를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다).
-         * @details shortcut: 한 사용자 값의 바디 여럿(래그돌 · 파편)은 핸들 차례로 짝짓는다 — 다시 지을 때 같은 차례로 지어야 맞고, 다르면 바디 종류 대조가 아니라 상태가 엇갈린다. 바디마다 안정 열쇠가 생기면 그것으로 바꾼다.
-         */
-        void collectSimulationBodies( vector<SimulationBody>& outListBody ) const;
-        struct SimulationConstraint;
-        /** @brief 바퀴 차의 둘째 바디 자리입니다(차는 차체 하나에 건 구속이다). */
-        static constexpr uint32 kVehicleBodyIndex = 0xFFFFFFFEu;
-        /**
-         * @brief 상태를 싣는 구속을 (A 자리, B 자리, 차례) 순으로 채웁니다(비우고 채운다). @p mapBodyIndex 는 핸들 → 짝 표 자리입니다.
-         * @details 짝 표에 없는 바디(꺼진 바디 · 캐릭터 속 바디)에 걸린 구속은 싣지 않는다 — 뜨는 쪽과 되돌리는 쪽이 같은 규칙이라 수가 맞는다.
-         */
-        void collectSimulationConstraints( const unordered_map<uint64, uint32>& mapBodyIndex, vector<SimulationConstraint>& outListConstraint ) const;
-        struct SimulationCharacter;
-        /** @brief 캐릭터를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
-        void collectSimulationCharacters( vector<SimulationCharacter>& outListCharacter ) const;
-        struct SimulationSoftBody;
-        /** @brief 소프트 바디를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
-        void collectSimulationSoftBodies( vector<SimulationSoftBody>& outListSoftBody ) const;
-        struct SavedSimulationSoftBody;
-        struct SavedSimulationBody;
-        struct SavedSimulationConstraint;
-        /** @brief 시뮬레이션 상태 바이트의 값 형식입니다. 칸 배치(`serializeState`)는 Jolt 형식을 쓰는 `.cpp` 에 둔다. */
-        struct SavedSimulationState;
-        /**
-         * @brief 소프트 바디 칸 @p inoutListSaved 의 사용자 값을 @p mapUserData 로 옮겨 다시 정렬하고, @p listSoftBody 에서 짝을 찾아 칸마다 산 자리를 @p outListLiveIndex 에 냅니다.
-         *        짝 없는 칸이 있거나 칸이 산 수보다 많으면 오류를 남기고 false 입니다. 짝 없는 산 소프트 바디(뜬 뒤에 선 것)는 그대로 둡니다.
-         */
-        static bool readSimulationSoftBodies( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody, vector<SavedSimulationSoftBody>& inoutListSaved,
-                                              vector<uint32>& outListLiveIndex );
-        /**
-         * @brief @p listConstraint 의 구속마다 시스템 안 차례를 0 부터 빈틈 없이 접은 풀이 차례입니다(자리는 @p listConstraint 와 같다).
-         * @details Jolt 는 섬 안의 구속을 시스템 안 차례로 푼다(`ConstraintManager::sSortConstraints`). 되돌리기가 이 차례로 구속을 다시 넣어야 첫 스텝이 같다.
-         */
-        vector<uint32> computeConstraintSolveOrder( const vector<SimulationConstraint>& listConstraint ) const;
-        /**
-         * @brief 구속 칸 @p listSaved 를 @p listConstraint 와 자리마다 견줍니다(같은 열쇠 순). 칸의 Jolt 바이트 · 풀이 차례는 되돌리기가 그대로 쓴다.
-         *        수 · 열쇠가 다르거나, 풀이 차례가 범위 밖이거나 겹치면 오류를 남기고 false 입니다.
-         */
-        static bool readSimulationConstraints( const vector<SavedSimulationConstraint>& listSaved, const vector<SimulationConstraint>& listConstraint );
-        /**
-         * @brief 캐릭터 칸 @p inoutListSaved 의 사용자 값을 @p mapUserData 로 옮겨 다시 정렬하고, @p listCharacter 에서 짝을 찾아 칸마다 산 자리를 @p outListLiveIndex 에 냅니다.
-         *        짝 없는 칸이 있거나 칸이 산 수보다 많으면 오류를 남기고 false 입니다. 짝 없는 산 캐릭터(뜬 뒤에 선 것)는 그대로 둡니다.
-         */
-        static bool readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter, vector<CharacterManager::SavedCharacter>& inoutListSaved,
-                                              vector<uint32>& outListLiveIndex );
+        void makeShapeCastHit( const JPH::ShapeCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const;
         /** @brief 관절이나 바퀴 차가 걸린 바디(`packed`)를 @p outUniqueBody 에 담습니다(다시 지으면 구속이 옛 바디를 가리킨다). 바디마다 표를 훑지 않고 한 번 훑는다. */
         void collectJointedBodies( unordered_set<uint64>& outUniqueBody ) const;
-        /**
-         * @brief 바디 @p body 를 같은 설정으로 Jolt 번호 @p bodyID 에 다시 짓습니다(지운 뒤 `CreateBodyWithID`). 핸들 · 사용자 값은 그대로입니다.
-         * @details 상태 되돌리기만 부른다. 옛 바디는 먼저 모두 지운 뒤 하나씩 다시 지어야 번호가 서로 겹치지 않는다. 그 번호가 쓰이고 있으면 오류를 남기고 false 입니다.
-         */
-        bool rebuildBodyWithID( PhysicsBodyHandle body, const JPH::BodyCreationSettings& settings, const JPH::BodyID& bodyID );
         /** @brief 바디들(`PhysicsBodyHandle::packed`)에 붙은 관절과 바퀴 차를 지웁니다(바디를 지우기 전에 호출합니다). */
         void destroyJoints( const unordered_set<uint64>& uniqueBody );
-        /** @brief 짐이 둘인 도르래 @p joint 의 바퀴 점(월드)을 @p offset 만큼 옮깁니다(`applyWorldOffset`). */
-        void movePulleyWheels( JointRecord& joint, const JPH::Vec3& offset );
-        /** @brief 바디 쌍의 접촉을 받을지 쌍 필터로 정합니다(잡 스레드, `ContactListener::OnContactValidate`). */
-        JPH::ValidateResult validateContact( const JPH::Body& bodyA, const JPH::Body& bodyB ) const;
-        /** @brief 접촉이 생기거나 유지될 때 재질을 섞고 알림을 붙입니다(잡 스레드, `_reportMutex`). */
-        void recordContact( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings, PhysicsContactPhase phase );
-        /** @brief 접촉이 끝난 알림을 붙입니다(잡 스레드, `_reportMutex`). */
-        void recordContactRemoved( const JPH::SubShapeIDPair& subShapePair );
-        /** @brief 알림의 결정적 순서입니다(바디 쌍, 서브 셰이프, 종류 순). */
-        static bool isEarlierReport( const ContactReport& lhs, const ContactReport& rhs );
-        /** @brief 스텝 동안 모은 알림을 정렬해 추적기에 넣고 이벤트를 냅니다. */
-        void flushContactReports();
-        /** @brief 두 바디가 모두 활성이 아닌지입니다(잠든 섬 — 정적은 늘 활성이 아니다). 없는 바디면 false 입니다. */
-        bool isPairAsleep( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 지금 깨어 있는 강체를 `_listMovedBody` 에 붙입니다(스텝 앞 · 뒤에 한 번씩). */
         void appendActiveBodies();
         /** @brief 임시 블록(씬 · 캐릭터 청크)의 최고 사용량 · 폴백 수를 카운터로 내고, 처음 넘친 스텝에 한 번 경고합니다(스텝 끝). */
@@ -912,33 +889,25 @@ namespace sw
         BroadPhaseLayers         _broadPhaseLayers;
         ObjectVsBroadPhaseFilter _objectVsBroadPhaseFilter;
         ObjectLayerPairFilter    _objectLayerPairFilter;
+        BodyTable                _bodies;
         ContactListener          _contactListener; ///< `_system` 에 등록한 접촉 콜백이다(`_system` 보다 먼저 생기고 나중에 사라진다)
         TempAllocator            _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
         JPH::PhysicsSystem       _system;
         JoltJobManager*          _pJobSystem;
         /// 작은 스텝을 호출 스레드에서 돌리는 Jolt 잡 시스템이다(`PhysicsSettings::_serialStepMaxActiveBodies`). 잡 칸은 처음 쓰는 스텝에 할당된다.
-        JPH::JobSystemSingleThreaded              _serialJobSystem;
-        vector<JPH::Ref<Material>>                _listJoltMaterial; ///< `_settings._listMaterial` 과 같은 순서다.
-        SlotHandleTable<JoltBodyRecord>           _bodies;
-        JoltBodyHandleIndex                       _bodyHandles; ///< Jolt 번호 → `_bodies` 의 핸들
-        SlotHandleTable<JointRecord>              _joints;
-        CharacterManager                          _characters; ///< 캐릭터(`_system` · `_tempAllocator` · 바디 표 뒤에 선언 — 먼저 사라진다)
-        VehicleManager                            _vehicles;   ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
-        SoftBodyManager                           _softBodies; ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
-        SlotHandleTable<ShapeRecord>              _shapes;
-        PhysicsPairFilter                         _pairFilter;
-        unordered_map<uint64, float3>             _mapSurfaceVelocity; ///< 바디 핸들 → 면 속도(0 이 아닌 것만). step 사이에만 쓰고 잡 스레드(`recordContact`)가 읽는다
-        PhysicsContactTracker<PhysicsDimension3D> _contactTracker;
-        vector<PhysicsContactEvent3D>             _listContactEvent;
-        mutable mutex                             _reportMutex;
-        vector<ContactReport> _listContactReport  SW_GUARDED_BY( _reportMutex ); ///< 스텝 중 잡 스레드가 붙이고 스텝 뒤 게임 스레드가 비운다
-        vector<PhysicsBodyHandle>                 _listMovedBody;                ///< 마지막 스텝 앞 · 뒤에 깨어 있던 바디(`getMovedBodies`, 핸들 순)
-        JPH::BodyIDVector                         _listActiveBodyID;             ///< `appendActiveBodies` 가 다시 쓰는 버퍼(할당을 재사용한다)
-        unordered_set<uint64>                     _uniqueDestroyScratch;         ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
-        vector<JPH::BodyID>                       _listRemoveIDScratch;          ///< `destroyBodies` 의 Jolt 시스템에서 뺄 번호(용량을 다시 쓴다)
-        vector<JPH::BodyID>                       _listDestroyIDScratch;         ///< `destroyBodies` 의 Jolt 에서 지울 번호
-        vector<PhysicsBodyHandle>                 _listDestroyedScratch;         ///< `destroyBodies` 가 실제로 지운 바디(추적기 · 쌍 필터에 알린다)
-        unique_ptr<PartialStep>                   _pPartialStep;                 ///< 일부만 흐르는 걸음 중이면 그 상태, 아니면 nullptr
-        uint8                                     _bTempFallbackWarned : 1;      ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
+        JPH::JobSystemSingleThreaded _serialJobSystem;
+        ShapeTable                   _shapes;
+        JointTable                   _joints;                  ///< 관절(`_system` 뒤에 선언 — 먼저 사라진다)
+        CharacterManager             _characters;              ///< 캐릭터(`_system` · `_tempAllocator` · 바디 표 뒤에 선언 — 먼저 사라진다)
+        JoltVehicleManager           _vehicles;                ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
+        JoltSoftBodyManager          _softBodies;              ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
+        vector<PhysicsBodyHandle>    _listMovedBody;           ///< 마지막 스텝 앞 · 뒤에 깨어 있던 바디(`getMovedBodies`, 핸들 순)
+        JPH::BodyIDVector            _listActiveBodyID;        ///< `appendActiveBodies` 가 다시 쓰는 버퍼(할당을 재사용한다)
+        unordered_set<uint64>        _uniqueDestroyScratch;    ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
+        vector<JPH::BodyID>          _listRemoveIDScratch;     ///< `destroyBodies` 의 Jolt 시스템에서 뺄 번호(용량을 다시 쓴다)
+        vector<JPH::BodyID>          _listDestroyIDScratch;    ///< `destroyBodies` 의 Jolt 에서 지울 번호
+        vector<PhysicsBodyHandle>    _listDestroyedScratch;    ///< `destroyBodies` 가 실제로 지운 바디(추적기 · 쌍 필터에 알린다)
+        unique_ptr<PartialStep>      _pPartialStep;            ///< 일부만 흐르는 걸음 중이면 그 상태, 아니면 nullptr
+        uint8                        _bTempFallbackWarned : 1; ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
     };
 } // namespace sw

@@ -1,9 +1,10 @@
 #include "pch.h"
 
+#include "Engine/World/Physics/Jolt/JoltVehicleManager.h"
+
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/World/Physics/Jolt/JoltPhysicsScene.h"
 #include "Engine/World/Physics/Jolt/JoltUtil.h"
 
 #include <Jolt/Physics/Body/Body.h>
@@ -138,7 +139,7 @@ namespace sw
         constexpr float32 kMaxLeanDampingRate = 30.0f;
     } // namespace
 
-    PhysicsVehicleHandle JoltPhysicsScene::VehicleManager::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
+    PhysicsVehicleHandle JoltVehicleManager::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
     {
         JPH::VehicleConstraintSettings settings;
         settings.mUp                = JPH::Vec3::sAxisY();
@@ -238,7 +239,7 @@ namespace sw
         return PhysicsVehicleHandle::fromSlot( _vehicles.insert( std::move( record ) ) );
     }
 
-    void JoltPhysicsScene::VehicleManager::remove( Record& record )
+    void JoltVehicleManager::remove( Record& record )
     {
         if ( record._pConstraint == nullptr )
             return;
@@ -247,7 +248,7 @@ namespace sw
         record._pConstraint = nullptr;
     }
 
-    PhysicsBodyHandle JoltPhysicsScene::VehicleManager::destroy( PhysicsVehicleHandle vehicle )
+    PhysicsBodyHandle JoltVehicleManager::destroy( PhysicsVehicleHandle vehicle )
     {
         Record record;
         if ( _vehicles.take( vehicle.getSlot(), record ) == false )
@@ -256,12 +257,12 @@ namespace sw
         return record._chassis;
     }
 
-    bool JoltPhysicsScene::VehicleManager::isValid( PhysicsVehicleHandle vehicle ) const
+    bool JoltVehicleManager::isValid( PhysicsVehicleHandle vehicle ) const
     {
         return _vehicles.find( vehicle.getSlot() ) != nullptr;
     }
 
-    PhysicsBodyHandle JoltPhysicsScene::VehicleManager::setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake )
+    PhysicsBodyHandle JoltVehicleManager::setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake )
     {
         Record* pRecord = _vehicles.find( vehicle.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
@@ -274,7 +275,7 @@ namespace sw
         return bHasInput ? pRecord->_chassis : PhysicsBodyHandle{};
     }
 
-    bool JoltPhysicsScene::VehicleManager::tryGetState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
+    bool JoltVehicleManager::tryGetState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
     {
         outState              = PhysicsVehicleState{};
         const Record* pRecord = _vehicles.find( vehicle.getSlot() );
@@ -309,7 +310,7 @@ namespace sw
         return true;
     }
 
-    void JoltPhysicsScene::VehicleManager::destroyAttachedTo( const unordered_set<uint64>& uniqueBody )
+    void JoltVehicleManager::destroyAttachedTo( const unordered_set<uint64>& uniqueBody )
     {
         vector<PhysicsVehicleHandle> listPendingDestroy;
         _vehicles.forEachHandle( [&]( SlotHandle slot, const Record& record )
@@ -323,7 +324,7 @@ namespace sw
         }
     }
 
-    void JoltPhysicsScene::VehicleManager::clear()
+    void JoltVehicleManager::clear()
     {
         _vehicles.forEach( [this]( Record& record )
         { remove( record ); } );

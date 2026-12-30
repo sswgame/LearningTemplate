@@ -330,7 +330,7 @@ namespace sw
         };
         /**
          * @brief 시뮬레이션 상태에 싣는 닿은 쌍 하나입니다. step 사이에는 충격량이 0 이고 이번 step 깃발이 내려가 있어 셰이프 쌍 수 · 마지막 점과 법선 · 바디 정보만 든다.
-         * @details 바이트 코덱은 백엔드의 상태 값 형식이 맡는다(`JoltPhysicsScene::SavedSimulationState`). 이 헤더는 물리 씬 헤더가 모두 끌어 `StateIO.h` 를 include 하지 않는다.
+         * @details 바이트 코덱은 백엔드의 상태 값 형식이 맡는다(`JoltPhysicsScene::SimulationState`). 이 헤더는 물리 씬 헤더가 모두 끌어 `StateIO.h` 를 include 하지 않는다.
          */
         struct SavedPair
         {

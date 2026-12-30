@@ -1275,6 +1275,38 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
 }
 
 /**
+ * @brief [PhysicsScene3DTest] 무효 핸들로 바디를 지워도 월드에 건 관절은 남고, 이은 바디를 지우면 사라진다
+ * @details 월드에 건 관절의 B 도 무효 핸들이다. 관절을 찾을 때 핸들 값만 견주어, 무효 핸들 하나를 지우면 씬의 월드 관절이 모두 사라졌다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, DestroyingInvalidBodyKeepsWorldJoints )
+{
+    const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc3D box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    PhysicsBodyDesc3D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._position           = float3{ 0.0f, 2.0f, 0.0f };
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsJointDesc3D distance;
+    distance._bodyA                = body;
+    distance._anchor               = float3{ 0.0f, 2.0f, 0.0f };
+    distance._anchorB              = float3{ 0.0f, 4.0f, 0.0f };
+    distance._type                 = PhysicsJointType::Distance;
+    const PhysicsJointHandle joint = pScene->createJoint( distance );
+    SW_REQUIRE_TRUE( joint.isValid() );
+    SW_EXPECT_NEAR( pScene->getJointPosition( joint ), 2.0f, 1.0e-4f );
+
+    pScene->destroyBody( PhysicsBodyHandle{} );
+    SW_EXPECT_TRUE( pScene->isJointValid( joint ) );
+    pScene->destroyBody( body );
+    SW_EXPECT_FALSE( pScene->isJointValid( joint ) );
+}
+
+/**
  * @brief [PhysicsScene3DTest] Slider 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isSliderValid`)으로 Jolt 입구에서 거절된다 — 0 축 · 지을 때의 자리(0)를 품지 않는 한계 · 같은 한계 · NaN
  * @details Jolt 는 0 축을 Y 축으로 바꿔 지었고(`NormalizedOr`), 0 을 품지 않는 한계는 Debug 단언으로만 봤다.
  */
@@ -1679,7 +1711,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
 
 /**
  * @brief [PhysicsScene3DTest] 뜬 상태를 같은 씬에 되돌린 뒤 다시 뜨면 바이트가 같다(쌓인 상자의 바디 짝 표 · 접촉 쌍, 사슬의 구속 · 캐릭터 칸)
- * @details 상태 값 형식(`JoltPhysicsScene::SavedSimulationState`)의 쓰기와 읽기가 칸을 빠뜨리거나 어긋나게 놓으면 두 번째 바이트가 달라진다.
+ * @details 상태 값 형식(`JoltPhysicsScene::SimulationState`)의 쓰기와 읽기가 칸을 빠뜨리거나 어긋나게 놓으면 두 번째 바이트가 달라진다.
  */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
 {
