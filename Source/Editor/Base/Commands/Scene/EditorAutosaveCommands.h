@@ -180,6 +180,8 @@ namespace sw::editor
          * @details 거절 이유가 있거나 사본 글을 읽지 못하면 false 입니다. 다른 문서를 고치고 있었으면 미저장 확인은 문서 열기 길이 한다.
          */
         static bool restoreDocument( uint32 index );
+        /** @brief 문서 @p documentPath(에셋 id 또는 상태 문서의 파일 id)에 사본 글 @p text 를 적용하라고 청합니다. 그 문서를 든 패널이 꺼낸다(`takePendingDocumentRestore` · `peekPendingDocumentRestore`). 앞 청은 버린다. */
+        static void requestDocumentRestore( string documentPath, string text );
         /** @brief 사본 파일이 @p copyPath 인 문서 후보의 사본을 지웁니다. 없으면 false 입니다(`discard` 와 같은 까닭으로 번호로 짚지 않는다). */
         static bool discardDocument( string_view copyPath );
         /**

@@ -4,12 +4,10 @@
 
 #include "Core/Container/vector.h"
 
-#include "Editor/Base/Config/EditorToolDefaults.h"
-#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Base/Workspace/Undo/EditorDocument.h"
-#include "Editor/Base/Workspace/Undo/EditorUndoCommands.h"
-#include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorDocumentPanelViewModel.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
@@ -20,9 +18,11 @@ namespace sw::editor
     EditorDocumentPanelBase::EditorDocumentPanelBase( EditorTextExtent initialSize )
         : EditorPanel{ EditorPanelOpenState::Closed, initialSize }
         , _bConfirmClose{ SW_FALSE }
-        , _lastCaptureMicroseconds{ 0 }
-        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() ) ) }
+        , _pDocument{ EditorDocumentPanelViewModel::makeDocument() }
     {
+        // 글로 되돌리는 문서가 쓴다. 세션 문서를 쓰는 패널(`getEditorDocument` 재정의)은 이 문서의 기록을 쓰지 않는다.
+        _pDocument->getTextHistory().bindBaseline( SW_DELEGATE_LAMBDA( UndoRecorder::InteractionDelegate, []()
+        { return EditorWidgets::getEditInteraction(); } ) );
     }
 
     EditorDocumentPanelBase::~EditorDocumentPanelBase() = default;
@@ -30,6 +30,11 @@ namespace sw::editor
     bool EditorDocumentPanelBase::isDocumentDirty() const
     {
         return getEditorDocument().isUnsaved() || hasUnsavedEditsOutsideStack();
+    }
+
+    uint64 EditorDocumentPanelBase::getLastCaptureMicroseconds() const
+    {
+        return getEditorDocument().getLastCaptureMicroseconds();
     }
 
     CommandStack* EditorDocumentPanelBase::findPanelCommandStack()
@@ -44,22 +49,22 @@ namespace sw::editor
 
     bool EditorDocumentPanelBase::canUndoDocument() const
     {
-        return EditorUndoCommands::canUndo( getEditorDocument().getStack() );
+        return getEditorDocument().canUndo();
     }
 
     bool EditorDocumentPanelBase::canRedoDocument() const
     {
-        return EditorUndoCommands::canRedo( getEditorDocument().getStack() );
+        return getEditorDocument().canRedo();
     }
 
     bool EditorDocumentPanelBase::undoDocument()
     {
-        return EditorUndoCommands::undo( getEditorDocument().getStack() ); // Ctrl+Z 와 같은 입구(편집 잠금)
+        return getEditorDocument().undo();
     }
 
     bool EditorDocumentPanelBase::redoDocument()
     {
-        return EditorUndoCommands::redo( getEditorDocument().getStack() );
+        return getEditorDocument().redo();
     }
 
     void EditorDocumentPanelBase::drawUndoRedoButtons( const utf8* pMarkPrefix, bool bSameLineIfFits )
@@ -116,6 +121,33 @@ namespace sw::editor
         clearDocumentDirty();
         onDocumentSaved();
         return true;
+    }
+
+    DocumentAutosaveResult EditorDocumentPanelBase::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
+    {
+        EditorDocument&                document = getEditorDocument();
+        vector<EditorDocumentFileText> listFile;
+        if ( isDocumentDirty() )
+        {
+            if ( document.getTextHistory().isHolding() || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
+                return DocumentAutosaveResult::Deferred; // 끄는 중간 상태를 사본으로 두지 않는다 — 다음 프레임에 다시 묻는다
+            collectFileTexts( listFile );
+        }
+        const bool bTaken = EditorDocumentPanelViewModel::takeCopies( document, std::move( listFile ), inoutListEntry );
+        return bTaken ? DocumentAutosaveResult::Ready : DocumentAutosaveResult::Nothing;
+    }
+
+    void EditorDocumentPanelBase::confirmAutosaveCopy( string_view documentPath, uint64 textHash )
+    {
+        getEditorDocument().confirmCopy( documentPath, textHash );
+    }
+
+    void EditorDocumentPanelBase::flushDocumentInteraction()
+    {
+        EditorDocument& document = getEditorDocument();
+        document.getTextHistory().flush();
+        if ( isDocumentDirty() == false )
+            EditorDocumentPanelViewModel::removeStaleCopies( document, {} );
     }
 
     void EditorDocumentPanelBase::applyCloseChoice( EditorUnsavedChoice choice )

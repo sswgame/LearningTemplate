@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorWorkspaceSubsystemTestAccess.h"

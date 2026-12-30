@@ -7,12 +7,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
@@ -21,19 +18,9 @@
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-namespace sw
-{
-    class CommandStack;
-} // namespace sw
-
 namespace sw::editor
 {
     class DocumentEditRecorder;
-    template <typename TSnapshot, typename TSaved>
-    class EditSnapshotHistory;
-    class EditorWorkspaceSubsystem;
-    struct EditorAssetIndexEntry;
-    struct EditorAssetMoveEvent;
 
     /** @brief 문서 패널 파일 막대의 단추입니다(`EditorDocumentPanel::drawDocumentFileButton`). */
     ENUM()
@@ -53,7 +40,7 @@ namespace sw::editor
 
     /**
      * @class EditorDocumentPanel
-     * @brief 워크스페이스 포커스 경로가 지정한 애셋 종류와 맞으면 문서를 바꿉니다.
+     * @brief 워크스페이스 포커스 경로가 지정한 애셋 종류와 맞으면 문서를 바꿉니다. 경로 · 읽기 상태 · 되돌리기 글은 문서(`EditorDocument`)가 들고, 여기에는 그리기와 열기 팝업(`OpenBar`)만 있습니다.
      * @details 닫기 확인(Save / Don't Save / Cancel)은 `EditorPanel::requestClose` 가 문서 패널이 아닌 패널과 함께 한다. 저장하지 않고 닫으면
      *          `revertDocument` 로 편집을 버린다(기본은 `reloadDocument`).
      *          파일 하나를 문서로 고치는 패널은 모두 이 기반으로 연다(언리얼 `FAssetEditorToolkit` 의 자리) — 콘텐츠 브라우저 · 패널 안 목록 · 경로 칸 · 시나리오(`asset.openScratch`)가
@@ -66,24 +53,14 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY( DevReflect );
-        /**
-         * @brief 쌓여 있는 되돌리기 항목이 사라진 패널을 부르지 않게 표지를 비우고, 포커스가 이 문서의 스택을 겨누고 있으면 풉니다.
-         * @details 기반(`EditorPanel` · `EditorDocumentPanelBase`)과 같이 공개 가상이다 — 패널은 `EditorPanel` 포인터로 지운다. 직접 만들기는 protected 생성자와 순수 가상이 막는다.
-         */
+        /** @brief 기반(`EditorPanel` · `EditorDocumentPanelBase`)과 같이 공개 가상이다 — 패널은 `EditorPanel` 포인터로 지운다. 직접 만들기는 protected 생성자와 순수 가상이 막는다. */
         ~EditorDocumentPanel() override;
 
         const utf8*     getPanelTitle() const override;
         EditorDockSlot  getDefaultDockSlot() const override { return EditorDockSlot::Center; }
         EditorAssetType getDocumentType() const override { return _type; }
-        /** @brief 지금 문서 글을 되돌리기와 같은 길(`restoreDocumentFromUndo`)로 적용하고 다시 직렬화한 글이 같은지 봅니다. 읽은 문서가 없거나 문서 글이 비면(글 되돌리기가 없다) 실패입니다. */
+        /** @brief 지금 문서 글을 되돌리기와 같은 길로 적용하고 다시 직렬화한 글이 같은지 봅니다. 읽은 문서가 없거나 문서 글이 비면(글 되돌리기가 없다) 실패입니다. */
         [[nodiscard]] expected<void> validateUndoRoundTrip() final;
-        /**
-         * @brief 연 문서가 dirty 이고 지난 사본과 글이 다르면 그 id 와 글을 꺼냅니다. 상호작용 구간 중이면 미룹니다. 읽지 못한 문서 · 문서 글이 없는 패널은 사본이 없다.
-         * @details 글은 주기(`EditorToolDefaults::_documentAutosave`)마다 한 번만 만든다 — 편집 알림마다 직렬화하지 않는다(감사 E-9).
-         */
-        [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) final;
-        /** @brief @p documentPath 가 지금 연 문서면 쓴 사본의 글 해시를 기억합니다. */
-        void confirmAutosaveCopy( string_view documentPath, uint64 textHash ) final;
 
         // ------------------------------------------------------------------------------
         // 어떤 문서를 열지 정하는 판정 — "Open..." 후보 · 최근 목록 · 포커스 교체(ImGui 없음). 팝업과 콤보를 그리는 일은 패널이 한다.
@@ -93,7 +70,7 @@ namespace sw::editor
         [[nodiscard]] bool isDocumentPathAccepted( string_view assetPath ) const final;
 
         // 기반(`EditorDocumentPanelBase`)이 공개로 선언한 순수 가상이라 같은 공개로 겹쳐 쓴다.
-        [[nodiscard]] string_view getDocumentAssetPath() const final { return _loadedAssetPath; }
+        [[nodiscard]] string_view getDocumentAssetPath() const final { return getLoadedAssetPath(); }
         /** @brief 저장이 쓸 문서(`getSaveAssetPath`)의 디스크 자리입니다. 여러 파일을 쓰는 패널(캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         /** @brief 문서 글(`captureDocumentText`)입니다 — 저장하지 않은 편집까지 담는다. */
@@ -113,8 +90,6 @@ namespace sw::editor
         /** @brief 패널 본문을 그립니다. */
         virtual void drawDocumentContent() = 0;
 
-        /** @brief 포커스가 이 종류이고 현재 로드 경로와 다르면 true 입니다. */
-        bool hasNewFocusedDocument() const;
         /** @brief 매칭된 포커스 경로를 반환합니다. 종류가 맞고 `canAcceptDocumentPath` 가 받는 경로만이며, 매칭이 없으면 빈 문자열입니다. */
         string_view getMatchingFocusedPath() const;
         /**
@@ -126,7 +101,7 @@ namespace sw::editor
             return true;
         }
         /**
-         * @brief 포커스 경로를 읽을 문서로 받아들이고 로드가 필요함을 표시합니다.
+         * @brief 포커스 경로를 읽을 문서로 받아들이고 로드가 필요함을 표시합니다(`EditorDocument::acceptPath`).
          * @details 열린 경로(`getLoadedAssetPath`)는 다음 `reloadDocument` 가 읽기에 성공한 뒤에야 바뀐다. 읽지 못하면 앞 문서의 경로가 그대로다.
          */
         void acceptFocusedDocument();
@@ -150,27 +125,26 @@ namespace sw::editor
          */
         bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonType shape = EditorButtonType::Text );
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
-        const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
+        const vector<string>& getRecentDocumentPaths() const;
 
-        const string& getLoadedAssetPath() const { return _loadedAssetPath; }
+        const string& getLoadedAssetPath() const;
         /**
          * @brief 열린 문서(에셋 id)의 디스크 자리입니다 - 읽기와 쓰기가 같은 해석이다(R7, `AssetPaths::toDiskPath`: 전역 id 는 아직 없어도 그 도메인 아래, 상대 키는 이긴 있는 파일).
          * @details 읽기와 쓰기가 같은 `AssetPaths::toDiskPath` 해석을 사용한다. 문서가 없거나 경로를 풀 수 없으면 로그를 남기고 빈 값이다.
          */
-        [[nodiscard]] optional<DiskPath> getDocumentDiskPath() const { return toDocumentDiskPath( _loadedAssetPath ); }
+        [[nodiscard]] optional<DiskPath> getDocumentDiskPath() const { return toDocumentDiskPath( getLoadedAssetPath() ); }
         /** @brief 문서 @p assetPath(에셋 id)의 디스크 자리입니다(`getDocumentDiskPath` 와 같은 해석). 읽는 동안(`loadDocument`)은 열린 경로가 앞 문서라 이것을 쓴다. 비었거나 풀 수 없으면 빈 값이다. */
         [[nodiscard]] static optional<DiskPath> toDocumentDiskPath( string_view assetPath );
         bool                                    isDocumentLoaded() const;
-        bool                                    isDocumentLoadFailed() const { return _bLoadFailed == SW_TRUE; }
+        bool                                    isDocumentLoadFailed() const;
         /** @brief 다른 문서로 바꾸려는데 미저장 편집이 있어 "그래도 바꿀까요?" 확인을 기다리는 중이면 true 입니다. 이 동안 새 문서는 열리지 않습니다(자동화 감시 값이 읽는다). */
-        bool isSwitchConfirmPending() const { return _bConfirmSwitch == SW_TRUE; }
-        bool canSaveDocument() const override { return _bLoadFailed == SW_FALSE; }
+        bool isSwitchConfirmPending() const;
+        bool canSaveDocument() const override { return isDocumentLoadFailed() == false; }
 
         /**
          * @brief 문서를 읽고 결과를 표시합니다. 첫 그리기(`ensureDocumentLoaded`)와 패널의 Load, Reload 버튼이 호출합니다.
          * @details 읽을 경로는 받아들인 새 문서, 없으면 열린 문서다. 열린 문서도 없으면 포커스 문서를 받아들인다(`acceptFocusedDocument`). 그 경로를 `loadDocument` 에 넘기고,
-         *          읽기에 성공해야 열린 경로를 바꾸고 최근 목록에 올린다. `Invalid` 면 앞 문서의 경로와 작업 공간 포커스로 되돌리고 저장을 막는다
-         *          (파생이 읽기 앞에 상태를 비웠을 수 있어서다). 앞 문서가 없었으면 못 읽은 경로를 열린 경로로 두어 Reload 가 그 파일을 다시 읽는다.
+         *          읽기에 성공해야 열린 경로를 바꾸고 최근 목록에 올린다. 나머지는 `EditorDocument::read` 가 한다.
          */
         void reloadDocument();
         /** @brief 아직 읽지 않았으면 읽습니다. 그리기 앞부분(`updateFocusedDocument` 다음)에서 호출합니다. */
@@ -195,7 +169,7 @@ namespace sw::editor
          * @details 다른 이름 저장의 입구는 이것 하나다(언리얼 `FAssetEditorToolkit::SaveAssetAs` 자리). 패널은 이 자리에 쓰기만 한다. 열린 문서가 아니면 기반이 쓰기 전에 빈 자리인지 보고
          *          (`validateSaveAsTarget`), 쓰기가 성공해야 열린 경로 · 최근 목록 · 포커스 · 자동 저장 사본 · 디스크 기준을 이 자리로 옮긴다(`onDocumentSaved`). 실패하면 아무것도 바꾸지 않는다.
          */
-        virtual string getSaveAssetPath() const { return _loadedAssetPath; }
+        virtual string getSaveAssetPath() const { return getLoadedAssetPath(); }
         /**
          * @brief 저장할 문서가 새 자리에서 아직 다시 읽히지 않았으면 먼저 읽습니다(옮긴 뒤 그려지지 않은 창) — 모델이 옛 경로를 든 채 쓰지 않는다.
          *        다른 이름 저장(`getSaveAssetPath` 가 열린 문서가 아니다)이 있는 파일을 덮게 되면 false 입니다.
@@ -213,8 +187,6 @@ namespace sw::editor
         [[nodiscard]] bool validateSaveAsTarget( string_view assetPath ) const;
         /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outListPath 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */
         static void appendFileToSave( string_view path, vector<DiskPath>& outListPath );
-        /** @brief 끌기 · 글 칸 구간을 쥐고 있으면(아직 단계로 올리지 않았다) true 입니다(`EditSnapshotHistory::isHolding`). */
-        bool hasUnsavedEditsOutsideStack() const override;
         /**
          * @brief 이 문서의 편집 알림 창구입니다 — 패널이 만들 때 자기 Model 에 넘기고, Model 이 문서를 바꾼 뒤 알린다(`DocumentEditRecorder::notifyEdited`, 감사 E-16).
          * @details View 는 창구 형식을 앞 선언만 본다(작업 공간 헤더) — 받아서 넘길 수만 있고 알릴 수는 없다. 패널이 쥐어 패널보다 먼저 사라지지 않는다.
@@ -225,8 +197,6 @@ namespace sw::editor
          * @details 비운 자리가 스택의 저장 지점이다(`CommandStack::clear`). 스택으로 dirty 를 읽는 파생(미리보기)이 비운 기록을 미저장으로 읽지 않는다.
          */
         void resetDocumentHistory();
-        /** @brief 쥐고 있는 상호작용 구간이 끝났으면(활성 위젯이 없다) 그 구간을 한 단계로 기록합니다. */
-        void flushDocumentInteraction() override;
         /** @brief 로드나 저장 직후에 Undo 기준 텍스트를 맞춥니다. */
         void syncDocumentUndoBaseline();
         /** @brief 현재 문서를 텍스트로 직렬화합니다. */
@@ -266,8 +236,15 @@ namespace sw::editor
             return maxID + 1;
         }
         void drawContent() final { drawDocumentContent(); }
+        /** @brief 연 문서의 글 하나입니다. 읽지 못한 문서는 낼 파일이 없고, 글이 없는 패널은 낼 글이 없다. */
+        void collectFileTexts( vector<EditorDocumentFileText>& outListFile ) const final;
 
     private:
+        /** @brief 문서가 이 패널의 내용에 닿는 연결입니다. 패널이 그 계약까지 상속하면 다중 상속이라 멤버로 둔다. */
+        class DocumentContent;
+        /** @brief 열기 막대 하나입니다 — "Open..." 팝업의 후보 · 필터와 최근 문서 목록. */
+        class OpenBar;
+
         /**
          * @brief @p path(에셋 id, 빈 글이면 연 문서 없음)의 문서를 (다시) 읽어 내용을 채웁니다. 기반의 `reloadDocument` 만 부르고, 읽음 · 못 읽음 표시도 기반이 결과를 보고 한다.
          * @details 경로는 이 인자로만 받는다. 읽는 동안 `getLoadedAssetPath` 는 앞 문서이고, 읽기에 성공해야 @p path 가 열린 경로가 된다(언리얼 `FAssetEditorToolkit` 이 연 에셋을 툴킷 하나가 드는 자리).
@@ -282,74 +259,16 @@ namespace sw::editor
          */
         virtual string getDefaultDocumentPath() const { return {}; }
 
-        /** @brief 이 종류의 에셋 목록 팝업을 그립니다. */
-        void drawOpenDocumentPopup( const utf8* pMarkPrefix );
         void drawUnsavedDocumentPopup();
-        /** @brief 열기 팝업의 후보(이 종류이고 받을 수 있는 에셋)를 에디터 에셋 색인에서 모읍니다. */
-        void collectOpenCandidates();
-        /** @brief 문서 바꾸기를 취소했을 때 작업 공간의 포커스 에셋을 지금 문서로 되돌립니다. */
-        void restoreFocusAfterCancel();
-        /** @brief 글 @p text 를 되돌리기와 같은 길로 적용하고 쥔 구간의 기준선을 맞춥니다. 적용하지 못했으면 false 이고 문서는 그대로입니다. */
-        [[nodiscard]] bool restoreDocumentFromUndo( string_view text );
-        /** @brief 이 문서(이미 읽은 문서)의 자동 저장 복원 청이 있으면 사본 글을 되돌릴 수 있는 편집 한 단계로 적용합니다(`updateFocusedDocument` 가 그리기마다 부른다). */
-        void applyPendingAutosaveRestore();
-        /** @brief 글 기록의 대상(문서 글을 만들고 적용하는 법)을 겁니다. 만들 때와 다른 문서를 받아들일 때(`acceptFocusedDocument` — 앞 문서의 단계를 뺀 뒤) 부른다. */
-        void bindTextSource();
-        /** @brief 읽었거나 새 문서임을 표시합니다. 저장을 허용하고 되돌리기 기준을 맞추며, 읽기 앞에 잰 @p listBaseline 을 디스크 기준으로 받습니다(자리를 풀지 못한 문서면 비었다). */
-        void markDocumentLoaded( const vector<AssetReadBaseline>& listBaseline );
-        /** @brief 읽지 못했음을 표시합니다. 다시 읽으려 하지 않고(`isDocumentLoaded`) 저장을 막습니다(`canSaveDocument`). 다른 문서로 바꾸거나 다시 읽어 성공하면 풀립니다. */
-        void markDocumentLoadFailed( string_view reason, string_view path );
-
-        /**
-         * @brief 색인 항목에서 종류가 @p type 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outListPath 에 씁니다(이전 내용은 지운다).
-         * @details 후보의 경로가 ImGui ID 이기도 해서 같은 경로가 둘이면 한 줄만 눌린다. @p accept 는 패널의 `canAcceptDocumentPath` 이고 포커스 매칭과 같은 판정이다.
-         */
-        FUNCTION( TestCallable )
-        static void collectCandidates( const vector<EditorAssetIndexEntry>& listEntry, const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath );
 
         /** @brief 최근 문서 목록 맨 앞에 @p assetPath 를 둡니다. 중복은 빼고 @p maxCount 개까지 남깁니다. 빈 경로는 무시합니다. */
         FUNCTION( TestCallable )
         static void rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount );
-        /** @brief 포커스(@p focused, 이 패널이 받는 경로 또는 빈 글)가 지금 문서(@p loaded)와 다른 새 문서이면 true 입니다. */
-        [[nodiscard]] FUNCTION( TestCallable )
-        static bool isNewFocus( string_view focused, string_view loaded );
-        /** @brief 받아들일 문서입니다. 미저장 확인을 기다린 경로(@p pending)가 지금 포커스보다 앞섭니다. 확인하는 동안 포커스가 바뀌어도 사용자가 답한 문서를 연다. */
-        [[nodiscard]] FUNCTION( TestCallable )
-        static string_view chooseDocumentToAccept( string_view pending, string_view focused );
-        /**
-         * @brief 문서 교체를 취소한 뒤 포커스를 지금 문서(@p loaded)로 되돌립니다. 열린 문서가 없으면 포커스를 비웁니다.
-         * @details 포커스를 그대로 두면 다음 그리기가 또 새 문서로 보고 같은 확인 창을 띄워, 취소가 듣지 않는다.
-         */
-        FUNCTION( TestCallable )
-        static void restoreWorkspaceFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded );
-        /**
-         * @brief 에셋 옮김 @p event 로 연 문서 경로 @p inoutLoaded 와 최근 목록 @p inoutListRecent 를 새 id 로 고칩니다(감사 P0-4).
-         * @return 고친 뒤의 연 문서가 글을 고친 참조 파일이면 true 입니다 — 패널은 깨끗하면 디스크에서 다시 읽는다(미저장 참조자는 계획이 거절했다, `findDirtyReferrerDocument`).
-         */
-        [[nodiscard]] FUNCTION( TestCallable )
-        static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent );
 
     private:
-        string                                          _loadedAssetPath;
-        string                                          _pendingFocusPath;
-        string                                          _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). `reloadDocument` 가 읽기에 넘기고 비운다
-        string                                          _savingAssetPath;   ///< 지금 저장이 쓰는 자리(`prepareDocumentForSave` 가 `getSaveAssetPath` 로 잡고 `onDocumentSaved` 가 열린 경로로 삼는다)
-        string                                          _lastSavedDocumentText;
-        Subscription                                    _assetsMovedSubscription; ///< 작업 공간의 에셋 옮김 알림 — 열린 문서의 경로를 새 id 로 고친다
-        unique_ptr<EditSnapshotHistory<string, string>> _pTextHistory;            ///< 문서 글 되돌리기(알림 창구 · 쥔 구간 · 단계). 패널이 사라지면 그 단계가 스택에서 빠진다. 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
-        vector<string>                                  _listRecentPath;
-        vector<string>                                  _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
-        EditorAssetType                                 _type;
-        fixed_string<constant::buffer::kMax128>         _openFilter;
-        uint8                                           _bLoaded        : 1;
-        uint8                                           _bConfirmSwitch : 1;
-        uint8                                           _bLoadFailed    : 1;
-        uint8                                           _bMovedUnsaved  : 1; ///< 옮길 때 미저장이었다(`_movedText` 를 얹는다)
-        [[maybe_unused]] uint8                          _reserved       : 4;
-        vector<uint32>                                  _listOpenShown;    ///< `_openFilter` 를 통과한 `_listOpenCandidate` 번호(프레임마다 다시 거르지 않는다)
-        optional<string>                                _openShownFilter;  ///< `_listOpenShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
-        string                                          _movedText;        ///< 문서를 옮길 때의 글 — 새 자리에서 다시 읽은 뒤 미저장이던 편집을 얹고, 글이 같으면 되돌리기 기록을 잇는다(`markDocumentLoaded`)
-        uint64                                          _lastCopyTextHash; ///< 디스크에 쓴 마지막 자동 저장 사본의 글 해시(`confirmAutosaveCopy`). 0 은 사본 없음이고 읽기 · 저장이 비운다
+        EditorAssetType             _type;
+        unique_ptr<OpenBar>         _pOpenBar;
+        unique_ptr<DocumentContent> _pDocumentContent; ///< 문서(기반이 든다)가 주소를 쥔다
     };
 
     /**

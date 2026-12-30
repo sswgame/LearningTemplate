@@ -8,11 +8,6 @@
  *          에셋 파일 하나를 고치는 새 패널이 이 기반을 고르면 안 된다 — 열기 길과 저장 왕복을 잃는다.
  */
 #pragma once
-#include "Core/Container/unordered_map.h"
-#include "Core/Delegate/Delegate.h"
-#include "Core/Memory/Memory.h"
-
-#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
 
 namespace sw::editor
@@ -24,30 +19,26 @@ namespace sw::editor
      * @class EditorStateDocumentPanel
      * @brief 연 문서 경로가 없는 문서 패널입니다. 파일 머리말 참고. 필요할 때 여는 도구라 닫힌 채 시작합니다.
      * @details 자동 저장 사본은 지금 저장하면 쓸 파일(`collectFilesToSave`)마다 하나다 — 사본 글은 파생이 만들고(`makeFileText`), 복원은 파생이 자기 파일인지 보고 준비한 뒤(`prepareFileRestore`) 적용한다(`applyFileText`).
-     *          상태 글 되돌리기(`EditSnapshotHistory::bindBaseline`)는 이 기반이 하나 들고 그리기 뒤에 구간을 닫는다. 에셋 문서의 글 구간을 `EditorDocumentPanel` 이 드는 자리와 같다.
-     *          언리얼도 설정 객체를 `FScopedTransaction` 으로 창 하나의 되돌리기에 올린다.
+     *          상태 글 되돌리기는 에셋 문서와 같이 문서(`EditorDocument::getTextHistory`)가 든다. 언리얼도 설정 객체를 `FScopedTransaction` 으로 창 하나의 되돌리기에 올린다.
      */
     class SW_EDITOR_API EditorStateDocumentPanel : public EditorDocumentPanelBase
     {
     public:
-        ~EditorStateDocumentPanel() override;
-
         /** @brief 연 문서 경로가 없다 — 옮기기 · 삭제 계획이 볼 에셋 파일이 아니다. */
         [[nodiscard]] string_view getDocumentAssetPath() const final { return {}; }
-        /** @brief 저장할 파일마다 사본 하나를 냅니다. 지난 사본과 같은 글은 내지 않고, 더는 고친 것이 아닌 파일의 사본은 지운다. */
-        [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) final;
-        /** @brief 사본 @p documentPath 를 쓴 글 해시로 기억합니다. 깨끗해지면 지울 사본 목록이기도 하다. */
-        void confirmAutosaveCopy( string_view documentPath, uint64 textHash ) final;
         /** @brief 상태 문서는 되돌리기 기록을 자기 모델(`EditSnapshotHistory` · 세션)에 두어 문서 글 왕복이 없다 — 전수 시나리오가 이 패널을 고르면 실패로 알린다. */
         [[nodiscard]] expected<void> validateUndoRoundTrip() final
         {
             return unexpected( Error{ Error::Type::Unsupported, "a state document keeps its undo in its own model - it has no document text round trip", getPanelTitle() } );
         }
 
+        /** @brief 기반이 하는 일에 더해, 복원을 청한 사본이 이 패널의 파일이면 적용합니다. */
+        void flushDocumentInteraction() final;
+
     protected:
         explicit EditorStateDocumentPanel( EditorTextExtent initialSize = kDefaultSize );
 
-        /** @brief 상태 글 되돌리기 기록입니다(단계는 문서 스택에 오른다). 처음 부를 때 만든다 — 문서를 세션이 드는 패널(`getEditorDocument` 재정의)도 그 스택을 쓴다. 모델에 넘긴다. */
+        /** @brief 상태 글 되돌리기 기록입니다(`EditorDocument::getTextHistory` — 단계는 문서 스택에 오른다). 패널이 만들 때 모델에 넘긴다. */
         EditSnapshotHistory<string, string>& getStateHistory();
 
         /** @brief 지금 저장하면 파일 @p absolutePath(`collectFilesToSave` 가 낸 것)에 쓸 글입니다. */
@@ -57,15 +48,7 @@ namespace sw::editor
         /** @brief `prepareFileRestore` 가 참인 파일의 사본 글 @p text 를 저장하지 않은 편집으로 적용합니다. 글을 읽지 못하면 false 이고 상태는 그대로입니다. */
         [[nodiscard]] virtual bool applyFileText( const DiskPath& absolutePath, const string& text ) = 0;
 
-        /** @brief 놓은 상태 글 구간을 한 단계로 올리고, 복원을 청한 사본이 이 패널의 파일이면 적용하고, 저장 · 되돌리기로 깨끗해졌으면 사본을 지웁니다. */
-        void flushDocumentInteraction() final;
-
-    private:
-        /** @brief 낸 사본 가운데 @p listPath 에 없는 파일의 사본을 지웁니다. */
-        void removeStaleCopies( const vector<DiskPath>& listPath );
-
-    private:
-        unordered_map<string, uint64>                   _mapCopyTextHash; ///< 디스크에 쓴 사본의 id(`makeFileID`) → 그 글의 해시(같은 글을 다시 내지 않고, 깨끗해지면 지울 사본을 안다)
-        unique_ptr<EditSnapshotHistory<string, string>> _pStateHistory;   ///< `getStateHistory`. 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
+        /** @brief 저장할 파일마다 하나입니다. 글을 만들지 못한 파일은 알리고, 앞서 쓴 사본은 둔다. */
+        void collectFileTexts( vector<EditorDocumentFileText>& outListFile ) const final;
     };
 } // namespace sw::editor

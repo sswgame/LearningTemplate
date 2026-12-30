@@ -2,6 +2,8 @@
 
 #include "Editor/Panels/Asset/Animation/Model/AnimationRewindViewModel.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Animation/AnimationRewindRecorder.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
