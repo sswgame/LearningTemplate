@@ -165,12 +165,12 @@ namespace sw
         instance._playingID     = playingID;
         instance._startFrame    = renderedFrameCount;
 
-        const AudioEventDef& event = *inoutRecord._pDesc;
-        EventPlayback        playback;
-        playback._instanceIndex = *instanceIndex;
-        playback._volumeDb      = inoutRandom.nextRange( event._volumeDbMin, event._volumeDbMax );
-        playback._semitones     = inoutRandom.nextRange( event._pitchMin, event._pitchMax );
-        pickClips( inoutRecord, inoutRandom, playback );
+        const AudioEventDef&    event = *inoutRecord._pDesc;
+        optional<EventPlayback> playback{ std::in_place };
+        playback->_instanceIndex = *instanceIndex;
+        playback->_volumeDb      = inoutRandom.nextRange( event._volumeDbMin, event._volumeDbMax );
+        playback->_semitones     = inoutRandom.nextRange( event._pitchMin, event._pitchMax );
+        pickClips( inoutRecord, inoutRandom, *playback );
         return playback;
     }
 

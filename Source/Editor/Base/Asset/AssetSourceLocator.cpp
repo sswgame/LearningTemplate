@@ -29,8 +29,10 @@ namespace sw::editor
                 AssetMeta      meta;
                 if ( FileUtil::readOptionalTextFile( metaPath, text ) != ReadResult::Read || meta.parseXML( text, metaPath.str() ).has_value() == false )
                     return nullopt;
-                const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
-                return address.has_value() && address->isStoredExternally() ? address : nullopt;
+                optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
+                if ( address.has_value() == false || address->isStoredExternally() == false )
+                    address = nullopt;
+                return address;
             }
 
             /** @brief 원본의 바이트가 있는 파일입니다. 저장소 주소를 풀지 못한 까닭은 오류로 남기고, 없는 파일은 부르는 쪽이 알린다. */

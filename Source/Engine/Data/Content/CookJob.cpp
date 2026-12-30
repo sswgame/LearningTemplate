@@ -306,11 +306,11 @@ namespace sw
         if ( CookJobInternal::validateInputDiskPath( diskPath ) == false )
             return nullopt;
         // 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)이다.
-        CookInput input;
-        input._source      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( diskPath );
-        input._type        = input._source.empty() ? CookInputType::DiskFile : CookInputType::Asset;
-        input._source      = input._source.empty() ? diskPath.str() : input._source;
-        input._contentHash = contentHash;
+        optional<CookInput> input{ std::in_place };
+        input->_source      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( diskPath );
+        input->_type        = input->_source.empty() ? CookInputType::DiskFile : CookInputType::Asset;
+        input->_source      = input->_source.empty() ? diskPath.str() : input->_source;
+        input->_contentHash = contentHash;
         return input;
     }
 

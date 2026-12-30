@@ -45,7 +45,9 @@ namespace
         static string read( const PackManager& packs, string_view path )
         {
             string text;
-            return packs.readTextFile( path, text ) ? text : string{ "<missing>" };
+            if ( packs.readTextFile( path, text ) == false )
+                text = string{ "<missing>" };
+            return text;
         }
     };
     using Util = PackPatchBuilderTestUtil;

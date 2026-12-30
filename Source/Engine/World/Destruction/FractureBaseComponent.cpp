@@ -1087,11 +1087,11 @@ namespace sw
     {
         if ( pHit == nullptr || pHit->_bAnchored != SW_FALSE )
             return nullopt;
-        FractureGroupPose pose;
-        pose._groupID  = pHit->_groupID;
-        pose._position = origin.toAbsolute( pHit->_position );
-        pose._rotation = pHit->_rotation;
-        pose._volume   = pHit->_volume;
+        optional<FractureGroupPose> pose{ std::in_place };
+        pose->_groupID  = pHit->_groupID;
+        pose->_position = origin.toAbsolute( pHit->_position );
+        pose->_rotation = pHit->_rotation;
+        pose->_volume   = pHit->_volume;
         return pose;
     }
 
@@ -1287,7 +1287,9 @@ namespace sw
         {
             skinBinding._listInverseBind.push_back( float4x4::makeTranslation( -asset._graph._listNode[piece]._centroid ) );
         }
-        return mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) ) ? mesh : nullptr; // 지면 setSkin 이 까닭을 남겼다
+        if ( mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) ) == false )
+            mesh = nullptr;
+        return mesh;
     }
 
     shared_ptr<Mesh> FractureBaseComponent::RenderUnits::createBakedMesh( const FractureAsset& asset, FractureSurfaceSlot slot, vector_reference<const BoneTransform> listPose )

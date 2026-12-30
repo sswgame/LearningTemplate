@@ -305,20 +305,20 @@ namespace sw
             return nullopt;
         }
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _pendingEntry )];
-        Result                    result;
-        result._pointID                = _pendingPointID;
-        result._position               = _pendingPosition;
-        result._yaw                    = _pendingYaw;
-        result._policy                 = entry._type;
-        result._experiencePenaltyRatio = _rules._penaltyExperienceRatio;
-        result._durabilityPenaltyRatio = _rules._penaltyDurabilityRatio;
+        optional<Result>          result{ std::in_place };
+        result->_pointID                = _pendingPointID;
+        result->_position               = _pendingPosition;
+        result->_yaw                    = _pendingYaw;
+        result->_policy                 = entry._type;
+        result->_experiencePenaltyRatio = _rules._penaltyExperienceRatio;
+        result->_durabilityPenaltyRatio = _rules._penaltyDurabilityRatio;
         ++_listUseCount[static_cast<size_t>( _pendingEntry )];
         if ( context._pWallet != nullptr )
         {
             if ( entry._costAmount > 0 )
             {
                 context._pWallet->charge( entry._costCurrency, entry._costAmount );
-                result._costCharged = entry._costAmount;
+                result->_costCharged = entry._costAmount;
             }
             if ( _rules._penaltyCurrency.empty() == false )
             {
@@ -328,7 +328,7 @@ namespace sw
                 if ( penalty > 0 )
                 {
                     context._pWallet->charge( _rules._penaltyCurrency, penalty );
-                    result._currencyPenalty = penalty;
+                    result->_currencyPenalty = penalty;
                 }
             }
         }

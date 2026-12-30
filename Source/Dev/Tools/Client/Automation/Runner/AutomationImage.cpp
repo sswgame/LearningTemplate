@@ -100,10 +100,10 @@ namespace sw
         // 읽은 버퍼를 그대로 화소 칸으로 넘긴다 — 사진 하나(수 MB)를 두 벌 들지 않는다.
         bytes.erase( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( layout->_offset ) );
         bytes.resize( layout->_pixelBytes );
-        AutomationImage image;
-        image._width   = layout->_width;
-        image._height  = layout->_height;
-        image._listRGB = std::move( bytes );
+        expected<AutomationImage> image{ std::in_place };
+        image->_width   = layout->_width;
+        image->_height  = layout->_height;
+        image->_listRGB = std::move( bytes );
         return image;
     }
 
@@ -112,10 +112,10 @@ namespace sw
         const expected<AutomationImageInternal::PpmLayout> layout = AutomationImageInternal::readLayout( pData, size );
         if ( layout.has_value() == false )
             return unexpected( layout.error() );
-        AutomationImage image;
-        image._width  = layout->_width;
-        image._height = layout->_height;
-        image._listRGB.assign( pData + layout->_offset, pData + layout->_offset + layout->_pixelBytes );
+        expected<AutomationImage> image{ std::in_place };
+        image->_width  = layout->_width;
+        image->_height = layout->_height;
+        image->_listRGB.assign( pData + layout->_offset, pData + layout->_offset + layout->_pixelBytes );
         return image;
     }
 
@@ -182,14 +182,14 @@ namespace sw
             sizeBuilder.appendFormat( "%#x%#", image._width, image._height );
             return unexpected( Error{ Error::Type::InvalidArgument, "the region covers no pixel of the image", sizeBuilder.view() } );
         }
-        const uint32    sourceWidth  = x1 - x0;
-        const uint32    sourceHeight = y1 - y0;
-        const uint32    width        = MathUtil::min( sourceWidth, MathUtil::max( 1u, maxWidth ) );
-        const uint32    height       = MathUtil::max( 1u, static_cast<uint32>( static_cast<uint64>( sourceHeight ) * width / sourceWidth ) );
-        AutomationImage reduced;
-        reduced._width  = width;
-        reduced._height = height;
-        reduced._listRGB.assign( static_cast<size_t>( width ) * height * 3u, 0 );
+        const uint32              sourceWidth  = x1 - x0;
+        const uint32              sourceHeight = y1 - y0;
+        const uint32              width        = MathUtil::min( sourceWidth, MathUtil::max( 1u, maxWidth ) );
+        const uint32              height       = MathUtil::max( 1u, static_cast<uint32>( static_cast<uint64>( sourceHeight ) * width / sourceWidth ) );
+        expected<AutomationImage> reduced{ std::in_place };
+        reduced->_width  = width;
+        reduced->_height = height;
+        reduced->_listRGB.assign( static_cast<size_t>( width ) * height * 3u, 0 );
         for ( uint32 y = 0; y < height; ++y )
         {
             const uint32 sy0 = y0 + static_cast<uint32>( static_cast<uint64>( y ) * sourceHeight / height );
@@ -210,7 +210,7 @@ namespace sw
                     }
                 }
                 const uint64 count = static_cast<uint64>( sy1 - sy0 ) * ( sx1 - sx0 );
-                uint8*       pOut  = &reduced._listRGB[( static_cast<size_t>( y ) * width + x ) * 3u];
+                uint8*       pOut  = &reduced->_listRGB[( static_cast<size_t>( y ) * width + x ) * 3u];
                 for ( uint32 channel = 0; channel < 3; ++channel )
                 {
                     pOut[channel] = static_cast<uint8>( ( arrSum[channel] + count / 2 ) / count );
@@ -276,10 +276,10 @@ namespace sw
             }
             largestRegion = MathUtil::max( largestRegion, regionPixels );
         }
-        AutomationImageDifference difference;
-        difference._differingFraction       = pixelCount > 0 ? static_cast<float64>( differingCount ) / static_cast<float64>( pixelCount ) : 0.0;
-        difference._meanDistance            = pixelCount > 0 ? static_cast<float64>( distanceSum ) / ( static_cast<float64>( pixelCount ) * static_cast<float64>( kMaxColorDistance ) ) : 0.0;
-        difference._largestDeepRegionPixels = largestRegion;
+        expected<AutomationImageDifference> difference{ std::in_place };
+        difference->_differingFraction       = pixelCount > 0 ? static_cast<float64>( differingCount ) / static_cast<float64>( pixelCount ) : 0.0;
+        difference->_meanDistance            = pixelCount > 0 ? static_cast<float64>( distanceSum ) / ( static_cast<float64>( pixelCount ) * static_cast<float64>( kMaxColorDistance ) ) : 0.0;
+        difference->_largestDeepRegionPixels = largestRegion;
         return difference;
     }
 

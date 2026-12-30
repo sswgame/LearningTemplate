@@ -395,7 +395,7 @@ namespace sw
 
         template <typename U>
         static constexpr bool kIsValueArgument = std::is_constructible_v<T, U&&> && std::is_same_v<std::decay_t<U>, expected> == false &&
-                                                 internal::UnexpectedTraits<std::decay_t<U>>::value == false &&
+                                                 internal::UnexpectedTraits<std::decay_t<U>>::value == false && std::is_same_v<std::decay_t<U>, std::in_place_t> == false &&
                                                  std::is_same_v<std::decay_t<U>, nullopt_t> == false && internal::InvalidIndexTraits<std::decay_t<U>>::value == false;
 
     public:
@@ -434,6 +434,20 @@ namespace sw
             : Base{ SW_TRUE }
         {
             ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<U>( value ) );
+        }
+
+        /**
+         * @brief 인자로 값을 그 자리에 만듭니다(`std::optional` · `std::expected` 의 같은 생성자).
+         * @details 채워 돌려줄 값은 이것으로 만들고 `return 이름;` 으로 낸다. `T` 지역을 만들어 `return` 하면 감싸는 이동이 한 번 든다(형식이 달라 NRVO 가 되지 않는다).
+         */
+        template <typename... Args>
+        explicit expected( std::in_place_t, Args&&... args )
+            : Base{ SW_TRUE }
+        {
+            if constexpr ( std::is_constructible_v<T, Args&&...> )
+                ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<Args>( args )... );
+            else
+                ::new ( static_cast<void*>( &_storage._value ) ) T{ std::forward<Args>( args )... }; // 집합체는 C++17 에서 중괄호로만 만든다
         }
 
         /** @brief 무효 인덱스 표지를 값으로 넣지 못한다 — "없음" 은 `nullopt`(optional) · `unexpected`(expected) 다. -1 이 값으로 들어가 `_list[-1]` 로 죽던 결함을 컴파일에서 막는다. */

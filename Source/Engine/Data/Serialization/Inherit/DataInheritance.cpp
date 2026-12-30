@@ -777,9 +777,9 @@ namespace sw
         {
             if ( hashed_string::matchesWrittenName( typeName, row._pType ) == false )
                 continue;
-            DataInheritanceSchema schema{ typeName };
-            vector<string_view>   listStack;
-            DataInheritanceDeclaredBuilder::fill( row._pType, schema, listStack );
+            optional<DataInheritanceSchema> schema{ std::in_place, typeName };
+            vector<string_view>             listStack;
+            DataInheritanceDeclaredBuilder::fill( row._pType, *schema, listStack );
             return schema;
         }
         return {};

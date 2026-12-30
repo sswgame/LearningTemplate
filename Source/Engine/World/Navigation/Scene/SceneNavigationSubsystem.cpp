@@ -636,7 +636,9 @@ namespace sw
     {
         shared_ptr<NavMeshGeometry> pGeometry = make_shared<NavMeshGeometry>();
         outPendingMeshCount                   = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pSurface, _settings, arrival, *pGeometry );
-        return outPendingMeshCount == 0 ? pGeometry : nullptr;
+        if ( outPendingMeshCount != 0 )
+            pGeometry = nullptr;
+        return pGeometry;
     }
 
     shared_ptr<const vector<NavConvexVolume>> SceneNavigationSubsystem::collectObstacleVolumes() const

@@ -299,7 +299,11 @@ namespace sw::editor
     {
         string text;
         if ( isSourceListPath( path ) == false )
-            return _pInputMap->getDef().saveToString( text ) ? text : string{};
+        {
+            if ( _pInputMap->getDef().saveToString( text ) == false )
+                text.clear();
+            return text;
+        }
         // 묶음은 파일마다 몫을 이어 쓴다 — 파일마다 "에셋 id \n 바이트 수 \n 글". 저장(`saveSources`)과 같은 글이라 되돌린 뒤 저장도 같은 파일로 간다.
         for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getDef().getSourceCount(); ++sourceIndex )
         {

@@ -229,10 +229,10 @@ namespace sw
     {
         if ( table.writeFile( path ) == false )
             return unexpected( Error{ Error::Type::ExternalFailure, "could not write the CSV file", path.str() } );
-        File file{};
-        file._path     = string{ path.str() };
-        file._rowCount = static_cast<uint32>( table._listRow.size() );
-        SW_LOG_INFO_ID( "MemoryExport.SheetWritten", "memory export: %# rows=%# columns=%#", file._path, file._rowCount, table._listHeader.size() );
+        expected<File> file{ std::in_place };
+        file->_path     = string{ path.str() };
+        file->_rowCount = static_cast<uint32>( table._listRow.size() );
+        SW_LOG_INFO_ID( "MemoryExport.SheetWritten", "memory export: %# rows=%# columns=%#", file->_path, file->_rowCount, table._listHeader.size() );
         return file;
     }
 

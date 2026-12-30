@@ -70,8 +70,10 @@ namespace sw
             /** @brief 아이템 이름(현지화 키이거나 원문)과 둘 이상이면 개수입니다. */
             static string makeItemLabel( const ItemDef& item, int32 count )
             {
-                const string name = item._name.empty() ? string( item._id.c_str() ) : item._name;
-                return count > 1 ? SW_LOCALIZED_MESSAGE( "Inventory", "ItemCount" ).addKey( "item", name ).addInteger( "count", count ).str() : name;
+                string name = item._name.empty() ? string( item._id.c_str() ) : item._name;
+                if ( count > 1 )
+                    name = SW_LOCALIZED_MESSAGE( "Inventory", "ItemCount" ).addKey( "item", name ).addInteger( "count", count ).str();
+                return name;
             }
 
             /** @brief 수치 하나의 글(`Inventory.StatLine`)입니다. */

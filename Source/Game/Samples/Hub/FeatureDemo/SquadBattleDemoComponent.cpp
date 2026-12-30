@@ -218,16 +218,16 @@ namespace sw
     {
         if ( isStarted() == false )
             return nullopt;
-        SquadGuildRules rules;
-        rules._pSetup                 = &_setup;
-        rules._pWeapons               = _pWeapons.get();
-        rules._pProjectiles           = _pProjectiles.get();
-        rules._pElements              = _pElements.get();
-        rules._pProgressRules         = &_guildRules;
-        rules._allowanceID            = _guildAllowance;
-        rules._modifiers._bossHPScale = _guildBossScale;
-        rules._timeLimit              = _guildTimeLimit;
-        rules._seed                   = _seed;
+        optional<SquadGuildRules> rules{ std::in_place };
+        rules->_pSetup                 = &_setup;
+        rules->_pWeapons               = _pWeapons.get();
+        rules->_pProjectiles           = _pProjectiles.get();
+        rules->_pElements              = _pElements.get();
+        rules->_pProgressRules         = &_guildRules;
+        rules->_allowanceID            = _guildAllowance;
+        rules->_modifiers._bossHPScale = _guildBossScale;
+        rules->_timeLimit              = _guildTimeLimit;
+        rules->_seed                   = _seed;
         return rules;
     }
 

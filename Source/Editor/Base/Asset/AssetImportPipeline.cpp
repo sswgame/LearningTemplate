@@ -432,7 +432,9 @@ namespace sw::editor
                         return AssetPaths::toContentAssetID( _file._contentRoot, path.str() );
                     string     name;
                     const bool bNamed = PathUtil::tryMakePathUnderRoot( _file._importedPath.getParent().str(), path.str(), name ) && replaceStem( name, makeStem() );
-                    return bNamed ? name : string{};
+                    if ( bNamed == false )
+                        name.clear();
+                    return name;
                 }
 
                 /** @brief `makeName` 의 짝 — 이름 @p name 의 디스크 자리입니다. 그 종류의 이름 꼴이 아니면(줄기 자리가 없는 옛 항목 · 콘텐츠 도메인이 아닌 id) 빈 경로입니다. */

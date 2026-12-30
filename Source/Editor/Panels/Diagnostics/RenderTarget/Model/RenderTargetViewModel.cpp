@@ -362,12 +362,12 @@ namespace sw::editor
 
     optional<RenderTargetHistogramResult> RenderTargetViewModel::countHistogram( const HistogramInput& input, const StopToken& /*stopToken*/ )
     {
-        const RenderTargetReadback& snapshot = *input._pSnapshot;
-        RenderTargetHistogramResult result{};
-        result._viewParams = input._viewParams;
-        result._texture    = snapshot._texture;
-        result._mip        = snapshot._mip;
-        result._bBuilt     = result._histogram.rebuild( snapshot._bytes, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
+        const RenderTargetReadback&           snapshot = *input._pSnapshot;
+        optional<RenderTargetHistogramResult> result{ std::in_place };
+        result->_viewParams = input._viewParams;
+        result->_texture    = snapshot._texture;
+        result->_mip        = snapshot._mip;
+        result->_bBuilt     = result->_histogram.rebuild( snapshot._bytes, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
         return result;
     }
 

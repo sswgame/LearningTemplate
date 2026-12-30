@@ -59,9 +59,9 @@ namespace sw
         const int32 pickCount = round >> kApproachCount;
         const int32 nextMask  = ( usedMask | bit ) == kUsedMask ? 0 : ( usedMask | bit );
 
-        PersuasionPick result;
-        result._share = kApproachCount - ( approachIndex + pickCount ) % kApproachCount;
-        result._round = ( ( pickCount + 1 ) << kApproachCount ) | nextMask;
+        optional<PersuasionPick> result{ std::in_place };
+        result->_share = kApproachCount - ( approachIndex + pickCount ) % kApproachCount;
+        result->_round = ( ( pickCount + 1 ) << kApproachCount ) | nextMask;
         return result;
     }
 

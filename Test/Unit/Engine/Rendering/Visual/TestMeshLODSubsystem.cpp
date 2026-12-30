@@ -101,7 +101,9 @@ namespace
                 level._error     = arrError[levelIndex];
                 listLevel.push_back( std::move( level ) );
             }
-            return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
+            if ( mesh->setLODs( std::move( listLevel ) ) == false )
+                mesh = nullptr;
+            return mesh;
         }
 
         static float32 getRefineHysteresis() { return MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis; }

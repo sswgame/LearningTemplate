@@ -1992,8 +1992,8 @@ namespace sw
         }
 
         // 몫의 예산은 한도에서 팩 하나의 고정 크기를 뺀 것이다. 항목 크기는 팩 안 어림이다(섹터 패딩 · 색인 줄).
-        const uint64 budget = split._maxPackBytes > estimateFixedPackBytes() ? split._maxPackBytes - estimateFixedPackBytes() : 0;
-        vector<Part> listPart;
+        const uint64           budget = split._maxPackBytes > estimateFixedPackBytes() ? split._maxPackBytes - estimateFixedPackBytes() : 0;
+        expected<vector<Part>> listPart{ std::in_place };
         for ( size_t chunkIndex = 0; chunkIndex < listChunkPlaced.size(); ++chunkIndex )
         {
             vector<Placed>& listPlaced = listChunkPlaced[chunkIndex];
@@ -2011,13 +2011,13 @@ namespace sw
                     Part next;
                     next._chunk  = part._chunk;
                     next._number = part._number + 1;
-                    listPart.push_back( std::move( part ) );
+                    listPart->push_back( std::move( part ) );
                     part = std::move( next );
                 }
                 part._listPathHash.push_back( placed._pathHash );
                 part._packBytes += placed._sizeBytes;
             }
-            listPart.push_back( std::move( part ) );
+            listPart->push_back( std::move( part ) );
         }
         return listPart;
     }

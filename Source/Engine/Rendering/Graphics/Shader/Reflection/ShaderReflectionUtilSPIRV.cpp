@@ -736,22 +736,22 @@ namespace sw
         Internal::SPIRVModule module;
         Internal::parseModule( reinterpret_cast<const uint32*>( bytecode.data() ), wordCount, module );
 
-        ShaderReflectionData data{};
+        expected<ShaderReflectionData> data{ std::in_place };
         for ( const auto& [id, var] : module._mapVariable )
         {
             const auto bindingIt = module._mapBinding.find( id );
             if ( bindingIt == module._mapBinding.end() )
                 continue; // 푸시 상수 · 입출력 변수. 바인딩 자리가 없다
-            module.reflectBoundVariable( id, var, bindingIt->second, data );
+            module.reflectBoundVariable( id, var, bindingIt->second, *data );
         }
         if ( VectorUtil::contains( module._listExecutionModel, SPIRVExecutionModel::Vertex ) )
-            module.appendVertexInputs( data );
-        data._groupSize         = module._groupSize;
-        data._groupSharedBytes  = module.computeGroupSharedBytes();
-        data._pushConstantBytes = module.measurePushConstantBytes();
+            module.appendVertexInputs( *data );
+        data->_groupSize         = module._groupSize;
+        data->_groupSharedBytes  = module.computeGroupSharedBytes();
+        data->_pushConstantBytes = module.measurePushConstantBytes();
 
         SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResourcesVertexInputs", "ConstantBuffers: %# BoundResources: %# VertexInputs: %#",
-                         data._listConstantBuffer.size(), data._listResource.size(), data._listVertexInput.size() );
+                         data->_listConstantBuffer.size(), data->_listResource.size(), data->_listVertexInput.size() );
         return data;
     }
 

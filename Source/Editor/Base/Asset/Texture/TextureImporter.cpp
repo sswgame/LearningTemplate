@@ -1059,8 +1059,10 @@ namespace sw::editor
 
     string TextureImporter::resolveTextureAsset( string_view path )
     {
-        const string imported = string_view( PathUtil::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
-        return imported.empty() ? string( path ) : imported;
+        string imported = string_view( PathUtil::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
+        if ( imported.empty() )
+            imported = string( path );
+        return imported;
     }
 
     string TextureImporter::makeImportedTexturePath( string_view rawTexturePath )

@@ -64,7 +64,9 @@ namespace
             bool           bChanged = false;
             vector<string> listLoadTag;
             SW_EXPECT_TRUE( AssetComposer::tryResolveConditions( text, "test", AssetTagTiming::Load, makeLow(), outText, bChanged, listLoadTag ) );
-            return bChanged ? outText : string( text );
+            if ( bChanged == false )
+                outText = string( text );
+            return outText;
         }
     };
     using Util = XSaveConditionTestUtil;

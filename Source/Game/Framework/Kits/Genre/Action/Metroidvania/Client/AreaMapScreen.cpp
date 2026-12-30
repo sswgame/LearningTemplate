@@ -89,9 +89,9 @@ namespace sw
         const float2 extent{ boundsMax._x - boundsMin._x, boundsMax._y - boundsMin._y };
         if ( extent._x <= 0.0f || extent._y <= 0.0f )
             return nullopt;
-        AreaMapProjection projection;
-        projection._center = float2{ ( boundsMin._x + boundsMax._x ) * 0.5f, ( boundsMin._y + boundsMax._y ) * 0.5f };
-        projection._scale  = MathUtil::min( panelSize._x / extent._x, panelSize._y / extent._y );
+        optional<AreaMapProjection> projection{ std::in_place };
+        projection->_center = float2{ ( boundsMin._x + boundsMax._x ) * 0.5f, ( boundsMin._y + boundsMax._y ) * 0.5f };
+        projection->_scale  = MathUtil::min( panelSize._x / extent._x, panelSize._y / extent._y );
         return projection;
     }
 

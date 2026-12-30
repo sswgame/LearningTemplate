@@ -195,14 +195,14 @@ namespace sw
             SW_LOG_ERROR_ID( "ObjectSnapshot.StateNotSaved", "Undo snapshot of '%#' could not be saved: %#", pObject->getName().c_str(), state.error() );
             return unexpected( state.error() );
         }
-        ObjectSnapshot snapshot;
-        snapshot._xml                            = *state;
-        snapshot._identity                       = ObjectStateSerializer::captureIdentity( pObject );
-        snapshot._prefabSourceHash               = editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+        expected<ObjectSnapshot> snapshot{ std::in_place };
+        snapshot->_xml                           = *state;
+        snapshot->_identity                      = ObjectStateSerializer::captureIdentity( pObject );
+        snapshot->_prefabSourceHash              = editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
         const Scene*                     pScene  = editor::EditorSceneUtil::findSceneOf( pObject->getMutableManager() );
         const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( pObject->getObjectID() ) : nullptr;
         if ( pPlaced != nullptr )
-            snapshot._prefabOverrideXML = pPlaced->_loadedOverrideXML;
+            snapshot->_prefabOverrideXML = pPlaced->_loadedOverrideXML;
         return snapshot;
     }
 

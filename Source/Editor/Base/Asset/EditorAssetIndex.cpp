@@ -795,8 +795,8 @@ namespace sw::editor
 
     optional<vector<EditorAssetIndexChange>> EditorAssetIndexChangeInput::read( const EditorAssetIndexChangeInput& input, const StopToken& /*stopToken*/ )
     {
-        vector<EditorAssetIndexChange> listChange;
-        EditorAssetIndex::readChanges( input._contentRoot, input._listRequest, listChange );
+        optional<vector<EditorAssetIndexChange>> listChange{ std::in_place };
+        EditorAssetIndex::readChanges( input._contentRoot, input._listRequest, *listChange );
         return listChange;
     }
 

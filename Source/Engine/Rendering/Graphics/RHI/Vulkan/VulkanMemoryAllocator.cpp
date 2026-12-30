@@ -324,8 +324,8 @@ namespace sw
         vmaCalculateStatistics( _allocator, &statistics );
         VmaBudget arrBudget[VK_MAX_MEMORY_HEAPS]{};
         vmaGetHeapBudgets( _allocator, arrBudget );
-        vector<RHIMemoryHeapStats> listHeap;
-        listHeap.reserve( pProperties->memoryHeapCount );
+        optional<vector<RHIMemoryHeapStats>> listHeap{ std::in_place };
+        listHeap->reserve( pProperties->memoryHeapCount );
         for ( uint32 heapIndex = 0; heapIndex < pProperties->memoryHeapCount; ++heapIndex )
         {
             const VmaDetailedStatistics& detail = statistics.memoryHeap[heapIndex];
@@ -337,7 +337,7 @@ namespace sw
             heap._budgetBytes           = _bMemoryBudget != SW_FALSE ? arrBudget[heapIndex].budget : 0;
             heap._heapIndex             = heapIndex;
             heap._bDeviceLocal          = ( pProperties->memoryHeaps[heapIndex].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT ) != 0 ? SW_TRUE : SW_FALSE;
-            listHeap.push_back( heap );
+            listHeap->push_back( heap );
         }
         return listHeap;
     }

@@ -310,7 +310,9 @@ namespace sw
 
     optional<DiskPath> ShaderSourceResolver::findDomainShadersFolder( string_view domain ) const
     {
-        const optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
-        return folder.has_value() && FileUtil::isFolder( *folder ) ? folder : nullopt;
+        optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
+        if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
+            folder = nullopt;
+        return folder;
     }
 } // namespace sw

@@ -124,7 +124,9 @@ namespace
         static string read( string_view assetID )
         {
             string text;
-            return AssetIO::readTextAsset( AssetID{ string{ assetID } }, text ) ? text : string{ "<missing>" };
+            if ( AssetIO::readTextAsset( AssetID{ string{ assetID } }, text ) == false )
+                text = string{ "<missing>" };
+            return text;
         }
 
         static ModSessionRequest makeRequest( const AbsolutePath& root, vector<string> listID )

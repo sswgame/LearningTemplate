@@ -63,12 +63,12 @@ namespace sw
                                      entry._update._netObjectID, entry._typeID );
                     return nullopt;
                 }
-                MMONetObject netObject{ *typeID };
-                netObject._netObjectID = entry._update._netObjectID;
-                netObject._position    = AbsolutePosition{ entry._update._position };
-                netObject._staticID    = entry._staticID;
-                netObject._listState   = entry._update._listState;
-                return std::move( netObject );
+                optional<MMONetObject> netObject{ std::in_place, *typeID };
+                netObject->_netObjectID = entry._update._netObjectID;
+                netObject->_position    = AbsolutePosition{ entry._update._position };
+                netObject->_staticID    = entry._staticID;
+                netObject->_listState   = entry._update._listState;
+                return netObject;
             }
         };
     } // namespace

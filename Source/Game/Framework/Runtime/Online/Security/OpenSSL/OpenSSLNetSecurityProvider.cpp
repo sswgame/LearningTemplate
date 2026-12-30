@@ -61,7 +61,9 @@ namespace sw
                     ERR_error_string_n( ERR_get_error(), arrBuffer, sizeof( arrBuffer ) );
                     text = arrBuffer;
                 }
-                return text.empty() ? string( "unknown OpenSSL error" ) : text;
+                if ( text.empty() )
+                    text = string( "unknown OpenSSL error" );
+                return text;
             }
 
             static int32 toOpenSSLVersion( TLSVersion version ) { return version == TLSVersion::TLS12 ? TLS1_2_VERSION : TLS1_3_VERSION; }

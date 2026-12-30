@@ -127,11 +127,11 @@ namespace sw
         const optional<float32> fraction = findCrossingLocal( _boundary, _halfExtents, toLocal.rotateVector( from - position ), toLocal.rotateVector( apparent - position ) );
         if ( fraction.has_value() == false )
             return nullopt;
-        Path path{};
-        path._apparentPosition = apparent;
-        path._entryPoint       = float3::lerp( from, apparent, *fraction );
-        path._exitPoint        = link->transformPoint( path._entryPoint );
-        path._length           = length;
+        optional<Path> path{ std::in_place };
+        path->_apparentPosition = apparent;
+        path->_entryPoint       = float3::lerp( from, apparent, *fraction );
+        path->_exitPoint        = link->transformPoint( path->_entryPoint );
+        path->_length           = length;
         return path;
     }
 

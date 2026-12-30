@@ -145,7 +145,9 @@ namespace sw
             joined.pop_back();
         }
         const size_t floorLength = joined.size(); // `..` 는 이 길이 밑으로 내려가지 못한다(상위 탈출)
-        return appendCollapsedSegments( joined, floorLength, relative ) ? joined : string{};
+        if ( appendCollapsedSegments( joined, floorLength, relative ) == false )
+            joined.clear();
+        return joined;
     }
 
     bool DiskPath::isSamePath( const DiskPath& other ) const noexcept

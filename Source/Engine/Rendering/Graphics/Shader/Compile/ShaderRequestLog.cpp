@@ -106,12 +106,12 @@ namespace sw
         const bool                  bKnownTarget = format.has_value() && stage.has_value();
         if ( bKnownTarget == false || listColumn[2].empty() )
             return unexpected( Error{ Error::Type::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
-        ShaderCompileDesc desc{};
-        desc._targetFormat = *format;
-        desc._stage        = *stage;
-        desc._source       = ShaderSourceID{ listColumn[2] };
-        desc._entryPoint   = string( listColumn[3] );
-        ShaderMacroDefine::appendParsed( listColumn, desc._listDefine, Internal::kFixedFieldCount );
+        expected<ShaderCompileDesc> desc{ std::in_place };
+        desc->_targetFormat = *format;
+        desc->_stage        = *stage;
+        desc->_source       = ShaderSourceID{ listColumn[2] };
+        desc->_entryPoint   = string( listColumn[3] );
+        ShaderMacroDefine::appendParsed( listColumn, desc->_listDefine, Internal::kFixedFieldCount );
         return desc;
     }
 

@@ -832,7 +832,7 @@ namespace sw
         _allocator->CalculateStatistics( &statistics );
         D3D12MA::Budget arrBudget[2]{}; // MemorySegmentGroup 과 같은 차례(0 로컬 · 1 비로컬)
         _allocator->GetBudget( &arrBudget[0], &arrBudget[1] );
-        vector<RHIMemoryHeapStats> listHeap;
+        optional<vector<RHIMemoryHeapStats>> listHeap{ std::in_place };
         for ( uint32 groupIndex = 0; groupIndex < SW_COUNT_OF( arrBudget ); ++groupIndex )
         {
             const D3D12MA::DetailedStatistics& detail = statistics.MemorySegmentGroup[groupIndex];
@@ -844,7 +844,7 @@ namespace sw
             heap._bBudgetKnown          = SW_TRUE;
             heap._heapIndex             = groupIndex;
             heap._bDeviceLocal          = groupIndex == 0 ? SW_TRUE : SW_FALSE;
-            listHeap.push_back( heap );
+            listHeap->push_back( heap );
         }
         return listHeap;
     }

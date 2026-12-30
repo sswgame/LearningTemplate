@@ -160,17 +160,17 @@ namespace sw::editor
          */
         static optional<EditorReflectionProbeFilterResult> filter( const EditorReflectionProbeFilterInput& input, const StopToken& /*stopToken*/ )
         {
-            EditorReflectionProbeFilterResult result;
-            result._assetPath         = input._assetPath;
-            result._objectID          = input._objectID;
-            const expected<void> made = input._pFaceSet->makeProbeData( result._data );
-            result._bSucceeded        = made.has_value();
+            optional<EditorReflectionProbeFilterResult> result{ std::in_place };
+            result->_assetPath        = input._assetPath;
+            result->_objectID         = input._objectID;
+            const expected<void> made = input._pFaceSet->makeProbeData( result->_data );
+            result->_bSucceeded       = made.has_value();
             if ( made.has_value() == false )
-                result._error = StringUtil::toString( made.error() );
-            if ( result._bSucceeded && result._data._listTexel.empty() )
+                result->_error = StringUtil::toString( made.error() );
+            if ( result->_bSucceeded && result->_data._listTexel.empty() )
             {
-                result._bSucceeded = false;
-                result._error      = "the baker produced no reflection data";
+                result->_bSucceeded = false;
+                result->_error      = "the baker produced no reflection data";
             }
             return result;
         }

@@ -165,9 +165,9 @@ namespace sw
                 tileY += stepY;
             if ( getTile( tileX, tileY ) != PlatformTile::Solid )
                 continue;
-            Hit hit;
-            hit._position = from + segment * MathUtil::saturate( bCrossesX ? ratioX : ratioY );
-            hit._normal   = bCrossesX ? float2{ static_cast<float32>( -stepX ), 0.0f } : float2{ 0.0f, static_cast<float32>( -stepY ) };
+            optional<Hit> hit{ std::in_place };
+            hit->_position = from + segment * MathUtil::saturate( bCrossesX ? ratioX : ratioY );
+            hit->_normal   = bCrossesX ? float2{ static_cast<float32>( -stepX ), 0.0f } : float2{ 0.0f, static_cast<float32>( -stepY ) };
             return hit;
         }
         return nullopt;

@@ -425,7 +425,9 @@ namespace sw
     {
         shared_ptr<Mesh> loaded = createForAsset( sourceAsset, cpuAccess );
         // 구간 · LOD 가 정점과 맞지 않으면 파일이 깨진 것이다. 구간 · LOD 없는 메시로 두지 않고 읽기 실패로 알린다.
-        return loaded->replaceContent( std::move( data ) ) ? loaded : nullptr;
+        if ( loaded->replaceContent( std::move( data ) ) == false )
+            loaded = nullptr;
+        return loaded;
     }
 
     bool Mesh::replaceContent( MeshAssetData&& data )
@@ -665,10 +667,10 @@ namespace sw
     {
         if ( target.getBoneCount() != getBoneCount() )
             return unexpected( Error{ Error::Type::InvalidArgument, "the bind poses have different bone counts - rebinding needs one matrix per bone of both" } );
-        vector<float4x4> listRebind( _listInverseBind.size() );
+        expected<vector<float4x4>> listRebind{ std::in_place, _listInverseBind.size() };
         for ( size_t boneIndex = 0; boneIndex < _listInverseBind.size(); ++boneIndex )
         {
-            listRebind[boneIndex] = _listInverseBind[boneIndex] * target._listInverseBind[boneIndex].inverse();
+            ( *listRebind )[boneIndex] = _listInverseBind[boneIndex] * target._listInverseBind[boneIndex].inverse();
         }
         return listRebind;
     }

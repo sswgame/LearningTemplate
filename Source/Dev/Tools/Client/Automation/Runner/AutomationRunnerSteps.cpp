@@ -745,7 +745,9 @@ namespace sw
         static string readEndReason( const AutomationStep& step, string_view stepText )
         {
             string reason = step.readValidatedProperties<AutomationEndStepParams>()._reason;
-            return reason.empty() ? string( stepText ) : reason;
+            if ( reason.empty() )
+                reason = string( stepText );
+            return reason;
         }
 
         static bool runFail( IAutomationStepContext& context, const AutomationStep& step )

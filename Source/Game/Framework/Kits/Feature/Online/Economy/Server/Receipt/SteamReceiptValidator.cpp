@@ -246,10 +246,10 @@ namespace sw
         StringUtil::wipeSecret( url ); // 출판사 키를 실은 글이다
         if ( sameOrigin.has_value() == false )
             return unexpected( sameOrigin.error() );
-        HTTPClientRequest request;
-        request._url     = std::move( *sameOrigin );
-        request._timeout = _settings._requestTimeout;
-        request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
+        expected<HTTPClientRequest> request{ std::in_place };
+        request->_url     = std::move( *sameOrigin );
+        request->_timeout = _settings._requestTimeout;
+        request->_listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         return request;
     }
 

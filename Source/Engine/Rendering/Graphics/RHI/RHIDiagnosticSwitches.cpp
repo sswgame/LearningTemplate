@@ -47,10 +47,10 @@ namespace sw
             if ( pResult->has_value() == false )
                 return unexpected( pResult->error() );
         }
-        RHIDiagnosticSwitches switches{};
-        switches._bValidationLayer = build != RHIDiagnosticBuild::Shipping && *validation;
-        switches._bDRED            = *dred;
-        switches._bGPUBreadcrumbs  = *breadcrumbs;
+        expected<RHIDiagnosticSwitches> switches{ std::in_place };
+        switches->_bValidationLayer = build != RHIDiagnosticBuild::Shipping && *validation;
+        switches->_bDRED            = *dred;
+        switches->_bGPUBreadcrumbs  = *breadcrumbs;
         return switches;
     }
 } // namespace sw

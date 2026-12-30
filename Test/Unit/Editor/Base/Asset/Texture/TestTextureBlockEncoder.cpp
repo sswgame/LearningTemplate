@@ -75,7 +75,9 @@ namespace
             const astcenc_swizzle swizzle{ ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
             const astcenc_error   status = astcenc_decompress_image( pContext, listBlock.data(), listBlock.size(), &image, &swizzle, 0 );
             astcenc_context_free( pContext );
-            return status == ASTCENC_SUCCESS ? listPixel : vector<uint8>{};
+            if ( status != ASTCENC_SUCCESS )
+                listPixel.clear();
+            return listPixel;
         }
 
         /** @brief etcpak 으로 ETC2 RGBA8 · EAC R11 · RG11 블록을 RGBA8 로 풉니다(크기는 4 의 배수). */

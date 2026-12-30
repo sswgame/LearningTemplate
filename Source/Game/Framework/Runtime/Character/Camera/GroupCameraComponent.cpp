@@ -38,10 +38,10 @@ namespace sw
             low  = float3{ MathUtil::min( low._x, position._x ), MathUtil::min( low._y, position._y ), MathUtil::min( low._z, position._z ) };
             high = float3{ MathUtil::max( high._x, position._x ), MathUtil::max( high._y, position._y ), MathUtil::max( high._z, position._z ) };
         }
-        const float32 extent = MathUtil::max( high._x - low._x, high._z - low._z ) * 0.5f;
-        GroupFraming  framing;
-        framing._focus = ( low + high ) * 0.5f;
-        framing._zoom  = MathUtil::clamp( 1.0f + MathUtil::max( 0.0f, extent - freeExtent ) * zoomPerMeter, 1.0f, maxZoom );
+        const float32          extent = MathUtil::max( high._x - low._x, high._z - low._z ) * 0.5f;
+        optional<GroupFraming> framing{ std::in_place };
+        framing->_focus = ( low + high ) * 0.5f;
+        framing->_zoom  = MathUtil::clamp( 1.0f + MathUtil::max( 0.0f, extent - freeExtent ) * zoomPerMeter, 1.0f, maxZoom );
         return framing;
     }
 

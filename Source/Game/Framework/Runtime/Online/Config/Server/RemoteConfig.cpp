@@ -154,8 +154,8 @@ namespace sw
             return value._text;
         if ( value._type != RemoteConfigValueType::Integer )
             return nullopt;
-        string text;
-        StringUtil::appendNumber( text, value._integer );
+        optional<string> text{ std::in_place };
+        StringUtil::appendNumber( *text, value._integer );
         return text;
     }
 

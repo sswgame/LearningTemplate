@@ -230,15 +230,15 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "MeshModifier.NestingTooDeep", "묶음 모디파이어가 %# 단계보다 깊다 - 제 파일을 가리키는 워프일 수 있어 하위 스택을 걸지 않는다", childDepth );
             return nullopt;
         }
-        MeshModifierEvaluation child{};
-        child._meshToWorld  = _modifierToWorld;
-        child._pInputs      = getInputs();
-        child._time         = getTime();
-        child._pTaskManager = getTaskManager();
-        child._groupDepth   = childDepth;
+        optional<MeshModifierEvaluation> child{ std::in_place };
+        child->_meshToWorld  = _modifierToWorld;
+        child->_pInputs      = getInputs();
+        child->_time         = getTime();
+        child->_pTaskManager = getTaskManager();
+        child->_groupDepth   = childDepth;
         // GPU 프로그램이 하위 모디파이어마다 입력 상자 · 가중치를 받도록 같은 수집 목록을 잇는다(묶음 자신의 것이 먼저 들어가 있다)
-        child._pListInputBounds = _pEvaluation != nullptr ? _pEvaluation->_pListInputBounds : nullptr;
-        child._pListInputWeight = _pEvaluation != nullptr ? _pEvaluation->_pListInputWeight : nullptr;
+        child->_pListInputBounds = _pEvaluation != nullptr ? _pEvaluation->_pListInputBounds : nullptr;
+        child->_pListInputWeight = _pEvaluation != nullptr ? _pEvaluation->_pListInputWeight : nullptr;
         return child;
     }
 

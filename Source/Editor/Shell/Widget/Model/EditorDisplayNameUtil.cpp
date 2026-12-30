@@ -111,7 +111,9 @@ namespace sw::editor
             bWordStart = false;
         }
         Internal::upperIfAcronym( result, wordStart );
-        return result.empty() ? string( name ) : result;
+        if ( result.empty() )
+            result = string( name );
+        return result;
     }
 
     string EditorDisplayNameUtil::chooseLabel( string_view displayName, string_view name )

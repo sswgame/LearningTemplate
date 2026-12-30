@@ -58,7 +58,9 @@ namespace
             vector<string> listLoadTag;
             if ( AssetComposer::tryResolveConditions( text, "test", timing, tags, outText, bChanged, listLoadTag ) == false )
                 return {};
-            return bChanged ? outText : string{ text };
+            if ( bChanged == false )
+                outText = string{ text };
+            return outText;
         }
 
         /** @brief 루트 속성 @p pName 의 값입니다(없으면 빈 글). */

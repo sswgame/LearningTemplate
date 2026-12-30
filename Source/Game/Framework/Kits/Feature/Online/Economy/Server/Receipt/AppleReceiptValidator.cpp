@@ -167,11 +167,11 @@ namespace sw
         const HTTPHeader* pAuthorization = makeAuthorization( now );
         if ( pAuthorization == nullptr )
             return unexpected( Error{ Error::Type::ExternalFailure, "the App Store Server API token could not be signed" } ); // 틀이 보내지 않고 다시 시도로 끝낸다
-        HTTPClientRequest request;
-        request._url     = std::move( *url );
-        request._timeout = _settings._requestTimeout;
-        request._listHeader.push_back( *pAuthorization );
-        request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
+        expected<HTTPClientRequest> request{ std::in_place };
+        request->_url     = std::move( *url );
+        request->_timeout = _settings._requestTimeout;
+        request->_listHeader.push_back( *pAuthorization );
+        request->_listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( bRefundPage == false )
             return request;
         string     body;
@@ -184,9 +184,9 @@ namespace sw
         writer.key( "notificationType" );
         writer.valueString( "REFUND" );
         writer.endObject();
-        request._method = HTTPMethod::Post;
-        request._bodyBytes.append( body );
-        request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
+        request->_method = HTTPMethod::Post;
+        request->_bodyBytes.append( body );
+        request->_listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         return request;
     }
 

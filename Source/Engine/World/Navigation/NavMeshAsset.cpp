@@ -75,8 +75,10 @@ namespace sw
     string NavMeshAsset::makeCookedPath( string_view scenePath )
     {
         // 저작본 · 쿠킹본만 받는다. 맨 `.scene` 은 파일이 없는 별칭이다.
-        const string path = SceneDocument::kAssetType.makeCompanionPath( scenePath, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked }, kExtension );
-        return path.empty() ? path : StringUtil::toLower( path.c_str() );
+        string path = SceneDocument::kAssetType.makeCompanionPath( scenePath, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked }, kExtension );
+        if ( path.empty() == false )
+            path = StringUtil::toLower( path.c_str() );
+        return path;
     }
 
     bool NavMeshAsset::writeBytes( vector<uint8>& outBytes ) const

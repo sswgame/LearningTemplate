@@ -117,7 +117,9 @@ namespace sw
                 shared_ptr<Mesh> level = Mesh::create( MeshCPUAccess::Keep );
                 if ( level->setGeometryWithTangents( std::move( listLevelVertex ), std::move( listLevelIndex ) ) == false )
                     return nullptr;
-                return level->setSkin( std::move( listLevelSkin ), mesh.getSkinBinding() ) ? level : nullptr;
+                if ( level->setSkin( std::move( listLevelSkin ), mesh.getSkinBinding() ) == false )
+                    level = nullptr;
+                return level;
             }
 
             /**

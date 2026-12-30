@@ -198,8 +198,10 @@ namespace sw
                 const string_view developmentPrefix = getTypeRow( ContentRootType::Development )._prefix;
                 if ( pType->_type == ContentRootType::Source && tryStripFolder( rest, developmentPrefix ) )
                     domain = PathUtil::joinPath( developmentPrefix, domain );
-                const string id = pType->_prefix.empty() ? domain : PathUtil::joinPath( pType->_prefix, domain );
-                return rest.empty() ? id : PathUtil::normalizeSeparators( PathUtil::joinPath( id, rest ) );
+                string id = pType->_prefix.empty() ? domain : PathUtil::joinPath( pType->_prefix, domain );
+                if ( rest.empty() == false )
+                    id = PathUtil::normalizeSeparators( PathUtil::joinPath( id, rest ) );
+                return id;
             }
 
             /** @brief 콘텐츠 뿌리 @p contentRoot 의 디스크에 있는 DLC 이름입니다(이름 차례 — `FileUtil::collectFolders` 의 차례). */
@@ -223,7 +225,9 @@ namespace sw
                 if ( root.empty() || domainName.empty() )
                     return {};
                 AbsolutePath domainDir = AssetPaths::joinContentPath( root, domainName );
-                return FileUtil::isFolder( domainDir ) ? domainDir : AbsolutePath{};
+                if ( FileUtil::isFolder( domainDir ) == false )
+                    domainDir = AbsolutePath{};
+                return domainDir;
             }
 
             /** @brief @p root 와 우선순위 @p listPriority 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). 도메인을 이름으로 풀고 `dlc` · `dev/dlc` 는 디스크의 DLC 전부로 펼친다. */
@@ -298,7 +302,9 @@ namespace sw
                     return {};
                 // 빈 키는 도메인 루트 자신이다(`game` 처럼 도메인 폴더를 가리키는 id — `mapGlobalIDToRoot` 가 빈 키로 돌려준다).
                 AbsolutePath absolutePath = root.join( relFile );
-                return FileUtil::exists( absolutePath ) ? absolutePath : AbsolutePath{};
+                if ( FileUtil::exists( absolutePath ) == false )
+                    absolutePath = AbsolutePath{};
+                return absolutePath;
             }
 
             /**
@@ -721,8 +727,10 @@ namespace sw
             const string assetID = AssetPaths::toContentAssetID( table._contentRootFolderPath, root.join( key ).str() );
             if ( assetID.empty() || AssetPaths::isScratchAssetID( assetID ) )
                 return {};
-            const AbsolutePath cooked = table._cookedOverlayFolder.join( assetID );
-            return FileUtil::exists( cooked ) && FileUtil::isFolder( cooked ) == false ? cooked : AbsolutePath{};
+            AbsolutePath cooked = table._cookedOverlayFolder.join( assetID );
+            if ( FileUtil::exists( cooked ) == false || FileUtil::isFolder( cooked ) )
+                cooked = AbsolutePath{};
+            return cooked;
         }
 
         /**

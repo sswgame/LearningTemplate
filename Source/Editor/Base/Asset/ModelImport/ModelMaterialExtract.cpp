@@ -99,21 +99,21 @@ namespace sw::editor
         vector<AbsolutePath> listSlotPath;
         if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", listSlotPath, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ Error::Type::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
-        vector<ModelMaterialSlot> listSlot;
+        expected<vector<ModelMaterialSlot>> listSlot{ std::in_place };
         for ( const AbsolutePath& slotPath : listSlotPath )
         {
             const string              slot{ PathUtil::removeExtension( PathUtil::getFileNamePart( slotPath.str() ) ) };
             const AssetMaterialRemap* pRemap = Internal::findRemap( meta, slot );
             if ( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( slotPath, AssetPaths::toContentAssetID( *contentRoot, slotPath.str() ) ) )
                 continue; // 사람이 둔 머티리얼이다
-            listSlot.push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
+            listSlot->push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
         }
         // 모델에서 사라진 슬롯의 리맵도 보인다 — 남은 줄을 지울 수 있게.
         for ( const AssetMaterialRemap& remap : meta._listMaterialRemap )
         {
-            (void)VectorUtil::addUniqueBy<&ModelMaterialSlot::_slot>( listSlot, ModelMaterialSlot{ remap._slot, remap._material } );
+            (void)VectorUtil::addUniqueBy<&ModelMaterialSlot::_slot>( *listSlot, ModelMaterialSlot{ remap._slot, remap._material } );
         }
-        VectorUtil::sort( listSlot, []( const ModelMaterialSlot& left, const ModelMaterialSlot& right )
+        VectorUtil::sort( *listSlot, []( const ModelMaterialSlot& left, const ModelMaterialSlot& right )
         { return left._slot < right._slot; } );
         return listSlot;
     }

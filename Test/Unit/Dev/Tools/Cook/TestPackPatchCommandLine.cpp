@@ -47,7 +47,9 @@ namespace
         static string read( const PackManager& packs, string_view path )
         {
             string text;
-            return packs.readTextFile( path, text ) ? text : string{ "<missing>" };
+            if ( packs.readTextFile( path, text ) == false )
+                text = string{ "<missing>" };
+            return text;
         }
 
         /** @brief 팩 폴더 @p folder 를 훑어 새 관리자에 마운트합니다. @p pTrust 가 있으면 서명 채널입니다. */

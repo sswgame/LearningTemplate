@@ -104,8 +104,8 @@ namespace sw
                     replay.stopPlayback();
                     return DevCommandFailure::makeFormat( "replay: %# did not reach tick %# (it diverged from its own record or the scene went away - see the log)", pLabel, tick );
                 }
-                vector<GameObjectHash> listObject;
-                ControlSystem::collectStateObjects( *pManager, listObject );
+                expected<vector<GameObjectHash>, DevCommandFailure> listObject{ std::in_place };
+                ControlSystem::collectStateObjects( *pManager, *listObject );
                 replay.stopPlayback();
                 return listObject;
             }

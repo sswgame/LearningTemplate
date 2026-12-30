@@ -717,7 +717,9 @@ namespace sw::editor
             {
                 string filter;
                 editor::EditorSubsystem::getSubsystem<CommandLine>().overrideIfGiven( DevToolsArguments::kTestFilter, filter );
-                return filter.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._filter : filter;
+                if ( filter.empty() )
+                    filter = step.readValidatedProperties<EditorSelfTestParams>()._filter;
+                return filter;
             }
 
             /**

@@ -659,14 +659,14 @@ namespace sw
         if ( pInput == nullptr || bTimeStopped )
             return nullopt;
         // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).
-        Input input;
+        optional<Input> input{ std::in_place };
         for ( uint32 userIndex = 0; userIndex < pInput->getUsers().getCount(); ++userIndex )
         {
             const InputMap* const pInputMap = pInput->getUsers().findMap( userIndex );
             if ( pInputMap == nullptr )
                 continue;
-            input._bSkip        = input._bSkip || pInputMap->wasActionTriggered( hashed_string( CutsceneInputActions::kSkip ) );
-            input._bFastForward = input._bFastForward || pInputMap->isActionDown( hashed_string( CutsceneInputActions::kFastForward ) );
+            input->_bSkip        = input->_bSkip || pInputMap->wasActionTriggered( hashed_string( CutsceneInputActions::kSkip ) );
+            input->_bFastForward = input->_bFastForward || pInputMap->isActionDown( hashed_string( CutsceneInputActions::kFastForward ) );
         }
         return input;
     }

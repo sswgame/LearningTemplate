@@ -183,16 +183,16 @@ namespace sw::editor
                     pScene = component.getOwner().getPrimarySceneComponent();
                 if ( pScene == nullptr )
                     return nullopt;
-                const float4x4     world = pScene->getWorldMatrix();
-                const float3       axisX = float3::transformVector( float3::UnitX, world );
-                const float3       axisY = float3::transformVector( float3::UnitY, world );
-                const float3       axisZ = float3::transformVector( float3::UnitZ, world );
-                PropertyShapeFrame frame{};
-                frame._origin = pScene->getWorldPosition();
-                frame._axisX  = axisX.normalizedOr( float3::UnitX, MathUtil::kEpsilon );
-                frame._axisY  = axisY.normalizedOr( float3::UnitY, MathUtil::kEpsilon );
-                frame._axisZ  = axisZ.normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
-                frame._scale  = world.getAxisLengths(); // 그리기 · 손잡이 전용이라 축 길이 근사로 충분하다
+                const float4x4               world = pScene->getWorldMatrix();
+                const float3                 axisX = float3::transformVector( float3::UnitX, world );
+                const float3                 axisY = float3::transformVector( float3::UnitY, world );
+                const float3                 axisZ = float3::transformVector( float3::UnitZ, world );
+                optional<PropertyShapeFrame> frame{ std::in_place };
+                frame->_origin = pScene->getWorldPosition();
+                frame->_axisX  = axisX.normalizedOr( float3::UnitX, MathUtil::kEpsilon );
+                frame->_axisY  = axisY.normalizedOr( float3::UnitY, MathUtil::kEpsilon );
+                frame->_axisZ  = axisZ.normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
+                frame->_scale  = world.getAxisLengths(); // 그리기 · 손잡이 전용이라 축 길이 근사로 충분하다
                 return frame;
             }
 

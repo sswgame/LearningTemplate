@@ -106,7 +106,9 @@ namespace sw::editor
     string GimmickEditSession::getOwnerName() const
     {
         string name;
-        return tryGetObjectName( _ownerHandle, name ) ? name : string{};
+        if ( tryGetObjectName( _ownerHandle, name ) == false )
+            name.clear();
+        return name;
     }
 
     bool GimmickEditSession::tryGetObjectName( const GameObjectHandle& handle, string& outName ) const

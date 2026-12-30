@@ -161,12 +161,12 @@ namespace sw
             return nullopt;
         DeterministicRandom32 ladder     = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kLadderSalt, static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ) );
         const int32           ladderRock = ladder.nextInt( 0, catalog.getMine()._rocksPerFloor - 1 );
-        RockHit               hit;
-        hit._ore = *ore;
+        optional<RockHit>     hit{ std::in_place };
+        hit->_ore = *ore;
         if ( _rocksBroken == ladderRock )
         {
-            _bLadderFound     = true;
-            hit._bLadderFound = true;
+            _bLadderFound      = true;
+            hit->_bLadderFound = true;
         }
         ++_rocksBroken;
         return hit;

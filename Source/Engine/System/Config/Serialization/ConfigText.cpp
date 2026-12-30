@@ -80,8 +80,8 @@ namespace sw
         const bool   bParsed = fileDocument.parse( fileJSON ) && leftDocument.parse( leftJSON ) && rightDocument.parse( rightJSON );
         if ( bParsed == false )
             return nullopt;
-        vector<string> listKey;
-        collectEqualMembers( fileDocument.getRoot(), leftDocument.getRoot(), rightDocument.getRoot(), string(), listKey );
+        optional<vector<string>> listKey{ std::in_place };
+        collectEqualMembers( fileDocument.getRoot(), leftDocument.getRoot(), rightDocument.getRoot(), string(), *listKey );
         return listKey;
     }
 } // namespace sw

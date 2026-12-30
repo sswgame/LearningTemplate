@@ -404,9 +404,9 @@ namespace sw
                 if ( request.canCreatePipeline( format ) == false )
                     return nullopt;
                 const ShaderSourceID source{ request._shaderPath };
-                BinarySlot           slot;
-                slot._binFolder = ShaderBinaryLocation::make( source, format )->_binFolder;
-                slot._fileName  = ShaderCooker::computeBinaryFileName( source.getStemLower(), request._stage, request._entryPoint, request._permutationHash, ShaderCooker::getExtensionForFormat( format ) );
+                optional<BinarySlot> slot{ std::in_place };
+                slot->_binFolder = ShaderBinaryLocation::make( source, format )->_binFolder;
+                slot->_fileName  = ShaderCooker::computeBinaryFileName( source.getStemLower(), request._stage, request._entryPoint, request._permutationHash, ShaderCooker::getExtensionForFormat( format ) );
                 return slot;
             }
 

@@ -176,16 +176,16 @@ namespace sw
             expandedSize += listValue.back().size();
             position = close + 1;
         }
-        string expanded;
-        expanded.reserve( expandedSize );
+        expected<string> expanded{ std::in_place };
+        expanded->reserve( expandedSize );
         position = 0;
         for ( const string& value : listValue )
         {
             const size_t open = line.find( kOpen, position );
-            expanded.append( line.substr( position, open - position ) ).append( value );
+            expanded->append( line.substr( position, open - position ) ).append( value );
             position = line.find( '}', open ) + 1;
         }
-        expanded.append( line.substr( position ) );
+        expanded->append( line.substr( position ) );
         return expanded;
     }
 

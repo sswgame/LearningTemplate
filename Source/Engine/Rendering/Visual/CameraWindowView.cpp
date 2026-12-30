@@ -17,15 +17,15 @@ namespace sw
         if ( distance < kMinEyeDistance )
             return nullopt;
 
-        CameraWindowView outView;
-        outView._eye      = eye;
-        outView._rotation = quaternion::lookRotation( forward, up );
+        optional<CameraWindowView> outView{ std::in_place };
+        outView->_eye      = eye;
+        outView->_rotation = quaternion::lookRotation( forward, up );
         // 카메라 오른쪽은 up × forward 다(`quaternion::lookRotation` 의 기저). 창 가운데가 시선에서 벗어난 만큼 렌즈를 옮긴다.
-        const float3 right     = up.cross( forward ).normalized();
-        outView._lensShift     = float2{ toCenter.dot( right ) / width, toCenter.dot( up ) / height };
-        outView._fovY          = 2.0f * MathUtil::atan2( height, 2.0f * distance );
-        outView._aspect        = width / height;
-        outView._planeDistance = distance;
+        const float3 right      = up.cross( forward ).normalized();
+        outView->_lensShift     = float2{ toCenter.dot( right ) / width, toCenter.dot( up ) / height };
+        outView->_fovY          = 2.0f * MathUtil::atan2( height, 2.0f * distance );
+        outView->_aspect        = width / height;
+        outView->_planeDistance = distance;
         return outView;
     }
 

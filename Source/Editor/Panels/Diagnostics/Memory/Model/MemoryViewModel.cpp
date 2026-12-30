@@ -127,23 +127,23 @@ namespace sw::editor
 
     optional<MemoryViewModel::PanelExportResult> MemoryViewModelInternal::writeExport( const MemoryViewModel::ExportRequest& input, const StopToken& /*stopToken*/ )
     {
-        MemoryViewModel::PanelExportResult jobResult{};
-        jobResult._folder = input._folder.str();
+        optional<MemoryViewModel::PanelExportResult> jobResult{ std::in_place };
+        jobResult->_folder = input._folder.str();
         if ( input._bWholeSnapshot != SW_FALSE && input._pSnapshot != nullptr )
         {
             const expected<MemorySnapshotExport::Result> result = MemorySnapshotExport::writeSnapshot( *input._pSnapshot, input._folder );
             if ( result.has_value() )
-                jobResult._fileCount = static_cast<uint32>( result->_listFile.size() );
+                jobResult->_fileCount = static_cast<uint32>( result->_listFile.size() );
             else
-                jobResult._error = StringUtil::toString( result.error() );
+                jobResult->_error = StringUtil::toString( result.error() );
         }
         else
         {
             const expected<MemorySnapshotExport::File> file = MemorySnapshotExport::writeTable( input._table, input._folder.join( input._fileName ) );
             if ( file.has_value() )
-                jobResult._fileCount = 1;
+                jobResult->_fileCount = 1;
             else
-                jobResult._error = StringUtil::toString( file.error() );
+                jobResult->_error = StringUtil::toString( file.error() );
         }
         return jobResult;
     }

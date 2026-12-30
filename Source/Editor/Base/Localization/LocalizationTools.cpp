@@ -450,7 +450,9 @@ namespace sw
                 // 되돌리지 못한 것은 `finish` 가 알리고 저널이 남아 다음 기동이 다시 한다.
                 if ( transaction.finish( failedPath.has_value() == false ) == editor::EditorFileTransaction::FinishResult::Committed )
                     return nullopt;
-                return failedPath.has_value() ? failedPath : optional<DiskPath>{ path };
+                if ( failedPath.has_value() == false )
+                    failedPath = optional<DiskPath>{ path };
+                return failedPath;
             }
 
             /** @brief PO 하나를 만듭니다. 원문 테이블의 모든 키를 사전 순으로 담습니다. */

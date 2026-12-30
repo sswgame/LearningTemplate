@@ -37,8 +37,8 @@ namespace sw
         {
             if ( StringUtil::isTokenText( text, OnlineLimit::kMaxKeySize, "_-" ) == false )
                 return nullopt;
-            ServiceKeySegment segment;
-            segment._text = string( text );
+            optional<ServiceKeySegment> segment{ std::in_place };
+            segment->_text = string( text );
             return segment;
         }
 

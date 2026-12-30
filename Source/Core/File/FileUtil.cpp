@@ -842,7 +842,9 @@ namespace sw
                 {
                     realPath = realPath->join( *iter );
                 }
-                return realPath->empty() ? nullopt : realPath;
+                if ( realPath->empty() )
+                    realPath = nullopt;
+                return realPath;
             }
             // 있는데 풀지 못했거나 끊어진 링크다 — 그 자리에 만들면 링크가 가리키는 쪽에 생기니 길이 없다고 본다.
             PlatformFileSystem::FileStatus status{};

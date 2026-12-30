@@ -53,14 +53,14 @@ namespace sw
     {
         if ( _listFrame.hasNewest() == false )
             return nullopt;
-        const uint32 newestTick = _listFrame.getNewest();
-        const uint32 oldestTick = _listFrame.computeOldest();
-        FramePair    frames;
-        frames._tick      = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
-        frames._lowTick   = static_cast<uint32>( frames._tick ); // 기억 범위(uint32 틱)로 잘랐다
-        frames._highTick  = MathUtil::min( newestTick, frames._lowTick + 1u );
-        frames._pListLow  = _listFrame.find( frames._lowTick );
-        frames._pListHigh = _listFrame.find( frames._highTick );
+        const uint32        newestTick = _listFrame.getNewest();
+        const uint32        oldestTick = _listFrame.computeOldest();
+        optional<FramePair> frames{ std::in_place };
+        frames->_tick      = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
+        frames->_lowTick   = static_cast<uint32>( frames->_tick ); // 기억 범위(uint32 틱)로 잘랐다
+        frames->_highTick  = MathUtil::min( newestTick, frames->_lowTick + 1u );
+        frames->_pListLow  = _listFrame.find( frames->_lowTick );
+        frames->_pListHigh = _listFrame.find( frames->_highTick );
         return frames;
     }
 

@@ -334,23 +334,23 @@ namespace sw
             const string* const pExtension = imported.findSourceExtension( sourceRoot, body );
             if ( pExtension == nullptr )
                 continue;
-            string outputID;
+            optional<string> outputID{ std::in_place };
             if ( imported._bPackedSource )
             {
                 // 팩 포함 원본은 콘텐츠 트리의 `_folder` 안에만 있다. 런타임 곁 파일 규칙과 같은 함수로 짓는다.
-                outputID = AssetImportedFolder::makePackedOutputID( lowered, imported._folder, *pExtension, loweredName );
+                *outputID = AssetImportedFolder::makePackedOutputID( lowered, imported._folder, *pExtension, loweredName );
             }
             else
             {
                 string stemOutput{ body.substr( 0, body.size() - pExtension->size() ) };
                 stemOutput.append( loweredName );
-                outputID = AssetPaths::normalizeAssetID( imported.placeOutput( stemOutput ) );
+                *outputID = AssetPaths::normalizeAssetID( imported.placeOutput( stemOutput ) );
             }
-            if ( outputID.empty() )
+            if ( outputID->empty() )
                 continue;
             // 거꾸로 풀어 같은 원본 · 같은 이름이 나와야 한다 — 그 원본에서 나오지 않는 종류(`_listOutputSuffix` 밖)를 걸러 낸다
             listSource.clear();
-            collectImportedSources( outputID, listSource );
+            collectImportedSources( *outputID, listSource );
             for ( const ImportedSource& candidate : listSource )
             {
                 if ( candidate._sourceID == lowered && candidate._outputName == loweredName )

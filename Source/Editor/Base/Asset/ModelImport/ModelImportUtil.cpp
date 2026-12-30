@@ -256,7 +256,9 @@ namespace sw::editor
             const bool bAllowed = CharUtil::isIdentifierChar( lower ) || CharUtil::isAnyOf( lower, "-." );
             stem += bAllowed ? lower : '_';
         }
-        return stem.empty() ? string( "unnamed" ) : stem;
+        if ( stem.empty() )
+            stem = string( "unnamed" );
+        return stem;
     }
 
     AbsolutePath ModelImportUtil::makeSidePath( const AbsolutePath& sideFolder, string_view stem, string_view extension )

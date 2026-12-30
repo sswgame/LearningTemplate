@@ -209,8 +209,8 @@ namespace sw::editor
 
     optional<TexturePreviewViewModel::DecodeResult> TexturePreviewViewModel::decodeMip( const DecodeInput& input, const StopToken& /*stopToken*/ )
     {
-        DecodeResult result{};
-        result._bDecoded = DecodedTextureMip::decode( *input._pImage, input._mip, result._mip );
+        optional<DecodeResult> result{ std::in_place };
+        result->_bDecoded = DecodedTextureMip::decode( *input._pImage, input._mip, result->_mip );
         return result;
     }
 } // namespace sw::editor

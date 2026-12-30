@@ -53,7 +53,9 @@ namespace
         vector<string> listLoadTag;
         if ( AssetComposer::tryResolveConditions( text, "engine.settings.xml", AssetTagTiming::Load, tags, resolvedText, bChanged, listLoadTag ) == false )
             return {};
-        return bChanged ? resolvedText : text;
+        if ( bChanged == false )
+            resolvedText = text;
+        return resolvedText;
     }
 
     /** @brief @p parent 아래의 액션(레이어로 감싼 것도)이 @p setting 의 액션이면 그 설정이 가리키는 이름의 바인딩이 있는지 봅니다. 본 액션 수를 더합니다. */

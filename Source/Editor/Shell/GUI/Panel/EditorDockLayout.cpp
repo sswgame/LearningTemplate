@@ -339,11 +339,11 @@ namespace sw::editor
         // 아래 도크 높이는 비율이 아니라 글자 높이의 배수다. 비율이면 창 높이에 따라 Output Log 가 몇 줄 보일지가 달라져 낮은 창에서 한두 줄만 남는다.
         // 배수에는 탭 줄 · 로그 툴바 · 명령 입력 줄이 든다. 남는 로그 줄은 `Editor.PanelContentLines`(default_layout 시나리오)가 지킨다.
         // 창이 너무 낮으면 가운데 영역이 사라지지 않게 절반에서 멈춘다.
-        const float32          bottomHeight = Internal::kBottomDockTextLines * textCellSize._y;
-        EditorDefaultDockSplit split{};
-        split._leftRatio   = leftWidth / width;
-        split._rightRatio  = rightWidth / ( width - leftWidth ); // 오른쪽 비율은 왼쪽을 뺀 나머지에 대한 값이다
-        split._bottomRatio = MathUtil::min( bottomHeight / height, Internal::kMaxBottomDockRatio );
+        const float32                    bottomHeight = Internal::kBottomDockTextLines * textCellSize._y;
+        optional<EditorDefaultDockSplit> split{ std::in_place };
+        split->_leftRatio   = leftWidth / width;
+        split->_rightRatio  = rightWidth / ( width - leftWidth ); // 오른쪽 비율은 왼쪽을 뺀 나머지에 대한 값이다
+        split->_bottomRatio = MathUtil::min( bottomHeight / height, Internal::kMaxBottomDockRatio );
         return split;
     }
 

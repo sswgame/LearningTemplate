@@ -45,7 +45,48 @@ namespace
         int32 getStep() const { return _step; }
         bool  isStarted() const { return _step > 0; }
     };
+
+    /** @brief 이동 횟수를 셉니다. */
+    struct MoveCounter
+    {
+        int32 _moveCount{ 0 };
+        int32 _value{ 0 };
+
+        MoveCounter() = default;
+        explicit MoveCounter( int32 value )
+            : _value{ value }
+        {
+        }
+        MoveCounter( const MoveCounter& ) = delete;
+        MoveCounter( MoveCounter&& other ) noexcept
+            : _moveCount{ other._moveCount + 1 }
+            , _value{ other._value }
+        {
+        }
+    };
+
+    template <typename TResult>
+    TResult makeInPlace( int32 value )
+    {
+        TResult made{ std::in_place, value };
+        made->_value += 1;
+        return made;
+    }
 } // namespace
+
+/**
+ * @brief [ExpectedTest] 자리에 만든 결과를 이름으로 돌려주면 값이 한 번도 옮겨지지 않는지 검증
+ */
+SW_TEST_CASE( ExpectedTest, InPlaceResultIsReturnedWithoutMoves )
+{
+    const sw::expected<MoveCounter> made  = makeInPlace<sw::expected<MoveCounter>>( 4 );
+    const sw::optional<MoveCounter> found = makeInPlace<sw::optional<MoveCounter>>( 7 );
+    SW_REQUIRE_TRUE( made.has_value() && found.has_value() );
+    SW_EXPECT_EQUAL( 5, made->_value );
+    SW_EXPECT_EQUAL( 8, found->_value );
+    SW_EXPECT_EQUAL( 0, made->_moveCount );
+    SW_EXPECT_EQUAL( 0, found->_moveCount );
+}
 
 SW_TEST_CASE( ExpectedTest, ValueAndError )
 {

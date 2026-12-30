@@ -157,8 +157,10 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax1024> volumeTrashBuilder;
                 volumeTrashBuilder.appendFormat( "%#/.Trash-%#", topPrefix, uid );
-                const string volumeTrash = volumeTrashBuilder.toString();
-                return ensureTrashFolder( volumeTrash ) ? volumeTrash : string();
+                string volumeTrash = volumeTrashBuilder.toString();
+                if ( ensureTrashFolder( volumeTrash ) == false )
+                    volumeTrash.clear();
+                return volumeTrash;
             }
 
             /** @brief 파일 하나를 휴지통으로 옮깁니다. 정보 파일을 먼저 배타적으로 만들어 이름을 차지하고(같은 이름은 `.1` · `.2`), 옮기지 못하면 정보 파일을 지웁니다. */

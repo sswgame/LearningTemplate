@@ -107,7 +107,9 @@ namespace sw::editor
     string EditorDocumentAutosaveEntry::makeFileID( string_view absolutePath )
     {
         string relative;
-        return PathUtil::tryMakePathUnderRoot( ProcessRoots::get()._project.str(), absolutePath, relative ) ? relative : PathUtil::normalizeSeparators( absolutePath );
+        if ( PathUtil::tryMakePathUnderRoot( ProcessRoots::get()._project.str(), absolutePath, relative ) == false )
+            relative = PathUtil::normalizeSeparators( absolutePath );
+        return relative;
     }
 
     optional<AbsolutePath> EditorDocumentAutosaveEntry::resolveFileID( string_view fileID )
@@ -122,7 +124,7 @@ namespace sw::editor
 
     optional<vector<EditorDocumentAutosaveEntry>> EditorDocumentAutosaveBatch::writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& /*stopToken*/ )
     {
-        vector<EditorDocumentAutosaveEntry> listWritten;
+        optional<vector<EditorDocumentAutosaveEntry>> listWritten{ std::in_place };
         for ( const EditorDocumentAutosaveEntry& entry : batch._listEntry )
         {
             if ( entry.write( batch._sessionFolder ) == false )
@@ -132,7 +134,7 @@ namespace sw::editor
             }
             EditorDocumentAutosaveEntry written = entry;
             written._text                       = string{}; // 게임 스레드는 id · 해시 · 낸 패널만 읽는다
-            listWritten.push_back( std::move( written ) );
+            listWritten->push_back( std::move( written ) );
         }
         return listWritten;
     }
