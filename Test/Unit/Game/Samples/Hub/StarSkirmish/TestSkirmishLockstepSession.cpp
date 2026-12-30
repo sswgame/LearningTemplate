@@ -14,7 +14,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
-#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestSkirmishLockstepSession )
@@ -27,9 +26,9 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockste
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_REQUIRE_TRUE( session.startListening() ); // 연결 자리는 받기 시작할 때 선다
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<NetSessionSubsystem>( &session ) );
@@ -53,9 +52,9 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<NetSessionSubsystem>( &session ) );
     game::ScopedGameScope scopedScope( scope );
@@ -71,7 +70,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
     SW_EXPECT_TRUE( link.releaseLostSession() );
     SW_EXPECT_FALSE( link.releaseLostSession() );
 
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_REQUIRE_TRUE( link.open() );
     SW_EXPECT_TRUE( link.isActive() );
     link.close();

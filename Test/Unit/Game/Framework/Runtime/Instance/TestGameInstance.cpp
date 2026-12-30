@@ -25,7 +25,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
-#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -359,10 +358,10 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     NetSessionSubsystem server{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     const ServerConfig  config = test::LoopbackServerConfig::make();
-    NetSessionParams    serverParams;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( server, config, serverParams ) );
+    optional<NetSessionParams> serverParams = NetSessionParams::tryMakeServer( config, server.getConnectSecurity() );
+    SW_REQUIRE_TRUE( serverParams.has_value() );
     SW_EXPECT_LOG( "NetSessionSubsystem.WireContentNotSet" );
-    SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
+    SW_EXPECT_FALSE( server.initialize( *serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
     server.setRunWireContent( NetSessionWireContent{} );
     SubsystemCollection testScope;
     SW_REQUIRE_TRUE( testScope.registerBorrowed( &timeScale ) );
@@ -372,7 +371,7 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
     // 답하지 않는 서버 자리 — 게임이 메시지를 등록하지 않은 세션이 답하면 와이어 판이 달라 거절된다(이 테스트의 일이 아니다).
-    SW_REQUIRE_TRUE( server.initialize( serverParams ) );
+    SW_REQUIRE_TRUE( server.initialize( *serverParams ) );
     const NetAddress silentServer = NetAddress::makeLoopback( server.getListenPort() );
     server.shutdown();
     SW_EXPECT_FALSE( GameInstanceTestAccess::getSaveBlockList( game ).isBlocked() );
@@ -388,7 +387,7 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     game.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_FALSE( GameInstanceTestAccess::getSaveBlockList( game ).isBlocked() );
 
-    SW_REQUIRE_TRUE( session.initialize( serverParams ) );
+    SW_REQUIRE_TRUE( session.initialize( *serverParams ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_FALSE( GameInstanceTestAccess::getSaveBlockList( game ).isBlocked() );
     SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );

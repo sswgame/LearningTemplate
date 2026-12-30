@@ -45,14 +45,15 @@ namespace sw
         _pSession->setLaunchOverride( NetSessionLaunchOverrideDelegate{} );
     }
 
-    NetSessionLaunch NetListenLaunchSubsystem::makeListenParams( NetSessionParams& outParams )
+    NetSessionParams NetListenLaunchSubsystem::makeListenParams()
     {
+        NetSessionParams params;
         // 포트 범위는 변수 선언(`_RANGE`)이 받는 자리에서 거절한다 — 여기 오는 값은 0(끄기) 아니면 UDP 포트다.
         if ( gv_netListenPort == 0 )
-            return NetSessionLaunch::None;
-        outParams._role          = NetSessionRole::Server;
-        outParams._listenPort    = static_cast<uint16>( gv_netListenPort );
-        outParams._bLoopbackOnly = gv_netLoopbackOnly;
-        return NetSessionLaunch::Open;
+            return params;
+        params._role          = NetSessionRole::Server;
+        params._listenPort    = static_cast<uint16>( gv_netListenPort );
+        params._bLoopbackOnly = gv_netLoopbackOnly;
+        return params;
     }
 } // namespace sw

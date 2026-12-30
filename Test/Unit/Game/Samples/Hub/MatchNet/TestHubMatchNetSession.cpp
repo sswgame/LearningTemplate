@@ -16,7 +16,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
-#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 #include <limits>
@@ -149,9 +148,9 @@ SW_TEST_CASE( HubMatchNetSessionTest, OneHandlerHoldsTheRange )
     NetSessionSubsystem netSession{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     netSession.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( netSession, config, params ) );
-    SW_REQUIRE_TRUE( netSession.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, netSession.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( netSession.initialize( *params ) );
     SW_REQUIRE_TRUE( netSession.startListening() );
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<NetSessionSubsystem>( &netSession ) );

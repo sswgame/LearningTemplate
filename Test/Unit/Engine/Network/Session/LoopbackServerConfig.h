@@ -1,6 +1,6 @@
 /**
  * @file LoopbackServerConfig.h
- * @brief 게임 포트를 루프백에 여는 서버 설정입니다. 설정 파일 없이 `NetSessionSubsystem::tryMakeServerParams` 를 부르는 테스트가 함께 씁니다.
+ * @brief 게임 포트를 루프백에 여는 서버 설정입니다. 설정 파일 없이 `NetSessionParams::tryMakeServer` 를 부르는 테스트가 함께 씁니다.
  */
 #pragma once
 #include "Engine/System/Config/Network/ServerConfig.h"

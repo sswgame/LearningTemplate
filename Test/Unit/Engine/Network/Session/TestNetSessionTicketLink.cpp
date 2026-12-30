@@ -14,7 +14,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
-#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -54,15 +53,16 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkFollowsTheServerConfig )
     session.getConnectSecurity().setProvider( &provider );
     ServerConfig config = test::LoopbackServerConfig::make();
 
-    NetSessionParams params;
     config._bGameConnectTicket = true;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bTicketRequired == SW_TRUE );
 
     config._bGameConnectTicket = false;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bTicketRequired == SW_FALSE );
     session.shutdown();
     session.getConnectSecurity().setProvider( nullptr );
@@ -75,12 +75,12 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerConfigDecidesTheConnectionLimit )
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     ServerConfig        config         = test::LoopbackServerConfig::make();
     config._maxGameConnectionsPerShard = 100;
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_EXPECT_EQUAL( 100, params._hostSettings._maxConnections );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_EXPECT_EQUAL( 100, params->_hostSettings._maxConnections );
 
     config._maxGameConnectionsPerShard = 0;
-    SW_EXPECT_FALSE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
+    SW_EXPECT_FALSE( NetSessionParams::tryMakeServer( config, session.getConnectSecurity() ).has_value() );
 }
 
 /** @brief [NetSessionTicketLinkTest] 링크는 이 프로세스에서 플레이하는 사람이 있는 서버(리슨 호스트)를 알린다 — 서버 설정으로 연 전용 서버와 클라이언트는 아니다 */
@@ -89,13 +89,13 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkTellsAListenHostFromADedicatedServer
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     const ServerConfig config = test::LoopbackServerConfig::make();
-    NetSessionParams   params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bLocalPlayer == SW_FALSE );
 
-    params._bLocalPlayer = true;
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    params->_bLocalPlayer = true;
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bLocalPlayer == SW_TRUE );
 
     NetSessionParams clientParams;
@@ -116,9 +116,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, EncryptedSessionClosesBeforeModulesUnloa
     session.getConnectSecurity().setProvider( &provider );
     ServerConfig config        = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     session.stopSubsystem();
     SW_EXPECT_FALSE( session.isActive() );
     session.shutdownSubsystem(); // 이미 닫혔다
@@ -135,17 +135,18 @@ SW_TEST_CASE( NetSessionTicketLinkTest, RetiringProviderClosesTheSession )
         session.getConnectSecurity().setProvider( &provider );
         ServerConfig config        = test::LoopbackServerConfig::make();
         config._bGameConnectTicket = true;
-        NetSessionParams params;
-        SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-        SW_REQUIRE_TRUE( session.initialize( params ) );
+        optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+        SW_REQUIRE_TRUE( params.has_value() );
+        SW_REQUIRE_TRUE( session.initialize( *params ) );
         provider.retire();
         SW_EXPECT_FALSE( session.isActive() );
         SW_EXPECT_NULL( session.getConnectSecurity().findProvider() );
         // 평문 세션은 제공자와 무관하다.
         session.getConnectSecurity().setProvider( &provider );
         config._bGameConnectTicket = false;
-        SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-        SW_REQUIRE_TRUE( session.initialize( params ) );
+        params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+        SW_REQUIRE_TRUE( params.has_value() );
+        SW_REQUIRE_TRUE( session.initialize( *params ) );
     }
     SW_EXPECT_TRUE( session.isActive() );
     SW_EXPECT_NULL( session.getConnectSecurity().findProvider() ); // 제공자가 사라지면 저절로 빈다
@@ -158,15 +159,15 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     const SceneNetContext link = session.makeNetLink();
     SW_EXPECT_TRUE( link.isComplete() );
 
     session.shutdown();
     SW_EXPECT_FALSE( link.isComplete() );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_EXPECT_FALSE( link.isComplete() );
     SW_EXPECT_TRUE( session.makeNetLink().isComplete() );
     session.shutdown();
@@ -181,9 +182,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
-    NetSessionParams serverParams;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( server, config, serverParams ) );
-    SW_REQUIRE_TRUE( server.initialize( serverParams ) );
+    optional<NetSessionParams> serverParams = NetSessionParams::tryMakeServer( config, server.getConnectSecurity() );
+    SW_REQUIRE_TRUE( serverParams.has_value() );
+    SW_REQUIRE_TRUE( server.initialize( *serverParams ) );
     SW_REQUIRE_TRUE( server.startListening() );
     NetSessionParams clientParams;
     clientParams._role          = NetSessionRole::Client;
@@ -217,9 +218,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
     NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
-    NetSessionParams serverParams;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( server, config, serverParams ) );
-    SW_REQUIRE_TRUE( server.initialize( serverParams ) );
+    optional<NetSessionParams> serverParams = NetSessionParams::tryMakeServer( config, server.getConnectSecurity() );
+    SW_REQUIRE_TRUE( serverParams.has_value() );
+    SW_REQUIRE_TRUE( server.initialize( *serverParams ) );
     SW_REQUIRE_TRUE( server.startListening() );
     uint32             openingCount = 0;
     const Subscription opening      = client.onClientOpening().add( SW_DELEGATE_LAMBDA( Delegate<void()>, [&openingCount, &client]()
@@ -283,9 +284,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
     session.getConnectSecurity().setProvider( &provider );
     ServerConfig config        = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
-    SW_REQUIRE_TRUE( session.initialize( params ) );
+    optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
     SW_EXPECT_TRUE( session.isListenPending() );
     SW_EXPECT_TRUE( session.getListenPort() != 0 ); // 소켓은 이미 묶였다(포트 충돌은 키트를 세우기 전에 드러난다)
     SW_EXPECT_FALSE( session.startListening() );    // 키트가 아직 인증기를 묶지 않았다
@@ -310,9 +311,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening
     NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
-    NetSessionParams serverParams;
-    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( server, config, serverParams ) );
-    SW_REQUIRE_TRUE( server.initialize( serverParams ) );
+    optional<NetSessionParams> serverParams = NetSessionParams::tryMakeServer( config, server.getConnectSecurity() );
+    SW_REQUIRE_TRUE( serverParams.has_value() );
+    SW_REQUIRE_TRUE( server.initialize( *serverParams ) );
     NetSessionParams clientParams;
     clientParams._role          = NetSessionRole::Client;
     clientParams._serverAddress = NetAddress::makeLoopback( server.getListenPort() );

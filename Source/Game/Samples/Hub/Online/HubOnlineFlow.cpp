@@ -1195,9 +1195,9 @@ namespace sw
         }
         NetSessionSubsystem&  netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         NetConnectCredentials credentials;
-        NetSessionParams      params;
         AccountClient::makeConnectCredentials( ticket, credentials );
-        const bool bOpened = netSession.tryMakeTicketClientParams( address, credentials, params ) && netSession.initialize( params );
+        const optional<NetSessionParams> params  = NetSessionParams::tryMakeTicketClient( address, credentials, netSession.getConnectSecurity() );
+        const bool                       bOpened = params.has_value() && netSession.initialize( *params );
         if ( bOpened == false )
             SW_LOG_ERROR_ID( "Hub.SessionNotOpened", "[Hub] the session with %# could not be opened (see the messages above)", address.toString() );
         if ( bMatch )

@@ -7821,7 +7821,7 @@
     "SW_MODULEMANAGER_IMPORTS": "SW_GAMEHOST_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
     "GameNetSessionSubsystem": "NetSessionSubsystem — Engine 층 형식에 Game 층 낱말을 붙이지 않는다(NamingCpp 층 낱말)",
     "GameNetRole": "NetSessionRole — Engine 층 형식에 Game 층 낱말을 붙이지 않는다(NamingCpp 층 낱말)",
-    "GameNetLaunch": "NetSessionLaunch — Engine 층 형식에 Game 층 낱말을 붙이지 않는다(NamingCpp 층 낱말)",
+    "GameNetLaunch": "NetSessionParams::tryMakeLaunch — 틀림은 nullopt, 세션 없음은 역할 None 이라 열거가 없다",
     "GameNetLaunchOverrideDelegate": "NetSessionLaunchOverrideDelegate — Engine 층 형식에 Game 층 낱말을 붙이지 않는다(NamingCpp 층 낱말)",
     "GameNetSessionParams": "NetSessionParams — Engine 층 형식에 Game 층 낱말을 붙이지 않는다(NamingCpp 층 낱말)",
     "GameNetSessionMessage": "NetSessionMessage — Engine 층 형식에 Game 층 낱말을 붙이지 않는다(NamingCpp 층 낱말)",
@@ -12607,11 +12607,11 @@
     "makeRenderVertices": "tryMakeRenderVertices — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
     "makeSelectedDetail": "tryMakeSelectedDetail — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
     "makeSelectedNames": "tryMakeSelectedNames — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
-    "makeServerParams": "tryMakeServerParams — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
+    "makeServerParams": "NetSessionParams::tryMakeServer — 실패할 수 있는 만들기는 try* 다(NamingCpp 동사)",
     "makeSigned": "tryMakeSigned — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
     "makeSlotEvent": "tryMakeSlotEvent — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
     "makeSplatPlane": "tryMakeSplatPlane — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
-    "makeTicketClientParams": "tryMakeTicketClientParams — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
+    "makeTicketClientParams": "NetSessionParams::tryMakeTicketClient — 실패할 수 있는 만들기는 try* 다(NamingCpp 동사)",
     "makeTrackToBoneMap": "tryMakeTrackToBoneMap — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
     "makeUndoState": "tryMakeUndoState — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
     "makeVariantFileProperties": "tryMakeVariantFileProperties — bool 과 출력 인자로 답하는 함수는 try* 다(NamingCpp 동사)",
@@ -14145,6 +14145,9 @@
     "LowLevelReporterSlot": "LowLevelReporterTarget — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "FileWritePolicySlots": "FileWritePolicyTargets — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "ElementStatusType": "ElementStatusMode — 값이 스텝마다 바뀌는 방식(어떻게 하는가)이라 Mode 다(NamingCpp 끝말, 사용자 2026-12-30)",
+    "NetSessionLaunch": "NetSessionParams::tryMakeLaunch — 틀림은 nullopt, 세션 없음은 역할 None 이라 열거가 없다(2026-12-30)",
+    "tryMakeServerParams": "NetSessionParams::tryMakeServer — 세션 인자는 인자 형식이 만들고 결과로 돌려준다(2026-12-30)",
+    "tryMakeTicketClientParams": "NetSessionParams::tryMakeTicketClient — 세션 인자는 인자 형식이 만들고 결과로 돌려준다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
