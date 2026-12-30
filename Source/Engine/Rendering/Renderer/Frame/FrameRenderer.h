@@ -235,9 +235,9 @@ namespace sw
 
         /** @brief 마지막 프레임에서 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 · 코드 PSO 요청(`FramePSOManager::takePendingGlobalPSOCount`)과 갈아 끼우기를 기다리는 패스 PSO 묶음의 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
         uint32 getLastPendingPSOBatchCount() const { return _lastPendingPSOBatchCount; }
-        /** @brief 마지막 프레임에서 PSO 를 아직 만드는 중이던 수입니다 — 배치 묶음(`FrameRecorder::getBuildingPSOBatchCount`, 직전 변형으로 대신 그린 것도 센다)과 코드 PSO 요청 · 패스 PSO 묶음. */
+        /** @brief 마지막 프레임에서 PSO 를 아직 만드는 중이던 수입니다 — 배치 묶음(`FrameDrawCounters::getBuildingPSOBatchCount`, 직전 변형으로 대신 그린 것도 센다)과 코드 PSO 요청 · 패스 PSO 묶음. */
         uint32 getLastBuildingPSOBatchCount() const { return _lastBuildingPSOBatchCount; }
-        /** @brief 마지막 프레임이 그리지 못하고 버린 배치 묶음 수입니다(`FrameRecorder::getFailedBatchCount`). 0 이 아니면 기다려도 대상이 빠진 그림이다. */
+        /** @brief 마지막 프레임이 그리지 못하고 버린 배치 묶음 수입니다(`FrameDrawCounters::getFailedBatchCount`). 0 이 아니면 기다려도 대상이 빠진 그림이다. */
         uint32 getLastFailedBatchCount() const { return _lastFailedBatchCount; }
         /** @brief 마지막 프레임의 볼륨 안개 상태(켜졌거나 왜 꺼졌는지)입니다. 렌더 스레드가 주 렌더러의 값을 올린다(`FrameFog::publishMainVolumeState`). */
         FogVolumeState getFogVolumeState() const { return _fog.getVolumeState(); }

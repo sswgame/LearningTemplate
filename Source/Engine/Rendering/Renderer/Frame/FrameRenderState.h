@@ -30,6 +30,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/CullSlots.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/PassVisibilityReadback.h"
+#include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Hair/StrandHairRenderer.h"

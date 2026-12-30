@@ -302,12 +302,7 @@ namespace sw
         , _pLastSwapchainWriter{ nullptr }
         , _pMainOutputCanvasView{ nullptr }
         , _frameArena{}
-        , _pendingPSOBatchCount{ 0 }
-        , _failedBatchCount{ 0 }
-        , _fallbackPSOBatchCount{ 0 }
-        , _baseFallbackPSOBatchCount{ 0 }
-        , _meshletDrawCount{ 0 }
-        , _meshletShadowDrawCount{ 0 }
+        , _drawCounters{}
     {
         _pDebugChecks = IRenderDebugHook::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
     }
@@ -391,15 +386,10 @@ namespace sw
         const size_t passCount = _pipelineResource.getDesc()._listPass.size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
         _passContextSlots.ensureCount( passCount );
         _frameArena.reset(); // 앞 프레임의 아레나 목록(`FrameAllocator`)은 모두 사라졌다(기록 지역 목록만 잡는다)
-        _graphTransitionCount = 0;
+        _graphBarriers.beginFrame();
 
         _pCmd->beginCommandList();
-        _pendingPSOBatchCount.store( 0, std::memory_order_relaxed );
-        _failedBatchCount.store( 0, std::memory_order_relaxed );
-        _fallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
-        _baseFallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
-        _meshletDrawCount.store( 0, std::memory_order_relaxed );
-        _meshletShadowDrawCount.store( 0, std::memory_order_relaxed );
+        _drawCounters.reset();
 
         // 프레임의 첫 GPU 명령 위치다(Shipping 포함 — 자동 렌더 배율의 입력). 패스 시간 합과 이 값의 차이가 "패스 밖의 GPU 시간"(컴퓨트
         // 프리패스, 업로드, 배리어)이다. 쓸지는 시계가 정한다(`GPUFrameTimer::readBack`).
@@ -492,7 +482,7 @@ namespace sw
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
         _framePassRecorder.rememberDepthHistoryViews();
         // 그래프가 낸 전이 수 — 손 전이를 그래프로 옮기는 단계(렌더 그래프 접근 핸들 ②)마다 이 수가 늘지 않아야 한다.
-        SW_PROFILE_COUNT( ProfileKey::kGraphTransitions.c_str(), _graphTransitionCount );
+        SW_PROFILE_COUNT( ProfileKey::kGraphTransitions.c_str(), _graphBarriers.getTransitionCount() );
         return bOk;
     }
 
@@ -1363,122 +1353,12 @@ namespace sw
     void FrameRecorder::onGraphLevelPrologue( const RenderGraphLevelContext& levelContext )
     {
         // 뷰 그래프 — 등록 자원은 지금 뷰의 엔진 자원 표다(`registerViewResources`). 첨부는 풀에서 찾는다.
-        issueLevelBarriers( levelContext, _viewResourceTable );
+        _graphBarriers.issue( levelContext, _viewResourceTable, getActivePool(), _frameArena );
     }
 
     void FrameRecorder::onFrameGraphLevelPrologue( const RenderGraphLevelContext& levelContext )
     {
-        issueLevelBarriers( levelContext, _importedResourceTable );
-    }
-
-    void FrameRecorder::issueLevelBarriers( const RenderGraphLevelContext& levelContext, const RenderGraphImportedResourceTable& table )
-    {
-        if ( _pDevice == nullptr || levelContext._pCommandList == nullptr )
-            return;
-
-        if ( levelContext._pListBarrier == nullptr )
-            return;
-
-        // 그래프가 실제로 바뀌는 전이만 추려서 준다. 여기서는 이름으로 텍스처를 찾아 레벨의 전이를 한 묶음으로 낸다(`IRHICommandList::transitionTextures` —
-        // DX12 ResourceBarrier · Vulkan vkCmdPipelineBarrier 한 번, 언리얼 RDG 의 패스 앞 전이 배치와 같은 자리). 같은 자원을 여러 패스가 읽어도, 이미 맞는 상태여도 다시 내지 않는다.
-        // 이 뷰에서 빠진 패스는 실행 계획에 없고 꺼진 효과의 출력을 읽는 접근은 계획이 원본 이름으로 바꿨다(`selectGraphPlan`) — 이름은 늘 그 이름으로 만든 텍스처다.
-        // 등록 자원(프레임 그래프는 `_importedResourceTable`, 뷰 그래프는 지금 뷰의 `_viewResourceTable`)은 이름의 모든 칸을 버퍼는 `transitionBuffers` 한 번으로, UAV → UAV 는 UAV 배리어로 낸다.
-        // 큐: 그래프가 그 패스의 리스트를 넘긴다 — 비동기 컴퓨트 패스의 전이는 컴퓨트 리스트에 들어간다(D3D12 는 그 큐가 받는 상태로 접는다).
-        IRHICommandList&                                                   cmd = *levelContext._pCommandList;
-        vector<RHITextureTransition, FrameAllocator<RHITextureTransition>> listTransition{ FrameAllocator<RHITextureTransition>{ _frameArena } };
-        listTransition.reserve( levelContext._pListBarrier->size() );
-        uint32 uavBarrierCount = 0;
-        for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )
-        {
-            bool                  bRegistered = false;
-            const vector<uint32>* pListSlot   = table.findSlots( barrier._resource );
-            for ( size_t slot = 0; pListSlot != nullptr && slot < pListSlot->size(); ++slot )
-            {
-                const uint32 entryIndex = ( *pListSlot )[slot];
-                if ( entryIndex == constant::InvalidIndex::kUint32 || table.getEntries()[entryIndex]._viewable != barrier._viewable )
-                    continue;
-                const RenderGraphImportedResourceTable::Entry& entry = table.getEntries()[entryIndex];
-                bRegistered                                          = true;
-                if ( barrier._viewable == RHIViewableType::Buffer )
-                {
-                    if ( barrier._bUAVBarrier != 0 )
-                    {
-                        cmd.uavBarrier( entry.getBuffer() );
-                        ++uavBarrierCount;
-                    }
-                    else if ( const optional<RHIBufferState> state = RenderGraphResourceAccess::findRenderGraphBufferState( barrier._access ) )
-                    {
-                        // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
-                        const bool bFirstUAVWrite = barrier._before.has_value() == false && barrier._access == RenderGraphAccess::UnorderedAccess;
-                        if ( entry._bGraphOwned && bFirstUAVWrite )
-                        {
-                            cmd.uavBarrier( entry.getBuffer() );
-                            ++uavBarrierCount;
-                        }
-                        _levelBufferTransitions.add( entry.getBuffer(), *state );
-                    }
-                }
-                else if ( barrier._bUAVBarrier != 0 )
-                {
-                    cmd.uavBarrierTexture( entry.getTexture() );
-                    ++uavBarrierCount;
-                }
-                else if ( const optional<RHITextureState> state = RenderGraphResourceAccess::findRenderGraphTextureState( barrier._access ) )
-                {
-                    listTransition.push_back( RHITextureTransition{ entry.getTexture(), *state } );
-                }
-            }
-            // 등록하지 않은 버퍼는 이 프레임 · 뷰에 일하지 않는다(등록 조건이 실행 조건) — 전이를 내지 않는다.
-            if ( bRegistered || barrier._viewable != RHIViewableType::Texture )
-                continue;
-            // 컴퓨트로 쓰고 읽는 첨부(UAV · UAV 읽기) — 앞 레벨의 UAV 쓰기 뒤면(`_bUAVBarrier`) 상태는 그대로이고 텍스처 UAV 배리어로 기다린다.
-            if ( barrier._access == RenderGraphAccess::UnorderedAccess || barrier._access == RenderGraphAccess::UnorderedAccessRead )
-            {
-                const TransientAttachmentPool::Attachment* const pOwn = getActivePool().findOwn( barrier._resource );
-                if ( pOwn != nullptr && pOwn->_texture != nullptr )
-                {
-                    if ( barrier._bUAVBarrier != 0 )
-                    {
-                        cmd.uavBarrierTexture( pOwn->_texture );
-                        ++uavBarrierCount;
-                    }
-                    else
-                    {
-                        listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::UnorderedAccess } );
-                    }
-                }
-                continue;
-            }
-            const bool bAttachmentWrite = barrier._access == RenderGraphAccess::RenderTarget || barrier._access == RenderGraphAccess::DepthWrite;
-            const bool bShaderRead      = barrier._access == RenderGraphAccess::ShaderRead || barrier._access == RenderGraphAccess::DepthRead;
-            if ( bAttachmentWrite )
-            {
-                // 스왑체인은 전용 핸들(`kRHIBackBufferTexture`)이다. 이름으로는 트랜지언트에서 찾을 수 없다.
-                if ( barrier._resource == RenderGraphPassDesc::getSwapchainOutputName() )
-                {
-                    listTransition.push_back( RHITextureTransition{ kRHIBackBufferTexture, RHITextureState::RenderTarget } );
-                    continue;
-                }
-                const TransientAttachmentPool::Attachment* const pOwn = getActivePool().findOwn( barrier._resource );
-                if ( pOwn == nullptr || pOwn->_texture == nullptr )
-                    continue;
-                // 힙에 겹쳐 놓은 텍스처는 같은 바이트의 앞 텍스처 일이 끝난 뒤에 쓴다(앨리어싱 배리어). 묶음보다 먼저 낸다 — 앨리어싱 시작이 내용을 버린 뒤에 첫 쓰기 전이가 온다.
-                // 쓰기 전이마다 내도 맞다 — 첫 쓰기만 골라내는 표를 두지 않는다.
-                if ( pOwn->_bPlaced != 0 )
-                    levelContext._pCommandList->beginTextureAlias( pOwn->_texture );
-                listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::RenderTarget } );
-            }
-            else if ( bShaderRead )
-            {
-                const TransientAttachmentPool::Attachment* const pOwn = getActivePool().findOwn( barrier._resource );
-                if ( pOwn != nullptr && pOwn->_texture != nullptr )
-                    listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::ShaderResource } );
-            }
-        }
-        _graphTransitionCount += static_cast<uint32>( listTransition.size() + _levelBufferTransitions.getPending().size() ) + uavBarrierCount;
-        _levelBufferTransitions.flush( cmd );
-        if ( listTransition.empty() == false )
-            cmd.transitionTextures( listTransition.data(), static_cast<uint32>( listTransition.size() ) );
+        _graphBarriers.issue( levelContext, _importedResourceTable, getActivePool(), _frameArena );
     }
 
     void FrameRecorder::onGraphPassExecute( const RenderGraphPassContext& graphContext )
@@ -1798,7 +1678,7 @@ namespace sw
                                          .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
             const RHIPipelineStateHandle                         pso      = _psoManager.getPassPSO( *context._pPassDesc );
             const uint32                                         viewCull = context._cullViewIndex;
-            const uint32                                         pending  = getBuildingPSOBatchCount();
+            const uint32                                         pending  = _drawCounters.getBuildingPSOBatchCount();
             const vector<ShadowTileDraw>&                        listTile = _state._frameShadow._listLocalTile;
             vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listCachedTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
             listCachedTile.reserve( listTile.size() );
@@ -1815,7 +1695,7 @@ namespace sw
             context.endRenderPass();
             cache.markRebuilt();
             // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
-            if ( getBuildingPSOBatchCount() != pending )
+            if ( _drawCounters.getBuildingPSOBatchCount() != pending )
                 cache.markIncomplete();
             // 층은 이 패스가 깊이 쓰기로 선언했고 다시 그리는 프레임에만 등록했다(`registerViewResources`) — 복원이 읽도록 셰이더 읽기로 옮긴다.
             // 다시 그리지 않는 프레임은 지난번 다시 그린 뒤의 셰이더 읽기 그대로다(전이 없음).
@@ -2129,7 +2009,7 @@ namespace sw
         registerSurfaceDeformLayer( context );
         context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
 
-        const uint32          pending = getBuildingPSOBatchCount();
+        const uint32          pending = _drawCounters.getBuildingPSOBatchCount();
         const RHITextureSlot& pool    = pages.getPool();
         _pCmd->transitionTextureToRenderTarget( pool._texture );
         // 풀은 캐시다 — 지우지 않고 열고, 새 페이지의 칸만 1 로 지운 뒤 그린다.
@@ -2147,7 +2027,7 @@ namespace sw
         _pCmd->transitionTextureToShaderRead( pool._texture );
         pages.markDrawn();
         // 머티리얼 PSO 를 만드는 중이라 빠진 배치가 있으면 다음 프레임에 다시 그린다.
-        if ( getBuildingPSOBatchCount() != pending )
+        if ( _drawCounters.getBuildingPSOBatchCount() != pending )
             pages.markIncomplete();
     }
 
@@ -2299,7 +2179,7 @@ namespace sw
             return true;
         }
         // 그룹 버퍼가 없는 배치는 머티리얼 버퍼를 읽지 않는 셰이더로만 그린다(`GPUMeshBatchBinding::canDrawWithMaterialSlot`).
-        const ShaderBindingLayout* pLayout = ( context._lastLayoutPSO == pso ) ? context._pLastLayout : _psoManager.getCache().findLayout( pso );
+        const ShaderBindingLayout* pLayout = ( context._bindingCache._lastLayoutPSO == pso ) ? context._bindingCache._pLastLayout : _psoManager.getCache().findLayout( pso );
         const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( EngineStructuredBuffer::Materials ) : nullptr;
         if ( binding.canDrawWithMaterialSlot( pSlot != nullptr ) )
             return true;
@@ -2331,12 +2211,13 @@ namespace sw
 
     void FrameRecorder::rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const
     {
-        context._pLastLayout = pLayout;
+        FramePassContext::BindingCache& cache = context._bindingCache;
+        cache._pLastLayout                    = pLayout;
         // 자기 루트 블록을 쓰는 셰이더(입자 · 캔버스 류)는 블록이 더 짧다 — 그 끝을 넘겨 쓰지 않는다(개발 구성의 RHI.RootConstantsMismatch). 모르면 0 이다.
-        const uint32 requiredDwords         = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
-        context._lastLayoutRootDwords       = requiredDwords == 0 ? FramePassContext::DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, FramePassContext::DrawRootConstants::kDwordCount );
-        context._bLastLayoutReadsRootSource = requiredDwords >= FramePassContext::DrawRootConstants::kSourceDwordEnd ? SW_TRUE : SW_FALSE;
-        context._lastLayoutPSO              = pso;
+        const uint32 requiredDwords       = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
+        cache._lastLayoutRootDwords       = requiredDwords == 0 ? FramePassContext::DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, FramePassContext::DrawRootConstants::kDwordCount );
+        cache._bLastLayoutReadsRootSource = requiredDwords >= FramePassContext::DrawRootConstants::kSourceDwordEnd ? SW_TRUE : SW_FALSE;
+        cache._lastLayoutPSO              = pso;
     }
 
     bool FrameRecorder::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
@@ -2346,9 +2227,10 @@ namespace sw
             return false;
         SW_PROFILE_COUNT( "RT.Draw.bindForDraw", 1 ); // 그리기 묶음마다 한 번 — RT.Draw.indirectCalls 와 견주면 묶음 밖 그리기(데칼 · 후처리 · 입자) 몫이 보인다
 
+        FramePassContext::BindingCache& cache = context._bindingCache;
         // 같은 PSO 로 연속 드로우하는 것이 흔한 패턴이라, 패스 로컬 1칸 캐시로
         // RenderPSOCache::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
-        if ( context._lastLayoutPSO != pso )
+        if ( cache._lastLayoutPSO != pso )
             rememberLayout( context, pso, _psoManager.getCache().findLayout( pso ) );
 
         // 그리기마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리 덮어쓸 수 없고 PassCB 는 패스당 하나면 된다.
@@ -2360,9 +2242,9 @@ namespace sw
         root._shadowTileFirstSlot                  = 0u;
         root._surfaceQuarterTurns                  = surfaceQuarterTurns;
         root._source                               = static_cast<uint32>( source._srv );
-        context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
+        context._pCmd->setGraphicsRootConstants( cache._lastLayoutRootDwords, &root, 0 );
 
-        const ShaderBindingLayout* pLayout = context._pLastLayout;
+        const ShaderBindingLayout* pLayout = cache._pLastLayout;
         if ( pLayout == nullptr || pLayout->isEmpty() )
             return true; // 걸 것이 없다(버퍼 · 텍스처를 읽지 않는 셰이더. 풀스크린 정점은 그래도 루트의 화면 회전을 읽는다) — 그대로 그린다
 
@@ -2377,30 +2259,30 @@ namespace sw
         // 머티리얼 버퍼 번호 칸이 없는 PassCB 는 머티리얼 버퍼가 바뀌어도 바이트가 같다. 리소스 재바인딩은 등록 전체(`bindingVersion`)를 본다.
         const uint32 bindingVersion   = context._resourceRegistry.getVersion();
         const uint32 registryVersion  = passPlan._bReadsMaterialIndex ? bindingVersion : context._resourceRegistry.getNonMaterialVersion();
-        const bool   bReadsRootSource = context._bLastLayoutReadsRootSource != SW_FALSE;
-        const bool   bSourceUsable    = bReadsRootSource || context._bLastCbSkippedSource == SW_FALSE; // 원본 칸을 뺀 슬롯을 그 칸을 읽는 PSO 가 쓰면 0 을 읽는다
-        const bool   bInputsSame      = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
+        const bool   bReadsRootSource = cache._bLastLayoutReadsRootSource != SW_FALSE;
+        const bool   bSourceUsable    = bReadsRootSource || cache._bLastCbSkippedSource == SW_FALSE; // 원본 칸을 뺀 슬롯을 그 칸을 읽는 PSO 가 쓰면 0 을 읽는다
+        const bool   bInputsSame      = cache._lastCbValuesVersion == valuesVersion && cache._lastCbRegistryVersion == registryVersion && cache._lastCbLayoutHash == cbLayoutHash;
         const bool   bVersionsSame    = bInputsSame && bSourceUsable;
-        const bool   bSlotSame        = context._passCbIndex != kInvalidDescriptorIndex && context._lastCbIndex == context._passCbIndex;
+        const bool   bSlotSame        = context._passCbIndex != kInvalidDescriptorIndex && cache._lastCbIndex == context._passCbIndex;
         // 올릴 수 있는 드로우만 바이트(2 KB, 0 채움)를 만든다. 올리는 바이트 · 해시 · 뺀 칸 기록은 같은 채움에서 나온다.
         const bool                              bNeedsBytes = passPlan.isEmpty() == false && ( bVersionsSame == false || bSlotSame == false );
         optional<EngineConstantRing::SlotBytes> passBytes;
-        uint64                                  cbBytesHash = bVersionsSame ? context._lastCbBytesHash : cbLayoutHash;
+        uint64                                  cbBytesHash = bVersionsSame ? cache._lastCbBytesHash : cbLayoutHash;
         if ( bNeedsBytes )
         {
             passBytes.emplace();
             const optional<EngineTextureRole> skipRole = bReadsRootSource ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{};
             cbBytesHash                                = ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues, skipRole, *_pDevice, context._passName, *passBytes );
         }
-        const bool bBytesSame = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
+        const bool bBytesSame = bVersionsSame || ( cache._lastCbLayoutHash == cbLayoutHash && cache._lastCbBytesHash == cbBytesHash );
         // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
-        // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(FramePassContext::_lastBindPSO), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
+        // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(`FramePassContext::BindingCache::_lastBindPSO`), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
         // 올려야 하면 늘 새 슬롯을 받는다 — 슬롯은 받은 문맥이 한 번만 쓴다. 문맥은 값으로 복사되므로(프레임 시드 · 패스 진입) "아직 그리지 않은 슬롯" 을 문맥으로 가를 수 없고,
         // 구간 쓰기가 그 자리에 가는 DX11(`RHICapabilities::_bConstantPageWritesInPlace`)에서는 같은 슬롯을 다시 쓰면 앞서 기록한 그리기가 뒤 값을 본다.
         const bool bCbUpToDate = bSlotSame && bBytesSame;
         if ( bCbUpToDate == false && passPlan.isEmpty() == false )
             allocatePassCb( context );
-        const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso && context._lastBindRegistryVersion == bindingVersion;
+        const bool bBindUpToDate = bCbUpToDate && bVersionsSame && cache._lastBindPSO == pso && cache._lastBindRegistryVersion == bindingVersion;
 
         // 에뮬 백엔드의 엔진 텍스처 칸도 PSO 를 걸면 빈다 — 이 드로우가 다시 걸어야 하는 것과 같은 조건이다(예전에는 PSO 앞에서 걸어, 슬롯을 비우는 백엔드면 사라질 자리였다).
         if ( bBindUpToDate == false )
@@ -2411,9 +2293,9 @@ namespace sw
         engineBuffers._passSlice                            = context._passCb;
         engineBuffers._arrIndex[EngineConstantBuffer::Pass] = context._passCbIndex;
         engineBuffers._arrIndex[EngineConstantBuffer::View] =
-            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._engineCbRing.getViewTable(), context._viewCbMemo );
+            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._engineCbRing.getViewTable(), cache._viewCbMemo );
         engineBuffers._arrIndex[EngineConstantBuffer::Frame] =
-            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._engineCbRing.getFrameTable(), context._frameCbMemo );
+            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._engineCbRing.getFrameTable(), cache._frameCbMemo );
         // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(배치가 칸보다 크다) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(바인더가 이유를 남겼다).
         for ( const EngineConstantBuffer buffer : { EngineConstantBuffer::View, EngineConstantBuffer::Frame } )
         {
@@ -2426,15 +2308,15 @@ namespace sw
         ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, engineBuffers, materialCb,
                                              _pDevice->supportsNativeBindlessSampling(), *_pDevice, context._passName, pMaterialTextureSRV, pUploadBytes, bBindUpToDate );
 
-        context._lastBindPSO             = pso;
-        context._lastBindRegistryVersion = bindingVersion;
-        context._lastCbIndex             = context._passCbIndex;
-        context._lastCbValuesVersion     = valuesVersion;
-        context._lastCbRegistryVersion   = registryVersion;
-        context._lastCbLayoutHash        = cbLayoutHash;
-        context._lastCbBytesHash         = cbBytesHash;
+        cache._lastBindPSO             = pso;
+        cache._lastBindRegistryVersion = bindingVersion;
+        cache._lastCbIndex             = context._passCbIndex;
+        cache._lastCbValuesVersion     = valuesVersion;
+        cache._lastCbRegistryVersion   = registryVersion;
+        cache._lastCbLayoutHash        = cbLayoutHash;
+        cache._lastCbBytesHash         = cbBytesHash;
         if ( pUploadBytes != nullptr )
-            context._bLastCbSkippedSource = bReadsRootSource ? SW_TRUE : SW_FALSE; // 재사용한 그리기는 슬롯의 내용을 바꾸지 않는다
+            cache._bLastCbSkippedSource = bReadsRootSource ? SW_TRUE : SW_FALSE; // 재사용한 그리기는 슬롯의 내용을 바꾸지 않는다
 
         return true;
     }
@@ -2557,7 +2439,7 @@ namespace sw
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
                                   "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
-            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
+            _drawCounters.addFailedBatch();
             return;
         }
 
@@ -2625,7 +2507,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
                                       EnumNameCache::getEnumName( arrDrawMode[drawRound] ) );
-                _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
+                _drawCounters.addFailedBatch();
                 continue;
             }
             SW_ASSERT( state._listVariant.size() == state._listBatch.size() );
@@ -2680,22 +2562,20 @@ namespace sw
         if ( headPSO._state == AsyncLoadState::Pending && batchPSO == nullptr )
         {
             SW_PROFILE_COUNT( "RT.PSO.pendingBatches", 1 );
-            _pendingPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
+            _drawCounters.addPendingBatch();
         }
         else if ( headPSO._state == AsyncLoadState::Pending )
         {
-            _fallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
-            if ( headPSO._bBaseFallback != SW_FALSE )
-                _baseFallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
+            _drawCounters.addFallbackBatch( headPSO._bBaseFallback != SW_FALSE );
         }
         else if ( batchPSO == nullptr )
         {
-            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed ); // 만들지 못했다 — 오류는 만들 때 남겼다
+            _drawCounters.addFailedBatch(); // 만들지 못했다 — 오류는 만들 때 남겼다
         }
         // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다.
         if ( batchPSO == nullptr )
             return false;
-        if ( context._lastLayoutPSO != batchPSO )
+        if ( context._bindingCache._lastLayoutPSO != batchPSO )
             rememberLayout( context, batchPSO, headPSO._pLayout ); // 바인더 · 머티리얼 버퍼 검사가 저장소(뮤텍스)를 묻지 않는다
         if ( batchPSO != inoutState._boundPSO )
         {
@@ -2716,7 +2596,7 @@ namespace sw
         // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다(머티리얼 버퍼가 같은 배치만 묶인다 — `findMaterialBindingBreak`).
         if ( registerMaterialBuffer( context, headBinding, batchPSO ) == false )
         {
-            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
+            _drawCounters.addFailedBatch();
             return false;
         }
         // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
@@ -2766,10 +2646,7 @@ namespace sw
         const GPUMeshletCulling::DrawJob& job          = _state._gpuScene.getMeshletCulling().getJobs()[jobIndex];
         const uint32                      countElement = *argsBase + job._argsOffset;
         context._pCmd->drawIndexedIndirect( argsBuffer, ( countElement + 1u ) * kStride, job.getMaxDrawCount(), argsBuffer, countElement * kStride );
-        if ( cullSlot == _state.getMainView()._cullSlot )
-            _meshletDrawCount.fetch_add( 1, std::memory_order_relaxed );
-        else
-            _meshletShadowDrawCount.fetch_add( 1, std::memory_order_relaxed );
+        _drawCounters.addMeshletDraw( cullSlot == _state.getMainView()._cullSlot );
         return true;
     }
 

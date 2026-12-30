@@ -28,6 +28,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
+#include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphMemoryPlan.h"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
@@ -50,6 +51,12 @@ namespace sw
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
         return _transientPool.find( AttachmentNames::getBuiltin()._sceneDepth );
+    }
+
+    uint32 FrameViewTarget::computeTemporalJitterPhaseCount() const
+    {
+        const uint32 outputWidth = _transientPool.getOutputWidth();
+        return TemporalJitterSequence::computePhaseCount( outputWidth > 0 ? static_cast<float32>( _transientPool.getWidth() ) / static_cast<float32>( outputWidth ) : 1.0f );
     }
 
     namespace

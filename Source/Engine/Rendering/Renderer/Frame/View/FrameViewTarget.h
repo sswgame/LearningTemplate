@@ -23,7 +23,6 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewSkyCache.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTransparentOrder.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
-#include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 
 namespace sw
@@ -345,11 +344,7 @@ namespace sw
          */
         bool hasTemporalAccumulation() const { return _bRenderThisFrame == SW_TRUE && _bPeriodicDraw == SW_FALSE && hasWrittenAttachmentHistory(); }
         /** @brief 이 뷰의 지터 한 바퀴 표본 수입니다. 렌더 크기(풀) / 출력 크기 배율로 정한다(`TemporalJitterSequence::computePhaseCount` — 시간 업스케일이면 늘어난다). */
-        uint32 computeTemporalJitterPhaseCount() const
-        {
-            const uint32 outputWidth = _transientPool.getOutputWidth();
-            return TemporalJitterSequence::computePhaseCount( outputWidth > 0 ? static_cast<float32>( _transientPool.getWidth() ) / static_cast<float32>( outputWidth ) : 1.0f );
-        }
+        uint32 computeTemporalJitterPhaseCount() const;
 
         /**
          * @brief 풀 크기는 그대로 두고 그리는 사각형만 @p rectScale 로 정합니다(자동 렌더 배율). 지난 사각형 배율은 `_previousRectScale` 로 옮깁니다.

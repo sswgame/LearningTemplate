@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/atomic.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -17,14 +16,14 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameDrawCounters.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphBarriers.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -177,27 +176,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 5) 조회
         // ------------------------------------------------------------------------------
-        /**
-         * @brief 지난 `submitGraph` 가 PSO 가 아직 만드는 중이라 건너뛰었거나 기본 변형으로 대신 그린 배치 묶음 수입니다. 0 이 아니면 그 프레임은 다 그린 그림이 아니다.
-         * @details 직전 변형으로 그린 묶음(런타임 스위치)은 세지 않는다 — 그 그림은 바꾸기 전 그림이라 사진이 기다릴 까닭이 없다(material_switch 시나리오).
-         */
-        uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /**
-         * @brief 지난 `submitGraph` 가 그리지 못한 배치 묶음 수입니다 — PSO 를 만들지 못했거나 그릴 자원이 없어 버렸다. 기다려도 그려지지 않으니 `getPendingPSOBatchCount` 와 따로 센다.
-         * @details 버리는 자리는 모두 오류를 남긴다. 패스 PSO 가 없는 패스는 세지 않는다 — 디바이스 능력에 따라 만들지 않는 패스가 있다.
-         */
-        uint32 getFailedBatchCount() const { return _failedBatchCount.load( std::memory_order_relaxed ); }
-        /**
-         * @brief 지난 `submitGraph` 에서 PSO 를 아직 만드는 중이던 배치 묶음 수입니다 — 건너뛴 것과 직전 · 기본 변형으로 대신 그린 것을 모두 셉니다.
-         * @details 한 번 그려 오래 남기는 그림(그림자 캐시 층 · 에디터 썸네일)은 이것이 0 이어야 한다. 직전 변형으로 그린 그림을 굳히면 바뀐 머티리얼이 옛 모습으로 남는다.
-         */
-        uint32 getBuildingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
-        uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`). 컬링이 인자를 써도 그리는 쪽이 배치 인자를 쓰면 0 이다. */
-        uint32 getMeshletDrawCount() const { return _meshletDrawCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 그림자 캐스케이드 슬롯의 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
-        uint32 getMeshletShadowDrawCount() const { return _meshletShadowDrawCount.load( std::memory_order_relaxed ); }
+        /** @brief 지난 `submitGraph` 가 그린 · 못 그린 배치 묶음 수입니다. */
+        const FrameDrawCounters& getDrawCounters() const { return _drawCounters; }
 
     private:
         friend class ExtensionPassContext;
@@ -284,8 +264,6 @@ namespace sw
         void onGraphLevelPrologue( const RenderGraphLevelContext& context );
         /** @brief 프레임 그래프의 레벨 콜백입니다 — 등록 자원 표가 프레임 자원 표(`_importedResourceTable`)인 것만 뷰 그래프 판(`onGraphLevelPrologue`)과 다르다. */
         void onFrameGraphLevelPrologue( const RenderGraphLevelContext& context );
-        /** @brief 레벨의 전이를 냅니다 — 등록 자원은 @p table 에서, 나머지 텍스처(첨부)는 지금 뷰의 풀에서 찾는다. 두 레벨 콜백이 함께 쓴다. */
-        void issueLevelBarriers( const RenderGraphLevelContext& context, const RenderGraphImportedResourceTable& table );
         /**
          * @brief 패스 타입에 맞는 실행 원형을 부릅니다. 공통 입력(`ViewPassExecuteContext`)을 한 번 정하고 종류의 줄이 고른 원형(등록부 `ViewPassExecutorRegistration`)에 넘깁니다.
          * @details 패스 서술을 참조로 받는다 — 서술 없이 원본 이름(SceneColor · TAAColor 등)으로 타깃을 짐작하던 길을 형식으로 막았다.
@@ -519,7 +497,7 @@ namespace sw
         [[nodiscard]] bool bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
                                         const RHITextureSRVIndex* pMaterialTextureSRV = nullptr, uint32 surfaceQuarterTurns = 0 );
         /**
-         * @brief 패스의 PSO 캐시(`FramePassContext::_lastLayoutPSO` 와 그 레이아웃 · 루트 칸 수 · 원본 읽기)를 @p pso 로 한 번에 채웁니다.
+         * @brief 패스의 PSO 캐시(`FramePassContext::BindingCache::_lastLayoutPSO` 와 그 레이아웃 · 루트 칸 수 · 원본 읽기)를 @p pso 로 한 번에 채웁니다.
          * @details 레이아웃만 채우고 칸 수를 남기면 다음 `bindForDraw` 가 앞 PSO 의 칸 수로 루트 상수를 쓴다. 그래서 캐시는 이 함수로만 채운다.
          */
         void rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const;
@@ -732,10 +710,8 @@ namespace sw
         vector<uint8> _listScratchPassState;
         /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderDebugHook`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
         unique_ptr<IRenderDebugHook> _pDebugChecks;
-        /// @brief 레벨 콜백이 모은 버퍼 전이입니다(`transitionBuffers` 한 번). 레벨 콜백은 한 스레드에서만 돈다 — 용량을 프레임 사이에 다시 쓴다.
-        RHIBufferTransitionBatch _levelBufferTransitions;
-        /// @brief 이번 프레임에 레벨 콜백이 낸 전이 · UAV 배리어 수입니다(지표 `RT.Graph.transitions` — 그래프로 옮긴 단계가 이 수를 늘리지 않아야 한다).
-        uint32 _graphTransitionCount{ 0 };
+        /// @brief 두 그래프의 레벨 콜백이 내는 전이입니다.
+        FrameGraphBarriers _graphBarriers;
         /// @brief 지금 그리는 뷰입니다. 프레임 밖에서는 항상 주 시점(`FrameRenderState::getMainView`)입니다. 바꾸는 곳은 `renderExtraView` 하나다.
         FrameViewTarget* _pActiveView;
         /// @brief 주 시점(`FrameRenderState::getMainView`)입니다 — 인라인 판정(`isRenderingExtraView`)이 FrameRenderState.h 없이 견준다.
@@ -772,17 +748,7 @@ namespace sw
          * @details 병렬 기록 워커가 함께 잡는다(`LinearAllocator::allocate` 는 여러 스레드에서 안전하다). 언리얼 렌더 스레드의 `FMemStack` 자리다.
          */
         LinearAllocator _frameArena;
-        /// @brief 이번 프레임에 PSO 가 만드는 중이라 건너뛴 묶음 수입니다(`getPendingPSOBatchCount`). 같은 이유로 atomic 입니다.
-        atomic<uint32> _pendingPSOBatchCount;
-        /// @brief 이번 프레임에 그리지 못하고 버린 묶음 수입니다(`getFailedBatchCount`).
-        atomic<uint32> _failedBatchCount;
-        /// @brief 이번 프레임에 PSO 를 만드는 중이라 직전 변형으로 그린 묶음 수입니다. 화면에는 늦은 전환일 뿐이지만 다시 그리지 않는 그림자 캐시 층에는 굳으면 안 된다(`prepareShadowCacheLayer`).
-        atomic<uint32> _fallbackPSOBatchCount;
-        /// @brief `_fallbackPSOBatchCount` 가운데 기본 변형으로 그린 묶음 수입니다(`getBaseFallbackPSOBatchCount`).
-        atomic<uint32> _baseFallbackPSOBatchCount;
-        /// @brief 이번 프레임에 meshlet 인자로 낸 간접 드로우 수입니다(`getMeshletDrawCount`). 병렬 기록이라 atomic 입니다.
-        atomic<uint32> _meshletDrawCount;
-        /// @brief 그림자 캐스케이드 몫(`getMeshletShadowDrawCount`).
-        atomic<uint32> _meshletShadowDrawCount;
+        /// @brief 이번 프레임의 그리기 수입니다. 병렬 기록의 워커가 함께 더한다.
+        FrameDrawCounters _drawCounters;
     };
 } // namespace sw

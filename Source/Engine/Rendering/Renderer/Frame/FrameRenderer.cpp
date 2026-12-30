@@ -630,22 +630,22 @@ namespace sw
         _watchValues._occlusionTilesBuilt.store( _state.getMainView()._depthHistory._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
         _watchValues._occlusionTwoPhase.store( _gpuCulling.isTwoPhaseOcclusionEnabled() ? 1u : 0u );
         _watchValues._occlusionLatePhase.store( _gpuCulling.hasLatePhaseRun() ? 1u : 0u );
-        _watchValues._meshletDraws.store( _recorder.getMeshletDrawCount() );
-        _watchValues._meshletShadowDraws.store( _recorder.getMeshletShadowDrawCount() );
+        _watchValues._meshletDraws.store( _recorder.getDrawCounters().getMeshletDrawCount() );
+        _watchValues._meshletShadowDraws.store( _recorder.getDrawCounters().getMeshletShadowDrawCount() );
         _watchValues._virtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
         _watchValues._virtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
         _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
         const uint32 pendingCodePSOs = _psoManager.takePendingGlobalPSOCount() + static_cast<uint32>( _listPassPSOChange.size() ); // 코드 PSO 와 패스 PSO 도 만드는 중이다
-        _lastPendingPSOBatchCount    = _recorder.getPendingPSOBatchCount() + pendingCodePSOs;
-        _lastBuildingPSOBatchCount   = _recorder.getBuildingPSOBatchCount() + pendingCodePSOs;
-        _lastFailedBatchCount        = _recorder.getFailedBatchCount();
+        _lastPendingPSOBatchCount    = _recorder.getDrawCounters().getPendingPSOBatchCount() + pendingCodePSOs;
+        _lastBuildingPSOBatchCount   = _recorder.getDrawCounters().getBuildingPSOBatchCount() + pendingCodePSOs;
+        _lastFailedBatchCount        = _recorder.getDrawCounters().getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();
-        _watchValues._psoBaseFallbackBatches.store( _recorder.getBaseFallbackPSOBatchCount() );
-        _watchValues._psoBaseFallbackBatchesTotal.add( _recorder.getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatches.store( _recorder.getDrawCounters().getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatchesTotal.add( _recorder.getDrawCounters().getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
         if ( _state._host._pProfiler != nullptr )
@@ -1023,7 +1023,7 @@ namespace sw
     {
         // PSO · 레이아웃 · 패스 CB 가 여기서 사라진다. 그것을 가리키던 드로우 캐시도 같이 잊는다.
         // (새 디바이스의 핸들이 옛 값과 겹치면 캐시가 "그대로" 라고 속는다. 백엔드 교체 뒤 빈 화면의 원인이다.)
-        _state._frameContext.resetBindingCache();
+        _state._frameContext._bindingCache = FramePassContext::BindingCache{};
         // 모듈 요소의 메시(GPU 정점 버퍼)도 이 디바이스의 것이다 — 다음 프레임의 셋업이 다시 읽고 올린다.
         _extensionHost.releaseMeshes();
 
@@ -1087,7 +1087,7 @@ namespace sw
             _psoManager.onShaderRecompiled( shaderPath );
         }
         // 그리기 캐시가 놓은 PSO 핸들을 쥐고 있을 수 있다 — 다음 그리기가 다시 건다.
-        _state._frameContext.resetBindingCache();
+        _state._frameContext._bindingCache = FramePassContext::BindingCache{};
         // 빠진 엔진 · 출력 · 파이프라인 컴퓨트 PSO 와 디퍼드 타일 변형을 채운다(있는 것은 건너뛴다). 머티리얼 변형 · 입자 · 모듈 프로그램은 다음 셋업이 지연 생성한다.
         if ( _bPassResourcesReady != SW_FALSE )
             createPassPSOs();
@@ -1568,8 +1568,8 @@ namespace sw
     {
         if ( _pDevice == nullptr || _psoManager.hasOwnCache() == false )
             return;
-        (void)_psoManager.getCache().releaseMaterialPSOs( _pDevice ); // 놓은 수는 쓰지 않는다 — 빈 자리는 다음 셋업의 지연 생성이 채운다
-        _state._frameContext.resetBindingCache();                     // 그리기 캐시가 놓은 핸들을 쥐고 있을 수 있다
+        (void)_psoManager.getCache().releaseMaterialPSOs( _pDevice );          // 놓은 수는 쓰지 않는다 — 빈 자리는 다음 셋업의 지연 생성이 채운다
+        _state._frameContext._bindingCache = FramePassContext::BindingCache{}; // 그리기 캐시가 놓은 핸들을 쥐고 있을 수 있다
     }
 
     void FrameRenderer::releaseExtraViews()

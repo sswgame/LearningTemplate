@@ -97,50 +97,68 @@ namespace sw
          */
         uint32 _cullViewIndex{ 0 };
         /**
-         * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameRecorder::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
-         * @details 패스 시작 때 프레임 시드에서 복사돼 와도 세대가 지난 뷰 · 프레임의 것이면 맞지 않아 다시 찾는다.
+         * @brief "마지막으로 바인딩한 것" 캐시입니다. 같은 값을 다시 거는 일을 건너뛰는 판정(`FrameRecorder::bindForDraw`)이 이것만 본다. 문맥과 함께 복사된다.
+         * @details 핸들 값은 디바이스 안에서만 식별자 역할을 한다. 새 디바이스의 PSO 가 옛 디바이스의 PSO 와 같은 값을 받을 수 있고(둘 다 첫 PSO 가 같은 번호),
+         *          그러면 `_lastLayoutPSO == pso` 가 참이 되어 이미 파괴된 레이아웃(`_pLastLayout`)을 쓰고 리소스 재바인딩도 건너뛴다 — 백엔드를 교체한 뒤 아무것도
+         *          그려지지 않는다. 그래서 PSO · 레이아웃 · 패스 CB 를 놓는 쪽(`FrameRenderer::releasePassResources`)은 새 값(`BindingCache{}`)을 통째로 대입한다.
+         *          패스 기록은 `beginRenderPass` · `setPipeline` 이 스스로 잊는다.
          */
-        struct SharedCbMemo
+        struct BindingCache
         {
-            uint64            _tableKey{ 0 }; ///< 표의 키(배치 해시, 리스트마다 따로 두는 백엔드는 리스트까지 섞은 값)
-            uint32            _generation{ 0 };
-            RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
+            /**
+             * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameRecorder::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
+             * @details 패스 시작 때 프레임 시드에서 복사돼 와도 세대가 지난 뷰 · 프레임의 것이면 맞지 않아 다시 찾는다.
+             */
+            struct SharedCbMemo
+            {
+                uint64            _tableKey{ 0 }; ///< 표의 키(배치 해시, 리스트마다 따로 두는 백엔드는 리스트까지 섞은 값)
+                uint32            _generation{ 0 };
+                RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
+            };
+            SharedCbMemo _viewCbMemo{};
+            SharedCbMemo _frameCbMemo{};
+            /// @brief 엔진 상수 버퍼를 마지막으로 올린 시점의 링 칸, 값 버전, 레지스트리 버전입니다.
+            ///        셋이 그대로면 그 드로우는 버퍼를 다시 올릴 필요가 없습니다.
+            RHIBufferSRVIndex _lastCbIndex{ kInvalidDescriptorIndex };
+            uint32            _lastCbValuesVersion{ 0 };
+            uint32            _lastCbRegistryVersion{ 0 };   ///< PassCB 가 본 레지스트리 번호(머티리얼 번호 칸이 없으면 `getNonMaterialVersion`)
+            uint32            _lastBindRegistryVersion{ 0 }; ///< 리소스를 마지막으로 건 때의 `FrameResourceRegistry::getVersion`
+            uint64            _lastCbLayoutHash{ 0 };        ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
+            /// 마지막으로 올린 PassCB 바이트의 해시(`ShaderParameterBinder::hashPassConstantBuffer`). 버전이 바뀌어도 이 값이 같으면 칸을 새로 잡지 않는다
+            uint64 _lastCbBytesHash{ 0 };
+            /// @brief bindForDraw 가 마지막으로 조회한 PSO 와 그 레이아웃입니다. 같은 PSO 로 연속해서 드로우할 때
+            ///        `RenderPSOCache::findLayout` 의 뮤텍스와 해시맵 조회를 건너뛰는 패스 로컬 캐시입니다(1항목).
+            RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
+            const ShaderBindingLayout* _pLastLayout{ nullptr };
+            uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)
+            /// 그 PSO 의 셰이더 블록 길이를 알고 `kSourceDwordEnd` 이상인지. 그런 셰이더는 원본 번호를 PassCB 가 아니라 루트(g_SwDrawSource)에서 읽는다(binding.hlsli 2 절)
+            uint8 _bLastLayoutReadsRootSource{ SW_FALSE };
+            /// 마지막으로 올린 PassCB 에서 원본 번호 칸을 뺐는지. 칸을 뺀 링 슬롯은 원본을 루트에서 읽는 PSO 만 다시 쓴다
+            uint8 _bLastCbSkippedSource{ SW_FALSE };
+            /**
+             * @brief 마지막으로 리소스를 실제로 바인딩한 PSO 입니다.
+             * @details 슬롯 상태는 PSO 단위다. `setPipelineState` 는 이전 PSO 가 바인딩한 t/u 슬롯이 다음 PSO 로
+             *          새지 않게 슬롯 상태를 통째로 비운다. 그래서 값과 레지스트리가 그대로여도 PSO 가 바뀌었으면
+             *          다시 바인딩해야 한다. 이를 빼먹으면 배치가 퍼뮤테이션 PSO 로 바뀐 순간 t5(g_SwMaterials)
+             *          가 바인딩되지 않은 채 드로우가 나가고, Vulkan 은 초기화되지 않은 디스크립터를 읽어
+             *          디바이스를 잃는다(GPU-AV: "binding 25 Descriptor index 0 is uninitialized").
+             */
+            RHIPipelineStateHandle _lastBindPSO{ 0 };
+            RHIPipelineStateHandle _boundPSO{ 0 }; ///< 이 패스가 마지막으로 건 PSO(`setPipeline`) — 다른 PSO 를 걸면 슬롯이 비므로 `_lastBindPSO` 를 잊는다
+
+            /** @brief 커맨드 리스트가 슬롯을 비운 뒤입니다 — 건 PSO 를 @p boundPSO 로 적고 리소스는 다시 걸게 합니다. */
+            void clearSlots( RHIPipelineStateHandle boundPSO )
+            {
+                _boundPSO    = boundPSO;
+                _lastBindPSO = nullptr;
+            }
         };
-        SharedCbMemo _viewCbMemo{};
-        SharedCbMemo _frameCbMemo{};
+        BindingCache _bindingCache{};
         /** @brief 패스 스코프 이름에서 리소스를 찾는 레지스트리입니다. 패스를 시작할 때마다 reset 합니다.
          *         병렬 기록에서는 패스마다 독립이어야 하므로 FrameRenderer 의 공유 멤버가 아니라 여기에 둡니다. */
         FrameResourceRegistry _resourceRegistry{};
-        /// @brief 엔진 상수 버퍼를 마지막으로 올린 시점의 링 칸, 값 버전, 레지스트리 버전입니다.
-        ///        셋이 그대로면 그 드로우는 버퍼를 다시 올릴 필요가 없습니다.
-        RHIBufferSRVIndex _lastCbIndex{ kInvalidDescriptorIndex };
-        uint32            _lastCbValuesVersion{ 0 };
-        uint32            _lastCbRegistryVersion{ 0 };   ///< PassCB 가 본 레지스트리 번호(머티리얼 번호 칸이 없으면 `getNonMaterialVersion`)
-        uint32            _lastBindRegistryVersion{ 0 }; ///< 리소스를 마지막으로 건 때의 `FrameResourceRegistry::getVersion`
-        uint64            _lastCbLayoutHash{ 0 };        ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
-        /// 마지막으로 올린 PassCB 바이트의 해시(`ShaderParameterBinder::hashPassConstantBuffer`). 버전이 바뀌어도 이 값이 같으면 칸을 새로 잡지 않는다
-        uint64 _lastCbBytesHash{ 0 };
-        /// @brief bindForDraw 가 마지막으로 조회한 PSO 와 그 레이아웃입니다. 같은 PSO 로 연속해서 드로우할 때
-        ///        `RenderPSOCache::findLayout` 의 뮤텍스와 해시맵 조회를 건너뛰는 패스 로컬 캐시입니다(1항목).
-        RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
-        const ShaderBindingLayout* _pLastLayout{ nullptr };
-        uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)
-        /// 그 PSO 의 셰이더 블록 길이를 알고 `kSourceDwordEnd` 이상인지. 그런 셰이더는 원본 번호를 PassCB 가 아니라 루트(g_SwDrawSource)에서 읽는다(binding.hlsli 2 절)
-        uint8 _bLastLayoutReadsRootSource{ SW_FALSE };
-        /// 마지막으로 올린 PassCB 에서 원본 번호 칸을 뺐는지. 칸을 뺀 링 슬롯은 원본을 루트에서 읽는 PSO 만 다시 쓴다
-        uint8 _bLastCbSkippedSource{ SW_FALSE };
         /// @brief 그림자 캐시가 정한 배치 거르기입니다. 그림자 패스의 타일 그리기만 바꾸고 바로 되돌린다 — 병렬 기록에서 패스마다 사본이라 다른 패스로 새지 않는다.
         ShadowCasterFilter _shadowCasterFilter{ ShadowCasterFilter::All };
-        /**
-         * @brief 마지막으로 리소스를 실제로 바인딩한 PSO 입니다.
-         * @details 슬롯 상태는 PSO 단위다. `setPipelineState` 는 이전 PSO 가 바인딩한 t/u 슬롯이 다음 PSO 로
-         *          새지 않게 슬롯 상태를 통째로 비운다. 그래서 값과 레지스트리가 그대로여도 PSO 가 바뀌었으면
-         *          다시 바인딩해야 한다. 이를 빼먹으면 배치가 퍼뮤테이션 PSO 로 바뀐 순간 t5(g_SwMaterials)
-         *          가 바인딩되지 않은 채 드로우가 나가고, Vulkan 은 초기화되지 않은 디스크립터를 읽어
-         *          디바이스를 잃는다(GPU-AV: "binding 25 Descriptor index 0 is uninitialized").
-         */
-        RHIPipelineStateHandle _lastBindPSO{ 0 };
-        RHIPipelineStateHandle _boundPSO{ 0 }; ///< 이 패스가 마지막으로 건 PSO(`setPipeline`) — 다른 PSO 를 걸면 슬롯이 비므로 `_lastBindPSO` 를 잊는다
         /// @brief 지금 기록하는 패스의 종류입니다. `executePass` 가 정하며, 드로우 루프가 이 패스에서 그리지 않는 머티리얼의 배치를 거를 때 봅니다.
         hashed_string _passType{ hashed_string{} };
         /// @brief 지금 기록하는 파이프라인 패스의 서술입니다(`executePass` 가 정한다). 그 패스의 PSO(`FramePSOManager::getPassPSO`)를 찾는다. 파이프라인 패스 밖(모듈 확장 패스)이면 nullptr 이다.
@@ -160,35 +178,5 @@ namespace sw
         void endRenderPass();
         /** @brief PSO 를 겁니다. 다른 PSO 면 커맨드 리스트가 슬롯을 비우므로 바인딩 캐시도 잊습니다 — 패스 기록은 리스트에 직접 걸지 않고 이것을 부른다. */
         void setPipeline( RHIPipelineStateHandle pso );
-
-    private:
-        /** @brief 캐시 리셋은 PSO · 레이아웃 · 패스 CB 를 놓는 쪽(`FrameRenderer::releasePassResources`)만 한다 — 패스 기록은 `beginRenderPass` · `setPipeline` 이 스스로 잊는다. */
-        friend class FrameRenderer;
-
-        /**
-         * @brief "마지막으로 바인딩한 것" 캐시를 모두 지웁니다. PSO 와 버퍼 핸들이 무효가 되는 시점(디바이스 교체)에 부릅니다.
-         * @details 핸들 값은 디바이스 안에서만 식별자 역할을 한다. 새 디바이스의 PSO 가 옛 디바이스의 PSO 와 같은 값을
-         *          받을 수 있고(둘 다 첫 PSO 가 같은 번호), 그러면 `_lastLayoutPSO == pso` 가 참이 되어 이미 파괴된
-         *          레이아웃(`_pLastLayout`)을 쓰고 리소스 재바인딩도 건너뛴다. 결과적으로 백엔드를 교체한 뒤
-         *          아무것도 그려지지 않는다. 파괴할 때 캐시도 함께 지워야 "같은 값은 같은 대상" 이 성립한다.
-         */
-        void resetBindingCache()
-        {
-            _lastCbIndex                = kInvalidDescriptorIndex;
-            _lastCbValuesVersion        = 0;
-            _lastCbRegistryVersion      = 0;
-            _lastBindRegistryVersion    = 0;
-            _lastCbLayoutHash           = 0;
-            _lastCbBytesHash            = 0;
-            _bLastCbSkippedSource       = SW_FALSE;
-            _viewCbMemo                 = SharedCbMemo{};
-            _frameCbMemo                = SharedCbMemo{};
-            _lastBindPSO                = nullptr;
-            _boundPSO                   = nullptr;
-            _lastLayoutPSO              = nullptr;
-            _pLastLayout                = nullptr;
-            _lastLayoutRootDwords       = 0;
-            _bLastLayoutReadsRootSource = SW_FALSE;
-        }
     };
 } // namespace sw

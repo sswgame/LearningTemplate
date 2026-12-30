@@ -14524,6 +14524,9 @@
     "releaseViewTransparentOrder": "FrameViewTransparentOrder::release — 투명 차례의 수명은 그 상태가 쥔다",
     "releaseExtraView": "FrameViewResources::releaseView — 뷰 자원의 수명은 뷰 자원 관리자가 쥔다",
     "clearTransparentOrder": "FrameViewTransparentOrder::clear — 투명 차례의 수명은 그 상태가 쥔다",
+    "resetBindingCache": "FramePassContext::_bindingCache = BindingCache{} — 캐시 전체를 새 값으로 바꾼다(칸마다 되돌리는 함수를 두지 않는다)",
+    "issueLevelBarriers": "FrameGraphBarriers::issue — 배리어 발행과 전환 수는 그 형식이 가진다",
+    "_graphTransitionCount": "FrameGraphBarriers::getTransitionCount — 배리어 발행과 전환 수는 그 형식이 가진다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
