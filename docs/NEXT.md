@@ -46,6 +46,7 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
 - `Source` 의 매크로 446 개를 319 개로 합친다(사용자 지시 2026-12-30, 계획: `reports/plan-macro.md`). 많이 쓰는 등록 이름과 전역 변수 범위 판은 둔다.
+- 바이트 패딩을 없앤다(사용자 지시 2026-12-30, 실측: `reports/padding.md` — 772 형식). 저장해 둔 데이터가 없어 `PROPERTY` 순서도 바꾼다. GPU · 네트워크 · 모듈 ABI 배치와 캐시 라인 분리는 둔다. 쿠킹본은 다시 굽고 바이트 골든 해시를 다시 적는다.
 - `Core/Container` 를 정리한다(사용자 지시 2026-12-30): 컨테이너가 아닌 형식을 폴더 밖으로 옮기고, `UniqueList` · `TrackedList` 를 지우고 `vector`(필요하면 모은 뒤 정렬)로 바꾼다.
 - `IntrusiveList` 를 지우고 쓰는 네 곳을 `vector` 로 바꾼다(사용자 결정 2026-12-30: 개수가 정해져 있어도 상한을 둔 `array` 보다 `vector`). 테스트만 부르는 등록 목록 사슬은 지운다.
 
