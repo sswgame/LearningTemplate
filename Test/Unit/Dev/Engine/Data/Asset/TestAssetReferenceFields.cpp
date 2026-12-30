@@ -3,7 +3,6 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
@@ -15,8 +14,8 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/PlatformFileUtilTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
@@ -25,18 +24,15 @@ SW_TEST_FILE_BEGIN( TestAssetReferenceFields )
 using namespace sw;
 
 /**
- * @brief [AssetReferenceFieldsTest] 소스 트리 기동이 EngineDev 의 참조 칸 표(`ProjectDevSettings`)도 읽어 두어, 디스크 IO 를 막은 구간에서 처음 불러도 단언이 없다
+ * @brief [AssetReferenceFieldsTest] 소스 트리 기동이 EngineDev 의 참조 칸 표(`ProjectDevSettings`)도 읽어 두어, 처음 불러도 파일을 열지 않는다
  * @details 변이: 표의 기동 등록자가 사슬에 붙지 않거나(EngineDev 이미지의 정적 초기화가 엔진 기동 뒤) `getLoaded` 가 디스크를 읽으면 진다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
 {
     SW_REQUIRE_TRUE( ProcessRoots::get()._bSourceTree != 0 );
-    const test::ScopedAssertCapture capture;
-    {
-        const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_FALSE( AssetReferenceFields::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains().empty() );
-    }
-    SW_EXPECT_EQUAL( 0u, capture.getCount() );
+    const test::ScopedFileOpenCounter counter;
+    SW_EXPECT_FALSE( AssetReferenceFields::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains().empty() );
+    SW_EXPECT_EQUAL( 0u, counter.getOpenCount() );
 }
 
 namespace

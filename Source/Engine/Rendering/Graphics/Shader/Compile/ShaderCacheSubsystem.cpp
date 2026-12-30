@@ -4,8 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
-#include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -14,11 +12,8 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/DedicatedWorker.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -78,27 +73,6 @@ namespace sw
         return loaded;
     }
 
-    struct ShaderCacheSubsystem::LoadThread
-    {
-        /** @brief 로드 스레드에 넘기는 일입니다 — 부른 스레드가 끝을 기다리므로 그 스택의 것을 가리킨다. */
-        struct Job
-        {
-            const Delegate<void()>* _pBody{ nullptr };
-            atomic<uint32>*         _pDone{ nullptr };
-        };
-
-        mutex                _mutex; ///< 띄우기를 한 번으로 줄인다(부르는 스레드가 여럿일 수 있다)
-        DedicatedWorker<Job> _worker;
-
-        void process( Job& job, bool /*bStopping*/ )
-        {
-            // 받은 일은 멈추는 중에도 끝까지 돈다 — 부른 스레드가 기다린다
-            ( *job._pBody )();
-            job._pDone->store( 1, std::memory_order_release );
-            Futex::wakeAll( *job._pDone );
-        }
-    };
-
     ShaderCacheSubsystem::ShaderCacheSubsystem()
         : _pProvider{}
         , _reflectionManifests{}
@@ -117,7 +91,6 @@ namespace sw
         , _providerLoadCount{}
         , _compileBusy{}
         , _compileRetryPrompt{}
-        , _pLoadThread{ make_unique<LoadThread>() }
         , _bEditCompileAllowed{ SW_TRUE }
         , _bLiveDebugCodegen{ SW_FALSE }
         , _bRecordsRequests{ SW_FALSE }
@@ -195,7 +168,6 @@ namespace sw
     void ShaderCacheSubsystem::shutdown()
     {
         _configReloadedSubscription.reset();
-        _pLoadThread->_worker.stop();
         waitForLoadsInFlight();
         clearCache();
         // 리플렉션 매니페스트도 셰이더 층이 종료될 때 같이 비운다(백엔드 교체로 다시 서면 새 백엔드의 매니페스트를 읽는다). 소멸자에서도 불리므로 서브시스템 칸을 거치지 않는다.
@@ -250,36 +222,8 @@ namespace sw
         return loadDesc;
     }
 
-    void ShaderCacheSubsystem::runOnLoadThread( const Delegate<void()>& body )
-    {
-        // 임시 — 이 함수와 `ScopedDisallowDiskIO` 를 지우기 전에, 렌더 패킷에서 셰이더를 기다리는 자리가 남았는지 실행으로 확인한다. 결정적 실행은 같은 프레임에서 앞단을 기다리는 것이 설계라 뺀다.
-        SW_PROFILE_SCOPE( "RT.Shader.loadWait" );
-        SW_LOG_ASSERT( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame(), "렌더 패킷이 셰이더를 읽거나 컴파일하며 기다린다 - 부른 자리의 PSO 앞단을 워커로 옮긴다" );
-        atomic<uint32> done{ 0 };
-        {
-            scoped_lock<mutex> lock{ _pLoadThread->_mutex };
-            if ( _pLoadThread->_worker.isRunning() == false )
-                _pLoadThread->_worker.start( EngineThreadAccess::getKey(), "ShaderLoad", SW_DELEGATE_METHOD( DedicatedWorker<LoadThread::Job>::ProcessDelegate, &LoadThread::process, _pLoadThread.get() ) );
-            LoadThread::Job             job{ &body, &done };
-            [[maybe_unused]] const bool bAccepted = _pLoadThread->_worker.submit( job );
-            SW_ASSERT( bAccepted ); // 방금 띄웠거나 돌고 있다 — 멈추기는 렌더 스레드가 멈춘 뒤(`shutdown`)다
-        }
-        while ( done.load( std::memory_order_acquire ) == 0 )
-        {
-            Futex::wait( done, 0 );
-        }
-    }
-
     shared_ptr<const ShaderCompileResult> ShaderCacheSubsystem::getOrCompile( const ShaderCompileDesc& desc )
     {
-        // 로드는 셰이더 소스 지문 · DDC · 쿠킹본을 읽는다 — 디스크를 만지지 않는 스레드(렌더 스레드의 패킷)는 로드 스레드에 맡기고 기다린다.
-        if ( ScopedDisallowDiskIO::isActive() )
-        {
-            shared_ptr<const ShaderCompileResult> pResult;
-            runOnLoadThread( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, &desc, &pResult]()
-            { pResult = getOrCompile( desc ); } ) );
-            return pResult;
-        }
         // 메모리 적중은 로드 작업을 만들지 않고 이 자리에서 답한다. 판정은 로드 단계와 같다(공급자의 isCurrent). 예전에는 적중에도 작업 생성 · 동기 로드 구간(GT.Load.sync)을 지나
         // 실시간 정책의 머티리얼 리플렉션마다 Asset.Material.Upload 안에 겹쳐 잡혔다. 빗나가면 아래 로드 작업이 다시 보고 컴파일한다.
         {
@@ -347,14 +291,6 @@ namespace sw
 
     shared_ptr<const ShaderReflectionData> ShaderCacheSubsystem::loadReflection( const ShaderCompileDesc& desc )
     {
-        // 공급자가 매니페스트 · 컴파일 결과를 읽는다(`getOrCompile` 과 같은 이유).
-        if ( ScopedDisallowDiskIO::isActive() )
-        {
-            shared_ptr<const ShaderReflectionData> pReflection;
-            runOnLoadThread( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, &desc, &pReflection]()
-            { pReflection = loadReflection( desc ); } ) );
-            return pReflection;
-        }
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         return getProvider().loadReflection( *this, desc );
     }

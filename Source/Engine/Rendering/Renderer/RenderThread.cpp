@@ -2,7 +2,6 @@
 
 #include "Engine/Rendering/Renderer/RenderThread.h"
 
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -294,11 +293,9 @@ namespace sw
 
             // 링 슬롯에서 그대로 처리한다. 옮겨 오면 링 슬롯의 저장소가 비어 GT 가 다음에 다시 할당한다. 생산자는
             // 이 패킷이 끝날 때까지(`completePacket`) 이 슬롯을 덮어쓰지 않는다.
-            // 패킷을 실행하는 동안 이 스레드는 디스크를 만지지 않는다(단언) — 파일은 로드 워커 · IO 스레드 · 셰이더 캐시의 로드 스레드가 읽고 쓴다.
-            {
-                const ScopedDisallowDiskIO forbidDiskIO;
-                executePacket( *job._pPacket );
-            }
+            // 패킷을 실행하는 동안 이 스레드는 디스크를 만지지 않는다 — 파일은 로드 워커 · IO 스레드가 읽고 쓰고, 셰이더는 워커가 컴파일한다(`compilePipelineStages`).
+            // 자동화(결정적 실행)만 여기서 셰이더를 읽고 컴파일하며 기다린다 — PSO 가 서는 프레임이 컴파일 시간에 달리면 같은 시나리오의 그림이 실행마다 갈린다(`MaterialPSOBuilder`).
+            executePacket( *job._pPacket );
             // 기록과 제출이 끝났다(병렬 기록 밖). 이 프레임까지 기다리던 핸들을 해제한다 — 뒤 패킷이 읽을 수 있는 것은 남는다.
             if ( _bindings._pDevice != nullptr )
                 _bindings._pDevice->notifyRenderFrameRetired();

@@ -22,7 +22,7 @@ namespace sw
     /**
      * @struct EngineDefaultSettingsAutoRegister
      * @brief 기동이 읽는 설정 형식 하나의 정적 등록자입니다(`EngineSettingsSlot` 이 형식마다 하나 만든다).
-     * @details 값을 처음 부르는 곳이 렌더 스레드 패킷(디스크 IO 금지) · 워커일 수 있어 지연 로드를 두지 않는다. 호스트 이미지의 등록자는 `EngineDefaultAssetsSubsystem::initializeSubsystem`
+     * @details 값을 처음 부르는 곳이 디스크를 읽으면 안 되는 렌더 스레드 패킷 · 워커일 수 있어 지연 로드를 두지 않는다. 호스트 이미지의 등록자는 `EngineDefaultAssetsSubsystem::initializeSubsystem`
      *          (게임 스레드)이 사슬에서 걷어 읽고 칸에 건다. 기동 뒤 올리는 모듈의 등록자는 모듈을 올릴 때 다른 등록자 머리와 함께 걷혀(`engine::ModuleAutoRegisterHeads::_pDefaultSettings`)
      *          같은 길로 읽히고, 모듈을 내리기 전에 떨어진다. 엔진을 링크하는 실행(App · Server · 부하 봇)은 모두 이 기동을 지나고, 단위 테스트 · 쿠킹 · 임포트도 그 안의 헤드리스 작업이다.
      *          값은 서브시스템이 소유하고 칸은 가리키기만 한다.

@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
@@ -119,7 +118,6 @@ namespace sw
         if ( filePath.empty() )
             return handle;
 
-        SW_LOG_ASSERT( ScopedDisallowDiskIO::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath.str() );
         const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( filePath );
         if ( nativeHandle == kInvalidNativeFileHandle )
             return handle;
@@ -186,7 +184,6 @@ namespace sw
             Memory::copy( pDestination, _pOpenFile->_pMemoryBytes->data() + offset, size );
             return true;
         }
-        SW_LOG_ASSERT( ScopedDisallowDiskIO::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", _pOpenFile->_path );
         size_t     readBytes{ 0 };
         const bool bRead = PlatformFileUtil::readNativeFileAt( _pOpenFile->_handle, _pOpenFile->_baseOffset + offset, pDestination, size, readBytes );
         return bRead && readBytes == size;

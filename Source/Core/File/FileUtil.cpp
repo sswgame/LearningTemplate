@@ -3,7 +3,6 @@
 #include "Core/File/FileUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileWritePolicy.h"
@@ -243,17 +242,10 @@ namespace sw
                 return result;
             }
 
-            /** @brief 디스크 IO 를 금지한 구간(`ScopedDisallowDiskIO` — 렌더 스레드의 패킷 실행)에서 파일 @p path 를 만지면 단언합니다. */
-            static void requireDiskIOAllowed( [[maybe_unused]] string_view path )
-            {
-                SW_LOG_ASSERT( ScopedDisallowDiskIO::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", path );
-            }
-
             /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::validateWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
             [[nodiscard]] static AtomicWriteResult writeAtomicallyQuiet( const AbsolutePath& fileName, const void* pData, size_t size, FileUtil::WriteParams::SyncMode durability,
                                                                          FileUtil::WriteParams::CreateAccess access = FileUtil::WriteParams::CreateAccess::Default )
             {
-                requireDiskIOAllowed( fileName.str() );
                 const optional<FileWriteTarget> target = prepareAtomicWrite( fileName );
                 if ( target.has_value() == false )
                     return AtomicWriteResult::Refused;
@@ -385,7 +377,6 @@ namespace sw
              */
             [[nodiscard]] static expected<void> appendBytes( const AbsolutePath& fileName, const void* pData, const size_t size, const FileUtil::WriteParams::SyncMode durability )
             {
-                requireDiskIOAllowed( fileName.str() );
                 const expected<FileWriteTarget> target = openWriteTarget( fileName, "writeFile" );
                 if ( target.has_value() == false )
                     return unexpected( target.error() );
@@ -416,7 +407,6 @@ namespace sw
             template <typename BufferType>
             [[nodiscard]] static ReadResult readRange( const DiskPath& fileName, ByteRange range, BufferType& outBuffer, bool bMissingIsError, uint64 maxBytes )
             {
-                requireDiskIOAllowed( fileName.str() );
                 const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName );
                 if ( handle == kInvalidNativeFileHandle )
                 {
@@ -690,7 +680,6 @@ namespace sw
             return FileUtilInternal::toIOResult( PlatformFileUtil::flushFolderToStorage( path ), "flushToStorage", path.str() );
         if ( isRegularFile( path ) == false )
             return {};
-        FileUtilInternal::requireDiskIOAllowed( path.str() );
         FILE* pFile = PlatformFileUtil::openFile( path, "ab" ); // 내리기에는 쓰기 권한 핸들이 든다(FlushFileBuffers). 덧붙이지 않으니 내용은 그대로다
         if ( pFile == nullptr )
             return FileUtilInternal::failIO( "flushToStorage", path.str() );
@@ -1222,7 +1211,6 @@ namespace sw
     {
         if ( _pFile != nullptr )
             return unexpected( Error{ Error::Type::InvalidArgument, "atomic file writer is already open", _target->getPath().str() } );
-        FileUtilInternal::requireDiskIOAllowed( filePath.str() );
         optional<FileWriteTarget> target = FileUtilInternal::beginAtomicWrite( filePath );
         if ( target.has_value() == false )
             return unexpected( Error{ Error::Type::ExternalFailure, "target cannot be written", filePath.str() } );

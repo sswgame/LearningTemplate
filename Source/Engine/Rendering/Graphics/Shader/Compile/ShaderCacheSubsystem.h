@@ -41,7 +41,7 @@ namespace sw
         Retry, ///< 소스를 다시 읽어 같은 요청을 다시 컴파일한다
         Skip,  ///< 실패를 그대로 돌려준다. 이 실행에서 같은 요청은 다시 묻지 않는다
     };
-    /** @brief 컴파일 실패를 묻는 창의 함수 형식입니다. 컴파일하던 스레드(로드 워커 · 로드 스레드 · 데우기 워커)에서 불린다. */
+    /** @brief 컴파일 실패를 묻는 창의 함수 형식입니다. 컴파일하던 스레드(로드 워커 · 데우기 워커)에서 불린다. */
     using ShaderCompileRetryDelegate = ShaderCompileRetryAction( const ShaderCompileDesc& desc, const string& errorMessage );
 
     /**
@@ -275,14 +275,6 @@ namespace sw
         bool initializeWithProvider( unique_ptr<IShaderBytecodeProvider>&& pProvider );
 
     private:
-        /** @brief 디스크를 읽지 않는 스레드의 요청을 대신 도는 로드 스레드입니다. 완전한 타입은 cpp 에만 있습니다. */
-        struct LoadThread;
-
-        /**
-         * @brief @p body 를 로드 스레드에서 돌리고 끝날 때까지 기다립니다 — 디스크 IO 가 금지된 스레드(`ScopedDisallowDiskIO`)의 동기 요청이다.
-         * @details 태스크로 내지 않는다: 기다리는 동안 다른 태스크를 도우면 렌더 스레드가 잠금을 쥔 채 남의 일을 돌 수 있고, 워커가 모두 찬 프레임에는 로드가 뒤로 밀린다.
-         */
-        void runOnLoadThread( const Delegate<void()>& body );
         /** @brief 인메모리 캐시의 키입니다(경로 · 진입점 · 스테이지 · 대상 · 코드젠 · define). */
         static string makeCacheKey( const ShaderCompileDesc& desc );
         /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`TaskExecutionThread`). */
@@ -337,7 +329,6 @@ namespace sw
         DevCounter                                                                _providerLoadCount;   ///< `getProviderLoadCount` — 로드 워커가 함께 센다
         BusyTimeAccumulator                                                       _compileBusy;         ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
         ShaderCompileRetryPrompt<build::PresentInDev<ShaderCompileRetryDelegate>> _compileRetryPrompt;  ///< `subscribeCompileRetryDialog` 의 창
-        unique_ptr<LoadThread>                                                    _pLoadThread;         ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다
         atomic<uint8>                                                             _bEditCompileAllowed; ///< `setEditCompileAllowed` — 로드 워커가 읽는다
         uint8                                                                     _bLiveDebugCodegen;   ///< `isRuntimeDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
         uint8                                                                     _bRecordsRequests;    ///< 소스 정책이라 요청을 적는다 — 기동에서만 쓴다

@@ -92,7 +92,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EngineDefaultAssets.EngineDefaultAssetsCould", "Engine default assets could not be read - stopping startup" );
             return SubsystemInitResult::Failed;
         }
-        // 호스트 이미지의 기본 설정 표는 여기서 모두 읽는다. 처음 부르는 곳이 렌더 스레드 패킷(디스크 IO 금지)일 수 있다(`EngineDefaultSettingsAutoRegister`).
+        // 호스트 이미지의 기본 설정 표는 여기서 모두 읽는다. 처음 부르는 곳이 디스크를 읽으면 안 되는 렌더 스레드 패킷일 수 있다(`EngineDefaultSettingsAutoRegister`).
         // 사슬을 걷어 비운다. 다음에 올리는 모듈 라이브러리는 제 등록자만 단다(`engine::ModuleRegistrationUtil::registerHostLibraryTypes` 가 이 머리를 남겨 두었다).
         releaseAllDefaultSettings();
         if ( loadDefaultSettings( "Engine", EngineDefaultSettingsAutoRegister::getChain().takeAll() ) == false )

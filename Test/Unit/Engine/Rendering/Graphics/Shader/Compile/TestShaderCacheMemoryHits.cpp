@@ -1,7 +1,6 @@
 // 셰이더 메모리 캐시 — 쿠킹본 정책은 같은 요청의 둘째 로드부터 공급자(팩)를 다시 읽지 않고, 깨진 편집은 마지막 성공 판을 쓴다(nogpu · 팩 없음).
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -14,7 +13,6 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystemTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCookerTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
@@ -132,45 +130,6 @@ namespace
         }
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
         [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
-    };
-
-    /** @brief 디스크 IO 가 금지된 스레드에서 불렸는지 적고 성공으로 답하는 공급자입니다. */
-    class RecordingBytecodeProvider final : public IShaderBytecodeProvider
-    {
-    public:
-        mutable uint32 _loadCount{ 0 };
-        mutable uint32 _forbiddenCount{ 0 };
-
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
-        {
-            (void)desc;
-            note();
-            ShaderCompileResult result;
-            result._bytecode = { 1 };
-            result._bSuccess = true;
-            return result;
-        }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override
-        {
-            (void)result;
-            (void)desc;
-            return false;
-        }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
-        {
-            note();
-            if ( cache.getOrCompile( desc )->_bSuccess == false )
-                return nullptr;
-            return sw::make_shared<const ShaderReflectionData>();
-        }
-
-    private:
-        void note() const
-        {
-            ++_loadCount;
-            if ( ScopedDisallowDiskIO::isActive() )
-                ++_forbiddenCount;
-        }
     };
 
     /**
@@ -502,30 +461,6 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
     preview._source           = ShaderSourceID{ "scratch/shaders/material_graph/preview.hlsl" };
     SW_EXPECT_FALSE( cache.getOrCompile( preview )->_bSuccess );
     SW_EXPECT_EQUAL( 1u, pProvider->_fixableLoadCount );
-}
-
-/**
- * @brief [ShaderCacheTest] 디스크 IO 가 금지된 스레드(렌더 스레드의 패킷)의 동기 요청은 공급자를 로드 스레드에서 돌린다 — 답은 같다
- * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `loadReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.
- */
-SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
-{
-    const test::ScopedDeterministicRunPolicy deterministic{ true }; // 렌더 패킷에서 셰이더를 기다리는 것은 결정적 실행뿐이다(`runOnLoadThread` 의 단언)
-    ShaderCacheSubsystem            cache;
-    unique_ptr<RecordingBytecodeProvider> pOwnedProvider = make_unique<RecordingBytecodeProvider>();
-    RecordingBytecodeProvider* const      pProvider      = pOwnedProvider.get();
-    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
-    {
-        const ScopedDisallowDiskIO forbidden;
-        for ( int32 repeat = 0; repeat < 3; ++repeat )
-        {
-            SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )->_bSuccess );
-        }
-        SW_EXPECT_TRUE( cache.loadReflection( makeDesc( "PSOther" ) ) != nullptr );
-        SW_EXPECT_TRUE( ScopedDisallowDiskIO::isActive() );
-    }
-    SW_EXPECT_EQUAL( 5u, pProvider->_loadCount ); // 컴파일 셋 + 리플렉션과 그 안의 컴파일
-    SW_EXPECT_EQUAL( 0u, pProvider->_forbiddenCount );
 }
 
 /**

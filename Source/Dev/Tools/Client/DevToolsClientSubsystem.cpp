@@ -312,7 +312,7 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
             /**
              * @brief 이전 성공 판이 없는 셰이더 컴파일 실패를 사용자에게 묻습니다(단언 창과 같은 MessageBoxW). 컴파일하던 스레드에서 뜬다.
-             * @details 소유 창 없이 띄워 이 스레드가 창의 메시지를 돌린다. 렌더 스레드는 로드 스레드를 기다릴 뿐 잠금을 쥐지 않아 교착이 없다(그동안 프레임이 멈춘다).
+             * @details 소유 창 없이 띄워 이 스레드가 창의 메시지를 돌린다. 컴파일은 워커에서 돌고 렌더 스레드는 잠금을 쥔 채 기다리지 않아 교착이 없다.
              */
             static ShaderCompileRetryAction showShaderCompileRetryDialog( const ShaderCompileDesc& desc, const string& errorMessage )
             {

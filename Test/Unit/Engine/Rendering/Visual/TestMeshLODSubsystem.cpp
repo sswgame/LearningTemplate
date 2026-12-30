@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -19,8 +18,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
-#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/PlatformFileUtilTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
@@ -254,18 +253,15 @@ SW_TEST_CASE( MeshLODSystemTest, LODListSurvivesRemovalFromTheMiddle )
 }
 
 /**
- * @brief [MeshLODSystemTest] 디스크 IO 를 막은 구간(렌더 스레드 패킷)에서 기본 정책을 읽어도 단언이 없다
+ * @brief [MeshLODSystemTest] 기본 정책을 읽을 때 파일을 열지 않는다
  * @details GPU 컬링(`FramePassRecorder::fillCullParams`)이 렌더 스레드에서 처음 읽을 수 있다. 변이: `getDefault` 를 처음 부를 때 파일을 읽는 꼴로 되돌리면
- *          이 테스트가 먼저 불렀을 때 구간 안 파일 읽기가 단언한다.
+ *          이 테스트가 먼저 불렀을 때 연 파일 수가 0 이 아니다.
  */
 SW_TEST_CASE( MeshLODSystemTest, DefaultSettingsReadWithoutDiskIO )
 {
-    const test::ScopedAssertCapture capture;
-    {
-        const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_TRUE( MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._referenceViewHeight >= 1.0f );
-    }
-    SW_EXPECT_EQUAL( 0u, capture.getCount() );
+    const test::ScopedFileOpenCounter counter;
+    SW_EXPECT_TRUE( MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._referenceViewHeight >= 1.0f );
+    SW_EXPECT_EQUAL( 0u, counter.getOpenCount() );
 }
 
 /**

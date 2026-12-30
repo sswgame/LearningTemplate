@@ -106,16 +106,6 @@ namespace
         }
     };
 
-    /** @brief 파일 열기를 세는 관찰자입니다. 테스트는 한 스레드에서 단계마다 센 수를 견준다. */
-    struct FileOpenCounter final
-    {
-        static void ignoreDeviceRead( void* /*pUser*/, size_t /*byteCount*/ ) {}
-        static void countFileOpened( void* pUser, const DiskPath& /*filePath*/, size_t /*byteCount*/ ) { static_cast<FileOpenCounter*>( pUser )->_openCount.fetch_add( 1, std::memory_order_relaxed ); }
-
-        atomic<uint32>         _openCount{ 0 };
-        const FileReadListener _observer{ this, &ignoreDeviceRead, &countFileOpened };
-    };
-
     /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */
     bool matchesFreshScan( const EditorAssetIndex& index, const AbsolutePath& root )
     {
@@ -496,15 +486,13 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
     vector<EditorAssetIndexChangeRequest> listRequest;
     vector<EditorAssetIndexChange>        listChange;
     {
-        const PlatformFileUtil::ReadObserverSuspension suspension = PlatformFileUtilTestAccess::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
-        FileOpenCounter                                counter;
-        const Subscription                             subscription = PlatformFileUtil::registerReadObserver( &counter._observer );
+        const test::ScopedFileOpenCounter counter;
         index.makeChangeRequests( listChangedID, listRequest );
-        const uint32 requestOpenCount = counter._openCount.load();
+        const uint32 requestOpenCount = counter.getOpenCount();
         EditorAssetIndex::readChanges( root, listRequest, listChange ); // 워커 몫(`EditorAssetIndexChangeInput::read`) — 테스트는 같은 스레드에서 돌리고 단계마다 센다
-        const uint32 readOpenCount = counter._openCount.load() - requestOpenCount;
+        const uint32 readOpenCount = counter.getOpenCount() - requestOpenCount;
         index.applyReadChanges( std::move( listChange ) );
-        const uint32 applyOpenCount = counter._openCount.load() - requestOpenCount - readOpenCount;
+        const uint32 applyOpenCount = counter.getOpenCount() - requestOpenCount - readOpenCount;
         SW_EXPECT_EQUAL( 0u, requestOpenCount );
         SW_EXPECT_EQUAL( 0u, applyOpenCount );
         SW_EXPECT_TRUE( readOpenCount >= kCount );

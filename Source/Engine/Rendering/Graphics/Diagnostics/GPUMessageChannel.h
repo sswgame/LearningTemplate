@@ -142,7 +142,7 @@ namespace sw
         void requestReadback( IRHICommandList& commands );
         /**
          * @brief 도착한 가장 최근 사본을 읽어 새 기록을 로그로 냅니다(메시지 id 별로 묶는다). 몇 프레임 늦게 도착한다.
-         * @details 처음 보는 번호의 글은 워커가 DDC 에서 읽는다(렌더 스레드의 패킷 실행은 디스크를 만지지 않는다 — `ScopedDisallowDiskIO`). 그 기록은 글이 온 뒤의 `poll` 이 낸다.
+         * @details 처음 보는 번호의 글은 워커가 DDC 에서 읽는다(렌더 스레드의 패킷 실행은 디스크를 만지지 않는다). 그 기록은 글이 온 뒤의 `poll` 이 낸다.
          */
         void poll();
 

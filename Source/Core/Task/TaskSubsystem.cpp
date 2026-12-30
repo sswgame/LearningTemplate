@@ -5,7 +5,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Hash/RandomMix.h"
@@ -1029,7 +1028,6 @@ namespace sw
 
     void TaskSubsystem::runGroupTicket( ParallelGroup* pGroup )
     {
-        const ScopedAllowDiskIO allowDiskIO; // 남의 그룹을 돕는다 — 그 IO 는 이 스레드의 것이 아니다(`executeTask` 와 같다)
         runGroupChunks( pGroup );
         releaseGroupReference( pGroup );
     }
@@ -1371,7 +1369,6 @@ namespace sw
                 const Priority previousPriority = t_threadState._runningPriority;
                 t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
                 const ScopedMemoryTag       taskMemoryTag{ pNode->_memoryTag };
-                const ScopedAllowDiskIO     allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
                 const TaskProfileHook::Zone zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileHook::ZoneType::Execute );
 
                 BLOCK( "Execute Task Delegate" )
