@@ -52,29 +52,6 @@ namespace sw
         bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         /** @brief 아래 읽기는 열린 판에서만 부른다(클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireGame`). 열기 전에도 읽는 곳은 감시 값 `find…` 다. */
         const KlondikeGame& getGame() const { return requireGame(); }
-        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "Klondike.Stock", Tooltip = "Cards left in the stock" )
-        optional<int32> findStockCount() const
-        {
-            return _game.transform( []( const KlondikeGame& game )
-            { return game.getState()._stock.getCount(); } );
-        }
-        FUNCTION( Watch = "Klondike.Waste", Tooltip = "Cards in the waste" )
-        optional<int32> findWasteCount() const
-        {
-            return _game.transform( []( const KlondikeGame& game )
-            { return game.getState()._waste.getCount(); } );
-        }
-        FUNCTION( Watch = "Klondike.Foundation", Tooltip = "Cards on the four foundations (52 wins)" )
-        optional<int32> findFoundationCount() const { return _game.transform( &KlondikeGame::getFoundationCardCount ); }
-        FUNCTION( Watch = "Klondike.Moves", Tooltip = "Moves made in this deal" )
-        optional<int32> findMoveCount() const
-        {
-            return _game.transform( []( const KlondikeGame& game )
-            { return game.getState()._moveCount; } );
-        }
-        FUNCTION( Watch = "Klondike.Undo", Tooltip = "Moves that can be undone" )
-        optional<int32> findUndoCount() const { return _game.transform( &KlondikeGame::getUndoCount ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

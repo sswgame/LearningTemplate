@@ -86,11 +86,6 @@ namespace sw
         return true;
     }
 
-    bool CardBattleGameModeComponent::giveCard( const hashed_string& cardID )
-    {
-        return isAwaitingCommand() && requireBattle().addCardToHand( cardID );
-    }
-
     bool CardBattleGameModeComponent::endTurn()
     {
         if ( isAwaitingCommand() == false )

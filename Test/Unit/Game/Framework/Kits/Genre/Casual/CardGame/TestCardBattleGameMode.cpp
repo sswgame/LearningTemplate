@@ -32,6 +32,13 @@ namespace
 
         static bool  isAwaitingCommand( const CardBattleGameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsAwaitingCommand ); }
         static int32 getEnemyHP( const CardBattleGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetEnemyHP ); }
+
+        static constexpr const utf8* kRequireBattle = "requireBattle";
+
+        [[nodiscard]] static bool giveCard( CardBattleGameModeComponent& self, const hashed_string& cardID )
+        {
+            return test::ReflectedMethod<bool()>::call( self, kIsAwaitingCommand ) && test::ReflectedMethod<CardBattle &()>::call( self, kRequireBattle ).addCardToHand( cardID );
+        }
     };
 
     constexpr float32 kCardFrame = 1.0f / 60.0f;
@@ -133,12 +140,12 @@ SW_TEST_CASE_F( CardBattleGameModeTest, GivenCardJoinsTheDeck )
 {
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
-    SW_EXPECT_FALSE( _pGameMode->giveCard( hashed_string( "nothing" ) ) );
+    SW_EXPECT_FALSE( CardBattleGameModeComponentTestAccess::giveCard( *_pGameMode, hashed_string( "nothing" ) ) );
     for ( int32 given = 0; given < 5; ++given )
     {
-        SW_EXPECT_TRUE( _pGameMode->giveCard( hashed_string( "strike" ) ) );
+        SW_EXPECT_TRUE( CardBattleGameModeComponentTestAccess::giveCard( *_pGameMode, hashed_string( "strike" ) ) );
     }
-    SW_EXPECT_FALSE( _pGameMode->giveCard( hashed_string( "strike" ) ) ); // 손의 상한은 열 장이다
+    SW_EXPECT_FALSE( CardBattleGameModeComponentTestAccess::giveCard( *_pGameMode, hashed_string( "strike" ) ) ); // 손의 상한은 열 장이다
     vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->playCard( 9 ) );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );

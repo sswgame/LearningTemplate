@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/MatchGameModeComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -23,6 +24,30 @@ using namespace sw;
 
 namespace
 {
+    /** @struct KlondikeGameModeComponentTestAccess @brief `KlondikeGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct KlondikeGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGameField = "_game";
+
+        static optional<int32> findFoundationCount( const KlondikeGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<optional<KlondikeGame>>( self, kGameField ).transform( &KlondikeGame::getFoundationCardCount ); }
+        static optional<int32> findMoveCount( const KlondikeGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<KlondikeGame>>( self, kGameField ).transform( []( const KlondikeGame& game )
+            { return game.getState()._moveCount; } );
+        }
+        static optional<int32> findStockCount( const KlondikeGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<KlondikeGame>>( self, kGameField ).transform( []( const KlondikeGame& game )
+            { return game.getState()._stock.getCount(); } );
+        }
+        static optional<int32> findUndoCount( const KlondikeGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<optional<KlondikeGame>>( self, kGameField ).transform( &KlondikeGame::getUndoCount ); }
+        static optional<int32> findWasteCount( const KlondikeGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<KlondikeGame>>( self, kGameField ).transform( []( const KlondikeGame& game )
+            { return game.getState()._waste.getCount(); } );
+        }
+    };
+
     constexpr float32 kKlondikeFrame = 1.0f / 60.0f;
     constexpr int32   kDeckCardCount = 52;
     constexpr int32   kDealtStock    = 24; // 28 장을 일곱 열에 나누고 남는다
@@ -82,7 +107,7 @@ SW_TEST_CASE( KlondikeGameModeTest, CommandsBeforeTheDealOpensAreRefused )
     SW_EXPECT_FALSE( pGameMode->drawStock() );
     SW_EXPECT_FALSE( pGameMode->moveFrom( KlondikeGameModeComponent::kWasteSource ) );
     SW_EXPECT_FALSE( pGameMode->undo() );
-    SW_EXPECT_FALSE( pGameMode->findStockCount().has_value() );
+    SW_EXPECT_FALSE( KlondikeGameModeComponentTestAccess::findStockCount( *pGameMode ).has_value() );
 }
 
 /** @brief [KlondikeGameModeTest] 새 판은 스톡 24 장이고, 뽑기는 웨이스트로 한 장 옮기며 되돌리면 새 판이다 */
@@ -90,17 +115,17 @@ SW_TEST_CASE_F( KlondikeGameModeTest, DrawAndUndoFollowTheRules )
 {
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
-    SW_EXPECT_EQUAL( 0, *_pGameMode->findWasteCount() );
-    SW_EXPECT_EQUAL( 0, *_pGameMode->findFoundationCount() );
+    SW_EXPECT_EQUAL( kDealtStock, *KlondikeGameModeComponentTestAccess::findStockCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 0, *KlondikeGameModeComponentTestAccess::findWasteCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 0, *KlondikeGameModeComponentTestAccess::findFoundationCount( *_pGameMode ) );
     SW_EXPECT_FALSE( _pGameMode->undo() ); // 되돌릴 것이 없다
     SW_EXPECT_TRUE( _pGameMode->drawStock() );
-    SW_EXPECT_EQUAL( kDealtStock - 1, *_pGameMode->findStockCount() );
-    SW_EXPECT_EQUAL( 1, *_pGameMode->findWasteCount() );
-    SW_EXPECT_EQUAL( 1, *_pGameMode->findUndoCount() );
+    SW_EXPECT_EQUAL( kDealtStock - 1, *KlondikeGameModeComponentTestAccess::findStockCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 1, *KlondikeGameModeComponentTestAccess::findWasteCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 1, *KlondikeGameModeComponentTestAccess::findUndoCount( *_pGameMode ) );
     SW_EXPECT_TRUE( _pGameMode->undo() );
-    SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
-    SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
+    SW_EXPECT_EQUAL( kDealtStock, *KlondikeGameModeComponentTestAccess::findStockCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 0, *KlondikeGameModeComponentTestAccess::findMoveCount( *_pGameMode ) );
     _manager.endPlay();
 }
 
@@ -112,7 +137,7 @@ SW_TEST_CASE_F( KlondikeGameModeTest, UnknownSourceAndEmptyWasteAreRefused )
     SW_EXPECT_FALSE( _pGameMode->moveFrom( -1 ) );
     SW_EXPECT_FALSE( _pGameMode->moveFrom( KlondikeGameModeComponent::kSourceCount ) );
     SW_EXPECT_FALSE( _pGameMode->moveFrom( KlondikeGameModeComponent::kWasteSource ) ); // 웨이스트가 비었다
-    SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
+    SW_EXPECT_EQUAL( 0, *KlondikeGameModeComponentTestAccess::findMoveCount( *_pGameMode ) );
     _manager.endPlay();
 }
 
@@ -126,27 +151,27 @@ SW_TEST_CASE_F( KlondikeGameModeTest, EveryCommandKeepsTheDeckAndUndoReturnsToTh
     {
         for ( int32 source = KlondikeGameModeComponent::kWasteSource; source < KlondikeGameModeComponent::kSourceCount; ++source )
         {
-            const int32 movesBefore = *_pGameMode->findMoveCount();
+            const int32 movesBefore = *KlondikeGameModeComponentTestAccess::findMoveCount( *_pGameMode );
             const bool  bMoved      = _pGameMode->moveFrom( source );
             // 옮기면 한 수 이상 늘고(남은 것이 올리기뿐이면 자동 완료가 한 수를 더한다) 거절은 판을 건드리지 않는다.
-            const int32 movesAfter = *_pGameMode->findMoveCount();
+            const int32 movesAfter = *KlondikeGameModeComponentTestAccess::findMoveCount( *_pGameMode );
             SW_EXPECT_TRUE( bMoved ? movesAfter > movesBefore : movesAfter == movesBefore );
             SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
         }
         (void)_pGameMode->drawStock(); // 스톡도 웨이스트도 비면 거절이다
         SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
     }
-    SW_EXPECT_EQUAL( *_pGameMode->findMoveCount(), *_pGameMode->findUndoCount() );
+    SW_EXPECT_EQUAL( *KlondikeGameModeComponentTestAccess::findMoveCount( *_pGameMode ), *KlondikeGameModeComponentTestAccess::findUndoCount( *_pGameMode ) );
     // 이겨서 끝난 판은 되돌리지 않는다(명령을 받지 않는다) — 이긴 판이면 새 판으로 돌아오는 검사는 건너뛴다.
     if ( _pGameMode->isMatchEnded() == false )
     {
         while ( _pGameMode->undo() )
         {
         }
-        SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
-        SW_EXPECT_EQUAL( 0, *_pGameMode->findWasteCount() );
-        SW_EXPECT_EQUAL( 0, *_pGameMode->findFoundationCount() );
-        SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
+        SW_EXPECT_EQUAL( kDealtStock, *KlondikeGameModeComponentTestAccess::findStockCount( *_pGameMode ) );
+        SW_EXPECT_EQUAL( 0, *KlondikeGameModeComponentTestAccess::findWasteCount( *_pGameMode ) );
+        SW_EXPECT_EQUAL( 0, *KlondikeGameModeComponentTestAccess::findFoundationCount( *_pGameMode ) );
+        SW_EXPECT_EQUAL( 0, *KlondikeGameModeComponentTestAccess::findMoveCount( *_pGameMode ) );
     }
     _manager.endPlay();
 }
@@ -161,9 +186,9 @@ SW_TEST_CASE_F( KlondikeGameModeTest, StateRoundTripsToTheSameDeal )
     vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->drawStock() );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( kDealtStock - 2, *_pGameMode->findStockCount() );
-    SW_EXPECT_EQUAL( 2, *_pGameMode->findWasteCount() );
-    SW_EXPECT_EQUAL( 2, *_pGameMode->findUndoCount() ); // 되돌리기 기록도 함께 돌아온다
+    SW_EXPECT_EQUAL( kDealtStock - 2, *KlondikeGameModeComponentTestAccess::findStockCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 2, *KlondikeGameModeComponentTestAccess::findWasteCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 2, *KlondikeGameModeComponentTestAccess::findUndoCount( *_pGameMode ) ); // 되돌리기 기록도 함께 돌아온다
     _manager.endPlay();
 }
 
@@ -183,7 +208,7 @@ SW_TEST_CASE_F( KlondikeGameModeTest, AutoPlayEndsTheDealWithAResult )
     SW_EXPECT_TRUE( result == MatchResult::Win || result == MatchResult::Lose );
     SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
     if ( result == MatchResult::Win )
-        SW_EXPECT_EQUAL( kDeckCardCount, *_pGameMode->findFoundationCount() );
+        SW_EXPECT_EQUAL( kDeckCardCount, *KlondikeGameModeComponentTestAccess::findFoundationCount( *_pGameMode ) );
     _manager.endPlay();
 }
 
