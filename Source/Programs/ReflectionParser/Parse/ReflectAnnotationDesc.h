@@ -17,7 +17,7 @@ namespace sw
     {
         const utf8* _pMacroName; ///< 소스 매크로 철자(REFLECT)
         const utf8* _pPrefix;    ///< annotate("...") 머리 글(`SW_REFLECT_ANNOTATION_REFLECT`)
-        const utf8* _pScope;     ///< 스코프 이름(오류 글 · `PredefinedAnnotationField.xxx` 의 Scope)
+        const utf8* _pFieldEnum; ///< 에디터 줄의 칸 열거 이름(`EditorMetadataRowTable::Row` 안의 `ReflectField` …)
     };
 
     // ------------------------------------------------------------------------------
@@ -26,12 +26,11 @@ namespace sw
     namespace annotation
     {
         /** @brief `k<ID>` 는 그 애노테이션의 설명자 한 벌입니다. 접두사와 매크로 철자를 따로 들고 다니지 않게 합니다. */
-        inline constexpr ReflectAnnotationDesc kReflect{ "REFLECT", SW_REFLECT_ANNOTATION_REFLECT, "REFLECT" };
-        inline constexpr ReflectAnnotationDesc kEnum{ "ENUM", SW_REFLECT_ANNOTATION_ENUM, "ENUM" };
-        inline constexpr ReflectAnnotationDesc kEnumerator{ "ENUMERATOR", SW_REFLECT_ANNOTATION_ENUMERATOR, "ENUMERATOR" };
-        inline constexpr ReflectAnnotationDesc kProperty{ "PROPERTY", SW_REFLECT_ANNOTATION_PROPERTY, "PROPERTY" };
-        inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", SW_REFLECT_ANNOTATION_FUNCTION, "FUNCTION" };
-        inline constexpr ReflectAnnotationDesc kReflectContainer{ "REFLECT_CONTAINER", SW_REFLECT_ANNOTATION_REFLECT_CONTAINER, "REFLECT_CONTAINER" };
+        inline constexpr ReflectAnnotationDesc kReflect{ "REFLECT", SW_REFLECT_ANNOTATION_REFLECT, "ReflectField" };
+        inline constexpr ReflectAnnotationDesc kEnum{ "ENUM", SW_REFLECT_ANNOTATION_ENUM, "EnumField" };
+        inline constexpr ReflectAnnotationDesc kEnumerator{ "ENUMERATOR", SW_REFLECT_ANNOTATION_ENUMERATOR, "EnumeratorField" };
+        inline constexpr ReflectAnnotationDesc kProperty{ "PROPERTY", SW_REFLECT_ANNOTATION_PROPERTY, "PropertyField" };
+        inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", SW_REFLECT_ANNOTATION_FUNCTION, "FunctionField" };
 
         /**
          * @brief 넷 역할 필드의 정규 이름입니다.
@@ -45,8 +44,7 @@ namespace sw
          * @brief 줄 머리에 오는 리플렉션 매크로 철자 전부입니다(ENUMERATOR 는 열거자 이름 뒤에 온다).
          * @details `#if` 아래 매크로 검사(`AstVisitor::startsWithReflectMacro`)와 libclang 파싱을 건너뛸지 보는 키워드 찾기(`ReflectionPipeline`)가 함께 쓴다.
          */
-        inline constexpr const utf8* kArrLeadingMacroName[] = { kReflect._pMacroName, kEnum._pMacroName, kProperty._pMacroName, kFunction._pMacroName,
-                                                                kReflectContainer._pMacroName, kReflectBodyMacro };
+        inline constexpr const utf8* kArrLeadingMacroName[] = { kReflect._pMacroName, kEnum._pMacroName, kProperty._pMacroName, kFunction._pMacroName, kReflectBodyMacro };
         /** @brief `REFLECT_BODY( … )` 표식 함수의 annotate 머리 글입니다. 뒤에 지정자(`DevReflect`)가 붙고, 없으면 비어 있다. */
         inline constexpr const utf8* kReflectBodyAnnotation = SW_REFLECT_ANNOTATION_REFLECT_BODY;
         inline constexpr const utf8* kReflectBodyMarkerFn   = "__sw_reflect_body";

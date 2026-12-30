@@ -292,21 +292,23 @@ namespace sw
         type.forEachMethod( [&type, bComponent, &outListEntry]( const FunctionInfo& function )
         {
             const FunctionEditorMetadata& editor    = function._metadata->getEditor();
-            const string* const           arrName[] = { &editor._devCommand, &editor._watch };
-            for ( size_t index = 0; index < SW_COUNT_OF( arrName ); ++index )
+            const string* const           arrName[] = { editor._devCommand.has_value() ? &*editor._devCommand : nullptr, &editor._watch, &editor._wallWatch };
+            for ( const string* const pName : arrName )
             {
-                if ( arrName[index]->empty() )
+                if ( pName == nullptr || pName->empty() )
                     continue;
-                unique_ptr<Entry> entry = make_unique<Entry>();
-                entry->_name            = *arrName[index];
-                entry->_help            = editor._tooltip;
-                entry->_typeName        = type._name;
-                entry->_memberName      = function._hashName;
-                entry->_bComponent      = bComponent ? SW_TRUE : SW_FALSE;
-                entry->_bWatch          = index == 1 ? SW_TRUE : SW_FALSE;
-                entry->_bWallClock      = index == 1 && editor._bWallClock == SW_TRUE ? SW_TRUE : SW_FALSE;
-                entry->_bTakesKey       = index == 1 && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
-                entry->_usage           = ReflectedDevEntrySubsystemInternal::makeUsage( entry->_name, function, bComponent );
+                const bool        bWallClock = pName == &editor._wallWatch;
+                const bool        bWatch     = bWallClock || pName == &editor._watch;
+                unique_ptr<Entry> entry      = make_unique<Entry>();
+                entry->_name                 = *pName;
+                entry->_help                 = editor._tooltip;
+                entry->_typeName             = type._name;
+                entry->_memberName           = function._hashName;
+                entry->_bComponent           = bComponent ? SW_TRUE : SW_FALSE;
+                entry->_bWatch               = bWatch ? SW_TRUE : SW_FALSE;
+                entry->_bWallClock           = bWallClock ? SW_TRUE : SW_FALSE;
+                entry->_bTakesKey            = bWatch && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
+                entry->_usage                = ReflectedDevEntrySubsystemInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }
         }, TypeInfo::Scope::Own );

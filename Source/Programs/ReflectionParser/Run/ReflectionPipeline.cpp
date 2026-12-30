@@ -419,15 +419,23 @@ namespace sw
                 }
             }
 
-            /** @brief 켜진 애노테이션 플래그를 `  [이름]` 으로 씁니다. 이름은 필드 표(`PredefinedAnnotationField.xxx`)를 코드젠과 같이 돈다. 손 목록이면 새 키가 덤프에서 빠진다. */
+            /** @brief 적은 애노테이션을 깃발은 `  [이름]`, 글 · 숫자는 `  이름=값` 으로 씁니다. 이름은 필드 표(`PredefinedAnnotationField.xxx`)를 코드젠과 같이 돈다. 손 목록이면 새 키가 덤프에서 빠진다. */
             template <typename TParsed>
-            static void appendAnnotationFlags( StringBuilder<constant::buffer::kMax8192>& outValue, const TParsed& parsed )
+            static void appendAnnotations( StringBuilder<constant::buffer::kMax8192>& outValue, const TParsed& parsed )
             {
                 for ( const AnnotationOutput& output : { AnnotationOutput::collectRuntime( parsed ), AnnotationOutput::collectEditor( parsed ) } )
                 {
                     for ( const string& flag : output._listFlag )
                     {
                         outValue.appendFormat( "  [%#]", flag );
+                    }
+                    for ( const auto& [name, text] : output._listText )
+                    {
+                        outValue.appendFormat( "  %#=\"%#\"", name, text );
+                    }
+                    for ( const auto& [name, number] : output._listNumber )
+                    {
+                        outValue.appendFormat( "  %#=%#", name, number );
                     }
                 }
             }
@@ -450,9 +458,9 @@ namespace sw
                         out.appendFormat( " : %#", type._parentFullyQualifiedName );
                     if ( type._bComponentFactory == SW_TRUE )
                         out.append( "  [component factory]" );
-                    if ( type._bAbstract == SW_TRUE )
+                    if ( type._bAbstract )
                         out.append( "  [abstract]" );
-                    if ( type._bStatic == SW_TRUE )
+                    if ( type._bStatic )
                         out.append( "  [static]" );
                     if ( type._readValidate.empty() == false )
                         out.appendFormat( "  ReadValidate=%#", type._readValidate );
@@ -474,33 +482,17 @@ namespace sw
                                 out.appendFormat( " element=%#", container._elementTypeName );
                             out.append( "]" );
                         }
-                        if ( prop._bHasMinRange == SW_TRUE )
-                            out.appendFormat( "  Min=%#", prop._minRange );
-                        if ( prop._bHasMaxRange == SW_TRUE )
-                            out.appendFormat( "  Max=%#", prop._maxRange );
-                        if ( prop._bHasMaxCount == SW_TRUE )
-                            out.appendFormat( "  MaxCount=%#", prop._maxCount );
-                        if ( prop._bAssetPath == SW_TRUE )
-                            out.appendFormat( "  [asset %#]", prop._assetType.empty() ? "any" : prop._assetType.c_str() );
-                        appendAnnotationFlags( out, prop );
-                        if ( prop._bHasUIMinRange == SW_TRUE )
-                            out.appendFormat( "  UIMin=%#", prop._uiMinRange );
-                        if ( prop._bHasUIMaxRange == SW_TRUE )
-                            out.appendFormat( "  UIMax=%#", prop._uiMaxRange );
+                        if ( prop._minRangeExpr._number.has_value() )
+                            out.appendFormat( "  Min=%#", *prop._minRangeExpr._number );
+                        if ( prop._maxRangeExpr._number.has_value() )
+                            out.appendFormat( "  Max=%#", *prop._maxRangeExpr._number );
+                        if ( prop._maxCount._value != 0 )
+                            out.appendFormat( "  MaxCount=%#", prop._maxCount._value );
+                        appendAnnotations( out, prop );
                         if ( prop._units.empty() == false )
                             out.appendFormat( "  Units=%#", prop._units );
-                        if ( prop._editCondition.empty() == false )
-                            out.appendFormat( "  EditCondition=\"%#\"", prop._editCondition );
-                        if ( prop._visibleCondition.empty() == false )
-                            out.appendFormat( "  VisibleCondition=\"%#\"", prop._visibleCondition );
-                        if ( prop._inspector.empty() == false )
-                            out.appendFormat( "  Inspector=%#", prop._inspector );
-                        if ( prop._fileFilter.empty() == false )
-                            out.appendFormat( "  FileFilter=\"%#\"", prop._fileFilter );
-                        if ( prop._watch.empty() == false )
-                            out.appendFormat( "  [Watch=%#]", prop._watch );
-                        if ( prop._repNotify.empty() == false )
-                            out.appendFormat( "  RepNotify=%#%#", prop._repNotify, prop._bRepNotifyTakesOldValue == SW_TRUE ? "(old)" : "()" );
+                        if ( prop._bRepNotifyTakesOldValue == SW_TRUE )
+                            out.append( "  [RepNotify takes the old value]" );
                         for ( const string& alias : prop._listAlias )
                         {
                             out.appendFormat( "  alias=%#", alias );
@@ -514,15 +506,7 @@ namespace sw
                         out.appendFormat( ") -> %#", method._returnTypeName.empty() ? "void" : method._returnTypeName.c_str() );
                         if ( method._bStatic == SW_TRUE )
                             out.append( "  [static]" );
-                        appendAnnotationFlags( out, method );
-                        if ( method._editorPreview.empty() == false )
-                            out.appendFormat( "  [EditorPreview=%#]", method._editorPreview );
-                        if ( method._devCommand.has_value() )
-                            out.appendFormat( "  [DevCommand=%#]", *method._devCommand );
-                        if ( method._watch.empty() == false )
-                            out.appendFormat( "  [Watch=%#]", method._watch );
-                        if ( method._wallWatch.empty() == false )
-                            out.appendFormat( "  [WallWatch=%#]", method._wallWatch );
+                        appendAnnotations( out, method );
                         if ( method._bConstructor == SW_TRUE )
                             out.append( "  [constructor]" );
                         out.append( "\n" );
@@ -538,7 +522,7 @@ namespace sw
                 for ( const ParsedEnumInfo& enumInfo : header._listEnum )
                 {
                     out.appendFormat( "ENUM %# : %#%#\n", enumInfo._fullyQualifiedName, enumInfo._underlyingType,
-                                      enumInfo._bIsBitFlag == SW_TRUE ? "  [Flags]" : "" );
+                                      enumInfo._bIsBitFlag ? "  [Flags]" : "" );
                     for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
                     {
                         out.appendFormat( "  %# = %#\n", enumerator._name, enumerator._value );
@@ -924,13 +908,13 @@ namespace sw
         for ( size_t typeIndex = 0; typeIndex < parsed._listType.size(); ++typeIndex )
         {
             // 개발 전용 형식은 배포 구성에 없다 — 형식 목록 · 레이아웃 스키마 목록(배포 산출물을 읽는 곳)에 싣지 않는다.
-            if ( parsed._listType[typeIndex]._bDevReflect == SW_TRUE )
+            if ( parsed._listType[typeIndex]._bDevReflect )
                 continue;
             manifest._listTypeLine.push_back( ReflectionPipelineInternal::makeTypeLine( parsed._listType[typeIndex]._fullyQualifiedName, parsed._listType[typeIndex]._name ) );
             manifest._listLayoutSchema.push_back( layoutSchema.makeSchemaLine( typeIndex ) );
             for ( const ParsedPropertyInfo& prop : parsed._listType[typeIndex]._listProperty )
             {
-                if ( prop._bAssetPath == SW_FALSE )
+                if ( prop._bAssetPath == false )
                     continue;
                 // 속성으로 읽는 문서(`XMLFields::readProperties`)는 C++ 이름이 아니라 속성 이름(`_shaderPath` → `shaderPath`)으로 적는다. 그 이름과 별칭도 낸다.
                 const string        attribute = prop.getAttributeName();
@@ -943,7 +927,7 @@ namespace sw
                 }
                 // 한 줄은 `<이름>\t<대상>\t<쓰임>` 이다. 쓰임 `write` 는 참조 검사가 있는지 보지 않는 쓰는 자리다(PROPERTY(WriteTarget)).
                 const string      target = prop._assetType.empty() ? string( "-" ) : prop._assetType;
-                const string_view use    = prop._bWriteTarget == SW_TRUE ? string_view( "write" ) : string_view( "read" );
+                const string_view use    = prop._bWriteTarget ? string_view( "write" ) : string_view( "read" );
                 for ( const string_view name : listFieldName )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;

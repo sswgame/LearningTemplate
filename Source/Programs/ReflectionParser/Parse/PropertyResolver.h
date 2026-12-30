@@ -2,7 +2,7 @@
  * @file PropertyResolver.h
  * @brief 프로퍼티 · 함수 인자의 형식(사용자 별칭 · 컨테이너 트리 · 컴포넌트 핸들 · 에셋 참조)과 애노테이션이 이름으로 적은 상수를 값으로 풉니다.
  * @details 모양이 틀리면 오류를 남기고 false 입니다 — 조용히 빼면 그 칸은 저장 · 범위 검사 없이 넘어갑니다.
- *          컨테이너는 타입 선언의 `REFLECT_CONTAINER` 가 이기고, 없으면 ReflectBuiltins 의 표기 규칙(`ContainerTypeMap`)을 봅니다.
+ *          컨테이너는 ReflectBuiltins 의 표기 규칙(`ContainerTypeMap`)으로 압니다.
  */
 #pragma once
 #include "Core/CoreMinimal.h"

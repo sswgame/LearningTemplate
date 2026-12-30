@@ -108,11 +108,11 @@ namespace sw
 
     bool DeclarationValidator::validateValueType( const ParsedTypeInfo& type )
     {
-        if ( type._bValue == SW_FALSE )
+        if ( type._bValue == false )
             return true;
-        const bool bNeverCarried = type._bAbstract == SW_TRUE || type._bStatic == SW_TRUE || type._bInterface == SW_TRUE || type._bDevReflect == SW_TRUE;
+        const bool bNeverCarried = type._bAbstract || type._bStatic || type._bInterface || type._bDevReflect;
         const bool bHasParts     = type._baseCount != 0 || type._listProperty.empty() == false || type._listEvent.empty() == false || type._listInterfaceExport.empty() == false;
-        const bool bReadAsParts  = bHasParts || type._readValidate.empty() == false || type._versionName.empty() == false || type._version != 0;
+        const bool bReadAsParts  = bHasParts || type._readValidate.empty() == false || type._version._constantName.empty() == false || type._version._value != 0;
         if ( bNeverCarried == false && bReadAsParts == false )
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORValueTypeHasParts", type._site,
@@ -170,7 +170,7 @@ namespace sw
             }
             // 이름 · 경로 칸의 C++ 문자열 기본값은 데이터가 그 칸을 안 적을 때 조용히 쓰인다(발 뼈 `foot.l` 이 실제 스켈레톤의 `foot_l` 과 어긋나 측정이 늘 0 이었다).
             // 데이터마다 다른 값이면 Required 로 데이터에 적고, 엔진이 정한 기본값이면 DefaultName 으로 그 뜻을 선언에 적는다.
-            const bool bNameDefaultUndeclared = prop._bHasNameLiteralDefault == SW_TRUE && prop._bRequired == SW_FALSE && prop._bNoSave == SW_FALSE && prop._bDefaultName == SW_FALSE;
+            const bool bNameDefaultUndeclared = prop._bHasNameLiteralDefault == SW_TRUE && prop._bRequired == false && prop._bNoSave == false && prop._bDefaultName == false;
             if ( bNameDefaultUndeclared )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNameDefaultUndeclared", type._site, "PROPERTY() on '%#' - a name/path field with a C++ string default is used silently when data omits it. Remove the "
@@ -178,7 +178,7 @@ namespace sw
                                         owner );
                 bValid = false;
             }
-            if ( prop._bDefaultName == SW_TRUE && prop._bHasNameLiteralDefault == SW_FALSE )
+            if ( prop._bDefaultName && prop._bHasNameLiteralDefault == SW_FALSE )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDefaultNameWithoutDefault", type._site, "PROPERTY( DefaultName ) on '%#' - the field is not a name/path field with a C++ string default in the header. "
                                                                                                          "Put the default in the header initializer, or remove DefaultName.",
@@ -188,7 +188,7 @@ namespace sw
             // 줄을 자리 순서로 채우는 칸은 한 겹 순서 있는 목록뿐이다 — 집합 · 맵 · 중첩 목록은 읽기가 받을 시퀀스가 없다.
             const bool bOrderedList        = prop._container.isFlatOrderedSequence();
             const bool bUnorderedContainer = prop._container._bIsContainer == SW_TRUE && bOrderedList == false;
-            if ( prop._bChildElement == SW_TRUE && bUnorderedContainer )
+            if ( prop._bChildElement && bUnorderedContainer )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYChildElementNotList", type._site, "PROPERTY( ChildElement ) on '%#' - a set, a map or a nested container has no rows. Use a struct, an optional struct or an ordered list.", owner );
                 bValid = false;
@@ -204,7 +204,7 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepeatedElementNotList", type._site, "PROPERTY( XMLForm = Repeated ) on '%#' - the field must be a list.", owner );
                 bValid = false;
             }
-            if ( prop._bNonEmpty == SW_TRUE && bOrderedList == false )
+            if ( prop._bNonEmpty && bOrderedList == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNonEmptyNotList", type._site, "PROPERTY( NonEmpty ) on '%#' - the field must be a list. Write Required for one value.", owner );
                 bValid = false;
@@ -224,22 +224,22 @@ namespace sw
                 bValid = false;
             }
             // 혼자 적은 `CustomSave` 는 이 목록에 오지 않는다(개발 구성 칸은 `_listDevProperty`, `MemberCollector::collectDevProperties`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
-            if ( prop._bCustomSave == SW_TRUE )
+            if ( prop._bCustomSave )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYCustomSaveWithKey", type._site,
                                         "PROPERTY( CustomSave, ... ) '%#' - 주인의 손 직렬화(serializeState)가 싣는 값 멤버는 리플렉션 칸이 아니다. CustomSave 만 남기거나, 칸이면 CustomSave 를 지운다.", owner );
                 bValid = false;
             }
-            if ( prop._bRuntimeState == SW_FALSE )
+            if ( prop._bRuntimeState == false )
                 continue;
-            if ( prop._bNoSave == SW_TRUE )
+            if ( prop._bNoSave )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateNoSave", type._site, "PROPERTY( RuntimeState, NoSave ) on '%#' - RuntimeState is written to snapshots and saves, NoSave is never "
                                                                                                   "written. Keep one.",
                                         owner );
                 bValid = false;
             }
-            if ( prop._bRequired == SW_TRUE )
+            if ( prop._bRequired )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateRequired", type._site, "PROPERTY( RuntimeState, Required ) on '%#' - authoring files never write a RuntimeState field, so it cannot be "
                                                                                                     "required.",
@@ -377,7 +377,7 @@ namespace sw
     bool DeclarationValidator::applyDisplayMeta( ParsedPropertyInfo& prop, const CXType fieldType, const string_view site, const string_view owner )
     {
         // `Meta` 의 `Units` 는 철자 검사를 받지 않으므로 표에 없는 글자(`HP`)만 받는다 — 표에 있는 단위는 `Units = …` 로 적는다.
-        for ( const auto& [key, value] : prop._listCustomMeta )
+        for ( const auto& [key, value] : prop._customMeta )
         {
             if ( key == "Units" && ReflectUnit::findUnit( value ) != nullptr )
             {
@@ -408,7 +408,7 @@ namespace sw
                                         "PROPERTY( Units = deg ) on '%#' - an angle authored in degrees is a Radians or EulerAngles property (text in degrees, value in radians).", owner );
                 return false;
             }
-            for ( const auto& [key, value] : prop._listCustomMeta )
+            for ( const auto& [key, value] : prop._customMeta )
             {
                 if ( key == "Units" )
                 {
@@ -457,20 +457,20 @@ namespace sw
 
     bool DeclarationValidator::applyNonEmpty( ParsedPropertyInfo& prop, const string_view site, const string_view owner )
     {
-        if ( prop._bNonEmpty == SW_FALSE )
+        if ( prop._bNonEmpty == false )
             return true;
-        if ( prop._bRequired == SW_TRUE )
+        if ( prop._bRequired )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNonEmptyRequired", site, "PROPERTY( Required, NonEmpty ) on '%#' - NonEmpty is already required. Keep NonEmpty.", owner );
             return false;
         }
-        prop._bRequired = SW_TRUE;
+        prop._bRequired = true;
         return true;
     }
 
     bool DeclarationValidator::isInterpAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const string_view site, const string_view owner )
     {
-        if ( prop._bInterp == SW_FALSE )
+        if ( prop._bInterp == false )
             return true;
         const TypeNameMap::BuiltinTraits* pTraits             = typeNameMap.findTraits( prop._typeName );
         const bool                        bAnimatableProperty = pTraits != nullptr && pTraits->hasRole( ReflectBuiltinRole::Interp ) && prop._container._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
@@ -516,8 +516,8 @@ namespace sw
 
     bool DeclarationValidator::isWriteTargetAllowed( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
     {
-        const bool bDataPath = prop._bAssetPath == SW_TRUE && prop._assetType.empty();
-        if ( prop._bWriteTarget == SW_FALSE || bDataPath )
+        const bool bDataPath = prop._bAssetPath && prop._assetType.empty();
+        if ( prop._bWriteTarget == false || bDataPath )
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWriteTargetNotDataPath", site,
                                 "PROPERTY( WriteTarget ) '%#' (%#, %#): 쓰는 자리는 DataPath 칸(값 하나 · 한 겹 시퀀스)만 된다. AssetRef<T> 는 이미 있는 에셋을 가리킨다.", prop._name, owner,
@@ -528,7 +528,7 @@ namespace sw
     bool DeclarationValidator::isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap,
                                                       const string_view site, const string_view owner )
     {
-        if ( prop._bRuntimeState == SW_FALSE || prop._bIsBitField == SW_TRUE )
+        if ( prop._bRuntimeState == false || prop._bIsBitField == SW_TRUE )
             return true;
         if ( prop._container._bIsContainer == SW_TRUE )
         {

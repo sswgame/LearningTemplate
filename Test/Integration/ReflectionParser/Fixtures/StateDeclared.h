@@ -2,7 +2,7 @@
 // EXPECT-GEN: _shown
 // EXPECT-GEN: .withProperties( kArrProperty )
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
-// EXPECT-GEN: PropertyDesc::MetadataDesc kMeta2{ PropertyMetadataFlag::NoSave }
+// EXPECT-GEN: PropertyDesc::MetadataDesc kMeta2{ { PropertyMetadataFlag::NoSave } }
 // EXPECT-GEN: static constexpr PropertyDesc kArrDevProperty[] =
 // EXPECT-GEN: { "_listEntry",
 // EXPECT-GEN: { "_listScratch",

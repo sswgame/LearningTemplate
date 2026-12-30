@@ -97,30 +97,15 @@ namespace sw
             {
                 const PropertyMetadata& meta = *prop._metadata;
                 string                  text;
-                if ( meta.hasFlag( PropertyMetadataFlag::ReadOnly ) )
-                    appendFlag( text, "ReadOnly" );
-                if ( meta.hasFlag( PropertyMetadataFlag::NoSave ) )
-                    appendFlag( text, "NoSave" );
-                if ( meta.hasFlag( PropertyMetadataFlag::Replicated ) )
-                {
-                    if ( meta._repNotify.empty() )
-                        appendFlag( text, "Replicated" );
-                    else
-                        appendFlag( text, "RepNotify=%#", meta._repNotify.c_str() );
-                }
-                if ( meta.hasFlag( PropertyMetadataFlag::SaveGame ) )
-                    appendFlag( text, "SaveGame" );
-                if ( meta.hasFlag( PropertyMetadataFlag::RuntimeState ) )
-                    appendFlag( text, "RuntimeState" );
-                if ( meta.hasFlag( PropertyMetadataFlag::Interp ) )
-                    appendFlag( text, "Interp" );
-                if ( meta.hasFlag( PropertyMetadataFlag::AssetPath ) )
-                {
-                    if ( meta._assetType.empty() )
-                        appendFlag( text, "Asset" );
-                    else
-                        appendFlag( text, "Asset=%#", meta._assetType );
-                }
+                // 깃발 · 글 키는 표에서 펼친다. 손 목록이면 새 키가 문서에서 빠진다.
+#define REGISTER_PROPERTY_FLAG( Key, Member )        \
+    if ( meta.hasFlag( PropertyMetadataFlag::Key ) ) \
+        appendFlag( text, #Key );
+#define REGISTER_PROPERTY_TEXT( Key, Type, Member ) \
+    if ( meta.Member.empty() == false )             \
+        appendFlag( text, #Key "=%#", meta.Member.c_str() );
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+
                 if ( prop._bIsContainer == SW_TRUE )
                     appendFlag( text, ReflectionNameUtil::toString( prop._container._category ) );
                 const PropertyEditorMetadata& editor = meta.getEditor(); // 에디터 메타데이터가 붙지 않은 구성(배포)은 기본값이라 빈 칸이다
@@ -130,7 +115,7 @@ namespace sw
                     appendFlag( text, "VisibleCondition=`%#`", editor._visibleCondition );
                 if ( const ReflectUnit* pUnit = ReflectUnit::findUnit( meta._unit ) )
                     appendFlag( text, "Units=%#", pUnit->_pName );
-                else if ( const string* pUnits = editor.findCustomMeta( hashed_string( "Units" ) ) )
+                else if ( const string* pUnits = editor._customMeta.find( hashed_string( "Units" ) ) )
                     appendFlag( text, "Units=%#", *pUnits );
                 return text;
             }

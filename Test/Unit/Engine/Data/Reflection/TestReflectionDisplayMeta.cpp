@@ -107,10 +107,10 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, AnnotationsReachPropertyMetadata )
     SW_EXPECT_NULL( pHeight->findCustomMeta( "Units" ) );
     SW_EXPECT_TRUE( pHeight->_metadata->hasFlag( sw::PropertyMetadataFlag::HasMinRange ) && pHeight->_metadata->hasFlag( sw::PropertyMetadataFlag::HasMaxRange ) && pHeight->_metadata->getEditor().hasFullUIRange() );
     SW_EXPECT_NEAR( 1000.0f, pHeight->_metadata->_maxRange, 1e-4f );
-    SW_EXPECT_NEAR( 250.0f, pHeight->_metadata->getEditor()._uiMaxRange, 1e-4f );
+    SW_EXPECT_NEAR( 250.0f, pHeight->_metadata->getEditor()._uiMaxRange.value(), 1e-4f );
 
-    SW_EXPECT_TRUE( pEmissive->_metadata->getEditor()._bColorHDR == SW_TRUE );
-    SW_EXPECT_TRUE( pNotes->_metadata->getEditor()._bMultiline == SW_TRUE );
+    SW_EXPECT_TRUE( pEmissive->_metadata->getEditor()._bColorHDR );
+    SW_EXPECT_TRUE( pNotes->_metadata->getEditor()._bMultiline );
     SW_EXPECT_EQUAL( sw::string( "*.png;*.dds" ), pTexture->_metadata->getEditor()._fileFilter );
     SW_EXPECT_EQUAL( sw::string( "!_bEnabled" ), pFallback->_metadata->getEditor()._visibleCondition );
     SW_EXPECT_TRUE( pFallback->_metadata->getEditor()._editCondition.empty() );

@@ -34,8 +34,7 @@ namespace sw
         unordered_map<hashed_string, int64> _mapNameToValue; ///< 지금 열거자 이름만 담습니다. 옛 이름은 `_mapRedirectNameToValue` 에 있습니다
         unordered_map<int64, hashed_string> _mapValueToName;
         /**
-         * @brief 옛 열거자 이름에서 지금 값으로 가는 리다이렉트 표입니다. 이름 변경(`ENUM( ValueAlias = "Old:New" )`)과 지운 열거자의 대체
-         *        (`ENUM( Removed = "Old:Replacement" )`)를 생성기가 채웁니다.
+         * @brief 옛 열거자 이름에서 지금 값으로 가는 리다이렉트 표입니다. 이름을 바꾸거나 지운 열거자(`ENUM( ValueAlias = "Old:Current" )`)를 생성기가 채웁니다.
          * @details 텍스트 이름 읽기는 지금 이름에서 찾지 못했을 때만 이 표를 봅니다(바이너리 이름 해시는 `_mapNameHashToValue`). 쓰기는 이 이름을 쓰지 않습니다.
          *          선언이 없는 옛 이름은 여기 없으므로 읽기가 실패합니다(조용히 기본값으로 읽지 않습니다).
          */

@@ -46,7 +46,7 @@ namespace sw
             _listParameter.emplace_back( desc._pParameters[index] );
         }
         if ( desc.hasMetadata() )
-            desc.applyTo( _metadata.edit() );
+            static_cast<FunctionMetadataValues&>( _metadata.edit() ) = desc._metadata;
     }
 
     TaskValue FunctionDesc::invokeConstructor( void* pObject, const TaskArgs& args ) const
@@ -55,23 +55,9 @@ namespace sw
         return TaskValue{};
     }
 
-    void FunctionDesc::applyTo( FunctionMetadata& outMetadata ) const
-    {
-        outMetadata._flags             = _flags;
-        outMetadata._netRole           = _netRole;
-        outMetadata._maxCallsPerSecond = _maxCallsPerSecond;
-    }
-
     void PropertyDesc::MetadataDesc::applyTo( PropertyMetadata& outMetadata ) const
     {
-        outMetadata._flags          = _flags;
-        outMetadata._minRange       = _minRange;
-        outMetadata._maxRange       = _maxRange;
-        outMetadata._unit           = _unit;
-        outMetadata._maxCount       = _maxCount;
-        outMetadata._pReadMinRange  = _pReadMinRange;
-        outMetadata._pReadMaxRange  = _pReadMaxRange;
-        outMetadata._pEditCondition = _pEditCondition;
+        static_cast<PropertyMetadataValues&>( outMetadata ) = _values;
         for ( uint32 index = 0; index < _textCount; ++index )
         {
             const Text& text = _pText[index];

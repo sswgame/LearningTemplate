@@ -19,12 +19,6 @@ namespace sw
     {
         struct PropertyEditorMetadataInternal
         {
-            /** @brief 커스텀 메타 줄을 넣습니다. 같은 키가 이미 있으면 먼저 적은 값이 남습니다. */
-            static void addCustomMeta( unordered_map<hashed_string, string>& outMap, const EditorMetadataRowTable::Row& row )
-            {
-                outMap.emplace( hashed_string{ row._pKey }, string{ row._pText } );
-            }
-
             /** @brief 그 대상에 없는 칸입니다 — 생성기가 낸 줄과 엔진 메타데이터 구조가 어긋났다. */
             [[noreturn]] static void failUnknownField( const EditorMetadataRowTable::Row& row )
             {
@@ -32,183 +26,111 @@ namespace sw
                                                row._pName != nullptr ? row._pName : "(type)", static_cast<uint32>( row._field ), static_cast<uint32>( row._target ) );
             }
 
-            /** @brief 타입 · 프로퍼티 · 함수 · 열거자가 함께 든 표시 이름 · 툴팁 · 커스텀 메타 칸을 넣습니다. 그 칸이 아니면 false 입니다. */
-            static bool applyDisplayRow( EditorDisplayMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
+            // 줄 하나의 값을 칸에 넣는다. 칸 형식(`EditorFieldType`)마다 한 벌이다.
+            static void storeValue( bool& outValue, const EditorMetadataRowTable::Row& ) { outValue = true; }
+            static void storeValue( string& outValue, const EditorMetadataRowTable::Row& row ) { outValue = row._pText; }
+            static void storeValue( hashed_string& outValue, const EditorMetadataRowTable::Row& row ) { outValue = hashed_string{ row._pText }; }
+            static void storeValue( optional<string>& outValue, const EditorMetadataRowTable::Row& row ) { outValue = string{ row._pText }; }
+            static void storeValue( optional<float32>& outValue, const EditorMetadataRowTable::Row& row ) { outValue = row._number; }
+            /** @brief 낱말은 파서가 확인했습니다(`DeclarationValidator::isInspectorModeAllowed`). */
+            static void storeValue( EditorFieldType::InspectorMode& outValue, const EditorMetadataRowTable::Row& row )
             {
-                switch ( row._field )
+                outValue = string_view{ row._pText } == "Custom" ? EditorFieldType::InspectorMode::Custom : EditorFieldType::InspectorMode::Hidden;
+            }
+            /** @brief 같은 키가 이미 있으면 먼저 적은 값이 남습니다. */
+            static void storeValue( EditorCustomMeta& outValue, const EditorMetadataRowTable::Row& row ) { outValue._mapValue.emplace( hashed_string{ row._pKey }, string{ row._pText } ); }
+
+            // 칸 고르기 — 표의 Display · Editor 줄마다 갈래 하나가 나온다.
+#define SW_EDITOR_CASE_Display( Field, Key, Member ) \
+    case EditorMetadataRowTable::Row::Field::Key:    \
+    {                                                \
+        storeValue( outMetadata.Member, row );       \
+        break;                                       \
+    }
+#define SW_EDITOR_CASE_Editor SW_EDITOR_CASE_Display
+#define SW_EDITOR_CASE_Runtime( Field, Key, Member )
+#define SW_EDITOR_CASE_Manual( Field, Key, Member )
+
+            static void applyRow( TypeEditorMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
+            {
+                switch ( static_cast<EditorMetadataRowTable::Row::ReflectField>( row._field ) )
                 {
-                    case EditorMetadataRowTable::Row::Field::DisplayName:
-                    {
-                        outMetadata._displayName = row._pText;
-                        return true;
-                    }
-                    case EditorMetadataRowTable::Row::Field::Tooltip:
-                    {
-                        outMetadata._tooltip = row._pText;
-                        return true;
-                    }
-                    case EditorMetadataRowTable::Row::Field::CustomMeta:
-                    {
-                        addCustomMeta( outMetadata._mapCustomMeta, row );
-                        return true;
-                    }
+#define REGISTER_REFLECT_FIELD( Key, Type, Member, Emit ) SW_EDITOR_CASE_##Emit( ReflectField, Key, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
                     default:
                     {
-                        return false;
+                        failUnknownField( row );
                     }
                 }
             }
 
-            /** @brief 타입 · 프로퍼티 · 함수의 범주 칸과 표시 칸을 넣습니다. 그 칸이 아니면 false 입니다. */
-            static bool applyDisplayRow( EditorCategoryMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
-            {
-                if ( row._field != EditorMetadataRowTable::Row::Field::Category )
-                    return applyDisplayRow( static_cast<EditorDisplayMetadata&>( outMetadata ), row );
-                outMetadata._category = row._pText;
-                return true;
-            }
-
-            static void applyRow( TypeEditorMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
-            {
-                if ( row._field == EditorMetadataRowTable::Row::Field::HideInMenu )
-                    outMetadata._bHideInMenu = SW_TRUE;
-                else if ( applyDisplayRow( outMetadata, row ) == false )
-                    failUnknownField( row );
-            }
-
             static void applyRow( PropertyEditorMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
             {
-                switch ( row._field )
+                switch ( static_cast<EditorMetadataRowTable::Row::PropertyField>( row._field ) )
                 {
-                    case EditorMetadataRowTable::Row::Field::EditCondition:
-                    {
-                        outMetadata._editCondition = row._pText;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::VisibleCondition:
-                    {
-                        outMetadata._visibleCondition = row._pText;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::FileFilter:
-                    {
-                        outMetadata._fileFilter = row._pText;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::Watch:
-                    {
-                        outMetadata._watch = row._pText;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::Inspector: // 낱말은 파서가 확인했다(`DeclarationValidator::isInspectorModeAllowed`)
-                    {
-                        outMetadata._inspector = string_view{ row._pText } == "Custom" ? PropertyEditorMetadata::InspectorMode::Custom : PropertyEditorMetadata::InspectorMode::Hidden;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::ColorHDR:
-                    {
-                        outMetadata._bColorHDR = SW_TRUE;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::Multiline:
-                    {
-                        outMetadata._bMultiline = SW_TRUE;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::UIMinRange:
-                    {
-                        outMetadata._uiMinRange     = row._number;
-                        outMetadata._bHasUIMinRange = SW_TRUE;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::UIMaxRange:
-                    {
-                        outMetadata._uiMaxRange     = row._number;
-                        outMetadata._bHasUIMaxRange = SW_TRUE;
-                        break;
-                    }
+#define REGISTER_PROPERTY_FIELD( Key, Type, Member, Emit ) SW_EDITOR_CASE_##Emit( PropertyField, Key, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
                     default:
                     {
-                        if ( applyDisplayRow( outMetadata, row ) == false )
-                            failUnknownField( row );
+                        failUnknownField( row );
                     }
                 }
             }
 
             static void applyRow( FunctionEditorMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
             {
-                switch ( row._field )
+                switch ( static_cast<EditorMetadataRowTable::Row::FunctionField>( row._field ) )
                 {
-                    case EditorMetadataRowTable::Row::Field::EditorPreview:
-                    {
-                        outMetadata._editorPreview = row._pText;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::CallInEditor:
-                    {
-                        outMetadata._bCallInEditor = SW_TRUE;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::DevCommand:
-                    {
-                        outMetadata._devCommand  = row._pText;
-                        outMetadata._bDevCommand = SW_TRUE;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::Watch:
-                    {
-                        outMetadata._watch = row._pText;
-                        break;
-                    }
-                    case EditorMetadataRowTable::Row::Field::WallWatch:
-                    {
-                        outMetadata._watch      = row._pText;
-                        outMetadata._bWallClock = SW_TRUE;
-                        break;
-                    }
+#define REGISTER_FUNCTION_FIELD( Key, Type, Member, Emit ) SW_EDITOR_CASE_##Emit( FunctionField, Key, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
                     default:
                     {
-                        if ( applyDisplayRow( outMetadata, row ) == false )
-                            failUnknownField( row );
+                        failUnknownField( row );
+                    }
+                }
+            }
+
+            static void applyRow( EnumEditorMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
+            {
+                switch ( static_cast<EditorMetadataRowTable::Row::EnumField>( row._field ) )
+                {
+#define REGISTER_ENUM_FIELD( Key, Type, Member, Emit ) SW_EDITOR_CASE_##Emit( EnumField, Key, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+                    default:
+                    {
+                        failUnknownField( row );
                     }
                 }
             }
 
             static void applyRow( EnumeratorEditorMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
             {
-                switch ( row._field )
+                switch ( static_cast<EditorMetadataRowTable::Row::EnumeratorField>( row._field ) )
                 {
-                    case EditorMetadataRowTable::Row::Field::Hidden:
-                        outMetadata._bHidden = SW_TRUE;
-                        break;
-                    case EditorMetadataRowTable::Row::Field::Color:
-                        outMetadata._color = hashed_string{ row._pText };
-                        break;
-                    case EditorMetadataRowTable::Row::Field::Unit:
-                        outMetadata._unit = row._pText;
-                        break;
+#define REGISTER_ENUMERATOR_FIELD( Key, Type, Member, Emit ) SW_EDITOR_CASE_##Emit( EnumeratorField, Key, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
                     default:
-                        if ( applyDisplayRow( outMetadata, row ) == false )
-                            failUnknownField( row );
+                    {
+                        failUnknownField( row );
+                    }
                 }
             }
+
+#undef SW_EDITOR_CASE_Display
+#undef SW_EDITOR_CASE_Editor
+#undef SW_EDITOR_CASE_Runtime
+#undef SW_EDITOR_CASE_Manual
         };
     } // namespace
 
-    const string* EditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
+    const string* EditorCustomMeta::find( const hashed_string& key ) const noexcept
     {
-        const auto iter = _mapCustomMeta.find( key );
-        return iter != _mapCustomMeta.end() ? &iter->second : nullptr;
-    }
-
-    EditorCategoryMetadata::EditorCategoryMetadata() noexcept
-        : _category{ constant::reflection::kDefaultCategory }
-    {
+        const auto iter = _mapValue.find( key );
+        return iter != _mapValue.end() ? &iter->second : nullptr;
     }
 
     TypeEditorMetadata::TypeEditorMetadata() noexcept
-        : _bHideInMenu{ SW_FALSE }
-        , _reservedFlags{ 0 }
+        : _category{ constant::reflection::kDefaultCategory }
     {
     }
 
@@ -219,18 +141,7 @@ namespace sw
     }
 
     PropertyEditorMetadata::PropertyEditorMetadata() noexcept
-        : _editCondition{}
-        , _visibleCondition{}
-        , _fileFilter{}
-        , _watch{}
-        , _uiMinRange{ 0.0f }
-        , _uiMaxRange{ 1.0f }
-        , _inspector{ InspectorMode::Default }
-        , _bHasUIMinRange{ SW_FALSE }
-        , _bHasUIMaxRange{ SW_FALSE }
-        , _bColorHDR{ SW_FALSE }
-        , _bMultiline{ SW_FALSE }
-        , _reservedDisplay{ 0 }
+        : _category{ constant::reflection::kDefaultCategory }
     {
     }
 
@@ -241,13 +152,7 @@ namespace sw
     }
 
     FunctionEditorMetadata::FunctionEditorMetadata() noexcept
-        : _editorPreview{}
-        , _devCommand{}
-        , _watch{}
-        , _bCallInEditor{ SW_FALSE }
-        , _bDevCommand{ SW_FALSE }
-        , _bWallClock{ SW_FALSE }
-        , _reserved{ 0 }
+        : _category{ constant::reflection::kDefaultCategory }
     {
     }
 
@@ -255,14 +160,6 @@ namespace sw
     {
         static const FunctionEditorMetadata s_default{};
         return s_default;
-    }
-
-    EnumeratorEditorMetadata::EnumeratorEditorMetadata() noexcept
-        : _color{}
-        , _unit{}
-        , _bHidden{ SW_FALSE }
-        , _reservedFlags{ 0 }
-    {
     }
 
     const EnumeratorEditorMetadata& EnumeratorEditorMetadata::getDefault() noexcept
@@ -310,8 +207,8 @@ namespace sw
             const EditorMetadataRowTable::Row& row = _pRow[rowIndex];
             if ( row._target == EditorMetadataRowTable::Row::Target::Enumerator )
                 PropertyEditorMetadataInternal::applyRow( outMetadata.addEnumerator( hashed_string{ row._pName } ), row );
-            else if ( row._target == EditorMetadataRowTable::Row::Target::Enum && row._field == EditorMetadataRowTable::Row::Field::CustomMeta )
-                PropertyEditorMetadataInternal::addCustomMeta( outMetadata._mapCustomMeta, row );
+            else if ( row._target == EditorMetadataRowTable::Row::Target::Enum )
+                PropertyEditorMetadataInternal::applyRow( outMetadata, row );
             else
                 PropertyEditorMetadataInternal::failUnknownField( row );
         }

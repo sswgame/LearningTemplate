@@ -69,16 +69,9 @@ namespace sw
                 }
             };
 
-            PropertyMetadataFlag          _flags{ PropertyMetadataFlag::None }; ///< `PropertyMetadataFlag` 비트
-            float32                       _minRange{ 0.0f };
-            float32                       _maxRange{ 1.0f };
-            ReflectUnitType               _unit{};
-            uint32                        _maxCount{ 0 };
-            const Text*                   _pText{ nullptr };
-            uint32                        _textCount{ 0 };
-            PropertyRangeReadFunction     _pReadMinRange{ nullptr };
-            PropertyRangeReadFunction     _pReadMaxRange{ nullptr };
-            PropertyEditConditionFunction _pEditCondition{ nullptr };
+            PropertyMetadataValues _values{};
+            const Text*            _pText{ nullptr };
+            uint32                 _textCount{ 0 };
 
             /** @brief 적은 값을 @p outMetadata 에 넣습니다. */
             SW_API void applyTo( PropertyMetadata& outMetadata ) const;
@@ -140,10 +133,8 @@ namespace sw
          * @brief 생성자 줄의 생성 함수입니다(아니면 nullptr). 파서가 더한 기본 생성자는 그 타입이 기본 생성 가능하지 않으면 nullptr 이다(`defaultConstructor`).
          * @details 생성 TU 마다 있어야 하는 것은 placement new 한 줄뿐이다 — 예전 `$ctor` 람다는 반환값 만들기 · 인자 버리기까지 타입마다 펼쳤다.
          */
-        ConstructFunction    _pConstruct{ nullptr };
-        FunctionMetadataFlag _flags{ FunctionMetadataFlag::None }; ///< `FunctionMetadataFlag` 비트
-        FunctionNetRole      _netRole{ FunctionNetRole::Local };
-        uint32               _maxCallsPerSecond{ 0 };
+        ConstructFunction      _pConstruct{ nullptr };
+        FunctionMetadataValues _metadata{}; ///< 깃발 · 넷 역할 · 초당 상한
 
         /** @brief 파서가 더한 기본 생성자 줄입니다. 기본 생성할 수 없는 타입이면 생성 함수가 없어 등록에서 빠진다. */
         template <typename T>
@@ -152,9 +143,7 @@ namespace sw
         /** @brief 생성자 줄을 부릅니다 — `_pConstruct` 로 짓고 빈 값을 돌려준다. `FunctionInfo::_invoker` 가 이 줄에 묶인다(비인라인, 한 곳). */
         SW_API TaskValue invokeConstructor( void* pObject, const TaskArgs& args ) const;
         /** @brief 선언 사실 · 런타임 메타데이터를 적은 줄이면 true 입니다(아니면 공유 기본값을 쓴다). */
-        constexpr bool hasMetadata() const noexcept { return _flags != FunctionMetadataFlag::None || _netRole != FunctionNetRole::Local || _maxCallsPerSecond != 0; }
-        /** @brief 플래그 · 넷 역할 · 초당 상한을 @p outMetadata 에 넣습니다. */
-        SW_API void applyTo( FunctionMetadata& outMetadata ) const;
+        constexpr bool hasMetadata() const noexcept { return _metadata._flags != FunctionMetadataFlag::None || _metadata._netRole != FunctionNetRole::Local || _metadata._maxCallsPerSecond != 0; }
     };
 
     /** @brief 이벤트 하나의 서술자 줄입니다. 이벤트는 표시 메타(에디터 메타데이터)만 받아 런타임 메타데이터 칸이 없다. */
@@ -185,8 +174,7 @@ namespace sw
     template <typename T>
     constexpr FunctionDesc FunctionDesc::defaultConstructor( const utf8* pCtorName, const utf8* pVoidName )
     {
-        return FunctionDesc{ pCtorName, pCtorName, pVoidName, nullptr, nullptr, 0u, nullptr, ReflectDefaultCtorOf<T>::kConstruct, FunctionMetadataFlag::Constructor,
-                             FunctionNetRole::Local, 0u };
+        return FunctionDesc{ pCtorName, pCtorName, pVoidName, nullptr, nullptr, 0u, nullptr, ReflectDefaultCtorOf<T>::kConstruct, { FunctionMetadataFlag::Constructor } };
     }
 
     // ------------------------------------------------------------------------------
@@ -413,7 +401,7 @@ namespace sw
         const utf8*                   _pFullyQualifiedName;
         const utf8*                   _pModuleName;
         span<const NamedValue<int64>> _listEntry;          ///< 선언 순서의 열거자 전부(표식 열거자 포함)
-        span<const NamedValue<int64>> _listRedirect;       ///< 옛 열거자 이름 → 지금 값(`ValueAlias` · `Removed`)
+        span<const NamedValue<int64>> _listRedirect;       ///< 옛 열거자 이름 → 지금 값(`ValueAlias`)
         const utf8*                   _pInvalidName;       ///< `Invalid` 표식 열거자 이름. 없으면 nullptr
         const utf8*                   _pCountName;         ///< `Count` 표식 열거자 이름(끝 열거자 `Count` 는 생성기가 자동으로 넣는다). 없으면 nullptr
         bool                          _bIsBitFlag;         //

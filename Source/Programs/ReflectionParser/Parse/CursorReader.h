@@ -126,7 +126,7 @@ namespace sw
 
         // 애노테이션 자리 — 철자만 읽고, 토큰을 DTO 에 넣는 일은 `AnnotationLookup` 이 한다. 자리는 두 모양이다.
         // - 멤버 · 열거자의 매크로(`PROPERTY` · `FUNCTION` · `ENUMERATOR`)와 본문 표식(`REFLECT_BODY`)은 선언에 붙는 자식 속성(AnnotateAttr)이다.
-        // - 형식 앞의 매크로(`REFLECT` · `ENUM` · `REFLECT_CONTAINER`)는 파서 모드에서 표식 선언 `static_assert( true, "REFLECT;" #__VA_ARGS__ );` 이다.
+        // - 형식 앞의 매크로(`REFLECT` · `ENUM`)는 파서 모드에서 표식 선언 `static_assert( true, "REFLECT;" #__VA_ARGS__ );` 이다.
         //   형식 키워드 앞의 GNU 속성은 clang 이 형식 선언에서 버리므로(`-Wignored-attributes`) 속성으로는 남지 않는다. 표식은 바로 다음 형제 선언의 것이다.
         /** @brief 자식 속성 중 머리 글 @p prefix 로 시작하는 첫 애노테이션의 철자입니다. 없으면 빈 문자열입니다(글 중간에 든 머리 글은 보지 않는다). */
         static string findAnnotateAttribute( CXCursor cursor, string_view prefix );
@@ -142,7 +142,7 @@ namespace sw
 
         /**
          * @brief 다른 헤더의 선언 앞에 놓인 표식을 찾습니다 — 선언의 어휘 부모를 따라가 바로 앞 형제가 @p desc 의 표식인지 봅니다.
-         * @details 대상 헤더의 선언은 `AstVisitor` 가 순회하며 짝짓는다. 이것은 칸 형식(열거형 · 컨테이너)처럼 순회 밖에서 만나는 선언용이다.
+         * @details 대상 헤더의 선언은 `AstVisitor` 가 순회하며 짝짓는다. 이것은 칸 형식(열거형 · 구조체)처럼 순회 밖에서 만나는 선언용이다.
          * @return 표식 철자, 없으면 빈 문자열
          */
         static string findPreviousSiblingMarker( CXCursor declaration, const ReflectAnnotationDesc& desc );

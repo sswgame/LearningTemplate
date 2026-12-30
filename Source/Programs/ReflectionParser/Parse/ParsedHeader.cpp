@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    vector<ParsedPropertyInfo::RangeExpr::Term> ParsedPropertyInfo::RangeExpr::splitTerms( const string_view text )
+    vector<AnnotationFieldType::Range::Term> AnnotationFieldType::Range::splitTerms( const string_view text )
     {
         vector<Term> listTerm;
         for ( const string_view part : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
@@ -77,18 +77,10 @@ namespace sw
     ParsedEnumeratorInfo::ParsedEnumeratorInfo() noexcept
         : _name{}
         , _value{ 0 }
-        , _displayName{}
-        , _tooltip{}
-        , _color{}
-        , _unit{}
-        , _text{}
-        , _listCustomMeta{}
-        , _bHidden{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
-    ParsedPropertyInfo::RangeExpr::Term::Term() noexcept
+    AnnotationFieldType::Range::Term::Term() noexcept
         : _text{}
         , _name{}
         , _number{ 0.0 }
@@ -161,70 +153,26 @@ namespace sw
         : _name{}
         , _memberName{}
         , _typeName{}
-        , _listAlias{}
-        , _category{}
-        , _displayName{}
-        , _tooltip{}
-        , _inspector{}
-        , _assetType{}
-        , _catalogKeyTag{}
-        , _repNotify{}
-        , _nameSource{}
-        , _itemElement{}
-        , _xmlForm{}
-        , _editCondition{}
-        , _visibleCondition{}
-        , _fileFilter{}
-        , _watch{}
-        , _interfaceName{}
-        , _units{}
-        , _listCustomMeta{}
         , _handleTargetTypeName{}
         , _container{}
         , _layoutType{ nullptr }
-        , _minRangeExpr{}
-        , _maxRangeExpr{}
-        , _maxCountName{}
-        , _minRange{ 0.0f }
-        , _maxRange{ 1.0f }
-        , _uiMinRange{ 0.0f }
-        , _uiMaxRange{ 1.0f }
-        , _step{ 0.0f }
-        , _maxCount{ 0 }
         , _line{ 0 }
         , _bIsBitField{ SW_FALSE }
-        , _bReadOnly{ SW_FALSE }
-        , _bAssetPath{ SW_FALSE }
-        , _bWriteTarget{ SW_FALSE }
-        , _bHasMinRange{ SW_FALSE }
-        , _bHasMaxRange{ SW_FALSE }
-        , _bNoSave{ SW_FALSE }
-        , _bRequired{ SW_FALSE }
-        , _bInheritKey{ SW_FALSE }
-        , _bLooseNumber{ SW_FALSE }
         , _bExtraAttributes{ SW_FALSE }
-        , _bChildElement{ SW_FALSE }
-        , _bNonEmpty{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }
-        , _bReplicated{ SW_FALSE }
-        , _bSaveGame{ SW_FALSE }
-        , _bInterp{ SW_FALSE }
         , _bRepNotifyTakesOldValue{ SW_FALSE }
-        , _bHasUIMinRange{ SW_FALSE }
-        , _bHasUIMaxRange{ SW_FALSE }
-        , _bColorHDR{ SW_FALSE }
-        , _bMultiline{ SW_FALSE }
-        , _bHasStep{ SW_FALSE }
-        , _bHasMaxCount{ SW_FALSE }
         , _bPublic{ SW_FALSE }
-        , _bRuntimeState{ SW_FALSE }
-        , _bDefaultName{ SW_FALSE }
-        , _bCustomSave{ SW_FALSE }
         , _bHasNameLiteralDefault{ SW_FALSE }
-        , _bExactName{ SW_FALSE }
         , _reserved{ 0 }
-        , _padding{ 0 }
     {
+    }
+
+    void ParsedPropertyInfo::applyDerivedValues()
+    {
+        if ( _exactName.empty() == false )
+            _name = _exactName;
+        if ( _repNotify.empty() == false )
+            _bReplicated = true;
     }
 
     ParsedFunctionInfo::ParsedFunctionInfo() noexcept
@@ -232,48 +180,22 @@ namespace sw
         , _returnTypeName{}
         , _optionalValueTypeName{}
         , _listParameter{}
-        , _category{ annotation::kDefaultMethodCategory }
-        , _displayName{}
-        , _tooltip{}
-        , _editorPreview{}
-        , _devCommand{}
-        , _watch{}
-        , _wallWatch{}
-        , _maxCallsPerSecondName{}
-        , _listCustomMeta{}
-        , _maxCallsPerSecond{ 0 }
-        , _netRole{ FunctionNetRole::Local }
-        , _bReliable{ SW_FALSE }
-        , _bValidate{ SW_FALSE }
-        , _bCommand{ SW_FALSE }
         , _bConstructor{ SW_FALSE }
         , _bStatic{ SW_FALSE }
         , _bConst{ SW_FALSE }
-        , _bCallInEditor{ SW_FALSE }
         , _bSynthesized{ SW_FALSE }
         , _bReturnsExpected{ SW_FALSE }
         , _bReturnsExpectedVoid{ SW_FALSE }
         , _bReturnsVoid{ SW_FALSE }
-        , _bTestCallable{ SW_FALSE }
-        , _reservedReturn{ 0 }
-        , _padding{ 0 }
+        , _reserved{ 0 }
     {
+        _category = annotation::kDefaultMethodCategory; // 표에서 나온 기반의 칸이라 목록에서 줄 수 없다
     }
 
     ParsedTypeInfo::ParsedTypeInfo() noexcept
         : _name{}
         , _fullyQualifiedName{}
         , _parentFullyQualifiedName{}
-        , _category{}
-        , _displayName{}
-        , _tooltip{}
-        , _listAlias{}
-        , _listRemovedProperty{}
-        , _listRemovedType{}
-        , _readValidate{}
-        , _tickMode{}
-        , _versionName{}
-        , _listCustomMeta{}
         , _listProperty{}
         , _listDevProperty{}
         , _listMethod{}
@@ -281,21 +203,13 @@ namespace sw
         , _listEvent{}
         , _listInterfaceExport{}
         , _site{}
-        , _version{ 0 }
         , _baseCount{ 0 }
-        , _bAbstract{ SW_FALSE }
-        , _bStatic{ SW_FALSE }
         , _bReflectBody{ SW_FALSE }
         , _bComponentFactory{ SW_FALSE }
-        , _bHideInMenu{ SW_FALSE }
-        , _bNotPlaceable{ SW_FALSE }
         , _bParentReflected{ SW_FALSE }
         , _bComponent{ SW_FALSE }
         , _bHidden{ SW_FALSE }
-        , _bInterface{ SW_FALSE }
-        , _bDevReflect{ SW_FALSE }
-        , _bValue{ SW_FALSE }
-        , _reservedTraits{ 0 }
+        , _reserved{ 0 }
     {
     }
 
@@ -308,21 +222,15 @@ namespace sw
     {
         if ( _bComponent == SW_FALSE )
             return false;
-        return _tickMode.empty() == false || _bAbstract == SW_FALSE;
+        return _tickMode.empty() == false || _bAbstract == false;
     }
 
     ParsedEnumInfo::ParsedEnumInfo() noexcept
         : _name{}
         , _fullyQualifiedName{}
-        , _listAlias{}
-        , _listValueAlias{}
-        , _listCustomMeta{}
         , _listEnumerator{}
-        , _invalidEnumerator{}
-        , _countEnumerator{}
         , _underlyingType{}
         , _site{}
-        , _bIsBitFlag{ SW_FALSE }
         , _bNamespaceScope{ SW_FALSE }
         , _bHidden{ SW_FALSE }
         , _reserved{ 0 }

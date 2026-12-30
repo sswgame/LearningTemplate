@@ -4,7 +4,7 @@
 // EXPECT-GEN: #if !defined(__REFLECT_PARSER__)
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
 // EXPECT-NOT-GEN: SourceReflected.cpp"
-// EXPECT-META: { Target::Property, Field::Tooltip, "_count", "Count kept only in this source" }
+// EXPECT-META: { Row::Target::Property, Row::PropertyField::Tooltip, "_count", "Count kept only in this source" }
 // EXPECT-META: TypeEditorMetadataAutoRegister
 // EXPECT-ASSET-FIELD: _path - read
 // TARGET-DEFINE: SW_FIXTURE_AUTO_REGISTER_MODULE="ParserFixture"

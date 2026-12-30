@@ -84,7 +84,7 @@ namespace sw
 
     bool AstVisitor::validateConditionalReflectMacros( CXFile file, const string& path ) const
     {
-        // 파서는 한 구성(정의 한 벌)만 본다 — `#if` 아래의 REFLECT · ENUM · PROPERTY · FUNCTION · REFLECT_CONTAINER · REFLECT_BODY 는 그 구성에서 꺼져 있으면 오류 없이 빠지고, 켜져 있으면
+        // 파서는 한 구성(정의 한 벌)만 본다 — `#if` 아래의 REFLECT · ENUM · PROPERTY · FUNCTION · REFLECT_BODY 는 그 구성에서 꺼져 있으면 오류 없이 빠지고, 켜져 있으면
         // 구성마다 레이아웃이 달라진다. 조건부 멤버는 리플렉션 밖에 두고, 리플렉션 멤버는 조건 없이 선언한다. 지금 트리에는 0 건이다.
         size_t            size  = 0;
         const char* const pText = clang_getFileContents( _translationUnit, file, &size );
@@ -213,12 +213,10 @@ namespace sw
             return CXChildVisit_Continue;
         }
 
-        const bool bReflectMarker   = marker._pDesc == &annotation::kReflect;
-        const bool bEnumMarker      = marker._pDesc == &annotation::kEnum;
-        const bool bContainerMarker = marker._pDesc == &annotation::kReflectContainer;
+        const bool bReflectMarker = marker._pDesc == &annotation::kReflect;
+        const bool bEnumMarker    = marker._pDesc == &annotation::kEnum;
 
         // 클래스 템플릿은 정규 이름에 인자가 없어 offsetof / DescProvider<T> 가 성립하지 않는다. 경고로 건너뛰면 적은 REFLECT 가 조용히 사라진다 — 생성 오류다.
-        // REFLECT_CONTAINER 는 클래스 템플릿에 적는다(칸 형식에서 `PropertyResolver` 가 읽는다).
         if ( cursorKind == CXCursor_ClassTemplate || cursorKind == CXCursor_ClassTemplatePartialSpecialization )
         {
             if ( bReflectMarker )
@@ -226,10 +224,6 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.REFLECTClassTemplateNot", CursorReader::makeSourceSite( cursor ), "REFLECT on a class template is not supported: %# - reflect a concrete type",
                                         CursorReader::makeFullyQualifiedName( cursor ) );
                 pSelf->markHeaderError( header );
-            }
-            else if ( bContainerMarker )
-            {
-                pSelf->validateContainerMarker( marker, cursor );
             }
             else
             {
@@ -242,8 +236,6 @@ namespace sw
         {
             if ( bEnumMarker )
                 pSelf->reportUnpairedMarker( marker, cursor );
-            else if ( bContainerMarker )
-                pSelf->validateContainerMarker( marker, cursor );
             pSelf->onStructDeclaration( cursor, bReflectMarker ? &marker._spelling : nullptr, header );
             return CXChildVisit_Recurse;
         }
@@ -259,7 +251,7 @@ namespace sw
 
     void AstVisitor::beginMarker( const CXCursor cursor, const CXCursor parent, const int32 targetIndex )
     {
-        for ( const ReflectAnnotationDesc* pDesc : { &annotation::kReflect, &annotation::kEnum, &annotation::kReflectContainer } )
+        for ( const ReflectAnnotationDesc* pDesc : { &annotation::kReflect, &annotation::kEnum } )
         {
             string spelling = CursorReader::readMarker( cursor, *pDesc );
             if ( spelling.empty() )
@@ -295,19 +287,6 @@ namespace sw
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORMarkerNotBeforeType", CursorReader::makeSourceSite( marker._cursor ), "%#() %# - write it right before the %# it marks.",
                                 marker._pDesc->_pMacroName, reason, marker._pDesc == &annotation::kEnum ? "enum" : "class or struct" );
         markHeaderError( _listHeader[static_cast<size_t>( marker._targetIndex )] );
-    }
-
-    void AstVisitor::validateContainerMarker( const PendingMarker& marker, const CXCursor declaration )
-    {
-        // 종류가 틀린 REFLECT_CONTAINER 는 칸에서 읽을 때 "컨테이너가 아님" 으로 조용히 바뀐다 — 선언한 헤더에서 한 번 멈춘다.
-        ContainerCategory category = ContainerCategory::None;
-        string            wrapperStem;
-        if ( AnnotationLookup::parseReflectContainer( marker._spelling, category, wrapperStem ) )
-            return;
-        StringBuilder<constant::buffer::kMax256> reason;
-        reason.appendFormat( "on '%#' needs a container type (Sequence or Map) and at most a wrapper name - got '%#'", CursorReader::makeFullyQualifiedName( declaration ),
-                             AnnotationLookup::annotationArgumentText( marker._spelling, annotation::kReflectContainer._pPrefix ) );
-        reportMarker( marker, reason.view() );
     }
 
     bool AstVisitor::tryResolveHiddenNested( const CXCursor cursor, const string& fullyQualifiedName, bool& outbHidden ) const
@@ -387,7 +366,7 @@ namespace sw
             }
             // 순수 가상 함수가 있는 추상 클래스이면 UCLASS(Abstract) 처럼 Abstract 플래그를 켠다
             if ( clang_CXXRecord_isAbstract( cursor ) != 0 )
-                typeInfo._bAbstract = SW_TRUE;
+                typeInfo._bAbstract = true;
         }
 
         bool bBodyDevReflect = false;
@@ -406,7 +385,7 @@ namespace sw
             // 추상 타입(REFLECT(Abstract) · C++ 추상)은 팩토리를 내지 않는다 — 팩토리는 `addComponent<T>()` 로 T 를 만든다. 공통 기반
             // 컴포넌트(`LightComponent`)가 그 예다. `NotPlaceable` 도 내지 않는다 — 데이터로 놓는 길을 막고 코드의 정본 생성 길만 남긴다(`RemoteControllerComponent`).
             const bool bRequiresFactory = MemberCollector::isDerivedFromComponent( cursor, _pSession->_config );
-            const bool bFactory         = bRequiresFactory && typeInfo._bAbstract == SW_FALSE && typeInfo._bNotPlaceable == SW_FALSE;
+            const bool bFactory         = bRequiresFactory && typeInfo._bAbstract == false && typeInfo._bNotPlaceable == false;
             typeInfo._bReflectBody      = collector.isBodyFound() ? SW_TRUE : SW_FALSE;
             bBodyDevReflect             = collector.isBodyDevReflect();
             typeInfo._bComponentFactory = bFactory ? SW_TRUE : SW_FALSE;
@@ -431,7 +410,7 @@ namespace sw
         }
 
         // 컴포넌트의 팩토리 · 틱 · 물리 등록은 배포에도 들어 개발 구성 전용으로 뺄 수 없다. 개발 전용은 컴포넌트가 아닌 형식의 비공개 칸을 읽으려는 선언이다.
-        if ( typeInfo._bDevReflect == SW_TRUE && typeInfo._bComponent == SW_TRUE )
+        if ( typeInfo._bDevReflect && typeInfo._bComponent == SW_TRUE )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevReflectComponent", typeInfo._site,
                                     "REFLECT( DevReflect ) on component '%#' - a component's factory and tick registration are in the shipping build, so it cannot be development-only.",
@@ -456,7 +435,7 @@ namespace sw
         }
 
         // 배포에서 빠지는 쪽이 등록(`REFLECT`)과 몸통(`REFLECT_BODY`)에서 갈리면, 등록은 있는데 `StaticType()` 이 없거나 그 반대가 된다.
-        if ( ( typeInfo._bDevReflect == SW_TRUE ) != bBodyDevReflect )
+        if ( typeInfo._bDevReflect != bBodyDevReflect )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevReflectBodyMismatch", typeInfo._site, "'%#' writes DevReflect in only one of REFLECT( DevReflect ) and REFLECT_BODY( DevReflect ) - write it in both or in neither.",
                                     typeInfo._fullyQualifiedName );
@@ -545,7 +524,7 @@ namespace sw
                 markHeaderError( outHeader );
                 return;
             }
-            enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._listEnumerator, enumInfo._bIsBitFlag != SW_FALSE );
+            enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._listEnumerator, enumInfo._bIsBitFlag );
             if ( enumInfo._countEnumerator.empty() == false && enumInfo._invalidEnumerator.empty() )
                 enumInfo._invalidEnumerator = enumInfo._countEnumerator;
             const bool bRedirectsValid = DeclarationValidator::validateEnumeratorRedirects( enumInfo );

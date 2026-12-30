@@ -21,41 +21,48 @@ namespace sw
         enum class AnnotationEmit : uint8
         {
             Display, ///< Editor 와 같은 자리에 쓰는 표시 메타 — 어느 멤버(이벤트 포함)에나 붙는다
-            Editor,  ///< 개발 전용 단위(`<이름>.gen.meta.cpp`)의 에디터 메타데이터 줄(엔진 `EditorMetadataRowTable::Row::Field`)
+            Editor,  ///< 개발 전용 단위(`<이름>.gen.meta.cpp`)의 에디터 메타데이터 줄(엔진 `EditorMetadataRowTable::Row`)
             Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyDesc::MetadataDesc::Text` · `FunctionMetadataFlag`)
             Manual,  ///< CodeGenerator 가 직접 쓴다(템플릿 변수 · 별칭 등록 · 범위처럼 메타데이터 멤버가 아닌 자리)
         };
 
-        /** @brief 필드가 받는 값의 종류입니다. DTO 멤버 타입에서 나오며, 토큰의 꼴(단독 · `키 = 값`)을 정합니다. */
-        enum class AnnotationValue : uint8
+        /** @brief 필드가 받는 값의 종류입니다(표의 Type 칸, 멤버 형식은 `AnnotationFieldType` 의 같은 이름). 토큰의 꼴(단독 · `키 = 값`)과 읽는 법을 정합니다. */
+        enum class AnnotationValueType : uint8
         {
-            Bool,           ///< uint8 비트필드 플래그 ← flag · bool
-            String,         ///< string · 목록 ← string
-            OptionalString, ///< optional<string> ← flag(빈 글) · string
-            Float,          ///< float32 ← float
-            NetRole,        ///< FunctionNetRole ← netrole
-            Range,          ///< ParsedPropertyInfo::RangeExpr ← float. 숫자 하나, 또는 숫자 · 필드 이름(`-_halfSize`)을 쉼표로 나눈 목록입니다
-            Count,          ///< uint32 ← count. 1 이상의 정수입니다
+            Flag,
+            Text,
+            Name,
+            OptionalText,
+            Number,
+            InspectorMode,
+            CustomMeta,
+            NameList,
+            RedirectList,
+            Range,
+            Count,
+            NetRole,
         };
 
-        /** @brief 필드 한 줄입니다. 함수 포인터 둘은 `.xxx` 의 한 줄에서 만들어집니다. */
+        /** @brief 필드 한 줄입니다. 모든 칸이 `.xxx` 의 한 줄에서 만들어집니다. */
         template <typename TParsed>
         struct AnnotationField
         {
             string_view _id; ///< 소스에 적는 키 철자(`PredefinedAnnotationField.xxx` 의 Key)
-            /** @brief 토큰 값을 대상에 넣습니다. 단독 토큰이면 값은 빈 문자열입니다(bool 로는 참). */
+            /** @brief 생성 코드가 칸을 고르는 이름입니다 — 런타임 글은 멤버 포인터(`PropertyMetadata::_x`)라 멤버 이름, 나머지(깃발 비트 · 에디터 줄의 칸)는 키 철자다. */
+            string_view _outputName;
+            /** @brief 토큰 값을 대상에 넣습니다. 단독 토큰이면 값은 빈 문자열입니다(깃발로는 참). */
             void ( *_pApply )( TParsed& target, string_view value ){ nullptr };
-            /** @brief 값을 @p outOutput 에 모읍니다(값이 없으면 아무것도 안 모읍니다). Manual 이면 nullptr 입니다. */
-            void ( *_pCollect )( AnnotationOutput& outOutput, const TParsed& parsed ){ nullptr };
-            AnnotationValue _value{ AnnotationValue::Bool };
-            AnnotationEmit  _emit{ AnnotationEmit::Display };
+            /** @brief 값을 @p outOutput 에 모읍니다(값이 없으면 아무것도 안 모읍니다). */
+            void ( *_pCollect )( AnnotationOutput& outOutput, string_view name, const TParsed& parsed ){ nullptr };
+            AnnotationValueType _value{ AnnotationValueType::Flag };
+            AnnotationEmit      _emit{ AnnotationEmit::Display };
         };
 
         /** @brief 한 스코프(REFLECT · ENUM · PROPERTY · FUNCTION)의 애노테이션 계약과 필드 표입니다. */
         template <typename TParsed>
         struct AnnotationScope
         {
-            const ReflectAnnotationDesc*    _pDesc; ///< 매크로 · 애노테이션 접두사 · 스코프 이름
+            const ReflectAnnotationDesc*    _pDesc; ///< 매크로 · 애노테이션 접두사 · 에디터 칸 열거 이름
             const AnnotationField<TParsed>* _pField;
             uint32                          _fieldCount;
 
@@ -77,247 +84,131 @@ namespace sw
         struct AnnotationLookupInternal
         {
             // ------------------------------------------------------------------------------
-            // A) 값의 종류 — DTO 멤버 타입이 정한다
-            // ------------------------------------------------------------------------------
-            /** @brief 멤버 타입이 받는 값의 종류입니다. 목록(vector)은 문자열 하나를 나눠 담으므로 String 입니다. */
-            template <typename TMember>
-            static constexpr AnnotationValue getValueType() noexcept
-            {
-                if constexpr ( std::is_same_v<TMember, uint8> )
-                    return AnnotationValue::Bool;
-                else if constexpr ( std::is_same_v<TMember, float32> )
-                    return AnnotationValue::Float;
-                else if constexpr ( std::is_same_v<TMember, FunctionNetRole> )
-                    return AnnotationValue::NetRole;
-                else if constexpr ( std::is_same_v<TMember, ParsedPropertyInfo::RangeExpr> )
-                    return AnnotationValue::Range;
-                else if constexpr ( std::is_same_v<TMember, uint32> )
-                    return AnnotationValue::Count;
-                else if constexpr ( std::is_same_v<TMember, optional<string>> )
-                    return AnnotationValue::OptionalString;
-                else
-                    return AnnotationValue::String;
-            }
-
-            /**
-             * @brief 그대로 넣는 줄(`REGISTER_ANNOTATION_FIELD`)의 값 변환입니다.
-             * @details 단독 토큰은 값이 비어 있고, 빈 값은 참입니다(`PROPERTY( ReadOnly )`). `X = false` 는 거짓을 넣습니다 — 네 스코프
-             *          모두 같은 규칙입니다.
-             */
-            template <typename TMember>
-            static TMember convertValue( const string_view value )
-            {
-                if constexpr ( std::is_same_v<TMember, uint8> )
-                {
-                    bool bFlag = true; // 값을 적지 않은 단독 토큰(`Flag`)은 켠다는 뜻이다. `X = 글` 의 글이 불리언이 아니면 `apply` 가 이미 거절했다
-                    if ( value.empty() == false && StringUtil::tryParseBool( value, bFlag ) == false )
-                        FatalFormat::reportFatalError( "애노테이션 불리언 값 '%#' 은 apply 가 먼저 거절해야 한다", value );
-                    return static_cast<uint8>( bFlag ? SW_TRUE : SW_FALSE );
-                }
-                else
-                {
-                    static_assert( std::is_same_v<TMember, string> || std::is_same_v<TMember, optional<string>>,
-                                   "REGISTER_ANNOTATION_FIELD stores uint8 flags and strings only - use REGISTER_ANNOTATION_FIELD_FN" );
-                    return TMember( string( value ) );
-                }
-            }
-
-            // ------------------------------------------------------------------------------
-            // B) 코드젠 — 멤버 타입마다 한 벌
-            // ------------------------------------------------------------------------------
-            /** @brief 개발 전용 단위(`<이름>.gen.meta.cpp`)에 쓰는 에디터 메타데이터 줄인지 봅니다(Display · Editor). */
-            static constexpr bool isEditorBlock( const AnnotationEmit emit ) { return emit == AnnotationEmit::Display || emit == AnnotationEmit::Editor; }
-
-            /** @brief 멤버 이름(`_bReadOnly` · `_tooltip`)에서 접두어를 떼어 엔진 쪽 상수 이름(`ReadOnly` · `Tooltip`)을 만듭니다. */
-            static string makeOutputName( const string_view member, const string_view memberPrefix )
-            {
-                string name{ member.substr( memberPrefix.size() ) };
-                if ( name.empty() == false )
-                    name.front() = CharUtil::toUpper( name.front() );
-                return name;
-            }
-
-            static void collectValue( AnnotationOutput& outOutput, const string_view member, const uint8 value )
-            {
-                if ( value == SW_TRUE )
-                    outOutput._listFlag.push_back( makeOutputName( member, "_b" ) );
-            }
-
-            static void collectValue( AnnotationOutput& outOutput, const string_view member, const string& value )
-            {
-                if ( value.empty() == false )
-                    outOutput._listText.emplace_back( string( member ), value );
-            }
-
-            static void collectValue( AnnotationOutput& outOutput, const string_view member, const optional<string>& value )
-            {
-                if ( value.has_value() )
-                    outOutput._listText.emplace_back( string( member ), *value );
-            }
-
-            static void collectValue( AnnotationOutput& outOutput, const string_view, const vector<pair<string, string>>& listPair )
-            {
-                outOutput._listCustomMeta.insert( outOutput._listCustomMeta.end(), listPair.begin(), listPair.end() );
-            }
-
-            static void collectValue( AnnotationOutput& outOutput, const string_view, const FunctionNetRole role ) { outOutput._netRole = role; }
-
-            // ------------------------------------------------------------------------------
-            // C) 손으로 넣는 줄(`REGISTER_ANNOTATION_FIELD_FN`)의 Fn
+            // A) 읽기 — 표의 Type 칸마다 한 갈래
             // ------------------------------------------------------------------------------
             /** @brief 목록 값(`"A, B; C"`)을 쉼표 · 세미콜론으로 나눈 조각입니다. 앞뒤 공백을 떼고 빈 조각은 버립니다. */
             static vector<string_view> splitList( const string_view value ) { return StringUtil::split( value, ",;", StringUtil::kSplitTrimDropEmpty ); }
 
-            /** @brief 쉼표 · 세미콜론으로 나눈 이름들을 @p outList 에 붙입니다. */
-            static void appendNameList( vector<string>& outList, const string_view value )
+            /** @brief @p text 를 첫 @p separator 에서 (앞, 뒤)로 나눠 붙입니다. 구분자가 없으면 뒤는 @p missingSecond 입니다. */
+            static void appendPair( vector<pair<string, string>>& outList, const string_view text, const utf8 separator, const string_view missingSecond )
             {
-                for ( const string_view token : splitList( value ) )
+                const size_t position = text.find( separator );
+                if ( position == string_view::npos )
+                    outList.emplace_back( string( text ), string( missingSecond ) );
+                else
+                    outList.emplace_back( string( StringUtil::trim( text.substr( 0, position ) ) ), string( StringUtil::trim( text.substr( position + 1 ) ) ) );
+            }
+
+            /**
+             * @brief 토큰 값을 멤버에 넣습니다. 꼴이 틀린 값은 `apply` 가 이미 거절했습니다. 목록은 붙이고, 나머지는 덮어씁니다.
+             * @details 멤버 형식은 `AnnotationFieldType` 의 같은 이름이 정한다. 형식이 같아도 읽는 법이 다른 종류(`CustomMeta` · `RedirectList`)가 있어 형식이 아니라 표의 낱말로 가른다.
+             */
+            template <AnnotationValueType kType, typename TMember>
+            static void applyValue( TMember& outMember, const string_view value )
+            {
+                if constexpr ( kType == AnnotationValueType::Flag )
                 {
-                    outList.emplace_back( token );
+                    // 값을 적지 않은 단독 토큰(`ReadOnly`)은 켠다는 뜻이다. `X = false` 는 끈다.
+                    outMember = true;
+                    if ( value.empty() == false && StringUtil::tryParseBool( value, outMember ) == false )
+                        FatalFormat::reportFatalError( "애노테이션 불리언 값 '%#' 은 apply 가 먼저 거절해야 한다", value );
                 }
-            }
-
-            /** @brief 쉼표 · 세미콜론으로 나눈 별칭(이름을 바꾸기 전의 이름)들을 붙입니다. `Alias = "OldA, OldB"`. */
-            template <typename TParsed>
-            static void appendAlias( TParsed& target, const string_view value )
-            {
-                appendNameList( target._listAlias, value );
-            }
-
-            /** @brief 지운 필드 이름입니다. `RemovedField = "_<옛 이름>, _<옛 이름>"`. */
-            static void appendRemovedField( ParsedTypeInfo& target, const string_view value )
-            {
-                appendNameList( target._listRemovedProperty, value );
-            }
-
-            /** @brief 지운 타입 이름입니다. `RemovedType = "sw::OldThing"`. */
-            static void appendRemovedType( ParsedTypeInfo& target, const string_view value )
-            {
-                appendNameList( target._listRemovedType, value );
-            }
-
-            /** @brief `Key=Value, Key2` 를 커스텀 메타 쌍으로 붙입니다. 값이 없는 키는 "1" 입니다. */
-            template <typename TParsed>
-            static void appendCustomMeta( TParsed& target, const string_view value )
-            {
-                for ( const string_view token : splitList( value ) )
+                else if constexpr ( kType == AnnotationValueType::Number )
                 {
-                    const size_t equalsPosition = token.find( '=' );
-                    if ( equalsPosition == string_view::npos )
+                    float32 number{ 0.0f };
+                    if ( StringUtil::parseFloat( value, number ) )
+                        outMember = number;
+                }
+                else if constexpr ( kType == AnnotationValueType::CustomMeta )
+                {
+                    // `Key=Value, Key2` — 값이 없는 키는 "1" 이다. 키가 빈 조각(`=1`)은 버린다.
+                    for ( const string_view token : splitList( value ) )
                     {
-                        target._listCustomMeta.emplace_back( string( token ), "1" );
-                        continue;
+                        if ( StringUtil::trim( token.substr( 0, token.find( '=' ) ) ).empty() == false )
+                            appendPair( outMember, token, '=', "1" );
                     }
-                    const string_view key       = StringUtil::trim( token.substr( 0, equalsPosition ) );
-                    const string_view metaValue = StringUtil::trim( token.substr( equalsPosition + 1 ) );
-                    if ( key.empty() == false )
-                        target._listCustomMeta.emplace_back( string( key ), string( metaValue ) );
                 }
-            }
-
-            /**
-             * @brief 이름을 바꾸거나 지운 열거자(`ValueAlias = "OldIdle:Idle"`)를 (옛 이름, 대상 열거자) 쌍으로 붙입니다. 꼴이 틀린 항목도 빈 칸을 남겨 그대로 붙입니다.
-             * @details 여기서 버리면 선언한 리다이렉트가 말없이 사라집니다. 꼴과 대상은 `DeclarationValidator` 가 열거자 목록과 함께 검사해 그 헤더를 실패로 끝냅니다.
-             */
-            static void appendValueAlias( ParsedEnumInfo& target, const string_view value )
-            {
-                for ( const string_view token : splitList( value ) )
+                else if constexpr ( kType == AnnotationValueType::NameList )
                 {
-                    const size_t colon = token.find( ':' );
-                    if ( colon == string_view::npos )
+                    for ( const string_view token : splitList( value ) )
                     {
-                        target._listValueAlias.emplace_back( string( token ), string() );
-                        continue;
+                        outMember.emplace_back( token );
                     }
-                    target._listValueAlias.emplace_back( string( StringUtil::trim( token.substr( 0, colon ) ) ), string( StringUtil::trim( token.substr( colon + 1 ) ) ) );
+                }
+                else if constexpr ( kType == AnnotationValueType::RedirectList )
+                {
+                    // 꼴이 틀린 항목도 빈 칸을 남겨 붙인다. 여기서 버리면 선언한 리다이렉트가 말없이 사라진다 — 꼴과 대상은 `DeclarationValidator` 가 열거자 목록과 함께 검사한다.
+                    for ( const string_view token : splitList( value ) )
+                    {
+                        appendPair( outMember, token, ':', {} );
+                    }
+                }
+                else if constexpr ( kType == AnnotationValueType::Range )
+                {
+                    // 글은 늘 남긴다(레이아웃 스키마가 읽는다). 숫자 하나면 그 값도 든다.
+                    outMember       = AnnotationFieldType::Range{};
+                    outMember._text = string( StringUtil::trim( value ) );
+                    float32 number{ 0.0f };
+                    if ( StringUtil::parseFloat( value, number ) )
+                        outMember._number = number;
+                }
+                else if constexpr ( kType == AnnotationValueType::Count )
+                {
+                    const string_view trimmed = StringUtil::trim( value );
+                    uint64            count{ 0 };
+                    outMember = AnnotationFieldType::Count{};
+                    if ( StringUtil::parseUint64( trimmed, count ) )
+                        outMember._value = static_cast<uint32>( count );
+                    else
+                        outMember._constantName = string( trimmed );
+                }
+                else if constexpr ( kType == AnnotationValueType::NetRole )
+                {
+                    FunctionNetRole role = FunctionNetRole::Local; // 역할은 토큰 자체가 값이다(`FUNCTION( Server )` → "Server")
+                    if ( tryParseFunctionNetRole( value, role ) )
+                        outMember = role;
+                }
+                else
+                {
+                    outMember = string( value );
                 }
             }
 
-            /** @brief 직접 적은 이름입니다. 데이터의 키도 이 글 그대로다. */
-            static void applyPropertyName( ParsedPropertyInfo& target, const string_view value )
+            // ------------------------------------------------------------------------------
+            // B) 코드젠 — 표의 Type 칸마다 한 갈래
+            // ------------------------------------------------------------------------------
+            /** @brief 개발 전용 단위(`<이름>.gen.meta.cpp`)에 쓰는 에디터 메타데이터 줄인지 봅니다(Display · Editor). */
+            static constexpr bool isEditorBlock( const AnnotationEmit emit ) { return emit == AnnotationEmit::Display || emit == AnnotationEmit::Editor; }
+
+            /** @brief 적은 값을 종류에 맞는 목록에 모읍니다. 목록 · 범위 · 개수 · 넷 역할은 Manual 줄에만 쓰므로 모으지 않습니다(에디터 줄로 적으면 `EditorFieldType` 에 없는 이름이라 엔진이 컴파일되지 않는다). */
+            template <AnnotationValueType kType, typename TMember>
+            static void collectValue( AnnotationOutput& outOutput, [[maybe_unused]] const string_view name, [[maybe_unused]] const TMember& member )
             {
-                target._name       = string( value );
-                target._bExactName = SW_TRUE;
-            }
-
-            /** @brief 받은 값의 알림 함수를 적으면 복제 대상이기도 합니다. */
-            static void applyRepNotify( ParsedPropertyInfo& target, const string_view value )
-            {
-                target._repNotify   = string( value );
-                target._bReplicated = SW_TRUE;
-            }
-
-            /**
-             * @brief 범위 경계 하나를 적습니다. 허용 범위(`Min` · `Max`)와 슬라이더 범위(`UIMin` · `UIMax`)가 이 함수 하나를 쓰고, 한쪽만 적은 범위는 그쪽만 막습니다.
-             * @details 꼴이 틀리면 `apply` 가 이미 거절했습니다. 허용 범위는 글을 늘 남깁니다(레이아웃 스키마가 읽습니다). 같은 타입의 필드
-             *          하나면 생성기가 그 필드를 읽는 함수를 냅니다(`CodeGenerator` 의 범위 읽기 함수). 슬라이더 범위는 숫자만 받습니다.
-             *          표의 Fn 칸에는 인자를 적을 수 없어 줄마다 아래 한 줄짜리 함수가 이것을 부른다(플래그가 비트필드라 멤버 포인터도 못 쓴다).
-             */
-            static void applyRange( ParsedPropertyInfo& target, const string_view value, const bool bUI, const bool bMax )
-            {
-                if ( bUI == false )
-                    ( bMax ? target._maxRangeExpr : target._minRangeExpr )._text = string( StringUtil::trim( value ) );
-                float32 parsed{ 0.0f };
-                if ( StringUtil::parseFloat( value, parsed ) == false )
-                    return;
-                if ( bUI )
-                    ( bMax ? target._uiMaxRange : target._uiMinRange ) = parsed;
-                else
-                    ( bMax ? target._maxRange : target._minRange ) = parsed;
-                if ( bUI && bMax )
-                    target._bHasUIMaxRange = SW_TRUE;
-                else if ( bUI )
-                    target._bHasUIMinRange = SW_TRUE;
-                else if ( bMax )
-                    target._bHasMaxRange = SW_TRUE;
-                else
-                    target._bHasMinRange = SW_TRUE;
-            }
-
-            static void applyMinRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, false, false ); }
-            static void applyMaxRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, false, true ); }
-            static void applyUIMinRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, true, false ); }
-            static void applyUIMaxRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, true, true ); }
-
-            /** @brief 레이아웃 스키마의 양자화 간격입니다. 숫자인지는 `apply` 가 이미 봤습니다. */
-            static void applyStep( ParsedPropertyInfo& target, const string_view value )
-            {
-                float32 parsed{ 0.0f };
-                if ( StringUtil::parseFloat( value, parsed ) == false )
-                    return;
-                target._step     = parsed;
-                target._bHasStep = SW_TRUE;
-            }
-
-            /**
-             * @brief `Count` 줄의 값을 읽습니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `apply` 가 이미 봤습니다.
-             * @details 상수 이름이면 @p outName 에 이름만 남깁니다. 값은 선언을 아는 `PropertyResolver` 가 그 상수를 찾아 채웁니다.
-             */
-            static void readCountValue( const string_view value, uint32& outCount, string& outName )
-            {
-                const string_view trimmed = StringUtil::trim( value );
-                uint64            parsed  = 0;
-                if ( StringUtil::parseUint64( trimmed, parsed ) )
-                    outCount = static_cast<uint32>( parsed );
-                else
-                    outName = string( trimmed );
-            }
-
-            /** @brief 문자열 · 컨테이너 최대 길이입니다. */
-            static void applyMaxCount( ParsedPropertyInfo& target, const string_view value )
-            {
-                readCountValue( value, target._maxCount, target._maxCountName );
-                if ( target._maxCountName.empty() )
-                    target._bHasMaxCount = SW_TRUE;
-            }
-
-            /** @brief 타입의 저장 판입니다(`REFLECT( Version = 3 )`). */
-            static void applyTypeVersion( ParsedTypeInfo& target, const string_view value ) { readCountValue( value, target._version, target._versionName ); }
-
-            /** @brief 원격 호출의 함수별 초당 상한입니다. */
-            static void applyMaxCallsPerSecond( ParsedFunctionInfo& target, const string_view value )
-            {
-                readCountValue( value, target._maxCallsPerSecond, target._maxCallsPerSecondName );
+                constexpr bool bNameOrText = kType == AnnotationValueType::Text || kType == AnnotationValueType::Name;
+                if constexpr ( kType == AnnotationValueType::Flag )
+                {
+                    if ( member )
+                        outOutput._listFlag.emplace_back( name );
+                }
+                else if constexpr ( bNameOrText || kType == AnnotationValueType::InspectorMode )
+                {
+                    if ( member.empty() == false )
+                        outOutput._listText.emplace_back( string( name ), member );
+                }
+                else if constexpr ( kType == AnnotationValueType::OptionalText )
+                {
+                    if ( member.has_value() )
+                        outOutput._listText.emplace_back( string( name ), *member );
+                }
+                else if constexpr ( kType == AnnotationValueType::Number )
+                {
+                    if ( member.has_value() )
+                        outOutput._listNumber.emplace_back( string( name ), *member );
+                }
+                else if constexpr ( kType == AnnotationValueType::CustomMeta )
+                {
+                    outOutput._listCustomMeta.insert( outOutput._listCustomMeta.end(), member.begin(), member.end() );
+                }
             }
 
             /** @brief 식별자 글을 FunctionNetRole 로 읽습니다. 소스 철자를 읽는 일은 파서만 한다(런타임 헤더에는 열거와 `toString` 만 둔다). */
@@ -335,46 +226,15 @@ namespace sw
                 return false;
             }
 
-            /** @brief 식별자 글을 ContainerCategory 로 읽습니다(`REFLECT_CONTAINER( Map )`). */
-            [[nodiscard]] static constexpr bool tryParseContainerCategory( const string_view spelling, ContainerCategory& outType ) noexcept
-            {
-#define REGISTER_CONTAINER_CATEGORY( Name ) \
-    if ( spelling == #Name )                \
-    {                                       \
-        outType = ContainerCategory::Name;  \
-        return true;                        \
-    }
-#include "Core/ReflectionSchema/PredefinedContainerCategory.xxx"
-
-#undef REGISTER_CONTAINER_CATEGORY
-                return false;
-            }
-
             /** @brief @p spelling 을 읽으면 @p expected 가 되는지 봅니다(아래 static_assert 의 자체 검사). */
             static constexpr bool isParsedAs( const string_view spelling, const FunctionNetRole expected ) noexcept
             {
                 FunctionNetRole role = FunctionNetRole::Local;
                 return tryParseFunctionNetRole( spelling, role ) && role == expected;
             }
-            static constexpr bool isParsedAs( const string_view spelling, const ContainerCategory expected ) noexcept
-            {
-                ContainerCategory category = ContainerCategory::None;
-                return tryParseContainerCategory( spelling, category ) && category == expected;
-            }
-
-            /** @brief 줄기를 적지 않은 `REFLECT_CONTAINER` 의 래퍼 줄기입니다(MapWrapper · VectorWrapper). */
-            static const utf8* getDefaultWrapperStem( const ContainerCategory category ) noexcept { return category == ContainerCategory::Map ? "Map" : "Vector"; }
-
-            /** @brief 넷 역할은 토큰 자체가 값입니다(`FUNCTION( Server )` → "Server"). */
-            static void applyNetRole( ParsedFunctionInfo& target, const string_view value )
-            {
-                FunctionNetRole role = FunctionNetRole::Local;
-                if ( tryParseFunctionNetRole( value, role ) )
-                    target._netRole = role;
-            }
 
             // ------------------------------------------------------------------------------
-            // D) 토큰 값의 꼴 검증
+            // C) 토큰 값의 꼴 검증
             // ------------------------------------------------------------------------------
             /**
              * @brief `key="value"` 또는 `key=value` 형태의 단일 토큰에서 따옴표를 고려하여 값 문자열을 추출합니다.
@@ -460,10 +320,10 @@ namespace sw
              */
             static bool isRangeExpression( const string_view value )
             {
-                const vector<ParsedPropertyInfo::RangeExpr::Term> listTerm = ParsedPropertyInfo::RangeExpr::splitTerms( value );
-                for ( const ParsedPropertyInfo::RangeExpr::Term& term : listTerm )
+                const vector<AnnotationFieldType::Range::Term> listTerm = AnnotationFieldType::Range::splitTerms( value );
+                for ( const AnnotationFieldType::Range::Term& term : listTerm )
                 {
-                    if ( term._type == ParsedPropertyInfo::RangeExpr::Term::Type::Invalid )
+                    if ( term._type == AnnotationFieldType::Range::Term::Type::Invalid )
                         return false;
                 }
                 return listTerm.empty() == false;
@@ -473,111 +333,46 @@ namespace sw
         // 철자 읽기는 표(.xxx)가 정한다. 맞는 철자는 그 값으로, 모르는 철자는 실패로 읽는지 파서 빌드가 본다.
         static_assert( AnnotationLookupInternal::isParsedAs( "Server", FunctionNetRole::Server ) && AnnotationLookupInternal::isParsedAs( "Client", FunctionNetRole::Client ) );
         static_assert( AnnotationLookupInternal::isParsedAs( "InvalidRole", FunctionNetRole::Local ) == false );
-        static_assert( AnnotationLookupInternal::isParsedAs( "Sequence", ContainerCategory::Sequence ) && AnnotationLookupInternal::isParsedAs( "Map", ContainerCategory::Map ) );
-        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidType", ContainerCategory::None ) == false );
 
         // ------------------------------------------------------------------------------
-        // 필드 표 — PredefinedAnnotationField.xxx 를 스코프마다 한 번씩 전개한다.
-        //
-        // 플래그 멤버가 `uint8 : 1` 비트필드라 멤버 포인터를 만들 수 없다. 그래서 줄마다 대입 · 조회 · 출력 코드를 매크로가
-        // 만든다. 표가 구조체 밖에 있는 까닭: 정적 constexpr 멤버의 초기화식에서는 같은 구조체의 constexpr 함수
-        // (`getValueType`)를 아직 부를 수 없다(구조체가 완성되기 전이다).
+        // 필드 표 — PredefinedAnnotationField.xxx 를 스코프마다 한 번씩 전개한다. 표가 정의하지 않은 스코프의 줄을 비우고 매크로도 스스로 지운다.
         // ------------------------------------------------------------------------------
-#define SW_ANNOTATION_TARGET_Reflect    ParsedTypeInfo
-#define SW_ANNOTATION_TARGET_Enum       ParsedEnumInfo
-#define SW_ANNOTATION_TARGET_Property   ParsedPropertyInfo
-#define SW_ANNOTATION_TARGET_Function   ParsedFunctionInfo
-#define SW_ANNOTATION_TARGET_Enumerator ParsedEnumeratorInfo
+#define SW_ANNOTATION_ROW( TParsed, Key, Type, Member, Emit )                                                                                                                              \
+    { #Key, AnnotationEmit::Emit == AnnotationEmit::Runtime && AnnotationValueType::Type != AnnotationValueType::Flag ? #Member : #Key,                                                    \
+      []( TParsed& target, string_view value ) { AnnotationLookupInternal::applyValue<AnnotationValueType::Type>( target.Member, value ); },                                               \
+      []( AnnotationOutput& outOutput, string_view name, const TParsed& parsed ) { AnnotationLookupInternal::collectValue<AnnotationValueType::Type>( outOutput, name, parsed.Member ); }, \
+      AnnotationValueType::Type, AnnotationEmit::Emit },
 
-#define SW_ANNOTATION_OUTPUT_Editor( TParsed, Member ) \
-    []( AnnotationOutput& outOutput, const TParsed& parsed ) { AnnotationLookupInternal::collectValue( outOutput, #Member, parsed.Member ); }
-#define SW_ANNOTATION_OUTPUT_Runtime                   SW_ANNOTATION_OUTPUT_Editor
-#define SW_ANNOTATION_OUTPUT_Display                   SW_ANNOTATION_OUTPUT_Editor
-#define SW_ANNOTATION_OUTPUT_Manual( TParsed, Member ) nullptr
-
-#define SW_ANNOTATION_ROW( TParsed, ID, Member, ApplyStatement, Emit )                                                   \
-    { #ID, []( TParsed& target, string_view value ) { ApplyStatement; }, SW_ANNOTATION_OUTPUT_##Emit( TParsed, Member ), \
-      AnnotationLookupInternal::getValueType<decltype( TParsed::Member )>(), AnnotationEmit::Emit },
-
-#define REGISTER_ANNOTATION_FIELD( Scope, ID, Member, Emit )                                                                                 \
-    SW_ANNOTATION_IN_##Scope( SW_ANNOTATION_ROW( SW_ANNOTATION_TARGET_##Scope, ID, Member,                                                   \
-                                                 target.Member = AnnotationLookupInternal::convertValue<decltype( target.Member )>( value ), \
-                                                 Emit ) )
-#define REGISTER_ANNOTATION_FIELD_FN( Scope, ID, Member, Fn, Emit ) \
-    SW_ANNOTATION_IN_##Scope( SW_ANNOTATION_ROW( SW_ANNOTATION_TARGET_##Scope, ID, Member, AnnotationLookupInternal::Fn( target, value ), Emit ) )
-
-        // ── REFLECT ──
-#define SW_ANNOTATION_IN_Enumerator( Row )
-#define SW_ANNOTATION_IN_Reflect( Row ) Row
-#define SW_ANNOTATION_IN_Enum( Row )
-#define SW_ANNOTATION_IN_Property( Row )
-#define SW_ANNOTATION_IN_Function( Row )
         constexpr AnnotationField<ParsedTypeInfo> kArrReflectRow[] = {
+#define REGISTER_REFLECT_FIELD( Key, Type, Member, Emit ) SW_ANNOTATION_ROW( ParsedTypeInfo, Key, Type, Member, Emit )
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
-#undef SW_ANNOTATION_IN_Reflect
-#undef SW_ANNOTATION_IN_Enum
-
-        // ── ENUM ──
-#define SW_ANNOTATION_IN_Reflect( Row )
-#define SW_ANNOTATION_IN_Enum( Row ) Row
         constexpr AnnotationField<ParsedEnumInfo> kArrEnumRow[] = {
+#define REGISTER_ENUM_FIELD( Key, Type, Member, Emit ) SW_ANNOTATION_ROW( ParsedEnumInfo, Key, Type, Member, Emit )
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
-#undef SW_ANNOTATION_IN_Enum
-#undef SW_ANNOTATION_IN_Property
-
-        // ── PROPERTY ──
-#define SW_ANNOTATION_IN_Enum( Row )
-#define SW_ANNOTATION_IN_Property( Row ) Row
         constexpr AnnotationField<ParsedPropertyInfo> kArrPropertyRow[] = {
+#define REGISTER_PROPERTY_FIELD( Key, Type, Member, Emit ) SW_ANNOTATION_ROW( ParsedPropertyInfo, Key, Type, Member, Emit )
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
-#undef SW_ANNOTATION_IN_Property
-#undef SW_ANNOTATION_IN_Function
-
-        // ── FUNCTION ──
-#define SW_ANNOTATION_IN_Property( Row )
-#define SW_ANNOTATION_IN_Function( Row ) Row
         constexpr AnnotationField<ParsedFunctionInfo> kArrFunctionRow[] = {
+#define REGISTER_FUNCTION_FIELD( Key, Type, Member, Emit ) SW_ANNOTATION_ROW( ParsedFunctionInfo, Key, Type, Member, Emit )
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
-#undef SW_ANNOTATION_IN_Function
-#undef SW_ANNOTATION_IN_Enumerator
-
-        // ── ENUMERATOR ──
-#define SW_ANNOTATION_IN_Function( Row )
-#define SW_ANNOTATION_IN_Enumerator( Row ) Row
         constexpr AnnotationField<ParsedEnumeratorInfo> kArrEnumeratorRow[] = {
+#define REGISTER_ENUMERATOR_FIELD( Key, Type, Member, Emit ) SW_ANNOTATION_ROW( ParsedEnumeratorInfo, Key, Type, Member, Emit )
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
-
-#undef SW_ANNOTATION_IN_Reflect
-#undef SW_ANNOTATION_IN_Enum
-#undef SW_ANNOTATION_IN_Property
-#undef SW_ANNOTATION_IN_Function
-#undef SW_ANNOTATION_IN_Enumerator
-#undef REGISTER_ANNOTATION_FIELD
-#undef REGISTER_ANNOTATION_FIELD_FN
 #undef SW_ANNOTATION_ROW
-#undef SW_ANNOTATION_OUTPUT_Editor
-#undef SW_ANNOTATION_OUTPUT_Runtime
-#undef SW_ANNOTATION_OUTPUT_Display
-#undef SW_ANNOTATION_OUTPUT_Manual
-#undef SW_ANNOTATION_TARGET_Reflect
-#undef SW_ANNOTATION_TARGET_Enum
-#undef SW_ANNOTATION_TARGET_Property
-#undef SW_ANNOTATION_TARGET_Function
-#undef SW_ANNOTATION_TARGET_Enumerator
 
         /** @brief 표의 Runtime 줄이 모두 @p arrType 의 값 종류인지 봅니다. 생성 코드의 상수 표가 실을 칸이 없는 값은 조용히 빠지지 않고 여기서 멈춘다. */
         template <typename TParsed, size_t N, size_t TypeCount>
-        constexpr bool hasOnlyRuntimeTypes( const AnnotationField<TParsed> ( &arrRow )[N], const AnnotationValue ( &arrType )[TypeCount] )
+        constexpr bool hasOnlyRuntimeTypes( const AnnotationField<TParsed> ( &arrRow )[N], const AnnotationValueType ( &arrType )[TypeCount] )
         {
             for ( const AnnotationField<TParsed>& field : arrRow )
             {
                 bool bCarried = field._emit != AnnotationEmit::Runtime;
-                for ( const AnnotationValue type : arrType )
+                for ( const AnnotationValueType type : arrType )
                 {
                     bCarried = bCarried || field._value == type;
                 }
@@ -599,10 +394,10 @@ namespace sw
             return true;
         }
 
-        constexpr AnnotationValue kArrPropertyRuntimeType[] = { AnnotationValue::Bool, AnnotationValue::String };
-        constexpr AnnotationValue kArrFunctionRuntimeType[] = { AnnotationValue::Bool, AnnotationValue::NetRole };
-        static_assert( hasOnlyRuntimeTypes( kArrPropertyRow, kArrPropertyRuntimeType ), "PropertyDesc::MetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
-        static_assert( hasOnlyRuntimeTypes( kArrFunctionRow, kArrFunctionRuntimeType ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
+        constexpr AnnotationValueType kArrPropertyRuntimeType[] = { AnnotationValueType::Flag, AnnotationValueType::Text, AnnotationValueType::Name };
+        constexpr AnnotationValueType kArrFunctionRuntimeType[] = { AnnotationValueType::Flag };
+        static_assert( hasOnlyRuntimeTypes( kArrPropertyRow, kArrPropertyRuntimeType ), "PropertyDesc::MetadataDesc takes flags and texts only from the table - add a column before adding a Runtime PROPERTY row" );
+        static_assert( hasOnlyRuntimeTypes( kArrFunctionRow, kArrFunctionRuntimeType ), "FunctionMetadataValues takes flags only from the table - add a column before adding a Runtime FUNCTION row" );
         static_assert( hasNoRuntimeField( kArrReflectRow ) && hasNoRuntimeField( kArrEnumRow ) && hasNoRuntimeField( kArrEnumeratorRow ),
                        "REFLECT, ENUM and ENUMERATOR rows are Display, Editor or Manual - the type and enum descriptors have no runtime annotation column" );
 
@@ -630,10 +425,11 @@ namespace sw
     AnnotationOutput AnnotationOutput::collectRuntime( const TParsed& parsed )
     {
         AnnotationOutput output;
+        output._pFieldEnum = kAnnotationScope<TParsed>._pDesc->_pFieldEnum;
         for ( const AnnotationField<TParsed>& field : kAnnotationScope<TParsed> )
         {
             if ( field._emit == AnnotationEmit::Runtime )
-                field._pCollect( output, parsed );
+                field._pCollect( output, field._outputName, parsed );
         }
         return output;
     }
@@ -642,14 +438,11 @@ namespace sw
     AnnotationOutput AnnotationOutput::collectEditor( const TParsed& parsed )
     {
         AnnotationOutput output;
+        output._pFieldEnum = kAnnotationScope<TParsed>._pDesc->_pFieldEnum;
         for ( const AnnotationField<TParsed>& field : kAnnotationScope<TParsed> )
         {
             if ( AnnotationLookupInternal::isEditorBlock( field._emit ) )
-                field._pCollect( output, parsed );
-        }
-        for ( auto& [name, text] : output._listText )
-        {
-            name = AnnotationLookupInternal::makeOutputName( name, "_" ); // 에디터 줄은 멤버 포인터가 아니라 `EditorMetadataRowTable::Row::Field` 로 칸을 고른다
+                field._pCollect( output, field._outputName, parsed );
         }
         return output;
     }
@@ -713,17 +506,6 @@ namespace sw
         return StringUtil::splitToStrings( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } );
     }
 
-    bool AnnotationLookup::parseReflectContainer( const string_view spelling, ContainerCategory& outType, string& outWrapperStem )
-    {
-        const vector<string> listToken = splitAnnotationArgs( annotationArgumentText( spelling, annotation::kReflectContainer._pPrefix ) );
-        if ( listToken.empty() || listToken.size() > 2 )
-            return false;
-        if ( AnnotationLookupInternal::tryParseContainerCategory( listToken[0], outType ) == false || outType == ContainerCategory::None )
-            return false;
-        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( AnnotationLookupInternal::getDefaultWrapperStem( outType ) );
-        return true;
-    }
-
     /**
      * @details 토큰 하나는 두 꼴입니다 — 단독 토큰 `X`(플래그 · 글이 선택인 줄 · 넷 역할)와 `key = value`. 키 철자가 곧 필드 표(`PredefinedAnnotationField.xxx`)의
      *          줄 이름이고, 그 줄이 값을 넣습니다. 네 스코프가 이 루프 하나를 씁니다(같은 철자가 스코프마다 다르게 동작하지 않게).
@@ -743,7 +525,7 @@ namespace sw
             {
                 // 단독 토큰은 플래그 줄 · 글이 선택인 줄, 아니면 넷 역할 이름이다(`FUNCTION( Server )` 는 NetRole 줄에 "Server" 를 넣는다).
                 pField                = scope.findField( token );
-                const bool bTakesBare = pField != nullptr && ( pField->_value == AnnotationValue::Bool || pField->_value == AnnotationValue::OptionalString );
+                const bool bTakesBare = pField != nullptr && ( pField->_value == AnnotationValueType::Flag || pField->_value == AnnotationValueType::OptionalText );
                 if ( bTakesBare == false )
                     pField = nullptr;
                 FunctionNetRole role        = FunctionNetRole::Local;
@@ -758,7 +540,7 @@ namespace sw
             {
                 // `키 = 값` — 넷 역할 줄은 키로 적지 않는다(역할 이름이 토큰이다).
                 pField = scope.findField( StringUtil::trim( string_view( token.data(), equalsPosition ) ) );
-                if ( pField != nullptr && pField->_value == AnnotationValue::NetRole )
+                if ( pField != nullptr && pField->_value == AnnotationValueType::NetRole )
                     pField = nullptr;
                 valueText = AnnotationLookupInternal::parseAnnotationStringValue( token, equalsPosition );
                 value     = valueText;
@@ -773,16 +555,16 @@ namespace sw
             const utf8* pRejectReason = nullptr;
             float32     number{ 0.0f };
             bool        bFlagValue{ false };
-            const bool  bBoolText = bBare == false && pField->_value == AnnotationValue::Bool;
+            const bool  bBoolText = bBare == false && pField->_value == AnnotationValueType::Flag;
             if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, equalsPosition ) )
                 pRejectReason = "value has spaces - quote it";
             else if ( bBoolText && StringUtil::tryParseBool( value, bFlagValue ) == false )
                 pRejectReason = "value is not a boolean (true / false)";
-            else if ( pField->_value == AnnotationValue::Float && StringUtil::parseFloat( value, number ) == false )
+            else if ( pField->_value == AnnotationValueType::Number && StringUtil::parseFloat( value, number ) == false )
                 pRejectReason = "value is not a number";
-            else if ( pField->_value == AnnotationValue::Range && AnnotationLookupInternal::isRangeExpression( value ) == false )
+            else if ( pField->_value == AnnotationValueType::Range && AnnotationLookupInternal::isRangeExpression( value ) == false )
                 pRejectReason = "value is not a number or a list of numbers and field names";
-            else if ( pField->_value == AnnotationValue::Count && AnnotationLookupInternal::isCountValue( value ) == false )
+            else if ( pField->_value == AnnotationValueType::Count && AnnotationLookupInternal::isCountValue( value ) == false )
                 pRejectReason = "value is not a whole number of at least 1 or an integer constant name";
             if ( pRejectReason != nullptr )
             {
@@ -793,6 +575,8 @@ namespace sw
             }
             pField->_pApply( target, value );
         }
+        if constexpr ( std::is_same_v<TParsed, ParsedPropertyInfo> )
+            target.applyDerivedValues();
     }
 
     template void AnnotationLookup::apply<ParsedTypeInfo>( string_view, ParsedTypeInfo&, vector<string>& );
@@ -818,7 +602,7 @@ namespace sw
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUnknownTokenSpellings", site,
                                     "%#() on '%#' has an unknown token '%#'. Keys are listed in PredefinedAnnotationField.xxx [%#]; "
                                     "a free-form editor hint is written Meta = \"Key\" or Meta = \"Key=Value\".",
-                                    desc._pMacroName, owner, token, desc._pScope );
+                                    desc._pMacroName, owner, token, desc._pMacroName );
         }
     }
 

@@ -327,10 +327,10 @@ namespace sw
                     outValue.appendFormat( ":min=%#", prop._minRangeExpr._text );
                 if ( prop._maxRangeExpr._text.empty() == false )
                     outValue.appendFormat( ":max=%#", prop._maxRangeExpr._text );
-                if ( prop._bHasStep == SW_TRUE )
-                    outValue.appendFormat( ":step=%#", CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
-                if ( prop._bHasMaxCount == SW_TRUE )
-                    outValue.appendFormat( ":maxcount=%#", static_cast<int64>( prop._maxCount ) );
+                if ( prop._step.has_value() )
+                    outValue.appendFormat( ":step=%#", CodeEmit::floatText( static_cast<float64>( *prop._step ) ) );
+                if ( prop._maxCount._value != 0 )
+                    outValue.appendFormat( ":maxcount=%#", static_cast<int64>( prop._maxCount._value ) );
                 outValue.append( ':' );
             }
 
@@ -346,11 +346,11 @@ namespace sw
             {
                 const ParsedPropertyInfo&                 prop = *site._pProp;
                 StringBuilder<constant::buffer::kMax2048> call;
-                if ( prop._bHasStep == SW_TRUE )
+                if ( prop._step.has_value() )
                 {
                     // `Step` 은 float32 · float32 수학 타입만 받는다(아니면 `emitProperty` 가 생성 오류로 멈춘다). 간격은 %.9g 라 float32 로 되돌려도 같은 값이다.
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, static_cast<float32>( %# )", site._offsetExpr, makeFloatBound( minBound, true ),
-                                       makeFloatBound( maxBound, true ), CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
+                                       makeFloatBound( maxBound, true ), CodeEmit::floatText( static_cast<float64>( *prop._step ) ) );
                 }
                 else if ( type == ValueType::Float32 )
                 {
@@ -465,7 +465,7 @@ namespace sw
             static void emitVector( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
             {
                 StringBuilder<constant::buffer::kMax2048> call;
-                call.appendFormat( "::sw::LayoutFieldDesc::makeVector( %#, %#u, &::sw::LayoutVectorOpsOf< %# >::kInstance", site._offsetExpr, site._pProp->_maxCount, site._typeExpr );
+                call.appendFormat( "::sw::LayoutFieldDesc::makeVector( %#, %#u, &::sw::LayoutVectorOpsOf< %# >::kInstance", site._offsetExpr, site._pProp->_maxCount._value, site._typeExpr );
                 emitContainer( state, site, type, call.view(), "vec<", outCanonical, outListNode );
             }
 
@@ -501,7 +501,7 @@ namespace sw
                 if ( VectorUtil::contains( state._listInlineFullyQualifiedName, pNested->_fullyQualifiedName ) )
                     return false;
                 const bool bHasPrivateField = ContainerUtil::containsIf( pNested->_listProperty, []( const ParsedPropertyInfo& prop )
-                { return prop._bNoSave == SW_FALSE && prop._bPublic == SW_FALSE; } );
+                { return prop._bNoSave == false && prop._bPublic == SW_FALSE; } );
                 return bHasPrivateField == false;
             }
 
@@ -585,7 +585,7 @@ namespace sw
             {
                 outCanonical.append( "str" );
                 StringBuilder<constant::buffer::kMax512> call;
-                call.appendFormat( "::sw::LayoutFieldDesc::makeString( %#, %#u", site._offsetExpr, site._pProp->_maxCount );
+                call.appendFormat( "::sw::LayoutFieldDesc::makeString( %#, %#u", site._offsetExpr, site._pProp->_maxCount._value );
                 outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
             }
 
@@ -593,7 +593,7 @@ namespace sw
             {
                 outCanonical.append( "bits" );
                 StringBuilder<constant::buffer::kMax512> call;
-                call.appendFormat( "::sw::LayoutFieldDesc::makeBitset( %#, %#u", site._offsetExpr, site._pProp->_maxCount );
+                call.appendFormat( "::sw::LayoutFieldDesc::makeBitset( %#, %#u", site._offsetExpr, site._pProp->_maxCount._value );
                 outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
             }
 
@@ -610,7 +610,7 @@ namespace sw
              */
             static void emitProperty( LayoutSchemaEmitState& state, const ParsedTypeInfo& owner, const ParsedPropertyInfo& prop, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
             {
-                if ( prop._bNoSave == SW_TRUE )
+                if ( prop._bNoSave )
                     return;
                 if ( prop._layoutType == nullptr )
                 {
@@ -629,16 +629,16 @@ namespace sw
                 const bool bRangeOnNonNumeric = bHasRange && bNumeric == false && componentType != ValueType::Ineligible;
                 if ( bRangeOnNonNumeric )
                     state.reportError( prop, "Min/Max apply to integer, floating-point and math fields only" );
-                if ( prop._bHasStep == SW_TRUE )
+                if ( prop._step.has_value() )
                 {
                     if ( componentType != ValueType::Float32 )
                         state.reportError( prop, "Step applies to float32 fields (and float32 math types) only" );
-                    else if ( ( prop._step > 0.0f ) == false )
+                    else if ( ( *prop._step > 0.0f ) == false )
                         state.reportError( prop, "Step must be greater than zero" );
                     else if ( prop._minRangeExpr._text.empty() || prop._maxRangeExpr._text.empty() )
                         state.reportError( prop, "Step needs both Min and Max" );
                 }
-                if ( prop._bHasMaxCount == SW_TRUE && variable == 0 )
+                if ( prop._maxCount._value != 0 && variable == 0 )
                     state.reportError( prop, "MaxCount applies to string, vector and DynamicBitset fields only" );
 
                 LayoutSchemaSite                         site;
@@ -721,7 +721,7 @@ namespace sw
                     state.markIneligible( prop, "nested variable-length values (vector of vector or string) need a MaxCount each" );
                     return;
                 }
-                if ( variable == 1 && prop._bHasMaxCount == SW_FALSE )
+                if ( variable == 1 && prop._maxCount._value == 0 )
                 {
                     state.markIneligible( prop, "variable-length value without MaxCount" );
                     return;
@@ -758,7 +758,7 @@ namespace sw
         {
             const ParsedTypeInfo& type = _header._listType[typeIndex];
             TypePlan&             plan = _listPlan[typeIndex];
-            if ( type._bValue == SW_TRUE )
+            if ( type._bValue )
             {
                 plan._reason = "REFLECT( Value ) type is carried as one value, not as fields";
                 continue;
@@ -824,9 +824,9 @@ namespace sw
         replicatedType._fullyQualifiedName = type._fullyQualifiedName;
         for ( const ParsedPropertyInfo& prop : type._listProperty )
         {
-            if ( prop._bReplicated == SW_FALSE )
+            if ( prop._bReplicated == false )
                 continue;
-            if ( prop._bNoSave == SW_TRUE )
+            if ( prop._bNoSave )
             {
                 SW_PARSER_LOG_ERROR_AT( "LayoutSchemaGenerator.ERRORReplicatedTransient", ParsedHeader::makeSourceSite( _sourceFilePath, prop._line ),
                                         "replicated schema of '%#::%#': a Replicated field cannot be NoSave", type._fullyQualifiedName, prop._memberName );
@@ -1043,7 +1043,7 @@ namespace sw
                 const ValueType type      = candidate._layoutType != nullptr ? candidate._layoutType->_type : ValueType::Ineligible;
                 const bool      bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
                 const bool      bNumeric  = LayoutSchemaGeneratorInternal::getValueTypeInfo( type )._bNumber;
-                const bool      bStored   = candidate._bNoSave == SW_FALSE && candidate._bIsBitField == SW_FALSE;
+                const bool      bStored   = candidate._bNoSave == false && candidate._bIsBitField == SW_FALSE;
                 // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
                 if ( bDuration != bDurationSite )
                 {
@@ -1085,19 +1085,19 @@ namespace sw
             outListBound.emplace_back();
             return true;
         }
-        for ( const ParsedPropertyInfo::RangeExpr::Term& term : ParsedPropertyInfo::RangeExpr::splitTerms( text ) )
+        for ( const AnnotationFieldType::Range::Term& term : AnnotationFieldType::Range::splitTerms( text ) )
         {
             LayoutSchemaBound bound;
             bound._bPresent = SW_TRUE;
             bound._text     = string( term._text );
-            if ( term._type == ParsedPropertyInfo::RangeExpr::Term::Type::Invalid )
+            if ( term._type == AnnotationFieldType::Range::Term::Type::Invalid )
             {
                 fixed_string<constant::buffer::kMax512> message;
                 formatstring( message, "range term '%#' is not a number", bound._text );
                 reportError( prop, message.view() );
                 return false;
             }
-            if ( term._type == ParsedPropertyInfo::RangeExpr::Term::Type::Number )
+            if ( term._type == AnnotationFieldType::Range::Term::Type::Number )
             {
                 bound._value    = term._number;
                 bound._bLiteral = SW_TRUE;

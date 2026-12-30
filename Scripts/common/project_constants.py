@@ -125,7 +125,7 @@ TEXT_REFLECTION_BANNER = "// AUTO-GENERATED -- DO NOT EDIT"
 # 이 둘을 함께 쓴다. 도구마다 확장자 목록을 따로 두면 .cpp 입력을 더할 때처럼 한 곳이 헤더만 본 채로 남는다.
 REFLECTION_INPUT_EXTENSIONS: tuple[str, ...] = (".h", ".hpp", ".cpp")
 # CMake 정규식과 파이썬 `re` 가 같은 뜻으로 읽는 꼴만 쓴다. `\t` 는 일반 문자열이라 탭 글자로 들어간다(CMake 정규식은 `\t` 를 모른다).
-REFLECTION_MACRO_LINE_PATTERN = "^[ \t]*(REFLECT\\(|ENUM\\(|REFLECT_CONTAINER\\()"
+REFLECTION_MACRO_LINE_PATTERN = "^[ \t]*(REFLECT\\(|ENUM\\()"
 # 플래그 열거를 선언한 헤더 — 걸리면 그 타깃에 FlagOps.gen.h 를 만든다(느슨하게 본다).
 FLAG_ENUM_LINE_PATTERN = "ENUM[ \t]*\\([^)\n]*Flags"
 # X11 헤더를 끌어오는 소스 — Linux 유니티 묶음에서 뺀다(X11 매크로가 묶인 다른 파일을 깨뜨린다).

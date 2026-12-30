@@ -332,7 +332,7 @@ namespace sw::editor
 
     bool ProjectSettingsDocument::isBaseLayer() const
     {
-        return _pType != nullptr && _pType->_metadata->getEditor().findCustomMeta( hashed_string( kBaseLayerMeta ) ) != nullptr;
+        return _pType != nullptr && _pType->_metadata->getEditor()._customMeta.find( hashed_string( kBaseLayerMeta ) ) != nullptr;
     }
 
     void ProjectSettingsDocument::resetToDefault()

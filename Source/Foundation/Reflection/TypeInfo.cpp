@@ -164,7 +164,7 @@ namespace sw
 
     const string* TypeInfo::findCustomMeta( const hashed_string& key ) const noexcept
     {
-        return _metadata->getEditor().findCustomMeta( key );
+        return _metadata->getEditor()._customMeta.find( key );
     }
 
     string_view TypeInfo::getCategory() const noexcept
@@ -185,7 +185,7 @@ namespace sw
 
     bool TypeInfo::isHiddenInMenu() const noexcept
     {
-        return _metadata->getEditor()._bHideInMenu != SW_FALSE;
+        return _metadata->getEditor()._bHideInMenu;
     }
 
     bool TypeResolver::isSameType( const hashed_string& name, const hashed_string& target ) const

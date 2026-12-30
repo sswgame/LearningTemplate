@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
@@ -163,20 +162,20 @@ namespace sw
             }
 
             /**
-             * @brief `MaxCount = 상수 이름` 의 상수를 선언에서 찾아 값을 `_maxCount` 에 넣습니다. 숫자로 적었으면(`_maxCountName` 이 비었으면) 할 일이 없습니다.
+             * @brief `MaxCount = 상수 이름` 의 상수를 선언에서 찾아 값을 `AnnotationFieldType::Count::_value` 에 넣습니다. 숫자로 적었으면(`_constantName` 이 비었으면) 할 일이 없습니다.
              * @details 상한의 기준을 C++ 상수 하나로 둡니다. 생성기가 그 값을 읽으므로 스키마 · 정규 문자열(스키마 해시) · `PropertyMetadata::_maxCount` 가
              *          모두 같은 수를 봅니다. 상수를 바꾸면 그 헤더를 읽는 생성물이 다시 만들어집니다(depfile). 이름 찾기는 `findNamedConstant` 입니다.
              *          찾지 못했거나 정수 상수가 아니거나 1 이상의 32 비트 값이 아니면 생성 오류입니다 — 상한을 조용히 빼면 그 필드는 스키마 없이 넘어갑니다.
              */
             [[nodiscard]] static bool resolveMaxCountName( const CXCursor memberCursor, ParsedPropertyInfo& prop, const string_view owner )
             {
-                if ( prop._maxCountName.empty() )
+                if ( prop._maxCount._constantName.empty() )
                     return true;
-                const CXCursor found = findNamedConstant( memberCursor, prop._maxCountName );
+                const CXCursor found = findNamedConstant( memberCursor, prop._maxCount._constantName );
                 if ( clang_Cursor_isNull( found ) != 0 )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant", CursorReader::makeSourceSite( memberCursor ),
-                                            "PROPERTY() '%#': MaxCount constant '%#' is not declared in this type or an enclosing scope", owner, prop._maxCountName.c_str() );
+                                            "PROPERTY() '%#': MaxCount constant '%#' is not declared in this type or an enclosing scope", owner, prop._maxCount._constantName );
                     return false;
                 }
 
@@ -186,11 +185,10 @@ namespace sw
                 if ( bWithinLimit == false )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant2", CursorReader::makeSourceSite( memberCursor ),
-                                            "PROPERTY() '%#': MaxCount constant '%#' must be an integer constant between 1 and 4294967295", owner, prop._maxCountName.c_str() );
+                                            "PROPERTY() '%#': MaxCount constant '%#' must be an integer constant between 1 and 4294967295", owner, prop._maxCount._constantName );
                     return false;
                 }
-                prop._maxCount     = static_cast<uint32>( *value );
-                prop._bHasMaxCount = SW_TRUE;
+                prop._maxCount._value = static_cast<uint32>( *value );
                 return true;
             }
 
@@ -203,23 +201,22 @@ namespace sw
             {
                 struct Side
                 {
-                    ParsedPropertyInfo::RangeExpr* _pExpr;
-                    bool                           _bMax;
-                    string_view                    _label;
+                    AnnotationFieldType::Range* _pExpr;
+                    string_view                 _label;
                 };
                 const Side arrListSide[] = {
-                    {&prop._minRangeExpr, false, "Min"},
-                    {&prop._maxRangeExpr,  true, "Max"}
+                    {&prop._minRangeExpr, "Min"},
+                    {&prop._maxRangeExpr, "Max"}
                 };
                 for ( const Side& side : arrListSide )
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
-                    for ( const ParsedPropertyInfo::RangeExpr::Term& term : ParsedPropertyInfo::RangeExpr::splitTerms( side._pExpr->_text ) )
+                    for ( const AnnotationFieldType::Range::Term& term : AnnotationFieldType::Range::splitTerms( side._pExpr->_text ) )
                     {
                         if ( resolved.size() > 0 )
                             resolved.append( ", " );
-                        if ( term._type != ParsedPropertyInfo::RangeExpr::Term::Type::Constant )
+                        if ( term._type != AnnotationFieldType::Range::Term::Type::Constant )
                         {
                             resolved.append( term._text );
                             continue;
@@ -247,59 +244,21 @@ namespace sw
                         continue;
                     side._pExpr->_text = resolved.toString();
                     float32 parsed{ 0.0f };
-                    if ( StringUtil::parseFloat( resolved.view(), parsed ) == false )
-                        continue;
-                    if ( side._bMax )
-                    {
-                        prop._maxRange     = parsed;
-                        prop._bHasMaxRange = SW_TRUE;
-                    }
-                    else
-                    {
-                        prop._minRange     = parsed;
-                        prop._bHasMinRange = SW_TRUE;
-                    }
+                    if ( StringUtil::parseFloat( resolved.view(), parsed ) )
+                        side._pExpr->_number = parsed;
                 }
                 return true;
             }
 
-            /** @brief 컨테이너 어노테이션을 찾을 기본 템플릿 · 레코드 커서입니다. 선언이 없으면 null 커서입니다. */
-            static CXCursor findContainerDeclaration( const CXType type )
-            {
-                const CXType canonical = clang_getCanonicalType( type );
-                CXCursor     result    = CursorReader::getTypeDefinition( canonical );
-                if ( clang_Cursor_isNull( result ) )
-                    return result;
-
-                const CXCursor specialized = clang_getSpecializedCursorTemplate( result );
-                if ( clang_Cursor_isNull( specialized ) == 0 )
-                    result = specialized;
-                return result;
-            }
-
-            /**
-             * @brief 타입 선언의 REFLECT_CONTAINER(Type [, WrapperStem]) 를 조회합니다.
-             * @return 어노테이션된 컨테이너 메타를 찾으면 true
-             */
-            [[nodiscard]] static bool tryGetReflectContainer( const CXType type, ContainerCategory& outType, string& outWrapperStem )
-            {
-                const CXCursor declaration = findContainerDeclaration( type );
-                if ( clang_Cursor_isNull( declaration ) )
-                    return false;
-
-                const string spelling = CursorReader::findPreviousSiblingMarker( declaration, annotation::kReflectContainer );
-                return spelling.empty() == false && AnnotationLookup::parseReflectContainer( spelling, outType, outWrapperStem );
-            }
-
-            /** @brief 노드를 그 종류 · 래퍼의 컨테이너로 표시합니다. */
-            static void markContainer( ParsedPropertyInfo::ContainerNode& node, const ContainerCategory category, const string& wrapperStem, const ParserSession& session )
+            /** @brief 노드를 표의 줄 @p rule 이 정한 컨테이너로 표시합니다. */
+            static void markContainer( ParsedPropertyInfo::ContainerNode& node, const ContainerTypeMap::Rule& rule )
             {
                 node._bIsContainer      = SW_TRUE;
-                node._containerCategory = category;
-                node._containerType     = wrapperStem;
-                // 제자리 쓰기 시퀀스인지는 래퍼 줄기의 표 역할(State)이다 — 같은 줄기의 줄은 역할이 같고, 생성 코드가 래퍼 형식과 컴파일 때 대조한다(`matchesTable`).
-                const ContainerTypeMap::Rule* pRule = session._containerTypeMap.findByWrapperStem( wrapperStem );
-                node._bInPlaceElementWrite          = pRule != nullptr && pRule->_bState == SW_TRUE ? SW_TRUE : SW_FALSE;
+                node._containerCategory = rule._category;
+                node._containerType     = rule._type;
+                node._typeName          = rule._match;
+                // 제자리 쓰기 시퀀스인지는 표의 역할(State)이다 — 생성 코드가 래퍼 형식과 컴파일 때 대조한다(`ContainerWrapperOf::getChecked`).
+                node._bInPlaceElementWrite = rule._bState;
             }
 
             /** @brief 원소 · 값 인자 형식이 컨테이너면 그 중첩 노드, 아니면 nullptr 입니다(인자를 읽지 못한 노드는 그대로 돌려 오류가 트리에 남는다). */
@@ -363,7 +322,7 @@ namespace sw
 
             /**
              * @brief clang 타입으로 컨테이너 트리를 만듭니다.
-             * @details 타입 선언의 `REFLECT_CONTAINER` 가 이기고, 없으면 ReflectBuiltins 의 표기 규칙을 봅니다.
+             * @details 컨테이너인지는 ReflectBuiltins 의 표기 규칙(`ContainerTypeMap::match`)이 정합니다.
              */
             static shared_ptr<ParsedPropertyInfo::ContainerNode> makeContainerFromType( const CXType type, const ParserSession& session )
             {
@@ -376,9 +335,7 @@ namespace sw
                 {
                     const CXType elementType = clang_getArrayElementType( type );
                     // 표의 `array` 줄이 래퍼를 정한다 — 로더가 그 줄이 고정 시퀀스로 있는지 시작할 때 봤다.
-                    const ContainerTypeMap::Rule& fixedArray = *session._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
-                    markContainer( *node, fixedArray._category, fixedArray._type, session );
-                    node->_typeName = fixedArray._match;
+                    markContainer( *node, *session._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName ) );
                     // 원소는 템플릿 인자와 같은 길로 읽는다(별칭을 벗기고, 읽지 못한 중첩은 무효 노드로 남겨 오류가 트리에 남는다).
                     node->_elementTypeName = resolveTemplateArgumentName( elementType, session );
                     node->_elementIdentity = CursorReader::getTypeIdentity( elementType );
@@ -388,18 +345,10 @@ namespace sw
 
                 const string                  spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
                 const ContainerTypeMap::Rule* pRule    = session._containerTypeMap.match( spelling, session._typeNameMap );
-
-                ContainerCategory category = ContainerCategory::None;
-                string            wrapperStem;
-                if ( tryGetReflectContainer( type, category, wrapperStem ) )
-                    markContainer( *node, category, wrapperStem, session );
-                else if ( pRule != nullptr )
-                    markContainer( *node, pRule->_category, pRule->_type, session );
-                else
+                if ( pRule == nullptr )
                     return node;
 
-                if ( pRule != nullptr )
-                    node->_typeName = pRule->_match;
+                markContainer( *node, *pRule );
                 fillContainerArgs( *node, type, session );
                 return node;
             }
@@ -431,7 +380,7 @@ namespace sw
     bool PropertyResolver::resolveAssetPathProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner, const string& site )
     {
         // 글 칸에 경로 표시를 달아 에셋을 가리키면 종류 검사도 GUID 저장도 없다 — 형식이 말하게 하고, 표시는 손으로 적지 못하게 막는다.
-        if ( prop._bAssetPath == SW_TRUE || prop._assetType.empty() == false )
+        if ( prop._bAssetPath || prop._assetType.empty() == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWritesAssetPath", site,
                                     "PROPERTY() '%#' (%#) writes AssetPath or AssetType by hand. Point at an asset with AssetRef<T>, and at a file without a type or a folder with "
@@ -449,7 +398,7 @@ namespace sw
                                         prop._typeName );
                 return false;
             }
-            prop._bAssetPath = SW_TRUE;
+            prop._bAssetPath = true;
             return true;
         }
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kAssetRef ) == false )
@@ -464,7 +413,7 @@ namespace sw
         }
         PropertyResolverInternal::normalizeTypedValue( prop, bSingleValue, "AssetRef" );
         prop._assetType  = target;
-        prop._bAssetPath = SW_TRUE;
+        prop._bAssetPath = true;
         return true;
     }
 
@@ -529,10 +478,8 @@ namespace sw
         // 클래스 안 열거를 등록 이름으로 바꾼 것도 "바뀜" 이다 — 아니면 컨테이너 인자를 다시 짜지 않는다.
         const bool bChanged = clang_equalTypes( type, resolved ) == 0 || outSpelling != CursorReader::takeString( clang_getTypeSpelling( resolved ) );
         // 컨테이너의 인자만 다시 짠다. 알려진 이름(`string` 은 `basic_string<utf8>`)의 인자를 벗기면 `string<char>` 같은 모르는 이름이 된다.
-        ContainerCategory category = ContainerCategory::None;
-        string            wrapperStem;
-        const bool        bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( resolved, category, wrapperStem );
-        const int32       argumentCount = clang_Type_getNumTemplateArguments( resolved );
+        const bool  bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr;
+        const int32 argumentCount = clang_Type_getNumTemplateArguments( resolved );
         if ( bContainer == false || argumentCount <= 0 )
             return bChanged;
 
@@ -562,12 +509,9 @@ namespace sw
         CXType current  = type;
         while ( current.kind != CXType_Invalid )
         {
-            const string      spelling = CursorReader::takeString( clang_getTypeSpelling( current ) );
-            ContainerCategory category = ContainerCategory::None;
-            string            wrapperStem;
-            const CXType      named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
-            const bool        bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( current, category, wrapperStem ) ||
-                                              session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
+            const string spelling      = CursorReader::takeString( clang_getTypeSpelling( current ) );
+            const CXType named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
+            const bool   bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
             if ( bResolvedType )
             {
                 resolved = current;

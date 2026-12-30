@@ -959,11 +959,11 @@ namespace sw::editor
         else if ( builtin._widget == PropertyGridValueWidget::Vector3 || builtin._widget == PropertyGridValueWidget::Vector4 )
         {
             row._bColor    = PropertyGridLayout::isColorRequested( prop ) ? SW_TRUE : SW_FALSE;
-            row._bColorHDR = prop._metadata->getEditor()._bColorHDR != SW_FALSE ? SW_TRUE : SW_FALSE;
+            row._bColorHDR = prop._metadata->getEditor()._bColorHDR ? SW_TRUE : SW_FALSE;
         }
         else if ( builtin._widget == PropertyGridValueWidget::Text || builtin._widget == PropertyGridValueWidget::Name )
         {
-            row._bMultiline = prop._metadata->getEditor()._bMultiline != SW_FALSE ? SW_TRUE : SW_FALSE;
+            row._bMultiline = prop._metadata->getEditor()._bMultiline ? SW_TRUE : SW_FALSE;
             if ( builtin._widget == PropertyGridValueWidget::Name )
                 row._nameSource = prop._metadata->_nameSource;
         }
