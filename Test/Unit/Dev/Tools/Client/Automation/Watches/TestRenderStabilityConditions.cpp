@@ -3,13 +3,13 @@
 
 #include "Dev/Tools/Client/Automation/Watches/RenderStabilityConditions.h"
 
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
+#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Diagnostics/Automation/AutomationReadinessTestAccess.h"
+#include "Unit/Dev/Tools/Automation/AutomationReadinessTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRenderStabilityConditions )
 

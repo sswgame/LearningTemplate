@@ -4,7 +4,8 @@
 
 #include "Core/Math/BitUtil.h"
 
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
+#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
+
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 
 namespace sw

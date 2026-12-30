@@ -371,7 +371,7 @@ def _find_layer_table(module: str) -> LayerTable:
 
 
 def assign_layers(map_layer: dict[str, int], list_relative: Sequence[str], rule_name: str, module: str) -> dict[str, int]:
-    """모듈 폴더 기준 경로마다 층을 정한다. 표에 없는 파일이 하나라도 있으면 멈춘다 — 포괄 키 없는 폴더(`Engine/Diagnostics/Automation` 뿌리)에 더한 파일이 configure 오류가 되는 자리다."""
+    """모듈 폴더 기준 경로마다 층을 정한다. 표에 없는 파일이 하나라도 있으면 멈춘다 — 포괄 키 없는 폴더에 더한 파일이 configure 오류가 되는 자리다."""
     map_result: dict[str, int] = {}
     list_unknown: list[str] = []
     for relative in list_relative:
