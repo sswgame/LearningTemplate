@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
 
-#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
@@ -52,29 +51,23 @@ namespace sw
     bool ReputationCatalog::loadFaction( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 FactionDef 의 초기값이다. 깨진 값 · 범위 밖 값(최대 >= 최소, 시작은 그 사이)은 그 세력을 넣지 않는 오류다(자르지 않는다).
-        PropertyReadResult<FactionDef> factionRead = XMLFields::readProperties<FactionDef>( node, context );
-        FactionDef&                    faction     = factionRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                           bValid      = factionRead._bValid;
+        auto [faction, bValid] = XMLFields::readProperties<FactionDef>( node, context );
         if ( faction._id.empty() )
             return false;
         const utf8* const pID = faction._id.c_str();
         if ( faction._name.empty() )
             faction._name = pID;
-        bValid = GameDataXML::readChildrenInto( node, "Tier", faction._listTier, [&]( const XMLNode& child, ReputationTier& outTier )
+        for ( ReputationTier& tier : faction._listTier )
         {
-            // 단계의 하한을 적지 않으면 세력의 하한이다(이 데이터의 값). readProperties 는 적지 않은 하한을 0 으로 되돌리므로 덮어쓰기로 읽는다.
-            outTier._minValue          = faction._minValue;
-            const bool bTierRead       = XMLFields::overlayProperties( child, outTier, context ); // 이름 필수
-            const bool bInFactionRange = faction._minValue <= outTier._minValue && outTier._minValue <= faction._maxValue;
-            if ( bTierRead && bInFactionRange )
-                return true;
-            context.addError( "Reputation.FactionTierInvalid", "faction '%#' has a <Tier> without a name or with min outside [min, max]", pID );
-            return false;
-        } ) && bValid;
-        VectorUtil::sort<SortStability::Stable>( faction._listTier, Ascending<&ReputationTier::_minValue>{} );
-        bValid          = GameDataXML::readChildrenInto( node, "Link", context, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
-        bValid          = GameDataXML::readChildrenInto( node, "Activity", context, faction._listActivity ) && bValid;
-        bValid          = GameDataXML::readChildrenInto( node, "Taste", context, faction._listTaste ) && bValid;
+            const int32 minValue = tier._minValue.value_or( faction._minValue );
+            tier._minValue       = minValue; // 아래 정렬이 견준다
+            if ( faction._minValue <= minValue && minValue <= faction._maxValue )
+                continue;
+            context.addError( "Reputation.FactionTierInvalid", "faction '%#' has a <Tier> with min outside [min, max]", pID );
+            bValid = false;
+        }
+        VectorUtil::sort<SortStability::Stable>( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
+        { return *lhs._minValue < *rhs._minValue; } );
         bool bDuplicate = VectorUtil::findDuplicateBy<&BondActivityDef::_id>( faction._listActivity ) != nullptr;
         for ( size_t index = 0; index < faction._listTaste.size(); ++index )
         {

@@ -381,7 +381,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesUnknownScoreAction )
  */
 SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogNeedsKiller )
 {
-    SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
+    SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.WithoutKiller" );
     AsymmetricHorrorRulesCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( "<AsymmetricHorrorRules/>", "AsymmetricHorrorRulesTest" ) );
 }

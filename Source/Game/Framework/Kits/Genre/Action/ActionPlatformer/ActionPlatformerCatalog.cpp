@@ -299,9 +299,9 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.RogueIncomplete", "<Rogue id=\"%#\"> needs combos and spells, or a startMask", rogue._id.c_str() );
             bValid = false;
         }
-        bValid                                   = loadChapters( node, context, rogue ) && bValid;
-        bValid                                   = loadMasks( node, context, rogue ) && bValid;
-        bValid                                   = GameDataXML::readChildrenInto( node, "Facility", context, rogue._listFacility ) && bValid;
+        if ( read._bValid ) // 범위 밖 층 수로 지도를 긋지 않는다
+            bValid = validateChapters( rogue, context ) && bValid;
+        bValid                                   = validateMasks( rogue, context ) && bValid;
         const ActionRogueFacilityDef* pDuplicate = VectorUtil::findDuplicateBy<&ActionRogueFacilityDef::_npcID>( rogue._listFacility );
         if ( pDuplicate != nullptr )
         {
@@ -330,69 +330,64 @@ namespace sw
         return bValid && GameDataXML::addUnique( rogue, context, _rogueCatalog );
     }
 
-    bool ActionPlatformerCatalog::loadChapters( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue )
+    bool ActionPlatformerCatalog::validateChapters( const ActionRogueDef& rogue, ValidationContext& context )
     {
-        bool bValid = GameDataXML::readChildrenInto( node, "Chapter", inoutRogue._listChapter, [&]( const XMLNode& chapterNode )
+        bool bValid = true;
+        for ( const ActionRogueChapterDef& chapter : rogue._listChapter )
         {
-            PropertyReadResult<ActionRogueChapterDef> read    = XMLFields::readProperties<ActionRogueChapterDef>( chapterNode, context );
-            ActionRogueChapterDef&                    chapter = read._value;
-            if ( read._bValid == false )
-                return read; // 범위 밖 층 수로 지도를 긋지 않는다
+            bool        bFloorsInside = true;
             RunMapRules mapRules;
             mapRules._floorCount = chapter._floorCount;
             for ( const RunForcedFloorDef& forced : chapter._listForcedFloor )
             {
                 if ( mapRules.forceFloor( forced ) )
                     continue;
-                context.addError( "ActionPlatformerCatalog.RogueFloorOutside", "<Rogue id=\"%#\"> fixes floor %# outside its %# floors", inoutRogue._id.c_str(), forced._index, chapter._floorCount );
-                read._bValid = false;
+                context.addError( "ActionPlatformerCatalog.RogueFloorOutside", "<Rogue id=\"%#\"> fixes floor %# outside its %# floors", rogue._id.c_str(), forced._index, chapter._floorCount );
+                bFloorsInside = false;
             }
-            RunMap map;
-            if ( read._bValid && map.generate( chapter.makeMapRules(), 1 ) == false )
-            {
-                context.addError( "ActionPlatformerCatalog.RogueChapterMap", "<Rogue id=\"%#\"> 의 <Chapter> 로 갈림길 지도를 그을 수 없습니다", inoutRogue._id.c_str() );
-                read._bValid = false;
-            }
-            return read;
-        } );
-        if ( inoutRogue._listChapter.empty() )
+            RunMap     map;
+            const bool bDrawn = bFloorsInside && map.generate( chapter.makeMapRules(), 1 );
+            if ( bFloorsInside && bDrawn == false )
+                context.addError( "ActionPlatformerCatalog.RogueChapterMap", "<Rogue id=\"%#\"> 의 <Chapter> 로 갈림길 지도를 그을 수 없습니다", rogue._id.c_str() );
+            bValid = bDrawn && bValid;
+        }
+        if ( rogue._listChapter.empty() )
         {
-            context.addError( "ActionPlatformerCatalog.RogueNoChapter", "<Rogue id=\"%#\"> 에 <Chapter> 가 하나 이상 있어야 합니다", inoutRogue._id.c_str() );
+            context.addError( "ActionPlatformerCatalog.RogueNoChapter", "<Rogue id=\"%#\"> 에 <Chapter> 가 하나 이상 있어야 합니다", rogue._id.c_str() );
             bValid = false;
         }
         return bValid;
     }
 
-    bool ActionPlatformerCatalog::loadMasks( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue )
+    bool ActionPlatformerCatalog::validateMasks( const ActionRogueDef& rogue, ValidationContext& context )
     {
-        bool                       bValid    = GameDataXML::readChildrenInto( node, "Mask", inoutRogue._listMask, [&context]( const XMLNode& maskNode )
+        bool bValid = true;
+        for ( const ActionMaskDef& mask : rogue._listMask )
         {
-            PropertyReadResult<ActionMaskDef> read = XMLFields::readProperties<ActionMaskDef>( maskNode, context );
             // 판이 읽지 않는 이름은 말없이 0 이다 — 쓰는 판이 하나라 읽을 때 본다.
-            read._bValid = read._value.validateStatNames( ActionRogueRun::kArrStatName, read._value._id.c_str(), context ) && read._bValid;
-            return read;
-        } );
-        const ActionMaskDef* const pRepeated = VectorUtil::findDuplicateBy<&ActionMaskDef::_id>( inoutRogue._listMask );
+            bValid = mask.validateStatNames( ActionRogueRun::kArrStatName, mask._id.c_str(), context ) && bValid;
+        }
+        const ActionMaskDef* const pRepeated = VectorUtil::findDuplicateBy<&ActionMaskDef::_id>( rogue._listMask );
         if ( pRepeated != nullptr )
         {
-            context.addError( "ActionPlatformerCatalog.MaskDuplicate", "<Rogue id=\"%#\"> 에 가면 '%#' 이 둘 있습니다", inoutRogue._id.c_str(), pRepeated->_id.c_str() );
+            context.addError( "ActionPlatformerCatalog.MaskDuplicate", "<Rogue id=\"%#\"> 에 가면 '%#' 이 둘 있습니다", rogue._id.c_str(), pRepeated->_id.c_str() );
             bValid = false;
         }
         // 바꿔 쓰기는 콤보 전환이다 — 콤보가 같은 두 가면은 서로 바꿀 수 없다(`ActionPlatformerCombatSimulation::switchCombo`).
-        const ActionMaskDef* const pSharedCombo = VectorUtil::findDuplicateBy<&ActionMaskDef::_comboID>( inoutRogue._listMask );
+        const ActionMaskDef* const pSharedCombo = VectorUtil::findDuplicateBy<&ActionMaskDef::_comboID>( rogue._listMask );
         if ( pSharedCombo != nullptr )
         {
-            context.addError( "ActionPlatformerCatalog.MaskComboShared", "<Rogue id=\"%#\"> 의 가면 둘이 콤보 '%#' 을 함께 씁니다", inoutRogue._id.c_str(), pSharedCombo->_comboID.c_str() );
+            context.addError( "ActionPlatformerCatalog.MaskComboShared", "<Rogue id=\"%#\"> 의 가면 둘이 콤보 '%#' 을 함께 씁니다", rogue._id.c_str(), pSharedCombo->_comboID.c_str() );
             bValid = false;
         }
         // 갈림길에 나올 수 없는 방을 적으면 가면을 영영 얻지 못한다.
-        for ( const hashed_string& roomType : inoutRogue._listMaskRoom )
+        for ( const hashed_string& roomType : rogue._listMaskRoom )
         {
-            const bool bOnMap = ContainerUtil::containsIf( inoutRogue._listChapter, [&roomType]( const ActionRogueChapterDef& chapter )
+            const bool bOnMap = ContainerUtil::containsIf( rogue._listChapter, [&roomType]( const ActionRogueChapterDef& chapter )
             { return chapter.makeMapRules().canAppear( roomType ); } );
-            if ( bOnMap && inoutRogue._listMask.empty() == false )
+            if ( bOnMap && rogue._listMask.empty() == false )
                 continue;
-            context.addError( "ActionPlatformerCatalog.MaskRoomUnreachable", "<Rogue id=\"%#\"> 의 maskRooms '%#' 은 갈림길에 있는 방 종류여야 하고 <Mask> 가 하나 이상 있어야 합니다", inoutRogue._id.c_str(), roomType.c_str() );
+            context.addError( "ActionPlatformerCatalog.MaskRoomUnreachable", "<Rogue id=\"%#\"> 의 maskRooms '%#' 은 갈림길에 있는 방 종류여야 하고 <Mask> 가 하나 이상 있어야 합니다", rogue._id.c_str(), roomType.c_str() );
             bValid = false;
         }
         return bValid;

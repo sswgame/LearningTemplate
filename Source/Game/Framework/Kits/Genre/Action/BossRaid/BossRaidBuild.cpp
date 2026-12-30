@@ -63,9 +63,9 @@ namespace sw
     void BossRaidBuild::collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outListGroup )
     {
         outListGroup.clear();
-        for ( const hashed_string& nodeID : skill._listTripod )
+        for ( const BossRaidSkillModifierParams& tripod : skill._listTripod )
         {
-            const SkillDef* const pNode = tree.findSkill( nodeID );
+            const SkillDef* const pNode = tree.findSkill( tripod._node );
             if ( pNode != nullptr && VectorUtil::contains( outListGroup, pNode->_group ) == false )
                 outListGroup.push_back( pNode->_group );
         }
@@ -73,12 +73,12 @@ namespace sw
 
     hashed_string BossRaidBuild::findSelectedSkillModifier( const BossRaidSkillDef& skill, const SkillTreeDef& tree, const hashed_string& group ) const
     {
-        for ( const hashed_string& nodeID : skill._listTripod )
+        for ( const BossRaidSkillModifierParams& tripod : skill._listTripod )
         {
-            const SkillDef* const pNode    = tree.findSkill( nodeID );
+            const SkillDef* const pNode    = tree.findSkill( tripod._node );
             const bool            bInGroup = pNode != nullptr && pNode->_group == group;
-            if ( bInGroup && VectorUtil::contains( _listTripod, nodeID ) )
-                return nodeID;
+            if ( bInGroup && VectorUtil::contains( _listTripod, tripod._node ) )
+                return tripod._node;
         }
         return hashed_string{};
     }
@@ -92,11 +92,11 @@ namespace sw
 
         // 선택지: 없음 + 이 묶음의 마디(스킬이 적은 순서)
         vector<hashed_string> listChoice{ hashed_string{} };
-        for ( const hashed_string& nodeID : skill._listTripod )
+        for ( const BossRaidSkillModifierParams& tripod : skill._listTripod )
         {
-            const SkillDef* const pNode = tree.findSkill( nodeID );
+            const SkillDef* const pNode = tree.findSkill( tripod._node );
             if ( pNode != nullptr && pNode->_group == group )
-                listChoice.push_back( nodeID );
+                listChoice.push_back( tripod._node );
         }
         const hashed_string picked  = findSelectedSkillModifier( skill, tree, group );
         size_t              current = 0;

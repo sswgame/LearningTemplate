@@ -16,10 +16,6 @@ namespace sw::editor
     {
         struct KartTrackEditModelInternal
         {
-            // 원소 이름은 런타임 로더(`KartTrackCatalog::loadTrack`)가 읽는 철자다. 표지 원소의 이름은 `KartMarkerType` 열거자다.
-            static constexpr const utf8* kTrackElement   = "Track";
-            static constexpr const utf8* kPointElement   = "Point";
-            static constexpr const utf8* kSurfaceElement = "Surface";
 
             /** @brief 한 바퀴 비율은 이 분의 1 단위로 적는다(끌기가 긴 소수를 남기지 않게). */
             static constexpr float32 kAtPrecision = 1000.0f;
@@ -86,12 +82,11 @@ namespace sw::editor
 
     void KartTrackEditModel::rebuildRows()
     {
-        using Internal = KartTrackEditModelInternal;
         _listTrack.clear();
         if ( isRuntimeLoaded() == false )
             return;
         vector<int32> listTrack;
-        collectChildren( getDocument().getParsed().getRootIndex(), Internal::kTrackElement, listTrack );
+        collectChildren( getDocument().getParsed().getRootIndex(), KartTrackCatalog::kTrackElement, listTrack );
         // 로더는 `<Track>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
         if ( matchRuntimeCount( listTrack.size(), _runtime.getCount() ) == false )
             return;
@@ -101,7 +96,7 @@ namespace sw::editor
             Row&                row = _listTrack[index];
             const KartTrackDef& def = _runtime.getAt( index );
             row._element            = listTrack[index];
-            collectChildren( row._element, Internal::kPointElement, row._listPoint );
+            collectChildren( row._element, XMLFields::getFieldAttributeName( &KartTrackDef::_listPoint ), row._listPoint );
             if ( matchRuntimeCount( row._listPoint.size(), def._listControlPoint.size() ) == false )
             {
                 _listTrack.clear();
@@ -143,7 +138,7 @@ namespace sw::editor
                 outRow._listMarker.push_back( row );
             }
         }
-        collectChildren( trackElement, Internal::kSurfaceElement, listElement );
+        collectChildren( trackElement, XMLFields::getFieldAttributeName( &KartTrackDef::_listSurfaceZone ), listElement );
         const string fromName = XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_from );
         const string toName   = XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_to );
         for ( uint32 zone = 0; zone < static_cast<uint32>( listElement.size() ); ++zone )
@@ -179,7 +174,6 @@ namespace sw::editor
 
     bool KartTrackEditModel::addPoint( uint32 track )
     {
-        using Internal    = KartTrackEditModelInternal;
         const Row* pTrack = findTrack( track );
         if ( pTrack == nullptr || pTrack->_listPoint.size() < kMinPointCount )
             return false;
@@ -191,7 +185,7 @@ namespace sw::editor
         if ( middle._y != 0.0f )
             listAttribute.push_back( makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_y ), middle._y ) ); // 평지 코스에는 높이를 적지 않는다(적지 않으면 0)
         listAttribute.push_back( makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_z ), middle._z ) );
-        return addElement( pTrack->_element, Internal::kPointElement, listAttribute );
+        return addElement( pTrack->_element, XMLFields::getFieldAttributeName( &KartTrackDef::_listPoint ), listAttribute );
     }
 
     bool KartTrackEditModel::removePoint( uint32 track, uint32 point )
@@ -281,7 +275,7 @@ namespace sw::editor
             return nullopt;
         const float32 from = Internal::roundAt( MathUtil::clamp( at, 0.0f, 1.0f - length ) );
         const float32 to   = Internal::roundAt( from + length );
-        if ( addElement( pTrack->_element, Internal::kSurfaceElement,
+        if ( addElement( pTrack->_element, XMLFields::getFieldAttributeName( &KartTrackDef::_listSurfaceZone ),
                          { makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_from ), from ), makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_to ), to ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 구간은 트랙의 마지막 `<Surface>` 이고 행도 문서 순서다

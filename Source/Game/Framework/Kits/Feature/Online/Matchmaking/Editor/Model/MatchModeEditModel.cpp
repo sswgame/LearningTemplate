@@ -8,8 +8,6 @@ namespace sw::editor
 {
     namespace
     {
-        // 원소 이름은 런타임 로더(`MatchModeCatalog::loadRoot`)가 읽는 철자다.
-        constexpr const utf8* kModeElement = "Mode";
 
         constexpr const utf8* kNewModeID           = "mode";
         constexpr int64       kNewMatchTimeLimitMs = 1800000; ///< 앞 모드가 없을 때의 경기 시한(30 분)
@@ -29,7 +27,7 @@ namespace sw::editor
             _runtime = MatchModeCatalog{};
             return;
         }
-        collectChildren( getDocument().getParsed().getRootIndex(), kModeElement, _listModeElement );
+        collectChildren( getDocument().getParsed().getRootIndex(), MatchModeCatalog::kModeElement, _listModeElement );
         if ( matchRuntimeCount( _listModeElement.size(), _runtime.getModes().size() ) == false )
             _listModeElement.clear();
     }
@@ -41,7 +39,7 @@ namespace sw::editor
         const vector<MatchModeDef>& listMode  = _runtime.getModes();
         const int64                 timeLimit = listMode.empty() ? kNewMatchTimeLimitMs : listMode.back()._matchTimeLimit.toMilliseconds();
         const string                idName    = XMLFields::getFieldAttributeName( &MatchModeDef::_modeID );
-        return addElement( getDocument().getParsed().getRootIndex(), kModeElement,
+        return addElement( getDocument().getParsed().getRootIndex(), MatchModeCatalog::kModeElement,
                            {
                                CatalogXMLNewAttribute{ idName, makeUniqueText( _listModeElement, idName, kNewModeID ) },
                                makeInteger( XMLFields::getFieldAttributeName( &MatchModeDef::_matchTimeLimit ), timeLimit ),

@@ -201,7 +201,7 @@ namespace sw
                     gem = build.getGem( slot );
                     for ( const hashed_string& nodeID : build.getSkillModifiers() )
                     {
-                        const bool            bOfSkill = VectorUtil::contains( skill._listTripod, nodeID );
+                        const bool            bOfSkill = VectorUtil::containsBy<&BossRaidSkillModifierParams::_node>( skill._listTripod, nodeID );
                         const SkillDef* const pNode    = bOfSkill ? pTree->findSkill( nodeID ) : nullptr;
                         if ( pNode != nullptr )
                             stats.merge( pNode->_statsPerRank );

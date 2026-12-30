@@ -224,7 +224,7 @@ namespace sw
                 // 머리 칸(id · 모르는 속성)은 부르는 쪽이 CameraPresetHeadParams 로 읽었다
                 using Element                          = XMLCatalogElement<CameraPresetDef>;
                 static constexpr Element kArrElement[] = {
-                    Element::of<&CameraPresetDef::_view>( "View" ).once(),
+                    Element::of<&CameraPresetDef::_view>( CameraPresetCatalog::kViewElement ).once(),
                     Element::of<&readLens>( "Lens" ).once(),
                     Element::of<&CameraPresetDef::_damping>( "Damping" ).once(),
                     Element::of<&readBlendIn>( "BlendIn" ).once(),
@@ -412,7 +412,7 @@ namespace sw
         using Element                          = XMLCatalogElement<RootReader>;
         static constexpr Element kArrElement[] = {
             Element::of<&RootReader::loadDefaultBlend>( "DefaultBlend" ).uncounted(),
-            Element::of<&RootReader::loadPreset>( "Preset" ),
+            Element::of<&RootReader::loadPreset>( CameraPresetCatalog::kPresetElement ),
             Element::of<&RootReader::loadBlendRule>( "Blend" ).uncounted(),
             Element::of<&RootReader::loadContext>( "Context" ).uncounted(),
         };

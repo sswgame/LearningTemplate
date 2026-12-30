@@ -264,6 +264,11 @@ namespace sw
         friend class XMLCatalog<ScheduleCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kPlaceElement   = "Place";
+        static constexpr const utf8* kRoutineElement = "Routine";
+        static constexpr const utf8* kBlockElement   = "Block";
+
         /** @brief 이 데이터 종류입니다(등록은 `ScheduleCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ScheduleCatalog>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "schedules", AssetTypeDesc::PathRule{ {}, {}, ".schedules.xml" }, {} );
         ScheduleCatalog();

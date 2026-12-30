@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
+#include "Game/Framework/Runtime/Base/GameData/CurveDef.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
@@ -63,7 +64,7 @@ namespace sw
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
         static constexpr Element kArrElement[] = {
-            Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
+            Element::of<&SpawnTable::loadCurve>( SpawnTable::kCurveElement ).uncounted(),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
         if ( bValid == false || result.isClean() == false )
@@ -77,7 +78,8 @@ namespace sw
 
     bool SpawnTable::loadCurve( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readFloatCurveElement( node, 0.0f, _curve, context );
+        const auto [curve, bRead] = GameDataXML::readLeafDef<CurveDef>( node, context );
+        return curve.rebuildCurve( 0.0f, _curve, context ) && bRead;
     }
 
     SpawnDirector::SpawnDirector()

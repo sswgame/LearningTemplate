@@ -18,18 +18,6 @@
 
 namespace sw
 {
-    /** @brief 탄의 `<OnHit when="tag(Enemy.Armored)" call="flag.add(armorHits, 1)"/>` 한 줄의 글입니다. 읽을 때 `ProjectileDef::HitAction` 으로 컴파일합니다. */
-    REFLECT()
-    struct ProjectileHitActionDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 태그는 `tag(Enemy.Armored)` 로 적고 그냥 이름은 읽기 오류다
-        PROPERTY( Required )
-        string _call{}; ///< 동작의 호출(`flag.add(hits, 1)`)
-    };
-
     namespace
     {
         struct ProjectileDefInternal
@@ -189,12 +177,14 @@ namespace sw
     {
         // 적지 않은 칸은 ProjectileDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 틀린 식은 그 탄을 넣지 않는 오류다(자르지 않는다).
         auto [projectile, bValid] = XMLFields::readProperties<ProjectileDef>( node, context );
-        bValid                    = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileDef::HitAction& outAction )
+        for ( const ProjectileHitActionDef& text : projectile._listOnHit )
         {
-            auto [text, bTextRead] = XMLFields::readProperties<ProjectileHitActionDef>( actionNode, context );
-            return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, GameFlags::makeNameResolver() ) &&
-                   GameActionCall::compileText( text._call, context.getSourceLabel(), outAction._call );
-        } ) && bValid;
+            ProjectileDef::HitAction action;
+            bValid = ConditionExpr::compile( text._when, context.getSourceLabel(), action._when, GameFlags::makeNameResolver() ) &&
+                     GameActionCall::compileText( text._call, context.getSourceLabel(), action._call ) && bValid;
+            projectile._listHitAction.push_back( std::move( action ) );
+        }
+        projectile._listOnHit.clear(); // 쏠 때마다 정의를 복사한다(`ResolvedShot::resolve`) — 컴파일한 글은 들고 다니지 않는다
         if ( projectile._id.empty() || bValid == false )
         {
             context.addError( "Projectile.ProjectileInvalidSkipped", "projectile '%#' has invalid fields - skipped", projectile._id.c_str() );
@@ -206,5 +196,3 @@ namespace sw
     /** @brief `ProjectileCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Projectiles, ProjectileCatalog, SW_GAME_API, ProjectileCatalog::kAssetType.withLoader( AssetTypeLoader::of<ProjectileCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
-
-#include "ProjectileDef.cpp.gen.inl"

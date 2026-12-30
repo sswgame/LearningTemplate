@@ -180,9 +180,9 @@ namespace sw
     {
         const BeastHuntLoadoutDef& loadout = _pCatalog->getLoadouts()[static_cast<size_t>( _loadout )];
         StatBlock                  points;
-        for ( const hashed_string& armorID : loadout._listArmor )
+        for ( const BeastHuntPieceParams& piece : loadout._listArmor )
         {
-            points.merge( _pCatalog->findArmor( armorID )->_points );
+            points.merge( _pCatalog->findArmor( piece._armor )->_points );
         }
         for ( const BeastHuntSetDef& set : _pCatalog->getSets() )
         {

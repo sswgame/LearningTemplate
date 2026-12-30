@@ -212,6 +212,9 @@ namespace sw
         friend class XMLCatalog<ConquestCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kSiteElement = "Site";
+
         REFLECT_BODY( DevReflect );
 
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.conquest.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */

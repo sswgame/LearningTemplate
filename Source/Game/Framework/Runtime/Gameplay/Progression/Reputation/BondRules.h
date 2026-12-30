@@ -38,7 +38,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Name = "min" )
-        int32 _minValue{ 0 }; ///< 적지 않으면 관계의 하한(읽기가 채운 뒤 읽는다) — 범위 안인지는 읽기가 본다
+        optional<int32> _minValue{}; ///< 적지 않으면 관계의 하한이다 — 범위 안인지는 읽기가 본다
     };
 
     /** @brief 관계를 올리거나 내리는 활동 하나입니다(대화 · 선물 · 함께 싸움). */
@@ -130,9 +130,12 @@ namespace sw
         static constexpr utf8 kPetActivity[]      = "pet";
         static constexpr utf8 kFeedActivity[]     = "feed";
 
-        vector<ReputationTier>  _listTier{};     ///< 낮은 값부터 나열한다(`<Tier>`)
-        vector<BondActivityDef> _listActivity{}; ///< `<Activity>`
-        vector<BondTasteDef>    _listTaste{};    ///< `<Taste>`
+        PROPERTY( XMLForm = Repeated, Name = "Tier" )
+        vector<ReputationTier> _listTier{}; ///< 낮은 값부터 나열한다
+        PROPERTY( XMLForm = Repeated, Name = "Activity" )
+        vector<BondActivityDef> _listActivity{};
+        PROPERTY( XMLForm = Repeated, Name = "Taste" )
+        vector<BondTasteDef> _listTaste{};
         PROPERTY( Name = "min" )
         int32 _minValue{ -1000 };
         PROPERTY( Name = "max", Min = "_minValue" )

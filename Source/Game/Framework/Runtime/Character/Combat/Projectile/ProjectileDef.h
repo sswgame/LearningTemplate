@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -72,6 +73,18 @@ namespace sw
         ShotModifierOp _op{ ShotModifierOp::Multiply };
         PROPERTY()
         float32 _value{ 1.0f };
+    };
+
+    /** @brief 탄의 `<OnHit when="tag(Enemy.Armored)" call="flag.add(armorHits, 1)"/>` 한 줄의 글입니다. 읽을 때 `ProjectileDef::HitAction` 으로 컴파일합니다. */
+    REFLECT()
+    struct SW_GAME_API ProjectileHitActionDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 태그는 `tag(Enemy.Armored)` 로 적고 그냥 이름은 읽기 오류다
+        PROPERTY( Required )
+        string _call{}; ///< 동작의 호출(`flag.add(hits, 1)`)
     };
 
     /**
@@ -139,7 +152,9 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _tracerWidth{ 0.0f }; ///< 궤적 두께(0 = 그리지 않음)
 
-        vector<HitAction> _listHitAction; ///< `<OnHit>` 줄(읽을 때 컴파일한다)
+        PROPERTY( XMLForm = Repeated, Name = "OnHit" )
+        vector<ProjectileHitActionDef> _listOnHit{};   ///< 적은 글. 카탈로그가 읽으며 `_listHitAction` 으로 컴파일하고 비운다
+        vector<HitAction>              _listHitAction; ///< 컴파일한 `<OnHit>` 줄
 
         ProjectileDef();
 

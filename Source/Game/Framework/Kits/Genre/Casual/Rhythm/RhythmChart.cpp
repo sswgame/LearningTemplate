@@ -234,7 +234,7 @@ namespace sw
         using Element                          = XMLCatalogElement<RhythmElementReader>;
         static constexpr Element kArrElement[] = {
             Element::of<&RhythmElementReader::loadMeasure>( "Measure" ).uncounted(),
-            Element::of<&RhythmElementReader::loadNote>( "Note" ).uncounted(),
+            Element::of<&RhythmElementReader::loadNote>( RhythmChart::kNoteElement ).uncounted(),
         };
         RhythmElementReader reader{ *this };
         bValid                                  = XMLCatalogLoader::readInDocumentOrder( reader, root, context, reader._elementRows.with( kArrElement ) ).isClean() && bValid;

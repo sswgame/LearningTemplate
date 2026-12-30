@@ -17,30 +17,17 @@
 
 namespace sw
 {
-    /** @brief `<Loadout>` 의 `<Piece>` 한 줄입니다. */
-    REFLECT()
-    struct BeastHuntPieceParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _armor{};
-    };
-
     namespace
     {
-        /** @brief `<Stats>` 자식이 있으면 속성을 스킬 포인트로 읽습니다. 이름이 @p skills 에 없으면 오류입니다(`<Skill>` 을 먼저 적는다). */
-        bool readPoints( const XMLNode& node, const GameCatalog<BeastHuntSkillDef>& skills, StatBlock& outPoints, ValidationContext& context )
+        /** @brief 원소 @p pElement 의 스킬 포인트(`<Stats>`) 이름이 모두 @p skills 에 있는지 봅니다. 없으면 오류입니다(`<Skill>` 을 먼저 적는다). */
+        [[nodiscard]] bool validatePoints( const StatBlock& points, const utf8* pElement, const GameCatalog<BeastHuntSkillDef>& skills, ValidationContext& context )
         {
-            const XMLNode stats = node.findChild( "Stats" );
-            if ( stats.isValid() == false )
-                return true;
-            bool bValid = outPoints.readAttributes( stats, context );
-            for ( const StatValue& point : outPoints.getValues() )
+            bool bValid = true;
+            for ( const StatValue& point : points.getValues() )
             {
                 if ( skills.find( point._name ) != nullptr )
                     continue;
-                context.addError( "BeastHunt.UnknownSkill", "<%#><Stats> gives points to unknown skill '%#' (write <Skill> first)", node.getName(), point._name.c_str() );
+                context.addError( "BeastHunt.UnknownSkill", "<%#><Stats> gives points to unknown skill '%#' (write <Skill> first)", pElement, point._name.c_str() );
                 bValid = false;
             }
             return bValid;
@@ -125,8 +112,8 @@ namespace sw
 
     int32 BeastHuntCatalog::countSetPieces( const BeastHuntLoadoutDef& loadout, const hashed_string& setID ) const
     {
-        return ContainerUtil::countIf( loadout._listArmor, [&]( const hashed_string& armorID )
-        { return _catalogArmor.find( armorID )->_set == setID; } ); // 벌의 방어구는 읽을 때 있는 것만 받는다(`loadLoadout`)
+        return ContainerUtil::countIf( loadout._listArmor, [&]( const BeastHuntPieceParams& piece )
+        { return _catalogArmor.find( piece._armor )->_set == setID; } ); // 벌의 방어구는 읽을 때 있는 것만 받는다(`loadLoadout`)
     }
 
     bool BeastHuntCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
@@ -150,7 +137,7 @@ namespace sw
     bool BeastHuntCatalog::loadArmor( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntArmorDef>( node, context );
-        bValid             = readPoints( node, _catalogSkill, def._points, context ) && bValid;
+        bValid             = validatePoints( def._points, node.getName(), _catalogSkill, context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _catalogArmor );
     }
 
@@ -163,39 +150,35 @@ namespace sw
     bool BeastHuntCatalog::loadSet( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntSetDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Bonus", def._listBonus, [&]( const XMLNode& bonusNode )
+        for ( const BeastHuntSetBonusDef& bonus : def._listBonus )
         {
-            PropertyReadResult<BeastHuntSetBonusDef> read = XMLFields::readProperties<BeastHuntSetBonusDef>( bonusNode, context );
-            read._bValid                                  = readPoints( bonusNode, _catalogSkill, read._value._points, context ) && read._bValid;
-            return read;
-        } ) && bValid;
+            bValid = validatePoints( bonus._points, "Bonus", _catalogSkill, context ) && bValid;
+        }
         return bValid && GameDataXML::addUnique( def, context, _catalogSet );
     }
 
     bool BeastHuntCatalog::loadLoadout( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntLoadoutDef>( node, context );
-        for ( const XMLNode armorNode : node.children( "Piece" ) )
+        for ( const BeastHuntPieceParams& piece : def._listArmor )
         {
-            auto [piece, bPiece]        = XMLFields::readProperties<BeastHuntPieceParams>( armorNode, context );
-            bValid                      = bPiece && bValid;
-            const hashed_string armorID = piece._armor;
-            if ( _catalogArmor.find( armorID ) == nullptr )
-            {
-                context.addError( "BeastHunt.UnknownArmor", "<Loadout id=\"%#\"> wears unknown armor '%#' (write <Armor> first)", def._id.c_str(), armorID.c_str() );
-                bValid = false;
-            }
-            def._listArmor.push_back( armorID );
+            if ( _catalogArmor.find( piece._armor ) != nullptr )
+                continue;
+            context.addError( "BeastHunt.UnknownArmor", "<Loadout id=\"%#\"> wears unknown armor '%#' (write <Armor> first)", def._id.c_str(), piece._armor.c_str() );
+            bValid = false;
         }
         return bValid && GameDataXML::addUnique( def, context, _catalogLoadout );
     }
 
     bool BeastHuntCatalog::loadMeal( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<BeastHuntMealDef>( node, context );
-        bValid             = readPoints( node, _catalogSkill, def._points, context ) && bValid;
-        bValid             = def._cost.readLines( node, "Cost", context ) && bValid;
-        bool bGivesHealth  = false;
+        auto [def, bValid]  = XMLFields::readProperties<BeastHuntMealDef>( node, context );
+        const XMLNode stats = node.findChild( "Stats" );
+        if ( stats )
+            bValid = def._points.readAttributes( stats, context ) && bValid;
+        bValid            = validatePoints( def._points, node.getName(), _catalogSkill, context ) && bValid;
+        bValid            = def._cost.readLines( node, "Cost", context ) && bValid;
+        bool bGivesHealth = false;
         for ( const BeastHuntSkillDef& skill : _catalogSkill.getAll() )
         {
             bGivesHealth = bGivesHealth || ( skill._effect == BeastHuntSkillEffect::Health && def._points.getValue( skill._id ) != 0.0f );
@@ -257,24 +240,14 @@ namespace sw
 
     bool BeastHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid]     = XMLFields::readProperties<BeastHuntMonsterDef>( node, context );
-        bValid                 = def.readBody( node, context ) && bValid;
-        const XMLNode rageNode = node.findChild( "Rage" );
-        if ( rageNode )
-            bValid = XMLFields::overlayProperties( rageNode, def._rage, context ) && bValid;
-        const XMLNode rivalNode = node.findChild( "Rival" );
-        if ( rivalNode )
-            bValid = XMLFields::overlayProperties( rivalNode, def._rival, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Attack", context, def._listAttack ) && bValid;
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntMonsterDef>( node, context );
         if ( def._listAttack.empty() )
         {
             context.addError( "BeastHunt.MonsterWithoutAttack", "<Monster id=\"%#\"> needs at least one <Attack>", def._id.c_str() );
             bValid = false;
         }
-        const XMLNode heavyNode = node.findChild( "Heavy" );
-        if ( heavyNode )
+        if ( def._heavy._part.empty() == false )
         {
-            bValid         = XMLFields::overlayProperties( heavyNode, def._heavy, context ) && bValid;
             bool bSevering = false;
             for ( const BodyPartDef& part : def._strike._listPart )
             {
@@ -286,7 +259,6 @@ namespace sw
                 bValid = false;
             }
         }
-        bValid = GameDataXML::readChildrenInto( node, "Weakness", context, def._listWeakness ) && bValid;
         for ( const BeastHuntWeaknessDef& weakness : def._listWeakness )
         {
             if ( _catalogElement.find( weakness._element ) == nullptr )
@@ -295,7 +267,6 @@ namespace sw
                 bValid = false;
             }
         }
-        bValid = GameDataXML::readChildrenInto( node, "Waypoint", context, def._listWaypoint ) && bValid;
         if ( def._listWaypoint.empty() == false && def._sightRange <= 0.0f )
         {
             context.addError( "BeastHunt.PatrolWithoutSight", "<Monster id=\"%#\"> patrols but has no sightRange", def._id.c_str() );
@@ -306,5 +277,3 @@ namespace sw
 
     SW_MODULE_SHARED_ASSET_CACHE( BeastHuntCatalog, BeastHuntCatalog, SW_KIT_API, BeastHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<BeastHuntCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
-
-#include "BeastHuntCatalog.cpp.gen.inl"

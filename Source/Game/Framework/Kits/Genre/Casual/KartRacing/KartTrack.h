@@ -143,11 +143,18 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string                   _name{};
-        vector<float3>           _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
-        vector<float32>          _listCheckpoint{};   ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
+        string _name{};
+        PROPERTY( XMLForm = Repeated, Name = "Point" )
+        vector<KartTrackPointDef> _listPoint{};        ///< 적은 조절점. 카탈로그가 `_listControlPoint` 로 옮긴다
+        vector<float3>            _listControlPoint{}; ///< 닫힌 Catmull-Rom 의 조절점이다(3개 이상, 진행 순서). 씬 스플라인을 중심선으로 쓰는 트랙은 비운다
+        PROPERTY( XMLForm = Repeated, Name = "Checkpoint" )
+        vector<KartCheckpointDef> _listCheckpointDef{}; ///< 적은 체크포인트. 카탈로그가 `_listCheckpoint` 로 옮긴다
+        vector<float32>           _listCheckpoint{};    ///< 체크포인트 위치이다(비율 0..1이며 오름차순으로 정리된다)
+        PROPERTY( XMLForm = Repeated, Name = "ItemBox" )
         vector<KartTrackSpotDef> _listItemBox{};
-        vector<KartBoostPadDef>  _listBoostPad{};
+        PROPERTY( XMLForm = Repeated, Name = "BoostPad" )
+        vector<KartBoostPadDef> _listBoostPad{};
+        PROPERTY( XMLForm = Repeated, Name = "Coin" )
         vector<KartTrackSpotDef> _listCoin{};
         PROPERTY( Min = 0.0, Tooltip = "Reach of a coin (m)" )
         float32 _coinReach{ 1.5f };
@@ -156,7 +163,8 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "Most coins that still add speed" )
         int32 _coinLimit{ 10 };
         PROPERTY( Min = 0.1 )
-        float32                    _width{ 12.0f }; ///< 길 폭(m)이다. 밖은 오프로드이다
+        float32 _width{ 12.0f }; ///< 길 폭(m)이다. 밖은 오프로드이다
+        PROPERTY( XMLForm = Repeated, Name = "Surface" )
         vector<KartSurfaceZoneDef> _listSurfaceZone{};
         PROPERTY( Min = 0.0 )
         float32 _offroadScale{ 0.5f }; ///< 길 밖의 속도 배율
@@ -318,6 +326,9 @@ namespace sw
         friend class XMLCatalog<KartTrackCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kTrackElement = "Track";
+
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.karttracks.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         SW_PACK_CATALOG_TYPE( karttracks );
 

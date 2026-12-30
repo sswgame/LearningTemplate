@@ -8,12 +8,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        // 원소 이름은 런타임 로더(`ConquestCatalog::loadSite`)가 읽는 철자다.
-        constexpr const utf8* kSiteElement = "Site";
-    } // namespace
-
     ConquestMapEditModel::ConquestMapEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<ConquestCatalog>{ stack, std::move( readInteraction ) }
         , _listSiteElement{}
@@ -25,7 +19,7 @@ namespace sw::editor
         _listSiteElement.clear();
         if ( isRuntimeLoaded() == false )
             return;
-        collectChildren( getDocument().getParsed().getRootIndex(), kSiteElement, _listSiteElement );
+        collectChildren( getDocument().getParsed().getRootIndex(), ConquestCatalog::kSiteElement, _listSiteElement );
         if ( matchRuntimeCount( _listSiteElement.size(), _runtime.getSites().size() ) == false )
             _listSiteElement.clear();
     }

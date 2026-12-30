@@ -244,6 +244,10 @@ namespace sw
         friend class XMLCatalog<FighterCatalog>;
 
     public:
+        // 원소 이름이다(`FighterCatalog.cpp` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kXMLRootName    = "FighterCatalog";
+        static constexpr const utf8* kFighterElement = "Fighter";
+
         REFLECT_BODY( DevReflect );
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.fighters.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         SW_PACK_CATALOG_TYPE( fighters );
@@ -261,8 +265,7 @@ namespace sw
         expected<int32> addFighter( const FighterDef& fighter );
 
     private:
-        static constexpr const utf8* kXMLRootName = "FighterCatalog"; ///< 루트 원소(`XMLCatalog`)
-        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
         vector<FighterStageDef> _listStage{};

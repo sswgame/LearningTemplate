@@ -16,13 +16,7 @@ namespace sw::editor
 {
     namespace
     {
-        // 원소 이름은 런타임 로더(`MoveCatalog::loadMove` · `FighterCatalog::loadRoot`)가 읽는 철자다.
-        constexpr const utf8* kFighterRootElement = "FighterCatalog";
-        constexpr const utf8* kFighterElement     = "Fighter";
-        constexpr const utf8* kMoveElement        = "Move";
-        constexpr const utf8* kHitboxElement      = "Hitbox";
-        constexpr const utf8* kCancelElement      = "Cancel";
-        constexpr const utf8* kNewMoveID          = "new_move";
+        constexpr const utf8* kNewMoveID = "new_move";
 
         /** @brief 히트박스가 없는 기술에 처음 더하는 상자입니다(몸 앞 가슴 높이의 한 변 1 인 상자 — 단위는 게임이 정한다). */
         constexpr float32 kNewHitboxCenterX = 0.5f;
@@ -48,7 +42,7 @@ namespace sw::editor
     bool MoveEditModel::isFighterDocument() const
     {
         const CatalogXMLText& parsed = getDocument().getParsed();
-        return parsed.isParsed() && StringUtil::equals( parsed.getElement( parsed.getRootIndex() )._name, kFighterRootElement, TextCase::IgnoreCase );
+        return parsed.isParsed() && StringUtil::equals( parsed.getElement( parsed.getRootIndex() )._name, FighterCatalog::kXMLRootName, TextCase::IgnoreCase );
     }
 
     bool MoveEditModel::loadRuntime( string_view text )
@@ -76,10 +70,12 @@ namespace sw::editor
     void MoveEditModel::rebuildMoveRows()
     {
         vector<int32> listMove;
-        collectChildren( getDocument().getParsed().getRootIndex(), kMoveElement, listMove );
+        collectChildren( getDocument().getParsed().getRootIndex(), MoveCatalog::kMoveElement, listMove );
         // 로더는 `<Move>` 를 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
         if ( matchRuntimeCount( listMove.size(), _moveCatalog.getCount() ) == false )
             return;
+        const string hitboxName = XMLFields::getFieldAttributeName( &MoveFrameData::_listHitbox );
+        const string cancelName = XMLFields::getFieldAttributeName( &MoveFrameData::_listCancel );
         _listMove.reserve( listMove.size() );
         for ( size_t index = 0; index < listMove.size(); ++index )
         {
@@ -88,8 +84,8 @@ namespace sw::editor
             row._move  = listMove[index];
             row._pMove = &move;
             row._label = move._id.c_str();
-            collectChildren( row._move, kHitboxElement, row._listHitbox );
-            collectChildren( row._move, kCancelElement, row._listCancel );
+            collectChildren( row._move, hitboxName, row._listHitbox );
+            collectChildren( row._move, cancelName, row._listCancel );
             const bool bMatched = matchRuntimeCount( row._listHitbox.size(), move._listHitbox.size() ) && matchRuntimeCount( row._listCancel.size(), move._listCancel.size() );
             if ( bMatched == false )
             {
@@ -102,18 +98,20 @@ namespace sw::editor
 
     void MoveEditModel::rebuildFighterRows()
     {
-        const CatalogXMLText& parsed = getDocument().getParsed();
-        const string          idName = XMLFields::getFieldAttributeName( &MoveFrameData::_id );
+        const CatalogXMLText& parsed     = getDocument().getParsed();
+        const string          idName     = XMLFields::getFieldAttributeName( &MoveFrameData::_id );
+        const string          hitboxName = XMLFields::getFieldAttributeName( &MoveFrameData::_listHitbox );
+        const string          cancelName = XMLFields::getFieldAttributeName( &MoveFrameData::_listCancel );
         vector<int32>         listFighter;
         vector<int32>         listMove;
-        collectChildren( parsed.getRootIndex(), kFighterElement, listFighter );
+        collectChildren( parsed.getRootIndex(), FighterCatalog::kFighterElement, listFighter );
         for ( const int32 fighterElement : listFighter )
         {
             const string_view fighterID = parsed.getElement( fighterElement ).getAttributeValue( XMLFields::getFieldAttributeName( &FighterDef::_id ) );
             const FighterDef* pFighter  = _pFighterCatalog->find( hashed_string( fighterID ) );
             if ( pFighter == nullptr )
                 continue;
-            collectChildren( fighterElement, kMoveElement, listMove );
+            collectChildren( fighterElement, MoveCatalog::kMoveElement, listMove );
             for ( const int32 moveElement : listMove )
             {
                 // 상속이 기술 목록의 순서를 바꾸므로(`_after`) 번호가 아니라 id 로 짝짓는다
@@ -128,8 +126,8 @@ namespace sw::editor
                 row._label = string( fighterID );
                 row._label.append( 1, '/' );
                 row._label.append( moveID );
-                collectChildren( moveElement, kHitboxElement, row._listHitbox );
-                collectChildren( moveElement, kCancelElement, row._listCancel );
+                collectChildren( moveElement, hitboxName, row._listHitbox );
+                collectChildren( moveElement, cancelName, row._listCancel );
                 // 물려받은 히트박스 · 캔슬 창은 이 원소에 없어 번호로 짝지을 수 없다 — 그 목록은 비워 편집을 거절한다
                 if ( row._listHitbox.size() != move._listHitbox.size() )
                     row._listHitbox.clear();
@@ -299,7 +297,7 @@ namespace sw::editor
         box._height = kNewHitboxSize;
         if ( pRow->_pMove->_listHitbox.empty() == false )
             box = pRow->_pMove->_listHitbox.back();
-        return addElement( pRow->_move, kHitboxElement,
+        return addElement( pRow->_move, XMLFields::getFieldAttributeName( &MoveFrameData::_listHitbox ),
                            { makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_x ), box._x ), makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_y ), box._y ),
                              makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_width ), box._width ), makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_height ), box._height ) } );
     }
@@ -316,8 +314,8 @@ namespace sw::editor
             return nullopt;
         const hashed_string id = EditorNaming::makeUniqueInterned( kNewMoveID, "_", [this]( const hashed_string& name )
         { return _moveCatalog.find( name ) != nullptr; } );
-        if ( addElement( getDocument().getParsed().getRootIndex(), kMoveElement, {
-                                                                                     CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &MoveFrameData::_id ), string( id.view() ) }
+        if ( addElement( getDocument().getParsed().getRootIndex(), MoveCatalog::kMoveElement, {
+                                                                                                  CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &MoveFrameData::_id ), string( id.view() ) }
         } ) == false )
             return nullopt;
         // 새 기술은 문서의 마지막 `<Move>` 다

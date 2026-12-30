@@ -64,10 +64,10 @@ namespace sw
         float32 _width{ 0.0f };
         PROPERTY( Name = "h", Min = 0.0 )
         float32 _height{ 0.0f };
-        PROPERTY( Name = "from", Min = 0 )
-        int32 _fromFrame{ 0 }; ///< 이 프레임부터(포함)
+        PROPERTY( Name = "from", Min = 1 )
+        int32 _fromFrame{ 0 }; ///< 이 프레임부터(포함). 0 은 적지 않은 것이고 읽은 뒤 기술의 첫 지속 프레임이 된다(`resolveFrameRanges`)
         PROPERTY( Name = "to", Min = "_fromFrame" )
-        int32 _toFrame{ 0 }; ///< 이 프레임까지(포함)
+        int32 _toFrame{ 0 }; ///< 이 프레임까지(포함). 0 은 적지 않은 것이고 마지막 지속 프레임이 된다
         PROPERTY()
         HitboxShape _shape{ HitboxShape::Box };
     };
@@ -87,10 +87,10 @@ namespace sw
         vector<hashed_string> _listMoveID{};
         PROPERTY( Name = "groups" )
         vector<hashed_string> _listGroup{}; ///< 이어 낼 수 있는 기술 묶음(`MoveFrameData::_group`)
-        PROPERTY( Name = "from", Min = 0 )
-        int32 _fromFrame{ 0 };
+        PROPERTY( Name = "from", Min = 1 )
+        int32 _fromFrame{ 0 }; ///< 0 은 적지 않은 것이고 읽은 뒤 지속 구간의 다음 프레임이 된다(`MoveFrameData::resolveFrameRanges`)
         PROPERTY( Name = "to", Min = "_fromFrame" )
-        int32 _toFrame{ 0 };
+        int32 _toFrame{ 0 }; ///< 0 은 적지 않은 것이고 기술의 마지막 프레임이 된다
         PROPERTY( Name = "onHit" )
         uint8 _bOnHitOnly : 1; ///< 맞거나 막혔을 때만 캔슬할 수 있다. 헛치면 캔슬할 수 없다(철권과 스트리트 파이터의 일반기 캔슬)
 
@@ -111,9 +111,11 @@ namespace sw
         PROPERTY()
         string _name{};
         PROPERTY()
-        hashed_string            _group{}; ///< 캔슬 창이 함께 가리키는 기술 묶음(보통기 · 필살기 · EX, 이름은 데이터가 정한다). 비면 묶음으로는 이어지지 않는다
-        vector<MoveHitbox>       _listHitbox;
-        vector<MoveCancelWindow> _listCancel;
+        hashed_string _group{}; ///< 캔슬 창이 함께 가리키는 기술 묶음(보통기 · 필살기 · EX, 이름은 데이터가 정한다). 비면 묶음으로는 이어지지 않는다
+        PROPERTY( XMLForm = Repeated, Name = "Hitbox" )
+        vector<MoveHitbox> _listHitbox{};
+        PROPERTY( XMLForm = Repeated, Name = "Cancel" )
+        vector<MoveCancelWindow> _listCancel{};
         PROPERTY()
         hashed_string _startSound{}; ///< 기술을 낼 때의 사운드 이벤트(`*.audioevents.xml`). 비면 소리가 없다(아래도). 판의 알림을 받는 디렉터가 낸다 — 진행(`MoveTimeline`)은 롤백이 다시 돌려 소리를 쌓지 않는다
         PROPERTY()
@@ -153,8 +155,8 @@ namespace sw
         int32 getTotalFrames() const { return _startup - 1 + _active + _recovery; }
         /** @brief 마지막 지속 프레임 번호입니다. */
         int32 getLastActiveFrame() const { return _startup + _active - 1; }
-        /** @brief 칸을 다 읽은 기술 원소 @p node 의 `<Hitbox>` · `<Cancel>` 을 읽고, 적지 않은 이름을 id 로 채웁니다. 기술에 칸을 더한 파생(`FighterMove`)도 이것으로 읽습니다. */
-        [[nodiscard]] bool readChildren( const XMLNode& node, ValidationContext& context );
+        /** @brief 읽은 뒤 적지 않은 이름을 id 로, 적지 않은 히트박스 · 캔슬 창의 구간을 이 기술의 프레임으로 채우고 빈 구간을 봅니다. 기술을 읽는 곳은 모두 부릅니다. */
+        [[nodiscard]] bool resolveFrameRanges( ValidationContext& context );
     };
 
     /** @brief 커맨드 기술이 나갈 때 하는 일입니다. */
@@ -219,6 +221,9 @@ namespace sw
         friend class XMLCatalog<MoveCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot · FighterCatalog` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kMoveElement = "Move";
+
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MoveCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".moves.xml", AssetSuffixRole::Plain },

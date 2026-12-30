@@ -17,9 +17,6 @@
 
 namespace sw
 {
-    class ValidationContext;
-    class XMLNode;
-
     /** @brief 큰 상대 하나의 바탕 정의입니다. */
     REFLECT()
     struct SW_KIT_BASE_API BossDef
@@ -33,11 +30,11 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _turnRate{ 2.0f }; ///< 바라보는 쪽을 대상에 맞추는 빠르기(초당 섞는 몫)
 
+        PROPERTY( Name = "Health", Required )
         HealthRules _health{};
-        StrikeRules _strike{};
+        PROPERTY( Name = "Strike" )
+        StrikeRules _strike{}; ///< 적지 않으면 방향 · 부위 · 카운터가 없다
 
-        /** @brief 이 상대의 원소 @p node 에서 `<Health>` · `<Strike>` 를 읽습니다. 둘 다 있어야 하고, 없거나 깨졌으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool readBody( const XMLNode& node, ValidationContext& context );
         /** @brief 바라보는 쪽 @p facing 을 @p wanted 쪽으로 @p deltaTime 초만큼 천천히 돌린 단위 벡터입니다. */
         float2 turnFacing( const float2& facing, const float2& wanted, float32 deltaTime ) const;
     };

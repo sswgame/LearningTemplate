@@ -402,10 +402,13 @@ namespace sw
         PROPERTY()
         hashed_string _startMask{}; ///< 판을 시작하며 쓰는 `<Mask>`(비면 가면 없이 시작해 `combos` · `spells` 에서 뽑는다)
         PROPERTY( Name = "maskRooms" )
-        vector<hashed_string>          _listMaskRoom{}; ///< 이 종류의 방을 지나면 들지 않은 가면 가운데 하나를 고른다
-        vector<ActionRogueChapterDef>  _listChapter{};  ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
+        vector<hashed_string> _listMaskRoom{}; ///< 이 종류의 방을 지나면 들지 않은 가면 가운데 하나를 고른다
+        PROPERTY( XMLForm = Repeated, Name = "Chapter" )
+        vector<ActionRogueChapterDef> _listChapter{}; ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
+        PROPERTY( XMLForm = Repeated, Name = "Facility" )
         vector<ActionRogueFacilityDef> _listFacility{};
-        vector<ActionMaskDef>          _listMask{}; ///< 자식 `<Mask>`
+        PROPERTY( XMLForm = Repeated, Name = "Mask" )
+        vector<ActionMaskDef> _listMask{};
 
         /** @brief 이 판의 가면 @p id 입니다. 없으면 nullptr 입니다. */
         const ActionMaskDef* findMask( const hashed_string& id ) const;
@@ -476,10 +479,10 @@ namespace sw
         [[nodiscard]] bool           loadSpell( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCutscene( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRogue( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Rogue>` 의 `<Chapter>` 를 모두 읽고, 챕터마다 지도가 그어지는지 봅니다(둘째 챕터의 결함을 판 도중에 알지 않게). */
-        [[nodiscard]] static bool loadChapters( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue );
-        /** @brief `<Rogue>` 의 `<Mask>` 를 모두 읽고, 겹친 id · 겹친 콤보 · 판이 읽지 않는 능력치 이름 · 갈림길에 없는 `maskRooms` 를 봅니다. 챕터를 읽은 뒤에 부릅니다. */
-        [[nodiscard]] static bool loadMasks( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue );
+        /** @brief 챕터마다 지도가 그어지는지 봅니다(둘째 챕터의 결함을 판 도중에 알지 않게). */
+        [[nodiscard]] static bool validateChapters( const ActionRogueDef& rogue, ValidationContext& context );
+        /** @brief 가면의 겹친 id · 겹친 콤보 · 판이 읽지 않는 능력치 이름 · 갈림길에 없는 `maskRooms` 를 봅니다. */
+        [[nodiscard]] static bool validateMasks( const ActionRogueDef& rogue, ValidationContext& context );
         /** @brief `<Rogue>` 가 적은 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). 콤보는 기술 카탈로그의 것이라 판을 여는 컴포넌트가 봅니다. */
         [[nodiscard]] bool validateRogues( ValidationContext& context ) const;
         /** @brief 조각을 붙이는 방마다 묶음에 조각이 있고 줄 수와 이음 열이 맞는지 봅니다(어느 씨앗에서도 막힌 방이 나오지 않게). */

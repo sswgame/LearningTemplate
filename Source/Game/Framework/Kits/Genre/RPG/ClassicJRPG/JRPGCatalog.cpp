@@ -17,28 +17,6 @@
 
 namespace sw
 {
-    /** @brief 데이터에 적은 능력치 한 칸(`hp="100"`)입니다. */
-    REFLECT()
-    struct JRPGStatEntry
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{}; ///< `JRPGStat` 의 글
-        PROPERTY( Min = 0 )
-        int32 _value{ 0 };
-    };
-
-    /** @brief 원소 하나의 능력치 속성입니다. 능력치마다 칸을 선언하지 않고 이름째 받아 `JRPGStats` 로 옮긴다. */
-    REFLECT()
-    struct JRPGStatAttributes
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<JRPGStatEntry> _listEntry{};
-    };
-
     /** @brief `<JRPGCatalog>` 루트의 속성입니다. */
     REFLECT()
     struct JRPGCatalogRootDef
@@ -59,7 +37,14 @@ namespace sw
             /** @brief @p node 의 능력치 속성을 읽습니다. 적지 않은 칸은 0 이고, 깨진 값 · 음수 · 모르는 이름은 오류다. @p pfnOtherSchema 는 같은 원소를 읽는 Def 의 칸이다. */
             [[nodiscard]] static bool readStats( const XMLNode& node, JRPGStats& outStats, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
             {
-                auto [attributes, bValid] = XMLFields::readProperties<JRPGStatAttributes>( node, context, pfnOtherSchema );
+                const auto [attributes, bRead] = XMLFields::readProperties<JRPGStatAttributes>( node, context, pfnOtherSchema );
+                return convertStats( attributes, node.getName(), outStats, context ) && bRead;
+            }
+
+            /** @brief 원소 @p pElement 에서 읽은 속성을 능력치 칸으로 옮깁니다. 모르는 이름은 오류입니다. */
+            [[nodiscard]] static bool convertStats( const JRPGStatAttributes& attributes, const utf8* pElement, JRPGStats& outStats, ValidationContext& context )
+            {
+                bool bValid = true;
                 for ( const JRPGStatEntry& entry : attributes._listEntry )
                 {
                     const optional<JRPGStat> stat = EnumNameCache::tryParseEnumText<JRPGStat>( entry._name );
@@ -68,7 +53,7 @@ namespace sw
                         outStats[*stat] = entry._value;
                         continue;
                     }
-                    context.addError( "JRPGCatalog.UnknownStat", "<%#> 의 '%#' 은 능력치 이름이 아니다", node.getName(), entry._name );
+                    context.addError( "JRPGCatalog.UnknownStat", "<%#> 의 '%#' 은 능력치 이름이 아니다", pElement, entry._name );
                     bValid = false;
                 }
                 return bValid;
@@ -123,14 +108,10 @@ namespace sw
     {
         using Internal = JRPGCatalogInternal;
         // 한 원소에 Def 칸과 능력치 속성이 함께 있다.
-        auto [def, bValid]   = XMLFields::readProperties<JRPGClassDef>( node, context, &Internal::isStatName );
-        bValid               = Internal::readStats( node, def._base, context, &XMLFields::isFieldName<JRPGClassDef> ) && bValid;
-        const XMLNode growth = node.findChild( "Growth" );
-        if ( growth.isValid() )
-            bValid = Internal::readStats( growth, def._growth, context ) && bValid;
-        bValid = Internal::validateMaxHP( def._base, node, def._id, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Learn", context, def._listLearn ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Require", context, def._listRequire ) && bValid;
+        auto [def, bValid] = XMLFields::readProperties<JRPGClassDef>( node, context, &Internal::isStatName );
+        bValid             = Internal::readStats( node, def._base, context, &XMLFields::isFieldName<JRPGClassDef> ) && bValid;
+        bValid             = Internal::convertStats( def._growthAttributes, "Growth", def._growth, context ) && bValid;
+        bValid             = Internal::validateMaxHP( def._base, node, def._id, context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _classCatalog );
     }
 
@@ -164,20 +145,14 @@ namespace sw
 
     bool JRPGCatalog::loadArea( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<JRPGAreaDef> areaRead  = XMLFields::readProperties<JRPGAreaDef>( node, context );
-        JRPGAreaDef&                    def       = areaRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                            bValid    = areaRead._bValid;
-        const auto                      readGroup = [&]( const XMLNode& groupNode )
+        auto [def, bValid] = XMLFields::readProperties<JRPGAreaDef>( node, context );
+        for ( const JRPGEncounterGroup& group : def._listGroup )
         {
-            PropertyReadResult<JRPGEncounterGroup> read = XMLFields::readProperties<JRPGEncounterGroup>( groupNode, context );
-            if ( read._value._listEnemyID.empty() )
-            {
-                context.addError( "JRPGCatalog.AreaGroupWithoutEnemies", "area '%#' has a <Group> without enemies", def._id.c_str() );
-                read._bValid = false;
-            }
-            return read;
-        };
-        bValid = GameDataXML::readChildrenInto( node, "Group", def._listGroup, readGroup ) && bValid;
+            if ( group._listEnemyID.empty() == false )
+                continue;
+            context.addError( "JRPGCatalog.AreaGroupWithoutEnemies", "area '%#' has a <Group> without enemies", def._id.c_str() );
+            bValid = false;
+        }
         if ( def._minSteps > def._maxSteps && def._maxSteps > 0 )
         {
             context.addError( "JRPGCatalog.AreaStepRangeInverted", "지역 '%#' 의 stepsMin 이 stepsMax 보다 크다", def._id.c_str() );

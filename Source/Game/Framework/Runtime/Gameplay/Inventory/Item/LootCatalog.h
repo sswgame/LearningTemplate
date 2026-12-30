@@ -67,7 +67,7 @@ namespace sw
     };
 
     /**
-     * @brief `<Table>` 속성의 스키마입니다.
+     * @brief `<Table>` 하나의 스키마입니다.
      * @details `rollsMax` 를 적지 않으면 `rolls` 와 같습니다.
      */
     REFLECT()
@@ -83,6 +83,10 @@ namespace sw
         optional<int32> _rollsMax{}; ///< 비면 `rolls` 와 같다. `rolls` 보다 작으면 오류다
         PROPERTY( Min = 0 )
         float32 _none{ 0.0f }; ///< "아무것도 없음" 가중치
+        PROPERTY( XMLForm = Repeated, Name = "Entry" )
+        vector<LootEntryParams> _listEntry{}; ///< 가중치로 뽑는 줄
+        PROPERTY( XMLForm = Repeated, Name = "Always" )
+        vector<LootEntryParams> _listAlways{}; ///< 굴릴 때마다 확률로 따로 판정하는 줄
     };
 
     struct DeterministicRandom32;
@@ -126,6 +130,9 @@ namespace sw
         friend class XMLCatalog<LootCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kTableElement = "Table";
+
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<LootCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".loot.xml", AssetSuffixRole::Plain },

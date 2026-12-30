@@ -806,7 +806,6 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SW_EXPECT_LOG( "KartTrack.TrackNeedsMorePoint" );
-    SW_EXPECT_LOG( "KartTrack.TrackUnknownChild" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     constexpr const utf8* kBrokenXML = R"(<KartTrackCatalog>
   <Track id="ring" name="Ring" width="12" laps="2"><Point x="100" z="0"/><Point x="0" z="100"/><Point x="-100" z="0"/></Track>

@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
@@ -65,7 +66,17 @@ namespace sw
         int32 _maxHealers{ 3 };
     };
 
-    /** @brief 스킬 체크 수치입니다(`<SkillCheck>`). 창(`<Window grade early late score bonus>`)은 기반 `TimingJudge` 가 판정합니다. */
+    /** @brief 스킬 체크 창 하나입니다(`<Window grade="Great" early="0.04" late="0.04" score="300" bonus="0.01"/>`). 판정 폭은 기반 `TimingWindow` 의 칸입니다. */
+    REFLECT()
+    struct AsymmetricHorrorSkillCheckWindowDef : public TimingWindow
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        optional<float32> _bonus{}; ///< 이 등급이 더하는 진행량이다. 비면 더하지 않는다
+    };
+
+    /** @brief 스킬 체크 수치입니다(`<SkillCheck>`). 창은 기반 `TimingJudge` 가 판정합니다. */
     REFLECT()
     struct AsymmetricHorrorSkillCheckDef
     {
@@ -76,6 +87,8 @@ namespace sw
         Duration _leadTime{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _failPenalty{ 0.1f }; ///< 놓쳤을 때 깎는 진행량이다(폭발과 퇴행)
+        PROPERTY( XMLForm = Repeated, Name = "Window" )
+        vector<AsymmetricHorrorSkillCheckWindowDef> _listWindow{};
     };
 
     /** @brief 갈고리 수치입니다(`<Hook>`). */
@@ -158,40 +171,6 @@ namespace sw
         int32 _hatchRemaining{ 1 }; ///< 남은 생존자가 이만큼이면 해치가 열린다
     };
 
-    /**
-     * @brief 판 규칙의 수치입니다. 시간은 초, 거리와 속도는 m 와 m/s, 진행량은 0..1 입니다.
-     * @details 루트 속성이 이 스키마이고, 원소마다 하위 Def(발전기, 치료, 스킬 체크, 갈고리, 판자, 창틀, 사물함, 탈출)가 따로 스키마다 —
-     *          원소 하나가 스키마 하나다(같은 속성 이름 `time` 이 원소마다 다른 칸이다).
-     */
-    REFLECT()
-    struct AsymmetricHorrorRules
-    {
-        REFLECT_BODY();
-
-        AsymmetricHorrorGeneratorDef  _generator{};
-        AsymmetricHorrorHealDef       _heal{};
-        AsymmetricHorrorSkillCheckDef _skillCheck{};
-        AsymmetricHorrorHookDef       _hook{};
-        AsymmetricHorrorPalletDef     _pallet{};
-        AsymmetricHorrorWindowDef     _window{};
-        AsymmetricHorrorLockerDef     _locker{};
-        AsymmetricHorrorEndgameDef    _endgame{};
-        PROPERTY( Min = 0.1 )
-        float32 _survivorSpeed{ 4.0f };
-        PROPERTY( Min = 0.0 )
-        float32 _crawlSpeed{ 0.7f }; ///< 빈사 상태에서 기어가는 속도이다
-        PROPERTY( Min = 1.0 )
-        float32 _hitHasteScale{ 1.5f }; ///< 맞은 직후 달아나는 속도 배율
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _hitHasteTime{ Duration::fromSeconds( 1.8 ) };
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _bleedoutTime{ Duration::fromSeconds( 240 ) }; ///< 빈사 상태에서 혼자 죽기까지의 시간
-        PROPERTY( Min = 0.1 )
-        float32 _interactRange{ 1.5f };
-        PROPERTY( Min = 1 )
-        int32 _generatorsRequired{ 5 };
-    };
-
     /** @brief 살인마 하나입니다. */
     REFLECT()
     struct AsymmetricHorrorKillerDef
@@ -261,6 +240,65 @@ namespace sw
         float32 _points{ 0.0f };
     };
 
+    /** @brief `<Category id="Objectives" cap="8000"/>` — 블러드포인트 범주 하나의 상한입니다. */
+    REFLECT()
+    struct AsymmetricHorrorScoreCategoryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required, Min = 0.0 )
+        float32 _cap{ 0.0f }; ///< 0 이면 상한이 없다
+    };
+
+    /**
+     * @brief 판 규칙의 수치입니다. 시간은 초, 거리와 속도는 m 와 m/s, 진행량은 0..1 입니다.
+     * @details 데이터 파일의 루트가 이 스키마다. 원소는 칸의 `Name` 이고, 원소마다 하위 Def 가 스키마다(같은 속성 이름 `time` 이 원소마다 다른 칸이다).
+     */
+    REFLECT()
+    struct AsymmetricHorrorRules
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "Generator" )
+        AsymmetricHorrorGeneratorDef _generator{};
+        PROPERTY( Name = "Heal" )
+        AsymmetricHorrorHealDef _heal{};
+        PROPERTY( Name = "SkillCheck" )
+        AsymmetricHorrorSkillCheckDef _skillCheck{};
+        PROPERTY( Name = "Hook" )
+        AsymmetricHorrorHookDef _hook{};
+        PROPERTY( Name = "Pallet" )
+        AsymmetricHorrorPalletDef _pallet{};
+        PROPERTY( Name = "Window" )
+        AsymmetricHorrorWindowDef _window{};
+        PROPERTY( ChildElement, Name = "Locker" )
+        AsymmetricHorrorLockerDef _locker{};
+        PROPERTY( Name = "Endgame" )
+        AsymmetricHorrorEndgameDef _endgame{};
+        PROPERTY( Min = 0.1 )
+        float32 _survivorSpeed{ 4.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _crawlSpeed{ 0.7f }; ///< 빈사 상태에서 기어가는 속도이다
+        PROPERTY( Min = 1.0 )
+        float32 _hitHasteScale{ 1.5f }; ///< 맞은 직후 달아나는 속도 배율
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _hitHasteTime{ Duration::fromSeconds( 1.8 ) };
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _bleedoutTime{ Duration::fromSeconds( 240 ) }; ///< 빈사 상태에서 혼자 죽기까지의 시간
+        PROPERTY( Min = 0.1 )
+        float32 _interactRange{ 1.5f };
+        PROPERTY( Min = 1 )
+        int32 _generatorsRequired{ 5 };
+        PROPERTY( XMLForm = Repeated, Name = "Killer" )
+        vector<AsymmetricHorrorKillerDef> _listKiller{}; ///< 하나 이상이다. 찾기는 카탈로그의 `findKiller` 다
+        PROPERTY( XMLForm = Repeated, Name = "Category" )
+        vector<AsymmetricHorrorScoreCategoryDef> _listCategory{};
+        PROPERTY( XMLForm = Repeated, Name = "Score" )
+        vector<AsymmetricHorrorScoreRule> _listScoreRule{};
+    };
+
     /**
      * @class AsymmetricHorrorRulesCatalog
      * @brief `<AsymmetricHorrorRules survivorSpeed="4" generatorsRequired="5"><Generator time="80" scales="1,1.7,2.1,2.4" .../><Heal .../>
@@ -288,18 +326,13 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "AsymmetricHorrorRules"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadCategory( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadScore( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadSkillCheck( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        AsymmetricHorrorRules                             _rules;
-        TimingJudge                                       _judge;
-        XMLCatalogFieldList<AsymmetricHorrorRulesCatalog> _elementRows{};
-        GameCatalog<AsymmetricHorrorKillerDef>            _catalogKiller{ _elementRows.add<&AsymmetricHorrorRulesCatalog::_catalogKiller>( "Killer" ) };
-        vector<AsymmetricHorrorScoreRule>                 _listScoreRule;
-        StatBlock                                         _categoryCap;
+        AsymmetricHorrorRules                  _rules;
+        TimingJudge                            _judge;
+        GameCatalog<AsymmetricHorrorKillerDef> _catalogKiller;
+        StatBlock                              _categoryCap;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AsymmetricHorrorRulesCatalog>::load` 로 한 벌을 받습니다. */

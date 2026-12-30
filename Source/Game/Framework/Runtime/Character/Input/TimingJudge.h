@@ -19,7 +19,7 @@ namespace sw
 
     /** @brief 판정 창 하나입니다. */
     REFLECT()
-    struct TimingWindow
+    struct SW_GAME_API TimingWindow
     {
         REFLECT_BODY();
 
@@ -38,7 +38,7 @@ namespace sw
     /**
      * @class TimingJudge
      * @brief 창은 좁은 것부터 봅니다. 이른 쪽과 늦은 쪽 폭을 따로 둘 수 있습니다. 입력 지연을 보정하려고 늦게 누르는 쪽을 너그럽게 둘 때 씁니다.
-     *        XML: `<TimingWindows><Window grade="Cool" early="0.025" late="0.03" score="300"/>...</TimingWindows>`
+     *        XML: `<Parry><Window grade="Perfect" early="0.025" late="0.03"/>...</Parry>`. 창에 제 칸을 더하는 형식은 `TimingWindow` 를 물려받은 목록 칸으로 읽어 `setWindows` 에 넘깁니다.
      */
     class SW_GAME_API TimingJudge
     {
@@ -53,11 +53,8 @@ namespace sw
         };
 
         void setWindows( const vector<TimingWindow>& listWindow );
-        /**
-         * @brief `<Window>` 자식들을 읽습니다. 깨진 값 · 음수 폭이 있으면 오류를 남기고 창 표를 바꾸지 않은 채 false 입니다.
-         * @param pfnOtherSchema 창에 함께 적는 키트 속성(스킬 체크의 `bonus`)을 답합니다. 부르는 쪽이 따로 읽습니다.
-         */
-        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context, bool ( *pfnOtherSchema )( const utf8* pName ) = nullptr );
+        /** @brief `<Window>` 자식들을 읽습니다. 깨진 값 · 음수 폭이 있으면 오류를 남기고 창 표를 바꾸지 않은 채 false 입니다. */
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
 
         Result judge( float32 targetTime, float32 pressTime ) const;
         /** @brief 목표 @p targetTime 의 모든 창의 늦은 쪽이 닫히는 시각입니다. 놓침은 이 시각에 일어난 일이라, 여러 일을 시각 순으로 줄 세울 때 이 값을 키로 쓴다(갱신을 쪼갠 정도에 순서가 달라지지 않는다). */

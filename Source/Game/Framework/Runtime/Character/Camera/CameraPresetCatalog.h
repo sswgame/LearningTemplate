@@ -502,6 +502,10 @@ namespace sw
         friend class XMLCatalog<CameraPresetCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kPresetElement = "Preset";
+        static constexpr const utf8* kViewElement   = "View";
+
         /**
          * @brief 상황 하나(`<Context>`)입니다. 켜져 있으면 지금 선택 프리셋(`from`)을 다른 프리셋(`to`)으로 바꿔 보입니다.
          * @details 언리얼 Lyra 의 카메라 모드 스택(능력이 모드를 밀어 넣고 우선순위가 이긴다), Cinemachine 의 State-Driven Camera(상태 → 가상 카메라)와 같은 자리다.

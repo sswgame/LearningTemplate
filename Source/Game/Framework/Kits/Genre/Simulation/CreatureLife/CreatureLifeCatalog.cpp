@@ -193,25 +193,18 @@ namespace sw
 
     bool CreatureLifeCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<CreatureAbilityDef> abilityRead = XMLFields::readProperties<CreatureAbilityDef>( node, context );
-        CreatureAbilityDef&                    ability     = abilityRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                                   bValid      = abilityRead._bValid;
-        const auto                             readRule    = [&]( const XMLNode& ruleNode )
+        auto [ability, bValid] = XMLFields::readProperties<CreatureAbilityDef>( node, context );
+        if ( bValid == false )
+            return false;
+        for ( CreatureTileRule& rule : ability._listRule )
         {
-            PropertyReadResult<CreatureTileRule> read = XMLFields::readProperties<CreatureTileRule>( ruleNode, context );
-            if ( read._bValid == false )
-                return read;
-            CreatureTileRule& rule = read._value;
-            rule._from             = CreatureLifeCatalogInternal::parseObject( rule._from.view() );
-            rule._to               = CreatureLifeCatalogInternal::parseObject( rule._to.view() );
-            if ( rule._from == rule._to )
-            {
-                context.addError( "CreatureLifeCatalog.AbilityRuleChangesNothing", "ability '%#' has a rule that changes nothing", ability._id.c_str() );
-                read._bValid = false;
-            }
-            return read;
-        };
-        bValid = GameDataXML::readChildrenInto( node, "Rule", ability._listRule, readRule ) && bValid;
+            rule._from = CreatureLifeCatalogInternal::parseObject( rule._from.view() );
+            rule._to   = CreatureLifeCatalogInternal::parseObject( rule._to.view() );
+            if ( rule._from != rule._to )
+                continue;
+            context.addError( "CreatureLifeCatalog.AbilityRuleChangesNothing", "ability '%#' has a rule that changes nothing", ability._id.c_str() );
+            bValid = false;
+        }
         if ( ability._listRule.empty() )
         {
             context.addError( "CreatureLifeCatalog.AbilityNoRuleSkipped", "ability '%#' has no <Rule> - skipped", ability._id.c_str() );

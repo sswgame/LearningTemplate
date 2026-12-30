@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
@@ -25,7 +26,7 @@ namespace
     {
         XMLDocument       document;
         ValidationContext context( "StrikeStateTest" );
-        return document.parse( pXML ) && rules.load( document.getRoot( "Strike" ), context );
+        return document.parse( pXML ) && XMLFields::overlayProperties( document.getRoot( "Strike" ), rules, context );
     }
 
     [[nodiscard]] bool makeHealth( HealthStateMachine& health, float32 poise )
@@ -152,7 +153,7 @@ SW_TEST_CASE( StrikeStateTest, HeavyBreakAndUnknownElement )
     SW_REQUIRE_TRUE( document.parse( R"(<Strike><Parts/></Strike>)" ) );
     ValidationContext context( "StrikeStateTest" );
     StrikeRules       broken;
-    SW_EXPECT_FALSE( broken.load( document.getRoot( "Strike" ), context ) );
+    SW_EXPECT_FALSE( XMLFields::overlayProperties( document.getRoot( "Strike" ), broken, context ) );
 }
 
 /** @brief [StrikeStateTest] 체력이 낮으면 게이지 회복이 느리다 */

@@ -9,13 +9,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        // 원소 이름은 런타임 로더(`KartItemCatalog::loadRankTable`)가 읽는 철자다.
-        constexpr const utf8* kRankElement  = "RankTable";
-        constexpr const utf8* kEntryElement = "Entry";
-    } // namespace
-
     KartItemTableEditModel::KartItemTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<KartItemCatalog>{ stack, std::move( readInteraction ) }
         , _listRank{}
@@ -28,7 +21,7 @@ namespace sw::editor
         if ( isRuntimeLoaded() == false )
             return;
         vector<int32> listRank;
-        collectChildren( getDocument().getParsed().getRootIndex(), kRankElement, listRank );
+        collectChildren( getDocument().getParsed().getRootIndex(), KartItemCatalog::kRankTableElement, listRank );
         // 로더는 `<RankTable>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 표 전체가 실패한다) — 번호로 짝짓는다
         if ( matchRuntimeCount( listRank.size(), _runtime.getRankTables().size() ) == false )
             return;
@@ -36,7 +29,7 @@ namespace sw::editor
         for ( size_t index = 0; index < listRank.size(); ++index )
         {
             _listRank[index]._element = listRank[index];
-            collectChildren( listRank[index], kEntryElement, _listRank[index]._listEntry );
+            collectChildren( listRank[index], XMLFields::getFieldAttributeName( &KartRankRangeDef::_listEntry ), _listRank[index]._listEntry );
         }
     }
 

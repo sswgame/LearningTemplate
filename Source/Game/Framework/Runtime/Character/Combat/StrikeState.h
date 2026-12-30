@@ -96,10 +96,8 @@ namespace sw
         PROPERTY()
         bool _bBreakNeedsHeavy{ false }; ///< 게이지는 1 까지만 깎이고 붕괴는 강타(카운터 포함)가 낸다
 
+        PROPERTY( XMLForm = Repeated, Name = "Part" )
         vector<BodyPartDef> _listPart{};
-
-        /** @brief `<Strike>` 를 읽습니다. 깨진 값이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
 
     /** @brief 부위 하나의 상태입니다. */

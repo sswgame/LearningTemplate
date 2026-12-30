@@ -13,27 +13,6 @@
 
 namespace sw
 {
-    bool StrikeRules::load( const XMLNode& node, ValidationContext& context )
-    {
-        bool bValid = XMLFields::overlayProperties( node, *this, context );
-        _listPart.clear();
-        for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
-        {
-            if ( child.isElement() == false )
-                continue;
-            if ( child.isNamed( "Part" ) == false )
-            {
-                context.addError( "Strike.UnknownElement", "<Strike> takes only <Part>, not <%#>", child.getName() );
-                bValid = false;
-                continue;
-            }
-            auto [part, bPartRead] = XMLFields::readProperties<BodyPartDef>( child, context );
-            bValid                 = bPartRead && bValid;
-            _listPart.push_back( part );
-        }
-        return bValid;
-    }
-
     void StrikeState::reset( const StrikeRules& rules )
     {
         _listPart.clear();

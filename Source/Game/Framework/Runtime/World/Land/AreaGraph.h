@@ -139,6 +139,10 @@ namespace sw
         friend class AreaRoutes;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kAreaElement = "Area";
+        static constexpr const utf8* kLinkElement = "Link";
+
         /** @brief 세이브에 싣는 방문 · 발견한 방 id(이름 순)입니다. 그래프 사본과 따로 읽고 끝까지 맞을 때만 `AreaGraph::restoreProgress` 로 되돌립니다. */
         struct Progress
         {

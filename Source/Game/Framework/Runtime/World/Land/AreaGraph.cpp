@@ -44,8 +44,8 @@ namespace sw
         // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<AreaGraph>;
         static constexpr Element kArrElement[] = {
-            Element::of<&AreaGraph::loadArea>( "Area" ),
-            Element::of<&AreaGraph::loadLink>( "Link" ).uncounted(),
+            Element::of<&AreaGraph::loadArea>( AreaGraph::kAreaElement ),
+            Element::of<&AreaGraph::loadLink>( AreaGraph::kLinkElement ).uncounted(),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         resetState();

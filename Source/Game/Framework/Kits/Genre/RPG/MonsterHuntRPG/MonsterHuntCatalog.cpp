@@ -123,23 +123,17 @@ namespace sw
 
     bool MonsterHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<MonsterHuntMonsterDef> monsterRead = XMLFields::readProperties<MonsterHuntMonsterDef>( node, context );
-        MonsterHuntMonsterDef&                    monster     = monsterRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                                      bValid      = monsterRead._bValid;
+        auto [monster, bValid] = XMLFields::readProperties<MonsterHuntMonsterDef>( node, context );
         if ( monster._listElement.empty() && monster._category.empty() == false )
             monster._listElement.push_back( monster._category ); // 방어 속성을 적지 않으면 분류 하나다(`_listElement` 의 정의)
-        bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._listWeakness, [&]( const XMLNode& child )
+        for ( const MonsterHuntWeakness& weakness : monster._listWeakness )
         {
-            PropertyReadResult<MonsterHuntWeakness> read     = XMLFields::readProperties<MonsterHuntWeakness>( child, context );
-            const MonsterHuntWeakness&              weakness = read._value;
-            if ( read._bValid && weakness._knowledge > monster._maxKnowledge )
-            {
-                context.addError( "MonsterHuntCatalog.MonsterWeaknessNeedsKnowledge", "monster '%#' weakness '%#' needs knowledge %# above maxKnowledge %#", monster._id.c_str(),
-                                  weakness._id.c_str(), weakness._knowledge, monster._maxKnowledge );
-                read._bValid = false;
-            }
-            return read;
-        } ) && bValid;
+            if ( weakness._knowledge <= monster._maxKnowledge )
+                continue;
+            context.addError( "MonsterHuntCatalog.MonsterWeaknessNeedsKnowledge", "monster '%#' weakness '%#' needs knowledge %# above maxKnowledge %#", monster._id.c_str(),
+                              weakness._id.c_str(), weakness._knowledge, monster._maxKnowledge );
+            bValid = false;
+        }
         return bValid && GameDataXML::addUnique( monster, context, _monsterCatalog );
     }
 

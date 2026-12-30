@@ -130,7 +130,7 @@ namespace sw
             _referencePlaceCount = rootDef._referencePlaceCount;
         using Element                          = XMLCatalogElement<KartItemCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&KartItemCatalog::loadRankTable>( "RankTable" ),
+            Element::of<&KartItemCatalog::loadRankTable>( KartItemCatalog::kRankTableElement ),
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
@@ -139,14 +139,8 @@ namespace sw
     {
         auto [range, bValid] = XMLFields::readProperties<KartRankRangeDef>( node, context );
         vector<LootEntry> listEntry;
-        for ( const XMLNode entryNode : node.children( "Entry" ) )
+        for ( const WeightedItemParams& entry : range._listEntry )
         {
-            auto [entry, bEntryRead] = XMLFields::readProperties<WeightedItemParams>( entryNode, context );
-            if ( bEntryRead == false )
-            {
-                bValid = false;
-                continue;
-            }
             LootEntry loot;
             loot._itemID = entry._itemID.key();
             loot._weight = entry._weight;

@@ -116,42 +116,30 @@ namespace sw
 
     bool AIDirectorProfile::readIntensity( const XMLNode& node, ValidationContext& context )
     {
-        static constexpr const utf8* kArrIntensityChild[] = { "Signal" };
-        bool                         bValid               = node.reportUnknownChildren( kArrIntensityChild, context );
-        auto [intensity, bIntensityRead]                  = XMLFields::readProperties<AIDirectorIntensityDef>( node, context );
-        _intensity                                        = std::move( intensity );
-        bValid                                            = bIntensityRead && bValid;
-        const auto readSignal                             = [&]( const XMLNode& child )
+        auto [intensity, bValid] = XMLFields::readProperties<AIDirectorIntensityDef>( node, context );
+        const auto* pRepeated    = VectorUtil::findDuplicateBy<&AIDirectorSignalDef::_id>( intensity._listSignal );
+        if ( pRepeated != nullptr )
         {
-            PropertyReadResult<AIDirectorSignalDef> read = XMLFields::readProperties<AIDirectorSignalDef>( child, context );
-            // 종류는 ENUM() 이름(필수)
-            if ( read._bValid && _intensity.findSignalIndex( read._value._id ).has_value() )
-            {
-                context.addError( "AIDirectorProfile.SignalDeclaredTwice", "signal '%#' is declared twice", read._value._id.c_str() );
-                read._bValid = false;
-            }
-            return read;
-        };
-        bValid = GameDataXML::readChildrenInto( node, "Signal", _intensity._listSignal, readSignal ) && bValid;
+            context.addError( "AIDirectorProfile.SignalDeclaredTwice", "signal '%#' is declared twice", pRepeated->_id.c_str() );
+            bValid = false;
+        }
+        _intensity = std::move( intensity );
         return bValid;
     }
 
     bool AIDirectorProfile::readPhase( const XMLNode& node, ValidationContext& context )
     {
-        static constexpr const utf8* kArrPhaseChild[] = { "Curve", "Exit" };
-        bool                         bValid           = node.reportUnknownChildren( kArrPhaseChild, context );
-        auto [phase, bPhaseRead]                      = XMLFields::readProperties<AIDirectorPhaseDef>( node, context );
+        auto [phase, bPhaseRead] = XMLFields::readProperties<AIDirectorPhaseDef>( node, context );
         if ( bPhaseRead == false )
             return false;
-        bValid = GameDataXML::readFloatCurve( node, "Curve", 0.0f, phase._spawnCurve, context ) && bValid; // 키가 없으면 곡선이 대체값을 쓴다
-        bValid = GameDataXML::readChildrenInto( node, "Exit", context, phase._listExit ) && bValid;
+        const bool bCurveBuilt = phase._curve.rebuildCurve( 0.0f, phase._spawnCurve, context );
         if ( findPhaseIndex( phase._id ).has_value() )
         {
             context.addError( "AIDirectorProfile.PhaseDeclaredTwice", "phase '%#' is declared twice", phase._id.c_str() );
             return false;
         }
         _listPhase.push_back( phase );
-        return bValid;
+        return bCurveBuilt;
     }
 
     bool AIDirectorProfile::readPool( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context )

@@ -18,11 +18,7 @@ namespace sw::editor
     {
         struct QuestFlowEditModelInternal
         {
-            // 원소 이름은 런타임 로더(`QuestCatalog::loadQuest`)가 읽는 철자다.
-            static constexpr const utf8* kQuestElement  = "Quest";
-            static constexpr const utf8* kStageElement  = "Stage";
-            static constexpr const utf8* kBranchElement = "Branch";
-            static constexpr const utf8* kTrueText      = "true";
+            static constexpr const utf8* kTrueText = "true";
 
             /** @brief 퀘스트에서 id 가 @p id 인 단계의 번호입니다. 없으면 비어 있습니다. */
             static optional<uint32> findStageIndex( const QuestFlowEditModel::Row& quest, string_view id )
@@ -82,7 +78,7 @@ namespace sw::editor
         vector<int32>         listQuestElement;
         vector<int32>         listStageElement;
         vector<int32>         listBranchElement;
-        collectChildren( parsed.getRootIndex(), Internal::kQuestElement, listQuestElement );
+        collectChildren( parsed.getRootIndex(), QuestCatalog::kQuestElement, listQuestElement );
         const string questIDName    = XMLFields::getFieldAttributeName( &QuestDef::_id );
         const string stageIDName    = XMLFields::getFieldAttributeName( &QuestStep::_id );
         const string stageNextName  = XMLFields::getFieldAttributeName( &QuestStep::_nextStage );
@@ -99,7 +95,7 @@ namespace sw::editor
             quest._id          = string( questID );
             quest._element     = questElement;
             quest._retryPolicy = pQuest->_retryPolicy;
-            collectChildren( questElement, Internal::kStageElement, listStageElement );
+            collectChildren( questElement, QuestCatalog::kStageElement, listStageElement );
             for ( const int32 stageElement : listStageElement )
             {
                 const string_view stageID = parsed.getElement( stageElement ).getAttributeValue( stageIDName );
@@ -124,7 +120,7 @@ namespace sw::editor
             for ( StageRow& row : quest._listStage )
             {
                 row._next = Internal::findStageIndex( quest, parsed.getElement( row._element ).getAttributeValue( stageNextName ) );
-                collectChildren( row._element, Internal::kBranchElement, listBranchElement );
+                collectChildren( row._element, QuestCatalog::kBranchElement, listBranchElement );
                 for ( const int32 branchElement : listBranchElement )
                 {
                     const CatalogXMLElement& element = parsed.getElement( branchElement );
@@ -187,7 +183,7 @@ namespace sw::editor
                 break;
         }
         // 다음 단계도 끝 표시도 없는 단계는 로더가 경고한다 — 완료 단계로 두고 이은 뒤 고친다
-        const bool bAdded = addElement( row._element, Internal::kStageElement,
+        const bool bAdded = addElement( row._element, QuestCatalog::kStageElement,
                                         {
                                             CatalogXMLNewAttribute{       XMLFields::getFieldAttributeName( &QuestStep::_id ),          id.c_str()},
                                             CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &QuestStep::_bComplete ), Internal::kTrueText}
@@ -254,7 +250,6 @@ namespace sw::editor
 
     bool QuestFlowEditModel::addBranch( uint32 quest, uint32 stage, uint32 next )
     {
-        using Internal         = QuestFlowEditModelInternal;
         const StageRow* pStage = findStage( quest, stage );
         const StageRow* pNext  = findStage( quest, next );
         if ( pStage == nullptr || pNext == nullptr )
@@ -269,7 +264,7 @@ namespace sw::editor
             if ( bUsed == false )
                 break;
         }
-        return addElement( pStage->_element, Internal::kBranchElement,
+        return addElement( pStage->_element, QuestCatalog::kBranchElement,
                            {
                                CatalogXMLNewAttribute{   XMLFields::getFieldAttributeName( &QuestBranch::_choice ), choice.c_str()},
                                CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &QuestBranch::_nextStage ),     pNext->_id}
