@@ -257,6 +257,11 @@ namespace sw
         void setAlwaysLoaded( bool bAlwaysLoaded ) { _bAlwaysLoaded = bAlwaysLoaded; }
         /** @brief 월드 스트리밍이 늘 올려 두는 오브젝트면 true 입니다. */
         bool isAlwaysLoaded() const { return _bAlwaysLoaded; }
+        /**
+         * @brief 플레이를 시작하면 씬 전환 너머로 가져가도록 저작한 루트면 true 입니다(음악 · 진행 기록 — 유니티 `DontDestroyOnLoad` 를 데이터로 적은 자리).
+         * @details 컴포넌트가 시작할 때 `SceneSubsystem::markPersistent` 로 간다. 실행 중에 가져가려면 그 함수를 바로 부른다.
+         */
+        bool isPersistentAcrossScenes() const { return _bPersistAcrossScenes; }
 
         /**
          * @brief 다른 컴포넌트가 실행 중에 상태에서 세운 파생 오브젝트로 표시합니다(유니티 `HideFlags.DontSave` · 언리얼 `RF_Transient`). 저장되지 않는 실행 상태입니다.
@@ -700,6 +705,8 @@ namespace sw
         /** @brief 월드 스트리밍이 셀에 넣지 않고 늘 올려 둔다(`setAlwaysLoaded`). 쿠커만 읽는다 — 틱 · 렌더는 보지 않는다. */
         PROPERTY( Tooltip = "World streaming keeps this object loaded instead of placing it in a cell" )
         uint8 _bAlwaysLoaded : 1;
+        PROPERTY( Tooltip = "Once play starts this root object (with its children) is carried over to the next scene instead of being unloaded with its own" )
+        uint8 _bPersistAcrossScenes : 1; ///< `isPersistentAcrossScenes`
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
 

@@ -1,5 +1,5 @@
 // ScenePersistentObjectsTest — 씬 전환을 넘는 오브젝트(`SceneSubsystem::markPersistent`): PROPERTY 밖 상태와 절대 자리를 옮기고 파생 자식은 옮기지 않으며,
-// 스트리밍 셀이 내려가도 남고, 게임이 끝나면 다음 게임으로 옮기지 않는다.
+// 스트리밍 셀이 내려가도 남고, 데이터에 적은 것은 시작할 때 표시되며, 게임이 끝나면 다음 게임으로 옮기지 않는다.
 #include "pch.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -11,6 +11,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
@@ -121,6 +122,41 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
     vector<GameObject*> listMusic;
     pScene->getObjectManager()->collectGameObjectsByBaseName( "Music", listMusic );
     SW_EXPECT_EQUAL( size_t{ 1 }, listMusic.size() );
+    sceneManager.setScenePlaying( false );
+}
+
+/** @brief [ScenePersistentObjectsTest] 데이터에 적은 오브젝트(`_bPersistAcrossScenes`)는 플레이가 시작할 때 · 플레이 중에 세워 시작할 때 저절로 표시되고, 적지 않은 것은 함께 옮기지 않는다 */
+SW_TEST_CASE( ScenePersistentObjectsTest, AuthoredObjectIsMarkedWhenItStarts )
+{
+    SceneSubsystem sceneManager;
+    Scene* const   pFrom = sceneManager.createEmptyActiveScene( "From" );
+    SW_REQUIRE_TRUE( pFrom != nullptr );
+    const auto spawn = [pFrom]( const utf8* pName, bool bPersist )
+    {
+        GameObject* const pObject = pFrom->getObjectManager()->createGameObject( hashed_string( pName ) );
+        SW_EXPECT_TRUE( PropertyTestUtil::applyText( *pObject, "_bPersistAcrossScenes", bPersist ? "true" : "false" ) );
+        (void)pObject->addComponent<SceneComponent>();
+        return pObject;
+    };
+    GameObject* const pKeeper = spawn( "Keeper", true );
+    GameObject* const pPlain  = spawn( "Plain", false );
+    SW_EXPECT_FALSE( SceneSubsystemTestAccess::isPersistent( sceneManager, pKeeper ) );
+    sceneManager.setScenePlaying( true );
+    SW_EXPECT_TRUE( SceneSubsystemTestAccess::isPersistent( sceneManager, pKeeper ) );
+    SW_EXPECT_FALSE( SceneSubsystemTestAccess::isPersistent( sceneManager, pPlain ) );
+
+    GameObject* const pLate = spawn( "Late", true );
+    pFrom->getObjectManager()->update( GameSeconds{ 1.0f / 60.0f } ); // 플레이 중에 세운 것은 다음 틱 단계에서 시작한다
+    SW_EXPECT_TRUE( SceneSubsystemTestAccess::isPersistent( sceneManager, pLate ) );
+
+    const uint64 keeperID = pKeeper->getObjectID();
+    const uint64 plainID  = pPlain->getObjectID();
+    Scene* const pTo      = sceneManager.createEmptyActiveScene( "To" );
+    SW_REQUIRE_TRUE( pTo != nullptr );
+    const GameObject* const pCarried = pTo->getObjectManager()->findGameObjectByID( keeperID );
+    SW_REQUIRE_TRUE( pCarried != nullptr );
+    SW_EXPECT_TRUE( pCarried->isPersistentAcrossScenes() ); // 다음 전환도 넘는다
+    SW_EXPECT_TRUE( pTo->getObjectManager()->findGameObjectByID( plainID ) == nullptr );
     sceneManager.setScenePlaying( false );
 }
 

@@ -135,6 +135,8 @@ namespace sw
          * @details 남의 컴포넌트를 주인으로 적는 길을 막으려고 비공개로 둔다. 적는 길은 `Component::recordSpawnedChild` · `Component::spawnChild` 다.
          */
         void recordSpawnedChildKey( GameObject& derived, const Component& spawner, SpawnedChildKey key );
+        /** @brief 씬 전환을 넘는 오브젝트 @p object 의 컴포넌트가 시작했음을 건 곳(`setPersistentStartHandler`)에 알립니다. 컴포넌트마다 불릴 수 있어 받는 쪽이 겹침을 거릅니다. */
+        void notifyPersistentStarted( GameObject& object );
 
     public:
         REFLECT_BODY( DevReflect );
@@ -271,6 +273,9 @@ namespace sw
          * @details 보통은 직접 부르지 않고 `SceneSubsystem::setScenePlaying` · 활성 씬 교체가 부릅니다. 두 번 불러도 컴포넌트마다 한 번입니다.
          */
         void beginPlay();
+
+        /** @brief 씬 전환을 넘는 오브젝트(`GameObject::isPersistentAcrossScenes`)가 플레이를 시작할 때 받을 곳을 겁니다. 씬을 받아들이는 `SceneSubsystem` 이 겁니다. 없으면 알리지 않습니다. */
+        void setPersistentStartHandler( const Delegate<void( GameObject* )>& handler );
 
         /** @brief 플레이를 끝냅니다 — 시작했던 컴포넌트마다 onEndPlay 를 한 번 부르고, 시작을 기다리던 줄을 비웁니다. */
         void endPlay();

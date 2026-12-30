@@ -417,6 +417,7 @@ namespace sw
         vector<uint64> _listDestroyedObjectID;
         /** @brief 남긴 컴포넌트 참조의 키 해시 → 키 글입니다(`rememberComponentKey`). */
         unordered_map<uint64, string> _mapComponentKey;
+        Delegate<void( GameObject* )> _onPersistentStarted; ///< `setPersistentStartHandler`
 
         State( GameObjectManager& manager, const SceneEngineSubsystems& services )
             : _manager{ manager }
@@ -453,6 +454,7 @@ namespace sw
             , _frameSystems{}
             , _listDestroyedObjectID{}
             , _mapComponentKey{}
+            , _onPersistentStarted{}
         {
         }
 
@@ -1095,6 +1097,17 @@ namespace sw
                 pTarget->endPlay();
         }
         state._listPlayIteration.clear();
+    }
+
+    void GameObjectManager::setPersistentStartHandler( const Delegate<void( GameObject* )>& handler )
+    {
+        _pState->_onPersistentStarted = handler;
+    }
+
+    void GameObjectManager::notifyPersistentStarted( GameObject& object )
+    {
+        if ( _pState->_onPersistentStarted.isBound() )
+            _pState->_onPersistentStarted( &object );
     }
 
     bool GameObjectManager::hasBegunPlay() const

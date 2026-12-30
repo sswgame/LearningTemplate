@@ -114,6 +114,7 @@ namespace sw
         , _bBeingDestroyed{ SW_FALSE }
         , _bTransient{ SW_FALSE }
         , _bAlwaysLoaded{ SW_FALSE }
+        , _bPersistAcrossScenes{ SW_FALSE }
         , _handleGeneration{ 0 }
     {
     }
