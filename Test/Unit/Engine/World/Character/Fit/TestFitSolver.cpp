@@ -6,27 +6,31 @@
 #include "Engine/World/Character/Fit/FitTables.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFitSolver )
 
 using namespace sw;
 
-namespace
-{
-    /** @struct FitSolverTestAccess @brief `FitSolver` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FitSolverTestAccess
-    {
-        static constexpr const utf8* kOperatorRegistryField = "_operatorRegistry";
-
-        static FitOperatorRegistry& getOperatorRegistry( FitSolver& self ) { return test::ReflectedFieldRead::edit<FitOperatorRegistry>( self, kOperatorRegistryField ); }
-    };
-} // namespace
-
 // 피팅 풀이(FitSolver)의 삼각형 자르기 — 바깥 겹의 숨김 영역이 안쪽 몸을 지우고, 남는 쪽과의 경계 한 겹은 남긴다. 디바이스 없음(nogpu).
 
 namespace
 {
+    /** @brief 게임이 더한 연산입니다. 걸리면 보고에 문장 하나를 남깁니다. */
+    class FitSolverTestCustomOperator final : public IFitOperator
+    {
+    public:
+        static constexpr const utf8* kMessageID = "Test.FitCustomOperator";
+
+        const hashed_string& getName() const override
+        {
+            static const hashed_string s_name( "Custom" );
+            return s_name;
+        }
+        FitPhase getPhase() const override { return FitPhase::Validate; }
+        bool     canAcceptArgument( const hashed_string& ) const override { return false; }
+        void     execute( FitSolveState& state, const PairContext& ) const override { state._pReport->addMessage( kMessageID, "custom operator ran" ); }
+    };
+
     struct FitSolverTestInternal
     {
         /** @brief x 로 늘어선 사각형 넷(정점 열 x = 0..4, 삼각형 여덟). 열 0..2 는 칠한 그룹 "torso", 열 3..4 는 "head" 다. */
@@ -72,7 +76,6 @@ namespace
 SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
 {
     using Internal = FitSolverTestInternal;
-    FitSolver solver;
     FitTables tables;
     SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables>
         <Layer name="Body" order="0"/><Layer name="Shirt" order="10"/>
@@ -80,7 +83,7 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
         <Profile name="Skin" rigidity="0" coverageDistance="0.02"/>
         <Profile name="Cloth" rigidity="0" shrinkStrength="1" pushDistance="0.004" falloffWidth="0.05" coverageDistance="0.02"/>
         <Interaction inner="Skin" outer="Cloth" operator="Cut"/></FitTables>)",
-                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
+                                                  "test" ) );
     FitPartDef bodyFit;
     FitPartDef shirtFit;
     SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
@@ -89,12 +92,12 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
     const AppearanceGeometry body  = Internal::makeBodyStrip();
     const AppearanceGeometry shirt = Internal::makeFarShirt();
     const CharacterBoneArray bones;
-    FitSolver::Input         input;
-    input._pBindBones = &bones;
-    input._listPart.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
-    input._listPart.push_back( FitPartInput{ hashed_string( "Shirt" ), &shirt, &shirtFit } );
+    FitSolver                solver;
+    solver._pBindBones = &bones;
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Shirt" ), &shirt, &shirtFit } );
     FitResult result;
-    SW_REQUIRE_TRUE( solver.solve( tables, input, result ) );
+    SW_REQUIRE_TRUE( solver.solve( tables, result ) );
 
     // 사각형 0(열 0..1)은 지운다. 사각형 1(열 1..2)도 숨김 영역이지만 남는 사각형 2 와 열 2 를 나눠 경계로 남는다. 사각형 2 · 3 은 머리가 섞여 숨기지 않는다.
     const FitPartResult& bodyResult = result._listPart[0];
@@ -114,11 +117,10 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
  */
 SW_TEST_CASE( FitSolverTest, InteractionArgumentsAreReadFromText )
 {
-    FitSolver solver;
     FitTables tables;
     SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
         <Interaction inner="Rigid" outer="Rigid" operator="Report"><Argument name="tolerance" value="0.25"/></Interaction></FitTables>)",
-                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
+                                                  "test" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), tables.getInteractions().size() );
     const optional<float32> tolerance = tables.getInteractions()[0].findArgument( hashed_string( "tolerance" ) );
     SW_REQUIRE_TRUE( tolerance.has_value() );
@@ -127,12 +129,46 @@ SW_TEST_CASE( FitSolverTest, InteractionArgumentsAreReadFromText )
     SW_EXPECT_LOG( "Character.FitArgumentUnknown" ); // 연산자가 모르는 인자다
     SW_EXPECT_FALSE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
         <Interaction inner="Rigid" outer="Rigid" operator="Report"><Argument name="tolerence" value="0.25"/></Interaction></FitTables>)",
-                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
+                                                  "test" ) );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_FALSE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
         <Interaction inner="Rigid" outer="Rigid" operator="Report"><Argument name="tolerance" value="much"/></Interaction></FitTables>)",
-                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
+                                                  "test" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), tables.getInteractions().size() );
+}
+
+/**
+ * @brief [FitSolverTest] 게임이 올린 연산은 표가 이름으로 고르고 풀이가 걸며, 구독이 풀린 뒤에는 읽기와 풀이가 모르는 연산으로 거절하는지 검증
+ */
+SW_TEST_CASE( FitSolverTest, SubscribedOperatorRunsFromTables )
+{
+    static constexpr const utf8* kTablesText = R"(<FitTables><Layer name="Body" order="0"/><Layer name="Shirt" order="10"/>
+        <Profile name="Skin"/><Profile name="Cloth"/><Interaction inner="Skin" outer="Cloth" operator="Custom"/></FitTables>)";
+    const FitSolverTestCustomOperator customOperator;
+    Subscription                     subscription = IFitOperator::subscribe( &customOperator );
+    FitTables                        tables;
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( kTablesText, "test" ) );
+    FitPartDef bodyFit;
+    FitPartDef shirtFit;
+    SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
+    SW_REQUIRE_TRUE( shirtFit.loadFromDetachedText( R"(<PartFit layer="Shirt" profile="Cloth"/>)", "shirt" ) );
+
+    const AppearanceGeometry body  = FitSolverTestInternal::makeBodyStrip();
+    const AppearanceGeometry shirt = FitSolverTestInternal::makeFarShirt();
+    FitSolver                solver;
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Shirt" ), &shirt, &shirtFit } );
+    FitResult result;
+    SW_REQUIRE_TRUE( solver.solve( tables, result ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._report._listMessageID.size() );
+    SW_EXPECT_TRUE( string_view( result._report._listMessageID[0] ) == string_view( FitSolverTestCustomOperator::kMessageID ) );
+
+    subscription.reset();
+    SW_EXPECT_FALSE( solver.solve( tables, result ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._report._listMessageID.size() );
+    SW_EXPECT_TRUE( string_view( result._report._listMessageID[0] ) == string_view( "Character.FitSolveOperatorUnknown" ) );
+    SW_EXPECT_LOG( "Character.FitOperatorUnknown" );
+    SW_EXPECT_FALSE( tables.loadFromDetachedText( kTablesText, "test" ) );
 }
 
 SW_TEST_FILE_END()

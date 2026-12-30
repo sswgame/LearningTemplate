@@ -77,7 +77,7 @@ namespace sw
                 }
             }
 
-            static float32 findMorphWeight( const FitSolver::Input& input, const hashed_string& morph )
+            static float32 findMorphWeight( const FitSolver& input, const hashed_string& morph )
             {
                 if ( morph.empty() )
                     return 1.0f;
@@ -136,7 +136,7 @@ namespace sw
             }
 
             /** @brief 손 보정 조각을 체형 모프 가중치만큼 적용합니다. */
-            static void applyCorrectives( const FitSolver::Input& input, FitSolveState& state )
+            static void applyCorrectives( const FitSolver& input, FitSolveState& state )
             {
                 for ( FitSolveState::PartState& part : state._listPart )
                 {
@@ -189,6 +189,109 @@ namespace sw
                             }
                             if ( bAllHidden )
                                 innerPart._listHidden[triangle] = SW_TRUE;
+                        }
+                    }
+                }
+            }
+
+            /** @brief 부품마다 풀이 상태를 채우고 겹마다 표면 BVH 를 짓습니다. 입력이 틀리면 보고에 문장을 남기고 false 입니다. */
+            [[nodiscard]] static bool prepareState( const FitTables& tables, const FitSolver& input, FitSolveState& outState, FitReport& outReport )
+            {
+                bool bValid = true;
+                outState._listPart.resize( input._listPart.size() );
+                vector<hashed_string> listLayerName;
+                for ( uint32 partIndex = 0; partIndex < input._listPart.size(); ++partIndex )
+                {
+                    const FitPartInput&       partInput = input._listPart[partIndex];
+                    FitSolveState::PartState& part      = outState._listPart[partIndex];
+                    part._pInput                        = &partInput;
+                    const bool bInvalidPartInput        = partInput._pGeometry == nullptr || partInput._pFitData == nullptr || partInput._pGeometry->isValid() == false;
+                    if ( bInvalidPartInput )
+                    {
+                        StringBuilder<constant::buffer::kMax256> builder;
+                        builder.appendFormat( "part '%#' has no valid geometry or fit data", partInput._name.c_str() );
+                        outReport.addMessage( "Character.FitPartInvalid", builder.toString() );
+                        bValid = false;
+                        continue;
+                    }
+                    const FitLayerDef* pLayer = tables.findLayer( partInput._pFitData->getLayer() );
+                    part._pProfile            = tables.findProfile( partInput._pFitData->getProfile() );
+                    if ( pLayer == nullptr || part._pProfile == nullptr )
+                    {
+                        StringBuilder<constant::buffer::kMax256> builder;
+                        builder.appendFormat( "part '%#' names a layer or profile the fit tables do not have", partInput._name.c_str() );
+                        outReport.addMessage( "Character.FitPartProfileUnknown", builder.toString() );
+                        bValid = false;
+                        continue;
+                    }
+                    part._layerOrder                 = pLayer->_order;
+                    const optional<uint32> layerSlot = VectorUtil::findIndex<uint32>( listLayerName, pLayer->_name );
+                    part._layerIndex                 = layerSlot.value_or( static_cast<uint32>( listLayerName.size() ) );
+                    if ( layerSlot.has_value() == false )
+                        listLayerName.push_back( pLayer->_name );
+
+                    const AppearanceGeometry& geometry = *partInput._pGeometry;
+                    part._listBindPosition             = geometry._listPosition;
+                    part._listPosition                 = geometry._listPosition;
+                    if ( geometry._listNormal.size() == geometry._listPosition.size() )
+                        part._listNormal = geometry._listNormal;
+                    else
+                        CharacterGeometryUtil::computeVertexNormals( geometry._listPosition, geometry._listIndex, part._listNormal );
+                    part._listDisplacement.assign( geometry.getVertexCount(), float3::Zero );
+                    part._listDisplacementCount.assign( geometry.getVertexCount(), 0 );
+                    part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
+                    part._listHidden.assign( geometry.getTriangleCount(), SW_FALSE );
+                    if ( input._pBindBones == nullptr )
+                        part._listVertexRegion.assign( geometry.getVertexCount(), AppearanceGeometry::kNoGroup );
+                    SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
+                    computeFalloffAxes( geometry, input._pBindBones, part._listFalloffAxis );
+                }
+                if ( bValid == false )
+                    return false;
+                if ( input._pBindBones != nullptr )
+                {
+                    // 부품마다 입력 · 결과 칸이 따로라 나눠 돌린다(표 · 바인드 본은 읽기만 한다).
+                    SW_PROFILE_SCOPE( "Fit.prepare.regions" );
+                    EngineThreadAccess::parallelFor( span<FitSolveState::PartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitSolveState::PartState& part )
+                    { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._listVertexRegion ); } );
+                }
+
+                outState._listLayerSurface.clear();
+                outState._listLayerSurface.resize( listLayerName.size() );
+                for ( uint32 partIndex = 0; partIndex < outState._listPart.size(); ++partIndex )
+                {
+                    FitSolveState::PartState& part = outState._listPart[partIndex];
+                    part._surfaceIndex             = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
+                                                                                                              part._pInput->_pGeometry->_listIndex );
+                }
+                SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
+                EngineThreadAccess::parallelFor( span<SurfaceBVH>( outState._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
+                { surface.build(); } );
+                return true;
+            }
+
+            /** @brief 안쪽 · 바깥 쌍마다 상호작용 테이블의 연산 가운데 단계가 @p phase 인 것을 겁니다. */
+            static void runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state )
+            {
+                vector<const FitInteractionDef*> listInteraction;
+                const uint32                     partCount = static_cast<uint32>( state._listPart.size() );
+                for ( uint32 inner = 0; inner < partCount; ++inner )
+                {
+                    for ( uint32 outer = 0; outer < partCount; ++outer )
+                    {
+                        if ( isInnerOuterPair( state, inner, outer ) == false )
+                            continue;
+                        tables.collectInteractions( state._listPart[inner]._pProfile->_name, state._listPart[outer]._pProfile->_name, listInteraction );
+                        for ( const FitInteractionDef* pInteraction : listInteraction )
+                        {
+                            const IFitOperator* pOperator = IFitOperator::find( pInteraction->_operator );
+                            if ( pOperator == nullptr || pOperator->getPhase() != phase )
+                                continue;
+                            IFitOperator::PairContext pair;
+                            pair._pInteraction = pInteraction;
+                            pair._innerPart    = inner;
+                            pair._outerPart    = outer;
+                            pOperator->execute( state, pair );
                         }
                     }
                 }
@@ -287,121 +390,14 @@ namespace sw
         ++partState._listDisplacementCount[vertex];
     }
 
-    FitSolver::FitSolver()
-        : _operatorRegistry{}
-    {
-        _operatorRegistry.registerDefaultOperators();
-    }
-
-    bool FitSolver::prepareState( const FitTables& tables, const Input& input, FitSolveState& outState, FitReport& outReport ) const
-    {
-        bool bValid = true;
-        outState._listPart.resize( input._listPart.size() );
-        vector<hashed_string> listLayerName;
-        for ( uint32 partIndex = 0; partIndex < input._listPart.size(); ++partIndex )
-        {
-            const FitPartInput&       partInput = input._listPart[partIndex];
-            FitSolveState::PartState& part      = outState._listPart[partIndex];
-            part._pInput                        = &partInput;
-            const bool bInvalidPartInput        = partInput._pGeometry == nullptr || partInput._pFitData == nullptr || partInput._pGeometry->isValid() == false;
-            if ( bInvalidPartInput )
-            {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "part '%#' has no valid geometry or fit data", partInput._name.c_str() );
-                outReport.addMessage( "Character.FitPartInvalid", builder.toString() );
-                bValid = false;
-                continue;
-            }
-            const FitLayerDef* pLayer = tables.findLayer( partInput._pFitData->getLayer() );
-            part._pProfile            = tables.findProfile( partInput._pFitData->getProfile() );
-            if ( pLayer == nullptr || part._pProfile == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "part '%#' names a layer or profile the fit tables do not have", partInput._name.c_str() );
-                outReport.addMessage( "Character.FitPartProfileUnknown", builder.toString() );
-                bValid = false;
-                continue;
-            }
-            part._layerOrder                 = pLayer->_order;
-            const optional<uint32> layerSlot = VectorUtil::findIndex<uint32>( listLayerName, pLayer->_name );
-            part._layerIndex                 = layerSlot.value_or( static_cast<uint32>( listLayerName.size() ) );
-            if ( layerSlot.has_value() == false )
-                listLayerName.push_back( pLayer->_name );
-
-            const AppearanceGeometry& geometry = *partInput._pGeometry;
-            part._listBindPosition             = geometry._listPosition;
-            part._listPosition                 = geometry._listPosition;
-            if ( geometry._listNormal.size() == geometry._listPosition.size() )
-                part._listNormal = geometry._listNormal;
-            else
-                CharacterGeometryUtil::computeVertexNormals( geometry._listPosition, geometry._listIndex, part._listNormal );
-            part._listDisplacement.assign( geometry.getVertexCount(), float3::Zero );
-            part._listDisplacementCount.assign( geometry.getVertexCount(), 0 );
-            part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
-            part._listHidden.assign( geometry.getTriangleCount(), SW_FALSE );
-            if ( input._pBindBones == nullptr )
-                part._listVertexRegion.assign( geometry.getVertexCount(), AppearanceGeometry::kNoGroup );
-            SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
-            FitSolverInternal::computeFalloffAxes( geometry, input._pBindBones, part._listFalloffAxis );
-        }
-        if ( bValid == false )
-            return false;
-        if ( input._pBindBones != nullptr )
-        {
-            // 부품마다 입력 · 결과 칸이 따로라 나눠 돌린다(표 · 바인드 본은 읽기만 한다).
-            SW_PROFILE_SCOPE( "Fit.prepare.regions" );
-            EngineThreadAccess::parallelFor( span<FitSolveState::PartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitSolveState::PartState& part )
-            { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._listVertexRegion ); } );
-        }
-
-        outState._listLayerSurface.clear();
-        outState._listLayerSurface.resize( listLayerName.size() );
-        for ( uint32 partIndex = 0; partIndex < outState._listPart.size(); ++partIndex )
-        {
-            FitSolveState::PartState& part = outState._listPart[partIndex];
-            part._surfaceIndex             = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
-                                                                                                      part._pInput->_pGeometry->_listIndex );
-        }
-        SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
-        EngineThreadAccess::parallelFor( span<SurfaceBVH>( outState._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
-        { surface.build(); } );
-        return true;
-    }
-
-    void FitSolver::runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state ) const
-    {
-        vector<const FitInteractionDef*> listInteraction;
-        const uint32                     partCount = static_cast<uint32>( state._listPart.size() );
-        for ( uint32 inner = 0; inner < partCount; ++inner )
-        {
-            for ( uint32 outer = 0; outer < partCount; ++outer )
-            {
-                if ( FitSolverInternal::isInnerOuterPair( state, inner, outer ) == false )
-                    continue;
-                tables.collectInteractions( state._listPart[inner]._pProfile->_name, state._listPart[outer]._pProfile->_name, listInteraction );
-                for ( const FitInteractionDef* pInteraction : listInteraction )
-                {
-                    const IFitOperator* pOperator = _operatorRegistry.findOperator( pInteraction->_operator );
-                    if ( pOperator == nullptr || pOperator->getPhase() != phase )
-                        continue;
-                    IFitOperator::PairContext pair;
-                    pair._pInteraction = pInteraction;
-                    pair._innerPart    = inner;
-                    pair._outerPart    = outer;
-                    pOperator->execute( state, pair );
-                }
-            }
-        }
-    }
-
     // 변형 → 보정 → 덮임 → 검증 → 결과의 순서가 곧 의미인 단계 본문이다. 단계마다 하는 일은 FitSolverInternal 의 함수로 뺐다.
-    bool FitSolver::solve( const FitTables& tables, const Input& input, FitResult& outResult ) const
+    bool FitSolver::solve( const FitTables& tables, FitResult& outResult ) const
     {
         outResult._listPart.clear();
         outResult._report = FitReport{};
         for ( const FitInteractionDef& interaction : tables.getInteractions() )
         {
-            if ( _operatorRegistry.findOperator( interaction._operator ) == nullptr )
+            if ( IFitOperator::find( interaction._operator ) == nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "fit tables name unknown operator '%#'", interaction._operator.c_str() );
@@ -412,10 +408,10 @@ namespace sw
         FitSolveState state;
         state._pReport    = &outResult._report;
         state._pTables    = &tables;
-        state._pBindBones = input._pBindBones;
+        state._pBindBones = _pBindBones;
         {
             SW_PROFILE_SCOPE( "Fit.prepare" );
-            if ( prepareState( tables, input, state, outResult._report ) == false )
+            if ( FitSolverInternal::prepareState( tables, *this, state, outResult._report ) == false )
                 return false;
         }
 
@@ -425,7 +421,7 @@ namespace sw
             FitSolverInternal::clearDisplacements( state );
             {
                 SW_PROFILE_SCOPE( "Fit.deform" );
-                runPhase( FitPhase::Deform, tables, state );
+                FitSolverInternal::runPhase( FitPhase::Deform, tables, state );
             }
             if ( FitSolverInternal::applyDisplacements( state ) == false )
                 break;
@@ -434,19 +430,19 @@ namespace sw
         }
 
         // 2) 손 보정 조각: 체형 모프 가중치만큼 적용한다.
-        FitSolverInternal::applyCorrectives( input, state );
+        FitSolverInternal::applyCorrectives( *this, state );
         FitSolverInternal::rebuildMovedSurfaces( state );
 
         // 3) 덮임: 변형 뒤의 위치로 판정한다. 숨김 영역은 바깥 부품이 안쪽 부품에 적는다.
         {
             SW_PROFILE_SCOPE( "Fit.coverage" );
-            runPhase( FitPhase::Coverage, tables, state );
+            FitSolverInternal::runPhase( FitPhase::Coverage, tables, state );
             FitSolverInternal::markHiddenTriangles( tables, state );
         }
 
         // 4) 검증: 고치지 않고 보고만 한다.
         SW_PROFILE_SCOPE( "Fit.validate" );
-        runPhase( FitPhase::Validate, tables, state );
+        FitSolverInternal::runPhase( FitPhase::Validate, tables, state );
 
         // 5) 결과
         const uint32 partCount = static_cast<uint32>( state._listPart.size() );

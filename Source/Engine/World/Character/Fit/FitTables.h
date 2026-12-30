@@ -2,7 +2,7 @@
  * @file FitTables.h
  * @brief 장비 피팅의 데이터 테이블입니다(`*.fit.xml`). 겹 테이블, 몸 영역 테이블, 피팅 프로필, 상호작용 테이블을 담습니다. 사람이 고치는 데이터이며 코드에 이름을 박지 않습니다.
  * @details 겹, 영역, 조합을 하나 추가하는 일이 테이블 항목 하나다. 상호작용 테이블은 (안쪽 프로필 × 바깥 프로필)에서 연산 이름과 인자로 가는 매핑이고,
- *          연산은 코드의 이름 붙은 레지스트리(`FitOperatorRegistry`)에서 이름으로 고른다. 모르는 연산, 인자, 프로필은 로드 오류다.
+ *          연산은 `IFitOperator::find` 가 이름으로 고른다. 모르는 연산, 인자, 프로필은 로드 오류다.
  *
  *          XML 예(엔진 기본: `engine/characters/default.fit.xml`):
  *          @code
@@ -38,7 +38,6 @@ namespace sw
     struct CharacterBoneArray;
 
     class CharacterDataReader;
-    class FitOperatorRegistry;
     class XMLNode;
 
     /** @brief 겹 하나입니다. 순서가 작을수록 안쪽입니다(몸 < 셔츠 < 재킷 < 팔찌). */
@@ -135,10 +134,10 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `CharacterDataRegistration.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDesc kAssetType{ "FitTables", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 연산 이름과 인자는 @p operators 에 대조합니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators );
+        /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 연산 이름과 인자는 올라 있는 연산(`IFitOperator::find`)에 대조합니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 에셋 파일에서 읽습니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const FitOperatorRegistry& operators );
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
         /** @brief 이름의 겹입니다. 없으면 nullptr 입니다. */
         const FitLayerDef* findLayer( const hashed_string& name ) const;
@@ -161,7 +160,7 @@ namespace sw
         void assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outListVertexRegion ) const;
 
     private:
-        void readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader );
+        void readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
         vector<FitLayerDef>       _listLayer;
@@ -171,8 +170,8 @@ namespace sw
     };
 
     /**
-     * @brief 피팅 표(`*.fit.xml`)를 엔진 기본 연산 레지스트리로 읽어 나눠 줍니다("FitTables"). 다시 읽으면 새 판을 넣고(`SharedAssetRef` 로 쥔 쪽이 새 판을 본다), 외형 컴포넌트는 다시 읽은 횟수가 바뀌면 다시 조립합니다.
-     * @details 사용자 연산을 등록한 풀이기의 표는 이 캐시가 아니라 그 풀이기의 레지스트리로 직접 읽는다(캐시는 경로만으로 나눠 주므로 레지스트리를 고를 수 없다).
+     * @brief 피팅 표(`*.fit.xml`)를 읽어 나눠 줍니다("FitTables"). 다시 읽으면 새 판을 넣고(`SharedAssetRef` 로 쥔 쪽이 새 판을 본다), 외형 컴포넌트는 다시 읽은 횟수가 바뀌면 다시 조립합니다.
+     * @details 게임이 더한 연산을 쓰는 표는 그 연산을 올린 뒤에 읽는다(읽을 때 없던 연산은 로드 오류다).
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, FitTables );
 } // namespace sw

@@ -7,8 +7,6 @@
 #include "Engine/World/Character/Fit/IFitOperator.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
@@ -32,24 +30,11 @@ SW_TEST_FILE_BEGIN( TestFitOperator )
 
 using namespace sw;
 
-namespace
-{
-    /** @struct FitOperatorRegistryTestAccess @brief `FitOperatorRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FitOperatorRegistryTestAccess
-    {
-        static constexpr const utf8* kRegistryField = "_registry";
-        static constexpr const utf8* kRegisterOperator = "registerOperator";
-
-        static uint32 getOperatorCount( const FitOperatorRegistry& self ) { return test::ReflectedFieldRead::readReference<RegistrationList<IFitOperator>>( self, kRegistryField ).getCount(); }
-        static bool   registerOperator( FitOperatorRegistry& self, unique_ptr<IFitOperator> fitOperator ) { return test::ReflectedMethod<bool( unique_ptr<IFitOperator> )>::call( self, kRegisterOperator, std::move( fitOperator ) ); }
-    };
-} // namespace
-
 // 피팅 연산(FitOperator) — 조임 · 밀어내기 · 잘라 내기 · 보고를 풀이 상태에 직접 걸어 변위와 표시를 본다. 디바이스 없음(nogpu).
 
 namespace
 {
-    /** @brief 이름과 단계만 정하는 연산입니다(레지스트리 규칙을 볼 때 씁니다). */
+    /** @brief 이름과 단계만 정하는 연산입니다(등록 규칙을 볼 때 씁니다). */
     class FitOperatorTestCustomOperator final : public IFitOperator
     {
     public:
@@ -82,7 +67,6 @@ namespace
         FitReport           _report{};
         FitSolveState       _state{};
         IFitOperator::PairContext _pair{};
-        FitOperatorRegistry _registry{};
 
         void populate()
         {
@@ -96,7 +80,6 @@ namespace
             _pair._pInteraction = &_interaction;
             _pair._innerPart    = 0;
             _pair._outerPart    = 1;
-            _registry.registerDefaultOperators();
         }
 
         void addArgument( const utf8* pName, float32 value )
@@ -109,7 +92,7 @@ namespace
 
         void run( const utf8* pOperatorName )
         {
-            const IFitOperator* pOperator = _registry.findOperator( hashed_string( pOperatorName ) );
+            const IFitOperator* pOperator = IFitOperator::find( hashed_string( pOperatorName ) );
             SW_REQUIRE_NOT_NULL( pOperator );
             pOperator->execute( _state, _pair );
         }
@@ -203,20 +186,15 @@ namespace
  */
 SW_TEST_CASE( FitOperatorTest, DefaultOperatorsDeclarePhaseAndArguments )
 {
-    FitOperatorRegistry registry;
-    SW_EXPECT_EQUAL( 0u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
-    registry.registerDefaultOperators();
-    SW_EXPECT_EQUAL( 4u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
-
-    const IFitOperator* pShrink = registry.findOperator( hashed_string( "Shrink" ) );
-    const IFitOperator* pPush   = registry.findOperator( hashed_string( "Push" ) );
-    const IFitOperator* pCut    = registry.findOperator( hashed_string( "Cut" ) );
-    const IFitOperator* pReport = registry.findOperator( hashed_string( "Report" ) );
+    const IFitOperator* pShrink = IFitOperator::find( hashed_string( "Shrink" ) );
+    const IFitOperator* pPush   = IFitOperator::find( hashed_string( "Push" ) );
+    const IFitOperator* pCut    = IFitOperator::find( hashed_string( "Cut" ) );
+    const IFitOperator* pReport = IFitOperator::find( hashed_string( "Report" ) );
     SW_REQUIRE_NOT_NULL( pShrink );
     SW_REQUIRE_NOT_NULL( pPush );
     SW_REQUIRE_NOT_NULL( pCut );
     SW_REQUIRE_NOT_NULL( pReport );
-    SW_EXPECT_NULL( registry.findOperator( hashed_string( "Missing" ) ) );
+    SW_EXPECT_NULL( IFitOperator::find( hashed_string( "Missing" ) ) );
 
     SW_EXPECT_TRUE( pShrink->getPhase() == FitPhase::Deform );
     SW_EXPECT_TRUE( pPush->getPhase() == FitPhase::Deform );
@@ -242,26 +220,29 @@ SW_TEST_CASE( FitOperatorTest, DefaultOperatorsDeclarePhaseAndArguments )
 }
 
 /**
- * @brief [FitOperatorTest] 같은 이름은 먼저 것을 두고 거절하고, 빈 이름 · 널도 올리지 않는다
+ * @brief [FitOperatorTest] 같은 이름은 먼저 것을 두고 거절하고, 빈 이름 · 널도 올리지 않으며, 올린 연산은 구독이 풀리면 빠진다
  */
-SW_TEST_CASE( FitOperatorTest, RegistryRejectsDuplicateEmptyAndNull )
+SW_TEST_CASE( FitOperatorTest, SubscribeRejectsDuplicateEmptyAndNull )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_LOG( "Registration.EmptyName" );
-    FitOperatorRegistry registry;
-    registry.registerDefaultOperators();
+    SW_EXPECT_LOG( "Registration.NullItem" );
+    const FitOperatorTestCustomOperator duplicate{ hashed_string( "shrink" ) }; // 이름은 대소문자를 가리지 않는다
+    const FitOperatorTestCustomOperator unnamed{ hashed_string{} };
+    const FitOperatorTestCustomOperator custom{ hashed_string( "Custom" ) };
 
-    SW_EXPECT_FALSE( FitOperatorRegistryTestAccess::registerOperator( registry, make_unique<FitOperatorTestCustomOperator>( hashed_string( "Shrink" ) ) ) );
-    SW_EXPECT_EQUAL( 4u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
-    SW_EXPECT_TRUE( registry.findOperator( hashed_string( "Shrink" ) )->getPhase() == FitPhase::Deform ); // 사용자 연산은 Validate 다
+    SW_EXPECT_FALSE( IFitOperator::subscribe( &duplicate ).isActive() );
+    SW_REQUIRE_NOT_NULL( IFitOperator::find( hashed_string( "Shrink" ) ) );
+    SW_EXPECT_TRUE( IFitOperator::find( hashed_string( "Shrink" ) )->getPhase() == FitPhase::Deform ); // 거절된 연산은 Validate 다
+    SW_EXPECT_FALSE( IFitOperator::subscribe( &unnamed ).isActive() );
+    SW_EXPECT_FALSE( IFitOperator::subscribe( nullptr ).isActive() );
 
-    SW_EXPECT_FALSE( FitOperatorRegistryTestAccess::registerOperator( registry, make_unique<FitOperatorTestCustomOperator>( hashed_string{} ) ) );
-    SW_EXPECT_FALSE( FitOperatorRegistryTestAccess::registerOperator( registry, unique_ptr<IFitOperator>{} ) );
-    SW_EXPECT_EQUAL( 4u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
-
-    SW_EXPECT_TRUE( FitOperatorRegistryTestAccess::registerOperator( registry, make_unique<FitOperatorTestCustomOperator>( hashed_string( "Custom" ) ) ) );
-    SW_EXPECT_EQUAL( 5u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
-    SW_EXPECT_NOT_NULL( registry.findOperator( hashed_string( "Custom" ) ) );
+    {
+        const Subscription subscription = IFitOperator::subscribe( &custom );
+        SW_EXPECT_TRUE( subscription.isActive() );
+        SW_EXPECT_TRUE( IFitOperator::find( hashed_string( "Custom" ) ) == &custom );
+    }
+    SW_EXPECT_NULL( IFitOperator::find( hashed_string( "Custom" ) ) );
 }
 
 /**

@@ -1,19 +1,17 @@
 /**
  * @file IFitOperator.h
- * @brief 피팅 연산의 계약(`IFitOperator`)과 이름 붙은 레지스트리(`FitOperatorRegistry`)입니다. 상호작용 테이블이 연산을 이름으로 고릅니다.
+ * @brief 피팅 연산의 계약(`IFitOperator`)입니다. 상호작용 테이블이 연산을 이름으로 고릅니다(`IFitOperator::find`).
  * @details 연산은 단계 하나에 속한다. 변형(`Deform`)은 조임과 밀어내기이며 야코비 반복 안에서 정점 변위를 더한다. 덮임(`Coverage`)은 잘라 내기이며 덮인
- *          삼각형을 표시한다. 검증(`Validate`)은 보고한다. 새 효과는 연산 하나를 등록하면 테이블에서 쓸 수 있다. 기본 연산 넷(`Shrink`, `Push`, `Cut`, `Report`)은
- *          `registerDefaultOperators` 가 등록한다.
+ *          삼각형을 표시한다. 검증(`Validate`)은 보고한다. 새 효과는 연산 하나를 올리면(`IFitOperator::subscribe`) 모든 테이블에서 쓸 수 있다.
+ *          기본 연산 넷(`Shrink`, `Push`, `Cut`, `Report`)은 `IFitOperator.cpp` 가 정적 등록자로 올린다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -30,9 +28,12 @@ namespace sw
     };
 
     /** @brief 피팅 연산 하나입니다. 상태가 없어야 합니다(같은 인스턴스를 여러 짝에 부릅니다). */
-    class IFitOperator
+    class SW_API IFitOperator
     {
     public:
+        /** @brief 정적 객체로 둔 연산을 올립니다. 모듈의 등록자는 모듈이 내려갈 때 뗍니다. */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, const IFitOperator*, &IFitOperator::subscribe );
+
         /** @brief 연산 한 번이 받는 쌍입니다. 안쪽 부품과 바깥 부품(입력 순서 번호), 그리고 그 항목을 담습니다. */
         struct PairContext
         {
@@ -54,31 +55,13 @@ namespace sw
         virtual bool canAcceptArgument( const hashed_string& name ) const = 0;
         /** @brief 짝 하나에 연산을 겁니다. */
         virtual void execute( FitSolveState& state, const PairContext& pair ) const = 0;
-    };
 
-    /** @brief 이름 → 연산 레지스트리입니다. */
-    REFLECT( DevReflect )
-    class SW_API FitOperatorRegistry
-    {
-    public:
-        REFLECT_BODY( DevReflect );
-        FitOperatorRegistry();
-        ~FitOperatorRegistry();
-        FitOperatorRegistry( const FitOperatorRegistry& )            = delete;
-        FitOperatorRegistry& operator=( const FitOperatorRegistry& ) = delete;
-
-        /** @brief 이름의 연산입니다. 없으면 nullptr 입니다. */
-        const IFitOperator* findOperator( const hashed_string& name ) const;
-        /** @brief 기본 연산 넷(`Shrink`, `Push`, `Cut`, `Report`)을 등록합니다. */
-        void registerDefaultOperators();
-
-    private:
-        /** @brief 연산을 올립니다. 같은 이름이 이미 있으면 올리지 않고 false 입니다. */
-        [[nodiscard]] FUNCTION( TestCallable )
-        bool registerOperator( unique_ptr<IFitOperator> fitOperator );
-
-    private:
-        PROPERTY( NoSave )
-        RegistrationList<IFitOperator> _registry; ///< 연산 이름 → 연산(목록이 소유, 대소문자 무시)
+        /** @brief 이름의 연산입니다(대소문자 무시). 없으면 nullptr 입니다. 어느 스레드에서 불러도 됩니다. */
+        [[nodiscard]] static const IFitOperator* find( const hashed_string& name );
+        /**
+         * @brief 연산을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 게임이 연산을 더하는 창구입니다(정적 객체는 `AutoRegister`).
+         * @details 구독이 풀리면 뺀다. null · 빈 이름 · 이미 있는 이름은 오류 로그를 남기고 빈 구독이다(먼저 것을 둔다). 연산의 수명은 올린 쪽이 구독보다 길게 지킨다.
+         */
+        [[nodiscard]] static Subscription subscribe( const IFitOperator* pOperator );
     };
 } // namespace sw

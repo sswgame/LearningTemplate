@@ -35,17 +35,17 @@ namespace sw
         return pArgument->_value;
     }
 
-    bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
+    bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "FitTables", *this, &FitTables::readRoot, operators );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "FitTables", *this, &FitTables::readRoot );
     }
 
-    bool FitTables::loadFromAsset( const AssetID& assetID, const FitOperatorRegistry& operators )
+    bool FitTables::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "FitTables", *this, &FitTables::readRoot, operators );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "FitTables", *this, &FitTables::readRoot );
     }
 
-    void FitTables::readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader )
+    void FitTables::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         // 칸 · 필수 · 범위 · 모르는 이름은 스키마가 본다. 여기서는 줄 사이의 관계(겹친 이름 · 모르는 프로필 · 연산 · 인자)만 본다.
         FitTablesRootParams params = reader.readProperties<FitTablesRootParams>( root )._value;
@@ -85,7 +85,7 @@ namespace sw
                 reader.addError( "Character.FitProfileUnknown", "<Interaction> names unknown inner profile '%#'", interaction._inner.c_str() );
             if ( interaction._outer.empty() == false && findProfile( interaction._outer ) == nullptr )
                 reader.addError( "Character.FitProfileUnknown", "<Interaction> names unknown outer profile '%#'", interaction._outer.c_str() );
-            const IFitOperator* pOperator = interaction._operator.empty() ? nullptr : operators.findOperator( interaction._operator );
+            const IFitOperator* pOperator = interaction._operator.empty() ? nullptr : IFitOperator::find( interaction._operator );
             if ( interaction._operator.empty() == false && pOperator == nullptr )
                 reader.addError( "Character.FitOperatorUnknown", "<Interaction> names unknown operator '%#'", interaction._operator.c_str() );
             if ( pOperator != nullptr )

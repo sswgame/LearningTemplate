@@ -18,8 +18,7 @@ namespace sw
     {
         struct IFitOperatorInternal
         {
-            static constexpr float32 kMinCorrectionSquared = 1.0e-14f;
-
+            static constexpr float32 kMinCorrectionSquared  = 1.0e-14f;
             static constexpr float32 kDefaultMargin         = 0.002f;
             static constexpr float32 kDefaultSearchDistance = 0.05f;
             static constexpr float32 kRayStartOffset        = 1.0e-4f;
@@ -138,6 +137,9 @@ namespace sw
                 },
                     span<float32>( inoutListAmount ) );
             }
+
+            /** @brief 이름 → 연산 목록입니다. 등록(모듈 로더 스레드)과 찾기(표를 읽는 워커)가 겹쳐 잠금을 든 목록이다. */
+            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getOperators, const IFitOperator, "FitOperators", RegistrationOrder::Insertion, TextCase::IgnoreCase )
         };
 
         /** @brief 조임입니다. 단단한 바깥 겹의 안면(또는 손으로 적은 고리) 밖에 있는 부드러운 안쪽 정점을 안으로 당깁니다. 본 축을 따라 감쇠합니다. */
@@ -432,33 +434,21 @@ namespace sw
                 }
             }
         };
+
+        SW_STATIC_REGISTRATION( fitOperator, FitShrinkOperator, IFitOperator::AutoRegister, Shrink, );
+        SW_STATIC_REGISTRATION( fitOperator, FitPushOperator, IFitOperator::AutoRegister, Push, );
+        SW_STATIC_REGISTRATION( fitOperator, FitCutOperator, IFitOperator::AutoRegister, Cut, );
+        SW_STATIC_REGISTRATION( fitOperator, FitReportOperator, IFitOperator::AutoRegister, Report, );
     } // namespace
 
-    FitOperatorRegistry::FitOperatorRegistry()
-        : _registry{ "FitOperatorRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
+    const IFitOperator* IFitOperator::find( const hashed_string& name )
     {
+        return IFitOperatorInternal::getOperators().findByName( name.view() );
     }
 
-    FitOperatorRegistry::~FitOperatorRegistry() = default;
-
-    bool FitOperatorRegistry::registerOperator( unique_ptr<IFitOperator> fitOperator )
+    Subscription IFitOperator::subscribe( const IFitOperator* pOperator )
     {
-        if ( fitOperator == nullptr )
-            return false;
-        const hashed_string name = fitOperator->getName();
-        return _registry.addOwnedLogged( std::move( fitOperator ), "Fit operator", name.view() ) == RegistrationResult::Added;
-    }
-
-    const IFitOperator* FitOperatorRegistry::findOperator( const hashed_string& name ) const
-    {
-        return _registry.findByName( name.view() );
-    }
-
-    void FitOperatorRegistry::registerDefaultOperators()
-    {
-        (void)registerOperator( make_unique<FitShrinkOperator>() ); // 실패(이름 없음 · 중복)는 등록이 오류로 남긴다
-        (void)registerOperator( make_unique<FitPushOperator>() );   // 실패(이름 없음 · 중복)는 등록이 오류로 남긴다
-        (void)registerOperator( make_unique<FitCutOperator>() );    // 실패(이름 없음 · 중복)는 등록이 오류로 남긴다
-        (void)registerOperator( make_unique<FitReportOperator>() ); // 실패(이름 없음 · 중복)는 등록이 오류로 남긴다
+        const string_view name = pOperator != nullptr ? pOperator->getName().view() : string_view{};
+        return IFitOperatorInternal::getOperators().subscribe( pOperator, "Fit operator", name );
     }
 } // namespace sw
