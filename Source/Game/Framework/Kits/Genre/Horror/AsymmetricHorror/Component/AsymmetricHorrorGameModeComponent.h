@@ -79,8 +79,7 @@ namespace sw
         /** @brief 씬 데이터로 판의 설정을 만듭니다. */
         AsymmetricHorrorMatchRules makeSettings() const;
         /** @brief 같은 카탈로그 · 설정으로 판을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 판이 거절하면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeMatch();
-        FUNCTION( TestCallable )
+        [[nodiscard]] bool           initializeMatch();
         const AsymmetricHorrorMatch& requireMatch() const { return _match.value( SW_FUNCTION_SIGNATURE ); }
         AsymmetricHorrorMatch&       requireMatch() { return _match.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 생존자 하나의 명령을 판에 적용합니다. */

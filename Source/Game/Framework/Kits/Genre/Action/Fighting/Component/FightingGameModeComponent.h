@@ -128,7 +128,6 @@ namespace sw
         /** @brief `settle` 이 처리할 알림을 @p outListEvent 에 담습니다. 기본은 대전이 쌓은 알림을 비웁니다. */
         virtual void pollMatchEvents( vector<FightingEvent>& outListEvent );
 
-        FUNCTION( TestCallable )
         FightingMatch& requireMatch();
         /** @brief 무대 투표 · 밴픽의 상태입니다. 롤백 넷 세션이 입력으로 진행하고 되감습니다. */
         FightingMatchSetup& getMutableSetup() { return _setup; }

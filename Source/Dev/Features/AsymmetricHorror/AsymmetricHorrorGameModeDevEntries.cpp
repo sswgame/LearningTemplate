@@ -131,7 +131,7 @@ namespace sw
         const optional<AsymmetricHorrorMatch>& getMatch() const { return kAsymmetricHorrorField<Match>.read( getTarget() ); }
         float32                                getPlayerX() const
         {
-            const AsymmetricHorrorSurvivor* pPlayer = ReflectedMethod<const AsymmetricHorrorMatch&()>::call( getTarget(), "requireMatch" ).findSurvivor( AsymmetricHorrorGameModeComponent::kPlayer );
+            const AsymmetricHorrorSurvivor* pPlayer = getTarget().getMatch().findSurvivor( AsymmetricHorrorGameModeComponent::kPlayer );
             return pPlayer != nullptr ? pPlayer->_position._x : 0.0f;
         }
         int32 getDroppedPalletCount() const
@@ -139,13 +139,13 @@ namespace sw
             int32 count = 0;
             for ( size_t pallet = 0; pallet < getTarget().getStage()._listPallet.size(); ++pallet )
             {
-                count += ReflectedMethod<const AsymmetricHorrorMatch&()>::call( getTarget(), "requireMatch" ).getPalletState( static_cast<int32>( pallet ) ) == PalletState::Dropped ? 1 : 0;
+                count += getTarget().getMatch().getPalletState( static_cast<int32>( pallet ) ) == PalletState::Dropped ? 1 : 0;
             }
             return count;
         }
         int32 countKickedGenerators() const
         {
-            const AsymmetricHorrorMatch& match = ReflectedMethod<const AsymmetricHorrorMatch&()>::call( getTarget(), "requireMatch" );
+            const AsymmetricHorrorMatch& match = getTarget().getMatch();
             int32                        count = 0;
             for ( int32 generator = 0; generator < match.getGeneratorCount(); ++generator )
             {
@@ -155,7 +155,7 @@ namespace sw
         }
         float32 sumRepairProgress() const
         {
-            const AsymmetricHorrorMatch& match = ReflectedMethod<const AsymmetricHorrorMatch&()>::call( getTarget(), "requireMatch" );
+            const AsymmetricHorrorMatch& match = getTarget().getMatch();
             float32                      sum   = 0.0f;
             for ( int32 generator = 0; generator < match.getGeneratorCount(); ++generator )
             {
@@ -163,9 +163,9 @@ namespace sw
             }
             return sum;
         }
-        bool    isHatchOpen() const { return ReflectedMethod<const AsymmetricHorrorMatch&()>::call( getTarget(), "requireMatch" ).isHatchOpen(); }
-        float32 getCollapseLeft() const { return ReflectedMethod<const AsymmetricHorrorMatch&()>::call( getTarget(), "requireMatch" ).getCollapseLeft(); }
-        bool    isKillerStunned() const { return ReflectedMethod<const AsymmetricHorrorMatch&()>::call( getTarget(), "requireMatch" ).getKiller()._stunRemaining.isActive(); }
+        bool    isHatchOpen() const { return getTarget().getMatch().isHatchOpen(); }
+        float32 getCollapseLeft() const { return getTarget().getMatch().getCollapseLeft(); }
+        bool    isKillerStunned() const { return getTarget().getMatch().getKiller()._stunRemaining.isActive(); }
     };
 } // namespace sw
 

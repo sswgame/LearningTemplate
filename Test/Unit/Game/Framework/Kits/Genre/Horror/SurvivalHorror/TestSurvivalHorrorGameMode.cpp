@@ -41,7 +41,7 @@ namespace
 
         static constexpr const utf8* kBagField = "_bag";
         static constexpr const utf8* kPlayerPositionField = "_playerPosition";
-        static constexpr const utf8* kRequireSession = "requireSession";
+        static constexpr const utf8* kSessionField = "_session";
 
         static int32 countMonsters( const SurvivalHorrorGameModeComponent& self )
         {
@@ -59,8 +59,8 @@ namespace
             const bool bNegative = health < 0.0f || sanity < 0.0f;
             if ( self.isAcceptingInput() == false || bNegative )
                 return false;
-            test::ReflectedMethod<SurvivalHorrorSession &()>::call( self, kRequireSession ).applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
-            test::ReflectedMethod<SurvivalHorrorSession &()>::call( self, kRequireSession ).loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
+            test::ReflectedFieldRead::edit<optional<SurvivalHorrorSession>>( self, kSessionField ).value( SW_FUNCTION_SIGNATURE ).applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
+            test::ReflectedFieldRead::edit<optional<SurvivalHorrorSession>>( self, kSessionField ).value( SW_FUNCTION_SIGNATURE ).loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
             return true;
         }
     };

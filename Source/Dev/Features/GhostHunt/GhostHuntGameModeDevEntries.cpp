@@ -90,9 +90,9 @@ namespace sw
             }
             return nullptr;
         }
-        float32 getStrobeCharge() const { return ReflectedMethod<const GhostMansion&()>::call( getTarget(), "requireMansion" ).getEncounter().getStrobeCharge(); }
-        float32 getSurgeGauge() const { return ReflectedMethod<const GhostMansion&()>::call( getTarget(), "requireMansion" ).getEncounter().getSurgeGauge(); }
-        int32   countCaughtHidingGhosts() const { return ReflectedMethod<const GhostMansion&()>::call( getTarget(), "requireMansion" ).countCaughtHidingGhosts(); }
+        float32 getStrobeCharge() const { return getTarget().getMansion().getEncounter().getStrobeCharge(); }
+        float32 getSurgeGauge() const { return getTarget().getMansion().getEncounter().getSurgeGauge(); }
+        int32   countCaughtHidingGhosts() const { return getTarget().getMansion().countCaughtHidingGhosts(); }
     };
 } // namespace sw
 

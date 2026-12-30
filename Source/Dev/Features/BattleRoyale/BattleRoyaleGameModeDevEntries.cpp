@@ -67,19 +67,19 @@ namespace sw
             const bool bValidPerson = 0 <= person && person < ReflectedMethod<int32()>::call( getTarget(), "getPersonCount" );
             if ( getTarget().getPhase() != BattleRoyalePhase::Battle || bValidPerson == false )
                 return false;
-            ReflectedMethod<BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).setPlayerPosition( person, float2{ x, y } );
+            kBattleRoyaleField<Match>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).setPlayerPosition( person, float2{ x, y } );
             return true;
         }
         [[nodiscard]] FUNCTION( DevCommand = "br.hurt", Tooltip = "Damage a person from another person (-1 = the environment)" )
         bool hurtPerson( int32 victim, int32 attacker, float32 damage )
         {
-            const BattleRoyalePlayer* const pVictim = getMatch().has_value() ? ReflectedMethod<BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).findPlayer( victim ) : nullptr;
+            const BattleRoyalePlayer* const pVictim = getMatch().has_value() ? kBattleRoyaleField<Match>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).findPlayer( victim ) : nullptr;
             if ( pVictim == nullptr )
                 return false;
             // 이미 죽었으면 바라는 상태다. 시나리오는 기절 · 사망을 가리지 않고 두 번 때린다.
             if ( pVictim->isDead() )
                 return true;
-            return getTarget().isAcceptingInput() && ReflectedMethod<BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).applyDamage( victim, attacker, damage, BattleRoyaleHitZone::Body ) > 0.0f;
+            return getTarget().isAcceptingInput() && kBattleRoyaleField<Match>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).applyDamage( victim, attacker, damage, BattleRoyaleHitZone::Body ) > 0.0f;
         }
         [[nodiscard]] FUNCTION( DevCommand = "br.park", Tooltip = "Move a vehicle to a map position (may be outside the safe zone)" )
         bool parkVehicle( int32 vehicle, float32 x, float32 y )
@@ -104,7 +104,7 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.PlayerArmor", Tooltip = "Durability left on the player helmet and vest" )
         optional<float32> findPlayerArmor() const
         {
-            const BattleRoyalePlayer* const pPlayer = getMatch().has_value() ? ReflectedMethod<const BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).findPlayer( BattleRoyaleGameModeComponent::kPlayer ) : nullptr;
+            const BattleRoyalePlayer* const pPlayer = getMatch().has_value() ? getTarget().getMatch().findPlayer( BattleRoyaleGameModeComponent::kPlayer ) : nullptr;
             if ( pPlayer == nullptr )
                 return nullopt;
             return pPlayer->_loadout.getHelmet()._durability + pPlayer->_loadout.getVest()._durability;
@@ -112,7 +112,7 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.PlayerBagFree", Tooltip = "Empty inventory slots of the player" )
         optional<int32> findPlayerBagFree() const
         {
-            const BattleRoyalePlayer* const pPlayer = getMatch().has_value() ? ReflectedMethod<const BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).findPlayer( BattleRoyaleGameModeComponent::kPlayer ) : nullptr;
+            const BattleRoyalePlayer* const pPlayer = getMatch().has_value() ? getTarget().getMatch().findPlayer( BattleRoyaleGameModeComponent::kPlayer ) : nullptr;
             if ( pPlayer == nullptr )
                 return nullopt;
             int32 count = 0;
@@ -147,15 +147,15 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.EnemyVisible", Tooltip = "1 when the player can see the first enemy (person after the player squad)" )
         optional<int32> findEnemyVisible() const
         {
-            const BattleRoyalePlayer* const pEnemy = getMatch().has_value() ? ReflectedMethod<const BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).findPlayer( getSquadSize() ) : nullptr;
+            const BattleRoyalePlayer* const pEnemy = getMatch().has_value() ? getTarget().getMatch().findPlayer( getSquadSize() ) : nullptr;
             if ( pEnemy == nullptr )
                 return nullopt;
-            return ReflectedMethod<bool( int32, const float2&, const BattleRoyalePlayer&, int32 )>::call( getTarget(), "canSee", BattleRoyaleGameModeComponent::kPlayer, ReflectedMethod<const BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).findPlayer( BattleRoyaleGameModeComponent::kPlayer )->_position, *pEnemy, getSquadSize() ) ? 1 : 0;
+            return ReflectedMethod<bool( int32, const float2&, const BattleRoyalePlayer&, int32 )>::call( getTarget(), "canSee", BattleRoyaleGameModeComponent::kPlayer, getTarget().getMatch().findPlayer( BattleRoyaleGameModeComponent::kPlayer )->_position, *pEnemy, getSquadSize() ) ? 1 : 0;
         }
         FUNCTION( Watch = "BattleRoyale.EnemyHealth", Tooltip = "Health ratio of the first enemy, 0 to 1" )
         optional<float32> findEnemyHealth() const
         {
-            const BattleRoyalePlayer* const pEnemy = getMatch().has_value() ? ReflectedMethod<const BattleRoyaleMatch&()>::call( getTarget(), "requireMatch" ).findPlayer( getSquadSize() ) : nullptr;
+            const BattleRoyalePlayer* const pEnemy = getMatch().has_value() ? getTarget().getMatch().findPlayer( getSquadSize() ) : nullptr;
             return pEnemy != nullptr ? optional<float32>{ pEnemy->_healthStateMachine.getHealthRatio() } : nullopt;
         }
         FUNCTION( Watch = "BattleRoyale.FirstPerson", Tooltip = "1 while the player looks in first person" )

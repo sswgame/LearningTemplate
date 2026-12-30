@@ -121,7 +121,7 @@ namespace sw
     {
         const FarmInteractionPointComponent* const pSpot      = findSpot( position );
         const GameStateComponent* const            pRead      = GameStateComponent::findOnOwner( *this );
-        Inventory* const                           pBag       = findBag();
+        Inventory* const                           pBag       = findMutableBag();
         const bool                                 bNoContext = pSpot == nullptr || pRead == nullptr;
         if ( bNoContext || pBag == nullptr )
             return false;
@@ -334,7 +334,7 @@ namespace sw
         const FarmVillageGameModeComponent* const pVillage    = getOwner().getComponent<FarmVillageGameModeComponent>();
         const GameStateComponent* const           pState      = GameStateComponent::findOnOwner( *this );
         ReputationComponent* const                pReputation = findOnPlayerState<ReputationComponent>();
-        Inventory* const                          pBag        = findBag();
+        Inventory* const                          pBag        = findMutableBag();
         if ( pBag == nullptr )
             return false;
         const optional<hashed_string> npc = pVillage != nullptr ? pVillage->findVillagerNear( position ) : optional<hashed_string>{};
@@ -409,7 +409,7 @@ namespace sw
         return pNearest;
     }
 
-    Inventory* FarmLifeGameModeComponent::findBag()
+    Inventory* FarmLifeGameModeComponent::findMutableBag()
     {
         InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
         return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;

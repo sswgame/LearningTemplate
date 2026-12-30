@@ -100,21 +100,21 @@ namespace sw
             const ScavengerThreat* const pThreat = VectorUtil::findBy<&ScavengerThreat::_entryID>( getTarget().getThreats(), typeID );
             if ( pThreat == nullptr )
                 return nullopt;
-            return pThreat->isFrozen( *kScavengerField<Catalog>.read( getTarget() )->findThreat( typeID ), ReflectedMethod<const ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ) );
+            return pThreat->isFrozen( *kScavengerField<Catalog>.read( getTarget() )->findThreat( typeID ), getTarget().getExpedition() );
         }
 
         // ---- 개발 명령 ----
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.goto", Tooltip = "Put a crew member in an area of the moon (ship, outside, entrance, room1 ...), past locked doors" )
         bool placeCrew( int32 player, const hashed_string& areaID )
         {
-            return getTarget().isAcceptingInput() && ReflectedMethod<ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).placeCrew( player, areaID );
+            return getTarget().isAcceptingInput() && kScavengerField<Expedition>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).placeCrew( player, areaID );
         }
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.spawnthreat", Tooltip = "Put a threat of the catalog in an area of the moon" )
         bool spawnThreat( const hashed_string& typeID, const hashed_string& areaID )
         {
             if ( getTarget().isAcceptingInput() == false || kScavengerField<Catalog>.read( getTarget() )->findThreat( typeID ) == nullptr )
                 return false;
-            const bool bArea = ReflectedMethod<ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).getFacility().getGraph().findArea( areaID ) != nullptr; // 궤도의 지도는 비어 있다
+            const bool bArea = kScavengerField<Expedition>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).getFacility().getGraph().findArea( areaID ) != nullptr; // 궤도의 지도는 비어 있다
             if ( bArea == false || areaID == ScavengerFacility::getShipAreaID() )
                 return false;
             ReflectedMethod<void( const hashed_string&, const hashed_string&, uint32, bool )>::call( getTarget(), "addThreat", typeID, areaID, 0, areaID != ScavengerFacility::getOutsideAreaID() ); // 감독의 번호는 1 부터라 0 은 사라져도 감독의 셈을 바꾸지 않는다
@@ -123,28 +123,28 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.hurt", Tooltip = "Take health from a crew member" )
         bool hurtCrew( int32 player, float32 damage )
         {
-            return getTarget().isAcceptingInput() && ReflectedMethod<ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).applyDamage( player, damage ) > 0.0f;
+            return getTarget().isAcceptingInput() && kScavengerField<Expedition>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).applyDamage( player, damage ) > 0.0f;
         }
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.skiptohour", Tooltip = "Move the day on the moon forward to an hour before the automatic departure" )
-        bool skipToHour( float32 hour ) { return getTarget().isAcceptingInput() && ReflectedMethod<ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).skipToHour( hour ); }
+        bool skipToHour( float32 hour ) { return getTarget().isAcceptingInput() && kScavengerField<Expedition>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).skipToHour( hour ); }
 
     private:
         const optional<ScavengerExpedition>& getExpedition() const { return kScavengerField<Expedition>.read( getTarget() ); }
-        int32                                getOpenDoorCount() const { return ReflectedMethod<const ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).getFacility().getOpenDoorCount(); }
+        int32                                getOpenDoorCount() const { return getTarget().getExpedition().getFacility().getOpenDoorCount(); }
         /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
         bool isPlayerLightOn() const
         {
-            const ScavengerExpedition::CrewMember* const pPlayer = ReflectedMethod<const ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).findCrewMember( ScavengerGameModeComponent::kPlayer );
+            const ScavengerExpedition::CrewMember* const pPlayer = getTarget().getExpedition().findCrewMember( ScavengerGameModeComponent::kPlayer );
             return pPlayer != nullptr && pPlayer->_bLightOn == SW_TRUE;
         }
         float32 getPlayerHealth() const
         {
-            return ReflectedMethod<const ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).findCrewMember( ScavengerGameModeComponent::kPlayer )->_healthStateMachine.getHealth(); // 승무원은 한 명 이상이다(`ScavengerExpedition::make`)
+            return getTarget().getExpedition().findCrewMember( ScavengerGameModeComponent::kPlayer )->_healthStateMachine.getHealth(); // 승무원은 한 명 이상이다(`ScavengerExpedition::make`)
         }
-        int32   getAliveCrew() const { return ReflectedMethod<const ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).countAlive(); }
+        int32   getAliveCrew() const { return getTarget().getExpedition().countAlive(); }
         float32 getPlayerSpeedScale() const
         {
-            return ReflectedMethod<const ScavengerExpedition&()>::call( getTarget(), "requireExpedition" ).findCrewMember( ScavengerGameModeComponent::kPlayer )->_carry.computeSpeedScale();
+            return getTarget().getExpedition().findCrewMember( ScavengerGameModeComponent::kPlayer )->_carry.computeSpeedScale();
         }
     };
 } // namespace sw

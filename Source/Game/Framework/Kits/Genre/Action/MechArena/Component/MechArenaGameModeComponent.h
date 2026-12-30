@@ -119,8 +119,7 @@ namespace sw
     private:
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const MechArenaSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
-        FUNCTION( TestCallable )
-        MechArenaSimulation& requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
+        MechArenaSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 없음입니다. */
         [[nodiscard]] optional<MechArenaSimulation> makeWorld() const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */

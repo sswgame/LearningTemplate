@@ -15,6 +15,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -33,11 +34,11 @@ namespace
         static bool  isAwaitingCommand( const CardBattleGameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsAwaitingCommand ); }
         static int32 getEnemyHP( const CardBattleGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetEnemyHP ); }
 
-        static constexpr const utf8* kRequireBattle = "requireBattle";
+        static constexpr const utf8* kBattleField = "_battle";
 
         [[nodiscard]] static bool giveCard( CardBattleGameModeComponent& self, const hashed_string& cardID )
         {
-            return test::ReflectedMethod<bool()>::call( self, kIsAwaitingCommand ) && test::ReflectedMethod<CardBattle &()>::call( self, kRequireBattle ).addCardToHand( cardID );
+            return test::ReflectedMethod<bool()>::call( self, kIsAwaitingCommand ) && test::ReflectedFieldRead::edit<optional<CardBattle>>( self, kBattleField ).value( SW_FUNCTION_SIGNATURE ).addCardToHand( cardID );
         }
     };
 

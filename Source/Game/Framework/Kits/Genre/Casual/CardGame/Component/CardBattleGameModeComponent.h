@@ -67,7 +67,6 @@ namespace sw
 
     private:
         /** @brief 열린 판의 전투입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        FUNCTION( TestCallable )
         const CardBattle& requireBattle() const { return _battle.value( SW_FUNCTION_SIGNATURE ); }
         CardBattle&       requireBattle() { return _battle.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그의 덱 · 상대로 전투를 엽니다. 없는 덱 · 상대이거나 덱이 비면 오류를 남기고 빈 값입니다. 카탈로그를 받은 뒤에만 부른다. */

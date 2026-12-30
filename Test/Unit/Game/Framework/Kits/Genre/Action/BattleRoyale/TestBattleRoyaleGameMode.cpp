@@ -49,7 +49,6 @@ namespace
         static constexpr const utf8* kAttachItem = "attachItem";
         static constexpr const utf8* kWeaponCatalogValueField = "_pWeaponCatalog";
         static constexpr const utf8* kItemCatalogValueField = "_pItemCatalog";
-        static constexpr const utf8* kRequireMatch = "requireMatch";
         static constexpr const utf8* kVehicleField = "_listVehicle";
         static constexpr const utf8* kGetPersonCount = "getPersonCount";
 
@@ -98,13 +97,13 @@ namespace
         }
         [[nodiscard]] static bool hurtPerson( BattleRoyaleGameModeComponent& self, int32 victim, int32 attacker, float32 damage )
         {
-            const BattleRoyalePlayer* const pVictim = test::ReflectedFieldRead::readReference<optional<BattleRoyaleMatch>>( self, kMatchField ).has_value() ? test::ReflectedMethod<BattleRoyaleMatch &()>::call( self, kRequireMatch ).findPlayer( victim ) : nullptr;
+            const BattleRoyalePlayer* const pVictim = test::ReflectedFieldRead::readReference<optional<BattleRoyaleMatch>>( self, kMatchField ).has_value() ? test::ReflectedFieldRead::edit<optional<BattleRoyaleMatch>>( self, kMatchField ).value( SW_FUNCTION_SIGNATURE ).findPlayer( victim ) : nullptr;
             if ( pVictim == nullptr )
                 return false;
             // 이미 죽었으면 바라는 상태다. 시나리오는 기절 · 사망을 가리지 않고 두 번 때린다.
             if ( pVictim->isDead() )
                 return true;
-            return self.isAcceptingInput() && test::ReflectedMethod<BattleRoyaleMatch &()>::call( self, kRequireMatch ).applyDamage( victim, attacker, damage, BattleRoyaleHitZone::Body ) > 0.0f;
+            return self.isAcceptingInput() && test::ReflectedFieldRead::edit<optional<BattleRoyaleMatch>>( self, kMatchField ).value( SW_FUNCTION_SIGNATURE ).applyDamage( victim, attacker, damage, BattleRoyaleHitZone::Body ) > 0.0f;
         }
         [[nodiscard]] static bool parkVehicle( BattleRoyaleGameModeComponent& self, int32 vehicle, float32 x, float32 y )
         {
@@ -118,7 +117,7 @@ namespace
             const bool bValidPerson = 0 <= person && person < test::ReflectedMethod<int32()>::call( self, kGetPersonCount );
             if ( self.getPhase() != BattleRoyalePhase::Battle || bValidPerson == false )
                 return false;
-            test::ReflectedMethod<BattleRoyaleMatch &()>::call( self, kRequireMatch ).setPlayerPosition( person, float2{ x, y } );
+            test::ReflectedFieldRead::edit<optional<BattleRoyaleMatch>>( self, kMatchField ).value( SW_FUNCTION_SIGNATURE ).setPlayerPosition( person, float2{ x, y } );
             return true;
         }
     };

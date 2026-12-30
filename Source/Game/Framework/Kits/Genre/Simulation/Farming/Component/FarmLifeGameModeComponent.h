@@ -72,7 +72,8 @@ namespace sw
         /** @brief @p position 에서 `_spotReach` 안의 가장 가까운 지점입니다. */
         const FarmInteractionPointComponent* findSpot( const float3& position ) const;
         FUNCTION( TestCallable )
-        Inventory*       findBag();
+        Inventory* findMutableBag();
+        FUNCTION( TestCallable )
         const Inventory* findBag() const;
         void             advanceDay( int32 day, const hashed_string& season );
         bool             useMine( const hashed_string& spotID, int32 day, Inventory& bag );

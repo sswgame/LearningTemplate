@@ -209,7 +209,6 @@ namespace sw
 
     private:
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        FUNCTION( TestCallable )
         const BattleRoyaleMatch& requireMatch() const { return _match.value( SW_FUNCTION_SIGNATURE ); }
         BattleRoyaleMatch&       requireMatch() { return _match.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 분대로 판을 엽니다. 카탈로그 · 분대 구성이 틀리면 오류를 남기고 없음입니다. */

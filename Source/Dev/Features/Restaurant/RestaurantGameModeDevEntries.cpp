@@ -77,7 +77,7 @@ namespace sw
         {
             if ( getTarget().isStarted() == false || getCatalog()->getDishes().empty() )
                 return 0;
-            return static_cast<int32>( ReflectedMethod<const RestaurantSimulation&()>::call( getTarget(), "requireSimulation" ).getMenuPrice( getCatalog()->getDishes().front()._id ) );
+            return static_cast<int32>( getTarget().getSimulation().getMenuPrice( getCatalog()->getDishes().front()._id ) );
         }
         /** @brief 첫 요리가 메뉴에 올라 있으면 1 입니다(감시 값). 판이 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Restaurant.FirstDishOnMenu", Tooltip = "1 while the first dish is on the menu" )
@@ -85,7 +85,7 @@ namespace sw
         {
             if ( getTarget().isStarted() == false || getCatalog()->getDishes().empty() )
                 return 0;
-            return ReflectedMethod<const RestaurantSimulation&()>::call( getTarget(), "requireSimulation" ).isDishOnMenu( getCatalog()->getDishes().front()._id ) ? 1 : 0;
+            return getTarget().getSimulation().isDishOnMenu( getCatalog()->getDishes().front()._id ) ? 1 : 0;
         }
         /** @brief 일하는 직원 수입니다(감시 값). */
         FUNCTION( Watch = "Restaurant.StaffCount", Tooltip = "Hired staff of every role" )

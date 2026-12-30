@@ -5,7 +5,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
 
-#include "Foundation/Reflection/ReflectedMethod.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -39,14 +38,14 @@ namespace sw
             const bool bFighting = getTarget().isAcceptingInput() && getTarget().getSetup().isActive() == false;
             if ( bFighting == false )
                 return false;
-            FightingMatch& match = ReflectedMethod<FightingMatch&()>::call( getTarget(), "requireMatch" );
+            FightingMatch& match = kFightingField<Match>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE );
             match.setFighterPosition( FightingGameModeComponent::kOpponent, opponentX, 0.0f );
             match.setFighterPosition( FightingGameModeComponent::kPlayer, match.getFighter( FightingGameModeComponent::kOpponent )._x - distance, 0.0f );
             return true;
         }
         /** @brief @p player 의 체력을 정합니다. 0 이면 다음 걸음에 K.O. 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "fighting.health", Tooltip = "Set the health of a fighter (0 player, 1 opponent)" )
-        bool setHealth( int32 player, int32 health ) { return getTarget().isAcceptingInput() && ReflectedMethod<FightingMatch&()>::call( getTarget(), "requireMatch" ).setFighterHealth( player, health ); }
+        bool setHealth( int32 player, int32 health ) { return getTarget().isAcceptingInput() && kFightingField<Match>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).setFighterHealth( player, health ); }
         /**
          * @brief 상대의 손을 컴퓨터 대신 쥡니다. 넘패드 @p direction 을 계속 쥐고 @p buttons(비트)를 다음 걸음에 한 번 누릅니다. 방향 0 이면 컴퓨터에게 돌려줍니다.
          * @details 상대는 왼쪽을 본다. 5 는 서서 막기, 1 은 막지 않고 제자리에 앉기다(뒤가 아닌 아래라 가드가 없다).

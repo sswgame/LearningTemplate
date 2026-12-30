@@ -5,7 +5,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/Component/MechArenaGameModeComponent.h"
 
-#include "Foundation/Reflection/ReflectedMethod.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -85,19 +84,19 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "mecharena.hurt", Tooltip = "Damages a pilot: pilot number, health (0 = player, then allies, then enemies)" )
         bool devHurt( int32 pilot, float32 damage )
         {
-            const bool bPilotFound = getTarget().isAcceptingInput() && ReflectedMethod<MechArenaSimulation&()>::call( getTarget(), "requireSimulation" ).findPilot( pilot ) != nullptr;
+            const bool bPilotFound = getTarget().isAcceptingInput() && kMechArenaField<Simulation>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).findPilot( pilot ) != nullptr;
             if ( bPilotFound == false || damage <= 0.0f )
                 return false;
-            ReflectedMethod<MechArenaSimulation&()>::call( getTarget(), "requireSimulation" ).applyDamage( constant::InvalidIndex::kInt32, pilot, damage, 0.0f, Duration::zero() );
+            kMechArenaField<Simulation>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).applyDamage( constant::InvalidIndex::kInt32, pilot, damage, 0.0f, Duration::zero() );
             return true;
         }
         /** @brief 조종사 @p pilot 을 땅의 그 자리로 옮깁니다. 판이 열리지 않았거나 없는 번호면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "mecharena.place", Tooltip = "Moves a pilot to a spot on the ground: pilot number, x, z" )
         bool devPlace( int32 pilot, float32 x, float32 z )
         {
-            if ( getTarget().isAcceptingInput() == false || ReflectedMethod<MechArenaSimulation&()>::call( getTarget(), "requireSimulation" ).findPilot( pilot ) == nullptr )
+            if ( getTarget().isAcceptingInput() == false || kMechArenaField<Simulation>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).findPilot( pilot ) == nullptr )
                 return false;
-            ReflectedMethod<MechArenaSimulation&()>::call( getTarget(), "requireSimulation" ).teleport( pilot, float3{ x, 0.0f, z } );
+            kMechArenaField<Simulation>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).teleport( pilot, float3{ x, 0.0f, z } );
             return true;
         }
 

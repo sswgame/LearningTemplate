@@ -36,7 +36,6 @@ namespace
     {
         static constexpr const utf8* kSimulationField = "_simulation";
         static constexpr const utf8* kCatalogField = "_pCatalog";
-        static constexpr const utf8* kRequireSimulation = "requireSimulation";
         static constexpr const utf8* kFindDishStation = "findDishStation";
 
         static optional<int32> findBestCookLevel( const RestaurantGameModeComponent& self )
@@ -51,7 +50,7 @@ namespace
         {
             if ( self.isStarted() == false || test::ReflectedFieldRead::readReference<BoundAssetRef<RestaurantCatalog>>( self, kCatalogField )->getDishes().empty() )
                 return 0;
-            return static_cast<int32>( test::ReflectedMethod<const RestaurantSimulation &()>::call( self, kRequireSimulation ).getMenuPrice( test::ReflectedFieldRead::readReference<BoundAssetRef<RestaurantCatalog>>( self, kCatalogField )->getDishes().front()._id ) );
+            return static_cast<int32>( self.getSimulation().getMenuPrice( test::ReflectedFieldRead::readReference<BoundAssetRef<RestaurantCatalog>>( self, kCatalogField )->getDishes().front()._id ) );
         }
         static int32 getFirstStationCount( const RestaurantGameModeComponent& self )
         {

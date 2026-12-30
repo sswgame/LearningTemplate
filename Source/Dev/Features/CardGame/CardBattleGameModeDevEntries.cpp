@@ -31,7 +31,7 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "cardbattle.givehand", Tooltip = "Put one catalog card into the hand" )
         bool giveCard( const hashed_string& cardID )
         {
-            return ReflectedMethod<bool()>::call( getTarget(), "isAwaitingCommand" ) && ReflectedMethod<CardBattle&()>::call( getTarget(), "requireBattle" ).addCardToHand( cardID );
+            return ReflectedMethod<bool()>::call( getTarget(), "isAwaitingCommand" ) && kCardBattleField<Battle>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).addCardToHand( cardID );
         }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
@@ -55,8 +55,8 @@ namespace sw
 
     private:
         const optional<CardBattle>& getBattle() const { return kCardBattleField<Battle>.read( getTarget() ); }
-        int32                       getDrawPileCount() const { return ReflectedMethod<const CardBattle&()>::call( getTarget(), "requireBattle" ).getDrawPile().getCount(); }
-        int32                       getExhaustPileCount() const { return ReflectedMethod<const CardBattle&()>::call( getTarget(), "requireBattle" ).getExhaustPile().getCount(); }
+        int32                       getDrawPileCount() const { return getTarget().getBattle().getDrawPile().getCount(); }
+        int32                       getExhaustPileCount() const { return getTarget().getBattle().getExhaustPile().getCount(); }
     };
 } // namespace sw
 

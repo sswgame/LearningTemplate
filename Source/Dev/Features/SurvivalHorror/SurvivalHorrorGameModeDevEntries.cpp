@@ -83,8 +83,8 @@ namespace sw
             const bool bNegative = health < 0.0f || sanity < 0.0f;
             if ( getTarget().isAcceptingInput() == false || bNegative )
                 return false;
-            ReflectedMethod<SurvivalHorrorSession&()>::call( getTarget(), "requireSession" ).applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
-            ReflectedMethod<SurvivalHorrorSession&()>::call( getTarget(), "requireSession" ).loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
+            kSurvivalHorrorField<Session>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
+            kSurvivalHorrorField<Session>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
             return true;
         }
 

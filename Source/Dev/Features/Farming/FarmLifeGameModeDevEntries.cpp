@@ -102,7 +102,7 @@ namespace sw
         FUNCTION( DevCommand = "farm.give", Tooltip = "Put items into the bag" )
         bool giveItem( const hashed_string& itemID, int32 count )
         {
-            Inventory* const pBag = ReflectedMethod<Inventory*()>::call( getTarget(), "findBag" );
+            Inventory* const pBag = ReflectedMethod<Inventory*()>::call( getTarget(), "findMutableBag" );
             return pBag != nullptr && pBag->addItem( itemID, count ) == count;
         }
         /** @brief 개발 명령 `farm.hold <object> <item>` — 가방의 아이템을 손에 듭니다. */

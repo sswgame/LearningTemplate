@@ -17,7 +17,6 @@
         "Dev"
     ],
     "_listTarget": [
-        "Client",
-        "Server"
+        "Client"
     ]
 }
