@@ -28,6 +28,7 @@
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerList.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -98,7 +99,8 @@ namespace sw
 
     bool HubGame::onInitialize()
     {
-        return registerScopedSubsystem( &_onlineFlow ) && registerScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow.getMatchSession() ) && registerScopedSubsystem( &_onlineFlow.getFriends() );
+        return registerScopedSubsystem( &_onlineFlow ) && registerScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow.getMatchSession() ) &&
+               registerScopedSubsystem( &_onlineFlow.getFriends() ) && registerScopedSubsystem( &_onlineFlow.getServerList() );
     }
 
     void HubGame::onUpdate( GameSeconds deltaTime )

@@ -19,6 +19,7 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxRequestTracker.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/JoinedLobby.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerList.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/JoinedGuild.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
@@ -99,6 +100,7 @@ namespace sw
         , _trade{ make_unique<TradeRequestTracker>() }
         , _mailbox{ make_unique<MailboxRequestTracker>() }
         , _stash{ make_unique<StashRequestTracker>() }
+        , _serverList{ make_unique<ServerList>() }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
         , _selfMailSentCount{ 0 }
@@ -170,7 +172,8 @@ namespace sw
             _sessionKick.close();
         if ( netSession.getConnectedCount() == 0 )
             _sessionKick.clearRoster();
-        _matchSession->updateHubLoss( session, instance ); // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
+        _serverList->initialize( session.find<ServerDirectoryClient>() ); // 목록 요청은 로그인 없이 낸다
+        _matchSession->updateHubLoss( session, instance );                // 계정 없이 붙은 허브(실행 인자 · 개발 명령)도 잃는다
         if ( pAccount == nullptr )
             return;
         const AccountID accountID = pAccount->getIdentity()._accountID;

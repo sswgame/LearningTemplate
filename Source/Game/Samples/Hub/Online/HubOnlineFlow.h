@@ -29,6 +29,7 @@ namespace sw
     class MailboxRequestTracker;
     class OfferCatalog;
     class OnlineSessionSubsystem;
+    class ServerList;
     class StashRequestTracker;
     class TradeRequestTracker;
     struct LedgerAssetAmount;
@@ -70,6 +71,8 @@ namespace sw
         /** @brief 계정 공유 창고 요청과 그 답입니다. */
         StashRequestTracker&       getStash() { return *_stash; }
         const StashRequestTracker& getStash() const { return *_stash; }
+        /** @brief 서버 목록 모델입니다 — 게임 범위에 걸어 서버 고르기 화면(`serverdirectory.browser`)이 빌린다. `update` 가 서버 디렉터리 클라이언트를 붙인다. */
+        ServerList& getServerList() { return *_serverList; }
         /** @brief 게임 서버 세션의 명단 · 추방 투표(방장이면 바로) · 마지막으로 내보내진 사유입니다. 명단과 사유는 씬을 떠난 뒤에도 남는다. */
         SessionKickClient&       getSessionKick() { return _sessionKick; }
         const SessionKickClient& getSessionKick() const { return _sessionKick; }
@@ -137,6 +140,7 @@ namespace sw
         unique_ptr<TradeRequestTracker>         _trade;
         unique_ptr<MailboxRequestTracker>       _mailbox;
         unique_ptr<StashRequestTracker>         _stash;
+        unique_ptr<ServerList>                  _serverList;
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
         int32                                   _selfMailSentCount;

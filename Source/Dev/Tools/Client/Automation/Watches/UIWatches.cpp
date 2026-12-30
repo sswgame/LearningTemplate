@@ -1,7 +1,7 @@
 /**
  * @file UIWatches.cpp
  * @brief 자동화 시나리오의 UI 감시 값과 `UILayoutDump`(위젯 사각형을 파일에 쓴다) 단계를 정의합니다.
- *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 글 위젯 수 ·게임 시간 정지,
+ *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 목록 항목 수 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 글 위젯 수 ·게임 시간 정지,
  *        화면 마커 · 미룬 글리프 · 뷰포트(안전 영역 · 크기 · 터치 칸) · 자막 · HUD 숨김.
  * @details UI 단언은 `<Expect watch="UI.ActiveScreen" isAsset="guid:…"/>` · `<Expect watch="UI.FocusedWidget" is="이름"/>` 처럼 감시 값 단계 하나로 한다
  *          (언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` 처럼 읽을 값과 연산을 인자로 받는다).
@@ -43,6 +43,7 @@
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/BorderPanel.h"
+#include "Engine/UI/Widget/ListViewWidget.h"
 #include "Engine/UI/Widget/TextInputWidget.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
@@ -619,6 +620,23 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `UI.ListItemCount`(key = 목록 위젯 이름)입니다. 활성 화면 가상 목록의 항목 수입니다(줄 위젯 수가 아니다). */
+            [[nodiscard]] static bool tryGetListItemCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const UISubsystem* pUISystem = findReadyUI( outValue );
+                if ( pUISystem == nullptr )
+                    return false;
+                const UIScreen* const       pScreen = pUISystem->getScreenStack().getActiveScreen();
+                const ListViewWidget* const pList   = pScreen != nullptr ? pScreen->getTree().findWidget<ListViewWidget>( hashed_string( query._key ) ) : nullptr;
+                if ( pList == nullptr )
+                {
+                    outValue.setText( "no list view with that widget name on the active screen" );
+                    return false;
+                }
+                outValue.setNumber( pList->getItemCount() );
+                return true;
+            }
+
             /** @brief 감시 값 `UI.ClipboardText` 입니다. 비었으면 빈 글입니다. */
             [[nodiscard]] static bool tryGetClipboardText( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
@@ -655,6 +673,8 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( uiActiveScreen, "UI.ActiveScreen", "Document path of the active UI screen (the top screen taking input and focus); none for a code screen or no screen",
                                &UIWatchesInternal::tryGetActiveScreen, false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIWatchesInternal::tryGetFocusedWidget, false, false, HostFrame );
+    SW_AUTOMATION_QUERY_WATCH( uiListItemCount, "UI.ListItemCount", "Items of the list view named by key on the active screen", &UIWatchesInternal::tryGetListItemCount, false, true,
+                               HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiMenuStackDepth, "UI.MenuStackDepth", "Open screens taking focus (HUD, overlays and closing screens are not counted)", &UIWatchesInternal::tryGetMenuStackDepth,
                                false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIWatchesInternal::tryGetFocusedText, false, false, HostFrame );
