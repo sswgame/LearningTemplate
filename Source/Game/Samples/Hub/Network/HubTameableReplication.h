@@ -111,6 +111,5 @@ namespace sw
     private:
         vector<ServerSlot>              _listSlot{};
         RemotePawnTable<RemoteCreature> _remoteTable{};
-        vector<uint8>                   _bytesScratch{};
     };
 } // namespace sw

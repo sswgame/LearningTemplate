@@ -83,7 +83,6 @@ namespace sw
     private:
         vector<ServerSlot>            _listSlot;
         RemotePawnTable<RemotePickup> _remoteTable;
-        vector<uint8>                 _bytesScratch;
         uint8                         _bOverflowReported;
     };
 } // namespace sw

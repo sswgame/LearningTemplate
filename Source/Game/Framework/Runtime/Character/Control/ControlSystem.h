@@ -6,10 +6,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
@@ -126,23 +124,17 @@ namespace sw
 
         /**
          * @brief 클라이언트가 예측하는 이 씬의 서버 틱(`NetClock::kTickStep` 단위)을 알립니다 — 예측하는 컴포넌트가 부릅니다. 차이(`서버 틱 − 조종 틱`)만 듭니다.
-         * @details 틱 함수 바닥(`InterpToMovementComponent`)이 이 값으로 자리를 낸다. 씬 값 하나라 쓰는 쪽은 바닥을 모르고 바닥은 쓰는 쪽을 모른다 — 예전에는
-         *          쓰는 쪽이 씬의 바닥을 모두 돌며 칸마다 써 넣었다(틱 안 씬 순회, 바닥 틱과 겹치는 쓰기). 병렬 틱에서 쓰므로 원자값이고, 같은 프레임에 바닥이
-         *          이 값을 읽게 하는 순서는 `setServerTickSource` 의 선행 조건이 맡는다. 값은 `예측하는 입력 틱 + 서버 차이` 다 — 서버의 바닥은 월드의 서버 시계(`SceneNetContextSubsystem`)를 바로 본다.
+         * @details 틱 함수 바닥(`InterpToMovementComponent`)이 이 값으로 자리를 낸다. 씬 값 하나라 쓰는 쪽은 바닥을 모르고 바닥은 쓰는 쪽을 모른다.
+         *          게임 스레드의 틱 밖(틱 뒤 작업)에서만 부른다 — 읽는 틱과 겹치지 않고, 바닥은 다음 프레임의 서브틱에서 이 차이를 쓴다. 값은 `예측하는 입력 틱 + 서버 차이` 다.
+         *          서버의 바닥은 월드의 서버 시계(`SceneNetContextSubsystem`)를 바로 본다.
          */
-        void publishServerTick( int64 serverTick ) { _serverTickOffset.store( serverTick - static_cast<int64>( _tick ), std::memory_order_release ); }
+        void publishServerTick( int64 serverTick ) { _serverTickOffset = serverTick - static_cast<int64>( _tick ); }
         /** @brief 지금 조종 틱에 맞춘 서버 틱입니다. 아무도 알리지 않았으면 조종 틱과 같습니다(차이 0). 0 아래로 내려가지 않습니다. */
         uint32 getServerTick() const
         {
-            const int64 serverTick = static_cast<int64>( _tick ) + _serverTickOffset.load( std::memory_order_acquire );
+            const int64 serverTick = static_cast<int64>( _tick ) + _serverTickOffset;
             return serverTick > 0 ? static_cast<uint32>( serverTick ) : 0u;
         }
-        /**
-         * @brief 서버 틱을 알리는 틱(`publishServerTick` 을 부르는 컴포넌트의 주 틱)입니다. 서버 틱을 읽는 서브틱이 이것을 선행 조건으로 걸어 같은 프레임의 값을 읽는다.
-         * @details 시작 · 끝(게임 스레드, 틱 밖)에서만 바꾼다 — 읽는 틱과 겹치지 않는다. 언리얼 `AddTickPrerequisiteComponent` 의 대상을 씬이 하나 알려 주는 자리다.
-         */
-        void                 setServerTickSource( const SubTickHandle& source ) { _serverTickSource = source; }
-        const SubTickHandle& getServerTickSource() const { return _serverTickSource; }
 
         /**
          * @brief 로컬 플레이어가 지금 보는 시각을 알립니다 — 복제된 월드를 보간해 그리는 쪽(복제 클라이언트)이 프레임마다 그린 값을 부릅니다. 다음 프레임의 입력이 이 화면을 보고 낸 것이다.
@@ -256,8 +248,7 @@ namespace sw
         InputSubsystem*             _pInputOverride;
         ReplayRecorder*             _pReplayRecorder;        ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
         const ControlIntentHistory* _pPlaybackHistory;       ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
-        SubTickHandle               _serverTickSource;       ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
-        atomic<int64>               _serverTickOffset;       ///< 서버 틱 − 조종 틱(`publishServerTick`)
+        int64                       _serverTickOffset;       ///< 서버 틱 − 조종 틱(`publishServerTick`)
         ControlViewTick             _viewTick;               ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
         vector<GameObjectHash>      _listTickObject;         ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
         vector<uint8>               _listPendingCommandByte; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)

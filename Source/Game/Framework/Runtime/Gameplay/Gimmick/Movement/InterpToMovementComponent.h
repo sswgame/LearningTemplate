@@ -25,9 +25,8 @@ namespace sw
      *          틱 길이는 월드 서버 틱(`NetClock::kTickStep`) 하나다. 바닥마다 길이를 두면 서버(월드 시계)와 클라이언트(조종 틱)의 시각이 갈린다.
      *          틱은 씬의 서버 틱이다 — 서버는 월드의 서버 시계(`SceneNetContextSubsystem::getServerClock`), 클라이언트와 혼자 하는 게임은 `ControlSystem::getServerTick`(조종 틱에 예측하는 쪽이 알린 차이를 더한 값). 바닥이 조종 시스템을 쥐므로
      *          폰 · 조종자가 없는 씬에서도 틱이 흐른다(쌓은 시간으로 대신하지 않는다).
-     *          자리는 서브틱(`kApplySubTickID`, DuringPhysics)에서 낸다. 씬에 서버 틱을 알리는 틱이 있으면(`ControlSystem::getServerTickSource`) 그것을 선행 조건으로 걸어
-     *          같은 프레임에 알린 틱을 읽는다 — 예전에는 알리는 쪽이 씬의 바닥을 모두 돌며 칸마다 차이를 써 넣어(틱 안 씬 순회) 바닥 틱과 겹쳤고 프레임 차이가 순서에 달렸다.
-     *          선행 조건은 알리는 쪽이 생긴 뒤 첫 서브틱이 걸고 다음 프레임부터 든다(틱 중 등록은 틱 뒤로 미뤄진다).
+     *          자리는 서브틱(`kApplySubTickID`, DuringPhysics)에서 낸다. 서버 틱 차이는 예측하는 쪽이 틱 뒤 작업에서 알리므로(`ControlSystem::publishServerTick`)
+     *          바닥은 앞서 알린 차이를 읽고, 알리는 쪽과 틱 순서를 걸지 않는다.
      *          같은 오브젝트의 Kinematic 강체는 트랜스폼을 따라가므로(`RigidBodyComponent`) 위의 캐릭터는 물리가 실어 나른다(`moveCharacter`).
      */
     REFLECT( Category = "Gimmick", DisplayName = "Ticked Path Mover", Tooltip = "Moving floor whose position is a pure function of the network tick (same on server and clients)" )
@@ -51,7 +50,7 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 시작 자리를 버립니다 — 다시 시작하면(풀) 그때 놓인 자리에서 잰다. */
         void onEndPlay() override;
-        /** @brief 이 씬의 서버 틱 자리로 옮깁니다(`kApplySubTickID`). 서버 틱을 알리는 틱이 바뀌었으면 선행 조건을 바꿉니다. */
+        /** @brief 이 씬의 서버 틱 자리로 옮깁니다(`kApplySubTickID`). */
         void onSubTick( uint32 subTickID, TickContext& context ) override;
 
         /** @brief 경로를 정합니다 — 코드로 바닥을 세우는 쪽(테스트 · 키트)이 플레이 시작 전에 부릅니다. 데이터로 세우는 씬은 속성을 씁니다. */
@@ -100,8 +99,5 @@ namespace sw
          */
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Last Applied Seconds", Tooltip = "Runtime: time the platform was last placed at (negative before the first placement)", Units = s )
         Duration _lastApplied{ Duration::fromSeconds( -1.0 ) };
-
-        PROPERTY( NoSave )
-        SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)
     };
 } // namespace sw
