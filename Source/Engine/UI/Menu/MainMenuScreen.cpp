@@ -6,6 +6,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -61,7 +62,7 @@ namespace sw
 
     void MainMenuScreen::onQuitConfirmed( UISubsystem& ui, UIScreenHandle menu, ConfirmDialogResult result )
     {
-        UIScreen* const pMenu = ui.findOpenScreen( menu );
+        UIScreen* const pMenu = ui.getScreenStack().findOpenScreen( menu );
         if ( result != ConfirmDialogResult::Accepted || pMenu == nullptr )
             return;
         static const hashed_string s_quitName( UIGlobalCommandRegistrySubsystem::kQuitGame );

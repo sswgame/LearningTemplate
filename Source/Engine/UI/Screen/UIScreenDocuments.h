@@ -11,19 +11,39 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
+#include "Engine/UI/WidgetTree/Widget.h"
 
 namespace sw
 {
-    class AssetTagSet;
     class UIDocumentCacheSubsystem;
     class UIScreen;
     class UIScreenStack;
     class UISubsystem;
     class UIThemeSubsystem;
     class UIWidgetSkinSubsystem;
-    class Widget;
+    struct UIAnimation; ///< 이 헤더를 끄는 `UISubsystem.h` 가 애니메이션 · 곡선 헤더까지 끌지 않게 전방 선언한다(그래서 `UIScreenContent` 의 생성 · 이동 · 소멸은 .cpp 에 있다)
+
+    /**
+     * @struct UIScreenContent
+     * @brief 문서 하나를 지은 결과입니다(`UIScreenDocuments::instantiate`). 화면을 짓는 길과 다시 짓는 길이 이 값 하나를 화면에 넘깁니다.
+     * @details 문서에서 화면으로 가는 것이 늘면 이 구조체와 채우는 곳 · `UIScreen::assignContent` 가 바뀐다 — 부르는 쪽은 값을 넘길 뿐이다.
+     */
+    struct SW_API UIScreenContent
+    {
+        UIScreenDef          _desc{};           ///< 화면 서술(짓는 길만 쓴다 — 다시 지을 때는 화면의 것을 둔다)
+        unique_ptr<Widget>   _root{};           ///< 위젯 트리의 루트
+        string               _documentPath{};   ///< 문서 경로(정규화한 것)
+        vector<UIBindingDef> _listBinding{};    ///< 문서에서 분리한 바인딩 식
+        vector<string>       _listStyleSheet{}; ///< 문서와 조각의 스타일 시트 경로(문서의 것 다음에 조각의 것)
+        vector<UIAnimation>  _listAnimation{};  ///< 문서 애니메이션
+
+        UIScreenContent();
+        ~UIScreenContent();
+        UIScreenContent( UIScreenContent&& other ) noexcept;
+    };
 
     /**
      * @class UIScreenDocuments
@@ -45,18 +65,22 @@ namespace sw
         void unbind();
 
         /**
-         * @brief 문서 @p documentPath 를 캐시에서 찾아 위젯 트리를 짓습니다. 스타일 시트는 문서와 조각(끼워 넣은 순서)의 것을 모읍니다.
-         * @param tagOverride 문서 · 조각을 찾을 변형의 태그입니다(빈 집합이면 엔진 판).
-         * @return 실패하면 오류를 로그에 남기고 nullptr 입니다.
+         * @brief 문서 @p documentPath 로 화면 클래스 @p ScreenType 을 짓습니다. 어디에도 걸지 않은 화면이라 핸들과 스타일은 스택에 올리거나(`UISubsystem::pushScreen`) 스택 밖 화면으로 걸 때(`registerExternalScreen`) 받는다.
+         * @details 생성자는 `( const UIScreenDef&, unique_ptr<Widget> )` 형태입니다. 문서 애니메이션은 등록만 한다 — `Open` 은 스택에 올릴 때 튼다.
+         * @return 읽지 못하거나 지을 수 없으면(모르는 타입, 속성, 값) nullptr 이며, 오류(파일, 줄)를 로그에 남깁니다.
          */
-        unique_ptr<Widget> instantiate( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding, vector<string>& outListStyleSheet );
-        /** @brief 문서로 지은 화면에 문서 경로 · 바인딩 · 스타일 시트를 적고 문서 애니메이션을 등록합니다(틀지 않는다). */
-        void assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet );
-        /**
-         * @brief 문서 @p documentPath 로 화면을 짓되 스택에 올리지 않습니다. 스택 화면과 같은 번호 줄의 핸들을 주고 지금 테마로 스타일 세트를 짓습니다.
-         * @return 읽지 못하거나 지을 수 없으면 nullptr 이며 오류를 로그에 남깁니다.
-         */
-        unique_ptr<UIScreen> createScreen( string_view documentPath );
+        template <typename ScreenType>
+        [[nodiscard]] unique_ptr<ScreenType> createScreen( string_view documentPath )
+        {
+            optional<UIScreenContent> content = instantiate( documentPath, AssetTagSet{} );
+            if ( content.has_value() == false )
+                return nullptr;
+            unique_ptr<ScreenType> screen = sw::make_unique<ScreenType>( content->_desc, std::move( content->_root ) );
+            screen->assignContent( std::move( *content ) );
+            return screen;
+        }
+        /** @brief 화면 @p screen 의 스타일 세트를 화면의 테마(정하지 않았으면 지금 테마) 시트, 문서 시트 순서로 다시 세웁니다. 읽지 못한 시트는 오류를 남기고 뺀다. */
+        void applyStyle( UIScreen& screen );
         /**
          * @brief 화면 @p screen 의 문서 변형 태그를 @p tagOverride 로 바꿉니다. 바뀌었으면 문서로 다시 짓고 true 입니다.
          * @details 에디터 UI 미리보기가 기기 견본의 `screen` · `orientation` 을 그 화면에만 건다(`UIOffscreenScreensSubsystem::setView`).
@@ -65,13 +89,13 @@ namespace sw
         /** @brief 화면 @p screen 만 쓸 테마를 @p theme(빈 이름이면 지금 테마)로 바꿉니다. 바뀌었으면 그 화면의 스타일 세트를 다시 짓고 true 입니다. */
         bool setThemeOverride( UIScreen& screen, const hashed_string& theme );
         /**
-         * @brief 스택 밖 화면 @p screen 을 바뀜 알림(문서 · 스타일 시트 · 위젯 겉모습 · 테마)이 도는 목록에 겁니다. 화면을 지우기 전에 `unregisterExternalScreen` 을 부릅니다.
-         * @details 오프스크린 화면(`UIOffscreenScreensSubsystem`)이 스택 화면과 같은 다시 맞추기를 받는다. 화면이 제 테마를 들므로 알림마다 되돌릴 일이 없다.
-         *          핸들이 없는 화면(코드로 지은 개발 화면 `DevOverlayScreensSubsystem`)에는 스택과 같은 발급기에서 핸들을 내, 스택 밖 화면의 열쇠가 하나로 모인다.
+         * @brief 스택 밖 화면 @p screen 에 핸들과 스타일 세트를 주고, 바뀜 알림(문서 · 스타일 시트 · 위젯 겉모습 · 테마)이 도는 목록에 겁니다. 화면을 지우기 전에 `unregisterExternalScreen` 을 부릅니다.
+         * @details 오프스크린 화면(`UIOffscreenScreensSubsystem`)과 코드로 지은 개발 화면(`DevOverlayScreensSubsystem`)이 스택 화면과 같은 다시 맞추기를 받는다. 화면이 제 테마를 들므로 알림마다 되돌릴 일이 없다.
+         *          핸들은 스택과 같은 발급기에서 내, 화면의 열쇠가 하나로 모인다.
          */
         void registerExternalScreen( UIScreen& screen );
         void unregisterExternalScreen( const UIScreen& screen );
-        /** @brief `bind` 가 건 테마 서비스입니다(화면 스타일 다시 짓기 · 사용자 설정 테마 따라가기는 여기에 직접 묻는다). */
+        /** @brief `bind` 가 건 테마 서비스입니다(사용자 설정 테마 따라가기는 여기에 직접 묻는다). */
         UIThemeSubsystem& getThemes() const { return *_pThemes; }
 
     private:
@@ -79,8 +103,12 @@ namespace sw
 
         /** @brief 문서 @p rootPath 에서 시작해 조각 연쇄를 너비 우선으로 모읍니다(이미 본 문서와 시트는 건너뜁니다). 조각은 @p tagOverride 변형에서 찾습니다. */
         DocumentChain collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride ) const;
-        /** @brief 화면 문서의 애니메이션을 재생기에 등록합니다. 재생 중인 애니메이션과 트윈은 멈춥니다(기존 트리의 위젯 번호를 가리키기 때문입니다). */
-        void applyAnimations( UIScreen& screen );
+        /**
+         * @brief 문서 @p documentPath 를 캐시에서 찾아 짓습니다. 화면을 짓고 다시 짓는 길이 모두 여기를 지납니다.
+         * @param tagOverride 문서 · 조각을 찾을 변형의 태그입니다(빈 집합이면 엔진 판).
+         * @return 실패하면 오류를 로그에 남기고 nullopt 입니다.
+         */
+        [[nodiscard]] optional<UIScreenContent> instantiate( string_view documentPath, const AssetTagSet& tagOverride );
         /** @brief 바뀜 알림이 도는 화면들입니다(스택 화면, 그다음 스택 밖 화면). */
         vector<UIScreen*> collectScreens() const;
         /**

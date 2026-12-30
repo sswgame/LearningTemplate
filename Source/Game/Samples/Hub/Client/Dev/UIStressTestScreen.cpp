@@ -14,6 +14,7 @@
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/WrapPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/BorderPanel.h"
@@ -106,7 +107,7 @@ namespace sw
         static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
         {
             const uint32              wanted    = static_cast<uint32>( gv_stressTestUiWidgets );
-            UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.findScreen( current ) );
+            UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.getScreenStack().findScreen( current ) );
             const uint32              cellCount = pBench != nullptr ? pBench->getCellCount() : 0u;
             if ( wanted == cellCount )
                 return current;

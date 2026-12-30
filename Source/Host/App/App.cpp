@@ -9,7 +9,7 @@
  *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IDevToolsModule` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `App::runHeadlessCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::EngineScopeUtil::findSubsystem<T>()` 로 찾게 합니다.
- *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 운영체제 클립보드, 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
+ *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
  */
 #include "pch.h"
 
@@ -52,6 +52,7 @@
 #include "Engine/System/Module/ModuleCatalog.h"
 #include "Engine/System/Module/ModuleLoaderSubsystem.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/UIPlatformBinding.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -226,7 +227,7 @@ namespace sw
 
         FrameClock       _frameClock;
         UserSettingsHost _userSettingsHost;
-        /** @brief 런타임 UI 의 호스트 훅(클립보드 · 스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIHooks`(`initialize` 가 더한다)가 세우고 내린다. */
+        /** @brief 런타임 UI 의 호스트 훅(스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIHooks`(`initialize` 가 더한다)가 세우고 내린다. */
         UIPlatformBinding _uiPlatformBinding;
 
         // 프레임마다 다시 만들 이유가 없는 델리게이트다. registerHostCallbacks 에서 한 번 묶는다.
@@ -405,13 +406,16 @@ namespace sw
         (void)hostSubsystems.addStep(
             "RuntimeUIHooks", HostLaunch::kMemoryTag, {}, [this, pCommandLine]()
         {
-            if ( pCommandLine->isAutomatedRun() == false ) // 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다 — 무인 실행은 엔진 안 클립보드를 쓴다
-                _uiPlatformBinding.installClipboard();
+            // 무인 실행은 엔진 안 클립보드를 쓴다 — 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다.
+            engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>().setSystemClipboardEnabled( pCommandLine->isAutomatedRun() == false );
             if ( _hostType == HostType::Runtime ) // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
                 _uiPlatformBinding.installGameWindow( _pWindow );
             return true;
         }, [this]()
-        { _uiPlatformBinding.remove(); } );
+        {
+            engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>().setSystemClipboardEnabled( false );
+            _uiPlatformBinding.remove();
+        } );
         _launch.addDevConsoleHostSubsystem();
         if ( _launch.startHostSubsystems() == false )
             return false;

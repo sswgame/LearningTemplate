@@ -1,6 +1,6 @@
 /**
  * @file UICanvasPaintState.h
- * @brief 화면 UI 그리기 목록과 그 재사용 판정 상태, 레이어 숨김 요청 수입니다(`UISubsystem` 의 값 멤버).
+ * @brief 화면 UI 그리기 목록과 그 재사용 판정 상태입니다(`UISubsystem` 의 값 멤버).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -56,10 +56,10 @@ namespace sw
 
     /**
      * @class UICanvasPaintState
-     * @brief 이번 프레임 그리기 목록(`_canvas`)과 칠하는 중인 목록, 내용 번호, 지난 그리기의 트리 순서 · 숨김 레이어, 레이어마다의 숨김 요청 수를 듭니다.
+     * @brief 이번 프레임 그리기 목록(`_canvas`)과 칠하는 중인 목록, 내용 번호, 지난 그리기의 트리 순서 · 숨긴 레이어를 듭니다.
      * @details 화면 스택 칠하기(`paintScreens`)도 맡는다. "지난 목록을 그대로 쓸 수 있는가" 의 판정 순서(프레임 조건 → 트리마다 `isPaintedTree` →
      *          `UIPaintContext::canReuseOutput`)는 `paintScreens` 본문이 기준이다.
-     *          태스크로 띄운 그리기(`launchPaint`)는 이 클래스가 쥔다. 결과를 읽는 접근자와 태스크가 읽는 값을 고치는 함수는 스스로 기다린다 — 부르는 쪽이 순서를 기억하지 않는다.
+     *          태스크로 띄운 그리기(`launchPaint`)는 이 클래스가 쥔다. 결과를 읽는 접근자는 스스로 기다린다 — 부르는 쪽이 순서를 기억하지 않는다.
      *          태스크가 읽는 화면 트리 · 입력 라우터는 `UISubsystem` 의 것이라, 그것을 고치는 `UISubsystem` 함수도 먼저 기다린다(`completePaint`).
      */
     REFLECT( DevReflect )
@@ -72,16 +72,9 @@ namespace sw
         UICanvasPaintState( const UICanvasPaintState& )            = delete;
         UICanvasPaintState& operator=( const UICanvasPaintState& ) = delete;
 
-        // --- 레이어 숨김 ---------------------------------------------------------------
-        /** @brief @p layers 의 레이어마다 숨김 요청 수를 하나 올리고 숨긴 레이어 집합을 다시 만듭니다. */
-        void addLayerHideRequest( UILayerMask layers );
-        /** @brief @p layers 의 레이어마다 숨김 요청 수를 하나 내리고(0 아래로는 내리지 않는다) 숨긴 레이어 집합을 다시 만듭니다. */
-        void        removeLayerHideRequest( UILayerMask layers );
-        UILayerMask getHiddenLayers() const { return _hiddenLayers; }
-
-        // --- 그리기 목록 ---------------------------------------------------------------
         /** @brief `paintScreens` 를 태스크로 띄웁니다(작업 풀이 없으면 그 자리에서 칠한다). @p listScreen · @p input 은 기다리기 전까지 살아 있고 고치지 않는다. */
-        void launchPaint( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
+        void launchPaint( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, UILayerMask hiddenLayers,
+                          bool bSuppressed );
         /** @brief 띄운 그리기를 기다립니다. 띄운 것이 없으면 바로 돌아옵니다. 그리기 태스크 안에서는 부르지 않는다. */
         void waitPaint() const;
         /** @brief 칠하기 문맥(`UIPaintContext::_pScratch`)으로 넘기는 순회 스크래치입니다. */
@@ -120,22 +113,21 @@ namespace sw
         }
 
     private:
-        /** @brief 레이어마다의 숨김 요청 수에서 `_hiddenLayers` 를 다시 만듭니다. */
-        void rebuildHiddenLayers();
         /** @brief 띄운 그리기의 본문입니다(`launchPaint` 가 담은 값으로 `paintScreens`). */
         void runPaintScreensJob();
         /**
          * @brief 화면을 그리기 순서(@p listScreen)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
-         * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
+         * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p hiddenLayers 의 화면은 칠하지 않는다(`UIScreenStack::getHiddenLayers`). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
          */
         FUNCTION( TestCallable )
-        void paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
+        void paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, UILayerMask hiddenLayers,
+                           bool bSuppressed );
         /**
          * @brief 트리 순회 앞의 재사용 조건입니다. 지난 목록이 트리 출력만으로 이루어졌고 @p bReusableFrame(포커스 테두리 · 화면 막기 없음)이며
-         *        숨긴 레이어 · 화면 수 · 대상 크기가 지난 그리기와 같으면 true 입니다.
+         *        숨긴 레이어(@p hiddenLayers) · 화면 수 · 대상 크기가 지난 그리기와 같으면 true 입니다.
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        bool canReuseLastCanvas( bool bReusableFrame, size_t screenCount, const float2& targetSize ) const;
+        bool canReuseLastCanvas( bool bReusableFrame, UILayerMask hiddenLayers, size_t screenCount, const float2& targetSize ) const;
         /** @brief 지난 그리기의 @p index 번째 트리가 @p tree 이면 true 입니다(`canReuseLastCanvas` 가 화면 수를 맞춘 뒤에 부른다). */
         [[nodiscard]] FUNCTION( TestCallable )
         bool isPaintedTree( size_t index, const WidgetTree& tree ) const { return _listPaintedTree[index] == &tree; }
@@ -147,7 +139,7 @@ namespace sw
          *        칠하는 중인 목록을 비워 대상 크기 @p targetSize 로 돌려줍니다.
          */
         FUNCTION( TestCallable )
-        CanvasDrawList& beginPaint( bool bReusableFrame, const float2& targetSize );
+        CanvasDrawList& beginPaint( bool bReusableFrame, UILayerMask hiddenLayers, const float2& targetSize );
         FUNCTION( TestCallable )
         void addPaintedTree( const WidgetTree& tree ) { _listPaintedTree.push_back( &tree ); }
         /**
@@ -158,16 +150,14 @@ namespace sw
         void endPaint( uint32 deferredGlyphCount );
 
     private:
-        UICanvasOutput            _canvas;             ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)
-        mutable UIPaintScratch    _paintScratch;       ///< 그리기 순회 스크래치입니다. 칠하기 문맥으로 넘기고, 이 상태와 함께 사라집니다.
-        vector<const WidgetTree*> _listPaintedTree;    ///< 지난 그리기의 화면 트리 순서입니다(같고 모두 재사용이면 이어 붙이기를 건너뛴다).
-        uint32                    _deferredGlyphCount; ///< 지난 그리기가 래스터화 예산 때문에 미룬 글리프 수입니다.
-        PROPERTY( NoSave )
-        array<uint16, kUILayerCount> _arrLayerHideCount;   ///< 레이어마다 건 숨김 요청 수입니다.
-        UILayerMask                  _hiddenLayers;        ///< 숨김 요청이 하나라도 걸린 레이어입니다(`_arrLayerHideCount` 에서 만든 값).
-        UILayerMask                  _paintedHiddenLayers; ///< 지난 그리기가 따른 `_hiddenLayers` 입니다(달라지면 목록을 다시 만든다).
-        uint8                        _bLastCanvasReusable; ///< 지난 그리기 목록이 트리 출력만으로 이루어졌다(포커스 테두리 · 숨김 없음).
-        uint8                        _bJobSuppressed;      ///< 띄운 그리기가 화면을 비울지
+        UICanvasOutput            _canvas;              ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)
+        mutable UIPaintScratch    _paintScratch;        ///< 그리기 순회 스크래치입니다. 칠하기 문맥으로 넘기고, 이 상태와 함께 사라집니다.
+        vector<const WidgetTree*> _listPaintedTree;     ///< 지난 그리기의 화면 트리 순서입니다(같고 모두 재사용이면 이어 붙이기를 건너뛴다).
+        uint32                    _deferredGlyphCount;  ///< 지난 그리기가 래스터화 예산 때문에 미룬 글리프 수입니다.
+        UILayerMask               _paintedHiddenLayers; ///< 지난 그리기가 칠하지 않은 레이어입니다(달라지면 목록을 다시 만든다).
+        uint8                     _bLastCanvasReusable; ///< 지난 그리기 목록이 트리 출력만으로 이루어졌다(포커스 테두리 · 숨김 없음).
+        uint8                     _bJobSuppressed;      ///< 띄운 그리기가 화면을 비울지
+        UILayerMask               _jobHiddenLayers;     ///< 띄운 그리기가 칠하지 않을 레이어
 
         const vector<unique_ptr<UIScreen>>* _pListJobScreen; ///< 띄운 그리기가 칠할 화면(빌린 것)
         const UIInputRouter*                _pJobInput;      ///< 띄운 그리기가 읽는 포커스(빌린 것)

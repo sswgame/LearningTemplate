@@ -1,6 +1,6 @@
 /**
  * @file UIScreen.h
- * @brief 화면 하나를 정의합니다. 위젯 트리 하나와 그 성질(레이어, 모달, 포커스, 커서, 게임 정지)을 가지며, `UISubsystem` 이 레이어마다 스택으로 쌓습니다.
+ * @brief 화면 하나를 정의합니다. 위젯 트리 하나와 그 성질(레이어, 모달, 포커스, 커서, 게임 정지)을 가지며, `UIScreenStack` 이 레이어마다 쌓습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -25,12 +25,14 @@
 
 namespace sw
 {
+    struct UIScreenContent;
+    struct UIStyleSheetAsset;
+
     class Subscription;
     class UIBindingManager;
-    class UIInputRouter;
+    class UIScreenStack;
     class UIStyleResolver;
     class UISubsystem;
-    class UIThemeSubsystem;
     class ListViewWidget;
     class UIViewModel;
     class Widget;
@@ -38,7 +40,7 @@ namespace sw
     /**
      * @class UIScreen
      * @brief 활성화할 수 있는 화면 하나입니다(언리얼 CommonUI 의 `UCommonActivatableWidget`). 위젯 트리 하나를 소유합니다.
-     * @details 맨 위에서 포커스를 받는 화면이 입력을 받는다(`UISubsystem` 의 "활성 화면"). 다른 화면이 덮으면 그때의 포커스 위젯을 기억했다가
+     * @details 맨 위에서 포커스를 받는 화면이 입력을 받는다(`UIScreenStack` 의 "활성 화면"). 다른 화면이 덮으면 그때의 포커스 위젯을 기억했다가
      *          다시 활성이 되면 돌려준다. 닫기(`close`)는 지연 처리하므로, 이벤트 처리 중에 닫아도 이번 경로가 끝난 뒤에 지워진다.
      *
      *          명령: 트리의 위젯이 낸 명령(버튼의 `_command`, 클릭, `UI.Accept`)은 `onCommand` 로 온다. 기본 구현은 `registerCommand` 로 등록한 함수를
@@ -69,20 +71,21 @@ namespace sw
         const WidgetTree&  getTree() const { return _tree; }
         const UIScreenDef& getDesc() const { return _desc; }
         UIScreenHandle     getHandle() const { return _handle; }
-        UISubsystem*       getUISubsystem() const { return _pUISubsystem; }
+        /** @brief 이 화면을 올린 UI 시스템입니다. 올리기 전이거나 스택 밖 화면이면 nullptr 입니다. */
+        UISubsystem* getUISubsystem() const;
         /** @brief 포커스와 UI 액션을 받는 화면이면 true 입니다. 성질이 그렇고 HUD 나 오버레이 레이어가 아니어야 합니다. */
         bool canTakeFocus() const;
         /** @brief 포인터 이벤트를 받는 화면이면 true 입니다. 오버레이 레이어(알림)와 레이어 가시성 요청으로 숨긴 화면은 받지 않습니다. */
-        bool receivesPointer() const { return _desc._layer != UILayer::Overlay && _bHiddenByLayer == SW_FALSE; }
+        bool receivesPointer() const { return _desc._layer != UILayer::Overlay && isHiddenByLayer() == false; }
         /** @brief 이번 입력 처리에서 포인터 · 접근성 입력을 받을 후보면 true 입니다(닫는 중이 아니고 포인터를 받는 화면). */
         bool receivesInput() const { return isClosing() == false && receivesPointer(); }
-        /** @brief 레이어 가시성 요청(`UISubsystem::addLayerHideRequest`)이 이 화면의 레이어를 숨기고 있으면 true 입니다. 숨긴 화면은 그리지 않고 포인터를 받지 않습니다(상태·포커스는 그대로). */
-        bool isHiddenByLayer() const { return _bHiddenByLayer == SW_TRUE; }
+        /** @brief 레이어 숨김 요청(`UIScreenStack::addLayerHideRequest`)이 이 화면의 레이어를 숨기고 있으면 true 입니다. 숨긴 화면은 그리지 않고 포인터를 받지 않습니다(상태·포커스는 그대로). 스택 밖 화면은 숨지 않습니다. */
+        bool isHiddenByLayer() const;
         /** @brief 아래 화면과 게임의 입력을 막는 화면이면 true 입니다. 모달이거나 로딩 레이어입니다. */
         bool shouldBlockLowerInput() const { return _desc._bModal || _desc._layer == UILayer::Loading; }
         /** @brief 닫기를 요청했는지 나타냅니다(이번 입력 처리가 끝나면 지워집니다). */
         bool isClosing() const { return _bClosing == SW_TRUE; }
-        /** @brief 이 화면을 닫습니다(지연). `UISubsystem::closeScreen` 과 같습니다. 문서의 명령 `Close` 가 이 함수입니다(`runCommand`). */
+        /** @brief 이 화면을 닫습니다(지연, `UIScreenStack::closeScreen`). 문서의 명령 `Close` 가 이 함수입니다(`runCommand`). */
         FUNCTION( Category = "Screen Command", Tooltip = "Close this screen" )
         void close();
         /** @brief 이 화면을 생성한 문서 경로입니다(코드로 만든 화면이면 빈 문자열). */
@@ -93,6 +96,8 @@ namespace sw
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
         UIStyleResolver* findStyleResolver() const { return _styleResolver.get(); }
+        /** @brief 다른 화면에 덮일 때 포커스를 가졌던 위젯입니다(다시 활성이 되면 `UIInputRouter::restoreFocus` 가 돌려준다). 없으면 `kInvalidWidgetID` 입니다. */
+        WidgetID getLastFocusedWidget() const { return _lastFocused; }
         /**
          * @brief 뷰모델을 연결합니다(nullptr 이면 해제). 다음 바인딩 단계가 식을 다시 연결하고 모든 필드를 씁니다.
          * @details 소유는 게임이 한다. 화면보다 먼저 지우면 바인딩이 그 뷰모델을 놓는다(위젯 값은 마지막 값으로 남는다).
@@ -180,32 +185,33 @@ namespace sw
     private:
         /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */
         void markClosing();
+        /** @brief 문서를 지은 결과에서 문서 경로 · 바인딩 식 · 스타일 시트 경로 · 애니메이션을 받습니다. 애니메이션은 등록만 하고, 재생 중이던 것(닫기 포함)과 트윈은 멈춥니다. 트리는 생성자나 `rebuildTree` 가 받는다. */
+        void assignContent( UIScreenContent&& content );
+        /** @brief 문서를 다시 지은 결과로 트리를 갈아 끼웁니다. 뷰모델은 그대로 가지고 다음 바인딩 단계가 다시 연결합니다. 화면 서술(`getDesc`)은 바꾸지 않는다 — 스택 순서가 흔들리지 않고, 다음에 열 때 새 서술을 쓴다. */
+        void rebuildTree( UIScreenContent&& content );
+        /** @brief 스타일 세트를 @p listSheet(앞의 것이 먼저) 로 다시 세우고 트리 전체를 다시 맞추게 합니다. */
+        void setStyleSheets( vector<shared_ptr<const UIStyleSheetAsset>> listSheet );
 
     private:
-        friend class UISubsystem;
-        friend class UIScreenStack;     // 쌓인 순서를 매긴다
-        friend class UIScreenDocuments; // 문서로 트리 · 바인딩 · 스타일 시트를 채우고 다시 짓는다
-        friend class UIInputRouter;     // 포커스 복원이 `_lastFocused` 를 읽는다
-        friend class UIThemeSubsystem;  // 스타일 세트를 짓는다
+        friend class UIScreenStack;     // 올리고 닫으며 핸들 · 닫힘 · 덮일 때의 포커스를 적는다
+        friend class UIScreenDocuments; // 문서로 지은 결과와 스타일 시트를 넣는다
 
     private:
         WidgetTree                   _tree;
         UIScreenDef                  _desc;
         string                       _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
         AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
-        hashed_string                _themeOverride;    ///< 이 화면만 쓰는 테마(`getThemeOverride`). 비면 지금 테마
+        hashed_string                _themeOverride;    ///< 이 화면만 쓰는 테마(`UIScreenDocuments::setThemeOverride`). 비면 지금 테마
         vector<UIBindingDef>         _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
         vector<string>               _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
-        unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
+        unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(`setStyleSheets`).
         unique_ptr<UIBindingManager> _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
         UIAnimationPlayer            _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
-        UISubsystem*                 _pUISubsystem;     ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
+        UIScreenStack*               _pScreenStack;     ///< 이 화면을 올린 스택입니다(올리기 전 · 스택 밖 화면은 nullptr).
         Widget*                      _pCommandSource;   ///< 지금 도는 명령 함수를 부른 위젯(`getCommandSource`). `onCommand` 가 그 호출 동안만 건다
         UIScreenHandle               _handle;
         WidgetID                     _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
-        uint32                       _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
         uint8                        _bClosing;
-        uint8                        _bHiddenByLayer;  ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
         uint8                        _bCommandRefused; ///< 지금 도는 명령 함수가 거절했다(`refuseCommand`). `onCommand` 가 그 호출 동안만 읽는다
 
     private:

@@ -18,6 +18,7 @@
 #include "Engine/UI/Menu/KeyRebindScreen.h"
 #include "Engine/UI/Menu/SettingsConfirmScreen.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/ButtonWidget.h"
 #include "Engine/UI/Widget/TextWidget.h"
@@ -78,7 +79,7 @@ namespace sw
         }
         // 행 짓기가 UI 시스템(행 문서 · 입력 방식)을 읽으므로 올린 뒤에 짓는다 — 올리기 전 준비 람다(`openScreen` 의 prepare)에서는 `getUISubsystem` 이 nullptr 이다.
         const UIScreenHandle     handle  = ui.openScreen<OptionsMenuScreen>( ui.getOptionsMenuDocument() );
-        OptionsMenuScreen* const pScreen = ui.findOpenScreen<OptionsMenuScreen>( handle );
+        OptionsMenuScreen* const pScreen = ui.getScreenStack().findOpenScreen<OptionsMenuScreen>( handle );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle;
         pScreen->_pSettings            = pSettings;
@@ -177,7 +178,7 @@ namespace sw
         populateRows();
         // 탐색 방식이면 첫 행으로 간다. 탭을 바꾼 패드 사용자가 바로 행을 고를 수 있다.
         UISubsystem* pUI                = getUISubsystem();
-        const bool   bNoNavigationFocus = pUI == nullptr || pUI->getInputRouter().getInputMode() != UIInputMode::Navigation || _listRow.empty() || pUI->getActiveScreen() != this;
+        const bool   bNoNavigationFocus = pUI == nullptr || pUI->getInputRouter().getInputMode() != UIInputMode::Navigation || _listRow.empty() || pUI->getScreenStack().getActiveScreen() != this;
         if ( bNoNavigationFocus )
             return;
         (void)pUI->getInputRouter().getFocusManager().setFocus( tree, _listRow.front()._value );
@@ -370,13 +371,13 @@ namespace sw
         if ( pUI == nullptr || isPromptOpen() )
             return;
         _promptScreen     = pUI->openScreen<UIScreen>( pUI->getEngineDefaultAssets()._uiSettingsUnsaved.get() );
-        UIScreen* pPrompt = pUI->findScreen( _promptScreen );
+        UIScreen* pPrompt = pUI->getScreenStack().findScreen( _promptScreen );
         if ( pPrompt == nullptr )
             return;
         // 창의 버튼은 이 메뉴를 번호로 찾는다. 메뉴가 먼저 닫혀도(핫 리로드) 매달린 포인터가 없다.
         const UIScreenHandle menuHandle = getHandle();
         const auto           findMenu   = [pUI, menuHandle]
-        { return static_cast<OptionsMenuScreen*>( pUI->findScreen( menuHandle ) ); };
+        { return static_cast<OptionsMenuScreen*>( pUI->getScreenStack().findScreen( menuHandle ) ); };
         _listPromptCommand.clear(); // 앞서 연 창의 구독(창이 닫혔으면 이미 무효)
         _listPromptCommand.push_back( pPrompt->registerCommand( "Apply", SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt, findMenu]( const hashed_string&, Widget& )
         {
@@ -406,6 +407,6 @@ namespace sw
     bool OptionsMenuScreen::isPromptOpen() const
     {
         const UISubsystem* pUI = getUISubsystem();
-        return pUI != nullptr && pUI->findOpenScreen( _promptScreen ) != nullptr;
+        return pUI != nullptr && pUI->getScreenStack().findOpenScreen( _promptScreen ) != nullptr;
     }
 } // namespace sw

@@ -12,6 +12,7 @@
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -54,7 +55,7 @@ SW_TEST_CASE( ComboBoxWidgetTest, PopupClosedWithoutChoiceDropsHandle )
         const UIScreenHandle firstPopup = ComboBoxWidgetTestAccess::getPopupScreen( *pCombo );
         SW_REQUIRE_TRUE( firstPopup != kInvalidUIScreenHandle );
 
-        UIScreen* const pPopup = uiSystem.findScreen( firstPopup );
+        UIScreen* const pPopup = uiSystem.getScreenStack().findScreen( firstPopup );
         SW_REQUIRE_NOT_NULL( pPopup );
         SW_EXPECT_TRUE( pPopup->onBack() );
         SW_EXPECT_TRUE( ComboBoxWidgetTestAccess::getPopupScreen( *pCombo ) == kInvalidUIScreenHandle );

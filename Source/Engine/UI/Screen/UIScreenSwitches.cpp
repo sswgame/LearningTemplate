@@ -6,6 +6,7 @@
 
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 
 namespace sw
@@ -14,7 +15,7 @@ namespace sw
 
     UIScreenHandle UIScreenSwitches::syncBoolSwitch( UISubsystem& uiSystem, UIScreenHandle current, bool bWanted, UIScreenHandle ( *pOpen )( UISubsystem& uiSystem ) )
     {
-        UIScreen* const pCurrent = uiSystem.findScreen( current );
+        UIScreen* const pCurrent = uiSystem.getScreenStack().findScreen( current );
         const bool      bOpen    = pCurrent != nullptr;
         if ( bWanted == bOpen )
             return current;

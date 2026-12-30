@@ -10,6 +10,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/ListViewWidget.h"
 #include "Engine/UI/Widget/TextWidget.h"
@@ -32,7 +33,7 @@ namespace sw
             static const ShopScreen* findTopShop( AutomationWatchValue& outValue )
             {
                 const UISubsystem* const pUI   = GameInstanceSubsystem::findSubsystem<UISubsystem>();
-                const ShopScreen* const  pShop = pUI != nullptr ? pUI->findTopOpenScreen<ShopScreen>() : nullptr;
+                const ShopScreen* const  pShop = pUI != nullptr ? pUI->getScreenStack().findTopOpenScreen<ShopScreen>() : nullptr;
                 if ( pShop == nullptr )
                     outValue.setText( "no shop screen is open" );
                 return pShop;

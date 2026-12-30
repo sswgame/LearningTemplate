@@ -1,4 +1,4 @@
-// UICanvasPaintStateTest — 화면 UI 그리기 목록의 공유 출력(내용이 바뀔 때만 새 목록 · 번호), 레이어 숨김 요청 수, 지난 목록 재사용 판정(nogpu).
+// UICanvasPaintStateTest — 화면 UI 그리기 목록의 공유 출력(내용이 바뀔 때만 새 목록 · 번호), 지난 목록 재사용 판정, 화면 스택의 레이어 숨김 요청 수(nogpu).
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
@@ -17,6 +17,7 @@
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/Widget/ImageWidget.h"
@@ -30,7 +31,6 @@
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 #include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/PanelWidgetTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUICanvasPaintState )
@@ -42,7 +42,6 @@ namespace
     /** @struct UICanvasPaintStateTestAccess @brief `UICanvasPaintState` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UICanvasPaintStateTestAccess
     {
-        static constexpr const utf8* kArrLayerHideCountField = "_arrLayerHideCount";
         static constexpr const utf8* kPaintScreens = "paintScreens";
         static constexpr const utf8* kCanReuseLastCanvas = "canReuseLastCanvas";
         static constexpr const utf8* kIsPaintedTree = "isPaintedTree";
@@ -51,12 +50,11 @@ namespace
         static constexpr const utf8* kAddPaintedTree = "addPaintedTree";
         static constexpr const utf8* kEndPaint = "endPaint";
 
-        static bool            isLayerHidden( const UICanvasPaintState& self, UILayer layer ) { return test::ReflectedFieldRead::readReference<array<uint16, kUILayerCount>>( self, kArrLayerHideCountField )[static_cast<uint32>( layer )] > 0; }
-        static void            paintScreens( UICanvasPaintState& self, const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed ) { test::ReflectedMethod<void( const vector<unique_ptr<UIScreen>>&, const UIInputRouter&, const UIPaintContext&, const float2&, bool )>::call( self, kPaintScreens, listScreen, input, context, physicalSize, bSuppressed ); }
-        static bool            canReuseLastCanvas( const UICanvasPaintState& self, bool bReusableFrame, size_t screenCount, const float2& targetSize ) { return test::ReflectedMethod<bool( bool, size_t, const float2& )>::call( self, kCanReuseLastCanvas, bReusableFrame, screenCount, targetSize ); }
+        static void            paintScreens( UICanvasPaintState& self, const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, UILayerMask hiddenLayers, bool bSuppressed ) { test::ReflectedMethod<void( const vector<unique_ptr<UIScreen>>&, const UIInputRouter&, const UIPaintContext&, const float2&, UILayerMask, bool )>::call( self, kPaintScreens, listScreen, input, context, physicalSize, hiddenLayers, bSuppressed ); }
+        static bool            canReuseLastCanvas( const UICanvasPaintState& self, bool bReusableFrame, UILayerMask hiddenLayers, size_t screenCount, const float2& targetSize ) { return test::ReflectedMethod<bool( bool, UILayerMask, size_t, const float2& )>::call( self, kCanReuseLastCanvas, bReusableFrame, hiddenLayers, screenCount, targetSize ); }
         static bool            isPaintedTree( const UICanvasPaintState& self, size_t index, const WidgetTree& tree ) { return test::ReflectedMethod<bool( size_t, const WidgetTree& )>::call( self, kIsPaintedTree, index, tree ); }
         static void            markLastCanvasReused( UICanvasPaintState& self ) { test::ReflectedMethod<void()>::call( self, kMarkLastCanvasReused ); }
-        static CanvasDrawList& beginPaint( UICanvasPaintState& self, bool bReusableFrame, const float2& targetSize ) { return test::ReflectedMethod<CanvasDrawList&( bool, const float2& )>::call( self, kBeginPaint, bReusableFrame, targetSize ); }
+        static CanvasDrawList& beginPaint( UICanvasPaintState& self, bool bReusableFrame, UILayerMask hiddenLayers, const float2& targetSize ) { return test::ReflectedMethod<CanvasDrawList&( bool, UILayerMask, const float2& )>::call( self, kBeginPaint, bReusableFrame, hiddenLayers, targetSize ); }
         static void            addPaintedTree( UICanvasPaintState& self, const WidgetTree& tree ) { test::ReflectedMethod<void( const WidgetTree& )>::call( self, kAddPaintedTree, tree ); }
         static void            endPaint( UICanvasPaintState& self, uint32 deferredGlyphCount ) { test::ReflectedMethod<void( uint32 )>::call( self, kEndPaint, deferredGlyphCount ); }
     };
@@ -161,17 +159,15 @@ SW_TEST_CASE( UICanvasPaintStateTest, OpacityChangeDoesNotRepaint )
 /** @brief [UICanvasPaintStateTest] 숨김은 요청 수다 — 겹친 요청은 모두 풀려야 보이고, 다른 레이어는 그대로다 */
 SW_TEST_CASE( UICanvasPaintStateTest, LayerHideRequestsCount )
 {
-    UICanvasPaintState state;
-    const UILayerMask  both = EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::Overlay );
-    state.addLayerHideRequest( both );
-    state.addLayerHideRequest( UILayerMask::HUD );
-    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::HUD ) && UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::Overlay ) );
-    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::Menu ) );
-    state.removeLayerHideRequest( both );
-    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::HUD ) );
-    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::Overlay ) );
-    state.removeLayerHideRequest( UILayerMask::HUD );
-    SW_EXPECT_TRUE( state.getHiddenLayers() == UILayerMask::None );
+    UISubsystem       uiSystem;
+    const UILayerMask both    = EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::Overlay );
+    Subscription      first   = uiSystem.getUILayerVisibility().addLayerHideRequest( both );
+    Subscription      second  = uiSystem.getUILayerVisibility().addLayerHideRequest( UILayerMask::HUD );
+    SW_EXPECT_TRUE( uiSystem.getScreenStack().getHiddenLayers() == both );
+    first.reset();
+    SW_EXPECT_TRUE( uiSystem.getScreenStack().getHiddenLayers() == UILayerMask::HUD );
+    second.reset();
+    SW_EXPECT_TRUE( uiSystem.getScreenStack().getHiddenLayers() == UILayerMask::None );
 }
 
 /** @brief [UICanvasPaintStateTest] 지난 목록은 재사용할 수 있는 프레임에, 화면 수 · 대상 크기 · 숨긴 레이어가 그대로일 때만 다시 쓴다. 창 크기가 바뀐 뒤 같은 내용을 칠해도 다음 프레임은 다시 쓴다 */
@@ -179,28 +175,27 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
 {
     UICanvasPaintState state;
     WidgetTree         tree;
-    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 0, float2{} ) ); // 칠한 적이 없다
-    const auto paintFrame = [&state, &tree]( const float2& size )
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::None, 0, float2{} ) ); // 칠한 적이 없다
+    const auto paintFrame = [&state, &tree]( const float2& size, UILayerMask hiddenLayers )
     {
-        Util::paintQuad( UICanvasPaintStateTestAccess::beginPaint( state, true, size ), 0.25f );
+        Util::paintQuad( UICanvasPaintStateTestAccess::beginPaint( state, true, hiddenLayers, size ), 0.25f );
         UICanvasPaintStateTestAccess::addPaintedTree( state, tree );
         UICanvasPaintStateTestAccess::endPaint( state, 0 );
     };
-    paintFrame( Util::kSize );
-    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, Util::kSize ) );
+    paintFrame( Util::kSize, UILayerMask::None );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::None, 1, Util::kSize ) );
     SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::isPaintedTree( state, 0, tree ) );
-    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, false, 1, Util::kSize ) );
-    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 2, Util::kSize ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, false, UILayerMask::None, 1, Util::kSize ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::None, 2, Util::kSize ) );
 
     const float2 resized{ 1920.0f, 1080.0f };
-    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
-    paintFrame( resized );
-    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::None, 1, resized ) );
+    paintFrame( resized, UILayerMask::None );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::None, 1, resized ) );
 
-    state.addLayerHideRequest( UILayerMask::HUD );
-    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
-    paintFrame( resized );
-    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::HUD, 1, resized ) );
+    paintFrame( resized, UILayerMask::HUD );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::HUD, 1, resized ) );
     UICanvasPaintStateTestAccess::endPaint( state, 3 );
     SW_EXPECT_EQUAL( 3u, state.getDeferredGlyphCount() );
     UICanvasPaintStateTestAccess::markLastCanvasReused( state );
@@ -236,7 +231,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
 
         pRoot->setBackground( brush ); // 위젯 캐시를 버려 아래 직렬 그리기가 새로 칠하게 한다
         UICanvasPaintState serial;
-        UICanvasPaintStateTestAccess::paintScreens( serial, uiSystem.getScreens(), uiSystem.getInputRouter(), uiSystem.makePaintContext(), viewport._physicalSize, false );
+        UICanvasPaintStateTestAccess::paintScreens( serial, uiSystem.getScreenStack().getScreens(), uiSystem.getInputRouter(), uiSystem.makePaintContext(), viewport._physicalSize, uiSystem.getScreenStack().getHiddenLayers(), false );
         SW_EXPECT_TRUE( serial.getCanvas().isSameContent( uiSystem.getPaintState().getCanvas() ) );
         UISubsystemTestAccess::shutdown( uiSystem );
     }

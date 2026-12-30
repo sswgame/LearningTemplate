@@ -6,8 +6,7 @@
 #include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Data/Serialization/Compose/AssetTags.h"
-#include "Engine/UI/Binding/UIBindingManager.h"
+#include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -21,11 +20,36 @@
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct UIScreenDocumentsInternal
+        {
+            /** @brief 시트를 캐시에서 읽어 덧붙입니다(변형 @p tagOverride — 빈 집합이면 엔진 판. 읽지 못한 것은 오류를 남기고 제외합니다). 테마는 에셋 참조, 문서는 경로로 시트를 적는다. */
+            template <typename TPath>
+            static void appendStyleSheets( UIDocumentCacheSubsystem& cache, const vector<TPath>& listPath, const AssetTagSet& tagOverride, vector<shared_ptr<const UIStyleSheetAsset>>& inoutListSheet )
+            {
+                for ( const TPath& path : listPath )
+                {
+                    const expected<shared_ptr<const UIStyleSheetAsset>> sheet = cache.loadStyleSheet( path, tagOverride );
+                    if ( sheet.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "UIScreenDocuments.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %#", sheet.error() );
+                        continue;
+                    }
+                    inoutListSheet.push_back( *sheet );
+                }
+            }
+        };
+    } // namespace
+
+    UIScreenContent::UIScreenContent()                                   = default;
+    UIScreenContent::~UIScreenContent()                                  = default;
+    UIScreenContent::UIScreenContent( UIScreenContent&& other ) noexcept = default;
+
     /** @brief 문서 하나와 그것이 끼운 조각 문서 연쇄입니다(`collectDocumentChain`). */
     struct UIScreenDocuments::DocumentChain
     {
@@ -69,32 +93,29 @@ namespace sw
         _pThemes        = nullptr;
     }
 
-    unique_ptr<Widget> UIScreenDocuments::instantiate( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding,
-                                                       vector<string>& outListStyleSheet )
+    optional<UIScreenContent> UIScreenDocuments::instantiate( string_view documentPath, const AssetTagSet& tagOverride )
     {
-        unique_ptr<Widget>                                root;
         const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->loadDocument( documentPath, tagOverride );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentNotLoaded", "[UI] Screen document is not loaded: %#", loaded.error() );
-            return root;
+            return nullopt;
         }
         const shared_ptr<const UIDocumentAsset>& document = *loaded;
-        expected<unique_ptr<Widget>>             built    = ( *document ).instantiate( *_pDocumentCache, tagOverride, outListBinding, 0 ); // 화면 트리의 루트가 된다
+        UIScreenContent                          content{};
+        expected<unique_ptr<Widget>>             built = ( *document ).instantiate( *_pDocumentCache, tagOverride, content._listBinding, 0 ); // 화면 트리의 루트가 된다
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCannotBuilt", "[UI] Screen document cannot be built: %#", built.error() );
-            return root;
+            return nullopt;
         }
-        root    = std::move( *built );
-        outDesc = document->_screenDesc;
+        content._desc         = document->_screenDesc;
+        content._root         = std::move( *built );
+        content._documentPath = PathUtil::normalizePath( documentPath ).str();
         // 스타일 시트: 문서의 것 다음에 조각의 것. 조각은 생성 단계에서 이미 캐시에 올라가 있다.
-        const DocumentChain chain = collectDocumentChain( document->_path, tagOverride );
-        for ( const string& sheet : chain._listStyleSheet )
-        {
-            VectorUtil::addUnique( outListStyleSheet, sheet );
-        }
-        return root;
+        content._listStyleSheet = collectDocumentChain( document->_path, tagOverride )._listStyleSheet;
+        content._listAnimation  = document->_listAnimation;
+        return content;
     }
 
     UIScreenDocuments::DocumentChain UIScreenDocuments::collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride ) const
@@ -118,35 +139,15 @@ namespace sw
         return chain;
     }
 
-    void UIScreenDocuments::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet )
+    void UIScreenDocuments::applyStyle( UIScreen& screen )
     {
-        screen._documentPath   = PathUtil::normalizePath( documentPath ).str();
-        screen._listBinding    = std::move( listBinding );
-        screen._listStyleSheet = std::move( listStyleSheet );
-        applyAnimations( screen );
-    }
-
-    unique_ptr<UIScreen> UIScreenDocuments::createScreen( string_view documentPath )
-    {
-        UIScreenDef          desc{};
-        vector<UIBindingDef> listBinding{};
-        vector<string>       listStyleSheet{};
-        unique_ptr<Widget>   root = instantiate( documentPath, AssetTagSet{}, desc, listBinding, listStyleSheet );
-        if ( root == nullptr )
-            return nullptr;
-        unique_ptr<UIScreen> screen = sw::make_unique<UIScreen>( desc, std::move( root ) );
-        screen->_handle             = _screens.allocateHandle();
-        assignDocument( *screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) ); // 애니메이션은 등록만 한다 — `Open` 은 스택에 올릴 때(`pushScreen`) 튼다
-        _pThemes->rebuildStyleResolver( *screen );
-        return screen;
-    }
-
-    void UIScreenDocuments::applyAnimations( UIScreen& screen )
-    {
-        // 애니메이션은 문서의 것을 쓴다(방금 만들었으므로 캐시에 이미 있다).
-        screen._animationPlayer.stopAll();
-        const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->loadDocument( screen._documentPath, screen._assetTagOverride );
-        screen._animationPlayer.setAnimations( document.has_value() ? ( *document )->_listAnimation : vector<UIAnimation>{} );
+        _ui.completePaint(); // 그리기가 트리를 읽는다 — 게임이 테마를 바꾸는 길은 UI 갱신 밖에서 온다
+        vector<shared_ptr<const UIStyleSheetAsset>> listSheet;
+        const UIThemeDef* const                     pTheme = _pThemes->findTheme( screen._themeOverride );
+        if ( pTheme != nullptr )
+            UIScreenDocumentsInternal::appendStyleSheets( *_pDocumentCache, pTheme->_listStyleSheet, screen._assetTagOverride, listSheet );
+        UIScreenDocumentsInternal::appendStyleSheets( *_pDocumentCache, screen._listStyleSheet, screen._assetTagOverride, listSheet );
+        screen.setStyleSheets( std::move( listSheet ) );
     }
 
     bool UIScreenDocuments::isDocumentUsing( const UIScreen& screen, string_view usedPath ) const
@@ -169,15 +170,16 @@ namespace sw
         if ( screen._themeOverride == theme )
             return false;
         screen._themeOverride = theme;
-        _pThemes->rebuildStyleResolver( screen );
+        applyStyle( screen );
         return true;
     }
 
     void UIScreenDocuments::registerExternalScreen( UIScreen& screen )
     {
-        if ( screen.getHandle() == kInvalidUIScreenHandle )
-            screen._handle = _screens.allocateHandle(); // 코드로 지은 화면(`createScreen` 밖)에도 핸들을 낸다 — 스택 밖 화면 소유자의 열쇠가 된다
-        (void)VectorUtil::addUnique( _listExternalScreen, &screen );
+        SW_ASSERT( screen.getHandle() == kInvalidUIScreenHandle ); // 한 화면을 두 번 걸거나 스택 화면을 걸지 않는다
+        screen._handle = _screens.allocateHandle();
+        applyStyle( screen );
+        _listExternalScreen.push_back( &screen );
     }
 
     void UIScreenDocuments::unregisterExternalScreen( const UIScreen& screen )
@@ -203,11 +205,8 @@ namespace sw
 
     bool UIScreenDocuments::rebuildScreen( UIScreen& screen )
     {
-        UIScreenDef          desc{};
-        vector<UIBindingDef> listBinding{};
-        vector<string>       listStyleSheet{};
-        unique_ptr<Widget>   root = instantiate( screen._documentPath, screen._assetTagOverride, desc, listBinding, listStyleSheet );
-        if ( root == nullptr )
+        optional<UIScreenContent> content = instantiate( screen._documentPath, screen._assetTagOverride );
+        if ( content.has_value() == false )
             return false; // 기존 트리를 유지한다. 오류는 instantiate 가 남겼다
 
         // 이름으로 이어 갈 것: 포커스 위젯, 덮였을 때의 포커스, 스크롤 오프셋.
@@ -232,18 +231,10 @@ namespace sw
             listScrollOffset.push_back( pScroll->getScrollOffset() );
         }
 
-        tree.setRoot( std::move( root ) );
-        screen._listBinding    = std::move( listBinding );
-        screen._listStyleSheet = std::move( listStyleSheet );
-        screen._lastFocused    = kInvalidWidgetID;
-        // 뷰모델은 화면이 그대로 가진다. 식이 새 위젯 번호를 가리키므로 다음 바인딩 단계가 다시 연결하고 모든 필드를 쓴다.
-        screen._bindingManager->markRebind();
-        screen.onTreeRebuilt();
-        applyAnimations( screen ); // 고친 문서의 애니메이션을 등록한다. 재생 중이던 것(닫기 포함)은 멈춘다
-        _pThemes->rebuildStyleResolver( screen );
+        screen.rebuildTree( std::move( *content ) );
+        applyStyle( screen );
         // 스크롤 오프셋은 내용 크기 안으로 제한되므로, 새 트리를 지금 한 번 측정해 배치한 뒤에 복원한다.
-        if ( screen._styleResolver != nullptr )
-            (void)UIStylePass::update( tree, *screen._styleResolver, input.getInputMode() == UIInputMode::Navigation );
+        (void)UIStylePass::update( tree, *screen._styleResolver, input.getInputMode() == UIInputMode::Navigation );
         (void)UILayoutPass::update( tree, _ui.makeLayoutContext() );
 
         for ( size_t index = 0; index < listScrollName.size(); ++index )
@@ -291,7 +282,7 @@ namespace sw
                 bUses = bUses || ( sheet != nullptr && sheet->_path == sheetPath );
             }
             if ( bUses )
-                _pThemes->rebuildStyleResolver( *pScreen );
+                applyStyle( *pScreen );
         }
     }
 
@@ -308,7 +299,7 @@ namespace sw
     {
         for ( UIScreen* pScreen : collectScreens() )
         {
-            _pThemes->rebuildStyleResolver( *pScreen );
+            applyStyle( *pScreen );
         }
     }
 } // namespace sw

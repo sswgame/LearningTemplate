@@ -93,14 +93,7 @@ namespace sw
 
         /** @brief 자막을 받는 자리(`ISubtitleSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         ISubtitleSink& getSubtitleSink() { return _subtitleSink; }
-        /**
-         * @brief 음성 이벤트의 자막 신호(`AudioEngine::takeSubtitleCues`)를 받은 순서대로 올립니다. 키째 들고 표시 시간은 읽기 시간이며, 음성이 나는 동안은 남습니다.
-         * @details 엔진 프레임이 UI 갱신 직전에 부른다. 자막 데이터의 기준은 이벤트 라이브러리(`AudioClipEntry::_subtitleKey`, `AudioEventDef::_subtitleSpeakerKey`)다.
-         */
-        void postAudioCues( const vector<AudioSubtitleCue>& listCue );
-        /** @brief 음성이 낸 줄마다 그 음성이 아직 나는지 @p pAudio 에 물어 둡니다. 오디오가 없으면(nullptr) 모두 끝난 것으로 봅니다. 엔진 프레임이 프레임마다 부릅니다. */
-        void refreshVoiceState( const AudioEngine* pAudio );
-        /** @brief 게임이 멈췄는지 받습니다. 멈춘 동안 줄의 시간이 선다(멈추지 않는 버스의 음성이 낸 줄은 흐른다) — 시퀀스 · 게임 소리와 같은 시계다. 엔진 프레임이 `update` 앞에 부릅니다. */
+        /** @brief 게임이 멈췄는지 받습니다. 멈춘 동안 줄의 시간이 선다(멈추지 않는 버스의 음성이 낸 줄은 흐른다) — 시퀀스 · 게임 소리와 같은 시계다. `UISubsystem` 의 프레임이 갱신 앞에 부릅니다. */
         void setGamePaused( bool bPaused ) { _bGamePaused = bPaused ? SW_TRUE : SW_FALSE; }
 
         /** @brief 지금 보이는(시간이 흐르는) 줄 수입니다. 설정이 꺼져 있어도 셉니다. */
@@ -135,7 +128,17 @@ namespace sw
         /** @brief 줄을 모두 지우고 화면을 닫습니다(종료 `shutdownSubsystem` 과 시나리오 단계 되돌리기가 부릅니다). */
         FUNCTION( TestCallable )
         void clear();
-        /** @brief 시간을 흘리고(꺼져 있어도 — 게임이 멈췄으면 선다) 대기열을 당긴 뒤, 설정을 따라 화면을 열고 닫고 줄 위젯을 맞춥니다. UI 갱신의 화면 틱 앞 칸이 부릅니다. */
+        /** @brief 오디오가 쌓아 둔 자막 신호를 가져와 줄로 올리고(가져가는 곳은 여기 하나다), 음성이 낸 줄의 상태를 다시 읽습니다. `update` 의 첫 단계입니다. */
+        void pullAudioCues();
+        /**
+         * @brief 음성 이벤트의 자막 신호(`AudioEngine::takeSubtitleCues`)를 받은 순서대로 올립니다. 키째 들고 표시 시간은 읽기 시간이며, 음성이 나는 동안은 남습니다.
+         * @details 자막 데이터의 기준은 이벤트 라이브러리(`AudioClipEntry::_subtitleKey`, `AudioEventDef::_subtitleSpeakerKey`)다.
+         */
+        FUNCTION( TestCallable )
+        void postAudioCues( const vector<AudioSubtitleCue>& listCue );
+        /** @brief 음성이 낸 줄마다 그 음성이 아직 나는지 @p pAudio 에 물어 둡니다. 오디오가 없으면(nullptr) 모두 끝난 것으로 봅니다. */
+        void refreshVoiceState( const AudioEngine* pAudio );
+        /** @brief 음성 이벤트의 자막을 받고, 시간을 흘리고(꺼져 있어도 — 게임이 멈췄으면 선다) 대기열을 당긴 뒤, 설정을 따라 화면을 열고 닫고 줄 위젯을 맞춥니다. UI 갱신의 화면 틱 앞 칸이 부릅니다. */
         FUNCTION( TestCallable )
         void update( RealSeconds unscaledDeltaTime );
         /** @brief 텍스트 @p text 의 읽기 시간입니다. max( 최소 표시 시간, 글자(코드 포인트) 수 × 글자당 시간 ) 입니다. */

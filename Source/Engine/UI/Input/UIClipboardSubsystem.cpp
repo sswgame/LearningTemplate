@@ -3,35 +3,36 @@
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Platform/Window/PlatformClipboard.h"
 
 namespace sw
 {
     UIClipboardSubsystem::UIClipboardSubsystem()
-        : _api{}
-        , _text{}
+        : _text{}
+        , _bUsesSystemClipboard{ SW_FALSE }
     {
     }
 
-    void UIClipboardSubsystem::setAPI( const API& api )
+    void UIClipboardSubsystem::setSystemClipboardEnabled( bool bEnabled )
     {
-        _api = api;
+        _bUsesSystemClipboard = bEnabled && PlatformClipboard::isAvailable() ? SW_TRUE : SW_FALSE;
     }
 
     bool UIClipboardSubsystem::setText( string_view text )
     {
-        if ( _api._pWrite != nullptr )
-            return _api._pWrite( text );
+        if ( _bUsesSystemClipboard == SW_TRUE )
+            return PlatformClipboard::writeText( text );
         _text = string{ text };
         return true;
     }
 
     bool UIClipboardSubsystem::tryGetText( string& outText ) const
     {
-        // 운영체제 연결이 있으면 그쪽이 기준이다 — 비었으면(다른 프로그램이 비웠다) 엔진 안의 옛 글을 대신 내지 않는다.
-        if ( _api._pRead != nullptr )
+        // 운영체제 클립보드를 쓰면 그쪽이 기준이다 — 비었으면(다른 프로그램이 비웠다) 엔진 안의 옛 글을 대신 내지 않는다.
+        if ( _bUsesSystemClipboard == SW_TRUE )
         {
             string fromSystem{};
-            if ( _api._pRead( fromSystem ) == false || fromSystem.empty() )
+            if ( PlatformClipboard::readText( fromSystem ) == false || fromSystem.empty() )
                 return false;
             outText = std::move( fromSystem );
             return true;

@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 
 namespace sw
@@ -21,7 +22,7 @@ namespace sw
     {
         if ( handle == kInvalidUIScreenHandle )
             return;
-        _closeSubscription = ui.ownScreen( handle );
+        _closeSubscription = ui._screens->ownScreen( handle );
         _pUISubsystem      = &ui;
         _handle            = handle;
     }
@@ -57,7 +58,7 @@ namespace sw
     UIScreen* UIOwnedScreen::find() const
     {
         const bool bOwned = _pUISubsystem != nullptr && _closeSubscription.isActive(); // 기본 생성한 것은 서브시스템도 구독도 없다
-        return bOwned ? _pUISubsystem->findOpenScreen( _handle ) : nullptr;
+        return bOwned ? _pUISubsystem->getScreenStack().findOpenScreen( _handle ) : nullptr;
     }
 
     UIOverlayScreen::UIOverlayScreen() noexcept

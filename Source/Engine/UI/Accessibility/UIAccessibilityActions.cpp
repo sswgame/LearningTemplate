@@ -9,6 +9,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
@@ -30,7 +31,7 @@ namespace sw
             static UIScreen* findInteractiveScreen( const UISubsystem& ui, uint32 screen )
             {
                 vector<UIScreen*> listScreen;
-                UIAccessibilitySubsystem::collectInteractiveScreens( ui.getScreens(), listScreen );
+                UIAccessibilitySubsystem::collectInteractiveScreens( ui.getScreenStack().getScreens(), listScreen );
                 for ( UIScreen* pScreen : listScreen )
                 {
                     if ( pScreen->getHandle() == UIScreenHandle{ screen } )

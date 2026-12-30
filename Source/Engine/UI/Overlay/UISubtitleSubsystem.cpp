@@ -9,6 +9,7 @@
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioPublishedState.h"
+#include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
@@ -154,6 +155,19 @@ namespace sw
         VectorUtil::removeIf( _listQueued, matches );
     }
 
+    void UISubtitleSubsystem::pullAudioCues()
+    {
+        AudioSubsystem* const pAudio  = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
+        AudioEngine* const    pEngine = pAudio != nullptr && pAudio->isInitialized() ? &pAudio->getEngine() : nullptr;
+        if ( pEngine != nullptr )
+        {
+            vector<AudioSubtitleCue> listCue;
+            pEngine->takeSubtitleCues( listCue );
+            postAudioCues( listCue );
+        }
+        refreshVoiceState( pEngine );
+    }
+
     void UISubtitleSubsystem::postAudioCues( const vector<AudioSubtitleCue>& listCue )
     {
         for ( const AudioSubtitleCue& cue : listCue )
@@ -199,6 +213,7 @@ namespace sw
 
     void UISubtitleSubsystem::update( RealSeconds unscaledDeltaTime )
     {
+        pullAudioCues();
         // 1) 시간: 게임이 멈추면 게임 소리 · 시퀀스와 같이 선다(실제 시간으로 흐르면 다시 시작한 뒤 줄이 소리보다 먼저 사라진다). 설정이 꺼져 있어도 흐른다(켜면 지금 줄부터 보인다). 음성이 나는 줄은 시간이 다 돼도 남는다.
         for ( Line& line : _listActive )
         {

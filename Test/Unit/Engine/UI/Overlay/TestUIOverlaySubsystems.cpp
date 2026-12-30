@@ -46,6 +46,7 @@ namespace
         static constexpr const utf8* kPost = "post";
         static constexpr const utf8* kClear = "clear";
         static constexpr const utf8* kUpdate = "update";
+        static constexpr const utf8* kPostAudioCues = "postAudioCues";
         static constexpr const utf8* kComputeReadingSeconds = "computeReadingSeconds";
         static constexpr const utf8* kComputeSizeScale = "computeSizeScale";
 
@@ -54,6 +55,7 @@ namespace
         static uint32   post( UISubtitleSubsystem& self, string_view speaker, string_view text, Duration durationSeconds = Duration::zero() ) { return test::ReflectedMethod<uint32( string_view, string_view, Duration )>::call( self, kPost, speaker, text, durationSeconds ); }
         static void     clear( UISubtitleSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kClear ); }
         static void     update( UISubtitleSubsystem& self, RealSeconds unscaledDeltaTime ) { test::ReflectedMethod<void( RealSeconds )>::call( self, kUpdate, unscaledDeltaTime ); }
+        static void     postAudioCues( UISubtitleSubsystem& self, const vector<AudioSubtitleCue>& listCue ) { test::ReflectedMethod<void( const vector<AudioSubtitleCue>& )>::call( self, kPostAudioCues, listCue ); }
         static Duration computeReadingSeconds( const UISubtitleSubsystem& self, string_view text ) { return test::ReflectedMethod<Duration( string_view )>::call( self, kComputeReadingSeconds, text ); }
         static float32  computeSizeScale( const UISubtitleSubsystem& self, int32 sizeSetting ) { return test::ReflectedMethod<float32( int32 )>::call( self, kComputeSizeScale, sizeSetting ); }
     };
@@ -281,7 +283,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitlesStandWhileTheGameIsPaused )
     UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 0.1f } ); // 보이기 시작한다
     AudioSubtitleCue uiVoice{};
     uiVoice._bPlaysInGamePause = true;
-    service.postAudioCues( vector<AudioSubtitleCue>{ uiVoice } ); // 재생 id 가 없어 시간만 따른다
+    UISubtitleSubsystemTestAccess::postAudioCues( service, vector<AudioSubtitleCue>{ uiVoice } ); // 재생 id 가 없어 시간만 따른다
     UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 0.1f } );
     SW_REQUIRE_EQUAL( uint32( 2 ), service.getActiveLineCount() );
 
