@@ -58,9 +58,12 @@ SW_TEST_CASE( AssetHotReloadPendingTest, OverwriteQuestionsAreHandedOver )
 SW_TEST_CASE( AssetHotReloadPendingTest, ChangedPathsCountDistinctFiles )
 {
     AssetHotReloadSubsystem hotReload;
-    const string            rootFolder{ EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath().str() };
-    const auto              makeEvent = [&rootFolder]( string_view filename )
-    { return FileChangeEvent{ FileWatcherAction::Modified, rootFolder, string{ filename } }; };
+    const AbsolutePath&     rootFolder = EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
+    const auto              makeEvent  = [&rootFolder]( string_view assetID ) // 감시는 id 가 아니라 디스크 배치(`game/<게임>/resource/…`)로 알린다
+    {
+        const AbsolutePath diskPath = AssetPaths::joinContentPath( rootFolder, assetID );
+        return FileChangeEvent{ FileWatcherAction::Modified, string{ diskPath.getParent().str() }, string{ PathUtil::getFileNamePart( diskPath.str() ) } };
+    };
 
     AssetHotReloadSubsystemTestAccess::onAssetTreeChanged( hotReload, { makeEvent( "game/b.material" ), makeEvent( "game/a.material" ), makeEvent( "game/b.material" ) } );
     vector<string> listChanged;
@@ -74,9 +77,9 @@ SW_TEST_CASE( AssetHotReloadPendingTest, ChangedPathsCountDistinctFiles )
     vector<FileChangeEvent> listOverLimit;
     for ( size_t index = 0; index <= AssetHotReloadSubsystem::kMaxTrackedChangedPaths; ++index )
     {
-        StringBuilder<constant::buffer::kMax64> filename;
-        filename.appendFormat( "game/%#.material", static_cast<uint64>( index ) );
-        listOverLimit.push_back( makeEvent( filename.toString() ) );
+        StringBuilder<constant::buffer::kMax64> assetID;
+        assetID.appendFormat( "game/%#.material", static_cast<uint64>( index ) );
+        listOverLimit.push_back( makeEvent( assetID.toString() ) );
     }
     AssetHotReloadSubsystemTestAccess::onAssetTreeChanged( hotReload, listOverLimit );
     SW_EXPECT_FALSE( hotReload.takeChangedPaths( listChanged ) );

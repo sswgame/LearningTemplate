@@ -158,6 +158,13 @@ SW_TEST_CASE( TextGathererTest, EnumeratorDisplayNamesAreGatheredUnderEnumKeys )
         {
             Shown ENUMERATOR( DisplayName = "Shown" ),
         };
+        ENUM( Data = "GatherFieldInfo" )
+        enum class GatherField : uint8
+        {
+            None ENUMERATOR( Hidden, Data = { NAME_TEXT( GatherItem, _none ), nullptr } ) = 0,
+            Clip ENUMERATOR( DisplayName = "Clip", Data = { NAME_TEXT( GatherItem, _clip ), "a } )", { 1, 2 } }, Tooltip = "The clip to play" ) = GatherValue{ 1 },
+            Sound ENUMERATOR( Data = { nullptr }, DisplayName = "Sound" ),
+        };
     )code";
 
     sw::TextGatherer gatherer;
@@ -176,6 +183,10 @@ SW_TEST_CASE( TextGathererTest, EnumeratorDisplayNamesAreGatheredUnderEnumKeys )
     SW_EXPECT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherStatus.Legacy" ) ); // 숨긴 열거자 · Count 표식은 글이 없어도 된다
     SW_EXPECT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherStatus.Count" ) );
     SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherPartial.Named" ) );
+    // 글이 아닌 값(`Data = { … }`)의 안쪽 쉼표 · 괄호 · 따옴표 안 괄호는 다음 인자나 끝이 아니다
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherField.Clip" ) );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherField.Clip.Tooltip" ) );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherField.Sound" ) );
 
     // 한 열거자라도 글을 적었으면 나머지도 적어야 한다 — 빠진 줄을 짚는다(16 번째 줄). ENUM() 없는 열거형은 키를 만들 이름이 없어 오류다.
     SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "GatherPartial::Missing", sw::LogLevel::Error ) );

@@ -505,7 +505,7 @@ namespace sw
                         (void)_cursor.readIdentifier(); // 위에서 본 매크로 이름을 넘긴다
                         readEnumeratorArguments( enumerator );
                     }
-                    skipEnumeratorValue();
+                    skipValue();
                 }
             }
 
@@ -533,7 +533,10 @@ namespace sw
                     {
                         bText = readConcatenatedLiteral( value );
                         if ( bText == false )
+                        {
                             value = string( _cursor.readIdentifier() ); // `Hidden = false` 처럼 글이 아닌 값
+                            skipValue();                                // `Data = { NAME( A, b ), nullptr }` 의 안쪽 쉼표 · 괄호는 다음 인자가 아니다
+                        }
                     }
                     if ( key == "DisplayName" && bText )
                     {
@@ -551,8 +554,8 @@ namespace sw
                 }
             }
 
-            /** @brief 열거자의 나머지(`= 값`, 매크로 인자)를 다음 쉼표나 본문을 닫는 `}` 앞까지 건너뜁니다. */
-            void skipEnumeratorValue()
+            /** @brief 값 식 하나(열거자의 `= 값` · 매크로 인자)를 바깥 쉼표나 바깥을 닫는 `)` · `}` 앞까지 건너뜁니다. */
+            void skipValue()
             {
                 uint32 depth{ 0 };
                 while ( true )
@@ -561,7 +564,9 @@ namespace sw
                     if ( _cursor.isAtEnd() )
                         return;
                     const utf8 character = _cursor.peek();
-                    const bool bValueEnd = character == ',' || character == '}';
+                    const bool bOpen     = character == '(' || character == '{';
+                    const bool bClose    = character == ')' || character == '}';
+                    const bool bValueEnd = character == ',' || bClose;
                     if ( depth == 0 && bValueEnd )
                         return;
                     if ( character == kDoubleQuote || character == kSingleQuote )
@@ -570,9 +575,9 @@ namespace sw
                         (void)readLiteral( ignored ); // 닫히지 않은 리터럴은 그 줄 끝에서 멈춘다
                         continue;
                     }
-                    if ( character == '(' )
+                    if ( bOpen )
                         ++depth;
-                    else if ( character == ')' && depth > 0 )
+                    else if ( bClose )
                         --depth;
                     _cursor.advance();
                 }
