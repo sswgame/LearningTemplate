@@ -82,6 +82,8 @@ namespace sw::editor
          * @details 언리얼 Details 의 Favorites 에 해당한다. 다중 선택에서는 주 선택 오브젝트 기준이다.
          */
         void drawFavoritesSection();
+        /** @brief 미리보기 창의 표식과 씬 이름 한 줄을 그립니다. 고른 것이 있든 없든 같다. */
+        void drawPreviewTitle() const;
         /**
          * @brief 미리보기 창의 선택을 그립니다. 기록은 그 창의 스택이다(`PropertyGridEditRecorder`).
          * @details 프리팹 줄은 활성 씬의 명령이라 내지 않는다. 컴포넌트 카드는 메인과 같은 틀이다(`drawComponentCards`).
