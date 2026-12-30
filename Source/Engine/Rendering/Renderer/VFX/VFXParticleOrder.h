@@ -57,7 +57,7 @@ namespace sw
      */
     struct VFXGPUParticleSortJob
     {
-        uint32      _batchIndex{ 0 }; ///< `GPUSceneSnapshot::_listParticleBatch` 의 번호
+        uint32      _batchIndex{ 0 }; ///< `GPUSceneSnapshot::Particles::_listBatch` 의 번호
         uint32      _orderFirst{ 0 }; ///< GPU 순서 버퍼 안 구간의 첫 칸
         VFXSortMode _sortMode{ VFXSortMode::None };
         float3      _eye{};  ///< ViewDepth: 그 뷰의 눈(월드)

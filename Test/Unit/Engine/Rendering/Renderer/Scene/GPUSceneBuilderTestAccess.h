@@ -12,7 +12,6 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
-#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -36,8 +35,6 @@ namespace sw
         static constexpr const utf8* kCanSwapMeshInPlace      = "canSwapMeshInPlace";
         static constexpr const utf8* kIsRankTieKey            = "isRankTieKey";
         static constexpr const utf8* kFillPayload             = "fillPayload";
-        static constexpr const utf8* kDirtyPrimitiveField     = "_listDirtyPrimitive";
-        static constexpr const utf8* kUpdateStaticShadow      = "updateStaticShadowGeneration";
         static constexpr const utf8* kFillPayloads            = "fillPayloadsAndPartition";
         static constexpr const utf8* kRebuildBatches          = "rebuildBatches";
         static constexpr const utf8* kPublishInstances        = "publishInstances";
@@ -128,17 +125,6 @@ namespace sw
             GPUSceneSnapshot snapshot;
             builder.exportCPUSnapshot( snapshot );
             return snapshot._bAllInstancesDirty == SW_FALSE;
-        }
-
-        /** @brief 레지스트리의 더티 칸을 가져와 정적 그림자 세대를 맞추고 그 값을 돌려줍니다. */
-        static uint64 readStaticShadowGeneration( GPUSceneBuilder& builder, PrimitiveRegistry& registry )
-        {
-            vector<uint32> listTransformDirty;
-            registry.consumeDirty( test::ReflectedFieldRead::edit<vector<uint32>>( builder, kDirtyPrimitiveField ), listTransformDirty );
-            test::ReflectedMethod<void( const PrimitiveRegistry& )>::call( builder, kUpdateStaticShadow, registry );
-            GPUSceneSnapshot snapshot;
-            builder.exportCPUSnapshot( snapshot );
-            return snapshot._staticShadowGeneration;
         }
 
         /** @brief 칸마다 메시 하나인 불투명 후보(머티리얼 없음)를 싣고 나누기를 돌린 뒤, 정렬된 후보 칸 번호를 돌려줍니다. */

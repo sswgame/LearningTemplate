@@ -162,6 +162,64 @@ namespace sw
                 return ( pMaterial != nullptr ) ? pMaterial->shared_from_this() : nullptr;
             }
         };
+
+        /** @class SnapshotParticleSink @brief 씬 서브시스템이 낸 입자를 스냅샷의 입자 한 벌에 싣습니다(`GPUSceneBuilder::populateParticleBatches`). */
+        class SnapshotParticleSink final : public ISceneParticleSink
+        {
+        public:
+            SnapshotParticleSink( const GPUSceneBuilder& builder, const PrimitiveRegistry& primitives, SharedVectorPool<uint32>& instanceSlotPool, GPUSceneSnapshot::Particles& outParticles )
+                : _builder{ builder }
+                , _primitives{ primitives }
+                , _instanceSlotPool{ instanceSlotPool }
+                , _particles{ outParticles }
+            {
+            }
+
+            void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ pListParticle }, desc ); }
+            void addGPUParticles( const VFXGPUEmitterRequest& request, const BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ request }, desc ); }
+            void addGPUMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, const float32 meshRadius ) override
+            {
+                if ( batch.isRegistered() == false )
+                    return;
+                SW_ASSERT( batch.getInstanceWriter() == ProcessorType::GPU );
+                // 프리미티브 번호 → 인스턴스 칸. 마지막 메시 수집(이번 프레임이거나, 바뀐 것이 없어 건너뛴 프레임이면 지난 것 — 발행된 인스턴스와 같다)의 칸이다.
+                // 투명 꼬리의 칸은 뷰마다 다시 놓이므로 받지 않는다(GPU 메시는 불투명 머티리얼만 — `ProcessorType`).
+                const uint32               firstSlot = static_cast<uint32>( _primitives.getAll().size() ) + batch.getFirstEntrySlot();
+                shared_ptr<vector<uint32>> pListSlot = _instanceSlotPool.allocate();
+                pListSlot->reserve( batch.getCount() );
+                for ( uint32 entryIndex = 0; entryIndex < batch.getCount(); ++entryIndex )
+                {
+                    pListSlot->push_back( _builder.findOpaqueInstanceSlot( firstSlot + entryIndex ).value_or( constant::InvalidIndex::kUint32 ) );
+                }
+                GPUVFXMeshEmitter& emitter = _particles._listMeshEmitter.emplace_back();
+                emitter._request           = request;
+                emitter._pListInstanceSlot = std::move( pListSlot );
+                emitter._world             = world;
+                emitter._meshRadius        = meshRadius;
+                emitter._sizeScale         = world.getMaximumAxisLength();
+            }
+
+        private:
+            void addBatch( GPUParticleBatch::Source source, const BatchDesc& desc )
+            {
+                GPUParticleBatch& batch = _particles._listBatch.emplace_back();
+                batch._bRibbon          = desc._bRibbon;
+                batch._source           = std::move( source );
+                batch._world            = desc._world;
+                batch._sortPosition     = desc._sortPosition;
+                batch._texturePath      = desc._texturePath;
+                batch._bAdditive        = desc._bAdditive;
+                batch._sortMode         = desc._sortMode;
+                batch._sprite           = desc._sprite;
+                batch._instanceFlags    = GPUSceneBuilder::makeInstanceFlags( desc._renderFlags );
+            }
+
+        private:
+            const GPUSceneBuilder&       _builder;
+            const PrimitiveRegistry&     _primitives;
+            SharedVectorPool<uint32>&    _instanceSlotPool;
+            GPUSceneSnapshot::Particles& _particles;
+        };
     } // namespace
 
     void GPUSkinPaletteCollector::publish( vector<PaletteSource>& inoutListSource, GPUSceneSnapshot& inoutSnapshot )
@@ -297,7 +355,7 @@ namespace sw
         _listSlotSerial.clear();
         _instanceOrder.clear();
         _snapshot.clearBatches();
-        _snapshot.clearParticles();
+        _particleSorter.clear( _snapshot._particles );
         _batchElementTable.clear(); // 배치 목록과 나란한 표다. 함께 비운다.
         // 머티리얼 레지스트리는 "그룹 목록(스냅샷)" 과 "셰이더 경로에서 인덱스를 찾는 맵" 이 한 몸이다. 목록만 지우면 맵이 옛 인덱스를
         // 반환하고 GPUMaterialRegistry::getOrCreateMaterialGroup 가 범위 밖이라 조용히 건너뛴다. 그러면 배치에 머티리얼 버퍼가 실리지 않아 폴백(0)으로
@@ -1089,14 +1147,14 @@ namespace sw
 
         // 메시 쪽은 "바뀐 것 없음" · "후보 없음" 으로 일찍 끝나는 길이 여럿이다. 입자는 단계마다 움직이므로 그 뒤에 따로, 매 프레임 모은다.
         populateMeshesFromScene( pScene, cameraPosition );
-        updateTextureLoadCompletion();
+        _staticShadowTracker.updateTextures( _snapshot );
         // 배치 구성을 그대로 둔 프레임(위 일찍 끝나는 길)에도 머티리얼 값은 바뀔 수 있다(에디터 편집 · 매 틱 넣는 인스턴스 값). 사본은 매 빌드 맞춘다.
         _materialRegistry.refreshMaterialBindings( _snapshot );
         const GameObjectManager* pObjects = Scene::findObjectManager( pScene );
         if ( pObjects != nullptr )
             populateParticleBatches( *pObjects, cameraPosition );
         else
-            _snapshot.clearParticles();
+            _particleSorter.clear( _snapshot._particles );
         // 팔레트 행 채우기를 위 일들과 겹쳤다. 원본은 유닛 · 군중 묶음의 배열이라 게임 스레드가 다음 단계(애니메이션 · 파괴)로 가기 전에 여기서 합류한다.
         // RT 에서 기다리면 원본을 지킬 수 없고, 원본을 복사하면 채우기만큼 든다.
         _skinPaletteCollector.finishPublish();
@@ -1196,7 +1254,7 @@ namespace sw
             _listDirtyPrimitive.insert( _listDirtyPrimitive.end(), _listMaterialRetrySlot.begin(), _listMaterialRetrySlot.end() );
             VectorUtil::sortUnique( _listDirtyPrimitive );
         }
-        updateStaticShadowGeneration( primitives );
+        _staticShadowTracker.updatePrimitives( primitives, _listDirtyPrimitive, _listTransformDirtyPrimitive, _snapshot );
 
         input._pPrimitives        = &primitives;
         input._pListInstanceEntry = &primitives.getInstanceEntries();
@@ -1749,7 +1807,8 @@ namespace sw
         }
     }
 
-    void GPUSceneBuilder::updateStaticShadowGeneration( const PrimitiveRegistry& primitives )
+    void GPUSceneBuilder::StaticShadowTracker::updatePrimitives( const PrimitiveRegistry& primitives, const vector<uint32>& listDirtySlot, const vector<uint32>& listTransformDirtySlot,
+                                                                 GPUSceneSnapshot& inoutSnapshot )
     {
         const vector<MeshComponent*>& listPrimitive = primitives.getAll();
         bool                          bStaticDirty  = false;
@@ -1759,9 +1818,9 @@ namespace sw
             return ( pMesh != nullptr && pMesh->isStatic() ) ? pMesh : nullptr;
         };
         // 첫 빌드 · 새 레지스트리(월드 바꾸기) · 칸 영역 늘리기 — 드물다. 모든 칸을 지난 기록과 견준다.
-        if ( _staticShadowLayoutGeneration != primitives.getLayoutGeneration() || _listStaticPrimitive.size() != listPrimitive.size() )
+        if ( _layoutGeneration != primitives.getLayoutGeneration() || _listStaticPrimitive.size() != listPrimitive.size() )
         {
-            _staticShadowLayoutGeneration = primitives.getLayoutGeneration();
+            _layoutGeneration = primitives.getLayoutGeneration();
             for ( size_t slot = listPrimitive.size(); slot < _listStaticPrimitive.size(); ++slot )
             {
                 bStaticDirty = bStaticDirty || _listStaticPrimitive[slot] != nullptr;
@@ -1776,7 +1835,7 @@ namespace sw
         }
         // 정적이 들어왔거나 · 바뀌었거나 · 빠진 칸이 하나라도 있으면 올린다(움직이는 투사체가 생기고 사라져도 캐시를 버리지 않는다).
         // 인스턴스 항목 칸(메시 칸 영역 밖)은 정적 그림자에 들지 않는다.
-        for ( const vector<uint32>* pListSlot : { &_listDirtyPrimitive, &_listTransformDirtyPrimitive } )
+        for ( const vector<uint32>* pListSlot : { &listDirtySlot, &listTransformDirtySlot } )
         {
             for ( const uint32 slot : *pListSlot )
             {
@@ -1788,10 +1847,10 @@ namespace sw
             }
         }
         if ( bStaticDirty )
-            ++_snapshot._staticShadowGeneration;
+            ++inoutSnapshot._staticShadowGeneration;
     }
 
-    void GPUSceneBuilder::updateTextureLoadCompletion()
+    void GPUSceneBuilder::StaticShadowTracker::updateTextures( GPUSceneSnapshot& inoutSnapshot )
     {
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return; // 도구 · 테스트 — 텍스처 캐시가 없다
@@ -1799,8 +1858,8 @@ namespace sw
         if ( arrivalCount == _textureLoadedCount )
             return;
         _textureLoadedCount = arrivalCount;
-        if ( _snapshot.hasTextureShapedDepth() )
-            ++_snapshot._staticShadowGeneration;
+        if ( inoutSnapshot.hasTextureShapedDepth() )
+            ++inoutSnapshot._staticShadowGeneration;
     }
 
     void GPUSceneBuilder::exportCPUSnapshot( GPUSceneSnapshot& outSnapshot )
@@ -1852,84 +1911,84 @@ namespace sw
         _transparentSorter.setAxis( axis );
     }
 
-    /** @brief 씬 서브시스템이 낸 입자를 스냅샷에 싣습니다(`GPUSceneBuilder::populateParticleBatches`). */
-    struct GPUSceneBuilderParticleSink final : public ISceneParticleSink
-    {
-        GPUSceneBuilder&         _builder;
-        const PrimitiveRegistry& _primitives;
-
-        GPUSceneBuilderParticleSink( GPUSceneBuilder& builder, const PrimitiveRegistry& primitives )
-            : _builder{ builder }
-            , _primitives{ primitives }
-        {
-        }
-
-        void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const ISceneParticleSink::BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ pListParticle }, desc ); }
-        void addGPUParticles( const VFXGPUEmitterRequest& request, const ISceneParticleSink::BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ request }, desc ); }
-        void addGPUMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, const float32 meshRadius ) override
-        {
-            _builder.appendVFXMeshEmitter( request, batch, world, meshRadius, _primitives );
-        }
-
-        void addBatch( GPUParticleBatch::Source source, const ISceneParticleSink::BatchDesc& desc )
-        {
-            GPUParticleBatch& batch = _builder._snapshot._listParticleBatch.emplace_back();
-            batch._bRibbon          = desc._bRibbon;
-            batch._source           = std::move( source );
-            batch._world            = desc._world;
-            batch._sortPosition     = desc._sortPosition;
-            batch._texturePath      = desc._texturePath;
-            batch._bAdditive        = desc._bAdditive;
-            batch._sortMode         = desc._sortMode;
-            batch._sprite           = desc._sprite;
-            batch._instanceFlags    = GPUSceneBuilder::makeInstanceFlags( desc._renderFlags );
-        }
-    };
-
     void GPUSceneBuilder::populateParticleBatches( const GameObjectManager& objects, const float3& cameraPosition )
     {
-        _snapshot.clearParticles();
-        _listScratchAgeOrder.clear();
-        _mainParticleOrderSize                = 0;
-        _mainGPUSortJobCount                  = 0;
-        _mainGPUParticleOrderCount            = 0;
-        vector<GPUParticleBatch>&   listBatch = _snapshot._listParticleBatch;
-        GPUSceneBuilderParticleSink sink{ *this, objects.getPrimitiveRegistry() };
+        GPUSceneSnapshot::Particles& particles = _snapshot._particles;
+        _particleSorter.clear( particles );
+        SnapshotParticleSink sink{ *this, objects.getPrimitiveRegistry(), _vfxInstanceSlotPool, particles };
         objects.collectServiceParticles( sink );
-        if ( listBatch.empty() )
+        if ( particles._listBatch.empty() )
             return;
-
-        // 정렬한 순서로 옮겨 담고, 키의 후보 번호를 옮긴 뒤의 번호로 고친다(자리 목록이 그 번호를 싣는다).
-        fillParticleKeys( cameraPosition, _transparentSorter.getAxis(), _listScratchParticleKey );
-        _listScratchParticleBatch.clear();
-        for ( uint32 sortIndex = 0; sortIndex < static_cast<uint32>( _listScratchParticleKey.size() ); ++sortIndex )
-        {
-            GPUTransparentSortKey& key = _listScratchParticleKey[sortIndex];
-            _listScratchParticleBatch.push_back( std::move( listBatch[key._candidateIndex] ) );
-            key._candidateIndex = sortIndex;
-        }
-        listBatch.swap( _listScratchParticleBatch );
-
         // 메시 투명과 한 순서로 섞는다 — 배치마다 첫 인스턴스의 키와 비교해 입자를 그 앞에 끼운다(언리얼 · 유니티의 프리미티브 단위 정렬).
         fillMainBatchHeadKeys( cameraPosition, _listScratchBatchHeadKey );
-        GPUTransparentSorter::placeParticles( vector_reference<const GPUTransparentSortKey>( _listScratchBatchHeadKey ),
-                                              vector_reference<const GPUTransparentSortKey>( _listScratchParticleKey ), _snapshot._listParticleSlot );
-        // 방출기 안 입자의 순서(정렬 모드가 있는 방출기만) — 주 시점의 눈과 축으로.
-        _listScratchAgeOrder.assign( listBatch.size(), VFXParticleOrder{} );
-        assignParticleOrders( _snapshot._listParticleSlot, cameraPosition, _transparentSorter.getAxis() );
-        _mainParticleOrderSize     = static_cast<uint32>( _snapshot._listParticleOrder.size() );
-        _mainGPUSortJobCount       = static_cast<uint32>( _snapshot._listGPUParticleSort.size() );
-        _mainGPUParticleOrderCount = _snapshot._gpuParticleOrderCount;
+        _particleSorter.sortMain( particles, vector_reference<const GPUTransparentSortKey>( _listScratchBatchHeadKey ), cameraPosition, _transparentSorter.getAxis(),
+                                  engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getDefaultSortKey() );
     }
 
-    void GPUSceneBuilder::assignParticleOrders( vector<GPUTransparentParticleSlot>& listSlot, const float3& eye, const float3& axis )
+    void GPUSceneBuilder::ParticleSorter::clear( GPUSceneSnapshot::Particles& outParticles )
     {
-        const vector<GPUParticleBatch>& listBatch = _snapshot._listParticleBatch;
-        vector<uint32>&                 listOrder = _snapshot._listParticleOrder;
-        for ( GPUTransparentParticleSlot& slot : listSlot )
+        outParticles._listBatch.clear();
+        outParticles._listSlot.clear();
+        outParticles._listOrder.clear();
+        outParticles._listGPUSort.clear();
+        outParticles._gpuOrderCount = 0;
+        outParticles._listMeshEmitter.clear();
+        _listAgeOrder.clear();
+        _mainOrderSize     = 0;
+        _mainGPUSortCount  = 0;
+        _mainGPUOrderCount = 0;
+    }
+
+    void GPUSceneBuilder::ParticleSorter::sortMain( GPUSceneSnapshot::Particles& inoutParticles, vector_reference<const GPUTransparentSortKey> listBatchHeadKey, const float3& eye, const float3& axis,
+                                                    uint32 defaultSortKey )
+    {
+        // 정렬한 순서로 옮겨 담고, 키의 후보 번호를 옮긴 뒤의 번호로 고친다(자리 목록이 그 번호를 싣는다).
+        sortBatches( inoutParticles, eye, axis, defaultSortKey );
+        _listSortedBatch.clear();
+        for ( uint32 sortIndex = 0; sortIndex < static_cast<uint32>( _listKey.size() ); ++sortIndex )
+        {
+            GPUTransparentSortKey& key = _listKey[sortIndex];
+            _listSortedBatch.push_back( std::move( inoutParticles._listBatch[key._candidateIndex] ) );
+            key._candidateIndex = sortIndex;
+        }
+        inoutParticles._listBatch.swap( _listSortedBatch );
+
+        GPUTransparentSorter::placeParticles( listBatchHeadKey, vector_reference<const GPUTransparentSortKey>( _listKey ), inoutParticles._listSlot );
+        // 방출기 안 입자의 순서(정렬 모드가 있는 방출기만) — 주 시점의 눈과 축으로.
+        _listAgeOrder.assign( inoutParticles._listBatch.size(), VFXParticleOrder{} );
+        assignOrders( inoutParticles, inoutParticles._listSlot, eye, axis );
+        _mainOrderSize     = static_cast<uint32>( inoutParticles._listOrder.size() );
+        _mainGPUSortCount  = static_cast<uint32>( inoutParticles._listGPUSort.size() );
+        _mainGPUOrderCount = inoutParticles._gpuOrderCount;
+    }
+
+    void GPUSceneBuilder::ParticleSorter::truncateToMain( GPUSceneSnapshot::Particles& inoutParticles ) const
+    {
+        inoutParticles._listOrder.resize( _mainOrderSize );
+        inoutParticles._listGPUSort.resize( _mainGPUSortCount );
+        inoutParticles._gpuOrderCount = _mainGPUOrderCount;
+    }
+
+    vector_reference<const GPUTransparentSortKey> GPUSceneBuilder::ParticleSorter::sortBatches( const GPUSceneSnapshot::Particles& particles, const float3& eye, const float3& axis,
+                                                                                                uint32 defaultSortKey )
+    {
+        const vector<GPUParticleBatch>& listBatch = particles._listBatch;
+        _listKey.resize( listBatch.size() );
+        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
+        {
+            _listKey[batchIndex] = GPUTransparentSorter::makeTransparentSortKey( defaultSortKey, listBatch[batchIndex]._sortPosition, eye, axis, batchIndex );
+        }
+        VectorUtil::sort( _listKey, &GPUTransparentSorter::isDrawnBefore );
+        return vector_reference<const GPUTransparentSortKey>( _listKey );
+    }
+
+    void GPUSceneBuilder::ParticleSorter::assignOrders( GPUSceneSnapshot::Particles& inoutParticles, vector<GPUTransparentParticleSlot>& inoutListSlot, const float3& eye, const float3& axis )
+    {
+        const vector<GPUParticleBatch>& listBatch = inoutParticles._listBatch;
+        for ( GPUTransparentParticleSlot& slot : inoutListSlot )
         {
             const uint32 batchIndex = slot._particleBatchIndex;
-            if ( batchIndex >= listBatch.size() || batchIndex >= _listScratchAgeOrder.size() )
+            if ( batchIndex >= listBatch.size() || batchIndex >= _listAgeOrder.size() )
                 continue;
             const GPUParticleBatch&    batch         = listBatch[batchIndex];
             const vector<GPUParticle>* pListParticle = batch.findCPUParticles();
@@ -1937,62 +1996,50 @@ namespace sw
                 continue;
             if ( pListParticle == nullptr )
             {
-                assignGPUParticleOrder( slot, batchIndex, eye, axis );
+                assignGPUOrder( inoutParticles, slot, eye, axis );
                 continue;
             }
             SW_PROFILE_SCOPE( "GT.VFX.sortParticles" );
             if ( batch._sortMode == VFXSortMode::ViewDepth )
             {
-                slot._order = VFXParticleOrder::appendViewDepth( vector_reference<const GPUParticle>( *pListParticle ), batch._world, eye, axis, _particleSortScratch, listOrder );
+                slot._order = VFXParticleOrder::appendViewDepth( vector_reference<const GPUParticle>( *pListParticle ), batch._world, eye, axis, _sortScratch, inoutParticles._listOrder );
                 continue;
             }
             // 나이 순서는 뷰와 무관하다 — 방출기마다 한 번 만들고 뷰들이 같은 구간을 쓴다.
-            VFXParticleOrder& ageOrder = _listScratchAgeOrder[batchIndex];
+            VFXParticleOrder& ageOrder = _listAgeOrder[batchIndex];
             if ( ageOrder._first == constant::InvalidIndex::kUint32 )
-                ageOrder = VFXParticleOrder::appendByAge( vector_reference<const GPUParticle>( *pListParticle ), batch._sortMode == VFXSortMode::OldestFirst, _particleSortScratch, listOrder );
+                ageOrder = VFXParticleOrder::appendByAge( vector_reference<const GPUParticle>( *pListParticle ), batch._sortMode == VFXSortMode::OldestFirst, _sortScratch, inoutParticles._listOrder );
             slot._order = ageOrder;
         }
     }
 
-    void GPUSceneBuilder::appendVFXMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, const float32 meshRadius, const PrimitiveRegistry& primitives )
+    void GPUSceneBuilder::ParticleSorter::assignGPUOrder( GPUSceneSnapshot::Particles& inoutParticles, GPUTransparentParticleSlot& inoutSlot, const float3& eye, const float3& axis )
     {
-        if ( batch.isRegistered() == false )
+        const uint32                batchIndex = inoutSlot._particleBatchIndex;
+        const GPUParticleBatch&     batch      = inoutParticles._listBatch[batchIndex];
+        const VFXGPUEmitterRequest* pRequest   = batch.findGPURequest();
+        if ( pRequest == nullptr || pRequest->_pDef == nullptr )
             return;
-        SW_ASSERT( batch.getInstanceWriter() == ProcessorType::GPU );
-        // 프리미티브 번호 → 후보 → 인스턴스 칸. 두 표는 마지막 메시 수집(이번 프레임이거나, 바뀐 것이 없어 건너뛴 프레임이면 지난 것 — 발행된 인스턴스와 같다)의 것이다.
-        // 투명 꼬리의 칸은 뷰마다 다시 놓이므로 받지 않는다(GPU 메시는 불투명 머티리얼만 — `ProcessorType`).
-        const uint32               meshCount = static_cast<uint32>( primitives.getAll().size() );
-        const uint32               firstSlot = meshCount + batch.getFirstEntrySlot();
-        shared_ptr<vector<uint32>> pListSlot = _vfxInstanceSlotPool.allocate();
-        pListSlot->assign( batch.getCount(), constant::InvalidIndex::kUint32 );
-        for ( uint32 entryIndex = 0; entryIndex < batch.getCount(); ++entryIndex )
+        // 나이 순서는 뷰와 무관하다. 방출기마다 일 하나를 뷰들이 함께 쓴다(CPU 나이 구간과 같은 칸에 기억한다. 한 방출기는 CPU 나 GPU 하나다).
+        const bool bAgeOrder = batch._sortMode != VFXSortMode::ViewDepth;
+        if ( bAgeOrder && _listAgeOrder[batchIndex]._first != constant::InvalidIndex::kUint32 )
         {
-            const uint32 primitiveSlot  = firstSlot + entryIndex;
-            const uint32 candidateIndex = primitiveSlot < _listPrimitiveToCandidate.size() ? _listPrimitiveToCandidate[primitiveSlot] : kInvalidCandidateIndex;
-            // GPU 가 쓰는 칸은 칸 순 인스턴스 버퍼의 원소다(GPUScene 칸 = 후보 번호). 불투명 구간에 실린 후보만 받는다.
-            if ( isInOpaqueBatch( candidateIndex ) )
-                ( *pListSlot )[entryIndex] = candidateIndex;
+            inoutSlot._order = _listAgeOrder[batchIndex];
+            return;
         }
-        GPUVFXMeshEmitter& emitter = _snapshot._listVFXMeshEmitter.emplace_back();
-        emitter._request           = request;
-        emitter._pListInstanceSlot = std::move( pListSlot );
-        emitter._world             = world;
-        emitter._meshRadius        = meshRadius;
-        emitter._sizeScale         = world.getMaximumAxisLength();
-    }
-
-    void GPUSceneBuilder::fillParticleKeys( const float3& eye, const float3& axis, vector<GPUTransparentSortKey>& outListKey ) const
-    {
-        // 메시 투명 후보와 같은 규칙이다. 깊이는 방출기 위치로 측정한다 — 입자 단위 정렬은 하지 않는다(방출기 하나 = 후보 하나).
-        // 레이어는 기본 키다(방출기에는 정렬 레이어가 없다).
-        const vector<GPUParticleBatch>& listBatch      = _snapshot._listParticleBatch;
-        const uint32                    defaultSortKey = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getDefaultSortKey();
-        outListKey.resize( listBatch.size() );
-        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
-        {
-            outListKey[batchIndex] = GPUTransparentSorter::makeTransparentSortKey( defaultSortKey, listBatch[batchIndex]._sortPosition, eye, axis, batchIndex );
-        }
-        VectorUtil::sort( outListKey, &GPUTransparentSorter::isDrawnBefore );
+        // 구간은 풀 크기다(살아 있는 수는 GPU 만 안다 — 그리기는 간접 인자의 살아 있는 수만큼 읽는다). 로드 검사가 풀을 정렬 한도 안으로 막았다.
+        const uint32           count = MathUtil::min( pRequest->_pDef->_maxParticles, VFXEmitterDef::kMaxGPUSortedParticles );
+        VFXGPUParticleSortJob& job   = inoutParticles._listGPUSort.emplace_back();
+        job._batchIndex              = batchIndex;
+        job._orderFirst              = inoutParticles._gpuOrderCount;
+        job._sortMode                = batch._sortMode;
+        job._eye                     = eye;
+        job._axis                    = axis;
+        inoutSlot._order._first      = job._orderFirst;
+        inoutSlot._order._count      = count;
+        inoutParticles._gpuOrderCount += count;
+        if ( bAgeOrder )
+            _listAgeOrder[batchIndex] = inoutSlot._order;
     }
 
     void GPUSceneBuilder::fillMainBatchHeadKeys( const float3& cameraPosition, vector<GPUTransparentSortKey>& outListKey ) const
@@ -2053,52 +2100,22 @@ namespace sw
         return ( sortKey == Render2DSettings::kDefaultSortKeyPlaceholder ) ? defaultSortKey : sortKey;
     }
 
-    void GPUSceneBuilder::assignGPUParticleOrder( GPUTransparentParticleSlot& slot, uint32 batchIndex, const float3& eye, const float3& axis )
-    {
-        const GPUParticleBatch&     batch    = _snapshot._listParticleBatch[batchIndex];
-        const VFXGPUEmitterRequest* pRequest = batch.findGPURequest();
-        if ( pRequest == nullptr || pRequest->_pDef == nullptr )
-            return;
-        // 나이 순서는 뷰와 무관하다. 방출기마다 일 하나를 뷰들이 함께 쓴다(CPU 나이 구간과 같은 칸에 기억한다. 한 방출기는 CPU 나 GPU 하나다).
-        const bool bAgeOrder = batch._sortMode != VFXSortMode::ViewDepth;
-        if ( bAgeOrder && _listScratchAgeOrder[batchIndex]._first != constant::InvalidIndex::kUint32 )
-        {
-            slot._order = _listScratchAgeOrder[batchIndex];
-            return;
-        }
-        // 구간은 풀 크기다(살아 있는 수는 GPU 만 안다 — 그리기는 간접 인자의 살아 있는 수만큼 읽는다). 로드 검사가 풀을 정렬 한도 안으로 막았다.
-        const uint32           count = MathUtil::min( pRequest->_pDef->_maxParticles, VFXEmitterDef::kMaxGPUSortedParticles );
-        VFXGPUParticleSortJob& job   = _snapshot._listGPUParticleSort.emplace_back();
-        job._batchIndex              = batchIndex;
-        job._orderFirst              = _snapshot._gpuParticleOrderCount;
-        job._sortMode                = batch._sortMode;
-        job._eye                     = eye;
-        job._axis                    = axis;
-        slot._order._first           = job._orderFirst;
-        slot._order._count           = count;
-        _snapshot._gpuParticleOrderCount += count;
-        if ( bAgeOrder )
-            _listScratchAgeOrder[batchIndex] = slot._order;
-    }
-
     void GPUSceneBuilder::computeViewTransparentOrders( const vector<RenderViewRequest>& listView )
     {
         _snapshot._listViewTransparentOrder.clear();
-        _snapshot._listParticleOrder.resize( _mainParticleOrderSize ); // 앞서 만든 추가 뷰 구간을 버린다(주 시점 구간 · 나이 구간은 그대로)
-        _snapshot._listGPUParticleSort.resize( _mainGPUSortJobCount );
-        _snapshot._gpuParticleOrderCount = _mainGPUParticleOrderCount;
+        GPUSceneSnapshot::Particles& particles = _snapshot._particles;
+        _particleSorter.truncateToMain( particles );
         if ( listView.empty() )
             return;
         const vector<GPUInstance>*                 pListInstance = _instanceRing.getPublished();
         const vector_reference<const GPUMeshBatch> listBatch     = _snapshot.getTransparentBatches();
-        const bool                                 bHasParticles = _snapshot._listParticleBatch.empty() == false;
         const uint32                               instanceCount = pListInstance != nullptr ? _instanceOrder.getCount() : 0u; // 차례 수 — 발행본은 칸 순이다
         const uint32                               tailBase      = MathUtil::min( _snapshot.getOpaqueInstanceCount(), instanceCount );
         const uint32                               tailCount     = instanceCount - tailBase;
         // 꼬리는 투명 후보마다 인스턴스 하나다(`_listBuiltTransparentIndex` 순서). 어긋나면 이 프레임은 주 순서로 그린다(입자도 주 자리로).
         const bool bTailUsable = listBatch.empty() == false && tailCount != 0 && _listBuiltTransparentIndex.size() == tailCount;
         // 메시 투명이 없으면 입자끼리의 순서만 이 뷰의 시점으로 정한다.
-        const bool bParticlesOnly = listBatch.empty() && bHasParticles;
+        const bool bParticlesOnly = listBatch.empty() && particles._listBatch.empty() == false;
         if ( bTailUsable == false && bParticlesOnly == false )
             return;
         SW_PROFILE_SCOPE( "GT.GPUScene.build.viewTransparentOrder" );
@@ -2108,19 +2125,14 @@ namespace sw
         {
             if ( view._bRender == SW_FALSE )
                 continue;
-            vector_reference<const GPUTransparentSortKey> listParticleKey{};
-            if ( bHasParticles )
-            {
-                fillParticleKeys( view._position, view._transparentSortAxis, _listScratchViewParticleKey );
-                listParticleKey = vector_reference<const GPUTransparentSortKey>( _listScratchViewParticleKey );
-            }
+            const vector_reference<const GPUTransparentSortKey> listParticleKey = _particleSorter.sortBatches( particles, view._position, view._transparentSortAxis, defaultSortKey );
             if ( bParticlesOnly )
             {
                 GPUViewTransparentOrder& order = _snapshot._listViewTransparentOrder.emplace_back();
                 order._viewID                  = view._viewID;
                 order._tailBase                = tailBase;
                 GPUTransparentSorter::placeParticles( vector_reference<const GPUTransparentSortKey>{}, listParticleKey, order._listParticleSlot );
-                assignParticleOrders( order._listParticleSlot, view._position, view._transparentSortAxis );
+                _particleSorter.assignOrders( particles, order._listParticleSlot, view._position, view._transparentSortAxis );
                 continue;
             }
             // 이 뷰의 시점으로 꼬리 키를 채운다. 후보 인덱스 칸에는 꼬리 번호를 넣는다(같은 깊이는 주 순서로 가른다).
@@ -2131,7 +2143,7 @@ namespace sw
                 listViewSortKey[tailIndex] = makeTailSortKey( tailBase, tailIndex, *pListInstance, view._position, view._transparentSortAxis, defaultSortKey, tailIndex );
             }
             _snapshot._listViewTransparentOrder.push_back( _transparentSorter.updateViewOrder( view._viewID, tailBase, listBatch, listParticleKey ) );
-            assignParticleOrders( _snapshot._listViewTransparentOrder.back()._listParticleSlot, view._position, view._transparentSortAxis );
+            _particleSorter.assignOrders( particles, _snapshot._listViewTransparentOrder.back()._listParticleSlot, view._position, view._transparentSortAxis );
         }
     }
 

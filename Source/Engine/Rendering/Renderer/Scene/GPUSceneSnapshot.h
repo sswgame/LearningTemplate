@@ -106,7 +106,7 @@ namespace sw
         static constexpr uint32 makeLightingChannelBits( uint32 lightingChannels ) { return ( lightingChannels & shaderslot::kLightingChannelAllMask ) << kChannelShift; }
         /**
          * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 행 비트 @p viewBits(`makeViewLayerBits` 또는 `makeLightingChannelBits`)의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
-         * @details 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
+         * @details 컬링이 없는 길(`GPUScene::CPUFilteredSlots::collect`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
          */
         static constexpr bool isVisibleInView( uint32 instanceFlags, Flag viewPass, uint32 viewBits )
         {
@@ -292,7 +292,7 @@ namespace sw
         };
 
         string          _shaderPath;
-        uint64          _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::_mapMaterialGroupBuffer`)의 열쇠
+        uint64          _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::MaterialGroupBuffers`)의 열쇠
         vector<Element> _listEntry;
         // 원소 인덱스 테이블(키에서 인덱스, 마지막 사용 빌드, 프리리스트, 직전 조회)은 빌더의 것이다
         // (`GPUSceneBuilder::MaterialGroupState`). 스냅샷에는 RT 가 읽는 것만 싣는다. 테이블을 여기 두면
@@ -374,9 +374,9 @@ namespace sw
      */
     struct GPUTransparentParticleSlot
     {
-        uint32 _particleBatchIndex{ 0 }; ///< `GPUSceneSnapshot::_listParticleBatch` 의 번호
+        uint32 _particleBatchIndex{ 0 }; ///< `GPUSceneSnapshot::Particles::_listBatch` 의 번호
         uint32 _drawPosition{ 0 };       ///< 이 뷰의 투명 배치 순서에서 이 입자보다 먼저 그리는 배치 수
-        /// @brief 이 뷰에서 방출기 안 입자를 그리는 순서(`GPUSceneSnapshot::_listParticleOrder` 의 구간). 정렬하지 않는 방출기(`VFXSortMode::None` · GPU 방출기)는 무효 구간이다
+        /// @brief 이 뷰에서 방출기 안 입자를 그리는 순서(CPU 방출기는 `GPUSceneSnapshot::Particles::_listOrder`, GPU 방출기는 GPU 순서 버퍼의 구간). 정렬하지 않는 방출기(`VFXSortMode::None`)는 무효 구간이다
         VFXParticleOrder _order{};
     };
 
@@ -525,8 +525,8 @@ namespace sw
         /** @brief 셰이더로 보내는 시간을 접는 주기(초, `EngineConfig::_shaderTimeRollover`)입니다. 렌더러 시계(`FrameRenderState::getAnimationTime`)도 이 값으로 접는다. */
         float64 _shaderTimeRolloverSeconds{ 0.0 };
         /**
-         * @brief 정적 그림자 세대입니다. 정적 메시가 움직이거나 바뀌거나 더해지거나 빠질 때(`GPUSceneBuilder::updateStaticShadowGeneration`),
-         *        그리고 그림자 모양을 정하는 텍스처가 도착할 때(`updateTextureLoadCompletion`) 오른다.
+         * @brief 정적 그림자 세대입니다. 정적 메시가 움직이거나 바뀌거나 더해지거나 빠질 때,
+         *        그리고 그림자 모양을 정하는 텍스처가 도착할 때 오른다(`GPUSceneBuilder::StaticShadowTracker`).
          * @details 그림자 캐시(`ShadowCachePolicy`)가 이 값이 바뀌면 캐시 층을 다시 그린다 — 언리얼이 정적 프리미티브의 등록 · 이동으로 캐시한 그림자 맵을 버리는 것과 같은 자리다.
          */
         uint64 _staticShadowGeneration{ 0 };
@@ -571,26 +571,29 @@ namespace sw
         /// @brief 이번 프레임에 그리는 추가 뷰마다의 투명 순서입니다. 뷰가 투명을 보지 않거나 꼬리가 없으면 비어 있으며, 그 뷰는 주 순서로 그립니다.
         vector<GPUViewTransparentOrder> _listViewTransparentOrder;
         /**
-         * @brief 방출기마다의 입자 그리기입니다. 주 시점에서 먼 것부터(투명 정렬 규칙 `GPUTransparentSorter::isDrawnBefore`) 놓입니다. 작아서 복사합니다.
-         * @details 메시 배치와 달리 씬이 그대로인 프레임에도 매번 다시 모은다(입자는 단계마다 움직인다 — `GPUSceneBuilder::populateParticleBatches`).
+         * @struct Particles
+         * @brief 이번 프레임의 입자 그리기 한 벌입니다. 메시 배치와 달리 씬이 그대로인 프레임에도 매번 다시 모은다(입자는 단계마다 움직인다 — `GPUSceneBuilder::populateParticleBatches`). 작아서 복사합니다.
+         * @details 목록끼리 번호 · 길이가 짝이라 비우기 · 정렬 · 뷰 구간 붙이기는 `GPUSceneBuilder::ParticleSorter` 만 한다.
          */
-        vector<GPUParticleBatch> _listParticleBatch;
-        /**
-         * @brief 주 시점에서 입자 그리기의 자리입니다. `_listParticleBatch` 와 길이 · 순서가 같고, `_drawPosition` 은 주 투명 배치 순서 안의 자리입니다.
-         * @details 메시 배치가 그대로인 프레임에도 카메라와 방출기가 움직이므로 입자 그리기와 함께 매번 다시 정한다(`GPUSceneBuilder::populateParticleBatches`).
-         */
-        vector<GPUTransparentParticleSlot> _listParticleSlot;
-        /**
-         * @brief 방출기 안 입자의 그리는 순서(입자 번호) 목록입니다. 자리마다의 구간(`GPUTransparentParticleSlot::_order`)이 가리킨다 — 주 시점 구간이 앞, 추가 뷰 구간이 뒤다.
-         * @details 입자 데이터는 옮기지 않는다(뷰들이 입자 버퍼 하나를 함께 쓴다). `ViewDepth` 는 (방출기, 뷰)마다, 나이 순서는 방출기마다 구간 하나다(`GPUSceneBuilder::assignParticleOrders`).
-         */
-        vector<uint32> _listParticleOrder;
-        /** @brief GPU 방출기의 정렬 일입니다(자리의 `_order` 구간은 GPU 순서 버퍼 안의 자리다 — `VFXGPUSimulation` 이 정렬해 쓴다). */
-        vector<VFXGPUParticleSortJob> _listGPUParticleSort;
-        /** @brief GPU 순서 버퍼가 담아야 할 칸 수입니다(정렬 일 구간의 합). */
-        uint32 _gpuParticleOrderCount{ 0 };
-        /** @brief GPU 로 시뮬레이션하는 메시 방출기들입니다. 입자 그리기와 같이 매번 다시 모은다(인스턴스 칸은 배치 구성을 따른다). */
-        vector<GPUVFXMeshEmitter> _listVFXMeshEmitter;
+        struct Particles
+        {
+            /// @brief 방출기마다의 입자 그리기입니다. 주 시점에서 먼 것부터(투명 정렬 규칙 `GPUTransparentSorter::isDrawnBefore`) 놓입니다.
+            vector<GPUParticleBatch> _listBatch;
+            /// @brief 주 시점에서 입자 그리기의 자리입니다. `_listBatch` 와 길이 · 순서가 같고, `_drawPosition` 은 주 투명 배치 순서 안의 자리입니다.
+            vector<GPUTransparentParticleSlot> _listSlot;
+            /**
+             * @brief 방출기 안 입자의 그리는 순서(입자 번호) 목록입니다. 자리마다의 구간(`GPUTransparentParticleSlot::_order`)이 가리킨다 — 주 시점 구간이 앞, 추가 뷰 구간이 뒤다.
+             * @details 입자 데이터는 옮기지 않는다(뷰들이 입자 버퍼 하나를 함께 쓴다). `ViewDepth` 는 (방출기, 뷰)마다, 나이 순서는 방출기마다 구간 하나다.
+             */
+            vector<uint32> _listOrder;
+            /// @brief GPU 방출기의 정렬 일입니다(자리의 `_order` 구간은 GPU 순서 버퍼 안의 자리다 — `VFXGPUSimulation` 이 정렬해 쓴다).
+            vector<VFXGPUParticleSortJob> _listGPUSort;
+            /// @brief GPU 순서 버퍼가 담아야 할 칸 수입니다(정렬 일 구간의 합).
+            uint32 _gpuOrderCount{ 0 };
+            /// @brief GPU 로 시뮬레이션하는 메시 방출기들입니다(인스턴스 칸은 배치 구성을 따른다).
+            vector<GPUVFXMeshEmitter> _listMeshEmitter;
+        };
+        Particles _particles;
 
         /** @brief 배치에 실린 동적 메시의 이 프레임 정점입니다(`exportCPUSnapshot` 이 내보낼 때마다 채운다 — 전체 상태). */
         vector<GPUDynamicMesh> _listDynamicMesh;
@@ -605,7 +608,7 @@ namespace sw
             return ( _pListMaterialGroup != nullptr ) ? *_pListMaterialGroup : s_listEmpty;
         }
         /**
-         * @brief 머티리얼 그룹 목록의 공유 참조입니다(렌더 스레드가 지난번 올린 목록을 붙든다 — `GPUScene::uploadMaterialGroups`).
+         * @brief 머티리얼 그룹 목록의 공유 참조입니다(렌더 스레드가 지난번 올린 목록을 붙든다 — `GPUScene::MaterialGroupBuffers::upload`).
          * @details 목록은 공유 중이면 고칠 때 베끼므로(`getMutableMaterialGroups`) 같은 포인터면 같은 내용이다. 붙든 쪽이 있으면 게임 스레드는 제자리에 고치지 않는다.
          */
         shared_ptr<const vector<GPUMaterialGroup>> shareMaterialGroups() const { return _pListMaterialGroup; }
@@ -623,20 +626,9 @@ namespace sw
             return *_pListMaterialGroup;
         }
 
-        /** @brief 입자 그리기 · 그 자리 · GPU 메시 방출기를 함께 비웁니다(앞의 둘은 길이 · 순서가 같아야 한다). */
-        void clearParticles()
-        {
-            _listParticleBatch.clear();
-            _listParticleSlot.clear();
-            _listParticleOrder.clear();
-            _listGPUParticleSort.clear();
-            _gpuParticleOrderCount = 0;
-            _listVFXMeshEmitter.clear();
-        }
-
         /**
          * @brief 텍스처가 깊이 · 그림자의 모양을 정하는 퍼뮤테이션(알파 컷오프 · 변위)이 있으면 true 입니다.
-         * @details 텍스처가 도착하면 그 그림자의 모양이 바뀌지만 SRV 번호가 그대로라 프리미티브도 머티리얼도 더럽지 않다(`GPUSceneBuilder::updateTextureLoadCompletion`).
+         * @details 텍스처가 도착하면 그 그림자의 모양이 바뀌지만 SRV 번호가 그대로라 프리미티브도 머티리얼도 더럽지 않다(`GPUSceneBuilder::StaticShadowTracker::updateTextures`).
          */
         bool hasTextureShapedDepth() const
         {
