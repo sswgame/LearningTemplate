@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -17,10 +18,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kVoxelPlayerWatchesField{};
+        template <>
+        constexpr PrivateField<&VoxelPlayerComponent::_startPosition> kVoxelPlayerWatchesField<struct StartPosition>{};
+
         // 걸은 거리는 테스트 · 감시 값만 쓰는 계산이라 배포 구성에 두지 않는다. 다른 감시 값은 컴포넌트의 FUNCTION( Watch ) 다.
         [[nodiscard]] bool tryGetWalkedDistance( const VoxelPlayerComponent& player, float64& outValue )
         {
-            const float3 delta = player.getBody().getPosition() - player.getStartPosition()._value;
+            const float3 delta = player.getBody().getPosition() - kVoxelPlayerWatchesField<StartPosition>.read( player )._value;
             outValue           = static_cast<float64>( MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z ) );
             return true;
         }

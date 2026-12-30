@@ -85,12 +85,6 @@ namespace sw
         void                 dismountCart() { _cart.dismount(); }
         const VoxelRailCart& getCart() const { return _cart; }
         VoxelBlockIndex      getRailBlock() const { return _railIndex; }
-        FUNCTION( Watch = "Voxel.Riding", Tooltip = "1 while the player rides the rail cart" )
-        bool isRiding() const { return _cart.isRidden(); }
-        FUNCTION( Watch = "Voxel.CartCount", Tooltip = "Rail carts in the world (0 or 1)" )
-        int32 getCartCount() const { return _cart.isPlaced() ? 1 : 0; }
-        FUNCTION( Watch = "Voxel.CartDistance", Tooltip = "Cells the rail cart has rolled" )
-        float32 getCartDistance() const { return _cart.getDistance(); }
         /** @brief 잠을 잡니다. 밤이면 판 시계를 다음 아침 6 시로 넘깁니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
         [[nodiscard]] bool sleepUntilMorning();
 
@@ -107,10 +101,6 @@ namespace sw
         bool                   isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
         const VoxelWorld&      getWorld() const { return _world; }
         const VoxelMobManager& getMobs() const { return _mobs; }
-        FUNCTION( Watch = "Voxel.MobCount", Tooltip = "Night mobs alive in the world" )
-        int32 getMobCount() const { return _mobs.getCount(); }
-        FUNCTION( Watch = "Voxel.ResidentChunks", Tooltip = "Chunks loaded around the body" )
-        uint32 getResidentChunkCount() const { return _world.getResidentChunkCount(); }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
         int32 getCenterChunkX() const { return _centerChunkX; }
         int32 getCenterChunkZ() const { return _centerChunkZ; }
@@ -123,24 +113,15 @@ namespace sw
          */
         AbsolutePosition findSpawnPosition() const { return _spawnPosition.has_value() ? *_spawnPosition : searchSpawnPosition(); }
         void             logStatus() const override;
-        FUNCTION( Watch = "Voxel.FlowingCells", Tooltip = "Cells of flowing water or lava (sources are not counted)" )
-        uint32 getFlowingCellCount() const { return _fluid.getFlowingCellCount(); }
-        FUNCTION( Watch = "Voxel.PoweredCells", Tooltip = "Switched-on levers, sensors, wires and pistons" )
-        uint32 getPoweredCellCount() const { return _signal.getPoweredCount(); }
 
         // ---- 만든 섬. 게임 세이브와 따로 두는 저장 칸 여럿이다(포트나이트 크리에이티브의 섬 저장) ----
         static constexpr int32 kIslandSlotCount = 3;
-        FUNCTION( Watch = "Voxel.IslandSlot", Tooltip = "Selected island slot (0-based); save and load use it" )
-        int32 getIslandSlot() const { return _islandSlot; }
         /** @brief 지금 섬을 지형 시드와 함께 로컬 저장에 씁니다. 틱이 끝난 뒤에만 부릅니다. */
         FUNCTION( Category = "Voxel", DevCommand )
         void saveIsland();
         /** @brief 저장한 섬을 읽어 옵니다. 읽기가 끝난 뒤의 걸음에 적용합니다. */
         FUNCTION( Category = "Voxel", DevCommand )
         void loadIsland();
-        // 두 수는 로컬 저장소의 쓰기 · 읽기 완료(디스크 워커)를 따라 오른다 — 벽시계 감시 값이라 프레임 · 게임 초 시한으로 기다리면 시나리오 읽기 오류다. 활동 수는 없다(요청 하나가 곧 끝이다).
-        FUNCTION( WallWatch = "Voxel.IslandSaves", Tooltip = "Islands written to the local store" )
-        int32 getIslandSaveCount() const { return _islandSaveCount; }
         FUNCTION( WallWatch = "Voxel.IslandLoads", Tooltip = "Saved islands applied to the world" )
         int32 getIslandLoadCount() const { return _islandLoadCount; }
         /** @brief 이 지도와 맞지 않아 버린 섬 바이트의 수입니다. */
