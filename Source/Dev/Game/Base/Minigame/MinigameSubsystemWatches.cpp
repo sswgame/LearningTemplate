@@ -41,7 +41,7 @@ namespace sw
                 if ( findLeftFlow() == nullptr || pAssetManager == nullptr )
                     return false;
                 vector<AssetMemoryEntry> listEntry;
-                for ( const AssetCacheBase* pCache : pAssetManager->getAllAssetCache() )
+                for ( const AssetCacheBase* pCache : pAssetManager->getCacheRegistry().getAllAssetCache() )
                 {
                     pCache->collectMemoryEntries( listEntry );
                 }

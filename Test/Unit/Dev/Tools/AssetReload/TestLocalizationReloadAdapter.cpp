@@ -62,10 +62,10 @@ SW_TEST_CASE_F( LocalizationReloadCacheTest, HotReloadGoesThroughTheAssetCacheRe
     SW_REQUIRE_TRUE( _loc.setCurrentLanguage( "ko" ) );
     SW_EXPECT_EQUAL( sw::string( "신비의 섬" ), lookup( _loc, "ui.title" ) );
 
-    sw::AssetManager&   assets = sw::engine::EngineScopeUtil::getSubsystem<sw::AssetManager>();
-    sw::AssetCacheBase* pCache = assets.findAssetCache( "StringTable" );
+    const sw::AssetManager::CacheRegistry& cacheRegistry = sw::engine::EngineScopeUtil::getSubsystem<sw::AssetManager>().getCacheRegistry();
+    sw::AssetCacheBase*                    pCache        = cacheRegistry.findAssetCache( "StringTable" );
     SW_REQUIRE_NOT_NULL( pCache );
-    const sw::AssetCacheReloadFunction pfnReload = assets.findReloadFunction( pCache );
+    const sw::AssetCacheReloadFunction pfnReload = cacheRegistry.findReloadFunction( pCache );
     SW_REQUIRE_TRUE( pfnReload != nullptr );
 
     const sw::AssetID translationID = sw::test::ScopedScratchDomain::toID( folder.join( "ko.translation.xml" ) );

@@ -175,7 +175,7 @@ namespace sw
          */
         [[nodiscard]] static DLCEntitlementDelegate makeStartupDLCValidator( BuildTarget hostTarget, vector<uint32> listOwnedAppID );
 
-        /** @brief 콘텐츠 정책을 정합니다. 기동 때 마운트 전에 한 번 정한다(`AssetManager::mountContent`). 만들 때의 값은 빌드 기본값(`kBuildContentSource`)이다. */
+        /** @brief 콘텐츠 정책을 정합니다. 기동 때 마운트 전에 한 번 정한다(`AssetManager::ContentMount::mountContent`). 만들 때의 값은 빌드 기본값(`kBuildContentSource`)이다. */
         void setContentSource( ContentSource source );
         /** @brief 콘텐츠 정책입니다. */
         ContentSource getContentSource() const;

@@ -383,7 +383,7 @@ namespace sw
             return false;
         }
 
-        PackManager& packs        = _assets.getPackManager();
+        PackManager& packs        = _assets.getContentMount().getPackManager();
         const int32  basePriority = packs.getTopPriority();
         for ( size_t orderIndex = 0; orderIndex < listPackPath.size(); ++orderIndex )
         {
@@ -404,7 +404,7 @@ namespace sw
             types.addPackRoot( _listTypePackRoot.back() );
         }
         // 모드 팩이 덮은 도메인 색인까지 GUID 참조가 보게 색인을 다시 짓는다 — 못 지으면 모드를 들이지 않는다.
-        if ( _assets.rebuildAssetIndex() == false )
+        if ( _assets.getContentMount().rebuildAssetIndex() == false )
         {
             SW_LOG_ERROR_ID( "ModSession.AssetIndexFailed", "The asset index could not be rebuilt with the mod packs - the mods are not applied" );
             release();
@@ -445,7 +445,7 @@ namespace sw
 
         // 덮어쓰거나 층을 얹은 에셋을 이미 쥔 캐시는 다시 읽힌다. 제자리로 다시 읽지 못하는 캐시가 쥐었으면 옛 내용을 계속 내주므로 거절한다(모드를 더 일찍 적용해야 한다).
         vector<string> listStale;
-        (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
+        (void)_assets.getCacheRegistry().reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
         if ( listStale.empty() == false )
         {
             for ( const string& path : listStale )
@@ -479,7 +479,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The asset layers before the mods could not be restored - the next session may still see mod layers" );
         _bLayersSet = 0;
         _listPreviousLayerRoot.clear();
-        PackManager& packs = _assets.getPackManager();
+        PackManager& packs = _assets.getContentMount().getPackManager();
         for ( auto it = _listMountedPackPath.rbegin(); it != _listMountedPackPath.rend(); ++it )
         {
             if ( packs.unmountPack( *it ) == false )
@@ -499,13 +499,13 @@ namespace sw
         }
         _listTypePackRoot.clear();
         // 모드 팩이 덮었던 색인 줄을 걷는다 — 다음 세션의 GUID 참조가 내린 팩의 경로로 풀리지 않게.
-        if ( bHadMounts && _assets.rebuildAssetIndex() == false )
+        if ( bHadMounts && _assets.getContentMount().rebuildAssetIndex() == false )
             SW_LOG_ERROR_ID( "ModSession.AssetIndexNotRestored", "The asset index could not be rebuilt after the mod packs were unmounted - GUID references may resolve to unmounted mod paths" );
         if ( bHadMounts )
         {
             // 덮어썼던 에셋을 쥔 캐시는 기본 내용으로 다시 읽힌다 — 다음 세션이 모드 내용을 보지 않게.
             vector<string> listStale;
-            (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
+            (void)_assets.getCacheRegistry().reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
             for ( const string& path : listStale )
             {
                 SW_LOG_ERROR_ID( "ModSession.OverrideStillHeld", "Mod override '%#' is still held by a cache that cannot reload it - the next session would see the mod's content", path );

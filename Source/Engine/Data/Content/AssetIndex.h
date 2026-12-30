@@ -3,7 +3,7 @@
  * @brief 런타임의 GUID ↔ 에셋 id 색인(`AssetIndex`)과 참조 글 표기 `guid:<32자>` 입니다.
  * @details 정체성은 무작위 GUID(`AssetGUID`)이고 경로는 그 에셋이 지금 있는 자리일 뿐이다 — 참조는 GUID 를 적고(`AssetRef<T>` 의 저장 꼴), 읽을 때 이 색인으로 경로를 푼다.
  *          색인은 층을 마운트 순서(낮은 우선순위 먼저)로 합친다. 배포 구성은 마운트한 도메인 팩마다 `assetindex.xml`(`AssetPackIndex`)이 한 층이고, 개발 실행(느슨한 소스 트리)은
- *          저작 색인(`AssetDatabase::scan`) 하나가 층이다(`AssetManager::mountContent` 가 건다). 뒤 층(패치 · DLC)의 줄이 앞 층의 같은 GUID 를 이기고, 한 층 안의 겹침은 오류다.
+ *          저작 색인(`AssetDatabase::scan`) 하나가 층이다(`AssetManager::ContentMount::mountContent` 가 건다). 뒤 층(패치 · DLC)의 줄이 앞 층의 같은 GUID 를 이기고, 한 층 안의 겹침은 오류다.
  *          언리얼 Asset Registry(팩 조각을 마운트마다 합친다), 유니티 Addressables 카탈로그, Godot 4 `ResourceUID`(uid:// → 경로 표)와 같은 자리다.
  *          언리얼 이름을 따르지 않은 것은 이 저장소에서 `…Registry` 가 코드 등록으로 채우는 표라서다(NamingCpp 끝말 표). 이 색인은 스캔 · 팩 색인을 합쳐 채운다.
  *          층이 Content(1)라 직렬화(`AssetRefBase`)가 읽는다 — 층을 읽고 합치는 일(팩 · 디스크)은 에셋 층(2)이 한다.
@@ -84,7 +84,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 다시 지은 색인 @p index 를 걸되, 지금 표가 건 뒤 받은 `record` · `move` 줄을 같은 차례로 그 위에 다시 적습니다. 있던 표를 돌려줍니다.
-         * @details 에셋 매니저가 모드 적용 · 해제마다 층을 다시 합친다(`AssetManager::rebuildAssetIndex`). 소스 바닥 층은 기동 스캔을 다시 쓰고 쿠킹 층은 팩 색인이라
+         * @details 에셋 매니저가 모드 적용 · 해제마다 층을 다시 합친다(`AssetManager::ContentMount::rebuildAssetIndex`). 소스 바닥 층은 기동 스캔을 다시 쓰고 쿠킹 층은 팩 색인이라
          *          에디터가 만들고 옮긴 에셋은 어느 층에도 없다 — `install` 로 바꾸면 그 줄이 사라져 옮긴 에셋의 GUID 참조가 옛 경로로 풀렸다.
          *          편집 줄이 팩 층보다 나중이라 같은 GUID 면 편집이 이긴다. 언리얼 Asset Registry 는 마운트된 경로만 더 훑고 표를 통째로 다시 짓지 않아 편집이 남는다.
          *          여기서는 층을 다시 합치는 구조를 두고 편집 줄만 이어 붙인다.

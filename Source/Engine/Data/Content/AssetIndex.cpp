@@ -355,6 +355,6 @@ namespace sw
         return PathUtil::normalizePath( toCurrentPath( path ) ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
     }
 
-    // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.
+    // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::ContentMount::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.
     SW_ENGINE_SUBSYSTEM( AssetIndexSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

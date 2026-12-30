@@ -89,7 +89,7 @@ namespace sw
 
         /**
          * @brief 로드 단계를 시작합니다. `Worker` 는 엔진 태스크가 있으면 낮은 우선순위 워커 태스크로, 없으면(테스트 · 도구) 이 자리에서 실행합니다.
-         *        `CallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Worker` 를 이 자리에서 실행합니다(`canLoadOnWorker`). 결정적 실행도 그렇다(`AssetManager::launchLoadJob`).
+         *        `CallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Worker` 를 이 자리에서 실행합니다(`canLoadOnWorker`). 결정적 실행도 그렇다(`AssetManager::LoadJobGroup::launchLoadJob`).
          * @details 태스크는 이 로드 작업을 `shared_ptr` 로 쥐므로 핸들이 먼저 사라져도 해제된 로드 작업에 쓰지 않습니다.
          *          동기 API(`load` · `loadPrefab`)는 `CallingThread` 로 로드 작업을 만들어 그 자리에서 읽는다. 워커에 맡겼다가 곧바로 기다리면 태스크가 하나
          *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아닌 워커에서 나온다.

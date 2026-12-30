@@ -5743,7 +5743,7 @@
     "AssetRegistryTestUtil": "AssetIndexTestUtil — AssetRegistry -> AssetIndex",
     "AssetRegistryTest": "AssetIndexTest — AssetRegistry -> AssetIndex",
     "rebuildAssetRegistry": "rebuildAssetIndex — AssetRegistry -> AssetIndex",
-    "installAssetRegistry": "installAssetIndex — AssetRegistry -> AssetIndex",
+    "installAssetRegistry": "rebuildAssetIndex — AssetRegistry -> AssetIndex",
     "buildBaseRegistryLayers": "tryMakeBaseIndexLayers — AssetRegistry -> AssetIndex",
     "makeRegistryLayer": "makeIndexLayer — AssetRegistry -> AssetIndex",
     "_listBaseRegistryLayer": "_listBaseIndexLayer — AssetRegistry -> AssetIndex",

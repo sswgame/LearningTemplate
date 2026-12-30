@@ -46,12 +46,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 내장 캐시 정렬 — 종류 이름 순(비우기 순서를 링크 순서와 떼어 고정한다). */
-        bool isTypeNameLess( const AssetCacheBase* pLeft, const AssetCacheBase* pRight )
-        {
-            return string_view{ pLeft->getAssetTypeName() } < string_view{ pRight->getAssetTypeName() };
-        }
-
         /** @brief 캐시를 올릴 때 복사할 종류 이름입니다(`RegistrationList` 가 지금 복사한다 — 모듈이 내리지 않고 사라지면 나중에는 물어볼 수 없다). nullptr 이면 빈 글입니다. */
         string_view findTypeName( const AssetCacheBase* pCache )
         {
@@ -98,14 +92,14 @@ namespace sw
         }
     } // namespace
 
-    void AssetManager::addLoadTask( const TaskHandle& task )
+    void AssetManager::LoadJobGroup::addLoadTask( const TaskHandle& task )
     {
         const ScopedDeferredLog deferredLog;
-        scoped_lock<mutex>      lock{ _loadTaskGroupMutex };
-        engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadTaskGroup, task, "AssetLoad" );
+        scoped_lock<mutex>      lock{ _mutex };
+        engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _taskGroup, task, "AssetLoad" );
     }
 
-    void AssetManager::launchLoadJob( string_view name, const TaskDelegate& job )
+    void AssetManager::LoadJobGroup::launchLoadJob( string_view name, const TaskDelegate& job )
     {
         // 결정적 실행은 낸 자리에서 끝낸다. 프레임 경계 대기(`finishPendingAssetJobs`)는 늦은 도착만 막는다. 워커가 빠르면 같은 프레임 뒤 단계(도착 단계 · 넷 시뮬의 다음 월드)가
         // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
@@ -122,18 +116,20 @@ namespace sw
         handle.submit();
     }
 
-    void AssetManager::waitLoadTasks( const utf8* pOwner )
+    TaskGroupHandle AssetManager::LoadJobGroup::copyTaskGroup() const
     {
-        TaskGroupHandle loadTaskGroup;
-        {
-            scoped_lock<mutex> lock{ _loadTaskGroupMutex };
-            loadTaskGroup = _loadTaskGroup;
-        }
+        scoped_lock<mutex> lock{ _mutex };
+        return _taskGroup;
+    }
+
+    void AssetManager::LoadJobGroup::waitLoadTasks( const utf8* pOwner ) const
+    {
+        const TaskGroupHandle loadTaskGroup = copyTaskGroup();
         if ( loadTaskGroup.isValid() )
             engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( loadTaskGroup, pOwner );
     }
 
-    void AssetManager::finishPendingAssetJobs()
+    void AssetManager::LoadJobGroup::finishPendingAssetJobs() const
     {
         const ScopedMemoryTag         memoryScope{ kSubsystemMemoryTag };
         constexpr string_view         kOwner      = "AssetManager::finishPendingAssetJobs";
@@ -142,11 +138,7 @@ namespace sw
         AsyncFileIOSubsystem&         asyncIO     = engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>();
         for ( ;; )
         {
-            TaskGroupHandle loadTaskGroup;
-            {
-                scoped_lock<mutex> lock{ _loadTaskGroupMutex };
-                loadTaskGroup = _loadTaskGroup;
-            }
+            const TaskGroupHandle loadTaskGroup = copyTaskGroup();
             taskManager.waitTaskGroup( loadTaskGroup, kOwner );
             streaming.waitForOwnTasks( kOwner );
             asyncIO.waitIdle();
@@ -156,52 +148,23 @@ namespace sw
         }
     }
 
-    AssetManager::AssetManager( const IContentFileSource& fileSource )
-        : _listOwnedAssetCache{}
-        , _pPackManager{ make_unique<PackManager>( fileSource ) }
+    AssetManager::ContentMount::ContentMount( const IContentFileSource& fileSource )
+        : _pPackManager{ make_unique<PackManager>( fileSource ) }
         , _pPackChunks{}
-        , _listBuiltInAssetCache{}
-        , _registeredAssetCache{ "AssetManager.AssetCache", SW_DELEGATE_METHOD( RegistrationList<AssetCacheBase>::ReleaseFunction, &AssetManager::releaseAssetCache, this ) }
-        , _listReloadEntry{}
-        , _reloadEpoch{ 0 }
-        , _configReloadedSubscription{}
-        , _diskDomainUnmountedSubscription{}
         , _listBaseIndexLayer{}
         , _bSourceIndexBaseReady{ SW_FALSE }
     {
-        // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — 매니저는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
-        // 등록 순서는 링크 순서라 종류 이름 순으로 늘어놓아 비우기 순서를 고정한다. 등록 · "내장인가" 판정이 모두 이 목록을 본다.
-        for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistration::getEntries().getItems() )
-        {
-            _listOwnedAssetCache.push_back( pRegistration->_pCreate() );
-            _listBuiltInAssetCache.push_back( _listOwnedAssetCache.back().get() );
-            if ( pRegistration->_pReload != nullptr )
-                _listReloadEntry.push_back( ReloadEntry{ _listBuiltInAssetCache.back(), pRegistration->_pReload } );
-        }
-        VectorUtil::sort( _listBuiltInAssetCache, isTypeNameLess );
-        // 내장 캐시는 매니저와 수명이 같아 구독 없이 올린다(모듈 캐시는 `registerAssetCache`).
-        for ( AssetCacheBase* pCache : _listBuiltInAssetCache )
-        {
-            (void)_registeredAssetCache.addOrLogError( pCache, "Asset cache type", findTypeName( pCache ) ); // 거절은 목록이 로그로 남긴다
-        }
     }
 
-    AssetManager::~AssetManager() = default;
+    AssetManager::ContentMount::~ContentMount() = default;
 
-    bool AssetManager::initialize()
+    void AssetManager::ContentMount::unmountAll()
     {
-        // 루트는 경로 상태의 주인(코어 범위의 `ContentRootSubsystem`)이 이미 찾았다 — 여기서 다시 찾지 않고 찾았는지만 본다.
-        if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isInitialized() == false )
-        {
-            SW_LOG_ERROR_ID( "AssetManager.FailedInitializeAssetManagerContent", "Failed to initialize AssetManager - the content root was not found" );
-            return false;
-        }
-        _diskDomainUnmountedSubscription =
-            engine::EngineScopeUtil::getSubsystem<AssetPaths>().onDiskDomainUnmounted().add( SW_DELEGATE_METHOD( Delegate<void( string_view )>, &AssetManager::onDiskDomainUnmounted, this ) );
-        return true;
+        _pPackChunks.reset();
+        _pPackManager->unmountAll();
     }
 
-    bool AssetManager::mountContent( const vector<string>& listSearchPriority, ContentSource source )
+    bool AssetManager::ContentMount::mountContent( const vector<string>& listSearchPriority, ContentSource source )
     {
         // 우선순위 적용과 마운트를 여기서 붙여 둔다. 둘을 호출자에게 맡기면 순서를 뒤집거나
         // 사이에 다른 것을 끼워 넣을 수 있고, 실제로 그래서 팩이 게임 도메인 없이 실린 적이 있다.
@@ -216,7 +179,7 @@ namespace sw
         return source == ContentSource::Cooked && mountStartupPacks();
     }
 
-    bool AssetManager::mountStartupPacks()
+    bool AssetManager::ContentMount::mountStartupPacks()
     {
         // 서명을 요구하는 채널(`Signed`)은 마운트 전에 신뢰 설정을 건다. 키나 제공자가 없으면 기동을 멈춘다(서명 없이 패치 · 청크 목록을 올리지 않는다). 스토어 채널은 서명을 보지 않는다.
         const EngineConfig*      pEngineConfig = engine::EngineScopeUtil::findSubsystem<EngineConfig>();
@@ -272,44 +235,30 @@ namespace sw
         return true;
     }
 
-    AsyncLoadState AssetManager::prepareSceneChunks( string_view sceneID )
+    AssetManager::CacheRegistry::CacheRegistry()
+        : _listEntry{ "AssetManager.AssetCache" }
+        , _reloadEpoch{ 0 }
     {
-        if ( _pPackChunks == nullptr )
-            return AsyncLoadState::Ready; // 팩을 올리지 않은 실행(소스 · 쿠킹) — 미룬 청크가 없다
-        vector<string>       listToMount;
-        const AsyncLoadState state = _pPackChunks->prepareScene( sceneID, listToMount );
-        if ( listToMount.empty() == false )
+        // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — 레지스트리는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
+        vector<Entry> listBuiltIn;
+        for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistration::getEntries().getItems() )
         {
-            // 마운트는 팩 색인을 읽는다 — 게임 스레드가 파일을 읽지 않게 로드 태스크로 낸다. 스트리머는 매니저와 함께 살고 종료가 로드 태스크를 기다린 뒤 내린다.
-            // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-            PackChunkLoader* const                 pChunks      = _pPackChunks.get();
-            const shared_ptr<const vector<string>> pListToMount = sw::make_shared<const vector<string>>( std::move( listToMount ) );
-            launchLoadJob( "PackChunkMount", SW_DELEGATE_LAMBDA( TaskDelegate, [pChunks, pListToMount]()
-            { pChunks->mountPacks( *pListToMount ); } ) );
+            unique_ptr<AssetCacheBase> pOwned = pRegistration->_pCreate();
+            AssetCacheBase* const      pCache = pOwned.get();
+            listBuiltIn.push_back( Entry{ pCache, pRegistration->_pReload, std::move( pOwned ) } );
         }
-        return state;
+        // 등록 순서는 링크 순서라 종류 이름 순으로 늘어놓아 비우기 순서를 고정한다.
+        VectorUtil::sort( listBuiltIn, []( const Entry& left, const Entry& right )
+        { return findTypeName( left._pCache ) < findTypeName( right._pCache ); } );
+        // 내장 캐시는 매니저와 수명이 같아 구독 없이 올린다(모듈 캐시는 `registerAssetCache`).
+        for ( Entry& entry : listBuiltIn )
+        {
+            const string_view typeName = findTypeName( entry._pCache );
+            (void)_listEntry.addOwnedLogged( make_unique<Entry>( std::move( entry ) ), "Asset cache type", typeName ); // 거절은 목록이 로그로 남긴다
+        }
     }
 
-    void AssetManager::shutdown()
-    {
-        _configReloadedSubscription.reset();
-        _diskDomainUnmountedSubscription.reset();
-        waitLoadTasks( "AssetManager::shutdown" ); // 로드 태스크가 캐시 · 청크 로더를 날 포인터로 쥐고 팩을 읽는다 — 내리기 전에 끝낸다
-        _pPackChunks.reset();
-        _pPackManager->unmountAll();
-
-        clearAssetCaches();
-        // 비운 뒤에 말한다. 여기까지 왔다는 것은 죽은 포인터를 아직 밟지 않았다는 뜻이고,
-        // 다음 실행에서 같은 일이 반복되지 않게 이름을 남겨야 한다.
-        warnAboutRemainingModuleCaches();
-    }
-
-    void AssetManager::clearStreamingCompletionRecord()
-    {
-        engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
-    }
-
-    uint32 AssetManager::reloadComposedDependents() const
+    uint32 AssetManager::CacheRegistry::reloadComposedDependents() const
     {
         vector<string> listAssetID;
         engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( listAssetID );
@@ -322,17 +271,17 @@ namespace sw
         return reloadedCount;
     }
 
-    size_t AssetManager::collectRetiredAssetVersions()
+    size_t AssetManager::CacheRegistry::collectRetiredAssetVersions() const
     {
         size_t releasedCount = 0;
-        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() ) // 프레임마다 돈다 — 목록을 복사하지 않는다
+        for ( const Entry* pEntry : _listEntry.getItems() ) // 프레임마다 돈다 — 목록을 복사하지 않는다
         {
-            releasedCount += pCache->collectRetiredVersions();
+            releasedCount += pEntry->_pCache->collectRetiredVersions();
         }
         return releasedCount;
     }
 
-    size_t AssetManager::collectUnusedAssets( uint32 graceFrames ) const
+    size_t AssetManager::CacheRegistry::collectUnusedAssets( uint32 graceFrames ) const
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         size_t                releasedCount = 0;
@@ -340,38 +289,36 @@ namespace sw
         do
         {
             passCount = 0;
-            for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+            for ( const Entry* pEntry : _listEntry.getItems() )
             {
-                passCount += pCache->collectUnused( graceFrames );
+                passCount += pEntry->_pCache->collectUnused( graceFrames );
             }
             releasedCount += passCount;
         } while ( graceFrames == 0 && passCount > 0 ); // 지운 머티리얼이 놓은 텍스처처럼 비우기가 새로 놓은 것까지
         return releasedCount;
     }
 
-    void AssetManager::dropAssetRetention() const
+    void AssetManager::CacheRegistry::dropAssetRetention() const
     {
-        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        for ( const Entry* pEntry : _listEntry.getItems() )
         {
-            pCache->dropRetention();
+            pEntry->_pCache->dropRetention();
         }
     }
 
-    void AssetManager::resetGameInstanceState( const GameInstanceBoundary boundary )
+    void AssetManager::CacheRegistry::resetGameInstanceValues() const
     {
-        if ( boundary != GameInstanceBoundary::Ended )
-            return;
         (void)collectUnusedAssets( 0 );
         size_t restoredCount = 0;
-        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        for ( const Entry* pEntry : _listEntry.getItems() )
         {
-            restoredCount += pCache->resetGameInstanceValues();
+            restoredCount += pEntry->_pCache->resetGameInstanceValues();
         }
         if ( restoredCount > 0 )
             SW_LOG_INFO_ID( "Asset.GameInstanceValuesRestored", "Restored %# runtime-edited asset value(s) to their file values at the end of the game instance", restoredCount );
     }
 
-    uint32 AssetManager::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const
+    uint32 AssetManager::CacheRegistry::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const
     {
         // 놓인 채 남은 항목을 "쥔 것"으로 세지 않는다 — 아무도 안 쓰는 GPU 에셋이 `outListStale` 에 들거나 옛 내용을 다시 내주지 않게.
         // 지금 쥔 항목은 놓일 때 유예에 들지 않게 표시한다.
@@ -397,101 +344,145 @@ namespace sw
         return reloadedCount;
     }
 
-    Subscription AssetManager::registerAssetCache( AssetCacheBase* pCache, AssetCacheReloadFunction pReload )
+    Subscription AssetManager::CacheRegistry::registerAssetCache( AssetCacheBase* pCache, AssetCacheReloadFunction pReload )
     {
         // nullptr · 같은 종류 이름은 목록이 거절하고 로그로 남긴다(빈 구독).
-        Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache type", findTypeName( pCache ) );
-        if ( subscription.isActive() && pReload != nullptr )
-            _listReloadEntry.push_back( ReloadEntry{ pCache, pReload } );
+        unique_ptr<Entry> pEntry       = pCache != nullptr ? make_unique<Entry>( Entry{ pCache, pReload, nullptr } ) : nullptr;
+        Subscription      subscription = _listEntry.subscribeOwned( std::move( pEntry ), "Asset cache type", findTypeName( pCache ) );
         if ( subscription.isActive() )
             advanceReloadEpoch(); // 새 캐시의 횟수는 0 부터다 — 앞 캐시의 횟수를 본 감시가 다시 대조한다
         return subscription;
     }
 
-    AssetCacheReloadFunction AssetManager::findReloadFunction( const AssetCacheBase* pCache ) const
+    AssetCacheReloadFunction AssetManager::CacheRegistry::findReloadFunction( const AssetCacheBase* pCache ) const
     {
-        for ( const ReloadEntry& entry : _listReloadEntry )
+        for ( const Entry* pEntry : _listEntry.getItems() )
         {
-            if ( entry._pCache == pCache )
-                return entry._pReload;
+            if ( pEntry->_pCache == pCache )
+                return pEntry->_pReload;
         }
         return nullptr;
     }
 
-    bool AssetManager::isBuiltInAssetCache( const AssetCacheBase* pCache ) const
+    vector<AssetCacheBase*> AssetManager::CacheRegistry::getAllAssetCache() const
     {
-        return VectorUtil::contains( _listBuiltInAssetCache, pCache );
+        vector<AssetCacheBase*> listCache;
+        listCache.reserve( _listEntry.getCount() );
+        for ( const Entry* pEntry : _listEntry.getItems() )
+        {
+            listCache.push_back( pEntry->_pCache );
+        }
+        return listCache;
     }
 
-    void AssetManager::releaseAssetCache( AssetCacheBase* pCache )
-    {
-        (void)_registeredAssetCache.remove( pCache ); // 구독 하나가 등록 하나라 늘 있다(주소로만 찾는다 — 역참조하지 않는다)
-        VectorUtil::removeIf( _listReloadEntry, [pCache]( const ReloadEntry& entry )
-        { return entry._pCache == pCache; } );
-    }
-
-    vector<AssetCacheBase*> AssetManager::getAllAssetCache() const
-    {
-        return _registeredAssetCache.getItems();
-    }
-
-    AssetCacheBase* AssetManager::findAssetCache( string_view assetTypeName ) const
+    AssetCacheBase* AssetManager::CacheRegistry::findAssetCache( string_view assetTypeName ) const
     {
         // 이름은 등록 시점 사본으로 맞춘다. 죽은 모듈의 가상 함수를 부르지 않는다.
-        return _registeredAssetCache.findByName( assetTypeName );
+        const Entry* const pEntry = _listEntry.findByName( assetTypeName );
+        return pEntry != nullptr ? pEntry->_pCache : nullptr;
     }
 
-    AssetPin AssetManager::pinAsset( string_view relativePath )
+    AssetPin AssetManager::CacheRegistry::pinAsset( string_view relativePath ) const
     {
         // 종류는 접미사로 갈리므로 한 캐시만 답한다 — 첫 답을 받는다.
-        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        for ( const Entry* pEntry : _listEntry.getItems() )
         {
-            AssetPin pin = pCache->pinAsset( relativePath );
+            AssetPin pin = pEntry->_pCache->pinAsset( relativePath );
             if ( pin._token != nullptr )
                 return pin;
         }
         return {};
     }
 
-    void AssetManager::clearAssetCaches()
+    void AssetManager::CacheRegistry::clearAssetCaches() const
     {
-        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        for ( const Entry* pEntry : _listEntry.getItems() )
         {
-            pCache->clear();
+            pEntry->_pCache->clear();
         }
     }
 
-    void AssetManager::warnAboutRemainingModuleCaches() const
+    void AssetManager::CacheRegistry::warnAboutRemainingModuleCaches() const
     {
-        for ( uint32 index = 0; index < _registeredAssetCache.getCount(); ++index )
+        for ( uint32 index = 0; index < _listEntry.getCount(); ++index )
         {
-            if ( isBuiltInAssetCache( _registeredAssetCache.getAt( index ) ) )
+            if ( _listEntry.getAt( index )->_pOwned != nullptr )
                 continue;
 
             // 이름은 사본이라 안전하다. 포인터는 이미 죽었을 수도 있어 역참조하지 않는다.
             SW_LOG_WARNING_ID( "AssetManager.AssetCacheStillRegistered", "Asset cache '%#' is still registered - the registering side (module) must call "
                                                                          "release its registerAssetCache subscription before it goes down. Otherwise the next clear jumps into dead code.",
-                               _registeredAssetCache.getNameAt( index ).c_str() );
+                               _listEntry.getNameAt( index ).c_str() );
         }
     }
 
-    AssetCacheBase& AssetManager::getBuiltInAssetCache( string_view assetTypeName ) const
+    AssetCacheBase& AssetManager::CacheRegistry::getBuiltInAssetCache( string_view assetTypeName ) const
     {
-        AssetCacheBase* pCache = _registeredAssetCache.findByName( assetTypeName );
-        if ( pCache == nullptr || isBuiltInAssetCache( pCache ) == false )
+        const Entry* const pEntry = _listEntry.findByName( assetTypeName );
+        if ( pEntry == nullptr || pEntry->_pOwned == nullptr )
             SW_LOG_ERROR_ID( "AssetManager.BuiltAssetCacheNot", "Built-in asset cache '%#' is not registered - its .cpp needs SW_BUILT_IN_ASSET_CACHE", assetTypeName );
+        AssetCacheBase* const pCache = pEntry != nullptr ? pEntry->_pCache : nullptr;
         return ::sw::internal::LowLevelReportUtil::requireNonNull( pCache, SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
     }
 
-    PackManager& AssetManager::getPackManager()
+    AssetManager::AssetManager( const IContentFileSource& fileSource )
+        : _loadJobGroup{}
+        , _cacheRegistry{}
+        , _contentMount{ fileSource }
+        , _configReloadedSubscription{}
+        , _diskDomainUnmountedSubscription{}
     {
-        return *_pPackManager;
+    }
+
+    AssetManager::~AssetManager() = default;
+
+    AsyncLoadState AssetManager::prepareSceneChunks( string_view sceneID )
+    {
+        PackChunkLoader* const pChunks = _contentMount.findPackChunkLoader();
+        if ( pChunks == nullptr )
+            return AsyncLoadState::Ready; // 팩을 올리지 않은 실행(소스 · 쿠킹) — 미룬 청크가 없다
+        vector<string>       listToMount;
+        const AsyncLoadState state = pChunks->prepareScene( sceneID, listToMount );
+        if ( listToMount.empty() == false )
+        {
+            // 마운트는 팩 색인을 읽는다 — 게임 스레드가 파일을 읽지 않게 로드 태스크로 낸다. 스트리머는 매니저와 함께 살고 종료가 로드 태스크를 기다린 뒤 내린다.
+            // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+            const shared_ptr<const vector<string>> pListToMount = sw::make_shared<const vector<string>>( std::move( listToMount ) );
+            _loadJobGroup.launchLoadJob( "PackChunkMount", SW_DELEGATE_LAMBDA( TaskDelegate, [pChunks, pListToMount]()
+            { pChunks->mountPacks( *pListToMount ); } ) );
+        }
+        return state;
+    }
+
+    void AssetManager::resetGameInstanceState( const GameInstanceBoundary boundary )
+    {
+        if ( boundary == GameInstanceBoundary::Ended )
+            _cacheRegistry.resetGameInstanceValues();
+    }
+
+    void AssetManager::shutdownSubsystem()
+    {
+        _configReloadedSubscription.reset();
+        _diskDomainUnmountedSubscription.reset();
+        _loadJobGroup.waitLoadTasks( "AssetManager::shutdownSubsystem" ); // 로드 태스크가 캐시 · 청크 로더를 날 포인터로 쥐고 팩을 읽는다 — 내리기 전에 끝낸다
+        _contentMount.unmountAll();
+
+        _cacheRegistry.clearAssetCaches();
+        // 비운 뒤에 말한다. 여기까지 왔다는 것은 죽은 포인터를 아직 밟지 않았다는 뜻이고,
+        // 다음 실행에서 같은 일이 반복되지 않게 이름을 남겨야 한다.
+        _cacheRegistry.warnAboutRemainingModuleCaches();
     }
 
     SubsystemInitResult AssetManager::initializeSubsystem()
     {
-        if ( initialize() == false )
+        // 루트는 경로 상태의 주인(코어 범위의 `ContentRootSubsystem`)이 이미 찾았다 — 여기서 다시 찾지 않고 찾았는지만 본다.
+        AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
+        if ( assetPaths.isInitialized() == false )
+        {
+            SW_LOG_ERROR_ID( "AssetManager.FailedInitializeAssetManagerContent", "Failed to initialize AssetManager - the content root was not found" );
             return SubsystemInitResult::Failed;
+        }
+        _diskDomainUnmountedSubscription = assetPaths.onDiskDomainUnmounted().add( SW_DELEGATE_METHOD( Delegate<void( string_view )>, &CacheRegistry::onDiskDomainUnmounted, &_cacheRegistry ) );
         // 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 베이크, 등록 줄의 `CommandletContent::Source`)과 에디터는 늘 소스를 읽는다. 팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다.
         // 개발 구성도 `-cooked-content` 면 배포와 같은 길(쿠킹한 팩만)을 읽는다 — 배포 읽기 경로를 배포 빌드 없이 돌려 본다.
         ContentSource source = kBuildContentSource;
@@ -523,14 +514,14 @@ namespace sw
         }
         publishLoadPolicy();
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &AssetManager::onConfigReloaded, this ) );
-        const bool bMounted         = mountContent( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._assetSearch._listAssetSearchPriority, source );
+        const bool bMounted         = _contentMount.mountContent( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._assetSearch._listAssetSearchPriority, source );
         if ( source == ContentSource::Cooked && bMounted == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.CookedMountFailed", "Cooked content: the startup packs could not be mounted - a cooked build reads only packs, so it cannot start" );
             return SubsystemInitResult::Failed;
         }
         // GUID 참조는 이 색인으로 풀린다 — 게임 데이터를 읽기 전에 선다. 못 지으면 참조가 모두 풀리지 않으므로 기동을 멈춘다.
-        if ( installAssetIndex( source ) == false )
+        if ( _contentMount.rebuildAssetIndex() == false )
             return SubsystemInitResult::Failed;
         return SubsystemInitResult::Succeeded;
     }
@@ -541,26 +532,21 @@ namespace sw
             publishLoadPolicy();
     }
 
-    void AssetManager::onDiskDomainUnmounted( string_view domain )
+    void AssetManager::CacheRegistry::onDiskDomainUnmounted( string_view domain )
     {
         // 읽는 중인 로드는 기다리지 않는다. 강한 표는 칸을 떼며 세대를 올려 그 결과를 넣지 않는다(`AssetLoadTable::eraseIf`).
         (void)collectUnusedAssets( 0 ); // 놓인 채 남은 항목이 다시 붙인 폴더의 같은 id 에 옛 판을 주지 않게
         dropAssetRetention();           // 아직 쥔 항목과 읽는 중인 로드도 놓일 때 남지 않게
         size_t evictedCount = 0;
-        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        for ( const Entry* pEntry : _listEntry.getItems() )
         {
-            evictedCount += pCache->evictDomain( domain );
+            evictedCount += pEntry->_pCache->evictDomain( domain );
         }
         if ( evictedCount > 0 )
             SW_LOG_TRACE_ID( "Asset.EvictedDomain", "Evicted %# cached asset(s) under unmounted domain '%#'", evictedCount, domain );
     }
 
-    bool AssetManager::rebuildAssetIndex()
-    {
-        return installAssetIndex( _pPackManager->getContentSource() );
-    }
-
-    bool AssetManager::tryMakeBaseIndexLayers( const ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const
+    bool AssetManager::ContentMount::tryMakeBaseIndexLayers( const ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const
     {
         outListLayer.clear();
         if ( source == ContentSource::Cooked )
@@ -611,11 +597,12 @@ namespace sw
         return true;
     }
 
-    bool AssetManager::installAssetIndex( const ContentSource source )
+    bool AssetManager::ContentMount::rebuildAssetIndex()
     {
         // 소스 바닥 층(콘텐츠 전체 스캔)은 한 번 지어 다시 쓴다 — 모드 적용 · 해제마다 훑지 않는다. 쿠킹 바닥 층(도메인 색인 몇 개)은 패치 팩이 도메인 색인 파일을
         // 덮을 수 있어 매번 다시 읽는다(싸다).
-        const bool bReuseSourceBase = source == ContentSource::Source && _bSourceIndexBaseReady == SW_TRUE;
+        const ContentSource source           = _pPackManager->getContentSource();
+        const bool          bReuseSourceBase = source == ContentSource::Source && _bSourceIndexBaseReady == SW_TRUE;
         if ( bReuseSourceBase == false )
         {
             vector<AssetIndexLayer> listBase;
@@ -666,7 +653,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>( scope.get<AssetPaths>().getFileSource() );
-        (void)scope.exposeMember( assetManager, assetManager.getPackManager() ); // 새 범위 — 겹치지 않는다. 에셋 입구(`AssetIO`)가 서브시스템 칸으로 찾는다
+        (void)scope.exposeMember( assetManager, assetManager.getContentMount().getPackManager() ); // 새 범위 — 겹치지 않는다. 에셋 입구(`AssetIO`)가 서브시스템 칸으로 찾는다
     } );
 
     // 위 공장이 건 팩 매니저의 서브시스템 칸(아래 층 · 아무 스레드의 에셋 입구가 읽는다). 비어 있을 수 있다 — 엔진 없이 도는 도구 · 쿠커 · 테스트는 팩이 없고

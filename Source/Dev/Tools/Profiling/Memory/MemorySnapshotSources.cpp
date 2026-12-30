@@ -308,7 +308,7 @@ namespace sw
         const AssetManager* pAssets = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         if ( pAssets != nullptr )
         {
-            for ( AssetCacheBase* pCache : pAssets->getAllAssetCache() )
+            for ( AssetCacheBase* pCache : pAssets->getCacheRegistry().getAllAssetCache() )
             {
                 sources._listAssetCache.push_back( pCache );
             }

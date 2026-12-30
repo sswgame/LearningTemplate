@@ -56,9 +56,9 @@ namespace sw
     SubsystemInitResult UIDocumentCacheSubsystem::initializeSubsystem()
     {
         // 핫 리로드 · 종료 · 진단이 다른 에셋 캐시와 같은 길로 간다.
-        AssetManager& assetManager = engine::EngineScopeUtil::getSubsystem<AssetManager>();
-        _documentRegistration      = assetManager.registerAssetCache( &_documents, AssetCacheRegistrationUtil::getReloadFunction<UITextAssetCache>() );
-        _styleSheetRegistration    = assetManager.registerAssetCache( &_styleSheets, AssetCacheRegistrationUtil::getReloadFunction<UITextAssetCache>() );
+        AssetManager::CacheRegistry& cacheRegistry = engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry();
+        _documentRegistration                      = cacheRegistry.registerAssetCache( &_documents, AssetCacheRegistrationUtil::getReloadFunction<UITextAssetCache>() );
+        _styleSheetRegistration                    = cacheRegistry.registerAssetCache( &_styleSheets, AssetCacheRegistrationUtil::getReloadFunction<UITextAssetCache>() );
         return SubsystemInitResult::Succeeded;
     }
 

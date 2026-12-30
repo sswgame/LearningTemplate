@@ -173,7 +173,7 @@ namespace sw
         uint64 _budgetBytes                                    SW_GUARDED_BY( _mutex ); /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
         uint64 _cachedBytes                                    SW_GUARDED_BY( _mutex ); /**< 든 클립 바이트의 합입니다. */
         mutable mutex                                          _mutex;                  /**< `_mapPathToEntry` 를 지킵니다. */
-        bool _bSubmittedDecode                                 SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::waitLoadTasks`). */
+        bool _bSubmittedDecode                                 SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::LoadJobGroup::waitLoadTasks`). */
     };
 } // namespace sw
 

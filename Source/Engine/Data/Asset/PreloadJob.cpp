@@ -51,7 +51,7 @@ namespace sw
     {
         State& state = *_state;
         // 고정하는 종류는 캐시의 로드가 곧 읽기다 — 큐로 바이트를 읽고 버린 뒤 캐시가 다시 읽지 않는다(언리얼 `FStreamableHandle` 이 로드한 객체를 핸들이 쥔다).
-        AssetPin pin = state._pPinManager->pinAsset( path );
+        AssetPin pin = state._pPinManager->getCacheRegistry().pinAsset( path );
         if ( pin._token == nullptr )
             return false;
         if ( pin._pLoad == nullptr )

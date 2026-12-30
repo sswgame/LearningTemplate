@@ -2302,8 +2302,8 @@ namespace sw
             }
             mapInFlight[buildKey] = build;
         }
-        // 언리얼 Mutable 처럼 메시 짓기는 워커에서 한다(마을 사람 하나에 수십 ms). 결정적 실행은 이 자리에서 짓는다(`AssetManager::launchLoadJob`).
-        GameInstanceSubsystem::getSubsystem<AssetManager>().launchLoadJob( "AppearanceMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
+        // 언리얼 Mutable 처럼 메시 짓기는 워커에서 한다(마을 사람 하나에 수십 ms). 결정적 실행은 이 자리에서 짓는다(`AssetManager::LoadJobGroup::launchLoadJob`).
+        GameInstanceSubsystem::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "AppearanceMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
         {
             build->run();
             build->_bDone.store( true, std::memory_order_release );

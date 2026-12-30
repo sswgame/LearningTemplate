@@ -47,7 +47,7 @@ namespace sw
         AssetStreamingQueueSubsystem();
         ~AssetStreamingQueueSubsystem() override;
 
-        /** @brief 이 큐가 낸 태스크(태스크 그룹)가 끝나기를 기다립니다(종료 앞 · 결정적 실행의 프레임 경계 — `AssetManager::finishPendingAssetJobs`). @p owner 는 진단 이름입니다. */
+        /** @brief 이 큐가 낸 태스크(태스크 그룹)가 끝나기를 기다립니다(종료 앞 · 결정적 실행의 프레임 경계 — `AssetManager::LoadJobGroup::finishPendingAssetJobs`). @p owner 는 진단 이름입니다. */
         void waitForOwnTasks( string_view owner );
         /** @brief 이 큐가 낸 태스크 중 끝나지 않은 수입니다. */
         [[nodiscard]] uint32 getOwnTaskPendingCount() const;

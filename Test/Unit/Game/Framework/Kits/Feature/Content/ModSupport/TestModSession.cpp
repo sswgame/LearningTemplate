@@ -159,7 +159,7 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
         SW_EXPECT_LOG( "ModSession.AppliedTwice" ); // 구성은 세션 시작 때 한 번 고정한다
         SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     }
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
     SW_EXPECT_EQUAL( string( "<missing>" ), Internal::read( "mods/lantern/data/lamp.txt" ) );
 }
@@ -266,7 +266,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     ModSession server( assets );
     SW_EXPECT_LOG( "ModAllowList.Mismatch" );
     SW_EXPECT_FALSE( ModSessionTestAccess::apply( server, ContentPreparationTestAccess::getToken(), serverRequest, Internal::makeSettings() ) );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
 }
 
@@ -288,7 +288,7 @@ SW_TEST_CASE( ModSessionTest, DedicatedServerRequiresAnAllowList )
     ModSession    session( assets );
     SW_EXPECT_LOG( "ModSession.NoAllowList" );
     SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
 
     ModAllowList allowList;
@@ -308,7 +308,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     {
         ModSession session( assets );
         const bool bApplied = ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( root, std::move( listID ) ), ModSessionTestInternal::makeSettings() );
-        return bApplied || assets.getPackManager().hasPatchPacks(); // 실패한 적용은 아무것도 남기지 않는다
+        return bApplied || assets.getContentMount().getPackManager().hasPatchPacks(); // 실패한 적용은 아무것도 남기지 않는다
     };
     const AbsolutePath installFolder = Internal::makeRequest( root, {} )._installFolder;
 
@@ -392,7 +392,7 @@ SW_TEST_CASE( ModSessionTest, RejectsPackWhoseUnpackedSumIsTooLarge )
     ModSession    session( assets );
     SW_EXPECT_LOG( "ModSession.PackUnpackedTooLarge" );
     SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, settings ) );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
 }
 
@@ -431,7 +431,7 @@ SW_TEST_CASE( ModSessionTest, RefusesClipsOfACodecThatTrustsItsBlob )
     ModSession session( assets );
     SW_EXPECT_LOG( "ModSession.ClipCodecRefused" );
     SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
 }
 
 // 층을 밝힌 모드는 엔진 덮어쓰기 층 끝에 자기 층 뿌리를 더하고, 기본 표는 원본을 부모로 항목이 더해져 읽힌다. 세션이 끝나면 층 목록이 앞 값으로 돌아간다.
@@ -469,7 +469,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
         SW_EXPECT_TRUE( pQuests->find( hashed_string( "tide_quest" ) ) != nullptr ); // 층이 더한 항목
     }
     SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == listLayerBase );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
 
     // 밝히지 않은 층 파일.
     SW_REQUIRE_TRUE( Internal::writeText( content.join( ModManifest::makeLayerRoot( "tide" ) ).join( "testproject/data/welcome.xml" ), "sneaky" ) );
@@ -478,7 +478,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     SW_EXPECT_LOG( "ModSession.UndeclaredLayer" );
     SW_EXPECT_FALSE( ModSessionTestAccess::apply( sneaky, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == listLayerBase );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
 }
 
 // 켤 모드가 없으면 아무것도 하지 않는다 — 모드 없는 실행은 이 키트가 있어도 그대로다.
@@ -488,7 +488,7 @@ SW_TEST_CASE( ModSessionTest, NoModsChangesNothing )
     ModSession    session( assets );
     SW_EXPECT_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( test::TestRunner::makeScratchPath( "ModRoot" ), {} ), ModSessionTestInternal::makeSettings() ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, session.getDigest()._configHash );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
 }
 
 /**
@@ -563,7 +563,7 @@ SW_TEST_CASE( ModSessionTest, TwoModsCannotClaimOneGUID )
     ModSession    session( assets );
     SW_EXPECT_LOG( "ModSession.GUIDClaimedTwice" );
     SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
-    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( assets.getContentMount().getPackManager().hasPatchPacks() );
     SW_EXPECT_FALSE( AssetIndex::resolve( *AssetGUID::tryParse( "0000000000000000000000000000c1a1" ) ).has_value() );
 }
 

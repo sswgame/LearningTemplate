@@ -35,7 +35,7 @@ namespace sw
         /** @brief 팩 @p packRoot 가 싣는 팩 목록(그 팩 + `<Depends>` 로 닿는 팩)의 종류 @p type(소유 @p owner 줄이 먼저)를 에셋 id 로 풉니다. 줄이 없거나 모호하면 그 이유입니다. */
         [[nodiscard]] virtual expected<string> resolveType( string_view packRoot, string_view type, string_view owner ) const = 0;
         /**
-         * @brief 표를 다시 짓게 합니다. 팩을 붙이거나 떼고 색인을 다시 지은 뒤(`AssetManager::installAssetIndex`) 부른다. 다음 판정이 매니페스트를 한 번 다시 읽는다.
+         * @brief 표를 다시 짓게 합니다. 팩을 붙이거나 떼고 색인을 다시 지은 뒤(`AssetManager::ContentMount::rebuildAssetIndex`) 부른다. 다음 판정이 매니페스트를 한 번 다시 읽는다.
          * @details 개발 구성이면 이때 팩마다 매니페스트 파일 감시를 다시 건다(`IDirectoryWatcher`) — 에디터가 매니페스트를 고치면 표가 다시 지어진다. 게임 스레드에서 부른다.
          */
         virtual void invalidate() = 0;
