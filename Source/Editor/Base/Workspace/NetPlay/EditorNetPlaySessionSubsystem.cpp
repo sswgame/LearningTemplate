@@ -24,6 +24,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/World/Scene/GameObjectHashReport.h"
+#include "Dev/Engine/World/Scene/StateHashHistoryReport.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
@@ -635,7 +636,7 @@ namespace sw::editor
                 continue;
             }
             // Sync 탭이 물은 이력(한 줄)도 보관만 한다 — 수천 틱이 한 줄이라 Output Log 에 옮기지 않는다. 형식이 틀린 줄은 버리지 않고 로그로 넘긴다.
-            if ( StateHashHistorySubsystem::tryParseReportLine( line, child._status._listStateHash ) )
+            if ( StateHashHistoryReport::tryParseReportLine( line, child._status._listStateHash ) )
             {
                 ++child._status._stateHashReportCount;
                 continue;

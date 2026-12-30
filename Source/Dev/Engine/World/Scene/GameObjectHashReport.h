@@ -35,7 +35,7 @@ namespace sw
         /**
          * @brief 틱을 단 오브젝트 목록을 한 줄(`kObjectReportLinePrefix <tick> <16자리 16진 해시>:<이름>,…`)로 씁니다.
          * @details 이름의 공백 · 쉼표 · ':' · '%' · 제어 문자는 `%XX`(대문자 16진)로 쓴다 — 로그 꼬리(공백 뒤)와 구분자에 섞이지 않게. 오브젝트가 없으면 목록 자리가 `-` 다.
-         *          줄 길이 상한은 `DebugReplyLine::kMaxBytes` 하나다(`StateHashHistorySubsystem::writeReportLine` 도 같다). 이 줄들은 목록을 줄여 담을 수 없는 형식이라 잘림 표시 대신,
+         *          줄 길이 상한은 `DebugReplyLine::kMaxBytes` 하나다(`StateHashHistoryReport::writeReportLine` 도 같다). 이 줄들은 목록을 줄여 담을 수 없는 형식이라 잘림 표시 대신,
          *          넘으면 쓰는 쪽이 오류로 멈추고(`DebugReplyLine::fits`) 읽는 쪽도 넘는 줄을 거절한다.
          */
         [[nodiscard]] static bool writeObjectReportLine( uint64 tick, const vector<GameObjectHash>& listObject, string& outLine );

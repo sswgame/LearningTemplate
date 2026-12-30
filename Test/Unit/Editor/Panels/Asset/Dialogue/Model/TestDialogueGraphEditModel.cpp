@@ -5,8 +5,6 @@
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphEditModel.h"
 
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
@@ -25,11 +23,35 @@ SW_TEST_CASE( DialogueGraphEditModelTest, DefaultGraphLinksChoicesToTheirTargets
     // 본문은 노드 더하기와 같은 종류 표의 값이다. 새 그래프만의 사건 이름을 지어내지 않는다.
     for ( const DialogueAssetNode& node : graph._listNode )
     {
-        const DialogueAssetNode made = DialogueCursor::makeNode( node._type, node._id );
+        const DialogueAssetNode made = DialogueGraphEditModel::makeNode( node._type, node._id );
         SW_EXPECT_TRUE( node._text == made._text );
         SW_EXPECT_TRUE( node._actionCommand == made._actionCommand );
         SW_EXPECT_TRUE( node._listChoice == made._listChoice );
     }
+}
+
+/**
+ * @brief [DialogueGraphEditModelTest] 새 노드의 기본 본문이 그 종류가 편집하는 칸에 들어가는지 검증
+ * @details Branch 의 기본 조건식 · Action 의 기본 명령이 `_text` 에 들어가면 러너는 빈 조건(참) · 빈 명령을 본다.
+ */
+SW_TEST_CASE( DialogueGraphEditModelTest, MakeNodeFillsTheBodyField )
+{
+    const DialogueAssetNode branchNode = DialogueGraphEditModel::makeNode( DialogueAssetNodeType::Branch, 7 );
+    SW_EXPECT_EQUAL( 7, branchNode._id );
+    SW_EXPECT_FALSE( branchNode._condition.empty() );
+    SW_EXPECT_TRUE( branchNode._text.empty() );
+
+    const DialogueAssetNode actionNode = DialogueGraphEditModel::makeNode( DialogueAssetNodeType::Action, 8 );
+    SW_EXPECT_FALSE( actionNode._actionCommand.empty() );
+    SW_EXPECT_TRUE( actionNode._text.empty() );
+
+    const DialogueAssetNode choiceNode = DialogueGraphEditModel::makeNode( DialogueAssetNodeType::Choice, 9 );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( choiceNode._listChoice.size() ) );
+    SW_EXPECT_EQUAL( "Option 1", choiceNode._listChoice[0] );
+
+    const DialogueAssetNode dialogueNode = DialogueGraphEditModel::makeNode( DialogueAssetNodeType::Dialogue, 10 );
+    SW_EXPECT_EQUAL( kDialogueNoSpeaker, dialogueNode._speaker ); // 화자는 그래프의 목록에서 고른다(에디터가 첫 화자를 넣는다)
+    SW_EXPECT_FALSE( dialogueNode._text.empty() );
 }
 
 // 화자는 id 로 더하고 지운다 — 지운 화자를 쓰던 줄은 화자 없음이 되어 그래프가 다시 읽힌다(없는 id 를 가리킨 채 남지 않는다).

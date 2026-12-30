@@ -227,7 +227,7 @@ SW_TEST_CASE( TurretTest, TickedHitscanShotPunchesSmoke )
         manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_TRUE( TurretComponentTestAccess::getShotCount( *pTurret ) > 0 );
-    SW_EXPECT_TRUE( pCloud->getHoleCount() > 0 );
+    SW_EXPECT_FALSE( pCloud->getHoles().empty() );
 }
 
 /** @brief [TurretTest] 날아가는 탄은 지나간 구간의 연막을 걷고, 터지면 반경의 연막도 걷는다 */
@@ -257,11 +257,11 @@ SW_TEST_CASE( TurretTest, FlyingShotAndItsBlastClearSmoke )
 
     TurretShotWorld::publishSmokeHoles( manager, simulation, listEvent );
     manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
-    SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pCloud->getHoles().size() ) );
 
     (void)world.applyEvent( manager, *pTurretObject, listEvent.front(), hashed_string( "Turret" ) );
     manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
-    SW_EXPECT_EQUAL( 2u, pCloud->getHoleCount() );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pCloud->getHoles().size() ) );
 }
 
 /** @brief [TurretTest] 쓰러진 대상은 고르지 않고 부활하면 다시 고른다 — 쓰러짐 태그는 체력 원천의 알림이 붙이고 뗀다 */

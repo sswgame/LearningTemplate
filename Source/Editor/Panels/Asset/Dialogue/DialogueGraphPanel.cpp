@@ -409,10 +409,11 @@ namespace sw::editor
 
         if ( pSelectedNode != nullptr )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "Node", TextArgumentList().addInteger( "id", static_cast<int64>( pSelectedNode->_id ) ).addText( "type", DialogueGraphAsset::nodeTypeName( pSelectedNode->_type ) ) ).c_str() );
+            const DialogueNodeInfo* const pInfo     = DialogueGraphAsset::findNodeInfo( pSelectedNode->_type );
+            const utf8* const             pTypeName = pInfo != nullptr ? pInfo->_pName : "Unknown";
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "Node", TextArgumentList().addInteger( "id", static_cast<int64>( pSelectedNode->_id ) ).addText( "type", pTypeName ) ).c_str() );
             ImGui::Separator();
 
-            const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( pSelectedNode->_type );
             if ( pInfo != nullptr )
                 drawNodeProperties( *pSelectedNode, *pInfo );
             ImGui::Separator();

@@ -605,6 +605,7 @@ SW_TEST_CASE( SequenceEditModelTest, BindingsAreRemovedOnlyWhenUnused )
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     SW_EXPECT_EQUAL( 1u, document.getSelectedBinding() );
     SW_REQUIRE_TRUE( document.addTrack( SequenceTrackType::Transform ) );
+    SW_EXPECT_EQUAL( 1u, document.countBindingUses( 1 ) );
     SW_EXPECT_FALSE( document.removeBinding( 1 ) );
     SW_EXPECT_TRUE( document.renameBinding( 1, "Knight" ) );
     SW_EXPECT_FALSE( document.renameBinding( 1, "" ) );

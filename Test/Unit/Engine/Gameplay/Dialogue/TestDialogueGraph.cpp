@@ -289,7 +289,6 @@ SW_TEST_CASE( DialogueGraphTest, NodeInfoCoversEveryType )
         SW_EXPECT_NOT_NULL( pInfo->_pName ); // 순서는 표가 열거 값으로 색인되어 형식이 지킨다
     }
     SW_EXPECT_NULL( DialogueGraphAsset::findNodeInfo( DialogueAssetNodeType::Count ) );
-    SW_EXPECT_EQUAL( string_view( "Unknown" ), string_view( DialogueGraphAsset::nodeTypeName( DialogueAssetNodeType::Count ) ) );
 }
 
 /**
@@ -327,30 +326,6 @@ SW_TEST_CASE( DialogueGraphTest, UnknownNodeTypeEndsTheCursor )
 }
 
 /**
- * @brief [DialogueGraphTest] 새 노드의 기본 본문이 그 종류가 편집하는 칸에 들어가는지 검증
- * @details Branch 의 기본 조건식 · Action 의 기본 명령이 `_text` 에 들어가면 러너는 빈 조건(참) · 빈 명령을 본다.
- */
-SW_TEST_CASE( DialogueGraphTest, MakeNodeFillsTheBodyField )
-{
-    const DialogueAssetNode branchNode = DialogueCursor::makeNode( DialogueAssetNodeType::Branch, 7 );
-    SW_EXPECT_EQUAL( 7, branchNode._id );
-    SW_EXPECT_FALSE( branchNode._condition.empty() );
-    SW_EXPECT_TRUE( branchNode._text.empty() );
-
-    const DialogueAssetNode actionNode = DialogueCursor::makeNode( DialogueAssetNodeType::Action, 8 );
-    SW_EXPECT_FALSE( actionNode._actionCommand.empty() );
-    SW_EXPECT_TRUE( actionNode._text.empty() );
-
-    const DialogueAssetNode choiceNode = DialogueCursor::makeNode( DialogueAssetNodeType::Choice, 9 );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( choiceNode._listChoice.size() ) );
-    SW_EXPECT_EQUAL( "Option 1", choiceNode._listChoice[0] );
-
-    const DialogueAssetNode dialogueNode = DialogueCursor::makeNode( DialogueAssetNodeType::Dialogue, 10 );
-    SW_EXPECT_EQUAL( kDialogueNoSpeaker, dialogueNode._speaker ); // 화자는 그래프의 목록에서 고른다(에디터가 첫 화자를 넣는다)
-    SW_EXPECT_FALSE( dialogueNode._text.empty() );
-}
-
-/**
  * @brief [DialogueGraphTest] 노드의 화자는 그래프 화자 목록의 id 로 풀리고, 목록에 없는 id · 겹친 id · 이름 글은 읽기 오류인지 검증
  * @details 화자를 이름 글로 두면 씬 오브젝트를 이름으로 찾게 된다(이름을 바꾸면 끊긴다). id 는 표시 이름과 따로 산다.
  */
@@ -364,7 +339,6 @@ SW_TEST_CASE( DialogueGraphTest, SpeakerIsAnIDOfTheSpeakerList )
     SW_EXPECT_EQUAL( 3u, pLine->_speaker );
     SW_EXPECT_EQUAL( string( "Elder" ), asset.getSpeakerName( pLine->_speaker ) );
     SW_EXPECT_TRUE( asset.getSpeakerName( kDialogueNoSpeaker ).empty() );
-    SW_EXPECT_EQUAL( 4u, asset.makeNextSpeakerID() );
 
     SW_EXPECT_LOG( "Dialogue.SpeakerMissing" );   // 목록에 없는 화자
     SW_EXPECT_LOG( "Dialogue.SpeakerIDInvalid" ); // 겹친 화자 id

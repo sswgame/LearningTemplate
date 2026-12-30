@@ -1457,7 +1457,6 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     pLight->setUseTemperature( false );
 
     manager.beginPlay();
-    SW_REQUIRE_EQUAL( 1u, pTween->getActiveCount() );
 
     const auto step = [&manager, pTween]( float32 deltaSeconds )
     {
@@ -1474,15 +1473,17 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
 
     step( 0.5f );
     SW_EXPECT_NEAR( 6.0f, read( "_radius" ), 1e-3f );
+    SW_EXPECT_NEAR( 0.0f, read( "_intensity" ), 1e-3f ); // 저절로 틀지 않는 ramp 는 아직 돌지 않는다
     step( 0.5f );
     SW_EXPECT_NEAR( 10.0f, read( "_radius" ), 1e-3f );
-    SW_REQUIRE_EQUAL( 1u, pTween->getActiveCount() ); // ramp
+    SW_REQUIRE_EQUAL( 1u, finishedCount ); // intro 가 끝나 ramp 를 이었다
     step( 1.0f );
     SW_EXPECT_NEAR( 2.0f, read( "_intensity" ), 1e-3f );
     step( 4.0f );
     SW_EXPECT_NEAR( 8.0f, read( "_intensity" ), 1e-3f );
-    SW_EXPECT_EQUAL( 0u, pTween->getActiveCount() );
     SW_EXPECT_EQUAL( 2u, finishedCount );
+    step( 1.0f );
+    SW_EXPECT_EQUAL( 2u, finishedCount ); // 끝난 트윈은 목록에서 빠져 다시 알리지 않는다
 
     // 반복하는 bool 은 바퀴 가운데에서 켜진다
     TweenComponentTestAccess::play( *pTween, blink );

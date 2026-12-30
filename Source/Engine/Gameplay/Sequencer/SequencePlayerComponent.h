@@ -130,9 +130,6 @@ namespace sw
             _confineCenter = center;
             _confineRadius = radius;
         }
-        /** @brief 이 플레이어가 지금 플레이어 입력(아래 레이어)을 막고 있으면 true 입니다(감시 값 `Sequence.InputBlocked`). */
-        FUNCTION( Watch = "Sequence.InputBlocked", Tooltip = "1 while the target's sequence player blocks player movement, look and game actions with the Cutscene input layer" )
-        bool isBlockingPlayerInput() const { return _cutscene.isBlockingInput(); }
         /** @brief 지금 플레이어에 걸린 재생 속도입니다(빨리감기 배율 포함, 감시 값 `Sequence.PlayRate`). */
         FUNCTION( Watch = "Sequence.PlayRate", Tooltip = "Play rate applied to the target's sequence player now (fast forward included; negative plays backwards)" )
         float32 getEffectivePlayRate() const { return _player.getPlayRate(); }

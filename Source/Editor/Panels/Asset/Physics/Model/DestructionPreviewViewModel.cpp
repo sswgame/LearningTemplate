@@ -8,6 +8,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/World/Destruction/FractureBodyCount.h"
+
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
@@ -376,11 +378,12 @@ namespace sw::editor
         const FractureComponent* const pFracture = findSubject( pScene );
         if ( pFracture == nullptr )
             return;
-        outState._bHasSubject      = SW_TRUE;
-        outState._bHasFractureData = pFracture->hasFractureData() ? SW_TRUE : SW_FALSE;
-        outState._bFractured       = pFracture->isFractured() ? SW_TRUE : SW_FALSE;
-        outState._dynamicBodyCount = pFracture->getDynamicBodyCount();
-        outState._staticBodyCount  = pFracture->getStaticBodyCount();
+        outState._bHasSubject             = SW_TRUE;
+        outState._bHasFractureData        = pFracture->hasFractureData() ? SW_TRUE : SW_FALSE;
+        outState._bFractured              = pFracture->isFractured() ? SW_TRUE : SW_FALSE;
+        const FractureBodyCount bodyCount = FractureBodyCount::count( *pFracture );
+        outState._dynamicBodyCount        = bodyCount._dynamic;
+        outState._staticBodyCount         = bodyCount._static;
         if ( const FractureAsset* const pAsset = pFracture->findAsset() )
             outState._pieceCount = pAsset->getPieceCount();
         if ( pFracture->isFractured() == false )

@@ -68,12 +68,12 @@ SW_TEST_CASE( SmokeCloudTest, ShotOpensAThinTunnelThatRefills )
     HitInfo hit;
     (void)CharacterHitResult::traceWeaponHit( manager, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, PhysicsLayerMask::makeAll(), nullptr, 1.0f, 0.0f, false, hit );
     Util::step( manager, 0.01f );
-    SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pCloud->getHoles().size() ) );
     SW_EXPECT_TRUE( Util::look( manager, 0.0f ) > 0.9f );
     SW_EXPECT_TRUE( Util::look( manager, 1.0f ) < SmokeCloudComponent::kBlockingTransmittance );
 
     Util::step( manager, 3.0f );
-    SW_EXPECT_EQUAL( 0u, pCloud->getHoleCount() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( pCloud->getHoles().size() ) );
     SW_EXPECT_TRUE( Util::look( manager, 0.0f ) < SmokeCloudComponent::kBlockingTransmittance );
 }
 
@@ -102,14 +102,14 @@ SW_TEST_CASE( SmokeCloudTest, HoleListIsBounded )
 
     SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 100.0f, 0.0f, 0.0f }, 1.0f ) );
     Util::step( manager, 0.01f );
-    SW_EXPECT_EQUAL( 0u, pCloud->getHoleCount() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( pCloud->getHoles().size() ) );
 
     for ( uint32 index = 0; index < SmokeCloudComponent::kMaxHoleCount + 8u; ++index )
     {
         SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( index ) * 0.001f ) );
     }
     Util::step( manager, 0.01f );
-    SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, pCloud->getHoleCount() );
+    SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, static_cast<uint32>( pCloud->getHoles().size() ) );
     SW_EXPECT_NEAR( 1.008f, pCloud->getHoles().front()._radius, 1.0e-4f );
 }
 
@@ -130,7 +130,7 @@ SW_TEST_CASE( SmokeCloudTest, HoleOrderDoesNotDependOnSubmitOrder )
             SmokeHoleQueueSubsystem::addHole( arrManager[order], SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( step ) * 0.001f ) );
         }
         Util::step( arrManager[order], 0.01f );
-        SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, pCloud->getHoleCount() );
+        SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, static_cast<uint32>( pCloud->getHoles().size() ) );
         arrFrontRadius[order] = pCloud->getHoles().front()._radius;
         arrBackRadius[order]  = pCloud->getHoles().back()._radius;
     }

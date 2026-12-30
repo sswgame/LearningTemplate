@@ -441,7 +441,7 @@ namespace sw::editor
                 else
                     ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequencer", "UnboundBinding" ) );
                 ImGui::SameLine();
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingUsesFormat", TextArgumentList().addInteger( "count", static_cast<int64>( _document._asset.countBindingUses( binding._id ) ) ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingUsesFormat", TextArgumentList().addInteger( "count", static_cast<int64>( _document.countBindingUses( binding._id ) ) ) ).c_str() );
             }
         }
         if ( _document._asset._listBinding.empty() )
@@ -468,7 +468,7 @@ namespace sw::editor
         EditorAutomationTags::record( "sequencer.bindSelection" );
 
         const utf8* const pDelete = SW_LOCKEY( "EditorSequencer", "DeleteBinding" );
-        const bool        bUsed   = _document._asset.countBindingUses( _document.getSelectedBinding() ) > 0;
+        const bool        bUsed   = _document.countBindingUses( _document.getSelectedBinding() ) > 0;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr || bUsed );
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, pDelete, SW_LOCKEY( "EditorSequencer", "DeleteBindingTip" ) ) ) )

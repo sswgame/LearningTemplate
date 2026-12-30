@@ -6,6 +6,7 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Scene/GameObjectHashReport.h"
+#include "Dev/Engine/World/Scene/StateHashHistoryReport.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -39,7 +40,7 @@ namespace sw
                     return DevCommandFailure::noActiveScene();
                 vector<StateHashSample> listSample;
                 listSample.push_back( StateHashSample{ 0, GameObjectHash::compute( key, *pManager ) } );
-                StateHashHistorySubsystem::writeReport( listSample, reply );
+                StateHashHistoryReport::writeReport( listSample, reply );
                 return DevCommandReply::ok( reply );
             }
 
@@ -87,7 +88,7 @@ namespace sw
                 return latest._tick;
             }
 
-            /** @brief 이력의 줄 이름 인자입니다(생략하면 씬 줄). 그 줄이 있는지는 부르는 쪽이 `StateHashHistorySubsystem::hasChannel` 로 본다. */
+            /** @brief 이력의 줄 이름 인자입니다(생략하면 씬 줄). 그 줄이 있는지는 부르는 쪽이 `StateHashHistoryReport::hasChannel` 로 본다. */
             [[nodiscard]] static string_view readChannelName( const vector<string>& listArgument, size_t nameIndex )
             {
                 return listArgument.size() > nameIndex ? string_view{ listArgument[nameIndex] } : string_view{ StateHashHistorySubsystem::kSceneChannelName };
@@ -113,11 +114,11 @@ namespace sw
                     return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 2 );
-                if ( pHistory->hasChannel( channelName ) == false )
+                if ( StateHashHistoryReport::hasChannel( *pHistory, channelName ) == false )
                     return makeNoChannelFailure( channelName );
                 vector<StateHashSample> listSample;
-                pHistory->collectChannel( channelName, fromTick, count, listSample );
-                StateHashHistorySubsystem::writeReport( listSample, reply );
+                StateHashHistoryReport::collect( *pHistory, channelName, fromTick, count, listSample );
+                StateHashHistoryReport::writeReport( listSample, reply );
                 return DevCommandReply::ok( reply );
             }
 
@@ -129,7 +130,7 @@ namespace sw
                     return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory = *history;
                 vector<string>                   listName;
-                pHistory->collectChannelNames( listName );
+                StateHashHistoryReport::collectChannelNames( *pHistory, listName );
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "%#\n", StateHashHistorySubsystem::kSceneChannelName );
                 for ( const string& name : listName )
@@ -139,7 +140,7 @@ namespace sw
                 return reply;
             }
 
-            /** @brief `state.hashline <count> [name]` — 가장 최근 @p count 틱의 이력(@p name 은 키트의 줄, 생략하면 씬 줄)을 한 줄(`StateHashHistorySubsystem::writeReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭이 쓴다. */
+            /** @brief `state.hashline <count> [name]` — 가장 최근 @p count 틱의 이력(@p name 은 키트의 줄, 생략하면 씬 줄)을 한 줄(`StateHashHistoryReport::writeReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭이 쓴다. */
             static DevCommandResult runStateHashLine( const vector<string>& listArgument )
             {
                 string     reply;
@@ -147,23 +148,23 @@ namespace sw
                 const bool bHasCount = StringUtil::parseUint64( listArgument[0], count );
                 if ( bHasCount == false || count == 0 )
                     return DevCommandFailure::invalidArguments();
-                if ( count > StateHashHistorySubsystem::kMaxReportLineSamples )
-                    return DevCommandFailure::makeFormat( "count %# does not fit one line (at most %#) - use state.hashes", count, StateHashHistorySubsystem::kMaxReportLineSamples );
+                if ( count > StateHashHistoryReport::kMaxReportLineSamples )
+                    return DevCommandFailure::makeFormat( "count %# does not fit one line (at most %#) - use state.hashes", count, StateHashHistoryReport::kMaxReportLineSamples );
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
                     return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 1 );
-                if ( pHistory->hasChannel( channelName ) == false )
+                if ( StateHashHistoryReport::hasChannel( *pHistory, channelName ) == false )
                     return makeNoChannelFailure( channelName );
                 vector<StateHashSample> listSample;
                 StateHashSample         latest;
-                if ( pHistory->tryGetLatestChannel( channelName, latest ) )
+                if ( StateHashHistoryReport::tryGetLatest( *pHistory, channelName, latest ) )
                 {
                     const uint64 fromTick = latest._tick + 1 > count ? latest._tick + 1 - count : 0;
-                    pHistory->collectChannel( channelName, fromTick, count, listSample );
+                    StateHashHistoryReport::collect( *pHistory, channelName, fromTick, count, listSample );
                 }
-                if ( StateHashHistorySubsystem::writeReportLine( listSample, reply ) == false )
+                if ( StateHashHistoryReport::writeReportLine( listSample, reply ) == false )
                     return DevCommandFailure::makeFormat( "the hash history does not fit one line (limit %# bytes) - use state.hashes", DebugReplyLine::kMaxBytes );
                 return DevCommandReply::ok( reply );
             }

@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/World/Scene/GameObjectHashReport.h"
+#include "Dev/Engine/World/Scene/StateHashHistoryReport.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 
@@ -308,7 +309,7 @@ namespace sw::editor
         if ( bValid == false )
             return false;
         string text;
-        StateHashHistorySubsystem::writeReport( _arrSource[sourceIndex]._listSample, text );
+        StateHashHistoryReport::writeReport( _arrSource[sourceIndex]._listSample, text );
         return FileUtil::writeFile( path, text ).has_value();
     }
 

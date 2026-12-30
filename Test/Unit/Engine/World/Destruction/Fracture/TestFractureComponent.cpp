@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
@@ -76,6 +77,14 @@ namespace
         using GroupState  = GroupBodies::GroupState;
 
         static const GroupBodies&          getGroupBodies( const FractureBaseComponent& self ) { return test::ReflectedFieldRead::readReference<GroupBodies>( self, "_groupBodies" ); }
+        static uint32                      countDynamicBodies( const FractureBaseComponent& self )
+        {
+            return static_cast<uint32>( ContainerUtil::countIf( test::ReflectedFieldRead::readReference<vector<GroupState>>( getGroupBodies( self ), "_listGroup" ), []( const GroupState& group ) { return group._body.isValid(); } ) );
+        }
+        static uint32 countStaticBodies( const FractureBaseComponent& self )
+        {
+            return static_cast<uint32>( ContainerUtil::countIf( test::ReflectedFieldRead::readReference<vector<PhysicsBodyHandle>>( getGroupBodies( self ), "_listLeafStaticBody" ), []( const PhysicsBodyHandle& body ) { return body.isValid(); } ) );
+        }
         static optional<FractureGroupPose> makeEventGroupPose( const GroupState* pHit, const WorldOrigin& origin ) { return test::ReflectedMethod<optional<FractureGroupPose>( const GroupState*, const WorldOrigin& )>::callStatic<GroupBodies>( kMakeEventGroupPose, pHit, origin ); }
         static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return test::ReflectedMethod<optional<uint32>( const DestructionState&, PhysicsBodyHandle )>::call( getGroupBodies( self ), kFindGroupOfBody, self.getState(), body ); }
     };
@@ -203,7 +212,7 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     SW_EXPECT_TRUE( farthestMove > 0.1f ); // 떨어진 그룹이 실제로 움직였다
     SW_EXPECT_TRUE( pFracture->isFractured() );
     SW_EXPECT_TRUE( bSawCompound );
-    SW_EXPECT_EQUAL( pFracture->getDynamicBodyCount(), 0u );
+    SW_EXPECT_EQUAL( FractureBaseComponentTestAccess::countDynamicBodies( *pFracture ), 0u );
 }
 
 /**
@@ -240,7 +249,7 @@ SW_TEST_CASE( FractureComponentTest, AppliedSnapshotReportsTheAnchoredShape )
     test::PhysicsTestBodies::runFrames( manager, 1 );
     SW_REQUIRE_TRUE( pReceiver->isFractured() );
     SW_EXPECT_EQUAL( pReceiver->_changeCount, 1u );
-    SW_EXPECT_EQUAL( pReceiver->getStaticBodyCount(), pSource->getStaticBodyCount() );
+    SW_EXPECT_EQUAL( FractureBaseComponentTestAccess::countStaticBodies( *pReceiver ), FractureBaseComponentTestAccess::countStaticBodies( *pSource ) );
 }
 
 SW_TEST_FILE_END()

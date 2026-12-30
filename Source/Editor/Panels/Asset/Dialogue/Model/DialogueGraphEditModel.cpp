@@ -3,12 +3,12 @@
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
-
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 
 namespace sw::editor
 {
@@ -48,10 +48,10 @@ namespace sw::editor
         outGraph._listLink.clear();
         outGraph._listSpeaker.push_back( DialogueSpeaker{ kNewSpeakerName, 1 } );
 
-        // 본문 · 선택지는 종류 표의 새 노드 값이다(`DialogueCursor::makeNode`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
+        // 본문 · 선택지는 종류 표의 새 노드 값이다(`makeNode`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
         const auto addDefaultNode = [&outGraph]( DialogueAssetNodeType type, const float2& position )
         {
-            DialogueAssetNode node = DialogueCursor::makeNode( type, static_cast<uint32>( outGraph._listNode.size() ) + 1 );
+            DialogueAssetNode node = makeNode( type, static_cast<uint32>( outGraph._listNode.size() ) + 1 );
             node._position         = position;
             if ( type == DialogueAssetNodeType::Dialogue )
                 node._speaker = 1;
@@ -72,9 +72,33 @@ namespace sw::editor
         outGraph._listLink.push_back( DialogueAssetLink{ 5, pinOut( 4 ), pinIn( 5 ) } );
     }
 
+    DialogueAssetNode DialogueGraphEditModel::makeNode( DialogueAssetNodeType type, uint32 nodeID )
+    {
+        DialogueAssetNode node{};
+        node._id   = nodeID;
+        node._type = type;
+
+        const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( type );
+        if ( pInfo == nullptr )
+            return node;
+
+        if ( pInfo->_pBodyField != nullptr )
+            node.*pInfo->_pBodyField = pInfo->_pDefaultBody;
+
+        node._listChoice.reserve( pInfo->_defaultChoiceCount );
+        for ( uint32 choiceIndex = 0; choiceIndex < pInfo->_defaultChoiceCount; ++choiceIndex )
+        {
+            StringBuilder<constant::buffer::kMax32> choiceBuilder;
+            choiceBuilder.append( "Option " );
+            choiceBuilder.append( choiceIndex + 1 );
+            node._listChoice.emplace_back( choiceBuilder.c_str() );
+        }
+        return node;
+    }
+
     void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeType type, uint32 nodeID )
     {
-        DialogueAssetNode       node        = DialogueCursor::makeNode( type, nodeID );
+        DialogueAssetNode       node        = makeNode( type, nodeID );
         const DialogueNodeInfo* pInfo       = DialogueGraphAsset::findNodeInfo( type );
         const bool              bHasSpeaker = pInfo != nullptr && pInfo->_bHasSpeaker;
         if ( bHasSpeaker && inoutGraph._listSpeaker.empty() == false )
@@ -132,7 +156,12 @@ namespace sw::editor
 
     uint32 DialogueGraphEditModel::addSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view name )
     {
-        const uint32 speakerID = inoutGraph.makeNextSpeakerID();
+        uint32 speakerID = kDialogueNoSpeaker;
+        for ( const DialogueSpeaker& speaker : inoutGraph._listSpeaker )
+        {
+            speakerID = MathUtil::max( speakerID, speaker._id );
+        }
+        ++speakerID; // 지금 가장 큰 id 의 다음 — 아직 쓰지 않은 id 다
         inoutGraph._listSpeaker.push_back( DialogueSpeaker{ string{ name }, speakerID } );
         recorder.notifyEdited( "Add Dialogue Speaker" );
         return speakerID;

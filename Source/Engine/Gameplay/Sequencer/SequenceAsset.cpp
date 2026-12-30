@@ -532,20 +532,6 @@ namespace sw
         return _listBinding.back()._id;
     }
 
-    uint32 SequenceAsset::countBindingUses( uint32 bindingID ) const
-    {
-        uint32 useCount = 0;
-        for ( const SequenceTrackItem& item : _listItem )
-        {
-            useCount += item._binding == bindingID ? 1u : 0u;
-        }
-        for ( const SequenceKeyTrack& track : _listTrack )
-        {
-            useCount += track._binding == bindingID ? 1u : 0u;
-        }
-        return useCount;
-    }
-
     const SequenceTrackItem* SequenceAsset::findSpawnItem( uint32 bindingID ) const
     {
         for ( const SequenceTrackItem& item : _listItem )

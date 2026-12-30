@@ -180,11 +180,25 @@ namespace sw::editor
         } );
     }
 
+    uint32 SequenceEditModel::countBindingUses( uint32 bindingID ) const
+    {
+        uint32 useCount = 0;
+        for ( const SequenceTrackItem& item : _asset._listItem )
+        {
+            useCount += item._binding == bindingID ? 1u : 0u;
+        }
+        for ( const SequenceKeyTrack& track : _asset._listTrack )
+        {
+            useCount += track._binding == bindingID ? 1u : 0u;
+        }
+        return useCount;
+    }
+
     bool SequenceEditModel::removeBinding( uint32 bindingID )
     {
         return getEditRecorder().edit( "Delete Sequence Binding", [&]
         {
-            if ( _asset.findBinding( bindingID ) == nullptr || _asset.countBindingUses( bindingID ) > 0 )
+            if ( _asset.findBinding( bindingID ) == nullptr || countBindingUses( bindingID ) > 0 )
                 return false;
             (void)VectorUtil::removeIf( _asset._listBinding, [bindingID]( const SequenceBinding& binding )
             { return binding._id == bindingID; } );

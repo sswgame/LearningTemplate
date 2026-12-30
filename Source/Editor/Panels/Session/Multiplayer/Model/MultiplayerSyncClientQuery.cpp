@@ -80,7 +80,7 @@ namespace sw::editor
             }
             _arrPendingProcess[sourceIndex] = constant::InvalidIndex::kInt32;
             string report;
-            StateHashHistorySubsystem::writeReport( status._listStateHash, report );
+            StateHashHistoryReport::writeReport( status._listStateHash, report );
             if ( compare.loadFromReport( sourceIndex, status._label, report ) == false )
                 SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotTake", "Sync could not take %#'s history: %#", status._label, compare.getLastError() );
             else

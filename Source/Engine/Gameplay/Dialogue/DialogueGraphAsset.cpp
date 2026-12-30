@@ -278,16 +278,6 @@ namespace sw
         return pSpeaker != nullptr ? pSpeaker->_name : string{};
     }
 
-    uint32 DialogueGraphAsset::makeNextSpeakerID() const
-    {
-        uint32 largestID = kDialogueNoSpeaker;
-        for ( const DialogueSpeaker& speaker : _listSpeaker )
-        {
-            largestID = speaker._id > largestID ? speaker._id : largestID;
-        }
-        return largestID + 1;
-    }
-
     string DialogueGraphAsset::toXML() const
     {
         return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
@@ -351,12 +341,6 @@ namespace sw
     optional<uint32> DialogueGraphAsset::findDefaultNextNodeID( uint32 fromNodeID ) const
     {
         return findLinkedNodeID( fromNodeID, kPinOffsetOut );
-    }
-
-    const utf8* DialogueGraphAsset::nodeTypeName( DialogueAssetNodeType type )
-    {
-        const DialogueNodeInfo* pInfo = findNodeInfo( type );
-        return pInfo != nullptr ? pInfo->_pName : "Unknown";
     }
 
     const DialogueNodeInfo* DialogueGraphAsset::findNodeInfo( DialogueAssetNodeType type )
