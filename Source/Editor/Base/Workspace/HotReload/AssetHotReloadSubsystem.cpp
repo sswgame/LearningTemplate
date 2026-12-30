@@ -277,7 +277,7 @@ namespace sw::editor
         };
     } // namespace
 
-    // 입력 형식은 헤더가 잡 멤버(`_pIdentityJob`)의 형식 인자로 앞 선언하므로 익명 이름공간 밖에 둔다(입력의 칸 형식도 함께).
+    // 입력 형식은 헤더가 잡 멤버(`IdentityReader::_pJob`)의 형식 인자로 앞 선언하므로 익명 이름공간 밖에 둔다(입력의 칸 형식도 함께).
 
     /** @brief 정체성 읽기 하나입니다 — 디스크 자리와 에셋 id(자리는 에디터 스레드가 지었다). */
     struct AssetIdentityRead
@@ -288,7 +288,7 @@ namespace sw::editor
 
     /**
      * @brief 정체성 읽기 잡의 입력입니다. 규칙은 잡이 함께 들어 에디터가 먼저 내려가도 유효하다.
-     * @details 바뀐 파일의 정체성(`.meta`)을 워커에서 읽는다. 에디터 스레드는 결과를 런타임 GUID 색인에 넣기만 한다(`AssetHotReloadSubsystem::pollIdentityJob`).
+     * @details 바뀐 파일의 정체성(`.meta`)을 워커에서 읽는다. 에디터 스레드는 결과를 런타임 GUID 색인에 넣기만 한다(`AssetHotReloadSubsystem::IdentityReader::poll`).
      */
     struct AssetIdentityReadInput
     {
@@ -311,8 +311,8 @@ namespace sw::editor
         /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 종료 신호를 보지 않고 늘 싣는다. */
         static optional<vector<AssetIndexEntry>> runReadJob( const AssetIdentityReadInput& input, const StopToken& /*stopToken*/ )
         {
-            vector<AssetIndexEntry> listRecord;
-            readAll( input, listRecord );
+            optional<vector<AssetIndexEntry>> listRecord{ vector<AssetIndexEntry>{} }; // 반환 형식 그대로의 지역이라 NRVO 가 된다
+            readAll( input, *listRecord );
             return listRecord;
         }
     };
@@ -324,24 +324,14 @@ namespace sw::editor
         , _importQueue{}
         , _listDeferredFile{}
         , _listPendingCascade{}
-        , _listOverwriteQuestion{}
-        , _overwriteQuestionGeneration{ 0 }
-        , _bChangedPathsUnknown{ SW_FALSE }
-        , _bFenceWaiting{ SW_FALSE }
-        , _bFenceSeen{ SW_FALSE }
-        , _fenceImportDeadline{}
+        , _overwriteQuestions{}
+        , _changedPaths{}
+        , _identityReader{}
+        , _contentWatchFence{}
         , _assetWatch{}
         , _contentWatch{}
         , _scratchAssetWatch{}
         , _scratchContentWatch{}
-        , _contentChangeSerial{ 0 }
-        , _listChangedPath{}
-        , _pIdentityRules{}
-        , _pIdentityJob{ make_unique<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>>() }
-        , _listPendingIdentity{}
-        , _fencePrepareCount{ AutomationScratchWorkspace::getPrepareCount() }
-        , _fenceArmedCount{ 0 }
-        , _fenceDeadline{}
     {
     }
 
@@ -363,9 +353,7 @@ namespace sw::editor
             return false;
         }
 
-        const shared_ptr<AssetIdentityRules> pIdentityRules = make_shared<AssetIdentityRules>();
-        if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, *pIdentityRules ) )
-            _pIdentityRules = pIdentityRules; // 못 읽으면 이유는 load 가 남겼다 — 색인은 기동 때 것 그대로다
+        _identityReader.loadRules();
 
         FileChangeWatcher&       fileWatch = EditorSubsystem::getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`DevToolsModule`)을 세운다. 없으면 호스트 결함이라 멈춘다
         const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetFileChanged, this ) };
@@ -447,15 +435,13 @@ namespace sw::editor
         {
             addPending( cascadePath );
         }
-        appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
-        _listOverwriteQuestion.clear();
-        ++_overwriteQuestionGeneration;
+        appendQuestionPaths( _overwriteQuestions.takeAll(), listPendingPath );
         IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::EditorSubsystem::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
             storePendingPaths( *pStore, listPendingPath );
 
         _importQueue.shutdown();
-        pollIdentityJob( true );
+        _identityReader.poll( true );
         _listDeferredFile.clear();
         _listPendingCascade.clear();
 
@@ -469,9 +455,9 @@ namespace sw::editor
     {
         // 감시 사건은 프레임 끝에 온다(`FileChangeWatcher::update` — 개발 도구가 한 번 돌린다).
         pollImportJob();
-        pollIdentityJob( false );
+        _identityReader.poll( false );
         // 감시 사건이 올린 변경 번호를 다음 갱신에서 색인에 반영한다(바뀐 파일만 다시 읽거나 전체 스캔).
-        _pReferenceTracker->update( _contentChangeSerial, *this );
+        _pReferenceTracker->update( _changedPaths.getSerial(), *this );
         if ( _listPendingCascade.empty() || _pReferenceTracker->getIndex().isReady() == false )
             return;
         // 처리 차례는 결과와 무관하다 — 파일은 모두 디스크에 있고, 서로 의존하는 것은 `reloadDependents` 가 의존 차례로 다시 읽는다.
@@ -491,17 +477,17 @@ namespace sw::editor
 
     bool AssetHotReloadSubsystem::isReferenceIndexCurrent() const
     {
-        return _pReferenceTracker->isCurrent( _contentChangeSerial );
+        return _pReferenceTracker->isCurrent( _changedPaths.getSerial() );
     }
 
     EditorAssetIndex* AssetHotReloadSubsystem::findCurrentReferenceIndex()
     {
-        return _pReferenceTracker->findCurrentIndex( _contentChangeSerial );
+        return _pReferenceTracker->findCurrentIndex( _changedPaths.getSerial() );
     }
 
     void AssetHotReloadSubsystem::restartPendingReferenceScan()
     {
-        _pReferenceTracker->restartPendingScan( _contentChangeSerial, *this );
+        _pReferenceTracker->restartPendingScan( _changedPaths.getSerial(), *this );
     }
 
     bool AssetHotReloadSubsystem::isReferenceScanPending() const
@@ -516,10 +502,10 @@ namespace sw::editor
             const string treePath = AssetHotReloadSubsystemInternal::makeEventPath( changeEvent );
             if ( treePath.empty() )
                 continue; // 트리 밖 — 콘텐츠 루트 안의 옛 작업 도메인 자리(`scratch/` 폴더)에 남은 찌꺼기다
-            ++_contentChangeSerial;
+            _changedPaths.recordEvent();
             if ( AssetHotReloadSubsystemInternal::isFenceMarkerEvent( changeEvent ) )
             {
-                _bFenceSeen = SW_TRUE; // 울타리 표지 — 바뀐 파일로 세지 않는다
+                _contentWatchFence.markSeen(); // 울타리 표지 — 바뀐 파일로 세지 않는다
                 continue;
             }
             // 확장자가 없는 이름은 폴더로 본다. 폴더가 생기거나 사라지거나 옮겨지면 감시 창구가 안의 파일을 하나씩 알리므로 폴더 사건은 버린다.
@@ -527,56 +513,8 @@ namespace sw::editor
                 continue;
             const string assetID = PathUtil::normalizePath( treePath ).str();
             if ( changeEvent._action != FileWatcherAction::Removed && changeEvent._action != FileWatcherAction::RenamedOldName )
-                queueIdentityRead( assetID );
-            if ( _bChangedPathsUnknown )
-                continue;
-            _listChangedPath.push_back( assetID );
-            if ( _listChangedPath.size() <= 2 * kMaxTrackedChangedPaths )
-                continue;
-            // 한도는 겹치지 않는 파일 수다. 한도의 두 배까지 쌓은 뒤에만 접어, 같은 파일이 되풀이 바뀌어도 사건마다 정렬하지 않는다.
-            VectorUtil::sortUnique( _listChangedPath );
-            if ( _listChangedPath.size() > kMaxTrackedChangedPaths )
-                _bChangedPathsUnknown = SW_TRUE;
-        }
-    }
-
-    void AssetHotReloadSubsystem::queueIdentityRead( const string& assetID )
-    {
-        if ( _pIdentityRules == nullptr )
-            return;
-        // 원본 곁의 서술이 바뀌면 정체성은 원본의 것이다.
-        _listPendingIdentity.push_back( AssetMeta::isSidecarPath( assetID ) ? string( AssetMeta::getSourcePath( assetID ) ) : assetID );
-    }
-
-    void AssetHotReloadSubsystem::pollIdentityJob( bool bFlush )
-    {
-        vector<AssetIndexEntry> listRecord;
-        const AsyncLoadState    poll = bFlush ? _pIdentityJob->waitAndTake( listRecord ) : _pIdentityJob->take( listRecord );
-        if ( poll == AsyncLoadState::Pending && bFlush == false )
-            return;
-        if ( _pIdentityRules != nullptr && _listPendingIdentity.empty() == false )
-        {
-            // 같은 GUID 를 가진 파일이 둘이면 나중에 읽은 것이 색인에 남는다 — 경로 차례라 OS 사건의 차례에 매이지 않는다.
-            vector<string> listTargetID = std::move( _listPendingIdentity );
-            _listPendingIdentity.clear();
-            VectorUtil::sortUnique( listTargetID );
-            AssetIdentityReadInput input{};
-            input._pRules = _pIdentityRules;
-            input._listRead.reserve( listTargetID.size() );
-            const AbsolutePath& contentRoot = editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
-            for ( string& targetID : listTargetID )
-            {
-                AbsolutePath absPath = AssetPaths::joinContentPath( contentRoot, targetID ); // 글 잇기만 한다 — 디스크는 워커가 본다
-                input._listRead.push_back( AssetIdentityRead{ std::move( absPath ), std::move( targetID ) } );
-            }
-            if ( bFlush )
-                AssetIdentityReadInput::readAll( input, listRecord ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
-            else
-                _pIdentityJob->start<&AssetIdentityReadInput::runReadJob>( "AssetIdentityRead", std::move( input ) );
-        }
-        for ( const AssetIndexEntry& record : listRecord )
-        {
-            AssetIndex::record( record._guid, record._assetID );
+                _identityReader.queue( assetID );
+            _changedPaths.add( assetID );
         }
     }
 
@@ -605,67 +543,19 @@ namespace sw::editor
 
     bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outListPath )
     {
-        outListPath = std::move( _listChangedPath );
-        VectorUtil::sortUnique( outListPath );
-        const bool bKnown = _bChangedPathsUnknown == false && outListPath.size() <= kMaxTrackedChangedPaths;
-        if ( bKnown == false )
-            outListPath.clear();
-        discardChangedPaths();
-        return bKnown;
+        return _changedPaths.take( outListPath );
     }
 
     void AssetHotReloadSubsystem::discardChangedPaths()
     {
-        _listChangedPath.clear();
-        _bChangedPathsUnknown = SW_FALSE;
+        _changedPaths.discard();
     }
 
     bool AssetHotReloadSubsystem::pollContentWatchFence()
     {
-        using Internal = AssetHotReloadSubsystemInternal;
         if ( _scratchContentWatch.isActive() == false )
             return false; // 사본(작업 도메인)을 보는 감시가 없다 — 기다릴 사건이 오지 않는다
-        const AbsolutePath markerPath = Internal::makeFenceMarkerPath();
-        if ( _bFenceWaiting == false )
-        {
-            const uint64 prepareCount = AutomationScratchWorkspace::getPrepareCount();
-            if ( prepareCount == _fencePrepareCount )
-                return false;
-            // 사본을 새로 만들었다 — 감시 트리에 표지를 쓰고 그 사건이 오기를 기다린다.
-            _fenceArmedCount = prepareCount;
-            _bFenceSeen      = SW_FALSE;
-            if ( FileUtil::writeFile( markerPath, "fence" ).has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.CouldNotWriteFence", "[ContentWatchFence] could not write the fence marker %# - the content index may be read before the file watch reports the scratch copy", markerPath.str() );
-                _fencePrepareCount = prepareCount;
-                return false;
-            }
-            _bFenceWaiting = SW_TRUE;
-            _fenceDeadline = MonotonicClock::now() + Internal::kFenceTimeout;
-            return true;
-        }
-        const bool bTimedOut = MonotonicClock::now() >= _fenceDeadline;
-        if ( _bFenceSeen == false && bTimedOut == false )
-            return true;
-        if ( _bFenceSeen == false )
-        {
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.FileWatchDidNot", "[ContentWatchFence] the file watch did not report the fence marker within %# ms - the scenario starts anyway", Internal::kFenceTimeout.toMilliseconds() );
-        }
-        else if ( isImportBusy() )
-        {
-            // 표지 앞의 사본 쓰기가 일으킨 원본 임포트가 워커에서 돈다. 임포트가 끝나기 전에 시작하면 시나리오가 낡은 결과(옛 DDS · 메시)를 읽는다.
-            const MonotonicNanoseconds now = MonotonicClock::now();
-            if ( _fenceImportDeadline.has_value() == false )
-                _fenceImportDeadline = now + Internal::kFenceImportTimeout;
-            if ( now < *_fenceImportDeadline )
-                return true;
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportDidNot", "[ContentWatchFence] the asset import did not finish within %# ms - the scenario starts anyway", Internal::kFenceImportTimeout.toMilliseconds() );
-        }
-        _fenceImportDeadline.reset();
-        (void)FileUtil::removeFile( markerPath ); // 표지는 한 번 쓰고 지운다 — 못 지워도 다음 울타리가 덮어쓴다
-        _bFenceWaiting     = SW_FALSE;
-        _fencePrepareCount = _fenceArmedCount;
-        return false;
+        return _contentWatchFence.poll( isImportBusy() );
     }
 
     void AssetHotReloadSubsystem::onAssetFileChanged( const vector<FileChangeEvent>& listEvent )
@@ -866,13 +756,9 @@ namespace sw::editor
             _importQueue.recordFinished();
             // 손 에셋을 덮게 되어 멈춘 원본 — 사람이 있는 실행이면 확인 창이 묻는다. 자동 실행은 잡이 남긴 오류 로그가 실패 보고다.
             const bool bAskOverwrite = itemResult._listOverwriteTarget.empty() == false && index < listRunning.size() && EditorSubsystem::getSubsystem<CommandLine>().isAutomatedRun() == false &&
-                                       ContainerUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
-            { return question._item._relativePath == itemResult._relativePath; } ) == false;
+                                       _overwriteQuestions.contains( itemResult._relativePath ) == false;
             if ( bAskOverwrite )
-            {
-                _listOverwriteQuestion.push_back( OverwriteQuestion{ listRunning[index], itemResult._listOverwriteTarget } );
-                ++_overwriteQuestionGeneration;
-            }
+                _overwriteQuestions.add( listRunning[index], itemResult._listOverwriteTarget );
             if ( itemResult._bHandled == false )
             {
                 // 임포터가 원본으로 보지 않은 파일 — 옛 길처럼 캐시가 다시 읽는다. 표가 임포터를 달아 둔 파일에서만 일어난다.
@@ -893,9 +779,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::answerOverwrite( bool bOverwrite )
     {
-        vector<OverwriteQuestion> listQuestion = std::move( _listOverwriteQuestion );
-        _listOverwriteQuestion.clear();
-        ++_overwriteQuestionGeneration;
+        const vector<OverwriteQuestion> listQuestion = _overwriteQuestions.takeAll();
         for ( const OverwriteQuestion& question : listQuestion )
         {
             if ( bOverwrite == false )
@@ -1070,6 +954,191 @@ namespace sw::editor
         (void)_pJob->waitAndTake( discarded ); // 결과는 버린다 — 끝나는 순간 돌아온다(1 ms 잠자기 폴링을 대신한다)
         _listQueued.clear();
         (void)takeRunning();
+    }
+
+    // ------------------------------------------------------------------------------
+    // ChangedPaths
+    // ------------------------------------------------------------------------------
+    AssetHotReloadSubsystem::ChangedPaths::ChangedPaths()
+        : _listPath{}
+        , _serial{ 0 }
+        , _bUnknown{ SW_FALSE }
+    {
+    }
+
+    void AssetHotReloadSubsystem::ChangedPaths::add( const string& assetID )
+    {
+        if ( _bUnknown )
+            return;
+        _listPath.push_back( assetID );
+        if ( _listPath.size() <= 2 * kMaxTrackedChangedPaths )
+            return;
+        // 한도는 겹치지 않는 파일 수다. 한도의 두 배까지 쌓은 뒤에만 접어, 같은 파일이 되풀이 바뀌어도 사건마다 정렬하지 않는다.
+        VectorUtil::sortUnique( _listPath );
+        if ( _listPath.size() > kMaxTrackedChangedPaths )
+            _bUnknown = SW_TRUE;
+    }
+
+    bool AssetHotReloadSubsystem::ChangedPaths::take( vector<string>& outListPath )
+    {
+        outListPath = std::move( _listPath );
+        VectorUtil::sortUnique( outListPath );
+        const bool bKnown = _bUnknown == false && outListPath.size() <= kMaxTrackedChangedPaths;
+        if ( bKnown == false )
+            outListPath.clear();
+        discard();
+        return bKnown;
+    }
+
+    void AssetHotReloadSubsystem::ChangedPaths::discard()
+    {
+        _listPath.clear();
+        _bUnknown = SW_FALSE;
+    }
+
+    // ------------------------------------------------------------------------------
+    // IdentityReader
+    // ------------------------------------------------------------------------------
+    AssetHotReloadSubsystem::IdentityReader::IdentityReader()
+        : _pRules{}
+        , _pJob{ make_unique<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>>() }
+        , _listQueuedID{}
+    {
+    }
+
+    void AssetHotReloadSubsystem::IdentityReader::loadRules()
+    {
+        const shared_ptr<AssetIdentityRules> pRules = make_shared<AssetIdentityRules>();
+        if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, *pRules ) )
+            _pRules = pRules;
+    }
+
+    void AssetHotReloadSubsystem::IdentityReader::queue( const string& assetID )
+    {
+        if ( _pRules == nullptr )
+            return;
+        // 원본 곁의 서술이 바뀌면 정체성은 원본의 것이다.
+        _listQueuedID.push_back( AssetMeta::isSidecarPath( assetID ) ? string( AssetMeta::getSourcePath( assetID ) ) : assetID );
+    }
+
+    void AssetHotReloadSubsystem::IdentityReader::poll( bool bFlush )
+    {
+        vector<AssetIndexEntry> listRecord;
+        const AsyncLoadState    poll = bFlush ? _pJob->waitAndTake( listRecord ) : _pJob->take( listRecord );
+        if ( poll == AsyncLoadState::Pending && bFlush == false )
+            return;
+        if ( _pRules != nullptr && _listQueuedID.empty() == false )
+        {
+            // 같은 GUID 를 가진 파일이 둘이면 나중에 읽은 것이 색인에 남는다 — 경로 차례라 OS 사건의 차례에 매이지 않는다.
+            vector<string> listTargetID = std::move( _listQueuedID );
+            _listQueuedID.clear();
+            VectorUtil::sortUnique( listTargetID );
+            AssetIdentityReadInput input{};
+            input._pRules = _pRules;
+            input._listRead.reserve( listTargetID.size() );
+            const AbsolutePath& contentRoot = editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
+            for ( string& targetID : listTargetID )
+            {
+                AbsolutePath absPath = AssetPaths::joinContentPath( contentRoot, targetID ); // 글 잇기만 한다 — 디스크는 워커가 본다
+                input._listRead.push_back( AssetIdentityRead{ std::move( absPath ), std::move( targetID ) } );
+            }
+            if ( bFlush )
+                AssetIdentityReadInput::readAll( input, listRecord ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
+            else
+                _pJob->start<&AssetIdentityReadInput::runReadJob>( "AssetIdentityRead", std::move( input ) );
+        }
+        for ( const AssetIndexEntry& record : listRecord )
+        {
+            AssetIndex::record( record._guid, record._assetID );
+        }
+    }
+
+    // ------------------------------------------------------------------------------
+    // OverwriteQuestions
+    // ------------------------------------------------------------------------------
+    AssetHotReloadSubsystem::OverwriteQuestions::OverwriteQuestions()
+        : _listQuestion{}
+        , _generation{ 0 }
+    {
+    }
+
+    bool AssetHotReloadSubsystem::OverwriteQuestions::contains( const string& relativePath ) const
+    {
+        return ContainerUtil::containsIf( _listQuestion, [&relativePath]( const OverwriteQuestion& question )
+        { return question._item._relativePath == relativePath; } );
+    }
+
+    void AssetHotReloadSubsystem::OverwriteQuestions::add( const EditorAssetImportItem& item, const vector<AbsolutePath>& listTarget )
+    {
+        _listQuestion.push_back( OverwriteQuestion{ item, listTarget } );
+        ++_generation;
+    }
+
+    vector<AssetHotReloadSubsystem::OverwriteQuestion> AssetHotReloadSubsystem::OverwriteQuestions::takeAll()
+    {
+        vector<OverwriteQuestion> listQuestion = std::move( _listQuestion );
+        _listQuestion.clear();
+        ++_generation;
+        return listQuestion;
+    }
+
+    // ------------------------------------------------------------------------------
+    // ContentWatchFence
+    // ------------------------------------------------------------------------------
+    AssetHotReloadSubsystem::ContentWatchFence::ContentWatchFence()
+        : _importDeadline{}
+        , _markerDeadline{}
+        , _prepareCount{ AutomationScratchWorkspace::getPrepareCount() }
+        , _armedCount{ 0 }
+        , _bWaiting{ SW_FALSE }
+        , _bSeen{ SW_FALSE }
+    {
+    }
+
+    bool AssetHotReloadSubsystem::ContentWatchFence::poll( bool bImportBusy )
+    {
+        using Internal                = AssetHotReloadSubsystemInternal;
+        const AbsolutePath markerPath = Internal::makeFenceMarkerPath();
+        if ( _bWaiting == false )
+        {
+            const uint64 prepareCount = AutomationScratchWorkspace::getPrepareCount();
+            if ( prepareCount == _prepareCount )
+                return false;
+            // 사본을 새로 만들었다 — 감시 트리에 표지를 쓰고 그 사건이 오기를 기다린다.
+            _armedCount = prepareCount;
+            _bSeen      = SW_FALSE;
+            if ( FileUtil::writeFile( markerPath, "fence" ).has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.CouldNotWriteFence", "[ContentWatchFence] could not write the fence marker %# - the content index may be read before the file watch reports the scratch copy", markerPath.str() );
+                _prepareCount = prepareCount;
+                return false;
+            }
+            _bWaiting       = SW_TRUE;
+            _markerDeadline = MonotonicClock::now() + Internal::kFenceTimeout;
+            return true;
+        }
+        const bool bTimedOut = MonotonicClock::now() >= _markerDeadline;
+        if ( _bSeen == false && bTimedOut == false )
+            return true;
+        if ( _bSeen == false )
+        {
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.FileWatchDidNot", "[ContentWatchFence] the file watch did not report the fence marker within %# ms - the scenario starts anyway", Internal::kFenceTimeout.toMilliseconds() );
+        }
+        else if ( bImportBusy )
+        {
+            // 표지 앞의 사본 쓰기가 일으킨 원본 임포트가 워커에서 돈다. 임포트가 끝나기 전에 시작하면 시나리오가 낡은 결과(옛 DDS · 메시)를 읽는다.
+            const MonotonicNanoseconds now = MonotonicClock::now();
+            if ( _importDeadline.has_value() == false )
+                _importDeadline = now + Internal::kFenceImportTimeout;
+            if ( now < *_importDeadline )
+                return true;
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportDidNot", "[ContentWatchFence] the asset import did not finish within %# ms - the scenario starts anyway", Internal::kFenceImportTimeout.toMilliseconds() );
+        }
+        _importDeadline.reset();
+        (void)FileUtil::removeFile( markerPath ); // 표지는 한 번 쓰고 지운다 — 못 지워도 다음 울타리가 덮어쓴다
+        _bWaiting     = SW_FALSE;
+        _prepareCount = _armedCount;
+        return false;
     }
 
     // 사본을 감시가 알리기 전에 시나리오가 콘텐츠 색인을 읽으면 낡은 색인이 맞다고 보인다 — 시작 전에 표지 사건으로 한 번 기다린다.
