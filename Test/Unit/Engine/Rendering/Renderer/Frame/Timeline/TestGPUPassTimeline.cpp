@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"

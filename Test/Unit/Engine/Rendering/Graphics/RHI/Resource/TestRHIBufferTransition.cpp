@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransitionBatch.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
-SW_TEST_FILE_BEGIN( TestRHIBufferTransitionBatch )
+SW_TEST_FILE_BEGIN( TestRHIBufferTransition )
 
 using namespace sw;
 

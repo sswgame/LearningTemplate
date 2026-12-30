@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransitionBatch.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 

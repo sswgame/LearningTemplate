@@ -7,14 +7,13 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Rendering/Graphics/2D/Render2DSettings.h"
+
 namespace sw
 {
-    class Render2DSettings;
-
     /**
      * @class Render2DSettingsSubsystem
      * @brief 2D 렌더 설정을 엔진 파일에서 읽어 소유하는 서브시스템입니다.
@@ -27,9 +26,9 @@ namespace sw
         SW_SUBSYSTEM_NAME( "Render2DSettings", MemoryTag::RenderCPU );
         SW_SUBSYSTEM_SLOT( Render2DSettingsSubsystem, Optional, ScopeOnly );
 
-        /** @brief 레이어가 없는 빈 표를 만들어 소유합니다. 값은 `initializeSubsystem` 이 엔진 파일에서 읽는다(호스트는 그 전에 표를 범위에 `exposeMember` 로 건다). */
-        Render2DSettingsSubsystem();
-        ~Render2DSettingsSubsystem() override;
+        /** @brief 레이어가 없는 빈 표로 섭니다. 값은 `initializeSubsystem` 이 엔진 파일에서 읽는다(호스트는 그 전에 표를 범위에 `exposeMember` 로 건다). */
+        Render2DSettingsSubsystem()           = default;
+        ~Render2DSettingsSubsystem() override = default;
 
         Render2DSettingsSubsystem( const Render2DSettingsSubsystem& )            = delete;
         Render2DSettingsSubsystem& operator=( const Render2DSettingsSubsystem& ) = delete;
@@ -38,7 +37,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 소유한 2D 렌더 설정입니다(호스트가 범위에 `exposeMember` 로 건다). */
-        Render2DSettings& getSettings() const { return *_settings; }
+        Render2DSettings& getSettings() { return _settings; }
 
         /**
          * @brief 엔진 파일에서 표를 다시 읽습니다(렌더러 초기화 · 설정 핫 리로드). 게임 스레드에서만 부릅니다.
@@ -47,6 +46,6 @@ namespace sw
         [[nodiscard]] bool reload();
 
     private:
-        unique_ptr<Render2DSettings> _settings;
+        Render2DSettings _settings;
     };
 } // namespace sw
