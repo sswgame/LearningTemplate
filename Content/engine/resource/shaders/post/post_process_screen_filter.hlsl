@@ -19,8 +19,6 @@ SW_MATERIAL_BEGIN
     float _chromaShift; ///< 색 차이 가로 번짐(픽셀)
     float _wobble;      ///< 테이프 가로 흔들림(픽셀)
     float _noise;       ///< 잡음 세기(0..1)
-    SW_MATERIAL_PADDING( 0 );
-    SW_MATERIAL_PADDING( 1 );
 }
 SW_MATERIAL_END
 
