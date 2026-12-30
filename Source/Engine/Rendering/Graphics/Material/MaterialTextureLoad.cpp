@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialTextureLoad.h"
 
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
 namespace sw
 {

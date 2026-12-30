@@ -3,7 +3,7 @@
 
 #include "Core/Base/AsyncLoadState.h"
 
-#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/Texture/TextureStreamingPolicy.h"
 
 #include "Framework/TestCaseRegistration.h"
 

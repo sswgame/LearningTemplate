@@ -115,7 +115,7 @@ namespace sw
          * @details 세 단계(워커 읽기 → `beginUploadFromImage` → 이후 프레임의 `finishUpload`)의 가운데다. 제출한 텍스처는 `finishUpload` 가 `Ready` 를 돌려주기 전에는
          *          bindless 에 등록하지 않는다(전송 계약 1 · 8) — 그 사이 `isRHIValid` 는 거짓이다.
          * @param qualityMipDrop 텍스처 품질이 버리는 위쪽 밉 수(`TextureCache` 가 기동 때 뜬 `gv_textureMipDrop` 사본, 다시 시작해야 바뀐다).
-         * @param asyncWait `Block` 이면 `Busy` 를 기다려 넘긴다(블로킹 헬퍼, 동기 `acquire` 의 `wait()`). `Poll` 이면 `Busy` 를 그대로 돌려준다.
+         * @param asyncWait `Block` 이면 `Busy` 를 기다려 넘긴다(블로킹 헬퍼, 핸들의 `wait()`). `Poll` 이면 `Busy` 를 그대로 돌려준다.
          */
         [[nodiscard]] Texture2DUploadStep beginUploadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& sourceImage, TextureResidency residency, int32 qualityMipDrop,
                                                                 AsyncWait asyncWait );

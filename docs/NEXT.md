@@ -47,7 +47,6 @@
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 종류를 하나 더할 때 두 곳을 고치는 곳 넷이 남았다(까닭은 `reports/w-enumrows.md` 「남긴 것」): `CustomizationValueType` 의 위젯 switch(`CharacterEditorPanel.cpp`, 런타임 표에 ImGui 를 담으면 층을 거스른다) · `MemoryCacheStore` 의 연산 switch(`default` 가 빠진 연산을 가린다) · `PrefabAsset` · `SceneDocument` 의 파일 형식 고르기 · `ExtractionRaidOfferType`(`fillOffer` · `formatOffer`)과 폐허 시련 `CounterMove` 의 글 switch.
 - `RenderGraph::_listExitAccess` 가 `_listAccess` 와 번호로 맞춘 배열이다. 접근 하나의 값으로 합친다(`reports/w-vfx.md` 「남긴 것」).
-- 텍스처 갈래(w-texture)를 합친 뒤 `TextureCache` 의 원시 `acquire` · `release` 를 지운다. 쓰는 곳은 캐시 안의 자리 텍스처 둘뿐이라 `TextureHandle` 로 쥐면 된다. `Material.h` 의 `TextureCache.h` include 도 `TextureLoadOperation.h` 로 바꾼다(`reports/w-material.md` 「남긴 것」).
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).

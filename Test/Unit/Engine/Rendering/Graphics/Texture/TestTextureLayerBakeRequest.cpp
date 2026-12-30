@@ -116,14 +116,54 @@ SW_TEST_CASE( TextureLayerBakeTest, OnlySelectedBakesAreTaken )
     request._base          = "textures/base.dds";
     request._albedoTarget  = "rendertarget/test_bake_albedo";
     request._surfaceTarget = "rendertarget/test_bake_surface";
-    cache.requestLayerBake( request );
+    cache.getLayerBakes().request( request );
     SW_EXPECT_EQUAL( 1u, cache.countLoadsInFlight() ); // 사진은 굽기를 기다린다
     sw::vector<sw::TextureLayerBakeRequest> listTaken;
-    cache.takeLayerBakes( listTaken );
+    cache.getLayerBakes().take( listTaken );
     SW_EXPECT_TRUE( listTaken.empty() ); // 아직 고르지 않았다
-    cache.selectReadyLayerBakes();       // 결과 타깃을 쥔 곳이 없다
-    cache.takeLayerBakes( listTaken );
+    cache.getLayerBakes().selectReady( cache ); // 결과 타깃을 쥔 곳이 없다
+    cache.getLayerBakes().take( listTaken );
     SW_EXPECT_TRUE( listTaken.empty() );
+}
+
+/**
+ * @brief [TextureLayerBakeTest] 같은 결과의 굽기는 하나만 남고, 미룬 옛 굽기는 그사이 맡긴 새 굽기를 덮지 않는다
+ * @details 변이: 미루기가 같은 결과를 보지 않고 넣으면 굽기가 둘이 되어 옛 층이 새 층 위에 그려진다. 결과 타깃이 다르면 따로 남는다.
+ */
+SW_TEST_CASE( TextureLayerBakeTest, OneBakePerResultTarget )
+{
+    sw::TextureLayerBakeQueue   queue;
+    sw::TextureLayerBakeRequest request;
+    queue.request( request ); // 결과 타깃이 없는 굽기는 받지 않는다
+    SW_EXPECT_EQUAL( 0u, queue.getWaitingCount() );
+    request._albedoTarget = "rendertarget/test_bake_first";
+    queue.request( request );
+    queue.request( request );
+    queue.defer( request );
+    SW_EXPECT_EQUAL( 1u, queue.getWaitingCount() );
+    request._albedoTarget = "rendertarget/test_bake_second";
+    queue.defer( request );
+    SW_EXPECT_EQUAL( 2u, queue.getWaitingCount() );
+}
+
+/**
+ * @brief [TextureLayerBakeTest] 구운 기록은 맡길 때 적어 둔 번호 뒤에 그린 같은 결과만 알리고, 최근 `kHistoryCount` 개만 남는다
+ * @details 변이: 번호를 보지 않으면 앞서 구운 옛 결과를 새 결과로 알려 머티리얼을 먼저 바꾼다.
+ */
+SW_TEST_CASE( TextureLayerBakeTest, BakedHistoryFollowsSerial )
+{
+    sw::TextureLayerBakeQueue queue;
+    const sw::string          target = "rendertarget/test_bake_history";
+    const uint32              before = queue.getSerial();
+    queue.recordBaked( target );
+    SW_EXPECT_TRUE( queue.wasBakedAfter( target, before ) );
+    SW_EXPECT_FALSE( queue.wasBakedAfter( target, queue.getSerial() ) );
+    SW_EXPECT_FALSE( queue.wasBakedAfter( "rendertarget/test_bake_other", before ) );
+    for ( uint32 index = 0; index < sw::TextureLayerBakeQueue::kHistoryCount; ++index )
+    {
+        queue.recordBaked( "rendertarget/test_bake_other" );
+    }
+    SW_EXPECT_FALSE( queue.wasBakedAfter( target, before ) );
 }
 
 SW_TEST_FILE_END()

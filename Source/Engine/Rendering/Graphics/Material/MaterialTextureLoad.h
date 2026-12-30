@@ -5,10 +5,13 @@
 #pragma once
 #include "Core/Container/string.h"
 
-#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/Texture/TextureLoadOperation.h"
 
 namespace sw
 {
+    class Texture2D;
+    class TextureCache;
+
     /**
      * @class MaterialTextureLoad
      * @brief 마지막으로 맞춘 경로와 그 텍스처의 로드 핸들입니다.

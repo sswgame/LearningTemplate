@@ -2914,8 +2914,9 @@ namespace sw
         if ( bNoRecorder || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         TextureCache&                   textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureLayerBakeQueue&          bakes    = textures.getLayerBakes();
         vector<TextureLayerBakeRequest> listRequest;
-        textures.takeLayerBakes( listRequest );
+        bakes.take( listRequest );
         if ( listRequest.empty() )
             return;
         SW_PROFILE_SCOPE( "RT.LayerBake" );
@@ -2948,7 +2949,7 @@ namespace sw
             }
             if ( bInputsReady == false )
             {
-                textures.deferLayerBake( std::move( request ) ); // 읽는 중이거나 디바이스 교체로 다시 만드는 중 — 다음 프레임에 다시
+                bakes.defer( std::move( request ) ); // 읽는 중이거나 디바이스 교체로 다시 만드는 중 — 다음 프레임에 다시
                 continue;
             }
             const RenderPSOCache::PSOLookup bake = _psoManager.requestGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), arrTarget[1][0]->getFormat() ), "UV layer bake" );
@@ -2956,8 +2957,8 @@ namespace sw
             if ( pso == nullptr )
             {
                 if ( bake._state == AsyncLoadState::Pending )
-                    textures.deferLayerBake( std::move( request ) ); // 만드는 중 — 다음 프레임에 다시
-                continue;                                            // 못 만든 까닭은 PSO 관리자가 남겼다
+                    bakes.defer( std::move( request ) ); // 만드는 중 — 다음 프레임에 다시
+                continue;                                // 못 만든 까닭은 PSO 관리자가 남겼다
             }
 
             const uint32     width          = arrTarget[1][0]->getWidth();
@@ -3006,7 +3007,7 @@ namespace sw
             // 결과는 머티리얼이 읽는다 — 읽기 상태로 둔다.
             _pCmd->transitionTextureToShaderRead( arrTarget[1][0]->getHandle() );
             _pCmd->transitionTextureToShaderRead( arrTarget[1][1]->getHandle() );
-            textures.recordLayerBaked( request._albedoTarget );
+            bakes.recordBaked( request._albedoTarget );
         }
     }
 

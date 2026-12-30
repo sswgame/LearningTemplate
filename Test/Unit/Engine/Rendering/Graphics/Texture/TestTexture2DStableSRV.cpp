@@ -603,4 +603,38 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
     cache.linkDevice( nullptr );
 }
 
+/**
+ * @brief [Texture2DStableSRVTest] 구간 갱신이 `Busy` 로 막히면 그것과 뒤의 것을 다음 프레임에 맡긴 순서대로 내고, 그사이 새로 맡긴 것은 그 뒤에 낸다
+ * @details 변이: `Busy` 뒤의 나머지를 미루지 않거나 미룬 것을 새것 뒤에 두면 순서가 바뀌어(같은 자리를 옛 내용이 덮는다) 마지막 단언이 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, BusyRegionUpdatesKeepRequestOrder )
+{
+    FakeBindlessFactory   device;
+    constexpr string_view kPath = "rendertarget/test_region_order";
+    TextureCache          cache;
+    cache.linkDevice( &device );
+    cache.getRenderTargetDeclarationSink().declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    TextureHandle load = cache.request( kPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
+    SW_REQUIRE_TRUE( load.isReady() );
+
+    const auto requestAt = [&cache, kPath]( uint32 x )
+    { cache.requestRegionUpdate( kPath, x, 0u, 1u, 1u, vector<uint8>( kRGBA8BytesPerPixel, 255u ) ); };
+    SW_EXPECT_EQUAL( 0u, cache.flushRegionUpdates( &device ) ); // 맡긴 것이 없다
+    for ( uint32 x = 0; x < 3u; ++x )
+    {
+        requestAt( x );
+    }
+    device._regionRoom = 1;
+    SW_EXPECT_EQUAL( 1u, cache.flushRegionUpdates( &device ) ); // 1 에서 막혀 1 · 2 를 미룬다
+    requestAt( 3u );
+    device._regionRoom = 8;
+    SW_EXPECT_EQUAL( 3u, cache.flushRegionUpdates( &device ) );
+    SW_EXPECT_EQUAL( 0u, cache.flushRegionUpdates( &device ) ); // 남은 것이 없다
+    SW_EXPECT_TRUE( device._listRegionX == ( vector<uint32>{ 0u, 1u, 2u, 3u } ) );
+    load.reset();
+    cache.linkDevice( nullptr );
+}
+
 SW_TEST_FILE_END()

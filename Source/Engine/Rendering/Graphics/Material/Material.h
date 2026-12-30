@@ -23,7 +23,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialRenderBinding.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderVersion.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTextureLoad.h"
-#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/Texture/TextureLoadOperation.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -15,6 +15,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureUpload.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
@@ -46,6 +47,9 @@ namespace sw
             uint32                     _reserveCount{ 0 };         ///< 번호 예약 수
             uint32                     _reserveHeldLockDepth{ 0 }; ///< 예약하는 동안 이 스레드가 쥔 `mutex` · `spin_lock` 수의 최대(검사 구성만 센다). 장치 호출은 잠금 밖이라 0 이어야 한다
             Delegate<void()>           _onReserve;                 ///< 번호를 예약하는 동안 부른다(테스트가 여기서 캐시를 다시 읽는다 — 캐시 잠금을 쥐었으면 재잠금 검사가 멈춘다)
+
+            vector<uint32>             _listRegionX;               ///< 받은 구간 갱신의 x(받은 순서)
+            uint32                     _regionRoom{ 0 };           ///< 더 받을 수 있는 구간 갱신 수. 다 쓰면 `Busy` 다(스테이징이 찬 것을 흉내 낸다)
 
             /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
             RHITextureHandle findTexture( RHITextureSRVIndex index ) const
@@ -128,7 +132,14 @@ namespace sw
             }
 
             bool                   pollTextureTransferReadyNative() override { return true; }
-            RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::makeRejected(); }
+            RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override
+            {
+                if ( _regionRoom == 0 )
+                    return RHITransferSubmit::makeBusy();
+                --_regionRoom;
+                _listRegionX.push_back( upload.getRegion()._x );
+                return RHITransferSubmit::makeAccepted( _nextSerial++, kDeviceGeneration );
+            }
             RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::makeRejected(); }
             RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
             RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }

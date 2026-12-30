@@ -3,7 +3,7 @@
  * @brief 해석한 피부 층 목록(화장 · 문신 · 번짐)을 캐릭터마다 텍스처 한 장으로 굽고 몸 머티리얼에 겁니다(`TextureLayerBakeRequest` — 렌더 스레드가 굽는다).
  * @details 굽기는 층 목록이 바뀔 때만이다 — 열쇠(`computeStackKey`)는 층 값(전송 정밀도) · 층 종류 칸 · 밑 텍스처 · 해상도 · 번짐 번호의 해시다. 열쇠가 같으면 다시 굽지 않는다.
  *          결과 경로는 열쇠에서 나온다(`rendertarget/skinlayer/<열쇠>_…`) — 같은 프리셋의 NPC 들은 한 장을 나눠 쥔다(번짐이 있으면 주인 번호가 열쇠에 들어 따로다).
- *          머티리얼은 굽기가 기록된 뒤에 새 경로로 바꾼다(`TextureCache::wasLayerBakedAfter`) — 그 사이에는 옛 결과를 그린다(빈 타깃이 한 프레임 비치지 않게).
+ *          머티리얼은 굽기가 기록된 뒤에 새 경로로 바꾼다(`TextureLayerBakeQueue::wasBakedAfter`) — 그 사이에는 옛 결과를 그린다(빈 타깃이 한 프레임 비치지 않게).
  *          - 알베도: 머티리얼의 표준 칸 AlbedoMap 을 덮는다(밑 텍스처는 부모 머티리얼의 같은 칸) — 어느 몸 머티리얼이든 따로 선언 없이 읽힌다.
  *          - 표면 덮어쓰기 `_skinLayerSurfaceMap`: r 거칠기 값 · g 거칠기 무게 · b 금속 값 · a 금속 무게(프리멀티플라이 — 원래 × (1 − 무게) + 값). 머티리얼이 선언해야 읽힌다(표면 마스크와 같은 규칙).
  *          - 번짐: 층마다 CPU 텍스처(`cpu/skinsmear/…`, `SkinLayerSmearState::makeTexturePixels`)로 올리고 굽기가 그 층을 옮겨 · 묽혀 읽는다(마스카라 번짐).
@@ -18,6 +18,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -75,7 +76,7 @@ namespace sw
             vector<TextureHandle>   _listHandle{}; ///< 결과 둘 · 작업 둘 · 밑 · 마스크들
             TextureLayerBakeRequest _request{};
             uint64                  _bakedHandle{ 0 };  ///< 굽기를 맡긴 때의 결과 텍스처 정체 — 바뀌면(디바이스 교체) 다시 굽는다
-            uint32                  _submitSerial{ 0 }; ///< 맡길 때의 굽기 번호(`TextureCache::wasLayerBakedAfter`)
+            uint32                  _submitSerial{ 0 }; ///< 맡길 때의 굽기 번호(`TextureLayerBakeQueue::wasBakedAfter`)
             uint8                   _bSubmitted{ SW_FALSE };
         };
 

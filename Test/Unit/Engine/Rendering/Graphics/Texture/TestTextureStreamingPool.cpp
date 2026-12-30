@@ -2,7 +2,7 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/Texture/TextureStreamingPool.h"
+#include "Engine/Rendering/Graphics/Texture/TextureStreamingPolicy.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
