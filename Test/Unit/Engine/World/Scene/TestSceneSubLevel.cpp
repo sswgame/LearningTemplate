@@ -740,8 +740,41 @@ SW_TEST_CASE( SceneSubLevelTest, CellSubLevelStreamsOnItsOwnGrid )
 
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Annex" ) );
     subLevels.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_TRUE( streaming.findWorld( "Annex" ) == nullptr );
+    SW_EXPECT_TRUE( streaming.findSubLevelGrid( "Annex" ) == nullptr );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Far" ) );
+}
+
+/**
+ * @brief [SceneSubLevelTest] 바닥 번호는 격자를 어느 길로 놓아도(빼기 · 비우기 · 씬 내리기) 오르기만 한다
+ * @details 변이: 놓은 격자의 번호를 합치지 않으면 번호가 줄었다가 옛 값을 다시 지나, 물리가 지난 답(쥔 바디)을 그대로 믿는다.
+ */
+SW_TEST_CASE( SceneSubLevelTest, FloorSerialNeverFallsWhenGridsGo )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Scene                                    scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeCellDocument( "Host" ) ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem&  subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    const float3             viewer{ 102.0f, 0.0f, 5.0f };
+
+    Util::addCellSubLevel( domain, scene );
+    Util::stream( scene, viewer );
+    uint64 serial = streaming.getFloorSerial();
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Annex" ) );
+    subLevels.update( GameSeconds{ 0.0f } );
+    SW_REQUIRE_TRUE( streaming.findSubLevelGrid( "Annex" ) == nullptr );
+    SW_EXPECT_TRUE( streaming.getFloorSerial() > serial );
+
+    Util::addCellSubLevel( domain, scene );
+    Util::stream( scene, viewer );
+    SW_REQUIRE_TRUE( streaming.findSubLevelGrid( "Annex" ) != nullptr );
+    serial = streaming.getFloorSerial();
+    streaming.endScene(); // 하위 레벨 격자가 선 채 씬을 내린다
+    SW_EXPECT_TRUE( streaming.findSubLevelGrid( "Annex" ) == nullptr );
+    SW_EXPECT_FALSE( streaming.hasStreamingCells() );
+    SW_EXPECT_TRUE( streaming.getFloorSerial() > serial );
 }
 
 /**

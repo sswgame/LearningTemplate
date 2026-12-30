@@ -309,7 +309,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     const auto               moveTo    = [&objects, &streaming]( const float3& position )
     {
-        const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
+        const StreamingSource source{ position, streaming.getHostGrid().getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         streaming.update( GameSeconds{ 0.0f } );
         objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
@@ -335,7 +335,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     findWallet()->getWallet().add( hashed_string( "Gold" ), 5 );
     vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written; // 올라 있는 셀을 지금 떠서 싣는다
-    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -346,7 +346,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
 
     objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
-    streaming.applySaveState( std::move( state ) );
+    streaming.getHostGrid().applySaveState( std::move( state ) );
     moveTo( nearPosition );
     SW_REQUIRE_NOT_NULL( findWallet() );
     SW_EXPECT_EQUAL( int64{ 75 }, findWallet()->getWallet().getBalance( hashed_string( "Gold" ) ) );
@@ -379,7 +379,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     PrefabInstanceRegistrySubsystem& parts     = objects.getSubsystem<PrefabInstanceRegistrySubsystem>();
     const auto                       moveTo    = [&objects, &streaming]( const float3& position )
     {
-        const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
+        const StreamingSource source{ position, streaming.getHostGrid().getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         streaming.update( GameSeconds{ 0.0f } );
         objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
@@ -436,7 +436,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     find( "Wheel" )->getComponent<WalletComponent>()->getWallet().add( hashed_string( "Gold" ), 5 );
     vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written;
-    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -444,7 +444,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     SW_EXPECT_EQUAL( size_t{ 3 }, state._listCell[0]._listNode.size() );
     objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
-    streaming.applySaveState( std::move( state ) );
+    streaming.getHostGrid().applySaveState( std::move( state ) );
     moveTo( nearPosition );
     expectCart( 75 );
 }

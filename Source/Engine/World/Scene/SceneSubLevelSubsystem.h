@@ -28,7 +28,7 @@
  * [스트리밍 · 복제] 하위 레벨은 셀에 들지 않는다(앵커가 늘 올라 있고 멤버는 앵커의 자식이다). 더하기 · 빼기는 프로세스마다의 일이다 — 서버의 복제(`NetObjectTableSubsystem` 번호 · MMO 관심 영역)는
  * 게임이 하위 레벨 오브젝트에 번호를 매길 때만 따르고, 클라이언트는 같은 이름으로 같은 하위 레벨을 더한다(언리얼도 스트리밍 레벨 상태를 게임이 클라이언트에 맞춘다).
  *
- * [셀을 나눈 하위 레벨] 상시 노드는 멤버로 짓고, 다 선 뒤 셀을 세계마다의 격자(`SceneStreamingSubsystem::addSubLevel`)에 넘긴다. 내리기 · 떠 두기 · 세이브가 그 셀 상태를 함께 다룬다.
+ * [셀을 나눈 하위 레벨] 상시 노드는 멤버로 짓고, 다 선 뒤 셀을 하위 레벨마다의 격자(`SceneStreamingSubsystem::addSubLevel`)에 넘긴다. 내리기 · 떠 두기 · 세이브가 그 셀 상태를 함께 다룬다.
  * 회전해 놓을 수 없다(격자가 축에 나란하다). shortcut: 스냅숏 복원(`restoreState`)은 셀 격자를 되살리지 않는다 — 에디터 플레이 중 하위 레벨 셀이 필요해지면 캡처에 싣는다.
  *
  * [받지 않는 하위 레벨] 데이터 레이어를 쓰는 씬은 하위 레벨로 받지 않는다(오류).
@@ -186,7 +186,7 @@ namespace sw
         /**
          * @brief `applySaveState` 가 다시 세운 하위 레벨을 예산 없이 지금 짓습니다. 문서를 다시 읽는 것(읽는 중에 저장했다)은 그 읽기를 기다린 뒤 짓습니다.
          * @details 세이브 · 리플레이 키 복원이 씬 섹션 오브젝트를 세운 뒤 부른다. 다음 갱신에 맡기면 하위 레벨이 프레임 끝(`DestroyPost`)에 서서,
-         *          그 앞의 물리 스텝이 하위 레벨 바디 없이 돌고 리플레이 키의 물리 상태도 그 바디를 짝짓지 못한다(`SceneStreamingSubsystem::instantiateRestoredCells` 와 같은 자리).
+         *          그 앞의 물리 스텝이 하위 레벨 바디 없이 돌고 리플레이 키의 물리 상태도 그 바디를 짝짓지 못한다(`SceneStreamingSubsystem::Grid::instantiateRestoredCells` 와 같은 자리).
          */
         void instantiateRestoredSubLevels();
 
@@ -268,7 +268,7 @@ namespace sw
         /** @brief 이 서비스가 세운 앵커를 id 목록 앞에 넣습니다(이미 있거나 앵커가 없으면 그대로). 짓기가 끝난 뒤 · 내리기 전에 부른다. */
         void includeAnchorObject( SubLevel& subLevel );
         /** @brief 다 선 하위 레벨의 셀을 격자에 넘기고 떠 둔 셀 상태를 얹습니다. */
-        void addCellWorld( SubLevel& subLevel );
+        void addCellGrid( SubLevel& subLevel );
         /** @brief 지금 셀 상태입니다 — 격자가 서 있으면 떠 오고, 아니면 얹기를 기다리는 것입니다. */
         [[nodiscard]] bool captureCells( const SubLevel& subLevel, SceneStreamingSubsystem::SaveState& outState ) const;
         /** @brief 하위 레벨의 오브젝트를 내리고 표에서 뺍니다. */

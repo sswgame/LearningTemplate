@@ -63,7 +63,7 @@ namespace
             uint32 mask = 0;
             for ( int32 x = 0; x < kCellCount; ++x )
             {
-                mask |= streaming.isCellLoaded( StreamingCellCoord{ x, 0 } ) ? ( 1u << x ) : 0u;
+                mask |= streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ x, 0 } ) ? ( 1u << x ) : 0u;
             }
             return mask;
         }
@@ -87,7 +87,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, LoadedCellsAreUnionOfSourceRadii )
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 3 ) | ( 1u << 4 ) | ( 1u << 5 ), Internal::collectLoadedMask( streaming ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( streaming.getActiveSources().size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( streaming.getHostGrid().getActiveSources().size() ) );
 
     // B 만 남으면 A 의 셀 0 만 내린다.
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &arrSource[1], 1 ) ) );
@@ -119,8 +119,8 @@ SW_TEST_CASE( SceneStreamingSourcesTest, InvalidSourceRadiusIsRefused )
     }
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u << 0, Internal::collectLoadedMask( streaming ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
-    SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getHostGrid().getActiveSources().size() ) );
+    SW_EXPECT_EQUAL( 5.0f, streaming.getHostGrid().getActiveSources()[0]._position._x );
 }
 
 /** @brief [SceneStreamingSourcesTest] 시간 예산이 씬 오브젝트 하나뿐이면 급한 우선순위 원점이 덮는 셀을 먼저 짓는다 — 거리가 더 멀어도 */
@@ -155,9 +155,9 @@ SW_TEST_CASE( SceneStreamingSourcesTest, CellStreamingCompletedSkipsEmptyCells )
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_TRUE( streaming.isCellStreamingCompleted( StreamingCellCoord{ 0, 0 } ) );   // 올랐다
-    SW_EXPECT_FALSE( streaming.isCellStreamingCompleted( StreamingCellCoord{ 3, 0 } ) );  // 조각이 있고 원점 밖이다
-    SW_EXPECT_TRUE( streaming.isCellStreamingCompleted( StreamingCellCoord{ 40, 40 } ) ); // 조각이 없다 — 기다릴 것이 없다
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellStreamingCompleted( StreamingCellCoord{ 0, 0 } ) );   // 올랐다
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellStreamingCompleted( StreamingCellCoord{ 3, 0 } ) );  // 조각이 있고 원점 밖이다
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellStreamingCompleted( StreamingCellCoord{ 40, 40 } ) ); // 조각이 없다 — 기다릴 것이 없다
 }
 
 /**
@@ -221,8 +221,8 @@ SW_TEST_CASE( SceneStreamingSourcesTest, NonFiniteCameraSourceIsRefused )
     const float3 infinitePoint{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() };
     SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( arrListNaN, 2 ) ) );
     SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( &infinitePoint, 1 ) ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
-    SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getHostGrid().getActiveSources().size() ) );
+    SW_EXPECT_EQUAL( 5.0f, streaming.getHostGrid().getActiveSources()[0]._position._x );
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), Internal::collectLoadedMask( streaming ) ); // 격자 반경 6 m — 셀 1 은 5 m 떨어졌다
 }
@@ -265,8 +265,8 @@ SW_TEST_CASE( SceneStreamingSourcesTest, FrameViewsListScreenRectCameras )
     SceneStreamingSubsystem& streaming  = manager.getSubsystem<SceneStreamingSubsystem>();
     const float3             arrListView[2] = { float3{ 5.0f, 0.0f, 5.0f }, float3{ 35.0f, 0.0f, 5.0f } };
     SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( arrListView, 2 ) ) );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( streaming.getActiveSources().size() ) );
-    SW_EXPECT_EQUAL( 35.0f, streaming.getActiveSources()[1]._position._x );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( streaming.getHostGrid().getActiveSources().size() ) );
+    SW_EXPECT_EQUAL( 35.0f, streaming.getHostGrid().getActiveSources()[1]._position._x );
 }
 
 /**
@@ -302,15 +302,15 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
         streaming.update( GameSeconds{ 0.0f } );
     };
     moveTo( 70.0f ); // 다리 끝에서 25 m — 반경 밖
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( streaming.isFloorMissing( float3{ 30.0f, 1.0f, 5.0f } ) );          // 다리가 덮는 자리
     SW_EXPECT_FALSE( streaming.isFloorMissing( float3{ 30.0f, 1.0f, 15.0f } ) );        // 다리 옆 — 조각 경계는 셀 사각형(Z 0 ~ 10)에 다리를 더한 것이다
-    SW_EXPECT_TRUE( streaming.isCellStreamingCompleted( StreamingCellCoord{ 3, 0 } ) ); // 그 좌표의 조각은 없다 — 복제 보류는 기다리지 않는다
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellStreamingCompleted( StreamingCellCoord{ 3, 0 } ) ); // 그 좌표의 조각은 없다 — 복제 보류는 기다리지 않는다
     moveTo( 60.0f );                                                                    // 셀 (0,0) 은 50 m 지만 다리 끝은 15 m 다
-    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( streaming.isFloorMissing( float3{ 30.0f, 1.0f, 5.0f } ) );
     moveTo( 70.0f );
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
 }
 
 /** @brief [SceneStreamingSourcesTest] 셀 하나의 사각형은 셀 하나만 덮는다 — 위 끝이 이웃 셀 경계에 닿아도 이웃을 세지 않고, 나눗셈 반올림이 다른 셀 크기 · 음수 셀에서도 같다 */
@@ -349,7 +349,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, CellOnUndeclaredLayerIsRefused )
     doc._listStreamingCell[1]._listDataLayer.push_back( "Wintr" );
     Scene scene{ "UndeclaredCellLayer" };
     SW_EXPECT_FALSE( scene.instantiate( doc ) );
-    SW_EXPECT_EQUAL( 0u, scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getCellCount() );
+    SW_EXPECT_EQUAL( 0u, scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid().getCellCount() );
 }
 
 SW_TEST_FILE_END()

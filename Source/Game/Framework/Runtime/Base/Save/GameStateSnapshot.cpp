@@ -259,7 +259,7 @@ namespace sw
                     return true; // 씬이 없으면 몫도 없다(빈 섹션). 쓰기 실패가 아니다
                 ScenePart part;
                 // 한 몫이라도 컴포넌트 상태를 못 떴으면 몫을 비워 두지 않고 실패로 돌려준다(이유는 코덱이 알렸다) — 일부만 뜬 셀 · 레이어 · 하위 레벨이 세이브 · 리플레이 키로 나가지 않게.
-                const bool bPartCaptured = pManager->getSubsystem<SceneStreamingSubsystem>().captureSaveState( part._streaming ) && pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers ) &&
+                const bool bPartCaptured = pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().captureSaveState( part._streaming ) && pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers ) &&
                                            pManager->getSubsystem<SceneSubLevelSubsystem>().captureSaveState( part._subLevels );
                 if ( bPartCaptured == false )
                     return false;
@@ -331,7 +331,7 @@ namespace sw
                 scene.rebindRestoredFileIDs( listFileID );
                 // 켜진 레이어가 먼저다. 스트리밍 셀 조각도 레이어로 오른다.
                 scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().applySaveState( std::move( inoutPart._dataLayers ) );
-                scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().applySaveState( std::move( inoutPart._streaming ) );
+                scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid().applySaveState( std::move( inoutPart._streaming ) );
                 scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>().applySaveState( scene, std::move( inoutPart._subLevels ) );
             }
 
@@ -345,7 +345,7 @@ namespace sw
             {
                 GameObjectManager& manager = *scene.getObjectManager();
                 manager.getSubsystem<SceneDataLayerSubsystem>().update( GameSeconds{ 0.0f } ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
-                manager.getSubsystem<SceneStreamingSubsystem>().instantiateRestoredCells();
+                manager.getSubsystem<SceneStreamingSubsystem>().getHostGrid().instantiateRestoredCells();
                 manager.getSubsystem<SceneSubLevelSubsystem>().instantiateRestoredSubLevels();
                 for ( const SceneDocument::StateReference& entry : listSavedFileID )
                 {

@@ -365,10 +365,11 @@ namespace sw
     void NavMeshState::StreamTileSet::update( const SceneStreamingSubsystem& streaming, const WorldOrigin& worldOrigin, span<const StreamingCellBounds> listChangedBounds, TileBaker& tileBaker,
                                               const NavMeshWriteAccess& /*access*/ )
     {
-        const span<const StreamingSource> listSource       = streaming.getActiveSources();
-        const float32                     unloadMargin     = streaming.getUnloadMargin();
-        const bool                        bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
-        const NavTileGrid&                grid             = _pNavMesh->getTileGrid();
+        const SceneStreamingSubsystem::Grid& cellGrid         = streaming.getHostGrid();
+        const span<const StreamingSource>    listSource       = cellGrid.getActiveSources();
+        const float32                        unloadMargin     = cellGrid.getUnloadMargin();
+        const bool                           bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const NavTileGrid&                   grid             = _pNavMesh->getTileGrid();
         for ( Tile& tile : _listTile )
         {
             // 타일의 XZ 사각형과 원점 사이 거리를 원점마다 그 반경과 잰다 — 셀과 같은 재기(`StreamingCellGrid::computeCellDistanceSquared` · 원점 반경)다.
@@ -400,7 +401,7 @@ namespace sw
             if ( bLoadIdle || bInputChanged )
             {
                 // IO 우선순위는 그 자리 셀의 우선순위다(셀 읽기와 같은 값). 타일은 절대, 묻는 자리는 로컬이다.
-                resolveInput( tile, tileBaker.computeInputHash( region ), streaming.computePriorityAt( worldOrigin.toLocal( region.getCenter() ) ), tileBaker );
+                resolveInput( tile, tileBaker.computeInputHash( region ), cellGrid.computePriorityAt( worldOrigin.toLocal( region.getCenter() ) ), tileBaker );
             }
             if ( tile._state != AsyncLoadState::Pending )
                 continue;

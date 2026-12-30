@@ -601,7 +601,7 @@ namespace sw
         // 셀로 나눈 쿠킹본이면 셀은 지금 짓지 않는다 — 스트리밍 원점이 다가올 때 서비스가 나눠 짓는다(`beginCellBuild`).
         if ( doc._listStreamingCell.empty() )
             return true;
-        return _objectManager->getSubsystem<SceneStreamingSubsystem>().beginSubLevel( *this, _sceneSettings, doc._listStreamingCell, doc._sourcePath, doc._maxCellFileID );
+        return _objectManager->getSubsystem<SceneStreamingSubsystem>().beginScene( *this, _sceneSettings, doc._listStreamingCell, doc._sourcePath, doc._maxCellFileID );
     }
 
     /** @brief 짓는 배치 하나 — 씬 오브젝트를 모두 하나의 배치로 읽고 끝에서 잇는다(`instantiateNodes` · `continueCellBuild`). */
@@ -1163,7 +1163,7 @@ namespace sw
     bool Scene::serializeToDocument( SceneDocument& outDoc )
     {
         // 셀을 스트리밍하는 씬(쿠킹본)은 내려가 있는 셀의 씬 오브젝트를 들고 있지 않다 — 쓰면 그 씬 오브젝트가 파일에서 사라진다.
-        if ( _objectManager->getSubsystem<SceneStreamingSubsystem>().isStreaming() )
+        if ( _objectManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().isStreaming() )
         {
             SW_LOG_ERROR_ID( "Scene.SceneStreamsCellsCooked", "Scene '%#' streams cells from a cooked scene - it cannot be written as a document", _name.c_str() );
             return false;
@@ -1833,7 +1833,7 @@ namespace sw
     {
         _defaultMaterial->_handle.reset();
         // 셀을 버린다 — 내린 씬에 다음 갱신이 셀을 다시 짓지 않게.
-        _objectManager->getSubsystem<SceneStreamingSubsystem>().endSubLevel();
+        _objectManager->getSubsystem<SceneStreamingSubsystem>().endScene();
         _objectManager->getSubsystem<SceneDataLayerSubsystem>().endScene(); // 매니저 비우기(`onSceneCleared`)는 복원이라 묶음을 지킨다 — 내리는 길은 여기서 버린다
         _objectManager->getSubsystem<SceneSubLevelSubsystem>().endScene();
         _mapPrefabSource.clear();

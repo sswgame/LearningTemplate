@@ -78,7 +78,7 @@ namespace sw::editor
             return;
         }
         // 쿠킹본으로 지은 씬은 이미 셀로 나뉘어 있고 문서로 쓰지 않는다 — 나눠 보지 않고 올라 있는 셀 수만 보인다.
-        const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
+        const SceneStreamingSubsystem::Grid& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid();
         if ( streaming.isStreaming() )
         {
             outState._content         = StreamingCellsContent::CookedScene;

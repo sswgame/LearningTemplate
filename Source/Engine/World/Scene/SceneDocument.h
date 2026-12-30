@@ -173,7 +173,7 @@ namespace sw
             /**
              * @brief 런타임 칸. 글 · 바이너리 상태를 읽을 목적입니다. 씬 파일 · 쿠킹본에서 읽은 씬 오브젝트는 `Authoring` 이고 파일에는 쓰지 않습니다.
              * @details 스트리밍이 셀을 내릴 때 떠 둔 씬 오브젝트(`Scene::captureCellNodes`)는 `Snapshot` 이다 — 런타임 칸(`RuntimeState`)까지 실려 있어 저작 목적으로 읽으면 로드 오류다.
-             *          세이브에 실을 때는 스트리밍이 씬 오브젝트마다 따로 적는다(`SceneStreamingSubsystem::captureSaveState`).
+             *          세이브에 실을 때는 스트리밍이 씬 오브젝트마다 따로 적는다(`SceneStreamingSubsystem::Grid::captureSaveState`).
              */
             SerializePurpose _statePurpose{ SerializePurpose::Authoring };
             /**
@@ -240,7 +240,7 @@ namespace sw
         /**
          * @brief 셀 씬 오브젝트(인스턴스 멤버 제외)의 가장 큰 파일 id 입니다 — 쿠킹본 머리에 실린다(바이너리 `save` 가 셀 내용에서 세고 바이너리 `load` 가 읽는다).
          * @details 색인만 읽은 셀은 내용을 모른다. 씬이 새 오브젝트에 줄 파일 id(`Scene::computeNextFileID`)가 내려간 셀의 씬 오브젝트와 겹치지 않게 이 값 위에서 고른다.
-         *          메모리에 든 셀(쿠커가 나눈 문서 · 테스트)은 0 이어도 된다 — 스트리밍이 내용에서 다시 센다(`SceneStreamingSubsystem::beginSubLevel`).
+         *          메모리에 든 셀(쿠커가 나눈 문서 · 테스트)은 0 이어도 된다 — 스트리밍이 내용에서 다시 센다(`SceneStreamingSubsystem::Grid::begin`).
          */
         uint64 _maxCellFileID{ 0 };
         bool   _bValid{ false };
@@ -329,7 +329,7 @@ namespace sw
         SW_API static bool writeStreamingCellContent( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
         /**
          * @brief 세이브에 싣는 씬 오브젝트 목록을 씁니다(비우고 채운다) — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
-         * @details 스트리밍 셀(`SceneStreamingSubsystem::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
+         * @details 스트리밍 셀(`SceneStreamingSubsystem::Grid::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
          * @return 상태를 잃은 노드(`_bStateLost`)가 있거나 길이 한도를 넘어 아카이브가 오류면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 잘린 목록 · 상태가 빠진 노드를 세이브에 싣지 않는다.
          */
         [[nodiscard]] FUNCTION( TestCallable )

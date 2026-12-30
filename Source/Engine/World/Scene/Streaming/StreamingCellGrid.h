@@ -160,7 +160,7 @@ namespace sw
         float32 computeCellDistanceSquared( const StreamingCellCoord& cell, const float3& position ) const;
         /**
          * @brief 원점 둘레에서 반경 @p radius 안에 닿는 셀을 모두 채웁니다(소스마다 반경이 다르다). 순서는 z, x 오름차순입니다(결정적). @p outListCell 은 비우고 채웁니다.
-         * @warning 셀 수는 (2 × 반경 / 셀 크기)² 이다 — 믿을 수 없는 반경으로 부르지 않는다. 스트리밍은 셀 수가 받은 셀보다 많으면 받은 셀을 훑는다(`SceneStreamingSubsystem::update`).
+         * @warning 셀 수는 (2 × 반경 / 셀 크기)² 이다 — 믿을 수 없는 반경으로 부르지 않는다. 스트리밍은 셀 수가 받은 셀보다 많으면 받은 셀을 훑는다(`SceneStreamingSubsystem::Grid::update`).
          */
         void computeCellsInRadius( const float3& origin, float32 radius, vector<StreamingCellCoord>& outListCell ) const;
 

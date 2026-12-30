@@ -159,7 +159,7 @@ namespace sw
                 Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
-                const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
+                const SceneStreamingSubsystem::Grid& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid();
                 if ( streaming.isStreaming() )
                     return DevCommandReply::okFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
                 if ( pScene->getSceneSettings()._bStreaming == false )
@@ -224,7 +224,7 @@ namespace sw
                 Scene*           pScene            = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
-                const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
+                const SceneStreamingSubsystem::Grid&            streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid();
                 vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
                 streaming.collectLoadQueue( listCell );
                 DevCommandReply reply = DevCommandReply::ok();

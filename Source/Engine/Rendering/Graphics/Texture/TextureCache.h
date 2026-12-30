@@ -50,7 +50,7 @@ namespace sw
     struct TextureStreamingDemand
     {
         float32  _screenSize{ 0.0f };           ///< 가장 큰 뷰의 화면 크기 × UV 밀도(`TextureStreamingSubsystem`) — 클수록 위쪽 밉을 먼저
-        Priority _priority{ Priority::Lowest }; ///< 그 메시 자리를 덮는 스트리밍 소스 중 가장 급한 것(`SceneStreamingSubsystem::computePriorityAt`)
+        Priority _priority{ Priority::Lowest }; ///< 그 메시 자리를 덮는 스트리밍 소스 중 가장 급한 것(`SceneStreamingSubsystem::Grid::computePriorityAt`)
 
         /** @brief 같은 텍스처를 여럿이 알리면 큰 화면 크기와 급한 우선순위를 남깁니다. */
         void merge( const TextureStreamingDemand& other )

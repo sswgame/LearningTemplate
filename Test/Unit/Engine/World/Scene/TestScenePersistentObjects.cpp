@@ -54,7 +54,7 @@ namespace
         static void streamAround( Scene& scene, const float3& position )
         {
             SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-            const StreamingSource    source{ position, streaming.getLoadingRadius(), Priority::Normal };
+            const StreamingSource    source{ position, streaming.getHostGrid().getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
             streaming.update( GameSeconds{ 0.0f } );
             scene.getObjectManager()->mergePendingAdds();
@@ -112,7 +112,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
     sceneManager.setScenePlaying( true );
     sceneManager.markPersistent( pMusic );
     Util::streamAround( *pScene, float3{ 500.0f, 0.0f, 5.0f } );
-    SW_EXPECT_EQUAL( 0u, pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getLoadedCellCount() );
+    SW_EXPECT_EQUAL( 0u, pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid().getLoadedCellCount() );
     const GameObject* pLeft = pScene->getObjectManager()->findGameObjectByID( musicID );
     SW_EXPECT_TRUE( pLeft != nullptr && pLeft->isPendingDestroy() == false );
 

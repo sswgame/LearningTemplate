@@ -105,7 +105,7 @@ namespace
 
         static void setSource( SceneStreamingSubsystem& streaming, const float3& position )
         {
-            const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
+            const StreamingSource source{ position, streaming.getHostGrid().getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         }
 
@@ -185,15 +185,15 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
     SceneStreamingSubsystem& slicedStreaming = sliced.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( slicedStreaming, source );
     slicedStreaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_FALSE( slicedStreaming.isCellLoaded( cell ) );
+    SW_EXPECT_FALSE( slicedStreaming.getHostGrid().isCellLoaded( cell ) );
     SW_EXPECT_TRUE( Util::findByFileID( sliced, 1 ) == nullptr ); // 지었지만 드러나지 않았다(순회 밖)
     uint32 frameCount = 1;
-    while ( slicedStreaming.isCellLoaded( cell ) == false && frameCount < kGameObjectCount + 2 )
+    while ( slicedStreaming.getHostGrid().isCellLoaded( cell ) == false && frameCount < kGameObjectCount + 2 )
     {
         slicedStreaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
-    SW_REQUIRE_TRUE( slicedStreaming.isCellLoaded( cell ) );
+    SW_REQUIRE_TRUE( slicedStreaming.getHostGrid().isCellLoaded( cell ) );
     SW_EXPECT_TRUE( frameCount > 1 );
 
     Scene whole{ "Whole" };
@@ -201,7 +201,7 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
     SceneStreamingSubsystem& wholeStreaming = whole.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( wholeStreaming, source );
     wholeStreaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( wholeStreaming.isCellLoaded( cell ) );
+    SW_REQUIRE_TRUE( wholeStreaming.getHostGrid().isCellLoaded( cell ) );
 
     for ( uint64 fileID = 1; fileID <= kGameObjectCount; ++fileID )
     {
@@ -232,19 +232,19 @@ SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     streaming.update( GameSeconds{ 0.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_FALSE( streaming.isCellLoaded( cell ) ); // 짓는 중이다
+    SW_REQUIRE_FALSE( streaming.getHostGrid().isCellLoaded( cell ) ); // 짓는 중이다
 
     (void)objects.destroyComponentsOfModule( "SceneStreamingTestModule", ObjectDestructionTestAccess::getKey() ); // 형식이 없는 이름이어도 짓던 셀은 버린다
-    SW_EXPECT_FALSE( streaming.isCellLoaded( cell ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( cell ) );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate1" ) );
 
     uint32 frameCount = 0;
-    while ( streaming.isCellLoaded( cell ) == false && frameCount < kGameObjectCount * 4 )
+    while ( streaming.getHostGrid().isCellLoaded( cell ) == false && frameCount < kGameObjectCount * 4 )
     {
         streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( cell ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( cell ) );
     for ( uint64 fileID = 1; fileID <= kGameObjectCount; ++fileID )
     {
         SW_EXPECT_TRUE( Util::findByFileID( scene, fileID ) != nullptr );
@@ -262,7 +262,7 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
 
     GameObject* pMoved = Util::findByFileID( scene, 1 );
     GameObject* pGone  = Util::findByFileID( scene, 2 );
@@ -272,13 +272,13 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getLoadedCellCount() );
     SW_EXPECT_TRUE( Util::findByFileID( scene, 1 ) == nullptr );
     objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() ); // 내린 오브젝트의 이름을 비운다 — 다시 지은 오브젝트가 같은 이름을 받는다
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     const float3 position = Util::findPosition( scene, 1 );
     SW_EXPECT_EQUAL( 1.0f, position._x );
     SW_EXPECT_EQUAL( 2.0f, position._y );
@@ -305,14 +305,14 @@ SW_TEST_CASE( SceneStreamingTest, LinkSourceLoadsFarCellBesideViewer )
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &viewer, 1 ) ) );
     SW_REQUIRE_TRUE( streaming.setLinkSources( span<const StreamingSource>( &farSide, 1 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
-    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
 
     SW_REQUIRE_TRUE( streaming.setLinkSources( span<const StreamingSource>() ) );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
 }
 
 /**
@@ -400,26 +400,26 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } ); // (0,0) · (1,0) 이 반경 안이다
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 2u, streaming.getLoadingCellCount() ); // 완료를 문이 붙들고 있다
-    SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
+    SW_EXPECT_EQUAL( 2u, streaming.getHostGrid().getLoadingCellCount() ); // 완료를 문이 붙들고 있다
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getLoadedCellCount() );
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 0u, streaming.getLoadingCellCount() );
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getLoadingCellCount() );
     latched.release();
     engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         streaming.update( GameSeconds{ 0.0f } );
     }
-    SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getLoadedCellCount() );
     SW_EXPECT_TRUE( Util::findByFileID( scene, 1 ) == nullptr ); // 늦게 온 결과로 짓지 않았다
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&streaming]()
     {
         streaming.update( GameSeconds{ 0.0f } );
-        return streaming.getLoadedCellCount() == 2u;
+        return streaming.getHostGrid().getLoadedCellCount() == 2u;
     } ) );
     const float3 position = Util::findPosition( scene, 1 );
     SW_EXPECT_EQUAL( 2.0f, position._x );
@@ -439,7 +439,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } ); // (0,0) · (1,0)
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_EQUAL( 2u, streaming.getLoadedCellCount() );
+    SW_REQUIRE_EQUAL( 2u, streaming.getHostGrid().getLoadedCellCount() );
 
     // (0,0) 의 Crate1 이 올라 있는 (1,0) 자리로 걷는다 — (0,0) 을 내려도 같은 오브젝트가 (1,0) 에 들어 산다.
     GameObject* pMover = Util::findByFileID( scene, 1 );
@@ -448,7 +448,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
     pMover->getPrimarySceneComponent()->setLocalPosition( float3{ 15.0f, 0.0f, 5.0f } );
     Util::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f } ); // (0,0) 은 15 m 밖 — 내린다. (1,0) · (2,0) 은 반경 안
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     const GameObject* pAfter = Util::findByFileID( scene, 1 );
     SW_REQUIRE_TRUE( pAfter != nullptr );
     SW_EXPECT_EQUAL( moverID, pAfter->getObjectID() ); // 다시 지은 것이 아니라 그 오브젝트다
@@ -461,18 +461,18 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
     pCrate3->getPrimarySceneComponent()->setLocalPosition( float3{ 4.0f, 0.0f, 6.0f } );
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getLoadedCellCount() );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate1" ) );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate3" ) );
 
     // 두 셀을 함께 올린다 — 옮긴 둘은 새 자리에 하나씩만 선다.
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
-        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getHostGrid().getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getHostGrid().getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) && streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) && streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate1" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate3" ) );
     SW_EXPECT_EQUAL( 15.0f, Util::findPosition( scene, 1 )._x );
@@ -492,7 +492,7 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_EQUAL( 2u, streaming.getLoadedCellCount() );
+    SW_REQUIRE_EQUAL( 2u, streaming.getHostGrid().getLoadedCellCount() );
 
     GameObject* pSpawned  = objects.createGameObject( hashed_string( "Spawned" ) );
     GameObject* pResident = objects.createGameObject( hashed_string( "Resident" ) );
@@ -615,12 +615,12 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     pCrate3->getPrimarySceneComponent()->setLocalPosition( float3{ 13.0f, 0.0f, 7.0f } );
     Util::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f } ); // (0,0) 은 떠 두고 내린다 · (1,0) 은 올라 있다
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    SW_REQUIRE_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
 
     vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written;
-    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -633,17 +633,17 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
 
     objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
-    SW_EXPECT_TRUE( streaming.isStreaming() ); // 월드는 남는다
-    SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() );
-    streaming.applySaveState( std::move( state ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isStreaming() ); // 월드는 남는다
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getLoadedCellCount() );
+    streaming.getHostGrid().applySaveState( std::move( state ) );
 
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
-        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getHostGrid().getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getHostGrid().getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) && streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) && streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
     SW_EXPECT_EQUAL( 3.0f, Util::findPosition( scene, 1 )._x ); // 내려가 있던 셀의 떠 둔 상태
     SW_EXPECT_EQUAL( 7.0f, Util::findPosition( scene, 1 )._z );
     SW_EXPECT_EQUAL( 13.0f, Util::findPosition( scene, 3 )._x ); // 올라 있던 셀은 저장 때 뜬 상태(뒤에 바꾼 18 이 아니다)
@@ -666,23 +666,23 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
     streaming.update( GameSeconds{ 0.0f } );
     Util::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f } ); // (0,0) 은 떠 두고 내린다 · (1,0) 은 올라 있다
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    SW_REQUIRE_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
 
     vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written;
-    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
 
     objects.clear( ObjectDestructionTestAccess::getKey() );
     scene.rebindRestoredFileIDs( {} );
-    streaming.applySaveState( std::move( state ) );
-    SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() ); // 얹기만 해서는 짓지 않는다
-    streaming.instantiateRestoredCells();
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    streaming.getHostGrid().applySaveState( std::move( state ) );
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getLoadedCellCount() ); // 얹기만 해서는 짓지 않는다
+    streaming.getHostGrid().instantiateRestoredCells();
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
     SW_EXPECT_TRUE( scene.findObjectIDByFileID( 3 ) != 0 );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate3" ) );
 }
@@ -699,21 +699,21 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, Util::kCellCount, kGameObjectsPerCell ) ) ); // 씬 오브젝트 하나가 1 us 보다 오래 걸린다
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
-        StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getHostGrid().getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, streaming.getHostGrid().getLoadingRadius(), Priority::Normal}
     };
     const StreamingCellCoord startCell{ 0, 0 };
     const StreamingCellCoord buildingCell{ 2, 0 };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     uint32 frameCount = 0;
-    while ( streaming.isCellLoaded( startCell ) == false && frameCount < kGameObjectsPerCell * 4 )
+    while ( streaming.getHostGrid().isCellLoaded( startCell ) == false && frameCount < kGameObjectsPerCell * 4 )
     {
         streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( startCell ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( startCell ) );
     streaming.update( GameSeconds{ 0.0f } ); // (2,0) 이 짓기를 시작한다 — 씬 오브젝트 하나만 지었다
-    SW_REQUIRE_FALSE( streaming.isCellLoaded( buildingCell ) );
+    SW_REQUIRE_FALSE( streaming.getHostGrid().isCellLoaded( buildingCell ) );
 
     // (0,0) 의 Crate1 이 짓는 중인 (2,0) 자리로 가고 (0,0) 이 내려간다. Crate1 을 떠서 (2,0) 에 넘긴다.
     GameObject* pMover = Util::findByFileID( scene, 1 );
@@ -721,13 +721,13 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     pMover->getPrimarySceneComponent()->setLocalPosition( float3{ 24.0f, 0.0f, 5.0f } );
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &arrSource[1], 1 ) ) );
     frameCount = 0;
-    while ( streaming.isCellLoaded( buildingCell ) == false && frameCount < kGameObjectsPerCell * 4 )
+    while ( streaming.getHostGrid().isCellLoaded( buildingCell ) == false && frameCount < kGameObjectsPerCell * 4 )
     {
         streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( buildingCell ) );
-    SW_EXPECT_FALSE( streaming.isCellLoaded( startCell ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( buildingCell ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( startCell ) );
     SW_REQUIRE_TRUE( Util::findByFileID( scene, 1 ) != nullptr );
     SW_EXPECT_EQUAL( 24.0f, Util::findPosition( scene, 1 )._x );
     for ( uint64 fileID = 9; fileID <= 12; ++fileID )

@@ -5,7 +5,7 @@
  * @details 텍스처 밉 스트리밍(`TextureCache::updateStreaming`)은 아래쪽 밉으로 먼저 보이고 위쪽 밉을 프레임에 둘씩 바꿔 끼운다. 순서가 읽힌 차례뿐이면 멀리 있는 작은 물체의 텍스처가 가까운 큰 물체보다
  *          먼저 선명해질 수 있다(언리얼 텍스처 스트리머는 보이는 것의 wanted mip 부터 올린다). 여기서는 메시마다 `MeshLODSubsystem` 이 쓰는 같은 화면 크기(경계 구의 화면 높이 비율, 주 시점 ·
  *          추가 뷰 · 대기 뷰 중 가장 큰 것)를 구해 그 머티리얼의 텍스처마다 가장 큰 값을 `TextureCache::recordStreamingDemand` 로 알린다. 대기 뷰(컷 프리롤)가 있으면 곧 볼 것도 같이 앞선다.
- *          화면 크기 앞에 메시 자리의 스트리밍 우선순위(`SceneStreamingSubsystem::computePriorityAt` — 셀 로드 차례와 같은 값)를 둔다: 급한 스트리밍 소스가 덮는 자리의 텍스처를
+ *          화면 크기 앞에 메시 자리의 스트리밍 우선순위(`SceneStreamingSubsystem::Grid::computePriorityAt` — 셀 로드 차례와 같은 값)를 둔다: 급한 스트리밍 소스가 덮는 자리의 텍스처를
  *          먼저 올리고, 소스 반경 밖(HLOD 대리가 그리는 먼 영역)은 `Lowest` 로 뒤에 선다. 스트리밍하지 않는 씬은 모두 `Normal` 이라 화면 크기 차례 그대로다.
  *          싸게 만든다: 모든 메시 칸을 `TextureStreamingDemand::kRoundFrames` 프레임에 나눠 한 바퀴를 돈다(`TextureStreamingRound`, 언리얼 텍스처 스트리머의 단계 분할). 알리는 요구는 지난 바퀴의
  *          값에 이번에 잰 더 큰 값을 합친 것이고 프레임마다 다시 알린다 — 내리기(R6-6)가 알림이 없는 프레임을 안 보인 것으로 세기 때문이다. 결정적 실행은 나누지 않고 상한까지 잰다.
@@ -146,7 +146,7 @@ namespace sw
         {
             const vector<MeshLODSubsystem::MeshSlotCopy>& listCopy         = lodSystem.getSlotCopies();
             const vector<MeshComponent*>&                 listPrimitive    = _manager.getPrimitiveRegistry().getAll();
-            const SceneStreamingSubsystem&                streaming        = _manager.getSubsystem<SceneStreamingSubsystem>();
+            const SceneStreamingSubsystem::Grid&          streaming        = _manager.getSubsystem<SceneStreamingSubsystem>().getHostGrid();
             const bool                                    bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
             const TextureStreamingRound::Slice            slice            = _round.beginSlice( static_cast<uint32>( listCopy.size() ), bFinishEachFrame );
             inoutInput._views                                              = lodSystem.getViews();

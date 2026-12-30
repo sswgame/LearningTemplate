@@ -240,7 +240,7 @@ namespace
             MMOReplicatorDesc mmoSettings;
             mmoSettings._enterRadius = 15.0f;
             mmoSettings._leaveRadius = 20.0f;
-            if ( _server.initialize( &_cluster.getServer(), mmoSettings, getStreaming( _serverScene ).getGrid() ) == false )
+            if ( _server.initialize( &_cluster.getServer(), mmoSettings, getStreaming( _serverScene ).getHostGrid().getCellGrid() ) == false )
                 return false;
             _server.setObserver( 0, kAvatarA );
             _server.setObserver( 1, kAvatarB );
@@ -255,7 +255,7 @@ namespace
             uint32 mask = 0;
             for ( int32 x = 0; x < kCellCount; ++x )
             {
-                mask |= getStreaming( scene ).isCellLoaded( StreamingCellCoord{ x, 0 } ) ? ( 1u << x ) : 0u;
+                mask |= getStreaming( scene ).getHostGrid().isCellLoaded( StreamingCellCoord{ x, 0 } ) ? ( 1u << x ) : 0u;
             }
             return mask;
         }
@@ -312,7 +312,7 @@ namespace
                     {
                         // 클라이언트 원점 = 자기 아바타(카메라 자리, 격자 로딩 반경)
                         SceneStreamingSubsystem& clientStreaming = getStreaming( *_arrClientScene[index] );
-                        const StreamingSource    clientSource{ _arrAvatar[index], clientStreaming.getLoadingRadius(), Priority::Normal };
+                        const StreamingSource    clientSource{ _arrAvatar[index], clientStreaming.getHostGrid().getLoadingRadius(), Priority::Normal };
                         SW_EXPECT_TRUE( clientStreaming.setExternalSources( span<const StreamingSource>( &clientSource, 1 ) ) );
                         clientStreaming.update( GameSeconds{ 0.0f } );
                     }

@@ -315,7 +315,7 @@ namespace sw
         bool                           bUsable = doc.load( AssetID{ scenePath } );
         if ( bUsable == false )
             SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotLoaded", "Sub-level '%#' could not load scene '%#' - it is not added", name, scenePath );
-        // 데이터 레이어를 쓰는 씬은 받지 않는다(레이어 상태를 들 곳이 없다). 셀은 세계마다의 격자가 든다(`addCellWorld`).
+        // 데이터 레이어를 쓰는 씬은 받지 않는다(레이어 상태를 들 곳이 없다). 셀은 하위 레벨마다의 격자가 든다(`addCellGrid`).
         bool bSplit = doc._sceneSettings._listDataLayer.empty() == false;
         for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
         {
@@ -396,12 +396,12 @@ namespace sw
         SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
-            if ( SceneStreamingSubsystem* const pWorld = streaming.findWorld( pSubLevel->_name ) )
-                pWorld->instantiateRestoredCells();
+            if ( SceneStreamingSubsystem::Grid* const pGrid = streaming.findSubLevelGrid( pSubLevel->_name ) )
+                pGrid->instantiateRestoredCells();
         }
     }
 
-    void SceneSubLevelSubsystem::addCellWorld( SubLevel& subLevel )
+    void SceneSubLevelSubsystem::addCellGrid( SubLevel& subLevel )
     {
         if ( subLevel._listCell.empty() )
             return;
@@ -411,20 +411,20 @@ namespace sw
                                                     subLevel._anchorFileID, subLevel._anchorObjectID, subLevel._timeScale };
         if ( streaming.addSubLevel( *_pScene, std::move( desc ) ) == false )
             return; // 까닭은 격자가 남겼다
-        streaming.findWorld( subLevel._name )->applySaveState( std::move( subLevel._cellState ) );
+        streaming.findSubLevelGrid( subLevel._name )->applySaveState( std::move( subLevel._cellState ) );
         subLevel._cellState = {};
     }
 
     bool SceneSubLevelSubsystem::captureCells( const SubLevel& subLevel, SceneStreamingSubsystem::SaveState& outState ) const
     {
-        const SceneStreamingSubsystem* const pWorld = _pManager->getSubsystem<SceneStreamingSubsystem>().findWorld( subLevel._name );
+        const SceneStreamingSubsystem::Grid* const pGrid = _pManager->getSubsystem<SceneStreamingSubsystem>().findSubLevelGrid( subLevel._name );
         // 빼고 바로 다시 더한 같은 이름의 새것은 격자가 아직 없다
-        if ( pWorld == nullptr || subLevel._state == SubLevelState::Loading )
+        if ( pGrid == nullptr || subLevel._state == SubLevelState::Loading )
         {
             outState = subLevel._cellState;
             return true;
         }
-        return pWorld->captureSaveState( outState );
+        return pGrid->captureSaveState( outState );
     }
 
     void SceneSubLevelSubsystem::instantiateSubLevels( FrameTimeBudget& budget, const bool bWaitRead )
@@ -468,7 +468,7 @@ namespace sw
                     subLevel._heldSince.reset();
                     _pScene->catchUpObjects( subLevel._listObjectID, GameSeconds{ away.toSecondsFloat32() * subLevel._timeScale } );
                 }
-                addCellWorld( subLevel );
+                addCellGrid( subLevel );
                 SW_LOG_INFO_ID( "SceneSubLevels.Loaded", "Sub-level '%#' (%#) is loaded with %# objects", subLevel._name, subLevel._scenePath, static_cast<uint32>( subLevel._listObjectID.size() ) );
                 continue;
             }
@@ -778,7 +778,7 @@ namespace sw
     {
         // 앞뒤로 하위 레벨이 없으면 오르내린 것이 없다 — 번호를 올리면 플레이를 멈출 때마다 내비메시가 되돌린 씬을 플레이 때의 경계와 견준다.
         const bool bChanged = _listSubLevel.empty() == false || state._listSubLevel.empty() == false;
-        _pManager->getSubsystem<SceneStreamingSubsystem>().clearWorlds();
+        _pManager->getSubsystem<SceneStreamingSubsystem>().clearSubLevelGrids();
         clearSubLevels(); // 떠 둔 상태는 캡처가 싣지 않는다 — 플레이 중에 생긴 것이 다음 플레이로 넘어가지 않는다
         _pScene = state._listSubLevel.empty() ? nullptr : &scene;
         for ( SubLevelSnapshot::Entry& captured : state._listSubLevel )

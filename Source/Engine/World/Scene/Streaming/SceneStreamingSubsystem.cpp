@@ -43,10 +43,247 @@ namespace sw
 
     SceneStreamingSubsystem::SceneStreamingSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
+        , _listGrid{}
+        , _listExternalSource{}
+        , _listCameraSource{}
+        , _listLinkSource{}
+        , _removedFloorSerial{ 0 }
+        , _changeSerial{ 0 }
+        , _bExternalSources{ SW_FALSE }
+    {
+        _listGrid.push_back( sw::make_unique<Grid>( manager, _changeSerial ) );
+    }
+
+    SceneStreamingSubsystem::~SceneStreamingSubsystem() = default;
+
+    bool SceneStreamingSubsystem::beginScene( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath, const uint64 maxFileCellFileID )
+    {
+        endScene();
+        Grid& host = getHostGrid();
+        if ( host.begin( scene, settings, listCell, contentPath, maxFileCellFileID ) == false )
+            return false;
+        _listCameraSource.clear(); // 지난 월드의 자리에 선 원점을 남기지 않는다
+        _listLinkSource.clear();
+        feedSources( host );
+        return true;
+    }
+
+    void SceneStreamingSubsystem::endScene()
+    {
+        for ( const unique_ptr<Grid>& pGrid : getSubLevelGrids() )
+        {
+            pGrid->end();
+        }
+        removeSubLevelGrids();
+        getHostGrid().end();
+    }
+
+    bool SceneStreamingSubsystem::addSubLevel( Scene& scene, SubLevelDesc desc )
+    {
+        removeSubLevel( desc._name );
+        unique_ptr<Grid> pGrid = sw::make_unique<Grid>( *_pManager, _changeSerial );
+        if ( pGrid->beginSubLevel( scene, std::move( desc ) ) == false )
+            return false;
+        _listGrid.push_back( std::move( pGrid ) );
+        return true;
+    }
+
+    void SceneStreamingSubsystem::removeSubLevel( string_view name )
+    {
+        Grid* const pRemoved = findSubLevelGrid( name );
+        if ( pRemoved == nullptr )
+            return;
+        pRemoved->end();
+        _removedFloorSerial += pRemoved->getFloorSerial() + 1; // 바닥 번호는 줄지 않는다
+        (void)VectorUtil::removeIf( _listGrid, [pRemoved]( const unique_ptr<Grid>& pGrid )
+        { return pGrid.get() == pRemoved; } );
+    }
+
+    void SceneStreamingSubsystem::clearSubLevelGrids()
+    {
+        for ( const unique_ptr<Grid>& pGrid : getSubLevelGrids() )
+        {
+            pGrid->onSceneCleared(); // 걸린 읽기를 취소한다
+        }
+        removeSubLevelGrids();
+    }
+
+    void SceneStreamingSubsystem::removeSubLevelGrids()
+    {
+        for ( const unique_ptr<Grid>& pGrid : getSubLevelGrids() )
+        {
+            _removedFloorSerial += pGrid->getFloorSerial() + 1;
+        }
+        _listGrid.resize( 1 );
+    }
+
+    SceneStreamingSubsystem::Grid* SceneStreamingSubsystem::findSubLevelGrid( string_view name )
+    {
+        for ( const unique_ptr<Grid>& pGrid : getSubLevelGrids() )
+        {
+            if ( pGrid->getName() == name )
+                return pGrid.get();
+        }
+        return nullptr;
+    }
+
+    bool SceneStreamingSubsystem::hasStreamingCells() const
+    {
+        return getHostGrid().isStreaming() || getSubLevelGrids().empty() == false;
+    }
+
+    void SceneStreamingSubsystem::update( GameSeconds )
+    {
+        for ( const unique_ptr<Grid>& pGrid : getSubLevelGrids() )
+        {
+            feedSources( *pGrid );
+            pGrid->update();
+        }
+        getHostGrid().update(); // 원점은 넣을 때 이미 받았다
+    }
+
+    void SceneStreamingSubsystem::onSceneCleared()
+    {
+        clearSubLevelGrids(); // 하위 레벨은 복원이 다시 더한다
+        getHostGrid().onSceneCleared();
+    }
+
+    void SceneStreamingSubsystem::onModuleUnloading( string_view )
+    {
+        // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
+        for ( const unique_ptr<Grid>& pGrid : getSubLevelGrids() )
+        {
+            pGrid->abandonBuildingCells();
+        }
+        getHostGrid().abandonBuildingCells();
+    }
+
+    bool SceneStreamingSubsystem::setCameraSources( span<const float3> listPosition )
+    {
+        const WorldOrigin& origin = _pManager->getWorldOrigin();
+        StreamingSource    source{};
+        source._loadingRadius = getHostGrid().getLoadingRadius();
+        // 하나라도 틀리면 지난 원점을 그대로 둔다 — 먼저 모두 거른다.
+        for ( const float3& position : listPosition )
+        {
+            source._position = origin.toAbsolute( position ); // 격자는 절대 좌표다 — 원점을 옮긴 클라이언트의 카메라도 같은 셀을 본다
+            if ( source.validate() == false )
+                return false;
+        }
+        _listCameraSource.clear();
+        for ( const float3& position : listPosition )
+        {
+            source._position = origin.toAbsolute( position );
+            _listCameraSource.push_back( source );
+        }
+        feedSources( getHostGrid() );
+        return true;
+    }
+
+    bool SceneStreamingSubsystem::setExternalSources( span<const StreamingSource> listSource )
+    {
+        const bool bAllValid = VectorUtil::allOf( listSource, []( const StreamingSource& source )
+        { return source.validate(); } );
+        if ( bAllValid == false )
+            return false;
+        _listExternalSource.assign( listSource.begin(), listSource.end() );
+        _bExternalSources = SW_TRUE;
+        feedSources( getHostGrid() );
+        return true;
+    }
+
+    bool SceneStreamingSubsystem::setLinkSources( span<const StreamingSource> listSource )
+    {
+        const bool bAllValid = VectorUtil::allOf( listSource, []( const StreamingSource& source )
+        { return source.validate(); } );
+        if ( bAllValid == false )
+            return false;
+        _listLinkSource.assign( listSource.begin(), listSource.end() );
+        feedSources( getHostGrid() );
+        return true;
+    }
+
+    void SceneStreamingSubsystem::feedSources( Grid& grid ) const
+    {
+        const bool bCamera = _bExternalSources == SW_FALSE;
+        grid.setSources( bCamera ? _listCameraSource : _listExternalSource, bCamera, _listLinkSource );
+    }
+
+    void SceneStreamingSubsystem::releaseObject( const Scene::Part& part, const uint64 objectID )
+    {
+        for ( const unique_ptr<Grid>& pGrid : _listGrid )
+        {
+            if ( pGrid->getAnchorObjectID() == part._anchorObjectID )
+                pGrid->releaseObject( part._index, objectID );
+        }
+    }
+
+    bool SceneStreamingSubsystem::isFloorMissing( const float3& position ) const
+    {
+        return ContainerUtil::containsIf( _listGrid, [&position]( const unique_ptr<Grid>& pGrid )
+        { return pGrid->isFloorMissing( position ); } );
+    }
+
+    uint64 SceneStreamingSubsystem::getFloorSerial() const
+    {
+        uint64 serial = _removedFloorSerial + _pManager->getSubsystem<SceneDataLayerSubsystem>().getActiveSerial();
+        for ( const unique_ptr<Grid>& pGrid : _listGrid )
+        {
+            serial += pGrid->getFloorSerial();
+        }
+        return serial;
+    }
+
+    void SceneStreamingSubsystem::collectBoundsChangedSince( const uint64 serial, vector<StreamingCellBounds>& outListBounds ) const
+    {
+        outListBounds.clear();
+        for ( const unique_ptr<Grid>& pGrid : _listGrid )
+        {
+            pGrid->appendBoundsChangedSince( serial, outListBounds );
+        }
+    }
+
+    bool SceneStreamingSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
+    {
+        if ( StateIO::readBytes( pData, size, outState ) )
+            return true;
+        if ( pData == nullptr )
+            return false;
+        SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsCorrupted", "Save game streaming cells could not be read - the save is not used" );
+        return false;
+    }
+
+    void SceneStreamingSubsystem::SavedCell::serializeState( StateIO& io )
+    {
+        io.value( _cell._x );
+        io.value( _cell._z );
+        io.list( _listDataLayer );
+        io.flag( _bContentHeld );
+        io.flag( _bLoaded );
+        io.value( _awayTime );
+        SceneDocument::serializeSavedNodes( io, _listNode, kSaveSource );
+        SceneDocument::serializeSavedNodes( io, _listArrivedNode, kSaveSource );
+    }
+
+    void SceneStreamingSubsystem::SaveState::serializeState( StateIO& io )
+    {
+        serializeCells( io );
+        io.end();
+    }
+
+    void SceneStreamingSubsystem::SaveState::serializeCells( StateIO& io )
+    {
+        io.list( _listCell, kSceneStreamingSubsystemMinBytesPerCell, [&io]( SavedCell& cell )
+        { io.value( cell ); } );
+    }
+
+    SceneStreamingSubsystem::Grid::Grid( GameObjectManager& manager, uint64& changeSerial )
+        : _pManager{ &manager }
+        , _pChangeSerial{ &changeSerial }
         , _pScene{ nullptr }
         , _settings{}
         , _contentPath{}
-        , _grid{}
+        , _cellGrid{}
         , _listSourceCell{}
         , _listCell{}
         , _mapCellIndex{}
@@ -54,28 +291,24 @@ namespace sw
         , _listActive{}
         , _listHLODDirty{}
         , _listLayeredHLOD{}
-        , _listExternalSource{}
-        , _listCameraSource{}
-        , _listLinkSource{}
         , _listActiveSource{}
-        , _bExternalSources{ SW_FALSE }
         , _floorSerial{ 0 }
-        , _changeSerial{ 0 }
-        , _pChangeSerialOwner{ this }
         , _listScratchCell{}
         , _listScratchLoad{}
         , _listScratchUnload{}
         , _listScratchLoading{}
         , _listScratchLoadKey{}
         , _listRestoredSlot{}
-        , _listWorld{}
-        , _worldName{}
+        , _name{}
+        , _placement{}
+        , _memberAnchorFileID{ 0 }
+        , _anchorObjectID{ 0 }
+        , _timeScale{ 1.0f }
     {
     }
 
-    bool SceneStreamingSubsystem::addSubLevel( Scene& scene, SubLevelDesc desc )
+    bool SceneStreamingSubsystem::Grid::beginSubLevel( Scene& scene, SubLevelDesc desc )
     {
-        removeSubLevel( desc._name );
         // 멤버와 같은 규칙으로 파일 id · 이름을 옮긴다. 파일에 남은 내용은 읽은 뒤 옮긴다(`collectCellContent`)
         const uint64 scope = SceneDocument::computeInstanceIDScope( desc._anchorFileID );
         for ( SceneDocument::StreamingCell& cell : desc._listCell )
@@ -88,80 +321,40 @@ namespace sw
             if ( cell._hlodFileID != 0 )
                 cell._hlodFileID ^= scope;
         }
-        unique_ptr<SceneStreamingSubsystem> pWorld = sw::make_unique<SceneStreamingSubsystem>( *_pManager );
-        pWorld->_pChangeSerialOwner                = this;
-        pWorld->_worldName                         = desc._name;
-        pWorld->_placement                         = desc._placement;
-        pWorld->_memberAnchorFileID                = desc._anchorFileID;
-        pWorld->_anchorObjectID                    = desc._anchorObjectID;
-        pWorld->_timeScale                         = desc._timeScale;
-        if ( pWorld->beginSubLevel( scene, desc._settings, desc._listCell, desc._contentPath, 0 ) == false )
-            return false;
-        _listWorld.push_back( std::move( pWorld ) );
-        ++_floorSerial;
-        return true;
+        _name               = std::move( desc._name );
+        _placement          = desc._placement;
+        _memberAnchorFileID = desc._anchorFileID;
+        _anchorObjectID     = desc._anchorObjectID;
+        _timeScale          = desc._timeScale;
+        return begin( scene, desc._settings, desc._listCell, desc._contentPath, 0 );
     }
 
-    void SceneStreamingSubsystem::removeSubLevel( string_view name )
-    {
-        (void)VectorUtil::removeIf( _listWorld, [this, name]( const unique_ptr<SceneStreamingSubsystem>& pWorld )
-        {
-            if ( pWorld->_worldName != name )
-                return false;
-            pWorld->endSubLevel();
-            _floorSerial += pWorld->_floorSerial + 1; // 바닥 번호는 줄지 않는다
-            return true;
-        } );
-    }
-
-    void SceneStreamingSubsystem::clearWorlds()
-    {
-        for ( unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            pWorld->onSceneCleared(); // 걸린 읽기를 취소한다
-            _floorSerial += pWorld->_floorSerial + 1;
-        }
-        _listWorld.clear();
-    }
-
-    SceneStreamingSubsystem* SceneStreamingSubsystem::findWorld( string_view name )
-    {
-        for ( const unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            if ( pWorld->_worldName == name )
-                return pWorld.get();
-        }
-        return nullptr;
-    }
-
-    void SceneStreamingSubsystem::takeSourcesFrom( const SceneStreamingSubsystem& host )
+    void SceneStreamingSubsystem::Grid::setSources( const vector<StreamingSource>& listViewer, const bool bGridRadius, const vector<StreamingSource>& listLink )
     {
         _listActiveSource.clear();
-        const bool bExternal = host._bExternalSources;
-        for ( StreamingSource source : bExternal ? host._listExternalSource : host._listCameraSource )
+        for ( StreamingSource source : listViewer )
         {
-            if ( bExternal == false )
-                source._loadingRadius = _settings._cellGrid._loadingRadius;
+            if ( bGridRadius )
+                source._loadingRadius = getLoadingRadius();
             source._position = source._position - _placement;
             _listActiveSource.push_back( source );
         }
-        for ( StreamingSource source : host._listLinkSource )
+        for ( StreamingSource source : listLink )
         {
             source._position = source._position - _placement;
             _listActiveSource.push_back( source );
         }
     }
 
-    bool SceneStreamingSubsystem::beginSubLevel( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath,
-                                                 const uint64 maxFileCellFileID )
+    bool SceneStreamingSubsystem::Grid::begin( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath, const uint64 maxFileCellFileID )
     {
-        endSubLevel();
+        SW_ASSERT( isStreaming() == false );
         if ( settings._bStreaming == false || ValidationContext::validateAndReport( settings, scene.getName() ) == false )
         {
             SW_LOG_ERROR_ID( "SceneStreaming.SceneStreamingCellsBut", "Scene '%#' has streaming cells but no usable streaming settings - its cells are not loaded", scene.getName() );
             return false;
         }
-        if ( StreamingCellGrid::tryCreate( settings._cellGrid, _grid ) == false )
+        if ( StreamingCellGrid::tryCreate( settings._cellGrid, _cellGrid ) == false )
             return false;
 
         // 같은 좌표 · 레이어 집합이 두 번 있거나 파일 내용을 읽을 쿠킹본이 없으면 받지 않는다.
@@ -189,9 +382,9 @@ namespace sw
                 return false;
             }
             listSeenIndex.push_back( cellIndex );
-            StreamingCellBounds bounds = _grid.computeCellBounds( cell._cell );
+            StreamingCellBounds bounds = _cellGrid.computeCellBounds( cell._cell );
             bounds.include( cell._contentBounds );
-            if ( _grid.countCoveredCells( bounds ) > StreamingCellGrid::kMaxCoveredCells )
+            if ( _cellGrid.countCoveredCells( bounds ) > StreamingCellGrid::kMaxCoveredCells )
             {
                 SW_LOG_ERROR_ID( "SceneStreaming.CellBoundsTooLarge", "Scene '%#' cell (%#, %#) claims bounds over more than %# cells - its cells are not loaded, cook the scene again", scene.getName(),
                                  cell._cell._x, cell._cell._z, StreamingCellGrid::kMaxCoveredCells );
@@ -200,11 +393,8 @@ namespace sw
         }
         _listSourceCell = listCell;
         _settings       = settings;
-        _listCameraSource.clear(); // 지난 월드의 반경을 지닌 원점을 남기지 않는다
-        _listLinkSource.clear();
-        rebuildActiveSources();
-        _contentPath = contentPath;
-        _pScene      = &scene;
+        _contentPath    = contentPath;
+        _pScene         = &scene;
         // 내려간 셀의 씬 오브젝트는 오브젝트가 없다 — 색인만 읽은 셀은 색인의 파일 id 목록과 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
         for ( const SceneDocument::StreamingCell& cell : listCell )
         {
@@ -219,13 +409,8 @@ namespace sw
         return true;
     }
 
-    void SceneStreamingSubsystem::endSubLevel()
+    void SceneStreamingSubsystem::Grid::end()
     {
-        for ( unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            pWorld->endSubLevel();
-        }
-        _listWorld.clear();
         if ( _pScene != nullptr )
         {
             for ( unique_ptr<CellSlot>& pSlot : _listCell )
@@ -239,9 +424,8 @@ namespace sw
         _pScene = nullptr;
     }
 
-    void SceneStreamingSubsystem::onSceneCleared()
+    void SceneStreamingSubsystem::Grid::onSceneCleared()
     {
-        clearWorlds(); // 하위 레벨은 복원이 다시 더한다
         if ( _pScene == nullptr )
             return;
         // 매니저가 오브젝트를 이미 비웠다(세이브 복원). 걸린 읽기를 거두고 조각을 문서 내용으로 되돌린다. 월드는 놓지 않는다. 복원이 세이브의 상태를 얹고(`applySaveState`) 다음 갱신이 다시 짓는다.
@@ -262,15 +446,8 @@ namespace sw
         // (배포 리플레이 재생 tick 1). 다음 `Scene::update` 가 카메라가 서는 대로 원점을 갈아 끼운다.
     }
 
-    void SceneStreamingSubsystem::onModuleUnloading( string_view moduleName )
+    void SceneStreamingSubsystem::Grid::abandonBuildingCells()
     {
-        for ( unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            pWorld->onModuleUnloading( moduleName );
-        }
-        // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
-        if ( _pScene == nullptr )
-            return;
         for ( unique_ptr<CellSlot>& pSlot : _listCell )
         {
             if ( pSlot->_state == CellState::Building )
@@ -278,7 +455,7 @@ namespace sw
         }
     }
 
-    void SceneStreamingSubsystem::clearSlots()
+    void SceneStreamingSubsystem::Grid::clearSlots()
     {
         ++_floorSerial;
         for ( const unique_ptr<CellSlot>& pSlot : _listCell )
@@ -294,19 +471,19 @@ namespace sw
         _listRestoredSlot.clear(); // 번호가 가리키던 조각이 사라졌다
     }
 
-    SceneStreamingSubsystem::CellSlot& SceneStreamingSubsystem::addSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
+    SceneStreamingSubsystem::Grid::CellSlot& SceneStreamingSubsystem::Grid::addSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
     {
         unique_ptr<CellSlot> pSlot = sw::make_unique<CellSlot>();
         pSlot->_cell               = cell;
         pSlot->_listDataLayer      = listDataLayer;
-        pSlot->_bounds             = _grid.computeCellBounds( cell );
+        pSlot->_bounds             = _cellGrid.computeCellBounds( cell );
         pSlot->_slotIndex          = static_cast<uint32>( _listCell.size() );
         _mapCellIndex[makeCellKey( cell )].push_back( pSlot->_slotIndex );
         _listCell.push_back( std::move( pSlot ) );
         return *_listCell.back();
     }
 
-    void SceneStreamingSubsystem::setSlotState( CellSlot& slot, const CellState state )
+    void SceneStreamingSubsystem::Grid::setSlotState( CellSlot& slot, const CellState state )
     {
         const bool bWasLoaded = slot._state == CellState::Loaded;
         const bool bWasDone   = slot.isDone();
@@ -331,7 +508,7 @@ namespace sw
         _listActive.pop_back();
     }
 
-    void SceneStreamingSubsystem::resetCells()
+    void SceneStreamingSubsystem::Grid::resetCells()
     {
         clearSlots();
         _listCell.reserve( _listSourceCell.size() );
@@ -359,7 +536,7 @@ namespace sw
             if ( cell._contentBounds.isValid() == false )
                 continue;
             slot._bounds.include( cell._contentBounds );
-            _grid.collectCoveredCells( slot._bounds, listCovered );
+            _cellGrid.collectCoveredCells( slot._bounds, listCovered );
             for ( const StreamingCellCoord& covered : listCovered )
             {
                 if ( covered != cell._cell )
@@ -368,7 +545,7 @@ namespace sw
         }
     }
 
-    uint32 SceneStreamingSubsystem::getOrCreateSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
+    uint32 SceneStreamingSubsystem::Grid::getOrCreateSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
     {
         const auto    indexIt = _mapCellIndex.find( makeCellKey( cell ) );
         const uint32* pFound  = indexIt != _mapCellIndex.end() ? VectorUtil::findIf( indexIt->second, [this, &listDataLayer]( const uint32 slotIndex )
@@ -382,70 +559,19 @@ namespace sw
         return slot._slotIndex;
     }
 
-    bool SceneStreamingSubsystem::setCameraSources( span<const float3> listPosition )
-    {
-        StreamingSource source{};
-        source._loadingRadius = _settings._cellGrid._loadingRadius;
-        // 하나라도 틀리면 지난 원점을 그대로 둔다 — 먼저 모두 거른다.
-        for ( const float3& position : listPosition )
-        {
-            source._position = toAbsolute( position ); // 격자는 절대 좌표다 — 원점을 옮긴 클라이언트의 카메라도 같은 셀을 본다
-            if ( source.validate() == false )
-                return false;
-        }
-        _listCameraSource.clear();
-        for ( const float3& position : listPosition )
-        {
-            source._position = toAbsolute( position );
-            _listCameraSource.push_back( source );
-        }
-        rebuildActiveSources();
-        return true;
-    }
-
-    bool SceneStreamingSubsystem::setExternalSources( span<const StreamingSource> listSource )
-    {
-        const bool bAllValid = VectorUtil::allOf( listSource, []( const StreamingSource& source )
-        { return source.validate(); } );
-        if ( bAllValid == false )
-            return false;
-        _listExternalSource.assign( listSource.begin(), listSource.end() );
-        _bExternalSources = SW_TRUE;
-        rebuildActiveSources();
-        return true;
-    }
-
-    bool SceneStreamingSubsystem::setLinkSources( span<const StreamingSource> listSource )
-    {
-        const bool bAllValid = VectorUtil::allOf( listSource, []( const StreamingSource& source )
-        { return source.validate(); } );
-        if ( bAllValid == false )
-            return false;
-        _listLinkSource.assign( listSource.begin(), listSource.end() );
-        rebuildActiveSources();
-        return true;
-    }
-
-    void SceneStreamingSubsystem::rebuildActiveSources()
-    {
-        const vector<StreamingSource>& listViewer = _bExternalSources ? _listExternalSource : _listCameraSource;
-        _listActiveSource.assign( listViewer.begin(), listViewer.end() );
-        _listActiveSource.insert( _listActiveSource.end(), _listLinkSource.begin(), _listLinkSource.end() );
-    }
-
-    uint32 SceneStreamingSubsystem::getLoadedCellCount() const
+    uint32 SceneStreamingSubsystem::Grid::getLoadedCellCount() const
     {
         return static_cast<uint32>( ContainerUtil::countIf( _listActive, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loaded; } ) );
     }
 
-    uint32 SceneStreamingSubsystem::getLoadingCellCount() const
+    uint32 SceneStreamingSubsystem::Grid::getLoadingCellCount() const
     {
         return static_cast<uint32>( ContainerUtil::countIf( _listActive, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loading; } ) );
     }
 
-    bool SceneStreamingSubsystem::isCellLoaded( const StreamingCellCoord& cell ) const
+    bool SceneStreamingSubsystem::Grid::isCellLoaded( const StreamingCellCoord& cell ) const
     {
         // 좌표의 조각 가운데 하나라도 올라 있으면 올라 있다.
         const auto indexIt = _mapCellIndex.find( makeCellKey( cell ) );
@@ -455,21 +581,12 @@ namespace sw
         { return getSlot( slotIndex )._state == CellState::Loaded; } );
     }
 
-    void SceneStreamingSubsystem::releaseObject( const Scene::Part& part, const uint64 objectID )
+    void SceneStreamingSubsystem::Grid::releaseObject( const uint32 slotIndex, const uint64 objectID )
     {
-        if ( part._anchorObjectID == _anchorObjectID )
-        {
-            (void)VectorUtil::removeValue( getSlot( part._index )._listObjectID, objectID );
-            return;
-        }
-        for ( const unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            if ( pWorld->_anchorObjectID == part._anchorObjectID )
-                pWorld->releaseObject( part, objectID );
-        }
+        (void)VectorUtil::removeValue( getSlot( slotIndex )._listObjectID, objectID );
     }
 
-    bool SceneStreamingSubsystem::isCellStreamingCompleted( const StreamingCellCoord& cell ) const
+    bool SceneStreamingSubsystem::Grid::isCellStreamingCompleted( const StreamingCellCoord& cell ) const
     {
         const auto indexIt = _pScene != nullptr ? _mapCellIndex.find( makeCellKey( cell ) ) : _mapCellIndex.end();
         if ( indexIt == _mapCellIndex.end() )
@@ -478,20 +595,15 @@ namespace sw
         { return isSlotUnfinished( getSlot( slotIndex ) ); } ) == false;
     }
 
-    bool SceneStreamingSubsystem::isSlotUnfinished( const CellSlot& slot ) const
+    bool SceneStreamingSubsystem::Grid::isSlotUnfinished( const CellSlot& slot ) const
     {
         // 문서(쿠킹본)의 조각만 기다린다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각(런타임 스폰 · 걸어 온 NPC)은 바닥이 아니다.
         const bool bPending = slot.isDone() == false;
         return slot._bFromDocument && bPending && isEverySlotLayerActive( slot );
     }
 
-    void SceneStreamingSubsystem::update( GameSeconds deltaTime )
+    void SceneStreamingSubsystem::Grid::update()
     {
-        for ( unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            pWorld->takeSourcesFrom( *this );
-            pWorld->update( deltaTime );
-        }
         if ( _pScene == nullptr )
             return;
         const bool bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
@@ -526,7 +638,7 @@ namespace sw
         };
         for ( const StreamingSource& source : getActiveSources() )
         {
-            const float32 cellsAcross = 2.0f * source._loadingRadius / _grid.getCellSize() + 1.0f;
+            const float32 cellsAcross = 2.0f * source._loadingRadius / _cellGrid.getCellSize() + 1.0f;
             if ( cellsAcross * cellsAcross > static_cast<float32>( _listCell.size() ) )
             {
                 for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _listCell.size() ); ++slotIndex )
@@ -536,7 +648,7 @@ namespace sw
                 }
                 continue;
             }
-            _grid.computeCellsInRadius( source._position, source._loadingRadius, _listScratchCell );
+            _cellGrid.computeCellsInRadius( source._position, source._loadingRadius, _listScratchCell );
             for ( const StreamingCellCoord& cell : _listScratchCell )
             {
                 const uint64 cellKey = makeCellKey( cell );
@@ -620,7 +732,7 @@ namespace sw
         updateHLODVisibility();
     }
 
-    void SceneStreamingSubsystem::instantiateQueuedCells()
+    void SceneStreamingSubsystem::Grid::instantiateQueuedCells()
     {
         // 셀을 가까운 순으로 시간 예산 안에서 씬 오브젝트 단위로 짓는다(언리얼 AddToWorld 시간 예산). 짓는 중인 셀을 먼저 잇고(반쯤 지은 셀이 쌓이지 않게) 그다음 내용이 온 셀을 시작한다.
         // 씬 오브젝트 하나는 예산과 상관없이 짓는다(씬 오브젝트 하나가 예산보다 커도 멈추지 않게). 결정적 실행이면 예산이 무제한이라 끝까지 짓는다.
@@ -645,7 +757,7 @@ namespace sw
         }
     }
 
-    void SceneStreamingSubsystem::updateHLODVisibility()
+    void SceneStreamingSubsystem::Grid::updateHLODVisibility()
     {
         // 올라 있지 않은 조각(내려감 · 읽는 중 · 짓는 중 · 실패)은 대리가 그린다 — 실패한 조각도 구멍보다 대리가 낫다.
         const auto refresh = [this]( const uint32 slotIndex ) -> bool
@@ -669,7 +781,7 @@ namespace sw
         }
     }
 
-    GameObject* SceneStreamingSubsystem::resolveHLODObject( CellSlot& slot )
+    GameObject* SceneStreamingSubsystem::Grid::resolveHLODObject( CellSlot& slot )
     {
         if ( slot._hlodFileID == 0 || _pScene == nullptr )
             return nullptr;
@@ -688,14 +800,14 @@ namespace sw
         return slot._hlodObjectID != 0 ? objects.findGameObjectByID( slot._hlodObjectID ) : nullptr;
     }
 
-    Priority SceneStreamingSubsystem::computePriorityAt( const float3& position ) const
+    Priority SceneStreamingSubsystem::Grid::computePriorityAt( const float3& position ) const
     {
         if ( _pScene == nullptr )
             return Priority::Normal; // 스트리밍하지 않는다 — 모두 같은 차례(화면 크기만 본다)
-        return computeBoundsPriority( _grid.computeCellBounds( _grid.computeCell( toAbsolute( position ) ) ) );
+        return computeBoundsPriority( _cellGrid.computeCellBounds( _cellGrid.computeCell( toAbsolute( position ) ) ) );
     }
 
-    void SceneStreamingSubsystem::collectLoadQueue( vector<LoadQueueEntry>& outListEntry ) const
+    void SceneStreamingSubsystem::Grid::collectLoadQueue( vector<LoadQueueEntry>& outListEntry ) const
     {
         outListEntry.clear();
         if ( _pScene == nullptr )
@@ -711,13 +823,13 @@ namespace sw
         }
     }
 
-    uint32 SceneStreamingSubsystem::getHLODCount() const
+    uint32 SceneStreamingSubsystem::Grid::getHLODCount() const
     {
         return static_cast<uint32>( ContainerUtil::countIf( _listCell, []( const unique_ptr<CellSlot>& pSlot )
         { return pSlot->_hlodFileID != 0; } ) );
     }
 
-    uint32 SceneStreamingSubsystem::getShownHLODCount() const
+    uint32 SceneStreamingSubsystem::Grid::getShownHLODCount() const
     {
         return static_cast<uint32>( ContainerUtil::countIf( _listCell, [this]( const unique_ptr<CellSlot>& pSlot )
         {
@@ -726,29 +838,19 @@ namespace sw
         } ) );
     }
 
-    void SceneStreamingSubsystem::collectBoundsChangedSince( const uint64 serial, vector<StreamingCellBounds>& outListBounds ) const
+    void SceneStreamingSubsystem::Grid::appendBoundsChangedSince( const uint64 serial, vector<StreamingCellBounds>& outListBounds ) const
     {
-        outListBounds.clear();
         for ( const unique_ptr<CellSlot>& pSlot : _listCell )
         {
-            if ( pSlot->_changeSerial > serial )
-                outListBounds.push_back( pSlot->_bounds );
-        }
-        // 하위 레벨 격자의 경계는 놓은 자리 기준이다 — 호스트의 절대 좌표로 옮겨 낸다.
-        for ( const unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            for ( const unique_ptr<CellSlot>& pSlot : pWorld->_listCell )
-            {
-                if ( pSlot->_changeSerial <= serial )
-                    continue;
-                const StreamingCellBounds& local = pSlot->_bounds;
-                const float3&              at    = pWorld->_placement;
-                outListBounds.push_back( StreamingCellBounds{ local._minX + at._x, local._minZ + at._z, local._maxX + at._x, local._maxZ + at._z } );
-            }
+            if ( pSlot->_changeSerial <= serial )
+                continue;
+            // 경계는 이 격자를 놓은 자리 기준이다 — 바탕 씬의 절대 좌표로 옮겨 낸다.
+            const StreamingCellBounds& local = pSlot->_bounds;
+            outListBounds.push_back( StreamingCellBounds{ local._minX + _placement._x, local._minZ + _placement._z, local._maxX + _placement._x, local._maxZ + _placement._z } );
         }
     }
 
-    void SceneStreamingSubsystem::collectLoadedCellKeysSince( const uint64 serial, vector<uint64>& outListCellKey ) const
+    void SceneStreamingSubsystem::Grid::collectLoadedCellKeysSince( const uint64 serial, vector<uint64>& outListCellKey ) const
     {
         outListCellKey.clear();
         for ( const unique_ptr<CellSlot>& pSlot : _listCell )
@@ -758,17 +860,17 @@ namespace sw
         }
     }
 
-    uint64 SceneStreamingSubsystem::makeCellKey( const StreamingCellCoord& cell )
+    uint64 SceneStreamingSubsystem::Grid::makeCellKey( const StreamingCellCoord& cell )
     {
         return MathUtil::packInt32Pair( cell._x, cell._z );
     }
 
-    span<const StreamingSource> SceneStreamingSubsystem::getActiveSources() const
+    span<const StreamingSource> SceneStreamingSubsystem::Grid::getActiveSources() const
     {
         return span<const StreamingSource>( _listActiveSource.data(), _listActiveSource.size() );
     }
 
-    float32 SceneStreamingSubsystem::computeNearestSourceDistanceSquared( const StreamingCellBounds& bounds ) const
+    float32 SceneStreamingSubsystem::Grid::computeNearestSourceDistanceSquared( const StreamingCellBounds& bounds ) const
     {
         float32 nearest = MathUtil::kMaxFloat;
         for ( const StreamingSource& source : getActiveSources() )
@@ -778,12 +880,12 @@ namespace sw
         return nearest;
     }
 
-    bool SceneStreamingSubsystem::isInSource( const StreamingCellBounds& bounds, const StreamingSource& source )
+    bool SceneStreamingSubsystem::Grid::isInSource( const StreamingCellBounds& bounds, const StreamingSource& source )
     {
         return StreamingCellGrid::isWithinRadius( bounds.computeDistanceSquared( source._position ), source._loadingRadius );
     }
 
-    Priority SceneStreamingSubsystem::computeBoundsPriority( const StreamingCellBounds& bounds ) const
+    Priority SceneStreamingSubsystem::Grid::computeBoundsPriority( const StreamingCellBounds& bounds ) const
     {
         Priority priority = Priority::Lowest;
         for ( const StreamingSource& source : getActiveSources() )
@@ -794,18 +896,18 @@ namespace sw
         return priority;
     }
 
-    bool SceneStreamingSubsystem::isWithinSources( const StreamingCellBounds& bounds, const float32 margin ) const
+    bool SceneStreamingSubsystem::Grid::isWithinSources( const StreamingCellBounds& bounds, const float32 margin ) const
     {
         return ContainerUtil::containsIf( getActiveSources(), [&bounds, margin]( const StreamingSource& source )
         { return StreamingCellGrid::isWithinRadius( bounds.computeDistanceSquared( source._position ), source._loadingRadius, margin ); } );
     }
 
-    bool SceneStreamingSubsystem::isEverySlotLayerActive( const CellSlot& slot ) const
+    bool SceneStreamingSubsystem::Grid::isEverySlotLayerActive( const CellSlot& slot ) const
     {
         return slot._listDataLayer.empty() || _pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().isEveryLayerActive( slot._listDataLayer );
     }
 
-    bool SceneStreamingSubsystem::isEveryEarlierSlotBuilt( const uint32 slotIndex ) const
+    bool SceneStreamingSubsystem::Grid::isEveryEarlierSlotBuilt( const uint32 slotIndex ) const
     {
         const auto indexIt = _mapCellIndex.find( makeCellKey( getSlot( slotIndex )._cell ) );
         if ( indexIt == _mapCellIndex.end() )
@@ -822,21 +924,21 @@ namespace sw
         return true;
     }
 
-    float3 SceneStreamingSubsystem::toAbsolute( const float3& local ) const
+    float3 SceneStreamingSubsystem::Grid::toAbsolute( const float3& local ) const
     {
         return _pManager->getWorldOrigin().toAbsolute( local ) - _placement;
     }
 
-    bool SceneStreamingSubsystem::tryComputeObjectCell( const GameObject& object, StreamingCellCoord& outCell ) const
+    bool SceneStreamingSubsystem::Grid::tryComputeObjectCell( const GameObject& object, StreamingCellCoord& outCell ) const
     {
         const SceneComponent* pRoot = object.getPrimarySceneComponent();
         if ( pRoot == nullptr )
             return false;
-        outCell = _grid.computeCell( toAbsolute( pRoot->getWorldPosition() ) );
+        outCell = _cellGrid.computeCell( toAbsolute( pRoot->getWorldPosition() ) );
         return true;
     }
 
-    void SceneStreamingSubsystem::regroupObjects( const vector<uint32>& listUnloading )
+    void SceneStreamingSubsystem::Grid::regroupObjects( const vector<uint32>& listUnloading )
     {
         /** @brief 소속을 바꿀 루트 하나입니다. */
         struct MoveCandidate
@@ -879,7 +981,7 @@ namespace sw
             const bool bReplicated = ( netObjects.findID( *pObject ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
             const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findGameObjectDataLayers( objectID ) != nullptr || bReplicated || pPart != nullptr;
             const bool bMayMove    = bStreamSpawns && bResident == false;
-            if ( bMayMove && isWithinSources( _grid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
+            if ( bMayMove && isWithinSources( _cellGrid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
                 listMove.push_back( MoveCandidate{ objectID, kNoSlot, cell } );
         } );
         for ( const MoveCandidate& candidate : listMove )
@@ -891,8 +993,8 @@ namespace sw
         }
     }
 
-    void SceneStreamingSubsystem::moveObjectGroup( const uint64 rootObjectID, const uint32 fromIndex, const StreamingCellCoord& cell, const vector<string>& listDataLayer,
-                                                   const bool bFromUnloading )
+    void SceneStreamingSubsystem::Grid::moveObjectGroup( const uint64 rootObjectID, const uint32 fromIndex, const StreamingCellCoord& cell, const vector<string>& listDataLayer,
+                                                         const bool bFromUnloading )
     {
         const GameObjectManager& objects = *_pScene->getObjectManager();
         // 루트와, 같은 조각에 든 자손 씬 오브젝트(씬 오브젝트에 붙은 씬 오브젝트) — 함께 떠야 부착의 파일 id 가 이어진다.
@@ -978,26 +1080,12 @@ namespace sw
         }
     }
 
-    uint64 SceneStreamingSubsystem::getFloorSerial() const
+    bool SceneStreamingSubsystem::Grid::isFloorMissing( const float3& position ) const
     {
-        uint64 serial = _pScene != nullptr ? _floorSerial + _pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().getActiveSerial() : _floorSerial;
-        for ( const unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
-        {
-            serial += pWorld->_floorSerial;
-        }
-        return serial;
-    }
-
-    bool SceneStreamingSubsystem::isFloorMissing( const float3& position ) const
-    {
-        const bool bWorldMissing = ContainerUtil::containsIf( _listWorld, [&position]( const unique_ptr<SceneStreamingSubsystem>& pWorld )
-        { return pWorld->isFloorMissing( position ); } );
-        if ( bWorldMissing )
-            return true;
         if ( _pScene == nullptr )
             return false;
         const float3             absolute = toAbsolute( position );
-        const StreamingCellCoord cell     = _grid.computeCell( absolute );
+        const StreamingCellCoord cell     = _cellGrid.computeCell( absolute );
         if ( isCellStreamingCompleted( cell ) == false )
             return true;
         // 다른 셀의 조각이어도 경계가 이 자리를 덮으면 그 몸(다리 · 큰 바닥)이 바닥일 수 있다.
@@ -1011,7 +1099,7 @@ namespace sw
         } );
     }
 
-    void SceneStreamingSubsystem::requestCellContent( CellSlot& slot )
+    void SceneStreamingSubsystem::Grid::requestCellContent( CellSlot& slot )
     {
         // 읽기는 IO 스레드가, 풀기는 완료를 받은 태스크 워커가 한다 — 게임 스레드는 결과의 상태만 본다(`collectCellContent`).
         // 결과 칸과 진단용 경로를 한 공유 칸에 둔다 — 경로 글을 캡처하면 델리게이트 인라인 버퍼를 넘는다. 슬롯은 결과 칸만 가리킨다(별칭 공유 포인터).
@@ -1041,7 +1129,7 @@ namespace sw
         setSlotState( slot, CellState::Loading );
     }
 
-    void SceneStreamingSubsystem::collectCellContent( CellSlot& slot )
+    void SceneStreamingSubsystem::Grid::collectCellContent( CellSlot& slot )
     {
         const AsyncLoadState state = slot._pRead->getState();
         if ( state == AsyncLoadState::Pending )
@@ -1050,7 +1138,7 @@ namespace sw
         {
             slot._listNode = std::move( slot._pRead->getValue() );
             if ( _memberAnchorFileID != 0 )
-                SceneSubLevelSubsystem::rebaseMembers( slot._listNode, _worldName, _memberAnchorFileID );
+                SceneSubLevelSubsystem::rebaseMembers( slot._listNode, _name, _memberAnchorFileID );
             setSlotState( slot, CellState::Ready );
         }
         else
@@ -1062,7 +1150,7 @@ namespace sw
         slot._readHandle = AsyncReadHandle{};
     }
 
-    bool SceneStreamingSubsystem::instantiateCell( const uint32 slotIndex, const FrameTimeBudget& budget, const bool bForceProgress )
+    bool SceneStreamingSubsystem::Grid::instantiateCell( const uint32 slotIndex, const FrameTimeBudget& budget, const bool bForceProgress )
     {
         CellSlot& slot = getSlot( slotIndex );
         if ( slot._state == CellState::Ready )
@@ -1109,7 +1197,7 @@ namespace sw
         return true;
     }
 
-    void SceneStreamingSubsystem::unloadCell( CellSlot& slot, const bool bKeepState )
+    void SceneStreamingSubsystem::Grid::unloadCell( CellSlot& slot, const bool bKeepState )
     {
         switch ( slot._state )
         {
@@ -1163,31 +1251,7 @@ namespace sw
         setSlotState( slot, CellState::Unloaded );
     }
 
-    void SceneStreamingSubsystem::SavedCell::serializeState( StateIO& io )
-    {
-        io.value( _cell._x );
-        io.value( _cell._z );
-        io.list( _listDataLayer );
-        io.flag( _bContentHeld );
-        io.flag( _bLoaded );
-        io.value( _awayTime );
-        SceneDocument::serializeSavedNodes( io, _listNode, kSaveSource );
-        SceneDocument::serializeSavedNodes( io, _listArrivedNode, kSaveSource );
-    }
-
-    void SceneStreamingSubsystem::SaveState::serializeState( StateIO& io )
-    {
-        serializeCells( io );
-        io.end();
-    }
-
-    void SceneStreamingSubsystem::SaveState::serializeCells( StateIO& io )
-    {
-        io.list( _listCell, kSceneStreamingSubsystemMinBytesPerCell, [&io]( SavedCell& cell )
-        { io.value( cell ); } );
-    }
-
-    bool SceneStreamingSubsystem::captureSaveState( SaveState& outState ) const
+    bool SceneStreamingSubsystem::Grid::captureSaveState( SaveState& outState ) const
     {
         // 문서 내용 그대로인 조각(쿠킹 내용만 들고 들어온 것도 없다)은 싣지 않는다 — 올라 있는 조각은 지금 떠서 싣는다(그동안 바뀌었을 수 있다).
         SaveState& state = outState;
@@ -1217,17 +1281,7 @@ namespace sw
         return true;
     }
 
-    bool SceneStreamingSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
-    {
-        if ( StateIO::readBytes( pData, size, outState ) )
-            return true;
-        if ( pData == nullptr )
-            return false;
-        SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsCorrupted", "Save game streaming cells could not be read - the save is not used" );
-        return false;
-    }
-
-    void SceneStreamingSubsystem::applySaveState( SaveState state )
+    void SceneStreamingSubsystem::Grid::applySaveState( SaveState state )
     {
         if ( _pScene == nullptr )
         {
@@ -1268,7 +1322,7 @@ namespace sw
         }
     }
 
-    void SceneStreamingSubsystem::instantiateRestoredCells()
+    void SceneStreamingSubsystem::Grid::instantiateRestoredCells()
     {
         vector<uint32> listSlot;
         listSlot.swap( _listRestoredSlot );
