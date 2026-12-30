@@ -114,7 +114,8 @@ namespace sw
             {
                 argument = normalize( argument );
             }
-            return TypeSpelling::joinTemplate( normalize( stem ), listArgument );
+            result = TypeSpelling::joinTemplate( normalize( stem ), listArgument );
+            return result;
         }
 
         // 3) 사전(ReflectBuiltins 등)에서 직접 일치 확인

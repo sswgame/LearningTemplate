@@ -290,7 +290,10 @@ namespace sw
             text.append( LocalizedTextInternal::makeNested( part ) );
         }
         if ( partCount <= 1 )
-            return pLast != nullptr ? *pLast : string{};
+        {
+            text = pLast != nullptr ? *pLast : string{};
+            return text;
+        }
         text.push_back( LocalizedTextInternal::kEnd );
         return text;
     }

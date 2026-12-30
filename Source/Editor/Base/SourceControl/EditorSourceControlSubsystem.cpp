@@ -143,7 +143,7 @@ namespace sw::editor
                 // 비교는 OS 대소문자 규칙으로, 돌려주는 경로는 원래 철자로 — git 은 리눅스에서 대소문자를 가린다.
                 string relative;
                 if ( PathUtil::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
-                    return {};
+                    relative.clear();
                 return relative;
             }
         };

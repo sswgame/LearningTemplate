@@ -88,10 +88,10 @@ namespace sw
 
     AbsolutePath UserDataPath::findDataFolder( string_view gameName )
     {
-        AbsolutePath overridden = UserDataPathInternal::makeUnderRootOverride( gameName );
-        if ( overridden.empty() == false )
-            return overridden;
-        return findPlatformDataFolder( gameName );
+        AbsolutePath folder = UserDataPathInternal::makeUnderRootOverride( gameName );
+        if ( folder.empty() )
+            folder = findPlatformDataFolder( gameName );
+        return folder;
     }
 
     AbsolutePath UserDataPath::findPlatformDataFolder( string_view gameName )
@@ -101,11 +101,10 @@ namespace sw
 
     AbsolutePath UserDataPath::getConfigFolder( string_view gameName )
     {
-        using Internal          = UserDataPathInternal;
-        AbsolutePath overridden = Internal::makeUnderRootOverride( gameName );
-        if ( overridden.empty() == false )
-            return overridden;
-        AbsolutePath folder = findPlatformConfigFolder( gameName );
+        using Internal      = UserDataPathInternal;
+        AbsolutePath folder = Internal::makeUnderRootOverride( gameName );
+        if ( folder.empty() )
+            folder = findPlatformConfigFolder( gameName );
         if ( folder.empty() )
             Internal::failUnknownUserFolder();
         return folder;

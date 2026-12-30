@@ -231,7 +231,10 @@ namespace sw
                         continue;
                     }
                     if ( ++index >= body.size() )
-                        return {};
+                    {
+                        result.clear();
+                        return result;
+                    }
                     const utf8 escaped = body[index];
                     switch ( escaped )
                     {
@@ -688,7 +691,7 @@ namespace sw
         clang_visitChildren( cursor, CursorReaderInternal::stringLiteralVisitor, &literal );
         string spelling = CursorReaderInternal::unescapeLiteralSpelling( literal );
         if ( StringUtil::startsWith( spelling, desc._pPrefix ) == false )
-            return {};
+            spelling.clear();
         return spelling;
     }
 

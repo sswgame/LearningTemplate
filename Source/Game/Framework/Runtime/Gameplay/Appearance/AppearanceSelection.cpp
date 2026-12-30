@@ -130,7 +130,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "AppearanceSelection.ValuesNotWritten", "Customization values of schema '%#' (version %#) cannot be written: %# - written as defaults", pSchema->_id.c_str(), values.getSchemaVersion().value_or( 0 ),
                                        result.error() );
-                    return CustomizationValueSet{};
+                    upgraded = CustomizationValueSet{};
                 }
                 return upgraded;
             }

@@ -122,7 +122,10 @@ namespace sw
                         continue;
                     }
                     if ( missing == MissingPartPolicy::Fail )
-                        return {};
+                    {
+                        current = AbsolutePath{};
+                        return current;
+                    }
                     bPresent = false;
                     current  = current.join( component );
                 }

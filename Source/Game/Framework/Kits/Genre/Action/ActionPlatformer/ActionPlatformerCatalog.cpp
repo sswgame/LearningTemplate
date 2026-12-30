@@ -31,7 +31,10 @@ namespace sw
             for ( const ActionRoomRowDef& row : listRow )
             {
                 if ( row._tiles.empty() || row._tiles.size() != listRow.front()._tiles.size() )
-                    return string{};
+                {
+                    seam.clear();
+                    return seam;
+                }
                 seam += bLast ? row._tiles.back() : row._tiles.front();
             }
             return seam;

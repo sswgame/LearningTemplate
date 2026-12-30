@@ -854,12 +854,13 @@ namespace sw
         {
             const shared_ptr<const PrefabAsset> pAsset = loadPrefab( path );
             if ( pAsset == nullptr )
-                return {};
+                break;
             if ( pAsset->getBasePath().empty() || PrefabOverrides::writesField( pAsset->getVariantOverrides(), componentKey, fieldName ) )
                 return path;
             path = pAsset->getBasePath();
         }
-        return {};
+        path.clear();
+        return path;
     }
 
     ReloadResult PrefabCache::reload( const AssetID& assetID )

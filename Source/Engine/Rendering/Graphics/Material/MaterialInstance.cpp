@@ -586,13 +586,17 @@ namespace sw
             { return entry.first == name; } );
             const MaterialStaticSwitch* const      pSwitch   = _pParentMaterial->getPermutations().findSwitch( name, false );
             const bool                             bParent   = pSwitch != nullptr && pSwitch->_bEnabled;
-            return ( pOverride != nullptr ? pOverride->second : bParent ) ? "on" : "off";
+            text                                             = ( pOverride != nullptr ? pOverride->second : bParent ) ? "on" : "off";
+            return text;
         }
         if ( type == MaterialChangeType::Texture )
         {
             const TextureOverride* const pTexture = VectorUtil::findBy<&TextureOverride::_name>( _listTextureOverride, name );
             if ( pTexture != nullptr && pTexture->_assetPath.empty() == false )
-                return pTexture->_assetPath;
+            {
+                text = pTexture->_assetPath;
+                return text;
+            }
         }
         (void)tryGetParameter( name, text ); // 없는 이름(다른 변형이 쓰는 칸)이면 빈 글이다
         return text;

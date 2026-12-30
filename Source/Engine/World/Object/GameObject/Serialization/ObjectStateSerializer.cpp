@@ -555,7 +555,7 @@ namespace sw
                     {
                         reference._objectID = _pParams->_bOmitExternalParent ? 0 : _pParams->getSavedObjectID( handle.objectID() );
                         if ( reference._objectID == 0 )
-                            return ComponentReference{};
+                            reference = ComponentReference{};
                     }
                     return reference;
                 }

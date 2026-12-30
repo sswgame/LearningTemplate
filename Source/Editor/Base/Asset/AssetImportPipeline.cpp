@@ -253,7 +253,7 @@ namespace sw::editor
             {
                 string contentID = AssetIdentityRules::findImportSourceContentID( sourceID );
                 if ( isPackedSourceFolder( folderName ) )
-                    return contentID.empty() ? string( sourceID ) : string{};
+                    contentID = contentID.empty() ? string( sourceID ) : string{};
                 return contentID;
             }
 

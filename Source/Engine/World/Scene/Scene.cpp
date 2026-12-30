@@ -74,10 +74,10 @@ namespace sw
             static string resolveDefaultMaterialPath( const EngineDefaultAssets* pDefaultAssets )
             {
                 // -gv_defaultMaterial 이 있으면 그것이 먼저다(선언은 이 파일 위쪽).
-                string overridePath = gv_defaultMaterial.getPath();
-                if ( overridePath.empty() == false )
-                    return overridePath;
-                return pDefaultAssets != nullptr ? pDefaultAssets->_defaultMaterial.get() : string{};
+                string materialPath = gv_defaultMaterial.getPath();
+                if ( materialPath.empty() && pDefaultAssets != nullptr )
+                    materialPath = pDefaultAssets->_defaultMaterial.get();
+                return materialPath;
             }
 
             /**

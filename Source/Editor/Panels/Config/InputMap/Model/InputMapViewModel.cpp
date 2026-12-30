@@ -309,7 +309,10 @@ namespace sw::editor
         {
             string sourceText;
             if ( _pInputMap->getDef().writeSourceText( sourceIndex, sourceText ) == false )
-                return {};
+            {
+                text.clear();
+                return text;
+            }
             text += _pInputMap->getDef().getSourceAssetPath( sourceIndex );
             text += '\n';
             StringUtil::appendNumber( text, static_cast<uint64>( sourceText.size() ) );
