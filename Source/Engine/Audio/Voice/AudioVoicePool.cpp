@@ -9,6 +9,11 @@
 
 namespace sw
 {
+    bool AudioVoiceSlot::isMusicVoice( SoundPlayingID playingID, int32 segment ) const
+    {
+        return _bInUse && _playingID == playingID && ( segment == AudioVoicePool::kAnyMusicSegment || _musicSegment == segment );
+    }
+
     void AudioVoicePool::reset( uint32 count, uint32 spareCount )
     {
         _listSlot.clear();
@@ -91,6 +96,28 @@ namespace sw
         slot._bWaitingForClip = false;
         slot._playingID       = SoundPlayingID{};
         slot._instanceIndex.reset();
+    }
+
+    void AudioVoicePool::fadeMusicVoices( SoundPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames )
+    {
+        for ( AudioVoiceSlot& slot : _listSlot )
+        {
+            if ( slot.isMusicVoice( playingID, segment ) == false )
+                continue;
+            if ( slot._bWaitingForClip )
+                free( slot );
+            else
+                slot._voice.setFade( 0.0f, fadeFrames, delayFrames, true );
+        }
+    }
+
+    void AudioVoicePool::freeMusicVoices( SoundPlayingID playingID, int32 segment )
+    {
+        for ( AudioVoiceSlot& slot : _listSlot )
+        {
+            if ( slot.isMusicVoice( playingID, segment ) )
+                free( slot );
+        }
     }
 
     void AudioVoicePool::selectRealVoices( float32 inaudible, uint32 maxRealCount )

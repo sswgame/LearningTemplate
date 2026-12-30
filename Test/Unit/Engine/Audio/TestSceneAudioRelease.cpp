@@ -36,15 +36,14 @@ namespace
     /** @brief 오디오 엔진의 칸을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
     struct AudioEngineTestAccess
     {
-        static constexpr const utf8* kEmitterMapField    = "_mapEmitter";
+        static constexpr const utf8* kEventStateField    = "_eventState";
         static constexpr const utf8* kListenerField      = "_arrListener";
         static constexpr const utf8* kSnapshotMixerField = "_snapshotMixer";
 
         static float3 getEmitterPosition( const AudioEngine& audioEngine, AudioEmitterID emitterID )
         {
-            const auto& mapEmitter = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
-            const auto  it         = mapEmitter.find( emitterID );
-            return it != mapEmitter.end() ? it->second._state._position : float3{};
+            const AudioEmitterState* const pEmitter = test::ReflectedFieldRead::readReference<AudioEventState>( audioEngine, kEventStateField ).findEmitter( emitterID );
+            return pEmitter != nullptr ? pEmitter->_position : float3{};
         }
         static float3 getListenerPosition( const AudioEngine& audioEngine, uint32 listenerIndex )
         {
@@ -52,9 +51,8 @@ namespace
         }
         static float32 getEmitterRate( const AudioEngine& audioEngine, AudioEmitterID emitterID )
         {
-            const auto& mapEmitter = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
-            const auto  it         = mapEmitter.find( emitterID );
-            return it != mapEmitter.end() ? it->second._state._playbackRate : 0.0f;
+            const AudioEmitterState* const pEmitter = test::ReflectedFieldRead::readReference<AudioEventState>( audioEngine, kEventStateField ).findEmitter( emitterID );
+            return pEmitter != nullptr ? pEmitter->_playbackRate : 0.0f;
         }
         static float32 getSnapshotIntensity( const AudioEngine& audioEngine, const hashed_string& snapshot )
         {

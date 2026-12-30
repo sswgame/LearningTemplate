@@ -1,7 +1,6 @@
 /**
  * @file AudioPublishedState.h
- * @brief `AudioEngine` 과 `AudioMusicPlayer` 가 값 멤버로 가지는 부품입니다. 적응형 음악의 재생 위치와, 오디오 스레드가 게임 스레드에 게시하는 사본을 따로 둡니다.
- * @details 둘 다 비가상이고 할당을 늘리지 않습니다. 오디오 상태를 바꾸는 순서는 `AudioEngine` 이 정합니다.
+ * @brief 오디오 스레드가 블록마다 게시하고 게임 스레드가 읽는 사본(상태 · 버스 · 인스턴스 · 음악 위치 · 자막 신호)입니다. `AudioEngine` 이 값 멤버로 가집니다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -12,10 +11,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/Asset/AudioMusicDef.h"
 #include "Engine/Audio/AudioMath.h"
 
 namespace sw
@@ -90,20 +87,6 @@ namespace sw
         uint64        _bar{ 0 };      ///< 구간 시작에서 센 마디 수다.
         float32       _tempo{ 0.0f }; ///< 현재 템포(BPM)다.
         bool          _bPlaying{ SW_FALSE };
-    };
-
-    /** @brief 오디오 스레드가 가진 적응형 음악의 재생 위치입니다. 구간 전환 예약을 함께 담습니다. */
-    struct SW_API AudioMusicPlayback
-    {
-        shared_ptr<const AudioMusicDef> _pDesc{};           ///< 지금 음악이다.
-        SoundPlayingID                  _playingID{ 0 };    ///< 음악의 재생 id 다.
-        uint64                          _segmentStart{ 0 }; ///< 현재 구간의 0 박이 있는 음악 시계의 프레임이다.
-        uint64                          _pendingFrame{ 0 }; ///< 예약된 전환의 음악 시계 프레임이다.
-        optional<int32>                 _segment;           ///< 지금 구간이다(없으면 비어 있다).
-        optional<int32>                 _pendingSegment;    ///< 예약된 다음 구간이다(없으면 비어 있다).
-
-        /** @brief 음악 시계 @p musicClock 의 음악 위치를 만듭니다. 음악이 없으면 재생하지 않는 상태입니다. */
-        AudioMusicStatus makeStatus( uint64 musicClock ) const;
     };
 
     /** @brief 오디오 스레드가 블록마다 게시하고 게임 스레드가 읽는 사본입니다. 자기 잠금으로 지킵니다. */

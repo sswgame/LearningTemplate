@@ -14145,6 +14145,13 @@
     "LowLevelReporterSlot": "LowLevelReporterTarget — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "FileWritePolicySlots": "FileWritePolicyTargets — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "ElementStatusType": "ElementStatusMode — 값이 스텝마다 바뀌는 방식(어떻게 하는가)이라 Mode 다(NamingCpp 끝말, 사용자 2026-12-30)",
+    "AudioMusicPlayback": "AudioMusicPlayer — 음악의 재생 위치 · 예약은 플레이어의 칸이다(2026-12-30)",
+    "AudioMusicVoiceRequest": "AudioMusicPlayer::VoiceRequest — 음악 보이스 요청은 플레이어의 중첩 형식이다(2026-12-30)",
+    "getMusicClock": "AudioMusicPlayer::getClock — 음악 시계는 플레이어가 든다(2026-12-30)",
+    "stepMusicLayerGains": "AudioMusicPlayer::updateLayerGains — 레이어 게인은 플레이어가 옮긴다(2026-12-30)",
+    "kAnySegment": "AudioVoicePool::kAnyMusicSegment — 음악 보이스 고르기는 풀이 한다(2026-12-30)",
+    "_musicFrameCount": "AudioMusicPlayer::_clock — 음악 시계는 플레이어가 든다(2026-12-30)",
+    "_mapEventState": "AudioEventState::_mapEvent — 이벤트별 기록은 이벤트 상태 단위가 든다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
