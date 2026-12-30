@@ -2,7 +2,7 @@
 # 캐시가 비어도 굽기가 소스에서 다시 만들고(`App --cook-shaders`, 종료 코드 = `ShaderCookSummary::isClean`), 만든 바이너리가 소스와 맞는지
 # 판정(`App --verify-shaders`)이 통과해야 한다. 지운 두 폴더가 다시 채워졌는지도 본다(캐시를 지운 채 다른 곳에 쓰면 다음 실행이 매번 다시 굽는다).
 # 형식마다 굽는다(FORMATS — DXIL · DXBC · SPIR-V(Vulkan · GL) · WGSL). 형식마다 컴파일러 · 후처리가 다르다(FXC, DXC, GL 패치, Tint). 개발 빌드는 실행 중 컴파일로 지나가고
-# 배포 · 웹만 쿠킹본을 쓰므로, 한 형식만 구우면 나머지 형식의 쿠킹 오류(Tint 변환 실패 · 경고 목록 밖 경고)를 배포에서야 본다. 웹은 자동 체인이 없어 이 굽기가 WGSL 의 유일한 문이다.
+# 배포 · 웹만 쿠킹본을 쓰므로, 한 형식만 구우면 나머지 형식의 쿠킹 오류(Tint 변환 실패 · 경고 목록 밖 경고)를 배포에서야 본다. 웹은 자동 체인이 없어 WGSL 은 이 굽기와 묶음 검증의 WGSL 표본 쿠킹(`preflight_stages.py` 의 `WgslSampleCookJob`)이 본다.
 # 요청은 표본만 굽는다(`-cook-shaders-sample` — 규칙 `Config/Dev/DevConfig.json:_shaderCookSample`): 소스 · 진입점 · 스테이지 · 퍼뮤테이션 define 의 값마다 한 번이라 굽기 경로의 갈래
 # (그래픽 · 컴퓨트 · 지오메트리 · 테셀레이션, 퍼뮤테이션 유무, 도메인 · 머티리얼 그래프 생성물)를 모두 지난다. Tint 변환이 까다로운 컴퓨트(vfx_simulate · mesh_morph · scene_voxelize)도 소스 축에 든다.
 # 네 형식 모든 요청을 빈 캐시에서 굽기는 Debug 에서 한 시간을 넘었다(2026-11-09). 모든 요청의 컴파일은 배포 쿠킹(CookAssets — 팩마다 굽고 판정한다, shipping-check)이 본다.
