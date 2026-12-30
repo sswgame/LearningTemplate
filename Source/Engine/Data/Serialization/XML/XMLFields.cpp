@@ -169,9 +169,29 @@ namespace sw
                     bSequence ? ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) : ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
                 if ( pType == nullptr )
                     return false;
-                // 이름을 데이터가 정하는 목록 하나만 든 구조체(능력치 `StatBlock`)도 값 하나가 아니라 속성의 묶음이다.
+                // 이름을 데이터가 정하는 목록 하나만 든 구조체(능력치 `StatBlock`)는 속성의 묶음이고, 되풀이하는 목록 하나만 든 구조체는 원소의 묶음이다.
                 const PropertyListView listProperty = pType->getProperties();
-                return listProperty.size() > 1 || ( listProperty.size() == 1 && listProperty[0]._metadata->hasFlag( PropertyMetadataFlag::ExtraAttributes ) );
+                return listProperty.size() > 1 || ( listProperty.size() == 1 && listProperty[0]._metadata->hasFlag( PropertyMetadataFlag::ExtraAttributes | PropertyMetadataFlag::RepeatedElement ) );
+            }
+
+            /**
+             * @brief 이름 없는 되풀이 목록(`PROPERTY( XMLForm = Repeated )`) 하나만 든 구조체의 값 칸(아이템 묶음 `ItemStackList`)이면 그 구조체 형식입니다. 아니면 nullptr 입니다.
+             * @details 줄 이름을 목록이 적지 않았으니 구조체를 든 칸의 이름이 줄 이름이다 — 감싼 원소 없이 부모 바로 아래 되풀이한다(`<In …/><In …/>`). 목록이 `Name` 을 적었으면 감싼 원소 안의 줄이다(`<Parry><Window/></Parry>`).
+             */
+            [[nodiscard]] static const TypeInfo* findRowListStruct( const PropertyInfo& prop, const SerializeContext& context )
+            {
+                const TypeInfo* const pType = findSingleFieldStruct( prop, context );
+                if ( pType == nullptr )
+                    return nullptr;
+                const PropertyInfo& list = pType->getProperties()[0];
+                return list._metadata->hasFlag( PropertyMetadataFlag::RepeatedElement ) && list._bExactName == SW_FALSE ? pType : nullptr;
+            }
+
+            /** @brief 범위를 줄마다 이미 본 자식 원소 칸이면 true 입니다. 길이 상한(`MaxCount`)이 있는 목록과 글 · 수 줄은 칸에서 본다. */
+            static bool isRangeCheckedByRows( const PropertyInfo& prop, const SerializeContext& context )
+            {
+                return prop._metadata->_maxCount == 0 &&
+                       ( prop._bIsContainer == SW_FALSE || ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) != nullptr );
             }
 
             /** @brief 자식 원소로 적는 칸이 하나라도 있는 형식이면 true 입니다. */
@@ -247,6 +267,8 @@ namespace sw
                     PropertyConstraints::collectPropertyRangeErrors( *pTextField, ObjectAddress{ pStruct }, string(), listRangeError );
                     bRead = reportRangeErrors( listRangeError, typeInfo, node.getName(), context ) && bRead;
                     bRead = reportReadCheck( typeInfo, pStruct, node.getName(), serializeContext, context ) && bRead;
+                    if ( bRead )
+                        SerializePostReadEntry::apply( typeInfo._fullyQualifiedName.view(), pStruct );
                 }
                 else
                 {
@@ -260,8 +282,6 @@ namespace sw
                         bRead = XMLFields::hasOnlyFieldChildren( node, typeInfo, context ) && bRead;
                     bRead = bRead && bTextUnread == false;
                 }
-                if ( bRead )
-                    SerializePostReadEntry::apply( typeInfo._fullyQualifiedName.view(), pStruct );
                 return bRead;
             }
 
@@ -312,6 +332,23 @@ namespace sw
                 return bOk;
             }
 
+            /** @brief 목록 하나만 든 구조체 칸 @p prop(형식 @p listStruct, `findRowListStruct`)을 @p parent 아래 @p pRowName 원소들에서 읽습니다. 구조체의 읽기 끝(범위 · 읽기 검사 · 읽은 뒤 처리)은 원소 하나를 읽을 때와 같다. */
+            [[nodiscard]] static bool readRowListStruct( const XMLNode& parent, const utf8* pRowName, const PropertyInfo& prop, const TypeInfo& listStruct, void* pInstance, const SerializeContext& serializeContext,
+                                                         ValidationContext& context )
+            {
+                const PropertyInfo& list    = listStruct.getProperties()[0];
+                void* const         pStruct = prop.getRawPointer( pInstance );
+                bool                bRead   = readElementRows( parent, pRowName, list, *list.findFlatSequence(), pStruct, serializeContext, context );
+                vector<string>      listRangeError;
+                if ( isRangeCheckedByRows( list, serializeContext ) == false )
+                    PropertyConstraints::collectPropertyRangeErrors( list, ObjectAddress{ pStruct }, string(), listRangeError );
+                bRead = reportRangeErrors( listRangeError, listStruct, pRowName, context ) && bRead;
+                bRead = reportReadCheck( listStruct, pStruct, pRowName, serializeContext, context ) && bRead;
+                if ( bRead )
+                    SerializePostReadEntry::apply( listStruct._fullyQualifiedName.view(), pStruct );
+                return bRead;
+            }
+
             /**
              * @brief 자식 원소 칸 하나를 원소 @p node 에서 읽습니다. @p outbWritten 은 그 칸을 적었는지입니다.
              * @details 빈 단일 원소(`<source/>`)는 안 적은 것이다 — 부모와의 차이 파일이 물려받은 원소를 그렇게 비운다(`DataInheritance`). 감싼 목록은 비어 있어도 적은 것이다(빈 목록).
@@ -327,6 +364,8 @@ namespace sw
                     return true;
                 if ( pSequence != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::RepeatedElement ) )
                     return readElementRows( node, name.c_str(), prop, *pSequence, pInstance, serializeContext, context );
+                if ( const TypeInfo* const pListStruct = findRowListStruct( prop, serializeContext ) )
+                    return readRowListStruct( node, name.c_str(), prop, *pListStruct, pInstance, serializeContext, context );
                 if ( child.findNextSibling( name.c_str() ).isValid() )
                 {
                     context.addError( "Xml.RepeatedElement", "<%#> has <%#> more than once", node.getName(), name );
@@ -418,6 +457,12 @@ namespace sw
                 if ( prop._metadata->hasFlag( PropertyMetadataFlag::RepeatedElement ) )
                 {
                     writeElementRows( node, name.c_str(), prop, *pSequence, pInstance, pDefaults != nullptr, context );
+                    return;
+                }
+                if ( const TypeInfo* const pListStruct = findRowListStruct( prop, context ) )
+                {
+                    const PropertyInfo& list = pListStruct->getProperties()[0];
+                    writeElementRows( node, name.c_str(), list, *list.findFlatSequence(), pStruct, pDefaults != nullptr, context );
                     return;
                 }
                 if ( pSequence != nullptr && pSequence->isOptional() == false )
@@ -831,17 +876,18 @@ namespace sw
         for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
         {
             // 자식 원소 칸의 구조체는 그 원소를 읽을 때 이미 보았다. 그 목록의 길이(`MaxCount`)만 여기서 본다.
-            const PropertyInfo& prop          = listProperty[propIndex];
-            const bool          bElementField = listElementField[propIndex] != 0;
-            const bool          bReadByRow    = bElementField && prop._metadata->_maxCount == 0 &&
-                                                ( prop._bIsContainer == SW_FALSE || ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), serializeContext ) != nullptr );
+            const PropertyInfo& prop       = listProperty[propIndex];
+            const bool          bReadByRow = listElementField[propIndex] != 0 && Internal::isRangeCheckedByRows( prop, serializeContext );
             if ( listWritten[propIndex] != 0 && bReadByRow == false )
-                PropertyConstraints::collectPropertyRangeErrors( listProperty[propIndex], ObjectAddress{ pInstance }, string(), listRangeError );
+                PropertyConstraints::collectPropertyRangeErrors( prop, ObjectAddress{ pInstance }, string(), listRangeError );
         }
         bOk = Internal::reportRangeErrors( listRangeError, typeInfo, pElement, context ) && bOk;
 
         // 5) 읽기 검사(`REFLECT( ReadValidate )`)는 세 직렬화기의 읽기 끝처럼 여기서도 돈다. 행동 트리 동작 칸(`task="flag.set" flag="…"`)의 이름 대조가 이 길이다.
         bOk = Internal::reportReadCheck( typeInfo, pInstance, pElement, serializeContext, context ) && bOk;
+        // 6) 읽은 뒤 처리(`SW_SERIALIZE_POST_READ`)도 세 직렬화기의 읽기 끝처럼 여기서 돈다 — 카탈로그가 바로 읽는 정의와 다른 정의의 칸으로 든 것이 같은 값을 얻는다.
+        if ( bOk )
+            SerializePostReadEntry::apply( typeInfo._fullyQualifiedName.view(), pInstance );
         if ( pOutWritten != nullptr )
             pOutWritten->_listWritten = std::move( listWritten );
         return bOk;

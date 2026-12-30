@@ -1214,11 +1214,15 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRoundTrip )
         SW_EXPECT_NEAR( 0.25f, read._listFrame[0]._listWeight[1], 1e-6f );
         SW_REQUIRE_EQUAL( size_t( 2 ), read._listClip.size() );
         SW_EXPECT_TRUE( read._listClip[1]._name == sw::hashed_string( "run" ) );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._inputs._listRow.size() ); // 감싼 원소 없이 칸 이름이 되풀이한다
+        SW_EXPECT_TRUE( read._inputs._listRow[1]._name == sw::hashed_string( "salt" ) );
+        SW_REQUIRE_EQUAL( size_t( 1 ), read._plan._listStep.size() );
     };
     sw::XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Row limit="3"><source name="hips"/><target/>
         <nodes><node name="a" count="2"/><node name="b"><tags><item>red</item><item>blue</item></tags></node></nodes>
-        <frames><Frame>0.5,0.25</Frame></frames><clip name="walk"/><clip name="run"/></Row>)" ) );
+        <frames><Frame>0.5,0.25</Frame></frames><clip name="walk"/><clip name="run"/>
+        <in name="egg"/><in name="salt" count="2"/><plan><step name="mix"/></plan></Row>)" ) );
     sw::ValidationContext context( "Row" );
     const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context );
     SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
@@ -1253,6 +1257,8 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
         {                                       R"(<Row nodes="a"></Row>)",         "XMLFields.UnknownField" },
         {           R"(<Row><source name="a" count="-1"/></Row>)",      "XMLFields.ValueOutOfRange" },
         {                                 R"(<Row><level>11</level></Row>)",      "XMLFields.ValueOutOfRange" }, // 글로 적은 값도 범위를 본다
+        {                                R"(<Row><in count="2"/></Row>)", "XMLFields.RequiredFieldMissing" },
+        {               R"(<Row><in name="a"><step name="b"/></in></Row>)",               "Xml.UnknownElement" },
         {                       R"(<Row><source name="a">extra</source></Row>)",      "XMLFields.ValueUnreadable" }, // 읽는 칸이 없는 글
     };
     for ( const BadCase& bad : kArrBad )

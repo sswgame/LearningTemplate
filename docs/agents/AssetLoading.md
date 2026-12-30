@@ -53,6 +53,7 @@
   | --- | --- |
   | 속성 하나에 적는 목록 | `vector` · 고정 배열. 값 하나로 적을 수 있는 원소(글 · 수 · 이름 · 열거 · 칸 하나인 구조체)만이다. 구분자는 `XMLReadUtil::kListSeparators` 하나, 벡터 원소는 성분 수만큼의 낱말이고 `;` 가 원소의 끝이다(`0 0; 1 0`) |
   | 칸이 둘 이상인 구조체 · 그 목록 · 능력치(`StatBlock`) | 표시 없이 자식 원소다. 목록은 감싼 원소 안의 줄(줄 이름은 `ItemElement`)이고, 부모 바로 아래에 되풀이하면 `XMLForm = Repeated` 를 단다. 글 · 수 목록을 원소로 적을 때만 `ChildElement`. 비면 안 되는 목록은 `NonEmpty` |
+  | 여러 정의가 함께 쓰는 줄 묶음(`ItemStackList`) | 묶음 구조체의 칸은 이름 없는 `XMLForm = Repeated` 목록 하나다. 정의는 칸 이름으로 줄 이름을 정한다(`PROPERTY( Name = "In" ) ItemStackList _inputs` → `<In …/><In …/>`). 정렬 · 합치기 · 파생 값은 그 형식의 `SW_SERIALIZE_POST_READ` 가 한다 |
   | 읽은 뒤 다른 형식으로 바꾸거나 정의끼리 대조할 줄(원장 자산 · 컴파일할 조건식 · 확률 줄) | 줄 구조체 목록을 `Repeated` 칸으로 읽고, 카탈로그가 읽은 목록을 돌며 바꾸고 검사한다. 원소를 노드에서 다시 찾지 않는다 |
   | 칸이 아니라 카탈로그 함수가 읽는 원소의 이름 | 카탈로그의 공개 상수(`QuestCatalog::kStageElement`) 하나를 로더와 편집 모델이 함께 쓴다. 칸이면 편집 모델은 `getFieldAttributeName( &TDef::_field )` 로 얻는다 |
   | 원소의 본문 글 | `XMLForm = Text`(글 하나나 수 목록) |

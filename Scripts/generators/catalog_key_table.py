@@ -455,7 +455,17 @@ class ReadTracer:
                 if item.item_type not in self._schema.types or item.item_type in (type_name, *outer):
                     continue
                 name = item.name if item.explicit else make_serialized_name(item.member)
+                if not item.is_container and (row := self._find_row_type(item.item_type)) is not None:
+                    self._record_type(row, root, (*parts, name), (*outer, type_name, item.item_type))
+                    continue
                 self._record_type(item.item_type, root, (*parts, name, item.item_element) if item.is_container and item.item_element else (*parts, name), (*outer, type_name))
+
+    def _find_row_type(self, type_name: str) -> str | None:
+        """@p type_name 이 이름 없는 되풀이 목록 하나뿐이면 그 줄 형식 — 감싼 원소 없이 바깥 칸 이름의 원소로 되풀이해 읽는다(`XMLFields.cpp` 의 `findRowListStruct`)."""
+        list_field = [item for reflected in self._schema.chain(type_name) for item in reflected.fields]
+        if len(list_field) == 1 and list_field[0].is_container and not list_field[0].item_element and not list_field[0].explicit:
+            return list_field[0].item_type
+        return None
 
     # ── 형식 · 글 ──
 
