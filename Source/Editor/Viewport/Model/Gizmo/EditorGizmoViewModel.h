@@ -126,6 +126,8 @@ namespace sw::editor
         void apply( EditorSelectionSubsystem& selection, const vector<EditorGizmoCommand>& listCommand );
 
     private:
+        /** @brief 명령의 대상마다 시작 전 스냅샷을 `_pTarget` 의 범위에서 찍습니다. 앞 드래그는 닫는다. */
+        void captureTargets( const EditorGizmoCommand& command );
         void openStackInteraction();
         void applyWorlds( const EditorGizmoCommand& command ) const;
         /**

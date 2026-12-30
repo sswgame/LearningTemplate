@@ -148,19 +148,7 @@ namespace sw::editor
             static uint32 decodeNode( uint32 pinID ) { return pinID / 2; }
             static bool   isOutputPin( uint32 pinID ) { return pinID % 2 == 1; }
 
-            static ImVec4 getTypeColor( BehaviorNodeType type )
-            {
-                switch ( BehaviorTree::getCategory( type ) )
-                {
-                    case BehaviorNodeCategory::Leaf:
-                        return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) );
-                    case BehaviorNodeCategory::Decorator:
-                        return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) );
-                    case BehaviorNodeCategory::Composite:
-                        break;
-                }
-                return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) );
-            }
+            static ImVec4 getTypeColor( BehaviorNodeType type ) { return EditorColorUtil::toImVec4( EditorThemeUtil::findEnumColor( BehaviorTree::getCategory( type ) ) ); }
 
             /** @brief 캔버스 노드의 한 줄 요약을 그립니다. 칸은 종류의 스키마 값에 있고, 요약할 칸이 없는 종류는 그리지 않는다. */
             static void drawSummary( const BehaviorTreeEditModel::Node& node )
@@ -454,7 +442,7 @@ namespace sw::editor
         Internal::drawSummary( node );
         if ( bActive )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "running" );
-        if ( BehaviorTree::getCategory( node._type ) != BehaviorNodeCategory::Leaf )
+        if ( BehaviorTree::canHaveChild( node._type ) )
         {
             _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinType::Output );
             ImGui::TextUnformatted( "children" );
@@ -471,7 +459,7 @@ namespace sw::editor
         if ( pNode == nullptr )
             return false;
         const bool bOutput = BehaviorTreePanelInternal::isOutputPin( pinID );
-        if ( bOutput && BehaviorTree::getCategory( pNode->_type ) == BehaviorNodeCategory::Leaf )
+        if ( bOutput && BehaviorTree::canHaveChild( pNode->_type ) == false )
             return false;
         outInfo._type   = 0;
         outInfo._bInput = bOutput == false;

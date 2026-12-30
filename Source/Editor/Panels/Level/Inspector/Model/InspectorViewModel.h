@@ -56,14 +56,22 @@ namespace sw::editor
      */
     struct InspectorCardPolicy
     {
-        EditorPropertyGridScope _scope;          ///< 카드 오브젝트가 사는 씬. None 이면 카드를 그리지 않는 내용이다
+        EditorPropertyGridScope _scope;          ///< 카드 오브젝트가 사는 씬
         uint8                   _bMultiEdit : 1; ///< 편집을 다중 선택 전부에 입히고 오브젝트마다 다른 값을 혼합으로 보인다
 
-        InspectorCardPolicy();
-        /** @brief 내용 @p content 의 카드 정책입니다. */
-        [[nodiscard]] static InspectorCardPolicy forContent( InspectorContent content );
+        /** @brief 씬 @p scope 의 오브젝트 하나를 보는 카드입니다(단일 · 미리보기). */
+        [[nodiscard]] static InspectorCardPolicy makeSingle( EditorPropertyGridScope scope ) { return InspectorCardPolicy{ scope, false }; }
+        /** @brief 메인 씬의 다중 선택이 함께 가진 컴포넌트의 카드입니다. */
+        [[nodiscard]] static InspectorCardPolicy makeMulti() { return InspectorCardPolicy{ EditorPropertyGridScope::MainScene, true }; }
         /** @brief 카드가 오브젝트 하나의 컴포넌트다(단일 · 미리보기). */
-        [[nodiscard]] bool isSingleObject() const { return _scope != EditorPropertyGridScope::None && _bMultiEdit == SW_FALSE; }
+        [[nodiscard]] bool isSingleObject() const { return _bMultiEdit == SW_FALSE; }
+
+    private:
+        InspectorCardPolicy( EditorPropertyGridScope scope, bool bMultiEdit )
+            : _scope{ scope }
+            , _bMultiEdit{ bMultiEdit ? SW_TRUE : SW_FALSE }
+        {
+        }
     };
 
     /** @brief 컴포넌트 카드 한 장입니다(값만). */

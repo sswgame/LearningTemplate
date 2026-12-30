@@ -110,7 +110,7 @@ namespace sw
         for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
         {
             PrefabAsset nodeState;
-            const bool  bNodeBuilt = node.isResolved() && nodeState.setNameAndState( node._name, node._resolvedStateXML, SerializeFormat::XML ) && PrefabCookerInternal::instantiateState( scratch, nodeState );
+            const bool  bNodeBuilt = node.isResolved() && nodeState.setNameAndState( node._name, node._resolvedStateXML ) && PrefabCookerInternal::instantiateState( scratch, nodeState );
             if ( bNodeBuilt == false )
                 return false;
         }

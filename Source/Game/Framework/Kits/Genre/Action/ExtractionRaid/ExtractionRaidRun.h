@@ -42,7 +42,8 @@ namespace sw
     {
         Base = 0, ///< 기지 안. 보관함이 열려 있다
         Raid,     ///< 출격 중. 보관함이 잠겨 있다
-        Settled   ///< 정산이 끝났다
+        Settled,  ///< 정산이 끝났다
+        Count,
     };
 
     /** @brief 출격이 끝난 까닭입니다. */

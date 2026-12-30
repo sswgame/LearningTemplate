@@ -36,47 +36,6 @@ namespace sw
     {
         struct ComponentInternal
         {
-            using FoldNumberFunction = void ( * )( Hasher& inoutBuilder, const void* pValue );
-
-            /** @brief num 값 하나를 접습니다. 실수의 -0 · NaN 은 `Hasher::addValue` 가 맞추고, 정수는 바이트 그대로다. */
-            template <typename T>
-            static void hashCombineNumber( Hasher& inoutBuilder, const void* pValue )
-            {
-                inoutBuilder.add( *static_cast<const T*>( pValue ) );
-            }
-
-            /** @brief State 역할인 num 줄이면 그 타입의 접기, 아니면 nullptr 입니다. */
-            template <typename T, bool bNumber>
-            static constexpr FoldNumberFunction pickFoldNumber()
-            {
-                if constexpr ( bNumber )
-                    return &hashCombineNumber<T>;
-                else
-                    return nullptr;
-            }
-
-            static FoldNumberFunction findFoldNumber( const ReflectBuiltinIndex builtinIndex )
-            {
-                static constexpr FoldNumberFunction kArrFoldNumber[] = {
-#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... ) pickFoldNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).isStateNumber()>(),
-#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
-#undef SW_REFLECT_BUILTIN_TYPE
-                };
-                return builtinIndex < ReflectBuiltinIndex::kCount ? kArrFoldNumber[static_cast<size_t>( builtinIndex )] : nullptr;
-            }
-
-            /** @brief f32 · i32 · angle 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
-            static void hashCombineComponents( Hasher& inoutBuilder, const ReflectBuiltinStateForm stateForm, const uint8 count, const void* pValue )
-            {
-                for ( uint8 index = 0; index < count; ++index )
-                {
-                    if ( stateForm == ReflectBuiltinStateForm::Int32s )
-                        inoutBuilder.add( static_cast<const int32*>( pValue )[index] );
-                    else
-                        inoutBuilder.add( static_cast<const float32*>( pValue )[index] );
-                }
-            }
-
             /**
              * @brief 오브젝트 핸들 하나를 가리키는 오브젝트의 이름으로 접습니다. 비었으면 0, 매니저에서 찾지 못하면(지워진 대상) 2 를 접습니다.
              * @details objectID 는 엔진 범위 발급기가 단조로 낸다. 키 복원은 같은 프로세스에서 오브젝트 id 를 지키지만 그 뒤에 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받아,
@@ -112,29 +71,13 @@ namespace sw
                     const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                     if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                         return false;
-                    const ReflectBuiltinStateForm stateForm = traits.getStateForm(); // 모양마다의 길은 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)이 정한다
-                    switch ( stateForm )
+                    // 성분은 `Hasher::add` 가 형식대로 접는다 — 실수의 -0 · NaN 을 맞추고, 정수는 바이트 그대로다.
+                    const auto hashComponent = [&inoutBuilder]( const auto& component )
                     {
-                        case ReflectBuiltinStateForm::Number:
-                        {
-                            findFoldNumber( builtinIndex )( inoutBuilder, pValue );
-                            return true;
-                        }
-                        case ReflectBuiltinStateForm::Float32s:
-                        case ReflectBuiltinStateForm::Int32s:
-                        {
-                            hashCombineComponents( inoutBuilder, stateForm, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
-                            return true;
-                        }
-                        case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다(`ReflectBuiltinTraitTable::isStateCarried`)
-                        {
-                            return false;
-                        }
-                        case ReflectBuiltinStateForm::Hand:
-                        {
-                            break;
-                        }
-                    }
+                        inoutBuilder.add( component );
+                    };
+                    if ( ReflectBuiltinInfo::visitStateComponents( builtinIndex, pValue, hashComponent ) )
+                        return true;
                     switch ( builtinIndex ) // 손 처리기 — 목록은 `ReflectBuiltinTraitTable::hasStateHandHandler` 하나다
                     {
                         case ReflectBuiltinIndex::kbool:

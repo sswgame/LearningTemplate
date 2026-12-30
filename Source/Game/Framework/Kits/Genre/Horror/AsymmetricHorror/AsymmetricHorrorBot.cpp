@@ -219,7 +219,7 @@ namespace sw
         {
             // 자극의 id 는 생존자 번호 + 1 이다(`collectKillerStimuli`).
             const AsymmetricHorrorSurvivor* const pSurvivor  = inoutMatch.findSurvivor( static_cast<int32>( target._id ) - 1 );
-            const bool                            bCanAttack = pSurvivor != nullptr && ( pSurvivor->_state == SurvivorState::Healthy || pSurvivor->_state == SurvivorState::Injured );
+            const bool                            bCanAttack = pSurvivor != nullptr && pSurvivor->isOnFeet();
             const float32                         distance   = float3::getHorizontalDistance( killer._position, target._lastKnownPosition );
             if ( bCanAttack == false || distance >= best )
                 continue;

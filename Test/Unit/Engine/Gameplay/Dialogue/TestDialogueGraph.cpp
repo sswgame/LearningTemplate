@@ -61,6 +61,15 @@ namespace
         return asset;
     }
 
+    /** @brief `makeChoiceGraph` 의 선택지 노드(2)에서 @p choiceIndex 를 고른 뒤의 노드입니다. */
+    optional<uint32> stepChoice( const DialogueGraphAsset& asset, int32 choiceIndex )
+    {
+        DialogueStepInput input{};
+        input._choiceIndex             = choiceIndex;
+        const DialogueAssetNode* pNode = asset.findNode( 2 );
+        return pNode != nullptr ? DialogueCursor::step( asset, *pNode, input ) : nullopt;
+    }
+
     /** @brief `makeProbeGraph` 의 노드 2 를 지날 때 쓰는 입력입니다(선택지 1, 조건 참). */
     DialogueStepInput makeProbeInput()
     {
@@ -172,7 +181,7 @@ SW_TEST_CASE( DialogueGraphTest, NodeTypeNameRoundTripsForEveryValue )
         node._type = static_cast<DialogueAssetNodeType>( typeIndex );
         source._listNode.push_back( node );
     }
-    source._gameOverNode               = 1; // 증언(Statement) 노드가 있는 그래프는 패배 노드가 있어야 읽힌다
+    source._gameOverNode       = 1; // 증언(Statement) 노드가 있는 그래프는 패배 노드가 있어야 읽힌다
     const string       written = source.toXML();
     DialogueGraphAsset reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( written ) );
@@ -216,13 +225,13 @@ SW_TEST_CASE( DialogueGraphTest, FollowsChoiceAndDefaultPins )
     SW_EXPECT_EQUAL( 1, pStart->_id );
 
     SW_EXPECT_TRUE( asset.findDefaultNextNodeID( 1 ) == 2 );
-    SW_EXPECT_TRUE( asset.findChoiceNextNodeID( 2, 0 ) == 3 );
-    SW_EXPECT_TRUE( asset.findChoiceNextNodeID( 2, 1 ) == 4 );
+    SW_EXPECT_TRUE( stepChoice( asset, 0 ) == 3 );
+    SW_EXPECT_TRUE( stepChoice( asset, 1 ) == 4 );
 
     // 연결되지 않은 선택지는 기본 출력으로 떨어진다 — 여기서는 그것도 없으므로 비어 있다.
-    SW_EXPECT_FALSE( asset.findChoiceNextNodeID( 2, 5 ).has_value() );
+    SW_EXPECT_FALSE( stepChoice( asset, 5 ).has_value() );
     // 범위를 벗어난 선택지 번호도 기본 출력을 볼 뿐, 엉뚱한 노드로 가지 않는다.
-    SW_EXPECT_FALSE( asset.findChoiceNextNodeID( 2, DialogueGraphAsset::getMaxChoiceCount() + 10 ).has_value() );
+    SW_EXPECT_FALSE( stepChoice( asset, DialogueGraphAsset::getMaxChoiceCount() + 10 ).has_value() );
 }
 
 /**
@@ -239,7 +248,7 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( parsed._listLink.size() ) );
     SW_EXPECT_TRUE( parsed._listNode[1]._type == DialogueAssetNodeType::Choice );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._listNode[1]._listChoice.size() ) );
-    SW_EXPECT_TRUE( parsed.findChoiceNextNodeID( 2, 0 ) == 3 );
+    SW_EXPECT_TRUE( stepChoice( parsed, 0 ) == 3 );
 
     const AbsolutePath filePath = test::TestRunner::makeScratchPath( "graph.dialogue.xml" );
     SW_EXPECT_TRUE( source.saveToFile( filePath ) );
@@ -249,7 +258,7 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     SW_EXPECT_EQUAL( static_cast<uint32>( parsed._listNode.size() ), static_cast<uint32>( loaded._listNode.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( parsed._listLink.size() ), static_cast<uint32>( loaded._listLink.size() ) );
     SW_EXPECT_EQUAL( parsed._listNode[1]._text, loaded._listNode[1]._text );
-    SW_EXPECT_TRUE( loaded.findChoiceNextNodeID( 2, 1 ) == 4 );
+    SW_EXPECT_TRUE( stepChoice( loaded, 1 ) == 4 );
 }
 
 /**
@@ -275,7 +284,7 @@ SW_TEST_CASE( DialogueGraphTest, NodeInfoCoversEveryType )
 {
     for ( const DialogueAssetNodeType type : EnumRange<DialogueAssetNodeType>{} )
     {
-        const DialogueNodeInfo*     pInfo = DialogueGraphAsset::findNodeInfo( type );
+        const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( type );
         SW_REQUIRE_NOT_NULL( pInfo );
         SW_EXPECT_NOT_NULL( pInfo->_pName ); // 순서는 표가 열거 값으로 색인되어 형식이 지킨다
     }

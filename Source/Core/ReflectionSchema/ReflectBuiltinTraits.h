@@ -45,7 +45,10 @@ namespace sw
 #undef SW_REFLECT_BUILTIN_LAYOUT_SPELLING
     };
 
-    /** @brief 상태 직렬화(`StateIO::reflected`) · 상태 해시(`Component::hashCombineState`)가 State 줄을 싣는 길입니다. 모양마다 하나다(`SW_REFLECT_BUILTIN_LAYOUT_LIST`). */
+    /**
+     * @brief 상태 직렬화(`StateIO::reflected`) · 상태 해시(`Component::hashCombineState`)가 State 줄을 싣는 길입니다. 모양마다 하나다(`SW_REFLECT_BUILTIN_LAYOUT_LIST`).
+     * @details 성분으로 싣는 길을 더하면 `ReflectBuiltinInfo::visitStateComponents` 의 갈래 하나를 함께 적는다. 직렬화 · 해시는 그 걷기로 성분을 받아 길을 묻지 않는다.
+     */
     enum class ReflectBuiltinStateForm : uint8
     {
         NotCarried, ///< 실을 길이 없다 — 이 모양의 줄은 State 가 될 수 없다
@@ -97,6 +100,9 @@ namespace sw
 
         /** @brief 이 모양을 상태 직렬화 · 상태 해시가 싣는 길입니다. State 역할인 줄에서만 뜻이 있다(부르는 쪽이 역할을 먼저 본다). */
         constexpr ReflectBuiltinStateForm getStateForm() const { return kArrReflectBuiltinLayoutInfo[static_cast<size_t>( _layout )]._stateForm; }
+
+        /** @brief 성분마다 싣는 State 줄인지입니다(손 처리기 줄이 아니다). `ReflectBuiltinInfo::visitStateComponents` 가 걷는 줄이다. */
+        constexpr bool hasStateComponents() const { return hasRole( ReflectBuiltinRole::State ) && getStateForm() != ReflectBuiltinStateForm::Hand && getStateForm() != ReflectBuiltinStateForm::NotCarried; }
 
         /** @brief 이 모양인 타입(크기 @p typeSize 바이트)의 성분 수입니다 — f32 · i32 는 멤버 수, num · angle 은 1, none · ticks 는 0 입니다. */
         constexpr uint8 getComponentCount( const size_t typeSize ) const

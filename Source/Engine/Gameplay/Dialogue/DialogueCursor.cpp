@@ -12,35 +12,11 @@ namespace sw
         if ( pInfo == nullptr )
             return nullopt;
 
-        switch ( pInfo->_output )
-        {
-            case DialogueNodeOutput::None:
-            {
-                return nullopt;
-            }
-            case DialogueNodeOutput::Next:
-            {
-                return asset.findDefaultNextNodeID( node._id );
-            }
-            case DialogueNodeOutput::Branch:
-            {
-                const optional<uint32> branchNextID = asset.findBranchNextNodeID( node._id, input._bConditionMet );
-                return branchNextID.has_value() ? branchNextID : asset.findDefaultNextNodeID( node._id );
-            }
-            case DialogueNodeOutput::Choice:
-            {
-                return input._choiceIndex.has_value() ? asset.findChoiceNextNodeID( node._id, *input._choiceIndex ) : asset.findDefaultNextNodeID( node._id );
-            }
-            case DialogueNodeOutput::Testimony:
-            {
-                if ( input._bPresent )
-                    return asset.findLinkedNodeID( node._id, DialogueGraphAsset::kPinOffsetPresent );
-                if ( input._bPress )
-                    return asset.findLinkedNodeID( node._id, DialogueGraphAsset::kPinOffsetPress );
-                return asset.findDefaultNextNodeID( node._id );
-            }
-        }
-        return nullopt;
+        const DialogueOutputInfo& output = DialogueGraphAsset::getOutputInfo( pInfo->_output );
+        if ( output._selectPin == nullptr )
+            return nullopt;
+        const optional<uint32> nextID = asset.findLinkedNodeID( node._id, output._selectPin( input ) );
+        return nextID.has_value() == false && output._bFallbackToOut ? asset.findDefaultNextNodeID( node._id ) : nextID;
     }
 
     DialogueAssetNode DialogueCursor::makeNode( DialogueAssetNodeType type, uint32 nodeID )
@@ -53,28 +29,8 @@ namespace sw
         if ( pInfo == nullptr )
             return node;
 
-        switch ( pInfo->_body )
-        {
-            case DialogueNodeBody::Text:
-            {
-                node._text = pInfo->_pDefaultBody;
-                break;
-            }
-            case DialogueNodeBody::Condition:
-            {
-                node._condition = pInfo->_pDefaultBody;
-                break;
-            }
-            case DialogueNodeBody::Action:
-            {
-                node._actionCommand = pInfo->_pDefaultBody;
-                break;
-            }
-            case DialogueNodeBody::None:
-            {
-                break;
-            }
-        }
+        if ( pInfo->_pBodyField != nullptr )
+            node.*pInfo->_pBodyField = pInfo->_pDefaultBody;
 
         node._listChoice.reserve( pInfo->_defaultChoiceCount );
         for ( uint32 choiceIndex = 0; choiceIndex < pInfo->_defaultChoiceCount; ++choiceIndex )

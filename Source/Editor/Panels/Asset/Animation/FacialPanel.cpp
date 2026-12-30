@@ -271,17 +271,9 @@ namespace sw::editor
         desc._target._pType     = FacialEditModel::getPoseType();
         desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &FacialEditModel::commitPoseProperty, &_model );
         desc._hiddenProperty    = _model.findHiddenProperty();
-        switch ( _grid.drawItemEditor( desc ) )
-        {
-            case EditorItemEdit::Duplicate:
-                _model.duplicateSelectedPose();
-                break;
-            case EditorItemEdit::Remove:
-                _model.removeSelectedPose();
-                break;
-            case EditorItemEdit::None:
-                break;
-        }
+        desc._onDuplicate       = SW_DELEGATE_METHOD( Delegate<void()>, &FacialEditModel::duplicateSelectedPose, &_model );
+        desc._onRemove          = SW_DELEGATE_METHOD( Delegate<void()>, &FacialEditModel::removeSelectedPose, &_model );
+        _grid.drawItemEditor( desc );
     }
 
     bool FacialPanel::tryGetPoseCount( uint32& outCount ) const

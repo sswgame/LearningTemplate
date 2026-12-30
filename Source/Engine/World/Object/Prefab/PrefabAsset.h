@@ -1,6 +1,6 @@
 /**
  * @file PrefabAsset.h
- * @brief 프리팹 에셋입니다(GameObject 템플릿) — 형식 셋(XML · JSON · PFB2 바이너리)의 읽기 · 쓰기와 중첩 · 변형 표현.
+ * @brief 프리팹 에셋입니다(GameObject 템플릿) — 형식 둘(저작 XML · PFB2 바이너리)의 읽기 · 쓰기와 중첩 · 변형 표현.
  * @details 로드 캐시와 스폰은 `PrefabCache.h` 다(언리얼이 에셋 직렬화와 `SpawnActor` 를 가르는 나눔).
  */
 #pragma once
@@ -140,23 +140,23 @@ namespace sw
         /** @brief 저장을 변형으로 할지 정합니다(에디터가 `setFromGameObject` 뒤에 파일의 부모를 되돌려 놓는다 — `DataInheritance::findBasePath`). */
         void setBasePath( string_view basePath ) { _basePath = string{ basePath }; }
         /** @brief 이름과 루트 상태 글을 바꿉니다. 중첩 인스턴스는 그대로다(저장이 기본값을 뺀 글이 같게 읽히는지 맞대기, 쿠킹 변환이 고친 루트 쓰기). 상태가 비면 false 입니다. */
-        [[nodiscard]] bool setNameAndState( string_view name, string_view stateText, SerializeFormat format );
+        [[nodiscard]] bool setNameAndState( string_view name, string_view stateXML );
         /** @brief 변형 파일이 적은 다른 점입니다(`PrefabCache::loadFieldOrigin`). 변형이 아니면 빈 글입니다. */
         const string& getVariantOverrides() const { return _variantOverrideXML; }
         /** @brief 변형 사슬이 물려받은 중첩 부품에 덮어쓴 것입니다(`<Part>`, 경로는 이 프리팹 루트에서). 스폰과 펼치기가 노드 위에 얹습니다. */
         const vector<PrefabPartOverride>& getVariantPartOverrides() const { return _listVariantPart; }
-        /** @brief 직렬화된 본문 상태 데이터(XML 또는 JSON)를 반환합니다. */
+        /** @brief 루트 오브젝트의 상태 XML 을 반환합니다. 저작본도 쿠킹본도 이 글 하나이고, 오버라이드는 칸 이름으로 이 위에 얹힙니다(원형에 없는 칸은 더해진다). */
         const string& getStateData() const { return _stateData; }
         /**
          * @brief 프리팹 상태를 오브젝트에 읽어 넣습니다. 오브젝트의 컴포넌트는 모두 다시 만들어집니다(오브젝트는 매니저에 속해야 합니다).
-         * @details 스폰, 되돌리기, 오버라이드 비교(CDO), 형식 변환이 모두 이 함수를 쓴다. 형식 판정은 여기 한 곳에서 한다.
+         * @details 스폰, 되돌리기, 오버라이드 비교(CDO)가 모두 이 함수를 쓴다.
          *          다른 오브젝트로의 부착은 읽지 않는다. 프리팹 루트에는 부모가 없다(본문에 남아 있어도 읽지 않는다).
          * @param pIdentity 있으면 다시 만드는 컴포넌트가 그 id 를 되찾습니다(되돌리기에서 인스턴스의 컴포넌트를 가리키던 핸들이 이어집니다).
          */
         [[nodiscard]] bool applyStateTo( GameObject* pTarget, const ObjectIdentity* pIdentity = nullptr ) const;
         /**
          * @brief 스폰 원형(이진 본문)으로 루트 상태를 오브젝트에 읽어 넣습니다. 캐시(`PrefabCache`)가 로드에서 원형을 지은 자산만 되고, 아니면 오류와 함께 false 입니다.
-         * @details 스폰마다 상태 글(XML · JSON)을 파싱하지 않는다 — 언리얼이 아키타입에서 프로퍼티를 복사하고 Godot PackedScene 이 색인 + Variant 배열을 쓰는 자리다.
+         * @details 스폰마다 상태 XML 을 파싱하지 않는다 — 언리얼이 아키타입에서 프로퍼티를 복사하고 Godot PackedScene 이 색인 + Variant 배열을 쓰는 자리다.
          *          원형은 로드 때 상태 글을 씬 밖 오브젝트에 한 번 읽어 바이너리로 쓴 것이고, 읽는 문맥은 `applyStateTo` 와 같다(저작 목적, 바깥 부모 없음).
          */
         [[nodiscard]] bool applySpawnTemplateTo( GameObject* pTarget ) const;
@@ -164,15 +164,10 @@ namespace sw
         [[nodiscard]] bool applyNestedSpawnTemplateTo( GameObject* pTarget, size_t nodeIndex ) const;
         /**
          * @brief 프리팹의 기준 상태(원형 — 언리얼 CDO 자리)를 오브젝트 상태 XML 로 만듭니다.
-         * @details 프리팹을 씬 밖 임시 매니저의 오브젝트에 읽어 다시 씁니다 — 저장된 본문(XML · JSON · 쿠킹본)의 형식과 무관하게 같은 글이 나오고,
+         * @details 프리팹을 씬 밖 임시 매니저의 오브젝트에 읽어 다시 씁니다 — 저장된 본문(손으로 쓴 XML · 쿠킹본)과 무관하게 같은 글이 나오고,
          *          프리팹 본문에 남은 다른 오브젝트로의 부착 · 핸들은 적지 않습니다. 읽지 못하면 false 입니다.
          */
         [[nodiscard]] bool tryMakeBaseState( string& outStateXML ) const;
-        /**
-         * @brief 오버라이드를 얹을 XML 원형 글입니다. XML 본문이면 그 글 그대로(임시 매니저를 만들지 않는다), 아니면 `tryMakeBaseState` 로 지어 @p outConverted 에 두고 그 글을 가리킵니다.
-         * @details 오버라이드는 칸 이름으로 얹히므로 원형에 없는 칸은 더해진다. 짓지 못하면 nullopt 입니다.
-         */
-        [[nodiscard]] optional<string_view> viewXMLBaseState( string& outConverted ) const;
         /**
          * @brief `load` 가 읽은 저작 원본 바이트의 해시입니다(`ContentHash::computeBytesHash`). 쿠킹본 · 디스크 경로로 읽은 것 · 오브젝트에서 채운 것은 0 입니다.
          * @details 인스턴스가 어느 판에서 나왔는지를 이 값으로 든다(`Scene::PlacedPrefab` · `PrefabNestedPart`). 변형의 부모가 바뀐 것은 세지 않는다 — 이 프리팹의 파일은 그대로다.
@@ -227,7 +222,7 @@ namespace sw
         [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, string_view sourceName );
         /** @brief 변형을 파일에 쓸 값을 만듭니다 — 부모와 다른 점과 물려받지 않은 노드입니다. 부모를 읽지 못하거나 물려받은 노드를 지웠거나 옮겼으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool tryMakeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outListOwnNode ) const;
-        /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
+        /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일로 쓸 수 없습니다. */
         bool hasResolvedNestedInstances() const;
         /** @brief @p path 의 파일 형식입니다(접미사 칸). 프리팹 접미사가 아니면 비어 있습니다. */
         [[nodiscard]] FUNCTION( TestCallable )
@@ -243,7 +238,6 @@ namespace sw
         vector<uint8>              _spawnTemplate;           ///< 루트 상태의 스폰 원형(`createSpawnTemplate`). 캐시 밖 자산과 상태가 빈 자산은 비어 있다
         vector<vector<uint8>>      _listNestedSpawnTemplate; ///< 중첩 노드마다의 스폰 원형(`_listNestedInstance` 와 같은 순서). 펼친 노드만 찬다
         uint64                     _sourceHash;              ///< `getSourceHash`
-        SerializeFormat            _stateFormat;
         // `_bValid` 라는 이름은 이 저장소에서 두 가지다. 여기와 `RenderFramePacket` 은
         // `uint8 : 1` 비트필드이고, `EditorWorkspaceSubsystem` 와 `SceneDocument` 는 진짜 `bool` 이다.
         // `Style/BitfieldBoolean` 린트는 이름으로만 판정하므로 그런 이름은 일부러 건너뛴다

@@ -77,6 +77,32 @@ namespace sw::editor
                 outTarget._pDef      = &pModifier->getRigInstance().getTargetDef( *edit._targetIndex );
                 return true;
             }
+
+            /** @brief 끌기 하나입니다 — 옮긴 행렬을 대상의 부모 공간으로 옮겨 남겨 둡니다. */
+            static void drag( RigTargetGizmoViewModel& edit, const Target& target, const EditorGizmoCommand& command )
+            {
+                if ( command._listTarget.empty() )
+                    return; // 쥐고 있지만 이번 프레임에 옮기지 않았다
+                BoneTransform moved = BoneTransform::makeFromMatrix( command._listTarget[0]._world * target._parentWorld.inverse() );
+                moved._scale        = float3{ 1.0f, 1.0f, 1.0f };
+                edit._pending       = moved;
+                edit._bPending      = SW_TRUE;
+                edit._bDragging     = SW_TRUE;
+            }
+
+            /** @brief 놓기입니다 — 남겨 둔 값을 리그 파일에 되써 넣습니다. */
+            static void end( RigTargetGizmoViewModel& edit, const Target& target )
+            {
+                if ( edit._bDragging == SW_FALSE )
+                    return; // 옮기지 않은 끌기다
+                edit._bDragging = SW_FALSE;
+                RigSaveParams params;
+                params._listTarget.push_back( RigSaveParams::TargetSaveParams{ target._pDef->_name, edit._pending._translation, edit._pending._rotation } );
+                edit._status = RigSaveParams::writeToRigFile( *target._pModifier, params, "Move Rig Target" );
+                // 저장하지 못했으면 파일이 다시 읽히지 않는다 — 남겨 둔 값을 버려 기즈모가 파일 값으로 돌아오게 한다.
+                if ( edit._status != RigSaveParams::kSavedStatus )
+                    edit._bPending = SW_FALSE;
+            }
         };
     } // namespace
 
@@ -121,28 +147,12 @@ namespace sw::editor
                 edit._bDragging = SW_FALSE; // 대상이 사라졌다 — 저장할 곳이 없다
                 return;
             }
-            if ( command._type == EditorDragCommandType::Capture )
-                continue;
-            if ( command._type == EditorDragCommandType::Drag )
-            {
-                if ( command._listTarget.empty() )
-                    continue; // 쥐고 있지만 이번 프레임에 옮기지 않았다
-                BoneTransform moved = BoneTransform::makeFromMatrix( command._listTarget[0]._world * target._parentWorld.inverse() );
-                moved._scale        = float3{ 1.0f, 1.0f, 1.0f };
-                edit._pending       = moved;
-                edit._bPending      = SW_TRUE;
-                edit._bDragging     = SW_TRUE;
-                continue;
-            }
-            if ( edit._bDragging == SW_FALSE )
-                continue; // 옮기지 않은 끌기다
-            edit._bDragging = SW_FALSE;
-            RigSaveParams params;
-            params._listTarget.push_back( RigSaveParams::TargetSaveParams{ target._pDef->_name, edit._pending._translation, edit._pending._rotation } );
-            edit._status = RigSaveParams::writeToRigFile( *target._pModifier, params, "Move Rig Target" );
-            // 저장하지 못했으면 파일이 다시 읽히지 않는다 — 남겨 둔 값을 버려 기즈모가 파일 값으로 돌아오게 한다.
-            if ( edit._status != RigSaveParams::kSavedStatus )
-                edit._bPending = SW_FALSE;
+            EditorDragCommandUtil::dispatch(
+                command._type, [] {}, // 되돌리기는 파일 글 전후라 시작 전 스냅샷이 없다
+                [&]
+            { Internal::drag( edit, target, command ); },
+                [&]
+            { Internal::end( edit, target ); } );
         }
     }
 } // namespace sw::editor

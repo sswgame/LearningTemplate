@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -22,19 +23,40 @@ namespace sw
     {
         struct DialogueGraphAssetInternal
         {
+            static uint32 selectOutPin( const DialogueStepInput& ) { return DialogueGraphAsset::kPinOffsetOut; }
+
+            static uint32 selectBranchPin( const DialogueStepInput& input ) { return input._bConditionMet ? DialogueGraphAsset::kPinOffsetTrue : DialogueGraphAsset::kPinOffsetFalse; }
+
+            static uint32 selectChoicePin( const DialogueStepInput& input )
+            {
+                const bool bInRange = input._choiceIndex.has_value() && 0 <= *input._choiceIndex && *input._choiceIndex < DialogueGraphAsset::getMaxChoiceCount();
+                return bInRange ? DialogueGraphAsset::kPinOffsetChoiceBase + static_cast<uint32>( *input._choiceIndex ) : DialogueGraphAsset::kPinOffsetOut;
+            }
+
+            static uint32 selectTestimonyPin( const DialogueStepInput& input )
+            {
+                if ( input._bPresent )
+                    return DialogueGraphAsset::kPinOffsetPresent;
+                return input._bPress ? DialogueGraphAsset::kPinOffsetPress : DialogueGraphAsset::kPinOffsetOut;
+            }
+
             /** @brief 노드 @p node 가 오프셋 @p pinOffset 의 출력 핀을 가지는지입니다(종류 표의 출력 형태와 선택지 수가 정한다). */
             static bool hasOutputPin( const DialogueAssetNode& node, uint32 pinOffset )
             {
                 const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( node._type );
-                if ( pInfo == nullptr || pInfo->_output == DialogueNodeOutput::None )
+                if ( pInfo == nullptr )
+                    return false;
+                const DialogueOutputInfo& output = DialogueGraphAsset::getOutputInfo( pInfo->_output );
+                if ( output._selectPin == nullptr )
                     return false;
                 if ( pinOffset == DialogueGraphAsset::kPinOffsetOut )
-                    return true;
-                if ( pInfo->_output == DialogueNodeOutput::Branch )
-                    return pinOffset == DialogueGraphAsset::kPinOffsetTrue || pinOffset == DialogueGraphAsset::kPinOffsetFalse;
-                if ( pInfo->_output == DialogueNodeOutput::Testimony )
-                    return pinOffset == DialogueGraphAsset::kPinOffsetPress || pinOffset == DialogueGraphAsset::kPinOffsetPresent;
-                return pInfo->_output == DialogueNodeOutput::Choice && pinOffset >= DialogueGraphAsset::kPinOffsetChoiceBase && pinOffset - DialogueGraphAsset::kPinOffsetChoiceBase < node._listChoice.size();
+                    return true; // 출력이 있는 형태는 늘 기본 출력을 받는다
+                for ( const DialogueOutputPin& pin : output._listPin )
+                {
+                    if ( pin._offset == pinOffset )
+                        return true;
+                }
+                return output._bPinPerChoice && pinOffset >= DialogueGraphAsset::kPinOffsetChoiceBase && pinOffset - DialogueGraphAsset::kPinOffsetChoiceBase < node._listChoice.size();
             }
 
             /** @brief 입력을 기다리지 않고 지나가는 노드(시작 · 동작 · 분기)인지입니다. 이런 노드끼리 도는 고리는 러너가 한 프레임 안에서 끝없이 돈다. */
@@ -331,22 +353,6 @@ namespace sw
         return findLinkedNodeID( fromNodeID, kPinOffsetOut );
     }
 
-    optional<uint32> DialogueGraphAsset::findChoiceNextNodeID( uint32 fromNodeID, int32 choiceIndex ) const
-    {
-        if ( 0 <= choiceIndex && choiceIndex < getMaxChoiceCount() )
-        {
-            const optional<uint32> nextID = findLinkedNodeID( fromNodeID, kPinOffsetChoiceBase + static_cast<uint32>( choiceIndex ) );
-            if ( nextID.has_value() )
-                return nextID;
-        }
-        return findDefaultNextNodeID( fromNodeID );
-    }
-
-    optional<uint32> DialogueGraphAsset::findBranchNextNodeID( uint32 fromNodeID, bool bTrue ) const
-    {
-        return findLinkedNodeID( fromNodeID, bTrue ? kPinOffsetTrue : kPinOffsetFalse );
-    }
-
     const utf8* DialogueGraphAsset::nodeTypeName( DialogueAssetNodeType type )
     {
         const DialogueNodeInfo* pInfo = findNodeInfo( type );
@@ -356,6 +362,32 @@ namespace sw
     const DialogueNodeInfo* DialogueGraphAsset::findNodeInfo( DialogueAssetNodeType type )
     {
         return type < DialogueAssetNodeType::Count ? &kArrDialogueNodeInfo[type] : nullptr;
+    }
+
+    const DialogueOutputInfo& DialogueGraphAsset::getOutputInfo( DialogueNodeOutput output )
+    {
+        using Internal                                   = DialogueGraphAssetInternal;
+        using Output                                     = DialogueNodeOutput;
+        static constexpr DialogueOutputPin kArrNextPin[] = {
+            { kPinOffsetOut, "Next ->" }
+        };
+        static constexpr DialogueOutputPin kArrBranchPin[] = {
+            { kPinOffsetTrue,  "True ->", true,  true},
+            {kPinOffsetFalse, "False ->", true, false}
+        };
+        static constexpr DialogueOutputPin kArrTestimonyPin[] = {
+            {    kPinOffsetOut,    "Next ->"},
+            {  kPinOffsetPress,   "Press ->"},
+            {kPinOffsetPresent, "Present ->"}
+        };
+        static constexpr auto kArrInfo = EnumArray<Output, DialogueOutputInfo>::makeKeyed( {
+            {     Output::None,                                     { nullptr, {}, false, false }},
+            {     Output::Next,            { &Internal::selectOutPin, kArrNextPin, false, false }},
+            {   Output::Branch,        { &Internal::selectBranchPin, kArrBranchPin, false, true }},
+            {   Output::Choice,                    { &Internal::selectChoicePin, {}, true, true }},
+            {Output::Testimony, { &Internal::selectTestimonyPin, kArrTestimonyPin, false, false }},
+        } );
+        return kArrInfo[output];
     }
 
     SW_ASSET_TYPE( DialogueGraphAsset, DialogueGraphAsset::kAssetType );

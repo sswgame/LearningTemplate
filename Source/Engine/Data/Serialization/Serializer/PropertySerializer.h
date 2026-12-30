@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    /** @brief 칸 하나를 글 형식(XML · JSON · 칸 글)으로 옮기는 갈래입니다. 판정 차례는 `PropertySerializer::classifyProperty` 한 곳이 정한다. */
+    /** @brief 칸 하나를 글 형식(XML · JSON · 칸 글)으로 옮기는 갈래입니다. 열거 차례가 판정 차례이고, 갈래마다의 판정과 글은 `PropertySerializer::FieldOps` 한 표에 있다. */
     ENUM()
     enum class PropertyFieldCategory : uint8
     {
@@ -17,12 +17,15 @@ namespace sw
         Container,       ///< 래퍼가 있는 컨테이너
         KeyUnitDuration, ///< 칸의 `Units` 로 센 시간 길이 수(`isKeyUnitDuration`)
         Value,           ///< 값 하나(처리기 · 열거형 · 구조체)
+        Count,
     };
 
     struct PropertySerializer
     {
         /** @brief 칸 @p prop 의 갈래입니다. 비트필드 → optional → 컨테이너 → 시간 길이 → 값 차례로 고른다(래퍼 없는 컨테이너는 값이다). */
         [[nodiscard]] SW_API static PropertyFieldCategory classifyProperty( const PropertyInfo& prop );
+        /** @brief 칸의 글을 값 형식이 아니라 칸의 규칙(비트 하나 · `Units`)이 정하면 true 입니다. 글 형식은 그런 칸을 `formatPropertyText` · `applyPropertyText` 의 글 하나로 옮긴다. */
+        [[nodiscard]] static bool usesFieldText( const PropertyInfo& prop );
 
         /**
          * @brief 글 형식이 적지 않은 칸을 맞춥니다. optional 칸은 비우고(적지 않은 칸은 빈 값이다) 나머지는 지금 값 그대로 둡니다.
@@ -196,6 +199,8 @@ namespace sw
         SW_API static void reportForbiddenProperty( const TypeInfo& owner, const PropertyInfo& prop );
 
     private:
+        struct FieldOps; ///< 칸 갈래(`PropertyFieldCategory`)마다의 줄 표(.cpp)
+
         /** @brief 수 글 @p numberText 를 칸의 `Units` 로 읽어 시간 길이 칸에 씁니다. 수가 아니거나 범위 밖이면 false 이고 값은 그대로입니다. */
         [[nodiscard]] SW_API static bool readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText );
     };

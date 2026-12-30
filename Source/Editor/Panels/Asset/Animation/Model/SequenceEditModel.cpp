@@ -438,44 +438,22 @@ namespace sw::editor
 
     void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, SelectionMode mode )
     {
-        auto       itFound   = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const KeyRef& key )
+        auto                     itFound = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const KeyRef& key )
         { return key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ); } );
-        const bool bSelected = itFound != _listSelectedKey.end();
-        switch ( mode )
+        const SelectionModeInfo& info    = kArrSelectionModeInfo[mode];
+        if ( itFound != _listSelectedKey.end() )
         {
-            case SelectionMode::Replace:
-            {
-                // 고른 키를 다시 누르면 다중 선택을 지킨다(끌기 시작) — 고르지 않은 키를 누르면 그 키만 고른다.
-                if ( bSelected == false )
-                {
-                    _listSelectedKey.clear();
-                    _listSelectedKey.push_back( KeyRef{ trackIndex, frame } );
-                }
-                return;
-            }
-            case SelectionMode::Remove:
-            {
-                if ( bSelected )
-                    _listSelectedKey.erase( itFound );
-                return;
-            }
-            case SelectionMode::Toggle:
-            {
-                if ( bSelected )
-                    _listSelectedKey.erase( itFound );
-                else
-                    _listSelectedKey.push_back( KeyRef{ trackIndex, frame } );
-                return;
-            }
-            case SelectionMode::Add:
-            case SelectionMode::Extend:
-            case SelectionMode::ExtendAdd: // 키 선택은 트랙을 건너 순서가 없어 범위가 없다 — 더한다
-            {
-                if ( bSelected == false )
-                    _listSelectedKey.push_back( KeyRef{ trackIndex, frame } );
-                return;
-            }
+            // 빼는 모드가 아니면 고른 키를 다시 눌러도 다중 선택을 지킨다(끌기 시작).
+            if ( info._bRemove )
+                _listSelectedKey.erase( itFound );
+            return;
         }
+        if ( info._bAdd == false )
+            return;
+        // 키 선택은 트랙을 건너 순서가 없어 범위가 없다 — 범위 모드는 더한다.
+        if ( info.isUnorderedReplace() )
+            _listSelectedKey.clear();
+        _listSelectedKey.push_back( KeyRef{ trackIndex, frame } );
     }
 
     bool SequenceEditModel::isKeySelected( int32 trackIndex, float32 frame ) const

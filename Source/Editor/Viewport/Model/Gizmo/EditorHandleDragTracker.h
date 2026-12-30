@@ -23,6 +23,28 @@ namespace sw::editor
         End,     ///< 놓았거나(`_bCommit`) 끊겼다 — 바뀌었고 편집이 허용되면 되돌리기를 남기고 닫는다
     };
 
+    /** @brief 끌기 명령을 받는 쪽의 갈림길입니다. 종류를 가르는 곳은 여기 하나이고, 종류를 더하면 인자가 늘어 받는 쪽마다 할 일을 적을 때까지 컴파일되지 않습니다. */
+    struct EditorDragCommandUtil
+    {
+        /** @brief 종류 @p type 에 맞는 할 일(잡기 @p onCapture · 끌기 @p onDrag · 놓기 @p onEnd) 하나를 부릅니다. */
+        template <typename TCapture, typename TDrag, typename TEnd>
+        static void dispatch( EditorDragCommandType type, const TCapture& onCapture, const TDrag& onDrag, const TEnd& onEnd )
+        {
+            switch ( type )
+            {
+                case EditorDragCommandType::Capture:
+                    onCapture();
+                    break;
+                case EditorDragCommandType::Drag:
+                    onDrag();
+                    break;
+                case EditorDragCommandType::End:
+                    onEnd();
+                    break;
+            }
+        }
+    };
+
     /** @brief 손잡이 명령 하나입니다(값만 든다). */
     template <typename THandle>
     struct EditorHandleDragCommand

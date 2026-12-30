@@ -199,9 +199,9 @@ namespace sw
         for ( int32 index = 0; index < match.getSurvivorCount(); ++index )
         {
             const AsymmetricHorrorSurvivor& survivor = *match.findSurvivor( index );
-            if ( survivor.isStanding() == false || survivor._activity == SurvivorActivity::InLocker )
+            if ( survivor.isStanding() == false || survivor.isHidden() )
                 continue;
-            const bool       bUpright = survivor._state == SurvivorState::Healthy || survivor._state == SurvivorState::Injured;
+            const bool       bUpright = survivor.isOnFeet();
             const SRGBColor& upright  = survivor._state == SurvivorState::Healthy ? _healthyColor : _injuredColor;
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( survivor._position ), bUpright ? kBodySize : kDownSize, bUpright ? upright : _downColor );
         }

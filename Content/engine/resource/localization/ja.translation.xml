@@ -233,6 +233,9 @@
 		<entry key="Enum.RenderViewMode.Unlit" text="ライティングなし" sourceHash="2435a2b51ac7281f" />
 		<entry key="Enum.RenderViewMode.Velocity" text="速度" sourceHash="da19653ea580e9b2" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="ワイヤーフレーム" sourceHash="96f013195da95865" />
+		<entry key="Enum.RuinTrialCue.Feint" text="フェイント" sourceHash="0f96cc46d74b844d" />
+		<entry key="Enum.RuinTrialCue.Ready" text="刀を納めて待て" sourceHash="f079d2a359901a56" />
+		<entry key="Enum.RuinTrialCue.Strike" text="今だ!" sourceHash="668350c6d2c596a2" />
 		<entry key="Enum.SequenceCameraSignalType.CinematicBegin" text="ブレンドイン" sourceHash="32e8d27078f977a7" />
 		<entry key="Enum.SequenceCameraSignalType.CinematicEnd" text="ブレンドアウト" sourceHash="b0c4581daeca75ac" />
 		<entry key="Enum.SequenceCameraSignalType.CutBegin" text="カット" sourceHash="f5b9f7190cc182e3" />
@@ -393,9 +396,6 @@
 		<entry key="Revert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="Reverting in" text="元に戻すまで" sourceHash="9cef80c4c43e7e14" />
 		<entry key="RuinTrial.BossWindUp" text="巨人が振り下ろす" sourceHash="9e642b7ad59ccfda" />
-		<entry key="RuinTrial.CueFeint" text="フェイント" sourceHash="0f96cc46d74b844d" />
-		<entry key="RuinTrial.CueReady" text="刀を納めて待て" sourceHash="f079d2a359901a56" />
-		<entry key="RuinTrial.CueStrike" text="今だ!" sourceHash="668350c6d2c596a2" />
 		<entry key="RuinTrial.PerilSweep" text="危険: 薙ぎ払い - 跳び越えろ" sourceHash="bbe83e4ab1f4f27b" />
 		<entry key="RuinTrial.PerilThrust" text="危険: 突き - 踏み込んで転がれ" sourceHash="5475fd624309b1f4" />
 		<entry key="RuinTrial.PrepareGear" text="装備 {gear}  ローリング {load}" sourceHash="ebee9d30e8261d44" />

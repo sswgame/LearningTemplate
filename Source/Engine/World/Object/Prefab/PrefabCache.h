@@ -113,7 +113,7 @@ namespace sw
 
         /**
          * @brief 프리팹 로드를 요청합니다. 캐시에 있으면 준비된 핸들, 누가 읽는 중이면 그 로드, 아니면 워커가 읽습니다(엔진 태스크가 없으면 이 자리에서).
-         * @details Dev 는 XML 과 JSON 저작본을, Shipping 은 쿠킹된 .prefab.bin 만 읽습니다. 캐시 키는 확장자를 뺀 정규화 경로입니다.
+         * @details Dev 는 XML 저작본을, Shipping 은 쿠킹된 .prefab.bin 만 읽습니다. 캐시 키는 확장자를 뺀 정규화 경로입니다.
          *          중첩 원본은 그 로드 안에서 같은 스레드가 읽는다 — 다른 스레드의 로드를 기다리지 않으므로 순환한 프리팹 둘을 두 워커가 동시에 읽어도 멈추지 않는다.
          */
         PrefabHandle request( string_view assetRelativePath );

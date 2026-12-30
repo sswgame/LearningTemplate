@@ -19,7 +19,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
@@ -347,7 +346,7 @@ namespace sw
             }
             else
             {
-                // 소스를 읽는 구성은 소스(XML/JSON)만 본다. 소스가 없을 때 옆에 남은 쿠킹본(.bin)을 대신 읽으면 옮기거나 지운 프리팹이
+                // 소스를 읽는 구성은 소스(XML)만 본다. 소스가 없을 때 옆에 남은 쿠킹본(.bin)을 대신 읽으면 옮기거나 지운 프리팹이
                 // 낡은 내용으로 살아나 실패가 가려진다(언리얼 · 유니티의 에디터도 쿠킹 데이터를 보지 않는다).
                 const bool bSourceLoaded = asset->loadFromSourceFile( AssetID{ resolvedPath } );
                 if ( bSourceLoaded == false )
@@ -515,14 +514,7 @@ namespace sw
             SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot3", "Nested prefab '%#' could not be loaded - instance '%#' is skipped", node._prefabPath, node._name );
             return false;
         }
-        string                      convertedBase;
-        const optional<string_view> baseState = pSource->viewXMLBaseState( convertedBase );
-        if ( baseState.has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot4", "Nested prefab '%#' could not be built as a base state - instance '%#' is skipped", node._prefabPath, node._name );
-            return false;
-        }
-        if ( PrefabOverrides::tryMakeInstanceState( *baseState, node._overrideXML, node._name, outStateXML ) == false )
+        if ( PrefabOverrides::tryMakeInstanceState( pSource->getStateData(), node._overrideXML, node._name, outStateXML ) == false )
         {
             SW_LOG_WARNING_ID( "PrefabAsset.OverridesNestedPrefabInstance2", "Overrides of nested prefab instance '%#' (%#) could not be applied - it is skipped", node._name, node._prefabPath );
             return false;

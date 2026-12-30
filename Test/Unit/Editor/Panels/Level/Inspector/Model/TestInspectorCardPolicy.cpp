@@ -15,11 +15,11 @@ SW_TEST_CASE( InspectorCardRulesTest, SingleAndPreviewDifferOnlyInScene )
 {
     using Rules = sw::editor::InspectorCardPolicy;
 
-    const Rules single = Rules::forContent( sw::editor::InspectorContent::Single );
+    const Rules single = Rules::makeSingle( sw::editor::EditorPropertyGridScope::MainScene );
     SW_EXPECT_TRUE( single._scope == sw::editor::EditorPropertyGridScope::MainScene );
     SW_EXPECT_TRUE( single.isSingleObject() );
 
-    const Rules preview = Rules::forContent( sw::editor::InspectorContent::Preview );
+    const Rules preview = Rules::makeSingle( sw::editor::EditorPropertyGridScope::FocusedPreview );
     SW_EXPECT_TRUE( preview._scope == sw::editor::EditorPropertyGridScope::FocusedPreview );
     SW_EXPECT_TRUE( preview.isSingleObject() );
     SW_EXPECT_TRUE( single._bMultiEdit == SW_FALSE && preview._bMultiEdit == SW_FALSE );
@@ -30,25 +30,10 @@ SW_TEST_CASE( InspectorCardRulesTest, SingleAndPreviewDifferOnlyInScene )
  */
 SW_TEST_CASE( InspectorCardRulesTest, MultiEditsTheWholeSelection )
 {
-    const sw::editor::InspectorCardPolicy multi = sw::editor::InspectorCardPolicy::forContent( sw::editor::InspectorContent::Multi );
+    const sw::editor::InspectorCardPolicy multi = sw::editor::InspectorCardPolicy::makeMulti();
     SW_EXPECT_TRUE( multi._scope == sw::editor::EditorPropertyGridScope::MainScene );
     SW_EXPECT_TRUE( multi._bMultiEdit == SW_TRUE );
     SW_EXPECT_FALSE( multi.isSingleObject() );
-}
-
-/**
- * @brief [InspectorCardRulesTest] 카드를 그리지 않는 내용은 씬이 없고 오브젝트 하나의 카드도 아니다
- */
-SW_TEST_CASE( InspectorCardRulesTest, ContentWithoutCardsHasNoScene )
-{
-    using sw::editor::InspectorContent;
-    for ( const InspectorContent content : { InspectorContent::NothingSelected, InspectorContent::NoActiveScene, InspectorContent::SelectionGone,
-                                             InspectorContent::PreviewEmpty, InspectorContent::ImportParams } )
-    {
-        const sw::editor::InspectorCardPolicy rules = sw::editor::InspectorCardPolicy::forContent( content );
-        SW_EXPECT_TRUE( rules._scope == sw::editor::EditorPropertyGridScope::None );
-        SW_EXPECT_FALSE( rules.isSingleObject() );
-    }
 }
 
 SW_TEST_FILE_END()

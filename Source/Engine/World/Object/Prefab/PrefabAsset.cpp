@@ -88,13 +88,6 @@ namespace sw
                 inoutListKey.push_back( std::move( key ) );
             }
 
-            /** @brief 형식을 모르는 본문(쿠킹한 바이너리 · 직접 준 텍스트)의 형식입니다. 읽을 때 한 번만 부릅니다. */
-            static SerializeFormat detectStateFormat( string_view stateData )
-            {
-                const string_view trimmed = StringUtil::trim( stateData );
-                return ( trimmed.empty() == false && trimmed.front() == '{' ) ? SerializeFormat::JSON : SerializeFormat::XML;
-            }
-
             /**
              * @brief 노드 목록이 규칙(부모가 자기보다 앞, 원본 경로나 펼친 상태가 있음, 펼친 노드는 부품 경로가 있고 저작본 노드는 없음, 같은 부모 아래 지역 id 가 겹치지 않음)을
              *        지키면 true 입니다. 어긴 노드를 오류로 알립니다.
@@ -195,7 +188,7 @@ namespace sw
                 PrefabAsset trimmedAsset;
                 string      fullState;
                 string      trimmedState;
-                const bool  bBothStates = trimmedAsset.setNameAndState( asset.getName(), listTrimmed.front(), SerializeFormat::XML ) && asset.tryMakeBaseState( fullState ) && trimmedAsset.tryMakeBaseState( trimmedState );
+                const bool  bBothStates = trimmedAsset.setNameAndState( asset.getName(), listTrimmed.front() ) && asset.tryMakeBaseState( fullState ) && trimmedAsset.tryMakeBaseState( trimmedState );
                 if ( bBothStates && fullState == trimmedState )
                     return listTrimmed.front();
                 SW_LOG_WARNING_ID( "PrefabAsset.DefaultOmitMismatch", "Prefab '%#' reads differently without its default values - all fields are written", asset.getName() );
@@ -408,7 +401,6 @@ namespace sw
         , _listNestedInstance{}
         , _listVariantPart{}
         , _sourceHash{ 0 }
-        , _stateFormat{ SerializeFormat::XML }
         , _bValid{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -519,8 +511,7 @@ namespace sw
                 return false;
         }
 
-        _stateFormat = SerializeFormat::XML;
-        _bValid      = SW_TRUE;
+        _bValid = SW_TRUE;
         loadScope.setBytes( _stateData.size() );
         loadScope.setSucceeded();
         SW_LOG_INFO_ID( "PrefabAsset.Loaded", "Loaded '%#' from %#", _name, sourceName );
@@ -559,11 +550,7 @@ namespace sw
             DataInheritance::reportBaseNotFound( basePath, sourceName );
             return false;
         }
-        string                      convertedBase;
-        const optional<string_view> baseStateView = base.viewXMLBaseState( convertedBase );
-        if ( baseStateView.has_value() == false )
-            return false;
-        const string_view baseState = *baseStateView;
+        const string& baseState = base.getStateData();
 
         vector<PrefabPartOverride> listOwnPart;
         if ( PrefabOverrides::validateOverrideTargets( baseState, overrideXML, sourceName ) == false || PrefabOverrides::collectPartOverrides( overrideXML, listOwnPart ) == false )
@@ -625,12 +612,11 @@ namespace sw
         return PrefabOverrides::appendPartOverrides( outOverrideXML, listPart );
     }
 
-    bool PrefabAsset::setNameAndState( const string_view name, const string_view stateText, const SerializeFormat format )
+    bool PrefabAsset::setNameAndState( const string_view name, const string_view stateXML )
     {
-        _name        = string{ name };
-        _stateData   = string{ stateText };
-        _stateFormat = format;
-        _bValid      = _stateData.empty() ? SW_FALSE : SW_TRUE;
+        _name      = string{ name };
+        _stateData = string{ stateXML };
+        _bValid    = _stateData.empty() ? SW_FALSE : SW_TRUE;
         discardSpawnTemplate();
         return _bValid == SW_TRUE;
     }
@@ -677,9 +663,7 @@ namespace sw
         if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, absPath ) == false )
             return false;
         _listNestedInstance = std::move( listNode );
-        _stateFormat        = PrefabAssetInternal::detectStateFormat( _stateData );
-
-        _bValid = SW_TRUE;
+        _bValid             = SW_TRUE;
         SW_LOG_INFO_ID( "PrefabAsset.LoadedBinary", "Loaded '%#' from binary %#", _name, absPath );
         return true;
     }
@@ -706,11 +690,8 @@ namespace sw
         writeRootHeader( root );
 
         // 저장 입구에 넘기는 빼지 않은 짝(펼친 한 벌)이다. 루트 칸은 같고 본문 · 노드는 갈래가 채운다.
-        string                      convertedBody;
-        const optional<string_view> bodyView = viewXMLBaseState( convertedBody );
-        const string                fullBody = bodyView.has_value() ? string{ *bodyView } : string{};
-        XMLDocument                 completeDoc;
-        const XMLNode               completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
+        XMLDocument   completeDoc;
+        const XMLNode completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
         writeRootHeader( completeRoot );
         bool bCompleteNodes = true;
 
@@ -731,13 +712,13 @@ namespace sw
             }
             // 변형은 부모와 같은 칸을 뺐다 — 펼친 한 벌(루트 칸 · 펼친 본문 · 모든 노드)을 빼지 않은 짝으로 함께 넘긴다.
             XMLDocument fullBodyDoc;
-            if ( fullBody.empty() == false && fullBodyDoc.parse( fullBody ) )
+            if ( _stateData.empty() == false && fullBodyDoc.parse( _stateData ) )
                 (void)completeRoot.appendClone( fullBodyDoc.getRoot() );
             bCompleteNodes = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabInstanceNode::kRootParent );
         }
         else
         {
-            const string xmlBody = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody );
+            const string xmlBody = PrefabAssetInternal::makeBodyWithoutDefaults( *this, _stateData );
             if ( xmlBody.empty() == false )
             {
                 XMLDocument bodyDoc;
@@ -750,12 +731,6 @@ namespace sw
                 }
                 root.appendClone( bodyRoot );
             }
-            else if ( _stateData.empty() == false )
-            {
-                // 상태가 있는데 XML 로 옮기지 못했다(타입이 빠진 JSON 본문 등). 빈 `<Prefab>` 을 쓰면 파일의 내용이 사라지므로 실패로 돌려준다.
-                SW_LOG_ERROR_ID( "PrefabAsset.PrefabCouldNotConverted", "Prefab '%#' could not be converted to XML - '%#' is left as it was", _name, absPath.str() );
-                return false;
-            }
             if ( PrefabAssetInternal::writeNodesToXML( root, _listNestedInstance, PrefabInstanceNode::kRootParent ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.PrefabNestedInstancesCannot", "Prefab '%#' has nested instances that cannot be written - '%#' is left as it was", _name, absPath.str() );
@@ -764,7 +739,7 @@ namespace sw
 
             // 본문은 형식 기본값과 같은 칸을 뺐다 — 본문만 펼친 글로 바꾼 빼지 않은 짝을 함께 넘긴다(저장 입구가 조건이 정한 칸의 "기본값으로 되돌림" 을 읽는다).
             XMLDocument fullBodyDoc;
-            const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( fullBody );
+            const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( _stateData );
             bool        bBodyDone = bFullBody == false;
             for ( const XMLNode child : root.children() )
             {
@@ -846,9 +821,8 @@ namespace sw
         expected<string> state = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, ObjectSaveParams::makePrefabAuthoring() );
         if ( state.has_value() == false )
             SW_LOG_ERROR_ID( "PrefabAsset.StateNotCaptured", "Prefab '%#' could not capture its object state: %#", _name, state.error() );
-        _stateData   = state.has_value() ? std::move( *state ) : string{};
-        _stateFormat = SerializeFormat::XML;
-        _bValid      = state.has_value() ? SW_TRUE : SW_FALSE;
+        _stateData = state.has_value() ? std::move( *state ) : string{};
+        _bValid    = state.has_value() ? SW_TRUE : SW_FALSE;
 
         PrefabCache* pPrefabs = pNestedPrefabs;
         if ( pPrefabs == nullptr && engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
@@ -891,7 +865,7 @@ namespace sw
         ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn();
         context._pIdentity        = pIdentity;
         context._sourceName       = _name;
-        return ObjectStateSerializer::load( pTarget, _stateData, _stateFormat, context );
+        return ObjectStateSerializer::load( pTarget, _stateData, SerializeFormat::XML, context );
     }
 
     bool PrefabAsset::applySpawnTemplateTo( GameObject* pTarget ) const
@@ -961,14 +935,14 @@ namespace sw
         {
             if ( node.isResolved() )
             {
-                PrefabOverrides::collectPrefabPaths( node._resolvedStateXML, SerializeFormat::XML, listFound );
+                PrefabOverrides::collectPrefabPaths( node._resolvedStateXML, listFound );
                 continue;
             }
             listFound.push_back( node._prefabPath );
-            PrefabOverrides::collectPrefabPaths( node._overrideXML, SerializeFormat::XML, listFound );
+            PrefabOverrides::collectPrefabPaths( node._overrideXML, listFound );
         }
-        PrefabOverrides::collectPrefabPaths( _variantOverrideXML, SerializeFormat::XML, listFound ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
-        PrefabOverrides::collectPrefabPaths( _stateData, _stateFormat == SerializeFormat::JSON ? SerializeFormat::JSON : SerializeFormat::XML, listFound );
+        PrefabOverrides::collectPrefabPaths( _variantOverrideXML, listFound ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
+        PrefabOverrides::collectPrefabPaths( _stateData, listFound );
 
         vector<string> listKey;
         for ( const string& path : listFound )
@@ -1002,15 +976,6 @@ namespace sw
     {
         return ContainerUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
         { return node.isResolved() == false; } );
-    }
-
-    optional<string_view> PrefabAsset::viewXMLBaseState( string& outConverted ) const
-    {
-        if ( _stateFormat == SerializeFormat::XML )
-            return string_view( _stateData );
-        if ( tryMakeBaseState( outConverted ) == false )
-            return nullopt;
-        return string_view( outConverted );
     }
 
     shared_ptr<const PrefabAsset> AssetRefCache<PrefabAsset>::load( string_view path )

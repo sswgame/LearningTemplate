@@ -47,9 +47,29 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief Branch 노드의 참 · 거짓 핀 번호입니다. 담기지 않으면 0 입니다. */
-        uint32 encodeBranchPin( uint32 nodeID, bool bTrue )
-        { return DialogueGraphAsset::encodePin( nodeID, bTrue ? DialogueGraphAsset::kPinOffsetTrue : DialogueGraphAsset::kPinOffsetFalse ); }
+        struct DialogueGraphPanelInternal
+        {
+            /** @brief 대사의 앞부분을 따옴표로 묶어 그립니다. */
+            static void drawTextSummary( const string& text )
+            {
+                if ( text.empty() )
+                    return;
+                const size_t previewLength = DialogueGraphEditModel::computeBodyPreviewLength( text );
+                if ( previewLength == text.size() )
+                {
+                    ImGui::TextDisabled( "\"%s\"", text.c_str() );
+                    return;
+                }
+                StringBuilder<constant::buffer::kMax64> previewBuilder;
+                previewBuilder.append( string_view{ text.data(), previewLength } );
+                previewBuilder.append( "..." );
+                ImGui::TextDisabled( "\"%s\"", previewBuilder.c_str() );
+            }
+
+            static void drawConditionSummary( const string& condition ) { ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", condition.c_str() ) ).c_str() ); }
+
+            static void drawActionSummary( const string& command ) { ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Cmd", TextArgumentList().addText( "actionCommand", command.c_str() ) ).c_str() ); }
+        };
     } // namespace
 
     /** @brief imgui-node-editor 로 만든 대화 · 퀘스트 노드 그래프 편집 패널입니다. */
@@ -135,6 +155,35 @@ namespace sw::editor
         uint32 addNode( DialogueAssetNodeType type );
         /** @brief 노드 하나의 헤더, 핀, 본문 요약을 그립니다. 모양은 특성 테이블(`kArrDialogueNodeInfo`)이 정합니다. */
         void drawNodeBody( const DialogueNode& node );
+        /** @brief 노드의 출력 핀을 그립니다(`DialogueGraphAsset::getOutputInfo`). 첫 핀은 @p bContinueLine 이면 입력 핀과 같은 줄에 놓는다. */
+        void drawOutputPins( const DialogueNode& node, const DialogueOutputInfo& output, bool bContinueLine );
+        /** @brief 본문 칸 하나를 노드 안에 요약하고 인스펙터에서 고치는 방법입니다. */
+        struct BodyFieldView
+        {
+            string DialogueAssetNode::* _pField;
+            void ( *_drawSummary )( const string& text );
+            void ( DialogueGraphPanel::*_drawProperties )( DialogueNode& node );
+        };
+        /** @brief 본문 칸 @p pField 를 그리는 방법입니다. 본문이 없는 노드(nullptr)면 nullptr 입니다. */
+        static const BodyFieldView* findBodyFieldView( string DialogueAssetNode::* pField );
+        /** @brief 노드 종류의 본문 칸이 모두 @p arrView 에 있으면 true 입니다. */
+        template <size_t N>
+        static constexpr bool hasEveryBodyField( const BodyFieldView ( &arrView )[N] )
+        {
+            for ( const DialogueNodeInfo& info : kArrDialogueNodeInfo )
+            {
+                bool bFound = info._pBodyField == nullptr;
+                for ( const BodyFieldView& view : arrView )
+                {
+                    bFound = bFound || view._pField == info._pBodyField;
+                }
+                if ( bFound == false )
+                    return false;
+            }
+            return true;
+        }
+        void drawTextProperties( DialogueNode& node );
+        void drawConditionProperties( DialogueNode& node );
         /** @brief 선택한 노드의 편집 항목을 그립니다. 어떤 항목을 보일지는 특성 테이블이 정합니다. */
         void drawNodeProperties( DialogueNode& node, const DialogueNodeInfo& info );
         /** @brief Action 노드의 동작 고르기와 등록된 칸을 그립니다. 칸을 고치면 글로 되돌려 노드에 씁니다. */
@@ -551,92 +600,85 @@ namespace sw::editor
         if ( pInfo->_bHasInputPin )
             drawInputPin( node._id );
 
-        switch ( pInfo->_output )
-        {
-            case DialogueNodeOutput::Next:
-            {
-                if ( pInfo->_bHasInputPin )
-                    ImGui::SameLine();
-                drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Next ->" );
-                break;
-            }
-            case DialogueNodeOutput::Testimony:
-            {
-                if ( pInfo->_bHasInputPin )
-                    ImGui::SameLine();
-                drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Next ->" );
-                drawOutputPin( DialogueGraphAsset::encodePin( node._id, DialogueGraphAsset::kPinOffsetPress ), "Press ->" );
-                drawOutputPin( DialogueGraphAsset::encodePin( node._id, DialogueGraphAsset::kPinOffsetPresent ), "Present ->" );
-                break;
-            }
-            case DialogueNodeOutput::Branch:
-            {
-                if ( node._type == DialogueAssetNodeType::Check )
-                    ImGui::TextDisabled( "d20 + %s >= %d", node._checkStat.isValid() ? node._checkStat.getName().c_str() : "0", node._checkDifficulty );
-                else
-                    ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
-                _nodeGraph.beginPin( encodeBranchPin( node._id, true ), EditorPinType::Output );
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "True ->" );
-                _nodeGraph.endPin();
-                ImGui::SameLine();
-                _nodeGraph.beginPin( encodeBranchPin( node._id, false ), EditorPinType::Output );
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "False ->" );
-                _nodeGraph.endPin();
-                return;
-            }
-            case DialogueNodeOutput::Choice:
-            {
-                // 선택지가 없으면 기본 출력 핀 하나를 보여 준다. 연결되지 않은 선택지는 기본 출력 핀으로 간다(`DialogueCursor::step`).
-                if ( node._listChoice.empty() )
-                {
-                    drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Choice 0 ->" );
-                    return;
-                }
-                for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
-                {
-                    _nodeGraph.beginPin( DialogueGraphAsset::encodeChoicePin( node._id, static_cast<int32>( choiceIndex ) ), EditorPinType::Output );
-                    ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._listChoice[choiceIndex].c_str() );
-                    _nodeGraph.endPin();
-                }
-                return;
-            }
-            case DialogueNodeOutput::None:
-            {
-                break;
-            }
-        }
+        const DialogueOutputInfo&  output         = DialogueGraphAsset::getOutputInfo( pInfo->_output );
+        const BodyFieldView* const pBodyView      = findBodyFieldView( pInfo->_pBodyField );
+        const bool                 bConditionFlow = pInfo->_flow == DialogueNodeFlow::Condition;
+        // 조건 노드는 무엇을 보고 가르는지를 핀 위에 둔다(참 · 거짓 핀이 그 답이다). 선택지 노드는 선택지가 핀 글이라 질문을 요약하지 않는다.
+        if ( node._type == DialogueAssetNodeType::Check )
+            ImGui::TextDisabled( "d20 + %s >= %d", node._checkStat.isValid() ? node._checkStat.getName().c_str() : "0", node._checkDifficulty );
+        if ( bConditionFlow && pBodyView != nullptr )
+            pBodyView->_drawSummary( node.*pBodyView->_pField );
+        drawOutputPins( node, output, pInfo->_bHasInputPin && bConditionFlow == false );
+        const bool bSummaryBelow = bConditionFlow == false && output._bPinPerChoice == false && pBodyView != nullptr;
+        if ( bSummaryBelow )
+            pBodyView->_drawSummary( node.*pBodyView->_pField );
+    }
 
-        switch ( pInfo->_body )
+    void DialogueGraphPanel::drawOutputPins( const DialogueNode& node, const DialogueOutputInfo& output, bool bContinueLine )
+    {
+        for ( const DialogueOutputPin& pin : output._listPin )
         {
-            case DialogueNodeBody::Text:
+            const uint32 pinID = DialogueGraphAsset::encodePin( node._id, pin._offset );
+            if ( bContinueLine )
+                ImGui::SameLine();
+            if ( pin._bConditionAnswer )
             {
-                if ( node._text.empty() )
-                    break;
-                const size_t previewLength = DialogueGraphEditModel::computeBodyPreviewLength( node._text );
-                if ( previewLength < node._text.size() )
-                {
-                    StringBuilder<constant::buffer::kMax64> previewBuilder;
-                    previewBuilder.append( string_view{ node._text.data(), previewLength } );
-                    previewBuilder.append( "..." );
-                    ImGui::TextDisabled( "\"%s\"", previewBuilder.c_str() );
-                }
-                else
-                {
-                    ImGui::TextDisabled( "\"%s\"", node._text.c_str() );
-                }
-                break;
+                _nodeGraph.beginPin( pinID, EditorPinType::Output );
+                ImGui::TextColored( EditorColorUtil::toImVec4( pin._bWhenMet ? SW_THEME_COLOR( "Signal", "Success" ) : SW_THEME_COLOR( "Signal", "Error" ) ), "%s", pin._pLabel );
+                _nodeGraph.endPin();
             }
-            case DialogueNodeBody::Action:
+            else
             {
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Cmd", TextArgumentList().addText( "actionCommand", node._actionCommand.c_str() ) ).c_str() );
-                break;
+                drawOutputPin( pinID, pin._pLabel );
             }
-            case DialogueNodeBody::Condition:
-            case DialogueNodeBody::None:
-            {
-                break;
-            }
+            bContinueLine = pin._bConditionAnswer; // 참 · 거짓은 한 줄에 나란히 둔다
         }
+        if ( output._bPinPerChoice == false )
+            return;
+        // 선택지가 없으면 기본 출력 핀 하나를 보여 준다. 연결되지 않은 선택지는 기본 출력 핀으로 간다(`DialogueCursor::step`).
+        if ( node._listChoice.empty() )
+            drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Choice 0 ->" );
+        for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
+        {
+            _nodeGraph.beginPin( DialogueGraphAsset::encodeChoicePin( node._id, static_cast<int32>( choiceIndex ) ), EditorPinType::Output );
+            ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._listChoice[choiceIndex].c_str() );
+            _nodeGraph.endPin();
+        }
+    }
+
+    const DialogueGraphPanel::BodyFieldView* DialogueGraphPanel::findBodyFieldView( string DialogueAssetNode::* pField )
+    {
+        using Internal                            = DialogueGraphPanelInternal;
+        static constexpr BodyFieldView kArrView[] = {
+            {         &DialogueAssetNode::_text,      &Internal::drawTextSummary,      &DialogueGraphPanel::drawTextProperties},
+            {    &DialogueAssetNode::_condition, &Internal::drawConditionSummary, &DialogueGraphPanel::drawConditionProperties},
+            {&DialogueAssetNode::_actionCommand,    &Internal::drawActionSummary,    &DialogueGraphPanel::drawActionProperties},
+        };
+        static_assert( hasEveryBodyField( kArrView ), "every body field of kArrDialogueNodeInfo needs a row here" );
+        for ( const BodyFieldView& view : kArrView )
+        {
+            if ( view._pField == pField )
+                return &view;
+        }
+        return nullptr;
+    }
+
+    void DialogueGraphPanel::drawTextProperties( DialogueNode& node )
+    {
+        _editBuffer = node._text;                                   // 대사는 데이터 글이라 길이 상한이 없다 — 고정 버퍼면 긴 대사가 편집 한 번에 잘린다
+        ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Text" ) ); // 폭 전체 칸이라 이름표는 위에
+        if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), _editBuffer, EditorSize{ EditorWidth::fill(), EditorHeight::lines( kTextFieldLines ) } ) )
+            DialogueGraphEditModel::setNodeText( node, getDocumentEditRecorder(), _editBuffer );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "TextTip" ) );
+    }
+
+    void DialogueGraphPanel::drawConditionProperties( DialogueNode& node )
+    {
+        _editBuffer = node._condition;
+        if ( EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Condition" ), "Condition" ), _editBuffer ) )
+            DialogueGraphEditModel::setNodeCondition( node, getDocumentEditRecorder(), _editBuffer );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "ConditionTip" ) );
+        ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorDialogueGraph", "ConditionExample" ) );
     }
 
     void DialogueGraphPanel::drawActionProperties( DialogueNode& node )
@@ -714,38 +756,10 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerTip" ) );
         }
 
-        switch ( info._body )
-        {
-            case DialogueNodeBody::Text:
-            {
-                _editBuffer = node._text;                                   // 대사는 데이터 글이라 길이 상한이 없다 — 고정 버퍼면 긴 대사가 편집 한 번에 잘린다
-                ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Text" ) ); // 폭 전체 칸이라 이름표는 위에
-                if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), _editBuffer, EditorSize{ EditorWidth::fill(), EditorHeight::lines( kTextFieldLines ) } ) )
-                    DialogueGraphEditModel::setNodeText( node, getDocumentEditRecorder(), _editBuffer );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "TextTip" ) );
-                break;
-            }
-            case DialogueNodeBody::Condition:
-            {
-                _editBuffer = node._condition;
-                if ( EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Condition" ), "Condition" ), _editBuffer ) )
-                    DialogueGraphEditModel::setNodeCondition( node, getDocumentEditRecorder(), _editBuffer );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "ConditionTip" ) );
-                ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorDialogueGraph", "ConditionExample" ) );
-                break;
-            }
-            case DialogueNodeBody::Action:
-            {
-                drawActionProperties( node );
-                break;
-            }
-            case DialogueNodeBody::None:
-            {
-                break;
-            }
-        }
+        if ( const BodyFieldView* const pBodyView = findBodyFieldView( info._pBodyField ) )
+            ( this->*pBodyView->_drawProperties )( node );
 
-        if ( info._output != DialogueNodeOutput::Choice )
+        if ( DialogueGraphAsset::getOutputInfo( info._output )._bPinPerChoice == false )
             return;
 
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Choices", TextArgumentList().addInteger( "choiceCount", static_cast<int64>( node._listChoice.size() ) ) ).c_str() );

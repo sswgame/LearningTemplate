@@ -896,6 +896,21 @@
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.RuinTrialCue.Feint" source="Feint">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RuinTrialCue.Ready" source="Sheathe your blade and wait">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RuinTrialCue.Strike" source="Now!">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.SequenceCameraSignalType.CinematicBegin" source="blend in">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h</item>
@@ -1446,21 +1461,6 @@
 			</origins>
 		</entry>
 		<entry key="RuinTrial.BossWindUp" source="The giant strikes down">
-			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
-			</origins>
-		</entry>
-		<entry key="RuinTrial.CueFeint" source="Feint">
-			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
-			</origins>
-		</entry>
-		<entry key="RuinTrial.CueReady" source="Sheathe your blade and wait">
-			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
-			</origins>
-		</entry>
-		<entry key="RuinTrial.CueStrike" source="Now!">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
 			</origins>

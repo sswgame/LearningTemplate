@@ -63,9 +63,7 @@ namespace sw
             {
                 Unsupported,
                 Bool,
-                Number,   ///< num Layout — `kArrValueNumber` 의 그 타입 칸
-                Float32s, ///< f32 · angle Layout — float32 를 성분 수만큼
-                Int32s,   ///< i32 Layout — int32 를 성분 수만큼
+                Components, ///< num · f32 · i32 · angle Layout — 성분마다 싣는다(`ReflectBuiltinInfo::visitStateComponents`)
                 String,
                 Name,
                 Duration, ///< 시간 길이 — int64 나노초
@@ -75,53 +73,13 @@ namespace sw
                 Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
             };
 
-            using ValueNumberFunction = void ( * )( StateIO& io, void* pValue );
-
-            template <typename T>
-            static void valueNumber( StateIO& io, void* pValue )
-            {
-                io.value( *static_cast<T*>( pValue ) );
-            }
-
-            /** @brief State 역할인 num 줄이면 그 타입의 칸 함수, 아니면 nullptr 입니다. 산술이 아닌 타입은 `valueNumber<T>` 를 인스턴스화하지 않는다. */
-            template <typename T, bool bNumber>
-            static constexpr ValueNumberFunction pickValueNumber()
-            {
-                if constexpr ( bNumber )
-                    return &valueNumber<T>;
-                else
-                    return nullptr;
-            }
-
-            /** @brief num 줄마다 칸 함수입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
-            static ValueNumberFunction findValueNumber( const ReflectBuiltinIndex builtinIndex )
-            {
-                static constexpr ValueNumberFunction kArrValueNumber[] = {
-#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).isStateNumber()>(),
-#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
-#undef SW_REFLECT_BUILTIN_TYPE
-                };
-                return builtinIndex < ReflectBuiltinIndex::kCount ? kArrValueNumber[static_cast<size_t>( builtinIndex )] : nullptr;
-            }
-
             static LeafType classifyBuiltin( const ReflectBuiltinIndex builtinIndex )
             {
                 const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                 if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                     return LeafType::Unsupported;
-                switch ( traits.getStateForm() ) // 모양마다의 길은 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)이 정한다
-                {
-                    case ReflectBuiltinStateForm::Number:
-                        return LeafType::Number;
-                    case ReflectBuiltinStateForm::Float32s:
-                        return LeafType::Float32s;
-                    case ReflectBuiltinStateForm::Int32s:
-                        return LeafType::Int32s;
-                    case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다(`ReflectBuiltinTraitTable::isStateCarried`)
-                        return LeafType::Unsupported;
-                    case ReflectBuiltinStateForm::Hand:
-                        break;
-                }
+                if ( traits.hasStateComponents() )
+                    return LeafType::Components;
                 switch ( builtinIndex ) // 손 처리기 — `ReflectBuiltinTraitTable::hasStateHandHandler` 의 줄에서 오브젝트 핸들만 뺀다(상태 해시는 싣는다)
                 {
                     case ReflectBuiltinIndex::kbool:
@@ -249,18 +207,6 @@ namespace sw
                     inoutCanonical += '{';
                     appendCanonical( registry, *facts._pType, false, depth + 1, inoutCanonical, pContext );
                     inoutCanonical += '}';
-                }
-            }
-
-            /** @brief f32 · i32 Layout 값 하나를 성분마다 싣습니다. 성분 수는 Layout 의 멤버 수다(`ReflectBuiltinInfo::getBuiltinComponentCount`). */
-            template <typename TElement>
-            static void valueComponents( StateIO& io, const ReflectBuiltinIndex builtinIndex, void* pValue )
-            {
-                const uint8 count      = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
-                TElement*   pComponent = static_cast<TElement*>( pValue );
-                for ( uint8 index = 0; index < count; ++index )
-                {
-                    io.value( pComponent[index] );
                 }
             }
 
@@ -793,19 +739,12 @@ namespace sw
                     *static_cast<bool*>( pValue ) = stored == SW_TRUE;
                     return;
                 }
-                case LeafType::Number:
+                case LeafType::Components:
                 {
-                    Internal::findValueNumber( facts._builtinIndex )( *this, pValue );
-                    return;
-                }
-                case LeafType::Float32s:
-                {
-                    Internal::valueComponents<float32>( *this, facts._builtinIndex, pValue );
-                    return;
-                }
-                case LeafType::Int32s:
-                {
-                    Internal::valueComponents<int32>( *this, facts._builtinIndex, pValue );
+                    (void)ReflectBuiltinInfo::visitStateComponents( facts._builtinIndex, pValue, [this]( auto& component )
+                    {
+                        value( component );
+                    } );
                     return;
                 }
                 case LeafType::String:
