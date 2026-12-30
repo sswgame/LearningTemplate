@@ -148,15 +148,34 @@ namespace sw
     class SW_API AnimationCrowdBucket
     {
     public:
-        /** @brief @p nextClip 이 있으면 섞기 묶음입니다(@p clip 에서 @p nextClip 으로). */
+        /** @brief @p nextClip 이 있으면 섞기 묶음입니다(@p clip 에서 @p nextClip 으로). @p variationCount 는 클립 한 바퀴를 나눈 칸 수, @p clock 은 지금 군중 시계입니다. */
         AnimationCrowdBucket( AnimationCrowdBucketKey key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
-                              shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh );
+                              shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh, uint32 variationCount, float64 clock );
         AnimationCrowdBucket( const AnimationCrowdBucket& )            = delete;
         AnimationCrowdBucket& operator=( const AnimationCrowdBucket& ) = delete;
 
         /** @brief 군중 시계로 이번 프레임 시간을 정하고 포즈, 모델 공간, 팔레트를 만듭니다(워커). */
         void evaluate( float64 clock );
+        /** @brief 이번 프레임 멤버 수를 비웁니다. */
+        void beginFrame();
+        /** @brief 이번 프레임 멤버로 셉니다. 보이는 멤버가 있는 묶음만 평가합니다. */
+        void recordMember( bool bVisible );
+        /** @brief 유닛이 이 묶음을 가리키기 시작하거나 그쳤음을 알립니다(가리키는 묶음은 지우지 않습니다). */
+        void addReference() { ++_referenceCount; }
+        void releaseReference();
+        /** @brief 멤버와 참조가 없이 @p keep 이상 쉬었으면 true 입니다. 쓰는 유닛이 있으면 쉰 시간을 다시 잽니다(프레임 끝에 부른다). */
+        bool updateIdle( float64 clock, Duration keep );
+        /** @brief 새 섞기 묶음의 시작을 정합니다. @p clock 은 군중 시계, @p nextTime 은 들어가는 클립의 시각입니다. */
+        void startBlend( float64 clock, float32 nextTime );
+        /** @brief 섞기 가중치를 정합니다(멤버가 프레임마다 정한다). */
+        void setBlendAlpha( float32 blendAlpha ) { _blendAlpha = blendAlpha; }
 
+        const AnimationCrowdBucketKey&         getKey() const { return _key; }
+        const shared_ptr<const AnimationClip>& getClip() const { return _clip; }
+        const shared_ptr<const AnimationClip>& getNextClip() const { return _nextClip; }
+        float64                                getBlendStartClock() const { return _blendStartClock; }
+        float32                                getNextStartTime() const { return _nextStartTime; }
+        float32                                getBlendAlpha() const { return _blendAlpha; }
         /** @brief 멤버의 스키닝 방식입니다(열쇠의 일부). 렌더 빌더가 묶음 팔레트를 이 방식으로 싣는다. */
         SkinningMethod getSkinningMethod() const { return _key._skinningMethod; }
         /** @brief 멤버가 그리는 메시(스킨 원본의 사본)입니다. */
@@ -177,8 +196,6 @@ namespace sw
         uint32 getPoseRevision() const { return _poseRevision; }
 
     private:
-        friend class AnimationCrowd;
-
         /** @brief 묶음이 그리는 메시의 역 바인드로 팔레트를 구합니다. */
         void refreshSkinPalette();
         /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
@@ -252,11 +269,6 @@ namespace sw
          */
         AnimationCrowdBucket* joinFollowerBucket( AnimationCrowdBucket* pCurrent, const AnimationCrowdBucket& leaderBucket, const shared_ptr<const Skeleton>& skeleton,
                                                   const shared_ptr<Mesh>& sourceMesh, SkinningMethod skinningMethod );
-        /** @brief 유닛이 묶음을 가리키기 시작하거나 그쳤음을 알립니다(참조 수이며, 가리키는 묶음은 지우지 않습니다). */
-        static void addReference( AnimationCrowdBucket* pBucket );
-        static void releaseReference( AnimationCrowdBucket* pBucket );
-        /** @brief 이번 프레임 멤버로 셉니다. 보이는 멤버가 있는 묶음만 평가합니다. */
-        static void countMember( AnimationCrowdBucket& bucket, bool bVisible );
         /** @brief 이번 프레임 보이는 멤버가 있는 묶음을 평가합니다(`EngineThreadAccess::parallelFor`). */
         void evaluateBuckets();
         /** @brief 프레임을 닫습니다. 멤버와 참조가 없고 오래 쉰 묶음을 지웁니다. */

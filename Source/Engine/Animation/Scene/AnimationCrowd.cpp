@@ -79,7 +79,7 @@ namespace sw
     }
 
     AnimationCrowdBucket::AnimationCrowdBucket( AnimationCrowdBucketKey key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
-                                                shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh )
+                                                shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh, uint32 variationCount, float64 clock )
         : _key{ std::move( key ) }
         , _skeleton{ std::move( skeleton ) }
         , _clip{ std::move( clip ) }
@@ -92,8 +92,8 @@ namespace sw
         , _scratchTrackPose{}
         , _listModelSpace{}
         , _listSkinPalette{}
-        , _idleStartTime{ 0.0 }
-        , _variationSpan{ 0.0 }
+        , _idleStartTime{ clock }
+        , _variationSpan{ static_cast<float64>( _clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( variationCount, 1u ) ) }
         , _blendStartClock{ 0.0 }
         , _nextStartTime{ 0.0f }
         , _blendAlpha{ 0.0f }
@@ -151,6 +151,41 @@ namespace sw
         refreshSkinPalette();
     }
 
+    void AnimationCrowdBucket::beginFrame()
+    {
+        _memberCount        = 0;
+        _visibleMemberCount = 0;
+    }
+
+    void AnimationCrowdBucket::recordMember( bool bVisible )
+    {
+        ++_memberCount;
+        if ( bVisible )
+            ++_visibleMemberCount;
+    }
+
+    void AnimationCrowdBucket::releaseReference()
+    {
+        if ( _referenceCount > 0 )
+            --_referenceCount;
+    }
+
+    bool AnimationCrowdBucket::updateIdle( float64 clock, Duration keep )
+    {
+        if ( _memberCount > 0 || _referenceCount > 0 )
+        {
+            _idleStartTime = clock;
+            return false;
+        }
+        return clock - _idleStartTime >= keep.toSeconds();
+    }
+
+    void AnimationCrowdBucket::startBlend( float64 clock, float32 nextTime )
+    {
+        _blendStartClock = clock;
+        _nextStartTime   = nextTime;
+    }
+
     AnimationCrowd::AnimationCrowd()
         : _settings{}
         , _listBucket{}
@@ -175,8 +210,7 @@ namespace sw
         ++_frameIndex;
         for ( const unique_ptr<AnimationCrowdBucket>& bucket : _listBucket )
         {
-            bucket->_memberCount        = 0;
-            bucket->_visibleMemberCount = 0;
+            bucket->beginFrame();
         }
     }
 
@@ -199,7 +233,7 @@ namespace sw
             return nullptr;
         AnimationCrowdBucketKey key = AnimationCrowdInternal::makeKey( request, *skeleton, *sourceMesh );
         // 같은 상태면 칸을 바꾸지 않는다 — 유닛 시각과 묶음 시각은 같은 dt 로 흘러 어긋나지 않는다(바꾸면 메시가 바뀌어 배치가 다시 짜인다).
-        if ( pCurrent != nullptr && pCurrent->_key.isSameState( key ) )
+        if ( pCurrent != nullptr && pCurrent->getKey().isSameState( key ) )
             return pCurrent;
         key._variation = selectVariation( request, clip->getDuration() );
         bool bCreated  = false;
@@ -219,27 +253,24 @@ namespace sw
         key._pNextClip              = request._pNextClip;
         key._fade                   = request._fade;
         // 이미 같은 전이의 섞기 묶음이면 그대로 — 시작 프레임은 처음 든 프레임이다.
-        const bool bSameBlend = pCurrent != nullptr && pCurrent->isBlend() && pCurrent->_key.isSameTransition( key );
+        const bool bSameBlend = pCurrent != nullptr && pCurrent->isBlend() && pCurrent->getKey().isSameTransition( key );
         if ( bSameBlend )
         {
-            pCurrent->_blendAlpha = request._blendAlpha;
+            pCurrent->setBlendAlpha( request._blendAlpha );
             return pCurrent;
         }
         // 출발 칸 — 같은 출발 상태의 묶음에서 왔으면 그 칸(보이던 포즈), 아니면 유닛 시각에 가까운 칸.
         AnimationCrowdBucketKey fromKey = key;
         fromKey._pNextClip              = nullptr;
         fromKey._fade                   = Duration::zero();
-        const bool bFromSameState       = pCurrent != nullptr && pCurrent->isBlend() == false && pCurrent->_key.isSameState( fromKey );
-        key._variation                  = bFromSameState ? pCurrent->_key._variation : selectVariation( request, clip->getDuration() );
+        const bool bFromSameState       = pCurrent != nullptr && pCurrent->isBlend() == false && pCurrent->getKey().isSameState( fromKey );
+        key._variation                  = bFromSameState ? pCurrent->getKey()._variation : selectVariation( request, clip->getDuration() );
         key._blendStartFrame            = _frameIndex;
         bool                  bCreated  = false;
         AnimationCrowdBucket* pBucket   = getOrCreateBucket( key, skeleton, clip, nextClip, sourceMesh, bCreated );
         if ( bCreated )
-        {
-            pBucket->_blendStartClock = _clock;
-            pBucket->_nextStartTime   = request._nextTime;
-        }
-        pBucket->_blendAlpha = request._blendAlpha;
+            pBucket->startBlend( _clock, request._nextTime );
+        pBucket->setBlendAlpha( request._blendAlpha );
         return pBucket;
     }
 
@@ -250,23 +281,20 @@ namespace sw
             return nullptr;
         // 클립 · 속도 · 루트 고정 · 변형 칸까지 리더 묶음과 같다 — 같은 시각을 재생한다. 스켈레톤과 스킨 원본만 따르는 유닛의 것이다.
         // 리더가 칸을 옮기면 따라 옮긴다(`isSameState` 로 칸을 붙들지 않는다 — 붙들면 부품이 몸과 다른 위상으로 돈다).
-        AnimationCrowdBucketKey key   = leaderBucket._key;
+        AnimationCrowdBucketKey key   = leaderBucket.getKey();
         key._pSkeleton                = skeleton.get();
         key._skinDataID               = sourceMesh->getContentID();
         key._skinningMethod           = skinningMethod; // 부품은 제 방식으로 그린다 — 몸과 다르면 다른 묶음이다
-        AnimationCrowdBucket* pBucket = ( pCurrent != nullptr && pCurrent->_key == key ) ? pCurrent : nullptr;
+        AnimationCrowdBucket* pBucket = ( pCurrent != nullptr && pCurrent->getKey() == key ) ? pCurrent : nullptr;
         if ( pBucket == nullptr )
         {
             bool bCreated = false;
-            pBucket       = getOrCreateBucket( key, skeleton, leaderBucket._clip, leaderBucket._nextClip, sourceMesh, bCreated );
+            pBucket       = getOrCreateBucket( key, skeleton, leaderBucket.getClip(), leaderBucket.getNextClip(), sourceMesh, bCreated );
             if ( bCreated )
-            {
-                pBucket->_blendStartClock = leaderBucket._blendStartClock;
-                pBucket->_nextStartTime   = leaderBucket._nextStartTime;
-            }
+                pBucket->startBlend( leaderBucket.getBlendStartClock(), leaderBucket.getNextStartTime() );
         }
         // 섞기 묶음이면 가중치도 리더 묶음을 따른다(리더가 이번 프레임에 먼저 정했다).
-        pBucket->_blendAlpha = leaderBucket._blendAlpha;
+        pBucket->setBlendAlpha( leaderBucket.getBlendAlpha() );
         return pBucket;
     }
 
@@ -279,32 +307,11 @@ namespace sw
         if ( outbCreated == false )
             return found->second;
         // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinAllocation).
-        unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh );
-        bucket->_variationSpan                  = static_cast<float64>( clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
-        bucket->_idleStartTime                  = _clock;
-        AnimationCrowdBucket* pBucket           = bucket.get();
+        unique_ptr<AnimationCrowdBucket> bucket  = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh, _settings._variationsPerClip, _clock );
+        AnimationCrowdBucket*            pBucket = bucket.get();
         _listBucket.push_back( std::move( bucket ) );
         _mapBucket.emplace( key, pBucket );
         return pBucket;
-    }
-
-    void AnimationCrowd::addReference( AnimationCrowdBucket* pBucket )
-    {
-        if ( pBucket != nullptr )
-            ++pBucket->_referenceCount;
-    }
-
-    void AnimationCrowd::releaseReference( AnimationCrowdBucket* pBucket )
-    {
-        if ( pBucket != nullptr && pBucket->_referenceCount > 0 )
-            --pBucket->_referenceCount;
-    }
-
-    void AnimationCrowd::countMember( AnimationCrowdBucket& bucket, bool bVisible )
-    {
-        ++bucket._memberCount;
-        if ( bVisible )
-            ++bucket._visibleMemberCount;
     }
 
     void AnimationCrowd::evaluateBuckets()
@@ -313,7 +320,7 @@ namespace sw
         for ( const unique_ptr<AnimationCrowdBucket>& bucket : _listBucket )
         {
             // 보이는 멤버가 없는 묶음은 쉰다 — 멤버가 모두 화면 밖이면 포즈를 만들 이유가 없다(유닛의 화면 밖 규칙과 같다).
-            if ( bucket->_visibleMemberCount > 0 )
+            if ( bucket->getVisibleMemberCount() > 0 )
                 _listScratchEvaluate.push_back( bucket.get() );
         }
         _evaluatedBucketCount = static_cast<uint32>( _listScratchEvaluate.size() );
@@ -333,18 +340,12 @@ namespace sw
         for ( size_t bucketIndex = 0; bucketIndex < _listBucket.size(); )
         {
             AnimationCrowdBucket& bucket = *_listBucket[bucketIndex];
-            if ( bucket._memberCount > 0 || bucket._referenceCount > 0 )
-            {
-                bucket._idleStartTime = _clock;
-                ++bucketIndex;
-                continue;
-            }
-            if ( _clock - bucket._idleStartTime < _settings._bucketKeep.toSeconds() )
+            if ( bucket.updateIdle( _clock, _settings._bucketKeep ) == false )
             {
                 ++bucketIndex;
                 continue;
             }
-            _mapBucket.erase( bucket._key );
+            _mapBucket.erase( bucket.getKey() );
             VectorUtil::removeAtSwap( _listBucket, bucketIndex );
         }
     }

@@ -840,12 +840,12 @@ namespace sw
         if ( &bucket != _pCrowdBucket )
         {
             leaveCrowd();
-            AnimationCrowd::addReference( &bucket );
+            bucket.addReference();
             _pCrowdBucket = &bucket;
             ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
         _crowdMode = AnimationCrowdMode::Shared;
-        AnimationCrowd::countMember( bucket, bVisible );
+        bucket.recordMember( bVisible );
         // 묶음이 포즈를 만든다 — 이 유닛은 포즈 단계를 돌지 않는다.
         _frameContext._bPoseNeeded = SW_FALSE;
         _bInterpolateFrame         = SW_FALSE;
@@ -856,7 +856,7 @@ namespace sw
         // 묶음의 참조만 놓는다. 군중이 빌려준 메시는 없다(묶음 · 혼자 모두 원본을 그린다).
         if ( _pCrowdBucket != nullptr )
         {
-            AnimationCrowd::releaseReference( _pCrowdBucket );
+            _pCrowdBucket->releaseReference();
             _pCrowdBucket = nullptr;
             ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
@@ -953,7 +953,7 @@ namespace sw
         {
             // 묶음의 마지막 포즈에서 이어 간다(섞기 시작이 튀지 않게).
             _localPose = _pCrowdBucket->getLocalPose();
-            AnimationCrowd::releaseReference( _pCrowdBucket );
+            _pCrowdBucket->releaseReference();
             _pCrowdBucket = nullptr;
             ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
