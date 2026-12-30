@@ -37,14 +37,14 @@ namespace sw::editor
         , _scrubTime{ 0.0f }
         , _selectedNotify{ constant::InvalidIndex::kInt32 }
     {
-        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( Delegate<PairedAnimationContentDef()>, [this]()
         { return _content; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const PairedAnimationContentDef& snapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<bool( const PairedAnimationContentDef& )>, [this]( const PairedAnimationContentDef& snapshot )
         {
             _content = snapshot;
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const PairedAnimationContentDef& snapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<uint64( const PairedAnimationContentDef& )>, []( const PairedAnimationContentDef& snapshot )
         { return static_cast<uint64>( PairedAnimationDef::makeXMLText( snapshot, AssetFieldWrite::WriteAll ).size() ); } ),
                              std::move( readInteraction ) );
     }

@@ -11,17 +11,14 @@ namespace sw::editor
     UndoRecorder::UndoRecorder( CommandStack& stack )
         : _stack{ stack }
         , _pOwner{ make_unique<UndoStepOwner>() }
-        , _pEditRecorder{ make_unique<DocumentEditRecorder>( SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [this]( string_view label )
-    { finishEdit( label ); } ),
-                                                             SW_DELEGATE_LAMBDA( DocumentEditRecorder::BeginDelegate, [this]()
-    { beginEdit(); } ) ) }
+        , _pEditRecorder{}
         , _pInteraction{ make_unique<ScopedCommandStackInteraction>() }
         , _captureBefore{}
         , _pushBefore{}
         , _readInteraction{}
         , _heldLabel{}
         , _editStep{ 0 }
-        , _savedEditStep{ 0 }
+        , _savePoint{}
         , _nextEditStep{ 1 }
         , _bHolding{ SW_FALSE }
         , _reserved{ 0 }
@@ -68,7 +65,7 @@ namespace sw::editor
 
     void UndoRecorder::clear()
     {
-        setHolding( false ); // 쥔 구간의 전 값은 옛 문서의 것이다
+        dropHeld(); // 쥔 구간의 전 값은 옛 문서의 것이다
         unique_ptr<UndoStepOwner> pReleased = std::move( _pOwner );
         _pOwner                             = make_unique<UndoStepOwner>();
         pReleased.reset(); // 앞 주인이 사라지며 그 명령이 스택에서 빠진다(다른 기록기의 명령은 남는다)
@@ -76,17 +73,28 @@ namespace sw::editor
 
     void UndoRecorder::bindEdit( Delegate<void()> captureBefore, Delegate<void( string_view )> pushBefore, InteractionDelegate readInteraction )
     {
+        SW_ASSERT( _pEditRecorder == nullptr && pushBefore.isBound() ); // 창구의 주소를 Model 이 들고 있어 한 번만 만든다
         _captureBefore   = std::move( captureBefore );
         _pushBefore      = std::move( pushBefore );
         _readInteraction = std::move( readInteraction );
+        // 전 값을 편집 앞에서 잡아야 하는 문서만 앞 콜백을 묶는다. 창구가 이것으로 고친 뒤의 알림을 받을지 가른다
+        DocumentEditRecorder::BeginDelegate begin;
+        if ( _captureBefore.isBound() )
+            begin = SW_DELEGATE_METHOD( DocumentEditRecorder::BeginDelegate, &UndoRecorder::beginEdit, this );
+        _pEditRecorder = make_unique<DocumentEditRecorder>( SW_DELEGATE_METHOD( DocumentEditRecorder::RecordDelegate, &UndoRecorder::finishEdit, this ), std::move( begin ) );
     }
 
     void UndoRecorder::flush()
     {
-        const bool bNothingToFlush = isHolding() == false || ( _readInteraction.isBound() && _readInteraction() == EditInteraction::Continuous );
-        if ( bNothingToFlush )
-            return;
-        pushHeld( _heldLabel );
+        const bool bStillEditing = isHolding() && _readInteraction.isBound() && _readInteraction() == EditInteraction::Continuous;
+        if ( bStillEditing == false )
+            commitHeld();
+    }
+
+    void UndoRecorder::commitHeld()
+    {
+        if ( isHolding() )
+            pushHeld( _heldLabel );
     }
 
     void UndoRecorder::setHolding( bool bHolding )
@@ -105,7 +113,6 @@ namespace sw::editor
 
     void UndoRecorder::beginEdit()
     {
-        SW_ASSERT( _captureBefore.isBound() && _pushBefore.isBound() ); // 모델이 `bindEdit` 하지 않았다
         if ( isHolding() == false )
             _captureBefore(); // 쥔 구간의 전 값은 구간 첫 편집의 것이다
     }

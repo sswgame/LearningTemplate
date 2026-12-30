@@ -350,7 +350,7 @@ namespace sw::editor
         } ),
                        SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
         { return applyStackText( text ); } ),
-                       SW_DELEGATE_METHOD( EditSnapshotHistory<string>::InteractionDelegate, &MeshModifierEditorSubsystem::readEditInteraction, this ) );
+                       SW_DELEGATE_METHOD( UndoRecorder::InteractionDelegate, &MeshModifierEditorSubsystem::readEditInteraction, this ) );
     }
 
     MeshModifierEditorSubsystem::~MeshModifierEditorSubsystem() = default;
@@ -466,7 +466,7 @@ namespace sw::editor
     void MeshModifierEditorSubsystem::resetToFreshEditor()
     {
         clearTarget();
-        _history.clear();
+        _history.reset( {} );
     }
 
     void MeshModifierEditorSubsystem::clearTarget()
@@ -493,7 +493,7 @@ namespace sw::editor
         _stagePreviewIndex = constant::InvalidIndex::kInt32;
         _inputBounds       = AABB::empty();
         _selectedControlPoint.clear();
-        _history.clear();
+        _history.reset( {} );
         _savedStackText = string{};
         _pDocument->markSaved();
         markDirty();

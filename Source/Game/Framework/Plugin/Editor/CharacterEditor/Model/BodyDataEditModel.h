@@ -2,7 +2,7 @@
  * @file BodyDataEditModel.h
  * @brief 몸 데이터 파일 하나(`*.bodyshape.xml` 채널 매핑 · `*.bodyprofiles.xml` 지글 · 주름 · 체액 경로 · `*.itemvisuals.xml` 구간 별칭)를 원소 열쇠 경로로 고치는 편집 모델입니다(되돌리기 · 저장).
  * @details 편집 대상은 파일 글이다 — 원소를 열쇠(`이름[속성=값]`)의 경로로 짚어 속성을 바꾸고, 없는 원소는 그 열쇠로 만든다(파생 프로필의 지글 묶음을 처음 고치면 그 프로필에
- *          덮어쓰기 원소가 생긴다. 상속 표가 열쇠로 합친다). 글 전체가 되돌리기 한 단계의 값이다(`EditorDocumentState<string>`). 몸 데이터 파일은 작다.
+ *          덮어쓰기 원소가 생긴다. 상속 표가 열쇠로 합친다). 글 전체가 되돌리기 한 단계의 값이다(`EditSnapshotHistory<string>`). 몸 데이터 파일은 작다.
  *          주석을 남긴 채 읽어(`XMLDocument::parseKeepingComments`) 저장해도 파일의 설명이 사라지지 않는다. 저장하면 외형 데이터 감시가 다시 읽어 미리보기 몸에 걸린다.
  *          언리얼은 데이터 에셋의 디테일 패널 편집이 트랜잭션 버퍼에 남는 자리다 — 여기서는 데이터가 XML 이라 글이 정본이다. ImGui 와 씬을 모릅니다.
  */
@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -43,7 +43,7 @@ namespace sw::editor
         };
 
         REFLECT_BODY( DevReflect );
-        using InteractionDelegate = EditorDocumentState<string>::InteractionDelegate;
+        using InteractionDelegate = UndoRecorder::InteractionDelegate;
 
         /**
          * @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
@@ -99,15 +99,11 @@ namespace sw::editor
         const string& syncText();
 
     private:
-        using CaptureDelegate = EditorDocumentState<string>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<string>::ApplyDelegate;
-
-    private:
         XMLDocument                 _doc;
         string                      _text;
         DiskPath                    _diskPath;
         string                      _error;
-        EditorDocumentState<string> _state;
+        EditSnapshotHistory<string> _state;
         uint32                      _lastSerializeMicros; ///< `getLastSerializeMicros`
         uint8                       _bTextStale : 1;      ///< 문서를 고친 뒤 `_text` 를 아직 굳히지 않았다
         [[maybe_unused]] uint8      _reserved   : 7;

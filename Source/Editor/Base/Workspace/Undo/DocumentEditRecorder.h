@@ -16,8 +16,8 @@ namespace sw::editor
      * @brief 문서 편집 알림(되돌리기 기록 + dirty)의 창구입니다. Model 이 문서를 바꾼 뒤 `notifyEdited` 로 알린다.
      * @details 알림은 이 창구를 받은 Model 만 한다. View 가 직접 알리면 편집 판정이 View 에 흩어진다(감사 E-16). View 는 이 헤더를 include 할 수 없어(`EditorLayers.toml` `[panelViewGuard]` 의 작업 공간 헤더) 앞 선언만 보고 넘기기만 한다.
      *          언리얼에서 편집 함수가 `Modify()` 를 부르는 쪽이 위젯이 아니라 데이터 쪽인 것, Godot 이 `EditorUndoRedoManager` 를 플러그인(모델)에 넘기는 것과 같은 자리다.
-     *          저장 방식은 창구를 만든 쪽이 정한다. 글 문서는 에셋 문서 패널의 문서 글이든 상태 패널의 상태 글이든 `EditorStateTextHistory::getEditRecorder` 하나다.
-     *          위젯을 끄는 중인지도 만든 쪽이 읽으므로 Model 은 이름만 넘긴다. 글은 끄는 구간의 시작과 끝에만 만든다(`DocumentEditTransaction`).
+     *          저장 방식은 창구를 만든 쪽이 정한다. 글 문서든 스냅숏 모델이든 `UndoRecorder::getEditRecorder` 하나다.
+     *          위젯을 끄는 중인지도 만든 쪽이 읽으므로 Model 은 이름만 넘긴다. 글 문서의 글은 끄는 구간의 끝에만 만든다(`EditSnapshotHistory::bindBaseline`).
      */
     class SW_EDITOR_API DocumentEditRecorder final
     {
@@ -27,7 +27,7 @@ namespace sw::editor
 
         /**
          * @param record 바뀐 편집을 알릴 곳입니다.
-         * @param begin `edit` 이 mutate 앞에서 부릅니다 — 스냅숏 문서(`EditorDocumentState`)는 여기서 편집 전 값을 잡는다. 글 문서는 묶지 않는다(전 글은 기록 쪽이 든다).
+         * @param begin `edit` 이 mutate 앞에서 부릅니다 — 스냅숏 문서(`EditSnapshotHistory::bind`)는 여기서 편집 전 값을 잡는다. 글 문서는 묶지 않는다(전 글은 기록 쪽이 든다).
          */
         explicit DocumentEditRecorder( RecordDelegate record, BeginDelegate begin = {} )
             : _record{ std::move( record ) }

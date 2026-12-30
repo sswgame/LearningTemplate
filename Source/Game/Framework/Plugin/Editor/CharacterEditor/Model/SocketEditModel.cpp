@@ -45,15 +45,15 @@ namespace sw::editor
         , _bIssueFresh{ SW_FALSE }
         , _listIssue{}
     {
-        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( Delegate<SocketSet()>, [this]()
         { return _sockets; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const SocketSet& snapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<bool( const SocketSet& )>, [this]( const SocketSet& snapshot )
         {
             _sockets = snapshot;
             ++_revision;
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const SocketSet& snapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<uint64( const SocketSet& )>, []( const SocketSet& snapshot )
         { return static_cast<uint64>( snapshot.saveToString().size() ); } ),
                              std::move( readInteraction ) );
     }

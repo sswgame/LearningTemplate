@@ -19,7 +19,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Editor/Base/Asset/ModelImport/ClipTrackContent.h"
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Engine/Animation/AnimationClip.h"
 
@@ -45,7 +45,7 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY( DevReflect );
-        using InteractionDelegate = EditorDocumentState<ClipTrackContent>::InteractionDelegate;
+        using InteractionDelegate = UndoRecorder::InteractionDelegate;
 
         /** @brief 고른 것이 없음을 뜻하는 번호입니다(`getSelectedNotify` · `getSelectedCurve` · `getSelectedKey`). */
         static constexpr int32 kNoSelection = -1;
@@ -125,10 +125,6 @@ namespace sw::editor
         [[nodiscard]] int32 getSelectedKey() const;
 
     private:
-        using CaptureDelegate = EditorDocumentState<ClipTrackContent>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<ClipTrackContent>::ApplyDelegate;
-        using MeasureDelegate = EditorDocumentState<ClipTrackContent>::MeasureDelegate;
-
         /** @brief 열린 문서를 비웁니다(고칠 수 없는 상태). 기록도 지운다. */
         void close();
         /** @brief 클립 `_clipPath` 를 적은 애니메이션 셋에서 원본 모델을 찾아 엽니다. 색인이 준비되지 않았으면 false 이고 `update` 가 다시 부른다. */
@@ -150,7 +146,7 @@ namespace sw::editor
 
     private:
         ClipTrackContent                      _content;
-        EditorDocumentState<ClipTrackContent> _state;      ///< 저장한 글(이 클립 줄) · 되돌리기
+        EditSnapshotHistory<ClipTrackContent> _state;      ///< 저장한 글(이 클립 줄) · 되돌리기
         AbsolutePath                          _sourcePath; ///< 원본 모델의 디스크 자리. 비면 고칠 수 없다
         string                                _sourceID;   ///< 원본 모델의 에셋 id(표시 · 다시 임포트 요청)
         string                                _clipPath;   ///< 연 클립의 에셋 id(`openClip`)

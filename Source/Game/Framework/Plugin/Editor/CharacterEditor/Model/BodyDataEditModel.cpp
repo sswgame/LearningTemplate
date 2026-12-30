@@ -21,9 +21,9 @@ namespace sw::editor
         , _bTextStale{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         { return syncText(); } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
+                     SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& snapshot )
         {
             (void)syncText(); // 실패하면 이 글로 되돌아간다 — 다시 읽기 전에 지금 문서를 굳힌다
             // 스스로 쓴 글이라 드물다. 읽지 못하면 지금 글로 다시 읽어 문서와 글을 맞추고 거절한다(이유는 `_error`).

@@ -172,16 +172,16 @@ namespace sw::editor
         , _readOnlyReason{ ProjectSettingsReadOnlyReason::None }
         , _bTrailingNewLine{ 0 }
     {
-        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( Delegate<vector<Node>()>, [this]()
         { return _listNode; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<Node>& listSnapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<bool( const vector<Node>& )>, [this]( const vector<Node>& listSnapshot )
         {
             _listNode = listSnapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<Node>& listSnapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<uint64( const vector<Node>& )>, []( const vector<Node>& listSnapshot )
         {
             uint64 bytes = 0;
             for ( const Node& node : listSnapshot )

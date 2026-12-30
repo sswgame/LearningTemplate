@@ -29,7 +29,8 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    class EditorStateTextHistory;
+    template <typename TSnapshot, typename TSaved>
+    class EditSnapshotHistory;
 
     /**
      * @class GlobalVariablesViewModel
@@ -49,7 +50,7 @@ namespace sw::editor
 
         REFLECT_BODY( DevReflect );
         /** @brief 편집 단계를 @p history(패널의 상태 글 기록 — `EditorStateDocumentPanel::getStateHistory`)로 올립니다. 기록은 모델보다 오래 산다. */
-        explicit GlobalVariablesViewModel( EditorStateTextHistory& history );
+        explicit GlobalVariablesViewModel( EditSnapshotHistory<string, string>& history );
         ~GlobalVariablesViewModel();
         GlobalVariablesViewModel( const GlobalVariablesViewModel& )            = delete;
         GlobalVariablesViewModel& operator=( const GlobalVariablesViewModel& ) = delete;
@@ -134,8 +135,8 @@ namespace sw::editor
         void markPresetListStale() { _presetFiles.markStale(); }
 
     private:
-        EditorStateTextHistory& _history;  ///< 편집 되돌리기(패널이 든다)
-        string                  _editName; ///< 쥔 편집의 변수(비면 쥐지 않았다)
+        EditSnapshotHistory<string, string>& _history;  ///< 편집 되돌리기(패널이 든다)
+        string                               _editName; ///< 쥔 편집의 변수(비면 쥐지 않았다)
 
         unordered_set<string> _uniquePinnedVar;
         string                _pendingPinToggle; ///< 다음 목록 갱신에서 꽂거나 뽑을 변수 이름(비면 없음)

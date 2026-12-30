@@ -20,7 +20,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Workspace/Undo/UndoRecorder.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
@@ -29,8 +29,7 @@
 namespace sw::editor
 {
     DataTableViewModel::DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack, Delegate<EditInteraction()> readInteraction )
-        // 현지화 레코드는 끝난 편집을 `pushStep` 으로만 올린다(상태 글 알림을 쓰지 않는다). 같은 읽기 함수를 건다.
-        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( stack, readInteraction ) }
+        : _pLocalizationHistory{ make_unique<UndoRecorder>( stack ) }
         , _pLocalizationToolJob{ make_unique<EditorExternalToolJob>() }
         , _pendingRecord{}
         , _pendingRecordLabel{}
@@ -121,17 +120,17 @@ namespace sw::editor
         };
         const shared_ptr<const RecordStep> pStep = sw::make_shared<const RecordStep>( RecordStep{ key, pBefore, pAfter, recordIndex } );
         // 레코드는 값을 그대로 넣는 것이라 지지 않는다.
-        _pLocalizationHistory->pushStep( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
+        _pLocalizationHistory->push( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
         {
             applyRecord( pStep->_key, pStep->_pBefore, pStep->_recordIndex );
             return true;
         } ),
-                                         SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
+                                     SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
         {
             applyRecord( pStep->_key, pStep->_pAfter, pStep->_recordIndex );
             return true;
         } ),
-                                         bytes );
+                                     bytes );
     }
 
     void DataTableViewModel::applyRecord( const string& key, const shared_ptr<const LocalizationRecord>& pRecord, size_t recordIndex )

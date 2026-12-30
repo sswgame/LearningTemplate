@@ -206,9 +206,9 @@ namespace sw::editor
         , _nonDefaultKeyCount{ kStaleKeyCount }
     {
         SW_ASSERT( readInteraction.isBound() );
-        _state.bind( SW_DELEGATE_LAMBDA( EditorDocumentState<string>::CaptureDelegate, [this]()
+        _state.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         { return captureText(); } ),
-                     SW_DELEGATE_LAMBDA( EditorDocumentState<string>::ApplyDelegate, [this]( const string& text )
+                     SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
         {
             if ( applyText( text ) == false ) // 이 문서가 잡은 글이다. 읽지 못하면 applyText 가 지금 값을 둔다
                 return false;

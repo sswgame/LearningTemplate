@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
@@ -92,7 +92,7 @@ namespace sw::editor
         /** @brief 설정 키 경로 @p prefix 아래 @p key 의 경로(`a.b`)입니다. @p prefix 가 비면 @p key 입니다. 표 화면과 반사 문서(`ProjectSettingsDocument`)가 같은 규칙을 쓴다. */
         [[nodiscard]] static string makeKeyPath( string_view prefix, string_view key );
 
-        using InteractionDelegate = EditorDocumentState<vector<Node>>::InteractionDelegate;
+        using InteractionDelegate = UndoRecorder::InteractionDelegate;
 
         /**
          * @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다.
@@ -171,16 +171,11 @@ namespace sw::editor
         expected<void> openText( const DiskPath& absolutePath, string_view text );
 
     private:
-        using CaptureDelegate = EditorDocumentState<vector<Node>>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<vector<Node>>::ApplyDelegate;
-        using MeasureDelegate = EditorDocumentState<vector<Node>>::MeasureDelegate;
-
-    private:
         vector<Node> _listNode;
         DiskPath     _absolutePath;
         string       _sourceText; ///< 열 때 읽은 글 — 노드 범위(`_source`)가 가리킨다
         /// 마지막으로 읽거나 저장한 글과 트리 스냅숏 되돌리기 기록(창 스택에 오른다). 노드가 원문 범위를 들어 되돌린 트리도 바뀐 범위만 고쳐 쓴다. 미저장은 이 문서의 편집 단계 번호로 본다
-        EditorDocumentState<vector<Node>> _state;
+        EditSnapshotHistory<vector<Node>> _state;
         Delegate<void()>                  _onUndoApplied; ///< `setUndoAppliedDelegate`
         int32                             _indent;
         ProjectSettingsReadOnlyReason     _readOnlyReason;

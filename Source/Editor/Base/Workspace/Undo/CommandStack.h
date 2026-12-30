@@ -11,6 +11,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -156,7 +157,7 @@ namespace sw
         /** @brief 트랜잭션을 취소하고 수집된 명령들을 버립니다. */
         void cancelTransaction();
         /**
-         * @brief 여러 프레임에 걸친 상호작용(기즈모 끌기 · 문서 위젯 끌기 — `DocumentEditTransaction`)을 엽니다. 돌려준 핸들이 닫을 때까지 되돌리기 · 다시 하기 · 이동을 거절한다.
+         * @brief 여러 프레임에 걸친 상호작용(기즈모 끌기 · 문서 위젯 끌기 — `UndoRecorder`)을 엽니다. 돌려준 핸들이 닫을 때까지 되돌리기 · 다시 하기 · 이동을 거절한다.
          * @details 상호작용은 시작 전 상태를 쥐고 끝에 한 단계를 올린다. 그 사이에 되돌리면 쥔 "전" 이 낡아 끝의 단계가 되돌린 편집을 다시 덮고 다시 하기 기록을 자른다(감사 E-2).
          *          언리얼 `UTransBuffer::CanUndo` 가 열린 트랜잭션이 있으면 거절하는 것과 같은 자리다. 닫기는 핸들만 한다(`ScopedCommandStackInteraction` — 짝을 잊을 수 없다, 중첩은 센다).
          */
@@ -259,13 +260,15 @@ namespace sw
         /** @brief 내역 하나입니다. 지금 내역(`_history`)과 Play 동안 보관한 내역(`_suspended`)이 같은 형식이다. */
         struct History
         {
-            vector<Command> _listCommand;
-            size_t          _index{ 0 };
-            uint64          _baseVersion{ 0 };  ///< 맨 앞 명령 앞 상태의 판 번호. 비우면 새로 매기고, 한도로 밀리면 밀린 마지막 명령의 번호다
-            uint64          _savedVersion{ 0 }; ///< 저장 지점의 판 번호(`markSavePoint`)
+            vector<Command>       _listCommand;
+            size_t                _index{ 0 };
+            uint64                _baseVersion{ 0 }; ///< 맨 앞 명령 앞 상태의 판 번호. 비우면 새로 매기고, 한도로 밀리면 밀린 마지막 명령의 번호다
+            editor::EditSavePoint _savePoint{};      ///< 저장 지점의 판 번호(`markSavePoint`)
 
             /** @brief 위치 상태의 판 번호입니다. 되돌리지 않은 맨 위 명령의 번호이고, 없으면 기록 시작의 번호다. */
             uint64 getVersion() const { return _index > 0 ? _listCommand[_index - 1]._version : _baseVersion; }
+            /** @brief 지금 위치의 상태가 저장 지점이면 true 입니다. */
+            bool isAtSavePoint() const { return _savePoint.isAt( getVersion() ); }
         };
 
     private:

@@ -20,7 +20,7 @@
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
-#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
@@ -213,8 +213,7 @@ namespace sw::editor
         , _savingAssetPath{}
         , _lastSavedDocumentText{}
         , _assetsMovedSubscription{}
-        , _pTextHistory{ make_unique<EditorStateTextHistory>( getDocumentCommandStack(), SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
-    { return EditorWidgets::getEditInteraction(); } ) ) }
+        , _pTextHistory{ make_unique<EditSnapshotHistory<string>>( getDocumentCommandStack() ) }
         , _listRecentPath{}
         , _listOpenCandidate{}
         , _type{ type }
@@ -229,6 +228,8 @@ namespace sw::editor
         , _movedText{}
         , _lastCopyTextHash{ 0 }
     {
+        _pTextHistory->bindBaseline( SW_DELEGATE_LAMBDA( UndoRecorder::InteractionDelegate, []()
+        { return EditorWidgets::getEditInteraction(); } ) );
         bindTextSource();
         if ( loadPolicy == EditorDocumentLoadPolicy::OnFocus )
             _bLoaded = SW_TRUE;
@@ -343,17 +344,17 @@ namespace sw::editor
 
     void EditorDocumentPanel::bindTextSource()
     {
-        EditorStateTextHistory::Source source;
+        EditSnapshotHistory<string>::Source source;
         source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         {
-            const Stopwatch stopwatch; // 차이 저장의 판정 근거(편집당 1 ms) — 구간의 시작 · 끝과 단발 편집에서만 만든다
+            const Stopwatch stopwatch; // 차이 저장의 판정 근거(편집당 1 ms) — 구간의 끝과 단발 편집에서만 만든다
             string          text     = captureDocumentText();
             _lastCaptureMicroseconds = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() / constant::time::kNanosecondsPerMicrosecond );
             return text;
         } );
-        source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view text )
+        source._apply   = SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
         { return applyDocumentText( text ); } );
-        _pTextHistory->selectSource( source );
+        _pTextHistory->selectSource( std::move( source ) );
     }
 
     optional<DiskPath> EditorDocumentPanel::toDocumentDiskPath( string_view assetPath )
@@ -393,7 +394,7 @@ namespace sw::editor
         _movedText.clear();
         _bMovedUnsaved = SW_FALSE;
         // 앞 문서의 글 단계를 뺀다 — 남기면 다른 문서로 바꾼 뒤 Ctrl+Z 가 앞 문서의 구간을 지금 글에 붙여 문서가 깨진 채 dirty 가 된다
-        _pTextHistory->clear();
+        _pTextHistory->clearSource();
         bindTextSource();
         _pendingFocusPath.clear();
         _bLoaded        = SW_FALSE;
@@ -454,7 +455,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorDocumentPanel.AutosaveCopyNotApplied", "%# could not apply the autosave copy of '%#' - the document is left as it was", getPanelTitle(), _loadedAssetPath );
             return;
         }
-        _pTextHistory->recordEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) ); // 글이 같으면 올리지 않는다
+        _pTextHistory->recordEdit( before, restoredText, "Restore Autosave Copy" ); // 글이 같으면 올리지 않는다
     }
 
     DocumentAutosaveResult EditorDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )

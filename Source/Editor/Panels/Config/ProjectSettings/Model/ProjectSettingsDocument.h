@@ -13,7 +13,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Base/Workspace/Undo/EditInteraction.h"
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Foundation/Reflection/ReflectedInstance.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -36,7 +36,7 @@ namespace sw::editor
      *          읽기는 `ConfigReader::readConfigJSON` 으로 엄격하게 하므로 모르는 키나 범위 밖 값이 있는 파일은 `Invalid` 이고, 그동안 저장을 막는다.
      *          요소 모드(`open` 의 요소 이름)는 XML 파일 안의 요소 하나(팩 `*.gamesettings.xml` 의 `<Engine>`)만 읽고 쓴다(`ConfigReader::readConfigXMLElement`).
      *          저장은 그 요소의 글만 바꾸고 파일의 나머지(다른 요소 · 주석)는 그대로 둔다. 요소 안의 주석은 저장하면 사라진다.
-     *          되돌리기와 미저장은 이 문서의 `EditorDocumentState` 가 든다. 창의 페이지가 스택 하나를 같이 써도 미저장은 페이지마다 편집 단계 번호로 가른다
+     *          되돌리기와 미저장은 이 문서의 `EditSnapshotHistory` 가 든다. 창의 페이지가 스택 하나를 같이 써도 미저장은 페이지마다 편집 단계 번호로 가른다
      *          (언리얼이 트랜잭션 버퍼 하나에 `UPackage::IsDirty` 를 패키지마다 두는 것과 같다).
      */
     REFLECT( DevReflect )
@@ -49,7 +49,7 @@ namespace sw::editor
 
         /**
          * @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다.
-         * @param readInteraction `applyEdit` · `flushEdit` 가 구간을 쥘지 정할 때 읽습니다(`EditorDocumentState::bind`).
+         * @param readInteraction `applyEdit` · `flushEdit` 가 구간을 쥘지 정할 때 읽습니다(`EditSnapshotHistory::bind`).
          */
         ProjectSettingsDocument( CommandStack& stack, InteractionDelegate readInteraction );
         ~ProjectSettingsDocument();
@@ -69,7 +69,7 @@ namespace sw::editor
         void resetToDefault();
         /**
          * @brief 그리드의 쓰기 @p apply 를 편집 한 번으로 감쌉니다(@p label 은 되돌리기 이름). @p apply 의 답(썼으면 true)을 돌려줍니다.
-         * @details 창구(`EditorDocumentState::getEditRecorder`)가 @p apply 앞에서 전 값(`captureText`)을 잡는다. 그리드가 먼저 쓰고 알리면 전 값이 이미 사라져 있다.
+         * @details 창구(`EditSnapshotHistory::getEditRecorder`)가 @p apply 앞에서 전 값(`captureText`)을 잡는다. 그리드가 먼저 쓰고 알리면 전 값이 이미 사라져 있다.
          *          언리얼 `FScopedTransaction` 안에서 `PreEditChange` 뒤에 값을 쓰는 자리다. 끄는 중이면 구간을 쥐고 `flushEdit` 가 놓은 뒤 한 단계로 올린다.
          */
         [[nodiscard]] bool applyEdit( string_view label, const Delegate<bool()>& apply );
@@ -145,7 +145,7 @@ namespace sw::editor
         DiskPath          _path;
         string            _elementName; ///< 비면 파일 전체(JSON), 있으면 XML 파일 안의 그 요소
 
-        EditorDocumentState<string> _state;         ///< 저장한 차이 글 · 저장 지점 · 되돌리기 기록(단계 값은 `captureText` 글)
+        EditSnapshotHistory<string> _state;         ///< 저장한 차이 글 · 저장 지점 · 되돌리기 기록(단계 값은 `captureText` 글)
         Delegate<void()>            _onUndoApplied; ///< `setUndoAppliedDelegate`
         ReadResult                  _readResult;
         /**
