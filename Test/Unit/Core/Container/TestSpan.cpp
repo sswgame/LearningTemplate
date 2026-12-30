@@ -99,11 +99,11 @@ SW_TEST_CASE( SpanTest, MutableSpanWritesThroughAndConvertsToConst )
     SW_EXPECT_EQUAL( 7, listSmall[1] );
     SW_EXPECT_EQUAL( 3, arrValue[2] );
 
-    const sw::vector_reference<int32>       writable = arrValue;
-    const sw::vector_reference<const int32> readOnly = writable;
-    writable[1]                                      = 42;
-    SW_EXPECT_EQUAL( 42, readOnly[1] );
-    SW_EXPECT_EQUAL( arrValue.data(), readOnly.data() );
+    const sw::vector_reference<int32>       listWritable = arrValue;
+    const sw::vector_reference<const int32> listReadOnly = listWritable;
+    listWritable[1]                                      = 42;
+    SW_EXPECT_EQUAL( 42, listReadOnly[1] );
+    SW_EXPECT_EQUAL( arrValue.data(), listReadOnly.data() );
 }
 
 /**
@@ -112,22 +112,22 @@ SW_TEST_CASE( SpanTest, MutableSpanWritesThroughAndConvertsToConst )
 SW_TEST_CASE( SpanTest, SubViewsAndAccessors )
 {
     const sw::vector<int32>                 listValue{ 1, 2, 3, 4, 5 };
-    const sw::vector_reference<const int32> whole = listValue;
+    const sw::vector_reference<const int32> listWhole = listValue;
 
-    SW_EXPECT_EQUAL( size_t( 5 ), whole.size() );
-    SW_EXPECT_EQUAL( size_t( 5 * sizeof( int32 ) ), whole.size_bytes() );
-    SW_EXPECT_FALSE( whole.empty() );
-    SW_EXPECT_EQUAL( 1, whole.front() );
-    SW_EXPECT_EQUAL( 5, whole.back() );
+    SW_EXPECT_EQUAL( size_t( 5 ), listWhole.size() );
+    SW_EXPECT_EQUAL( size_t( 5 * sizeof( int32 ) ), listWhole.size_bytes() );
+    SW_EXPECT_FALSE( listWhole.empty() );
+    SW_EXPECT_EQUAL( 1, listWhole.front() );
+    SW_EXPECT_EQUAL( 5, listWhole.back() );
 
-    SW_EXPECT_EQUAL( 3, computeSum( whole.first( 2 ) ) );
-    SW_EXPECT_EQUAL( 9, computeSum( whole.last( 2 ) ) );
-    SW_EXPECT_EQUAL( 9, computeSum( whole.subspan( 1, 3 ) ) );
-    SW_EXPECT_EQUAL( 12, computeSum( whole.subspan( 2 ) ) ); // 끝까지
-    SW_EXPECT_TRUE( whole.subspan( 5 ).empty() );
+    SW_EXPECT_EQUAL( 3, computeSum( listWhole.first( 2 ) ) );
+    SW_EXPECT_EQUAL( 9, computeSum( listWhole.last( 2 ) ) );
+    SW_EXPECT_EQUAL( 9, computeSum( listWhole.subspan( 1, 3 ) ) );
+    SW_EXPECT_EQUAL( 12, computeSum( listWhole.subspan( 2 ) ) ); // 끝까지
+    SW_EXPECT_TRUE( listWhole.subspan( 5 ).empty() );
 
-    SW_EXPECT_EQUAL( 5, *whole.rbegin() );
-    SW_EXPECT_EQUAL( 1, *( whole.rend() - 1 ) );
+    SW_EXPECT_EQUAL( 5, *listWhole.rbegin() );
+    SW_EXPECT_EQUAL( 1, *( listWhole.rend() - 1 ) );
 }
 
 SW_TEST_FILE_END()

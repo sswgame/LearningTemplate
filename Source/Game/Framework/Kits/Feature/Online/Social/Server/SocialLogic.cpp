@@ -399,7 +399,7 @@ namespace sw
         : _mapAccountToLocal{}
         , _presenceRefreshQueue{}
         , _loadRetryQueue{}
-        , _mapFriendToWatchers{}
+        , _mapFriendToWatcher{}
         , _mapQuery{}
         , _completionBuffer{}
         , _notificationBuffer{}
@@ -429,7 +429,7 @@ namespace sw
         _mapAccountToLocal.clear();
         _presenceRefreshQueue.clear();
         _loadRetryQueue.clear();
-        _mapFriendToWatchers.clear();
+        _mapFriendToWatcher.clear();
         _dependencies = Dependencies{};
         _store.linkStore( nullptr );
     }
@@ -751,7 +751,7 @@ namespace sw
         for ( const SocialLink& link : listLink )
         {
             if ( link._state == SocialLinkState::Friend )
-                (void)_mapFriendToWatchers[link._otherID].insert( accountID ); // 저장소 키가 `<나>/<상대>` 라 한 목록에 같은 상대가 두 번 오지 않는다
+                (void)_mapFriendToWatcher[link._otherID].insert( accountID ); // 저장소 키가 `<나>/<상대>` 라 한 목록에 같은 상대가 두 번 오지 않는다
         }
     }
 
@@ -761,14 +761,14 @@ namespace sw
         {
             if ( link._state != SocialLinkState::Friend )
                 continue;
-            const auto watchersIt = _mapFriendToWatchers.find( link._otherID );
-            if ( watchersIt == _mapFriendToWatchers.end() ) // addFriendWatcher 가 넣은 것만 뺀다 — 없으면 역색인이 관계 목록과 갈라진 것이다
+            const auto watchersIt = _mapFriendToWatcher.find( link._otherID );
+            if ( watchersIt == _mapFriendToWatcher.end() ) // addFriendWatcher 가 넣은 것만 뺀다 — 없으면 역색인이 관계 목록과 갈라진 것이다
                 FatalFormat::reportFatalError( "SocialLogic: friend index has no watchers of account %# while account %# lists it", link._otherID, accountID );
             unordered_set<AccountID>& uniqueWatcher = watchersIt->second;
             if ( uniqueWatcher.erase( accountID ) == 0 )
                 FatalFormat::reportFatalError( "SocialLogic: friend index lost watcher %# of account %#", accountID, link._otherID );
             if ( uniqueWatcher.empty() )
-                _mapFriendToWatchers.erase( watchersIt );
+                _mapFriendToWatcher.erase( watchersIt );
         }
     }
 
@@ -795,8 +795,8 @@ namespace sw
 
     void SocialLogic::notifyFriendsOfPresence( const SocialPresence& presence )
     {
-        const auto watchersIt = _mapFriendToWatchers.find( presence._accountID ); // 서버 전 계정을 훑지 않고 이 계정을 친구로 둔 계정만 본다
-        if ( watchersIt == _mapFriendToWatchers.end() )
+        const auto watchersIt = _mapFriendToWatcher.find( presence._accountID ); // 서버 전 계정을 훑지 않고 이 계정을 친구로 둔 계정만 본다
+        if ( watchersIt == _mapFriendToWatcher.end() )
             return;
         for ( const AccountID watcherID : watchersIt->second )
         {

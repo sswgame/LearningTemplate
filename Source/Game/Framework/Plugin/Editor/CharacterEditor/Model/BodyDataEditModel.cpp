@@ -127,10 +127,10 @@ namespace sw::editor
         _state.reset( string{} );
     }
 
-    XMLNode BodyDataEditModel::findElement( vector_reference<const ElementKey> path, bool bCreate ) const
+    XMLNode BodyDataEditModel::findElement( vector_reference<const ElementKey> listKey, bool bCreate ) const
     {
         XMLNode node = _doc.getRoot();
-        for ( const ElementKey& key : path )
+        for ( const ElementKey& key : listKey )
         {
             if ( node.isValid() == false )
                 return XMLNode{};
@@ -155,35 +155,35 @@ namespace sw::editor
         return node;
     }
 
-    bool BodyDataEditModel::hasElement( vector_reference<const ElementKey> path ) const
+    bool BodyDataEditModel::hasElement( vector_reference<const ElementKey> listKey ) const
     {
-        return isOpen() && findElement( path, false ).isValid();
+        return isOpen() && findElement( listKey, false ).isValid();
     }
 
-    string BodyDataEditModel::readAttribute( vector_reference<const ElementKey> path, const utf8* pAttribute ) const
+    string BodyDataEditModel::readAttribute( vector_reference<const ElementKey> listKey, const utf8* pAttribute ) const
     {
-        const XMLNode node = isOpen() ? findElement( path, false ) : XMLNode{};
+        const XMLNode node = isOpen() ? findElement( listKey, false ) : XMLNode{};
         return node.isValid() ? string( node.getAttributeText( pAttribute ) ) : string{};
     }
 
-    bool BodyDataEditModel::setAttribute( vector_reference<const ElementKey> path, const utf8* pAttribute, string_view value )
+    bool BodyDataEditModel::setAttribute( vector_reference<const ElementKey> listKey, const utf8* pAttribute, string_view value )
     {
-        if ( isOpen() == false || path.empty() )
+        if ( isOpen() == false || listKey.empty() )
             return false;
-        const XMLNode existing      = findElement( path, false );
+        const XMLNode existing      = findElement( listKey, false );
         const bool    bHasAttribute = existing.isValid() && existing.hasAttribute( pAttribute );
         if ( bHasAttribute && StringUtil::equals( existing.getAttributeText( pAttribute ), value ) )
             return false;
-        commitEdit( "Edit Body Data", [this, path, pAttribute, value]
-        { findElement( path, true ).setAttribute( pAttribute, value ); } );
+        commitEdit( "Edit Body Data", [this, listKey, pAttribute, value]
+        { findElement( listKey, true ).setAttribute( pAttribute, value ); } );
         return true;
     }
 
-    bool BodyDataEditModel::setAttributes( vector_reference<const ElementKey> path, vector_reference<const Attribute> listAttribute )
+    bool BodyDataEditModel::setAttributes( vector_reference<const ElementKey> listKey, vector_reference<const Attribute> listAttribute )
     {
-        if ( isOpen() == false || path.empty() )
+        if ( isOpen() == false || listKey.empty() )
             return false;
-        const XMLNode existing = findElement( path, false );
+        const XMLNode existing = findElement( listKey, false );
         bool          bChange  = existing.isValid() == false;
         for ( const Attribute& attribute : listAttribute )
         {
@@ -191,9 +191,9 @@ namespace sw::editor
         }
         if ( bChange == false )
             return false;
-        commitEdit( "Edit Body Data", [this, path, listAttribute]
+        commitEdit( "Edit Body Data", [this, listKey, listAttribute]
         {
-            const XMLNode node = findElement( path, true );
+            const XMLNode node = findElement( listKey, true );
             for ( const Attribute& attribute : listAttribute )
             {
                 node.setAttribute( attribute._pName, string_view( attribute._value ) );
@@ -202,13 +202,13 @@ namespace sw::editor
         return true;
     }
 
-    bool BodyDataEditModel::ensureElement( vector_reference<const ElementKey> path )
+    bool BodyDataEditModel::ensureElement( vector_reference<const ElementKey> listKey )
     {
-        const bool bValidPath = isOpen() && path.empty() == false;
-        if ( bValidPath == false || findElement( path, false ).isValid() )
+        const bool bValidPath = isOpen() && listKey.empty() == false;
+        if ( bValidPath == false || findElement( listKey, false ).isValid() )
             return false;
-        commitEdit( "Add Body Data Element", [this, path]
-        { (void)findElement( path, true ); } );
+        commitEdit( "Add Body Data Element", [this, listKey]
+        { (void)findElement( listKey, true ); } );
         return true;
     }
 

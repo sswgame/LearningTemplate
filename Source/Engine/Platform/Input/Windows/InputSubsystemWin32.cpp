@@ -474,21 +474,21 @@ namespace sw
         // 바꾸는 것은 dwFlags 뿐이다 — 끄기 전 dwFlags 만 적어 두고, 되돌릴 때 그 사이 사용자가 바꾼 다른 칸(필터 키 시간 …)은 그대로 둔다.
         STICKYKEYS stickyKeys{ sizeof( STICKYKEYS ), 0 };
         SystemParametersInfoW( SPI_GETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
-        _arrSavedAccessibilityFlags[0] = stickyKeys.dwFlags;
+        _arrSavedAccessibilityFlagMask[0] = stickyKeys.dwFlags;
         if ( ( stickyKeys.dwFlags & SKF_STICKYKEYSON ) == 0 ) // 사용자가 켠 기능은 그대로 둔다 — 단축키만 끈다(감사 P-11, 언리얼 FWindowsApplication 과 같다)
             stickyKeys.dwFlags &= static_cast<DWORD>( ~SKF_HOTKEYACTIVE );
         SystemParametersInfoW( SPI_SETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
 
         TOGGLEKEYS toggleKeys{ sizeof( TOGGLEKEYS ), 0 };
         SystemParametersInfoW( SPI_GETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
-        _arrSavedAccessibilityFlags[1] = toggleKeys.dwFlags;
+        _arrSavedAccessibilityFlagMask[1] = toggleKeys.dwFlags;
         if ( ( toggleKeys.dwFlags & TKF_TOGGLEKEYSON ) == 0 )
             toggleKeys.dwFlags &= static_cast<DWORD>( ~TKF_HOTKEYACTIVE );
         SystemParametersInfoW( SPI_SETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
 
         FILTERKEYS filterKeys{ sizeof( FILTERKEYS ), 0, 0, 0, 0, 0 };
         SystemParametersInfoW( SPI_GETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
-        _arrSavedAccessibilityFlags[2] = filterKeys.dwFlags;
+        _arrSavedAccessibilityFlagMask[2] = filterKeys.dwFlags;
         if ( ( filterKeys.dwFlags & FKF_FILTERKEYSON ) == 0 )
             filterKeys.dwFlags &= static_cast<DWORD>( ~FKF_HOTKEYACTIVE );
         SystemParametersInfoW( SPI_SETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
@@ -503,17 +503,17 @@ namespace sw
             return;
         STICKYKEYS stickyKeys{ sizeof( STICKYKEYS ), 0 };
         SystemParametersInfoW( SPI_GETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
-        stickyKeys.dwFlags = _arrSavedAccessibilityFlags[0];
+        stickyKeys.dwFlags = _arrSavedAccessibilityFlagMask[0];
         SystemParametersInfoW( SPI_SETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
 
         TOGGLEKEYS toggleKeys{ sizeof( TOGGLEKEYS ), 0 };
         SystemParametersInfoW( SPI_GETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
-        toggleKeys.dwFlags = _arrSavedAccessibilityFlags[1];
+        toggleKeys.dwFlags = _arrSavedAccessibilityFlagMask[1];
         SystemParametersInfoW( SPI_SETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
 
         FILTERKEYS filterKeys{ sizeof( FILTERKEYS ), 0, 0, 0, 0, 0 };
         SystemParametersInfoW( SPI_GETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
-        filterKeys.dwFlags = _arrSavedAccessibilityFlags[2];
+        filterKeys.dwFlags = _arrSavedAccessibilityFlagMask[2];
         SystemParametersInfoW( SPI_SETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
 
         _bAccessibilityShortcutsDisabled = SW_FALSE;

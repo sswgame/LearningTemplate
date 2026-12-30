@@ -43,12 +43,12 @@ namespace
     struct MatchServerRosterTestAccess
     {
         static constexpr const utf8* kMutexField               = "_mutex";
-        static constexpr const utf8* kMapAccountToExpiresField = "_mapAccountToExpires";
+        static constexpr const utf8* kMapAccountToExpireTimeField = "_mapAccountToExpireTime";
 
         static int32 getExpectedCount( const MatchServerRoster& self )
         {
             scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
-            return static_cast<int32>( test::ReflectedFieldRead::readReference<unordered_map<AccountID, UnixMilliseconds>>( self, kMapAccountToExpiresField ).size() );
+            return static_cast<int32>( test::ReflectedFieldRead::readReference<unordered_map<AccountID, UnixMilliseconds>>( self, kMapAccountToExpireTimeField ).size() );
         }
     };
 

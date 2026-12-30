@@ -90,7 +90,7 @@ namespace sw
                 float4* pTarget = pRow + entry._firstRow;
                 if ( entry._bDualQuaternion == SW_TRUE )
                 {
-                    for ( const float4x4& matrix : *source._pPalette )
+                    for ( const float4x4& matrix : *source._pListPalette )
                     {
                         float3               scale{};
                         const DualQuaternion bone = DualQuaternion::fromMatrix( matrix, scale );
@@ -101,7 +101,7 @@ namespace sw
                 }
                 else
                 {
-                    for ( const float4x4& matrix : *source._pPalette )
+                    for ( const float4x4& matrix : *source._pListPalette )
                     {
                         *pTarget++ = matrix.getColumn( 0 );
                         *pTarget++ = matrix.getColumn( 1 );
@@ -238,7 +238,7 @@ namespace sw
             entry._lodIndex        = source._lodIndex;
             entry._bOptional       = source._bOptional;
             entry._firstRow        = rowCount;
-            entry._boneCount       = static_cast<uint32>( source._pPalette->size() );
+            entry._boneCount       = static_cast<uint32>( source._pListPalette->size() );
             if ( source._pListMorphWeight != nullptr && source._pListMorphWeight->empty() == false )
             {
                 entry._firstMorphWeight = weightCount;
@@ -475,10 +475,10 @@ namespace sw
     bool GPUSceneBuilder::swapSingleInstanceBatchMeshes()
     {
         SW_PROFILE_SCOPE( "GT.GPUScene.build.meshSwap" );
-        const vector<GPUInstance>* pPrevious           = _instanceRing.getPublished();
+        const vector<GPUInstance>* pListPrevious       = _instanceRing.getPublished();
         const uint32               opaqueInstanceCount = _snapshot.getOpaqueInstanceCount();
         // 불투명 차례 = 나누기 항목 자리(항목 순서로 방출했다). 둘의 수가 다르면 그 대응을 쓸 수 없다. 발행본은 칸 순이다(원소 번호 = 후보 번호).
-        const bool bNoMapping = pPrevious == nullptr || _bPartitionStale != SW_FALSE || pPrevious->size() != _listScratchCandidate.size() ||
+        const bool bNoMapping = pListPrevious == nullptr || _bPartitionStale != SW_FALSE || pListPrevious->size() != _listScratchCandidate.size() ||
                                 _listScratchOpaqueEntry.size() != opaqueInstanceCount;
         if ( bNoMapping )
             return false;
@@ -486,9 +486,9 @@ namespace sw
         // 먼저 모두 본다 — 하나라도 안 되면 아무것도 바꾸지 않는다(다시 나누기가 처음부터 만든다).
         for ( const uint32 candidateIndex : _listMeshSwapCandidate )
         {
-            if ( candidateIndex >= pPrevious->size() )
+            if ( candidateIndex >= pListPrevious->size() )
                 return false;
-            const uint32 batchIndex = ( *pPrevious )[candidateIndex]._meshBatchIndex;
+            const uint32 batchIndex = ( *pListPrevious )[candidateIndex]._meshBatchIndex;
             if ( batchIndex >= opaqueBatchCount )
                 return false;
             const GPUMeshBatch& batch = _snapshot.getAllBatches()[batchIndex];
@@ -504,7 +504,7 @@ namespace sw
         for ( const uint32 candidateIndex : _listMeshSwapCandidate )
         {
             const DrawCandidate& candidate  = _listScratchCandidate[candidateIndex];
-            const uint32         batchIndex = ( *pPrevious )[candidateIndex]._meshBatchIndex;
+            const uint32         batchIndex = ( *pListPrevious )[candidateIndex]._meshBatchIndex;
             GPUMeshBatch&        batch      = listBatch[batchIndex];
             batch._mesh                     = candidate._mesh; // 소유권은 후보의 것을 함께 싣는다(`emitBatch` 와 같다)
             if ( batchIndex < _opaqueBatchKey.size() )
@@ -581,16 +581,16 @@ namespace sw
     bool GPUSceneBuilder::patchBatchMembership()
     {
         SW_PROFILE_SCOPE( "GT.GPUScene.build.patchMembers" );
-        const vector<GPUInstance>* pPrevious           = _instanceRing.getPublished();
+        const vector<GPUInstance>* pListPrevious       = _instanceRing.getPublished();
         const uint32               candidateCount      = static_cast<uint32>( _listScratchCandidate.size() );
         const uint32               opaqueBatchCount    = _snapshot.getOpaqueBatchCount();
         const uint32               opaqueInstanceCount = _snapshot.getOpaqueInstanceCount();
         // 발행본(칸 순)이 지난 칸 수 이하이고 배치 키 표 · 차례가 지난 방출과 맞아야 한다. 칸 수는 끝에 붙은 칸만큼 늘 수 있다(새 칸은 구멍으로 시작한다).
-        const bool bUsable = pPrevious != nullptr && pPrevious->empty() == false && pPrevious->size() <= candidateCount && _opaqueBatchKey.size() == opaqueBatchCount &&
+        const bool bUsable = pListPrevious != nullptr && pListPrevious->empty() == false && pListPrevious->size() <= candidateCount && _opaqueBatchKey.size() == opaqueBatchCount &&
                              opaqueInstanceCount <= _instanceOrder.getCount() && _listCandidateMaterialElement.size() <= candidateCount;
         if ( bUsable == false )
             return false;
-        const vector<GPUInstance>& listPrevious = *pPrevious;
+        const vector<GPUInstance>& listPrevious = *pListPrevious;
 
         // 1) 확인 — 여기서는 아무것도 고치지 않는다(실패하면 부르는 쪽이 다시 나눈다). 빠지는 후보는 지난 불투명 차례에 있어야 하고, 들어가는 후보는 같은 키의 배치가 있어야 한다.
         _membershipPatch.reset( candidateCount );
@@ -2151,9 +2151,9 @@ namespace sw
     {
         // 이전 값은 마지막 발행본에서 읽기만 한다(`_meshBatchIndex` 와 `_materialIndex` 는 배치 구성이 같으므로
         // 그대로 옮긴다). 결과는 아무도 읽지 않는 링 슬롯에 쓴다. 되복사가 없다(GPUInstanceRing.h).
-        const vector<GPUInstance>* pPrevious = _instanceRing.getPublished();
+        const vector<GPUInstance>* pListPrevious = _instanceRing.getPublished();
         // 발행본은 칸 순이다 — 칸 수(후보 배열 길이)가 같아야 칸마다 이어 쓸 수 있다. 한 번이라도 전체 빌드를 하지 않았으면 쓸 수 없다.
-        const bool bNoPreviousPublish = pPrevious == nullptr || pPrevious->empty() || pPrevious->size() != _listScratchCandidate.size();
+        const bool bNoPreviousPublish = pListPrevious == nullptr || pListPrevious->empty() || pListPrevious->size() != _listScratchCandidate.size();
         if ( bNoPreviousPublish )
             return false;
         // 투명은 카메라 거리로 매 프레임 다시 정렬한다. 그 순서가 바뀌면 투명 인스턴스의 위치가 달라지지만
@@ -2187,24 +2187,24 @@ namespace sw
         // 발행본과 같아야 하므로 먼저 맞춘다(슬롯이 발행된 뒤 바뀐 구간만).
         vector<GPUInstance>& listPendingJob = allocateInstanceWriteSlot();
         // 칸 순이라 모든 칸을 돈다. 꼬리를 다시 만들 때는 투명 칸을 건너뛴다(꼬리 재방출이 쓴다).
-        const size_t slotCount = pPrevious->size();
+        const size_t slotCount = pListPrevious->size();
         if ( bPartialRefresh )
         {
             {
                 SW_PROFILE_SCOPE( "GT.GPUScene.build.refresh.sync" );
                 syncWriteSlotFromPublished();
             }
-            if ( refreshDirtyInstances( *pPrevious, slotCount, bTooManyRuns ) == false )
+            if ( refreshDirtyInstances( *pListPrevious, slotCount, bTooManyRuns ) == false )
                 return false;
         }
         else
         {
             _snapshot._spinInstanceCount = 0;
-            listPendingJob.resize( pPrevious->size() );
-            if ( refreshAllInstancesParallel( *pPrevious, slotCount, bTransparentOrderChanged, bTooManyRuns ) == false )
+            listPendingJob.resize( pListPrevious->size() );
+            if ( refreshAllInstancesParallel( *pListPrevious, slotCount, bTransparentOrderChanged, bTooManyRuns ) == false )
                 return false;
             if ( bTransparentOrderChanged )
-                appendTransparentTailRun( *pPrevious, bTooManyRuns );
+                appendTransparentTailRun( *pListPrevious, bTooManyRuns );
         }
 
         if ( bTooManyRuns )
@@ -2449,8 +2449,8 @@ namespace sw
     bool GPUSceneBuilder::isInOpaqueBatch( uint32 candidateIndex ) const
     {
         // 구멍의 배치 번호(`kHoleBatchIndex`)와 투명 배치 번호는 불투명 배치 수 이상이다. 없는 후보 번호는 발행본 길이 밖이다.
-        const vector<GPUInstance>* pPublished = _instanceRing.getPublished();
-        return pPublished != nullptr && candidateIndex < pPublished->size() && ( *pPublished )[candidateIndex]._meshBatchIndex < _snapshot.getOpaqueBatchCount();
+        const vector<GPUInstance>* pListPublished = _instanceRing.getPublished();
+        return pListPublished != nullptr && candidateIndex < pListPublished->size() && ( *pListPublished )[candidateIndex]._meshBatchIndex < _snapshot.getOpaqueBatchCount();
     }
 
     void GPUSceneBuilder::populateBatches()

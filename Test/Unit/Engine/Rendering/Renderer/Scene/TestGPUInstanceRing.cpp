@@ -46,12 +46,12 @@ SW_TEST_CASE( GPUInstanceRingTest, ShrinkThenGrowCatchesUpTheTail )
     pFirst.reset();
     ring.syncWriteFromPublished();
     const vector<GPUInstance>& listCaughtUp   = ring.allocateWriteSlot();
-    const vector<GPUInstance>* pPublished = ring.getPublished();
-    SW_REQUIRE_TRUE( pPublished != nullptr );
-    SW_REQUIRE_EQUAL( pPublished->size(), listCaughtUp.size() );
+    const vector<GPUInstance>* pListPublished = ring.getPublished();
+    SW_REQUIRE_TRUE( pListPublished != nullptr );
+    SW_REQUIRE_EQUAL( pListPublished->size(), listCaughtUp.size() );
     SW_EXPECT_NEAR( 30.0f, listCaughtUp[3]._world._41, 0.0f );
     SW_EXPECT_NEAR( 40.0f, listCaughtUp[4]._world._41, 0.0f );
-    SW_EXPECT_EQUAL( 0, Memory::compare( listCaughtUp.data(), pPublished->data(), listCaughtUp.size() * sizeof( GPUInstance ) ) );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listCaughtUp.data(), pListPublished->data(), listCaughtUp.size() * sizeof( GPUInstance ) ) );
 }
 
 /**
@@ -127,10 +127,10 @@ SW_TEST_CASE( GPUInstanceRingTest, LargeCopiesMatchThePublishedArray )
     pFirst.reset();
     ring.syncWriteFromPublished();
     const vector<GPUInstance>& listCaughtUp   = ring.allocateWriteSlot();
-    const vector<GPUInstance>* pPublished = ring.getPublished();
-    SW_REQUIRE_TRUE( pPublished != nullptr );
-    SW_REQUIRE_EQUAL( pPublished->size(), listCaughtUp.size() );
-    SW_EXPECT_EQUAL( 0, Memory::compare( listCaughtUp.data(), pPublished->data(), listCaughtUp.size() * sizeof( GPUInstance ) ) );
+    const vector<GPUInstance>* pListPublished = ring.getPublished();
+    SW_REQUIRE_TRUE( pListPublished != nullptr );
+    SW_REQUIRE_EQUAL( pListPublished->size(), listCaughtUp.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listCaughtUp.data(), pListPublished->data(), listCaughtUp.size() * sizeof( GPUInstance ) ) );
 }
 
 /** @brief [GPUInstanceRingTest] 렌더 큐가 모든 슬롯을 쥐면 상한에서 더 자라지 않고 `canAllocateWriteSlot` 가 false 다. 하나를 놓으면 다시 잡힌다 */

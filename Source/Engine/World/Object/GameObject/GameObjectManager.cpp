@@ -483,10 +483,10 @@ namespace sw
             if ( _listDestroyedObjectID.empty() )
                 return;
             // 놓은 뒤에 알린다(저장소 잠금 밖) — 받는 쪽은 id 로 찾으면 이미 없고, 제 잠금을 잡아도 된다(언리얼 `UWorld::AddOnActorDestroyedHandler` 자리).
-            const span<const uint64> destroyed{ _listDestroyedObjectID.data(), _listDestroyedObjectID.size() };
-            _derivedSpawns.removeObjects( destroyed );
-            _sceneSubsystems.forEach( [&destroyed]( ISceneSubsystem& service )
-            { service.onObjectsDestroyed( destroyed ); } );
+            const span<const uint64> listDestroyed{ _listDestroyedObjectID.data(), _listDestroyedObjectID.size() };
+            _derivedSpawns.removeObjects( listDestroyed );
+            _sceneSubsystems.forEach( [&listDestroyed]( ISceneSubsystem& service )
+            { service.onObjectsDestroyed( listDestroyed ); } );
             _listDestroyedObjectID.clear();
         }
     };

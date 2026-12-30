@@ -74,8 +74,8 @@ namespace sw
          * @details 같은 마스크 채널을 둘 이상의 영역이 쓰면 더한 뒤 자른다.
          */
         void evaluate( span<const hashed_string> listExpressionName, span<const float32> listExpressionWeight, WrinkleWeights& outWeights ) const;
-        /** @brief 출처의 표정 이름이 모두 @p listExpressionName 에 있는지 봅니다. 없는 이름은 @p pOutMissing 에 담고 false 입니다. */
-        [[nodiscard]] bool validateExpressions( span<const hashed_string> listExpressionName, vector<hashed_string>* pOutMissing ) const;
+        /** @brief 출처의 표정 이름이 모두 @p listExpressionName 에 있는지 봅니다. 없는 이름은 @p pOutListMissing 에 담고 false 입니다. */
+        [[nodiscard]] bool validateExpressions( span<const hashed_string> listExpressionName, vector<hashed_string>* pOutListMissing ) const;
 
     private:
         vector<WrinkleRegionDef> _listRegion;

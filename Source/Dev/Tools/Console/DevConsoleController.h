@@ -93,7 +93,7 @@ namespace sw
         InputSubsystem*             _pInput;
         Subscription                _keyboardFocus;       ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
         uint64                      _shownOutputRevision; ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
-        vector<hashed_string>       _arrActionName;       ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`validateConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
+        vector<hashed_string>       _listActionName;      ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`validateConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
         hashed_string               _layerName;           ///< 콘솔 레이어 이름(같은 때 채운다)
         uint8                       _bOpen             : 1;
         uint8                       _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */

@@ -188,7 +188,7 @@ namespace sw
         DeadlineQueue<AccountID> _loadRetryQueue;
         /// 친구 id → 그를 친구(`Friend`)로 둔 이 서버 계정들이다. 접속 상태 한 건의 전달 비용을 그 계정의 관계 수에 맞춘다(Nakama status follow · EOS Presence 의 구독자 역색인).
         /// 집합이라 관계 하나를 뺄 때 지켜보는 계정 수와 무관하다(유명한 계정 하나를 수천이 친구로 둬도 떠날 때마다 훑지 않는다)
-        unordered_map<AccountID, unordered_set<AccountID>> _mapFriendToWatchers;
+        unordered_map<AccountID, unordered_set<AccountID>> _mapFriendToWatcher;
         unordered_map<uint64, PresenceQuery>               _mapQuery;
         EventBuffer<SocialCompletion>                      _completionBuffer;
         EventBuffer<SocialNotification>                    _notificationBuffer;

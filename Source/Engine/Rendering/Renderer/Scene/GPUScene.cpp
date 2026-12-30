@@ -905,10 +905,10 @@ namespace sw
         fillSlotArgs();
         // 슬롯 구간 뒤에 meshlet 인자 구간(뷰마다 한 벌)을 0 으로 잇는다(컬링 컴퓨트가 채운다).
         const uint32 elementCount = getMeshletArgsBase( GPUMeshletCulling::kViewCount );
-        _listScratchSlotArgs.resize( elementCount );
-        if ( _cullArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount, kArgsUsage, false, true, _listScratchSlotArgs.data() ) == false )
+        _listScratchSlotArgument.resize( elementCount );
+        if ( _cullArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount, kArgsUsage, false, true, _listScratchSlotArgument.data() ) == false )
             return RHISubmitResult::Rejected;
-        return _cullArgs.upload( phase, _listScratchSlotArgs.data(), elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+        return _cullArgs.upload( phase, _listScratchSlotArgument.data(), elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
     }
 
     void GPUScene::fillSlotArgs()
@@ -917,10 +917,10 @@ namespace sw
         const uint32 batchCount   = MathUtil::min( static_cast<uint32>( _snapshot.getAllBatches().size() ), perSlot );
         const bool   bSlotOffsets = _bGPUFillsIndirectCounts != SW_FALSE; // CPU 개수 길은 차례 → 칸 목록 하나를 모든 슬롯이 읽는다(`computeStartInstance`)
         _cullLayout._argsPerSlot  = perSlot;
-        _listScratchSlotArgs.resize( _cullLayout.getArgsCount() );
+        _listScratchSlotArgument.resize( _cullLayout.getArgsCount() );
         for ( uint32 slot = 0; slot < _cullLayout._slotCount; ++slot )
         {
-            RHIDrawIndexedIndirectCommand* pSlotArgs = _listScratchSlotArgs.data() + _cullLayout.getArgsBase( slot );
+            RHIDrawIndexedIndirectCommand* pSlotArgs = _listScratchSlotArgument.data() + _cullLayout.getArgsBase( slot );
             Memory::copy( pSlotArgs, _listScratchIndirectCommand.data(), perSlot * sizeof( RHIDrawIndexedIndirectCommand ) );
             if ( bSlotOffsets == false )
             {
@@ -955,7 +955,7 @@ namespace sw
         fillSlotArgs();
         if ( _cullArgs._buffer == nullptr || _cullArgs._capacityElements < _cullLayout.getArgsCount() )
             return RHISubmitResult::Rejected;
-        return pDevice->updateBuffer( _cullArgs._buffer, _listScratchSlotArgs.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+        return pDevice->updateBuffer( _cullArgs._buffer, _listScratchSlotArgument.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
     }
 
     void GPUScene::setCullSlots( const vector<GPUCullSlotVisibility>& listSlot )

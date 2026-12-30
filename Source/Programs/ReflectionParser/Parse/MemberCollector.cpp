@@ -568,13 +568,13 @@ namespace sw
             {
                 // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 정규 이름 표를 둔다.
                 // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
-                thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_listToDerives;
+                thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_mapBaseListToDeriveCache;
 
                 const string fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
                 if ( VectorUtil::contains( listBaseType, fullyQualifiedName ) )
                     return true;
 
-                unordered_map<string, bool>& mapFullyQualifiedNameToDerive = t_listToDerives[&listBaseType];
+                unordered_map<string, bool>& mapFullyQualifiedNameToDerive = t_mapBaseListToDeriveCache[&listBaseType];
                 const auto                   cacheIt                       = mapFullyQualifiedNameToDerive.find( fullyQualifiedName );
                 if ( cacheIt != mapFullyQualifiedNameToDerive.end() )
                     return cacheIt->second;
@@ -591,7 +591,7 @@ namespace sw
                         break;
                     }
                 }
-                t_listToDerives[&listBaseType][fullyQualifiedName] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
+                t_mapBaseListToDeriveCache[&listBaseType][fullyQualifiedName] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
                 return bDerives;
             }
         };

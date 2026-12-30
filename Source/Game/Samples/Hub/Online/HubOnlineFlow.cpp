@@ -384,7 +384,7 @@ namespace sw
     HubOnlineFlow::HubOnlineFlow()
         : _listReplyScratch{}
         , _listRevokedScratch{}
-        , _listTopKills{}
+        , _listTopKill{}
         , _listSanction{}
         , _sessionKick{}
         , _lastAccountResult{ LoginResult::Ok }
@@ -583,8 +583,8 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.OnlineTopFailed", "[Hub] online top scores failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
             return;
         }
-        _listTopKills = result._reply._listEntry;
-        SW_LOG_INFO_ID( "Hub.OnlineTopScores", "[Hub] online top scores: %# entries", static_cast<uint32>( _listTopKills.size() ) );
+        _listTopKill = result._reply._listEntry;
+        SW_LOG_INFO_ID( "Hub.OnlineTopScores", "[Hub] online top scores: %# entries", static_cast<uint32>( _listTopKill.size() ) );
     }
 
     void HubOnlineFlow::requestLiveEvents( OnlineSessionSubsystem& session )

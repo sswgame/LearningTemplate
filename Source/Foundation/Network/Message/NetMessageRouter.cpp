@@ -928,7 +928,7 @@ namespace sw
         } );
     }
 
-    int32 NetMessageRouter::poll( INetPeers& peers, vector<ReceivedMessage>* pOutUnhandled, vector<NetEndpointEvent>* pOutListEvent )
+    int32 NetMessageRouter::poll( INetPeers& peers, vector<ReceivedMessage>* pOutListUnhandled, vector<NetEndpointEvent>* pOutListEvent )
     {
         peers.pollInbound( _inbound );
         _listRejectedConnection.clear();
@@ -1006,14 +1006,14 @@ namespace sw
                 continue;
             }
             // 처리기 없는 메시지를 부르는 쪽이 받아 가면(테스트 · 하니스) 보류하지 않는다.
-            const MissingHandlerAction missingHandler = pOutUnhandled == nullptr ? MissingHandlerAction::Hold : MissingHandlerAction::Return;
-            if ( deliverOrHold( peers, role, message, pData, missingHandler ) != NetHandleResult::NotMine || pOutUnhandled == nullptr )
+            const MissingHandlerAction missingHandler = pOutListUnhandled == nullptr ? MissingHandlerAction::Hold : MissingHandlerAction::Return;
+            if ( deliverOrHold( peers, role, message, pData, missingHandler ) != NetHandleResult::NotMine || pOutListUnhandled == nullptr )
                 continue;
             ReceivedMessage unhandled;
             unhandled._buffer.assign( pData, static_cast<size_t>( message._size ) );
             unhandled._connectionID = message._connectionID;
             unhandled._channel      = message._channel;
-            pOutUnhandled->push_back( std::move( unhandled ) );
+            pOutListUnhandled->push_back( std::move( unhandled ) );
         }
         _inbound._bytes.secureZero(); // 처리기는 바이트를 이 호출 안에서만 본다 — 평문을 다음 poll 까지 들고 있지 않는다
         _handlerTable.forEach( []( INetMessageHandler& handler )

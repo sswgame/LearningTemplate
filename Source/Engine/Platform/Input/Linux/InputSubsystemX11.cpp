@@ -354,7 +354,7 @@ namespace sw
         // 반환값 0 은 X11 Success 이다. X11MacroUndef.h 가 Success 매크로를 지우므로 리터럴 0 을 쓴다.
         if ( XkbGetControls( pDisplay, XkbAllControlsMask, pXkb ) == 0 && pXkb->ctrls != nullptr )
         {
-            _arrSavedAccessibilityFlags[0] = pXkb->ctrls->enabled_ctrls; // 끄기 전 값은 이 관리자의 칸이다
+            _arrSavedAccessibilityFlagMask[0] = pXkb->ctrls->enabled_ctrls; // 끄기 전 값은 이 관리자의 칸이다
             pXkb->ctrls->enabled_ctrls &= static_cast<uint32>( ~( XkbStickyKeysMask | XkbSlowKeysMask | XkbBounceKeysMask | XkbAccessXKeysMask ) );
             XkbSetControls( pDisplay, XkbControlsEnabledMask, pXkb );
             _bAccessibilityShortcutsDisabled = SW_TRUE;
@@ -381,7 +381,7 @@ namespace sw
 
         if ( XkbGetControls( pDisplay, XkbAllControlsMask, pXkb ) == 0 && pXkb->ctrls != nullptr )
         {
-            pXkb->ctrls->enabled_ctrls = _arrSavedAccessibilityFlags[0];
+            pXkb->ctrls->enabled_ctrls = _arrSavedAccessibilityFlagMask[0];
             XkbSetControls( pDisplay, XkbControlsEnabledMask, pXkb );
             _bAccessibilityShortcutsDisabled = SW_FALSE;
         }

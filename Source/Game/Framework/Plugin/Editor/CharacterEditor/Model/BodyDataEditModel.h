@@ -67,22 +67,22 @@ namespace sw::editor
         uint32 getLastSerializeMicros() const { return _lastSerializeMicros; }
 
         /** @brief 경로의 원소가 있으면 true 입니다. */
-        bool hasElement( vector_reference<const ElementKey> path ) const;
+        bool hasElement( vector_reference<const ElementKey> listKey ) const;
         /** @brief 경로 원소의 속성 글입니다. 원소 · 속성이 없으면 빈 글입니다. */
-        string readAttribute( vector_reference<const ElementKey> path, const utf8* pAttribute ) const;
+        string readAttribute( vector_reference<const ElementKey> listKey, const utf8* pAttribute ) const;
         /** @brief 경로 원소의 속성을 @p value 로 바꿉니다(없는 원소는 열쇠 속성을 단 채 만든다). 이미 같은 값이면 false 이고 기록하지 않습니다. 끄는 동안의 편집은 한 단계입니다. */
-        bool setAttribute( vector_reference<const ElementKey> path, const utf8* pAttribute, string_view value );
+        bool setAttribute( vector_reference<const ElementKey> listKey, const utf8* pAttribute, string_view value );
         /** @brief 경로 원소의 속성 여럿을 한 되돌리기 단계로 바꿉니다(없는 원소는 만든다 — 새 축 · 새 덮어쓰기). 바뀐 것이 없으면 false 입니다. */
-        bool setAttributes( vector_reference<const ElementKey> path, vector_reference<const Attribute> listAttribute );
+        bool setAttributes( vector_reference<const ElementKey> listKey, vector_reference<const Attribute> listAttribute );
         /** @brief 경로 원소를 만듭니다(열쇠 속성만 단다). 이미 있으면 false 입니다. 되돌리기 한 단계입니다. */
-        bool ensureElement( vector_reference<const ElementKey> path );
+        bool ensureElement( vector_reference<const ElementKey> listKey );
         /** @brief 쥔 끄는 구간이 있고 위젯을 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
         void flushEdit() { _state.flush(); }
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
         /** @brief 경로 원소입니다. @p bCreate 면 없는 칸을 만들며 걷는다(문서를 고친다 — 부르는 쪽이 기록한다). */
-        XMLNode findElement( vector_reference<const ElementKey> path, bool bCreate ) const;
+        XMLNode findElement( vector_reference<const ElementKey> listKey, bool bCreate ) const;
         /** @brief 편집 창구로 @p mutate(문서 원소를 고친다)를 부르고 글을 낡음으로 둡니다. 부르는 쪽이 바뀔 것을 먼저 가렸다. */
         template <typename TMutate>
         void commitEdit( string_view label, TMutate&& mutate );

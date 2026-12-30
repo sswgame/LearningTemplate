@@ -213,7 +213,7 @@ namespace sw
         , _arrOnTextInput{}
         , _arrOnTextComposition{}
         , _pendingComposition{}
-        , _arrSavedAccessibilityFlags{}
+        , _arrSavedAccessibilityFlagMask{}
         , _pendingHighSurrogate{ 0 }
         , _bInitialized{ SW_FALSE }
         , _bWindowFocused{ SW_TRUE }

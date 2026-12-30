@@ -236,17 +236,17 @@ namespace sw
 
         /**
          * @brief 항목 하나가 출력 칸 하나를 쓰는 병렬 for 입니다(Taskflow `for_each_index` + 결과 배열, 언리얼 `ParallelFor` 의 결과 배열 모양).
-         * @details 본문은 `body( uint32 index, T& slot )` 이고 @p output 의 제 칸만 받습니다. 칸을 형식으로 건네므로 본문이 출력 컨테이너를 잡을 일이 없다.
+         * @details 본문은 `body( uint32 index, T& slot )` 이고 @p listOutput 의 제 칸만 받습니다. 칸을 형식으로 건네므로 본문이 출력 컨테이너를 잡을 일이 없다.
          *          벡터를 람다로 잡으면 다른 칸이라도 컨테이너 쓰기 접근이라 경합 감지기에 걸리고(반사 프로브 거르기), 호출부마다 `.data()` 포인터를 손으로 받던 모양이
          *          여기 한 곳으로 모인다. 공유 쓰기는 끝난 뒤 호출 스레드가 목록 순서로 한다. 출력은 `span<T>( list )` 로 넘긴다.
          */
         template <typename T, typename Body>
-        static void parallelFor( TaskSubsystem* pTasks, span<T> output, const ParallelSchedule& schedule, const Body& body )
+        static void parallelFor( TaskSubsystem* pTasks, span<T> listOutput, const ParallelSchedule& schedule, const Body& body )
         {
             using Job = ParallelIntoJob<T, Body>;
-            SW_ASSERT( output.size() == static_cast<uint32>( output.size() ) );
-            const Job job{ output.data(), &body };
-            parallelFor( pTasks, static_cast<uint32>( output.size() ), schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
+            SW_ASSERT( listOutput.size() == static_cast<uint32>( listOutput.size() ) );
+            const Job job{ listOutput.data(), &body };
+            parallelFor( pTasks, static_cast<uint32>( listOutput.size() ), schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
         }
 
         /**
@@ -271,11 +271,11 @@ namespace sw
             static bool hasItemCount( uint32 count, const span<Ts>&... listOutput ) { return ( ( listOutput.empty() || listOutput.size() == count ) && ... ); }
 
         private:
-            /** @brief @p output 의 [start, end) 입니다. 빈 출력은 빈 채로 둡니다. */
+            /** @brief @p listOutput 의 [start, end) 입니다. 빈 출력은 빈 채로 둡니다. */
             template <typename T>
-            static span<T> sliceOutput( const span<T>& output, uint32 start, uint32 end )
+            static span<T> sliceOutput( const span<T>& listOutput, uint32 start, uint32 end )
             {
-                return output.empty() ? output : output.subspan( start, end - start );
+                return listOutput.empty() ? listOutput : listOutput.subspan( start, end - start );
             }
         };
 

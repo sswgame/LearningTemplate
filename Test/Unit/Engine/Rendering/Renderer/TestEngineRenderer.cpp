@@ -117,8 +117,8 @@ SW_TEST_CASE( EngineRendererTest, ReplaceDeviceReleasesBeforeAndRebindsAfterTheN
     DeviceRecovery        recovery;
     DeviceReplaceRecorder recorder;
     SW_EXPECT_TRUE( recovery.replaceDevice( RHIBackend::Vulkan, RHIBackend::DirectX12, false, recorder.makeSteps() ) == BackendChangeResult::Applied );
-    const vector<string> expected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), DeviceReplaceRecorder::kRebind };
-    SW_EXPECT_TRUE_MSG( recorder._listEvent == expected, "release -> requested device -> rebind" );
+    const vector<string> listExpected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), DeviceReplaceRecorder::kRebind };
+    SW_EXPECT_TRUE_MSG( recorder._listEvent == listExpected, "release -> requested device -> rebind" );
     SW_EXPECT_EQUAL( 0u, recovery.getFailedBackendChangeCount().get() );
     SW_EXPECT_EQUAL( 0u, recovery.getDeviceRecreateCount().get() );
 }
@@ -131,8 +131,8 @@ SW_TEST_CASE( EngineRendererTest, ReplaceDeviceRestoresThePreviousBackendBeforeR
     DeviceReplaceRecorder recorder;
     recorder._listFailingBackend = { RHIBackend::Vulkan };
     SW_EXPECT_TRUE( recovery.replaceDevice( RHIBackend::Vulkan, RHIBackend::DirectX12, false, recorder.makeSteps() ) == BackendChangeResult::Restored );
-    const vector<string> expected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), RHI::getBackendTypeName( RHIBackend::DirectX12 ), DeviceReplaceRecorder::kRebind };
-    SW_EXPECT_TRUE_MSG( recorder._listEvent == expected, "release -> requested device -> previous device -> rebind" );
+    const vector<string> listExpected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), RHI::getBackendTypeName( RHIBackend::DirectX12 ), DeviceReplaceRecorder::kRebind };
+    SW_EXPECT_TRUE_MSG( recorder._listEvent == listExpected, "release -> requested device -> previous device -> rebind" );
     SW_EXPECT_EQUAL( 1u, recovery.getFailedBackendChangeCount().get() );
 }
 
@@ -145,8 +145,8 @@ SW_TEST_CASE( EngineRendererTest, ReplaceDeviceDoesNotRebindWithoutADevice )
     DeviceReplaceRecorder recorder;
     recorder._listFailingBackend = { RHIBackend::Vulkan, RHIBackend::DirectX12 };
     SW_EXPECT_TRUE( recovery.replaceDevice( RHIBackend::Vulkan, RHIBackend::DirectX12, false, recorder.makeSteps() ) == BackendChangeResult::Failed );
-    const vector<string> expected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), RHI::getBackendTypeName( RHIBackend::DirectX12 ) };
-    SW_EXPECT_TRUE_MSG( recorder._listEvent == expected, "nothing is rebound without a device" );
+    const vector<string> listExpected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), RHI::getBackendTypeName( RHIBackend::DirectX12 ) };
+    SW_EXPECT_TRUE_MSG( recorder._listEvent == listExpected, "nothing is rebound without a device" );
     SW_EXPECT_EQUAL( 1u, recovery.getFailedBackendChangeCount().get() );
 }
 
@@ -171,8 +171,8 @@ SW_TEST_CASE( EngineRendererTest, RecreatingTheLostDeviceRunsTheSameSequence )
     DeviceRecovery        recovery;
     DeviceReplaceRecorder recorder;
     SW_EXPECT_TRUE( recovery.replaceDevice( RHIBackend::Vulkan, RHIBackend::Vulkan, true, recorder.makeSteps() ) == BackendChangeResult::Applied );
-    const vector<string> expected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), DeviceReplaceRecorder::kRebind };
-    SW_EXPECT_TRUE( recorder._listEvent == expected );
+    const vector<string> listExpected{ DeviceReplaceRecorder::kRelease, RHI::getBackendTypeName( RHIBackend::Vulkan ), DeviceReplaceRecorder::kRebind };
+    SW_EXPECT_TRUE( recorder._listEvent == listExpected );
     SW_EXPECT_EQUAL( 1u, recovery.getDeviceRecreateCount().get() );
     SW_EXPECT_EQUAL( 0u, recovery.getFailedBackendChangeCount().get() );
     recovery.resetCounters();

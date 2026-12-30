@@ -38,7 +38,7 @@ namespace sw
              * @details 읽고 아직 입히지 않은 상태가 같은 열쇠의 산 몸을 이긴다. 그 산 몸은 다시 세우기 전의 앞 판 몸이거나, 상태를 입히기 전의 새 몸이다.
              * @return 몸 하나라도 상태를 못 떴으면 false 입니다(몸을 빼고 이어 가면 주인의 상태가 몸 없이 실린다). 그때 @p outListBody 는 쓸 수 없다.
              */
-            [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<SpawnedChildState>& outListBody, vector<uint64>* pObjectIDRecord )
+            [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<SpawnedChildState>& outListBody, vector<uint64>* pListObjectIDRecord )
             {
                 outListBody.clear();
                 manager.getSpawnedChildren().collectRestoredStates( spawner.getHandle(), outListBody );
@@ -57,7 +57,7 @@ namespace sw
                         continue;
                     SpawnedChildState body;
                     body._key = record._key;
-                    if ( ComponentStateCodec::captureObject( *pBody, body._bytes, pObjectIDRecord ) == false )
+                    if ( ComponentStateCodec::captureObject( *pBody, body._bytes, pListObjectIDRecord ) == false )
                         return false;
                     if ( body._bytes.empty() == false )
                         outListBody.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
@@ -206,7 +206,7 @@ namespace sw
         { return type.isDerivedFrom( pCodec->_pGetType() ); } );
     }
 
-    bool ComponentStateCodec::captureObject( const GameObject& object, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord )
+    bool ComponentStateCodec::captureObject( const GameObject& object, vector<uint8>& outBytes, vector<uint64>* pListObjectIDRecord )
     {
         outBytes.clear();
         Archive                        arch;
@@ -225,7 +225,7 @@ namespace sw
             listBody.clear();
             bool bBodiesCaptured = true;
             if ( pManager != nullptr && pManager->getSpawnedChildren().hasStateOf( pComponent->getHandle() ) )
-                bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody, pObjectIDRecord );
+                bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody, pListObjectIDRecord );
             if ( bBodiesCaptured && listBody.empty() == false )
                 bBodiesCaptured = ComponentStateCodecInternal::writeDerivedBodies( listBody, stateBytes );
             if ( bBodiesCaptured == false )
@@ -247,7 +247,7 @@ namespace sw
                 if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::addUnique( listTakenType, typeName ) == false )
                     continue; // 같은 형식의 코덱이 둘이면 먼저 것
                 stateBytes.clear();
-                if ( pCodec->_pWrite( *pComponent, stateBytes, pObjectIDRecord ) == false )
+                if ( pCodec->_pWrite( *pComponent, stateBytes, pListObjectIDRecord ) == false )
                 {
                     SW_LOG_ERROR_ID( "ComponentStateCodec.WriteFailed", "%# on '%#': the state could not be written (over the length limit) - the object's state is not captured", pComponent->getTypeName().c_str(),
                                      pComponent->getOwnerName().c_str() );

@@ -28,7 +28,7 @@ namespace sw
             TextCursor                          _cursor{};
             const ConditionNameResolver*        _pNames{ nullptr };
             vector<ConditionExpr::Instruction>* _pListInstruction{ nullptr }; ///< 짓는 식의 명령 배열
-            vector<RegisteredParams>*           _pListArgs{ nullptr };        ///< 짓는 식의 호출 인자
+            vector<RegisteredParams>*           _pListArgument{ nullptr };    ///< 짓는 식의 호출 인자
             string                              _error{};
             uint32                              _registryGeneration{ 0 }; ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
             uint32                              _depth{ 0 };
@@ -89,8 +89,8 @@ namespace sw
                 ConditionExpr::Instruction instruction;
                 instruction._opCode    = ConditionOpCode::Call;
                 instruction._function  = entry._function;
-                instruction._callIndex = static_cast<uint32>( _pListArgs->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
-                _pListArgs->push_back( RegisteredParams{ args.share(), &entry, _registryGeneration } );
+                instruction._callIndex = static_cast<uint32>( _pListArgument->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
+                _pListArgument->push_back( RegisteredParams{ args.share(), &entry, _registryGeneration } );
                 _pListInstruction->push_back( instruction );
             }
 
@@ -361,7 +361,7 @@ namespace sw
 
     ConditionExpr::ConditionExpr()
         : _listInstruction{}
-        , _listArgs{}
+        , _listArgument{}
         , _text{}
         , _registryGeneration{ 0 }
     {
@@ -372,7 +372,7 @@ namespace sw
         const uint32 generation = ConditionRegistry::getRemovalGeneration(); // 훑기 전에 읽는다 — 훑는 사이 빠지면 다음 평가가 본다
         if ( _registryGeneration.load( std::memory_order_relaxed ) == generation )
             return true;
-        for ( const RegisteredParams& args : _listArgs )
+        for ( const RegisteredParams& args : _listArgument )
         {
             if ( args.isEntryRegistered() == false )
                 return false;
@@ -390,7 +390,7 @@ namespace sw
         parser._cursor             = TextCursor{ text };
         parser._pNames             = &names;
         parser._pListInstruction   = &built._listInstruction;
-        parser._pListArgs          = &built._listArgs;
+        parser._pListArgument      = &built._listArgument;
         parser._registryGeneration = built._registryGeneration.load();
         if ( parser.tryConsumeEnd() )
             return {}; // 조건 없음
@@ -441,7 +441,7 @@ namespace sw
                 case ConditionOpCode::Call:
                 {
                     // 첫 호출은 문맥 그대로, 그다음은 자리 번호를 섞은 씨앗이다 — 한 식의 확률 호출이 한 굴림을 나누지 않는다.
-                    const void* const pArgs = _listArgs[instruction._callIndex].get();
+                    const void* const pArgs = _listArgument[instruction._callIndex].get();
                     if ( instruction._callIndex == 0 )
                     {
                         arrStack[top++] = instruction._function( context, pArgs );
@@ -541,7 +541,7 @@ namespace sw
             return unexpected( Error{ Error::Type::NotFound, "unknown condition", name } );
         ConditionExprInternal builder;
         builder._pListInstruction   = &_listInstruction;
-        builder._pListArgs          = &_listArgs;
+        builder._pListArgument      = &_listArgument;
         builder._registryGeneration = _registryGeneration.load();
         builder.emitCall( *pEntry, listArgument );
         if ( builder.hasError() )

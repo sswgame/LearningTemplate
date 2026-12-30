@@ -917,9 +917,9 @@ SW_TEST_CASE( VectorTest, InputIteratorRangesKeepEveryElement )
     SW_EXPECT_TRUE( listInserted.size() == 5 && listInserted[1] == 3 && listInserted[2] == 1 && listInserted[3] == 2 && listInserted[4] == 9 );
 
     std::istringstream dequeStream( "3 1 2" );
-    deque<int32>       queue{ 5 };
-    queue.assign( makeFirst( dequeStream ), last );
-    SW_EXPECT_TRUE( queue.size() == 3 && queue[0] == 3 && queue[2] == 2 );
+    deque<int32>       listQueue{ 5 };
+    listQueue.assign( makeFirst( dequeStream ), last );
+    SW_EXPECT_TRUE( listQueue.size() == 3 && listQueue[0] == 3 && listQueue[2] == 2 );
 
     std::istringstream                    chunkedStream( "3 1 2" );
     PagedArray<int32, PagedArraySequence> listChunked( makeFirst( chunkedStream ), last );

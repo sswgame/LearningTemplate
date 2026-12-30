@@ -95,8 +95,8 @@ namespace sw
         void                 setObjectIDRemap( const ObjectIDRemap* pRemap ) { _pObjectIDRemap = pRemap; }
         const ObjectIDRemap* getObjectIDRemap() const { return _pObjectIDRemap; }
         /** @brief 쓰는 동안 상태 바이트에 실린 오브젝트 id(`StateIO::remapObjectID`)를 모을 목록을 빌려 둡니다. 없으면 모으지 않습니다. */
-        void            setObjectIDRecord( vector<uint64>* pRecord ) { _pObjectIDRecord = pRecord; }
-        vector<uint64>* getObjectIDRecord() const { return _pObjectIDRecord; }
+        void            setObjectIDRecord( vector<uint64>* pListRecord ) { _pListObjectIDRecord = pListRecord; }
+        vector<uint64>* getObjectIDRecord() const { return _pListObjectIDRecord; }
 
         /**
          * @brief 오프셋을 직접 설정합니다. 데이터 끝을 넘으면 옮기지 않고 false 를 반환합니다.
@@ -252,7 +252,7 @@ namespace sw
         // 빌린 바이트(버퍼 생성자 · `readSubArchive`)만 가리키고 자기 버퍼면 nullptr 이다. 자기 버퍼를 가리키게 두면 복사 · 이동한 쪽이 원본 버퍼를 가리킨다.
         const uint8*           _pBorrowed;
         const ObjectIDRemap*   _pObjectIDRemap;
-        vector<uint64>*        _pObjectIDRecord;
+        vector<uint64>*        _pListObjectIDRecord;
         uint64                 _dataSize;
         uint64                 _offset;
         uint8                  _bReadMode : 1;

@@ -76,12 +76,12 @@ namespace sw::editor
                 const AssetIdentityRules& rules     = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
                 const AbsolutePath        mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
                 // 형식 폴더로 나눈 산출물(모델의 머티리얼 · 클립 · 리그)의 짝 폴더들이다. 직속만 볼 때는 원본 줄기 폴더(`materials/a/`)만 산출물이다.
-                vector<AbsolutePath> listFormatAbs;
+                vector<AbsolutePath> listFormatPath;
                 for ( const string& formatID : rules.makeFormatFolderIDs( mirrorID ) )
                 {
                     AbsolutePath formatAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), formatID );
                     if ( FileUtil::isFolder( formatAbs ) )
-                        listFormatAbs.push_back( std::move( formatAbs ) );
+                        listFormatPath.push_back( std::move( formatAbs ) );
                 }
                 const bool bMirror = FileUtil::isFolder( mirrorAbs ); // 클립만 내는 원본의 폴더는 짝 폴더 없이 형식 폴더에만 산출물이 있다
 
@@ -90,7 +90,7 @@ namespace sw::editor
                     (void)EditorContentScan::collectListedFiles( mirrorAbs, fileDepth, listOutput, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
                 if ( fileDepth == ScanDepth::Recursive )
                 {
-                    for ( const AbsolutePath& formatAbs : listFormatAbs )
+                    for ( const AbsolutePath& formatAbs : listFormatPath )
                     {
                         (void)EditorContentScan::collectListedFiles( formatAbs, fileDepth, listOutput, stopToken );
                     }
@@ -108,7 +108,7 @@ namespace sw::editor
                     vector<size_t>       listOwnerIndex;
                     if ( bMirror )
                         (void)EditorContentScan::collectFolders( mirrorAbs, listOutputFolder, ScanDepth::TopOnly );
-                    for ( const AbsolutePath& formatAbs : listFormatAbs )
+                    for ( const AbsolutePath& formatAbs : listFormatPath )
                     {
                         (void)EditorContentScan::collectFolders( formatAbs, listOutputFolder, ScanDepth::TopOnly );
                     }

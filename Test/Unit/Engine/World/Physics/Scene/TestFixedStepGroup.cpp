@@ -37,7 +37,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        vector<FixedStepCallRecord>* _pLog{ nullptr };          ///< 공용 기록(테스트가 넣는다)
+        vector<FixedStepCallRecord>* _pListLog{ nullptr };          ///< 공용 기록(테스트가 넣는다)
         const Component*             _pToggleTarget{ nullptr }; ///< 스텝 앞 훅에서 끄고(0 번 스텝) 다시 켤(1 번 스텝) 구성원
         uint32                       _toggleFrame{ 0 };         ///< 몇 번째 물리 프레임에서 끄고 켤지(프레임 시작 훅이 센다)
         uint32                       _frameIndex{ 0 };
@@ -98,8 +98,8 @@ namespace sw
     private:
         void record( FixedStepGroup group, const FixedStepContext& context )
         {
-            if ( _pLog != nullptr )
-                _pLog->push_back( FixedStepCallRecord{ this, group, context.getStepIndex(), context.getStepCount(), context.getAlpha() } );
+            if ( _pListLog != nullptr )
+                _pListLog->push_back( FixedStepCallRecord{ this, group, context.getStepIndex(), context.getStepCount(), context.getAlpha() } );
         }
     };
 
@@ -137,8 +137,8 @@ namespace
             _pBody = _manager.createGameObject( hashed_string( "Body" ) )->addComponent<FixedStepRecorderTestComponent>();
             SW_REQUIRE_NOT_NULL( _pLate );
             SW_REQUIRE_NOT_NULL( _pBody );
-            _pLate->_pLog = &_listLog;
-            _pBody->_pLog = &_listLog;
+            _pLate->_pListLog = &_listLog;
+            _pBody->_pListLog = &_listLog;
         }
 
         ScenePhysicsSubsystem& getPhysics() { return _manager.getSubsystem<ScenePhysicsSubsystem>(); }

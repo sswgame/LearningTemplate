@@ -35,7 +35,7 @@ namespace
     {
         static constexpr const utf8* kFoldFormats = "foldFormats";
 
-        static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> arrFormat ) { return test::ReflectedMethod<uint64( uint64, vector_reference<const FormatDesc> )>::callStatic<CookReflectionDigest>( kFoldFormats, digest, arrFormat ); }
+        static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> listFormat ) { return test::ReflectedMethod<uint64( uint64, vector_reference<const FormatDesc> )>::callStatic<CookReflectionDigest>( kFoldFormats, digest, listFormat ); }
     };
 
     struct DigestSample

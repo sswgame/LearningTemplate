@@ -26,7 +26,7 @@ namespace sw::editor
             {
                 const vector<AABB>*            _pListBound{ nullptr };
                 const vector<vector<float32>>* _pListWeight{ nullptr };
-                vector<float4>*                _pProgram{ nullptr };
+                vector<float4>*                _pListProgram{ nullptr };
                 size_t                         _cursor{ 0 };
                 uint32                         _vertexCount{ 0 };
                 uint32                         _recordCount{ 0 };
@@ -72,7 +72,7 @@ namespace sw::editor
              */
             static bool appendStack( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const float4x4& localToLevel, Emitter& emitter )
             {
-                vector<float4>& listProgram = *emitter._pProgram;
+                vector<float4>& listProgram = *emitter._pListProgram;
                 for ( int32 index = 0; index < stack.getModifierCount(); ++index )
                 {
                     const MeshModifier* pModifier = stack.findModifier( index );
@@ -145,10 +145,10 @@ namespace sw::editor
 
         outListProgram.push_back( float4{ 0.0f, evaluation._time, 0.0f, 0.0f } );
         MeshModifierGPUProgramInternal::Emitter emitter{};
-        emitter._pListBound  = &listInputBounds;
-        emitter._pListWeight = pListInputWeight;
-        emitter._pProgram    = &outListProgram;
-        emitter._vertexCount = vertexCount;
+        emitter._pListBound   = &listInputBounds;
+        emitter._pListWeight  = pListInputWeight;
+        emitter._pListProgram = &outListProgram;
+        emitter._vertexCount  = vertexCount;
         const float4x4 identity{};
         // 입력 상자는 켜진 모디파이어(묶음 포함)마다 하나씩 깊이 우선으로 모였다 - 다 소비해야 스택과 상자가 같은 것이다
         if ( MeshModifierGPUProgramInternal::appendStack( stack, evaluation, identity, emitter ) == false || emitter._cursor != listInputBounds.size() )

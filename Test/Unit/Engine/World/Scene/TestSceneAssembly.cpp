@@ -90,7 +90,7 @@ namespace
         }
 
         /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
-        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
+        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pListObjectIDRecord*/ )
         {
             outBytes.clear();
             return false;
@@ -104,10 +104,10 @@ namespace
         static inline uint64        s_restoredTargetID{ 0 };
         static inline uint64        s_restoredOtherID{ 0 };
 
-        static bool writeReferences( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord )
+        static bool writeReferences( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* pListObjectIDRecord )
         {
             Archive archive;
-            archive.setObjectIDRecord( pObjectIDRecord );
+            archive.setObjectIDRecord( pListObjectIDRecord );
             StateIO io( archive );
             uint64  targetID = s_writtenTargetID;
             uint64  otherID  = s_writtenOtherID;

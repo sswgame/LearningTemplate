@@ -23,7 +23,7 @@ namespace
     {
         static constexpr const utf8* kCullLightsToLimit = "cullLightsToLimit";
 
-        static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outSourceToKept, GPULightBuffer::LightCullScratch& inoutScratch ) { return test::ReflectedMethod<uint32( vector<GPULight>&, uint32, const vector<float4x4>&, vector<uint32>&, GPULightBuffer::LightCullScratch& )>::callStatic<GPULightBuffer>( kCullLightsToLimit, inoutListLight, limit, listViewProj, outSourceToKept, inoutScratch ); }
+        static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept, GPULightBuffer::LightCullScratch& inoutScratch ) { return test::ReflectedMethod<uint32( vector<GPULight>&, uint32, const vector<float4x4>&, vector<uint32>&, GPULightBuffer::LightCullScratch& )>::callStatic<GPULightBuffer>( kCullLightsToLimit, inoutListLight, limit, listViewProj, outListSourceToKept, inoutScratch ); }
     };
 
     /** @struct LightGridTestAccess @brief `LightGrid` 의 비공개 함수와 값을 테스트에 엽니다. */

@@ -273,7 +273,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
         GPUSkinPaletteCollector::PaletteSource& source = listSource[index];
-        source._pPalette                               = &listPalette[index];
+        source._pListPalette                               = &listPalette[index];
         source._pListMorphWeight                           = &listWeight[index];
         source._pOwner                                 = nullptr;
         source._method                                 = index % 7u == 0u ? SkinningMethod::DualQuaternion : SkinningMethod::Linear;

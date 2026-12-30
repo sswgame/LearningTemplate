@@ -49,7 +49,7 @@ namespace sw
         : _bytes{}
         , _pBorrowed{ nullptr }
         , _pObjectIDRemap{ nullptr }
-        , _pObjectIDRecord{ nullptr }
+        , _pListObjectIDRecord{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
         , _bReadMode{ SW_FALSE }
@@ -70,7 +70,7 @@ namespace sw
         : _bytes{}
         , _pBorrowed{ nullptr }
         , _pObjectIDRemap{ nullptr }
-        , _pObjectIDRecord{ nullptr }
+        , _pListObjectIDRecord{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
         , _bReadMode{ bReadMode ? static_cast<uint8>( SW_TRUE ) : static_cast<uint8>( SW_FALSE ) }
@@ -94,7 +94,7 @@ namespace sw
         : _bytes{}
         , _pBorrowed{ pData }
         , _pObjectIDRemap{ nullptr }
-        , _pObjectIDRecord{ nullptr }
+        , _pListObjectIDRecord{ nullptr }
         , _dataSize{ size }
         , _offset{ 0 }
         , _bReadMode{ SW_TRUE }
@@ -118,7 +118,7 @@ namespace sw
         _bytes                = std::move( other._bytes );
         _pBorrowed            = other._pBorrowed;
         _pObjectIDRemap       = other._pObjectIDRemap;
-        _pObjectIDRecord      = other._pObjectIDRecord;
+        _pListObjectIDRecord  = other._pListObjectIDRecord;
         _dataSize             = other._dataSize;
         _offset               = other._offset;
         _bReadMode            = other._bReadMode;

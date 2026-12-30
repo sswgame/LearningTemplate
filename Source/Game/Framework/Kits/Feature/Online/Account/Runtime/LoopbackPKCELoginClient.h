@@ -61,7 +61,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
                                        const StreamTransportDesc& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
-                                       const vector<ProviderDesc>& listProviderSettings, Duration redirectRequestTimeout );
+                                       const vector<ProviderDesc>& listProviderDesc, Duration redirectRequestTimeout );
 
         uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now ) override;
         void   update( MonotonicMilliseconds now ) override;
@@ -94,7 +94,7 @@ namespace sw
         PROPERTY( NoSave )
         HTTPServer                                      _redirectServer;
         HTTPClient                                      _httpClient;
-        vector<ProviderDesc>                            _listProviderSettings;
+        vector<ProviderDesc>                            _listProviderDesc;
         vector<PendingLogin>                            _listPending;   ///< 브라우저의 되돌아옴을 기다리는 로그인(시한이 있다)이다
         PendingRequestTable<uint64, HTTPClientResponse> _exchangeTable; ///< 토큰 교환을 기다리는 로그인이다
         NotificationBuffer<PlatformLoginClientResult>   _resultBuffer;

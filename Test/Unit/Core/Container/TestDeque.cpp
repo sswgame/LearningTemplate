@@ -62,28 +62,28 @@ namespace
  */
 SW_TEST_CASE( DequeTest, WrapsAndGrowsKeepingOrder )
 {
-    sw::deque<int32> queue;
+    sw::deque<int32> listQueue;
     // 머리가 버퍼 끝 근처에 오게 한 뒤(넣고 빼기) 앞뒤로 넣어 감아 돌기 + 키우기가 겹치게 한다.
     for ( int32 index = 0; index < 6; ++index )
     {
-        queue.push_back( index );
+        listQueue.push_back( index );
     }
     for ( int32 index = 0; index < 6; ++index )
     {
-        queue.pop_front();
+        listQueue.pop_front();
     }
-    SW_EXPECT_TRUE( queue.empty() );
+    SW_EXPECT_TRUE( listQueue.empty() );
 
     for ( int32 index = 0; index < 20; ++index )
     {
-        queue.push_back( 100 + index );
-        queue.push_front( -index );
+        listQueue.push_back( 100 + index );
+        listQueue.push_front( -index );
     }
-    SW_REQUIRE_EQUAL( size_t( 40 ), queue.size() );
+    SW_REQUIRE_EQUAL( size_t( 40 ), listQueue.size() );
     for ( int32 index = 0; index < 20; ++index )
     {
-        SW_EXPECT_EQUAL( -( 19 - index ), queue[static_cast<size_t>( index )] );
-        SW_EXPECT_EQUAL( 100 + index, queue[static_cast<size_t>( 20 + index )] );
+        SW_EXPECT_EQUAL( -( 19 - index ), listQueue[static_cast<size_t>( index )] );
+        SW_EXPECT_EQUAL( 100 + index, listQueue[static_cast<size_t>( 20 + index )] );
     }
 
 #if !defined( SW_ENABLE_STL_CONTAINER ) // 용량(`reserve` · `capacity`)은 자체 링에만 있다(std::deque 는 용량이 없다)
@@ -112,7 +112,7 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
     LiveCountValue::s_liveCount = 0;
     {
         sw::deque<LiveCountValue> listActual;
-        std::deque<int32>         expected;
+        std::deque<int32>         listExpected;
         DequeTestInternal        random;
         for ( int32 step = 0; step < 4000; ++step )
         {
@@ -123,67 +123,67 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
                 case 1:
                 {
                     listActual.push_back( LiveCountValue{ value } );
-                    expected.push_back( value );
+                    listExpected.push_back( value );
                     break;
                 }
                 case 2:
                 {
                     listActual.emplace_front( value );
-                    expected.push_front( value );
+                    listExpected.push_front( value );
                     break;
                 }
                 case 3:
                 {
-                    if ( expected.empty() == false )
+                    if ( listExpected.empty() == false )
                     {
                         listActual.pop_front();
-                        expected.pop_front();
+                        listExpected.pop_front();
                     }
                     break;
                 }
                 case 4:
                 {
-                    if ( expected.empty() == false )
+                    if ( listExpected.empty() == false )
                     {
                         listActual.pop_back();
-                        expected.pop_back();
+                        listExpected.pop_back();
                     }
                     break;
                 }
                 case 5:
                 {
-                    const uint32 at = random.next( static_cast<uint32>( expected.size() ) + 1 );
+                    const uint32 at = random.next( static_cast<uint32>( listExpected.size() ) + 1 );
                     listActual.insert( listActual.begin() + at, LiveCountValue{ value } );
-                    expected.insert( expected.begin() + at, value );
+                    listExpected.insert( listExpected.begin() + at, value );
                     break;
                 }
                 case 6:
                 {
-                    const uint32 at    = random.next( static_cast<uint32>( expected.size() ) + 1 );
+                    const uint32 at    = random.next( static_cast<uint32>( listExpected.size() ) + 1 );
                     const uint32 count = random.next( 4 );
                     listActual.insert( listActual.begin() + at, count, LiveCountValue{ value } );
-                    expected.insert( expected.begin() + at, count, value );
+                    listExpected.insert( listExpected.begin() + at, count, value );
                     break;
                 }
                 default:
                 {
-                    if ( expected.empty() )
+                    if ( listExpected.empty() )
                         break;
-                    const uint32 at    = random.next( static_cast<uint32>( expected.size() ) );
-                    const uint32 count = 1 + random.next( MathUtil::min( 4u, static_cast<uint32>( expected.size() ) - at ) );
+                    const uint32 at    = random.next( static_cast<uint32>( listExpected.size() ) );
+                    const uint32 count = 1 + random.next( MathUtil::min( 4u, static_cast<uint32>( listExpected.size() ) - at ) );
                     const auto   iter  = listActual.erase( listActual.begin() + at, listActual.begin() + at + count );
-                    expected.erase( expected.begin() + at, expected.begin() + at + count );
+                    listExpected.erase( listExpected.begin() + at, listExpected.begin() + at + count );
                     SW_EXPECT_TRUE( iter == listActual.begin() + at );
                     break;
                 }
             }
-            SW_REQUIRE_EQUAL( expected.size(), listActual.size() );
+            SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
         }
-        for ( size_t index = 0; index < expected.size(); ++index )
+        for ( size_t index = 0; index < listExpected.size(); ++index )
         {
-            SW_EXPECT_EQUAL( expected[index], listActual[index]._value );
+            SW_EXPECT_EQUAL( listExpected[index], listActual[index]._value );
         }
-        SW_EXPECT_EQUAL( static_cast<int32>( expected.size() ), LiveCountValue::s_liveCount );
+        SW_EXPECT_EQUAL( static_cast<int32>( listExpected.size() ), LiveCountValue::s_liveCount );
 
         // 복사 · 이동 · 범위 삽입(자기 범위)도 같은 순서다.
         sw::deque<LiveCountValue> listCopied = listActual;
@@ -191,12 +191,12 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
         sw::deque<LiveCountValue> listMoved = std::move( listCopied );
         SW_EXPECT_TRUE( listCopied.empty() );
         listMoved.insert( listMoved.begin() + 1, listActual.begin(), listActual.begin() + 3 );
-        std::deque<int32> expectedMoved = expected;
-        expectedMoved.insert( expectedMoved.begin() + 1, expected.begin(), expected.begin() + 3 );
-        SW_REQUIRE_EQUAL( expectedMoved.size(), listMoved.size() );
-        for ( size_t index = 0; index < expectedMoved.size(); ++index )
+        std::deque<int32> listExpectedMoved = listExpected;
+        listExpectedMoved.insert( listExpectedMoved.begin() + 1, listExpected.begin(), listExpected.begin() + 3 );
+        SW_REQUIRE_EQUAL( listExpectedMoved.size(), listMoved.size() );
+        for ( size_t index = 0; index < listExpectedMoved.size(); ++index )
         {
-            SW_EXPECT_EQUAL( expectedMoved[index], listMoved[index]._value );
+            SW_EXPECT_EQUAL( listExpectedMoved[index], listMoved[index]._value );
         }
     }
     SW_EXPECT_EQUAL( 0, LiveCountValue::s_liveCount );
@@ -207,16 +207,16 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
  */
 SW_TEST_CASE( DequeTest, IteratorsResizeAndSelfReference )
 {
-    sw::deque<string> queue{ "a", "b", "c" };
+    sw::deque<string> listQueue{ "a", "b", "c" };
     string            joined;
-    for ( auto iter = queue.rbegin(); iter != queue.rend(); ++iter )
+    for ( auto iter = listQueue.rbegin(); iter != listQueue.rend(); ++iter )
     {
         joined += *iter;
     }
     SW_EXPECT_TRUE( joined == "cba" );
 
-    const sw::deque<string>&          listConstQueue = queue;
-    sw::deque<string>::const_iterator constIter  = queue.begin(); // iterator → const_iterator
+    const sw::deque<string>&          listConstQueue = listQueue;
+    sw::deque<string>::const_iterator constIter  = listQueue.begin(); // iterator → const_iterator
     SW_EXPECT_TRUE( constIter == listConstQueue.begin() );
     SW_EXPECT_EQUAL( static_cast<std::ptrdiff_t>( 3 ), listConstQueue.end() - listConstQueue.begin() );
 
@@ -233,13 +233,13 @@ SW_TEST_CASE( DequeTest, IteratorsResizeAndSelfReference )
     listFull.push_back( listFull.front() );
     SW_EXPECT_TRUE( listFull.back() == "first" );
 
-    queue.resize( 5 );
-    SW_EXPECT_EQUAL( size_t( 5 ), queue.size() );
-    SW_EXPECT_TRUE( queue[4].empty() );
-    queue.resize( 2 );
-    queue.shrink_to_fit();
-    SW_EXPECT_EQUAL( size_t( 2 ), queue.size() );
-    SW_EXPECT_TRUE( queue[0] == "a" && queue[1] == "b" );
+    listQueue.resize( 5 );
+    SW_EXPECT_EQUAL( size_t( 5 ), listQueue.size() );
+    SW_EXPECT_TRUE( listQueue[4].empty() );
+    listQueue.resize( 2 );
+    listQueue.shrink_to_fit();
+    SW_EXPECT_EQUAL( size_t( 2 ), listQueue.size() );
+    SW_EXPECT_TRUE( listQueue[0] == "a" && listQueue[1] == "b" );
 }
 
 SW_TEST_FILE_END()

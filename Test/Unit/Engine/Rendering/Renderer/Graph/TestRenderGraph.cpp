@@ -962,9 +962,9 @@ SW_TEST_CASE( RenderGraphTest, AccessHandlesInferBufferTransitions )
     SW_EXPECT_TRUE( listCulled[0]._viewable == RHIViewableType::Buffer );
     SW_EXPECT_TRUE( listCulled[1]._access == RenderGraphAccess::ShaderRead );
     SW_EXPECT_TRUE( listCulled[1]._before == RenderGraphAccess::UnorderedAccess );
-    const vector<RenderGraphBarrier> listArgs = findBarriersFor( listBarrier, args );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listArgs.size() );
-    SW_EXPECT_TRUE( listArgs[1]._access == RenderGraphAccess::IndirectArgs );
+    const vector<RenderGraphBarrier> listArgsBarrier = findBarriersFor( listBarrier, args );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listArgsBarrier.size() );
+    SW_EXPECT_TRUE( listArgsBarrier[1]._access == RenderGraphAccess::IndirectArgs );
     SW_EXPECT_TRUE( context.findAccess( culled ) == RenderGraphAccess::ShaderRead );
 }
 
@@ -1011,11 +1011,11 @@ SW_TEST_CASE( RenderGraphTest, ImportedResourceStartsInItsInitialAccess )
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, findBarriersFor( listBarrier, grid ).size() ); // 이미 그 접근
-    const vector<RenderGraphBarrier> listArgs = findBarriersFor( listBarrier, args );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listArgs.size() );
-    SW_EXPECT_TRUE( listArgs[0]._before == RenderGraphAccess::ShaderRead );
-    SW_EXPECT_TRUE( listArgs[0]._access == RenderGraphAccess::IndirectArgs );
-    SW_EXPECT_TRUE( listArgs[1]._access == RenderGraphAccess::ShaderRead ); // 끝에 들인 접근으로 되돌린다
+    const vector<RenderGraphBarrier> listArgsBarrier = findBarriersFor( listBarrier, args );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listArgsBarrier.size() );
+    SW_EXPECT_TRUE( listArgsBarrier[0]._before == RenderGraphAccess::ShaderRead );
+    SW_EXPECT_TRUE( listArgsBarrier[0]._access == RenderGraphAccess::IndirectArgs );
+    SW_EXPECT_TRUE( listArgsBarrier[1]._access == RenderGraphAccess::ShaderRead ); // 끝에 들인 접근으로 되돌린다
     SW_EXPECT_TRUE( context.findAccess( grid ) == RenderGraphAccess::ShaderRead );
     SW_EXPECT_TRUE( context.findAccess( args ) == RenderGraphAccess::ShaderRead );
 

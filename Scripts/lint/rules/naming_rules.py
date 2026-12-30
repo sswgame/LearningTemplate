@@ -80,6 +80,7 @@ CONTAINER_HINT = {
     "outb": "bool 출력 인자는 `outb…` · `inoutb…`(`outbChanged`)",
 }
 CONTAINER_PREFIXED = re.compile(_NAME_HEAD + rf"(?:(?:list|arr|map|unique)|{_TYPE_HEAD}(?:List|Arr|Map|Unique))[A-Z0-9]")
+UNIQUE_PREFIXED = re.compile(_NAME_HEAD + rf"(?:unique|{_TYPE_HEAD}Unique)[A-Z0-9]")   # 복수를 받는 접두어(NamingCpp Pointers and containers)
 CONTAINER_TAIL = {"list", "array", "map", "set"}   # 접두어 대신 꼬리로 적은 컨테이너(`itemList` · `idToNameMap`)
 LINK_WORDS = {"by", "in", "of", "to", "for", "with", "at", "from", "per", "on", "under"}   # 앞 낱말이 이름의 명사다(`itemsByID`)
 PLURAL_ENDINGS = (("ies", "y"), ("ves", "f"), ("es", ""), ("s", ""))   # 복수 끝 → 단수 끝(앞에서부터 맞는 것 모두 본다)
@@ -95,6 +96,11 @@ class Row(NamedTuple):
     @property
     def category(self) -> str:
         return f"{self.rule}:{self.key}" if self.key else self.rule
+
+
+def _list_head_words(words: Sequence[str]) -> list[str]:
+    """이름의 낱말 가운데 명사 자리 — 마지막 낱말과, 이음말(`itemsByID` 의 By) 앞 낱말."""
+    return [words[-1]] + [words[index - 1] for index, word in enumerate(words) if index and word in LINK_WORDS][:1]
 
 
 def _find_first_base(bases: str | None) -> str:
@@ -178,6 +184,7 @@ class NameTable:
         words = table.get("_words", {"a": (), "b": ()})
         self.known = {*words["a"], *words["b"]}
         self.irregular_plurals = table.get("_irregularPlurals", {})
+        self.mass_plurals = set(table.get("_massPlurals", ()))
         self.scoped = table.get("_scopedWords", {})
         self.externals = [re.compile(pattern) for pattern in table.get("_externalPatterns", ())]
         self.external_paths = table.get("_externalPaths", ())
@@ -478,7 +485,7 @@ class NameTable:
         return [Row("word", name, found[0], path, found[1]) for category, name in dict.fromkeys(list_name) if (found := self.find_word_problem(category, name, path)) is not None]
 
     def classify_prefixes(self, path: str, code: str, list_name: Iterable[tuple[str, str]]) -> list[Row]:
-        """prefix 판정 — 막는 접두어 꼴(`SHAPE_PREFIXES`)과, 컨테이너 · bool 출력으로 선언했는데 형식 접두어 없이 복수 명사 · `…List` · `…Map` · `…Set` 으로 지은 이름."""
+        """prefix 판정 — 막는 접두어 꼴(`SHAPE_PREFIXES`), 컨테이너 · bool 출력으로 선언했는데 형식 접두어 없이 복수 명사 · `…List` · `…Map` · `…Set` 으로 지은 이름, 접두어 뒤가 복수 명사인 이름."""
         list_row: list[Row] = []
 
         def record(key: str, name: str, hint: str) -> None:
@@ -490,11 +497,16 @@ class NameTable:
                 for key, (shape, hint) in SHAPE_PREFIXES.items():
                     if shape.match(name):
                         record(key, name, hint)
-        for key, name in dict.fromkeys(collect_container_declarations(code)):
+        for key, name, declared_type in dict.fromkeys(collect_container_declarations(code)):
             if path.endswith((".hlsl", ".hlsli")) and name.startswith(("_", "g_")):
                 continue   # 구조체 필드 · 전역은 C++ 가 이름으로 묶는다(NamingCpp "String-bound names")
-            if key == "outb" or (CONTAINER_PREFIXED.match(name) is None and self.is_plural_name(name)):
+            if key == "outb":
                 record(key, name, CONTAINER_HINT[key])
+            elif CONTAINER_PREFIXED.match(name) is None:
+                if self.is_plural_name(name):
+                    record(key, name, CONTAINER_HINT[key])
+            elif key != "unique" and UNIQUE_PREFIXED.match(name) is None and self.has_plural_head_word(name, declared_type):
+                record(key, name, f"{CONTAINER_HINT[key]} — 접두어 뒤 명사도 단수다")
         return list_row
 
     def is_plural_name(self, name: str) -> bool:
@@ -502,8 +514,15 @@ class NameTable:
         words = split_lower_words(name, "variable")
         if not words or words[-1] == "bytes":
             return False
-        list_noun = [words[-1]] + [words[index - 1] for index, word in enumerate(words) if index and word in LINK_WORDS][:1]
-        return (len(words) > 1 and words[-1] in CONTAINER_TAIL) or any(self._is_plural_word(noun) for noun in list_noun)
+        return (len(words) > 1 and words[-1] in CONTAINER_TAIL) or any(self._is_plural_word(word) for word in _list_head_words(words))
+
+    def has_plural_head_word(self, name: str, declared_type: str) -> bool:
+        """접두어가 붙은 이름 @p name(`_list<이름>s`)의 명사가 복수인가. 원소 형식 이름의 낱말(`RootConstants` → `_arrRootConstants`)과 단위 · 불가산 낱말(`_massPlurals`)은 아니다."""
+        words = split_lower_words(name, "variable")
+        if not words or words[-1] == "bytes":
+            return False
+        set_allowed = self.mass_plurals | {word for identifier in CPP_IDENTIFIER.findall(declared_type) for word in split_lower_words(identifier, "type")}
+        return any(word not in set_allowed and self._is_plural_word(word) for word in _list_head_words(words))
 
     def _is_plural_word(self, word: str) -> bool:
         """@p word 를 단수로 되돌린 낱말이 표에 있는가 — 복수 꼴 자체가 표에 있어도(`names` · `keys`) 복수다."""
@@ -593,6 +612,7 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 #   시간은 프로파일러 구간(`SW_PROFILE_SCOPE`)으로 재고 감시 값이 그 구간을 읽는다. 시계 형식 자체 · 계산한 예산처럼 측정이 아닌 이름은 `_timingAccessorKeep` 에 까닭과 함께.
 # - prefix — 컨테이너 형식으로 선언한 이름은 형식 접두어 + 단수다(`_listItem` · `kArrRange` · `_mapIDToName` · `_uniqueOutputID`, docs/agents/NamingCpp.md Pointers and containers).
 #   사용자가 정한 컨벤션이라 업계 관례(복수 명사)보다 앞선다 — 2026-12-28 에 승인 없이 복수 명사로 바꾼 이름을 되돌리고(2026-12-29) 복수 꼴을 막는다.
+#   접두어를 붙여도 복수면 막는다(`_list<이름>s`). 원소 형식 이름의 낱말(`RootConstants _arrRootConstants`), 단위 · 불가산 낱말(`_massPlurals`), `unique` 접두어는 뺀다.
 #   bool 출력 인자는 `outb…` 다. 형식을 모르는 `auto` 와 접두어 없는 단수 이름(`path`)은 보지 않는다. 상수 `kb…` 와 개수 변수 `num…`(규칙은 `xCount`)도 막는다.
 # - 이름 하나씩의 예외는 `_keep`, 전수 개명한 옛 이름은 이름 이력 표(`Scripts/lint/tables/NamingWordsBannedNames.json` 의 `_bannedNames`, C++ 는 주석 · 문자열 밖 코드, 스크립트는 선언 · 파일 · CLI 명령 이름을 본다).
 # - 개념표(`_concepts` — 개념 → 고른 낱말 · 동의어)는 판정을 따로 두지 않는다. 동의어마다 막는 줄(`_banned` · `_bannedTerms` · `_bannedPhrases` · `_scopedWords`)이 있어야 하고,
@@ -947,6 +967,11 @@ class NamingWordsRule(LintRule):
         assert prefix_found == {("list", "_items"), ("list", "_tags"), ("arr", "_corners"), ("outb", "bOutChanged"), ("list", "outItems"), ("map", "rowMap"),
                                 ("kb", "kbShipping"), ("num", "kNumShards"), ("arr", "kRanges"), ("unique", "itemsByID"),
                                 ("arr", "kNames"), ("arr", "outRows"), ("list", "itemList"), ("list", "rows")}, prefix_found   # 음성: 접두어 + 단수 · 접두어 없는 단수 · 컨테이너 자체 이름 · 바이트 버퍼 · 스칼라
+        plural_code = strip_comments_and_strings("struct A { vector<Actor> _listItems; Row _arrRows[4]; vector<int32> _listItemsByTag; map<int32, int32> _mapIdToItems; vector<int32> _listTag; "
+                                                 "Rows _arrRows2[4]; vector<Tags> _listTags; unordered_set<int32> _uniqueItems; vector<int32> _listFrameTicks; };")
+        prefix_table = dict(table, _words={"a": ["item", "tag", "row", "actor", "frame", "tick", "by", "id", "to"], "b": []}, _massPlurals=["ticks"])
+        plural_found = {row.name for row in NameTable(prefix_table).classify_prefixes("a.h", plural_code, [])}
+        assert plural_found == {"_listItems", "_arrRows", "_listItemsByTag", "_mapIdToItems"}, plural_found   # 음성: 단수 · 원소 형식의 낱말 · unique · 단위 낱말
         plural_table = {"_words": {"a": ["item", "entry", "child", "box", "leaf", "status"], "b": []}, "_keep": {}, "_scopedWords": {"lane": {"paths": ["Source/Game"], "hint": "h"}},
                         "_irregularPlurals": {"children": "child"}}
         found = find_word_problems([("member", "_items", "Source/a.h"), ("member", "_entries", "Source/a.h"), ("member", "_children", "Source/a.h"), ("member", "_boxes", "Source/a.h"),

@@ -57,11 +57,11 @@ namespace sw
         hashed_string                _weekday{};
         hashed_string                _season{};
         hashed_string                _weather{};
-        int32                        _day{ 0 };                ///< 0 부터 센 전체 날. 확률 굴림의 키로 쓴다
-        const vector<hashed_string>* _pSeasonOrder{ nullptr }; ///< 한 해의 계절 순서(날짜 범위가 비교한다). 없으면 날짜 범위 절은 거짓이다.
-        int32                        _dayOfSeason{ 0 };        ///< 1 부터
-        int32                        _affinity{ 0 };           ///< NPC 의 호감도(관계 단계). 게임이 `ScheduleSimulation::setNPCAffinity` 로 넣는다.
-        uint32                       _chanceKey{ 0 };          ///< 확률 굴림의 키. 시드, NPC, 루틴을 섞은 값이다
+        int32                        _day{ 0 };                    ///< 0 부터 센 전체 날. 확률 굴림의 키로 쓴다
+        const vector<hashed_string>* _pListSeasonOrder{ nullptr }; ///< 한 해의 계절 순서(날짜 범위가 비교한다). 없으면 날짜 범위 절은 거짓이다.
+        int32                        _dayOfSeason{ 0 };            ///< 1 부터
+        int32                        _affinity{ 0 };               ///< NPC 의 호감도(관계 단계). 게임이 `ScheduleSimulation::setNPCAffinity` 로 넣는다.
+        uint32                       _chanceKey{ 0 };              ///< 확률 굴림의 키. 시드, NPC, 루틴을 섞은 값이다
         DayPhase                     _phase{ DayPhase::Day };
 
         /** @brief 시계에서 날, 계절의 날, 계절과 그 순서, 하루의 때를 채웁니다. 계절 순서는 @p clock 의 설정을 가리킵니다. 요일과 날씨는 게임의 달력이 채웁니다. */

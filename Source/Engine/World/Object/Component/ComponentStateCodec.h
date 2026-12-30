@@ -87,8 +87,8 @@ namespace sw
 
         const utf8* _pTypeName;
         const TypeInfo* ( *_pGetType )(); ///< 정적 초기화 순서를 피하려고 쓸 때 묻는다
-        /** 쓰지 못하면(길이 한도) 빈 바이트와 false 다. 실을 상태가 없는 빈 바이트와 true 와 다르다. @p pObjectIDRecord 가 있으면 실은 오브젝트 id 를 더한다 */
-        bool ( *_pWrite )( Component& component, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord );
+        /** 쓰지 못하면(길이 한도) 빈 바이트와 false 다. 실을 상태가 없는 빈 바이트와 true 와 다르다. @p pListObjectIDRecord 가 있으면 실은 오브젝트 id 를 더한다 */
+        bool ( *_pWrite )( Component& component, vector<uint8>& outBytes, vector<uint64>* pListObjectIDRecord );
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap );
 
         // ---- 정적 등록(`ComponentStateCodec::AutoRegister`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
@@ -144,9 +144,9 @@ namespace sw
          * @details 짝짓기는 (코덱 형식 이름, 지역 id 키 — `ComponentStableKey`)다.
          *          파생을 세운 컴포넌트(`Component::recordSpawnedChild` 의 주인)마다 그 몸들의 상태도 (차례 열쇠, 몸을 이 함수로 뜬 바이트)로 함께 싣는다.
          *          주인이 몸의 상태를 손으로 싣지 않아도 디렉터의 적 · 외형 부품 · 절단 조각 · 플레이어 몸이 모두 같은 길로 실린다(언리얼 리플레이가 스폰 액터를 Owner 아래 싣는 자리).
-         *          @p pObjectIDRecord 가 있으면 바이트에 값 그대로 실은 오브젝트 id 를 더합니다(겹칠 수 있다). `DeferredStateRestore` 가 들고 있는 바이트의 id 는 모르고 지나갑니다.
+         *          @p pListObjectIDRecord 가 있으면 바이트에 값 그대로 실은 오브젝트 id 를 더합니다(겹칠 수 있다). `DeferredStateRestore` 가 들고 있는 바이트의 id 는 모르고 지나갑니다.
          */
-        [[nodiscard]] static bool captureObject( const GameObject& object, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord = nullptr );
+        [[nodiscard]] static bool captureObject( const GameObject& object, vector<uint8>& outBytes, vector<uint64>* pListObjectIDRecord = nullptr );
         /** @brief @p type 의 컴포넌트를 뜨는 코덱이 하나라도 있으면 true 입니다 — 큰 씬을 뜨는 쪽이 형식마다 한 번만 묻는다. */
         [[nodiscard]] static bool hasCodecFor( const TypeInfo& type );
         /**
@@ -171,7 +171,7 @@ namespace sw
 
     private:
         template <typename TComponent>
-        static bool writeState( Component& component, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord )
+        static bool writeState( Component& component, vector<uint8>& outBytes, vector<uint64>* pListObjectIDRecord )
         {
             TComponent& typed = static_cast<TComponent&>( component );
             if constexpr ( IsDeferred<TComponent>::value )
@@ -184,7 +184,7 @@ namespace sw
                     return true;
                 }
             }
-            return StateIO::writeBytes( typed, outBytes, pObjectIDRecord ); // 상태 값 0 바이트(성공)와 한도를 넘은 실패를 반환값이 가른다
+            return StateIO::writeBytes( typed, outBytes, pListObjectIDRecord ); // 상태 값 0 바이트(성공)와 한도를 넘은 실패를 반환값이 가른다
         }
         template <typename TComponent>
         static void readState( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap )

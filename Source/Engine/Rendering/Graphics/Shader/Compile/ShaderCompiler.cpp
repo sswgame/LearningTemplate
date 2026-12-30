@@ -766,7 +766,7 @@ namespace sw
                     _listSlotGroup          = span<const Group>( _listGroup.data(), _listGroup.size() );
                     _listSlotWinner         = span<const uint32>( _listWinner.data(), _listWinner.size() );
                     _listSlotFollower       = span<const Follower>( _listFollower.data(), _listFollower.size() );
-                    _slotCompileOrder       = span<const uint32>( _listCompileOrder.data(), _listCompileOrder.size() );
+                    _listSlotCompileOrder   = span<const uint32>( _listCompileOrder.data(), _listCompileOrder.size() );
                 }
 
                 /** @brief 같은 글을 다른 요청이 컴파일하는 요청 하나입니다. */
@@ -921,10 +921,10 @@ namespace sw
                  */
                 void compileRange( uint32 /*start*/, uint32 /*end*/ )
                 {
-                    for ( uint32 next = _nextCompile.fetch_add( 1, std::memory_order_relaxed ); next < static_cast<uint32>( _slotCompileOrder.size() );
+                    for ( uint32 next = _nextCompile.fetch_add( 1, std::memory_order_relaxed ); next < static_cast<uint32>( _listSlotCompileOrder.size() );
                           next        = _nextCompile.fetch_add( 1, std::memory_order_relaxed ) )
                     {
-                        const uint32    winner  = _slotCompileOrder[next];
+                        const uint32    winner  = _listSlotCompileOrder[next];
                         PendingCompile& pending = *_listSlotPendingCompile[_listSlotWinner[winner]];
                         compilePending( pending, _listSlotResult[winner] );
                         pending.releaseCompileInput();
@@ -1001,7 +1001,7 @@ namespace sw
                 span<const uint32>             _listSlotGroupIndex{};
                 span<const Group>              _listSlotGroup{};
                 span<const uint32>             _listSlotWinner{};
-                span<const uint32>             _slotCompileOrder{};
+                span<const uint32>             _listSlotCompileOrder{};
                 span<const Follower>           _listSlotFollower{};
             };
 

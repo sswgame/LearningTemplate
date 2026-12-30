@@ -2373,11 +2373,11 @@ SW_TEST_CASE( TaskManagerTest, ParallelForWithoutPoolRunsWholeRangeOnCaller )
     sw::vector<uint32> listRange( kCount, 0u );
     sw::TaskSubsystem::parallelFor( nullptr, sw::span<uint32>( listSlot ), sw::ParallelSchedule::serialBelow( 1 ), []( uint32 index, uint32& outSlot )
     { outSlot = index + 1u; } );
-    sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::serialBelow( 1 ), []( uint32 start, uint32 end, sw::span<uint32> outRange )
+    sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::serialBelow( 1 ), []( uint32 start, uint32 end, sw::span<uint32> outListRange )
     {
         for ( uint32 index = start; index < end; ++index )
         {
-            outRange[index - start] = index + 1u;
+            outListRange[index - start] = index + 1u;
         }
     }, sw::span<uint32>( listRange ) );
     uint32 wrongCount = 0;

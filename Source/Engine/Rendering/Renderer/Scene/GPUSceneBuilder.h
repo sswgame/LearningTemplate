@@ -63,7 +63,7 @@ namespace sw
         struct PaletteSource
         {
             shared_ptr<Mesh>           _mesh{};
-            const vector<float4x4>*    _pPalette{ nullptr };
+            const vector<float4x4>*    _pListPalette{ nullptr };
             const vector<float32>*     _pListMorphWeight{ nullptr };
             const Component*           _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
             AnimationSkinAllocationKey _skinSlot{};

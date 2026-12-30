@@ -624,10 +624,10 @@ namespace sw
          *          빈 바이트와 실패를 가르는 것은 반환값이다(상태가 없어 0 바이트인 성공과 한도를 넘은 실패가 같은 모양이 되지 않는다).
          */
         template <typename T>
-        [[nodiscard]] static bool writeBytes( const T& object, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord = nullptr )
+        [[nodiscard]] static bool writeBytes( const T& object, vector<uint8>& outBytes, vector<uint64>* pListObjectIDRecord = nullptr )
         {
             Archive archive;
-            archive.setObjectIDRecord( pObjectIDRecord ); // 실은 오브젝트 id 를 모은다(셀 상태 뜨기)
+            archive.setObjectIDRecord( pListObjectIDRecord ); // 실은 오브젝트 id 를 모은다(셀 상태 뜨기)
             writeObject( object, archive );
             if ( archive.isOk() == false )
             {
