@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Rendering/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -362,6 +363,33 @@ namespace sw
                 return hashed_string( builder.view() );
             }
 
+            /** @brief 첨부가 선언한 역할의 글(`_role`)을 `_resolvedRole` 에 풉니다. 모르는 글은 Invalid 로 두고 검증(`validateAttachments`)이 알린다. */
+            static void resolveAttachmentRoles( RenderPipelineDesc& desc )
+            {
+                for ( RenderPassAttachment& attachment : desc._listAttachment )
+                {
+                    if ( RenderPassInputSignature::tryParseAttachmentRole( attachment._role, attachment._resolvedRole ) == false )
+                        attachment._resolvedRole = EngineTextureRole::Invalid;
+                }
+            }
+
+            /** @brief 패스의 칸과 블렌드 선언을 PSO 값(`_resolvedRenderState`)으로 합칩니다. 받아 줄 수 없는 선언은 검증(`validatePassBlend`)이 알린다. */
+            static void resolvePassRenderState( RenderGraphPassDesc& pass )
+            {
+                pass._resolvedRenderState                                   = RenderState{};
+                static_cast<FixedRenderState&>( pass._resolvedRenderState ) = static_cast<const FixedRenderState&>( pass );
+                const RenderBlendPreset* const pPreset                      = pass._blendPreset.empty() ? nullptr : RenderBlendPresetTable::find( pass._blendPreset );
+                if ( pPreset != nullptr )
+                    pass._resolvedRenderState.setAllBlendTargets( *pPreset );
+                const size_t targetCount = pass._listBlendTarget.size();
+                for ( size_t targetIndex = 0; targetIndex < targetCount && targetIndex < kMaxColorAttachments; ++targetIndex )
+                {
+                    pass._resolvedRenderState._arrBlendTarget[targetIndex] = pass._listBlendTarget[targetIndex];
+                }
+                if ( targetCount == 1 )
+                    pass._resolvedRenderState.setAllBlendTargets( pass._listBlendTarget[0] );
+            }
+
             /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 패스의 `_listInputRole`, 없으면 첨부가 선언한 역할(`_resolvedRole`)이다. */
             static void resolvePass( const RenderPipelineDesc& desc, RenderGraphPassDesc& pass )
             {
@@ -657,10 +685,12 @@ namespace sw
             return unknownTypeCount;
         // 종류 조회 표를 먼저 짓는다 — 선언 규칙이 종류로 묻는다(`validateShadingModel` · `validatePassTypesUnique`). 패스 목록 · 종류 · 퍼뮤테이션은 아래 해석이 바꾸지 않는다.
         rebuildPassSlots();
+        Internal::resolveAttachmentRoles( _desc );
         uint32 issueCount = validateDeclarations( sourcePath );
         for ( RenderGraphPassDesc& pass : _desc._listPass )
         {
             Internal::resolvePass( _desc, pass );
+            Internal::resolvePassRenderState( pass );
         }
         rebuildPassSlots(); // 깊이 역할 칸이 해석 값(`_resolvedDepthRole`)을 본다 — 해석 뒤에 다시 짓는다
         issueCount += validateResolvedPasses( sourcePath );

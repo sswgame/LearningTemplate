@@ -22,9 +22,9 @@ namespace sw
     namespace
     {
         /**
-         * @brief 파이프라인 검증 규칙들입니다. 규칙마다 찾은 문제를 오류 로그로 남기고 그 수를 돌려줍니다.
-         * @details `RenderPipelineAsset` 의 검사 단계(`validateDeclarations` · `validateResolvedPasses`)가 순서대로 부르고 합을 냅니다. 패스의 해석 값(`_resolved*`)은
-         *          `RenderPipelineAsset::validate` 가 앞에서 채우고, 규칙들이 그 값을 읽습니다 — 실행도 같은 해석을 쓴다.
+         * @brief 파이프라인 검증 규칙들입니다. 규칙마다 찾은 문제를 오류 로그로 남기고 그 수를 돌려줍니다. 서술은 읽기만 한다(고치는 일은 `RenderPipelineAsset::validate` 의 해석 단계).
+         * @details `RenderPipelineAsset` 의 검사 단계(`validateDeclarations` · `validateResolvedPasses`)가 순서대로 부르고 합을 냅니다. 해석 값(`_resolved*`)은
+         *          해석 단계가 앞에서 채우고 규칙들이 그 값을 읽습니다 — 실행도 같은 해석을 쓴다.
          */
         struct RenderPipelineAssetRulesInternal
         {
@@ -86,17 +86,16 @@ namespace sw
                 return 0;
             }
 
-            /** @brief 1) 첨부: 포맷이 렌더 타깃이 될 수 있는가, 이름이 겹치지 않는가, 나눗수 · 역할 표기가 맞는가. 역할을 `_resolvedRole` 에 푼다(뒤 규칙 · 실행이 읽는다). */
-            static uint32 validateAttachments( RenderPipelineDesc& desc, string_view sourcePath )
+            /** @brief 1) 첨부: 포맷이 렌더 타깃이 될 수 있는가, 이름이 겹치지 않는가, 나눗수 · 역할 표기가 맞는가. */
+            static uint32 validateAttachments( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
                 for ( uint32 attachmentIndex = 0; attachmentIndex < desc._listAttachment.size(); ++attachmentIndex )
                 {
-                    RenderPassAttachment& attachment = desc._listAttachment[attachmentIndex];
+                    const RenderPassAttachment& attachment = desc._listAttachment[attachmentIndex];
                     // 역할은 선언한 글만 받는다. 이름 · 포맷으로 짐작하면 첨부 이름을 바꿀 때 입력 계약이 말없이 깨진다.
-                    if ( RenderPassInputSignature::tryParseAttachmentRole( attachment._role, attachment._resolvedRole ) == false )
+                    if ( attachment._resolvedRole == EngineTextureRole::Invalid )
                     {
-                        attachment._resolvedRole  = EngineTextureRole::Invalid;
                         const string listRoleName = joinNames<EngineTextureRole>( static_cast<uint32>( EngineTextureRole::Count ), &RenderPassInputSignature::isAttachmentRole, &RenderPassInputSignature::getEngineTextureRoleName );
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of %#", sourcePath, attachment._name, attachment._role,
                                          listRoleName );
@@ -167,29 +166,19 @@ namespace sw
                 return 0;
             }
 
-            /** @brief 패스의 칸과 블렌드 선언을 PSO 값(`_resolvedRenderState`)으로 합칩니다. 받아 줄 수 없는 블렌드 선언의 수를 돌려줍니다. */
-            static uint32 resolvePassRenderState( RenderGraphPassDesc& pass, string_view sourcePath )
+            /** @brief 패스의 블렌드 선언(`_blendPreset` · `_listBlendTarget`)을 실행이 받아 줄 수 있는가. */
+            static uint32 validatePassBlend( const RenderGraphPassDesc& pass, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                pass._resolvedRenderState                                   = RenderState{};
-                static_cast<FixedRenderState&>( pass._resolvedRenderState ) = static_cast<const FixedRenderState&>( pass );
                 if ( pass._blendPreset.empty() == false && pass._listBlendTarget.empty() == false )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetAndTargets", "[%#] pass '%#': _blendPreset and _listBlendTarget go separately - write one of them", sourcePath, pass._name );
                     ++issueCount;
                 }
-                if ( pass._blendPreset.empty() == false )
+                if ( pass._blendPreset.empty() == false && RenderBlendPresetTable::find( pass._blendPreset ) == nullptr )
                 {
-                    const RenderBlendPreset* const pPreset = RenderBlendPresetTable::find( pass._blendPreset );
-                    if ( pPreset != nullptr )
-                    {
-                        pass._resolvedRenderState.setAllBlendTargets( *pPreset );
-                    }
-                    else
-                    {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetUnknown", "[%#] pass '%#': _blendPreset '%#' is not in the blend preset table (EngineDefaultAssets _blendPresets)", sourcePath, pass._name, pass._blendPreset );
-                        ++issueCount;
-                    }
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetUnknown", "[%#] pass '%#': _blendPreset '%#' is not in the blend preset table (EngineDefaultAssets _blendPresets)", sourcePath, pass._name, pass._blendPreset );
+                    ++issueCount;
                 }
                 const size_t targetCount = pass._listBlendTarget.size();
                 // 스왑체인 출력은 컬러 출력 목록에 들지 않는다 — 그 패스는 타깃이 하나다.
@@ -202,17 +191,13 @@ namespace sw
                 }
                 for ( size_t targetIndex = 0; targetIndex < targetCount && targetIndex < kMaxColorAttachments; ++targetIndex )
                 {
-                    const BlendTargetState& target  = pass._listBlendTarget[targetIndex];
-                    const utf8* const       pReason = target.findInvalidReason();
+                    const utf8* const pReason = pass._listBlendTarget[targetIndex].findInvalidReason();
                     if ( pReason != nullptr )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendTargetInvalid", "[%#] pass '%#': blend target %#: %#", sourcePath, pass._name, static_cast<uint32>( targetIndex ), pReason );
                         ++issueCount;
                     }
-                    pass._resolvedRenderState._arrBlendTarget[targetIndex] = target;
                 }
-                if ( targetCount == 1 )
-                    pass._resolvedRenderState.setAllBlendTargets( pass._listBlendTarget[0] );
                 return issueCount;
             }
 
@@ -262,14 +247,14 @@ namespace sw
              * @details 깊이 테스트는 그 패스 실행이 깊이를 붙일 때만 켤 수 있고(표의 DepthTest), 깊이를 시험하지 않으면 붙이지 않는다 — 어긋나면 PSO 와 렌더 패스의 깊이 형식이 달라 백엔드 검증 오류가 난다.
              *          풀스크린 삼각형에는 앞뒤 의미가 없어 컬링이 화면을 비운다. 반투명 패스의 블렌드를 끄는 것은 고를 수 있지만 대개 실수라 경고한다.
              */
-            static uint32 validatePassRenderState( RenderPipelineDesc& desc, string_view sourcePath )
+            static uint32 validatePassRenderState( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const RenderPassTypeInfo& info   = RenderPassTypeInfo::find( pass._type );
                     const bool                bDepth = pass._depthAttachment.empty() == false;
-                    issueCount += resolvePassRenderState( pass, sourcePath );
+                    issueCount += validatePassBlend( pass, sourcePath );
                     if ( info.usesBoxVolume() && pass._cullMode != CullMode::Front )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBoxVolumeCull", "[%#] pass '%#' draws box volumes - _cullMode must be Front (back faces only), not '%#'", sourcePath, pass._name, EnumNameCache::getEnumName( pass._cullMode ) );
@@ -1685,7 +1670,7 @@ namespace sw
         return issueCount;
     }
 
-    uint32 RenderPipelineAsset::validateDeclarations( string_view sourcePath )
+    uint32 RenderPipelineAsset::validateDeclarations( string_view sourcePath ) const
     {
         using Internal    = RenderPipelineAssetRulesInternal;
         uint32 issueCount = Internal::validateAttachments( _desc, sourcePath );
@@ -1696,7 +1681,7 @@ namespace sw
         return issueCount;
     }
 
-    uint32 RenderPipelineAsset::validateResolvedPasses( string_view sourcePath )
+    uint32 RenderPipelineAsset::validateResolvedPasses( string_view sourcePath ) const
     {
         using Internal = RenderPipelineAssetRulesInternal;
         uint32 issueCount{ 0 };
