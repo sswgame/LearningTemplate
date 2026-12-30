@@ -36,9 +36,9 @@ namespace sw
     class OfferCatalog;
     class OnlineSessionSubsystem;
     struct NetAddress;
-    struct NetShutdownNotification;
 
     enum class MailboxMailType : uint8;
+    enum class NetShutdownReason : uint8;
 
     /** @brief 매치 세션 하나의 걸음입니다. 매치는 한 번에 하나다. */
     ENUM()
@@ -208,12 +208,12 @@ namespace sw
         /** @brief 계정이 바뀌면 앞 계정의 로비 · 제재 · 대기를 버립니다(키트 클라이언트의 `onClientAccountChanged` 와 같은 때). */
         void clearAccountState();
         /**
-         * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다.
+         * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다. @p shutdownReason 은 서버가 닫기 전에 알린 까닭입니다(알리지 않았으면 비어 있다).
          * @details 까닭 없이 서버가 닫은 것(`Remote`)은 추방이나 같은 계정의 다른 접속일 수 있다 — 저절로 다시 붙으면 두 쪽이 서로 밀어낸다.
          *          상태 없는 판정이라 `MatchSession`(.cpp) 대신 여기 둔다 — 단위 테스트가 부른다.
          */
         FUNCTION( TestCallable )
-        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification );
+        static bool shouldReconnectHub( NetDisconnectReason reason, optional<NetShutdownReason> shutdownReason );
 
     private:
         vector<AccountClientReply>              _listReplyScratch;

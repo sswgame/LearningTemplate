@@ -117,7 +117,7 @@ namespace sw
         static constexpr int32 kUnsetRetryLimit = -1; ///< `_onlineRequestRetryLimit` 를 적지 않았다
 
         PROPERTY( Max = 10 )
-        int32 _onlineRequestRetryLimit{ kUnsetRetryLimit }; ///< 서버가 다시 하라고 답한 요청(kBusy · kRateLimited · 멱등 키 있는 kUnavailable)을 다시 보내는 최대 횟수(`OnlineServiceClientDesc::RetryPolicy`). 온라인 서버를 적었으면 필수다 — 비면(-1) 연결하지 않는다
+        int32 _onlineRequestRetryLimit{ kUnsetRetryLimit }; ///< 서버가 다시 하라고 답한 요청(kBusy · kRateLimited · 멱등 키 있는 kUnavailable)을 다시 보내는 최대 횟수(`OnlineServiceClientDesc::RetryPolicy`). 배정된 매치 서버가 거절한 접속도 새 티켓으로 이만큼 다시 한다. 온라인 서버를 적었으면 필수다 — 비면(-1) 연결하지 않는다
 
         // 텔레메트리 · 크래시 보고를 받을 곳(`TelemetryUploadSubsystem`). 운영자가 정하는 값이라 저장소의 팩은 적지 않는다 — 적지 않으면 동의해도 기계 밖으로 나가지 않는다.
         // 언리얼 `DefaultEngine.ini` 의 `[Analytics]` · `[CrashReportClient] DataRouterUrl` 자리다(기억에 의존).

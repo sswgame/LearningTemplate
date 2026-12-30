@@ -192,7 +192,7 @@ def _make_namespace(names: list[str]) -> SimpleNamespace:
 _map_key, _map_header = read_script_read_keys()
 #: `--write-state-layouts` 글(와 출시 스냅숏의 `states` · `records`)의 키.
 StateLayoutKey = _make_namespace(_map_key["StateLayoutKey"])
-#: 파괴 해시 로그 줄 본문(C++ `DestructionNetSession::formatHashLine`)의 키.
+#: 파괴 해시 로그 줄 본문(C++ `DestructionNetSession::recordChangedHashes`)의 키.
 DestructionHashLineKey = _make_namespace(_map_key["DestructionHashLineKey"])
 #: 서버가 받기 시작할 때 남기는 와이어 버전 로그 줄 본문(C++ `NetSessionSubsystem::logListening`)의 키. 값은 부하 봇의 `--game-wire-version` 에 그대로 준다.
 NetWireVersionLineKey = _make_namespace(_map_key["NetWireVersionLineKey"])

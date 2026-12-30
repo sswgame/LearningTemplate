@@ -7,7 +7,6 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/Session/NetSessionSubsystem.h"
@@ -33,21 +32,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 해시 로그 한 줄의 JSON 본문을 만듭니다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`). 비교 스크립트가 읽습니다. */
-        string formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName )
-        {
-            StringBuilder<constant::buffer::kMax256> text;
-            string                                   escapedName;
-            StringUtil::appendJSONEscaped( escapedName, objectName );
-            text.appendFormat( "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%016x\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, side == NetPeerRole::Server ? "server" : "client", DestructionHashLineKey::kNetID,
-                               record._netID, DestructionHashLineKey::kEvents, record._eventCount, DestructionHashLineKey::kHash,
-                               record._hash, DestructionHashLineKey::kName, escapedName );
-            return string( text.c_str(), text.size() );
-        }
-    } // namespace
-
     DestructionNetSessionComponent::DestructionNetSessionComponent( GameObject& owner )
         : NetSessionComponent{ owner }
         , _session{}
@@ -296,7 +280,11 @@ namespace sw
             if ( _listRecord.size() >= kMaxHashRecordCount )
                 _listRecord.erase( _listRecord.begin(), _listRecord.begin() + static_cast<std::ptrdiff_t>( kMaxHashRecordCount / 2 ) );
             _listRecord.push_back( record );
-            SW_LOG_INFO_ID( "DestructionNetSession.HashLine", "%#", formatHashLine( _side, record, entry._name ).c_str() );
+            // 본문은 비교 스크립트가 읽는 JSON 한 줄이다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`).
+            string escapedName;
+            StringUtil::appendJSONEscaped( escapedName, entry._name );
+            SW_LOG_INFO_ID( "DestructionNetSession.HashLine", "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%016x\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, _side == NetPeerRole::Server ? "server" : "client",
+                            DestructionHashLineKey::kNetID, record._netID, DestructionHashLineKey::kEvents, record._eventCount, DestructionHashLineKey::kHash, record._hash, DestructionHashLineKey::kName, escapedName );
         }
     }
 } // namespace sw
