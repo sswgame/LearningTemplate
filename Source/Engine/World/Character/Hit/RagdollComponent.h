@@ -26,8 +26,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
-#include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Scene/AnimationPhaseTask.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"

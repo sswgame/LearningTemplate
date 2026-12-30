@@ -22,10 +22,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
-#include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/IAnimationFrameHook.h"
-#include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -40,372 +38,6 @@ namespace sw
     class SkeletonBoneLOD;
     class SkeletonBoneLODMaskCache;
     class Subscription;
-
-    /**
-     * @enum AnimationPhase
-     * @brief 한 프레임의 단계입니다. 시간 단계는 모든 유닛을 순서 없이 병렬로 돌리고(자기 유닛만 읽는다), 나머지 넷(포즈 단계)은 의존으로 이어진 유닛 묶음(성분)마다 한 번에 돕니다 —
-     *        묶음 안은 위 유닛이 네 단계를 모두 마친 뒤 아래 유닛이 시작합니다(`AnimationSubsystem::DependencyEdge`). 단계 사이에 모든 유닛을 기다리는 장벽은 시간 단계 뒤와 포즈 단계 뒤, 둘뿐입니다.
-     */
-    ENUM()
-    enum class AnimationPhase : uint8
-    {
-        Time = 0,    ///< 시간, 상태 기계, 알림, 루트 모션, 커브를 처리한다. 포즈는 만들지 않으며, LOD 로 건너뛴 유닛도 처리한다
-        BasePose,    ///< 기본 포즈 단계다. 클립 샘플, 블렌드, 레이어, 리더 포즈 따르기를 처리하고, 끝나면 모델 공간을 구한다
-        Attachment,  ///< 부착 단계다. 소켓을 붙이며, 위 유닛의 본을 읽는다
-        PostProcess, ///< 후처리 단계다. IK, 제약, 스프링 본(PoseModifierComponent)을 처리하고, 끝나면 모델 공간을 다시 구한다
-        SkinPalette, ///< 스킨 팔레트(역 바인드 × 모델 공간)
-        Count,
-    };
-
-    /**
-     * @struct AnimationFrameContext
-     * @brief 단계 하나에 넘기는 프레임 값입니다.
-     */
-    struct AnimationFrameContext
-    {
-        float32 _deltaSeconds{ 0.0f };
-        uint64  _frameIndex{ 0 };
-        uint8   _bPoseNeeded{ SW_TRUE }; ///< 이번 프레임에 포즈를 만드는지 나타낸다. LOD 나 화면 밖이면 거짓이고, 시간만 흐른다
-        /**
-         * @brief 이번 프레임에 이 유닛의 포즈가 화면에 보이는지 나타낸다(뷰 안이거나 화면 밖에서도 움직이게 했다).
-         * @details 포즈를 건너뛴 프레임(`_bPoseNeeded` 거짓)이라도 참이면 화면에는 지난 포즈(또는 그 보간)가 그대로 보인다. 거짓이면 아무도 보지 않았으므로
-         *          지난 포즈는 다음 전이의 출발점이 될 수 없다(`SkeletalAnimatorComponent` 의 inertialization · 이어 섞기).
-         */
-        uint8 _bOnScreen{ SW_TRUE };
-    };
-
-    /**
-     * @enum AnimationPoseAccess
-     * @brief 단계 작업이 유닛 포즈에 하는 일입니다. 군중 공유가 "포즈를 만드는 작업이 하나뿐인가" 를 이 값으로 셉니다(`SkeletalMeshComponent::describeSharedPose`).
-     */
-    ENUM()
-    enum class AnimationPoseAccess : uint8
-    {
-        Writes = 0, ///< 포즈 · 모프 가중치 · 본 회전을 쓴다(애니메이터, IK, 래그돌, 리타깃). 둘 이상이면 유닛마다 포즈가 달라 나눌 수 없다
-        ReadsOnly,  ///< 포즈를 읽기만 한다(소켓 부착 · 외형 부품 위치). 묶음을 나눌 때는 묶음의 포즈를 읽는다
-    };
-
-    /** @brief 단계 작업 메서드 형식에서 그 클래스를 꺼냅니다(`AnimationPhaseTaskTable`). 멤버 포인터가 아니면 정의가 없어 컴파일이 멈춘다. */
-    template <typename TMethod>
-    struct AnimationPhaseMethodClass;
-
-    template <typename TClass, typename TMember>
-    struct AnimationPhaseMethodClass<TMember TClass::*>
-    {
-        using Type = TClass;
-    };
-
-    /**
-     * @class AnimationPhaseTaskTable
-     * @brief 유닛 하나의 단계에 끼어드는 작업(애니메이터, PoseModifier, 소켓 부착)의 함수 표입니다. 작업 형식마다 `static constexpr` 표 한 벌을 두고, 주인 객체와 함께
-     *        유닛에 등록합니다(`SkeletalMeshComponent::registerAnimationPhaseTask( 표, 주인 )`).
-     * @details 짓기는 `make<&T::isAnimationActive, &T::getPoseAccess, &T::runAnimationPhase>()`(단계에서 할 일이 없으면 `makeWithoutPhases<&T::isAnimationActive>()`)에
-     *          고를 수 있는 훅(`withPrepare<&T::…>()` 등)을 잇는다. 멤버 포인터가
-     *          템플릿 인자라 칸마다 그 메서드를 직접 부르는 함수 하나가 생긴다. 서명이 틀리면 컴파일이 멈추고, 잇지 않은 훅(nullptr)은 부르지 않는다. 표는 그 메서드에 닿는
-     *          자리(주인의 멤버 함수 안)에서 지어 private 훅도 쓸 수 있다. 리플렉션 컴포넌트는 기반 클래스가 하나라, 가상 인터페이스로는 컴포넌트마다 그것을 구현하는 작은 객체를
-     *          따로 들어야 했다. 언리얼 `FTickFunction` · 유니티 PlayerLoop 의 단계 등록 자리이고, 물리 고정 스텝 `registerFixedStep<&T::메서드>` 와 같은 모양이다.
-     *          부르는 비용은 가상 호출과 같은 간접 호출 하나다.
-     *          단계 함수는 워커에서 불린다. 자기 유닛과, 의존으로 선언한 위 유닛만 읽는다. 시간 단계에서는 위 유닛조차 읽지 않는다(시간 단계는 유닛 사이 순서가 없다).
-     *          위 유닛은 포즈 단계에서 이미 모든 단계를 마친 뒤라 최종 포즈(부착 · 후처리까지 적용된 로컬 포즈와 모델 공간)를 읽는다. 선언하지 않은 다른 유닛은 포즈 단계 어느 때에도
-     *          읽지 않는다(그 유닛이 어느 단계에 있는지 정해져 있지 않다. 단계 사이에 모든 유닛을 기다리는 장벽이 없다). 게임 스레드에서 해야 하는 일(트랜스폼 쓰기)은
-     *          `finishAnimationFrame` 훅에 둔다(모든 단계가 끝난 뒤 게임 스레드에서 차례로 불린다). 마무리가 유닛마다 결과를 복사한다면 그 복사는 `withCapture` 로 워커에 둔다.
-     */
-    class AnimationPhaseTaskTable
-    {
-    public:
-        /** @brief 이번 프레임에 할 일이 있으면 true 입니다. 모든 작업이 거짓이고 포즈가 깨끗한 유닛은 쉬며 비용이 없습니다. 서명 `bool () const`. */
-        using IsActiveFunction = bool ( * )( const void* pOwner );
-        /**
-         * @brief 이 작업이 이번 프레임에 포즈를 쓰는지 읽기만 하는지 반환합니다(`AnimationPoseAccess () const`). 모든 작업이 정하도록 필수 칸이다. 기본값을 두면 새 읽기 작업이
-         *        군중 공유를 조용히 막거나 새 쓰기 작업이 묶음 포즈를 덮어쓴다.
-         * @details 군중 공유는 프레임마다 이 값을 다시 읽는다. 어떤 때만 쓰는 작업(래그돌: 평소에는 히트박스가 포즈를 읽기만 한다)은 쓰지 않는 동안 `ReadsOnly` 를 돌려줘야 한다.
-         *          늘 `Writes` 로 두면 그 작업이 붙은 유닛은 쓰지도 않는 포즈 때문에 영영 묶음을 나누지 못한다(사격장 스켈레톤이 래그돌을 받고 군중 공유가 0 이 된 일).
-         */
-        using PoseAccessFunction = AnimationPoseAccess ( * )( const void* pOwner );
-        /** @brief 단계 하나를 처리합니다(워커). 서명 `void ( AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext& )`. */
-        using RunPhaseFunction = void ( * )( void* pOwner, AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
-        /**
-         * @brief 이 작업이 쓰는 에셋(클립)이 다 읽혔는지 묻습니다(`bool ()`, 게임 스레드, 유닛이 나타나기를 미루는 동안 씬 프레임마다). 칸이 비면 늘 준비됨입니다.
-         * @details 다 읽혔으면 그 자리에서 마무리해도 된다(애니메이터가 그래프를 짓고 미뤄 둔 재생을 한다). 유닛은 모든 작업이 준비될 때까지 그리지 않는다
-         *          (`SkeletalMeshComponent::pollReadyToAppear`, 캐릭터는 애니메이션이 준비된 뒤 나타난다).
-         */
-        using AssetsReadyFunction = bool ( * )( void* pOwner );
-        /**
-         * @brief 단계들 앞의 게임 스레드 준비 작업입니다(`void ( SkeletalMeshComponent&, const AnimationFrameContext& )`, 일하는 유닛만, LOD 로 포즈를 건너뛰는 프레임도 부릅니다).
-         *        다른 오브젝트의 월드 변환이나 물리 질의처럼 워커에서 읽을 수 없는 것을 여기서 스냅샷으로 저장해 둡니다.
-         */
-        using PrepareFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
-        /** @brief 동기 그룹에 속하면 그룹 이름과 가중치, 맞출 플레이어를 반환합니다(`AnimationPlayer* ( hashed_string&, float32& )`). 아니면 nullptr 입니다(게임 스레드 · 성분 작업의 워커가 자기 유닛에 부른다). */
-        using SyncPlayerFunction = AnimationPlayer* ( * )( void* pOwner, hashed_string& outGroupName, float32& outWeight );
-        /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(`void ( SkeletalMeshComponent& )`, 루트 모션 적용 등). 유닛 해제 알림도 같은 서명입니다(`withMeshDetached`). */
-        using MeshFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh );
-        /**
-         * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채우고 true 를 반환합니다(`bool ( AnimationSharedPoseRequest& ) const`, 시간 단계 뒤, 게임 스레드).
-         * @details 나눌 수 있는 경우는 반복 클립 하나를 블렌드나 레이어, 시퀀서 덮어쓰기 없이 재생 중일 때다. 칸이 비면 나눌 수 없음이다(IK 같은 후처리 작업은 유닛마다 다르다).
-         *          유닛은 포즈를 쓰는 작업(`AnimationPoseAccess::Writes`)이 하나뿐일 때 그 작업에만 묻는다. 읽기 작업에는 묻지 않는다.
-         */
-        using SharedPoseFunction = bool ( * )( const void* pOwner, AnimationSharedPoseRequest& outRequest );
-        /** @brief 요청한 클립의 소유권입니다(`shared_ptr<const AnimationClip> ( const AnimationClip* ) const`, 묶음이 보관하게). 모르는 클립이면 nullptr 입니다. */
-        using SharedPoseClipFunction = shared_ptr<const AnimationClip> ( * )( const void* pOwner, const AnimationClip* pClip );
-        /** @brief 진단 상태(그래프 상태, 알림, 커브, 루트 모션)를 채웁니다(`void ( AnimationDebugState& ) const`). 되감기 기록기와 패널이 읽습니다(게임 스레드, 평가 뒤). */
-        using DebugStateFunction = void ( * )( const void* pOwner, AnimationDebugState& inoutState );
-        /**
-         * @brief 그 유닛의 네 포즈 단계가 끝난 직후 워커에서 불립니다(`void ( const SkeletalMeshComponent& )`). 마무리가 읽을 결과를 주인의 버퍼에 떠 두는 자리이며 주인 상태만 씁니다.
-         * @details 마무리는 직렬이라 유닛 수만큼의 복사가 게임 스레드 꼬리가 된다. 마무리는 캡처 없이 불려도(평가 밖) 동작해야 한다.
-         */
-        using CaptureFunction = void ( * )( void* pOwner, const SkeletalMeshComponent& skeletalMesh );
-        /**
-         * @brief 이번 프레임에 마무리 훅(`withFinish`)이 할 일이 있는지 묻습니다(`bool ( const SkeletalMeshComponent& ) const`, 그 유닛의 캡처 뒤 워커에서). 칸이 비면 늘 있음입니다.
-         * @details 마무리는 게임 스레드 직렬이라 일하는 유닛 수만큼의 순회가 꼬리가 된다. 마무리 훅이 없거나 모두 없음이라 답한 유닛은 그 순회가 건드리지 않는다
-         *          (워커가 유닛 칸에 적어 둔 답만 본다). 주인 상태만 읽는다. 답한 뒤 같은 프레임의 다른 유닛 마무리가 이 주인의 조건을 바꿔도 그 프레임의 마무리는 불리지 않는다.
-         */
-        using FinishNeededFunction = bool ( * )( const void* pOwner, const SkeletalMeshComponent& skeletalMesh );
-
-        IsActiveFunction       _pIsActive{ nullptr };
-        PoseAccessFunction     _pPoseAccess{ nullptr };
-        RunPhaseFunction       _pRunPhase{ nullptr };
-        AssetsReadyFunction    _pAssetsReady{ nullptr };
-        PrepareFunction        _pPrepare{ nullptr };
-        SyncPlayerFunction     _pSyncPlayer{ nullptr };
-        MeshFunction           _pFinish{ nullptr };
-        SharedPoseFunction     _pSharedPose{ nullptr };
-        SharedPoseClipFunction _pSharedPoseClip{ nullptr };
-        MeshFunction           _pMeshDetached{ nullptr };
-        DebugStateFunction     _pDebugState{ nullptr };
-        CaptureFunction        _pCapture{ nullptr };
-        FinishNeededFunction   _pFinishNeeded{ nullptr };
-
-        /**
-         * @brief 단계에서 할 일이 없는 작업(마무리 · 캡처만 하는 작업)의 표입니다. 접근은 `ReadsOnly` 이고 유닛이 단계마다 건너뜁니다.
-         * @details 빈 단계 함수를 두면 개발 빌드의 읽기 전용 검사가 단계마다 포즈를 두 번 해시한다.
-         */
-        template <auto TIsActive>
-        static constexpr AnimationPhaseTaskTable makeWithoutPhases()
-        {
-            using TClass = typename AnimationPhaseMethodClass<decltype( TIsActive )>::Type;
-            AnimationPhaseTaskTable table{};
-            table._pIsActive = []( const void* pOwner ) -> bool
-            { return ( static_cast<const TClass*>( pOwner )->*TIsActive )(); };
-            table._pPoseAccess = []( const void* ) -> AnimationPoseAccess
-            { return AnimationPoseAccess::ReadsOnly; };
-            return table;
-        }
-        /** @brief 필수 칸 셋으로 표를 짓습니다. 고를 수 있는 훅은 `with…` 로 잇습니다. */
-        template <auto TIsActive, auto TPoseAccess, auto TRunPhase>
-        static constexpr AnimationPhaseTaskTable make()
-        {
-            using TClass = typename AnimationPhaseMethodClass<decltype( TIsActive )>::Type;
-            static_assert( std::is_same_v<TClass, typename AnimationPhaseMethodClass<decltype( TPoseAccess )>::Type> &&
-                               std::is_same_v<TClass, typename AnimationPhaseMethodClass<decltype( TRunPhase )>::Type>,
-                           "an animation phase task table belongs to one owner type" );
-            AnimationPhaseTaskTable table{};
-            table._pIsActive = []( const void* pOwner ) -> bool
-            { return ( static_cast<const TClass*>( pOwner )->*TIsActive )(); };
-            table._pPoseAccess = []( const void* pOwner ) -> AnimationPoseAccess
-            { return ( static_cast<const TClass*>( pOwner )->*TPoseAccess )(); };
-            table._pRunPhase = []( void* pOwner, AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
-            { ( static_cast<TClass*>( pOwner )->*TRunPhase )( phase, skeletalMesh, context ); };
-            return table;
-        }
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withAssetsReady() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pAssetsReady           = []( void* pOwner ) -> bool
-            { return ( static_cast<TClass*>( pOwner )->*TMethod )(); };
-            return table;
-        }
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withPrepare() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pPrepare               = []( void* pOwner, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
-            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh, context ); };
-            return table;
-        }
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withSyncPlayer() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pSyncPlayer            = []( void* pOwner, hashed_string& outGroupName, float32& outWeight ) -> AnimationPlayer*
-            { return ( static_cast<TClass*>( pOwner )->*TMethod )( outGroupName, outWeight ); };
-            return table;
-        }
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withFinish() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pFinish                = []( void* pOwner, SkeletalMeshComponent& skeletalMesh )
-            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
-            return table;
-        }
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withCapture() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pCapture               = []( void* pOwner, const SkeletalMeshComponent& skeletalMesh )
-            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
-            return table;
-        }
-        /** @brief 마무리 훅을, 이번 프레임에 할 일이 있는지 답하는 훅(`FinishNeededFunction`)과 함께 잇습니다. 묻는 훅만 따로 이을 수는 없다. */
-        template <auto TMethod, auto TNeeded>
-        constexpr AnimationPhaseTaskTable withFinish() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TNeeded )>::Type;
-            AnimationPhaseTaskTable table = withFinish<TMethod>();
-            table._pFinishNeeded          = []( const void* pOwner, const SkeletalMeshComponent& skeletalMesh ) -> bool
-            { return ( static_cast<const TClass*>( pOwner )->*TNeeded )( skeletalMesh ); };
-            return table;
-        }
-        /** @brief 군중 공유의 두 훅(`describeSharedPose` · `findSharedPoseClip`)을 함께 잇습니다. 하나만 있으면 묶음이 클립을 쥘 수 없다. */
-        template <auto TDescribe, auto TFindClip>
-        constexpr AnimationPhaseTaskTable withSharedPose() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TDescribe )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pSharedPose            = []( const void* pOwner, AnimationSharedPoseRequest& outRequest ) -> bool
-            { return ( static_cast<const TClass*>( pOwner )->*TDescribe )( outRequest ); };
-            table._pSharedPoseClip = []( const void* pOwner, const AnimationClip* pClip ) -> shared_ptr<const AnimationClip>
-            { return ( static_cast<const TClass*>( pOwner )->*TFindClip )( pClip ); };
-            return table;
-        }
-        /** @brief 유닛이 사라지거나 작업이 해제됐을 때 부를 훅입니다. 보관하던 유닛 포인터를 놓습니다. */
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withMeshDetached() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pMeshDetached          = []( void* pOwner, SkeletalMeshComponent& skeletalMesh )
-            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
-            return table;
-        }
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withDebugState() const
-        {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
-            table._pDebugState            = []( const void* pOwner, AnimationDebugState& inoutState )
-            { ( static_cast<const TClass*>( pOwner )->*TMethod )( inoutState ); };
-            return table;
-        }
-    };
-
-    /**
-     * @class AnimationPhaseTask
-     * @brief 유닛에 등록된 단계 작업 하나입니다(주인 객체 + 그 형식의 표 + 등록 번호). 유닛(`SkeletalMeshComponent`)이 등록 순서로 들고, 단계마다 표의 칸을 부릅니다.
-     * @details 비운 칸은 표의 기본(준비됨 · 할 일 없음 · 나눌 수 없음)으로 답한다. 주인 하나가 표 여럿을 올릴 수 있다(외형: 소켓 · 체형 비율).
-     */
-    class AnimationPhaseTask
-    {
-    public:
-        AnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner, uint64 registrationID )
-            : _pTable{ &table }
-            , _pOwner{ pOwner }
-            , _registrationID{ registrationID }
-        {
-        }
-
-        bool                isAnimationActive() const { return _pTable->_pIsActive( _pOwner ); }
-        AnimationPoseAccess getPoseAccess() const { return _pTable->_pPoseAccess( _pOwner ); }
-        bool                pollAnimationAssetsReady() const { return _pTable->_pAssetsReady == nullptr || _pTable->_pAssetsReady( _pOwner ); }
-        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) const
-        {
-            if ( _pTable->_pPrepare != nullptr )
-                _pTable->_pPrepare( _pOwner, skeletalMesh, context );
-        }
-        bool hasPhaseFunction() const { return _pTable->_pRunPhase != nullptr; }
-        void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) const { _pTable->_pRunPhase( _pOwner, phase, skeletalMesh, context ); }
-        void captureAnimationResult( const SkeletalMeshComponent& skeletalMesh ) const
-        {
-            if ( _pTable->_pCapture != nullptr )
-                _pTable->_pCapture( _pOwner, skeletalMesh );
-        }
-        /** @brief 동기 그룹에 맞출 플레이어입니다. 훅이 없거나 플레이어가 없거나 그룹 이름이 비면 nullptr 입니다. */
-        AnimationPlayer* findSyncPlayer( hashed_string& outGroupName, float32& outWeight ) const
-        {
-            AnimationPlayer* pPlayer = _pTable->_pSyncPlayer != nullptr ? _pTable->_pSyncPlayer( _pOwner, outGroupName, outWeight ) : nullptr;
-            return outGroupName.empty() ? nullptr : pPlayer;
-        }
-        void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) const
-        {
-            if ( _pTable->_pFinish != nullptr )
-                _pTable->_pFinish( _pOwner, skeletalMesh );
-        }
-        /** @brief 마무리 훅이 있고 이번 프레임에 할 일이 있으면 true 입니다. 묻는 칸(`withFinish` 의 둘째 인자)이 비면 마무리 훅이 있는 한 늘 true 입니다. */
-        bool isFinishNeeded( const SkeletalMeshComponent& skeletalMesh ) const
-        {
-            if ( _pTable->_pFinish == nullptr )
-                return false;
-            return _pTable->_pFinishNeeded == nullptr || _pTable->_pFinishNeeded( _pOwner, skeletalMesh );
-        }
-        bool                            describeSharedPose( AnimationSharedPoseRequest& outRequest ) const { return _pTable->_pSharedPose != nullptr && _pTable->_pSharedPose( _pOwner, outRequest ); }
-        shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const
-        {
-            return _pTable->_pSharedPoseClip != nullptr ? _pTable->_pSharedPoseClip( _pOwner, pClip ) : nullptr;
-        }
-        void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) const
-        {
-            if ( _pTable->_pMeshDetached != nullptr )
-                _pTable->_pMeshDetached( _pOwner, skeletalMesh );
-        }
-        void collectDebugState( AnimationDebugState& inoutState ) const
-        {
-            if ( _pTable->_pDebugState != nullptr )
-                _pTable->_pDebugState( _pOwner, inoutState );
-        }
-        /** @brief 등록 번호입니다(구독이 이 번호로 작업을 뺀다). */
-        uint64 getRegistrationID() const { return _registrationID; }
-
-    private:
-        const AnimationPhaseTaskTable* _pTable;
-        void*                          _pOwner;
-        uint64                         _registrationID;
-    };
-
-    /**
-     * @class IAnimationLODClient
-     * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::registerLODClient` 로 등록합니다.
-     * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 컴포넌트가 이 인터페이스를 구현한 작은 객체를 하나 가진다(`SkeletalMeshComponent::LODClient`).
-     *          판정은 평가 앞에 한 번 하고, 읽기 함수(`applyAnimationLOD` 를 뺀 것)는 워커가 클라이언트끼리 함께 부르므로 읽기만 해야 한다(트랜스폼은 판정 앞에 풀어 둔다).
-     *          결과는 게임 스레드에서 `applyAnimationLOD` 로 받는다.
-     */
-    class SW_API IAnimationLODClient
-    {
-    public:
-        IAnimationLODClient()                                        = default;
-        virtual ~IAnimationLODClient()                               = default;
-        IAnimationLODClient( const IAnimationLODClient& )            = delete;
-        IAnimationLODClient& operator=( const IAnimationLODClient& ) = delete;
-
-        /** @brief 월드 경계 구를 반환합니다. 없으면 false 이며, 이 경우 항상 보이고 가장 중요한 것으로 취급합니다. */
-        [[nodiscard]] virtual bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const = 0;
-        /**
-         * @brief 그려지는지 반환합니다. false 면 뷰에 들어도 화면 밖과 같게 판정합니다(시간만 돌고 포즈를 만들지 않는다 — 언리얼 `AlwaysTickPose`).
-         * @details 1인칭에서 숨긴 몸처럼 그리지 않는 유닛이 포즈 비용을 내지 않게 한다. 숨긴 채 본이 필요한 유닛은 `VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones` 를 고른다(화면 밖과 같은 규칙).
-         *          모든 클라이언트가 정하도록 순수 가상이다 — 기본 "늘 그린다" 를 두면 새 클라이언트가 숨겨도 평가한다.
-         */
-        virtual bool isRendered() const = 0;
-        /** @brief 본 LOD 테이블을 반환합니다(없으면 nullptr). */
-        virtual const SkeletonBoneLOD* findBoneLOD() const { return nullptr; }
-        /**
-         * @brief 지금 그리는 메시 LOD 단계입니다(`MeshComponent::getLODIndex`). 메시가 LOD 를 가지지 않으면 없음입니다. 값이 있으면 본 LOD 단계는 화면 크기 임계값이 아니라 이 단계를 따릅니다 —
-         *        임계값의 정본은 메시 단계 하나이고 본 LOD 표(`SkeletonBoneLOD`)는 단계마다 어느 본을 쓰는지만 정합니다(메시 단계 수가 더 많으면 마지막 본 단계).
-         */
-        virtual optional<uint32> findMeshLODIndex() const { return nullopt; }
-        /** @brief 본 LOD 마스크 단계 수입니다(손 표 또는 메시 LOD 에서 지은 것 — `SkeletalMeshComponent::findBoneLODMask`). 메시 LOD n 은 마스크 단계 n 을 씁니다(마지막을 넘으면 마지막). */
-        virtual uint32 getBoneLODMaskCount() const { return 0; }
-        /** @brief 중요도 단계(`SignificanceComponent`)의 갱신 주기(프레임)입니다. 화면 크기가 고른 주기보다 길면 이 값을 씁니다. */
-        virtual uint32 getSignificanceFramePeriod() const { return 1; }
-        /** @brief 화면 밖에서도 그림자가 화면에 드리워질 수 있는 것(불투명 메시)이면 true 입니다. 그 유닛은 보이는 것으로 칩니다. */
-        virtual bool isShadowCaster() const { return false; }
-        /** @brief 이번 프레임의 판정을 받습니다(게임 스레드). */
-        virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
-    };
 
     /**
      * @class AnimationSubsystem
@@ -551,24 +183,90 @@ namespace sw
         /** @brief 등록된 애니메이션 유닛(등록 순서). */
         using MeshList = OrderedList<SkeletalMeshComponent>;
 
-        /** @brief 그림자를 드리우는 점광 · 스포트 하나의 닿는 범위입니다(화면 밖 유닛의 그림자가 화면에 닿는지 판정). */
-        struct ShadowLight
+        /**
+         * @struct DependencyEdge
+         * @brief 의존 간선 하나입니다. 위 유닛의 모든 단계가 끝난 뒤에야 아래 유닛이 시작합니다(리더 포즈 · 부착 대상 · 리그 대상 모두 위 유닛의 최종 포즈를 읽는다).
+         * @details 번호는 `MeshList` 의 위치입니다. 이 뜻을 지키는 순서는 `ComponentPartition` 의 성분 안 순서(유닛 먼저, 한 유닛의 네 포즈 단계를 이어서)입니다.
+         *          "단계마다 위 유닛이 먼저" 인 순서는 이 뜻을 지키지 못한다 — 아래 유닛의 기본 포즈 단계가 위 유닛의 부착 · 후처리 단계보다 먼저 돌아 최종이 아닌 포즈를 읽는다.
+         *          리타깃 원본도 이 뜻으로 읽는다: 원본의 후처리(IK · 스프링)까지 끝난 최종 포즈를 옮긴다(언리얼 `Retarget Pose From Mesh` 도 원본 메시 컴포넌트의 평가가 끝난 포즈를 읽는다).
+         */
+        struct DependencyEdge
         {
-            float3  _position;
-            float3  _direction;             ///< 스포트 원뿔 축
-            float32 _radius{ 0.0f };        ///< 빛이 닿는 거리 — 그림자도 여기까지다
-            float32 _coneHalfAngle{ 0.0f }; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
+            uint32 _upstream;  ///< 위 유닛 번호다
+            uint32 _dependent; ///< 아래 유닛 번호다
         };
 
         /**
          * @class ComponentPartition
          * @brief 의존으로 이어진 유닛 묶음(연결 성분)의 목록입니다. 성분 하나가 유닛 구간 하나이고, 구간 안은 위상 순서(위 유닛이 먼저)입니다.
          * @details 성분 사이에는 의존이 없어 서로 병렬로 돌 수 있고, 성분 안은 `DependencyEdge` 의 뜻대로 직렬로 돌면 된다. 성분은 가장 앞선 등록 순서의 유닛이 앞선 것부터 놓인다.
-         *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 일은 `AnimationSubsystem` 만 한다.
+         *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 길은 둘이다: 간선으로 전부 짓기(`Builder`)와
+         *          이미 지은 것에서 일하는 유닛만 차례로 더하기(`appendMesh` · `closeComponent`).
          */
         class ComponentPartition
         {
         public:
+            /**
+             * @class Builder
+             * @brief 유닛과 의존 간선으로 성분을 짓습니다. 위상 정렬(Kahn)한 뒤 같은 간선으로 유닛을 성분으로 묶고(union-find) 성분마다 위상 순서대로 놓습니다.
+             * @details 짓는 데만 쓰는 버퍼를 여기 두고 재사용한다. 프레임마다 채우는 활성 목록(`AnimationSubsystem::getActiveComponents`)은 이 버퍼를 들지 않는다.
+             */
+            class SW_API Builder
+            {
+            public:
+                /** @brief @p outPartition 을 비우고 다시 짓습니다. 간선의 번호는 @p listSkeletalMesh 의 위치이고, 같은 위 유닛의 아래 유닛은 @p listEdge 순서로 풉니다. */
+                void build( ComponentPartition& outPartition, const vector<SkeletalMeshComponent*>& listSkeletalMesh, const vector<DependencyEdge>& listEdge );
+
+            private:
+                /** @brief 1 단계: 간선을 위 유닛별 구간(CSR)으로 정렬하고 유닛마다 위 유닛 수를 셉니다. */
+                void groupEdgesByUpstream( uint32 skeletalMeshCount, const vector<DependencyEdge>& listEdge );
+                /** @brief 2 단계: Kahn 위상 정렬로 `_listOrder` 를 채웁니다. 고리가 있으면 순서가 유닛 수보다 짧게 남습니다. */
+                void sortMeshesTopologically( uint32 skeletalMeshCount );
+                /** @brief 3 단계(고리가 있을 때만): 고리의 유닛과 그 아래 유닛을 오류로 알리고 등록 순서로 순서 배열 뒤에 붙입니다. */
+                void appendCyclicMeshes( const vector<SkeletalMeshComponent*>& listSkeletalMesh );
+                /** @brief 4 단계: 간선으로 이어진 유닛을 성분으로 묶어(union-find) `_listComponentOf` 를 채우고 성분 수를 돌려줍니다. */
+                [[nodiscard]] uint32 groupMeshesIntoComponents( uint32 skeletalMeshCount, const vector<DependencyEdge>& listEdge );
+                /** @brief 5 단계: 성분별 구간을 세고 위상 순서대로 유닛을 구간에 놓습니다. */
+                void placeMeshesInComponents( ComponentPartition& outPartition, const vector<SkeletalMeshComponent*>& listSkeletalMesh, const vector<DependencyEdge>& listEdge, uint32 componentCount );
+
+            private:
+                vector<uint32> _listPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다
+                vector<uint32> _listDependentStart;  ///< 위 유닛마다 `_listDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더)
+                vector<uint32> _listDependentCursor; ///< 아래 유닛 구간을 채우는 위치다
+                vector<uint32> _listDependent;       ///< 위 유닛별로 모은 아래 유닛 번호다
+                vector<uint32> _listOrder;           ///< 위상 순서로 이은 유닛 번호다(Kahn 의 큐를 겸한다). 고리의 남은 유닛은 등록 순서로 뒤에 온다
+                UnionFind      _componentSets;       ///< 간선으로 이어진 유닛의 성분이다(대표는 성분에서 가장 작은 번호)
+                vector<uint32> _listComponentOf;     ///< 유닛마다 성분 번호다
+                vector<uint32> _listComponentCursor; ///< 성분 구간을 채우는 칸 번호다
+            };
+
+            void clear()
+            {
+                _listSkeletalMesh.clear();
+                _listStart.clear();
+                _maxComponentSize = 0;
+                _bCycle           = SW_FALSE;
+            }
+            /** @brief 유닛 하나를 지금 모으는 성분의 끝에 더합니다. 성분은 `closeComponent` 가 닫습니다. */
+            void appendMesh( SkeletalMeshComponent* pSkeletalMesh ) { _listSkeletalMesh.push_back( pSkeletalMesh ); }
+            /** @brief 모으던 성분을 닫습니다. 더한 유닛이 없으면 성분을 만들지 않습니다. */
+            void closeComponent()
+            {
+                const uint32 start = _listStart.empty() ? 0u : _listStart.back();
+                const uint32 end   = getSkeletalMeshCount();
+                if ( start == end )
+                    return;
+                if ( _listStart.empty() )
+                    _listStart.push_back( start );
+                _listStart.push_back( end );
+                _maxComponentSize = MathUtil::max( _maxComponentSize, end - start );
+            }
+            /**
+             * @brief 유닛 하나짜리 성분 가운데 그 유닛이 @p uniqueRemoval 에 든 것을 뺍니다(남은 성분의 순서와 안쪽 순서는 그대로).
+             * @details 해제된 외톨이 유닛을 평가 전에 한 번에 빼는 길입니다(`AnimationSubsystem::flushSingletonRemoval`). 제자리에서 접으므로 할당이 없습니다.
+             */
+            void removeSingletons( const unordered_set<const SkeletalMeshComponent*>& uniqueRemoval );
+
             /** @brief 성분 수입니다. */
             uint32 getComponentCount() const { return _listStart.empty() ? 0u : static_cast<uint32>( _listStart.size() - 1 ); }
             /** @brief 모든 성분의 유닛 수 합입니다. */
@@ -581,64 +279,68 @@ namespace sw
             uint32 getComponentEnd( uint32 componentIndex ) const { return _listStart[componentIndex + 1]; }
             /** @brief 성분 순서로 이어 붙인 유닛 전부입니다. */
             const vector<SkeletalMeshComponent*>& getSkeletalMeshes() const { return _listSkeletalMesh; }
-            /** @brief 의존 고리가 있었으면 true 입니다(`AnimationSubsystem` 이 지을 때 정한다). 고리의 유닛은 한 성분 구간의 뒤에 등록 순서로 놓여 있습니다. */
+            /** @brief 의존 고리가 있었으면 true 입니다(`Builder` 가 지을 때 정한다). 고리의 유닛은 한 성분 구간의 뒤에 등록 순서로 놓여 있습니다. */
             bool hasCycle() const { return _bCycle == SW_TRUE; }
 
         private:
-            friend class AnimationSubsystem;
-
-            void clear()
-            {
-                _listSkeletalMesh.clear();
-                _listStart.clear();
-                _maxComponentSize = 0;
-                _bCycle           = SW_FALSE;
-            }
-            /**
-             * @brief 유닛 하나짜리 성분 가운데 그 유닛이 @p uniqueRemoval 에 든 것을 뺍니다(남은 성분의 순서와 안쪽 순서는 그대로).
-             * @details 해제된 외톨이 유닛을 평가 전에 한 번에 빼는 길입니다(`AnimationSubsystem::flushSingletonRemoval`). 제자리에서 접으므로 할당이 없습니다.
-             */
-            void removeSingletons( const unordered_set<const SkeletalMeshComponent*>& uniqueRemoval )
-            {
-                const uint32 componentCount = getComponentCount();
-                uint32       writeMesh      = 0;
-                uint32       writeComponent = 0;
-                for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
-                {
-                    const uint32 start = _listStart[componentIndex];
-                    const uint32 end   = _listStart[componentIndex + 1];
-                    if ( end - start == 1 )
-                    {
-                        const SkeletalMeshComponent* pKey = _listSkeletalMesh[start];
-                        if ( ContainerUtil::contains( uniqueRemoval, pKey ) )
-                            continue;
-                    }
-                    _listStart[writeComponent++] = writeMesh; // 쓰는 자리는 읽은 자리를 앞서지 않으므로 아직 읽지 않은 칸을 덮지 않는다
-                    for ( uint32 slot = start; slot < end; ++slot )
-                    {
-                        _listSkeletalMesh[writeMesh++] = _listSkeletalMesh[slot];
-                    }
-                }
-                _listStart[writeComponent] = writeMesh;
-                _listStart.resize( writeComponent + 1 );
-                _listSkeletalMesh.resize( writeMesh );
-                updateMaxComponentSize();
-            }
             /** @brief `_listStart` 을 보고 가장 큰 성분의 크기를 다시 셉니다. */
-            void updateMaxComponentSize()
-            {
-                _maxComponentSize = 0;
-                for ( size_t componentIndex = 0; componentIndex + 1 < _listStart.size(); ++componentIndex )
-                {
-                    _maxComponentSize = MathUtil::max( _maxComponentSize, _listStart[componentIndex + 1] - _listStart[componentIndex] );
-                }
-            }
+            void updateMaxComponentSize();
 
         private:
             vector<SkeletalMeshComponent*> _listSkeletalMesh;      ///< 성분 순서로 이어 붙인 유닛이다
             vector<uint32>                 _listStart;             ///< 성분마다 `_listSkeletalMesh` 안의 시작 칸이다(끝 하나 더, 비어 있으면 성분이 없다)
             uint32                         _maxComponentSize{ 0 }; ///< 가장 큰 성분의 유닛 수다
             uint8                          _bCycle{ SW_FALSE };    ///< 의존 고리가 있었다
+        };
+
+        /**
+         * @class LODBudget
+         * @brief LOD 클라이언트의 등록 · 판정(가시성, 화면 크기, 주기, 본 LOD) · 예산 배분 · 적용을 맡습니다. 뷰는 시스템이 넘깁니다(`AnimationSubsystem::setLODViews`).
+         */
+        class SW_API LODBudget
+        {
+        public:
+            /** @brief 그림자를 드리우는 점광 · 스포트 하나의 닿는 범위입니다(화면 밖 유닛의 그림자가 화면에 닿는지 판정). */
+            struct ShadowLight
+            {
+                float3  _position;
+                float3  _direction;             ///< 스포트 원뿔 축
+                float32 _radius{ 0.0f };        ///< 빛이 닿는 거리 — 그림자도 여기까지다
+                float32 _coneHalfAngle{ 0.0f }; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
+            };
+
+            LODBudget();
+            ~LODBudget() = default;
+
+            LODBudget( const LODBudget& )            = delete;
+            LODBudget& operator=( const LODBudget& ) = delete;
+
+            /** @brief LOD 판정을 받을 대상을 등록하고 그 구독을 돌려줍니다(유닛, 스프라이트 애니메이터). 구독이 사라지면 빠집니다. nullptr · 이미 등록했으면 빈 구독입니다. */
+            [[nodiscard]] Subscription registerClient( IAnimationLODClient* pClient );
+            /** @brief @p views 로 판정해 클라이언트에 알립니다. @p bViewsSet 이 거짓이면(뷰를 받은 적이 없다) LOD 가 꺼진 것으로 보고 지난 판정만 한 번 되돌립니다. */
+            void update( GameObjectManager& manager, const LODViewSet& views, bool bViewsSet );
+            /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
+            float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
+
+        private:
+            /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
+            void collectShadowLights( const GameObjectManager& manager, const LODViewSet& views );
+            /** @brief 클라이언트 구독이 풀렸습니다. 목록에서 뺍니다(주소로만 찾는다). */
+            void releaseClient( IAnimationLODClient* pClient );
+
+        private:
+            OrderedList<IAnimationLODClient> _lodClientList;          ///< 등록 순서 — 판정 · 예산 순서
+            vector<AnimationLODState>        _listScratchState;       ///< 판정 중 클라이언트별 상태다(재사용)
+            vector<AnimationBudgetItem>      _listScratchBudgetItem;  ///< 예산 배분 입력(재사용)
+            vector<ShadowLight>              _listScratchShadowLight; ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
+            AnimationLODSettings             _settings;
+            float32                          _expectedEvaluationMicroseconds;
+            AsyncLoadState                   _settingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
+            uint8                            _bApplied;      ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
+
+        private:
+            /** @brief 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
+            Subscription::Target<IAnimationLODClient> _clientSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<IAnimationLODClient>::ReleaseFunction, &LODBudget::releaseClient, this ) };
         };
 
         REFLECT_BODY( DevReflect );
@@ -679,9 +381,10 @@ namespace sw
         /** @brief 의존이나 리더가 바뀌었음을 알립니다. 다음 평가가 성분을 다시 만듭니다. */
         void markOrderDirty() { _bOrderDirty = SW_TRUE; }
 
-        // --- LOD (AnimationLOD.h) ---
-        /** @brief LOD 판정을 받을 대상을 등록하고 그 구독을 돌려줍니다(유닛, 스프라이트 애니메이터). 구독이 사라지면 빠집니다. nullptr · 이미 등록했으면 빈 구독입니다. */
-        [[nodiscard]] Subscription registerLODClient( IAnimationLODClient* pClient );
+        // --- LOD ---
+        /** @brief LOD 클라이언트의 등록과 판정을 맡는 단위입니다. */
+        LODBudget&       getLODBudget() { return _lodBudget; }
+        const LODBudget& getLODBudget() const { return _lodBudget; }
         /**
          * @brief 다음 평가가 쓸 뷰 목록입니다(주 시점과 추가 뷰). 엔진 루프가 프레임마다 넣습니다. 한 번도 넣지 않았으면 LOD 는 꺼져 있습니다
          *        (모든 클라이언트가 보이고 매 프레임 평가합니다. 테스트, 서버, 뷰가 없는 실행이 그렇습니다).
@@ -694,8 +397,6 @@ namespace sw
          */
         void setPendingLODView( const LODView& view );
         void clearPendingLODView();
-        /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
-        float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
         /** @brief 지난 평가에서 실제로 포즈를 만든 유닛 수입니다. */
         uint32 getPoseEvaluatedMeshCount() const { return _poseEvaluatedMeshCount; }
         /** @brief 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합입니다(본 LOD 가 뺀 본은 세지 않는다 — 감시 값 `Animation.EvaluatedBones`). */
@@ -734,37 +435,31 @@ namespace sw
 
     private:
         /**
-         * @struct DependencyEdge
-         * @brief 의존 간선 하나입니다. 위 유닛의 모든 단계가 끝난 뒤에야 아래 유닛이 시작합니다(리더 포즈 · 부착 대상 · 리그 대상 모두 위 유닛의 최종 포즈를 읽는다).
-         * @details 번호는 `MeshList` 의 위치입니다. 이 뜻을 지키는 순서는 `ComponentPartition` 의 성분 안 순서(유닛 먼저, 한 유닛의 네 포즈 단계를 이어서)입니다.
-         *          "단계마다 위 유닛이 먼저" 인 순서는 이 뜻을 지키지 못한다 — 아래 유닛의 기본 포즈 단계가 위 유닛의 부착 · 후처리 단계보다 먼저 돌아 최종이 아닌 포즈를 읽는다.
-         *          리타깃 원본도 이 뜻으로 읽는다: 원본의 후처리(IK · 스프링)까지 끝난 최종 포즈를 옮긴다(언리얼 `Retarget Pose From Mesh` 도 원본 메시 컴포넌트의 평가가 끝난 포즈를 읽는다).
+         * @class GroupSync
+         * @brief 같은 이름의 동기 그룹끼리 플레이어의 위상을 맞춥니다. 활성 유닛이 있는 프레임마다 쓰는 배열과 맵을 들고 재사용합니다.
          */
-        struct DependencyEdge
+        class GroupSync
         {
-            uint32 _upstream;  ///< 위 유닛 번호다
-            uint32 _dependent; ///< 아래 유닛 번호다
+        public:
+            /** @brief @p listActive 의 유닛이 내는 플레이어를 그룹으로 모아 맞춥니다. 같은 그룹에서 가중치가 같으면 @p listActive 순서의 앞이 리더입니다. */
+            void synchronize( const vector<SkeletalMeshComponent*>& listActive );
+
+        private:
+            vector<AnimationPlayer*>             _listPlayer;
+            vector<float32>                      _listWeight;
+            vector<hashed_string>                _listGroup;
+            unordered_map<hashed_string, uint32> _mapGroupIndex;
+            vector<uint32>                       _listGroupOfPlayer;
+            vector<uint32>                       _listGroupStart; ///< 그룹마다 시작 위치(누적 전에는 개수를 센다)
+            vector<AnimationPlayer*>             _listSortedPlayer;
+            vector<float32>                      _listSortedWeight;
+            vector<uint32>                       _listCursor;
         };
 
-        /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */
-        void updateLOD();
-        /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
-        void collectShadowLights();
-        /**
-         * @brief 의존을 해석해 성분을 다시 만듭니다. 간선을 모아 위상 정렬(Kahn)하고, 같은 간선으로 유닛을 성분으로 묶은 뒤(union-find) 성분마다 위상 순서대로 유닛을 놓습니다.
-         *        임시 버퍼(`_listScratch*`)와 성분 벡터의 용량을 재사용합니다.
-         */
+        /** @brief 의존을 해석해 성분을 다시 짓습니다(`ComponentPartition::Builder`). */
         void rebuildComponents();
-        /** @brief `rebuildComponents` 1 단계: 의존 간선을 모아 위 유닛별 구간(CSR)으로 정렬합니다. 유닛의 "아래 유닛이 있음" 표시도 이때 갱신합니다. */
-        void collectDependencyEdges( const vector<SkeletalMeshComponent*>& listSkeletalMesh );
-        /** @brief `rebuildComponents` 2 단계: Kahn 위상 정렬로 `_listScratchOrder` 를 채웁니다. 고리가 있으면 순서가 유닛 수보다 짧게 남습니다. */
-        void sortMeshesTopologically( uint32 skeletalMeshCount );
-        /** @brief `rebuildComponents` 3 단계: 고리의 유닛과 그 아래 유닛을 오류로 알리고 등록 순서로 순서 배열 뒤에 붙입니다. */
-        void appendCyclicMeshes( const vector<SkeletalMeshComponent*>& listSkeletalMesh );
-        /** @brief `rebuildComponents` 4 단계: 간선으로 이어진 유닛을 성분으로 묶어(union-find) `_listScratchComponentOf` 를 채우고 성분 수를 돌려줍니다. */
-        [[nodiscard]] uint32 groupMeshesIntoComponents( uint32 skeletalMeshCount );
-        /** @brief `rebuildComponents` 5 단계: 성분별 구간을 세고 위상 순서대로 유닛을 `_componentAll` 의 구간에 놓습니다. */
-        void placeMeshesInComponents( const vector<SkeletalMeshComponent*>& listSkeletalMesh, uint32 componentCount );
+        /** @brief 유닛의 의존 핸들을 풀어 `_listScratchEdge` 에 간선을 모으고, 유닛의 "아래 유닛이 있음" 표시를 고칩니다. */
+        void collectDependencyEdges();
         /** @brief 해제된 외톨이 유닛(`unregisterMesh`)을 성분 목록(유닛 하나짜리 성분)에서 한 번에 뺍니다. 성분을 다시 지을 예정이면 모아 둔 것만 버립니다. */
         void flushSingletonRemoval();
         /**
@@ -779,29 +474,8 @@ namespace sw
         void runPosePhases();
         /** @brief 프레임을 마칩니다 — 군중을 닫고 되감기 기록을 남깁니다. */
         void endEvaluationFrame( float32 deltaSeconds );
-        /** @brief 같은 이름의 동기 그룹끼리 위상을 맞춥니다. */
-        void synchronizeGroups();
-        /** @brief `synchronizeGroups` 의 배열과 맵입니다. 활성 유닛이 있는 프레임마다 쓰므로 들고 재사용한다. */
-        struct GroupSyncScratch
-        {
-            vector<AnimationPlayer*>             _listPlayer;
-            vector<float32>                      _listWeight;
-            vector<hashed_string>                _listGroup;
-            unordered_map<hashed_string, uint32> _mapGroupIndex;
-            vector<uint32>                       _listGroupOfPlayer;
-            vector<uint32>                       _listGroupStart;
-            vector<AnimationPlayer*>             _listSortedPlayer;
-            vector<float32>                      _listSortedWeight;
-            vector<uint32>                       _listCursor;
-        };
         /** @brief 군중 공유를 켠 유닛의 묶음, 사본, VAT 를 정하고 묶음을 평가합니다(시간 단계 뒤). */
         void updateCrowd();
-        /** @brief LOD 클라이언트 구독이 풀렸습니다. 목록에서 뺍니다(주소로만 찾는다). */
-        void releaseLODClient( IAnimationLODClient* pClient );
-        /** @brief 필수 표 @p outSettings 를 @p assetPath 에서 읽습니다. 못 읽으면 단언하고 `Failed` 입니다(@p pWhat 은 로그에 찍는 표 이름). */
-        template <typename TSettings>
-        static AsyncLoadState loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat );
-
         /** @brief 한 프레임을 평가합니다(게임 스레드, 틱 뒤). LOD 판정 다음에 단계들을 순서대로 처리합니다. */
         void evaluate( float32 deltaSeconds );
 
@@ -813,23 +487,12 @@ namespace sw
         vector<uint8>                               _listScratchActive;      ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
         vector<uint8>                               _listScratchFinish;      ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
         unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;      ///< 유닛이 함께 쓰는 본 LOD 마스크
-        OrderedList<IAnimationLODClient>            _lodClientList;          ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
+        ComponentPartition::Builder                 _componentBuilder;
+        vector<DependencyEdge>                      _listScratchEdge; ///< 성분을 지을 때 모은 의존 간선이다(재사용)
+        GroupSync                                   _groupSync;
+        LODBudget                                   _lodBudget;
         PROPERTY( NoSave )
-        LODViewSet                              _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
-        vector<AnimationLODState>               _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
-        vector<AnimationBudgetItem>             _listScratchBudgetItem;      ///< 예산 배분 입력(재사용)
-        vector<ShadowLight>                     _listScratchShadowLight;     ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
-        vector<DependencyEdge>                  _listScratchEdge;            ///< 성분을 지을 때 모은 의존 간선이다(재사용)
-        vector<uint32>                          _listScratchPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다(재사용)
-        vector<uint32>                          _listScratchDependentStart;  ///< 위 유닛마다 `_listScratchDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더, 재사용)
-        vector<uint32>                          _listScratchDependentCursor; ///< 아래 유닛 구간을 채우는 위치다(재사용)
-        vector<uint32>                          _listScratchDependent;       ///< 위 유닛별로 모은 아래 유닛 번호다(재사용)
-        vector<uint32>                          _listScratchOrder;           ///< 위상 순서로 이은 유닛 번호다(Kahn 의 큐를 겸한다). 고리의 남은 유닛은 등록 순서로 뒤에 온다(재사용)
-        UnionFind                               _scratchComponentSets;       ///< 간선으로 이어진 유닛의 성분이다(대표는 성분에서 가장 작은 번호, 재사용)
-        vector<uint32>                          _listScratchComponentOf;     ///< 유닛마다 성분 번호다(재사용)
-        vector<uint32>                          _listScratchComponentCursor; ///< 성분 구간을 채우는 칸 번호다(재사용)
-        GroupSyncScratch                        _groupSyncScratch;           ///< `synchronizeGroups` 의 배열과 맵(재사용)
-        AnimationLODSettings                    _lodSettings;
+        LODViewSet                              _lodViews; ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
         AnimationCrowd                          _crowd;
         vector<unique_ptr<IAnimationFrameHook>> _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
         GameObjectManager*                      _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
@@ -837,20 +500,13 @@ namespace sw
         uint64                                  _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
         uint32                                  _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
         float32                                 _deltaSeconds;
-        float32                                 _expectedEvaluationMicroseconds;
         uint32                                  _activeMeshCount;
         uint32                                  _poseEvaluatedMeshCount;
         uint32                                  _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
         uint32                                  _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
         uint8                                   _bOrderDirty;
         uint8                                   _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        AsyncLoadState                          _lodSettingsState;   ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
         AsyncLoadState                          _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
-        uint8                                   _bLODApplied;        ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
         uint8                                   _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
-
-    private:
-        /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        Subscription::Target<IAnimationLODClient> _lodClientSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<IAnimationLODClient>::ReleaseFunction, &AnimationSubsystem::releaseLODClient, this ) };
     };
 } // namespace sw

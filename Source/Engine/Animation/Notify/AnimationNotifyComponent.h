@@ -97,7 +97,7 @@ namespace sw
     private:
         /**
          * @class ListenerAdapter
-         * @brief 컴포넌트가 애니메이터에 노출하는 어댑터입니다(리플렉션 컴포넌트는 기반 클래스 하나만 둘 수 있으며, `SkeletalAnimatorComponent::ClipSource` 와 같은 방식입니다).
+         * @brief 컴포넌트가 애니메이터에 노출하는 어댑터입니다(리플렉션 컴포넌트는 기반 클래스 하나만 둘 수 있으며, `SpriteAnimatorComponent::ClipSource` 와 같은 방식입니다).
          */
         class SW_API ListenerAdapter final : public IAnimationNotifyListener
         {

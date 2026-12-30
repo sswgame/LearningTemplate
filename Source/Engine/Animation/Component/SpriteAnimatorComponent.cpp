@@ -8,6 +8,7 @@
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/IAnimationNotifyListener.h"
+#include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
@@ -143,7 +144,7 @@ namespace sw
     {
         Component::onRegister( manager );
         _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
-        _lodRegistration  = _pAnimationSystem->registerLODClient( &_lodClient );
+        _lodRegistration  = _pAnimationSystem->getLODBudget().registerClient( &_lodClient );
         _updatePhase      = _pAnimationSystem->takeUpdatePhase();
     }
 

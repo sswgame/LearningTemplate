@@ -26,7 +26,7 @@ namespace sw::editor
         /** @brief @p animator 가 읽은 클립 @p clipPath 입니다. 아직 읽지 않았거나 읽지 못했으면 nullptr 입니다. */
         const AnimationClip* findOpenClip( const SkeletalAnimatorComponent& animator, string_view clipPath )
         {
-            return animator.findClip( hashed_string( PathUtil::removeExtension( clipPath ) ) ); // `playClip` 이 이 열쇠로 파일을 읽어 두었다(`preloadClipFile`)
+            return animator.getClipTable().findClip( hashed_string( PathUtil::removeExtension( clipPath ) ) ); // `playClip` 이 이 열쇠로 파일을 읽어 두었다(`preloadClipFile`)
         }
     } // namespace
 
@@ -113,7 +113,7 @@ namespace sw::editor
         // 셋에 없는 클립도 미리 본다 — 고른 파일 하나를 경로로 재생한다.
         const string         stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( clipPath ) ) };
         const hashed_string  clipName{ PathUtil::removeExtension( clipPath ) };
-        const AnimationClip* pClip = animator.preloadClipFile( clipName, AssetID{ clipPath } ) ? animator.findClip( clipName ) : nullptr;
+        const AnimationClip* pClip = animator.preloadClipFile( clipName, AssetID{ clipPath } ) ? animator.getClipTable().findClip( clipName ) : nullptr;
         if ( pClip == nullptr )
         {
             _status = SW_LOCKEYFORMAT( "EdStatus", "ClipReadFailed", TextArgumentList().addText( "clip", stem ) );

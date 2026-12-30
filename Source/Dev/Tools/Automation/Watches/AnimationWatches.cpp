@@ -191,7 +191,7 @@ namespace sw
                 }
                 writer.addLineFormat( "crowd buckets", "%# (%# evaluated, %# visible members)", static_cast<uint32>( animation.getCrowd().getBuckets().size() ), animation.getCrowd().getEvaluatedBucketCount(),
                                       visibleMemberCount );
-                writer.addLineFormat( "expected evaluation", "%.0f us", static_cast<float64>( animation.getExpectedEvaluationMicroseconds() ) );
+                writer.addLineFormat( "expected evaluation", "%.0f us", static_cast<float64>( animation.getLODBudget().getExpectedEvaluationMicroseconds() ) );
             }
         };
     } // namespace

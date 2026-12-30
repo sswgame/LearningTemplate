@@ -244,7 +244,7 @@ namespace sw
         const bool bLocomotion = direction != LocomotionDirection::Idle && direction != LocomotionDirection::Airborne;
         if ( bLocomotion == false )
             return 0.0f;
-        const AnimationClip*         pClip = animator.findClip( animator.getCurrentStateName() );
+        const AnimationClip*         pClip = animator.getClipTable().findClip( animator.getCurrentStateName() );
         const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pClip == nullptr || pUnit == nullptr )
             return 0.0f;

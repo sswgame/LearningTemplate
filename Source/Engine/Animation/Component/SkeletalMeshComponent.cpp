@@ -10,6 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
@@ -305,7 +306,7 @@ namespace sw
         // 등록된 일에 알린다 — 일이 이 유닛 포인터를 들고 있으면 놓게 한다.
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            task.onAnimationMeshDetached( *this );
+            task.call<&AnimationPhaseTaskTable::_meshDetached>( *this );
         }
         _listTask.clear();
     }
@@ -326,7 +327,7 @@ namespace sw
         MeshComponent::onRegister( manager );
         _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
         _pAnimationSystem->registerMesh( this );
-        _lodRegistration = _pAnimationSystem->registerLODClient( &_lodClient );
+        _lodRegistration = _pAnimationSystem->getLODBudget().registerClient( &_lodClient );
         _updatePhase     = _pAnimationSystem->takeUpdatePhase();
     }
 
@@ -712,7 +713,7 @@ namespace sw
     Subscription SkeletalMeshComponent::addAnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner )
     {
         // 등록 순서가 단계 안의 실행 순서라 vector 를 둔다. 구독 하나가 등록 하나다. 같은 작업을 두 번 올리면 두 번 돈다(쥔 쪽이 하나만 든다).
-        SW_ASSERT( table._pIsActive != nullptr && table._pPoseAccess != nullptr ); // `make` 가 채우는 필수 칸
+        SW_ASSERT( table._isActive.isBound() && table._poseAccess.isBound() ); // `make` 가 채우는 필수 칸
         const uint64 registrationID = _phaseTaskIDAllocator.allocate();
         _listTask.emplace_back( table, pOwner, registrationID );
         _bPoseDirty = SW_TRUE;
@@ -724,7 +725,7 @@ namespace sw
         const optional<AnimationPhaseTask> task = VectorUtil::extractBy<&AnimationPhaseTask::getRegistrationID>( _listTask, registrationID );
         if ( task.has_value() == false )
             return;
-        task->onAnimationMeshDetached( *this );
+        task->call<&AnimationPhaseTaskTable::_meshDetached>( *this );
         _bPoseDirty = SW_TRUE;
     }
 
@@ -789,7 +790,7 @@ namespace sw
         const AnimationPhaseTask* pWriter = nullptr;
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            if ( task.getPoseAccess() != AnimationPoseAccess::Writes )
+            if ( task.call<&AnimationPhaseTaskTable::_poseAccess>() != AnimationPoseAccess::Writes )
                 continue;
             if ( pWriter != nullptr )
                 return nullptr;
@@ -801,7 +802,7 @@ namespace sw
     bool SkeletalMeshComponent::hasPoseWriter() const
     {
         return ContainerUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
-        { return task.getPoseAccess() == AnimationPoseAccess::Writes; } );
+        { return task.call<&AnimationPhaseTaskTable::_poseAccess>() == AnimationPoseAccess::Writes; } );
     }
 
     bool SkeletalMeshComponent::describeSharedPose( AnimationSharedPoseRequest& outRequest ) const
@@ -812,7 +813,7 @@ namespace sw
         if ( bPoseNotShareable )
             return false;
         const AnimationPhaseTask* pWriter = findSolePoseWriter();
-        return pWriter != nullptr && pWriter->describeSharedPose( outRequest );
+        return pWriter != nullptr && pWriter->call<&AnimationPhaseTaskTable::_describeSharedPose>( outRequest );
     }
 
     bool SkeletalMeshComponent::joinLeaderCrowdBucket( AnimationCrowd& crowd, bool bVisible )
@@ -891,9 +892,9 @@ namespace sw
         {
             request._skinningMethod           = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
             const AnimationPhaseTask* pWriter = findSolePoseWriter();
-            clip                              = pWriter->findSharedPoseClip( request._pClip );
+            clip                              = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( request._pClip );
             if ( request._pNextClip != nullptr )
-                nextClip = pWriter->findSharedPoseClip( request._pNextClip );
+                nextClip = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( request._pNextClip );
         }
 
         const bool bBlending = request._pNextClip != nullptr;
@@ -992,7 +993,7 @@ namespace sw
         bool bActive = _bPoseDirty == SW_TRUE || _leader.isValid();
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            bActive = bActive || task.isAnimationActive();
+            bActive = bActive || task.call<&AnimationPhaseTaskTable::_isActive>();
         }
         if ( bActive == false )
             return false;
@@ -1026,7 +1027,7 @@ namespace sw
     {
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            task.prepareAnimationFrame( *this, _frameContext );
+            task.call<&AnimationPhaseTaskTable::_prepare>( *this, _frameContext );
         }
     }
 
@@ -1082,15 +1083,15 @@ namespace sw
     {
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            if ( task.hasPhaseFunction() == false )
+            if ( task.isBound<&AnimationPhaseTaskTable::_runPhase>() == false )
                 continue;
 #if defined( SW_DO_CHECKS )
             // 포즈 접근 선언은 군중 공유가 믿는 계약이다 — 읽기만 한다고 선언한 작업이 포즈나 모프 가중치를 쓰면 묶음의 포즈를 덮거나(공유 유닛은 이 단계를 돌지 않아
             // 쓰기가 사라지거나) 한다. 반대 방향(쓴다고 선언하고 안 쓴다)은 값이 같은 쓰기가 있을 수 있어 단언할 수 없으므로 작업마다 선언과 쓰기가 같은 판정을 쓰게 하고 테스트로 막는다.
-            const bool   bDeclaredReadsOnly = task.getPoseAccess() == AnimationPoseAccess::ReadsOnly;
+            const bool   bDeclaredReadsOnly = task.call<&AnimationPhaseTaskTable::_poseAccess>() == AnimationPoseAccess::ReadsOnly;
             const uint64 before             = bDeclaredReadsOnly ? SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ) : 0ull;
 #endif
-            task.runAnimationPhase( phase, *this, _frameContext );
+            task.call<&AnimationPhaseTaskTable::_runPhase>( phase, *this, _frameContext );
 #if defined( SW_DO_CHECKS )
             if ( bDeclaredReadsOnly )
             {
@@ -1261,7 +1262,7 @@ namespace sw
     {
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            task.collectDebugState( inoutState );
+            task.call<&AnimationPhaseTaskTable::_debugState>( inoutState );
         }
     }
 
@@ -1269,7 +1270,7 @@ namespace sw
     {
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            task.captureAnimationResult( *this );
+            task.call<&AnimationPhaseTaskTable::_capture>( *this );
         }
     }
 
@@ -1283,7 +1284,7 @@ namespace sw
     {
         for ( const AnimationPhaseTask& task : _listTask )
         {
-            task.finishAnimationFrame( *this );
+            task.call<&AnimationPhaseTaskTable::_finish>( *this );
         }
     }
 

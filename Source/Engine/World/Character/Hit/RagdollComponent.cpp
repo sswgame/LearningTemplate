@@ -288,8 +288,8 @@ namespace sw
         unlinkFromUnit();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&RagdollComponent::isAnimationActive, &RagdollComponent::getPoseAccess, &RagdollComponent::runAnimationPhase>()
-                .withFinish<&RagdollComponent::finishAnimationFrame>()
-                .withMeshDetached<&RagdollComponent::onAnimationMeshDetached>();
+                .with<&AnimationPhaseTaskTable::_finish, &RagdollComponent::finishAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_meshDetached, &RagdollComponent::onAnimationMeshDetached>();
         _phaseTaskLink.link( pUnit, kPhaseTask, *this );
         if ( pUnit != nullptr )
         {
@@ -698,7 +698,7 @@ namespace sw
         const hashed_string clipName      = ( bFaceUp || _getUpClipFaceDown.empty() ) ? _getUpClipFaceUp : _getUpClipFaceDown;
         if ( clipName.empty() || pAnimator->preloadClip( clipName ) == false )
             return false;
-        const AnimationClip* pClip = pAnimator->findClip( clipName );
+        const AnimationClip* pClip = pAnimator->getClipTable().findClip( clipName );
         if ( pClip == nullptr )
             return false;
 

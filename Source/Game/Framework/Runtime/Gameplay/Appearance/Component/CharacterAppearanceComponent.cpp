@@ -1879,7 +1879,7 @@ namespace sw
         static constexpr AnimationPhaseTaskTable kProportionTask =
             AnimationPhaseTaskTable::make<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame, &CharacterAppearanceComponent::getProportionPoseAccess,
                                           &CharacterAppearanceComponent::runProportionPhase>()
-                .withMeshDetached<&CharacterAppearanceComponent::onProportionTaskMeshDetached>();
+                .with<&AnimationPhaseTaskTable::_meshDetached, &CharacterAppearanceComponent::onProportionTaskMeshDetached>();
         if ( bWantsTask && _bProportionTask == SW_FALSE )
         {
             _proportionTaskRegistration = body.registerAnimationPhaseTask( kProportionTask, *this );
@@ -2533,10 +2533,11 @@ namespace sw
         unregisterSocketTask();
         static constexpr AnimationPhaseTaskTable kSocketTask =
             AnimationPhaseTaskTable::makeWithoutPhases<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame>()
-                .withAssetsReady<&CharacterAppearanceComponent::isMergedMeshReady>()
-                .withCapture<&CharacterAppearanceComponent::captureSocketPose>()
-                .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms, &CharacterAppearanceComponent::isSocketRefreshNeeded>()
-                .withMeshDetached<&CharacterAppearanceComponent::onSocketTaskMeshDetached>();
+                .with<&AnimationPhaseTaskTable::_assetsReady, &CharacterAppearanceComponent::isMergedMeshReady>()
+                .with<&AnimationPhaseTaskTable::_capture, &CharacterAppearanceComponent::captureSocketPose>()
+                .with<&AnimationPhaseTaskTable::_finish, &CharacterAppearanceComponent::refreshSocketTransforms>()
+                .with<&AnimationPhaseTaskTable::_finishNeeded, &CharacterAppearanceComponent::isSocketRefreshNeeded>()
+                .with<&AnimationPhaseTaskTable::_meshDetached, &CharacterAppearanceComponent::onSocketTaskMeshDetached>();
         _socketTaskRegistration = body.registerAnimationPhaseTask( kSocketTask, *this );
         _taskUnit               = bodyHandle;
     }

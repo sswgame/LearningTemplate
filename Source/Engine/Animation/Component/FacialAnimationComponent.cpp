@@ -264,9 +264,9 @@ namespace sw
         _animator = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&FacialAnimationComponent::isAnimationActive, &FacialAnimationComponent::getPoseAccess, &FacialAnimationComponent::runAnimationPhase>()
-                .withPrepare<&FacialAnimationComponent::prepareAnimationFrame>()
-                .withFinish<&FacialAnimationComponent::finishAnimationFrame>()
-                .withMeshDetached<&FacialAnimationComponent::onAnimationMeshDetached>();
+                .with<&AnimationPhaseTaskTable::_prepare, &FacialAnimationComponent::prepareAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_finish, &FacialAnimationComponent::finishAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_meshDetached, &FacialAnimationComponent::onAnimationMeshDetached>();
         const bool bLostMesh = _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this ) && pSkeletalMesh == nullptr;
         if ( bLostMesh )
             SW_LOG_WARNING_ID( "FacialAnimation.FacialAnimationNoSkeletalMeshComponent", "'%#': facial animation has no SkeletalMeshComponent on its object", getOwnerName().c_str() );

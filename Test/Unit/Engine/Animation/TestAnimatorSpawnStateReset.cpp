@@ -1,9 +1,12 @@
 // AnimatorSpawnStateResetTest — 풀 반환(`SkeletalAnimatorComponent::resetToSpawnState`): 게임플레이가 쓴 파라미터(쓰러짐 · 트리거)가 걷혀 갓 스폰한 애니메이터와 같다(nogpu, 시작 전).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -173,6 +176,49 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, ReturnWhileLoadingDropsDeferredPlayAn
 
     SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pAnimator );
     SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == hashed_string( "Idle" ) );
+    manager.endPlay();
+}
+
+/**
+ * @brief [AnimatorSpawnStateResetTest] 그래프의 블렌드 스페이스가 표본으로 쓰는 이름에 다른 클립을 걸면(`setClip`) 상태가 새 클립을 튼다
+ * @details 결함: 주 상태 기계만 멈추고 블렌드 스페이스 상태는 옛 클립의 포인터를 그대로 쥐었다(옛 클립이 풀리면 끊긴 포인터다). 변이: `rebuildForReplacedClip` 호출을 빼면 뒤 길이가 2 로 남는다.
+ */
+SW_TEST_CASE( AnimatorSpawnStateResetTest, ReplacedClipRebuildsTheBlendSpaceStates )
+{
+    const shared_ptr<Skeleton> skeleton = PlanarSkinComponentTestAccess::makeSkeleton( 2.0f, 4u );
+    SW_REQUIRE_TRUE( skeleton != nullptr );
+    const vector<PlanarSkinKey> listShortKey = {
+        {0.0f,  0.0f},
+        {2.0f, 20.0f}
+    };
+    const vector<PlanarSkinKey> listLongKey = {
+        {0.0f,  0.0f},
+        {4.0f, 20.0f}
+    };
+    // 옛 클립은 테스트가 쥐고 있어 결함이 있어도 풀린 메모리를 읽지 않고 길이로 진다.
+    const shared_ptr<AnimationClip> shortClip = PlanarSkinComponentTestAccess::makeClip( *skeleton, listShortKey, Duration::zero() );
+    const shared_ptr<AnimationClip> longClip  = PlanarSkinComponentTestAccess::makeClip( *skeleton, listLongKey, Duration::zero() );
+    SW_REQUIRE_TRUE( shortClip != nullptr && longClip != nullptr );
+    const test::ScopedScratchDomain domain;
+    static constexpr string_view    kGraph = "<AnimationGraphAsset entry=\"Move\"><parameters><parameter name=\"Speed\" type=\"Float\"/></parameters>"
+                                             "<nodes><node id=\"1\" name=\"Move\" loopMode=\"Loop\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples>"
+                                             "<sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes></AnimationGraphAsset>";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "move.animgraph.xml" ), string{ kGraph } ).has_value() );
+
+    GameObjectManager          manager;
+    SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Swap" ) )->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_TRUE( pAnimator != nullptr );
+    pAnimator->setClip( hashed_string( "Walk" ), shortClip );
+    test::ReflectedFieldRead::edit<AssetRef<AnimationGraphAsset>>( *pAnimator, "_animationGraphPath" ) = test::ScopedScratchDomain::makeID( "move.animgraph.xml" ).str();
+    manager.beginPlay();
+    const AnimationPlayer& player = pAnimator->getGraphPlayer().getPlayer();
+    SW_REQUIRE_NOT_NULL( player.getCurrentPlayable() );
+    SW_EXPECT_NEAR( 2.0f, player.getCurrentPlayable()->getPlayLength(), 1.0e-4f );
+
+    pAnimator->setClip( hashed_string( "Walk" ), longClip );
+    SW_REQUIRE_TRUE( pAnimator->play( hashed_string( "Move" ) ) );
+    SW_REQUIRE_NOT_NULL( player.getCurrentPlayable() );
+    SW_EXPECT_NEAR( 4.0f, player.getCurrentPlayable()->getPlayLength(), 1.0e-4f );
     manager.endPlay();
 }
 

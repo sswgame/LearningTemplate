@@ -1,7 +1,7 @@
 /**
  * @file AnimationLODState.h
  * @brief 애니메이션 LOD — 뷰(카메라 절두체) 가시성 · 화면 크기별 갱신 주기(URO) · 본 LOD · 중요도 예산(언리얼 Animation Budget Allocator)의 데이터와 식입니다.
- * @details 판정은 `AnimationSubsystem::updateLOD` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
+ * @details 판정은 `AnimationSubsystem::LODBudget::update` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
  *          넣습니다(`AnimationSubsystem::setLODViews`). 표(단계 · 예산)는 데이터(`engine/animation/animation_lod.xml`)입니다.
  *          등급(`AnimationLODState::_lodGrade`)은 한 축이다 — 주기 단계와 예산이 정하고, 그래프 레이어 · 블렌드 스페이스 · 리그 노드(IK · 룩앳 · 스프링 본)가
  *          데이터의 `max_lod` 로 그 등급에서 꺼진다(`AnimationLODFade` 로 잇는다).
@@ -166,5 +166,45 @@ namespace sw
     {
         float32 _significance{ 0.0f };
         uint32  _updateRateDivisor{ 1 }; ///< 표가 고른 주기(입력) — 배분이 늘린 값으로 덮습니다(출력)
+    };
+
+    /**
+     * @class IAnimationLODClient
+     * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::LODBudget::registerClient` 로 등록합니다.
+     * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 컴포넌트가 이 인터페이스를 구현한 작은 객체를 하나 가진다(`SkeletalMeshComponent::LODClient`).
+     *          판정은 평가 앞에 한 번 하고, 읽기 함수(`applyAnimationLOD` 를 뺀 것)는 워커가 클라이언트끼리 함께 부르므로 읽기만 해야 한다(트랜스폼은 판정 앞에 풀어 둔다).
+     *          결과는 게임 스레드에서 `applyAnimationLOD` 로 받는다.
+     */
+    class SW_API IAnimationLODClient
+    {
+    public:
+        IAnimationLODClient()                                        = default;
+        virtual ~IAnimationLODClient()                               = default;
+        IAnimationLODClient( const IAnimationLODClient& )            = delete;
+        IAnimationLODClient& operator=( const IAnimationLODClient& ) = delete;
+
+        /** @brief 월드 경계 구를 반환합니다. 없으면 false 이며, 이 경우 항상 보이고 가장 중요한 것으로 취급합니다. */
+        [[nodiscard]] virtual bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const = 0;
+        /**
+         * @brief 그려지는지 반환합니다. false 면 뷰에 들어도 화면 밖과 같게 판정합니다(시간만 돌고 포즈를 만들지 않는다 — 언리얼 `AlwaysTickPose`).
+         * @details 1인칭에서 숨긴 몸처럼 그리지 않는 유닛이 포즈 비용을 내지 않게 한다. 숨긴 채 본이 필요한 유닛은 `VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones` 를 고른다(화면 밖과 같은 규칙).
+         *          모든 클라이언트가 정하도록 순수 가상이다 — 기본 "늘 그린다" 를 두면 새 클라이언트가 숨겨도 평가한다.
+         */
+        virtual bool isRendered() const = 0;
+        /** @brief 본 LOD 테이블을 반환합니다(없으면 nullptr). */
+        virtual const SkeletonBoneLOD* findBoneLOD() const { return nullptr; }
+        /**
+         * @brief 지금 그리는 메시 LOD 단계입니다(`MeshComponent::getLODIndex`). 메시가 LOD 를 가지지 않으면 없음입니다. 값이 있으면 본 LOD 단계는 화면 크기 임계값이 아니라 이 단계를 따릅니다 —
+         *        임계값의 정본은 메시 단계 하나이고 본 LOD 표(`SkeletonBoneLOD`)는 단계마다 어느 본을 쓰는지만 정합니다(메시 단계 수가 더 많으면 마지막 본 단계).
+         */
+        virtual optional<uint32> findMeshLODIndex() const { return nullopt; }
+        /** @brief 본 LOD 마스크 단계 수입니다(손 표 또는 메시 LOD 에서 지은 것 — `SkeletalMeshComponent::findBoneLODMask`). 메시 LOD n 은 마스크 단계 n 을 씁니다(마지막을 넘으면 마지막). */
+        virtual uint32 getBoneLODMaskCount() const { return 0; }
+        /** @brief 중요도 단계(`SignificanceComponent`)의 갱신 주기(프레임)입니다. 화면 크기가 고른 주기보다 길면 이 값을 씁니다. */
+        virtual uint32 getSignificanceFramePeriod() const { return 1; }
+        /** @brief 화면 밖에서도 그림자가 화면에 드리워질 수 있는 것(불투명 메시)이면 true 입니다. 그 유닛은 보이는 것으로 칩니다. */
+        virtual bool isShadowCaster() const { return false; }
+        /** @brief 이번 프레임의 판정을 받습니다(게임 스레드). */
+        virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
     };
 } // namespace sw
