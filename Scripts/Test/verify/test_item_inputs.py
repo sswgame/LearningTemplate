@@ -155,8 +155,8 @@ class ItemInputsTest(unittest.TestCase):
             write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_scenario)), self.make_stage_report(scenario, scenario in self.failing))
         return ProcessResult(return_code=1 if self.failing & set(list_scenario) else 0)
 
-    def run_stage(self, *, full: bool = False, every_scenario: bool = False) -> list[str]:
-        """changed 를 한 번 돌고 띄운 항목을 돌려준다(차례와 무관하게 견준다)."""
+    def run_stage(self, *, full: bool = False, every_scenario: bool = False, gpu_scenarios: Sequence[str] = ()) -> list[str]:
+        """changed 를 한 번 돌고 띄운 항목을 돌려준다(차례와 무관하게 견준다). @p gpu_scenarios 는 이어 도는 gpu-release 가 돌 시나리오다(묶음 크기의 흉내 값이 1 이라 둘부터 맡긴다)."""
         def select_units(_: Path, list_changed: Sequence[changed_tests.ChangedFile]) -> UnitScope:
             list_unit = [changed for changed in list_changed if changed.path == UNIT_SOURCE]
             return UnitScope({"Source/Engine/TestFoo.cpp": list_unit} if list_unit else {}, DependentSelection([], [], 60), [])
@@ -170,7 +170,7 @@ class ItemInputsTest(unittest.TestCase):
                 mock.patch("common.run_process.run_process", self.fake_process), mock.patch.object(scenario_bisect, "REPO", self.root), \
                 contextlib.redirect_stdout(io.StringIO()) as output:
             try:
-                self.exit_code: int | None = run_changed(self.root, PRESET, "base", full=full, every_scenario=every_scenario)
+                self.exit_code: int | None = run_changed(self.root, PRESET, "base", full=full, every_scenario=every_scenario, set_gpu_scenario=frozenset(gpu_scenarios))
             except InterruptedRunError:
                 self.exit_code = None
         self.output = output.getvalue()
@@ -328,7 +328,7 @@ class ItemInputsTest(unittest.TestCase):
         self.slot_count, self.item_command, self.determinism_barrier = 2, ["App", "-scenario-backends=all"], threading.Barrier(2)
         self.assertEqual(self.run_stage(), sorted(["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[0], SCENARIOS[3])]), self.output)
         self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
-        self.assertRegex(self.output, r"\[Changed\] 걸린 시간: 고르기 · 빌드 확인 \d+초 · 단위 \d+초 · 시나리오 \d+초 · 결정성 \d+초")
+        self.assertRegex(self.output, r"\[Changed\] 걸린 시간: 고르기 · 빌드 확인 \d+초 · 단위와 시나리오 \d+초 · 결정성 \d+초")
 
     def test_determinism_runs_sharing_a_scenario_do_not_overlap(self) -> None:
         """이웃한 새 시나리오는 한 실행이 다른 실행의 대상을 앞 단계로 돈다. 겹치면 대상의 산출물 폴더 수가 어긋나 거짓으로 진다."""
@@ -336,6 +336,58 @@ class ItemInputsTest(unittest.TestCase):
         self.slot_count, self.item_command, self.determinism_seconds = 4, ["App", "-scenario-backends=all"], 0.2
         self.assertEqual(self.run_stage(), sorted(["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[1], SCENARIOS[2])]), self.output)
         self.assertEqual((self.exit_code, self.determinism_peak), (ExitCode.PASSED, 1), self.output)
+
+    def test_deferred_scenarios_and_the_rest_cover_the_same_list(self) -> None:
+        """gpu-release 에 맡긴 것과 여기서 돈 것을 합치면 맡기지 않은 실행이 돈 목록과 같고 겹치지 않는다. gpu-release 의 범위 밖인 것은 여기서 돈다."""
+        list_every = self.run_stage(full=True)
+        self.assertEqual(list_every, ["UnitTests", *SCENARIOS])
+        for gpu_scenarios in (SCENARIOS, SCENARIOS[1:], SCENARIOS[:2], SCENARIOS[:1], []):
+            with self.subTest(count=len(gpu_scenarios)):
+                list_run = self.run_stage(full=True, gpu_scenarios=gpu_scenarios)
+                list_deferred = gpu_scenarios if len(gpu_scenarios) > 1 else []
+                self.assertEqual(sorted([*list_run, *list_deferred]), list_every, self.output)
+                self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+                passed = json.loads((self.root / "build" / PRESET / changed_tests.PASSED_TESTS_FILE).read_text(encoding="utf-8"))
+                self.assertEqual(passed["scenarios"], [scenario for scenario in SCENARIOS if scenario not in list_deferred], "맡긴 것을 통과로 적으면 gpu-release 가 뺀다")
+                self.assertEqual(passed["tests"], [] if list_deferred else ["Scenario.game"])
+
+    def test_deferred_run_keeps_first_goldens_and_determinism(self) -> None:
+        """골든이 덜 갖춰진 시나리오는 맡기지 않는다 — 없는 골든을 쓰고 멈추는 것은 이 단계뿐이다. 맡긴 새 시나리오의 결정성은 여기서 본다."""
+        for scenario, golden in ((SCENARIOS[0], "seen"), (SCENARIOS[2], "first")):
+            self.write_scenario(scenario, f'<ExpectImage file="a.ppm" golden="{golden}"/>')
+        for backend in ("dx12", "vk"):
+            write_fixture_file(self.root / f"{GOLDEN_ROOT}/game/automation/s0.seen.{backend}.ppm", "그림")
+        write_fixture_file(self.root / f"{GOLDEN_ROOT}/game/automation/s0.seen.dx12.golden.json", json.dumps({"scenario": SCENARIOS[0]}))
+        write_fixture_file(self.root / f"{GOLDEN_ROOT}/game/automation/s0.seen.vk.golden.json", json.dumps({"scenario": SCENARIOS[0]}))
+        self.commit("골든을 견준다")
+        self.assertEqual(self.run_stage(gpu_scenarios=SCENARIOS), sorted(["UnitTests", SCENARIOS[2], *self.determinism(SCENARIOS[0], SCENARIOS[2])]), self.output)
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+        write_fixture_file(self.root / f"{GOLDEN_ROOT}/game/automation/s2.first.dx12.ppm", "처음 쓴 그림")
+        self.assertEqual(self.run_stage(full=True, gpu_scenarios=SCENARIOS), sorted(["UnitTests", SCENARIOS[2], *self.determinism(SCENARIOS[0], SCENARIOS[2])]), self.output)
+        self.assertEqual(self.exit_code, ExitCode.FAILURE, "처음 쓴 골든이 있으면 멈춘다")
+        self.assertIn("처음 쓴 기준 파일 1 개", self.output)
+
+    def test_interrupted_run_with_deferred_scenarios_continues(self) -> None:
+        """맡긴 것은 못 끝낸 몫이 아니다 — 끊긴 실행을 잇는 실행은 여기서 돌다 만 것만 돈다."""
+        self.interrupt_before = SCENARIOS[3]
+        self.assertEqual(self.run_stage(gpu_scenarios=SCENARIOS[:2]), ["UnitTests", SCENARIOS[2]], self.output)
+        self.assertIsNone(self.exit_code)
+        self.assertEqual(self.read_record(), [LAYOUT.make_content_path(SCENARIOS[3])])
+        self.interrupt_before = None
+        self.assertEqual(self.run_stage(gpu_scenarios=SCENARIOS[:2]), [SCENARIOS[3]], self.output)
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+
+    def test_units_and_scenarios_share_slots(self) -> None:
+        """단위 실행이 끝나기를 기다리지 않고 시나리오가 뜬다."""
+        self.slot_count, meeting, original = 2, threading.Barrier(2), self.fake_process
+
+        def run_together(command: Sequence[str], **options: object) -> ProcessResult:
+            if command[0] != "ctest" and read_value(command, "scenario") in (None, SCENARIOS[0]):
+                meeting.wait(timeout=30)   # 차례로 돌면 BrokenBarrierError
+            return original(command, **options)
+
+        with mock.patch.object(self, "fake_process", run_together):
+            self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS], self.output)
 
     def read_result_lines(self) -> list[str]:
         """끝의 표(진 줄)와 수 한 줄 — 실행이 끝난 차례와 무관하게 고른 차례로 찍힌다."""

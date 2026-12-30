@@ -16,9 +16,11 @@
   `Test/Integration/Scenario/Fixtures/golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
   통과는 실행이 끝나는 대로 항목마다 입력의 해시와 함께 남긴다(`item_inputs.PassedItems`). 입력이 같은 항목은 어느 커밋 · 끊긴 실행에서 통과했든 건너뛴다. 못 끝낸 몫도 그때마다
   다시 적으므로, 끊긴 실행을 잇는 실행은 진 실행을 이을 때처럼 못 끝낸 몫과 그 뒤 바뀐 것만 본다. `--full` 은 두 기록을 보지 않고 모두 돈다.
-  체인 묶음과 ctest 항목은 CMake 의 선언(PROCESSORS · RUN_SERIAL · RESOURCE_LOCK · DEPENDS)을 읽어 `_ctestJobs` 슬롯 안에서 겹쳐 돈다(`run_in_slots`).
-  새 시나리오의 결정성 실행(`DeterminismRun`, 백엔드 하나라 슬롯 하나)은 묶음이 끝난 뒤 같은 슬롯 안에서 겹쳐 돌고, 같은 시나리오를 도는 실행끼리는 겹치지 않는다.
-  하나씩 돌면 새 시나리오 수만큼 기동이 줄을 서 약 16 분이었다(2026-12-27). 갈래마다(고르기 · 단위 · 시나리오 · 결정성) 걸린 시간은 끝에 한 줄로 찍는다.
+  단위 실행 · 체인 묶음 · ctest 항목은 CMake 의 선언(PROCESSORS · RUN_SERIAL · RESOURCE_LOCK · DEPENDS)을 읽어 `_ctestJobs` 슬롯 안에서 함께 겹쳐 돈다(`run_in_slots`, 단위가 먼저 뜬다).
+  큰 묶음은 gpu-release 와 나눈다: 같은 실행의 gpu-release 가 돌 시나리오(`--gpu-release-scenarios`, `preflight_stages.ChangedStage` 가 적는다) 가운데 고른 것이 묶음 하나
+  (`_changedScenarioBatch`)를 넘으면 그것은 gpu-release 가 돌고, 여기서는 단위 · 골든을 처음 쓰는 시나리오 · 결정성과 gpu-release 의 범위 밖인 것만 돈다(`_select_deferred`).
+  새 시나리오의 결정성 실행(`DeterminismRun`, 백엔드 하나라 슬롯 하나)은 그것이 모두 끝난 뒤 같은 슬롯 안에서 겹쳐 돌고, 같은 시나리오를 도는 실행끼리는 겹치지 않는다.
+  하나씩 돌면 새 시나리오 수만큼 기동이 줄을 서 약 16 분이었다(2026-12-27). 갈래마다(고르기 · 단위와 시나리오 · 결정성) 걸린 시간은 끝에 한 줄로 찍는다.
   실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
   끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
@@ -48,10 +50,10 @@ from typing import AbstractSet, Callable, Iterable, Mapping, Sequence, TypeVar
 
 from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
-from common.content_layout import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
+from common.content_layout import GOLDEN_ROOT, SCENARIO_SUFFIX, find_golden_scenario, find_unrecorded_goldens, is_golden_path
 from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, flag, is_split_chain, make_stage_report_path, make_stage_run_command, read_dash, read_json_object,
                             read_last_result_line, read_result_value, read_stage_report, read_value, replace_value, to_stage_report, without)
-from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
+from common.run_process import ExitCode, ProcessResult, run_process
 from common.key_tables import ReportKey, ReportType, read_script_time_limit, read_test_report
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, TEST_FOLDER, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
@@ -114,6 +116,7 @@ class ChangedRun:
     timeout_seconds: int
     result: ProcessResult | None = field(default=None)
     whole_test: str = ""            # 이 실행이 ctest 항목 하나를 통째로 돌면 그 이름(좁힌 단위 실행은 빈 글) — gpu-release 가 같은 sha 에서 뺀다
+    ctest_item: CtestItem | None = field(default=None)   # 이 실행이 나온 항목 — 슬롯 · 잠금을 읽는다(`run_in_slots`)
 
 
 @dataclass
@@ -301,7 +304,7 @@ def _make_unit_run(item: CtestItem, name: str, list_changed: list[ChangedFile], 
     command = replace_value(command, "test-report", report, dash)
     command = replace_value(command, "log-file", output / f"{name}.log")
     command.append(flag("record-missing-snapshots", dash))
-    return ChangedRun(name, list_changed, command, item.working_directory, report, timeout_seconds, whole_test=whole_test)
+    return ChangedRun(name, list_changed, command, item.working_directory, report, timeout_seconds, whole_test=whole_test, ctest_item=item)
 
 
 def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path) -> list[ChangedRun]:
@@ -467,7 +470,7 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
             run = map_item_run.get(item.name)
             if run is None:
                 run = map_item_run[item.name] = ChangedRun(item.name, [], ["ctest", "-R", f"^{re.escape(item.name)}$", "-FA", ".*", "--output-on-failure"], str(build_dir),
-                                                           folder, item.timeout_seconds, whole_test=item.name)
+                                                           folder, item.timeout_seconds, whole_test=item.name, ctest_item=item)
                 list_run.append(run)
             run.files.extend(list_changed)   # 지면 이 항목을 고른 파일이 모두 못 끝낸 몫으로 남는다
             continue
@@ -476,6 +479,15 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
                                    find_branch(list_changed[0].path)))
     list_batch = [batch for item, list_entry in map_item_scenario.values() for batch in _make_scenario_batches(item, list_entry, output / "scenario", batch_size, every_backend)]
     return list_run, list_batch, list_row
+
+
+def _select_deferred(set_candidate: AbstractSet[str], set_gpu_scenario: AbstractSet[str], set_kept: AbstractSet[str], limit: int) -> set[str]:
+    """
+    고른 시나리오(@p set_candidate) 가운데 이어 도는 gpu-release 에 맡길 것. 그 단계가 돌 시나리오(@p set_gpu_scenario)만 맡기므로 두 단계가 도는 시나리오의 합은 맡기지 않을 때와 같다.
+    여기서 돌아야 하는 것(@p set_kept — 없는 골든을 쓰는 것은 이 단계뿐이다, 격리)은 뺀다. 맡길 수가 @p limit 이하면 하나도 맡기지 않는다: 작은 묶음은 여기서 먼저 도는 편이 실패를 일찍 낸다.
+    """
+    set_deferred = (set_candidate & set_gpu_scenario) - set_kept
+    return set_deferred if len(set_deferred) > limit else set()
 
 
 def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[ChangedFile], output: Path) -> ChangedRun | None:
@@ -1035,7 +1047,7 @@ class ChangedProgress:
         plan.records.append_failures(make_row_failures([row], str(run.folder / "parent.log"), plan.rerun_command))
 
 
-def _select_plan(project_root: Path, preset: str, base: str, *, full: bool, every_scenario: bool) -> ChangedPlan | ExitCode:
+def _select_plan(project_root: Path, preset: str, base: str, *, full: bool, every_scenario: bool, set_gpu_scenario: AbstractSet[str]) -> ChangedPlan | ExitCode:
     """무엇을 띄울지 고르고 빌드를 맞춘다. 띄울 것이 없거나 띄울 수 없으면 끝 줄까지 찍고 종료 코드를 돌려준다."""
     entered_at = time.monotonic()
     build_dir = get_build_dir(preset, project_root)
@@ -1131,8 +1143,18 @@ def _select_plan(project_root: Path, preset: str, base: str, *, full: bool, ever
                       if (item := _find_chain_item(list_item, scenario)) is not None and not item.evaluated_by_output and item.name not in map_quarantine
                       and is_passed(_make_scenario_input(scenario_type, item, scenario))]
     map_left_scenario = {scenario: list_file for scenario, list_file in map_scenario.items() if scenario not in set(list_same_scenario)}
+    batch_size = int(read_verify_number("_changedScenarioBatch", project_root))
+    set_quarantined = {scenario for name in map_quarantine if name in map_item
+                       for scenario in [*(read_value(map_item[name].command, "scenario") or "").split(","), *map_session.get(name, ())]}   # gpu-release 도 `-E` 로 뺀다
+    map_text = {scenario: (project_root / make_source_disk_path(scenario)).read_text(encoding="utf-8") for scenario in map_left_scenario if scenario in set_gpu_scenario}
+    set_unrecorded = set(find_unrecorded_goldens(project_root, map_text, list_tracked_files(project_root, GOLDEN_ROOT) if map_text else ()))
+    set_deferred = _select_deferred(set(map_left_scenario), set_gpu_scenario, set_quarantined | set_unrecorded, batch_size)
+    if set_deferred:
+        print(f"[Changed] 시나리오 {len(set_deferred)} 개는 이어 도는 gpu-release 가 돈다 - 여기서는 나머지 {len(map_left_scenario) - len(set_deferred)} 개"
+              f"(골든을 처음 쓰는 것 {len(set_unrecorded)})와 단위 · 결정성만 돈다")
+    map_left_scenario = {scenario: list_file for scenario, list_file in map_left_scenario.items() if scenario not in set_deferred}
     list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_left_scenario, build_dir, output, find_branch, map_quarantine, map_net,
-                                                          _read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)),
+                                                          _read_manual_scenarios(project_root), batch_size,
                                                           full or every_scenario)
     if every_scenario:
         list_batch = order_periodic_batches(list_batch, set_recent_scenario, sha)
@@ -1153,6 +1175,7 @@ def _select_plan(project_root: Path, preset: str, base: str, *, full: bool, ever
               f"결정성 {len(list_new_scenario) - len(determinism_runs)} (모두 돌려면 --full)")
     list_row += [ChangedRow(name, _describe_change(list_file), "", "통과 — 입력이 같은 앞 실행", find_branch(list_file[0].path))
                  for name, list_file in [*((scenario, map_scenario[scenario]) for scenario in list_same_scenario), *((run.item, run.files) for run in list_same_run)]]
+    list_row += [ChangedRow(scenario, _describe_change(map_scenario[scenario]), "", "gpu-release 가 돈다", find_branch(map_scenario[scenario][0].path)) for scenario in sorted(set_deferred)]
     return ChangedPlan(records, preset, rerun_command, entered_at, find_branch, passed_items, carried_passed, map_changed_file, map_scenario,
                        set_touched_scenario, map_item, map_session, scenario_type, list_unit_run, list_scenario_run, list_batch, determinism_runs, set_selected_test,
                        list_same_scenario, [run.whole_test for run in list_same_run if run.whole_test], set_unstarted, list_row)
@@ -1204,12 +1227,12 @@ def _run_plan(plan: ChangedPlan) -> int:
         run()
         list_phase.append((name, time.monotonic() - phase_started))
 
-    # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 그 뒤에 슬롯 안에서.
-    run_phase("단위", lambda: list(map_in_threads(execute, plan.list_unit_run, len(plan.list_unit_run))))
     slot_count = count_memory_jobs(plan.preset, int(read_verify_number("_ctestJobs", project_root)), project_root)
     print(f"[Changed] 동시 슬롯 {slot_count}(_ctestJobs 와 남은 커밋 메모리 가운데 작은 쪽)")
-    run_phase("시나리오", lambda: run_in_slots([*plan.list_batch, *plan.list_scenario_run], lambda job: job.item if isinstance(job, ScenarioBatch) else plan.map_item[job.whole_test],
-                                           slot_count, lambda job: execute_batch(job) if isinstance(job, ScenarioBatch) else execute(job)))
+    # gpu-release 의 `ctest -j` 처럼 단위와 시나리오가 같은 슬롯에서 겹친다. 단위를 앞에 둬 먼저 뜬다 — 읽기 오류 · 없는 이름이 시나리오보다 먼저 나온다.
+    run_phase("단위와 시나리오", lambda: run_in_slots([*plan.list_unit_run, *plan.list_batch, *plan.list_scenario_run],
+                                               lambda job: job.item if isinstance(job, ScenarioBatch) else job.ctest_item,
+                                               slot_count, lambda job: execute_batch(job) if isinstance(job, ScenarioBatch) else execute(job)))
     # 결정성은 묶음이 모두 끝난 뒤에 같은 슬롯 안에서 겹쳐 돈다. 묶음도 같은 시나리오의 산출물 폴더를 만들어, 함께 돌면 결정성 실행의 폴더를 가릴 수 없다.
     run_phase("결정성", lambda: run_in_slots(plan.determinism_runs, lambda run: run.item, slot_count, execute_determinism))
     print("[Changed] 걸린 시간: " + " · ".join(f"{name} {format_duration(seconds)}" for name, seconds in list_phase))
@@ -1236,6 +1259,8 @@ def _run_plan(plan: ChangedPlan) -> int:
     return ExitCode.PASSED if final.startswith("CHANGED_OK=") else ExitCode.FAILURE
 
 
-def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False, every_scenario: bool = False) -> int:
-    plan = _select_plan(project_root, preset, base, full=full, every_scenario=every_scenario)
+def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False, every_scenario: bool = False,
+                set_gpu_scenario: AbstractSet[str] = frozenset()) -> int:
+    """@p set_gpu_scenario 는 이 실행 뒤에 이어 도는 gpu-release 가 돌 시나리오다(`_select_deferred`). 비면 고른 것을 모두 여기서 돈다."""
+    plan = _select_plan(project_root, preset, base, full=full, every_scenario=every_scenario, set_gpu_scenario=set_gpu_scenario)
     return plan if isinstance(plan, ExitCode) else _run_plan(plan)

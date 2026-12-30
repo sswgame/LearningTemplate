@@ -516,6 +516,33 @@ class StageTest(PreflightTest):
         self.assertEqual(shell.list_scope, [("changed", "gpu-release")], "gpu-release 통과 커밋도 changed 가 고르는 항목을 모두 돌았다")
         self.expect_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/Verify/changed.log")
 
+    def test_changed_hands_over_the_gpu_release_scenarios(self) -> None:
+        """gpu-release 가 이어 도는 실행에서만 그 범위의 시나리오를 넘긴다. --full 과 범위를 못 정한 실행은 넘기지 않고, 다시 돌릴 명령에는 넣지 않는다."""
+        base = "py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"
+        file = self.root / "build/Verify/gpu_release_scenarios.txt"
+        for options, planned, expected in (({}, ("changed", "gpu-release"), f"{base} --gpu-release-scenarios build/Verify/gpu_release_scenarios.txt"),
+                                           ({}, ("changed",), base), ({"full": True}, ("changed", "gpu-release"), f"{base} --full")):
+            with self.subTest(options=options, planned=planned):
+                shell = self.shell(**options)
+                shell.planned_stages, shell.gpu_plan = planned, GpuPlan(("Scenario.a",), (), "범위", list_scenario=("a.scenario.xml", "b.scenario.xml"))
+                ChangedStage().run(shell)
+                self.assertEqual(shell.list_call, [expected])
+                self.assertEqual(shell.stage_scope[2], base)
+        self.assertEqual(file.read_text(encoding="utf-8"), "a.scenario.xml\nb.scenario.xml\n")
+        shell = self.shell()
+        shell.planned_stages = ("changed", "gpu-release")
+        with mock.patch.object(shell, "plan_gpu_release", side_effect=RuntimeError("git 이 졌다")):
+            ChangedStage().run(shell)
+        self.assertEqual(shell.list_call, [base])
+
+    def test_planned_stages_are_the_ones_this_run_reaches(self) -> None:
+        for options, skipped, expected in (({}, (), True), ({"until": "changed"}, (), False), ({"until": "gpu-release"}, (), True), ({}, ("gpu-release",), False)):
+            with self.subTest(options=options, skipped=skipped):
+                shell = self.shell(skipped=skipped, no_linux=True, **options)
+                self.run_all(shell)
+                self.assertIn("changed", shell.planned_stages)
+                self.assertEqual("gpu-release" in shell.planned_stages, expected, shell.planned_stages)
+
     def test_gpu_release(self) -> None:
         shell = self.shell()
         GpuReleaseStage().run(shell)

@@ -171,6 +171,8 @@ class StageContext:
         self.stage_notes: dict[str, tuple[str, str]] = {}
         # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 그 단계가 짓는 것을 뒤 단계가 직접 짓는다.
         self.skipped_records: list[str] = []
+        # 이 실행이 도는 단계 이름(실행기가 고를 때 채운다. 기록으로 건너뛰는 단계와 --until 뒤의 단계는 없다). changed 가 gpu-release 가 이어 도는지 본다.
+        self.planned_stages: tuple[str, ...] = ()
         # 단계가 제 차례 앞에서 따로 돌려 이미 통과시킨 ctest 항목(구운 팩 — `preflight_stages.CookedPacks`). 같은 실행의 gpu-release 가 다시 돌지 않는다.
         self.passed_tests: list[str] = []
         # 이 실행이 지은 프리셋. 함께 돈 다른 일이 져도 뒤 단계가 이 산출물을 쓴다(`preflight_stages.PresetBuild.is_ready`).

@@ -15,7 +15,7 @@ Scripts/verify/stage_scope.py
   뺀 항목 같은 sha 에서 changed 가 통째로 돌아 통과시킨 ctest 항목(changed_tests.PASSED_TESTS_FILE). 이어 돈 changed 는 앞 실행에서 통과했고 그 뒤 입력이
           그대로인 항목 · 시나리오도 이 sha 의 기록에 이어 적는다(changed_tests.accumulate_passed).
   뺀 단계 같은 sha 에서 changed 가 통과시킨 시나리오(체인의 나누기 이상으로 돌았다) — changed 가 돈 것을 gpu-release 가 다시 돌지 않는다. changed 의 닿음 상한
-          (`_changedReachPerFile` · `_changedReachTotal`)을 넘은 시나리오만 여기서 처음 돈다.
+          (`_changedReachPerFile` · `_changedReachTotal`)을 넘은 시나리오와, 큰 묶음에서 changed 가 여기 맡긴 시나리오(`changed_tests._select_deferred`, 이 범위의 `list_scenario` 안에서만 맡긴다)가 여기서 처음 돈다.
   진 체인 통과가 유효한 단계를 진 이름과 함께 진 커밋에 적는다(`verify_record.write_failed_tests`): 진 체인의 부모 보고가 통과를 확인한 단계(`list_stage_results`),
           같은 목록의 다른 몫(`<이름>.onebackend` 와 그 짝)이 통과로 끝낸 실행의 단계, 앞선 통과가 덮어 이번 범위에서 뺀 단계다. 다음 실행은 그 체인에서 진 단계 · 돌지 못한 단계와 진 커밋 뒤 바뀐 것이 닿는 단계만 돈다(`merge_pending`). 앞 단계가 남긴 상태 때문에 지는 단계
           (체인에서만 진다)는 이 실행이 보지 못한다. 그것은 `scenario-bisect --rerun-failed` 가 앞 단계를 붙여 가른다.
@@ -23,7 +23,7 @@ Scripts/verify/stage_scope.py
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import AbstractSet, Callable, Mapping, Sequence
 
@@ -71,6 +71,7 @@ class GpuPlan:
     list_excluded: tuple[str, ...]
     reason: str
     list_skip_scenario: tuple[str, ...] = ()   # 체인에서 뺄 시나리오(Content 기준, `-scenario=` 철자) — 앞선 통과가 덮는 단계라, 이번에 지면 통과가 유효한 단계로 이어 적는다
+    list_scenario: tuple[str, ...] = ()        # 범위로 돌 시나리오 전부(전체면 비운다) — changed 가 이 가운데 것을 맡긴다
 
     def describe(self) -> str:
         """끝 줄 · 단계 시간 표의 한 칸 — `전체 · 뺀 항목 m` 또는 `범위(n 항목) · 뺀 항목 m`, 뺀 단계가 있으면 `· 뺀 단계 k` 를 붙인다."""
@@ -323,6 +324,13 @@ def _describe_pending_chains(list_pending: Sequence[str], list_item: Sequence[Ct
     return f"({', '.join(list_note)})" if list_note else ""
 
 
+def list_plan_scenarios(plan: GpuPlan, list_item: Sequence[CtestItem], map_net_test: Mapping[str, Sequence[str]]) -> tuple[str, ...]:
+    """범위 @p plan 의 항목이 띄우는 시나리오에서 체인에서 뺄 단계를 뺀 것. 뺄 단계는 체인만 읽는다(쌍 · 여러 프로세스 항목은 통째로 돈다)."""
+    set_run, set_skip = set(plan.list_run or ()), set(plan.list_skip_scenario)
+    return tuple(sorted({scenario for item in list_evaluated_items(list_item) if item.name in set_run for scenario in _list_item_scenarios(item, map_net_test) or ()
+                         if scenario not in set_skip or not read_value(item.command, "scenario")}))
+
+
 def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
     """
     `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Scripts/verify/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError · CommandError.
@@ -347,4 +355,5 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
                                                        set(read_passed_stages(project_root, GPU_RELEASE_RECORD, base)))
         reason += (f" · 앞 실행의 진 항목 {len(list_pending) - len(list_gone)} 개 더함{_describe_pending_chains(list_pending, list_item, list_skip)}"
                    + (f"(없어진 {len(list_gone)} 개는 뺌)" if list_gone else ""))
-    return apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}", list_skip)
+    plan = apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}", list_skip)
+    return replace(plan, list_scenario=list_plan_scenarios(plan, list_item, map_net_test))
