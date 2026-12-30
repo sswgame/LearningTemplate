@@ -22,7 +22,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/UI/Animation/UIStyleTransitionState.h"
+#include "Engine/UI/Style/UIStyleTransitionState.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
