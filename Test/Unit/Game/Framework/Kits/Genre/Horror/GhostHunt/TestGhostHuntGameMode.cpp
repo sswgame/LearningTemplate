@@ -36,6 +36,10 @@ namespace
         static constexpr const utf8* kGetRemainingGhosts = "getRemainingGhosts";
 
         static int32 getRemainingGhosts( const GhostHuntGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetRemainingGhosts ); }
+
+        static constexpr const utf8* kPlayerPositionField = "_playerPosition";
+
+        static float32 getPlayerZ( const GhostHuntGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<float2>( self, kPlayerPositionField )._y; }
     };
 
     constexpr const utf8* kGhostHuntGameModeXML = R"(<GhostHunt currency="Coins">
@@ -142,7 +146,7 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
     SW_EXPECT_EQUAL( 1, pDirector->getKeyCount() );
 
     GhostHuntGameModeFixture::hold( manager, *pDirector, north, 1.5f );
-    SW_EXPECT_TRUE( pDirector->getPlayerZ() > 8.0f );
+    SW_EXPECT_TRUE( GhostHuntGameModeComponentTestAccess::getPlayerZ( *pDirector ) > 8.0f );
     SW_EXPECT_EQUAL( 0, pDirector->getKeyCount() );
     SW_EXPECT_EQUAL( 1, GhostHuntGameModeComponentTestAccess::getRemainingGhosts( *pDirector ) );
 
@@ -180,8 +184,8 @@ SW_TEST_CASE( GhostHuntGameModeTest, LockedDoorStopsTheHunter )
     GhostHuntCommand north;
     north._move = float2{ 0.0f, 1.0f };
     GhostHuntGameModeFixture::hold( manager, *pDirector, north, 1.5f );
-    SW_EXPECT_TRUE( pDirector->getPlayerZ() < 8.0f );
-    SW_EXPECT_TRUE( pDirector->getPlayerZ() > 7.5f );
+    SW_EXPECT_TRUE( GhostHuntGameModeComponentTestAccess::getPlayerZ( *pDirector ) < 8.0f );
+    SW_EXPECT_TRUE( GhostHuntGameModeComponentTestAccess::getPlayerZ( *pDirector ) > 7.5f );
     manager.endPlay();
 }
 

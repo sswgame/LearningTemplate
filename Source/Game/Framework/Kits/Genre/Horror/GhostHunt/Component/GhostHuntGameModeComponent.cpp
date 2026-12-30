@@ -368,38 +368,6 @@ namespace sw
         return static_cast<int32>( _wallet.getBalance( requireCatalog().getCurrency() ) );
     }
 
-    const GhostInstance* GhostHuntGameModeComponent::findFirstGhost() const
-    {
-        if ( _mansion.has_value() == false )
-            return nullptr;
-        for ( const GhostInstance& ghost : _mansion->getEncounter().getGhosts() )
-        {
-            if ( ghost._state != GhostState::Caught )
-                return &ghost;
-        }
-        return nullptr;
-    }
-
-    optional<GhostState> GhostHuntGameModeComponent::findGhostState() const
-    {
-        const GhostInstance* const pGhost = findFirstGhost();
-        return pGhost != nullptr ? optional<GhostState>{ pGhost->_state } : nullopt;
-    }
-
-    optional<float32> GhostHuntGameModeComponent::findGhostHealth() const
-    {
-        const GhostInstance* const pGhost = findFirstGhost();
-        return pGhost != nullptr ? optional<float32>{ pGhost->_hp } : nullopt;
-    }
-
-    bool GhostHuntGameModeComponent::hurtPlayer( float32 damage )
-    {
-        if ( isAcceptingInput() == false || damage <= 0.0f )
-            return false;
-        (void)DepletionUtil::take( _health, damage ); // 다했는지는 다음 걸음의 `settle` 이 본다
-        return true;
-    }
-
     void GhostHuntGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( kGhostHuntStateFormat );
