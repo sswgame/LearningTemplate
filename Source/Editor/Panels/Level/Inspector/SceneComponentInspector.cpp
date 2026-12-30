@@ -37,11 +37,11 @@ namespace sw::editor
                 if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "inspector.gizmo", InspectorComponentEditModel::getGizmoTool() ) )
                     InspectorComponentEditModel::setGizmoTool( *changed );
 
-                if ( EditorWidgets::drawVector3Control( "Position", values._localPosition, 0.0f, EditorWidth::columns( kAxisFieldColumns ), EditorWidgets::kDefaultDragSpeed ) )
+                if ( EditorWidgets::drawVector3Control( "Position", values._localPosition, 0.0f, EditorWidth::columns( kAxisFieldColumns ), EditorWidgets::kDefaultDragSpeed ) != 0 )
                     InspectorComponentEditModel::setLocalPosition( target, values._localPosition );
-                if ( EditorWidgets::drawVector3Control( "Rotation", values._localRotationDegrees, 0.0f, EditorWidth::columns( kAxisFieldColumns ), PropertyGridLayout::kAngleDragSpeed ) )
+                if ( EditorWidgets::drawVector3Control( "Rotation", values._localRotationDegrees, 0.0f, EditorWidth::columns( kAxisFieldColumns ), PropertyGridLayout::kAngleDragSpeed ) != 0 )
                     InspectorComponentEditModel::setLocalRotationDegrees( target, values._localRotationDegrees );
-                if ( EditorWidgets::drawVector3Control( "Scale", values._localScale, 1.0f, EditorWidth::columns( kAxisFieldColumns ), EditorWidgets::kFineDragSpeed ) )
+                if ( EditorWidgets::drawVector3Control( "Scale", values._localScale, 1.0f, EditorWidth::columns( kAxisFieldColumns ), EditorWidgets::kFineDragSpeed ) != 0 )
                     InspectorComponentEditModel::setLocalScale( target, values._localScale );
 
                 const float3& world = values._worldPosition;

@@ -57,8 +57,11 @@ namespace sw::editor
                 EditorAutomationTags::recordRectFormat( float2{ minX, minY }, float2{ maxX, maxY }, "%#.%#", pHead, tail );
             }
 
-            /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
-            static void drawBitFlagEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& inoutEditedValue )
+            /**
+             * @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 를 바꾸고 만진 비트를 @p inoutTouchedBits 에 더합니다
+             *        (다중 선택은 만진 비트만 나머지에 쓴다). 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다.
+             */
+            static void drawBitFlagEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& inoutEditedValue, uint64& inoutTouchedBits )
             {
                 const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
@@ -70,10 +73,14 @@ namespace sw::editor
                     for ( const PropertyEnumChoice& choice : inoutListChoice )
                     {
                         inoutEditedValue |= choice._value;
+                        inoutTouchedBits |= static_cast<uint64>( choice._value );
                     }
                 }
                 if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
+                {
                     inoutEditedValue = 0;
+                    inoutTouchedBits = ~uint64{ 0 };
+                }
                 ImGui::Separator();
 
                 for ( const PropertyEnumChoice& choice : inoutListChoice )
@@ -83,6 +90,7 @@ namespace sw::editor
                     bool bChecked = ( ( inoutEditedValue & choice._value ) == choice._value );
                     if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, choice._label.c_str(), &bChecked } ) )
                     {
+                        inoutTouchedBits |= static_cast<uint64>( choice._value );
                         if ( bChecked )
                             inoutEditedValue |= choice._value;
                         else
@@ -805,13 +813,15 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", row._valueText.c_str() ); // 값 칸의 다른 읽기 전용 행과 같다(`BuiltinPropertyBase::drawReadOnlyText`)
             return;
         }
-        int64 editedValue = row._enumValue;
+        int64  editedValue = row._enumValue;
+        uint64 touchedBits = 0; // 하나만 고르는 열거형은 0 — 값 전체를 쓴다
         if ( row._type == PropertyRowType::BitFlagEnum )
-            EditorPropertyGridInternal::drawBitFlagEnum( row, _model, _listEnumChoice, editedValue );
+            EditorPropertyGridInternal::drawBitFlagEnum( row, _model, _listEnumChoice, editedValue, touchedBits );
         else
             EditorPropertyGridInternal::drawPlainEnum( row, _model, _listEnumChoice, editedValue );
-        if ( editedValue != row._enumValue )
-            _model.setEnumValue( row._rowID, editedValue );
+        // 만진 비트가 있으면 주 대상의 값이 그대로여도 낸다 — 다중 선택의 나머지는 그 비트가 다를 수 있다.
+        if ( editedValue != row._enumValue || touchedBits != 0 )
+            _model.setEnumValue( row._rowID, editedValue, touchedBits );
     }
 
     void EditorPropertyGrid::drawRemoveElementButton( const PropertyValueRow& row, PendingRowEdit edit )

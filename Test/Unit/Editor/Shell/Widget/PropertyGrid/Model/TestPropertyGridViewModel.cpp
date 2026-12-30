@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
@@ -13,6 +14,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPropertyGridViewModel )
@@ -369,6 +371,95 @@ SW_TEST_CASE( PropertyGridViewModelTest, HandleStateSelectsTheComboWarning )
     SW_EXPECT_TRUE( Choice::computeHandleState( manager, *sw::CameraComponent::StaticType(), handle ) == State::WrongType );
     const sw::ComponentHandle gone = sw::ComponentHandle::makeOwned( handle.objectID(), handle.getComponentID() + 1000 );
     SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pSourceType, gone ) == State::Missing );
+}
+
+/**
+ * @brief [PropertyGridViewModelTest] 다중 선택에서 구조체 필드 · 벡터 축 하나를 고치면 나머지 대상은 그 값 자리만 바뀌고, 편집 하나가 되돌리기 한 단계다.
+ *        결함이면 첫 대상의 깊이 0 프로퍼티 전체(벡터는 값 전체)가 나머지를 덮는다
+ */
+SW_TEST_CASE( PropertyGridViewModelTest, MultiEditWritesOnlyTheEditedValueSpot )
+{
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "PropertyGridMultiEdit", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& stack )
+    {
+        sw::editor::EditorFocusUtil::setFocusedSelection( &selection ); // 선택이 사라지면 메인으로 돌아간다
+
+        sw::GameObject* pFirstObject = manager.createGameObject( sw::hashed_string( "First" ) );
+        sw::GameObject* pOtherObject = manager.createGameObject( sw::hashed_string( "Other" ) );
+        SW_REQUIRE_NOT_NULL( pFirstObject );
+        SW_REQUIRE_NOT_NULL( pOtherObject );
+        sw::CameraComponent* pFirst = pFirstObject->addComponent<sw::CameraComponent>();
+        sw::CameraComponent* pOther = pOtherObject->addComponent<sw::CameraComponent>();
+        SW_REQUIRE_NOT_NULL( pFirst );
+        SW_REQUIRE_NOT_NULL( pOther );
+        sw::CameraRenderOutput output  = pOther->getRenderOutput();
+        output._renderTextureHeight    = 512;
+        output._bShadows               = false;
+        output._screenRect._y          = 0.25f;
+        pOther->setRenderOutput( output );
+
+        sw::editor::EditorPropertyGridTarget target =
+            sw::editor::EditorPropertyGridTarget::makeSceneTarget( sw::editor::EditorPropertyGridScope::FocusedPreview, pFirstObject->getObjectID(), pFirst->getComponentID() );
+        target._collectEditTargets = SW_DELEGATE_LAMBDA( sw::Delegate<void( sw::vector<sw::Component*>& )>, [pFirst, pOther]( sw::vector<sw::Component*>& outList )
+        {
+            outList.push_back( pFirst );
+            outList.push_back( pOther );
+        } );
+
+        sw::editor::PropertyGridViewModel model;
+        SW_REQUIRE_TRUE( model.beginTarget( target ) );
+        sw::editor::PropertyGridGatherParams params{};
+        params._window._bSkipOffscreen = SW_FALSE;
+        sw::editor::PropertyGridViewState state;
+        model.gather( params, state );
+        const sw::editor::PropertyValueRow* pOutputRow = findPropertyValueRow( state, "_renderOutput" );
+        SW_REQUIRE_NOT_NULL( pOutputRow );
+        model.setRowExpanded( pOutputRow->_rowID, true );
+
+        const auto findFieldRow = [&state]( const utf8* pName ) -> const sw::editor::PropertyValueRow*
+        {
+            const sw::hashed_string name( pName );
+            for ( uint32 index = 0; index < state._rowCount; ++index )
+            {
+                if ( state._listRow[index]._depth > 0 && state._listRow[index]._propName == name )
+                    return &state._listRow[index];
+            }
+            return nullptr;
+        };
+        sw::editor::EditorCommandSubsystem& command = sw::editor::EditorSubsystem::getInEditorScope<sw::editor::EditorCommandSubsystem>();
+
+        model.gather( params, state );
+        const sw::editor::PropertyValueRow* pWidthRow = findFieldRow( "_renderTextureWidth" );
+        SW_REQUIRE_NOT_NULL( pWidthRow );
+        model.setRowNumber( pWidthRow->_rowID, 1024.0 );
+        model.endFrame();
+        command.runRequestedSceneCommands();
+
+        model.gather( params, state );
+        const sw::editor::PropertyValueRow* pRectRow = findFieldRow( "_screenRect" );
+        SW_REQUIRE_NOT_NULL( pRectRow );
+        SW_REQUIRE_NOT_NULL( pRectRow->_value.getPointer<sw::float4>() );
+        sw::float4 rect = *pRectRow->_value.getPointer<sw::float4>();
+        rect._x         = 0.5f;
+        model.setRowValue( pRectRow->_rowID, sw::TaskValue{ rect } );
+        model.endFrame();
+        command.runRequestedSceneCommands();
+
+        SW_EXPECT_EQUAL( 1024u, pFirst->getRenderOutput()._renderTextureWidth );
+        SW_EXPECT_EQUAL( 1024u, pOther->getRenderOutput()._renderTextureWidth );
+        SW_EXPECT_EQUAL( 512u, pOther->getRenderOutput()._renderTextureHeight );
+        SW_EXPECT_FALSE( pOther->getRenderOutput()._bShadows );
+        SW_EXPECT_NEAR( 0.5f, pOther->getRenderOutput()._screenRect._x, 1.0e-5f );
+        SW_EXPECT_NEAR( 0.25f, pOther->getRenderOutput()._screenRect._y, 1.0e-5f );
+
+        SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() ); // 편집 하나가 선택 전체의 한 단계
+        SW_REQUIRE_TRUE( stack.undo() );
+        SW_REQUIRE_TRUE( stack.undo() );
+        SW_EXPECT_EQUAL( 256u, pFirst->getRenderOutput()._renderTextureWidth );
+        SW_EXPECT_EQUAL( 256u, pOther->getRenderOutput()._renderTextureWidth );
+        SW_EXPECT_EQUAL( 512u, pOther->getRenderOutput()._renderTextureHeight );
+        SW_EXPECT_NEAR( 0.0f, pOther->getRenderOutput()._screenRect._x, 1.0e-5f );
+        model.endTarget();
+    } );
 }
 
 SW_TEST_FILE_END()

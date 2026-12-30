@@ -955,8 +955,9 @@ namespace sw::editor
             void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const float3& value ) override
             {
                 // 라디안으로 저장한 각도(`Units=rad`)는 도로 보여 주고 편집한다. 바뀌었을 때만 다시 쓴다.
-                float3 edited   = value;
-                bool   bChanged = false;
+                float3 edited      = value;
+                uint32 changedAxes = 0; // 색 선택기는 0 — 색은 통째로 쓴다
+                bool   bChanged    = false;
                 if ( row._bColor != SW_FALSE )
                 {
                     bChanged = EditorWidgets::colorEdit3( kValueWidgetID, edited.data(), getColorFlags( row ) );
@@ -964,17 +965,17 @@ namespace sw::editor
                 else if ( row._scale != 1.0f )
                 {
                     float3 shown = edited * row._scale;
-                    bChanged     = EditorWidgets::drawVector3Control( _pLabel, shown, 0.0f, EditorWidth::columns( EditorWidgets::kVectorLabelColumns ), row._dragSpeed );
-                    if ( bChanged )
-                        edited = shown * ( 1.0f / row._scale );
+                    changedAxes  = EditorWidgets::drawVector3Control( _pLabel, shown, 0.0f, EditorWidth::columns( EditorWidgets::kVectorLabelColumns ), row._dragSpeed );
+                    if ( changedAxes != 0 )
+                        edited = shown * ( 1.0f / row._scale ); // 고치지 않은 축의 왕복 오차는 `changedAxes` 가 걸러 쓰지 않는다
                 }
                 else
                 {
-                    bChanged = EditorWidgets::drawVector3Control( _pLabel, edited );
+                    changedAxes = EditorWidgets::drawVector3Control( _pLabel, edited );
                 }
                 showTooltipIfHovered( row );
-                if ( bChanged )
-                    model.setRowValue( row._rowID, TaskValue{ edited } );
+                if ( bChanged || changedAxes != 0 )
+                    model.setRowValue( row._rowID, TaskValue{ edited }, changedAxes );
             }
         };
 
