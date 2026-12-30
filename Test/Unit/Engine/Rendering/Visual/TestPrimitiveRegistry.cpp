@@ -10,7 +10,6 @@
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Visual/Component/MeshComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -122,16 +121,9 @@ namespace
     }
 
     /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceFade` 의 램프 걸음). */
-    struct RampTestItem
-    {
-        float32 _appearance{ 0.0f };
-        float32 _rate{ 0.0f };
-    };
-
     bool stepRamp( Component& component, GameSeconds deltaTime )
     {
-        RampTestItem& testItem = reinterpret_cast<RampTestItem&>( component );
-        return MeshComponentTestAccess::stepFadeRamp( testItem._appearance, testItem._rate, deltaTime.count() );
+        return reinterpret_cast<MeshComponent::FadeRamp&>( component ).step( deltaTime.count() );
     }
 } // namespace
 
@@ -359,8 +351,10 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
 SW_TEST_CASE( PrimitiveRegistryTest, FinishTimedAssetWaitsEndsRampThatZeroDeltaKeeps )
 {
     PrimitiveRegistry registry;
-    RampTestItem         ditherAppear{ 0.0f, 1.0f / 4.0f };
-    RampTestItem         slowFade{ 1.0f, -1.0f / 600.0f };
+    MeshComponent::FadeRamp ditherAppear;
+    MeshComponent::FadeRamp slowFade;
+    ditherAppear.start( Duration::fromSeconds( 4.0 ) );
+    slowFade.start( Duration::fromSeconds( 600.0 ) );
     registry.addAssetWaiter( reinterpret_cast<Component*>( &ditherAppear ), &stepRamp );
     registry.addAssetWaiter( reinterpret_cast<Component*>( &slowFade ), &stepRamp );
 
@@ -369,8 +363,8 @@ SW_TEST_CASE( PrimitiveRegistryTest, FinishTimedAssetWaitsEndsRampThatZeroDeltaK
 
     registry.finishTimedAssetWaits();
     SW_EXPECT_EQUAL( size_t( 0 ), registry.countAssetWaiters() );
-    SW_EXPECT_EQUAL( 1.0f, ditherAppear._appearance );
-    SW_EXPECT_EQUAL( 0.0f, slowFade._appearance );
+    SW_EXPECT_EQUAL( 1.0f, ditherAppear.getAlpha() );
+    SW_EXPECT_EQUAL( 1.0f, slowFade.getAlpha() );
 }
 
 /**

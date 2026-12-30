@@ -20,7 +20,7 @@ namespace sw
     {
         MeshComponent* const pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr )
-            pMesh->setDrawProxy( nullptr, nullptr, nullptr );
+            pMesh->setDrawProxy( MeshComponent::DrawProxy{} );
         _tint             = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
         _bShowingImpostor = SW_FALSE;
         return SpawnStateReset::Reset;

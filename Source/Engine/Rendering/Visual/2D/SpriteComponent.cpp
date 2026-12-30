@@ -235,9 +235,8 @@ namespace sw
             // 슬라이스 메시를 걸었던 것만 되돌린다. 처음부터 Simple 이면 메시 해석(`resolveRuntimeMesh`)이 건 사각형이 그대로다.
             if ( _bSliceMeshApplied == SW_FALSE )
                 return;
-            _bSliceMeshApplied       = SW_FALSE;
-            const string_view meshID = getMeshID().empty() ? getDefaultMeshID() : string_view{ getMeshID() };
-            setMesh( PrimitiveMeshBuilder::getOrCreatePrimitive( meshID ) );
+            _bSliceMeshApplied = SW_FALSE;
+            setMesh( PrimitiveMeshBuilder::getOrCreatePrimitive( getEffectiveMeshID() ) );
             return;
         }
         SlicedSpriteDef desc{};
