@@ -73,8 +73,8 @@ namespace sw::editor
         void drawItemList( const CatalogItemListDesc& desc, uint32& inoutSelected );
 
         bool                      canAcceptDocumentPath( string_view assetPath ) const final;
-        const CatalogFileSession& getCatalogSession() const final;
-        CatalogFileSession&       editCatalogSession() final;
+        const CatalogFileSession& getDocumentModel() const final;
+        CatalogFileSession&       editDocumentModel() final;
         void                      onCatalogTextReplaced() final;
         /** @brief 지난 프레임에 끄던 칸을 놓았으면 그 구간의 편집을 되돌리기 한 단계로 올리고, 반사 칸(`drawFieldRows`)에 확정한 값을 넣습니다. */
         void updateCatalog() final;

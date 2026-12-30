@@ -46,7 +46,7 @@ namespace sw::editor
      *          값으로 CPU 에서 셰이딩한 작은 구(`MaterialPreviewInputs` — 렌더 타깃이 없을 때의 폴백이자 감시 값 `Editor.MaterialPreviewRedMinusBlue` 의 출처).
      *          편집 사본 · 입력란 · 읽기 · 쓰기 · 미리보기 구 걸기는 `MaterialViewModel`(Model/, ImGui 없음)이 들고, 이 창은 위젯 · CPU 구 그리기와 문서 dirty · 되돌리기 기록만 맡는다.
      */
-    class MaterialPanel : public EditorPreviewPanel
+    class MaterialPanel : public EditorModelDocumentPanel<MaterialViewModel, EditorPreviewPanel>
     {
     private:
         /** @brief 값이 기본값과 다르면 true 입니다. 기본값이 없는 칸(텍스처 슬롯)은 되돌릴 곳이 없어 늘 false 다. */
@@ -204,9 +204,7 @@ namespace sw::editor
 
     protected:
         void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        string             captureDocumentText() const override;
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override { return _model.saveDocument( writer ); }
 
         /** @brief 창이 접히거나 탭이 가려져 내용을 그리지 않은 프레임입니다 — 지난 미리보기 값은 더 이상 지금 문서의 것이 아니다. */
         void onPanelCollapsed() override { _model.beginFrame(); }
@@ -217,10 +215,6 @@ namespace sw::editor
         void        setPreviewModel( string_view meshID ) override { _model.setPreviewModel( getPreviewScene(), meshID ); }
 
     private:
-        /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ReadResult loadDocument( string_view path ) override;
-        /** @brief 편집 사본을 선택 오브젝트와 캐시 사본에 바로 보입니다. */
-        void applyLivePreview();
         /** @brief 머티리얼 값으로 셰이딩한 구 미리보기를 그립니다(`MaterialPreviewInputs`). */
         void drawPreview();
         /** @brief 미리보기 구가 지금 문서의 머티리얼을 쓰게 합니다(경로가 바뀌었을 때만). */
@@ -238,7 +232,6 @@ namespace sw::editor
         };
 
     private:
-        MaterialViewModel                      _model;
         fixed_string<constant::buffer::kMax64> _propertyFilter;      ///< 프로퍼티 검색 글(이름 · 표시 이름 부분 일치)
         float32                                _previewRedMinusBlue; ///< 같은 입력의 평균 (R - B)
         MaterialPreviewInputs                  _previewInputs;       ///< `_listPreviewVertex` 를 셈한 때의 입력
@@ -265,15 +258,13 @@ namespace sw::editor
                                MaterialPanel, &MaterialPanel::countModifiedProperties, Simulation );
 
     MaterialPanel::MaterialPanel()
-        : EditorPreviewPanel{ EditorAssetType{ Material::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ Material::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _propertyFilter{}
         , _previewRedMinusBlue{ 0.0f }
         , _previewInputs{}
         , _listPreviewVertex{}
         , _editedProperty{}
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void MaterialPanel::drawDocumentContent()
@@ -296,7 +287,7 @@ namespace sw::editor
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ), EditorButtonType::Icon );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##materialApply", false, SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) } ) )
-            applyLivePreview();
+            _model.applyLivePreview();
         drawPreview();
         // 렌더러가 그리는 미리보기 씬의 구 — 메인 뷰포트의 선택 오브젝트를 빌리지 않는다.
         syncPreviewSubjectMaterial();
@@ -310,7 +301,7 @@ namespace sw::editor
         if ( ImGui::IsItemDeactivatedAfterEdit() )
         {
             _model.commitName();
-            applyLivePreview();
+            _model.applyLivePreview();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "NameTip" ) );
         string shaderPath = _model.getShaderPath();
@@ -363,13 +354,13 @@ namespace sw::editor
                 const bool bResetRequested = bResetPressed || bResetByWheel;
                 if ( bResetRequested && _model.resetProperty( hashed_string( pProp->_name.c_str() ) ) )
                 {
-                    applyLivePreview();
+                    _model.applyLivePreview();
                     bChanged = false; // 되돌린 값이 사본의 값이다 — 위젯이 고친 사본을 다시 쓰지 않는다
                 }
                 EditorAutomationTags::recordFormat( "material.reset.%s", pProp->_name.c_str() );
             }
             if ( bChanged && _model.setProperty( edited ) )
-                applyLivePreview();
+                _model.applyLivePreview();
         }
         if ( shownCount == 0 && filter.isActive() )
             EditorWidgets::drawNoSearchResultHint( filter.getText() );
@@ -474,30 +465,5 @@ namespace sw::editor
         if ( isDocumentLoadFailed() )
             return;
         _model.syncPreviewSubject( getPreviewScene(), getLoadedAssetPath() );
-    }
-
-    void MaterialPanel::applyLivePreview()
-    {
-        _model.applyLivePreview( getLoadedAssetPath() );
-    }
-
-    bool MaterialPanel::saveDocument( AssetWriter& writer )
-    {
-        return _model.saveDocument( writer, getLoadedAssetPath() );
-    }
-
-    ReadResult MaterialPanel::loadDocument( string_view path )
-    {
-        return loadModelDocument( _model, path );
-    }
-
-    string MaterialPanel::captureDocumentText() const
-    {
-        return _model.captureText();
-    }
-
-    bool MaterialPanel::applyDocumentText( string_view text )
-    {
-        return _model.applyText( text, getLoadedAssetPath() );
     }
 } // namespace sw::editor

@@ -36,9 +36,9 @@
 
 namespace sw::editor
 {
-    InputMapViewModel::InputMapViewModel( const DocumentEditRecorder& recorder )
-        : _pRecorder{ &recorder }
-        , _pInputMap{ make_unique<InputMap>() }
+    InputMapViewModel::InputMapViewModel()
+        : _pInputMap{ make_unique<InputMap>() }
+        , _documentPath{}
         , _pReplay{ make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
         , _listConflict{}
@@ -170,10 +170,11 @@ namespace sw::editor
         return ReadResult::Read;
     }
 
-    void InputMapViewModel::applyDocument( string_view /*path*/, unique_ptr<InputMap>&& staged, ReadResult /*result*/ ) noexcept
+    void InputMapViewModel::applyDocument( string_view path, unique_ptr<InputMap>&& staged, ReadResult /*result*/ ) noexcept
     {
         _pInputMap       = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
-        _bConflictsFresh = SW_FALSE;            // 새 맵의 번호는 옛 맵과 우연히 같을 수 있다
+        _documentPath    = path;
+        _bConflictsFresh = SW_FALSE; // 새 맵의 번호는 옛 맵과 우연히 같을 수 있다
         _mapActionGlyph.clear();
         cancelKeyCapture();
         // 새 맵에 없는 액션을 든 채면 오른쪽 칸이 없는 액션의 "바인딩 없음" 을 보여 준다.
@@ -197,20 +198,19 @@ namespace sw::editor
         return loadDocument( path );
     }
 
-    bool InputMapViewModel::saveDocument( AssetWriter& writer, string_view path )
+    bool InputMapViewModel::saveDocument( AssetWriter& writer )
     {
         // 패널은 에셋의 기본 바인딩(`<InputMap>`)을 편집한다. 읽기(`loadDocument`)와 같은 형식, 같은 위치에 쓴다.
         // 플레이어 리매핑은 UserSettings 의 `keyBinding` 설정이 사용자 파일에 보관한다.
-        const string     pathText{ path };
-        const bool       bSourceList = isSourceListPath( path );
+        const bool       bSourceList = isSourceListPath( _documentPath );
         AssetWriteResult saved       = AssetWriteResult::Failed;
         if ( bSourceList )
         {
-            saved = saveSources( writer, path );
+            saved = saveSources( writer );
         }
         else
         {
-            const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( pathText );
+            const optional<DiskPath> inputMapFile = _documentPath.empty() ? optional<DiskPath>{} : editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _documentPath );
             if ( inputMapFile.has_value() )
             {
                 saved = writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
@@ -221,11 +221,11 @@ namespace sw::editor
             return false; // 문이 이미 알렸다
         if ( saved == AssetWriteResult::Failed )
         {
-            SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
+            SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", _documentPath );
             return false;
         }
         if ( bSourceList == false ) // 묶음은 쓴 파일마다 알렸다
-            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", pathText.c_str() );
+            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", _documentPath );
         return true;
     }
 
@@ -234,13 +234,13 @@ namespace sw::editor
         return InputMapSourceList::isSettingsFile( path );
     }
 
-    AssetWriteResult InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
+    AssetWriteResult InputMapViewModel::saveSources( AssetWriter& writer ) const
     {
         // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 미니게임이 함께 쓰는 공통 맵의 주석과 차례를 지키고, 말없이 바꾸지 않는다.
         vector<AssetID>  listAsset;
         InputMap         onDisk;
         const InputMap&  inputMap = *_pInputMap;
-        const bool       bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getDef().getSourceCount() == inputMap.getDef().getSourceCount();
+        const bool       bHasDisk = InputMapSourceList::collectAssets( AssetID{ _documentPath }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getDef().getSourceCount() == inputMap.getDef().getSourceCount();
         vector<uint32>   listSourceIndex;
         vector<DiskPath> listFile;
         for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getDef().getSourceCount(); ++sourceIndex )
@@ -285,7 +285,7 @@ namespace sw::editor
     {
         if ( bChanged == false )
             return false;
-        _pRecorder->notifyEdited( "Edit Input Map" );
+        getEditRecorder().notifyEdited( "Edit Input Map" );
         return true;
     }
 
@@ -295,10 +295,10 @@ namespace sw::editor
         (void)recordEdit( true );
     }
 
-    string InputMapViewModel::captureText( string_view path ) const
+    string InputMapViewModel::captureText() const
     {
         string text;
-        if ( isSourceListPath( path ) == false )
+        if ( isSourceListPath( _documentPath ) == false )
         {
             if ( _pInputMap->getDef().saveToString( text ) == false )
                 text.clear();
@@ -340,22 +340,22 @@ namespace sw::editor
         return outListSource.empty() == false;
     }
 
-    bool InputMapViewModel::applyText( string_view path, string_view text )
+    bool InputMapViewModel::applyText( string_view text )
     {
-        const auto load = [this, path]( string_view loadedText )
+        const auto load = [this]( string_view loadedText )
         {
-            if ( isSourceListPath( path ) == false )
-                return _pInputMap->loadFromDetachedText( loadedText, string{ path }.c_str() );
+            if ( isSourceListPath( _documentPath ) == false )
+                return _pInputMap->loadFromDetachedText( loadedText, _documentPath.c_str() );
             vector<InputMapSourceText> listSource;
             return parseSourceListText( loadedText, listSource ) && _pInputMap->loadSourceTexts( listSource );
         };
         // 맵 읽기는 일부만 읽힌 채 질 수 있어 전 글을 잡아 둔다. 실패한 되돌리기는 문서를 그대로 둬야 스택이 위치를 지킨다(`CommandStack::undo`).
-        const string before = captureText( path );
+        const string before = captureText();
         if ( load( text ) == false )
         {
             // 스스로 만든 글이라 드물다(이유는 읽기가 남겼다). 전 글도 읽지 못하면 일부만 읽힌 맵을 두지 않고 파일에서 다시 읽는다.
             if ( before.empty() || load( before ) == false )
-                (void)loadDocument( path ); // 다시 읽기가 져도 이 적용은 이미 실패다(아래 false)
+                (void)loadDocument( string{ _documentPath } ); // 다시 읽기가 져도 이 적용은 이미 실패다(아래 false)
             return false;
         }
         cancelKeyCapture();

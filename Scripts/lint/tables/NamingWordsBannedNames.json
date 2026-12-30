@@ -14551,6 +14551,10 @@
     "FrameRecorderRoleTexelTest": "FrameGraphExecutorRoleTexelTest — FrameGraphExecutor 개명을 따른다",
     "TestFrameRecorderRoleTexel": "TestFrameGraphExecutorRoleTexel — FrameGraphExecutor 개명을 따른다",
     "TestFrameRecorderTextureMipBias": "TestFrameGraphExecutorTextureMipBias — FrameGraphExecutor 개명을 따른다",
+    "getCatalogSession": "getDocumentModel — 카탈로그 창의 세션은 문서 패널 기반(EditorModelDocumentPanelBase)의 문서 모델이다 — 같은 것을 두 가상 함수로 내지 않는다",
+    "editCatalogSession": "editDocumentModel — 카탈로그 창의 세션은 문서 패널 기반(EditorModelDocumentPanelBase)의 문서 모델이다 — 같은 것을 두 가상 함수로 내지 않는다",
+    "captureGameDataText": "captureText — 데이터 테이블 모델의 문서 글은 다른 문서 모델과 같은 이름으로 낸다(EditorModelDocumentPanelBase)",
+    "applyGameDataText": "applyText — 데이터 테이블 모델의 문서 글은 다른 문서 모델과 같은 이름으로 낸다(EditorModelDocumentPanelBase)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

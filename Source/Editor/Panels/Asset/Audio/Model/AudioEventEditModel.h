@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Audio/AudioPublishedState.h"
 
@@ -23,15 +25,14 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    class DocumentEditRecorder;
-
     /**
      * @class AudioEventEditModel
      * @brief 라이브러리 사본 하나를 고치는 세션입니다. 라이브러리 이름이 비어 있으면 고치는 중이 아닙니다.
-     * @details 정적 함수는 오디오 이벤트 창이 그리는 테이블 행(이벤트 목록 거르기 · 이벤트 속성 행 · 재생 중 인스턴스 행 · 보이스 프로파일)을 엔진 상태에서 만든다.
+     * @details 문서를 읽으면(기반의 `loadDocument`) 고치기가 시작된다. 같은 라이브러리를 다시 읽으면 고치던 이벤트가 그대로다.
+     *          정적 함수는 오디오 이벤트 창이 그리는 테이블 행(이벤트 목록 거르기 · 이벤트 속성 행 · 재생 중 인스턴스 행 · 보이스 프로파일)을 엔진 상태에서 만든다.
      *          ImGui 를 쓰지 않아 단위 테스트가 바로 부른다.
      */
-    class AudioEventEditModel
+    class AudioEventEditModel final : public EditorDocumentModel<AudioEventLibrary>
     {
     public:
         /** @brief 이벤트 속성 테이블의 한 줄입니다(이름 · 값). */
@@ -59,11 +60,8 @@ namespace sw::editor
             bool    _bVoiceLimitReached{ false };
         };
 
-        /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다 — `EditorDocumentPanel::getDocumentEditRecorder`). 고친 뒤 이리 알려 되돌리기 · 미저장이 된다. */
-        explicit AudioEventEditModel( const DocumentEditRecorder& recorder );
+        AudioEventEditModel();
 
-        /** @brief @p libraryName 파일을 읽어 고치기 시작합니다. 읽지 못하면 false 이고 고치던 사본 · 이벤트는 그대로입니다. */
-        bool begin( const hashed_string& libraryName, const hashed_string& eventName );
         /** @brief 사본을 버리고 고치기를 끝냅니다. */
         void end();
         /** @brief 사본을 파일에 씁니다. 검사를 통과하지 못하면 쓰지 않고 false 입니다(미저장 표시는 문서 패널이 든다). */
@@ -130,8 +128,8 @@ namespace sw::editor
         static string formatRemainingSeconds( float32 seconds );
 
     private:
-        /** @brief 편집 알림 창구입니다(이 모델의 편집 연산만 쓴다 — 감사 E-16). */
-        const DocumentEditRecorder& getEditRecorder() const;
+        expected<ReadResult, string> readDocument( string_view path, AudioEventLibrary& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, AudioEventLibrary&& staged, ReadResult result ) noexcept override;
 
         /** @brief 에디터의 오디오 서비스입니다. 없으면(에디터 밖) nullptr 입니다. Model 안에서만 찾는다. */
         static AudioSubsystem* findAudioSubsystem();
@@ -139,9 +137,8 @@ namespace sw::editor
         static AudioSubsystem& getAudioSubsystem();
 
     private:
-        const DocumentEditRecorder* _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
-        AudioEventLibrary           _library;
-        hashed_string               _libraryName; ///< `_library` 를 읽은 에셋
-        hashed_string               _eventName;   ///< 사본에서 고치는 이벤트
+        AudioEventLibrary _library;
+        hashed_string     _libraryName; ///< `_library` 를 읽은 에셋
+        hashed_string     _eventName;   ///< 사본에서 고치는 이벤트
     };
 } // namespace sw::editor

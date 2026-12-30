@@ -1,7 +1,7 @@
 /**
  * @file SequenceEditModel.h
  * @brief 시퀀서 패널이 고치는 문서입니다 — 애셋 하나와 고른 번호, 그리고 바인딩 · 구간 항목 · 카메라 컷 차선 · 키 트랙 · 키 선택과 끌기 · 프레임 환산 명령입니다. ImGui 를 모릅니다.
- * @details 그리기 · 시간 막대의 지금 프레임 · 되돌리기 이름 · 커브 편집기 상태는 `SequencerPanel` 에 남습니다.
+ * @details 시간 막대의 지금 프레임 · 미리보기 재생은 이 문서를 든 `SequencerViewModel` 이, 그리기 · 커브 편집기 상태는 `SequencerPanel` 이 가집니다.
  *          키 찍기 · 지우기 · 옮기기 자체는 `SequenceKeyTrack` 이 맡습니다(런타임 타입이라 값의 규칙은 거기에 있습니다).
  */
 #pragma once

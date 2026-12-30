@@ -31,7 +31,6 @@ namespace sw
 namespace sw::editor
 {
     class AssetWriter;
-    class DocumentEditRecorder;
 
     /** @brief 읽은 게임 데이터 파일 하나입니다(`DataTableViewModel::readDocument` 가 채운다). */
     struct DataTableGameDataFile
@@ -52,11 +51,10 @@ namespace sw::editor
     public:
         REFLECT_BODY( DevReflect );
         /**
-         * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 게임 데이터 표를 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
          * @param stack 현지화 레코드 단계가 쌓일 스택입니다(문서 패널의 스택). 한 번의 저장이 두 표를 함께 쓰므로 문서 하나 · 스택 하나다. 모델보다 오래 산다.
          * @param readInteraction `LocalizationSheetEditModel::flushRecordEdit` 가 쥔 레코드 편집을 올릴지 정할 때 읽는 위젯 상호작용입니다. 창은 `EditorWidgets::getEditInteraction` 을 건다.
          */
-        DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack, Delegate<EditInteraction()> readInteraction );
+        DataTableViewModel( CommandStack& stack, Delegate<EditInteraction()> readInteraction );
         ~DataTableViewModel();
         DataTableViewModel( const DataTableViewModel& )            = delete;
         DataTableViewModel& operator=( const DataTableViewModel& ) = delete;
@@ -105,10 +103,10 @@ namespace sw::editor
         void commitGameDataRawEdit();
         /** @brief 표 편집기가 문서를 고친 뒤 원문을 문서 글로 맞추고 dirty 로 만듭니다. */
         void commitGameDataTableEdit();
-        /** @brief 열린 게임 데이터 파일의 원문입니다(문서 되돌리기의 글). 열린 파일이 없으면 빈 글입니다. */
-        string captureGameDataText() const { return _gameData.getPath().empty() ? string{} : _gameData.getRawText(); }
+        /** @brief 열린 게임 데이터 파일의 원문입니다(문서 되돌리기의 글). 열린 파일이 없으면 빈 글입니다. 현지화 표는 연 문서가 아니라 들지 않는다. */
+        string captureText() const { return _gameData.getPath().empty() ? string{} : _gameData.getRawText(); }
         /** @brief 되돌리기가 준 원문 @p text 로 문서를 맞춥니다. dirty 는 저장한 글과 다를 때만이고, 표 편집기 상태는 다시 잡는다(`getGameDataLoadCount` 가 는다). */
-        [[nodiscard]] bool applyGameDataText( string_view text );
+        [[nodiscard]] bool applyText( string_view text );
         /** @brief 게임 데이터 문서를 새로 읽은(또는 되돌린) 횟수입니다. 늘면 패널이 표 편집기 상태를 지운다. */
         uint32 getGameDataLoadCount() const { return _gameData.getLoadCount(); }
 
@@ -164,7 +162,6 @@ namespace sw::editor
 
     private:
         LocalizationSheetEditModel                                             _localization; ///< 현지화 표(여러 파일 묶음)의 편집 모델
-        const DocumentEditRecorder*                                            _pRecorder;    ///< 편집 알림 창구(문서 패널이 쥔다)
         vector<GameDataFileEntry>                                              _listGameDataFile;
         GameDataFile                                                           _gameData;    ///< 열린 게임 데이터 파일
         EditorBackgroundJob<vector<GameDataFolder>, vector<GameDataFileEntry>> _gameDataJob; ///< XML 목록 읽기(워커, `EditorLocalizationCommands::collectGameDataJob`)

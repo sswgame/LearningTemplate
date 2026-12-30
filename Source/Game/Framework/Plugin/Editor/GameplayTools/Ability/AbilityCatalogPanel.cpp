@@ -122,8 +122,8 @@ namespace sw::editor
         /** @brief 어빌리티 카탈로그 문서만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
 
-        const CatalogFileSession& getCatalogSession() const override { return _model.getSession(); }
-        CatalogFileSession&       editCatalogSession() override { return _model.editSession(); }
+        const CatalogFileSession& getDocumentModel() const override { return _model.getSession(); }
+        CatalogFileSession&       editDocumentModel() override { return _model.editSession(); }
         /** @brief 런타임 로더 그대로 읽어 본다. 클래스 이름 · 참조 · 칸의 판정은 로더의 것이고 이 창이 따로 적지 않는다(이유는 로그에 남는다). */
         void validateSavedFile() override { _model.validateSavedFile( getLoadedAssetPath() ); }
         void onCatalogTextReplaced() override { _model.rebuild(); }

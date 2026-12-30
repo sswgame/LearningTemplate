@@ -67,17 +67,11 @@ namespace sw::editor
         };
     } // namespace
 
-    AudioEventEditModel::AudioEventEditModel( const DocumentEditRecorder& recorder )
-        : _pRecorder{ &recorder }
-        , _library{}
+    AudioEventEditModel::AudioEventEditModel()
+        : _library{}
         , _libraryName{}
         , _eventName{}
     {
-    }
-
-    const DocumentEditRecorder& AudioEventEditModel::getEditRecorder() const
-    {
-        return *_pRecorder;
     }
 
     void AudioEventEditModel::markPropertyEdited() const
@@ -102,17 +96,19 @@ namespace sw::editor
         return true;
     }
 
-    bool AudioEventEditModel::begin( const hashed_string& libraryName, const hashed_string& eventName )
+    expected<ReadResult, string> AudioEventEditModel::readDocument( string_view path, AudioEventLibrary& outStaged, string& /*outStatus*/ ) const
     {
         // 엔진의 사본이 아니라 파일을 다시 읽는다 — 엔진 설명자는 오디오 스레드가 참조한다.
-        // 따로 읽어 성공했을 때만 바꾼다 — 읽기는 실패하면 라이브러리를 비우고, 고치던 사본은 문서 패널이 앞 문서로 든다.
-        AudioEventLibrary loaded;
-        if ( loaded.loadFromAsset( AssetID{ libraryName.view() } ) == false )
-            return false;
-        _library     = std::move( loaded );
+        return outStaged.loadFromAsset( AssetID{ path } ) ? ReadResult::Read : ReadResult::Invalid;
+    }
+
+    void AudioEventEditModel::applyDocument( string_view path, AudioEventLibrary&& staged, ReadResult /*result*/ ) noexcept
+    {
+        const hashed_string libraryName{ path };
+        if ( isEditing( libraryName ) == false )
+            _eventName = hashed_string{};
+        _library     = std::move( staged );
         _libraryName = libraryName;
-        _eventName   = eventName;
-        return true;
     }
 
     void AudioEventEditModel::end()

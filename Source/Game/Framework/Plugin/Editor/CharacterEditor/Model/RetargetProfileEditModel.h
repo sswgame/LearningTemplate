@@ -2,11 +2,12 @@
  * @file RetargetProfileEditModel.h
  * @brief 리타깃 프로파일 창의 문서 Model 입니다 — 편집 중인 프로필 한 벌과 그 편집 연산, 본 이름 글 · 새 항목 규칙. 연산이 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). ImGui 를 모릅니다.
  * @details 예전에는 창(View)이 프로필을 직접 고치고 이름을 붙여 알렸다. 이제 창은 읽기만 하고(`getProfile`), 고치는 길은 아래 연산뿐이다 — 언리얼 IK Retargeter 에디터가
- *          컨트롤러를 거쳐 에셋을 고치고 트랜잭션을 여는 자리와 같다. 문서를 통째로 바꾸는 읽기 · 되돌리기(`replace`)는 편집이 아니라 알리지 않는다.
+ *          컨트롤러를 거쳐 에셋을 고치고 트랜잭션을 여는 자리와 같다. 문서를 통째로 바꾸는 읽기 · 되돌리기(`applyText`)는 편집이 아니라 알리지 않는다.
  *          창이 만드는 모든 중간 상태는 `RetargetProfile::toXML` 이 쓴 글을 `loadFromDetachedText` 이 다시 읽을 수 있어야 한다(되돌리기가 그 글로 돌아온다).
  *          본 목록이 빈 사슬과 겹친 사슬 이름은 다시 읽을 때 오류이므로 이름 규칙이 애초에 만들지 못하게 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -19,8 +20,6 @@
 
 namespace sw::editor
 {
-    class DocumentEditRecorder;
-
     /**
      * @class RetargetProfileEditModel
      * @brief 편집 중인 리타깃 프로필 한 벌입니다. 파일 머리말 참고.
@@ -32,8 +31,14 @@ namespace sw::editor
         REFLECT_BODY( DevReflect );
         const RetargetProfile& getProfile() const { return _profile; }
         // 파일 읽기는 기반의 `loadDocument( path )` 다. 새 프로필에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 열린 프로필이 그대로다.
-        /** @brief 문서를 통째로 바꿉니다(되돌리기). 편집이 아니라 알리지 않는다. */
-        void replace( RetargetProfile profile ) { _profile = std::move( profile ); }
+        /** @brief 프로필을 펼친 한 벌의 글로 씁니다(문서 되돌리기의 글). */
+        string captureText() const { return _profile.toXML(); }
+        /** @brief 되돌리기 글로 프로필을 바꿉니다. 문서의 부모(`_base`)는 그대로입니다. 읽지 못하면 프로필을 그대로 두고 상태 줄에 알린 뒤 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text );
+        /** @brief 읽기 · 되돌리기가 프로필을 통째로 바꾼 횟수입니다. 창은 이 값이 바뀌었으면 입력란과 미리보기를 다시 맞춘다. */
+        uint32 getLoadCount() const { return _loadCount; }
+        /** @brief 상태 줄에 @p status 를 보입니다(저장 결과 · 받지 않은 입력). 빈 글이면 지웁니다. */
+        void setStatus( string_view status ) { _status = status; }
 
         /** @brief 두 스켈레톤 경로를 정하고 "Retarget skeletons" 로 알립니다. */
         void setSkeletonPaths( string_view sourcePath, string_view targetPath );
@@ -71,12 +76,13 @@ namespace sw::editor
          * @details 파일은 런타임과 같은 공유 캐시의 한 벌로 읽고 창은 그 사본을 고친다(저장하면 핫 리로드가 한 벌을 제자리에서 다시 읽는다).
          */
         expected<ReadResult, string> readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const override;
-        void                         applyDocument( string_view /*path*/, RetargetProfile&& staged, ReadResult /*result*/ ) noexcept override { _profile = std::move( staged ); }
+        void                         applyDocument( string_view path, RetargetProfile&& staged, ReadResult result ) noexcept override;
         /** @brief 새 사슬 이름으로 쓸 수 있으면 true 입니다. 비었거나 겹친 이름은 다시 읽을 때 오류입니다. */
         FUNCTION( TestCallable )
         static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name );
 
     private:
         RetargetProfile _profile{};
+        uint32          _loadCount{ 0 };
     };
 } // namespace sw::editor

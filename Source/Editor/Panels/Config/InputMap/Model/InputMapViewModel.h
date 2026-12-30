@@ -56,7 +56,6 @@ namespace sw::editor
     class AssetWriter;
     enum class AssetWriteResult : uint8; // AssetWriter.h
 
-    class DocumentEditRecorder;
     class EditorListFilter;
 
     struct ViewportInputOverlayConfig;
@@ -139,11 +138,8 @@ namespace sw::editor
         using PlotSamples = RingBuffer<PlotSample, kRingDynamicCapacity>;
 
         REFLECT_BODY( DevReflect );
-        /**
-         * @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다.
-         * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 맵을 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
-         */
-        explicit InputMapViewModel( const DocumentEditRecorder& recorder );
+        /** @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */
+        InputMapViewModel();
         ~InputMapViewModel();
 
         /**
@@ -171,10 +167,10 @@ namespace sw::editor
          */
         [[nodiscard]] ReadResult openDocument( AssetWriter& writer, string_view path );
         /**
-         * @brief 맵 경로 @p path(문서 패널의 열린 경로)에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
+         * @brief 연 문서에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
          * @details 경로가 게임 설정 파일(`*.gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
          */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
+        [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief @p path 가 맵 파일 하나가 아니라 게임의 입력 맵 묶음(게임 설정 파일)을 가리키면 true 입니다. */
         [[nodiscard]] static bool isSourceListPath( string_view path );
         /** @brief 액션을 정한 파일의 에셋 경로입니다. 파일에서 읽지 않은 액션이면 빈 글입니다. */
@@ -184,9 +180,9 @@ namespace sw::editor
          * @brief 편집하는 맵을 저장과 같은 글로 씁니다(문서 되돌리기의 글). 형식이 담지 못하는 바인딩이 있으면 빈 글입니다.
          * @details 묶음(게임 설정 파일)이면 파일마다 몫(`InputMapDef::writeSourceText`)을 에셋 id · 바이트 수와 함께 이어 쓴다 — 어느 파일이 액션을 정했는지까지 한 단계로 돌린다.
          */
-        string captureText( string_view path ) const;
+        string captureText() const;
         /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. 미저장 판정은 문서 패널이 글로 한다. 읽지 못하면 맵을 그대로 두고 false 입니다. */
-        [[nodiscard]] bool applyText( string_view path, string_view text );
+        [[nodiscard]] bool applyText( string_view text );
 
         EditableAssetPath& editReplayFilePath() { return _replayFilePath; }
 
@@ -340,8 +336,8 @@ namespace sw::editor
         expected<ReadResult, string> readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵을 받고, 키 잡기를 그만두고, 새 맵에 없는 액션의 고름을 풉니다. */
         void applyDocument( string_view path, unique_ptr<InputMap>&& staged, ReadResult result ) noexcept override;
-        /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. 바깥에서 바뀐 파일이 하나라도 있으면 아무것도 쓰지 않고 `Refused` 입니다. */
-        [[nodiscard]] AssetWriteResult saveSources( AssetWriter& writer, string_view path ) const;
+        /** @brief 연 묶음의 파일마다 고친 몫을 원래 자리에 씁니다. 바깥에서 바뀐 파일이 하나라도 있으면 아무것도 쓰지 않고 `Refused` 입니다. */
+        [[nodiscard]] AssetWriteResult saveSources( AssetWriter& writer ) const;
         /** @brief @p bChanged 면 편집을 알리고(`DocumentEditRecorder` — 미저장 · 되돌리기는 문서 패널이 든다) 그대로 돌려줍니다. */
         bool recordEdit( bool bChanged );
         /** @brief 이 바인딩의 발화 칸을 고쳐도 저장에 남으면 true 입니다(`canSaveTriggerProperties`). */
@@ -365,8 +361,8 @@ namespace sw::editor
         bool finishSlotCapture( const InputKey& slot );
 
     private:
-        const DocumentEditRecorder*     _pRecorder;      ///< 편집 알림 창구(문서 패널이 쥔다)
-        unique_ptr<InputMap>            _pInputMap;      ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다. 경로는 문서 패널이 든다
+        unique_ptr<InputMap>            _pInputMap;      ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다
+        string                          _documentPath;   ///< 연 문서(에셋 id). 읽기에 성공할 때만 바뀐다. 묶음인지는 이 경로가 정한다
         unique_ptr<ReplayRawInputTrack> _pReplay;        ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
         Subscription                    _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
         vector<Conflict>                _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다

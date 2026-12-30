@@ -111,9 +111,13 @@ namespace sw::editor
         void                   setTypeLabel( string_view typeLabel ) { _typeLabel = string( typeLabel ); }
         const CatalogDocument& getDocument() const { return _document; }
         CatalogDocument&       editDocument() { return _document; }
-        void                   setStatus( string_view status ) { _status = string( status ); }
-        ValidationState        getValidationState() const { return _validationState; }
-        const vector<string>&  getWarnings() const { return _listWarning; }
+        /** @brief 문서 글(카탈로그 원문)입니다. */
+        string captureText() const { return _document.getText(); }
+        /** @brief 문서 글을 @p text 로 맞춥니다. 깨진 글도 글 상자로 고치게 받으므로 지지 않는다. 표 · 항목 다시 짓기는 문서의 적용 콜백이 한다. */
+        [[nodiscard]] bool    applyText( string_view text );
+        void                  setStatus( string_view status ) { _status = string( status ); }
+        ValidationState       getValidationState() const { return _validationState; }
+        const vector<string>& getWarnings() const { return _listWarning; }
 
         /**
          * @brief 이 파일의 글을 @p diskPath(에셋 @p assetID 의 디스크 자리. 풀지 못했으면 빈 값)에 쓰고, 썼으면 저장 지점 · "이전 파일" 을 맞춥니다(`onSaved`). 검증은 하지 않는다.
