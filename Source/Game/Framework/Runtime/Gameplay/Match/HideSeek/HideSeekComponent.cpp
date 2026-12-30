@@ -604,3 +604,5 @@ namespace sw
         applyLooks( manager );
     }
 } // namespace sw
+
+#include "HideSeekComponent.cpp.gen.inl"

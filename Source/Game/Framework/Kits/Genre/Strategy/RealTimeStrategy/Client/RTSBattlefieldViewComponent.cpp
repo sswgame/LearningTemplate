@@ -292,3 +292,5 @@ namespace sw
         { return computeCategoryTint( lookIndex / 2, lookIndex % 2 == 1 ); } );
     }
 } // namespace sw
+
+#include "RTSBattlefieldViewComponent.cpp.gen.inl"
