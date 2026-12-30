@@ -22,6 +22,7 @@ namespace sw::editor
     class CatalogDocument;
 
     /** @brief 카탈로그 창 하나의 틀 설정입니다. */
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): `_initialSize` 는 기본값이 없어야 크기를 빠뜨린 설정이 컴파일 오류가 된다
     struct CatalogPanelDesc
     {
         EditorTextExtent _initialSize;                                 ///< 떠 있는 창으로 처음 열 때의 크기

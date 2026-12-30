@@ -543,7 +543,7 @@ namespace sw
             /** @brief LOD 0 정점을 비웁니다(기하가 틀린 메시). 쥐고 있는가는 바꾸지 않는다. */
             void clearVertices();
             /** @brief 낮은 단계 하나의 정점을 뒤에 잇습니다. */
-            void appendLODVertices( vector<MeshVertex>&& listVertex );
+            void appendLODVertices( const vector<MeshVertex>& listVertex );
             /** @brief 낮은 단계 정점을 모두 비웁니다. */
             void clearLODVertices();
 

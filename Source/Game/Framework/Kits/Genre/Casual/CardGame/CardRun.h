@@ -47,6 +47,7 @@ namespace sw
         static constexpr int32 kNoSlot            = -1; ///< 고른 자리가 없다(보상 건너뛰기 · 바칠 카드를 아직 고르지 않음)
 
         /** @brief 방의 뒤질 자리 하나입니다. */
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 두 함수 칸은 기본값이 없어야 빠뜨린 줄이 컴파일 경고가 된다
         struct RoomSpot
         {
             bool ( CardRun::*_search )( const CardRunDef& def ); ///< 뒤진다. 아직 열리지 않으면 false 다

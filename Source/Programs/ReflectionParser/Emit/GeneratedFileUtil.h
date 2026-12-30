@@ -240,7 +240,7 @@ namespace sw
     class SharedDependencyStore
     {
     public:
-        explicit SharedDependencyStore( const AbsolutePath& intermediateDir );
+        explicit SharedDependencyStore( AbsolutePath intermediateDir );
 
         /** @brief 목록을 쓰고 그 해시를 돌려줍니다. 쓰지 못하면 오류를 남기고 비었습니다. */
         [[nodiscard]] optional<uint64> write( const vector<ManifestDependency>& listDependency ) const;

@@ -207,7 +207,7 @@ namespace sw
     {
     public:
         /** @param pchPath 번역 단위가 읽은 PCH 파일. PCH 를 읽지 않았으면 빈 글이다 */
-        explicit PCHDeclarations( const string& pchPath );
+        explicit PCHDeclarations( string pchPath );
         ~PCHDeclarations();
 
         PCHDeclarations( const PCHDeclarations& )            = delete;

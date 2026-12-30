@@ -52,8 +52,8 @@ namespace sw
     private:
         struct Entry
         {
-            const SceneSubsystemRegistration* _pRegistration;
-            ISceneSubsystem*                  _pService;
+            const SceneSubsystemRegistration* _pRegistration{ nullptr };
+            ISceneSubsystem*                  _pService{ nullptr };
             ProfileScopeID                    _updateScopeID;   ///< `update` 구간(`GT.Scene.service.<이름>`) — 서비스 이름으로 만들 때 한 번 받는다
             ProfileScopeID                    _completeScopeID; ///< `completeFrameJob` 구간(`GT.Scene.serviceJob.<이름>`)
         };

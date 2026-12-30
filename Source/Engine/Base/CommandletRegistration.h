@@ -131,6 +131,7 @@ namespace sw
      *        정적 초기화와 기동 단계(게임 스레드)에서만 씁니다. 모듈을 내리면 그 모듈의 줄도 빠집니다.
      */
     REFLECT( DevReflect )
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 등록 줄의 필수 칸은 기본값이 없어야 빠뜨린 줄이 컴파일 경고(-Wmissing-field-initializers)가 된다
     struct SW_API CommandletRegistration
     {
         REFLECT_BODY( DevReflect );

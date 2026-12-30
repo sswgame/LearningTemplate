@@ -127,11 +127,11 @@ namespace sw
     ENUM()
     enum class NetRouterMessage : uint8
     {
-        Presence = 0x0A,    ///< 클라이언트 → 서버. 서버의 월드에 들어왔다(세대) · 나갔다(0)(`NetMessageRouter::setLocalScene`). 몸: 세대 8 비트
-        Clock,              ///< 서버 → 클라이언트, 비신뢰. 월드의 서버 시계(`NetMessageRouter::advanceWorldClock`). 몸: 세대 8 비트 · 서버 틱(varuint)
-        DeliveryFailed,     ///< 양방향. 보류한 메시지를 끝내 전하지 못했다고 보낸 쪽에 알린다. 몸: 종류 8 비트 · 까닭 2 비트 · 보류 열쇠(varuint)
-        World,              ///< 서버 → 클라이언트. 서버의 월드 세대(`NetMessageRouter::openWorld`). 몸: 세대 8 비트 · 씬 번호(varuint)
-        WireVersion = 0x0F, ///< 양방향. 영역마다 쓰는 메시지 표의 와이어 판(`INetMessageHandler::getWireVersion`)을 맞춰 본다. 몸: 수(varuint) · (영역 8 비트, 판 32 비트) 들
+        Presence       = 0x0A, ///< 클라이언트 → 서버. 서버의 월드에 들어왔다(세대) · 나갔다(0)(`NetMessageRouter::setLocalScene`). 몸: 세대 8 비트
+        Clock          = 0x0B, ///< 서버 → 클라이언트, 비신뢰. 월드의 서버 시계(`NetMessageRouter::advanceWorldClock`). 몸: 세대 8 비트 · 서버 틱(varuint)
+        DeliveryFailed = 0x0C, ///< 양방향. 보류한 메시지를 끝내 전하지 못했다고 보낸 쪽에 알린다. 몸: 종류 8 비트 · 까닭 2 비트 · 보류 열쇠(varuint)
+        World          = 0x0D, ///< 서버 → 클라이언트. 서버의 월드 세대(`NetMessageRouter::openWorld`). 몸: 세대 8 비트 · 씬 번호(varuint)
+        WireVersion    = 0x0F, ///< 양방향. 영역마다 쓰는 메시지 표의 와이어 판(`INetMessageHandler::getWireVersion`)을 맞춰 본다. 몸: 수(varuint) · (영역 8 비트, 판 32 비트) 들
     };
 
     /**

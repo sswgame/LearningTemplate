@@ -17,10 +17,12 @@ namespace sw
 {
     class Component;
     class GameObject;
+    // NOLINTBEGIN(readability-redundant-declaration): `Component.h` 를 읽지 않는 산출물에서는 이것이 유일한 선언이다
     template <typename T>
     extern const bool HasOnTickOverride_v; // 정의는 `Component.h` — 컴포넌트 형식의 원본은 그 헤더를 읽은 뒤다
     template <typename T>
     extern const bool HasOnSubTickOverride_v;
+    // NOLINTEND(readability-redundant-declaration)
 } // namespace sw
 
 namespace sw::generated

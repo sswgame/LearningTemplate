@@ -237,7 +237,7 @@ namespace sw
         {
             if ( tryBeginOverwrite() == false )
                 return false;
-            existing = std::move( loaded );
+            existing = std::forward<T>( loaded );
             return true;
         }
         /**

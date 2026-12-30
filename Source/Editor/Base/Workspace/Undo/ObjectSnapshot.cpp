@@ -16,13 +16,13 @@ namespace sw
 {
     /** @brief 스냅샷을 되돌리기 단계 인자로 씁니다(상태 XML + 런타임 id 들). */
     template <>
-    void editor::UndoStep::writeUndoArgument( Archive& archive, const ObjectSnapshot& snapshot )
+    void editor::UndoStep::writeUndoArgument( Archive& archive, const ObjectSnapshot& value )
     {
-        archive.writeString( snapshot._xml );
-        archive << snapshot._identity._objectID << snapshot._prefabSourceHash;
-        archive.writeString( snapshot._prefabOverrideXML );
-        archive << static_cast<uint32>( snapshot._identity._listComponent.size() );
-        for ( const ObjectIdentity::ComponentEntry& entry : snapshot._identity._listComponent )
+        archive.writeString( value._xml );
+        archive << value._identity._objectID << value._prefabSourceHash;
+        archive.writeString( value._prefabOverrideXML );
+        archive << static_cast<uint32>( value._identity._listComponent.size() );
+        for ( const ObjectIdentity::ComponentEntry& entry : value._identity._listComponent )
         {
             archive.writeString( entry._typeFullyQualifiedName.c_str() );
             archive << entry._componentID;
@@ -31,21 +31,21 @@ namespace sw
     }
 
     template <>
-    bool editor::UndoStep::readUndoArgument( Archive& archive, ObjectSnapshot& outSnapshot )
+    bool editor::UndoStep::readUndoArgument( Archive& archive, ObjectSnapshot& outValue )
     {
         uint32 componentCount{ 0 };
         string loadedXML = archive.readString();
         if ( archive.isError() )
             return false;
-        outSnapshot._xml = std::move( loadedXML );
-        archive >> outSnapshot._identity._objectID >> outSnapshot._prefabSourceHash;
-        outSnapshot._prefabOverrideXML = archive.readString();
+        outValue._xml = std::move( loadedXML );
+        archive >> outValue._identity._objectID >> outValue._prefabSourceHash;
+        outValue._prefabOverrideXML = archive.readString();
         // 항목 하나는 적어도 이름 길이 · id · 키 길이다.
         componentCount = archive.readCount( sizeof( uint32 ) + sizeof( uint64 ) + sizeof( uint32 ) );
         if ( archive.isError() )
             return false;
-        outSnapshot._identity._listComponent.resize( componentCount );
-        for ( ObjectIdentity::ComponentEntry& entry : outSnapshot._identity._listComponent )
+        outValue._identity._listComponent.resize( componentCount );
+        for ( ObjectIdentity::ComponentEntry& entry : outValue._identity._listComponent )
         {
             string typeFullyQualifiedName;
             typeFullyQualifiedName = archive.readString();
@@ -63,20 +63,20 @@ namespace sw
 
     /** @brief 중첩 프리팹 부품 표시를 되돌리기 단계 인자로 씁니다. 프리팹 경로는 적지 않는다(정체성으로 따로 든다, `editor::UndoAssetRef`). */
     template <>
-    void editor::UndoStep::writeUndoArgument( Archive& archive, const PrefabNestedPart& part )
+    void editor::UndoStep::writeUndoArgument( Archive& archive, const PrefabNestedPart& value )
     {
-        archive << part._ownerObjectID << part._registrationOrder << part._sourceHash;
-        archive.writeString( part._partKey );
+        archive << value._ownerObjectID << value._registrationOrder << value._sourceHash;
+        archive.writeString( value._partKey );
     }
 
     template <>
-    bool editor::UndoStep::readUndoArgument( Archive& archive, PrefabNestedPart& outPart )
+    bool editor::UndoStep::readUndoArgument( Archive& archive, PrefabNestedPart& outValue )
     {
-        archive >> outPart._ownerObjectID >> outPart._registrationOrder >> outPart._sourceHash;
+        archive >> outValue._ownerObjectID >> outValue._registrationOrder >> outValue._sourceHash;
         string loadedPartKey = archive.readString();
         if ( archive.isError() )
             return false;
-        outPart._partKey = std::move( loadedPartKey );
+        outValue._partKey = std::move( loadedPartKey );
         return true;
     }
 

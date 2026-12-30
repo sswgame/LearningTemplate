@@ -119,6 +119,7 @@ namespace sw
     void InputUsers::updateMaps( float32 deltaSeconds )
     {
         // 액션 콜백이 로컬 멀티를 열고 닫을 수 있어 번호로 돈다.
+        // NOLINTNEXTLINE(modernize-loop-convert): 도는 동안 목록 크기가 바뀔 수 있어 범위 for 의 반복자는 무효가 된다
         for ( size_t userIndex = 0; userIndex < _listMap.size(); ++userIndex )
         {
             _listMap[userIndex]->update( deltaSeconds );

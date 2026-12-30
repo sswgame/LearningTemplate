@@ -107,6 +107,7 @@ namespace sw::build
     struct AbsentInShipping<T*>
     {
         SW_DEV_MEMBER_GUARD( AbsentInShipping )
+        // NOLINTNEXTLINE(misc-explicit-constructor): 개발 구성의 포인터 칸과 같은 식으로 읽히려면 암시 변환이어야 한다
         constexpr operator T*() const noexcept { return nullptr; }
     };
 

@@ -635,7 +635,7 @@ namespace sw
 
     optional<PendingClipLoads::DeferredPlay> PendingClipLoads::takeDeferredPlay()
     {
-        optional<DeferredPlay> deferredPlay = std::move( _deferredPlay );
+        optional<DeferredPlay> deferredPlay = _deferredPlay;
         _deferredPlay.reset();
         if ( deferredPlay.has_value() )
             _bStartPending = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
@@ -763,7 +763,7 @@ namespace sw
 
     SequencerOverrideStack::SequencerOverrideStack( Subscription::Target<uint64>::ReleaseFunction onReleased )
         : _listEntry{}
-        , _subscriptionTarget{ std::move( onReleased ) }
+        , _subscriptionTarget{ onReleased }
         , _overrideIDAllocator{}
     {
     }

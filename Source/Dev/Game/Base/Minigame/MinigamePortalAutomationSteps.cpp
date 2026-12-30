@@ -187,8 +187,10 @@ namespace sw
             {
                 const MinigameDef&              definition = pVisit->getPortal();
                 const string                    portalName = makePortalName( definition );
-                const float32                   expectedX  = pVisit->_params._startX + pVisit->_params._spacing * static_cast<float32>( definition._portalSlot % pVisit->_params._columns );
-                const float32                   expectedZ  = pVisit->_params._startZ + pVisit->_params._spacing * static_cast<float32>( definition._portalSlot / pVisit->_params._columns );
+                const int32                     column     = definition._portalSlot % pVisit->_params._columns;
+                const int32                     row        = definition._portalSlot / pVisit->_params._columns;
+                const float32                   expectedX  = pVisit->_params._startX + pVisit->_params._spacing * static_cast<float32>( column );
+                const float32                   expectedZ  = pVisit->_params._startZ + pVisit->_params._spacing * static_cast<float32>( row );
                 const expected<SceneComponent*> root       = AutomationTarget::findComponent<SceneComponent>( context.findActiveObjectManager(), portalName );
                 if ( root.has_value() == false )
                     return giveUp( context, step, AutomationFailureType::Assertion, "%#", root.error() );

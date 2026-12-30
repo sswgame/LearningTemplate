@@ -103,6 +103,7 @@ namespace sw
         return _bag.get();
     }
 
+    // NOLINTNEXTLINE(readability-make-member-function-const): 받은 소식을 건 장비에 적는 처리기라 상태를 바꾼다
     NetHandleResult HubBagUpdates::receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& /*context*/, const HubBagBody& body )
     {
         CharacterEquipmentComponent* const pBag = findBag();

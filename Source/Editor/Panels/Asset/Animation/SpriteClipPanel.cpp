@@ -441,7 +441,7 @@ namespace sw::editor
         struct EdgeMark
         {
             float2      _center;
-            const utf8* _pName;
+            const utf8* _pName{ nullptr };
         };
         const EdgeMark arrEdgeMark[] = {
             {  float2{ left, middleY },   "spriteClip.frameEdge.left"},

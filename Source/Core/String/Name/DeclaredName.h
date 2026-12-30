@@ -36,8 +36,6 @@ namespace sw
             bool  _bAdded{ false }; ///< 이 선언이 표에 줄을 새로 더했으면 true. 다른 표가 같은 철자로 먼저 선언했으면 false 다
         };
 
-        constexpr DeclaredName() = default;
-
         constexpr bool operator==( const DeclaredName& other ) const { return _id == other._id; }
         constexpr bool operator!=( const DeclaredName& other ) const { return _id != other._id; }
         /** @brief ID 오름차순입니다(정렬 · 찾기용, 사람이 보는 순서가 아니다). */
@@ -55,7 +53,10 @@ namespace sw
         /** @brief 표가 든 철자입니다. 빈 이름이면 nullptr 입니다. */
         constexpr const utf8* getString() const { return _pString; }
 
-    protected:
+    private:
+        friend TName; ///< 바탕은 이름 형식 @p TName 만 짓는다(다른 형식이 같은 인자로 상속하는 실수는 컴파일 오류다)
+
+        constexpr DeclaredName() = default;
         constexpr DeclaredName( uint64 id, const utf8* pString )
             : _id{ id }
             , _pString{ pString }

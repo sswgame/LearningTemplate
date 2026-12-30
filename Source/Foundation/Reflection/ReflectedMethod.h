@@ -68,7 +68,7 @@ namespace sw
             else if constexpr ( std::is_reference_v<R> )
             {
                 std::remove_reference_t<R>* pResult = nullptr;
-                method._pInvoke( pObject, arrArgument, &pResult );
+                method._pInvoke( pObject, arrArgument, static_cast<void*>( &pResult ) );
                 return static_cast<R>( *pResult );
             }
             else

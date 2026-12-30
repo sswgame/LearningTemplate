@@ -183,7 +183,7 @@ namespace sw
         template <>
         struct LedgerAssetOps::Of<LedgerAssetType::Custom>
         {
-            static constexpr string_view kPrefix = "";
+            static constexpr string_view kPrefix{};
             static bool                  isName( string_view ) { return true; }
         };
 

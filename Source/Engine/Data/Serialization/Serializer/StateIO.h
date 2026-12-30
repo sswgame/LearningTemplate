@@ -109,7 +109,7 @@ namespace sw
             template <typename T>
             static hashed_string getTypeFullyQualifiedName()
             {
-                using TReflectTypeName = std::conditional_t<( sizeof( T ) > 0 ), ReflectTypeName, T>;
+                using TReflectTypeName = std::conditional_t<std::is_void_v<T>, T, ReflectTypeName>;
                 return TReflectTypeName::template typeFullyQualifiedName<T>();
             }
 

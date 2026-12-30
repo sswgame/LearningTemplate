@@ -922,7 +922,8 @@ namespace sw
 
         weak_ptr& operator=( const weak_ptr& other ) noexcept
         {
-            weak_ptr( other ).swap( *this );
+            weak_ptr copy( other );
+            swap( copy );
             return *this;
         }
         weak_ptr& operator=( weak_ptr&& other ) noexcept

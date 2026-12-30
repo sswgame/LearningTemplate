@@ -261,6 +261,7 @@ namespace sw
     };
 
     template <typename E, E kEnumerator>
+    // NOLINTNEXTLINE(google-readability-casting): 오탐 — 변수 템플릿 인스턴스에서 열거 형식 인자가 `(E)n` 으로 펼쳐진 것을 C 캐스트로 본다
     inline constexpr EnumeratorName<E, kEnumerator> kEnumeratorName = EnumeratorName<E, kEnumerator>::make();
 
     /**

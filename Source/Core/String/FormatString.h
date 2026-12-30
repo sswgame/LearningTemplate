@@ -208,7 +208,8 @@ namespace sw
         static Argument makeInteger( const TInteger value ) noexcept
         {
             Argument argument{};
-            argument._type    = std::is_signed_v<TInteger> ? Argument::Type::Signed : Argument::Type::Unsigned;
+            argument._type = std::is_signed_v<TInteger> ? Argument::Type::Signed : Argument::Type::Unsigned;
+            // NOLINTNEXTLINE(bugprone-signed-char-misuse): 부호를 넓혀 담는 것이 뜻이다(`Signed` 는 int64 로 되읽어 -1 이 -1 로 찍힌다)
             argument._integer = static_cast<uint64>( value );
             return argument;
         }

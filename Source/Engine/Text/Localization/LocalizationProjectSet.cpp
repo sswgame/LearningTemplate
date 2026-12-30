@@ -146,7 +146,7 @@ namespace sw
 
     expected<void> LocalizationProjectSet::addProjects( vector<MountedLocalizationProject> listIncoming )
     {
-        const expected<void> validated = validateKeyHashes( listIncoming, nullptr );
+        expected<void> validated = validateKeyHashes( listIncoming, nullptr );
         if ( validated.has_value() == false )
             return validated;
         for ( MountedLocalizationProject& incoming : listIncoming )
@@ -193,7 +193,7 @@ namespace sw
 
     expected<void> LocalizationProjectSet::addLooseTable( const string& culture, const TranslationTable& incoming )
     {
-        const expected<void> validated = validateKeyHashes( {}, &incoming );
+        expected<void> validated = validateKeyHashes( {}, &incoming );
         if ( validated.has_value() == false )
             return validated;
         TranslationTable& loose = _mapLooseTable[culture];

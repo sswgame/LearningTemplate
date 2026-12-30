@@ -185,9 +185,9 @@ namespace sw
         _vertexCount = 0;
     }
 
-    void Mesh::CPUVertices::appendLODVertices( vector<MeshVertex>&& listVertex )
+    void Mesh::CPUVertices::appendLODVertices( const vector<MeshVertex>& listVertex )
     {
-        _listLODVertex.insert( _listLODVertex.end(), std::make_move_iterator( listVertex.begin() ), std::make_move_iterator( listVertex.end() ) );
+        _listLODVertex.insert( _listLODVertex.end(), listVertex.begin(), listVertex.end() );
         _lodVertexCount = static_cast<uint32>( _listLODVertex.size() );
     }
 
@@ -464,7 +464,7 @@ namespace sw
             rigid->_contentID = IdentityToken::make();
             rigid->_lods      = source._lods;
             rigid->_lods.bindToSingleBone( source._cpuVertices.getLODVertices().size() );
-            rigid->_cpuVertices.appendLODVertices( vector<MeshVertex>( source._cpuVertices.getLODVertices() ) );
+            rigid->_cpuVertices.appendLODVertices( source._cpuVertices.getLODVertices() );
         }
         return rigid;
     }
@@ -629,7 +629,7 @@ namespace sw
                 clearLODs();
                 return false;
             }
-            _cpuVertices.appendLODVertices( std::move( level._listVertex ) ); // 매개변수는 값 인자라 옮겨도 된다
+            _cpuVertices.appendLODVertices( level._listVertex );
         }
         return true;
     }

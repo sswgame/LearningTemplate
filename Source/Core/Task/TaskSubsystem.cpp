@@ -1430,14 +1430,11 @@ namespace sw
             {
                 TaskGroup* pTaskGroup         = pCompleted->_pParentTaskGroup;
                 pCompleted->_pParentTaskGroup = nullptr;
-                if ( pTaskGroup != nullptr )
+                if ( pTaskGroup != nullptr && JoinCounter::isLastFinish( pTaskGroup->_join.finish( 1 ), 1 ) )
                 {
-                    if ( JoinCounter::isLastFinish( pTaskGroup->_join.finish( 1 ), 1 ) )
-                    {
-                        // 마지막 태스크가 끝났다. 대기자를 브로드캐스트로 깨우고(`waitTaskGroupReporting` 은 대기자 칸을 쓰지 않는다), addTask 에서 잡은 자기 참조를 놓는다.
-                        _completionBroadcast.notifyAll();
-                        pTaskGroup->release();
-                    }
+                    // 마지막 태스크가 끝났다. 대기자를 브로드캐스트로 깨우고(`waitTaskGroupReporting` 은 대기자 칸을 쓰지 않는다), addTask 에서 잡은 자기 참조를 놓는다.
+                    _completionBroadcast.notifyAll();
+                    pTaskGroup->release();
                 }
             }
 

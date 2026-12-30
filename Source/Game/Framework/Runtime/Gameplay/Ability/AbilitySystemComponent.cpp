@@ -2154,6 +2154,7 @@ namespace sw
         return pAttributeSet != nullptr ? pAttributeSet->findAttribute( name ) : nullptr;
     }
 
+    // NOLINTNEXTLINE(readability-make-member-function-const): 쓰기용 포인터를 주므로 const 컨테이너에서는 부를 수 없어야 한다
     AttributeData* AbilitySystemComponent::AttributeSetContainer::findDataMutable( const hashed_string& name, AttributeSet** ppOutSet )
     {
         AttributeSet* const pAttributeSet = findSetFor( name );

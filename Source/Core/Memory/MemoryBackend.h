@@ -83,7 +83,7 @@ namespace sw
             return static_cast<T*>( pBlock );
         }
 
-        void deallocate( T* pBlock, size_t /*count*/ ) noexcept { MemoryBackend::free( pBlock ); }
+        void deallocate( T* pBlock, size_t /*count*/ ) noexcept { MemoryBackend::free( static_cast<void*>( pBlock ) ); }
     };
 
     template <typename T, typename U>

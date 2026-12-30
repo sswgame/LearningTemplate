@@ -342,8 +342,8 @@ namespace sw
         return GeneratedFileUtil::getWriteTime( markerPath );
     }
 
-    SharedDependencyStore::SharedDependencyStore( const AbsolutePath& intermediateDir )
-        : _intermediateDir{ intermediateDir }
+    SharedDependencyStore::SharedDependencyStore( AbsolutePath intermediateDir )
+        : _intermediateDir{ std::move( intermediateDir ) }
         , _listMutex{}
         , _mapHashToList{}
     {

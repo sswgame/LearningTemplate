@@ -685,7 +685,7 @@ namespace sw
         for ( const HeldSubLevel& held : _listHeldSubLevel )
         {
             SavedSubLevel& saved                   = state._listSubLevel.emplace_back();
-            static_cast<SubLevelContent&>( saved ) = held;
+            static_cast<SubLevelContent&>( saved ) = static_cast<const SubLevelContent&>( held ); // 공용 칸만 옮긴다(`_heldSince` 는 `_awayTime` 이 된다)
             saved._bRead                           = true;
             saved._bHeld                           = true;
             if ( _pScene != nullptr )

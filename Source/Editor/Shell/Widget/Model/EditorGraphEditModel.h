@@ -332,7 +332,7 @@ namespace sw::editor
             return listPosition;
         }
         /** @brief 조각의 노드 · 링크에 새 id 를 매겨 그래프에 더합니다. 노드 자리에 @p offset 을 더하고, 넣은 노드는 다음 프레임에 놓여 고른 노드가 됩니다. */
-        void insertFragment( TAsset&& fragment, EditorGraphEditCommand command, const float2& offset )
+        void insertFragment( TAsset fragment, EditorGraphEditCommand command, const float2& offset )
         {
             if ( fragment._listNode.empty() )
                 return;

@@ -231,8 +231,8 @@ namespace sw
 
     int32 CardRun::getRoomSpotCount() const
     {
-        return static_cast<int32>( ContainerUtil::countIf( StructRows<RoomSpots, RoomSpot>::view( getRoomSpots() ), [this]( const RoomSpot& spot )
-        { return _bSafeOpened || spot._bInsideSafe == false; } ) );
+        return ContainerUtil::countIf( StructRows<RoomSpots, RoomSpot>::view( getRoomSpots() ), [this]( const RoomSpot& spot )
+        { return _bSafeOpened || spot._bInsideSafe == false; } );
     }
 
     bool CardRun::turnClock( const CardRunDef& )

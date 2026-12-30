@@ -101,7 +101,7 @@ namespace sw
         {
             if ( _pFunction == nullptr )
                 return TResult();
-            return _pFunction( pOwner, static_cast<TArgs>( args )... );
+            return _pFunction( pOwner, std::forward<TArgs>( args )... );
         }
 
     private:
@@ -110,7 +110,7 @@ namespace sw
         {
             using TClass  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
             using TTarget = std::conditional_t<std::is_const_v<TOwner>, const TClass, TClass>;
-            return ( static_cast<TTarget*>( pOwner )->*TMethod )( static_cast<TArgs>( args )... );
+            return ( static_cast<TTarget*>( pOwner )->*TMethod )( std::forward<TArgs>( args )... );
         }
     };
 

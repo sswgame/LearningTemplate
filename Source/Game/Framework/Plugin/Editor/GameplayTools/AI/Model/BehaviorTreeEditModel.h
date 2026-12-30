@@ -116,7 +116,7 @@ namespace sw::editor
         [[nodiscard]] string             writeFragment( const Fragment& fragment ) const { return fragment._text; }
         [[nodiscard]] optional<Fragment> readFragment( string_view text ) const { return Fragment{ kNoNode, string{ text } }; } // 검사는 pasteSubtree 가 한다(못 읽으면 상태 줄이 이유를 알린다)
         [[nodiscard]] vector<float2>     collectFragmentPositions( const Fragment& /*fragment*/ ) const { return {}; }          // 자리는 트리 배치가 정한다
-        void                             insertFragment( Fragment&& fragment, EditorGraphEditCommand command, const float2& offset );
+        void                             insertFragment( const Fragment& fragment, EditorGraphEditCommand command, const float2& offset );
 
         /** @brief 고른 노드의 맨 뒤 자식(빈 트리면 루트)으로 @p type 노드를 더합니다. 놓을 수 없으면 이유를 상태 줄에 둡니다. */
         void addNodeToSelection( BehaviorNodeType type );

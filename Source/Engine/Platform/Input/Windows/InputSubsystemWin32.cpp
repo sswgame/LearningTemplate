@@ -389,6 +389,7 @@ namespace sw
         Win32CursorUtil::setCursorVisible( bVisible );
     }
 
+    // NOLINTNEXTLINE(readability-make-member-function-const): OS 커서를 바꾸고, 다른 플랫폼 정의는 미지원 보고 표시(멤버)도 바꾼다
     void InputSubsystem::applyCursorShapePlatform()
     {
         HWND pHwnd = findMainWindowHandle();

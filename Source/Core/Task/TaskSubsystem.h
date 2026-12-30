@@ -49,9 +49,9 @@ namespace sw
             ByCost,     ///< 앞 항목을 직접 돌며 잰 비용으로 정한다
         };
 
-        Split          _split;
-        uint32         _serialThreshold; ///< `BelowCount` 의 경계
-        ClockReference _clock;           ///< `ByCost` 가 비용을 재는 시계
+        Split          _split{ Split::BelowCount };
+        uint32         _serialThreshold{ 0 }; ///< `BelowCount` 의 경계
+        ClockReference _clock;                ///< `ByCost` 가 비용을 재는 시계
 
         /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
         static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, ClockReference::realTime() }; }
