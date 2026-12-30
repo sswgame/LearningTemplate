@@ -104,15 +104,15 @@ namespace sw
         void selectTab( uint32 index );
 
     private:
-        vector<hashed_string>  _listCategory;         ///< 탭 순서의 카테고리 id 입니다.
-        vector<WidgetID>       _listTabButton;        ///< 탭 버튼입니다(같은 순서).
-        vector<RowEntry>       _listRow;              ///< 지금 탭의 행
-        UserSettingsSubsystem* _pSettings;            ///< 설정 출처입니다(엔진 서비스나 테스트의 것이며, 메뉴보다 오래 삽니다).
-        UIScreenHandle         _promptScreen;         ///< 이 메뉴가 연 확인 창입니다.
+        vector<hashed_string>  _listCategory;  ///< 탭 순서의 카테고리 id 입니다.
+        vector<WidgetID>       _listTabButton; ///< 탭 버튼입니다(같은 순서).
+        vector<RowEntry>       _listRow;       ///< 지금 탭의 행
+        UserSettingsSubsystem* _pSettings;     ///< 설정 출처입니다(엔진 서비스나 테스트의 것이며, 메뉴보다 오래 삽니다).
+        UIScreenHandle         _promptScreen;  ///< 이 메뉴가 연 확인 창입니다.
+        uint32                 _selectedTab;
         vector<Subscription>   _listPromptCommand;    ///< 확인 창 단추(적용 · 버리기 · 취소) 명령 구독. 처리 함수가 이 메뉴의 일이라 메뉴가 든다
         Subscription           _settingsSubscription; ///< 설정 변경 통보 구독입니다(`open` 이 건다).
-        uint32                 _selectedTab;
-        uint32                 _seenGlyphRevision; ///< 행을 마지막으로 해석한 때의 `UISubsystem::getGlyphRevision` 입니다.
-        uint8                  _bRowsDirty : 1;    ///< 행을 지었거나 설정이 바뀌어 글리프 · 사용 가능 여부를 다시 읽어야 합니다.
+        uint32                 _seenGlyphRevision;    ///< 행을 마지막으로 해석한 때의 `UISubsystem::getGlyphRevision` 입니다.
+        uint8                  _bRowsDirty : 1;       ///< 행을 지었거나 설정이 바뀌어 글리프 · 사용 가능 여부를 다시 읽어야 합니다.
     };
 } // namespace sw

@@ -31,8 +31,8 @@ namespace sw
             AudioFilterEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout, AudioBiquadType type )
                 : AudioEffect{ typeInfo, layout }
                 , _filter{}
-                , _type{ type }
                 , _bBypass{ SW_FALSE }
+                , _type{ type }
             {
                 onParameterChanged();
             }
@@ -57,8 +57,8 @@ namespace sw
 
         private:
             AudioBiquadFilter _filter;      /**< 필터 상태입니다(채널마다). */
-            AudioBiquadType   _type;        /**< 필터 형태입니다. */
             uint8             _bBypass : 1; /**< 걸러도 같은 신호라 건너뜁니다. */
+            AudioBiquadType   _type;        /**< 필터 형태입니다. */
         };
 
         /**

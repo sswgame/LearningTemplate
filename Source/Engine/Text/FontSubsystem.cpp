@@ -125,8 +125,8 @@ namespace sw
         , _mapMemoryFile{}
         , _warnedOnce{}
         , _systemFontLocator{}
-        , _pLocalization{ pLocalization }
         , _bInitialized{ SW_FALSE }
+        , _pLocalization{ pLocalization }
     {
         if ( _rasterizer == nullptr )
             FatalFormat::reportFatalError( "the font service could not create its rasterizer - no text can be drawn" );

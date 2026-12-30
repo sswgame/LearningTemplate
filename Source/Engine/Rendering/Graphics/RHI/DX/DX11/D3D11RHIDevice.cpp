@@ -130,13 +130,13 @@ namespace sw
         , _device{ nullptr }
         , _memoryAdapter{ nullptr }
         , _immediateContext{}
-        , _backBufferFormat{ constant::render::kBackBufferFormat }
         , _swapChain{}
         , _gpuBuffers{ _frameFenceRing }
         , _gpuTextures{ _frameFenceRing }
         , _bTimestampReady{ SW_FALSE }
         , _bTimestampFrameOpen{ SW_FALSE }
         , _bDriverCommandLists{ SW_FALSE }
+        , _backBufferFormat{ constant::render::kBackBufferFormat }
         , _bConstantBufferSlices{ SW_FALSE }
         , _clockQuery{}
         , _idleQuery{}

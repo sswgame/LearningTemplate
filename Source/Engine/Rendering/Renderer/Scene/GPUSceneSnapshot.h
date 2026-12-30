@@ -250,6 +250,14 @@ namespace sw
         /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`MaterialPSOVariantManager::createMaterialPSOVariant`).
         RenderStateOverride _renderStateOverride{};
         /**
+         * @brief 기본 변형(런타임 스위치를 모두 끄고 등장 디더를 뺀 것, `Material::computeBaseShaderDefines`)의 퍼뮤테이션 번호입니다. 이 변형이 곧 기본이면 `kInvalidShaderPermutation` 입니다.
+         * @details 변형 PSO 가 `Pending` 이고 직전 변형도 없으면 이 변형으로 대신 그린다(`FramePSOManager::resolveBatchPSO`). 기본 변형은 그보다 먼저 급한 줄에 들어간다.
+         *          Godot 4.4 의 우버 셰이더 폴백(특수화 전에 일반 파이프라인으로 그림)과 같은 자리이고, 언리얼 PSO 프리캐시가 준비 안 된 PSO 를 건너뛰는 것보다 빈 화면이 없다.
+         *          우버 셰이더(런타임 분기)를 따로 두지 않는다 — 쿠커가 이미 굽는 0 번 조합이 같은 일을 한다.
+         *          같은 변형을 여러 머티리얼이 함께 쓰면 기본 변형을 아는 쪽(런타임 스위치를 켠 머티리얼)이 채운다(`GPUMaterialRegistry::getOrCreateShaderPermutation`). 처음 낸 쪽이 스위치 없는 머티리얼이어도 비지 않는다.
+         */
+        uint32 _basePermutation{ kInvalidShaderPermutation };
+        /**
          * @brief PSO 키의 퍼뮤테이션 해시입니다. 셰이더 경로 · 덮는 렌더 상태 · 표지를 뺀 define 만 섞는다(PSO 서술이 읽는 것 전부).
          * @details 표지만 다른 변형은 값이 같아 PSO 객체 하나를 나눠 쓴다. 배치는 표지까지 섞은 레지스트리 키(`GPUMaterialRegistry::computePermutationHashFor`)로 갈린다 — 패스 거르기가 표지를 본다.
          */
@@ -261,14 +269,6 @@ namespace sw
          *          셰이더는 같고 define 만 다르며, 그 몇 프레임의 차이만 남는다.
          */
         uint64 _fallbackPSOHash{ 0 };
-        /**
-         * @brief 기본 변형(런타임 스위치를 모두 끄고 등장 디더를 뺀 것, `Material::computeBaseShaderDefines`)의 퍼뮤테이션 번호입니다. 이 변형이 곧 기본이면 `kInvalidShaderPermutation` 입니다.
-         * @details 변형 PSO 가 `Pending` 이고 직전 변형도 없으면 이 변형으로 대신 그린다(`FramePSOManager::resolveBatchPSO`). 기본 변형은 그보다 먼저 급한 줄에 들어간다.
-         *          Godot 4.4 의 우버 셰이더 폴백(특수화 전에 일반 파이프라인으로 그림)과 같은 자리이고, 언리얼 PSO 프리캐시가 준비 안 된 PSO 를 건너뛰는 것보다 빈 화면이 없다.
-         *          우버 셰이더(런타임 분기)를 따로 두지 않는다 — 쿠커가 이미 굽는 0 번 조합이 같은 일을 한다.
-         *          같은 변형을 여러 머티리얼이 함께 쓰면 기본 변형을 아는 쪽(런타임 스위치를 켠 머티리얼)이 채운다(`GPUMaterialRegistry::getOrCreateShaderPermutation`). 처음 낸 쪽이 스위치 없는 머티리얼이어도 비지 않는다.
-         */
-        uint32 _basePermutation{ kInvalidShaderPermutation };
     };
 
     /**
@@ -535,32 +535,12 @@ namespace sw
          * @details 빌더가 정하고 스냅샷이 싣는다 — 같은 값이 후보의 디더 변형 여부(GT)와 컬링의 전환 진행량(RT)을 가른다. 어긋나면 디더 변형이 없는 배치가 상보 값을 받는다.
          */
         Duration _lodCrossfade{};
-        /// @brief 마지막 populateFromScene 이 내용을 바꿨는지 나타냅니다. RT 는 0이면 인스턴스 재업로드를 생략합니다.
-        uint8 _bCPUDirty{ SW_TRUE };
         /**
          * @brief 빌더가 내보낸 차례(`GPUSceneBuilder::exportCPUSnapshot` 마다 1 씩, 처음이 1)입니다. 0 이면 빌더가 내보내지 않은 빈 스냅샷입니다.
          * @details 내용 바뀜(`_bCPUDirty`) · 바뀐 칸(`_bAllInstancesDirty` · `_listDirtyInstanceRange`)은 지난 스냅샷 기준의 차분이다. 받는 쪽은 번호가 이어지지 않으면
          *          (그리지 않고 끝난 패킷의 스냅샷을 받지 못했다) 차분을 믿지 않고 전체로 맞춘다(`GPUScene::applyCPUSnapshot` — 글리프 아틀라스 묶음 번호와 같은 길).
          */
         uint64 _exportSerial{ 0 };
-        /**
-         * @brief 불투명 배치의 강조 방식 비트(`GPUMeshBatch::_highlightStyleMask`)를 모두 합친 값입니다. 빌더가 배치 비트를 다시 셀 때 함께 구한다.
-         * @details 그 방식의 배치가 없으면 패스가 렌더 패스를 열지 않는다(`executeHighlightPass`(GeometryPassExecutor.cpp)). 있으면 그 비트의 배치만 그린다. 불투명 배치를 모두 그리고
-         *          정점 셰이더가 버리게 두면 강조가 하나만 있어도 씬의 모든 정점(스키닝 포함)을 패스마다 다시 돈다(기사 200 명 부하에서 2.6 ms).
-         */
-        uint8 _highlightStyleMask{ 0 };
-        /**
-         * @brief 1이면 이 스냅샷의 메시(동적 메시 밖)는 게임 스레드가 넘기기 전에 만들었다(`GPUUploadQueue::shouldCreateMeshes`) — 렌더 스레드는 다시 만들지 않는다.
-         * @details 메시 하나를 만드는 쪽은 하나다(언리얼 `BeginInitResource` 가 한 번만 들어가는 것과 같은 자리). 0이면(GL · 큐를 끈 구성 · 큐 없는 화면 밖 캡처) 렌더 스레드가 만든다.
-         *          예전에는 두 쪽이 모두 `Mesh::initRHI` 를 불렀고, 게임 스레드 생성이 실패한 메시는 두 스레드가 함께 다시 시도할 수 있었다.
-         */
-        uint8 _bMeshesCreatedBeforeHandoff{ SW_FALSE };
-        /**
-         * @brief 1이면 인스턴스 배열 전체가 바뀌었고, 0이면 `_listDirtyInstanceRange` 의 칸만 바뀌었습니다.
-         * @details 전체 재구축은 1이고, 물체만 움직인 프레임은 0이다. 버퍼를 새로 만든 프레임도 받는 쪽이
-         *          전체로 취급해야 한다. 새 버퍼에는 아직 아무것도 없기 때문이다.
-         */
-        uint8 _bAllInstancesDirty{ SW_TRUE };
         /**
          * @brief 바뀐 칸 구간들입니다(`_bAllInstancesDirty` 가 0일 때만 의미가 있습니다). 칸 순 배열의 번호라 배치를 다시 나눠도 드나든 칸만 든다.
          * @details 하나만 움직여도 인스턴스 버퍼 전체를 다시 올리면 8000개 중 10개만 움직여도 800개를 움직일 때와
@@ -597,6 +577,26 @@ namespace sw
 
         /** @brief 배치에 실린 동적 메시의 이 프레임 정점입니다(`exportCPUSnapshot` 이 내보낼 때마다 채운다 — 전체 상태). */
         vector<GPUDynamicMesh> _listDynamicMesh;
+        /// @brief 마지막 populateFromScene 이 내용을 바꿨는지 나타냅니다. RT 는 0이면 인스턴스 재업로드를 생략합니다.
+        uint8 _bCPUDirty{ SW_TRUE };
+        /**
+         * @brief 불투명 배치의 강조 방식 비트(`GPUMeshBatch::_highlightStyleMask`)를 모두 합친 값입니다. 빌더가 배치 비트를 다시 셀 때 함께 구한다.
+         * @details 그 방식의 배치가 없으면 패스가 렌더 패스를 열지 않는다(`executeHighlightPass`(GeometryPassExecutor.cpp)). 있으면 그 비트의 배치만 그린다. 불투명 배치를 모두 그리고
+         *          정점 셰이더가 버리게 두면 강조가 하나만 있어도 씬의 모든 정점(스키닝 포함)을 패스마다 다시 돈다(기사 200 명 부하에서 2.6 ms).
+         */
+        uint8 _highlightStyleMask{ 0 };
+        /**
+         * @brief 1이면 이 스냅샷의 메시(동적 메시 밖)는 게임 스레드가 넘기기 전에 만들었다(`GPUUploadQueue::shouldCreateMeshes`) — 렌더 스레드는 다시 만들지 않는다.
+         * @details 메시 하나를 만드는 쪽은 하나다(언리얼 `BeginInitResource` 가 한 번만 들어가는 것과 같은 자리). 0이면(GL · 큐를 끈 구성 · 큐 없는 화면 밖 캡처) 렌더 스레드가 만든다.
+         *          예전에는 두 쪽이 모두 `Mesh::initRHI` 를 불렀고, 게임 스레드 생성이 실패한 메시는 두 스레드가 함께 다시 시도할 수 있었다.
+         */
+        uint8 _bMeshesCreatedBeforeHandoff{ SW_FALSE };
+        /**
+         * @brief 1이면 인스턴스 배열 전체가 바뀌었고, 0이면 `_listDirtyInstanceRange` 의 칸만 바뀌었습니다.
+         * @details 전체 재구축은 1이고, 물체만 움직인 프레임은 0이다. 버퍼를 새로 만든 프레임도 받는 쪽이
+         *          전체로 취급해야 한다. 새 버퍼에는 아직 아무것도 없기 때문이다.
+         */
+        uint8 _bAllInstancesDirty{ SW_TRUE };
 
         /** @brief @p pMesh 의 이 프레임 벌입니다. 동적 메시가 아니면 nullptr 입니다. */
         const GPUDynamicMesh* findDynamicMesh( const Mesh* pMesh ) const { return VectorUtil::findBy<&GPUDynamicMesh::_pMesh>( _listDynamicMesh, pMesh ); }
@@ -749,6 +749,7 @@ namespace sw
         }
 
     private:
+        uint32 _opaqueBatchCount{ 0 }; ///< 앞쪽 불투명 배치 수. 불투명 · 투명의 경계는 이 값 하나다(인스턴스 · 원소의 경계는 여기서 끌어낸다).
         /**
          * @brief 배치 목록 한 벌입니다(공유 값). 불투명 배치 `[0, _opaqueBatchCount)` 다음에 투명 배치가 오며, 간접 슬롯과 일치합니다.
          * @details 불투명 · 투명 목록을 따로 두지 않고 구간 뷰만 내준다. 고치는 길은 위 함수뿐이라(모두 `detachBatches` 를 거친다) 경계가 깨지지 않고,
@@ -757,6 +758,5 @@ namespace sw
         shared_ptr<vector<GPUMeshBatch>> _pListBatch;
         /** @brief 셰이더 타입별 머티리얼 원소 목록입니다(공유 값, `getMaterialGroups` · `getMutableMaterialGroups`). */
         shared_ptr<vector<GPUMaterialGroup>> _pListMaterialGroup;
-        uint32                               _opaqueBatchCount{ 0 }; ///< 앞쪽 불투명 배치 수. 불투명 · 투명의 경계는 이 값 하나다(인스턴스 · 원소의 경계는 여기서 끌어낸다).
     };
 } // namespace sw

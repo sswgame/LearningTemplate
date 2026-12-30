@@ -132,6 +132,7 @@ namespace sw
         , _schema{}
         , _context{}
         , _stats{}
+        , _sequence{ 0 }
         , _frames{}
         , _consentSettingListener{ kConsentSettingID, &StringUtil::tryParseBool, false, SW_DELEGATE_METHOD( ConsentSettingListener<bool>::Listener, &TelemetrySubsystem::setConsent, this ) }
         , _listPendingLine{}
@@ -141,7 +142,6 @@ namespace sw
         , _sessionSeconds{ 0.0 }
         , _lastSubmittedJob{ 0 }
         , _flushTimer{}
-        , _sequence{ 0 }
         , _bInitialized{ SW_FALSE }
         , _bConsent{ SW_FALSE }
         , _bSessionSampled{ SW_TRUE }

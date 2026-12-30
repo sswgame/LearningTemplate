@@ -405,6 +405,8 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the terrain" )
         PrimitiveRenderFlags _renderFlags;
 
+        PROPERTY( NoSave )
+        uint32 _heightfieldGeneration; ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)
         PROPERTY( CustomSave )
         TerrainHeightfield _heightfield; ///< 원본에 덮개를 덮은 높이(그려진 땅 · 충돌 · 질의)
         PROPERTY( NoSave )
@@ -430,8 +432,6 @@ namespace sw
         PROPERTY( NoSave )
         string             _arrCPUSplatPath[SurfaceLayerWeights::kPlaneCount]; ///< 가중치로 만든 자기 스플랫 텍스처 둘(평면 0 은 레이어 0..3, 1 은 4..7)
         PrimitiveRegistry* _pPrimitiveRegistry;                                ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
-        PROPERTY( NoSave )
-        uint32 _heightfieldGeneration; ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)
         PROPERTY( CustomSave )
         uint32 _splatRevision; ///< `writeLayerWeights` 마다 오른다(`getSplatRevision`)
         PROPERTY( NoSave )

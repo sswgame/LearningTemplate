@@ -13,11 +13,11 @@ namespace sw
 {
     WheeledVehicleComponent::WheeledVehicleComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Joint }
+        , _driveModifier{}
         , _inputSlot{ this, engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>() }
         , _state{}
         , _vehicle{}
         , _vehicleChassis{}
-        , _driveModifier{}
     {
     }
 

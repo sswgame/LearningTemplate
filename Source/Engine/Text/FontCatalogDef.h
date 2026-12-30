@@ -42,17 +42,17 @@ namespace sw
                 {".otf", AssetSuffixRole::Plain},
                 {".ttc", AssetSuffixRole::Plain},
             };
-            static constexpr AssetTypeDesc kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+            static constexpr AssetTypeDesc kAssetType{ "FontFile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
         };
 
         PROPERTY( Tooltip = "Weight this face draws" )
         FontWeight _weight{ FontWeight::Regular };
         PROPERTY( Tooltip = "Slant this face draws" )
         FontSlant _slant{ FontSlant::Upright };
-        PROPERTY( Tooltip = "Font file (.ttf, .otf, .ttc)" )
-        AssetRef<FileAsset> _path;
         PROPERTY( Min = 0, Tooltip = "Face index inside a collection file (.ttc); 0 otherwise" )
         uint32 _faceIndex{ 0 };
+        PROPERTY( Tooltip = "Font file (.ttf, .otf, .ttc)" )
+        AssetRef<FileAsset> _path;
     };
 
     /** @brief 저장소 폰트 패밀리 하나입니다. 이름과 면들을 가집니다(언리얼 `FCompositeFont` 의 서체 하나, 유니티 Font Asset 하나에 해당). */

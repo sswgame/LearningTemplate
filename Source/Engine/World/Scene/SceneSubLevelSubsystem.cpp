@@ -407,8 +407,7 @@ namespace sw
             return;
         SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
         // shortcut: 셀의 따라잡기 배속은 떠 둔 적이 있는 세계만 안다(처음 연 세계는 1). 링크가 연 배속 세계의 셀에 따라잡는 컴포넌트가 생기면 세계 시계의 배속을 넘긴다
-        SceneStreamingSubsystem::SubLevelDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._listCell, subLevel._placement._position,
-                                                    subLevel._anchorFileID, subLevel._anchorObjectID, subLevel._timeScale };
+        SceneStreamingSubsystem::SubLevelDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._listCell, subLevel._placement._position, subLevel._timeScale, subLevel._anchorFileID, subLevel._anchorObjectID };
         if ( streaming.addSubLevel( *_pScene, std::move( desc ) ) == false )
             return; // 까닭은 격자가 남겼다
         streaming.findSubLevelGrid( subLevel._name )->applySaveState( std::move( subLevel._cellState ) );

@@ -85,10 +85,10 @@ namespace sw
         , _windTime{ 0.0f }
         , _bHasWind{ SW_FALSE }
         , _bFieldRestored{ SW_FALSE }
+        , _bPublishedDirty{ false }
         , _lock{}
         , _mapPublished{}
         , _listPendingImpulse{}
-        , _bPublishedDirty{ false }
     {
     }
 

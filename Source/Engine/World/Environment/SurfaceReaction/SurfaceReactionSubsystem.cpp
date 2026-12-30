@@ -362,7 +362,7 @@ namespace sw
                 const SurfaceReactionDef& reaction = *request._pReaction;
                 if ( request._action == SurfaceReactionAction::Play )
                 {
-                    play( reaction, PlayDesc{ request._point, request._normal, _pTable->_stepEffectPoolSize } );
+                    play( reaction, PlayDesc{ request._point, request._normal, nullptr, _pTable->_stepEffectPoolSize } );
                     break;
                 }
                 _lastReactionSound = reaction._sound;

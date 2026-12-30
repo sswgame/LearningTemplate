@@ -84,9 +84,9 @@ namespace sw
         unique_ptr<IUIAccessibilityBridge>  _bridge;                   ///< 플랫폼 접근성 브리지입니다(호스트가 끼우며 없으면 nullptr).
         Subscription                        _beforeLayoutSubscription; ///< UI 갱신의 레이아웃 앞 칸(`UISubsystem::onUpdateBeforeLayout`) 구독
         UIScreenHandle                      _focusScreen;              ///< 브리지에 마지막으로 알린 포커스 위젯의 화면입니다.
+        uint8                               _bSnapshotValid : 1;       ///< 지난 UI 갱신 뒤에 뽑은 스냅숏이다.
         WidgetID                            _focusWidget;              ///< 브리지에 마지막으로 알린 포커스 위젯입니다(없으면 `kInvalidWidgetID`).
         unique_ptr<UIAccessibilitySnapshot> _snapshot;                 ///< `getOrCreateSnapshot` 의 캐시입니다.
-        uint8                               _bSnapshotValid : 1;       ///< 지난 UI 갱신 뒤에 뽑은 스냅숏이다.
 
         SW_SUBSYSTEM_SLOT( UIAccessibilitySubsystem, Required, GameVisible );
     };

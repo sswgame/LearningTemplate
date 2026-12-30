@@ -30,9 +30,9 @@ namespace sw
         , _listChange{}
         , _pJobLayer{ nullptr }
         , _jobLayerCount{ 0 }
+        , _frontIndex{ 0 }
         , _nextSequence{ 0 }
         , _appliedChangeCount{}
-        , _frontIndex{ 0 }
         , _job{ "SceneSpatialGridSubsystem" }
     {
     }

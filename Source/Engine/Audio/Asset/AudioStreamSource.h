@@ -94,9 +94,9 @@ namespace sw
 
         shared_ptr<const vector<uint8>> _pBytes{};
         AudioStreamInfo                 _info{};
-        AudioDownmix                    _downmix{};       ///< 3 채널 이상일 때의 행렬이다.
-        size_t                          _dataOffset{ 0 }; ///< WAV 의 data 청크 시작
+        AudioDownmix                    _downmix{}; ///< 3 채널 이상일 때의 행렬이다.
         Format                          _format{ Format::Vorbis };
+        size_t                          _dataOffset{ 0 }; ///< WAV 의 data 청크 시작
     };
 
     /**

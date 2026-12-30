@@ -46,8 +46,8 @@ namespace sw
         float3                _point{};            ///< 맞은 점(물이면 바닥의 점)
         float3                _normal{};           ///< 맞은 면의 법선
         float3                _surfaceVelocity{};  ///< 맞은 바디의 선속도(정적이면 0) — 지지체가 실어 나르는 속도
-        uint64                _objectID{ 0 };      ///< 맞은 오브젝트(없으면 0)
         float32               _waterDepth{ 0.0f }; ///< 바닥 점에서 수면까지의 깊이(물이 아니면 0)
+        uint64                _objectID{ 0 };      ///< 맞은 오브젝트(없으면 0)
         float32               _wetness{ 0.0f };    ///< 그 자리 땅의 젖음(0..1, 물속이면 1)
         uint8                 _terrainLayer{ kNoTerrainLayer };
         SurfaceSource         _source{ SurfaceSource::Collider };

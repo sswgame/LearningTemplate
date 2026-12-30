@@ -73,11 +73,18 @@ namespace sw
     private:
         PROPERTY( Category = "Obstacle", Tooltip = "Footprint shape" )
         NavObstacleShape _shape{ NavObstacleShape::Box };
+        PROPERTY( NoSave )
+        uint8 _bCarved : 1; ///< 내비메시가 이 장애물을 품고 있다
+        PROPERTY( NoSave )
+        uint8                  _bShapeDirty : 1; ///< 모양을 바꿨다 — 다음 갱신에 다시 뚫는다
+        [[maybe_unused]] uint8 _reserved    : 6;
         PROPERTY( Category = "Obstacle", DisplayName = "Half Extents", Tooltip = "Box half size; cylinder uses x as radius and y as half height", Units = m,
                   Meta = "Shape=Box|Cylinder, ShapeSelector=_shape, ShapeCenter=_center, ShapeAxes=Yaw, ShapeScale=Physics" )
         float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
         PROPERTY( Category = "Obstacle", Tooltip = "Offset from the object origin", Units = m )
         float3 _center{ 0.0f, 0.5f, 0.0f };
+        PROPERTY( NoSave )
+        float32 _carvedYaw;
 
         PROPERTY( NoSave )
         NavConvexVolume       _volume;     ///< 마지막으로 만든 지금 자세의 뚫는 부피(절대 자리 — 내비메시에 넣는 값, 버퍼를 다시 쓴다)
@@ -87,13 +94,6 @@ namespace sw
         PROPERTY( NoSave )
         float3 _carvedPosition;
         PROPERTY( NoSave )
-        float32 _carvedYaw;
-        PROPERTY( NoSave )
         uint32 _seenTransformVersion; ///< `_volume` 을 만든 때의 월드 변경 번호(`SceneComponent::getWorldTransformVersion`)
-        PROPERTY( NoSave )
-        uint8 _bCarved : 1; ///< 내비메시가 이 장애물을 품고 있다
-        PROPERTY( NoSave )
-        uint8                  _bShapeDirty : 1; ///< 모양을 바꿨다 — 다음 갱신에 다시 뚫는다
-        [[maybe_unused]] uint8 _reserved    : 6;
     };
 } // namespace sw

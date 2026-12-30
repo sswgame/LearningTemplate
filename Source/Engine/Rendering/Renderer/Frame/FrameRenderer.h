@@ -576,9 +576,8 @@ namespace sw
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         PROPERTY( NoSave )
-        atomic<FrameRendererStatus>         _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::DisplayOutput::apply`)이 읽는다
-        RHIFormat                           _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `updateOutputPSOs` 가 빠진 변형을 더한다
-        FramePSOManager::PassPSOEnvironment _passResourcesEnvironment{};                          ///< 패스 자원(메시지 링 · NaN 카운터)을 맞춘 진단 정책 — 바뀌면 `updatePassEnvironment` 가 다시 맞춘다
+        atomic<FrameRendererStatus>         _status;                     ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::DisplayOutput::apply`)이 읽는다
+        FramePSOManager::PassPSOEnvironment _passResourcesEnvironment{}; ///< 패스 자원(메시지 링 · NaN 카운터)을 맞춘 진단 정책 — 바뀌면 `updatePassEnvironment` 가 다시 맞춘다
         uint8                               _bCallbacksBound     : 1;
         uint8                               _bPassResourcesReady : 1;
         /**
@@ -588,6 +587,7 @@ namespace sw
         atomic<RenderViewMode> _viewMode;
         /** @brief 에디터 씬 뷰의 보기 모드입니다. UI 스레드가 쓰고, 게임 스레드가 패킷을 만들 때 읽습니다. 씬 뷰 툴바가 바꾸는 도구 상태라 자동화 단계 사이에 Lit 으로 돌아간다. */
         ToolState<RenderViewMode> _sceneViewMode;
+        RHIFormat                 _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `updateOutputPSOs` 가 빠진 변형을 더한다
         /// @brief 이 파이프라인이 그릴 수 있는 보기 모드의 비트(`1 << RenderViewMode`, `RenderPipelineAsset::supportsViewMode`)입니다. 렌더 스레드가 파이프라인을 고칠 때 쓰고 에디터가 읽는다.
         atomic<uint32>   _supportedViewModeMask;
         FrameWatchValues _watchValues; ///< 감시 값이 읽는 진단 값. 렌더 스레드가 올린다

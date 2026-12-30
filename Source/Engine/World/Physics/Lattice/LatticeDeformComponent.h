@@ -111,8 +111,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved  : 3;
         PROPERTY( NoSave )
         float32 _squashTime{ 0.0f };
-        PROPERTY( NoSave, ReadOnly, Tooltip = "Largest control point offset seen so far" )
-        float32 _peakOffset{ 0.0f };
         PROPERTY( NoSave )
         vector<float3> _listOffset;
         PROPERTY( NoSave )
@@ -123,6 +121,8 @@ namespace sw
         shared_ptr<Mesh> _sourceMesh;
         PROPERTY( NoSave )
         shared_ptr<Mesh> _deformMesh;
+        PROPERTY( NoSave, ReadOnly, Tooltip = "Largest control point offset seen so far" )
+        float32 _peakOffset{ 0.0f };
         PROPERTY( NoSave )
         float32 _sourceBoundsRadius{ 0.0f };
         PROPERTY( NoSave )

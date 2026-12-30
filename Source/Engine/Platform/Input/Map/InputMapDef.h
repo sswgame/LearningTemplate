@@ -124,16 +124,16 @@ namespace sw
         struct ActionDef
         {
             hashed_string          _name;
+            uint32                 _sourceIndex; ///< 이 액션을 정한 묶음 파일 번호(`getSourceAssetPath`)
             InputActionValueType   _valueType;
-            uint32                 _sourceIndex;   ///< 이 액션을 정한 묶음 파일 번호(`getSourceAssetPath`)
             uint8                  _bOverride : 1; ///< 앞 파일의 액션을 `<override>` 로 덮은 것이다
             [[maybe_unused]] uint8 _reserved  : 7;
             vector<BindingDef>     _listBinding;
 
             ActionDef()
                 : _name{}
-                , _valueType{ InputActionValueType::Boolean }
                 , _sourceIndex{ 0 }
+                , _valueType{ InputActionValueType::Boolean }
                 , _bOverride{ SW_FALSE }
                 , _reserved{ 0 }
                 , _listBinding{}

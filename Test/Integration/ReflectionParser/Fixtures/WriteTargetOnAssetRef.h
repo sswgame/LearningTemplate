@@ -12,7 +12,7 @@ namespace sw::fixture
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".writetarget.xml", AssetSuffixRole::Plain }
         };
-        static constexpr AssetTypeDesc kAssetType{ "WriteTargetAsset", kArrAssetSuffix, 1, {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "WriteTargetAsset", kArrAssetSuffix, 1, 0, {}, {} };
     };
 
     /** @brief `AssetRef<T>` 는 있는 에셋을 가리키므로 쓰는 자리가 될 수 없다. `WriteTarget` 은 `DataPath` 칸에만 붙는다. */

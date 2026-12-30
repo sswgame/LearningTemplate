@@ -704,8 +704,8 @@ namespace sw
         , _bounds{}
         , _searchExtent{}
         , _crowdDeltaTime{ 0.0f }
-        , _routeReplanCount{ 0 }
         , _bFromCooked{ SW_FALSE }
+        , _routeReplanCount{ 0 }
     {
         const float32 reach = MathUtil::max( 1.0f, agentType._radius * NavMeshStateInternal::kSearchReachRadiusScale );
         _searchExtent       = float3{ reach, MathUtil::max( 1.0f, agentType._height ), reach };

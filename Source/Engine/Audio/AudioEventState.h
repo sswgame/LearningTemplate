@@ -153,8 +153,8 @@ namespace sw
         struct EmitterRecord
         {
             AudioEmitterState        _state{};
-            vector<EmitterParameter> _listParameter{};
             bool                     _bRemoved{ false }; ///< 지워 달라고 요청했다. 이 에미터의 보이스가 끝나면 지운다.
+            vector<EmitterParameter> _listParameter{};
         };
 
         /** @brief 게임 파라미터 하나의 실행 상태입니다. */

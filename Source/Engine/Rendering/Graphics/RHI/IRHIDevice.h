@@ -1673,8 +1673,7 @@ namespace sw
         uint32 _openUploadPhaseCount{ 0 };
 #endif
         /// @brief 지금이 병렬 패스 기록 구간인지 나타냅니다(setParallelRecording 참고). 렌더 스레드가 쓰고 등록 · 해제를 감시하는 다른 스레드가 읽으므로 atomic 입니다.
-        atomic<bool>           _bParallelRecording;
-        mutable atomic<uint32> _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)
+        atomic<bool> _bParallelRecording;
         /// @brief 마지막 `initialize` 의 결과입니다(getInitResult 참고).
         RHIInitResult _initResult;
         /// @brief GPU 자원 추적기입니다(getMemoryTracker 참고). 해제 큐가 놓으며 줄이므로 큐보다 먼저 선언한다.
@@ -1689,6 +1688,7 @@ namespace sw
         unique_ptr<ConstantBufferPagePool> _pConstantBufferPagePool;
         /// @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(getComputeBindingLog 참고).
         unique_ptr<RHIComputeBindingLog> _pComputeBindingLog;
+        mutable atomic<uint32>           _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)
         /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
         RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).
@@ -1698,12 +1698,12 @@ namespace sw
         /// @brief 드로우 기록 진단입니다(`getDrawDiagnostics`). 장치와 함께 생기고 사라진다 — 백엔드를 바꾸면 횟수가 다시 시작한다.
         RHIDrawDiagnostics _drawDiagnostics;
         uint64             _frameNumber{ 0 }; ///< 연 프레임 수(`getFrameNumber`)
-        /// @brief `beginFrame` 과 `endFrame` 사이인가. `waitIdle` 이 재사용 키를 풀지 정한다(열린 프레임의 기록은 아직 내지 않았다). 렌더 스레드를 세운 다른 스레드도 읽는다.
-        atomic<bool> _bFrameOpen{ false };
         /// @brief 칸마다 적은 타임스탬프 슬롯입니다. 칸은 `_frameFenceRing` 의 칸이고, 네이티브 쿼리와 결과 읽기는 백엔드가 한다.
         RHITimestampRing _timestampRing;
         /// @brief 백엔드가 마지막으로 모은 프레임입니다(`readTimestamps` 가 준다).
         RHITimestampFrame _timestampFrame;
+        /// @brief `beginFrame` 과 `endFrame` 사이인가. `waitIdle` 이 재사용 키를 풀지 정한다(열린 프레임의 기록은 아직 내지 않았다). 렌더 스레드를 세운 다른 스레드도 읽는다.
+        atomic<bool> _bFrameOpen{ false };
         /// @brief 엔진이 켜기 전에는 쿼리 자원을 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부르고 기록 워커가 읽어서 atomic 이다.
         PROPERTY( NoSave )
         atomic<uint8> _bTimestampEnabled{ SW_FALSE };
@@ -1806,6 +1806,7 @@ namespace sw
 
     private:
         mutex                              _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
+        RHIBackend                         _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
         vector<FillBlock> _listFillScratch SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
 
         unique_ptr<DeferredHandleQueue>      _pDeferredHandleQueue;
@@ -1818,6 +1819,5 @@ namespace sw
         UploadBudget _uploadBudget;
         DevCounter   _gpuIdleWaitCount;     ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적)
         DevCounter   _copyQueueSubmitCount; ///< 업로드를 복사 큐에 낸 횟수(누적)
-        RHIBackend   _shaderTargetFormat{}; ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw

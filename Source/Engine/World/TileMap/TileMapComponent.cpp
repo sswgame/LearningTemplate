@@ -53,9 +53,13 @@ namespace sw
     TileMapComponent::TileMapComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _bGenerateColliders{ SW_TRUE }
+        , _bLoaded{ SW_FALSE }
+        , _bChunkBuildQueued{ SW_FALSE }
+        , _bCollisionDirty{ SW_FALSE }
         , _map{}
         , _pTileSet{}
         , _chunkGrid{}
+        , _lastOwnerVersion{ constant::InvalidIndex::kUint32 }
         , _listPaintedFlag{}
         , _listBrushIndex{}
         , _listAnimatedFlag{}
@@ -67,12 +71,8 @@ namespace sw
         , _colliderScale{ 1.0f, 1.0f }
         , _listChunkBatch{}
         , _lastOwnerWorld{ float4x4::Identity }
-        , _lastOwnerVersion{ constant::InvalidIndex::kUint32 }
         , _tileSetReload{}
         , _animationElapsed{}
-        , _bLoaded{ SW_FALSE }
-        , _bChunkBuildQueued{ SW_FALSE }
-        , _bCollisionDirty{ SW_FALSE }
     {
     }
 

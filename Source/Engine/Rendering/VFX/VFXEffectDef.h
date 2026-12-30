@@ -395,10 +395,10 @@ namespace sw
 
         PROPERTY( InheritKey, Meta = "NotLocalizable", Tooltip = "Emitter name, unique inside the effect; a _base variant matches emitters by it" )
         string _name{};
-        PROPERTY( Tooltip = "Shape each particle draws as" )
-        VFXRenderMode _renderMode{ VFXRenderMode::Billboard };
         PROPERTY( Tooltip = "Particle texture (required for Billboard and Ribbon, must be empty for Mesh)" )
         AssetRef<Texture2D> _texturePath;
+        PROPERTY( Tooltip = "Shape each particle draws as" )
+        VFXRenderMode _renderMode{ VFXRenderMode::Billboard };
         PROPERTY( Tooltip = "How particle colour blends with the scene (Billboard and Ribbon; Mesh uses its material)" )
         VFXBlendMode _blendMode{ VFXBlendMode::Alpha };
         PROPERTY( Tooltip = "Order particles are drawn in (alpha-blended Billboard only; a GPU emitter sorts at most kMaxGPUSortedParticles)" )
@@ -414,8 +414,6 @@ namespace sw
         uint32 _maxParticles{ 0 };
         PROPERTY( Min = 0.0, Tooltip = "Emission length in seconds (required)", Units = s )
         Duration _duration{};
-        PROPERTY( Min = 0.0, Tooltip = "Particles per second while emitting" )
-        float32 _spawnRate{ 0.0f };
         PROPERTY( Tooltip = "Particle bursts at fixed emitter times" )
         vector<VFXBurstDef> _listBurst{};
 
@@ -444,6 +442,8 @@ namespace sw
         FloatCurve _sizeOverLife{};
         PROPERTY( Tooltip = "Particle colour over life ratio (required)" )
         VFXColorCurveDef _colorOverLife{};
+        PROPERTY( Min = 0.0, Tooltip = "Particles per second while emitting" )
+        float32 _spawnRate{ 0.0f };
 
         PROPERTY( Tooltip = "Collision with the 3D physics scene" )
         VFXCollisionDef _collision{};
@@ -516,7 +516,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `VFXEffectDef.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
-        static constexpr AssetTypeDesc kAssetType{ "VFXEffectDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "VFXEffectDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         PROPERTY( Tooltip = "Emitters; each one is a separate transparent sort candidate" )
         vector<VFXEmitterDef> _listEmitter{};

@@ -42,6 +42,7 @@ namespace sw
 
     SequencePlayerComponent::SequencePlayerComponent( GameObject& owner )
         : Component{ owner }
+        , _pendingStep{}
         , _bAutoPlay{ SW_TRUE }
         , _bHideHUD{ SW_FALSE }
         , _bSkippable{ SW_FALSE }
@@ -52,7 +53,6 @@ namespace sw
         , _bPlaybackActive{ SW_FALSE }
         , _cutscene{}
         , _player{}
-        , _pendingStep{}
         , _playback{}
         , _history{}
         , _restore{}

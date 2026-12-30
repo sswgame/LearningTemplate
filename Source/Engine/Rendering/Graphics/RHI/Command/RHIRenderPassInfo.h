@@ -21,9 +21,9 @@ namespace sw
     {
         float4               _clearColor{};
         float32              _clearDepth{ 1.0f };
-        uint8                _clearStencil{ 0 };
         RHIRenderPassLoadOp  _loadOp{ RHIRenderPassLoadOp::Clear };
         RHIRenderPassStoreOp _storeOp{ RHIRenderPassStoreOp::Store };
+        uint8                _clearStencil{ 0 };
         uint8                _sampleCount{ 1 }; ///< 텍셀 하나의 샘플 수(`RHITextureDesc::_sampleCount`)
 
         /**

@@ -65,8 +65,8 @@ namespace sw
         , _listDirtyObjectID{}
         , _listProcessingObjectID{}
         , _dirtyLock{}
-        , _bAllDirty{ SW_TRUE }
         , _prerequisiteCount{ 0 }
+        , _bAllDirty{ SW_TRUE }
         , _bBatchListDirty{ SW_FALSE }
         , _bMainEntryDirty{ SW_FALSE }
         , _pStageGraph{ make_unique<TickStageGraph>() }

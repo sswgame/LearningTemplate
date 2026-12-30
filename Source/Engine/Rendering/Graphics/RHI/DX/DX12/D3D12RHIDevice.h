@@ -424,7 +424,6 @@ namespace sw
             D3D12_CPU_DESCRIPTOR_HANDLE _dsvHandle{};
             uint32                      _rtvIndex{ 0 };
             uint32                      _dsvIndex{ 0 };
-            DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN; ///< 뷰 포맷(깊이면 DSV 포맷). 서술의 포맷과 다르다
             /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _info._arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
             /// 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다).
             /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`OffscreenViewHeap`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
@@ -432,7 +431,8 @@ namespace sw
             vector<uint32>                      _listExtraDSVIndex;
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraRTVHandle;
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraDSVHandle;
-            RHITextureInfo                      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). 크기 · 밉 수 · 면 수의 유일한 사본이며 `describeTextureNative` 가 그대로 돌려준다
+            DXGI_FORMAT                         _format = DXGI_FORMAT_UNKNOWN; ///< 뷰 포맷(깊이면 DSV 포맷). 서술의 포맷과 다르다
+            RHITextureInfo                      _info{};                       ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). 크기 · 밉 수 · 면 수의 유일한 사본이며 `describeTextureNative` 가 그대로 돌려준다
             uint8                               _bHasRTV  : 1;
             uint8                               _bHasDSV  : 1;
             [[maybe_unused]] uint8              _reserved : 6;
@@ -571,8 +571,8 @@ namespace sw
             D3D12_PLACED_SUBRESOURCE_FOOTPRINT _footprint{}; ///< 링 안 배치(`Offset` 은 링 버퍼 시작에서 센다)
             RHITextureMipSpan                  _layout{};
             UINT                               _rowCount{ 0 };
-            UINT64                             _rowSize{ 0 };
             uint8                              _bDepth{ SW_FALSE };
+            UINT64                             _rowSize{ 0 };
         };
 
         /**
@@ -1150,8 +1150,8 @@ namespace sw
         int64 _computeClockOffsetTick;
         /// @brief 시계가 다른 장치에서 마지막으로 잰 뒤 읽은 프레임 수입니다(렌더 스레드만). 시계는 GPU 가 쉬면 멈출 수 있어 다시 잰다.
         uint32 _computeClockAgeFrames;
-        /// @brief 컴퓨트 큐 타임스탬프를 직접 큐 시계로 읽을 수 있는가입니다(`isComputeQueueTimestampComparable`). 힙을 만들 때 한 번 정하고, 병렬 기록 워커가 읽어 atomic 이다.
-        atomic<uint8> _bComputeTimestampComparable;
+        /// @brief 프레임을 기록하는 스레드입니다(프레임 밖이면 빈 값). 이 스레드의 갱신은 프레임 스트림에, 다른 스레드의 갱신은 업로드 리스트에 기록한다. 업로드 스레드도 읽어 atomic 입니다.
+        atomic<thread::id> _frameThreadID{ thread::id{} };
         // 쿼리 힙은 리셋하지 않아 안 적은 칸에 지난 사이클 값이 남는다. 그래서 `_timestampRing` 의 슬롯 비트로 가린다.
         StructuredUploadSlot _arrStructuredUploadSlot[constant::render::kMaxFrameCountInFlight];
         /**
@@ -1163,8 +1163,6 @@ namespace sw
          *          Vulkan 도 열린 업로드 커맨드버퍼가 하나다(`VulkanStagedUploads`).
          */
         optional<uint32> _openUploadSlotIndex;
-        /// @brief 프레임을 기록하는 스레드입니다(프레임 밖이면 빈 값). 이 스레드의 갱신은 프레임 스트림에, 다른 스레드의 갱신은 업로드 리스트에 기록한다. 업로드 스레드도 읽어 atomic 입니다.
-        atomic<thread::id> _frameThreadID{ thread::id{} };
 
         /// @brief 버퍼 · 텍스처 레코드입니다. 칸 찾기는 락이 없고(`SlotHandleTable::find`), 추적 상태도 칸 안의 원자값이라 배리어가 락을 잡지 않는다.
         SlotHandleTable<BufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle>   _gpuBuffers;
@@ -1194,6 +1192,10 @@ namespace sw
         /// 프레임 flushDebugMessages() 가 똑같은 검증 메시지 수십 줄을 끝없이 반복 출력하는 것을 막습니다.
         /// 렌더 스레드 · 기록 워커(리스트 생성) · PSO 생성이 함께 읽고 쓰므로 atomic 입니다(비트필드면 옆 비트와 한 바이트를 고쳐 쓴다).
         atomic<uint8> _bDeviceRemovedLogged;
+        /// @brief 컴퓨트 큐 타임스탬프를 직접 큐 시계로 읽을 수 있는가입니다(`isComputeQueueTimestampComparable`). 힙을 만들 때 한 번 정하고, 병렬 기록 워커가 읽어 atomic 이다.
+        atomic<uint8> _bComputeTimestampComparable;
+        /// @brief 지금까지 새로 만든 (리스트, 얼로케이터) 쌍 수입니다. 풀이 끝없이 늘어나는지 확인하기 위한 계측입니다.
+        atomic<uint32> _commandListEntryCreated;
         /// @brief 브레드크럼 버퍼의 칸 수입니다 — [0] 시작 표지(MARKER_IN) · [1] 끝 표지(MARKER_OUT, `GPUBreadcrumbs::kEndMarkerBit`).
         static constexpr uint32 kBreadcrumbSlotCount = 2;
         /// @brief 브레드크럼 버퍼를 따로 두는 큐 수입니다 — [0] 그래픽스(DIRECT) · [1] 비동기 컴퓨트(COMPUTE).
@@ -1233,8 +1235,6 @@ namespace sw
 
         UINT _rtvDescriptorSize;
         UINT _cbvDescriptorSize;
-        /// @brief 지금까지 새로 만든 (리스트, 얼로케이터) 쌍 수입니다. 풀이 끝없이 늘어나는지 확인하기 위한 계측입니다.
-        atomic<uint32> _commandListEntryCreated;
 
         /// @brief 프레임 펜스입니다. Signal 하는 값은 기록 시리얼(`_frameFenceRing`)이다.
         /// @details Signal 과 시리얼 올리기는 `_uploadSlotMutex` 안에서 한 덩어리로 한다. 구조 버퍼 갱신이 같은 락 안에서 시리얼을 읽고 복사를 실행하므로

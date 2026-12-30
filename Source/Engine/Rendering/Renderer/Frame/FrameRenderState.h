@@ -132,6 +132,7 @@ namespace sw
         RenderFrameSettings _settings{};
         /// @brief 가림 판정 설정(엔진 설정 `_render._occlusionCulling`)입니다. 게임 스레드가 엔진 설정에서 꺼내 렌더러 초기화에 넘긴다 — 화면 밖 렌더러는 주 렌더러의 사본이다.
         OcclusionCullingSettings _occlusionConfig{};
+        uint32                   _transientAliasGeneration{ 0 };
         GPUScene                 _gpuScene{};
         /** @brief 파이프라인 XML 의 `_listPass` 로 만든 뷰 그래프입니다. 뷰마다 다시 돈다. 렌더러가 다시 만들고(`selectPipeline`) 패스 실행이 콜백을 묶고 돌립니다. */
         RenderGraph _graph{};
@@ -145,7 +146,6 @@ namespace sw
          *          파이프라인을 다시 읽으면 비우고 세대를 올린다 — 새 파이프라인의 첫 프레임은 앨리어싱 없이 만든다.
          */
         RenderGraphAliasPlan _transientAliasPlan{};
-        uint32               _transientAliasGeneration{ 0 };
         /// @brief 뷰 목록에서 주 시점의 자리이자 첫 추가 뷰의 자리입니다.
         static constexpr size_t kMainViewIndex       = 0;
         static constexpr size_t kFirstExtraViewIndex = 1;

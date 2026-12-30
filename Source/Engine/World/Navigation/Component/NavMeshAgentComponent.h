@@ -70,8 +70,8 @@ namespace sw
             float3          _velocity{};
             float3          _desiredVelocity{};
             float32         _linkProgress{ 0.0f };
+            vector<uint8>   _crowdBytes; ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
             uint32          _linkID{ 0 };
-            vector<uint8>   _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
             uint32          _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
             vector<float3>  _listRoutePoint; ///< 먼 경로 — 중간 목표 너머의 대략 점
             float3          _routeTarget{};
@@ -245,8 +245,6 @@ namespace sw
         float32 _separationWeight{ 2.0f };
         PROPERTY( Category = "Avoidance", Tooltip = "Sampling effort of the velocity obstacle avoidance" )
         NavAvoidanceQuality _avoidanceQuality{ NavAvoidanceQuality::Medium };
-        PROPERTY( Category = "Movement", Min = 0.0, Tooltip = "How fast the body turns to face its velocity", Units = "rad/s" )
-        float32 _turnRate{ 8.0f };
         PROPERTY( Category = "Movement", DisplayName = "Drive Mode", Tooltip = "Who uses the crowd velocity: this agent moves the transform, the character controller, or nothing (steer only - a controller turns it into intent)" )
         NavAgentDriveMode _driveMode{ NavAgentDriveMode::Transform };
 
@@ -254,6 +252,8 @@ namespace sw
         Mover                     _mover;
         SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         NavMeshState*             _pNavMeshState;    ///< 든 군중의 내비메시(`_crowdAgentID` 와 함께 정해지고 비워진다)
+        PROPERTY( Category = "Movement", Min = 0.0, Tooltip = "How fast the body turns to face its velocity", Units = "rad/s" )
+        float32 _turnRate{ 8.0f };
         PROPERTY( CustomSave )
         float3 _destination;
         PROPERTY( NoSave )
@@ -277,6 +277,8 @@ namespace sw
         PROPERTY( NoSave )
         float3 _routeTarget; ///< 먼 경로 — 군중에 건 중간 목표
         PROPERTY( NoSave )
+        uint32 _writtenTransformVersion; ///< 마지막으로 오브젝트에 쓴 뒤의 월드 변경 번호 — 같으면 바깥이 옮기지 않았다(거리 판정을 건너뜀)
+        PROPERTY( NoSave )
         vector<uint8> _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`applySimulationState`)
         PROPERTY( NoSave )
         NavCrowdAgentID _crowdAgentID;
@@ -284,8 +286,6 @@ namespace sw
         NavCrowdAgentID _pendingCrowdSlot; ///< 키 복원이 준 기록 쪽 군중 슬롯. 다음 갱신이 이 슬롯에 다시 넣는다(`NavMeshState::syncAgent`)
         PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 바깥이 순간이동시켰는지 읽는 자리(`Transform`)
-        PROPERTY( NoSave )
-        uint32 _writtenTransformVersion; ///< 마지막으로 오브젝트에 쓴 뒤의 월드 변경 번호 — 같으면 바깥이 옮기지 않았다(거리 판정을 건너뜀)
         PROPERTY( NoSave )
         uint32 _routeRevision; ///< 먼 경로를 계획한 때의 내비메시 판 번호(바뀌면 타일이 오르내렸다 — 다시 계획)
         PROPERTY( NoSave )

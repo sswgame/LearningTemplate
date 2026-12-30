@@ -141,7 +141,7 @@ namespace sw
             { ".skilltrees.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkillTreeCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief 모든 트리의 능력치 이름이 읽는 쪽이 아는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;

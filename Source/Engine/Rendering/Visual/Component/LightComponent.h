@@ -189,10 +189,10 @@ namespace sw
     private:
         PROPERTY( Category = "Light", DisplayName = "Color", Tooltip = "Light color (alpha unused)" )
         SRGBColor _color;
-        PROPERTY( Category = "Light", DisplayName = "Intensity", Min = 0.0, Tooltip = "Light intensity" )
-        float32 _intensity;
         PROPERTY( Category = "Light", DisplayName = "Lens Flare", Tooltip = "Lens flare data (.lensflare.xml) drawn for this 3D light - empty draws none" )
         AssetRef<LensFlareAsset> _lensFlarePath;
+        PROPERTY( Category = "Light", DisplayName = "Intensity", Min = 0.0, Tooltip = "Light intensity" )
+        float32 _intensity;
         PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects (channels 0..3) - a receiver is lit when its lighting channels overlap (channel 0 by default)" )
         uint32 _lightingChannels{ kLightingChannelDefaultMask };
         PROPERTY( Category = "Light", DisplayName = "IES Profile", Tooltip = "IES photometric file (.ies) shaping a point or spot light - empty uses none" )

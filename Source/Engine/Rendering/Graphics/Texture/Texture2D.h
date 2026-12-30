@@ -355,15 +355,15 @@ namespace sw
         uint32              _height;
         uint32              _mipCount;
         PROPERTY( NoSave )
-        uint32                         _streamedMipCount;    ///< 아직 GPU 에 없는 위쪽 밉 수(`TextureResidency::StreamingBase` 로 올렸을 때). 0 이면 다 올라와 있다
-        int32                          _qualityMipDrop{ 0 }; ///< 마지막 업로드가 받은 텍스처 품질(버린 위쪽 밉 수) — 장치를 다시 세울 때(`initRHI`) 같은 품질로 다시 올린다
-        RHIFormat                      _format;
+        uint32                         _streamedMipCount;                                             ///< 아직 GPU 에 없는 위쪽 밉 수(`TextureResidency::StreamingBase` 로 올렸을 때). 0 이면 다 올라와 있다
+        int32                          _qualityMipDrop{ 0 };                                          ///< 마지막 업로드가 받은 텍스처 품질(버린 위쪽 밉 수) — 장치를 다시 세울 때(`initRHI`) 같은 품질로 다시 올린다
         uint8                          _bRenderTarget;                                                ///< `createRenderTarget` 으로 만들었다. 다시 만들 때 DDS 를 읽지 않는다
         atomic<RenderTargetColorSpace> _renderTargetColorSpace{ RenderTargetColorSpace::Undeclared }; ///< 렌더 타깃이 담는 색 공간(`isSampledLinear`)
-        vector<uint8>                  _cpuBytes;                                                     ///< CPU 텍스처의 원본(RGBA8 밉 0). 비었으면 DDS 또는 렌더 타깃이다
-        unique_ptr<DDSImageData>       _pPreparedImage;                                               ///< `prepareRHI` 가 워커에서 읽어 둔 DDS(다음 `initRHI` 가 올리고 놓는다)
-        atomic<uint32>                 _residencySerial{ 0 };                                         ///< 업로드가 끝날 때마다 오른다(`getResidencySerial`)
         uint8                          _bRestoreCPUTexture{ SW_FALSE };                               ///< CPU 텍스처가 올라가 있던 채 장치가 내려갔다 — `initRHI` 가 새 장치에 다시 올린다
         uint8                          _bPrepareFailed{ SW_FALSE };                                   ///< `prepareRHI` 가 읽지 못했다(까닭은 그때 로그로 남겼다) - `initRHI` 가 다시 읽지 않는다
+        vector<uint8>                  _cpuBytes;                                                     ///< CPU 텍스처의 원본(RGBA8 밉 0). 비었으면 DDS 또는 렌더 타깃이다
+        unique_ptr<DDSImageData>       _pPreparedImage;                                               ///< `prepareRHI` 가 워커에서 읽어 둔 DDS(다음 `initRHI` 가 올리고 놓는다)
+        RHIFormat                      _format;
+        atomic<uint32>                 _residencySerial{ 0 }; ///< 업로드가 끝날 때마다 오른다(`getResidencySerial`)
     };
 } // namespace sw

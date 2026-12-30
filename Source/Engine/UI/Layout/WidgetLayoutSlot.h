@@ -78,6 +78,10 @@ namespace sw
         UIAlignment _horizontalAlignment{ UIAlignment::Fill };
         PROPERTY( DisplayName = "Vertical Alignment" )
         UIAlignment _verticalAlignment{ UIAlignment::Fill };
+        PROPERTY( DisplayName = "Size Rule" )
+        UISizeRule _sizeRule{ UISizeRule::Auto };
+        PROPERTY( DisplayName = "Auto Size", Tooltip = "Use the desired size instead of the max offset" )
+        bool _bAutoSize{ false };
         PROPERTY( DisplayName = "Width Override", Tooltip = "<= 0 means none", Meta = "Units=ui" )
         float32 _widthOverride{ 0.0f };
         PROPERTY( DisplayName = "Height Override", Tooltip = "<= 0 means none", Meta = "Units=ui" )
@@ -87,8 +91,6 @@ namespace sw
         PROPERTY( DisplayName = "Max Size", Tooltip = "0 means unbounded", Meta = "Units=ui" )
         float2 _maxSize{};
         // 상자
-        PROPERTY( DisplayName = "Size Rule" )
-        UISizeRule _sizeRule{ UISizeRule::Auto };
         PROPERTY( DisplayName = "Fill Weight", Min = 0.0 )
         float32 _fillWeight{ 1.0f };
         // 캔버스(Godot 식 — 변 = 앵커 × 부모 크기 + 오프셋)
@@ -100,8 +102,6 @@ namespace sw
         float2 _offsetMin{};
         PROPERTY( DisplayName = "Offset Max", Tooltip = "Right and bottom edges from the max anchor", Meta = "Units=ui" )
         float2 _offsetMax{ 100.0f, 30.0f };
-        PROPERTY( DisplayName = "Auto Size", Tooltip = "Use the desired size instead of the max offset" )
-        bool _bAutoSize{ false };
         PROPERTY( DisplayName = "Grow Horizontal" )
         UIGrowDirection _growHorizontal{ UIGrowDirection::End };
         PROPERTY( DisplayName = "Grow Vertical" )

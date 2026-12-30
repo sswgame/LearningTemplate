@@ -120,15 +120,15 @@ namespace sw
     private:
         PROPERTY( Category = "Rewind", Min = 0, Tooltip = "Length of history kept (object clock)", Units = s )
         Duration _historyLength{ Duration::fromSeconds( 10 ) };
-        PROPERTY( Category = "Rewind", Min = 1, Tooltip = "Memory cap of the history; the oldest frames are dropped first" )
-        int32 _maxKilobytes{ 256 };
         PROPERTY( Category = "Rewind", Min = 0.001, Tooltip = "Time between recorded frames", Units = s )
         Duration _recordInterval{ Duration::fromMilliseconds( 50 ) };
-        PROPERTY( Category = "Rewind", Tooltip = "What to do when an object that does not rewind occupies the recorded pose" )
-        RewindBlockRule _blockRule{ RewindBlockRule::PushThrough };
         PROPERTY( Category = "Rewind", Min = 0, Tooltip = "Rewind time that can be spent, refilled by playing forward; 0 means unlimited", Units = s )
         Duration _rewindBudget{}; ///< 프린스 오브 페르시아의 모래 탱크
+        PROPERTY( Category = "Rewind", Min = 1, Tooltip = "Memory cap of the history; the oldest frames are dropped first" )
+        int32 _maxKilobytes{ 256 };
 
+        PROPERTY( Category = "Rewind", Tooltip = "What to do when an object that does not rewind occupies the recorded pose" )
+        RewindBlockRule _blockRule{ RewindBlockRule::PushThrough };
         // shortcut: 꺼 둔 오브젝트는 이름 · 핸들로 여전히 찾힌다. 게임 규칙이 세는 대상에 켜면 `isRetired` 를 보게 한다.
         PROPERTY( Category = "Rewind", Tooltip = "Destroying this object keeps it switched off for the history length so rewinding brings it back" )
         uint8 _bUndoDestroy : 1;
@@ -141,10 +141,10 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bUndoWaiting : 1; ///< 되돌림이 `NotYet` 이라 꺼 둔 채 기다린다 — 되감기가 멎는 프레임에 한 번 더 묻는다
 
-        PROPERTY( Interface = IDestroyHandler )
-        DestroyHandlerPort<RewindComponent> _destroyPort{ *this };
         PROPERTY( NoSave )
         mutable atomic<bool> _bDestroyRequested{ false }; ///< `handleDestroy`(틱 뒤 작업 · 틱 밖)가 세우고 병렬 틱의 `isDestroyed` 가 읽어 원자값이다
+        PROPERTY( Interface = IDestroyHandler )
+        DestroyHandlerPort<RewindComponent> _destroyPort{ *this };
         PROPERTY( NoSave )
         Duration _retiredTime{}; ///< 꺼 둔 뒤 앞으로 흐른 시간
         PROPERTY( NoSave )

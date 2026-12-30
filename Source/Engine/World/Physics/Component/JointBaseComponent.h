@@ -70,6 +70,14 @@ namespace sw
         float32 _minLimit{ 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Upper limit (hinge 0..pi, above the lower limit)" )
         float32 _maxLimit{ 0.0f };
+        PROPERTY( Category = "Joint", Tooltip = "Hinge / slider / distance limits are applied" )
+        uint8 _bLimitsEnabled : 1;
+        PROPERTY( Category = "Joint", Tooltip = "The two connected bodies collide with each other" )
+        uint8 _bCollideConnectedBodies : 1;
+        PROPERTY( Category = "Joint", Tooltip = "Connect to the world instead of the parent's body" )
+        uint8 _bConnectToWorld : 1;
+        PROPERTY( NoSave )
+        uint8 _bJointRejected : 1; ///< 백엔드가 이 값을 거절했다(오류를 냈다) — 값 · 바디가 바뀔 때까지 다시 짓지 않는다
         PROPERTY( Category = "Motor", Tooltip = "Off, Velocity or Position" )
         PhysicsMotorMode _motorMode{ PhysicsMotorMode::Off };
         PROPERTY( Category = "Motor", Tooltip = "Target velocity or position" )
@@ -82,13 +90,5 @@ namespace sw
         PhysicsBodyHandle _jointBodyA; ///< 관절을 만들 때의 바디(바뀌면 다시 짓는다)
         PROPERTY( NoSave )
         PhysicsBodyHandle _jointBodyB;
-        PROPERTY( Category = "Joint", Tooltip = "Hinge / slider / distance limits are applied" )
-        uint8 _bLimitsEnabled : 1;
-        PROPERTY( Category = "Joint", Tooltip = "The two connected bodies collide with each other" )
-        uint8 _bCollideConnectedBodies : 1;
-        PROPERTY( Category = "Joint", Tooltip = "Connect to the world instead of the parent's body" )
-        uint8 _bConnectToWorld : 1;
-        PROPERTY( NoSave )
-        uint8 _bJointRejected : 1; ///< 백엔드가 이 값을 거절했다(오류를 냈다) — 값 · 바디가 바뀔 때까지 다시 짓지 않는다
     };
 } // namespace sw

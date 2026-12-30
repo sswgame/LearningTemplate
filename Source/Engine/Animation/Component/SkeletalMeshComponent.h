@@ -516,11 +516,11 @@ namespace sw
         AnimationCrowdBucket* _pCrowdBucket;         ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
         const AnimationClip*  _pVertexAnimationClip; ///< VAT 로 그리는 클립이다. 바뀌면 시간 오프셋을 다시 기록한다
         PROPERTY( NoSave )
-        AnimationCrowdMode _crowdMode;
-        PROPERTY( NoSave )
         AnimationSkinAllocation _skinSlot; ///< 이 유닛의 스킨 결과 칸(`getSkinSlot`)
         PROPERTY( NoSave )
         uint32 _drawnSkinSlot; ///< 지난번 알린 그리는 칸 — 바뀌면 인스턴스를 다시 싣게 한다(`refreshDrawnSkinSlot`)
+        PROPERTY( NoSave )
+        AnimationCrowdMode _crowdMode;
         PROPERTY( Category = "Animation", DisplayName = "Follow Parent Pose", Tooltip = "Use the parent object's skeletal mesh as the leader pose" )
         uint8 _bFollowParentPose : 1;
         PROPERTY( NoSave )

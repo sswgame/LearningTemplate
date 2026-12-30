@@ -12,12 +12,12 @@ namespace sw
 {
     void RenderGraphImportedResourceTable::registerBuffer( const hashed_string& name, uint32 slot, const RHIStructuredBuffer& buffer, RenderGraphAccess initialAccess )
     {
-        registerBufferEntry( Entry{ name, slot, buffer._buffer.getPacked(), RHIViewableType::Buffer, initialAccess }, buffer );
+        registerBufferEntry( Entry{ name, buffer._buffer.getPacked(), slot, RHIViewableType::Buffer, initialAccess }, buffer );
     }
 
     void RenderGraphImportedResourceTable::registerGraphBuffer( const hashed_string& name, const RHIStructuredBuffer& buffer )
     {
-        Entry entry{ name, 0, buffer._buffer.getPacked(), RHIViewableType::Buffer };
+        Entry entry{ name, buffer._buffer.getPacked(), 0, RHIViewableType::Buffer };
         entry._bGraphOwned = true;
         registerBufferEntry( entry, buffer );
     }
@@ -41,12 +41,12 @@ namespace sw
 
     void RenderGraphImportedResourceTable::registerTexture( const hashed_string& name, uint32 slot, RHITextureHandle texture, RenderGraphAccess initialAccess )
     {
-        registerEntry( Entry{ name, slot, texture.getPacked(), RHIViewableType::Texture, initialAccess } );
+        registerEntry( Entry{ name, texture.getPacked(), slot, RHIViewableType::Texture, initialAccess } );
     }
 
     void RenderGraphImportedResourceTable::registerAttachment( const hashed_string& name, RHITextureHandle texture )
     {
-        Entry entry{ name, 0, texture.getPacked(), RHIViewableType::Texture };
+        Entry entry{ name, texture.getPacked(), 0, RHIViewableType::Texture };
         entry._bGraphOwned = true;
         registerEntry( entry );
     }

@@ -229,8 +229,8 @@ namespace sw
             vector<GPUCullSlotVisibility> _listKey;      ///< 거르는 (패스, 레이어)
             vector<Range>                 _listKeyBatch; ///< 열쇠 × 배치 수 — 열쇠 k 의 배치 b 구간은 `k × _batchCount + b`
             uint32                        _batchCount{ 0 };
-            RHIStructuredBuffer           _buffer; ///< `_listEntry` 를 올린 버퍼
             uint8                         _bDirty{ SW_TRUE };
+            RHIStructuredBuffer           _buffer; ///< `_listEntry` 를 올린 버퍼
         };
 
         GPUScene()  = default;
@@ -713,6 +713,9 @@ namespace sw
         uint8                                 _bMeshletCulling{ SW_FALSE };
         /// @brief meshlet 을 아직 못 올린 대상 배치가 있으면 1 입니다(업로드 큐가 올리는 중). 다음 `upload` 가 배치 표를 다시 짓는다.
         uint8 _bMeshletPending{ SW_FALSE };
+        /// @brief setVertexPoolEnabled 의 값입니다. 0이면 풀을 비우고 배치가 자기 정점 버퍼로 그립니다.
+        uint8  _bVertexPoolEnabled{ SW_TRUE };
+        uint32 _instanceSlotStreamCapacity{ 0 };
         /**
          * @brief 씬 메시 정점을 모은 풀입니다(RT 소유) — 정점 형식마다 하나(속성 원소 크기가 다르다). 배치는 자기 형식의 풀 버퍼와 자기 시작 오프셋으로 그립니다.
          * @details 메시 집합이 바뀔 때만 다시 만든다. 풀에 들어가지 못한 메시는 자기 정점 버퍼로 그린다(멀티 드로우로는 묶이지 않는다).
@@ -720,15 +723,12 @@ namespace sw
         GPUMeshVertexPool _arrVertexPool[kEnumCount<MeshVertexFormat>]{ GPUMeshVertexPool{ MeshVertexFormat::Packed }, GPUMeshVertexPool{ MeshVertexFormat::HighPrecision } };
         /// @brief 풀에 넣을 메시 목록의 스크래치입니다. 프레임마다 할당하지 않습니다.
         vector<Mesh*> _listScratchPoolMesh;
-        /// @brief setVertexPoolEnabled 의 값입니다. 0이면 풀을 비우고 배치가 자기 정점 버퍼로 그립니다.
-        uint8 _bVertexPoolEnabled{ SW_TRUE };
         /**
          * @brief 인스턴스 슬롯 스트림입니다. `0,1,2,…` 를 담은 정점 버퍼(슬롯 1, 인스턴스 스텝)이며 RT 가 소유합니다.
          * @details 간접 인자의 startInstance 가 배치 시작이므로 입력 어셈블러가 인스턴스마다 `startInstance + i` 를 준다. 그것이
          *          곧 가시 목록 슬롯이다. 인스턴스 수만큼 커지면 다시 만든다(내용은 항등이라 그대로 늘리기만 한다).
          */
         RHIGeometryBuffer _instanceSlotStream;
-        uint32            _instanceSlotStreamCapacity{ 0 };
         /**
          * @brief 배치 테이블과 간접 인자를 다시 올려야 하는지 나타냅니다. 스냅샷은 그대로인데 풀 오프셋(정점, 모프)이 바뀌었을 때 켜집니다.
          * @details 스냅샷 dirty 와는 별개다. 모프 풀은 메시가 모프를 켜고 끌 때, 정점 풀은 메시 집합이 바뀔 때 다시 만들어지는데
@@ -746,10 +746,10 @@ namespace sw
         GPUInstanceMotionHistory _motionHistory;
         /// @brief 지난 월드 행렬 버퍼(t15)입니다.
         RHIStructuredBuffer _previousInstanceWorlds;
-        /// @brief 그 버퍼에 올려 둔 원소 수입니다(만들지 못했으면 0).
-        uint32 _previousInstanceWorldCount{ 0 };
         /// @brief 지난 업로드 뒤 바뀐 칸입니다(스크래치 — `GPUSceneSlotBuffer::takeChangedSlots`).
         vector<uint32> _listScratchChangedSlot;
+        /// @brief `_previousInstanceWorlds` 에 올려 둔 원소 수입니다(만들지 못했으면 0).
+        uint32 _previousInstanceWorldCount{ 0 };
         /// @brief 배치에 화면 왜곡 머티리얼이 있는지입니다(`hasDistortionBatches`).
         uint8 _bDistortionBatches{ SW_FALSE };
         /// @brief 배치에 굴절 머티리얼이 있는지입니다(`hasRefractionBatches`).

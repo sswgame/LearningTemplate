@@ -147,10 +147,10 @@ namespace sw
 
         PROPERTY( Category = "Link", DisplayName = "Destination", Tooltip = "Exit object; its Scene Link pose (or its transform) is the exit" )
         GameObjectHandle _destination{};
-        PROPERTY( Category = "Link", DisplayName = "Boundary", Tooltip = "Rectangle door (cross front to back) or closed box (cross in or out)" )
-        SceneLinkBoundary _boundary{ SceneLinkBoundary::Rectangle };
         PROPERTY( Category = "Link", DisplayName = "Half Extents", Tooltip = "Half size in link space (a rectangle uses X and Y)", Units = m )
         float3 _halfExtents{ 1.0f, 1.5f, 1.0f };
+        PROPERTY( Category = "Link", DisplayName = "Boundary", Tooltip = "Rectangle door (cross front to back) or closed box (cross in or out)" )
+        SceneLinkBoundary _boundary{ SceneLinkBoundary::Rectangle };
         PROPERTY( Category = "Link", DisplayName = "Transition", Tooltip = "Seamless keeps both sides running; Loading builds the other side after crossing and unloads this one" )
         SceneLinkTransition _transition{ SceneLinkTransition::Seamless };
 

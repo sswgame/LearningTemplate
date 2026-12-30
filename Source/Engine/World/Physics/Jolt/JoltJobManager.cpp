@@ -28,13 +28,13 @@ namespace sw
 
     JoltJobManager::JoltJobManager( uint32 maxBarrierCount )
         : JPH::JobSystemWithBarrier{ maxBarrierCount }
+        , _pTaskManager{ nullptr }
+        , _jobTaskGroup{}
+        , _maxConcurrency{ 1 }
         , _arrExecutorSlot{}
         , _executorExit{}
         , _jobs{}
         , _queuedJob{ kMaxJobCount }
-        , _pTaskManager{ nullptr }
-        , _jobTaskGroup{}
-        , _maxConcurrency{ 1 }
     {
         _jobs.Init( kMaxJobCount, kMaxJobCount );
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )

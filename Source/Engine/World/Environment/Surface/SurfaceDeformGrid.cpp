@@ -442,8 +442,8 @@ namespace sw
         TexelRect           _rect{}; ///< 걷는 사각형
         float32             _keepScale{ 0.0f };
         float32             _previousScale{ 0.0f };
-        float32             _neighborScale{ 0.0f };
         span<uint8>         _listDirtyTile{}; ///< 타일 행 하나는 작업 하나만 쓴다
+        float32             _neighborScale{ 0.0f };
         uint32              _tileCount{ 0 };
         uint32              _firstTileRow{ 0 };
         spin_lock           _lock;

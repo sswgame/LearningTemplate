@@ -301,9 +301,9 @@ namespace sw
         , _listRestoredSlot{}
         , _name{}
         , _placement{}
+        , _timeScale{ 1.0f }
         , _memberAnchorFileID{ 0 }
         , _anchorObjectID{ 0 }
-        , _timeScale{ 1.0f }
     {
     }
 
@@ -819,7 +819,7 @@ namespace sw
             const CellSlot& slot     = getSlot( key._slotIndex );
             const bool      bPending = slot.isDone() == false && isEverySlotLayerActive( slot );
             if ( bPending )
-                outListEntry.push_back( LoadQueueEntry{ slot._cell, slot._listDataLayer, key._priority, MathUtil::sqrt( key._distanceSquared ), slot._state } );
+                outListEntry.push_back( LoadQueueEntry{ slot._cell, slot._listDataLayer, MathUtil::sqrt( key._distanceSquared ), key._priority, slot._state } );
         }
     }
 

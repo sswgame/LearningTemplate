@@ -186,7 +186,7 @@ namespace sw
             { ".input.xml", AssetSuffixRole::Plain },
         };
         /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMap.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
-        static constexpr AssetTypeDesc kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
         /** @brief `loadSources` 가 읽어 둔 묶음을 다시 썼는지(적중) 새로 읽었는지(실패) 세는 계측 칸의 이름입니다(`CacheStats`). */
         static constexpr const utf8* kSourceListCacheName = "InputMapSourceList";
 

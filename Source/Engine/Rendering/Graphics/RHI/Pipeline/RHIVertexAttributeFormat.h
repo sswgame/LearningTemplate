@@ -65,9 +65,9 @@ namespace sw
     {
         const utf8*              _pSemanticName{};          ///< DX 시맨틱 이름. HLSL 의 `: POSITION` 등과 같아야 한다.
         uint32                   _location{};               ///< Vulkan location / GL 정점 속성 번호(셰이더의 `SW_VK_LOCATION`).
-        RHIVertexAttributeFormat _format{};                 ///< 메모리 형식
         uint32                   _byteOffset{};             ///< 그 슬롯 원소 안의 바이트 오프셋
         uint32                   _inputSlot{ 0 };           ///< 정점 버퍼 슬롯(`constant::render::kMeshPositionSlot` · `kInstanceSlotStreamSlot` · `kMeshAttributeSlot`)
+        RHIVertexAttributeFormat _format{};                 ///< 메모리 형식
         uint8                    _bPerInstance{ SW_FALSE }; ///< 인스턴스마다 한 원소를 읽는다 (step rate 1).
     };
 
@@ -103,20 +103,20 @@ namespace sw
          * @note 오프셋은 손으로 적지 않는다. `SW_OFFSET_OF` 를 쓰므로 구조체를 바꾸면 자동으로 따라온다.
          */
         inline constexpr RHIVertexAttribute arrPackedMeshVertexAttribute[] = {
-            { "POSITION", 0, RHIVertexAttributeFormat::Float3, 0, kMeshPositionSlot, SW_FALSE },
-            { "NORMAL", 1, RHIVertexAttributeFormat::Snorm8x4, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrNormal ), kMeshAttributeSlot, SW_FALSE },
-            { "TEXCOORD", 2, RHIVertexAttributeFormat::Float2, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrUV ), kMeshAttributeSlot, SW_FALSE },
-            { "COLOR", 3, RHIVertexAttributeFormat::Half4, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrColor ), kMeshAttributeSlot, SW_FALSE },
-            { "TANGENT", 4, RHIVertexAttributeFormat::Snorm8x4, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrTangent ), kMeshAttributeSlot, SW_FALSE },
-            { "SW_INSTANCESLOT", 5, RHIVertexAttributeFormat::Uint1, 0, kInstanceSlotStreamSlot, SW_TRUE },
+            { "POSITION", 0, 0, kMeshPositionSlot, RHIVertexAttributeFormat::Float3, SW_FALSE },
+            { "NORMAL", 1, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrNormal ), kMeshAttributeSlot, RHIVertexAttributeFormat::Snorm8x4, SW_FALSE },
+            { "TEXCOORD", 2, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrUV ), kMeshAttributeSlot, RHIVertexAttributeFormat::Float2, SW_FALSE },
+            { "COLOR", 3, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrColor ), kMeshAttributeSlot, RHIVertexAttributeFormat::Half4, SW_FALSE },
+            { "TANGENT", 4, SW_OFFSET_OF( RHIPackedMeshAttributes, _arrTangent ), kMeshAttributeSlot, RHIVertexAttributeFormat::Snorm8x4, SW_FALSE },
+            { "SW_INSTANCESLOT", 5, 0, kInstanceSlotStreamSlot, RHIVertexAttributeFormat::Uint1, SW_TRUE },
         };
         inline constexpr RHIVertexAttribute arrHighPrecisionMeshVertexAttribute[] = {
-            { "POSITION", 0, RHIVertexAttributeFormat::Float3, 0, kMeshPositionSlot, SW_FALSE },
-            { "NORMAL", 1, RHIVertexAttributeFormat::Float3, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrNormal ), kMeshAttributeSlot, SW_FALSE },
-            { "TEXCOORD", 2, RHIVertexAttributeFormat::Float2, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrUV ), kMeshAttributeSlot, SW_FALSE },
-            { "COLOR", 3, RHIVertexAttributeFormat::Float4, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrColor ), kMeshAttributeSlot, SW_FALSE },
-            { "TANGENT", 4, RHIVertexAttributeFormat::Float4, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrTangent ), kMeshAttributeSlot, SW_FALSE },
-            { "SW_INSTANCESLOT", 5, RHIVertexAttributeFormat::Uint1, 0, kInstanceSlotStreamSlot, SW_TRUE },
+            { "POSITION", 0, 0, kMeshPositionSlot, RHIVertexAttributeFormat::Float3, SW_FALSE },
+            { "NORMAL", 1, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrNormal ), kMeshAttributeSlot, RHIVertexAttributeFormat::Float3, SW_FALSE },
+            { "TEXCOORD", 2, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrUV ), kMeshAttributeSlot, RHIVertexAttributeFormat::Float2, SW_FALSE },
+            { "COLOR", 3, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrColor ), kMeshAttributeSlot, RHIVertexAttributeFormat::Float4, SW_FALSE },
+            { "TANGENT", 4, SW_OFFSET_OF( RHIHighPrecisionMeshAttributes, _arrTangent ), kMeshAttributeSlot, RHIVertexAttributeFormat::Float4, SW_FALSE },
+            { "SW_INSTANCESLOT", 5, 0, kInstanceSlotStreamSlot, RHIVertexAttributeFormat::Uint1, SW_TRUE },
         };
         /// @brief 정점 속성 수입니다(두 표가 같다). 백엔드가 배열 크기를 직접 세지 않도록 함께 둡니다.
         inline constexpr uint32 kVertexAttributeCount = static_cast<uint32>( SW_COUNT_OF( arrPackedMeshVertexAttribute ) );

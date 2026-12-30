@@ -599,7 +599,7 @@ namespace sw
         vector<ClockStepTimer> listClockTimer;
         for ( size_t index = 0; index < saved._listClock.size(); ++index )
         {
-            listClockTimer.push_back( ClockStepTimer{ timer, saved._stepCount, saved._listClock[index] } );
+            listClockTimer.push_back( ClockStepTimer{ timer, saved._listClock[index], saved._stepCount } );
             if ( listClockTimer.back()._timer.restoreAccumulator( saved._listClockAccumulator[index] ) == false )
                 return false;
         }
@@ -638,7 +638,7 @@ namespace sw
                     bFound = true;
             }
             if ( bFound == false )
-                _listClockTimer.push_back( ClockStepTimer{ _timer, _worldStepSerial, clock } );
+                _listClockTimer.push_back( ClockStepTimer{ _timer, clock, _worldStepSerial } );
         }
 
         _listStepGroup.clear();

@@ -118,13 +118,13 @@ namespace sw
     } // namespace
 
     MaterialProperty::MaterialProperty() noexcept
-        : _type{ MaterialPropertyType::Unknown }
-        , _shaderType{ MaterialPropertyType::Unknown }
-        , _min{ 0.0f }
+        : _min{ 0.0f }
         , _max{ 1.0f }
         , _offset{ 0 }
         , _size{ 0 }
         , _textureIndex{ kInvalidDescriptorIndex }
+        , _type{ MaterialPropertyType::Unknown }
+        , _shaderType{ MaterialPropertyType::Unknown }
         , _bHDR{ SW_FALSE }
         , _bSRGB{ SW_TRUE }
         , _bHidden{ SW_FALSE }
@@ -184,9 +184,9 @@ namespace sw
         , _assetIDHash{ 0 }
         , _desc{}
         , _data{}
+        , _renderDataGeneration{ 0 }
         , _renderProxy{ MaterialRenderProxy::create() }
         , _renderData{}
-        , _renderDataGeneration{ 0 }
         , _elementStride{ 0 }
         , _bufferGeneration{}
         , _loadGeneration{ 0 }
@@ -200,8 +200,8 @@ namespace sw
         , _listPropertyName{}
         , _defineCache{}
         , _shaderPathHash{ Hash::compute( string_view{}, TextCase::Exact ) }
-        , _qualityLevel{ MaterialQualityLevel::Epic }
         , _maxShaderLOD{ MaterialPermutation::kNoShaderLODCap }
+        , _qualityLevel{ MaterialQualityLevel::Epic }
         , _bShaderLayoutSynced{ SW_FALSE }
         , _bAwaitingColorSpace{ SW_FALSE }
         , _reservedMaterial{ 0 }

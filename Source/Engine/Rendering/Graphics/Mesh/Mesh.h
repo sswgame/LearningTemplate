@@ -676,10 +676,10 @@ namespace sw
         float32 _meanEdgeLength{ 0.0f };
         /// @brief getContentID 를 참고하세요. 만들 때와 setVertices 때 새로 받습니다.
         IdentityToken _contentID{ IdentityToken::make() };
-        /// @brief setGPUMorphEnabled 를 참고하세요. 이 메시가 모프 풀에 들어갈지 여부입니다.
-        uint8 _bGPUMorph{ SW_FALSE };
         /// @brief setDynamicVertices 를 참고하세요.
         DynamicGeometry _dynamic;
+        /// @brief setGPUMorphEnabled 를 참고하세요. 이 메시가 모프 풀에 들어갈지 여부입니다.
+        uint8 _bGPUMorph{ SW_FALSE };
         /// @brief setVertexFormat 을 참고하세요.
         MeshVertexFormat _vertexFormat{ MeshVertexFormat::Packed };
         /// @brief setGPUDeformProgram 을 참고하세요. 잠금(`_deformProgramMutex`) 안에서만 읽고 씁니다.

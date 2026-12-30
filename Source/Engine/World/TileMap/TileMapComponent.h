@@ -158,12 +158,20 @@ namespace sw
         hashed_string _colliderMaterial{};
         PROPERTY( Category = "Physics", DisplayName = "Generate Colliders", Tooltip = "Turn solid tiles into merged rectangle bodies" )
         uint8 _bGenerateColliders : 1;
+        PROPERTY( NoSave )
+        uint8 _bLoaded; ///< 맵 · 타일셋을 읽었는가
+        PROPERTY( NoSave )
+        uint8 _bChunkBuildQueued; ///< 빈 청크에 칠해 배치를 틱 뒤에 만들기로 했는가
 
+        PROPERTY( NoSave )
+        uint8 _bCollisionDirty; ///< 표시된 청크가 있는가(`flushCollision`)
         PROPERTY( NoSave )
         TileMapData                    _map;      ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
         shared_ptr<const TileSetAsset> _pTileSet; ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr
         PROPERTY( NoSave )
         TileChunkGrid _chunkGrid; ///< 칸 → 청크 배치
+        PROPERTY( NoSave )
+        uint32 _lastOwnerVersion; ///< `_lastOwnerWorld` 를 적은 때의 월드 변경 번호 — 같으면 행렬을 읽어 비교하지 않는다
         PROPERTY( CustomSave )
         vector<uint8> _listPaintedFlag; ///< 칸마다 맵을 읽은 뒤 칠했는지(`serializeState` 가 그 칸의 브러시 이름을 싣는다)
         PROPERTY( NoSave )
@@ -187,16 +195,8 @@ namespace sw
         PROPERTY( NoSave )
         float4x4 _lastOwnerWorld; ///< 마지막으로 칸을 놓은 월드 행렬
         PROPERTY( NoSave )
-        uint32 _lastOwnerVersion; ///< 그때의 월드 변경 번호 — 같으면 행렬을 읽어 비교하지 않는다
-        PROPERTY( NoSave )
         AssetReloadWatch<TileSetAsset> _tileSetReload; ///< 타일셋을 받을 때의 타일셋 캐시 다시 읽기 횟수(바뀌면 새 객체를 받아 다시 짓는다)
         PROPERTY( NoSave )
         Duration _animationElapsed; ///< 애니메이션 재생 시각. 정수 나노초라 오래 돌아도 프레임 경계가 밀리지 않는다
-        PROPERTY( NoSave )
-        uint8 _bLoaded; ///< 맵 · 타일셋을 읽었는가
-        PROPERTY( NoSave )
-        uint8 _bChunkBuildQueued; ///< 빈 청크에 칠해 배치를 틱 뒤에 만들기로 했는가
-        PROPERTY( NoSave )
-        uint8 _bCollisionDirty; ///< 표시된 청크가 있는가(`flushCollision`)
     };
 } // namespace sw

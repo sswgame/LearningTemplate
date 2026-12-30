@@ -52,8 +52,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        GamepadStick _stick{ GamepadStick::Left };
         PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
         /** @brief 안쪽 데드존입니다. 적지 않으면 엔진 입력 설정 `_stickDeadzone` 을 따르고, 그 바인딩만 다른 값이 필요할 때 적는다(UI 내비게이션 스틱). */
@@ -67,6 +65,8 @@ namespace sw
         float32 _scaleX{ 1.0f };
         PROPERTY()
         float32 _scaleY{ 1.0f };
+        PROPERTY()
+        GamepadStick _stick{ GamepadStick::Left };
         PROPERTY()
         bool _bScaleByDelta{ SW_FALSE };
         PROPERTY()

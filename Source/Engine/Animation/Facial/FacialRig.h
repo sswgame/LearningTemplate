@@ -107,7 +107,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `FacialRig.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
-        static constexpr AssetTypeDesc kAssetType{ "FacialRig", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FacialRig", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 파일만으로 알 수 있는 의미를 보고 눈 앞 방향을 정규화합니다. 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );

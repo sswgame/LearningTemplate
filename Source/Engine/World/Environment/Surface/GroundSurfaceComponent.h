@@ -61,12 +61,12 @@ namespace sw
         float32 _probeLength{ 0.6f };
 
         PROPERTY( NoSave )
+        uint8                  _bSampledThisFrame : 1; ///< 이번 프레임에 서비스보다 먼저 읽었다(`sampleGroundOnce`) — 서비스가 내린다
+        [[maybe_unused]] uint8 _reserved          : 7;
+        PROPERTY( NoSave )
         SurfaceSample                      _lastSample;
         SharedAssetRef<SurfaceTypeCatalog> _surfaceTypes; ///< 기본 표면 종류 표(처음 읽을 때 한 번 받는다 — 프레임마다 경로를 찾지 않는다. `_lastSample._pType` 가 이 표 안을 가리킨다)
         PROPERTY( NoSave )
         hashed_string _groundType;
-        PROPERTY( NoSave )
-        uint8                  _bSampledThisFrame : 1; ///< 이번 프레임에 서비스보다 먼저 읽었다(`sampleGroundOnce`) — 서비스가 내린다
-        [[maybe_unused]] uint8 _reserved          : 7;
     };
 } // namespace sw

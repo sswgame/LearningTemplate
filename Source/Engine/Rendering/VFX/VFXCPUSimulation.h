@@ -154,9 +154,9 @@ namespace sw
         mutable vector<uint32> _listOrderScratch;
         VFXEmitterUserValues   _userValues;
         float4x4               _emitterToSimulation; ///< 새 입자를 시뮬레이션 공간으로 옮긴다(`setEmitterTransform`)
-        VFXForceEnvironment    _environment;         ///< `setForceEnvironment`
+        uint8                  _bWarnedPoolFull : 1;
+        VFXForceEnvironment    _environment; ///< `setForceEnvironment`
         float4x4               _simulationToWorld;
         float4x4               _worldToSimulation;
-        uint8                  _bWarnedPoolFull : 1;
     };
 } // namespace sw

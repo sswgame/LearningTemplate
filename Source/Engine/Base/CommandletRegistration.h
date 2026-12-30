@@ -29,8 +29,8 @@ namespace sw
     /** @brief 헤드리스 작업의 결과입니다(호스트 소유). */
     struct SW_API CommandletState
     {
-        uint8           _bFailed : 1;     ///< 그 작업이 실패했다 — 호스트가 종료 코드로 내보낸다
         optional<int32> _failureExitCode; ///< 실패했을 때 작업이 정한 종료 코드(정하지 않았으면 비어 있다) — 백엔드마다 실행은 시나리오 종료 코드(10 · 11 · 12 · 13 · 15)를 그대로 낸다
+        uint8           _bFailed : 1;     ///< 그 작업이 실패했다 — 호스트가 종료 코드로 내보낸다
 
         CommandletState();
 

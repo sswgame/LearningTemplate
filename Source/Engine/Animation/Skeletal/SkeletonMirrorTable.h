@@ -57,7 +57,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 SkeletonMirrorTable.cpp 끝의 공유 캐시 줄 — 스켈레톤 · 본 LOD 와 같은 자리). */
-        static constexpr AssetTypeDesc kAssetType{ "SkeletonMirrorTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkeletonMirrorTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief 내용 토큰입니다. 읽을 때마다 새 토큰이라(공유 캐시는 다시 읽으면 새 객체를 준다) 짝 번호 표를 만든 쪽이 들고 비교해 다시 읽힌 것을 알아챕니다. */
         const IdentityToken& getRevision() const { return _revision; }

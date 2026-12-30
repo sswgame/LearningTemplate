@@ -49,9 +49,9 @@ namespace sw
             UIViewport           _viewport{};
             UICanvasOutput       _output{}; ///< 그리기 목록과 내용 번호(바뀐 프레임만 번호가 오른다)
             float32              _textScale{ 1.0f };
+            bool                 _bNavigationMode{ SW_FALSE }; ///< 탐색 방식이면 포커스 테두리(`:focus-visible`)를 보입니다(미리보기의 탐색 흉내).
             /// 이 화면의 글을 해석하는 문화권입니다(소유하지 않는다 — 부르는 쪽이 화면보다 오래 둡니다). nullptr 이면 게임 UI 와 같은 문화권입니다.
             const LocalizationSubsystem* _pLocalization{ nullptr };
-            bool                         _bNavigationMode{ SW_FALSE }; ///< 탐색 방식이면 포커스 테두리(`:focus-visible`)를 보입니다(미리보기의 탐색 흉내).
         };
 
         UIOffscreenScreensSubsystem();

@@ -197,11 +197,11 @@ namespace sw
         int32 _firstClipFrame; ///< 현재 구간이 시작하는 클립 프레임이다. 저장하지 않으며 클립에서 다시 잡는다
         PROPERTY( NoSave )
         uint32 _updatePhase; ///< LOD 주기 위상이다. 등록한 순서로 받으며, 같은 주기의 애니메이터가 한 프레임에 몰리지 않게 한다
+        PROPERTY( NoSave )
+        AnimationLODState _lodState; ///< 마지막 LOD 판정
         PROPERTY( Category = "Playback", DisplayName = "Frame Rate", Tooltip = "Playback speed in FPS for frames without their own duration", Min = 1.0, Max = 120.0,
                   Units = fps )
         float32 _frameRate{ kDefaultFrameRate }; ///< 4 바이트 칸끼리 둔다 - 8 바이트 정렬 칸 앞이면 구멍이 생긴다
-        PROPERTY( NoSave )
-        AnimationLODState _lodState; ///< 마지막 LOD 판정
         PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "What playback does when reaching the end (Once or Loop; PingPong is rejected at begin play)" )
         LoopMode _loopMode{ LoopMode::Once };
         PROPERTY( NoSave )

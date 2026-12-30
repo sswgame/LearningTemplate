@@ -311,8 +311,8 @@ namespace sw
         void markHierarchyChangeDeferred();
 
     private:
-        atomic<bool>          _bFrozen;                  ///< 컴포넌트 틱 중(`isFrozen`)
         atomic<uint32>        _freezeDepth;              ///< 열린 동결 구간 수(`isComponentDestroyDeferred`)
+        atomic<bool>          _bFrozen;                  ///< 컴포넌트 틱 중(`isFrozen`)
         atomic<uint8>         _bDeferredHierarchyChange; ///< 이번 단계에 계층 변경이 미뤄졌는지 — 그 뒤로는 스테이지 경계 적용을 하지 않는다
         DeferredDelegateQueue _structuralQueue;          ///< 틱이 미룬 구조 변경(컴포넌트 추가 · 떼기 · attach · detach · 태그 · 활성), 같은 오브젝트는 부른 순서
         DeferredDelegateQueue _postTickQueue;            ///< 틱이 미룬 스폰 · 오브젝트 파괴 · 데미지 · 태그(`deferPostTick`)

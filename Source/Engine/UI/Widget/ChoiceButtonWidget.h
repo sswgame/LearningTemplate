@@ -70,9 +70,9 @@ namespace sw
     private:
         SelectionDelegate _onSelectionChanged;
         TextWidget*       _pLabel; ///< 고른 항목을 그리는 자식입니다(이 위젯이 만들고 소유합니다).
-        AccessibleRole    _accessibleRole;
         PROPERTY( DisplayName = "Options" )
         vector<string> _listChoice{};
+        AccessibleRole _accessibleRole;
         PROPERTY( DisplayName = "Selected Index" )
         uint32 _selectedIndex{ constant::InvalidIndex::kUint32 };
     };

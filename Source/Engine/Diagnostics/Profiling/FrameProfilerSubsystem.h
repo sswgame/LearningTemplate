@@ -201,8 +201,8 @@ namespace sw
             atomic<const utf8*> _pPlotName{ nullptr };
             atomic<bool>        _bCounter{ false }; ///< `addCount` 로 쌓인 적이 있다
             // 아래 두 칸은 슬롯을 잡은 스레드가 `_pName` 을 release 로 싣기 전에 한 번 쓴다(읽는 쪽은 이름을 acquire 로 본 뒤 읽는다).
-            const ProfileStatGroup* _pGroup{ nullptr };            ///< 견주기만 한다. 장치는 `_device` 사본을 읽는다
             ProcessorType           _device{ ProcessorType::CPU }; ///< 그룹의 장치 사본
+            const ProfileStatGroup* _pGroup{ nullptr };            ///< 견주기만 한다. 장치는 `_device` 사본을 읽는다
             uint64                  _totalNanos{ 0 };              ///< 전체 프레임 누적
             uint64                  _totalCalls{ 0 };
             uint64                  _minNanos{ 0 }; ///< 프레임 단위 최소/최대

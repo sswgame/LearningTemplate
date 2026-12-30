@@ -123,12 +123,12 @@ namespace sw
         uint8           _bHasWind       : 1;
         uint8           _bFieldRestored : 1; ///< `_listForce` 가 키에서 왔다(게시자가 없다). 다음 `update` 가 한 번 읽히고 그다음에 게시된 목록으로 바꾼다
 
+        bool _bPublishedDirty SW_GUARDED_BY( _lock ); ///< NOLINT(sw-bool-flag): 잠금 아래 칸이라 `_bHasWind` 와 비트를 나누지 않는다
         PROPERTY( NoSave )
-        mutable spin_lock _lock; ///< 아래 게시 칸
+        mutable spin_lock _lock; ///< 게시 칸(`_bPublishedDirty` 부터)
         PROPERTY( NoSave )
         map<uint64, vector<shadermath::VFXForceField>> _mapPublished SW_GUARDED_BY( _lock );
         PROPERTY( NoSave )
         vector<Impulse> _listPendingImpulse SW_GUARDED_BY( _lock );
-        bool _bPublishedDirty               SW_GUARDED_BY( _lock ); ///< NOLINT(sw-bool-flag): 잠금 아래 칸이라 `_bHasWind` 와 비트를 나누지 않는다
     };
 } // namespace sw

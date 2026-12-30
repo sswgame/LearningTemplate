@@ -843,13 +843,13 @@ namespace sw
         , _bResourceFrontBound{ SW_FALSE }
         , _passRecordingThreadID{ thread::id{} }
         , _bParallelRecording{ false }
-        , _parallelBarrierReportCount{ 0 }
         , _initResult{ RHIInitResult::NotStarted }
         , _memoryTracker{ make_unique<RHIMemoryTracker>() }
         , _releaseQueue{ *_memoryTracker }
         , _transferReleaseQueue{}
         , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
         , _pComputeBindingLog{ make_unique<RHIComputeBindingLog>() }
+        , _parallelBarrierReportCount{ 0 }
         , _gpuMessageUAV{}
         , _pContractValidator{ make_unique<RHIContractValidator>() }
         , _initPhaseTimings{}

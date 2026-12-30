@@ -138,7 +138,7 @@ namespace
             vector<LocalShadowLight> listShadowLight;
             for ( const uint32 lightIndex : listIndex )
             {
-                listShadowLight.push_back( LocalShadowLight{ lightIndex, 1000u + lightIndex } );
+                listShadowLight.push_back( LocalShadowLight{ lightIndex, shaderslot::kLightingChannelDefaultMask, 1000u + lightIndex } );
             }
             return listShadowLight;
         }
@@ -929,8 +929,8 @@ SW_TEST_CASE( ShadowSetupTest, VanishedLightReleasesItsCell )
     sw::vector<sw::GPULight> listFirst{ spotA, spotB };
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(),
                                         sw::vector<sw::LocalShadowLight>{
-                                            sw::LocalShadowLight{0u, idA},
-                                            sw::LocalShadowLight{1u, idB}
+                                            sw::LocalShadowLight{0u, sw::shaderslot::kLightingChannelDefaultMask, idA},
+                                            sw::LocalShadowLight{1u, sw::shaderslot::kLightingChannelDefaultMask, idB}
     },
                                         atlas, listFirst, first );
     SW_REQUIRE_EQUAL( first._listLocalTile.size(), static_cast<size_t>( 2 ) );
@@ -944,8 +944,8 @@ SW_TEST_CASE( ShadowSetupTest, VanishedLightReleasesItsCell )
     sw::vector<sw::GPULight> listSecond{ spotB, spotC };
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(),
                                         sw::vector<sw::LocalShadowLight>{
-                                            sw::LocalShadowLight{0u, idB},
-                                            sw::LocalShadowLight{1u, idC}
+                                            sw::LocalShadowLight{0u, sw::shaderslot::kLightingChannelDefaultMask, idB},
+                                            sw::LocalShadowLight{1u, sw::shaderslot::kLightingChannelDefaultMask, idC}
     },
                                         atlas, listSecond, second );
     SW_REQUIRE_EQUAL( second._listLocalTile.size(), static_cast<size_t>( 2 ) );

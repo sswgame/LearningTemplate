@@ -464,8 +464,8 @@ namespace sw
                 JPH::Ref<JPH::CharacterVirtual> _pCharacter;
                 PhysicsCharacterDesc3D          _desc{};
                 PhysicsCharacterState3D         _state{};
+                PhysicsBodyHandle               _innerBody{}; ///< 속 바디의 엔진 핸들이다(없으면 무효). 사용자 값은 캐릭터의 것이다.
                 Rest                            _rest{};
-                PhysicsBodyHandle               _innerBody{};       ///< 속 바디의 엔진 핸들이다(없으면 무효). 사용자 값은 캐릭터의 것이다.
                 float3                          _movedVelocity{};   ///< 이번 이동에 Jolt 에 준 속도(요청 + 바닥) — 미는 충격량을 셈한다
                 float3                          _carriedVelocity{}; ///< 이번 이동에 바닥이 실어 준 속도
                 float3                          _moveStart{};       ///< 이번 이동을 시작한 발 자리 — 실제로 난 속도를 셈한다
@@ -894,6 +894,7 @@ namespace sw
         TempAllocator            _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
         JPH::PhysicsSystem       _system;
         JoltJobManager*          _pJobSystem;
+        JPH::BodyIDVector        _listActiveBodyID; ///< `appendActiveBodies` 가 다시 쓰는 버퍼(할당을 재사용한다)
         /// 작은 스텝을 호출 스레드에서 돌리는 Jolt 잡 시스템이다(`PhysicsSettings::_serialStepMaxActiveBodies`). 잡 칸은 처음 쓰는 스텝에 할당된다.
         JPH::JobSystemSingleThreaded _serialJobSystem;
         ShapeTable                   _shapes;
@@ -902,7 +903,6 @@ namespace sw
         JoltVehicleManager           _vehicles;                ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
         JoltSoftBodyManager          _softBodies;              ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
         vector<PhysicsBodyHandle>    _listMovedBody;           ///< 마지막 스텝 앞 · 뒤에 깨어 있던 바디(`getMovedBodies`, 핸들 순)
-        JPH::BodyIDVector            _listActiveBodyID;        ///< `appendActiveBodies` 가 다시 쓰는 버퍼(할당을 재사용한다)
         unordered_set<uint64>        _uniqueDestroyScratch;    ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
         vector<JPH::BodyID>          _listRemoveIDScratch;     ///< `destroyBodies` 의 Jolt 시스템에서 뺄 번호(용량을 다시 쓴다)
         vector<JPH::BodyID>          _listDestroyIDScratch;    ///< `destroyBodies` 의 Jolt 에서 지울 번호

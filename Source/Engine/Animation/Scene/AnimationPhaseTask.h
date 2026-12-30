@@ -44,8 +44,8 @@ namespace sw
      */
     struct AnimationFrameContext
     {
-        float32 _deltaSeconds{ 0.0f };
         uint64  _frameIndex{ 0 };
+        float32 _deltaSeconds{ 0.0f };
         uint8   _bPoseNeeded{ SW_TRUE }; ///< 이번 프레임에 포즈를 만드는지 나타낸다. LOD 나 화면 밖이면 거짓이고, 시간만 흐른다
         /**
          * @brief 이번 프레임에 이 유닛의 포즈가 화면에 보이는지 나타낸다(뷰 안이거나 화면 밖에서도 움직이게 했다).

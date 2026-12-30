@@ -46,7 +46,7 @@ namespace sw::editor
         outGraph._listSpeaker.clear();
         outGraph._listNode.clear();
         outGraph._listLink.clear();
-        outGraph._listSpeaker.push_back( DialogueSpeaker{ 1, kNewSpeakerName } );
+        outGraph._listSpeaker.push_back( DialogueSpeaker{ kNewSpeakerName, 1 } );
 
         // 본문 · 선택지는 종류 표의 새 노드 값이다(`DialogueCursor::makeNode`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
         const auto addDefaultNode = [&outGraph]( DialogueAssetNodeType type, const float2& position )
@@ -133,7 +133,7 @@ namespace sw::editor
     uint32 DialogueGraphEditModel::addSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view name )
     {
         const uint32 speakerID = inoutGraph.makeNextSpeakerID();
-        inoutGraph._listSpeaker.push_back( DialogueSpeaker{ speakerID, string{ name } } );
+        inoutGraph._listSpeaker.push_back( DialogueSpeaker{ string{ name }, speakerID } );
         recorder.notifyEdited( "Add Dialogue Speaker" );
         return speakerID;
     }

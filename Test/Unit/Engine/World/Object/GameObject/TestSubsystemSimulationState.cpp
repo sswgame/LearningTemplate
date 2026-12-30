@@ -183,7 +183,7 @@ namespace
     {
         SW_ASSERT( version <= 1 );
         const CreateSceneSubsystemFunction pCreate = version == 0 ? &SceneSubsystemRegistration::createSubsystem<StateTestSubsystem> : &SceneSubsystemRegistration::createSubsystem<StateTestV1Subsystem>;
-        return SceneSubsystemRegistration{ "StateTestSubsystem", pCreate, SceneFrameStep::Animation, SceneFrameAccess{}, nullopt, SceneFrameAccess{} };
+        return SceneSubsystemRegistration{ "StateTestSubsystem", pCreate, SceneFrameAccess{}, SceneFrameStep::Animation, nullopt, SceneFrameAccess{} };
     }
 
     /** @brief 탐침이 든 매니저에서 값 @p value 를 실은 키를 뜹니다. */

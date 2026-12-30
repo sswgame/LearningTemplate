@@ -125,9 +125,9 @@ namespace sw
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
 
         State                     _frameFog{};
-        vector<GPULocalFogVolume> _listUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 볼륨을 상한까지, 그 뒤에 연막 구멍)
+        float32                   _historyWeight{ 0.0f }; ///< `VolumetricFogSettings::_historyWeight`
+        vector<GPULocalFogVolume> _listUploadScratch{};   ///< 이번 프레임 올릴 원소(화면에 걸린 볼륨을 상한까지, 그 뒤에 연막 구멍)
         RHIStructuredBuffer       _volumeBuffer{};
-        float32                   _historyWeight{ 0.0f };  ///< `VolumetricFogSettings::_historyWeight`
         uint32                    _shadowSampleCount{ 0 }; ///< `VolumetricFogSettings::_shadowSampleCount` — 설정이 그림자를 끄면 0
         uint32                    _localVolumeCount{ 0 };  ///< 이번 프레임 올린 지역 안개 볼륨 수(`g_FogVolumeTemporal.z`)
         uint32                    _smokeHoleCount{ 0 };    ///< 볼륨 원소 뒤에 올린 연막 구멍 수(`g_FogVolumeTemporal.w`)

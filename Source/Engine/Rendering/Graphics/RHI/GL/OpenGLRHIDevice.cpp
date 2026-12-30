@@ -207,13 +207,13 @@ namespace sw
         , _defaultSampler{ 0 }
         , _materialSampler{ 0 }
         , _engineSampler{ 0 }
-        , _defaultTexture{ 0 }
         , _contextOwnerThread{}
         , _contextOwnedStartNanos{ 0 }
         , _contextReleased{}
         , _gpuBuffers{ _frameFenceRing }
         , _pendingBufferMutex{}
         , _listPendingBufferCreate{}
+        , _defaultTexture{ 0 }
         , _pendingBufferCount{ 0 }
         , _bindless{}
         , _gpuTextures{ _frameFenceRing }

@@ -27,10 +27,10 @@ namespace sw
     CharacterControllerComponent::CharacterControllerComponent( GameObject& owner )
         : CharacterControllerBaseComponent{ owner }
         , _state{}
+        , _frameMoveScale{ 1.0f }
         , _commandSlot{ this, engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>() }
         , _frameRootMotionVelocity{}
         , _frameSurfaceVelocity{}
-        , _frameMoveScale{ 1.0f }
         , _reportedMoveScale{ 1.0f }
         , _frameField{}
         , _frameClimbVelocity{}

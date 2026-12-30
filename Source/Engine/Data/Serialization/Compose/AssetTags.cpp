@@ -46,16 +46,16 @@ namespace sw
 
             /** @brief 축 표입니다. 순서는 오류 문장 · 편집기 목록의 순서입니다. */
             static constexpr AssetTagAxis kArrAxis[] = {
-                {   AssetTags::kPlatformAxis, AssetTagTiming::Cook, AssetTagArity::Single, build::kArrPlatformID, static_cast<uint32>( SW_COUNT_OF( build::kArrPlatformID ) ),    AssetTagScope::Shared},
-                {     AssetTags::kTargetAxis, AssetTagTiming::Cook, AssetTagArity::Single,       kArrTargetValue,       static_cast<uint32>( SW_COUNT_OF( kArrTargetValue ) ),    AssetTagScope::Shared},
-                {                  "quality", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
-                {     AssetTags::kLocaleAxis, AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 현지화의 지금 언어
-                {                   "region", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 출시 지역(게임 코드가 넣는다)
-                {      AssetTags::kLayerAxis, AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
-                {                  "feature", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임이 켜는 기능 태그(행사 · 계절)
-                {                     "flag", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
-                {     AssetTags::kScreenAxis, AssetTagTiming::Load, AssetTagArity::Single,       kArrScreenValue,       static_cast<uint32>( SW_COUNT_OF( kArrScreenValue ) ), AssetTagScope::PerClient}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
-                {AssetTags::kOrientationAxis, AssetTagTiming::Load, AssetTagArity::Single,  kArrOrientationValue,  static_cast<uint32>( SW_COUNT_OF( kArrOrientationValue ) ), AssetTagScope::PerClient}, ///< 가로 · 세로 배치
+                {   AssetTags::kPlatformAxis, AssetTagTiming::Cook, AssetTagArity::Single,    AssetTagScope::Shared, static_cast<uint32>( SW_COUNT_OF( build::kArrPlatformID ) ), build::kArrPlatformID},
+                {     AssetTags::kTargetAxis, AssetTagTiming::Cook, AssetTagArity::Single,    AssetTagScope::Shared,       static_cast<uint32>( SW_COUNT_OF( kArrTargetValue ) ),       kArrTargetValue},
+                {                  "quality", AssetTagTiming::Load, AssetTagArity::Single, AssetTagScope::PerClient,                                                           0,               nullptr}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
+                {     AssetTags::kLocaleAxis, AssetTagTiming::Load, AssetTagArity::Single, AssetTagScope::PerClient,                                                           0,               nullptr}, ///< 현지화의 지금 언어
+                {                   "region", AssetTagTiming::Load, AssetTagArity::Single,    AssetTagScope::Shared,                                                           0,               nullptr}, ///< 출시 지역(게임 코드가 넣는다)
+                {      AssetTags::kLayerAxis, AssetTagTiming::Load,  AssetTagArity::Multi,    AssetTagScope::Shared,                                                           0,               nullptr}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
+                {                  "feature", AssetTagTiming::Load,  AssetTagArity::Multi,    AssetTagScope::Shared,                                                           0,               nullptr}, ///< 게임이 켜는 기능 태그(행사 · 계절)
+                {                     "flag", AssetTagTiming::Load,  AssetTagArity::Multi,    AssetTagScope::Shared,                                                           0,               nullptr}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
+                {     AssetTags::kScreenAxis, AssetTagTiming::Load, AssetTagArity::Single, AssetTagScope::PerClient,       static_cast<uint32>( SW_COUNT_OF( kArrScreenValue ) ),       kArrScreenValue}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
+                {AssetTags::kOrientationAxis, AssetTagTiming::Load, AssetTagArity::Single, AssetTagScope::PerClient,  static_cast<uint32>( SW_COUNT_OF( kArrOrientationValue ) ),  kArrOrientationValue}, ///< 가로 · 세로 배치
             };
 
             /** @brief 태그 조건입니다. 문맥의 태그 칸이 없으면 "모름" 이라 거짓입니다. */

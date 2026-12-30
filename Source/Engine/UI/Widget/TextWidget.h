@@ -141,8 +141,8 @@ namespace sw
         PROPERTY( DisplayName = "Outline Width", Min = 0.0, Meta = "Units=ui" )
         float32 _outlineWidth{ 0.0f };
 
-        mutable string _displayText;     ///< 해석한 보이는 텍스트입니다(`_bDisplayValid` 일 때 유효).
         mutable uint32 _displayRevision; ///< 그 해석의 텍스트 버전입니다.
+        mutable string _displayText;     ///< 해석한 보이는 텍스트입니다(`_bDisplayValid` 일 때 유효).
 
         mutable RichTextParseResult _richText;         ///< 리치 텍스트 파싱 결과입니다(`_bRichParsed` 일 때 유효).
         mutable TextLayoutResult    _layoutCache;      ///< 마지막 칠하기의 배치입니다.

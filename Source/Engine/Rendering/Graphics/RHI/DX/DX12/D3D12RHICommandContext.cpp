@@ -36,9 +36,9 @@ namespace sw
         , _pCommandList{ nullptr }
         , _pState{ nullptr }
         , _listBarrierScratch{}
-        , _type{ type }
         , _entry{ pDevice != nullptr ? pDevice->acquireCommandListEntry( type ) : D3D12RHIDevice::CommandListEntry{} }
         , _ownState{}
+        , _type{ type }
         , _bCommandList{ SW_TRUE }
         , _bEntryDirty{ SW_FALSE }
     {

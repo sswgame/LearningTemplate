@@ -103,8 +103,8 @@ namespace sw
         struct PoolSlot
         {
             PageRequest _page{};
-            uint64      _lastUsedFrame{ 0 };
             bool        _bUsed{ false };
+            uint64      _lastUsedFrame{ 0 };
         };
 
         struct Level

@@ -114,11 +114,11 @@ namespace sw
         vector<uint8>                                          _listScratchReadbackByte{};      ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
         uint64                                                 _arrLastSeenFrame[kTypeCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
         uint64                                                 _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
-        uint8                                                  _hiddenMask{ 0 };                ///< 마지막 `updateHiddenMask` 가 낸 값
-        uint8                                                  _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
         DevCounter                                             _frustumOverrideFrames{};
         DevCounter                                             _hiddenDrawnFrames{};
         SeqlockCell<RenderCullStats, SeqlockWriters::Multiple> _stats{ RenderCullStats{} }; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
+        uint8                                                  _hiddenMask{ 0 };            ///< 마지막 `updateHiddenMask` 가 낸 값
+        uint8                                                  _bHasResult{ SW_FALSE };     ///< 되읽은 결과가 하나라도 있다
         mutable atomic<uint8>                                  _bCullReasonsRequested{ 0 }; ///< 읽는 쪽이 세 달라고 넣는 우편함이라 const 로 읽는 쪽도 쓴다
         uint32                                                 _cullReasonFramesLeft{ 0 };  ///< 렌더 스레드만 — 0 이 아니면 세는 중
         mutable mutex                                          _viewStatsMutex;

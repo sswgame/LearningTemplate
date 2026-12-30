@@ -68,8 +68,8 @@ namespace sw
         };
 
         vector<Member> _listMember;
-        uint32         _size{ 0 };                    ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
         uint64         _layoutHash{ 0 };              ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
+        uint32         _size{ 0 };                    ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
         bool           _bReadsMaterialIndex{ false }; ///< 머티리얼 버퍼의 번호 칸이 있다(`FrameResourceRegistry::getNonMaterialVersion`)
         bool           _bHasIndexField{ false };      ///< bindless 번호 칸이 하나라도 있다 — 바이트가 값뿐 아니라 패스의 레지스트리에도 달렸다(뷰 · 프레임 버퍼에는 없다)
 

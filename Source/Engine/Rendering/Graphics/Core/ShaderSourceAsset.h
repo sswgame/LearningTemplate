@@ -20,7 +20,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kFileSuffix, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "ShaderSource", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ShaderSource", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief @p path 가 셰이더 원본이나 그 include 조각이면 true 입니다 — 원본을 빼는 팩(`PackConfig::_bExcludeRawShaderSource`)에는 둘 다 없고 쿠킹한 바이너리만 있다. */
         [[nodiscard]] static bool isRawSource( string_view path );
@@ -37,7 +37,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kFileSuffix, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "ShaderInclude", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ShaderInclude", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
     };
 
     inline bool ShaderSourceAsset::isRawSource( string_view path )

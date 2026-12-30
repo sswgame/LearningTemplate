@@ -184,9 +184,6 @@ namespace sw
         PROPERTY()
         float32 _clearDepth{ 1.0f }; ///< 깊이 첨부를 지우는 값
 
-        PROPERTY()
-        uint8 _clearStencil{ 0 }; ///< 깊이 · 스텐실 첨부를 지우는 스텐실 값
-
         /**
          * @brief 프레임에 이 첨부를 처음 여는 패스의 로드 동작입니다. 그 뒤의 패스는 앞 패스가 쓴 것을 읽는다(`Load`).
          * @details `DontCare` 는 패스가 모든 픽셀을 다시 쓸 때, `Load` 는 지난 프레임 내용을 이어 쓸 때 고른다(언리얼 RDG 의 ERenderTargetLoadAction, 유니티 RenderBufferLoadAction).
@@ -215,6 +212,8 @@ namespace sw
          */
         PROPERTY()
         uint32 _resolutionDivisor{ 1 };
+        PROPERTY()
+        uint8 _clearStencil{ 0 }; ///< 깊이 · 스텐실 첨부를 지우는 스텐실 값
 
         /**
          * @brief 이 첨부가 사는 해상도 공간입니다(기본 렌더). TAA 출력과 그 뒤 후처리 색은 `Output` 으로 적는다 — 시간 업스케일이 켜지면 출력 해상도로 만들어진다.
@@ -397,12 +396,6 @@ namespace sw
         PROPERTY()
         hashed_string _depthAttachment;
 
-        /**
-         * @brief `_depthAttachment` 의 역할입니다(깊이 첨부가 없으면 Invalid). XML 로드 시 RenderPipelineAsset 가 채웁니다.
-         * @details 그림자 패스는 이 값으로 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
-         */
-        EngineTextureRole _resolvedDepthRole{ EngineTextureRole::Invalid };
-
         /** @brief `_depthAttachment` 가 선언한 첨부의 번호(`RenderPipelineDesc::_listAttachment` 자리)입니다. 깊이 첨부가 없으면 비어 있다. XML 로드 시 RenderPipelineAsset 가 채웁니다. */
         optional<uint32> _resolvedDepthIndex{};
 
@@ -423,9 +416,9 @@ namespace sw
             hashed_string _historyResource;
             /// @brief 그 기록의 섞는 방식입니다(`RenderPassAttachment::_history` 그대로, 기록이 없으면 None). 뷰 기록이 옮겨 사진 앞 정착이 읽는다.
             RenderHistoryBlend _historyBlend{ RenderHistoryBlend::None };
+            EngineTextureRole  _role{ EngineTextureRole::Invalid };
             /// @brief 이름 바인딩 풀스크린 패스가 이 첨부의 번호를 적는 PassCB 칸(입력 `g_<첨부>Index`, 기록 있는 출력 `g_<첨부>HistoryIndex`)입니다. 다른 패스는 비어 있다.
-            hashed_string     _indexConstant;
-            EngineTextureRole _role{ EngineTextureRole::Invalid };
+            hashed_string _indexConstant;
             /// @brief 선언한 첨부의 번호(`RenderPipelineDesc::_listAttachment` 자리)입니다. 선언 밖 이름이면 비어 있다(컬러 출력은 늘 선언한 첨부다).
             optional<uint32> _declaredIndex{};
         };
@@ -517,6 +510,11 @@ namespace sw
          */
         PROPERTY()
         int32 _minPostQuality{ 0 };
+        /**
+         * @brief `_depthAttachment` 의 역할입니다(깊이 첨부가 없으면 Invalid). XML 로드 시 RenderPipelineAsset 가 채웁니다.
+         * @details 그림자 패스는 이 값으로 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
+         */
+        EngineTextureRole _resolvedDepthRole{ EngineTextureRole::Invalid };
 
         /**
          * @brief 이 패스가 도는 큐입니다. `AsyncCompute` 는 프레임 패스 중 컴퓨트 종류만 받는다(검증) — 뷰 패스 · 그래픽스 드로우(깊이 히스토리)는 그래픽스 큐다.
@@ -547,6 +545,12 @@ namespace sw
         PROPERTY()
         string _historyRole;
 
+        /**
+         * @brief 이 패스가 마지막으로 여는 첨부 가운데 뒤에 읽는 쪽이 없는 것입니다. 패스 끝 저장 동작이 DontCare 다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
+         * @details 선언된 텍스처 읽기, 기록, 지난 프레임 잇기(`Load`), 엔진 읽기(장면 깊이 · 그림자 맵 역할)가 없을 때만 든다(`RenderPipelineAsset::validate` 의 `resolveDiscardedAttachments`).
+         *          그 프레임에 추출을 건 첨부(`FrameRecorder::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
+         */
+        vector<hashed_string> _listDiscardedAttachment;
         /** @brief `_historyRole`(비면 표 기본값)을 해석한 역할(없으면 Invalid)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
         EngineTextureRole _resolvedHistoryRole{ EngineTextureRole::Invalid };
 
@@ -579,13 +583,6 @@ namespace sw
          */
         uint8                  _bDrawsOverEarlierPass : 1;
         [[maybe_unused]] uint8 _reservedPassFlags     : 3;
-
-        /**
-         * @brief 이 패스가 마지막으로 여는 첨부 가운데 뒤에 읽는 쪽이 없는 것입니다. 패스 끝 저장 동작이 DontCare 다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
-         * @details 선언된 텍스처 읽기, 기록, 지난 프레임 잇기(`Load`), 엔진 읽기(장면 깊이 · 그림자 맵 역할)가 없을 때만 든다(`RenderPipelineAsset::validate` 의 `resolveDiscardedAttachments`).
-         *          그 프레임에 추출을 건 첨부(`FrameRecorder::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
-         */
-        vector<hashed_string> _listDiscardedAttachment;
 
         /**
          * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다. 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).

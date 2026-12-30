@@ -13,11 +13,11 @@ namespace sw
 {
     D3D12RHISwapChain::D3D12RHISwapChain()
         : _renderThread{}
+        , _bufferCount{ 2 }
         , _listBackBuffer{}
         , _listBackBufferRTV{}
         , _ownedRTVHeap{}
         , _pBarrierWatcher{ nullptr }
-        , _bufferCount{ 2 }
         , _backBufferIndex{ 0 }
         , _state{}
     {

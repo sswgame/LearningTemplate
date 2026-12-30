@@ -134,13 +134,13 @@ namespace sw
         , _resolvedMeshID{}
         , _spriteFrame{}
         , _vertexAnimationPhase{ 0.0f }
-        , _sortKey{ 0 }
         , _highlight{}
         , _silhouette{}
+        , _sortKey{ 0 }
         , _fadeRamp{}
         , _cameraFade{}
-        , _lodIndex{ 0 }
         , _pPrimitiveRegistry{ nullptr }
+        , _lodIndex{ 0 }
         , _bVisible{ SW_TRUE }
         , _bFirstPersonView{ SW_FALSE }
         , _bHiddenFromMainView{ SW_FALSE }

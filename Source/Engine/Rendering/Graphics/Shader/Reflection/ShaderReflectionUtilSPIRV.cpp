@@ -44,8 +44,8 @@ namespace sw
                 uint32            _width = 32;
                 uint32            _count{ 0 };
                 uint32            _subTypeID{ 0 };
-                SPIRVStorageClass _storageClass{ SPIRVStorageClass::UniformConstant };
                 vector<uint32>    _listMemberTypeID;
+                SPIRVStorageClass _storageClass{ SPIRVStorageClass::UniformConstant };
                 uint32            _arrayStride{ 0 };
             };
 
@@ -555,56 +555,56 @@ namespace sw
                 unordered_map<uint32, SPIRVType>& mapType = module._mapType;
                 if ( opcode == SPIRVOp::TypeBool && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::Bool, kScalarBits, 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::Bool, kScalarBits, 1, 0, {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeInt && wordCount >= 4 )
                 {
                     // 결과, 폭, 부호(0 이면 부호 없음).
-                    mapType[pInst[1]] = SPIRVType{ pInst[3] != 0 ? Type::Int : Type::Uint, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ pInst[3] != 0 ? Type::Int : Type::Uint, pInst[2], 1, 0, {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeFloat && wordCount >= 3 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::Float, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::Float, pInst[2], 1, 0, {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeVector && wordCount >= 4 )
                 {
                     // 결과, 성분 타입, 성분 수.
-                    mapType[pInst[1]] = SPIRVType{ Type::Vector, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::Vector, kScalarBits, pInst[3], pInst[2], {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeMatrix && wordCount >= 4 )
                 {
                     // 결과, 열 타입, 열 수.
-                    mapType[pInst[1]] = SPIRVType{ Type::Matrix, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::Matrix, kScalarBits, pInst[3], pInst[2], {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeImage && wordCount >= 2 )
                 {
                     // OpTypeImage: result, sampled type, Dim, Depth, Arrayed, MS, Sampled(1 = 샘플, 2 = 스토리지), Format.
                     // Sampled 를 _count 에 담아 두면 리소스 분류가 RWTexture(스토리지 이미지)를 가릴 수 있다.
                     const uint32 sampled = wordCount >= 8 ? pInst[7] : 0;
-                    mapType[pInst[1]]    = SPIRVType{ Type::Image, 0, sampled, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]]    = SPIRVType{ Type::Image, 0, sampled, 0, {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeSampler && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::Sampler, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::Sampler, 0, 0, 0, {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeSampledImage && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::SampledImage, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::SampledImage, 0, 0, 0, {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeArray && wordCount >= 4 )
                 {
                     // 결과, 원소 타입, 길이 상수 id.
                     const auto   lengthIt = module._mapConstantValue.find( pInst[3] );
                     const uint32 length   = ( lengthIt != module._mapConstantValue.end() ) ? lengthIt->second : 0;
-                    mapType[pInst[1]]     = SPIRVType{ Type::Array, 0, length, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]]     = SPIRVType{ Type::Array, 0, length, pInst[2], {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeRuntimeArray && wordCount >= 3 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::RuntimeArray, 0, 0, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::RuntimeArray, 0, 0, pInst[2], {}, SPIRVStorageClass::UniformConstant, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeStruct && wordCount >= 2 )
                 {
-                    SPIRVType st{ Type::Struct, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    SPIRVType st{ Type::Struct, 0, 0, 0, {}, SPIRVStorageClass::UniformConstant, 0 };
                     for ( uint32 wordIndex = 2; wordIndex < wordCount; ++wordIndex )
                     {
                         st._listMemberTypeID.push_back( pInst[wordIndex] );
@@ -614,7 +614,7 @@ namespace sw
                 else if ( opcode == SPIRVOp::TypePointer && wordCount >= 4 )
                 {
                     // 결과, 저장 클래스, 가리키는 타입.
-                    mapType[pInst[1]] = SPIRVType{ Type::Pointer, 0, 0, pInst[3], static_cast<SPIRVStorageClass>( pInst[2] ), {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Type::Pointer, 0, 0, pInst[3], {}, static_cast<SPIRVStorageClass>( pInst[2] ), 0 };
                 }
                 else if ( opcode == SPIRVOp::Constant && wordCount >= 4 )
                 {

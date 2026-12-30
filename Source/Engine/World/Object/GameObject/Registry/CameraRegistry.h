@@ -126,9 +126,9 @@ namespace sw
         /** @brief 컷 자리를 지킵니다. 쥐고 놓기는 드물고(비동기 씬 로드는 워커에서 카메라를 등록합니다), 조회는 게임 스레드입니다. */
         mutable mutex                  _mutex;
         mutable atomic<uint32>         _registrySerial{ 0 };                                                                                                                  ///< 등록 · 해제 때마다 오릅니다(`getRegistrySerial`). mutable: 바뀜 알림은 읽기 전용 레지스트리에서도 올린다(원자)
+        uint32                         _viewportWidth{ 0 };                                                                                                                   ///< 게임 뷰포트 픽셀 폭(게임 스레드가 틱 전에 적고 틱이 읽습니다)
         vector<CutClaim> _listCutClaim SW_GUARDED_BY( _mutex );                                                                                                               ///< 컷 자리(쥔 순서 — 뒤가 이긴다, `setCutCamera`)
         uint64 _lastCutClaimID         SW_GUARDED_BY( _mutex ){ 0 };                                                                                                          ///< 마지막으로 내준 컷 자리의 id
-        uint32                         _viewportWidth{ 0 };                                                                                                                   ///< 게임 뷰포트 픽셀 폭(게임 스레드가 틱 전에 적고 틱이 읽습니다)
         uint32                         _viewportHeight{ 0 };                                                                                                                  ///< 게임 뷰포트 픽셀 높이
         float32                        _pixelSnapUnit{ 0.0f };                                                                                                                ///< 2D 픽셀 스냅 단위(0 = 끔)
         CameraShakeChannel             _shakeChannel;                                                                                                                         ///< 흔들림 요청 채널(`getShakeChannel`). 자기 잠금을 쓴다

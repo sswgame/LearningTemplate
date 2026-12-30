@@ -24,7 +24,7 @@ namespace sw
             {    ".prefab", AssetSuffixRole::CookedAlias, AssetSuffix::makeFormat( SerializeFormat::Binary )},
         };
         /** @brief 프리팹 에셋 종류입니다(등록은 `PrefabAsset.cpp` 의 `SW_ASSET_TYPE`, 캐시 등록은 `PrefabCache.cpp`). 판 0. */
-        static constexpr AssetTypeDesc kAssetType{ "Prefab", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".prefab.bin", 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Prefab", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, ".prefab.bin", {} };
     };
 
     /** @brief `PrefabAsset` 이 완전하지 않은 곳에서도 칸의 종류를 안다. */

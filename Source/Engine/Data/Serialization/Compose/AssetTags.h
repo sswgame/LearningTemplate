@@ -58,9 +58,9 @@ namespace sw
         const utf8*        _pName;
         AssetTagTiming     _timing;
         AssetTagArity      _arity;
-        const utf8* const* _ppValue;    ///< 닫힌 값 목록(nullptr 이면 값은 데이터가 정한다 — 품질 이름은 설정 스키마가 낸다)
-        uint32             _valueCount; ///< `_ppValue` 의 수
         AssetTagScope      _scope;      ///< 플레이어마다 달라도 되는가
+        uint32             _valueCount; ///< `_ppValue` 의 수
+        const utf8* const* _ppValue;    ///< 닫힌 값 목록(nullptr 이면 값은 데이터가 정한다 — 품질 이름은 설정 스키마가 낸다)
     };
 
     /**

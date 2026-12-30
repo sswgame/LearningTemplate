@@ -30,9 +30,9 @@ namespace sw
             , _pCommandList{ pCmdList }
             , _pState{ pState }
             , _listBarrierScratch{}
-            , _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }
             , _entry{}
             , _ownState{}
+            , _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }
             , _bCommandList{ SW_FALSE }
             , _bEntryDirty{ SW_FALSE }
         {
@@ -156,9 +156,9 @@ namespace sw
         ID3D12GraphicsCommandList4*      _pCommandList;
         D3D12RHIDevice::RecordingState*  _pState;
         vector<D3D12_RESOURCE_BARRIER>   _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
-        D3D12_COMMAND_LIST_TYPE          _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
         D3D12RHIDevice::CommandListEntry _entry;              ///< 리스트 전용 커맨드 리스트와 얼로케이터(프레임 스트림은 비어 있다)
         D3D12RHIDevice::RecordingState   _ownState;           ///< 리스트의 기록 상태(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다)
+        D3D12_COMMAND_LIST_TYPE          _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
         uint8                            _bCommandList : 1;   ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
         uint8                            _bEntryDirty  : 1;   ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
     };

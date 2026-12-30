@@ -117,9 +117,9 @@ namespace sw
 
         private:
             RHIDeviceLostPolicy _policy;                   ///< 덮은 값이거나 설정 값(`None` 이면 아직 정하지 않았다)
+            uint8               _bHandled : 1;             ///< 분실에 답했다(로그 · 종료 요청을 프레임마다 되풀이하지 않는다). 새 장치가 서면 내린다
             DevCounter          _deviceRecreateCount;      ///< 잃은 장치를 다시 만들어 장면을 다시 묶은 횟수
             DevCounter          _failedBackendChangeCount; ///< 요청한 백엔드로 장치를 세우지 못했거나 다시 묶지 못한 교체 횟수
-            uint8               _bHandled : 1;             ///< 분실에 답했다(로그 · 종료 요청을 프레임마다 되풀이하지 않는다). 새 장치가 서면 내린다
         };
 
         /** @param startupScope 기동 범위입니다. 백엔드 교체가 그 컬렉션의 단계를 내리고 다시 세웁니다. 이 렌더러를 든 서브시스템의 주인이라 먼저 사라지지 않습니다. */

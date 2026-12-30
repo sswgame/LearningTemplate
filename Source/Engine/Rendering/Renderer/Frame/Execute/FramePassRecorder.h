@@ -328,12 +328,12 @@ namespace sw
         uint8 _bLateLODReset{ 0 };
         /// @brief 앞 단계의 차례 수입니다(뒤 단계 목록이 가리키는 차례의 범위).
         uint32 _lateInstanceCount{ 0 };
-        /// @brief 이번 프레임의 LOD 전환 진행량(0 ~ 255)입니다. 0 이면 크로스페이드 없이 바로 바꾼다(`dispatchCullAndSort` 가 정하고 `dispatchCullGroup` 이 컬링 상수로 싣는다).
-        uint32 _lodFadeStep{ 0 };
         /// @brief 이번 프레임의 컬링 일감입니다. 프레임마다 다시 쓰고 용량은 지닌다.
         vector<CullJob> _listCullJob;
         /// @brief GPU 메시 입자 되읽기의 이번 프레임 출처입니다(`endFrame`). 프레임마다 다시 쓰고 용량은 지닌다.
         vector<VFXGPUSimulation::MeshProbeSource> _listScratchMeshProbeSource;
+        /// @brief 이번 프레임의 LOD 전환 진행량(0 ~ 255)입니다. 0 이면 크로스페이드 없이 바로 바꾼다(`dispatchCullAndSort` 가 정하고 `dispatchCullGroup` 이 컬링 상수로 싣는다).
+        uint32 _lodFadeStep{ 0 };
         /// @brief 이번 프레임에 컬링 컴퓨트가 실제로 돌았는지입니다(`isGPUCullingActive`).
         uint8 _bGPUCullingActive{ 0 };
         /// @brief 이번 프레임 컬링 일감이 그려야 할 슬롯을 모두 덮는지입니다(`collectCullJobs` — 빠진 슬롯이 있으면 CPU 개수로 그린다).

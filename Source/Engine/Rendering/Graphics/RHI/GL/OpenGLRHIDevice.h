@@ -327,21 +327,21 @@ namespace sw
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
         struct OpenGLTextureRecord
         {
-            uint32              _texture{ 0 };
-            uint32              _fbo{ 0 }; ///< 복사 · 블릿용 FBO(컬러 렌더 타깃의 0 번 면). 렌더 패스는 합성 FBO 를 쓴다.
-            uint32              _width{ 0 };
-            uint32              _height{ 0 };
-            uint32              _mipLevels{ 1 };
-            RHIFormat           _format = RHIFormat::R8G8B8A8_UNORM;
-            uint32              _internalFormat{ 0 }; ///< GL 내부 포맷. glBindImageTexture 가 쓴다.
-            uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_MULTISAMPLE, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
-            uint32              _arraySize{ 1 };      ///< 면 수(배열 원소, 큐브 면)
-            RHITextureDimension _dimension{ RHITextureDimension::Texture2D };
-            RHITextureInfo      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
+            uint32                 _texture{ 0 };
+            uint32                 _fbo{ 0 }; ///< 복사 · 블릿용 FBO(컬러 렌더 타깃의 0 번 면). 렌더 패스는 합성 FBO 를 쓴다.
+            uint32                 _width{ 0 };
+            uint32                 _height{ 0 };
+            uint32                 _mipLevels{ 1 };
+            RHIFormat              _format = RHIFormat::R8G8B8A8_UNORM;
+            uint32                 _internalFormat{ 0 }; ///< GL 내부 포맷. glBindImageTexture 가 쓴다.
+            uint32                 _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_MULTISAMPLE, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
+            uint32                 _arraySize{ 1 };      ///< 면 수(배열 원소, 큐브 면)
+            RHITextureDimension    _dimension{ RHITextureDimension::Texture2D };
+            uint8                  _bDepthStencil : 1;
+            [[maybe_unused]] uint8 _reserved      : 7;
+            RHITextureInfo         _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
             /// 이 텍스처에 마지막으로 제출한 쓰기 전송(업로드)의 시리얼입니다. 0 이면 전송한 적이 없습니다. bindless 등록이 이 전송이 끝났는지 확인합니다(`RHITransferSerials::isFirstUploadComplete`).
             RHITextureTransferSerials _transferSerials;
-            uint8                     _bDepthStencil : 1;
-            [[maybe_unused]] uint8    _reserved      : 7;
 
             OpenGLTextureRecord()
                 : _bDepthStencil{ SW_FALSE }
@@ -601,7 +601,6 @@ namespace sw
         uint32                   _defaultSampler;      ///< 엔진과 머티리얼 유닛 밖의 모든 텍스처 유닛(최근접, 클램프)
         uint32                   _materialSampler;     ///< 머티리얼 텍스처 유닛 t16..t31 (선형, 랩, shaderslot::kMaterialTextureSampler)
         uint32                   _engineSampler;       ///< 엔진 텍스처 유닛(레지스터 번호 그대로 t32..) (선형, 클램프, shaderslot::kEngineTextureSampler)
-        uint32                   _defaultTexture;
         /// @brief 지금 컨텍스트를 가진 스레드(없으면 기본값)와 가진 시각입니다. 주인 칸을 비교 교환으로 잡은 스레드만 컨텍스트를 건다(`tryMakeCurrentAndRecordOwner`). 잡기에 실패한 로그가 주인 · 시각을 적는다.
         atomic<thread::id> _contextOwnerThread;
         atomic<uint64>     _contextOwnedStartNanos;
@@ -624,7 +623,8 @@ namespace sw
         };
         mutex                                                      _pendingBufferMutex;
         vector<OpenGLPendingBufferCreate> _listPendingBufferCreate SW_GUARDED_BY( _pendingBufferMutex ); ///< 넣은 차례
-        atomic<uint32>                                             _pendingBufferCount;                  ///< `_listPendingBufferCreate` 의 수. 이름을 풀 때마다 잠그지 않으려고 따로 든다
+        uint32                                                     _defaultTexture;
+        atomic<uint32>                                             _pendingBufferCount; ///< `_listPendingBufferCreate` 의 수. 이름을 풀 때마다 잠그지 않으려고 따로 든다
         /// @brief 기록 상태입니다. GL 은 실제 상태가 하나라 리스트도 이것을 함께 씁니다(OpenGLRecordingState 참고).
         OpenGLRecordingState _recordingState;
 
@@ -660,9 +660,9 @@ namespace sw
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];
-        int8   _lastVsync; ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
         /// @brief 기동이 glGet 으로 물은 한도(`RHICapabilities::_limits`)입니다. 기동 전에는 하한이다.
         RHIDeviceLimits _deviceLimits{};
+        int8            _lastVsync; ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
         /// @brief 쿼리 묶음을 다 만들었다. 컨텍스트를 쥔 스레드가 만들고(release) 다른 스레드의 `getTimestampSlotCount` 가 읽는다(acquire).
         atomic<uint8>          _bTimestampReady;
         uint8                  _bInitialized                : 1;

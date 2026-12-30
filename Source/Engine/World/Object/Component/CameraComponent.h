@@ -79,10 +79,10 @@ namespace sw
          */
         PROPERTY( Min = 0, Max = CameraRenderOutput::kMaxUpscaleZoom, Tooltip = "Integer upscale: render at output / N and enlarge N times with point sampling (0 = off)" )
         uint32 _upscaleZoom{ 0 };
-        PROPERTY( Min = 0.0, Tooltip = "Renders per second; 0 renders every frame", Units = Hz )
-        float32 _updateRate{ 0.0f };
         PROPERTY( Tooltip = "Object whose bounds must be seen on screen (main view or a screen-rect view) for this view to render (a CCTV monitor); empty always renders, a destroyed object never" )
         GameObjectHandle _visibilityObject{};
+        PROPERTY( Min = 0.0, Tooltip = "Renders per second; 0 renders every frame", Units = Hz )
+        float32 _updateRate{ 0.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Smallest on-screen size of the visibility object (bounds diameter / screen height) for this view to render; 0 renders whenever it is in view" )
         float32 _minScreenSize{ 0.0f };
         PROPERTY( Tooltip = "Where the picture goes" )
@@ -281,6 +281,8 @@ namespace sw
         int32 _priority{ 0 };
         PROPERTY( Category = "General", DisplayName = "Role", Tooltip = "Camera usage role" )
         CameraRole _role{ CameraRole::Game };
+        PROPERTY( Inspector = Custom, Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
+        uint8 _bOrthographic : 1;
         PROPERTY( Category = "Output", DisplayName = "Render Output", Tooltip = "Render texture / screen rectangle, update rate and feature switches" )
         CameraRenderOutput _renderOutput{};
         PROPERTY( Category = "Post Process", DisplayName = "Post Process", Tooltip = "Per-camera exposure, bloom, vignette, saturation, contrast and letterbox" )
@@ -291,12 +293,10 @@ namespace sw
         float2 _lensShift{ 0.0f, 0.0f };
         PROPERTY( NoSave )
         float4 _occlusionHole; ///< 카메라 가림 구멍(저장하지 않는다, `setOcclusionHole`)
-        PROPERTY( Inspector = Custom, Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
-        uint8 _bOrthographic : 1;
-        PROPERTY( NoSave )
-        uint64 _cutFrame; ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)
         PROPERTY( NoSave )
         uint32 _cutSequence; ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
+        PROPERTY( NoSave )
+        uint64 _cutFrame; ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)
         PROPERTY( NoSave )
         EnumArray<CameraCutReader, uint32> _arrCutSeenSequence; ///< 읽는 쪽마다 마지막으로 본 차례입니다
     };

@@ -346,7 +346,6 @@ namespace sw
             /// @brief placed 텍스처(`RHITextureDesc::_placement`)가 놓인 힙입니다. 파괴의 해제 대리자가 이 참조를 펜스 뒤까지 들고 간다.
             shared_ptr<VulkanHeapMemory> _heapMemory;
             VkRenderPass                 _renderPass{ nullptr }; ///< 오프스크린 프레임버퍼의 렌더 패스(빌린 값 — 공용 패스이거나 `_views._ownedRenderPass`)
-            uint32                       _format{ 0 };           ///< VkFormat
             RHITextureInfo               _info{};                ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
             /// @brief VkImageLayout(UNDEFINED=0)입니다. 서브리소스(밉 × 면) 단위다(DX12 `TextureRecord::_state` 와 같은 형식). 병렬 기록 워커가 함께 바꾼다.
             RHITrackedSubresourceState<uint32> _layout;
@@ -354,10 +353,11 @@ namespace sw
             uint32                             _height{ 0 };
             uint32                             _mipLevels{ 1 };
             uint32                             _arrayLayers{ 1 }; ///< 면 수(배열 원소 · 큐브 면)
-            RHITextureDimension                _dimension{ RHITextureDimension::Texture2D };
             /// 이 텍스처에 마지막으로 제출한 쓰기 전송(업로드)의 시리얼입니다. 0 이면 전송한 적이 없습니다. bindless 등록이 이 전송이 끝났는지 확인합니다(`RHITransferSerials::isFirstUploadComplete`).
             RHITextureTransferSerials _transferSerials;
             uint64                    _allocationBytes{ 0 }; ///< 할당 크기(정렬 포함 — placed 는 힙에서 차지하는 크기). GPU 메모리 추적기가 읽는다
+            uint32                    _format{ 0 };          ///< VkFormat
+            RHITextureDimension       _dimension{ RHITextureDimension::Texture2D };
             uint8                     _bRenderTarget : 1;
             uint8                     _bDepthStencil : 1;
             [[maybe_unused]] uint8    _reserved      : 6;
@@ -956,7 +956,6 @@ namespace sw
         VkPhysicalDevice                                  _physicalDevice; ///< 인스턴스가 가진다(놓지 않는다)
         VulkanOwned<VkDevice, std::nullptr_t>             _device;
         VkQueue                                           _graphicsQueue;
-        uint32                                            _graphicsQueueFamilyIndex;
         /**
          * @brief 그래픽스 큐 패밀리의 두 번째 큐(비동기 컴퓨트)입니다. 패밀리에 큐가 하나뿐이거나 컴퓨트 비트가 없으면 비어 있고 능력이 거짓이다.
          * @details 같은 패밀리라 큐 패밀리 소유권 이전(release/acquire 배리어)이 없다 — 다른 패밀리의 전용 컴퓨트 큐를 쓰려면 버퍼마다 이전이 필요하다(지금 길이 아니다).
@@ -969,6 +968,7 @@ namespace sw
          *          다른 패밀리라 업로드마다 소유권을 넘긴다(복사 큐 release, 그래픽스 큐 acquire). 제출은 `_queueMutex` 아래다.
          */
         VkQueue _copyQueue{ nullptr };
+        uint32  _graphicsQueueFamilyIndex;
         uint32  _copyQueueFamilyIndex{ 0 };
         void*   _pGetSemaphoreCounterValue{ nullptr }; ///< PFN_vkGetSemaphoreCounterValue(1.2 코어). Android 로더는 1.1 까지만 내보내므로 장치에서 받는다
 
@@ -1051,7 +1051,6 @@ namespace sw
         RHILiveCommandListTracker<VulkanRHICommandContext> _liveCommandLists;
         StructuredUploadSlot                               _arrStructuredUploadSlot[constant::render::kMaxFrameCountInFlight];
         VulkanFrameSubmitQueue                             _frameSubmitQueue; ///< 이 프레임이 그래픽스 큐에 낼 것
-        float32                                            _timestampPeriod;  ///< 타임스탬프 한 슬롯의 나노초(아래 `_timestampPool` 의 값)
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 첫 세그먼트로 설정합니다.
         VkCommandBuffer _activeFrameBuffer;
 
@@ -1077,30 +1076,34 @@ namespace sw
         RHIDeviceLimits      _deviceLimits{};                  ///< 물리 장치 한도(`VulkanPhysicalDeviceCapabilities::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
         RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
         uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
-        uint16               _bEnableValidationLayers             : 1;
-        uint16               _bMultiDrawIndirect                  : 1;
-        uint16               _bDrawIndirectCount                  : 1;
-        uint16               _bFastIndirectDraw                   : 1; ///< 간접 그리기가 직접 그리기와 비슷한 값이다(`VulkanPhysicalDeviceCapabilities::isFastIndirectDraw`)
-        uint16               _bTileBasedRenderer                  : 1; ///< Android 이거나 지연 할당 메모리 형식이 있다(`VulkanPhysicalDeviceCapabilities::isTileBasedRenderer`)
-        uint16               _bLazilyAllocatedMemory              : 1; ///< 메모리 형식 가운데 LAZILY_ALLOCATED 가 있다
-        uint16               _bFragmentShadingRate                : 1; ///< VK_KHR_fragment_shading_rate 와 pipelineFragmentShadingRate 를 켰다
-        uint16               _bRasterOrderAttachmentAccess        : 1; ///< rasterization_order_attachment_access(EXT · ARM)와 색 첨부 순서 읽기를 켰다
-        uint16               _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
-        uint16               _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
-        uint16               _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)
-        uint16               _bIndependentBlend                   : 1; ///< 렌더 타깃마다 다른 블렌드 상태를 쓸 수 있는가(`RHIDeviceFeature::IndependentBlend` — 없으면 그런 PSO 를 거절한다)
-        uint16               _bGeometryShader                     : 1; ///< 지오메트리 스테이지를 쓸 수 있는가
-        uint16               _bTessellationShader                 : 1; ///< 헐 · 도메인 스테이지를 쓸 수 있는가
-        uint16               _bSwapChainDirty                     : 1; ///< resize 나 present 결과로 예약된 스왑체인 재생성 요청
-        uint16               _bDepthHasStencil                    : 1; ///< _depthFormat 에 스텐실 plane 이 있는가
-        uint16               _bSwapChainColorSpace                : 1; ///< 인스턴스에 VK_EXT_swapchain_colorspace 를 켰는가(HDR10 · scRGB 표면 색 공간)
-        uint16               _bMemoryBudget                       : 1; ///< 디바이스에 VK_EXT_memory_budget 을 켰는가(GPU 메모리 사용량과 예산 질의)
-        uint16               _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
-        uint16               _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
-        uint16               _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 픽셀 단계)
-        uint16               _bWaveOperations                     : 1; ///< 컴퓨트 서브그룹 BASIC + BALLOT 이 있다(`VulkanPhysicalDeviceCapabilities::hasWaveOperations`)
-        uint16               _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`)
-        uint16               _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`)
+
+        /// @brief 제출 순서에 마지막으로 들어간 패스 이름입니다(디바이스 손실 로그용). `_submittedMarkerMutex` 가 지킵니다.
+        fixed_string<constant::buffer::kMax64> _lastSubmittedEventMarker SW_GUARDED_BY( _submittedMarkerMutex );
+
+        uint16 _bEnableValidationLayers             : 1;
+        uint16 _bMultiDrawIndirect                  : 1;
+        uint16 _bDrawIndirectCount                  : 1;
+        uint16 _bFastIndirectDraw                   : 1; ///< 간접 그리기가 직접 그리기와 비슷한 값이다(`VulkanPhysicalDeviceCapabilities::isFastIndirectDraw`)
+        uint16 _bTileBasedRenderer                  : 1; ///< Android 이거나 지연 할당 메모리 형식이 있다(`VulkanPhysicalDeviceCapabilities::isTileBasedRenderer`)
+        uint16 _bLazilyAllocatedMemory              : 1; ///< 메모리 형식 가운데 LAZILY_ALLOCATED 가 있다
+        uint16 _bFragmentShadingRate                : 1; ///< VK_KHR_fragment_shading_rate 와 pipelineFragmentShadingRate 를 켰다
+        uint16 _bRasterOrderAttachmentAccess        : 1; ///< rasterization_order_attachment_access(EXT · ARM)와 색 첨부 순서 읽기를 켰다
+        uint16 _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
+        uint16 _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
+        uint16 _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)
+        uint16 _bIndependentBlend                   : 1; ///< 렌더 타깃마다 다른 블렌드 상태를 쓸 수 있는가(`RHIDeviceFeature::IndependentBlend` — 없으면 그런 PSO 를 거절한다)
+        uint16 _bGeometryShader                     : 1; ///< 지오메트리 스테이지를 쓸 수 있는가
+        uint16 _bTessellationShader                 : 1; ///< 헐 · 도메인 스테이지를 쓸 수 있는가
+        uint16 _bSwapChainDirty                     : 1; ///< resize 나 present 결과로 예약된 스왑체인 재생성 요청
+        uint16 _bDepthHasStencil                    : 1; ///< _depthFormat 에 스텐실 plane 이 있는가
+        uint16 _bSwapChainColorSpace                : 1; ///< 인스턴스에 VK_EXT_swapchain_colorspace 를 켰는가(HDR10 · scRGB 표면 색 공간)
+        uint16 _bMemoryBudget                       : 1; ///< 디바이스에 VK_EXT_memory_budget 을 켰는가(GPU 메모리 사용량과 예산 질의)
+        uint16 _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
+        uint16 _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
+        uint16 _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 픽셀 단계)
+        uint16 _bWaveOperations                     : 1; ///< 컴퓨트 서브그룹 BASIC + BALLOT 이 있다(`VulkanPhysicalDeviceCapabilities::hasWaveOperations`)
+        uint16 _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`)
+        uint16 _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`)
         /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다.
         uint16 _bWriteAllRingSetsNow : 1;
         // 1바이트 필드는 위 비트필드 뒤에 모은다. 8바이트 필드 사이에 끼면 필드마다 패딩이 생긴다.
@@ -1112,6 +1115,7 @@ namespace sw
         void*              _pCmdBeginDebugLabel; ///< `vkCmdBeginDebugUtilsLabelEXT` 입니다(검증을 켠 인스턴스만 있다 — `createDebugMessenger` 가 한 번 얻는다). 없으면 nullptr
         void*              _pCmdEndDebugLabel;   ///< `vkCmdEndDebugUtilsLabelEXT` 입니다. 위와 같다
         void*              _pSetDebugObjectName; ///< `vkSetDebugUtilsObjectNameEXT` 입니다. 위와 같다
+        float32            _timestampPeriod;     ///< 타임스탬프 한 슬롯의 나노초(`_timestampPool` 의 값)
         RHIDisplayMetadata _displayMetadata{};   ///< 마지막으로 받은 HDR10 마스터링 값 — 스왑체인을 다시 만들 때마다 다시 알린다(`applyHDRMetadata`)
         /// @brief Vulkan 1.2 간접 개수 그리기 함수입니다. 링크하지 않고 장치에서 얻는다 — Android libvulkan 은 1.0 · 1.1 함수만 내보낸다. 얻지 못하면 `_bDrawIndirectCount` 를 끈다.
         void* _pCmdDrawIndirectCount;
@@ -1186,8 +1190,6 @@ namespace sw
 
         sw::unique_ptr<VulkanRHICommandContext> _frameStreamContext;
 
-        /// @brief 제출 순서에 마지막으로 들어간 패스 이름입니다(디바이스 손실 로그용). `_submittedMarkerMutex` 가 지킵니다.
-        fixed_string<constant::buffer::kMax64> _lastSubmittedEventMarker SW_GUARDED_BY( _submittedMarkerMutex );
-        mutable mutex                                                    _submittedMarkerMutex;
+        mutable mutex _submittedMarkerMutex;
     };
 } // namespace sw

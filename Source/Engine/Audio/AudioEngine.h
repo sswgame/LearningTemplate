@@ -412,6 +412,7 @@ namespace sw
         /** @brief 반납 큐입니다(오디오 스레드 → 게임 스레드, 잠금 없음). */
         unique_ptr<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pRetireQueue;
         ThreadRole                                                                                                 _audioThread;                   ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(분석용 능력. 렌더를 부르는 스레드가 오프라인 · 장치로 바뀌어 소유자를 정하지 않는다)
+        uint32                                                                                                     _peakRealVoiceCount;            /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
         Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread );  /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
         DevCounter                                                                                                 _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다. */
         AudioEventState::LibraryMap _mapGameLibrary                                                                SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
@@ -431,17 +432,16 @@ namespace sw
         AudioMusicPlayer _musicPlayer; /**< 적응형 음악의 시계 · 재생 위치 · 전환 예약입니다. `_voicePool` · `_eventState` 를 참조하므로 그 뒤에 둔다. */
         PROPERTY( NoSave )
         array<AudioListenerState, kMaxListenerCount> _arrListener;            /**< 리스너입니다(C 배열은 개발 구성 칸이 없어 `array`). */
-        bool                                         _bGamePaused{ false };   /**< 게임이 일시정지했습니다(오디오 스레드, `setGamePaused`). NOLINT(sw-bool-flag): 홀로 선 칸이다 */
         DeterministicRandom64                        _random;                 /**< 컨테이너와 범위가 쓰는 난수입니다(시드는 `setRandomSeed`). */
         uint64                                       _renderedFrameCount;     /**< 지금까지 렌더한 프레임입니다. */
         uint64                                       _appliedPlayingID;       /**< 적용한 재생 명령의 가장 큰 id 입니다. */
         uint64                                       _lastPublishNanoseconds; /**< 지난 블록의 게시 비용(ns)입니다. 다음 블록의 상태로 게시합니다(측정). */
         uint64                                       _peakPublishNanoseconds; /**< 게시 비용의 최댓값(ns)입니다. */
-        uint32                                       _peakRealVoiceCount;     /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
         uint32                                       _blockCursor;            /**< `_blockOutput` 에서 다음에 내보낼 프레임입니다. */
+        bool                                         _bGamePaused{ false };   /**< 게임이 일시정지했습니다(오디오 스레드, `setGamePaused`). NOLINT(sw-bool-flag): 홀로 선 칸이다 */
         AudioChannelLayout                           _layout;                 /**< 출력 채널 구성입니다. 초기화와 `setChannelLayout`(장치를 닫은 뒤)이 정합니다. */
+        atomic<bool>                                 _bInitialized;           /**< 초기화되었는지입니다. */
         // 게시(오디오 스레드 → 게임 스레드)
-        AudioPublishedState _published;    /**< 게임 스레드가 읽는 사본입니다(재생 목록, 상태, 음악 위치). */
-        atomic<bool>        _bInitialized; /**< 초기화되었는지입니다. */
+        AudioPublishedState _published; /**< 게임 스레드가 읽는 사본입니다(재생 목록, 상태, 음악 위치). */
     };
 } // namespace sw

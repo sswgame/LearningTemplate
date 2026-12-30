@@ -18,8 +18,8 @@ namespace sw
         : _path{ path }
         , _error{}
         , _pTypeName{ pTypeName }
-        , _memoryTag{ memoryTag }
         , _phase{ kPhaseQueued }
+        , _memoryTag{ memoryTag }
         , _state{ AsyncLoadState::Pending }
     {
     }

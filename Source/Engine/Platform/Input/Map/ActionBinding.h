@@ -211,8 +211,8 @@ namespace sw
     {
         hashed_string          _name;
         int32                  _priority;
-        optional<GamepadStick> _virtualCursor; ///< 이 레이어가 발화하는 동안 켜는 가상 커서(`InputMapDef::findActiveVirtualCursor`)
         uint32                 _sourceIndex;   /**< 이 레이어를 정의한 묶음 파일의 번호입니다(`InputMapDef::getSourceAssetPath`). 패널 저장이 원래 파일로 돌려보낸다. */
+        optional<GamepadStick> _virtualCursor; ///< 이 레이어가 발화하는 동안 켜는 가상 커서(`InputMapDef::findActiveVirtualCursor`)
         uint8                  _bEnabled    : 1;
         uint8                  _bBlockLower : 1; /**< 켜져 있으면 우선순위가 낮거나 스택 아래에 있는 레이어를 비활성화합니다. */
         uint8                  _bAlwaysOn   : 1; /**< 스택이나 enableOnlyLayer 에 영향받지 않고 항상 활성입니다. */
@@ -221,8 +221,8 @@ namespace sw
         LayerDef()
             : _name{}
             , _priority{ 0 }
-            , _virtualCursor{ nullopt }
             , _sourceIndex{ 0 }
+            , _virtualCursor{ nullopt }
             , _bEnabled{ SW_TRUE }
             , _bBlockLower{ SW_FALSE }
             , _bAlwaysOn{ SW_FALSE }
@@ -268,9 +268,6 @@ namespace sw
         float32           _responseExponent{ 1.0f };
         float32           _scale{ 1.0f };           /**< MouseDelta2D · MouseWheel1D: 감도 배율. VirtualJoystick2D: 드래그 반경(px). */
         float2            _axisScale{ 1.0f, 1.0f }; /**< GamepadStick2D: 축마다 배율(언리얼 Enhanced Input 의 Scale). 마우스 Y 는 아래가 +라 스틱을 Look 에 묶으려면 Y 를 음수로 둔다. */
-        uint8             _bScaleByDelta : 1;       /**< GamepadStick2D: 프레임 시간을 곱한다(Scale By Delta Time). 배율을 초당 값(픽셀/초)으로 적을 수 있다. */
-        /** @brief 바인딩 값의 부호를 뒤집습니다(언리얼 Negate 모디파이어, 유니티 Invert 프로세서). 눌림과 발화는 그대로이고 값만 바뀐다. */
-        uint8 _bNegate : 1;
         /**
          * @brief 이 바인딩의 발화 시간(초)입니다. 0 이면 엔진 입력 설정의 값을 씁니다(`InputTriggerEvaluator::getEffectiveTriggerTime`).
          * @details Hold · HoldAndRelease 는 누를 시간, Tap 은 떼야 할 최대 시간, Pulse 는 반복 간격, DoubleTap 은 두 누름 사이 최대 간격이다.
@@ -278,6 +275,9 @@ namespace sw
          *          유니티 Input System 의 Interaction 마다 duration 에 해당한다. 같은 맵에서 짧은 차지와 긴 차지를 함께 쓸 수 있다.
          */
         Duration _triggerTime{};
+        uint8    _bScaleByDelta : 1; /**< GamepadStick2D: 프레임 시간을 곱한다(Scale By Delta Time). 배율을 초당 값(픽셀/초)으로 적을 수 있다. */
+        /** @brief 바인딩 값의 부호를 뒤집습니다(언리얼 Negate 모디파이어, 유니티 Invert 프로세서). 눌림과 발화는 그대로이고 값만 바뀐다. */
+        uint8 _bNegate : 1;
         /** @brief MultiTap 이 발화하는 누름 횟수입니다(2 이상). 다른 트리거는 쓰지 않는다. XML 의 `taps` 속성이며 기본값 2 는 적지 않는다. */
         uint8  _tapCount{ 2 };
         uint32 _cachedLayerIndex{ kInvalidLayerIndex }; /**< `InputMapDef::getLayers` 의 번호입니다. 정의에 넣을 때 그 정의가 정한다(다른 정의의 번호는 뜻이 없다). */

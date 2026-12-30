@@ -76,8 +76,8 @@ namespace sw
         , _height{ 0 }
         , _mipCount{ 0 }
         , _streamedMipCount{ 0 }
-        , _format{ RHIFormat::Unknown }
         , _bRenderTarget{ SW_FALSE }
+        , _format{ RHIFormat::Unknown }
     {
     }
 

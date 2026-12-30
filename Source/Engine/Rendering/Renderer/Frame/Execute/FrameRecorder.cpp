@@ -111,9 +111,9 @@ namespace sw
         RHIBufferHandle                                    _boundVertexBuffer{ 0 };
         RHIBufferHandle                                    _slotStream{ 0 }; ///< 인스턴스 슬롯 스트림(슬롯 1)
         RHIBufferHandle                                    _argsBuffer{ 0 }; ///< 모든 컬링 슬롯의 간접 인자
-        uint32                                             _argsBase{ 0 };   ///< 이 패스의 슬롯 구간이 시작하는 원소(`GPUCullLayout::getArgsBase`)
         hashed_string                                      _passType{};
         const MaterialPassFilter*                          _pMaterialFilter{ nullptr };              ///< 이 패스가 그리는 머티리얼(패스 서술의 거르기 · 서술이 없으면 표의 기본값)
+        uint32                                             _argsBase{ 0 };                           ///< 이 패스의 슬롯 구간이 시작하는 원소(`GPUCullLayout::getArgsBase`)
         ShadowCasterFilter                                 _casterFilter{ ShadowCasterFilter::All }; ///< 그림자 캐시의 정적 · 움직임 거르기(패스 컨텍스트의 값)
         uint8                                              _highlightStyleFilter{ 0 };               ///< 강조 패스가 그리는 방식의 비트(`shouldDrawHighlightBatch`). 0 이면 거르지 않는다
         uint32                                             _batchOffset{ 0 };                        ///< 간접 인자 슬롯의 시작(불투명 다음 투명)

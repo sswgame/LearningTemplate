@@ -49,9 +49,9 @@ namespace sw
         {
             string           _name;
             string           _text;
-            TextDateTime     _dateTime{};
             float64          _decimal{ 0.0 };
             int64            _integer{ 0 };
+            TextDateTime     _dateTime{};
             uint8            _minFraction{ 0 }; ///< 소수 인자가 보일 소수 자리 수의 아래 · 위(언리얼 `FNumberFormattingOptions` 의 Minimum/MaximumFractionalDigits). 기본은 0 ~ 3
             uint8            _maxFraction{ 3 };
             TextArgumentType _type{ TextArgumentType::Text };

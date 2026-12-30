@@ -61,14 +61,14 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        InputDeviceType _source{ InputDeviceType::Keyboard };
         /** @brief `source` 는 입력 장치(`InputDeviceType`, 묶을 수 없는 `Custom` 은 오류)다. 키 이름(`Key`) · 패드 버튼 이름 · 마우스 버튼 이름(`MouseButton`) · 손가락 번호 중 `source` 의 것입니다. 패드의 `LeftStick` · `RightStick` 은 스틱 2D 다. */
         PROPERTY( Required )
         string _code{};
         /** @brief 단축키의 수정 키(`Ctrl+Shift`)입니다. */
         PROPERTY()
         string _modifier{};
+        PROPERTY( Required )
+        InputDeviceType _source{ InputDeviceType::Keyboard };
         PROPERTY()
         optional<ActionTrigger> _trigger{}; ///< 비면 액션의 `trigger` 를 따른다
         /** @brief `LeftStick` · `RightStick` 의 안쪽 데드존입니다. 적지 않으면 엔진 입력 설정 `_stickDeadzone` 을 따른다. */
@@ -84,12 +84,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        InputDeviceType _source{ InputDeviceType::Keyboard };
         PROPERTY( Required )
         string _negative{};
         PROPERTY( Required )
         string _positive{};
+        PROPERTY()
+        InputDeviceType _source{ InputDeviceType::Keyboard };
         PROPERTY()
         optional<ActionTrigger> _trigger{}; ///< 비면 액션의 `trigger` 를 따른다
         PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )

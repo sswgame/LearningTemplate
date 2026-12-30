@@ -54,11 +54,11 @@ namespace sw
         struct Desc
         {
             NetAddress         _listenAddress{ NetAddress::makeLoopback( 0 ) }; ///< 포트 0 = 아무 포트(`getListenPort`)
-            ITLSContext*       _pTLSContext{ nullptr };                         ///< 있으면 HTTPS(빌려 쓴다)
-            int32              _maxRequestHeadBytes{ 8 * 1024 };                ///< 요청 줄 + 머리 상한(넘으면 431)
-            int32              _maxRequestBodyBytes{ 64 * 1024 };               ///< 몸 상한(넘으면 413). 0 이면 몸을 받지 않는다
-            Duration           _requestTimeout{};                               ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
             HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
+            ITLSContext*       _pTLSContext{ nullptr };           ///< 있으면 HTTPS(빌려 쓴다)
+            int32              _maxRequestHeadBytes{ 8 * 1024 };  ///< 요청 줄 + 머리 상한(넘으면 431)
+            int32              _maxRequestBodyBytes{ 64 * 1024 }; ///< 몸 상한(넘으면 413). 0 이면 몸을 받지 않는다
+            Duration           _requestTimeout{};                 ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
         };
 
         /** @param clock 요청 마감을 재는 시계입니다(실제 소켓을 기다리므로 운영은 `ClockReference::realTime`, 테스트는 `ManualClock`). 빌린 시계는 서버보다 오래 살아야 한다. */

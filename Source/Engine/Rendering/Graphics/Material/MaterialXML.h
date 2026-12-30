@@ -92,12 +92,12 @@ namespace sw
         MaterialAlphaMode _alphaMode{ MaterialAlphaMode::Opaque };
         PROPERTY( Required, Tooltip = "How the surface values meet light (MaterialSurfaceModel) - the shader's lighting hook must match it" )
         MaterialSurfaceModel _surfaceModel{ MaterialSurfaceModel::Lit };
+        PROPERTY()
+        bool _bTwoSidedLighting{ false }; ///< NOLINT(sw-bool-flag): 집합체다
         PROPERTY( Min = 0, Max = 1 )
         optional<float32> _alphaCutoff{}; ///< 비면 `MaterialDef` 의 기본값이다. 적었을 때만 셰이더 프로퍼티로 간다
         PROPERTY()
         int32 _renderQueue{ 0 };
-        PROPERTY()
-        bool _bTwoSidedLighting{ false }; ///< NOLINT(sw-bool-flag): 집합체다
         PROPERTY()
         string _blendPreset{};
         PROPERTY( Name = "_properties" )

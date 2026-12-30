@@ -47,11 +47,11 @@ namespace sw
 
     LocomotionWarpingComponent::LocomotionWarpingComponent( GameObject& owner )
         : Component{ owner }
+        , _orientationAngle{ 0.0f }
         , _phaseTaskLink{}
         , _previousPosition{}
         , _teleport{}
         , _measuredVelocity{}
-        , _orientationAngle{ 0.0f }
         , _strideScale{ 1.0f }
         , _lastDeltaSeconds{ 0.0f }
         , _bHasPrevious{ SW_FALSE }

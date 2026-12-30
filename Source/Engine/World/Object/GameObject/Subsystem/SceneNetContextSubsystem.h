@@ -30,8 +30,8 @@ namespace sw
     {
         INetPeers*        _pPeers{ nullptr };  ///< 보내고 연결을 묻는 창구
         NetMessageRouter* _pRouter{ nullptr }; ///< 받은 메시지를 나눠 주는 라우터(처리기를 단다)
+        uint32            _sessionSerial{ 0 }; ///< 만든 때의 라우터 세션 번호(`NetMessageRouter::getSessionSerial`). 달라졌으면 그 세션은 닫혔다
         NetPeerRole       _role{ NetPeerRole::Server };
-        uint32            _sessionSerial{ 0 };          ///< 만든 때의 라우터 세션 번호(`NetMessageRouter::getSessionSerial`). 달라졌으면 그 세션은 닫혔다
         uint8             _bTicketRequired{ SW_FALSE }; ///< 서버 — 세션이 모든 연결에 접속 티켓(로그인 계정)을 요구한다. 계정이 있어야 하는 게임 서버는 이 값을 보고 선다(세션 설정이 정한다)
         uint8             _bLocalPlayer{ SW_FALSE };    ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버 · 하니스는 거짓이다. 사람 자리를 나누는 게임이 호스트 몫을 먼저 뗀다
 

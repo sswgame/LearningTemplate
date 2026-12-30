@@ -79,10 +79,10 @@ namespace sw
         , _pEngineOverride{ nullptr }
         , _pOcclusionOverride{ nullptr }
         , _primaryListenerPosition{}
+        , _occlusionCursor{ 0 }
         , _listCameraPosition{}
         , _mutex{}
         , _pEngineConfig{ ISubsystemLocator::findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
-        , _occlusionCursor{ 0 }
         , _activeListenerMask{ 0 }
         , _bUpdateEnabled{ SW_TRUE }
     {

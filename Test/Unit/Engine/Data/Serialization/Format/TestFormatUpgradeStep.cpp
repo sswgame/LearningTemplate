@@ -98,8 +98,8 @@ SW_TEST_CASE( FormatUpgradeTest, DomainComesFromThePayload )
     SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestType", 0, 1, payload ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, bytes.size() );
 
-    const sw::FormatUpgradeStep xmlStep{ sw::FormatUpgradeDomain::AssetXML, "Type", 0, nullptr };
-    const sw::FormatUpgradeStep typeStep{ sw::FormatUpgradeDomain::ReflectedType, "Type", 0, nullptr };
+    const sw::FormatUpgradeStep xmlStep{ sw::FormatUpgradeDomain::AssetXML, 0, "Type", nullptr };
+    const sw::FormatUpgradeStep typeStep{ sw::FormatUpgradeDomain::ReflectedType, 0, "Type", nullptr };
     SW_EXPECT_EQUAL( sw::string( "AssetXML:Type:0" ), xmlStep.getEntryName() );
     SW_EXPECT_EQUAL( sw::string( "ReflectedType:Type:0" ), typeStep.getEntryName() );
 }

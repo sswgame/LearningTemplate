@@ -153,10 +153,10 @@ namespace sw
         PROPERTY( NoSave )
         const IAudioOcclusionQuery* _pOcclusionOverride;      /**< 바꾼 가림 질의입니다. */
         float3                      _primaryListenerPosition; /**< 첫 리스너 자리입니다. */
+        uint32                      _occlusionCursor;         /**< 가림을 측정할 다음 에미터 자리입니다. */
         vector<optional<float3>>    _listCameraPosition;      /**< 카메라 리스너 칸마다의 지난 자리입니다(속도). 그 칸을 카메라 리스너로 쓴 적이 없으면 비어 있습니다. */
         mutable mutex               _mutex;                   /**< 따라가는 한 번 소리 · 존 세기 · 켠 리스너 칸을 지킵니다. */
         const EngineConfig*         _pEngineConfig;           /**< 가림 예산(`_audio._occlusionChecksPerFrame`)을 읽는 엔진 설정(빌림)입니다. 엔진 없이 선 매니저면 nullptr 이고 가림을 재지 않는다. */
-        uint32                      _occlusionCursor;         /**< 가림을 측정할 다음 에미터 자리입니다. */
         uint32                      _activeListenerMask;      /**< 지난 프레임에 켠 리스너 칸입니다. */
         uint8                       _bUpdateEnabled : 1;      /**< 미리보기 정책이 끄면 false 입니다(`applyPreviewPolicy`). */
     };

@@ -60,7 +60,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MeshVertexAnimation.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "MeshVertexAnimation", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MeshVertexAnimation", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
         /** @brief 쿠킹본 형식 버전입니다. */
         static constexpr FormatDesc kFormat{ "SWVA" };
 
@@ -69,8 +69,8 @@ namespace sw
         float3          _boundsHalfExtent{ 0.0f, 0.0f, 0.0f };
         uint32          _frameCount{ 0 };
         uint32          _vertexCount{ 0 };
-        float32         _framesPerSecond{ 15.0f };
         Duration        _duration{};
+        float32         _framesPerSecond{ 15.0f };
         LoopMode        _loopMode{ LoopMode::Loop };    ///< 쿠킹본이 반복 여부 한 비트만 담으므로 읽으면 `Once` 또는 `Loop` 다(`PingPong` 은 없다)
         uint8           _bAnchorRootMotion{ SW_FALSE }; ///< 베이크할 때 루트 모션 본을 시작 위치에 고정했습니다(같은 조건의 유닛만 씁니다)
         /// @brief 표 내용의 정체성입니다. 만들 때와 내용을 쓰는 함수(`quantize` · `readFromBytes`)가 새로 받는다. GPU 풀이 주소 대신 이 값을 키로 들어,

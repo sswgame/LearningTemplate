@@ -88,7 +88,7 @@ namespace sw
         vector<RHIBufferTransition>               _listBefore;    ///< `requestReadback` 의 복사 앞 전환(프레임마다 재사용)
         vector<RHIBufferTransition>               _listAfter;     ///< 복사 뒤 전환
         atomic<uint32>                            _emitterCount;
-        atomic<uint64>                            _packedCounts; ///< 아래 32 비트 살아 있는 수, 위 32 비트 그린 수(`readCounts`)
         atomic<uint8>                             _bHasValue;
+        atomic<uint64>                            _packedCounts; ///< 아래 32 비트 살아 있는 수, 위 32 비트 그린 수(`readCounts`)
     };
 } // namespace sw

@@ -49,6 +49,8 @@ namespace sw
     struct AccessibleInfo
     {
         AccessibleRole  _role{ AccessibleRole::None };
+        bool            _bHasRange{ false };              ///< 범위 값을 가졌는지 나타냅니다(슬라이더 · 진행 막대).
+        bool            _bLeaf{ false };                  ///< 안의 위젯을 따로 읽지 않는지 나타냅니다(단추 안의 글은 단추의 이름이다).
         AccessibleState _states{ AccessibleState::None }; ///< 상태 비트입니다. 꺼짐 · 포커스는 접근성 트리가 채운다.
         string          _name{};                          ///< 읽을 이름입니다(비면 이름 없음). 사람이 읽는 글이라 현지화된 글이어야 한다.
         string          _value{};                         ///< 읽을 값입니다(입력 칸의 글, 고른 항목). 범위 값은 `_bHasRange` 로 따로 낸다.
@@ -56,8 +58,6 @@ namespace sw
         float32         _rangeMax{ 0.0f };                ///< 범위 값의 최댓값입니다.
         float32         _rangeValue{ 0.0f };              ///< 범위 값입니다.
         float32         _rangeStep{ 0.0f };               ///< 한 번에 바꾸는 크기입니다(0 이면 정하지 않았다).
-        bool            _bHasRange{ false };              ///< 범위 값을 가졌는지 나타냅니다(슬라이더 · 진행 막대).
-        bool            _bLeaf{ false };                  ///< 안의 위젯을 따로 읽지 않는지 나타냅니다(단추 안의 글은 단추의 이름이다).
     };
 
     /** @brief 알림(`UIAccessibilitySubsystem::announce`)이 끼어드는 정도입니다. */

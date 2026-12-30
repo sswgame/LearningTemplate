@@ -114,16 +114,16 @@ namespace sw
         PROPERTY( Min = 1, Units = ms )
         Duration _reopenMaxDelay{}; ///< 다시 열기 간격의 상한(ms). `_reopenFirstDelay` 이상이어야 한다(`validate`)
 
+        /** @brief 음악을 다른 곡으로 바꿀 때 앞 곡이 사라지고 새 곡이 들어오는 시간(초)입니다. 0 이면 바로 끊고 바꾼다. */
+        PROPERTY( Required, Min = 0.0, Max = 60.0, Units = s )
+        Duration _musicCrossfade{};
+
         /**
          * @brief 디코드한 클립 캐시(`AudioClipCache`)의 예산(MB)입니다. 넘으면 재생 중이 아닌 클립을 가장 오래 안 쓴 것부터 뺀다.
          * @details 메모리 태그 예산(`EngineConfig::_memoryBudget` 의 Audio)보다 작게 둔다 — 그 나머지가 스트리밍 디코더 · 믹서 몫이다. 언리얼 `Max Cache Size` · 유니티 `UnloadUnusedAssets` 자리다.
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _clipCacheMegabytes{};
-
-        /** @brief 음악을 다른 곡으로 바꿀 때 앞 곡이 사라지고 새 곡이 들어오는 시간(초)입니다. 0 이면 바로 끊고 바꾼다. */
-        PROPERTY( Required, Min = 0.0, Max = 60.0, Units = s )
-        Duration _musicCrossfade{};
 
         /** @brief 한 프레임에 가림을 다시 측정하는 에미터 수입니다(레이 셋씩). 에미터가 더 많으면 프레임마다 돌아가며 잰다. */
         PROPERTY( Required, Min = 1, Max = 1024 )
@@ -164,10 +164,10 @@ namespace sw
         float32 _slideMinSpeed{};
         PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Body speed along the surface from which a Roll reaction plays" )
         float32 _rollMinSpeed{};
-        PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "A body rolls while the slip speed stays below this share of its speed along the surface (angular speed x radius ~ speed)" )
-        float32 _rollMaxSlipRatio{};
         PROPERTY( Required, Min = 0.0, Tooltip = "Shortest time between two Impact reactions of the same body pair", Units = s )
         Duration _repeatInterval{};
+        PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "A body rolls while the slip speed stays below this share of its speed along the surface (angular speed x radius ~ speed)" )
+        float32 _rollMaxSlipRatio{};
         PROPERTY( Required, Min = 1, Max = 256, Tooltip = "Slide and Roll loop voices held at once; contacts beyond this stay silent" )
         uint32 _maxLoopVoices{};
         PROPERTY( Required, Min = 0.0, Tooltip = "Fade of a Slide or Roll loop when its contact ends", Units = s )
@@ -221,10 +221,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 동시에 보이는 자막 줄 수입니다. 넘치는 줄은 대기열에서 자리를 기다린다. 자막 화면 문서에 `Line<n>` 자리가 그만큼 있어야 한다. */
-        PROPERTY( Min = 1, Max = 8 )
-        uint32 _maxVisibleLineCount{};
-
         /** @brief 한 줄이 보이는 최소 시간(초)입니다. 짧은 대사 · 빨리 끝난 음성도 이만큼은 읽게 둔다. */
         PROPERTY( Min = 0.1, Units = s )
         Duration _minDisplay{};
@@ -232,6 +228,10 @@ namespace sw
         /** @brief 글자(코드 포인트) 하나의 읽기 시간(초)입니다. 읽기 시간은 max( 최소 표시 시간, 글자 수 × 이 값 ) 이다. */
         PROPERTY( Min = 0.001, Units = s )
         Duration _readingPerCharacter{};
+
+        /** @brief 동시에 보이는 자막 줄 수입니다. 넘치는 줄은 대기열에서 자리를 기다린다. 자막 화면 문서에 `Line<n>` 자리가 그만큼 있어야 한다. */
+        PROPERTY( Min = 1, Max = 8 )
+        uint32 _maxVisibleLineCount{};
 
         /** @brief 크기 설정 칸 수입니다 — 사용자 설정 `accessibility.subtitleSize` 의 선택지(작게 · 보통 · 크게)와 같다. */
         static constexpr uint32 kSizeSettingCount = 3;
@@ -660,6 +660,14 @@ namespace sw
         bool _bMotionBlur{};
 
         /**
+         * @brief 머티리얼 품질 상한입니다. 머티리얼 define `MATERIAL_QUALITY` 는 에셋 품질과 이 값 중 낮은 쪽이다(`MaterialPermutation::appendQualityDefines`).
+         * @details 언리얼 장치 프로필 · 스케일러빌리티의 `r.MaterialQualityLevel` 자리다. 플랫폼 층(Android = Medium)과 품질 단계(low · medium)가 낮춘다.
+         *          렌더러가 기동 때와 단계를 바꿀 때 머티리얼 캐시에 넣는다(`MaterialCache::setQualityCap`). 쿠커는 에셋 품질 아래 단계를 모두 굽는다(`ShaderCookRequestCollector`).
+         */
+        PROPERTY( Required )
+        MaterialQualityLevel _materialQualityLevel{};
+
+        /**
          * @brief 렌더 파이프라인 계열입니다. 기본 파일(`_defaultRenderPipeline`)과 기능 변형(깊이 프리패스 · DBuffer 데칼)을 담는다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
          * @details 그리는 파일은 기본 파일, 그다음 목록 차례로 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
          *          유니티 Quality 단계마다의 Render Pipeline Asset 과 그 Renderer 목록 자리다. 목록째 덮으므로 플랫폼 층이 다른 계열의 변형을 물려받지 않는다.
@@ -674,14 +682,6 @@ namespace sw
          */
         PROPERTY( Required )
         DataPath _defaultRenderPipeline;
-
-        /**
-         * @brief 머티리얼 품질 상한입니다. 머티리얼 define `MATERIAL_QUALITY` 는 에셋 품질과 이 값 중 낮은 쪽이다(`MaterialPermutation::appendQualityDefines`).
-         * @details 언리얼 장치 프로필 · 스케일러빌리티의 `r.MaterialQualityLevel` 자리다. 플랫폼 층(Android = Medium)과 품질 단계(low · medium)가 낮춘다.
-         *          렌더러가 기동 때와 단계를 바꿀 때 머티리얼 캐시에 넣는다(`MaterialCache::setQualityCap`). 쿠커는 에셋 품질 아래 단계를 모두 굽는다(`ShaderCookRequestCollector`).
-         */
-        PROPERTY( Required )
-        MaterialQualityLevel _materialQualityLevel{};
 
         /**
          * @brief 셰이더 LOD 상한입니다. 머티리얼 define `SHADER_LOD` 는 에셋 값(`_permutations shaderLOD`)과 이 값 중 낮은 쪽이다(`MaterialPermutation::appendShaderLODDefine`).
@@ -830,14 +830,6 @@ namespace sw
         PROPERTY( Min = 1 )
         uint32 _uploadStagingIdleFrames{};
 
-        /**
-         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::UploadBudget`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
-         * @details 버퍼 갱신은 그 프레임이 그릴 내용이라 세기만 하고, 비동기 텍스처 로드 · 밉 스트리밍이 예산을 다 쓴 프레임에서 나머지를 다음 프레임으로 미룬다. 넘친 몫은 다음 프레임 몫에서 뺀다.
-         *          32 는 측정값이 아니라 60 fps 에서 약 2 GB/s(PCIe 3.0 x16 실효의 몇 분의 일)로, 4096² BC7 밉 체인 한 장(약 21 MiB)이 한 프레임에 드는 추정이다.
-         */
-        PROPERTY( Min = 1, Meta = "Units=MB" )
-        uint32 _uploadMegabytesPerFrame{};
-
         /** @brief 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary` · OpenGL 프로그램 바이너리)를 디스크에 저장하는 주기(초)입니다. 종료 전에 죽어도 그 주기 앞까지의 컴파일이 남는다. */
         PROPERTY( Min = 1, Units = s )
         Duration _pipelineCacheSaveInterval{};
@@ -848,6 +840,14 @@ namespace sw
          */
         PROPERTY( Min = 1, Units = s )
         Duration _gpuWaitTimeout{};
+
+        /**
+         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::UploadBudget`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
+         * @details 버퍼 갱신은 그 프레임이 그릴 내용이라 세기만 하고, 비동기 텍스처 로드 · 밉 스트리밍이 예산을 다 쓴 프레임에서 나머지를 다음 프레임으로 미룬다. 넘친 몫은 다음 프레임 몫에서 뺀다.
+         *          32 는 측정값이 아니라 60 fps 에서 약 2 GB/s(PCIe 3.0 x16 실효의 몇 분의 일)로, 4096² BC7 밉 체인 한 장(약 21 MiB)이 한 프레임에 드는 추정이다.
+         */
+        PROPERTY( Min = 1, Meta = "Units=MB" )
+        uint32 _uploadMegabytesPerFrame{};
 
         /**
          * @brief 요청 백버퍼 포맷입니다(`RHIBackBufferFormat`, 언리얼 `r.DefaultBackBufferPixelFormat`). 백엔드가 실제로 채택한 값은 `IRHIDevice::getBackBufferFormat()` 이다.
@@ -1060,6 +1060,15 @@ namespace sw
         PROPERTY( Required )
         TerrainSettings _terrain{}; ///< 지형 정책 값 — 프레임마다 다시 만드는 청크 메시 수
 
+        /**
+         * @brief 창이 배경(포커스 없음)일 때도 패드 입력을 게임에 넣을지입니다(감사 P-10).
+         * @details XInput · evdev 는 창과 상관없이 읽혀, 끄지 않으면 다른 창을 쓰는 동안 패드가 게임을 움직인다. SDL `JOYSTICK_ALLOW_BACKGROUND_EVENTS`(기본 끔)와 같은 자리다.
+         */
+        PROPERTY()
+        bool _bBackgroundGamepadInput{};
+        PROPERTY()
+        RHIDeviceLostPolicy _deviceLostPolicy{ RHIDeviceLostPolicy::None }; ///< 렌더 장치를 잃었을 때 할 일(`None` 이면 기동이 오류로 멈춘다)
+
         PROPERTY()
         SubtitleSettings _subtitles{}; ///< 자막 표시 규칙(줄 수 · 최소 표시 시간 · 읽기 속도 · 크기 배율)
 
@@ -1078,18 +1087,8 @@ namespace sw
         PROPERTY()
         RenderSettings _render{}; ///< 렌더러 정책 값(PSO 예산 · …)
 
-        /**
-         * @brief 창이 배경(포커스 없음)일 때도 패드 입력을 게임에 넣을지입니다(감사 P-10).
-         * @details XInput · evdev 는 창과 상관없이 읽혀, 끄지 않으면 다른 창을 쓰는 동안 패드가 게임을 움직인다. SDL `JOYSTICK_ALLOW_BACKGROUND_EVENTS`(기본 끔)와 같은 자리다.
-         */
-        PROPERTY()
-        bool _bBackgroundGamepadInput{};
-
         PROPERTY( Required )
         InputSettings _input{}; ///< 입력 판정의 시간 · 거리 문턱(더블클릭 · 홀드 · 끌기 · 반복)과 스틱 바인딩의 기본 데드존. 입력 맵 파일은 문턱을 적지 못한다
-
-        PROPERTY()
-        RHIDeviceLostPolicy _deviceLostPolicy{ RHIDeviceLostPolicy::None }; ///< 렌더 장치를 잃었을 때 할 일(`None` 이면 기동이 오류로 멈춘다)
 
         PROPERTY()
         RHISettings _rhi{}; ///< 렌더 장치 정책 값(할당 수 여유 · 파이프라인 캐시 저장 주기 · 검증 스위치)

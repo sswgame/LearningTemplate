@@ -189,11 +189,11 @@ namespace sw
         float32 _shadowsMax{ 0.09f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Scene luminance where the highlight range starts (linear, before tonemapping)" )
         float32 _highlightsMin{ 0.5f };
-        PROPERTY( Tooltip = "Tone curve that maps the exposed scene colour to the display (Reinhard, ACES fit, AgX, or the colour grading LUT as the curve)" )
-        ToneCurve _toneCurve{ ToneCurve::Reinhard };
         /// @brief 컬러 그레이딩 LUT 텍스처(가로 N² × 세로 N 띠, 언리얼 256 × 16 과 같은 배치)입니다. 비면 LUT 가 없다. 톤맵한 [0,1] 색을 주소로 읽는다.
         PROPERTY( Tooltip = "Colour grading LUT texture (N*N wide, N tall strip, e.g. 256 x 16); empty is none" )
         DataPath _colorGradingLUT;
+        PROPERTY( Tooltip = "Tone curve that maps the exposed scene colour to the display (Reinhard, ACES fit, AgX, or the colour grading LUT as the curve)" )
+        ToneCurve _toneCurve{ ToneCurve::Reinhard };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How much of the LUT result replaces the colour; 0 is off" )
         float32 _colorGradingLUTIntensity{ 0.0f };
         /// @brief 겹친 볼륨이 섞는 둘째 LUT 입니다 — 섞기(`blendColorGradingLUT`)만 채우는 칸이라 저작 칸(PROPERTY)이 아니다. 비면 항등 LUT 다.
@@ -218,14 +218,15 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 8.0, Tooltip = "Film grain size in pixels" )
         float32 _filmGrainSize{ 1.0f };
 
+        PROPERTY( Min = 0.0, Max = 10.0, Tooltip = "How much the dirt mask brightens the bloom; 0 is off" )
+        float32 _bloomDirtMaskIntensity{ 0.0f };
+
         /**
          * @brief 블룸 먼지 마스크와 렌즈 플레어입니다(언리얼 Bloom Dirt Mask · Lens Flares). 블룸을 더하는 함수 안에서 돈다(`post_bloom.hlsli` 의 `Bloom::computeLensFlare` · `applyDirt`).
          *        플레어는 블룸의 밝은 부분을 화면 가운데에 대해 뒤집은 자리(고스트 넷)와 고리(헤일로)에서 다시 읽는다. 세기가 0 이면 읽지 않는다.
          */
         PROPERTY( Tooltip = "Bloom dirt mask texture (multiplies the bloom, e.g. lens smudges); empty is none" )
         DataPath _bloomDirtMask;
-        PROPERTY( Min = 0.0, Max = 10.0, Tooltip = "How much the dirt mask brightens the bloom; 0 is off" )
-        float32 _bloomDirtMaskIntensity{ 0.0f };
         PROPERTY( Min = 0.0, Max = 4.0, Tooltip = "Lens flare intensity (ghosts and halo from the bloom); 0 is off" )
         float32 _lensFlareIntensity{ 0.0f };
         /// 언리얼 LensFlareThreshold 와 같은 자리다 — 블룸 문턱(1 언저리)으로 고스트를 만들면 빛을 받은 바닥 전체가 화면 전체의 고스트가 되어 하얗게 덮는다.

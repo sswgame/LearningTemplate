@@ -161,10 +161,10 @@ namespace sw
         uint32 _columnCount{ 11 };
         PROPERTY( Category = "Cloth", Min = 2, Max = 64, Tooltip = "Vertices along the height" )
         uint32 _rowCount{ 11 };
-        PROPERTY( Category = "Cloth", Tooltip = "Which vertices follow this object" )
-        ClothPinMode _pinMode{ ClothPinMode::TopEdge };
         PROPERTY( Category = "Cloth", Tooltip = "Skeletal mesh bones the pinned vertices follow: none follows the object, one follows that bone rigidly, two or more skin the top edge across them (left to right)" )
         vector<hashed_string> _listPinBone{};
+        PROPERTY( Category = "Cloth", Tooltip = "Which vertices follow this object" )
+        ClothPinMode _pinMode{ ClothPinMode::TopEdge };
         PROPERTY( Category = "Cloth", Min = 0.001, Tooltip = "Total mass of the free vertices", Units = kg )
         float32 _mass{ 1.0f };
         PROPERTY( Category = "Stiffness", Min = 0.0, Tooltip = "Edge stretch compliance (inverse stiffness); 0 does not stretch" )

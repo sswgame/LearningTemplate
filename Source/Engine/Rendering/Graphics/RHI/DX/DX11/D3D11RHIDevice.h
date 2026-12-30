@@ -96,10 +96,9 @@ namespace sw
              */
             Microsoft::WRL::ComPtr<ID3D11Buffer> _arrRootConstantCb[RHIRecordingBindings::kBindPointCount];
 
-            RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
-            RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
-            RHINativeGeometryShadow _geometry;                     ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
-            uint32                  _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
+            RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 }; ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
+            RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };  ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
+            RHINativeGeometryShadow _geometry;                    ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
             /**
              * @brief CS UAV 슬롯마다 지금 바인딩되어 있는 버퍼입니다(0이면 없음).
              * @details D3D11 은 같은 리소스를 출력(UAV)과 입력(SRV)에 동시에 바인딩할 수 없다. UAV 를 해제하지 않으면
@@ -109,6 +108,7 @@ namespace sw
             RHIBufferHandle _arrComputeUAVBuffer[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
             /// @brief CS UAV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼). 그 텍스처를 첨부로 걸기 전에 뗀다.
             RHITextureHandle _arrComputeUAVTexture[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
+            uint32           _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
             /// @brief 지금 건 렌더 타깃 수입니다(`beginRenderPass`). 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤에만 걸린다(셰이더 메시지 링 — UAVStartSlot >= 렌더 타깃 수).
             uint32 _boundRenderTargetCount{ 0 };
             /**
@@ -317,12 +317,12 @@ namespace sw
             Microsoft::WRL::ComPtr<ID3D11HullShader>        _hs;
             Microsoft::WRL::ComPtr<ID3D11DomainShader>      _ds;
             D3D11_PRIMITIVE_TOPOLOGY                        _topology{ D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST };
-            Microsoft::WRL::ComPtr<ID3D11InputLayout>       _inputLayout;  ///< 셰이더가 읽는 속성만 담는다. 정점 입력이 없는 셰이더는 비어 있다(nullptr)
-            RHIVertexLayout                                 _vertexLayout; ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
+            uint8                                           _stencilRef{ 0 }; ///< 깊이 · 스텐실 상태를 걸 때 함께 넘긴다
+            Microsoft::WRL::ComPtr<ID3D11InputLayout>       _inputLayout;     ///< 셰이더가 읽는 속성만 담는다. 정점 입력이 없는 셰이더는 비어 있다(nullptr)
+            RHIVertexLayout                                 _vertexLayout;    ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
             Microsoft::WRL::ComPtr<ID3D11RasterizerState>   _rasterizerState;
             Microsoft::WRL::ComPtr<ID3D11BlendState>        _blendState;
             Microsoft::WRL::ComPtr<ID3D11DepthStencilState> _depthStencilState;
-            uint8                                           _stencilRef{ 0 }; ///< 깊이 · 스텐실 상태를 걸 때 함께 넘긴다
         };
 
         /**
@@ -549,7 +549,6 @@ namespace sw
         /// @details 기록 중의 상수 버퍼 갱신은 `IRHICommandList::updateConstantBuffer` 로 리스트의 Deferred Context 에 간다. 드로우마다 불리는 그 경로가
         ///          즉시 컨텍스트로 오면 병렬 기록의 워커들이 한 버퍼를 덮어써서 패스 CB 가 옆 패스 값으로 바뀐다.
         D3D11ImmediateContext _immediateContext;
-        RHIFormat             _backBufferFormat; ///< 요청한 SDR 백버퍼 포맷(DXGI 는 요청값 그대로) — 스왑체인이 없는 실행이 보고한다. 있으면 스왑체인의 색 공간이 정한다
         /// @brief 메인 창의 백버퍼입니다. 백버퍼 RTV, 크기, Present 가 모두 여기 모여 있습니다.
         D3D11RHISwapChain _swapChain;
         /// @brief 다른 창(`createSwapChain`)과 이 프레임에 그린 창입니다(`endFrame` 이 표시한 뒤 비운다).
@@ -577,6 +576,7 @@ namespace sw
         mutable atomic<uint32> _nativeContextSerial{ 0 };
         /// @brief 즉시 컨텍스트의 D3D11.1 인터페이스입니다(구간 부분 갱신 `UpdateSubresource1`). 초기화가 한 번 받고, 쓰는 쪽은 `_immediateContext.lock()` 을 쥔다.
         Microsoft::WRL::ComPtr<ID3D11DeviceContext1> _immediateContext1;
+        RHIFormat                                    _backBufferFormat; ///< 요청한 SDR 백버퍼 포맷(DXGI 는 요청값 그대로) — 스왑체인이 없는 실행이 보고한다. 있으면 스왑체인의 색 공간이 정한다
         /// @brief 셰이더 상수 하나(float4)의 바이트입니다. `*SetConstantBuffers1` 의 첫 상수 · 상수 수와 부분 갱신 상자의 단위다.
         static constexpr uint32 kShaderConstantBytes = 4u * sizeof( float );
         /// @brief D3D11.1 상수 버퍼 구간(`*SetConstantBuffers1` 오프셋 · `UpdateSubresource1` 부분 갱신)을 드라이버가 받으면 SW_TRUE 입니다. 아니면 페이지를 만들지 않는다(감사 R-4).

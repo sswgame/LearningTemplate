@@ -48,9 +48,9 @@ namespace sw
         /** @brief 기록 한 줄입니다. 이름은 고정 길이로 잘라 담는다(할당 없음). */
         struct HistoryEntry
         {
-            fixed_string<constant::buffer::kMax64> _name{};       ///< 항목 이름(또는 바인딩 이름)
             uint32                                 _binding{ 0 }; ///< 관계된 바인딩 id(없으면 0)
             int32                                  _frame{ 0 };   ///< 시퀀스 프레임
+            fixed_string<constant::buffer::kMax64> _name{};       ///< 항목 이름(또는 바인딩 이름)
             SequenceHistoryType                    _type{ SequenceHistoryType::Started };
             uint8                                  _detail{ 0 }; ///< 종류별 덧값(카메라 신호의 종류)
         };

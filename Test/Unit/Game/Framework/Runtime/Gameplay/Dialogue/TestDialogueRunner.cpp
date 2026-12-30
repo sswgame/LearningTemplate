@@ -76,7 +76,7 @@ namespace
         (void)builder.add( kStart, DialogueAssetNodeType::Start );
         DialogueAssetNode& line = builder.add( kLine, DialogueAssetNodeType::Dialogue );
         line._speaker           = 1;
-        builder._asset._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
+        builder._asset._listSpeaker.push_back( DialogueSpeaker{ "Elder", 1 } );
         line._text                                                  = "Hello";
         DialogueAssetNode& ask                                      = builder.add( kChoice, DialogueAssetNodeType::Choice );
         ask._text                                                   = "Where?";
@@ -736,7 +736,7 @@ SW_TEST_CASE( DialogueRunnerTest, ExpressionFollowsTheShownLine )
     smile._speaker           = 1;
     smile._expression        = hashed_string( "Happy" );
     builder.add( kLeft, DialogueAssetNodeType::Dialogue )._speaker = 1;
-    builder._asset._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
+    builder._asset._listSpeaker.push_back( DialogueSpeaker{ "Elder", 1 } );
     builder.connect( kStart, kLine );
     builder.connect( kLine, kLeft );
 

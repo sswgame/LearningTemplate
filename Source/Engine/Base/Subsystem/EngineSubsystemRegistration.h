@@ -117,8 +117,8 @@ namespace sw
             /** @brief 만드는 법입니다. 다른 공장이 범위에 거는 형식의 줄은 비어 있다(`_pfnFactory` 가 nullptr). */
             struct Factory
             {
-                EngineSubsystemPhase   _stage{ EngineSubsystemPhase::Shared }; ///< 만드는 단계
                 EngineSubsystemFactory _pfnFactory{ nullptr };                 ///< 만드는 법
+                EngineSubsystemPhase   _stage{ EngineSubsystemPhase::Shared }; ///< 만드는 단계
                 MemoryTag              _memoryTag{ MemoryTag::EngineMisc };    ///< 공장이 도는 동안 거는 할당 태그(형식의 `kSubsystemMemoryTag` — `EngineSubsystemMemoryTag`)
                 SubsystemHostMask      _host{ SubsystemHostMask::None };       ///< 공장을 부르는 호스트. 겹치지 않는 호스트에서는 부르지 않는다
             };
@@ -318,7 +318,7 @@ namespace sw
             /** @brief @p pfnFactory(갈무리 없는 람다)로 만드는 줄입니다. */
             EngineSubsystemAutoRegister( EngineRegistrationList& list, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory ) noexcept
                 : EngineSubsystemAutoRegister{
-                      list, Factory{ stage, pfnFactory, EngineSubsystemMemoryTag<T>::kValue, computeFactoryHost() }
+                      list, Factory{ pfnFactory, stage, EngineSubsystemMemoryTag<T>::kValue, computeFactoryHost() }
             }
             {
             }

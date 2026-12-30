@@ -508,9 +508,6 @@ namespace sw
         /** @brief 정점 애니메이션 시각 오프셋(초)입니다. 저장하지 않습니다(setVertexAnimationPhase). */
         PROPERTY( NoSave )
         float32 _vertexAnimationPhase;
-        /** @brief 투명 큐의 정렬 키입니다(0 = 기본). 저장하지 않습니다. */
-        PROPERTY( NoSave )
-        uint32 _sortKey;
         /** @brief 잠깐 거는 강조(방식 None = 없음)입니다. 저장하지 않습니다. */
         PROPERTY( NoSave )
         InstanceHighlight _highlight;
@@ -519,15 +516,20 @@ namespace sw
         InstanceHighlight _silhouette;
         PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading or teleports in; 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
         Duration _appear{ Duration::fromMilliseconds( 400 ) };
+
+        /** @brief 투명 큐의 정렬 키입니다(0 = 기본). 저장하지 않습니다. */
+        PROPERTY( NoSave )
+        uint32 _sortKey;
         PROPERTY( NoSave )
         FadeRamp _fadeRamp; ///< 등장 진행(저장하지 않음). 순간이동은 틱 중에 요청만 남기고 도착 단계가 `beginFadeIn` 한다
         PROPERTY( NoSave )
         InstanceCameraFade _cameraFade; ///< 카메라 가림 값(저장하지 않음, `setCameraFade`)
+        /** @brief 등록할 때 받은 레지스트리입니다. 더티 표시는 소유자를 거치지 않고 여기로 바로 갑니다. */
+        PrimitiveRegistry* _pPrimitiveRegistry;
+
         /** @brief 그리는 LOD 단계입니다(0 = 원본, `setLODIndex`). 저장하지 않습니다. 게임 스레드만 쓴다(렌더 수집은 그 프레임의 더티 뒤에 읽는다). */
         PROPERTY( NoSave )
         uint8 _lodIndex;
-        /** @brief 등록할 때 받은 레지스트리입니다. 더티 표시는 소유자를 거치지 않고 여기로 바로 갑니다. */
-        PrimitiveRegistry* _pPrimitiveRegistry;
         // "더티" 비트는 여기 없다. 레지스트리의 원자 플래그 하나가 기준이다. 더티를 이 비트필드에 두면 워커의 더티 쓰기가
         // `_bVisible` 과 같은 바이트를 읽고 고쳐 쓰는 것이라, 이웃 비트를 만지는 스레드와 레이스가 된다.
         /** @brief 그리는지 여부입니다. 저장됩니다(PROPERTY). 숨긴 메시가 Stop, 되돌리기, 씬 다시 열기 뒤에도 숨은 채로 남습니다. */

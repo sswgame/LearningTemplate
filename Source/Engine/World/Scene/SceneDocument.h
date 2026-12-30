@@ -84,7 +84,7 @@ namespace sw
          * @brief 씬 에셋 종류입니다(등록은 `SceneDocument.cpp` 의 `SW_ASSET_TYPE`).
          * @details 프리팹 씬 오브젝트는 프리팹 경로 + 덮어쓴 것(`<PrefabOverrides>`)을 싣고, 씬 루트에는 월드 설정(`<SceneSettings>`, 스트리밍 여부 · 격자)이 반드시 있다.
          */
-        static constexpr AssetTypeDesc kAssetType{ "Scene", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".scene.bin", 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Scene", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, ".scene.bin", {} };
         /**
          * @brief 쿠킹본(`.scene.bin`)의 머리 형식입니다. 판 1: 셀 색인에 파일 id 목록. 배치를 바꾸면 판을 올린다 — 쿠킹 키(`CookReflectionDigest`)가 판을 읽어 옛 쿠킹본을 다시 쓰지 않는다.
          * @details `constexpr` 대신 선언만 둔다(값은 `SceneDocument.cpp`). 이 헤더는 `Scene.h` 가 끌어 FormatDesc.h 를 포함하면 다이어트 상한을 넘는다.
@@ -151,11 +151,6 @@ namespace sw
              */
             uint64 _cookedStateIDScope{ 0 };
             /**
-             * @brief 런타임 칸. 씬 인스턴스 앵커면 넣은 씬이 쿠킹에서 정적 메시를 묶는지입니다(내부 씬의 `SceneSettings::_packing`, 펼칠 때 정한다 — `expandSceneInstances`).
-             * @details 쿠커만 읽는다(`SceneCooker::packStaticMeshes`). 파일에는 쓰지 않는다 — 정하는 곳은 내부 씬 하나다.
-             */
-            SceneInstancePacking _instancePacking{ SceneInstancePacking::Separate };
-            /**
              * @brief 런타임 칸. 상태에 적힌 자리가 어느 월드 원점 기준인지입니다(절대 = 로컬 + 원점, `Scene::getWorldOrigin`). 씬 파일 · 쿠킹본의 씬 오브젝트는 0 이다.
              * @details 떠 둔 상태(`Scene::captureCellNodes`)는 뜬 때의 원점을 적는다. 지을 때 루트 오브젝트를 (이 값 − 지금 원점)만큼 옮겨 지금 원점 기준으로 맞춘다(`Scene::finishNodeBuild`) —
              *          목록이 섞여도(셀에 들어온 씬 오브젝트) 씬 오브젝트마다 맞는다. 세이브에 싣는다(`writeSavedNodes`).
@@ -171,21 +166,26 @@ namespace sw
             /** @brief 저작 칸. 맨 위 앵커의 `<Part>` 가 이 멤버에 적은 것입니다. 안 올린 레이어의 멤버는 살아 있는 값이 없어 저장이 이것을 그대로 다시 적습니다. */
             string _instanceTopOverrideXML;
             /**
+             * @brief 런타임 칸. 씬 인스턴스 앵커면 넣은 씬이 쿠킹에서 정적 메시를 묶는지입니다(내부 씬의 `SceneSettings::_packing`, 펼칠 때 정한다 — `expandSceneInstances`).
+             * @details 쿠커만 읽는다(`SceneCooker::packStaticMeshes`). 파일에는 쓰지 않는다 — 정하는 곳은 내부 씬 하나다.
+             */
+            SceneInstancePacking _instancePacking{ SceneInstancePacking::Separate };
+            /**
              * @brief 런타임 칸. 글 · 바이너리 상태를 읽을 목적입니다. 씬 파일 · 쿠킹본에서 읽은 씬 오브젝트는 `Authoring` 이고 파일에는 쓰지 않습니다.
              * @details 스트리밍이 셀을 내릴 때 떠 둔 씬 오브젝트(`Scene::captureCellNodes`)는 `Snapshot` 이다 — 런타임 칸(`RuntimeState`)까지 실려 있어 저작 목적으로 읽으면 로드 오류다.
              *          세이브에 실을 때는 스트리밍이 씬 오브젝트마다 따로 적는다(`SceneStreamingSubsystem::Grid::captureSaveState`).
              */
             SerializePurpose _statePurpose{ SerializePurpose::Authoring };
             /**
-             * @brief 런타임 칸. 컴포넌트의 PROPERTY 밖 상태(지형 편집 · 시뮬레이션)를 뜬 바이트입니다(`ComponentStateCodec::captureObject`) — 떠 둔 씬 오브젝트(`Scene::captureCellNodes`)에만 있고 다시 지은 뒤 컴포넌트에 돌려준다.
-             * @details 파일에는 쓰지 않고 세이브에 싣는다(`writeSavedNodes`).
-             */
-            vector<uint8> _componentStateBytes;
-            /**
              * @brief 런타임 칸. 컴포넌트 상태를 뜨지 못한 씬 오브젝트면 true 입니다(`Scene::captureCellNodes`) — `_componentStateBytes` 가 비어 있어도 상태가 없는 것이 아니라 잃은 것이다.
              * @details 셀 · 레이어 묶음을 내릴 때는 내려가는 것을 막지 못해 이 표지로 둔다. 세이브에 싣는 쓰기(`writeSavedNodes`)가 이 노드를 거절해 잃은 상태가 세이브 성공으로 새지 않는다.
              */
             bool _bStateLost{ false };
+            /**
+             * @brief 런타임 칸. 컴포넌트의 PROPERTY 밖 상태(지형 편집 · 시뮬레이션)를 뜬 바이트입니다(`ComponentStateCodec::captureObject`) — 떠 둔 씬 오브젝트(`Scene::captureCellNodes`)에만 있고 다시 지은 뒤 컴포넌트에 돌려준다.
+             * @details 파일에는 쓰지 않고 세이브에 싣는다(`writeSavedNodes`).
+             */
+            vector<uint8> _componentStateBytes;
             /**
              * @brief 런타임 칸. 떠 둔 중첩 프리팹 부품이면 그것을 스폰한 인스턴스의 파일 id 입니다(0 이면 부품이 아니다). `_nestedPrefab` · `_nestedPartKey` 와 함께 부품 기록(`PrefabNestedPart`)을 다시 세운다.
              * @details 떠 둔 프리팹 씬 오브젝트는 부품을 다시 스폰하지 않는다 — 부품도 씬 오브젝트로 떠 두었다(런타임 칸 · PROPERTY 밖 상태 · 지운 부품이 그대로다). 세이브에 싣는다(`writeSavedNodes`).

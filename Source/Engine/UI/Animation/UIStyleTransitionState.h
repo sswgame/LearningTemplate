@@ -31,8 +31,8 @@ namespace sw
         struct Entry
         {
             UIStyleField _field{};
-            Duration     _duration{};
             BlendCurve   _curve{ BlendCurve::EaseOut };
+            Duration     _duration{};
             Duration     _delay{}; ///< 시작을 늦추는 시간입니다.
         };
 
@@ -55,9 +55,9 @@ namespace sw
         {
             float32      _arrFrom[WidgetStyle::kComponentCount]{};
             float32      _arrTo[WidgetStyle::kComponentCount]{};
-            float32      _elapsed{ 0.0f };
             Duration     _duration{};
             Duration     _delay{}; ///< 이 시간이 지나야 보간이 시작합니다(`_elapsed` 가 지연 + 길이에 닿으면 끝).
+            float32      _elapsed{ 0.0f };
             UIStyleField _field{};
             BlendCurve   _curve{ BlendCurve::EaseOut };
         };

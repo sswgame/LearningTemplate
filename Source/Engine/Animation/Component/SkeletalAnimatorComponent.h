@@ -752,10 +752,10 @@ namespace sw
         vector<AnimationLayerPlayback> _listGraphLayerPlayback; ///< 그래프 레이어(`_listGraphLayer`)의 되살릴 값 — 같은 차례
         PROPERTY( RuntimeState )
         vector<AnimationLayerPlayback> _listCodeLayerPlayback; ///< 코드 레이어(`_listLayer`)의 되살릴 값 — 같은 차례라 레이어 번호를 쥔 쪽(래그돌 움찔)이 그대로 잇는다
-        PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed multiplier", Min = 0.0, Max = 10.0 )
-        float32 _playRate{ 1.0f };
         PROPERTY( Category = "Playback", DisplayName = "Blend Seconds", Tooltip = "Default crossfade length for transitions", Min = 0.0, Max = 5.0, Units = s )
         Duration _blend{ Duration::fromMilliseconds( 200 ) };
+        PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed multiplier", Min = 0.0, Max = 10.0 )
+        float32 _playRate{ 1.0f };
         PROPERTY( Category = "Sync", DisplayName = "Sync Group", Tooltip = "Units in the same sync group follow the heaviest one's phase" )
         hashed_string _syncGroup{};
         PROPERTY( Category = "Sync", DisplayName = "Sync Weight", Tooltip = "Leader is the member with the largest weight", Min = 0.0 )

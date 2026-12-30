@@ -66,8 +66,8 @@ namespace sw
 
     TextWidget::TextWidget()
         : Widget{}
-        , _displayText{}
         , _displayRevision{ 0 }
+        , _displayText{}
         , _richText{}
         , _layoutCache{}
         , _layoutWidth{ 0.0f }

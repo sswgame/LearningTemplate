@@ -181,11 +181,11 @@ namespace sw
         , _createdTransform{ 0 }
         , _requestedFormat{ constant::render::kBackBufferFormat }
         , _actualBackBufferFormat{ constant::render::kBackBufferFormat }
-        , _requestedBufferCount{ 0 }
         , _bSurfaceEmpty{ SW_FALSE }
         , _bImageHeld{ SW_FALSE }
         , _bImageCarriedOver{ SW_FALSE }
         , _bColorSpaceExtension{ SW_FALSE }
+        , _requestedBufferCount{ 0 }
     {
     }
 

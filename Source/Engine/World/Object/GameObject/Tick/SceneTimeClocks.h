@@ -128,8 +128,8 @@ namespace sw
         vector<TickFrameTime>        _listFrameTime;
         Subscription::Target<uint64> _pauseSubscriptionTarget;
         GameSeconds                  _hostDelta;      ///< 이번 프레임의 게임 시간
-        uint64                       _extraStepTotal; ///< 지금까지 돈 추가 걸음 수
         uint32                       _worldStepCount; ///< 이번 프레임의 세계 걸음 수
+        uint64                       _extraStepTotal; ///< 지금까지 돈 추가 걸음 수
         uint32                       _totalStepCount; ///< 이번 프레임의 걸음 수(세계 걸음 + 추가 걸음)
         uint8                        _bExtraStep;
     };

@@ -301,7 +301,6 @@ namespace sw
         unordered_map<string, weak_ptr<LoadOperation>> _mapLoading SW_GUARDED_BY( _mutexCache ); ///< 읽거나 컴파일 중인 로드(같은 요청은 같은 로드 작업). `_mutexCache` 로 지킨다
         unordered_map<string, FailedLoad> _mapFailedLoad           SW_GUARDED_BY( _mutexCache ); ///< 성공 판 없이 진 요청 — 캐시 항목이 없어도 수동 리로드가 다시 컴파일한다(`collectCompiledDescs`)
         mutable mutex                                              _mutexCache;
-        optional<ShaderEnginePolicy> _enginePolicy                 SW_GUARDED_BY( _mutexCache ); ///< 요청에 싣는 엔진 설정 사본(`makeLiveCompileDesc`). `initialize` 와 설정 다시 읽기 알림이 뜬다. 공급자만 건 캐시(테스트)는 비어 있다
         uint64 _replaceCount                                       SW_GUARDED_BY( _mutexCache ); ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다
         ShaderRequestRecorder                                      _requestRecorder;             ///< 굽지 않아 졌거나 편집하며 컴파일한 요청을 적는다. 소스 정책의 기동에서만 시작한다
         unordered_set<string> _setEditedSource                     SW_GUARDED_BY( _mutexCache ); ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
@@ -309,10 +308,11 @@ namespace sw
         PROPERTY( NoSave )
         DevCounter _memoryHitCount; ///< `getMemoryHitCount` — 로드 워커가 함께 센다
         PROPERTY( NoSave )
-        DevCounter                                                                _providerLoadCount;   ///< `getProviderLoadCount` — 로드 워커가 함께 센다
-        BusyTimeAccumulator                                                       _compileBusy;         ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
-        ShaderCompileRetryPrompt<build::PresentInDev<ShaderCompileRetryDelegate>> _compileRetryPrompt;  ///< `subscribeCompileRetryDialog` 의 창
-        atomic<uint8>                                                             _bEditCompileAllowed; ///< `setEditCompileAllowed` — 로드 워커가 읽는다
+        DevCounter                                                                _providerLoadCount;           ///< `getProviderLoadCount` — 로드 워커가 함께 센다
+        BusyTimeAccumulator                                                       _compileBusy;                 ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
+        ShaderCompileRetryPrompt<build::PresentInDev<ShaderCompileRetryDelegate>> _compileRetryPrompt;          ///< `subscribeCompileRetryDialog` 의 창
+        optional<ShaderEnginePolicy> _enginePolicy                                SW_GUARDED_BY( _mutexCache ); ///< 요청에 싣는 엔진 설정 사본(`makeLiveCompileDesc`). `initialize` 와 설정 다시 읽기 알림이 뜬다. 공급자만 건 캐시(테스트)는 비어 있다
+        atomic<uint8>                                                             _bEditCompileAllowed;         ///< `setEditCompileAllowed` — 로드 워커가 읽는다
         PROPERTY( NoSave )
         uint8 _bLiveDebugCodegen; ///< `makeLiveCompileDesc` 의 디버그 코드젠. 기동에서만 쓴다(그때는 로드가 없다)
 

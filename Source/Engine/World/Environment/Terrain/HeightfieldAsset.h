@@ -42,7 +42,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `HeightfieldAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "HeightfieldAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "HeightfieldAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
         static constexpr uint32        kVersion       = kFormat._version; ///< 임포트 스탬프가 섞는다
         static constexpr uint32        kFlagHoleMask  = 1u;
         static constexpr uint32        kMaxResolution = 8193u;

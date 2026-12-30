@@ -129,9 +129,9 @@ namespace sw
         int32                                _originCellZ;
         float32                              _previousTime;
         uint32                               _readIndex;        ///< 가장 새 상태가 든 버퍼(다음 걸음의 지난 상태)
-        uint32                               _sourceCount;      ///< 이번 걸음의 원천 수
         DevCounter                           _stepCount;        ///< 디스패치한 걸음 수(누적)
         Duration                             _idleTime;         ///< 원천 없이 걸은 시간
+        uint32                               _sourceCount;      ///< 이번 걸음의 원천 수
         uint8                                _bStepPending : 1; ///< 정했으나 아직 디스패치하지 않은 걸음이 있다
         uint8                                _bHasState    : 1; ///< 상태 · 텍스처에 이 창의 값이 있다(한 번이라도 걸었고 쉬지 않았다)
     };

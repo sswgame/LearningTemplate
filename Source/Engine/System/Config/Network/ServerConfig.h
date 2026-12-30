@@ -78,6 +78,9 @@ namespace sw
         /** @brief 운영 HTTP 연결 상한입니다. 스크레이퍼와 감시자 몇 개만 붙으므로 작게 잡는다(예 64). */
         PROPERTY( Required, Min = 1, Max = 4096 )
         int32 _maxConnections{ 0 };
+        /** @brief 크래시 문맥 파일 끝에 싣는 최근 틱 수입니다. 문맥 파일 버퍼 8KB 안이어야 한다(한 줄 70 바이트쯤 — 예 40). */
+        PROPERTY( Required, Min = 0, Max = 100 )
+        int32 _crashTailTicks{ 0 };
         /** @brief 운영 HTTP 연결이 이만큼(초) 말이 없으면 닫습니다(예 10). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _idleTimeout{};
@@ -93,9 +96,6 @@ namespace sw
         /** @brief 틱 사용률 경고(`_tickLoadWarnPercent`)의 최소 간격(밀리초)입니다(예 60000 — 1 분에 한 번). */
         PROPERTY( Required, Min = 1000, Max = 3600000, Units = ms )
         Duration _loadWarningInterval{};
-        /** @brief 크래시 문맥 파일 끝에 싣는 최근 틱 수입니다. 문맥 파일 버퍼 8KB 안이어야 한다(한 줄 70 바이트쯤 — 예 40). */
-        PROPERTY( Required, Min = 0, Max = 100 )
-        int32 _crashTailTicks{ 0 };
         /** @brief 서버 루프가 이만큼(밀리초) 틱을 돌지 못하면 `/healthz` 가 살아 있지 않음으로 답합니다(예 10000). systemd 유닛의 `WatchdogSec`(`Scripts/packaging/server_image.py`)도 이 값에서 나온다. */
         PROPERTY( Required, Min = 100, Max = 600000, Units = ms )
         Duration _livenessTimeout{};
@@ -188,6 +188,9 @@ namespace sw
         /** @brief 서비스(TCP — 로그인 · 채팅 · 거래) 포트입니다. 0 이면 서비스 서버를 열지 않습니다. */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _servicePort{ 7780 };
+        /** @brief GM 포트가 받을 주소입니다. 기본 `127.0.0.1` 은 이 기계만 받습니다. GM 도구가 다른 기계면 사설 주소를 준다 — 루프백 · 사설 밖(0.0.0.0 · 공용)은 기동이 거절한다(`NetAddress::isLoopbackOrPrivate`). */
+        PROPERTY( DefaultName )
+        string _adminListenAddress{ "127.0.0.1" };
         /**
          * @brief GM 도구 전용 서비스(TCP) 포트입니다. 0 이면 GM 리슨이 없고, GM 키트를 켠 서버는 기동하지 못합니다(서비스 포트로 받는 폴백 없음).
          * @details GM 서비스(GM 키트)는 이 포트의 연결만, 플레이어 서비스는 `_servicePort` 의 연결만 받습니다. 계정 서비스는 둘 다 받습니다(GM 도 로그인한다).
@@ -195,9 +198,6 @@ namespace sw
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _adminServicePort{ 0 };
-        /** @brief GM 포트가 받을 주소입니다. 기본 `127.0.0.1` 은 이 기계만 받습니다. GM 도구가 다른 기계면 사설 주소를 준다 — 루프백 · 사설 밖(0.0.0.0 · 공용)은 기동이 거절한다(`NetAddress::isLoopbackOrPrivate`). */
-        PROPERTY( DefaultName )
-        string _adminListenAddress{ "127.0.0.1" };
         /**
          * @brief 운영 HTTP 엔드포인트(`/metrics`, `/healthz`, `/readyz`. 평문이고 인증 없음) 포트입니다. 0 이면 열지 않습니다.
          * @details 기본은 끔 — 한 기계에 서버 여럿(테스트 · 개발)이 뜨면 고정 포트가 부딪친다. 운영 설정 파일이 켠다(Prometheus 관례 9100 대).
@@ -213,6 +213,9 @@ namespace sw
          */
         PROPERTY( DefaultName )
         string _opsTokenEnvironment{ "SW_OPS_TOKEN" };
+        /** @brief 관리 채널 토큰을 담은 환경 변수 이름입니다(토큰 자체는 설정 파일에 쓰지 않는다). */
+        PROPERTY( DefaultName )
+        string _adminChannelTokenEnvironment{ "SW_ADMIN_CHANNEL_TOKEN" };
         /**
          * @brief 관리 채널(점검 모드 · 상태 · 정상 종료를 재시작 없이 부르는 텍스트 TCP 채널) 포트입니다. 0 이면 끔(기본값이며 Shipping 도 같다).
          * @details 켜려면 `_adminChannelTokenEnvironment` 의 환경 변수에 비밀 토큰이 있어야 한다 — 없거나 비면 서버가 기동하지 못한다(토큰 없는 관리 채널로 뜨지 않는다).
@@ -221,9 +224,6 @@ namespace sw
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _adminChannelPort{ 0 };
-        /** @brief 관리 채널 토큰을 담은 환경 변수 이름입니다(토큰 자체는 설정 파일에 쓰지 않는다). */
-        PROPERTY( DefaultName )
-        string _adminChannelTokenEnvironment{ "SW_ADMIN_CHANNEL_TOKEN" };
         /** @brief 서버 틱 수(초당)입니다. 한 틱이 게임 고정 스텝 하나입니다. */
         PROPERTY( Min = 1, Max = 240 )
         int32 _tickRateHz{ 30 };
@@ -233,6 +233,9 @@ namespace sw
         /** @brief 표준 입력 명령(quit · status …)을 받을지입니다. 서비스 · 컨테이너는 꺼도 된다(EOF 로는 종료하지 않는다). */
         PROPERTY()
         bool _bConsoleInput{ true };
+        /** @brief 서버 로그를 줄마다 JSON 한 줄(JSON lines)로 표준 출력에 씁니다(컨테이너 로그 수집기용). 켜면 콘솔 장치는 꺼지고 파일 로그는 그대로입니다. */
+        PROPERTY()
+        bool _bJSONLogs{ false };
         /** @brief 드레인 뒤 연결 정리 · 저장에 주는 시간(초)입니다. 프로세스 안에서 자르지는 않고, 서비스 관리자에게 알리는 정지 시한(`getStopTimeout`)에 들어간다. */
         PROPERTY( Min = 0, Max = 120, Units = s )
         Duration _shutdownGrace{ Duration::fromSeconds( 10 ) };
@@ -244,18 +247,12 @@ namespace sw
          */
         PROPERTY( Min = 0, Max = 3600, Units = s )
         Duration _drainWait{};
-        /** @brief 서버 로그를 줄마다 JSON 한 줄(JSON lines)로 표준 출력에 씁니다(컨테이너 로그 수집기용). 켜면 콘솔 장치는 꺼지고 파일 로그는 그대로입니다. */
-        PROPERTY()
-        bool _bJSONLogs{ false };
         /**
          * @brief 틱 본문이 이 시간(밀리초)을 넘으면 프레임 이력(`ServerFrameHistory`)을 `ServerReports/` 에 덤프합니다. 0 이면 끔.
          * @details 덤프는 틱 사이에 최소 10 초 간격을 두며 최근 `_frameHistoryTicks` 틱의 시간 · 접속 수 · 메시지 바이트가 든다. Dev 의 `-gv_traceSlowTickMs`(프로파일러 캡처)와는 따로다.
          */
         PROPERTY( Min = 0, Max = 60000, Units = ms )
         Duration _slowTickDump{};
-        /** @brief 프레임 이력 링 버퍼가 기억하는 최근 틱 수입니다. 0 이면 이력을 남기지 않습니다. */
-        PROPERTY( Min = 0, Max = 36000 )
-        int32 _frameHistoryTicks{ 600 };
         /**
          * @brief 크래시 보고 묶음(`Crashes`)을 보낼지입니다: `local` 기계 안에만(기본), `send` 묶자마자 보낼 줄에 세웁니다.
          * @details 서버에는 "보낼까요?" 를 물을 사람이 없어 `ask` 는 받지 않는다(기동 오류). 모르는 값도 오류다 — 보내지 않는 쪽으로 조용히 바꾸지 않는다.
@@ -263,6 +260,9 @@ namespace sw
          */
         PROPERTY( DefaultName )
         string _crashReportConsent{ "local" };
+        /** @brief 프레임 이력 링 버퍼가 기억하는 최근 틱 수입니다. 0 이면 이력을 남기지 않습니다. */
+        PROPERTY( Min = 0, Max = 36000 )
+        int32 _frameHistoryTicks{ 600 };
         /**
          * @brief 틱 사용률(틱 본문 시간 ÷ 틱 주기)이 이 값(퍼센트)을 넘으면 경고합니다. 0 이면 끔.
          * @details 초마다 구간 평균 사용률을 지표 `server_tick_utilization_ratio` 에 적고, 넘으면 로그 경고를 남긴다(경고는 1 분에 한 번). 예 70.

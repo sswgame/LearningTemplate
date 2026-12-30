@@ -103,9 +103,9 @@ namespace sw
              * @brief GPU 투영(`CanvasMarkerRecord`)으로 올린 마커들이 함께 쓰는 카메라입니다. 프레임의 첫 GPU 마커의 관리자가 정하고, 다른 관리자의 마커는 CPU 투영으로 남는다
              *        (패킷의 마커 공용 값이 하나라서다).
              */
-            const GameObjectManager* _pGPUManager{ nullptr };
-            float4x4                 _gpuViewProjection{};
             float3                   _gpuCameraPosition{};
+            float4x4                 _gpuViewProjection{};
+            const GameObjectManager* _pGPUManager{ nullptr };
             const UIScreen*          _pMarkerScreen{ nullptr }; ///< 서비스의 마커 화면입니다(갱신마다 한 번 찾는다. 닫기는 지연이라 갱신 동안 산다)
         };
 
@@ -310,12 +310,8 @@ namespace sw
         ScreenMarker _marker; ///< Screen 의 실행 상태입니다.
         PROPERTY( NoSave )
         unique_ptr<WorldCanvas> _pWorldCanvas; ///< World 의 실행 상태입니다(Screen 만 쓰는 컴포넌트에는 없다). 만든 뒤에는 컴포넌트와 함께 산다 — 내용 번호가 되돌아가면 렌더러가 옛 텍스처를 새 내용으로 본다.
-        PROPERTY( NoSave )
-        uint8 _bHidden; ///< 코드가 숨겼는지 나타냅니다(`setHidden`, 저장하지 않습니다).
         PROPERTY( DisplayName = "Document", Tooltip = "UI document to show; empty = the component's own default (or content set by code)" )
         AssetRef<UIDocumentAsset> _documentPath;
-        PROPERTY( DisplayName = "Space" )
-        WidgetSpace _space{ WidgetSpace::Screen };
         PROPERTY( DisplayName = "Draw Size", Tooltip = "Screen: fixed marker size (0 = desired size). World: render texture size", Meta = "Units=ui" )
         float2 _drawSize{};
         PROPERTY( DisplayName = "Pivot", Tooltip = "Point of the widget placed on the anchor (0..1)" )
@@ -330,6 +326,10 @@ namespace sw
         float32 _maxDistance{ 0.0f };
         PROPERTY( DisplayName = "Reference Distance", Tooltip = "Distance at which a distance-scaled marker has scale 1", Min = 0.01, Units = m )
         float32 _referenceDistance{ 10.0f };
+        PROPERTY( NoSave )
+        uint8 _bHidden; ///< 코드가 숨겼는지 나타냅니다(`setHidden`, 저장하지 않습니다).
+        PROPERTY( DisplayName = "Space" )
+        WidgetSpace _space{ WidgetSpace::Screen };
         PROPERTY( DisplayName = "Clamp To Screen Edge", Tooltip = "Keep off-screen markers on the screen edge instead of hiding them" )
         uint8 _bClampToScreenEdge : 1;
         PROPERTY( DisplayName = "Scale With Distance" )

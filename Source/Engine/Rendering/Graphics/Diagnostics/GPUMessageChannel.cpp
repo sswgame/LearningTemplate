@@ -232,7 +232,7 @@ namespace sw
                     ++dropped;
                     continue;
                 }
-                listGroup.push_back( Group{ record, frame, 0 } );
+                listGroup.push_back( Group{ record, 0, frame } );
                 pGroup = &listGroup.back();
             }
             ++pGroup->_count;

@@ -169,8 +169,8 @@ namespace sw
         string                 _path;
         string                 _error;
         const utf8*            _pTypeName;
-        MemoryTag              _memoryTag; ///< 단계를 실행하는 동안 거는 할당 태그(생성자 머리 주석)
         atomic<uint32>         _phase;
+        MemoryTag              _memoryTag; ///< 단계를 실행하는 동안 거는 할당 태그(생성자 머리 주석)
         atomic<AsyncLoadState> _state;
     };
 

@@ -130,13 +130,14 @@ namespace sw
         int32 _sortOrder{ 0 };
         PROPERTY( Tooltip = "G-buffer channels the decal covers" )
         DecalChannels _channels{ DecalChannels::All };
-        /** @brief 데칼의 렌더 레이어입니다(메시와 같은 비트). 받는 면은 가리지 않는다 — 언리얼 bReceivesDecals 자리는 아직 없다. */
-        PROPERTY( Tooltip = "Render layers (bit n = layer n); drawn only in views whose camera sees one of them" )
-        uint32 _renderLayerMask{ 1u };
         PROPERTY( Min = 0.0, Tooltip = "Seconds the decal lives before it is removed; 0 keeps it", Units = s )
         Duration _lifetime{};
         PROPERTY( Min = 0.0, Tooltip = "Seconds at the end of the lifetime over which the decal fades out", Units = s )
         Duration _fadeOut{};
+
+        /** @brief 데칼의 렌더 레이어입니다(메시와 같은 비트). 받는 면은 가리지 않는다 — 언리얼 bReceivesDecals 자리는 아직 없다. */
+        PROPERTY( Tooltip = "Render layers (bit n = layer n); drawn only in views whose camera sees one of them" )
+        uint32 _renderLayerMask{ 1u };
         PROPERTY( Min = 0.0, Tooltip = "Opacity fraction rain washes away per second at full rain (blood, mud); 0 = rain leaves it (paint, scorch)" )
         float32 _rainWashPerSecond{ 0.0f };
 

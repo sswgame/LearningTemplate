@@ -55,8 +55,8 @@ namespace sw
         , _restorePosition{ nullopt }
         , _minClientWidth{ 0 }
         , _minClientHeight{ 0 }
-        , _monitorGeneration{ 0 }
         , _renderPausedTickCount{}
+        , _monitorGeneration{ 0 }
         , _simulatedInterruptionTicks{ 0 }
         , _onResize{}
         , _onModalLoopUpdate{}

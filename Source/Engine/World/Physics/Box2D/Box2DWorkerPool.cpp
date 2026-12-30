@@ -21,12 +21,12 @@ namespace sw
     Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key )
         : _listThread{}
         , _stepThread{}
+        , _nextQueuedIndex{ 0 }
         , _listTask{}
         , _listFreeTask{}
         , _listQueued{}
         , _spinLock{}
         , _wakeWord{ 0 }
-        , _nextQueuedIndex{ 0 }
         , _workerCount{ workerCount < 2 ? 2u : workerCount }
     {
         _listThread.reserve( _workerCount - 1 );

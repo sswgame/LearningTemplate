@@ -79,9 +79,9 @@ namespace sw
         , _listInstance{}
         , _listDepthPSO{}
         , _shadowDrawCount{ 0 }
+        , _previousTime{ 0.0f }
         , _psoSource{ 0 }
         , _psoDescHash{ 0 }
-        , _previousTime{ 0.0f }
     {
     }
 

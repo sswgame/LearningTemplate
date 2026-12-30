@@ -90,6 +90,8 @@ namespace sw
         float32 _minPlayRate{ 0.6f };
         PROPERTY( Category = "Stride", DisplayName = "Max Play Rate", Min = 0.1, Max = 4.0 )
         float32 _maxPlayRate{ 1.6f };
+        PROPERTY( NoSave )
+        float32 _orientationAngle;
         PROPERTY( Category = "Orientation", DisplayName = "Max Angle", Min = 0.0, Max = 179.9 )
         Radians _maxOrientationAngle{ Radians::fromRadians( 1.0f ) };
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
@@ -102,8 +104,6 @@ namespace sw
         SceneTeleportCursor _teleport;
         PROPERTY( NoSave )
         float3 _measuredVelocity;
-        PROPERTY( NoSave )
-        float32 _orientationAngle;
         PROPERTY( NoSave )
         float32 _strideScale;
         PROPERTY( NoSave )

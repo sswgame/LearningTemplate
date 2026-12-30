@@ -98,12 +98,12 @@ namespace sw
             WGPUBufferUsage        _usage;
             uint32                 _elementSize;
             RHIBufferType          _type;
-            uint64                 _overrideSerial;      ///< 상수 링 칸이 유효한 프레임 시리얼(0 이면 없음)
-            WGPUBuffer             _overrideBuffer;      ///< 그 칸의 링 버퍼(빌린 것 — 링이 가진다)
-            uint64                 _overrideOffset;      ///< 그 칸의 오프셋
             uint8                  _bReadbackReady  : 1; ///< 복사한 프레임의 매핑이 끝나 `readReadbackBuffer` 가 읽을 수 있다
             uint8                  _bReadbackQueued : 1; ///< 이번 프레임에 복사 도착지가 됐다 — 제출 뒤 매핑한다
             [[maybe_unused]] uint8 _reserved        : 6;
+            uint64                 _overrideSerial; ///< 상수 링 칸이 유효한 프레임 시리얼(0 이면 없음)
+            WGPUBuffer             _overrideBuffer; ///< 그 칸의 링 버퍼(빌린 것 — 링이 가진다)
+            uint64                 _overrideOffset; ///< 그 칸의 오프셋
 
             BufferRecord();
         };
@@ -357,8 +357,8 @@ namespace sw
         {
             WebGPUOwned<WGPUBuffer> _buffer{};
             RHITextureMipSpan       _layout{};
-            uint32                  _paddedRowBytes{ 0 };
             vector<uint8>           _bytes{};
+            uint32                  _paddedRowBytes{ 0 };
             uint8                   _bDepth{ SW_FALSE };
             uint8                   _bDiscarded{ SW_FALSE }; ///< 매핑이 끝나기 전에 버렸다 — 콜백이 버퍼만 놓고 결과를 남기지 않는다
         };
@@ -551,7 +551,6 @@ namespace sw
         RHISwapChainManager<SwapChain> _windowSwapChains; ///< 다른 창과 이번 프레임에 그린 창(endFrame 이 표시한다)
 
         WebGPUOwned<WGPUCommandEncoder>        _frameEncoder;
-        uint8                                  _bFrameEncoderUsed{ SW_FALSE }; ///< 지금 프레임 인코더에 기록한 것이 있다
         vector<WebGPUOwned<WGPUCommandBuffer>> _listPendingCommandBuffer;
         vector<WGPUCommandBuffer>              _listSubmitScratch; ///< `wgpuQueueSubmit` 이 받는 연속 배열(제출마다 다시 채운다 — 용량이 남는다)
 
@@ -578,7 +577,6 @@ namespace sw
         TimestampReadback         _arrTimestampReadback[RHIFrameFenceRing::kSlotCount]; ///< 칸마다 되읽기 버퍼(콜백 userdata 라 자리가 움직이지 않는 고정 배열)
 
         vector<ConstantRing> _listConstantRing;
-        uint32               _activeRingIndex;
 
         RHITransferFenceQueue<unique_ptr<TransferFence>> _transferQueue;
         RHIPendingReadbackTable<TextureReadback>         _readbackTable;
@@ -588,7 +586,9 @@ namespace sw
 
         /// @brief 칸마다의 프레임 완료(`RHIFrameFenceRing::getSlot`). 콜백 userdata 라 자리가 움직이지 않는 고정 배열이다.
         FrameFence _arrFrameFence[RHIFrameFenceRing::kSlotCount];
+        uint32     _activeRingIndex;
 
+        uint8 _bFrameEncoderUsed{ SW_FALSE }; ///< 지금 프레임 인코더에 기록한 것이 있다
         uint8 _bInitialized         : 1;
         uint8 _bTextureFormatsTier1 : 1; ///< rg16snorm 첨부 · 블렌드(`texture-formats-tier1`)
         uint8 _bDepth32Stencil8     : 1; ///< 깊이를 되읽을 수 있는 깊이 · 스텐실 형식
