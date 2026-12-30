@@ -7,7 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-// HiddenRoleRound — 희망 역할, 근접 음성(거리 · 벽 · 유령 · 감쇠), 처치 · 목격 · 신고, 투표 집계, 임무 승리, 상태 왕복, 자리별로 가린 판, 접속한 사람의 자리.
+// HiddenRoleRound — 희망 역할, 근접 음성(거리 · 벽 · 유령 · 감쇠), 처치(대기 · 보안관의 오사) · 목격 · 신고, 투표 집계, 임무 승리, 상태 왕복, 자리별로 가린 판, 접속한 사람의 자리.
 SW_TEST_FILE_BEGIN( TestHiddenRoleRound )
 
 using namespace sw;
@@ -189,6 +189,66 @@ SW_TEST_CASE( HiddenRoleTest, SelfPredictionWalksLikeTheServer )
         }
         SW_EXPECT_TRUE( bGhost == ( self.computeShown( start )._y > 4.5f ) );
     }
+}
+
+/** @brief [HiddenRoleTest] 보안관은 처치 대기가 지나야 쏘고, 시민 편을 쏘면 함께 쓰러진다. 남은 시민이 줄어 임포스터가 나머지와 같아지면 시민 편인 보안관은 진다 */
+SW_TEST_CASE( HiddenRoleTest, SheriffWhoShootsACrewmateFallsToo )
+{
+    HiddenRoleRules rules = makeRules();
+    rules._playerCount    = 6;
+    rules._bSheriff       = true;
+    HiddenRoleRound round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Sheriff, 3 ) );
+    round.setBotsFrozen( true );
+    const auto downCrew = [&round, &rules]()
+    {
+        const optional<int32> crew = round.findLivingOther( HiddenRoleRole::Crew );
+        if ( crew.has_value() )
+            round.downPlayer( rules, *crew );
+        return crew.has_value();
+    };
+    const optional<int32> target = round.findLivingOther( HiddenRoleRole::Crew );
+    SW_REQUIRE_TRUE( target.has_value() );
+    round.placePlayer( HiddenRoleRound::kLocalPlayer, float2{ 0.0f, -3.0f } ); // 나머지는 버튼 둘레라 처치 거리 밖이다
+    round.placePlayer( *target, float2{ 0.5f, -3.0f } );
+    SW_EXPECT_FALSE( round.attack( rules, HiddenRoleRound::kLocalPlayer ) ); // 시작은 대기 시간이 걸려 있다
+    SW_EXPECT_EQUAL( 6, round.getAliveCount() );
+    round.update( rules, kStep, false );
+    SW_REQUIRE_TRUE( round.attack( rules, HiddenRoleRound::kLocalPlayer ) );
+    SW_EXPECT_EQUAL( 4, round.getAliveCount() );
+    SW_EXPECT_FALSE( round.getPlayers()[HiddenRoleRound::kLocalPlayer]._bAlive );
+    SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::None );
+
+    SW_REQUIRE_TRUE( downCrew() ); // 임포스터 1, 나머지 2
+    SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::None );
+    SW_REQUIRE_TRUE( downCrew() );
+    SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::Impostor );
+    SW_EXPECT_FALSE( round.isWinner( HiddenRoleRound::kLocalPlayer ) );
+}
+
+/** @brief [HiddenRoleTest] 임포스터는 처치할 때마다 대기가 다시 걸려 그 안에는 처치하지 못하고, 수가 나머지와 같아지면 이긴다 */
+SW_TEST_CASE( HiddenRoleTest, ImpostorKillsAgainOnlyAfterTheCooldown )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Impostor, 3 ) );
+    round.setBotsFrozen( true );
+    round.placePlayer( 0, float2{ 0.0f, -3.0f } );
+    round.placePlayer( 1, float2{ 0.5f, -3.0f } );
+    round.placePlayer( 2, float2{ 1.0f, -3.0f } );
+    round.update( rules, kStep, false );
+    SW_REQUIRE_TRUE( round.attack( rules, 0 ) );
+    SW_EXPECT_EQUAL( 3, round.getAliveCount() );
+    SW_EXPECT_TRUE( round.getPhase() == HiddenRolePhase::Playing );
+    SW_EXPECT_FALSE( round.attack( rules, 0 ) ); // 둘째가 닿는 거리에 있어도 대기 안이다
+    SW_EXPECT_EQUAL( 3, round.getAliveCount() );
+    SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::None );
+
+    round.update( rules, kStep, false );
+    SW_REQUIRE_TRUE( round.attack( rules, 0 ) );
+    SW_EXPECT_EQUAL( 2, round.getAliveCount() );
+    SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::Impostor );
+    SW_EXPECT_TRUE( round.isWinner( HiddenRoleRound::kLocalPlayer ) );
 }
 
 SW_TEST_FILE_END()

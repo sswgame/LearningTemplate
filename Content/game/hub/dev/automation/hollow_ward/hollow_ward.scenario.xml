@@ -21,11 +21,12 @@
 	<Expect watch="Object.Property" target="HuskMindA" key="MirrorControllerComponent._bLinked" equals="0"/>
 
 	<!-- ② 숨기: 감시자가 볼 자리에서 곧바로 숨는다 -->
+	<DevCommand line="object.place Warden 13 0.8 0"/> <!-- 5 m 를 2 m/s 로 걸어 2.5 초면 닿는다 -->
 	<DevCommand line="teleport Player 8 0.05 0"/>
 	<ActionPress name="Interact"/>
 	<AdvanceSimulation frames="3"/>
 	<ActionRelease name="Interact"/>
-	<AdvanceSimulation frames="360"/> <!-- 잡히지 않음 — 시간이 내용 -->
+	<AdvanceSimulation frames="180"/> <!-- 닿을 시간을 넘겨도 잡히지 않음 — 시간이 내용 -->
 	<Expect watch="Object.Property" target="Warden" key="InfectedComponent._attackCount" equals="0"/>
 	<ActionPress name="Interact"/>
 	<AdvanceSimulation frames="3"/>

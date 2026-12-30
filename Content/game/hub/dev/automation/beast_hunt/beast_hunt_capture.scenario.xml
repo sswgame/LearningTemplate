@@ -53,7 +53,8 @@
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.Topples" equals="1" timeoutFrames="30"/>
 	<Expect watch="BeastHunt.Mood" is="Fight"/>
-	<!-- 약해진 괴물은 일어나 둥지로 달아나 잔다 -->
+	<!-- 약해진 괴물은 일어나 둥지(0, 14)로 달아나 잔다. 절뚝이는 길은 규칙이라 둥지 가까이에 세워 둔다 -->
+	<DevCommand line="beasthunt.place Director 0 11"/>
 	<DevCommand line="gamemode.holdbots Director 0"/>
 	<DevCommand line="beasthunt.weaken Director 20"/>
 	<Expect watch="BeastHunt.QuarryHealth" near="0.2" tolerance="0.01"/>

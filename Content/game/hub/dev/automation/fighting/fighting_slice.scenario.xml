@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  격투 미니게임(fighting — Game_Fighting 키트)의 한 판 — 열림 → 플레이어 입력(하단 · 물러서기) → 자동 플레이(두 쪽 모두 컴퓨터)로 대전 끝 → 결과 보고 → 허브.
-  플레이어 조작은 입력 맵 액션(Move · Fighting.*)으로만 한다. 승자는 손놀림 시드에 달려 판정하지 않는다 — 대전이 끝나고 결과가 나가는 것을 본다.
+  격투 미니게임(fighting — Game_Fighting 키트)의 한 판 — 열림 → 플레이어 입력(하단 · 물러서기) → 자동 플레이(두 쪽 모두 컴퓨터) → K.O. 두 번으로 대전 끝 → 결과 보고 → 허브.
+  플레이어 조작은 입력 맵 액션(Move · Fighting.*)으로만 한다. K.O. 는 개발 명령 fighting.health 로 낸다.
   감시 값: Match.Result(플레이어 쪽에서 본 MatchResult: Ongoing · Win · Lose · Draw) · Fighting.Round · .OpponentHealth · .PlayerState(Neutral · Attacking).
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/fighting/fighting_slice.scenario.xml -unattended
 -->
-<Scenario name="game.fighting.fighting_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.fighting.fighting_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="fighting"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="fighting" timeoutWall="60"/>
@@ -48,9 +48,15 @@
 	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="300"/>
 	<Action name="Fighting.Low"/>
 	<WaitUntil watch="Fighting.PlayerState" is="Attacking" timeoutFrames="30"/>
-	<!-- 자동 플레이로 대전을 끝까지 — 라운드 20 초 · 두 라운드 선승이라 길어도 세 라운드다 -->
+	<!-- 자동 플레이가 플레이어 쪽도 몬다 — 손을 떼도 스스로 공격한다 -->
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Match.Result" isOneOf="Win,Lose,Draw" timeoutFrames="5400"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="300"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Attacking" timeoutFrames="600"/>
+	<!-- 두 라운드를 K.O. 로 얻는다 -->
+	<DevCommand line="fighting.health FightingGameMode 1 0"/>
+	<WaitUntil watch="Fighting.Round" equals="2" timeoutFrames="240"/>
+	<DevCommand line="fighting.health FightingGameMode 1 0"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<ExpectLog id="Fighting.RoundEnd" atLeast="2"/>
 	<ExpectLog id="Fighting.MatchEnd" count="1"/>
 	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->

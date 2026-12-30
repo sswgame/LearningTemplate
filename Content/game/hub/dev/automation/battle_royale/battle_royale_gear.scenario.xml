@@ -107,9 +107,9 @@
 	<DevCommand line="br.hurt BattleRoyaleGameMode 0 4 1000"/>
 	<WaitUntil watch="BattleRoyale.Killer" equals="4" timeoutFrames="60"/>
 	<Expect watch="BattleRoyale.CameraPerson" equals="4"/>
-	<!-- 끝까지 자동 플레이 → 시즌 경험치와 전적 -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="5400"/>
+	<!-- 남은 동료도 죽어 분대가 모두 쓰러지면 판이 끝난다 → 시즌 경험치와 전적 -->
+	<DevCommand line="br.hurt BattleRoyaleGameMode 1 4 1000"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="3600"/>
 	<Expect watch="BattleRoyale.SeasonXP" atLeast="100"/>
 	<Expect watch="Stats.Value" key="br_matches" atLeast="1"/>
 	<!-- 시즌 단계 보상: 한 판이면 한 단계는 오르고(단계당 100), 오른 단계마다 결과 값 money 10 이 허브 지갑(들어가기 전 20)에 얹힌다 -->
@@ -119,6 +119,5 @@
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Western.Money" target="Ranch" atLeast="30" timeoutFrames="60"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

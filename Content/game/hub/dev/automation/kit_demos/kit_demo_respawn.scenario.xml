@@ -7,7 +7,7 @@
   3) 구덩이를 넘어 체크포인트(x 15)를 지나 구덩이 2(x 25..27)에 떨어지면 제자리를 다 썼으므로 체크포인트에 선다.
   4) 세이브 → 한 번 더 죽어 상태를 바꾼 뒤 불러오기 → 체크포인트 · 제자리 횟수 · 부활 셈이 세이브 때로 돌아오고, 다시 떨어지면 그 체크포인트에 선다.
   5) 이기는 판: 체크포인트(x 15)에서 달려 구덩이 2 를 뛰어넘고 골(x 37)에 닿는다. 목숨 9 에서 세이브 앞에 셋, 불러온 뒤 하나를 잃어 5 가 남는다.
-  6) 지는 판: 다시 들어가 목숨 아홉을 다 잃는다(제자리 두 번, 그 뒤는 체크포인트가 없어 시작 지점).
+  목숨을 다 잃어 지는 판은 kit_demo_game_over 가 본다.
   씬: 바닥 윗면 y 1, 시작 (1.5, 1.6), 골 x 37. 감시 값: ActionPlatformer.Respawns · .LastRespawnPolicy(0 체크포인트, 1 제자리) · .LastRespawnShift · .InPlaceUses · .RespawnPhase · .Checkpoint.
   실행: ctest -R Scenario.game.hub (체인의 한 단계)
 -->
@@ -109,41 +109,5 @@
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-
-	<!-- 6) 지는 판: 다시 들어간 판은 목숨 9 로 새로 열린다. 아홉 번 죽으면 게임 오버(Lose)다 -->
-	<DevCommand line="minigame.enter kitdemo_respawn"/>
-	<WaitUntil watch="Minigame.Active" is="kitdemo_respawn" timeoutWall="60"/>
-	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
-	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
-	<Expect watch="ActionPlatformer.Lives" equals="9"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="8" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="7" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="6" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="5" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="4" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="3" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="2" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="ActionPlatformer.Lives" equals="1" timeoutFrames="30"/>
-	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
-	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
-	<Expect watch="ActionPlatformer.Lives" equals="0"/>
-	<Expect watch="ActionPlatformer.State" is="Finished"/>
-	<ExpectLog id="ActionPlatformer.GameOver" count="1"/>
 	<Pass/>
 </Scenario>

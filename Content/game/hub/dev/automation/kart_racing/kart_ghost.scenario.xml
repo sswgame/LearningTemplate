@@ -10,6 +10,7 @@
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<Expect watch="KartRacing.GhostRunning" equals="0"/>
 	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="7200"/>
+	<Expect watch="KartRacing.PlayerBestLap" atLeast="1"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter kartracing"/>

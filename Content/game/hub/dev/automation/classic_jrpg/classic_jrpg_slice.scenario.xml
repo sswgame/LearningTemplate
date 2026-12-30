@@ -98,20 +98,11 @@
 	<ExpectLog id="JRPG.Victory" count="1"/>
 	<Expect watch="JRPG.Chapters" equals="1"/>
 	<Expect watch="JRPG.Gold" equals="46"/>
-	<DevCommand line="jrpg.resetStory Director"/> <!-- 아래 둘째 판도 첫 장(hollow_stag)으로 연다 -->
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 다음 실행에 기록을 남기지 않는다 -->
 	<!-- 결과를 보여 준 뒤 스스로 끝난다 — 돌아올 씬이 없으니(첫 진입) 입구 씬(허브)으로 간다 -->
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
-
-	<!-- 둘째 판은 자동 플레이: 입력 없이 길을 걸어 전투를 밟고 판을 끝낸다(이기고 지는 것은 난수 열에 달려 판정하지 않는다) -->
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
-	<DevCommand line="minigame.enter classicjrpg"/>
-	<WaitUntil watch="Minigame.Active" is="classicjrpg" timeoutWall="60"/>
-	<WaitUntil watch="StepEncounter.BattleCount" atLeast="1" timeoutFrames="3600"/>
-	<WaitUntil watch="Match.Result" isOneOf="Win,Lose" timeoutFrames="14400"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

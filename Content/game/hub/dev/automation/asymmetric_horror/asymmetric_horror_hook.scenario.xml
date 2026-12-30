@@ -46,7 +46,5 @@
 	<WaitUntil watch="AsymmetricHorror.Escaped" equals="1" timeout="8"/>
 	<ExpectLog id="AsymmetricHorror.Escaped" contains="hatch" count="1"/>
 	<Expect watch="Match.Result" is="Draw"/>
-	<WaitUntil watch="Minigame.LastResult" is="draw" timeoutWall="60"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

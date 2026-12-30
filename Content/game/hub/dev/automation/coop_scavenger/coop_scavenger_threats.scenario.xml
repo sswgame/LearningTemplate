@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  협동 수집 공포의 괴물 셋 — 삽으로 매복꾼(lurker, 세 대)을 잡고, 보면 멈추는 괴물(coilhead)은 손전등을 켜고 있는 동안 해치지 못하며, 눈먼 괴물(eyeless)은 소리를 낼 때만 해친다.
-  봇(승무원 1)은 삽을 같이 휘두르므로 먼저 쓰러뜨린다. 자연히 나오는 위협은 착륙 60 초 뒤부터라 이 판에는 없다. 피해: coilhead 40(1 초마다), eyeless 50(1.5 초마다).
+  협동 수집 공포의 괴물 셋 — 우주선의 봇이 매복꾼(lurker)을 무전으로 알리고 플레이어가 되받아 말한 뒤, 삽 세 대로 잡고, 보면 멈추는 괴물(coilhead)은 손전등을 켜고 있는 동안 해치지 못하며, 눈먼 괴물(eyeless)은 소리를 낼 때만 해친다.
+  봇(승무원 1)은 삽을 같이 휘두르므로 경고를 본 뒤 쓰러뜨린다. 자연히 나오는 위협은 착륙 60 초 뒤부터라 이 판에는 없다. 피해: coilhead 40(1 초마다), eyeless 50(1.5 초마다).
   실행: App -scenario=dev/game/automation/coop_scavenger/coop_scavenger_threats.scenario.xml -unattended
 -->
 <Scenario name="game.coop_scavenger.coop_scavenger_threats" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -16,17 +16,25 @@
 	<WaitUntil watch="Scavenger.Credits" equals="50" timeoutFrames="10"/>
 	<ActionAxis name="Move" x="1" holdTime="0.05"/>
 	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
+	<Action name="CoopScavenger.Use"/>
+	<WaitUntil watch="Scavenger.Credits" equals="38" timeoutFrames="10"/>
 	<ActionAxis name="Move" x="1" holdTime="0.05"/>
 	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
 	<Action name="CoopScavenger.Use"/>
-	<WaitUntil watch="Scavenger.Credits" equals="35" timeoutFrames="10"/>
+	<WaitUntil watch="Scavenger.Credits" equals="23" timeoutFrames="10"/>
 	<Action name="CoopScavenger.Lever"/>
 	<WaitUntil watch="Scavenger.Phase" is="Landed" timeoutFrames="10"/>
+	<!-- 봇이 우주선에 있으면 무전으로 먼저 알려 플레이어에게 경고가 남고(안내 역할), 플레이어가 말하면 봇에게도 남는다 -->
+	<DevCommand line="scavenger.spawnthreat Expedition lurker entrance"/>
+	<DevCommand line="scavenger.goto Expedition 1 ship"/>
+	<WaitUntil watch="Scavenger.Warned" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Scavenger.PlayerWarningSteps" atLeast="0"/> <!-- HUD 경고의 칸 수(경고가 없으면 값이 없어 진다) -->
+	<Action name="CoopScavenger.Talk"/>
+	<WaitUntil watch="Scavenger.Warned" atLeast="2" timeoutFrames="30"/>
 	<DevCommand line="scavenger.hurt Expedition 1 1000"/>
 	<WaitUntil watch="Scavenger.AliveCrew" equals="1" timeoutFrames="10"/>
 	<DevCommand line="scavenger.goto Expedition 0 entrance"/>
 	<!-- 삽 — 맞은 괴물은 걸음이 처음으로 돌아가 그동안 해치지 못한다 -->
-	<DevCommand line="scavenger.spawnthreat Expedition lurker entrance"/>
 	<WaitUntil watch="Scavenger.Threats" equals="1" timeoutFrames="10"/>
 	<Action name="CoopScavenger.Hit"/>
 	<AdvanceSimulation frames="40"/> <!-- 삽질 하나(0.5 초)가 끝나야 다음 삽질이 든다(시간이 내용) -->

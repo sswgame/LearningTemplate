@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  구역 생존의 손으로 하는 일: 제작과 착용, 채집 · 상자 · 음식, 사냥과 야생의 재등장. 다른 생존자는 세워 둔다.
+  구역 생존의 손으로 하는 일: 제작과 착용, 채집 · 상자 · 음식, 사냥. 다른 생존자는 세워 둔다. 야생의 재등장은 단위 테스트 `AreaSurvivalTest.HuntedWildlifeComesBackAfterItsDelay` 가 본다.
   상자 자리는 씨앗 11 이 정한다(숲의 넷째 상자는 63.28 · 72.55).
   실행: App -scenario=dev/game/automation/area_survival/area_survival_forage.scenario.xml -unattended
 -->
@@ -67,8 +67,6 @@
 	<Action name="AreaSurvival.Use"/>
 	<WaitUntil watch="AreaSurvival.PlayerHealth" increaseFrom="hurtHealth" increaseBy="119.9" timeoutFrames="30"/>
 
-	<!-- 40 초 뒤 다시 나타난다 -->
-	<WaitUntil watch="AreaSurvival.WildHealth" key="stray_hound" near="90" tolerance="0.01" timeoutFrames="2700"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Pass/>
 </Scenario>

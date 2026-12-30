@@ -159,6 +159,7 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ExpectLog id="MinigameSubsystem.Finished" contains="'moonduel' finished" count="1"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
 
 	<!-- ⑧ 지는 판: 다시 들어가, 서서는 막지 못하는 상대의 하단(13)에 두 라운드를 내준다 -->
 	<DevCommand line="minigame.enter moonduel"/>
@@ -185,11 +186,6 @@
 	<Expect watch="Fighting.PlayerRounds" equals="0"/>
 	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 1" count="2"/>
 	<ExpectLog id="Fighting.MatchEnd" count="2"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

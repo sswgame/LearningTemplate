@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  카트 반중력 · 수중 구간 — 둘째 코스(hub.minigames.xml 의 kartreef)를 자동 플레이로 달리면 차가 반중력 구간과 수중 구간을 지난다.
+  카트 반중력 · 수중 구간 — 둘째 코스(hub.minigames.xml 의 kartreef)를 자동 플레이로 달리면 차가 반중력 구간과 수중 구간을 지난다. 끝까지 달린 순위와 승패는 KartGameModeTest 가 본다.
   반중력 구간(0.1 ~ 0.45)에 두 차를 1 m 옆으로 세우면 맞닿아 부스트를 받는다.
-  정해진 꼴찌: 출발선을 넘은 사람 차를 첫 체크포인트(0.33) 너머(0.4)에 세운다. 체크포인트를 건너뛴 바퀴는 세지 않아 두 바퀴 코스에서 한 바퀴를 잃고 4 등으로 진다(kart_win 이 상대 셋에게 하는 것의 거울, 이기는 판은 kart_win).
   실행: App -scenario=dev/game/automation/kart_racing/kart_reef.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_reef" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -14,14 +13,7 @@
 	<DevCommand line="kart.place Director 1 0.2 -0.5 1"/>
 	<DevCommand line="kart.place Director 0 0.2 0.5 1"/>
 	<WaitUntil watch="KartRacing.SpinBoostCount" atLeast="1" timeoutFrames="60"/>
-	<!-- 사람 차가 첫 체크포인트를 건너뛴다 — 이 바퀴는 세지 않는다 -->
-	<DevCommand line="kart.place Director 0 0.4 0.5 1"/>
+	<WaitUntil watch="KartRacing.TopSpeedScale" atLeast="1.01" timeoutFrames="60"/> <!-- 한참 뒤처진 두 AI 는 러버밴딩으로 빨라진다 -->
 	<WaitUntil watch="KartRacing.UnderwaterCount" atLeast="1" timeoutFrames="2400"/>
-	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="9000"/>
-	<Expect watch="KartRacing.FinishedCount" equals="4"/>
-	<!-- 한 바퀴를 잃은 사람 차는 꼴찌로 진다(정해진 1 등은 kart_win) -->
-	<Expect watch="KartRacing.PlayerFinishPlace" equals="4"/>
-	<Expect watch="Match.Result" is="Lose"/>
-	<ExpectLog id="KartRacing.Ended" contains="took place 4" count="1"/>
 	<Pass/>
 </Scenario>

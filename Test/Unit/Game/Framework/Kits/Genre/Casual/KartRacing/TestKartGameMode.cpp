@@ -1,4 +1,4 @@
-// KartGameModeTest — 카트 경기 디렉터: 열기 전 명령 거절, 사람 차의 운전 명령, 상태 왕복, 자동 플레이로 끝까지 달린 경기의 순위 · 상금 · 끝내기(nogpu).
+// KartGameModeTest — 카트 경기 디렉터: 열기 전 명령 거절, 사람 차의 운전 명령, 상태 왕복, 자동 플레이로 끝까지 달린 경기의 순위 · 상금 · 끝내기, 체크포인트를 건너뛴 차의 승패, 녹아웃 투어의 탈락(nogpu).
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
@@ -82,7 +82,11 @@ namespace
     constexpr int32   kMaxRaceFrames = 60 * 120; ///< 한 바퀴 경기가 끝나고도 남는 시뮬레이션 시간(프레임) — 벽시계와 무관하다
 
     constexpr const utf8* kKartTrackXML   = R"(<KartTrackCatalog><Track id="ring" name="Ring" width="12" laps="1" samples="16">
-        <Point x="40" z="0"/><Point x="0" z="40"/><Point x="-40" z="0"/><Point x="0" z="-40"/></Track></KartTrackCatalog>)";
+        <Point x="40" z="0"/><Point x="0" z="40"/><Point x="-40" z="0"/><Point x="0" z="-40"/></Track>
+    <Track id="two_laps" name="Two Laps" width="12" laps="2" samples="16">
+        <Point x="40" z="0"/><Point x="0" z="40"/><Point x="-40" z="0"/><Point x="0" z="-40"/><Checkpoint at="0.33"/><Checkpoint at="0.66"/></Track>
+    <Track id="knockout" name="Knockout" width="12" laps="1" samples="16" checkpointKnockout="true">
+        <Point x="40" z="0"/><Point x="0" z="40"/><Point x="-40" z="0"/><Point x="0" z="-40"/><Checkpoint at="0.25"/><Checkpoint at="0.5"/><Checkpoint at="0.75"/></Track></KartTrackCatalog>)";
     constexpr const utf8* kKartVehicleXML = R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)";
 
     /** @brief 디렉터 원소입니다 — 차 파일, 카운트다운 초, 아이템을 켤지(경기 규칙은 `circuit.scene.xml` 과 같고 카운트다운은 기본 없다). */
@@ -161,6 +165,29 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
             {
                 advanceManager( _manager );
             }
+        }
+
+        /** @brief 모든 차가 출발선을 넘을 때까지 흘립니다 — 그 뒤에 옮긴 차라야 건너뛴 체크포인트가 바퀴에 걸린다. */
+        void advanceUntilEveryKartIsOnTheFirstLap()
+        {
+            const KartRace& race = _pGameMode->getRace();
+            for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
+            {
+                for ( int32 frame = 0; frame < 600 && race.findRacer( racer )->_lap == 0; ++frame )
+                {
+                    advance( 1 );
+                }
+                SW_REQUIRE_EQUAL( 1, race.findRacer( racer )->_lap );
+            }
+        }
+
+        void advanceToTheEnd()
+        {
+            for ( int32 frame = 0; frame < kMaxRaceFrames && _pGameMode->getRace().getPhase() != MatchPhase::Ended; ++frame )
+            {
+                advance( 1 );
+            }
+            SW_REQUIRE_EQUAL( MatchPhase::Ended, _pGameMode->getRace().getPhase() );
         }
     };
 } // namespace
@@ -358,6 +385,63 @@ SW_TEST_CASE_F( KartGameModeTest, FinishedRaceKeepsTheGhostAndTheNextRaceRacesIt
     }
     SW_EXPECT_TRUE( float3::getDistance( ghostStart, pSecond->findGhostMotor()->getPosition() ) > 1.0f ); // 저장된 입력으로 달렸다
     secondManager.endPlay();
+}
+
+/** @brief [KartGameModeTest] 분할 판에서 첫 체크포인트를 건너뛴 첫 사용자는 한 바퀴를 잃고 꼴찌로 지며, 네 대의 순위가 모두 정해진다 */
+SW_TEST_CASE_F( KartGameModeTest, FirstPlayerWhoSkipsACheckpointFinishesLastAndLoses )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_trackID", "two_laps" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_playerCount", "2" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    advanceUntilEveryKartIsOnTheFirstLap();
+    SW_REQUIRE_TRUE( KartGameModeComponentTestAccess::placeRacerOnTrack( *_pGameMode, 0, 0.4f, 0.0f, 1 ) );
+    advanceToTheEnd();
+    SW_EXPECT_EQUAL( 4, _pGameMode->getRace().getFinishedCount() );
+    SW_EXPECT_EQUAL( 4, _pGameMode->getPlayerFinishPlace() );
+    SW_EXPECT_TRUE( _pGameMode->getMatchResult() == MatchResult::Lose );
+    advance( 60 ); // 결과 0.5 초를 넘긴다
+    _manager.endPlay();
+}
+
+/** @brief [KartGameModeTest] 둘째 사람까지 나머지 셋이 체크포인트를 건너뛰면 첫 사용자가 최고 랩을 남기고 1 등으로 이긴다 */
+SW_TEST_CASE_F( KartGameModeTest, FirstPlayerWinsWhenTheOthersSkipACheckpoint )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_trackID", "two_laps" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_playerCount", "2" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    advanceUntilEveryKartIsOnTheFirstLap();
+    for ( int32 racer = 1; racer < 4; ++racer )
+    {
+        SW_REQUIRE_TRUE( KartGameModeComponentTestAccess::placeRacerOnTrack( *_pGameMode, racer, 0.4f, 3.0f * static_cast<float32>( racer - 2 ), 1 ) );
+    }
+    advanceToTheEnd();
+    SW_EXPECT_EQUAL( 1, _pGameMode->getPlayerFinishPlace() );
+    SW_EXPECT_TRUE( _pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer )->_bestLapTime.has_value() );
+    SW_EXPECT_TRUE( _pGameMode->getMatchResult() == MatchResult::Win );
+    advance( 60 ); // 결과 0.5 초를 넘긴다
+    _manager.endPlay();
+}
+
+/** @brief [KartGameModeTest] 녹아웃 투어 코스는 고르지 않아도 체크포인트마다 둘씩 떨어뜨려 둘만 남기고, 서 있던 사람 차는 첫 탈락의 꼴찌다 */
+SW_TEST_CASE_F( KartGameModeTest, GrandTourDropsTwoKartsAtEveryCheckpoint )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_trackID", "knockout" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_botCount", "7" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_knockoutCount", "2" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    advanceToTheEnd();
+    SW_EXPECT_EQUAL( 6, _pGameMode->getRace().getEliminatedCount() );
+    SW_EXPECT_EQUAL( 8, _pGameMode->getPlayerFinishPlace() );
+    advance( 60 ); // 결과 0.5 초를 넘긴다
+    _manager.endPlay();
 }
 
 SW_TEST_FILE_END()

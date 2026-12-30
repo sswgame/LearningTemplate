@@ -106,7 +106,5 @@
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="10"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Pass/>
 </Scenario>

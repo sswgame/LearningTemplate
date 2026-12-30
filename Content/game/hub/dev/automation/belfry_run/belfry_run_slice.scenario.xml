@@ -180,6 +180,7 @@
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
 
 	<!-- 다시 들어가면 구한 대장장이의 시설이 열려 있다. 강화를 사고 시작한 판에서 쓰러지면 바로 진다 -->
 	<DevCommand line="minigame.enter belfryrun"/>
@@ -204,10 +205,5 @@
 	<DevCommand line="actionplatformer.kill"/>
 	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<ExpectLog id="ActionPlatformer.RogueDied" count="1"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

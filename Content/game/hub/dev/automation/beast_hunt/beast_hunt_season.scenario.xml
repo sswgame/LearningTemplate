@@ -1,28 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  대형 괴물 수렵 — 계절. 같은 물기(20)가 황폐기에는 0.2, 이상 기후에는 1.3 배인 0.26 을 깎고, 풍요기에는 경쟁 상대가 40 초가 아니라 30 초에 온다. 없는 계절은 거절한다.
+  대형 괴물 수렵 — 계절. 고른 계절이 사냥에 실린다: 이상 기후의 물기(20)는 1.3 배인 0.26 을 깎고, 없는 계절은 거절한다.
+  계절 없는 피해와 비교하는 것 · 경쟁 상대가 일찍 오는 것은 BeastHuntEncounterTest.HarshSeasonHitsHarder · PlentifulSeasonBringsTheRivalSooner 가 본다.
   실행: App -scenario=dev/game/automation/beast_hunt/beast_hunt_season.scenario.xml -unattended
 -->
-<Scenario name="game.beast_hunt.beast_hunt_season" fixedDelta="0.0166667" timeoutFrames="4500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.beast_hunt.beast_hunt_season" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
 	<DevCommand line="beasthunt.season Director 3" expect="Failed"/>
 	<DevCommand line="beasthunt.season Director 0"/>
 	<Expect watch="BeastHunt.Season" equals="0"/>
-	<AdvanceSimulation frames="1"/>
-	<Action name="BeastHunt.Start"/>
-	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.stance Director 0"/>
-	<WaitUntil watch="BeastHunt.HunterHealth" atMost="0.95" timeoutFrames="240"/> <!-- 첫 간격 2 초 + 예고 0.8 초 -->
-	<Expect watch="BeastHunt.HunterHealth" near="0.8" tolerance="0.001"/>
-	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
-	<AdvanceSimulation frames="2"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<DevCommand line="minigame.enter beasthunt"/>
-	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
+	<DevCommand line="beasthunt.season Director 2"/>
+	<Expect watch="BeastHunt.Season" equals="2"/>
 	<DevCommand line="beasthunt.season Director 1"/>
 	<Expect watch="BeastHunt.Season" equals="1"/>
 	<AdvanceSimulation frames="1"/>
@@ -31,22 +21,5 @@
 	<DevCommand line="beasthunt.stance Director 0"/>
 	<WaitUntil watch="BeastHunt.HunterHealth" atMost="0.95" timeoutFrames="240"/> <!-- 첫 간격 2 초 + 예고 0.8 초 -->
 	<Expect watch="BeastHunt.HunterHealth" near="0.74" tolerance="0.001"/>
-	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
-	<AdvanceSimulation frames="2"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<DevCommand line="minigame.enter beasthunt"/>
-	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
-	<DevCommand line="beasthunt.season Director 2"/>
-	<Expect watch="BeastHunt.Season" equals="2"/>
-	<AdvanceSimulation frames="1"/>
-	<Action name="BeastHunt.Start"/>
-	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="gamemode.holdbots Director 1"/>
-	<AdvanceSimulation frames="1780"/> <!-- 경쟁 상대가 아직 오지 않은 29.7 초(시간이 내용) -->
-	<Expect watch="BeastHunt.Mood" is="Fight"/>
-	<WaitUntil watch="BeastHunt.Mood" is="TurfWar" timeoutFrames="320"/>
-	<WaitUntil watch="BeastHunt.TurfWars" equals="1" timeoutFrames="300"/>
 	<Pass/>
 </Scenario>

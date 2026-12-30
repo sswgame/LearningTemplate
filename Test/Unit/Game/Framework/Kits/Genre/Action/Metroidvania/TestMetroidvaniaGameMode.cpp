@@ -955,5 +955,41 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PressesMergeAndClearAsOneField )
     SW_EXPECT_EQUAL( MetroidvaniaPress::None, latest._presses );
     SW_EXPECT_TRUE( latest._bFocusHeld == SW_TRUE );
 }
+/** @brief [MetroidvaniaGameModeTest] 공중 집중을 허락하지 않는 문장은 떠 있는 동안 회복하지 않고, 누른 채 땅에 내려서야 회복한다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, FocusWithoutAirFocusWaitsForTheGround )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ),
+                       "<Rules soulPerHit=\"50\" focusCost=\"33\" focusTime=\"0.1\"/><Crest id=\"wanderer\" damageScale=\"0.5\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 3 );
+
+    MetroidvaniaPlayerCommand attack;
+    attack.press( MetroidvaniaPress::Attack );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 30 );
+    MetroidvaniaPlayerCommand jump;
+    jump.press( MetroidvaniaPress::Jump );
+    jump._bJumpHeld = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( jump ) );
+    test.run( 3 );
+    MetroidvaniaPlayerCommand focus;
+    focus._bFocusHeld = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( focus ) );
+    for ( int32 frame = 0; frame < 60 && test._pGameMode->getMotor().isGrounded() == false; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_EXPECT_EQUAL( 0, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kFocusCount ) );
+    SW_REQUIRE_TRUE( test._pGameMode->getMotor().isGrounded() );
+    test.run( 12 );
+    SW_EXPECT_EQUAL( 1, DirectorAccess::readCount( *test._pGameMode, DirectorAccess::kFocusCount ) );
+    test._manager.endPlay();
+}
 
 SW_TEST_FILE_END()

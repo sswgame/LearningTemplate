@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   초원 마을 미니게임의 퀘스트 실패 · 재도전 — 데이터는 meadow_village.quests.xml 이다.
-  소풍(meadow_picnic, 재도전 불가)을 30 초 안에 못 해 실패 → 플래그 · 호감도가 남고 사과(meadow_apology, 실패 분기)가 열린다. 사과는 약초를 건넨 뒤 단계에서 10 초를 넘겨 실패하면
-  그 단계(checkpoint)부터 다시 한다. 잡초 뽑기(meadow_weeding)는 3 초 뒤에 다시 받는다. 시간 제한은 시뮬레이션 초라 `AdvanceGameTime` 으로는 흐르지 않는다.
+  소풍(meadow_picnic, 재도전 불가)을 30 초 안에 못 해 실패 → 플래그 · 호감도가 남고 사과(meadow_apology, 실패 분기)가 열린다. 사과는 약초를 건네고 말을 걸면 끝난다. 잡초 뽑기(meadow_weeding)는 3 초 뒤에 다시 받는다.
+  체크포인트부터 다시 하는 규칙은 단위 테스트 `QuestRetryTest.PoliciesDecideHowAFailedQuestStartsAgain` 이 본다. 시간 제한은 시뮬레이션 초라 `AdvanceGameTime` 으로는 흐르지 않는다.
   실행: App -scenario=dev/game/automation/meadow_village/meadow_village_quest_failure.scenario.xml -unattended
 -->
 <Scenario name="game.meadow_village.meadow_village_quest_failure" fixedDelta="0.0166667" timeoutFrames="5000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -40,16 +40,11 @@
 	<Expect watch="Quest.Stage" target="meadow_apology" is="bring"/>
 	<AdvanceSimulation frames="30"/> <!-- 다시 받지 않는 것을 본다 -->
 	<Expect watch="Quest.Status" target="meadow_picnic" is="Failed"/>
-	<!-- 체크포인트: 약초를 건넨 다음 단계에서 시간을 넘긴다 -->
+	<!-- 약초를 건네면 다음 단계로 간다 -->
 	<Action name="CreatureTown.Forage"/>
 	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="2" timeoutFrames="20"/>
 	<Action name="CreatureTown.Deliver"/>
 	<WaitUntil watch="Quest.Stage" target="meadow_apology" is="wait" timeoutFrames="20"/>
-	<AdvanceSimulation frames="660"/> <!-- 제한 10 초를 넘긴다(시간이 내용) -->
-	<ExpectLog id="CreatureTown.RequestStarted" contains="'meadow_apology'" atLeast="2"/> <!-- 실패 뒤 다시 받았다 -->
-	<Expect watch="Quest.Status" target="meadow_apology" is="Active"/>
-	<Expect watch="Quest.Stage" target="meadow_apology" is="wait"/> <!-- 처음(bring)이 아니라 체크포인트부터다 -->
-	<!-- 다시 받은 부탁은 끝낼 수 있다 -->
 	<Action name="CreatureTown.Talk"/>
 	<WaitUntil watch="Quest.Status" target="meadow_apology" is="Completed" timeoutFrames="20"/>
 	<Pass/>

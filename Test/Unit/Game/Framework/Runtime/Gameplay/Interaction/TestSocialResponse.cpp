@@ -67,6 +67,7 @@ SW_TEST_CASE( SocialResponseTest, FilthSoursTheImpressionAndPersuasion )
     SW_EXPECT_TRUE( pDirty->getMoodState() == sw::SocialMood::Annoyed );
     SW_EXPECT_TRUE( pClean->tryPersuade( 5.0f, clean ) );
     SW_EXPECT_FALSE( pDirty->tryPersuade( 5.0f, dirty ) );
+    SW_EXPECT_FALSE( pDirty->tryPersuade( 5.0f, clean ) ); // 씻고 다시 와도 며칠 기억한다
 }
 
 /** @brief [SocialResponseTest] 놀림은 며칠 기억해 달랜 뒤의 인사도 받지 않고, 지나면 받는다 */

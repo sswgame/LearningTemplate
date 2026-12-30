@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  속성 탄의 내성과 젖은 감전 — 쇠뇌로 화염을 터뜨리면 다음 문턱이 오르고(60 → 90), 웅덩이에 선 괴물은 번개에 두 배 오래 기절한다(3 초 → 6 초).
+  속성 탄의 내성과 젖은 감전 — 쇠뇌로 화염을 터뜨리면 다음 문턱이 오르고(60 → 90), 서리 탄 두 발은 괴물을 느리게 하며, 웅덩이에 선 괴물은 번개에 두 배 오래 기절한다(3 초 → 6 초).
   실행: App -scenario=dev/game/automation/beast_hunt/beast_hunt_element.scenario.xml -unattended
 -->
 <Scenario name="game.beast_hunt.beast_hunt_element" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -25,10 +25,19 @@
 	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.ElementProcs" equals="1" timeoutFrames="60"/>
 	<Expect watch="BeastHunt.ElementThreshold" equals="90"/>
-	<!-- 번개: 괴물을 웅덩이에 세우고 인계선으로 터뜨린다 -->
+	<!-- 서리: 세 발들이 탄창에 한 발이 남아 장전하고 두 발을 쏜다 -->
 	<Action name="BeastHunt.Weapon"/>
 	<WaitUntil watch="BeastHunt.ElementThreshold" equals="60" timeoutFrames="30"/>
-	<AdvanceSimulation frames="2"/>
+	<AdvanceSimulation frames="40"/> <!-- 뒷동작(시간이 내용) -->
+	<Action name="BeastHunt.Reload"/>
+	<WaitUntil watch="BeastHunt.Reloads" equals="1" timeoutFrames="150"/>
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="40"/> <!-- 사격 동작(시간이 내용) -->
+	<Expect watch="BeastHunt.Slow" equals="0"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Slow" atLeast="5" timeoutFrames="60"/>
+	<Expect watch="BeastHunt.ElementProcs" equals="2"/>
+	<!-- 번개: 괴물을 웅덩이에 세우고 인계선으로 터뜨린다 -->
 	<Action name="BeastHunt.Weapon"/>
 	<WaitUntil watch="BeastHunt.ElementThreshold" equals="90" timeoutFrames="30"/>
 	<AdvanceSimulation frames="40"/> <!-- 뒷동작(시간이 내용) -->
@@ -39,7 +48,7 @@
 	<DevCommand line="beasthunt.stance Director 1"/>
 	<Action name="BeastHunt.Meal"/>
 	<WaitUntil watch="BeastHunt.WireTriggers" equals="1" timeoutFrames="30"/>
-	<Expect watch="BeastHunt.ElementProcs" equals="2"/>
+	<Expect watch="BeastHunt.ElementProcs" equals="3"/>
 	<Expect watch="BeastHunt.StunRemaining" atLeast="5"/>
 	<Pass/>
 </Scenario>

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  격투의 규칙 여섯 — 가드 · 잡기와 풀기 · 띄우기와 벽꽝과 밟기 · 레이지와 히트 · 횡이동 · 시간 초과. fighting_slice 는 판의 흐름만 본다.
+  격투의 규칙 다섯 — 가드 · 잡기와 풀기 · 띄우기와 벽꽝과 밟기 · 레이지와 히트 · 횡이동. 시간 초과와 히트가 꺼지는 때는 단위 테스트(FightingRulesTest)가, 판의 흐름은 fighting_slice 가 본다.
   상대의 손은 개발 명령 fighting.dummy 로 쥔다(5 = 서서 막기, 1 = 막지 않고 제자리에 앉기). 그래서 손놀림 시드에 기대지 않는다. 플레이어는 입력 맵 액션으로만 움직인다.
   플레이어는 kickboxer(체력 110), 상대는 judoka(체력 150)다. 사건은 로그 Fighting.Event 의 수로 센다.
   실행: App -scenario=dev/game/automation/fighting/fighting_moves.scenario.xml -unattended
 -->
-<Scenario name="game.fighting.fighting_moves" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.fighting.fighting_moves" fixedDelta="0.0166667" timeoutFrames="4200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="fighting"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="fighting" timeoutWall="60"/>
@@ -122,7 +122,7 @@
 	<WaitUntil watch="Fighting.Round" equals="2" timeoutFrames="180"/>
 	<Expect watch="Fighting.OpponentHealth" equals="150"/>
 
-	<!-- ⑤ 레이지: 체력 25% 아래에서 켜지고, 레이지 아츠(앞+잡기)를 쓰면 꺼진다. 히트 발동(앞+하단)은 5 초 켜졌다 꺼진다 -->
+	<!-- ⑤ 레이지: 체력 25% 아래에서 켜지고, 레이지 아츠(앞+잡기)를 쓰면 꺼진다. 히트는 앞+하단으로 켠다 -->
 	<Expect watch="Fighting.PlayerRage" equals="0"/>
 	<DevCommand line="fighting.health FightingGameMode 0 27"/>
 	<WaitUntil watch="Fighting.PlayerRage" equals="1" timeoutFrames="10"/>
@@ -140,7 +140,6 @@
 	<WaitUntil watch="Fighting.PlayerHeat" atLeast="1" timeoutFrames="20"/>
 	<ExpectLog id="Fighting.Event" contains="HeatActivated - fighter 0" count="1"/>
 	<Release slot="Key.D"/>
-	<WaitUntil watch="Fighting.PlayerHeat" equals="0" timeoutFrames="400"/>
 
 	<!-- ⑥ 횡이동: 직선 지르기가 겨눈 자리에서 옆으로 돌아 맞지 않는다 -->
 	<DevCommand line="fighting.dummy FightingGameMode 5 0"/>
@@ -158,11 +157,9 @@
 	<Expect watch="Fighting.PlayerHealth" sameAs="dodge"/>
 	<ExpectLog id="Fighting.Event" contains="Sidestep - fighter 0" atLeast="1"/>
 
-	<!-- ⑦ 시간 초과: 체력 비율이 높은 쪽이 라운드를 얻고, 두 라운드째라 대전도 이긴다 -->
-	<DevCommand line="fighting.health FightingGameMode 0 110"/>
-	<DevCommand line="fighting.health FightingGameMode 1 50"/>
-	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="1300"/>
-	<ExpectLog id="Fighting.Event" contains="TimeOut - fighter 0" count="1"/>
+	<!-- 두 라운드째라 K.O. 로 대전도 이긴다 -->
+	<DevCommand line="fighting.health FightingGameMode 1 0"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<Expect watch="Fighting.PlayerRounds" equals="2"/>
 	<Pass/>
 </Scenario>

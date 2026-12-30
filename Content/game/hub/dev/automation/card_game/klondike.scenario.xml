@@ -2,11 +2,11 @@
 <!--
   클론다이크 미니게임(Game_CardGame 디렉터 KlondikeGameModeComponent · Game_Client_CardGame 의 KlondikeViewComponent) — 섞인 순서와 상관없이 같은 값만 본다:
   새 판은 스톡 24 · 웨이스트 0 · 파운데이션 0 → 뽑기 하나로 스톡 23 · 웨이스트 1 · 되돌리기 1 → 되돌리면 스톡 24 · 옮긴 수 0 → Move 축을 한 번 기울이면 출발 자리가 웨이스트(0)에서 첫 열(1)로 옮겨 간다.
-  이어 정해진 패 · 승: 씬의 씨앗 35 에서 자동 플레이(0.4 초에 한 수)에 그대로 맡기면 59 수 만에 막혀 진다(파운데이션 6 장). 다시 들어가 두 장을 뽑고 맡기면 94 수 만에 52 장을 다 올려 이긴다.
+  같은 씨앗(35)의 정해진 패 · 승과 결과 뒤 끝내기는 단위 테스트(KlondikeGameModeTest.SceneSeed…)가 헤드리스로 본다.
   감시 값: Klondike.Stock · .Waste · .Foundation · .Moves · .Undo(디렉터), Klondike.Selected(뷰).
   실행: App -scenario=dev/game/automation/card_game/klondike.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
-<Scenario name="game.card_game.klondike" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.card_game.klondike" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="klondike"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Klondike.Stock" equals="24" timeoutFrames="120"/>
@@ -22,39 +22,7 @@
 	<Expect watch="Klondike.Moves" equals="0"/>
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>
 	<WaitUntil watch="Klondike.Selected" equals="1" timeoutFrames="30"/>
-	<!-- 지는 판: 되돌려 처음 그대로인 판을 자동 플레이에 맡긴다. 59 수(23.6 초) 만에 놓을 데가 없어 막힌다 -->
 	<Expect watch="Match.Result" is="Ongoing"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="2400"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
-	<Expect watch="Klondike.Foundation" equals="6"/>
-	<ExpectLog id="Klondike.Stuck" count="1"/>
-	<ExpectLog id="Klondike.Finished" count="0"/>
-	<!-- 결과를 보인 뒤 스스로 끝난다 — 돌아올 자리가 없어 입구 씬(마을)으로 간다 -->
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<!-- 이기는 판: 같은 판(씨앗이 같다)에서 두 장을 먼저 뽑으면 자동 플레이가 94 수(37.6 초) 만에 다 올린다 -->
-	<DevCommand line="minigame.enter klondike"/>
-	<WaitUntil watch="Minigame.Active" is="klondike" timeoutWall="60"/>
-	<WaitUntil watch="Klondike.Stock" equals="24" timeoutFrames="120"/>
-	<Expect watch="Klondike.Foundation" equals="0"/>
-	<Action name="Card.Draw"/>
-	<WaitUntil watch="Klondike.Stock" equals="23" timeoutFrames="30"/>
-	<Action name="Card.Draw"/>
-	<WaitUntil watch="Klondike.Stock" equals="22" timeoutFrames="30"/>
-	<Expect watch="Klondike.Waste" equals="2"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="3600"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
-	<Expect watch="Klondike.Foundation" equals="52"/>
-	<ExpectLog id="Klondike.Finished" count="1"/>
-	<ExpectLog id="Klondike.Stuck" count="1"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>
