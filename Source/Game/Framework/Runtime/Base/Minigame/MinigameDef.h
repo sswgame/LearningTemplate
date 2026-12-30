@@ -1,6 +1,6 @@
 /**
  * @file MinigameDef.h
- * @brief 미니게임 데이터(팩의 `*.minigames.xml` 한 줄, `MinigameCatalog`)입니다 — 미니게임 하나가 쓰는 맵 · 들어가는 방식 · 게임 기능 · 입력 문맥 · UI.
+ * @brief 미니게임 데이터(팩의 `*.minigames.xml` 한 줄, `MinigameCatalog`)입니다 — 미니게임 하나가 쓰는 맵 · 들어가는 방식 · 게임 기능 · 입력 맵과 문맥 · UI.
  * @details 언리얼 Lyra 의 `ULyraExperienceDefinition`(켤 Game Feature · 액션 셋), 용과 같이 · GTA · 마리오 파티의 미니게임 하나와 같은 자리다. 키트는 모두 링크되어 있고 미니게임은
  *          그 게임 기능 등록만 켜고 끈다(런타임 모듈 로드 기각, `docs/agents/Gameplay.md` "게임 기능 · 미니게임"). 판을 돌리는 컴포넌트(`GameModeComponent` 파생)는 맵에 둔다 —
  *          정의에 게임 모드 칸을 두지 않는다(어디에도 적용되지 않던 `<GameMode>` 원소를 지웠다). 속성만 있고 자식 원소는 없다(적으면 읽기 오류).
@@ -56,6 +56,8 @@ namespace sw
         string _roomMode{}; ///< 매치형에서 방 설정을 바꾸고 들어가면 쓰는 로비 모드(`MatchModeCatalog` 의 id, `roomRules` 를 선언한 모드). 비우면 방 설정 없이 대기열만 선다
         PROPERTY( Name = "features" )
         vector<hashed_string> _listFeature{}; ///< 켤 게임 기능 이름(`SW_GAME_FEATURE` 의 이름, 적은 순서로 켜고 역순으로 끈다)
+        PROPERTY()
+        DataPath _inputMap; ///< 이 미니게임이 게임 입력 맵 묶음에 얹는 차이 맵(에셋 id, 공통 맵만 쓰면 비운다). 여러 미니게임이 같은 맵을 적어도 묶음에는 한 번 든다. 들어갈 때가 아니라 게임이 설 때 모두 읽는다(`InputMapSourceList`)
         PROPERTY( Name = "inputContexts" )
         vector<hashed_string> _listInputContext{}; ///< 켤 입력 맵 레이어(게임 입력 맵 묶음에 있어야 한다 — 켤 때 본다)
         PROPERTY( Name = "ui" )

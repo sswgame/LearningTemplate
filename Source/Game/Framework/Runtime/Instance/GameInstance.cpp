@@ -453,9 +453,9 @@ namespace sw
             }
         }
 
-        // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. gamesettings 가 적은 공통 맵 · 게임 차이의 묶음이다(`InputMapSourceList`).
+        // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. gamesettings 가 적은 맵과 미니게임이 적은 맵의 묶음이다(`InputMapSourceList`).
         // 묶음이 깨졌으면 게임을 띄우지 않는다 — 앞 게임의 바인딩을 그대로 들고 도는 것이 가장 찾기 어렵다. 겹침 검사가 여기서 게임 시작 전에 돈다.
-        // 묶음 줄은 gamesettings 를 읽을 때 함께 읽었다(`GameSettings::_listInputMap`) — 같은 파일을 한 번 더 열지 않는다.
+        // 묶음은 게임 팩을 읽을 때 만들었다(`GamePack::load` → `GameSettings::_listInputMap`) — 같은 파일을 한 번 더 열지 않는다.
         if ( settings._listInputMap.empty() )
             return true;
         InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
