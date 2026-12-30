@@ -61,15 +61,22 @@ namespace sw
 
     /**
      * @brief 자식 규칙으로 가른 노드 종류의 분류입니다(`BehaviorTree::getCategory`). 이름은 에디터 노드 목록의 분류 글이고, 글(`EnumNameCache::getEnumText`)은 자식 수 규칙을 어긴 노드에 보인다.
-     *        색은 에디터 노드 머리의 색이고, 자식 수는 `BehaviorTree::isChildCountValid` 의 표가 정한다.
+     *        색은 에디터 노드 머리의 색이고, 값은 받는 자식 수(`BehaviorTree::isChildCountValid`)다.
      */
-    ENUM()
+    ENUM( Data = "BehaviorChildCountRange" )
     enum class BehaviorNodeCategory : uint8
     {
-        Composite ENUMERATOR( Text = "A composite needs at least one child", Color = "Signal.Info" ) = 0, ///< 자식 하나 이상(선택 · 순서)
-        Decorator ENUMERATOR( Text = "A decorator needs exactly one child", Color = "Base.Accent" ),      ///< 자식 정확히 하나
-        Leaf      ENUMERATOR( Text = "A leaf node cannot have child nodes", Color = "Signal.Warning" ),   ///< 자식 없음(작업 · 조건 · 대기 · 이동 · 하위 트리)
+        Composite ENUMERATOR( Text = "A composite needs at least one child", Color = "Signal.Info", Data = { 1, static_cast<size_t>( -1 ) } ) = 0, ///< 자식 하나 이상(선택 · 순서)
+        Decorator ENUMERATOR( Text = "A decorator needs exactly one child", Color = "Base.Accent", Data = { 1, 1 } ),                              ///< 자식 정확히 하나
+        Leaf      ENUMERATOR( Text = "A leaf node cannot have child nodes", Color = "Signal.Warning", Data = { 0, 0 } ),                           ///< 자식 없음(작업 · 조건 · 대기 · 이동 · 하위 트리)
         Count
+    };
+
+    /** @brief 노드가 받는 자식 수의 범위입니다(두 끝 포함). */
+    struct BehaviorChildCountRange
+    {
+        size_t _min;
+        size_t _max;
     };
 
     /**

@@ -57,6 +57,12 @@ namespace sw
         [[nodiscard]] static bool validateEnumeratorTexts( const ParsedEnumInfo& enumInfo );
 
         /**
+         * @brief 열거자 값(`ENUMERATOR( Data = … )`)을 검사합니다. 틀리면 오류를 남기고 false 입니다. 끝 표식(`_countEnumerator`)을 정한 뒤에 부른다.
+         * @details 형식(`ENUM( Data = … )`)과 값은 함께 적고, 끝 표식 `Count` 를 뺀 모든 열거자가 적는다. 값이 형식에 맞는지는 생성 코드의 컴파일이 본다.
+         */
+        [[nodiscard]] static bool validateEnumeratorData( const ParsedEnumInfo& enumInfo );
+
+        /**
          * @brief 표시 메타를 검사하고 정리합니다 — `Units` 는 단위 표에 있어야 하고(커스텀 메타 `Units` 로 싣는다), 표에 있는 단위를 `Meta = "Units=…"` 로
          *        적으면 거절하고, `EditCondition` · `VisibleCondition` 은 하나만 적고 네 꼴 중 하나여야 하며, C 고정 배열의 원소는 컨테이너일 수 없습니다.
          * @details 여기서는 꼴만 본다. 이름은 `validatePropertyFlags`(기반이 없는 타입)와 생성된 판정 `PropertyMetadata::_pEditCondition` 의 컴파일이 본다.

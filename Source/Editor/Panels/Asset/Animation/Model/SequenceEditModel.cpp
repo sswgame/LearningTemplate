@@ -440,7 +440,7 @@ namespace sw::editor
     {
         auto                     itFound = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const KeyRef& key )
         { return key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ); } );
-        const SelectionModeInfo& info    = kArrSelectionModeInfo[mode];
+        const SelectionModeInfo& info    = SelectionModeInfo::get( mode );
         if ( itFound != _listSelectedKey.end() )
         {
             // 빼는 모드가 아니면 고른 키를 다시 눌러도 다중 선택을 지킨다(끌기 시작).

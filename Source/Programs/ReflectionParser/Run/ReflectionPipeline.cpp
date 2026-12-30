@@ -973,7 +973,7 @@ namespace sw
             return false;
         }
 
-        const CodeGenerator generator( parsed, layoutSchema, inputFile.str(), *_pSession, _pParams->_moduleName );
+        const CodeGenerator generator( parsed, layoutSchema, inputFile.str(), paths._cppPath.str(), *_pSession, _pParams->_moduleName );
         vector<string>      listFlagEnum;
         if ( generator.collectFlagEnums( listFlagEnum ) == false )
         {

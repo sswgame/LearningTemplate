@@ -42,6 +42,22 @@ namespace sw
         Attacking,
     };
 
+    /** @brief 열거자마다 값을 드는 샘플입니다(`ReflectionEnumInfoTest`). 형식은 열거 뒤에 선언한다. */
+    ENUM( Data = "SampleTraits" )
+    enum class SampleTraitType : uint8
+    {
+        Light ENUMERATOR( Data = { 1, "a, b" } ) = 0,
+        Heavy ENUMERATOR( Data = { 7, "c" } ),
+        Count,
+    };
+
+    /** @brief `SampleTraitType` 의 값입니다. */
+    struct SampleTraits
+    {
+        int32       _weight;
+        const utf8* _pText;
+    };
+
     /** @brief 이름 표 조회 샘플입니다(`ReflectionEnumInfoTest`). 옛 테스트는 손으로 등록했다 — 지금은 코드젠이 등록한다. */
     ENUM()
     enum class DummyType : int64

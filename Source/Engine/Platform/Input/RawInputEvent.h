@@ -7,7 +7,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -68,35 +67,35 @@ namespace sw
 
     /**
      * @brief 원시 입력 이벤트 종류입니다. 번호가 리플레이 파일에 저장되므로 뒤(`Count` 앞)에만 더한다.
-     *        종류를 더하면 여기 열거자와 아래 `kArrRawInputEventTypeInfo` 의 줄을 더하고(줄이 빠지면 컴파일이 멈춘다), 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
+     *        성질은 열거자 옆 값(`RawInputEventTypeInfo` 의 칸 차례: 누름 종류, 컨트롤 번호, 쥔 채 남는가, 재생해도 되는가)이고, 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
      */
-    ENUM()
+    ENUM( Data = "RawInputEventTypeInfo" )
     enum class RawInputEventType : uint8
     {
-        None,
-        KeyDown,
-        KeyUp,
-        MouseMove,
-        MouseButtonDown,
-        MouseButtonUp,
-        MouseDoubleClick,
-        MouseWheel,
-        MouseWheelHorizontal,
-        GamepadAxis,
-        GamepadButtonDown,
-        GamepadButtonUp,
-        GamepadConnectionChanged,
-        TextInput,
-        TextComposition,
-        FocusGained,
-        FocusLost,
-        PointerEntered, ///< 포인터가 창 안으로 들어왔습니다.
-        PointerLeft,    ///< 포인터가 창 밖으로 나갔습니다.
-        MouseRawDelta,  ///< 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다.
-        TouchDown,      ///< 손가락이 닿았습니다(`_touchData`).
-        TouchMove,      ///< 닿은 손가락이 움직였습니다.
-        TouchUp,        ///< 손가락이 떨어졌습니다.
-        Count,          ///< 종류 개수. 저장하지 않는다.
+        None                     ENUMERATOR( Data = { RawInputEventType::None, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        KeyDown                  ENUMERATOR( Data = { RawInputEventType::KeyDown, &RawInputEvent::getKeyControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } ),
+        KeyUp                    ENUMERATOR( Data = { RawInputEventType::KeyDown, &RawInputEvent::getKeyControl, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        MouseMove                ENUMERATOR( Data = { RawInputEventType::MouseMove, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        MouseButtonDown          ENUMERATOR( Data = { RawInputEventType::MouseButtonDown, &RawInputEvent::getMouseButtonControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } ),
+        MouseButtonUp            ENUMERATOR( Data = { RawInputEventType::MouseButtonDown, &RawInputEvent::getMouseButtonControl, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        MouseDoubleClick         ENUMERATOR( Data = { RawInputEventType::MouseDoubleClick, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        MouseWheel               ENUMERATOR( Data = { RawInputEventType::MouseWheel, nullptr, nullptr, &RawInputEvent::hasPlayableWheel } ),
+        MouseWheelHorizontal     ENUMERATOR( Data = { RawInputEventType::MouseWheelHorizontal, nullptr, nullptr, &RawInputEvent::hasPlayableWheel } ),
+        GamepadAxis              ENUMERATOR( Data = { RawInputEventType::GamepadAxis, &RawInputEvent::getAxisControl, &RawInputEvent::isAxisOffCenter, &RawInputEvent::hasPlayableAxis } ),
+        GamepadButtonDown        ENUMERATOR( Data = { RawInputEventType::GamepadButtonDown, &RawInputEvent::getGamepadButtonControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } ),
+        GamepadButtonUp          ENUMERATOR( Data = { RawInputEventType::GamepadButtonDown, &RawInputEvent::getGamepadButtonControl, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        GamepadConnectionChanged ENUMERATOR( Data = { RawInputEventType::GamepadConnectionChanged, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        TextInput                ENUMERATOR( Data = { RawInputEventType::TextInput, nullptr, nullptr, &RawInputEvent::hasPlayableText } ),
+        TextComposition          ENUMERATOR( Data = { RawInputEventType::TextComposition, nullptr, nullptr, &RawInputEvent::hasPlayableText } ),
+        FocusGained              ENUMERATOR( Data = { RawInputEventType::FocusGained, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        FocusLost                ENUMERATOR( Data = { RawInputEventType::FocusLost, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),
+        PointerEntered           ENUMERATOR( Data = { RawInputEventType::PointerEntered, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),                                           ///< 포인터가 창 안으로 들어왔습니다.
+        PointerLeft              ENUMERATOR( Data = { RawInputEventType::PointerLeft, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } ),                                              ///< 포인터가 창 밖으로 나갔습니다.
+        MouseRawDelta            ENUMERATOR( Data = { RawInputEventType::MouseRawDelta, nullptr, nullptr, &RawInputEvent::hasPlayableRawDelta } ),                                            ///< 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다.
+        TouchDown                ENUMERATOR( Data = { RawInputEventType::TouchDown, &RawInputEvent::getPointerControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } ), ///< 손가락이 닿았습니다(`_touchData`).
+        TouchMove                ENUMERATOR( Data = { RawInputEventType::TouchDown, &RawInputEvent::getPointerControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } ), ///< 닿은 손가락이 움직였습니다.
+        TouchUp                  ENUMERATOR( Data = { RawInputEventType::TouchDown, &RawInputEvent::getPointerControl, nullptr, &RawInputEvent::hasPlayableIntegers } ),                      ///< 손가락이 떨어졌습니다.
+        Count,                                                                                                                                                                                ///< 종류 개수. 저장하지 않는다.
     };
 
     /**
@@ -386,7 +385,7 @@ namespace sw
     };
 
     /** @brief `RawInputEventType` 한 줄입니다 — 누름 · 뗌 짝, 컨트롤 번호, 쥔 채 남는지, 바깥에서 읽은 칸의 검사. */
-    struct RawInputEventTypeInfo
+    struct SW_API RawInputEventTypeInfo
     {
         RawInputEventType _pressType; ///< 뗌 · 손가락 이동을 접은 누름 종류. 짝이 없으면 자기 자신
         /** @brief 같은 컨트롤인지 견줄 번호입니다. nullptr 이면 컨트롤이 없는 종류입니다. */
@@ -399,40 +398,6 @@ namespace sw
         /** @brief 종류의 줄입니다. 범위 밖(`Count` · 파일의 모르는 바이트)이면 nullptr 입니다. */
         [[nodiscard]] static const RawInputEventTypeInfo* find( RawInputEventType type );
     };
-
-    // 칸 차례: 누름 종류, 컨트롤 번호, 쥔 채 남는가, 재생해도 되는가
-    // clang-format off
-    inline constexpr auto kArrRawInputEventTypeInfo = EnumArray<RawInputEventType, RawInputEventTypeInfo>::makeKeyed( {
-        { RawInputEventType::None,                     { RawInputEventType::None,                     nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::KeyDown,                  { RawInputEventType::KeyDown,                  &RawInputEvent::getKeyControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::KeyUp,                    { RawInputEventType::KeyDown,                  &RawInputEvent::getKeyControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::MouseMove,                { RawInputEventType::MouseMove,                nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::MouseButtonDown,          { RawInputEventType::MouseButtonDown,          &RawInputEvent::getMouseButtonControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::MouseButtonUp,            { RawInputEventType::MouseButtonDown,          &RawInputEvent::getMouseButtonControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::MouseDoubleClick,         { RawInputEventType::MouseDoubleClick,         nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::MouseWheel,               { RawInputEventType::MouseWheel,               nullptr, nullptr, &RawInputEvent::hasPlayableWheel } },
-        { RawInputEventType::MouseWheelHorizontal,     { RawInputEventType::MouseWheelHorizontal,     nullptr, nullptr, &RawInputEvent::hasPlayableWheel } },
-        { RawInputEventType::GamepadAxis,              { RawInputEventType::GamepadAxis,              &RawInputEvent::getAxisControl, &RawInputEvent::isAxisOffCenter, &RawInputEvent::hasPlayableAxis } },
-        { RawInputEventType::GamepadButtonDown,        { RawInputEventType::GamepadButtonDown,        &RawInputEvent::getGamepadButtonControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::GamepadButtonUp,          { RawInputEventType::GamepadButtonDown,        &RawInputEvent::getGamepadButtonControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::GamepadConnectionChanged, { RawInputEventType::GamepadConnectionChanged, nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::TextInput,                { RawInputEventType::TextInput,                nullptr, nullptr, &RawInputEvent::hasPlayableText } },
-        { RawInputEventType::TextComposition,          { RawInputEventType::TextComposition,          nullptr, nullptr, &RawInputEvent::hasPlayableText } },
-        { RawInputEventType::FocusGained,              { RawInputEventType::FocusGained,              nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::FocusLost,                { RawInputEventType::FocusLost,                nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::PointerEntered,           { RawInputEventType::PointerEntered,           nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::PointerLeft,              { RawInputEventType::PointerLeft,              nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::MouseRawDelta,            { RawInputEventType::MouseRawDelta,            nullptr, nullptr, &RawInputEvent::hasPlayableRawDelta } },
-        { RawInputEventType::TouchDown,                { RawInputEventType::TouchDown,                &RawInputEvent::getPointerControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::TouchMove,                { RawInputEventType::TouchDown,                &RawInputEvent::getPointerControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
-        { RawInputEventType::TouchUp,                  { RawInputEventType::TouchDown,                &RawInputEvent::getPointerControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
-    } );
-    // clang-format on
-
-    inline const RawInputEventTypeInfo* RawInputEventTypeInfo::find( RawInputEventType type )
-    {
-        return type < RawInputEventType::Count ? &kArrRawInputEventTypeInfo[type] : nullptr;
-    }
 
     inline RawInputEventType RawInputEvent::getPressType( RawInputEventType type )
     {
@@ -459,27 +424,28 @@ namespace sw
 
     // 고르기 한 번이 앞 선택과 어떻게 합쳐지는지(선택 모드)와 수정 키 → 모드 변환입니다.
     // 에디터(씬 뷰 · 계층 · 미리보기 창 · 시퀀서 키 · Output Log 행)와 게임 키트(RTS 유닛 고르기)가 이 열거 하나로 고른다(언리얼 뷰포트 · 아웃라이너의 선택 연산, 유니티 `Selection` + `EventModifiers`).
-    /** @brief 선택 모드입니다. 순서가 없는 선택(씬 오브젝트 · 애셋 집합 · 유닛)에는 범위가 없어 `Extend` · `ExtendAdd` 가 `Add` 와 같다. */
-    ENUM()
+    /** @brief 선택 모드입니다. 순서가 없는 선택(씬 오브젝트 · 애셋 집합 · 유닛)에는 범위가 없어 `Extend` · `ExtendAdd` 가 `Add` 와 같다. 값은 `SelectionModeInfo` 의 칸 차례(비우기, 범위, 넣기, 빼기)입니다. */
+    ENUM( Data = "SelectionModeInfo" )
     enum class SelectionMode : uint8
     {
-        Replace = 0, ///< 기존 선택을 지우고 새로 선택
-        Add,         ///< 기존 선택에 추가
-        Remove,      ///< 기존 선택에서 제거
-        Toggle,      ///< 이미 선택되어 있으면 제거, 아니면 추가
-        Extend,      ///< 목록에서 기준 항목부터 이 항목까지로 바꾼다(Shift)
-        ExtendAdd,   ///< 목록에서 기준 항목부터 이 항목까지를 기존 선택에 더한다(Ctrl+Shift, 윈도 탐색기와 같다)
+        Replace   ENUMERATOR( Data = { true, false, true, false } ) = 0, ///< 기존 선택을 지우고 새로 선택
+        Add       ENUMERATOR( Data = { false, false, true, false } ),    ///< 기존 선택에 추가
+        Remove    ENUMERATOR( Data = { false, false, false, true } ),    ///< 기존 선택에서 제거
+        Toggle    ENUMERATOR( Data = { false, false, true, true } ),     ///< 이미 선택되어 있으면 제거, 아니면 추가
+        Extend    ENUMERATOR( Data = { true, true, true, false } ),      ///< 목록에서 기준 항목부터 이 항목까지로 바꾼다(Shift)
+        ExtendAdd ENUMERATOR( Data = { false, true, true, false } ),     ///< 목록에서 기준 항목부터 이 항목까지를 기존 선택에 더한다(Ctrl+Shift, 윈도 탐색기와 같다)
         Count
     };
 
-    /** @brief 선택 모드 하나가 하는 일입니다(`kArrSelectionModeInfo`). 순서가 있는 목록 · 없는 집합 · 키 선택이 모드를 견주지 않고 이 칸으로 정한다. */
-    struct SelectionModeInfo
+    /** @brief 선택 모드 하나가 하는 일입니다. 순서가 있는 목록 · 없는 집합 · 키 선택이 모드를 견주지 않고 이 칸으로 정한다. */
+    struct SW_API SelectionModeInfo
     {
         bool _bReplace; ///< 앞 선택을 비우고 시작한다
         bool _bRange;   ///< 기준 항목부터 누른 항목까지다. 순서가 없는 선택은 더하기로 본다
         bool _bAdd;     ///< 고르지 않은 항목을 고른다
         bool _bRemove;  ///< 이미 고른 항목을 뺀다
 
+        [[nodiscard]] static const SelectionModeInfo& get( SelectionMode mode );
         /** @brief 순서가 없는 선택에서 앞 선택을 비우고 시작하면 true 입니다. */
         [[nodiscard]] constexpr bool isUnorderedReplace() const { return _bReplace && _bRange == false; }
         /** @brief 누를 때의 수정 키(@p modifierMask, `ModifierKey` 비트)로 모드를 고릅니다. Ctrl 은 넣고 빼기, Shift 는 범위, 둘 다면 범위를 더한다. */
@@ -492,16 +458,6 @@ namespace sw
             return bCtrl ? SelectionMode::Toggle : SelectionMode::Replace;
         }
     };
-
-    /** @brief 선택 모드마다의 일입니다. */
-    inline constexpr auto kArrSelectionModeInfo = EnumArray<SelectionMode, SelectionModeInfo>::makeKeyed( {
-        {  SelectionMode::Replace,  { true, false, true, false }},
-        {      SelectionMode::Add, { false, false, true, false }},
-        {   SelectionMode::Remove, { false, false, false, true }},
-        {   SelectionMode::Toggle,  { false, false, true, true }},
-        {   SelectionMode::Extend,   { true, true, true, false }},
-        {SelectionMode::ExtendAdd,  { false, true, true, false }},
-    } );
 
     /** @brief 가상 입력이 붙어 있는 동안 OS 입력을 어떻게 처리할지 정합니다. */
     ENUM()

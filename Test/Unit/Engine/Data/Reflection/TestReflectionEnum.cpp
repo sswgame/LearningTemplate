@@ -664,6 +664,18 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorTextRoundTripsBySpelling )
 }
 
 /**
+ * @brief [ReflectionEnumInfoTest] 열거자 값(`ENUMERATOR( Data = … )`)은 생성 코드가 등록한 표에서 열거자마다 읽힌다
+ * @details 헤더에 적은 원문이 생성 코드 · 등록 · 조회를 다 지난다. 값을 적지 않은 열거형은 표가 없다.
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorDataReadsDeclaredValues )
+{
+    SW_EXPECT_EQUAL( 1, sw::EnumNameCache::getEnumData<sw::SampleTraits>( sw::SampleTraitType::Light )._weight );
+    SW_EXPECT_EQUAL( 7, sw::EnumNameCache::getEnumData<sw::SampleTraits>( sw::SampleTraitType::Heavy )._weight );
+    SW_EXPECT_TRUE( sw::string_view( sw::EnumNameCache::getEnumData<sw::SampleTraits>( sw::SampleTraitType::Light )._pText ) == "a, b" );
+    SW_EXPECT_TRUE( sw::EnumNameCache::findEnumInfo<sw::SampleStatus>()->_pData == nullptr );
+}
+
+/**
  * @brief [ReflectionEnumInfoTest] `isValidValue` 는 표식(Invalid · Count)만 거절하고, `isDeclaredValue` 는 선언 밖 값도 거절한다. 비트 플래그는 선언한 비트의 조합만 받는다
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, ValueChecksRejectSentinelsAndUndeclaredValues )

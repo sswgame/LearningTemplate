@@ -472,7 +472,7 @@ namespace sw::editor
             return;
         EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         _bClickedThisFrame                  = SW_TRUE;
-        const SelectionModeInfo& info       = kArrSelectionModeInfo[mode];
+        const SelectionModeInfo& info       = SelectionModeInfo::get( mode );
         const SelectionMode      setMode    = info._bReplace ? SelectionMode::Replace : SelectionMode::Add; // 범위를 푼 오브젝트 묶음을 놓는 모드
         const bool               bNoRange   = info._bRange == false || _anchorObjectID == 0;
         if ( bNoRange )

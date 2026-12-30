@@ -52,18 +52,18 @@ namespace sw
 
     struct XMLSourceText;
 
-    /** @brief 프리셋이 카메라를 놓는 방식입니다. */
-    ENUM()
+    /** @brief 프리셋이 카메라를 놓는 방식입니다. 값은 `CameraPresetModeInfo` 의 칸 차례(스스로 놓기, 연결에서 컷, 포즈 옮기기, 입력 돌리기)입니다. */
+    ENUM( Data = "CameraPresetModeInfo" )
     enum class CameraPresetMode : uint8
     {
-        Fixed = 0,    ///< 오프셋이 곧 월드 위치다(CCTV). 회전은 요와 피치이거나, `aim` 이 고른 점이나 대상을 본다. `<Sweep>` 으로 좌우로 훑는다
-        OrthoTopDown, ///< 월드 고정 요 · 피치로 초점 둘레에서 내려다보는 직교 시점(렌즈가 무엇이든 직교)
-        Orbit,        ///< 월드 고정 요 · 피치로 초점 둘레에서 초점을 본다(입력으로 돌리고 당긴다)
-        Follow,       ///< 대상의 요에 더한 요로 대상 뒤에서 초점을 본다
-        FirstPerson,  ///< 눈은 대상 위치에 대상 요로 돌린 오프셋을 더한 곳이다. 회전은 대상의 요와 피치에 프리셋의 요와 피치를 더한다
-        ThirdPerson,  ///< 어깨 너머 시점이다. 대상의 요와 피치를 따라 어깨 피벗(대상 요로 돌린 오프셋)에서 거리만큼 물러난다. 스프링 암(`<Collision>`)이 벽 앞으로 당긴다
-        FollowXY,     ///< 2D(XY 평면, +Y 가 위)다. 초점의 X, Y 에 오프셋 X, Y 를 더한 위치에 서고 Z 는 오프셋 Z(카메라 평면) 그대로다. 회전은 요와 피치(0 이면 +Z 를 본다)이고, 따라가는 속도는 `<Damping>` 이다
-        Dolly,        ///< 돌리 레일이다. 카메라가 `<Dolly>` 곡선 위에서 대상에 가장 가까운 점에 서서 대상을 본다(Cinemachine Spline Dolly, 언리얼 Rig Rail)
+        Fixed        ENUMERATOR( Data = { true, false, false, false } ) = 0, ///< 오프셋이 곧 월드 위치다(CCTV). 회전은 요와 피치이거나, `aim` 이 고른 점이나 대상을 본다. `<Sweep>` 으로 좌우로 훑는다
+        OrthoTopDown ENUMERATOR( Data = { false, true, false, false } ),     ///< 월드 고정 요 · 피치로 초점 둘레에서 내려다보는 직교 시점(렌즈가 무엇이든 직교)
+        Orbit        ENUMERATOR( Data = { false, false, true, true } ),      ///< 월드 고정 요 · 피치로 초점 둘레에서 초점을 본다(입력으로 돌리고 당긴다)
+        Follow       ENUMERATOR( Data = { false, false, true, false } ),     ///< 대상의 요에 더한 요로 대상 뒤에서 초점을 본다
+        FirstPerson  ENUMERATOR( Data = { false, false, true, false } ),     ///< 눈은 대상 위치에 대상 요로 돌린 오프셋을 더한 곳이다. 회전은 대상의 요와 피치에 프리셋의 요와 피치를 더한다
+        ThirdPerson  ENUMERATOR( Data = { false, false, true, false } ),     ///< 어깨 너머 시점이다. 대상의 요와 피치를 따라 어깨 피벗(대상 요로 돌린 오프셋)에서 거리만큼 물러난다. 스프링 암(`<Collision>`)이 벽 앞으로 당긴다
+        FollowXY     ENUMERATOR( Data = { false, true, false, false } ),     ///< 2D(XY 평면, +Y 가 위)다. 초점의 X, Y 에 오프셋 X, Y 를 더한 위치에 서고 Z 는 오프셋 Z(카메라 평면) 그대로다. 회전은 요와 피치(0 이면 +Z 를 본다)이고, 따라가는 속도는 `<Damping>` 이다
+        Dolly        ENUMERATOR( Data = { true, true, false, false } ),      ///< 돌리 레일이다. 카메라가 `<Dolly>` 곡선 위에서 대상에 가장 가까운 점에 서서 대상을 본다(Cinemachine Spline Dolly, 언리얼 Rig Rail)
         Count,
     };
 

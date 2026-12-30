@@ -31,7 +31,7 @@ namespace sw::editor
             template <typename T>
             static void applySelection( UniqueList<T>& inoutSelection, const vector<T>& listValue, SelectionMode mode )
             {
-                const SelectionModeInfo& info = kArrSelectionModeInfo[mode];
+                const SelectionModeInfo& info = SelectionModeInfo::get( mode );
                 if ( info.isUnorderedReplace() )
                 {
                     inoutSelection.clear();
@@ -58,7 +58,7 @@ namespace sw::editor
     void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode )
     {
         // 빼기만 하는 고르기는 사라진 핸들과 상관없으므로 선택 전체를 풀지 않는다 — 되돌리기 · 삭제가 오브젝트마다 빼기를 부른다.
-        if ( kArrSelectionModeInfo[mode]._bAdd )
+        if ( SelectionModeInfo::get( mode )._bAdd )
             pruneInvalid();
 
         vector<GameObjectHandle> listHandle;

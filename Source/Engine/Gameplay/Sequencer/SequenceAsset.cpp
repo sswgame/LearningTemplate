@@ -27,6 +27,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
@@ -41,23 +42,6 @@ namespace sw
         constexpr uint16 kFieldClip    = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Clip );
         constexpr uint16 kFieldSound   = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Sound );
         constexpr uint16 kFieldText    = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Text );
-
-        /** @brief 칸 하나의 PROPERTY 이름과, 글(`string`)로 든 칸이면 그 멤버입니다(바인딩은 번호, 프리팹은 에셋 참조라 nullptr). */
-        struct SequenceItemFieldRow
-        {
-            const utf8* _pPropertyName;
-            string SequenceTrackItem::* _pText;
-        };
-
-        /** @brief 칸 표입니다. 칸마다 한 줄이라 글 칸을 더할 때 고치는 곳은 열거자와 이 줄이다. */
-        constexpr auto kArrSequenceItemRow = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
-            {SequenceItemField::Binding,                    { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _binding ), nullptr }},
-            { SequenceItemField::Prefab,                { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _spawnPrefab ), nullptr }},
-            { SequenceItemField::Preset, { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _preset ), &SequenceTrackItem::_preset }},
-            {   SequenceItemField::Clip,     { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _clip ), &SequenceTrackItem::_clip }},
-            {  SequenceItemField::Sound,   { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _sound ), &SequenceTrackItem::_sound }},
-            {   SequenceItemField::Text,     { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _text ), &SequenceTrackItem::_text }},
-        } );
 
         /**
          * @brief 항목 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceItemType` 값 순서입니다. 종류의 칸 · 재생 동작 · 색은 이 줄이 전부다.
@@ -287,7 +271,7 @@ namespace sw
             /** @brief 칸의 PROPERTY 이름(`_spawnPrefab`)입니다. 오류 · 에디터 표식에 씁니다. */
             static const utf8* getFieldPropertyName( SequenceItemField field )
             {
-                return kArrSequenceItemRow[field]._pPropertyName;
+                return EnumNameCache::getEnumData<SequenceItemFieldInfo>( field )._pPropertyName;
             }
         };
     } // namespace
@@ -484,7 +468,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.path();
-        string SequenceTrackItem::* const pText = kArrSequenceItemRow[field]._pText;
+        string SequenceTrackItem::* const pText = EnumNameCache::getEnumData<SequenceItemFieldInfo>( field )._pText;
         return pText != nullptr ? this->*pText : string{};
     }
 
@@ -492,7 +476,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.assign( text );
-        string SequenceTrackItem::* const pText = kArrSequenceItemRow[field]._pText;
+        string SequenceTrackItem::* const pText = EnumNameCache::getEnumData<SequenceItemFieldInfo>( field )._pText;
         if ( pText == nullptr )
             return false;
         this->*pText = text;

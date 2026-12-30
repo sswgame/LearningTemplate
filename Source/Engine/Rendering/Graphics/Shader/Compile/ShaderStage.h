@@ -1,11 +1,11 @@
 /**
  * @file ShaderStage.h
- * @brief 셰이더 스테이지의 열거 · 비트 · 표입니다. RHI 표와 바인딩 레이아웃이 컴파일러(`ShaderCompiler.h`)를 끌지 않고 스테이지를 읽는다.
+ * @brief 셰이더 스테이지의 열거 · 비트 · 스테이지마다의 값입니다. RHI 표와 바인딩 레이아웃이 컴파일러(`ShaderCompiler.h`)를 끌지 않고 스테이지를 읽는다.
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -16,16 +16,16 @@ namespace sw
      * @enum ShaderStage
      * @brief 셰이더 파이프라인 스테이지 종류입니다(배열 인덱싱과 컴파일 단위).
      */
-    ENUM()
+    ENUM( Data = "ShaderStageInfo" )
     enum class ShaderStage : uint8
     {
-        Vertex,   ///< 버텍스 셰이더 (VS)
-        Pixel,    ///< 픽셀/프래그먼트 셰이더 (PS/FS)
-        Compute,  ///< 컴퓨트 셰이더 (CS)
-        Geometry, ///< 지오메트리 셰이더 (GS)
-        Hull,     ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
-        Domain,   ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
-        Count,    // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 표와 함께 더한다
+        Vertex   ENUMERATOR( Data = { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" } ),   ///< 버텍스 셰이더 (VS)
+        Pixel    ENUMERATOR( Data = { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" } ),    ///< 픽셀/프래그먼트 셰이더 (PS/FS)
+        Compute  ENUMERATOR( Data = { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" } ),  ///< 컴퓨트 셰이더 (CS)
+        Geometry ENUMERATOR( Data = { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" } ), ///< 지오메트리 셰이더 (GS)
+        Hull     ENUMERATOR( Data = { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" } ),     ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
+        Domain   ENUMERATOR( Data = { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" } ),   ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
+        Count,                                                                                            // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 더한다
     };
 
     /**
@@ -49,12 +49,11 @@ namespace sw
 
     /**
      * @struct ShaderStageInfo
-     * @brief 스테이지 하나의 테이블 항목입니다. 축약 태그, 기본 진입점, 컴파일 프로파일(SM5 / SM6)을 담습니다.
-     * @details 쿠커의 태그와 기본 진입점, 컴파일러의 프로파일, 바인딩 레이아웃의 비트 변환이 모두 이 테이블을 본다(switch 를
-     *          파일마다 두지 않는다). 스테이지를 추가하려면 열거형과 이 테이블에 한 줄씩 더한다. `_pProfileSm5` 가 nullptr 이면
-     *          SM5(DXBC, D3D11)에 그 스테이지가 없다는 뜻이다.
+     * @brief 스테이지 하나의 값입니다(열거자 옆 `ENUMERATOR( Data = … )`). 축약 태그, 기본 진입점, 컴파일 프로파일(SM5 / SM6)을 담습니다.
+     * @details 쿠커의 태그와 기본 진입점, 컴파일러의 프로파일, 바인딩 레이아웃의 비트 변환이 모두 이 값을 본다(switch 를
+     *          파일마다 두지 않는다). `_pProfileSm5` 가 nullptr 이면 SM5(DXBC, D3D11)에 그 스테이지가 없다는 뜻이다.
      */
-    struct ShaderStageInfo
+    struct SW_API ShaderStageInfo
     {
         const utf8* _pTag;        ///< 파일 이름과 로그에 쓰는 축약("vs")
         const utf8* _pEntryPoint; ///< 기본 진입점("VSMain")
@@ -77,23 +76,4 @@ namespace sw
             return entryPoint.empty() ? string_view( find( stage )._pEntryPoint ) : entryPoint;
         }
     };
-
-    inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
-    {
-        static constexpr auto kArrInfo = EnumArray<ShaderStage, ShaderStageInfo>::makeKeyed( {
-            {  ShaderStage::Vertex,   { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
-            // Vertex
-            {   ShaderStage::Pixel,    { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
-            // Pixel
-            { ShaderStage::Compute,  { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" }},
-            // Compute
-            {ShaderStage::Geometry, { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" }},
-            // Geometry
-            {    ShaderStage::Hull,     { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" }},
-            // Hull
-            {  ShaderStage::Domain,   { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
-            // Domain
-        } );
-        return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
-    }
 } // namespace sw

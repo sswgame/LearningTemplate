@@ -135,7 +135,7 @@ class RenameRuleTest(unittest.TestCase):
             # 값 하나로 싣는 형식은 글 하나로 적혀 데이터에 그 이름의 원소 · 칸이 없다. 글자가 겹치는 다른 키(`DisplayName = "Value"`)는 빼는 까닭이 아니다
             "REFLECT( Category = \"Core\", Value )\nstruct Handle\n{\n    uint64 _id;\n};\n"
             "REFLECT( DisplayName = \"a, Value\" )\nstruct Labeled\n{\n    PROPERTY()\n    Handle _target;\n};\n"
-            "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\" ) = 1,\n    Slow,\n};\n")})
+            "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\", Data = { max( 1, 2 ),\n        \"}, c\" } ) = 1,\n    Slow,\n};\n")})
         assert set(schema.types) == {"Shot", "Labeled"}, schema.types.keys()
         shot = schema.types["Shot"]
         assert shot.bases == ["Base", "IStep"], shot

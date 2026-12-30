@@ -24,6 +24,8 @@ namespace sw
         , _mapRedirectNameToValue{}
         , _mapNameHashToValue{}
         , _pEditor{ nullptr }
+        , _pData{ nullptr }
+        , _dataTypeKey{ 0 }
         , _name{}
         , _fullyQualifiedName{}
         , _moduleName{}
@@ -49,6 +51,8 @@ namespace sw
         info._size               = desc._size;
         info._bIsSigned          = desc._bSigned ? SW_TRUE : SW_FALSE;
         info._bIsBitFlag         = desc._bIsBitFlag ? SW_TRUE : SW_FALSE;
+        info._pData              = desc._data._pValue;
+        info._dataTypeKey        = desc._data._typeKey;
 
         // 이름은 한 번만 intern 해 세 표가 같은 이름 객체를 든다(`_listDenseName` 의 포인터가 `_mapValueToName` 과 같다).
         vector<hashed_string> listName;

@@ -829,12 +829,13 @@ class NamingWordsRule(LintRule):
         assert found == {"AudioHub", "LoneSystem", "BadCodec", "TableDef", "ColumnDef", "YawUtil"}, found   # 음성: AudioSubsystem · MoveSystem · PoseCodec · ItemDef · 주인 없는 PitchUtil
         assert find_code_problems(suffix_code, suffix_table, "a.cpp")["suffix"] == found - {"YawUtil"}   # Util 짝은 헤더만
 
-        code = strip_comments_and_strings("#define SW_SCENE_WATCH 1\nenum class Mode { Idle, Walk };\nusing Alias = int;\nstruct SceneWalkKey {};\n"
+        code = strip_comments_and_strings("#define SW_SCENE_WATCH 1\nenum class Mode { Idle ENUMERATOR( Data = { max( 1, 2 ), nullptr } ), Walk };\nusing Alias = int;\nstruct SceneWalkKey {};\n"
                          "void hoverMark( int outbChanged, const Foo& inoutListCrumb ) { float _walkSpeed = 1; const int kMaxCount = 2; }")
         declared = set(collect_declarations(code))
         for item in (("macro", "SW_SCENE_WATCH"), ("enumerator", "Walk"), ("alias", "Alias"), ("type", "SceneWalkKey"), ("function", "hoverMark"),
                      ("variable", "outbChanged"), ("variable", "inoutListCrumb"), ("member", "_walkSpeed"), ("constant", "kMaxCount")):
             assert item in declared, (item, declared)
+        assert ("enumerator", "nullptr") not in declared, "an enumerator's Data is not a name"
         assert split_lower_words("outbChanged", "variable") == ["changed"] and split_lower_words("inoutListCrumb", "variable") == ["crumb"]
         assert split_lower_words("D3D12Vector3D", "type") == ["vector"] and split_lower_words("setAxisTags", "function") == ["set", "axis", "tags"]
         assert collect_path_names("Source/Game/Samples/Walk/WalkPath.h") == [("folder", "Game"), ("folder", "Samples"), ("folder", "Walk"), ("file", "WalkPath")]

@@ -57,20 +57,13 @@ namespace sw
             return bValid;
         }
 
-        /** @brief 스스로 세는 종류마다 태그로 세는가입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
-        constexpr EnumArray<QuestTrackedObjectiveType, bool> kArrTagTarget = EnumArray<QuestTrackedObjectiveType, bool>::makeKeyed( {
-            {  QuestTrackedObjectiveType::Defeat,  true},
-            {QuestTrackedObjectiveType::Interact, false},
-            {     QuestTrackedObjectiveType::Cue, false},
-        } );
-
         /** @brief 종류 @p type 의 목표가 태그 대상이면 true 입니다. `QuestTrackedObjectiveType` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
         bool isTagTargetType( const hashed_string& type )
         {
             for ( const QuestTrackedObjectiveType counted : EnumRange<QuestTrackedObjectiveType>{} )
             {
                 if ( type == QuestObjective::getCountedTypeName( counted ) )
-                    return kArrTagTarget[counted];
+                    return EnumNameCache::getEnumData<bool>( counted );
             }
             return false;
         }

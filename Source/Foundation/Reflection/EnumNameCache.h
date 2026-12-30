@@ -4,7 +4,8 @@
  * @details 열거형마다 이름 배열과 `toString` 을 손으로 두지 않습니다. `ENUM()` 을 붙이면 코드 생성기가 이름을 등록하고, 이 함수가 그 이름을 돌려줍니다.
  *          언리얼 `UEnum::GetValueAsString`, Godot 의 `VARIANT_ENUM_CAST` + ClassDB 열거 상수와 같은 자리입니다.
  *          철자가 열거자 이름과 다른 와이어 · 데이터 문자열(`AdminRole` 의 `"viewer"`)은 열거자 옆 `ENUMERATOR( Text = "viewer" )` 에 적고 `EnumNameCache::getEnumText` · `EnumNameCache::tryParseEnumText` 로 읽습니다(열거 + 손 이름 표를 두지 않는다).
- *          엔진 서비스(TypeRegistry) 없이 도는 곳(크래시 보고 프로세스 · Core)과 컴파일 때 읽는 표(`constexpr`)는 그 글을 못 읽어 제 표를 둡니다.
+ *          열거자마다 드는 값(깃발 · 수 · 구조체)도 표를 따로 두지 않고 `ENUM( Data = "형식" )` 과 `ENUMERATOR( Data = { … } )` 에 적어 `EnumNameCache::getEnumData<형식>` 으로 읽습니다.
+ *          엔진 서비스(TypeRegistry) 없이 도는 곳(크래시 보고 프로세스 · Core)과 컴파일 때 읽는 표(`constexpr`)는 그 글과 값을 못 읽어 제 표를 둡니다.
  *          레지스트리는 엔진 범위의 `TypeRegistry` 이므로 Engine 밖(GameFramework · Editor · 게임)에서도 범위를 몰라도 씁니다.
  *
  *          템플릿 `EnumNameCache::getEnumName<E>` 는 찾은 `EnumInfo` 를 열거형마다 함수 지역 캐시(`EnumNameCache`)에 둡니다. 호출마다 잠금과 해시 맵 조회를 하지 않습니다.
@@ -13,6 +14,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -52,6 +54,11 @@ namespace sw
          * @details 글은 와이어 · 데이터에 나가는 값이라 대신 쓸 글이 없다(`getEnumName` 의 `"Unknown"` 같은 표시용 대체를 두면 그 글이 저장 · 전송된다).
          */
         static const utf8* requireEnumText( const EnumInfo* pInfo, int64 value, const hashed_string& enumTypeFullyQualifiedName );
+
+        /**
+         * @brief @p pInfo 의 열거자 값 배열(`ENUMERATOR( Data = … )`)입니다. 정보가 없거나 값을 적지 않은 열거형이거나 원소 형식이 @p typeKey 가 아니거나 @p value 가 배열 밖이면 치명 오류로 멈춥니다. 템플릿 `getEnumData` 를 씁니다.
+         */
+        static const void* requireEnumData( const EnumInfo* pInfo, int64 value, uint64 typeKey, const hashed_string& enumTypeFullyQualifiedName );
 
         /** @brief 열거형 @p E 의 EnumInfo 입니다. `ENUM()` 이 없거나 엔진 서비스가 없으면 nullptr 입니다. 캐시는 열거형마다 이 함수에 하나이고 아래 템플릿이 함께 쓴다. */
         template <typename E>
@@ -110,6 +117,17 @@ namespace sw
         static const utf8* getEnumText( E value )
         {
             return EnumNameCache::requireEnumText( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ), ReflectTypeName::typeFullyQualifiedName<E>() );
+        }
+
+        /**
+         * @brief @p value 에 적은 값(`Shield ENUMERATOR( Data = { false, true } )`)입니다. @p TData 는 `ENUM( Data = "형식" )` 의 형식 그대로다.
+         * @details 열거자마다 값을 고르는 손 표(`EnumArray::makeKeyed`)를 대신한다. `getEnumText` 처럼 등록이 없거나 형식이 다르거나 선언된 값이 아니면 치명 오류이고, 돌려준 참조는 그 열거형의 모듈을 내리기 전까지 유효하다.
+         */
+        template <typename TData, typename E>
+        static const TData& getEnumData( E value )
+        {
+            const void* const pData = EnumNameCache::requireEnumData( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ), Hash::computeTypeKey<TData>(), ReflectTypeName::typeFullyQualifiedName<E>() );
+            return static_cast<const TData*>( pData )[static_cast<size_t>( value )];
         }
 
         /** @brief 고정 글(`ENUMERATOR( Text = … )`, 철자 그대로)을 값으로 읽습니다. 모르는 글 · 등록되지 않은 열거형이면 빈 값입니다(뒤쪽은 `EnumNameCache::reportMissing` 오류도 남긴다). 열거자 이름은 받지 않는다. */

@@ -32,6 +32,7 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -45,36 +46,6 @@ namespace sw::editor
             /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`CultureTable::normalizeCode`)가 쓰는 이름과 같다.
             static constexpr string_view kPseudoAccented = "qps_ploc";
             static constexpr string_view kPseudoMirrored = "qps_plocm";
-
-            /// 앵커 프리셋 테이블 한 줄입니다(`UIPreviewAnchorPreset` 순서).
-            struct AnchorPresetRow
-            {
-                const utf8* _pMark;
-                float32     _minX;
-                float32     _minY;
-                float32     _maxX;
-                float32     _maxY;
-            };
-            static constexpr auto kArrAnchorPreset = EnumArray<UIPreviewAnchorPreset, AnchorPresetRow>::makeKeyed( {
-                {          UIPreviewAnchorPreset::TopLeft,           { "topleft", 0.0f, 0.0f, 0.0f, 0.0f }},
-                {        UIPreviewAnchorPreset::TopCenter,         { "topcenter", 0.5f, 0.0f, 0.5f, 0.0f }},
-                {         UIPreviewAnchorPreset::TopRight,          { "topright", 1.0f, 0.0f, 1.0f, 0.0f }},
-                {       UIPreviewAnchorPreset::CenterLeft,        { "centerleft", 0.0f, 0.5f, 0.0f, 0.5f }},
-                {           UIPreviewAnchorPreset::Center,            { "center", 0.5f, 0.5f, 0.5f, 0.5f }},
-                {      UIPreviewAnchorPreset::CenterRight,       { "centerright", 1.0f, 0.5f, 1.0f, 0.5f }},
-                {       UIPreviewAnchorPreset::BottomLeft,        { "bottomleft", 0.0f, 1.0f, 0.0f, 1.0f }},
-                {     UIPreviewAnchorPreset::BottomCenter,      { "bottomcenter", 0.5f, 1.0f, 0.5f, 1.0f }},
-                {      UIPreviewAnchorPreset::BottomRight,       { "bottomright", 1.0f, 1.0f, 1.0f, 1.0f }},
-                {UIPreviewAnchorPreset::StretchHorizontal, { "stretchhorizontal", 0.0f, 0.5f, 1.0f, 0.5f }},
-                {  UIPreviewAnchorPreset::StretchVertical,   { "stretchvertical", 0.5f, 0.0f, 0.5f, 1.0f }},
-                {       UIPreviewAnchorPreset::StretchAll,        { "stretchall", 0.0f, 0.0f, 1.0f, 1.0f }},
-            } );
-
-            /** @brief 프리셋 @p preset 의 테이블 줄입니다. 범위 밖이면 첫 줄(좌상)입니다. */
-            static const AnchorPresetRow& getAnchorPresetRow( UIPreviewAnchorPreset preset )
-            {
-                return kArrAnchorPreset[preset < UIPreviewAnchorPreset::Count ? preset : static_cast<UIPreviewAnchorPreset>( 0 )];
-            }
         };
     } // namespace
 
@@ -577,11 +548,7 @@ namespace sw::editor
 
     UIPreviewAnchorValues UIPreviewLogic::getAnchorPreset( UIPreviewAnchorPreset preset )
     {
-        const UIPreviewLogicInternal::AnchorPresetRow& row = UIPreviewLogicInternal::getAnchorPresetRow( preset );
-        UIPreviewAnchorValues                          values{};
-        values._anchorMin = float2{ row._minX, row._minY };
-        values._anchorMax = float2{ row._maxX, row._maxY };
-        return values;
+        return EnumNameCache::getEnumData<UIPreviewAnchorValues>( preset < UIPreviewAnchorPreset::Count ? preset : UIPreviewAnchorPreset::TopLeft );
     }
 
     bool UIPreviewLogic::applyAnchorPreset( WidgetLayoutSlot& inoutSlot, UIPreviewAnchorPreset preset, const UIRect& localRect, const float2& parentSize )

@@ -29,13 +29,13 @@ namespace sw
     class XMLNode;
     struct ItemDef;
 
-    /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름은 열거자 이름이고(`QuestObjective::getCountedTypeName`), 대상 꼴은 `isTagTargetType` 의 표가 정한다. */
-    ENUM()
+    /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름은 열거자 이름이고(`QuestObjective::getCountedTypeName`), 값은 태그로 세는가다(아니면 이름 대상). 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
+    ENUM( Data = "bool" )
     enum class QuestTrackedObjectiveType : uint8
     {
-        Defeat = 0, ///< 쓰러뜨린 대상의 태그로 센다(`tag` 를 적는다)
-        Interact,   ///< 상호작용 이름으로 센다
-        Cue,        ///< 연출 신호 이름으로 센다
+        Defeat   ENUMERATOR( Data = true ) = 0, ///< 쓰러뜨린 대상의 태그로 센다(`tag` 를 적는다)
+        Interact ENUMERATOR( Data = false ),    ///< 상호작용 이름으로 센다
+        Cue      ENUMERATOR( Data = false ),    ///< 연출 신호 이름으로 센다
         Count,
     };
 

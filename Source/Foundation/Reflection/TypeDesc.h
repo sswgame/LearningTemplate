@@ -8,7 +8,9 @@
  *          `FunctionInfo`)를 모른다 — 형식 정보를 고쳐도 생성 단위가 다시 컴파일되지 않는다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
+#include "Core/Hash/Hash.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
@@ -389,6 +391,19 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 4) 열거형
     // ------------------------------------------------------------------------------
+    /** @brief 열거자마다 드는 값(`ENUMERATOR( Data = … )`)의 표입니다. 형식을 지운 주소라 읽는 쪽(`EnumNameCache::getEnumData<T>`)이 형식 키를 견준다. */
+    struct EnumDataDesc
+    {
+        const void* _pValue{ nullptr }; ///< 열거자 값으로 색인하는 `T` 배열(그 모듈의 상수). 적지 않은 열거형이면 nullptr
+        uint64      _typeKey{ 0 };      ///< `Hash::computeTypeKey<T>()`
+
+        template <typename E, typename T>
+        [[nodiscard]] static constexpr EnumDataDesc of( const EnumArray<E, T>& arrValue ) noexcept
+        {
+            return EnumDataDesc{ arrValue.data(), Hash::computeTypeKey<T>() };
+        }
+    };
+
     /**
      * @struct EnumInfoDesc
      * @brief 생성기가 열거형마다 내는 등록 설명자입니다 — 항목 표(이름 · 값 배열) 하나와 표식 이름만 담고, 이름 표 · 값 표 · 인덱스 목록은 `EnumInfo::createFromDesc` 가 짓는다.
@@ -410,5 +425,6 @@ namespace sw
         const utf8* const*            _ppAlias{ nullptr }; ///< `ENUM( Alias = … )` 의 옛 이름 `_aliasCount` 개
         uint32                        _aliasCount{ 0 };
         span<const NamedValue<int64>> _listText{}; ///< 열거자 고정 글 → 값(`ENUMERATOR( Text = … )`). 적은 열거형만 있고, 있으면 끝 표식을 뺀 열거자 전부다(생성기가 본다)
+        EnumDataDesc                  _data{};     ///< 열거자마다 드는 값(`ENUMERATOR( Data = … )`)
     };
 } // namespace sw

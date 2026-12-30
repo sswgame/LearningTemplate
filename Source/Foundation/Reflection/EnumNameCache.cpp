@@ -49,6 +49,22 @@ namespace sw
         return pText;
     }
 
+    const void* EnumNameCache::requireEnumData( const EnumInfo* pInfo, int64 value, uint64 typeKey, const hashed_string& enumTypeFullyQualifiedName )
+    {
+        const utf8* pReason = nullptr;
+        if ( pInfo == nullptr )
+            pReason = TypeRegistry::findBound() != nullptr ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)";
+        else if ( pInfo->_pData == nullptr )
+            pReason = "the enum gives no ENUMERATOR( Data )";
+        else if ( pInfo->_dataTypeKey != typeKey )
+            pReason = "the requested type is not the ENUM( Data ) type";
+        else if ( value < 0 || pInfo->_countValue <= value )
+            pReason = "the value is not a declared enumerator";
+        if ( pReason != nullptr )
+            FatalFormat::reportFatalError( "enum '%#' has no data for value %# - %#", enumTypeFullyQualifiedName.c_str(), value, pReason );
+        return pInfo->_pData;
+    }
+
     void EnumNameCache::reportMissing( const hashed_string& enumTypeFullyQualifiedName )
     {
         const bool bBound = TypeRegistry::findBound() != nullptr;

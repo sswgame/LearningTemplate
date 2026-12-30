@@ -530,9 +530,11 @@ namespace sw
             enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._listEnumerator, enumInfo._bIsBitFlag );
             if ( enumInfo._countEnumerator.empty() == false && enumInfo._invalidEnumerator.empty() )
                 enumInfo._invalidEnumerator = enumInfo._countEnumerator;
-            const bool bRedirectsValid = DeclarationValidator::validateEnumeratorRedirects( enumInfo );
-            const bool bTextsValid     = DeclarationValidator::validateEnumeratorTexts( enumInfo );
-            if ( bRedirectsValid == false || bTextsValid == false )
+            // 앞 검사가 져도 뒤 검사를 마저 돌아 한 번에 다 알린다.
+            bool bValid = DeclarationValidator::validateEnumeratorRedirects( enumInfo );
+            bValid      = DeclarationValidator::validateEnumeratorTexts( enumInfo ) && bValid;
+            bValid      = DeclarationValidator::validateEnumeratorData( enumInfo ) && bValid;
+            if ( bValid == false )
             {
                 markHeaderError( outHeader );
                 return;

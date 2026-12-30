@@ -4,6 +4,7 @@
  * @details "셰이더만 고치면 된다"를 떠받치는 핵심입니다. C++ 미러 struct 없이 런타임 리플렉션만 믿습니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"

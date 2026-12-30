@@ -925,11 +925,12 @@ namespace sw
         }
 
         // enum 은 이름만 정리한다. 객체는 `_mapFullyQualifiedNameToEnum` 에 남는다(묘비). 반환한 포인터가 허공을 가리키지 않고, 다시 로드되면 그 위치에 덮어쓴다.
-        // 묘비의 이름 목록(`_listDenseName`, `_mapValueToName`)은 `EnumInfo` 가 가진 intern 된 이름이라 모듈 해제와 무관하게 그대로 둔다.
+        // 묘비의 이름 목록(`_listDenseName`, `_mapValueToName`)은 `EnumInfo` 가 가진 intern 된 이름이라 모듈 해제와 무관하게 그대로 둔다. 열거자 값 표는 모듈의 상수라 비운다.
         for ( auto it = _mapNameToEnum.begin(); it != _mapNameToEnum.end(); )
         {
             if ( it->second->_moduleName == hashModule )
             {
+                it->second->_pData = nullptr;
                 (void)removeWireTypeNameLocked( it->first, WireTypeCategory::Enum );
                 it = _mapNameToEnum.erase( it );
             }

@@ -12,16 +12,16 @@
 namespace sw
 {
     /** @brief 탐색 방향입니다. Next 와 Previous 는 탭 순서(문서 순서)입니다. */
-    ENUM()
+    ENUM( Data = "UINavigationDirectionInfo" )
     enum class UINavigationDirection : uint8
     {
-        Up,
-        Down,
-        Left,
-        Right,
-        Next,
-        Previous,
-        Count, ///< 방향 수(방향 표 크기)
+        Up       ENUMERATOR( Data = { UINavigationDirection::Down, &WidgetNavigation::_up } ),
+        Down     ENUMERATOR( Data = { UINavigationDirection::Up, &WidgetNavigation::_down } ),
+        Left     ENUMERATOR( Data = { UINavigationDirection::Right, &WidgetNavigation::_left } ),
+        Right    ENUMERATOR( Data = { UINavigationDirection::Left, &WidgetNavigation::_right } ),
+        Next     ENUMERATOR( Data = { UINavigationDirection::Previous, &WidgetNavigation::_next } ),
+        Previous ENUMERATOR( Data = { UINavigationDirection::Next, &WidgetNavigation::_previous } ),
+        Count, ///< 방향 수
     };
 
     /** @brief 한 방향의 규칙입니다(언리얼 EUINavigationRule). */
@@ -69,5 +69,12 @@ namespace sw
         WidgetNavigationEntry _previous{};
 
         const WidgetNavigationEntry& getEntry( UINavigationDirection direction ) const;
+    };
+
+    /** @brief 탐색 방향 하나의 값입니다. */
+    struct UINavigationDirectionInfo
+    {
+        UINavigationDirection _opposite;                   ///< 반대 방향
+        WidgetNavigationEntry WidgetNavigation::* _pEntry; ///< 그 방향의 규칙 칸
     };
 } // namespace sw

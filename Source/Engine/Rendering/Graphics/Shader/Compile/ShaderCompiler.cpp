@@ -1038,6 +1038,11 @@ namespace sw
         };
     } // namespace
 
+    const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
+    {
+        return EnumNameCache::getEnumData<ShaderStageInfo>( stage < ShaderStage::Count ? stage : ShaderStage::Vertex );
+    }
+
     ShaderEnginePolicy ShaderEnginePolicy::capture()
     {
         const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;

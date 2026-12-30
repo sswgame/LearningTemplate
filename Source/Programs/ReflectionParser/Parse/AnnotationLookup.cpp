@@ -41,6 +41,7 @@ namespace sw
             Range,
             Count,
             NetRole,
+            Expression,
         };
 
         /** @brief 필드 한 줄입니다. 모든 칸이 `.xxx` 의 한 줄에서 만들어집니다. */
@@ -180,7 +181,7 @@ namespace sw
             /** @brief 개발 전용 단위(`<이름>.gen.meta.cpp`)에 쓰는 에디터 메타데이터 줄인지 봅니다(Display · Editor). */
             static constexpr bool isEditorBlock( const AnnotationEmit emit ) { return emit == AnnotationEmit::Display || emit == AnnotationEmit::Editor; }
 
-            /** @brief 적은 값을 종류에 맞는 목록에 모읍니다. 목록 · 범위 · 개수 · 넷 역할은 Manual 줄에만 쓰므로 모으지 않습니다(에디터 줄로 적으면 `EditorFieldType` 에 없는 이름이라 엔진이 컴파일되지 않는다). */
+            /** @brief 적은 값을 종류에 맞는 목록에 모읍니다. 목록 · 범위 · 개수 · 넷 역할 · C++ 식은 Manual 줄에만 쓰므로 모으지 않습니다(에디터 줄로 적으면 `EditorFieldType` 에 없는 이름이라 엔진이 컴파일되지 않는다). */
             template <AnnotationValueType kType, typename TMember>
             static void collectValue( AnnotationOutput& outOutput, [[maybe_unused]] const string_view name, [[maybe_unused]] const TMember& member )
             {
@@ -487,23 +488,9 @@ namespace sw
 
     vector<string> AnnotationLookup::splitAnnotationArgs( string_view args )
     {
-        while ( args.empty() == false )
-        {
-            const bool bClosing = args.back() == ')' || args.back() == ';';
-            if ( bClosing == false )
-                break;
-            args.remove_suffix( 1 );
-        }
-        while ( args.empty() == false )
-        {
-            const bool bOpening = args.front() == '(' || args.front() == ';';
-            if ( bOpening == false )
-                break;
-            args.remove_prefix( 1 );
-        }
-
         // 따옴표 안의 `\"` 는 따옴표를 닫지 않는다. 닫는 것으로 세면 그 뒤의 쉼표에서 토큰이 갈라진다(뒷조각은 "모르는 토큰").
-        return StringUtil::splitToStrings( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } );
+        // 괄호 안의 쉼표도 값의 일부다(`Data = { 1, 2 }`).
+        return StringUtil::splitToStrings( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true, ._bracketPairs = "()[]{}" } );
     }
 
     /**
@@ -542,8 +529,15 @@ namespace sw
                 pField = scope.findField( StringUtil::trim( string_view( token.data(), equalsPosition ) ) );
                 if ( pField != nullptr && pField->_value == AnnotationValueType::NetRole )
                     pField = nullptr;
-                valueText = AnnotationLookupInternal::parseAnnotationStringValue( token, equalsPosition );
-                value     = valueText;
+                if ( pField != nullptr && pField->_value == AnnotationValueType::Expression )
+                {
+                    value = StringUtil::trim( string_view( token ).substr( equalsPosition + 1 ) ); // C++ 원문 그대로다. 공백 · 따옴표도 식의 일부다
+                }
+                else
+                {
+                    valueText = AnnotationLookupInternal::parseAnnotationStringValue( token, equalsPosition );
+                    value     = valueText;
+                }
             }
 
             if ( pField == nullptr )
@@ -556,7 +550,9 @@ namespace sw
             float32     number{ 0.0f };
             bool        bFlagValue{ false };
             const bool  bBoolText = bBare == false && pField->_value == AnnotationValueType::Flag;
-            if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, equalsPosition ) )
+            if ( pField->_value == AnnotationValueType::Expression )
+                pRejectReason = value.empty() ? "value is empty - write a C++ expression" : nullptr;
+            else if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, equalsPosition ) )
                 pRejectReason = "value has spaces - quote it";
             else if ( bBoolText && StringUtil::tryParseBool( value, bFlagValue ) == false )
                 pRejectReason = "value is not a boolean (true / false)";
