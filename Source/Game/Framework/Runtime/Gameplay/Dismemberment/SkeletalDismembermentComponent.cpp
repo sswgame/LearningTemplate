@@ -441,7 +441,7 @@ namespace sw
     const CharacterSurfaceState* SkeletalDismembermentComponent::findSurfaceState() const
     {
         const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
-        return pAppearance != nullptr && pAppearance->hasSurfaceState() ? &pAppearance->getSurfaceState() : nullptr;
+        return pAppearance != nullptr && pAppearance->surface().isActive() ? &pAppearance->surface().getState() : nullptr;
     }
 
     uint32 SkeletalDismembermentComponent::getBodyMeshLODCount() const
@@ -602,7 +602,7 @@ namespace sw
 
         // 5) 표면 상태: 잘린 영역에 피를 올린다 — 외형의 한 벌에(그래야 머티리얼로 올라간다). 외형 영역은 몸 피팅 표 순서라 절단 표와 같은 표여야 한다.
         CharacterAppearanceComponent* pAppearance = owner.getComponent<CharacterAppearanceComponent>();
-        CharacterSurfaceState*        pSurface    = pAppearance != nullptr && pAppearance->hasSurfaceState() ? &pAppearance->getSurfaceState() : nullptr;
+        CharacterSurfaceState*        pSurface    = pAppearance != nullptr && pAppearance->surface().isActive() ? &pAppearance->surface().getState() : nullptr;
         if ( pSurface == nullptr || pSurface->getRegionCount() != static_cast<uint32>( getRegions().size() ) )
         {
             SW_LOG_ERROR_ID( "SkeletalDismemberment.AppearanceSurfaceMissing",

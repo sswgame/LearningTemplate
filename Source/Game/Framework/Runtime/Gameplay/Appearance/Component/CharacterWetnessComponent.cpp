@@ -76,9 +76,9 @@ namespace sw
                                   getOwnerName().c_str() );
             return;
         }
-        if ( pAppearance->hasSurfaceState() == false )
+        if ( pAppearance->surface().isActive() == false )
             return; // 외형이 아직 조립 전이거나 표면 채널을 끈 캐릭터다(외형이 까닭을 남긴다)
-        CharacterSurfaceState& state = pAppearance->getSurfaceState();
+        CharacterSurfaceState& state = pAppearance->surface().getState();
         const float3           feet  = pScene->getWorldPosition();
 
         // 물: 발 자리의 깊이를 키로 나눈 비율이 잠긴 정도다.

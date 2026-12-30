@@ -117,7 +117,7 @@ namespace
         }
 
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
-        float32 base( const hashed_string& name ) const { return _pAbilities->getAttributeBaseValue( name ).value_or( -9999.0f ); }
+        float32 base( const hashed_string& name ) const { return _pAbilities->attributes().findBaseValue( name ).value_or( -9999.0f ); }
 
         ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) const { return _pAbilities->applyEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
 
@@ -169,8 +169,8 @@ namespace
 SW_TEST_CASE( AbilityAttributeTest, UnknownAttributesHaveNoValue )
 {
     AbilityFixture fixture;
-    SW_EXPECT_TRUE( fixture._pAbilities->hasAttribute( AbilityFixture::kHealth ) );
-    SW_EXPECT_FALSE( fixture._pAbilities->hasAttribute( hashed_string( "Nope" ) ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->attributes().has( AbilityFixture::kHealth ) );
+    SW_EXPECT_FALSE( fixture._pAbilities->attributes().has( hashed_string( "Nope" ) ) );
     SW_EXPECT_FALSE( fixture._pAbilities->getAttributeValue( hashed_string( "Nope" ) ).has_value() );
     SW_EXPECT_FALSE( fixture._pAbilities->setAttributeBaseValue( hashed_string( "Nope" ), 1.0f ) );
 }
@@ -181,7 +181,7 @@ SW_TEST_CASE( AbilityAttributeTest, BaseChangesReachCurrentAndListeners )
     float32      seenOld      = 0.0f;
     float32      seenNew      = 0.0f;
     uint32       count        = 0;
-    Subscription subscription = fixture._pAbilities->registerAttributeChanged( AbilityFixture::kMana, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AttributeChangedDelegate, [&]( const AttributeChangeData& data )
+    Subscription subscription = fixture._pAbilities->events().registerAttributeChanged( AbilityFixture::kMana, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AttributeChangedDelegate, [&]( const AttributeChangeData& data )
     {
         seenOld = data._oldValue;
         seenNew = data._newValue;
@@ -225,7 +225,7 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetIsAllOrNothing )
     pAbilities->setClassRegistry( &classes );
     SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_UnknownClass" ), AbilitySetAttributeSetEntry{} ) );
     SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_Incomplete" ), AbilitySetAttributeSetEntry{} ) ); // Combat 의 체력 · 마나 값이 없다
-    SW_EXPECT_FALSE( pAbilities->hasAttribute( hashed_string( "Stamina" ) ) );
+    SW_EXPECT_FALSE( pAbilities->attributes().has( hashed_string( "Stamina" ) ) );
 }
 
 /**
@@ -270,13 +270,13 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetTakesRowValues )
     pOverlap->setCatalog( &catalog );
     pOverlap->setClassRegistry( &classes );
     SW_EXPECT_FALSE( pOverlap->giveAbilitySet( hashed_string( "AS_Complete" ), row ) ); // 세트가 이미 적었다
-    SW_EXPECT_FALSE( pOverlap->hasAttribute( CombatAttributes::health() ) );
+    SW_EXPECT_FALSE( pOverlap->attributes().has( CombatAttributes::health() ) );
 
     AbilitySystemComponent* pWrongClass = manager.createGameObject( hashed_string( "WrongClass" ) )->addComponent<AbilitySystemComponent>();
     pWrongClass->setCatalog( &catalog );
     pWrongClass->setClassRegistry( &classes );
     SW_EXPECT_FALSE( pWrongClass->giveAbilitySet( hashed_string( "AS_GenericOnly" ), row ) ); // 세트에 전투 세트가 없다
-    SW_EXPECT_FALSE( pWrongClass->hasAttribute( hashed_string( "Stamina" ) ) );
+    SW_EXPECT_FALSE( pWrongClass->attributes().has( hashed_string( "Stamina" ) ) );
 
     AbilitySystemComponent* pNoRow = manager.createGameObject( hashed_string( "NoRow" ) )->addComponent<AbilitySystemComponent>();
     pNoRow->setCatalog( &catalog );
@@ -308,7 +308,7 @@ SW_TEST_CASE( AbilityEffectTest, InstantEffectsWriteTheBase )
     (void)fixture.apply( pAdd, 3 ); // 레벨 3 = -10 + -5 × 2
     SW_EXPECT_EQUAL( 80.0f, fixture.base( AbilityFixture::kHealth ) );
     SW_EXPECT_EQUAL( 80.0f, fixture.current( AbilityFixture::kHealth ) );
-    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() ); // 즉시 이펙트는 남지 않는다
+    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->effects().getCount() ); // 즉시 이펙트는 남지 않는다
 
     shared_ptr<AbilityEffectDef> pMultiply = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     AbilityFixture::addModifier( *pMultiply, AbilityFixture::kMana, AttributeModOp::Multiply, 2.0f );
@@ -424,15 +424,15 @@ SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
     const ActiveEffectHandle handle = fixture.apply( pDef );
     SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_EQUAL( 10.0f, fixture.base( AbilityFixture::kPower ) );
-    SW_EXPECT_NEAR( 1.0f, fixture._pAbilities->getActiveEffectRemainingTime( handle ), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, fixture._pAbilities->effects().getRemainingTime( handle ), 1e-4f );
 
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.6f } );
-    SW_EXPECT_NEAR( 0.4f, fixture._pAbilities->getActiveEffectRemainingTime( handle ), 1e-4f );
+    SW_EXPECT_NEAR( 0.4f, fixture._pAbilities->effects().getRemainingTime( handle ), 1e-4f );
     SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.6f } );
     SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
     SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
-    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->effects().getCount() );
 }
 
 /** @brief [AbilityEffectTest] 플레이 시작 전에 받은 따라잡을 시간은 시작할 때 흘러 지속 이펙트를 만료시킵니다. */
@@ -499,13 +499,13 @@ SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.0f } );
     const ActiveEffectHandle second = fixture.apply( pDef );
     SW_EXPECT_TRUE( first == second );
-    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pAbilities, first ) );
+    SW_EXPECT_EQUAL( 2, fixture._pAbilities->effects().getStackCount( first ) );
     SW_EXPECT_EQUAL( 20.0f, fixture.current( AbilityFixture::kPower ) );
-    SW_EXPECT_NEAR( 2.0f, fixture._pAbilities->getActiveEffectRemainingTime( first ), 1e-4f ); // 시간을 새로 잰다
+    SW_EXPECT_NEAR( 2.0f, fixture._pAbilities->effects().getRemainingTime( first ), 1e-4f ); // 시간을 새로 잰다
 
     (void)fixture.apply( pDef );
-    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pAbilities, first ) ); // 상한
-    SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 2, fixture._pAbilities->effects().getStackCount( first ) ); // 상한
+    SW_EXPECT_EQUAL( 1u, fixture._pAbilities->effects().getCount() );
 
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( first, 1 ) );
     SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
@@ -522,7 +522,7 @@ SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
     const ActiveEffectHandle handle = fixture.apply( pDef );
     (void)fixture.apply( pDef );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.1f } );
-    SW_EXPECT_EQUAL( 1, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pAbilities, handle ) );
+    SW_EXPECT_EQUAL( 1, fixture._pAbilities->effects().getStackCount( handle ) );
     SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.1f } );
     SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isActiveEffect( *fixture._pAbilities, handle ) );
@@ -543,7 +543,7 @@ SW_TEST_CASE( AbilityEffectTest, PeriodicEffectWritesTheBaseEachPeriod )
     // 한 프레임이 주기를 여럿 넘어도 순서대로 돌고, 만료 뒤의 주기는 돌지 않는다.
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 100.0f } );
     SW_EXPECT_TRUE( fixture.base( AbilityFixture::kHealth ) >= 95.0f );
-    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->effects().getCount() );
 }
 
 SW_TEST_CASE( AbilityEffectTest, PeriodicEffectCanWaitForTheFirstPeriod )
@@ -577,8 +577,8 @@ SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
     SW_EXPECT_FALSE( fixture.apply( pBlocked ).isValid() );
 
     // 디버거 기록: 거부는 까닭으로, 적용은 적용으로 남는다(늦은 것이 뒤)
-    vector<AbilitySystemComponent::EffectLogEntry> listLog;
-    fixture._pAbilities->collectEffectLog( listLog );
+    vector<AbilitySystemComponent::EffectLog::Entry> listLog;
+    fixture._pAbilities->effectLog().collect( listLog );
     SW_REQUIRE_EQUAL( size_t( 4 ), listLog.size() );
     SW_EXPECT_TRUE( listLog[0]._type == AbilityEffectLogType::RejectedMissingTag );
     SW_EXPECT_TRUE( listLog[1]._type == AbilityEffectLogType::Applied );
@@ -596,18 +596,18 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
     const ActiveEffectHandle handle = fixture._pAbilities->applyEffectSpecToSelf( spec );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_REQUIRE_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
-    vector<AbilitySystemComponent::EffectLogEntry> listLog;
-    fixture._pAbilities->collectEffectLog( listLog );
+    vector<AbilitySystemComponent::EffectLog::Entry> listLog;
+    fixture._pAbilities->effectLog().collect( listLog );
     SW_REQUIRE_EQUAL( size_t( 2 ), listLog.size() );
     SW_EXPECT_TRUE( listLog[0]._sourceName == hashed_string( "volume:Swamp" ) );
     SW_EXPECT_TRUE( listLog[1]._type == AbilityEffectLogType::RemovedExplicitly );
 
-    for ( uint32 index = 0; index < AbilitySystemComponent::kEffectLogCapacity; ++index )
+    for ( uint32 index = 0; index < AbilitySystemComponent::EffectLog::kCapacity; ++index )
     {
         (void)fixture.apply( AbilityFixture::makeEffect( EffectDurationPolicy::Infinite ) );
     }
-    fixture._pAbilities->collectEffectLog( listLog );
-    SW_EXPECT_EQUAL( size_t( AbilitySystemComponent::kEffectLogCapacity ), listLog.size() );
+    fixture._pAbilities->effectLog().collect( listLog );
+    SW_EXPECT_EQUAL( size_t( AbilitySystemComponent::EffectLog::kCapacity ), listLog.size() );
     SW_EXPECT_TRUE( listLog[0]._type == AbilityEffectLogType::Applied );
 }
 
@@ -619,10 +619,10 @@ SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
     pDef->_grantedTags = Util::makeTags( { slow } );
     (void)fixture.apply( pDef );
     SW_EXPECT_TRUE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( slow ) );
-    SW_EXPECT_NEAR( 1.0f, fixture._pAbilities->findLongestRemainingTimeWithGrantedTags( Util::makeTags( { slow } ) ), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, fixture._pAbilities->effects().findLongestRemainingTimeWithGrantedTags( Util::makeTags( { slow } ) ), 1e-4f );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 2.0f } );
     SW_EXPECT_FALSE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( slow ) );
-    SW_EXPECT_EQUAL( 0.0f, fixture._pAbilities->findLongestRemainingTimeWithGrantedTags( Util::makeTags( { slow } ) ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture._pAbilities->effects().findLongestRemainingTimeWithGrantedTags( Util::makeTags( { slow } ) ) );
 }
 
 // 이동 제약 계약: 속박 · 기절 태그는 계층으로 이동 차단이 되고, 겹친 효과 하나가 풀려도 다른 것의 차단은 남는다(소유 수명으로 합성).
@@ -655,12 +655,12 @@ SW_TEST_CASE( AbilityEffectTest, EffectsCanRemoveOthersByTag )
     shared_ptr<AbilityEffectDef> pPoison = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pPoison->_assetTags = Util::makeTags( { poison } );
     (void)fixture.apply( pPoison );
-    SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, fixture._pAbilities->effects().getCount() );
 
     shared_ptr<AbilityEffectDef> pCure = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     pCure->_removeEffectsWithTags = Util::makeTags( { poison } );
     (void)fixture.apply( pCure );
-    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->effects().getCount() );
     SW_EXPECT_EQUAL( 0, fixture._pAbilities->removeActiveEffectsWithTags( TagContainer{} ) );
 }
 
@@ -695,7 +695,7 @@ SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
     AbilityFixture          fixture;
     const TagID  cue          = "Test.Cue.Hit"_tag;
     uint32       cues         = 0;
-    Subscription subscription = fixture._pAbilities->registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& )
+    Subscription subscription = fixture._pAbilities->events().registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& )
     { ++cues; } ) );
     shared_ptr<AbilityEffectDef> pHit         = AbilityFixture::makeEffect( EffectDurationPolicy::Instant );
     pHit->_cueTags            = Util::makeTags( { cue } );
@@ -719,7 +719,7 @@ SW_TEST_CASE( AbilityEffectTest, CuesFollowThePhases )
 {
     AbilityFixture                              fixture;
     vector<AbilityCuePhase> listPhase;
-    Subscription                     subscription = fixture._pAbilities->registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& event )
+    Subscription                     subscription = fixture._pAbilities->events().registerAbilityCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityCueDelegate, [&]( const AbilityCueEvent& event )
                         { listPhase.push_back( event._phase ); } ) );
     shared_ptr<AbilityEffectDef>     pDef         = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_cueTags                                = Util::makeTags( { "Test.Cue.Aura"_tag } );
@@ -764,7 +764,7 @@ SW_TEST_CASE( AbilityTest, GrantActivateEndAndClear )
     AbilityFixture           fixture;
     CountingAbility& ability = fixture.give();
     SW_EXPECT_EQUAL( 1u, ability._grantedCount );
-    SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getAbilityCount() );
+    SW_EXPECT_EQUAL( 1u, fixture._pAbilities->abilities().getCount() );
     const AbilitySpecHandle handle = ability.getSpecHandle();
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pAbilities, handle ) );
@@ -782,14 +782,14 @@ SW_TEST_CASE( AbilityTest, GrantActivateEndAndClear )
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( AbilitySpecHandle{} ) == AbilityActivationResult::InvalidSpec );
     SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::clearAbility( *fixture._pAbilities, handle ) );
     SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::clearAbility( *fixture._pAbilities, handle ) );
-    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getAbilityCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbilities->abilities().getCount() );
 }
 
 SW_TEST_CASE( AbilityTest, ClearingARunningAbilityCancelsIt )
 {
     AbilityFixture                     fixture;
     uint32                  endedLater   = 0;
-    Subscription            subscription = fixture._pAbilities->registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&]( const Ability&, bool bCancelled )
+    Subscription            subscription = fixture._pAbilities->events().registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&]( const Ability&, bool bCancelled )
                { endedLater += bCancelled ? 1u : 0u; } ) );
     CountingAbility&           ability      = fixture.give();
     const AbilitySpecHandle handle       = ability.getSpecHandle();
@@ -928,9 +928,9 @@ SW_TEST_CASE( AbilityTest, EventSubscribersHearDescendants )
     AbilityFixture          fixture;
     uint32       parent              = 0;
     uint32       sibling             = 0;
-    Subscription parentSubscription  = fixture._pAbilities->registerGameplayEvent( "Test.Event.Hit"_tag, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [&]( const AbilityEventData& )
+    Subscription parentSubscription  = fixture._pAbilities->events().registerGameplayEvent( "Test.Event.Hit"_tag, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [&]( const AbilityEventData& )
      { ++parent; } ) );
-    Subscription siblingSubscription = fixture._pAbilities->registerGameplayEvent( "Test.Event.Heal"_tag, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [&]( const AbilityEventData& )
+    Subscription siblingSubscription = fixture._pAbilities->events().registerGameplayEvent( "Test.Event.Heal"_tag, SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [&]( const AbilityEventData& )
     { ++sibling; } ) );
     (void)fixture._pAbilities->handleGameplayEvent( "Test.Event.Hit.Fire"_tag, AbilityEventData{} );
     SW_EXPECT_EQUAL( 1u, parent );
@@ -978,7 +978,7 @@ SW_TEST_CASE( AbilityTest, RemovalDuringCallbacksIsDeferred )
     CountingAbility&           second       = fixture.give();
     const AbilitySpecHandle firstHandle  = first.getSpecHandle();
     const AbilitySpecHandle secondHandle = second.getSpecHandle();
-    Subscription            subscription = pAbilities->registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&, pAbilities, secondHandle]( const Ability&, bool )
+    Subscription            subscription = pAbilities->events().registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&, pAbilities, secondHandle]( const Ability&, bool )
                {
         ++ends;
         (void)AbilitySystemComponentTestAccess::clearAbility( *pAbilities, secondHandle );
@@ -987,8 +987,8 @@ SW_TEST_CASE( AbilityTest, RemovalDuringCallbacksIsDeferred )
     SW_REQUIRE_TRUE( pAbilities->tryActivateAbility( secondHandle ) == AbilityActivationResult::Activated );
     pAbilities->cancelAllAbilities();
     SW_EXPECT_TRUE( ends >= 1u );
-    SW_EXPECT_TRUE( pAbilities->findAbility( secondHandle ) == nullptr );
-    SW_EXPECT_EQUAL( 1u, pAbilities->getAbilityCount() );
+    SW_EXPECT_TRUE( pAbilities->abilities().findAbility( secondHandle ) == nullptr );
+    SW_EXPECT_EQUAL( 1u, pAbilities->abilities().getCount() );
 }
 
 /**

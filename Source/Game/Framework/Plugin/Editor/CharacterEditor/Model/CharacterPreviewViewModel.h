@@ -179,7 +179,7 @@ namespace sw::editor
         float4x4                      _placedGizmoWorld;          ///< 지난 그리기에 표시 오브젝트를 놓은 월드 변환 — 달라졌으면 기즈모가 옮긴 것이다
         uint32                        _previewBodyRevision;       ///< 몸에 마지막으로 입힌 외형 선택의 세대(`AppearanceEditModel::getRevision`)
         uint32                        _previewDatabaseRevision;   ///< 몸에 마지막으로 입힌 외형 데이터의 세대(`AppearanceDatabase::getRevision`)
-        uint32                        _seenFitRevision;           ///< 확인 표시에 올린 피팅 결과의 세대(`CharacterAppearanceComponent::getFitResultRevision`)
+        uint32                        _seenFitRevision;           ///< 확인 표시에 올린 피팅 결과의 세대(`CharacterAppearanceComponent::MeshAssembly::getFitResultRevision`)
         uint32                        _pickCount;                 ///< 표면을 맞힌 집기 수
         uint32                        _bodyHighlightDrive;        ///< 강조할 드라이브의 `_listDrive` 번호(무효면 강조 없음)
         uint32                        _bodyPickLayer;             ///< 배치 집기 중인 층 번호(무효면 구간 고르기)

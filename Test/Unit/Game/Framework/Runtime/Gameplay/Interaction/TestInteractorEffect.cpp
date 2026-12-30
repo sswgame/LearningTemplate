@@ -58,13 +58,13 @@ SW_TEST_CASE( InteractorEffectTest, StartEffectEndsWhenTheTargetIsDestroyed )
     pInteractor->setInput( true );
     manager.update( GameSeconds{ kFrame } );
     SW_REQUIRE_TRUE( pInteractor->isInteracting() );
-    SW_EXPECT_EQUAL( 1u, pAbility->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, pAbility->effects().getCount() );
 
     manager.destroyGameObject( pChest );
     manager.update( GameSeconds{ kFrame } );
     manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_FALSE( pInteractor->isInteracting() );
-    SW_EXPECT_EQUAL( 0u, pAbility->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, pAbility->effects().getCount() );
 }
 
 /** @brief [InteractorEffectTest] 누르고 있기 도중 쓰러지면 누른 채여도 상호작용이 취소되고, 쓰러진 동안 새로 시작하지 않는다 */

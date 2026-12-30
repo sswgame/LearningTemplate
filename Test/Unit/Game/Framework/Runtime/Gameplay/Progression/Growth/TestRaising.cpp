@@ -176,9 +176,9 @@ SW_TEST_CASE( RaisingTest, StatsAddToTheAttributeOfTheSameName )
     manager.beginPlay();
 
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
-    SW_EXPECT_TRUE( pAbility->getAttributeBaseValue( hashed_string( "str" ) ) == optional<float32>{ 15.0f } );
+    SW_EXPECT_TRUE( pAbility->attributes().findBaseValue( hashed_string( "str" ) ) == optional<float32>{ 15.0f } );
     RaisingComponentTestAccess::inheritFrom( *pSubject, *pSubject ); // 기른 5 의 두 부모 평균 50% = 2
-    SW_EXPECT_TRUE( pAbility->getAttributeBaseValue( hashed_string( "str" ) ) == optional<float32>{ 12.0f } );
+    SW_EXPECT_TRUE( pAbility->attributes().findBaseValue( hashed_string( "str" ) ) == optional<float32>{ 12.0f } );
 }
 
 SW_TEST_FILE_END()

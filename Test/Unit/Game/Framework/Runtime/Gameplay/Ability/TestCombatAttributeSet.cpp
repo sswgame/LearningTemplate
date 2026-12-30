@@ -95,19 +95,19 @@ namespace
             : _pAbilities{ _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>() }
         {
             (void)AbilitySystemComponentTestAccess::addAttributeSet( *_pAbilities, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
-            _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSetTestAccess::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
+            _hitSubscription   = _pAbilities->events().registerGameplayEvent( CombatAttributeSetTestAccess::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
             {
                 _listEventTag.push_back( CombatAttributeSetTestAccess::getHitEventTag() );
                 _lastHitMagnitude  = event._magnitude;
                 _lastHitInstigator = event._instigator;
                 _lastHitTarget     = event._target;
             } ) );
-            _deathSubscription = _pAbilities->registerGameplayEvent( CombatAttributeSetTestAccess::getDeathEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& )
+            _deathSubscription = _pAbilities->events().registerGameplayEvent( CombatAttributeSetTestAccess::getDeathEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& )
             { _listEventTag.push_back( CombatAttributeSetTestAccess::getDeathEventTag() ); } ) );
         }
 
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
-        float32 base( const hashed_string& name ) const { return _pAbilities->getAttributeBaseValue( name ).value_or( -9999.0f ); }
+        float32 base( const hashed_string& name ) const { return _pAbilities->attributes().findBaseValue( name ).value_or( -9999.0f ); }
         bool    isDead() const { return _pAbilities->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ); }
 
         /** @brief @p name 에 @p amount 를 더하는 즉시 이펙트를 겁니다. */
@@ -541,7 +541,7 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
     }
     SW_EXPECT_EQUAL( size_t( 1 ), pIncomplete->getUndefinedAttributes().size() );
     SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::addAttributeSet( *pAbilities, std::move( pIncomplete ) ) == nullptr );
-    SW_EXPECT_FALSE( pAbilities->hasAttribute( CombatAttributes::health() ) );
+    SW_EXPECT_FALSE( pAbilities->attributes().has( CombatAttributes::health() ) );
 
     unique_ptr<AttributeSet> pComplete = test::CombatAttributeTestUtil::makeCombatAttributeSet();
     pComplete->defineAttribute( CombatAttributes::attackPower(), 17.0f );

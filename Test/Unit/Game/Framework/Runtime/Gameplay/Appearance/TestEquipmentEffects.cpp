@@ -154,10 +154,10 @@ SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
     SW_REQUIRE_TRUE( pEquipment->socketItem( "Head", InventoryCommand::kNoSlot, gemSlot, 0 ) == InventoryCommandResult::Ok );
     SW_EXPECT_NEAR( 115.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
     SW_EXPECT_EQUAL( 2, pEquipment->countAppliedEffects() );
-    SW_EXPECT_EQUAL( 3u, pAbility->getActiveEffectCount() ); // 능력치 1 + 착용 2
+    SW_EXPECT_EQUAL( 3u, pAbility->effects().getCount() ); // 능력치 1 + 착용 2
 
     vector<ActiveEffectHandle> listHandle;
-    for ( const auto& pEffect : pAbility->getActiveEffects() )
+    for ( const auto& pEffect : pAbility->effects().getList() )
     {
         listHandle.push_back( pEffect->_handle );
     }
@@ -167,7 +167,7 @@ SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
     }
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( 3u, pAbility->getActiveEffectCount() ); // 다시 걸되 겹치지 않는다
+    SW_EXPECT_EQUAL( 3u, pAbility->effects().getCount() ); // 다시 걸되 겹치지 않는다
     SW_EXPECT_NEAR( 115.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
 
     // 끼운 것은 장비 개체를 따라간다 — 벗어서 주운 길(`receiveStack`)로 넘겨 끼면 받은 쪽에 걸린다
@@ -183,7 +183,7 @@ SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
     SW_REQUIRE_TRUE( pEquipment->unsocketItem( "Head", InventoryCommand::kNoSlot, 0 ) == InventoryCommandResult::Ok );
     SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
     SW_EXPECT_TRUE( pEquipment->unequipToBag( hashed_string( "Head" ) ) );
-    SW_EXPECT_EQUAL( 0u, pAbility->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, pAbility->effects().getCount() );
     SW_EXPECT_NEAR( 100.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
     SW_EXPECT_NEAR( 0.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "Armor" ), 0.001f );
     manager.endPlay();
@@ -215,7 +215,7 @@ SW_TEST_CASE( EquipmentEffectsTest, StatEffectComesFromTheComponentField )
     SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::equip( *pEquipment, 0, "Head" ) == InventoryCommandResult::Ok );
     SW_EXPECT_NEAR( 3.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "Armor" ), 0.001f );
     bool bApplied = false;
-    for ( const auto& pEffect : pAbility->getActiveEffects() )
+    for ( const auto& pEffect : pAbility->effects().getList() )
     {
         bApplied = bApplied || pEffect->_spec._pDef->_id == hashed_string( "GE_HeroStats" );
     }
@@ -292,7 +292,7 @@ SW_TEST_CASE( EquipmentEffectsTest, SaveLoadKeepsHealthRaisedByEquipment )
     SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "Health" ), 0.001f );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( 2u, pTargetAbility->getActiveEffectCount() ); // 능력치 1 + 착용 1
+    SW_EXPECT_EQUAL( 2u, pTargetAbility->effects().getCount() ); // 능력치 1 + 착용 1
     SW_EXPECT_EQUAL( 1, pTarget->countAppliedEffects() );
     SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "MaxHealth" ), 0.001f );
     SW_EXPECT_NEAR( 3.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "Armor" ), 0.001f );
@@ -322,14 +322,14 @@ SW_TEST_CASE( EquipmentEffectsTest, SaveLoadResumesAbilityGrantedByEquipment )
 
     SW_REQUIRE_TRUE( pSource->receiveItem( hashed_string( "oathhelm" ), 1 ) == ItemGrantResult::Granted );
     SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::equip( *pSource, 0, "Head" ) == InventoryCommandResult::Ok );
-    const AbilitySpecHandle sourceHold = pSourceAbility->findAbilitySpecHandle( hashed_string( "GA_Hold" ) );
+    const AbilitySpecHandle sourceHold = pSourceAbility->abilities().findHandle( hashed_string( "GA_Hold" ) );
     SW_REQUIRE_TRUE( pSourceAbility->tryActivateAbility( sourceHold ) == AbilityActivationResult::Activated );
 
     SW_REQUIRE_TRUE( EquipmentEffectsFixture::copyState( *pSource, *pSourceAbility, *pTarget, *pTargetAbility ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    const AbilitySpecHandle targetHold = pTargetAbility->findAbilitySpecHandle( hashed_string( "GA_Hold" ) );
+    const AbilitySpecHandle targetHold = pTargetAbility->abilities().findHandle( hashed_string( "GA_Hold" ) );
     SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *pTargetAbility, targetHold ) );
-    SW_EXPECT_EQUAL( 1u, pTargetAbility->getAbilityCount() );
+    SW_EXPECT_EQUAL( 1u, pTargetAbility->abilities().getCount() );
     SW_EXPECT_NEAR( 120.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "MaxHealth" ), 0.001f );
     manager.endPlay();
 }

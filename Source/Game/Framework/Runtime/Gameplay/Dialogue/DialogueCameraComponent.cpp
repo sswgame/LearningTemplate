@@ -71,7 +71,7 @@ namespace sw
         CameraViewOverride shot{};
         if ( tryComputeShot( speakerHead, listener, _side, shot ) == false )
             return;
-        pDirector->requestViewOverride( shot );
+        pDirector->viewOverride().request( shot );
         _framedSpeaker = speakerID;
     }
 

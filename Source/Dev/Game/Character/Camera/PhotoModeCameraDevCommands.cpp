@@ -33,7 +33,7 @@ namespace sw
                 CameraDirectorComponent* pDirector = pManager != nullptr ? CameraDirectorComponent::findViewDirector( *pManager, playerIndex ) : nullptr;
                 if ( pDirector == nullptr )
                     return nullptr;
-                const bool bWrongMode = bInPhotoMode && pDirector->isInPhotoMode() == false;
+                const bool bWrongMode = bInPhotoMode && pDirector->photoMode().isActive() == false;
                 return bWrongMode ? nullptr : pDirector;
             }
 
@@ -56,7 +56,7 @@ namespace sw
                 // 켜졌는지는 감시 값 `PhotoMode.Active` 가 낸다.
                 if ( pDirector == nullptr )
                     return DevCommandFailure::make( "photo mode: no game camera director in the active scene" );
-                if ( pDirector->isInPhotoMode() )
+                if ( pDirector->photoMode().isActive() )
                     return DevCommandReply::ok( "photo mode: already on" );
                 if ( pDirector->enterPhotoMode() == false )
                     return DevCommandFailure::make( "photo mode: not entered - no pose yet or the photo mode input map did not load (see the log)" );

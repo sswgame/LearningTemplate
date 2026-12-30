@@ -497,7 +497,7 @@ namespace sw
             eye      = placement._position + offset + float3{ 0.0f, placement._size._y + _rideEyeHeight, 0.0f };
             rotation = float3{ 0.0f, OrientationUtil::computeYaw( offset ), 0.0f };
         }
-        pRig->requestViewOverride( CameraViewOverride{ manager.getWorldOrigin().toLocal( eye ), rotation, _rideFieldOfView.radians(), _rideFarPlane } );
+        pRig->viewOverride().request( CameraViewOverride{ manager.getWorldOrigin().toLocal( eye ), rotation, _rideFieldOfView.radians(), _rideFarPlane } );
     }
 
     void ParkViewComponent::updateTiltShift( GameObjectManager& manager ) const

@@ -226,7 +226,7 @@ SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
     SW_EXPECT_NEAR( 120.0f, GrowthFixture::current( *pHero, CombatAttributes::health() ), 1.0e-4f ); // 뗐다 다시 걸면 100 으로 잘린다
     SW_REQUIRE_TRUE( pHero->setActiveEffectLevel( handle, 9 ) );                           // 표보다 높으면 마지막 값
     SW_EXPECT_NEAR( 150.0f, GrowthFixture::maxHealth( *pHero ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, pHero->effects().getCount() );
 }
 
 SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
@@ -238,7 +238,7 @@ SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
     SW_EXPECT_NEAR( 12.0f, GrowthFixture::attack( *pHero ), 1.0e-4f );
     (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 4 );
     SW_EXPECT_NEAR( 14.0f, GrowthFixture::attack( *pHero ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, pHero->effects().getCount() );
 }
 
 SW_TEST_CASE( AbilityLevelTest, LearnedAbilityAndItsLevelSurviveSaveAndRewind )
@@ -250,23 +250,23 @@ SW_TEST_CASE( AbilityLevelTest, LearnedAbilityAndItsLevelSurviveSaveAndRewind )
 
     SW_REQUIRE_TRUE( pSource->learnAbility( hashed_string( "GA_Tough" ) ).isValid() );
     SW_EXPECT_NEAR( 110.0f, GrowthFixture::maxHealth( *pSource ), 1.0e-4f );
-    SW_REQUIRE_TRUE( pSource->setAbilityLevel( pSource->findAbilitySpecHandle( hashed_string( "GA_Tough" ) ), 2 ) );
+    SW_REQUIRE_TRUE( pSource->setAbilityLevel( pSource->abilities().findHandle( hashed_string( "GA_Tough" ) ), 2 ) );
     SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pSource ), 1.0e-4f );
 
     SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pSource ), *pTarget ) );
     SW_EXPECT_EQUAL( 2, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
     SW_EXPECT_NEAR( 120.0f, GrowthFixture::maxHealth( *pTarget ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 1u, pTarget->getActiveEffectCount() ); // 다시 준 패시브가 이펙트를 한 번 더 걸지 않는다
+    SW_EXPECT_EQUAL( 1u, pTarget->effects().getCount() ); // 다시 준 패시브가 이펙트를 한 번 더 걸지 않는다
 
     // 배우기 전으로 되감으면 어빌리티와 패시브 이펙트가 함께 없어진다.
     SW_REQUIRE_TRUE( GrowthFixture::read( before, *pTarget ) );
     SW_EXPECT_EQUAL( 0, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
     SW_EXPECT_NEAR( 100.0f, GrowthFixture::maxHealth( *pTarget ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 0u, pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, pTarget->effects().getCount() );
 
     SW_REQUIRE_TRUE( pSource->removeLearnedAbility( hashed_string( "GA_Tough" ) ) );
     SW_EXPECT_NEAR( 100.0f, GrowthFixture::maxHealth( *pSource ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 0u, pSource->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, pSource->effects().getCount() );
 }
 
 SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
@@ -279,7 +279,7 @@ SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
     AbilitySystemComponentTestAccess::advanceTime( *pSource, GameSeconds{ 0.2f } );
 
     SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pSource ), *pTarget ) );
-    const AbilitySpecHandle targetHandle = pTarget->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
+    const AbilitySpecHandle targetHandle = pTarget->abilities().findHandle( hashed_string( "GA_Wait" ) );
     SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *pTarget, targetHandle ) );
     AbilitySystemComponentTestAccess::advanceTime( *pTarget, GameSeconds{ 0.4f } );
     SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isAbilityActive( *pTarget, targetHandle ) );
@@ -304,7 +304,7 @@ SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
     SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "luck" ), 1 ) );
     SW_EXPECT_EQUAL( 3, pGrowth->getStatPoints() );
     SW_EXPECT_NEAR( 16.0f, GrowthFixture::attack( *pHero ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 2u, pHero->getActiveEffectCount() ); // 성장 · 힘 — 레벨이 바뀌어도 더 쌓이지 않는다
+    SW_EXPECT_EQUAL( 2u, pHero->effects().getCount() ); // 성장 · 힘 — 레벨이 바뀌어도 더 쌓이지 않는다
 }
 
 SW_TEST_CASE( CharacterGrowthTest, SkillRankGrantsAbilityLevelAndRefundRemovesIt )
@@ -337,7 +337,7 @@ SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
     (void)pGrowth->addExperience( 100 );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "patience" ) ) == SkillResult::Ok );
 
-    const AbilitySpecHandle handle = pHero->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
+    const AbilitySpecHandle handle = pHero->abilities().findHandle( hashed_string( "GA_Wait" ) );
     SW_REQUIRE_TRUE( pHero->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     AbilitySystemComponentTestAccess::advanceTime( *pHero, GameSeconds{ 0.6f } );
     SW_EXPECT_EQUAL( 2, pGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
@@ -454,13 +454,13 @@ SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
     const float32                   baseAttack  = GrowthFixture::attack( *pReceiver );
     CharacterGrowthComponent* const pLinkGrowth = fixture.addGrowth( *pReceiver, &stats, hashed_string{}, listLink );
     SW_EXPECT_NEAR( baseAttack + 2.0f, GrowthFixture::attack( *pReceiver ), 1.0e-4f );
-    const uint32 effectCount = static_cast<uint32>( pReceiver->getActiveEffectCount() );
+    const uint32 effectCount = static_cast<uint32>( pReceiver->effects().getCount() );
 
     (void)pDonorGrowth->addExperience( 700 ); // 레벨 10 = 연계 3 → 상한 2
     SW_EXPECT_NEAR( baseAttack + 2.0f, GrowthFixture::attack( *pReceiver ), 1.0e-4f ); // 플레이 중에는 따라가지 않는다
     pLinkGrowth->refreshLinks();
     SW_EXPECT_NEAR( baseAttack + 4.0f, GrowthFixture::attack( *pReceiver ), 1.0e-4f );
-    SW_EXPECT_EQUAL( effectCount, static_cast<uint32>( pReceiver->getActiveEffectCount() ) );
+    SW_EXPECT_EQUAL( effectCount, static_cast<uint32>( pReceiver->effects().getCount() ) );
     SW_EXPECT_NEAR( baseAttack, GrowthFixture::attack( *pDonor ), 1.0e-4f ); // 제 기록은 제게 걸지 않는다
 }
 

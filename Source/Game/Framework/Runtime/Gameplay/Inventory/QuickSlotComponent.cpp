@@ -85,7 +85,7 @@ namespace sw
                 AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
                 if ( pAbility == nullptr )
                     return QuickSlotResult::Unavailable;
-                const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( entry._entryID );
+                const AbilitySpecHandle handle = pAbility->abilities().findHandle( entry._entryID );
                 if ( handle.isValid() == false )
                     return QuickSlotResult::Unavailable;
                 return pAbility->tryActivateAbility( handle ) == AbilityActivationResult::Activated ? QuickSlotResult::Ok : QuickSlotResult::Refused;
@@ -119,7 +119,7 @@ namespace sw
             const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
             if ( pAbility == nullptr )
                 return false;
-            const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( entry._entryID );
+            const AbilitySpecHandle handle = pAbility->abilities().findHandle( entry._entryID );
             return handle.isValid() && pAbility->canActivateAbility( handle ) == AbilityActivationResult::Activated;
         }
         return false;

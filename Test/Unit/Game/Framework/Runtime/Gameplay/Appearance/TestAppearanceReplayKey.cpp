@@ -483,7 +483,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, UsingAnItemAppliesItsEffectOrKeepsIt )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pBag->useItem( 0 ) == InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 1 );
-    SW_EXPECT_EQUAL( pAbility->getActiveEffectCount(), 1u );
+    SW_EXPECT_EQUAL( pAbility->effects().getCount(), 1u );
     manager.endPlay();
 }
 

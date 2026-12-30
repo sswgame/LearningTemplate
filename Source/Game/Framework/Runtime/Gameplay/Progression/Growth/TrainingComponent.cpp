@@ -68,8 +68,8 @@ namespace sw
             SW_LOG_ERROR_ID( "TrainingDummyComponent.NoAbilitySystem", "Training dummy '%#': no AbilitySystemComponent, nothing is measured", getOwnerName().c_str() );
             return;
         }
-        _healthSubscription = pAbility->registerAttributeChanged( pAbility->getHealthAttribute(),
-                                                                  SW_DELEGATE_METHOD( AbilitySystemComponent::AttributeChangedDelegate, &TrainingDummyComponent::onHealthChanged, this ) );
+        _healthSubscription = pAbility->events().registerAttributeChanged( pAbility->getHealthAttribute(),
+                                                                           SW_DELEGATE_METHOD( AbilitySystemComponent::AttributeChangedDelegate, &TrainingDummyComponent::onHealthChanged, this ) );
     }
 
     void TrainingDummyComponent::onEndPlay()
@@ -89,7 +89,7 @@ namespace sw
         if ( pAbility == nullptr )
             return;
         // 연습 표적은 죽지 않게 틱마다 되채운다. shortcut: 한 대가 최대 체력보다 크면 쓰러진다, 데이터의 최대 체력을 크게 둔다
-        const optional<float32> health    = pAbility->getAttributeBaseValue( pAbility->getHealthAttribute() );
+        const optional<float32> health    = pAbility->attributes().findBaseValue( pAbility->getHealthAttribute() );
         const optional<float32> maxHealth = pAbility->getAttributeValue( pAbility->getMaxHealthAttribute() );
         const bool              bHurt     = health.has_value() && maxHealth.has_value() && *health < *maxHealth;
         if ( bHurt )
@@ -108,7 +108,7 @@ namespace sw
         AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         if ( pAbility == nullptr || amount <= 0.0f )
             return false;
-        const optional<float32> health = pAbility->getAttributeBaseValue( pAbility->getHealthAttribute() );
+        const optional<float32> health = pAbility->attributes().findBaseValue( pAbility->getHealthAttribute() );
         return health.has_value() && pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), *health - amount );
     }
 
@@ -212,7 +212,7 @@ namespace sw
         AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         if ( pAbility == nullptr )
             return true;
-        const optional<float32> health = pAbility->getAttributeBaseValue( pAbility->getHealthAttribute() );
+        const optional<float32> health = pAbility->attributes().findBaseValue( pAbility->getHealthAttribute() );
         if ( health.has_value() )
             (void)pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), MathUtil::max( 1.0f, *health - damage ) ); // 연습이라 쓰러지지 않는다
         return true;

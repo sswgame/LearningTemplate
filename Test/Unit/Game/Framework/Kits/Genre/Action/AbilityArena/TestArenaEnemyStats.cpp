@@ -86,7 +86,7 @@ SW_TEST_CASE( ArenaEnemyStatsTest, MissingTableOrRowGivesNothing )
     SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
     SW_EXPECT_FALSE( ArenaGameModeComponentTestAccess::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), nullptr, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
     SW_EXPECT_FALSE( ArenaGameModeComponentTestAccess::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), &fixture._monsters, CatalogKey<MonsterDef>{ hashed_string( "ghost" ) } ) );
-    SW_EXPECT_FALSE( fixture._pUnit->hasAttribute( CombatAttributes::health() ) );
+    SW_EXPECT_FALSE( fixture._pUnit->attributes().has( CombatAttributes::health() ) );
 }
 
 SW_TEST_FILE_END()

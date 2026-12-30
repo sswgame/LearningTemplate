@@ -208,7 +208,7 @@ namespace sw
             return nullopt;
         const Pose& pose = pUnit->getLocalPose();
         // 체형이 있는데 아직 포즈에 실리기 전(비율 작업이 돌기 전 프레임)이다.
-        if ( pAppearance->getBodyProportion().getEntries().empty() == false && pose.getSegmentScales().empty() )
+        if ( pAppearance->bodyShape().getProportion().getEntries().empty() == false && pose.getSegmentScales().empty() )
             return nullopt;
         const Skeleton&     skeleton = pUnit->getSkeleton();
         optional<float32>   smallest;

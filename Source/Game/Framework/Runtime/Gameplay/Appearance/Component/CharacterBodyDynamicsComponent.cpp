@@ -147,7 +147,7 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance )
     {
-        CharacterSurfaceState& surface = appearance.getSurfaceState();
+        CharacterSurfaceState& surface = appearance.surface().getState();
         const bool             bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
         const auto             paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
         {
@@ -183,7 +183,7 @@ namespace sw
     {
         const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
         const bool            bSkip  = pScene == nullptr || seconds <= 0.0f;
-        if ( bSkip || appearance.hasSurfaceState() == false )
+        if ( bSkip || appearance.surface().isActive() == false )
             return;
         const float3  position = pScene->getWorldPosition();
         const float32 speed    = _lastPosition.has_value() ? ( position - *_lastPosition ).getLength() / seconds : 0.0f;
@@ -191,7 +191,7 @@ namespace sw
         const float32 change   = speed > _runFlushSpeed ? seconds / kRunFlushRiseTime : -seconds / kRunFlushFallTime;
         _runFlush              = MathUtil::saturate( _runFlush + change );
 
-        CharacterSurfaceState& surface = appearance.getSurfaceState();
+        CharacterSurfaceState& surface = appearance.surface().getState();
         float32                target  = MathUtil::max( computeTriggerStrength( _flushTrigger ), _runFlush );
         const bool             bTagged = _flushTag.isValid() && getOwner().getTags().hasTag( _flushTag );
         if ( bTagged )
@@ -346,7 +346,7 @@ namespace sw
         }
 
         // 리그 몸 입력: 굽 높이 · 지글 물성 · 동작 배율 · 충격. 리그가 아직 묶이지 않았으면 묶인 뒤 첫 프레임에 건다.
-        _footLift                        = pAppearance->getFootLift();
+        _footLift                        = pAppearance->bodyShape().getFootLift();
         PoseModifierComponent* pModifier = owner.getComponent<PoseModifierComponent>();
         _motionScale                     = pProfile != nullptr ? pProfile->computeActionScale( owner.getTags() ) : 1.0f;
         if ( pModifier != nullptr && pModifier->isRigReady() )
@@ -427,14 +427,14 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::updateFluids( CharacterAppearanceComponent& appearance, const CharacterBodyProfileDef& profile, float32 seconds )
     {
-        CharacterSurfaceState&    surface  = appearance.getSurfaceState();
+        CharacterSurfaceState&    surface  = appearance.surface().getState();
         const ResolvedAppearance& resolved = appearance.getResolvedAppearance();
         for ( size_t fluidIndex = 0; fluidIndex < profile._listFluid.size() && fluidIndex < _listFluid.size(); ++fluidIndex )
         {
             const BodyFluidDef& def    = profile._listFluid[fluidIndex];
             FluidStream&        stream = _listFluid[fluidIndex];
             const float32       amount = computeTriggerStrength( def._trigger );
-            if ( appearance.hasSurfaceState() ) // 그릴 표면이 없으면 줄기가 흐르지 않는다 — 내면 사라질 길 없이 쌓인다
+            if ( appearance.surface().isActive() ) // 그릴 표면이 없으면 줄기가 흐르지 않는다 — 내면 사라질 길 없이 쌓인다
                 stream._emitAccumulator.add( amount * def._ratePerSecond * seconds );
             else
                 stream._listDistance.clear();
@@ -600,12 +600,12 @@ namespace sw
     {
         const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         const AppearanceDatabase*           pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
-        if ( pDatabase == nullptr || pAppearance->hasSurfaceState() == false )
+        if ( pDatabase == nullptr || pAppearance->surface().isActive() == false )
             return 0.0f;
         const CharacterBodyProfileDef* pProfile = pDatabase->getBodyProfiles().findProfile( pAppearance->getResolvedAppearance()._bodyProfile );
         if ( pProfile == nullptr )
             return 0.0f;
-        const CharacterSurfaceState& surface = pAppearance->getSurfaceState();
+        const CharacterSurfaceState& surface = pAppearance->surface().getState();
         float32                      largest = 0.0f;
         for ( const BodyFluidDef& fluid : pProfile->_listFluid )
         {

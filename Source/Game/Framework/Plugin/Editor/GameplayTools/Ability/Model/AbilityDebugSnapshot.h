@@ -52,7 +52,7 @@ namespace sw::editor
             bool    _bActive{ SW_FALSE };
         };
 
-        /** @brief 최근 이펙트 기록(적용 · 거부 까닭 · 제거 원인) 한 줄입니다(`AbilitySystemComponent::collectEffectLog`). */
+        /** @brief 최근 이펙트 기록(적용 · 거부 까닭 · 제거 원인) 한 줄입니다(`AbilitySystemComponent::EffectLog`). */
         struct LogRow
         {
             string  _event{};  ///< 기록 종류 이름(`AbilityEffectLogType`)

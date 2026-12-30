@@ -93,7 +93,7 @@ namespace sw
             endTask();
             return;
         }
-        _subscription = pAbilitySystem->registerGameplayEvent(
+        _subscription = pAbilitySystem->events().registerGameplayEvent(
             _eventTag, SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEventDelegate, &WaitEvent::handleEvent, this ) );
     }
 

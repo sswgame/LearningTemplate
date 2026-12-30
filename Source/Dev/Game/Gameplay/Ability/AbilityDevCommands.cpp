@@ -56,7 +56,7 @@ namespace sw
                 {
                     const hashed_string&    health    = pComponent->getHealthAttribute();
                     const optional<float32> maxHealth = pComponent->getAttributeValue( pComponent->getMaxHealthAttribute() );
-                    if ( pComponent->hasAttribute( health ) == false || maxHealth.has_value() == false )
+                    if ( pComponent->attributes().has( health ) == false || maxHealth.has_value() == false )
                         continue;
                     if ( pComponent->setAttributeBaseValue( health, *maxHealth ) )
                         ++healedCount;
@@ -148,10 +148,10 @@ namespace sw
                 {
                     TagContainer cooldownTags;
                     listHandle.clear();
-                    pComponent->getAbilitySpecHandles( listHandle );
+                    pComponent->abilities().collectHandles( listHandle );
                     for ( const AbilitySpecHandle& handle : listHandle )
                     {
-                        const Ability* pAbility = pComponent->findAbility( handle );
+                        const Ability* pAbility = pComponent->abilities().findAbility( handle );
                         if ( pAbility == nullptr || pAbility->getDef()._pCooldownEffect == nullptr )
                             continue;
                         for ( const TagID tag : pAbility->getDef()._pCooldownEffect->_grantedTags.getTags() )

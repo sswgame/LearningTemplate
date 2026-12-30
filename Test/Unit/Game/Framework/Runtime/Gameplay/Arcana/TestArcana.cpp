@@ -109,7 +109,7 @@ SW_TEST_CASE( ArcanaTest, DrinkAppliesTheEffectAndSpendsThePotion )
     (void)pAbility->setAttributeBaseValue( CombatAttributes::mana(), 10.0f );
     SW_EXPECT_TRUE( pArcana->drink( bag, hashed_string( "potion" ) ) );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "potion" ) ), 0 );
-    SW_EXPECT_NEAR( 40.0f, pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_NEAR( 40.0f, pAbility->attributes().findBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
 }
 
 SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )

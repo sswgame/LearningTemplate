@@ -224,14 +224,14 @@ SW_TEST_CASE( NeedsComponentTest, StageEffectFollowsTheValue )
 
     TickContext context{ *pObject, GameSeconds{ 480.0f } }; // 기본 60 초가 한 단위라 8 단위다: 허기 50 - 32 = 18
     pNeeds->onTick( context );
-    SW_EXPECT_EQUAL( 1u, pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, pAbilities->effects().getCount() );
     pNeeds->onTick( context ); // 겹쳐 걸지 않는다
-    SW_EXPECT_EQUAL( 1u, pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, pAbilities->effects().getCount() );
 
     SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "eat.bread" ) ) );
     TickContext shortTick{ *pObject, GameSeconds{ 1.0f } };
     pNeeds->onTick( shortTick );
-    SW_EXPECT_EQUAL( 0u, pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, pAbilities->effects().getCount() );
     SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
 }
 

@@ -257,13 +257,13 @@ SW_TEST_CASE( ZoneTest, EnterAndExitActionsKeepTheirSource )
     fixture.runInside( swamp, compiled, "volume:Swamp", 1.0f, 0.1f );
     fixture.runInside( bog, compiled, "volume:Bog", 1.0f, 0.1f );
     SW_EXPECT_TRUE( MovementConstraint::read( fixture.hero() )._bMoveBlocked == SW_TRUE );
-    vector<AbilitySystemComponent::EffectLogEntry> listLog;
-    fixture._pHero->collectEffectLog( listLog );
+    vector<AbilitySystemComponent::EffectLog::Entry> listLog;
+    fixture._pHero->effectLog().collect( listLog );
     SW_REQUIRE_TRUE( listLog.empty() == false );
     SW_EXPECT_TRUE( listLog[0]._sourceName == hashed_string( "volume:Swamp" ) );
 
     fixture.runInside( swamp, compiled, "volume:Swamp", 1.0f, 0.1f ); // 남아 있으면 다시 걸지 않는다(진입은 한 번)
-    SW_EXPECT_EQUAL( 2u, fixture._pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 2u, fixture._pHero->effects().getCount() );
     fixture.leave( swamp, compiled, "volume:Swamp" );
     SW_EXPECT_TRUE( MovementConstraint::read( fixture.hero() )._bMoveBlocked == SW_TRUE ); // 늪(Bog) 것은 남는다
     SW_EXPECT_TRUE( swamp.findOccupancy( fixture.hero().getHandle() ) == nullptr );
@@ -307,20 +307,20 @@ SW_TEST_CASE( ZoneTest, RiderRoleFollowsMountingInside )
         tracker.dispatchOverlapEvents( fixture._manager, compiled, source, 0.1f );
     };
     runCart(); // 빈 수레가 먼저 들어왔다
-    SW_EXPECT_EQUAL( 0u, fixture._pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pHero->effects().getCount() );
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *pRider, *pSeat ) == MountResult::Mounted );
     runCart();
     runCart();
-    SW_EXPECT_EQUAL( 1u, fixture._pHero->getActiveEffectCount() ); // 안에서 탄 탑승자에게 진입 한 번
+    SW_EXPECT_EQUAL( 1u, fixture._pHero->effects().getCount() ); // 안에서 탄 탑승자에게 진입 한 번
     SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *pRider, true ) );
     runCart();
-    SW_EXPECT_EQUAL( 0u, fixture._pHero->getActiveEffectCount() ); // 안에서 내린 탑승자에게 이탈
+    SW_EXPECT_EQUAL( 0u, fixture._pHero->effects().getCount() ); // 안에서 내린 탑승자에게 이탈
 
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *pRider, *pSeat ) == MountResult::Mounted );
     runCart();
-    SW_EXPECT_EQUAL( 1u, fixture._pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, fixture._pHero->effects().getCount() );
     fixture.leave( tracker, compiled, "volume:Swamp" ); // 탄 채 나간다
-    SW_EXPECT_EQUAL( 0u, fixture._pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pHero->effects().getCount() );
 }
 
 /** @brief [ZoneTest] 트리거 계약: 안에서 생긴 대상은 첫 갱신에 진입 한 번(체류는 이어서), 안에서 지운 대상은 이탈 한 번 기록되고 처리기는 부르지 않는다(대상이 없다) */
@@ -342,7 +342,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideEntersOnceAndDestroyedExitsOnce )
     ZoneTrackerTestAccess::collectEventLog( tracker, listLog );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listLog.size() ) );
     SW_EXPECT_TRUE( listLog[0]._event == ZoneEvent::Enter );
-    SW_EXPECT_EQUAL( 1u, fixture._pHero->getActiveEffectCount() ); // 진입 할 일은 한 번
+    SW_EXPECT_EQUAL( 1u, fixture._pHero->effects().getCount() ); // 진입 할 일은 한 번
 
     fixture._manager.destroyGameObject( &fixture.hero() ); // 로그아웃 · 죽음
     fixture.leave( tracker, compiled, "volume:Swamp" );
@@ -1096,12 +1096,12 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
         fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
     SW_EXPECT_TRUE( tracker.findOccupancy( fixture.hero().getHandle() ) == nullptr );
-    SW_EXPECT_EQUAL( 0u, fixture._pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pHero->effects().getCount() );
 
     fixture.leave( tracker, compiled, "volume:Arrival" );
     fixture.runInside( tracker, compiled, "volume:Arrival", 1.0f, 1.0f / 60.0f ); // 걸어 들어왔다
     SW_EXPECT_TRUE( tracker.findOccupancy( fixture.hero().getHandle() ) != nullptr );
-    SW_EXPECT_EQUAL( 1u, fixture._pHero->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, fixture._pHero->effects().getCount() );
     vector<ZoneLogEntry> listLog;
     ZoneTrackerTestAccess::collectEventLog( tracker, listLog );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listLog.size() ) );
@@ -1173,7 +1173,7 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
         ZoneTracker tracker;
         fixture.runInside( tracker, compiled, "volume:Swamp", 1.0f, 0.1f );
         SW_EXPECT_TRUE( tracker.findOccupancy( fixture.hero().getHandle() ) != nullptr ); // 겹침 · 대상 기록은 양쪽
-        SW_EXPECT_EQUAL( role == NetPeerRole::Server ? 1u : 0u, fixture._pHero->getActiveEffectCount() );
+        SW_EXPECT_EQUAL( role == NetPeerRole::Server ? 1u : 0u, fixture._pHero->effects().getCount() );
     }
 }
 

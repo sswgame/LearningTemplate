@@ -209,11 +209,11 @@ namespace sw
         {
             if ( tier._effect == wanted )
                 continue;
-            const ActiveEffectHandle handle = pAbility->findActiveEffectFromSource( tier._effect, source );
+            const ActiveEffectHandle handle = pAbility->effects().findFromSource( tier._effect, source );
             if ( handle.isValid() )
                 (void)pAbility->removeActiveEffect( handle );
         }
-        if ( wanted.empty() || pAbility->findActiveEffectFromSource( wanted, source ).isValid() )
+        if ( wanted.empty() || pAbility->effects().findFromSource( wanted, source ).isValid() )
             return;
         AbilityEffectSpec outgoing = pAbility->makeOutgoingSpecByID( wanted, 1 );
         if ( outgoing.isValid() == false )

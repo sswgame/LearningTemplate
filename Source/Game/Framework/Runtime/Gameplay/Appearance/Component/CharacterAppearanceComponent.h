@@ -59,6 +59,7 @@ namespace sw
     class FitTables;
     class GameObjectManager;
     class Material;
+    class MeshComponent;
     class MeshSectionComponent;
     class SceneComponent;
     class SkeletalMeshComponent;
@@ -97,6 +98,158 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CharacterAppearanceComponent );
+
+        /**
+         * @class BodySurface
+         * @brief 몸 표면 상태(젖음 · 흙 · 피 · 찢김)와 그것을 머티리얼에 올리는 바인딩입니다. 채널 파일이 비어 있으면 채널이 없는 꺼진 상태입니다.
+         * @details 게임플레이가 `getState` 로 영역 값을 정하고 맞은 위치에 스탬프를 찍는다. 컴포넌트의 틱이 감쇠시키고 바뀐 프레임에 부품 메시마다 올린다.
+         */
+        class BodySurface
+        {
+        public:
+            BodySurface();
+
+            /** @brief 채널을 가지고 있으면 true 입니다. */
+            bool                         isActive() const { return _state.getChannels().empty() == false; }
+            CharacterSurfaceState&       getState() { return _state; }
+            const CharacterSurfaceState& getState() const { return _state; }
+            /** @brief 마지막 `rebuild` 에 넘긴 피팅 표의 영역 수입니다(표가 없으면 0 — 상태는 그때도 영역 하나를 둔다). */
+            uint32 getFitRegionCount() const { return _fitRegionCount; }
+
+            /**
+             * @brief 표면 상태를 채널 파일 @p channels, 피팅 표의 영역 수, 부품 수에 맞춥니다. 파일이 비면 끄고, 같은 파일 · 같은 영역 수 · 충분한 부품 칸이면 값을 지키며, 아니면 처음부터 다시 만듭니다.
+             *        읽지 못하면 오류를 남기고 끕니다(말없이 다른 채널을 쓰지 않는다). @p presetID 는 오류 글의 이름입니다.
+             */
+            void rebuild( const AssetRef<SurfaceChannelTable>& channels, uint32 fitRegionCount, uint32 partCount, const CatalogKey<CharacterAppearanceDef>& presetID );
+            /** @brief 끕니다 — 마스크 텍스처를 놓고 상태 · 읽은 채널 · 영역 수를 비운다(다음 `rebuild` 가 처음부터 만든다). */
+            void clear();
+            /** @brief 마지막으로 올린 뒤 상태가 바뀌었으면 true 입니다. */
+            bool isUploadNeeded() const { return isActive() && _uploadedRevision != _state.getRevision(); }
+            /** @brief 채널 스칼라 · 영역 벡터 · 부품 @p partIndex 의 마스크를 메시의 머티리얼에 올립니다. 머티리얼이 아직 없으면 false 입니다. */
+            [[nodiscard]] bool tryUpload( uint64 ownerKey, uint32 partIndex, MeshComponent& mesh );
+            /** @brief 지금 상태를 모든 메시에 올렸다고 적습니다. 같은 번호는 다시 올리지 않습니다. */
+            void markUploaded() { _uploadedRevision = _state.getRevision(); }
+
+        private:
+            CharacterSurfaceState   _state;
+            CharacterSurfaceBinding _binding;          ///< 상태를 부품 머티리얼에 올리고 마스크 텍스처를 쥔다
+            string                  _loadedChannels;   ///< 지금 상태가 읽은 채널 파일 경로(바뀌었는지 가른다)
+            uint64                  _uploadedRevision; ///< 머티리얼에 마지막으로 올린 상태 번호
+            uint32                  _fitRegionCount;
+        };
+
+        /**
+         * @class BodyShape
+         * @brief 체형 축(`bodyShapes` 의 축 값 = 꾸미기 `BoneProportion` 드라이브 + 플레이 중 상태)과 그것이 정한 본 비율 · 몸 모프 · 발 들림입니다.
+         */
+        class BodyShape
+        {
+        public:
+            BodyShape();
+
+            /** @brief 체형 축이 정한 본 비율입니다. 단계 작업이 몸 포즈 위에 겹칩니다. 비어 있으면 비율이 없습니다. */
+            const BoneProportion& getProportion() const { return _proportion; }
+            /** @brief 체형 축이 정한 몸 모프 가중치입니다. 구울 때 해석의 모프에 더합니다. */
+            const vector<RigNamedWeight>& getMorphs() const { return _listMorph; }
+            /** @brief 체형 축 데이터의 발 들림 축(`footLiftAxis` — 굽 높이 채널)이 정한 발 들림(m)입니다. 몸 동작(`CharacterBodyDynamicsComponent`)이 발 디딤 IK 입력으로 넘긴다. */
+            float32 getFootLift() const { return _footLift; }
+            /** @brief 쥔 체형 축 데이터가 다시 읽혔으면 true 입니다(본 비율 · 모프를 다시 풀어야 한다). */
+            bool isStale() const { return _shapeSet != nullptr && _reload.isStale(); }
+
+            /** @brief 플레이 중 상태가 더하는 축 값을 둡니다. 값이 바뀌었으면 true 입니다(다음 `evaluate` 가 쓴다). */
+            [[nodiscard]] bool setRuntimeValue( const hashed_string& channel, float32 value );
+            /** @brief `setRuntimeValue` 로 둔 값입니다. 둔 적이 없으면 빈 값입니다. */
+            optional<float32> findRuntimeValue( const hashed_string& channel ) const;
+            /**
+             * @brief 해석의 체형 축 값(`ResolvedBoneProportion`, 주인이 빈 것)과 플레이 중 값을 몸 부품 @p bodyPart 의 체형 축 데이터(`bodyShapes`)로 풉니다.
+             * @details 축 값이 있는데 몸 부품에 `bodyShapes` 가 없거나 읽지 못하면, 또는 모르는 축 이름이 있으면 오류를 남깁니다(슬라이더가 조용히 아무것도 안 하지 않게).
+             */
+            void evaluate( const ResolvedAppearance& resolved, int32 bodyPart, const SkeletalMeshComponent& body, const CatalogKey<CharacterAppearanceDef>& presetID );
+
+        private:
+            BoneProportion                 _proportion;
+            vector<RigNamedWeight>         _listMorph;
+            vector<BodyShapeValue>         _listRuntimeValue; ///< 플레이 중 상태가 더하는 축 값
+            SharedAssetRef<BodyShapeSet>   _shapeSet;         ///< 쥐고 있는 체형 축 데이터(핫 리로드 판정)
+            AssetReloadWatch<BodyShapeSet> _reload;           ///< `evaluate` 가 본 `SharedAssetCache<BodyShapeSet>` 의 다시 읽은 횟수
+            float32                        _footLift;
+        };
+
+        /**
+         * @class MeshAssembly
+         * @brief 베이크한 메시(체형 · 피팅 · 병합)의 재료를 읽고 워커에서 짓는 차례입니다 — `request` → `isLoading` → `startBuild` → `tryQueueApply` → `takeBuild`. 유닛에 거는 일은 컴포넌트가 합니다.
+         * @details 새 `request` 는 앞의 것을 버린다. 원본 내용 id 는 짓기를 시작할 때 적으므로, 그 전(`isAwaiting`)에는 낡음을 판정하지 않는다.
+         */
+        class MeshAssembly
+        {
+        public:
+            MeshAssembly();
+
+            /** @brief 재료나 짓기를 기다리는 중이면(씬의 에셋 대기 목록에 걸려 있다) true 입니다. */
+            bool isPending() const { return _bPending == SW_TRUE; }
+            /** @brief 재료 · 짓기를 기다리거나, 다 지은 것의 걸기가 예약돼 있으면 true 입니다. */
+            bool isAwaiting() const { return _bPending == SW_TRUE || _bApplyQueued == SW_TRUE; }
+            /** @brief 요청한 것 가운데 아직 읽는 것이 있으면 true 입니다. */
+            bool isLoading() const;
+            /** @brief 베이크한 메시의 재료(원본 메시 · 피팅 표 · 피팅 데이터)가 다시 읽혔으면 true 입니다. */
+            bool isStale() const;
+            /** @brief 짓기를 이미 냈으면 true 입니다. */
+            bool isBuildStarted() const { return _build != nullptr; }
+            /** @brief 유닛이 베이크한 메시를 그리면 true 입니다 — 구울 것이 없어져도 원본으로 되돌려야 한다. */
+            bool isBakedApplied() const { return _bBakedApplied == SW_TRUE; }
+            void setBakedApplied( bool bApplied ) { _bBakedApplied = bApplied ? SW_TRUE : SW_FALSE; }
+            /** @brief 몸 유닛이 합친 메시를 그리고 구간 이름을 가졌으면 true 입니다 — 합치지 않게 되면 되돌려야 한다. */
+            bool isMergedApplied() const { return _bMergedApplied == SW_TRUE; }
+            void setMergedApplied( bool bApplied ) { _bMergedApplied = bApplied ? SW_TRUE : SW_FALSE; }
+            /**
+             * @brief 지난 조립이 푼 피팅 결과입니다(캐릭터 편집 창의 피팅 확인 표시). 미리보기 입히기(`previewSelection`)만 남깁니다 — 게임의 조립은 같은 차림이 구운 메시를 나누므로
+             *        (`AppearanceBakedMeshCache`) 풀지 않을 때가 있어 결과를 두지 않는다. 풀어 본 적이 없으면 nullptr 입니다.
+             */
+            const FitResult* getLastFitResult() const { return _lastFitResult.get(); }
+            /** @brief `getLastFitResult` 가 바뀔 때마다 오르는 번호입니다(창이 요약을 다시 만들지 가릅니다). */
+            uint32 getFitResultRevision() const { return _fitResultRevision; }
+
+            /** @brief 읽던 것과 짓던 것을 버립니다. 도는 태스크는 자기 참조로 끝까지 돌고 결과를 버린다. */
+            void cancel();
+            /** @brief 몸 부품 @p bodyPart 의 피팅 표와 부품 @p listPartIndex(몸이 먼저)의 원본 메시 · 피팅 데이터를 요청합니다. */
+            void request( const ResolvedAppearance& resolved, int32 bodyPart, const vector<uint32>& listPartIndex, const CatalogKey<CharacterAppearanceDef>& presetID );
+            /**
+             * @brief 읽은 것으로 짓기 입력을 채워(캐시 찾기 · 같은 차림을 짓는 중인 것 나누기 포함) 워커 태스크로 냅니다(`CharacterAppearanceMeshBuild`). 게임 스레드입니다.
+             * @param listShapeMorph 체형 축이 정한 몸 모프. 해석의 모프에 더해 굽는다.
+             * @param listMergePart 한 메시로 합칠 부품 번호(몸 포함). 비면 합치지 않습니다.
+             * @param bPreview 구운 메시 캐시를 건너뛰고 피팅 결과를 남깁니다.
+             */
+            void startBuild( const ResolvedAppearance& resolved, int32 bodyPart, const vector<RigNamedWeight>& listShapeMorph, const CharacterBoneArray& bindBones,
+                             const vector<uint32>& listMergePart, bool bPreview, const CatalogKey<CharacterAppearanceDef>& presetID );
+            /** @brief 다 지었으면 기다림을 끝내고 걸기 예약으로 넘어가 true 입니다. 아직 짓는 중이면 false 입니다. */
+            [[nodiscard]] bool tryQueueApply();
+            /** @brief 다 지은 것을 꺼내고 캐시(미리보기면 피팅 결과)에 남깁니다. 예약한 뒤 새 요청이 들어왔으면 nullptr 입니다 — 새 것이 다시 예약한다. */
+            [[nodiscard]] shared_ptr<CharacterAppearanceMeshBuild> takeBuild();
+
+        private:
+            /** @brief 스킨드 부품 하나의 로드입니다(원본 메시 · 피팅 데이터). 준비된 핸들이 원본을 쥔다. */
+            struct PartLoad
+            {
+                MeshHandle                    _mesh{};
+                SharedAssetHandle<FitPartDef> _fit{};             ///< 피팅 데이터가 없는 부품이면 요청이 없다
+                IdentityToken                 _sourceContentID{}; ///< 구울 때의 원본 내용 토큰. 바뀌면(메시 핫 리로드) 다시 조립한다
+                uint32                        _partIndex{ 0 };
+            };
+
+        private:
+            vector<PartLoad>                         _listLoad;      ///< 부품 로드(몸이 먼저)
+            SharedAssetHandle<FitTables>             _tablesLoad;    ///< 몸의 피팅 표 로드. 표가 없으면 요청이 없다
+            shared_ptr<CharacterAppearanceMeshBuild> _build;         ///< 워커에서 짓는(또는 다 지어 걸기를 기다리는) 조립
+            shared_ptr<FitResult>                    _lastFitResult; ///< 지난 미리보기 조립이 푼 피팅 결과
+            AssetReloadWatch<FitTables>              _tablesReload;  ///< 마지막으로 구울 때 본 피팅 표 캐시의 다시 읽기(굽기 키에 든다)
+            AssetReloadWatch<FitPartDef>             _partReload;    ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
+            uint32                                   _fitResultRevision;
+            uint8                                    _bPending       : 1;
+            uint8                                    _bApplyQueued   : 1;
+            uint8                                    _bBakedApplied  : 1;
+            uint8                                    _bMergedApplied : 1;
+            [[maybe_unused]] uint8                   _reservedFlags  : 4;
+        };
 
         /** @brief 자기 리그를 가진 스킨드 부품(`ItemVisual` 부품의 `rig`)에 몸을 이어 주는 리그 유닛 이름입니다 — 리그 데이터가 `"unit": "Body"` 로 몸 뼈를 가리킨다. */
         static constexpr const utf8* kBodyRigUnit = "Body";
@@ -173,7 +326,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Watch = "Appearance.Idle", Tooltip = "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight" )
         bool isAssemblyIdle() const
         {
-            return _assembleCount > 0 && _bAssembleScheduled == SW_FALSE && _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE;
+            return _assembleCount > 0 && _bAssembleScheduled == SW_FALSE && _meshAssembly.isAwaiting() == false;
         }
         /**
          * @brief 장비를 빌립니다. 그 슬롯이 프리셋의 장비 구성을 덮어씁니다(슬롯 덮어쓰기 `setSlotItem` 은 그 위에 다시 덮는다). 다시 조립을 예약합니다.
@@ -221,12 +374,13 @@ namespace sw
         /** @brief 마지막으로 조립한 프리셋 id 입니다(`getPresetID` 는 입히려는 값이라 조립 전에도 바뀐다). 조립 전이면 빈 글입니다. */
         FUNCTION( Watch = "Appearance.Preset", Tooltip = "Preset id the object's CharacterAppearanceComponent last assembled" )
         string getAssembledPresetID() const;
-        /**
-         * @brief 몸 표면 상태입니다(젖음 · 흙 · 피 · 찢김). 게임플레이가 영역 값을 정하고 맞은 위치에 스탬프를 찍는다(`CharacterSurfaceState`) — 틱이 감쇠시키고 바뀐 프레임에 머티리얼로 올린다.
-         *        `_surfaceChannelsPath` 가 비어 있으면 채널이 없는 빈 상태입니다(`hasSurfaceState` 가 false).
-         */
-        CharacterSurfaceState&       getSurfaceState() { return _surface; }
-        const CharacterSurfaceState& getSurfaceState() const { return _surface; }
+        /** @brief 몸 표면 상태(젖음 · 흙 · 피 · 찢김)입니다. */
+        BodySurface&       surface() { return _surface; }
+        const BodySurface& surface() const { return _surface; }
+        /** @brief 체형 축과 그것이 정한 본 비율 · 발 들림입니다. */
+        const BodyShape& bodyShape() const { return _bodyShape; }
+        /** @brief 베이크한 메시를 짓는 일의 상태와 지난 피팅 결과입니다. */
+        const MeshAssembly& meshAssembly() const { return _meshAssembly; }
         /** @brief 표면 위의 한 자리입니다(`traceSurface`). */
         struct SurfaceSpot
         {
@@ -239,8 +393,6 @@ namespace sw
          * @param bClothing 참이면 옷(살이 아니고 머티리얼이 찢김 칸 `_surfaceTear` 를 가진 구간 — 옷 · 신발, 머리카락은 빠진다)만, 거짓이면 살(몸 부품과 살 머티리얼 구간 — 옷에 딸린 드러난 팔 · 손)만 봅니다. 옷을 뚫은 탄은 두 번 찾아 옷과 살에 따로 찍는다.
          */
         [[nodiscard]] optional<SurfaceSpot> traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing );
-        /** @brief 표면 상태가 채널을 가지고 있으면 true 입니다. */
-        bool hasSurfaceState() const { return _surface.getChannels().empty() == false; }
         /** @brief 몸 표면 채널 @p channel 의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없다. */
         FUNCTION( Watch = "Appearance.SurfaceChannel", Tooltip = "Largest value of the body surface channel named key (Wet, Dirt, Blood...) over all regions" )
         optional<float32> findSurfaceChannelMax( string_view channel ) const;
@@ -267,17 +419,6 @@ namespace sw
         /** @brief 합친 메시의 구간 수입니다(몸 구간 + 합친 부품 하나씩). 합치지 않았으면 0 입니다. 진단과 감시 값에 씁니다. */
         FUNCTION( Watch = "Appearance.MergedSections", Tooltip = "Sections of the merged body mesh (the body's own plus one per merged part); 0 when the parts are not merged" )
         uint32 getMergedSectionCount() const;
-        /**
-         * @brief 지난 조립이 푼 피팅 결과입니다(캐릭터 편집 창의 피팅 확인 표시). 미리보기 입히기(`previewSelection`)만 남깁니다 — 게임의 조립은 같은 차림이 구운 메시를 나누므로
-         *        (`AppearanceBakedMeshCache`) 풀지 않을 때가 있어 결과를 두지 않는다. 풀어 본 적이 없으면 nullptr 입니다.
-         */
-        const FitResult* getLastFitResult() const { return _lastFitResult.get(); }
-        /** @brief `getLastFitResult` 가 바뀔 때마다 오르는 번호입니다(창이 요약을 다시 만들지 가릅니다). */
-        uint32 getFitResultRevision() const { return _fitResultRevision; }
-        /** @brief 체형 축(`bodyShapes` 의 축 값 = 꾸미기 `BoneProportion` 드라이브)이 정한 본 비율입니다. 단계 작업이 몸 포즈 위에 겹칩니다. 비어 있으면 비율이 없습니다. */
-        const BoneProportion& getBodyProportion() const { return _bodyProportion; }
-        /** @brief 체형 축 데이터의 발 들림 축(`footLiftAxis` — 굽 높이 채널)이 정한 발 들림(m)입니다. 몸 동작(`CharacterBodyDynamicsComponent`)이 발 디딤 IK 입력으로 넘긴다. */
-        float32 getFootLift() const { return _footLift; }
         /** @brief 이 컴포넌트가 조립에 쓰는 외형 데이터입니다(미리보기 데이터, 아니면 게임 서비스). 없으면 nullptr 입니다. */
         const AppearanceDatabase*        findDatabase() const;
         static constexpr StateFormatDesc kStateFormat{ "CAPP" };
@@ -372,23 +513,70 @@ namespace sw
             vector<TComponentHandle<MeshSectionComponent>> _listSection{};
         };
 
-        /** @brief 물리로 떨어져 놓은 소켓 부품 하나입니다(놓은 차례로 쌓인다). 바디가 살아 있어 상태에 싣고 읽을 때 다시 세운다. */
-        struct ReleasedPart
+        /**
+         * @class ReleasedPartList
+         * @brief 물리로 떨어져 놓은 소켓 부품의 목록입니다. 해석에서 빠져도 바디가 살아 있어 상태에 싣고 읽을 때 다시 세운다.
+         * @details 놓은 차례가 정체다(`recordDerivedOrder` 의 열쇠). 주인보다 오래 살면 그 정체가 끊겨, 끝날 때 · 풀 반환 · 상태를 다시 읽을 때 모두 지운다.
+         */
+        class ReleasedPartList
         {
-            GameObjectHandle _object{};
-            hashed_string    _partName{};
-            hashed_string    _asset{};
-            hashed_string    _material{};
-            float4x4         _world{}; ///< 상태를 쓸 때의 월드 자리(읽을 때 그 자리에 세운다)
+        public:
+            /** @brief 놓은 부품 하나입니다. */
+            struct Entry
+            {
+                GameObjectHandle _object{};
+                hashed_string    _partName{};
+                hashed_string    _asset{};
+                hashed_string    _material{};
+                float4x4         _world{}; ///< 상태를 쓸 때의 월드 자리(읽을 때 그 자리에 세운다)
+            };
+
+            ReleasedPartList();
+
+            const vector<Entry>& getList() const { return _listEntry; }
+            /** @brief 방금 놓은 부품을 끝에 더합니다. 누가 지운 것은 이때 목록에서도 뺍니다. */
+            void add( const GameObjectManager& manager, const SpawnedPart& spawned );
+            /** @brief 아직 살아 있는 것을 놓은 차례로 담고 지금 월드 자리를 채웁니다(상태 쓰기). */
+            void collectLive( const GameObjectManager& manager, vector<Entry>& outListEntry ) const;
+            /** @brief 상태에서 읽은 목록으로 바꾸고, @p pManager 가 있으면 같은 차례로 다시 스폰해 그 자리에서 물리로 둡니다. 못 세운 것은 알리고 빈 핸들로 차례만 지킵니다. */
+            void restore( GameObjectManager* pManager, vector<Entry>&& listEntry, const CatalogKey<CharacterAppearanceDef>& presetID );
+            /** @brief 모두 지웁니다. */
+            void destroyAll( GameObjectManager* pManager );
+
+        private:
+            vector<Entry> _listEntry;
         };
 
-        /** @brief 베이크한 메시를 짓는 스킨드 부품 하나의 로드입니다(원본 메시 · 피팅 데이터). 준비된 핸들이 원본을 쥔다. */
-        struct MeshAssemblyLoad
+        /**
+         * @class SocketPose
+         * @brief 소켓 자리를 푸는 몸 본(바인드 · 지난 포즈 · 이번 평가의 캡처)입니다. 몸의 모델 공간 번호가 그대로면 다시 뜨지 않습니다.
+         * @details 지난 포즈는 마무리(`resolve`)까지 그대로 남는다 — 먼저 마무리하는 유닛의 알림 콜백이 `tryGetSocketWorldTransform` 으로 읽는다.
+         */
+        class SocketPose
         {
-            MeshHandle                    _mesh{};
-            SharedAssetHandle<FitPartDef> _fit{};             ///< 피팅 데이터가 없는 부품이면 요청이 없다
-            IdentityToken                 _sourceContentID{}; ///< 구울 때의 원본 내용 토큰. 바뀌면(메시 핫 리로드) 다시 조립한다
-            uint32                        _partIndex{ 0 };
+        public:
+            SocketPose();
+
+            /** @brief 지난 포즈(모델 공간)입니다. */
+            const CharacterBoneArray& getBones() const { return _bones; }
+            const CharacterBoneArray& getBindBones() const { return _bindBones; }
+            /** @brief 이번 프레임에 포즈를 떴거나, 뜬 번호가 몸의 것과 다르면(`rebind` 가 번호를 지웠다 · 못 떴다) true 입니다. */
+            bool isStale( const SkeletalMeshComponent& body ) const;
+
+            /** @brief 몸의 스켈레톤 · 메시가 정해진 뒤 바인드 본과 지난 포즈를 새로 잡습니다. 포즈가 아직 없으면 바인드 본 그대로입니다. */
+            void rebind( const SkeletalMeshComponent& body );
+            /** @brief 워커에서 몸의 모델 공간(묶음을 나누면 묶음의 것)을 떠 둡니다. 본이 지난번 뜬 뒤로 그대로면 뜨지 않습니다. */
+            void capture( const SkeletalMeshComponent& body );
+            /** @brief 떠 둔 것을 지난 포즈로 삼습니다. 평가 밖이라 떠 둔 것이 없으면 여기서 뜹니다. 몸에 포즈가 없으면 false 입니다. */
+            [[nodiscard]] bool resolve( const SkeletalMeshComponent& body );
+
+        private:
+            CharacterBoneArray     _bindBones;
+            CharacterBoneArray     _bones;
+            CharacterBoneArray     _captureBones;      ///< 이번 평가의 포즈. `resolve` 가 `_bones` 와 맞바꾼다
+            uint64                 _revision;          ///< 뜬 몸 포즈의 번호(`SkeletalMeshComponent::getModelSpaceRevision`)
+            uint8                  _bCaptured     : 1; ///< `_captureBones` 가 아직 `resolve` 에 쓰이지 않았다
+            [[maybe_unused]] uint8 _reservedFlags : 7;
         };
 
     private:
@@ -402,10 +590,7 @@ namespace sw
         void assemble();
         /** @brief 몸 부품을 이 오브젝트의 유닛에 입힙니다. 몸 부품 번호를 반환하고, 없으면 -1 입니다. */
         int32 applyBodyPart( GameObjectManager& manager, SkeletalMeshComponent& body );
-        /**
-         * @brief 해석의 체형 축 값(`ResolvedBoneProportion`, 주인이 빈 것)을 몸 부품의 체형 축 데이터(`bodyShapes`)로 풀어 본 비율(`_bodyProportion`)과 모프 가중치(`_listShapeMorph`)를 정합니다.
-         * @details 축 값이 있는데 몸 부품에 `bodyShapes` 가 없거나 읽지 못하면, 또는 모르는 축 이름이 있으면 오류를 남깁니다(슬라이더가 조용히 아무것도 안 하지 않게). 몸의 포즈를 다시 만들게 표시합니다.
-         */
+        /** @brief 체형 축을 풀고(`BodyShape::evaluate`) 본 비율이 있을 때만 비율 단계 작업을 등록합니다. 몸의 포즈를 다시 만들게 표시합니다. */
         void applyBodyShapes( SkeletalMeshComponent& body );
         /**
          * @brief 부품 오브젝트를 해석 결과와 맞춥니다. 같은 것은 그대로 두고, 없어진 것은 지우고, 새로 생긴 것은 스폰합니다.
@@ -422,16 +607,10 @@ namespace sw
         /** @brief 다시 조립해도 그대로 둔 부품 @p inoutKept 에 같은 부품 안에서 바뀔 수 있는 것(구간 머티리얼, 스프라이트 그리기 순서)을 맞춥니다. */
         void refreshKeptPart( GameObjectManager& manager, SpawnedPart& inoutKept );
         /**
-         * @brief 해석에서 빠진 부품 @p spawned 가 이번에 떨어져 나간 소켓 부품이면 물리로 떼고 true 입니다. 떼어 낸 오브젝트는 해석 부품이 아니고 놓은 부품 목록(`_listReleasedPart`)이 쥔다.
+         * @brief 해석에서 빠진 부품 @p spawned 가 이번에 떨어져 나간 소켓 부품이면 물리로 떼고 true 입니다. 떼어 낸 오브젝트는 해석 부품이 아니고 놓은 부품 목록(`ReleasedPartList`)이 쥔다.
          * @return 떨어져 나간 부품이 아니거나 뗄 수 없으면(물리 바디 없음 — 알린다) false 이고, 부르는 쪽이 지웁니다.
          */
         [[nodiscard]] bool releaseDetachedPart( GameObject& object, const SpawnedPart& spawned, const vector<AppearanceDetachEvent>& listDetachEvent ) const;
-        /** @brief 상태에서 읽은 놓은 부품 @p released 를 다시 스폰해 그 자리에서 물리로 둡니다. 못 세우면 알리고 nullptr 입니다. */
-        GameObject* spawnReleasedPart( GameObjectManager& manager, const ReleasedPart& released ) const;
-        /** @brief 놓은 부품을 모두 지웁니다(끝날 때 · 풀 반환 · 상태를 다시 읽을 때). 주인보다 오래 살면 (주인, 차례) 정체가 끊긴다. */
-        void destroyReleasedParts();
-        /** @brief 아직 살아 있는 놓은 부품을 놓은 차례로 담고 지금 월드 자리를 채웁니다(상태 쓰기). */
-        void collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const;
         /**
          * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`Component::recordSpawnedChild`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
          * @details 부품 오브젝트와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아 상태를 실을 때 걷지 않는다. 걷고 다시 세우면 찍는 순간
@@ -474,15 +653,11 @@ namespace sw
          *        소켓도 비율도 그대로다.
          */
         bool isPhaseTaskRequestingFrame() const { return false; }
-        /**
-         * @brief 소켓 작업의 캡처 훅입니다(워커). 몸의 모델 공간(묶음을 나누면 묶음의 것)을 `_bodyBonesCapture` 에 떠 두고, 마무리 `refreshSocketTransforms` 가 맞바꿉니다.
-         * @details `_bodyBones` 는 마무리까지 지난 포즈로 남는다 — 먼저 마무리하는 유닛의 알림 콜백이 `tryGetSocketWorldTransform` 으로 읽는다.
-         *          몸의 본이 지난번 뜬 뒤로 그대로면(`_socketPoseRevision` — 갱신 주기가 아닌 프레임 · 화면 밖 · 쉬는 묶음) 뜨지 않는다.
-         */
-        void captureSocketPose( const SkeletalMeshComponent& body );
+        /** @brief 소켓 작업의 캡처 훅입니다(워커). 마무리 `refreshSocketTransforms` 가 떠 둔 것을 씁니다. */
+        void captureSocketPose( const SkeletalMeshComponent& body ) { _socketPose.capture( body ); }
         /**
          * @brief 마무리(`refreshSocketTransforms`)가 할 일이 있으면 true 입니다(워커, 캡처 뒤 — `AnimationPhaseTaskTable::FinishNeededFunction`).
-         *        이번 프레임에 포즈를 떴거나, 뜬 번호가 몸의 것과 다르거나(조립이 번호를 지웠다 · 못 떴다), 몸 메시가 주 컴포넌트와 따로일 때(몸만 움직여도 부품 자리가 바뀐다)입니다.
+         *        포즈가 바뀌었거나(`SocketPose::isStale`), 몸 메시가 주 컴포넌트와 따로일 때(몸만 움직여도 부품 자리가 바뀐다)입니다.
          *        몸 메시가 주 컴포넌트이고 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
          */
         bool isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const;
@@ -509,30 +684,21 @@ namespace sw
          */
         void requestMeshAssembly( GameObjectManager& manager );
         /**
-         * @brief 베이크한 메시의 재료와 짓기를 기다리는 동안 씬 프레임의 도착 단계가 부릅니다(`PrimitiveRegistry::addAssetWaiter`). 다 읽히면 워커에 짓기를 내고(`startMeshBuild`),
+         * @brief 베이크한 메시의 재료와 짓기를 기다리는 동안 씬 프레임의 도착 단계가 부릅니다(`PrimitiveRegistry::addAssetWaiter`). 다 읽히면 워커에 짓기를 내고(`MeshAssembly::startBuild`),
          *        다 지었으면 걸기를 틱 뒤 큐에 넣고 false 입니다.
          * @details 대기 목록에 있는 동안 자동화의 "에셋 일 0" 이 이 조립을 센다 — 틱이 따로 기다리면 그 프레임이 캡처 판정에 보이지 않았다.
          */
         static bool waitMeshAssembly( Component& component, GameSeconds deltaTime );
-        /** @brief 요청한 것 가운데 아직 읽는 것이 있으면 true 입니다. */
-        bool isMeshAssemblyLoading() const;
-        /** @brief 읽은 것으로 짓기 입력을 채워(캐시 찾기 포함) 워커 태스크로 냅니다(`CharacterAppearanceMeshBuild`). 게임 스레드입니다. */
-        void startMeshBuild();
-        /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 지은 것을 캐시에 남깁니다. 틱 밖, 게임 스레드입니다. */
+        /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 틱 밖, 게임 스레드입니다. */
         void applyMeshAssembly();
         /**
          * @brief 합치지 않은 부품의 유닛마다 베이크한 사본(없으면 원본)을 스킨 원본으로 걸고 부품의 베이크 여부를 적습니다. `applyMeshAssembly` 의 일부입니다.
          * @param bMerged 합친 메시를 이미 몸 유닛에 걸었으면 true — 합친 부품은 건너뜁니다.
          * @return 합치지 않은 부품 가운데 베이크한 사본이 있으면 true 입니다.
          */
-        [[nodiscard]] bool applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const vector<shared_ptr<Mesh>>& listSource,
-                                            const vector<shared_ptr<Mesh>>& listBaked );
-        /** @brief 베이크한 메시의 재료(원본 메시 · 피팅 표 · 피팅 데이터)가 다시 읽혔으면 true 입니다. */
-        bool isMeshAssemblyStale() const;
+        [[nodiscard]] bool applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const CharacterAppearanceMeshBuild& build );
         /** @brief 틱이 할 일(풀에서 꺼낸 뒤 입히기 · 걸기 대기 · 표면 감쇠 · 피부 층 굽기)이 있으면 true 입니다. */
         bool isTickNeeded() const;
-        /** @brief 베이크한 메시를 기다리거나 걸기가 예약돼 있으면 true 입니다. */
-        bool isAwaitingMesh() const { return _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE; }
         /** @brief 다시 읽기 판 @p reloadEpoch 에서 더 대조할 것이 없으면 true 입니다. */
         bool isReloadChecked( uint32 reloadEpoch ) const;
         /**
@@ -546,8 +712,6 @@ namespace sw
         bool isMergedPart( const ResolvedPart& part, int32 partIndex ) const;
         /** @brief 합친 부품이 하나라도 있으면 true 입니다. */
         bool hasMergedParts() const;
-        /** @brief 부품 @p partIndex 가 합친 메시에 드는지(몸이거나 스폰한 합친 부품) 봅니다. */
-        bool isMergeMember( uint32 partIndex ) const;
         /** @brief 지금 상태로 `isMergedMeshAwaited` 를 묻습니다. */
         bool isAwaitingMergedMesh() const;
         /** @brief 부품 @p spawned 에 지금 상태로 `isFitAwaited` 를 묻습니다. */
@@ -568,13 +732,8 @@ namespace sw
         /** @brief 표면 상태를 그리는 메시마다 `func( MeshComponent&, uint32 부품 번호 )` 를 부릅니다 — 몸(구간 컴포넌트 포함)과 스킨드 · 합친 부품. 소켓 부품은 뺍니다. */
         template <typename Func>
         void forEachSurfaceMesh( GameObjectManager& manager, Func&& func );
-        /**
-         * @brief 표면 상태를 채널 파일(`_surfaceChannelsPath`)과 영역 수로 맞춥니다. 파일이 비면 상태를 끄고, 같은 파일 · 같은 영역 수면 값을 지키며, 바뀌면 처음부터 다시 만듭니다.
-         *        읽지 못하면 오류를 남기고 상태를 끕니다(말없이 다른 채널을 쓰지 않는다).
-         */
-        void rebuildSurfaceState( uint32 regionCount );
-        /** @brief 표면 상태를 끕니다 — 마스크 텍스처를 놓고 상태 · 읽은 채널 · 영역 수를 비운다(다음 `rebuildSurfaceState` 가 처음부터 만든다). */
-        void clearSurfaceState();
+        /** @brief 표면 상태를 지금 채널 파일(`_surfaceChannelsPath`) · 해석의 부품 수와 영역 수 @p fitRegionCount 에 맞춥니다(`BodySurface::rebuild`). */
+        void rebuildSurface( uint32 fitRegionCount );
         /** @brief 표면 상태를 부품의 머티리얼에 올립니다(채널 스칼라 · 영역 벡터 · 마스크 텍스처). 상태 번호가 그대로면 @p bForce 가 아닌 한 올리지 않습니다. */
         void applySurface( GameObjectManager& manager, bool bForce );
         /** @brief 해석의 피부 층(과 같은 오브젝트의 몸 동작 컴포넌트가 든 번짐)을 굽고 몸 머티리얼에 겁니다(`SkinLayerBakeBinding` — 층 목록 열쇠가 그대로면 다시 굽지 않는다). */
@@ -602,18 +761,11 @@ namespace sw
         Subscription _proportionTaskRegistration; ///< 비율 작업의 유닛 등록 구독
         Subscription _socketBoneRequirement;      ///< 몸 소켓의 부모 본을 몸 유닛 본 LOD 의 핵심 본으로 지키는 구독(장비가 바뀌면 다시 낸다)
         PROPERTY( NoSave )
-        BoneProportion _bodyProportion; ///< 체형 축이 정한 본 비율(`applyBodyShapes`)
-        PROPERTY( NoSave )
-        vector<RigNamedWeight>       _listShapeMorph; ///< 체형 축이 정한 몸 모프 가중치 — 구울 때 해석의 모프에 더한다
-        SharedAssetRef<BodyShapeSet> _bodyShapeSet;   ///< 쥐고 있는 체형 축 데이터(핫 리로드 판정)
-        PROPERTY( NoSave )
-        float32 _footLift; ///< 발 들림 축 값(m, `applyBodyShapes`)
+        BodyShape _bodyShape;
         PROPERTY( NoSave )
         string _dynamicsBodyMesh; ///< 부품 리그가 지난 조립에 붙은 몸 메시(바뀌면 남긴 부품의 시뮬레이션을 다시 시작한다)
         PROPERTY( NoSave )
         vector<BoneProportionEntry> _listDynamicsProportion; ///< 부품 리그가 지난 조립에 붙은 몸의 본 비율
-        PROPERTY( NoSave )
-        AssetReloadWatch<BodyShapeSet> _shapeReload; ///< `applyBodyShapes` 가 본 `SharedAssetCache<BodyShapeSet>` 의 다시 읽은 횟수
         PROPERTY( NoSave )
         AppearanceSocketRig _rig;
         PROPERTY( NoSave )
@@ -622,21 +774,15 @@ namespace sw
         CharacterAppearanceState _state;      ///< 펼친 프리셋과 해석 결과. 장비 · 데이터 · 입력의 버전으로 다시 해석할지 정한다
         const Equipment*         _pEquipment; ///< 빌린 장비(`setEquipment`). 없으면 프리셋의 장비 구성 그대로
         PROPERTY( NoSave )
-        CharacterBoneArray _bodyBindBones;
-        PROPERTY( NoSave )
-        CharacterBoneArray _bodyBones; ///< 지난 포즈(모델 공간). 소켓 질의가 읽는다
-        PROPERTY( NoSave )
-        CharacterBoneArray _bodyBonesCapture; ///< 이번 평가의 포즈(`captureSocketPose`). 마무리가 `_bodyBones` 와 맞바꾼다
+        SocketPose _socketPose;
         PROPERTY( NoSave )
         vector<SpawnedPart> _listSpawnedPart;
         PROPERTY( CustomSave )
-        vector<ReleasedPart> _listReleasedPart; ///< 물리로 떨어져 놓은 부품(놓은 차례). 해석에서 빠져도 바디가 살아 있다
+        ReleasedPartList _releasedParts;
         PROPERTY( CustomSave )
         vector<AppearanceSlotItem> _listSlotOverride;
         PROPERTY( NoSave )
         vector<hashed_string> _listHiddenSlot; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
-        PROPERTY( NoSave )
-        vector<BodyShapeValue> _listRuntimeChannel; ///< 플레이 중 상태가 더하는 체형 축 값(`setRuntimeBodyChannel`)
         PROPERTY( NoSave )
         vector<hashed_string> _listRigUnit; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
         PROPERTY( NoSave )
@@ -651,20 +797,9 @@ namespace sw
         Subscription         _reloadSubscription;      ///< 외형 데이터 다시 읽기의 구독(플레이 중에만). 데이터 서비스가 먼저 사라지면 무효가 된다
         Subscription         _firstPersonSubscription; ///< 오브젝트의 1인칭 전환 사건(등록 중에만)
         PROPERTY( NoSave )
-        vector<MeshAssemblyLoad>     _listMeshAssemblyLoad; ///< 베이크한 메시의 부품 로드(몸이 먼저)
-        SharedAssetHandle<FitTables> _fitTablesLoad;        ///< 몸의 피팅 표 로드. 표가 없으면 요청이 없다
-        PROPERTY( NoSave )
-        shared_ptr<CharacterAppearanceMeshBuild> _meshBuild; ///< 워커에서 짓는(또는 다 지어 걸기를 기다리는) 조립. 새 요청이 버린다
-        PROPERTY( NoSave )
-        shared_ptr<FitResult> _lastFitResult; ///< 지난 미리보기 조립이 푼 피팅 결과(`getLastFitResult`)
-        PROPERTY( NoSave )
-        uint32 _fitResultRevision;
+        MeshAssembly _meshAssembly;
         PROPERTY( NoSave )
         uint32 _assembleCount;
-        PROPERTY( NoSave )
-        AssetReloadWatch<FitTables> _fitTablesReload; ///< 마지막으로 구울 때 본 피팅 표 캐시의 다시 읽기(굽기 키에 든다)
-        PROPERTY( NoSave )
-        AssetReloadWatch<FitPartDef> _fitPartReload; ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
         PROPERTY( NoSave )
         uint32 _checkedReloadEpoch; ///< 낡지 않다고 확인한 다시 읽기 판 — 판이 그대로면 대조하지 않는다
         PROPERTY( NoSave )
@@ -679,38 +814,17 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bStarted : 1;
         PROPERTY( NoSave )
-        uint8 _bMeshAssemblyPending : 1; ///< 요청한 것을 아직 걸지 않았다(씬의 에셋 대기 목록에 걸려 있다)
-        PROPERTY( NoSave )
-        uint8 _bMeshAssembled : 1; ///< 유닛이 베이크한 메시를 그린다 — 구울 것이 없어져도 원본으로 되돌려야 한다
-        PROPERTY( NoSave )
         uint8 _bProportionTask : 1; ///< 본 비율 단계 작업을 몸 유닛에 등록했다(비율이 있을 때만 등록해 군중 공유를 막지 않는다)
-        PROPERTY( NoSave )
-        uint8 _bMeshMerged : 1; ///< 몸 유닛이 합친 메시를 그리고 구간 이름을 가졌다 — 합치지 않게 되면 되돌려야 한다
-        PROPERTY( NoSave )
-        uint8 _bMeshApplyQueued : 1; ///< 다 읽은 조립의 걸기를 틱 뒤로 미뤄 두었다 — 그동안 원본 내용 id 가 아직 없어 낡음 판정을 하지 않는다
         PROPERTY( NoSave )
         uint8 _bPartsStripped : 1; ///< 풀 반환이 부품을 걷었다 — 다음 조립까지 다시 켜진 틱이 입힌다
         PROPERTY( CustomSave )
         uint8 _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
         PROPERTY( NoSave )
-        uint8 _bBodyPoseCaptured : 1; ///< `_bodyBonesCapture` 가 아직 마무리에 쓰이지 않았다
-        PROPERTY( NoSave )
-        uint8                  _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
-        [[maybe_unused]] uint8 _reservedFlags      : 3;
+        uint8 _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
         PROPERTY( NoSave )
         vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( NoSave )
-        CharacterSurfaceState _surface; ///< 표면 상태(`_surfaceChannelsPath` 가 있을 때만 채널을 가진다)
-        PROPERTY( NoSave )
-        CharacterSurfaceBinding _surfaceBinding; ///< 표면 상태를 부품 머티리얼에 올리고 마스크 텍스처를 쥔다
-        PROPERTY( NoSave )
-        string _loadedSurfaceChannels; ///< 지금 상태가 읽은 채널 파일 경로(바뀌었는지 가른다)
-        PROPERTY( NoSave )
-        uint64 _surfaceAppliedRevision; ///< 머티리얼에 마지막으로 올린 상태 번호(같은 번호는 다시 올리지 않는다)
-        PROPERTY( NoSave )
-        uint64 _socketPoseRevision; ///< `_bodyBones` 에 뜬 몸 포즈의 번호(`SkeletalMeshComponent::getModelSpaceRevision`). 같은 번호면 다시 뜨지 않는다
-        PROPERTY( NoSave )
-        uint32 _surfaceRegionCount; ///< 상태가 가진 영역 수(피팅 표의 영역 수)
+        BodySurface _surface;
         PROPERTY( NoSave )
         SkinLayerBakeBinding _skinBake; ///< 피부 층 굽기와 몸 머티리얼 걸기(번짐 텍스처 · 결과 핸들을 쥔다)
         PROPERTY( NoSave )

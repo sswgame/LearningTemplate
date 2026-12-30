@@ -20,7 +20,6 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
-#include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/UI/Interface/IUILayerVisibility.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
@@ -33,6 +32,8 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 
+#include "sw/config/CommonInputActions.gen.h"
+
 #include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -40,13 +41,16 @@
 namespace sw
 {
     struct CameraShakeRequest;
+    struct InstanceCameraFade;
 
     class CameraComponent;
+    class GameInputView;
     class ICameraCollisionProbe;
     class InputMap;
     class SceneCameraProbe;
+    class SceneComponent;
 
-    /** @brief 덮어쓸 원근 시점 하나입니다(`CameraDirectorComponent::requestViewOverride`). */
+    /** @brief 덮어쓸 원근 시점 하나입니다(`CameraDirectorComponent::ViewOverride`). */
     struct CameraViewOverride
     {
         float3  _position{}; ///< 씬 자리
@@ -83,13 +87,122 @@ namespace sw
     {
     public:
         /**
-         * @brief 가린 물체(`_occluderID`)의 계층에 든 오브젝트 하나입니다. 디렉터가 물체 집합이 바뀔 때만 계층을 걸어 모으고, 프레임마다 이 목록에 값을 쓴다.
-         * @details 언리얼 SpringArm 투명 처리 · Cinemachine Deoccluder 가 액터 · 렌더러 묶음 단위로 흐리는 것과 같은 자리다 — 맞은 콜라이더의 오브젝트만 흐리면 자식 메시(벽 장식 · 상자 더미)가 남는다.
+         * @class ViewOverride
+         * @brief 탑승 · 대화 카메라가 프레임마다 내는 원근 시점(`Fixed`) 요청입니다. 요청이 없는 틱이 오면 스스로 풀려, 덮은 쪽이 풀기를 잊을 수 없다.
+         * @details 처음 덮어쓸 때 섞어 들어가고, 이어지는 요청은 값만 바꾼다(탑승 시점은 매 프레임 움직인다). 요청이 끊긴 틱에 덮어쓰기 전 프리셋으로 같은 블렌드를 따라 돌아간다.
+         *          언리얼 `APlayerCameraManager` 가 프레임마다 뷰 타깃에 `CalcCamera` 를 묻는 것, 시네머신이 켜진 가상 카메라만 보는 것과 같다.
          */
-        struct Occluder
+        class SW_GAME_API ViewOverride
         {
-            uint64 _occluderID{ 0 }; ///< 질의에 닿은 물체(계층의 뿌리)
-            uint64 _objectID{ 0 };   ///< 그 계층의 오브젝트(뿌리 자신 포함)
+        public:
+            ViewOverride();
+
+            /** @brief 이번 프레임의 시점을 요청합니다. 덮어쓰려는 쪽이 프레임마다 부릅니다. */
+            void request( const CameraViewOverride& view );
+            /** @brief 화면이 덮어쓴 시점이면 true 입니다. */
+            bool isActive() const { return _bActive == SW_TRUE; }
+            /** @brief 받은 요청이 있으면 @p director 에 켭니다. 처음이면 @p blend 로 섞어 들어가고, 덮어쓰는 동안이면 값만 바꿉니다. */
+            void apply( CameraDirector& director, const BlendCurveDef& blend );
+            /** @brief 지난 틱 뒤에 요청이 없었으면 덮어쓰기 전 프리셋으로 @p blend 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
+            void releaseIfNotRequested( CameraDirector& director, const CameraPresetCatalog& catalog, const BlendCurveDef& blend );
+            /** @brief 틱이 요청을 다 썼습니다. 다음 틱까지 다시 요청하지 않으면 풀립니다. */
+            void clearRequest() { _bRequested = SW_FALSE; }
+
+        private:
+            CameraPresetDef    _preset;       ///< 덮어쓴 시점의 고정 프리셋
+            hashed_string      _returnPreset; ///< 풀 때 돌아갈 프리셋
+            CameraViewOverride _request;      ///< 이번 틱까지 받은 시점 요청
+            uint8              _bRequested : 1;
+            uint8              _bActive    : 1;
+        };
+
+        /**
+         * @class PhotoModeSession
+         * @brief 포토 모드 한 번입니다. 디렉터 포즈 위에 덮는 자유 카메라와, 켜 있는 동안 쥐는 것(조작 맵 · 게임 시간 정지 · UI 레이어 숨김 · 컷 자리)을 함께 켜고 끕니다.
+         * @details 디렉터는 UI 를 모르고, 레이어 숨김 창구(`IUILayerVisibility`)에 "이 레이어를 숨겨 달라" 는 요청만 건다 — 어느 레이어인지는 게임 데이터(속성)가 정한다.
+         *          조작은 게임 입력 맵이 아니라 엔진의 포토 모드 입력 맵(`EngineDefaultAssets::_photoModeInputMap`)에서 읽는다. 그래서 게임마다 맵에 액션을 더하지 않아도 되고,
+         *          켜 있는 동안 게임 입력 레이어를 막아 게임 키와 겹쳐도 부딪히지 않는다(늘 켜지는 레이어는 남는다 — 게임이 끄기 액션을 거기 둔다. 언리얼 Enhanced Input 이 포토 모드 동안 전용 매핑 컨텍스트를 추가하는 것과 같다).
+         */
+        class SW_GAME_API PhotoModeSession
+        {
+        public:
+            PhotoModeSession();
+            PhotoModeSession( const PhotoModeSession& )            = delete;
+            PhotoModeSession& operator=( const PhotoModeSession& ) = delete;
+
+            bool isActive() const { return _camera.isActive(); }
+            /**
+             * @brief @p pose 에서 시작하는 자유 카메라를 켭니다. 조작 맵을 읽지 못하면 오류를 남기고 아무것도 켜지 않은 채 false 입니다.
+             * @param pCamera 디렉터가 쓰는 카메라입니다. 주 화면의 카메라면 켜진 컷(시퀀스 · 킬캠) 위에 컷 자리를 쥡니다.
+             */
+            [[nodiscard]] bool begin( const CameraPose& pose, UILayerMask hiddenLayers, GameObjectManager* pManager, CameraComponent* pCamera );
+            /** @brief 자유 카메라를 끄고 쥔 것을 모두 놓습니다. 꺼 있으면 아무 일도 하지 않습니다. */
+            void end();
+            /** @brief 이번 프레임 조작을 자유 카메라에 넣습니다. 조절 값은 프레임마다 @p settings 에서 받습니다. */
+            void updateInput( const PhotoModeSettings& settings, float32 unscaledDeltaTime );
+            void applyWorldOffset( const float3& delta ) { _camera.applyWorldOffset( delta ); }
+            /** @brief 켜 있으면 자유 카메라의 포즈, 아니면 @p pose 그대로입니다. */
+            CameraPose makePose( const CameraPose& pose ) const { return _camera.makePose( pose ); }
+            /** @brief 켜거나 끈 뒤 첫 쓰기면 true 입니다(컷 표시 — TAA 기록을 버린다). 한 번만 답합니다. */
+            [[nodiscard]] bool consumeCut();
+
+        private:
+            PhotoModeCamera   _camera;
+            PhotoModeControls _controls;  ///< 켜 있는 동안만 켜는 조작 맵과 게임 입력 막기
+            Subscription      _pause;     ///< 게임 시간 정지 요청
+            Subscription      _layerHide; ///< UI 레이어 숨김 요청(`IUILayerVisibility`)
+            Subscription      _cutCamera; ///< 시퀀스 컷 · 킬캠 위에 쥔 컷 자리(`CameraRegistry::setCutCamera`)
+            uint8             _bCutPending;
+        };
+
+        /**
+         * @class OcclusionFade
+         * @brief 카메라와 대상 사이를 가린 물체(`<Occlusion>`)와 카메라에 바짝 붙은 대상의 메시를 디더로 흐립니다. 흐린 오브젝트 목록을 쥐어, 끝날 때 흐린 것만 되돌린다.
+         */
+        class SW_GAME_API OcclusionFade
+        {
+        public:
+            OcclusionFade();
+
+            /** @brief 가림 페이드 상태입니다. 지금 흐린 물체와 그 불투명도입니다. */
+            const CameraOcclusionFader& getFader() const { return _fader; }
+            /**
+             * @brief 카메라 @p cameraPosition 과 @p pivot 사이를 가린 물체를 모아 페이드를 한 걸음 나아가고 그 메시에 값을 씁니다. 방식이 None 이어도 흐린 물체가 남았으면 되돌립니다.
+             * @param pProbe 가린 물체를 묻는 질의입니다. nullptr 이면 새로 모으지 않습니다(흐린 것은 되돌아온다).
+             */
+            void updateOccluders( const CameraOcclusionDef& def, const float3& pivot, const float3& cameraPosition, float32 deltaTime, const ICameraCollisionProbe* pProbe, const GameObjectManager* pManager );
+            /** @brief 구멍 방식으로 흐린 물체가 남은 동안 대상 둘레 원(화면 자리 · 반지름 · 부드러움)입니다. 아니면 0 입니다. */
+            float4 computeHole( const CameraOcclusionDef& def, const CameraPose& pose, float32 aspectRatio, const float3& pivot ) const;
+            /** @brief 대상 @p pTarget 과 자식 계층의 메시를 @p opacity 로 흐립니다. 1 이거나 대상이 없으면 되돌립니다. */
+            void applyNearFade( float32 opacity, const GameObject* pTarget, const GameObjectManager* pManager );
+            /** @brief 흐린 물체를 모두 되돌리고 페이드 상태를 비웁니다(플레이가 끝날 때). */
+            void release( const GameObjectManager* pManager );
+
+        private:
+            /**
+             * @brief 가린 물체(`_occluderID`)의 계층에 든 오브젝트 하나입니다. 물체 집합이 바뀔 때만 계층을 걸어 모으고, 프레임마다 이 목록에 값을 쓴다.
+             * @details 언리얼 SpringArm 투명 처리 · Cinemachine Deoccluder 가 액터 · 렌더러 묶음 단위로 흐리는 것과 같은 자리다 — 맞은 콜라이더의 오브젝트만 흐리면 자식 메시(벽 장식 · 상자 더미)가 남는다.
+             */
+            struct Occluder
+            {
+                uint64 _occluderID{ 0 }; ///< 질의에 닿은 물체(계층의 뿌리)
+                uint64 _objectID{ 0 };   ///< 그 계층의 오브젝트(뿌리 자신 포함)
+            };
+
+            /**
+             * @brief 가린 물체 @p root 와 그 자식 계층의 오브젝트를 @p inoutList 뒤에 더합니다. 이미 든 오브젝트(다른 가린 물체의 계층)는 그 아래까지 건너뛴다.
+             * @details 물체 집합이 바뀔 때만 부른다. 들어온 뒤에 붙은 자식은 집합이 다시 바뀔 때까지 흐리지 않는다.
+             */
+            static void appendHierarchy( const GameObject& root, vector<Occluder>& inoutList );
+            /** @brief @p listObject 의 메시에 카메라 페이드 @p fade 를 씁니다. 사라진 오브젝트는 건너뜁니다. */
+            static void setFade( const vector<Occluder>& listObject, const InstanceCameraFade& fade, const GameObjectManager& manager );
+
+        private:
+            CameraOcclusionFader _fader;
+            vector<uint64>       _listOccluderID; ///< 이번 프레임 가린 오브젝트 id(다시 쓴다)
+            vector<Occluder>     _listObject;     ///< 흐린 물체와 그 자식 계층의 오브젝트(`_objectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
+            vector<Occluder>     _listNearObject; ///< 근접 디더가 흐린 대상 계층
+            uint32               _objectVersion;  ///< `_listObject` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
         };
 
         REFLECT_BODY();
@@ -124,7 +237,7 @@ namespace sw
          */
         void holdContext( const ComponentHandle& source, const hashed_string& name );
         /** @brief @p source 가 붙든 상황을 놓습니다. 붙든 것이 없으면 아무 일도 하지 않습니다. */
-        void releaseContext( const ComponentHandle& source );
+        void releaseContext( const ComponentHandle& source ) { _contexts.release( source ); }
         /** @brief 상황 @p name 이 켜져 있으면(코드가 켰거나 붙든 컴포넌트가 있거나 그 액션을 누르고 있다) true 입니다. */
         bool isContextActive( const hashed_string& name ) const;
         /** @brief 플레이어 · 코드가 고른 프리셋입니다. 보이는 프리셋(`getActivePresetID`)은 여기에 상황을 적용한 것입니다. */
@@ -132,26 +245,18 @@ namespace sw
         /** @brief 화면이 지금 @p from 이라고 보고 켠 프리셋으로 @p blend 를 따라 섞습니다(`CameraDirector::blendFromPose`). 시네마틱에서 게임 카메라로 돌아올 때 씁니다. */
         void blendFromPose( const CameraPose& from, const BlendCurveDef& blend ) { _director.blendFromPose( from, blend ); }
 
+        /** @brief 화면을 잠깐 덮는 원근 시점입니다(코스터 탑승 · 대화 샷). 처음 덮고 풀 때 `_overrideBlend` 로 섞습니다. */
+        ViewOverride& viewOverride() { return _viewOverride; }
         /**
-         * @brief 이 프레임의 원근 시점(`Fixed`) 요청입니다. 덮어쓰려는 쪽이 프레임마다 냅니다 — 요청이 없는 틱이 오면 디렉터가 스스로 풀어, 덮은 쪽이 풀기를 잊을 수 없다.
-         * @details 처음 덮어쓸 때 `_overrideBlend` 로 섞어 들어가고, 이어지는 요청은 값만 바꾼다(탑승 시점은 매 프레임 움직인다). 요청이 끊긴 틱에 덮어쓰기 전 프리셋으로 같은 블렌드를 따라 돌아간다.
-         *          게임 뷰가 코스터 탑승이나 짧은 컷에 쓴다. 언리얼 `APlayerCameraManager` 가 프레임마다 뷰 타깃에 `CalcCamera` 를 묻는 것, 시네머신이 켜진 가상 카메라만 보는 것과 같다.
-         */
-        void requestViewOverride( const CameraViewOverride& view );
-        /**
-         * @brief 포토 모드를 켭니다. 게임 시간을 멈추고(`GameTimeScaleSubsystem::addPauseRequest`), UI 레이어를 숨기고(`_photoHiddenUILayers` 속성이 정한 레이어에 `IUILayerVisibility::addLayerHideRequest`),
-         *        지금 포즈에서 시작하는 자유 카메라를 디렉터 포즈 위에 덮습니다.
-         * @details 디렉터 상태(프리셋, 블렌드, 덮어쓴 시점)는 건드리지 않고 마지막 쓰기만 바꾼다. 그래서 끌 때 되돌릴 것은 정지 요청과 UI 숨김 요청뿐이다.
-         *          카메라 컴포넌트는 UI 를 모르고, 이 디렉터가 레이어 숨김 창구(`IUILayerVisibility`)에 "이 레이어를 숨겨 달라" 는 요청만 건다 — 어느 레이어인지는 게임 데이터(속성)가 정한다.
-         *          `requestViewOverride` 는 탑승 카메라가 매 프레임 내는 원근 전용 요청이라서 쓰지 않는다. 겹치면 끌 때 탑승 시점을 지운다.
-         *          조작은 게임 입력 맵이 아니라 엔진의 포토 모드 입력 맵(`EngineDefaultAssets::_photoModeInputMap`)에서 읽는다. 그래서 게임마다 맵에 액션을 더하지 않아도 되고,
-         *          켜 있는 동안 게임 입력 레이어를 막아 게임 키와 겹쳐도 부딪히지 않는다(늘 켜지는 레이어는 남는다 — 게임이 끄기 액션을 거기 둔다. 언리얼 Enhanced Input 이 포토 모드 동안 전용 매핑 컨텍스트를 추가하는 것과 같다).
-         *          아직 포즈가 없거나(프리셋 없음) 이미 켜 있거나 그 맵을 읽지 못하면(오류 로그) false 입니다.
+         * @brief 포토 모드를 켭니다. 게임 시간을 멈추고(`GameTimeScaleSubsystem::addPauseRequest`), `_photoHiddenUILayers` 속성이 정한 UI 레이어를 숨기고, 지금 포즈에서 시작하는 자유 카메라를 디렉터 포즈 위에 덮습니다.
+         * @details 디렉터 상태(프리셋, 블렌드, 덮어쓴 시점)는 건드리지 않고 마지막 쓰기만 바꾼다. 그래서 끌 때 되돌릴 것은 `PhotoModeSession` 이 쥔 요청뿐이다.
+         *          `viewOverride` 는 탑승 카메라가 매 프레임 내는 원근 전용 요청이라서 쓰지 않는다. 겹치면 끌 때 탑승 시점을 지운다.
+         *          아직 포즈가 없거나(프리셋 없음) 이미 켜 있거나 조작 맵을 읽지 못하면(오류 로그) false 입니다.
          */
         [[nodiscard]] bool enterPhotoMode();
         /** @brief 포토 모드를 끕니다. 정지 요청을 풀고 디렉터 포즈로 컷합니다. 꺼 있으면 아무 일도 하지 않습니다. */
-        void exitPhotoMode();
-        bool isInPhotoMode() const { return _photoMode.isActive(); }
+        void                    exitPhotoMode();
+        const PhotoModeSession& photoMode() const { return _photoMode; }
         /** @brief 활성 씬에서 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드인지입니다. 씬이나 그 디렉터가 없으면 값이 없다. 대상 없이 읽는 감시 값이라 정적이다. */
         FUNCTION( Watch = "PhotoMode.Active", Tooltip = "1 while the camera director that drives the view is in photo mode, else 0" )
         static optional<bool> findViewDirectorPhotoMode();
@@ -224,9 +329,8 @@ namespace sw
         float32 getBlendWeight() const { return _director.getBlendWeight(); }
         /** @brief 지금 포즈(블렌드 중이면 섞인 포즈)의 세로 시야각(도)입니다. */
         FUNCTION( Watch = "CameraDirector.FieldOfView", Tooltip = "Vertical field of view of the target's camera director pose in degrees (blended)" )
-        float32 getFieldOfViewDegrees() const;
-        /** @brief 가림 페이드 상태입니다. 지금 흐린 물체와 그 불투명도를 테스트가 읽습니다. */
-        const CameraOcclusionFader& getOcclusionFader() const { return _occlusionFader; }
+        float32              getFieldOfViewDegrees() const;
+        const OcclusionFade& occlusion() const { return _occlusion; }
         /** @brief 지금 흐린(불투명도 1 미만) 가린 물체 수입니다. 자식 계층은 세지 않는다(가림 질의에 닿은 물체만). */
         FUNCTION( Watch = "CameraDirector.OccluderCount", Tooltip = "Objects the target's camera director fades because they hide its target (opacity below 1)" )
         uint32 countFadedOccluders() const;
@@ -251,17 +355,52 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        /** @brief 컴포넌트 하나가 붙들고 있는 상황입니다(`CameraDirectorComponent::holdContext`). */
-        struct ContextHold
+        /**
+         * @class ContextActivation
+         * @brief 켜진 상황 가운데 저장하지 않는 것(컴포넌트가 붙든 것 · 액션을 누르고 있는 것)과, 상황을 적용해 마지막으로 켠 프리셋입니다. 보일 프리셋이 바뀐 때를 가립니다.
+         * @details 코드가 켠 상황(`_listContext`)과 고른 프리셋(`_selectedPreset`)은 상태 바이트의 칸이라 컴포넌트에 남기고 인자로 받는다.
+         */
+        class ContextActivation
         {
-            ComponentHandle _source{}; ///< 붙든 컴포넌트
-            hashed_string   _name{};   ///< 붙든 상황 이름
+        public:
+            /** @brief @p source 가 @p name 을 붙듭니다. 이미 그 이름을 붙들고 있으면 false 입니다. */
+            [[nodiscard]] bool hold( const ComponentHandle& source, const hashed_string& name );
+            void               release( const ComponentHandle& source );
+            /** @brief 붙든 컴포넌트가 있거나 액션을 누르고 있으면 true 입니다. */
+            bool isHeld( const hashed_string& name ) const;
+            /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 모읍니다. @p pInput 이 nullptr(입력을 읽지 않음)이면 비웁니다. */
+            void collectPressed( const CameraPresetCatalog& catalog, const GameInputView* pInput );
+            /** @brief 켜진 상황(@p listContext + 붙든 것 + 누른 것)을 @p selectedPreset 에 적용한 프리셋입니다. 지난번과 같으면 값이 없습니다(직접 켠 프리셋과 다투지 않는다). */
+            [[nodiscard]] optional<hashed_string> updateShownPreset( const CameraPresetCatalog& catalog, const hashed_string& selectedPreset, const vector<hashed_string>& listContext );
+            /** @brief 코드나 저장한 상태가 프리셋을 직접 정했습니다. 빈 이름이면 다음 `updateShownPreset` 이 다시 풉니다. */
+            void setShownPreset( const hashed_string& preset ) { _shownPreset = preset; }
+
+        private:
+            /** @brief 컴포넌트 하나가 붙들고 있는 상황입니다. */
+            struct Hold
+            {
+                ComponentHandle _source{}; ///< 붙든 컴포넌트
+                hashed_string   _name{};   ///< 붙든 상황 이름
+            };
+
+            hashed_string         _shownPreset{};       ///< 상황을 적용해 마지막으로 켠 프리셋
+            vector<Hold>          _listHold{};          ///< 컴포넌트가 붙든 상황
+            vector<hashed_string> _listPressed{};       ///< 이번 프레임 액션을 누르고 있는 상황
+            vector<hashed_string> _listActiveScratch{}; ///< 켜진 상황을 합치는 자리(프레임마다 새로 할당하지 않게 다시 쓴다)
         };
 
-        /** @brief 시점 요청을 켭니다. 처음이면 섞어 들어가고, 덮어쓰는 동안이면 값만 바꿉니다. */
-        void applyViewOverride( const CameraViewOverride& view );
-        /** @brief 덮어쓴 시점을 풀고, 덮어쓰기 전에 켜 있던 프리셋으로 `_overrideBlend` 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
-        void releaseViewOverride();
+        /** @brief 대상이 지난 계산 뒤 순간이동했는지 가립니다. 읽는 자리(`SceneTeleportCursor`)는 그것을 읽은 대상에만 맞아 둘을 함께 바꾼다. */
+        class TargetTeleportTracker
+        {
+        public:
+            /** @brief @p target 의 루트 @p root 가 지난번 뒤로 순간이동했으면 그 방식입니다. 새로 잡은 대상이 그 전에 한 순간이동은 이 카메라의 일이 아니라 값이 없습니다. */
+            optional<TeleportType> consume( const GameObjectHandle& target, const SceneComponent& root );
+
+        private:
+            GameObjectHandle    _target{}; ///< `_cursor` 가 마지막에 본 대상
+            SceneTeleportCursor _cursor{};
+        };
+
         /** @brief 이번 계산의 대상 정보입니다. @p pTarget 은 `findTarget` 이 이 프레임에 한 번 찾은 대상입니다(nullptr 이면 `_focusPoint` 를 씁니다). */
         CameraTarget computeTarget( const GameObject* pTarget ) const;
         /** @brief 따라가는 대상(`_target`) 오브젝트입니다. 매니저 밖이거나 사라졌으면 nullptr 입니다. */
@@ -272,8 +411,6 @@ namespace sw
         [[nodiscard]] bool isKnownContext( const hashed_string& name ) const;
         /** @brief 켜진 상황(코드 + 붙든 컴포넌트 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
         void refreshContextPreset();
-        /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 `_listHeldContext` 에 모읍니다. 입력을 읽지 않으면 비웁니다. */
-        void collectContextInput();
         /** @brief 이번 프레임 입력을 `InputSubsystem` 에서 모읍니다. 켠 프리셋이 받는 것만 쓰입니다. 리플레이를 트는 동안은 읽지 않는다(`ControlSystem::findLiveInput`). */
         void collectInput( float32 deltaTime );
         /**
@@ -281,21 +418,16 @@ namespace sw
          * @details 맵에 없는 액션 질의는 로그 없이 0 이다. 그래서 액션 이름을 바꾸면 그 프리셋의 조작이 조용히 멈춘다. 받지 않는 조작의 액션은 없어도 된다.
          */
         void warnMissingPresetActions( const InputMap& inputMap, const CameraInputDef& inputDef );
-        /** @brief 포토 모드 조작(`_photoControls`)의 이번 프레임 입력을 자유 카메라에 넣습니다. */
-        void collectPhotoModeInput( float32 unscaledDeltaTime );
+
         /** @brief 씬의 흔들림 채널이 카메라 충격을 요청했습니다(카메라 매니저 없이 도는 게임도 흔들린다). */
         void onCameraShakeRequested( const CameraShakeRequest& request );
         /** @brief 포즈 계산과 쓰기를 합니다(게임 스레드, 틱 밖 — 암 충돌이 물리를 쓸어 본다). */
         void resolveCamera();
         /**
-         * @brief 켠 프리셋의 `<Occlusion>` 으로 가린 물체를 모아 페이드를 한 걸음 나아가고 그 메시에 값을 씁니다. 방식이 None 이어도 흐린 물체가 남았으면 되돌린다.
+         * @brief 켠 프리셋의 `<Occlusion>` 으로 가린 물체와, 대상 초점에 바짝 붙었을 때의 대상(`CameraOcclusionDef::computeNearOpacity`)을 흐립니다.
          *        구멍 방식이면 대상 둘레 원을 @p inoutPose 의 `_occlusionHole` 에 적는다(포즈를 카메라에 쓸 때 함께 간다).
          */
-        void updateOcclusion( float32 deltaTime, const CameraTarget& target, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager, CameraPose& inoutPose );
-        /** @brief 흐린 물체를 모두 되돌리고 페이드 상태를 비웁니다(플레이가 끝날 때). */
-        void releaseOcclusion();
-        /** @brief 카메라가 대상 초점에 @p distance 만큼 가까울 때 대상(과 자식 계층)의 메시를 디더로 흐립니다(`CameraOcclusionDef::computeNearOpacity`). 멀어지면 되돌립니다. */
-        void applyNearFade( float32 opacity, GameObjectManager* pManager );
+        void updateOcclusion( float32 deltaTime, const CameraTarget& target, const ICameraCollisionProbe* pProbe, const GameObjectManager* pManager, CameraPose& inoutPose );
         /** @brief 시작 프리셋을 고릅니다. 순환 액션이 있으면 플레이어가 고른 프리셋(카탈로그에 있을 때), 아니면 `_initialPreset`, 그것도 아니면 첫 프리셋을 씁니다. */
         hashed_string resolveStartPreset() const;
         /** @brief 대상에게 1인칭(머리를 주 화면에서 감춤)을 알립니다. 앞 대상에게는 되돌립니다. 빈 핸들이면 되돌리기만 합니다. 틱 밖에서만 부릅니다. */
@@ -353,19 +485,9 @@ namespace sw
         float32 _exposureOffset{ 0.0f };
 
         PROPERTY( NoSave )
-        CameraPresetDef _overrideDef; ///< 덮어쓴 시점의 고정 프리셋
+        ViewOverride _viewOverride;
         PROPERTY( NoSave )
-        hashed_string _presetBeforeOverride; ///< 덮어쓰기를 풀 때 돌아갈 프리셋
-        PROPERTY( NoSave )
-        CameraViewOverride _viewRequest; ///< 이번 틱까지 받은 시점 요청(`requestViewOverride`)
-
-        PROPERTY( NoSave )
-        PhotoModeCamera _photoMode;
-        PROPERTY( NoSave )
-        PhotoModeControls _photoControls;  ///< 포토 모드 동안만 켜는 조작 맵과 게임 입력 막기(`enterPhotoMode` 가 켜고 `exitPhotoMode` 가 끈다)
-        Subscription      _photoPause;     ///< 포토 모드가 건 게임 시간 정지 요청
-        Subscription      _photoLayerHide; ///< 포토 모드가 건 UI 레이어 숨김 요청(`IUILayerVisibility`)
-        Subscription      _photoCut;       ///< 포토 모드가 시퀀스 컷 · 킬캠 위에 쥔 컷 자리(`CameraRegistry::setCutCamera`)
+        PhotoModeSession _photoMode;
 
         SharedAssetRef<CameraPresetCatalog> _pCatalog; ///< 공유 캐시의 한 벌(`SharedAssetCache<CameraPresetCatalog>`). 경로가 없으면 빈 표다
         PROPERTY( CustomSave )
@@ -379,47 +501,26 @@ namespace sw
         PROPERTY( NoSave )
         unique_ptr<SceneCameraProbe> _pSceneProbe; ///< 씬 물리 질의(따로 준 질의가 없을 때). 쥐고 프레임마다 다시 걸어 닿음 버퍼를 다시 쓴다
         PROPERTY( NoSave )
-        CameraOcclusionFader _occlusionFader; ///< 가림 페이드(`<Occlusion>`)
-        PROPERTY( NoSave )
-        vector<uint64> _listOccluderID; ///< 이번 프레임 가린 오브젝트 id(다시 쓴다)
-        PROPERTY( NoSave )
-        vector<Occluder> _listOccluderObject; ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
-        PROPERTY( NoSave )
-        uint32 _occluderObjectVersion; ///< `_listOccluderObject` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
-        PROPERTY( NoSave )
-        vector<Occluder> _listNearFadeObject; ///< 근접 디더가 흐린 대상 계층
+        OcclusionFade _occlusion;
         PROPERTY( NoSave, ReadOnly, Watch = "CameraDirector.NearOpacity", Tooltip = "Pixels kept of the followed target by the near-camera dither (1 when off)" )
         float32 _nearOpacity{ 1.0f };
         PROPERTY( NoSave )
         hashed_string _inputCheckedPresetID; ///< 액션을 입력 맵에 대어 본 마지막 프리셋(`warnMissingPresetActions`)
         PROPERTY( RuntimeState )
         hashed_string _selectedPreset{}; ///< 플레이어 · 코드가 고른 프리셋(상황 적용 전)
-        PROPERTY( NoSave )
-        hashed_string _contextPreset; ///< 상황을 적용해 마지막으로 켠 프리셋. 바뀔 때만 켠다(직접 켠 프리셋과 다투지 않는다)
+
         PROPERTY( RuntimeState )
         vector<hashed_string> _listContext{}; ///< 코드가 켠 상황(`setContext`)
         PROPERTY( NoSave )
-        vector<ContextHold> _listContextHold; ///< 컴포넌트가 붙든 상황(`holdContext`)
-        PROPERTY( NoSave )
-        vector<hashed_string> _listHeldContext; ///< 이번 프레임 액션을 누르고 있는 상황
-        PROPERTY( NoSave )
-        vector<hashed_string> _listActiveContext; ///< 켠 상황 + 붙든 상황 + 누른 상황을 합치는 자리(`refreshContextPreset` 이 프레임마다 새로 할당하지 않게 다시 쓴다)
+        ContextActivation _contexts;
         PROPERTY( NoSave )
         GameObjectHandle _headHiddenTarget; ///< 머리를 감추게 한 대상(`setHeadHiddenTarget`)
         PROPERTY( NoSave )
-        GameObjectHandle _teleportTarget; ///< `_targetTeleport` 이 마지막에 본 대상
-        PROPERTY( NoSave )
-        SceneTeleportCursor _targetTeleport; ///< 대상이 순간이동했는지 읽는 자리
+        TargetTeleportTracker _targetTeleport;
         PROPERTY( NoSave )
         float32 _pendingDeltaTime; ///< 틱이 모은 시간. 미룬 계산이 쓴다
         PROPERTY( Category = "Camera", DisplayName = "Read Input", Tooltip = "Feed the look, zoom, pan and rotate actions to presets with an <Input> section" )
         uint8 _bReadInput : 1;
-        PROPERTY( NoSave )
-        uint8 _bViewRequested : 1; ///< 지난 틱 뒤에 시점 요청이 왔다
-        PROPERTY( NoSave )
-        uint8 _bViewOverride : 1;
-        PROPERTY( NoSave )
-        uint8 _bPhotoModeCut : 1; ///< 포토 모드를 켜거나 끈 뒤 첫 쓰기에 컷 표시를 넣는다(TAA 기록을 버린다)
         PROPERTY( NoSave )
         uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
     };

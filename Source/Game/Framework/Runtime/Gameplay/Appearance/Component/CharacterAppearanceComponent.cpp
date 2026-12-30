@@ -330,23 +330,546 @@ namespace sw
         const StatefulComponentAutoRegister<CharacterAppearanceComponent> s_viewRegistration{ "CharacterAppearanceComponent" };
     } // namespace
 
-    void CharacterAppearanceComponent::captureSocketPose( const SkeletalMeshComponent& body )
+    /**
+     * @struct CharacterAppearanceMeshBuild
+     * @brief 워커에서 짓는 조립 하나입니다 — 게임 스레드가 입력을 채워 내고(`MeshAssembly::startBuild`), 워커가 굽고 · 합치고 · LOD 를 만들며(`run`), 끝나면 게임 스레드가 건다(`applyMeshAssembly`).
+     * @details 워커는 컴포넌트 · 서브시스템을 보지 않는다 — 캐시 읽기 · 쓰기와 LOD 표 찾기는 게임 스레드가 한다. 메시 · 피팅 데이터는 쥔 참조로 살아 있다.
+     *          새 조립이 이것을 버려도 태스크가 자기 참조를 쥐어 끝까지 돌고 결과는 버려진다.
+     */
+    struct CharacterAppearanceMeshBuild
+    {
+        // 입력(게임 스레드가 채운다)
+        CatalogKey<CharacterAppearanceDef>   _presetID{};
+        ResolvedAppearance                   _resolved{};          ///< 체형 모프를 더한 해석
+        vector<AppearanceMeshPart>           _listPart{};          ///< 로드 순서(몸이 먼저). 포인터는 아래 쥔 메시 · 피팅 데이터를 가리킨다
+        vector<shared_ptr<Mesh>>             _listSource{};        ///< 로드마다 원본 메시
+        vector<IdentityToken>                _listSourceContent{}; ///< 키(`_bakeKey`)에 섞은 원본 내용 토큰 — 캐시 항목이 들어 키의 주소가 다른 원본에 다시 쓰이지 않는다
+        vector<shared_ptr<const FitPartDef>> _listFit{};           ///< 로드마다 피팅 데이터(없으면 nullptr)
+        vector<uint32>                       _listLoadPartIndex{}; ///< 로드마다 해석의 부품 번호
+        vector<uint32>                       _listMergeLoad{};     ///< 합칠 로드 번호(몸이 먼저). 비면 합치지 않는다
+        shared_ptr<const FitTables>          _tables{};
+        CharacterBoneArray                   _bindBones{};
+        const CharacterLODSettings*          _pLODSettings{ nullptr };
+        uint64                               _bakeKey{ 0 };
+        uint64                               _mergedKey{ 0 };
+        int32                                _bodyPart{ constant::InvalidIndex::kInt32 };
+        bool                                 _bPreview{ false };
+        bool                                 _bBakeCached{ false }; ///< 구운 메시를 캐시에서 받았다(굽지 않는다)
+        // 입력이자 결과
+        string                   _report{};    ///< 읽기 · 굽기 실패의 까닭
+        vector<shared_ptr<Mesh>> _listBaked{}; ///< 로드마다 베이크한 사본(원본을 그리면 nullptr)
+        shared_ptr<Mesh>         _merged{};    ///< 캐시에서 받았거나 합친 메시. 합치지 않거나 못 했으면 nullptr
+        // 결과(워커가 채운다)
+        FitResult             _fitResult{};          ///< 미리보기가 푼 피팅 결과
+        vector<MeshMergePart> _listMergePart{};      ///< `_listMergeLoad` 마다 병합 조각 — 몸 유닛 · 구간 컴포넌트가 이름을 읽는다
+        bool                  _bBakeBuilt{ false };  ///< 이번에 구웠다(캐시에 남긴다)
+        bool                  _bMergeBuilt{ false }; ///< 이번에 합쳤다(캐시에 남긴다)
+        atomic<bool>          _bDone{ false };
+
+        /** @brief 워커에서 굽고 합치고 LOD 를 만듭니다(끝나면 태스크가 `_bDone` 을 건다). */
+        void run();
+    };
+
+    void CharacterAppearanceMeshBuild::run()
+    {
+        SW_PROFILE_SCOPE( "Appearance.MeshBuild" );
+        if ( _report.empty() && _bBakeCached == false )
+        {
+            SW_PROFILE_SCOPE( "Appearance.MeshBuild.assemble" );
+            _bBakeBuilt = AppearanceMeshPart::assemble( _resolved, _listPart, _tables.get(), _bindBones, _listBaked, _report, _bPreview ? &_fitResult : nullptr );
+        }
+        if ( _listBaked.size() != _listPart.size() )
+        {
+            SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceMeshesDrawnUnbaked", "Appearance '%#' meshes are drawn unbaked: %#", _presetID.c_str(), _report.c_str() );
+            _listBaked.assign( _listPart.size(), nullptr );
+        }
+        // 합칠 부품의 메시는 베이크한 사본(없으면 원본)이다. 읽지 못한 메시가 있으면 합치지 않는다 — 읽기 오류는 이미 알렸다(몸 원본만 그려진다).
+        vector<CharacterLODSectionRule> listLODRule;
+        for ( const uint32 loadIndex : _listMergeLoad )
+        {
+            const shared_ptr<Mesh>& mesh      = _listBaked[loadIndex] != nullptr ? _listBaked[loadIndex] : _listSource[loadIndex];
+            const uint32            partIndex = _listLoadPartIndex[loadIndex];
+            const ResolvedPart&     part      = _resolved._listPart[partIndex];
+            if ( mesh == nullptr )
+            {
+                SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceCannotMergeParts", "Appearance '%#' cannot merge parts - part '%#' has no mesh", _presetID.c_str(), part._partName.c_str() );
+                _listMergePart.clear();
+                _merged.reset();
+                return;
+            }
+            _listMergePart.push_back( AppearanceMeshPart::makeMergePart( part, *mesh, static_cast<int32>( partIndex ) == _bodyPart ) );
+            AppearanceMeshPart::appendLODRules( part, _listMergePart.back(), listLODRule );
+        }
+        if ( _merged != nullptr || _listMergePart.empty() )
+            return;
+        // 같은 차림은 합친 메시(LOD 포함)를 캐시로 나눈다.
+        SW_PROFILE_SCOPE( "Appearance.MeshBuild.merge" );
+        expected<shared_ptr<Mesh>> merged = AppearanceMeshPart::mergeParts( _listMergePart, *_pLODSettings, listLODRule );
+        if ( merged.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartsDrawnUnmerged", "Appearance '%#' parts are drawn unmerged: %#", _presetID.c_str(), merged.error() );
+            _listMergePart.clear();
+            return;
+        }
+        _merged      = std::move( *merged );
+        _bMergeBuilt = true;
+    }
+
+    CharacterAppearanceComponent::BodySurface::BodySurface()
+        : _state{}
+        , _binding{}
+        , _loadedChannels{}
+        , _uploadedRevision{ constant::InvalidIndex::kUint64 }
+        , _fitRegionCount{ 0 }
+    {
+    }
+
+    void CharacterAppearanceComponent::BodySurface::rebuild( const AssetRef<SurfaceChannelTable>& channels, uint32 fitRegionCount, uint32 partCount, const CatalogKey<CharacterAppearanceDef>& presetID )
+    {
+        if ( channels.empty() )
+        {
+            if ( isActive() )
+                clear();
+            return;
+        }
+        // 부품 칸이 늘면 다시 만든다(마스크가 부품 번호별이라 늘리는 길이 없다). 같은 파일 · 같은 영역 수 · 충분한 부품 칸이면 값을 지킨다 — 장비를 바꿔도 젖음 · 피가 사라지지 않게.
+        const bool bSameData = channels == _loadedChannels && _fitRegionCount == fitRegionCount;
+        const bool bFits     = isActive() && _state.getPartCount() >= partCount;
+        if ( bSameData && bFits )
+            return;
+        // 채널 표는 공유 캐시의 한 벌이다 — 캐릭터마다 다시 읽지 않는다(표면 상태는 만들 때 표를 복사해 든다).
+        const shared_ptr<const SurfaceChannelTable> pChannels = SharedAssetCache<SurfaceChannelTable>::load( channels ).snapshot();
+        if ( pChannels == nullptr )
+        {
+            SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceSurfaceChannelsCould", "Appearance '%#' surface channels '%#' could not be read - the surface state stays off", presetID.c_str(), channels.c_str() );
+            clear();
+            return;
+        }
+        _binding.releaseTextures();
+        // 피팅 표가 없는 몸도 영역 하나(몸 전체)를 둔다 — 영역이 0 이면 젖음 · 눈 · 홍조를 쓸 칸이 없다
+        _state.initialize( *pChannels, MathUtil::max( fitRegionCount, 1u ), partCount );
+        _loadedChannels   = channels.path();
+        _fitRegionCount   = fitRegionCount;
+        _uploadedRevision = constant::InvalidIndex::kUint64;
+    }
+
+    void CharacterAppearanceComponent::BodySurface::clear()
+    {
+        _binding.releaseTextures();
+        _state = CharacterSurfaceState{};
+        _loadedChannels.clear();
+        _fitRegionCount   = 0;
+        _uploadedRevision = constant::InvalidIndex::kUint64;
+    }
+
+    bool CharacterAppearanceComponent::BodySurface::tryUpload( uint64 ownerKey, uint32 partIndex, MeshComponent& mesh )
+    {
+        MaterialInstance* pInstance = mesh.getOrCreateMaterialInstance();
+        if ( pInstance == nullptr )
+            return false;
+        _binding.applyValues( _state, *pInstance );
+        _binding.applyMasks( ownerKey, _state, partIndex, *pInstance );
+        return true;
+    }
+
+    CharacterAppearanceComponent::BodyShape::BodyShape()
+        : _proportion{}
+        , _listMorph{}
+        , _listRuntimeValue{}
+        , _shapeSet{}
+        , _reload{}
+        , _footLift{ 0.0f }
+    {
+    }
+
+    bool CharacterAppearanceComponent::BodyShape::setRuntimeValue( const hashed_string& channel, float32 value )
+    {
+        BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( _listRuntimeValue, channel );
+        if ( pValue == nullptr )
+        {
+            _listRuntimeValue.push_back( BodyShapeValue{ channel, value } );
+            return true;
+        }
+        const bool bChanged = pValue->_value != value;
+        pValue->_value      = value;
+        return bChanged;
+    }
+
+    optional<float32> CharacterAppearanceComponent::BodyShape::findRuntimeValue( const hashed_string& channel ) const
+    {
+        const BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( _listRuntimeValue, channel );
+        return pValue != nullptr ? optional<float32>{ pValue->_value } : nullopt;
+    }
+
+    void CharacterAppearanceComponent::BodyShape::evaluate( const ResolvedAppearance& resolved, int32 bodyPart, const SkeletalMeshComponent& body, const CatalogKey<CharacterAppearanceDef>& presetID )
+    {
+        _proportion.clear();
+        _listMorph.clear();
+        _shapeSet                      = nullptr;
+        const ResolvedPart* pBodyPart  = bodyPart >= 0 ? &resolved._listPart[static_cast<size_t>( bodyPart )] : nullptr;
+        const bool          bHasShapes = pBodyPart != nullptr && pBodyPart->_bodyShapes.empty() == false;
+        if ( bHasShapes )
+        {
+            _shapeSet = SharedAssetCache<BodyShapeSet>::load( pBodyPart->_bodyShapes.view() );
+            _reload.markSeen();
+            if ( _shapeSet == nullptr )
+                SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceBodyShapesCould", "Appearance '%#' body shapes '%#' could not be read - the body keeps its proportions", presetID.c_str(), pBodyPart->_bodyShapes.c_str() );
+        }
+        vector<BodyShapeValue> listValue;
+        for ( const ResolvedAppearance::ResolvedBoneProportion& proportion : resolved._listBoneProportion )
+        {
+            if ( proportion._owner.empty() == false )
+                continue; // 다른 주인(장비)의 본 비율은 그 주인의 부품이 다룬다
+            // 부품 머티리얼이 받은 채널(`<ChannelMaterial>`, 예: 머리카락 길이)은 이 스켈레톤이 축으로 적지 않았으면 몸 축이 아니므로 체형 축 데이터 없이도 닿는다.
+            const bool bMaterialOnly = VectorUtil::contains( resolved._listMaterialChannel, proportion._name ) && ( _shapeSet == nullptr || _shapeSet->findAxis( proportion._name ) == nullptr );
+            if ( bMaterialOnly == false )
+                listValue.push_back( BodyShapeValue{ proportion._name, proportion._value } );
+        }
+        for ( const BodyShapeValue& runtime : _listRuntimeValue )
+        {
+            BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( listValue, runtime._axis );
+            if ( pValue != nullptr )
+                pValue->_value += runtime._value;
+            else
+                listValue.push_back( runtime );
+        }
+        if ( bHasShapes == false && listValue.empty() == false )
+            SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceDrivesBodyShape", "Appearance '%#' drives %# body shape axes but its body part has no 'bodyShapes' - the sliders do nothing", presetID.c_str(), static_cast<uint32>( listValue.size() ) );
+        _footLift = 0.0f;
+        if ( _shapeSet != nullptr )
+        {
+            ValidationContext issues;
+            if ( _shapeSet->evaluate( vector_reference<const BodyShapeValue>( listValue.data(), listValue.size() ), _listMorph, _proportion, issues ) == false )
+                SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceBodyShapeAxes", "Appearance '%#' body shape axes: %#", presetID.c_str(), issues.joinMessages().c_str() );
+            _footLift = _shapeSet->computeFootLift( vector_reference<const BodyShapeValue>( listValue.data(), listValue.size() ) );
+        }
+        // 암묵 스켈레톤은 몸을 입기 전이다 — 몸 스켈레톤이 정해진 뒤에만 견준다.
+        if ( body.hasDataSkeleton() )
+            (void)_proportion.validateBones( body.getSkeleton(), presetID.key().view() ); // 없는 본은 오류로 남았다. 있는 본의 비율은 그대로 건다
+    }
+
+    CharacterAppearanceComponent::MeshAssembly::MeshAssembly()
+        : _listLoad{}
+        , _tablesLoad{}
+        , _build{}
+        , _lastFitResult{}
+        , _tablesReload{}
+        , _partReload{}
+        , _fitResultRevision{ 0 }
+        , _bPending{ SW_FALSE }
+        , _bApplyQueued{ SW_FALSE }
+        , _bBakedApplied{ SW_FALSE }
+        , _bMergedApplied{ SW_FALSE }
+        , _reservedFlags{ 0 }
+    {
+    }
+
+    bool CharacterAppearanceComponent::MeshAssembly::isLoading() const
+    {
+        return _tablesLoad.isLoading() || ContainerUtil::containsIf( _listLoad, []( const PartLoad& load )
+        { return load._mesh.isLoading() || load._fit.isLoading(); } );
+    }
+
+    bool CharacterAppearanceComponent::MeshAssembly::isStale() const
+    {
+        if ( _listLoad.empty() )
+            return false;
+        return _tablesReload.isStale() || _partReload.isStale() || ContainerUtil::containsIf( _listLoad, []( const PartLoad& load )
+        {
+            const shared_ptr<Mesh> mesh = load._mesh.get();
+            return mesh != nullptr && mesh->getContentID() != load._sourceContentID;
+        } );
+    }
+
+    void CharacterAppearanceComponent::MeshAssembly::cancel()
+    {
+        _listLoad.clear();
+        _tablesLoad.reset();
+        _build.reset();
+        _bPending = SW_FALSE;
+    }
+
+    void CharacterAppearanceComponent::MeshAssembly::request( const ResolvedAppearance& resolved, int32 bodyPart, const vector<uint32>& listPartIndex, const CatalogKey<CharacterAppearanceDef>& presetID )
+    {
+        cancel();
+        const ResolvedPart& body = resolved._listPart[static_cast<size_t>( bodyPart )];
+        if ( body._fitTables.empty() == false )
+            _tablesLoad = SharedAssetCache<FitTables>::request( body._fitTables.view() );
+        for ( const uint32 partIndex : listPartIndex )
+        {
+            const ResolvedPart& part = resolved._listPart[partIndex];
+            PartLoad            load;
+            load._partIndex = partIndex;
+            load._mesh      = MeshCache::request( part._asset.view(), MeshCPUAccess::Keep ); // 조립이 정점을 굽고 합친다
+            // 피팅은 몸 스켈레톤의 바인드 공간에서 풀므로 다른 스켈레톤의 부품은 피팅하지 않는다(데이터 오류로 알린다).
+            const bool bForeignSkeleton = part._skeleton.empty() == false && part._skeleton != body._skeleton;
+            if ( part._fit.empty() == false && bForeignSkeleton )
+                SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartFitData", "Appearance '%#' part '%#' has fit data but its own skeleton '%#' - it is drawn unfitted", presetID.c_str(), part._partName.c_str(), part._skeleton.c_str() );
+            else if ( part._fit.empty() == false )
+                load._fit = SharedAssetCache<FitPartDef>::request( part._fit.view() );
+            _listLoad.push_back( std::move( load ) );
+        }
+        _bPending = SW_TRUE;
+    }
+
+    void CharacterAppearanceComponent::MeshAssembly::startBuild( const ResolvedAppearance& resolved, int32 bodyPart, const vector<RigNamedWeight>& listShapeMorph, const CharacterBoneArray& bindBones,
+                                                                 const vector<uint32>& listMergePart, bool bPreview, const CatalogKey<CharacterAppearanceDef>& presetID )
+    {
+        using Internal                                       = CharacterAppearanceComponentInternal;
+        const shared_ptr<CharacterAppearanceMeshBuild> build = make_shared<CharacterAppearanceMeshBuild>();
+        CharacterAppearanceMeshBuild&                  job   = *build;
+        job._presetID                                        = presetID;
+        job._resolved                                        = resolved;
+        // 체형 축이 정한 몸 모프(주인이 빈 모프)를 해석의 모프에 더해 굽는다. 같은 이름이 해석에 있으면 해석의 것이 이긴다(데이터가 직접 정한 값).
+        for ( const RigNamedWeight& shapeMorph : listShapeMorph )
+        {
+            bool bDeclared = false;
+            for ( const ResolvedAppearance::Morph& morph : job._resolved._listMorph )
+            {
+                bDeclared = bDeclared || ( morph._owner.empty() && morph._name == shapeMorph._name );
+            }
+            if ( bDeclared == false )
+                job._resolved._listMorph.push_back( ResolvedAppearance::Morph{ hashed_string{}, shapeMorph._name, shapeMorph._weight } );
+        }
+        // 읽기 실패는 데이터 오류다 — 어느 것인지 알리고 원본을 그린다(베이크한 것과 원본이 섞인 차림을 만들지 않는다).
+        if ( _tablesLoad.hasFailed() )
+            AppearanceMeshPart::appendReport( job._report, "fit tables: %#", _tablesLoad.getError().c_str() );
+        for ( PartLoad& load : _listLoad )
+        {
+            const ResolvedPart&                part = job._resolved._listPart[load._partIndex];
+            shared_ptr<Mesh>                   mesh = load._mesh.get();
+            const shared_ptr<const FitPartDef> fit  = load._fit.get();
+            if ( load._fit.hasFailed() || mesh == nullptr )
+                AppearanceMeshPart::appendReport( job._report, "part '%#' mesh or fit data could not be read", part._partName.c_str() );
+            load._sourceContentID = mesh != nullptr ? mesh->getContentID() : IdentityToken{};
+            job._listSourceContent.push_back( load._sourceContentID );
+            job._listPart.push_back( AppearanceMeshPart{ part._partName, part._owner, mesh.get(), fit.get() } );
+            job._listSource.push_back( std::move( mesh ) );
+            job._listFit.push_back( fit );
+            job._listLoadPartIndex.push_back( load._partIndex );
+        }
+        _tablesReload.markSeen();
+        _partReload.markSeen();
+        // 같은 차림이면 이미 베이크한 것을 나눈다. 키는 메시에 들어가는 해석(메시 해시) · 체형 모프 · 부품 · 원본 내용 · 데이터 판이다.
+        // 메시 해시는 체형 모프를 더하기 전에 셌으므로 체형 축을 다시 읽어 모프만 바뀌어도 옛 메시를 받지 않게 따로 섞는다.
+        Hasher shapeHash{};
+        for ( const RigNamedWeight& shapeMorph : listShapeMorph )
+        {
+            shapeHash.add( shapeMorph._name ).add( shapeMorph._weight );
+        }
+        job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._resolved._meshHash, shapeHash.finish(), _tablesReload.getSeenCount() + _partReload.getSeenCount() );
+        for ( const PartLoad& load : _listLoad )
+        {
+            job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._bakeKey, load._partIndex, load._sourceContentID.getKey() ); // 키는 토큰 주소 — 캐시 항목이 토큰을 들어 겹치지 않는다
+        }
+        job._tables    = _tablesLoad.isValid() ? _tablesLoad.get() : nullptr;
+        job._bindBones = bindBones;
+        // 미리보기 입히기는 피팅 결과를 창에 보이므로 구운 메시 캐시를 건너뛰고 늘 푼다(같은 차림이 캐시된 메시를 나누면 푼 결과가 없다).
+        job._bPreview    = bPreview;
+        job._bBakeCached = job._report.empty() && job._bPreview == false && AppearanceBakedMeshCache::tryGet( job._bakeKey, job._listBaked );
+        // 합칠 것: 몸이 먼저(로드 0), 그 뒤 합치는 부품(로드 순서). 같은 차림이면 합친 메시도 나눈다(구운 메시와 같은 키에 값을 섞은 키).
+        for ( size_t index = 0; index < _listLoad.size(); ++index )
+        {
+            if ( VectorUtil::contains( listMergePart, _listLoad[index]._partIndex ) )
+                job._listMergeLoad.push_back( static_cast<uint32>( index ) );
+        }
+        job._mergedKey = Hash::compute<HashAlgorithm::Local>( job._bakeKey, Internal::kMergedMeshKeySalt );
+        vector<shared_ptr<Mesh>> listCached;
+        const bool               bCached = job._listMergeLoad.empty() == false && AppearanceBakedMeshCache::tryGet( job._mergedKey, listCached );
+        if ( bCached && listCached.size() == 1 )
+            job._merged = listCached[0];
+        // 같은 차림을 짓는 중이면 그것을 나눈다(결과가 같다). 미리보기는 나누지 않는다 — 걸 때 피팅 결과를 옮겨 간다. 읽기 오류도 나누지 않는다(차림마다 알린다).
+        CharacterAppearanceInFlightTable* const  pInFlight = GameInstanceSubsystem::findSubsystem<CharacterAppearanceInFlightTable>();
+        const bool                               bShares   = pInFlight != nullptr && job._bPreview == false && job._report.empty();
+        const uint64                             buildKey  = job._listMergeLoad.empty() ? job._bakeKey : job._mergedKey;
+        shared_ptr<CharacterAppearanceMeshBuild> inFlight;
+        if ( bShares )
+        {
+            const auto found = pInFlight->_mapBuild.find( buildKey );
+            inFlight         = found != pInFlight->_mapBuild.end() ? found->second.lock() : nullptr;
+        }
+        if ( inFlight != nullptr )
+        {
+            _build = std::move( inFlight );
+            return;
+        }
+        job._bodyPart     = bodyPart;
+        job._pLODSettings = &CharacterLODSettings::getLoaded( GameInstanceSubsystem::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 엔진 서브시스템을 읽으므로 게임 스레드에서 한 번
+        _build            = build;
+        if ( bShares )
+        {
+            unordered_map<uint64, weak_ptr<CharacterAppearanceMeshBuild>>& mapInFlight = pInFlight->_mapBuild;
+            for ( auto it = mapInFlight.begin(); it != mapInFlight.end(); )
+            {
+                it = it->second.expired() ? mapInFlight.erase( it ) : std::next( it );
+            }
+            mapInFlight[buildKey] = build;
+        }
+        // 언리얼 Mutable 처럼 메시 짓기는 워커에서 한다(마을 사람 하나에 수십 ms). 결정적 실행은 이 자리에서 짓는다(`AssetManager::launchLoadJob`).
+        GameInstanceSubsystem::getSubsystem<AssetManager>().launchLoadJob( "AppearanceMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
+        {
+            build->run();
+            build->_bDone.store( true, std::memory_order_release );
+        } ) );
+    }
+
+    bool CharacterAppearanceComponent::MeshAssembly::tryQueueApply()
+    {
+        if ( _build->_bDone.load( std::memory_order_acquire ) == false )
+            return false;
+        _bPending     = SW_FALSE;
+        _bApplyQueued = SW_TRUE;
+        return true;
+    }
+
+    shared_ptr<CharacterAppearanceMeshBuild> CharacterAppearanceComponent::MeshAssembly::takeBuild()
+    {
+        _bApplyQueued = SW_FALSE;
+        if ( _bPending == SW_TRUE || _build == nullptr )
+            return nullptr;
+        shared_ptr<CharacterAppearanceMeshBuild> build = std::move( _build );
+        CharacterAppearanceMeshBuild&            job   = *build;
+        // 캐시는 게임 스레드에서 채운다(워커는 서브시스템을 보지 않는다).
+        if ( job._bBakeBuilt && job._bPreview )
+        {
+            _lastFitResult = make_shared<FitResult>( std::move( job._fitResult ) );
+            ++_fitResultRevision;
+        }
+        else if ( job._bBakeBuilt )
+        {
+            AppearanceBakedMeshCache::store( job._bakeKey, job._listBaked, job._listSource, job._listSourceContent );
+        }
+        if ( job._bMergeBuilt )
+            AppearanceBakedMeshCache::store( job._mergedKey, { job._merged }, job._listSource, job._listSourceContent );
+        return build;
+    }
+
+    CharacterAppearanceComponent::ReleasedPartList::ReleasedPartList()
+        : _listEntry{}
+    {
+    }
+
+    void CharacterAppearanceComponent::ReleasedPartList::add( const GameObjectManager& manager, const SpawnedPart& spawned )
+    {
+        VectorUtil::removeIf( _listEntry, [&manager]( const Entry& released )
+        { return manager.resolveGameObject( released._object ) == nullptr; } );
+        _listEntry.push_back( Entry{ spawned._object, spawned._partName, spawned._asset, spawned._material, float4x4::Identity } );
+    }
+
+    void CharacterAppearanceComponent::ReleasedPartList::collectLive( const GameObjectManager& manager, vector<Entry>& outListEntry ) const
+    {
+        outListEntry.clear();
+        for ( const Entry& released : _listEntry )
+        {
+            const GameObject*     pObject = manager.resolveGameObject( released._object );
+            const SceneComponent* pScene  = pObject != nullptr && pObject->isPendingDestroy() == false ? pObject->getPrimarySceneComponent() : nullptr;
+            if ( pScene == nullptr )
+                continue; // 누가 지웠다 — 정체도 함께 끝난다
+            Entry live  = released;
+            live._world = pScene->getWorldMatrix();
+            outListEntry.push_back( live );
+        }
+    }
+
+    void CharacterAppearanceComponent::ReleasedPartList::restore( GameObjectManager* pManager, vector<Entry>&& listEntry, const CatalogKey<CharacterAppearanceDef>& presetID )
+    {
+        _listEntry = std::move( listEntry );
+        for ( Entry& released : _listEntry )
+        {
+            released._object    = GameObjectHandle{};
+            GameObject* pObject = pManager != nullptr ? CharacterAppearanceComponentInternal::spawnSocketPrefab( *pManager, released._asset, released._material, released._partName ) : nullptr;
+            if ( pObject == nullptr )
+            {
+                if ( pManager != nullptr )
+                    SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNotRestored", "Appearance '%#' fallen part '%#' (%#) could not be spawned again", presetID.c_str(), released._partName.c_str(), released._asset.c_str() );
+                continue;
+            }
+            pObject->setTransient( true ); // 놓은 부품도 상태(이 컴포넌트)에서 다시 세운다
+            SocketAttachmentComponent* pBinding = pObject->getComponent<SocketAttachmentComponent>();
+            if ( pBinding == nullptr )
+                pBinding = pObject->addComponent<SocketAttachmentComponent>();
+            if ( pBinding != nullptr && pBinding->resumeReleasedPhysics( released._world ) )
+            {
+                released._object = pObject->getHandle();
+                continue;
+            }
+            SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNoBody", "Appearance '%#' fallen part '%#' has no physics body to resume - removed", presetID.c_str(), released._partName.c_str() );
+            pManager->destroyGameObject( pObject );
+        }
+    }
+
+    void CharacterAppearanceComponent::ReleasedPartList::destroyAll( GameObjectManager* pManager )
+    {
+        for ( const Entry& released : _listEntry )
+        {
+            if ( pManager != nullptr )
+                pManager->destroyGameObject( released._object );
+        }
+        _listEntry.clear();
+    }
+
+    CharacterAppearanceComponent::SocketPose::SocketPose()
+        : _bindBones{}
+        , _bones{}
+        , _captureBones{}
+        , _revision{ constant::InvalidIndex::kUint64 }
+        , _bCaptured{ SW_FALSE }
+        , _reservedFlags{ 0 }
+    {
+    }
+
+    bool CharacterAppearanceComponent::SocketPose::isStale( const SkeletalMeshComponent& body ) const
+    {
+        return _bCaptured == SW_TRUE || body.getModelSpaceRevision() != _revision;
+    }
+
+    void CharacterAppearanceComponent::SocketPose::rebind( const SkeletalMeshComponent& body )
+    {
+        CharacterPoseUtil::makeBindBones( body.getSkeleton(), _bindBones );
+        _bones        = _bindBones;
+        _captureBones = _bindBones;                            // 맞바꾸는 짝이라 바인드 로컬도 같아야 한다
+        (void)CharacterPoseUtil::copyUnitPose( body, _bones ); // 포즈가 아직 없으면 바인드 본 그대로 소켓을 계산한다
+        _bCaptured = SW_FALSE;                                 // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
+        _revision  = constant::InvalidIndex::kUint64;          // 부품 · 소켓 표가 바뀌었다 — 본이 그대로여도 다음 마무리가 한 번 다시 놓는다
+    }
+
+    void CharacterAppearanceComponent::SocketPose::capture( const SkeletalMeshComponent& body )
     {
         // 본이 지난번 뜬 뒤로 그대로면 본 수만큼의 복사를 하지 않는다. 번호는 뜬 자리에서 적는다 — 마무리 전에 남이 포즈를 고치면 다음 프레임이 다시 뜬다.
         const uint64 revision = body.getModelSpaceRevision();
-        if ( revision == _socketPoseRevision )
+        if ( revision == _revision )
             return;
-        _bBodyPoseCaptured = CharacterPoseUtil::copyUnitPose( body, _bodyBonesCapture ) ? SW_TRUE : SW_FALSE;
-        if ( _bBodyPoseCaptured == SW_TRUE )
-            _socketPoseRevision = revision;
+        _bCaptured = CharacterPoseUtil::copyUnitPose( body, _captureBones ) ? SW_TRUE : SW_FALSE;
+        if ( _bCaptured == SW_TRUE )
+            _revision = revision;
     }
 
+    bool CharacterAppearanceComponent::SocketPose::resolve( const SkeletalMeshComponent& body )
+    {
+        if ( _bCaptured == SW_TRUE )
+        {
+            std::swap( _bones, _captureBones );
+            _bCaptured = SW_FALSE;
+            return true;
+        }
+        // 번호가 같으면(따로 선 몸) 뜬 본으로 자리만 다시 잡는다.
+        const uint64 revision = body.getModelSpaceRevision();
+        if ( revision == _revision )
+            return true;
+        if ( CharacterPoseUtil::copyUnitPose( body, _bones ) == false )
+            return false;
+        _revision = revision;
+        return true;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 컴포넌트
+    // ------------------------------------------------------------------------------
     bool CharacterAppearanceComponent::isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const
     {
-        const bool bPoseChanged = _bBodyPoseCaptured == SW_TRUE || body.getModelSpaceRevision() != _socketPoseRevision;
         // 몸 메시가 주 컴포넌트와 따로면 부품 자리(`makeUnitToHolder`)는 본이 그대로여도 몸의 트랜스폼을 따라 바뀐다. 워커라 월드 행렬(더티 캐시)은 읽지 않는다.
         const bool bSeparateBody = getOwner().getPrimarySceneComponent() != &body;
-        return bPoseChanged || bSeparateBody;
+        return _socketPose.isStale( body ) || bSeparateBody;
     }
 
     void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
@@ -356,14 +879,14 @@ namespace sw
 
     AnimationPoseAccess CharacterAppearanceComponent::getProportionPoseAccess() const
     {
-        return getBodyProportion().getEntries().empty() ? AnimationPoseAccess::ReadsOnly : AnimationPoseAccess::Writes;
+        return _bodyShape.getProportion().getEntries().empty() ? AnimationPoseAccess::ReadsOnly : AnimationPoseAccess::Writes;
     }
 
     void CharacterAppearanceComponent::runProportionPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& /*context*/ )
     {
         if ( phase != AnimationPhase::Attachment || getProportionPoseAccess() == AnimationPoseAccess::ReadsOnly )
             return;
-        getBodyProportion().applyToPose( unit.getSkeleton(), unit.getLocalPose() );
+        _bodyShape.getProportion().applyToPose( unit.getSkeleton(), unit.getLocalPose() );
     }
 
     void CharacterAppearanceComponent::onProportionTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
@@ -373,25 +896,18 @@ namespace sw
 
     CharacterAppearanceComponent::CharacterAppearanceComponent( GameObject& owner )
         : Component{ owner }
-        , _bodyProportion{}
-        , _listShapeMorph{}
-        , _bodyShapeSet{}
-        , _footLift{ 0.0f }
+        , _bodyShape{}
         , _dynamicsBodyMesh{}
         , _listDynamicsProportion{}
-        , _shapeReload{}
         , _rig{}
         , _socketCache{}
         , _state{}
         , _pEquipment{ nullptr }
-        , _bodyBindBones{}
-        , _bodyBones{}
-        , _bodyBonesCapture{}
+        , _socketPose{}
         , _listSpawnedPart{}
-        , _listReleasedPart{}
+        , _releasedParts{}
         , _listSlotOverride{}
         , _listHiddenSlot{}
-        , _listRuntimeChannel{}
         , _listRigUnit{}
         , _listAppliedMaterialName{}
         , _taskUnit{}
@@ -400,36 +916,19 @@ namespace sw
         , _restore{}
         , _reloadSubscription{}
         , _firstPersonSubscription{}
-        , _listMeshAssemblyLoad{}
-        , _fitTablesLoad{}
-        , _meshBuild{}
-        , _lastFitResult{}
-        , _fitResultRevision{ 0 }
+        , _meshAssembly{}
         , _assembleCount{ 0 }
-        , _fitTablesReload{}
-        , _fitPartReload{}
         , _checkedReloadEpoch{ 0 }
         , _bodyPart{ constant::InvalidIndex::kInt32 }
         , _bPartsVisible{ SW_TRUE }
         , _bMergeParts{ SW_FALSE }
         , _bAssembleScheduled{ SW_FALSE }
         , _bStarted{ SW_FALSE }
-        , _bMeshAssemblyPending{ SW_FALSE }
-        , _bMeshAssembled{ SW_FALSE }
         , _bProportionTask{ SW_FALSE }
-        , _bMeshMerged{ SW_FALSE }
-        , _bMeshApplyQueued{ SW_FALSE }
         , _bPartsStripped{ SW_FALSE }
         , _bSelectionSet{ SW_FALSE }
-        , _bBodyPoseCaptured{ SW_FALSE }
         , _bSeenInFirstPerson{ SW_FALSE }
-        , _reservedFlags{ 0 }
         , _surface{}
-        , _surfaceBinding{}
-        , _loadedSurfaceChannels{}
-        , _surfaceAppliedRevision{ constant::InvalidIndex::kUint64 }
-        , _socketPoseRevision{ constant::InvalidIndex::kUint64 }
-        , _surfaceRegionCount{ 0 }
         , _skinBake{}
         , _syncedPartsKey{}
         , _partSyncCount{}
@@ -460,18 +959,18 @@ namespace sw
             requestAssemble( context ); // 풀에서 다시 켜졌는데 꺼낸 쪽이 입히지 않았다 — 지금 프리셋으로 입힌다(갓 스폰한 것의 `onBeginPlay` 와 같다)
         if ( _assembleCount > 0 )
         {
-            if ( hasSurfaceState() )
+            if ( _surface.isActive() )
             {
-                _surface.update( context.getDeltaTime().count() ); // 감쇠한다. 바뀐 프레임에만 머티리얼로 올라간다
+                _surface.getState().update( context.getDeltaTime().count() ); // 감쇠한다. 바뀐 프레임에만 머티리얼로 올라간다
                 // 부품은 다른 오브젝트의 메시라 머티리얼 올리기는 틱 뒤(같은 프레임)에 한다.
-                if ( _surfaceAppliedRevision != _surface.getRevision() )
+                if ( _surface.isUploadNeeded() )
                 {
                     context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& self, GameObjectManager& manager )
                     { self.applySurface( manager, false ); } );
                 }
             }
             // 피부 층은 몸 메시를 건 뒤에 굽는다 — 걸기 전의 몸은 자리 머티리얼(알베도 없음)이라 굽기가 바탕이 없다고 멈췄다.
-            if ( isAwaitingMesh() == false )
+            if ( _meshAssembly.isAwaiting() == false )
                 applySkinLayers();
         }
         if ( isTickNeeded() == false )
@@ -480,12 +979,12 @@ namespace sw
 
     bool CharacterAppearanceComponent::isTickNeeded() const
     {
-        if ( _bPartsStripped == SW_TRUE || isAwaitingMesh() )
+        if ( _bPartsStripped == SW_TRUE || _meshAssembly.isAwaiting() )
             return true;
         if ( _assembleCount == 0 )
             return false;
         const bool bSkinBaked = _skinBake.getAppliedKey() != 0 || _skinBake.getPendingKey() != 0;
-        return hasSurfaceState() || bSkinBaked || _state.getResolved()._listSkinLayer.empty() == false;
+        return _surface.isActive() || bSkinBaked || _state.getResolved()._listSkinLayer.empty() == false;
     }
 
     bool CharacterAppearanceComponent::isReloadChecked( uint32 reloadEpoch ) const
@@ -500,11 +999,12 @@ namespace sw
         if ( isReloadChecked( reloadEpoch ) )
             return true;
         // 베이크한 메시를 기다리거나 걸기가 예약된 동안은 원본 내용 id 가 0 이라 낡음으로 보인다 — 대조하면 조립을 끝없이 다시 한다.
-        if ( _bAssembleScheduled == SW_TRUE || isAwaitingMesh() )
+        if ( _bAssembleScheduled == SW_TRUE || _meshAssembly.isAwaiting() )
             return false;
         // 소켓 파일을 고치면 공유 캐시가 제자리에서 다시 읽는다 — 몸 소켓은 조립 때 덮어쓰기와 합쳐 사본으로 들었으므로 다시 조립해야 바뀐다.
         // 베이크한 메시도 원본 메시 · 피팅 표 · 피팅 데이터의 사본이라 같다.
-        if ( _socketCache.isStale() == false && isMeshAssemblyStale() == false )
+        const bool bStale = _socketCache.isStale() || _bodyShape.isStale() || _meshAssembly.isStale();
+        if ( bStale == false )
         {
             _checkedReloadEpoch = reloadEpoch;
             return true;
@@ -526,22 +1026,19 @@ namespace sw
         // 데이터베이스는 게임 서비스다 — 모듈을 내릴 때 서비스가 컴포넌트보다 먼저 사라질 수 있다. 그때는 구독이 이미 무효라 푸는 일이 없다.
         _reloadSubscription.reset();
         unregisterSocketTask();
-        clearSurfaceState(); // 상태 값은 다음 시작에 다시 만든다
+        _surface.clear(); // 상태 값은 다음 시작에 다시 만든다
         {
             SkeletalMeshComponent* pBody = getOwner().getComponent<SkeletalMeshComponent>();
             _skinBake.release( pBody != nullptr ? pBody->getMaterialInstance().get() : nullptr ); // 구운 결과 · 번짐 텍스처를 놓는다(다음 시작에 다시 굽는다)
         }
         // 끝날 때 붙은 부품은 이미 이 오브젝트의 자식으로 함께 지울 예정이다 — 풀에 넣을 수 없다(넣으려면 `destroyOwnerStowingParts` 로 지운다).
         despawnParts();
-        destroyReleasedParts();
         GameObjectManager* pManager = findMutableManager();
+        _releasedParts.destroyAll( pManager );
         if ( pManager != nullptr )
             pManager->getPrimitiveRegistry().removeAssetWaiter( this );
-        _listMeshAssemblyLoad.clear();
-        _fitTablesLoad.reset();
-        _meshBuild.reset(); // 도는 태스크는 자기 참조로 끝까지 돌고 결과를 버린다
-        _bMeshAssemblyPending = SW_FALSE;
-        _bStarted             = SW_FALSE;
+        _meshAssembly.cancel();
+        _bStarted = SW_FALSE;
         _restore.close();
         Component::onEndPlay();
     }
@@ -556,7 +1053,7 @@ namespace sw
     void CharacterAppearanceComponent::onUnregister( GameObjectManager& manager )
     {
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
-        _bMeshAssemblyPending = SW_FALSE;
+        _meshAssembly.cancel();
         _firstPersonSubscription.reset();
         manager.releaseFrameSystem<AppearanceReloadSystem>();
         Component::onUnregister( manager );
@@ -573,7 +1070,7 @@ namespace sw
         if ( bSurfaceReady && propertyName == SW_PROPERTY_NAME( CharacterAppearanceComponent, _surfaceChannelsPath ) )
         {
             setCanEverTick( true ); // 새 채널은 틱이 감쇠시킨다
-            rebuildSurfaceState( _surfaceRegionCount );
+            rebuildSurface( _surface.getFitRegionCount() );
             applySurface( *pManager, true );
         }
     }
@@ -725,11 +1222,12 @@ namespace sw
             io.value( slotOverride._itemID );
         } );
         // 놓은 부품은 살아 있는 것만 놓은 차례로 싣는다. 읽으면 같은 차례로 다시 세워 `recordDerivedOrder` 의 열쇠가 찍을 때와 같다.
-        vector<ReleasedPart> listReleased;
-        if ( io.isWriting() )
-            collectLiveReleasedParts( listReleased );
+        GameObjectManager*              pManager = findMutableManager();
+        vector<ReleasedPartList::Entry> listReleased;
+        if ( io.isWriting() && pManager != nullptr )
+            _releasedParts.collectLive( *pManager, listReleased );
         constexpr uint32 kReleasedBytes = sizeof( uint32 ) * 3 + sizeof( float4x4 );
-        io.list( listReleased, kReleasedBytes, [&io]( ReleasedPart& released )
+        io.list( listReleased, kReleasedBytes, [&io]( ReleasedPartList::Entry& released )
         {
             io.value( released._partName );
             io.value( released._asset );
@@ -761,14 +1259,8 @@ namespace sw
         _bSelectionSet    = bSelection;
         _pPreviewDatabase = nullptr;
         // 놓은 부품은 이 자리에서 같은 차례로 다시 세운다. 다음 프레임에 세우면 리플레이 키의 물리 상태가 그 바디를 짝짓지 못한다.
-        destroyReleasedParts();
-        GameObjectManager* pManager = findMutableManager();
-        for ( ReleasedPart& released : listReleased )
-        {
-            GameObject* pObject = pManager != nullptr ? spawnReleasedPart( *pManager, released ) : nullptr;
-            released._object    = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
-        }
-        _listReleasedPart = std::move( listReleased );
+        _releasedParts.destroyAll( pManager );
+        _releasedParts.restore( pManager, std::move( listReleased ), _presetID );
         if ( pManager != nullptr )
             recordDerivedOrder( *pManager );
     }
@@ -927,8 +1419,8 @@ namespace sw
             _bPartsStripped = _bStarted;
             setCanEverTick( true ); // 다시 켜진 첫 틱이 입힌다(`_bPartsStripped`)
         }
-        destroyReleasedParts();
-        _surface.clear();
+        _releasedParts.destroyAll( findMutableManager() );
+        _surface.getState().clear();
         return SpawnStateReset::Reset;
     }
 
@@ -1004,7 +1496,7 @@ namespace sw
     template <typename Func>
     void CharacterAppearanceComponent::forEachSurfaceMesh( GameObjectManager& manager, Func&& func )
     {
-        for ( uint32 partIndex = 0; partIndex < _surface.getPartCount() && partIndex < _state.getResolved()._listPart.size(); ++partIndex )
+        for ( uint32 partIndex = 0; partIndex < _surface.getState().getPartCount() && partIndex < _state.getResolved()._listPart.size(); ++partIndex )
         {
             if ( static_cast<int32>( partIndex ) == _bodyPart )
             {
@@ -1039,7 +1531,7 @@ namespace sw
     optional<CharacterAppearanceComponent::SurfaceSpot> CharacterAppearanceComponent::traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing )
     {
         GameObjectManager* const pManager = findMutableManager();
-        if ( pManager == nullptr || hasSurfaceState() == false )
+        if ( pManager == nullptr || _surface.isActive() == false )
             return {};
         optional<SurfaceSpot>   found;
         vector<BodySurfacePick> listSurface( 1 ); // 같은 메시의 구간은 스키닝 결과를 다시 쓴다(`refresh`)
@@ -1101,13 +1593,13 @@ namespace sw
 
     bool CharacterAppearanceComponent::isAwaitingMergedMesh() const
     {
-        return isMergedMeshAwaited( hasMergedParts(), _bMeshMerged == SW_TRUE, _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE );
+        return isMergedMeshAwaited( hasMergedParts(), _meshAssembly.isMergedApplied(), _meshAssembly.isAwaiting() );
     }
 
     bool CharacterAppearanceComponent::isAwaitingFit( const SpawnedPart& spawned ) const
     {
         const bool bFitted = spawned._bSocketPart == SW_FALSE && _state.getResolved()._listPart[spawned._partIndex]._fit.empty() == false;
-        return isFitAwaited( bFitted, spawned._bBaked == SW_TRUE, _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE );
+        return isFitAwaited( bFitted, spawned._bBaked == SW_TRUE, _meshAssembly.isAwaiting() );
     }
 
     bool CharacterAppearanceComponent::tryGetSocketWorldTransform( const hashed_string& fullName, float4x4& outWorldTransform ) const
@@ -1117,7 +1609,7 @@ namespace sw
             return false;
         float4x4 socketInUnit;
         uint32   unitIndex = AppearanceSocketRig::kNoUnit;
-        if ( _rig.tryGetSocketUnitTransform( fullName, _bodyBones, socketInUnit, unitIndex ) == false )
+        if ( _rig.tryGetSocketUnitTransform( fullName, _socketPose.getBones(), socketInUnit, unitIndex ) == false )
             return false;
         // 소켓이 속한 유닛 하나의 월드만 읽는다(몸은 이 오브젝트, 부품은 그 부품 오브젝트, 지난 프레임에 적용된 위치).
         const GameObject*     pObject = pManager->resolveGameObject( findUnitHandle( unitIndex ) );
@@ -1133,7 +1625,7 @@ namespace sw
         // 바인드 포즈는 몸에만 있다. 부품 유닛의 소켓은 몸 공간 값이 아니므로 찾지 못한 것으로 둔다.
         float4x4 socketInUnit;
         uint32   unitIndex = AppearanceSocketRig::kNoUnit;
-        if ( _rig.tryGetSocketUnitTransform( fullName, _bodyBindBones, socketInUnit, unitIndex ) == false || unitIndex != AppearanceSocketRig::kBodyUnit )
+        if ( _rig.tryGetSocketUnitTransform( fullName, _socketPose.getBindBones(), socketInUnit, unitIndex ) == false || unitIndex != AppearanceSocketRig::kBodyUnit )
             return false;
         outUnitTransform = socketInUnit;
         return true;
@@ -1160,58 +1652,12 @@ namespace sw
                 recordSpawnedChild( *pObject, SpawnedChildKey::make( 0, static_cast<uint32>( part._partIndex ) ) );
         }
         // 놓은 부품은 해석 부품 뒤(종류 1)에 놓은 차례로 둔다. 해석에서 빠졌어도 (주인, 차례)가 이어진다.
-        for ( size_t index = 0; index < _listReleasedPart.size(); ++index )
+        for ( size_t index = 0; index < _releasedParts.getList().size(); ++index )
         {
-            GameObject* const pObject = manager.resolveGameObject( _listReleasedPart[index]._object );
+            GameObject* const pObject = manager.resolveGameObject( _releasedParts.getList()[index]._object );
             if ( pObject != nullptr )
                 recordSpawnedChild( *pObject, SpawnedChildKey::make( 1, static_cast<uint32>( index ) ) );
         }
-    }
-
-    void CharacterAppearanceComponent::collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const
-    {
-        outListReleased.clear();
-        const GameObjectManager* pManager = findMutableManager();
-        for ( const ReleasedPart& released : _listReleasedPart )
-        {
-            const GameObject*     pObject = pManager != nullptr ? pManager->resolveGameObject( released._object ) : nullptr;
-            const SceneComponent* pScene  = pObject != nullptr && pObject->isPendingDestroy() == false ? pObject->getPrimarySceneComponent() : nullptr;
-            if ( pScene == nullptr )
-                continue; // 누가 지웠다 — 정체도 함께 끝난다
-            ReleasedPart live = released;
-            live._world       = pScene->getWorldMatrix();
-            outListReleased.push_back( live );
-        }
-    }
-
-    void CharacterAppearanceComponent::destroyReleasedParts()
-    {
-        GameObjectManager* pManager = findMutableManager();
-        for ( const ReleasedPart& released : _listReleasedPart )
-        {
-            if ( pManager != nullptr )
-                pManager->destroyGameObject( released._object );
-        }
-        _listReleasedPart.clear();
-    }
-
-    GameObject* CharacterAppearanceComponent::spawnReleasedPart( GameObjectManager& manager, const ReleasedPart& released ) const
-    {
-        GameObject* pObject = CharacterAppearanceComponentInternal::spawnSocketPrefab( manager, released._asset, released._material, released._partName );
-        if ( pObject == nullptr )
-        {
-            SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNotRestored", "Appearance '%#' fallen part '%#' (%#) could not be spawned again", _presetID.c_str(), released._partName.c_str(), released._asset.c_str() );
-            return nullptr;
-        }
-        pObject->setTransient( true ); // 놓은 부품도 상태(이 컴포넌트)에서 다시 세운다
-        SocketAttachmentComponent* pBinding = pObject->getComponent<SocketAttachmentComponent>();
-        if ( pBinding == nullptr )
-            pBinding = pObject->addComponent<SocketAttachmentComponent>();
-        if ( pBinding != nullptr && pBinding->resumeReleasedPhysics( released._world ) )
-            return pObject;
-        SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNoBody", "Appearance '%#' fallen part '%#' has no physics body to resume - removed", _presetID.c_str(), released._partName.c_str() );
-        manager.destroyGameObject( pObject );
-        return nullptr;
     }
 
     GameObjectHandle CharacterAppearanceComponent::findPartObject( const hashed_string& partName ) const
@@ -1248,14 +1694,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CharacterAppearanceComponent::setRuntimeBodyChannel( const hashed_string& channel, float32 value, TickContext* pContext )
     {
-        BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( _listRuntimeChannel, channel );
-        if ( pValue == nullptr )
-            _listRuntimeChannel.push_back( BodyShapeValue{ channel, value } );
-        else if ( pValue->_value != value )
-            pValue->_value = value;
-        else
-            return;
-        if ( _bStarted == SW_FALSE )
+        const bool bChanged = _bodyShape.setRuntimeValue( channel, value );
+        if ( bChanged == false || _bStarted == SW_FALSE )
             return;
         if ( pContext != nullptr )
             requestAssemble( *pContext );
@@ -1265,13 +1705,7 @@ namespace sw
 
     optional<float32> CharacterAppearanceComponent::findRuntimeBodyChannel( string_view channel ) const
     {
-        const hashed_string name{ string( channel ) };
-        for ( const BodyShapeValue& runtime : _listRuntimeChannel )
-        {
-            if ( runtime._axis == name )
-                return runtime._value;
-        }
-        return nullopt;
+        return _bodyShape.findRuntimeValue( hashed_string( string( channel ) ) );
     }
 
     void CharacterAppearanceComponent::requestAssemble()
@@ -1341,17 +1775,12 @@ namespace sw
 
         _bodyPart = applyBodyPart( *pManager, *pBody );
         applyBodyShapes( *pBody );
-        CharacterPoseUtil::makeBindBones( pBody->getSkeleton(), _bodyBindBones );
-        _bodyBones        = _bodyBindBones;
-        _bodyBonesCapture = _bodyBindBones;                          // 맞바꾸는 짝이라 바인드 로컬도 같아야 한다
-        (void)CharacterPoseUtil::copyUnitPose( *pBody, _bodyBones ); // 포즈가 아직 없으면 바인드 본 그대로 소켓을 계산한다
-        _bBodyPoseCaptured  = SW_FALSE;                              // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
-        _socketPoseRevision = constant::InvalidIndex::kUint64;       // 부품 · 소켓 표가 바뀌었다 — 본이 그대로여도 다음 마무리가 한 번 다시 놓는다
+        _socketPose.rebind( *pBody );
         ValidationContext socketIssues;
         // 캐시는 쥔 소켓을 다시 읽지 않는다. 비우는 자리가 조립 하나라야 대조를 거치지 않은 조립(풀에서 꺼냄)도 새 파일을 읽는다.
         if ( _socketCache.isStale() )
             _socketCache.clear();
-        if ( _rig.rebuild( _state.getResolved(), _bodyBindBones, _socketCache, socketIssues ) == false )
+        if ( _rig.rebuild( _state.getResolved(), _socketPose.getBindBones(), _socketCache, socketIssues ) == false )
             SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceSockets", "Appearance '%#' sockets: %#", _presetID.c_str(), socketIssues.joinMessages().c_str() );
         // 장비 소켓은 차림을 풀어야 안다(임포트 때 알 수 없다) — 소켓 표를 다시 지을 때마다 몸 소켓의 부모 본을 몸 유닛 본 LOD 의 핵심 본으로 다시 낸다.
         const ResolvedSocketTable& socketTable = _rig.getTable();
@@ -1369,7 +1798,7 @@ namespace sw
         syncParts( *pManager, *pBody, _bodyPart, listDetachEvent );
         // 남긴 부품의 리그가 붙은 몸이 바뀌었으면(메시 · 본 비율) 그 시뮬레이션을 새 몸의 포즈에서 다시 시작한다(`restartPartDynamics`). 새 부품은 원래 처음부터다.
         const bool bBodyMoved = string_view( pBody->getMeshID() ) != string_view( _dynamicsBodyMesh ) ||
-                                _bodyProportion.getEntries() != _listDynamicsProportion;
+                                _bodyShape.getProportion().getEntries() != _listDynamicsProportion;
         if ( bBodyMoved )
         {
             for ( const SpawnedPart& spawned : _listSpawnedPart )
@@ -1377,13 +1806,13 @@ namespace sw
                 restartPartDynamics( *pManager, spawned );
             }
             _dynamicsBodyMesh       = string( pBody->getMeshID() );
-            _listDynamicsProportion = _bodyProportion.getEntries();
+            _listDynamicsProportion = _bodyShape.getProportion().getEntries();
         }
         attachSocketParts( *pManager );
         linkRigUnits( *pManager );
         applyMaterialValues( *pManager, *pBody );
         applyVisibility( *pManager );
-        rebuildSurfaceState( _surfaceRegionCount ); // 영역 수는 피팅 표를 읽은 뒤 `applyMeshAssembly` 가 맞춘다
+        rebuildSurface( _surface.getFitRegionCount() ); // 영역 수는 피팅 표를 읽은 뒤 `applyMeshAssembly` 가 맞춘다
         applySurface( *pManager, true );
         registerSocketTask( *pBody );
         ++_assembleCount;
@@ -1444,52 +1873,9 @@ namespace sw
 
     void CharacterAppearanceComponent::applyBodyShapes( SkeletalMeshComponent& body )
     {
-        const ResolvedAppearance& resolved = _state.getResolved();
-        _bodyProportion.clear();
-        _listShapeMorph.clear();
-        _bodyShapeSet                  = nullptr;
-        const ResolvedPart* pBodyPart  = _bodyPart >= 0 ? &resolved._listPart[static_cast<size_t>( _bodyPart )] : nullptr;
-        const bool          bHasShapes = pBodyPart != nullptr && pBodyPart->_bodyShapes.empty() == false;
-        if ( bHasShapes )
-        {
-            _bodyShapeSet = SharedAssetCache<BodyShapeSet>::load( pBodyPart->_bodyShapes.view() );
-            _shapeReload.markSeen();
-            if ( _bodyShapeSet == nullptr )
-                SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceBodyShapesCould", "Appearance '%#' body shapes '%#' could not be read - the body keeps its proportions", _presetID.c_str(), pBodyPart->_bodyShapes.c_str() );
-        }
-        vector<BodyShapeValue> listValue;
-        for ( const ResolvedAppearance::ResolvedBoneProportion& proportion : resolved._listBoneProportion )
-        {
-            if ( proportion._owner.empty() == false )
-                continue; // 다른 주인(장비)의 본 비율은 그 주인의 부품이 다룬다
-            // 부품 머티리얼이 받은 채널(`<ChannelMaterial>`, 예: 머리카락 길이)은 이 스켈레톤이 축으로 적지 않았으면 몸 축이 아니므로 체형 축 데이터 없이도 닿는다.
-            const bool bMaterialOnly = VectorUtil::contains( resolved._listMaterialChannel, proportion._name ) && ( _bodyShapeSet == nullptr || _bodyShapeSet->findAxis( proportion._name ) == nullptr );
-            if ( bMaterialOnly == false )
-                listValue.push_back( BodyShapeValue{ proportion._name, proportion._value } );
-        }
-        for ( const BodyShapeValue& runtime : _listRuntimeChannel )
-        {
-            BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( listValue, runtime._axis );
-            if ( pValue != nullptr )
-                pValue->_value += runtime._value;
-            else
-                listValue.push_back( runtime );
-        }
-        if ( bHasShapes == false && listValue.empty() == false )
-            SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceDrivesBodyShape", "Appearance '%#' drives %# body shape axes but its body part has no 'bodyShapes' - the sliders do nothing", _presetID.c_str(), static_cast<uint32>( listValue.size() ) );
-        _footLift = 0.0f;
-        if ( _bodyShapeSet != nullptr )
-        {
-            ValidationContext issues;
-            if ( _bodyShapeSet->evaluate( vector_reference<const BodyShapeValue>( listValue.data(), listValue.size() ), _listShapeMorph, _bodyProportion, issues ) == false )
-                SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceBodyShapeAxes", "Appearance '%#' body shape axes: %#", _presetID.c_str(), issues.joinMessages().c_str() );
-            _footLift = _bodyShapeSet->computeFootLift( vector_reference<const BodyShapeValue>( listValue.data(), listValue.size() ) );
-        }
-        // 암묵 스켈레톤은 몸을 입기 전이다 — 몸 스켈레톤이 정해진 뒤에만 견준다.
-        if ( body.hasDataSkeleton() )
-            (void)_bodyProportion.validateBones( body.getSkeleton(), _presetID.key().view() ); // 없는 본은 오류로 남았다. 있는 본의 비율은 그대로 건다
+        _bodyShape.evaluate( _state.getResolved(), _bodyPart, body, _presetID );
         // 본 비율이 있을 때만 단계 작업을 등록한다 — 포즈를 쓰는 작업이 둘이면 몸의 군중 공유가 꺼지므로, 비율이 없는 몸은 공유를 지킨다.
-        const bool                               bWantsTask = _bodyProportion.getEntries().empty() == false;
+        const bool                               bWantsTask = _bodyShape.getProportion().getEntries().empty() == false;
         static constexpr AnimationPhaseTaskTable kProportionTask =
             AnimationPhaseTaskTable::make<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame, &CharacterAppearanceComponent::getProportionPoseAccess,
                                           &CharacterAppearanceComponent::runProportionPhase>()
@@ -1562,7 +1948,7 @@ namespace sw
             // 회전은 두지 않는다(리그가 뼈를 그 자리로 끈다).
             float4x4   restInUnit;
             uint32     restUnit    = AppearanceSocketRig::kNoUnit;
-            const bool bRestPlaced = part._placement.isEmpty() == false && _rig.tryComputePlacement( part._placement, _bodyBindBones, restInUnit, restUnit );
+            const bool bRestPlaced = part._placement.isEmpty() == false && _rig.tryComputePlacement( part._placement, _socketPose.getBindBones(), restInUnit, restUnit );
             if ( bRestPlaced && restUnit == AppearanceSocketRig::kBodyUnit )
                 pSkinned->setLocalPosition( restInUnit.getTranslation() );
             else if ( part._placement.isEmpty() == false )
@@ -1664,19 +2050,11 @@ namespace sw
             if ( matched < 0 || bAlive == false )
             {
                 if ( spawned._bMerged == SW_TRUE )
-                {
                     retireMergedPart( manager, spawned );
-                }
                 else if ( pObject != nullptr && releaseDetachedPart( *pObject, spawned, listDetachEvent ) )
-                {
-                    VectorUtil::removeIf( _listReleasedPart, [&manager]( const ReleasedPart& released )
-                    { return manager.resolveGameObject( released._object ) == nullptr; } );                                                                   // 누가 지운 것은 목록에서도 뺀다
-                    _listReleasedPart.push_back( ReleasedPart{ spawned._object, spawned._partName, spawned._asset, spawned._material, float4x4::Identity } ); // 놓은 차례가 정체다
-                }
+                    _releasedParts.add( manager, spawned );
                 else if ( pObject != nullptr )
-                {
                     retirePart( manager, *pObject, spawned, true ); // 바꾼 무기는 쉬게 해 두고 다른 캐릭터가 꺼내 쓴다
-                }
                 continue;
             }
             listPartCovered[static_cast<size_t>( matched )] = SW_TRUE;
@@ -1758,7 +2136,7 @@ namespace sw
             uint32                     unitIndex = AppearanceSocketRig::kNoUnit;
             // 이 해석의 소켓 · 오프셋을 부품에 풀어 둔다 — 소켓 표는 조립마다 다시 지어지고 이 함수가 그 뒤에 부른다.
             spawned._placement = _rig.resolvePlacement( part._placement );
-            if ( pBinding == nullptr || _rig.tryComputeResolvedPlacement( spawned._placement, _bodyBones, inUnit, unitIndex ) == false )
+            if ( pBinding == nullptr || _rig.tryComputeResolvedPlacement( spawned._placement, _socketPose.getBones(), inUnit, unitIndex ) == false )
             {
                 SW_LOG_WARNING_ID( "CharacterAppearance.AppearancePartNoActive", "Appearance '%#' part '%#' has no active socket among its candidates", _presetID.c_str(), part._partName.c_str() );
                 continue;
@@ -1909,66 +2287,22 @@ namespace sw
         }
     }
 
-    void CharacterAppearanceComponent::rebuildSurfaceState( uint32 regionCount )
+    void CharacterAppearanceComponent::rebuildSurface( uint32 fitRegionCount )
     {
-        if ( _surfaceChannelsPath.empty() )
-        {
-            if ( hasSurfaceState() )
-                clearSurfaceState();
-            return;
-        }
-        // 부품 칸이 늘면 다시 만든다(마스크가 부품 번호별이라 늘리는 길이 없다). 같은 파일 · 같은 영역 수 · 충분한 부품 칸이면 값을 지킨다 — 장비를 바꿔도 젖음 · 피가 사라지지 않게.
-        const uint32 partCount = static_cast<uint32>( _state.getResolved()._listPart.size() );
-        const bool   bSameData = _surfaceChannelsPath == _loadedSurfaceChannels && _surfaceRegionCount == regionCount;
-        const bool   bFits     = hasSurfaceState() && _surface.getPartCount() >= partCount;
-        if ( bSameData && bFits )
-            return;
-        // 채널 표는 공유 캐시의 한 벌이다 — 캐릭터마다 다시 읽지 않는다(표면 상태는 만들 때 표를 복사해 든다).
-        const shared_ptr<const SurfaceChannelTable> pChannels = SharedAssetCache<SurfaceChannelTable>::load( _surfaceChannelsPath ).snapshot();
-        if ( pChannels == nullptr )
-        {
-            SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceSurfaceChannelsCould", "Appearance '%#' surface channels '%#' could not be read - the surface state stays off", _presetID.c_str(), _surfaceChannelsPath.c_str() );
-            clearSurfaceState();
-            return;
-        }
-        _surfaceBinding.releaseTextures();
-        // 피팅 표가 없는 몸도 영역 하나(몸 전체)를 둔다 — 영역이 0 이면 젖음 · 눈 · 홍조를 쓸 칸이 없다
-        _surface.initialize( *pChannels, MathUtil::max( regionCount, 1u ), partCount );
-        _loadedSurfaceChannels  = _surfaceChannelsPath.path();
-        _surfaceRegionCount     = regionCount;
-        _surfaceAppliedRevision = constant::InvalidIndex::kUint64;
-    }
-
-    void CharacterAppearanceComponent::clearSurfaceState()
-    {
-        _surfaceBinding.releaseTextures();
-        _surface = CharacterSurfaceState{};
-        _loadedSurfaceChannels.clear();
-        _surfaceRegionCount     = 0;
-        _surfaceAppliedRevision = constant::InvalidIndex::kUint64;
+        _surface.rebuild( _surfaceChannelsPath, fitRegionCount, static_cast<uint32>( _state.getResolved()._listPart.size() ), _presetID );
     }
 
     void CharacterAppearanceComponent::applySurface( GameObjectManager& manager, bool bForce )
     {
-        const bool bUpToDate = bForce == false && _surfaceAppliedRevision == _surface.getRevision();
-        if ( hasSurfaceState() == false || bUpToDate )
+        const bool bUpToDate = bForce == false && _surface.isUploadNeeded() == false;
+        if ( _surface.isActive() == false || bUpToDate )
             return;
-        const GameObject& owner     = getOwner();
-        const uint64      ownerKey  = owner.getHandle().objectID();
-        bool              bComplete = true; // 머티리얼이 아직 없는 메시가 있으면 번호를 남기지 않아 다음 틱에 다시 시도한다
+        const uint64 ownerKey  = getOwner().getHandle().objectID();
+        bool         bComplete = true; // 머티리얼이 아직 없는 메시가 있으면 번호를 남기지 않아 다음 틱에 다시 시도한다
         forEachSurfaceMesh( manager, [this, ownerKey, &bComplete]( MeshComponent& mesh, uint32 partIndex )
-        {
-            MaterialInstance* pInstance = mesh.getOrCreateMaterialInstance();
-            if ( pInstance == nullptr )
-            {
-                bComplete = false;
-                return;
-            }
-            _surfaceBinding.applyValues( _surface, *pInstance );
-            _surfaceBinding.applyMasks( ownerKey, _surface, partIndex, *pInstance );
-        } );
+        { bComplete = _surface.tryUpload( ownerKey, partIndex, mesh ) && bComplete; } );
         if ( bComplete )
-            _surfaceAppliedRevision = _surface.getRevision();
+            _surface.markUploaded();
     }
 
     void CharacterAppearanceComponent::applySkinLayers()
@@ -1993,25 +2327,9 @@ namespace sw
     void CharacterAppearanceComponent::refreshSocketTransforms( const SkeletalMeshComponent& body )
     {
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || isSocketRefreshNeeded( body ) == false )
+        const bool         bNeeded  = pManager != nullptr && isSocketRefreshNeeded( body );
+        if ( bNeeded == false || _socketPose.resolve( body ) == false )
             return;
-        // 평가 안에서는 워커가 이미 떠 두었다. 평가 밖(캡처 없이 마무리)에서는 여기서 복사한다.
-        if ( _bBodyPoseCaptured == SW_TRUE )
-        {
-            std::swap( _bodyBones, _bodyBonesCapture );
-            _bBodyPoseCaptured = SW_FALSE;
-        }
-        else
-        {
-            // 조립이 번호를 지웠거나 평가 밖이면 여기서 뜬다. 번호가 같으면(따로 선 몸) 뜬 본으로 자리만 다시 잡는다.
-            const uint64 revision = body.getModelSpaceRevision();
-            if ( revision != _socketPoseRevision )
-            {
-                if ( CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
-                    return;
-                _socketPoseRevision = revision;
-            }
-        }
         optional<float4x4> unitToOwner; // 몸에 붙은 소켓 부품이 있을 때만, 한 번만 만든다
         for ( const SpawnedPart& spawned : _listSpawnedPart )
         {
@@ -2021,7 +2339,7 @@ namespace sw
             SocketAttachmentComponent* pBinding = pObject != nullptr ? pObject->getComponent<SocketAttachmentComponent>() : nullptr;
             float4x4                   inUnit;
             uint32                     unitIndex = AppearanceSocketRig::kNoUnit;
-            if ( pBinding == nullptr || _rig.tryComputeResolvedPlacement( spawned._placement, _bodyBones, inUnit, unitIndex ) == false )
+            if ( pBinding == nullptr || _rig.tryComputeResolvedPlacement( spawned._placement, _socketPose.getBones(), inUnit, unitIndex ) == false )
                 continue;
             if ( unitToOwner.has_value() == false )
                 unitToOwner = CharacterAppearanceComponentInternal::makeUnitToHolder( getOwner() );
@@ -2032,64 +2350,21 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 베이크한 메시(체형 · 피팅)
     // ------------------------------------------------------------------------------
-    /**
-     * @struct CharacterAppearanceMeshBuild
-     * @brief 워커에서 짓는 조립 하나입니다 — 게임 스레드가 입력을 채워 내고(`startMeshBuild`), 워커가 굽고 · 합치고 · LOD 를 만들며(`run`), 끝나면 게임 스레드가 건다(`applyMeshAssembly`).
-     * @details 워커는 컴포넌트 · 서브시스템을 보지 않는다 — 캐시 읽기 · 쓰기와 LOD 표 찾기는 게임 스레드가 한다. 메시 · 피팅 데이터는 쥔 참조로 살아 있다.
-     *          새 조립이 이것을 버려도 태스크가 자기 참조를 쥐어 끝까지 돌고 결과는 버려진다.
-     */
-    struct CharacterAppearanceMeshBuild
-    {
-        // 입력(게임 스레드가 채운다)
-        CatalogKey<CharacterAppearanceDef>   _presetID{};
-        ResolvedAppearance                   _resolved{};          ///< 체형 모프를 더한 해석
-        vector<AppearanceMeshPart>           _listPart{};          ///< 로드 순서(몸이 먼저). 포인터는 아래 쥔 메시 · 피팅 데이터를 가리킨다
-        vector<shared_ptr<Mesh>>             _listSource{};        ///< 로드마다 원본 메시
-        vector<IdentityToken>                _listSourceContent{}; ///< 키(`_bakeKey`)에 섞은 원본 내용 토큰 — 캐시 항목이 들어 키의 주소가 다른 원본에 다시 쓰이지 않는다
-        vector<shared_ptr<const FitPartDef>> _listFit{};           ///< 로드마다 피팅 데이터(없으면 nullptr)
-        vector<uint32>                       _listLoadPartIndex{}; ///< 로드마다 해석의 부품 번호
-        vector<uint32>                       _listMergeLoad{};     ///< 합칠 로드 번호(몸이 먼저). 비면 합치지 않는다
-        shared_ptr<const FitTables>          _tables{};
-        CharacterBoneArray                   _bindBones{};
-        const CharacterLODSettings*          _pLODSettings{ nullptr };
-        uint64                               _bakeKey{ 0 };
-        uint64                               _mergedKey{ 0 };
-        int32                                _bodyPart{ constant::InvalidIndex::kInt32 };
-        bool                                 _bPreview{ false };
-        bool                                 _bBakeCached{ false }; ///< 구운 메시를 캐시에서 받았다(굽지 않는다)
-        // 입력이자 결과
-        string                   _report{};    ///< 읽기 · 굽기 실패의 까닭
-        vector<shared_ptr<Mesh>> _listBaked{}; ///< 로드마다 베이크한 사본(원본을 그리면 nullptr)
-        shared_ptr<Mesh>         _merged{};    ///< 캐시에서 받았거나 합친 메시. 합치지 않거나 못 했으면 nullptr
-        // 결과(워커가 채운다)
-        FitResult             _fitResult{};          ///< 미리보기가 푼 피팅 결과
-        vector<MeshMergePart> _listMergePart{};      ///< `_listMergeLoad` 마다 병합 조각 — 몸 유닛 · 구간 컴포넌트가 이름을 읽는다
-        bool                  _bBakeBuilt{ false };  ///< 이번에 구웠다(캐시에 남긴다)
-        bool                  _bMergeBuilt{ false }; ///< 이번에 합쳤다(캐시에 남긴다)
-        atomic<bool>          _bDone{ false };
-
-        /** @brief 워커에서 굽고 합치고 LOD 를 만듭니다(끝나면 태스크가 `_bDone` 을 건다). */
-        void run();
-    };
-
     void CharacterAppearanceComponent::requestMeshAssembly( GameObjectManager& manager )
     {
-        _listMeshAssemblyLoad.clear();
-        _fitTablesLoad.reset();
-        _meshBuild.reset();
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
-        _bMeshAssemblyPending                    = SW_FALSE;
         const ResolvedAppearance& resolved       = _state.getResolved();
         const ResolvedPart*       pBodyPart      = _bodyPart >= 0 ? &resolved._listPart[static_cast<size_t>( _bodyPart )] : nullptr;
         const bool                bHasTables     = pBodyPart != nullptr && pBodyPart->_fitTables.empty() == false;
-        const bool                bBakes         = bHasTables || resolved._listMorph.empty() == false || _listShapeMorph.empty() == false || hasMergedParts() || _bMeshMerged == SW_TRUE;
-        const bool                bNothingToBake = bBakes == false && _bMeshAssembled == SW_FALSE; // 베이크하지도 않고 되돌릴 것도 없다(대부분의 캐릭터)
+        const bool                bBakes         = bHasTables || resolved._listMorph.empty() == false || _bodyShape.getMorphs().empty() == false || hasMergedParts() || _meshAssembly.isMergedApplied();
+        const bool                bNothingToBake = bBakes == false && _meshAssembly.isBakedApplied() == false; // 베이크하지도 않고 되돌릴 것도 없다(대부분의 캐릭터)
         if ( pBodyPart == nullptr || bNothingToBake )
+        {
+            _meshAssembly.cancel();
             return;
+        }
 
-        if ( bHasTables )
-            _fitTablesLoad = SharedAssetCache<FitTables>::request( pBodyPart->_fitTables.view() );
-        // 몸이 먼저, 그 뒤 몸을 따르는 스킨드 부품. 피팅은 몸 스켈레톤의 바인드 공간에서 풀므로 다른 스켈레톤의 부품은 피팅하지 않는다(데이터 오류로 알린다).
+        // 몸이 먼저, 그 뒤 몸을 따르는 스킨드 부품.
         vector<uint32> listPartIndex;
         for ( const SpawnedPart& spawned : _listSpawnedPart )
         {
@@ -2100,20 +2375,7 @@ namespace sw
         // 구운 메시 캐시 키(실린 순서로 섞는다)가 갈려 다시 구웠다. 처음 지을 때와 같은 순서라 키와 합친 메시의 부품 순서가 차림 하나에 하나다.
         VectorUtil::sort( listPartIndex );
         listPartIndex.insert( listPartIndex.begin(), static_cast<uint32>( _bodyPart ) );
-        for ( const uint32 partIndex : listPartIndex )
-        {
-            const ResolvedPart& part = resolved._listPart[partIndex];
-            MeshAssemblyLoad    load;
-            load._partIndex             = partIndex;
-            load._mesh                  = MeshCache::request( part._asset.view(), MeshCPUAccess::Keep ); // 조립이 정점을 굽고 합친다
-            const bool bForeignSkeleton = part._skeleton.empty() == false && part._skeleton != pBodyPart->_skeleton;
-            if ( part._fit.empty() == false && bForeignSkeleton )
-                SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartFitData", "Appearance '%#' part '%#' has fit data but its own skeleton '%#' - it is drawn unfitted", _presetID.c_str(), part._partName.c_str(), part._skeleton.c_str() );
-            else if ( part._fit.empty() == false )
-                load._fit = SharedAssetCache<FitPartDef>::request( part._fit.view() );
-            _listMeshAssemblyLoad.push_back( std::move( load ) );
-        }
-        _bMeshAssemblyPending = SW_TRUE;
+        _meshAssembly.request( resolved, _bodyPart, listPartIndex, _presetID );
         // 처음 합치는 몸은 합친 메시가 걸릴 때까지 그리지 않는다 — 원본 몸(LOD 없음)을 한 프레임이라도 그리면 대량 스폰이 스킨 변형 풀을 넘친다(`isMergedMeshAwaited`).
         // 소켓 작업은 조립(`registerSocketTask`)이 이 앞에서 몸 유닛에 걸었다 — 그 작업의 준비 질의가 기다림을 푼다.
         SkeletalMeshComponent* pBodyUnit = findSkinnedUnit( manager, static_cast<uint32>( _bodyPart ) );
@@ -2138,253 +2400,84 @@ namespace sw
         // 이 함수를 거는 것은 외형 컴포넌트 자신뿐이다(`requestMeshAssembly`).
         CharacterAppearanceComponent& self     = static_cast<CharacterAppearanceComponent&>( component );
         GameObjectManager*            pManager = self.findMutableManager();
-        if ( self._bMeshAssemblyPending == SW_FALSE || pManager == nullptr )
+        MeshAssembly&                 assembly = self._meshAssembly;
+        if ( assembly.isPending() == false || pManager == nullptr )
             return false;
-        if ( self.isMeshAssemblyLoading() )
+        if ( assembly.isLoading() )
             return true;
         // 다 읽었으면 워커에서 짓고, 지은 것을 기다린다 — 그동안도 대기 목록에 남아 "에셋 일 0" 이 이 조립을 센다.
-        if ( self._meshBuild == nullptr )
+        if ( assembly.isBuildStarted() == false )
         {
-            self.startMeshBuild();
+            vector<uint32> listMergePart; // 합칠 부품은 몸과 스폰한 합친 부품이다. 합친 부품이 없으면 몸도 합치지 않는다
+            for ( const SpawnedPart& spawned : self._listSpawnedPart )
+            {
+                if ( spawned._bMerged == SW_TRUE )
+                    listMergePart.push_back( spawned._partIndex );
+            }
+            if ( listMergePart.empty() == false )
+                listMergePart.push_back( static_cast<uint32>( self._bodyPart ) );
+            assembly.startBuild( self._state.getResolved(), self._bodyPart, self._bodyShape.getMorphs(), self._socketPose.getBindBones(), listMergePart, self._pPreviewDatabase != nullptr, self._presetID );
             return true;
         }
-        if ( self._meshBuild->_bDone.load( std::memory_order_acquire ) == false )
+        if ( assembly.tryQueueApply() == false )
             return true;
-        self._bMeshAssemblyPending = SW_FALSE;
-        self._bMeshApplyQueued     = SW_TRUE;
         // 유닛의 메시 · 구간 컴포넌트를 바꾸는 일은 대기 목록을 도는 중에 하지 않는다 — 같은 프레임의 틱 뒤 큐(`ApplyPrePhysics`)가 건다.
         pManager->deferPostTickOnComponent( self, []( CharacterAppearanceComponent& appearance )
         { appearance.applyMeshAssembly(); } );
         return false;
     }
 
-    bool CharacterAppearanceComponent::isMeshAssemblyLoading() const
-    {
-        if ( _fitTablesLoad.isLoading() )
-            return true;
-        return ContainerUtil::containsIf( _listMeshAssemblyLoad, []( const MeshAssemblyLoad& load )
-        { return load._mesh.isLoading() || load._fit.isLoading(); } );
-    }
-
-    bool CharacterAppearanceComponent::isMergeMember( uint32 partIndex ) const
-    {
-        if ( static_cast<int32>( partIndex ) == _bodyPart )
-            return true;
-        return ContainerUtil::containsIf( _listSpawnedPart, [partIndex]( const SpawnedPart& spawned )
-        { return spawned._bMerged == SW_TRUE && spawned._partIndex == partIndex; } );
-    }
-
-    bool CharacterAppearanceComponent::applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const vector<shared_ptr<Mesh>>& listSource,
-                                                        const vector<shared_ptr<Mesh>>& listBaked )
+    bool CharacterAppearanceComponent::applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const CharacterAppearanceMeshBuild& build )
     {
         bool bAnyBaked = false;
-        for ( size_t index = 0; index < _listMeshAssemblyLoad.size(); ++index )
+        for ( size_t index = 0; index < build._listLoadPartIndex.size(); ++index )
         {
-            const uint32 partIndex = _listMeshAssemblyLoad[index]._partIndex;
             // 합쳐진 부품(몸 포함)은 호출 앞에서 걸었다.
-            if ( bMerged && isMergeMember( partIndex ) )
+            if ( bMerged && VectorUtil::contains( build._listMergeLoad, static_cast<uint32>( index ) ) )
                 continue;
-            SkeletalMeshComponent* pUnit = findSkinnedUnit( manager, partIndex );
-            shared_ptr<Mesh>       mesh  = listBaked[index] != nullptr ? listBaked[index] : listSource[index];
-            bAnyBaked                    = bAnyBaked || listBaked[index] != nullptr;
+            const uint32            partIndex = build._listLoadPartIndex[index];
+            const shared_ptr<Mesh>& baked     = build._listBaked[index];
+            SkeletalMeshComponent*  pUnit     = findSkinnedUnit( manager, partIndex );
+            shared_ptr<Mesh>        mesh      = baked != nullptr ? baked : build._listSource[index];
+            bAnyBaked                         = bAnyBaked || baked != nullptr;
             // 합쳤던 몸이 합치지 않게 되면 구간 이름을 몸의 첫 `<Section>`(없으면 메시 전체)으로 되돌리고 원본(또는 베이크한 사본)으로 되돌린다.
             // 몸의 구간은 합친 메시에서도 원본 이름이라(`makeMergePart`) 메시를 바꾸기 전에 걸어도 된다.
-            const bool bUnmerge = pUnit != nullptr && pUnit == pBodyUnit && _bMeshMerged == SW_TRUE;
+            const bool bUnmerge = pUnit != nullptr && pUnit == pBodyUnit && _meshAssembly.isMergedApplied();
             if ( bUnmerge )
             {
                 const ResolvedPart& body = _state.getResolved()._listPart[partIndex];
                 pUnit->setSectionName( body._listSection.empty() ? hashed_string{} : body._listSection.front()._name );
-                _bMeshMerged = SW_FALSE;
+                _meshAssembly.setMergedApplied( false );
             }
             // 지난번에도 원본이었고 이번에도 원본이면 건드리지 않는다(사본 · 군중 묶음을 다시 만들지 않게).
-            const bool bUnchanged = listBaked[index] == nullptr && _bMeshAssembled == SW_FALSE && bUnmerge == false;
+            const bool bUnchanged = baked == nullptr && _meshAssembly.isBakedApplied() == false && bUnmerge == false;
             const bool bApplies   = pUnit != nullptr && mesh != nullptr;
             if ( bApplies && bUnchanged == false )
                 pUnit->setSkinSourceMesh( std::move( mesh ) );
             for ( SpawnedPart& spawned : _listSpawnedPart )
             {
                 if ( spawned._partIndex == partIndex && spawned._bSocketPart == SW_FALSE )
-                    spawned._bBaked = listBaked[index] != nullptr ? SW_TRUE : SW_FALSE;
+                    spawned._bBaked = baked != nullptr ? SW_TRUE : SW_FALSE;
             }
         }
         return bAnyBaked;
     }
 
-    void CharacterAppearanceComponent::startMeshBuild()
-    {
-        using Internal                                       = CharacterAppearanceComponentInternal;
-        const shared_ptr<CharacterAppearanceMeshBuild> build = make_shared<CharacterAppearanceMeshBuild>();
-        CharacterAppearanceMeshBuild&                  job   = *build;
-        job._presetID                                        = _presetID;
-        job._resolved                                        = _state.getResolved();
-        // 체형 축이 정한 몸 모프(주인이 빈 모프)를 해석의 모프에 더해 굽는다. 같은 이름이 해석에 있으면 해석의 것이 이긴다(데이터가 직접 정한 값).
-        for ( const RigNamedWeight& shapeMorph : _listShapeMorph )
-        {
-            bool bDeclared = false;
-            for ( const ResolvedAppearance::Morph& morph : job._resolved._listMorph )
-            {
-                bDeclared = bDeclared || ( morph._owner.empty() && morph._name == shapeMorph._name );
-            }
-            if ( bDeclared == false )
-                job._resolved._listMorph.push_back( ResolvedAppearance::Morph{ hashed_string{}, shapeMorph._name, shapeMorph._weight } );
-        }
-        // 읽기 실패는 데이터 오류다 — 어느 것인지 알리고 원본을 그린다(베이크한 것과 원본이 섞인 차림을 만들지 않는다).
-        if ( _fitTablesLoad.hasFailed() )
-            AppearanceMeshPart::appendReport( job._report, "fit tables: %#", _fitTablesLoad.getError().c_str() );
-        for ( MeshAssemblyLoad& load : _listMeshAssemblyLoad )
-        {
-            const ResolvedPart&                part = job._resolved._listPart[load._partIndex];
-            shared_ptr<Mesh>                   mesh = load._mesh.get();
-            const shared_ptr<const FitPartDef> fit  = load._fit.get();
-            if ( load._fit.hasFailed() || mesh == nullptr )
-                AppearanceMeshPart::appendReport( job._report, "part '%#' mesh or fit data could not be read", part._partName.c_str() );
-            load._sourceContentID = mesh != nullptr ? mesh->getContentID() : IdentityToken{};
-            job._listSourceContent.push_back( load._sourceContentID );
-            job._listPart.push_back( AppearanceMeshPart{ part._partName, part._owner, mesh.get(), fit.get() } );
-            job._listSource.push_back( std::move( mesh ) );
-            job._listFit.push_back( fit );
-            job._listLoadPartIndex.push_back( load._partIndex );
-        }
-        _fitTablesReload.markSeen();
-        _fitPartReload.markSeen();
-        // 같은 차림이면 이미 베이크한 것을 나눈다. 키는 메시에 들어가는 해석(메시 해시) · 체형 모프 · 부품 · 원본 내용 · 데이터 판이다.
-        // 메시 해시는 체형 모프를 더하기 전에 셌으므로 체형 축을 다시 읽어 모프만 바뀌어도 옛 메시를 받지 않게 따로 섞는다.
-        Hasher shapeHash{};
-        for ( const RigNamedWeight& shapeMorph : _listShapeMorph )
-        {
-            shapeHash.add( shapeMorph._name ).add( shapeMorph._weight );
-        }
-        job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._resolved._meshHash, shapeHash.finish(), _fitTablesReload.getSeenCount() + _fitPartReload.getSeenCount() );
-        for ( const MeshAssemblyLoad& load : _listMeshAssemblyLoad )
-        {
-            job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._bakeKey, load._partIndex, load._sourceContentID.getKey() ); // 키는 토큰 주소 — 캐시 항목이 토큰을 들어 겹치지 않는다
-        }
-        job._tables    = _fitTablesLoad.isValid() ? _fitTablesLoad.get() : nullptr;
-        job._bindBones = _bodyBindBones;
-        // 미리보기 입히기는 피팅 결과를 창에 보이므로 구운 메시 캐시를 건너뛰고 늘 푼다(같은 차림이 캐시된 메시를 나누면 푼 결과가 없다).
-        job._bPreview    = _pPreviewDatabase != nullptr;
-        job._bBakeCached = job._report.empty() && job._bPreview == false && AppearanceBakedMeshCache::tryGet( job._bakeKey, job._listBaked );
-        // 합칠 것: 몸이 먼저(로드 0), 그 뒤 합치는 부품(로드 순서). 같은 차림이면 합친 메시도 나눈다(구운 메시와 같은 키에 값을 섞은 키).
-        for ( size_t index = 0; index < _listMeshAssemblyLoad.size() && hasMergedParts(); ++index )
-        {
-            if ( isMergeMember( _listMeshAssemblyLoad[index]._partIndex ) )
-                job._listMergeLoad.push_back( static_cast<uint32>( index ) );
-        }
-        job._mergedKey = Hash::compute<HashAlgorithm::Local>( job._bakeKey, Internal::kMergedMeshKeySalt );
-        vector<shared_ptr<Mesh>> listCached;
-        const bool               bCached = job._listMergeLoad.empty() == false && AppearanceBakedMeshCache::tryGet( job._mergedKey, listCached );
-        if ( bCached && listCached.size() == 1 )
-            job._merged = listCached[0];
-        // 같은 차림을 짓는 중이면 그것을 나눈다(결과가 같다). 미리보기는 나누지 않는다 — 걸 때 피팅 결과를 옮겨 간다. 읽기 오류도 나누지 않는다(차림마다 알린다).
-        CharacterAppearanceInFlightTable* const  pInFlight = GameInstanceSubsystem::findSubsystem<CharacterAppearanceInFlightTable>();
-        const bool                               bShares   = pInFlight != nullptr && job._bPreview == false && job._report.empty();
-        const uint64                             buildKey  = job._listMergeLoad.empty() ? job._bakeKey : job._mergedKey;
-        shared_ptr<CharacterAppearanceMeshBuild> inFlight;
-        if ( bShares )
-        {
-            const auto found = pInFlight->_mapBuild.find( buildKey );
-            inFlight         = found != pInFlight->_mapBuild.end() ? found->second.lock() : nullptr;
-        }
-        if ( inFlight != nullptr )
-        {
-            _meshBuild = std::move( inFlight );
-            return;
-        }
-        job._bodyPart     = _bodyPart;
-        job._pLODSettings = &CharacterLODSettings::getLoaded( GameInstanceSubsystem::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 엔진 서브시스템을 읽으므로 게임 스레드에서 한 번
-        _meshBuild        = build;
-        if ( bShares )
-        {
-            unordered_map<uint64, weak_ptr<CharacterAppearanceMeshBuild>>& mapInFlight = pInFlight->_mapBuild;
-            for ( auto it = mapInFlight.begin(); it != mapInFlight.end(); )
-            {
-                it = it->second.expired() ? mapInFlight.erase( it ) : std::next( it );
-            }
-            mapInFlight[buildKey] = build;
-        }
-        // 언리얼 Mutable 처럼 메시 짓기는 워커에서 한다(마을 사람 하나에 수십 ms). 결정적 실행은 이 자리에서 짓는다(`AssetManager::launchLoadJob`).
-        GameInstanceSubsystem::getSubsystem<AssetManager>().launchLoadJob( "AppearanceMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
-        {
-            build->run();
-            build->_bDone.store( true, std::memory_order_release );
-        } ) );
-    }
-
-    void CharacterAppearanceMeshBuild::run()
-    {
-        SW_PROFILE_SCOPE( "Appearance.MeshBuild" );
-        if ( _report.empty() && _bBakeCached == false )
-        {
-            SW_PROFILE_SCOPE( "Appearance.MeshBuild.assemble" );
-            _bBakeBuilt = AppearanceMeshPart::assemble( _resolved, _listPart, _tables.get(), _bindBones, _listBaked, _report, _bPreview ? &_fitResult : nullptr );
-        }
-        if ( _listBaked.size() != _listPart.size() )
-        {
-            SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceMeshesDrawnUnbaked", "Appearance '%#' meshes are drawn unbaked: %#", _presetID.c_str(), _report.c_str() );
-            _listBaked.assign( _listPart.size(), nullptr );
-        }
-        // 합칠 부품의 메시는 베이크한 사본(없으면 원본)이다. 읽지 못한 메시가 있으면 합치지 않는다 — 읽기 오류는 이미 알렸다(몸 원본만 그려진다).
-        vector<CharacterLODSectionRule> listLODRule;
-        for ( const uint32 loadIndex : _listMergeLoad )
-        {
-            const shared_ptr<Mesh>& mesh      = _listBaked[loadIndex] != nullptr ? _listBaked[loadIndex] : _listSource[loadIndex];
-            const uint32            partIndex = _listLoadPartIndex[loadIndex];
-            const ResolvedPart&     part      = _resolved._listPart[partIndex];
-            if ( mesh == nullptr )
-            {
-                SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceCannotMergeParts", "Appearance '%#' cannot merge parts - part '%#' has no mesh", _presetID.c_str(), part._partName.c_str() );
-                _listMergePart.clear();
-                _merged.reset();
-                return;
-            }
-            _listMergePart.push_back( AppearanceMeshPart::makeMergePart( part, *mesh, static_cast<int32>( partIndex ) == _bodyPart ) );
-            AppearanceMeshPart::appendLODRules( part, _listMergePart.back(), listLODRule );
-        }
-        if ( _merged != nullptr || _listMergePart.empty() )
-            return;
-        // 같은 차림은 합친 메시(LOD 포함)를 캐시로 나눈다.
-        SW_PROFILE_SCOPE( "Appearance.MeshBuild.merge" );
-        expected<shared_ptr<Mesh>> merged = AppearanceMeshPart::mergeParts( _listMergePart, *_pLODSettings, listLODRule );
-        if ( merged.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartsDrawnUnmerged", "Appearance '%#' parts are drawn unmerged: %#", _presetID.c_str(), merged.error() );
-            _listMergePart.clear();
-            return;
-        }
-        _merged      = std::move( *merged );
-        _bMergeBuilt = true;
-    }
-
     void CharacterAppearanceComponent::applyMeshAssembly()
     {
-        // 틱이 이 걸기를 예약한 뒤 같은 틱 뒤에 다시 조립했으면(새 요청) 새 것이 아직 읽거나 짓는 중이다 — 다음 틱이 건다.
-        _bMeshApplyQueued              = SW_FALSE;
-        GameObjectManager* pManager    = findMutableManager();
-        const bool         bSuperseded = _bMeshAssemblyPending == SW_TRUE || _meshBuild == nullptr;
-        if ( pManager == nullptr || bSuperseded )
+        const shared_ptr<CharacterAppearanceMeshBuild> build    = _meshAssembly.takeBuild();
+        GameObjectManager*                             pManager = findMutableManager();
+        if ( pManager == nullptr || build == nullptr )
             return;
-        const shared_ptr<CharacterAppearanceMeshBuild> build = std::move( _meshBuild );
-        CharacterAppearanceMeshBuild&                  job   = *build;
-        // 캐시는 게임 스레드에서 채운다(워커는 서브시스템을 보지 않는다).
-        if ( job._bBakeBuilt && job._bPreview )
-        {
-            _lastFitResult = make_shared<FitResult>( std::move( job._fitResult ) );
-            ++_fitResultRevision;
-        }
-        else if ( job._bBakeBuilt )
-        {
-            AppearanceBakedMeshCache::store( job._bakeKey, job._listBaked, job._listSource, job._listSourceContent );
-        }
-        if ( job._bMergeBuilt )
-            AppearanceBakedMeshCache::store( job._mergedKey, { job._merged }, job._listSource, job._listSourceContent );
+        const CharacterAppearanceMeshBuild& job = *build;
         // 합친 메시가 있으면 몸 유닛에 건다. 합치지 못했으면(오류는 워커가 남겼다) 몸 원본만 그려지고 아래 부품별 길로 간다.
         SkeletalMeshComponent* pBodyUnit = _bodyPart >= 0 ? findSkinnedUnit( *pManager, static_cast<uint32>( _bodyPart ) ) : nullptr;
         const bool             bMerged   = job._merged != nullptr && job._listMergePart.empty() == false && pBodyUnit != nullptr && applyMergedMeshes( *pManager, *pBodyUnit, job );
-        const bool             bAnyBaked = applyUnitMeshes( *pManager, pBodyUnit, bMerged, job._listSource, job._listBaked ) || bMerged;
-        _bMeshAssembled                  = bAnyBaked ? SW_TRUE : SW_FALSE;
+        const bool             bAnyBaked = applyUnitMeshes( *pManager, pBodyUnit, bMerged, job ) || bMerged;
+        _meshAssembly.setBakedApplied( bAnyBaked );
         applyVisibility( *pManager );
         // 영역 수는 피팅 표의 영역 수다(표가 없으면 영역이 없다). 합친 구간 컴포넌트가 이제 생겼으니 표면도 다시 올린다.
-        rebuildSurfaceState( job._tables != nullptr ? static_cast<uint32>( job._tables->getRegions().size() ) : 0 );
+        rebuildSurface( job._tables != nullptr ? static_cast<uint32>( job._tables->getRegions().size() ) : 0 );
         applySurface( *pManager, true );
     }
 
@@ -2398,7 +2491,7 @@ namespace sw
         body.setSectionName( hashed_string{} );
         body.setSkinSourceMesh( build._merged );
         body.setSectionName( bodyMerge._listSection.empty() ? bodyMerge._name : bodyMerge._listSection.front()._name );
-        _bMeshMerged = SW_TRUE;
+        _meshAssembly.setMergedApplied( true );
 
         // 합친 부품의 조각마다 몸 오브젝트에 구간 컴포넌트를 둔다(있으면 그대로 두고 이름 · 머티리얼만 맞춘다).
         for ( SpawnedPart& spawned : _listSpawnedPart )
@@ -2416,24 +2509,6 @@ namespace sw
         // 구간 컴포넌트가 이제 생겼으니 염색을 부품마다 다시 입힌다.
         applyMaterialValues( manager, body );
         return true;
-    }
-
-    bool CharacterAppearanceComponent::isMeshAssemblyStale() const
-    {
-        // 체형 축 데이터를 고치면 본 비율 · 모프를 다시 풀어야 한다(굽지 않는 몸도 해당).
-        if ( _bodyShapeSet != nullptr && _shapeReload.isStale() )
-            return true;
-        if ( _listMeshAssemblyLoad.empty() )
-            return false;
-        if ( _fitTablesReload.isStale() || _fitPartReload.isStale() )
-            return true;
-        for ( const MeshAssemblyLoad& load : _listMeshAssemblyLoad )
-        {
-            const shared_ptr<Mesh> mesh = load._mesh.get();
-            if ( mesh != nullptr && mesh->getContentID() != load._sourceContentID )
-                return true;
-        }
-        return false;
     }
 
     SkeletalMeshComponent* CharacterAppearanceComponent::findSkinnedUnit( GameObjectManager& manager, uint32 partIndex ) const
@@ -2492,7 +2567,7 @@ namespace sw
 
     uint32 CharacterAppearanceComponent::getMergedSectionCount() const
     {
-        if ( _bMeshMerged == SW_FALSE || _bodyPart < 0 )
+        if ( _meshAssembly.isMergedApplied() == false || _bodyPart < 0 )
             return 0;
         const size_t bodySectionCount = _state.getResolved()._listPart[static_cast<size_t>( _bodyPart )]._listSection.size();
         size_t       count            = bodySectionCount > 0 ? bodySectionCount : 1u; // 몸의 조각
@@ -2512,10 +2587,10 @@ namespace sw
     optional<float32> CharacterAppearanceComponent::findSurfaceChannelMax( string_view channel ) const
     {
         const hashed_string channelName( channel );
-        for ( const SurfaceChannelDef& def : _surface.getChannels() )
+        for ( const SurfaceChannelDef& def : _surface.getState().getChannels() )
         {
             if ( def._name == channelName )
-                return _surface.computeMaxValue( channelName );
+                return _surface.getState().computeMaxValue( channelName );
         }
         return nullopt; // 표면 상태가 꺼졌거나(채널 없음) 모르는 채널이다
     }
@@ -2540,12 +2615,13 @@ namespace sw
 
     bool CharacterAppearanceComponent::setSurfaceChannel( const hashed_string& channel, float32 value )
     {
-        if ( hasSurfaceState() == false )
+        if ( _surface.isActive() == false )
             return false;
-        bool bSet = true;
-        for ( uint32 region = 0; region < _surface.getRegionCount(); ++region )
+        CharacterSurfaceState& state = _surface.getState();
+        bool                   bSet  = true;
+        for ( uint32 region = 0; region < state.getRegionCount(); ++region )
         {
-            bSet = _surface.setRegionValue( region, channel, value ) && bSet;
+            bSet = state.setRegionValue( region, channel, value ) && bSet;
         }
         return bSet;
     }

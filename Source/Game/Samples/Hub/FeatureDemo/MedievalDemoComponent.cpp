@@ -473,13 +473,13 @@ namespace sw
     {
         CharacterAppearanceComponent* const pLook = getOwner().getComponent<CharacterAppearanceComponent>();
         if ( pLook != nullptr )
-            (void)pLook->getSurfaceState().addAllRegionsValue( channel, amount ); // 조립 전에는 채널이 없어 아무 일도 없다
+            (void)pLook->surface().getState().addAllRegionsValue( channel, amount ); // 조립 전에는 채널이 없어 아무 일도 없다
     }
 
     float32 MedievalDemoComponent::findSurface( const hashed_string& channel ) const
     {
         const CharacterAppearanceComponent* const pLook = getOwner().getComponent<CharacterAppearanceComponent>();
-        return pLook != nullptr ? pLook->getSurfaceState().computeMaxValue( channel ) : 0.0f;
+        return pLook != nullptr ? pLook->surface().getState().computeMaxValue( channel ) : 0.0f;
     }
 
     void MedievalDemoComponent::startHandCraft( const Inventory& bag, const hashed_string& toolID )

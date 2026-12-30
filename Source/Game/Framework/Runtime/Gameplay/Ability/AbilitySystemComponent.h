@@ -70,7 +70,7 @@ namespace sw
     class AbilityClassRegistry;
     class Ability;
 
-    /** @brief 어트리뷰트의 current 값이 한 번 바뀐 내용입니다(`AbilitySystemComponent::registerAttributeChanged` 가 전달). */
+    /** @brief 어트리뷰트의 current 값이 한 번 바뀐 내용입니다(`AbilitySystemComponent::EventPublisher::registerAttributeChanged` 가 전달). */
     struct AttributeChangeData
     {
         AbilitySystemComponent* _pAbilitySystem{ nullptr }; ///< 바뀐 컴포넌트
@@ -112,24 +112,295 @@ namespace sw
     {
         friend class Ability;
 
-    public:
-        /** @brief 이펙트 기록 한 줄입니다. 컴포넌트가 고정 용량 고리로 든다(`AbilitySystemComponent::collectEffectLog`). */
-        struct EffectLogEntry
+        /**
+         * @class PendingList
+         * @brief `unique_ptr<T>` 목록입니다. @p T 는 지우기 표시 칸 `_bPendingRemove`(SW_TRUE 면 지운다)를 가진다.
+         * @details 스펙 · 활성 이펙트 컨테이너(언리얼 GAS `FGameplayAbilitySpecContainer` · `FActiveGameplayEffectsContainer` 자리)가 함께 쓴다 — 주소가 바뀌지 않는다. 순회 중(잠금 안)에는
+         *          표시만 하고, 잠금이 풀리면 표시된 원소를 목록 밖으로 옮겨 낸다(`takePendingRemovals`) — 소멸자가 컴포넌트를 다시 불러도 목록은 이미 정리돼 있다.
+         */
+        template <typename T>
+        class PendingList
         {
-            hashed_string        _effectID{};   ///< 이펙트 정의 id
-            hashed_string        _sourceName{}; ///< 건 길(`AbilityEffectContext::_sourceName`, 비면 어빌리티 · 코드)
-            float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
-            AbilityEffectLogType _type{ AbilityEffectLogType::Applied };
+        public:
+            const vector<unique_ptr<T>>& getList() const { return _list; }
+            /** @brief 지우는 중이 아닌 원소 수입니다. */
+            uint32 getCount() const
+            {
+                return static_cast<uint32>( ContainerUtil::countIf( _list, []( const unique_ptr<T>& pElement )
+                { return pElement->_bPendingRemove == SW_FALSE; } ) );
+            }
+            /** @brief 지우는 중이 아닌 원소 가운데 @p predicate 가 true 인 첫 것입니다. 없으면 nullptr 입니다. */
+            template <typename TPredicate>
+            T* find( TPredicate predicate ) const
+            {
+                for ( const unique_ptr<T>& pElement : _list )
+                {
+                    if ( pElement->_bPendingRemove == SW_FALSE && predicate( *pElement ) )
+                        return pElement.get();
+                }
+                return nullptr;
+            }
+            /** @brief 지우는 중이 아닌 원소마다 @p function 을 부릅니다. 부른 쪽이 잠근 채면 @p function 이 목록을 늘리거나 지우기 표시를 해도 되고, 새로 든 원소는 이번에 돌지 않습니다. */
+            template <typename TFunction>
+            void forEach( TFunction function ) const
+            {
+                const size_t count = _list.size();
+                for ( size_t index = 0; index < count && index < _list.size(); ++index )
+                {
+                    T& element = *_list[index];
+                    if ( element._bPendingRemove == SW_FALSE )
+                        function( element );
+                }
+            }
+
+            /** @brief 끝에 더합니다. 주소는 지워질 때까지 그대로다. */
+            T& add( unique_ptr<T> pElement )
+            {
+                _list.push_back( std::move( pElement ) );
+                return *_list.back();
+            }
+            void clear() { _list.clear(); }
+
+            /** @brief 지우기 표시된 원소를 목록에서 빼 @p outListRemoved 끝에 옮깁니다(뒤에서부터). 부른 쪽이 잠근 채 버린다. */
+            void takePendingRemovals( vector<unique_ptr<T>>& outListRemoved )
+            {
+                vector<unique_ptr<T>> listPending = VectorUtil::extractIf( _list, []( const unique_ptr<T>& pElement )
+                { return pElement->_bPendingRemove == SW_TRUE; } );
+                for ( size_t index = listPending.size(); index > 0; --index )
+                {
+                    outListRemoved.push_back( std::move( listPending[index - 1] ) );
+                }
+            }
+
+        private:
+            vector<unique_ptr<T>> _list;
         };
 
-        REFLECT_BODY();
-        SW_REGISTERED_COMPONENT( AbilitySystemComponent );
+        /** @brief 부여된 어빌리티 하나입니다(언리얼의 `FGameplayAbilitySpec` 에 해당). 주소가 바뀌지 않도록 `unique_ptr` 로 보관한다. */
+        struct AbilitySpec
+        {
+            AbilitySpecHandle   _handle{};
+            unique_ptr<Ability> _pAbility{};
+            int32               _level{ 1 };
+            int32               _inputID{ AbilitySpecHandle::kNoInputID };
+            uint8               _bPendingRemove{ SW_FALSE };
+            uint8               _bLearned{ SW_FALSE }; ///< `learnAbility` 로 줬다 — 상태 스냅샷이 싣는다
+        };
 
+    public:
         using AttributeChangedDelegate = Delegate<void( const AttributeChangeData& )>;
         using EffectDelegate           = Delegate<void( const ActiveEffect& )>;
         using AbilityEndedDelegate     = Delegate<void( const Ability&, bool )>;
         using AbilityEventDelegate     = Delegate<void( const AbilityEventData& )>;
         using AbilityCueDelegate       = Delegate<void( const AbilityCueEvent& )>;
+
+        /**
+         * @class ActiveEffectContainer
+         * @brief 걸린 이펙트 목록과 그 조회 · 집계입니다(언리얼 `FActiveGameplayEffectsContainer` 자리). 조회는 모두 지우는 중인 이펙트를 뺀다.
+         * @details 걸고 떼는 일은 태그 · 어빌리티 · 큐가 함께 바뀌므로 컴포넌트(`applyEffectSpecToSelf` · `removeActiveEffect`)가 한다. 바깥은 `effects()` 로 읽기만 한다.
+         */
+        class SW_GAME_API ActiveEffectContainer
+        {
+        public:
+            ActiveEffectContainer();
+            ~ActiveEffectContainer();
+            ActiveEffectContainer( const ActiveEffectContainer& )            = delete;
+            ActiveEffectContainer& operator=( const ActiveEffectContainer& ) = delete;
+
+            /** @brief 적용된 이펙트 목록입니다(적용 순서). 지우는 중인 항목(`_bPendingRemove`)도 들어 있으므로 읽는 쪽이 거릅니다. 디버그 창이 씁니다. */
+            const vector<unique_ptr<ActiveEffect>>& getList() const { return _list.getList(); }
+            uint32                                  getCount() const { return _list.getCount(); }
+            /** @brief 적용된 이펙트를 찾습니다. 즉시 이펙트나 이미 해제된 이펙트는 nullptr 입니다. */
+            const ActiveEffect* find( ActiveEffectHandle handle ) const;
+            ActiveEffect*       findMutable( ActiveEffectHandle handle );
+            /** @brief 정의 id 가 @p effectID 인 첫 이펙트의 핸들입니다. 없으면 무효입니다 — 스택 이펙트(가라앉음)는 대상에 하나라 이것으로 짚는다. */
+            ActiveEffectHandle findByID( const hashed_string& effectID ) const;
+            /**
+             * @brief @p sourceName 이 건 @p effectID 이펙트 가운데 가장 늦게 걸린 것의 핸들입니다. 없으면 무효입니다.
+             * @details 다시 세우는 발동(`Ability::isRestoringActivation`)은 이펙트를 다시 걸지 않고, 상태가 이미 실어 온 자기 이펙트의 핸들을 이것으로 받는다.
+             */
+            ActiveEffectHandle findFromSource( const hashed_string& effectID, const hashed_string& sourceName ) const;
+            /** @brief 같은 정의로 걸려 있는 스택 이펙트를 찾습니다. */
+            ActiveEffect* findStackable( const AbilityEffectDef& def );
+            /** @brief 적용된 이펙트의 스택 수입니다. 없으면 0 입니다. */
+            int32 getStackCount( ActiveEffectHandle handle ) const;
+            /** @brief 적용된 이펙트의 남은 시간입니다. 무한 이펙트이거나 이펙트가 없으면 0 입니다. */
+            float32 getRemainingTime( ActiveEffectHandle handle ) const;
+            /** @brief 부여 태그가 @p tags 와 일치하는 지속 이펙트 중 가장 늦게 끝나는 것의 남은 시간입니다. 쿨다운 표시에 씁니다. 해당하는 이펙트가 없으면 0 입니다. */
+            float32 findLongestRemainingTimeWithGrantedTags( const TagContainer& tags ) const;
+            /** @brief 걸린 이펙트가 준 어빌리티면 true 입니다. 그 이펙트와 함께 사라지므로 배운 것 · 저장에서 뺀다. */
+            bool isAbilityGranted( AbilitySpecHandle handle ) const;
+            /** @brief 시간으로 움직이는(기간 · 주기) 이펙트가 있으면 true 입니다. */
+            bool hasTimedEffect() const;
+            /** @brief @p baseValue 에 @p attribute 를 바꾸는 걸린 이펙트를 모두 집계한 값입니다(훅 전). */
+            float32 computeAggregatedValue( const hashed_string& attribute, float32 baseValue ) const;
+
+            /** @brief 지우는 중이 아닌 이펙트마다 부릅니다(`PendingList::forEach`). */
+            template <typename TFunction>
+            void forEach( TFunction function )
+            {
+                _list.forEach( function );
+            }
+            ActiveEffect& add( unique_ptr<ActiveEffect> pEffect ) { return _list.add( std::move( pEffect ) ); }
+            void          takePendingRemovals( vector<unique_ptr<ActiveEffect>>& outListRemoved ) { _list.takePendingRemovals( outListRemoved ); }
+            void          clear() { _list.clear(); }
+
+        private:
+            PendingList<ActiveEffect> _list;
+        };
+
+        /**
+         * @class AbilitySpecContainer
+         * @brief 부여된 어빌리티 목록과 그 조회입니다(언리얼 `FGameplayAbilitySpecContainer` 자리). 조회는 모두 지우는 중인 것을 뺀다.
+         * @details 주고 거두고 발동하는 일은 컴포넌트(`giveAbility` · `clearAbility` · `tryActivateAbility`)가 한다. 바깥은 `abilities()` 로 읽기만 한다.
+         */
+        class SW_GAME_API AbilitySpecContainer
+        {
+        public:
+            AbilitySpecContainer();
+            ~AbilitySpecContainer();
+            AbilitySpecContainer( const AbilitySpecContainer& )            = delete;
+            AbilitySpecContainer& operator=( const AbilitySpecContainer& ) = delete;
+
+            /** @brief 부여된 스펙 목록입니다(부여 순서). 지우는 중인 것도 들어 있습니다(저장이 씁니다). */
+            const vector<unique_ptr<AbilitySpec>>& getList() const { return _list.getList(); }
+            uint32                                 getCount() const { return _list.getCount(); }
+            /** @brief 부여된 어빌리티를 찾습니다. 없거나 제거하는 중이면 nullptr 입니다. */
+            Ability* findAbility( AbilitySpecHandle handle ) const;
+            /** @brief 카탈로그 id(`AbilityDef::_id`)로 부여된 어빌리티의 핸들을 찾습니다. 없으면 무효 핸들입니다. */
+            AbilitySpecHandle findHandle( const hashed_string& abilityID ) const;
+            /** @brief 입력 번호 @p inputID 로 부여된 첫 어빌리티의 핸들입니다. 없거나 번호가 없음이면 무효 핸들입니다(조준 미리보기가 씁니다). */
+            AbilitySpecHandle findHandleByInput( int32 inputID ) const;
+            /** @brief 부여된 어빌리티의 핸들을 부여한 순서대로 채웁니다(먼저 비운다). */
+            void collectHandles( vector<AbilitySpecHandle>& outListHandle ) const;
+            /** @brief 실행 중인 어빌리티가 있으면 true 입니다. */
+            bool hasActiveAbility() const;
+
+            const AbilitySpec* find( AbilitySpecHandle handle ) const;
+            AbilitySpec*       findMutable( AbilitySpecHandle handle );
+            /** @brief 걸린 이펙트(@p effects)가 주지 않은 @p abilityID 의 첫 스펙입니다. 없으면 nullptr 입니다. */
+            const AbilitySpec* findOwned( const hashed_string& abilityID, const ActiveEffectContainer& effects ) const;
+            /** @brief 지우는 중이 아닌 스펙마다 부릅니다(`PendingList::forEach`). */
+            template <typename TFunction>
+            void forEach( TFunction function )
+            {
+                _list.forEach( function );
+            }
+            void add( unique_ptr<AbilitySpec> pSpec );
+            void takePendingRemovals( vector<unique_ptr<AbilitySpec>>& outListRemoved );
+
+        private:
+            PendingList<AbilitySpec> _list;
+        };
+
+        /**
+         * @class AttributeSetContainer
+         * @brief 붙은 어트리뷰트 세트와 이름으로 찾는 길입니다. 이름이 겹치면 먼저 붙은 세트가 이긴다.
+         * @details 값을 바꾸는 일은 이펙트 집계 · 무적 · 알림을 지나야 하므로 컴포넌트(`setAttributeBaseValue`)가 한다. current 값은 감시 값이기도 해서 컴포넌트의 `getAttributeValue` 가 답한다.
+         */
+        class SW_GAME_API AttributeSetContainer
+        {
+        public:
+            AttributeSetContainer();
+            AttributeSetContainer( const AttributeSetContainer& )            = delete;
+            AttributeSetContainer& operator=( const AttributeSetContainer& ) = delete;
+
+            /** @brief 붙은 어트리뷰트 세트 목록입니다(붙인 순서). */
+            const vector<unique_ptr<AttributeSet>>& getSets() const { return _listSet; }
+            /** @brief 어트리뷰트가 있으면 true 입니다. */
+            bool has( const hashed_string& name ) const { return findSetFor( name ) != nullptr; }
+            /** @brief base 값입니다. 없는 어트리뷰트면 비어 있습니다. */
+            [[nodiscard]] optional<float32> findBaseValue( const hashed_string& name ) const;
+            /** @brief 어트리뷰트 @p name 을 가진 세트입니다. 없으면 nullptr 입니다. */
+            AttributeSet*        findSetFor( const hashed_string& name ) const;
+            const AttributeData* findData( const hashed_string& name ) const;
+            /** @brief 쓰기용 값입니다. 찾으면 @p ppOutSet(nullptr 가능)에 그 세트를 적습니다. */
+            AttributeData* findDataMutable( const hashed_string& name, AttributeSet** ppOutSet );
+
+            void add( unique_ptr<AttributeSet> pAttributeSet ) { _listSet.push_back( std::move( pAttributeSet ) ); }
+            template <typename TPredicate>
+            void removeIf( TPredicate shouldRemove )
+            {
+                VectorUtil::removeIf( _listSet, [&shouldRemove]( const unique_ptr<AttributeSet>& pSet )
+                { return shouldRemove( *pSet ); } );
+            }
+            void clear() { _listSet.clear(); }
+
+        private:
+            vector<unique_ptr<AttributeSet>> _listSet;
+        };
+
+        /**
+         * @class EventPublisher
+         * @brief 이 컴포넌트가 바깥에 알리는 일(어트리뷰트 변화 · 이펙트 해제 · 어빌리티 끝 · 게임플레이 이벤트 · 큐)의 구독과 방송입니다. 방송은 컴포넌트만 한다.
+         * @details 등록은 모두 구독(`Subscription`)을 돌려주고, 그것이 사라지면 뗀다(컴포넌트가 먼저 사라지면 무효가 된다). 이름 · 태그마다 두는 멀티캐스트는 힙에 있어 맵이 다시 해시해도 구독이 가리키는 주소가 그대로다.
+         */
+        class SW_GAME_API EventPublisher
+        {
+        public:
+            EventPublisher();
+            EventPublisher( const EventPublisher& )            = delete;
+            EventPublisher& operator=( const EventPublisher& ) = delete;
+
+            /** @brief current 가 바뀔 때 부를 델리게이트를 겁니다(언리얼 `GetGameplayAttributeValueChangeDelegate`). @p name 이 비면 모든 어트리뷰트입니다. */
+            [[nodiscard]] Subscription registerAttributeChanged( const hashed_string& name, const AttributeChangedDelegate& delegate );
+            /** @brief 이펙트가 해제된 뒤 호출할 델리게이트를 등록합니다. */
+            [[nodiscard]] Subscription registerEffectRemoved( const EffectDelegate& delegate ) { return _effectRemovedMulticast.add( delegate ); }
+            /** @brief 어빌리티가 끝난 뒤 호출할 델리게이트를 등록합니다. 두 번째 인자는 취소로 끝났는지 여부입니다. */
+            [[nodiscard]] Subscription registerAbilityEnded( const AbilityEndedDelegate& delegate ) { return _abilityEndedMulticast.add( delegate ); }
+            /** @brief @p eventTag 나 그 하위 태그의 이벤트가 오면 호출할 델리게이트를 등록합니다. 태그가 무효면 빈 구독입니다. */
+            [[nodiscard]] Subscription registerGameplayEvent( TagID eventTag, const AbilityEventDelegate& delegate );
+            /** @brief 이 오브젝트의 이펙트가 큐를 낼 때마다 호출할 델리게이트를 등록합니다. 연출 창구보다 먼저 호출됩니다. */
+            [[nodiscard]] Subscription registerAbilityCue( const AbilityCueDelegate& delegate ) { return _cueMulticast.add( delegate ); }
+
+            /** @brief 그 어트리뷰트의 구독자, 모든 어트리뷰트의 구독자 순서로 알립니다. */
+            void broadcastAttributeChanged( const AttributeChangeData& changeData );
+            void broadcastEffectRemoved( const ActiveEffect& activeEffect ) { _effectRemovedMulticast.broadcast( activeEffect ); }
+            void broadcastAbilityEnded( const Ability& ability, bool bWasCancelled ) { _abilityEndedMulticast.broadcast( ability, bWasCancelled ); }
+            /** @brief 이벤트 태그와 그 조상 태그의 구독자에게 차례로 알립니다("Event.Hit.Fire", "Event.Hit", "Event" 순). */
+            void broadcastGameplayEvent( const AbilityEventData& eventData );
+            void broadcastCue( const AbilityCueEvent& cueEvent ) { _cueMulticast.broadcast( cueEvent ); }
+            /** @brief 게임플레이 이벤트를 뺀 구독을 모두 풉니다(소멸자). 게임플레이 이벤트는 어빌리티의 작업이 듣고, 어빌리티가 지워지며 스스로 푼다. */
+            void removeOutsideSubscribers();
+
+        private:
+            unordered_map<hashed_string, unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>> _mapAttributeChangedMulticast;
+            unordered_map<TagID, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>>            _mapGameplayEventMulticast;
+            MulticastDelegate<void( const AttributeChangeData& )>                                           _anyAttributeChangedMulticast;
+            MulticastDelegate<void( const ActiveEffect& )>                                                  _effectRemovedMulticast;
+            MulticastDelegate<void( const Ability&, bool )>                                                 _abilityEndedMulticast;
+            MulticastDelegate<void( const AbilityCueEvent& )>                                               _cueMulticast;
+        };
+
+        /**
+         * @class EffectLog
+         * @brief 최근 이펙트 적용 · 거부(까닭) · 제거(원인)의 고정 용량 고리입니다. Ability 디버거가 읽는다(진단 — 저장하지 않는다).
+         * @details 그 일이 일어날 때만 한 줄이라 프레임 비용이 없다. 건 길(`AbilityEffectContext::_sourceName`)도 같이 적는다 — 영역 · 상호작용 · 장치 가운데 어디서 왔나.
+         */
+        class SW_GAME_API EffectLog
+        {
+        public:
+            struct Entry
+            {
+                hashed_string        _effectID{};   ///< 이펙트 정의 id
+                hashed_string        _sourceName{}; ///< 건 길(`AbilityEffectContext::_sourceName`, 비면 어빌리티 · 코드)
+                float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
+                AbilityEffectLogType _type{ AbilityEffectLogType::Applied };
+            };
+
+            static constexpr uint32 kCapacity = 16;
+
+            void record( const AbilityEffectSpec& spec, AbilityEffectLogType type, float32 time );
+            /** @brief 오래된 것부터 @p outListEntry 에 채웁니다(먼저 비운다). */
+            void collect( vector<Entry>& outListEntry ) const;
+            void clear() { _listEntry.clear(); }
+
+        private:
+            RingBuffer<Entry, kCapacity> _listEntry;
+        };
+
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( AbilitySystemComponent );
 
         /** @brief `removeActiveEffect` 에 주면 스택 수와 상관없이 이펙트를 통째로 지웁니다(0 이하는 모두 같은 뜻). */
         static constexpr int32 kAllStacks = -1;
@@ -165,6 +436,15 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         // --------------------------------------------------------------------------
+        // 0) 묶음 — 조회와 구독은 묶음에 바로 묻는다. 여러 묶음을 함께 바꾸는 일(걸기 · 떼기 · 주기 · 발동)은 아래 함수가 한다
+        // --------------------------------------------------------------------------
+        const AttributeSetContainer& attributes() const { return _attributes; }
+        const ActiveEffectContainer& effects() const { return _effects; }
+        const AbilitySpecContainer&  abilities() const { return _abilities; }
+        const EffectLog&             effectLog() const { return _effectLog; }
+        EventPublisher&              events() { return _events; }
+
+        // --------------------------------------------------------------------------
         // 1) 시간, 카탈로그, 세트
         // --------------------------------------------------------------------------
         /**
@@ -196,15 +476,9 @@ namespace sw
         // --------------------------------------------------------------------------
         // 2) 어트리뷰트
         // --------------------------------------------------------------------------
-        /** @brief 붙은 어트리뷰트 세트 목록입니다(붙인 순서). */
-        const vector<unique_ptr<AttributeSet>>& getAttributeSets() const { return _listAttributeSet; }
-        /** @brief 어트리뷰트가 있으면 true 입니다. */
-        bool hasAttribute( const hashed_string& name ) const;
         /** @brief current 값입니다. 이 컴포넌트에 없는 어트리뷰트면 비어 있습니다 — 부르는 쪽이 없음을 정한다(0 을 지어내지 않는다). */
         [[nodiscard]] FUNCTION( Watch = "Ability.Attribute", Tooltip = "Current value of the attribute named key on the target's ability system" )
         optional<float32> getAttributeValue( const hashed_string& name ) const;
-        /** @brief base 값입니다. 없는 어트리뷰트면 비어 있습니다. */
-        [[nodiscard]] optional<float32> getAttributeBaseValue( const hashed_string& name ) const;
         /**
          * @brief base 값을 정합니다. 세트의 훅으로 클램프하고, current 를 다시 집계한 뒤 알립니다. 어트리뷰트가 없으면 false, @p value 가 유한하지 않으면 오류를 남기고 false 입니다.
          * @details 즉시 이펙트가 아니라 코드에서 직접 바꿀 때 씁니다. 레벨 업, 세이브 불러오기, 디버그가 해당합니다.
@@ -212,12 +486,6 @@ namespace sw
          */
         FUNCTION( DevCommand = "cheat.attribute.object", Tooltip = "Set an attribute's base value on the named object's ability system only" )
         bool setAttributeBaseValue( const hashed_string& name, float32 value );
-        /**
-         * @brief current 가 바뀔 때 부를 델리게이트를 겁니다(언리얼 `GetGameplayAttributeValueChangeDelegate`).
-         * @param name 빈 이름이면 모든 어트리뷰트
-         * @return 등록을 소유하는 구독. 사라지면 뗀다(이 컴포넌트가 먼저 사라지면 무효가 된다)
-         */
-        [[nodiscard]] Subscription registerAttributeChanged( const hashed_string& name, const AttributeChangedDelegate& delegate );
 
         // --------------------------------------------------------------------------
         // 3) 태그. 개수로 센다(이펙트 둘이 같은 태그를 주면 둘 다 해제되어야 사라진다)
@@ -278,44 +546,20 @@ namespace sw
         [[nodiscard]] bool removeActiveEffect( ActiveEffectHandle handle, int32 stacksToRemove = kAllStacks );
         /** @brief 에셋 태그나 부여 태그가 @p tags 와 일치하는 이펙트를 모두 지우고, 지운 수를 반환합니다. 정화와 디스펠에 씁니다. */
         int32 removeActiveEffectsWithTags( const TagContainer& tags );
-        /** @brief 정의 id 가 @p effectID 인 활성 이펙트(지우는 중이 아닌 첫 것)의 핸들입니다. 없으면 무효입니다 — 스택 이펙트(가라앉음)는 대상에 하나라 이것으로 짚는다. */
-        ActiveEffectHandle findActiveEffectByID( const hashed_string& effectID ) const;
-        /**
-         * @brief @p sourceName 이 건 @p effectID 이펙트 가운데 가장 늦게 걸린 것의 핸들입니다. 없으면 무효입니다.
-         * @details 다시 세우는 발동(`Ability::isRestoringActivation`)은 이펙트를 다시 걸지 않고, 상태가 이미 실어 온 자기 이펙트의 핸들을 이것으로 받는다.
-         */
-        ActiveEffectHandle findActiveEffectFromSource( const hashed_string& effectID, const hashed_string& sourceName ) const;
-        /** @brief 걸려 있는 이펙트 수입니다. */
-        uint32 getActiveEffectCount() const;
-        /** @brief 적용된 이펙트 목록입니다(적용 순서). 지우는 중인 항목(`_bPendingRemove`)도 들어 있으므로 읽는 쪽이 거릅니다. 디버그 창이 씁니다. */
-        const vector<unique_ptr<ActiveEffect>>& getActiveEffects() const { return _activeEffects.getList(); }
         /**
          * @brief 건 길이 @p sourceName 인 이펙트를 모두 지웁니다(효과 영역 이탈 · 상호작용 취소). 지운 수입니다.
          * @details 핸들을 들지 않고 건 길로 지우는 까닭: 영역의 적용은 틱 중이면 미뤄져 핸들을 돌려받지 못하고, 같은 대상이 다시 들어오면 스택 정책이 핸들을 합친다 —
          *          건 길이 곧 그 효과의 주인이다.
          */
         int32 removeActiveEffectsFromSource( const hashed_string& sourceName );
-        /** @brief 이펙트 기록의 칸 수입니다(고정 용량). */
-        static constexpr uint32 kEffectLogCapacity = 16;
-        /**
-         * @brief 최근 이펙트 적용 · 거부(까닭) · 제거(원인)를 오래된 것부터 @p outListEntry 에 채웁니다(먼저 비운다). Ability 디버거가 읽는다.
-         * @details 기록은 그 일이 일어날 때만 한 줄이라 프레임 비용이 없다. 건 길(`AbilityEffectContext::_sourceName`)도 같이 적는다 — 영역 · 상호작용 · 장치 가운데 어디서 왔나.
-         */
-        void collectEffectLog( vector<EffectLogEntry>& outListEntry ) const;
-        /** @brief 적용된 이펙트의 남은 시간입니다. 무한 이펙트이거나 이펙트가 없으면 0 입니다. */
-        float32 getActiveEffectRemainingTime( ActiveEffectHandle handle ) const;
-        /** @brief 정의 id 가 @p effectID 인 활성 이펙트(`findActiveEffectByID`)의 스택 수입니다. 걸려 있지 않으면 0 입니다. */
+        /** @brief 정의 id 가 @p effectID 인 활성 이펙트(`ActiveEffectContainer::findByID`)의 스택 수입니다. 걸려 있지 않으면 0 입니다. */
         FUNCTION( Watch = "Ability.StackCount", Tooltip = "Stacks of the active effect whose definition id is key on the target (0 when not applied)" )
-        int32 countEffectStacks( const hashed_string& effectID ) const { return getActiveEffectStackCount( findActiveEffectByID( effectID ) ); }
-        /** @brief 부여 태그가 @p tags 와 일치하는 지속 이펙트 중 가장 늦게 끝나는 것의 남은 시간입니다. 쿨다운 표시에 씁니다. 해당하는 이펙트가 없으면 0 입니다. */
-        float32 findLongestRemainingTimeWithGrantedTags( const TagContainer& tags ) const;
+        int32 countEffectStacks( const hashed_string& effectID ) const { return _effects.getStackCount( _effects.findByID( effectID ) ); }
         /**
          * @brief 스펙을 지금 적용해도 어떤 어트리뷰트도 0 아래로 내려가지 않으면 true 입니다. 비용 검사에 씁니다(언리얼의 `CanApplyAttributeModifiers` 에 해당).
          * @details `Add` 모디파이어만 검사합니다. 없는 어트리뷰트를 깎는 비용은 지불할 수 없으므로 false 입니다.
          */
         bool canApplyAttributeModifiers( const AbilityEffectSpec& spec ) const;
-        /** @brief 이펙트가 해제된 뒤 호출할 델리게이트를 등록합니다. 돌려준 구독이 사라지면 뗍니다. */
-        [[nodiscard]] Subscription registerEffectRemoved( const EffectDelegate& delegate );
 
         // --------------------------------------------------------------------------
         // 5) 어빌리티
@@ -344,24 +588,12 @@ namespace sw
         AbilityActivationResult canActivateAbility( AbilitySpecHandle handle, const AbilityEventData* pTriggerEvent = nullptr ) const;
         /** @brief 어빌리티 태그가 @p tags 와 일치하는 어빌리티를 모두 발동해 봅니다. 하나라도 발동했으면 true 입니다. */
         [[nodiscard]] bool tryActivateAbilitiesByTag( const TagContainer& tags );
-        /** @brief 카탈로그 id(`AbilityDef::_id`)로 부여된 어빌리티의 핸들을 찾습니다. 없으면 무효 핸들입니다. */
-        AbilitySpecHandle findAbilitySpecHandle( const hashed_string& abilityID ) const;
-        /** @brief 입력 번호 @p inputID 로 부여된 첫 어빌리티의 핸들입니다. 없거나 번호가 없음이면 무효 핸들입니다(조준 미리보기가 씁니다). */
-        AbilitySpecHandle findAbilitySpecHandleByInput( int32 inputID ) const;
-        /** @brief 부여된 어빌리티를 찾습니다. 없거나 제거하는 중이면 nullptr 입니다. */
-        Ability* findAbility( AbilitySpecHandle handle ) const;
         /** @brief 실행 중인 어빌리티를 모두 취소합니다. */
         void cancelAllAbilities();
-        /** @brief 부여된 어빌리티 수입니다. 제거하는 중인 것은 세지 않습니다. */
-        uint32 getAbilityCount() const;
-        /** @brief 부여된 어빌리티의 핸들을 부여한 순서대로 채웁니다. */
-        void getAbilitySpecHandles( vector<AbilitySpecHandle>& outListHandle ) const;
         /** @brief 입력 @p inputID 가 눌렸을 때 부릅니다. 그 번호의 어빌리티가 실행 중이면 알리고, 아니면 발동을 시도합니다. */
         void abilityInputPressed( int32 inputID );
         /** @brief 입력 @p inputID 를 뗐을 때 부릅니다. */
         void abilityInputReleased( int32 inputID );
-        /** @brief 어빌리티가 끝난 뒤 호출할 델리게이트를 등록합니다. 두 번째 인자는 취소로 끝났는지 여부입니다. 돌려준 구독이 사라지면 뗍니다. */
-        [[nodiscard]] Subscription registerAbilityEnded( const AbilityEndedDelegate& delegate );
 
         // --------------------------------------------------------------------------
         // 6) 게임플레이 이벤트와 큐
@@ -375,10 +607,6 @@ namespace sw
          * @brief @p pTarget 에 게임플레이 이벤트를 보냅니다(언리얼의 `SendGameplayEventToActor` 에 해당). 틱 중이고 대상이 지금 틱하는 오브젝트가 아니면 틱 직후로 미룹니다.
          */
         static void sendGameplayEventToTarget( AbilitySystemComponent* pTarget, TagID eventTag, const AbilityEventData& payload );
-        /** @brief @p eventTag 나 그 하위 태그의 이벤트가 오면 호출할 델리게이트를 등록합니다. 돌려준 구독이 사라지면 뗍니다. 태그가 무효면 빈 구독입니다. */
-        [[nodiscard]] Subscription registerGameplayEvent( TagID eventTag, const AbilityEventDelegate& delegate );
-        /** @brief 이 오브젝트의 이펙트가 큐를 낼 때마다 호출할 델리게이트를 등록합니다. 연출 창구보다 먼저 호출됩니다. 돌려준 구독이 사라지면 뗍니다. */
-        [[nodiscard]] Subscription registerAbilityCue( const AbilityCueDelegate& delegate );
 
         // --------------------------------------------------------------------------
         // 7) 표시 설정
@@ -394,65 +622,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        /**
-         * @class PendingList
-         * @brief `unique_ptr<T>` 목록입니다. @p T 는 지우기 표시 칸 `_bPendingRemove`(SW_TRUE 면 지운다)를 가진다.
-         * @details 스펙 · 활성 이펙트 컨테이너(언리얼 GAS `FGameplayAbilitySpecContainer` · `FActiveGameplayEffectsContainer` 자리)가 함께 쓴다 — 주소가 바뀌지 않는다. 순회 중(잠금 안)에는
-         *          표시만 하고, 잠금이 풀리면 표시된 원소를 목록 밖으로 옮겨 낸다(`takePendingRemovals`) — 소멸자가 컴포넌트를 다시 불러도 목록은 이미 정리돼 있다.
-         */
-        template <typename T>
-        class PendingList
-        {
-        public:
-            using Iterator = typename vector<unique_ptr<T>>::const_iterator;
-
-            size_t                       size() const { return _list.size(); }
-            bool                         empty() const { return _list.empty(); }
-            const unique_ptr<T>&         operator[]( size_t index ) const { return _list[index]; }
-            Iterator                     begin() const { return _list.begin(); }
-            Iterator                     end() const { return _list.end(); }
-            const vector<unique_ptr<T>>& getList() const { return _list; }
-
-            /** @brief 끝에 더합니다. 주소는 지워질 때까지 그대로다. */
-            void add( unique_ptr<T> pElement ) { _list.push_back( std::move( pElement ) ); }
-            void clear() { _list.clear(); }
-
-            /** @brief 지우기 표시된 원소를 목록에서 빼 @p outListRemoved 끝에 옮깁니다(뒤에서부터). 부른 쪽이 잠근 채 버린다. */
-            void takePendingRemovals( vector<unique_ptr<T>>& outListRemoved )
-            {
-                vector<unique_ptr<T>> listPending = VectorUtil::extractIf( _list, []( const unique_ptr<T>& pElement )
-                { return pElement->_bPendingRemove == SW_TRUE; } );
-                for ( size_t index = listPending.size(); index > 0; --index )
-                {
-                    outListRemoved.push_back( std::move( listPending[index - 1] ) );
-                }
-            }
-
-        private:
-            vector<unique_ptr<T>> _list;
-        };
-
-        /** @brief 부여된 어빌리티 하나입니다(언리얼의 `FGameplayAbilitySpec` 에 해당). 주소가 바뀌지 않도록 `unique_ptr` 로 보관한다. */
-        struct AbilitySpec
-        {
-            AbilitySpecHandle   _handle{};
-            unique_ptr<Ability> _pAbility{};
-            int32               _level{ 1 };
-            int32               _inputID{ AbilitySpecHandle::kNoInputID };
-            uint8               _bPendingRemove{ SW_FALSE };
-            uint8               _bLearned{ SW_FALSE }; ///< `learnAbility` 로 줬다 — 상태 스냅샷이 싣는다
-        };
-
-        /** @brief 걸린 이펙트가 준 스펙이면 true 입니다. 그 이펙트와 함께 사라지므로 배운 것 · 저장에서 뺀다. */
-        bool isEffectGrantedSpec( AbilitySpecHandle handle ) const;
-        /** @brief 이펙트가 주지 않은 @p abilityID 의 첫 스펙입니다. 없으면 nullptr 입니다. */
-        AbilitySpec* findOwnSpec( const hashed_string& abilityID ) const;
-
-        /** @brief 부여된 어빌리티 목록입니다(언리얼 `FGameplayAbilitySpecContainer` 자리). */
-        using AbilitySpecContainer = PendingList<AbilitySpec>;
-        /** @brief 걸린 이펙트 목록입니다(언리얼 `FActiveGameplayEffectsContainer` 자리). */
-        using ActiveEffectContainer = PendingList<ActiveEffect>;
-
         /** @brief 스코프가 끝날 때까지 활성 이펙트와 스펙 목록에서 원소를 빼지 않게 합니다. 제거 요청은 표시만 해 두고 스코프가 끝날 때 실제로 지웁니다. */
         class ScopedListLock
         {
@@ -469,8 +638,6 @@ namespace sw
         // ---- 이펙트 ----
         /** @brief 이 컴포넌트에 @p spec 을 걸 수 있으면 `Applied`, 아니면 거부 까닭(필수 태그 없음 · 차단 태그 있음)입니다. */
         AbilityEffectLogType findApplicationRejection( const AbilityEffectSpec& spec ) const;
-        /** @brief 이펙트 기록 고리에 한 줄을 적습니다(적용 · 거부 · 제거 때만 — 프레임 비용이 없다). */
-        void recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogType type );
         /** @brief 모디파이어 하나의 크기를 계산합니다. 계산하지 못하면 false 입니다. */
         bool tryComputeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const;
         /** @brief 정의의 모디파이어마다 크기를 계산해 @p outListModifier 끝에 더합니다. 계산하지 못한 모디파이어는 뺀다. */
@@ -491,15 +658,13 @@ namespace sw
         {
             const ScopedListLock lock{ *this };
             int32                removedCount = 0;
-            const size_t         effectCount  = _activeEffects.size();
-            for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
+            _effects.forEach( [&]( ActiveEffect& activeEffect )
             {
-                ActiveEffect& activeEffect = *_activeEffects[effectIndex];
-                if ( activeEffect._bPendingRemove == SW_TRUE || shouldRemove( activeEffect ) == false )
-                    continue;
+                if ( shouldRemove( activeEffect ) == false )
+                    return;
                 removeActiveEffectInternal( activeEffect, cause );
                 ++removedCount;
-            }
+            } );
             return removedCount;
         }
         /**
@@ -521,10 +686,6 @@ namespace sw
          *          게임이 건 델리게이트는 게임이 든 구독이 게임과 함께 푼다.
          */
         void onModuleUnloading( string_view moduleName );
-        /** @brief 적용된 이펙트를 찾습니다. 지우는 중인 것은 제외합니다. */
-        ActiveEffect* findActiveEffectMutable( ActiveEffectHandle handle );
-        /** @brief 같은 정의로 걸려 있는 스택 이펙트를 찾습니다. */
-        ActiveEffect* findStackableEffect( const AbilityEffectDef& def );
         /** @brief 적용된 이펙트들의 지속 시간과 주기를 @p deltaTime 만큼 진행합니다. */
         void updateActiveEffects( float32 deltaTime );
         /** @brief 이펙트 하나의 큐를 내보냅니다. */
@@ -541,12 +702,6 @@ namespace sw
         // ---- 어트리뷰트 ----
         /** @brief 어트리뷰트 하나의 current 를 base 와 적용된 이펙트로 다시 집계하고, 바뀌었으면 알립니다. 상태를 적용하는 동안(`_bRestoringState`)에는 미룹니다. */
         void computeAttribute( const hashed_string& name );
-        /** @brief @p baseValue 에 @p name 을 바꾸는 걸린 이펙트를 모두 집계한 값입니다(훅 전). */
-        float32 computeAggregatedValue( const hashed_string& name, float32 baseValue ) const;
-        /** @brief 세트 안의 값을 찾습니다. 없으면 nullptr 입니다. */
-        const AttributeData* findAttributeData( const hashed_string& name ) const;
-        /** @brief 세트 안의 값을 찾습니다. 쓰기용입니다. */
-        AttributeData* findAttributeDataMutable( const hashed_string& name, AttributeSet** ppOutSet );
         /** @brief current 가 바뀐 것을 알립니다. 세트의 훅, 델리게이트, 체력 UI 순서로 알립니다. */
         void notifyAttributeChanged( AttributeSet& attributeSet, const hashed_string& name, float32 oldValue, float32 newValue );
 
@@ -555,8 +710,6 @@ namespace sw
         bool isAbilityBlocked( const TagContainer& abilityTags ) const;
 
         // ---- 어빌리티 ----
-        AbilitySpec*       findAbilitySpecMutable( AbilitySpecHandle handle );
-        const AbilitySpec* findAbilitySpec( AbilitySpecHandle handle ) const;
         /** @brief 발동이 확정된 어빌리티의 시작을 처리합니다. 태그, 취소, 막기, 알림이 해당합니다. */
         void handleAbilityActivated( Ability& ability );
         /** @brief 어빌리티가 끝났을 때를 처리합니다. 태그, 막기 해제, 알림이 해당합니다. */
@@ -589,9 +742,6 @@ namespace sw
         const AbilityClassRegistry* findClassRegistry() const;
         /** @brief 이 오브젝트를 이펙트의 시전자로 하는 컨텍스트를 만듭니다. */
         AbilityEffectContext makeEffectContext() const;
-        /** @brief 적용된 이펙트를 찾습니다. 즉시 이펙트나 이미 해제된 이펙트는 nullptr 입니다. */
-        FUNCTION( TestCallable )
-        const ActiveEffect* findActiveEffect( ActiveEffectHandle handle ) const;
         /** @brief 카탈로그의 어빌리티 id 로 만들어 줍니다. id 가 없으면 경고를 남기고 무효 핸들을 반환합니다. */
         AbilitySpecHandle giveAbilityByID( const hashed_string& abilityID, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
         /** @brief 모든 어빌리티를 제거합니다. */
@@ -602,9 +752,6 @@ namespace sw
         /** @brief 어트리뷰트 세트를 붙입니다. 다른 세트와 이름이 겹치는 어트리뷰트는 먼저 붙은 쪽이 우선하고, 경고를 남깁니다. 값이 빠진 세트면 오류를 남기고 nullptr 입니다. */
         FUNCTION( TestCallable )
         AttributeSet* addAttributeSet( unique_ptr<AttributeSet> pAttributeSet );
-        /** @brief 어트리뷰트 @p name 을 가진 세트입니다. 없으면 nullptr 입니다. */
-        FUNCTION( TestCallable )
-        AttributeSet* findAttributeSetFor( const hashed_string& name ) const;
         /**
          * @brief 무적 태그("State.Invulnerable")입니다. 주인이 이 태그를 가진 동안 체력 어트리뷰트의 base 는 내려가지 않습니다.
          * @details 막는 곳은 base 를 쓰는 두 경로(이펙트 모디파이어 `applyModifierToBase`, 직접 쓰기 `setAttributeBaseValue`)가 함께 지나는
@@ -614,9 +761,6 @@ namespace sw
          */
         FUNCTION( TestCallable )
         static TagID getInvulnerableTag();
-        /** @brief 적용된 이펙트의 스택 수입니다. 없으면 0 입니다. */
-        FUNCTION( TestCallable )
-        int32 getActiveEffectStackCount( ActiveEffectHandle handle ) const;
         /**
          * @brief 어빌리티를 줍니다(언리얼 `GiveAbility`). 설정에 `_bActivateOnGranted` 가 있으면 바로 발동을 시도합니다.
          * @param inputID `abilityInputPressed` 로 발동할 번호(`AbilitySpecHandle::kNoInputID` 면 입력 없음)
@@ -632,36 +776,28 @@ namespace sw
 
     private:
         // ---- 런타임 상태(`serializeState` 가 싣는다 — 구독 · 델리게이트 · 기록은 싣지 않는다) ----
+        PROPERTY( NoSave )
+        EventPublisher _events; ///< 어빌리티의 작업이 구독을 들고 있어 어빌리티보다 늦게 사라지도록 앞에 둔다
         PROPERTY( CustomSave )
-        vector<unique_ptr<AttributeSet>> _listAttributeSet;
+        AttributeSetContainer _attributes;
         PROPERTY( CustomSave )
-        ActiveEffectContainer _activeEffects;
+        ActiveEffectContainer _effects;
         PROPERTY( CustomSave )
-        AbilitySpecContainer _abilitySpecs;
+        AbilitySpecContainer _abilities;
         PROPERTY( CustomSave )
         TagCountContainer _ownedTagCounts;
         Subscription      _ownedTagSubscription;        ///< `_ownedTagCounts` 의 변화를 자기가 듣는 구독(`onOwnedTagChanged`)
         Subscription      _moduleUnloadingSubscription; ///< 등록된 동안 모듈 내림을 듣는 구독(`onModuleUnloading`)
         PROPERTY( NoSave )
-        TagCountContainer _blockedAbilityTagCounts; ///< `_blockAbilitiesWithTags` 가 막은 어빌리티 태그(알림 없이 센다)
-        PROPERTY( NoSave )
-        unordered_map<hashed_string, unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>> _mapAttributeChangedMulticast;
-        PROPERTY( NoSave )
-        unordered_map<TagID, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>> _mapGameplayEventMulticast;
-        MulticastDelegate<void( const AttributeChangeData& )>                                _anyAttributeChangedMulticast;
-        MulticastDelegate<void( const ActiveEffect& )>                                       _effectAppliedMulticast;
-        MulticastDelegate<void( const ActiveEffect& )>                                       _effectRemovedMulticast;
-        MulticastDelegate<void( const Ability& )>                                            _abilityActivatedMulticast;
-        MulticastDelegate<void( const Ability&, bool )>                                      _abilityEndedMulticast;
-        MulticastDelegate<void( const AbilityCueEvent& )>                                    _gameplayCueMulticast;
-        const AbilityCatalog*                                                                _pCatalog;
-        const AbilityClassRegistry*                                                          _pClassRegistry;
+        TagCountContainer           _blockedAbilityTagCounts; ///< `_blockAbilitiesWithTags` 가 막은 어빌리티 태그(알림 없이 센다)
+        const AbilityCatalog*       _pCatalog;
+        const AbilityClassRegistry* _pClassRegistry;
         PROPERTY( CustomSave )
         float32 _time;
         PROPERTY( NoSave )
         IDAllocator<uint64> _handleIDAllocator;
         PROPERTY( NoSave )
-        RingBuffer<EffectLogEntry, kEffectLogCapacity> _listEffectLog; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
+        EffectLog _effectLog;
         PROPERTY( NoSave )
         uint32 _listLockDepth;
         PROPERTY( NoSave )
