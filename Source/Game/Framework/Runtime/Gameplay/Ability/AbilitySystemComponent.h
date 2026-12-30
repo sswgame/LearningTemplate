@@ -27,6 +27,7 @@
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 #include "Engine/World/Object/Component/ITimeCatchUp.h"
 #include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"
@@ -36,7 +37,6 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

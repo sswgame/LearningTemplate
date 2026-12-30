@@ -18,8 +18,8 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -19,6 +19,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -31,7 +32,6 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneSpot.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficVehicleComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <utility>

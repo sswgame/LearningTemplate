@@ -12,12 +12,12 @@
 
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

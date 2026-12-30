@@ -21,10 +21,9 @@
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/World/Character/Fit/BodySurfacePick.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

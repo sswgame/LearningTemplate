@@ -8,9 +8,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugSnapshot.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugSnapshot.h"
 
 namespace sw
 {

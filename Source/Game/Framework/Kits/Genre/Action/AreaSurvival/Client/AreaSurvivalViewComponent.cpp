@@ -8,13 +8,13 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/Component/AreaSurvivalGameModeComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

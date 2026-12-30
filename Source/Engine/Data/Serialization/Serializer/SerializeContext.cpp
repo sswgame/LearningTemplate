@@ -35,8 +35,6 @@
 #include "Engine/Gameplay/Behavior/AttributeName.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -522,47 +520,9 @@ namespace sw
                 registerVectorTextHandler<float4x4, float32, sizeof( float4x4 ) / sizeof( float32 )>( context, hashed_string( hashed_string::PredefinedNameType::NameType_float4x4 ) );
             }
 
-            /** @brief 핸들(컴포넌트 · 게임 오브젝트)과 비트 목록의 텍스트 핸들러를 등록합니다. */
-            static void registerHandleTextHandlers( SerializeContext& context )
+            /** @brief 비트 목록의 텍스트 핸들러를 등록합니다. */
+            static void registerBitsetTextHandler( SerializeContext& context )
             {
-                context.registerTextHandler(
-                    hashed_string( "ComponentHandle" ),
-                    []( const void* pPointer )
-                {
-                    const ComponentHandle&                  handle = *static_cast<const ComponentHandle*>( pPointer );
-                    StringBuilder<constant::buffer::kMax64> sb;
-                    sb.append( handle.objectID() ).append( ':' ).append( handle.getComponentID() );
-                    return string{ sb.c_str(), sb.size() };
-                },
-                    []( void* pPointer, string_view stringView )
-                {
-                    const string_view trimmed = StringUtil::trim( stringView );
-                    const size_t      sep     = trimmed.find( ':' );
-                    if ( sep == string_view::npos )
-                        return false;
-                    uint64 objectID{ 0 };
-                    uint64 componentID{ 0 };
-                    if ( StringUtil::parseUint64( trimmed.substr( 0, sep ), objectID, StringUtil::kDecimalBase ) == false ||
-                         StringUtil::parseUint64( trimmed.substr( sep + 1 ), componentID, StringUtil::kDecimalBase ) == false )
-                        return false;
-                    *static_cast<ComponentHandle*>( pPointer ) =
-                        ComponentHandle::makeOwned( objectID, componentID );
-                    return true;
-                } );
-
-                context.registerTextHandler(
-                    hashed_string( "GameObjectHandle" ),
-                    []( const void* pPointer )
-                { return sw::to_string( static_cast<const GameObjectHandle*>( pPointer )->value() ); },
-                    []( void* pPointer, string_view stringView )
-                {
-                    uint64 value{ 0 };
-                    if ( StringUtil::parseUint64( StringUtil::trim( stringView ), value, StringUtil::kDecimalBase ) == false )
-                        return false;
-                    *static_cast<GameObjectHandle*>( pPointer ) = GameObjectHandle::fromValue( value );
-                    return true;
-                } );
-
                 // 비트 목록은 '0' · '1' 글 하나로 값째 쓰고 읽는다(맨 왼쪽이 가장 높은 비트, `DynamicBitset::to_string`). 원소 주소가 없으므로 컨테이너 래퍼를 쓰지 않는다.
                 // 다른 글자가 섞이면 실패다(값은 그대로, `DynamicBitset::parse`).
                 context.registerTextHandler(
@@ -580,7 +540,7 @@ namespace sw
         static constexpr size_t kCount = static_cast<size_t>( ReflectBuiltinIndex::kCount );
         static_assert( kCount <= 0xFF, "칸 번호가 uint8 에 든다" );
 
-        // 내장형마다 처리기 넷을 모두 두지 않는다. 오브젝트 읽기 · 쓰기 문맥(`makeGameObjectContext`)은 오브젝트마다 서고 핸들 처리기 둘만 덮는데,
+        // 내장형마다 처리기 넷을 모두 두지 않는다. 오브젝트 읽기 · 쓰기 문맥(`makeGameObjectContext`)은 오브젝트마다 서고 핸들 처리기 둘(값 형식이라 이름 표에 든다)만 두는데,
         // 표가 내장형 수 × 넷의 처리기 배열이면 오브젝트마다 처리기 184 개(약 9 KB)를 만들고 지웠다. 찾기는 여전히 색인 한 번이다.
         array<optional<uint8>, kCount> _arrSlotIndex{}; ///< 내장형 색인 → `_listSlot` 칸(없으면 이 문맥에 처리기가 없다)
         vector<HandlerSlot>            _listSlot{};
@@ -809,7 +769,7 @@ namespace sw
             Secret32::registerSerializeHandler( context );
             SecretText::registerSerializeHandler( context );
             SecretBytes::registerSerializeHandler( context );
-            SerializeContextInternal::registerHandleTextHandlers( context );
+            SerializeContextInternal::registerBitsetTextHandler( context );
 
             SerializeContextInternal::registerFloatVectorTextHandlers( context );
             ReflectedAny::registerHandlers( context );

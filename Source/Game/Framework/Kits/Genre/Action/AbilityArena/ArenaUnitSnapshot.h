@@ -9,10 +9,10 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -13,8 +13,10 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -54,7 +56,7 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 내장 타입 값 하나를 글로 씁니다. 타입이 늘었는데 여기 분기가 없으면 컴파일되지 않습니다. */
+            /** @brief 값 하나를 글로 씁니다. 타입이 늘었는데 여기 분기가 없으면 컴파일되지 않습니다. */
             template <typename T>
             static void formatValue( const void* pValue, utf8* pOutBuffer, uint32 capacity )
             {
@@ -97,13 +99,9 @@ namespace sw::editor
                 {
                     formatstring( pOutBuffer, capacity, "index %# / generation %#", value.index(), value.generation() );
                 }
-                else if constexpr ( std::is_same_v<T, ComponentHandle> )
+                else if constexpr ( PropertyGridValueTypes::kContains<T> )
                 {
-                    formatstring( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.getComponentID() );
-                }
-                else if constexpr ( std::is_same_v<T, GameObjectHandle> )
-                {
-                    formatstring( pOutBuffer, capacity, "object %#", value.objectID() );
+                    formatstring( pOutBuffer, capacity, "%#", value.toString() ); // 값 형식이 스스로 내는 사람용 글이다(`ReflectValueOps`)
                 }
                 else if constexpr ( std::is_same_v<T, TagID> )
                 {
@@ -137,7 +135,7 @@ namespace sw::editor
                 }
                 else
                 {
-                    static_assert( sizeof( T ) == 0, "PropertyGridBuiltinValue: no text format for this builtin type" );
+                    static_assert( sizeof( T ) == 0, "PropertyGridBuiltinValue: no text format for this value type" );
                 }
             }
 
@@ -145,25 +143,35 @@ namespace sw::editor
             static PropertyGridBuiltinValue makeRow( const utf8* pTypeName )
             {
                 PropertyGridBuiltinValue row{};
-                row._pTypeName      = pTypeName;
-                row._pMakeDefault   = &makeDefault<T>;
-                row._pFormatValue   = &formatValue<T>;
-                row._pFindTaskValue = &findTaskValue<T>;
-                row._pReadValue     = &readValue<T>;
-                row._pWriteValue    = &writeValue<T>;
-                row._widget         = PropertyGridWidgetFor<T>::kWidget;
-                row._index          = 0;
+                row._pTypeName           = pTypeName;
+                row._pGetReflectTypeName = &ReflectBuiltinInfo::getReflectTypeName<T>;
+                row._pMakeDefault        = &makeDefault<T>;
+                row._pFormatValue        = &formatValue<T>;
+                row._pFindTaskValue      = &findTaskValue<T>;
+                row._pReadValue          = &readValue<T>;
+                row._pWriteValue         = &writeValue<T>;
+                row._widget              = PropertyGridWidgetFor<T>::kWidget;
+                row._index               = 0;
                 return row;
             }
 
-            /** @brief `ReflectBuiltins.xxx` 의 내장 타입마다 한 줄입니다. */
-            static vector<PropertyGridBuiltinValue> makeTable()
+            /** @brief 정규 이름에서 이름공간을 뗀 글입니다 — 파서가 칸과 인자에 적는 이름이다. */
+            template <typename T>
+            static const utf8* getParsedTypeName()
+            {
+                static constexpr ReflectTypeName kName = ReflectTypeName::make<T>();
+                return kName.c_str() + string_view( kName.c_str(), kName.size() ).rfind( ':' ) + 1;
+            }
+
+            /** @brief `ReflectBuiltins.xxx` 의 내장 타입마다 한 줄, 이어서 엔진 값 형식마다 한 줄입니다. */
+            template <typename... TValue>
+            static vector<PropertyGridBuiltinValue> makeTable( PropertyGridTypeList<TValue...> )
             {
                 vector<PropertyGridBuiltinValue> listRow{
 #define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, ... ) makeRow<CppType>( #CanonicalName ),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-                };
+                    makeRow<TValue>( getParsedTypeName<TValue>() )... };
                 for ( size_t index = 0; index < listRow.size(); ++index )
                 {
                     listRow[index]._index = static_cast<uint8>( index );
@@ -173,7 +181,7 @@ namespace sw::editor
 
             static const vector<PropertyGridBuiltinValue>& getTable()
             {
-                static const vector<PropertyGridBuiltinValue> s_listRow = makeTable();
+                static const vector<PropertyGridBuiltinValue> s_listRow = makeTable( PropertyGridValueTypes{} );
                 return s_listRow;
             }
 
@@ -241,7 +249,7 @@ namespace sw::editor
         listArgument.reserve( listSlot.size() );
         for ( const PropertyGridMethodArgumentSlot& slot : listSlot )
         {
-            listArgument.emplace_back( hashed_string( getBuiltin( slot._builtinIndex )._pTypeName ), slot._value );
+            listArgument.emplace_back( getBuiltin( slot._builtinIndex )._pGetReflectTypeName(), slot._value );
         }
         return listArgument;
     }

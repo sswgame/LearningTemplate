@@ -21,6 +21,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingFurnitureState.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
@@ -33,7 +34,6 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

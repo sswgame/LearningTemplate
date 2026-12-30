@@ -26,6 +26,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
@@ -37,7 +38,6 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

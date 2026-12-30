@@ -38,10 +38,10 @@
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
 #include "Engine/World/Destruction/FractureBaseComponent.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"

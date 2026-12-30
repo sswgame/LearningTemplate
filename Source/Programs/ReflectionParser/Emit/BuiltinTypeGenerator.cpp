@@ -22,9 +22,7 @@ namespace sw
                     "#include \"Core/Math/Color.h\"\n"
                     "#include \"Core/Math/PackedValues.h\"\n"
                     "#include \"Core/String/Name/TagID.h\"\n"
-                    "#include \"Core/Time/TimePoint.h\"\n"
-                    "#include \"Foundation/Base/ComponentHandle.h\"\n"
-                    "#include \"Foundation/Base/GameObjectHandle.h\"\n" );
+                    "#include \"Core/Time/TimePoint.h\"\n" );
         out.append( emitdirective::kFoundationIncludeLine );
         out.append( emitdirective::kEngineIncludeLine );
         out.append( "\nnamespace sw::generated\n"

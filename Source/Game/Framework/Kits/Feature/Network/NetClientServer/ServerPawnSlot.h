@@ -11,10 +11,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PawnNetSession.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
 
 #include <utility>
 

@@ -9,10 +9,10 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

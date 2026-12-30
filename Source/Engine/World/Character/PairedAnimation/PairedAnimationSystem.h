@@ -15,10 +15,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSession.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
-
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

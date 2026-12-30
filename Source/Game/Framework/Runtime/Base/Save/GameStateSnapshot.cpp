@@ -18,6 +18,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
@@ -35,7 +36,6 @@
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectedInstance.h"
 #include "Foundation/Reflection/TypeInfo.h"

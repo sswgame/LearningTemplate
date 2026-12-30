@@ -13,7 +13,8 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

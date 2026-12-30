@@ -21,6 +21,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
@@ -30,7 +31,6 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

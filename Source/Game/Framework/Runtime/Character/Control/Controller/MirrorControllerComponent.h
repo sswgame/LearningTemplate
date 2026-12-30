@@ -8,9 +8,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

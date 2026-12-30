@@ -13,6 +13,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/Panel/RowPanelComponent.h"
@@ -24,7 +25,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -20,13 +20,13 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Diagnostics/Profiling/ProfileScopeID.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Tick/SceneFrameAccess.h"
 #include "Engine/World/Object/GameObject/Tick/SceneFrameStep.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -497,7 +497,7 @@ namespace sw
         }
 
     private:
-        /** @brief 타입 핸들 열쇠(`ComponentHandleCastKey`, Foundation)를 내는 접근 형식입니다. `makeTypedHandle` 만 쓴다(정의는 `GameObjectManagerResolve.inl`). */
+        /** @brief 타입 핸들 열쇠(`ComponentHandleCastKey`)를 내는 접근 형식입니다. `makeTypedHandle` 만 쓴다(정의는 `GameObjectManagerResolve.inl`). */
         struct ComponentHandleCastAccess;
 
         /** @brief 컴포넌트 일을 핸들로 다시 찾아 부르는 틱 뒤 작업입니다(위 두 함수가 함께 쓴다). 사라졌거나 삭제 대기면 부르지 않는다. */

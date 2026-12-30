@@ -6,9 +6,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

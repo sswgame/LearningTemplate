@@ -24,6 +24,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
@@ -39,7 +40,6 @@
 #include "Game/Framework/Runtime/World/Environment/ITimeOfDaySource.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

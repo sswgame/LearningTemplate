@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Foundation/Base/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 namespace sw
 {

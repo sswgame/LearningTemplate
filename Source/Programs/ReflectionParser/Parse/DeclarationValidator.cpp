@@ -683,10 +683,12 @@ namespace sw
         }
         const string&                     leafType = prop.getLeafTypeName();
         const TypeNameMap::BuiltinTraits* pTraits  = typeNameMap.findTraits( leafType );
-        if ( pTraits == nullptr || pTraits->hasRole( ReflectBuiltinRole::State ) ) // 내장 타입이 아니면 열거 · 반사 구조체다 — 실행 중 판정(`StateIO::reflected`)이 맡는다
+        // 내장 타입이 아니면 열거 · 반사 구조체 · 값 형식이다 — 실행 중 판정(`Component::hashCombineState` · `StateIO::reflected`)이 맡는다. 컴포넌트 핸들은 상태 해시를 내지 않는 값 형식이라 여기서 막는다.
+        const bool bCarried = pTraits == nullptr ? prop._handleTargetTypeName.empty() : pTraits->hasRole( ReflectBuiltinRole::State );
+        if ( bCarried )
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateType", site,
-                                "PROPERTY( RuntimeState ) on '%#' (%#) - '%#' has no State role in ReflectBuiltins.xxx, so state serialization and the state hash cannot carry it; "
+                                "PROPERTY( RuntimeState ) on '%#' (%#) - '%#' has no State role in ReflectBuiltins.xxx (or is a component handle), so state serialization and the state hash cannot carry it; "
                                 "use a builtin with the State role, an enum, a reflected struct or a sequence of those.",
                                 owner, prop._typeName, leafType );
         return false;

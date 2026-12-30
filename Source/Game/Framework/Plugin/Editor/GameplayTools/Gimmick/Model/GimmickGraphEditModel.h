@@ -21,10 +21,10 @@
 
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Data/Asset/GraphCommentBox.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

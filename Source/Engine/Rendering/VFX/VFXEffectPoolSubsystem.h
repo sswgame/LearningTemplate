@@ -19,10 +19,9 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
-
-#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

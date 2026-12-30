@@ -31,10 +31,10 @@
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <cmath>

@@ -14,8 +14,7 @@
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 namespace sw
 {

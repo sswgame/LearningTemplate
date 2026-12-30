@@ -11,9 +11,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/Prefab/SpawnLifetime.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

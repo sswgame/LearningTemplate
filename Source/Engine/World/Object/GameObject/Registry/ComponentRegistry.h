@@ -9,7 +9,7 @@
  * 쓰는 것과 같습니다. 프레임 비용이 "씬의 오브젝트 수" 가 아니라 "그 타입의 수" 가 됩니다.
  *
  * [규약]
- * - 목록을 가지는 형식은 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적습니다(`ComponentHandle.h`). 그 형식과 파생의 인스턴스는 등록될 때 저절로 오르고 해제될 때 내립니다
+ * - 목록을 가지는 형식은 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적습니다(`EngineFwd.h`). 그 형식과 파생의 인스턴스는 등록될 때 저절로 오르고 해제될 때 내립니다
  *   (`Component::dispatchRegister` · `dispatchUnregister`). 손으로 올리는 길은 없고, 표시가 없는 T 를 찾으면 컴파일되지 않습니다. 두 훅은 등록마다 정확히 한 번이라
  *   (해체는 `destroyComponentInstance` 하나를 지난다) 핫 리로드 · 모듈 해제 · 씬 내리기에서도 목록이 맞습니다. 에디터(플레이 전)에서도 찾아집니다.
  * - 키는 표시한 타입(`T::StaticType()` 의 정규 이름)과 칸 번호입니다. 파생은 조상의 목록에도 듭니다(자기 목록은 자기도 표시할 때만).
@@ -31,7 +31,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Foundation/Base/ComponentHandle.h"
+#include "Engine/Base/EngineFwd.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 namespace sw
 {

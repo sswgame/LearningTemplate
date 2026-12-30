@@ -17,10 +17,10 @@
 #include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

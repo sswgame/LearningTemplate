@@ -13,11 +13,11 @@
 
 #include "Engine/Data/Curve/BlendCurve.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

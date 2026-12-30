@@ -12,12 +12,12 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Dialogue/BarkState.h"
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchIncident.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

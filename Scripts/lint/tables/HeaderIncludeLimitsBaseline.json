@@ -6,7 +6,7 @@
     "Source/Engine/Data/Asset/AssetRef.h": {"non-pch": 4, "_reason": "캐시 템플릿은 앞선 선언만 둔다 — acquire · request 를 부르는 TU 는 대상 종류의 헤더가 SharedAssetCache.h 를 읽는다"},
     "Source/Engine/Data/Asset/Cache/AssetCacheBase.h": {"non-pch": 1, "_reason": "리로드 함수 형식은 AssetID · ReloadResult 를 앞선 선언으로 쓰고, 등록 매크로 · 리로드 함수 고르기(AssetCacheRegistrationUtil::getReloadFunction · BuildConfig.h)는 BuiltInAssetCache.h 에 둔다"},
     "Source/Engine/Data/Asset/Cache/SharedAssetCache.h": {"non-pch": 2, "_reason": "acquire 반환형 SharedAssetRef · 판 WeakInternVersion · 로드 핸들 AssetHandle 은 앞선 선언 — acquire 를 부르는 TU 가 SharedAssetRef.h, 핸들을 들거나 request 를 부르는 TU 가 SharedAssetLoadOperation.h 를 읽는다"},
-    "Source/Engine/Data/Serialization/Layout/GeneratedCodeIncludes.h": {"non-pch": 9, "_reason": "생성 단위 전부가 읽는다 — 형식 정보(TypeInfo.h)와 레지스트리(TypeRegistry.h) 대신 서술자 표와 DescAutoRegister.h"},
+    "Source/Engine/Data/Serialization/Layout/GeneratedCodeIncludes.h": {"non-pch": 8, "_reason": "생성 단위 전부가 읽는다 — 형식 정보(TypeInfo.h)와 레지스트리(TypeRegistry.h) 대신 서술자 표와 DescAutoRegister.h"},
     "Source/Engine/Data/Serialization/Layout/LayoutSerializer.h": {"non-pch": 2, "_reason": "타입은 이름 캐시(TypeLookupCache)로 찾고 TypeInfo 는 참조로만 든다 — TypeRegistry.h 대신 ReflectionFwd.h 를 포함한다. 서술자 표(LayoutFieldDesc)는 포인터로만 든다"},
     "Source/Engine/Data/Serialization/Layout/ReplicatedLayout.h": {"non-pch": 4, "_reason": "타입은 이름 캐시(TypeLookupCache · typeFullyQualifiedName — LayoutSerializer.h)로 찾는다 — TypeRegistry.h 를 포함하지 않는다"},
     "Source/Engine/Data/Serialization/Serializer/StateIO.h": {"non-pch": 1, "_reason": "DeterministicRandom32 · typeFullyQualifiedName 은 앞선 선언 — reflected · reflectedAs · writeReflectedHeader<T> 를 부르는 TU 가 ReflectTypeName.h 를 읽는다"},

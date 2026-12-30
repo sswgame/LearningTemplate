@@ -25,8 +25,8 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

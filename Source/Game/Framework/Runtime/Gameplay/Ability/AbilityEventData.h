@@ -16,10 +16,9 @@
 #include "Core/String/Name/TagID.h"
 
 #include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

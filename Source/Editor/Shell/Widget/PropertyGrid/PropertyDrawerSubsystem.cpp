@@ -47,9 +47,9 @@
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -555,7 +555,7 @@ namespace sw::editor
             }
         }
 
-        /** @brief CallInEditor 인자 입력란 하나를 그 C++ 타입의 위젯으로 그립니다. `ReflectBuiltins.xxx` 항목마다 하나씩 있습니다. */
+        /** @brief CallInEditor 인자 입력란 하나를 그 C++ 타입의 위젯으로 그립니다. `PropertyGridBuiltinValue` 테이블의 항목마다 하나씩 있습니다. */
         template <typename T>
         bool drawMethodArgument( EditorWidgets::WidgetID id, TaskValue& value )
         {
@@ -568,12 +568,21 @@ namespace sw::editor
 
         using DrawMethodArgumentFunction = bool ( * )( EditorWidgets::WidgetID id, TaskValue& value );
 
-        /** @brief 인자 위젯 테이블입니다. 순서는 `PropertyGridBuiltinValue` 테이블과 같습니다. 같은 파일을 같은 순서로 include 합니다. */
-        const DrawMethodArgumentFunction kArrDrawMethodArgument[] = {
+        template <typename TTypeList>
+        struct DrawMethodArgumentTable;
+
+        /** @brief 인자 위젯 테이블입니다. 순서는 `PropertyGridBuiltinValue` 테이블과 같습니다(내장 줄, 이어서 형식 목록의 줄). */
+        template <typename... TValue>
+        struct DrawMethodArgumentTable<PropertyGridTypeList<TValue...>>
+        {
+            static constexpr DrawMethodArgumentFunction kArrDraw[] = {
 #define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, ... ) &drawMethodArgument<CppType>,
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
+                &drawMethodArgument<TValue>... };
         };
+
+        using MethodArgumentTable = DrawMethodArgumentTable<PropertyGridValueTypes>;
 
         // ------------------------------------------------------------------------------
         // 숫자 프로퍼티. 정수 여덟 개와 실수 두 개가 같은 경로로 그리고, 타입마다 다른 것은 ImGui 데이터 타입뿐이다
@@ -1026,6 +1035,14 @@ namespace sw::editor
 
         constexpr const utf8* kRegistryLabel = "Inspector property type"; ///< 등록 거절 로그에 나오는 이름
 
+        /** @brief 엔진 값 형식(`PropertyGridValueTypes`)의 위젯을 테이블의 이름으로 등록합니다. */
+        template <typename TRegistry, typename... TValue>
+        void registerValueTypeProperties( TRegistry& registry, PropertyGridTypeList<TValue...> )
+        {
+            uint32 index = PropertyGridBuiltinValue::kBuiltinCount;
+            ( (void)registry.addOwnedLogged( createBuiltinProperty<TValue>(), kRegistryLabel, PropertyGridBuiltinValue::getBuiltin( index++ )._pTypeName ), ... );
+        }
+
     } // namespace
 
     PropertyDrawerSubsystem::PropertyDrawerSubsystem()
@@ -1073,6 +1090,7 @@ namespace sw::editor
 #define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, ... ) (void)_registry.addOwnedLogged( createBuiltinProperty<CppType>(), kRegistryLabel, #CanonicalName );
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
+        registerValueTypeProperties( _registry, PropertyGridValueTypes{} );
         (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, AssetRefBase::kTypeName );
         (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, DataPath::kTypeName ); // 종류를 가르지 않는 에셋 경로다 — 같은 칸을 쓴다
         (void)_registry.addOwnedLogged( make_unique<CatalogKeyProperty>(), kRegistryLabel, CatalogKeyBase::kTypeName );
@@ -1081,7 +1099,7 @@ namespace sw::editor
     bool PropertyDrawerSubsystem::drawMethodArgumentSlot( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
                                                           vector<PropertyGridComponentChoice>& inoutListChoice, DeclaredNameCombo<TagID>& inoutTagCombo )
     {
-        if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( kArrDrawMethodArgument ) )
+        if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( MethodArgumentTable::kArrDraw ) )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UnsupportedInUI", TextArgumentList().addText( "label", pLabel ) ).c_str() );
             return false;
@@ -1099,7 +1117,7 @@ namespace sw::editor
         if ( parameter._handleTargetTypeName.empty() )
         {
             EditorWidgets::drawPropertyRowLabel( pLabel ); // 인자 이름은 칸 앞에 — 칸에 보이는 이름표를 주면 오른쪽에 붙는다
-            return kArrDrawMethodArgument[slot._builtinIndex]( SW_WIDGET_ID( "##arg" ), slot._value );
+            return MethodArgumentTable::kArrDraw[slot._builtinIndex]( SW_WIDGET_ID( "##arg" ), slot._value );
         }
 
         // 타입 핸들 인자 — 프로퍼티와 같은 선택기다. 칸의 값은 타입 없는 핸들이고(`_typeName` 이 `ComponentHandle`), 호출 썽크가 대상 타입을 다시 확인한다.

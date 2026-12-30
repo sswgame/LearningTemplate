@@ -10,11 +10,11 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

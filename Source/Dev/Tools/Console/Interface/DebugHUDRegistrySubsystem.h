@@ -22,8 +22,8 @@
 #include "Dev/Tools/Console/Interface/DebugHUDBudgetPolicy.h"
 
 #include "Engine/Base/Module/ModuleEntryAutoRegister.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

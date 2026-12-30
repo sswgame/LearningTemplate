@@ -18,8 +18,7 @@
 #include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/World/Environment/Sky/SkyLightCache.h"
-
-#include "Foundation/Base/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 namespace sw
 {

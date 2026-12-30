@@ -67,7 +67,7 @@ namespace sw::editor
     private:
         /** @brief 내장 표(`ReflectBuiltins.xxx`)의 위젯을 모두 겁니다(빈 표에 한 번). */
         void registerBuiltins();
-        /** @brief `ReflectBuiltins.xxx` 의 내장 타입마다 위젯을 등록합니다(`PropertyGridWidgetFor<T>` 가 분기를 정합니다). */
+        /** @brief `ReflectBuiltins.xxx` 의 내장 타입과 엔진 값 형식(`PropertyGridValueTypes`)마다 위젯을 등록합니다(`PropertyGridWidgetFor<T>` 가 분기를 정합니다). */
         void registerDefaults();
 
     private:

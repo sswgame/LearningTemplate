@@ -18,11 +18,11 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

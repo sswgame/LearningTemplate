@@ -9,7 +9,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 namespace sw
 {

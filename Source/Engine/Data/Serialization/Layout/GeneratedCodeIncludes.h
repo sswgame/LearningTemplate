@@ -11,7 +11,6 @@
 #include "Engine/Data/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/TypeDesc.h"
 
 namespace sw

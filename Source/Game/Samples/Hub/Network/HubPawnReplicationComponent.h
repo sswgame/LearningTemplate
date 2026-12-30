@@ -28,6 +28,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPawnPrediction.h"
@@ -43,7 +44,6 @@
 #include "Game/Samples/Hub/Network/HubTameableReplication.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
