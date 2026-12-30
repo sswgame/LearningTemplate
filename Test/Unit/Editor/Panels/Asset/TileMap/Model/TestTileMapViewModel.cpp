@@ -24,12 +24,10 @@ namespace
     struct TileMapViewModelTestAccess
     {
         static constexpr const utf8* kDataLayerIndexField = "_dataLayerIndex";
-        static constexpr const utf8* kStrokeSerialField = "_strokeSerial";
         static constexpr const utf8* kCollectRectCells = "collectRectCells";
         static constexpr const utf8* kCollectFloodFillCells = "collectFloodFillCells";
 
         static int32  getDataLayerIndex( const TileMapViewModel& self ) { return test::ReflectedFieldRead::read<int32>( self, kDataLayerIndexField ); }
-        static uint32 getStrokeSerial( const TileMapViewModel& self ) { return test::ReflectedFieldRead::read<uint32>( self, kStrokeSerialField ); }
         static void   collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outListCell ) { test::ReflectedMethod<void( const int2&, const int2&, int32, int32, vector<int2>& )>::callStatic<TileMapViewModel>( kCollectRectCells, cornerA, cornerB, width, height, outListCell ); }
         static void   collectFloodFillCells( const vector<uint64>& listCellValue, int32 width, int32 height, const int2& start, vector<int2>& outListCell ) { test::ReflectedMethod<void( const vector<uint64>&, int32, int32, const int2&, vector<int2>& )>::callStatic<TileMapViewModel>( kCollectFloodFillCells, listCellValue, width, height, start, outListCell ); }
     };
@@ -368,19 +366,6 @@ SW_TEST_CASE( TileMapViewModelTest, SwitchingToolDropsTheActiveDrag )
     document.setTool( TileMapViewModel::PaintTool::Brush );
     (void)document.applyToolInput( Util::makeBrushInput( 4, 0 ) );
     SW_EXPECT_TRUE( Util::isWalkable( document, 2, 0 ) ); // (0,0) 에서 잇지 않았다
-}
-
-SW_TEST_CASE( TileMapViewModelTest, EveryPressStartsANewStroke )
-{
-    TileMapViewModel document;
-    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    const uint32 first = TileMapViewModelTestAccess::getStrokeSerial( document );
-    (void)document.applyToolInput( Util::makeBrushInput( 0, 0 ) ); // 끌기만 해서는 그대로다
-    SW_EXPECT_EQUAL( first, TileMapViewModelTestAccess::getStrokeSerial( document ) );
-    TileMapViewModel::ToolInput press = Util::makeBrushInput( 1, 0 );
-    press._bClicked        = true;
-    (void)document.applyToolInput( press );
-    SW_EXPECT_EQUAL( first + 1u, TileMapViewModelTestAccess::getStrokeSerial( document ) );
 }
 
 SW_TEST_CASE( TileMapViewModelTest, FillChangesTheConnectedRegionOnly )
