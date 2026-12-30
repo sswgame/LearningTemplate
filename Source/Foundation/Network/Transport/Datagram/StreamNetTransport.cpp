@@ -161,7 +161,7 @@ namespace sw
         unique_lock<mutex> lock{ _mutex };
         if ( timeout > Duration::zero() )
         {
-            _receivedCondition.wait_for( lock, timeout, [this]
+            _receivedCondition.wait_for( lock, timeout.toWaitChrono(), [this]
             { return _listInbox.empty() == false || _bWakeRequested == SW_TRUE; } );
         }
         _bWakeRequested = SW_FALSE;

@@ -28,10 +28,6 @@
 - 일이 많은 클래스를 책임별 내부 형식으로 쪼갠다(사용자 지시 2026-12-29). 24 가운데 `Source/Game/Framework` 의 셋이 남았다: `CharacterAppearanceComponent` · `AbilitySystemComponent` · `CameraDirectorComponent`(조사 `LT-wt/notes/w-split.md` 의 차례 8 · 9 · 12). 기준: 함께 바뀌는 상태 · 불변식 단위로 옮긴다(줄 수 기준 아님). 바깥이 알 필요 없는 상태 · 함수는 내부 클래스만 갖는다. 내부 클래스는 바깥을 friend 로 선언하지 않고 필요한 값을 인자로 받으며, 피할 수 없는 자리는 이유를 적는다.
 - 미니게임 등록에서 남은 것(`reports/w-minigame.md`): (1) 입력 맵 줄은 설정 파일에 남았다. 미니게임 줄로 옮기려면 쿠커 · 편집기 입력 맵 패널이 읽는 목록을 엔진이 등록받는 구조가 먼저 필요하다. (2) `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다.
 - 허브 글 원문의 남은 몫(`reports/w-hublang.md`): 개발 도메인의 한글 화면 글 12 줄(`city.dispatch.xml` 9 · `walk_talk.scene.xml` 2 · `voice_log.scene.xml` 1). 이 도메인은 글을 수집하지 않아 영어로만 바꾸면 한국어 표시가 사라진다.
-- 아래 셋은 지금 합치는 갈래의 통합 빌드가 통과한 뒤 한다(사용자 승인 2026-12-30).
-   - `sw::mutex` · `sw::condition_variable` 을 구성 스위치로 std 구현과 바꿀 수 있게 한다(사용자 결정 2026-12-30). 속은 이미 Futex 이고 멤버가 std 와 같다. std 로 바꾼 구성에서는 `sw::mutex` · `sw::unique_lock` · `sw::condition_variable` 셋이 함께 std 별칭이 된다(`std::condition_variable` 은 `std::unique_lock<std::mutex>` 만 받는다).
-   - 공유 잠금을 `spin_lock` 으로 옮기면서 옛 `shared_mutex` 독점 구간에서 "잠금을 쥔 채 로그" 단언이 사라졌다. `spin_lock` 독점 구간에서도 같은 단언이 서게 한다.
-   - 배포본에 아직 남은 개발 전용 자리 셋을 뺀다: `DevOnlineExtension` 칸(배포가 "비었으면 거절" 을 읽는다) · 서브시스템 창구 8 개의 `SubsystemSlot` 저장 · 셰이더 재컴파일 창의 `_mutexRetryDialog` · `_listSkippedRetryKey`. 파일 드롭 · 창 닫기 질의 · 로그 청취 · 렌더 확장 구독은 게임도 쓸 창구라 남긴다.
 - `ScopedDisallowDiskIO` 를 없앤다(사용자 승인 2026-12-30). 렌더 패킷이 셰이더를 기다리던 7 곳은 비동기로 바꿔 합쳤다(`reports/w-pso.md`). 남은 것: 평소 실행(자동화는 단언에서 빠진다)으로 DX12 · Vulkan 에서 상황 여섯(첫 기동 · 후처리 볼륨 첫 진입 · 확장 등록 · 파이프라인 바꾸기 · 셰이더 핫 리로드 · 에디터 HDR 전환)을 지나 임시 단언이 걸리지 않고 구간 `RT.Shader.loadWait` 가 0 회인지 본다. 자동화에서도 0 회면 임시 단언 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30). 지울 곳과 `AssetManager.cpp:115` 함정은 보고에 있다.
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
@@ -55,7 +51,6 @@
 - 미니게임 열하나(지하 등불 · 종루 · 철갑 전선 · 골짜기 · 가라앉은 사원 · 가면 릴레이 · 별길 순례 · 마지막 야영지 · 고철 원정 · 달빛 결투 · 항구 심부름꾼)에 전용 모델 · 그림을 넣는다(메인 폴더의 임포트 작업. 음악은 이었다).
 - 사격장 보스에 전용 몸(모델)을 준다(전용 공격은 끝났다. 메인 폴더에서 임포트한다 — 미니게임 전용 모델 줄과 함께).
 - 쓰는 곳이 생기면 하는 게임 기능: 방 규칙 값의 클라이언트 복제(클라이언트에 읽는 곳이 없다) · 쥔 물건을 남에게 보이기(복제되는 씬에 집을 것이 없다) · 세력 영역과 여러 지점 순찰의 런타임 부품(쓰는 게임이 없다).
-- 길드 협동 보스의 하루 입장 횟수가 서버를 다시 띄우면 다시 찬다. 상용 서비스처럼 저장소에 남긴다(순위표 점수는 이미 저장된다).
 - 승 · 패 시나리오의 남은 판을 채운다: survivalhorde 의 이기는 판(이름 없이 산 감염체를 고르는 수단 먼저) · 넷 매치 셋(shooter3d_floormatch · shooter3d_raid · world_boss)의 지는 판. 넷 매치는 서버 둘 · 클라이언트 둘을 실제로 돌려 되살아나는 자리 · 사선 · 시간을 본 뒤 쓴다(`reports/w-coverage.md`).
 - 고철 원정: 시나리오 시간을 재고 `LoadBudgets.json` 줄을 채운다.
 - 거점 창고: `EstateStock` · `EstateShipment` 키에 품질을 더한다(수확 작물을 `<Good>` 으로 두는 콘텐츠가 생길 때).

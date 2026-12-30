@@ -49,8 +49,6 @@ namespace sw
     {
     public:
         virtual ~IAssetLoadListener() = default;
-        using DevService              = build::PresentInDev<IAssetLoadListener>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
-
         /** @brief 기록을 받는지입니다(어느 스레드에서든 부른다). 아니면 `ScopedAssetLoad` 가 시계를 읽지 않는다. */
         [[nodiscard]] virtual bool isRecording() const = 0;
         /** @brief 로드 한 번을 받습니다. */
@@ -60,7 +58,7 @@ namespace sw
         /** @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 받습니다(게임 스레드 — `Engine::Frame::tickActiveScene`). */
         virtual void setSceneUpdateActive( bool bActive ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IAssetLoadListener, Optional, HostOnly );
+        SW_DEV_SUBSYSTEM_SLOT( IAssetLoadListener, HostOnly );
     };
 
     /**

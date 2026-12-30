@@ -25,7 +25,7 @@ namespace sw
      * @struct DevOnlineExtension
      * @brief 개발 대체물 하나의 칸(`TValue::getDevOnline()` — 하나만 받는 `Subscription::Target`)을 읽고 거는 창구입니다. 파일 머리말 참고.
      * @details 칸은 공통 틀(`SW_DEFINE_SUBSCRIPTION_TARGET`)이라 다른 TU 의 등록자가 먼저 와도 서 있고, 등록자가 내려가며 뗀다. 예전에는 값 타입마다 클래스 정적 칸을 두었다.
-     * @tparam TValue `static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const TValue );` 로 선언한 값 타입입니다.
+     * @tparam TValue `SW_DECLARE_DEV_ONLINE_EXTENSION( TValue );` 로 칸을 선언한 값 타입입니다.
      */
     template <typename TValue>
     struct DevOnlineExtension
@@ -47,7 +47,7 @@ namespace sw
         /** @brief 등록된 값입니다. 없으면(배포 · DevOnline 단위가 없는 구성) 대상이 개발 옵션 이름인 오류입니다. */
         [[nodiscard]] static expected<const TValue*> getOrError()
         {
-            const auto&         target = TValue::getDevOnline();
+            const auto&         target = TValue::getDevOnline(); // 배포는 이름만 든 빈 대상이다
             const TValue* const pValue = target.get();
             if ( pValue != nullptr )
                 return pValue;
@@ -72,12 +72,15 @@ namespace sw
     };
 } // namespace sw
 
+/** @brief 값 타입 @p Type 의 클래스 본문에서 확장점 칸 `getDevOnline()` 을 선언합니다. 배포는 이름만 든 빈 대상입니다. */
+#define SW_DECLARE_DEV_ONLINE_EXTENSION( Type ) static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, ::sw::build::PresentInDev<const Type> )
+
 /**
  * @brief 값 타입 @p Type 의 확장점 칸 `Type::getDevOnline()` 을 정의합니다. 그 타입을 쓰는 기능의 `.cpp`(배포도 짓는 파일)의 `namespace sw` 안에서 한 번 씁니다.
- * @details @p Type 은 `static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const Type );` 로 선언한다.
+ * @details @p Type 은 `SW_DECLARE_DEV_ONLINE_EXTENSION( Type );` 로 선언한다.
  * @param OptionName 오류 글 · 칸 이름에 나오는 개발 옵션 이름(문자열 리터럴)
  */
-#define SW_DEFINE_DEV_ONLINE_EXTENSION( Type, OptionName ) SW_DEFINE_SUBSCRIPTION_TARGET( Type::getDevOnline, const Type, OptionName )
+#define SW_DEFINE_DEV_ONLINE_EXTENSION( Type, OptionName ) SW_DEFINE_SUBSCRIPTION_TARGET( Type::getDevOnline, ::sw::build::PresentInDev<const Type>, OptionName )
 
 /**
  * @brief 값 @p Value(정적 객체)를 `Type::getDevOnline()` 에 겁니다. `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다. 배포 구성은 걸지 않는다(머리말).

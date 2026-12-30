@@ -46,8 +46,6 @@ namespace sw
     {
     public:
         virtual ~IMaterialChangeListener() = default;
-        using DevService                   = build::PresentInDev<IMaterialChangeListener>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
-
         /** @brief 기록을 받는지입니다(어느 스레드에서든 부른다). */
         [[nodiscard]] virtual bool isRecording() const                                  = 0;
         virtual void               recordMaterialChange( const MaterialChange& change ) = 0;
@@ -55,7 +53,7 @@ namespace sw
         /** @brief 지금 기록하는 창구입니다. 없거나 꺼져 있으면 nullptr 입니다. */
         [[nodiscard]] static IMaterialChangeListener* findRecording();
 
-        SW_SUBSYSTEM_SLOT( IMaterialChangeListener, Optional, HostOnly );
+        SW_DEV_SUBSYSTEM_SLOT( IMaterialChangeListener, HostOnly );
     };
 
     /**

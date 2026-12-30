@@ -140,6 +140,11 @@ if(SW_ENABLE_STL_SOURCE_LOCATION)
 	target_compile_definitions(sw_global_options INTERFACE SW_ENABLE_STL_SOURCE_LOCATION)
 	sw_log(Build STATUS "BuildConfig: SW_ENABLE_STL_SOURCE_LOCATION=ON -> sw::source_location is std::source_location (C++20)")
 endif()
+# 잠금 형식도 클래스 배치 · 내보낸 서명에 들어 모든 타깃에 같이 건다(Core/Concurrency/mutex.h).
+if(SW_ENABLE_STL_MUTEX)
+	target_compile_definitions(sw_global_options INTERFACE SW_ENABLE_STL_MUTEX)
+	sw_log(Build STATUS "BuildConfig: SW_ENABLE_STL_MUTEX=ON -> sw::mutex · unique_lock · condition_variable are the std ones")
+endif()
 # 검사 끄기도 헤더(해시 표의 이터레이터 세대 칸 · 레이스 칸)의 배치를 바꾸므로 모든 타겟에 같이 건다(Core/Base/Macros.h).
 if(SW_DISABLE_CHECKS)
 	target_compile_definitions(sw_global_options INTERFACE SW_NO_CHECKS)

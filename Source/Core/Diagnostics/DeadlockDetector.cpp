@@ -49,7 +49,7 @@ namespace sw
 
         CallStackCapture::initialize();
 
-        _lockObserverRegistration = mutex::registerLockObserver( &_lockHook );
+        _lockObserverRegistration = LockDiagnostics::registerLockObserver( &_lockHook );
     }
 
     /**

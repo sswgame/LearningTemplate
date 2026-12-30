@@ -114,7 +114,7 @@ namespace
         [[nodiscard]] bool waitUntilEntered()
         {
             unique_lock<mutex> lock{ _mutex };
-            return _changed.wait_for( lock, kWaitLimit, [this]
+            return _changed.wait_for( lock, kWaitLimit.toWaitChrono(), [this]
             { return _bEntered == SW_TRUE; } );
         }
 

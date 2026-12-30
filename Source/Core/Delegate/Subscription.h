@@ -403,7 +403,7 @@ namespace sw
         const utf8* _pName; ///< 만들 때 받은 이름
     };
 
-    /** @brief 배포에 없는 개발 대상(`Subscription::Target<build::PresentInDev<T>, Subscription::Capacity::Single>`)입니다. 저장이 없고 `get` 은 컴파일 때 nullptr 이다(`build::AbsentInShipping`). */
+    /** @brief 배포에 없는 개발 대상(`Subscription::Target<build::PresentInDev<T>, Subscription::Capacity::Single>`)입니다. 이름만 들고(빈 창구 보고) `get` 은 컴파일 때 nullptr 이다(`build::AbsentInShipping`). */
     template <typename T>
     class Subscription::Target<build::AbsentInShipping<T>, Subscription::Capacity::Single> final
     {
@@ -414,12 +414,19 @@ namespace sw
             explicit Suspension( Target& ) noexcept {}
         };
 
-        explicit constexpr Target( const utf8* = "" ) noexcept {}
+        explicit constexpr Target( const utf8* pName = "" ) noexcept
+            : _pName{ pName }
+        {
+        }
 
         [[nodiscard]] Subscription        bind( T* ) noexcept { return {}; }
         [[nodiscard]] Subscription        tryBind( T* ) noexcept { return {}; }
         [[nodiscard]] Subscription        rebind( T* ) noexcept { return {}; }
         [[nodiscard]] static constexpr T* get() noexcept { return nullptr; }
+        [[nodiscard]] const utf8*         getName() const noexcept { return _pName; }
+
+    private:
+        const utf8* _pName; ///< 만들 때 받은 이름
     };
 } // namespace sw
 

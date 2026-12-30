@@ -116,9 +116,7 @@ namespace sw
         , _memoryHitCount{}
         , _providerLoadCount{}
         , _compileBusy{}
-        , _compileRetryDialog{}
-        , _mutexRetryDialog{}
-        , _listSkippedRetryKey{}
+        , _compileRetryPrompt{}
         , _pLoadThread{ make_unique<LoadThread>() }
         , _bEditCompileAllowed{ SW_TRUE }
         , _bLiveDebugCodegen{ SW_FALSE }
@@ -436,23 +434,10 @@ namespace sw
 
     ShaderCompileResult ShaderCacheSubsystem::retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& desc, const string& cacheKey, ShaderCompileResult failed )
     {
-        ShaderCompileRetryDelegate* const pfnDialog = _compileRetryDialog.get();
-        if ( pfnDialog == nullptr )
-            return failed;
         ShaderCompileResult result = std::move( failed );
         while ( result._bSuccess == false )
         {
-            ShaderCompileRetryAction action = ShaderCompileRetryAction::Skip;
-            {
-                // 잠금은 창에만 건다. 다시 컴파일하는 동안 다른 워커의 실패가 창을 띄워도 된다.
-                scoped_lock<mutex> lock{ _mutexRetryDialog };
-                if ( VectorUtil::contains( _listSkippedRetryKey, cacheKey ) )
-                    return result;
-                action = pfnDialog( desc, result._errorMessage );
-                if ( action == ShaderCompileRetryAction::Skip )
-                    _listSkippedRetryKey.push_back( cacheKey );
-            }
-            if ( action == ShaderCompileRetryAction::Skip )
+            if ( _compileRetryPrompt.ask( desc, cacheKey, result._errorMessage ) == ShaderCompileRetryAction::Skip )
                 return result;
             // 실패한 컴파일은 DDC 에 남지 않으므로 다시 얻기는 소스를 다시 읽어 컴파일한다(고친 글이 전에 컴파일한 글이면 DDC 에 맞는다).
             SW_LOG_INFO_ID( "ShaderCacheSubsystem.RetryCompile", "Shader '%#' (%#): compiling again (retry)", desc._source.c_str(), desc._entryPoint.c_str() );

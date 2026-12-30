@@ -24,6 +24,6 @@ namespace sw
     {
         DevOnlineExtension<EconomyDevExtension>::FakeProviderType<IReceiptValidator> _fake{}; ///< 가짜 스토어의 종류 이름("fake")과 레지스트리에 올리는 검증기 공장
 
-        static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const EconomyDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+        SW_DECLARE_DEV_ONLINE_EXTENSION( EconomyDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
     };
 } // namespace sw

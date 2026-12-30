@@ -360,6 +360,29 @@ SW_TEST_CASE( ScopedLockTest, DeferredUniqueLockReleasesOnlyWhatItHolds )
     SpinLockTestUtil::unlock( lock );
 }
 
+// `condition_variable` 은 std 처럼 `unique_lock<mutex>` 만 받는다 — 다른 잠금은 `condition_variable_any` 다. 어긋나면 std 잠금 구성에서만 컴파일이 깨진다.
+namespace
+{
+    template <class TVariable, class TGuard, class = void>
+    struct CanWait : std::false_type
+    {
+    };
+    template <class TVariable, class TGuard>
+    struct CanWait<TVariable, TGuard, std::void_t<decltype( std::declval<TVariable&>().wait( std::declval<TGuard&>() ) )>> : std::true_type
+    {
+    };
+    static_assert( CanWait<condition_variable, unique_lock<mutex>>::value );
+    static_assert( CanWait<condition_variable, unique_lock<spin_lock>>::value == false, "sw::condition_variable takes unique_lock<mutex> only, like std" );
+    static_assert( CanWait<condition_variable_any, unique_lock<spin_lock>>::value );
+
+    /** @brief 검사 구성에서 `mutex` 하나가 쥔 잠금 수에 더하는 값입니다. std 잠금 구성의 `std::mutex` 는 목록에 들지 않는다. */
+#if defined( SW_ENABLE_STL_MUTEX )
+    constexpr uint32 kMutexDepth = 0;
+#else
+    constexpr uint32 kMutexDepth = build::kDoChecks ? 1u : 0u;
+#endif
+} // namespace
+
 // 형식 인자 없이 쓴다(CTAD). 잠금 하나면 `lock`, 여럿이면 종류가 달라도 `std::lock` 이고 모두 풀린다.
 SW_TEST_CASE( ScopedLockTest, HoldsOneLockAndSeveralOfMixedTypes )
 {
@@ -367,7 +390,7 @@ SW_TEST_CASE( ScopedLockTest, HoldsOneLockAndSeveralOfMixedTypes )
     mutex            second;
     spin_lock        third;
     constexpr uint32 kOne = build::kDoChecks ? 1u : 0u;
-    const uint32     base = mutex::getHeldLockDepth();
+    const uint32     base = LockDiagnostics::getHeldLockDepth();
     {
         scoped_lock guard{ third };
         SW_EXPECT_TRUE( third.isLocked() );
@@ -375,10 +398,10 @@ SW_TEST_CASE( ScopedLockTest, HoldsOneLockAndSeveralOfMixedTypes )
     SW_EXPECT_FALSE( third.isLocked() );
     {
         scoped_lock guard{ first, second, third };
-        SW_EXPECT_EQUAL( base + kOne * 2, mutex::getHeldLockDepth() ); // spin_lock 독점은 쥔 수에 들지 않는다
+        SW_EXPECT_EQUAL( base + kMutexDepth * 2 + kOne, LockDiagnostics::getHeldLockDepth() );
         SW_EXPECT_TRUE( third.isLocked() );
     }
-    SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+    SW_EXPECT_EQUAL( base, LockDiagnostics::getHeldLockDepth() );
     SW_EXPECT_FALSE( third.isLocked() );
 }
 
@@ -412,50 +435,50 @@ SW_TEST_CASE( ScopedLockTest, OppositeOrdersDoNotDeadlock )
     SW_EXPECT_EQUAL( kRepeatCount * 2, counter );
 }
 
-// 쥔 잠금 수는 검사 구성만 센다. 로거가 0 을 단언하는 잎 잠금 규칙의 근거다. spin_lock 은 공유만 센다.
+// 쥔 잠금 수는 검사 구성만 센다. 로거가 0 을 단언하는 잎 잠금 규칙의 근거다. spin_lock 은 독점 · 공유를 모두 센다.
 SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryTypeOfLock )
 {
     mutex            plain;
     spin_lock        shared;
     constexpr uint32 kOne = build::kDoChecks ? 1u : 0u;
-    const uint32     base = mutex::getHeldLockDepth();
+    const uint32     base = LockDiagnostics::getHeldLockDepth();
     {
         scoped_lock<mutex> guard{ plain };
-        SW_EXPECT_EQUAL( base + kOne, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + kMutexDepth, LockDiagnostics::getHeldLockDepth() );
         {
             shared_lock<spin_lock> sharedGuard{ shared };
-            SW_EXPECT_EQUAL( base + kOne * 2, mutex::getHeldLockDepth() );
+            SW_EXPECT_EQUAL( base + kMutexDepth + kOne, LockDiagnostics::getHeldLockDepth() );
         }
         {
             const ScopedLeafLockExemption exemption;
-            SW_EXPECT_EQUAL( 0u, mutex::getHeldLockDepth() );
+            SW_EXPECT_EQUAL( 0u, LockDiagnostics::getHeldLockDepth() );
         }
-        SW_EXPECT_EQUAL( base + kOne, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + kMutexDepth, LockDiagnostics::getHeldLockDepth() );
     }
     {
         scoped_lock<spin_lock> exclusive{ shared };
-        SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + kOne, LockDiagnostics::getHeldLockDepth() );
     }
-    SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+    SW_EXPECT_EQUAL( base, LockDiagnostics::getHeldLockDepth() );
 }
 
 #if defined( SW_DO_CHECKS )
 // 테스트 실행 파일이 세운 재진입 가드를 Engine 이미지의 `getHeldLockDepth` 가 본다. 표시가 이미지마다 따로면 훅 안의 잠금 수가 0 이 아니다.
 SW_TEST_CASE( MutexTest, ReentryGuardIsSharedAcrossImages )
 {
-    mutex             plain;
-    scoped_lock<mutex> guard{ plain };
-    SW_REQUIRE_TRUE( mutex::getHeldLockDepth() > 0u );
+    spin_lock              plain;
+    scoped_lock<spin_lock> guard{ plain };
+    SW_REQUIRE_TRUE( LockDiagnostics::getHeldLockDepth() > 0u );
     {
         const ScopedMutexHookReentry outer;
         SW_EXPECT_TRUE( static_cast<bool>( outer ) );
         SW_EXPECT_TRUE( ScopedMutexHookReentry::isInHook() );
-        SW_EXPECT_EQUAL( 0u, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( 0u, LockDiagnostics::getHeldLockDepth() );
         const ScopedMutexHookReentry inner;
         SW_EXPECT_FALSE( static_cast<bool>( inner ) ); // 바깥 가드가 섰다. 관찰자를 다시 부르지 않는다
     }
     SW_EXPECT_FALSE( ScopedMutexHookReentry::isInHook() );
-    SW_EXPECT_TRUE( mutex::getHeldLockDepth() > 0u );
+    SW_EXPECT_TRUE( LockDiagnostics::getHeldLockDepth() > 0u );
 }
 
 namespace
@@ -500,6 +523,10 @@ namespace
             {
                 plain.unlock();
             }
+            else if ( scenario == "exclusive-unlock-not-held" )
+            {
+                shared.unlock();
+            }
         }
     };
 } // namespace
@@ -509,24 +536,27 @@ SW_TEST_CASE( MutexTest, TryLockByTheHolderFailsWithoutStopping )
 {
     mutex        plain;
     spin_lock    shared;
-    const uint32 base = mutex::getHeldLockDepth();
+    const uint32 base = LockDiagnostics::getHeldLockDepth();
+#if !defined( SW_ENABLE_STL_MUTEX ) // std::mutex 를 쥔 스레드의 try_lock 은 미정의 동작이다
     {
         scoped_lock<mutex> guard{ plain };
         SW_EXPECT_FALSE( ReentryTestUtil::tryExclusive( plain ) );
-        SW_EXPECT_EQUAL( base + 1u, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + 1u, LockDiagnostics::getHeldLockDepth() );
     }
+#endif
     {
         scoped_lock<spin_lock> guard{ shared };
         SW_EXPECT_FALSE( SpinLockTestUtil::tryLock( shared ) );
         SW_EXPECT_FALSE( SpinLockTestUtil::tryLockShared( shared ) );
+        SW_EXPECT_EQUAL( base + 1u, LockDiagnostics::getHeldLockDepth() );
     }
     {
         shared_lock<spin_lock> guard{ shared };
         SW_EXPECT_FALSE( SpinLockTestUtil::tryLock( shared ) );
         SW_EXPECT_FALSE( SpinLockTestUtil::tryLockShared( shared ) );
-        SW_EXPECT_EQUAL( base + 1u, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + 1u, LockDiagnostics::getHeldLockDepth() );
     }
-    SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+    SW_EXPECT_EQUAL( base, LockDiagnostics::getHeldLockDepth() );
     SW_REQUIRE_TRUE( ReentryTestUtil::tryExclusive( plain ) ); // 풀린 뒤에는 얻는다
     ReentryTestUtil::unlock( plain );
 }
@@ -534,20 +564,20 @@ SW_TEST_CASE( MutexTest, TryLockByTheHolderFailsWithoutStopping )
 /** @brief 잡은 차례와 다르게 풀어도 쥔 목록이 맞다(`unique_lock::unlock` 이 그렇게 푼다). 푼 잠금은 다시 잡을 수 있다. */
 SW_TEST_CASE( MutexTest, OutOfOrderReleaseKeepsTheHeldList )
 {
-    mutex        first;
-    mutex        second;
+    spin_lock    first;
+    spin_lock    second;
     spin_lock    third;
-    const uint32 base = mutex::getHeldLockDepth();
+    const uint32 base = LockDiagnostics::getHeldLockDepth();
     {
-        unique_lock<mutex>     firstGuard{ first };
-        scoped_lock<mutex>     secondGuard{ second };
+        unique_lock<spin_lock> firstGuard{ first };
+        scoped_lock<spin_lock> secondGuard{ second };
         shared_lock<spin_lock> thirdGuard{ third };
         firstGuard.unlock(); // 맨 먼저 잡은 것을 먼저 푼다
-        SW_EXPECT_EQUAL( base + 2u, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + 2u, LockDiagnostics::getHeldLockDepth() );
         firstGuard.lock();
-        SW_EXPECT_EQUAL( base + 3u, mutex::getHeldLockDepth() );
+        SW_EXPECT_EQUAL( base + 3u, LockDiagnostics::getHeldLockDepth() );
     }
-    SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+    SW_EXPECT_EQUAL( base, LockDiagnostics::getHeldLockDepth() );
 }
 
 /** @brief 자식 역할: 인자의 방식대로 쥔 채 다시 잠근다. 멈춰야 하며 여기 끝까지 오면 진다. */
@@ -569,12 +599,17 @@ SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeou
         const utf8* _pMessage;
     };
     constexpr Expectation kArrExpectation[] = {
+#if !defined( SW_ENABLE_STL_MUTEX ) // std::mutex 의 재잠금 · 쥐지 않은 풀기는 검사가 아니라 미정의 동작이다
         {              "mutex", "is locked again by the thread that holds it (held exclusive, requested exclusive)"},
+#endif
         {"exclusive-exclusive", "is locked again by the thread that holds it (held exclusive, requested exclusive)"},
         {   "exclusive-shared",    "is locked again by the thread that holds it (held exclusive, requested shared)"},
         {   "shared-exclusive",    "is locked again by the thread that holds it (held shared, requested exclusive)"},
         {      "shared-shared",       "is locked again by the thread that holds it (held shared, requested shared)"},
+#if !defined( SW_ENABLE_STL_MUTEX )
         {    "unlock-not-held",                         "by a thread that does not hold it that way (held nothing)"},
+#endif
+        {"exclusive-unlock-not-held",                   "by a thread that does not hold it that way (held nothing)"},
     };
     for ( const Expectation& expectation : kArrExpectation )
     {
@@ -689,7 +724,7 @@ SW_TEST_CASE( ConditionVariableTest, WaitForTimesOutNoEarlierThanItsLimit )
     {
         unique_lock<mutex>         guard{ lock };
         const MonotonicNanoseconds begin = MonotonicClock::now();
-        SW_EXPECT_FALSE( event.wait_for( guard, limit, []()
+        SW_EXPECT_FALSE( event.wait_for( guard, limit.toWaitChrono(), []()
         { return false; } ) );
         SW_EXPECT_TRUE( MonotonicClock::now() - begin >= limit );
         bool bLockedByOther = true;
@@ -713,7 +748,7 @@ SW_TEST_CASE( ConditionVariableTest, WaitForReturnsThePredicateValue )
     bool               bReady = false;
     {
         unique_lock<mutex> guard{ lock };
-        SW_EXPECT_TRUE( event.wait_for( guard, Duration::zero(), []()
+        SW_EXPECT_TRUE( event.wait_for( guard, Duration::zero().toWaitChrono(), []()
         { return true; } ) );
     }
     thread worker{ ThreadTestAccess::getKey(), "TestWorker", [&]
@@ -726,7 +761,7 @@ SW_TEST_CASE( ConditionVariableTest, WaitForReturnsThePredicateValue )
     } };
     {
         unique_lock<mutex> guard{ lock };
-        SW_EXPECT_TRUE( event.wait_for( guard, Duration::fromNanoseconds( INT64_MAX ), [&bReady]()
+        SW_EXPECT_TRUE( event.wait_for( guard, Duration::fromNanoseconds( INT64_MAX ).toWaitChrono(), [&bReady]()
         { return bReady; } ) );
     }
     worker.join();
@@ -783,7 +818,7 @@ SW_TEST_CASE( ConditionVariableTest, WakeWithoutTheConditionKeepsWaiting )
     } };
     {
         unique_lock<mutex> guard{ lock };
-        SW_EXPECT_FALSE( event.wait_for( guard, Duration::fromMilliseconds( 20 ), []()
+        SW_EXPECT_FALSE( event.wait_for( guard, Duration::fromMilliseconds( 20 ).toWaitChrono(), []()
         { return false; } ) );
     }
     bStopNotify.store( true );
@@ -822,13 +857,13 @@ SW_TEST_CASE( ConditionVariableTest, NotifyBetweenUnlockAndSleepIsNotLost )
     SW_EXPECT_EQUAL( kTurnCount, turn );
 }
 
-/** @brief [ConditionVariableTest] 기다리는 여덟에게 하나씩 여덟 번 알리면 모두 끝난다. 잠금은 공유 모드가 있는 `spin_lock` 이어도 된다(`TextureCache` 가 그렇게 쓴다) */
+/** @brief [ConditionVariableTest] 기다리는 여덟에게 하나씩 여덟 번 알리면 모두 끝난다. `condition_variable_any` 의 잠금은 공유 모드가 있는 `spin_lock` 이어도 된다(`TextureCache` 가 그렇게 쓴다) */
 SW_TEST_CASE( ConditionVariableTest, OneNotifyPerItemReleasesEveryWaiter )
 {
     constexpr int32    kWaiterCount = 8;
-    constexpr int32    kRoundCount  = 200;
-    spin_lock          lock;
-    condition_variable event;
+    constexpr int32        kRoundCount  = 200;
+    spin_lock              lock;
+    condition_variable_any event;
     int32              itemCount  = 0;
     int32              takenCount = 0;
     {

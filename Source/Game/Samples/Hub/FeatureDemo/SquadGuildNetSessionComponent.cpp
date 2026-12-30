@@ -35,6 +35,7 @@ namespace sw
     {
         _judge.reset();
         _listSeatKey.clear();
+        _pEntryInbox.reset();
         _recorder.clear();
         _state           = SquadGuildNetState{};
         _bHasState       = SW_FALSE;
@@ -91,6 +92,7 @@ namespace sw
                 _listSeatKey[static_cast<size_t>( seat )] = SquadContenderKey::make( pLink->_pPeers->getConnectionPrincipal( *connection ), *connection );
         }
         const MonotonicNanoseconds now = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
+        updateEntries( *rules, now );
         for ( const SeatAction& action : listAction )
         {
             const optional<SquadContenderKey>& key = _listSeatKey[static_cast<size_t>( action._seat )];
@@ -98,7 +100,7 @@ namespace sw
                 continue; // 보내고 나갔다
             if ( action._action == static_cast<uint32>( SquadGuildCommand::Start ) )
             {
-                (void)_judge.start( *rules, *key, pDemo->computeGuildDay(), now + rules->_timeLimit + _inputGrace ); // 거절은 늘지 않은 판 번호와 남은 횟수로 안다
+                startEntry( *rules, *key, pDemo->computeGuildDay(), now ); // 거절은 늘지 않은 판 번호와 남은 횟수로 안다
                 continue;
             }
             const optional<SquadInputRun> run = SquadInputRun::unpack( action._argument );
@@ -108,6 +110,43 @@ namespace sw
         _judge.closeExpired( now );
         _judge.removeDeparted( _listSeatKey );
         reportScores();
+    }
+
+    void SquadGuildNetSessionComponent::updateEntries( const SquadGuildRules& rules, MonotonicNanoseconds now )
+    {
+        if ( _pEntryInbox == nullptr )
+            _pEntryInbox = make_shared<SquadGuildEntryInbox>();
+        for ( const SquadGuildEntryResult& result : _pEntryInbox->take() )
+        {
+            _judge.applyEntry( rules, result, now + rules._timeLimit + _inputGrace );
+        }
+        ISquadGuildEntryStore* const pEntryStore = GameInstanceSubsystem::findSubsystem<ISquadGuildEntryStore>();
+        if ( pEntryStore == nullptr )
+            return;
+        for ( const optional<SquadContenderKey>& key : _listSeatKey )
+        {
+            const bool bAccountSeat = key.has_value() && key->_accountID != 0;
+            if ( bAccountSeat && _judge.markLoadRequested( *key ) )
+                pEntryStore->requestLoad( _pEntryInbox, key->_accountID );
+        }
+    }
+
+    void SquadGuildNetSessionComponent::startEntry( const SquadGuildRules& rules, const SquadContenderKey& key, int64 day, MonotonicNanoseconds now )
+    {
+        if ( key._accountID == 0 )
+        {
+            (void)_judge.start( rules, key, day, now + rules._timeLimit + _inputGrace );
+            return;
+        }
+        ISquadGuildEntryStore* const pEntryStore = GameInstanceSubsystem::findSubsystem<ISquadGuildEntryStore>();
+        if ( pEntryStore == nullptr )
+        {
+            // 저장하지 못하면 들이지 않는다 — 메모리에만 세면 재시작 때 다시 찬다
+            SW_LOG_ERROR_ID( "SquadGuild.NoEntryStore", "[SquadGuild] 계정 %# 를 들이지 않았다 - 이 서버에 길드 보스 입장 기록을 둘 곳이 없다", key._accountID );
+            return;
+        }
+        if ( _judge.beginEntry( rules, key, day ) )
+            pEntryStore->requestSpend( _pEntryInbox, key._accountID, *rules._pProgressRules, rules._allowanceID, day );
     }
 
     void SquadGuildNetSessionComponent::reportScores()

@@ -20,11 +20,9 @@ namespace sw
     {
     public:
         virtual ~IGameAutoplayQuery() = default;
-        using DevService              = build::PresentInDev<IGameAutoplayQuery>; ///< 거는 쪽이 개발 도구뿐이라 배포는 조회도 없다
-
         /** @brief 지금 올라온 게임의 개발 스위치가 자동 플레이를 켰으면 true 입니다(등록이 없으면 false). */
         [[nodiscard]] virtual bool isGameAutoplayOn() const = 0;
 
-        SW_SUBSYSTEM_SLOT( IGameAutoplayQuery, Optional, GameVisible );
+        SW_DEV_SUBSYSTEM_SLOT( IGameAutoplayQuery, GameVisible );
     };
 } // namespace sw

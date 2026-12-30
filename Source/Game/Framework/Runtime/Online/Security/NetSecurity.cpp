@@ -36,7 +36,7 @@ namespace sw
 
             EnsureDevCertificateFunction _pEnsureDevCertificate{ nullptr };
 
-            static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const NetSecurityDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+            SW_DECLARE_DEV_ONLINE_EXTENSION( NetSecurityDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
         };
 
         struct NetSecurityInternal

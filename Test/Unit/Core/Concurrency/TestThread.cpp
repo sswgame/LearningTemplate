@@ -108,10 +108,10 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 {
     // 엔진이 걸어 둔 관찰자(Debug 의 교착 검출기, `DiagnosticsSubsystem`)를 케이스 동안 뗀다. 관찰자는 하나뿐이라 그대로면 케이스가 자기 것을 걸지 못한다.
     // 그동안의 합류 사건은 엔진 검출기가 못 본다. `mutex` 는 잠금 추적을 켠 실행(`-deadlock-detection`)에서만 알리므로 보통은 드문 스레드 시작 · 끝뿐이다.
-    const mutex::LockObserverSuspension hostObserverSuspension = mutex::suspendLockObserver();
+    const LockDiagnostics::LockObserverSuspension hostObserverSuspension = LockDiagnostics::suspendLockObserver();
     RecordingLockObserver               observer;
-    Subscription                        registration = mutex::registerLockObserver( &observer._observer );
-    SW_REQUIRE_TRUE( mutex::getLockHook() == &observer._observer );
+    Subscription     registration = LockDiagnostics::registerLockObserver( &observer._observer );
+    SW_REQUIRE_TRUE( LockDiagnostics::getLockHook() == &observer._observer );
 
     thread::id workerID;
     thread     worker{ ThreadTestAccess::getKey(), "TestWorker", [&workerID]()
@@ -165,10 +165,10 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
 {
     SW_EXPECT_LOG( "Deadlock.Detected" );
-    const mutex::LockObserverSuspension hostObserverSuspension = mutex::suspendLockObserver(); // 위 케이스와 같은 까닭이다
+    const LockDiagnostics::LockObserverSuspension hostObserverSuspension = LockDiagnostics::suspendLockObserver(); // 위 케이스와 같은 까닭이다
     DeadlockDetector                    detector;
     detector.initialize();
-    SW_REQUIRE_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( detector ) );
+    SW_REQUIRE_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( detector ) );
     test::ScopedAssertCapture capture;
 
     void* const  pHeldLock = reinterpret_cast<void*>( 0x4000 );

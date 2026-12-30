@@ -185,7 +185,7 @@ namespace sw
          */
         struct NetSessionDevExtension
         {
-            static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, const NetSessionDevExtension );
+            SW_DECLARE_DEV_ONLINE_EXTENSION( NetSessionDevExtension );
         };
 
         constexpr NetSessionDevExtension kNetSessionDevExtension{};

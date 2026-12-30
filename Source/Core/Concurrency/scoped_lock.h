@@ -2,9 +2,9 @@
  * @file scoped_lock.h
  * @brief 잠금 계약 분석(clang `-Wthread-safety`)이 알아보는 std 모양 잠금 가드입니다 — `sw::scoped_lock` · `sw::unique_lock` · `sw::shared_lock`.
  * @details `std::scoped_lock` · `lock_guard` · `unique_lock` · `shared_lock` 은 MSVC STL 에 능력 주석이 없어 분석이 그 범위를 잠긴 범위로 보지 못한다.
- *          그래서 std 의 이름 · 멤버 · 태그를 그대로 쓰는 자체 가드로 잠그고, `std::` 가드는 직접 쓰지 않는다. std 별칭으로 바꾸는 구성 스위치는 없다
- *          (켜면 분석이 빠진다. `sw::mutex` 도 스위치가 없다). 잠금 타입(`sw::mutex` · `sw::spin_lock`)과 함께 쓴다 —
+ *          그래서 std 의 이름 · 멤버 · 태그를 그대로 쓰는 자체 가드로 잠그고, `std::` 가드는 직접 쓰지 않는다. 잠금 타입(`sw::mutex` · `sw::spin_lock`)과 함께 쓴다 —
  *          `lock` · `unlock`(공유는 `lock_shared` · `unlock_shared`, 둘 이상을 함께 잡으면 `try_lock` 도)이 있는 타입이면 된다.
+ *          std 잠금 구성(`SW_ENABLE_STL_MUTEX`)에서는 `sw::unique_lock` 이 `std::unique_lock` 의 별칭이다 — 그 구성의 `std::condition_variable` 이 그것만 받는다.
  */
 #pragma once
 #include "Core/Concurrency/ThreadRole.h"
@@ -76,6 +76,10 @@ namespace sw
         TLock& _lock;
     };
 
+#if defined( SW_ENABLE_STL_MUTEX )
+    template <class TLock>
+    using unique_lock = std::unique_lock<TLock>;
+#else
     /**
      * @brief 범위 안에서 놓았다 다시 잡을 수 있는 독점 가드입니다(`std::unique_lock` 자리). 조건 변수(`condition_variable::wait`)에 넘기고,
      *        잠금 밖에서 할 일 앞뒤로 `unlock` · `lock` 합니다. 늦게 잡을 때는 `std::defer_lock` 으로 만들고 `lock` · `try_lock` 합니다.
@@ -130,4 +134,5 @@ namespace sw
         TLock& _lock;
         uint8  _bOwned : 1;
     };
+#endif
 } // namespace sw
