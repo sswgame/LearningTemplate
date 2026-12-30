@@ -11,8 +11,8 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/SecureRandom.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatClient.h"

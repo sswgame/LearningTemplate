@@ -4,8 +4,8 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"

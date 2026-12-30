@@ -18,13 +18,13 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Diagnostics/TimeLabelFolder.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
+#include "Dev/Tools/RHI/RHIBackendCommandLine.h"
+#include "Dev/Tools/World/ReplayRawInputTrack.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -33,7 +33,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -406,7 +406,7 @@ namespace sw
             inputs._report._inputFrameCount      = recording.getFrameCount();
             inputs._report._inputSeconds         = recording.getTotalDuration();
         }
-        inputs._bEditor = engine::EngineScopeUtil::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kEnableEditor );
+        inputs._bEditor = engine::EngineScopeUtil::getSubsystem<CommandLine>().isFlagGiven( DevOnlyArguments::kEnableEditor );
         return inputs;
     }
 

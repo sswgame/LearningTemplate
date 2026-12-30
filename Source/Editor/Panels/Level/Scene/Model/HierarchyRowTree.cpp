@@ -8,7 +8,7 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Commands/Scene/EditorSiblingOrder.h"

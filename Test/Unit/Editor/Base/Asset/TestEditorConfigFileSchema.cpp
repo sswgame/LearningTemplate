@@ -7,7 +7,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/System/Console/DebugHUDBudgetPolicy.h"
+#include "Dev/Tools/Console/Interface/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"

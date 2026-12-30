@@ -12,7 +12,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogRecord.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
 namespace sw

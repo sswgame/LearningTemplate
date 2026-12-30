@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/UI/UISubsystem.h"
 

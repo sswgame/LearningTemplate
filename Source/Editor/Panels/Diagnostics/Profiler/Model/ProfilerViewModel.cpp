@@ -8,7 +8,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"

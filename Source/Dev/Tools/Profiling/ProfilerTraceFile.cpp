@@ -20,7 +20,7 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"

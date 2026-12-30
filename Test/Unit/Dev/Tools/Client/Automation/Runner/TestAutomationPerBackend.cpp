@@ -5,7 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Engine/Base/CommandletRegistration.h"

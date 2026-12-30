@@ -9,7 +9,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 

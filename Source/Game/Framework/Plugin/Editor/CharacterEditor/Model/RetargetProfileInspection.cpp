@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"

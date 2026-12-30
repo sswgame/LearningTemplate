@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"

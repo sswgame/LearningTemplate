@@ -1642,7 +1642,7 @@ class DomainNamesPart(RulePart):
 # 로더가 데이터 문서의 값을 손으로 읽는 모양을 막는다. 값은 `PROPERTY` 구조체 한 벌(`XMLFields` · `JSONFields`)로만 받는다(docs/agents/AssetLoading.md).
 # 예외 표가 없다. 문서를 문서로 다루는 코드(출력이 글이나 트리인 코드)는 폴더로 갈린다:
 #
-# - 가공 폴더: 경로 마디 `Serialization` · `Editor` 와 `Source/Dev/Tools/`. 여기서는 `XMLNode` · `JSONValue` 의 값 읽기가 정상이다.
+# - 가공 폴더: 경로 마디 `Serialization` · `Editor` 와 문서를 굽거나 쓰는 DevTools 폴더(`PROCESSING_ROOTS`). 여기서는 `XMLNode` · `JSONValue` 의 값 읽기가 정상이다.
 # - 나머지는 모두 로더다. 막는 모양 둘:
 #   1. XML: 원소의 속성 · 글을 직접 꺼내는 부르기(`XMLNode` 의 값 읽기, `XMLReadUtil` 의 속성 읽기, `XMLFields::findFieldText` · `findFieldChild`).
 #      원소를 훑고 넘기는 부르기(`children` · `findChild` · `getName`)는 값을 읽지 않아 보지 않는다.
@@ -1656,7 +1656,7 @@ class DomainNamesPart(RulePart):
 # `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 # ------------------------------------------------------------------------------
 PROCESSING_PARTS = frozenset({"Serialization", "Editor"})   # 문서를 가공하는 코드의 폴더 마디
-PROCESSING_ROOTS = ("Source/Dev/Tools/",)
+PROCESSING_ROOTS = tuple(f"Source/Dev/Tools/{folder}/" for folder in ("Asset", "Automation", "Client/UI", "Cook"))   # 문서를 굽거나 쓰는 도구 폴더. 나머지 DevTools(회선 프리셋 표 …)는 로더다
 
 XML_TYPE = re.compile(r"\bXML(?:Node|Document|Attribute|ReadUtil|Fields)\b")
 # 이름만으로 원소의 값 읽기인 부르기. `XML…` 형식을 쓰는 파일에서만 본다(`AttributeSet::findAttribute` 같은 남의 이름과 가른다).
@@ -1720,7 +1720,7 @@ class LoaderHandReadsPart(RulePart):
 
         for path in ("Source/Engine/Data/Serialization/XML/a.cpp", "Source/Editor/Panels/a.cpp", "Source/Game/Framework/Kits/X/Editor/a.cpp", "Source/Dev/Tools/Cook/a.cpp"):
             assert not self.selects(path), path
-        for path in ("Source/Engine/Audio/a.cpp", "Source/Game/a.h", "Source/Dev/Engine/Network/a.cpp", "Source/Engine/Serialization.cpp"):
+        for path in ("Source/Engine/Audio/a.cpp", "Source/Game/a.h", "Source/Dev/Tools/Network/a.cpp", "Source/Engine/Serialization.cpp"):
             assert self.selects(path), path
         for text, expected in (
                 ('void f( const XMLNode& node ) { use( node.getAttributeText( "id" ) ); }', ["getAttributeText"]),

@@ -7,10 +7,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Gameplay/Gimmick/GimmickDebugLines.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/GameplayDebugTarget.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Visual/Component/LightComponent.h"

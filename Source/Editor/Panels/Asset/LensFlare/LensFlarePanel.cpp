@@ -12,7 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
 #include "Editor/Panels/Asset/LensFlare/Model/LensFlareEditModel.h"

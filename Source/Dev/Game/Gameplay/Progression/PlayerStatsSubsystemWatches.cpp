@@ -7,7 +7,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 

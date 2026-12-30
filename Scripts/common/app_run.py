@@ -29,7 +29,7 @@ from common.run_process import run_process
 # ------------------------------------------------------------------------------
 # App 명령줄 인자를 만들고 · 읽고 · 고치는 한 곳 — 스크립트는 인자 철자를 직접 적지 않고 여기를 거친다(`-name` · `--name` 모두).
 #
-# 정본은 C++ 이다: 인자는 층마다의 표(`ARGUMENT_TABLES` — 핵심 `Source/Core/CommandLine/ArgumentList.xxx`, 읽는 층의 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` · `ServerArgumentList.xxx`)의
+# 정본은 C++ 이다: 인자는 층마다의 표(`ARGUMENT_TABLES` — 핵심 `Source/Core/CommandLine/ArgumentList.xxx`, 읽는 층의 `DevOnlyArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` · `ServerArgumentList.xxx`)의
 # `SW_REGISTER_ARGUMENT` 줄과 RHI 백엔드 줄(`SW_RHI_BACKEND_TABLE`, 철자는 쿠킹 표), 전역 변수(`-gv_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
 # 여기는 그 표를 읽어 이름이 있는지, 값을 받는 인자인지(기본값이 bool 이면 `-key` 만, 아니면 `-key=value`)를 확인하고 틀리면 멈춘다 —
 # 인자 이름을 바꾸면 스크립트가 엉뚱한 명령을 조용히 만드는 대신(예: 걸러야 할 `-scenario-backends=` 를 못 걸러 백엔드 넷이 돈다) 시작에서 진다.
@@ -40,9 +40,9 @@ ARGUMENT_TABLE = Path('Source/Core/CommandLine/ArgumentList.xxx')
 #: 인자 표와 그 표의 인자를 받는 범위. `All` 은 모든 구성(배포 포함), `Server` 는 전용 서버 실행 파일, `Dev` 는 개발 구성(배포는 그 이미지를 링크하지 않아 철자를 모른다), `AndroidDev` 는 장치(Android) 개발 구성만(`-fileserve`, 데스크톱 · 배포는 등록하지 않는다).
 ARGUMENT_TABLES = (
     (ARGUMENT_TABLE, 'All'),
-    (Path('Source/Engine/System/Config/EngineDevArgumentList.xxx'), 'Dev'),
+    (Path('Source/Engine/System/Config/DevOnlyArgumentList.xxx'), 'Dev'),
     (Path('Source/Dev/Tools/DevToolsArgumentList.xxx'), 'Dev'),
-    (Path('Source/Dev/Engine/Network/HTTP/FileServeArgumentList.xxx'), 'AndroidDev'),
+    (Path('Source/Dev/Tools/Network/HTTP/FileServeArgumentList.xxx'), 'AndroidDev'),
     (Path('Source/Host/Server/ServerArgumentList.xxx'), 'Server'),
 )
 # 줄: `SW_REGISTER_ARGUMENT( 이름, 견본 값, "철자"[, 최솟값, 최댓값 | , CommandLineOption::RunMode::… | , CommandLineOption::TextRule::…] )`.
@@ -96,7 +96,7 @@ def read_argument_table() -> dict[str, bool]:
 
 
 def read_shipping_rejected_arguments() -> list[str]:
-    """배포 구성이 받지 않는 인자(개발 구성의 표 — EngineDev · DevTools)를 그 모양대로 적은 글(`-name` · `-name=x`)."""
+    """배포 구성이 받지 않는 인자(개발 구성의 표 — DevTools)를 그 모양대로 적은 글(`-name` · `-name=x`)."""
     return [f'-{spelling}=x' if takes_value else f'-{spelling}' for spelling, takes_value, scope in _read_argument_lines() if scope in SHIPPING_REJECTED_SCOPE_SET]
 
 

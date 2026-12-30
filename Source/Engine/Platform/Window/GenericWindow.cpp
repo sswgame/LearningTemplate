@@ -13,7 +13,7 @@
 #include "Engine/Platform/Window/PlatformInputEvent.h"
 #include "Engine/Platform/Window/WindowMonitor.h"
 #include "Engine/Platform/Window/WindowPlatform.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -249,8 +249,8 @@ namespace sw
 
     bool WindowTileSlot::isValid() const
     {
-        constexpr CommandLineOption kIndexOption  = EngineDevArguments::kWindowTile;
-        constexpr CommandLineOption kColumnOption = EngineDevArguments::kWindowTileColumns;
+        constexpr CommandLineOption kIndexOption  = DevOnlyArguments::kWindowTile;
+        constexpr CommandLineOption kColumnOption = DevOnlyArguments::kWindowTileColumns;
         const bool                  bIndexValid   = kIndexOption._minValue <= _index && _index <= kIndexOption._maxValue;
         return bIndexValid && kColumnOption._minValue <= _columnCount && _columnCount <= kColumnOption._maxValue;
     }
@@ -260,8 +260,8 @@ namespace sw
         // 위치 인자는 둘 중 하나다 — 좌표(`-WinX` · `-WinY`, 둘 다)나 바둑판 칸(`-WinTile` · `-WinTileColumns`, 둘 다). 반쪽이나 둘을 함께 주면 플랫폼 값으로 채우지 않고 멈춘다.
         const bool bHasX           = commandLine.isArgumentProvided( CommandLineArgument::WINDOW_X );
         const bool bHasY           = commandLine.isArgumentProvided( CommandLineArgument::WINDOW_Y );
-        const bool bHasTile        = commandLine.isArgumentProvided( EngineDevArguments::kWindowTile );
-        const bool bHasTileColumns = commandLine.isArgumentProvided( EngineDevArguments::kWindowTileColumns );
+        const bool bHasTile        = commandLine.isArgumentProvided( DevOnlyArguments::kWindowTile );
+        const bool bHasTileColumns = commandLine.isArgumentProvided( DevOnlyArguments::kWindowTileColumns );
         int32      x{ 0 };
         int32      y{ 0 };
         const bool bPosition     = bHasX || bHasY;
@@ -273,12 +273,12 @@ namespace sw
         }
         WindowTileSlot slot;
         const bool     bTile     = bHasTile || bHasTileColumns;
-        const bool     bTileRead = bHasTile && bHasTileColumns && commandLine.tryGetArgument( EngineDevArguments::kWindowTile, slot._index ) &&
-                                   commandLine.tryGetArgument( EngineDevArguments::kWindowTileColumns, slot._columnCount ) && slot.isValid();
+        const bool     bTileRead = bHasTile && bHasTileColumns && commandLine.tryGetArgument( DevOnlyArguments::kWindowTile, slot._index ) &&
+                                   commandLine.tryGetArgument( DevOnlyArguments::kWindowTileColumns, slot._columnCount ) && slot.isValid();
         if ( bTile && bTileRead == false )
         {
             SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created",
-                             EngineDevArguments::kWindowTile._maxValue, EngineDevArguments::kWindowTileColumns._maxValue );
+                             DevOnlyArguments::kWindowTile._maxValue, DevOnlyArguments::kWindowTileColumns._maxValue );
             return nullptr;
         }
         if ( bPosition && bTile )

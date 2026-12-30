@@ -111,7 +111,7 @@ if(NOT CMAKE_CROSSCOMPILING)
 endif()
 add_subdirectory(Source/Foundation) # Engine.dll 에 드는 OBJECT 묶음(파서는 링크하지 않는다)
 add_subdirectory(Source/Engine)
-add_subdirectory(Source/Dev) # 개발 전용 모듈(EngineDev · DevTools · GameFrameworkDev). 키트 · 게임 모듈이 EngineDev 를 링크하므로 Game 보다 앞이다
+add_subdirectory(Source/Dev) # 개발 전용 모듈(DevTools · GameFrameworkDev). 키트 · 게임 모듈이 DevTools 를 링크하므로 Game 보다 앞이다
 add_subdirectory(Source/Editor)
 add_subdirectory(Source/Host/GameHost)
 add_subdirectory(Source/Host/App)

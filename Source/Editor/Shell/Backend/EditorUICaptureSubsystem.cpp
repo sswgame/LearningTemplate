@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationDeferredValue.h"
+#include "Dev/Tools/Automation/AutomationDeferredValue.h"
 #include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 
 #include "Editor/Base/EditorSubsystemRegistration.h"

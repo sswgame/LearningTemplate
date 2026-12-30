@@ -10,7 +10,7 @@
   absent="true" 면 값이 가리키는 원소가 없어야 합니다(지운 항목의 id 를 이어받는 칸).
   <Catalog root="*"> 는 루트를 가리지 않습니다 — 여러 카탈로그가 같은 정의 원소를 받을 때 한 번만 적습니다. 그 정의만의 이름 공간을 보는 줄(inEntry)에 씁니다.
 
-  카탈로그 밖(씬 · 프리팹 · 다른 카탈로그)에서 항목을 가리키는 칸 `CatalogKey<Tag>` 는 여기 적지 않습니다 — 빌드가 C++ 선언에서 줄을 만들어 개발 도구(EngineDev)에 굽습니다(`Scripts/generators/catalog_key_table.py`).
+  카탈로그 밖(씬 · 프리팹 · 다른 카탈로그)에서 항목을 가리키는 칸 `CatalogKey<Tag>` 는 여기 적지 않습니다 — 빌드가 C++ 선언에서 줄을 만들어 개발 도구(DevTools)에 굽습니다(`Scripts/generators/catalog_key_table.py`).
 -->
 <DataCatalogReferenceTable>
 	<Catalog root="AbilityCatalog">

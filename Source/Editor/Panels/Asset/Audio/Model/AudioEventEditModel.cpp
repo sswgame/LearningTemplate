@@ -7,7 +7,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"

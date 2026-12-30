@@ -6,7 +6,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"

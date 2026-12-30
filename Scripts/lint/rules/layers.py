@@ -338,10 +338,10 @@ class LayerGridPart(RulePart):
 
     def self_check(self) -> None:
         table = {"heights": ["Core", "Engine", "Game"], "types": ["Runtime", "Dev", "Editor"],
-                 "cell": {"Core": ["Core", "Runtime"], "Core/Up.h": ["Engine", "Runtime"], "Engine": ["Engine", "Runtime"], "Dev/Engine": ["Engine", "Dev"],
+                 "cell": {"Core": ["Core", "Runtime"], "Core/Up.h": ["Engine", "Runtime"], "Engine": ["Engine", "Runtime"], "Dev/Tools": ["Engine", "Dev"],
                           "Editor": ["Engine", "Editor"], "Kits": ["Game", "Runtime"], "Engine/World/Scene": ["Engine", "Runtime"]}}
         dev_folders = {"_devFolderAllowed": {"Source/Kits/": "", "Source/Engine/World/Scene/Dev/": ""}, "_editorFolderAllowed": {"Source/Kits/": ""},
-                       "_devModuleRoots": {"Source/Dev/Engine/": "", "Source/Editor/": ""}}
+                       "_devModuleRoots": {"Source/Dev/Tools/": "", "Source/Editor/": ""}}
         grid = make_grid(table, dev_folders, Path(GRID_FILE))
         assert grid.find_cell("Core/Up.h") == (1, 0), "더 긴 파일 키가 칸을 정한다"
         assert grid.find_cell("Kits/A/B/Dev/x.h") == (2, 1) and grid.find_cell("Kits/A/Editor/y.h") == (2, 2), "키트 아래 어느 Dev/ · Editor/ 든 종류를 올린다"
@@ -350,15 +350,15 @@ class LayerGridPart(RulePart):
         assert grid.find_cell("Game/Samples/g.h") is None
         assert find_runtime_dev_roots(grid, dev_folders) == []
         assert len(find_runtime_dev_roots(grid, {"_devModuleRoots": {"Source/Engine/": ""}})) == 1, "개발 전용 모듈이 Runtime 칸이면 진다"
-        set_repo = {f"{SOURCE_ROOT}{path}" for path in ("Core/a.h", "Core/Up.h", "Engine/e.h", "Dev/Engine/d.h", "Editor/ed.h", "Kits/A/Dev/k.h")}
+        set_repo = {f"{SOURCE_ROOT}{path}" for path in ("Core/a.h", "Core/Up.h", "Engine/e.h", "Dev/Tools/d.h", "Editor/ed.h", "Kits/A/Dev/k.h")}
         found = {"Source/Core/a.cpp": ["Core/a.h", "Core/Up.h", "Engine/Gen.gen.h", "Engine/e.h"],
-                 "Source/Engine/e.cpp": ["Core/a.h", "Dev/Engine/d.h", "Editor/ed.h"],
-                 "Source/Dev/Engine/d.cpp": ["Engine/e.h", "Editor/ed.h"],
-                 "Source/Kits/A/Dev/k.cpp": ["Dev/Engine/d.h", "Engine/e.h"],
+                 "Source/Engine/e.cpp": ["Core/a.h", "Dev/Tools/d.h", "Editor/ed.h"],
+                 "Source/Dev/Tools/d.cpp": ["Engine/e.h", "Editor/ed.h"],
+                 "Source/Kits/A/Dev/k.cpp": ["Dev/Tools/d.h", "Engine/e.h"],
                  "Source/Game/Samples/g.cpp": []}
         actual, list_uncovered = _find_grid_violations(grid, found, set_repo)
-        assert actual == {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1}, "Source/Engine/e.cpp": {"Dev/Engine/d.h": 1, "Editor/ed.h": 1},
-                          "Source/Dev/Engine/d.cpp": {"Editor/ed.h": 1}}, actual
+        assert actual == {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1}, "Source/Engine/e.cpp": {"Dev/Tools/d.h": 1, "Editor/ed.h": 1},
+                          "Source/Dev/Tools/d.cpp": {"Editor/ed.h": 1}}, actual
         assert len(list_uncovered) == 1 and "Game/Samples/g.cpp" in list_uncovered[0], "칸이 없는 파일은 진다"
         baseline = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1, "Engine/gone.h": 1}}})
         list_change = baseline.find_changes(actual, ["Source/Core/a.cpp", "Source/Engine/e.cpp"], {})

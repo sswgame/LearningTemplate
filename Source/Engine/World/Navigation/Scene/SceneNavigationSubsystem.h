@@ -21,7 +21,7 @@
  *          구한다 — 군중 진행이 워커로 가면서 그 경로 찾기도 게임 스레드를 떠났다.
  *
  *          이 클래스는 알린 영역 · 종류별 내비메시 마련(쿠킹본 · 전체 베이크) · 질의 · 갱신 순서만 갖습니다. 내비메시 하나의 상태와 규칙(타일 굽기 · 스트리밍 타일과 먼 경로 ·
- *          장애물 캐시 · 군중과 에이전트 사이)은 `NavMeshState`, 기하 모으기는 `NavGeometryCollector`, 디버그 그리기는 EngineDev 의 `NavDebugViewSubsystem` 입니다. 모두 비가상 직접 호출입니다.
+ *          장애물 캐시 · 군중과 에이전트 사이)은 `NavMeshState`, 기하 모으기는 `NavGeometryCollector`, 디버그 그리기는 DevTools 의 `NavDebugViewSubsystem` 입니다. 모두 비가상 직접 호출입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

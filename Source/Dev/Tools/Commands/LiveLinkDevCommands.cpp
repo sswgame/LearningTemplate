@@ -9,8 +9,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Animation/Component/LiveLinkFaceComponent.h"
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"

@@ -3,8 +3,8 @@
  * @brief GameObject 의 컴포넌트마다 리플렉션 검증(`ReflectionValidation::validateObject`)을 돌려 결과를 그 오브젝트가 사는 월드의 표(`SceneValidationIssuesSubsystem`)에 둡니다.
  * @details 플레이를 시작할 때는 빈 필수 칸만 본다(`reportEmptyRequired`). 오브젝트 상태를 읽은 뒤(`ObjectStateBatch::finish`) · 저장하기 전(`ObjectStateSerializer`) · 인스펙터가 값을 고친 뒤 부릅니다.
  *          검증 함수가 없는 타입은 건너뜁니다(`ReflectionValidation::hasValidator`).
- *          에디터 데이터 검증이라 배포에는 없다(언리얼 `UObject::IsDataValid` · Map Check 가 `WITH_EDITOR` 인 것과 같다). 구현과 결과 표는 EngineDev
- *          (`Dev/Engine/World/Object/GameObject/Serialization/`)가 창구 `IObjectValidator` 로 건다. 개발 구성에서 창구가 없으면(호스트가 EngineDev 를 링크하지 않음) 멈춘다.
+ *          에디터 데이터 검증이라 배포에는 없다(언리얼 `UObject::IsDataValid` · Map Check 가 `WITH_EDITOR` 인 것과 같다). 구현과 결과 표는 DevTools
+ *          (`Dev/Tools/Validation/`)가 창구 `IObjectValidator` 로 건다. 개발 구성에서 창구가 없으면(호스트가 DevTools 를 링크하지 않음) 멈춘다.
  *          배포에서 입구는 0 을 돌려준다. 배포에서도 도는 읽기 검사는 `REFLECT( ReadValidate )`(`ReflectionValidation::validateRead`)다.
  */
 #pragma once

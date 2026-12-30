@@ -5,7 +5,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"

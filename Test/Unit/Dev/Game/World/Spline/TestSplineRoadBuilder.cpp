@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
+#include "Dev/Tools/World/Interface/TerrainHeightLayerStack.h"
 #include "Dev/Game/World/Spline/SplineRoadBuilder.h"
 
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
@@ -27,7 +27,7 @@
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStackTestAccess.h"
+#include "Unit/Dev/Tools/World/Interface/TerrainHeightLayerStackTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"

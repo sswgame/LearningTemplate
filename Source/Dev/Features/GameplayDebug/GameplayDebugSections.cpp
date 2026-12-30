@@ -11,11 +11,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/System/Console/DebugHUDCountTable.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
-#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/Console/Interface/DebugHUDCountTable.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDSectionWriter.inl"
+#include "Dev/Tools/Console/Interface/GameplayDebugTarget.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"

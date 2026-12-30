@@ -11,8 +11,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"

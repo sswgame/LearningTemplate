@@ -17,8 +17,8 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 
 #include "Editor/Base/Config/EditorPreferences.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"

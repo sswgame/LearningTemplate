@@ -7,7 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"

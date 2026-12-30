@@ -7,7 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 

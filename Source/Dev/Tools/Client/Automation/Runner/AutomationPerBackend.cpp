@@ -21,25 +21,25 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
+#include "Dev/Tools/Automation/AutomationRunnerParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationTimeLimits.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
+#include "Dev/Tools/RHI/RHIBackendCommandLine.h"
 
 #include "Engine/Base/PathRemovalType.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 
@@ -482,7 +482,7 @@ namespace sw
 
     vector<string> AutomationPerBackend::filterPassThroughArguments( const vector<string>& listOriginalArgument )
     {
-        static constexpr const utf8* kArrOwnedSpelling[] = { EngineDevArguments::kScenario._pSpelling,
+        static constexpr const utf8* kArrOwnedSpelling[] = { DevOnlyArguments::kScenario._pSpelling,
                                                              DevToolsArguments::kScenarioBackends._pSpelling,
                                                              DevToolsArguments::kScenarioBackendSplit._pSpelling,
                                                              DevToolsArguments::kScenarioBackendSplitOffset._pSpelling,
@@ -701,7 +701,7 @@ namespace sw
         const bool bPlacesWindow = ContainerUtil::containsIf( params._listPassThroughArgument, []( const string& argument )
         {
             const string_view key = CommandLine::getArgumentName( argument );
-            return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == EngineDevArguments::kWindowTile._pSpelling;
+            return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == DevOnlyArguments::kWindowTile._pSpelling;
         } );
         const bool bTileWindows  = bPlacesWindow == false;
         // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
@@ -750,7 +750,7 @@ namespace sw
             // 목록은 응답 파일로 준다. 명령줄에 두면 시나리오 수백 개의 목록이 Windows 한도(32,767 글자)를 넘어 자식이 뜨지 않는다. 못 쓰면 자식이 "읽지 못한 응답 파일" 로 끝난다.
             const AbsolutePath scenarioListPath = Internal::makeChildPath( {}, defaultFolder, backend, ".args" );
             StringBuilder<>    scenarioListLine;
-            scenarioListLine.appendFormat( "-%#=%#\n", EngineDevArguments::kScenario._pSpelling, scenarioList );
+            scenarioListLine.appendFormat( "-%#=%#\n", DevOnlyArguments::kScenario._pSpelling, scenarioList );
             const expected<void> written = FileUtil::writeFile( scenarioListPath, scenarioListLine.view() );
             if ( written.has_value() == false )
                 SW_LOG_ERROR_ID( "ScenarioPerBackend.ScenarioListNotWritten", "[Scenario] per-backend: %#", StringUtil::toString( written.error() ) );
@@ -762,8 +762,8 @@ namespace sw
             StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", DevToolsArguments::kScenarioReport._pSpelling, pChild->_reportPath.str() );
             if ( bTileWindows )
             {
-                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
-                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
+                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", DevOnlyArguments::kWindowTile._pSpelling, listChild.size() );
+                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", DevOnlyArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
             }
             listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );
             for ( string& launchArgument : makeLaunchArguments( scenarioList, scenarioTable, params._listPassThroughArgument ) )

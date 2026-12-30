@@ -10,7 +10,7 @@
 #include "Core/File/PathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
 #include "Engine/Data/Content/AssetIO.h"

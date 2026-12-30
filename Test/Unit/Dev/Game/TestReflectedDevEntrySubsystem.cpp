@@ -3,8 +3,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Game/ReflectedDevEntrySubsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"

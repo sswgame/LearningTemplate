@@ -11,11 +11,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"

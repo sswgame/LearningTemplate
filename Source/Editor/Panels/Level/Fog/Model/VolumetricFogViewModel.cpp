@@ -4,8 +4,8 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Client/Render/RenderDiagnosticsVariables.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"

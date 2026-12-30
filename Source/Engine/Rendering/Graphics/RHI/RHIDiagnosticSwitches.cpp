@@ -4,7 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 
 namespace sw
 {
@@ -38,7 +38,7 @@ namespace sw
 
     expected<RHIDiagnosticSwitches> RHIDiagnosticSwitches::resolve( const RHISettings& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
-        const expected<bool> validation = RHIDiagnosticSwitches::resolveSwitch( config._validationLayer, EngineDevArguments::kRHIValidation._pSpelling, pCommandLine, build );
+        const expected<bool> validation = RHIDiagnosticSwitches::resolveSwitch( config._validationLayer, DevOnlyArguments::kRHIValidation._pSpelling, pCommandLine, build );
         const expected<bool> dred       = RHIDiagnosticSwitches::resolveSwitch( config._dred, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), pCommandLine, build );
         const expected<bool> breadcrumbs =
             RHIDiagnosticSwitches::resolveSwitch( config._gpuBreadcrumbs, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), pCommandLine, build );

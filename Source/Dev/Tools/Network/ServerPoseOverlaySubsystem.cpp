@@ -13,9 +13,9 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/DebugChannel.h"

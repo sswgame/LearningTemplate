@@ -1,7 +1,7 @@
 /**
  * @file ObjectWatches.cpp
  * @brief 활성 씬의 오브젝트를 이름(`target`)으로 읽는 자동화 감시 값입니다 — `Object.X` · `Object.Y` · `Object.Z` · `Object.Exists` · `Object.Property` · `Object.DistanceTo` · `Camera.FrameObject` · `Camera.DrawnAspect`.
- * @details 대상 고르기 규칙은 `AutomationTarget`(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h`)이 정한다.
+ * @details 대상 고르기 규칙은 `AutomationTarget`(`Dev/Tools/Automation/Interface/AutomationWatchRegistry.h`)이 정한다.
  */
 #include "pch.h"
 
@@ -16,8 +16,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
+#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
 
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

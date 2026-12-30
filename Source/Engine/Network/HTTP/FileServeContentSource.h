@@ -7,7 +7,7 @@
  *          비동기 읽기의 받기는 `AsyncFileIOSubsystem` 백엔드 스레드가 하고, 같은 파일은 한 스레드만 받는다(언리얼 `FNetworkPlatformFile::EnsureFileIsLocal` 과 같은 자리).
  *          파일은 1 MiB 이하 구간으로 나눠 받아(`/file?offset=&size=` — 장치 HTTP 클라이언트의 본문 상한) 임시 파일 + 원자 교체로 쓴다. 걸린 폴더 밖 경로는 없는 파일이다.
  *          서버 응답은 믿지 않는다: 목록 이름에 구분자 · `..` 가 있으면 그 목록을 거절하고(거울 밖에 쓰지 않는다), 숫자 칸이 틀리면 없는 파일로 본다.
- *          전송은 엔진의 `IHTTPClient` 계약이다(장치는 개발 전용 평문 클라이언트 `Dev/Engine/Network/HTTP/PlainHTTPClient`, 테스트는 가짜). 기동(`AndroidMain`)이 `-fileserve=<주소>` 일 때만 창구 `IFileServeMount` 로 건다(배포 구성에는 없다).
+ *          전송은 엔진의 `IHTTPClient` 계약이다(장치는 개발 전용 평문 클라이언트 `Dev/Tools/Network/HTTP/PlainHTTPClient`, 테스트는 가짜). 기동(`AndroidMain`)이 `-fileserve=<주소>` 일 때만 창구 `IFileServeMount` 로 건다(배포 구성에는 없다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -97,7 +97,7 @@ namespace sw
     /**
      * @class IFileServeMount
      * @brief 기동이 `-fileserve=<주소>` 로 팩 폴더를 Fileserve 서버로 옮기는 창구입니다. 엔진이 서기 전(첫 팩을 읽기 전)에 부른다.
-     * @details 구현(평문 전송 `PlainHTTPClient` 과 설정 읽기)은 EngineDev 의 정적 등록 하나다. 배포는 EngineDev 를 짓지 않아 창구가 없고 기동은 APK 팩만 읽는다.
+     * @details 구현(평문 전송 `PlainHTTPClient` 과 설정 읽기)은 DevTools 의 정적 등록 하나다. 배포는 DevTools 를 짓지 않아 창구가 없고 기동은 APK 팩만 읽는다.
      *          정적 등록이라 엔진 서비스 없이도 찾는다 — 기동(`AndroidMain`)은 개발 헤더를 보지 않는다.
      */
     class SW_API IFileServeMount
@@ -112,10 +112,10 @@ namespace sw
          */
         [[nodiscard]] virtual unique_ptr<IContentFileSource> mount( int32 argc, utf8* argv[], const AbsolutePath& appDataRoot ) const = 0;
 
-        /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`-fileserve` 를 조용히 무시하지 않는다). */
+        /** @brief 걸린 창구입니다. 배포는 DevTools 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`-fileserve` 를 조용히 무시하지 않는다). */
         [[nodiscard]] static const IFileServeMount* find();
 
-        /** @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        /** @brief DevTools 가 정적 객체로 창구를 겁니다(이미지에 하나). */
         using AutoRegister = SubscribeAutoRegister<IFileServeMount, const IFileServeMount*>;
 
     private:

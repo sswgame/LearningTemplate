@@ -10,10 +10,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Console/Interface/GameplayDebugTarget.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"

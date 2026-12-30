@@ -4,10 +4,10 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/AutomationRunnerParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
@@ -15,7 +15,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/Diagnostics/Automation/AutomationTestParamsTestAccess.h"
+#include "Unit/Dev/Tools/Automation/AutomationTestParamsTestAccess.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 

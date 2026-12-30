@@ -9,8 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/World/Scene/GameObjectHashReport.h"
-#include "Dev/Engine/World/Scene/StateHashHistoryReport.h"
+#include "Dev/Tools/World/GameObjectHashReport.h"
+#include "Dev/Tools/World/StateHashHistoryReport.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 

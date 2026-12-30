@@ -9,7 +9,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Diagnostics/EditorGlobalVariableCommands.h"

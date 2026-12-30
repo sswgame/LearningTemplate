@@ -7,9 +7,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Diagnostics/EngineStateCounts.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Diagnostics/Interface/EngineStateCounts.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"

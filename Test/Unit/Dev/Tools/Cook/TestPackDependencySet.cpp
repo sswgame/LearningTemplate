@@ -12,9 +12,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
-#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
-#include "Dev/Engine/System/Config/Pack/PackConfig.h"
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
+#include "Dev/Tools/Cook/DataCatalogKeyTable.h"
+#include "Dev/Tools/Cook/Interface/PackConfig.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"

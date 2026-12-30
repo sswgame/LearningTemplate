@@ -1,9 +1,9 @@
 // EXPECT-ERROR: 짝 클래스 'sw::fixture::FieldWatchDevEntries' 에 PROPERTY( Watch ) 가 있다
-// TARGET-DEFINE: SW_DEV_ENGINE_API=
+// TARGET-DEFINE: SW_DEV_TOOLS_API=
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

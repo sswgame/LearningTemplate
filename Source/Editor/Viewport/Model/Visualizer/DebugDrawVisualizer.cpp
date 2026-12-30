@@ -7,8 +7,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/System/Console/DebugOverlaySubsystem.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/DebugOverlaySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"

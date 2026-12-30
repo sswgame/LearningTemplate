@@ -14,11 +14,10 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/AutomationRunnerParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
@@ -27,6 +26,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsAssetWriteKey.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

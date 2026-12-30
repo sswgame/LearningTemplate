@@ -8,7 +8,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Automation/EditorSelfTestRunner.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

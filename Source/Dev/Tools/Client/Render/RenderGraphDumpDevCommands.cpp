@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Render/RenderGraphDump.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"

@@ -19,9 +19,9 @@
     "argument": {
         "files": [
             "Source/Core/CommandLine/ArgumentList.xxx",
-            "Source/Engine/System/Config/EngineDevArgumentList.xxx",
+            "Source/Engine/System/Config/DevOnlyArgumentList.xxx",
             "Source/Dev/Tools/DevToolsArgumentList.xxx",
-            "Source/Dev/Engine/Network/HTTP/FileServeArgumentList.xxx",
+            "Source/Dev/Tools/Network/HTTP/FileServeArgumentList.xxx",
             "Source/Host/Server/ServerArgumentList.xxx"
         ],
         "macro": "SW_REGISTER_ARGUMENT",

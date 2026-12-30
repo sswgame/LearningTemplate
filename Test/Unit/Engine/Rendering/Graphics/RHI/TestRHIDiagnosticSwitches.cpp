@@ -4,7 +4,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDiagnosticSwitches.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -36,7 +36,7 @@ namespace
     /** @brief 검증 층 칸을 @p configValue · @p build 로 풉니다(값이 있다고 단언한다). */
     bool resolveValidation( RHIDiagnosticSwitch configValue, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
-        const expected<bool> result = RHIDiagnosticSwitchesTestAccess::resolveSwitch( configValue, EngineDevArguments::kRHIValidation._pSpelling, pCommandLine, build );
+        const expected<bool> result = RHIDiagnosticSwitchesTestAccess::resolveSwitch( configValue, DevOnlyArguments::kRHIValidation._pSpelling, pCommandLine, build );
         SW_EXPECT_TRUE( result.has_value() );
         return result.has_value() && *result;
     }

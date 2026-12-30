@@ -5,7 +5,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/Ray.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

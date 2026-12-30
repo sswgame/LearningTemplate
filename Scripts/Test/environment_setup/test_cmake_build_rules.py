@@ -441,14 +441,14 @@ class ShippingLinkCheckTest(unittest.TestCase):
 
     def test_dev_and_editor_targets_in_the_closure_are_found(self) -> None:
         graph = dict(self.RUNTIME)
-        graph["GameFramework"] = ("Source/Game/Framework/", ["Engine", "$<LINK_ONLY:EngineDev>"])
-        graph["EngineDev"] = ("Source/Dev/Engine/", ["Engine"])
+        graph["GameFramework"] = ("Source/Game/Framework/", ["Engine", "$<LINK_ONLY:DevTools>"])
+        graph["DevTools"] = ("Source/Dev/Tools/", ["Engine"])
         graph["Game_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework", "Game_EditorPlugin_Housing"])
         graph["Game_EditorPlugin_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
         graph["EditorModule"] = ("Source/Editor/", ["Engine"])
         self.assertEqual(sorted(_dev_type_links(graph, ["App"])), [
+            "App -> DevTools (Source/Dev/Tools/)",
             "App -> EditorModule (Source/Editor/)",
-            "App -> EngineDev (Source/Dev/Engine/)",
             "App -> Game_EditorPlugin_Housing (Source/Game/Framework/Kits/Feature/World/Housing/Editor/)",
         ])
 

@@ -25,7 +25,7 @@
  * @endcode
  *          `XMLCatalog` 프레임의 루트는 표에 적지 않는다. 선언(`kXMLRootName`)을 configure 가 엔진에 굽고(`sw/config/XMLCatalogRoots.gen.h`) 생성자가 쿠킹 루트로 올린다 —
  *          카탈로그를 더할 때 고치는 곳은 그 선언 하나다. 프레임 루트를 `<Cooked>` 로 다시 적으면 겹친 줄이라 표 전체가 오류다.
- *          카탈로그 밖(씬 · 프리팹의 컴포넌트 · 구조체 칸 `CatalogKey<Tag>`)에서 항목을 가리키는 칸은 이 표에 적지 않는다. 쿠커가 빌드가 만든 표(EngineDev 의 `DataCatalogKeyTable`)로 대조한다.
+ *          카탈로그 밖(씬 · 프리팹의 컴포넌트 · 구조체 칸 `CatalogKey<Tag>`)에서 항목을 가리키는 칸은 이 표에 적지 않는다. 쿠커가 빌드가 만든 표(DevTools 의 `DataCatalogKeyTable`)로 대조한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

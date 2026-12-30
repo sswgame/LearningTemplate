@@ -43,7 +43,7 @@ namespace sw
         void writeGPULightTypeProperties( GPULight& outLight ) const override;
 
     public:
-        /// @brief 기본 반경(m)입니다. 생성자와 데이터 검증(`Dev/Engine/Rendering/Visual/LightDataValidators.cpp`)의 고침이 같은 값을 쓴다.
+        /// @brief 기본 반경(m)입니다. 생성자와 데이터 검증(`Dev/Tools/Validation/LightDataValidators.cpp`)의 고침이 같은 값을 쓴다.
         static constexpr float32 kDefaultRadius{ 6.0f };
 
     private:

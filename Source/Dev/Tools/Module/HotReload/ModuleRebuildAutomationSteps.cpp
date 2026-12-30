@@ -12,11 +12,11 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/IAutomationStepContext.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadController.h"
 

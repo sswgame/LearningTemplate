@@ -13,9 +13,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
 
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
 #include "Engine/World/Destruction/FractureComponent.h"

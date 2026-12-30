@@ -15,7 +15,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"

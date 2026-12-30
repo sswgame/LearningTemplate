@@ -12,7 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Panels/Asset/Animation/Model/AnimationClipPreviewViewModel.h"
 #include "Editor/Panels/Asset/Animation/Model/ClipTrackEditModel.h"

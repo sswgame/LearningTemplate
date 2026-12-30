@@ -70,9 +70,9 @@
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
@@ -203,8 +203,8 @@ namespace sw
         // 코어 범위는 호스트 값(명령줄 인자)을 서로 넘겨 만들고 수가 적어 등록 줄 없이 여기서 채운다. 안의 객체를 묶는 서브시스템 칸은 주인 서브시스템의 .cpp 가 등록한다(`SW_ENGINE_SUBSYSTEM_SLOT`).
         // 교착 탐지(`-deadlock-detection`)는 명령줄 표가 서기 전에 읽는다 — 진단 서브시스템이 코어 범위의 첫째라, 잠금 추적을 그보다 늦게 켜면 이미 쥔 잠금을 놓친다.
         // 할당 추적(`-memory-tracking`)도 같다 — 늦게 켜면 그 앞에 잡힌 블록을 세지 않아 살아 있는 양이 0 에 가깝게 나온다.
-        const bool            bDeadlockDetection = build::kDiagnosticArguments && CommandLine::isFlagGivenBeforeParse( argc, pArgv, EngineDevArguments::kDeadlockDetection );
-        const bool            bMemoryTracking    = build::kDiagnosticArguments && CommandLine::isFlagGivenBeforeParse( argc, pArgv, EngineDevArguments::kMemoryTracking );
+        const bool            bDeadlockDetection = build::kDiagnosticArguments && CommandLine::isFlagGivenBeforeParse( argc, pArgv, DevOnlyArguments::kDeadlockDetection );
+        const bool            bMemoryTracking    = build::kDiagnosticArguments && CommandLine::isFlagGivenBeforeParse( argc, pArgv, DevOnlyArguments::kMemoryTracking );
         DiagnosticsSubsystem& diagnostics        = _coreScope.emplaceSubsystem<DiagnosticsSubsystem>( build::kMemoryDiagnostics, bDeadlockDetection, bMemoryTracking );
         _coreScope.emplaceSubsystem<HashedStringPoolSubsystem>();
         CommandLineSubsystem& commandLine = _coreScope.emplaceSubsystem<CommandLineSubsystem>( argc, pArgv );
@@ -291,7 +291,7 @@ namespace sw
         {
             _startup.setParentScope( &_sharedScope );
             // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(그 구성은 렌더러를 짓지도 않는다) — 호스트 마스크(`hostMask`)와 겹치지 않는 등록은 목록이 공장을 부르지 않는다.
-            engine::EngineSubsystemFactoryContext::StartupContext startupContext{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( EngineDevArguments::kScenario ) };
+            engine::EngineSubsystemFactoryContext::StartupContext startupContext{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( DevOnlyArguments::kScenario ) };
             engine::EngineSubsystemFactoryContext                 startupBuild{ hostMask };
             startupBuild._pStartupContext = &startupContext;
             engine::EngineScopeUtil::getRegistrationList().createSubsystems( engine::EngineSubsystemPhase::Startup, _startup, startupBuild );

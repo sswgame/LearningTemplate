@@ -7,7 +7,7 @@
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
-#include "Engine/Base/EngineDevTable.h"
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -101,7 +101,7 @@ namespace sw
             }
         };
 
-        const RenderFrameSink                                                    s_renderFrameSink{};
-        const EngineDevRegistration<&EngineDevTable::_renderFrame>::AutoRegister s_renderFrameSinkAutoRegister{ &s_renderFrameSink };
+        const RenderFrameSink                                                s_renderFrameSink{};
+        const DevCallRegistration<&DevCallTable::_renderFrame>::AutoRegister s_renderFrameSinkAutoRegister{ &s_renderFrameSink };
     } // namespace
 } // namespace sw

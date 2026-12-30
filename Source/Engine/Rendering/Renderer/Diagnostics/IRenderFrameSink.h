@@ -1,7 +1,7 @@
 /**
  * @file IRenderFrameSink.h
  * @brief 주 렌더러의 프레임(그래프 · 씬 드로우 · 그림자 뷰)을 기록하는 개발 구현의 인터페이스와, 그 구현이 프레임 앞에서 정하는 값(`RenderFrameDevSettings`)입니다.
- * @details 거는 대상은 `EngineDevTable::_renderFrame` 이고 구현은 `Dev/Tools/Client/Render/RenderFrameSink.cpp` 다. 화면 밖 렌더러는 부르지 않는다(`FrameRenderState::Dependencies::isMainRenderer`).
+ * @details 거는 대상은 `DevCallTable::_renderFrame` 이고 구현은 `Dev/Tools/Client/Render/RenderFrameSink.cpp` 다. 화면 밖 렌더러는 부르지 않는다(`FrameRenderState::Dependencies::isMainRenderer`).
  *          장치 자원을 쥐는 검사(`IRenderFrameValidator`)와 합치지 않는다. 그쪽은 실행기마다 하나씩 만든다.
  */
 #pragma once

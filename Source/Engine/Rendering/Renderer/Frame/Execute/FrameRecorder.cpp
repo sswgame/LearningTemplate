@@ -27,7 +27,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/FormatString.h"
 
-#include "Engine/Base/EngineDevTable.h"
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

@@ -1,7 +1,7 @@
 /**
  * @file IObjectPoolListener.h
  * @brief 매니저가 모르는 풀(프리팹 풀)의 사용량을 받는 개발 구현의 인터페이스입니다.
- * @details 거는 대상은 `EngineDevTable::_objectPool` 이고 구현은 `Dev/Engine/World/Object/GameObject/ExternalObjectPoolRegistry.cpp` 다.
+ * @details 거는 대상은 `DevCallTable::_objectPool` 이고 구현은 `Dev/Tools/World/ExternalObjectPoolRegistry.cpp` 다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

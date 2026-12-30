@@ -4,10 +4,10 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/GameplayDebugTarget.h"
 
 #include "Engine/World/Scene/SceneSubsystem.h"
 

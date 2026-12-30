@@ -49,7 +49,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# (섞으면 전용 서버 구성이 `Client/` 소스를 짓게 되어 `sw_require_built_sources` 가 멈춘다). 이 키트 폴더 바로 아래만 본다 — `…/Chat/Client/` 처럼
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/` 는 sw_add_module_library 가 대상 종류로 거른다
-	# 키트는 개발 헤더 · EngineDev 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature`, `Source/Dev/Features/<키트>/`)이다.
+	# 키트는 개발 헤더 · DevTools 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature`, `Source/Dev/Features/<키트>/`)이다.
 	sw_add_module_library(${KIT_NAME}
 		DEV_TYPE SHARED
 		EXPORTS GAME
@@ -106,7 +106,7 @@ function(sw_add_game_module MODULE_NAME)
 		MODULE_NAME ${MODULE_NAME}
 		CONTENT_OWNER "game:${game_name}"
 	)
-	sw_link_dev_library(${target_name} EngineDev)
+	sw_link_dev_library(${target_name} DevTools)
 	sw_link_dev_library(${target_name} GameFrameworkDev)
 
 	set_property(GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET ${target_name})
@@ -114,11 +114,11 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # sw_add_dev_feature — 개발 기능 DLL 하나(`Source/Dev/Features/<이름>/`, 매니페스트 종류 DevFeature).
-#   개발 기반 EngineDev(감시 값 · 개발 명령 · HUD 절 등록부)와 매니페스트 의존 가운데 키트 · GameFramework 를 링크한다(목록은 매니페스트가 원본, 에디터 확장과 같다).
+#   DevTools(감시 값 · 개발 명령 · HUD 절 등록부 — 헤더는 `Interface/` 폴더만 본다)와 매니페스트 의존 가운데 키트 · GameFramework 를 링크한다(목록은 매니페스트가 원본, 에디터 확장과 같다).
 #   키트의 개발 몫(감시 값 · 개발 명령)을 키트 DLL 밖에 두어 개발 구성의 키트 DLL 이 배포본과 같은 소스로 지어지고, 개발 몫만 따로 핫 리로드한다.
 #   언리얼은 같은 자리를 런타임 모듈 안 `WITH_GAMEPLAY_DEBUGGER` 로 두지만, 여기는 모듈 단위 리로드가 있어 DLL 로 가른다.
 #   바로 아래 `Client/` · `Server/` 는 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 Game_Client_<X> 짝)이라 뺀다.
-#   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(DevTools · SW_TOOL_INTERNAL)이다.
+#   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(서드파티 · SW_TOOL_INTERNAL)이다.
 # ------------------------------------------------------------------------------
 function(sw_add_dev_feature DEV_FEATURE_NAME)
 	cmake_parse_arguments(ARG "" "" "LINK_PRIVATE;DEFINITIONS" ${ARGN})
@@ -143,7 +143,7 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 		LOG_TAG "DevFeature"
 		FOLDER "Source/Dev/Features"
 		SOURCES ${list_dev_feature_source}
-		LINK_PRIVATE EngineDev Engine ${list_linked_module} ${ARG_LINK_PRIVATE}
+		LINK_PRIVATE DevTools Engine ${list_linked_module} ${ARG_LINK_PRIVATE}
 		DEFINITIONS ${ARG_DEFINITIONS}
 		REFLECTION_EXCLUDE "${dev_feature_directory_regex}/(Client|Server)/"
 	)
@@ -213,13 +213,13 @@ function(sw_add_editor_extension_internal EXTENSION_NAME)
 		LOG_TAG "${EXTENSION_NAME}"
 		FOLDER "Source/EditorExtensions"
 		SOURCES ${list_extension_source} "${binder_source}"
-		LINK_PRIVATE EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
+		LINK_PRIVATE EditorModule Engine DevTools ${list_linked_module} imgui implot imgui_nodeeditor
 	)
 	if(list_panel_view_source)
 		sw_add_module_part(${EXTENSION_NAME}PanelView
 			OWNER ${EXTENSION_NAME}
 			SOURCES ${list_panel_view_source}
-			LINK EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
+			LINK EditorModule Engine DevTools ${list_linked_module} imgui implot imgui_nodeeditor
 		)
 		target_compile_definitions(${EXTENSION_NAME}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
 	endif()
@@ -228,7 +228,7 @@ function(sw_add_editor_extension_internal EXTENSION_NAME)
 		sw_add_module_part(${EXTENSION_NAME}Model
 			OWNER ${EXTENSION_NAME}
 			SOURCES ${list_model_source}
-			LINK EditorModule Engine EngineDev ${list_linked_module}
+			LINK EditorModule Engine DevTools ${list_linked_module}
 		)
 	endif()
 	add_dependencies(EditorAll ${EXTENSION_NAME})

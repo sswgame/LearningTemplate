@@ -1,7 +1,7 @@
 // ProfileCounterWatchesTest — 프로파일 감시 값(`Profile.Count` · `Profile.ScopeCalls`)이 등록되지 않은 이름과 GPU 프레임이 읽히지 않은 창을 0 으로 읽지 않는다(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 
 #include "Core/Registry/RegistrationList.h"
 

@@ -1,7 +1,7 @@
 /**
  * @file ISceneLoadListener.h
  * @brief 비동기 씬 로드와 하위 레벨 읽기의 시작 · 끝을 받는 개발 구현의 인터페이스입니다. 런타임은 때를 알리기만 하고 시간을 재지 않습니다.
- * @details 거는 대상은 `EngineDevTable::_sceneLoad` 이고 구현은 `Dev/Engine/World/Scene/SceneLoadTimeRegistry.cpp` 다.
+ * @details 거는 대상은 `DevCallTable::_sceneLoad` 이고 구현은 `Dev/Tools/World/SceneLoadTimeRegistry.cpp` 다.
  */
 #pragma once
 #include "Core/Container/string.h"

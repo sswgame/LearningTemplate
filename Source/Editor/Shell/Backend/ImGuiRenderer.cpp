@@ -13,7 +13,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 
 #include "Editor/Base/ScopedEditorProfile.h"

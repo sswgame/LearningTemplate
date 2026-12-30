@@ -21,7 +21,7 @@ static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Game
 static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Features/ClassicJRPG/JRPGDevTools.cpp" ) );
 static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/X.cpp" ) == false ); // 키트의 개발 몫은 개발 기능 DLL(`Dev/Features/<키트>/`)
 static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
-static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Engine/Network/HTTP/FileserveClient.cpp" ) );
+static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Tools/Network/HTTP/FileserveClient.cpp" ) );
 static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Developer/X.cpp" ) == false );
 static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
 static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Samples/Hub/DevilComponent.cpp" ) == false );

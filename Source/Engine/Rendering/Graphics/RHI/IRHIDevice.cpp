@@ -22,7 +22,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineDevTable.h"
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Window/IRenderSurface.h"
@@ -53,8 +53,8 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/EngineDevArguments.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -960,7 +960,7 @@ namespace sw
                 swapChainDesc._bVSync = bCLIVSync;
             // 시나리오 재생은 시간을 프레임마다 고정해 흘리므로 모니터 주사율에 묶을 까닭이 없다 — 지켜보는 실행도 기계가 내는 만큼 빨리 돈다(언리얼 `-benchmark` · 유니티 배치 실행과 같다).
             // `-vsync` 를 적으면 그 값이 이긴다. 녹화(`-scenario-record`)는 사람이 실시간으로 하므로 그대로다.
-            else if ( commandLine.isArgumentProvided( EngineDevArguments::kScenario ) )
+            else if ( commandLine.isArgumentProvided( DevOnlyArguments::kScenario ) )
                 swapChainDesc._bVSync = false;
         }
         // 채택값을 디바이스에 되돌려 적는다. 프레젠트 경로(`RenderThread`)가 이것을 읽는다.

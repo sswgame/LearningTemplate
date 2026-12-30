@@ -10,13 +10,12 @@
         "_editor": "Editor"
     },
     "_devFolderAllowed": {
-        "Source/Dev/": "개발 전용 모듈 묶음(EngineDev · DevTools · GameFrameworkDev — 아래 `_devModuleRoots`)의 최상위 폴더. 이름이 `Dev` 라 표 밖 `Dev/` 검사(린트 `folder-layout`)에 걸려 적는다. 배포는 통째로 짓지 않는다",
+        "Source/Dev/": "개발 전용 모듈 묶음(DevTools · GameFrameworkDev — 아래 `_devModuleRoots`)의 최상위 폴더. 이름이 `Dev` 라 표 밖 `Dev/` 검사(린트 `folder-layout`)에 걸려 적는다. 배포는 통째로 짓지 않는다",
         "Source/Game/Samples/": "게임 모듈의 자동 플레이 · 시나리오 컴포넌트 · 감시 값 — 게임은 C ABI 만 내는 모듈(`EXPORTS MODULE`)이라 다른 DLL 이 게임 형식을 링크하지 못하고, 리플렉션 시나리오 컴포넌트의 주인이 게임(`game:<폴더>`)이라 개발 기능 DLL 로 뺄 수 없다. 언리얼도 게임 디버그 코드를 게임 모듈 안 `!UE_BUILD_SHIPPING` 으로 둔다"
     },
     "_devModuleRoots": {
-        "Source/Dev/Tools/": "개발 도구 모듈(DevTools) — 배포 구성은 이 모듈을 짓지 않는다",
+        "Source/Dev/Tools/": "개발 도구 모듈(DevTools, 언리얼 Developer 모듈 자리) — Engine 만 보고 Engine 은 이것을 모른다. 배포 구성은 이 모듈을 짓지 않는다",
         "Source/Editor/": "에디터 모듈 — 배포 구성은 짓지 않는다",
-        "Source/Dev/Engine/": "Engine 개발 전용 공유 라이브러리(EngineDev, 언리얼 Developer 모듈 자리) — Engine 만 보고 Engine 은 이것을 모른다. 배포 구성은 짓지 않는다",
         "Source/Dev/Game/": "GameFramework 개발 전용 공유 모듈(GameFrameworkDev, 매니페스트 _listConfiguration [Dev])",
         "Source/Dev/Features/": "개발 기능 DLL(매니페스트 종류 DevFeature) — 영역 · 키트마다 DLL 하나이고 핫 리로드한다. 키트의 개발 몫은 `<키트>/`, 클라이언트 키트 몫은 `<키트>/Client/`, 서버 키트 몫(가짜 제공자)은 `<키트>/Server/` 다. 배포 구성은 짓지 않는다",
         "Source/Game/Framework/Plugin/": "GameFramework 에디터 플러그인 모듈 — 배포 구성은 짓지 않는다"

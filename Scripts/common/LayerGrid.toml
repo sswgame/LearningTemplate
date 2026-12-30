@@ -16,7 +16,6 @@ types = ["Runtime", "Dev", "Editor"]
 "Foundation" = ["Foundation", "Runtime"]
 
 "Engine" = ["Engine", "Runtime"]
-"Dev/Engine" = ["Engine", "Dev"]
 "Dev/Tools" = ["Engine", "Dev"]
 "Editor" = ["Engine", "Editor"]
 

@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

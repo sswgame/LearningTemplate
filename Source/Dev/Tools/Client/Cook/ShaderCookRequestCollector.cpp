@@ -19,7 +19,7 @@
 #include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Client/Cook/RenderPipelineCoverage.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 

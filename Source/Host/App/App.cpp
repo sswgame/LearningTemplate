@@ -46,8 +46,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleCatalog.h"
@@ -479,7 +479,7 @@ namespace sw
         if ( pCommandLine == nullptr )
             return false;
         // 개발 인자(-EnableEditor · -scenario …)는 배포 구성에 등록되지 않아 파싱에서 모르는 인자로 거절된다 — 여기서 따로 막지 않는다.
-        _hostType = pCommandLine->isFlagGiven( EngineDevArguments::kEnableEditor ) ? HostType::Editor : HostType::Runtime; // 명령줄 경계에서 한 번 바꾼다
+        _hostType = pCommandLine->isFlagGiven( DevOnlyArguments::kEnableEditor ) ? HostType::Editor : HostType::Runtime; // 명령줄 경계에서 한 번 바꾼다
 
         // App 은 빌드가 담은 모든 대상을 로드한다(Game 은 클라이언트와 리슨 서버용 서버 모듈, Client 는 클라이언트). 전용 서버는 Server 실행 파일이 Server 대상으로 같은 해석을 한다.
         // 에디터를 켰으면 개발 계층이 에디터 관리자를 만든다 — 백엔드가 에디터를 지원하는지는 에디터가 안다(못 하면 에디터 초기화가 실패한다).

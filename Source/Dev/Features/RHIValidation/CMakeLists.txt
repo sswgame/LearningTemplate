@@ -5,6 +5,5 @@
 # ==============================================================================
 
 sw_add_dev_feature(DevFeature_RHIValidation
-	LINK_PRIVATE DevTools
 	DEFINITIONS SW_TOOL_INTERNAL
 )

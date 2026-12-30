@@ -4,7 +4,7 @@
 
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/WindowMonitor.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/GenericWindowTestAccess.h"
@@ -90,8 +90,8 @@ SW_TEST_CASE( WindowTileTest, SmallMonitorKeepsEveryTileInsideTheWorkArea )
  */
 SW_TEST_CASE( WindowTileTest, LargeColumnCountIsBoundedAndDoesNotOverflow )
 {
-    const int32 maxIndex       = EngineDevArguments::kWindowTile._maxValue;
-    const int32 maxColumnCount = EngineDevArguments::kWindowTileColumns._maxValue;
+    const int32 maxIndex       = DevOnlyArguments::kWindowTile._maxValue;
+    const int32 maxColumnCount = DevOnlyArguments::kWindowTileColumns._maxValue;
     SW_EXPECT_TRUE( ( WindowTileSlot{ maxIndex, maxColumnCount }.isValid() ) );
     SW_EXPECT_FALSE( ( WindowTileSlot{ 0, maxColumnCount + 1 }.isValid() ) );
     SW_EXPECT_FALSE( ( WindowTileSlot{ maxIndex + 1, 1 }.isValid() ) );

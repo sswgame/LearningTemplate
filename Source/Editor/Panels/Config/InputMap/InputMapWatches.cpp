@@ -1,7 +1,7 @@
 /**
  * @file InputMapWatches.cpp
  * @brief Input Map 편집기 패널의 자동화 감시 값입니다 — `Editor.InputMapBindingCount` · `Editor.InputMapSelectedTrigger` · `Editor.InputMapConflict`.
- * @details 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 합니다.
+ * @details 감시 값 레지스트리(`Dev/Tools/Automation/Interface/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 합니다.
  *          연 문서의 값이라 닫힌 패널도 읽는다. 선택한 액션이 없으면 값이 없다.
  */
 #include "pch.h"

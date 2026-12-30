@@ -82,10 +82,10 @@ function(sw_configure_app_dependencies TARGET_NAME)
 			sw_log(Build FATAL_ERROR "App: sw_configure_app_dependencies ran before GameFramework registered itself — its reflection registrations would not be linked into ${TARGET_NAME}.")
 		endif()
 		set(list_reflection_static_lib Engine ${list_dynamic_module})
-		# 정적 개발 구성(웹 · Android — 배포가 아닌 SW_STATIC_MODULES)은 DevTools(자동화 실행기 — 모듈 서브시스템으로 스스로 선다 · 개발 명령 · 시나리오 단계)와
-		# GameHost(단위 테스트 등록) · EngineDev(수면 미리보기 · 쿠킹 변환 등록)도 정적 라이브러리라, 아무도 참조하지 않는 등록자 오브젝트를 링커가 버리지 않게 통째로 링크한다.
+		# 정적 개발 구성(웹 · Android — 배포가 아닌 SW_STATIC_MODULES)은 DevTools(자동화 실행기 — 모듈 서브시스템으로 스스로 선다 · 개발 명령 · 시나리오 단계 · 수면 미리보기 · 쿠킹 변환 등록)와
+		# GameHost(단위 테스트 등록)도 정적 라이브러리라, 아무도 참조하지 않는 등록자 오브젝트를 링커가 버리지 않게 통째로 링크한다.
 		if(NOT SW_SHIPPING_BUILD)
-			list(APPEND list_reflection_static_lib DevTools GameHost EngineDev)
+			list(APPEND list_reflection_static_lib DevTools GameHost)
 		endif()
 		list(REMOVE_DUPLICATES list_reflection_static_lib)
 		sw_link_whole_archive_internal(${code_target} ${list_reflection_static_lib})

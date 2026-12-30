@@ -5,7 +5,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 콘텐츠 뿌리 읽기가 엔진 서비스를 직접 쓴다
-#include "Engine/Base/EngineDevTable.h"
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -103,9 +103,9 @@ SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceIsReusedInsteadOfCreated )
 /** @brief [PrefabPoolTest] 수가 바뀔 때마다 꺼낸 수 · 쉬는 수를 같은 키로 알리고, 모두 지우면 둘 다 0 이다 */
 SW_TEST_CASE( PrefabPoolTest, UsageChangesAreReportedUnderOneKey )
 {
-    const decltype( EngineDevTable::_objectPool )::Suspension               suspension{ EngineDevTable::s_table._objectPool };
+    const decltype( DevCallTable::_objectPool )::Suspension               suspension{ DevCallTable::s_table._objectPool };
     LatestPoolUsage                                                         latest;
-    const EngineDevRegistration<&EngineDevTable::_objectPool>::AutoRegister autoRegister{ &latest };
+    const DevCallRegistration<&DevCallTable::_objectPool>::AutoRegister autoRegister{ &latest };
     GameObjectManager                                                       manager;
     PrefabPool                                                              pool = PrefabPoolComponentSpawner<>::makePool( 4 );
     SW_REQUIRE_TRUE( pool.acquire( manager, "Shot" ) != nullptr );

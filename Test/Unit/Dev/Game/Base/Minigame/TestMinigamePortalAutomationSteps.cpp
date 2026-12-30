@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/Diagnostics/Automation/AutomationStepTestUtil.h"
+#include "Unit/Dev/Tools/Automation/AutomationStepTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMinigamePortalAutomationSteps )
 

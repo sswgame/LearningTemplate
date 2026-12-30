@@ -11,7 +11,7 @@ Scripts/verify/shipping_check.py
 | 프리셋 | 띄우는 것 | 통과 |
 | --- | --- | --- |
 | `Ninja-Shipping`(플레이어 Client 배포본. Linux 호스트는 `Linux-Shipping` — 아래 `Ninja-Shipping` 줄도 같다) | `App -unattended` 가 주 창을 만들면 창을 닫는다(WM_CLOSE) | 그때까지 살아 있고 0 으로 끝난다 |
-| `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(개발 표 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` — `-test` · `-scenario=x` · `-EnableEditor` · `-fileserve=x` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
+| `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(개발 표 `DevOnlyArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` — `-test` · `-scenario=x` · `-EnableEditor` · `-fileserve=x` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
 | `Ninja-Shipping-Server`(Linux 호스트는 `Linux-Shipping-Server`) | `Server -server-config=<운영 포트를 연 사본>` 이 `/readyz` 200 을 답하면 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping-Server`(Windows, 관리자 권한) | `Server -service` 를 이 실행만의 이름으로 등록해 시작하고, RUNNING 이 되면 정지를 청한 뒤 등록을 지운다 | 종료 코드 0 으로 STOPPED 가 되고 등록이 남지 않는다. 권한이 없으면 등록하지 않고 SKIP 으로 적는다 |
 | `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일> -replayRecordTicks=<REPLAY_RECORD_TICKS>` 가 그 틱을 기록하고 스스로 끝난다 | 0 으로 끝나고 파일이 생겼다 |

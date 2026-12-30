@@ -3,7 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 

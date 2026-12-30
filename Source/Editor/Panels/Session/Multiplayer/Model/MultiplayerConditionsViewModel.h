@@ -13,8 +13,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/System/Config/Network/NetEmulationDirection.h"
-#include "Dev/Engine/System/Config/Network/NetEmulationPresetTable.h"
+#include "Dev/Tools/Network/NetEmulationDirection.h"
+#include "Dev/Tools/Network/NetEmulationPresetTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

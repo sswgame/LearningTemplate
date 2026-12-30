@@ -79,7 +79,7 @@ sw_add_module_engine_abi_digest(OnlineLoadBotCore)
 sw_set_target_identity(OnlineLoadBotCore LOG_TAG OnlineLoadBot)
 sw_configure_dll_exports(OnlineLoadBotCore SHARED MODULE_SHARED)
 sw_configure_pch(OnlineLoadBotCore "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
-# 리플렉션 — 시나리오 단계의 동작별 칸 구조체(`LoadBotScenario.cpp`). HEADERS 를 비워 모듈 소스 전체를 훑는다(EngineDev · DevTools 와 같다).
+# 리플렉션 — 시나리오 단계의 동작별 칸 구조체(`LoadBotScenario.cpp`). HEADERS 를 비워 모듈 소스 전체를 훑는다(DevTools 와 같다).
 sw_add_reflection_step(OnlineLoadBotCore
 	MODULE OnlineLoadBotCore
 )

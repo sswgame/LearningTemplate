@@ -4,7 +4,7 @@
         "Source/Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp|?": "바깥 표준 철자(VkResult 상수)다"
     },
     "_firstComponent": {
-        "Source/Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h": "기반 자신이다"
+        "Source/Dev/Tools/Automation/Interface/AutomationComponentWatch.h": "기반 자신이다"
     },
     "_oneLineValidator": {},
     "_localPathLiteral": {},
@@ -98,7 +98,7 @@
     },
     "_frameIntern": {
         "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.cpp|updateEnemies": "적이 죽는 순간에만 지난다",
-        "Source/Dev/Engine/World/Navigation/NavDebugViewSubsystem.cpp|updateSolidView": "디버그 보기를 처음 켤 때 한 번 오브젝트를 만든다"
+        "Source/Dev/Tools/World/NavDebugViewSubsystem.cpp|updateSolidView": "디버그 보기를 처음 켤 때 한 번 오브젝트를 만든다"
     },
     "_savedText": {},
     "_statePair": {},
@@ -125,14 +125,14 @@
     "_exemptions": {},
     "_statics": {
         "Source/Engine/Data/Content/AssetTypeRegistry.cpp|s_types": "정적 등록 표 — 본 목록과 거절 목록을 한 객체로 두어 함께 서고 함께 죽게 한다(내리기가 거절 목록을 다시 올린다). 목록 하나짜리 틀(SW_DEFINE_REGISTRY)로는 두 목록의 수명을 엮지 못한다.",
-        "Source/Engine/Base/EngineDevTable.h|s_table": "개발 구현의 표 — 런타임의 여러 층이 여러 스레드에서 문맥 없이 부르고 개발 모듈이 정적으로 거는 대상(Subscription::Target)을 한 구조체에 모은다. 상수 초기화이고 배포는 빈 형식이다. 대상을 더해도 이 줄은 늘지 않는다.",
+        "Source/Engine/Base/DevCallTable.h|s_table": "개발 구현의 표 — 런타임의 여러 층이 여러 스레드에서 문맥 없이 부르고 개발 모듈이 정적으로 거는 대상(Subscription::Target)을 한 구조체에 모은다. 상수 초기화이고 배포는 빈 형식이다. 대상을 더해도 이 줄은 늘지 않는다.",
         "Source/Engine/Rendering/Graphics/RHI/IShaderResourceSink.h|s_target": "RHI 알림 바닥 — 머티리얼 · 씬 · 바인더 · 구조 버퍼가 여러 스레드에서 문맥 없이 알린다. 개발 모듈이 첫 버퍼 앞에 거는 칸 하나(Subscription::Target)이고 배포는 빈 형식이다.",
-        "Source/Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.cpp|s_sequencePlaybackRecorder": "개발 구현의 표(EngineDevTable)에 건 컷씬 기록 — 플레이어마다의 기록을 객체 멤버 대신 구현이 든다. 정적 등록자가 이 객체를 가리키고 이미지와 수명이 같다.",
-        "Source/Dev/Engine/World/Scene/SceneLoadTimeRegistry.cpp|s_sceneLoadTimeRecorder": "개발 구현의 표(EngineDevTable)에 건 로드 시간 — 씬 · 하위 레벨마다의 시각을 객체 멤버 대신 구현이 든다. 위와 같은 까닭이다.",
-        "Source/Dev/Engine/World/Object/GameObject/ExternalObjectPoolRegistry.cpp|s_externalObjectPoolRecorder": "개발 구현의 표(EngineDevTable)에 건 바깥 풀 사용량 — 매니저마다의 목록을 객체 멤버 대신 구현이 든다. 위와 같은 까닭이다.",
-        "Source/Dev/Engine/World/Object/GameObject/Serialization/StateRestoreValidator.cpp|s_stateRestoreValidator": "개발 구현의 표(EngineDevTable)에 건 복원 검사 — 다시 세우기 앞의 바이트를 끝까지 든다. 위와 같은 까닭이다.",
-        "Source/Dev/Engine/Rendering/Graphics/RHI/RHIComputeBindingLog.cpp|s_computeBindingLog": "런타임의 표(EngineDevTable::_rhiUsage)에 건 구현이 적는 기록 하나다 — 구현은 멤버 없이 병렬 기록 스레드가 함께 부르고, 장치 객체에 멤버를 더하지 않는다.",
-        "Source/Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.cpp|s_boundLayer": "원소 크기 표는 렌더러가 첫 구조 버퍼를 만들기 전부터 받아야 하고 검증 기능 DLL 의 리로드보다 오래 산다 — 서브시스템 수명 밖이라 모듈 이미지가 쥔다.",
+        "Source/Dev/Tools/Diagnostics/SequencePlaybackHistory.cpp|s_sequencePlaybackRecorder": "개발 구현의 표(DevCallTable)에 건 컷씬 기록 — 플레이어마다의 기록을 객체 멤버 대신 구현이 든다. 정적 등록자가 이 객체를 가리키고 이미지와 수명이 같다.",
+        "Source/Dev/Tools/World/SceneLoadTimeRegistry.cpp|s_sceneLoadTimeRecorder": "개발 구현의 표(DevCallTable)에 건 로드 시간 — 씬 · 하위 레벨마다의 시각을 객체 멤버 대신 구현이 든다. 위와 같은 까닭이다.",
+        "Source/Dev/Tools/World/ExternalObjectPoolRegistry.cpp|s_externalObjectPoolRecorder": "개발 구현의 표(DevCallTable)에 건 바깥 풀 사용량 — 매니저마다의 목록을 객체 멤버 대신 구현이 든다. 위와 같은 까닭이다.",
+        "Source/Dev/Tools/Validation/StateRestoreValidator.cpp|s_stateRestoreValidator": "개발 구현의 표(DevCallTable)에 건 복원 검사 — 다시 세우기 앞의 바이트를 끝까지 든다. 위와 같은 까닭이다.",
+        "Source/Dev/Tools/RHI/RHIComputeBindingLog.cpp|s_computeBindingLog": "런타임의 표(DevCallTable::_rhiUsage)에 건 구현이 적는 기록 하나다 — 구현은 멤버 없이 병렬 기록 스레드가 함께 부르고, 장치 객체에 멤버를 더하지 않는다.",
+        "Source/Dev/Tools/RHI/Interface/BindlessIndexValidationLayer.cpp|s_boundLayer": "원소 크기 표는 렌더러가 첫 구조 버퍼를 만들기 전부터 받아야 하고 검증 기능 DLL 의 리로드보다 오래 산다 — 서브시스템 수명 밖이라 모듈 이미지가 쥔다.",
         "Source/Core/File/ProcessRoots.cpp|s_pToolSourceRoot": "빌드 도구(ReflectionParser)가 `ProcessRoots::get()` 첫 호출 전에 한 번 적는 소스 트리다. 루트 표 자체가 프로세스 바닥이라 주인 객체가 없다.",
         "Source/Game/Samples/Hub/Online/Dev/OnlineRequestDevCommands.cpp|s_state": "개발 명령(hub.online.talk · peer · party …)이 받은 답과 알림을 감시 값이 읽는다. 개발 전용 파일이고 명령 · 감시 등록은 문맥이 없는 함수라 주인 객체가 없다(OnlineSocialWatches.cpp 의 s_billing 과 같은 까닭).",
     "Source/Game/Samples/Hub/Online/Dev/OnlineSocialWatches.cpp|s_billing": "개발 명령(hub.online.storepurchase)이 센 결제 화면 수를 감시 Hub.StorePurchaseOpened 가 읽는다. 개발 전용 파일이고 명령 · 감시 등록은 문맥이 없는 함수라 주인 객체가 없다.",
@@ -257,7 +257,7 @@
         "Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp|s_gameInstanceClient": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(Subscription::Target · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
         "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.cpp|s_gameSubsystemState": "게임 서비스 찾기의 뿌리 — GameInstanceSubsystem::findSubsystem 이 범위를 찾는 자리 자체다(엔진 쪽 s_registrationList 와 같은 자리). GameFramework.dll 정적이라 게임 · 키트 이미지보다 오래 산다.",
         "Source/Dev/Game/SnapshotFaultLaunchHook.cpp|s_snapshotFaultLaunchHook": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(Subscription::Target 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(GameSettingsLaunchOverride 와 같은 자리, 언리얼 compiled-in 등록 항목).",
-        "Source/Dev/Engine/World/Environment/Water/WaterSurfaceBuilder.cpp|s_waterSurfacePreview": "정적 등록 항목 — 칸이 없는(상태 없는) 수면 미리보기 구현 객체다. 정적 등록 틀(Subscription::Target 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(s_splineRoadPreview 와 같은 자리).",
+        "Source/Dev/Tools/World/WaterSurfaceBuilder.cpp|s_waterSurfacePreview": "정적 등록 항목 — 칸이 없는(상태 없는) 수면 미리보기 구현 객체다. 정적 등록 틀(Subscription::Target 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(s_splineRoadPreview 와 같은 자리).",
         "Source/Dev/Game/World/Spline/SplineRoadBuilder.cpp|s_splineRoadPreview": "정적 등록 항목 — 칸이 없는(상태 없는) 미리보기 구현 객체다. 길마다의 상태는 길 컴포넌트가 든다(SplineRoadComponent::PreviewState). 정적 등록 틀(Subscription::Target 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(GameSettingsLaunchOverride 와 같은 자리).",
         "Source/Dev/Game/GameSettingsLaunchOverride.cpp|s_gameSettingsLaunchOverride": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(Subscription::Target · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
         "Source/Dev/Tools/Module/HotReload/ModuleCallGuard.cpp|s_installDepth": "OS 시그널 바닥 — 모듈 호출 보호의 시그널 처리기 설치 깊이다. 처리기는 문맥 인자 없이 불리고(크래시 처리기와 같은 자리) 바깥 호출이 설치 · 해제한다.",
@@ -372,8 +372,8 @@
         "Source/Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h|s_recordType": "정적 등록자 — 코덱을 쓰는 레코드 형식을 배치 대조 목록(DurableRecordTypeList.h)에 올린다. 담는 것은 함수 서명 이름 상수와 TypeInfo 를 돌려주는 람다뿐이고, 람다는 대조할 때 부르므로 정적 초기화 차례에 다른 TU 를 읽지 않는다."
     },
     "_staticAccessors": {
-        "Source/Dev/Engine/Rendering/Graphics/RHI/RHIComputeBindingLog.h|RHIComputeBindingLog::get": "표에 건 구현이 적는 기록 하나다(s_computeBindingLog). 버퍼 보기가 장치를 고르고 읽는다.",
-        "Source/Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h|BindlessIndexValidationLayer::get": "알림 칸에 건 하나다(s_boundLayer). 켜고 끄는 검증 기능 DLL 과 감시 값이 문맥 없는 함수에서 그 하나를 가리킨다.",
+        "Source/Dev/Tools/RHI/RHIComputeBindingLog.h|RHIComputeBindingLog::get": "표에 건 구현이 적는 기록 하나다(s_computeBindingLog). 버퍼 보기가 장치를 고르고 읽는다.",
+        "Source/Dev/Tools/RHI/Interface/BindlessIndexValidationLayer.h|BindlessIndexValidationLayer::get": "알림 칸에 건 하나다(s_boundLayer). 켜고 끄는 검증 기능 DLL 과 감시 값이 문맥 없는 함수에서 그 하나를 가리킨다.",
         "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `T::StaticType()` · `TypeInfo::getTypeChain` 은 값과 형식만 받아 문맥 인자가 없고, Foundation 은 위층의 engine::EngineScopeUtil::findSubsystem 을 부를 수 없다(layers). 엔진이 서기 전에는 비어 있어 nullptr 로 답한다. private 이라 레지스트리의 문맥 없는 조회(`isBound` · `tryFindBoundType` …)만 부르고, 그 조회는 레지스트리를 내주지 않는다.",
         "Source/Core/File/FileSession.h|FileSession::get": "프로세스 바닥이다. `FileUtil` 의 원자적 쓰기(정적 함수, 문맥 인자 없음)가 임시 파일을 기록하고, 로거 · 도구처럼 엔진 범위가 서기 전과 정적 소멸 중에도 쓴다. 저장소는 Process.cpp 의 s_session 이다.",
         "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "실행 파일 위치로 한 번 정하고 바뀌지 않는 경로 묶음이다. `FileSession::getDefaultRoot` · 로그 파일 · `DynamicLibrary` · Android 진입점이 엔진 범위가 서기 전에 읽는다(언리얼 FPaths 자리)."

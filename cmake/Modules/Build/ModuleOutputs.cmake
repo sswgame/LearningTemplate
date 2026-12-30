@@ -22,14 +22,14 @@ set(SW_MODULE_GROUPS Engine RHI Editor Dev Game)
 #   sw_add_host_executable(<이름> …    Windows 호스트 실행 파일의 코드 이미지 `<이름>Main`(`Engine` 폴더)
 #   sw_set_module_bin_output(<이름>)   프로그램 모듈(`ProgramModule` — 도구 실행 파일이 이름으로 올리는 DLL, `Dev` 폴더)
 # 타깃 목록 대신 글을 읽는 까닭: 낡은 산출물 지우기(`sw_find_stale_module_outputs`)는 타깃을 만들기 전에 돌고, 이 구성이 선언하지 않는 이미지(테스트를 끈 구성의
-# FuzzSaveHeaderCore, 배포 구성의 DevTools · EngineDev)도 알아야 구성을 바꾼 빌드 폴더에서 그 이미지를 "모르는 파일" 로 알리지 않고 옛 자리 사본을 지운다.
+# FuzzSaveHeaderCore, 배포 구성의 DevTools)도 알아야 구성을 바꾼 빌드 폴더에서 그 이미지를 "모르는 파일" 로 알리지 않고 옛 자리 사본을 지운다.
 # 선언 줄은 이름을 글자로 적는다. 변수로 적은 줄은 읽히지 않고, 그 타깃의 출력 폴더를 정할 때 `sw_get_module_group` 이 멈춘다.
 # TREE_ROOT 는 `Source/` · `Test/` 를 담은 폴더다(테스트는 가짜 트리를 준다 — Test/Integration/Build/RunStaleModuleOutputs.cmake).
-function(sw_read_declared_libraries TREE_ROOT OUT_PROGRAM_MODULES OUT_DEV_ENGINE_LIBRARIES OUT_ENGINE_LIBRARIES)
+function(sw_read_declared_libraries TREE_ROOT OUT_PROGRAM_MODULES OUT_DEV_LIBRARIES OUT_ENGINE_LIBRARIES)
 	file(GLOB_RECURSE list_declaring_file LIST_DIRECTORIES false "${TREE_ROOT}/Source/CMakeLists.txt" "${TREE_ROOT}/Test/CMakeLists.txt")
 	list(SORT list_declaring_file)
 	set(list_program_module "")
-	set(list_dev_engine_library "")
+	set(list_dev_library "")
 	set(list_engine_library "")
 	foreach(path IN LISTS list_declaring_file)
 		file(STRINGS "${path}" list_line REGEX "^[ \t]*(sw_add_engine_library|sw_add_host_executable|sw_set_module_bin_output)\\([ \t]*[A-Za-z0-9_]+([ \t)]|$)")
@@ -42,20 +42,20 @@ function(sw_read_declared_libraries TREE_ROOT OUT_PROGRAM_MODULES OUT_DEV_ENGINE
 			elseif(declaration STREQUAL "sw_add_host_executable")
 				list(APPEND list_engine_library ${library}Main)
 			elseif(path MATCHES "/Source/Dev/")
-				list(APPEND list_dev_engine_library ${library})
+				list(APPEND list_dev_library ${library})
 			else()
 				list(APPEND list_engine_library ${library})
 			endif()
 		endforeach()
 	endforeach()
 	set(${OUT_PROGRAM_MODULES} "${list_program_module}" PARENT_SCOPE)
-	set(${OUT_DEV_ENGINE_LIBRARIES} "${list_dev_engine_library}" PARENT_SCOPE)
+	set(${OUT_DEV_LIBRARIES} "${list_dev_library}" PARENT_SCOPE)
 	set(${OUT_ENGINE_LIBRARIES} "${list_engine_library}" PARENT_SCOPE)
 endfunction()
 # `Bin/Modules/Dev` 에 두는 프로그램 모듈 · Dev 쪽 Engine 계열과, Engine 계열 전체(뒤 명단이 Dev 쪽을 품는다).
 get_filename_component(sw_tree_root "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-sw_read_declared_libraries("${sw_tree_root}" SW_PROGRAM_MODULE_NAMES SW_DEV_ENGINE_LIBRARY_NAMES sw_list_engine_folder_library)
-set(SW_ENGINE_LIBRARY_NAMES ${sw_list_engine_folder_library} ${SW_DEV_ENGINE_LIBRARY_NAMES})
+sw_read_declared_libraries("${sw_tree_root}" SW_PROGRAM_MODULE_NAMES SW_DEV_LIBRARY_NAMES sw_list_engine_folder_library)
+set(SW_ENGINE_LIBRARY_NAMES ${sw_list_engine_folder_library} ${SW_DEV_LIBRARY_NAMES})
 
 # 빌드가 더는 만들지 않는 `Bin` 최상위 파일(옛 자리) — configure 때 지운다. 팩 밖 JSON 이 산출 폴더에 남지 않게 한다.
 #   ClientOnlyTypes.json : 표를 Engine 이미지에 굽는 방식(`ClientOnlyTypeNames.gen.h`)으로 바뀐 뒤 아무도 쓰지 않는다.
@@ -71,7 +71,7 @@ set(SW_BIN_TOP_LEVEL_DLL_REGEX "^clang_rt\\.asan_dynamic-[a-z0-9_]+\\.dll$")
 # 모듈 MODULE_NAME 의 성격(`SW_MODULE_GROUPS` 하나)을 OUT_VAR 에. 모듈은 매니페스트 `_type` 로, 매니페스트 없는 것은 위에서 읽은 선언으로 정한다.
 function(sw_get_module_group MODULE_NAME OUT_VAR)
 	get_property(type GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_TYPE)
-	if(MODULE_NAME IN_LIST SW_PROGRAM_MODULE_NAMES OR MODULE_NAME IN_LIST SW_DEV_ENGINE_LIBRARY_NAMES)
+	if(MODULE_NAME IN_LIST SW_PROGRAM_MODULE_NAMES OR MODULE_NAME IN_LIST SW_DEV_LIBRARY_NAMES)
 		set(group Dev)
 	elseif(MODULE_NAME IN_LIST SW_ENGINE_LIBRARY_NAMES)
 		set(group Engine)

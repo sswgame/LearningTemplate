@@ -12,7 +12,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/World/Scene/SceneCookProcessor.h"
+#include "Dev/Tools/Cook/Interface/SceneCookProcessor.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

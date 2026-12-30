@@ -41,7 +41,7 @@ from lint.source_facts import is_cmake_path, split_words
 #   5. 구성이 빼는 폴더의 자리 표(`Config/Build/DevFolders.json` · `TargetFolders.json`)가 실제 폴더와 맞는다: `Source/` 의 `Dev/` · `Client/` · `Server/` · `Headless/` 는
 #      표가 연 자리에만 있고, 표의 줄은 있는 폴더를 가리킨다. CMake(`ExcludedSources.cmake`)는 같은 표로 빼는 정규식만 만든다. 표 밖 `Dev/` 를 배포가 조용히 짓지 않게
 #      커밋에서 막는다(구성마다 소스 트리 전체를 다시 훑지 않는다). 표 줄 검사는 저장소 전체 · 표를 고친 커밋 · `Source/` 에서 지운 파일이 있는 커밋에서 돈다.
-#   6. `Engine`(과 `Dev/Engine` · 테스트 거울) 최상위에는 분류 폴더만, 형제 폴더 이름에 `Core` · `Notify` 를 붙인 평행 폴더 금지(`AnimationCore` 가 `Animation` 곁에 섰다).
+#   6. `Engine`(과 테스트 거울) 최상위에는 분류 폴더만, 형제 폴더 이름에 `Core` · `Notify` 를 붙인 평행 폴더 금지(`AnimationCore` 가 `Animation` 곁에 섰다).
 # ------------------------------------------------------------------------------
 BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type: 파일 이름 = 주 형식, stem:<낱말>: 잡동사니 파일 줄기) → 수. 새 파일만 멈춘다. "
                     "줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
@@ -411,10 +411,10 @@ class FolderLayoutRule(LintRule):
         assert list_name == ["Source/Engine/X/Debug/: 폴더 이름 'Debug' — `Diagnostics` 로",
                              "Source/Engine/X/Platform/Linux/: 플랫폼 폴더 'Linux' 는 기능 폴더 바로 아래에 둔다 — 사이의 `Platform/` 을 없앤다(FolderLayout 4 절)"], list_name   # 음성: 기능 이름에 든 낱말 · 기능 폴더 바로 아래의 플랫폼 폴더
 
-        folder_table = {"_singleFolderExemptNames": ["Client", "Component"], "_mirrorRoots": ["Source/Dev/Engine/"], "_singleFolderExceptions": {"Source/Engine/T/ACL/": "서드파티"}}
+        folder_table = {"_singleFolderExemptNames": ["Client", "Component"], "_mirrorRoots": ["Source/Dev/Game/"], "_singleFolderExceptions": {"Source/Engine/T/ACL/": "서드파티"}}
         list_single, set_used = _find_single_folder_problems(
             ["Source/Engine/A/a.h", "Source/Engine/A/Lone/l.h", "Source/Engine/B/Only/o.h", "Source/Engine/C/c.h", "Source/Engine/C/Component/x.h",
-             "Source/Engine/T/t.h", "Source/Engine/T/ACL/a.h", "Source/Dev/Engine/D/d.h", "Source/Dev/Engine/D/Sub/s.h", "Source/Engine/E/e.h",
+             "Source/Engine/T/t.h", "Source/Engine/T/ACL/a.h", "Source/Dev/Game/D/d.h", "Source/Dev/Game/D/Sub/s.h", "Source/Engine/E/e.h",
              "Source/Engine/E/Big/1.h", "Source/Engine/E/Big/2.h", "Source/Engine/E/Big/3.h", "Source/Engine/F/G/g.module.json"], folder_table, ("Linux",))
         assert [text.split(":")[0] for text in list_single] == ["Source/Engine/A/Lone/", "Source/Engine/B/"], list_single   # 음성: 구성 · 거울 · 예외 · 파일 셋 · 코드 아닌 파일
         assert set_used == {"Source/Engine/T/ACL/"}, set_used

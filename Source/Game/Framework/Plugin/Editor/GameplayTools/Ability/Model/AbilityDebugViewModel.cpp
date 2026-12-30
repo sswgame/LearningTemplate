@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugViewModel.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"

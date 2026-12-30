@@ -1,10 +1,10 @@
 // 조종 단계(Intent · Possess)의 속성 검사(nogpu). 폰을 모는 실행은 시나리오(vehicles · boat 등)가 본다.
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/Diagnostics/Automation/AutomationStepTestUtil.h"
+#include "Unit/Dev/Tools/Automation/AutomationStepTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestControlAutomationSteps )
 

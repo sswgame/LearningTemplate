@@ -1,7 +1,7 @@
 /**
  * @file IStateRestoreValidator.h
  * @brief 복원한 상태가 다시 세우기 · 시작 뒤에도 그대로인지 보는 개발 구현의 인터페이스입니다. 어긋나면 키 복원 · 리플레이 재생이 기록과 갈립니다.
- * @details 거는 대상은 `EngineDevTable::_stateRestore` 이고 구현은 `Dev/Engine/World/Object/GameObject/Serialization/StateRestoreValidator.cpp` 다.
+ * @details 거는 대상은 `DevCallTable::_stateRestore` 이고 구현은 `Dev/Tools/Validation/StateRestoreValidator.cpp` 다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

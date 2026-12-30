@@ -20,7 +20,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 #include "Dev/Tools/Profiling/Memory/MemoryTagReport.h"

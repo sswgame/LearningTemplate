@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Data/Content/CookSourceRules.h"
+#include "Dev/Tools/Cook/CookSourceRules.h"
 #include "Dev/Tools/Cook/VertexAnimationCookList.h"
 
 #include "Engine/Data/Content/AssetPaths.h"

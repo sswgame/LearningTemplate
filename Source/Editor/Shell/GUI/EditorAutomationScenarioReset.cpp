@@ -8,7 +8,7 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
 
 #include "Editor/Base/Commands/Asset/EditorSaveFileLock.h"
 #include "Editor/Base/EditorSubsystem.h"

@@ -508,7 +508,7 @@ class ReadTest(unittest.TestCase):
 
     def test_segment_keys_are_what_the_app_writes(self) -> None:
         """구간 기록의 칸 이름은 C++ `AutomationFrameStats::toJSON` 이 쓰는 글자다. 한쪽만 바꾸면 모든 구간이 읽기 결함이 된다."""
-        source = (REPO_ROOT / "Source/Dev/Engine/Diagnostics/Automation/AutomationFrameStats.cpp").read_text(encoding="utf-8")
+        source = (REPO_ROOT / "Source/Dev/Tools/Automation/AutomationFrameStats.cpp").read_text(encoding="utf-8")
         for key in (SEGMENT_KEY, SEGMENT_FRAMES_KEY, SEGMENT_WORST_KEY):
             self.assertIn(f'writer.key( "{key}" )', source)
 

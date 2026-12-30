@@ -15,11 +15,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationResult.h"
+#include "Dev/Tools/Automation/Interface/AutomationTimeLimits.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"

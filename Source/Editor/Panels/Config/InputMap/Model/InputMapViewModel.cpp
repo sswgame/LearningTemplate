@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
+#include "Dev/Tools/World/ReplayRawInputTrack.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"

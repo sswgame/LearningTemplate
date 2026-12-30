@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Tools/Automation/Interface/AutomationResult.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

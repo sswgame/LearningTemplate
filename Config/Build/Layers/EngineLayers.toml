@@ -81,7 +81,7 @@ UI = 8
 "Rendering/Renderer" = 10
 # 11 — 맨 위: 엔진 루프 조립 · 모듈 핫 리로드(씬 · 에셋 · 입력을 다시 묶는다) · 자동화 실행기의 창구
 "System/Module" = 11                          # 모듈 이미지의 타입 등록(ModuleAutoRegisterHeads)과 기동 때 호스트 라이브러리 타입을 올리는 Reflection 단계. ABI 다이제스트 대조는 Base/Module(0)이다
-# 자동화 실행기 창구 헤더는 개발 전용이라 `Dev/Engine/Diagnostics/Automation/` 에 있다.
+# 자동화 실행기 창구 헤더는 개발 전용이라 `Dev/Tools/Automation/` 에 있다.
 "System/Launch" = 11                         # 엔진 루프(`Engine`)와 기동의 헤드리스 작업 자리 — 언리얼 FEngineLoop 가 맨 위 Launch 모듈에 있는 자리
 
 # 폴더 하나의 .cpp 가 include 하지 못하는 헤더(Source 기준) — 층 가드는 위 층만 막아, 같은 부분 안에서 아래 층 헤더를 읽는 것은 이 줄로 막는다(린트 `layers`).

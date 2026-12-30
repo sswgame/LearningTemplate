@@ -1,7 +1,7 @@
 /**
  * @file ISequencePlaybackListener.h
  * @brief 컷씬 재생기(`SequencePlayerComponent`)의 재생 기록을 받는 개발 구현의 인터페이스입니다.
- * @details 거는 대상은 `EngineDevTable::_sequencePlayback` 이고 구현은 `Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.cpp` 다.
+ * @details 거는 대상은 `DevCallTable::_sequencePlayback` 이고 구현은 `Dev/Tools/Diagnostics/SequencePlaybackHistory.cpp` 다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

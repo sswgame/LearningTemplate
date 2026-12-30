@@ -2,7 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
 
 #include "Engine/System/Config/ConfigReader.h"
 

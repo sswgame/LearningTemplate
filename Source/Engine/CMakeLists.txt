@@ -48,8 +48,8 @@ endif()
 
 # 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `Dev/Tools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
 # 엔진에 남는 것은 배포 런타임이 쓰는 것이다: `AutomationReadiness`(렌더러가 낸다).
-# 감시 값 형식(`AutomationWatchValue.h`)과 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `Dev/Engine/` 에 있다.
-# 게임은 `Dev/` · 테스트 소스만 EngineDev 를 본다(TargetLayers `[devAllow]`). 다른 런타임 파일이 그 헤더에 닿으면 린트 `layers` 가 막는다.
+# 감시 값 형식(`AutomationWatchValue.h`)과 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `Dev/Tools/Automation/` 에 있다.
+# 게임은 `Dev/` · 테스트 소스만 DevTools 를 본다(TargetLayers `[devAllow]`). 다른 런타임 파일이 그 헤더에 닿으면 린트 `layers` 가 막는다.
 
 # 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).
 # 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderer` 만 본다).
@@ -113,10 +113,8 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.h" # 반사 몸통 · 압축이 Foundation 에 있다
 	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.xxx"
-	"${CMAKE_SOURCE_DIR}/Source/Dev/Engine/*.h" # 쿠킹 변환 표 · 수면 굽기는 EngineDev 에 있다
-	"${CMAKE_SOURCE_DIR}/Source/Dev/Engine/*.cpp"
-	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
-	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.cpp"
+	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/*.h" # 쿠커 · 수면 굽기 · 참조 칸 표는 DevTools 에 있다 — 지문은 소스 글만 읽는다
+	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/*.cpp"
 )
 file(GLOB_RECURSE cook_build_inputs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/cmake/Toolchain/*.cmake") # 컴파일 플래그(소스 트리 색인 밖) — 생성기가 모든 쿠커 지문에 섞는다
 set(cook_code_header "${SW_GENERATED_DIR}/engineabi/CookCodeDigest.gen.h")
@@ -190,7 +188,7 @@ add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
 set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/World/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
 
-# 카탈로그 키 표(EngineDev 의 `DataCatalogKeyTable::makeBuilt`) — `CatalogKey<Tag>` 칸이 가리키는 카탈로그 원소를 C++ 선언과 카탈로그 읽기 코드에서 만들어 EngineDev 이미지에 굽는다(기다리는 쪽은 Source/Dev/Engine/CMakeLists.txt). 쿠킹은 게임 모듈을 올리기 전에 돌아
+# 카탈로그 키 표(DevTools 의 `DataCatalogKeyTable::makeBuilt`) — `CatalogKey<Tag>` 칸이 가리키는 카탈로그 원소를 C++ 선언과 카탈로그 읽기 코드에서 만들어 DevTools 이미지에 굽는다(기다리는 쪽은 Source/Dev/Tools/CMakeLists.txt). 쿠킹은 게임 모듈을 올리기 전에 돌아
 # 리플렉션을 볼 수 없다. 표가 구성마다 달라지지 않게 짓지 않는 모듈의 소스도 모두 넘긴다. 표에 닿지 않는 편집은 생성기가 지문으로 건너뛴다.
 sw_glob_source_tree(list_catalog_key_source RECURSE "${CMAKE_SOURCE_DIR}/Source/*.h" "${CMAKE_SOURCE_DIR}/Source/*.cpp")
 list(FILTER list_catalog_key_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")

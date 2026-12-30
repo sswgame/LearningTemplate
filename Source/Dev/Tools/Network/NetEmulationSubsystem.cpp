@@ -10,9 +10,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/System/Config/Network/NetEmulationDirection.h"
-#include "Dev/Engine/System/Config/Network/NetEmulationPresetTable.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Network/NetEmulationDirection.h"
+#include "Dev/Tools/Network/NetEmulationPresetTable.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"

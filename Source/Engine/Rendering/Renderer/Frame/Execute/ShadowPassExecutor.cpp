@@ -8,7 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/EngineDevTable.h"
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameSink.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"

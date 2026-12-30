@@ -35,8 +35,8 @@
 #include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Data/Serialization/Reference/AssetIdentityScan.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Config/GameConfig.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
@@ -59,7 +59,7 @@ namespace sw
         {
             string text;
             if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
-                engine::EngineScopeUtil::getSubsystem<CommandLine>().overrideIfGiven( EngineDevArguments::kOwnDLC, text );
+                engine::EngineScopeUtil::getSubsystem<CommandLine>().overrideIfGiven( DevOnlyArguments::kOwnDLC, text );
             for ( const string_view token : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
             {
                 int64      appID    = 0;
@@ -161,7 +161,7 @@ namespace sw
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
-        const bool bOwnDLCGiven = engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<CommandLine>().isArgumentProvided( EngineDevArguments::kOwnDLC );
+        const bool bOwnDLCGiven = engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<CommandLine>().isArgumentProvided( DevOnlyArguments::kOwnDLC );
         if ( bOwnDLCGiven && source != ContentSource::Cooked )
             SW_LOG_WARNING_ID( "AssetManager.OwnDLCIgnored", "-own-dlc 는 -cooked-content 와 함께만 듣는다 - 소스 실행은 DLC 를 모두 읽는다" );
         return source == ContentSource::Cooked && mountStartupPacks();
@@ -477,8 +477,8 @@ namespace sw
         {
             const CommandLine& commandLine = engine::EngineScopeUtil::getSubsystem<CommandLine>();
             // 에디터는 작업 줄이 아니다 — 원본 `raw/…` 를 임포트하고 `Content/` 에 쓰므로 같은 규칙을 여기서 함께 본다.
-            const bool bReadsSource = CommandletRegistration::findRequiredContent( commandLine ) == CommandletContent::Source || commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
-            const bool bCookedGiven = commandLine.isFlagGiven( EngineDevArguments::kCookedContent );
+            const bool bReadsSource = CommandletRegistration::findRequiredContent( commandLine ) == CommandletContent::Source || commandLine.isFlagGiven( DevOnlyArguments::kEnableEditor );
+            const bool bCookedGiven = commandLine.isFlagGiven( DevOnlyArguments::kCookedContent );
             if ( bReadsSource && bCookedGiven )
             {
                 // 쿠킹본 정책에서는 임포트 원본(`raw/…`)을 읽지 못하고 템플릿 · 입력을 팩의 사본에서 읽는다. 한쪽을 조용히 고르지 않고 멈춘다.

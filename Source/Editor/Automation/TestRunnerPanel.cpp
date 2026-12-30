@@ -13,9 +13,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
+#include "Dev/Tools/RHI/RHIBackendCommandLine.h"
 
 #include "Editor/Automation/EditorSelfTestRunner.h"
 #include "Editor/Automation/Model/EditorTestSelection.h"

@@ -13,7 +13,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/Asset/AudioEventLibrary.h"

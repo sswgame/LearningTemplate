@@ -50,7 +50,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
 
 /**
  * @brief [EngineDefaultSettingsTest] 고정 자리의 기동 설정(`EngineStartupSettings`)도 같은 기동이 읽어 칸에 걸었고, 처음 불러도 파일을 열지 않는다
- * @details 단위 테스트는 소스 트리에서 돌아 개발 정책 표(정체성 규칙)도 읽혀 있다. 참조 칸 표는 EngineDev 의 것이라 `AssetReferenceFieldsTest` 가 본다. 셰이더 DDC · 경고 목록은 모든 프로세스가 읽는다.
+ * @details 단위 테스트는 소스 트리에서 돌아 개발 정책 표(정체성 규칙)도 읽혀 있다. 참조 칸 표는 DevTools 의 것이라 `AssetReferenceFieldsTest` 가 본다. 셰이더 DDC · 경고 목록은 모든 프로세스가 읽는다.
  *          변이: 등록자의 `_pIsNeeded` 를 거꾸로 보거나, 기동이 사슬을 읽지 않거나, 표를 처음 부르는 쪽이 디스크를 읽으면 진다.
  */
 SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )

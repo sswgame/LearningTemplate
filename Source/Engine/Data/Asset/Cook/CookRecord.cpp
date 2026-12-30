@@ -17,7 +17,7 @@
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/ConfigReader.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 
 #include "sw/config/ScriptReadMembers/CookRecord.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
@@ -384,7 +384,7 @@ namespace sw
     {
         const string_view bucketName = EnumNameCache::getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
-        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<CommandLine>().tryGetArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<CommandLine>().tryGetArgument( DevOnlyArguments::kDdcDir, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheConstructKey{} };
         const expected<DerivedDataSettings> config = ConfigReader::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )

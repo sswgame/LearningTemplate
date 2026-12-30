@@ -14,9 +14,9 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 

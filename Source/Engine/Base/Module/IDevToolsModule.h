@@ -44,7 +44,7 @@ namespace sw
     /**
      * @class IAutomationShutdownWatch
      * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 감시 하나입니다. 들고 있는 동안 감시하고, 놓으면(소멸) 내립니다 — 호스트가 엔진을 다 내린 뒤에 놓는다.
-     * @details 배포 App 도 `unique_ptr` 로 받는 자리가 컴파일되므로 개발 전용 헤더(`Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h`)가 아니라 호스트 창구와 함께 둔다.
+     * @details 배포 App 도 `unique_ptr` 로 받는 자리가 컴파일되므로 개발 전용 헤더(`Dev/Tools/Automation/IAutomationRuntime.h`)가 아니라 호스트 창구와 함께 둔다.
      */
     class IAutomationShutdownWatch
     {

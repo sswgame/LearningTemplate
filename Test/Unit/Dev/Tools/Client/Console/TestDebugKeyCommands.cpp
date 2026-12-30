@@ -1,13 +1,13 @@
 // DebugKeyCommandsTest — 디버그 키 명령(`debugkeys.*`)은 등록돼 있고, 인자 수가 틀리거나 모르는 슬롯 · 액션이면 까닭을 답하고 바인딩을 건드리지 않는다(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/System/Console/DevCommandRegistrySubsystemTestAccess.h"
+#include "Unit/Dev/Tools/Console/Interface/DevCommandRegistrySubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDebugKeyCommands )
 

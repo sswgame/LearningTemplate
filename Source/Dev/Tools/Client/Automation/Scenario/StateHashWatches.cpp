@@ -10,9 +10,9 @@
 #include "Core/Container/string.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
-#include "Dev/Engine/World/Scene/GameObjectHashReport.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/World/GameObjectHashReport.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/GameObjectHash.h"

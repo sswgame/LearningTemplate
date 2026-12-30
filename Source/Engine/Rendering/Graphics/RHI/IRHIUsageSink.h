@@ -1,7 +1,7 @@
 /**
  * @file IRHIUsageSink.h
  * @brief 장치와 커맨드 컨텍스트가 쓴 것(디스패치에 건 버퍼 · bindless 번호 점유)을 기록하는 개발 구현의 인터페이스입니다. 부르는 쪽은 알리기만 하고 무엇을 남기는지 모릅니다.
- * @details 거는 대상은 `EngineDevTable::_rhiUsage` 이고 구현은 `Dev/Engine/Rendering/Graphics/RHI/RHIComputeBindingLog.cpp` 다.
+ * @details 거는 대상은 `DevCallTable::_rhiUsage` 이고 구현은 `Dev/Tools/RHI/RHIComputeBindingLog.cpp` 다.
  *          바인드마다 불리는 번호 검사(`IShaderResourceSink`)와 합치지 않는다. 그쪽은 검사를 켜고 끄는 주인이 따로 있고 드로우마다 불린다.
  */
 #pragma once

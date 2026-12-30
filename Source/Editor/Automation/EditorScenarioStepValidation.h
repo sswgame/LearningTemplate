@@ -16,7 +16,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepParams.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 

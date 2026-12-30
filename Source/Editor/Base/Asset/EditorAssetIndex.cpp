@@ -15,8 +15,8 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

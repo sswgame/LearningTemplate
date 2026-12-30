@@ -3,7 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Data/Serialization/XML/XMLWriter.h"
+#include "Dev/Tools/Asset/XMLWriter.h"
 
 #include "Editor/Base/Workspace/Asset/CatalogXMLText.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

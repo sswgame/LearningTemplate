@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Panels/Session/Packaging/Model/PackagingViewModel.h"

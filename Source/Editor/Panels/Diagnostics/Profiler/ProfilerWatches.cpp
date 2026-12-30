@@ -1,7 +1,7 @@
 /**
  * @file ProfilerWatches.cpp
  * @brief 프로파일러 패널의 자동화 감시 값입니다 — `Editor.Profiler*`.
- * @details 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 합니다. 패널 값은 창이 열려 있을 때만 냅니다.
+ * @details 감시 값 레지스트리(`Dev/Tools/Automation/Interface/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 합니다. 패널 값은 창이 열려 있을 때만 냅니다.
  */
 #include "pch.h"
 

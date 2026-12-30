@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
+#include "Dev/Tools/World/Interface/TerrainHeightLayerStack.h"
 
 #include "Engine/Data/Curve/SplinePath.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
