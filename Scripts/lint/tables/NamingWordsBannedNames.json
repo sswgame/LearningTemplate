@@ -1933,7 +1933,7 @@
     "handlerOutcome": "handlerResult — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
     "hasPendingWork": "hasPendingJobs — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
     "hasTickWork": "hasTickJobs — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
-    "holdClockForBackgroundWork": "holdClockForBackgroundJobs — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
+    "holdClockForBackgroundWork": "holdClockForBlockers — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
     "hostOutcome": "hostResult — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
     "instanceWork": "allocateInstanceWriteSlot — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
     "kArrVerdictName": "kArrResultName — 금지 명사 이전(Fields → Properties · Work → Job · Outcome/Verdict/Judgement → Result · Tally → Stats · Dirtied → Dirty)",
@@ -14605,6 +14605,7 @@
     "HubBagMessage": "HubNetMessage — 게임 영역(0xF0)의 메시지는 표 하나에 적는다",
     "NetStrangerRoadMessage": "HubNetMessage — 게임 영역(0xF0)의 메시지는 표 하나에 적는다",
     "HubNetMessageRange": "NetMessageRange — 메시지 영역은 NetProtocol.h 한 곳에서 정한다",
+    "holdClockForBackgroundJobs": "holdClockForBlockers — 백그라운드 작업뿐 아니라 누름이 시작하는 프레임의 로딩 화면도 시계를 붙잡는다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

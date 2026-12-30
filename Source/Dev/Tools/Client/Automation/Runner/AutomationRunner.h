@@ -409,10 +409,10 @@ namespace sw
          */
         [[nodiscard]] bool canWaitWithoutDrawing( const AutomationStep& step ) const;
         /**
-         * @brief 시계 잡기 조건(`AutomationBlocker`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다.
+         * @brief 시계 잡기 조건(`AutomationBlocker`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다. 입력 · 진행 구간이 시작하는 프레임은 시작 차단 조건(로딩 화면)도 봅니다.
          * @details 그 프레임은 단계를 돌리지 않고 뒤의 입력 이벤트를 한 프레임 민다(`WaitUntil` 과 같다). 벽시계로 `kClockHoldTimeout` 을 넘기면 시간 초과로 끝낸다.
          */
-        [[nodiscard]] bool holdClockForBackgroundJobs( InputSubsystem& input );
+        [[nodiscard]] bool holdClockForBlockers( InputSubsystem& input );
         /**
          * @brief 앞 `<Screenshot>` 이 아직 그리는 패킷에 실리지 않았고 이 프레임 처음에 할 일(진행 구간 · 입력 · 입력 전 단계)이 있으면 시계를 한 프레임 붙잡습니다.
          * @details 사진은 다음에 그리는 패킷이 찍는다 — 그리지 않는 진행 구간이 먼저 시작하면 사진이 구간 뒤로 밀리고, 입력이 먼저 들면 그 틱이 사진에 든다.

@@ -434,7 +434,7 @@ namespace sw
         if ( _bStarted == SW_FALSE )
         {
             holdGameTimeUntilStart(); // 기다리는 프레임 수(로드 · 백엔드 · 앞 단계)가 게임 상태를 바꾸지 않게 시작까지 게임 시간을 멈춘다
-            // 씬 플레이 중이란 활성 씬이 플레이를 시작했고 시작 차단 조건이 모두 풀렸다는 뜻이다(UI 의 로딩 화면은 게임 입력을 막으므로, 그동안 넣은 입력은 폰에 닿지 않는다).
+            // 씬 플레이 중이란 활성 씬이 플레이를 시작했고 시작 차단 조건이 모두 풀렸다는 뜻이다(UI 의 로딩 화면은 게임 시간을 멈추므로, 그동안 넣은 입력은 폰에 닿지 않는다).
             // `Immediately` 는 씬이 플레이 중일 필요만 없앤다 — 차단 조건(로딩 화면 · 감시 울타리)은 어느 시작 조건이든 풀려야 시작한다.
             const GameObjectManager* pManager    = findActiveObjectManager();
             const bool               bBlocked    = AutomationBlocker::findWaiting( AutomationBlockScope::Start ).isWaiting();
@@ -452,7 +452,7 @@ namespace sw
             // 전경에서 켜지게. 시작 뒤의 단계로는 늦다(게임의 첫 틱이 먼저 돈다). 시작 시한까지 얻지 못하면 이 세션에서 볼 수 없는 시나리오라 건너뛴다.
             const bool bForegroundMissing = _scenario.getTestParams()._bRequiresForeground && bringToForeground() == false;
             // 앞 시나리오(체인)가 남긴 백그라운드 작업이 끝나야 시작한다 — 그 결과 줄이 이 시나리오 창에 떨어지지 않게. 시작 시한은 세지 않는다(벽시계 시한이 본다).
-            if ( holdClockForBackgroundJobs( input ) )
+            if ( holdClockForBlockers( input ) )
                 return;
             // 시작 씬이 서기 전에는 시작 조건(씬 플레이)을 보지 않는다 — 앞 단계의 씬이 플레이 중이어도 그 씬으로 시작하지 않게.
             if ( holdForStartScene() )
@@ -506,7 +506,7 @@ namespace sw
             SW_LOG_INFO_ID( "Automation.StartedAfterFrame", "[Scenario] %# started after %# frame(s)", _scenario.getName().c_str(), _run._waitFrameCount );
             updateCrashContext( "started" );
         }
-        else if ( holdClockForBackgroundJobs( input ) || holdClockForScreenshot( input ) )
+        else if ( holdClockForBlockers( input ) || holdClockForScreenshot( input ) )
         {
             return; // 이 프레임은 단계를 돌리지 않는다(`onFrameEnd` 도 `_run._bClockHeld` 를 본다)
         }
@@ -1245,15 +1245,19 @@ namespace sw
         const bool bHoldsFrame       = bWaitsForPacket && ( bRenderStableShot || _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) );
         if ( bHoldsFrame == false )
             return false;
-        _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBackgroundJobs` 가 푼다
-        // 이 프레임에 낼 입력 이벤트를 한 프레임 밀어 시나리오 프레임과 맞춘다(`holdClockForBackgroundJobs` 와 같다).
+        _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBlockers` 가 푼다
+        // 이 프레임에 낼 입력 이벤트를 한 프레임 밀어 시나리오 프레임과 맞춘다(`holdClockForBlockers` 와 같다).
         _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         return true;
     }
 
-    bool AutomationRunner::holdClockForBackgroundJobs( InputSubsystem& input )
+    bool AutomationRunner::holdClockForBlockers( InputSubsystem& input )
     {
-        const utf8* pHolder = AutomationBlocker::findWaiting( AutomationBlockScope::Clock )._pName;
+        // 입력 · 진행 구간이 시작하는 프레임은 시작 차단 조건(로딩 화면)도 본다. 로딩 화면이 게임 시간을 멈춘 프레임(경과 0)의 누름은 게임이 버리고(`GameModeViewComponent::dispatchInput`),
+        // 진행 구간의 그 프레임은 게임이 흐르지 않은 채 세어진다. 판정 · 대기만 있는 프레임은 로딩 중에도 돈다(로딩 화면을 보는 시나리오를 멈추지 않는다).
+        const bool  bNeedsGameTime = _bStarted == SW_TRUE && _run._holdFrameCount == 0 &&
+                                     ( _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) || _scenario.findRenderedAdvanceFramesStartingAt( _run._frameIndex ) > 0 );
+        const utf8* pHolder        = AutomationBlocker::findWaiting( bNeedsGameTime ? AutomationBlockScope::Start : AutomationBlockScope::Clock )._pName;
         if ( pHolder == nullptr )
         {
             if ( _run._clockHoldFrameCount > 0 )
