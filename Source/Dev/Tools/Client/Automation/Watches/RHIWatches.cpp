@@ -30,7 +30,7 @@ namespace sw
                 EngineRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<EngineRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = pSubsystem->getEngineRenderer().isDisplayOutputFallenBackToSDR() ? 1.0 : 0.0;
+                outValue = pSubsystem->getEngineRenderer().getDisplayOutput().isFallenBackToSDR() ? 1.0 : 0.0;
                 return true;
             }
 

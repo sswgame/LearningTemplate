@@ -86,8 +86,6 @@ namespace
             return _result;
         }
         void              resetViewTargets() override {}
-        void              setScenarioCaptureEnabled( bool /*bEnabled*/ ) override {}
-        void              setPresentInterval( uint32 /*interval*/ ) override {}
         uint32            countPendingCaptureJobs( const GameObjectManager* /*pManager*/ ) const override { return 0; }
         void              overrideDeviceLostPolicy( RHIDeviceLostPolicy /*policy*/ ) override {}
         const DevCounter& getDeviceRecreateCount() const override { return _unusedCounter; }
