@@ -1,6 +1,7 @@
 // ExecFunctionCommandTest — `exec` 는 FUNCTION( DevCommand ) 를 단 메서드만 부르고, 인자 글을 그 형식으로 바꾸며, 틀린 인자 · 허용하지 않은 메서드는 까닭과 함께 거절한다(nogpu).
 #include "pch.h"
 
+#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/ExecFunctionCommand.h"
 
@@ -10,8 +11,27 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @brief `exec` 가 컴포넌트 밖에서 찾을 개발 명령 하나를 얹는 짝 클래스입니다. */
+    REFLECT()
+    struct ExecFunctionTestExtension final : DevEntryExtension<ExecFunctionTestExtension, CharacterControllerComponent>
+    {
+        REFLECT_BODY();
+        FUNCTION( DevCommand )
+        bool jumpUpward( float32 speed )
+        {
+            if ( speed <= 0.0f )
+                return false;
+            getTarget().jump( speed );
+            return true;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestExecFunctionCommand )
 
@@ -35,6 +55,23 @@ SW_TEST_CASE( ExecFunctionCommandTest, OnlyExecFunctionsAreCalled )
     SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", { "high" } ).has_value() );             // 수가 아니다
     SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", { "4", "5" } ).has_value() );           // 인자가 많다
     SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "setMoveVelocity", { "0 0 0" } ).has_value() ); // FUNCTION 이 아니다
+}
+
+/**
+ * @brief [ExecFunctionCommandTest] 컴포넌트에 없는 이름은 그 형식의 짝 클래스에서 찾아 부르고, 답은 컴포넌트 이름으로 적는다
+ */
+SW_TEST_CASE( ExecFunctionCommandTest, ExtensionFunctionsAreCalledOnTheComponent )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "ExecExtended" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jumpUpward", { "4" } ).has_value() ); // 대상 컴포넌트가 없다
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<CharacterControllerComponent>() );
+    const DevCommandResult jumped = ExecFunctionCommand::run( *pObject, "jumpUpward", { "4" } );
+    SW_REQUIRE_TRUE( jumped.has_value() );
+    SW_EXPECT_TRUE( jumped->toString().find( "CharacterControllerComponent.jumpUpward" ) != string::npos );
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jumpUpward", { "-1" } ).has_value() ); // false 를 돌려준다
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jumpUpward", {} ).has_value() );
 }
 
 /**
@@ -68,3 +105,5 @@ SW_TEST_CASE( ExecFunctionCommandTest, ReflectedReturnBecomesCommandResult )
 }
 
 SW_TEST_FILE_END()
+
+#include "TestExecFunctionCommand.cpp.gen.inl"

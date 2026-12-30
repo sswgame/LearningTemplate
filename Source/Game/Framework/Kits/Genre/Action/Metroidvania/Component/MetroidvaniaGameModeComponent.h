@@ -225,7 +225,8 @@ namespace sw
         /** @brief 이번 프레임의 플레이어 입력을 넘깁니다. 이동 · 누른 채는 마지막 값으로 덮고 누름은 다음 걸음이 쓸 때까지 모읍니다. 판이 열렸고 이기기 전이면 true 입니다(`isAcceptingInput`). */
         [[nodiscard]] bool submitPlayerInput( const MetroidvaniaPlayerCommand& command );
 
-        // ---- 읽기(클라이언트 모듈 · 감시 값) ----
+        // ---- 읽기(클라이언트 모듈) ----
+        // 개발 도구만 읽는 감시 값과 개발 명령은 `Dev/Features/Metroidvania/MetroidvaniaGameModeDevEntries.cpp` 에 있다. 아래 `FUNCTION( Watch )` 는 게임도 부르는 것이다.
         // 입력은 판이 열렸고 이기기 전이면 받는다(베이스 `isAcceptingInput` — 죽어 있는 동안도 받는다).
         const PlatformerMotor2D& getMotor() const { return _motor; }
         /** @brief 아래 세 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
@@ -241,10 +242,6 @@ namespace sw
         bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && isFighting( _listEnemy[index] ); }
         /** @brief 날고 있는 던지는 도구입니다. */
         const vector<ProjectileState>& getTools() const { return _tools.getProjectiles(); }
-        FUNCTION( Watch = "Metroidvania.ToolsFlying", Tooltip = "Thrown tools in flight" )
-        int32 getFlyingToolCount() const { return static_cast<int32>( _tools.getProjectiles().size() ); }
-        FUNCTION( Watch = "Metroidvania.InkSplashes", Tooltip = "Ink bursts left by hits on enemies" )
-        int32 getInkCount() const { return _ink._count; }
         /** @brief 맞은 적이 먹물을 튀긴 자리입니다. */
         const MetroidvaniaBurst& getInk() const { return _ink; }
         /** @brief 적이 공격 준비 동작을 시작한 자리입니다. */
@@ -256,37 +253,6 @@ namespace sw
         const hashed_string& getArea() const { return _area; }
         FUNCTION( Watch = "Metroidvania.Phase", Tooltip = "MetroidvaniaPhase name of the metroidvania game" )
         MetroidvaniaPhase getPhase() const { return _phase; }
-        FUNCTION( Watch = "Metroidvania.PlayerX", Tooltip = "Player body X (m)" )
-        float32 getPlayerX() const { return _motor.getPosition()._x; }
-        FUNCTION( Watch = "Metroidvania.PlayerY", Tooltip = "Player body Y (m)" )
-        float32 getPlayerY() const { return _motor.getPosition()._y; }
-        FUNCTION( Watch = "Metroidvania.PlayerHealth", Tooltip = "Health of the player" )
-        optional<float32> findPlayerHealth() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._player.getHealthStateMachine().getHealth(); } );
-        }
-        /** @brief 감시 값: 플레이어에게 가장 가까운 산 적의 체력입니다. 싸울 적이 없으면 빈 값입니다. */
-        FUNCTION( Watch = "Metroidvania.EnemyHealth", Tooltip = "Health of the living enemy nearest to the player" )
-        optional<float32> findNearestEnemyHealth() const;
-        FUNCTION( Watch = "Metroidvania.CorpseCurrency", Tooltip = "Currency lying in the player's corpse (0 = no corpse)" )
-        optional<int32> findCorpseCurrency() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._deathRest.getCorpse()._amount; } );
-        }
-        FUNCTION( Watch = "Metroidvania.FlaskCount", Tooltip = "Flask charges left" )
-        optional<int32> findFlaskCharges() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._deathRest.getFlaskCharges(); } );
-        }
-        /** @brief 개발 명령: 플레이어를 그 자리에 멈춰 세웁니다. 탐험 중이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "metroidvania.place", Tooltip = "Moves the player to a spot: x, y (m)" )
-        bool devPlace( float32 x, float32 y );
-        /** @brief 개발 명령: 플레이어의 체력을 그만큼 깎습니다(막기 · 배율 없이). 탐험 중이 아니거나 수치가 0 이하면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "metroidvania.hurt", Tooltip = "Takes health from the player" )
-        bool devHurt( float32 damage );
         /** @brief 가진 통화입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다 — 통화 이름이 카탈로그 규칙이다). 열기 전에도 읽는 곳은 `findCurrency` 다. */
         int32 getCurrency() const
         {
@@ -294,121 +260,21 @@ namespace sw
             return static_cast<int32>( _wallet.getBalance( _pCatalog->getRules()._currency ) );
         }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(규칙 상태가 아직 없다). */
-        FUNCTION( Watch = "Metroidvania.Abilities", Tooltip = "Abilities gained" )
-        optional<int32> findAbilityCount() const { return _run.transformWith( *this, &MetroidvaniaGameModeComponent::getAbilityCount ); }
         FUNCTION( Watch = "Metroidvania.Currency", Tooltip = "Currency carried" )
         optional<int32> findCurrency() const { return _run.transformWith( *this, &MetroidvaniaGameModeComponent::getCurrency ); }
-        FUNCTION( Watch = "Metroidvania.VisitedAreas", Tooltip = "Rooms visited" )
-        int32 getVisitedAreaCount() const { return _graph.getVisitedCount(); }
-        /** @brief 감시 값: 지도 화면에 그려지는 방 수입니다. 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "Metroidvania.MapAreas", Tooltip = "Rooms drawn on the map screen" )
-        optional<int32> findMapAreaCount() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._mapState.computeShownAreaCount(); } );
-        }
         /** @brief 감시 값: 판을 지기까지 남은 죽음 수입니다. 상한이 없는 규칙이거나 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "Metroidvania.DeathsLeft", Tooltip = "Deaths left before the game is lost; empty without a death limit" )
         optional<int32> findDeathsLeft() const;
-        /** @brief 감시 값: 플레이어에게 가장 가까운 산 패턴 적이 들어선 단계 수입니다. 그런 적이 없으면 빈 값입니다. */
-        FUNCTION( Watch = "Metroidvania.EnemyPhase", Tooltip = "Pattern phases entered by the nearest living enemy with a pattern" )
-        optional<int32> findNearestEnemyPhase() const;
-        FUNCTION( Watch = "Metroidvania.Exploration", Tooltip = "Visited rooms over all rooms (0..1); empty before the game opens" )
-        optional<float32> findExplorationRatio() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._mapState.computeExplorationRatio(); } );
-        }
-        FUNCTION( Watch = "Metroidvania.Collection", Tooltip = "Collected pickups over all pickups (0..1); empty before the game opens" )
-        optional<float32> findCollectionRatio() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._mapState.computeCollectionRatio(); } );
-        }
-        FUNCTION( Watch = "Metroidvania.FlaskMax", Tooltip = "Flask charge cap after upgrades" )
-        optional<int32> findFlaskMaxCharges() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._deathRest.getFlaskMaxCharges(); } );
-        }
-        FUNCTION( Watch = "Metroidvania.FlaskHeal", Tooltip = "Health one flask drink restores after potency upgrades" )
-        optional<float32> findFlaskHeal() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._deathRest.computeFlaskHeal(); } );
-        }
-        FUNCTION( Watch = "Metroidvania.Notches", Tooltip = "Charm notches after upgrades" )
-        optional<int32> findNotchCount() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._loadout.getNotchCount(); } );
-        }
-        FUNCTION( Watch = "Metroidvania.Soul", Tooltip = "Soul gathered by hits (spent by focusing)" )
-        int32 getSoul() const { return _soul; }
-        FUNCTION( Watch = "Metroidvania.Focuses", Tooltip = "Focus heals completed" )
-        int32 getFocusCount() const { return _focusCount; }
-        FUNCTION( Watch = "Metroidvania.Pogos", Tooltip = "Down slashes that bounced the player off an enemy" )
-        int32 getPogoCount() const { return _pogoCount; }
-        FUNCTION( Watch = "Metroidvania.Parries", Tooltip = "Attacks the player parried" )
-        int32 getParryCount() const { return _parryCount; }
-        FUNCTION( Watch = "Metroidvania.Blocks", Tooltip = "Attacks the player blocked (guard or just guard)" )
-        int32 getBlockCount() const { return _blockCount; }
-        FUNCTION( Watch = "Metroidvania.GuardBreaks", Tooltip = "Times the player's guard broke" )
-        int32 getGuardBreakCount() const { return _guardBreakCount; }
-        /** @brief 감시 값: 플레이어의 가드 게이지(스태미나)입니다. 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "Metroidvania.GuardGauge", Tooltip = "Guard gauge (stamina) of the player" )
-        optional<float32> findGuardGauge() const
-        {
-            return _run.transform( []( const State& run )
-            { return run._player.getStamina().getValue(); } );
-        }
-        FUNCTION( Watch = "Metroidvania.Counters", Tooltip = "Attacks that countered an enemy wind-up" )
-        int32 getCounterCount() const { return _counterCount; }
-        FUNCTION( Watch = "Metroidvania.HitStopFrames", Tooltip = "Simulation steps the hit stop still skips (0 while the game runs)" )
-        int32 getHitStopFrames() const { return _hitStop.getRemaining(); }
-        FUNCTION( Watch = "Metroidvania.ChargedSwings", Tooltip = "Heavy attacks released at full charge" )
-        int32 getChargedSwingCount() const { return _chargedSwingCount; }
-        FUNCTION( Watch = "Metroidvania.Executions", Tooltip = "Finishing blows on posture-broken enemies" )
-        int32 getExecutionCount() const { return _execution._count; }
-        FUNCTION( Watch = "Metroidvania.Carves", Tooltip = "Materials carved from enemy parts" )
-        int32 getCarveCount() const { return _carveCount; }
-        FUNCTION( Watch = "Metroidvania.AttackReady", Tooltip = "1 when the player's attack cooldown is over" )
-        int32 isAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
-        /** @brief 감시 값: 가장 먼저 닿는 적 공격까지 남은 시간(s)입니다. 준비 동작 중인 적이 없으면 빈 값입니다. */
-        FUNCTION( Watch = "Metroidvania.EnemyStartup", Tooltip = "Seconds until the next enemy attack lands" )
-        optional<float32> findEnemyStartup() const;
-        FUNCTION( Watch = "Metroidvania.CharmsEquipped", Tooltip = "Charms worn" )
-        optional<int32> findEquippedCharmCount() const
-        {
-            return _run.transform( []( const State& run )
-            { return static_cast<int32>( run._loadout.getEquipped().size() ); } );
-        }
         /** @brief 지금 문장입니다. 문장이 없는 카탈로그면 nullptr 입니다. */
         const MetroidvaniaCrestDef* findCurrentCrest() const;
         /** @brief 고르는 중인 부적입니다. 가진 것이 없으면 비어 있다. */
         hashed_string findCursorCharm() const;
-        FUNCTION( Watch = "Metroidvania.CharmCursor", Tooltip = "Index of the selected charm" )
-        int32 getCharmCursor() const { return _charmCursor; }
-        FUNCTION( Watch = "Metroidvania.Crest", Tooltip = "Index of the crest worn" )
-        int32 getCrestIndex() const { return _crest; }
         FUNCTION( Watch = "Metroidvania.ToolAmmo", Tooltip = "Tools left to throw" )
         int32 getToolAmmo() const { return _toolAmmo; }
-        FUNCTION( Watch = "Metroidvania.ToolHits", Tooltip = "Thrown tools that hit an enemy" )
-        int32 getToolHitCount() const { return _toolHitCount; }
-        FUNCTION( Watch = "Metroidvania.QuestsDone", Tooltip = "Board quests rewarded" )
-        int32 getQuestDoneCount() const { return static_cast<int32>( _listQuestDone.size() ); }
-        FUNCTION( Watch = "Metroidvania.RushRound", Tooltip = "Enemies beaten in the running boss-rush; 0 when none runs" )
-        int32 getRushRound() const { return _rushRound; }
-        FUNCTION( Watch = "Metroidvania.RushesCleared", Tooltip = "Rush challenges won" )
-        int32 getRushClearCount() const { return _rushClearCount; }
-        FUNCTION( Watch = "Metroidvania.Thoughts", Tooltip = "Thoughts heard" )
-        int32 getThoughtCount() const { return _thoughtCount; }
         /** @brief 지금 HUD 에 뜬 속마음입니다. 없으면 빈 글입니다. */
         const string& getThought() const { return _thought; }
         /** @brief 나침반을 끼고 지금 방의 지역 지도를 샀으면 방 이름입니다. 아니면 빈 이름입니다. */
         hashed_string findCompassRoom() const;
-        FUNCTION( Watch = "Metroidvania.CompassShows", Tooltip = "1 when the compass shows the current room on the HUD" )
-        int32 isCompassShown() const { return findCompassRoom().empty() ? 0 : 1; }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         /** @brief 플레이어를 죽입니다(지형 · 체력 0 의 처리와 콘솔 `exec` 가 같이 부른다). 판이 열려 탐험 중이 아니면 false 입니다. */
@@ -497,7 +363,7 @@ namespace sw
         optional<int32> findSiteInReach() const;
         float2          findSitePosition( const hashed_string& siteID ) const;
         void            settle();
-        /** @brief 얻은 능력 수입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `findAbilityCount` 다. */
+        /** @brief 얻은 능력 수입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다). */
         FUNCTION( TestCallable )
         int32 getAbilityCount() const { return static_cast<int32>( requireRun()._abilities.getAbilities().size() ); }
 

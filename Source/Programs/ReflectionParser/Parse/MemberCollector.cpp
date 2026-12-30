@@ -1133,8 +1133,14 @@ namespace sw
             _bHasError = SW_TRUE;
         if ( DeclarationValidator::validateValueType( *_pType ) == false )
             _bHasError = SW_TRUE;
-        const bool bSubsystem = MemberCollectorInternal::isDerivedFromAny( recordCursor, _pSession->_config._listSubsystemBaseType );
-        if ( DeclarationValidator::validateDevEntries( *_pType, isDerivedFromComponent( recordCursor, _pSession->_config ), bSubsystem, _subsystemName ) == false )
+        DevEntryOwner owner = DevEntryOwner::Other;
+        if ( isDerivedFromComponent( recordCursor, _pSession->_config ) )
+            owner = DevEntryOwner::Component;
+        else if ( MemberCollectorInternal::isDerivedFromAny( recordCursor, _pSession->_config._listSubsystemBaseType ) )
+            owner = DevEntryOwner::Subsystem;
+        else if ( MemberCollectorInternal::isDerivedFromAny( recordCursor, _pSession->_config._listDevEntryExtensionBaseType ) )
+            owner = DevEntryOwner::Extension;
+        if ( DeclarationValidator::validateDevEntries( *_pType, owner, _subsystemName ) == false )
             _bHasError = SW_TRUE;
         if ( validateInterfaces() == false )
             _bHasError = SW_TRUE;

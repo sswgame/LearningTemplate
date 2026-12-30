@@ -2,7 +2,7 @@
  * @file ExecFunctionCommand.h
  * @brief `FUNCTION( DevCommand )` 를 단 컴포넌트 메서드를 콘솔에서 부르는 개발 명령 `exec <오브젝트> <메서드> [인자…]` 입니다(언리얼 `UFUNCTION(Exec)` 자리).
  * @details 부를 수 있는 것은 `Exec` 를 적은 메서드뿐이다(허용 목록 — 에디터 메타데이터라 배포에는 없다). 오브젝트 · 메서드는 부를 때마다 이름으로 찾아 핫 리로드 뒤에도 옛 코드를
- *          가리키지 않는다. 인자 글은 메서드 인자 형식으로 바꾼다(`ReflectionInvoke::callWithText`) — 명령마다 손으로 적던 오브젝트 찾기 · 인자 읽기를 대신한다.
+ *          가리키지 않는다. 컴포넌트에 없으면 그 형식의 짝 클래스(`DevEntryExtension`)에서 찾는다. 인자 글은 메서드 인자 형식으로 바꾼다(`ReflectionInvoke::callWithText`) — 명령마다 손으로 적던 오브젝트 찾기 · 인자 읽기를 대신한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

@@ -13,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
@@ -136,13 +137,23 @@ namespace sw
             if ( pWatch->_bNeedsKey == false && pWatch->_bWallClock == false )
                 VectorUtil::addUnique( outListWatch, pWatch ); // 같은 형식의 컴포넌트가 둘이면 첫째만 읽힌다(`ReflectedDevEntrySubsystem` 의 `findTarget`)
         };
-        object.forEachComponent( [&addWatch]( const Component* pComponent )
+        const auto addMethodWatches = [&addWatch]( const TypeInfo& type )
+        {
+            type.forEachMethod( [&addWatch]( const FunctionInfo& function )
+            { addWatch( function._metadata->getEditor()._watch ); } );
+        };
+        vector<const TypeInfo*> listExtensionType;
+        object.forEachComponent( [&addWatch, &addMethodWatches, &listExtensionType]( const Component* pComponent )
         {
             const TypeInfo& type = *pComponent->getTypeInfo();
             type.forEachProperty( [&addWatch]( const PropertyInfo& property )
             { addWatch( property._metadata->getEditor()._watch ); } );
-            type.forEachMethod( [&addWatch]( const FunctionInfo& function )
-            { addWatch( function._metadata->getEditor()._watch ); } );
+            addMethodWatches( type );
+            DevEntryExtensionRegistration::collectExtensionTypes( type, listExtensionType );
+            for ( const TypeInfo* const pExtensionType : listExtensionType )
+            {
+                addMethodWatches( *pExtensionType );
+            }
         } );
     }
 

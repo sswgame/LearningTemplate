@@ -63,4 +63,12 @@ SW_TEST_CASE( PrivateFieldTest, ReadsPrivateMemberInPlace )
     SW_EXPECT_EQUAL( kSampleField<InnerValue>.read( sample )._value, 4 );
 }
 
+/** @brief [PrivateFieldTest] 개발 명령이 쓰는 참조로 고치면 그 멤버가 바뀐다 */
+SW_TEST_CASE( PrivateFieldTest, EditsPrivateMemberInPlace )
+{
+    PrivateFieldSample sample{ 3 };
+    kSampleField<Count>.edit( sample ) = 7;
+    SW_EXPECT_EQUAL( *sample.getCountAddress(), 7 );
+}
+
 SW_TEST_FILE_END()

@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
@@ -42,10 +43,11 @@ namespace sw
         {
             using Entry = ReflectedDevEntrySubsystem::Entry;
 
-            /** @brief 부르거나 읽을 대상 하나입니다. 인스턴스(정적 메서드면 없다)와 그 메서드나 필드다. 못 찾았으면 `_problem` 이 까닭이다. */
+            /** @brief 부르거나 읽을 대상 하나입니다. 인스턴스(정적 메서드면 없다)와 항목을 선언한 형식, 그 메서드나 필드다. 못 찾았으면 `_problem` 이 까닭이다. */
             struct Target
             {
                 void*               _pInstance{ nullptr };
+                const TypeInfo*     _pDeclaringType{ nullptr }; ///< 짝 클래스면 `_pInstance` 의 형식과 다르다(`DevEntryExtensionRegistration::callWithText` 가 얹는다)
                 const FunctionInfo* _pFunction{ nullptr };
                 const PropertyInfo* _pProperty{ nullptr };
                 string              _problem{};
@@ -76,7 +78,7 @@ namespace sw
 
             /**
              * @brief @p entry 의 형식과 메서드 · 필드를 이름으로 찾고 인스턴스를 고릅니다. 컴포넌트면 @p pObject 의 그 형식 컴포넌트, @p pObject 가 없으면 씬 @p pScene 에서
-             *        오브젝트 번호가 가장 작은 그 형식 컴포넌트입니다. 서브시스템이면 같은 이름의 서브시스템입니다.
+             *        오브젝트 번호가 가장 작은 그 형식 컴포넌트입니다. 서브시스템이면 같은 이름의 서브시스템입니다. 짝 클래스의 항목이면 인스턴스는 그 대상 형식에서 고른다.
              */
             static Target findTarget( const Entry& entry, const GameObject* pObject, const GameObjectManager* pScene )
             {
@@ -87,6 +89,14 @@ namespace sw
                     target._problem = makeProblem( "type %# is not loaded", entry._typeName.c_str() );
                     return target;
                 }
+                target._pDeclaringType            = pType;
+                const TypeInfo* const pTargetType = DevEntryExtensionRegistration::findTargetType( *pType );
+                if ( pTargetType == nullptr )
+                {
+                    target._problem = makeProblem( "the target type of %# is not loaded", entry._typeName.c_str() );
+                    return target;
+                }
+                const utf8* const pTargetName = pTargetType->_name.c_str();
                 if ( entry._bProperty )
                 {
                     target._pProperty = pType->findProperty( entry._memberName );
@@ -109,10 +119,10 @@ namespace sw
                 }
                 if ( entry._bComponent && pObject == nullptr )
                 {
-                    pObject = pScene != nullptr ? GameplayDebugTarget::findLowestIDOwner( DevSceneIterationAccess::getKey(), *pScene, *pType ) : nullptr; // 씬이 없으면 오브젝트도 없다
+                    pObject = pScene != nullptr ? GameplayDebugTarget::findLowestIDOwner( DevSceneIterationAccess::getKey(), *pScene, *pTargetType ) : nullptr; // 씬이 없으면 오브젝트도 없다
                     if ( pObject == nullptr )
                     {
-                        target._problem = makeProblem( "the active scene has no %#", entry._typeName.c_str() );
+                        target._problem = makeProblem( "the active scene has no %#", pTargetName );
                         return target;
                     }
                 }
@@ -121,19 +131,19 @@ namespace sw
                     for ( Component* const pComponent : pObject->getComponents() )
                     {
                         const TypeInfo* const pComponentType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->getCachedTypeInfo() : nullptr;
-                        if ( pComponentType != nullptr && pComponentType->isDerivedFrom( pType ) )
+                        if ( pComponentType != nullptr && pComponentType->isDerivedFrom( pTargetType ) )
                         {
                             target._pInstance = static_cast<void*>( pComponent ); // 기반이 객체 맨 앞이다(`GameObject::addComponent` 가 본다)
                             return target;
                         }
                     }
-                    target._problem = makeProblem( "'%#' has no %#", pObject->getName().c_str(), entry._typeName.c_str() );
+                    target._problem = makeProblem( "'%#' has no %#", pObject->getName().c_str(), pTargetName );
                     return target;
                 }
-                Subsystem* const pSubsystem = findSubsystemByName( entry._typeName.c_str() );
+                Subsystem* const pSubsystem = findSubsystemByName( pTargetName );
                 if ( pSubsystem == nullptr )
                 {
-                    target._problem = makeProblem( "no running subsystem named %#", entry._typeName.c_str() );
+                    target._problem = makeProblem( "no running subsystem named %#", pTargetName );
                     return target;
                 }
                 target._pInstance = static_cast<void*>( pSubsystem ); // 기반이 객체 맨 앞이다(`SubsystemCollection::add` 가 본다)
@@ -158,7 +168,7 @@ namespace sw
                 if ( target._problem.empty() == false )
                     return DevCommandFailure::make( target._problem );
                 ReflectedValue          returned;
-                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &returned, first );
+                const ReflectCallResult result = DevEntryExtensionRegistration::callWithText( *target._pDeclaringType, *target._pFunction, target._pInstance, listArgument, &returned, first );
                 if ( result != ReflectCallResult::Ok )
                     return DevCommandFailure::makeFormat( "%#: %#", entry._name, EnumNameCache::getEnumName( result ) );
                 return DevCommandReply::fromReflectedReturn( entry._name, returned );
@@ -179,7 +189,7 @@ namespace sw
                 vector<string> listArgument;
                 if ( bKeyGiven )
                     listArgument.push_back( string( key ) );
-                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &outReturned );
+                const ReflectCallResult result = DevEntryExtensionRegistration::callWithText( *target._pDeclaringType, *target._pFunction, target._pInstance, listArgument, &outReturned );
                 if ( result != ReflectCallResult::Ok )
                 {
                     outValue.setText( makeProblem( "%# could not be called: %#", entry._name, EnumNameCache::getEnumName( result ) ) );
@@ -368,8 +378,16 @@ namespace sw
         vector<unique_ptr<Entry>> listEntry;
         GameInstanceSubsystem::getSubsystem<TypeRegistry>().forEachType( [&]( const TypeInfo& type )
         {
-            if ( type._moduleName == module )
-                collectEntries( type, pComponentType != nullptr && type.isDerivedFrom( pComponentType ), listEntry );
+            if ( type._moduleName != module )
+                return;
+            const TypeInfo* const pTargetType = DevEntryExtensionRegistration::findTargetType( type );
+            if ( pTargetType == nullptr )
+            {
+                // 매니페스트의 의존이 대상 모듈을 먼저 올린다. 줄을 지으면 서브시스템 항목으로 잘못 굳는다.
+                SW_LOG_ERROR_ID( "ReflectedDevEntry.ExtensionTargetMissing", "짝 클래스 '%#' 의 대상 형식이 아직 오르지 않아 개발 명령 · 감시 값을 올리지 못했다 - 모듈 '%#' 의 매니페스트 의존에 대상 모듈을 적는다", type._name.c_str(), moduleName );
+                return;
+            }
+            collectEntries( type, pComponentType != nullptr && pTargetType->isDerivedFrom( pComponentType ), listEntry );
         } );
         if ( listEntry.empty() )
             return;

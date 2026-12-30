@@ -3,7 +3,7 @@
 // EXPECT-ERROR: FUNCTION( Watch | WallWatch ) 'sw::fixture::DevEntrySignatureType::readPair'
 // EXPECT-ERROR: FUNCTION( DevCommand ) 'sw::fixture::DevEntrySignatureType::spawnCount'
 // EXPECT-ERROR: FUNCTION( Watch, WallWatch ) 'sw::fixture::DevEntrySignatureType::readClock'
-// EXPECT-ERROR: 를 단 'sw::fixture::DevEntrySignatureType' 가 Component 도 Subsystem 도 아니다
+// EXPECT-ERROR: 를 단 'sw::fixture::DevEntrySignatureType' 가 Component 도 Subsystem 도 DevEntryExtension 도 아니다
 // EXPECT-ERROR: 'sw::fixture::RenamedDevEntrySubsystem' 의 kSubsystemName 이 형식 이름과 다르다(읽은 값 'OldDevEntrySubsystem')
 #pragma once
 #include "Core/Base/TypeAliases.h"

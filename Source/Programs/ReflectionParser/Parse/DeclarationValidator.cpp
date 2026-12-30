@@ -143,11 +143,18 @@ namespace sw
         return false;
     }
 
-    bool DeclarationValidator::validateDevEntries( const ParsedTypeInfo& type, const bool bComponent, const bool bSubsystem, const string_view subsystemName )
+    bool DeclarationValidator::validateDevEntries( const ParsedTypeInfo& type, const DevEntryOwner owner, const string_view subsystemName )
     {
-        bool bValid       = true;
-        bool bHasDevEntry = ContainerUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
+        bool       bValid         = true;
+        const bool bHasFieldWatch = ContainerUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
         { return prop._watch.empty() == false; } );
+        bool       bHasDevEntry   = bHasFieldWatch;
+        if ( bHasFieldWatch && owner == DevEntryOwner::Extension )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevEntryExtensionField", type._site, "짝 클래스 '%#' 에 PROPERTY( Watch ) 가 있다 - 부를 때마다 새로 만드는 객체라 읽을 값이 없다. 대상을 읽는 FUNCTION( Watch ) 로 적는다.",
+                                    type._fullyQualifiedName );
+            bValid = false;
+        }
         for ( const ParsedFunctionInfo& method : type._listMethod )
         {
             const string owner     = TypeSpelling::joinScope( type._fullyQualifiedName, method._name );
@@ -180,11 +187,12 @@ namespace sw
                 bValid = false;
             }
         }
-        if ( bHasDevEntry == false || bComponent )
+        const bool bFoundOnObject = owner == DevEntryOwner::Component || owner == DevEntryOwner::Extension; // 형식 이름으로 찾지 않아 이름을 볼 것이 없다
+        if ( bHasDevEntry == false || bFoundOnObject )
             return bValid;
-        if ( bSubsystem == false )
+        if ( owner != DevEntryOwner::Subsystem )
         {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevEntryOwner", type._site, "FUNCTION( DevCommand | Watch ) · PROPERTY( Watch ) 를 단 '%#' 가 Component 도 Subsystem 도 아니다 - 개발 도구가 인스턴스를 찾지 못한다.",
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevEntryOwner", type._site, "FUNCTION( DevCommand | Watch ) · PROPERTY( Watch ) 를 단 '%#' 가 Component 도 Subsystem 도 DevEntryExtension 도 아니다 - 개발 도구가 인스턴스를 찾지 못한다.",
                                     type._fullyQualifiedName );
             return false;
         }
