@@ -14,6 +14,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
@@ -75,7 +77,7 @@ namespace sw::editor
 
     bool ModelImportUtil::isSourceModel( string_view path )
     {
-        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( ModelImporter::kImportFolder, path );
+        return AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( ModelImporter::kImportFolder, path );
     }
 
     cgltf_options ModelImportUtil::makeParams()

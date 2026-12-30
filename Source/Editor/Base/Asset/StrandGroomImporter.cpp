@@ -10,6 +10,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
@@ -154,7 +156,7 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "가닥 그룸"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::GroomImport ); }
-            bool         isSourceFile( string_view path ) const override { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( StrandGroomImporter::kImportFolder, path ); }
+            bool         isSourceFile( string_view path ) const override { return AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( StrandGroomImporter::kImportFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, StrandGroomImporter::kImportFolder, StrandGroomAsset::kExtension );
@@ -255,7 +257,7 @@ namespace sw::editor
 
     bool StrandGroomImporter::isRawGroomPath( string_view path )
     {
-        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void StrandGroomImporter::importChangedSources( AssetSourceBatch& batch )

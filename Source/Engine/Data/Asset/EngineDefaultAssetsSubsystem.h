@@ -59,7 +59,7 @@ namespace sw
         }
         /**
          * @brief 이 프로젝트의 에셋 정체성 규칙(`AssetIdentityRules::kConfigFile`)입니다. 소스 트리에서 뜬 프로세스의 기동이 읽어 두고 그 뒤로 바뀌지 않는다. 못 읽으면 기동이 멈춘다.
-         * @details 임포터와 에디터의 종류 판정이 원본 확장자(`isImportSource`)를 물을 때 쓴다. 워커에서도 부른다. 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다.
+         * @details 임포터와 에디터의 종류 판정이 원본 확장자(`AssetImportRules::isImportSource`)를 물을 때 쓴다. 워커에서도 부른다. 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다.
          */
         const AssetIdentityRules& getIdentityRules() const;
 

@@ -15,6 +15,8 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
@@ -605,7 +607,7 @@ namespace sw::editor
             static constexpr uint64 kVariantEncoderVersion = 0;
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
-            static bool isSourceImage( string_view path ) { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( TextureImporter::kImportFolder, path ); }
+            static bool isSourceImage( string_view path ) { return AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( TextureImporter::kImportFolder, path ); }
 
             /** @brief 스위즐이나 그린 채널 반전 같은 채널 조작을 적용합니다. */
             static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels )

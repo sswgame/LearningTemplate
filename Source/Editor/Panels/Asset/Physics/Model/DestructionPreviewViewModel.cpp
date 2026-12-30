@@ -8,6 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/World/FractureBodyCount.h"
 
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
@@ -498,7 +499,7 @@ namespace sw::editor
         }
         // `.fracture` 를 낸 원본(`raw/<x>/models/a.glb`)을 찾는다 — 손으로 둔 메시는 원본이 없어 다시 쪼갤 길이 없다.
         const AssetPaths&        paths      = editor::EditorSubsystem::getSubsystem<AssetPaths>();
-        const string             sourceID   = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().findImportedSource( paths.getRootFolderPath(), _subjectMeshPath );
+        const string             sourceID   = AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.findImportedSource( paths.getRootFolderPath(), _subjectMeshPath );
         const optional<DiskPath> sourceDisk = sourceID.empty() ? optional<DiskPath>{} : paths.toDiskPath( sourceID );
         if ( sourceDisk.has_value() == false )
         {

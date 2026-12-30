@@ -95,7 +95,7 @@ namespace sw::editor
         CookableSource, ///< 엔진의 쿠킹 규칙(`AssetCookPath::isCookableSource`)을 따른다. 쿠커가 쿠킹하는 저작 소스만 해당한다(씬 · 프리팹)
         EndsWith,       ///< 경로가 접미사 하나로 끝난다(`.theme.xml` 처럼 점이 둘 이상인 이름)
         Extension,      ///< 경로의 확장자가 목록 하나다(`.png`)
-        ImportSource,   ///< 경로의 확장자가 임포트하는 원본이다(`AssetIdentityRules::isImportSource` — 확장자의 정본은 `Config/Dev/AssetIdentity.json` 이고 에디터가 따로 적지 않는다)
+        ImportSource,   ///< 경로의 확장자가 임포트하는 원본이다(`AssetImportRules::isImportSource` — 확장자의 정본은 `Config/Dev/AssetIdentity.json` 이고 에디터가 따로 적지 않는다)
     };
 
     /**

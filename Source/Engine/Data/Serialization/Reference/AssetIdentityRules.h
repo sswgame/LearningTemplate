@@ -7,7 +7,7 @@
  *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/resource/models/<이름>.mesh`, 커밋한다)은 자기 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
  *          유니티 `.meta` 의 하위 에셋 표(`internalIDToNameTable`) 자리다. 임포터가 표를 결과에 맞추고(새 이름은 `AssetGUID::fromName( 원본, 이름 )`, 있던 이름은 그 GUID 그대로), 색인은 표의 줄을 산출물마다 적어
  *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 자기 정체성(곁 `.meta`)이 있는 파일은 산출물 자리에 있어도 사람이 적는 에셋이다.
- *          콘텐츠 전체를 훑어 색인 층을 짓는 일은 `AssetIdentityScan` 이다.
+ *          콘텐츠 전체를 훑어 색인 층을 짓는 일은 `AssetIdentityScan`, 임포터 · 에디터만 묻는 규칙(원본 확장자 · 원본 → 산출물 짝짓기 · 새 정체성 주기)은 개발 도구의 `AssetImportRules` 다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -60,7 +60,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _folder; ///< 원본이 놓이는 폴더 이름(`textures` · `voice`) — 임포터가 자기 원본 확장자를 묻는 열쇠다(`forEachSourceExtension`)
+        string _folder; ///< 원본이 놓이는 폴더 이름(`textures` · `voice`) — 임포터가 자기 원본 확장자를 묻는 열쇠다(`AssetImportRules::forEachSourceExtension`)
         PROPERTY( Required )
         vector<string> _listSourceExtension;
         PROPERTY( Required )
@@ -102,7 +102,7 @@ namespace sw
         [[nodiscard]] static string makePackedOutputID( string_view sourceID, string_view folder, string_view sourceExtension, string_view outputName );
         /**
          * @brief 뿌리가 @p sourceRoot 인 원본의 몸 @p body(원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 원본 id)가 이 줄의 원본이면 그 확장자, 아니면 nullptr 입니다.
-         * @details 줄기가 남아야 한다(확장자만인 이름은 아니다). 산출물 자리 짓기(`makeOutputID`)와 거꾸로 찾기(`collectImportedOutputs`)가 같은 판정을 쓴다.
+         * @details 줄기가 남아야 한다(확장자만인 이름은 아니다). 산출물 자리 짓기(`makeOutputID`)와 거꾸로 찾기(`AssetImportRules::collectImportedOutputs`)가 같은 판정을 쓴다.
          */
         [[nodiscard]] const string* findSourceExtension( ContentRootType sourceRoot, string_view body ) const;
 
@@ -120,7 +120,7 @@ namespace sw
      *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다.
      *            `scratch/`(테스트 · 시나리오 작업 폴더)는 빼지 않는다 — 사본 안의 가져오기가 GUID 를 받아야 한다(기동 색인은 작업 도메인을 건너뛴다).
      *          - `_listImportedFolder`: 임포트 원본 종류(원본 폴더 · 원본 확장자 · 산출물 접미사). `_listSourceExtension` 이 원본 확장자의 정본이다(임포터 · 에디터 종류 판정 · 파일 감시 ·
-     *            가져오기 대화상자가 `isImportSource` 로 묻는다). 새 확장자는 그 임포터의 디코더가 읽을 수 있을 때만 더한다. 산출물의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput`) 줄이다.
+     *            가져오기 대화상자가 `AssetImportRules::isImportSource` 로 묻는다). 새 확장자는 그 임포터의 디코더가 읽을 수 있을 때만 더한다. 산출물의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput`) 줄이다.
      *          산출물은 자기 정체성(곁 `.meta`)이 없고 디스크의 원본이 그 자리를 내는 파일이다(`isImportOutput`). 폴더 이름은 보지 않는다.
      */
     REFLECT()
@@ -144,32 +144,6 @@ namespace sw
 
         /** @brief 빈 글(모든 경로의 앞머리가 되어 규칙을 망가뜨린다)과 빈 원본 종류 목록을 거절합니다(`ConfigReader::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
-
-        /**
-         * @brief 원본 폴더 이름(`AssetImportedFolder::_folder` — `textures` · `voice`)이 @p sourceFolder 인 줄들의 원본 확장자(`.png`)를 하나씩 @p func 에 넘깁니다(줄이 겹치면 같은 확장자가 다시 나온다).
-         *        그런 줄이 없으면 단언입니다(임포터의 폴더 이름과 규칙이 어긋났다).
-         */
-        template <typename Func>
-        void forEachSourceExtension( string_view sourceFolder, Func&& func ) const
-        {
-            bool bFound = false;
-            for ( const AssetImportedFolder& imported : _listImportedFolder )
-            {
-                if ( imported._folder != sourceFolder )
-                    continue;
-                bFound = true;
-                for ( const string& extension : imported._listSourceExtension )
-                {
-                    func( string_view{ extension } );
-                }
-            }
-            assertSourceFolder( bFound, sourceFolder );
-        }
-        /**
-         * @brief @p path 의 확장자가 원본 폴더 @p sourceFolder("textures")에서 임포트하는 원본이면 true 입니다(폴더 자리는 보지 않는다, 대소문자 무시).
-         * @details 원본 확장자의 정본이다 — 임포터 · 에디터 종류 판정 · 파일 감시 · 가져오기 대화상자 · 참조 검사 · 파이썬 도구가 같은 목록을 본다.
-         */
-        [[nodiscard]] bool isImportSource( string_view sourceFolder, string_view path ) const;
 
         /** @brief 에셋 id @p assetID 의 정체성 자리입니다(접미사로 정한다). 건너뛰는 패턴이 먼저입니다. 대소문자는 가리지 않습니다. */
         AssetIdentityType classify( string_view assetID ) const;
@@ -199,14 +173,6 @@ namespace sw
          *        원본 도메인 아래가 아니면 빈 글입니다. 작업 도메인 쪽은 가운데 구간을 빼므로 새 글로 돌려준다.
          */
         [[nodiscard]] static string findImportSourceContentID( string_view sourceID );
-        /**
-         * @brief 원본 폴더 @p sourceFolderID(`raw/common/models` · 팩 포함 원본 `common/voice`)의 임포트 장부 id(`common/models/<digestFileName>`)입니다.
-         * @details 장부는 원본 트리가 아니라 산출물 곁에 두고 함께 커밋한다 — 받은 체크아웃이 원본 해시로 산출물이 최신인지 알아 다시 굽지 않는다(언리얼 .uasset 의 원본 해시 자리).
-         *          맞출 수 없는 id 면 빈 글입니다. 디스크 자리는 `AssetPaths::joinContentPath` 다.
-         */
-        [[nodiscard]] static string makeImportDigestID( string_view sourceFolderID, string_view digestFileName );
-        /** @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a`)의 형식 폴더 쪽 자리들(`common/animation/a` · `common/materials/a` · `common/rigs/a`)입니다. 형식 폴더로 나누지 않는 자리면 비어 있습니다. */
-        [[nodiscard]] vector<string> makeFormatFolderIDs( string_view sideFolderID ) const;
         /** @brief 원본 id @p sourceID 의 디스크 자리입니다(`AssetPaths::joinContentPath`). 원본 도메인 id 는 그 도메인의 `raw` 폴더, 팩 포함 원본(`common/voice/a.wav`)은 `resource` 폴더 아래다. */
         [[nodiscard]] static AbsolutePath makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID );
 
@@ -223,21 +189,6 @@ namespace sw
          *          산출물이 디스크에 없어도 된다(파이썬 `asset_guid.py` 의 `make_output_id`).
          */
         [[nodiscard]] optional<string> makeOutputID( string_view sourceID, string_view outputName ) const;
-        /** @brief `matchImportedOutputs` 가 어느 원본에서도 나오지 않은 산출물에 적는 번호입니다. */
-        static constexpr size_t kNoImportedSource = static_cast<size_t>( -1 );
-        /**
-         * @brief 원본 목록 @p listSourceID 와 산출물 후보 목록 @p listOutputID 를 짝짓습니다(원본 → 산출물). 산출물마다 그 원본의 번호를, 목록의 어느 원본에서도 나오지 않았으면
-         *        `kNoImportedSource` 를 @p outListSourceIndex 에 씁니다(길이는 @p listOutputID 와 같다). 디스크를 보지 않는다.
-         * @details 짝은 `collectImportedSources` 하나로 정한다(가까운 원본 후보가 먼저). 원본 id 는 대소문자를 가리지 않는다. 콘텐츠 브라우저의 하위 에셋과 참조 찾기가 쓴다.
-         */
-        void matchImportedOutputs( const vector<string>& listSourceID, const vector<string>& listOutputID, vector<size_t>& outListSourceIndex ) const;
-        /**
-         * @brief 원본 @p sourceID 의 산출물 id 를 디스크(@p contentRoot)에서 모아 @p outListOutputID 끝에 더합니다.
-         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래, 형식 폴더(`makeFormatFolderIDs`) 직속 파일 가운데 자기 정체성이 없는 것(`hasOwnIdentity`)만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
-         */
-        void collectImportedOutputs( const AbsolutePath& contentRoot, string_view sourceID, vector<string>& outListOutputID ) const;
-        /** @brief 산출물 @p outputID 의 원본 가운데 디스크(@p contentRoot 기준)에 있는 첫 원본 id 입니다(`collectImportedSources` 순서). 산출물이 아니거나 원본이 없으면 빈 글입니다. */
-        [[nodiscard]] string findImportedSource( const AbsolutePath& contentRoot, string_view outputID ) const;
         /**
          * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 임포트 산출물이면 true 입니다 — 자기 정체성이 없고(`hasOwnIdentity`, 아직 없는 파일 포함) 디스크(@p contentRoot)에 있는 원본(파일이나 `.meta`)이 그 자리를 낸다.
          * @details 산출물은 사람이 적는 에셋과 같은 종류 폴더에 있어 폴더로 가르지 않는다. 처음 임포트하는 원본은 `.meta` 가 아직 없고, 저장소 밖(`store:`) 원본은 `.meta` 만 있다(파이썬 `asset_guid.py` 도 같다).
@@ -245,7 +196,7 @@ namespace sw
         [[nodiscard]] bool isImportOutput( const AbsolutePath& contentRoot, const DiskPath& absPath, string_view assetID ) const;
 
         // ------------------------------------------------------------------------------
-        // 디스크의 에셋 파일 하나의 정체성 — 에디터 새로 만들기 · 복제 · 가져오기(새 GUID)와 내용 바꾸기(GUID 유지)가 함께 지난다. 자리는 `classify` 가 정한다.
+        // 디스크의 에셋 파일 하나의 정체성 — 자리는 `classify` 가 정한다. 새로 만들기 · 복제(새 GUID)와 내용 바꾸기(GUID 유지)는 개발 도구의 `AssetImportRules` 다.
         // ------------------------------------------------------------------------------
         /** @brief 정체성 읽기가 글을 읽는 입구입니다. 쿠커는 읽은 파일이 작업 입력으로 기록되게 `AssetIO::readTextFile` 을 넘긴다. */
         using TextReader = bool ( * )( const DiskPath& path, string& outText );
@@ -256,11 +207,6 @@ namespace sw
          */
         [[nodiscard]] optional<AssetGUID> readIdentity( const DiskPath& absPath, string_view assetID, TextReader readText = &readDiskText ) const;
         /**
-         * @brief 막 생긴 파일 @p absPath(에셋 id @p assetID)에 새 GUID 를 줍니다. 베낀 파일의 옛 서술은 새 것으로 바꾼다(복사본은 새 에셋이다).
-         * @return 읽거나 쓰지 못하면 오류를 남기고 false 입니다. 정체성이 없는 파일(건너뛰는 파일 · `.meta` 자신)은 할 일이 없어 true 입니다.
-         */
-        [[nodiscard]] bool assignNewIdentity( const AbsolutePath& absPath, string_view assetID ) const;
-        /**
          * @brief 통째로 다시 만든 글 @p text 를 @p absPath(에셋 id @p assetID)에 씁니다. 생성기 · 문서를 다시 쓰는 저장이 지나는 입구다.
          * @details 곁 `.meta` 가 없는 새 파일은 새 GUID 의 `.meta` 를 함께 쓰고 `AssetIndex` 에 적는다. 정체성이 없는 파일 · 콘텐츠 밖(@p assetID 가 빔) · 임포트 산출물 자리
          *          (`isImportOutput` — 정체성은 원본 `.meta` 의 표 줄)는 글만 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 글을 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
@@ -270,15 +216,8 @@ namespace sw
         [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pbOutWritten = nullptr ) const;
         /** @brief 위와 같고, 에셋 id 는 @p absPath 에서 찾습니다(`AssetPaths::toAssetID` — 콘텐츠 밖이거나 서비스가 없으면 글만 쓴다). 디스크 경로만 아는 문서 저장이 쓴다. */
         [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view text ) const;
-        /**
-         * @brief 에셋 @p targetAbs 의 내용을 @p newContentAbs 의 바이트로 바꾸고 정체성(GUID)은 그대로 둡니다 — 지우고 다시 만들면 새 GUID 가 되어 가리키던 참조가 끊긴다.
-         * @details 바이트만 바꾼다(곁의 `.meta` 는 그대로). 쓰기가 지면 옛 바이트로 되돌린다.
-         * @return 대상에 정체성이 없거나(`.meta` 없음 — `asset-ids --fix` 먼저) 읽기 · 쓰기가 지면 오류를 남기고 false 입니다(디스크는 시작 상태).
-         */
-        [[nodiscard]] bool replaceContentKeepingIdentity( const AbsolutePath& targetAbs, string_view targetID, const AbsolutePath& newContentAbs ) const;
 
     private:
-        static void assertSourceFolder( bool bFound, string_view sourceFolder );
         /** @brief `readIdentity` 의 기본 입구입니다(디스크를 바로 읽는다). */
         static bool readDiskText( const DiskPath& path, string& outText );
     };

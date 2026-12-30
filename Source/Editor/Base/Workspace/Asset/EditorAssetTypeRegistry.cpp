@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/Cook/CookSourceRules.h"
 
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
@@ -65,7 +66,7 @@ namespace sw::editor
                 }
                 if ( rule._mode == EditorAssetMatchMode::ImportSource )
                 {
-                    ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( rule._importSourceFolder, func );
+                    AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.forEachSourceExtension( rule._importSourceFolder, func );
                     return;
                 }
                 for ( uint32 index = 0; index < rule._suffixCount; ++index )
