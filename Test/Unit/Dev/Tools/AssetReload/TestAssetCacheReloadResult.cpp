@@ -47,9 +47,9 @@ namespace
     /** @brief 레지스트리에서 그 종류의 리로드 함수를 찾아 부릅니다(`AssetHotReloadSubsystem` 의 길과 같다). */
     ReloadResult reloadThroughRegistry( const utf8* pTypeName, const AssetID& assetID )
     {
-        AssetManager&                  assets    = engine::EngineScopeUtil::getSubsystem<AssetManager>();
-        AssetCacheBase* const          pCache    = assets.findAssetCache( pTypeName );
-        const AssetCacheReloadFunction pfnReload = pCache != nullptr ? assets.findReloadFunction( pCache ) : nullptr;
+        const AssetManager::CacheRegistry& cacheRegistry = engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry();
+        AssetCacheBase* const              pCache        = cacheRegistry.findAssetCache( pTypeName );
+        const AssetCacheReloadFunction     pfnReload     = pCache != nullptr ? cacheRegistry.findReloadFunction( pCache ) : nullptr;
         SW_EXPECT_TRUE( pfnReload != nullptr );
         return pfnReload != nullptr ? pfnReload( *pCache, assetID ) : ReloadResult::NotTracked;
     }
@@ -127,7 +127,8 @@ SW_TEST_CASE( AssetCacheReloadResultTest, ValueTablesHaveNoReloadFunction )
     SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<BuiltValueCachePolicy>>() == nullptr );
     SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<MaterialParameterCollectionCachePolicy>>() != nullptr );
     SW_EXPECT_TRUE( MaterialCache::kReloadable );
-    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetManager>().findReloadFunction( engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( MaterialCache::kAssetTypeName ) ) != nullptr );
+    const AssetManager::CacheRegistry& cacheRegistry = engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry();
+    SW_EXPECT_TRUE( cacheRegistry.findReloadFunction( cacheRegistry.findAssetCache( MaterialCache::kAssetTypeName ) ) != nullptr );
 }
 
 SW_TEST_FILE_END()

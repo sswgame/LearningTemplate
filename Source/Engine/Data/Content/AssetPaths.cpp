@@ -35,7 +35,7 @@ namespace sw
 {
     /**
      * @brief 객체 하나의 경로 상태 전부(경로 표 · 붙인 디스크 도메인 · 푼 경로 캐시)입니다 — 예전에는 이 파일의 프로세스 정적이었다.
-     * @details 정적이던 때는 서비스가 서기 전(콘텐츠 루트 단계 · `setHostTarget` · `AssetManager::initialize`)과 엔진 없는 도구가 같은 한 벌을 나눠 썼고,
+     * @details 정적이던 때는 서비스가 서기 전(콘텐츠 루트 단계 · `setHostTarget` · `AssetManager::initializeSubsystem`)과 엔진 없는 도구가 같은 한 벌을 나눠 썼고,
      *          캐시만 떼어 서비스로 보내면 한 상태가 두 주인으로 갈렸다. 이제 주인은 이 객체를 가진 쪽(`ContentRootSubsystem` · 도구) 하나다.
      */
     struct AssetPaths::State
@@ -967,7 +967,7 @@ namespace sw
         vector<string> listSearchPriority = AssetPathsInternal::getTable( *_pState )._listSearchPriority;
         if ( listSearchPriority.empty() )
         {
-            // 설정을 읽기 전이라 소유자가 베이크한 설정 사본의 검색 순서를 넘긴다. 실행 중 값은 `AssetManager::mountContent` 가 다시 넣는다.
+            // 설정을 읽기 전이라 소유자가 베이크한 설정 사본의 검색 순서를 넘긴다. 실행 중 값은 `AssetManager::ContentMount::mountContent` 가 다시 넣는다.
             if ( listBasePriority.empty() )
             {
                 SW_LOG_ERROR_ID( "AssetPaths.SearchPriorityMissing", "AssetPaths::initialize got no asset search priority - no asset can be found" );

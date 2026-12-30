@@ -120,7 +120,7 @@ namespace sw
             pOperation->runLoadIfUnclaimed();
             return;
         }
-        engine::EngineScopeUtil::getSubsystem<AssetManager>().launchLoadJob( "AssetLoad", SW_DELEGATE_LAMBDA( TaskDelegate, [pOperation]()
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "AssetLoad", SW_DELEGATE_LAMBDA( TaskDelegate, [pOperation]()
         {
             pOperation->runLoadIfUnclaimed();
         } ) );

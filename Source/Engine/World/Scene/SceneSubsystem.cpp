@@ -458,8 +458,8 @@ namespace sw
         }
         if ( _services._pAssetManager != nullptr )
         {
-            _services._pAssetManager->clearStreamingCompletionRecord();
-            (void)_services._pAssetManager->collectUnusedAssets( 0 );
+            engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
+            (void)_services._pAssetManager->getCacheRegistry().collectUnusedAssets( 0 );
         }
     }
 
@@ -511,10 +511,10 @@ namespace sw
         }
         if ( _services._pAssetManager != nullptr )
         {
-            _services._pAssetManager->clearStreamingCompletionRecord();
+            engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
             // 나간 씬만 쓰던 에셋은 유예 없이 거둔다(들어온 씬이 이미 잡은 것은 남는다).
             if ( pPrevious != nullptr )
-                (void)_services._pAssetManager->collectUnusedAssets( 0 );
+                (void)_services._pAssetManager->getCacheRegistry().collectUnusedAssets( 0 );
         }
         return pScene;
     }

@@ -148,7 +148,7 @@ namespace sw
             {
                 const optional<DiskPath>                 looseFile = engine::EngineScopeUtil::getSubsystem<AssetPaths>().findLooseFile( path );
                 const string                             loosePath = looseFile.has_value() ? looseFile->str() : string{};
-                const bool                               bPackOnly = engine::EngineScopeUtil::getSubsystem<AssetManager>().getPackManager().getContentSource() != ContentSource::Source;
+                const bool                               bPackOnly = engine::EngineScopeUtil::getSubsystem<AssetManager>().getContentMount().getPackManager().getContentSource() != ContentSource::Source;
                 StringBuilder<constant::buffer::kMax512> reason;
                 reason.appendFormat( "[read] not found (content root '%#', working folder '%#', ", engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath().str(), FileUtil::getCurrentPath().str() );
                 if ( loosePath.empty() )

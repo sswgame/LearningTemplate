@@ -13,7 +13,7 @@ namespace sw
     AssetCacheBase& SharedAssetCacheLookup::getCache( const utf8* pTypeName )
     {
         AssetManager* const   pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
-        AssetCacheBase* const pCache        = pAssetManager != nullptr ? pAssetManager->findAssetCache( pTypeName ) : nullptr;
+        AssetCacheBase* const pCache        = pAssetManager != nullptr ? pAssetManager->getCacheRegistry().findAssetCache( pTypeName ) : nullptr;
         if ( pCache == nullptr )
         {
             SW_LOG_ERROR_ID( "SharedAssetCache.NotRegistered", "Shared asset cache '%#' is not registered - its .cpp needs SW_SHARED_ASSET_CACHE or SW_MODULE_SHARED_ASSET_CACHE, and a module cache lives only while its module is up", pTypeName );
@@ -28,7 +28,7 @@ namespace sw
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return nullptr;
         AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
-        return pAssetManager != nullptr ? pAssetManager->findAssetCache( pTypeName ) : nullptr;
+        return pAssetManager != nullptr ? pAssetManager->getCacheRegistry().findAssetCache( pTypeName ) : nullptr;
     }
 
     Subscription SharedAssetCacheLookup::registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload )
@@ -40,20 +40,20 @@ namespace sw
             SW_LOG_ERROR_ID( "SharedAssetCache.NoAssetManager", "Shared asset cache '%#' has no asset manager to register with", cache.getAssetTypeName() );
             return Subscription{};
         }
-        return pAssetManager->registerAssetCache( &cache, pReload );
+        return pAssetManager->getCacheRegistry().registerAssetCache( &cache, pReload );
     }
 
     uint32 SharedAssetCacheLookup::getReloadEpoch()
     {
         const AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
-        return pAssetManager != nullptr ? pAssetManager->getReloadEpoch() : 0u;
+        return pAssetManager != nullptr ? pAssetManager->getCacheRegistry().getReloadEpoch() : 0u;
     }
 
     void SharedAssetCacheLookup::advanceReloadEpoch()
     {
         AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         if ( pAssetManager != nullptr )
-            pAssetManager->advanceReloadEpoch();
+            pAssetManager->getCacheRegistry().advanceReloadEpoch();
     }
 
     void SharedAssetCacheLookup::ensureMainThread()

@@ -545,7 +545,7 @@ namespace sw
      *          `AssetCacheBase::clear()` 는 디바이스를 인자로 받지 않습니다. 캐시가 다시 로드용으로 붙인 디바이스(`_pBoundDevice`)는
      *          이 함수가 불릴 때 이미 내려간 장치라 그 포인터로 `releaseRHI` 를 부르지 않습니다.
      *
-     *          지금 이 함수가 불리는 경로는 `AssetManager::shutdown` → `clearAssetCaches()` 하나뿐입니다.
+     *          지금 이 함수가 불리는 경로는 `AssetManager::shutdownSubsystem` → `clearAssetCaches()` 하나뿐입니다.
      *          `Engine::shutdown` 이 그보다 먼저 `_rhi->shutdown()` 을 불러 레지스트리 전체에
      *          `releaseRHI` 를 전달해 둡니다. 평소에는 참조가 0 인 항목을 `collectUnused` 가 정리합니다.
      */

@@ -9,7 +9,7 @@
  *          자기 캐시를 찾는다. 다시 읽을 파일이 없는 캐시(코드로 짓는 값 표)는
  *          `kReloadable` 을 거짓으로 가린다(`AssetCache` 의 `AssetCacheSource::Built`).
  *
- * @note 표는 Engine 이미지 안에서만 채웁니다. 모듈(게임 · 키트)의 캐시는 `AssetManager::registerAssetCache` 로 올리고 내려가기 전에 그 구독을 놓습니다 —
+ * @note 표는 Engine 이미지 안에서만 채웁니다. 모듈(게임 · 키트)의 캐시는 `AssetManager::CacheRegistry::registerAssetCache` 로 올리고 내려가기 전에 그 구독을 놓습니다 —
  *       이 표의 항목은 내리지 않으므로, 모듈이 쓰면 언로드 뒤 죽은 함수를 가리킵니다.
  */
 #pragma once

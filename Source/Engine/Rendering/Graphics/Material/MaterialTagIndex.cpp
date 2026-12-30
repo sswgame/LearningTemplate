@@ -181,7 +181,7 @@ namespace sw
                 return unexpected( domainIndex.error() );
             Internal::mergeEntries( std::move( domainIndex->_listEntry ), index, mapIndex );
         }
-        // 패치 · 모드 팩(도메인 없음)이 팩 루트에 실은 색인을 도메인 층 뒤에 마운트 차례(낮은 우선순위부터)로 쌓는다 — 에셋 색인(`AssetManager::installAssetIndex`)과 같은 층 규칙이다.
+        // 패치 · 모드 팩(도메인 없음)이 팩 루트에 실은 색인을 도메인 층 뒤에 마운트 차례(낮은 우선순위부터)로 쌓는다 — 에셋 색인(`AssetManager::ContentMount::rebuildAssetIndex`)과 같은 층 규칙이다.
         // 소스 실행에서도 붙인 모드 팩은 읽는다(`PackManager::hasPatchFile` 이 낱개 파일보다 먼저 보는 것과 같다). 엔진 없이 도는 도구는 팩이 없다.
         const PackManager* const pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>();
         if ( pPacks == nullptr || pPacks->hasPatchPacks() == false )

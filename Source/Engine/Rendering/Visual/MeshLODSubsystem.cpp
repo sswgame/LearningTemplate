@@ -320,7 +320,7 @@ namespace sw
         const vector<MeshComponent*>& listPrimitive = registry.getAll();
         const uint32                  slotCount     = static_cast<uint32>( listPrimitive.size() );
         const AssetManager* const     pAssets       = _manager.getSceneEngineSubsystems()._pAssetManager;
-        const uint32                  reloadEpoch   = pAssets != nullptr ? pAssets->getReloadEpoch() : 0u;
+        const uint32                  reloadEpoch   = pAssets != nullptr ? pAssets->getCacheRegistry().getReloadEpoch() : 0u;
         // 제자리 다시 읽기(메시 핫 리로드)는 칸을 더티로 만들지 않아 전부 다시 베낀다. 세대 0 은 어느 레지스트리의 것도 아니라 역시 전부다.
         const bool bIncremental = registry.collectMeshChanges( _copyGeneration, _listChangedSlot ) && reloadEpoch == _copyReloadEpoch;
         if ( bIncremental )

@@ -16,12 +16,12 @@ using namespace sw;
 /** @brief [AudioReloadCacheTest] 쓰지 않는 경로는 캐시에 없고, 리로드는 다른 곳으로 넘긴다(NotTracked) — 빈 경로도 같다 */
 SW_TEST_CASE( AudioReloadCacheTest, UnusedFilesAreNotTracked )
 {
-    AssetManager&   assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
-    AssetCacheBase* pCache = assets.findAssetCache( "AudioData" );
+    const AssetManager::CacheRegistry& cacheRegistry = engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry();
+    AssetCacheBase*                    pCache        = cacheRegistry.findAssetCache( "AudioData" );
     SW_REQUIRE_NOT_NULL( pCache );
     SW_EXPECT_FALSE( pCache->isCached( "engine/no_such_file.audiomixer.xml" ) );
     SW_EXPECT_FALSE( pCache->isCached( "" ) );
-    const AssetCacheReloadFunction pfnReload = assets.findReloadFunction( pCache );
+    const AssetCacheReloadFunction pfnReload = cacheRegistry.findReloadFunction( pCache );
     SW_REQUIRE_TRUE( pfnReload != nullptr );
     SW_EXPECT_TRUE( pfnReload( *pCache, AssetID{ "engine/no_such_file.audioevents.xml" } ) == ReloadResult::NotTracked );
     const size_t cachedCount = pCache->getCachedCount();

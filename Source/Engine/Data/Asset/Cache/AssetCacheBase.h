@@ -131,7 +131,7 @@ namespace sw
 
         /**
          * @brief 이 캐시가 다루는 에셋 종류의 이름입니다("Material" · "Texture" · "Prefab").
-         * @details 진단 로그와 `AssetManager::findAssetCache` 의 키입니다. 사람이 읽는 이름이지
+         * @details 진단 로그와 `AssetManager::CacheRegistry::findAssetCache` 의 키입니다. 사람이 읽는 이름이지
          *          확장자가 아닙니다. 확장자는 에디터의 `EditorAssetTypeRegistry` 가 압니다.
          */
         virtual const utf8* getAssetTypeName() const = 0;
@@ -226,7 +226,7 @@ namespace sw
 
     /**
      * @brief 캐시 하나의 핫 리로드 함수입니다 — 캐시에 있으면 디스크에서 다시 읽습니다(에디터 · 개발 도구). 런타임 계약(`AssetCacheBase`)에는 없다.
-     * @details 캐시를 등록할 때 같이 넘긴다(`SW_BUILT_IN_ASSET_CACHE` · `AssetManager::registerAssetCache`). 배포 빌드는 `nullptr` 이라 리로드 본문이
+     * @details 캐시를 등록할 때 같이 넘긴다(`SW_BUILT_IN_ASSET_CACHE` · `AssetManager::CacheRegistry::registerAssetCache`). 배포 빌드는 `nullptr` 이라 리로드 본문이
      *          인스턴스화되지도 링크되지도 않는다(템플릿이 아닌 캐시의 본문은 개발 전용 `<캐시>Reload.cpp` 다). 디바이스는 받지 않는다 — GPU 자원을 가진
      *          캐시(텍스처 · 머티리얼 · 메시)는 엔진이 붙인 디바이스(`linkDevice`, `SceneRHISubsystem` 이 RHI 를 세울 때 붙이고 내릴 때 뗀다)를 쓴다(언리얼 리임포트도
      *          RHI 를 인자로 받지 않는다). 예전에는 부르는 쪽(에디터)이 디바이스를 찾아 캐시 여덟의 인자로 관통시켰다.

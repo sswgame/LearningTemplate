@@ -30,7 +30,7 @@ namespace sw
      * @class FrameStep
      * @brief 프레임 루프의 단계 하나입니다 — 부를 함수와, 도는 동안의 할당을 세는 용도. 루프(`Engine` · App · 서버)는 단계 표(`static constexpr` 배열)를 `run` 으로 돌리기만 합니다.
      * @details 만드는 길이 용도를 받는 `of` 하나라 용도 없는 단계는 컴파일되지 않는다. 구간은 루프가 열고 단계 함수는 용도를 인자로 받지 않는다(언리얼 `LLM_SCOPE`).
-     *          프레임 밖에서도 불리는 일(`AssetManager::collectUnusedAssets` · `EventDispatcherSubsystem::processEvents` …)은 제 몸통에서도 자기 용도를 연다.
+     *          프레임 밖에서도 불리는 일(`AssetManager::CacheRegistry::collectUnusedAssets` · `EventDispatcherSubsystem::processEvents` …)은 제 몸통에서도 자기 용도를 연다.
      * @tparam TFrame 단계 함수와 한 프레임 동안의 값을 든 형식
      */
     template <typename TFrame>

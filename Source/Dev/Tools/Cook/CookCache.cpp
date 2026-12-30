@@ -369,6 +369,6 @@ namespace sw
 
     void CookCache::clearAssetCachesForJob()
     {
-        engine::EngineScopeUtil::getSubsystem<AssetManager>().clearAssetCaches();
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry().clearAssetCaches();
     }
 } // namespace sw

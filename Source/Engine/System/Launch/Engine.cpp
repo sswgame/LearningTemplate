@@ -640,7 +640,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
         if ( _engine._pEngineRenderer != nullptr )
             _engine._pEngineRenderer->flushSubmittedPackets();
-        engine::EngineScopeUtil::getSubsystem<AssetManager>().finishPendingAssetJobs();
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().finishPendingAssetJobs();
     }
 
     void Engine::Frame::updateAssetStreaming()
@@ -711,15 +711,15 @@ namespace sw
     {
         // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
         SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
-        AssetManager& assetManager = engine::EngineScopeUtil::getSubsystem<AssetManager>();
-        (void)assetManager.reloadComposedDependents();    // 다시 읽은 수는 쓰지 않는다
-        (void)assetManager.collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
+        AssetManager::CacheRegistry& cacheRegistry = engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry();
+        (void)cacheRegistry.reloadComposedDependents();    // 다시 읽은 수는 쓰지 않는다
+        (void)cacheRegistry.collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
     }
 
     void Engine::Frame::collectUnusedAssets()
     {
         SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
-        (void)engine::EngineScopeUtil::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
+        (void)engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
     }
 
     void Engine::Frame::updateAudio()
