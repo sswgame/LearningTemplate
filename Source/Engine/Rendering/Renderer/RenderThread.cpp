@@ -667,7 +667,7 @@ namespace sw
         , _cvConsume{}
         , _cvIdle{}
         , _pPendingCommand{ nullptr }
-        , _bCommandSucceeded{ false }
+        , _bCommandSucceeded{ SW_FALSE }
     {
     }
 
@@ -723,7 +723,7 @@ namespace sw
         unique_lock<mutex> lock{ _mutex };
         SW_ASSERT( _pPendingCommand == nullptr ); // 맡기는 쪽은 게임 스레드 하나이고 끝날 때까지 기다린다
         _pPendingCommand   = &command;
-        _bCommandSucceeded = false;
+        _bCommandSucceeded = SW_FALSE;
         _cvConsume.notify_one();
         _cvIdle.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _pPendingCommand == nullptr || _stop.isStopRequested(); } );
@@ -735,7 +735,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderThread.RenderThreadStoppedBefore", "The render thread stopped before running the render command" );
             return false;
         }
-        return _bCommandSucceeded;
+        return _bCommandSucceeded == SW_TRUE;
     }
 
     RenderThread::PacketRing::Job RenderThread::PacketRing::waitForJob()
@@ -763,7 +763,7 @@ namespace sw
     {
         {
             scoped_lock<mutex> lock{ _mutex };
-            _bCommandSucceeded = bSucceeded;
+            _bCommandSucceeded = bSucceeded ? SW_TRUE : SW_FALSE;
             _pPendingCommand   = nullptr;
         }
         _cvIdle.notify_all();

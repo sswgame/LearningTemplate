@@ -59,7 +59,7 @@ namespace sw
         : _mutex{}
         , _pCachedConsoleHandle{ nullptr }
         , _defaultConsoleAttribute{ 0 }
-        , _bHasConsole{ false }
+        , _bHasConsole{ SW_FALSE }
     {
     }
 
@@ -85,18 +85,18 @@ namespace sw
             GetConsoleScreenBufferInfo( consoleHandle, &consoleInfo );
             _pCachedConsoleHandle    = consoleHandle;
             _defaultConsoleAttribute = static_cast<uint16>( consoleInfo.wAttributes );
-            _bHasConsole             = true;
+            _bHasConsole             = SW_TRUE;
         }
         else
         {
             _pCachedConsoleHandle = nullptr;
-            _bHasConsole          = false;
+            _bHasConsole          = SW_FALSE;
         }
 #elif defined( SW_PLATFORM_LINUX )
         // 터미널이 아니면(journald · 파일 · 테스트 파이프) 색 이스케이프를 쓰지 않는다.
-        _bHasConsole = isatty( STDOUT_FILENO ) != 0;
+        _bHasConsole = isatty( STDOUT_FILENO ) != 0 ? SW_TRUE : SW_FALSE;
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        _bHasConsole = false; // logcat · 브라우저 콘솔은 색 이스케이프를 받지 않는다
+        _bHasConsole = SW_FALSE; // logcat · 브라우저 콘솔은 색 이스케이프를 받지 않는다
 #else
     #error "Unsupported platform"
 #endif
@@ -109,7 +109,7 @@ namespace sw
         scoped_lock<mutex> lock{ _mutex };
         (void)std::fflush( stdout );
         _pCachedConsoleHandle = nullptr;
-        _bHasConsole          = false;
+        _bHasConsole          = SW_FALSE;
     }
 
     void ConsoleLogOutput::write( const LogRecord& record )

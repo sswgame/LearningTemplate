@@ -48,7 +48,7 @@ namespace sw::editor
     DrawSnapshotHandoff::DrawSnapshotHandoff()
         : _publishedSlot{ 0 }
         , _renderingSlot{ kInvalidSlot }
-        , _bPublishedPending{ false }
+        , _bPublishedPending{ SW_FALSE }
     {
     }
 
@@ -70,10 +70,10 @@ namespace sw::editor
         DrawSnapshotHandoffInternal::waitForRenderThread( [this, slot]
         {
             scoped_lock<mutex> lock{ _mutex };
-            if ( _bPublishedPending )
+            if ( _bPublishedPending == SW_TRUE )
                 return false;
             _publishedSlot     = slot;
-            _bPublishedPending = true;
+            _bPublishedPending = SW_TRUE;
             return true;
         }, "publish" );
     }
@@ -91,7 +91,7 @@ namespace sw::editor
         if ( _renderingSlot == kInvalidSlot )
         {
             _renderingSlot     = _publishedSlot;
-            _bPublishedPending = false;
+            _bPublishedPending = SW_FALSE;
         }
         return _renderingSlot;
     }
@@ -102,14 +102,14 @@ namespace sw::editor
         // 프레임 하나는 스냅샷 하나만 끝낸다. 이 프레임의 몫은 집은 슬롯이고, 없으면(미리 집은 것이 없고 `beginRender` 도 부르지 않았다) 기다리던 게시다. 프레임 본문이 present 훅 전에
         // 멈춰 그리지 못했어도 끝낸다 — 남기면 UI 스레드가 게시에서 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다.
         if ( _renderingSlot == kInvalidSlot )
-            _bPublishedPending = false;
+            _bPublishedPending = SW_FALSE;
         _renderingSlot = kInvalidSlot;
         // 남은 게시는 다음 프레임의 몫이다. 여기서 집어 UI 스레드의 다음 게시를 푼다 — 다음 프레임의 `beginRender`(씬 기록 뒤)까지 미루면 그동안 UI 스레드가 게시에 서 있고
         // 게임 틱이 씬 기록과 겹치지 못한다.
-        if ( _bPublishedPending )
+        if ( _bPublishedPending == SW_TRUE )
         {
             _renderingSlot     = _publishedSlot;
-            _bPublishedPending = false;
+            _bPublishedPending = SW_FALSE;
         }
     }
 
@@ -117,12 +117,12 @@ namespace sw::editor
     {
         scoped_lock<mutex> lock{ _mutex };
         _renderingSlot     = kInvalidSlot;
-        _bPublishedPending = false;
+        _bPublishedPending = SW_FALSE;
     }
 
     bool DrawSnapshotHandoff::isIdle() const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return _renderingSlot == kInvalidSlot && _bPublishedPending == false;
+        return _renderingSlot == kInvalidSlot && _bPublishedPending == SW_FALSE;
     }
 } // namespace sw::editor

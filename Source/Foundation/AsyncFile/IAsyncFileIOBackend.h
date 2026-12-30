@@ -233,7 +233,7 @@ namespace sw
         const uint32                                                         _maxInFlightCount; ///< 생성자에서 정한다
         uint32 _inFlightCount                                                SW_GUARDED_BY( _mutex );
         uint32 _outstandingCount                                             SW_GUARDED_BY( _mutex );
-        bool _bStopping                                                      SW_GUARDED_BY( _mutex );
+        uint8                                                                _bStopping : 1 SW_GUARDED_BY( _mutex );
         AsyncIOStatus _stopStatus                                            SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
         /** @brief 태스크로 실은 완료 전달 전부입니다. 생성자에서 만든다 — 전달은 여러 I/O 스레드가 내므로 그 뒤에는 원자 `addTask` 만 한다. */
         TaskGroupHandle _deliveryTaskGroup;

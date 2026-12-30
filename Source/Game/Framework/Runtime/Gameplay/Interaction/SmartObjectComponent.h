@@ -79,7 +79,7 @@ namespace sw
         PROPERTY( Category = "Smart Object", DisplayName = "Catalog", Tooltip = "Interaction table (required)" )
         AssetRef<InteractionCatalog> _catalogPath;
         PROPERTY( Category = "Smart Object", DisplayName = "Claimants", Tooltip = "Who holds each slot (runtime)" )
-        vector<GameObjectHandle> _listClaimant SW_GUARDED_BY( _mutex );
+        vector<GameObjectHandle> _listClaimant SW_GUARDED_BY( _mutex ){};
 
         PROPERTY( NoSave )
         SmartObjectDef _def SW_GUARDED_BY( _mutex ); ///< 지금 정의(테이블에서 베꼈거나 `setDefinition` 으로 넣은 것)

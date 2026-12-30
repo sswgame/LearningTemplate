@@ -49,7 +49,10 @@ namespace sw
         /** @brief 창이 마지막으로 알린 뒤 보는 첨부를 지키는 프레임 수입니다. */
         static constexpr uint32 kExtractedTargetFrames = 60;
 
-        RenderTargetRegistrySubsystem()                                                  = default;
+        RenderTargetRegistrySubsystem()
+            : _bReadbackRecorded{ SW_FALSE }
+        {
+        }
         ~RenderTargetRegistrySubsystem() override                                        = default;
         RenderTargetRegistrySubsystem( const RenderTargetRegistrySubsystem& )            = delete;
         RenderTargetRegistrySubsystem& operator=( const RenderTargetRegistrySubsystem& ) = delete;
@@ -100,15 +103,15 @@ namespace sw
         atomic<uint64>                       _generation{ 0 };
 
         mutable mutex                            _readbackMutex;
-        RenderTargetReadback _readback           SW_GUARDED_BY( _readbackMutex );          ///< 마지막 결과(`_readbackMutex`)
-        RHITextureHandle _pendingReadbackTexture SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 처리할 요청(0 이면 없음, `_readbackMutex`)
-        uint32 _pendingReadbackMip               SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 그 요청의 밉(`_readbackMutex`)
-        uint32 _pendingReadbackSerial            SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 그 요청의 번호(`_readbackMutex`)
-        uint32 _lastRequestSerial                SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 마지막으로 낸 요청 번호(`_readbackMutex`)
-        hashed_string _extractedTarget           SW_GUARDED_BY( _readbackMutex );          ///< 렌더 타깃 창이 보는 첨부(`_readbackMutex`)
-        uint32 _extractedFrameCount              SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 그 첨부를 더 지킬 프레임 수(`_readbackMutex`)
-        bool _bReadbackRecorded                  SW_GUARDED_BY( _readbackMutex ){ false }; ///< 요청 뒤에 시작한 프레임이 있다 — 보는 첨부가 쓰인 뒤에만 읽는다(`_readbackMutex`)
-        atomic<uint32>                           _readbackSerial{ 0 };                     ///< 마지막 결과의 번호
+        RenderTargetReadback _readback           SW_GUARDED_BY( _readbackMutex );                        ///< 마지막 결과(`_readbackMutex`)
+        RHITextureHandle _pendingReadbackTexture SW_GUARDED_BY( _readbackMutex ){ 0 };                   ///< 처리할 요청(0 이면 없음, `_readbackMutex`)
+        uint32 _pendingReadbackMip               SW_GUARDED_BY( _readbackMutex ){ 0 };                   ///< 그 요청의 밉(`_readbackMutex`)
+        uint32 _pendingReadbackSerial            SW_GUARDED_BY( _readbackMutex ){ 0 };                   ///< 그 요청의 번호(`_readbackMutex`)
+        uint32 _lastRequestSerial                SW_GUARDED_BY( _readbackMutex ){ 0 };                   ///< 마지막으로 낸 요청 번호(`_readbackMutex`)
+        hashed_string _extractedTarget           SW_GUARDED_BY( _readbackMutex );                        ///< 렌더 타깃 창이 보는 첨부(`_readbackMutex`)
+        uint32 _extractedFrameCount              SW_GUARDED_BY( _readbackMutex ){ 0 };                   ///< 그 첨부를 더 지킬 프레임 수(`_readbackMutex`)
+        uint8                                    _bReadbackRecorded : 1 SW_GUARDED_BY( _readbackMutex ); ///< 요청 뒤에 시작한 프레임이 있다 — 보는 첨부가 쓰인 뒤에만 읽는다(`_readbackMutex`)
+        atomic<uint32>                           _readbackSerial{ 0 };                                   ///< 마지막 결과의 번호
 
         SW_SUBSYSTEM_SLOT( RenderTargetRegistrySubsystem, Optional, HostOnly );
     };
