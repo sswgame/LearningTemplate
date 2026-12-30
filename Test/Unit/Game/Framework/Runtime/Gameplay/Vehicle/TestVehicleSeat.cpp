@@ -681,6 +681,41 @@ SW_TEST_CASE( VehicleSeatTest, OnlyTheAuthorityMounts )
     }
 }
 
+/** @brief [VehicleSeatTest] 모는 동안 탈것 폰의 내리기 버튼(`_exitButton`)이 운전자를 내린다 — 정하는 쪽(서버)만이고, 접속한 클라이언트의 같은 버튼은 그대로 둔다 */
+SW_TEST_CASE( VehicleSeatTest, ExitButtonGetsTheDriverOffOnTheAuthority )
+{
+    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
+    {
+        GameObjectManager manager;
+        GameObject*       pRider = manager.createGameObject( hashed_string( "Rider" ) );
+        (void)pRider->addComponent<SceneComponent>();
+        PawnComponent* pRiderPawn = pRider->addComponent<PawnComponent>();
+        GameObject*    pVehicle   = manager.createGameObject( hashed_string( "Car" ) );
+        const bool     bLoaded    = ObjectStateSerializer::load( pVehicle,
+                                                                 R"(<GameObject _schemaVersion="0" _name="Car" _bActive="true"><_listComponent><SceneComponent _localPosition="0,0,0" />)"
+                                                                     R"(<PawnComponent _autoPossess="None"><_listButton><item>Exit</item></_listButton></PawnComponent>)"
+                                                                     R"(<VehicleSeatComponent _exitButton="Exit" /></_listComponent></GameObject>)",
+                                                                 SerializeFormat::XML,
+                                                                 ObjectLoadContext{ SerializePurpose::Authoring } );
+        SW_REQUIRE_TRUE( bLoaded );
+        VehicleSeatComponent* const   pSeat = pVehicle->getComponent<VehicleSeatComponent>();
+        const SceneNetLinkTestBinding link{ manager, role };
+        RemoteControllerComponent*    pRemote = RemoteControllerComponent::spawnForConnection( manager, hashed_string( "Remote" ), 0, *pRiderPawn );
+        SW_REQUIRE_TRUE( pSeat != nullptr && pRemote != nullptr );
+        manager.beginPlay();
+        SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *pRiderPawn, *pSeat ) == MountResult::Mounted );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+        SW_EXPECT_FALSE( pSeat->isFree() ); // 누르지 않았다
+        ControlIntent press;
+        press.setButton( 0, true );
+        press.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
+        pRemote->receiveIntent( 0, press );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+        SW_EXPECT_EQUAL( role == NetPeerRole::Server, pSeat->isFree() );
+        manager.endPlay();
+    }
+}
+
 // 손잡이 · 발판 자리는 탈것 공간 값이고 좌우로 벌린다. 벌림이 0 이면 그 팔다리는 IK 를 걸지 않는다.
 SW_TEST_CASE( VehicleSeatTest, LimbPointsFollowTheVehicleAndSpreadZeroTurnsThemOff )
 {

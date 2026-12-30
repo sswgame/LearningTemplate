@@ -120,8 +120,8 @@
 			                      _seatOffset="0,0.35,-2.7"
 			                      _exitOffset="0,0.4,-1.4"
 			                      _enterDistance="2.5"
+			                      _exitButton="Interact"
 			                      _bDriverSeat="true" />
-			<VehicleExitComponent _localID="14315915080128068609" _exitButton="Interact" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

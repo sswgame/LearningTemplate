@@ -12,8 +12,7 @@
 			</PawnComponent>
 			<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:b8546a27fed1e3e2fdc4610a0fde9b94" _driftButton="None" _boostButton="None" _jumpButton="None" _bUsePhysicsGround="true" />
 			<TrafficVehicleComponent _localID="6148914691236517205" _distance="0" _desiredSpeed="6" _nearDistance="60" />
-			<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.75,0.75" _exitOffset="-1.6,0,0" _enterDistance="3" _bDriverSeat="true" />
-			<VehicleExitComponent _localID="14315915080128068609" _exitButton="Interact" />
+			<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.75,0.75" _exitOffset="-1.6,0,0" _enterDistance="3" _exitButton="Interact" _bDriverSeat="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

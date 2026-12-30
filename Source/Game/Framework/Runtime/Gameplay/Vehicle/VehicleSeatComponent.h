@@ -118,6 +118,8 @@ namespace sw
         SW_REGISTERED_COMPONENT( VehicleSeatComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
+        /** @brief 내리기 버튼을 읽는 서브틱입니다(PrePhysics — 폰의 의도를 읽는 다른 규칙과 같은 자리). `_exitButton` 이 있는 좌석만 등록합니다. */
+        static constexpr uint32 kExitSubTickID = 1;
 
         explicit VehicleSeatComponent( GameObject& owner );
         ~VehicleSeatComponent() override = default;
@@ -126,6 +128,8 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 앉은 쪽이 있으면 좌석 가속도를 재고 탑승 가속감을 냅니다. 비어 있으면 잰 값을 비웁니다. */
         void onTick( TickContext& context ) override;
+        /** @brief 탈것 폰의 의도에서 내리기 버튼을 읽습니다(`kExitSubTickID`). 빙의가 탈것에 있는 동안 내리는 길입니다. 내리기는 틱 뒤로 미룹니다. */
+        void onSubTick( uint32 subTickID, TickContext& context ) override;
         /** @brief 지난 틱의 좌석 자리를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 지난 틱이 잰 탑승 반응(탑승자 기울임 · 카메라 킥 · 소리)을 겁니다. 깃발이 없으면 아무것도 하지 않습니다. 게임 스레드, 틱 밖(`VehicleSeatSystem`). */
@@ -176,6 +180,10 @@ namespace sw
         void restoreRider();
         /** @brief 터진 탈것에서 앉은 쪽을 강제로 내립니다. 게임 스레드, 틱 밖. */
         void ejectRider();
+        /** @brief 앉은 쪽을 하차 위치에 내립니다. 게임 상태를 정하는 쪽만 합니다. 게임 스레드, 틱 밖. */
+        void exitDriver();
+        /** @brief 앉은 탑승자의 폰입니다. 비었거나 사라졌거나 폰이 없으면 nullptr 입니다. */
+        [[nodiscard]] PawnComponent* findOccupantPawn() const;
         /** @brief 탈것과 탑승자 가운데 한쪽만 셀 · 레이어와 함께 내려갑니다 — 상태를 뜨기 전에 내립니다(`GameObjectEvents::_unloading`). */
         void handleUnloading( const GameObjectUnloadInfo& info );
         /** @brief 탑승자의 소켓 변환에 기울임을 얹고 애니메이터 파라미터를 씁니다. */
@@ -210,6 +218,8 @@ namespace sw
         float3 _exitOffset{ -1.5f, 0.0f, 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m )
         float32 _enterDistance{ 3.0f };
+        PROPERTY( Category = "Seat", DisplayName = "Exit Button", Tooltip = "Driver seat: intent button of the vehicle pawn that gets the driver off (empty: the vehicle has no exit button)" )
+        hashed_string _exitButton{};
         PROPERTY( Category = "Seat", DisplayName = "Hand Grip Point", Tooltip = "Middle of the steering wheel or handlebar in vehicle space (rider hand IK)", Units = m )
         float3 _handGripPoint{ 0.0f, 1.2f, 0.5f };
         PROPERTY( Category = "Seat", DisplayName = "Hand Grip Spread", Min = 0.0, Tooltip = "Half distance between the two hands; 0 = no hand IK", Units = m )

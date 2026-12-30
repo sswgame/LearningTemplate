@@ -26,7 +26,7 @@ namespace sw
     /**
      * @class MountInteractionComponent
      * @brief 탑승자 폰 오브젝트에 붙습니다. PrePhysics 틱에서 폰의 의도만 읽고(InputMap 은 읽지 않음), 타기와 내리기는 틱 뒤로 미룹니다(`deferPostTickOnComponent`).
-     * @details 운전석에서 내리는 것은 탈것 쪽(`VehicleExitComponent`)이 처리한다. 빙의가 탈것에 있기 때문이다. 플레이어든 AI 든 같은 버튼 의도로 탄다.
+     * @details 운전석에서 내리는 것은 탈것 쪽(좌석의 `_exitButton`)이 처리한다. 빙의가 탈것에 있기 때문이다. 플레이어든 AI 든 같은 버튼 의도로 탄다.
      */
     REFLECT( Category = "Vehicle", DisplayName = "Mount Interaction", Tooltip = "Rider side: the Interact intent button gets on the nearest free seat (or off a passenger seat)" )
     class MountInteractionComponent : public Component
