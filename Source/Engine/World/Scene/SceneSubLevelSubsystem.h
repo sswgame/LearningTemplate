@@ -46,7 +46,6 @@
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/TimePoint.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
@@ -130,10 +129,6 @@ namespace sw
         uint32 getLoadedSubLevelCount() const;
         /** @brief 이름 @p name 의 하위 레벨 단계입니다. 없으면 false 입니다. */
         [[nodiscard]] bool tryGetSubLevelState( string_view name, SubLevelState& outState ) const;
-#if defined( SW_DO_CHECKS )
-        /** @brief 이름 @p name 의 하위 레벨을 읽기 시작해 다 지을 때까지 걸린 시간입니다(디버그 통계). 아직 다 짓지 않았거나 읽지 않고 되살린 것은 비어 있습니다. */
-        [[nodiscard]] optional<Duration> findSubLevelLoadDuration( string_view name ) const;
-#endif
         /** @brief 하위 레벨 이름을 더한 순서로 채웁니다(비우고 채운다). */
         void collectSubLevelNames( vector<string>& outListName ) const;
         /** @brief 오브젝트(또는 그 조상)가 이름 @p name 의 하위 레벨의 앵커 · 멤버면 true 입니다. 그 하위 레벨이 없거나 아직 서지 않았으면 false 입니다. */
@@ -228,10 +223,6 @@ namespace sw
             SceneSettings                         _cellSettings;
             string                                _contentPath;
             SceneStreamingSubsystem::SaveState    _cellState; ///< 격자를 더하면 얹을 상태
-#if defined( SW_DO_CHECKS )
-            MonotonicNanoseconds _loadStart{};  ///< `requestDocument` 를 부른 시각
-            optional<Duration>   _loadDuration; ///< `_loadStart` 부터 다 지은 때까지
-#endif
         };
 
         /** @brief 내려가 상태만 남은 하위 레벨입니다. */

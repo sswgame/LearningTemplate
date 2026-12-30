@@ -9,6 +9,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
@@ -56,7 +57,7 @@ namespace sw
                 const optional<SequenceHistoryType> type = EnumNameCache::tryParseEnum<SequenceHistoryType>( query._key );
                 if ( type.has_value() )
                 {
-                    outValue.setNumber( pPlayer->getHistory().countOfType( *type ) );
+                    outValue.setNumber( SequencePlaybackHistory::makeCopyOf( *pPlayer ).countOfType( *type ) );
                     return true;
                 }
                 outValue.setText( "key must be Started, Finished, Stopped, Event, CameraSignal, UnboundBinding or Span" );

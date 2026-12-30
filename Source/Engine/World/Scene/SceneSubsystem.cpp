@@ -10,8 +10,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -31,6 +31,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
+#include "Engine/World/Scene/ISceneLoadListener.h"
 #include "Engine/World/Scene/ISceneRenderBinding.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
@@ -119,9 +120,6 @@ namespace sw
         unique_ptr<Scene>                  _scene;
         TaskPromise<SceneHandle>           _promise;
         optional<TaskPromise<SceneHandle>> _queuedPromise; ///< 같은 경로로 대기열에 들어 있던 요청의 약속
-#if defined( SW_DO_CHECKS )
-        MonotonicNanoseconds _startTime{}; ///< 로드 잡을 띄운 시각
-#endif
     };
 
     /**
@@ -211,9 +209,6 @@ namespace sw
         SceneLoadType   _inFlightType;     ///< `_inFlightPath` 를 요청한 까닭
         SceneLoadType   _queuedType;       ///< `_queuedPath` 를 요청한 까닭
         uint8           _bRestartLoad : 1; ///< `suspend` 가 멈춰 둔 로드가 있다 — 다음 `update` 가 같은 약속으로 다시 띄운다
-#if defined( SW_DO_CHECKS )
-        MonotonicNanoseconds _loadStartTime{}; ///< `dispatch` 가 로드 잡을 띄운 시각
-#endif
     };
 
     /** @brief 미리보기 씬(툴 창의 숨은 월드)과 그 키 · 정책입니다. 활성 씬 · 로드된 씬 목록과 따로 삽니다. */
@@ -499,9 +494,6 @@ namespace sw
         if ( role == SceneRole::Loaded )
             return pScene;
 
-#if defined( SW_DO_CHECKS )
-        _activeLoadDuration = nullopt; // 비동기 읽기로 바꾼 씬은 부른 쪽이 다시 적는다
-#endif
         broadcastGameObjectsInvalidated();
         if ( pPrevious != nullptr )
         {
@@ -618,9 +610,7 @@ namespace sw
         _asyncLoad->_promise             = std::move( promise );
         _asyncLoad->_typeTableGeneration = services._pTypeRegistry->getGeneration();
         _asyncLoad->_stop                = StopSource{}; // 앞 로드가 밀려나며 올린 중단을 물려받지 않는다
-#if defined( SW_DO_CHECKS )
-        _loadStartTime = MonotonicClock::now();
-#endif
+        SW_DEV_CALL( _sceneLoad, onSceneLoadStarted( *this ) );
         _inFlightPath = path;
         _inFlightType = type;
         SW_LOG_TRACE_ID( "SceneSubsystem.DispatchLoad", "dispatchLoad: %#", path );
@@ -1105,9 +1095,7 @@ namespace sw
 
         // 활성 교체 · 이전 씬 언로드 · 에셋 정리는 `applyScene` 이 한다. 약속은 교체가 끝난 뒤에 채운다.
         Scene* const pActivated = applyScene( std::move( load._scene ), SceneRole::Active );
-#if defined( SW_DO_CHECKS )
-        _activeLoadDuration = MonotonicClock::now() - load._startTime;
-#endif
+        SW_DEV_CALL( _sceneLoad, onSceneActivated( *pActivated ) );
         SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
         load._promise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
         // 대기열이 같은 경로를 가리키고 있었으면 그 요청자도 이 씬이 답이다.
@@ -1206,9 +1194,7 @@ namespace sw
         outLoad._promise = _asyncLoad->_promise;
         if ( bQueuedSatisfiedByThisLoad )
             outLoad._queuedPromise = _queuedPromise;
-#if defined( SW_DO_CHECKS )
-        outLoad._startTime = _loadStartTime;
-#endif
+        SW_DEV_CALL( _sceneLoad, onSceneBuilt( *this, *outLoad._scene ) );
         return true;
     }
 

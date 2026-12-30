@@ -66,7 +66,7 @@ namespace sw
         for ( const auto& [name, pEntry] : _mapEntry )
         {
             const PoolAllocator::Usage usage = pEntry->_pool.getUsage();
-            outListUsage.push_back( ObjectPoolUsage{ name.c_str(), usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
+            outListUsage.push_back( ObjectPoolUsage{ name.c_str(), usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize } );
         }
     }
 #endif

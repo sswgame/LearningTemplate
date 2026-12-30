@@ -12,7 +12,6 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
-#include "Core/Time/TimePoint.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/SceneKey.h"
@@ -250,10 +249,6 @@ namespace sw
         void setRenderBinding( ISceneRenderBinding* pRenderBinding ) { _pRenderBinding = pRenderBinding; }
         /** @brief 현재 활성 씬을 반환합니다. */
         Scene* getActiveScene() const { return _pActiveScene; }
-#if defined( SW_DO_CHECKS )
-        /** @brief 활성 씬을 비동기로 읽어 바꾸기까지 걸린 시간입니다. 그 길로 열지 않았으면 없습니다(디버그 통계). */
-        optional<Duration> findActiveSceneLoadDuration() const { return _activeLoadDuration; }
-#endif
         /**
          * @brief 활성 씬의 오브젝트 매니저입니다. 활성 씬이 없으면 nullptr 입니다.
          * @details 활성 씬을 다루는 개발 명령 · 자동화 · 디버그 HUD · 게임 인스턴스 · 에디터가 모두 이 한 곳으로 찾는다 —
@@ -401,11 +396,8 @@ namespace sw
         SceneActivatedDelegate         _onSceneActivated;         ///< `onSceneActivated`
         SceneNetContext                _netLink;                  ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetContext`). 비어 있으면 올리지 않는다
 
-        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot; ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`stashPlaySnapshot`). 없으면 nullptr
-#if defined( SW_DO_CHECKS )
-        optional<Duration> _activeLoadDuration; ///< `findActiveSceneLoadDuration`
-#endif
-        Subscription::Target<> _activeUpdateSuspensionTarget; ///< `suspendActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;             ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`stashPlaySnapshot`). 없으면 nullptr
+        Subscription::Target<>        _activeUpdateSuspensionTarget; ///< `suspendActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
 
         SW_SUBSYSTEM_SLOT( SceneSubsystem, Required, GameVisible );
     };

@@ -5,6 +5,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 콘텐츠 뿌리 읽기가 엔진 서비스를 직접 쓴다
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -13,6 +14,7 @@
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/IObjectPoolListener.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -43,6 +45,24 @@ namespace
 
         static uint32 getInactiveCount( const PrefabPool& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetInactiveCount ); }
         static uint32 getActiveCount( const PrefabPool& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetActiveCount ); }
+    };
+
+    /** @brief 마지막으로 알린 수를 듭니다. 키가 없는 풀에만 새 키를 줍니다. */
+    class LatestPoolUsage final : public IObjectPoolListener
+    {
+    public:
+        uint64 _keyCount{ 0 };
+        uint32 _usedCount{ 0 };
+        uint32 _idleCount{ 0 };
+
+        void onPoolChanged( const GameObjectManager& /*manager*/, string_view /*name*/, uint32 usedCount, uint32 idleCount, uint64& inoutKey ) override
+        {
+            if ( inoutKey == 0 )
+                inoutKey = ++_keyCount;
+            _usedCount = usedCount;
+            _idleCount = idleCount;
+        }
+        void onManagerDestroyed( const GameObjectManager& /*manager*/ ) override {}
     };
 
     struct PrefabPoolTestUtil
@@ -80,34 +100,23 @@ SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceIsReusedInsteadOfCreated )
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getCreatedCount().get() );
 }
 
-#if defined( SW_DO_CHECKS )
-/** @brief [PrefabPoolTest] 프리팹 풀의 사용량이 매니저의 풀 통계에 적히고, 모두 지우면 줄이 사라진다 */
-SW_TEST_CASE( PrefabPoolTest, UsageIsRecordedInTheManagerStatistics )
+/** @brief [PrefabPoolTest] 수가 바뀔 때마다 꺼낸 수 · 쉬는 수를 같은 키로 알리고, 모두 지우면 둘 다 0 이다 */
+SW_TEST_CASE( PrefabPoolTest, UsageChangesAreReportedUnderOneKey )
 {
-    GameObjectManager manager;
-    PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 4 );
-    GameObject*       pObject = pool.acquire( manager, "Shot" );
-    SW_REQUIRE_TRUE( pObject != nullptr );
+    const decltype( EngineDevTable::_objectPool )::Suspension               suspension{ EngineDevTable::s_table._objectPool };
+    LatestPoolUsage                                                         latest;
+    const EngineDevRegistration<&EngineDevTable::_objectPool>::AutoRegister autoRegister{ &latest };
+    GameObjectManager                                                       manager;
+    PrefabPool                                                              pool = PrefabPoolComponentSpawner<>::makePool( 4 );
+    SW_REQUIRE_TRUE( pool.acquire( manager, "Shot" ) != nullptr );
     SW_EXPECT_EQUAL( 1u, pool.prewarm( manager, 1, "Shot" ) );
-
-    const auto findExternal = [&manager]() -> ObjectPoolUsage
-    {
-        vector<ObjectPoolUsage> listUsage;
-        manager.collectPoolUsage( listUsage );
-        for ( const ObjectPoolUsage& usage : listUsage )
-        {
-            if ( usage._key != 0 )
-                return usage;
-        }
-        return ObjectPoolUsage{ {}, 0, 0, 0, 0 };
-    };
-    SW_EXPECT_EQUAL( uint64{ 1 }, findExternal()._usedCount );
-    SW_EXPECT_EQUAL( uint64{ 2 }, findExternal()._capacityCount );
-
+    SW_EXPECT_EQUAL( 1u, latest._usedCount );
+    SW_EXPECT_EQUAL( 1u, latest._idleCount );
     pool.destroyAll( manager );
-    SW_EXPECT_EQUAL( uint64{ 0 }, findExternal()._key );
+    SW_EXPECT_EQUAL( 0u, latest._usedCount );
+    SW_EXPECT_EQUAL( 0u, latest._idleCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, latest._keyCount ); // 첫 알림에서 받은 키를 풀이 계속 든다
 }
-#endif
 
 /** @brief [PrefabPoolTest] 쉬는 수가 상한이면 돌려받은 인스턴스를 지운다 */
 SW_TEST_CASE( PrefabPoolTest, ReleaseBeyondTheIdleLimitDestroys )

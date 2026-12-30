@@ -2,17 +2,18 @@
 
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/Duration.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Sequencer/ISequencePlaybackListener.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -54,12 +55,16 @@ namespace sw
         , _cutscene{}
         , _player{}
         , _playback{}
-        , _history{}
         , _restore{}
         , _sequenceEventMulticast{}
         , _cameraSignalMulticast{}
         , _finishedMulticast{}
     {
+    }
+
+    SequencePlayerComponent::~SequencePlayerComponent()
+    {
+        SW_DEV_CALL( _sequencePlayback, onPlayerDestroyed( *this ) );
     }
 
     void SequencePlayerComponent::onBeginPlay()
@@ -243,7 +248,7 @@ namespace sw
         else
             _player.play( direction );
         _bPlaybackActive = SW_TRUE;
-        _history.record( SequenceHistoryType::Started, _player.getCurrentFrame(), kSequenceNoBinding, _sequencePath.path() );
+        SW_DEV_CALL( _sequencePlayback, onPlaybackRecorded( *this, SequenceHistoryType::Started, _player.getCurrentFrame(), kSequenceNoBinding, _sequencePath.path(), 0 ) );
         applyTimeline( _player.getStartStep() );
     }
 
@@ -373,7 +378,7 @@ namespace sw
             const utf8*            pName    = pBinding != nullptr ? pBinding->_name.c_str() : "?";
             SW_LOG_ERROR_ID( "SequencePlayer.BindingUnbound", "Sequence '%#' on '%#': binding %# ('%#') is not bound to a live object - the sequence does not play", _sequencePath.c_str(),
                              getOwnerName().c_str(), bindingID, pName );
-            _history.record( SequenceHistoryType::UnboundBinding, _player.getCurrentFrame(), bindingID, pName );
+            SW_DEV_CALL( _sequencePlayback, onPlaybackRecorded( *this, SequenceHistoryType::UnboundBinding, _player.getCurrentFrame(), bindingID, pName, 0 ) );
         }
         return listUnbound.empty();
     }
@@ -396,7 +401,7 @@ namespace sw
             const int32 endFrame = _player.getCurrentFrame();
             if ( type != SequenceHistoryType::Finished )
                 _player.stop();
-            _history.record( type, endFrame, kSequenceNoBinding, _sequencePath.path() );
+            SW_DEV_CALL( _sequencePlayback, onPlaybackRecorded( *this, type, endFrame, kSequenceNoBinding, _sequencePath.path(), 0 ) );
             if ( type == SequenceHistoryType::Finished )
                 _finishedMulticast.broadcast();
             return;
@@ -435,7 +440,7 @@ namespace sw
         }
         if ( bWasPlaying == false )
             return;
-        _history.record( type, frame, kSequenceNoBinding, _sequencePath.path() );
+        SW_DEV_CALL( _sequencePlayback, onPlaybackRecorded( *this, type, frame, kSequenceNoBinding, _sequencePath.path(), 0 ) );
         if ( type == SequenceHistoryType::Finished )
             _finishedMulticast.broadcast(); // 마지막 — 듣는 쪽이 다른 시퀀스를 틀어도 이 끝내기는 이미 마쳤다
     }
@@ -540,7 +545,7 @@ namespace sw
             if ( signal._type == SequenceCameraSignalType::CutBegin )
                 signal._blend = toWallSeconds( signal._blendFrames );
             signal._target = view.findHandle( signal._item._binding );
-            _history.record( SequenceHistoryType::CameraSignal, frame, signal._item._binding, signal._item._name, static_cast<uint8>( signal._type ) );
+            SW_DEV_CALL( _sequencePlayback, onPlaybackRecorded( *this, SequenceHistoryType::CameraSignal, frame, signal._item._binding, signal._item._name, static_cast<uint8>( signal._type ) ) );
         }
         for ( const SequenceCameraSignal& signal : inoutListSignal )
         {
@@ -559,7 +564,7 @@ namespace sw
         const SequencePlayback::AppliedItems applied = _playback.apply( context, step, this );
         for ( const SequenceTrackItem* pItem : applied._listEnteredSpan )
         {
-            _history.record( SequenceHistoryType::Span, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
+            SW_DEV_CALL( _sequencePlayback, onPlaybackRecorded( *this, SequenceHistoryType::Span, _player.getCurrentFrame(), pItem->_binding, pItem->_name, 0 ) );
         }
 
         // 알림은 모두 사본으로 한다. 지난 항목은 플레이어가 가진 에셋의 원소라, 카메라 신호나 이벤트를 들은 쪽이 다른 시퀀스를 설정하면(`setSequence`) 포인터가 무효가 된다.
@@ -574,7 +579,9 @@ namespace sw
             listEvent.push_back( std::move( event ) );
         }
         // 카메라 신호는 듣는 쪽이 있거나 기록할 때만 모은다.
-        if ( _cameraSignalMulticast.isBound() || build::kShipping == false )
+        bool bCollectSignals = _cameraSignalMulticast.isBound();
+        SW_DEV_CALL( _sequencePlayback, onCameraSignalsCollecting( bCollectSignals ) );
+        if ( bCollectSignals )
         {
             vector<SequenceCameraSignal> listSignal;
             SequenceTimelineUtil::collectPlaybackCameraSignals( _player.getAsset(), step, listSignal );
@@ -582,7 +589,7 @@ namespace sw
         }
         for ( const FiredEvent& event : listEvent )
         {
-            _history.record( SequenceHistoryType::Event, step._frame, event._item._binding, event._item._name );
+            SW_DEV_CALL( _sequencePlayback, onPlaybackRecorded( *this, SequenceHistoryType::Event, step._frame, event._item._binding, event._item._name, 0 ) );
         }
         for ( const FiredEvent& event : listEvent )
         {

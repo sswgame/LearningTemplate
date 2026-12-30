@@ -208,10 +208,6 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
     subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
-#if defined( SW_DO_CHECKS )
-    SW_EXPECT_TRUE( subLevels.findSubLevelLoadDuration( "Shop" ).has_value() ); // 디버그 통계의 읽기 시간
-    SW_EXPECT_FALSE( subLevels.findSubLevelLoadDuration( "other" ).has_value() );
-#endif
 
     GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
     GameObject* pBox    = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );

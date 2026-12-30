@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Gameplay/Sequencer/ScopedSequenceHistory.h"
 #include "Unit/Game/Framework/Runtime/Base/Condition/GameFlagsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceTriggerProgress )
@@ -147,16 +148,18 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagWithoutSessionDoesNothing
 /** @brief [SequenceTriggerProgressTest] 기본(Activate)은 트리거 계약대로 안에서 나타난 활성자를 들어온 것으로 센다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideActivatePlaysOnTheFirstLook )
 {
+    const test::ScopedSequenceHistory history;
     SequenceTriggerFixture fixture( 1.0f ); // 볼륨이 생길 때 이미 안이다
     fixture._manager.beginPlay();
     fixture.tickFrames( 1 );
     SW_EXPECT_TRUE( fixture._pTrigger->hasFired() );
-    SW_EXPECT_EQUAL( 1u, fixture._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *fixture._pPlayer, SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨이 나타났을 때 이미 안에 있던 활성자에 틀지 않고, 나갔다 다시 들어올 때 튼다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 {
+    const test::ScopedSequenceHistory history;
     SequenceTriggerFixture fixture( 1.0f );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *fixture._pTrigger, "_bIgnoreSpawnInside", "true" ) );
     fixture._manager.beginPlay();
@@ -168,7 +171,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     fixture.moveRiderAndTick( 1.0f );
     SW_EXPECT_TRUE( fixture._pTrigger->hasFired() );
     SW_EXPECT_EQUAL( 1, fixture.getSeenFlag() );
-    SW_EXPECT_EQUAL( 1u, fixture._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *fixture._pPlayer, SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨보다 늦게 안에서 생긴 활성자(스폰 · 로그인 · 부활)에도 틀지 않는다 */

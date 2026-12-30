@@ -13,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/Duration.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -41,6 +42,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
+#include "Engine/World/Scene/ISceneLoadListener.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
@@ -541,6 +543,7 @@ namespace sw
     Scene::~Scene()
     {
         shutdown();
+        SW_DEV_CALL( _sceneLoad, onSceneDestroyed( *this ) );
     }
 
     /**

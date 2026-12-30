@@ -97,7 +97,7 @@ namespace sw
                 std::swap( _listIdle[front], _listIdle[back - 1] );
             }
             trimIdle( manager );
-            recordUsage( manager );
+            notifyUsageChanged( manager );
         }
         /** @brief 쉬는 인스턴스가 @p count 개가 되도록 미리 만들어 꺼 둡니다(상한을 넘지 않는다). 만든 수를 반환합니다. */
         uint32 prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName );
@@ -109,8 +109,8 @@ namespace sw
         const DevCounter& getCreatedCount() const { return _createdCount; }
 
     private:
-        /** @brief 사용량을 매니저의 디버그 통계에 적습니다. 배포에서는 아무것도 하지 않습니다. */
-        void recordUsage( GameObjectManager& manager );
+        /** @brief 꺼낸 수 · 쉬는 수가 바뀐 것을 개발 구현(`IObjectPoolListener`)에 알립니다. */
+        void notifyUsageChanged( const GameObjectManager& manager );
         /** @brief 새로 만듭니다(`_spawner` 또는 프리팹). 처음 만든 것으로 풀 계약을 확인하고, 어기면 지우고 풀을 막아 nullptr 입니다. */
         GameObject* spawnInstance( GameObjectManager& manager, const utf8* pInstanceName );
         /** @brief 계층의 컴포넌트를 모두 스폰 상태로 되돌립니다. 되돌리기를 모르는 컴포넌트가 있으면 그것(멈춘 자리)을, 아니면 nullptr 를 반환합니다. */
@@ -142,6 +142,6 @@ namespace sw
         uint8                             _bContractChecked : 1; ///< 처음 만든 인스턴스로 풀 계약을 확인했다
         uint8                             _bRefused         : 1; ///< 풀 계약을 어긴 프리팹이다 — 더 만들지 않는다
         DevCounter                        _createdCount;
-        [[maybe_unused]] uint64           _usageKey; ///< `GameObjectManager::recordExternalPool` 의 값(0 = 아직 적지 않음, 검사 구성만 쓴다)
+        uint64                            _usageKey; ///< `IObjectPoolListener::onPoolChanged` 가 매긴 값(0 = 아직 없음, 개발 구현만 쓴다)
     };
 } // namespace sw
