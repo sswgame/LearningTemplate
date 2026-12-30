@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Collection/AchievementTracker.h"
@@ -17,10 +17,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<AchievementRewardComponent> s_achievementRewardStateRegistration{ "AchievementRewardComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( AchievementRewardComponent )
 
     AchievementRewardComponent::AchievementRewardComponent( GameObject& owner )
         : Component{ owner }

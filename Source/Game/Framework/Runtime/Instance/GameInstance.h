@@ -173,20 +173,16 @@ namespace sw
 
         /**
          * @brief 상태 스냅샷 직렬화 직전에 부르는 준비 훅입니다.
-         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`registerStatefulComponent` · `StatefulComponentAutoRegister`) — 여기서 싣지 않는다.
+         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`SW_COMPONENT_STATE_CODEC`) — 여기서 싣지 않는다.
          *          파생이 세운 것 가운데 걷기에 걸리지 않는 것만 걷는다.
          */
         virtual void onBeforeStateSerialize() {}
         /**
          * @brief 상태 스냅샷 역직렬화 직후에 부르는 복원 훅입니다.
-         * @details 씬 오브젝트가 다시 서고 `register*` 로 올린 타입이 상태를 돌려받은 뒤에 불린다.
+         * @details 씬 오브젝트가 다시 서고 코덱이 있는 컴포넌트가 상태를 돌려받은 뒤에 불린다.
          */
         virtual void onAfterStateDeserialize() {}
 
-        /**
-         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentAutoRegister`).
-         */
-        GameStateSnapshot& getStateSnapshot() { return _stateSnapshot; }
         /**
          * @brief 이 인스턴스의 게임 범위에 객체(카탈로그 · 데이터베이스 — 보통 파생의 멤버)를 겁니다. `GameInstanceSubsystem::findSubsystem<T>()` 가 찾는다.
          * @details 범위는 이 인스턴스가 소유하므로 인스턴스가 내려가면 함께 풀린다 — 짝으로 풀 일이 없다. 같은 타입이 이미 걸려 있으면
@@ -359,7 +355,7 @@ namespace sw
         GenericWindow* _pWindow;  ///< 호스트 윈도우 (App 이 소유)
 
     private:
-        GameStateSnapshot                 _stateSnapshot;        ///< 상태 스냅샷 봉투와 그 봉투에 오른 컴포넌트 타입
+        GameStateSnapshot                 _stateSnapshot;        ///< 상태 스냅샷 봉투
         SaveBlockList                     _saveBlockList;        ///< 세이브 막기 문 — 게임 범위(씬 흐름이 빌린다)보다 먼저 서고 늦게 진다
         unique_ptr<StateHostPort>         _pStateHost;           ///< 서브시스템에 넘기는 상태 스냅샷 창구(`getStateHost`) — 그것을 빌리는 게임 범위보다 먼저 서고 늦게 진다
         Subscription                      _netClientSaveBlock;   ///< 서버의 월드에 있는 동안의 세이브 막기(`updateNetSaveBlock`)

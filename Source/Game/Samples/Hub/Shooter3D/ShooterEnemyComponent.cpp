@@ -14,6 +14,7 @@
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -59,6 +60,9 @@ namespace sw
                 return settings;
             }
         };
+
+        /** @brief 적의 규칙 상태입니다. 적은 감독이 세운 몸이라 감독의 몸 상태(`GameModeComponent`)가 이 코덱의 바이트를 싣는다. */
+        SW_COMPONENT_STATE_CODEC( ShooterEnemyComponent )
     } // namespace
 
     ShooterEnemyComponent::ShooterEnemyComponent( GameObject& owner )

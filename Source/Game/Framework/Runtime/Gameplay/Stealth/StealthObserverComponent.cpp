@@ -8,6 +8,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -17,7 +18,6 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentAutoRegister<StealthObserverComponent> s_stealthObserverStateRegistration{ "StealthObserverComponent" };
+        SW_COMPONENT_STATE_CODEC( StealthObserverComponent )
 
         struct StealthObserverComponentInternal
         {

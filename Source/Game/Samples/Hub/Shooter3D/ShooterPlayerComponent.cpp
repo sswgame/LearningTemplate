@@ -26,6 +26,7 @@
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -48,7 +49,6 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -329,6 +329,9 @@ namespace sw
             PhysicsLayerMask                                    _hitboxMask;
             float3                                              _wind;
         };
+
+        /** @brief 플레이어의 무기 · 체력 상태입니다. 시작에서 첫 값을 둔 뒤 이 바이트를 연다. */
+        SW_COMPONENT_STATE_CODEC( ShooterPlayerComponent )
     } // namespace
 
     // ------------------------------------------------------------------------------

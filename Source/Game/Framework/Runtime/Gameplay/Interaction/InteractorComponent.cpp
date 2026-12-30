@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -21,7 +22,6 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -128,7 +128,7 @@ namespace sw
         };
 
         /** @brief 진행 중인 상호작용과 연 페어드 세션을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentAutoRegister<InteractorComponent> s_interactorComponentStateRegistration{ "InteractorComponent" };
+        SW_COMPONENT_STATE_CODEC( InteractorComponent )
     } // namespace
 
     InteractorComponent::InteractorComponent( GameObject& owner )

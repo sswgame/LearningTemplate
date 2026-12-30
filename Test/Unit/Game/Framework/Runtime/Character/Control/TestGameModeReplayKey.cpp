@@ -53,15 +53,15 @@ namespace
         }
     };
 
-    /** @brief 디렉터 상태를 리플레이 키에 싣는 게임 인스턴스입니다(플레이그라운드와 같은 등록 한 줄). 기동하지 않고 키 찍기 · 되돌리기만 쓴다. */
+    SW_COMPONENT_STATE_CODEC( GameModeBodyCounterTestComponent )
+
+    /** @brief 디렉터 상태를 리플레이 키에 싣는 게임 인스턴스입니다. 코덱은 형식의 .cpp 가 올려 여기서 등록하지 않는다. 기동하지 않고 키 찍기 · 되돌리기만 쓴다. */
     class GameModeKeyTestGame final : public GameInstance
     {
     public:
         explicit GameModeKeyTestGame( MemoryLocalStoreBackend& database )
             : GameInstance( make_unique<LocalStoreSubsystem>( make_unique<test::ImmediateLocalStore>( &database, LocalSealContext{} ) ) )
         {
-            getStateSnapshot().registerStatefulComponent<GameModeComponent>();
-            getStateSnapshot().registerStatefulComponent<GameModeBodyCounterTestComponent>();
         }
     };
 } // namespace

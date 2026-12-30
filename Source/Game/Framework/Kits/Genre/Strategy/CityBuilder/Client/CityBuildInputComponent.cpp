@@ -24,6 +24,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -32,7 +33,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlanner.h"
 #include "Game/Framework/Kits/Genre/Strategy/StrategyBase/Client/IGroundBoxSource.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -139,11 +139,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved     : 6;
     };
 
-    namespace
-    {
-        /** @brief 고른 도구를 모든 게임의 상태 스냅샷에 올립니다. */
-        const StatefulComponentAutoRegister<CityBuildInputComponent> s_cityBuildInputComponentStateRegistration{ "CityBuildInputComponent" };
-    } // namespace
+    /** @brief 고른 도구를 모든 게임의 상태 스냅샷에 올립니다. */
+    SW_COMPONENT_STATE_CODEC( CityBuildInputComponent )
 
     CityBuildInputComponent::CityBuildInputComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )

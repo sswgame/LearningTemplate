@@ -10,13 +10,13 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentAutoRegister<RaisingComponent> s_raisingStateRegistration{ "RaisingComponent" };
+        SW_COMPONENT_STATE_CODEC( RaisingComponent )
 
         /** @brief 조건 `raisingStat` 이 읽는 육성 대상입니다. */
         struct RaisingSubjectContextKey

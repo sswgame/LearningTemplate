@@ -10,6 +10,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,7 +20,6 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
@@ -36,7 +36,7 @@ namespace sw
         constexpr float32         kKinematicVehicleProbeLength = 50.0f;
         constexpr StateFormatDesc kKinematicVehicleStateFormat{ "KVEH" };
 
-        const StatefulComponentAutoRegister<KinematicVehicleComponent> s_kinematicVehicleComponentStateRegistration{ "KinematicVehicleComponent" };
+        SW_COMPONENT_STATE_CODEC( KinematicVehicleComponent )
     } // namespace
 
     KinematicVehicleComponent::PhysicsGround::PhysicsGround()

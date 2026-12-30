@@ -9,6 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -17,7 +18,6 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
@@ -39,7 +39,7 @@ namespace sw
 
     namespace
     {
-        const StatefulComponentAutoRegister<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
+        SW_COMPONENT_STATE_CODEC( TrainingComponent )
 
         ActionResult runTrainingStart( ActionContext& context, const TrainingStartParams& params )
         {

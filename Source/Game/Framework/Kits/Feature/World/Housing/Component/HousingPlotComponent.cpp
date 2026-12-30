@@ -22,7 +22,6 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -35,12 +34,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 배치 · 지갑을 모든 게임의 상태 스냅샷에 싣고, 저장 전에 부품 뷰 · 고스트를 걷는다(게임마다 올리지 않는다). */
-        const StatefulComponentAutoRegister<HousingPlotComponent> s_housingPlotComponentStateRegistration{ "HousingPlotComponent" };
-    } // namespace
-
     HousingPlotComponent::HousingPlotComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCatalog{}

@@ -16,6 +16,7 @@
 #include "Engine/World/Character/Fit/FitTables.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -26,7 +27,6 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
@@ -239,7 +239,7 @@ namespace sw
         };
 
         /** @brief 떨어뜨린 조각을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentAutoRegister<SkeletalDismembermentComponent> s_skeletalDismembermentComponentStateRegistration{ "SkeletalDismembermentComponent" };
+        SW_COMPONENT_STATE_CODEC( SkeletalDismembermentComponent )
     } // namespace
 
     SkeletalDismembermentComponent::SkeletalDismembermentComponent( GameObject& owner )

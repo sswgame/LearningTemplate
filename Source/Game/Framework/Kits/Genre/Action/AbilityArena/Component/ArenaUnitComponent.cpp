@@ -8,13 +8,13 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -44,7 +44,7 @@ namespace sw
             return float3{ 0.0f, OrientationUtil::computeYaw( facing ), 0.0f };
         }
 
-        const StatefulComponentAutoRegister<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
+        SW_COMPONENT_STATE_CODEC( ArenaUnitComponent )
     } // namespace
 
     ArenaUnitComponent::ArenaUnitComponent( GameObject& owner )

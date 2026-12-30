@@ -11,11 +11,11 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Diagnostics/IVisualLogger.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -46,7 +46,7 @@ namespace sw
                               AbsolutePosition{ owner.getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) }, text.view(), float4( 1.0f, 1.0f, 1.0f, 1.0f ) );
         }
 
-        const StatefulComponentAutoRegister<AIControllerComponent> s_aIControllerComponentStateRegistration{ "AIControllerComponent" };
+        SW_COMPONENT_STATE_CODEC( AIControllerComponent )
     } // namespace
 
     AIControllerComponent::AIControllerComponent( GameObject& owner )

@@ -879,7 +879,7 @@ SW_TEST_CASE( SceneAssemblyTest, CapturedStateReferencesFollowRebuiltObjects )
     SW_REQUIRE_NOT_NULL( pHolder->addComponent<StateHashTestComponent>() );
     objects.mergePendingAdds();
     const ComponentStateCodec codec{ "StateHashTestComponent", &StateHashTestComponent::StaticType, &Util::writeReferences, &Util::restoreReferences };
-    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     const uint64 oldTargetID = pTarget->getObjectID();
@@ -948,7 +948,7 @@ SW_TEST_CASE( SceneAssemblyTest, UnwritableComponentStateMarksTheCapturedNodeLos
     SW_REQUIRE_NOT_NULL( pCrate );
     SW_REQUIRE_NOT_NULL( pCrate->addComponent<StateHashTestComponent>() );
     const ComponentStateCodec codec{ "StateHashTestComponent", &StateHashTestComponent::StaticType, &Util::writeFailing, &Util::restoreNothing };
-    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     vector<SceneDocument::GameObjectNode> listNode;
@@ -983,7 +983,7 @@ SW_TEST_CASE( SceneAssemblyTest, StateLostWhileUnloadingIsRefusedAtSave )
     SW_REQUIRE_NOT_NULL( pSnow );
     SW_REQUIRE_NOT_NULL( pSnow->addComponent<StateHashTestComponent>() );
     const ComponentStateCodec codec{ "StateHashTestComponent", &StateHashTestComponent::StaticType, &Util::writeFailing, &Util::restoreNothing };
-    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
