@@ -25,11 +25,9 @@
 namespace sw
 {
     RHISubsystem::RHISubsystem()
-        : _rhi{ nullptr }
-        , _initResult{ RHIInitResult::NotStarted }
+        : _rhi{ make_unique<RHI>() }
         , _bReady{ SW_FALSE }
     {
-        _rhi = make_unique<RHI>();
     }
 
     RHISubsystem::~RHISubsystem() = default;
@@ -74,9 +72,7 @@ namespace sw
 
         _rhi->setVSync( display._bHasVSync ? display._bVSync : engineConfig._window._bVSync );
         // RHI 는 창 시스템을 모른다. 표면(IRenderSurface)만 넘긴다. 창은 위에서 만들었거나 호스트가 가지고 있다.
-        const bool bReady = _rhi->initialize( pWindowHost->findWindow() );
-        _initResult       = _rhi->getInitResult();
-        if ( bReady == false )
+        if ( _rhi->initialize( pWindowHost->findWindow() ) == false )
             return SubsystemInitResult::Failed;
         _bReady = SW_TRUE;
         // 백엔드가 정해졌으니 크래시 리포트에 남긴다. "어느 백엔드에서 났는가"가 범위를 좁히는 첫 질문이다.
@@ -98,6 +94,11 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName,
                                                           MainWindowSubsystem::kSubsystemName };
         return kArrDependency;
+    }
+
+    RHIInitResult RHISubsystem::getInitResult() const
+    {
+        return _rhi->getInitResult();
     }
 
     // 창 · 디바이스 · 렌더러 · 렌더 스레드 · 씬의 디바이스는 클라이언트 호스트의 것이다(`kSubsystemHost` — 전용 서버는 공장을 부르지 않고, Server 타깃은 렌더러 폴더를 짓지 않는다).

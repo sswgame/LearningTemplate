@@ -436,6 +436,7 @@ namespace sw
         }
 
         const RHIBackend previousBackend = _committedRHIBackend;
+        gv_rhiBackend                    = backend; // 만들다 실패해도 앞 백엔드로 다시 부르면 변수도 함께 되돌아간다
 
         if ( _device )
         {
@@ -452,7 +453,6 @@ namespace sw
             return false;
         }
 
-        gv_rhiBackend = backend;
         if ( initializeDevice( backend ) != RHIInitResult::Succeeded )
             return false;
 

@@ -46,11 +46,10 @@ namespace sw
         /** @brief 이 서브시스템이 시작된 뒤의 RHI 입니다(디바이스가 있습니다). 시작하지 않았으면(전용 서버, 헤드리스, 실패) nullptr 입니다. */
         RHI* findRHI() const { return _bReady ? _rhi.get() : nullptr; }
         /** @brief 마지막 초기화의 결과입니다. 돌지 않았으면 `NotStarted` 입니다. */
-        RHIInitResult getInitResult() const { return _initResult; }
+        RHIInitResult getInitResult() const;
 
     private:
         unique_ptr<RHI> _rhi;
-        RHIInitResult   _initResult;
         uint8           _bReady : 1;
     };
 } // namespace sw

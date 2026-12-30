@@ -44,6 +44,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/IHostModule.h"
@@ -246,16 +247,17 @@ namespace sw
 
     void AutomationSessionSubsystem::applyPresentPolicy()
     {
-        if ( _pEngineRenderer == nullptr || _pRunner == nullptr )
+        RenderThread* const pRenderThread = _pEngineRenderer != nullptr ? _pEngineRenderer->findRenderThread() : nullptr;
+        if ( pRenderThread == nullptr || _pRunner == nullptr )
             return;
         // 보는 사람이 없으면 내보내지 않는다(그림 · 사진은 같다 — `isPresentSkippable`). 표시 경로를 보는 시나리오는 매 프레임 내보낸다. 지켜보는 실행
         // (-unattended 없음)은 늘 보이고 `gv_scenarioPresentInterval` 프레임마다 내보낸다(배속 — `begin` 이 1 이상인지 확인했다).
         const bool   bPresents       = _pRunner->getScenario().getTestParams()._bPresents;
         const bool   bPresentSkipped = isPresentSkippable( _bUnattended, bPresents, RenderDocCapture::isAvailable() );
         const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents || _bUnattended ? 1u : static_cast<uint32>( gv_scenarioPresentInterval ) );
-        _pEngineRenderer->setPresentInterval( presentInterval );
+        pRenderThread->setPresentInterval( presentInterval );
         // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
-        _pEngineRenderer->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
+        pRenderThread->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
         // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 표시 경로를 보는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _bUnattended && pWindow != nullptr )

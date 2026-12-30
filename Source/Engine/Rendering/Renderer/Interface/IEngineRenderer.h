@@ -55,7 +55,7 @@ namespace sw
     public:
         virtual ~IEngineRenderer() = default;
 
-        /** @brief 기동 단계가 끝났습니다(실패했어도 부른다) — 선 RHI · 렌더러를 잡고 주 창 크기를 따라가기 시작합니다. */
+        /** @brief 기동 단계가 끝났습니다(실패했어도 부른다) — 장치 분실 정책을 받고 주 창 크기를 따라가기 시작합니다. */
         virtual void onStartupFinished() = 0;
         /** @brief 종료를 시작합니다 — 창과 RHI 가 내려가기 전에 창에 건 콜백을 뗍니다. */
         virtual void onShutdownBegin() = 0;
@@ -91,10 +91,6 @@ namespace sw
          *          앞 단계 · 로딩 프레임이 그린 기록이 사진을 그 프레임 수에 따라 바꾸지 않게 한다. 이미 낸 패킷을 끝낸 뒤 렌더 스레드가 다음 프레임 앞에서 버린다.
          */
         virtual void resetViewTargets() = 0;
-        /** @brief 시나리오 실행의 사진 준비를 켭니다(`RenderThread::setScenarioCaptureEnabled`). */
-        virtual void setScenarioCaptureEnabled( bool bEnabled ) = 0;
-        /** @brief 그린 프레임 @p interval 개마다 하나만 내보냅니다(0 = 내보내지 않음 — 무인 실행, `RenderThread::setPresentInterval`). */
-        virtual void setPresentInterval( uint32 interval ) = 0;
         /** @brief 씬 @p pManager 의 주 화면 캡처까지 남은 일 수입니다(`CaptureReadiness::countPendingJobs`). */
         [[nodiscard]] virtual uint32 countPendingCaptureJobs( const GameObjectManager* pManager ) const = 0;
         /**
