@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Math/PackedValues.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
@@ -21,9 +22,13 @@ namespace sw
      */
     struct SW_API RenderTargetImageFile
     {
+        /** @brief 텍셀 하나(그 포맷의 바이트, 정렬 무관)를 float4 로 푸는 함수입니다. 없는 채널은 0, 없는 알파는 1 입니다. */
+        using TexelDecoder = float4 ( * )( const uint8* pTexel );
+        /** @brief @p format 의 텍셀 풀기 함수입니다. 풀 수 없는 포맷(D24 · 블록 압축 · Unknown)이면 nullptr 입니다. 픽셀 루프 밖에서 한 번 고릅니다. */
+        [[nodiscard]] static TexelDecoder findTexelDecoder( RHIFormat format );
         /**
          * @brief 읽어 온 픽셀을 빈틈없는 RGBA8(위 행부터, 알파 255)로 풉니다. PPM 과 PNG 가 같이 씁니다.
-         *        텍셀 풀기는 `RenderTargetReadback::findTexelDecoder` 이고, 풀 수 없는 포맷(D24 · 블록 압축 · Unknown)이면 false 입니다.
+         *        텍셀 풀기는 `findTexelDecoder` 이고, 풀 수 없는 포맷(D24 · 블록 압축 · Unknown)이면 false 입니다.
          *        단일 채널(깊이 읽기 레이아웃 `kRHIDepthReadbackFormat` = R32_FLOAT, R8)은 회색, 없는 채널은 0 입니다.
          *        @p bytes 가 @p layout 의 행 간격 · 크기보다 짧아도 false 입니다(아무것도 쓰지 않는다).
          * @details half 첨부를 바이트로 읽으면 안 됩니다. HDR 첨부(R16G16B16A16_FLOAT)를 8비트로 가정하고 앞 세 바이트를 집으면

@@ -45,7 +45,6 @@ namespace sw
     class InputMap;
     class IRHIDevice;
     class MemoryBudgetSubsystem;
-    class RenderTargetRegistrySubsystem;
     class RenderThread;
     class RHI;
     class RHIBackendRegistrySubsystem;
