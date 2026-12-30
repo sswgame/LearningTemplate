@@ -902,7 +902,7 @@ namespace sw
         {
             for ( int32 count = 0; count < stack._count; ++count )
             {
-                _listHaul.push_back( stack._itemID );
+                _listHaul.push_back( stack._item.key() );
             }
         }
     }

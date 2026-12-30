@@ -64,7 +64,7 @@ namespace sw
                     int32 left = material._count;
                     for ( int32 slot = bag.getSlotCount() - 1; slot >= 0 && left > 0; --slot )
                     {
-                        if ( findMaterialSlot( bag, slot, material._itemID, targetBagSlot ) != nullptr )
+                        if ( findMaterialSlot( bag, slot, material._item.key(), targetBagSlot ) != nullptr )
                             left -= bag.takeFromSlot( slot, left )._count;
                     }
                 }
@@ -82,7 +82,7 @@ namespace sw
             {
                 for ( const ItemStack& item : items.getItems() )
                 {
-                    outListPiece.push_back( makePiece( item._itemID, item._count ) );
+                    outListPiece.push_back( makePiece( item._item.key(), item._count ) );
                 }
             }
 
@@ -274,7 +274,7 @@ namespace sw
         const int32 targetBagSlot = equipSlot.empty() ? bagSlot : InventoryCommand::kNoSlot;
         for ( const ItemStack& material : pLevel->_materials.getItems() )
         {
-            if ( ItemWorkshopInternal::countMaterial( bag, material._itemID, targetBagSlot ) < material._count )
+            if ( ItemWorkshopInternal::countMaterial( bag, material._item.key(), targetBagSlot ) < material._count )
                 return InventoryCommandResult::InvalidCount;
         }
         return InventoryCommandResult::Ok;

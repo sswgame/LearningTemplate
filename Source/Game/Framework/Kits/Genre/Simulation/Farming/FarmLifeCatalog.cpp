@@ -19,7 +19,6 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&FarmLifeCatalog::loadMine>( "Mine" ),
             Element::of<&FarmLifeCatalog::loadFamily>( "Family" ),
-            Element::of<&FarmLifeCatalog::loadProject>( "Project" ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
@@ -34,13 +33,6 @@ namespace sw
         auto [family, bValid] = XMLFields::readProperties<FarmFamilyDef>( node, context );
         _family               = family;
         return bValid;
-    }
-
-    bool FarmLifeCatalog::loadProject( const XMLNode& node, ValidationContext& context )
-    {
-        auto [project, bValid] = XMLFields::readProperties<FarmProjectDef>( node, context );
-        const bool bNeeds      = project._needs.readLines( node, "Need", context );
-        return bValid && bNeeds && GameDataXML::addUnique( project, context, _projectCatalog );
     }
 
     /** @brief `FarmLifeCatalog` 의 데이터 파일 종류입니다. */

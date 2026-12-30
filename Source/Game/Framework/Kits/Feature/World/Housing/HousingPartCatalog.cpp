@@ -121,8 +121,6 @@ namespace sw
     bool HousingPartCatalog::loadPart( const XMLNode& node, ValidationContext& context )
     {
         auto [part, bValid] = XMLFields::readProperties<HousingPartDef>( node, context );
-        bValid              = GameDataXML::readChildrenInto( node, "Socket", context, part._listSocket ) && bValid;
-        bValid              = part._materials.readLines( node, "Material", context ) && bValid;
         return bValid && addPart( part );
     }
 

@@ -317,7 +317,7 @@ namespace sw
 
     EstateResult EstateState::runJob( const EstateCatalog& catalog, const hashed_string& job, Inventory& bag, LifeSkillComponent& lifeSkill )
     {
-        const EstateCatalog::JobDef* const pJob = catalog.findJob( job );
+        const EstateJobParams* const pJob = catalog.findJob( job );
         if ( pJob == nullptr )
             return EstateResult::Unknown;
         if ( bag.hasItems( pJob->_inputs ) == false )
@@ -325,23 +325,23 @@ namespace sw
         ScopedRollback<Inventory> rollback{ bag }; // 산출이 둘이면 앞 것이 뒤 것의 칸을 쓴다 - 모두 담을 때만 받아들인다
         for ( const ItemStack& input : pJob->_inputs.getItems() )
         {
-            (void)bag.consumeItem( input._itemID, input._count ); // 위에서 hasItems 를 봤다
+            (void)bag.consumeItem( input._item.key(), input._count ); // 위에서 hasItems 를 봤다
         }
-        const int32           bonus = lifeSkill.getYieldBonus( pJob->_params._skill );
+        const int32           bonus = lifeSkill.getYieldBonus( pJob->_skill );
         vector<InventorySlot> listOutput;
         for ( const ItemStack& output : pJob->_outputs.getItems() )
         {
             InventorySlot stack;
-            stack._itemID = output._itemID;
+            stack._itemID = output._item.key();
             stack._count  = output._count + bonus;
             listOutput.push_back( stack );
         }
         if ( bag.addStacks( listOutput, rollback ) == false )
             return EstateResult::NoRoom;
-        if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
+        if ( lifeSkill.trySpendEnergy( pJob->_energy ) == false )
             return EstateResult::NoEnergy;
         rollback.commit();
-        (void)lifeSkill.gain( pJob->_params._skill, pJob->_params._xp );
+        (void)lifeSkill.gain( pJob->_skill, pJob->_xp );
         return EstateResult::Ok;
     }
 

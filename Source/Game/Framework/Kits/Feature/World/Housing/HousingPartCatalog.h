@@ -117,9 +117,11 @@ namespace sw
         PROPERTY()
         HousingFurnitureFunction _function{ HousingFurnitureFunction::None };
         PROPERTY()
-        HousingPartLayer         _layer{ HousingPartLayer::Furniture };
-        vector<HousingSocketDef> _listSocket{}; ///< `<Socket>` 자식(손으로 읽는다)
-        ItemStackList            _materials{};  ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
+        HousingPartLayer _layer{ HousingPartLayer::Furniture };
+        PROPERTY( XMLForm = Repeated, Name = "Socket" )
+        vector<HousingSocketDef> _listSocket{};
+        PROPERTY( Name = "Material" )
+        ItemStackList _materials{}; ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
     };
 
     /** @brief 입주 NPC 한 명입니다(`<Resident>`). 조건에 맞는 침실이 있으면 들어와 살고, id 가 평판 세력 · 파티 일원 id 를 겸합니다. */
@@ -206,7 +208,7 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "HousingPartCatalog"; ///< 루트 요소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        /** @brief `<Part>` 하나와 `<Socket>` 자식을 읽습니다. 오류면 넣지 않고 false 입니다. */
+        /** @brief `<Part>` 하나를 읽습니다. 오류면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadPart( const XMLNode& node, ValidationContext& context );
         /** @brief `<Resident>` 하나를 읽습니다. 오류나 겹친 id 면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadResident( const XMLNode& node, ValidationContext& context );

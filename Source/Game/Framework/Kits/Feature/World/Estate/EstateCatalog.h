@@ -102,7 +102,7 @@ namespace sw
         float32 _recovery{ 0.0f }; ///< 게임 시간마다 돌아오는 비율
     };
 
-    /** @brief `<Job>` 의 속성입니다(재료 · 결과는 자식 `<In>` · `<Out>`). */
+    /** @brief 플레이어가 직접 하는 작업 하나(연금 · 사냥 · 가공, `<Job>`)입니다. 생산 기운을 쓰고 생활 경험치를 얻습니다. */
     REFLECT()
     struct EstateJobParams
     {
@@ -116,6 +116,10 @@ namespace sw
         int32 _energy{ 0 };
         PROPERTY( Min = 0 )
         int32 _xp{ 0 };
+        PROPERTY( Name = "In" )
+        ItemStackList _inputs{};
+        PROPERTY( Name = "Out" )
+        ItemStackList _outputs{};
     };
 
     /** @brief 대화에 꺼내는 화제(지식)입니다. */
@@ -182,14 +186,6 @@ namespace sw
         friend class XMLCatalog<EstateCatalog>;
 
     public:
-        /** @brief 플레이어가 직접 하는 작업 하나(연금 · 사냥 · 가공)입니다. 생산 기운을 쓰고 생활 경험치를 얻습니다. */
-        struct JobDef
-        {
-            EstateJobParams _params{};
-            ItemStackList   _inputs{};
-            ItemStackList   _outputs{};
-        };
-
         EstateCatalog();
 
         static constexpr const utf8*   kDataType  = "estate";
@@ -204,8 +200,8 @@ namespace sw
         const vector<ItemStaminaDef>&  getFoods() const { return _listFood; }
         const vector<EstateGoodDef>&   getGoods() const { return _listGood; }
         const EstateGoodDef*           findGood( const hashed_string& itemID ) const;
-        const JobDef*                  findJob( const hashed_string& id ) const;
-        const vector<JobDef>&          getJobs() const { return _listJob; }
+        const EstateJobParams*         findJob( const hashed_string& id ) const { return _jobCatalog.find( id ); }
+        const vector<EstateJobParams>& getJobs() const { return _jobCatalog.getAll(); }
         const EstateTopicDef*          findTopic( const hashed_string& id ) const { return _topicCatalog.find( id ); }
         const EstatePersonDef*         findPerson( const hashed_string& id ) const { return _personCatalog.find( id ); }
         const vector<EstatePersonDef>& getPeople() const { return _personCatalog.getAll(); }
@@ -215,7 +211,6 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "EstateCatalog";
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadJob( const XMLNode& node, ValidationContext& context );
 
     private:
         XMLCatalogFieldList<EstateCatalog> _elementRows{};
@@ -226,7 +221,7 @@ namespace sw
         vector<EstateLinkDef>              _listLink{ _elementRows.add<&EstateCatalog::_listLink>( "Link" ) };
         vector<ItemStaminaDef>             _listFood{ _elementRows.add<&EstateCatalog::_listFood>( "Food" ) };
         vector<EstateGoodDef>              _listGood{ _elementRows.add<&EstateCatalog::_listGood>( "Good" ) };
-        vector<JobDef>                     _listJob;
+        GameCatalog<EstateJobParams>       _jobCatalog{ _elementRows.add<&EstateCatalog::_jobCatalog>( "Job" ) };
         EstateRootDef                      _rootDef;
     };
 

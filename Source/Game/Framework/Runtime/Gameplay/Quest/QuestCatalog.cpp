@@ -31,7 +31,7 @@ namespace sw
     {
         /**
          * @brief 원소 @p node 의 자식 @p pElement(`<Reward>` · `<Failure>`)를 @p outReward 에 읽습니다. 없으면 아무것도 하지 않습니다.
-         * @return `<Item>` 에 스키마(`ItemStackParams`) 오류가 있으면 false 입니다(오류는 readProperties 가 남긴다).
+         * @return `<Item>` 에 스키마(`ItemStack`) 오류가 있으면 false 입니다(오류는 readProperties 가 남긴다).
          */
         [[nodiscard]] bool readQuestReward( const XMLNode& node, const utf8* pElement, ValidationContext& context, QuestReward& outReward )
         {
@@ -41,7 +41,7 @@ namespace sw
             bool bValid = outReward._values.readAttributes( rewardNode, context ); // 속성이 없으면 값 보상이 없다
             for ( const XMLNode item : rewardNode.children( "Item" ) )
             {
-                auto [row, bRowRead] = XMLFields::readProperties<ItemStackParams>( item, context );
+                auto [row, bRowRead] = XMLFields::readProperties<ItemStack>( item, context );
                 if ( bRowRead == false )
                 {
                     bValid = false;

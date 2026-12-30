@@ -1247,7 +1247,7 @@ SW_TEST_CASE( ItemCatalogTest, KeepsFragmentOfUnloadedKitAsOpaque )
 /** @brief [ItemCatalogTest] 어느 키트도 선언하지 않은 조각 이름(오타)은 오류이고 카탈로그를 파일째 거절한다. 맡은 조각이 둘이어도 오류다 */
 SW_TEST_CASE( ItemCatalogTest, RefusesUndeclaredAndDuplicateOpaqueFragment )
 {
-    SW_EXPECT_LOG( "ItemCatalog.UnknownFragment" );
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "ItemCatalog.DuplicateFragment" );
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     sw::ItemCatalog catalog;

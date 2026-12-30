@@ -635,7 +635,7 @@ namespace sw
         { return hashed_string::matchesWrittenName( name, getAttributeName( prop ) ); } );
     }
 
-    bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context )
+    bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherChild )
     {
         const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
         const auto              isChildField     = [&typeInfo, &serializeContext]( const utf8* pName )
@@ -645,7 +645,8 @@ namespace sw
         for ( const XMLNode child : node.children() )
         {
             // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
-            if ( child.isElement() == false || isChildField( child.getName() ) )
+            const bool bOtherReader = child.isElement() == false || ( pfnOtherChild != nullptr && pfnOtherChild( child.getName() ) );
+            if ( bOtherReader || isChildField( child.getName() ) )
                 continue;
             context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
             bKnown = false;
@@ -697,7 +698,7 @@ namespace sw
     }
 
     bool XMLFields::readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                    AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten )
+                                    AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten, AcceptAttributeFunction pfnOtherChild )
     {
         using Internal = XMLFieldsInternal;
         // 오류 줄에 원소 이름과 id 를 함께 적는다(같은 원소가 여럿이면 어느 것인지 알아야 고친다). id 가 없는 줄(`<item name="…">`)은 이름을 적는다.
@@ -793,7 +794,7 @@ namespace sw
         // 1-1) 자식 원소 칸을 읽는다. 자식 원소 칸이 없는 형식은 자식을 보지 않는다 — 그 원소의 자식은 원소 표(`XMLElementRow`)가 나눈다.
         if ( VectorUtil::contains( listElementField, uint8{ 1 } ) )
         {
-            bOk = hasOnlyFieldChildren( node, typeInfo, context ) && bOk;
+            bOk = hasOnlyFieldChildren( node, typeInfo, context, pfnOtherChild ) && bOk;
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
                 if ( listElementField[propIndex] == 0 )

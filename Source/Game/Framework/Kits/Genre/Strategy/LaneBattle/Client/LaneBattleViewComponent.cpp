@@ -310,7 +310,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> items;
             for ( const ItemStack& item : champion._items.getItems() )
             {
-                items.appendFormat( " %#", item._itemID.c_str() );
+                items.appendFormat( " %#", item._item.c_str() );
             }
             status = SW_LOCALIZED_MESSAGE( "LaneBattle", "Status" )
                          .addInteger( "level", champion._progress.getLevel() )

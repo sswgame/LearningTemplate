@@ -88,8 +88,9 @@ namespace sw
          * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(칸이 둘 이상인 구조체 · 그 목록, `PROPERTY( ChildElement )` · `PROPERTY( XMLForm = Repeated )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
          * @details 자식 원소 칸이 있는 형식은 칸 읽기가 이것을 부른다. 없는 형식의 원소가 자식을 받지 않는다고 볼 때만 따로 부른다.
          *          함께 읽는 다른 스키마(`AcceptAttributeFunction`)는 속성 이름만 답하므로 받지 않는다 — 속성 칸을 자식 원소로 적은 오타(`<stiffness>`)가 통과한다.
+         *          등록부가 이름을 정하는 자식(아이템 조각)은 @p pfnOtherChild 가 답한다.
          */
-        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context );
+        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherChild = nullptr );
         /** @brief `hasOnlyFieldChildren` 의 타입 지정 버전입니다. */
         template <typename TDef>
         [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, ValidationContext& context )
@@ -183,12 +184,13 @@ namespace sw
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`auto [def, bValid] = XMLFields::readProperties<TDef>( node, context )`).
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다. 새 인스턴스라 적지 않은 칸은 이미 기본값이어서 되돌리기를 건너뛴다.
+         *          @p pfnOtherChild 는 부르는 쪽이 이어 읽는 자식 원소 이름을 답한다(`hasOnlyFieldChildren`).
          */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr, AcceptAttributeFunction pfnOtherChild = nullptr )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema, nullptr );
+            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema, nullptr, pfnOtherChild );
             return result;
         }
         /** @brief `readProperties<TDef>` 와 같되 파일에 적힌 칸을 @p outWritten 에 적습니다(`PropertyWrittenSet`). 적었는지가 뜻인 판정이 원소를 다시 보지 않는다. */
@@ -292,7 +294,7 @@ namespace sw
          * @param pOutWritten 있으면 적힌 칸을 적는다(`PropertyWrittenSet`).
          */
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                                  AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten );
+                                                  AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten, AcceptAttributeFunction pfnOtherChild = nullptr );
         /** @brief `readNamedValues` 의 몸통입니다 — 이름 · 글 쌍을 원소 하나의 속성으로 읽는다. */
         [[nodiscard]] static bool readNamedTexts( string_view elementName, const vector<NamedText>& listText, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context );
         /** @brief `writeProperties` · `writeEveryAttribute` 의 몸통입니다. @p bElements 가 false 면 자식 원소 칸을 건너뛴다. */

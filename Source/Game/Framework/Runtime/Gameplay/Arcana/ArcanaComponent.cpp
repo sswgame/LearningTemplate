@@ -134,7 +134,7 @@ namespace sw
         if ( _bSuppliesTaken == SW_TRUE || _listSupply.empty() )
             return false;
         ScopedRollback<Inventory> rollback{ bag };
-        for ( const ItemStackParams& supply : _listSupply )
+        for ( const ItemStack& supply : _listSupply )
         {
             if ( bag.addItem( supply._item.key(), supply._count ) != supply._count )
                 return false;

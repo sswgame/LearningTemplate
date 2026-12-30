@@ -209,7 +209,7 @@ namespace sw
         float32             attack   = champion._pDef->_attack + champion._pDef->_growthAttack * static_cast<float32>( champion._progress.getLevel() - 1 );
         for ( const ItemStack& item : champion._items.getItems() )
         {
-            const LaneItemDef* pItem = _pCatalog->getItems().find( item._itemID );
+            const LaneItemDef* pItem = _pCatalog->getItems().find( item._item.key() );
             if ( pItem != nullptr )
                 attack += pItem->_attack * static_cast<float32>( item._count );
         }
@@ -221,7 +221,7 @@ namespace sw
         float32 health = champion._pDef->_health + champion._pDef->_growthHealth * static_cast<float32>( champion._progress.getLevel() - 1 );
         for ( const ItemStack& item : champion._items.getItems() )
         {
-            const LaneItemDef* pItem = _pCatalog->getItems().find( item._itemID );
+            const LaneItemDef* pItem = _pCatalog->getItems().find( item._item.key() );
             if ( pItem != nullptr )
                 health += pItem->_health * static_cast<float32>( item._count );
         }

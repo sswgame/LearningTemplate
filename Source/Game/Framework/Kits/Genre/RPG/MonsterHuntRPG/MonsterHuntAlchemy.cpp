@@ -34,7 +34,7 @@ namespace sw
             return result;
         for ( const ItemStack& output : pRecipe->_outputs.getItems() )
         {
-            refill( output._itemID ); // 갓 만든 것은 가득 채운다(연금술 조각이 없는 결과는 `refill` 이 건너뛴다)
+            refill( output._item.key() ); // 갓 만든 것은 가득 채운다(연금술 조각이 없는 결과는 `refill` 이 건너뛴다)
         }
         return result;
     }

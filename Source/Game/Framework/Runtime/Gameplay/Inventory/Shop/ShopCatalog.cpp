@@ -95,27 +95,14 @@ namespace sw
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
-        bValid                = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
+        for ( ShopStockDef& stock : def._listStock )
         {
-            PropertyReadResult<ShopStockDef> read  = XMLFields::readProperties<ShopStockDef>( stockNode, context );
-            ShopStockDef&                    stock = read._value;
-            if ( read._bValid == false || stock._itemID.empty() )
-            {
-                context.addError( "Shop.ShopStockInvalid", "shop '%#' has a <Stock> without an item or with invalid fields", pID );
-                read._bValid = false;
-                return read;
-            }
-            read._bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition, GameFlags::makeNameResolver() );
-            read._bValid = stock._cost.readLines( stockNode, "Cost", context ) && read._bValid;
-            return read;
-        } ) && bValid;
-        bValid                = GameDataXML::readChildrenInto( node, "Discount", def._listDiscount, [&]( const XMLNode& discountNode )
+            bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition, GameFlags::makeNameResolver() ) && bValid;
+        }
+        for ( ShopDiscountDef& discount : def._listDiscount )
         {
-            PropertyReadResult<ShopDiscountDef> read     = XMLFields::readProperties<ShopDiscountDef>( discountNode, context );
-            ShopDiscountDef&                    discount = read._value;
-            read._bValid                                 = read._bValid && ConditionExpr::compile( discount._requirement, context.getSourceLabel(), discount._condition, GameFlags::makeNameResolver() );
-            return read;
-        } ) && bValid;
+            bValid = ConditionExpr::compile( discount._requirement, context.getSourceLabel(), discount._condition, GameFlags::makeNameResolver() ) && bValid;
+        }
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.
         if ( def._sellMultiplier > def._buyMultiplier )
         {
@@ -188,7 +175,7 @@ namespace sw
                                          const Inventory& inventory ) const
     {
         return evaluateCart( shopID, vector<ItemStack>{
-                                         ItemStack{ itemID, count }
+                                         ItemStack{ CatalogKey<ItemDef>{ itemID }, count }
         },
                              wallet, inventory );
     }
@@ -196,7 +183,7 @@ namespace sw
     ShopResult ShopManager::buy( const hashed_string& shopID, const hashed_string& itemID, int32 count, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
     {
         return buyCart( shopID, vector<ItemStack>{
-                                    ItemStack{ itemID, count }
+                                    ItemStack{ CatalogKey<ItemDef>{ itemID }, count }
         },
                         wallet, inventory, pOutPaid );
     }
@@ -219,17 +206,17 @@ namespace sw
         ItemStackList order; // 같은 아이템의 줄을 합친다
         for ( const ItemStack& line : listLine )
         {
-            const bool bUnknownShopItem = findStockIndex( *pShop, line._itemID ).has_value() == false || _pItemCatalog->find( line._itemID ) == nullptr;
+            const bool bUnknownShopItem = findStockIndex( *pShop, line._item.key() ).has_value() == false || _pItemCatalog->find( line._item.key() ) == nullptr;
             if ( bUnknownShopItem )
                 return ShopResult::UnknownItem;
-            if ( order.addItem( line._itemID, line._count ) == false )
+            if ( order.addItem( line._item.key(), line._count ) == false )
                 return ShopResult::InvalidCount;
         }
         outTotal = 0;
         ItemStackList materials;
         for ( const ItemStack& stack : order.getItems() )
         {
-            const int32         stockIndex = findStockIndex( *pShop, stack._itemID ).value(); // 위에서 확인했다
+            const int32         stockIndex = findStockIndex( *pShop, stack._item.key() ).value(); // 위에서 확인했다
             const ShopStockDef& stock      = pShop->_listStock[static_cast<size_t>( stockIndex )];
             if ( isUnlocked( stock ) == false )
                 return ShopResult::Locked;
@@ -238,14 +225,14 @@ namespace sw
             const int32 stockCount = pRuntime->_listStockCount[static_cast<size_t>( stockIndex )];
             if ( ShopStockDef::isFiniteStock( stockCount ) && stockCount < stack._count )
                 return ShopResult::OutOfStock;
-            const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, stack._itemID ).value() ) * stack._count;
+            const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, stack._item.key() ).value() ) * stack._count;
             if ( outTotal > MathUtil::kMaxInt64 - lineTotal )
                 return ShopResult::NotEnoughMoney;
             outTotal += lineTotal;
             for ( const ItemStack& cost : stock._cost.getItems() )
             {
                 const int64 needed = static_cast<int64>( cost._count ) * stack._count;
-                if ( needed > inoutBag.getItemCount( cost._itemID ) || materials.addItem( cost._itemID, static_cast<int32>( needed ) ) == false )
+                if ( needed > inoutBag.getItemCount( cost._item.key() ) || materials.addItem( cost._item.key(), static_cast<int32>( needed ) ) == false )
                     return ShopResult::MissingMaterial;
             }
         }
@@ -254,13 +241,13 @@ namespace sw
         // shortcut: 재료는 id 로 빼므로 같은 id 의 꾸민 · 강화한 것도 재료가 된다. 재료에 개체 상태가 있는 게임이 생기면 칸을 고르게 한다
         for ( const ItemStack& material : materials.getItems() )
         {
-            if ( inoutBag.consumeItem( material._itemID, material._count ) == false )
+            if ( inoutBag.consumeItem( material._item.key(), material._count ) == false )
                 return ShopResult::MissingMaterial;
         }
         for ( const ItemStack& stack : order.getItems() )
         {
             InventorySlot bought;
-            bought._itemID = stack._itemID;
+            bought._itemID = stack._item.key();
             bought._count  = stack._count;
             if ( inoutBag.addStack( bought ) == false )
                 return ShopResult::NoRoom;
@@ -283,11 +270,11 @@ namespace sw
         State* pRuntime = findRuntimeMutable( shopID );
         for ( const ItemStack& line : listLine )
         {
-            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, line._itemID ).value() )];
+            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, line._item.key() ).value() )];
             if ( ShopStockDef::isFiniteStock( stockCount ) )
                 stockCount -= line._count;
-            const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, line._itemID ).value() ) * line._count;
-            _eventBuffer.push( Event{ shopID, line._itemID, lineTotal, line._count, Event::Type::Bought } );
+            const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, line._item.key() ).value() ) * line._count;
+            _eventBuffer.push( Event{ shopID, line._item.key(), lineTotal, line._count, Event::Type::Bought } );
         }
         if ( pOutPaid != nullptr )
             *pOutPaid = total;
@@ -302,13 +289,13 @@ namespace sw
             return false;
         for ( const ItemStack& stack : items.getItems() )
         {
-            const int32 stockCount = getStockCount( shopID, stack._itemID );
+            const int32 stockCount = getStockCount( shopID, stack._item.key() );
             if ( ShopStockDef::isFiniteStock( stockCount ) && stockCount < stack._count )
                 return false;
         }
         for ( const ItemStack& stack : items.getItems() )
         {
-            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, stack._itemID ).value() )];
+            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, stack._item.key() ).value() )];
             if ( ShopStockDef::isFiniteStock( stockCount ) )
                 stockCount -= stack._count;
         }
@@ -616,7 +603,7 @@ namespace sw
             // 재료로 치르는 몫은 그 재료를 이 가게에 팔았을 때 받는 돈이다(되사지 않는 분류는 0)
             for ( const ItemStack& cost : stock._cost.getItems() )
             {
-                const ItemDef* pMaterial = _pItemCatalog->find( cost._itemID );
+                const ItemDef* pMaterial = _pItemCatalog->find( cost._item.key() );
                 if ( pMaterial != nullptr && shop.isRefusedCategory( pMaterial->_category ) == false )
                     buyPrice += static_cast<int64>( ShopCatalogInternal::roundPrice( ShopCatalogInternal::computeSellUnitValue( *pMaterial, shop, sellModifier ) ) ) * cost._count;
             }

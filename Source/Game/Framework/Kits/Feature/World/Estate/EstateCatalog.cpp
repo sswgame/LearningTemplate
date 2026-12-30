@@ -19,12 +19,8 @@ namespace sw
         auto [rootDef, bRootRead] = root.readProperties<EstateRootDef>( context );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
-        _rootDef                               = rootDef;
-        using Element                          = XMLCatalogElement<EstateCatalog>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&EstateCatalog::loadJob>( "Job" ),
-        };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
+        _rootDef                          = rootDef;
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
         bool                       bValid = true;
         for ( const EstateLinkDef& link : _listLink )
         {
@@ -46,41 +42,12 @@ namespace sw
         return bValid ? result : XMLElementReadResult::makeFailed();
     }
 
-    bool EstateCatalog::loadJob( const XMLNode& node, ValidationContext& context )
-    {
-        auto [params, bParams] = XMLFields::readProperties<EstateJobParams>( node, context );
-        JobDef job;
-        job._params         = params;
-        const bool bInputs  = job._inputs.readLines( node, "In", context );
-        const bool bOutputs = job._outputs.readLines( node, "Out", context );
-        const bool bLines   = bInputs && bOutputs;
-        if ( bParams == false || bLines == false )
-            return false;
-        if ( findJob( params._id ) != nullptr )
-        {
-            context.addError( "EstateCatalog.DuplicateJob", "작업 '%#' 이 두 번 적혔다", params._id.c_str() );
-            return false;
-        }
-        _listJob.push_back( job );
-        return true;
-    }
-
     const EstateGoodDef* EstateCatalog::findGood( const hashed_string& itemID ) const
     {
         for ( const EstateGoodDef& good : _listGood )
         {
             if ( good._item.key() == itemID )
                 return &good;
-        }
-        return nullptr;
-    }
-
-    const EstateCatalog::JobDef* EstateCatalog::findJob( const hashed_string& id ) const
-    {
-        for ( const JobDef& job : _listJob )
-        {
-            if ( job._params._id == id )
-                return &job;
         }
         return nullptr;
     }

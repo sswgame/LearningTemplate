@@ -227,7 +227,7 @@ namespace sw
                 getSoundQueue().queueEvent( _coinsSound );
             for ( const ItemStack& stack : loot.getItems() )
             {
-                (void)_bag->addItem( stack._itemID, stack._count ); // 가방이 차면 남은 것은 잃는다(전리품은 열쇠가 아니다)
+                (void)_bag->addItem( stack._item.key(), stack._count ); // 가방이 차면 남은 것은 잃는다(전리품은 열쇠가 아니다)
             }
             if ( result == GhostSearchResult::Found || result == GhostSearchResult::BooFound )
                 SW_LOG_INFO_ID( "GhostHunt.Searched", "[GhostHunt] searched '%#' - %#", furniture._id.c_str(), result == GhostSearchResult::BooFound ? "a boo jumps out" : "done" );

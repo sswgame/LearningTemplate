@@ -141,7 +141,7 @@ namespace sw
         PROPERTY( Category = "Enchanting", DisplayName = "Soul Gems", Tooltip = "Gems that power an enchantment" )
         vector<ArcanaSoulGem> _listSoulGem{};
         PROPERTY( Category = "Supplies", DisplayName = "Supplies", Tooltip = "Items given once by arcana.takeSupplies" )
-        vector<ItemStackParams> _listSupply{};
+        vector<ItemStack> _listSupply{};
 
         PROPERTY( RuntimeState )
         vector<hashed_string> _listKnownEnchantment{};
