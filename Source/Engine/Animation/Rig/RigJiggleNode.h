@@ -22,7 +22,6 @@ namespace sw
 {
     class RigInstance;
     struct RigJiggleGroupParams;
-    class RigNodeRegistrySubsystem;
 
     /** @class RigJiggleNode @brief 파일 머리말 참고. */
     REFLECT( DevReflect )
@@ -46,8 +45,6 @@ namespace sw
 
         /** @brief @p instance 의 모든 `Jiggle` 노드가 가리키는 묶음이 몸 입력에 있는지 봅니다. 없는 묶음마다 오류를 남기고 false 입니다(조용히 흔들리지 않게 하지 않는다). */
         [[nodiscard]] static bool validateGroups( const RigInstance& instance, string_view label );
-        /** @brief 노드를 등록합니다(`RigNodeRegistrySubsystem` 생성자가 부른다). 이름이 겹치면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerNodes( RigNodeRegistrySubsystem& registry );
 
     private:
         const hashed_string& getGroup() const { return _group; }

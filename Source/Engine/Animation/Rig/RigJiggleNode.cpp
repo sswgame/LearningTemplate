@@ -4,8 +4,8 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
@@ -108,13 +108,8 @@ namespace sw
         return bValid;
     }
 
-    bool RigJiggleNode::registerNodes( RigNodeRegistrySubsystem& registry )
-    {
-        static constexpr RigNodeRegistrySubsystem::Type kArrType[] = {
-            { kTypeName, &RigNodeRegistrySubsystem::Type::create<RigJiggleNode> }  // 새 노드 틀이 없다. 묶음 이름(`group`)이 몸 프로필의 것이라 리그 창이 고를 수 없다(`validateGroups`)
-        };
-        return registry.registerNodes( kArrType );
-    }
+    // 새 노드 틀이 없다. 묶음 이름(`group`)이 몸 프로필의 것이라 리그 창이 고를 수 없다(`validateGroups`).
+    SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, Jiggle, RigJiggleNode::kTypeName, &RigNodeEntry::create<RigJiggleNode> );
 } // namespace sw
 
 #include "RigJiggleNode.cpp.gen.inl"

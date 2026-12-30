@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Rig/RigInstance.h"
@@ -108,4 +109,14 @@ namespace sw
         issues.addError( "Rig.Rig", "%#", message );
         return false;
     }
+
+    unique_ptr<RigNode> RigNodeEntry::createNode() const
+    {
+        unique_ptr<RigNode> node = _factory();
+        if ( node != nullptr )
+            node->_typeName = hashed_string( _name ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
+        return node;
+    }
+
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( RigNodeEntry::getEntries, const RigNodeEntry, "RigNodeRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 } // namespace sw

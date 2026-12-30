@@ -3,6 +3,7 @@
 #include "Editor/Panels/Asset/Animation/Model/RigDebugViewModel.h"
 
 #include "Core/Delegate/Delegate.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
@@ -247,11 +248,12 @@ namespace sw::editor
             }
             // 틀 없이 등록한 종류(`Jiggle`)는 창에서 더하지 못한다 — 목록에 넣지 않는다.
             _listNodeType.clear();
-            const RigNodeRegistrySubsystem& registry = editor::EditorSubsystem::getSubsystem<RigNodeRegistrySubsystem>();
-            for ( const hashed_string& typeName : registry.getTypeNames() )
+            vector<string> listTypeName;
+            RigNodeRegistry::collectNames( listTypeName );
+            for ( string& typeName : listTypeName )
             {
-                if ( RigSaveParams::hasNodeTemplate( registry, typeName ) )
-                    _listNodeType.emplace_back( typeName.c_str() );
+                if ( RigSaveParams::hasNodeTemplate( typeName ) )
+                    _listNodeType.push_back( std::move( typeName ) );
             }
         }
         // 고른 노드의 칸은 리그 파일에서 읽는다 — 인스턴스의 노드는 이름을 번호로 푼 뒤라 칸 글을 들지 않는다.
@@ -401,7 +403,7 @@ namespace sw::editor
         templateParams._listBone       = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
         templateParams._name           = EditorNaming::makeUniqueInterned( typeName, "", [&instance]( const hashed_string& name )
         { return instance.findNode( name ) != nullptr; } );
-        const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::EditorSubsystem::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );
+        const expected<string> itemXML = RigSaveParams::makeNodeXML( templateParams );
         if ( itemXML.has_value() == false )
         {
             _status = StringUtil::toString( itemXML.error() );

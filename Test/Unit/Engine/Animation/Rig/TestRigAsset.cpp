@@ -1,16 +1,15 @@
 // RigAssetTest — 리그 파일(`*.rig.xml`) 읽기: 노드 종류마다의 칸(RigNodeParams.h)과 목록 원소, 모르는 키 · 범위 밖 값 · 모드에 없는 키를 막는지.
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/Rig/RigAssetTestAccess.h"
@@ -88,7 +87,9 @@ SW_TEST_CASE( RigAssetTest, RejectsUnknownChildElement )
 /** @brief [RigAssetTest] 데이터가 종류를 다른 대소문자로 적어도 노드의 종류 이름은 등록 이름이다 — 종류로 노드를 고르는 쪽(지글 그룹 검증 · 몸 흔들림)이 빠뜨리지 않는다 */
 SW_TEST_CASE( RigAssetTest, NodeTypeNameIsTheRegisteredName )
 {
-    const unique_ptr<RigNode> node = engine::EngineScopeUtil::getSubsystem<RigNodeRegistrySubsystem>().createNode( hashed_string( "jiggle" ) );
+    const RigNodeEntry* const pEntry = RigNodeRegistry::find( "jiggle" );
+    SW_REQUIRE_NOT_NULL( pEntry );
+    const unique_ptr<RigNode> node = pEntry->createNode();
     SW_REQUIRE_TRUE( node != nullptr );
     SW_EXPECT_TRUE( node->getTypeName().view() == RigJiggleNode::kTypeName );
     SW_EXPECT_TRUE( node->clone()->getTypeName().view() == RigJiggleNode::kTypeName );
@@ -284,21 +285,19 @@ SW_TEST_CASE( RigAssetTest, RetargetChildSavesOnlyItsDifference )
     SW_EXPECT_EQUAL( baseID, pReloaded->getBaseID() );
 }
 
-/**
- * @brief [RigAssetTest] 종류 표에서 한 줄이 거절돼도 뒤 줄은 등록된다 — 거절은 false 로 알리고 엔진 종류가 다 든 레지스트리는 초기화에 성공한다
- */
+/** @brief [RigAssetTest] 이름이 겹친 종류(대소문자만 달라도)는 거절되고 먼저 오른 엔진 종류가 남는다. 그 거절은 다음 종류의 등록을 막지 않는다 */
 SW_TEST_CASE( RigAssetTest, RejectedNodeTypeDoesNotDropLaterTypes )
 {
-    RigNodeRegistrySubsystem registry;
-    SW_EXPECT_TRUE( registry.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const RigNodeFactory createNothing = []() -> unique_ptr<RigNode> { return nullptr; };
-    const RigNodeRegistrySubsystem::Type arrType[]     = {
-        {    "TwoBoneIK", createNothing},
-        {"TestLaterType", createNothing}
-    };
+    const RigNodeEntry   duplicate{ "twoboneik", createNothing };
+    const RigNodeEntry   later{ "TestLaterType", createNothing };
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    SW_EXPECT_FALSE( registry.registerNodes( arrType ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( registry.getTypeNames(), hashed_string( "TestLaterType" ) ) );
+    const Subscription duplicateSubscription = RigNodeRegistry::subscribeEntry( &duplicate );
+    const Subscription laterSubscription     = RigNodeRegistry::subscribeEntry( &later );
+    const RigNodeEntry* const pTwoBone       = RigNodeRegistry::find( "TwoBoneIK" );
+    SW_REQUIRE_NOT_NULL( pTwoBone );
+    SW_EXPECT_TRUE( pTwoBone != &duplicate );
+    SW_EXPECT_TRUE( RigNodeRegistry::find( "TestLaterType" ) == &later );
 }
 
 SW_TEST_FILE_END()

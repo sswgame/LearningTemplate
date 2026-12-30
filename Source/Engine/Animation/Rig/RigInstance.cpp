@@ -25,8 +25,7 @@ namespace sw
                 const float3 scale = pose.getModelScale( bone );
                 local              = float3::multiply( local, scale );
             }
-            const RigidTransform boneModel{ pose.getModelPosition( bone ), pose.getModelRotation( bone ) };
-            return boneModel.compose( RigidTransform{ local, offsetRotation } );
+            return pose.getModelTransform( bone ).compose( RigidTransform{ local, offsetRotation } );
         }
     } // namespace
 

@@ -5,6 +5,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -16,7 +17,6 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -46,7 +46,7 @@ namespace
         static constexpr const utf8* kCanBindNodes          = "canBindNodes";
 
         static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText ) { return test::ReflectedMethod<bool( string_view, string_view, const RigSaveParams&, string& )>::callStatic<RigSaveParams>( kRewriteRigXML, xmlText, sourceLabel, params, outXMLText ); }
-        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigSaveParams::NodeAttribute>& outListAttribute ) { test::ReflectedMethod<void( const RigNodeRegistrySubsystem&, string_view, string_view, const hashed_string&, vector<RigSaveParams::NodeAttribute>& )>::callStatic<RigSaveParams>( kCollectNodeAttributes, registry, xmlText, sourceLabel, nodeName, outListAttribute ); }
+        static void collectNodeAttributes( string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigSaveParams::NodeAttribute>& outListAttribute ) { test::ReflectedMethod<void( string_view, string_view, const hashed_string&, vector<RigSaveParams::NodeAttribute>& )>::callStatic<RigSaveParams>( kCollectNodeAttributes, xmlText, sourceLabel, nodeName, outListAttribute ); }
         static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton ) { return test::ReflectedMethod<bool( string_view, string_view, const Skeleton& )>::callStatic<RigSaveParams>( kCanBindNodes, xmlText, sourceLabel, skeleton ); }
     };
 
@@ -55,12 +55,6 @@ namespace
         <item type="ScaleBone" name="Shrink" bone="bone4" scale="0.5,0.5,0.5" weight="0.5" />
         <item type="Position" name="Follow" bone="bone3" target="Grip" maintain_offset="true" />
     </nodes></RigAsset>)";
-
-    /** @brief 엔진 노드 종류가 등록된 표입니다. */
-    const RigNodeRegistrySubsystem& getRigNodeRegistry()
-    {
-        return engine::EngineScopeUtil::getSubsystem<RigNodeRegistrySubsystem>();
-    }
 
     /** @brief 새 노드 틀의 값입니다 — 사슬 스켈레톤의 끝 본(`bone4`)을 고르고 조상을 차례로, 대상은 `Grip`. */
     RigSaveParams::NodeTemplateParams makeTemplateParams( const hashed_string& type, const utf8* pName )
@@ -128,7 +122,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
  */
 SW_TEST_CASE( RigFileRewriteTest, AddsRemovesAndEditsNodes )
 {
-    const expected<string> added = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( "TwoBoneIK" ), "Arm" ) );
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "TwoBoneIK" ), "Arm" ) );
     SW_REQUIRE_TRUE( added.has_value() );
 
     RigSaveParams params;
@@ -148,7 +142,7 @@ SW_TEST_CASE( RigFileRewriteTest, AddsRemovesAndEditsNodes )
 
     // 고친 칸이 파일에 그 값으로 남고, 본 칸은 고르기 칸으로 읽힌다.
     vector<RigSaveParams::NodeAttribute> listAttribute;
-    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), written, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( written, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
     const RigSaveParams::NodeAttribute* const pBone = VectorUtil::findBy<&RigSaveParams::NodeAttribute::_key>( listAttribute, string( "bone" ) );
     SW_REQUIRE_NOT_NULL( pBone );
     SW_EXPECT_EQUAL( string( "bone2" ), pBone->_value );
@@ -161,7 +155,7 @@ SW_TEST_CASE( RigFileRewriteTest, AddsRemovesAndEditsNodes )
 /** @brief [RigFileRewriteTest] 같은 저작을 한 번 더 되써도(빼기 · 더하기 없이 가중치만) 글이 바뀌지 않는다 — 저장 왕복이 더한 노드의 칸 · 자식 목록을 잃지 않는다 */
 SW_TEST_CASE( RigFileRewriteTest, AddedNodeSurvivesTheNextRewrite )
 {
-    const expected<string> added = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( "FABRIKChain" ), "Tail" ) );
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "FABRIKChain" ), "Tail" ) );
     SW_REQUIRE_TRUE( added.has_value() );
     RigSaveParams addParams;
     addParams._listAddedNode.push_back( *added );
@@ -192,20 +186,23 @@ SW_TEST_CASE( RigFileRewriteTest, AddedNodeSurvivesTheNextRewrite )
 SW_TEST_CASE( RigFileRewriteTest, EveryNodeTypeTemplateLoads )
 {
     const Skeleton skeleton = test::PlayableTestUtil::makeChainSkeleton( 5u );
-    for ( const hashed_string& typeName : getRigNodeRegistry().getTypeNames() )
+    vector<string> listTypeName;
+    RigNodeRegistry::collectNames( listTypeName );
+    SW_REQUIRE_FALSE( listTypeName.empty() );
+    for ( const string& typeName : listTypeName )
     {
-        if ( RigSaveParams::hasNodeTemplate( getRigNodeRegistry(), typeName ) == false )
+        if ( RigSaveParams::hasNodeTemplate( typeName ) == false )
         {
-            SW_EXPECT_TRUE( typeName.view() == RigJiggleNode::kTypeName );
+            SW_EXPECT_TRUE( typeName == RigJiggleNode::kTypeName );
             continue;
         }
-        const expected<string> added = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( typeName, "Added" ) );
+        const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( string_view{ typeName } ), "Added" ) );
         SW_REQUIRE_TRUE( added.has_value() );
         RigSaveParams params;
         params._listAddedNode.push_back( *added );
         string written;
-        SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( kAuthoringRigText, typeName.view(), params, written ) );
-        SW_EXPECT_TRUE( RigSaveParamsTestAccess::canBindNodes( written, typeName.view(), skeleton ) );
+        SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( kAuthoringRigText, typeName, params, written ) );
+        SW_EXPECT_TRUE( RigSaveParamsTestAccess::canBindNodes( written, typeName, skeleton ) );
     }
 }
 
@@ -214,15 +211,14 @@ SW_TEST_CASE( RigFileRewriteTest, RegisteredTypeBringsItsTemplate )
 {
     const RigNodeFactory createNothing = []() -> unique_ptr<RigNode>
     { return nullptr; };
-    const RigNodeRegistrySubsystem::Type arrType[] = {
-        { "TestTemplated", createNothing, R"(<item bone="{bone1}" />)" },
-        { "TestPlain", createNothing }
-    };
-    RigNodeRegistrySubsystem registry;
-    SW_REQUIRE_TRUE( registry.registerNodes( arrType ) );
-    SW_EXPECT_FALSE( RigSaveParams::hasNodeTemplate( registry, hashed_string( "TestPlain" ) ) );
-    SW_EXPECT_FALSE( RigSaveParams::hasNodeTemplate( registry, hashed_string( "TestUnknown" ) ) );
-    const expected<string> added = RigSaveParams::makeNodeXML( registry, makeTemplateParams( hashed_string( "TestTemplated" ), "Added" ) );
+    const RigNodeEntry withTemplate{ "TestTemplated", createNothing, R"(<item bone="{bone1}" />)" };
+    const RigNodeEntry withoutTemplate{ "TestPlain", createNothing };
+    const Subscription withTemplateSubscription    = RigNodeRegistry::subscribeEntry( &withTemplate );
+    const Subscription withoutTemplateSubscription = RigNodeRegistry::subscribeEntry( &withoutTemplate );
+    SW_REQUIRE_NOT_NULL( RigNodeRegistry::find( "TestPlain" ) );
+    SW_EXPECT_FALSE( RigSaveParams::hasNodeTemplate( "TestPlain" ) );
+    SW_EXPECT_FALSE( RigSaveParams::hasNodeTemplate( "TestUnknown" ) );
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "TestTemplated" ), "Added" ) );
     SW_REQUIRE_TRUE( added.has_value() );
     SW_EXPECT_EQUAL( 1u, countText( *added, "bone=\"bone3\"" ) );
 }
@@ -232,17 +228,17 @@ SW_TEST_CASE( RigFileRewriteTest, TemplateRefusesMissingBoneChainAndTarget )
 {
     RigSaveParams::NodeTemplateParams shortChain = makeTemplateParams( hashed_string( "TwoBoneIK" ), "Arm" );
     shortChain._listBone.resize( 2 ); // 2 본 IK 는 끝 · 가운데 · 뿌리 셋이 필요하다
-    const expected<string> noChain = RigSaveParams::makeNodeXML( getRigNodeRegistry(), shortChain );
+    const expected<string> noChain = RigSaveParams::makeNodeXML( shortChain );
     SW_REQUIRE_FALSE( noChain.has_value() );
     SW_EXPECT_TRUE( noChain.error().type() == Error::Type::InvalidArgument );
 
     RigSaveParams::NodeTemplateParams noTargetParams = makeTemplateParams( hashed_string( "Position" ), "Follow2" );
     noTargetParams._target                           = hashed_string{};
-    const expected<string> noTarget                  = RigSaveParams::makeNodeXML( getRigNodeRegistry(), noTargetParams );
+    const expected<string> noTarget                  = RigSaveParams::makeNodeXML( noTargetParams );
     SW_REQUIRE_FALSE( noTarget.has_value() );
     SW_EXPECT_TRUE( noTarget.error().type() == Error::Type::InvalidArgument );
 
-    const expected<string> noTemplate = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( RigJiggleNode::kTypeName ), "Jiggle" ) );
+    const expected<string> noTemplate = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( RigJiggleNode::kTypeName ), "Jiggle" ) );
     SW_REQUIRE_FALSE( noTemplate.has_value() );
     SW_EXPECT_TRUE( noTemplate.error().type() == Error::Type::NotFound );
 }
@@ -281,7 +277,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantRemovesInheritedNodeAndAppends )
     childTextBuilder.appendFormat( "<RigAsset _base=\"%#\"><nodes><item name=\"Shrink\" weight=\"0.25\" /></nodes></RigAsset>", baseID );
     const string childText( childTextBuilder.view() );
 
-    const expected<string> added = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
     SW_REQUIRE_TRUE( added.has_value() );
     RigSaveParams params;
     params._listRemovedNode.push_back( hashed_string( "Follow" ) );
@@ -319,7 +315,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantReaddedNodeCanBeEditedAndRemoved )
     SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( childText, "readd_child.rig.xml", removeParams, removed ) );
     SW_EXPECT_EQUAL( 1u, countText( removed, "_op=\"Remove\"" ) );
 
-    const expected<string> added = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( "Rotation" ), "Shrink" ) );
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Shrink" ) );
     SW_REQUIRE_TRUE( added.has_value() );
     RigSaveParams addParams;
     addParams._listAddedNode.push_back( *added );
@@ -335,7 +331,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantReaddedNodeCanBeEditedAndRemoved )
     SW_EXPECT_EQUAL( restored, replaced );
 
     vector<RigSaveParams::NodeAttribute> listAttribute;
-    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), restored, "readd_child.rig.xml", shrink, listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( restored, "readd_child.rig.xml", shrink, listAttribute );
     const RigSaveParams::NodeAttribute* const pBone = VectorUtil::findBy<&RigSaveParams::NodeAttribute::_key>( listAttribute, string( "bone" ) );
     SW_REQUIRE_NOT_NULL( pBone );
     SW_EXPECT_EQUAL( string( "bone4" ), pBone->_value );
@@ -364,7 +360,7 @@ SW_TEST_CASE( RigFileRewriteTest, NodeEditsKeepComments )
         <item type="SpringChain" name="Tail"><!-- in node --><bones><item>bone3</item><item>bone4</item></bones></item>
         <item type="ScaleBone" name="Shrink" bone="bone4" scale="0.5,0.5,0.5" />
     </nodes></RigAsset>)";
-    const expected<string> added                = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
+    const expected<string> added                = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
     SW_REQUIRE_TRUE( added.has_value() );
     RigSaveParams params;
     params._listRemovedNode.push_back( hashed_string( "Shrink" ) );
@@ -419,7 +415,7 @@ SW_TEST_CASE( RigFileRewriteTest, NodeAuthoringIsRefusedDuringPlay )
     SW_REQUIRE_FALSE( EditorPlaySessionSubsystem::allowsSceneEdits() );
 
     SW_EXPECT_LOG( "Editor.SceneEditRefused" );
-    const expected<string> added = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
     SW_REQUIRE_TRUE( added.has_value() );
     RigSaveParams addParams;
     addParams._listAddedNode.push_back( *added );
@@ -490,7 +486,7 @@ SW_TEST_CASE( RigFileRewriteTest, FileEditsDuringPlayAreUndoneAfterStop )
 SW_TEST_CASE( RigFileRewriteTest, CollectsNodeAttributesWithTheirTypes )
 {
     vector<RigSaveParams::NodeAttribute> listAttribute;
-    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Follow" ), listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( kAuthoringRigText, "authoring.rig.xml", hashed_string( "Follow" ), listAttribute );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listAttribute.size() ) );
     SW_EXPECT_EQUAL( string( "bone" ), listAttribute[0]._key );
     SW_EXPECT_TRUE( listAttribute[0]._type == RigNodeAttributeType::Bone );
@@ -501,7 +497,7 @@ SW_TEST_CASE( RigFileRewriteTest, CollectsNodeAttributesWithTheirTypes )
     SW_EXPECT_TRUE( listAttribute[2]._type == RigNodeAttributeType::Text );
 
     // 가중치는 노드 표가 고친다 — 칸 목록에 없다.
-    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( kAuthoringRigText, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
     SW_EXPECT_NULL( VectorUtil::findBy<&RigSaveParams::NodeAttribute::_key>( listAttribute, string( "weight" ) ) );
     SW_EXPECT_NOT_NULL( VectorUtil::findBy<&RigSaveParams::NodeAttribute::_key>( listAttribute, string( "scale" ) ) );
 }
