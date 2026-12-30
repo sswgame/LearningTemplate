@@ -335,7 +335,7 @@ namespace sw
             caps._bWaveOperations             = _bWaveOperations;
             caps._bVertexPipelineShaderWrites = _bVertexPipelineShaderWrites;
             caps._bGPUBreadcrumbs             = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;
-            caps._bAsyncCompute               = _computeQueue != nullptr ? SW_TRUE : SW_FALSE;
+            caps._bAsyncCompute               = _asyncComputeQueue.isReady() ? SW_TRUE : SW_FALSE;
             caps._bCopyQueue                  = _transferQueue.hasCopyQueue() ? SW_TRUE : SW_FALSE;
             caps._bPlacedTextures             = SW_TRUE; // RT · DS 전용 힙은 모든 리소스 힙 등급이 받는다
             caps._displayOutputSupport        = _swapChain.getDisplayOutputSupport()._mask;
@@ -402,9 +402,6 @@ namespace sw
     private:
         struct OffscreenTargetView;
 
-        /// @brief 오프스크린 RTV · DSV 힙 한 쪽의 칸 수입니다. 칸이 모자라면 쪽을 하나 더 만든다 — 상한이 없다(언리얼 `FD3D12OfflineDescriptorManager` 의 힙 목록과 같다).
-        ///        면마다 칸 하나를 쓴다(큐브 하나가 여섯). 크기는 비용이 아니라 힙 생성 횟수만 정한다.
-        static constexpr uint32 kOffscreenViewPageSize = 64;
         // 루트 시그니처. 언리얼 FD3D12RootSignature 와 같은 배치다. b# 는 루트 CBV(GPU 주소)이고, t#/u# 슬롯은 디스크립터 테이블이다
         // (오프라인 힙의 뷰를 드로우 직전 온라인 블록에 복사해 바인딩한다. FD3D12DescriptorCache). 텍스처 배열(t0 space1)은 힙 시작을
         // 가리키는 테이블이다. 예산은 shaderslot::dx12 (25/64 dword)이고, 슬롯을 늘려도 테이블 안이라 예산이 늘지 않는다.
@@ -430,7 +427,7 @@ namespace sw
             DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN; ///< 뷰 포맷(깊이면 DSV 포맷). 서술의 포맷과 다르다
             /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _info._arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
             /// 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다).
-            /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`_listOffscreenRTVPage`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
+            /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`OffscreenViewHeap`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
             vector<uint32>                      _listExtraRTVIndex;
             vector<uint32>                      _listExtraDSVIndex;
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraRTVHandle;
@@ -566,12 +563,6 @@ namespace sw
         };
         /// @brief 구간 시작은 `D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT`(512)의 배수라 텍스처 복사의 배치 오프셋 규칙을 그대로 만족한다(`RHIStagingRing`).
         using D3D12StagingRing = RHIStagingRing<D3D12StagingBuffer>;
-        /** @brief 펜스를 기다리는 온라인 블록 묶음입니다. 리스트가 닫힐 때 상태의 블록 벡터를 통째로 옮겨 옵니다. */
-        struct OnlineBlockRecycleBatch
-        {
-            uint64         _fence{ 0 };
-            vector<uint32> _listBlock;
-        };
 
         /// @brief 읽기 하나가 들고 있는 것입니다. 읽기 힙 버퍼와 그 안의 배치, 결과를 꺼낼 때 필요한 배치입니다(`takeTextureReadback` 이 Map 해서 읽습니다).
         struct TextureReadbackRecord
@@ -582,6 +573,150 @@ namespace sw
             UINT                               _rowCount{ 0 };
             UINT64                             _rowSize{ 0 };
             uint8                              _bDepth{ SW_FALSE };
+        };
+
+        /**
+         * @brief 온라인 힙 블록의 발급기입니다. 컨텍스트가 빌려 슬롯 테이블을 확정하고, 리스트가 닫히면 펜스 뒤에 돌아옵니다. 기록 워커들이 함께 부른다.
+         */
+        class OnlineBlockPool final
+        {
+        public:
+            /** @brief 모든 블록이 빈 상태로 시작합니다(장치 초기화). */
+            void initialize();
+            /** @brief 블록을 모두 버립니다(장치 종료 — 힙이 사라진다). */
+            void shutdown();
+            /** @brief 블록 하나를 빌립니다. 바닥났으면 @p fence 가 지난 묶음을 먼저 거두고, 그래도 없으면 `UINT32_MAX` 입니다. */
+            uint32 allocate( ID3D12Fence& fence );
+            /** @brief @p inoutListBlock 을 펜스 값 @p fenceValue 뒤에 돌아올 묶음으로 옮깁니다. 받은 벡터는 비고 앞서 쓰던 용량을 받는다. */
+            void freeDeferred( vector<uint32>& inoutListBlock, uint64 fenceValue );
+            /** @brief 펜스가 지난 묶음의 블록을 프리리스트로 돌려보냅니다. 펜스 완료 값을 읽는 지점에서 부릅니다. */
+            void recycleCompleted( uint64 completedFence );
+
+        private:
+            /** @brief 펜스를 기다리는 블록 묶음입니다. 리스트가 닫힐 때 상태의 블록 벡터를 통째로 옮겨 옵니다. */
+            struct RecycleBatch
+            {
+                uint64         _fence{ 0 };
+                vector<uint32> _listBlock;
+            };
+
+            /** @brief `recycleCompleted` 의 본문입니다. */
+            void recycleCompletedLocked( uint64 completedFence ) SW_REQUIRES_LOCK( _mutex );
+
+        private:
+            mutex                                           _mutex;
+            IDAllocator<uint32, IDPolicy::Reuse> _freeBlock SW_GUARDED_BY( _mutex );
+            vector<RecycleBatch> _listPendingRecycle        SW_GUARDED_BY( _mutex );
+            vector<vector<uint32>> _listEmptyList           SW_GUARDED_BY( _mutex );             ///< 돌아온 빈 벡터이며 용량을 남겨 둔다
+            uint8 _bExhaustedLogged                         SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 바닥났다는 오류를 한 번만 남기는 래치
+        };
+
+        /**
+         * @brief 오프스크린 RTV · DSV 힙입니다. 텍스처의 뷰를 만들고 놓은 칸을 다시 씁니다(텍스처 생성 · 파괴만 잠근다 — 기록 경로는 레코드의 핸들만 읽는다).
+         */
+        class OffscreenViewHeap final
+        {
+        public:
+            /**
+             * @brief @p pResource 의 (밉, 면)마다 RTV(@p desc 가 렌더 타깃이면) · DSV(@p dsvFormat 이 있으면)를 만들어 @p outRecord 에 적습니다.
+             * @return 쪽을 만들지 못하면(힙 메모리 부족) 받은 칸을 모두 돌려주고 false 입니다.
+             */
+            [[nodiscard]] bool createViews( ID3D12Device& device, ID3D12Resource* pResource, const RHITextureDesc& desc, DXGI_FORMAT colorFormat, DXGI_FORMAT dsvFormat, bool bDepth,
+                                            OffscreenTextureRecord& outRecord );
+            /** @brief 레코드가 받은 RTV · DSV 칸을 모두 돌려줍니다. 뷰를 붙이기 전의 레코드면 돌려줄 것이 없다(`_bHasRTV` · `_bHasDSV` · 추가 목록만 본다). */
+            void releaseViews( const OffscreenTextureRecord& record );
+            /** @brief 쪽과 칸을 모두 놓습니다(장치 종료). */
+            void shutdown();
+
+        private:
+            /** @brief 한 종류(RTV 나 DSV)의 쪽 목록과 칸 발급기입니다. 쪽은 늘기만 한다. */
+            struct ViewPageList
+            {
+                /// @brief 쪽 하나의 칸 수입니다. 칸이 모자라면 쪽을 하나 더 만든다 — 상한이 없다(언리얼 `FD3D12OfflineDescriptorManager` 의 힙 목록과 같다).
+                ///        면마다 칸 하나를 쓴다(큐브 하나가 여섯). 크기는 비용이 아니라 힙 생성 횟수만 정한다.
+                static constexpr uint32 kPageSize = 64;
+
+                uint32                                               _nextSlot{ 0 };
+                IDAllocator<uint32, IDPolicy::Reuse>                 _freeSlot;
+                vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listPage;
+
+                /** @brief 칸 하나를 받고 그 디스크립터를 줍니다. 쪽이 모자라면 하나 더 만들고, 만들지 못하면 false 입니다. */
+                [[nodiscard]] bool allocate( ID3D12Device& device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle );
+            };
+
+            /** @brief `releaseViews` 의 본문입니다. */
+            void releaseViewsLocked( const OffscreenTextureRecord& record ) SW_REQUIRES_LOCK( _mutex );
+
+        private:
+            mutex             _mutex;
+            ViewPageList _rtv SW_GUARDED_BY( _mutex );
+            ViewPageList _dsv SW_GUARDED_BY( _mutex );
+        };
+
+        /**
+         * @brief 디스크 파이프라인 라이브러리(`ID3D12PipelineLibrary`)입니다 — Vulkan 파이프라인 캐시와 같은 자리 · 같은 파일 규칙(`RHIPipelineCacheFile`)입니다.
+         * @details 지원하지 않는 드라이버(`D3D12_SHADER_CACHE_SUPPORT_LIBRARY` 없음)나 검증 층을 켠 실행은 열지 않고 파이프라인을 늘 새로 만든다 — 검증 층은 생성 검사를 그대로 보게 둔다.
+         *          다른 드라이버 · 장치의 데이터면 빈 라이브러리로 시작한다(`D3D12_ERROR_DRIVER_VERSION_MISMATCH` · `D3D12_ERROR_ADAPTER_NOT_FOUND`).
+         */
+        class PipelineLibrary final
+        {
+        public:
+            /** @brief 파일을 읽어 엽니다. @p bValidationLayer 면 열지 않는다. */
+            void open( const Microsoft::WRL::ComPtr<ID3D12Device>& device, IDXGIAdapter1& adapter, Duration saveInterval, bool bValidationLayer );
+            /** @brief 저장 주기가 지났고 라이브러리가 자랐으면 저장을 맡깁니다. 프레임 시작이 부른다. */
+            void saveIfDue();
+            /** @brief 라이브러리를 저장하고 놓습니다(종료). 장치를 잃었으면(@p bDeviceLost) 저장하지 않는다. */
+            void saveAndRelease( bool bDeviceLost );
+            /** @brief 라이브러리를 만든 바이트를 놓습니다. 라이브러리에서 나온 파이프라인이 모두 사라진 뒤에 부른다. */
+            void releaseBytes() { _listByte.clear(); }
+            /** @brief 그래픽스 파이프라인을 라이브러리에서 찾고, 없으면 만들어 넣습니다. 이름은 서술 · 바이트코드 · 루트 시그니처의 해시입니다. */
+            HRESULT createGraphicsPipeline( ID3D12Device& device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc, uint64 rootSignatureHash, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO );
+            /** @brief 컴퓨트 파이프라인을 라이브러리에서 찾고, 없으면 만들어 넣습니다. */
+            HRESULT createComputePipeline( ID3D12Device& device, const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc, uint64 rootSignatureHash, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO );
+
+        private:
+            /** @brief 라이브러리 전체를 바이트로 냅니다(`RHIPipelineCacheFile`). 라이브러리는 스스로 동기화한다 — 워커가 도는 동안 다른 스레드가 파이프라인을 더해도 된다. */
+            [[nodiscard]] bool serialize( vector<uint8>& outBytes );
+
+        private:
+            vector<uint8>                                 _listByte; ///< 라이브러리를 만든 바이트 — 라이브러리가 사본 없이 가리키므로 라이브러리보다 오래 산다
+            Microsoft::WRL::ComPtr<ID3D12PipelineLibrary> _library;  ///< 없으면 파이프라인을 늘 새로 만든다
+            RHIPipelineCacheFile                          _file;
+            mutex                                         _mutex; ///< 라이브러리에서 꺼내기를 줄 세운다(같은 이름을 두 스레드가 함께 꺼내면 안 된다 — D3D12 문서). 잎 락
+        };
+
+        /**
+         * @brief 비동기 컴퓨트 큐(COMPUTE)와 그래픽스 큐를 잇는 두 펜스입니다. 값은 렌더 스레드만 올린다(다른 스레드는 렌더 스레드를 세운 `waitIdle` 에서만 읽는다).
+         * @details 만들지 못하면 비어 있고 능력 `_bAsyncCompute` 가 거짓이다(그래픽스 큐로 대신 내지 않는다 — 부르는 쪽이 능력을 본다). 앞선 그래픽스 일을 큐에 내는 것은 장치가 한다.
+         */
+        class AsyncComputeQueue final
+        {
+        public:
+            /** @brief 큐와 펜스 둘을 만듭니다. 하나라도 만들지 못하면 셋 다 비우고 알립니다(장치 실패가 아니다). */
+            void initialize( ID3D12Device& device );
+            /** @brief 펜스와 큐를 놓습니다(종료 — GPU 가 쉰 뒤). */
+            void                shutdown();
+            bool                isReady() const { return _queue != nullptr; }
+            ID3D12CommandQueue* getQueue() const { return _queue.Get(); }
+            ID3D12Fence*        getFence() const { return _computeFence.Get(); }
+            /** @brief 마지막으로 신호한 컴퓨트 값입니다. */
+            uint64 getFenceValue() const { return _computeFenceValue; }
+            /** @brief 포크: @p graphicsQueue 에 지금까지 낸 일이 끝난 뒤 @p pList 를 컴퓨트 큐에서 실행하고, 그 끝의 번호를 돌려줍니다. */
+            RHIQueueSyncPoint submit( ID3D12CommandQueue& graphicsQueue, ID3D12CommandList* pList );
+            /** @brief 그래픽스 큐가 @p point 를 아직 기다리지 않았으면 true 입니다. */
+            bool needsWait( RHIQueueSyncPoint point ) const { return point.isValid() && point._value > _waitedValue; }
+            /** @brief 조인: @p graphicsQueue 가 @p point 의 컴퓨트 일을 기다리게 합니다. */
+            void waitOnGraphicsQueue( ID3D12CommandQueue& graphicsQueue, RHIQueueSyncPoint point );
+            /** @brief 아직 기다리지 않은 컴퓨트 일이 있으면 @p graphicsQueue 가 모두 기다리게 합니다(프레임 끝 — 프레임 펜스 하나가 두 큐의 끝을 덮는다). */
+            void waitForRemaining( ID3D12CommandQueue& graphicsQueue );
+
+        private:
+            Microsoft::WRL::ComPtr<ID3D12CommandQueue> _queue;
+            Microsoft::WRL::ComPtr<ID3D12Fence>        _queueSyncFence;         ///< 그래픽스 큐가 포크 지점에서 신호하고 컴퓨트 큐가 기다린다
+            Microsoft::WRL::ComPtr<ID3D12Fence>        _computeFence;           ///< 컴퓨트 큐가 일마다 신호하고 그래픽스 큐가 조인 지점에서 기다린다
+            uint64                                     _queueSyncValue{ 0 };    ///< 마지막으로 신호한 포크 값
+            uint64                                     _computeFenceValue{ 0 }; ///< 마지막으로 신호한 컴퓨트 값
+            uint64                                     _waitedValue{ 0 };       ///< 그래픽스 큐가 이미 기다린 컴퓨트 값 — 프레임 끝이 그 위를 모두 기다린다
         };
 
     protected:
@@ -664,13 +799,6 @@ namespace sw
         D3D12_GPU_VIRTUAL_ADDRESS getNullConstantBufferAddress() const { return _nullConstantBuffer != nullptr ? _nullConstantBuffer->GetGPUVirtualAddress() : 0; }
         /** @brief bindless 번호 @p index 를 기록 경로에서 비웁니다(값은 번호가 다시 나갈 때까지 남긴다). `_bindless._mutex` 배타 락 아래에서 부릅니다. */
         void retireBindlessReadSlot( RHIDescriptorIndex index );
-        /**
-         * @brief 오프스크린 RTV(@p bDepth 면 DSV) 칸 하나를 받고 그 디스크립터를 줍니다. 쪽이 모자라면 하나 더 만들고, 만들지 못하면 false 입니다.
-         * @details `_offscreenViewMutex` 아래에서 부릅니다. 칸 번호는 `releaseOffscreenView` 로 돌려준다.
-         */
-        [[nodiscard]] bool allocateOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle ) SW_REQUIRES_LOCK( _offscreenViewMutex );
-        /** @brief 오프스크린 텍스처 레코드가 받은 RTV · DSV 칸을 모두 돌려줍니다. `_offscreenViewMutex` 아래에서 부릅니다. */
-        void freeOffscreenViews( const OffscreenTextureRecord& offscreen ) SW_REQUIRES_LOCK( _offscreenViewMutex );
         /** @brief ComPtr 을 핸들 테이블에 넣고 핸들을 반환합니다. GPU 메모리 추적기의 Buffer 항목에 할당 크기를 올리는 유일한 지점입니다. */
         RHIBufferHandle storeBuffer( Microsoft::WRL::ComPtr<ID3D12Resource> buffer );
         /** @brief D3D12MA 할당기를 만듭니다(디바이스 바로 뒤). @p pAdapter 는 디바이스를 만든 어댑터입니다. */
@@ -736,20 +864,6 @@ namespace sw
         void writeConstantBufferSlot( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size );
         /** @brief 링이 넘어온 슬롯에 옛 값이 남은 상수 버퍼를 마지막 값으로 채웁니다(`RHIConstantBufferMirror`). `prepareRecordingSlot` 이 부릅니다. */
         void fillConstantBufferSlot();
-        /**
-         * @brief 디스크 파이프라인 라이브러리(`ID3D12PipelineLibrary`)를 읽어 엽니다 — Vulkan 파이프라인 캐시와 같은 자리 · 같은 파일 규칙(`RHIPipelineCacheFile`)입니다.
-         * @details 지원하지 않는 드라이버(`D3D12_SHADER_CACHE_SUPPORT_LIBRARY` 없음)나 검증 층을 켠 실행은 열지 않고 파이프라인을 늘 새로 만든다 — 검증 층은 생성 검사를 그대로 보게 둔다.
-         *          다른 드라이버 · 장치의 데이터면 빈 라이브러리로 시작한다(`D3D12_ERROR_DRIVER_VERSION_MISMATCH` · `D3D12_ERROR_ADAPTER_NOT_FOUND`).
-         */
-        void initializePipelineLibrary( IDXGIAdapter1& adapter, Duration saveInterval );
-        /** @brief 라이브러리를 저장하고 놓습니다(종료). */
-        void savePipelineLibrary();
-        /** @brief 라이브러리 전체를 바이트로 냅니다(`RHIPipelineCacheFile`). 라이브러리는 스스로 동기화한다 — 워커가 도는 동안 다른 스레드가 파이프라인을 더해도 된다. */
-        [[nodiscard]] bool serializePipelineLibrary( vector<uint8>& outBytes );
-        /** @brief 그래픽스 파이프라인을 라이브러리에서 찾고, 없으면 만들어 넣습니다. 이름은 서술 · 바이트코드 · 루트 시그니처의 해시입니다. */
-        HRESULT createGraphicsPipeline( const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO );
-        /** @brief 컴퓨트 파이프라인을 라이브러리에서 찾고, 없으면 만들어 넣습니다. */
-        HRESULT createComputePipeline( const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO );
         /**
          * @brief D3D12 InfoQueue 메시지를 로그로 비웁니다.
          */
@@ -963,10 +1077,6 @@ namespace sw
         [[nodiscard]] bool beginUploadPeriod( uint32 slotIndex );
         /** @brief 슬롯 @p slotIndex 의 복사 리스트를 엽니다(`beginUploadPeriod` 뒤). 다른 칸이 열려 있으면 먼저 내보냅니다. 닫고 제출하는 것은 `D3D12RHIDevice::flushPendingUploads`. */
         [[nodiscard]] bool openUploadList( uint32 slotIndex );
-        /** @brief 펜스가 지난 묶음의 블록을 프리리스트로 돌려보냅니다. 펜스 완료 값을 읽는 지점에서 부릅니다. */
-        void recycleCompletedOnlineBlocks( uint64 completedFence );
-        /** @brief `recycleCompletedOnlineBlocks` 의 본문입니다. `_onlineBlockMutex` 를 잡은 쪽이 부릅니다(`allocateOnlineBlock` 이 바닥났을 때). */
-        void recycleCompletedOnlineBlocksLocked( uint64 completedFence ) SW_REQUIRES_LOCK( _onlineBlockMutex );
         /**
          * @brief 번호 @p index 의 오프라인 뷰를 링 슬롯 @p slot 의 bindless 사본에 복사합니다(`CopyDescriptorsSimple`).
          * @details 새 번호 등록은 모든 슬롯에 바로 쓴다(그 번호는 펜스 뒤에야 다시 나가 진행 중 프레임이 읽지 않는다). 산 번호의 다시 쓰기는
@@ -994,28 +1104,17 @@ namespace sw
         /// @details 텍스처 전송은 이 락을 잡지 않습니다(`D3D12TransferQueue`). 그래서 큰 텍스처의 소스 복사 · 풋프린트 계산 · 리스트 기록이 렌더 스레드의 프레임 제출과 겨루지 않는다.
         mutex _uploadSlotMutex;
 
-        Microsoft::WRL::ComPtr<ID3D12Device>       _device;
-        Microsoft::WRL::ComPtr<D3D12MA::Allocator> _allocator; ///< 이 디바이스의 모든 버퍼 · 텍스처 메모리를 준다. 자원이 모두 사라진 뒤 놓는다(`releaseAllocator`).
-        Microsoft::WRL::ComPtr<ID3D12CommandQueue> _commandQueue;
-        /// @brief 비동기 컴퓨트 큐(COMPUTE)입니다. 만들지 못하면 비어 있고 능력 `_bAsyncCompute` 가 거짓이다(그래픽스 큐로 대신 내지 않는다 — 부르는 쪽이 능력을 본다).
-        Microsoft::WRL::ComPtr<ID3D12CommandQueue> _computeQueue;
-        /// @brief 그래픽스 큐가 포크 지점에서 신호하고 컴퓨트 큐가 기다리는 펜스입니다.
-        Microsoft::WRL::ComPtr<ID3D12Fence> _queueSyncFence;
-        /// @brief 컴퓨트 큐가 일마다 신호하고 그래픽스 큐가 조인 지점에서 기다리는 펜스입니다.
-        Microsoft::WRL::ComPtr<ID3D12Fence>                _computeFence;
-        uint64                                             _queueSyncValue;     ///< 마지막으로 신호한 포크 값(렌더 스레드만 올린다)
-        uint64                                             _computeFenceValue;  ///< 마지막으로 신호한 컴퓨트 값
-        uint64                                             _computeWaitedValue; ///< 그래픽스 큐가 이미 기다린 컴퓨트 값 — 프레임 끝이 그 위를 모두 기다린다
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _rtvHeap;            ///< 메인 스왑체인 백버퍼의 RTV 만 든다(오프스크린은 쪽 목록)
+        Microsoft::WRL::ComPtr<ID3D12Device>               _device;
+        Microsoft::WRL::ComPtr<D3D12MA::Allocator>         _allocator; ///< 이 디바이스의 모든 버퍼 · 텍스처 메모리를 준다. 자원이 모두 사라진 뒤 놓는다(`releaseAllocator`).
+        Microsoft::WRL::ComPtr<ID3D12CommandQueue>         _commandQueue;
+        AsyncComputeQueue                                  _asyncComputeQueue;
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _rtvHeap; ///< 메인 스왑체인 백버퍼의 RTV 만 든다(오프스크린은 쪽 목록)
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _cbvHeap;
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _offlineViewHeap;         ///< CPU 전용 뷰 힙. 슬롯 테이블 CopyDescriptors 의 원본과 null 뷰를 담는다.
-        Microsoft::WRL::ComPtr<ID3D12RootSignature>        _rootSignature;           ///< 그래픽스와 컴퓨트가 같이 쓴다(같은 블롭).
-        uint64                                             _rootSignatureHash{ 0 };  ///< 루트 시그니처 블롭의 해시 — 파이프라인 라이브러리의 이름에 든다
-        Microsoft::WRL::ComPtr<ID3D12PipelineLibrary>      _pipelineLibrary;         ///< 디스크 파이프라인 라이브러리. 없으면 파이프라인을 늘 새로 만든다
-        vector<uint8>                                      _listPipelineLibraryBlob; ///< 라이브러리를 만든 바이트 — 라이브러리가 사본 없이 가리키므로 라이브러리보다 오래 산다
-        RHIPipelineCacheFile                               _pipelineCacheFile;
-        mutex                                              _pipelineLibraryMutex; ///< 라이브러리에서 꺼내기를 줄 세운다(같은 이름을 두 스레드가 함께 꺼내면 안 된다 — D3D12 문서). 잎 락
-        Microsoft::WRL::ComPtr<ID3D12Resource>             _nullConstantBuffer;   ///< 걸지 않은 b 슬롯이 읽는 0 버퍼(루트 CBV 는 null 을 읽을 수 없다)
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _offlineViewHeap;        ///< CPU 전용 뷰 힙. 슬롯 테이블 CopyDescriptors 의 원본과 null 뷰를 담는다.
+        Microsoft::WRL::ComPtr<ID3D12RootSignature>        _rootSignature;          ///< 그래픽스와 컴퓨트가 같이 쓴다(같은 블롭).
+        uint64                                             _rootSignatureHash{ 0 }; ///< 루트 시그니처 블롭의 해시 — 파이프라인 라이브러리의 이름에 든다
+        PipelineLibrary                                    _pipelineLibrary;
+        Microsoft::WRL::ComPtr<ID3D12Resource>             _nullConstantBuffer; ///< 걸지 않은 b 슬롯이 읽는 0 버퍼(루트 CBV 는 null 을 읽을 수 없다)
         Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _drawCommandSignature;
         Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _drawIndexedCommandSignature;
         Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _dispatchCommandSignature;
@@ -1036,11 +1135,7 @@ namespace sw
 
         /** @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다. */
         RHILiveCommandListTracker<D3D12RHICommandContext> _liveCommandLists;
-        /// @brief 온라인 힙 블록 프리리스트입니다. 컨텍스트가 빌려 슬롯 테이블을 확정하고, 리스트가 닫히면 펜스 뒤에 돌아옵니다.
-        mutex                                                     _onlineBlockMutex;
-        IDAllocator<uint32, IDPolicy::Reuse> _freeOnlineBlock     SW_GUARDED_BY( _onlineBlockMutex );
-        vector<OnlineBlockRecycleBatch> _listPendingOnlineRecycle SW_GUARDED_BY( _onlineBlockMutex );
-        vector<vector<uint32>> _listOnlineRecyclePool             SW_GUARDED_BY( _onlineBlockMutex ); ///< 돌아온 빈 벡터이며 용량을 남겨 둔다.
+        OnlineBlockPool                                   _onlineBlockPool;
 
         /**
          * @brief GPU 타임스탬프입니다. 링 슬롯마다 `constant::render::kMaxGPUTimestampSlot` 개의 슬롯을 씁니다.
@@ -1079,17 +1174,9 @@ namespace sw
         /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). 등록이 배타 락 안에서 읽습니다.
         unordered_map<RHIBufferHandle, uint32> _mapStructuredStride SW_GUARDED_BY( _bindless._mutex );
 
-        /// @brief 오프스크린 RTV · DSV 힙 칸의 발급기를 지킵니다(텍스처 생성 · 파괴만 잡는다 — 기록 경로는 잡지 않는다).
-        mutex                                                  _offscreenViewMutex;
-        uint32 _nextOffscreenRTVIndex                          SW_GUARDED_BY( _offscreenViewMutex );
-        uint32 _nextOffscreenDSVIndex                          SW_GUARDED_BY( _offscreenViewMutex );
-        IDAllocator<uint32, IDPolicy::Reuse> _freeOffscreenRTV SW_GUARDED_BY( _offscreenViewMutex );
-        IDAllocator<uint32, IDPolicy::Reuse> _freeOffscreenDSV SW_GUARDED_BY( _offscreenViewMutex );
-        /// @brief 오프스크린 RTV · DSV 힙 쪽입니다(쪽마다 `kOffscreenViewPageSize` 칸). 늘기만 하고 장치 종료가 비운다. 기록 경로는 레코드의 핸들만 읽는다.
-        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenRTVPage SW_GUARDED_BY( _offscreenViewMutex );
-        vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenDSVPage SW_GUARDED_BY( _offscreenViewMutex );
-        RHIDescriptorRingMirror _bindlessRingMirror                                SW_GUARDED_BY( _bindless._mutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다
-        RHIConstantBufferMirror                                                    _constantBufferMirror;             ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
+        OffscreenViewHeap                           _offscreenViewHeap;
+        RHIDescriptorRingMirror _bindlessRingMirror SW_GUARDED_BY( _bindless._mutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다
+        RHIConstantBufferMirror                     _constantBufferMirror;             ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
 
         SlotHandleTable<D3D12PipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 
@@ -1122,10 +1209,9 @@ namespace sw
             D3D12_GPU_VIRTUAL_ADDRESS              _address{ 0 };
             const volatile uint32*                 _pMapped{ nullptr };
         };
-        BreadcrumbTrack                   _arrBreadcrumb[kBreadcrumbQueueCount];
-        uint8 _bOnlineHeapExhaustedLogged SW_GUARDED_BY( _onlineBlockMutex ); ///< 온라인 힙이 바닥났다는 경고를 한 번만 남기기 위한 래치입니다.
-        atomic<uint32>                    _validationMessageCount;            ///< 디버그 레이어가 알린 경고 이상의 메시지 수. 로그로 남길 앞의 몇 개를 가린다(`onValidationMessage`)
-        DWORD                             _validationCallbackCookie;          ///< `RegisterMessageCallback` 이 준 번호입니다. 0 이면 등록하지 않았다.
+        BreadcrumbTrack _arrBreadcrumb[kBreadcrumbQueueCount];
+        atomic<uint32>  _validationMessageCount;   ///< 디버그 레이어가 알린 경고 이상의 메시지 수. 로그로 남길 앞의 몇 개를 가린다(`onValidationMessage`)
+        DWORD           _validationCallbackCookie; ///< `RegisterMessageCallback` 이 준 번호입니다. 0 이면 등록하지 않았다.
 
         /// @brief 디바이스 프레임 스트림(스왑체인 begin/endFrame 과 백버퍼 패스)의 기록 상태입니다.
         /// @details RenderThread 가 백버퍼 렌더 패스(beginRenderPass `kRHIBackBufferTexture`)를 여는 정식 경로입니다. 패스별

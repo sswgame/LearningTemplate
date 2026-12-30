@@ -7,7 +7,6 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/SlotHandle.h"
@@ -99,7 +98,8 @@ namespace sw
                 _pContractValidator->removeBuffer( RHIBufferHandle{ packed } );
                 RHIReleasedResource released;
                 bLive = destroyBufferNative( RHIBufferHandle{ packed }, released );
-                removeBufferType( RHIBufferHandle{ packed } );
+                _bufferTypeTable.remove( RHIBufferHandle{ packed } );
+                _bufferUploadQueue.removeBuffer( RHIBufferHandle{ packed } );
                 if ( bLive )
                     retireResource( std::move( released ), RHIMemoryKey::makeBuffer( RHIBufferHandle{ packed } ) );
                 break;
@@ -109,7 +109,7 @@ namespace sw
                 _pContractValidator->removeTexture( RHITextureHandle{ packed } );
                 RHIReleasedResource released;
                 bLive = destroyTextureNative( RHITextureHandle{ packed }, released );
-                removeUploadedTexture( RHITextureHandle{ packed } );
+                _uploadedTextureSet.remove( RHITextureHandle{ packed } );
                 if ( bLive )
                     retireResource( std::move( released ), RHIMemoryKey::makeTexture( RHITextureHandle{ packed } ) );
                 break;
@@ -120,7 +120,7 @@ namespace sw
                 bLive = destroyPipelineStateNative( RHIPipelineStateHandle{ packed }, released );
                 if ( bLive )
                     enqueueGPURelease( std::move( released._release ) );
-                removePipelineShaderInfo( RHIPipelineStateHandle{ packed } );
+                _pipelineShaderTable.remove( RHIPipelineStateHandle{ packed } );
                 break;
             }
             case RHIHandleType::TransientHeap:
@@ -132,45 +132,92 @@ namespace sw
         SW_ASSERT( bLive && "RHI handle released twice (or it belongs to another device)" );
     }
 
-    /** @brief 렌더 스레드가 프레임을 끝낼 때까지 미룬 핸들 반환입니다(`IRHIDevice::releaseHandle`). */
-    struct RHIDeferredHandleQueue
+    /**
+     * @brief 렌더 스레드가 프레임을 끝낼 때까지 미룬 핸들 반환과, 넘긴 · 끝낸 프레임 수입니다(`IRHIDevice::releaseHandle`).
+     * @details 미루는 기준은 "지금 든 프레임" 이 아니라 "이 해제 전에 만든 패킷" 이다. 게임 스레드가 짓고 아직 넘기지 않은 패킷도 옛 인덱스를 값으로 들고 있다
+     *          (GPUScene 배치의 머티리얼 텍스처 SRV). 그래서 다음에 넘길 프레임(넘긴 수 + 1)이 끝난 뒤에 내린다 — 렌더 스레드가 쉬고 있어도 그렇다.
+     *          핸들을 실제로 내리는 일은 장치가 한다.
+     */
+    class IRHIDevice::DeferredHandleQueue final
     {
+    public:
         struct Entry
         {
             uint64        _handle{ 0 }; ///< packed 값(종류는 `_type`) — 줄 안에서만 형식을 지운다
             RHIHandleType _type{ RHIHandleType::BindlessResource };
         };
 
-        mutable mutex                 _mutex;
-        RetireList<Entry> _listHandle SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래. 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
-        atomic<uint64>                _queuedFrameCount;       ///< 렌더 스레드에 넘긴 프레임 수(누적)
-        atomic<uint64>                _retiredFrameCount;      ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
-        DevCounter                    _gpuIdleWaitCount;       ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적, `getGPUIdleWaitCount`)
-        DevCounter                    _copyQueueSubmitCount;   ///< 업로드를 복사 큐에 낸 횟수(누적, `getCopyQueueSubmitCount`)
-
-        RHIDeferredHandleQueue()
-            : _mutex{}
-            , _listHandle{}
-            , _queuedFrameCount{ 0 }
-            , _retiredFrameCount{ 0 }
-            , _gpuIdleWaitCount{}
-            , _copyQueueSubmitCount{}
+        /** @brief 넘긴 프레임이 그 핸들을 읽을 수 있으면 줄에 넣고 true 입니다. false 면 지금 내려도 된다. 렌더 스레드 자신은 부르지 않는다. */
+        [[nodiscard]] bool tryDefer( const Entry& entry, bool bRenderThreadRunning )
         {
+            const uint64 queuedFrameCount = _queuedFrameCount.load( std::memory_order_acquire );
+            const bool   bFrameInFlight   = queuedFrameCount != _retiredFrameCount.load( std::memory_order_acquire );
+            const bool   bFrameMayRead    = bRenderThreadRunning || bFrameInFlight;
+            if ( bFrameMayRead == false )
+                return false;
+            scoped_lock<mutex> lock{ _mutex };
+            _listHandle.push( entry, queuedFrameCount + 1 );
+            return true;
         }
+        /** @brief 렌더 스레드에 프레임 하나를 넘겼습니다. */
+        void recordFrameQueued() { _queuedFrameCount.fetch_add( 1, std::memory_order_acq_rel ); }
+        /** @brief 렌더 스레드가 프레임 하나를 끝냈습니다. 끝낸 수를 돌려준다. */
+        uint64 recordFrameRetired()
+        {
+            // 끝낸 수는 넘긴 수를 넘지 않는다 — 렌더 스레드를 다시 세운 뒤(셈을 맞췄다) 앞 프레임의 통보가 늦게 오는 일.
+            const uint64 queuedFrameCount = _queuedFrameCount.load( std::memory_order_acquire );
+            uint64       current          = _retiredFrameCount.load( std::memory_order_acquire );
+            while ( current < queuedFrameCount && _retiredFrameCount.compare_exchange_weak( current, current + 1, std::memory_order_acq_rel ) == false )
+            {
+            }
+            return _retiredFrameCount.load( std::memory_order_acquire );
+        }
+        /** @brief 넘긴 프레임을 모두 끝낸 것으로 셈을 맞춥니다(렌더 스레드가 서거나 풀리는 자리 — 든 프레임이 없다). */
+        void recordAllFramesRetired() { _retiredFrameCount.store( _queuedFrameCount.load( std::memory_order_acquire ), std::memory_order_release ); }
+        /** @brief 기다리던 프레임이 @p retiredFrameCount 이하인 것만 꺼냅니다. 아직 끝나지 않은 프레임(또는 짓는 중인 패킷)이 읽을 수 있는 것은 남긴다. */
+        void takeRetired( uint64 retiredFrameCount, vector<Entry>& outListEntry )
+        {
+            scoped_lock<mutex> lock{ _mutex };
+            _listHandle.takeReady( retiredFrameCount, outListEntry );
+        }
+
+    private:
+        mutex                         _mutex;
+        RetireList<Entry> _listHandle SW_GUARDED_BY( _mutex ); ///< 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
+        atomic<uint64>                _queuedFrameCount{ 0 };  ///< 렌더 스레드에 넘긴 프레임 수(누적)
+        atomic<uint64>                _retiredFrameCount{ 0 }; ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
     };
 
-    /** @brief 예약했고 렌더 스레드가 아직 살리지 않은 텍스처 번호와 그 번호가 처음 가리킬 텍스처입니다(`IRHIDevice::reserveBindlessTexture`). */
-    struct RHIBindlessReservationQueue
+    /** @brief 예약했고 렌더 스레드가 아직 살리지 않은 텍스처 번호와 그 번호가 처음 가리킬 텍스처입니다(`IRHIDevice::reserveBindlessTexture`). 살리는 일은 장치가 한다. */
+    class IRHIDevice::BindlessReservationQueue final
     {
+    public:
         struct Entry
         {
             RHITextureSRVIndex _index{ kInvalidDescriptorIndex };
             RHITextureHandle   _placeholder{ 0 };
         };
 
+        void push( const Entry& entry )
+        {
+            scoped_lock<mutex> lock{ _mutex };
+            _listEntry.push_back( entry );
+        }
+        /** @brief 쌓인 예약을 모두 꺼냅니다. 없으면 nullptr 입니다. 받은 목록은 다음에 꺼낼 때까지 산다(렌더 스레드만). */
+        [[nodiscard]] const vector<Entry>* takeAll()
+        {
+            scoped_lock<mutex> lock{ _mutex };
+            if ( _listEntry.empty() )
+                return nullptr;
+            _listTaken.clear();
+            _listTaken.swap( _listEntry );
+            return &_listTaken;
+        }
+
+    private:
         mutex                    _mutex;
-        vector<Entry> _listEntry SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래
-        vector<Entry>            _listScratch;            ///< 렌더 스레드가 꺼내 살리는 임시 목록(`_mutex` 밖에서 쓴다 — 살리기가 장치를 부른다)
+        vector<Entry> _listEntry SW_GUARDED_BY( _mutex );
+        vector<Entry>            _listTaken; ///< 꺼내 살리는 동안의 목록. 용량을 남겨 줄과 맞바꾼다
     };
 
     RHITextureSRVIndex IRHIDevice::reserveBindlessTexture( RHITextureHandle placeholder )
@@ -180,28 +227,22 @@ namespace sw
         const RHITextureSRVIndex index = reserveBindlessTextureIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
-        scoped_lock<mutex> lock{ _pBindlessReservationQueue->_mutex };
-        _pBindlessReservationQueue->_listEntry.push_back( RHIBindlessReservationQueue::Entry{ index, placeholder } );
+        _pBindlessReservationQueue->push( BindlessReservationQueue::Entry{ index, placeholder } );
         return index;
     }
 
     void IRHIDevice::activateReservedBindlessTextures()
     {
-        RHIBindlessReservationQueue& queue = *_pBindlessReservationQueue;
-        {
-            scoped_lock<mutex> lock{ queue._mutex };
-            if ( queue._listEntry.empty() )
-                return;
-            queue._listScratch.swap( queue._listEntry );
-        }
-        for ( const RHIBindlessReservationQueue::Entry& entry : queue._listScratch )
+        const vector<BindlessReservationQueue::Entry>* const pListEntry = _pBindlessReservationQueue->takeAll();
+        if ( pListEntry == nullptr )
+            return;
+        for ( const BindlessReservationQueue::Entry& entry : *pListEntry )
         {
             if ( activateReservedBindlessTexture( entry._index, entry._placeholder ) )
                 continue;
             // 자리 텍스처(로드 중 · 누락 체커)는 기동이 올려 둔다 — 못 살리면 결함이다. 번호는 산 칸이 아니라 해제가 놓지 못하므로 그 번호를 쥔 쪽은 빈 번호를 그린다.
             SW_LOG_ERROR_ID( "RHI.ReservedBindlessActivateFailed", "%#: the reserved bindless index %# could not point at texture %#", getBackendName(), entry._index.getValue(), entry._placeholder.getPacked() );
         }
-        queue._listScratch.clear();
     }
 
     RHICapabilities IRHIDevice::getCapabilities() const
@@ -297,14 +338,6 @@ namespace sw
                 if ( bReleased == false )
                     SW_LOG_ERROR_ID( "RHI.BindlessIndexNotOwned", "%#: index %# is not a live index of this table - released twice, or an index of another kind", pCaller, index );
             }
-            /**
-             * @brief 버퍼 종류 칸(`_listBufferType`)의 값입니다: 세대 << kTypeBits | (종류 + 1). 아래 바이트 0 은 빈 칸이다(종류에 1 을 더해 0 번 종류와 가르고, 세대 0 인 핸들도 담는다).
-             * @details 칸은 핸들의 칸 번호이고 세대가 맞아야 산 핸들이다. 놓은 핸들 · 칸을 다시 쓴 핸들은 세대가 달라 모르는 핸들로 읽힌다.
-             */
-            static constexpr uint32 kTypeBits = 8;
-            static constexpr uint64 kTypeMask = 0xFF;
-            static uint64           makeTypeEntry( uint32 generation, RHIBufferType type ) { return ( uint64{ generation } << kTypeBits ) | ( static_cast<uint64>( type ) + 1u ); }
-            static bool             isTypeEntryOf( uint64 entry, uint32 generation ) { return ( entry & kTypeMask ) != 0 && ( entry >> kTypeBits ) == generation; }
             /** @brief 컴퓨트 스테이지의 groupshared 바이트가 장치 한도 안이면 true 입니다. 넘으면 PSO 를 만들지 않는다(드라이버마다 링크 실패 · 장치 소실로 갈리는 일을 한 곳에서 거절한다). */
             static bool validateGroupShared( const RHICompiledShaderStage& stage, const RHICapabilities& capabilities, const utf8* pCaller, string_view shaderPath )
             {
@@ -399,12 +432,7 @@ namespace sw
         assumeRenderThreadRole(); // 프레임 진행 상태는 렌더 스레드의 것이다 — 다른 스레드의 그리기는 `RenderThread::executeAndWait` 로 넘긴다
         ++_frameNumber;
         _bFrameOpen.store( true, std::memory_order_release );
-        // 넘친 몫만 남긴다 — 큰 업로드 하나가 든 프레임 뒤에는 그만큼 미룰 수 있는 업로드가 쉰다(평균이 예산을 넘지 않는다).
-        uint64 uploadBytes = _uploadBytesThisFrame.load( std::memory_order_relaxed );
-        while ( _uploadBytesThisFrame.compare_exchange_weak( uploadBytes, uploadBytes > _uploadBudgetBytesPerFrame ? uploadBytes - _uploadBudgetBytesPerFrame : 0, std::memory_order_relaxed,
-                                                             std::memory_order_relaxed ) == false )
-        {
-        }
+        _uploadBudget.beginFrame();
         activateReservedBindlessTextures(); // 예약한 번호를 그려지기 전에 살린다
         reportResourceCounts();
         beginFrameInternal();
@@ -425,7 +453,7 @@ namespace sw
 
     IRHIDevice::BufferUploadRoute IRHIDevice::routeBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
     {
-        if ( isOffRenderThread() )
+        if ( _renderThreadLink.isCurrentThreadOutside() )
             return BufferUploadRoute::Queue;
         if ( ThreadUtil::getCurrentThreadID() == _passRecordingThreadID.load( std::memory_order_relaxed ) )
         {
@@ -436,7 +464,7 @@ namespace sw
         }
         _pContractValidator->recordBufferUpload( buffer, pWhat );
         // 프레임 스트림은 렌더 스레드의 것이다. 렌더 스레드가 없는 실행에서는 부른 스레드가 스트림을 기록하는 스레드인지 모르므로 만지지 않는다(백엔드가 닫는다).
-        IRHICommandContext* const pFrameStream = isRenderThreadRunning() ? getFrameStreamContext() : nullptr;
+        IRHICommandContext* const pFrameStream = _renderThreadLink.isRunning() ? getFrameStreamContext() : nullptr;
         if ( pFrameStream != nullptr && pFrameStream->isRenderPassOpen() )
         {
             _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
@@ -450,7 +478,7 @@ namespace sw
     {
         if ( bRewrite )
         {
-            if ( isOffRenderThread() )
+            if ( _renderThreadLink.isCurrentThreadOutside() )
             {
                 SW_LOG_ERROR_ID( "RHI.TextureRewriteOffRenderThread", "%# of texture %# from a thread other than the render thread - the texture already has content a frame can read, and the transfer has no order "
                                                                       "against that frame. Nothing was written. Queue the update for the render thread (TextureCache::requestRegionUpdate)",
@@ -556,7 +584,7 @@ namespace sw
         flushRenderThread();
         // 렌더 스레드가 받은 일을 다 끝냈다 — 그 사이 미룬 핸들을 지금 내린다(GPU 대기 전에 넣어야 같은 대기가 해제 큐까지 비운다).
         flushDeferredHandleReleases();
-        _pDeferredHandleQueue->_gpuIdleWaitCount.add();
+        _gpuIdleWaitCount.add();
         if ( reason == RHIWaitIdleReason::Shutdown )
         {
             logShutdownPhase( "renderThread" );
@@ -574,12 +602,7 @@ namespace sw
 
     void IRHIDevice::flushRenderThread()
     {
-        if ( isOffRenderThread() == false )
-            return;
-        // 판정 뒤에 풀렸을 수 있다(풀 때는 함수를 먼저 지운다) — 함수를 다시 읽어 비었으면 비울 것이 없다.
-        const RenderThreadFlushFunction pfnFlush = _pfnRenderThreadFlush.load( std::memory_order_acquire );
-        if ( pfnFlush != nullptr )
-            pfnFlush( _pRenderThreadFlushContext.load( std::memory_order_relaxed ) );
+        _renderThreadLink.flush();
     }
 
     void IRHIDevice::releaseSurface()
@@ -594,21 +617,6 @@ namespace sw
         waitIdle( RHIWaitIdleReason::WindowSwapChain );
         ScopedThreadRoleBorrow borrow{ _renderThread };
         return restoreSurfaceInternal();
-    }
-
-    const DevCounter& IRHIDevice::getGPUIdleWaitCount() const
-    {
-        return _pDeferredHandleQueue->_gpuIdleWaitCount;
-    }
-
-    const DevCounter& IRHIDevice::getCopyQueueSubmitCount() const
-    {
-        return _pDeferredHandleQueue->_copyQueueSubmitCount;
-    }
-
-    void IRHIDevice::recordCopyQueueSubmit()
-    {
-        _pDeferredHandleQueue->_copyQueueSubmitCount.add();
     }
 
     bool IRHIDevice::isDeviceLost() const
@@ -731,23 +739,15 @@ namespace sw
     void IRHIDevice::setRenderThreadFlush( RenderThreadFlushFunction pfnFlush, void* pContext, thread::id renderThreadID )
     {
         if ( pfnFlush != nullptr )
-        {
-            _pRenderThreadFlushContext.store( pContext, std::memory_order_relaxed );
-            _renderThreadID.store( renderThreadID, std::memory_order_relaxed );
-            _pfnRenderThreadFlush.store( pfnFlush, std::memory_order_release );
-        }
+            _renderThreadLink.attach( pfnFlush, pContext, renderThreadID );
         else
-        {
-            _pfnRenderThreadFlush.store( nullptr, std::memory_order_release );
-            _pRenderThreadFlushContext.store( nullptr, std::memory_order_relaxed );
-            _renderThreadID.store( thread::id{}, std::memory_order_relaxed );
-        }
+            _renderThreadLink.detach();
         // 렌더 스레드 역할의 소유자도 여기서 정한다(Debug 가 역할 진입에서 스레드를 확인한다). 풀면 빈 id 라 확인하지 않는다(종료 · 인라인 실행).
         const thread::id roleOwner = pfnFlush != nullptr ? renderThreadID : thread::id{};
         _renderThread.attachToThread( roleOwner );
         onRenderThreadRoleChanged( roleOwner );
         // 렌더 스레드가 서거나 풀리는 자리다 — 든 프레임이 없으니 미룬 것을 내리고 셈을 맞춘다.
-        _pDeferredHandleQueue->_retiredFrameCount.store( _pDeferredHandleQueue->_queuedFrameCount.load( std::memory_order_acquire ), std::memory_order_release );
+        _pDeferredHandleQueue->recordAllFramesRetired();
         flushDeferredHandleReleases();
     }
 
@@ -786,18 +786,10 @@ namespace sw
         const bool bBindless = type == RHIHandleType::BindlessResource || type == RHIHandleType::BindlessTexture;
         if ( packed == 0 && bBindless == false )
             return;
-        const ScopedRHIDeviceMemoryTag memoryScope{}; // 미룬 해제 줄 · 해제 큐 · 백엔드의 빈 번호 목록은 놓는 쪽(에셋 언로드)의 것이 아니다
-        // 미루는 기준은 "지금 든 프레임" 이 아니라 "이 해제 전에 만든 패킷" 이다. 게임 스레드가 짓고 아직 넘기지 않은 패킷도 옛 인덱스를 값으로 들고 있다
-        // (GPUScene 배치의 머티리얼 텍스처 SRV). 그래서 다음에 넘길 프레임(넘긴 수 + 1)이 끝난 뒤에 내린다 — 렌더 스레드가 쉬고 있어도 그렇다.
-        const uint64 queuedFrameCount = _pDeferredHandleQueue->_queuedFrameCount.load( std::memory_order_acquire );
-        const bool   bFrameInFlight   = queuedFrameCount != _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire );
-        const bool   bFrameMayRead    = isRenderThreadRunning() || bFrameInFlight;
-        if ( bFrameMayRead && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ) )
-        {
-            scoped_lock<mutex> lock{ _pDeferredHandleQueue->_mutex };
-            _pDeferredHandleQueue->_listHandle.push( RHIDeferredHandleQueue::Entry{ packed, type }, queuedFrameCount + 1 );
+        const ScopedRHIDeviceMemoryTag memoryScope{};                                        // 미룬 해제 줄 · 해제 큐 · 백엔드의 빈 번호 목록은 놓는 쪽(에셋 언로드)의 것이 아니다
+        const bool                     bRenderThreadRunning = _renderThreadLink.isRunning(); // 스레드 id 보다 먼저 읽는다(`RenderThreadLink`)
+        if ( _renderThreadLink.isCurrentThread() == false && _pDeferredHandleQueue->tryDefer( DeferredHandleQueue::Entry{ packed, type }, bRenderThreadRunning ) )
             return;
-        }
         if ( type == RHIHandleType::BindlessTexture )
             activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다 — 살려야 해제가 그 칸을 놓는다
         releaseNow( type, packed );
@@ -810,31 +802,21 @@ namespace sw
 
     void IRHIDevice::notifyRenderFrameQueued()
     {
-        _pDeferredHandleQueue->_queuedFrameCount.fetch_add( 1, std::memory_order_acq_rel );
+        _pDeferredHandleQueue->recordFrameQueued();
     }
 
     void IRHIDevice::notifyRenderFrameRetired()
     {
-        // 끝낸 수는 넘긴 수를 넘지 않는다 — 렌더 스레드를 다시 세운 뒤(셈을 맞췄다) 앞 프레임의 통보가 늦게 오는 일.
-        const uint64 queuedFrameCount = _pDeferredHandleQueue->_queuedFrameCount.load( std::memory_order_acquire );
-        uint64       current          = _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire );
-        while ( current < queuedFrameCount && _pDeferredHandleQueue->_retiredFrameCount.compare_exchange_weak( current, current + 1, std::memory_order_acq_rel ) == false )
-        {
-        }
-        releaseRetiredHandles( _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire ) );
+        releaseRetiredHandles( _pDeferredHandleQueue->recordFrameRetired() );
     }
 
     void IRHIDevice::releaseRetiredHandles( uint64 retiredFrameCount )
     {
-        // 기한이 지난 것만 꺼낸다. 아직 끝나지 않은 프레임(또는 짓는 중인 패킷)이 읽을 수 있는 것은 남긴다.
-        vector<RHIDeferredHandleQueue::Entry> listDue;
-        {
-            scoped_lock<mutex> lock{ _pDeferredHandleQueue->_mutex };
-            _pDeferredHandleQueue->_listHandle.takeReady( retiredFrameCount, listDue );
-        }
+        vector<DeferredHandleQueue::Entry> listDue;
+        _pDeferredHandleQueue->takeRetired( retiredFrameCount, listDue );
         if ( listDue.empty() == false )
             activateReservedBindlessTextures(); // 예약한 번호를 먼저 살린다 — 해제할 번호가 아직 살지 않았으면 놓지 못한다
-        for ( const RHIDeferredHandleQueue::Entry& entry : listDue )
+        for ( const DeferredHandleQueue::Entry& entry : listDue )
         {
             releaseNow( entry._type, entry._handle );
         }
@@ -851,9 +833,7 @@ namespace sw
         : _frameFenceRing{}
         , _transferSerials{ deviceGeneration }
         , _pSurface{ nullptr }
-        , _pfnRenderThreadFlush{ nullptr }
-        , _pRenderThreadFlushContext{ nullptr }
-        , _renderThreadID{ thread::id{} }
+        , _renderThreadLink{}
         , _backBufferExtent{}
         , _bVSync{ SW_FALSE }
         , _bImmediateSubmit{ SW_FALSE }
@@ -869,13 +849,13 @@ namespace sw
         , _releaseQueue{ *_memoryTracker }
         , _transferReleaseQueue{}
         , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
-        , _pDeferredHandleQueue{ make_unique<RHIDeferredHandleQueue>() }
-        , _pBindlessReservationQueue{ make_unique<RHIBindlessReservationQueue>() }
         , _pComputeBindingLog{ make_unique<RHIComputeBindingLog>() }
         , _gpuMessageUAV{}
         , _pContractValidator{ make_unique<RHIContractValidator>() }
         , _initPhaseTimings{}
         , _drawDiagnostics{ *this }
+        , _pDeferredHandleQueue{ make_unique<DeferredHandleQueue>() }
+        , _pBindlessReservationQueue{ make_unique<BindlessReservationQueue>() }
     {
     }
 
@@ -991,8 +971,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.UploadBudgetMissing", "EngineConfig _rhi._uploadMegabytesPerFrame must be > 0 - the device does not start" );
             return false;
         }
-        _uploadBudgetBytesPerFrame = static_cast<uint64>( rhiConfig._uploadMegabytesPerFrame ) * constant::memory::kBytesPerMegabyte;
-        _uploadBytesThisFrame.store( 0, std::memory_order_relaxed );
+        _uploadBudget.start( static_cast<uint64>( rhiConfig._uploadMegabytesPerFrame ) * constant::memory::kBytesPerMegabyte );
 
         _initPhaseTimings.begin();
         if ( initializeInternal( deviceDesc ) == false )
@@ -1330,7 +1309,7 @@ namespace sw
     {
         constexpr uint32 kUnknownType = 0xFF;
         RHIBufferType    type         = RHIBufferType::Constant;
-        const bool       bKnown       = tryGetBufferType( buffer, type );
+        const bool       bKnown       = _bufferTypeTable.tryGet( buffer, type );
         if ( bKnown && allowed.contains( type ) )
             return true;
         SW_LOG_ERROR_ID( "RHI.BufferTypeRejected", "%#: buffer %# (type %#, %# = unknown or released) is not a type this call takes; skipped", pCaller, buffer.getPacked(),
@@ -1338,60 +1317,57 @@ namespace sw
         return false;
     }
 
-    bool IRHIDevice::tryGetBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const
+    bool IRHIDevice::BufferTypeTable::tryGet( RHIBufferHandle buffer, RHIBufferType& outType ) const
     {
-        // 기록 명령마다 불리는 길이라 잠금이 없다 — 칸 하나를 acquire 로 한 번 읽는다(핸들 표의 `find` 와 같은 계약).
-        using Internal                     = IRHIDeviceInternal;
         const SlotHandle            slot   = buffer.getSlot();
-        const atomic<uint64>* const pEntry = _listBufferType.find( slot.index() );
+        const atomic<uint64>* const pEntry = _listEntry.find( slot.index() );
         if ( pEntry == nullptr )
             return false;
         const uint64 entry = pEntry->load( std::memory_order_acquire );
-        if ( Internal::isTypeEntryOf( entry, slot.generation() ) == false )
+        if ( isEntryOf( entry, slot.generation() ) == false )
             return false;
-        outType = static_cast<RHIBufferType>( ( entry & Internal::kTypeMask ) - 1u );
+        outType = static_cast<RHIBufferType>( ( entry & kTypeMask ) - 1u );
         return true;
     }
 
     uint32 IRHIDevice::findConstantPageBytes( RHIBufferHandle buffer ) const
     {
         RHIBufferType type = RHIBufferType::Structured;
-        if ( tryGetBufferType( buffer, type ) == false || type != RHIBufferType::Constant )
+        if ( _bufferTypeTable.tryGet( buffer, type ) == false || type != RHIBufferType::Constant )
             return 0;
         return static_cast<uint32>( findBufferAccessBytesNative( buffer ) ); // 상수 버퍼는 32 비트 크기로 만든다(createBuffer(Constant))
     }
 
     void IRHIDevice::recordBufferType( RHIBufferHandle buffer, RHIBufferType type )
     {
-        using Internal = IRHIDeviceInternal;
+        _bufferTypeTable.record( buffer, type );
+    }
+
+    void IRHIDevice::BufferTypeTable::record( RHIBufferHandle buffer, RHIBufferType type )
+    {
         if ( buffer == nullptr )
             return;
         const SlotHandle slot   = buffer.getSlot();
-        atomic<uint64>*  pEntry = _listBufferType.getOrCreate( slot.index() );
+        atomic<uint64>*  pEntry = _listEntry.getOrCreate( slot.index() );
         if ( pEntry == nullptr )
         {
             // 백엔드 핸들 표와 같은 칸 수(`PagedArray` 기본)라 표가 낸 핸들은 늘 들어간다. 못 담으면 그 버퍼는 종류를 모르는 핸들로 거절된다.
             SW_LOG_ERROR_ID( "RHI.BufferTypeTableFull", "recordBufferType: slot %# of buffer %# is outside the type table - the buffer is rejected by every type check", slot.index(), buffer.getPacked() );
             return;
         }
-        pEntry->store( Internal::makeTypeEntry( slot.generation(), type ), std::memory_order_release );
+        pEntry->store( makeEntry( slot.generation(), type ), std::memory_order_release );
     }
 
-    void IRHIDevice::removeBufferType( RHIBufferHandle buffer )
+    void IRHIDevice::BufferTypeTable::remove( RHIBufferHandle buffer )
     {
-        using Internal          = IRHIDeviceInternal;
         const SlotHandle slot   = buffer.getSlot();
-        atomic<uint64>*  pEntry = _listBufferType.find( slot.index() );
-        if ( pEntry != nullptr )
-        {
-            // 같은 핸들을 두 번 놓아도 그사이 칸을 다시 쓴 새 핸들의 칸은 지우지 않는다(세대가 맞을 때만 비운다).
-            uint64 expected = pEntry->load( std::memory_order_acquire );
-            if ( Internal::isTypeEntryOf( expected, slot.generation() ) )
-                (void)pEntry->compare_exchange_strong( expected, uint64{ 0 }, std::memory_order_acq_rel, std::memory_order_acquire );
-        }
-        scoped_lock<mutex> lock{ _queuedUploadMutex };
-        (void)VectorUtil::removeIf( _listQueuedUpload, [buffer]( const QueuedBufferUpload& upload )
-        { return upload._buffer == buffer; } );
+        atomic<uint64>*  pEntry = _listEntry.find( slot.index() );
+        if ( pEntry == nullptr )
+            return;
+        // 같은 핸들을 두 번 놓아도 그사이 칸을 다시 쓴 새 핸들의 칸은 지우지 않는다(세대가 맞을 때만 비운다).
+        uint64 expected = pEntry->load( std::memory_order_acquire );
+        if ( isEntryOf( expected, slot.generation() ) )
+            (void)pEntry->compare_exchange_strong( expected, uint64{ 0 }, std::memory_order_acq_rel, std::memory_order_acquire );
     }
 
     bool IRHIDevice::readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
@@ -1674,7 +1650,7 @@ namespace sw
             return regionCount == 0 ? RHISubmitResult::Accepted : RHISubmitResult::Rejected;
         if ( route == IRHIDevice::BufferUploadRoute::Record )
             return submitBufferRegions( regions );
-        queueBufferRegions( regions );
+        _bufferUploadQueue.push( regions );
         return RHISubmitResult::Accepted;
     }
 
@@ -1693,13 +1669,13 @@ namespace sw
             vector<FillBlock> listByte( ( byteSize + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
             write.fill( listByte.data() );
             const RHIBufferCopyRegion region{ 0, 0, byteSize };
-            queueBufferRegions( RHICheckedBufferRegions::check( buffer, byteSize, listByte.data(), byteSize, &region, 1, "fillBuffer" ) );
+            _bufferUploadQueue.push( RHICheckedBufferRegions::check( buffer, byteSize, listByte.data(), byteSize, &region, 1, "fillBuffer" ) );
             return RHISubmitResult::Accepted;
         }
 
         const RHISubmitResult result = fillBufferNative( write );
         if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
-            addUploadBytes( write.getSize() );
+            _uploadBudget.recordUpload( write.getSize() );
         return result;
     }
 
@@ -1741,13 +1717,13 @@ namespace sw
         // 예산은 받은 갱신만 센다. `Busy` 는 아무것도 쓰지 않았고 부르는 쪽이 다음 프레임에 다시 낸다.
         // 장치를 묶기 전(기동 · 테스트 가짜)이면 셀 프레임이 없다.
         if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
-            addUploadBytes( regions.getTotalBytes() );
+            _uploadBudget.recordUpload( regions.getTotalBytes() );
         return result;
     }
 
-    void IRHIDevice::queueBufferRegions( const RHICheckedBufferRegions& regions )
+    void IRHIDevice::BufferUploadQueue::push( const RHICheckedBufferRegions& regions )
     {
-        QueuedBufferUpload upload;
+        Entry upload;
         upload._buffer = regions.getBuffer();
         upload._bytes.resize( static_cast<size_t>( regions.getTotalBytes() ) );
         regions.packTo( upload._bytes.data() );
@@ -1759,50 +1735,69 @@ namespace sw
             RHIBufferCopyRegion::append( upload._listRegion, RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } ); // 원본은 모은 바이트라 늘 이어지고, 목적이 이어지면 한 조각이다
             cursor += region._sizeBytes;
         }
-        scoped_lock<mutex> lock{ _queuedUploadMutex };
-        _listQueuedUpload.push_back( std::move( upload ) );
+        scoped_lock<mutex> lock{ _mutex };
+        _listEntry.push_back( std::move( upload ) );
+    }
+
+    const vector<IRHIDevice::BufferUploadQueue::Entry>* IRHIDevice::BufferUploadQueue::takeAll()
+    {
+        // 지난 비움이 clear 로 남긴 용량이 줄로 돌아가, 프레임마다 줄이 빈 벡터에서 다시 자라지 않는다.
+        scoped_lock<mutex> lock{ _mutex };
+        if ( _listEntry.empty() )
+            return nullptr;
+        _listTaken.swap( _listEntry );
+        return &_listTaken;
+    }
+
+    void IRHIDevice::BufferUploadQueue::finishTaken( size_t sentCount )
+    {
+        if ( sentCount < _listTaken.size() )
+        {
+            vector<Entry> listKept;
+            for ( size_t index = sentCount; index < _listTaken.size(); ++index )
+            {
+                listKept.push_back( std::move( _listTaken[index] ) );
+            }
+            scoped_lock<mutex> lock{ _mutex };
+            for ( Entry& upload : _listEntry )
+            {
+                listKept.push_back( std::move( upload ) );
+            }
+            _listEntry.swap( listKept );
+        }
+        _listTaken.clear(); // 용량은 남긴다
+    }
+
+    void IRHIDevice::BufferUploadQueue::removeBuffer( RHIBufferHandle buffer )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        (void)VectorUtil::removeIf( _listEntry, [buffer]( const Entry& upload )
+        { return upload._buffer == buffer; } );
     }
 
     void IRHIDevice::flushQueuedBufferUploads()
     {
-        // 지난 비움이 clear 로 남긴 용량이 큐로 돌아가, 프레임마다 큐가 빈 벡터에서 다시 자라지 않는다.
-        vector<QueuedBufferUpload>& listUpload = _listFlushingUpload;
-        {
-            scoped_lock<mutex> lock{ _queuedUploadMutex };
-            if ( _listQueuedUpload.empty() )
-                return;
-            listUpload.swap( _listQueuedUpload );
-        }
+        const vector<BufferUploadQueue::Entry>* const pListUpload = _bufferUploadQueue.takeAll();
+        if ( pListUpload == nullptr )
+            return;
         // 하나가 `Busy` 면(스테이징이 바닥났다) 그것과 뒤의 것을 모두 남긴다. 같은 버퍼의 뒤 갱신이 앞 갱신보다 먼저 나가면 다음 프레임에 옛 내용이 덮는다.
-        vector<QueuedBufferUpload> listKept;
-        for ( QueuedBufferUpload& upload : listUpload )
+        size_t sentCount = 0;
+        for ( const BufferUploadQueue::Entry& upload : *pListUpload )
         {
-            if ( listKept.empty() == false )
-            {
-                listKept.push_back( std::move( upload ) );
-                continue;
-            }
-            // 넣은 뒤 버퍼 크기가 바뀌지 않으므로 다시 본 검사는 늘 지난다. 놓은 버퍼의 갱신은 `removeBufferType` 가 이미 뺐다.
+            // 넣은 뒤 버퍼 크기가 바뀌지 않으므로 다시 본 검사는 늘 지난다. 놓은 버퍼의 갱신은 해제가 이미 뺐다(`BufferUploadQueue::removeBuffer`).
             const uint32                  regionCount = static_cast<uint32>( upload._listRegion.size() );
             const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( upload._buffer, findBufferAccessBytesNative( upload._buffer ), upload._bytes.data(), upload._bytes.size(),
                                                                                         upload._listRegion.data(), regionCount, "flushQueuedBufferUploads" );
-            if ( regions.isEmpty() )
-                continue;
-            if ( _bResourceFrontBound != SW_FALSE )
-                (void)routeBufferUpload( upload._buffer, "flushQueuedBufferUploads" ); // 프레임 시작의 렌더 스레드라 쓰는 것은 검사 구성의 내용 기록뿐이다
-            if ( submitBufferRegions( regions ) == RHISubmitResult::Busy )
-                listKept.push_back( std::move( upload ) );
+            if ( regions.isEmpty() == false )
+            {
+                if ( _bResourceFrontBound != SW_FALSE )
+                    (void)routeBufferUpload( upload._buffer, "flushQueuedBufferUploads" ); // 프레임 시작의 렌더 스레드라 쓰는 것은 검사 구성의 내용 기록뿐이다
+                if ( submitBufferRegions( regions ) == RHISubmitResult::Busy )
+                    break;
+            }
+            ++sentCount;
         }
-        listUpload.clear(); // 용량은 남긴다
-        if ( listKept.empty() )
-            return;
-        // 남긴 것은 비우는 동안 새로 들어온 것보다 앞이다(넣은 순서).
-        scoped_lock<mutex> lock{ _queuedUploadMutex };
-        for ( QueuedBufferUpload& upload : _listQueuedUpload )
-        {
-            listKept.push_back( std::move( upload ) );
-        }
-        _listQueuedUpload.swap( listKept );
+        _bufferUploadQueue.finishTaken( sentCount );
     }
 
     RHITransferSubmit IRHIDevice::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
@@ -1838,12 +1833,7 @@ namespace sw
         // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
         if ( _bResourceFrontBound == SW_FALSE )
             return true;
-        bool bRewrite = false;
-        {
-            scoped_lock<mutex> lock{ _uploadedTextureMutex };
-            bRewrite = _uniqueUploadedTexture.count( texture ) != 0;
-        }
-        return acceptTextureUpload( texture, bRewrite, pWhat );
+        return acceptTextureUpload( texture, _uploadedTextureSet.contains( texture ), pWhat );
     }
 
     RHITransferSubmit IRHIDevice::recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit )
@@ -1851,19 +1841,28 @@ namespace sw
         // 받아들인 것만 내용으로 세고 예산에 센다(`Busy` · `Rejected` 는 올리지 않았다). `Busy` 를 세면 다른 스레드의 첫 업로드 재시도(`submitWhileBusy`)가 다시 쓰기로 거절된다.
         if ( submit.isAccepted() && _bResourceFrontBound != SW_FALSE )
         {
-            {
-                scoped_lock<mutex> lock{ _uploadedTextureMutex };
-                (void)_uniqueUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
-            }
-            addUploadBytes( bytes );
+            _uploadedTextureSet.add( texture );
+            _uploadBudget.recordUpload( bytes );
         }
         return submit;
     }
 
-    void IRHIDevice::removeUploadedTexture( RHITextureHandle texture )
+    void IRHIDevice::UploadedTextureSet::add( RHITextureHandle texture )
     {
-        scoped_lock<mutex> lock{ _uploadedTextureMutex };
-        (void)_uniqueUploadedTexture.erase( texture ); // 올린 적 없는 텍스처(렌더 타깃)면 지울 것이 없다
+        scoped_lock<mutex> lock{ _mutex };
+        (void)_uniqueTexture.insert( texture ); // 이미 있으면 다시 쓰기다
+    }
+
+    void IRHIDevice::UploadedTextureSet::remove( RHITextureHandle texture )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        (void)_uniqueTexture.erase( texture ); // 올린 적 없는 텍스처(렌더 타깃)면 지울 것이 없다
+    }
+
+    bool IRHIDevice::UploadedTextureSet::contains( RHITextureHandle texture ) const
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        return _uniqueTexture.count( texture ) != 0;
     }
 
     RHITransferSubmit IRHIDevice::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
@@ -1919,7 +1918,7 @@ namespace sw
         {
             info._rootConstantBytes = MathUtil::max( info._rootConstantBytes, pStage->_rootConstantBytes );
         }
-        recordPipelineShaderInfo( pso, info );
+        _pipelineShaderTable.record( pso, info );
         return pso;
     }
 
@@ -1945,29 +1944,34 @@ namespace sw
         SW_ASSERT( _bResourceFrontBound != SW_FALSE && stage.isPresent() ); // 앞단(`compileComputeStage`)이 성공한 스테이지만 온다
         ScopedBusyTime               busy{ engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( stage, label );
-        recordPipelineShaderInfo( pso, PipelineShaderInfo{ stage._groupSize, stage._rootConstantBytes } );
+        _pipelineShaderTable.record( pso, PipelineShaderInfo{ stage._groupSize, stage._rootConstantBytes } );
         return pso;
     }
 
     IRHIDevice::PipelineShaderInfo IRHIDevice::getPipelineShaderInfo( RHIPipelineStateHandle pso ) const
     {
-        shared_lock<spin_lock> lock{ _pipelineShaderInfoMutex };
-        const auto             it = _mapPipelineShaderInfo.find( pso.getPacked() );
-        return it != _mapPipelineShaderInfo.end() ? it->second : PipelineShaderInfo{};
+        return _pipelineShaderTable.get( pso );
     }
 
-    void IRHIDevice::recordPipelineShaderInfo( RHIPipelineStateHandle pso, const PipelineShaderInfo& info )
+    IRHIDevice::PipelineShaderInfo IRHIDevice::PipelineShaderTable::get( RHIPipelineStateHandle pso ) const
+    {
+        shared_lock<spin_lock> lock{ _mutex };
+        const auto             it = _mapInfo.find( pso.getPacked() );
+        return it != _mapInfo.end() ? it->second : PipelineShaderInfo{};
+    }
+
+    void IRHIDevice::PipelineShaderTable::record( RHIPipelineStateHandle pso, const PipelineShaderInfo& info )
     {
         if ( pso == nullptr )
             return;
-        unique_lock<spin_lock> lock{ _pipelineShaderInfoMutex };
-        _mapPipelineShaderInfo[pso.getPacked()] = info;
+        unique_lock<spin_lock> lock{ _mutex };
+        _mapInfo[pso.getPacked()] = info;
     }
 
-    void IRHIDevice::removePipelineShaderInfo( RHIPipelineStateHandle pso )
+    void IRHIDevice::PipelineShaderTable::remove( RHIPipelineStateHandle pso )
     {
-        unique_lock<spin_lock> lock{ _pipelineShaderInfoMutex };
-        _mapPipelineShaderInfo.erase( pso.getPacked() );
+        unique_lock<spin_lock> lock{ _mutex };
+        _mapInfo.erase( pso.getPacked() );
     }
 } // namespace sw
 

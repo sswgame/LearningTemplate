@@ -7,6 +7,7 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/spin_lock.h"
@@ -48,13 +49,10 @@ namespace sw
     struct RHITransferSubmit;
     struct RHITransferTicket;
 
-    struct RHIDeferredHandleQueue;
-    struct RHIBindlessReservationQueue;
     struct RHIBindlessSpaceOccupancy;
     struct RHIMemoryBudget;
     struct RHIMemoryHeapStats;
 
-    class DevCounter;
     class IRenderSurface;
     class IRHICommandContext;
     class IRHICommandList;
@@ -234,6 +232,41 @@ namespace sw
 
         REFLECT_BODY( DevReflect );
 
+        /**
+         * @brief 프레임당 업로드 바이트 예산입니다. 텍스처 · 버퍼 업로드의 공통 입구가 세고, 미룰 수 있는 업로드가 다 썼는지 묻는다(`isUploadBudgetSpent`). 어느 스레드에서든 부른다.
+         * @details 상한은 `EngineConfig::_rhi._uploadMegabytesPerFrame` 하나다(유니티 `QualitySettings.asyncUploadTimeSlice` 자리를 시간 대신 바이트로 센다).
+         *          버퍼 갱신은 그 프레임이 그릴 내용이라 미루지 않고 세기만 하고, 미룰 수 있는 비동기 텍스처 로드 · 밉 스트리밍이 다음 프레임으로 넘긴다.
+         */
+        REFLECT( DevReflect )
+        class UploadBudget final
+        {
+        public:
+            REFLECT_BODY( DevReflect );
+            UploadBudget() = default;
+
+            /** @brief 상한을 정하고 셈을 0 으로 되돌립니다(장치 기동). */
+            void start( uint64 bytesPerFrame )
+            {
+                _bytesPerFrame = bytesPerFrame;
+                _bytesThisFrame.store( 0, std::memory_order_relaxed );
+            }
+            /** @brief 새 프레임을 셉니다. 넘친 몫만 남긴다 — 큰 업로드 하나가 든 프레임 뒤에는 그만큼 미룰 수 있는 업로드가 쉰다(평균이 예산을 넘지 않는다). */
+            void beginFrame()
+            {
+                uint64 bytes = _bytesThisFrame.load( std::memory_order_relaxed );
+                while ( _bytesThisFrame.compare_exchange_weak( bytes, bytes > _bytesPerFrame ? bytes - _bytesPerFrame : 0, std::memory_order_relaxed, std::memory_order_relaxed ) == false )
+                {
+                }
+            }
+            void recordUpload( uint64 bytes ) { (void)_bytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
+            bool isSpent() const { return _bytesThisFrame.load( std::memory_order_relaxed ) >= _bytesPerFrame; }
+
+        private:
+            PROPERTY( NoSave )
+            atomic<uint64> _bytesThisFrame{ 0 };         ///< 이번 프레임에 센 바이트(앞 프레임에서 넘친 몫 포함. 테스트가 개발 구성 칸으로 읽는다)
+            uint64         _bytesPerFrame{ UINT64_MAX }; ///< 기동하지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다
+        };
+
         /** @brief 렌더 스레드가 받은 작업을 모두 끝낼 때까지 기다리는 함수의 타입입니다. 호출하는 쪽은 렌더 스레드가 아닙니다. */
         using RenderThreadFlushFunction = void ( * )( void* pContext );
         // ------------------------------------------------------------------------------
@@ -315,9 +348,9 @@ namespace sw
          */
         void flushRenderThread();
         /** @brief `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적)입니다. 씬 활성화 · 에셋 핫 리로드 · 캡처가 늘리지 않는지 시나리오가 본다(감시 값 `RHI.GPUIdleWaits`). */
-        const DevCounter& getGPUIdleWaitCount() const;
+        const DevCounter& getGPUIdleWaitCount() const { return _gpuIdleWaitCount; }
         /** @brief 텍스처 업로드를 전용 복사 큐에 낸 횟수(누적)입니다(능력 `_bCopyQueue` 가 참인 장치만 늘어난다, 감시 값 `RHI.CopyQueueSubmits`). */
-        const DevCounter& getCopyQueueSubmitCount() const;
+        const DevCounter& getCopyQueueSubmitCount() const { return _copyQueueSubmitCount; }
 
         /**
          * @brief 지금 기록 중인 프레임의 GPU 작업이 끝난 뒤에 @p releaseDelegate 를 부릅니다. 프레임 밖이면 다음에 제출하는 프레임을 기준으로 합니다.
@@ -661,7 +694,7 @@ namespace sw
          *          거기서 `Busy` 면 큐에 남아 그다음 프레임에 다시 낸다. 렌더 그래프를 기록하는 스레드에서 부르면 `Rejected` 다(배포 구성 포함, `routeBufferUpload`).
          *
          *          범위 · 정렬은 이 입구가 본다. 한 조각이라도 버퍼나 원본(@p sourceBytes)을 넘거나 오프셋 · 크기가 4 의 배수가 아니면 다섯 백엔드 모두 아무것도 쓰지 않고
-         *          `RHI.BufferWriteOutside` · `RHI.BufferRegionUnaligned` 를 남긴다(`RHICheckedBufferRegions`). 프레임 업로드 예산(`addUploadBytes`)은
+         *          `RHI.BufferWriteOutside` · `RHI.BufferRegionUnaligned` 를 남긴다(`RHICheckedBufferRegions`). 프레임 업로드 예산(`UploadBudget`)은
          *          `Accepted` 인 갱신의 조각 크기 합만 센다.
          * @return 텍스처 제출과 같은 결과다. `Accepted` 는 원본을 이미 복사했다. `Busy` 는 스테이징을 못 얻어 아무것도 쓰지 않았고, 부르는 쪽이 다음 프레임에 다시 낸다.
          *         `Rejected` 는 종류 · 범위 · 정렬 · 핸들 · 장치가 틀려 다시 내도 안 된다. 조각이 0 개면 할 일이 없어 `Accepted` 다.
@@ -1254,8 +1287,8 @@ namespace sw
             Queue,  ///< 렌더 스레드 밖이다. 원본을 복사해 큐에 넣고 다음 `beginFrame` 이 기록한다
             Reject, ///< 렌더 그래프를 기록하는 스레드다. 쓰지 않는다
         };
-        /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다(`addUploadBytes`). 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
-        [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ) >= _uploadBudgetBytesPerFrame; }
+        /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다. 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
+        [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBudget.isSpent(); }
 
         /**
          * @brief 병렬 기록 중에 배리어가 나왔음을 진단으로만 남깁니다(디버그 전용, 8회까지).
@@ -1317,7 +1350,7 @@ namespace sw
         /** @brief 끝난 전송(`_transferSerials` 의 워터마크)을 기다리던 해제를 다음 프레임 펜스로 넘깁니다(어느 스레드든). */
         void releaseCompletedTransfers() { _transferReleaseQueue.releaseCompleted( _transferSerials.getWatermark() ); }
         /** @brief 업로드 하나를 복사 큐에 냈다고 셉니다(`getCopyQueueSubmitCount`). 백엔드의 전송 제출이 부른다. */
-        void recordCopyQueueSubmit();
+        void recordCopyQueueSubmit() { _copyQueueSubmitCount.add(); }
         /** @brief 끝났는지 모른 채 남은 해제를 모두 부릅니다(백엔드 종료가 네이티브 장치를 부수기 앞에). */
         void abandonReleases();
         /**
@@ -1406,10 +1439,50 @@ namespace sw
          */
         static void requireFrameSegment( bool bOpened, const utf8* pBackend );
 
-        /** @brief 렌더 스레드가 떠 있는지입니다(`setRenderThreadFlush` 가 함수를 걸어 둔 동안). 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다. */
-        [[nodiscard]] bool isRenderThreadRunning() const { return _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr; }
-        /** @brief 렌더 스레드가 떠 있고 부른 스레드가 그것이 아닌지입니다. 렌더 스레드가 없으면 "밖" 이 없어 false 다. 업로드 · 해제가 이것으로 프레임 세그먼트와 큐를 가른다. */
-        [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadRunning() && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ); }
+        /**
+         * @brief 이 장치로 기록하는 렌더 스레드와의 연결입니다(`setRenderThreadFlush`). 렌더 스레드를 세우고 풀 때 쓰고 `releaseHandle` · `waitIdle` 이 아무 스레드에서나 읽는다.
+         * @details 세울 때는 컨텍스트와 id 를 먼저 쓰고 함수를 release 로 마지막에, 풀 때는 함수를 먼저 지운다. 읽는 쪽은 함수를 acquire 로 먼저 읽는다.
+         *          역할(`_renderThread`)은 따로 둔다 — 백엔드의 프레임 상태가 능력 주석으로 그 이름을 든다. 백엔드 모듈이 부르므로 몸통은 모두 인라인이다(안쪽 클래스는 내보내지 않는다).
+         */
+        class RenderThreadLink final
+        {
+        public:
+            void attach( RenderThreadFlushFunction pfnFlush, void* pContext, thread::id threadID )
+            {
+                _pContext.store( pContext, std::memory_order_relaxed );
+                _threadID.store( threadID, std::memory_order_relaxed );
+                _pfnFlush.store( pfnFlush, std::memory_order_release );
+            }
+            void detach()
+            {
+                _pfnFlush.store( nullptr, std::memory_order_release );
+                _pContext.store( nullptr, std::memory_order_relaxed );
+                _threadID.store( thread::id{}, std::memory_order_relaxed );
+            }
+            /** @brief 렌더 스레드가 떠 있는지입니다(함수를 걸어 둔 동안). 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다. */
+            bool isRunning() const { return _pfnFlush.load( std::memory_order_acquire ) != nullptr; }
+            /** @brief 부른 스레드가 렌더 스레드인지입니다. 떠 있는지를 함께 보려면 `isRunning` 을 먼저 읽는다. */
+            bool isCurrentThread() const { return ThreadUtil::getCurrentThreadID() == _threadID.load( std::memory_order_relaxed ); }
+            /** @brief 렌더 스레드가 떠 있고 부른 스레드가 그것이 아닌지입니다. 렌더 스레드가 없으면 "밖" 이 없어 false 다. 업로드 · 해제가 이것으로 프레임 세그먼트와 큐를 가른다. */
+            bool isCurrentThreadOutside() const { return isRunning() && isCurrentThread() == false; }
+            /** @brief 렌더 스레드의 id 입니다. 없으면 빈 id 입니다. */
+            thread::id getThreadID() const { return _threadID.load( std::memory_order_acquire ); }
+            /** @brief 렌더 스레드가 받은 일을 모두 끝낼 때까지 기다립니다. 렌더 스레드 자신이 부르거나 렌더 스레드가 없으면 할 일이 없습니다. */
+            void flush() const
+            {
+                if ( isCurrentThreadOutside() == false )
+                    return;
+                // 판정 뒤에 풀렸을 수 있다(풀 때는 함수를 먼저 지운다) — 함수를 다시 읽어 비었으면 비울 것이 없다.
+                const RenderThreadFlushFunction pfnFlush = _pfnFlush.load( std::memory_order_acquire );
+                if ( pfnFlush != nullptr )
+                    pfnFlush( _pContext.load( std::memory_order_relaxed ) );
+            }
+
+        private:
+            atomic<RenderThreadFlushFunction> _pfnFlush{ nullptr };
+            atomic<void*>                     _pContext{ nullptr };
+            atomic<thread::id>                _threadID{ thread::id{} };
+        };
 
     private:
         friend class IRHICommandContext; ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
@@ -1447,15 +1520,10 @@ namespace sw
          *          256 의 약수인지 초기화가 확인한다. 그래서 백엔드에 묻지 않는다.
          */
         [[nodiscard]] uint32 findConstantPageBytes( RHIBufferHandle buffer ) const;
-        /** @brief 버퍼를 만든 입구의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. */
-        [[nodiscard]] bool tryGetBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const;
-
         /** @brief 버퍼 갱신 입구(`updateBufferRegions` · `fillBuffer`)가 함께 지나는 문입니다. 갈 길(`routeBufferUpload`)을 정하고, 받는 버퍼 종류가 아니면 `Reject` 입니다. */
         [[nodiscard]] BufferUploadRoute acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
         /** @brief 검사를 지난 갱신을 백엔드에 내고, 받았으면 프레임 예산에 셉니다. */
         [[nodiscard]] RHISubmitResult submitBufferRegions( const RHICheckedBufferRegions& regions );
-        /** @brief 검사를 지난 갱신의 원본을 복사해 큐에 넣습니다(렌더 스레드 밖의 갱신, `flushQueuedBufferUploads` 가 낸다). */
-        void queueBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 텍스처 전송을 받을지 장치에 묻습니다(`acceptTextureUpload`). 받아들인 전송이 이미 있으면 다시 쓰기다. 장치를 묶기 전이면 받는다. */
         [[nodiscard]] bool acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat );
         /** @brief 장치가 텍스처 전송을 받을 수 있는지 봅니다(`pollTextureTransferReadyNative`). 못 받으면 로그를 남기고 false 입니다. 세 전송 입구가 처음에 부른다. */
@@ -1467,15 +1535,6 @@ namespace sw
         RHITextureHandle trackCreated( RHITextureHandle texture, const RHITextureDesc& desc );
         /** @brief (개발 구성) 첫 내용 @p pContent 와 함께 만든 @p buffer 를 장치의 갱신 기록에 적고 그대로 돌려줍니다. @p pContent 가 nullptr 이면 적지 않는다. */
         RHIBufferHandle recordContent( RHIBufferHandle buffer, const void* pContent );
-        /** @brief 만든 PSO 의 셰이더 사실을 적습니다(핸들 0 은 적지 않는다). */
-        void recordPipelineShaderInfo( RHIPipelineStateHandle pso, const PipelineShaderInfo& info );
-
-        /** @brief 놓은 PSO 의 셰이더 사실을 지웁니다(장치가 `destroyPipelineStateNative` 뒤에 부른다). */
-        void removePipelineShaderInfo( RHIPipelineStateHandle pso );
-        /** @brief 놓은 버퍼의 종류와 큐에 남은 갱신을 지웁니다(장치가 `destroyBufferNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 옛 갱신이 새 버퍼에 닿지 않는다. */
-        void removeBufferType( RHIBufferHandle buffer );
-        /** @brief 놓은 텍스처를 "내용이 있는 텍스처" 에서 뺍니다(장치가 `destroyTextureNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 새 텍스처의 첫 업로드가 다시 쓰기로 보이지 않는다. */
-        void removeUploadedTexture( RHITextureHandle texture );
         /** @brief 렌더 스레드 밖에서 큐에 넣은 버퍼 갱신을 냅니다. `beginFrame` 만 부른다. `Busy` 인 갱신은 큐 앞에 남긴다. */
         void flushQueuedBufferUploads();
         /**
@@ -1529,13 +1588,6 @@ namespace sw
          * @return 거절했으면 false 이고 아무것도 쓰지 않는다.
          */
         [[nodiscard]] bool acceptTextureUpload( RHITextureHandle texture, bool bRewrite, const utf8* pWhat );
-        /**
-         * @brief 이번 프레임에 올린 업로드 바이트에 @p bytes 를 더합니다. 텍스처 · 버퍼 업로드의 공통 입구가 부르고 어느 스레드에서든 된다.
-         * @details 예산은 `EngineConfig::_rhi._uploadMegabytesPerFrame` 하나다(유니티 `QualitySettings.asyncUploadTimeSlice` 자리를 시간 대신 바이트로 센다).
-         *          버퍼 갱신은 그 프레임이 그릴 내용이라 미루지 않고 세기만 하고, 미룰 수 있는 비동기 텍스처 로드 · 밉 스트리밍이 `isUploadBudgetSpent` 를 보고 다음 프레임으로 넘긴다.
-         *          프레임 시작(`beginFrame`)은 예산을 넘친 몫을 다음 프레임으로 넘긴다. 큰 업로드 하나도 들어가되 그 뒤 프레임들의 몫에서 빠진다.
-         */
-        void addUploadBytes( uint64 bytes ) { (void)_uploadBytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
         /**
          * @brief 텍스처 되읽기 하나를 받을지 정합니다(다섯 백엔드가 같다). 되읽기의 공통 입구(`submitTextureReadback`)만 부릅니다.
          * @details 열린 프레임이 그 텍스처의 전이 · 복사 · 렌더 타깃을 기록했으면 배포 구성에서도 거절한다(`RHI.TextureReadbackAfterFrameUse`). 되읽기도 전송이라 그 기록보다 먼저 실행되어
@@ -1596,13 +1648,9 @@ namespace sw
         /// @brief SDR 이던 마지막 백버퍼 포맷입니다 — HDR 인 동안의 `getUITargetFormat` 이다(`initialize` 와 `setBackBufferColorSpace` 가 SDR 을 떠나기 전에 적는다).
         RHIFormat _sdrBackBufferFormat{ constant::render::kBackBufferFormat };
         /// @brief 기동 끝(`initialize`)에 채운 능력입니다 — PSO 앞단이 읽는다(`bindResourceFront`). 화면 출력 칸처럼 실행 중 바뀌는 값은 `getCapabilities` 로 묻는다.
-        RHICapabilities _startupCapabilities{};
-        /// @brief 렌더 스레드 비우기 함수 등록입니다(`setRenderThreadFlush`). 렌더 스레드를 세우고 풀 때 쓰고 `releaseHandle` · `waitIdle` 이 아무 스레드에서나 읽으므로 atomic 입니다.
-        /// @details 세울 때는 컨텍스트와 id 를 먼저 쓰고 함수를 release 로 마지막에, 풀 때는 함수를 먼저 지웁니다. 읽는 쪽은 함수를 acquire 로 먼저 읽습니다.
-        atomic<RenderThreadFlushFunction> _pfnRenderThreadFlush;
-        atomic<void*>                     _pRenderThreadFlushContext;
-        atomic<thread::id>                _renderThreadID;
-        RHILogicalExtent                  _backBufferExtent;
+        RHICapabilities  _startupCapabilities{};
+        RenderThreadLink _renderThreadLink;
+        RHILogicalExtent _backBufferExtent;
         /// @brief 개발 강제 회전입니다(`setForcedSurfaceTransform`). 받는 백엔드에서만 Identity 가 아니다.
         RHISurfaceTransform _forcedSurfaceTransform{ RHISurfaceTransform::Identity };
         /// @brief 마지막으로 받은 강제 회전 요청입니다. 받지 않은 요청을 프레임마다 다시 알리지 않으려고 따로 둔다.
@@ -1639,10 +1687,6 @@ namespace sw
         RHIReleaseQueue _transferReleaseQueue;
         /// @brief 작은 상수 버퍼 페이지 풀입니다(getConstantBufferPagePool 참고).
         unique_ptr<ConstantBufferPagePool> _pConstantBufferPagePool;
-        /// @brief 렌더 스레드가 프레임을 끝낼 때까지 미룬 핸들 반환과, 넘긴 · 끝낸 프레임 수입니다(releaseHandle 참고).
-        unique_ptr<RHIDeferredHandleQueue> _pDeferredHandleQueue;
-        /// @brief 예약했고 아직 살리지 않은 텍스처 번호입니다(`reserveBindlessTexture` · `activateReservedBindlessTextures`).
-        unique_ptr<RHIBindlessReservationQueue> _pBindlessReservationQueue;
         /// @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(getComputeBindingLog 참고).
         unique_ptr<RHIComputeBindingLog> _pComputeBindingLog;
         /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
@@ -1653,12 +1697,7 @@ namespace sw
         PhaseTimings _initPhaseTimings;
         /// @brief 드로우 기록 진단입니다(`getDrawDiagnostics`). 장치와 함께 생기고 사라진다 — 백엔드를 바꾸면 횟수가 다시 시작한다.
         RHIDrawDiagnostics _drawDiagnostics;
-        PROPERTY( NoSave )
-        atomic<uint64> _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`addUploadBytes`, 앞 프레임에서 넘친 몫 포함. 테스트가 개발 구성 칸으로 읽는다)
-        /// @brief 프레임당 업로드 바이트 예산입니다. `initialize` 가 `_rhi._uploadMegabytesPerFrame` 으로 정하고 0 이면 기동을 거절한다.
-        ///        `initialize` 를 부르지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다.
-        uint64 _uploadBudgetBytesPerFrame{ UINT64_MAX };
-        uint64 _frameNumber{ 0 }; ///< 연 프레임 수(`getFrameNumber`)
+        uint64             _frameNumber{ 0 }; ///< 연 프레임 수(`getFrameNumber`)
         /// @brief `beginFrame` 과 `endFrame` 사이인가. `waitIdle` 이 재사용 키를 풀지 정한다(열린 프레임의 기록은 아직 내지 않았다). 렌더 스레드를 세운 다른 스레드도 읽는다.
         atomic<bool> _bFrameOpen{ false };
         /// @brief 칸마다 적은 타임스탬프 슬롯입니다. 칸은 `_frameFenceRing` 의 칸이고, 네이티브 쿼리와 결과 읽기는 백엔드가 한다.
@@ -1670,13 +1709,93 @@ namespace sw
         atomic<uint8> _bTimestampEnabled{ SW_FALSE };
 
     private:
-        /** @brief 렌더 스레드 밖에서 낸 버퍼 갱신 하나입니다. 원본은 복사해 들고 조각의 `_sourceOffset` 은 그 사본 안의 자리다. */
-        struct QueuedBufferUpload
+        /**
+         * @brief 렌더 스레드 밖에서 낸 버퍼 갱신의 줄입니다. 넣기는 어느 스레드에서나, 꺼내기 · 되넣기는 렌더 스레드(`flushQueuedBufferUploads`)만 한다.
+         * @details 백엔드에 내는 일은 장치가 한다 — 줄은 무엇을 어떤 차례로 낼지만 안다.
+         */
+        class BufferUploadQueue final
         {
-            RHIBufferHandle             _buffer{ 0 };
-            vector<uint8>               _bytes;
-            vector<RHIBufferCopyRegion> _listRegion;
+        public:
+            /** @brief 갱신 하나입니다. 원본은 복사해 들고 조각의 `_sourceOffset` 은 그 사본 안의 자리다. */
+            struct Entry
+            {
+                RHIBufferHandle             _buffer{ 0 };
+                vector<uint8>               _bytes;
+                vector<RHIBufferCopyRegion> _listRegion;
+            };
+
+            /** @brief 검사를 지난 갱신의 원본을 복사해 넣습니다. */
+            void push( const RHICheckedBufferRegions& regions );
+            /** @brief 쌓인 갱신을 모두 꺼냅니다(넣은 순서). 없으면 nullptr 입니다. 받은 목록은 `finishTaken` 까지 산다. */
+            [[nodiscard]] const vector<Entry>* takeAll();
+            /** @brief 꺼낸 목록의 앞 @p sentCount 개를 냈습니다. 나머지는 그사이 들어온 것보다 앞에 되넣는다. */
+            void finishTaken( size_t sentCount );
+            /** @brief @p buffer 의 갱신을 뺍니다(놓은 버퍼). 핸들 칸이 다시 쓰여도 옛 갱신이 새 버퍼에 닿지 않는다. */
+            void removeBuffer( RHIBufferHandle buffer );
+
+        private:
+            mutex                    _mutex;
+            vector<Entry> _listEntry SW_GUARDED_BY( _mutex );
+            vector<Entry>            _listTaken; ///< 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 줄과 맞바꾼다
         };
+
+        /**
+         * @brief 버퍼를 만든 입구의 종류 표입니다. 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다.
+         * @details 칸은 핸들의 칸 번호이고 세대가 맞아야 산 핸들이다. 놓은 핸들 · 칸을 다시 쓴 핸들은 세대가 달라 모르는 핸들로 읽힌다.
+         */
+        class BufferTypeTable final
+        {
+        public:
+            /** @brief 종류를 적습니다. 핸들 0 은 적지 않는다. */
+            void record( RHIBufferHandle buffer, RHIBufferType type );
+            /** @brief 놓은 버퍼의 칸을 비웁니다. */
+            void remove( RHIBufferHandle buffer );
+            /** @brief 버퍼의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. 기록 명령마다 불리는 길이라 칸 하나를 acquire 로 한 번 읽는다(핸들 표의 `find` 와 같은 계약). */
+            [[nodiscard]] bool tryGet( RHIBufferHandle buffer, RHIBufferType& outType ) const;
+
+        private:
+            // 칸의 값은 세대 << kTypeBits | (종류 + 1) 이다. 아래 바이트 0 은 빈 칸이다(종류에 1 을 더해 0 번 종류와 가르고, 세대 0 인 핸들도 담는다).
+            static uint64 makeEntry( uint32 generation, RHIBufferType type ) { return ( uint64{ generation } << kTypeBits ) | ( static_cast<uint64>( type ) + 1u ); }
+            static bool   isEntryOf( uint64 entry, uint32 generation ) { return ( entry & kTypeMask ) != 0 && ( entry >> kTypeBits ) == generation; }
+
+        private:
+            static constexpr uint32 kTypeBits = 8;
+            static constexpr uint64 kTypeMask = 0xFF;
+
+            PagedArray<atomic<uint64>> _listEntry;
+        };
+
+        /** @brief PSO 핸들 → 셰이더 사실 표입니다. 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다). */
+        class PipelineShaderTable final
+        {
+        public:
+            /** @brief 만든 PSO 의 사실을 적습니다(핸들 0 은 적지 않는다). */
+            void record( RHIPipelineStateHandle pso, const PipelineShaderInfo& info );
+            void remove( RHIPipelineStateHandle pso );
+            /** @brief 모르는 PSO 면 모두 0 입니다. */
+            PipelineShaderInfo get( RHIPipelineStateHandle pso ) const;
+
+        private:
+            mutable spin_lock                                  _mutex;
+            unordered_map<uint64, PipelineShaderInfo> _mapInfo SW_GUARDED_BY( _mutex ); ///< 열쇠는 핸들의 packed 값
+        };
+
+        /** @brief 받아들인 전송이 있는 산 텍스처의 집합입니다(배포 구성에서도 다시 쓰기를 가린다). 전송을 내는 스레드들과 놓는 스레드가 함께 본다. */
+        class UploadedTextureSet final
+        {
+        public:
+            void add( RHITextureHandle texture );
+            /** @brief 놓은 텍스처를 뺍니다. 핸들 칸이 다시 쓰여도 새 텍스처의 첫 업로드가 다시 쓰기로 보이지 않는다. */
+            void remove( RHITextureHandle texture );
+            bool contains( RHITextureHandle texture ) const;
+
+        private:
+            mutable mutex                                  _mutex;
+            unordered_set<RHITextureHandle> _uniqueTexture SW_GUARDED_BY( _mutex );
+        };
+
+        class DeferredHandleQueue;      ///< 렌더 스레드가 프레임을 끝낼 때까지 미룬 핸들 반환(`releaseHandle`)
+        class BindlessReservationQueue; ///< 예약했고 아직 살리지 않은 텍스처 번호(`reserveBindlessTexture` · `activateReservedBindlessTextures`)
 
         static constexpr uint32 kFillBlockBytes = 16;
         /** @brief 임시 배열의 원소입니다. 채우는 본문이 받는 포인터의 16 바이트 정렬을 지킵니다. */
@@ -1685,16 +1804,20 @@ namespace sw
             uint8 _arrByte[kFillBlockBytes];
         };
 
-        mutex                                     _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
-        vector<FillBlock> _listFillScratch        SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
-        mutex                                     _queuedUploadMutex;                 ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
-        vector<QueuedBufferUpload>                _listQueuedUpload;                  ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
-        vector<QueuedBufferUpload>                _listFlushingUpload;                ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
-        mutex                                     _uploadedTextureMutex;              ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
-        unordered_set<RHITextureHandle>           _uniqueUploadedTexture;             ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
-        mutable spin_lock                         _pipelineShaderInfoMutex;           ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
-        unordered_map<uint64, PipelineShaderInfo> _mapPipelineShaderInfo;             ///< PSO 핸들(packed) → 셰이더 사실
-        PagedArray<atomic<uint64>>                _listBufferType;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`tryGetBufferType`)
-        RHIBackend                                _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
+    private:
+        mutex                              _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
+        vector<FillBlock> _listFillScratch SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
+
+        unique_ptr<DeferredHandleQueue>      _pDeferredHandleQueue;
+        unique_ptr<BindlessReservationQueue> _pBindlessReservationQueue;
+        BufferUploadQueue                    _bufferUploadQueue;
+        BufferTypeTable                      _bufferTypeTable;
+        PipelineShaderTable                  _pipelineShaderTable;
+        UploadedTextureSet                   _uploadedTextureSet;
+        PROPERTY( NoSave ) ///< 테스트가 센 바이트를 읽는다(개발 구성 칸)
+        UploadBudget _uploadBudget;
+        DevCounter   _gpuIdleWaitCount;     ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적)
+        DevCounter   _copyQueueSubmitCount; ///< 업로드를 복사 큐에 낸 횟수(누적)
+        RHIBackend   _shaderTargetFormat{}; ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw

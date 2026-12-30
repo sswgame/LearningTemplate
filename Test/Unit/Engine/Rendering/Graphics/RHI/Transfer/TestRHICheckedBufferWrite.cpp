@@ -16,7 +16,12 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kUploadBytesField = "_uploadBytesThisFrame"; // `IRHIDevice` 의 `PROPERTY( NoSave )` 개발 구성 칸
+    /** @brief 장치가 이번 프레임에 센 업로드 바이트입니다(`IRHIDevice::UploadBudget` 의 개발 구성 칸). */
+    uint64 readUploadBytes( const IRHIDevice& device )
+    {
+        const IRHIDevice::UploadBudget& budget = test::ReflectedFieldRead::readReference<IRHIDevice::UploadBudget>( device, "_uploadBudget" );
+        return test::ReflectedFieldRead::readReference<atomic<uint64>>( budget, "_bytesThisFrame" ).load();
+    }
 }
 
 /**
@@ -67,7 +72,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
 
 /**
  * @brief [RHICheckedBufferWriteTest] 조각이 원본 블롭 끝을 넘어 읽으면 버퍼 안이어도 갱신 전체가 빈 값이다
- * @details 변이: 원본 길이 검사를 빼면 갱신이 만들어지고 `queueBufferRegions` 가 원본 밖을 복사한다.
+ * @details 변이: 원본 길이 검사를 빼면 갱신이 만들어지고 `BufferUploadQueue::push` 가 원본 밖을 복사한다.
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsPastTheSourceRejectWholeUpdate )
 {
@@ -134,7 +139,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
 
 /**
  * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 받은(`Accepted`) 버퍼 갱신의 바이트만 장치의 프레임 업로드 예산에 세고, 거절 · `Busy` 인 갱신은 세지 않는다
- * @details 변이: 입구가 `addUploadBytes` 를 빼먹거나 검사 앞에서 세거나 백엔드 결과를 보지 않고 세면 합이 64 가 아니다.
+ * @details 변이: 입구가 `UploadBudget::recordUpload` 를 빼먹거나 검사 앞에서 세거나 백엔드 결과를 보지 않고 세면 합이 64 가 아니다.
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
 {
@@ -150,7 +155,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
     SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected ); // 버퍼를 넘는다
     device._bufferUpdateResult = RHISubmitResult::Busy;
     SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 0 ) == RHISubmitResult::Busy ); // 아무것도 쓰지 않았다
-    SW_EXPECT_EQUAL( uint64{ 64 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
+    SW_EXPECT_EQUAL( uint64{ 64 }, readUploadBytes( device ) );
     SW_EXPECT_FALSE( device.isUploadBudgetSpent() ); // `initialize` 를 부르지 않은 가짜 장치는 상한이 없다
 }
 
@@ -238,7 +243,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FillUploadsSameBytesAsUpdate )
     {
         SW_EXPECT_EQUAL( device.read<uint32>( copied, byteOffset ), device.read<uint32>( filled, byteOffset ) );
     }
-    SW_EXPECT_EQUAL( uint64{ 40 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
+    SW_EXPECT_EQUAL( uint64{ 40 }, readUploadBytes( device ) );
 }
 
 /**
@@ -302,7 +307,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FillFromOtherThreadWaitsForBeginFrame )
     SW_REQUIRE_EQUAL( sizeof( arrValue ), device.getContentBytes( buffer ) );
     SW_EXPECT_EQUAL( 3u, device.read<uint32>( buffer, 0 ) );
     SW_EXPECT_EQUAL( 4u, device.read<uint32>( buffer, sizeof( uint32 ) ) );
-    SW_EXPECT_EQUAL( uint64{ 8 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
+    SW_EXPECT_EQUAL( uint64{ 8 }, readUploadBytes( device ) );
     device.endFrame( false, false );
     device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
 }

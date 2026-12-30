@@ -831,7 +831,7 @@ namespace sw
         uint32 _uploadStagingIdleFrames{};
 
         /**
-         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::addUploadBytes`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
+         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::UploadBudget`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
          * @details 버퍼 갱신은 그 프레임이 그릴 내용이라 세기만 하고, 비동기 텍스처 로드 · 밉 스트리밍이 예산을 다 쓴 프레임에서 나머지를 다음 프레임으로 미룬다. 넘친 몫은 다음 프레임 몫에서 뺀다.
          *          32 는 측정값이 아니라 60 fps 에서 약 2 GB/s(PCIe 3.0 x16 실효의 몇 분의 일)로, 4096² BC7 밉 체인 한 장(약 21 MiB)이 한 프레임에 드는 추정이다.
          */

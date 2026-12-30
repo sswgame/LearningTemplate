@@ -82,10 +82,23 @@ namespace sw
     {
         if ( isOpen() == false )
             return;
-        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
-            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _saveTaskGroup, "RHIPipelineCacheFile::saveAndClose" );
+        waitForPendingSave();
         write();
         _serialize = RHIPipelineCacheSerializeDelegate{};
+    }
+
+    void RHIPipelineCacheFile::closeWithoutSaving()
+    {
+        if ( isOpen() == false )
+            return;
+        waitForPendingSave();
+        _serialize = RHIPipelineCacheSerializeDelegate{};
+    }
+
+    void RHIPipelineCacheFile::waitForPendingSave()
+    {
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _saveTaskGroup, "RHIPipelineCacheFile::waitForPendingSave" );
     }
 
     void RHIPipelineCacheFile::write()

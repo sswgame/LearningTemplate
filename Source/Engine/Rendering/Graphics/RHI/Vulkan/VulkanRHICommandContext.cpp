@@ -715,7 +715,7 @@ namespace sw
                 const bool bDummyUniform = bUniform && bindingIndex < shaderslot::kConstantBufferSlotCount;
                 if ( bDummyUniform == false && bComputeWrite == false )
                     continue;
-                arrInfo[writeCount].buffer = bUniform ? _pDevice->_dummyUBO : _pDevice->_dummyStorage;
+                arrInfo[writeCount].buffer = bUniform ? _pDevice->_dummyResources._constantBuffer : _pDevice->_dummyResources._storageBuffer;
                 arrInfo[writeCount].offset = 0;
                 arrInfo[writeCount].range  = VK_WHOLE_SIZE;
             }
