@@ -167,7 +167,7 @@ namespace sw
                 return PairedAnimationStartResult::SkeletonMismatch;
             }
         }
-        const AnimationClip* pClip = pAnimator->preloadClip( roleDef._clip ) ? pAnimator->findClip( roleDef._clip ) : nullptr;
+        const AnimationClip* pClip = pAnimator->preloadClip( roleDef._clip ) ? pAnimator->getClipTable().findClip( roleDef._clip ) : nullptr;
         if ( pClip == nullptr )
         {
             SW_LOG_ERROR_ID( "PairedAnimation.RoleClipNotFound", "'%#': role '%#' clip '%#' was not found in '%#'", ownerName.c_str(), roleDef._name.c_str(), roleDef._clip.c_str(), pAnimator->getAnimationSetPath().c_str() );

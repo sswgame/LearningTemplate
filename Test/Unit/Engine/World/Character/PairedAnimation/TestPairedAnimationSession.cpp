@@ -30,6 +30,7 @@ namespace
         // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
         static constexpr const utf8* kSessionIDField  = "_sessionID";
         static constexpr const utf8* kStartRetryField = "_startRetryFrames";
+        static constexpr const utf8* kClipTableField  = "_clipTable";
         static constexpr const utf8* kTrackMapField   = "_mapTrackToBone";
 
         /** @brief 두 참가자의 세션 클립 시각입니다(한 틱의 기록). */
@@ -265,7 +266,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, AnimatorClipNamesAreSetNamesOnly )
     const hashed_string pathName( test::ScopedScratchDomain::makeID( "paired/attacker" ).view() );
     SW_EXPECT_FALSE( pAnimator->preloadClip( pathName ) ); // 셋이 없다
     SW_EXPECT_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/attacker.animclip" ) ) );
-    SW_EXPECT_TRUE( pAnimator->findClip( hashed_string( "preview" ) ) != nullptr );
+    SW_EXPECT_TRUE( pAnimator->getClipTable().findClip( hashed_string( "preview" ) ) != nullptr );
     test::PairedAnimationTestFixture::useAnimationSet( *pAnimator );
     SW_EXPECT_TRUE( pAnimator->preloadClip( hashed_string( "victim" ) ) );
 }
@@ -280,10 +281,33 @@ SW_TEST_CASE( PairedAnimationSessionTest, ReplacingAClipFileDropsTheTrackMaps )
     SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_NOT_NULL( pAnimator );
     SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/attacker.animclip" ) ) );
-    TrackMap& mapTrackToBone = test::ReflectedFieldRead::edit<TrackMap>( *pAnimator, PairedAnimationStateTestUtil::kTrackMapField );
-    mapTrackToBone[pAnimator->findClip( hashed_string( "preview" ) )] = {};
+    AnimationClipTable& clipTable      = test::ReflectedFieldRead::edit<AnimationClipTable>( *pAnimator, PairedAnimationStateTestUtil::kClipTableField );
+    TrackMap&           mapTrackToBone = test::ReflectedFieldRead::edit<TrackMap>( clipTable, PairedAnimationStateTestUtil::kTrackMapField );
+    mapTrackToBone[pAnimator->getClipTable().findClip( hashed_string( "preview" ) )] = {};
     SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/victim.animclip" ) ) );
     SW_EXPECT_TRUE( mapTrackToBone.empty() );
+}
+
+/**
+ * @brief [PairedAnimationSessionTest] 코드가 건 클립은 셋을 다시 걸어도 같은 이름의 셋 클립을 이긴다 — 시작의 비동기 요청도 그 이름을 셋에서 읽지 않는다(`contains`)
+ * @details 결함: 비동기 요청이 셋 표만 보아, 셋을 바꾼 뒤 시작하면 코드가 건 클립 대신 셋의 파일을 읽어 표에 먼저 넣었다. 변이: `contains` 에서 코드가 건 표를 빼면 셋째 단언이 진다.
+ */
+SW_TEST_CASE( PairedAnimationSessionTest, RuntimeClipOutlivesTheAnimationSet )
+{
+    test::ScopedScratchDomain domain;
+    (void)test::PairedAnimationTestFixture::writeAssets( domain );
+    GameObjectManager          manager;
+    SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_NOT_NULL( pAnimator );
+    const hashed_string                 name( "victim" ); // 셋에도 있는 이름
+    const shared_ptr<const AnimationClip> clip = sw::make_shared<AnimationClip>();
+    pAnimator->setClip( name, clip );
+    test::PairedAnimationTestFixture::useAnimationSet( *pAnimator );
+    SW_EXPECT_TRUE( pAnimator->getClipTable().findClip( name ) == nullptr ); // 셋에서 읽은 표는 비웠다
+    SW_REQUIRE_FALSE( pAnimator->getClipTable().makeClipPath( name ).empty() );
+    SW_EXPECT_TRUE( pAnimator->getClipTable().contains( name ) );
+    SW_EXPECT_TRUE( pAnimator->preloadClip( name ) );
+    SW_EXPECT_TRUE( pAnimator->getClipTable().findClip( name ) == clip.get() );
 }
 
 SW_TEST_FILE_END()

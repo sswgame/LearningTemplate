@@ -698,7 +698,7 @@ namespace sw
         const hashed_string clipName      = ( bFaceUp || _getUpClipFaceDown.empty() ) ? _getUpClipFaceUp : _getUpClipFaceDown;
         if ( clipName.empty() || pAnimator->preloadClip( clipName ) == false )
             return false;
-        const AnimationClip* pClip = pAnimator->findClip( clipName );
+        const AnimationClip* pClip = pAnimator->getClipTable().findClip( clipName );
         if ( pClip == nullptr )
             return false;
 

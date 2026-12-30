@@ -198,7 +198,7 @@ namespace sw
                 }
                 context._pState->_animatorOverride = pAnimator->openSequencerOverride( context._pState->_overrideID );
                 // 클립은 대상 애니메이션 셋의 이름(또는 '/' 가 든 클립 파일 경로)이다 — 애니메이터가 상태 노드를 푸는 규칙과 같다.
-                const string clipPath = pAnimator->makeClipPath( hashed_string( context._pItem->_clip.c_str() ) );
+                const string clipPath = pAnimator->getClipTable().makeClipPath( hashed_string( context._pItem->_clip.c_str() ) );
                 if ( clipPath.empty() == false )
                     context._pState->_clip = SharedAssetCache<AnimationClip>::load( clipPath );
                 if ( context._pState->_clip == nullptr )

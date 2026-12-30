@@ -130,7 +130,7 @@ namespace sw::editor
             return;
         }
         pAnimator->setPlayRate( 0.0f ); // 창이 시각을 정한다
-        const AnimationClip* pClip = pAnimator->preloadClip( role._clip ) ? pAnimator->findClip( role._clip ) : nullptr;
+        const AnimationClip* pClip = pAnimator->preloadClip( role._clip ) ? pAnimator->getClipTable().findClip( role._clip ) : nullptr;
         if ( pClip == nullptr )
         {
             inoutStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimRoleClipMissing", TextArgumentList().addText( "clip", role._clip.c_str() ) );

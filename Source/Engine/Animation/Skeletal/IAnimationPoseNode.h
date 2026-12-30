@@ -331,7 +331,7 @@ namespace sw
         [[nodiscard]] bool rebuild( const AnimationGraphAsset& graph, const IAnimationPlayableSource& clipSource );
         /** @brief 포즈 노드가 있는 이름이면 그 노드, 아니면 클립 풀이의 결과입니다. */
         const IAnimationPlayable* findPlayable( const hashed_string& name ) const override;
-        /** @brief 이 셋이 만든 포즈 노드만 찾습니다(클립 셋으로 넘기지 않는다). 상태 이름을 해석하는 쪽이 클립 셋을 따로 들 때 씁니다(`SkeletalAnimatorComponent::ClipSource`). */
+        /** @brief 이 셋이 만든 포즈 노드만 찾습니다(클립 셋으로 넘기지 않는다). 상태 이름을 해석하는 쪽이 클립 셋을 따로 들 때 씁니다(`SkeletalAnimatorComponent::GraphInstance`). */
         const IAnimationPoseNode* findNode( const hashed_string& name ) const;
         /** @brief 노드를 모두 놓습니다(입력으로 빌린 클립 · 상태를 먼저 놓아야 할 때). */
         void clear();

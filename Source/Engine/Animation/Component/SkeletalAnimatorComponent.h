@@ -160,6 +160,57 @@ namespace sw
     };
 
     /**
+     * @class AnimationClipTable
+     * @brief 이름 → 클립 표입니다. 애니메이션 셋에서 읽은 클립, 코드가 건 클립, 클립마다의 트랙 → 본 표를 함께 가집니다.
+     * @details 트랙 → 본 표의 키는 클립 주소다. 풀린 옛 클립의 자리에 새 클립이 서면 옛 표를 읽게 되므로, 클립을 바꾸거나 버리는 길(`assign` · `clearClips`)이 트랙 표를 함께 버린다.
+     */
+    REFLECT( DevReflect )
+    class SW_API AnimationClipTable
+    {
+    public:
+        REFLECT_BODY( DevReflect );
+
+        AnimationClipTable();
+
+        /** @brief 셋 @p setPath 를 다시 읽습니다. 비었으면 놓습니다. 이미 읽은 클립은 그대로입니다. */
+        void loadSet( const AssetRef<AnimationSet>& setPath );
+        /** @brief 셋에서 읽은 클립을 모두 버립니다. 코드가 건 클립(`assignRuntimeClip`)은 다음 `load` 가 다시 낸다. */
+        void clearClips();
+        /** @brief 클립 @p clipName 을 표에서 찾고, 없으면 셋(@p setPath, 아직 안 읽었으면 먼저 읽는다)이 정한 파일을 그 자리에서 읽습니다. 못 찾으면 nullptr 입니다. */
+        const SharedAssetRef<AnimationClip>* load( const hashed_string& clipName, const AssetRef<AnimationSet>& setPath );
+        /** @brief 비동기로 읽은 클립을 넣습니다. 그 사이 같은 이름이 걸렸으면 먼저 건 것이 남습니다. */
+        void add( const hashed_string& clipName, shared_ptr<const AnimationClip> clip );
+        /** @brief @p clipName 을 @p clip 으로 바꿉니다. 옛 클립을 포인터로 쥔 플레이어는 부르는 쪽이 먼저 멈춥니다. */
+        void assign( const hashed_string& clipName, const SharedAssetRef<AnimationClip>& clip );
+        /** @brief 코드가 지은 클립을 겁니다(`assign` + 셋을 다시 걸어도 남는다). */
+        void assignRuntimeClip( const hashed_string& clipName, const SharedAssetRef<AnimationClip>& clip );
+        /** @brief 클립의 트랙에서 본으로 가는 표입니다. 처음 쓸 때 만들고, 스켈레톤의 내용이 바뀌면 모두 다시 만듭니다. */
+        const vector<optional<uint32>>& getOrCreateTrackMap( const AnimationClip& clip, const Skeleton& skeleton );
+
+        /** @brief 셋을 읽지 않고도 낼 수 있는 클립이면(읽어 두었거나 코드가 걸었다) true 입니다. */
+        bool contains( const hashed_string& clipName ) const;
+        /** @brief 읽어 둔 클립입니다. 없으면 nullptr 입니다(워커가 부른다 — 읽지 않는다). */
+        const AnimationClip* findClip( const hashed_string& clipName ) const;
+        /** @brief 표의 클립 @p pClip 을 소유 포인터로 냅니다. 표에 없으면 비어 있습니다. */
+        shared_ptr<const AnimationClip> findSnapshot( const AnimationClip* pClip ) const;
+        /**
+         * @brief 클립 이름에서 파일 경로를 찾습니다(셋의 표). 셋에 없으면 빈 글입니다 — 노드 이름이 클립이 아닌 상태가 있다.
+         * @details 시퀀서 애니메이션 구간도 이 규칙으로 클립을 푼다 — 가져온 클립 파일은 내용 해시 이름이라 손으로 적는 시퀀스는 셋의 클립 이름을 쓴다.
+         */
+        string makeClipPath( const hashed_string& clipName ) const;
+
+    private:
+        SharedAssetRef<AnimationSet> _set;
+        PROPERTY( NoSave )
+        unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
+        PROPERTY( NoSave )
+        unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapRuntimeClip; ///< 코드가 건 클립이다. 셋을 다시 걸면 `_mapClip` 은 비우므로 따로 둔다
+        PROPERTY( NoSave )
+        unordered_map<const AnimationClip*, vector<optional<uint32>>> _mapTrackToBone;
+        IdentityToken                                                 _trackMapSkeletonID; ///< `_mapTrackToBone` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
+    };
+
+    /**
      * @class SequencerOverrideStack
      * @brief 열린 시퀀서 덮어쓰기 자리들입니다(연 순서). 자리마다 클립 · 시각 · 가중치를 들고, 구독을 놓으면 그 자리만 빠집니다.
      */
@@ -270,7 +321,7 @@ namespace sw
         /**
          * @brief 시작 때 요청한 클립(그래프가 이름 붙인 것과 시작 상태)을 아직 읽는 중이면 true 입니다. 그동안 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤
          *        나타난다), 다 읽히면 그래프를 짓고 미뤄 둔 시작 재생을 합니다(씬 프레임의 도착 단계, `SkeletalMeshComponent::pollReadyToAppear`).
-         * @details 시작(`onBeginPlay`)만 비동기다 — 스폰이 디스크를 기다리지 않게. 코드가 부르는 세터(`setAnimationGraphPath` · `setAnimationSetPath`)와 `play` 의 그래프 밖 클립은
+         * @details 시작(`onBeginPlay`)만 비동기다 — 스폰이 디스크를 기다리지 않게. 코드가 부르는 세터(`setAnimationSetPath`)와 `play` 의 그래프 밖 클립은
          *          같은 로드 블록을 그 자리에서 기다린다(동기 API).
          */
         bool isWaitingForAnimationAssets() const { return _clipLoads.isWaiting(); }
@@ -278,11 +329,11 @@ namespace sw
         /** @brief 상태 기계 파라미터입니다. 키는 그래프가 선언하고(시작 때 그래프를 읽으며 정한다) 게임 코드가 틱에서 형식 키로 씁니다. */
         AnimationParameterSet& getParameters() { return _parameters; }
         /** @brief 그래프 플레이어(현재 상태, 재생)를 반환합니다. */
-        const AnimationGraphPlayer& getGraphPlayer() const { return _graphPlayer; }
+        const AnimationGraphPlayer& getGraphPlayer() const { return _mainGraph.getGraphPlayer(); }
         /** @brief 주 그래프에서 지금 재생 중인 슬롯(현재 · 페이드 중인 다음)의 블렌드 스페이스가 샘플하는 표본 수의 합입니다(감시 값 `Animation.BlendSpaceActiveSamples`). 재생하지 않는 상태는 세지 않습니다. */
         uint32 countActiveBlendSpaceSamples() const;
         /** @brief 현재 상태 이름을 반환합니다. */
-        const hashed_string& getCurrentStateName() const { return _graphPlayer.getCurrentStateName(); }
+        const hashed_string& getCurrentStateName() const { return _mainGraph.getGraphPlayer().getCurrentStateName(); }
 
         /** @brief 레이어를 더하고 그 인덱스를 반환합니다. 클립을 못 찾으면 오류를 남기고 이유를 돌려줍니다. */
         [[nodiscard]] expected<uint32> addLayer( const AnimationLayerDef& desc );
@@ -301,11 +352,6 @@ namespace sw
          * @param clip nullptr 이거나 weight 가 0 이면 그 자리는 섞지 않습니다.
          */
         void setSequencerOverride( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight );
-        /**
-         * @brief 클립 이름에서 파일 경로를 찾습니다(셋의 표). 셋에 없으면 빈 글입니다 — 노드 이름이 클립이 아닌 상태가 있다.
-         * @details 시퀀서 애니메이션 구간도 이 규칙으로 클립을 푼다 — 가져온 클립 파일은 내용 해시 이름이라 손으로 적는 시퀀스는 셋의 클립 이름을 쓴다.
-         */
-        string makeClipPath( const hashed_string& clipName ) const;
 
         /** @brief 알림을 받는 쪽을 등록합니다(소유하지 않으며, nullptr 이면 해제합니다). 매 평가 프레임의 게임 스레드 마무리에서 루트 모션 적용 전에 불립니다. */
         void setNotifyListener( IAnimationNotifyListener* pListener ) { _notifyDispatch.setListener( pListener ); }
@@ -319,7 +365,7 @@ namespace sw
         /** @brief 재생 속도 배율을 반환합니다. */
         float32 getPlayRate() const { return _playRate; }
         /** @brief 지금 상태의 재생 시각(초)입니다(에디터 미리보기의 문지르기 막대가 읽는다). */
-        float32 getStateTime() const { return _graphPlayer.getPlayer().getCurrentTime(); }
+        float32 getStateTime() const { return _mainGraph.getGraphPlayer().getPlayer().getCurrentTime(); }
         /** @brief 이번 프레임의 커브 값입니다. 없는 커브는 0 입니다. */
         float32 getCurveValue( const hashed_string& curveName ) const;
         /** @brief 재생 속도 배율을 정합니다. */
@@ -327,8 +373,8 @@ namespace sw
 
         /** @brief 지금 할 일이 있으면(재생 중, 레이어, 시퀀서 덮어쓰기) true 입니다. */
         bool isAnimationActive() const;
-        /** @brief 이름이 일치하는 클립을 반환합니다(미리 읽어 둔 것만). 없으면 nullptr 입니다. */
-        const AnimationClip* findClip( const hashed_string& name ) const;
+        /** @brief 읽어 둔 클립의 표입니다(클립 찾기, 이름 → 파일 경로). */
+        const AnimationClipTable& getClipTable() const { return _clipTable; }
 
     private:
         /**
@@ -343,7 +389,7 @@ namespace sw
         {
         public:
             /**
-             * @brief @p listClip 은 표본 순서의 클립이고 모두 있어야 합니다(빌린 포인터, 애니메이터의 클립 표가 소유).
+             * @brief @p listClip 은 표본 순서의 클립이고 모두 있어야 합니다(빌린 포인터, `AnimationClipTable` 이 소유).
              * @param maxLODGrade 모든 표본을 섞는 가장 높은 LOD 등급(그래프 노드의 "max_lod")입니다. 넘으면 가장 무거운 표본 하나로 접습니다(비면 항상 섞는다).
              */
             BlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, optional<int32> maxLODGrade );
@@ -396,29 +442,58 @@ namespace sw
         };
 
         /**
-         * @class ClipSource
-         * @brief 상태 기계(`AnimationGraphPlayer`)가 상태 이름을 재생 항목으로 해석할 때 애니메이터의 블렌드 스페이스 상태 · 포즈 노드 · 클립을 그 이름으로 맞춰 줍니다.
-         * @details 컴포넌트가 하나 보관하고 상태 기계에 빌려준다(스프라이트 애니메이터의 `SpriteAnimatorComponent::ClipSource` 와 같은 방식이다). 포즈 노드의 입력도 이것으로 찾는다
+         * @class GraphInstance
+         * @brief 그래프 파일 하나의 실행 상태입니다. 읽은 데이터, 상태 기계, 그래프가 적은 재생할 것(블렌드 스페이스 상태 · 포즈 노드)을 가집니다. 주 그래프가 하나, 채운 연결 레이어 슬롯마다 하나입니다.
+         * @details 상태 기계가 상태 이름을 재생할 것으로 해석하는 인터페이스를 이 객체가 구현한다(블렌드 스페이스 상태 → 포즈 노드 → 클립 표). 포즈 노드의 입력도 같은 길로 찾는다
          *          (`AnimationPoseNodeSet::rebuild`) — 앞에 지은 포즈 노드는 뒤 노드의 입력이 될 수 있다.
+         *          상태 기계 · 레이어(`LayerState`)가 주소를 빌리므로 옮기지 않는다. 빌린 차례(플레이어 → 포즈 노드 → 블렌드 스페이스 상태 → 그래프 데이터)대로 놓는 일은 `release` 하나가 한다.
          */
-        class SW_API ClipSource final : public IAnimationPlayableSource
+        class GraphInstance final : public IAnimationPlayableSource
         {
         public:
+            /** @brief @p clipTable 은 빌립니다(이 객체보다 오래 산다). @p slot 은 채운 연결 레이어 슬롯이고 주 그래프는 빈 이름입니다. */
+            GraphInstance( AnimationClipTable& clipTable, const hashed_string& slot );
+            GraphInstance( const GraphInstance& )            = delete;
+            GraphInstance& operator=( const GraphInstance& ) = delete;
+
+            /** @brief 그래프 파일을 다시 읽습니다. 옛 데이터를 빌린 것을 먼저 놓습니다. @p graphPath 가 비었으면 빈 그래프이고, 못 읽으면 빈 그래프로 남고 false 입니다. */
+            [[nodiscard]] bool load( const AssetRef<AnimationGraphAsset>& graphPath );
             /**
-             * @brief @p pListBlendSpace · @p pPoseNodes 는 그 상태 기계의 블렌드 스페이스 상태 · 포즈 노드입니다. nullptr 이면 애니메이터의 주 그래프 것입니다.
-             *        클립은 어느 쪽이든 애니메이터의 셋에서 찾습니다.
+             * @brief 노드의 클립(블렌드 스페이스면 표본, 포즈 노드면 입력)을 그 자리에서 읽고 블렌드 스페이스 상태와 포즈 노드를 다시 만듭니다. 상태 기계는 아직 서지 않습니다(`bindGraph`).
+             * @return 표본 클립이 없는 블렌드 스페이스나 입력을 찾지 못한 포즈 노드가 있으면 오류를 남기고 모두 놓은 뒤 false 입니다.
              */
-            explicit ClipSource( const SkeletalAnimatorComponent& owner, const vector<unique_ptr<BlendSpaceState>>* pListBlendSpace = nullptr,
-                                 const AnimationPoseNodeSet* pPoseNodes = nullptr );
+            [[nodiscard]] bool rebuild( const AssetRef<AnimationSet>& setPath, const AnimationParameterSet& parameters );
+            /** @brief 다시 만든 그래프를 상태 기계에 겁니다. 노드가 없는 그래프면 걸지 않습니다(이름으로 바로 재생한다). */
+            void bindGraph() { _player.setGraph( _graph._listNode.empty() ? nullptr : &_graph ); }
+            /** @brief 상태 기계를 멈추고 재생할 것을 놓습니다. 읽은 데이터는 남습니다. */
+            void release();
+            /** @brief 블렌드 스페이스 가중치를 맞추고 상태 기계를 @p deltaSeconds 만큼 진행합니다. */
+            void advance( float32 deltaSeconds, AnimationParameterSet& parameters, vector<AnimationFiredNotify>* pOutListFired );
+            /** @brief 블렌드 스페이스 상태의 가중치를 파라미터로 다시 구합니다. 현재 슬롯의 상태는 길이가 바뀌어도 위상을 지킵니다. */
+            void updateBlendSpaceWeights( const AnimationParameterSet& parameters );
+            /** @brief 블렌드 스페이스 상태의 LOD 가중치를 @p deltaSeconds 만큼 옮깁니다. */
+            void updateLODFades( const AnimationLODState& lodState, float32 deltaSeconds );
+
             const IAnimationPlayable* findPlayable( const hashed_string& name ) const override;
+            /** @brief @p pPlayable 이 이 그래프의 블렌드 스페이스 상태면 그것을, 아니면 nullptr 을 반환합니다. */
+            const BlendSpaceState*      findBlendSpaceState( const IAnimationPlayable* pPlayable ) const;
+            const hashed_string&        getSlot() const { return _slot; }
+            const string&               getGraphPath() const { return _graphPath; }
+            const AnimationGraphAsset&  getGraph() const { return _graph; }
+            AnimationGraphPlayer&       getGraphPlayer() { return _player; }
+            const AnimationGraphPlayer& getGraphPlayer() const { return _player; }
 
         private:
-            const SkeletalAnimatorComponent&           _owner;
-            const vector<unique_ptr<BlendSpaceState>>* _pListBlendSpace;
-            const AnimationPoseNodeSet*                _pPoseNodes;
+            AnimationClipTable&                 _clipTable;
+            hashed_string                       _slot;
+            string                              _graphPath;
+            AnimationGraphAsset                 _graph;
+            AnimationGraphPlayer                _player;
+            vector<unique_ptr<BlendSpaceState>> _listBlendSpace; ///< 상태 기계 · 포즈 노드가 포인터를 빌린다
+            AnimationPoseNodeSet                _poseNodes;      ///< 상태마다 인스턴스 하나(몽타주는 섹션 위치를 든다). 블렌드 스페이스 상태를 입력으로 빌리므로 뒤에 두어 먼저 사라지게 한다
         };
 
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `ClipSource` 가 따로 맡는다.
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `GraphInstance` 가 맡는다.
         AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
@@ -439,7 +514,7 @@ namespace sw
          * @brief 화면에 보인 지난 두 포즈입니다. inertialization · 이어 섞기의 출발 포즈와 출발 속도가 여기서 나옵니다.
          * @details 출발 포즈는 "지금 화면에 보이는 포즈" 여야 한다. 화면 밖 · 숨김으로 포즈를 건너뛴 프레임이 끼면(`AnimationFrameContext::_bOnScreen` 거짓) 아무도 보지 않은
          *          옛 포즈라 무효로 표시한다(`invalidate`) — 다시 보일 때 옛 포즈에서 출발해 튀지 않는다. LOD 주기로 건너뛴 화면 안 프레임은 지난 포즈가 그대로
-         *          보이므로 남기고, 속도는 두 포즈 사이의 실제 시간(`getRecordDeltaSeconds`)으로 구한다(한 프레임 시간으로 나누면 주기 배만큼 빠르다).
+         *          보이므로 남기고, 속도는 두 포즈 사이의 실제 시간(`_recordDeltaSeconds`)으로 구한다(한 프레임 시간으로 나누면 주기 배만큼 빠르다).
          */
         struct PoseHistory
         {
@@ -461,37 +536,51 @@ namespace sw
                 _bLastValid     = SW_FALSE;
                 _bPreviousValid = SW_FALSE;
             }
+            /** @brief 화면에 보인 지난 포즈에서 @p targetPose 로 이어 가는 inertialization 을 시작합니다. 기록이 무효면 @p inoutInertializer 를 비워 새 포즈에서 바로 시작합니다. */
+            void beginInertialization( PoseInertializer& inoutInertializer, const Pose& targetPose, Duration halfLife ) const;
             /** @brief 출발 포즈입니다. 무효면 nullptr 입니다. */
             const Pose* findLast() const { return _bLastValid == SW_TRUE ? &_last : nullptr; }
-            /** @brief 출발 포즈의 한 기록 전 포즈입니다(출발 속도). 무효이거나 본 수가 다르면 nullptr 입니다. */
-            const Pose* findPrevious() const
-            {
-                return ( _bLastValid == SW_TRUE && _bPreviousValid == SW_TRUE && _previous.getBoneCount() == _last.getBoneCount() ) ? &_previous : nullptr;
-            }
-            /** @brief 두 기록 사이의 시간(초)입니다. 출발 속도를 구할 때 씁니다. */
-            float32 getRecordDeltaSeconds() const { return _recordDeltaSeconds; }
 
         private:
             Pose    _last{};
             Pose    _previous{};
-            float32 _recordDeltaSeconds{ 0.0f };
+            float32 _recordDeltaSeconds{ 0.0f }; ///< 두 기록 사이의 시간(초). 출발 속도를 구할 때 쓴다
             float32 _secondsSinceLast{ 0.0f };
             uint8   _bLastValid{ SW_FALSE };
             uint8   _bPreviousValid{ SW_FALSE };
         };
 
-        /** @brief 연결 레이어 슬롯을 채운 그래프 하나의 실행 상태입니다. 포인터를 빌려 주므로(`LayerState`, 상태 기계) 옮기지 않습니다. */
-        struct LinkedLayerGraph
+        /**
+         * @class PoseTransition
+         * @brief 주 그래프의 전이가 화면에 보인 포즈에서 이어지게 합니다. 끊긴 페이드는 지난 포즈를 이어 섞고, inertialization 전이는 지난 포즈와의 차이를 줄여 갑니다.
+         * @details 페이드가 다른 페이드로 끊기면 플레이어는 섞이던 한 칸을 버린다(최대 절반이 한 프레임에 사라져 튄다). 끊긴 순간의 포즈(지난 기본 포즈)를 새 페이드 길이 동안 지금 포즈
+         *          위에서 사라지게 해 이어 붙인다 — 상태가 짧게 오가도 포즈는 이어진다. 포즈 버퍼에서 나오므로 되살릴 값에 싣지 않는다.
+         */
+        class PoseTransition
         {
-            hashed_string                       _slot;
-            string                              _graphPath;
-            AnimationGraphAsset                 _graph;
-            AnimationGraphPlayer                _player;
-            vector<unique_ptr<BlendSpaceState>> _listBlendSpace;
-            AnimationPoseNodeSet                _poseNodes; ///< 이 그래프의 포즈 노드 상태(상태마다 인스턴스 하나)
-            ClipSource                          _source;
+        public:
+            PoseTransition();
 
-            explicit LinkedLayerGraph( const SkeletalAnimatorComponent& owner );
+            /** @brief 시간 단계입니다. 플레이어의 끊김 · inertialization 횟수가 올랐으면 새로 시작합니다. @p bHistoryBroken 이면 기록한 포즈는 아무도 보지 않은 옛 포즈입니다. */
+            void advance( const AnimationPlayer& player, float32 deltaSeconds, bool bHistoryBroken );
+            /** @brief 방금 샘플한 기본 포즈(레이어 전) @p inoutPose 를 지난 포즈에서 이어 주고 화면에 보인 포즈로 기록합니다. */
+            void apply( const AnimationPlayer& player, Pose& inoutPose );
+            /** @brief 지난 포즈를 버립니다. @p player 의 지금 횟수는 본 것으로 맞춰 끊김으로 읽지 않습니다. */
+            void reset( const AnimationPlayer& player );
+            /** @brief 이어 주는 중이면 true 입니다. 남은 차이가 유닛마다 달라 군중 묶음과 포즈를 나누지 못한다. */
+            bool isActive() const { return _inertializer.isActive() || _bInertializationPending == SW_TRUE || _bCarryingOver == SW_TRUE; }
+
+        private:
+            PoseHistory            _history;
+            Pose                   _carryOverPose; ///< 끊긴 순간의 포즈다. 새 페이드 길이 동안 현재 포즈로 섞이며 사라진다
+            PoseInertializer       _inertializer;  ///< inertialization 전이의 남은 차이다(기본 포즈에 더한다)
+            Duration               _carryOverDuration;
+            float32                _carryOverElapsed;
+            uint32                 _seenInterruptCount;       ///< 플레이어의 중단 횟수를 마지막으로 확인한 값
+            uint32                 _seenInertializationCount; ///< 플레이어의 inertialization 횟수를 마지막으로 확인한 값
+            uint8                  _bCarryingOver           : 1;
+            uint8                  _bInertializationPending : 1; ///< 새 inertialization 이 다음 포즈 계산에서 시작되기를 기다린다
+            [[maybe_unused]] uint8 _reserved                : 6;
         };
 
         class PoseNodeSampler;
@@ -505,12 +594,12 @@ namespace sw
         {
             AnimationLayerDef             _desc;
             SharedAssetRef<AnimationClip> _clip;
-            LinkedLayerGraph*             _pLinkedGraph{ nullptr }; ///< 슬롯 레이어를 채운 그래프다(`_listLinkedGraph` 안). 클립 레이어와 비어 있는 슬롯은 nullptr 이다
+            GraphInstance*                _pLinkedGraph{ nullptr }; ///< 슬롯 레이어를 채운 그래프다(`_listLinkedGraph` 안). 클립 레이어와 비어 있는 슬롯은 nullptr 이다
             AnimationPlayer               _player;
             vector<float32>               _listBoneWeight;              ///< 본 마스크(본 수 크기)다. 스켈레톤이 바뀌면 다시 만든다
             IdentityToken                 _maskSkeletonID;              ///< 본 마스크를 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`). 비면 다음 평가가 다시 짓는다
-            const AnimationGraphLayerDef* _pGraphLayer{ nullptr };      ///< 그래프 레이어면 그 데이터다(`_graph` 안). 코드 레이어면 nullptr 이다
-            const AnimationBoneMaskDef*   _pBoneMask{ nullptr };        ///< 그래프 레이어의 본 마스크다(`_graph` 안). nullptr 이면 `_desc._maskRootBone` 을 쓴다
+            const AnimationGraphLayerDef* _pGraphLayer{ nullptr };      ///< 그래프 레이어면 그 데이터다(주 그래프 안). 코드 레이어면 nullptr 이다
+            const AnimationBoneMaskDef*   _pBoneMask{ nullptr };        ///< 그래프 레이어의 본 마스크다(주 그래프 안). nullptr 이면 `_desc._maskRootBone` 을 쓴다
             Pose                          _additiveReference;           ///< 가산 기준(클립 시각 0, 본 포즈)
             PoseInertializer              _inertializer;                ///< 다시 시작할 때 끊긴 레이어 포즈에서 이어 간다(`_desc._halfLife` 가 0 보다 클 때)
             PoseHistory                   _history;                     ///< 화면에 얹힌 지난 레이어 포즈다(inertialization 의 출발 · 속도)
@@ -564,31 +653,24 @@ namespace sw
         /** @brief 클립을 기다리는 동안 미룬 재생(코드의 `play`, 없으면 시작 상태)을 합니다. */
         void runDeferredPlayback();
         /**
-         * @brief 그래프의 재생할 것을 다시 만듭니다(`rebuildGraphPlayables`). 이 애니메이터가 재생할 수 없는 것을 그래프가 적었으면 파일을 못 읽은 것과 같이
+         * @brief 주 그래프 · 연결 레이어 그래프의 재생할 것과 그래프 레이어를 다시 만들고 상태 기계를 세웁니다. 이 애니메이터가 재생할 수 없는 것을 그래프가 적었으면 파일을 못 읽은 것과 같이
          *        그래프를 쓰지 않습니다 — 빠진 노드 · 레이어만 빼고 도는 그래프는 데이터가 말한 것과 다른 포즈를 낸다.
          */
         void applyGraphPlayables();
         /**
-         * @brief 노드의 클립(블렌드 스페이스면 표본 클립)을 미리 읽고 블렌드 스페이스 상태와 그래프 레이어를 다시 만듭니다.
-         * @return 입력을 찾지 못한 포즈 노드, 표본 클립이 없는 블렌드 스페이스, 클립이 없는 레이어가 있으면 각각 오류를 남기고 false 입니다.
+         * @brief 표의 클립이 다른 클립으로 바뀌었으면 그래프의 재생할 것을 다시 짓습니다(재생은 멈춘다). 부르는 쪽은 이 호출이 끝날 때까지 @p pOldClip 을 살려 둡니다.
+         * @details 상태 기계 · 블렌드 스페이스 표본 · 포즈 노드 입력 · 연결 레이어 그래프가 모두 클립을 포인터로 빌린다 — 주 상태 기계만 멈추면 나머지가 풀린 클립을 읽는다.
          */
-        [[nodiscard]] bool rebuildGraphPlayables();
-        /**
-         * @brief @p graph 의 노드 클립(포즈 노드면 입력 클립)을 미리 읽고 블렌드 스페이스 상태를 @p outListBlendSpace 에, 포즈 노드를 @p outPoseNodes 에 다시 만듭니다.
-         *        포즈 노드의 입력은 @p source(그 상태 기계가 빌린 것)로 찾는다 — 블렌드 스페이스 상태를 먼저 짓는다.
-         * @return 표본 클립이 없는 블렌드 스페이스나 입력을 찾지 못한 포즈 노드가 있으면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] bool rebuildNodePlayables( const AnimationGraphAsset& graph, string_view graphPath, vector<unique_ptr<BlendSpaceState>>& outListBlendSpace,
-                                                 AnimationPoseNodeSet& outPoseNodes, const IAnimationPlayableSource& source );
+        void rebuildForReplacedClip( const AnimationClip* pOldClip, const AnimationClip* pNewClip );
         /**
          * @brief 연결 레이어 그래프의 재생할 것을 다시 만들고 상태 기계에 겁니다.
          * @return 그래프를 읽지 못했거나, 그래프가 또 레이어를 적었거나(한 단계만 지원), 주 그래프에 없는 슬롯을 채우면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool rebuildLinkedGraphs();
-        /** @brief 연결 레이어 그래프의 상태 기계와 재생할 것을 놓습니다. */
-        void releaseLinkedGraphPlayables();
+        /** @brief 그래프 레이어와 모든 그래프의 상태 기계 · 재생할 것을 놓습니다(빌린 쪽부터). */
+        void releaseGraphPlayables();
         /** @brief 슬롯을 채운 그래프입니다. 비어 있는 슬롯이면 nullptr 입니다. */
-        LinkedLayerGraph* findLinkedGraph( const hashed_string& slot ) const;
+        GraphInstance* findLinkedGraph( const hashed_string& slot ) const;
         /** @brief `_listLinkedLayer` 가 바뀌었습니다. 그래프를 다시 읽고 레이어를 다시 만듭니다. 주 상태 기계는 그대로 돕니다. */
         void refreshLinkedLayers();
         /** @brief @p player 의 지금 칸을 @p inoutPose 에 샘플하고, 페이드 중이면 다음 칸을 @p scratchPose 에 샘플해 섞습니다(주 그래프 · 연결 레이어 그래프가 같이 쓴다). */
@@ -599,8 +681,6 @@ namespace sw
         [[nodiscard]] bool rebuildGraphLayers();
         /** @brief 코드 레이어의 클립을 지금 셋에서 다시 찾습니다. 위상은 잇고, 없는 이름은 오류를 남기고 그 레이어를 끕니다. */
         void rebindCodeLayers();
-        /** @brief @p listBlendSpace 의 가중치를 파라미터로 다시 구합니다. @p player 의 현재 슬롯 상태는 길이가 바뀌어도 위상을 지킵니다. */
-        void updateBlendSpaceWeights( const vector<unique_ptr<BlendSpaceState>>& listBlendSpace, AnimationPlayer& player );
         /** @brief 재생할 것이 이 애니메이터의 블렌드 스페이스 상태면 그것을, 아니면(클립) nullptr 을 반환합니다. */
         const BlendSpaceState* findBlendSpaceState( const IAnimationPlayable* pPlayable ) const;
         /**
@@ -619,8 +699,6 @@ namespace sw
         void applyLayer( LayerState& layer, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask );
         /** @brief 마스크의 맨 위 뼈(부모가 마스크 밖)의 레이어 로컬 회전을, 레이어의 메시 공간 방향이 기준 포즈의 부모 아래에서 그대로 나오게 바꿉니다(`AnimationLayerBlend::OverrideMeshSpace`). */
         void alignMaskRootsInMeshSpace( const Skeleton& skeleton, const Pose& basePose, const float32* pBoneWeight, Pose& inoutLayerPose );
-        /** @brief 클립의 트랙에서 본으로 가는 테이블입니다(유닛 스켈레톤 기준이며, 처음 쓸 때 만듭니다). */
-        const vector<optional<uint32>>& getOrCreateTrackMap( const AnimationClip& clip, const Skeleton& skeleton );
         /**
          * @brief 클립을 @p time 에 샘플해 @p inoutPose(레퍼런스로 시작한 본 포즈)에 씁니다.
          * @param pBoneMask 본 LOD 마스크(본 수 크기이며 0 이면 평가하지 않고 레퍼런스로 둔다). nullptr 이면 모든 본입니다.
@@ -637,8 +715,6 @@ namespace sw
         void updateLODFades( float32 deltaSeconds );
         /** @brief 기본 포즈 단계입니다. */
         void populateBasePose( SkeletalMeshComponent& skeletalMesh );
-        /** @brief `_animationSetPath` 의 셋을 읽어 둡니다(게임 스레드, 시작 · 그래프 읽기 · 경로 변경). 비었으면 놓습니다. */
-        void refreshAnimationSet();
         /** @brief 이번 프레임의 알림을 받는 쪽에 넘깁니다(게임 스레드). */
         void dispatchNotifies();
         /** @brief 루트 모션을 오브젝트에 옮깁니다(게임 스레드). */
@@ -686,39 +762,24 @@ namespace sw
         float32 _syncWeight{ 1.0f };
 
         PROPERTY( NoSave )
-        ClipSource _clipSource; ///< 상태 이름을 블렌드 스페이스 상태 · 클립으로 해석한다(`_graphPlayer` 가 빌린다)
+        AnimationClipTable _clipTable;
         PROPERTY( NoSave )
-        AnimationGraphAsset _graph;
-        PROPERTY( NoSave )
-        AnimationGraphPlayer _graphPlayer;
+        GraphInstance _mainGraph; ///< `_animationGraphPath` 의 그래프다(`_clipTable` 을 빌린다)
         PROPERTY( RuntimeState )
-        AnimationParameterSet        _parameters{}; ///< 게임 코드가 쓰는 파라미터 그 자체다(트리거 포함) — 비추지 않고 바로 싣는다
-        SharedAssetRef<AnimationSet> _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
+        AnimationParameterSet _parameters{}; ///< 게임 코드가 쓰는 파라미터 그 자체다(트리거 포함) — 비추지 않고 바로 싣는다
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( NoSave )
-        unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
-        /** @brief `setClip` 이 건 클립입니다. 셋을 다시 걸면 `_mapClip` 은 비우므로 따로 둔다. */
-        PROPERTY( NoSave )
-        unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapRuntimeClip;
-        PROPERTY( NoSave )
         PendingClipLoads _clipLoads; ///< 시작 때 요청해 아직 표에 넣지 않은 클립과 그동안 미룬 재생(`requestClipLoads`)
         PROPERTY( NoSave )
-        unordered_map<const AnimationClip*, vector<optional<uint32>>> _mapTrackToBone;
-        PROPERTY( NoSave )
-        AssetReloadWatch<AnimationClip> _clipReload;         ///< 클립을 빌린 것을 지은 때의 클립 캐시 다시 읽기 횟수(`refreshReloadedClips`)
-        IdentityToken                   _trackMapSkeletonID; ///< `_mapTrackToBone` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
+        AssetReloadWatch<AnimationClip> _clipReload; ///< 클립을 빌린 것을 지은 때의 클립 캐시 다시 읽기 횟수(`refreshReloadedClips`)
         PROPERTY( NoSave )
         vector<LayerState> _listLayer;
         PROPERTY( NoSave )
-        vector<LayerState> _listGraphLayer; ///< 그래프 "layers" 의 레이어다. 코드 레이어보다 먼저 얹는다
-        PROPERTY( NoSave )
-        vector<unique_ptr<BlendSpaceState>> _listBlendSpace; ///< 그래프의 블렌드 스페이스 상태다(상태 기계가 포인터를 빌린다)
-        PROPERTY( NoSave )
-        AnimationPoseNodeSet  _poseNodes;         ///< 그래프의 포즈 노드 상태다 — 상태마다 인스턴스 하나(몽타주는 섹션 위치를 든다). 블렌드 스페이스 상태를 입력으로 빌린다
+        vector<LayerState>    _listGraphLayer;    ///< 그래프 "layers" 의 레이어다. 코드 레이어보다 먼저 얹는다
         const vector<uint32>* _pListMirroredBone; ///< 이번 기본 포즈 단계의 짝 본 번호 표(`SkeletalMeshComponent::getOrCreateMirroredBones`, 없으면 nullptr)
         PROPERTY( NoSave )
-        vector<unique_ptr<LinkedLayerGraph>> _listLinkedGraph; ///< `_listLinkedLayer` 의 그래프를 읽은 것이다
+        vector<unique_ptr<GraphInstance>> _listLinkedGraph; ///< `_listLinkedLayer` 의 그래프를 읽은 것이다
         PROPERTY( NoSave )
         vector<Pose> _listScratchSamplePose;
         PROPERTY( NoSave )
@@ -749,11 +810,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint8> _listScratchTrackMask; ///< 본 LOD 마스크를 트랙 순서로 옮긴 것(샘플마다 재사용)
         PROPERTY( NoSave )
-        PoseHistory _baseHistory; ///< 화면에 보인 지난 기본 포즈(레이어 전)다. 페이드가 끊기면 · inertialization 이 여기서 출발한다
-        PROPERTY( NoSave )
-        Pose _carryOverPose; ///< 끊긴 순간의 포즈다. 새 페이드 길이 동안 현재 포즈로 섞이며 사라진다
-        PROPERTY( NoSave )
-        PoseInertializer _inertializer; ///< inertialization 전이의 남은 차이다(기본 포즈에 더한다)
+        PoseTransition _poseTransition; ///< 기본 포즈(레이어 전)를 지난 포즈에서 이어 준다
         PROPERTY( NoSave )
         SequencerOverrideStack _sequencerOverrides; ///< 시퀀서가 연 덮어쓰기 자리(`openSequencerOverride`)
         PROPERTY( NoSave )
@@ -763,14 +820,6 @@ namespace sw
         float32 _lastDeltaSeconds; ///< 마지막 시간 단계의 델타 시간(배율 적용)
         PROPERTY( NoSave )
         float32 _initialTime; ///< 시작 상태의 첫 시각(초, 저장하지 않는 런타임 값)
-        PROPERTY( NoSave )
-        float32 _carryOverElapsed;
-        PROPERTY( NoSave )
-        Duration _carryOverDuration;
-        PROPERTY( NoSave )
-        uint32 _seenInterruptCount; ///< 플레이어의 중단 횟수를 마지막으로 확인한 값
-        PROPERTY( NoSave )
-        uint32 _seenInertializationCount; ///< 플레이어의 inertialization 횟수를 마지막으로 확인한 값
         PROPERTY( NoSave )
         uint64 _lastTimeFrameIndex; ///< 마지막 시간 단계의 프레임 번호다. 사이가 비면(쉬었다) 지난 포즈가 낡았다
         PROPERTY( Category = "Animation", DisplayName = "Extract Root Motion", Tooltip = "Move the object by the clip's root motion track" )
@@ -783,11 +832,7 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bPoseShownThisFrame : 1; ///< 이번 프레임에 포즈를 만들었거나 지난 포즈가 화면에 그대로 보인다(다음 시간 단계가 기록의 유효를 판정한다)
         PROPERTY( NoSave )
-        uint8 _bCarryingOver : 1;
-        PROPERTY( NoSave )
-        uint8 _bInertializationPending : 1; ///< 새 inertialization 이 다음 포즈 계산에서 시작되기를 기다린다
-        PROPERTY( NoSave )
         uint8                  _bPlaybackRestorePending : 1; ///< 읽은 되살릴 값(`_playback`)으로 그래프가 선 뒤 플레이어를 되돌린다(`restorePlayback`)
-        [[maybe_unused]] uint8 _reserved                : 1;
+        [[maybe_unused]] uint8 _reserved                : 3;
     };
 } // namespace sw

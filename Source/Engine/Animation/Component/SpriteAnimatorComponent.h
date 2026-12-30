@@ -105,7 +105,7 @@ namespace sw
         /**
          * @class ClipSource
          * @brief 상태 기계(`AnimationGraphPlayer`)가 상태 이름을 재생 항목으로 해석할 때 애니메이터의 구간(`SpriteClipPlayable`)을 그 이름으로 맞춰 줍니다.
-         * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 인터페이스는 이 작은 객체가 구현한다(스켈레탈 애니메이터의 `SkeletalAnimatorComponent::ClipSource` 와 같은 방식이다).
+         * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 인터페이스는 이 작은 객체가 구현한다(스켈레탈 애니메이터의 `SkeletalAnimatorComponent::GraphInstance` 와 같은 방식이다).
          */
         class SW_API ClipSource final : public IAnimationPlayableSource
         {
