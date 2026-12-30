@@ -103,26 +103,28 @@ namespace sw
      */
     struct FrameWatchValues
     {
-        atomic<uint32> _viewRectWidth{ 0 };            ///< 주 시점의 마지막 프레임 사각형 너비(px, `Render.ViewRectWidth`)
-        atomic<uint32> _viewRectHeight{ 0 };           ///< 같은 사각형의 높이(px, `Render.ViewRectHeight`)
-        atomic<uint32> _viewPoolWidth{ 0 };            ///< 주 시점 풀의 너비(px, `Render.ViewPoolWidth`)
-        atomic<uint32> _psoBaseFallbackBatches{ 0 };   ///< 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수(`Render.PSOBaseFallbackBatches`)
-        atomic<uint32> _visibilitySkippedPasses{ 0 };  ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
-        atomic<uint32> _unreadCulledPasses{ 0 };       ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
-        atomic<uint32> _skyLUTBakedPasses{ 0 };        ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(0..4, `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다
-        atomic<uint32> _cloudFarBakes{ 0 };            ///< 주 시점이 먼 구름 맵을 구운 횟수의 누적(`Render.CloudFarBakes`). 구름 · 빛 값이 그대로면 늘지 않는다
-        atomic<uint32> _meshletDraws{ 0 };             ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(패스마다 센다, `Render.MeshletDraws`)
-        atomic<uint32> _meshletShadowDraws{ 0 };       ///< 그림자 캐스케이드 몫(`Render.MeshletShadowDraws`)
-        atomic<uint32> _virtualShadowPages{ 0 };       ///< 마지막 프레임에 풀에 있던 가상 그림자 페이지 수(`Render.VirtualShadowPages`). 꺼져 있거나 지원하지 않으면 0 이다
-        atomic<uint32> _virtualShadowPagesDrawn{ 0 };  ///< 마지막 프레임에 그린 가상 그림자 페이지 수(`Render.VirtualShadowPagesDrawn`). 카메라와 씬이 서 있으면 0 으로 가라앉는다
-        atomic<uint32> _strandHairStrands{ 0 };        ///< 마지막 프레임에 시뮬레이션해 그린 가닥 머리카락 수(`Render.StrandHairStrands`). 끄거나 컴퓨트가 없으면 0 이다
-        atomic<uint32> _strandHairShadowDraws{ 0 };    ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
-        atomic<uint32> _waterRippleSources{ 0 };       ///< 마지막 프레임의 잔물결 걸음이 받은 항적 원천 수(`Render.WaterRippleSources`). 끄거나 장치에 컴퓨트가 없으면 0 이다
-        atomic<uint32> _occlusionTilesBuilt{ 0 };      ///< 마지막 프레임에 주 시점의 가림 타일을 지었으면 1(`Render.OcclusionTilesBuilt`)
-        atomic<uint32> _occlusionTwoPhase{ 0 };        ///< 마지막 프레임에 2 단계 가림을 쓸 수 있었으면 1(가림 판정 켬 · 설정 · 파이프라인의 뒤 단계 패스 · 백엔드 능력, `Render.OcclusionTwoPhase`)
-        atomic<uint32> _occlusionLatePhase{ 0 };       ///< 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1(`Render.OcclusionLatePhase`)
-        SW_DEV_COUNTER _viewTransientRebuildCount{};   ///< 주 시점 풀을 다시 만든 누적 횟수(`Render.ViewTransientRebuildCount`). 자동 렌더 배율 단계는 늘리지 않아야 한다
-        SW_DEV_COUNTER _psoBaseFallbackBatchesTotal{}; ///< 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
+        atomic<uint32> _viewRectWidth{ 0 };           ///< 주 시점의 마지막 프레임 사각형 너비(px, `Render.ViewRectWidth`)
+        atomic<uint32> _viewRectHeight{ 0 };          ///< 같은 사각형의 높이(px, `Render.ViewRectHeight`)
+        atomic<uint32> _viewPoolWidth{ 0 };           ///< 주 시점 풀의 너비(px, `Render.ViewPoolWidth`)
+        atomic<uint32> _psoBaseFallbackBatches{ 0 };  ///< 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수(`Render.PSOBaseFallbackBatches`)
+        atomic<uint32> _visibilitySkippedPasses{ 0 }; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
+        atomic<uint32> _unreadCulledPasses{ 0 };      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
+        atomic<uint32> _skyLUTBakedPasses{ 0 };       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(0..4, `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다
+        atomic<uint32> _cloudFarBakes{ 0 };           ///< 주 시점이 먼 구름 맵을 구운 횟수의 누적(`Render.CloudFarBakes`). 구름 · 빛 값이 그대로면 늘지 않는다
+        atomic<uint32> _meshletDraws{ 0 };            ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(패스마다 센다, `Render.MeshletDraws`)
+        atomic<uint32> _meshletShadowDraws{ 0 };      ///< 그림자 캐스케이드 몫(`Render.MeshletShadowDraws`)
+        atomic<uint32> _virtualShadowPages{ 0 };      ///< 마지막 프레임에 풀에 있던 가상 그림자 페이지 수(`Render.VirtualShadowPages`). 꺼져 있거나 지원하지 않으면 0 이다
+        atomic<uint32> _virtualShadowPagesDrawn{ 0 }; ///< 마지막 프레임에 그린 가상 그림자 페이지 수(`Render.VirtualShadowPagesDrawn`). 카메라와 씬이 서 있으면 0 으로 가라앉는다
+        atomic<uint32> _strandHairStrands{ 0 };       ///< 마지막 프레임에 시뮬레이션해 그린 가닥 머리카락 수(`Render.StrandHairStrands`). 끄거나 컴퓨트가 없으면 0 이다
+        atomic<uint32> _strandHairShadowDraws{ 0 };   ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
+        atomic<uint32> _waterRippleSources{ 0 };      ///< 마지막 프레임의 잔물결 걸음이 받은 항적 원천 수(`Render.WaterRippleSources`). 끄거나 장치에 컴퓨트가 없으면 0 이다
+        atomic<uint32> _occlusionTilesBuilt{ 0 };     ///< 마지막 프레임에 주 시점의 가림 타일을 지었으면 1(`Render.OcclusionTilesBuilt`)
+        atomic<uint32> _occlusionTwoPhase{ 0 };       ///< 마지막 프레임에 2 단계 가림을 쓸 수 있었으면 1(가림 판정 켬 · 설정 · 파이프라인의 뒤 단계 패스 · 백엔드 능력, `Render.OcclusionTwoPhase`)
+        atomic<uint32> _occlusionLatePhase{ 0 };      ///< 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1(`Render.OcclusionLatePhase`)
+        SW_DEV_MEMBER( DevCounter )
+        _viewTransientRebuildCount{}; ///< 주 시점 풀을 다시 만든 누적 횟수(`Render.ViewTransientRebuildCount`). 자동 렌더 배율 단계는 늘리지 않아야 한다
+        SW_DEV_MEMBER( DevCounter )
+        _psoBaseFallbackBatchesTotal{}; ///< 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
 
         /** @brief 게임 인스턴스를 넘지 않는 누적 수를 0 으로 돌립니다(`FrameRenderer::resetGameInstanceCounters`). */
         void resetGameInstanceCounters()

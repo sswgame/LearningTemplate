@@ -55,11 +55,6 @@ namespace sw
     RenderThread::RenderThread()
         : _bindings{}
         , _pendingDeltas{}
-        , _packetThread{}
-        , _prepareHook{}
-        , _presentHook{}
-        , _postPresentHook{}
-        , _beginFrameHook{}
         , _thread{}
         , _bRunning{ SW_FALSE }
         , _bContextBound{ false }
@@ -228,32 +223,32 @@ namespace sw
         _packetRing.waitUntilEmpty();
     }
 
-    template <typename T>
-    void RenderThread::replaceHook( T RenderThread::* pSlot, T hook )
+    template <typename TSlot, typename THook>
+    void RenderThread::replaceHook( TSlot* pSlot, THook hook )
     {
         pollPackets(); // 받은 패킷이 이 훅을 다 부른 뒤에 바꾼다(헤더의 훅 세터 설명)
         const ScopedThreadRoleBorrow borrow{ _packetThread };
-        this->*pSlot = std::move( hook );
+        *pSlot = std::move( hook );
     }
 
     void RenderThread::setPrepareHook( PrepareHookDelegate hook )
     {
-        replaceHook( &RenderThread::_prepareHook, std::move( hook ) );
+        replaceHook( &_prepareHook, std::move( hook ) );
     }
 
     void RenderThread::setPresentHook( PresentHookDelegate hook )
     {
-        replaceHook( &RenderThread::_presentHook, std::move( hook ) );
+        replaceHook( &_presentHook, std::move( hook ) );
     }
 
     void RenderThread::setPostPresentHook( PresentHookDelegate hook )
     {
-        replaceHook( &RenderThread::_postPresentHook, std::move( hook ) );
+        replaceHook( &_postPresentHook, std::move( hook ) );
     }
 
     void RenderThread::setBeginFrameHook( BeginFrameHookDelegate hook )
     {
-        replaceHook( &RenderThread::_beginFrameHook, std::move( hook ) );
+        replaceHook( &_beginFrameHook, std::move( hook ) );
     }
 
     void RenderThread::waitIdle( RHIWaitIdleReason reason )

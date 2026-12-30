@@ -52,6 +52,7 @@ namespace sw::editor
         AbsolutePath                  _lastTempAssetPath{};
         EditorSaveFileLock            _saveFileLock{};
         MaterialCache::Handle         _previewMaterial{};
-        SW_DEV_COUNTER                _folderScanCount{};
+        SW_DEV_MEMBER( DevCounter )
+        _folderScanCount{};
     };
 } // namespace sw::editor

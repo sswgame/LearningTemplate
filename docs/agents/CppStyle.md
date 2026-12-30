@@ -163,11 +163,12 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 그 밖의 개발 기능(자동화 실행기 · 개발 명령 · 감시 값 · 모듈 리로드 · 에디터) | Dev DLL(에디터는 Editor)에서 런타임 확장점에 스스로 등록하고, 배포 구성은 그 타깃을 짓지 않는다. 실행이 요청했는데 없으면 이유와 함께 시작이 실패한다 |
 
 - **개발 도구만 거는 확장점**은 원소 형식을 `build::PresentInDev<T>` 로 씌운다(`Subscription::Target` · `RegistrationList` · `Delegate` · `MulticastDelegate`, 서브시스템 창구는 `SW_SUBSYSTEM_SLOT_WITH( T, T, build::PresentInDev<SubsystemSlot>, Optional, 보임 )`, 개발 온라인 확장점은 `SW_DECLARE_DEV_ONLINE_EXTENSION`). 배포는 저장이 없고 `get` · `isBound` · 조회가 컴파일 때 빈 값이라 호출처에 조건 갈래를 두지 않는다. 런타임(배포가 짓는 코드)이 거는 확장점에는 씌우지 않는다 — 씌우면 배포에서 오류 없이 걸리지 않는다.
+- **배포에서 비는 형식의 멤버**(`DevCounter` · `ThreadRole` · `TaskDebugName` · `build::PresentInDev` 를 씌운 값 · 대리자)는 `SW_DEV_MEMBER( 형식 ) _x;` 로 선언한다. 배포는 static 칸이라 객체 크기에 들지 않는다. 직접 둔 멤버는 배포 컴파일에서 지고, 생성자 초기화 목록 · 멤버 포인터는 쓰지 않는다(초기값은 선언의 `{}`). 배포에서 비는 형식을 새로 만들면 몸통에 `SW_DEV_MEMBER_GUARD( 형식 )` 한 줄을 적는다.
 - **플랫폼 사슬**은 `#else` + `#error "Unsupported platform"` 으로 끝낸다(`code-patterns` 강제). 스크립트는 호스트 OS 를 `host_platform.py` 로만 읽는다. 플랫폼 폴더는 CMake 가 고르고 파일 전체를 `#if` 로 가르지 않는다.
 - 파일 이름 스위치나 빈 구현 파일(`*Shipping.cpp` · `<Name>Off.cpp`)을 두지 않는다. 새 개발 코드는 Dev DLL 에 둔다. `DevFolders.json` 에 올린 런타임 트리의 `Dev/` 폴더는 Dev DLL 로 옮기기 전까지만 두고 목록에 새로 더하지 않는다(목록 밖 `Dev/` 는 린트 `folder-layout` 이 멈춘다).
 - 다른 매크로로 구성을 다시 유도하지 않는다. 별칭 매크로는 없다(컴파일 강제).
 - 비싼 진단은 Shipping 이 아닌 모든 빌드에 컴파일하고 시작 때 고른다(`-rhi-validation` · `-rhi-dred` · `-deadlock-detection`). 싼 검사는 `SW_DO_CHECKS`, Debug 전용은 `build::kDebug` + `if constexpr`.
-- **테스트 · 개발 훅은 Release 에서 끝난다**(`shipping-check` 강제): 프레임별 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 테스트 전용 개수는 `DevCounter` 이고 멤버는 `SW_DEV_COUNTER _x;` 로 선언한다(배포는 static 칸이라 객체 크기 0 — 직접 `DevCounter _x;` 는 배포 컴파일 오류, 생성자 초기화 목록에 적지 않는다). 측정 · 감시 · 테스트 접근자를 공개 API 로 두지 않는다. 개발 대체물은 `DevOnlineExtension.h` 로 등록하고 개발 설정은 `Config/Dev`.
+- **테스트 · 개발 훅은 Release 에서 끝난다**(`shipping-check` 강제): 프레임별 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 테스트 전용 개수는 `DevCounter` 다. 측정 · 감시 · 테스트 접근자를 공개 API 로 두지 않는다. 개발 대체물은 `DevOnlineExtension.h` 로 등록하고 개발 설정은 `Config/Dev`.
 - 리플렉션 에디터 메타데이터는 개발 전용 `.gen.meta.cpp` 에 둔다(`.cpp` 입력의 `.cpp.gen.inl` 은 `SW_SHIPPING` 에서 이를 뺀다). 레이아웃은 모든 구성에서 같다.
 
 ## DLL 내보내기 매크로

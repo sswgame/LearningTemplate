@@ -52,7 +52,6 @@ namespace sw
 
     AudioEngine::AudioEngine()
         : _clipCache{}
-        , _gameThread{}
         , _gameThreadID{}
         , _stagingMutex{}
         , _listStagedCommand{}

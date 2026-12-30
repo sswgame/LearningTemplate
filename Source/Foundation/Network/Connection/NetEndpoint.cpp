@@ -173,7 +173,6 @@ namespace sw
         , _client{}
         , _schedule{}
         , _updateDepth{ 0 }
-        , _updateThread{}
         , _listReceived{}
         , _flushBatch{}
         , _listDeliver{}

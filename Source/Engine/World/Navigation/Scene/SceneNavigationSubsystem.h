@@ -360,7 +360,8 @@ namespace sw
         vector<AreaCostOverride> _listAreaCostOverride;         ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
         DirtyAreaSet             _dirtyAreas;
         PROPERTY( NoSave )
-        SW_DEV_COUNTER                  _rebakedTileCount;        ///< 재베이크로 끼운 타일 수(누적, 진단 — getter 없이 반사로 읽는다)
+        SW_DEV_MEMBER( DevCounter )
+        _rebakedTileCount;                                        ///< 재베이크로 끼운 타일 수(누적, 진단 — getter 없이 반사로 읽는다)
         NavPathSolver                   _pathSolver;              ///< `_pathQueue` 의 풀이(`_stateTable` 을 읽는다) — 줄보다 먼저 선언한다
         PathRequestQueue<NavPathSolver> _pathQueue;               ///< 비동기 경로 요청(⓪ 수확 · ④ 넘기기)
         vector<SceneTransformWrite>     _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)

@@ -234,7 +234,8 @@
 | 기다리는 일(디스크 · 소켓)을 받은 차례로 하는 전용 스레드 | `DedicatedWorker`(`start` · `submit` · `stop`) | Core/Task/DedicatedWorker.h | 손 스레드 + 큐 + 조건 변수 |
 | 스레드 사이 큐 | `ConcurrentQueue`(`QueueMode` · `QueueFullPolicy`), 통째로 바꿔 넘기면 `LockedSwapQueue`, 워커 훔치기는 `WorkStealingDeque` | Core/Concurrency/Queue · Core/Task/WorkStealingDeque.h | 손 뮤텍스 `deque` |
 | 고정 크기 블록 · 프레임 임시 · 잠금 없는 풀 · 발행 배열 되쓰기 | `PoolAllocator` · `TypedPoolAllocator`, `LinearAllocator` · `FrameAllocator`, `LockFreeObjectPool`, `SharedVectorPool` | Core/Memory · Core/Task/LockFreeObjectPool.h · Core/Concurrency/Queue/SharedVectorPool.h | 손 빈 목록 풀 |
-| 개발 구성에서만 세는 횟수 · 캐시 적중 계측 | `DevCounter`(멤버는 `SW_DEV_COUNTER`, 배포는 객체 크기 0), `CacheStats::getOrCreate` → `recordHit` · `recordMiss` | Core/Concurrency/DevCounter.h · Core/Diagnostics/CacheStats.h | 런타임 클래스의 `uint32` 칸 · 접근자, 캐시마다 손 카운터 |
+| 개발 구성에서만 세는 횟수 · 캐시 적중 계측 | `DevCounter`, `CacheStats::getOrCreate` → `recordHit` · `recordMiss` | Core/Concurrency/DevCounter.h · Core/Diagnostics/CacheStats.h | 런타임 클래스의 `uint32` 칸 · 접근자, 캐시마다 손 카운터 |
+| 배포에서 비는 멤버(개발 전용 칸 · 대리자 · 역할 · 이름) | `SW_DEV_MEMBER( 형식 ) _x;`(배포는 static 칸이라 객체 크기 0), 새 빈 형식은 `SW_DEV_MEMBER_GUARD` | Core/Base/BuildConfig.h | 빈 형식의 비정적 멤버, 형식마다 손으로 둔 static 분기 |
 | 도구가 바꾸는 서브시스템 값과 되돌리기 | `ToolState`(`setStart` · `set` · `get`, 되돌리기 `Subsystem::resetToolState`) | Core/Subsystem/ToolState.h | 시작 값 사본 · 손 되돌리기 재정의 |
 | 잠금을 쥔 동안 남기는 로그 | `ScopedDeferredLog`(놓은 뒤에 쓴다) | Core/Log/ScopedDeferredLog.h | 잠금 안에서 바로 로그 |
 

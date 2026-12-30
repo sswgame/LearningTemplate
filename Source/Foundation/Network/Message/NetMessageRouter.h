@@ -416,16 +416,20 @@ namespace sw
         NetMessageTypeStatsTable _typeStats; ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
         NetInbound               _inbound;   ///< `poll` 가 다시 쓰는 버퍼.
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _malformedCount;
+        SW_DEV_MEMBER( DevCounter )
+        _malformedCount;
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _overLimitCount; ///< 수신 상한을 넘어 버린 비신뢰 메시지 수
+        SW_DEV_MEMBER( DevCounter )
+        _overLimitCount; ///< 수신 상한을 넘어 버린 비신뢰 메시지 수
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _otherWorldCount; ///< 앞 월드의 것이라 버린 메시지 수
+        SW_DEV_MEMBER( DevCounter )
+        _otherWorldCount; ///< 앞 월드의 것이라 버린 메시지 수
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _deliveryFailedCount; ///< 보류했다가 전하지 못한 메시지 수
-        uint64         _unclaimedNotificationCount;
-        PeerTable      _peerTable;
-        vector<int32>  _listRejectedConnection; ///< 이번 `poll` 에서 끊은 연결 — 남은 메시지를 넘기지 않는다
+        SW_DEV_MEMBER( DevCounter )
+        _deliveryFailedCount; ///< 보류했다가 전하지 못한 메시지 수
+        uint64        _unclaimedNotificationCount;
+        PeerTable     _peerTable;
+        vector<int32> _listRejectedConnection; ///< 이번 `poll` 에서 끊은 연결 — 남은 메시지를 넘기지 않는다
         PROPERTY( NoSave )
         HeldMessageQueue _heldQueue;
         ClockReference   _clock; ///< 보류 시한의 시계

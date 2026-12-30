@@ -67,6 +67,7 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _triangleCount;
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _chunkBuildCount; ///< 바디를 만든(다시 만든) 청크 수의 누계(테스트가 개발 구성 칸으로 읽어 높이 쓰기가 닿은 청크만 다시 만드는지 본다)
+        SW_DEV_MEMBER( DevCounter )
+        _chunkBuildCount; ///< 바디를 만든(다시 만든) 청크 수의 누계(테스트가 개발 구성 칸으로 읽어 높이 쓰기가 닿은 청크만 다시 만드는지 본다)
     };
 } // namespace sw

@@ -460,25 +460,27 @@ namespace sw
         void logEvents( EventPhase phase ) const;
 
     private:
-        unique_ptr<ShardSet>                 _shardSet;           ///< 포트 샤드마다 소켓 · 데코레이터 · 호스트 · 네트워크 스레드(클라이언트는 하나)
-        Subscription                         _providerRetiring;   ///< 암호 제공자가 내려가기 전에 세션을 닫는다
-        MulticastDelegate<void()>            _onClientOpening;    ///< 클라이언트 세션을 여는 앞머리의 알림(`onClientOpening`)
-        NetSessionTransportDecoratorDelegate _transportDecorator; ///< `setTransportDecorator` 가 건 것(없으면 비었다)
-        NetSessionLaunchOverrideDelegate     _launchOverride;     ///< `setLaunchOverride` 가 건 것(없으면 비었다)
-        ShardedNetPeers                      _peers;              ///< `_shardSet` 의 호스트를 키트에 하나로 보이는 묶음
-        NetMessageRouter                     _router;
-        unique_ptr<ShardMetrics>             _shardMetrics;          ///< 서버 — 샤드마다의 운영 지표 시리즈
-        unique_ptr<AssetDigest>              _assetDigest;           ///< 클라이언트와 서버의 합성 해시 대조
-        unique_ptr<EngineMessageHandler>     _engineMessageHandler;  ///< `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
-        Subscription                         _routerSubscription;    ///< `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록
-        NetConnectSecurity                   _connectSecurity;       ///< 티켓 게임 포트의 암호 제공자 · 접속 인증기 자리(`getConnectSecurity`)
-        NetMessageWriter                     _tickWriter;            ///< 서버 — `finishServerTick` 이 다시 쓴다
-        SessionState                         _state;                 ///< 열린 세션 하나의 상태. `shutdown` 이 통째로 비운다
-        vector<NetEndpointEvent>             _listEventScratch;      ///< `update` 가 다시 쓴다
-        vector<ReplicaStat>                  _listReplicaStat;       ///< 복제 키트가 올린 셈(`setReplicaStats`)
-        optional<NetSessionWireContent>      _runWireContent;        ///< 이 실행의 와이어 내용(`openFromLaunch` 가 적는다) — `initialize` 가 어느 길로 연 세션에든 섞는다
-        MetricRegistry*                      _pMetricRegistry;       ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). 걸리기 전 · 푼 뒤에만 비어 있다
-        uint64                               _clientHostFrameNumber; ///< 클라이언트 호스트 — 프레임 앞 훅이 센 프레임 수(리슨 호스트의 `[frame=N]`)
+        unique_ptr<ShardSet>      _shardSet;         ///< 포트 샤드마다 소켓 · 데코레이터 · 호스트 · 네트워크 스레드(클라이언트는 하나)
+        Subscription              _providerRetiring; ///< 암호 제공자가 내려가기 전에 세션을 닫는다
+        MulticastDelegate<void()> _onClientOpening;  ///< 클라이언트 세션을 여는 앞머리의 알림(`onClientOpening`)
+        SW_DEV_MEMBER( NetSessionTransportDecoratorDelegate )
+        _transportDecorator; ///< `setTransportDecorator` 가 건 것(없으면 비었다)
+        SW_DEV_MEMBER( NetSessionLaunchOverrideDelegate )
+        _launchOverride;                         ///< `setLaunchOverride` 가 건 것(없으면 비었다)
+        ShardedNetPeers                  _peers; ///< `_shardSet` 의 호스트를 키트에 하나로 보이는 묶음
+        NetMessageRouter                 _router;
+        unique_ptr<ShardMetrics>         _shardMetrics;          ///< 서버 — 샤드마다의 운영 지표 시리즈
+        unique_ptr<AssetDigest>          _assetDigest;           ///< 클라이언트와 서버의 합성 해시 대조
+        unique_ptr<EngineMessageHandler> _engineMessageHandler;  ///< `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
+        Subscription                     _routerSubscription;    ///< `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록
+        NetConnectSecurity               _connectSecurity;       ///< 티켓 게임 포트의 암호 제공자 · 접속 인증기 자리(`getConnectSecurity`)
+        NetMessageWriter                 _tickWriter;            ///< 서버 — `finishServerTick` 이 다시 쓴다
+        SessionState                     _state;                 ///< 열린 세션 하나의 상태. `shutdown` 이 통째로 비운다
+        vector<NetEndpointEvent>         _listEventScratch;      ///< `update` 가 다시 쓴다
+        vector<ReplicaStat>              _listReplicaStat;       ///< 복제 키트가 올린 셈(`setReplicaStats`)
+        optional<NetSessionWireContent>  _runWireContent;        ///< 이 실행의 와이어 내용(`openFromLaunch` 가 적는다) — `initialize` 가 어느 길로 연 세션에든 섞는다
+        MetricRegistry*                  _pMetricRegistry;       ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). 걸리기 전 · 푼 뒤에만 비어 있다
+        uint64                           _clientHostFrameNumber; ///< 클라이언트 호스트 — 프레임 앞 훅이 센 프레임 수(리슨 호스트의 `[frame=N]`)
 
         SW_SUBSYSTEM_SLOT( NetSessionSubsystem, Required, GameVisible );
     };

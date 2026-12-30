@@ -73,8 +73,9 @@ namespace sw
         /// @brief 머티리얼 변형 표나 레이아웃 표가 바뀔 때마다 오른다. 배치 PSO 표가 이 값이 같으면 조회를 되풀이하지 않는다(`getGeneration`).
         atomic<uint64> _generation{ 0 };
         /// @brief 되돌림 알림의 구독입니다(`subscribeKeptPrevious`). 개발 도구가 걸고 렌더 스레드가 방송한다 — 걸기 · 놓기 · 방송이 스레드를 가리지 않는다.
-        MulticastDelegate<build::PresentInDev<void( const RHIPipelineStateDesc&, string_view )>, mutex> _onKeptPrevious{};
-        void                                                                                            markChanged() { _generation.fetch_add( 1, std::memory_order_relaxed ); }
+        SW_DEV_MEMBER( MulticastDelegate<build::PresentInDev<void( const RHIPipelineStateDesc&, string_view )>, mutex> )
+        _onKeptPrevious{};
+        void markChanged() { _generation.fetch_add( 1, std::memory_order_relaxed ); }
 
         /** @brief (패스 종류 이름의 intern 번호 << 32 | 대상 포맷) 키입니다. 프로세스 안의 키라 저장하지 않는다. */
         static uint64 makeOutputPSOKey( const hashed_string& passType, RHIFormat targetFormat )

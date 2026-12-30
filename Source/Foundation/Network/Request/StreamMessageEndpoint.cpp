@@ -175,7 +175,6 @@ namespace sw
         , _inboxMutex{}
         , _listInbox{}
         , _inboxBytes{}
-        , _pollThread{}
         , _listPolling{}
         , _pollingBytes{}
         , _totalPendingBytes{ 0 }

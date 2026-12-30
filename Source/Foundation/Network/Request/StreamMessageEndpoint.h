@@ -178,13 +178,14 @@ namespace sw
         mutable mutex                                              _inboxMutex;
         vector<Event> _listInbox                                   SW_GUARDED_BY( _inboxMutex ); ///< I/O 스레드가 쌓는다.
         SecretBuffer _inboxBytes                                   SW_GUARDED_BY( _inboxMutex ); ///< 프레임 본문을 담는 아레나. 로그인 요청 · 토큰 답이 실려 늘리기 · 비우기 때 지운다
-        ThreadRole                                                 _pollThread;                  ///< `poll` 를 도는 스레드 역할 — 아래 둘은 그 스레드만 잠금 밖에서 읽는다(잠금이 아니라 분석용 능력)
-        vector<Event> _listPolling                                 SW_GUARDED_BY( _pollThread ); ///< poll 스레드 전용. 맞바꿔서 꺼낸다.
-        SecretBuffer _pollingBytes                                 SW_GUARDED_BY( _pollThread );
-        atomic<int64>                                              _totalPendingBytes; ///< 모든 연결의 받은 줄 몫의 합(아직 `poll` 이 넘기지 않은 프레임). I/O 스레드가 올리고 poll 이 내린다
-        unordered_map<uint64, MonotonicNanoseconds>                _mapLastPingTime;   ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
-        MonotonicNanoseconds                                       _nextSweepTime;     ///< poll 스레드 전용. 핑 · 핸드셰이크 시한을 다음에 훑는 때
-        OnceInit<StreamEndpointDesc>                               _settings;
-        OnceInit<IStreamTransport*>                                _pTransport;
+        SW_DEV_MEMBER( ThreadRole )
+        _pollThread;                                                              ///< `poll` 를 도는 스레드 역할 — 아래 둘은 그 스레드만 잠금 밖에서 읽는다(잠금이 아니라 분석용 능력)
+        vector<Event> _listPolling                  SW_GUARDED_BY( _pollThread ); ///< poll 스레드 전용. 맞바꿔서 꺼낸다.
+        SecretBuffer _pollingBytes                  SW_GUARDED_BY( _pollThread );
+        atomic<int64>                               _totalPendingBytes; ///< 모든 연결의 받은 줄 몫의 합(아직 `poll` 이 넘기지 않은 프레임). I/O 스레드가 올리고 poll 이 내린다
+        unordered_map<uint64, MonotonicNanoseconds> _mapLastPingTime;   ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
+        MonotonicNanoseconds                        _nextSweepTime;     ///< poll 스레드 전용. 핑 · 핸드셰이크 시한을 다음에 훑는 때
+        OnceInit<StreamEndpointDesc>                _settings;
+        OnceInit<IStreamTransport*>                 _pTransport;
     };
 } // namespace sw

@@ -20,7 +20,6 @@ namespace sw
 
     Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key )
         : _listThread{}
-        , _stepThread{}
         , _nextQueuedIndex{ 0 }
         , _listTask{}
         , _listFreeTask{}
@@ -53,14 +52,14 @@ namespace sw
     void* Box2DWorkerPool::enqueueTask( b2TaskCallbackFcn* pTask, void* pTaskContext, void* pUserContext )
     {
         Box2DWorkerPool& pool = *static_cast<Box2DWorkerPool*>( pUserContext );
-        pool._stepThread.assertHeld(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
+        pool.assertStepThread(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
         return pool.enqueue( pTask, pTaskContext );
     }
 
     void Box2DWorkerPool::finishTask( void* pUserTask, void* pUserContext )
     {
         Box2DWorkerPool& pool = *static_cast<Box2DWorkerPool*>( pUserContext );
-        pool._stepThread.assertHeld(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
+        pool.assertStepThread(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
         pool.finish( static_cast<Task*>( pUserTask ) );
     }
 

@@ -15,7 +15,6 @@ namespace sw
         , _bFreezeEnvironmentTime{ SW_FALSE }
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _fixedFrameDelta{}
-        , _pFrameBarrier{ nullptr }
         , _clock{ ClockReference::realTime() }
         , _clockStart{}
         , _unixStart{}

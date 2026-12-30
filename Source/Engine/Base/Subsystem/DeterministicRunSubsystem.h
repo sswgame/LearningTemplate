@@ -79,12 +79,13 @@ namespace sw
     private:
         friend class DeterministicRunSubsystem; ///< 엔진 시계(`startFixedStepClock` · `advanceFrameClock`)
 
-        uint8                               _bFinishAssetJobsEachFrame : 1;
-        uint8                               _bWaitForAnimationClips    : 1;
-        uint8                               _bFreezeEnvironmentTime    : 1;
-        uint8                               _bSkipLoadingScreenMinimum : 1;
-        Duration                            _fixedFrameDelta;
-        build::PresentInDev<IFrameBarrier*> _pFrameBarrier; ///< 거는 쪽은 개발 도구뿐이라 배포는 컴파일 때 nullptr 이다
+        uint8    _bFinishAssetJobsEachFrame : 1;
+        uint8    _bWaitForAnimationClips    : 1;
+        uint8    _bFreezeEnvironmentTime    : 1;
+        uint8    _bSkipLoadingScreenMinimum : 1;
+        Duration _fixedFrameDelta;
+        SW_DEV_MEMBER( build::PresentInDev<IFrameBarrier*> )
+        _pFrameBarrier{}; ///< 거는 쪽은 개발 도구뿐이라 배포는 컴파일 때 nullptr 이다
         /// 게임 · 키트의 시한(준비 · 재연결 · 턴 릴레이)이 읽는 시계. 기본값은 실제 단조 시계다
         /// (게임 코드는 OS 시계 헤더를 볼 수 없다 — TargetLayers.toml 가드). 언리얼 `FApp::GetCurrentTime` 이 고정 스텝(`FApp::UseFixedTimeStep`)과 한 자리에 있는 것과 같다.
         ClockReference             _clock;

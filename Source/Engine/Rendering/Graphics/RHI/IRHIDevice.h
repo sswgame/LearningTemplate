@@ -1637,7 +1637,8 @@ namespace sw
         IRenderSurface* _pSurface;
         /// @brief 렌더 스레드 역할입니다(잠금이 아니라 분석용 능력). 프레임 진행 상태(백엔드의 프레임 링 · 스왑체인 깃발 · 진행 중 커맨드 버퍼)는 이 역할 아래에 있고,
         ///        그 상태를 만지는 함수는 렌더 스레드에서 돌거나 렌더 스레드를 세운 뒤(`RenderThread::waitIdle` · 초기화 · 종료) 불린다고 진입에서 `assertHeld` 로 적는다.
-        ThreadRole _renderThread;
+        SW_DEV_MEMBER( ThreadRole )
+        _renderThread;
         /// @brief SDR 이던 마지막 백버퍼 포맷입니다 — HDR 인 동안의 `getUITargetFormat` 이다(`initialize` 와 `setBackBufferColorSpace` 가 SDR 을 떠나기 전에 적는다).
         RHIFormat _sdrBackBufferFormat{ constant::render::kBackBufferFormat };
         /// @brief 기동 끝(`initialize`)에 채운 능력입니다 — PSO 앞단이 읽는다(`bindResourceFront`). 화면 출력 칸처럼 실행 중 바뀌는 값은 `getCapabilities` 로 묻는다.
@@ -1809,7 +1810,9 @@ namespace sw
         PROPERTY( NoSave ) ///< 테스트가 센 바이트를 읽는다(개발 구성 칸)
         UploadBudget _uploadBudget;
         PROPERTY( NoSave ) ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적). 씬 활성화 · 에셋 핫 리로드 · 캡처가 늘리지 않는지 시나리오와 테스트가 본다(감시 값 `RHI.GPUIdleWaits`)
-        SW_DEV_COUNTER _gpuIdleWaitCount;
-        SW_DEV_COUNTER _copyQueueSubmitCount; ///< 업로드를 전용 복사 큐에 낸 횟수(누적). 능력 `_bCopyQueue` 가 참인 장치만 늘어난다(감시 값 `RHI.CopyQueueSubmits`)
+        SW_DEV_MEMBER( DevCounter )
+        _gpuIdleWaitCount;
+        SW_DEV_MEMBER( DevCounter )
+        _copyQueueSubmitCount; ///< 업로드를 전용 복사 큐에 낸 횟수(누적). 능력 `_bCopyQueue` 가 참인 장치만 늘어난다(감시 값 `RHI.CopyQueueSubmits`)
     };
 } // namespace sw

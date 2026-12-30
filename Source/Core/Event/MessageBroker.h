@@ -155,7 +155,8 @@ namespace sw
         unordered_map<uint64, Subscriber> _mapSubscriber          SW_GUARDED_BY( _mutex );
         unordered_map<string, vector<uint64>> _mapTopicSubscriber SW_GUARDED_BY( _mutex ); ///< 주제 → 구독한 쪽(구독한 차례). 전달이 구독자 전부를 훑지 않는다
         IDAllocator<uint64> _subscriberIDAllocator                SW_GUARDED_BY( _mutex );
-        SW_DEV_COUNTER                                            _droppedMessageCount; ///< 상한에서 버린 메시지 수(개발 구성)
+        SW_DEV_MEMBER( DevCounter )
+        _droppedMessageCount; ///< 상한에서 버린 메시지 수(개발 구성)
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &MessageBroker::releaseSubscription, this ) };
     };

@@ -252,8 +252,8 @@ namespace sw
         /** @brief 멈출 때 붙은 객체를 놓습니다 — 남은 렌더 타깃 읽기 · 맡긴 명령을 버리고 디바이스 · 렌더러 포인터와 컨텍스트 표시를 비운다. */
         void releaseBoundObjects();
         /** @brief 훅 세터 넷의 몸통입니다 — 받은 패킷을 다 끝낸 뒤 패킷 실행 역할을 빌려 @p pSlot 의 훅을 바꾼다. */
-        template <typename T>
-        void replaceHook( T RenderThread::* pSlot, T hook );
+        template <typename TSlot, typename THook>
+        void replaceHook( TSlot* pSlot, THook hook );
         /**
          * @brief 씬 렌더부터 present 훅, Present 까지의 프레임 본문입니다.
          * @details 남은 본문은 프레임 단계의 순서(컨텍스트 → beginFrame → 게임 뷰 → 미리보기 → 백버퍼 → 훅 → Present → 촬영)가 곧 의미라 더 나누지 않는다.
@@ -299,12 +299,17 @@ namespace sw
         Bindings                _bindings;
         RenderFramePacketDeltas _pendingDeltas; ///< 받은 패킷들의 차분을 통째로 옮겨 쌓은 것 — 쓰는 쪽이 쓸 수 있는 프레임에 꺼낸다(그리지 않은 패킷의 차분도 잃지 않는다)
         /// @brief 패킷을 실행하는 스레드의 역할입니다(전용 워커면 그 스레드, 인라인이면 부른 스레드). 훅은 이 역할 아래에 있고 세터는 렌더 스레드를 비운 뒤 빌린다.
-        ThreadRole                             _packetThread;
-        PrepareHookDelegate _prepareHook       SW_GUARDED_BY( _packetThread );
-        PresentHookDelegate _presentHook       SW_GUARDED_BY( _packetThread );
-        PresentHookDelegate _postPresentHook   SW_GUARDED_BY( _packetThread );
-        BeginFrameHookDelegate _beginFrameHook SW_GUARDED_BY( _packetThread );
-        sw::thread                             _thread;
+        SW_DEV_MEMBER( ThreadRole )
+        _packetThread;
+        SW_DEV_MEMBER( PrepareHookDelegate )
+        _prepareHook SW_GUARDED_BY( _packetThread );
+        SW_DEV_MEMBER( PresentHookDelegate )
+        _presentHook SW_GUARDED_BY( _packetThread );
+        SW_DEV_MEMBER( PresentHookDelegate )
+        _postPresentHook SW_GUARDED_BY( _packetThread );
+        SW_DEV_MEMBER( BeginFrameHookDelegate )
+        _beginFrameHook SW_GUARDED_BY( _packetThread );
+        sw::thread      _thread;
         PROPERTY( NoSave )
         atomic<bool> _bRunning;
         atomic<bool> _bContextBound; ///< 지금 실행 스레드에서 bindGraphicsContext 가 성공했는지 나타냅니다.

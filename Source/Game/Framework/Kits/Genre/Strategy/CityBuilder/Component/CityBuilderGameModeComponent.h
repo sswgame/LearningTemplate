@@ -129,8 +129,10 @@ namespace sw
         PROPERTY( RuntimeState )
         GameSpeedControl _speed{}; ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _buildCount; ///< 감시 값 `City.BuildCount` — 명령으로 깔거나 지은 수(성공만). 저장하지 않는 이번 판 수
+        SW_DEV_MEMBER( DevCounter )
+        _buildCount; ///< 감시 값 `City.BuildCount` — 명령으로 깔거나 지은 수(성공만). 저장하지 않는 이번 판 수
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _demolishCount; ///< 감시 값 `City.DemolishCount` — 명령으로 허문 수. 저장하지 않는 이번 판 수
+        SW_DEV_MEMBER( DevCounter )
+        _demolishCount; ///< 감시 값 `City.DemolishCount` — 명령으로 허문 수. 저장하지 않는 이번 판 수
     };
 } // namespace sw

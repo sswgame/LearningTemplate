@@ -398,7 +398,8 @@ namespace sw
     private:
         AudioClipCache _clipCache; /**< 경로에서 클립으로 가는 캐시입니다. */
         // 게임 스레드
-        ThreadRole                          _gameThread;                    ///< 게임 스레드 역할 — 명령 큐의 유일한 생산자(`initialize` 를 부른 스레드)
+        SW_DEV_MEMBER( ThreadRole )
+        _gameThread;                                                        ///< 게임 스레드 역할 — 명령 큐의 유일한 생산자(`initialize` 를 부른 스레드)
         atomic<thread::id>                  _gameThreadID;                  ///< 게임 스레드입니다 — 워커의 요청을 대기 목록으로 돌리는 판정(`isOnGameThread`). 초기화 전이면 비었다
         mutable mutex                       _stagingMutex;                  ///< `_listStagedCommand` 를 지킵니다. 생산자 쪽(게임 스레드 · 워커)만 잡는다 — 오디오 스레드는 잡지 않는다
         vector<Command> _listStagedCommand  SW_GUARDED_BY( _stagingMutex ); /**< 큐에 들어가기 전의 요청입니다(쌓은 순서 = 재생 id 순서). */
@@ -407,11 +408,13 @@ namespace sw
         unique_ptr<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pCommandQueue;
         /** @brief 반납 큐입니다(오디오 스레드 → 게임 스레드, 잠금 없음). */
         unique_ptr<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pRetireQueue;
-        ThreadRole                                                                                                 _audioThread;                  ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(분석용 능력. 렌더를 부르는 스레드가 오프라인 · 장치로 바뀌어 소유자를 정하지 않는다)
-        uint32                                                                                                     _peakRealVoiceCount;           /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
-        Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread ); /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
+        SW_DEV_MEMBER( ThreadRole )
+        _audioThread;                                           ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(분석용 능력. 렌더를 부르는 스레드가 오프라인 · 장치로 바뀌어 소유자를 정하지 않는다)
+        uint32                   _peakRealVoiceCount;           /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
+        Command _applyingCommand SW_GUARDED_BY( _audioThread ); /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
         PROPERTY( NoSave )
-        SW_DEV_COUNTER                                  _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다(감시 값). 0 이 아니면 `kRetireQueueCapacity` 를 키운다. */
+        SW_DEV_MEMBER( DevCounter )
+        _retireOverflowCount;                                                           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다(감시 값). 0 이 아니면 `kRetireQueueCapacity` 를 키운다. */
         AudioEventState::LibraryMap _mapGameLibrary     SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
         shared_ptr<const AudioMixerDef> _pGameMixerDesc SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 그래프입니다. 이름으로 대조합니다. */
         mutable mutex                                   _libraryMutex;                  /**< `_mapGameLibrary` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */

@@ -359,8 +359,9 @@ namespace sw
         vector<PhysicsShapeDesc3D> _listShape;   ///< 쓸 몸 모양(재사용)
         vector<PhysicsCastHit3D>   _listHit;     ///< 쓸기 결과(재사용)
         uint64                     _floorSerial; ///< 마지막으로 본 바닥 번호(`SceneStreamingSubsystem::getFloorSerial`)
-        SW_DEV_COUNTER             _checkCount;  ///< 지금까지 바닥을 물은 수
-        uint8                      _bActive : 1; ///< 스트리밍하는 씬이라 바닥을 묻는 중이다
+        SW_DEV_MEMBER( DevCounter )
+        _checkCount;        ///< 지금까지 바닥을 물은 수
+        uint8 _bActive : 1; ///< 스트리밍하는 씬이라 바닥을 묻는 중이다
     };
 
     struct ScenePhysicsSubsystem::PendingRestore

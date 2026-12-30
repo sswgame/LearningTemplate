@@ -63,6 +63,8 @@ namespace sw
             atomic<bool>       _bDone{ false };
         };
 
+        /** @brief Box2D 콜백의 진입점입니다. 콜백은 객체를 인자로 받아, 배포의 static 역할을 분석이 같은 능력으로 보도록 멤버 함수가 알린다. */
+        void  assertStepThread() const SW_ASSERT_CAPABILITY_LOCK( _stepThread ) { _stepThread.assertHeld(); }
         Task* enqueue( b2TaskCallbackFcn* pTask, void* pTaskContext ) SW_REQUIRES_LOCK( _stepThread );
         void  finish( Task* pTask ) SW_REQUIRES_LOCK( _stepThread );
         /** @brief 대기열의 태스크 하나를 꺼내 실행합니다. 꺼낼 것이 없으면 false 입니다. */
@@ -70,8 +72,9 @@ namespace sw
         void               runWorker( const StopToken& stopToken );
 
     private:
-        vector<sw::thread>                 _listThread;
-        ThreadRole                         _stepThread;                  ///< 스텝 스레드(월드를 가진 쪽) 역할 — 잠금이 아니라 분석용 능력이다
+        vector<sw::thread> _listThread;
+        SW_DEV_MEMBER( ThreadRole )
+        _stepThread;                                                     ///< 스텝 스레드(월드를 가진 쪽) 역할 — 잠금이 아니라 분석용 능력이다
         uint32 _nextQueuedIndex            SW_GUARDED_BY( _spinLock );   ///< `_listQueued` 에서 다음에 꺼낼 칸.
         vector<unique_ptr<Task>> _listTask SW_GUARDED_BY( _stepThread ); ///< 만든 태스크 전부(소유)
         vector<Task*> _listFreeTask        SW_GUARDED_BY( _stepThread ); ///< 다시 쓸 태스크

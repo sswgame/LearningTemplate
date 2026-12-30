@@ -145,12 +145,14 @@ namespace sw
         vector<float32>                 _listWindow{}; ///< 푼 프레임(채널 교차)입니다. 첫 프레임이 `_windowStart` 입니다.
         AudioDownmix                    _downmix{};    ///< 소스의 다운믹스 행렬 복사본입니다(3 채널 이상).
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _decodedFrameCount;
-        uint32         _windowStart{ 0 };
-        uint32         _windowFrames{ 0 };
+        SW_DEV_MEMBER( DevCounter )
+        _decodedFrameCount;
+        uint32 _windowStart{ 0 };
+        uint32 _windowFrames{ 0 };
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _seekCount;
-        uint32         _chunkFrames{ kChunkFrames }; ///< 한 번에 푸는 프레임 수다(파일 스트림은 `kChunkFrames`, 소리 그래프는 블록 길이).
-        uint16         _channelCount{ 0 };
+        SW_DEV_MEMBER( DevCounter )
+        _seekCount;
+        uint32 _chunkFrames{ kChunkFrames }; ///< 한 번에 푸는 프레임 수다(파일 스트림은 `kChunkFrames`, 소리 그래프는 블록 길이).
+        uint16 _channelCount{ 0 };
     };
 } // namespace sw

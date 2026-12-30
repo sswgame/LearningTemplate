@@ -111,7 +111,8 @@ namespace sw
         D3D12_RESOURCE_STATES getState() const;
 
     private:
-        ThreadRole                                                     _renderThread; ///< 렌더 스레드 역할 — 백 버퍼 목록 · 인덱스는 프레임 진행(렌더 스레드와 그 병렬 기록 태스크)만 만지고 인덱스는 기록 밖(selectNextImage)에서만 바뀐다(잠금이 아니라 분석용 능력)
+        SW_DEV_MEMBER( ThreadRole )
+        _renderThread; ///< 렌더 스레드 역할 — 백 버퍼 목록 · 인덱스는 프레임 진행(렌더 스레드와 그 병렬 기록 태스크)만 만지고 인덱스는 기록 밖(selectNextImage)에서만 바뀐다(잠금이 아니라 분석용 능력)
         uint32                                                         _bufferCount;
         vector<Microsoft::WRL::ComPtr<ID3D12Resource>> _listBackBuffer SW_GUARDED_BY( _renderThread );
         vector<D3D12_CPU_DESCRIPTOR_HANDLE>                            _listBackBufferRTV;

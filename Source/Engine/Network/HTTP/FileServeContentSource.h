@@ -91,7 +91,8 @@ namespace sw
         mutable condition_variable                     _mirrorCv;               ///< 파일 하나의 받기가 끝났다(`_uniqueMirroring` 에서 빠졌다)
         mutable unordered_set<string> _uniqueMirroring SW_GUARDED_BY( _mutex ); ///< 지금 한 스레드가 거울을 맞추는 상대 경로
         PROPERTY( NoSave )
-        SW_DEV_COUNTER _receivedChunkCount;
+        SW_DEV_MEMBER( DevCounter )
+        _receivedChunkCount;
     };
 
     /**
