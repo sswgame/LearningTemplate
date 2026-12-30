@@ -17,7 +17,6 @@ namespace sw
     /** @struct ConfigSubsystemTestAccess @brief `ConfigSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ConfigSubsystemTestAccess
     {
-        static constexpr const utf8* kLoadEngineConfig   = "loadEngineConfig";
         static constexpr const utf8* kApplyRenderQuality = "applyRenderQuality";
 
         template <typename T>
@@ -31,14 +30,6 @@ namespace sw
         {
             return self.loadHostConfig<T>( ConfigSource::makeFromBaked( jsonString.c_str() ) ) != nullptr;
         }
-        static uint32 getReloadableCount( const ConfigSubsystem& self )
-        {
-            uint32 count = 0;
-            self.forEachFileSource( [&count]( const hashed_string&, string_view )
-            { ++count; } );
-            return count;
-        }
-        static EngineConfig*    loadEngineConfig( ConfigSubsystem& self, const ConfigSource& source ) { return test::ReflectedMethod<EngineConfig*( const ConfigSource& )>::call( self, kLoadEngineConfig, source ); }
         static bool             applyRenderQuality( ConfigSubsystem& self, const string& tierName ) { return test::ReflectedMethod<bool( const string& )>::call( self, kApplyRenderQuality, tierName ); }
     };
 } // namespace sw

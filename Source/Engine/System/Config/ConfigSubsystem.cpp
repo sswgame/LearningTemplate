@@ -5,6 +5,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 
@@ -32,24 +33,174 @@ SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderQuality, "high",
 
 namespace sw
 {
+    ConfigSource::ConfigSource( bool bBaked )
+        : _bBaked{ bBaked ? SW_TRUE : SW_FALSE }
+        , _base{}
+        , _override{}
+        , _qualityTiers{}
+        , _qualityTier{}
+    {
+    }
+
+    ConfigSource ConfigSource::makeFromDisk( string_view path, string_view overridePath )
+    {
+        ConfigSource source( false );
+        source._base = source.makeLayer( path, "" );
+        if ( overridePath.empty() == false )
+            source._override = source.makeLayer( overridePath, "" );
+        return source;
+    }
+
+    ConfigSource ConfigSource::makeFromBaked( const utf8* pJSON, const utf8* pOverrideJSON )
+    {
+        if ( pJSON == nullptr )
+            FatalFormat::reportFatalError( "ConfigSource::makeFromBaked got no baked JSON (the generated constant is missing)" );
+        ConfigSource source( true );
+        source._base = source.makeLayer( pJSON, "baked_config" );
+        if ( pOverrideJSON != nullptr )
+            source._override = source.makeLayer( pOverrideJSON, "baked_config override" );
+        return source;
+    }
+
+    ConfigSource ConfigSource::withRenderQuality( string_view tiers, string_view tierName ) const
+    {
+        ConfigSource source  = withRenderQualityTier( tierName );
+        source._qualityTiers = makeLayer( tiers, "baked_config render quality" );
+        return source;
+    }
+
+    ConfigSource ConfigSource::withRenderQualityTier( string_view tierName ) const
+    {
+        ConfigSource source = *this;
+        source._qualityTier = string( tierName );
+        return source;
+    }
+
+    ConfigSource::Layer ConfigSource::makeLayer( string_view location, const utf8* pBakedLabel ) const
+    {
+        Layer layer{};
+        if ( isBaked() )
+        {
+            layer._text  = string( location );
+            layer._label = pBakedLabel;
+        }
+        else
+        {
+            layer._path  = ConfigReader::resolveConfigPath( location );
+            layer._label = layer._path.str();
+        }
+        return layer;
+    }
+
+    bool ConfigSource::usesFile( string_view path ) const
+    {
+        if ( isBaked() )
+            return false;
+        return PathUtil::isSameDiskPath( path, _base._path.str() ) || ( _override.has_value() && PathUtil::isSameDiskPath( path, _override->_path.str() ) ) ||
+               ( _qualityTier.empty() == false && PathUtil::isSameDiskPath( path, _qualityTiers._path.str() ) );
+    }
+
+    ReadResult ConfigSource::readLayer( const Layer& layer, string& outText ) const
+    {
+        if ( isBaked() == false )
+            return FileUtil::readOptionalTextFile( layer._path, outText );
+        outText = layer._text;
+        return ReadResult::Read;
+    }
+
+    bool ConfigSource::readText( const hashed_string& typeName, string& outJSON, string& outLabel ) const
+    {
+        outLabel              = _base._label;
+        const ReadResult read = isBaked() ? readLayer( _base, outJSON ) : ConfigReader::readConfigText( _base._path, outJSON ); // 파일은 맨 위 `_base` 사슬까지 합친다
+        if ( read == ReadResult::Missing )
+            SW_LOG_ERROR_ID( "Config.RequiredMissing", "Required config %# was not found at '%#'", typeName.c_str(), _base._label.c_str() );
+        if ( read != ReadResult::Read )
+            return false; // 이유는 읽기 · 바탕 합치기가 오류로 남겼다
+
+        string layerJSON;
+        if ( _override.has_value() )
+        {
+            const ReadResult overrideRead = readLayer( *_override, layerJSON );
+            if ( overrideRead == ReadResult::Invalid )
+                return false;                       // 이유는 읽기가 오류로 남겼다
+            if ( overrideRead == ReadResult::Read ) // 덮어쓰기 파일은 선택이다 — 없으면 바탕만
+            {
+                const string base = std::move( outJSON );
+                if ( PlatformConfigOverride::apply( base, layerJSON, _override->_label.c_str(), outJSON ) == false )
+                    return false;
+                // 합친 글의 모르는 키 · 범위 밖 값은 어느 층에서 왔는지 모른다 — 출처에 층을 모두 적는다.
+                outLabel += " + ";
+                outLabel += _override->_label;
+            }
+        }
+        if ( _qualityTier.empty() )
+            return true;
+        // 단계를 골랐으면 표는 필수다 — 없는 표를 "단계 없음" 으로 읽으면 고른 단계가 조용히 무시된다.
+        const ReadResult tiersRead = readLayer( _qualityTiers, layerJSON );
+        if ( tiersRead == ReadResult::Missing )
+            SW_LOG_ERROR_ID( "Config.RenderQualityMissing", "Render quality tier '%#' was chosen but the tier table %# is missing", _qualityTier.c_str(), _qualityTiers._label.c_str() );
+        if ( tiersRead != ReadResult::Read )
+            return false;
+        StringBuilder<constant::buffer::kMax512> qualityLabel;
+        qualityLabel.appendFormat( "%#[%#]", _qualityTiers._label, _qualityTier );
+        const string base = std::move( outJSON );
+        if ( RenderQualityOverride::apply( base, layerJSON, _qualityTier, qualityLabel.c_str(), outJSON ) == false )
+            return false;
+        outLabel += " + ";
+        outLabel += qualityLabel.view();
+        return true;
+    }
+
+    // 정적 구성(배포 · 웹 · Android 개발 — 기기에 프로젝트 폴더가 없다)은 디스크의 `Config/` 를 보지 않고 베이크한 JSON(엔진 설정 · 베이크한 게임의 프리셋)만 읽는다.
+    // 그래서 배포 실행이 읽는 엔진 쪽 설정은 모두 엔진 설정의 섹션이다(가림 판정 · 자동 렌더 배율 · 송신 조절 · 메모리 예산). 따로 읽는 파일(`ConfigReader::readConfig`)은 개발 도구 몫이다.
+    // 구운 글이 역직렬화되지 않으면(정적 링크에서 리플렉션 등록기가 빠졌다) 엄격 읽기가 키 이름과 함께 실패로 드러낸다.
+    // 플랫폼 덮어쓰기 층(`PlatformConfigOverride` — 언리얼 플랫폼 ini 자리)이 엔진 설정 위에 선다. 디스크 구성은 이 플랫폼의 파일(없어도 된다), 정적 구성은 구운 글.
+    // 그 위에 고른 품질 단계(`RenderQualityOverride`, `gv_renderQuality`)가 선다 — 디스크 구성은 단계 표 파일, 정적 구성은 구운 표.
+    template <>
+    ConfigSource ConfigSubsystem::makeHostSource<EngineConfig>()
+    {
+        const string qualityTier = gv_renderQuality.get();
+        if constexpr ( build::kStaticModules )
+        {
+            return ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON ).withRenderQuality( shipping_host::kRenderQualityJSON, qualityTier );
+        }
+        else
+        {
+            return ConfigSource::makeFromDisk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath( build::kPlatformName ) )
+                .withRenderQuality( config::kFileRuntimeRenderQuality, qualityTier );
+        }
+    }
+
+    template <>
+    ConfigSource ConfigSubsystem::makeHostSource<GameConfig>()
+    {
+        if constexpr ( build::kStaticModules )
+            return ConfigSource::makeFromBaked( shipping_host::kGameConfigJSON );
+        else
+            return ConfigSource::makeFromDisk( GameSelection::getConfigPath() );
+    }
+
+    ConfigSubsystem::ConfigSubsystem()
+        : _hostConfigs{}
+        , _writeThread{ ThreadUtil::getCurrentThreadNumber() }
+        , _onConfigReloaded{}
+        , _writeFence{}
+    {
+        std::apply( []( auto&... host )
+        { ( ( host._pValue = make_unique<std::remove_reference_t<decltype( *host._pValue )>>() ), ... ); }, _hostConfigs );
+    }
+
+    ConfigSubsystem::~ConfigSubsystem() = default;
+
     SubsystemInitResult ConfigSubsystem::initializeSubsystem()
     {
-        // 읽은 값은 호스트 자리(`getHostEngineConfig` · `getHostGameConfig`)에 담긴다 - 서비스 표가 그 주소를 이미 쥐고 있다.
-        // 정적 구성(배포 · 웹 · Android 개발 — 기기에 프로젝트 폴더가 없다)은 디스크의 `Config/` 를 보지 않고 베이크한 JSON(엔진 설정 · 베이크한 게임의 프리셋)만 읽는다.
-        // 그래서 배포 실행이 읽는 엔진 쪽 설정은 모두 엔진 설정의 섹션이다(가림 판정 · 자동 렌더 배율 · 송신 조절 · 메모리 예산). 따로 읽는 파일(`readConfig`)은 개발 도구 몫이다.
-        // 구운 글이 역직렬화되지 않으면(정적 링크에서 리플렉션 등록기가 빠졌다) 아래 엄격 읽기가 키 이름과 함께 실패로 드러낸다.
-        // 플랫폼 덮어쓰기 층(`PlatformConfigOverride` — 언리얼 플랫폼 ini 자리)이 엔진 설정 위에 선다. 디스크 구성은 이 플랫폼의 파일(없어도 된다), 정적 구성은 구운 글.
-        // 그 위에 고른 품질 단계(`RenderQualityOverride`, `gv_renderQuality`)가 선다 — 디스크 구성은 단계 표 파일, 정적 구성은 구운 표.
-        const string       qualityTier  = gv_renderQuality.get();
-        const ConfigSource engineSource = build::kStaticModules
-                                            ? ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON )
-                                                  .withRenderQuality( shipping_host::kRenderQualityJSON, qualityTier )
-                                            : ConfigSource::makeFromDisk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath( build::kPlatformName ) )
-                                                  .withRenderQuality( config::kFileRuntimeRenderQuality, qualityTier );
-        if ( loadEngineConfig( engineSource ) == nullptr )
-            return SubsystemInitResult::Failed;
-        const ConfigSource gameSource = build::kStaticModules ? ConfigSource::makeFromBaked( shipping_host::kGameConfigJSON ) : ConfigSource::makeFromDisk( GameSelection::getConfigPath() );
-        if ( loadHostConfig<GameConfig>( gameSource ) == nullptr )
+        bool bLoaded = true;
+        forEachHostConfig( [this, &bLoaded]( auto& value )
+        {
+            using Config = std::remove_reference_t<decltype( value )>;
+            bLoaded      = bLoaded && loadHostConfig<Config>( makeHostSource<Config>() ) != nullptr;
+        } );
+        if ( bLoaded == false )
             return SubsystemInitResult::Failed;
         // 사용자 설정이 기동 때 저장값을 넣거나 메뉴 · 콘솔이 바꾸면 그 자리에서 다시 읽는다.
         // 실패한 초기화 뒤에는 `shutdownSubsystem` 이 불리지 않으므로 콜백은 마지막에 건다.
@@ -68,92 +219,71 @@ namespace sw
         engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariableOf( gv_renderQuality )->unregisterValueChanged();
     }
 
-    EngineConfig* ConfigSubsystem::loadEngineConfig( const ConfigSource& source )
+    template <typename T>
+    ReloadResult ConfigSubsystem::reloadHostConfig( HostConfig<T>& host )
     {
-        EngineConfig* const pConfig = loadHostConfig<EngineConfig>( source );
-        if ( pConfig != nullptr )
+        const unique_ptr<T> pLoaded = host._source->template read<T>();
+        if ( pLoaded == nullptr )
         {
-            _pEngineSource    = make_unique<ConfigSource>( source );
-            _engineLoadThread = ThreadUtil::getCurrentThreadNumber();
+            SW_LOG_WARNING_ID( "Config.ReloadInvalid", "Config reload: %# could not be read or is not valid - keeping the previous values", host._source->getPath().c_str() );
+            return ReloadResult::Failed;
         }
-        return pConfig;
+        if ( overwrite( *host._pValue, std::move( *pLoaded ) ) == false )
+            return ReloadResult::Failed;
+        _onConfigReloaded.broadcast( T::StaticType()->_fullyQualifiedName );
+        return ReloadResult::Reloaded;
     }
 
-    bool ConfigSubsystem::applyRenderQuality( const string& tierName )
+    ReloadResult ConfigSubsystem::reloadConfigFile( string_view changedPath )
     {
-        if ( _pEngineSource == nullptr )
+        ReloadResult result    = ReloadResult::NotTracked;
+        const auto   reloadOne = [this, changedPath, &result]( auto& host )
         {
-            SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityBeforeLoad", "Render quality '%#' was chosen before the engine config was loaded", tierName.c_str() );
-            return false;
-        }
-        if ( _pEngineSource->getQualityTier() == tierName )
-            return true;
-        const ConfigSource source = _pEngineSource->withRenderQuality( _pEngineSource->getQualityTiers(), tierName );
-        string             jsonString;
-        string             label;
-        const ReadResult   read = readSourceText( source, jsonString, label );
-        if ( read == ReadResult::Missing )
-        {
-            SW_LOG_ERROR_ID( "Config.RequiredMissing", "Required config %# was not found at '%#' (relative paths are under the project root)", EngineConfig::StaticType()->_fullyQualifiedName.c_str(),
-                             source.getPath().c_str() );
-        }
-        unique_ptr<EngineConfig> pReloaded = make_unique<EngineConfig>();
-        if ( read != ReadResult::Read || ConfigReader::readConfigJSON( *pReloaded, jsonString, label.c_str() ) == false )
-            return false; // 까닭은 읽기가 남겼다 — 표는 이전 값 그대로다
-        // 단계는 `_render` 안쪽만 바꾼다(`RenderQualityOverride` 가 그 칸으로 감싼다). 디스크에서 바뀐 다른 칸은 파일 다시 읽기가 맡는다.
-        EngineConfig* const pExisting = getConfig<EngineConfig>();
-        SW_ASSERT( pExisting != nullptr );
-        if ( overwriteEngineRender( *pExisting, std::move( pReloaded->_render ) ) == false )
-            return false;
-        *_pEngineSource = source;
-        auto iter       = _mapSource.find( getConfigKey<EngineConfig>() );
-        if ( iter != _mapSource.end() ) // 디스크 출처면 파일 다시 읽기도 새 단계로 합친다
-        {
-            iter->second._resolvedQualityPath = resolveQualityPath( source.getQualityTiers(), tierName );
-            iter->second._qualityTier         = tierName;
-        }
-        _onConfigReloaded.broadcast( EngineConfig::StaticType()->_fullyQualifiedName );
-        return true;
+            if ( host._source.has_value() && host._source->usesFile( changedPath ) )
+                result = reloadHostConfig( host );
+        };
+        std::apply( [&reloadOne]( auto&... host )
+        { ( reloadOne( host ), ... ); }, _hostConfigs );
+        return result;
     }
 
-    bool ConfigSubsystem::overwriteEngineConfig( EngineConfig& existing, EngineConfig& reloaded )
+    vector<ConfigSubsystem::FileSource> ConfigSubsystem::collectFileSources() const
     {
-        RenderSettings render                = std::move( reloaded._render );
-        reloaded._render                     = existing._render; // 남은 칸끼리만 견준다
+        vector<FileSource> listSource;
+        const auto         collectOne = [&listSource]( const auto& host )
+        {
+            using Config = std::remove_reference_t<decltype( *host._pValue )>;
+            if ( host._source.has_value() && host._source->isBaked() == false )
+                listSource.push_back( FileSource{ Config::StaticType()->_name, host._source->getPath() } );
+        };
+        std::apply( [&collectOne]( const auto&... host )
+        { ( collectOne( host ), ... ); }, _hostConfigs );
+        return listSource;
+    }
+
+    bool ConfigSubsystem::overwrite( EngineConfig& existing, EngineConfig&& loaded )
+    {
+        RenderSettings render                = std::move( loaded._render );
+        loaded._render                       = existing._render; // 남은 칸끼리만 견준다
         const TypeInfo&        type          = *EngineConfig::StaticType();
         const expected<string> existingText  = JSONSerializer::serialize( &existing, type );
-        const expected<string> reloadedText  = JSONSerializer::serialize( &reloaded, type );
-        const bool             bOtherChanged = existingText.has_value() == false || reloadedText.has_value() == false || *existingText != *reloadedText;
+        const expected<string> loadedText    = JSONSerializer::serialize( &loaded, type );
+        const bool             bOtherChanged = existingText.has_value() == false || loadedText.has_value() == false || *existingText != *loadedText;
         if ( bOtherChanged )
             SW_LOG_WARNING_ID( "Config.ReloadNeedsRestart", "엔진 설정은 _render 만 실행 중에 바뀐다 - 다른 칸의 변경은 다시 시작해야 반영된다" );
-        return overwriteEngineRender( existing, std::move( render ) );
+        return overwrite( existing._render, std::move( render ) );
     }
 
-    bool ConfigSubsystem::overwriteEngineRender( EngineConfig& existing, RenderSettings&& render )
+    bool ConfigSubsystem::tryBeginOverwrite() const
     {
-        const bool bWrongThread = _engineLoadThread.has_value() && *_engineLoadThread != ThreadUtil::getCurrentThreadNumber();
-        if ( bWrongThread )
+        if ( _writeThread != ThreadUtil::getCurrentThreadNumber() )
         {
-            SW_LOG_ERROR_ID( "Config.EngineConfigWrongThread", "엔진 설정은 처음 읽은 스레드에서만 덮는다 - 이번 변경은 버린다" );
+            SW_LOG_ERROR_ID( "Config.OverwriteWrongThread", "읽은 설정은 설정 서브시스템을 만든 스레드에서만 덮는다 - 이번 변경은 버린다" );
             return false;
         }
-        waitWriteFence();
-        existing._render = std::move( render );
+        if ( _writeFence.isBound() )
+            _writeFence();
         return true;
-    }
-
-    ReadResult ConfigSubsystem::readSourceText( const ConfigSource& source, string& outJSON, string& outLabel )
-    {
-        if ( source.isBaked() == false )
-            return readLayeredFile( resolveDiskLayers( source.getPath(), source.getOverridePath(), source.getQualityTiers(), source.getQualityTier() ), outJSON, outLabel );
-        outLabel = "baked_config";
-        outJSON  = source.getBakedJSON();
-        if ( source.getBakedOverrideJSON() != nullptr && PlatformConfigOverride::apply( string( outJSON ), source.getBakedOverrideJSON(), "baked_config override", outJSON ) == false )
-            return ReadResult::Invalid;
-        if ( source.getQualityTier().empty() == false &&
-             RenderQualityOverride::apply( string( outJSON ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", outJSON ) == false )
-            return ReadResult::Invalid;
-        return ReadResult::Read;
     }
 
     void ConfigSubsystem::onRenderQualityChanged( GlobalVariableInfo* /*pInfo*/ )
@@ -161,93 +291,40 @@ namespace sw
         (void)applyRenderQuality( gv_renderQuality.get() );
     }
 
-    ConfigSubsystem::ConfigSubsystem()
-        : _pEngineSlot{ make_unique<EngineConfig>() }
-        , _pGameSlot{ make_unique<GameConfig>() }
-        , _pHostEngineConfig{ static_cast<EngineConfig*>( _pEngineSlot.get() ) }
-        , _pHostGameConfig{ static_cast<GameConfig*>( _pGameSlot.get() ) }
+    bool ConfigSubsystem::applyRenderQuality( const string& tierName )
     {
-    }
-
-    ConfigSubsystem::~ConfigSubsystem() = default;
-
-    unique_ptr<IConfig>* ConfigSubsystem::findHostSlot( const TypeInfo& type )
-    {
-        if ( &type == EngineConfig::StaticType() )
-            return &_pEngineSlot;
-        if ( &type == GameConfig::StaticType() )
-            return &_pGameSlot;
-        return nullptr;
-    }
-
-    ReloadResult ConfigSubsystem::reloadConfigFile( string_view changedPath )
-    {
-        const ComparableDiskPath changedKey = PathUtil::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
-        for ( [[maybe_unused]] const auto& [key, source] : _mapSource )
+        HostConfig<EngineConfig>& host = std::get<HostConfig<EngineConfig>>( _hostConfigs );
+        if ( host._source.has_value() == false )
         {
-            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
-                                          ( source._resolvedQualityPath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
-            const bool bSourceChanged   = PathUtil::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
-            if ( source._pReload != nullptr && bSourceChanged )
-                return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
+            SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityBeforeLoad", "Render quality '%#' was chosen before the engine config was loaded", tierName.c_str() );
+            return false;
         }
-        return ReloadResult::NotTracked;
+        if ( host._source->getRenderQualityTier() == tierName )
+            return true;
+        const ConfigSource             source  = host._source->withRenderQualityTier( tierName );
+        const unique_ptr<EngineConfig> pLoaded = source.read<EngineConfig>();
+        // 단계는 `_render` 안쪽만 바꾼다(`RenderQualityOverride` 가 그 칸으로 감싼다).
+        if ( pLoaded == nullptr || overwrite( host._pValue->_render, std::move( pLoaded->_render ) ) == false )
+            return false;
+        host._source = source;
+        _onConfigReloaded.broadcast( EngineConfig::StaticType()->_fullyQualifiedName );
+        return true;
     }
 
-    ReadResult ConfigSubsystem::readLayeredFile( const HotReloadType& layers, string& outJSON, string& outLabel )
-    {
-        outLabel              = layers._resolvedPath.str();
-        const ReadResult read = ConfigReader::readConfigText( layers._resolvedPath, outJSON );
-        if ( read != ReadResult::Read )
-            return read;
-        if ( layers._resolvedOverridePath.empty() == false )
-        {
-            string           overrideJSON;
-            const ReadResult overrideRead = FileUtil::readOptionalTextFile( layers._resolvedOverridePath, overrideJSON );
-            if ( overrideRead == ReadResult::Invalid )
-                return ReadResult::Invalid;         // 이유는 읽기가 오류로 남겼다
-            if ( overrideRead == ReadResult::Read ) // 덮어쓰기 층은 선택이다 — 없으면 바탕만
-            {
-                const string base = std::move( outJSON );
-                if ( PlatformConfigOverride::apply( base, overrideJSON.c_str(), layers._resolvedOverridePath.c_str(), outJSON ) == false )
-                    return ReadResult::Invalid;
-                // 합친 글의 모르는 키 · 범위 밖 값은 어느 층에서 왔는지 모른다 — 출처에 층을 모두 적는다.
-                outLabel += " + ";
-                outLabel += layers._resolvedOverridePath.str();
-            }
-        }
-        if ( layers._qualityTier.empty() )
-            return ReadResult::Read;
-        // 단계를 골랐으면 표는 필수다 — 없는 표를 "단계 없음" 으로 읽으면 고른 단계가 조용히 무시된다.
-        string           tiersJSON;
-        const ReadResult tiersRead = FileUtil::readOptionalTextFile( layers._resolvedQualityPath, tiersJSON );
-        if ( tiersRead == ReadResult::Missing )
-            SW_LOG_ERROR_ID( "Config.RenderQualityMissing", "Render quality tier '%#' was chosen but the tier table %# is missing", layers._qualityTier.c_str(), layers._resolvedQualityPath.c_str() );
-        if ( tiersRead != ReadResult::Read )
-            return ReadResult::Invalid;
-        StringBuilder<constant::buffer::kMax512> qualityLabel;
-        qualityLabel.appendFormat( "%#[%#]", layers._resolvedQualityPath.str(), layers._qualityTier );
-        const string base = std::move( outJSON );
-        if ( RenderQualityOverride::apply( base, tiersJSON, layers._qualityTier, qualityLabel.c_str(), outJSON ) == false )
-            return ReadResult::Invalid;
-        outLabel += " + ";
-        outLabel += qualityLabel.view();
-        return ReadResult::Read;
-    }
-
-    // 설정 표는 Config 서브시스템이다 — 엔진 · 게임 설정을 읽어 자기 자리에 둔다(Resource 가 그 뒤에 서서 팩 루트를 안다).
+    // 설정 서브시스템은 `Config` 다 — 엔진 · 게임 설정을 읽어 자기 자리에 둔다(Resource 가 그 뒤에 서서 팩 루트를 안다).
     SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
-        ConfigSubsystem& configManager = scope.emplaceSubsystem<ConfigSubsystem>();
-        // 호스트 설정 둘은 Config 가 소유한다 - 읽는 것은 Config 의 초기화이고, 서브시스템 칸(`engine::EngineScopeUtil::getSubsystem<EngineConfig>()`)은 이 자리의 주소를 묶는다.
-        (void)scope.exposeMember( configManager, configManager.getHostEngineConfig() );                     // 새 범위 - 겹치지 않는다
-        (void)scope.exposeMember( configManager, configManager.getHostGameConfig() );                       // 새 범위 - 겹치지 않는다
-        (void)scope.exposeMember( configManager, configManager.getHostEngineConfig()._characterMeshCache ); // 게임에 보이는 조각 - 엔진 설정 안의 자리라 다시 읽어도 주소가 같다
-        (void)scope.exposeMember( configManager, configManager.getHostEngineConfig()._minigame );           // 게임에 보이는 조각 - 같은 자리
+        ConfigSubsystem& configSubsystem = scope.emplaceSubsystem<ConfigSubsystem>();
+        // 읽는 것은 초기화이고, 서브시스템 칸(`engine::EngineScopeUtil::getSubsystem<EngineConfig>()`)은 이 자리의 주소를 묶는다. 새 범위라 겹치지 않는다.
+        configSubsystem.forEachHostConfig( [&scope, &configSubsystem]( auto& value )
+        { (void)scope.exposeMember( configSubsystem, value ); } );
+        // 게임에 보이는 조각 - 엔진 설정 안의 자리라 다시 읽어도 주소가 같다.
+        EngineConfig& engineConfig = configSubsystem.getHostConfig<EngineConfig>();
+        (void)scope.exposeMember( configSubsystem, engineConfig._characterMeshCache );
+        (void)scope.exposeMember( configSubsystem, engineConfig._minigame );
     } );
 
-    // 위 공장이 건 호스트 설정 둘의 서브시스템 칸(읽기 전용). 정적 활성본(`EngineConfig::getActive()` 따위)을 대신한다 — 다시 읽기는 같은 자리에서 일어나 칸의 주소가 바뀌지 않는다.
-    // 엔진 설정은 엔진과 에디터가 읽고, 게임은 게임 설정만 본다.
+    // 위 공장이 건 설정의 서브시스템 칸(읽기 전용)이다. 엔진 설정은 엔진과 에디터가 읽고, 게임은 게임 설정만 본다.
     SW_ENGINE_SUBSYSTEM_SLOT( EngineConfig );
     SW_ENGINE_SUBSYSTEM_SLOT( GameConfig );
     SW_ENGINE_SUBSYSTEM_SLOT( CharacterMeshCacheSettings ); // 게임 모듈의 캐릭터 메시 캐시가 예산을 읽는다(엔진 설정 전체는 호스트 전용)

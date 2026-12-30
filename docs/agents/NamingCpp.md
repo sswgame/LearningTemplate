@@ -152,7 +152,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Desc` | `create*` · `initialize` · 등록에 넘기는 생성 서술(`NetEndpointDesc`), 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageBodyDesc`, `GBufferLayout::AttachmentDesc`) |
 | `Info` | 실행 중 읽는 정적 사실 표(`TypeInfo` · `EnumInfo`, 처리기가 선언하는 매개변수 목록 `IZoneBehavior::ParamInfo`) |
 | `Spec` | GAS 뜻만: `Def` 에서 펼친 실행 값(`AbilitySpec`). 고르는 값(`FontDesc`) · 굽기 입력(`OutfitAtlasDef`) · 캐시 키(`VulkanRenderPassKey`)에는 쓰지 않는다 |
-| `Config` | 설정 파일 하나의 뿌리 형식(`IConfig` 파생 · `EngineConfig`), 배포마다 바뀌는 서버 · 키트 구성(`ChatKitConfig`), 임포트 프리셋 파일(`TextureImportConfig`). 코드가 지어 `initialize` · `create` 에 넘기는 값은 `Desc` |
+| `Config` | 설정 파일 하나의 뿌리 형식(`EngineConfig`), 배포마다 바뀌는 서버 · 키트 구성(`ChatKitConfig`), 임포트 프리셋 파일(`TextureImportConfig`). 코드가 지어 `initialize` · `create` 에 넘기는 값은 `Desc` |
 | `Settings` | 실행 중 바꾸는 사용자 · 게임 설정, 프로젝트 전역 엔진 표(`PhysicsSettings`), 프로젝트 설정 파일 안의 섹션(`RenderSettings`), 컴포넌트 하나의 연출 · 물성 값 묶음(`FogSettings` — 언리얼 `FPostProcessSettings`) |
 | `Rules` | 키트 · 게임 규칙 값 묶음(`MatgoRules` · `AutosaveRules`, 카탈로그의 `<Rules …/>` 줄). `initialize` 에 넘겨도 규칙 값이면 `Rules`, 크기 · 자리처럼 만들 때만 쓰는 값은 `Desc`(`InventoryDesc`) |
 | `Data` | 파일 내용 · 바이트 · GPU · 그리기 자료 묶음(`MeshAssetData` · `CanvasFrameData`)과 GAS 용어(`AbilityEventData`). 저작 정의는 `Def`, 만들기 인자는 `Desc`, 규칙 값은 `Rules` |

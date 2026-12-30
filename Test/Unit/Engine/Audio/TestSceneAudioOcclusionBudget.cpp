@@ -88,7 +88,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, BudgetFollowsTheLiveEngineConfig )
         SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
         SW_EXPECT_EQUAL( 1u, query._callCount );
 
-        config._audio._occlusionChecksPerFrame = 3; // 엔진 설정 주소는 수명 동안 같고 값만 바뀐다(`ConfigSubsystem::getHostEngineConfig`)
+        config._audio._occlusionChecksPerFrame = 3; // 엔진 설정 주소는 수명 동안 같고 값만 바뀐다(`ConfigSubsystem::getHostConfig`)
         query._callCount                       = 0;
         SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
         SW_EXPECT_EQUAL( 3u, query._callCount );

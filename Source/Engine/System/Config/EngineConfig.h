@@ -9,7 +9,6 @@
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/System/Config/DynamicResolutionSettings.h"
-#include "Engine/System/Config/IConfig.h"
 #include "Engine/System/Config/InputSettings.h"
 #include "Engine/System/Config/MaterialQualityLevel.h"
 #include "Engine/System/Config/Network/NetSendThrottleSettings.h"
@@ -980,7 +979,7 @@ namespace sw
      *          `ConfigBaseLayer` 메타는 프로젝트 설정 창이 이 파일을 "다른 값만" 이 아니라 모든 키로 쓰게 합니다(`ProjectSettingsDocument`).
      */
     REFLECT( Meta = "ConfigBaseLayer" )
-    struct SW_API EngineConfig : IConfig
+    struct SW_API EngineConfig
     {
         REFLECT_BODY();
 

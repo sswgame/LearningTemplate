@@ -14283,6 +14283,11 @@
     "isRuntimeDebugCodegen": "ShaderCacheSubsystem::makeLiveCompileDesc — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
     "findEnginePolicy": "ShaderCacheSubsystem::makeLiveCompileDesc — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
     "makeLoadDescLocked": "ShaderCacheSubsystem::makeLiveCompileDescLocked — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
+    "IConfig": "(없음) — 설정은 리플렉션 형식이면 된다. 표식 기반을 두지 않고 ConfigReader 로 읽는다(2026-12-30)",
+    "getHostEngineConfig": "getHostConfig<EngineConfig>() — 호스트 설정은 형식으로 찾는다(2026-12-30)",
+    "getHostGameConfig": "getHostConfig<GameConfig>() — 호스트 설정은 형식으로 찾는다(2026-12-30)",
+    "loadEngineConfig": "loadHostConfig<EngineConfig>() — 호스트 설정을 읽는 길은 하나다(2026-12-30)",
+    "forEachFileSource": "collectFileSources — 목록을 값으로 돌려준다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

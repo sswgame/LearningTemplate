@@ -62,7 +62,7 @@
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/System/Console/StandardInputCommands.h"
@@ -184,9 +184,9 @@ namespace sw
         ServerObservability               _observability;
         IServerService*                   _pServerService;       ///< 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트). 시작해서 멈출 때까지 들고, 없으면 nullptr
         string                            _serverConfigPath;     ///< 읽은 서버 설정 파일 경로(서비스가 옆 파일을 찾는다)
-        optional<IServerService::Context> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
+        optional<IServerService::Context> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_serverConfig` 와 키트 창구만 호스트 범위에 건다)
         ServerKitDirectory                _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거두고(`IServerService::Context::_pKitDirectory`), `IServerKitLocator` 로 호스트 범위에 걸려 게임 모듈 범위가 찾는다
-        const ServerConfig*               _pServerConfig;        // ConfigSubsystem 가 소유한다
+        optional<ServerConfig>            _serverConfig;         ///< 읽은 서버 설정. 호스트 서비스가 모두 내려간 뒤 놓는다
         ServerDrain                       _drain;                ///< 종료 요청 뒤 접속이 비기를 기다리는 판정(`beginDrain` 이 시작한다)
         ServiceManagerChannel             _serviceManager;       ///< systemd 에 보내는 준비됨 · 생존 · 내려감(`Type=notify` 유닛). 그 밖의 환경에서는 하는 일이 없다
         uint64                            _tickCount;
@@ -278,7 +278,7 @@ namespace sw
         // 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표.
         (void)hostSubsystems.addStep(
             kObservability, HostLaunch::kMemoryTag, {}, [this]
-        { return _observability.initialize( *_pServerConfig, _startTime ); },
+        { return _observability.initialize( *_serverConfig, _startTime ); },
             // 운영 엔드포인트는 게임을 내리는 동안에도 비우는 중(/readyz 503)을 알리다가 마지막에 닫는다. 로그를 남기므로 엔진(로거)보다 먼저 닫는다.
             [this]
         { _observability.shutdown(); } );
@@ -295,14 +295,14 @@ namespace sw
             MetricRegistry&          metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
             IServerService::Context& context        = _serverServiceContext.emplace( metricRegistry );
             context._serverConfigPath               = _serverConfigPath;
-            context._pServerConfig                  = _pServerConfig;
+            context._pServerConfig                  = &*_serverConfig;
             context._pHealthRegistry                = _observability.getHealthRegistry();
             context._pKitDirectory                  = &_kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다. 서버 서비스 문맥은 `Engine/Network/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
             engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임이 포트를 열 때 샤드별 지표를 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`). 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::EngineScopeUtil::findSubsystem<const ServerConfig>()` 로 찾는다.
-            return _launch.getHostScope().registerBorrowed( _pServerConfig ) && _launch.getHostScope().registerBorrowed<IServerKitLocator>( &_kitFolder );
+            return _launch.getHostScope().registerBorrowed<const ServerConfig>( &*_serverConfig ) && _launch.getHostScope().registerBorrowed<IServerKitLocator>( &_kitFolder );
         }, [this]
         {
             _launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤, 레지스트리를 지우기 전
@@ -315,7 +315,7 @@ namespace sw
         (void)hostSubsystems.addStep(
             kStandardInput, HostLaunch::kMemoryTag, {}, [this]
         {
-            if ( _pServerConfig->_bConsoleInput )
+            if ( _serverConfig->_bConsoleInput )
                 _console.start();
             return true;
         }, [this]
@@ -339,7 +339,7 @@ namespace sw
             if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
                 return false;
             // 관리 채널은 Shipping 도 여는 길이다(기본 꺼짐, 켜면 토큰 필수). 상태는 서버 루프가 답한다.
-            return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminChannel::StatusDelegate, [this]()
+            return _adminChannel.start( *_serverConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminChannel::StatusDelegate, [this]()
             { return ServerAdminChannel::Status{ _tickCount, getServiceConnectionCount(), _drain.isActive() }; } ) );
         }, [this]
         {
@@ -358,7 +358,7 @@ namespace sw
         , _serverConfigPath{}
         , _serverServiceContext{}
         , _kitFolder{}
-        , _pServerConfig{ nullptr }
+        , _serverConfig{}
         , _drain{}
         , _serviceManager{}
         , _tickCount{ 0 }
@@ -407,12 +407,12 @@ namespace sw
 
         if ( loadServerConfig() == false )
             return false;
-        const bool bConfigValid = validateServerConfig( *_pServerConfig );
+        const bool bConfigValid = validateServerConfig( *_serverConfig );
         if ( bConfigValid == false || _configMode == WriteMode::CheckOnly )
             return bConfigValid; // 검사만이면 여기서 끝난다(서비스 · 포트를 열지 않는다)
         if ( _serviceManager.initialize() == false )
             return false;
-        _tickInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( _pServerConfig->_tickRateHz );
+        _tickInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( _serverConfig->_tickRateHz );
         // 호스트 서브시스템(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 개발 콘솔 · 디버그 채널 · 표준 입력)을 의존 순서로 세운다. 순서는 각 서비스 형식의 의존 선언이 정하고,
         // 내리는 것은 `shutdown` 의 역순 한 줄이다.
         addHostServices();
@@ -434,8 +434,8 @@ namespace sw
         _observability.beginLoadWindow( MonotonicClock::now() );
         // 여기부터 모든 줄에 `[tick=N]`이 붙는다. N 은 끝낸 틱 수이며, 지금 도는 틱의 0 기준 번호다. 멀티 프로세스 재생의 Output Log 가 서버 줄을 틱 기준으로 맞춰 본다.
         Logger::setClockNumber( LogClock::Tick, _tickCount );
-        SW_LOG_INFO_ID( "Server.DedicatedServerReadyTarget", "Dedicated server ready - target %#, %# Hz, game port %#, service port %#, startup %# ms", build::kTargetName, _pServerConfig->_tickRateHz,
-                        _pServerConfig->_gamePort, _pServerConfig->_servicePort, ( MonotonicClock::now() - _startTime ).toMilliseconds() );
+        SW_LOG_INFO_ID( "Server.DedicatedServerReadyTarget", "Dedicated server ready - target %#, %# Hz, game port %#, service port %#, startup %# ms", build::kTargetName, _serverConfig->_tickRateHz,
+                        _serverConfig->_gamePort, _serverConfig->_servicePort, ( MonotonicClock::now() - _startTime ).toMilliseconds() );
         return true;
     }
 
@@ -448,9 +448,8 @@ namespace sw
 
     bool ServerApp::loadServerConfig()
     {
-        ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigSubsystem();
-        const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
-        string             path           = GameSelection::getServerConfigPath();
+        const CommandLine* pCommandLine = _launch.getEngine().getCommandLine();
+        string             path         = GameSelection::getServerConfigPath();
         if ( pCommandLine != nullptr )
         {
             string overridePath;
@@ -460,18 +459,15 @@ namespace sw
             pCommandLine->overrideIfGiven( ServerArguments::kCheckConfig, bCheckOnly );
             _configMode = bCheckOnly ? WriteMode::CheckOnly : WriteMode::Apply;
         }
-        if ( pConfigManager == nullptr )
-            return false;
         // 모든 구성이 디스크에서 읽는다. 운영자가 고치는 파일이므로 베이크하지 않는다. 파일이 없으면 서버를 시작하지 않는다.
         // 기본 포트로 조용히 뜬 서버는 틀린 DB 와 캐시에 붙는 서버이기 때문이다(Dev 도 같다).
         _serverConfigPath = path;
-        _pServerConfig    = pConfigManager->loadHostConfig<ServerConfig>( ConfigSource::makeFromDisk( path ) );
-        if ( _pServerConfig == nullptr )
+        if ( ConfigReader::readConfigFile( _serverConfig.emplace(), ConfigReader::resolveConfigPath( path ) ) != ReadResult::Read )
         {
             SW_LOG_ERROR_ID( "Server.ServerConfigCouldNot", "Server config '%#' could not be read - pass -server-config=<path>", path.c_str() );
             return false;
         }
-        if ( _pServerConfig->_bJSONLogs )
+        if ( _serverConfig->_bJSONLogs )
         {
             // 로거는 엔진 기동에서 이미 섰다. 설정을 읽은 지금부터 줄이 JSON 한 줄로 나간다(콘솔 장치는 꺼진다). 켰는데 못 켜면 수집기가 못 읽는 줄을 내는 서버가 되므로 기동을 멈춘다.
             LoggerSubsystem* const pLogger = engine::EngineScopeUtil::findSubsystem<LoggerSubsystem>();
@@ -507,7 +503,7 @@ namespace sw
         IServerService* const pService = engine::EngineScopeUtil::findSubsystem<IServerService>();
         if ( pService == nullptr )
         {
-            if ( _pServerConfig->_bOnlineServices == false )
+            if ( _serverConfig->_bOnlineServices == false )
                 return true; // 온라인을 쓰지 않는 서버다
             SW_LOG_ERROR_ID( "Server.ServerServiceMissing", "Server config _bOnlineServices is on but this server has no server service (GameFramework's online server subsystem is not built in)" );
             return false;
@@ -532,7 +528,7 @@ namespace sw
         crashReports.initialize( crashFolder, reportsFolder, Process::getSessionID() );
         // 서버의 보내기 동의는 플레이어 설정이 아니라 운영 설정(`ServerConfig::_crashReportConsent`)의 몫이다 — 기본은 기계 안에만(`local`).
         CrashReportConsent consent{ CrashReportConsent::Local };
-        if ( readCrashReportConsent( *_pServerConfig, consent ) == false )
+        if ( readCrashReportConsent( *_serverConfig, consent ) == false )
             return false;
         crashReports.setConsent( consent );
         const uint32                          newCount = crashReports.collectNewCrashes();
@@ -568,7 +564,7 @@ namespace sw
     {
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
         _serviceManager.notifyStopping();
-        const Duration wait = _drain.begin( cause, _pServerConfig->_drainWait, now );
+        const Duration wait = _drain.begin( cause, _serverConfig->_drainWait, now );
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
         ServerShutdownNotification notification;
         notification._cause        = cause;
@@ -589,8 +585,8 @@ namespace sw
     {
         if ( _bReady == SW_FALSE )
             return;
-        const StepSeconds tickStep{ 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz ) };
-        const Duration    maxBehind = _tickInterval * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
+        const StepSeconds tickStep{ 1.0f / static_cast<float32>( _serverConfig->_tickRateHz ) };
+        const Duration    maxBehind = _tickInterval * static_cast<int64>( _serverConfig->_maxCatchUpTicks );
         // 프레임 장벽(여러 프로세스 실행, 개발 도구가 건다)이 있으면 틱 하나가 고정 시간 하나이고, 벽시계 마감 대신 장벽이 틱을 연다.
         const bool bFrameBarrier = DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr;
         if ( bFrameBarrier )
@@ -802,8 +798,9 @@ namespace sw
         // 호스트 서브시스템을 선 순서의 역순으로 내린다 — 표준 입력 · 디버그 채널 · 개발 콘솔, 게임(엔진보다 먼저), 서버 문맥, 크래시 묶음, 마지막에 관측.
         // 순서는 각 서비스 형식의 의존 선언이 정한다.
         _launch.stopHostSubsystems();
-        // 호스트 서브시스템이 모두 내려갔다 — 기동 뒤에 잡은 호스트 값(설정 경로 · 서버 문맥)을 엔진 종료(누수 보고)보다 먼저 놓는다.
+        // 호스트 서브시스템이 모두 내려갔다 — 기동 뒤에 잡은 호스트 값(설정 · 설정 경로 · 서버 문맥)을 엔진 종료(누수 보고)보다 먼저 놓는다.
         _serverServiceContext.reset();
+        _serverConfig.reset();
         _serverConfigPath.clear();
         _serverConfigPath.shrink_to_fit();
         // 로거는 엔진 종료와 함께 종료된다. 마지막 줄은 그 앞에 남긴다(테스트와 운영 도구가 이 줄로 정상 종료를 확인한다).
@@ -830,7 +827,7 @@ namespace sw
         {
             // 헤드리스 작업(쿠킹)은 설정 없이 끝나 루프를 돌지 않는다. 선 서버가 아니라서 RUNNING 을 알리지 않는다.
             if ( pfnOnReady != nullptr && server._bReady == SW_TRUE )
-                pfnOnReady( static_cast<uint32>( server._pServerConfig->getStopTimeout().toMilliseconds() ) );
+                pfnOnReady( static_cast<uint32>( server._serverConfig->getStopTimeout().toMilliseconds() ) );
             server.run();
         }
         // 엔진 · 게임이 청한 코드(리플레이가 갈라짐 · 기록을 쓰지 못함 10, 못 읽음 11)를 App 과 같이 낸다. 요청이 없었으면 0 이다.

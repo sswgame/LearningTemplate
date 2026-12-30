@@ -18,7 +18,6 @@
 #include "Engine/Data/Content/Pack/PackHeader.h"
 #include "Engine/System/Config/ConfigFileID.h"
 #include "Engine/System/Config/GameCookRules.h"
-#include "Engine/System/Config/IConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -241,7 +240,7 @@ namespace sw
      * @details `ConfigBaseLayer` 라 파일이 모든 키를 적는다(`ConfigFileSchemaTest`).
      */
     REFLECT( Meta = "ConfigBaseLayer" )
-    struct SW_API PackConfig : IConfig
+    struct SW_API PackConfig
     {
         REFLECT_BODY();
 

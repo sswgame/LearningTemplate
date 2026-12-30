@@ -20,8 +20,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/System/Config/IConfig.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -102,7 +100,7 @@ namespace sw
 
     /** @brief 온라인 서비스 설정 전체입니다(파일 하나). */
     REFLECT()
-    struct SW_GAME_API OnlineServerConfig : IConfig
+    struct SW_GAME_API OnlineServerConfig
     {
         REFLECT_BODY();
 

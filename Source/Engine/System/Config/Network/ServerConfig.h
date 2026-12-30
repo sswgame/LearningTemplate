@@ -15,8 +15,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/System/Config/IConfig.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -114,7 +112,7 @@ namespace sw
 
     /** @brief 전용 서버의 운영 설정 전체입니다(파일 하나). */
     REFLECT()
-    struct SW_API ServerConfig : IConfig
+    struct SW_API ServerConfig
     {
         REFLECT_BODY();
 
