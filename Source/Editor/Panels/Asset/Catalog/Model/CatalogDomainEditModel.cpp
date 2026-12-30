@@ -180,48 +180,47 @@ namespace sw::editor
 
     expected<string> CatalogDomainEditModel::applyAttributes( string text, const vector<CatalogElementAttribute>& listAttribute )
     {
-        // 한 곳을 고치면 뒤 글의 자리가 밀린다 — 고칠 때마다 다시 훑어 원소를 번호로 다시 짚는다. 속성은 원소 번호를 바꾸지 않는다.
-        CatalogXMLText draft;
+        // 한 곳을 고치면 뒤 글의 자리가 밀린다 — 고칠 때마다 원소를 번호로 다시 짚는다. 속성은 원소 번호를 바꾸지 않는다.
+        if ( listAttribute.empty() )
+            return text;
+        CatalogXMLSource     draft;
+        const expected<void> parsed = draft.assign( std::move( text ) );
+        if ( parsed.has_value() == false )
+            return unexpected( parsed.error() );
         for ( const CatalogElementAttribute& attribute : listAttribute )
         {
-            const expected<void> parsed = draft.parse( text );
-            if ( parsed.has_value() == false )
-                return unexpected( parsed.error() );
-            if ( draft.hasElement( attribute._element ) == false )
+            if ( draft.getParsed().hasElement( attribute._element ) == false )
                 return unexpected( makeNoElementError() );
-            const CatalogXMLElement& element = draft.getElement( attribute._element );
-            expected<string>         edited  = attribute._value.has_value() ? CatalogXMLText::setAttributeValue( text, element, attribute._name, *attribute._value )
-                                                                            : CatalogXMLText::removeAttribute( text, element, attribute._name );
+            const CatalogXMLElement& element = draft.getParsed().getElement( attribute._element );
+            const expected<void>     edited  = draft.accept( attribute._value.has_value() ? CatalogXMLText::setAttributeValue( draft.getText(), element, attribute._name, *attribute._value )
+                                                                                          : CatalogXMLText::removeAttribute( draft.getText(), element, attribute._name ) );
             if ( edited.has_value() == false )
-                return edited;
-            text = std::move( *edited );
+                return unexpected( edited.error() );
         }
-        return text;
+        return draft.getText();
     }
 
     bool CatalogDomainEditModel::editElements( const vector<CatalogElementAttribute>& listAttribute, vector<int32> listRemovedElement )
     {
         const expected<string> attributesSet = applyAttributes( _session.getDocument().getText(), listAttribute );
-        if ( attributesSet.has_value() == false )
+        if ( attributesSet.has_value() == false || listRemovedElement.empty() )
             return commitEdit( attributesSet );
+        CatalogXMLSource     draft;
+        const expected<void> parsed = draft.assign( *attributesSet );
+        if ( parsed.has_value() == false )
+            return commitEdit( unexpected( parsed.error() ) );
         // 원소는 문서의 뒤에서 앞으로 빼서 남은 번호를 지킨다
-        string         text = *attributesSet;
-        CatalogXMLText draft;
         VectorUtil::sort( listRemovedElement, []( int32 left, int32 right )
         { return left > right; } );
         for ( const int32 removed : listRemovedElement )
         {
-            const expected<void> parsed = draft.parse( text );
-            if ( parsed.has_value() == false )
-                return commitEdit( unexpected( parsed.error() ) );
-            if ( draft.hasElement( removed ) == false )
+            if ( draft.getParsed().hasElement( removed ) == false )
                 return commitEdit( unexpected( makeNoElementError() ) );
-            expected<string> edited = CatalogXMLText::removeElement( text, draft.getElement( removed ) );
+            const expected<void> edited = draft.accept( CatalogXMLText::removeElement( draft.getText(), draft.getParsed().getElement( removed ) ) );
             if ( edited.has_value() == false )
-                return commitEdit( edited );
-            text = std::move( *edited );
+                return commitEdit( unexpected( edited.error() ) );
         }
-        return commitEdit( expected<string>{ std::move( text ) } );
+        return commitEdit( expected<string>{ draft.getText() } );
     }
 
     bool CatalogDomainEditModel::removeAttribute( int32 element, string_view name )
@@ -260,16 +259,13 @@ namespace sw::editor
         const CatalogXMLElement* pElement = findElement( element );
         if ( pElement == nullptr )
             return commitEdit( unexpected( makeNoElementError() ) );
-        const expected<string> copied = CatalogXMLText::duplicateElement( _session.getDocument().getText(), *pElement );
+        CatalogXMLSource     draft;
+        const expected<void> copied = draft.accept( CatalogXMLText::duplicateElement( _session.getDocument().getText(), *pElement ) );
         if ( copied.has_value() == false )
-            return commitEdit( copied );
-        CatalogXMLText       draft;
-        const expected<void> parsed = draft.parse( *copied );
-        if ( parsed.has_value() == false )
-            return commitEdit( unexpected( parsed.error() ) );
+            return commitEdit( unexpected( copied.error() ) );
         // 복사본은 원본의 다음 형제다 — 앞 원소의 번호는 그대로이고, 원본에 자식이 있으면 그 수만큼 뒤 번호다
         int32 copy = element;
-        for ( const int32 sibling : draft.getElement( *draft.getElement( element )._parent )._listChild )
+        for ( const int32 sibling : draft.getParsed().getElement( *draft.getParsed().getElement( element )._parent )._listChild )
         {
             copy = sibling;
             if ( sibling > element )
@@ -281,7 +277,7 @@ namespace sw::editor
         {
             listEdit.push_back( CatalogElementAttribute{ copy, attribute._name, attribute._value } );
         }
-        return commitEdit( applyAttributes( *copied, listEdit ) );
+        return commitEdit( applyAttributes( draft.getText(), listEdit ) );
     }
 
     bool CatalogDomainEditModel::removeElement( int32 element )

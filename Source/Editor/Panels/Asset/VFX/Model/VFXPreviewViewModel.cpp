@@ -11,7 +11,6 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorPaths.h"
-#include "Editor/Base/Workspace/Asset/ReflectedXMLDocument.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
@@ -37,9 +36,8 @@ namespace sw::editor
     {
         struct VFXPreviewViewModelInternal
         {
-            /// @brief 효과 문서의 방출기 목록 칸과 방출기의 열쇠 칸입니다.
+            /// @brief 효과 문서의 방출기 목록 칸입니다.
             static constexpr string_view kEmitterList = SW_PROPERTY_NAME_TEXT( VFXEffectDef, _listEmitter );
-            static constexpr string_view kEmitterKey  = SW_PROPERTY_NAME_TEXT( VFXEmitterDef, _name );
 
             static void fillRows( const VFXEffectDef& effect, vector<VFXPreviewViewModel::EmitterRow>& outListRow )
             {
@@ -65,8 +63,7 @@ namespace sw::editor
     } // namespace
 
     VFXPreviewViewModel::VFXPreviewViewModel()
-        : EditorReflectedItemModel{ VFXPreviewViewModelInternal::kEmitterList, VFXPreviewViewModelInternal::kEmitterKey }
-        , _selectedEmitter{}
+        : _selectedEmitter{}
         , _listEmitterRow{}
         , _previewEffectPath{}
         , _loadedDiskPath{}
@@ -86,7 +83,7 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::applyText( string_view text )
     {
-        if ( _items.editDocument().applyText( text ) == false )
+        if ( _editCopy.applyText( text ) == false )
             return false;
         _bPreviewStale = SW_TRUE;
         refreshEmitterRows();
@@ -95,7 +92,7 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::saveDocument( AssetWriter& writer )
     {
-        if ( _items.getDocument().saveToFile( writer, _loadedDiskPath ) == false )
+        if ( _editCopy.saveToFile( writer, _loadedDiskPath ) == false )
         {
             _status = SW_LOCKEY( "EdStatus", "VFXSaveFailed" );
             return false;
@@ -108,7 +105,7 @@ namespace sw::editor
 
     hashed_string VFXPreviewViewModel::findHiddenProperty() const
     {
-        return _items.findHiddenProperty( getSelectedEmitter() );
+        return _editCopy.findHiddenProperty( VFXPreviewViewModelInternal::kEmitterList, getSelectedEmitter() );
     }
 
     optional<uint32> VFXPreviewViewModel::getSelectedEmitter() const
@@ -119,7 +116,7 @@ namespace sw::editor
     void* VFXPreviewViewModel::editSelectedEmitter()
     {
         const optional<uint32> selected = getSelectedEmitter();
-        VFXEffectDef*          pEffect  = static_cast<VFXEffectDef*>( _items.editDocument().getInstance() );
+        VFXEffectDef*          pEffect  = static_cast<VFXEffectDef*>( _editCopy.getInstance() );
         return pEffect != nullptr && selected.has_value() && *selected < pEffect->_listEmitter.size() ? &pEffect->_listEmitter[*selected] : nullptr;
     }
 
@@ -133,7 +130,7 @@ namespace sw::editor
         const void* pEmitter = editSelectedEmitter();
         if ( pEmitter == nullptr )
             return;
-        if ( _items.commitProperty( *getSelectedEmitter(), pEmitter, *getEmitterType(), property ) ) // 같은 글이면 바뀐 것이 없다
+        if ( _editCopy.commitItemProperty( VFXPreviewViewModelInternal::kEmitterList, *getSelectedEmitter(), pEmitter, *getEmitterType(), property ) ) // 같은 글이면 바뀐 것이 없다
             _bPreviewStale = SW_TRUE;
         refreshEmitterRows();
     }
@@ -141,7 +138,7 @@ namespace sw::editor
     void VFXPreviewViewModel::duplicateSelectedEmitter()
     {
         const optional<uint32> selected = getSelectedEmitter();
-        if ( selected.has_value() == false || _items.duplicate( *selected ) == false )
+        if ( selected.has_value() == false || _editCopy.duplicateItem( VFXPreviewViewModelInternal::kEmitterList, *selected ) == false )
             return;
         _selectedEmitter = *selected + 1;
         _bPreviewStale   = SW_TRUE;
@@ -153,7 +150,7 @@ namespace sw::editor
         const optional<uint32> selected = getSelectedEmitter();
         if ( selected.has_value() == false || _listEmitterRow.size() < 2 )
             return;
-        if ( _items.remove( *selected ) == false )
+        if ( _editCopy.removeItem( VFXPreviewViewModelInternal::kEmitterList, *selected ) == false )
             return;
         _selectedEmitter = nullopt;
         _bPreviewStale   = SW_TRUE;
@@ -162,7 +159,7 @@ namespace sw::editor
 
     void VFXPreviewViewModel::refreshEmitterRows()
     {
-        const VFXEffectDef* pEffect = static_cast<const VFXEffectDef*>( _items.editDocument().getInstance() );
+        const VFXEffectDef* pEffect = static_cast<const VFXEffectDef*>( _editCopy.getInstance() );
         if ( pEffect != nullptr )
             VFXPreviewViewModelInternal::fillRows( *pEffect, _listEmitterRow );
     }
@@ -284,7 +281,7 @@ namespace sw::editor
         _selectedEmitter = nullopt; // 고름 · 격리는 앞 효과의 방출기 번호다(래그돌 미리보기가 고른 바디를 비우는 것과 같다)
         _soloEmitter     = kNoSolo;
         // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 효과의 사본이 새 경로에 저장되지 않게 한다.
-        const expected<void> opened = _items.openText( staged._bTextRead != SW_FALSE, *VFXEffectDef::StaticType(), staged._text, path );
+        const expected<void> opened = openEditCopy( staged._bTextRead != SW_FALSE, *VFXEffectDef::StaticType(), staged._text, path );
         if ( opened.has_value() == false )
             SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %#", path, opened.error() );
         _status = SW_LOCKEY( "EdStatus", "Loaded" );
@@ -357,7 +354,7 @@ namespace sw::editor
         // 미리보기 씬은 플레이하지 않는다(틱만) — 재생은 이 창이 시작한다.
         if ( bUnsaved && isEditable() )
         {
-            const shared_ptr<const VFXEffectDef> pEdited = VFXPreviewViewModelInternal::createFromXMLText( _items.getDocument().getText(), assetPath );
+            const shared_ptr<const VFXEffectDef> pEdited = VFXPreviewViewModelInternal::createFromXMLText( _editCopy.getText(), assetPath );
             if ( pEdited == nullptr )
             {
                 _status = SW_LOCKEY( "EdStatus", "VFXEditedValueInvalid" );

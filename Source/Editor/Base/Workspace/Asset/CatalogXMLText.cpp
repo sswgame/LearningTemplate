@@ -500,4 +500,23 @@ namespace sw::editor
         }
         return out.toString();
     }
+
+    expected<void> CatalogXMLSource::assign( string text )
+    {
+        _text = std::move( text );
+        return _parsed.parse( _text );
+    }
+
+    expected<void> CatalogXMLSource::accept( expected<string> edited )
+    {
+        if ( edited.has_value() == false )
+            return unexpected( edited.error() );
+        CatalogXMLText       parsed;
+        const expected<void> result = parsed.parse( *edited );
+        if ( result.has_value() == false )
+            return result;
+        _text   = std::move( *edited );
+        _parsed = std::move( parsed );
+        return result;
+    }
 } // namespace sw::editor

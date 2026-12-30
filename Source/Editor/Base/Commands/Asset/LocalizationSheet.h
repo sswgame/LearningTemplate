@@ -22,7 +22,7 @@ namespace sw::editor
         string                   _context;
         string                   _comment;
         vector<string>           _listTranslation; ///< `LocalizationSheet::_listCulture` 와 같은 순서
-        vector<TranslationState> _listState;       ///< 문화권마다의 지금 상태. 읽은 값에 이번 편집을 더한 것이다(`DataTableViewModel` 이 고친다). 저장은 `Current` 인 줄의 번역을 지금 원문의 것으로 적는다
+        vector<TranslationState> _listState;       ///< 문화권마다의 지금 상태. 읽은 값에 이번 편집을 더한 것이다(`LocalizationSheetEditModel` 이 고친다). 저장은 `Current` 인 줄의 번역을 지금 원문의 것으로 적는다
         uint32                   _maxLength{ 0 };
         uint32                   _tableIndex{ 0 }; ///< 이 키가 있는 원문 테이블(`LocalizationSheet::_listTablePath`)
         bool                     _bModified{ false };

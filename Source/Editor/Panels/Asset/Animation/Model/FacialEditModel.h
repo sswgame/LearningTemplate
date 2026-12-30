@@ -17,7 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
 
-#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Asset/EditorReflectedItemModel.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
@@ -40,8 +40,6 @@ namespace sw
 namespace sw::editor
 {
     class AssetWriter;
-    class DocumentEditRecorder;
-    class ReflectedXMLDocument;
 
     /** @brief 포즈가 든 리그의 목록입니다. */
     ENUM()
@@ -71,7 +69,7 @@ namespace sw::editor
      * @class FacialEditModel
      * @brief 얼굴 리그 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class FacialEditModel final : public EditorDocumentModel<FacialDocument>
+    class FacialEditModel final : public EditorReflectedItemModel<FacialDocument>
     {
     public:
         /** @brief 포즈 표의 한 줄입니다(표시용). 표정이 먼저, 비즘이 뒤다. */
@@ -97,19 +95,12 @@ namespace sw::editor
 
         // --- 문서 ----------------------------------------------------------------------------------------------------
         // 문서 읽기는 기반의 `loadDocument` 다(런타임 로더로 한 번 읽어 본 뒤 편집 사본을 연다 — 못 읽는 리그는 열지 않는다).
+        // 편집 알림 창구 · 원문 · 편집 가능 · 부모 id 도 기반(`EditorReflectedItemModel`)이다.
 
-        /** @brief 편집 알림 창구를 겁니다(패널이 만들 때 한 번). */
-        void setDocumentEditRecorder( const DocumentEditRecorder& recorder );
-        /** @brief 문서 원문입니다(되돌리기 단계). 열지 않았으면 빈 글입니다. */
-        string captureText() const;
         /** @brief 되돌리기 단계의 원문을 적용합니다. 읽지 못하면 문서를 그대로 두고 false 입니다. */
         [[nodiscard]] bool applyText( string_view text );
         /** @brief 원문을 읽은 자리에 씁니다. 런타임 로더가 못 읽는 글(겹친 포즈 이름)은 쓰지 않는다 — 쓰면 이 창도 그 파일을 다시 열지 못한다. 쓰지 못하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
-        /** @brief 편집 사본이 열려 있으면 true 입니다. */
-        [[nodiscard]] bool isEditable() const;
-        /** @brief 물려받은 부모 리그의 에셋 id 입니다. 없으면 빈 글입니다. */
-        const string& getBaseID() const;
         /** @brief 고른 포즈가 부모에게서 온 것이면 그리드가 감출 열쇠 칸(이름)입니다. 아니면 빈 이름입니다. */
         hashed_string findHiddenProperty() const;
 
@@ -200,28 +191,27 @@ namespace sw::editor
         [[nodiscard]] const FacialPose* findShownPose() const;
 
     private:
-        unique_ptr<ReflectedXMLDocument> _pDocument;          ///< 편집 사본(원문이 정본)
-        DiskPath                         _loadedDiskPath;     ///< 읽은 리그의 디스크 경로
-        vector<PoseRow>                  _listPoseRow;        ///< 표정 줄 다음에 비즘 줄
-        vector<TargetRow>                _listTargetRow;      ///< 고른 포즈의 타깃
-        EditorPreviewPrefabSlot          _body;               ///< 미리보기 머리 프리팹(입력란 · 확정 경로 · 놓은 머리)
-        VisemeTrack                      _track;              ///< 읽은 비즘 트랙(없으면 비어 있다)
-        string                           _voicePath;          ///< 음성 경로 입력란
-        vector<float32>                  _listSampleWeight;   ///< 트랙을 문지른 시각의 비즘 가중치(트랙 비즘 순서, 재사용 버퍼)
-        vector<hashed_string>            _listShownViseme;    ///< 이번에 붙들 비즘 이름(재사용 버퍼)
-        vector<float32>                  _listShownWeight;    ///< 그 가중치
-        vector<hashed_string>            _listHeldViseme;     ///< 얼굴에 붙들어 둔 비즘 이름(이번 것과 견준다)
-        vector<float32>                  _listHeldWeight;     ///< 그 가중치
-        hashed_string                    _appliedExpression;  ///< 얼굴에 가중치를 건 표정(없으면 빈 이름)
-        ListSelection                    _selectedPose;       ///< 표에서 고른 포즈 줄
-        uint64                           _rigVersion;         ///< 원문이 바뀔 때마다 오른다
-        uint64                           _appliedRigVersion;  ///< 얼굴에 건 리그의 원문 판(다르면 다시 건다)
-        float32                          _previewWeight;      ///< 포즈 미리보기 가중치
-        float32                          _appliedWeight;      ///< 표정에 건 가중치
-        float32                          _trackTime;          ///< 트랙의 문지른 시각(초)
-        uint32                           _trackViseme;        ///< `getTrackViseme`
-        FacialPreviewSource              _source;             ///< 지금 미리보기에 거는 것
-        uint8                            _bFaceSpeaking  : 1; ///< 얼굴에 말하기(붙든 비즘 자세 · 음성)를 걸어 두었다 — 보일 비즘이 없어지면 멈춘다
-        uint8                            _bPreviewForced : 1; ///< 다음 `applyPreview` 가 견주지 않고 다시 건다(새 머리 · 새 리그)
+        DiskPath                _loadedDiskPath;     ///< 읽은 리그의 디스크 경로
+        vector<PoseRow>         _listPoseRow;        ///< 표정 줄 다음에 비즘 줄
+        vector<TargetRow>       _listTargetRow;      ///< 고른 포즈의 타깃
+        EditorPreviewPrefabSlot _body;               ///< 미리보기 머리 프리팹(입력란 · 확정 경로 · 놓은 머리)
+        VisemeTrack             _track;              ///< 읽은 비즘 트랙(없으면 비어 있다)
+        string                  _voicePath;          ///< 음성 경로 입력란
+        vector<float32>         _listSampleWeight;   ///< 트랙을 문지른 시각의 비즘 가중치(트랙 비즘 순서, 재사용 버퍼)
+        vector<hashed_string>   _listShownViseme;    ///< 이번에 붙들 비즘 이름(재사용 버퍼)
+        vector<float32>         _listShownWeight;    ///< 그 가중치
+        vector<hashed_string>   _listHeldViseme;     ///< 얼굴에 붙들어 둔 비즘 이름(이번 것과 견준다)
+        vector<float32>         _listHeldWeight;     ///< 그 가중치
+        hashed_string           _appliedExpression;  ///< 얼굴에 가중치를 건 표정(없으면 빈 이름)
+        ListSelection           _selectedPose;       ///< 표에서 고른 포즈 줄
+        uint64                  _rigVersion;         ///< 원문이 바뀔 때마다 오른다
+        uint64                  _appliedRigVersion;  ///< 얼굴에 건 리그의 원문 판(다르면 다시 건다)
+        float32                 _previewWeight;      ///< 포즈 미리보기 가중치
+        float32                 _appliedWeight;      ///< 표정에 건 가중치
+        float32                 _trackTime;          ///< 트랙의 문지른 시각(초)
+        uint32                  _trackViseme;        ///< `getTrackViseme`
+        FacialPreviewSource     _source;             ///< 지금 미리보기에 거는 것
+        uint8                   _bFaceSpeaking  : 1; ///< 얼굴에 말하기(붙든 비즘 자세 · 음성)를 걸어 두었다 — 보일 비즘이 없어지면 멈춘다
+        uint8                   _bPreviewForced : 1; ///< 다음 `applyPreview` 가 견주지 않고 다시 건다(새 머리 · 새 리그)
     };
 } // namespace sw::editor

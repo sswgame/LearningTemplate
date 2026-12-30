@@ -8,7 +8,6 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorPaths.h"
-#include "Editor/Base/Workspace/Asset/ReflectedXMLDocument.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
@@ -30,8 +29,6 @@ namespace sw::editor
     {
         struct FacialEditModelInternal
         {
-            /// @brief 포즈의 열쇠 칸입니다.
-            static constexpr string_view kPoseKey = SW_PROPERTY_NAME_TEXT( FacialPose, _name );
             /// @brief 붙든 자세 트랙의 프레임 수와 프레임 속도(Hz)입니다 — 두 프레임이 같은 값이라 말하는 동안 자세가 변하지 않고, 이만큼 느려(두 프레임이 2 만 초) 미리보기 도중에 트랙이 끝나지 않는다.
             static constexpr uint32  kHeldFrameCount = 2;
             static constexpr float32 kHeldFrameRate  = 0.0001f;
@@ -62,8 +59,7 @@ namespace sw::editor
     } // namespace
 
     FacialEditModel::FacialEditModel()
-        : _pDocument{ make_unique<ReflectedXMLDocument>() }
-        , _loadedDiskPath{}
+        : _loadedDiskPath{}
         , _listPoseRow{}
         , _listTargetRow{}
         , _body{}
@@ -90,20 +86,9 @@ namespace sw::editor
 
     FacialEditModel::~FacialEditModel() = default;
 
-    void FacialEditModel::setDocumentEditRecorder( const DocumentEditRecorder& recorder )
-    {
-        _pDocument->setDocumentEditRecorder( recorder );
-        EditorDocumentModel<FacialDocument>::setDocumentEditRecorder( recorder );
-    }
-
-    string FacialEditModel::captureText() const
-    {
-        return _pDocument->getText();
-    }
-
     bool FacialEditModel::applyText( string_view text )
     {
-        if ( _pDocument->applyText( text ) == false )
+        if ( _editCopy.applyText( text ) == false )
             return false;
         refreshAfterTextChange();
         return true;
@@ -113,23 +98,18 @@ namespace sw::editor
     {
         // 런타임 로더가 못 읽는 글은 쓰지 않는다 — 이 창의 읽기도 같은 로더를 거쳐 그 파일을 다시 열지 못한다. 까닭은 로더가 로그에 남긴다.
         FacialRig probe;
-        if ( isEditable() && probe.loadFromDetachedText( _pDocument->getText(), "facial rig to save" ) == false )
+        if ( isEditable() && probe.loadFromDetachedText( _editCopy.getText(), "facial rig to save" ) == false )
         {
             _status = SW_LOCTEXT( "EdFacial", "RigInvalid", "The facial rig breaks a rule - see the log" );
             return false;
         }
-        if ( _pDocument->saveToFile( writer, _loadedDiskPath ) == false )
+        if ( _editCopy.saveToFile( writer, _loadedDiskPath ) == false )
         {
             _status = SW_LOCTEXT( "EdFacial", "SaveFailed", "The facial rig could not be saved - see the log" );
             return false;
         }
         _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
-    }
-
-    bool FacialEditModel::isEditable() const
-    {
-        return _pDocument->isEditable();
     }
 
     expected<ReadResult, string> FacialEditModel::readDocument( string_view path, FacialDocument& outStaged, string& /*outStatus*/ ) const
@@ -149,21 +129,13 @@ namespace sw::editor
     {
         _loadedDiskPath = std::move( staged._diskPath );
         // 편집 사본을 열지 못하면 비운다 — 앞 리그의 사본이 새 경로에 저장되지 않게 한다.
-        const expected<void> opened = _pDocument->load( *FacialRig::StaticType(), staged._text, path );
+        const expected<void> opened = openEditCopy( true, *FacialRig::StaticType(), staged._text, path );
         if ( opened.has_value() == false )
-        {
-            _pDocument->clear();
             SW_LOG_WARNING_ID( "FacialEditModel.EditCopyNotRead", "Facial Rig panel cannot edit '%#': %#", path, opened.error() );
-        }
         _selectedPose.clear();
         _bPreviewForced = SW_TRUE; // 고른 포즈가 없어졌다. 트랙 미리보기는 새 리그로 이어 간다
         refreshAfterTextChange();
         _status = SW_LOCKEY( "EdStatus", "Loaded" );
-    }
-
-    const string& FacialEditModel::getBaseID() const
-    {
-        return _pDocument->getBaseID();
     }
 
     hashed_string FacialEditModel::findHiddenProperty() const
@@ -171,12 +143,12 @@ namespace sw::editor
         if ( _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
             return {};
         const PoseRow& row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        return _pDocument->isInheritedItem( FacialEditModelInternal::getListName( row._type ), row._listIndex ) ? hashed_string( FacialEditModelInternal::kPoseKey ) : hashed_string{};
+        return _editCopy.findHiddenProperty( FacialEditModelInternal::getListName( row._type ), row._listIndex );
     }
 
     const FacialRig* FacialEditModel::findRig() const
     {
-        return static_cast<const FacialRig*>( _pDocument->getInstance() );
+        return static_cast<const FacialRig*>( _editCopy.getInstance() );
     }
 
     void FacialEditModel::refreshAfterTextChange()
@@ -222,7 +194,7 @@ namespace sw::editor
 
     void* FacialEditModel::editSelectedPose()
     {
-        void* const pRig = _pDocument->getInstance();
+        void* const pRig = _editCopy.getInstance();
         if ( pRig == nullptr || _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
             return nullptr;
         const PoseRow&            row   = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
@@ -241,7 +213,7 @@ namespace sw::editor
         if ( pPose == nullptr )
             return;
         const PoseRow row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )]; // 값으로 든다 — 아래에서 표를 다시 채운다
-        if ( _pDocument->commitItemProperty( FacialEditModelInternal::getListName( row._type ), row._listIndex, pPose, *getPoseType(), property ) )
+        if ( _editCopy.commitItemProperty( FacialEditModelInternal::getListName( row._type ), row._listIndex, pPose, *getPoseType(), property ) )
             refreshAfterTextChange(); // 같은 글이면 바뀐 것이 없다
     }
 
@@ -250,7 +222,7 @@ namespace sw::editor
         if ( editSelectedPose() == nullptr )
             return;
         const PoseRow row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        if ( _pDocument->duplicateItem( FacialEditModelInternal::getListName( row._type ), row._listIndex, FacialEditModelInternal::kPoseKey ) == false )
+        if ( _editCopy.duplicateItem( FacialEditModelInternal::getListName( row._type ), row._listIndex ) == false )
             return;
         refreshAfterTextChange();
         _selectedPose.select( _selectedPose.get() + 1 ); // 복사본은 같은 목록의 바로 뒤라 표에서도 다음 줄이다
@@ -276,7 +248,7 @@ namespace sw::editor
         if ( canRemoveSelectedPose() == false )
             return;
         const PoseRow row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        if ( _pDocument->removeItem( FacialEditModelInternal::getListName( row._type ), row._listIndex ) == false )
+        if ( _editCopy.removeItem( FacialEditModelInternal::getListName( row._type ), row._listIndex ) == false )
             return;
         _selectedPose.clear();
         refreshAfterTextChange();
@@ -380,7 +352,7 @@ namespace sw::editor
         _appliedRigVersion = _rigVersion; // 못 읽는 글도 같은 판을 프레임마다 다시 읽지 않는다
         // 미리보기는 편집 중인 원문이다(저장한 파일이 아니다) — 런타임 로더로 읽은 사본을 얼굴에 건다.
         const shared_ptr<FacialRig> pRig = make_shared<FacialRig>();
-        if ( isEditable() == false || pRig->loadFromDetachedText( _pDocument->getText(), "facial preview" ) == false )
+        if ( isEditable() == false || pRig->loadFromDetachedText( _editCopy.getText(), "facial preview" ) == false )
         {
             _status = SW_LOCTEXT( "EdFacial", "RigNotPreviewed", "The edited rig cannot be read (see the log) - the preview keeps the last rig that could" );
             return;

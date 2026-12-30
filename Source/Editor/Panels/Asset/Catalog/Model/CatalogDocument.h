@@ -64,15 +64,15 @@ namespace sw::editor
          */
         void applyText( string_view text );
 
-        const string& getText() const { return _text; }
+        const string& getText() const { return _source.getText(); }
         /** @brief 원문을 다시 훑을 때마다 오르는 세대입니다(읽기 · 편집 · 되돌리기 모두). 원문에서 파생한 값을 캐시한 쪽이 견준다. */
         uint32        getGeneration() const { return _generation; }
         const string& getSavedText() const { return _state.getSaved(); }
         /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditSnapshotHistory::isUnsaved`). */
         bool                  isUnsaved() const { return _state.isUnsaved(); }
-        bool                  isParsed() const { return _parsed.isParsed(); }
+        bool                  isParsed() const { return getParsed().isParsed(); }
         const string&         getError() const { return _error; }
-        const CatalogXMLText& getParsed() const { return _parsed; }
+        const CatalogXMLText& getParsed() const { return _source.getParsed(); }
         const vector<Group>&  getGroups() const { return _listGroup; }
         /** @brief 모든 표의 행 수입니다. */
         uint32 countRows() const;
@@ -162,7 +162,10 @@ namespace sw::editor
     private:
         /** @brief 원문을 @p text 로 두고 다시 훑은 뒤 적용 콜백을 부릅니다. 저장 지점은 부르는 쪽이 정한다. */
         void assignText( string_view text );
-        void rebuildFromText();
+        /** @brief 원문을 @p text 로 두고 표를 다시 짓습니다. 훑지 못하는 글도 받고 `_error` 에 이유를 둡니다. */
+        void replaceSource( string_view text );
+        /** @brief 바뀐 원문(`_source`)에서 표 · 상속을 다시 짓습니다. 원문을 바꾼 쪽이 부른다. 앞 오류는 지운다. */
+        void rebuildFromSource();
         /** @brief 훑을 수 있는 글 @p text 를 원문으로 넣습니다(기록하지 않는다 — 편집 창구의 mutate 본체). 훑지 못하면 `_error` 를 적고 false 입니다. */
         [[nodiscard]] bool applyParsedText( string_view text );
         /** @brief 자식 편집의 글을 넣습니다. 펼치지 못하게 되는 글이면 없던 일로 하고 false 입니다. */
@@ -180,14 +183,13 @@ namespace sw::editor
         string getRootName() const;
 
     private:
-        string                      _text;
-        EditSnapshotHistory<string> _state; ///< 저장된 원문 · 되돌리기
+        CatalogXMLSource            _source; ///< 지금 원문(정본)과 훑은 결과
+        EditSnapshotHistory<string> _state;  ///< 저장된 원문 · 되돌리기
         string                      _error;
-        CatalogXMLText              _parsed;
         vector<Group>               _listGroup;
         CatalogInheritanceView      _inheritance;
         Delegate<void()>            _onUndoApplied; ///< `setUndoAppliedDelegate`
-        uint32                      _generation;    ///< `rebuildFromText` 마다 하나 오른다
+        uint32                      _generation;    ///< `rebuildFromSource` 마다 하나 오른다
     };
 
     /**

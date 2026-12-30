@@ -30,9 +30,9 @@ namespace sw::editor
         /** @param rowIndex 경로(`find` · `ensure`)가 시작하는 원소입니다. 경로를 쓰지 않는 편집(곡선)은 고칠 원소를 준다. */
         CatalogChildDraft( string_view text, int32 rowIndex, CatalogDocument& document );
 
-        const string&            getText() const { return _text; }
-        const CatalogXMLText&    getParsed() const { return _parsed; }
-        const CatalogXMLElement& get( int32 index ) const { return _parsed.getElement( index ); }
+        const string&            getText() const { return _source.getText(); }
+        const CatalogXMLText&    getParsed() const { return _source.getParsed(); }
+        const CatalogXMLElement& get( int32 index ) const { return getParsed().getElement( index ); }
 
         /** @brief 경로의 원소입니다. 빈 경로는 행 자신이고, 적지 않았으면 비어 있습니다. */
         [[nodiscard]] optional<int32> find( const CatalogChildPath& path ) const;
@@ -52,13 +52,11 @@ namespace sw::editor
         [[nodiscard]] bool copyNode( int32 ownerIndex, const XMLNode& node );
 
     private:
-        /** @brief 고친 글을 받아 다시 훑습니다. 고치기나 훑기가 실패하면 문서에 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool accept( expected<string>&& edited );
-        [[nodiscard]] bool accept( string&& edited );
+        /** @brief 고친 글을 받습니다(`CatalogXMLSource::accept`). 고치기나 훑기가 실패하면 문서에 이유를 남기고 false 입니다. */
+        [[nodiscard]] bool accept( expected<string> edited );
 
     private:
-        string           _text;
-        CatalogXMLText   _parsed;
+        CatalogXMLSource _source;
         int32            _rowIndex;
         CatalogDocument& _document;
     };

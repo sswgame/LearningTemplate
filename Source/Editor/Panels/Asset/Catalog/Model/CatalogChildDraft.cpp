@@ -9,12 +9,11 @@
 namespace sw::editor
 {
     CatalogChildDraft::CatalogChildDraft( string_view text, int32 rowIndex, CatalogDocument& document )
-        : _text{ text }
-        , _parsed{}
+        : _source{}
         , _rowIndex{ rowIndex }
         , _document{ document }
     {
-        (void)_parsed.parse( _text ); // 문서가 이미 훑은 글이다
+        (void)_source.assign( string( text ) ); // 문서가 이미 훑은 글이다
     }
 
     optional<int32> CatalogChildDraft::find( const CatalogChildPath& path ) const
@@ -22,7 +21,7 @@ namespace sw::editor
         optional<int32> index = _rowIndex;
         for ( const CatalogChildStep& step : path )
         {
-            index = CatalogInheritanceView::findWrittenChild( _parsed, index, step );
+            index = CatalogInheritanceView::findWrittenChild( getParsed(), index, step );
         }
         return index;
     }
@@ -32,7 +31,7 @@ namespace sw::editor
         int32 index = _rowIndex;
         for ( const CatalogChildStep& step : path )
         {
-            const optional<int32> written = CatalogInheritanceView::findWrittenChild( _parsed, index, step );
+            const optional<int32> written = CatalogInheritanceView::findWrittenChild( getParsed(), index, step );
             if ( written.has_value() )
             {
                 index = *written;
@@ -50,7 +49,7 @@ namespace sw::editor
 
     bool CatalogChildDraft::appendChild( int32 ownerIndex, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute )
     {
-        return accept( CatalogXMLText::appendChildElement( _text, get( ownerIndex ), _parsed.getElements(), name, listAttribute ) );
+        return accept( CatalogXMLText::appendChildElement( getText(), get( ownerIndex ), getParsed().getElements(), name, listAttribute ) );
     }
 
     bool CatalogChildDraft::moveToEnd( int32 elementIndex )
@@ -59,33 +58,33 @@ namespace sw::editor
         const int32              ownerIndex = element._parent.value(); // 자식 경로의 원소라 루트가 아니다
         if ( get( ownerIndex )._listChild.back() == elementIndex )
             return true;
-        const string raw{ string_view( _text ).substr( element._begin, element._end - element._begin ) };
-        if ( accept( CatalogXMLText::removeElement( _text, element ) ) == false )
+        const string raw{ _source.getElementText( element ) };
+        if ( accept( CatalogXMLText::removeElement( getText(), element ) ) == false )
             return false;
-        return accept( CatalogXMLText::appendChildText( _text, get( ownerIndex ), _parsed.getElements(), raw ) );
+        return accept( CatalogXMLText::appendChildText( getText(), get( ownerIndex ), getParsed().getElements(), raw ) );
     }
 
     bool CatalogChildDraft::setAttribute( int32 elementIndex, string_view name, string_view value )
     {
-        return accept( CatalogXMLText::setAttributeValue( _text, get( elementIndex ), name, value ) );
+        return accept( CatalogXMLText::setAttributeValue( getText(), get( elementIndex ), name, value ) );
     }
 
     bool CatalogChildDraft::removeAttribute( int32 elementIndex, string_view name )
     {
         if ( get( elementIndex ).findAttribute( name ).has_value() == false )
             return true;
-        return accept( CatalogXMLText::removeAttribute( _text, get( elementIndex ), name ) );
+        return accept( CatalogXMLText::removeAttribute( getText(), get( elementIndex ), name ) );
     }
 
     bool CatalogChildDraft::removeElement( int32 elementIndex )
     {
         const optional<int32> ownerIndex = get( elementIndex )._parent;
-        if ( accept( CatalogXMLText::removeElement( _text, get( elementIndex ) ) ) == false )
+        if ( accept( CatalogXMLText::removeElement( getText(), get( elementIndex ) ) ) == false )
             return false;
         const CatalogXMLElement& owner = get( *ownerIndex ); // 지웠으니 루트가 아니었다
         if ( owner._bSelfClosing || owner._listChild.empty() == false )
             return true;
-        const string_view text  = _text;
+        const string_view text  = getText();
         const string_view inner = text.substr( owner._startTagEnd, owner._closeBegin - owner._startTagEnd );
         if ( inner.find_first_not_of( " \t\r\n" ) != string_view::npos )
             return true;
@@ -138,22 +137,11 @@ namespace sw::editor
         return true;
     }
 
-    bool CatalogChildDraft::accept( expected<string>&& edited )
+    bool CatalogChildDraft::accept( expected<string> edited )
     {
-        if ( edited.has_value() == false )
-        {
-            _document.setError( edited.error() );
-            return false;
-        }
-        return accept( std::move( *edited ) );
-    }
-
-    bool CatalogChildDraft::accept( string&& edited )
-    {
-        _text                       = std::move( edited );
-        const expected<void> parsed = _parsed.parse( _text );
-        if ( parsed.has_value() == false )
-            _document.setError( parsed.error() );
-        return parsed.has_value();
+        const expected<void> accepted = _source.accept( std::move( edited ) );
+        if ( accepted.has_value() == false )
+            _document.setError( accepted.error() );
+        return accepted.has_value();
     }
 } // namespace sw::editor

@@ -121,22 +121,22 @@ namespace sw::editor
 
     void DataTablePanel::revertDocument()
     {
-        _model.revertLocalization( getAssetWriter() );
+        _model.editLocalization().revert( getAssetWriter() );
         EditorDocumentPanel::revertDocument(); // 게임 데이터 표는 디스크에서 다시 읽는다
         syncDocumentDirty();
     }
 
     bool DataTablePanel::tryGetLocalizationRecordCount( uint32& outRecordCount ) const
     {
-        if ( _model.isLocalizationLoaded() == false )
+        if ( _model.getLocalization().isLoaded() == false )
             return false;
-        outRecordCount = static_cast<uint32>( _model.getSheet()._listRecord.size() );
+        outRecordCount = static_cast<uint32>( _model.getLocalization().getSheet()._listRecord.size() );
         return true;
     }
 
     bool DataTablePanel::tryGetVisibleLocalizationRecordCount( uint32& outVisibleCount ) const
     {
-        if ( _model.isLocalizationLoaded() == false )
+        if ( _model.getLocalization().isLoaded() == false )
             return false;
         outVisibleCount = static_cast<uint32>( _listVisibleLocalizationIndex.size() );
         return true;
@@ -191,29 +191,29 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        if ( _model.isLocalizationLoaded() == false )
+        if ( _model.getLocalization().isLoaded() == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDataTable", "LoadingLocalization" ) );
             return;
         }
 
-        if ( _progressRevision != _model.getSheetRevision() )
+        if ( _progressRevision != _model.getLocalization().getSheetRevision() )
         {
-            _model.collectCultureProgress( _listCultureProgress ); // 도구 줄과 표 머리가 같은 값을 쓴다 — 레코드를 문화권마다 훑지 않고 한 번에, 표가 바뀐 프레임에만
-            _progressRevision = _model.getSheetRevision();
+            _model.getLocalization().collectCultureProgress( _listCultureProgress ); // 도구 줄과 표 머리가 같은 값을 쓴다 — 레코드를 문화권마다 훑지 않고 한 번에, 표가 바뀐 프레임에만
+            _progressRevision = _model.getLocalization().getSheetRevision();
         }
         drawLocalizationTools();
         {
-            const ScopedEditorChrome readOnlyScope = EditorChrome::beginDisabled( _model.isLocalizationToolRunning() ); // 도구가 표 파일을 쓰는 동안 칸 편집은 그 결과와 부딪힌다
+            const ScopedEditorChrome readOnlyScope = EditorChrome::beginDisabled( _model.getLocalization().isToolRunning() ); // 도구가 표 파일을 쓰는 동안 칸 편집은 그 결과와 부딪힌다
             drawLocalizationTable();
         }
-        _model.flushRecordEdit(); // 놓은 편집을 한 단계로 올린다
+        _model.editLocalization().flushRecordEdit(); // 놓은 편집을 한 단계로 올린다
     }
 
     void DataTablePanel::drawLocalizationTools()
     {
-        using Tool           = DataTableViewModel::LocalizationTool;
-        const bool bCanStart = _model.canStartLocalizationTool();
+        using Tool           = LocalizationSheetEditModel::LocalizationTool;
+        const bool bCanStart = _model.getLocalization().canStartTool();
         bool       bGather   = false;
         bool       bCheck    = false;
         bool       bExport   = false;
@@ -227,24 +227,24 @@ namespace sw::editor
             bExport = EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDataTable", "ExportPo" ), SW_LOCKEY( "EditorDataTable", "ExportPoTip" ) ) );
         }
         if ( bGather )
-            (void)_model.startLocalizationTool( Tool::GatherText, 0 ); // 띄울 수 없으면 단추가 꺼져 있다
+            (void)_model.editLocalization().startTool( Tool::GatherText, 0 ); // 띄울 수 없으면 단추가 꺼져 있다
         else if ( bCheck )
-            (void)_model.startLocalizationTool( Tool::CheckText, 0 );
+            (void)_model.editLocalization().startTool( Tool::CheckText, 0 );
         else if ( bExport )
-            (void)_model.startLocalizationTool( Tool::ExportPo, 0 );
-        if ( _model.isLocalizationToolRunning() == false && _model.isLocalizationDirty() )
+            (void)_model.editLocalization().startTool( Tool::ExportPo, 0 );
+        if ( _model.getLocalization().isToolRunning() == false && _model.getLocalization().isDirty() )
         {
             ImGui::SameLine();
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorDataTable", "SaveBeforeTools" ) ); // 도구가 파일을 고쳐 편집과 부딪힌다
         }
-        else if ( _model.getLocalizationToolStatus().empty() == false )
+        else if ( _model.getLocalization().getToolStatus().empty() == false )
         {
             ImGui::SameLine();
-            EditorThemeUtil::textMuted( _model.getLocalizationToolStatus().c_str() );
+            EditorThemeUtil::textMuted( _model.getLocalization().getToolStatus().c_str() );
         }
 
-        const vector<string>& listCulture = _model.getSheet()._listCulture;
-        const uint32          totalCount  = static_cast<uint32>( _model.getSheet()._listRecord.size() );
+        const vector<string>& listCulture = _model.getLocalization().getSheet()._listCulture;
+        const uint32          totalCount  = static_cast<uint32>( _model.getLocalization().getSheet()._listRecord.size() );
         for ( size_t cultureIndex = 0; cultureIndex < listCulture.size(); ++cultureIndex )
         {
             const LocalizationCultureProgress&       progress = _listCultureProgress[cultureIndex];
@@ -264,7 +264,7 @@ namespace sw::editor
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanStart == false );
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorDataTable", "ImportPo" ) } ) )
-                    (void)_model.startLocalizationTool( Tool::ImportPo, cultureIndex );
+                    (void)_model.editLocalization().startTool( Tool::ImportPo, cultureIndex );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ImportPoTip" ) );
         }
@@ -274,8 +274,8 @@ namespace sw::editor
     {
         if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
-            const vector<string>&                    listProject          = _model.getLocalizationProjects();
-            const int32                              selectedProjectIndex = _model.getSelectedProjectIndex();
+            const vector<string>&                    listProject          = _model.getLocalization().getProjects();
+            const int32                              selectedProjectIndex = _model.getLocalization().getSelectedProjectIndex();
             const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
             StringBuilder<constant::buffer::kMax256> projectLabel;
             projectLabel.append( bHasProject ? PathUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
@@ -290,7 +290,7 @@ namespace sw::editor
                         const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
                         const string label{ PathUtil::getFileNamePart( listProject[projectIndex] ) };
                         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
-                            _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
+                            _model.editLocalization().selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                     }
                 }
             }
@@ -302,17 +302,17 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
 
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveLocalization" ), SW_LOCKEY( "EditorDataTable", "SaveLocalizationTip" ) ) ) )
-                _model.saveLocalization( getAssetWriter() );
+                _model.editLocalization().save( getAssetWriter() );
 
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reload" ), SW_LOCKEY( "EditorDataTable", "ReloadTip" ) ) ) )
-                _model.reloadLocalization();
+                _model.editLocalization().reload();
             EditorAutomationTags::record( "dataTable.reload" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kNewKeyColumns ) ); // 좁은 창에서 새 키 칸이 오른쪽 끝에서 잘렸다(ui_audit 23)
             EditorChrome::setNextItemWidthColumns( kNewKeyColumns );
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer );
             EditorAutomationTags::record( "dataTable.newKey" );
-            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdLabel", "AddKey" ), SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) ) ) && _model.addKey( _newKeyBuffer.c_str() ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdLabel", "AddKey" ), SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) ) ) && _model.editLocalization().addKey( _newKeyBuffer.c_str() ) )
                 _newKeyBuffer.clear();
             EditorAutomationTags::record( "dataTable.addKey" );
         }
@@ -337,7 +337,7 @@ namespace sw::editor
             ( bConfirmable ? EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : EditorWidth::fill() ).applyToNextItem();
             bChanged = EditorWidgets::drawTextField( "##tr", text );
             if ( ImGui::IsItemActivated() )
-                _model.beginRecordEdit( record ); // 활성이 된 프레임에는 아직 글이 바뀌지 않았다
+                _model.editLocalization().beginRecordEdit( record ); // 활성이 된 프레임에는 아직 글이 바뀌지 않았다
         }
 
         if ( ImGui::IsItemHovered() )
@@ -352,12 +352,12 @@ namespace sw::editor
             EditorWidgets::showTooltip( tooltip );
         }
         if ( bChanged )
-            _model.markTranslationEdited( record, cultureIndex );
+            _model.editLocalization().markTranslationEdited( record, cultureIndex );
         if ( bConfirmable )
         {
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) } ) )
-                _model.confirmTranslation( record, cultureIndex );
+                _model.editLocalization().confirmTranslation( record, cultureIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ConfirmTranslationTip" ) );
         }
     }
@@ -373,11 +373,11 @@ namespace sw::editor
 
         vector<size_t>& listVisibleIndex = _listVisibleLocalizationIndex;
         // 줄마다 키 · 원문 · 번역 모두에 검색어를 맞춰 보니 표 전체 x 칸 수다 — 표 판 · 검색어 · 보기가 그대로면 지난 프레임의 목록이 맞다.
-        const bool bVisibleCurrent = _visibleRevision == _model.getSheetRevision() && _bVisibleNeedsWorkOnly == _bNeedsWorkOnly && string_view{ _visibleFilterText } == string_view{ _localizationFilter.c_str() };
+        const bool bVisibleCurrent = _visibleRevision == _model.getLocalization().getSheetRevision() && _bVisibleNeedsWorkOnly == _bNeedsWorkOnly && string_view{ _visibleFilterText } == string_view{ _localizationFilter.c_str() };
         if ( bVisibleCurrent == false )
         {
-            _model.collectVisibleRecords( filter, listVisibleIndex, _bNeedsWorkOnly == SW_TRUE ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
-            _visibleRevision       = _model.getSheetRevision();
+            _model.getLocalization().collectVisibleRecords( filter, listVisibleIndex, _bNeedsWorkOnly == SW_TRUE ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
+            _visibleRevision       = _model.getLocalization().getSheetRevision();
             _bVisibleNeedsWorkOnly = _bNeedsWorkOnly;
             _visibleFilterText     = _localizationFilter.c_str();
         }
@@ -393,7 +393,7 @@ namespace sw::editor
             return;
         }
 
-        const LocalizationSheet&               sheet        = _model.editSheet();
+        const LocalizationSheet&               sheet        = _model.editLocalization().editSheet();
         const size_t                           cultureCount = sheet._listCulture.size();
         fixed_string<constant::buffer::kMax64> sourceHeader;
         formatstring( sourceHeader, "Source (%#)", sheet._sourceCulture );
@@ -432,14 +432,14 @@ namespace sw::editor
             }
 
             if ( deleteIndex >= 0 )
-                _model.deleteRecord( static_cast<size_t>( deleteIndex ) );
+                _model.editLocalization().deleteRecord( static_cast<size_t>( deleteIndex ) );
         }
     }
 
     bool DataTablePanel::drawLocalizationRow( size_t recordIndex, size_t cultureCount )
     {
         bool                bDeleteRequested = false;
-        LocalizationRecord& record           = _model.editSheet()._listRecord[recordIndex];
+        LocalizationRecord& record           = _model.editLocalization().editSheet()._listRecord[recordIndex];
 
         {
             const ScopedEditorID idScope( static_cast<int32>( recordIndex ) );
@@ -461,10 +461,10 @@ namespace sw::editor
             ImGui::TableSetColumnIndex( 1 );
             const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, EditorWidth::fill() );
             if ( ImGui::IsItemActivated() )
-                _model.beginRecordEdit( record );
+                _model.editLocalization().beginRecordEdit( record );
             EditorAutomationTags::recordFormat( "dataTable.source.%#", record._key.c_str() );
             if ( bSourceChanged )
-                _model.markSourceEdited( record );
+                _model.editLocalization().markSourceEdited( record );
 
             for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
             {
