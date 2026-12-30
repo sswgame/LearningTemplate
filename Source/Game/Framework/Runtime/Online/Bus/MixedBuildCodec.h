@@ -51,7 +51,7 @@ namespace sw
             outBytes.clear();
             BitWriter  scratch;
             const bool bInRange = LayoutSerializer::write( value, scratch );
-            if ( bInRange && BinarySerializer::serialize( &value, *T::StaticType(), outBytes, SerializeWriteParams::versioned( version ) ) )
+            if ( bInRange && BinarySerializer::serialize( &value, *T::StaticType(), outBytes, SerializeWriteParams::versioned( version ), getReadContext() ) )
                 return true;
             outBytes.clear();
             logEncodeFailure( T::StaticType()->_fullyQualifiedName, version, bInRange );

@@ -78,11 +78,11 @@ namespace sw
             if constexpr ( KeepsUnknown<T>::value )
             {
                 bWritten = bInRange && bValid &&
-                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listValue ) );
+                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listValue ), getContext() );
             }
             else
             {
-                bWritten = bInRange && bValid && BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ) );
+                bWritten = bInRange && bValid && BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ), getContext() );
             }
             if ( bWritten )
                 return true;
@@ -143,17 +143,20 @@ namespace sw
             TOld                      oldRecord{};
             vector<SchemaOrphanValue> listOrphan;
             const bool                bRecordRead =
-                pData != nullptr && BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read;
+                pData != nullptr && BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadParams::soft( listOrphan ), getContext() )._result == SerializeReadResult::Read;
             if ( bRecordRead == false || listOrphan.empty() == false )
                 return false;
             TNew newRecord{};
             if ( Convert( oldRecord, newRecord ) == false )
                 return false;
             // 사슬이 주는 새 본문은 비밀 아카이브라 쓰기가 지우는 블록을 거친다(`BinarySerializer::serialize( …, Archive& )`)
-            return BinarySerializer::serialize( &newRecord, *TNew::StaticType(), outNewBody );
+            return BinarySerializer::serialize( &newRecord, *TNew::StaticType(), outNewBody, {}, getContext() );
         }
 
     private:
+        /** @brief 레코드를 쓰고 읽는 문맥입니다. 레코드는 상태라 `RuntimeState` 칸도 싣는다(저작 목적은 그 칸을 조용히 뺀다). */
+        static const SerializeContext& getContext() { return SerializeContext::getDefault( SerializePurpose::Snapshot ); }
+
         /** @brief 레코드 머리의 판을 읽습니다(`SerializeWriteParams::versioned` 가 쓴 머리와 같은 배치). 머리가 잘렸으면 false 입니다. */
         static bool readVersionHeader( const vector<uint8>& bytes, uint32& outVersion )
         {
@@ -200,7 +203,7 @@ namespace sw
             constexpr size_t kVersionSize = sizeof( uint32 );
             if ( bytes.size() <= kVersionSize || isVersion( bytes, version ) == false )
                 return false;
-            const SerializeReadResult result = BinarySerializer::deserialize( &outRecord, *T::StaticType(), bytes.data() + kVersionSize, bytes.size() - kVersionSize, SerializeReadParams::soft( outListUnknown ) )._result;
+            const SerializeReadResult result = BinarySerializer::deserialize( &outRecord, *T::StaticType(), bytes.data() + kVersionSize, bytes.size() - kVersionSize, SerializeReadParams::soft( outListUnknown ), getContext() )._result;
             if ( result != SerializeReadResult::Read )
                 return false;
             // 이름이 있는 orphan 은 이 빌드가 아는 칸인데 읽지 못한 것이다(모르는 열거자) — 담아 다시 쓰면 그 칸의 제 값이 사라진다. 손상으로 본다.
