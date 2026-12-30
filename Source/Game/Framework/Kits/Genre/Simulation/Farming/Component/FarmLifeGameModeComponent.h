@@ -60,43 +60,8 @@ namespace sw
         int32 findItemCount( const hashed_string& itemID ) const;
         FUNCTION( Watch = "FarmLife.FishPhase", Tooltip = "TimedReactionPhase name of the fishing line (Open while a fish bites)" )
         TimedReactionPhase getFishPhase() const { return _state._fishLine.getPhase(); }
-        FUNCTION( Watch = "FarmLife.FishCaught", Tooltip = "Fish caught this game" )
-        int32 getFishCaught() const { return _state._fishCaught; }
-        FUNCTION( Watch = "FarmLife.Foraged", Tooltip = "Forage picked this game" )
-        int32 getForagedCount() const { return _state._foragedCount; }
         FUNCTION( Watch = "FarmLife.MineFloor", Tooltip = "Mine floor the farmer is on (0 outside)" )
         int32 getMineFloor() const { return _state._mineFloor; }
-        FUNCTION( Watch = "FarmLife.MineDeepest", Tooltip = "Deepest mine floor reached" )
-        int32 getMineDeepest() const { return _state._mineDeepest; }
-        FUNCTION( Watch = "FarmLife.Products", Tooltip = "Animal products collected this game" )
-        int32 getProductCount() const { return _state._productCount; }
-        FUNCTION( Watch = "FarmLife.ProjectsDone", Tooltip = "Village projects whose materials are all delivered" )
-        int32 getProjectsDone() const;
-        FUNCTION( Watch = "FarmLife.Dating", Tooltip = "Villager the farmer is dating" )
-        hashed_string getDating() const { return _state._datingNPC; }
-        FUNCTION( Watch = "FarmLife.Spouse", Tooltip = "Villager the farmer married" )
-        hashed_string getSpouse() const { return _state._spouse; }
-        FUNCTION( Watch = "FarmLife.Children", Tooltip = "Children in the family" )
-        int32 getChildCount() const { return _state._childCount; }
-        FUNCTION( Watch = "FarmLife.ItemQuality", Tooltip = "Highest quality among the bag stacks of the item named by key (-1 without the item)" )
-        int32 findItemQuality( const hashed_string& itemID ) const;
-        FUNCTION( Watch = "FarmLife.TreeProduce", Tooltip = "Produce hanging on the tree at the orchard spot named by key" )
-        int32 findTreeProduceCount( const hashed_string& spotID ) const;
-        FUNCTION( Watch = "FarmLife.UnreadLetters", Tooltip = "Letters that arrived in the mailbox and are not read yet" )
-        int32 getUnreadLetterCount() const;
-
-        /** @brief 개발 명령 `farm.give <object> <item> <count>` — 가방에 넣습니다. */
-        FUNCTION( DevCommand = "farm.give", Tooltip = "Put items into the bag" )
-        bool giveItem( const hashed_string& itemID, int32 count );
-        /** @brief 개발 명령 `farm.hold <object> <item>` — 가방의 아이템을 손에 듭니다. */
-        FUNCTION( DevCommand = "farm.hold", Tooltip = "Hold an item of the bag" )
-        bool holdItem( const hashed_string& itemID );
-        /** @brief 개발 명령 `farm.goto <object> <spot id>` — 농부를 그 지점에 세웁니다. */
-        FUNCTION( DevCommand = "farm.goto", Tooltip = "Move the farmer onto a spot" )
-        bool gotoSpot( const hashed_string& spotID );
-        /** @brief 개발 명령 `farm.bond <object> <villager> <value>` — 호감도를 정합니다. */
-        FUNCTION( DevCommand = "farm.bond", Tooltip = "Set a villager's affinity" )
-        bool setBond( const hashed_string& factionID, int32 value );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -106,12 +71,13 @@ namespace sw
     private:
         /** @brief @p position 에서 `_spotReach` 안의 가장 가까운 지점입니다. */
         const FarmInteractionPointComponent* findSpot( const float3& position ) const;
-        Inventory*                           findBag();
-        const Inventory*                     findBag() const;
-        void                                 advanceDay( int32 day, const hashed_string& season );
-        bool                                 useMine( const hashed_string& spotID, int32 day, Inventory& bag );
-        bool                                 buyFromStall( const hashed_string& itemID, Inventory& bag );
-        bool                                 eatHeld( Inventory& bag );
+        FUNCTION( TestCallable )
+        Inventory*       findBag();
+        const Inventory* findBag() const;
+        void             advanceDay( int32 day, const hashed_string& season );
+        bool             useMine( const hashed_string& spotID, int32 day, Inventory& bag );
+        bool             buyFromStall( const hashed_string& itemID, Inventory& bag );
+        bool             eatHeld( Inventory& bag );
         /** @brief 플레이어 상태에 생활 레벨(`LifeSkillComponent`)이 있으면 @p type 에 경험치를 더합니다. */
         void gainLifeXP( LifeSkillType type );
         /** @brief 한 번 거둘 때 가방에 넣는 개수입니다(생활 레벨이 있으면 `getYieldBonus` 를 더한다). */

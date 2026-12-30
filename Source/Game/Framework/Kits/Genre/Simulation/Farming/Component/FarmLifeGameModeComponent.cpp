@@ -17,7 +17,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
@@ -388,86 +387,6 @@ namespace sw
     {
         const Inventory* const pBag = findBag();
         return pBag != nullptr ? pBag->getItemCount( itemID ) : 0;
-    }
-
-    int32 FarmLifeGameModeComponent::findItemQuality( const hashed_string& itemID ) const
-    {
-        const Inventory* const pBag    = findBag();
-        const ItemDef* const   pItem   = pBag != nullptr ? pBag->getCatalog().find( itemID ) : nullptr;
-        int32                  quality = kNoItemQuality;
-        for ( int32 slot = 0; pItem != nullptr && slot < pBag->getSlotCount(); ++slot )
-        {
-            const InventorySlot& stack = pBag->getSlot( slot );
-            if ( stack.isEmpty() == false && stack._itemID == itemID )
-                quality = MathUtil::max( quality, pItem->computeQuality( stack._quality ) );
-        }
-        return quality;
-    }
-
-    int32 FarmLifeGameModeComponent::findTreeProduceCount( const hashed_string& spotID ) const
-    {
-        const FarmOrchardTreeState* const pTree = _state.findTree( spotID );
-        return pTree != nullptr ? pTree->_produceCount : 0;
-    }
-
-    int32 FarmLifeGameModeComponent::getUnreadLetterCount() const
-    {
-        const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
-        return pState != nullptr && _pLife != nullptr ? _state.countUnreadLetters( *_pLife, pState->getFlags() ) : 0;
-    }
-
-    int32 FarmLifeGameModeComponent::getProjectsDone() const
-    {
-        if ( _pLife == nullptr )
-            return 0;
-        int32 count = 0;
-        for ( const FarmProjectDef& project : _pLife->getProjects() )
-        {
-            count += _state.isProjectDone( project ) ? 1 : 0;
-        }
-        return count;
-    }
-
-    bool FarmLifeGameModeComponent::giveItem( const hashed_string& itemID, int32 count )
-    {
-        Inventory* const pBag = findBag();
-        return pBag != nullptr && pBag->addItem( itemID, count ) == count;
-    }
-
-    bool FarmLifeGameModeComponent::holdItem( const hashed_string& itemID )
-    {
-        if ( findItemCount( itemID ) <= 0 )
-            return false;
-        _state._heldItem = itemID;
-        return true;
-    }
-
-    bool FarmLifeGameModeComponent::gotoSpot( const hashed_string& spotID )
-    {
-        FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
-        if ( pFarm == nullptr )
-            return false;
-        for ( const GameObjectHandle handle : _listSpot )
-        {
-            const FarmInteractionPointComponent* const pSpot = findOn<FarmInteractionPointComponent>( handle );
-            AbsolutePosition                           position;
-            const bool                                 bWanted = pSpot != nullptr && pSpot->getSpotID() == spotID;
-            if ( bWanted && pFarm->tryGetObjectPosition( handle, position ) )
-            {
-                pFarm->setFarmerPosition( float3{ position._value._x, 0.0f, position._value._z } );
-                return true;
-            }
-        }
-        return false;
-    }
-
-    bool FarmLifeGameModeComponent::setBond( const hashed_string& factionID, int32 value )
-    {
-        ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
-        if ( pReputation == nullptr || pReputation->isOpen() == false )
-            return false;
-        pReputation->requireReputation().setValue( factionID, value );
-        return true;
     }
 
     const FarmInteractionPointComponent* FarmLifeGameModeComponent::findSpot( const float3& position ) const
