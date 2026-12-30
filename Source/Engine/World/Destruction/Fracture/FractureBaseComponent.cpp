@@ -2010,6 +2010,7 @@ namespace sw
         if ( _bFractured == SW_FALSE && activate() == false )
             return;
         _groupBodies.restore( makeSpawnContext( physics ), listPose, getManagerWorldOrigin(), _bAuthority == false ); // `readSnapshot` 이 번호 오름차순을 보장한다
+        onAnchoredShapeChanged();                                                                                     // 사건 없이 상태가 통째로 바뀌었다 — 붙은 조각이 달라졌을 수 있다
     }
 
     void FractureBaseComponent::onRegister( GameObjectManager& manager )

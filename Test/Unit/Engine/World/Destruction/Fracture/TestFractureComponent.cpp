@@ -6,10 +6,14 @@
 #include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureComponent.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/Fracture/PolygonFractureUtil.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -21,6 +25,41 @@
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
+namespace sw
+{
+    /** @brief 2 m 벽을 자산 파일 없이 쪼개고, 붙은 조각의 형태가 바뀌었다는 알림을 세는 테스트 파괴물입니다. */
+    REFLECT( HideInMenu )
+    class AnchoredShapeCountTestComponent : public FractureBaseComponent
+    {
+    public:
+        REFLECT_BODY();
+        uint32 _changeCount{ 0 }; ///< `onAnchoredShapeChanged` 를 받은 수
+
+        explicit AnchoredShapeCountTestComponent( GameObject& owner )
+            : FractureBaseComponent( owner )
+        {
+        }
+
+    protected:
+        bool uses2DPhysics() const override { return true; }
+        void onAnchoredShapeChanged() override { ++_changeCount; }
+
+        shared_ptr<const FractureAsset> loadFracture() override
+        {
+            const vector<float2> listBorder{
+                float2{-1.0f, 0.0f},
+                float2{ 1.0f, 0.0f},
+                float2{ 1.0f, 2.0f},
+                float2{-1.0f, 2.0f}
+            };
+            FractureSettings settings;
+            settings._pieceCount            = 12;
+            shared_ptr<FractureAsset> asset = sw::make_shared<FractureAsset>();
+            return PolygonFractureUtil::fracture( listBorder, settings, *asset ).has_value() ? asset : nullptr;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFractureComponent )
 using namespace sw;
@@ -167,4 +206,43 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     SW_EXPECT_EQUAL( pFracture->getDynamicBodyCount(), 0u );
 }
 
+/**
+ * @brief [FractureComponentTest] 결함: 스냅샷(세이브 · 네트워크)으로 부서진 벽은 붙은 조각의 형태가 바뀌었다고 알리지 않아 내비메시가 온전한 벽으로 남았다
+ * @details 음성 대조: `applySnapshotNow` 가 `onAnchoredShapeChanged` 를 부르지 않으면 받은 쪽의 수가 0 에 머문다.
+ */
+SW_TEST_CASE( FractureComponentTest, AppliedSnapshotReportsTheAnchoredShape )
+{
+    using namespace sw;
+    GameObjectManager                manager;
+    AnchoredShapeCountTestComponent* pSource   = manager.createGameObject( hashed_string( "Source" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    AnchoredShapeCountTestComponent* pReceiver = manager.createGameObject( hashed_string( "Receiver" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSource );
+    SW_REQUIRE_NOT_NULL( pReceiver );
+    for ( AnchoredShapeCountTestComponent* pWall : { pSource, pReceiver } )
+    {
+        pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+        pWall->setAnchorMode( FractureAnchorMode::Bottom );
+    }
+    pReceiver->setAuthority( false );
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 2 );
+    SW_REQUIRE_TRUE( pSource->isStateReady() && pReceiver->isStateReady() );
+
+    pSource->applyRadialDamageAtWorld( float3{ 1.0f, 2.0f, 0.0f }, 0.6f, 100000.0f, 0.0f );
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+    SW_REQUIRE_TRUE( pSource->isFractured() );
+    SW_EXPECT_EQUAL( pSource->_changeCount, 1u );
+    SW_EXPECT_EQUAL( pReceiver->_changeCount, 0u );
+
+    vector<uint8> snapshot;
+    pSource->makeNetworkSnapshot( snapshot );
+    pReceiver->applyNetworkSnapshot( snapshot.data(), snapshot.size() );
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+    SW_REQUIRE_TRUE( pReceiver->isFractured() );
+    SW_EXPECT_EQUAL( pReceiver->_changeCount, 1u );
+    SW_EXPECT_EQUAL( pReceiver->getStaticBodyCount(), pSource->getStaticBodyCount() );
+}
+
 SW_TEST_FILE_END()
+
+#include "TestFractureComponent.cpp.gen.inl"

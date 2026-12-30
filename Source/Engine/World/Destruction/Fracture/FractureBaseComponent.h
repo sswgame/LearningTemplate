@@ -545,7 +545,7 @@ namespace sw
         virtual bool isFractureStale() const { return false; }
         /** @brief 쥔 프로필을 받은 뒤 프로필 캐시가 다시 읽었는지 봅니다(제자리 다시 읽기 — 상태가 든 값을 새로 받아야 한다). */
         bool isProfileStale() const { return _profileReload.isStale(); }
-        /** @brief 붙어 있는 조각의 형태가 바뀌었을 때 불립니다. 처음 쪼갰을 때, 붙은 그룹이 갈라졌을 때, 떨어졌을 때입니다. 게임 스레드의 물리 프레임 안에서 호출됩니다. */
+        /** @brief 붙어 있는 조각의 형태가 바뀌었을 때 불립니다. 처음 쪼갰을 때, 붙은 그룹이 갈라졌을 때, 떨어졌을 때, 쪼갠 상태의 스냅샷을 적용했을 때입니다. 게임 스레드의 물리 프레임 안에서 호출됩니다. */
         virtual void onAnchoredShapeChanged() {}
 
         void onPhysicsFrameBegin( const FixedStepContext& context );
