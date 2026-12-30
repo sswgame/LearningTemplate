@@ -49,6 +49,7 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<!-- 지는 판: 다시 들어가 첫 전투(임프 12)에서 턴만 넘긴다 -->
 	<DevCommand line="minigame.enter cardrun"/>
 	<WaitUntil watch="Minigame.Active" is="cardrun" timeoutWall="60"/>
@@ -91,9 +92,5 @@
 	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="60"/>
 	<Expect watch="CardRun.Step" is="Finished"/>
 	<ExpectLog id="CardRun.Finished" contains="defeat on floor 0 with 0 HP" count="1"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

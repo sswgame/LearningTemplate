@@ -195,4 +195,22 @@ SW_TEST_CASE( CardBattleGameModeTest, NegativeEffectAmountIsRefused )
     SW_EXPECT_TRUE( zeroAmount.loadFromDetachedText( R"(<CardBattleCatalog><Card id="wait" name="Wait" cost="0"><Effect type="Block" amount="0"/></Card></CardBattleCatalog>)", "NegativeEffectAmountIsRefused" ) );
 }
 
+/** @brief [CardBattleGameModeTest] 카드를 내지 않고 턴만 넘기면 상대의 피해가 쌓여 체력이 다한 턴에 지고, 끝난 판은 명령을 받지 않는다 */
+SW_TEST_CASE_F( CardBattleGameModeTest, EndingEveryTurnLosesTheBattle )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    for ( int32 turn = 1; turn < 10; ++turn ) // 체력 50 을 턴마다 5 씩 잃는다
+    {
+        SW_REQUIRE_TRUE( _pGameMode->endTurn() );
+        SW_EXPECT_EQUAL( 50 - 5 * turn, _pGameMode->getPlayerHP() );
+    }
+    SW_EXPECT_EQUAL( MatchResult::Ongoing, _pGameMode->getPhase() );
+    SW_REQUIRE_TRUE( _pGameMode->endTurn() );
+    SW_EXPECT_EQUAL( 0, _pGameMode->getPlayerHP() );
+    SW_EXPECT_EQUAL( MatchResult::Lose, _pGameMode->getPhase() );
+    SW_EXPECT_FALSE( _pGameMode->endTurn() );
+    _manager.endPlay();
+}
+
 SW_TEST_FILE_END()

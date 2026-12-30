@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  클래식 JRPG 의 필드 커맨드와 파티 대화: 등불지기는 길가의 파수꾼에게 겨루기를 청하고, 심지술사로 바꿔 등지기에게 캐물어 돈을 받는다. 쉼터에서는 파티 대화를 본다.
-  감시 값: JRPG.FieldDone · JRPG.PartyChats · JRPG.Gold. 실행: ctest -R Scenario.hub
+  클래식 JRPG 의 필드 커맨드와 파티 대화: 등불지기는 길가의 파수꾼에게 겨루기를 청하고, 심지술사로 바꿔 등지기에게 캐물어 돈을 받는다. 쉼터에서는 파티 대화를 본다. 남은 길은 자동 플레이로 끝낸다.
+  감시 값: Match.Result · JRPG.FieldDone · JRPG.PartyChats · JRPG.Gold. 실행: ctest -R Scenario.hub
 -->
-<Scenario name="game.classic_jrpg.classic_jrpg_field" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.classic_jrpg.classic_jrpg_field" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
@@ -50,6 +50,11 @@
 	<Action name="JRPG.PartyChat"/>
 	<AdvanceSimulation frames="5"/> <!-- 거절이 내용: 열렸다면 이 안에 수가 는다 -->
 	<Expect watch="JRPG.PartyChats" equals="1"/>
+	<!-- 자동 플레이 스위치를 켜면 입력 없이 길 끝의 보스전까지 끝낸다(이기고 지는 것은 난수 열에 달려 판정하지 않는다) -->
+	<DevCommand line="jrpg.hero Director lantern_guard"/> <!-- 첫 장의 보스로 맞춘다 -->
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="Match.Result" isOneOf="Win,Lose" timeoutFrames="3600"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="jrpg.resetStory Director"/> <!-- 다음 실행에 기록을 남기지 않는다 -->
 	<Pass/>
 </Scenario>

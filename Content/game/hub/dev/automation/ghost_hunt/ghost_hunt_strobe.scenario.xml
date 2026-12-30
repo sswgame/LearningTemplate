@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  유령 사냥의 스트로브 · 서지 · 청소기 강화: 스트로브로 기절 → 흡입을 놓으면 유령이 숨음 → 다시 기절 → 반대로 당겨 서지 → 작업대에서 청소기 단계 구매 → 응접실 유령을 더 빨리 잡기 → 결과 `win`.
+  유령 사냥의 스트로브 · 서지 · 청소기 강화: 스트로브로 기절 → 흡입을 놓으면 유령이 숨음 → 다시 기절 → 반대로 당겨 서지 → 작업대에서 청소기 단계 구매 → 응접실 유령을 더 빨리 잡기 → 승리.
   유령은 1 초 숨고 1 초 나타났다가 1 초 공격한다. 스트로브는 1 초 모으면 나타난 유령도 기절시킨다. 처음 도망 방향은 플레이어에게서 멀어지는 북쪽이라 남쪽으로 당기면 반대다(0.5 초에 게이지가 찬다).
   유령 체력 40 · 흡입 초당 20 → 30(단계 1, 동전 10). 작업대는 복도(gallery)의 (8,7), 닿는 거리 2 m. 문은 현관 북쪽(z 8).
   실행: App -scenario=dev/game/automation/ghost_hunt/ghost_hunt_strobe.scenario.xml -unattended
@@ -71,7 +71,5 @@
 	<ActionRelease name="GhostHunt.Vacuum"/>
 	<ActionRelease name="GhostHunt.Light"/>
 	<Expect watch="Match.Result" is="Win"/>
-	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

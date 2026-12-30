@@ -460,4 +460,26 @@ SW_TEST_CASE( ScheduleSimulationTest, ActivityNamesStayTheSame )
     SW_EXPECT_EQUAL( string( "Attend, GoTo, Meet, Sleep, StayHome, UseObject, Wander, WorkAt" ), ScheduleActivityRegistry::joinNames() );
 }
 
+/** @brief [ScheduleSimulationTest] 하루를 1 분씩 흘리면 NPC 는 블록을 건너뛰지 않고 시각 순서로 지나 자정에는 잠자리에 있다 */
+SW_TEST_CASE( ScheduleSimulationTest, DayPassesItsBlocksInOrder )
+{
+    sw::ScheduleCatalog catalog;
+    registerCatalog( catalog );
+    const sw::ScheduleSimulationRules settings;
+    sw::ScheduleSimulation            schedule;
+    SW_REQUIRE_TRUE( schedule.initialize( catalog, settings, 6 * kHour ) );
+    const int32       worker         = schedule.findNPCIndex( sw::hashed_string( "a" ) ).value();
+    const utf8* const kArrActivity[] = { "Sleep", "WorkAt", "Wander", "Meet", "Sleep" };
+    const size_t      activityCount  = sizeof( kArrActivity ) / sizeof( kArrActivity[0] );
+    size_t            passedCount    = 0;
+    for ( int32 minute = 6 * kHour; minute <= 24 * kHour; ++minute )
+    {
+        schedule.advanceTo( minute );
+        if ( passedCount < activityCount && schedule.getNPCView( worker )._activity == sw::hashed_string( kArrActivity[passedCount] ) )
+            ++passedCount;
+    }
+    SW_EXPECT_EQUAL( activityCount, passedCount );
+    SW_EXPECT_TRUE( schedule.getNPCView( worker )._activity == sw::hashed_string( "Sleep" ) );
+}
+
 SW_TEST_FILE_END()

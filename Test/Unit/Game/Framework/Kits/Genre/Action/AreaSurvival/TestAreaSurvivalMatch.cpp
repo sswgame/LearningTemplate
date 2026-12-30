@@ -107,4 +107,46 @@ SW_TEST_CASE( AreaSurvivalTest, RefusesTagInputsAndUnknownLoot )
     SW_EXPECT_TRUE( match.getSurvivors().empty() );
 }
 
+/** @brief [AreaSurvivalTest] 사냥한 야생은 재등장 시간 전에는 돌아오지 않고, 지나면 제 체력으로 다시 나타난다 */
+SW_TEST_CASE( AreaSurvivalTest, HuntedWildlifeComesBackAfterItsDelay )
+{
+    SmallSurvivalData data;
+    SW_REQUIRE_TRUE( data.load() );
+    sw::AreaSurvivalCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( "<AreaSurvivalCatalog teamCount=\"2\" teamSize=\"1\" health=\"300\" attack=\"12\" range=\"2\" speed=\"6\" attackInterval=\"1\">"
+                                                   "<Area id=\"a\" x=\"10\" y=\"10\" lootTable=\"crate\" gatherItem=\"salvage_scrap\"/><Area id=\"b\" x=\"60\" y=\"10\" lootTable=\"crate\" gatherItem=\"salvage_wood\"/>"
+                                                   "<Wild id=\"hound\" area=\"b\" health=\"90\" attack=\"10\" range=\"2\" attackInterval=\"1.2\" respawn=\"5\" lootTable=\"crate\"/>"
+                                                   "<Restrict id=\"a\" at=\"200\"/><Restrict id=\"b\" at=\"200\"/>"
+                                                   "</AreaSurvivalCatalog>" ) );
+    sw::AreaSurvivalMatch match;
+    SW_REQUIRE_TRUE( match.initialize( catalog, data._recipes, data._loot, 3 ) );
+    sw::SurvivalCommand command;
+    command._type = sw::SurvivalCommandType::SetBot;
+    for ( int32 survivor = 0; survivor < 2; ++survivor )
+    {
+        command._survivor = survivor;
+        SW_REQUIRE_TRUE( match.submit( command ) );
+    }
+    SW_REQUIRE_TRUE( match.placeSurvivor( 0, sw::float2{ 60.0f, 10.0f } ) );
+    command       = sw::SurvivalCommand{};
+    command._type = sw::SurvivalCommandType::Hunt;
+    SW_REQUIRE_TRUE( match.submit( command ) );
+    for ( int32 step = 0; step < 200 && match.getWildlife()[0].isAlive(); ++step )
+    {
+        match.step();
+    }
+    SW_REQUIRE_FALSE( match.getWildlife()[0].isAlive() );
+    for ( int32 step = 0; step < 40; ++step ) // 4 초
+    {
+        match.step();
+    }
+    SW_EXPECT_FALSE( match.getWildlife()[0].isAlive() );
+    for ( int32 step = 0; step < 20; ++step ) // 6 초
+    {
+        match.step();
+    }
+    SW_EXPECT_EQUAL( 90.0f, match.getWildlife()[0]._health );
+    SW_EXPECT_FALSE( match.isEnded() );
+}
+
 SW_TEST_FILE_END()
