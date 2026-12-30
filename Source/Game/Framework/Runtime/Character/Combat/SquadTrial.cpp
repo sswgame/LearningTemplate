@@ -9,26 +9,22 @@ namespace sw
 {
     namespace
     {
-        struct SquadTrialInternal
-        {
-            static constexpr int32 kButtonBits = 8; ///< 묶은 정수에서 버튼이 드는 아래 비트 수
-            static constexpr int32 kButtonEnd  = 1 << static_cast<int32>( SquadButton::Count );
-            static_assert( static_cast<int32>( SquadButton::Count ) <= kButtonBits );
-        };
+        constexpr int32 kButtonBits = 8; ///< 묶은 정수에서 버튼이 드는 아래 비트 수
+        constexpr int32 kButtonEnd  = 1 << static_cast<int32>( SquadButton::Count );
+        static_assert( static_cast<int32>( SquadButton::Count ) <= kButtonBits );
     } // namespace
 
     int32 SquadInputRun::pack() const
     {
-        return ( _stepCount << SquadTrialInternal::kButtonBits ) | static_cast<int32>( _buttonMask );
+        return ( _stepCount << kButtonBits ) | static_cast<int32>( _buttonMask );
     }
 
     optional<SquadInputRun> SquadInputRun::unpack( int32 packed )
     {
-        using Internal          = SquadTrialInternal;
-        const int32 stepCount   = packed >> Internal::kButtonBits;
-        const int32 buttonMask  = packed & ( ( 1 << Internal::kButtonBits ) - 1 );
+        const int32 stepCount   = packed >> kButtonBits;
+        const int32 buttonMask  = packed & ( ( 1 << kButtonBits ) - 1 );
         const bool  bStepsFit   = 1 <= stepCount && stepCount <= kMaxStepCount;
-        const bool  bButtonsFit = buttonMask < Internal::kButtonEnd;
+        const bool  bButtonsFit = buttonMask < kButtonEnd;
         if ( bStepsFit == false || bButtonsFit == false )
             return nullopt;
         return SquadInputRun{ static_cast<uint32>( buttonMask ), stepCount };

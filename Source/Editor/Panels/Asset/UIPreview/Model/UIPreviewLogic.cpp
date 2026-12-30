@@ -41,12 +41,9 @@ namespace sw::editor
 {
     namespace
     {
-        struct UIPreviewLogicInternal
-        {
-            /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`CultureTable::normalizeCode`)가 쓰는 이름과 같다.
-            static constexpr string_view kPseudoAccented = "qps_ploc";
-            static constexpr string_view kPseudoMirrored = "qps_plocm";
-        };
+        /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`CultureTable::normalizeCode`)가 쓰는 이름과 같다.
+        constexpr string_view kPseudoAccented = "qps_ploc";
+        constexpr string_view kPseudoMirrored = "qps_plocm";
     } // namespace
 
     UIPreviewPointerTracker::UIPreviewPointerTracker()
@@ -279,7 +276,7 @@ namespace sw::editor
 
     bool UIPreviewLogic::isPseudoLanguage( string_view code )
     {
-        return code == UIPreviewLogicInternal::kPseudoAccented || code == UIPreviewLogicInternal::kPseudoMirrored;
+        return code == kPseudoAccented || code == kPseudoMirrored;
     }
 
     void UIPreviewLogic::makeLanguageChoices( const vector<string>& listAvailable, vector<string>& outListCode )
@@ -297,8 +294,8 @@ namespace sw::editor
         {
             outListCode.push_back( code );
         }
-        outListCode.push_back( string( UIPreviewLogicInternal::kPseudoAccented ) );
-        outListCode.push_back( string( UIPreviewLogicInternal::kPseudoMirrored ) );
+        outListCode.push_back( string( kPseudoAccented ) );
+        outListCode.push_back( string( kPseudoMirrored ) );
     }
 
     optional<uint32> UIPreviewLogic::findWidgetOrdinal( const WidgetTree& tree, const WidgetID& id )

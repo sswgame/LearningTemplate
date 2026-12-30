@@ -16,14 +16,10 @@ namespace sw
 {
     namespace
     {
-        struct JoltJobManagerInternal
-        {
-            /** @brief 이 스레드가 지금 태스크로 잡을 실행 중이면 그 실행 칸 번호, 아니면 -1 입니다(잡 안에서 스텝을 기다릴 때 자기 칸을 건너뛴다). */
-            static thread_local int32 t_executingSlot;
-            /** @brief `CreateJobs` 가 한 번에 큐에 넣는 잡 수입니다(스택 배열 크기). */
-            static constexpr JPH::uint32 kQueueBatchCount = 64;
-        };
-        thread_local int32 JoltJobManagerInternal::t_executingSlot{ constant::InvalidIndex::kInt32 };
+        /** @brief 이 스레드가 지금 태스크로 잡을 실행 중이면 그 실행 칸 번호, 아니면 -1 입니다(잡 안에서 스텝을 기다릴 때 자기 칸을 건너뛴다). */
+        thread_local int32 t_executingSlot{ constant::InvalidIndex::kInt32 };
+        /** @brief `CreateJobs` 가 한 번에 큐에 넣는 잡 수입니다(스택 배열 크기). */
+        constexpr JPH::uint32 kQueueBatchCount = 64;
     } // namespace
 
     JoltJobManager::JoltJobManager( uint32 maxBarrierCount )
@@ -76,14 +72,14 @@ namespace sw
     void JoltJobManager::CreateJobs( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JobHandle* pOutHandle, JPH::uint32 jobCount,
                                      JPH::uint32 dependencyCount )
     {
-        Job*        arrJob[JoltJobManagerInternal::kQueueBatchCount];
+        Job*        arrJob[kQueueBatchCount];
         JPH::uint32 batchCount = 0;
         for ( JPH::uint32 jobIndex = 0; jobIndex < jobCount; ++jobIndex )
         {
             arrJob[batchCount]   = allocateJob( pJobName, color, jobFunction, dependencyCount );
             pOutHandle[jobIndex] = JobHandle{ arrJob[batchCount] };
             ++batchCount;
-            if ( batchCount == JoltJobManagerInternal::kQueueBatchCount || jobIndex + 1 == jobCount )
+            if ( batchCount == kQueueBatchCount || jobIndex + 1 == jobCount )
             {
                 if ( dependencyCount == 0 )
                     QueueJobs( arrJob, batchCount );
@@ -164,7 +160,7 @@ namespace sw
         // 장벽에 붙기 전에 끝난 잡은 장벽이 기다리지 않는다. 지금 실행 중인 칸마다 그 실행이 나올 때까지 기다려 선후를 맺는다(파일 머리말 주의).
         for ( uint32 slotIndex = 0; slotIndex < kMaxExecutorSlotCount; ++slotIndex )
         {
-            if ( static_cast<int32>( slotIndex ) == JoltJobManagerInternal::t_executingSlot )
+            if ( static_cast<int32>( slotIndex ) == t_executingSlot )
                 continue;
             const ExecutorSlot& slot         = _arrExecutorSlot[slotIndex];
             const uint64        enteredCount = slot._enterCount.load( std::memory_order_acquire );
@@ -199,15 +195,15 @@ namespace sw
         {
             if ( _pTaskManager != nullptr )
             {
-                const uint32  slotIndex                 = MathUtil::min( _pTaskManager->getOrCreateCurrentThreadScratchSlot(), kMaxExecutorSlotCount - 1 );
-                ExecutorSlot& slot                      = _arrExecutorSlot[slotIndex];
-                const int32   previousSlot              = JoltJobManagerInternal::t_executingSlot;
-                JoltJobManagerInternal::t_executingSlot = static_cast<int32>( slotIndex );
+                const uint32  slotIndex    = MathUtil::min( _pTaskManager->getOrCreateCurrentThreadScratchSlot(), kMaxExecutorSlotCount - 1 );
+                ExecutorSlot& slot         = _arrExecutorSlot[slotIndex];
+                const int32   previousSlot = t_executingSlot;
+                t_executingSlot            = static_cast<int32>( slotIndex );
                 slot._enterCount.fetch_add( 1, std::memory_order_acq_rel );
                 pJob->Execute();
                 slot._exitCount.fetch_add( 1, std::memory_order_release );
                 _executorExit.notifyAll(); // 잠든 `WaitForJobs` 가 없으면 펜스와 읽기 하나로 끝난다
-                JoltJobManagerInternal::t_executingSlot = previousSlot;
+                t_executingSlot = previousSlot;
             }
             else
             {

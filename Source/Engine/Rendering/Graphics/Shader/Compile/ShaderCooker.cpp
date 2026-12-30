@@ -29,14 +29,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ShaderCookerInternal
-        {
-        };
-
-    } // namespace
-
     uint64 ShaderCooker::computePermutationHash( const vector<string>& listPermutation )
     {
         return computeDefineHash( makeCompileDefines( listPermutation ) );
