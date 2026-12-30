@@ -38,6 +38,31 @@ namespace
 
         static float32 getHealth( const SurvivalHorrorGameModeComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetHealth ); }
         static float32 getSanity( const SurvivalHorrorGameModeComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetSanity ); }
+
+        static constexpr const utf8* kBagField = "_bag";
+        static constexpr const utf8* kPlayerPositionField = "_playerPosition";
+        static constexpr const utf8* kRequireSession = "requireSession";
+
+        static int32 countMonsters( const SurvivalHorrorGameModeComponent& self )
+        {
+            int32 count = 0;
+            for ( size_t spot = 0; spot < self.getStage()._listSpot.size(); ++spot )
+            {
+                count += self.getStage()._listSpot[spot]._type == SurvivalHorrorInteractionPointType::Monster && self.isSpotUsed( spot ) == false ? 1 : 0;
+            }
+            return count;
+        }
+        static int32 getHeldCount( const SurvivalHorrorGameModeComponent& self, const hashed_string& itemID ) { return test::ReflectedFieldRead::readReference<GridInventory>( self, kBagField ).getItemCount( itemID ); }
+        static float32 getPlayerX( const SurvivalHorrorGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<float2>( self, kPlayerPositionField )._x; }
+        [[nodiscard]] static bool hurtPlayer( SurvivalHorrorGameModeComponent& self, float32 health, float32 sanity )
+        {
+            const bool bNegative = health < 0.0f || sanity < 0.0f;
+            if ( self.isAcceptingInput() == false || bNegative )
+                return false;
+            test::ReflectedMethod<SurvivalHorrorSession &()>::call( self, kRequireSession ).applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
+            test::ReflectedMethod<SurvivalHorrorSession &()>::call( self, kRequireSession ).loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
+            return true;
+        }
     };
 
     constexpr const utf8* kSurvivalGameModeXML = R"(<SurvivalHorrorCatalog>
@@ -174,7 +199,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    SW_EXPECT_EQUAL( 1, pDirector->countMonsters() );
+    SW_EXPECT_EQUAL( 1, SurvivalHorrorGameModeComponentTestAccess::countMonsters( *pDirector ) );
 
     SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_EXPECT_EQUAL( 1, pDirector->getItemCount() );
@@ -205,7 +230,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
     {
         manager.update( GameSeconds{ kSurvivalGameModeStep } );
     }
-    SW_EXPECT_EQUAL( 0, pDirector->countMonsters() );
+    SW_EXPECT_EQUAL( 0, SurvivalHorrorGameModeComponentTestAccess::countMonsters( *pDirector ) );
     SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     vector<MinigameResultValue> listValue;
@@ -227,7 +252,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, LockedDoorStopsThePlayer )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f );
-    SW_EXPECT_TRUE( pDirector->getPlayerX() < 8.0f );
+    SW_EXPECT_TRUE( SurvivalHorrorGameModeComponentTestAccess::getPlayerX( *pDirector ) < 8.0f );
     SW_EXPECT_FALSE( pDirector->isInDarkness() );
     manager.endPlay();
 }
@@ -380,18 +405,18 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, HealMixesHerbsBeforeUsingThem )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     SurvivalGameModeFixture::pressUse( manager, *pDirector );
-    SW_REQUIRE_TRUE( pDirector->hurtPlayer( 50.0f, 0.0f ) );
+    SW_REQUIRE_TRUE( SurvivalHorrorGameModeComponentTestAccess::hurtPlayer( *pDirector, 50.0f, 0.0f ) );
 
     SurvivalHorrorCommand heal;
     heal._bHealTriggered = SW_TRUE;
     SW_REQUIRE_TRUE( pDirector->submitPlayerInput( heal ) );
     manager.update( GameSeconds{ kSurvivalGameModeStep } );
-    SW_EXPECT_EQUAL( 0, pDirector->getHeldCount( hashed_string( "herb" ) ) );
-    SW_EXPECT_EQUAL( 1, pDirector->getHeldCount( hashed_string( "mix" ) ) );
+    SW_EXPECT_EQUAL( 0, SurvivalHorrorGameModeComponentTestAccess::getHeldCount( *pDirector, hashed_string( "herb" ) ) );
+    SW_EXPECT_EQUAL( 1, SurvivalHorrorGameModeComponentTestAccess::getHeldCount( *pDirector, hashed_string( "mix" ) ) );
     SW_EXPECT_NEAR( 50.0f, SurvivalHorrorGameModeComponentTestAccess::getHealth( *pDirector ), 0.001f );
     SW_REQUIRE_TRUE( pDirector->submitPlayerInput( heal ) );
     manager.update( GameSeconds{ kSurvivalGameModeStep } );
-    SW_EXPECT_EQUAL( 0, pDirector->getHeldCount( hashed_string( "mix" ) ) );
+    SW_EXPECT_EQUAL( 0, SurvivalHorrorGameModeComponentTestAccess::getHeldCount( *pDirector, hashed_string( "mix" ) ) );
     SW_EXPECT_NEAR( 100.0f, SurvivalHorrorGameModeComponentTestAccess::getHealth( *pDirector ), 0.001f );
     manager.endPlay();
 }
@@ -407,10 +432,10 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, EmptySanityLosesTheMatch )
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    SW_REQUIRE_TRUE( pDirector->hurtPlayer( 0.0f, 99.0f ) );
+    SW_REQUIRE_TRUE( SurvivalHorrorGameModeComponentTestAccess::hurtPlayer( *pDirector, 0.0f, 99.0f ) );
     manager.update( GameSeconds{ kSurvivalGameModeStep } );
     SW_EXPECT_EQUAL( MatchResult::Ongoing, pDirector->getMatchResult() );
-    SW_REQUIRE_TRUE( pDirector->hurtPlayer( 0.0f, 1.0f ) );
+    SW_REQUIRE_TRUE( SurvivalHorrorGameModeComponentTestAccess::hurtPlayer( *pDirector, 0.0f, 1.0f ) );
     manager.update( GameSeconds{ kSurvivalGameModeStep } );
     SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
     SW_EXPECT_NEAR( 100.0f, SurvivalHorrorGameModeComponentTestAccess::getHealth( *pDirector ), 0.001f );

@@ -102,43 +102,13 @@ namespace sw
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 `requireSession` 이 멈춘다). 감시 값은 열기 전에 값이 없다.
-        bool isInDarkness() const;
-        FUNCTION( Watch = "SurvivalHorror.Dark", Tooltip = "1 while the player is in a dark room" )
-        optional<bool> findInDarkness() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::isInDarkness ); }
-        FUNCTION( Watch = "SurvivalHorror.Health", Tooltip = "Health of the player" )
-        optional<float32> findHealth() const { return _session.transform( &SurvivalHorrorSession::getHealth ); }
-        float32           getHealthRatio() const;
-        FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
-        optional<float32> findSanity() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getSanity ); }
-        float32           getSanityRatio() const { return requireSession().getSanityRatio(); }
-        FUNCTION( Watch = "SurvivalHorror.Battery", Tooltip = "Flashlight battery left" )
-        optional<float32> findBattery() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getBattery ); }
-        FUNCTION( Watch = "SurvivalHorror.Hallucinating", Tooltip = "1 while the sanity is low enough to hallucinate" )
-        optional<bool> findHallucinating() const { return _session.transform( &SurvivalHorrorSession::isHallucinating ); }
-        float32        getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
-        bool           isFlashlightOn() const { return requireSession().isFlashlightOn(); }
-        FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )
-        optional<bool> findFlashlightOn() const { return _session.transform( &SurvivalHorrorSession::isFlashlightOn ); }
-        FUNCTION( Watch = "SurvivalHorror.BagRows", Tooltip = "Rows of the bag grid" )
-        int32 getBagRows() const { return _bag.getHeight(); }
+        bool    isInDarkness() const;
+        float32 getHealthRatio() const;
+        float32 getSanityRatio() const { return requireSession().getSanityRatio(); }
+        float32 getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
+        bool    isFlashlightOn() const { return requireSession().isFlashlightOn(); }
         FUNCTION( Watch = "SurvivalHorror.Items", Tooltip = "Stacks in the bag" )
         int32 getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
-        FUNCTION( Watch = "SurvivalHorror.HasItem", Tooltip = "How many of the item (key) the bag holds" )
-        int32 getHeldCount( const hashed_string& itemID ) const { return _bag.getItemCount( itemID ); }
-        /** @brief 아이템 상자에서 물건이 든 칸 수입니다. */
-        FUNCTION( Watch = "SurvivalHorror.BoxItems", Tooltip = "Filled slots of the item box" )
-        int32 countBoxItems() const;
-        /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */
-        FUNCTION( Watch = "SurvivalHorror.Monsters", Tooltip = "Monsters left" )
-        int32 countMonsters() const;
-        FUNCTION( Watch = "SurvivalHorror.PlayerX", Tooltip = "Absolute X of the player (m)" )
-        float32 getPlayerX() const { return _playerPosition._x; }
-        FUNCTION( Watch = "SurvivalHorror.PlayerZ", Tooltip = "Absolute Z of the player (m)" )
-        float32 getPlayerZ() const { return _playerPosition._y; }
-
-        // ---- 판 만들기(시나리오 · 개발 명령) ----
-        [[nodiscard]] FUNCTION( DevCommand = "survivalhorror.hurt", Tooltip = "Take health and sanity from the player" )
-        bool hurtPlayer( float32 health, float32 sanity );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -147,6 +117,7 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        FUNCTION( TestCallable )
         float32 getBattery() const { return requireSession().getBattery().getValue(); }
         FUNCTION( TestCallable )
         float32 getHealth() const { return requireSession().getHealth(); }
@@ -157,7 +128,8 @@ namespace sw
         /** @brief 깃발 · 가방 · 상자 · 방 그래프를 비우고 세션을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 세션이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool           initializeSession();
         const SurvivalHorrorSession& requireSession() const { return _session.value( SW_FUNCTION_SIGNATURE ); }
-        SurvivalHorrorSession&       requireSession() { return _session.value( SW_FUNCTION_SIGNATURE ); }
+        FUNCTION( TestCallable )
+        SurvivalHorrorSession& requireSession() { return _session.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 걷고, 이어진 방으로 넘어가고, 잠긴 길이면 열쇠로 열어 봅니다. */
         void movePlayer( const float2& delta );
         /** @brief 지금 방의 괴물들을 목격합니다(정신력이 깎인다). */
