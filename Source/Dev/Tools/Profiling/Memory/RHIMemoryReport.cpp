@@ -2,11 +2,10 @@
 
 #include "Dev/Tools/Profiling/Memory/RHIMemoryReport.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
-
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -38,7 +37,7 @@ namespace sw
 
         SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by type (live, %# · %# size)  %.1f MB in %# resources  + %# of unknown size", pBackendName,
                         EnumNameCache::getEnumName( summary._sizeBasis ), RHIMemoryReportInternal::toMegabytes( summary._trackedBytes ), summary._liveCount, summary._unknownSizeCount );
-        for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
+        for ( const RHIMemoryType type : makeTypeOrderByLiveBytes( tracker ) )
         {
             const RHIMemoryTypeStats stats = tracker.getStats( type );
             if ( stats._liveBytes == 0 && stats._unknownSizeCount == 0 )
@@ -67,5 +66,20 @@ namespace sw
         // 음수가 나온다(할당자가 잡은 값보다 리소스 크기 합이 크다) — `toMegabytes` 는 부호 없는 값을 받는다
         SW_LOG_INFO_ID( "RHIMemoryTracker.OutsideTrackerSwapChain2", "[Profile]   (outside the tracker - swap chain, driver internals, device resources not in the tracker)  %.1f MB",
                         static_cast<float64>( summary._outsideBytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
+    }
+
+    array<RHIMemoryType, kEnumCount<RHIMemoryType>> RHIMemoryReport::makeTypeOrderByLiveBytes( const RHIMemoryTracker& tracker )
+    {
+        // 정렬하는 동안 다른 스레드가 값을 바꿔도 비교가 흔들리지 않게 한 번 읽어 둔다.
+        array<uint64, kEnumCount<RHIMemoryType>>        arrLiveBytes{};
+        array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrType{};
+        for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
+        {
+            arrType[typeIndex]      = static_cast<RHIMemoryType>( typeIndex );
+            arrLiveBytes[typeIndex] = tracker.getStats( arrType[typeIndex] )._liveBytes;
+        }
+        VectorUtil::sort<SortStability::Stable>( arrType, [&arrLiveBytes]( RHIMemoryType lhs, RHIMemoryType rhs )
+        { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
+        return arrType;
     }
 } // namespace sw

@@ -8,6 +8,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Tools/Profiling/Memory/RHIMemoryReport.h"
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -114,7 +115,7 @@ namespace sw::editor
         outState._summary               = tracker.makeSummary();
         outState._listRow.clear();
         // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다.
-        for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
+        for ( const RHIMemoryType type : RHIMemoryReport::makeTypeOrderByLiveBytes( tracker ) )
         {
             outState._listRow.push_back( ProfilerGPUMemoryViewState::Row{ type, tracker.getStats( type ) } );
         }

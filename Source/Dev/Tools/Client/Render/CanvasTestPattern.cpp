@@ -11,6 +11,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
+
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasOverlays.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
@@ -111,14 +113,14 @@ namespace sw
                 CanvasPainter::GlyphStyle title{};
                 title._fontSize = kTitleFontSize;
                 title._color    = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
-                CanvasPainter::drawTextLine( painter, *pFontSubsystem, "Canvas AaBb 0123", kTitlePosition, title, frameIndex );
+                DebugDrawCanvasOverlay::drawTextLine( painter, *pFontSubsystem, "Canvas AaBb 0123", kTitlePosition, title, frameIndex );
                 CanvasPainter::GlyphStyle outlined{};
                 outlined._fontSize     = kOutlinedFontSize;
                 outlined._color        = kOutlinedColor;
                 outlined._outlineColor = float4{ 0.0f, 0.0f, 0.0f, 1.0f };
                 outlined._outlineWidth = 2.0f;
                 // 저장소 글꼴(라틴)에는 한글이 없으므로 문화권별 대체 글꼴 체인의 시스템 글꼴을 쓴다. 시스템 글꼴도 없으면 빈 네모(두부)로 나온다.
-                CanvasPainter::drawTextLine( painter, *pFontSubsystem, "UI 가나다 SDF", kOutlinedPosition, outlined, frameIndex );
+                DebugDrawCanvasOverlay::drawTextLine( painter, *pFontSubsystem, "UI 가나다 SDF", kOutlinedPosition, outlined, frameIndex );
             }
         };
     } // namespace

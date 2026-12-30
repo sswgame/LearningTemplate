@@ -108,7 +108,7 @@ namespace sw
         const uint32 endIndex = _nextProbeIndex + MathUtil::min( maxProbeCount, getProbeCount() - _nextProbeIndex );
         for ( ; _nextProbeIndex < endIndex; ++_nextProbeIndex )
         {
-            const float3 probePosition = _grid._layout.computeProbePosition( _nextProbeIndex );
+            const float3 probePosition = computeProbePosition( _grid._layout, _nextProbeIndex );
             SH9Color&    probe         = _grid._listProbe[_nextProbeIndex];
             for ( const float3& direction : _listDirection )
             {
@@ -138,6 +138,16 @@ namespace sw
         _grid.clear();
         _bBegun = SW_FALSE;
         return true;
+    }
+
+    float3 LightProbeBakeJob::computeProbePosition( const LightProbeGridLayout& layout, uint32 probeIndex )
+    {
+        SW_CHECK_INDEX( probeIndex, layout.getProbeCount() ); // 빈 격자면 아래 나눗셈이 0 으로 나눈다
+        const uint32 cellX = probeIndex % layout._countX;
+        const uint32 cellY = ( probeIndex / layout._countX ) % layout._countY;
+        const uint32 cellZ = probeIndex / ( layout._countX * layout._countY );
+        return float3{ layout._origin._x + layout._spacing._x * static_cast<float32>( cellX ), layout._origin._y + layout._spacing._y * static_cast<float32>( cellY ),
+                       layout._origin._z + layout._spacing._z * static_cast<float32>( cellZ ) };
     }
 
     float3 LightProbeBakeInput::computeDirectLight( const LightProbeBakeInput& input, const float3& position, const float3& normal )

@@ -186,6 +186,23 @@ SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
 }
 
 /**
+ * @brief [LightProbeBakerTest] 프로브 번호는 (z × Y + y) × X + x 순서다 — 베이크와 셰이더가 같은 번호로 찾는다
+ */
+SW_TEST_CASE( LightProbeBakerTest, ProbePositionFollowsTheIndexOrder )
+{
+    sw::LightProbeGridLayout layout{};
+    layout._origin  = sw::float3{ -2.0f, 0.5f, 3.0f };
+    layout._spacing = sw::float3{ 2.0f, 1.5f, 4.0f };
+    layout._countX  = 2;
+    layout._countY  = 3;
+    layout._countZ  = 2;
+    const sw::float3 position = sw::LightProbeBakeJob::computeProbePosition( layout, 11u ); // 칸 (1, 2, 1)
+    SW_EXPECT_NEAR( 0.0f, position._x, 1e-5f );
+    SW_EXPECT_NEAR( 3.5f, position._y, 1e-5f );
+    SW_EXPECT_NEAR( 7.0f, position._z, 1e-5f );
+}
+
+/**
  * @brief [LightProbeBakerTest] 나눠 베이크(프레임마다 프로브 하나)는 한 번에 베이크한 것과 비트까지 같다 — 에디터의 나눠 베이크가 결과를 바꾸지 않는다
  */
 SW_TEST_CASE( LightProbeBakerTest, SteppedBakeMatchesOneShotBake )

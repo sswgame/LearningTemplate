@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/GroupModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/LatticeModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
@@ -417,6 +418,26 @@ SW_TEST_CASE( MeshModifierSweepTest, BendWithoutAnAngleIsIdentity )
     MeshModifierMesh mesh = MeshModifierSweepTestUtil::makeGridMesh();
     stack.apply( mesh, MeshModifierEvaluation{} );
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( mesh, MeshModifierSweepTestUtil::makeGridMesh() ) );
+}
+
+// 항등 격자는 상자 안팎의 점을 모두 그대로 두고(베른슈타인 기저의 선형 정밀도), 옮긴 모서리는 삼선형 가중치만큼 끈다.
+SW_TEST_CASE( MeshModifierSweepTest, LatticeKeepsIdentityAndDragsByTheTrilinearWeight )
+{
+    MeshModifierStack identity;
+    MeshModifierSweepTestUtil::makeStack( identity, "ffd3" );
+    AABB innerBox;
+    innerBox._min = float3{ -0.5f, -0.5f, -0.5f };
+    innerBox._max = float3{ 0.5f, 0.5f, 0.5f };
+    identity.findModifier( 0 )->fitToBounds( innerBox ); // 격자 메시의 바깥 점은 상자 밖이다
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( MeshModifierSweepTestUtil::applyToGrid( identity ), MeshModifierSweepTestUtil::makeGridMesh() ) );
+
+    MeshModifierStack corner;
+    MeshModifierSweepTestUtil::makeStack( corner, "ffd2" );
+    LatticeModifier* const pLattice = corner.findModifier( 0 )->asLattice();
+    SW_REQUIRE_TRUE( pLattice != nullptr );
+    pLattice->moveControlPoints( { pLattice->getControlPointCount() - 1 }, float3{ 0.0f, 1.0f, 0.0f }, false, 0 ); // 모서리 (1,1,1)
+    const MeshModifierMesh mesh = MeshModifierSweepTestUtil::applyToGrid( corner );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[62], float3{ 0.0f, 0.25f, 0.0f } ) ); // 원점: 가중치 1/8 × 상자 높이 2
 }
 
 // 범위 시각화 종류는 선언이 적는다(`withRange`) — 이름 · 힌트 글로 짐작하지 않는다. 값 종류와 맞지 않는 종류는 선언이 받지 않는다.

@@ -19,6 +19,7 @@
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 #include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Console/Interface/DebugHUDSectionWriter.inl"
+#include "Dev/Tools/Profiling/Memory/RHIMemoryReport.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -164,7 +165,7 @@ namespace sw
                 }
                 if ( summary._bOutsideKnown != SW_FALSE )
                     writer.addLineFormat( "outside engine", "%.1f MB", DebugHUDSectionWriter::toMegabytes( summary._outsideBytes ) );
-                for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
+                for ( const RHIMemoryType type : RHIMemoryReport::makeTypeOrderByLiveBytes( tracker ) )
                 {
                     const RHIMemoryTypeStats stats = tracker.getStats( type );
                     if ( stats._liveCount + stats._unknownSizeCount > 0 )

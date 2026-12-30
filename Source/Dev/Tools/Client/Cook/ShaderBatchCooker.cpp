@@ -130,11 +130,12 @@ namespace sw
              */
             static uint32 countGroupSizeOverFloor( const ShaderReflectionData& reflection, string_view binaryPath )
             {
-                const RHIThreadGroupSize& groupSize = reflection._groupSize;
-                if ( groupSize.isValid() == false || groupSize.getThreadCount() <= RHICapabilities::kMinComputeWorkGroupInvocations )
+                const RHIThreadGroupSize& groupSize   = reflection._groupSize;
+                const uint64              threadCount = static_cast<uint64>( groupSize._x ) * groupSize._y * groupSize._z; // uint32 곱은 넘친다. 컴퓨트가 아니면 0 이다
+                if ( threadCount <= RHICapabilities::kMinComputeWorkGroupInvocations )
                     return 0;
                 SW_LOG_ERROR_ID( "ShaderCooker.GroupSizeOverFloor", "%#: the compute group is %#x%#x%# = %# threads, over the device floor %# (RHICapabilities::kMinComputeWorkGroupInvocations) - lower numthreads",
-                                 binaryPath, groupSize._x, groupSize._y, groupSize._z, groupSize.getThreadCount(), RHICapabilities::kMinComputeWorkGroupInvocations );
+                                 binaryPath, groupSize._x, groupSize._y, groupSize._z, threadCount, RHICapabilities::kMinComputeWorkGroupInvocations );
                 return 1;
             }
 

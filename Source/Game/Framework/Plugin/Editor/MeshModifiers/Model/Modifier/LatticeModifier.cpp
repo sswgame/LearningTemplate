@@ -67,6 +67,25 @@ namespace sw::editor
 
             /** @brief 축 하나의 해상도를 [`kMinResolution`, `kMaxResolution`] 로 자릅니다(`FFD2DModifier` 도 쓴다). */
             static int32 clampResolution( int32 count ) { return LatticeDeform::clampResolution( count ); }
+
+            /** @brief 차수 @p degree 의 베른슈타인 기저 값 @p degree + 1 개를 @p pOutWeight 에 채웁니다(매개변수 @p t, 드 카스텔조 방식). 버퍼는 `kMaxResolution` 칸이면 넉넉하다. */
+            static void computeBernstein( int32 degree, float32 t, float32* pOutWeight )
+            {
+                // 드 카스텔조 방식으로 쌓는다(이항 계수를 따로 구하지 않는다)
+                pOutWeight[0]           = 1.0f;
+                const float32 oneMinusT = 1.0f - t;
+                for ( int32 order = 1; order <= degree; ++order )
+                {
+                    float32 carry = 0.0f;
+                    for ( int32 index = 0; index < order; ++index )
+                    {
+                        const float32 value = pOutWeight[index];
+                        pOutWeight[index]   = carry + oneMinusT * value;
+                        carry               = t * value;
+                    }
+                    pOutWeight[order] = carry;
+                }
+            }
         };
 
         /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
@@ -115,7 +134,18 @@ namespace sw::editor
 
     float3 LatticeModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
     {
-        return LatticeDeform::deformPoint( point._position, getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _listControlPoint );
+        using shadermath::MeshModifierMath;
+        // 두께 0 인 축은 원래 좌표를 지닌다(셰이더와 같은 식)
+        const float3& position = point._position;
+        const AABB    box      = getEffectiveBox( context._bounds );
+        const float3  size     = box.getSize();
+        const float3  normalized{ MeshModifierMath::computeLatticeFraction( position._x, box._min._x, size._x, size._x > MathUtil::kEpsilon ),
+                                  MeshModifierMath::computeLatticeFraction( position._y, box._min._y, size._y, size._y > MathUtil::kEpsilon ),
+                                  MeshModifierMath::computeLatticeFraction( position._z, box._min._z, size._z, size._z > MathUtil::kEpsilon ) };
+        const float3  moved = deformNormalized( normalized );
+        return float3{ MeshModifierMath::computeLatticeCoordinate( moved._x, box._min._x, size._x, position._x ),
+                       MeshModifierMath::computeLatticeCoordinate( moved._y, box._min._y, size._y, position._y ),
+                       MeshModifierMath::computeLatticeCoordinate( moved._z, box._min._z, size._z, position._z ) };
     }
 
     bool LatticeModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const
@@ -127,7 +157,27 @@ namespace sw::editor
 
     float3 LatticeModifier::deformNormalized( const float3& normalizedPoint ) const
     {
-        return LatticeDeform::evaluate( normalizedPoint, _countX, _countY, _countZ, _listControlPoint );
+        float32 arrWeightX[kMaxResolution]{};
+        float32 arrWeightY[kMaxResolution]{};
+        float32 arrWeightZ[kMaxResolution]{};
+        LatticeModifierInternal::computeBernstein( _countX - 1, normalizedPoint._x, arrWeightX );
+        LatticeModifierInternal::computeBernstein( _countY - 1, normalizedPoint._y, arrWeightY );
+        LatticeModifierInternal::computeBernstein( _countZ - 1, normalizedPoint._z, arrWeightZ );
+
+        float3 result{ 0.0f, 0.0f, 0.0f };
+        size_t pointIndex = 0;
+        for ( int32 indexZ = 0; indexZ < _countZ; ++indexZ )
+        {
+            for ( int32 indexY = 0; indexY < _countY; ++indexY )
+            {
+                const float32 weightYZ = arrWeightY[indexY] * arrWeightZ[indexZ];
+                for ( int32 indexX = 0; indexX < _countX; ++indexX, ++pointIndex )
+                {
+                    result += _listControlPoint[pointIndex] * ( arrWeightX[indexX] * weightYZ );
+                }
+            }
+        }
+        return result;
     }
 
     expected<void> LatticeModifier::writeExtraJSON( const JSONValue& object ) const
@@ -376,7 +426,7 @@ namespace sw::editor
      *          D_ij 는 제어점 (i, j) 의 이동량(상자 크기 비율)이다. 베른슈타인 기저는 선형 정밀도가 있어 이동량이 모두 0 이면 정확히 항등이다.
      *          이동량은 `Offsets` 목록에 제어점 순서(i + 해상도X · j)로 dx dy 두 개씩 둔다. 모자란 항목은 0, 넘치는 항목은 버린다 —
      *          해상도를 바꾸면 같은 목록을 새 격자 순서로 다시 읽는다. 상자 폭이나 높이가 0 이면 그 축은 그대로 둔다.
-     *          해상도 범위와 베른슈타인 기저는 3 차원 격자의 것을 그대로 쓴다(`LatticeDeform::kMinResolution` · `kMaxResolution` · `computeBernstein`).
+     *          해상도 범위와 베른슈타인 기저는 3 차원 격자의 것을 그대로 쓴다(`LatticeDeform::kMinResolution` · `kMaxResolution` · `LatticeModifierInternal::computeBernstein`).
      */
     class FFD2DModifier final : public MeshModifier
     {
@@ -419,8 +469,8 @@ namespace sw::editor
 
             float32 arrWeightX[LatticeModifier::kMaxResolution];
             float32 arrWeightY[LatticeModifier::kMaxResolution];
-            LatticeDeform::computeBernstein( countX - 1, coordS, arrWeightX );
-            LatticeDeform::computeBernstein( countY - 1, coordT, arrWeightY );
+            LatticeModifierInternal::computeBernstein( countX - 1, coordS, arrWeightX );
+            LatticeModifierInternal::computeBernstein( countY - 1, coordT, arrWeightY );
 
             const size_t pointCount = listOffset.size() / kOffsetStride;
             float32      deltaS     = 0.0f;

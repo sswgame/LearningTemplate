@@ -2,7 +2,6 @@
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
@@ -220,24 +219,6 @@ namespace sw
             return RHIMemoryTypeStats{};
         scoped_lock<mutex> lock{ _mutex };
         return _arrStat[typeIndex];
-    }
-
-    array<RHIMemoryType, kEnumCount<RHIMemoryType>> RHIMemoryTracker::makeTypeOrderByLiveBytes() const
-    {
-        // 정렬하는 동안 다른 스레드가 값을 바꿔도 비교가 흔들리지 않게 한 번 읽어 둔다.
-        array<uint64, kEnumCount<RHIMemoryType>>        arrLiveBytes{};
-        array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrType{};
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
-            {
-                arrLiveBytes[typeIndex] = _arrStat[typeIndex]._liveBytes;
-                arrType[typeIndex]      = static_cast<RHIMemoryType>( typeIndex );
-            }
-        }
-        VectorUtil::sort<SortStability::Stable>( arrType, [&arrLiveBytes]( RHIMemoryType lhs, RHIMemoryType rhs )
-        { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
-        return arrType;
     }
 
     void RHIMemoryTracker::setDriverBudget( const RHIMemoryBudget& budget )

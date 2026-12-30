@@ -3,15 +3,12 @@
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Rendering/Graphics/2D/SlicedSpriteDef.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
-#include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/GlyphCache.h"
-#include "Engine/Text/IFontRasterizer.h"
 
 namespace sw
 {
@@ -400,27 +397,5 @@ namespace sw
         const float2           topLeft   = transform.transformPoint( position );
         outQuad._rect                    = float4{ topLeft._x * _uiScale, topLeft._y * _uiScale, size._x * _uiScale, size._y * _uiScale };
         outQuad._axis                    = float4{ transform._axisX._x, transform._axisX._y, transform._axisY._x, transform._axisY._y };
-    }
-
-    void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const GlyphStyle& style, uint64 frameIndex )
-    {
-        const FontFallbackChain chain      = fontService.getOrCreateFallbackChain( FontDesc{} );
-        GlyphStyle              glyphStyle = style;
-        float32                 penX       = origin._x;
-        size_t                  offset     = 0;
-        while ( offset < text.size() )
-        {
-            const uint32     codepoint  = StringUtil::decodeUTF8( text, offset );
-            uint32           glyphIndex = 0;
-            const FontFaceID face       = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex );
-            if ( face == kInvalidFontFaceID )
-                continue;
-            glyphStyle._bFauxBold   = chain.getFauxBold( face );
-            glyphStyle._bFauxItalic = chain.getFauxItalic( face );
-            (void)painter.drawGlyph( float2{ penX, origin._y }, face, glyphIndex, glyphStyle, fontService.getGlyphCache(), frameIndex );
-            GlyphMetrics metrics{};
-            if ( fontService.getRasterizer().tryGetGlyphMetrics( face, glyphIndex, metrics ) )
-                penX += metrics._advance * style._fontSize;
-        }
     }
 } // namespace sw

@@ -152,8 +152,6 @@ namespace sw
         static void ensureShaderLayouts( const vector<Material*>& listMaterial, const MaterialRenderInputs& inputs );
         /** @brief 리플렉션 전의 오프셋(없으면 HLSL 규칙으로 차례대로 쌓은 값)으로 프로퍼티를 패킹 CB 에 다시 씁니다. 못 쓴 값은 그 칸만 0 으로 남는다. */
         void rebuildPackedBuffer();
-        /** @brief 한 프로퍼티를 `_defaultValue` 로 되돌립니다. */
-        bool resetParameterToDefault( const hashed_string& name );
         /** @brief 이 머티리얼이 요청한 텍스처의 캐시 열쇠(`AssetIndex::toCacheKey` 를 요청 때 한 번 구한 것)를 @p outListKey 끝에 덧붙입니다(텍스처 밉 요청 우선순위가 프레임마다 쓴다). 뷰는 다음 슬롯 변경까지만 유효하다. */
         void collectTextureCacheKeys( vector<string_view>& outListKey ) const;
         /**

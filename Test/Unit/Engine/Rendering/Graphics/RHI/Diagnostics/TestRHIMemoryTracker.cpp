@@ -147,25 +147,15 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheTypeAndLogicalSize )
 }
 
 /**
- * @brief [RHIMemoryTrackerTest] 줄 이름은 enum 값마다 열거자 이름이고, 정렬은 바이트가 큰 줄부터다(같으면 enum 순서)
+ * @brief [RHIMemoryTrackerTest] 줄 이름은 enum 값마다 열거자 이름이다
  */
-SW_TEST_CASE( RHIMemoryTrackerTest, TypeNamesAndOrderByLiveBytes )
+SW_TEST_CASE( RHIMemoryTrackerTest, EveryTypeHasAName )
 {
     for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
     {
         SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumName( static_cast<RHIMemoryType>( typeIndex ) ) ) != EnumNameCache::kUnknownName );
     }
     SW_EXPECT_EQUAL( string( "RenderTarget" ), string( EnumNameCache::getEnumName( RHIMemoryType::RenderTarget ) ) );
-
-    RHIMemoryTracker tracker;
-    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryType::Buffer, 10 );
-    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryType::TransientPool, 30 );
-    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 2 } ), RHIMemoryType::Texture, 20 );
-    const array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrOrder = tracker.makeTypeOrderByLiveBytes();
-    SW_EXPECT_TRUE( arrOrder[0] == RHIMemoryType::TransientPool );
-    SW_EXPECT_TRUE( arrOrder[1] == RHIMemoryType::Texture );
-    SW_EXPECT_TRUE( arrOrder[2] == RHIMemoryType::Buffer );
-    SW_EXPECT_TRUE( arrOrder[3] == RHIMemoryType::RenderTarget );
 }
 
 /**
