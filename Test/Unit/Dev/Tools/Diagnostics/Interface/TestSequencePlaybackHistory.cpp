@@ -1,7 +1,7 @@
 // SequencePlaybackHistoryTest — 컷씬 기록의 개발 구현이 런타임의 표(`DevCallTable::_sequencePlayback`)에 걸려 있고, 플레이어마다 최근 줄만 남는지(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
+#include "Dev/Tools/Diagnostics/Interface/SequencePlaybackHistory.h"
 
 #include "Engine/Base/DevCallTable.h"
 #include "Engine/Gameplay/Sequencer/ISequencePlaybackListener.h"

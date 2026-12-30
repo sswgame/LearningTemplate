@@ -22,7 +22,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutPreviewSubsystem.h"
 
 #include <imgui.h>
 

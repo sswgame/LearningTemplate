@@ -1,13 +1,13 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/SequenceNetSimulationGame.h"
+#include "Dev/Features/NetSequence/SequenceNetSimulationGame.h"
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
-#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
+#include "Dev/Tools/Diagnostics/Interface/SequencePlaybackHistory.h"
 #include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
@@ -189,7 +189,7 @@ namespace sw
             uint8                         _bSecondOpened; ///< 둘째 플레이어의 진입을 열었다
         };
 
-        /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
+        /** @brief 이 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
         const NetSimulationGameAutoRegister s_sequenceNetSimulationAutoRegister{ SequenceNetSimulationGame::kName, &SequenceNetSimulationGame::create };
     } // namespace
 

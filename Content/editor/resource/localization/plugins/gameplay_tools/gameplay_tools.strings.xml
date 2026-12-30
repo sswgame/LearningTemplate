@@ -631,24 +631,24 @@
 		</entry>
 		<entry key="EdPluginVisualizer.SplinesLabel" source="Splines">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/SplineVisualizer.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/Model/SplineVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPluginVisualizer.SplinesTip"
 		       source="Curve of every spline in the scene - drag the control point handles of the selected one (Shapes)">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/SplineVisualizer.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/Model/SplineVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPluginVisualizer.VolumesLabel" source="Volumes">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/VolumeBoundsVisualizer.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/VolumeBoundsVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPluginVisualizer.VolumesTip"
 		       source="Bounds of zones, post-process volumes and reverb zones (blend radius included)">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/VolumeBoundsVisualizer.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/VolumeBoundsVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPluginWidget.From" source="From">
@@ -969,27 +969,27 @@
 		</entry>
 		<entry key="Enum.ZoneBehaviorOrigin.Added" source="added here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ZoneBehaviorOrigin.Changed" source="changed here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ZoneBehaviorOrigin.Inherited" source="inherited">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ZoneBehaviorOrigin.Removed" source="removed here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ZoneBehaviorOrigin.Replaced" source="replaced here">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.h</item>
 			</origins>
 		</entry>
 	</entries>

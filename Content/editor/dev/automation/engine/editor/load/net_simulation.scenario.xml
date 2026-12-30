@@ -4,7 +4,7 @@
   서버 프로세스를 따로 띄우는 길(netplay.start)은 보고가 에디터 프로세스만 재므로 쓰지 않는다. 마지막 게임은 멈추지 않아 남는 창이 그 판을 잰다.
   실행: ctest -L ^load$ -R editor.load.net_simulation · App -EnableEditor -scenario=dev/editor/automation/engine/editor/load/net_simulation.scenario.xml -memory-tracking -unattended
 -->
-<Scenario name="editor.load.net_simulation" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_NetSimulation,Game_EditorPlugin_NetSequence">
+<Scenario name="editor.load.net_simulation" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_NetSimulation,DevFeature_NetSimulation,DevFeature_NetSequence,DevFeature_HideSeek">
 	<!-- 게임마다 서버 · 클라이언트 월드를 세우고 허물어 창 안의 메모리가 오르내린다 -->
 	<Load frames="6000" scales="1" scope="GT.Editor.step.panels" steadyMemory="false"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>

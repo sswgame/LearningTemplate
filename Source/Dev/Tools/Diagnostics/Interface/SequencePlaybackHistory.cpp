@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
+#include "Dev/Tools/Diagnostics/Interface/SequencePlaybackHistory.h"
 
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"

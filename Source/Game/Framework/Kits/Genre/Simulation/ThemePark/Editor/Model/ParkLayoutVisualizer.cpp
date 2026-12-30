@@ -10,7 +10,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutPreviewSubsystem.h"
 
 namespace sw::editor
 {

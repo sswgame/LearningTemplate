@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimulationSampleGame.h"
+#include "Dev/Features/NetSimulation/NetSimulationSampleGame.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -518,7 +518,7 @@ namespace sw
             kSampleSettings._arenaHalfSize * 2.0f + NetSimulationSampleGameInternal::kFloorMargin
         };
 
-        /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
+        /** @brief 이 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
         const NetSimulationGameAutoRegister s_netSimulationSampleAutoRegister{ NetSimulationSampleGame::kName, &NetSimulationSampleGameInternal::create, kSampleFraming };
     } // namespace
 

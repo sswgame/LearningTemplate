@@ -1,10 +1,14 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
+#include "Dev/Features/NetSimulation/NetSimulationSampleGame.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
+
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimulationSampleGame.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -13,7 +17,7 @@
 
 SW_TEST_FILE_BEGIN( TestNetSimulationSampleGame )
 
-// NetSimulationSampleGameTest — 본보기 게임을 화면 없는 하니스(월드가 씬을 가진다)로 돌린다: 연결마다 아바타 하나, 초점 월드의 입력만 움직임, 아레나 벽, 클라이언트 수렴, 이탈의 뒷정리(에디터 케이스).
+// NetSimulationSampleGameTest — 본보기 게임을 화면 없는 하니스(월드가 씬을 가진다)로 돌린다: 연결마다 아바타 하나, 초점 월드의 입력만 움직임, 아레나 벽, 클라이언트 수렴, 이탈의 뒷정리.
 
 using namespace sw;
 
@@ -144,6 +148,17 @@ SW_TEST_CASE( NetSimulationSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTh
         SW_REQUIRE_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( *pClient, movedNetObjectID, shownX ) );
         SW_EXPECT_NEAR( wallX, shownX, 0.001f );
     }
+}
+
+/** @brief 등록할 때 뷰포트에 아레나 전체를 잡아 준다(기본 조정 값의 아레나). */
+SW_TEST_CASE( NetSimulationSampleGameTest, RegistrationFramesTheArena )
+{
+    const NetSimulationSampleGame::Settings settings;
+    const NetSimulationGameEntry*           pEntry = NetSimulationGameRegistry::find( NetSimulationSampleGame::kName );
+    SW_REQUIRE_NOT_NULL( pEntry );
+    SW_REQUIRE_TRUE( pEntry->_framing.has_value() );
+    SW_EXPECT_NEAR( settings._arenaHalfSize * 3.0f, pEntry->_framing->_distance, 0.001f );
+    SW_EXPECT_TRUE( pEntry->_framing->_floorSize > settings._arenaHalfSize * 2.0f ); // 바닥이 벽 밖으로 더 나간다
 }
 
 /** @brief 떠난 클라이언트의 아바타는 서버와 남은 클라이언트에서 사라진다. */
