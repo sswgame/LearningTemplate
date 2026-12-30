@@ -1,7 +1,7 @@
 // ProfilerBackendTest: 지점 이름 저장소와 태스크 프로파일 훅(외부 출력이 없으면 구간을 열지 않는다, nogpu).
 #include "pch.h"
 
-#include "Core/Task/TaskProfileHook.h"
+#include "Core/Task/TaskProfileListener.h"
 
 #include "Engine/Diagnostics/Profiling/ProfileNameArena.h"
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
@@ -37,16 +37,16 @@ SW_TEST_CASE( ProfilerBackendTest, NameArenaInternsAllOrNothing )
 #if SW_PROFILER_BACKEND_COMPILED
 /**
  * @brief [ProfilerBackendTest] 태스크 훅은 함수 한 쌍을 다 갖고, 활성 출력이 없는 동안에는 구간을 열지 않는다(연 출력이 nullptr — 닫을 것이 없다)
- * @details `TaskProfileHook::bind` 에 꽂는 그 훅이다. 단위 테스트 프로세스는 외부 출력을 켜지 않는다.
+ * @details `TaskProfileListener::bind` 에 꽂는 그 훅이다. 단위 테스트 프로세스는 외부 출력을 켜지 않는다.
  */
-SW_TEST_CASE( ProfilerBackendTest, TaskHookOpensNoZoneWithoutAnActiveBackend )
+SW_TEST_CASE( ProfilerBackendTest, TaskListenerOpensNoZoneWithoutAnActiveBackend )
 {
-    const TaskProfileHook* pHook = test::ReflectedMethod<const TaskProfileHook*()>::callStatic<ProfilerBackend>( "getTaskProfileHook" );
-    SW_REQUIRE_NOT_NULL( pHook );
-    SW_REQUIRE_TRUE( pHook->_pBeginZone != nullptr && pHook->_pEndZone != nullptr );
+    const TaskProfileListener* pListener = test::ReflectedMethod<const TaskProfileListener*()>::callStatic<ProfilerBackend>( "getTaskProfileListener" );
+    SW_REQUIRE_NOT_NULL( pListener );
+    SW_REQUIRE_TRUE( pListener->_pBeginZone != nullptr && pListener->_pEndZone != nullptr );
 
     SW_REQUIRE_TRUE( ProfilerBackend::getActiveBackend() == nullptr );
-    const TaskProfileHook::Zone zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileHook::ZoneType::Execute );
+    const TaskProfileListener::Zone zone = pListener->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileListener::ZoneType::Execute );
     SW_EXPECT_TRUE( zone._pContext == nullptr );
 }
 

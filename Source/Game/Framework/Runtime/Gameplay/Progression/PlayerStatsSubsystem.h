@@ -73,7 +73,7 @@ namespace sw
          *          사용자가 그 기록을 버리기로 했을 때만 부른다 — 되돌릴 수 없는 버리기라 저장 길에 섞지 않고 따로 부르는 입구로 둔다(Steam `ISteamUserStats::ResetAllStats` 와 같은 자리, 기억).
          */
         void discardRefusedStats();
-        /** @brief 통계 · 업적 파일 중 이 실행이 거절한 것이 있으면 true 입니다. 클라이언트가 이것을 보고 버릴지 묻는 창을 연다(`IGameInstanceClientHook::offerRefusedStatsDiscard`). */
+        /** @brief 통계 · 업적 파일 중 이 실행이 거절한 것이 있으면 true 입니다. 클라이언트가 이것을 보고 버릴지 묻는 창을 연다(`IGameInstanceClientExtension::offerRefusedStatsDiscard`). */
         [[nodiscard]] bool hasRefusedStats() const { return isProgressFileRefused( kStatsCloudFile ) || isProgressFileRefused( kAchievementsCloudFile ); }
         // 진행 파일 — 디렉터는 아래 넷만 부른다(열기 · 저장 · 비우기 · 거절). 저장 자리 찾기 · 이름 검사 · 거절 기억 · 로그는 여기 한 곳이 하므로 저장하는 디렉터를 더할 때 그 일을 다시 적지 않는다.
         // 디렉터의 칸으로 드는 형식(언리얼 `USaveGame` 슬롯 객체의 자리)이 아니라 정적 함수인 까닭: 저장할 상태의 주인이 디렉터의 칸 · 판 안의 보관함 · 판에서 뽑은 값으로 갈려 슬롯이 들 상태가 없다.

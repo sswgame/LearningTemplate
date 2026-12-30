@@ -546,14 +546,14 @@ namespace sw
         }
     }
 
-    EngineFrameHooks AutomationSessionSubsystem::makeFrameHooks()
+    EngineFrameListener AutomationSessionSubsystem::makeFrameListener()
     {
-        EngineFrameHooks hooks{};
-        hooks._onFrameBegin     = SW_DELEGATE_METHOD( EngineFrameDelegate, &AutomationSessionSubsystem::onFrameBegin, this );
-        hooks._onAfterSceneTick = SW_DELEGATE_METHOD( EngineFrameDelegate, &AutomationSessionSubsystem::onAfterSceneTick, this );
-        hooks._onFrameEnd       = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &AutomationSessionSubsystem::onFrameEnd, this );
-        hooks._onWindowClosed   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &AutomationSessionSubsystem::onWindowClosed, this );
-        return hooks;
+        EngineFrameListener listener{};
+        listener._onFrameBegin     = SW_DELEGATE_METHOD( EngineFrameDelegate, &AutomationSessionSubsystem::onFrameBegin, this );
+        listener._onAfterSceneTick = SW_DELEGATE_METHOD( EngineFrameDelegate, &AutomationSessionSubsystem::onAfterSceneTick, this );
+        listener._onFrameEnd       = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &AutomationSessionSubsystem::onFrameEnd, this );
+        listener._onWindowClosed   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &AutomationSessionSubsystem::onWindowClosed, this );
+        return listener;
     }
 
     void AutomationSessionSubsystem::onFrameBegin( const EngineFrameContext& context )
@@ -770,7 +770,7 @@ namespace sw
             _owner.applyPresentPolicy(); // 첫 단계는 렌더 스레드를 받기 전에 시작했다 — 다음 단계는 시작할 때 다시 정한다
 
         // 늘 붙인다 — 녹화(`-scenario-record`)만 도는 실행도 프레임을 본다. 쉬는 세션의 프레임 훅은 아무것도 하지 않는다.
-        _frameSubscription = engine.getFrameHooks().add( _owner.makeFrameHooks() );
+        _frameSubscription = engine.getFrameListeners().add( _owner.makeFrameListener() );
         return true;
     }
 

@@ -40,7 +40,7 @@
 #include "Core/Time/FrameClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IServerDebugControl.h"
 #include "Engine/Base/Module/IServerKitLocator.h"

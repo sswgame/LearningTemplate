@@ -1,5 +1,5 @@
 /**
- * @file Engine/Animation/Scene/IAnimationFrameHook.h
+ * @file Engine/Animation/Scene/IAnimationFrameListener.h
  * @brief 애니메이션 시스템의 프레임 관찰자 등록입니다 — 평가 앞에서 그 프레임을 대신하거나(기록된 포즈 걸기) 평가 뒤에 결과를 보는(기록) 개발 도구가 `SW_STATIC_REGISTRATION`
  *        한 줄로 스스로 등록하고, `AnimationSubsystem` 은 만들 때 등록마다 관찰자 하나를 만들어 들고 돌리기만 합니다.
  * @details 되감기 기록기(`Dev/Tools/Client/Animation/AnimationRewindRecorder` — 배포 구성이 짓지 않는다)가 등록한다. 배포본에는 등록이 없어 시스템은 관찰자 없이 평가만 한다.
@@ -18,16 +18,16 @@ namespace sw
     class AnimationSubsystem;
 
     /**
-     * @class IAnimationFrameHook
+     * @class IAnimationFrameListener
      * @brief `AnimationSubsystem` 하나에 등록마다 하나씩 붙는 관찰자입니다. 게임 스레드에서만 불립니다.
      */
-    class IAnimationFrameHook
+    class IAnimationFrameListener
     {
     public:
-        virtual ~IAnimationFrameHook() = default;
+        virtual ~IAnimationFrameListener() = default;
 
         /** @brief 등록 이름입니다(관찰자를 등록한 도구가 제 관찰자를 이 이름으로 찾는다). */
-        [[nodiscard]] virtual const utf8* getHookName() const = 0;
+        [[nodiscard]] virtual const utf8* getListenerName() const = 0;
         /** @brief 평가 앞입니다. 이번 프레임을 이 관찰자가 대신했으면(포즈를 스스로 걸었다) true — 시스템은 평가하지 않는다. */
         [[nodiscard]] virtual bool tryReplaceEvaluation( AnimationSubsystem& system ) = 0;
         /** @brief 평가를 마친 뒤입니다(대신한 프레임에는 불리지 않는다). */
@@ -37,33 +37,33 @@ namespace sw
     };
 
     /** @brief 관찰자 하나를 만드는 함수입니다. */
-    using AnimationFrameHookCreateFunction = unique_ptr<IAnimationFrameHook> ( * )();
+    using AnimationFrameListenerCreateFunction = unique_ptr<IAnimationFrameListener> ( * )();
 
-    /** @struct AnimationFrameHookRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
-    struct AnimationFrameHookRegistration
+    /** @struct AnimationFrameListenerRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
+    struct AnimationFrameListenerRegistration
     {
         /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
-        using AutoRegister = NamedEntryAutoRegister<AnimationFrameHookRegistration>;
+        using AutoRegister = NamedEntryAutoRegister<AnimationFrameListenerRegistration>;
 
         static constexpr const utf8* kEntryType = "animation frame observer";
 
-        const utf8*                      _pName; ///< 관찰자 이름(예: `AnimationRewind`)
-        AnimationFrameHookCreateFunction _pCreate;
+        const utf8*                          _pName; ///< 관찰자 이름(예: `AnimationRewind`)
+        AnimationFrameListenerCreateFunction _pCreate;
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pCreate != nullptr; }
         /** @brief 등록 목록입니다(이름 순). Engine 이미지의 함수 정적이라 등록한 이미지보다 오래 산다. */
-        SW_API static RegistrationList<build::PresentInDev<const AnimationFrameHookRegistration>>& getEntries();
+        SW_API static RegistrationList<build::PresentInDev<const AnimationFrameListenerRegistration>>& getEntries();
     };
 
     /**
-     * @class AnimationFrameHookRegistry
+     * @class AnimationFrameListenerRegistry
      * @brief 프레임 관찰자 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 이름 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.
      */
-    class AnimationFrameHookRegistry : public NamedEntryRegistry<AnimationFrameHookRegistration>
+    class AnimationFrameListenerRegistry : public NamedEntryRegistry<AnimationFrameListenerRegistration>
     {
     public:
-        /** @brief 등록마다 관찰자 하나를 만들어 @p outListHook 에 붙입니다(이름 순). */
-        SW_API static void createAll( vector<unique_ptr<IAnimationFrameHook>>& outListHook );
+        /** @brief 등록마다 관찰자 하나를 만들어 @p outListListener 에 붙입니다(이름 순). */
+        SW_API static void createAll( vector<unique_ptr<IAnimationFrameListener>>& outListListener );
     };
 } // namespace sw

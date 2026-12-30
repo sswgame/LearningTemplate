@@ -110,7 +110,7 @@ SW_TEST_CASE( DeferredRegistrationTest, RegistersWhenOutermostDeferralEnds )
 /**
  * @brief [DeferredRegistrationTest] 미룬 등록을 받기 전에 해체된 컴포넌트는 등록도 해제도 불리지 않는다(버린 비동기 로드 씬)
  */
-SW_TEST_CASE( DeferredRegistrationTest, DestroyedBeforeRegistrationSkipsBothHooks )
+SW_TEST_CASE( DeferredRegistrationTest, DestroyedBeforeRegistrationSkipsBothCallbacks )
 {
     GameObjectManager manager;
     SkyGradient       gradient;

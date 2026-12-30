@@ -289,7 +289,7 @@ namespace sw
         /** @brief 이 스레드가 지금 틱하는 오브젝트입니다. 틱 밖에서는 nullptr 입니다. */
         static const GameObject* getTickingObject();
         /**
-         * @brief 이 스레드가 부른 병렬 for 의 본문에 틱 상태와 순서 키의 블록 칸을 물려줍니다(`ScopedParallelForHook` 에 거는 훅).
+         * @brief 이 스레드가 부른 병렬 for 의 본문에 틱 상태와 순서 키의 블록 칸을 물려줍니다(`ScopedParallelForWrapper` 에 거는 훅).
          * @details 씬 갱신(`GameObjectManager::update`)과 틱 청크가 건다. 걸지 않으면 도우미 스레드가 미룬 일의 키가 비어 순서가 도착 순이 되고, 병렬 틱의 남 읽기 단언과 파괴의 미룸도
          *          도우미가 돈 블록에서는 꺼진다. 블록이 제 오브젝트의 트랜스폼을 쓰면 틱 본문과 같이 대기 칸으로 간다 — 컴포넌트 하나는 블록 하나만 쓴다(병렬 본문의 공유 쓰기 금지).
          */

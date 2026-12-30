@@ -1,6 +1,6 @@
 /**
- * @file IAccountDeletionHook.h
- * @brief 탈퇴 뒤 키트 정리 훅(`IAccountDeletionHook`)과 그 감싸개(`AccountDeletionHookFunction` · `AccountDeletionHookMember`), 런타임이 키트마다 모은 항목(`AccountDeletionHookEntry`)입니다.
+ * @file IAccountDeletionListener.h
+ * @brief 탈퇴 뒤 키트 정리 훅(`IAccountDeletionListener`)과 그 감싸개(`AccountDeletionListenerFunction` · `AccountDeletionListenerMember`), 런타임이 키트마다 모은 항목(`AccountDeletionListenerEntry`)입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,25 +15,25 @@ namespace sw
     class IServiceStoreConnection;
     enum class ServiceStoreResult : uint8;
 
-    // 탈퇴 정리가 계정 레코드를 지운 뒤 키트마다 부르는 훅. 키트가 `IOnlineServerKit::getAccountDeletionHook` 로 내놓고, 계정 키트의 탈퇴 정리가 재시도 대기열
-    // (`account_after_delete`)로 모든 키트를 부른다. Nakama 런타임의 `RegisterAccountDeletionHook` 훅, PlayFab DeletePlayer 가 타이틀 데이터 · 통계 · 친구를 함께 지우는 자리다.
+    // 탈퇴 정리가 계정 레코드를 지운 뒤 키트마다 부르는 훅. 키트가 `IOnlineServerKit::getAccountDeletionListener` 로 내놓고, 계정 키트의 탈퇴 정리가 재시도 대기열
+    // (`account_after_delete`)로 모든 키트를 부른다. Nakama 런타임의 계정 삭제 뒤 훅, PlayFab DeletePlayer 가 타이틀 데이터 · 통계 · 친구를 함께 지우는 자리다.
     // 훅마다 판 번호를 든다. 훅을 고쳐 지난 탈퇴 계정에도 돌아야 하면 판을 올리고, 계정 키트가 탈퇴를 마친 계정 모두에 그 훅을 한 번 다시 부른다
-    // (`LoginStoreLogic::replayAccountDeletionHook`). 일반 서버의 데이터 마이그레이션(스키마 판 + 백필 작업)과 같은 길이라 키트마다 소급 정리 작업을 두지 않는다.
+    // (`LoginStoreLogic::replayAccountDeletionListener`). 일반 서버의 데이터 마이그레이션(스키마 판 + 백필 작업)과 같은 길이라 키트마다 소급 정리 작업을 두지 않는다.
     /**
-     * @class IAccountDeletionHook
+     * @class IAccountDeletionListener
      * @brief 저장소 스레드(`ServiceStoreJob::run`)에서 부릅니다. 키트가 소유하며 바뀌지 않는 상태나 잠금으로 지킨 상태만 만져야 합니다(여러 저장소 일이 동시에 부를 수 있다).
      */
-    class IAccountDeletionHook
+    class IAccountDeletionListener
     {
     public:
         /** @brief 첫 판입니다. 판 1 훅은 탈퇴 때 대기열로만 돈다. 2 이상이면 그 판을 처음 본 회차가 지난 탈퇴 계정 모두에 다시 부른다. */
         static constexpr uint32 kFirstVersion = 1;
 
-        IAccountDeletionHook()          = default;
-        virtual ~IAccountDeletionHook() = default;
+        IAccountDeletionListener()          = default;
+        virtual ~IAccountDeletionListener() = default;
 
-        IAccountDeletionHook( const IAccountDeletionHook& )            = delete;
-        IAccountDeletionHook& operator=( const IAccountDeletionHook& ) = delete;
+        IAccountDeletionListener( const IAccountDeletionListener& )            = delete;
+        IAccountDeletionListener& operator=( const IAccountDeletionListener& ) = delete;
 
         /**
          * @brief 지운 계정 @p accountID 를 키나 값으로 둔 이 키트의 레코드를 지우거나 익명화합니다.
@@ -46,20 +46,20 @@ namespace sw
     };
 
     /** @brief 런타임이 키트마다 모은 탈퇴 훅입니다. 키트 이름이 그 훅의 다시 돌기 진행 키다. */
-    struct AccountDeletionHookEntry
+    struct AccountDeletionListenerEntry
     {
-        const IAccountDeletionHook* _pHook{ nullptr }; ///< 키트가 소유하고 탈퇴 정리보다 오래 산다
-        string                      _kitName{};
+        const IAccountDeletionListener* _pListener{ nullptr }; ///< 키트가 소유하고 탈퇴 정리보다 오래 산다
+        string                          _kitName{};
     };
 
-    /** @brief 상태 없는 저장 함수 하나 @p TErase 를 판 @p TVersion 의 훅으로 감쌉니다. 키트가 멤버로 두고 `getAccountDeletionHook` 가 그 주소를 반환합니다. */
+    /** @brief 상태 없는 저장 함수 하나 @p TErase 를 판 @p TVersion 의 훅으로 감쌉니다. 키트가 멤버로 두고 `getAccountDeletionListener` 가 그 주소를 반환합니다. */
     template <ServiceStoreResult ( *TErase )( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ), uint32 TVersion>
-    class AccountDeletionHookFunction final : public IAccountDeletionHook
+    class AccountDeletionListenerFunction final : public IAccountDeletionListener
     {
-        static_assert( TVersion >= IAccountDeletionHook::kFirstVersion, "an after-delete hook starts at version 1" );
+        static_assert( TVersion >= IAccountDeletionListener::kFirstVersion, "an after-delete hook starts at version 1" );
 
     public:
-        AccountDeletionHookFunction() = default;
+        AccountDeletionListenerFunction() = default;
 
         [[nodiscard]] ServiceStoreResult onAccountDeleted( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
         {
@@ -70,12 +70,12 @@ namespace sw
 
     /** @brief 주인 @p TOwner 의 상수 멤버 함수 @p TErase 를 판 @p TVersion 의 훅으로 감쌉니다(바뀌지 않는 정의를 읽는 서비스). 주인보다 짧게 삽니다. */
     template <class TOwner, ServiceStoreResult ( TOwner::*TErase )( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const, uint32 TVersion>
-    class AccountDeletionHookMember final : public IAccountDeletionHook
+    class AccountDeletionListenerMember final : public IAccountDeletionListener
     {
-        static_assert( TVersion >= IAccountDeletionHook::kFirstVersion, "an after-delete hook starts at version 1" );
+        static_assert( TVersion >= IAccountDeletionListener::kFirstVersion, "an after-delete hook starts at version 1" );
 
     public:
-        explicit AccountDeletionHookMember( const TOwner* pOwner )
+        explicit AccountDeletionListenerMember( const TOwner* pOwner )
             : _pOwner{ pOwner }
         {
         }

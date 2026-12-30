@@ -24,7 +24,7 @@
 #include "Core/Task/LockFreeObjectPool.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
-#include "Core/Task/TaskProfileHook.h"
+#include "Core/Task/TaskProfileListener.h"
 
 #include <variant>
 
@@ -188,7 +188,7 @@ namespace sw
 
     private:
 #if !defined( SW_SHIPPING )
-        fixed_string<TaskProfileHook::kNameCapacity> _text;
+        fixed_string<TaskProfileListener::kNameCapacity> _text;
 #endif
     };
 

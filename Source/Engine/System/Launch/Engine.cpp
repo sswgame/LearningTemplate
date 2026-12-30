@@ -172,7 +172,7 @@ namespace sw
         : _coreScope{}
         , _sharedScope{}
         , _configReloadedSubscription{}
-        , _frameHooks{}
+        , _listFrameListener{}
         , _headlessState{}
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _timing{}
@@ -347,9 +347,9 @@ namespace sw
         // 떼는 것은 `shutdown` 이 단계 종료 전에 구독을 모두 끊는 것으로 끝난다.
         if ( telemetryService.isInitialized() )
         {
-            EngineFrameHooks telemetryHooks{};
-            telemetryHooks._onAfterSceneTick = SW_DELEGATE_METHOD( EngineFrameDelegate, &TelemetrySubsystem::onAfterSceneTick, &telemetryService );
-            _telemetryFrameSubscription      = _frameHooks.add( telemetryHooks );
+            EngineFrameListener telemetryListener{};
+            telemetryListener._onAfterSceneTick = SW_DELEGATE_METHOD( EngineFrameDelegate, &TelemetrySubsystem::onAfterSceneTick, &telemetryService );
+            _telemetryFrameSubscription         = _listFrameListener.add( telemetryListener );
         }
         if ( bDedicatedServer )
         {
@@ -374,7 +374,7 @@ namespace sw
         // 클라이언트 호스트의 넷 세션 일(리슨 호스트의 로그 꼬리표, 서버 틱 번호로 남기는 상태 해시)은 세션이 프레임 훅으로 한다. 전용 서버는 자기 틱 루프가 같은 일을 한다(`ServerApp::run`).
         // 언리얼도 넷 드라이버 틱은 런처가 아니라 월드 틱이 돌린다(기억).
         if ( bDedicatedServer == false )
-            _netFrameSubscription = _frameHooks.add( engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().makeClientHostFrameHooks() );
+            _netFrameSubscription = _listFrameListener.add( engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().makeClientHostFrameListener() );
 
         MemoryProfiler::captureMemoryLeakBaseline( diagnostics.findMemoryProfiler() );
 
@@ -385,7 +385,7 @@ namespace sw
     {
         // 프레임 관찰자는 붙인 쪽이 서브시스템보다 먼저 내린다(로그 리스너 · 입력을 빌려 쓴다). 남은 것은 더 부르지 않는다.
         // 목록의 용량은 기동 뒤에 잡았으므로 누수 보고 전에 해제한다.
-        _frameHooks.clear(); // 남은 구독을 무효화하고 저장소를 놓는다
+        _listFrameListener.clear(); // 남은 구독을 무효화하고 저장소를 놓는다
         if ( _borrowed._pEngineRenderer != nullptr )
             _borrowed._pEngineRenderer->onShutdownBegin(); // 창(MainWindow 단계가 파괴)과 RHI 보다 먼저 놓는다
         // 초기화한 단계만 역순으로 내린다: UI → 텔레메트리 → 씬의 디바이스 → 렌더 스레드 → 렌더러 → RHI → 씬 → 입력 · 오디오 → 모듈 라이브러리 → 태스크 → 셰이더 캐시.
@@ -442,10 +442,10 @@ namespace sw
 
     void Engine::onWindowClosed()
     {
-        if ( _frameHooks.isBound() == false )
+        if ( _listFrameListener.isBound() == false )
             return;
         // 처음으로 코드를 낸 관찰자에서 멈춘다. 관찰자의 결과가 앞선 종료 요청(프로파일 세션)의 코드보다 이긴다.
-        const EngineFrameExit observerExitCode = _frameHooks.notifyWindowClosed( makeFrameContext() );
+        const EngineFrameExit observerExitCode = _listFrameListener.notifyWindowClosed( makeFrameContext() );
         if ( observerExitCode.has_value() == false || _borrowed._pQuitRequest == nullptr )
             return;
         _borrowed._pQuitRequest->replaceRequest( *observerExitCode );
@@ -572,8 +572,8 @@ namespace sw
     void Engine::Frame::notifyFrameBegin()
     {
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
-        if ( _engine._frameHooks.isBound() )
-            _engine._frameHooks.notifyFrameBegin( _engine.makeFrameContext() );
+        if ( _engine._listFrameListener.isBound() )
+            _engine._listFrameListener.notifyFrameBegin( _engine.makeFrameContext() );
     }
 
     void Engine::Frame::beginInput()
@@ -731,8 +731,8 @@ namespace sw
         _timing._steppedFrameEvents.restore( _borrowed._pInputSubsystem, engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>(), _timing._unscaledDeltaTime );
         // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
         // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).
-        if ( _engine._frameHooks.isBound() )
-            _engine._frameHooks.notifyAfterSceneTick( _engine.makeFrameContext() );
+        if ( _engine._listFrameListener.isBound() )
+            _engine._listFrameListener.notifyAfterSceneTick( _engine.makeFrameContext() );
     }
 
     void Engine::Frame::updateRuntimeUI()
@@ -807,9 +807,9 @@ namespace sw
     {
         // 관찰자의 프레임 뒤 단계(시나리오의 단언 · 환경 단계)는 씬 틱 · 렌더 제출 뒤, 입력 프레임을 닫기 전이다(그 프레임의 눌림 엣지가 아직 보인다).
         // 모든 관찰자를 부른다(멈추지 않는다). 여럿이 코드를 내면 처음 것의 코드다(`QuitRequestSubsystem::request` 는 처음 요청만 받는다).
-        if ( _engine._frameHooks.isBound() == false )
+        if ( _engine._listFrameListener.isBound() == false )
             return;
-        const EngineFrameExit observerExitCode = _engine._frameHooks.notifyFrameEnd( _engine.makeFrameContext() );
+        const EngineFrameExit observerExitCode = _engine._listFrameListener.notifyFrameEnd( _engine.makeFrameContext() );
         if ( observerExitCode.has_value() )
             _borrowed._pQuitRequest->request( *observerExitCode );
     }

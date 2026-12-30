@@ -92,7 +92,7 @@ namespace sw
         , _parentLoadGeneration{ 0 }
         , _bRebuildAll{ SW_TRUE }
         , _instReserved{ 0 }
-        , _renderResourceHook{ make_unique<RHIRenderResourceHook<MaterialInstance>>( *this ) }
+        , _renderResourceListener{ make_unique<RHIRenderResourceListener<MaterialInstance>>( *this ) }
     {
     }
 

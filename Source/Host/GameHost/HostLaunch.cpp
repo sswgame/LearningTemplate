@@ -100,7 +100,7 @@ namespace sw
         // 엔진이 섰다 — 개발 도구의 프레임 훅을 붙인다(씬 틱 뒤 HUD · 콘솔, 프레임 끝에 셰이더 재컴파일 · 단축키 · 설정 리로드).
         // 코어 범위에서 끝난 실행(Core 자식 역할 · 크래시 보고)은 기동 단계가 없어 붙일 곳이 없다.
         if ( _pDevToolsModule != nullptr && _engine.getConfigSubsystem() != nullptr )
-            _pDevToolsModule->attachFrameHooks( _engine );
+            _pDevToolsModule->attachFrameListener( _engine );
         // 작업이 실패했으면 기동 실패다. 그래야 종료 코드가 0 이 아니고, 이 프로세스를 실행하는 빌드(CookAssets 타깃) · `build_package.py` 가 "쿠킹하지 못했다" 는 사실을 알 수 있다.
         if ( _engine.isHeadless() )
             return _engine.hasCommandletFailed() ? EngineStart::Failed : EngineStart::Headless;

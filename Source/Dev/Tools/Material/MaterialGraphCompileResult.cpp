@@ -1480,8 +1480,8 @@ namespace sw
         }
         hlsl.append( "#include \"lighting/lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._listProperty ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
-        const bool bSkeletonEmissiveHook = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
-        if ( session._bEmissive && bSkeletonEmissiveHook )
+        const bool bSkeletonAppliesEmissive = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
+        if ( session._bEmissive && bSkeletonAppliesEmissive )
             hlsl.append( "#define SW_MATERIAL_GRAPH_EMISSIVE\n" );
         if ( shadingModel._id == ShadingModelID::Hair )
             hlsl.append( "#define SW_MATERIAL_GRAPH_HAIR\n" );

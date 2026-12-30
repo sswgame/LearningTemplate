@@ -96,7 +96,7 @@ namespace sw
          */
         [[nodiscard]] virtual bool runEditorModuleCommandlets( const CommandLine& commandLine ) = 0;
         /** @brief 엔진이 선 뒤 개발 도구의 프레임 훅을 붙입니다. */
-        virtual void attachFrameHooks( Engine& engine ) = 0;
+        virtual void attachFrameListener( Engine& engine ) = 0;
         /**
          * @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)을 호스트 서비스 `DevConsole` 로 @p hostSubsystems 에 더합니다. 콘솔 명령은 게임이 올린 개발 명령을 부르므로 @p pGameServiceName 뒤에 선다.
          * @param hostSubsystems 부팅 열의 호스트 서비스 목록입니다(`HostLaunch::addDevConsoleHostSubsystem`).

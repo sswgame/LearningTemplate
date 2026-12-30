@@ -23,7 +23,7 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
-#include "Engine/Animation/Scene/IAnimationFrameHook.h"
+#include "Engine/Animation/Scene/IAnimationFrameListener.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
@@ -476,21 +476,21 @@ namespace sw
         GroupSync                                   _groupSync;
         LODBudget                                   _lodBudget;
         PROPERTY( NoSave )
-        LODViewSet                              _lodViews; ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
-        AnimationCrowd                          _crowd;
-        vector<unique_ptr<IAnimationFrameHook>> _listFrameHook;   ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
-        GameObjectManager*                      _pManager;        ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
-        uint64                                  _frameIndex;      ///< 평가한 프레임 수
-        uint64                                  _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
-        uint32                                  _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
-        float32                                 _deltaSeconds;
-        uint32                                  _activeMeshCount;        ///< 지난 프레임에 일한(쉬지 않은) 유닛 수
-        uint32                                  _poseEvaluatedMeshCount; ///< 지난 평가에서 실제로 포즈를 만든 유닛 수
-        uint32                                  _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
-        uint32                                  _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
-        uint8                                   _bOrderDirty;
-        uint8                                   _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        AsyncLoadState                          _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
-        uint8                                   _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
+        LODViewSet                                  _lodViews; ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
+        AnimationCrowd                              _crowd;
+        vector<unique_ptr<IAnimationFrameListener>> _listAnimationListener; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameListenerRegistry::createAll`, 이름 순)
+        GameObjectManager*                          _pManager;              ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
+        uint64                                      _frameIndex;            ///< 평가한 프레임 수
+        uint64                                      _updateFrame;           ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
+        uint32                                      _nextUpdatePhase;       ///< `takeUpdatePhase` 가 다음에 낼 값
+        float32                                     _deltaSeconds;
+        uint32                                      _activeMeshCount;        ///< 지난 프레임에 일한(쉬지 않은) 유닛 수
+        uint32                                      _poseEvaluatedMeshCount; ///< 지난 평가에서 실제로 포즈를 만든 유닛 수
+        uint32                                      _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
+        uint32                                      _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
+        uint8                                       _bOrderDirty;
+        uint8                                       _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
+        AsyncLoadState                              _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
+        uint8                                       _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
     };
 } // namespace sw

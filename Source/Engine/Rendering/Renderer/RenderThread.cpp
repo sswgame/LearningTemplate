@@ -223,32 +223,32 @@ namespace sw
         _packetRing.waitUntilEmpty();
     }
 
-    template <typename TSlot, typename THook>
-    void RenderThread::replaceHook( TSlot* pSlot, THook hook )
+    template <typename TSlot, typename TDelegate>
+    void RenderThread::replaceDelegate( TSlot* pSlot, TDelegate callback )
     {
         pollPackets(); // 받은 패킷이 이 훅을 다 부른 뒤에 바꾼다(헤더의 훅 세터 설명)
         const ScopedThreadRoleBorrow borrow{ _packetThread };
-        *pSlot = std::move( hook );
+        *pSlot = std::move( callback );
     }
 
-    void RenderThread::setPrepareHook( PrepareHookDelegate hook )
+    void RenderThread::setPrepareDelegate( PrepareDelegate callback )
     {
-        replaceHook( &_prepareHook, std::move( hook ) );
+        replaceDelegate( &_prepareDelegate, std::move( callback ) );
     }
 
-    void RenderThread::setPresentHook( PresentHookDelegate hook )
+    void RenderThread::setPresentDelegate( PresentDelegate callback )
     {
-        replaceHook( &_presentHook, std::move( hook ) );
+        replaceDelegate( &_presentDelegate, std::move( callback ) );
     }
 
-    void RenderThread::setPostPresentHook( PresentHookDelegate hook )
+    void RenderThread::setPostPresentDelegate( PresentDelegate callback )
     {
-        replaceHook( &_postPresentHook, std::move( hook ) );
+        replaceDelegate( &_postPresentDelegate, std::move( callback ) );
     }
 
-    void RenderThread::setBeginFrameHook( BeginFrameHookDelegate hook )
+    void RenderThread::setBeginFrameDelegate( BeginFrameDelegate callback )
     {
-        replaceHook( &_beginFrameHook, std::move( hook ) );
+        replaceDelegate( &_beginFrameDelegate, std::move( callback ) );
     }
 
     void RenderThread::waitIdle( RHIWaitIdleReason reason )
@@ -328,8 +328,8 @@ namespace sw
         // 프레임 본문이 중간에 멈추더라도 postPresent 통지는 반드시 보낸다.
         // 에디터는 이 신호로 그리기 스냅샷의 "그리는 중" 상태를 풀고, present 훅까지 가지 못한 프레임이면 낸 스냅샷을 건너뛴 것으로 친다.
         // 빠뜨리면 UI 스레드가 다음 스냅샷을 쓰거나 내면서 끝없이 기다린다(`DrawSnapshotHandoff`).
-        if ( _postPresentHook.isBound() )
-            _postPresentHook( *_bindings._pDevice, packet );
+        if ( _postPresentDelegate.isBound() )
+            _postPresentDelegate( *_bindings._pDevice, packet );
         releaseContextAfterJob();
     }
 
@@ -342,8 +342,8 @@ namespace sw
         {
             // 프레임 자원(업로드 스테이징 · 해제 큐)은 그리는 프레임과 같이 연다 — 업로드가 그 프레임에 실린다.
             SW_PROFILE_SCOPE( "RT.BeginFrame" );
-            if ( _beginFrameHook.isBound() )
-                _beginFrameHook( *_bindings._pDevice );
+            if ( _beginFrameDelegate.isBound() )
+                _beginFrameDelegate( *_bindings._pDevice );
             _bindings._pDevice->beginFrame();
         }
         if ( _bindings._pFrameRenderer != nullptr && _bindings._pFrameRenderer->isReady() )
@@ -424,7 +424,7 @@ namespace sw
         // 렌더 스레드 전체다. `GT.Packet.submit` 이 크면 GT 가 여기를 기다린다는 뜻이다.
         //
         // 무엇을 기다리는지는 아래 스코프들이 알려 준다. `RT.BeginFrame`(GPU 백프레셔),
-        // `RT.ExecutePacket`(기록), `RT.PresentHook`(에디터 UI), `RT.Present`(제출)가 있다.
+        // `RT.ExecutePacket`(기록), `RT.PresentDelegate`(에디터 UI), `RT.Present`(제출)가 있다.
         // 주의: "RT.Frame - RT.Present = 기록 시간" 이 아니다. GPU 대기의 대부분은 Present 가 아니라 `beginFrame` 에
         // 있다(이번 프레임 얼로케이터가 풀릴 때까지 펜스를 기다린다). 그 대기는 **씬 복잡도가 아니라 GPU 와 프레임
         // 페이싱**이 정한다(Release 와 DX12 벤치에서 큐브 2000개를 200개로 줄여도 거의 그대로다). 기록 경로를 CPU 에서
@@ -470,8 +470,8 @@ namespace sw
             // 얼로케이터와 프레임 리소스가 풀릴 때까지 펜스를 기다린다.
             SW_PROFILE_SCOPE( "RT.BeginFrame" );
             // 건 훅(개발 도구의 장치 손실 흉내 — 실제 TDR 이 막히는 펜스 대기 자리)을 부른다.
-            if ( _beginFrameHook.isBound() )
-                _beginFrameHook( *_bindings._pDevice );
+            if ( _beginFrameDelegate.isBound() )
+                _beginFrameDelegate( *_bindings._pDevice );
             _bindings._pDevice->beginFrame();
         }
         // 텍스처 전송은 이번 프레임이 기록한 것보다 먼저 실행된다 — 게임 뷰를 지우는 기록보다도 앞에서, 렌더러(주 화면 · 미리보기) 수와 상관없이 한 번 낸다.
@@ -510,16 +510,16 @@ namespace sw
         drawScenePreviews( packet, pFrameStream, bGraphDrew );
 
         // UI 의 업로드는 백버퍼 패스를 열기 전에 한다 — 열린 패스 안의 복사는 Vulkan 이 패스를 닫아 그 뒤의 UI 드로우를 버린다.
-        if ( _prepareHook.isBound() )
+        if ( _prepareDelegate.isBound() )
         {
-            SW_PROFILE_SCOPE( "RT.PrepareHook" );
+            SW_PROFILE_SCOPE( "RT.PrepareDelegate" );
             const RHIUploadPhase phase{ *_bindings._pDevice, RHIUploadPhaseKey{} };
-            _prepareHook( phase, packet );
+            _prepareDelegate( phase, packet );
         }
 
-        // UI(presentHook)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을
+        // UI(presentDelegate)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을
         // 명시적으로 백버퍼로 되돌린다. 그래프가 백버퍼에 그린 경우도 있으므로 Load 여야 한다.
-        // 미리 돌린 화면이면 이 패스에 그리는 쪽(presentHook — 에디터 ImGui)이 열린 패스의 대상에서 회전 · 크기를 읽어 돌린다(`IRHICommandContext::getOpenPassSurfaceRotation`).
+        // 미리 돌린 화면이면 이 패스에 그리는 쪽(presentDelegate — 에디터 ImGui)이 열린 패스의 대상에서 회전 · 크기를 읽어 돌린다(`IRHICommandContext::getOpenPassSurfaceRotation`).
         const bool bRendererReady = _bindings._pFrameRenderer != nullptr && _bindings._pFrameRenderer->isReady();
         // 화면 쓰기 앞의 한 자리에서 화면 대상과 그 PSO 를 지금 백버퍼에 맞춘다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰었고, 그린 프레임은 이미 맞아 할 일이 없다.
         if ( bRendererReady && pFrameStream != nullptr )
@@ -534,11 +534,11 @@ namespace sw
             pFrameStream->beginRenderPass( RHIRenderPassBeginInfo::color( screenTarget, loadOp, packet._clearColor ) );
         }
 
-        if ( _presentHook.isBound() )
+        if ( _presentDelegate.isBound() )
         {
             // 에디터 UI 가 이 훅으로 백버퍼에 그린다. 에디터를 켜면 이것이 프레임의 큰 비중을 차지한다.
-            SW_PROFILE_SCOPE( "RT.PresentHook" );
-            _presentHook( *_bindings._pDevice, packet );
+            SW_PROFILE_SCOPE( "RT.PresentDelegate" );
+            _presentDelegate( *_bindings._pDevice, packet );
         }
         // 위에서 연 백버퍼 패스를 연 쪽이 닫는다(남겨 두면 endFrame 이 닫지만 패스의 끝이 어디인지 여기서 보이게 둔다).
         if ( pFrameStream != nullptr )

@@ -122,7 +122,7 @@ namespace sw
         /** @brief 신고한 표식의 TTL 규칙입니다(TTL 색인 규칙). 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다. */
         static ServiceTTLRule makeReportedTTLRule( Duration expireAfter );
         /**
-         * @brief 탈퇴한 계정 @p accountID 가 올린 콘텐츠와 신고한 표식을 모두 지웁니다(`IAccountDeletionHook` — 키트 조립이 훅으로 내놓는다). 쪽마다 커밋하고 멱등입니다.
+         * @brief 탈퇴한 계정 @p accountID 가 올린 콘텐츠와 신고한 표식을 모두 지웁니다(`IAccountDeletionListener` — 키트 조립이 훅으로 내놓는다). 쪽마다 커밋하고 멱등입니다.
          * @return 다 지웠으면 Ok, 그사이 바뀌었으면 Conflict(다음 회차), 색인 줄이 깨졌으면 Corrupt, 저장소 문제면 Unavailable 입니다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );

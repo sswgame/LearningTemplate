@@ -50,7 +50,7 @@ namespace sw
         using SceneActivatedFunction = Delegate<void( Scene& scene )>;
 
         /**
-         * @brief @p settings 는 게임 인스턴스의 gamesettings 이고 이 서브시스템보다 오래 산다. 화면 전환 · 로딩 화면은 같은 게임 범위의 형제다(먼저 선다). 로딩 화면은 없을 수 있다(전용 서버 — `IGameInstanceClientHook` 이 없다).
+         * @brief @p settings 는 게임 인스턴스의 gamesettings 이고 이 서브시스템보다 오래 산다. 화면 전환 · 로딩 화면은 같은 게임 범위의 형제다(먼저 선다). 로딩 화면은 없을 수 있다(전용 서버 — `IGameInstanceClientExtension` 이 없다).
          * @param saveBlockList 게임 인스턴스의 세이브 막기 문(빌림 — 이 범위보다 먼저 서고 늦게 진다). 맡긴 씬 로드마다 막기를 든다.
          */
         GameSceneSubsystem( const GameSettings& settings, ScreenTransitionSubsystem& screenTransition, ILoadingScreen* pLoadingScreen, SaveBlockList& saveBlockList );
@@ -128,7 +128,7 @@ namespace sw
         bool isTitleScene( const string& scenePath ) const;
         /**
          * @brief 세션 명령(UI 전역 명령 `StartGame` · `ReturnToTitle`)의 등록 구독 하나를 맡깁니다. 여러 번 맡길 수 있고 `unregisterSessionCommands` 가 모두 거둡니다.
-         * @details 거는 일은 클라이언트 전용 부분(`IGameInstanceClientHook::registerSessionCommands`)이 한다 — 씬 흐름은 UI 를 모른다. 게임 인스턴스가 종료의 맨 앞에서 거둔다.
+         * @details 거는 일은 클라이언트 전용 부분(`IGameInstanceClientExtension::registerSessionCommands`)이 한다 — 씬 흐름은 UI 를 모른다. 게임 인스턴스가 종료의 맨 앞에서 거둔다.
          */
         void holdSessionCommand( Subscription registration );
         void unregisterSessionCommands();

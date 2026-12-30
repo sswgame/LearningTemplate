@@ -182,9 +182,9 @@ SW_TEST_CASE( TaskNodePoolTest, DebugNameTruncatesWithinCapacity )
     name.assign( longName );
     const sw::string_view text( name.c_str() );
     SW_EXPECT_TRUE( text.size() < longName.size() );
-    SW_EXPECT_TRUE( TaskProfileHook::kCompiled == false || text.substr( 0, 10 ) == longName.substr( 0, 10 ) );
+    SW_EXPECT_TRUE( TaskProfileListener::kCompiled == false || text.substr( 0, 10 ) == longName.substr( 0, 10 ) );
     name.assign( "short" );
-    SW_EXPECT_EQUAL( TaskProfileHook::kCompiled ? sw::string_view( "short" ) : sw::string_view(), sw::string_view( name.c_str() ) );
+    SW_EXPECT_EQUAL( TaskProfileListener::kCompiled ? sw::string_view( "short" ) : sw::string_view(), sw::string_view( name.c_str() ) );
 }
 
 /**

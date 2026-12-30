@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    struct TaskProfileHook;
+    struct TaskProfileListener;
 
     /**
      * @class ProfilerBackend
@@ -64,8 +64,8 @@ namespace sw
         static const utf8* internName( const utf8* pName );
 
     private:
-        /** @brief 출력을 켤 때(`startBackend`) `TaskProfileHook::bind` 에 꽂는 훅입니다. 태스크 · 스테이지 이름이 구간 이름이 됩니다. 이 빌드에 외부 출력이 없으면(Shipping) nullptr 입니다. */
+        /** @brief 출력을 켤 때(`startBackend`) `TaskProfileListener::bind` 에 꽂는 훅입니다. 태스크 · 스테이지 이름이 구간 이름이 됩니다. 이 빌드에 외부 출력이 없으면(Shipping) nullptr 입니다. */
         FUNCTION( TestCallable )
-        static const TaskProfileHook* getTaskProfileHook();
+        static const TaskProfileListener* getTaskProfileListener();
     };
 } // namespace sw

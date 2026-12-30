@@ -11,9 +11,9 @@
  *          - `login_account_external`: `<계정 16진>/<제공자>` 에서 주체 다이제스트로 가는 테이블이다. 연동 목록과 해제에 쓴다.
  *          - `account_deletion`: `<예약 시각 16진>/<계정 16진>` 키이며 지울 순서를 찾는 인덱스이다.
  *          - `login_account_secret`: `<계정 16진>/<제공자>` 에서 연동 비밀(암호화된 refresh token)로 가는 테이블이다. 같은 제공자로 로그인할 때마다 덮어쓴다.
- *          - `account_after_delete`: 계정 16진 키이며 값은 없다. 지운 계정 중 키트 훅(`IAccountDeletionHook`)을 아직 다 돌리지 못한 계정이다. 계정 지우기와 한 트랜잭션에 넣고,
+ *          - `account_after_delete`: 계정 16진 키이며 값은 없다. 지운 계정 중 키트 훅(`IAccountDeletionListener`)을 아직 다 돌리지 못한 계정이다. 계정 지우기와 한 트랜잭션에 넣고,
  *            모든 훅이 Ok 를 낸 회차에 지운다.
- *          - `account_after_delete_replay`: 키트 이름에서 그 훅의 다시 돌기 진행(`ServiceBackfillRecord`, 판 · 커서 · 끝 표지)으로 가는 테이블이다. 판이 오른 훅만 쓴다(`replayAccountDeletionHook`).
+ *          - `account_after_delete_replay`: 키트 이름에서 그 훅의 다시 돌기 진행(`ServiceBackfillRecord`, 판 · 커서 · 끝 표지)으로 가는 테이블이다. 판이 오른 훅만 쓴다(`replayAccountDeletionListener`).
  *          - `account_backfill`: 백필 이름에서 그 진행(`ServiceBackfillRecord`)으로 가는 테이블이다. 묘비 백필(`tombstone`)이 쓴다.
  *          - `login_revoke_queue`: `<제공자>/<계정 16진>` 에서 암호화된 연동 비밀로 가는 테이블이다. 탈퇴 정리와 연동 해제가 비밀을 여기로 옮기고, 서비스가 제공자에 철회한 뒤 지운다.
  *
@@ -35,7 +35,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
@@ -206,13 +206,13 @@ namespace sw
          * @brief 예약 시각이 지난 계정을 @p maxCount 개까지 지웁니다. 이름, 프로필, 게스트, 외부 연결, 세션을 지웁니다.
          * @details 원장에는 묘비를 세우고(`LedgerStore::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`LedgerStore::burnDeletedAccounts`).
          *          분개 · 감사 기록은 회계 · 분쟁 근거라 보존 기간까지 남긴다. 거기에는 계정 id 만 있고 개인정보는 없다(GDPR 17 조 3 항 (b) · (e) 의 보존 예외).
-         *          그 뒤 지운 계정마다 키트 훅 @p listAccountDeletionHook 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
+         *          그 뒤 지운 계정마다 키트 훅 @p listAccountDeletionListener 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
          *          묘비와 키트 훅보다 먼저 지운 계정도 회차마다 계정 감사 줄 한 쪽을 훑어 같은 대기열 · 소각에 올린다(`backfillTombstone`, 끝나면 읽기 하나).
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
          */
-        int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook );
+        int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionListenerEntry>& listAccountDeletionListener );
         /**
-         * @brief 판이 오른 탈퇴 훅(@p listAccountDeletionHook 중 판 2 이상)을 탈퇴를 마친 계정 모두에 한 번 다시 부릅니다. 한 호출은 묘비 한 쪽(@p maxCount 개)까지 부른다.
+         * @brief 판이 오른 탈퇴 훅(@p listAccountDeletionListener 중 판 2 이상)을 탈퇴를 마친 계정 모두에 한 번 다시 부릅니다. 한 호출은 묘비 한 쪽(@p maxCount 개)까지 부른다.
          * @details 대상은 원장 묘비(`LedgerStore::readDeletedAccounts`)뿐이다. 살아 있는 계정과 유예 중인 탈퇴 예약은 묘비가 없어 부르지 않는다.
          *          묘비보다 먼저 지운 계정은 묘비 백필(`backfillTombstone`)이 묘비를 세우며 대기열로 모든 훅을 부른다.
          *          훅마다 판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_after_delete_replay` 의 키트 이름 줄)이다. 훅이 한 계정이라도 Ok 가 아니면 그 쪽의 진행을 적지 않고
@@ -220,8 +220,8 @@ namespace sw
          * @param rollout 순차 배포 창. 판을 처음 본 뒤 이 안에 끝난 바퀴는 다시 돌아, 옛 빌드가 대기열로 옛 판 훅만 부른 탈퇴까지 덮는다
          * @param outReport 판이 오른 훅이 모두 끝 표지를 세웠으면 `_bDone` 이 참이다. 배포 창을 기다리는 훅에서 멈췄으면 `isWaitingForRollout` 이 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
          */
-        [[nodiscard]] static ServiceStoreResult replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
-                                                                           Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
+        [[nodiscard]] static ServiceStoreResult replayAccountDeletionListener( IServiceStoreConnection& connection, const vector<AccountDeletionListenerEntry>& listAccountDeletionListener, int32 maxCount,
+                                                                               Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
         void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );
@@ -268,7 +268,7 @@ namespace sw
         LoginServiceResult stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction, uint64& outSessionID );
         LoginServiceResult deleteAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now );
         /** @brief 대기열 `account_after_delete` 의 계정을 @p maxCount 개까지 골라 키트 훅을 모두 부르고, 모두 Ok 인 계정을 대기열에서 뺍니다. */
-        void runAccountDeletionHook( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook );
+        void runAccountDeletionListener( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionListenerEntry>& listAccountDeletionListener );
         /**
          * @brief 묘비(`ledger_tombstone`)와 키트 훅보다 먼저 지운 계정에 묘비를 세우고 소각 대기 · 탈퇴 훅 대기열에 올립니다. 한 호출은 계정 대상 감사 줄 한 쪽(트랜잭션 조건 상한까지, 탈퇴 정리 상한과 무관)을 훑는다.
          * @details 그런 계정은 탈퇴 감사 줄(`account.delete`)만 남아 훅 다시 돌기(묘비를 훑는다)가 닿지 못하고, 키트의 레코드(받기만 한 귓속말 채널 · 우편 · 친구)와 원장 잔액이 남았다.

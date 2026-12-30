@@ -131,7 +131,7 @@ namespace sw
         static const ServiceIndexTable&               getWhisperParticipantIndexTable(); ///< "chat_whisper_participant_expiry" 이다. 참여자 색인의 TTL 색인 `<날짜 끝 16진>/<참여자 16진>/`(참여자 · 날짜마다 한 줄)입니다.
 
         /** @brief 탈퇴 훅(`deleteAccount`)의 판입니다. 2: 받기만 한 귓속말 채널도 지운다. 그 전에 탈퇴한 계정에도 계정 키트가 한 번 다시 부른다. */
-        static constexpr uint32 kAccountDeletionHookVersion = 2;
+        static constexpr uint32 kAccountDeletionListenerVersion = 2;
         /** @brief 귓속말 참여자 색인 백필의 판입니다. 참여자 색인 줄 모양을 바꾸면 올려 다시 훑는다. */
         static constexpr uint32 kWhisperParticipantBackfillVersion = 1;
 
@@ -254,7 +254,7 @@ namespace sw
         bool canReadChannel( AccountID accountID, string_view channelID, ChatChannelType type ) const;
         void removeMember( AccountID accountID, string_view channelID );
         /**
-         * @brief 탈퇴한 계정이 보낸 기록을 지웁니다(`IAccountDeletionHook`). 보낸 기록은 보낸 사람 색인으로 찾고, 그 계정이 참여자인 귓속말 채널은 참여자 색인으로 찾아
+         * @brief 탈퇴한 계정이 보낸 기록을 지웁니다(`IAccountDeletionListener`). 보낸 기록은 보낸 사람 색인으로 찾고, 그 계정이 참여자인 귓속말 채널은 참여자 색인으로 찾아
          *        상대 기록까지 채널째 지운다(받기만 한 채널 포함). 참여자 색인 줄도 양쪽 다 지운다.
          * @details 참여자 색인 백필이 끝나기 전이면 아무것도 지우지 않고 Conflict 다(대기열 · 다시 돌기가 다음 회차에 다시 부른다). 색인 없는 옛 채널을 놓치지 않기 위해서다.
          *          신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.

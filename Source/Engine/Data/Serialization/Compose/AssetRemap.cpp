@@ -15,7 +15,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetReadRemapHook.h"
+#include "Engine/Data/Content/AssetReadRemapper.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -71,14 +71,14 @@ namespace sw
 
         AssetRemapTableSubsystem()
             : _state{}
-            , _readRemapHook{ &AssetRemap::tryResolve }
+            , _readRemapper{ &AssetRemap::tryResolve }
         {
         }
 
         /** @brief 든 표입니다. */
         AssetRemapState& getState() { return _state; }
         /** @brief 에셋 입구가 찾는 교체 함수입니다(공장이 칸에 건다). */
-        AssetReadRemapHook& getReadRemapHook() { return _readRemapHook; }
+        AssetReadRemapper& getReadRemapper() { return _readRemapper; }
 
         /**
          * @brief 표를 @p listEntry 로 바꾸고, 옛 표와 새 표에 줄이 있는 id 를 다시 읽기 기록에 알립니다.
@@ -105,8 +105,8 @@ namespace sw
         }
 
     private:
-        AssetRemapState    _state;
-        AssetReadRemapHook _readRemapHook;
+        AssetRemapState   _state;
+        AssetReadRemapper _readRemapper;
 
         SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required, HostOnly );
     };
@@ -217,11 +217,11 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( AssetRemapTableSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AssetRemapTableSubsystem& table = scope.emplaceSubsystem<AssetRemapTableSubsystem>();
-        (void)scope.exposeMember( table, table.getReadRemapHook() ); // 새 범위라 겹치지 않는다
+        (void)scope.exposeMember( table, table.getReadRemapper() ); // 새 범위라 겹치지 않는다
     } );
 
-    // 위 공장이 건 교체 함수의 칸이다. 콘텐츠 층의 에셋 입구가 이 층을 include 하지 않고 찾는다(`AssetReadRemapHook.h`).
-    SW_ENGINE_SUBSYSTEM_SLOT( AssetReadRemapHook );
+    // 위 공장이 건 교체 함수의 칸이다. 콘텐츠 층의 에셋 입구가 이 층을 include 하지 않고 찾는다(`AssetReadRemapper.h`).
+    SW_ENGINE_SUBSYSTEM_SLOT( AssetReadRemapper );
 } // namespace sw
 
 #include "AssetRemap.cpp.gen.inl"

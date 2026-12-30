@@ -572,7 +572,7 @@ namespace sw
     void FrameRenderer::prepareFrameUploads( const RHIUploadPhase& phase )
     {
         uploadGPUScene( phase );
-        // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — `FrameRenderer::FeatureHooks`).
+        // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — `FrameRenderer::FeatureTable`).
         {
             SW_PROFILE_SCOPE( "RT.Packet.beginFeatures" );
             runFrameFeaturePhase( FrameFeaturePhase::BeginRenderFrame, phase );
@@ -1669,12 +1669,12 @@ namespace sw
     }
 
     /**
-     * @struct FrameRenderer::FeatureHooks
+     * @struct FrameRenderer::FeatureTable
      * @brief 렌더러 기능마다의 단계 훅 표입니다. 기능은 단계(`FrameFeaturePhase`)마다 함수 하나를 걸고, 렌더러는 단계마다 표를 차례대로 돈다(`FrameRenderer::runFeaturePhase`).
      * @details 언리얼 `FSceneViewExtension` 목록처럼 기능이 같은 단계 계약을 걸고 렌더러는 목록을 돌 뿐이다. 기능끼리 차례가 있으면 줄 차례에 기대지 않고 한 훅 안의
      *          호출 순서로 적는다(라이트 버퍼 → 실시간 프로브, `beginLightBuffer`). 렌더러의 private 칸을 읽으므로 렌더러의 안쪽 형식이다.
      */
-    struct FrameRenderer::FeatureHooks
+    struct FrameRenderer::FeatureTable
     {
         using DeviceFunction  = void ( * )( FrameRenderer& renderer, IRHIDevice& device );
         using WarmFunction    = void ( * )( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc );
@@ -1829,11 +1829,11 @@ namespace sw
     {
         if ( phase == FrameFeaturePhase::ReleaseDeviceResources || phase == FrameFeaturePhase::DiscardHistory )
         {
-            for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
+            for ( const FeatureTable::Row& row : FeatureTable::kArrRow )
             {
-                const FeatureHooks::ReleaseFunction pHook = phase == FrameFeaturePhase::DiscardHistory ? row._pDiscardHistory : row._pReleaseDeviceResources;
-                if ( pHook != nullptr )
-                    pHook( *this, pDevice );
+                const FeatureTable::ReleaseFunction pFunction = phase == FrameFeaturePhase::DiscardHistory ? row._pDiscardHistory : row._pReleaseDeviceResources;
+                if ( pFunction != nullptr )
+                    pFunction( *this, pDevice );
             }
             return;
         }
@@ -1843,7 +1843,7 @@ namespace sw
         {
             // 처음 그리는 프레임에 쓸 PSO 를 빌더 스레드에 미리 맡긴다 — 그 프레임이 만드는 중이라 비지 않는다.
             vector<RHIPipelineStateDesc> listWarm;
-            for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
+            for ( const FeatureTable::Row& row : FeatureTable::kArrRow )
             {
                 if ( row._pCollectWarmPSODescs != nullptr )
                     row._pCollectWarmPSODescs( *this, listWarm );
@@ -1853,7 +1853,7 @@ namespace sw
         }
         // 프레임 단계는 업로드 토큰을 받는 쪽(`runFrameFeaturePhase`)이다. 여기 오면 부른 쪽의 결함이다.
         SW_ASSERT( phase == FrameFeaturePhase::CreateDeviceResources );
-        for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
+        for ( const FeatureTable::Row& row : FeatureTable::kArrRow )
         {
             if ( row._pCreateDeviceResources != nullptr )
                 row._pCreateDeviceResources( *this, *pDevice );
@@ -1863,11 +1863,11 @@ namespace sw
     void FrameRenderer::runFrameFeaturePhase( FrameFeaturePhase phase, const RHIUploadPhase& uploadPhase )
     {
         SW_ASSERT( phase == FrameFeaturePhase::BeginRenderFrame || phase == FrameFeaturePhase::PreRenderFrame );
-        for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
+        for ( const FeatureTable::Row& row : FeatureTable::kArrRow )
         {
-            const FeatureHooks::UploadFunction pHook = phase == FrameFeaturePhase::BeginRenderFrame ? row._pBeginRenderFrame : row._pPreRenderFrame;
-            if ( pHook != nullptr )
-                pHook( *this, uploadPhase );
+            const FeatureTable::UploadFunction pFunction = phase == FrameFeaturePhase::BeginRenderFrame ? row._pBeginRenderFrame : row._pPreRenderFrame;
+            if ( pFunction != nullptr )
+                pFunction( *this, uploadPhase );
         }
     }
 } // namespace sw

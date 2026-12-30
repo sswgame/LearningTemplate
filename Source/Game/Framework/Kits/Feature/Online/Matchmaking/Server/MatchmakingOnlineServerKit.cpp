@@ -185,7 +185,7 @@ namespace sw
             }
 
             /** @brief 매칭 대기열은 캐시 층에만 있다. 영속 표는 서버마다 한 줄인 경기 상태뿐이고(계정 번호만 싣는다) 경기 끝 · 수명에 버려진다 — 지울 계정 데이터가 없다. */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; }
 
             void stop() override
             {

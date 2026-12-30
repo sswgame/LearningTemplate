@@ -1,6 +1,6 @@
 /**
  * @file GameSessionCommands.h
- * @brief 씬 흐름의 세션 명령(타이틀로)을 UI 전역 명령 표에 거는 일(`GameSessionCommands`)입니다. 구현은 게임 인스턴스의 클라이언트 전용 부분(GameInstanceClientHook.cpp, `IGameInstanceClientHook` 구현)에 있다.
+ * @brief 씬 흐름의 세션 명령(타이틀로)을 UI 전역 명령 표에 거는 일(`GameSessionCommands`)입니다. 구현은 게임 인스턴스의 클라이언트 전용 부분(GameInstanceClientExtension.cpp, `IGameInstanceClientExtension` 구현)에 있다.
  * @details 전용 서버는 이 소스를 짓지 않는다.
  */
 #pragma once

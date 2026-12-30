@@ -13,7 +13,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
@@ -126,7 +126,7 @@ namespace sw
          * @brief 프레임 훅 목록입니다 — 붙이는 쪽(App · 서버 · 개발 도구)이 `add` 로 훅 묶음을 붙인다. 루프는 훅이 무엇인지 모른다(자동화 시나리오 · 텔레메트리 · 개발 도구).
          * @details 기동이 어디서 멈췄든(크래시 보고 프로세스 포함) 엔진과 수명이 같다. `shutdown` 은 남은 구독을 모두 끊는다.
          */
-        EngineFrameHookList& getFrameHooks() { return _frameHooks; }
+        EngineFrameListenerList& getFrameListeners() { return _listFrameListener; }
         /** @brief 기동 확장을 겁니다(`initialize` 전에 — 기동 단계 범위를 채운 뒤 · 초기화 전에 한 번 부른다). 대상의 수명은 건 쪽이 엔진 종료까지 쥔다. */
         void setStartupExtension( const EngineStartupExtensionDelegate& extension ) { _startupExtension = extension; }
 
@@ -216,12 +216,12 @@ namespace sw
          * @brief 프레임 관찰자 목록입니다(대상은 소유하지 않는다). 부르는 시점은 루프가 정한다(`beginFrame` · `update` · `endFrame` · `onWindowClosed`) —
          *        종료 코드를 내면 `QuitRequestSubsystem` 에 겁니다. 텔레메트리(기동 단계 `Telemetry` 가 붙인다)와 App 의 진단 · 자동화도 여기로 붙습니다.
          */
-        EngineFrameHookList _frameHooks;
+        EngineFrameListenerList _listFrameListener;
         SW_DEV_MEMBER( EngineStartupExtensionDelegate )
         _startupExtension; ///< 호스트가 건 기동 확장(`setStartupExtension`, 없으면 비었다)
         /** @brief 기동 단계 `Telemetry` 가 붙인 텔레메트리 관찰자의 구독입니다. 목록보다 뒤에 선언해 먼저 사라진다. */
         Subscription _telemetryFrameSubscription;
-        /** @brief 클라이언트 호스트의 넷 세션 훅 구독입니다(`NetSessionSubsystem::makeClientHostFrameHooks`). 텔레메트리 구독처럼 `shutdown` 이 목록을 비울 때 끝난다. */
+        /** @brief 클라이언트 호스트의 넷 세션 훅 구독입니다(`NetSessionSubsystem::makeClientHostFrameListener`). 텔레메트리 구독처럼 `shutdown` 이 목록을 비울 때 끝난다. */
         Subscription _netFrameSubscription;
 
         /** @brief 헤드리스 작업의 결과입니다(서브시스템 `Headless` 가 적는다 · 크래시 보고 프로세스도 헤드리스다). */

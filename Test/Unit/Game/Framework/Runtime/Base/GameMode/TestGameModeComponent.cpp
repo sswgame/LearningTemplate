@@ -149,7 +149,7 @@ SW_TEST_CASE( GameModeTest, RefusedStateLeavesTheGameAsItWas )
 }
 
 /** @brief [GameModeTest] 복원 뒤 다시 세우기(`onStateRestored`)가 실린 칸을 덮으면 오류다. 키 복원 뒤 다음 틱이 기록과 갈리는 모양이다 */
-SW_TEST_CASE( GameModeTest, RestoreHookThatOverwritesCarriedStateIsAnError )
+SW_TEST_CASE( GameModeTest, RestoreCallbackThatOverwritesCarriedStateIsAnError )
 {
     GameObjectManager      manager;
     GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();

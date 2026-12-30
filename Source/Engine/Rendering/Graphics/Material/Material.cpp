@@ -207,7 +207,7 @@ namespace sw
         , _bShaderLayoutSynced{ SW_FALSE }
         , _bAwaitingColorSpace{ SW_FALSE }
         , _reservedMaterial{ 0 }
-        , _renderResourceHook{ make_unique<RHIRenderResourceHook<Material>>( *this ) }
+        , _renderResourceListener{ make_unique<RHIRenderResourceListener<Material>>( *this ) }
     {
     }
 

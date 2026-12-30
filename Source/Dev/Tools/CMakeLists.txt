@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# DevTools — 엔진 확장점(기동 확장 델리게이트 · 프레임 훅 `EngineFrameHooks`)에 붙는다(`DevToolsHostSubsystem`). 엔진은 이 단위를 모른다.
+# DevTools — 엔진 확장점(기동 확장 델리게이트 · 프레임 훅 `EngineFrameListener`)에 붙는다(`DevToolsHostSubsystem`). 엔진은 이 단위를 모른다.
 # Engine 창구(`IWaterSurfacePreview` · `IObjectValidator` 같은 `StaticAutoRegister` 등록 틀 · `DevCallTable`)의 개발 구현과 개발 명령 · 감시 값 · 시나리오 단계의 등록부도 여기 있다.
 # 링크하는 쪽: 개발 App · Server(호스트 개발 계층 `createDevToolsModule` · 서버 개발 조종), EditorModule(설정 · 에셋 감시), 에디터 확장, GameFrameworkDev, 개발 기능 DLL, 게임 모듈(`sw_link_dev_library` — 그 `Dev/` · 테스트 소스만 헤더를 본다).
 # GameFrameworkDev · 개발 기능 DLL · 게임 `Dev/` 가 include 하는 헤더는 기능 폴더의 `Interface/` 에 둔다. 나머지 헤더는 도구 내부라 린트 `layers` 가 막는다(TargetLayers `[allow]` · `[devAllow]`).

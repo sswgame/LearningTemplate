@@ -40,7 +40,7 @@ namespace sw
     class IRHIDevice;
     class MaterialInstance;
     template <typename TOwner>
-    class RHIRenderResourceHook;
+    class RHIRenderResourceListener;
     class MaterialParameterCollection;
 
     /// @brief 셰이더 퍼뮤테이션과 패킹한 머티리얼 바이트를 가진 머티리얼 에셋입니다. 게임 스레드 객체입니다.
@@ -101,11 +101,11 @@ namespace sw
         [[nodiscard]] bool initialize( IRHIDevice* pRHI, const AssetID& assetID, const optional<string>& assetText );
         /** @brief @p assetID 의 파일 글을 읽습니다. 못 읽으면 비어 있습니다. 머티리얼 상태를 만지지 않아 워커에서 불러도 됩니다. */
         [[nodiscard]] static optional<string> readAssetText( const AssetID& assetID );
-        /** @brief (디바이스 통보 — `_renderResourceHook`) 빌린 텍스처를 살아 있는 디바이스의 캐시에 돌려줍니다. */
+        /** @brief (디바이스 통보 — `_renderResourceListener`) 빌린 텍스처를 살아 있는 디바이스의 캐시에 돌려줍니다. */
         void releaseRHI( IRHIDevice* pRHI );
-        /** @brief (디바이스 통보 — `_renderResourceHook`) 디바이스가 이미 없을 때 부릅니다. 텍스처 참조만 놓습니다. */
+        /** @brief (디바이스 통보 — `_renderResourceListener`) 디바이스가 이미 없을 때 부릅니다. 텍스처 참조만 놓습니다. */
         void clearRHI( IRHIDevice* pDevice );
-        /** @brief (디바이스 통보 — `_renderResourceHook`) 읽어 둔 정의로 새 디바이스에 다시 올립니다(파일은 읽지 않고 텍스처만 새로 빌린다). */
+        /** @brief (디바이스 통보 — `_renderResourceListener`) 읽어 둔 정의로 새 디바이스에 다시 올립니다(파일은 읽지 않고 텍스처만 새로 빌린다). */
         [[nodiscard]] bool initRHI( IRHIDevice* pDevice );
         /**
          * @brief 초기화(파일 읽기, 텍스처 요청, 셰이더 레이아웃 맞추기) 상태입니다(캐시의 줄이 잠금 아래에서 읽으므로 원자다). 그릴 수 있는 것은 `Ready` 뿐입니다.
@@ -472,7 +472,7 @@ namespace sw
         [[maybe_unused]] uint8      _reservedMaterial    : 6;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` · `initRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
-        unique_ptr<RHIRenderResourceHook<Material>> _renderResourceHook;
+        unique_ptr<RHIRenderResourceListener<Material>> _renderResourceListener;
     };
 
     /**

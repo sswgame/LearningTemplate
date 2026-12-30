@@ -18,7 +18,7 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Animation/Scene/IAnimationFrameHook.h"
+#include "Engine/Animation/Scene/IAnimationFrameListener.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -49,7 +49,7 @@ namespace sw
         template <>
         constexpr PrivateField<&AnimationSubsystem::_pManager> kAnimationRewindField<struct Manager>{};
         template <>
-        constexpr PrivateField<&AnimationSubsystem::_listFrameHook> kAnimationRewindField<struct FrameHooks>{};
+        constexpr PrivateField<&AnimationSubsystem::_listAnimationListener> kAnimationRewindField<struct FrameListeners>{};
 
         struct AnimationRewindRecorderInternal
         {
@@ -192,16 +192,16 @@ namespace sw
         };
 
         /**
-         * @class AnimationRewindHook
-         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`AnimationFrameHookRegistration`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
+         * @class AnimationRewindListener
+         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`AnimationFrameListenerRegistration`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
          *        평가 뒤에 이번 프레임을 기록합니다.
          */
-        class AnimationRewindHook final : public IAnimationFrameHook
+        class AnimationRewindListener final : public IAnimationFrameListener
         {
         public:
-            static constexpr const utf8* kHookName = "AnimationRewind";
+            static constexpr const utf8* kListenerName = "AnimationRewind";
 
-            AnimationRewindHook()
+            AnimationRewindListener()
                 : _recorder{}
                 , _scratchPose{}
                 , _listHandleScratch{}
@@ -209,7 +209,7 @@ namespace sw
             {
             }
 
-            const utf8* getHookName() const override { return kHookName; }
+            const utf8* getListenerName() const override { return kListenerName; }
 
             bool tryReplaceEvaluation( AnimationSubsystem& system ) override
             {
@@ -298,9 +298,9 @@ namespace sw
             uint8                   _bApplied : 1;      ///< 지난 프레임에 되감기 포즈를 적용했다는 표시다. 되감기가 끝나면 다시 평가하게 한다
         };
 
-        unique_ptr<IAnimationFrameHook> createRewindHook()
+        unique_ptr<IAnimationFrameListener> createRewindListener()
         {
-            return make_unique<AnimationRewindHook>();
+            return make_unique<AnimationRewindListener>();
         }
     } // namespace
 
@@ -322,14 +322,14 @@ namespace sw
         return &getFrame( low > 0 ? low - 1 : 0 );
     }
 
-    SW_STATIC_REGISTRATION( AnimationFrameHookRegistration, AnimationRewind, AnimationRewindHook::kHookName, &createRewindHook );
+    SW_STATIC_REGISTRATION( AnimationFrameListenerRegistration, AnimationRewind, AnimationRewindListener::kListenerName, &createRewindListener );
 
     AnimationRewindRecorder* AnimationRewindRecorder::find( AnimationSubsystem& system )
     {
-        for ( const unique_ptr<IAnimationFrameHook>& pHook : kAnimationRewindField<FrameHooks>.read( system ) )
+        for ( const unique_ptr<IAnimationFrameListener>& pListener : kAnimationRewindField<FrameListeners>.read( system ) )
         {
-            if ( StringUtil::equals( pHook->getHookName(), AnimationRewindHook::kHookName ) )
-                return &static_cast<AnimationRewindHook*>( pHook.get() )->getRecorder(); // 이 이름은 이 파일의 등록만 쓴다
+            if ( StringUtil::equals( pListener->getListenerName(), AnimationRewindListener::kListenerName ) )
+                return &static_cast<AnimationRewindListener*>( pListener.get() )->getRecorder(); // 이 이름은 이 파일의 등록만 쓴다
         }
         return nullptr;
     }

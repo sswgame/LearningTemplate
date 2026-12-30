@@ -22,7 +22,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
@@ -239,7 +239,7 @@ namespace sw
         static EconomyServiceResult expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashSettings& policy,
                                                  const StashExpandInput& input, EconomyStashReply& outReply );
         /**
-         * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionHook`). 구매 수(`econ_purchase`) · 창고(`econ_stash`) · 멱등 기록을 지우고 창고에 담긴 자산을 소각한다.
+         * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionListener`). 구매 수(`econ_purchase`) · 창고(`econ_stash`) · 멱등 기록을 지우고 창고에 담긴 자산을 소각한다.
          * @details 잔액은 탈퇴 정리가 원장에서 소각하고(`LedgerStore::burnDeletedAccounts`), 쓴 영수증(`econ_receipt`)은 처음부터 계정을 담지 않는다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );

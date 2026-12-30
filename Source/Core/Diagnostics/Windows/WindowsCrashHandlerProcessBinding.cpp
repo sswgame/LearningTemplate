@@ -48,7 +48,7 @@ namespace sw
         atomic<bool> s_bStopReportThread{ false };
 
         /**
-         * @brief 보고 차례(`CrashHandlerProcessHook::releaseReport`)가 놓일 때마다 오르는 세대입니다. 차례를 기다리는 다른 폴트 스레드가 이 워드에서 잠든다(`Futex`).
+         * @brief 보고 차례(`CrashHandlerProcessBinding::releaseReport`)가 놓일 때마다 오르는 세대입니다. 차례를 기다리는 다른 폴트 스레드가 이 워드에서 잠든다(`Futex`).
          * @details 핸들이 없는 주소 대기라 만들고 닫을 것이 없고, 크래시 순간에 할당 · 로더 락을 쓰지 않는다. `s_hReportFinished` 는 보고를 맡긴 스레드 하나가 받는
          *          자동 리셋 이벤트라 함께 기다리면 그 신호를 가로챈다.
          */
@@ -83,7 +83,7 @@ namespace sw
         atomic<CrashHandler*> s_pDumpingHandler{ nullptr };
 
         /** @brief Windows 훅의 도우미입니다. OS · CRT 가 부르는 콜백과 그 뒤의 덤프 · 보고 단계입니다(주인 타입은 크로스 플랫폼이라 Windows 형식을 들 수 없다). */
-        struct WindowsCrashHandlerProcessHookInternal
+        struct WindowsCrashHandlerProcessBindingInternal
         {
             static constexpr int32 kThreadNameCapacity                  = 96;
             static constexpr int32 kReportThreadJoinTimeoutMilliseconds = 2000;
@@ -255,10 +255,10 @@ namespace sw
                     return false;
 
                 // 다른 스레드가 보고 중이면 그 차례가 놓일 때 깬다. 세대를 먼저 읽고 차례를 다시 보므로, 그 사이에 놓이면 세대가 올라 아래 대기가 바로 돌아온다.
-                if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []
+                if ( CrashHandlerProcessBinding::tryClaimReport( GetCurrentThreadId(), []
                 {
                     const uint32 epoch = s_reportReleaseEpoch.load();
-                    if ( CrashHandlerProcessHook::isReportClaimed() )
+                    if ( CrashHandlerProcessBinding::isReportClaimed() )
                         (void)Futex::waitFor( s_reportReleaseEpoch, epoch, kReportWaitStepMilliseconds );
                 } ) == false )
                     return false;
@@ -297,7 +297,7 @@ namespace sw
                         // 쓰면 시한이 지나도 여기서 다시 막힌다. 그리고 이전 필터에 넘기지 않고 여기서 끝낸다. 그 필터도
                         // 같은 락에서 막힐 수 있고, 시한은 "여기서 끝난다"는 약속이어야 하기 때문이다.
                         DWORD written = 0;
-                        WriteFile( GetStdHandle( STD_ERROR_HANDLE ), CrashHandlerProcessHook::kReportStalledMessage, sizeof( CrashHandlerProcessHook::kReportStalledMessage ) - 1, &written,
+                        WriteFile( GetStdHandle( STD_ERROR_HANDLE ), CrashHandlerProcessBinding::kReportStalledMessage, sizeof( CrashHandlerProcessBinding::kReportStalledMessage ) - 1, &written,
                                    nullptr );
                         const UINT exitCode = ( pExceptionInfo != nullptr && pExceptionInfo->ExceptionRecord != nullptr )
                                                 ? static_cast<UINT>( pExceptionInfo->ExceptionRecord->ExceptionCode )
@@ -311,7 +311,7 @@ namespace sw
                     writeReport( crash, nullptr );
                 }
 
-                CrashHandlerProcessHook::releaseReport();
+                CrashHandlerProcessBinding::releaseReport();
                 s_reportReleaseEpoch.fetch_add( 1 );
                 Futex::wakeAll( s_reportReleaseEpoch ); // 차례를 기다리던 다른 폴트 스레드를 깨운다
                 return true;
@@ -426,7 +426,7 @@ namespace sw
                     pFaultAddress = pInfo->ExceptionRecord->ExceptionAddress;
                     // 접근 위반의 자세한 이유는 여기서 만들지 않는다 — 보고 스레드가 덤프 뒤에 만든다(describeAccessViolation 설명).
                 }
-                CrashHandler* const pHandler  = CrashHandlerProcessHook::findInstalled();
+                CrashHandler* const pHandler  = CrashHandlerProcessBinding::findInstalled();
                 const bool          bReported = pHandler != nullptr && reportCrash( *pHandler, pReason, pFaultAddress, ( pInfo != nullptr ) ? pInfo->ContextRecord : nullptr, pInfo );
                 if ( bReported )
                     return EXCEPTION_EXECUTE_HANDLER;
@@ -438,13 +438,13 @@ namespace sw
         };
     } // namespace
 
-    void CrashHandlerProcessHook::writeHangDump( CrashHandler& handler )
+    void CrashHandlerProcessBinding::writeHangDump( CrashHandler& handler )
     {
         // 예외도 폴트 스레드도 없다 — 덤프는 스냅샷의 모든 스레드를 담고, 디버거가 멈춘 스레드를 연다.
-        (void)WindowsCrashHandlerProcessHookInternal::writeMiniDump( handler, nullptr, 0 );
+        (void)WindowsCrashHandlerProcessBindingInternal::writeMiniDump( handler, nullptr, 0 );
     }
 
-    void CrashHandlerProcessHook::install()
+    void CrashHandlerProcessBinding::install()
     {
         CallStackCapture::initialize();
 
@@ -458,20 +458,20 @@ namespace sw
         s_hReportRequested = CreateEventW( nullptr, FALSE, FALSE, nullptr );
         s_hReportFinished  = CreateEventW( nullptr, FALSE, FALSE, nullptr );
         if ( s_hReportRequested != nullptr && s_hReportFinished != nullptr )
-            s_hReportThread = CreateThread( nullptr, constant::memory::kBytesPerMegabyte, &WindowsCrashHandlerProcessHookInternal::reportThreadMain, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, &s_reportThreadID );
+            s_hReportThread = CreateThread( nullptr, constant::memory::kBytesPerMegabyte, &WindowsCrashHandlerProcessBindingInternal::reportThreadMain, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, &s_reportThreadID );
         if ( s_hReportThread == nullptr )
             SW_LOG_WARNING_ID( "WindowsCrashHandler.CrashReportThreadCould", "Crash report thread could not be created - reports will be written on the faulting thread." );
 
-        s_pPreviousFilter = SetUnhandledExceptionFilter( &WindowsCrashHandlerProcessHookInternal::onUnhandledException );
+        s_pPreviousFilter = SetUnhandledExceptionFilter( &WindowsCrashHandlerProcessBindingInternal::onUnhandledException );
         // CRT 가 필터를 건너뛰는 경로 셋을 우리 필터로 돌린다(kExceptionCodeAbort 설명). abort 메시지 창도 끈다. 리포트는 우리가 쓴다.
-        s_pPreviousAbortHandler            = std::signal( SIGABRT, &WindowsCrashHandlerProcessHookInternal::onAbortSignal );
-        s_pPreviousPureCallHandler         = _set_purecall_handler( &WindowsCrashHandlerProcessHookInternal::onPureCall );
-        s_pPreviousInvalidParameterHandler = _set_invalid_parameter_handler( &WindowsCrashHandlerProcessHookInternal::onInvalidParameter );
+        s_pPreviousAbortHandler            = std::signal( SIGABRT, &WindowsCrashHandlerProcessBindingInternal::onAbortSignal );
+        s_pPreviousPureCallHandler         = _set_purecall_handler( &WindowsCrashHandlerProcessBindingInternal::onPureCall );
+        s_pPreviousInvalidParameterHandler = _set_invalid_parameter_handler( &WindowsCrashHandlerProcessBindingInternal::onInvalidParameter );
         s_previousAbortBehavior            = _set_abort_behavior( 0, _WRITE_ABORT_MSG );
         SW_LOG_TRACE_ID( "WindowsCrashHandler.CrashHandlerInstalled", "Crash handler installed." );
     }
 
-    void CrashHandlerProcessHook::uninstall()
+    void CrashHandlerProcessBinding::uninstall()
     {
         SetUnhandledExceptionFilter( s_pPreviousFilter );
         s_pPreviousFilter = nullptr;
@@ -484,7 +484,7 @@ namespace sw
         {
             s_bStopReportThread.store( true );
             SetEvent( s_hReportRequested );
-            WaitForSingleObject( s_hReportThread, WindowsCrashHandlerProcessHookInternal::kReportThreadJoinTimeoutMilliseconds );
+            WaitForSingleObject( s_hReportThread, WindowsCrashHandlerProcessBindingInternal::kReportThreadJoinTimeoutMilliseconds );
             ScopedWindowsHandle::closeAndClear( s_hReportThread );
             s_reportThreadID = 0;
         }

@@ -777,7 +777,7 @@ SW_TEST_CASE( MemoryTest, NewArrayValueInitializesAndKeepsAlignment )
 SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached )
 {
     using Record = MemoryTestInternal;
-    static constexpr sw::Memory::AllocationHook kObserver{ &Record::onAllocate, &Record::onFree };
+    static constexpr sw::Memory::AllocationListener kObserver{ &Record::onAllocate, &Record::onFree };
     // 센 값은 정적이다 — 회차(`--test-repeat`)마다 0 에서 시작한다
     Record::s_allocateCount.store( 0 );
     Record::s_freeCount.store( 0 );
@@ -822,7 +822,7 @@ SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached
 SW_TEST_CASE( MemoryTest, MemoryBlockMovesOwnershipAndFreesEachBlockOnce )
 {
     using Record = MemoryTestInternal;
-    static constexpr sw::Memory::AllocationHook kObserver{ &Record::onAllocate, &Record::onFree };
+    static constexpr sw::Memory::AllocationListener kObserver{ &Record::onAllocate, &Record::onFree };
     static constexpr size_t                     kAlignment = 64;
     Record::s_allocateCount.store( 0 );
     Record::s_freeCount.store( 0 );

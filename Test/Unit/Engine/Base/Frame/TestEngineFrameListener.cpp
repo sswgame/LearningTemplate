@@ -5,17 +5,17 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/FrameClock.h"
 
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 
 #include "Framework/TestCaseRegistration.h"
 
-SW_TEST_FILE_BEGIN( TestEngineFrameHooks )
+SW_TEST_FILE_BEGIN( TestEngineFrameListener )
 
 using namespace sw;
 
 namespace
 {
-    struct EngineFrameHooksTestUtil
+    struct EngineFrameListenerTestUtil
     {
         static EngineFrameExit returnFailed( const EngineFrameContext& /*context*/ ) { return ProcessExitCode::Failed; }
         static EngineFrameExit returnPassed( const EngineFrameContext& /*context*/ ) { return ProcessExitCode::Passed; }
@@ -43,23 +43,23 @@ namespace
 } // namespace
 
 /**
- * @brief [EngineFrameHooksTest] 종료 코드는 먼저 낸 쪽이 이긴다 — 뒤의 정상 종료(표준 입력 종료 낱말)가 앞의 실패(측정 실패)를 덮지 않는다
+ * @brief [EngineFrameListenerTest] 종료 코드는 먼저 낸 쪽이 이긴다 — 뒤의 정상 종료(표준 입력 종료 낱말)가 앞의 실패(측정 실패)를 덮지 않는다
  * @details 개발 도구 프레임 끝(`DevToolsHostSubsystem::onFrameEnd`)이 종료 낱말을 받으면 앞서 모은 코드를 보지 않고 `Passed` 를 돌려 실패한 측정이 통과로 끝났다.
  *          이 테스트는 그 자리와 훅 목록이 같이 쓰는 규칙(`keepFirstExit` · `notifyFrameEnd`)만 본다. 호출 자리를 옛 `return` 으로 되돌리는 것은 잡지 못한다(엔진 프레임 루프가 필요하다).
  */
-SW_TEST_CASE( EngineFrameHooksTest, FirstExitCodeWins )
+SW_TEST_CASE( EngineFrameListenerTest, FirstExitCodeWins )
 {
-    SW_EXPECT_TRUE( EngineFrameHookList::keepFirstExit( ProcessExitCode::Failed, ProcessExitCode::Passed ) == EngineFrameExit{ ProcessExitCode::Failed } );
-    SW_EXPECT_TRUE( EngineFrameHookList::keepFirstExit( kEngineFrameRunning, ProcessExitCode::Passed ) == EngineFrameExit{ ProcessExitCode::Passed } );
-    SW_EXPECT_TRUE( EngineFrameHookList::keepFirstExit( kEngineFrameRunning, kEngineFrameRunning ) == kEngineFrameRunning );
+    SW_EXPECT_TRUE( EngineFrameListenerList::keepFirstExit( ProcessExitCode::Failed, ProcessExitCode::Passed ) == EngineFrameExit{ ProcessExitCode::Failed } );
+    SW_EXPECT_TRUE( EngineFrameListenerList::keepFirstExit( kEngineFrameRunning, ProcessExitCode::Passed ) == EngineFrameExit{ ProcessExitCode::Passed } );
+    SW_EXPECT_TRUE( EngineFrameListenerList::keepFirstExit( kEngineFrameRunning, kEngineFrameRunning ) == kEngineFrameRunning );
 
-    EngineFrameHookList list;
-    EngineFrameHooks    failedHooks{};
-    failedHooks._onFrameEnd = SW_DELEGATE_FUNCTION( EngineFrameExitDelegate, &EngineFrameHooksTestUtil::returnFailed );
-    EngineFrameHooks passedHooks{};
-    passedHooks._onFrameEnd           = SW_DELEGATE_FUNCTION( EngineFrameExitDelegate, &EngineFrameHooksTestUtil::returnPassed );
-    const Subscription    failedHook  = list.add( failedHooks );
-    const Subscription    passedHook  = list.add( passedHooks );
+    EngineFrameListenerList list;
+    EngineFrameListener    failedListener{};
+    failedListener._onFrameEnd = SW_DELEGATE_FUNCTION( EngineFrameExitDelegate, &EngineFrameListenerTestUtil::returnFailed );
+    EngineFrameListener passedListener{};
+    passedListener._onFrameEnd           = SW_DELEGATE_FUNCTION( EngineFrameExitDelegate, &EngineFrameListenerTestUtil::returnPassed );
+    const Subscription    failedSubscription  = list.add( failedListener );
+    const Subscription    passedSubscription  = list.add( passedListener );
     const EngineFrameExit frameExit   = list.notifyFrameEnd( EngineFrameContext{} );
     SW_EXPECT_TRUE( frameExit == EngineFrameExit{ ProcessExitCode::Failed } );
 }

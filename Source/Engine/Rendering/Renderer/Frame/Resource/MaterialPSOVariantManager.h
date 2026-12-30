@@ -17,7 +17,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
-#include "Engine/Rendering/Renderer/Frame/Resource/IMaterialPSODelayHook.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/IMaterialPSODelayQueue.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
@@ -149,12 +149,12 @@ namespace sw
         /// @brief `warmPinnedMaterialPSOs` 가 줄에서 꺼낸 미리 만들기 값입니다(게임 스레드가 머티리얼에서 읽었다). 프레임마다 비운다(저장소만 재사용한다).
         vector<MaterialPSOWarmEntry> _listPSOWarmEntryScratch;
         /// @brief 개발 도구가 건 요청 붙잡기(`-gv_psoVariantDelayFrames`)입니다. 배포 · 전용 서버는 nullptr 입니다.
-        unique_ptr<IMaterialPSODelayHook> _pDelay;
-        IRHIDevice* const&                _pDevice;
-        RenderPSOCache* const&            _pCache;
-        const RenderPipelineAsset&        _pipeline;
-        const GPUScene&                   _gpuScene;
-        const RenderFrameSettings&        _frameSettings;
-        const vector<hashed_string>&      _listPassPSOOwner;
+        unique_ptr<IMaterialPSODelayQueue> _pDelay;
+        IRHIDevice* const&                 _pDevice;
+        RenderPSOCache* const&             _pCache;
+        const RenderPipelineAsset&         _pipeline;
+        const GPUScene&                    _gpuScene;
+        const RenderFrameSettings&         _frameSettings;
+        const vector<hashed_string>&       _listPassPSOOwner;
     };
 } // namespace sw

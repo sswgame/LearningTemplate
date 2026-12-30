@@ -63,26 +63,26 @@ namespace sw
      * @brief 이 스레드가 부른 `TaskSubsystem::parallelFor` 를 대신 받아, 본문을 감싼 뒤 다시 `TaskSubsystem::parallelFor` 를 부르는 함수입니다.
      * @details 본문은 블록마다 한 번 감싼다(항목마다가 아니다). 이 함수 안에서 부른 `parallelFor` 는 훅을 다시 거치지 않는다.
      */
-    using ParallelForHook = void ( * )( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const ParallelBlockDelegate& body );
+    using ParallelForWrapFunction = void ( * )( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const ParallelBlockDelegate& body );
 
     /**
-     * @class ScopedParallelForHook
+     * @class ScopedParallelForWrapper
      * @brief 이 범위 동안 이 스레드의 `parallelFor` 에 훅을 겁니다. 부른 스레드의 문맥(스레드 지역 값)을 본문을 도는 스레드에 물려줄 때 씁니다.
      * @details Core 는 어떤 문맥이 있는지 모른다. 문맥의 주인이 훅에서 제 값을 복사해 블록 앞에 세우고 뒤에 되돌린다(언리얼 `ParallelFor` 가 본문마다 여는 `FInheritedContextBase` 의 자리).
      *          훅은 워커로 물려지지 않는다. 블록 안의 중첩 `parallelFor` 도 받으려면 감싼 본문이 이 범위를 다시 연다.
      */
-    class SW_API ScopedParallelForHook
+    class SW_API ScopedParallelForWrapper
     {
     public:
-        /** @param pHook 걸 훅. nullptr 이면 이 범위의 `parallelFor` 는 훅 없이 돈다 */
-        explicit ScopedParallelForHook( ParallelForHook pHook );
-        ~ScopedParallelForHook();
+        /** @param pWrapper 걸 훅. nullptr 이면 이 범위의 `parallelFor` 는 훅 없이 돈다 */
+        explicit ScopedParallelForWrapper( ParallelForWrapFunction pWrapper );
+        ~ScopedParallelForWrapper();
 
-        ScopedParallelForHook( const ScopedParallelForHook& )            = delete;
-        ScopedParallelForHook& operator=( const ScopedParallelForHook& ) = delete;
+        ScopedParallelForWrapper( const ScopedParallelForWrapper& )            = delete;
+        ScopedParallelForWrapper& operator=( const ScopedParallelForWrapper& ) = delete;
 
     private:
-        ParallelForHook _pPrevious;
+        ParallelForWrapFunction _pPrevious;
     };
 
     /**

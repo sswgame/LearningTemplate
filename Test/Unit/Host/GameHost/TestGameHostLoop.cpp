@@ -147,7 +147,7 @@ namespace
         [[nodiscard]] unique_ptr<IHostModule>              createEditorHostModule( IHostLoop& /*loop*/ ) override { return nullptr; }
         void                                               updateModuleReload() override {}
         [[nodiscard]] bool                                 runEditorModuleCommandlets( const CommandLine& /*commandLine*/ ) override { return true; }
-        void                                               attachFrameHooks( Engine& /*engine*/ ) override {}
+        void                                               attachFrameListener( Engine& /*engine*/ ) override {}
         void                                               addConsoleHostService( SubsystemCollection& /*hostSubsystems*/, const utf8* /*pGameServiceName*/ ) override {}
         [[nodiscard]] unique_ptr<IServerDebugControl>      createServerDebugControl( const ServerTickCountDelegate& /*tickCount*/ ) override { return nullptr; }
         [[nodiscard]] bool                                 startAutomation( const CommandLine& /*commandLine*/ ) override { return true; }

@@ -16,7 +16,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
@@ -110,7 +110,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 GM 등급과 그 계정이 낸 GM 명령의 멱등 기록을 지운다(`AdminStoreLogic::deleteAccount`). */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return &_accountDeletionListener; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 GM 호출. */
             int32 getOpenJobCount() const override { return _service.getOpenJobCount(); }
@@ -123,11 +123,11 @@ namespace sw
             }
 
         private:
-            AdminStaffDirectory                                                                               _staffDirectory;
-            AdminService                                                                                      _service;
-            vector<AdminSeedEntry>                                                                            _listSeed;
-            AdminRoleLimit                                                                                    _roleLimit; ///< 키트 설정의 등급별 상한
-            AccountDeletionHookFunction<&AdminStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
+            AdminStaffDirectory                                                                                       _staffDirectory;
+            AdminService                                                                                              _service;
+            vector<AdminSeedEntry>                                                                                    _listSeed;
+            AdminRoleLimit                                                                                            _roleLimit; ///< 키트 설정의 등급별 상한
+            AccountDeletionListenerFunction<&AdminStoreLogic::deleteAccount, IAccountDeletionListener::kFirstVersion> _accountDeletionListener;
         };
     } // namespace
 

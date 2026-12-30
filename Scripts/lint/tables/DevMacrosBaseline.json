@@ -15,7 +15,7 @@
     "Source/Core/Registry/DevOnlineExtension.h": {"if-shipping": 1},
     "Source/Core/Task/TaskNode.cpp": {"if-shipping": 1},
     "Source/Core/Task/TaskNode.h": {"if-shipping": 3},
-    "Source/Core/Task/TaskProfileHook.h": {"if-shipping": 1},
+    "Source/Core/Task/TaskProfileListener.h": {"if-shipping": 1},
     "Source/Core/Task/TaskSubsystem.cpp": {"if-shipping": 2},
     "Source/Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h": {"k-shipping": 1},
     "Source/Engine/Data/Content/ContentSource.h": {"if-shipping": 1},

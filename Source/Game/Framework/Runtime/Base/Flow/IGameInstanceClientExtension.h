@@ -1,5 +1,5 @@
 /**
- * @file IGameInstanceClientHook.h
+ * @file IGameInstanceClientExtension.h
  * @brief 게임 인스턴스에 클라이언트 전용 부분(로딩 화면 · UI 전역 명령 · 기동 때 묻는 창)을 붙이는 자리입니다 — 게임 인스턴스는 UI 를 모르고 이 창구만 부릅니다.
  * @details 구현은 클라이언트 전용 소스(`Game/Framework/Client/Flow`)가 정적 등록으로 하나 건다. 전용 서버는 그 소스를 짓지 않아 창구가 없고, 게임 인스턴스는 로딩 화면 없이 선다.
  *          언리얼의 `UGameInstance` 가 로딩 화면 모듈(클라이언트에만 싣는 MoviePlayer · CommonLoadingScreen)을 몰라도 도는 갈림과 같다(기억).
@@ -21,11 +21,11 @@ namespace sw
     class SubsystemCollection;
     struct MinigameDef;
 
-    /** @class IGameInstanceClientHook @brief 게임 인스턴스의 클라이언트 전용 부분을 세우는 쪽입니다. */
-    class SW_GAME_API IGameInstanceClientHook
+    /** @class IGameInstanceClientExtension @brief 게임 인스턴스의 클라이언트 전용 부분을 세우는 쪽입니다. */
+    class SW_GAME_API IGameInstanceClientExtension
     {
     public:
-        virtual ~IGameInstanceClientHook() = default;
+        virtual ~IGameInstanceClientExtension() = default;
 
         /** @brief 게임 범위 @p gameScope 에 로딩 화면을 세우고 돌려줍니다(게임 인스턴스 생성자가 씬 흐름보다 먼저 부른다). */
         virtual ILoadingScreen* emplaceLoadingScreen( SubsystemCollection& gameScope ) = 0;
@@ -42,15 +42,15 @@ namespace sw
         [[nodiscard]] virtual bool openMinigameUI( ScopedGameFeature& scope, const MinigameDef& definition ) = 0;
 
         /** @brief 등록된 창구입니다. 클라이언트 전용 소스가 없으면(전용 서버) nullptr 입니다. */
-        [[nodiscard]] static IGameInstanceClientHook* find();
+        [[nodiscard]] static IGameInstanceClientExtension* find();
 
         /** @brief 클라이언트 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
-        using AutoRegister = SubscribeAutoRegister<IGameInstanceClientHook, IGameInstanceClientHook*>;
+        using AutoRegister = SubscribeAutoRegister<IGameInstanceClientExtension, IGameInstanceClientExtension*>;
 
     private:
         friend AutoRegister;
 
         /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
-        [[nodiscard]] static Subscription subscribe( IGameInstanceClientHook* pHook );
+        [[nodiscard]] static Subscription subscribe( IGameInstanceClientExtension* pExtension );
     };
 } // namespace sw

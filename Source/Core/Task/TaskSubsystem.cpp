@@ -43,13 +43,13 @@ namespace sw
          */
         struct ThreadTaskState
         {
-            int32                                     _helperScratchSlot = constant::InvalidIndex::kInt32; ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
-            uint32                                    _helperSlotOwnerID = 0;                              ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
-            uint32                                    _parallelBodyDepth = 0;                              ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ScopedParallelTask`)의 겹침 깊이. 0 이면 병렬 본문 밖
-            uint32                                    _helpDepth         = 0;                              ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`ScopedHelpDepth`). 0 이면 돕는 중이 아님
-            Priority                                  _runningPriority   = Priority::Normal;               ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
-            ParallelForHook                           _pParallelForHook  = nullptr;                        ///< 이 스레드가 부르는 `parallelFor` 를 받는 훅(`ScopedParallelForHook`)
-            shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                                    ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
+            int32                                     _helperScratchSlot   = constant::InvalidIndex::kInt32; ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
+            uint32                                    _helperSlotOwnerID   = 0;                              ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
+            uint32                                    _parallelBodyDepth   = 0;                              ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ScopedParallelTask`)의 겹침 깊이. 0 이면 병렬 본문 밖
+            uint32                                    _helpDepth           = 0;                              ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`ScopedHelpDepth`). 0 이면 돕는 중이 아님
+            Priority                                  _runningPriority     = Priority::Normal;               ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
+            ParallelForWrapFunction                   _pParallelForWrapper = nullptr;                        ///< 이 스레드가 부르는 `parallelFor` 를 받는 훅(`ScopedParallelForWrapper`)
+            shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                                      ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
             ThreadTaskState()                                    = default;
             ThreadTaskState( const ThreadTaskState& )            = delete;
@@ -75,8 +75,8 @@ namespace sw
         IDAllocator<uint32, IDPolicy::AtomicMonotonic> s_instanceIDs{};
         thread_local TaskNode*                         t_pCurrentRunningTask = nullptr; ///< 현재 스레드에서 실행 중인 태스크 노드
 #if !defined( SW_SHIPPING )
-        /// @brief 태스크 · 태스크 그룹 대기 구간을 내보낼 곳입니다(`TaskProfileHook::bind`). 없으면 nullptr.
-        Subscription::Target<const TaskProfileHook, Subscription::Capacity::Single> s_profileHookTarget; // 상수 초기화라 정적 초기화 순서를 타지 않는다
+        /// @brief 태스크 · 태스크 그룹 대기 구간을 내보낼 곳입니다(`TaskProfileListener::bind`). 없으면 nullptr.
+        Subscription::Target<const TaskProfileListener, Subscription::Capacity::Single> s_profileListenerTarget; // 상수 초기화라 정적 초기화 순서를 타지 않는다
 #endif
 
         /// @brief 대기 함수(waitTaskGroup/waitAll/parallelFor)가 잠들기 전에 도는 `pauseCPU` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
@@ -713,25 +713,25 @@ namespace sw
         return parentTask;
     }
 
-    ScopedParallelForHook::ScopedParallelForHook( ParallelForHook pHook )
-        : _pPrevious{ std::exchange( t_threadState._pParallelForHook, pHook ) }
+    ScopedParallelForWrapper::ScopedParallelForWrapper( ParallelForWrapFunction pWrapper )
+        : _pPrevious{ std::exchange( t_threadState._pParallelForWrapper, pWrapper ) }
     {
     }
 
-    ScopedParallelForHook::~ScopedParallelForHook()
+    ScopedParallelForWrapper::~ScopedParallelForWrapper()
     {
-        t_threadState._pParallelForHook = _pPrevious;
+        t_threadState._pParallelForWrapper = _pPrevious;
     }
 
     void TaskSubsystem::parallelFor( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const ParallelBlockDelegate& body )
     {
         if ( count == 0 || body.isBound() == false )
             return;
-        const ParallelForHook pHook = t_threadState._pParallelForHook;
-        if ( pHook != nullptr )
+        const ParallelForWrapFunction pWrapper = t_threadState._pParallelForWrapper;
+        if ( pWrapper != nullptr )
         {
-            const ScopedParallelForHook direct{ nullptr }; // 훅이 감싼 본문으로 다시 부르는 호출은 아래로 간다
-            pHook( pTasks, count, schedule, body );
+            const ScopedParallelForWrapper direct{ nullptr }; // 훅이 감싼 본문으로 다시 부르는 호출은 아래로 간다
+            pWrapper( pTasks, count, schedule, body );
             return;
         }
         // 풀이 없으면 이 스레드가 한 번에 돈다. 엔진 · 에디터 · 넷 키트가 저마다 감싸던 "관리자가 없으면 직렬" 을 여기 한 곳에 둔다.
@@ -836,13 +836,13 @@ namespace sw
         // 제 청크를 다 돌고도 남의 청크가 남았을 때만 합류 대기다 — 그때만 시계를 읽고 구간을 연다(곧 스핀 · 잠들 자리라 비용이 묻힌다).
         if ( pGroup->_join.getPending() > 0 )
         {
-            const TaskProfileHook::Zone zone      = TaskProfileHook::beginZone( "parallelFor", TaskProfileHook::ZoneType::WaitJoin );
-            const MonotonicNanoseconds  waitStart = MonotonicClock::now();
+            const TaskProfileListener::Zone zone      = TaskProfileListener::beginZone( "parallelFor", TaskProfileListener::ZoneType::WaitJoin );
+            const MonotonicNanoseconds      waitStart = MonotonicClock::now();
             // Low 줄(백그라운드 I/O)은 돕지 않는다 — 합류는 남이 도는 청크만 기다린다. Low 하나를 집으면 그 태스크만큼 합류가 늦어진다.
             waitForJoin( pGroup->_join );
             _joinWaitNanos.add( static_cast<uint64>( ( MonotonicClock::now() - waitStart ).toNanoseconds() ) );
             _joinWaitCount.add();
-            TaskProfileHook::endZone( zone );
+            TaskProfileListener::endZone( zone );
         }
         withdrawLocalTickets( pGroup, ticketCount );
         releaseGroupReference( pGroup );
@@ -1036,25 +1036,25 @@ namespace sw
     // 5) 태스크 그룹
     // ------------------------------------------------------------------------------
 #if !defined( SW_SHIPPING )
-    Subscription TaskProfileHook::bind( const TaskProfileHook* pHook )
+    Subscription TaskProfileListener::bind( const TaskProfileListener* pListener )
     {
-        return s_profileHookTarget.rebind( pHook );
+        return s_profileListenerTarget.rebind( pListener );
     }
 
-    TaskProfileHook::Zone TaskProfileHook::beginZone( const utf8* pName, ZoneType type )
+    TaskProfileListener::Zone TaskProfileListener::beginZone( const utf8* pName, ZoneType type )
     {
-        const TaskProfileHook* pHook = s_profileHookTarget.get();
-        if ( pHook == nullptr || pName[0] == '\0' )
+        const TaskProfileListener* pListener = s_profileListenerTarget.get();
+        if ( pListener == nullptr || pName[0] == '\0' )
             return {};
-        Zone zone   = pHook->_pBeginZone( pName, type );
-        zone._pHook = pHook;
+        Zone zone       = pListener->_pBeginZone( pName, type );
+        zone._pListener = pListener;
         return zone;
     }
 
-    void TaskProfileHook::endZone( const Zone& zone )
+    void TaskProfileListener::endZone( const Zone& zone )
     {
         if ( zone._pContext != nullptr )
-            zone._pHook->_pEndZone( zone );
+            zone._pListener->_pEndZone( zone );
     }
 #endif
 
@@ -1084,13 +1084,13 @@ namespace sw
         const JoinCounter& join       = taskGroup._pNode->_join;
         TaskGroup* const   pTaskGroup = taskGroup._pNode;
         // 이미 끝난 태스크 그룹은 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
-        const TaskProfileHook::Zone zone = ( TaskProfileHook::kCompiled && join.getPending() > 0 )
-                                             ? TaskProfileHook::beginZone( pTaskGroup->_name.c_str(), TaskProfileHook::ZoneType::WaitTaskGroup )
-                                             : TaskProfileHook::Zone{};
+        const TaskProfileListener::Zone zone = ( TaskProfileListener::kCompiled && join.getPending() > 0 )
+                                                 ? TaskProfileListener::beginZone( pTaskGroup->_name.c_str(), TaskProfileListener::ZoneType::WaitTaskGroup )
+                                                 : TaskProfileListener::Zone{};
         (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]
         { return join.getPending(); }, [this, pTaskGroup]
         { return _nodePool->describeFirstUnfinished( pTaskGroup ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
-        TaskProfileHook::endZone( zone );
+        TaskProfileListener::endZone( zone );
     }
 
     bool TaskSubsystem::isTaskGroupComplete( const TaskGroupHandle& taskGroup ) const
@@ -1368,8 +1368,8 @@ namespace sw
                 t_pCurrentRunningTask           = pNode;
                 const Priority previousPriority = t_threadState._runningPriority;
                 t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
-                const ScopedMemoryTag       taskMemoryTag{ pNode->_memoryTag };
-                const TaskProfileHook::Zone zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileHook::ZoneType::Execute );
+                const ScopedMemoryTag           taskMemoryTag{ pNode->_memoryTag };
+                const TaskProfileListener::Zone zone = TaskProfileListener::beginZone( pNode->_name.c_str(), TaskProfileListener::ZoneType::Execute );
 
                 BLOCK( "Execute Task Delegate" )
                 {
@@ -1377,7 +1377,7 @@ namespace sw
                     std::visit( visitor, pNode->_callable );
                 }
 
-                TaskProfileHook::endZone( zone );
+                TaskProfileListener::endZone( zone );
                 t_threadState._runningPriority = previousPriority;
                 t_pCurrentRunningTask          = pPreviousRunningTask;
             }

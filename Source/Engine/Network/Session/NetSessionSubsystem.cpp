@@ -12,7 +12,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -1025,12 +1025,12 @@ namespace sw
         return true;
     }
 
-    EngineFrameHooks NetSessionSubsystem::makeClientHostFrameHooks()
+    EngineFrameListener NetSessionSubsystem::makeClientHostFrameListener()
     {
-        EngineFrameHooks hooks{};
-        hooks._onFrameBegin = SW_DELEGATE_METHOD( EngineFrameDelegate, &NetSessionSubsystem::onClientHostFrameBegin, this );
-        hooks._onFrameEnd   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &NetSessionSubsystem::onClientHostFrameEnd, this );
-        return hooks;
+        EngineFrameListener listener{};
+        listener._onFrameBegin = SW_DELEGATE_METHOD( EngineFrameDelegate, &NetSessionSubsystem::onClientHostFrameBegin, this );
+        listener._onFrameEnd   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &NetSessionSubsystem::onClientHostFrameEnd, this );
+        return listener;
     }
 
     void NetSessionSubsystem::onClientHostFrameBegin( const EngineFrameContext& /*context*/ )

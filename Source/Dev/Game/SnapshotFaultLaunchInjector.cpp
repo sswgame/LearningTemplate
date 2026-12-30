@@ -2,7 +2,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/ISnapshotFaultHook.h"
+#include "Game/Framework/Runtime/Base/Save/ISnapshotFaultInjector.h"
 
 // 개발 구성에만 있다(GameFrameworkDev 모듈, 매니페스트가 배포에서 끈다). 배포에는 이 모듈이 없어 창구가 없고 복원은 결함 없이 돈다.
 namespace sw
@@ -16,13 +16,13 @@ namespace sw
     namespace
     {
         /** @brief 테스트 전역 변수를 창구에 잇습니다. 상태가 없다 — 값은 위의 변수다. */
-        class SnapshotFaultLaunchHook final : public ISnapshotFaultHook
+        class SnapshotFaultLaunchInjector final : public ISnapshotFaultInjector
         {
         public:
             bool shouldBreakReplace() const override { return gv_saveRestoreBreakReplace; }
         };
 
-        SnapshotFaultLaunchHook                s_snapshotFaultLaunchHook;
-        const ISnapshotFaultHook::AutoRegister s_snapshotFaultLaunchHookAutoRegister{ &s_snapshotFaultLaunchHook };
+        SnapshotFaultLaunchInjector                s_snapshotFaultLaunchInjector;
+        const ISnapshotFaultInjector::AutoRegister s_snapshotFaultLaunchInjectorAutoRegister{ &s_snapshotFaultLaunchInjector };
     } // namespace
 } // namespace sw

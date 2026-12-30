@@ -146,9 +146,9 @@ namespace sw
                 const expected<void> result = _kit->initializeKit( _context, _entry );
                 if ( result.has_value() )
                 {
-                    const IAccountDeletionHook* pHook = _kit->getAccountDeletionHook();
-                    if ( pHook != nullptr )
-                        _context._listAccountDeletionHook.push_back( AccountDeletionHookEntry{ pHook, _entry._name } );
+                    const IAccountDeletionListener* pListener = _kit->getAccountDeletionListener();
+                    if ( pListener != nullptr )
+                        _context._listAccountDeletionListener.push_back( AccountDeletionListenerEntry{ pListener, _entry._name } );
                     return SubsystemInitResult::Succeeded;
                 }
                 _startupError = OnlineServerRuntimeInternal::makeKitError( result.error(), _entry._name, "initialize" );

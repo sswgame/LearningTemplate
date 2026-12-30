@@ -165,7 +165,7 @@ namespace sw
     struct SW_KIT_SERVER_API AdminStoreLogic
     {
         static const ServiceRecordTable<AdminRoleRecord>& getRoleTable(); ///< "admin_role" 이다. 키는 계정 16진 문자열이다
-        /** @brief 탈퇴한 계정의 GM 등급(`admin_role`)과 그 계정이 낸 명령의 멱등 기록을 지웁니다(`IAccountDeletionHook`). GM 감사 기록은 감사 보존 기간까지 남긴다. */
+        /** @brief 탈퇴한 계정의 GM 등급(`admin_role`)과 그 계정이 낸 명령의 멱등 기록을 지웁니다(`IAccountDeletionListener`). GM 감사 기록은 감사 보존 기간까지 남긴다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
         static AdminServiceResult execute( IServiceStoreConnection& connection, const AdminCommand& command, AdminReply& outReply );

@@ -173,7 +173,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, MissingComponentAndHandleSurviveTemplate 
 }
 
 /** @brief [PrefabSpawnTemplateTest] 씬 밖 매니저(`TransientTag`)는 컴포넌트 훅을 부르지 않는다 — 같은 컴포넌트가 보통 매니저에서는 등록된다 */
-SW_TEST_CASE( PrefabSpawnTemplateTest, TransientManagerCallsNoHooks )
+SW_TEST_CASE( PrefabSpawnTemplateTest, TransientManagerCallsNoCallbacks )
 {
     GameObjectManager transient( GameObjectManager::TransientTag{} );
     GameObject*       pTransientObject = transient.createGameObject( hashed_string( "Scratch" ) );
@@ -191,7 +191,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, TransientManagerCallsNoHooks )
 }
 
 /** @brief [PrefabSpawnTemplateTest] 서비스 묶음을 받는 씬 밖 매니저(상태 복원의 검증용 매니저)도 훅을 부르지 않고, 받은 묶음을 그대로 쓴다 */
-SW_TEST_CASE( PrefabSpawnTemplateTest, TransientManagerWithServicesCallsNoHooks )
+SW_TEST_CASE( PrefabSpawnTemplateTest, TransientManagerWithServicesCallsNoCallbacks )
 {
     GameObjectManager live;
     GameObjectManager probe( live.getSceneEngineSubsystems(), GameObjectManager::TransientTag{} );

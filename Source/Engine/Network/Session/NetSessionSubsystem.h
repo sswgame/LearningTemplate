@@ -59,7 +59,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Network/Session/NetConnectSecurity.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/Network/Session/NetSessionParams.h"
@@ -84,7 +84,7 @@
 namespace sw
 {
     struct EngineFrameContext;
-    struct EngineFrameHooks;
+    struct EngineFrameListener;
     struct NetEmulationReport;
     struct NetStatsReport;
 
@@ -353,7 +353,7 @@ namespace sw
          * @details 프레임 앞: 이 세션이 서버(리슨 호스트)이면 로그 줄마다 `[frame=N]` 을 붙이고(고정 틱이 없어 전용 서버의 `[tick=N]` 과 구분한다), 서버가 아니게 되면 뗀다.
          *          프레임 끝: 클라이언트 쪽 상태 해시 이력(`-gv_stateHashHistory=N`)을 서버가 알린 틱 번호로 남긴다 — 서버 이력과 같은 틱끼리 비교한다(같은 틱은 한 번만 남는다).
          */
-        [[nodiscard]] EngineFrameHooks makeClientHostFrameHooks();
+        [[nodiscard]] EngineFrameListener makeClientHostFrameListener();
 
         /** @brief 이쪽에서 모든 연결을 끊습니다(회선 조절의 "끊기"). 클라이언트는 저절로 다시 붙지 않습니다 — `reconnect` 를 부릅니다. */
         void disconnectPeers();
@@ -433,9 +433,9 @@ namespace sw
             uint64               _reportedByteCount{ 0 };
         };
 
-        /** @brief 프레임 앞 훅입니다(`makeClientHostFrameHooks`). */
+        /** @brief 프레임 앞 훅입니다(`makeClientHostFrameListener`). */
         void onClientHostFrameBegin( const EngineFrameContext& context );
-        /** @brief 프레임 끝 훅입니다(`makeClientHostFrameHooks`). 종료 코드를 정하지 않습니다. */
+        /** @brief 프레임 끝 훅입니다(`makeClientHostFrameListener`). 종료 코드를 정하지 않습니다. */
         EngineFrameExit onClientHostFrameEnd( const EngineFrameContext& context );
         /** @brief 상태 해시 이력이 켜져 있고 서버 틱을 알면 그 번호로 씬 해시를 남기고 true 입니다(같은 틱은 한 번만 남는다). */
         bool recordStateHashAtServerTick() const;

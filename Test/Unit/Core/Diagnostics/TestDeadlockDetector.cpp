@@ -55,10 +55,10 @@ namespace
 SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
 {
     const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
-    const LockHook* const           pBefore        = LockDiagnostics::getLockHook();
+    const LockListener* const           pBefore        = LockDiagnostics::getLockListener();
     SW_EXPECT_NULL( pBefore );
     s_deadlockDetectorUnderTest.initialize();
-    SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
+    SW_EXPECT_TRUE( LockDiagnostics::getLockListener() == &DeadlockDetectorTestAccess::getLockListener( s_deadlockDetectorUnderTest ) );
 
     int32 arrLock[3]{};
     for ( int32& lock : arrLock )
@@ -72,7 +72,7 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
     }
 
     s_deadlockDetectorUnderTest.shutdown();
-    SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == pBefore );
+    SW_EXPECT_TRUE( LockDiagnostics::getLockListener() == pBefore );
 }
 
 /**
@@ -87,14 +87,14 @@ SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
         DeadlockDetector second;
         second.initialize();
-        SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
+        SW_EXPECT_TRUE( LockDiagnostics::getLockListener() == &DeadlockDetectorTestAccess::getLockListener( s_deadlockDetectorUnderTest ) );
         if ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         second.shutdown(); // 빈 토큰이라 앞 관찰자를 떼지 않는다
-        SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
+        SW_EXPECT_TRUE( LockDiagnostics::getLockListener() == &DeadlockDetectorTestAccess::getLockListener( s_deadlockDetectorUnderTest ) );
     }
     s_deadlockDetectorUnderTest.shutdown();
-    SW_EXPECT_NULL( LockDiagnostics::getLockHook() );
+    SW_EXPECT_NULL( LockDiagnostics::getLockListener() );
 }
 
 /**

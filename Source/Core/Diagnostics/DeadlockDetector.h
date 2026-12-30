@@ -20,7 +20,7 @@ namespace sw
     //    대기 그래프에 사이클이 생기면 dumpDeadlock
     // ------------------------------------------------------------------------------
     /**
-     * @brief 스레드별로 기다리는 락과 잡고 있는 락을 추적해 데드락 사이클을 찾습니다. `mutex` · `thread` 에 잠금 관찰자(`LockHook`)로 걸립니다. 배포에는 짓지 않는다(잠금 관찰자 칸이 없다).
+     * @brief 스레드별로 기다리는 락과 잡고 있는 락을 추적해 데드락 사이클을 찾습니다. `mutex` · `thread` 에 잠금 관찰자(`LockListener`)로 걸립니다. 배포에는 짓지 않는다(잠금 관찰자 칸이 없다).
      * @details `thread::join` 은 끝날 스레드의 합류 키를 기다리는 잠금으로 보이므로 "락을 쥔 채 join, 그 스레드는 그 락을 기다림" 도 사이클이다.
      *          공유 잠금은 주인이 여럿이다. 독점 요청은 모든 주인을, 공유 요청은 독점 주인만 기다리는 것으로 본다.
      *          쓰기 우선 잠금(`spin_lock`)에서 기다리는 쓰기 뒤에 선 공유 요청은 아직 모델에 없다 — 같은 스레드의 공유 재잠금은 그 잠금이 먼저 멈춘다.
@@ -82,7 +82,7 @@ namespace sw
     private:
         atomic<bool>                           _bInitialized;
         mutex                                  _mutex;
-        const LockHook                         _lockHook;                 ///< `initialize` 가 거는 함수 표
+        const LockListener                     _lockListener;             ///< `initialize` 가 거는 함수 표
         Subscription                           _lockObserverRegistration; ///< `initialize` 가 건 잠금 관찰자 등록 — `shutdown` 이 푼다
         unordered_map<thread::id, ThreadState> _mapThreadState;
         unordered_map<void*, LockOwners>       _mapLockOwner;

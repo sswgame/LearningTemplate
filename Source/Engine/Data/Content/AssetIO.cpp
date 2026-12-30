@@ -15,7 +15,7 @@
 #include "Engine/Data/Content/AssetIDKey.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
-#include "Engine/Data/Content/AssetReadRemapHook.h"
+#include "Engine/Data/Content/AssetReadRemapper.h"
 #include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
@@ -101,15 +101,15 @@ namespace sw
         }
 
         /**
-         * @brief 경로 교체 표가 칸(`AssetReadRemapHook`)에 건 함수가 지금 태그로 고른 id 입니다. 바꾸지 않으면 @p relativePath 그대로입니다. @p storage 는 바꾼 id 를 든다.
+         * @brief 경로 교체 표가 칸(`AssetReadRemapper`)에 건 함수가 지금 태그로 고른 id 입니다. 바꾸지 않으면 @p relativePath 그대로입니다. @p storage 는 바꾼 id 를 든다.
          * @details 쿠킹 작업 안에서는 바꾸지 않는다 — 교체는 읽을 때 정하고, 쿠커가 기계의 언어로 다른 파일을 읽으면 쿠킹본이 기계마다 달라진다.
          */
         string_view remapForRead( string_view relativePath, string& storage )
         {
-            const AssetReadRemapHook* const pHook = engine::EngineScopeUtil::findSubsystem<AssetReadRemapHook>();
-            string                          remapped;
-            const bool                      bRemapActive = pHook != nullptr && CookJob::isInsideJob() == false;
-            if ( bRemapActive && pHook->tryResolve( relativePath, remapped ) )
+            const AssetReadRemapper* const pRemapper = engine::EngineScopeUtil::findSubsystem<AssetReadRemapper>();
+            string                         remapped;
+            const bool                     bRemapActive = pRemapper != nullptr && CookJob::isInsideJob() == false;
+            if ( bRemapActive && pRemapper->tryResolve( relativePath, remapped ) )
             {
                 storage = std::move( remapped );
                 return storage;

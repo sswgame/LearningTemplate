@@ -21,7 +21,7 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
@@ -88,7 +88,7 @@ namespace sw
         TelemetrySubsystem();
         ~TelemetrySubsystem() override;
 
-        // 프레임 훅 — 씬 틱 뒤만 쓴다(엔진이 `EngineFrameHooks::_onAfterSceneTick` 에 붙인다).
+        // 프레임 훅 — 씬 틱 뒤만 쓴다(엔진이 `EngineFrameListener::_onAfterSceneTick` 에 붙인다).
         /** @brief 활성 씬(`_activeSceneID`)의 프레임 하나를 기록하고 세션 시계를 흘립니다(`recordFrame` → `update`). 동의가 없으면 둘 다 아무것도 하지 않습니다. */
         void onAfterSceneTick( const EngineFrameContext& context );
 
