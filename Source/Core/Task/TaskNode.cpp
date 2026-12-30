@@ -9,14 +9,17 @@ namespace sw
 {
     void TaskNode::InlineSuccessorList::clearAndRelease()
     {
+        // 잠금 밖에서 놓는다. 후속의 마지막 참조면 그 노드의 후속까지 이어 놓아, 쥔 채로 부르면 이어진 태스크 수만큼 잠금이 겹친다.
+        small_vector<TaskNode*, kInlineCapacity> listCopy;
         lock();
-        for ( TaskNode* pNode : _listNode )
-        {
-            pNode->release(); // `tryPushBack` 이 널을 받지 않는다(`runBefore` 가 대상을 거른다)
-        }
+        listCopy = _listNode;
         _listNode.clear(); // 넘쳐 늘린 힙 칸은 풀에서 다시 쓰는 노드가 그대로 든다(언리얼 `TArray::Reset`)
         _bClosed = false;
         unlock();
+        for ( TaskNode* pNode : listCopy )
+        {
+            pNode->release(); // `tryPushBack` 이 널을 받지 않는다(`runBefore` 가 대상을 거른다)
+        }
     }
 
     void TaskNode::resolveOneDependency()
