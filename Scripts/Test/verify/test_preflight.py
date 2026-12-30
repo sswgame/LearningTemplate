@@ -42,7 +42,7 @@ from verify.stage_context import (  # noqa: E402
 )
 from verify.preflight_stages import (  # noqa: E402
     COOKED_PACKS, AppStartup, AssetReferenceLint, BuildStage, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, WARMED_SHADERS,
-    DebugBuildJob, PackCookJob, PeriodicStage, SeparateCompileJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
+    DebugBuildJob, PackCookJob, PeriodicStage, SeparateCompileJob, ShippingBuildJob, TidyStage, TreeStage, WgslSampleCookJob, list_stages,
 )
 from verify.changed_tests import FAILED_ROW_HEAD  # noqa: E402
 from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build  # noqa: E402
@@ -364,6 +364,16 @@ class StageTest(PreflightTest):
         self.assertEqual(self.commands(shell), ["build/Ninja-Release/Bin/App.exe --cook-shaders -cook-development-shaders -unattended -log-file=build/Ninja-Release/Testing/Logs/ShaderWarm.log"])
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release shader warm$"):
             WARMED_SHADERS.prepare(self.shell("--cook-shaders"))
+
+    def test_wgsl_sample_cook_empties_its_folder(self) -> None:
+        cooked = self.root / WgslSampleCookJob.cooked_folder
+        (cooked / "stale").mkdir(parents=True)   # 표본 쿠킹은 빈 스테이징만 받는다
+        shell = self.shell()
+        self.assertTrue(WgslSampleCookJob().run(shell))
+        self.assertFalse(cooked.exists())
+        self.assertEqual(self.commands(shell), [f"build/Ninja-Release/Bin/App.exe --cook-shaders -cook-shaders-sample -wgpu -cooked-dir={cooked.as_posix()} -unattended -log-file=build/Ninja-Release/Testing/Logs/WgslSample.log"])
+        with self.assertRaisesRegex(StageFailedError, "^Ninja-Release wgsl sample cook - "):
+            WgslSampleCookJob().run(self.shell("-cook-shaders-sample"))
 
     def test_asset_references_need_the_built_table(self) -> None:
         AssetReferenceLint().prepare(self.shell())
@@ -866,13 +876,13 @@ class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "lint assets --all", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "--preset Ninja-Debug", "--cook-shaders", "startup-check", "-R ^Pack"]
+             "--preset Ninja-Debug", "-cook-development-shaders", "startup-check", "-R ^Pack", "-cook-shaders-sample"]
     COOK, CHANGED = "-R ^Pack", "verify-history changed"
     REST = [CHANGED, "Server.exe", "vscode-extension", "-LE ^(load|soak)$", "flaky", "tidy"]   # tidy 는 push 를 막는 단계가 모두 끝난 뒤
     LOAD = ["-L ^load$", "load-budget"]   # 기본 실행에 없다 — --from load · --until load 로 고를 때만 gpu-release 뒤에 선다
     AFTER = ["linux-verify all"]
     PERIODIC = "preflight periodic"   # 주기 검증은 Linux 까지 끝난 뒤 띄운다(--from cpu 뒤로는 띄우지 않는다)
-    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.separate", "build.startup", "build.import", "build.shaderwarm", "build.shipping", "build.packs", "build.debug"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.separate", "build.startup", "build.import", "build.shaderwarm", "build.shipping", "build.packs", "build.wgslsample", "build.debug"]
     CPU_STEP_RECORDS = ["cpu.server", "cpu.extensions"]
 
     def order(self, **options: object) -> list[str]:
@@ -889,16 +899,16 @@ class RunTest(PreflightTest):
     def test_order_per_arguments(self) -> None:
         self.assertEqual(self.order(), [*self.BUILD, *self.REST, *self.AFTER, self.PERIODIC])
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST, self.PERIODIC])
-        self.assertLess(self.BUILD.index("--cook-shaders"), self.BUILD.index("startup-check"), "주 창은 구운 셰이더만 쓴다 - 굽기 전에 띄우면 셰이더를 바꾼 묶음의 기동 확인이 진다")
+        self.assertLess(self.BUILD.index("-cook-development-shaders"), self.BUILD.index("startup-check"),"주 창은 구운 셰이더만 쓴다 - 굽기 전에 띄우면 셰이더를 바꾼 묶음의 기동 확인이 진다")
         self.assertLess(self.BUILD.index("startup-check"), self.BUILD.index(self.COOK), "기동이 지면 App 을 띄우는 팩 굽기를 시작하지 않는다")
         inputs = ["--preset Ninja-Release", "-L import", "--preset Ninja-Release-Server"]   # 건너뛴 build 가 만드는 것 가운데 뒤 단계의 입력만, build 의 차례대로
         shipping = [*self.REST[:2], "shipping-check", *self.REST[2:]]
-        self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, "--cook-shaders", self.COOK, *shipping, self.PERIODIC])   # changed 가 쓸 셰이더 · 팩
+        self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, "-cook-development-shaders", self.COOK, *shipping, self.PERIODIC])   # changed 가 쓸 셰이더 · 팩
         self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]], "changed 를 건너뛰면 팩도 굽지 않는다")
         self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-LE ^(load|soak)$", "flaky", "tidy"])
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
-        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "--cook-shaders", self.COOK, self.CHANGED, "-LE ^(load|soak)$", "flaky", self.PERIODIC])
+        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "-cook-development-shaders", self.COOK, self.CHANGED, "-LE ^(load|soak)$", "flaky", self.PERIODIC])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST, self.PERIODIC])
 
     def test_load_runs_only_when_chosen(self) -> None:

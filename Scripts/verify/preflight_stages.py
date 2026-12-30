@@ -13,6 +13,7 @@ from __future__ import annotations
 import inspect
 import json
 import re
+import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -238,6 +239,30 @@ class PackCookJob(Job):
         return True
 
 
+class WgslSampleCookJob(Job):
+    """개발 셰이더 굽기(`WarmedShaders`, 데스크톱 네 백엔드)와 묶음 검증의 배포 빌드가 내지 않는 형식인 WGSL 을 표본만 쿠킹해 본다 — SPIR-V → WGSL(Tint) 변환 실패 · WebGPU 의
+    단계 한도 위반은 웹 빌드가 없는 묶음 검증에서 여기서만 드러난다. 표본은 소스 · 진입점 · 스테이지 · 퍼뮤테이션 define 의 값마다 요청 하나다(`Config/Dev/DevConfig.json:_shaderCookSample`).
+    표본 쿠킹은 빈 스테이징만 받으므로 지우고 굽는다(바이너리는 함께 쓰는 셰이더 DDC 에서 온다). 임포트한 머티리얼의 셰이더도 요청이라 임포트 뒤다."""
+
+    name = "wgsl sample cook"
+    record = "wgslsample"
+    inputs = (RELEASE, IMPORTED)
+    cooked_folder = f"build/{RELEASE.preset}/Testing/WgslSample/Cooked"
+
+    def run(self, shell: StageContext) -> bool:
+        cooked = shell.root / self.cooked_folder
+        if not shell.options.dry_run:
+            shutil.rmtree(cooked, ignore_errors=True)   # 못 지우면 쿠커가 빈 폴더가 아니라며 진다
+        logs = f"build/{RELEASE.preset}/Testing/Logs"
+        code = shell.run([f"build/{RELEASE.preset}/Bin/App.exe", flag("cook-shaders", "--"), flag("cook-shaders-sample"), flag("wgpu"), option("cooked-dir", cooked.as_posix()), flag("unattended"),
+                          option("log-file", f"{logs}/WgslSample.log")], f"{logs}/verify.wgslsample.log")
+        shell.show_matches(f"{logs}/WgslSample.log", r"ShaderCooker\.SampleSelected")
+        shell.write_line(f"wgsl sample cook exit={code}")
+        if code != 0:
+            raise StageFailedError(f"{RELEASE.preset} wgsl sample cook - {logs}/WgslSample.log")
+        return True
+
+
 class CpuFailedTestsJob(Job):
     """진 테스트 이름을 `cpu.<기록>` 칸에 적는 cpu 갈래 — 앞 실행이 진 이름이 있으면 칸마다 그 이름만 제 거르개로 다시 돈다."""
 
@@ -312,9 +337,9 @@ class ExtensionTestsJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 바뀐 소스의 묶음 밖 컴파일(뒤에서) · 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(임포트 · 굽기 · 기동이 지면 Release App 으로 도는 것을 돌리지 않는다) → changed 의 팩 굽기.
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 바뀐 소스의 묶음 밖 컴파일(뒤에서) · 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(임포트 · 굽기 · 기동이 지면 Release App 으로 도는 것을 돌리지 않는다) → changed 의 팩 굽기 ‖ WGSL 표본 쿠킹.
     컴파일만 하는 갈래(배포 · Debug)는 굽기 앞에서 띄워 굽는 동안 겹친다(셰이더를 넓게 바꾼 묶음의 굽기는 10 분을 넘는다). 겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
-    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.separate` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
+    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.separate` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.wgslsample` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
@@ -322,7 +347,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = BUILD_RECORD
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, SeparateCompileJob(), ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob())
+    steps = (RELEASE, SeparateCompileJob(), ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob(), WgslSampleCookJob())
 
 
 class TidyStage(BackgroundStage):

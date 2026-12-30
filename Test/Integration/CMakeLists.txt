@@ -236,8 +236,8 @@ endif()
 # 사람이 짓는 Debug(Linux 단위 포함)와 새니타이저 구성(쿠커 단언은 SW_DO_CHECKS 로 들어 있다)에만 둔다: 보는 것은 빈 캐시에서 다시 만드는 길(구성과 무관한 로직)이다.
 # 묶음 검증(Ninja-Release)은 이 항목을 돌리지 않는다 — Ninja-Release 에 두면 GPU 단계의 시간 판정 시나리오와 CPU 를 다투고, Debug 503 초 + Release 361 초를 차례로 썼다(2026-11-13).
 # 묶음 검증이 보는 셰이더 길은 build 단계의 `WarmedShaders`(`preflight_stages.py` — 콘텐츠가 쓰는 변형을 데스크톱 네 백엔드로 굽는다, `-cook-development-shaders`)와
-# shipping-check(배포 구성 빌드의 CookAssets — 모든 요청을 굽고 판정한다)다.
-# 이 항목만 보는 것은 WGSL 표본(묶음 검증에는 웹 빌드가 없다)과 지운 두 폴더가 다시 차는지다.
+# shipping-check(배포 구성 빌드의 CookAssets — 모든 요청을 굽고 판정한다)와 WGSL 표본 쿠킹(`WgslSampleCookJob` — 함께 쓰는 DDC 로)다.
+# 이 항목만 보는 것은 빈 DDC 에서 소스로 다시 만드는 길과 지운 두 폴더가 다시 차는지다.
 # CPU 를 다 쓰는 굽기라 시간 판정이 있는 항목(hostgpu · load)은 이것 뒤에 돈다(`SW_CPU_HEAVY_TEST` → DEPENDS, 아래 · Scenario/) — 다른 nogpu 항목과는 함께 돈다(예전 RUN_SERIAL 은 그것까지 막았다).
 set(SW_CPU_HEAVY_TEST "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
