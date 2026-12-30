@@ -15,6 +15,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Duration.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
@@ -52,13 +53,16 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kEngineDebugField{};
+        template <>
+        constexpr PrivateField<&NavMeshAgentComponent::_routeReplanCount> kEngineDebugField<struct RouteReplanCount>{};
+
         /**
          * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
          */
@@ -395,9 +399,7 @@ namespace sw
                 const utf8* pMode = pAgent->isInVirtualMove() ? "virtual (coarse graph)" : ( pAgent->isFollowingCoarseRoute() ? "intermediate target" : "fine path" );
                 writer.addLine( "agent", pTarget->getName().view() );
                 writer.addLine( "agent route", pMode );
-                // 다시 계획한 수는 런타임이 읽지 않아 접근자 없이 개발 구성 반사 칸으로 읽는다.
-                const uint32 replanCount = NavMeshAgentComponent::StaticType()->requireCodeProperty( hashed_string( "_routeReplanCount" ) ).getValue<uint32>( pAgent );
-                writer.addLineFormat( "agent replans", "%# (%# coarse points)", replanCount, static_cast<uint32>( pAgent->getCoarseRoutePoints().size() ) );
+                writer.addLineFormat( "agent replans", "%# (%# coarse points)", kEngineDebugField<RouteReplanCount>.read( *pAgent ), static_cast<uint32>( pAgent->getCoarseRoutePoints().size() ) );
             }
         };
     } // namespace

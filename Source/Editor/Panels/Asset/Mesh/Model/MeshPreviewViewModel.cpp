@@ -5,6 +5,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
@@ -18,12 +20,17 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
-
 namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kMeshPreviewField{};
+        template <>
+        constexpr PrivateField<&StrandHairComponent::_groom> kMeshPreviewField<struct StrandGroom>{};
+        template <>
+        constexpr PrivateField<&StrandHairComponent::_width> kMeshPreviewField<struct StrandWidth>{};
+
         struct MeshPreviewViewModelInternal
         {
             static constexpr float32 kMinFrameRadius = 0.01f;
@@ -37,17 +44,6 @@ namespace sw::editor
             static float32 makeFrameRadius( float32 radius )
             {
                 return MathUtil::max( radius, kMinFrameRadius ) * kFrameMargin;
-            }
-
-            // 가닥 컴포넌트의 그룸 · 굵기 칸은 setter 없는 PROPERTY 다 — 인스펙터처럼 리플렉션 칸으로 읽고 쓴다(`TypeInfo::requireCodeProperty`, 이름이 바뀌면 치명 오류).
-            static AssetRef<StrandGroomAsset>& editGroomRef( StrandHairComponent& hair )
-            {
-                return *StrandHairComponent::StaticType()->requireCodeProperty( hashed_string( "_groom" ) ).getValuePointer<AssetRef<StrandGroomAsset>>( &hair );
-            }
-
-            static const PropertyInfo& getWidthProperty()
-            {
-                return StrandHairComponent::StaticType()->requireCodeProperty( hashed_string( "_width" ) );
             }
         };
     } // namespace
@@ -117,7 +113,7 @@ namespace sw::editor
             if ( pHair == nullptr )
                 pHair = subject.addComponent<StrandHairComponent>();
             if ( pHair != nullptr )
-                MeshPreviewViewModelInternal::editGroomRef( *pHair ) = assetPath;
+                kMeshPreviewField<StrandGroom>.edit( *pHair ) = assetPath;
             _groom = SharedAssetCache<StrandGroomAsset>::load( assetPath ).snapshot();
         }
         else
@@ -232,13 +228,13 @@ namespace sw::editor
         outState._bRead       = SW_TRUE;
         outState._strandCount = _groom->getStrandCount();
         outState._pointCount  = _groom->_pointCount;
-        outState._width       = MeshPreviewViewModelInternal::getWidthProperty().getValue<float32>( pHair );
+        outState._width       = kMeshPreviewField<StrandWidth>.read( *pHair );
     }
 
     void MeshPreviewViewModel::setGroomWidth( Scene* pScene, float32 width ) const
     {
         StrandHairComponent* const pHair = findGroomSubject( pScene );
         if ( pHair != nullptr )
-            MeshPreviewViewModelInternal::getWidthProperty().setValue<float32>( pHair, MathUtil::max( width, MeshPreviewViewModelInternal::kMinGroomWidth ) );
+            kMeshPreviewField<StrandWidth>.edit( *pHair ) = MathUtil::max( width, MeshPreviewViewModelInternal::kMinGroomWidth );
     }
 } // namespace sw::editor

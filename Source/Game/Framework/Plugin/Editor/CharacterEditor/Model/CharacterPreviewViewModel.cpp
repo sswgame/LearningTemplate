@@ -7,6 +7,8 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerGeometryUtil.h"
@@ -34,12 +36,18 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterBodyDynamicsComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kCharacterPreviewField{};
+        template <>
+        constexpr PrivateField<&CharacterBodyDynamicsComponent::_wipeEvent> kCharacterPreviewField<struct WipeEvent>{};
+    } // namespace
+
     /** @class SocketPreviewPose @brief 미리보기 몸의 포즈 뼈 배열과 풀어 둔 소켓 표를 쥡니다. 패널 하나가 하나 쥐고 프레임마다 쓴다.
      *  소켓 축(`gatherSocketAxes`)과 기즈모 자리(`tryGetSocketGizmoFrame`)가 같은 포즈를 쓰고, 표는 소켓 표 세대와 뼈 이름 · 부모가 같으면 다시 풀지 않는다. */
     class SocketPreviewPose
@@ -332,10 +340,10 @@ namespace sw::editor
             pAnimator->setAnimationSetPath( string_view( _document.getPaths()._animationSet.c_str() ) );
             // 몸 동작(굽 · 지글 · 동공 · 체액)은 몸 프로필이 있는 외형에서만 일한다 — 없는 몸에서는 쉰다. 몸 탭의 미리보기 단추가 이것을 부른다.
             // 이름 칸은 팩 데이터(*.charactereditor.xml 의 wipeEvent)에서 온다 — 코드로 붙인 컴포넌트는 데이터 파일이 칸을 채우지 못한다.
-            // 인스펙터와 같은 길(PROPERTY 쓰기, onPropertyChanged)로 쓴다. 컴포넌트에 편집기 전용 setter 를 두지 않는다.
+            // 컴포넌트에 편집기 전용 setter 를 두지 않는다.
             CharacterBodyDynamicsComponent* pDynamics = pBody->addComponent<CharacterBodyDynamicsComponent>();
             if ( pDynamics != nullptr )
-                CharacterBodyDynamicsComponent::StaticType()->requireCodeProperty( hashed_string( "_wipeEvent" ) ).setValue<hashed_string>( pDynamics, _document.getPreviewWipeEvent() );
+                kCharacterPreviewField<WipeEvent>.edit( *pDynamics ) = _document.getPreviewWipeEvent();
             _previewBody         = pBody->getHandle();
             _bPreviewBodyDressed = SW_FALSE;
         }

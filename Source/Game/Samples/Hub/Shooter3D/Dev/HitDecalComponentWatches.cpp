@@ -6,6 +6,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
@@ -19,22 +20,23 @@
 
 #include "Game/Samples/Hub/Shooter3D/HitDecalComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
-
 namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kHitDecalWatchField{};
+        template <>
+        constexpr PrivateField<&HitDecalComponent::_spawnedCount> kHitDecalWatchField<struct SpawnedCount>{};
+
         /** @brief 감시 값 `Hit.DecalCount` 입니다. 대상이 지금까지 세운 맞음 데칼 수입니다. */
         [[nodiscard]] bool tryGetDecalCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const HitDecalComponent* pDecals = query.findTargetComponent<HitDecalComponent>( outValue );
             if ( pDecals == nullptr )
                 return false;
-            // 질의 대상을 고르는 감시 값이라 칸의 `PROPERTY( Watch )`(첫 컴포넌트)로 옮기지 않는다. 수는 개발 구성 반사 칸으로 읽는다.
-            const uint32 spawnedCount = HitDecalComponent::StaticType()->requireCodeProperty( hashed_string( "_spawnedCount" ) ).getValue<uint32>( pDecals );
-            outValue.setNumber( spawnedCount );
+            // 질의 대상을 고르는 감시 값이라 칸의 `PROPERTY( Watch )`(첫 컴포넌트)로 옮기지 않는다.
+            outValue.setNumber( kHitDecalWatchField<SpawnedCount>.read( *pDecals ) );
             return true;
         }
     } // namespace

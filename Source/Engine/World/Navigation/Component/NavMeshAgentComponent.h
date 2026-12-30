@@ -289,7 +289,7 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _routeRevision; ///< 먼 경로를 계획한 때의 내비메시 판 번호(바뀌면 타일이 오르내렸다 — 다시 계획)
         PROPERTY( NoSave )
-        uint32 _routeReplanCount; ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단 — getter 없이 반사로 읽는다)
+        uint32 _routeReplanCount; ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단 — 개발 도구만 읽어 getter 가 없다)
         PROPERTY( NoSave )
         NavMoveStatus _moveStatus;
         PROPERTY( NoSave )

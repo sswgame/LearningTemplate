@@ -10,6 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
@@ -24,11 +25,16 @@
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekViewComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
-
 namespace sw
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kHideSeekNetSimulationField{};
+        template <>
+        constexpr PrivateField<&SeatNetSessionComponent::_client> kHideSeekNetSimulationField<struct SeatClient>{};
+    } // namespace
+
     /** @brief 숨바꼭질의 한 프로세스 재생 게임입니다. 파일 머리말 참고. */
     class HideSeekNetSimulationGame final : public INetSimulationGame
     {
@@ -111,8 +117,7 @@ namespace sw
                 if ( game.getSeekerCount() == 0 || bNotLoaded )
                     return;
                 // 컴포넌트가 자리를 받은 세션이다. 상태(비신뢰)가 자리 알림(신뢰)보다 먼저 올 수 있고, 자리가 없으면 `sendAction` 은 버린다.
-                const PropertyInfo& property = SeatNetSessionComponent::StaticType()->requireCodeProperty( hashed_string( "_client" ) );
-                SeatSessionClient&  client   = *property.getValuePointer<SeatSessionClient>( static_cast<void*>( pNet ) );
+                SeatSessionClient& client = kHideSeekNetSimulationField<SeatClient>.edit( *pNet );
                 if ( client.getSeat() == SeatSessionMessage::kNoSeat )
                     return;
                 // 자세를 먼저 처리해야 복제가 자세의 크기를 따른다(`HideSeekComponent` 의 버튼 차례).

@@ -6,6 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Asset/ReflectedXMLDocument.h"
@@ -28,6 +30,13 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kFacialEditField{};
+        template <>
+        constexpr PrivateField<&FacialRig::_listExpression> kFacialEditField<struct ListExpression>{};
+        template <>
+        constexpr PrivateField<&FacialRig::_listViseme> kFacialEditField<struct ListViseme>{};
+
         struct FacialEditModelInternal
         {
             /// @brief 포즈의 열쇠 칸입니다.
@@ -41,10 +50,10 @@ namespace sw::editor
                 return type == FacialPoseType::Expression ? FacialRig::kExpressionListKey : FacialRig::kVisemeListKey;
             }
 
-            /** @brief 편집 사본 @p pRig 의 포즈 목록입니다(비공개 PROPERTY 를 도구가 읽고 쓰는 길 — `TypeInfo::requireCodeProperty`). */
-            static vector<FacialPose>* editPoseList( void* pRig, FacialPoseType type )
+            /** @brief 편집 사본 @p rig 의 포즈 목록입니다. */
+            static vector<FacialPose>& editPoseList( FacialRig& rig, FacialPoseType type )
             {
-                return FacialRig::StaticType()->requireCodeProperty( hashed_string( getListName( type ) ) ).getValuePointer<vector<FacialPose>>( pRig );
+                return type == FacialPoseType::Expression ? kFacialEditField<ListExpression>.edit( rig ) : kFacialEditField<ListViseme>.edit( rig );
             }
 
             static void appendRows( const vector<FacialPose>& listPose, FacialPoseType type, vector<FacialEditModel::PoseRow>& inoutListRow )
@@ -222,12 +231,12 @@ namespace sw::editor
 
     void* FacialEditModel::editSelectedPose()
     {
-        void* const pRig = _pDocument->getInstance();
+        FacialRig* const pRig = static_cast<FacialRig*>( _pDocument->getInstance() );
         if ( pRig == nullptr || _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
             return nullptr;
-        const PoseRow&            row   = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        vector<FacialPose>* const pList = FacialEditModelInternal::editPoseList( pRig, row._type );
-        return row._listIndex < pList->size() ? &( *pList )[row._listIndex] : nullptr;
+        const PoseRow&      row      = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
+        vector<FacialPose>& listPose = FacialEditModelInternal::editPoseList( *pRig, row._type );
+        return row._listIndex < listPose.size() ? &listPose[row._listIndex] : nullptr;
     }
 
     const TypeInfo* FacialEditModel::getPoseType()
