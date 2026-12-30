@@ -1,18 +1,15 @@
 #include "pch.h"
 
-#include "Engine/World/Environment/Surface/SurfaceFootprintSubsystem.h"
+#include "Engine/World/Environment/SurfaceReaction/SurfaceFootprintSubsystem.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
+#include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
 namespace sw
@@ -69,33 +66,36 @@ namespace sw
         }
     }
 
-    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, uint64 ownerObjectID )
+    void SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, const GameObject* pOwner )
     {
         SW_ASSERT( sample._pType != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
         const SurfaceTypeDef&           type = *sample._pType;
         static const SurfaceReactionDef kNoReaction{}; // 맞는 줄이 없는 발걸음 — 세기만 오르고 아무것도 내지 않는다
         static const TagContainer       kNoTags{};
-        const bool                      bGroundWet = sample._wetness >= table._wetThreshold;
-        const SurfaceReactionDef*       pFound     = type.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
-        const SurfaceReactionDef&       step       = pFound != nullptr ? *pFound : kNoReaction;
-        const bool                      bWet       = step._bWet;
+        const bool                      bGroundWet    = sample._wetness >= table._wetThreshold;
+        const SurfaceReactionDef*       pFound        = type.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
+        const SurfaceReactionDef&       step          = pFound != nullptr ? *pFound : kNoReaction;
+        const bool                      bWet          = step._bWet;
+        const uint64                    ownerObjectID = pOwner != nullptr ? pOwner->getObjectID() : 0;
         _sceneRecord.record( type._name, step, bWet );
         if ( ownerObjectID != 0 )
             _mapObjectRecord[ownerObjectID].record( type._name, step, bWet );
 
-        SurfaceDeformSubsystem& deform    = _pManager->getSubsystem<SurfaceDeformSubsystem>();
-        const uint32            stampedBy = deform.getStampCount();
-        deform.stamp( step._footprint, sample._point, yaw );
+        const SurfaceDeformSubsystem&      deform      = _pManager->getSubsystem<SurfaceDeformSubsystem>();
+        const uint32                       countBefore = deform.getStampCount();
+        SurfaceReactionSubsystem::PlayDesc desc;
+        desc._point          = sample._point;
+        desc._normal         = sample._normal;
+        desc._effectPoolSize = table._stepEffectPoolSize;
+        desc._pClockSource   = pOwner;
+        desc._footprintYaw   = yaw;
+        desc._bDecal         = false; // 걸음마다 프리팹을 만들지 않는다 — 자국은 도장이 맡는다
+        _pManager->getSubsystem<SurfaceReactionSubsystem>().play( step, desc );
         // 찍지 못한 발걸음(전용 서버 · 빈 도장)은 세지 않는다 — 감시 값이 보이는 자국 수와 같다.
-        if ( deform.getStampCount() != stampedBy )
+        if ( deform.getStampCount() != countBefore )
             ++_placedCount;
-        // 물을 디딘 발은 수면에 고리를 낸다(물 종류의 반응 줄 — 맞은 점은 바닥이지만 물결은 x · z 만 본다). 빈 물결이면 아무것도 하지 않는다.
-        deform.applyRipple( step._ripple, sample._point );
         // 젖은 땅(비)에서는 젖은 자국이 보이지 않는다 — 젖은 발은 마른 땅에서만 자국을 남긴다.
         updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
-        if ( build::kWithClientCode && step._sound.empty() == false )
-            playSound( step._sound, sample._point, ownerObjectID != 0 ? _pManager->findGameObjectByID( ownerObjectID ) : nullptr ); // 소리는 들리는 것뿐이다
-        return step;                                                                                                                // 반응은 표 안에 있다 — 부르는 쪽이 표를 쥔 동안만 쓴다
     }
 
     const SurfaceFootprintSubsystem::FootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const
@@ -127,12 +127,5 @@ namespace sw
             _mapWetFeet.erase( found );
         else
             --feet._remainingSteps;
-    }
-
-    void SurfaceFootprintSubsystem::playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const
-    {
-        ISoundPlayer* pSound = ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( _pManager->getSceneEngineSubsystems()._pEngineSubsystems );
-        if ( pSound != nullptr )
-            (void)pSound->postEvent( PostEventDesc{ sound, point, nullptr, pSource } );
     }
 } // namespace sw

@@ -1,17 +1,14 @@
 /**
  * @file SurfaceFootprintSubsystem.h
- * @brief 씬 하나의 발걸음 반응입니다. 발걸음마다 밟은 표면 종류와 땅의 젖음으로 반응 표의 발걸음 줄(`SurfaceReactionDef`)을 골라 발자국 도장 · 소리 · 젖은 자국을 내고, 고른 줄을 돌려줍니다.
+ * @brief 씬 하나의 발걸음입니다. 발걸음마다 밟은 표면 종류와 땅의 젖음으로 반응 표의 발걸음 줄(`SurfaceReactionDef`)을 골라 기록하고, 내는 것은 `SurfaceReactionSubsystem::play` 에 맡깁니다.
  * @details 반응은 데이터다(`SurfaceTypeDef::_listReaction`, 사건 `Footstep`). 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙이 모두 종류의 칸이고 코드에 지형 이름이 없다(언리얼 Physical Material
  *          별 발걸음 데이터 · 유니티 Terrain Layer 별 발걸음 표 자리). 고르는 규칙은 표의 것 하나다(`SurfaceTypeDef::findReaction`): 땅의 젖음(`SurfaceSample::_wetness`)이
- *          표의 `_wetThreshold` 이상이면 젖은 줄도 맞고, 처음 맞는 줄이 이긴다. 맞는 줄이 없으면 빈 반응이다(세기는 그대로 오른다).
+ *          표의 `_wetThreshold` 이상이면 젖은 줄도 맞고, 처음 맞는 줄이 이긴다. 맞는 줄이 없으면 아무것도 내지 않는다(세기는 그대로 오른다).
+ *          소리 · 효과 · 물결 · 발자국 도장은 걸은 오브젝트의 시계로 발 자리에서 난다. 줄에 데칼이 적혀 있어도 발걸음은 세우지 않는다(걸음마다 프리팹을 만들지 않는다 — 자국은 도장이 맡는다).
  *          - 발자국: 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 높이장 · 충돌 · 내비를 고치지 않고 지면 머티리얼이 꺼져 보인다. 남는 시간은 도장의 메워지는 속도가 정한다.
  *          - 젖은 자국: 반응이 발을 적시면(`_feetWetness` — 물 · 젖은 진흙) 그 걸음꾼은 표의 `_wetFeetSteps` 걸음 동안 마른 땅에 젖은 자국을 남긴다(같은 층의 젖음 채널,
  *            걸음마다 옅어지고 `_wetPrintDrySpeed` 로 마른다). 걸음꾼은 오브젝트 id 로 센다.
- *          - 물결: 반응이 물결(`_ripple`)을 적었으면 같은 층의 물결 채널에 고리를 낸다(`SurfaceDeformSubsystem::applyRipple` — 물을 디딘 발).
- *          - 효과: 고른 반응의 `_effect` 는 부르는 쪽(알림 처리기 — 표면과 VFX 를 함께 보는 층)이 씬의 효과 풀(`VFXEffectPoolSubsystem`, 효과마다 표의 `_stepEffectPoolSize` 개)로 튼다.
- *            표면 층(Environment)은 VFX 층을 include 하지 않는다(같은 단 — `EngineLayers.toml`).
- *          - 소리: 반응의 오디오 이벤트를 발 자리에서 낸다(`ISoundPlayer::postEvent`, 위치 칸).
- *          소리 · 자국은 보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 내지 않는다 — 세기와 마지막 반응(감시 값)은 서버도 적는다.
+ *          소리 · 효과 · 자국은 보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 내지 않는다 — 세기와 마지막 반응(감시 값)은 서버도 적는다.
  *          씬 서브시스템(`ISceneSubsystem`)이고 `SW_SCENE_SUBSYSTEM` 줄로 매니저마다 하나 생긴다(`manager.getSubsystem<sw::SurfaceFootprintSubsystem>()`).
  */
 #pragma once
@@ -35,7 +32,7 @@ namespace sw
 
     /**
      * @class SurfaceFootprintSubsystem
-     * @brief 씬마다 하나 있는 발걸음 반응입니다(파일 머리말 참고).
+     * @brief 씬마다 하나 있는 발걸음 고르기 · 기록입니다(파일 머리말 참고).
      */
     class SW_API SurfaceFootprintSubsystem final : public ISceneSubsystem
     {
@@ -86,12 +83,11 @@ namespace sw
 
         /**
          * @brief 발걸음 하나를 알립니다. 밟은 표면 @p sample(종류 · 젖음 · 맞은 점)로 반응을 골라 내고(파일 머리말), 종류마다 센 수를 올립니다.
-         * @param yaw           발자국 방향(라디안, 몸의 앞)
-         * @param ownerObjectID 걸은 오브젝트 — 젖은 발을 센다(0 이면 젖은 자국을 남기지 않는다)
-         * @param table         표면 종류 표 — @p sample 을 읽은 그 표(젖음 문턱 · 젖은 발 걸음 수). 반환한 반응은 이 표 안에 있다
-         * @return 고른 반응입니다(효과는 부르는 쪽이 튼다). 맞는 줄이 없으면 아무것도 내지 않는 빈 반응입니다.
+         * @param table  표면 종류 표 — @p sample 을 읽은 그 표(젖음 문턱 · 젖은 발 걸음 수)
+         * @param yaw    발자국 방향(라디안, 몸의 앞)
+         * @param pOwner 걸은 오브젝트 — 젖은 발을 세고 소리 · 효과가 그 시계를 따른다(nullptr 이면 젖은 자국을 남기지 않고 월드의 시계다)
          */
-        const SurfaceReactionDef& addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, uint64 ownerObjectID );
+        void addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, const GameObject* pOwner );
 
         /** @brief 이 씬에서 찍은 발자국 수입니다(누적). */
         uint32 getPlacedCount() const { return _placedCount; }
@@ -112,8 +108,6 @@ namespace sw
 
         /** @brief 젖은 발을 고칩니다 — 반응이 발을 적시면 다시 채우고, 마른 땅의 걸음이면 자국 하나를 찍고 줄입니다. */
         void updateWetFeet( const SurfaceTypeCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
-        /** @brief 소리 이벤트 @p sound 를 @p point 에서 @p pSource 의 시계로 냅니다. 소리 창구가 없으면(전용 서버) 아무것도 하지 않는다. */
-        void playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const;
 
     private:
         GameObjectManager*                    _pManager;

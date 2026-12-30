@@ -1,0 +1,245 @@
+// 발걸음(SurfaceFootprintSubsystem) — 고른 줄을 한 번 내기(소리 · 효과 · 도장 · 데칼 끔) · 발자국 · 젖은 발 · 물결 · 오브젝트 기록(nogpu).
+#include "pch.h"
+
+#include "Core/Base/BuildConfig.h"
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
+#include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
+#include "Engine/World/Environment/SurfaceReaction/SurfaceFootprintSubsystem.h"
+#include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+
+SW_TEST_FILE_BEGIN( TestSurfaceFootprint )
+
+using namespace sw;
+
+namespace
+{
+    struct SurfaceFootprintTestUtil
+    {
+        /** @brief @p type 의 사본에서 소리 · 효과를 뺀 종류입니다 — 이벤트 라이브러리는 게임 것이라 이 테스트가 싣지 않고, 효과는 풀의 오브젝트를 만든다. 표본이 가리키므로 테스트가 표본보다 오래 쥔다. */
+        static SurfaceTypeDef makeSilent( const SurfaceTypeDef& type )
+        {
+            SurfaceTypeDef silent = type;
+            for ( SurfaceReactionDef& reaction : silent._listReaction )
+            {
+                reaction._sound  = hashed_string{};
+                reaction._effect = DataPath{};
+            }
+            return silent;
+        }
+
+        /** @brief 종류 @p type(표본보다 오래 산다)를 젖음 @p wetness 로 @p point 에서 밟은 표면 질의 결과입니다(`SurfaceSample::_pType`). */
+        static SurfaceSample makeSample( const SurfaceTypeDef& type, const float3& point, float32 wetness )
+        {
+            SurfaceSample sample;
+            sample._pType    = &type;
+            sample._material = type._name;
+            sample._point    = point;
+            sample._normal   = float3{ 0.0f, 1.0f, 0.0f };
+            sample._wetness  = wetness;
+            return sample;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [SurfaceFootprintTest] 발걸음 하나는 줄의 소리 · 효과 · 도장을 한 번씩 걸은 오브젝트의 시계로 내고, 줄에 데칼이 있어도 세우지 않으며, 충돌 · 반복의 마지막 소리 기록을 덮지 않는다
+ * @details 변이: `PlayDesc::_bDecal` 을 끄지 않으면 데칼이 서고, `_pClockSource` 를 넘기지 않으면 효과가 월드 시계로 돌아 진다.
+ */
+SW_TEST_CASE( SurfaceFootprintTest, FootstepPlaysItsRowOnceWithoutTheDecal )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 반응을 내지 않는다" );
+    RecordingSoundPlayer soundPlayer;
+    SubsystemCollection  scope{ engine::EngineScopeUtil::getEngineSubsystems() };
+    SW_REQUIRE_TRUE( scope.registerBorrowed<ISoundPlayer>( &soundPlayer ) );
+    SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    services._pEngineSubsystems    = &scope;
+    GameObjectManager manager{ services };
+
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* const pSnow = pTable->findType( "Snow" );
+    SW_REQUIRE_NOT_NULL( pSnow );
+    SurfaceTypeDef snow = *pSnow;
+    for ( SurfaceReactionDef& reaction : snow._listReaction )
+    {
+        reaction._sound = hashed_string( "Step.Snow" );
+        reaction._decal = "common/prefabs/gimmicks/combat/destructible_cover.prefab.xml";
+    }
+    const SurfaceReactionDef* const pStep = snow.findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
+    SW_REQUIRE_NOT_NULL( pStep );
+    SW_REQUIRE_TRUE( pStep->_effect.isSet() );
+    SW_REQUIRE_FALSE( pStep->_decal.empty() );
+
+    GameObject* const pPerson = manager.createGameObject( hashed_string( "Person" ) );
+    SW_REQUIRE_NOT_NULL( pPerson );
+    const uint16 clock = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+    pPerson->setTimeClock( clock );
+
+    manager.getSubsystem<SurfaceFootprintSubsystem>().addFootstep( SurfaceFootprintTestUtil::makeSample( snow, float3{ 0.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, pPerson );
+
+    SW_EXPECT_EQUAL( 1, soundPlayer.countPosted( "Step.Snow" ) );
+    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( pStep->_effect.get() ) ) );
+    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<SurfaceFootprintSubsystem>().getPlacedCount() );
+    const GameObject* const pEffect = manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) );
+    SW_REQUIRE_NOT_NULL( pEffect );
+    SW_EXPECT_EQUAL( clock, pEffect->getTimeClock() );
+    const SurfaceReactionSubsystem& reactions = manager.getSubsystem<SurfaceReactionSubsystem>();
+    SW_EXPECT_EQUAL( 0u, reactions.getDecalSpawnedCount() );
+    SW_EXPECT_TRUE( reactions.getLastReactionSound().empty() );
+}
+
+/**
+ * @brief [SurfaceFootprintTest] 발걸음은 발자국을 남기는 종류에서만 찍힌다(돌은 세기만 한다)
+ */
+SW_TEST_CASE( SurfaceFootprintTest, OnlyFootprintRowsStampTheLayer )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 변형 격자를 두지 않는다" );
+    GameObjectManager                        manager;
+    SurfaceDeformSubsystem&                  deform = manager.getSubsystem<SurfaceDeformSubsystem>();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* pSnow  = pTable->findType( "Snow" );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
+    SW_REQUIRE_NOT_NULL( pSnow );
+    SW_REQUIRE_NOT_NULL( pStone );
+    const SurfaceTypeDef       silentSnow  = SurfaceFootprintTestUtil::makeSilent( *pSnow );
+    const SurfaceTypeDef       silentStone = SurfaceFootprintTestUtil::makeSilent( *pStone );
+    SurfaceFootprintSubsystem& footprints  = manager.getSubsystem<SurfaceFootprintSubsystem>();
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, nullptr );
+    SW_EXPECT_EQUAL( 0u, footprints.getPlacedCount() );
+    SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 2.0f ), 1.0e-6f );
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentSnow, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, nullptr );
+    SW_EXPECT_EQUAL( 1u, footprints.getPlacedCount() );
+    const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
+    SW_REQUIRE_NOT_NULL( pSnowStep );
+    SW_EXPECT_TRUE( deform.getHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
+    SW_EXPECT_EQUAL( 1u, footprints.getSceneRecord().getCount( hashed_string( "Snow" ) ) );
+}
+
+/**
+ * @brief [SurfaceFootprintTest] 물을 밟은 발은 그 뒤 마른 땅에 표의 걸음 수만큼 젖은 자국을 남기고(걸음마다 옅게), 자국은 시간이 지나면 마른다 — 젖은 땅(비)에서는 남기지 않는다
+ */
+SW_TEST_CASE( SurfaceFootprintTest, WetFeetLeaveFadingWetPrintsThatDry )
+{
+    GameObjectManager                      manager;
+    SurfaceDeformSubsystem&                deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
+    SurfaceFootprintSubsystem&             footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable     = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
+    SW_REQUIRE_NOT_NULL( pStone );
+    const SurfaceTypeDef silentStone = SurfaceFootprintTestUtil::makeSilent( *pStone );
+    const SurfaceTypeDef silentWater = SurfaceFootprintTestUtil::makeSilent( pTable->getWaterType() );
+    const GameObject* const pPerson = manager.createGameObject( hashed_string( GameObject::kDefaultName ) );
+    SW_REQUIRE_NOT_NULL( pPerson );
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentWater, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), *pTable, 0.0f, pPerson );
+    if constexpr ( build::kWithClientCode == false )
+    {
+        // 젖은 자국도 보이는 것뿐이다 — 전용 서버는 층을 두지 않는다.
+        footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ), *pTable, 0.0f, pPerson );
+        SW_EXPECT_EQUAL( 0u, footprints.getWetPrintCount() );
+        return;
+    }
+    // 젖은 땅(문턱 이상)의 걸음은 자국을 남기지 않지만 젖은 발의 걸음 하나를 쓴다.
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 0.5f }, 1.0f ), *pTable, 0.0f, pPerson );
+    SW_EXPECT_EQUAL( 0u, footprints.getWetPrintCount() );
+    const uint32 steps = pTable->_wetFeetSteps + 2;
+    for ( uint32 step = 0; step < steps; ++step )
+    {
+        footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 1.0f + static_cast<float32>( step ) }, 0.0f ), *pTable, 0.0f, pPerson );
+    }
+    SW_EXPECT_EQUAL( pTable->_wetFeetSteps - 1, footprints.getWetPrintCount() );
+    const float32 first = deform.getGrid().getWetnessAt( 0.0f, 1.0f );
+    const float32 later = deform.getGrid().getWetnessAt( 0.0f, 2.0f );
+    SW_EXPECT_TRUE( first > 0.0f );
+    SW_EXPECT_TRUE( 0.0f < later && later < first );
+    SW_EXPECT_NEAR( 0.0f, deform.getGrid().getWetnessAt( 0.0f, 1.0f + static_cast<float32>( steps - 1 ) ), 1.0e-6f );
+    // 걸은 오브젝트를 모르면 젖은 발이 없다.
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, nullptr );
+    SW_EXPECT_NEAR( 0.0f, deform.getGrid().getWetnessAt( 3.0f, 0.0f ), 1.0e-6f );
+    // 마름: 가장 젖은 자국(≤ 1)도 1 / _wetPrintDrySpeed 초 뒤면 마른다.
+    const uint32 frames = static_cast<uint32>( 60.0f / pTable->_wetPrintDrySpeed ) + 2;
+    for ( uint32 frame = 0; frame < frames; ++frame )
+    {
+        deform.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_EQUAL( 0u, deform.getGrid().countWetTexels() );
+}
+
+/**
+ * @brief [SurfaceFootprintTest] 놓은 오브젝트의 발걸음 기록은 소멸 처리(`onObjectsDestroyed`)에서 지운다. 살아 있는 오브젝트의 기록은 남는다
+ * @details 변이: 소멸 알림을 받지 않으면 군중 · 투사체가 걸을 때마다 기록이 씬을 비울 때까지 늘어 놓은 id 의 단언이 진다.
+ */
+SW_TEST_CASE( SurfaceFootprintTest, VanishedObjectRecordsAreRemoved )
+{
+    GameObjectManager                      manager;
+    SurfaceFootprintSubsystem&             footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable     = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
+    SW_REQUIRE_NOT_NULL( pStone );
+    GameObject* const pAlive = manager.createGameObject( hashed_string( GameObject::kDefaultName ) );
+    SW_REQUIRE_NOT_NULL( pAlive );
+    const SurfaceTypeDef silentStone = SurfaceFootprintTestUtil::makeSilent( *pStone );
+    const SurfaceSample  stoneStep   = SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
+
+    footprints.addFootstep( stoneStep, *pTable, 0.0f, pAlive );
+    GameObject* const pGone = manager.createGameObject( hashed_string( GameObject::kDefaultName ) );
+    SW_REQUIRE_NOT_NULL( pGone );
+    const uint64 goneID = pGone->getObjectID();
+    footprints.addFootstep( stoneStep, *pTable, 0.0f, pGone );
+    manager.destroyGameObject( pGone );
+    SW_REQUIRE_NOT_NULL( footprints.findObjectRecord( goneID ) ); // 소멸 대기 중에는 아직 찾을 수 있는 오브젝트다
+    manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
+    SW_EXPECT_TRUE( footprints.findObjectRecord( goneID ) == nullptr );
+    SW_EXPECT_NOT_NULL( footprints.findObjectRecord( pAlive->getObjectID() ) );
+}
+
+/**
+ * @brief [SurfaceFootprintTest] 물을 디딘 발은 수면에 물결을 내고(표의 물 종류 발걸음 줄의 `_ripple`) 돌을 디딘 발은 내지 않는다 — 물결은 프레임이 지나면 잦아든다
+ */
+SW_TEST_CASE( SurfaceFootprintTest, WaterFootstepRaisesARippleThatDiesDown )
+{
+    GameObjectManager                        manager;
+    SurfaceDeformSubsystem&                  deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
+    SurfaceFootprintSubsystem&               footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable     = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
+    SW_REQUIRE_NOT_NULL( pStone );
+    const SurfaceTypeDef silentStone = SurfaceFootprintTestUtil::makeSilent( *pStone );
+    const SurfaceTypeDef silentWater = SurfaceFootprintTestUtil::makeSilent( pTable->getWaterType() );
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, nullptr );
+    SW_EXPECT_EQUAL( 0u, deform.getRippleCount() );
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentWater, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), *pTable, 0.0f, nullptr );
+    if constexpr ( build::kWithClientCode == false )
+    {
+        // 물결도 보이는 것뿐이다 — 전용 서버는 층을 두지 않는다.
+        SW_EXPECT_EQUAL( 0u, deform.getRippleCount() );
+        return;
+    }
+    SW_EXPECT_EQUAL( 1u, deform.getRippleCount() );
+    SW_EXPECT_TRUE( deform.getGrid().getRippleHeightAt( 0.0f, 0.0f ) < 0.0f );
+    SW_EXPECT_TRUE( deform.getGrid().countRippleTexels() > 0 );
+    for ( uint32 frame = 0; frame < 600; ++frame )
+    {
+        deform.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_EQUAL( 0u, deform.getGrid().countRippleTexels() );
+}
+
+SW_TEST_FILE_END()

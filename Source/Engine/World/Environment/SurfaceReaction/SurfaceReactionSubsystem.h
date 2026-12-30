@@ -1,6 +1,6 @@
 /**
  * @file SurfaceReactionSubsystem.h
- * @brief 강체 접촉 사건을 표면 반응 표(`SurfaceTypeDef::_listReaction`)의 충돌 · 끌림 · 구름 줄로 바꿔 소리 · 효과 · 데칼을 냅니다.
+ * @brief 표면 반응 표(`SurfaceTypeDef::_listReaction`)의 줄을 소리 · 효과 · 데칼 · 물결 · 발자국 도장으로 내는 한 곳입니다(`SurfaceReactionSubsystem::play`). 강체 접촉 사건의 줄은 여기서 고릅니다.
  * @details 접촉 사건(`PhysicsContactEvent`)이 두 셰이프의 표면 종류 · 상대 속도 · 충격량을 싣는다. 판정은 상태를 가진 순수 해석기(`RigidBodyReactionResolver`)가 하고,
  *          씬 서브시스템(`SurfaceReactionSubsystem`)은 해석기가 낸 일을 소리 창구 · VFX 풀 · 데칼로 옮긴다(테스트는 해석기를 바로 본다).
  *          - 충돌(Impact): 시작 사건의 충격량이 문턱 이상이고 같은 짝의 지난 충돌에서 반복 억제 시간이 지났으면 한 번 낸다.
@@ -10,11 +10,13 @@
  *          언리얼 Physical Material + OnComponentHit/Rigid Body 충돌 이벤트, 유니티 OnCollisionEnter/Stay 의 relativeVelocity 로 게임마다 손으로 짜던 일을 데이터 한 벌로 둔다.
  *          - 입수: 물은 물리 바디가 아니라 높이 질의라 접촉 사건이 없다. 물 위에 있던 동적 강체가 수면 아래로 든 순간을 `WaterEntryTracker` 가 물 종류의 시작 사건으로 만들어 같은 해석기에 넣는다.
  *          반응 줄은 두 표면 가운데 A 쪽을 먼저 보고(표 조회 해시 한 번), 그 사건의 줄이 없을 때만 B 쪽을 본다. 문턱 · 억제 · 상한은 `EngineConfig::_rigidBodyReaction` 이다.
+ *          발걸음(`SurfaceFootprintSubsystem`)과 탄 맞음은 자기 줄을 고른 뒤 같은 `play` 로 낸다 — 사건마다 다른 것(발 방향 · 데칼을 세우는지 · 시계의 주인)은 인자(`PlayDesc`)다.
  *          보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 돌지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -133,13 +135,24 @@ namespace sw
 
     /**
      * @class SurfaceReactionSubsystem
-     * @brief 씬마다 하나 있는 표면 반응 내기입니다(파일 머리말). 강체 접촉의 반응과, 다른 쪽(탄 맞음)이 부르는 반응 데칼을 냅니다.
+     * @brief 씬마다 하나 있는 표면 반응 내기입니다(파일 머리말). 강체 접촉의 반응과, 다른 쪽(발걸음 · 탄 맞음)이 고른 줄을 냅니다.
      */
     REFLECT( DevReflect )
     class SW_API SurfaceReactionSubsystem final : public ISceneSubsystem
     {
     public:
         REFLECT_BODY( DevReflect );
+        /** @brief 반응 하나를 낼 자리와 방법입니다(`play`). */
+        struct PlayDesc
+        {
+            float3            _point{};
+            float3            _normal{};                ///< 반응을 낸 면에서 밖을 향하는 법선
+            uint32            _effectPoolSize{ 0 };     ///< 표의 `_stepEffectPoolSize`
+            const GameObject* _pClockSource{ nullptr }; ///< 소리 · 효과가 이 오브젝트의 시계(배속 · 정지)를 따른다. 없으면 월드의 시계다
+            optional<float32> _footprintYaw{};          ///< 적으면 줄의 발자국 도장을 이 방향(라디안)으로 찍는다
+            bool              _bDecal{ true };          ///< 줄의 데칼을 세우는지
+        };
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 접촉을 소리 · 효과 · 데칼로 바꾼다. 다음 틱 상태에 닿지 않는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -156,8 +169,8 @@ namespace sw
         /** @brief 잡은 반복 소리를 놓고 기억 · 데칼 목록을 비웁니다. */
         void onSceneCleared() override;
 
-        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결을 @p point(밖 법선 @p normal)에 한 번 냅니다. 접촉 · 탄 맞음이 함께 쓴다. @p effectPoolSize 는 표의 `_stepEffectPoolSize` 입니다. */
-        void play( const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint32 effectPoolSize );
+        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결 · 발자국 도장을 @p desc 의 자리에 한 번 냅니다. 발걸음 · 접촉 · 탄 맞음이 함께 쓴다. */
+        void play( const SurfaceReactionDef& reaction, const PlayDesc& desc );
         /** @brief 반응 줄 @p reaction 의 데칼을 @p point 의 면(밖 법선 @p normal)에 세웁니다(아래 `spawnDecal`). 줄에 데칼이 없으면 아무것도 하지 않는다. */
         void spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal );
         /**
@@ -175,7 +188,7 @@ namespace sw
         uint32 countActiveDecals() const;
         /** @brief 마지막에 세운 반응 데칼입니다(없으면 빈 핸들 — 감시 값 `Decal.HitAngleError`). 사라졌으면 핸들이 풀리지 않는다. */
         GameObjectHandle getLastDecal() const { return _listDecal.empty() ? GameObjectHandle{} : _listDecal.back(); }
-        /** @brief 마지막에 낸 반응 소리(충돌 · 반복 시작)의 이벤트 이름입니다(감시 값 `Surface.LastReaction`). 낸 적이 없으면 빈 이름입니다. */
+        /** @brief 발걸음 밖에서 마지막에 낸 반응 소리의 이벤트 이름입니다(감시 값 `Surface.LastReaction`). 낸 적이 없으면 빈 이름입니다. 발걸음의 것은 `SurfaceFootprintSubsystem` 이 적는다. */
         const hashed_string& getLastReactionSound() const { return _lastReactionSound; }
 
     private:
