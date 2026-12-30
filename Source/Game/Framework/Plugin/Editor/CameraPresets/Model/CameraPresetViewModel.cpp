@@ -35,9 +35,6 @@ namespace sw::editor
         /// @brief 미리보기 바닥의 높이입니다(`EditorPreviewEnvironment::_floorHeight` 기본값).
         constexpr float32 kCameraPresetViewModelFloorHeight = -0.5f;
 
-        // 원소 이름은 런타임 로더(`CameraPresetCatalog::loadPreset`)가 읽는 철자다.
-        constexpr const utf8* kPresetElement = "Preset";
-        constexpr const utf8* kViewElement   = "View";
     } // namespace
 
     CameraPresetViewModel::CameraPresetViewModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -53,7 +50,7 @@ namespace sw::editor
     {
         _listPresetElement.clear();
         if ( isRuntimeLoaded() )
-            collectChildren( getDocument().getParsed().getRootIndex(), kPresetElement, _listPresetElement );
+            collectChildren( getDocument().getParsed().getRootIndex(), CameraPresetCatalog::kPresetElement, _listPresetElement );
         // 로더는 `<Preset>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
         if ( isRuntimeLoaded() && matchRuntimeCount( _listPresetElement.size(), _runtime.getCount() ) == false )
             _listPresetElement.clear();
@@ -137,10 +134,10 @@ namespace sw::editor
             return false;
         const int32   presetElement = _listPresetElement[static_cast<size_t>( _selectedIndex.get() )];
         vector<int32> listView;
-        collectChildren( presetElement, kViewElement, listView );
+        collectChildren( presetElement, CameraPresetCatalog::kViewElement, listView );
         // 시점 섹션을 적지 않은 프리셋(모든 칸이 기본값)은 그 칸 하나를 든 `<View>` 를 더한다
         if ( listView.empty() )
-            return addElement( presetElement, kViewElement, { attribute } );
+            return addElement( presetElement, CameraPresetCatalog::kViewElement, { attribute } );
         return setAttributes( listView.front(), { attribute } );
     }
 

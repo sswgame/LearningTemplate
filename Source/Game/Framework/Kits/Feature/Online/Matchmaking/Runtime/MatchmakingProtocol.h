@@ -171,13 +171,13 @@ namespace sw
                                                      OnlineMethodDesc<struct MatchmakingLobbyVoteKickMethod, MatchmakingKickRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentSet>>,
                                                  OnlinePushList<
                                                      // 파티 알림이다. 멤버가 비어 있으면 해산, 나감, 내보내짐을 뜻한다
-                                                     OnlinePushDesc<struct MatchmakingPartyPush, PartySnapshot>,
+                                                     OnlineRelayedPushDesc<struct MatchmakingPartyPush, PartySnapshot>,
                                                      // 초대한 계정과 파티 id 를 보낸다
-                                                     OnlinePushDesc<struct MatchmakingPartyInvitePush, PartyInvite>,
+                                                     OnlineRelayedPushDesc<struct MatchmakingPartyInvitePush, PartyInvite>,
                                                      // 로비 알림이다. 멤버가 비어 있으면 나감을 뜻한다
-                                                     OnlinePushDesc<struct MatchmakingLobbyPush, LobbySnapshot>,
+                                                     OnlineRelayedPushDesc<struct MatchmakingLobbyPush, LobbySnapshot>,
                                                      // 매칭 결과이다
-                                                     OnlinePushDesc<struct MatchmakingMatchPush, MatchAssignment>>>;
+                                                     OnlineRelayedPushDesc<struct MatchmakingMatchPush, MatchAssignment>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = MatchmakingResult;
 

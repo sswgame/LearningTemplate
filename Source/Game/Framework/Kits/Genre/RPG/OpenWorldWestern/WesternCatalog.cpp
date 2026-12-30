@@ -254,7 +254,7 @@ namespace sw
             _listHonorTier.push_back( effect );
         }
         VectorUtil::sort<SortStability::Stable>( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
-        { return lhs._minValue < rhs._minValue; } );
+        { return *lhs._minValue < *rhs._minValue; } );
         for ( const XMLNode child : node.children( "Action" ) )
         {
             auto [action, bActionRead] = XMLFields::readProperties<WesternHonorActionDef>( child, context );

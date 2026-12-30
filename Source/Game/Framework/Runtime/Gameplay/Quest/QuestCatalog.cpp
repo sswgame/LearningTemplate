@@ -95,7 +95,7 @@ namespace sw
     {
         using Element                          = XMLCatalogElement<QuestCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&QuestCatalog::loadQuest>( "Quest" ),
+            Element::of<&QuestCatalog::loadQuest>( QuestCatalog::kQuestElement ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
@@ -109,7 +109,7 @@ namespace sw
         const utf8* const pID = quest._id.c_str();
         if ( quest._name.empty() )
             quest._name = pID;
-        for ( const XMLNode stageNode : questNode.children( "Stage" ) )
+        for ( const XMLNode stageNode : questNode.children( QuestCatalog::kStageElement ) )
         {
             auto [stage, bStageRead] = XMLFields::readProperties<QuestStep>( stageNode, context );
             bValid                   = bStageRead && bValid;
@@ -131,7 +131,7 @@ namespace sw
                 }
                 stage._listObjective.push_back( objective );
             }
-            for ( const XMLNode node : stageNode.children( "Branch" ) )
+            for ( const XMLNode node : stageNode.children( QuestCatalog::kBranchElement ) )
             {
                 auto [branch, bBranchRead] = XMLFields::readProperties<QuestBranch>( node, context );
                 bValid                     = bBranchRead && bValid;

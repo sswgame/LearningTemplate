@@ -15,45 +15,10 @@ namespace sw
 {
     namespace
     {
-        /// 칸 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 줄마다 열거자를 적어(EnumArray::makeKeyed) 새 칸을 더하면 여기서 정하게 한다.
-        /// false 인 칸은 프레임이 스스로 건다(쿠키 아틀라스 · 노출 · 그레이딩 LUT · 먼지 마스크 · 표면 변형 · 비 가림 · 물 잔물결 · 가상 그림자 풀).
-        constexpr auto s_arrAttachmentRole = EnumArray<EngineTextureRole, bool>::makeKeyed( {
-            {           EngineTextureRole::ShadowMap,  true},
-            {         EngineTextureRole::SourceColor,  true},
-            {       EngineTextureRole::GBufferAlbedo,  true},
-            {    EngineTextureRole::AmbientOcclusion,  true},
-            {      EngineTextureRole::SceneColorCopy,  true},
-            {      EngineTextureRole::SceneDepthCopy,  true},
-            {       EngineTextureRole::GBufferNormal,  true},
-            {         EngineTextureRole::BloomBright,  true},
-            {          EngineTextureRole::SceneDepth,  true},
-            {     EngineTextureRole::GBufferMaterial,  true},
-            {    EngineTextureRole::LightCookieAtlas, false},
-            {        EngineTextureRole::AutoExposure, false},
-            {            EngineTextureRole::Velocity,  true},
-            {          EngineTextureRole::Distortion,  true},
-            {     EngineTextureRole::ColorGradingLUT, false},
-            {       EngineTextureRole::BloomDirtMask, false},
-            {       EngineTextureRole::ContactShadow,  true},
-            {   EngineTextureRole::GBufferCustomData,  true},
-            {       EngineTextureRole::SurfaceDeform, false},
-            {      EngineTextureRole::LocalShadowMap,  true},
-            {EngineTextureRole::ColorGradingLUTBlend, false},
-            { EngineTextureRole::VelocityNeighborMax,  true},
-            {            EngineTextureRole::DBufferA,  true},
-            {            EngineTextureRole::DBufferB,  true},
-            {            EngineTextureRole::DBufferC,  true},
-            {           EngineTextureRole::SkyClouds,  true},
-            {       EngineTextureRole::RainOcclusion, false},
-            {    EngineTextureRole::SkyTransmittance,  true},
-            {             EngineTextureRole::SkyView,  true},
-            {EngineTextureRole::SkyAerialPerspective,  true},
-            {         EngineTextureRole::CloudShadow,  true},
-            {           EngineTextureRole::FogVolume,  true},
-            {         EngineTextureRole::WaterRipple, false},
-            {        EngineTextureRole::ShadowMoment,  true},
-            {   EngineTextureRole::VirtualShadowPool, false},
-        } );
+        /// 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 값은 역할 목록(engine_texture_roles.hlsli)의 셋째 칸이다.
+#define SW_ENGINE_TEXTURE_ATTACHMENT_ROW( role, slot, attachment ) { EngineTextureRole::role, attachment != 0 },
+        constexpr auto s_arrAttachmentRole = EnumArray<EngineTextureRole, bool>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_ATTACHMENT_ROW ) } );
+#undef SW_ENGINE_TEXTURE_ATTACHMENT_ROW
     } // namespace
 
     const utf8* RenderPassInputSignature::getEngineTextureRoleName( EngineTextureRole role )

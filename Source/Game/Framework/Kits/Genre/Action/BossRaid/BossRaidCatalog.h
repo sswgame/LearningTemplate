@@ -48,7 +48,17 @@ namespace sw
         Around,    ///< 보스를 가운데에 둔다
     };
 
-    /** @brief 스킬 하나입니다. `<Skill>` 아래의 `<Tripod node="…"/>` 는 스킬 트리 마디입니다. */
+    /** @brief `<Skill>` 의 `<Tripod>` 한 줄입니다. */
+    REFLECT()
+    struct BossRaidSkillModifierParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _node{}; ///< 스킬 트리 마디
+    };
+
+    /** @brief 스킬 하나입니다. */
     REFLECT()
     struct BossRaidSkillDef
     {
@@ -70,8 +80,8 @@ namespace sw
         float32 _destruction{ 1.0f };
         PROPERTY()
         bool _bCounter{ false }; ///< 카운터 스킬
-
-        vector<hashed_string> _listTripod{};
+        PROPERTY( XMLForm = Repeated, Name = "Tripod" )
+        vector<BossRaidSkillModifierParams> _listTripod{};
     };
 
     /** @brief 직업 하나입니다. */
@@ -93,7 +103,9 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Party damage taken while this class is in identity" )
         float32 _partyGuard{ 1.0f };
 
-        AwakeningRules           _identity{};
+        PROPERTY( Name = "Identity" )
+        AwakeningRules _identity{};
+        PROPERTY( XMLForm = Repeated, Name = "Skill" )
         vector<BossRaidSkillDef> _listSkill{};
     };
 
@@ -110,6 +122,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxLevel{ 3 };
 
+        PROPERTY( Name = "Stats" )
         StatBlock _statsPerLevel{};
     };
 
@@ -182,7 +195,9 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _revives{ 1 };
 
-        vector<BossRaidPatternDef>  _listPattern{};
+        PROPERTY( XMLForm = Repeated, Name = "Pattern" )
+        vector<BossRaidPatternDef> _listPattern{};
+        PROPERTY( XMLForm = Repeated, Name = "Gimmick" )
         vector<BossRaidMechanicDef> _listGimmick{};
     };
 

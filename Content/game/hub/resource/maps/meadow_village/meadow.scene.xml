@@ -220,10 +220,13 @@
 					                       _bActive="true"
 					                       _fastForwardAction="FastForward"
 					                       _tilePrefab="guid:e1fc9e35fb10cd3a915ed804653347f7"
-					                       _readyColor="2.947,1.989,0.2633,1"
-					                       _wateredColor="0.3185,0.2957,0.3424,1"
-					                       _tilledColor="1,1,1,1"
-					                       _grassColor="0.6038,1.823,0.3185,1" />
+					                       _readyColor="2.947,1.989,0.2633,1">
+						<_arrSoilColor>
+							<entry key="Grass">0.6038,1.823,0.3185,1</entry>
+							<entry key="Tilled">1,1,1,1</entry>
+							<entry key="Watered">0.3185,0.2957,0.3424,1</entry>
+						</_arrSoilColor>
+					</FarmPlotViewComponent>
 					<CreatureTownGameModeComponent _localID="5244519647496677059" _componentName="CreatureTownGameModeComponent"
 					                               _bActive="true"
 					                               _playerState="9"

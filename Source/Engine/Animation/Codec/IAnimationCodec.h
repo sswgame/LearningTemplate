@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
 
@@ -97,6 +98,15 @@ namespace sw
         virtual ~IAnimationCodec()                           = default;
         IAnimationCodec( const IAnimationCodec& )            = delete;
         IAnimationCodec& operator=( const IAnimationCodec& ) = delete;
+
+        /** @brief 코덱의 `.cpp` 가 자기 객체를 올리는 정적 등록자입니다. 코덱을 더하면 `AnimationCodecID` 의 열거자와 코덱 파일뿐이다. */
+        using AutoRegister = NamedEntryAutoRegister<IAnimationCodec>;
+
+        static constexpr const utf8* kEntryType = "Animation codec";
+
+        const utf8* getEntryName() const { return getName(); }
+        /** @brief 등록 목록입니다(대소문자 무시). 정적 초기화 때 채워지고 그 뒤로는 읽기만 한다. */
+        SW_API static RegistrationList<const IAnimationCodec>& getEntries();
 
         /** @brief 코덱 번호입니다. */
         virtual AnimationCodecID getID() const = 0;

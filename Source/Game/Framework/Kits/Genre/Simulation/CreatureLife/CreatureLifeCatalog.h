@@ -85,7 +85,8 @@ namespace sw
         PROPERTY( Name = "uses", Min = 1 )
         int32 _usesPerDay{ 1 };
 
-        vector<CreatureTileRule> _listRule{}; ///< `<Rule>` 자식에서 읽는다
+        PROPERTY( XMLForm = Repeated, Name = "Rule" )
+        vector<CreatureTileRule> _listRule{};
 
         const CreatureTileRule* findRule( const hashed_string& object ) const;
     };

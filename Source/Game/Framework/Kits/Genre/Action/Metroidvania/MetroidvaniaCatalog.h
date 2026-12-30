@@ -177,7 +177,8 @@ namespace sw
         PROPERTY( Units = m )
         float2 _offset{ 1.0f, 0.0f }; ///< 도전 지점에서 상대가 서는 자리까지
 
-        vector<MetroidvaniaRushRound> _listRound{}; ///< 자식 `<Round>`(둘 이상)
+        PROPERTY( XMLForm = Repeated, Name = "Round" )
+        vector<MetroidvaniaRushRound> _listRound{}; ///< 둘 이상
     };
 
     /** @brief 지역 지도 하나입니다(지도 상인에게 삽니다). `_id` 는 `AreaDef::_region` 입니다. */
@@ -261,6 +262,7 @@ namespace sw
         PROPERTY()
         hashed_string _pattern{}; ///< 움직임과 공격을 정하는 `<Pattern>`(비어 있으면 제자리에서 닿는 거리의 플레이어를 친다)
 
+        PROPERTY( Name = "Strike" )
         StrikeRules _strike{}; ///< 자식 `<Strike>`(방향 · 부위 · 카운터 · 일격 처치). 적지 않으면 아무 효과가 없다
     };
 

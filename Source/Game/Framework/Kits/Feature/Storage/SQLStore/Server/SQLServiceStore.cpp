@@ -4,7 +4,6 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -34,23 +33,13 @@ namespace sw
             static constexpr const utf8* kDeleteVersionedSQL = "DELETE FROM sw_record WHERE tbl = ? AND rkey = ? AND version = ?";
             static constexpr const utf8* kVersionSQL         = "SELECT version FROM sw_record WHERE tbl = ? AND rkey = ?";
 
+            /** @brief SQL 결과가 서비스 저장소에 내는 결과입니다. 다시 하면 되는 쓰기 충돌만 가르고, 나머지 실패는 적용됐는지 모르는 `Unavailable` 이다(새 결과도 그쪽이 안전하다). */
             static ServiceStoreResult toStoreResult( SQLResult result )
             {
-                // 줄 순서는 `SQLResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = EnumArray<SQLResult, ServiceStoreResult>::makeKeyed( {
-                    {                  SQLResult::Ok,          ServiceStoreResult::Ok},
-                    // Ok
-                    {          SQLResult::Constraint,    ServiceStoreResult::Conflict},
-                    // Constraint
-                    {SQLResult::SerializationFailure,    ServiceStoreResult::Conflict},
-                    // SerializationFailure
-                    {                SQLResult::Busy, ServiceStoreResult::Unavailable},
-                    // Busy
-                    {      SQLResult::ConnectionLost, ServiceStoreResult::Unavailable},
-                    // ConnectionLost
-                    {               SQLResult::Error, ServiceStoreResult::Unavailable},
-                } ); // Error
-                return kArrResult[result];
+                if ( result == SQLResult::Ok )
+                    return ServiceStoreResult::Ok;
+                const bool bConflict = result == SQLResult::Constraint || result == SQLResult::SerializationFailure;
+                return bConflict ? ServiceStoreResult::Conflict : ServiceStoreResult::Unavailable;
             }
 
             static SQLValue makeTableValue( const hashed_string& table ) { return SQLValue::makeText( string_view( table.c_str(), table.size() ) ); }

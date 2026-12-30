@@ -99,7 +99,7 @@ namespace sw
         int32 _referencePlaceCount{ 0 }; ///< 순위 표가 기준으로 삼는 참가 수(0 이면 참가 수에 맞춰 순위를 늘이지 않는다)
     };
 
-    /** @brief `<RankTable from="2" to="4">` 의 범위입니다(둘 다 적는다). */
+    /** @brief `<RankTable from="2" to="4">` 의 범위와 뽑기 줄입니다(범위는 둘 다 적는다). */
     REFLECT()
     struct KartRankRangeDef
     {
@@ -109,6 +109,8 @@ namespace sw
         int32 _fromPlace{ 1 };
         PROPERTY( Name = "to", Required, Min = "_fromPlace" )
         int32 _toPlace{ 1 };
+        PROPERTY( XMLForm = Repeated, Name = "Entry" )
+        vector<WeightedItemParams> _listEntry{};
     };
 
     /** @brief 순위 구간과 뽑기 테이블의 대응입니다. */
@@ -132,6 +134,9 @@ namespace sw
         friend class XMLCatalog<KartItemCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kRankTableElement = "RankTable";
+
         REFLECT_BODY( DevReflect );
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<KartItemCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

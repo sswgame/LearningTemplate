@@ -14,9 +14,7 @@ namespace sw::editor
     namespace
     {
         // 루트 원소의 이름은 런타임 로더(`LeaderboardCatalog::loadRoot`)가 읽는 철자다. 그 안의 원소(`<Season>` · `<Reward>`)는 정의의 칸에서 이름을 얻는다.
-        constexpr const utf8* kBoardElement       = "Board";
-        constexpr const utf8* kAchievementElement = "Achievement";
-        constexpr const utf8* kSeasonReset        = "Season"; ///< `LeaderboardResetPeriod::Season` 의 데이터 철자
+        constexpr const utf8* kSeasonReset = "Season"; ///< `LeaderboardResetPeriod::Season` 의 데이터 철자
 
         // 앞 항목이 없을 때 새 항목이 적는 값 — 규칙을 지키는 가장 작은 값이고 사람이 바로 고친다.
         constexpr const utf8* kNewBoardID       = "board";
@@ -48,8 +46,8 @@ namespace sw::editor
         vector<int32>                 listSeasonElement;
         const string                  seasonName = XMLFields::getFieldAttributeName( &LeaderboardDef::_listSeason );
         const string                  rewardName = XMLFields::getFieldAttributeName( &LeaderboardSeason::_listRewardTier );
-        collectChildren( root, kBoardElement, listBoardElement );
-        collectChildren( root, kAchievementElement, _listAchievementElement );
+        collectChildren( root, LeaderboardCatalog::kBoardElement, listBoardElement );
+        collectChildren( root, LeaderboardCatalog::kAchievementElement, _listAchievementElement );
         bool bMatched = matchRuntimeCount( listBoardElement.size(), listBoard.size() ) && matchRuntimeCount( _listAchievementElement.size(), _runtime.getAchievements().size() );
         _listBoard.reserve( listBoardElement.size() );
         for ( size_t boardIndex = 0; bMatched && boardIndex < listBoardElement.size(); ++boardIndex )
@@ -110,10 +108,10 @@ namespace sw::editor
             return false;
         const int32   root = getDocument().getParsed().getRootIndex();
         vector<int32> listElement;
-        collectChildren( root, kBoardElement, listElement );
+        collectChildren( root, LeaderboardCatalog::kBoardElement, listElement );
         const string idName = XMLFields::getFieldAttributeName( &LeaderboardDef::_boardID );
-        return addElement( root, kBoardElement, {
-                                                    CatalogXMLNewAttribute{ idName, makeUniqueText( listElement, idName, kNewBoardID ) }
+        return addElement( root, LeaderboardCatalog::kBoardElement, {
+                                                                        CatalogXMLNewAttribute{ idName, makeUniqueText( listElement, idName, kNewBoardID ) }
         } );
     }
 
@@ -194,7 +192,7 @@ namespace sw::editor
             return false;
         const vector<OnlineAchievementDef>& listAchievement = _runtime.getAchievements();
         const string                        idName          = XMLFields::getFieldAttributeName( &OnlineAchievementDef::_achievementID );
-        return addElement( getDocument().getParsed().getRootIndex(), kAchievementElement,
+        return addElement( getDocument().getParsed().getRootIndex(), LeaderboardCatalog::kAchievementElement,
                            {
                                CatalogXMLNewAttribute{ idName, makeUniqueText( _listAchievementElement, idName, kNewAchievementID ) },
                                CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &OnlineAchievementDef::_statName ),

@@ -141,9 +141,6 @@ namespace sw
             context.addError( "MetroidvaniaCatalog.BossNeedsFlagSet", "boss '%#' needs flag=\"...\" (set when it is defeated)", enemy._id.c_str() );
             bValid = false;
         }
-        const XMLNode strike = node.findChild( "Strike" );
-        if ( strike && enemy._strike.load( strike, context ) == false )
-            bValid = false;
         if ( bValid == false )
             return false;
         return GameDataXML::addUnique( enemy, context, _enemyCatalog );
@@ -152,12 +149,6 @@ namespace sw
     bool MetroidvaniaCatalog::loadRush( const XMLNode& node, ValidationContext& context )
     {
         auto [rush, bValid] = XMLFields::readProperties<MetroidvaniaRushDef>( node, context );
-        for ( XMLNode child = node.findChild( "Round" ); child.isValid(); child = child.findNextSibling( "Round" ) )
-        {
-            auto [round, bRoundRead] = XMLFields::readProperties<MetroidvaniaRushRound>( child, context );
-            bValid                   = bRoundRead && bValid;
-            rush._listRound.push_back( round );
-        }
         if ( rush._listRound.size() < 2 )
         {
             context.addError( "MetroidvaniaCatalog.RushNeedsTwoRounds", "rush '%#' needs at least two <Round enemy=\"..\"/>", rush._id.c_str() );

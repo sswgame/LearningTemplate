@@ -6,7 +6,6 @@
  */
 #include "pch.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
@@ -106,17 +105,6 @@ namespace sw
             static constexpr uint32 kFailureLineBytes = 72;
             /** @brief Scenario 섹션의 순서 값입니다 — 맨 위(지켜보는 사람이 가장 먼저 읽는 줄). */
             static constexpr int32 kScenarioSectionOrder = -100;
-
-            static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
-            {
-                static constexpr auto kArrFocusName = EnumArray<InputKeyboardFocus, const utf8*>::makeKeyed( {
-                    {      InputKeyboardFocus::Game,        "game"},
-                    {        InputKeyboardFocus::UI,     "UI text"},
-                    {InputKeyboardFocus::DevConsole, "dev console"},
-                    {      InputKeyboardFocus::Tool, "tool window"},
-                } );
-                return focus < InputKeyboardFocus::Count ? kArrFocusName[focus] : "?";
-            }
 
             static void writeFPS( DebugHUDSectionWriter& writer )
             {
@@ -256,7 +244,7 @@ namespace sw
             {
                 const InputSubsystem& input = engine::EngineScopeUtil::getSubsystem<InputSubsystem>();
                 writer.addLine( "device", LocalizedText::findEnum( input.getActiveGlyphStyle() ) );
-                writer.addLine( "keyboard", getKeyboardFocusName( input.getKeyboardFocus() ) );
+                writer.addLine( "keyboard", EnumNameCache::getEnumName( input.getKeyboardFocus() ) );
                 if ( const MouseDevice* pMouse = input.getMouse() )
                 {
                     const int2 position = pMouse->getPosition();

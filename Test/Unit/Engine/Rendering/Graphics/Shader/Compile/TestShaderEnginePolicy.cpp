@@ -179,7 +179,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexNamesMatchDeclaration )
         SW_EXPECT_EQUAL( ordinal, field._ordinal );
     };
     // binding.hlsli 가 역할 목록으로 펴는 필드 이름 그대로다(`g_<역할>Index`)
-#define SW_TEST_ENGINE_TEXTURE_FIELD( role, slot ) expectDeclared( "g_" #role "Index", Source::EngineTexture, slot - SW_SLOT_ENGINE_TEXTURE0 );
+#define SW_TEST_ENGINE_TEXTURE_FIELD( role, slot, attachment ) expectDeclared( "g_" #role "Index", Source::EngineTexture, slot - SW_SLOT_ENGINE_TEXTURE0 );
     SW_ENGINE_TEXTURE_ROLES( SW_TEST_ENGINE_TEXTURE_FIELD )
 #undef SW_TEST_ENGINE_TEXTURE_FIELD
     // binding.hlsli 가 버퍼 목록으로 펴는 필드 이름 그대로다(`g_Sw<이름>Index`)

@@ -45,6 +45,7 @@
 
 #include "sw/config/DefaultInputActions.gen.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <utility>
@@ -94,13 +95,6 @@ namespace sw
             static constexpr float4 kWarningColor{ 1.0f, 0.45f, 0.35f, 1.0f };
             static constexpr float4 kGraphColor{ 0.35f, 0.85f, 0.45f, 1.0f };
             static constexpr float4 kGraphBackground{ 0.0f, 0.0f, 0.0f, 0.45f };
-
-            static constexpr auto kArrCornerName = EnumArray<UICorner, const utf8*>::makeKeyed( {
-                {    UICorner::TopLeft,     "topLeft"},
-                {   UICorner::TopRight,    "topRight"},
-                { UICorner::BottomLeft,  "bottomLeft"},
-                {UICorner::BottomRight, "bottomRight"},
-            } ); // 항목 수가 열거자 수와 다르면 컴파일이 멈춘다
 
             static unique_ptr<TextWidget> makeText( string_view text, float32 fontSize, const float4& color )
             {
@@ -853,7 +847,7 @@ namespace sw
         for ( uint32 index = 0; index < kEnumCount<UICorner>; ++index )
         {
             const bool bDigit = text.size() == 1 && text[0] == static_cast<utf8>( '0' + index );
-            if ( bDigit || StringUtil::equals( text, DebugHUDSubsystemInternal::kArrCornerName[static_cast<UICorner>( index )], TextCase::IgnoreCase ) )
+            if ( bDigit || StringUtil::equals( text, EnumNameCache::getEnumText( static_cast<UICorner>( index ) ), TextCase::IgnoreCase ) )
             {
                 outCorner = static_cast<UICorner>( index );
                 return true;
@@ -864,8 +858,7 @@ namespace sw
 
     const utf8* DebugHUDSubsystem::getCornerName( UICorner corner )
     {
-        const uint32 index = static_cast<uint32>( DebugHUDSubsystemInternal::clampCorner( static_cast<int32>( corner ) ) );
-        return DebugHUDSubsystemInternal::kArrCornerName[static_cast<UICorner>( index )];
+        return EnumNameCache::getEnumText( DebugHUDSubsystemInternal::clampCorner( static_cast<int32>( corner ) ) );
     }
 
     void DebugHUDSubsystem::writeSetting( const SettingTarget& setting, string_view value )

@@ -235,117 +235,6 @@ namespace sw
                     (void)source.addErrorFormat( context, "Appearance.DefaultNotAnOption", node, "<%#> '%#' default names no option", node.getName(), params._name.c_str() );
             }
 
-            static void readSliderParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
-            {
-                const CustomizationSliderParams params = readEntry<CustomizationSliderParams>( node, outParam, context, source );
-                outParam._min                          = params._min;
-                outParam._max                          = params._max;
-                outParam._default                      = params._default.value_or( params._min );
-                // 범위 밖 기본값은 자르지 않고 오류다.
-                const bool bInRange = params._min <= outParam._default && outParam._default <= params._max;
-                if ( params._default.has_value() && bInRange == false )
-                    (void)source.addErrorFormat( context, "Appearance.SliderRange", node, "<Slider> '%#' default %# is outside [%#, %#]", params._name.c_str(), outParam._default, params._min, params._max );
-            }
-
-            static void readColorParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
-            {
-                const CustomizationColorParams params = readEntry<CustomizationColorParams>( node, outParam, context, source );
-                outParam._palette                     = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
-                outParam._defaultColor                = params._default;
-            }
-
-            static void readChoiceParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
-            {
-                const CustomizationChoiceParams params = readEntry<CustomizationChoiceParams>( node, outParam, context, source );
-                takeDefaultOption( node, params, outParam, context, source );
-            }
-
-            static void readAttachmentParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
-            {
-                const CustomizationAttachmentParams params = readEntry<CustomizationAttachmentParams>( node, outParam, context, source );
-                takeDefaultOption( node, params, outParam, context, source );
-                outParam._socket = params._socket; // 부착 매개변수만 필수라 readParameter 가 확인한다
-            }
-
-            // ---------------------------------------------------------------- 값 꼴: 수
-            static void writeNumber( BitWriter& writer, const CustomizationValue& value ) { writer.writeFloat( value._number._x ); }
-            static bool readNumberValue( BitReader& reader, const CustomizationParamDef*, CustomizationValue& outValue )
-            {
-                outValue._number._x = reader.readFiniteFloat();
-                return reader.hasFailed() == false;
-            }
-            static void makeDefaultNumber( const CustomizationParamDef& param, CustomizationValue& outValue ) { outValue._number = float4( param._default, 0.0f, 0.0f, 0.0f ); }
-            static void snapNumber( const CustomizationParamDef& param, CustomizationValue& inoutValue )
-            {
-                inoutValue._number = float4( param.dequantizeSlider( param.quantizeSlider( inoutValue._number._x ) ), 0.0f, 0.0f, 0.0f );
-            }
-            static void pickNumber( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
-            {
-                inoutValues.setNumber( value._parameter, value._min + ( value._max - value._min ) * CharacterAppearanceCatalog::pickUnit( seed, value._parameter.getHash() ) );
-            }
-            static void storeNumber( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef )
-            {
-                outValueDef._bHasNumber = SW_TRUE;
-                outValueDef._min        = value._number._x;
-                outValueDef._max        = value._number._x;
-            }
-            static bool hasPresetNumber( const CharacterAppearanceValueDef& value ) { return value._bHasNumber == SW_TRUE; }
-
-            // ---------------------------------------------------------------- 값 꼴: 색
-            static void writeColor( BitWriter& writer, const CustomizationValue& value )
-            {
-                CustomizationParamDef::writeColorChannel( writer, value._number._x );
-                CustomizationParamDef::writeColorChannel( writer, value._number._y );
-                CustomizationParamDef::writeColorChannel( writer, value._number._z );
-                CustomizationParamDef::writeColorChannel( writer, value._number._w );
-            }
-            static bool readColorValue( BitReader& reader, const CustomizationParamDef*, CustomizationValue& outValue )
-            {
-                outValue._number._x = CustomizationParamDef::readColorChannel( reader );
-                outValue._number._y = CustomizationParamDef::readColorChannel( reader );
-                outValue._number._z = CustomizationParamDef::readColorChannel( reader );
-                outValue._number._w = CustomizationParamDef::readColorChannel( reader );
-                return reader.hasFailed() == false;
-            }
-            static void makeDefaultColor( const CustomizationParamDef& param, CustomizationValue& outValue ) { outValue._number = param._defaultColor; }
-            static void snapColor( const CustomizationParamDef& param, CustomizationValue& inoutValue )
-            {
-                inoutValue._number = CustomizationParamDef::snapToSwatch( param._listSwatch, inoutValue._number ); // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
-                inoutValue._number = unorm8x4::fromFloat4( inoutValue._number ).toFloat4();                        // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
-            }
-            static void pickColor( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
-            {
-                if ( value._listColor.empty() == false )
-                {
-                    inoutValues.setColor( value._parameter,
-                                          value._listColor[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._listColor.size() ) )] );
-                }
-            }
-            static void storeColor( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._listColor.push_back( value._number ); }
-            static bool hasPresetColor( const CharacterAppearanceValueDef& value ) { return value._listColor.empty() == false; }
-
-            // ---------------------------------------------------------------- 값 꼴: 항목 이름
-            static void writeOption( BitWriter& writer, const CustomizationValue& value ) { writer.writeUint32( CustomizationSchemaDef::toSavedHash( value._option ) ); }
-            static bool readOptionValue( BitReader& reader, const CustomizationParamDef* pParam, CustomizationValue& outValue )
-            {
-                const uint32 optionHash = reader.readUint32();
-                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationParamDef::OptionDef::_name>( optionHash, pParam->_listChoice )
-                                                            : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
-                return reader.hasFailed() == false;
-            }
-            static void makeDefaultOption( const CustomizationParamDef& param, CustomizationValue& outValue ) { outValue._option = param._defaultOption; }
-            static void snapOption( const CustomizationParamDef&, CustomizationValue& ) {} // 항목 이름은 격자가 없다
-            static void pickOption( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
-            {
-                if ( value._listChoice.empty() == false )
-                {
-                    inoutValues.setOption( value._parameter,
-                                           value._listChoice[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._listChoice.size() ) )] );
-                }
-            }
-            static void storeOption( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._listChoice.push_back( value._option ); }
-            static bool hasPresetOption( const CharacterAppearanceValueDef& value ) { return value._listChoice.empty() == false; }
-
             static void readDrive( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
             {
                 // 구간을 적지 않으면 매개변수의 범위다(이 데이터의 값). 깨진 값 · 모르는 종류 · 채널 0..2 밖은 오류다(PROPERTY 가 본다).
@@ -712,33 +601,189 @@ namespace sw
             {
                 return unorm8::fromRaw( static_cast<uint8>( MathUtil::min<uint32>( step, unorm8::kMaxRaw ) ) ).toFloat();
             }
+
+            static constexpr bool kNamesAsset = false; ///< 매개변수 종류가 적지 않으면 선택지는 에셋을 가리키지 않는다
+
+            /** @brief 매개변수 종류 하나의 값 꼴과 읽기입니다. 종류를 더하면 열거자와 이 특수화 하나다. */
+            template <CustomizationType kType>
+            struct TypeOf;
+
+            /** @brief 값 꼴 하나의 싣기 · 기본값 · 격자 맞춤 · 프리셋 값입니다. 꼴을 더하면 열거자와 이 특수화 하나다. */
+            template <CustomizationValueType kType>
+            struct ValueOf;
+        };
+
+        template <>
+        struct CustomizationSchemaDefInternal::TypeOf<CustomizationType::Slider> : CustomizationSchemaDefInternal
+        {
+            static constexpr CustomizationValueType kValueType = CustomizationValueType::Number;
+
+            static void readParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
+            {
+                const CustomizationSliderParams params = readEntry<CustomizationSliderParams>( node, outParam, context, source );
+                outParam._min                          = params._min;
+                outParam._max                          = params._max;
+                outParam._default                      = params._default.value_or( params._min );
+                // 범위 밖 기본값은 자르지 않고 오류다.
+                const bool bInRange = params._min <= outParam._default && outParam._default <= params._max;
+                if ( params._default.has_value() && bInRange == false )
+                    (void)source.addErrorFormat( context, "Appearance.SliderRange", node, "<Slider> '%#' default %# is outside [%#, %#]", params._name.c_str(), outParam._default, params._min, params._max );
+            }
+        };
+
+        template <>
+        struct CustomizationSchemaDefInternal::TypeOf<CustomizationType::Color> : CustomizationSchemaDefInternal
+        {
+            static constexpr CustomizationValueType kValueType = CustomizationValueType::Color;
+
+            static void readParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
+            {
+                const CustomizationColorParams params = readEntry<CustomizationColorParams>( node, outParam, context, source );
+                outParam._palette                     = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
+                outParam._defaultColor                = params._default;
+            }
+        };
+
+        template <>
+        struct CustomizationSchemaDefInternal::TypeOf<CustomizationType::Choice> : CustomizationSchemaDefInternal
+        {
+            static constexpr CustomizationValueType kValueType = CustomizationValueType::Option;
+
+            static void readParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
+            {
+                const CustomizationChoiceParams params = readEntry<CustomizationChoiceParams>( node, outParam, context, source );
+                takeDefaultOption( node, params, outParam, context, source );
+            }
+        };
+
+        template <>
+        struct CustomizationSchemaDefInternal::TypeOf<CustomizationType::Attachment> : CustomizationSchemaDefInternal
+        {
+            static constexpr CustomizationValueType kValueType  = CustomizationValueType::Option;
+            static constexpr bool                   kNamesAsset = true;
+
+            static void readParams( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
+            {
+                const CustomizationAttachmentParams params = readEntry<CustomizationAttachmentParams>( node, outParam, context, source );
+                takeDefaultOption( node, params, outParam, context, source );
+                outParam._socket = params._socket; // 부착 매개변수만 필수라 readParameter 가 확인한다
+            }
+        };
+
+        template <>
+        struct CustomizationSchemaDefInternal::ValueOf<CustomizationValueType::Number> : CustomizationSchemaDefInternal
+        {
+            static constexpr int32 kComponentCount         = 1;
+            static constexpr int32 kRequiredComponentCount = 1;
+
+            static void write( BitWriter& writer, const CustomizationValue& value ) { writer.writeFloat( value._number._x ); }
+            static bool read( BitReader& reader, const CustomizationParamDef*, CustomizationValue& outValue )
+            {
+                outValue._number._x = reader.readFiniteFloat();
+                return reader.hasFailed() == false;
+            }
+            static void makeDefault( const CustomizationParamDef& param, CustomizationValue& outValue ) { outValue._number = float4( param._default, 0.0f, 0.0f, 0.0f ); }
+            static void snap( const CustomizationParamDef& param, CustomizationValue& inoutValue )
+            {
+                inoutValue._number = float4( param.dequantizeSlider( param.quantizeSlider( inoutValue._number._x ) ), 0.0f, 0.0f, 0.0f );
+            }
+            static void pick( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
+            {
+                inoutValues.setNumber( value._parameter, value._min + ( value._max - value._min ) * CharacterAppearanceCatalog::pickUnit( seed, value._parameter.getHash() ) );
+            }
+            static void storeInPreset( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef )
+            {
+                outValueDef._bHasNumber = SW_TRUE;
+                outValueDef._min        = value._number._x;
+                outValueDef._max        = value._number._x;
+            }
+            static bool isPresetValueFit( const CharacterAppearanceValueDef& value ) { return value._bHasNumber == SW_TRUE; }
+        };
+
+        template <>
+        struct CustomizationSchemaDefInternal::ValueOf<CustomizationValueType::Color> : CustomizationSchemaDefInternal
+        {
+            static constexpr int32 kComponentCount         = 4;
+            static constexpr int32 kRequiredComponentCount = 3;
+
+            static void write( BitWriter& writer, const CustomizationValue& value )
+            {
+                CustomizationParamDef::writeColorChannel( writer, value._number._x );
+                CustomizationParamDef::writeColorChannel( writer, value._number._y );
+                CustomizationParamDef::writeColorChannel( writer, value._number._z );
+                CustomizationParamDef::writeColorChannel( writer, value._number._w );
+            }
+            static bool read( BitReader& reader, const CustomizationParamDef*, CustomizationValue& outValue )
+            {
+                outValue._number._x = CustomizationParamDef::readColorChannel( reader );
+                outValue._number._y = CustomizationParamDef::readColorChannel( reader );
+                outValue._number._z = CustomizationParamDef::readColorChannel( reader );
+                outValue._number._w = CustomizationParamDef::readColorChannel( reader );
+                return reader.hasFailed() == false;
+            }
+            static void makeDefault( const CustomizationParamDef& param, CustomizationValue& outValue ) { outValue._number = param._defaultColor; }
+            static void snap( const CustomizationParamDef& param, CustomizationValue& inoutValue )
+            {
+                inoutValue._number = CustomizationParamDef::snapToSwatch( param._listSwatch, inoutValue._number ); // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
+                inoutValue._number = unorm8x4::fromFloat4( inoutValue._number ).toFloat4();                        // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
+            }
+            static void pick( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
+            {
+                if ( value._listColor.empty() == false )
+                {
+                    inoutValues.setColor( value._parameter,
+                                          value._listColor[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._listColor.size() ) )] );
+                }
+            }
+            static void storeInPreset( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._listColor.push_back( value._number ); }
+            static bool isPresetValueFit( const CharacterAppearanceValueDef& value ) { return value._listColor.empty() == false; }
+        };
+
+        template <>
+        struct CustomizationSchemaDefInternal::ValueOf<CustomizationValueType::Option> : CustomizationSchemaDefInternal
+        {
+            static constexpr int32 kComponentCount         = 0;
+            static constexpr int32 kRequiredComponentCount = 0;
+
+            static void write( BitWriter& writer, const CustomizationValue& value ) { writer.writeUint32( CustomizationSchemaDef::toSavedHash( value._option ) ); }
+            static bool read( BitReader& reader, const CustomizationParamDef* pParam, CustomizationValue& outValue )
+            {
+                const uint32 optionHash = reader.readUint32();
+                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationParamDef::OptionDef::_name>( optionHash, pParam->_listChoice )
+                                                            : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
+                return reader.hasFailed() == false;
+            }
+            static void makeDefault( const CustomizationParamDef& param, CustomizationValue& outValue ) { outValue._option = param._defaultOption; }
+            static void snap( const CustomizationParamDef&, CustomizationValue& ) {} // 항목 이름은 격자가 없다
+            static void pick( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
+            {
+                if ( value._listChoice.empty() == false )
+                {
+                    inoutValues.setOption( value._parameter,
+                                           value._listChoice[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._listChoice.size() ) )] );
+                }
+            }
+            static void storeInPreset( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._listChoice.push_back( value._option ); }
+            static bool isPresetValueFit( const CharacterAppearanceValueDef& value ) { return value._listChoice.empty() == false; }
         };
     } // namespace
 
     const CustomizationTypeInfo& CustomizationTypeInfo::find( CustomizationType type )
     {
-        using Internal                                                                = CustomizationSchemaDefInternal;
-        using Value                                                                   = CustomizationValueType;
-        static constexpr EnumArray<CustomizationType, CustomizationTypeInfo> kArrInfo = EnumArray<CustomizationType, CustomizationTypeInfo>::makeKeyed( {
-            {    CustomizationType::Slider,    { Value::Number, false, &Internal::readSliderParams }},
-            {     CustomizationType::Color,      { Value::Color, false, &Internal::readColorParams }},
-            {    CustomizationType::Choice,    { Value::Option, false, &Internal::readChoiceParams }},
-            {CustomizationType::Attachment, { Value::Option, true, &Internal::readAttachmentParams }},
+        static constexpr EnumArray<CustomizationType, CustomizationTypeInfo> kArrInfo = EnumArray<CustomizationType, CustomizationTypeInfo>::makeEach( []( auto key )
+        {
+            using Impl = CustomizationSchemaDefInternal::TypeOf<decltype( key )::value>;
+            return CustomizationTypeInfo{ Impl::kValueType, Impl::kNamesAsset, &Impl::readParams };
         } );
         return kArrInfo[type];
     }
 
     const CustomizationValueTypeInfo& CustomizationValueTypeInfo::find( CustomizationType type )
     {
-        using Internal                                                                          = CustomizationSchemaDefInternal;
-        static constexpr EnumArray<CustomizationValueType, CustomizationValueTypeInfo> kArrInfo = EnumArray<CustomizationValueType, CustomizationValueTypeInfo>::makeKeyed( {
-            {CustomizationValueType::Number,
-             { 1, 1, &Internal::writeNumber, &Internal::readNumberValue, &Internal::makeDefaultNumber, &Internal::snapNumber, &Internal::pickNumber, &Internal::storeNumber, &Internal::hasPresetNumber }},
-            { CustomizationValueType::Color,
-             { 4, 3, &Internal::writeColor, &Internal::readColorValue, &Internal::makeDefaultColor, &Internal::snapColor, &Internal::pickColor, &Internal::storeColor, &Internal::hasPresetColor }       },
-            {CustomizationValueType::Option,
-             { 0, 0, &Internal::writeOption, &Internal::readOptionValue, &Internal::makeDefaultOption, &Internal::snapOption, &Internal::pickOption, &Internal::storeOption,
-             &Internal::hasPresetOption }                                                                                                                                                                },
+        static constexpr EnumArray<CustomizationValueType, CustomizationValueTypeInfo> kArrInfo = EnumArray<CustomizationValueType, CustomizationValueTypeInfo>::makeEach( []( auto key )
+        {
+            using Impl = CustomizationSchemaDefInternal::ValueOf<decltype( key )::value>;
+            return CustomizationValueTypeInfo{ Impl::kComponentCount, Impl::kRequiredComponentCount, &Impl::write, &Impl::read, &Impl::makeDefault, &Impl::snap, &Impl::pick, &Impl::storeInPreset, &Impl::isPresetValueFit };
         } );
         return kArrInfo[CustomizationTypeInfo::find( type )._valueType];
     }

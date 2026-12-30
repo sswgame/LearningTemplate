@@ -36,13 +36,6 @@ namespace sw
 
     namespace
     {
-        /** @brief 전송 누계 칸 하나를 내보내는 지표의 이름과 설명입니다. */
-        struct StreamStatMetric
-        {
-            const utf8* _pName;
-            const utf8* _pHelp;
-        };
-
         /** @brief 로그인한 계정의 서버 전체 요청 창 `host/acct/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
         constexpr utf8 kHostAccountWindowKeyLayout[] = "host/acct/%x";
         /** @brief 로그인 전 주소의 서버 전체 요청 창 `host/addr/<주소 키 16진>` 입니다(`NetAddress::makeLimitKey`). */
@@ -52,19 +45,6 @@ namespace sw
 
         struct OnlineServiceHostInternal
         {
-            /// 전송 누계 칸마다 지표 하나다. 칸을 더하면 줄이 모자라 컴파일이 멈춘다 — 세기만 하고 내보내지 않는 칸이 생기지 않는다.
-            static constexpr auto kArrStreamStatMetric = EnumArray<StreamTransportStat, StreamStatMetric>::makeKeyed( {
-                {          StreamTransportStat::AcceptedCount,                                                         { "service_stream_accepted_total", "Service stream connections accepted" }},
-                {         StreamTransportStat::ConnectedCount,                                             { "service_stream_connected_total", "Service stream connections this process opened" }},
-                {            StreamTransportStat::ClosedCount,                                                             { "service_stream_closed_total", "Service stream connections closed" }},
-                {          StreamTransportStat::ReceivedBytes,                                                     { "service_stream_received_bytes_total", "Bytes received on service streams" }},
-                {              StreamTransportStat::SentBytes,                                                             { "service_stream_sent_bytes_total", "Bytes sent on service streams" }},
-                {       StreamTransportStat::ReceiveCallCount,                                                     { "service_stream_receive_calls_total", "Completed reads on service streams" }},
-                {          StreamTransportStat::SendCallCount,                                                       { "service_stream_send_calls_total", "Completed writes on service streams" }},
-                {StreamTransportStat::RejectedAtCapacityCount, { "service_stream_rejected_at_capacity_total", "Accepted sockets closed because the connection limit or the slot table was full" }},
-                { StreamTransportStat::RejectedPerRemoteCount,     { "service_stream_rejected_per_remote_total", "Accepted sockets closed because the per-address connection limit was reached" }},
-            } );
-
             /** @brief 노출이 @p exposure 인 서비스가 이 연결의 요청을 받는지입니다. GM 서비스는 GM 리슨의 연결만 받는다(GM 리슨이 없으면 기동이 멈춘다). */
             static bool isServedOn( OnlineServiceExposure exposure, bool bAdminConnection )
             {
@@ -336,8 +316,8 @@ namespace sw
         }
         for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
         {
-            const StreamStatMetric& metric            = OnlineServiceHostInternal::kArrStreamStatMetric[stat];
-            _streamMetrics._arrTransportCounter[stat] = registry.registerCounter( metric._pName, metric._pHelp );
+            const StreamTransportStatInfo& info       = EnumNameCache::getEnumData<StreamTransportStatInfo>( stat );
+            _streamMetrics._arrTransportCounter[stat] = registry.registerCounter( info._pMetricName, info._pHelp );
         }
         _streamMetrics._pOpenGauge = registry.registerGauge( "service_stream_open_connections", "Service stream connections open at the transport (handshakes in progress included)" );
     }

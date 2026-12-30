@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -31,18 +32,18 @@ namespace sw
     };
 
     /** @brief 끼기와 벗기의 결과입니다. */
-    ENUM()
+    ENUM( Data = "InventoryCommandResult" )
     enum class EquipResult : uint8
     {
-        Ok = 0,
-        UnknownSlot,
-        UnknownItem,
-        WrongSlot,          ///< 그 슬롯이 받지 않는 아이템
-        InventoryFull,      ///< 벗은 것을 둘 인벤토리 공간이 없다
-        ConditionNotMet,    ///< 아이템의 장착 조건(`<Requires>`)이 맞지 않는다
-        RefusedByDependent, ///< 이 변화가 다른 장비의 조건을 깨는데 그 장비가 벗기를 거부한다(`EquipBreakPolicy::RefuseUnequip`)
-        EmptySlot,          ///< 벗을 것이 없다
-        Excluded,           ///< 다른 칸의 장비와 함께 낄 수 없는 조합이다(`<Exclusive>`)
+        Ok                 ENUMERATOR( Data = InventoryCommandResult::Ok ) = 0,
+        UnknownSlot        ENUMERATOR( Data = InventoryCommandResult::InvalidSlot ),
+        UnknownItem        ENUMERATOR( Data = InventoryCommandResult::Refused ),
+        WrongSlot          ENUMERATOR( Data = InventoryCommandResult::Refused ),   ///< 그 슬롯이 받지 않는 아이템
+        InventoryFull      ENUMERATOR( Data = InventoryCommandResult::NoRoom ),    ///< 벗은 것을 둘 인벤토리 공간이 없다
+        ConditionNotMet    ENUMERATOR( Data = InventoryCommandResult::Refused ),   ///< 아이템의 장착 조건(`<Requires>`)이 맞지 않는다
+        RefusedByDependent ENUMERATOR( Data = InventoryCommandResult::Refused ),   ///< 이 변화가 다른 장비의 조건을 깨는데 그 장비가 벗기를 거부한다(`EquipBreakPolicy::RefuseUnequip`)
+        EmptySlot          ENUMERATOR( Data = InventoryCommandResult::EmptySlot ), ///< 벗을 것이 없다
+        Excluded           ENUMERATOR( Data = InventoryCommandResult::Refused ),   ///< 다른 칸의 장비와 함께 낄 수 없는 조합이다(`<Exclusive>`)
         Count,
     };
 

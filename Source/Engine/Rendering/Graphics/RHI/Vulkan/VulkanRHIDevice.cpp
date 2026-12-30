@@ -1132,7 +1132,7 @@ namespace sw
             formatstring( arrGPU, constant::buffer::kMax256, "%# (driver %#, api %#.%#.%#)", properties.deviceName,
                           properties.driverVersion, VK_VERSION_MAJOR( properties.apiVersion ),
                           VK_VERSION_MINOR( properties.apiVersion ), VK_VERSION_PATCH( properties.apiVersion ) );
-            engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::GPU, arrGPU );
+            engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( &CrashContextKeys::_pGPU, arrGPU );
             _bSoftwareAdapter = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
         }
         if ( _physicalDevice == nullptr && bSoftwareAdapter )

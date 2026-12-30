@@ -80,8 +80,8 @@ SW_TEST_CASE_F( CrashReportTest, RegisteredContextReachesTheContextFile )
 {
     SW_REQUIRE_FALSE( useReportFolder( "reports" ).empty() );
 
-    _handler.setContextValue( CrashContextKey::RHI, "DX12" );
-    _handler.setContextValue( CrashContextKey::Build, "CrashReportTest" );
+    _handler.setContextValue( &CrashContextKeys::_pRHI, "DX12" );
+    _handler.setContextValue( &CrashContextKeys::_pBuild, "CrashReportTest" );
 
     _handler.writeContextFile( "unit test reason", reinterpret_cast<const void*>( 0xDEADBEEFull ), 4242, 8484 );
 
@@ -148,8 +148,8 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesAKey )
     CrashContextTable store;
     SW_EXPECT_EQUAL( 0u, countEntries( store ) );
 
-    store.set( CrashContextKey::RHI, "Vulkan" );
-    store.set( CrashContextKey::RHI, "DX11" );
+    store.set( &CrashContextKeys::_pRHI, "Vulkan" );
+    store.set( &CrashContextKeys::_pRHI, "DX11" );
     SW_EXPECT_EQUAL( 1u, countEntries( store ) );
     string value;
     store.forEach( [&value]( const CrashContextTable::Entry& entry )
@@ -168,12 +168,14 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreKeepsEveryKeyWhenTwoThreadsWrite )
 {
     CrashContextTable store;
     constexpr uint32  kRoundCount = 2000;
+    // 두 스레드가 겹쳐 적는 키다. 칸은 키마다 하나라 몇 개만 봐도 섞임 · 빠짐이 드러난다.
+    static constexpr CrashContextKey kArrKey[] = { &CrashContextKeys::_pLogFile, &CrashContextKeys::_pBuild, &CrashContextKeys::_pRHI, &CrashContextKeys::_pGPULostBackend };
     const auto        writeKeys   = [&store]( uint32 firstIndex )
     {
         for ( uint32 round = 0; round < kRoundCount; ++round )
         {
             // 두 스레드가 같은 키도 번갈아 적는다(앞 스레드는 짝수, 뒤 스레드는 홀수부터). 값을 키 글자와 같게 둬 섞인 쌍을 알아본다.
-            const CrashContextKey key = static_cast<CrashContextKey>( ( firstIndex + round ) % CrashContextTable::kKeyCount );
+            const CrashContextKey key = kArrKey[( firstIndex + round ) % SW_COUNT_OF( kArrKey )];
             store.set( key, CrashContextTable::getKeyName( key ) );
         }
     };
@@ -191,20 +193,21 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreKeepsEveryKeyWhenTwoThreadsWrite )
         if ( entry._value.view() != string_view( entry._pKey ) )
             ++mixedPairCount;
     } );
-    SW_EXPECT_EQUAL( CrashContextTable::kKeyCount, visitedCount );
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_COUNT_OF( kArrKey ) ), visitedCount );
     SW_EXPECT_EQUAL( 0u, mixedPairCount );
 }
 
 // 키 글자는 보고 묶음 · 보고 서버가 찾는 열쇠라 모두 다르고 비어 있지 않다(겹치면 한 값이 다른 값을 덮어 읽힌다).
 SW_TEST_CASE( CrashReportTest, EveryContextKeyNameIsDistinct )
 {
-    for ( const CrashContextKey key : EnumRange<CrashContextKey>{} )
+    const CrashContextKeys        keys{};
+    const span<const utf8* const> listName = StructRows<CrashContextKeys, const utf8*>::view( keys );
+    for ( size_t index = 0; index < listName.size(); ++index )
     {
-        SW_EXPECT_FALSE( StringUtil::isNullOrEmpty( CrashContextTable::getKeyName( key ) ) );
-        for ( const CrashContextKey other : EnumRange<CrashContextKey>{} )
+        SW_EXPECT_FALSE( StringUtil::isNullOrEmpty( listName[index] ) );
+        for ( size_t other = index + 1; other < listName.size(); ++other )
         {
-            if ( key != other )
-                SW_EXPECT_FALSE( StringUtil::equals( CrashContextTable::getKeyName( key ), CrashContextTable::getKeyName( other ) ) );
+            SW_EXPECT_FALSE( StringUtil::equals( listName[index], listName[other] ) );
         }
     }
 }

@@ -123,7 +123,7 @@ namespace sw
     struct CustomizationSchemaDef;
 
     /**
-     * @brief 매개변수 종류마다의 값 꼴과 읽기입니다. 종류를 더할 때는 열거자와 이 표의 줄 하나를 더합니다(외형에 거는 효과는 `ResolvedAppearance` 가 짓습니다).
+     * @brief 매개변수 종류마다의 값 꼴과 읽기입니다. 종류를 더할 때는 열거자와 `.cpp` 의 특수화(`TypeOf`) 하나를 더합니다(외형에 거는 효과는 `ResolvedAppearance` 가 짓습니다).
      */
     struct SW_GAME_API CustomizationTypeInfo
     {

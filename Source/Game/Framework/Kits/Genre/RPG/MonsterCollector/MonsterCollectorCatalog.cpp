@@ -175,9 +175,8 @@ namespace sw
 
     bool MonsterCollectorCatalog::loadFriendship( const XMLNode& node, ValidationContext& context )
     {
-        BondRules  rules           = MonsterCollectorCatalogInternal::makeFriendshipRules();
-        const bool bPropertiesRead = XMLFields::overlayProperties( node, rules, context );
-        if ( GameDataXML::readChildrenInto( node, "Activity", context, rules._listActivity ) == false || bPropertiesRead == false )
+        BondRules rules = MonsterCollectorCatalogInternal::makeFriendshipRules();
+        if ( XMLFields::overlayProperties( node, rules, context ) == false )
             return false;
         if ( rules.findActivity( hashed_string( kLevelUpActivity ) ) == nullptr )
         {

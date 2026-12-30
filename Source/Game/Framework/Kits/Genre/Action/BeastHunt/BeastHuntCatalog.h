@@ -97,7 +97,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Required )
         hashed_string _part{}; ///< `<Part name>`. 잘리는 부위여야 한다
         PROPERTY()
         string _name{};
@@ -207,7 +207,7 @@ namespace sw
         string _name{};
         PROPERTY()
         hashed_string _set{};
-
+        PROPERTY( Name = "Stats" )
         StatBlock _points{};
     };
 
@@ -248,6 +248,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( Name = "Stats" )
         StatBlock _points{};
     };
 
@@ -259,8 +260,18 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-
+        PROPERTY( XMLForm = Repeated, Name = "Bonus" )
         vector<BeastHuntSetBonusDef> _listBonus{};
+    };
+
+    /** @brief `<Loadout>` 의 `<Piece>` 한 줄입니다. */
+    REFLECT()
+    struct BeastHuntPieceParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _armor{};
     };
 
     /** @brief 장비 한 벌(방어구 조각 묶음)입니다. */
@@ -273,8 +284,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         string _name{};
-
-        vector<hashed_string> _listArmor{};
+        PROPERTY( XMLForm = Repeated, Name = "Piece" )
+        vector<BeastHuntPieceParams> _listArmor{};
     };
 
     /**
@@ -419,11 +430,17 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _sightRange{ 0.0f }; ///< 순찰 중에 사냥꾼을 알아채는 거리(`<Waypoint>` 가 있을 때)
 
-        AwakeningRules               _rage{};
-        BeastHuntRivalDef            _rival{}; ///< `_id` 가 비면 영역 다툼이 없다
-        vector<BeastHuntAttackDef>   _listAttack{};
-        BeastHuntHeavyDef            _heavy{};
+        PROPERTY( Name = "Rage" )
+        AwakeningRules _rage{};
+        PROPERTY( Name = "Rival" )
+        BeastHuntRivalDef _rival{}; ///< `_id` 가 비면 영역 다툼이 없다
+        PROPERTY( XMLForm = Repeated, Name = "Attack" )
+        vector<BeastHuntAttackDef> _listAttack{};
+        PROPERTY( Name = "Heavy" )
+        BeastHuntHeavyDef _heavy{};
+        PROPERTY( XMLForm = Repeated, Name = "Weakness" )
         vector<BeastHuntWeaknessDef> _listWeakness{};
+        PROPERTY( XMLForm = Repeated, Name = "Waypoint" )
         vector<BeastHuntWaypointDef> _listWaypoint{}; ///< 비면 처음부터 사냥꾼을 안다
     };
 

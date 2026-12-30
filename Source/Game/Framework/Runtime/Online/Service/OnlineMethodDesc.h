@@ -77,18 +77,26 @@ namespace sw
                                                        static_cast<uint8>( OnlineMethodFlag::IdempotentSet ) | static_cast<uint8>( OnlineMethodFlag::IdempotentRemove ) |
                                                        static_cast<uint8>( OnlineMethodFlag::IdempotentIssue );
 
+    /** @brief 키트 규칙을 적지 않은 메서드 줄의 규칙입니다(`OnlineMethodDesc` 의 기본값). */
+    struct OnlineNoMethodRule
+    {
+    };
+
     /**
      * @brief 프로토콜 표의 메서드 줄 하나입니다. 이름표, 요청과 응답의 짝, 호출 규칙을 적습니다. 번호는 표의 줄 순서입니다(`OnlineProtocolTable::getIDOf`).
      * @details gRPC `rpc Claim(ClaimRequest) returns (ClaimReply)`, 언리얼 Online Services 의 `struct FOp { Params; Result; }` 자리입니다(기억에 의존).
      * @tparam TKey 이 줄에서 처음 선언하는 빈 형식 `struct <키트><이름>Method` 이고 정의는 없다(넷 메시지 표 `NetMessageTable` 과 같은 꼴). `<이름>` 이 지표 라벨과 스키마 해시의 이름이다
      * @tparam Flags 호출 종류(`OnlineMethodFlag`)를 꼭 하나 적는다. 기본값이 없다
+     * @tparam TRule 키트가 메서드를 묶어 다르게 다루는 규칙이다. `static constexpr <값 형식> kValue` 를 둔 키트 형식이고 `OnlineProtocolTable::getRuleOf<값 형식>` 으로 읽는다.
+     *               키트 서버의 판정이라 스키마 해시에 섞지 않는다. 메서드 이름을 나열하는 판정 함수를 두지 않는다
      */
-    template <typename TKey, typename TRequest, typename TReply, OnlineMethodFlag Flags>
+    template <typename TKey, typename TRequest, typename TReply, OnlineMethodFlag Flags, typename TRule = OnlineNoMethodRule>
     struct OnlineMethodDesc
     {
         using Key     = TKey;
         using Request = TRequest;
         using Reply   = TReply;
+        using Rule    = TRule;
 
         static constexpr uint8 kFlagBits               = static_cast<uint8>( Flags );
         static constexpr bool  kRequiresIdempotencyKey = ( kFlagBits & static_cast<uint8>( OnlineMethodFlag::RequiresIdempotencyKey ) ) != 0;
@@ -99,12 +107,27 @@ namespace sw
                        "an online method states exactly one call type: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
     };
 
-    /** @brief 프로토콜 표의 알림 줄 하나입니다. 이름표(`struct <키트><이름>Push`)와 본문의 짝을 적습니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 에 `OnlinePushRelayEntry` 도 둡니다. */
+    /** @brief 프로토콜 표의 알림 줄 하나입니다. 이름표(`struct <키트><이름>Push`)와 본문의 짝을 적습니다. 다른 서버로 중계하는 알림은 `OnlineRelayedPushDesc` 로 적습니다. */
     template <typename TKey, typename TBody>
     struct OnlinePushDesc
     {
         using Key  = TKey;
         using Body = TBody;
+
+        static constexpr bool kRelayed = false;
+    };
+
+    /**
+     * @brief 받는 계정이 다른 서버에 있으면 그 서버로 중계하는 알림 줄입니다. 본문은 의미 버전 `kBusVersion` 을 둡니다.
+     * @details 중계 항목은 키트의 표를 받은 `OnlinePushRelayEntry` 하나가 이 줄에서 만든다. 이 줄이 아닌 알림을 중계하면 컴파일되지 않는다(`OnlinePushRelay::tryMake`).
+     */
+    template <typename TKey, typename TBody>
+    struct OnlineRelayedPushDesc
+    {
+        using Key  = TKey;
+        using Body = TBody;
+
+        static constexpr bool kRelayed = true;
     };
 
     /** @brief 키트의 메서드 줄 목록입니다(`OnlineMethodDesc`). */
@@ -113,7 +136,7 @@ namespace sw
     {
     };
 
-    /** @brief 키트의 알림 줄 목록입니다(`OnlinePushDesc`). */
+    /** @brief 키트의 알림 줄 목록입니다(`OnlinePushDesc` · `OnlineRelayedPushDesc`). */
     template <typename... TPush>
     struct OnlinePushList
     {

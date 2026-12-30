@@ -219,8 +219,6 @@ namespace sw
         }
     }
 
-    // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kTradeInvitedRelay{ "Trade.Invited", NetMessageKey<TradeInvitedPush>{}, TradeProtocol::Table{} };
-    const OnlinePushRelayEntry kTradeUpdateRelay{ "Trade.Update", NetMessageKey<TradeUpdatePush>{}, TradeProtocol::Table{} };
-    const OnlinePushRelayEntry kTradeClosedRelay{ "Trade.Closed", NetMessageKey<TradeClosedPush>{}, TradeProtocol::Table{} };
+    // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 표의 `OnlineRelayedPushDesc` 줄로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
+    const OnlinePushRelayEntry kTradeRelay{ "Trade", TradeProtocol::Table{} };
 } // namespace sw

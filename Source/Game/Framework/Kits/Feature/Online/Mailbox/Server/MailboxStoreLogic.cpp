@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/String/StringBuilder.h"
 
@@ -21,6 +20,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -90,27 +90,12 @@ namespace sw
                 return MailboxResult::Ok;
             }
 
+            /** @brief 우편이 다리를 정한 이동의 원장 결과입니다(`LedgerResultError::_byServer`). */
             static MailboxServiceResult toResult( LedgerResult result )
             {
-                // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = EnumArray<LedgerResult, MailboxServiceResult>::makeKeyed( {
-                    {               LedgerResult::Ok,                                          MailboxResult::Ok},
-                    // Ok
-                    {LedgerResult::InsufficientFunds,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
-                    // InsufficientFunds
-                    {      LedgerResult::CapExceeded,    MailboxServiceResult::fail( OnlineError::kCapExceeded )},
-                    // CapExceeded
-                    { LedgerResult::JournalKeyReused,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
-                    // JournalKeyReused
-                    {         LedgerResult::Conflict,           MailboxServiceResult::fail( OnlineError::kBusy )},
-                    // Conflict
-                    {          LedgerResult::Invalid,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
-                    // Invalid
-                    {      LedgerResult::Unavailable,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
-                    // Unavailable
-                    {   LedgerResult::AccountDeleted, MailboxServiceResult::fail( OnlineError::kInvalidRequest )},
-                } ); // AccountDeleted: 탈퇴한 계정에는 다시 해도 갈 수 없다
-                return kArrResult[result];
+                if ( result == LedgerResult::Ok )
+                    return MailboxResult::Ok;
+                return MailboxServiceResult::fail( EnumNameCache::getEnumData<LedgerResultError>( result )._byServer );
             }
 
             /** @brief 받기 커밋의 결과입니다. 커밋에서 난 `Invalid` 는 이 우편 · 캠페인을 받는 트랜잭션이 규칙 · 쓰기 상한을 넘었다는 뜻이라 다시 해도 같아 `kInvalidRequest` 다. */

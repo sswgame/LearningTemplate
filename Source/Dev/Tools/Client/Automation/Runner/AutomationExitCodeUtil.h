@@ -1,11 +1,10 @@
 /**
  * @file AutomationExitCodeUtil.h
- * @brief 시나리오 결과(`AutomationResult`)를 App 프로세스 종료 코드로 번역합니다. 종료 코드 표의 유일한 정의 자리입니다.
+ * @brief 시나리오 결과(`AutomationResult`)를 App 프로세스 종료 코드로 바꿉니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
@@ -14,30 +13,21 @@
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     /** @brief 시나리오 결과를 프로세스 종료 코드로 바꿉니다. */
     struct AutomationExitCodeUtil
     {
         /**
-         * @brief 결과의 프로세스 종료 코드입니다(아직 도는 중이면 빈 값 `kEngineFrameRunning`). 숫자는 종료 코드 표(`Config/Build/ProcessExitCodes.json` → `ProcessExitCode`)에만 있고,
+         * @brief 결과의 프로세스 종료 코드입니다(아직 도는 중이면 빈 값 `kEngineFrameRunning`). 결과마다의 코드는 `AutomationResult` 의 열거자 옆에, 숫자는 종료 코드 표(`Config/Build/ProcessExitCodes.json` → `ProcessExitCode`)에만 있고,
          *        백엔드마다 실행(`AutomationPerBackend`)과 CTest(`SW_EXIT_CODE_Skipped`)도 같은 표를 읽는다.
          */
         static EngineFrameExit getExitCode( AutomationResult result )
         {
-            if ( result == AutomationResult::Running )
-                return kEngineFrameRunning;
-            // Running 줄은 위에서 돌려줘 읽지 않는다.
-            static constexpr auto kArrExitCode = EnumArray<AutomationResult, ProcessExitCode>::makeKeyed( {
-                {     AutomationResult::Running,       ProcessExitCode::Failed},
-                {      AutomationResult::Passed,       ProcessExitCode::Passed},
-                {      AutomationResult::Failed,       ProcessExitCode::Failed},
-                {   AutomationResult::LoadError,    ProcessExitCode::LoadError},
-                {    AutomationResult::TimedOut,     ProcessExitCode::TimedOut},
-                {     AutomationResult::Skipped,      ProcessExitCode::Skipped},
-                {AutomationResult::UnhandledLog, ProcessExitCode::UnhandledLog},
-            } );
-            return kArrExitCode[result];
+            const AutomationExitCode& exit = EnumNameCache::getEnumData<AutomationExitCode>( result );
+            return exit._bFinished ? EngineFrameExit{ exit._code } : kEngineFrameRunning;
         }
 
         /** @brief 끝난 결과 @p result 의 종료 상태(프로세스가 내는 정수)입니다. 자식 프로세스의 종료 코드와 견주는 자리(`AutomationPerBackend`)와 보고가 쓴다. 도는 중(`Running`)은 끝난 결과가 아니라 멈춘다. */

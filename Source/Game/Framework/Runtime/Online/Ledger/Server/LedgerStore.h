@@ -23,7 +23,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -33,6 +32,8 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -219,32 +220,14 @@ namespace sw
 
         /**
          * @brief 요청이 다리를 정한 이동(GM 지급 · 구매 · 길드 창고)의 원장 결과를 키트 결과로 옮깁니다. @p TResult 는 `Ok` 를 가진다.
-         * @details 잔액 부족은 `kInsufficientFunds`, 상한은 `kCapExceeded`, 충돌은 `kBusy`, 저장소 장애는 `kUnavailable`, 나머지(규칙 위반 · 다른 내용에 다시 쓴 멱등 키 · 탈퇴 계정)는 `kInvalidRequest` 다.
-         *          우편 수령처럼 서버가 다리를 정하는 이동은 잔액 부족 · 규칙 위반을 요청 탓으로 돌리지 않아 자기 표를 둔다(`MailboxStoreLogic`).
+         * @details 오류 코드는 `LedgerResult` 의 열거자 옆에 있다(`LedgerResultError::_byRequest`). 우편 수령처럼 서버가 다리를 정하는 이동은 `_byServer` 를 읽는다(`MailboxStoreLogic`).
          */
         template <typename TResult>
         [[nodiscard]] static OnlineServiceResult<TResult> toRequestResult( LedgerResult result )
         {
-            using ServiceResult = OnlineServiceResult<TResult>;
-            // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-            static constexpr auto kArrResult = EnumArray<LedgerResult, ServiceResult>::makeKeyed( {
-                {               LedgerResult::Ok,                                            TResult::Ok},
-                // Ok
-                {LedgerResult::InsufficientFunds, ServiceResult::fail( OnlineError::kInsufficientFunds )},
-                // InsufficientFunds
-                {      LedgerResult::CapExceeded,       ServiceResult::fail( OnlineError::kCapExceeded )},
-                // CapExceeded
-                { LedgerResult::JournalKeyReused,    ServiceResult::fail( OnlineError::kInvalidRequest )},
-                // JournalKeyReused
-                {         LedgerResult::Conflict,              ServiceResult::fail( OnlineError::kBusy )},
-                // Conflict
-                {          LedgerResult::Invalid,    ServiceResult::fail( OnlineError::kInvalidRequest )},
-                // Invalid
-                {      LedgerResult::Unavailable,       ServiceResult::fail( OnlineError::kUnavailable )},
-                // Unavailable
-                {   LedgerResult::AccountDeleted,    ServiceResult::fail( OnlineError::kInvalidRequest )},
-            } ); // AccountDeleted
-            return kArrResult[result];
+            if ( result == LedgerResult::Ok )
+                return TResult::Ok;
+            return OnlineServiceResult<TResult>::fail( EnumNameCache::getEnumData<LedgerResultError>( result )._byRequest );
         }
 
         /** @brief 계정이나 맡김의 모든 잔액을 자산 id 순으로 @p outListBalance 뒤에 붙입니다. 시스템 보유자와 무효 보유자는 `Invalid` 입니다. */

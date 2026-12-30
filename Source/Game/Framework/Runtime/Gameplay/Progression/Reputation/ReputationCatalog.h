@@ -54,8 +54,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        string                 _name{};     ///< 적지 않으면 id
-        vector<ReputationLink> _listLink{}; ///< `<Link>`
+        string _name{}; ///< 적지 않으면 id
+        PROPERTY( XMLForm = Repeated, Name = "Link" )
+        vector<ReputationLink> _listLink{};
     };
 
     /**

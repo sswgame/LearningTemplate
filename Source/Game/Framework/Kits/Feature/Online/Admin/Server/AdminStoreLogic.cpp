@@ -1104,7 +1104,7 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
         // 롤백(`_rollbackRole`) · 콘텐츠 내리기(`_contentTakeDownRole`) · 범위 제재의 등급은 서버 설정이 정한다
         AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionType, command._roleLimit._sanctionRole );
-        if ( AdminProtocol::isRollbackMethod( command._method ) )
+        if ( AdminProtocol::getMethodGroup( command._method ) == AdminMethodGroup::Rollback )
             required = command._roleLimit.getRollbackRole();
         else if ( command._method == AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>() )
             required = command._roleLimit.getContentTakeDownRole();
@@ -1118,7 +1118,7 @@ namespace sw
         if ( pSelfRefusal != nullptr )
             return AdminStoreLogicInternal::rejectForRole( connection, command, pSelfRefusal, outReply );
         // 적용은 분개마다 커밋한다. 멱등은 되돌림 분개 키가 맡아 명령 단위 멱등 기록을 두지 않는다
-        if ( AdminProtocol::isRollbackMethod( command._method ) )
+        if ( AdminProtocol::getMethodGroup( command._method ) == AdminMethodGroup::Rollback )
             return AdminStoreLogicInternal::finish( outReply, AdminStoreLogicInternal::rollback( connection, command, role, required, outReply ) );
         if ( AdminProtocol::isForwardedMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminResult::Ok ); // 등급과 형식만 확인했다. 효과와 감사 기록은 서비스가 넘긴 키트(서버 디렉터리, 라이브 운영)가 쓴다

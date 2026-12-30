@@ -8,8 +8,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
@@ -408,14 +410,60 @@ namespace sw
         vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
     };
 
-    /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */
-    ENUM()
-    enum class EconomyJournalScope : uint8
+    /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류 하나입니다. 글을 값으로 들어 접두 길이를 컴파일 때 셉니다. */
+    struct EconomyJournalScope
     {
-        Receipt = 0, ///< `rcpt.`. 영수증 지급
-        Refund,      ///< `refund.`. 스토어 환불 회수
-        Withdraw,    ///< `withdraw.`. 청약철회
+        static constexpr int32 kPrefixCapacity = 16; ///< 끝 0 을 넣은 접두 글자 수의 상한이다
+
+        utf8 _arrPrefix[kPrefixCapacity];
+
+        [[nodiscard]] constexpr int32 getPrefixSize() const
+        {
+            int32 size = 0;
+            while ( _arrPrefix[size] != '\0' )
+            {
+                ++size;
+            }
+            return size;
+        }
+
+        /** @brief @p scopes 의 접두 가운데 가장 긴 것의 길이입니다. */
+        template <typename TScopes>
+        [[nodiscard]] static constexpr int32 computeLongestPrefixSize( const TScopes& scopes )
+        {
+            int32 longest = 0;
+            for ( const EconomyJournalScope& scope : StructRows<TScopes, EconomyJournalScope>::copy( scopes )._arrRow )
+            {
+                longest = MathUtil::max( longest, scope.getPrefixSize() );
+            }
+            return longest;
+        }
+    };
+
+    /** @brief 경제 분개 키 범위의 종류들입니다. 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. 종류를 더할 때 고치는 곳은 그 멤버 한 줄이다(스토어 이름 상한도 여기서 나온다). */
+    struct EconomyJournalScopes
+    {
+        EconomyJournalScope _receipt{ "rcpt." };      ///< 영수증 지급
+        EconomyJournalScope _refund{ "refund." };     ///< 스토어 환불 회수
+        EconomyJournalScope _withdraw{ "withdraw." }; ///< 청약철회
+    };
+    inline constexpr EconomyJournalScopes kEconomyJournalScopes{};
+
+    /** @brief 메서드를 다르게 다루는 묶음입니다. 메서드 줄에 적습니다(`EconomyMethodRule`). */
+    ENUM()
+    enum class EconomyMethodGroup : uint8
+    {
+        None = 0,
+        ShopTrade, ///< 상점 · 거래소 · 작업장에서 값이 오간다. 기능 플래그가 끄면 막힌다
+        Receipt,   ///< 영수증 지급 · 청약철회. 기능 플래그가 끄면 막히고, 분개 키를 요청의 멱등 키가 아니라 거래 id 로 만든다
         Count,
+    };
+
+    /** @brief 경제 메서드의 규칙입니다(`OnlineMethodDesc` 의 `TRule`). */
+    template <EconomyMethodGroup Group>
+    struct EconomyMethodRule
+    {
+        static constexpr EconomyMethodGroup kValue = Group;
     };
 
     /**
@@ -431,10 +479,10 @@ namespace sw
                                                  OnlineMethodList<
                                                      OnlineMethodDesc<struct EconomyGetWalletMethod, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>,
                                                      OnlineMethodDesc<struct EconomyGetHistoryMethod, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>,
-                                                     OnlineMethodDesc<struct EconomyPurchaseMethod, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
-                                                     OnlineMethodDesc<struct EconomyRedeemReceiptMethod, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyPurchaseMethod, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>,
+                                                     OnlineMethodDesc<struct EconomyRedeemReceiptMethod, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::Receipt>>,
                                                      // 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
-                                                     OnlineMethodDesc<struct EconomyWithdrawPurchaseMethod, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyWithdrawPurchaseMethod, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::Receipt>>,
                                                      // 계정 공유 창고 — 저장 단위는 서버 원장의 맡김 보유자라 캐릭터 세이브를 되돌려도 늘지 않는다
                                                      OnlineMethodDesc<struct EconomyGetStashMethod, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>,
                                                      OnlineMethodDesc<struct EconomyStashDepositMethod, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>,
@@ -442,36 +490,37 @@ namespace sw
                                                      // 값은 서버 설정이 정한다
                                                      OnlineMethodDesc<struct EconomyStashExpandMethod, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>,
                                                      // 상점 환불 · 선물, 거래소(위탁 판매) — 결과와 바뀐 잔액은 구매와 같은 응답이다
-                                                     OnlineMethodDesc<struct EconomyRefundPurchaseMethod, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
-                                                     OnlineMethodDesc<struct EconomyGiftPurchaseMethod, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
-                                                     OnlineMethodDesc<struct EconomySellOnMarketMethod, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
-                                                     OnlineMethodDesc<struct EconomyBuyFromMarketMethod, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
-                                                     OnlineMethodDesc<struct EconomyCancelListingMethod, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct EconomyRefundPurchaseMethod, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>,
+                                                     OnlineMethodDesc<struct EconomyGiftPurchaseMethod, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>,
+                                                     OnlineMethodDesc<struct EconomySellOnMarketMethod, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>,
+                                                     OnlineMethodDesc<struct EconomyBuyFromMarketMethod, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>,
+                                                     OnlineMethodDesc<struct EconomyCancelListingMethod, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>,
                                                      OnlineMethodDesc<struct EconomyBrowseMarketMethod, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>,
                                                      // 장비 강화 · 진화 · 내구도. 재시도는 저장된 응답을 받아 다시 굴리지 않는다
-                                                     OnlineMethodDesc<struct EconomyUseWorkshopMethod, EconomyWorkshopRequest, EconomyWorkshopReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
+                                                     OnlineMethodDesc<struct EconomyUseWorkshopMethod, EconomyWorkshopRequest, EconomyWorkshopReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>>,
                                                  OnlinePushList<
                                                      // 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
-                                                     OnlinePushDesc<struct EconomyBalanceChangedPush, EconomyBalanceChanged>>>;
+                                                     OnlineRelayedPushDesc<struct EconomyBalanceChangedPush, EconomyBalanceChanged>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = EconomyResult;
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
-        static constexpr int32           kMaxOfferIDSize         = 64;
-        static constexpr int32           kLongestScopePrefixSize = 9; ///< 분개 범위 접두(`EconomyJournalScope`) 가운데 가장 긴 것(`withdraw.`)의 길이. `EconomyProtocol.cpp` 의 static_assert 가 맞춘다
+        static constexpr int32           kMaxOfferIDSize = 64;
         /**
          * @brief 스토어 이름의 와이어 상한입니다. 원장 범위 상한에서 가장 긴 접두를 뺀 값이다 — 와이어가 받은 이름은 늘 원장이 받는 분개 키가 된다.
          * @details 예전에는 64 로 따로 정해 범위 상한(32)과 어긋났다 — 24 자 넘는 이름은 와이어를 지나고 원장 앞에서 거절됐다(쓰는 쪽과 읽는 쪽이 상한을 따로 정한 모양).
          */
-        static constexpr int32 kMaxStoreNameSize      = LedgerConstant::kMaxJournalScopeSize - kLongestScopePrefixSize;
+        static constexpr int32 kMaxStoreNameSize      = LedgerConstant::kMaxJournalScopeSize - EconomyJournalScope::computeLongestPrefixSize( kEconomyJournalScopes );
         static constexpr int32 kMaxProductIDSize      = 64;
         static constexpr int32 kMaxReceiptPayloadSize = 16384; ///< 영수증 한 장의 크기이다. Apple JWS 는 수 KB 이다
         static constexpr int32 kMaxCursorSize         = 512;
         static constexpr int32 kMaxHistoryCount       = 100;  ///< 내역 응답 한 번의 항목 수이며 요청의 `_maxCount` 상한(`Max`)이기도 하다
         static constexpr int32 kMaxCountPerPurchase   = 1000; ///< 구매 · 선물 한 번에 보낼 수 있는 수량. 상품마다의 상한(`_maxCountPerPurchase`)은 서버가 더 본다
 
+        /** @brief 번호가 @p method 인 줄에 적은 묶음입니다. 모르는 메서드는 `None` 입니다. */
+        static constexpr EconomyMethodGroup getMethodGroup( uint16 method ) { return Table::getRuleOf( method, EconomyMethodGroup::None ); }
         /** @brief 분개 범위 `<@p scope 의 접두><스토어 이름>` 입니다. 이름에 '.' 이 있거나 범위가 `LedgerJournalKey::isValidScope` 밖이면 비어 있습니다. */
-        [[nodiscard]] static optional<string> makeJournalScope( EconomyJournalScope scope, string_view storeName );
+        [[nodiscard]] static optional<string> makeJournalScope( const EconomyJournalScope& scope, string_view storeName );
         /** @brief @p storeName 으로 모든 종류의 분개 범위를 만들 수 있으면 true 입니다. 영수증 제공자 등록이 지급 · 환불 · 청약철회 키와 같은 규칙으로 이름을 거른다. */
         [[nodiscard]] static bool isValidStoreName( string_view storeName );
     };

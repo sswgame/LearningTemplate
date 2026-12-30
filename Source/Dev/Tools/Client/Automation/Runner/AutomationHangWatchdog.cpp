@@ -18,7 +18,6 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
@@ -77,8 +76,8 @@ namespace sw
         Memory::set( pDestination + count, 0, capacity - count );
     }
 
-    uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, string_view resultName, string_view failureTypeName, uint32 elapsedMilliseconds, utf8* pOutText,
-                                          uint32 capacity )
+    uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, string_view resultName, string_view failureTypeName, int32 exitCode, uint32 elapsedMilliseconds,
+                                          utf8* pOutText, uint32 capacity )
     {
         using Internal = AutomationHangWatchdogInternal;
         if ( pOutText == nullptr || capacity == 0 )
@@ -93,7 +92,7 @@ namespace sw
         // 실행기 보고(`AutomationReportParams::write`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
         TestReportWriter report{ writer, &TestReportTypes::_pScenario };
         AutomationReportRun{ string_view{ payload._backend }, string_view{ payload._game }, string_view{ payload._startedAt }, string_view{ payload._reproduce },
-                             payload._startedUnixMs > 0 ? payload._startedUnixMs : 0, AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true }
+                             payload._startedUnixMs > 0 ? payload._startedUnixMs : 0, exitCode, payload._wallLimitMilliseconds, true }
             .write( writer );
         report.beginItems();
         report.beginItem( TestReportWriter::Item{ string_view{ payload._scenario }, resultName, failureTypeName, reason.view(),
@@ -186,7 +185,7 @@ namespace sw
         if ( _snapshot.readRetrying( payload ) == false )
             payload = AutomationHangPayload{};
         utf8         arrReport[Internal::kReportCapacity]{};
-        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureTypeName, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
+        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureTypeName, _settings._exitCode, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
         if ( length == 0 )
             internal::LowLevelReportUtil::writeStandardError( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n" );
         else if ( payload._reportPath[0] != '\0' )

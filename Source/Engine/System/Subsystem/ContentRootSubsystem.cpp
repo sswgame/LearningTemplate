@@ -53,7 +53,7 @@ namespace sw
         // 실패 원인(검색 순서가 없음)은 `initialize` · `readBaseSearchPriority` 가 남겼다. 여기서 다른 원인을 덧붙여 적지 않는다.
         if ( _assetPaths.initialize( readBaseSearchPriority() ) == false )
             return SubsystemInitResult::Failed;
-        _crashHandler.getHandler().setContextValue( CrashContextKey::Game, GameSelection::getName().c_str() );
+        _crashHandler.getHandler().setContextValue( &CrashContextKeys::_pGame, GameSelection::getName().c_str() );
         return SubsystemInitResult::Succeeded;
     }
 

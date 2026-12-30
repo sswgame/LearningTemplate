@@ -351,7 +351,7 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 트랙을 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<KartTrackCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&KartTrackCatalog::loadTrack>( "Track" ),
+            Element::of<&KartTrackCatalog::loadTrack>( KartTrackCatalog::kTrackElement ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
@@ -359,54 +359,20 @@ namespace sw
     bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<KartTrackDef>( trackNode, context );
-        for ( const XMLNode node : trackNode.children() )
+        for ( const KartTrackPointDef& point : def._listPoint )
         {
-            if ( node.isNamed( "Point" ) )
-            {
-                auto [point, bPointRead] = XMLFields::readProperties<KartTrackPointDef>( node, context );
-                bValid                   = bPointRead && bValid;
-                def._listControlPoint.push_back( float3{ point._x, point._y, point._z } );
-            }
-            else if ( node.isNamed( "Checkpoint" ) )
-            {
-                auto [checkpoint, bCheckpointRead] = XMLFields::readProperties<KartCheckpointDef>( node, context );
-                bValid                             = bCheckpointRead && bValid;
-                def._listCheckpoint.push_back( checkpoint._at );
-            }
-            else if ( node.isNamed( "ItemBox" ) )
-            {
-                auto [box, bBoxRead] = XMLFields::readProperties<KartTrackSpotDef>( node, context );
-                bValid               = bBoxRead && bValid;
-                def._listItemBox.push_back( box );
-            }
-            else if ( node.isNamed( "Coin" ) )
-            {
-                auto [coin, bCoinRead] = XMLFields::readProperties<KartTrackSpotDef>( node, context );
-                bValid                 = bCoinRead && bValid;
-                def._listCoin.push_back( coin );
-            }
-            else if ( node.isNamed( "BoostPad" ) )
-            {
-                auto [pad, bPadRead] = XMLFields::readProperties<KartBoostPadDef>( node, context );
-                bValid               = bPadRead && bValid;
-                def._listBoostPad.push_back( pad );
-            }
-            else if ( node.isNamed( "Surface" ) )
-            {
-                auto [zone, bZoneRead] = XMLFields::readProperties<KartSurfaceZoneDef>( node, context );
-                bValid                 = bZoneRead && bValid;
-                if ( zone._section.empty() && zone._from == zone._to )
-                {
-                    context.addError( "KartTrack.SurfaceNeedsSpan", "track '%#' has a <Surface> with neither a from/to span nor a road section", def._id.c_str() );
-                    bValid = false;
-                }
-                def._listSurfaceZone.push_back( zone );
-            }
-            else
-            {
-                context.addError( "KartTrack.TrackUnknownChild", "track '%#' has an unknown child <%#>", def._id.c_str(), node.getName() );
-                bValid = false;
-            }
+            def._listControlPoint.push_back( float3{ point._x, point._y, point._z } );
+        }
+        for ( const KartCheckpointDef& checkpoint : def._listCheckpointDef )
+        {
+            def._listCheckpoint.push_back( checkpoint._at );
+        }
+        for ( const KartSurfaceZoneDef& zone : def._listSurfaceZone )
+        {
+            if ( zone._section.empty() == false || zone._from != zone._to )
+                continue;
+            context.addError( "KartTrack.SurfaceNeedsSpan", "track '%#' has a <Surface> with neither a from/to span nor a road section", def._id.c_str() );
+            bValid = false;
         }
         // 점이 없는 트랙은 씬의 스플라인을 중심선으로 쓴다(`KartGameModeComponent` 의 Scene Spline). 한두 점은 곡선이 되지 않는다.
         if ( def._listControlPoint.empty() == false && def._listControlPoint.size() < 3 )

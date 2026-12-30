@@ -459,7 +459,7 @@ static float4 Bindless::sampleSlotWith( Texture2D slotTexture, uint samplerID, f
 
     // 엔진 텍스처 역할의 텍스처 · 샘플러로 SW_OP( 텍스처, 샘플러 ) 문장을 펼치는 case — SM5.0 은 리소스 배열 동적 인덱싱이 없어 리터럴 분기다. 칸 밖이면 아무것도 하지 않는다.
     // switch 전체를 매크로로 감싸지 않는다 — FXC 는 매크로 몸통 안에서 함수형 매크로 이름을 목록에 넘기지 못한다(X1516).
-    #define SW_ENGINE_TEXTURE_CASE( role, slot )                          \
+    #define SW_ENGINE_TEXTURE_CASE( role, slot, attachment )              \
         case slot##u:                                                     \
             SW_OP( SW_ENGINE_TEXTURE( role ), SW_ENGINE_SAMPLER( role ) ) \
             break;

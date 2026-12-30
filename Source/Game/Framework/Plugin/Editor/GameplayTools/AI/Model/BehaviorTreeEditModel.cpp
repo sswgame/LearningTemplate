@@ -371,7 +371,7 @@ namespace sw::editor
         XMLDocument document;
         if ( DataDocumentUtil::parseComposed( document, xmlText, "BehaviorTreeEditModel", AssetComposer::forSchema( &DataInheritanceSchema::makeBehaviorTree ) ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The XML could not be read", document.getLastError() } );
-        const XMLNode root = document.getRoot( "BehaviorTree" );
+        const XMLNode root = document.getRoot( BehaviorTreeAsset::kXMLRootName );
         if ( root.isValid() == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The file has no <BehaviorTree> root element" } );
         vector<const utf8*> listUnknown;
@@ -460,7 +460,7 @@ namespace sw::editor
     string BehaviorTreeEditModel::writeSubtree( uint32 id ) const
     {
         XMLDocument   document;
-        const XMLNode root = document.appendRoot( "BehaviorTree" );
+        const XMLNode root = document.appendRoot( BehaviorTreeAsset::kXMLRootName );
         if ( find( id ) != nullptr )
             writeNode( id, root );
         return document.saveToString();
@@ -526,7 +526,7 @@ namespace sw::editor
     string BehaviorTreeEditModel::write() const
     {
         XMLDocument   document;
-        const XMLNode root = document.appendRoot( "BehaviorTree" );
+        const XMLNode root = document.appendRoot( BehaviorTreeAsset::kXMLRootName );
         if ( _rootID != kNoNode )
             writeNode( _rootID, root );
         return document.saveToString();

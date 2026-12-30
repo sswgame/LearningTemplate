@@ -16,15 +16,7 @@ namespace sw::editor
         struct IAdminCommandProviderInternal
         {
             static constexpr int64 kSeedPlayerGold = 100;
-            /** @brief 메모리 제공자의 제재 등급 표입니다. 서버는 키트 설정에서 읽는다. */
-            static constexpr AdminSanctionRoleTable kSanctionRole = EnumArray<ServiceSanctionType, AdminRole>::makeKeyed( {
-                {ServiceSanctionType::ChatMute,  AdminRole::Support},
-                { ServiceSanctionType::Suspend, AdminRole::Operator},
-                {     ServiceSanctionType::Ban,    AdminRole::Super},
-                {ServiceSanctionType::MatchBan, AdminRole::Operator},
-            } );
-
-            static void deliver( const AdminClient::ReplyDelegate& onReply, uint16 method, const NetIdempotencyKey& key, uint16 errorCode, const AdminReply& reply )
+            static void            deliver( const AdminClient::ReplyDelegate& onReply, uint16 method, const NetIdempotencyKey& key, uint16 errorCode, const AdminReply& reply )
             {
                 if ( onReply.isBound() == false )
                     return;
@@ -79,8 +71,13 @@ namespace sw::editor
         , _listRecorded{}
         , _now{ now }
         , _actingRole{ AdminRole::Operator }
-        , _sanctionRole{ IAdminCommandProviderInternal::kSanctionRole }
+        , _sanctionRole{}
     {
+        // 메모리 제공자의 제재 등급이다(서버는 키트 설정에서 읽는다). 새 제재는 Operator 에서 시작한다.
+        _sanctionRole.fill( AdminRole::Operator );
+        _sanctionRole[ServiceSanctionType::ChatMute] = AdminRole::Support;
+        _sanctionRole[ServiceSanctionType::Ban]      = AdminRole::Super;
+
         FakeAdminAccount playerOne;
         playerOne._accountID   = kSeedPlayerID;
         playerOne._displayName = "Player One";

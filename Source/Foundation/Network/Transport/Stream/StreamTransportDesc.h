@@ -148,19 +148,26 @@ namespace sw
         [[nodiscard]] bool validate() const;
     };
 
-    /** @brief 전송 누계 통계의 칸입니다. 값 사본(`StreamTransportStats`)과 원자 계수(`StreamTransportCounters`)가 같은 칸 목록으로 색인한다. */
-    ENUM()
+    /** @brief 전송 누계 칸 하나를 내보내는 지표의 이름과 설명입니다(서비스 호스트가 등록한다). */
+    struct StreamTransportStatInfo
+    {
+        const utf8* _pMetricName{ nullptr };
+        const utf8* _pHelp{ nullptr };
+    };
+
+    /** @brief 전송 누계 통계의 칸입니다. 지표 이름 · 설명은 열거자 옆에 있어, 세기만 하고 내보내지 않는 칸이 생기지 않는다. 값 사본(`StreamTransportStats`)과 원자 계수(`StreamTransportCounters`)가 같은 칸 목록으로 색인한다. */
+    ENUM( Data = "StreamTransportStatInfo" )
     enum class StreamTransportStat : uint8
     {
-        AcceptedCount,
-        ConnectedCount,
-        ClosedCount,
-        ReceivedBytes,
-        SentBytes,
-        ReceiveCallCount,        ///< 완료된 읽기 수(IOCP 완료 · epoll 읽기)
-        SendCallCount,           ///< 완료된 쓰기 수
-        RejectedAtCapacityCount, ///< 연결 상한(`_maxConnections`)이나 슬롯 표가 차서 위로 알리지 않고 닫은 수락
-        RejectedPerRemoteCount,  ///< 주소당 상한(`_maxConnectionsPerRemote`)을 넘어 위로 알리지 않고 닫은 수락
+        AcceptedCount           ENUMERATOR( Data = { "service_stream_accepted_total", "Service stream connections accepted" } ),
+        ConnectedCount          ENUMERATOR( Data = { "service_stream_connected_total", "Service stream connections this process opened" } ),
+        ClosedCount             ENUMERATOR( Data = { "service_stream_closed_total", "Service stream connections closed" } ),
+        ReceivedBytes           ENUMERATOR( Data = { "service_stream_received_bytes_total", "Bytes received on service streams" } ),
+        SentBytes               ENUMERATOR( Data = { "service_stream_sent_bytes_total", "Bytes sent on service streams" } ),
+        ReceiveCallCount        ENUMERATOR( Data = { "service_stream_receive_calls_total", "Completed reads on service streams" } ),                                                     ///< 완료된 읽기 수(IOCP 완료 · epoll 읽기)
+        SendCallCount           ENUMERATOR( Data = { "service_stream_send_calls_total", "Completed writes on service streams" } ),                                                       ///< 완료된 쓰기 수
+        RejectedAtCapacityCount ENUMERATOR( Data = { "service_stream_rejected_at_capacity_total", "Accepted sockets closed because the connection limit or the slot table was full" } ), ///< 연결 상한(`_maxConnections`)이나 슬롯 표가 차서 위로 알리지 않고 닫은 수락
+        RejectedPerRemoteCount  ENUMERATOR( Data = { "service_stream_rejected_per_remote_total", "Accepted sockets closed because the per-address connection limit was reached" } ),     ///< 주소당 상한(`_maxConnectionsPerRemote`)을 넘어 위로 알리지 않고 닫은 수락
         Count,
     };
 

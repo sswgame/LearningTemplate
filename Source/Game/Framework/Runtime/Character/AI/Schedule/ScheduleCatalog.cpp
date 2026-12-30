@@ -72,7 +72,7 @@ namespace sw
             {
                 for ( const XMLNode child : node.children() )
                 {
-                    if ( child.isNamed( "Block" ) )
+                    if ( child.isNamed( ScheduleCatalog::kBlockElement ) )
                         visit( child );
                     else
                         visitBlocks( child, visit );
@@ -186,7 +186,7 @@ namespace sw
         using Element                          = XMLCatalogElement<ScheduleElementReader>;
         static constexpr Element kArrElement[] = {
             Element::of<&ScheduleElementReader::loadCalendar>( "Calendar" ).uncounted(),
-            Element::of<&ScheduleElementReader::loadPlace>( "Place" ).uncounted(),
+            Element::of<&ScheduleElementReader::loadPlace>( ScheduleCatalog::kPlaceElement ).uncounted(),
             Element::of<&ScheduleElementReader::loadSpot>( "Spot" ).uncounted(),
             Element::of<&ScheduleElementReader::loadInterrupt>( "Interrupt" ).uncounted(),
             Element::of<&ScheduleElementReader::loadAppointment>( "Appointment" ).uncounted(),
@@ -281,7 +281,7 @@ namespace sw
         };
         using Element                          = XMLCatalogElement<RoutineReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&RoutineReader::readRoutine>( "Routine" ),
+            Element::of<&RoutineReader::readRoutine>( ScheduleCatalog::kRoutineElement ),
         };
         RoutineReader reader{ *this, source, ownerID, outListRoutine };
         return XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).isClean();
@@ -305,7 +305,7 @@ namespace sw
         };
         using Element                          = XMLCatalogElement<BlockReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&BlockReader::readBlock>( "Block" ),
+            Element::of<&BlockReader::readBlock>( ScheduleCatalog::kBlockElement ),
         };
         BlockReader reader{ *this, ownerName, bInRoutine, inoutListBlock };
         return XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).isClean();

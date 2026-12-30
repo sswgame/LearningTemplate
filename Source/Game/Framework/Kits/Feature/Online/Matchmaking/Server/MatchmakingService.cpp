@@ -438,13 +438,10 @@ namespace sw
             if ( host.sendPushFrom( senderID, accountID, type, body ) )
                 continue;
             if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓰고 차단을 거른다
-                (void)_presenceFinds.getPresence()->sendRemotePushFrom<TKey>( senderID, accountID, message );
+                (void)_presenceFinds.getPresence()->sendRemotePushFrom<MatchmakingProtocol::Table, TKey>( senderID, accountID, message );
         }
     }
 
-    // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kMatchmakingPartyRelay{ "Matchmaking.Party", NetMessageKey<MatchmakingPartyPush>{}, MatchmakingProtocol::Table{} };
-    const OnlinePushRelayEntry kMatchmakingPartyInviteRelay{ "Matchmaking.PartyInvite", NetMessageKey<MatchmakingPartyInvitePush>{}, MatchmakingProtocol::Table{} };
-    const OnlinePushRelayEntry kMatchmakingLobbyRelay{ "Matchmaking.Lobby", NetMessageKey<MatchmakingLobbyPush>{}, MatchmakingProtocol::Table{} };
-    const OnlinePushRelayEntry kMatchmakingMatchRelay{ "Matchmaking.Match", NetMessageKey<MatchmakingMatchPush>{}, MatchmakingProtocol::Table{} };
+    // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 표의 `OnlineRelayedPushDesc` 줄로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
+    const OnlinePushRelayEntry kMatchmakingRelay{ "Matchmaking", MatchmakingProtocol::Table{} };
 } // namespace sw

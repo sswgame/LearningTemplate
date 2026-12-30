@@ -381,6 +381,14 @@ namespace sw
         /** @brief `attachHostOnce` 로 붙은 호스트입니다. 붙기 전과 놓은 뒤는 null 입니다. */
         OnlineServiceHost* getAttachedHost() const { return _pAttachedHost; }
 
+        /** @brief 이름표 @p TKey 알림을 이 서버에 접속한 계정 @p accountID 에 보냅니다. 접속해 있지 않거나 본문을 쓰지 못하면 false 입니다. */
+        template <typename TKey>
+        static bool sendLocalPush( OnlineServiceHost& host, AccountID accountID, const typename TProtocol::Table::template PushOf<TKey>::Body& body )
+        {
+            BitWriter writer;
+            return TProtocol::MessageTypes::write( writer, body ) && host.sendPush( accountID, TProtocol::Table::template getPushTypeOf<TKey>(), writer );
+        }
+
         /**
          * @brief 이름표 @p TKey 알림을 계정 @p accountID 에 보냅니다. 이 서버에 접속해 있지 않으면 @p pPresence 가 그 계정의 서버로 넘깁니다(서버 여럿일 때, 없으면 null).
          * @details 본문을 쓰지 못하면(범위 밖 값 — `write` 가 로그를 남긴다) 보내지 않는다. 그 알림은 클라이언트의 다음 조회가 대신한다.
@@ -392,7 +400,7 @@ namespace sw
             if ( TProtocol::MessageTypes::write( writer, body ) == false )
                 return;
             if ( host.sendPush( accountID, TProtocol::Table::template getPushTypeOf<TKey>(), writer ) == false && pPresence != nullptr )
-                (void)pPresence->template sendRemotePush<TKey>( accountID, body );
+                (void)pPresence->template sendRemotePush<typename TProtocol::Table, TKey>( accountID, body );
         }
 
         /**
@@ -403,6 +411,8 @@ namespace sw
         {
             _calls.template initializeWithErrors<typename TProtocol::ResultName>( registry, pServiceName, TProtocol::Table::makeListMethodName() );
             setReady( bReady );
+            if constexpr ( TProtocol::Table::kHasRelayedPush )
+                OnlinePushRelayEntry::requireRange( TProtocol::Table::kRangeBase );
         }
 
         /** @brief 호출을 받기 전에 세는 서버 전체 창(`recordCallWindow`)의 캐시를 붙입니다. 호스트가 선 뒤에 부릅니다. 붙이지 않으면 창으로 거르는 호출이 모두 `kUnavailable` 입니다(fail-closed). */

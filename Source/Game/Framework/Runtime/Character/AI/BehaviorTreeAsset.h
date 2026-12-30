@@ -86,6 +86,9 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
+        // 원소 이름이다(`XMLCatalog` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kXMLRootName = "BehaviorTree";
+
         REFLECT_BODY( DevReflect );
         /**
          * @brief 데이터 종류 이름입니다.
@@ -115,8 +118,6 @@ namespace sw
         bool loadFromDetachedTextWithSource( string_view xmlText, string_view sourceName, DataInheritanceSource& source );
 
     private:
-        static constexpr const utf8* kXMLRootName = "BehaviorTree"; ///< 루트 원소(`XMLCatalog`)
-
         /**
          * @brief 에셋 경로의 트리를 읽습니다. `_base` 를 펼치고 하위 트리를 읽을 때 부모와 하위 파일을 에셋에서 찾습니다. 없으면 false 입니다.
          * @details 베이스(`XMLCatalog`)의 보호된 읽기를 가리는 자기 읽기라 공개하면 사본을 읽는 길이 다시 열린다 — 종류의 로더(공유 캐시)만 부른다.

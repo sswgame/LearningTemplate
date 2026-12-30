@@ -184,6 +184,11 @@ namespace sw
         friend class XMLCatalog<QuestCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kQuestElement  = "Quest";
+        static constexpr const utf8* kStageElement  = "Stage";
+        static constexpr const utf8* kBranchElement = "Branch";
+
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
         SW_PACK_CATALOG_TYPE( quests );
 

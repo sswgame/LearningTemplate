@@ -278,12 +278,12 @@ void storageBarrierWithGroupSync()
 #define SW_ENGINE_TEXTURE( role ) g_SwEngineTexture##role
 #if defined( SW_COMBINED_SAMPLER_SLOTS )
     #define SW_ENGINE_SAMPLER( role ) g_SwEngineTexture##role##Sampler
-    #define SW_DECLARE_ENGINE_TEXTURE( role, slot )                                                                           \
+    #define SW_DECLARE_ENGINE_TEXTURE( role, slot, attachment )                                                               \
         [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] Texture2D    SW_ENGINE_TEXTURE( role ) : register( t##slot ); \
         [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] SamplerState SW_ENGINE_SAMPLER( role ) : register( s##slot );
 #else
     #define SW_ENGINE_SAMPLER( role ) SW_CONCAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
-    #define SW_DECLARE_ENGINE_TEXTURE( role, slot ) \
+    #define SW_DECLARE_ENGINE_TEXTURE( role, slot, attachment ) \
         Texture2D SW_ENGINE_TEXTURE( role ) : register( t##slot );
 #endif
 

@@ -408,6 +408,6 @@ namespace sw
         _listNotificationScratch.clear();
     }
 
-    // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kSocialNotificationRelay{ "Social.Notification", NetMessageKey<SocialNotificationPush>{}, SocialProtocol::Table{} };
+    // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 표의 `OnlineRelayedPushDesc` 줄로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
+    const OnlinePushRelayEntry kSocialRelay{ "Social", SocialProtocol::Table{} };
 } // namespace sw

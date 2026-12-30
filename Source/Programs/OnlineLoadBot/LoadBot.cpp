@@ -94,16 +94,10 @@ namespace sw
             /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
             static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return RandomMix::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
 
-            /** @brief 시나리오 상태 낱말의 값입니다. 비면 online, 표에 없으면 빈 값입니다(시나리오 읽기가 이미 거절한다 — 대신할 값을 고르지 않는다). */
+            /** @brief 시나리오 상태 낱말의 값입니다. 비면 online, 모르는 낱말이면 빈 값입니다(시나리오 읽기가 이미 거절한다 — 대신할 값을 고르지 않는다). */
             static optional<SocialPresenceStatus> findStatus( string_view name )
             {
-                if ( name.empty() )
-                    return SocialPresenceStatus::Online;
-                SocialPresenceStatus status{};
-                if ( EnumRange<SocialPresenceStatus>::tryGetEnumIf( [name]( SocialPresenceStatus key )
-                { return LoadBotStep::kArrPresenceStatus[key] == name; }, status ) == false )
-                    return nullopt;
-                return status;
+                return name.empty() ? optional<SocialPresenceStatus>{ SocialPresenceStatus::Online } : EnumNameCache::tryParseEnumText<SocialPresenceStatus>( name );
             }
         };
     } // namespace

@@ -3,6 +3,7 @@
 #include "Engine/Animation/Codec/RawAnimationCodec.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteReader.h"
 
 namespace sw
@@ -55,6 +56,9 @@ namespace sw
                 return header.hasFailed() == false && outHeader._sampleCount > 0 && bBodyMatchesHead;
             }
         };
+
+        const RawAnimationCodec             s_rawCodec; // 상태가 없다
+        const IAnimationCodec::AutoRegister s_rawCodecAutoRegister{ &s_rawCodec };
     } // namespace
 
     bool RawAnimationCodec::compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& /*settings*/, vector<uint8>& outBytes ) const

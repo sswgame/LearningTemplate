@@ -37,7 +37,7 @@ namespace sw
         int32 tierIndex = 0;
         for ( size_t index = 0; index < _listTier.size(); ++index )
         {
-            if ( value >= _listTier[index]._minValue )
+            if ( value >= _listTier[index]._minValue.value_or( _minValue ) )
                 tierIndex = static_cast<int32>( index );
         }
         return tierIndex;

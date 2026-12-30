@@ -39,33 +39,38 @@ namespace sw
         constexpr float32 kMinLootLuck = 0.01f;
 
         /**
-         * @brief `<Entry>` · `<Always>` 하나를 스키마(`LootEntryParams`)로 읽어 @p outEntry 를 채웁니다.
-         * @return 모르는 속성 · 범위 밖 값 · `max` < `min` 이면 false 입니다(오류는 이름과 함께 남긴다).
+         * @brief 읽은 줄(`<Entry>` · `<Always>`, 이름은 @p pElement)들을 @p outListEntry 로 옮깁니다.
+         * @return `max` < `min` 이거나 주는 것이 하나가 아닌 줄이 있으면 false 입니다(줄마다 오류를 남긴다).
          */
-        [[nodiscard]] bool readLootEntry( const XMLNode& node, ValidationContext& context, LootEntry& outEntry )
+        [[nodiscard]] bool convertEntries( const vector<LootEntryParams>& listRow, const utf8* pElement, vector<LootEntry>& outListEntry, ValidationContext& context )
         {
-            auto [row, bRowRead] = XMLFields::readProperties<LootEntryParams>( node, context );
-            if ( bRowRead == false )
-                return false;
-            if ( row._max.has_value() && *row._max < row._min )
+            bool bValid = true;
+            for ( const LootEntryParams& row : listRow )
             {
-                context.addError( "LootTable.MaxLessMin", "<%# max=\"%#\"> is less than min=\"%#\"", node.getName(), *row._max, row._min );
-                return false;
+                if ( row._max.has_value() && *row._max < row._min )
+                {
+                    context.addError( "LootTable.MaxLessMin", "<%# max=\"%#\"> is less than min=\"%#\"", pElement, *row._max, row._min );
+                    bValid = false;
+                    continue;
+                }
+                const int32 targetCount = ( row._item.empty() ? 0 : 1 ) + ( row._currency.empty() ? 0 : 1 ) + ( row._table.empty() ? 0 : 1 );
+                if ( targetCount != 1 )
+                {
+                    context.addError( "LootTable.EntryNeedsOneTarget", "<%#> needs exactly one of item=\"...\", currency=\"...\" and table=\"...\" (found %#)", pElement, targetCount );
+                    bValid = false;
+                    continue;
+                }
+                LootEntry entry;
+                entry._itemID   = row._item.key();
+                entry._currency = row._currency;
+                entry._tableID  = row._table.empty() ? hashed_string{} : hashed_string( row._table );
+                entry._weight   = row._weight;
+                entry._chance   = row._chance;
+                entry._minCount = row._min;
+                entry._maxCount = row._max.value_or( row._min );
+                outListEntry.push_back( entry );
             }
-            const int32 targetCount = ( row._item.empty() ? 0 : 1 ) + ( row._currency.empty() ? 0 : 1 ) + ( row._table.empty() ? 0 : 1 );
-            if ( targetCount != 1 )
-            {
-                context.addError( "LootTable.EntryNeedsOneTarget", "<%#> needs exactly one of item=\"...\", currency=\"...\" and table=\"...\" (found %#)", node.getName(), targetCount );
-                return false;
-            }
-            outEntry._itemID   = row._item.key();
-            outEntry._currency = row._currency;
-            outEntry._tableID  = row._table.empty() ? hashed_string{} : hashed_string( row._table );
-            outEntry._weight   = row._weight;
-            outEntry._chance   = row._chance;
-            outEntry._minCount = row._min;
-            outEntry._maxCount = row._max.value_or( row._min );
-            return true;
+            return bValid;
         }
 
         /** @brief 뽑기 줄의 가중치입니다. 음수는 고르기 · 확률 계산이 0 으로 친다(`DeterministicRandom32::sumWeights`). */
@@ -79,7 +84,7 @@ namespace sw
     {
         using Element                          = XMLCatalogElement<LootCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&LootCatalog::loadTable>( "Table" ),
+            Element::of<&LootCatalog::loadTable>( LootCatalog::kTableElement ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         for ( const LootTableDef& table : getAll() )
@@ -105,15 +110,13 @@ namespace sw
             return false;
         }
         LootTableDef table;
-        table._id            = row._id;
-        table._minRolls      = row._rolls;
-        table._maxRolls      = row._rollsMax.value_or( row._rolls );
-        table._noneWeight    = row._none;
-        const auto readEntry = [&]( const XMLNode& child, LootEntry& outEntry )
-        { return readLootEntry( child, context, outEntry ); };
-        // 두 목록을 다 읽어 틀린 줄을 한 번에 알리고, 하나라도 틀리면 테이블을 넣지 않는다(줄이 빠진 테이블은 확률이 바뀐다).
-        bool bEntriesRead = GameDataXML::readChildrenInto( node, "Entry", table._listEntry, readEntry );
-        bEntriesRead      = GameDataXML::readChildrenInto( node, "Always", table._listAlways, readEntry ) && bEntriesRead;
+        table._id         = row._id;
+        table._minRolls   = row._rolls;
+        table._maxRolls   = row._rollsMax.value_or( row._rolls );
+        table._noneWeight = row._none;
+        // 두 목록을 다 옮겨 틀린 줄을 한 번에 알리고, 하나라도 틀리면 테이블을 넣지 않는다(줄이 빠진 테이블은 확률이 바뀐다).
+        bool bEntriesRead = convertEntries( row._listEntry, XMLFields::getFieldAttributeName( &LootTableParams::_listEntry ).c_str(), table._listEntry, context );
+        bEntriesRead      = convertEntries( row._listAlways, XMLFields::getFieldAttributeName( &LootTableParams::_listAlways ).c_str(), table._listAlways, context ) && bEntriesRead;
         return bEntriesRead && GameDataXML::addUnique( table, context, *this );
     }
 

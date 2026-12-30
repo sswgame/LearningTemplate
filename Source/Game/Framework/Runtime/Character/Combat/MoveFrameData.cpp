@@ -18,51 +18,42 @@
 namespace sw
 {
     MoveFrameData::MoveFrameData()
-        : _listHitbox{}
-        , _listCancel{}
-        , _bLauncher{ SW_FALSE }
+        : _bLauncher{ SW_FALSE }
         , _bKnockdown{ SW_FALSE }
         , _bWallSplat{ SW_FALSE }
         , _bUnblockable{ SW_FALSE }
     {
     }
 
-    bool MoveFrameData::readChildren( const XMLNode& node, ValidationContext& context )
+    bool MoveFrameData::resolveFrameRanges( ValidationContext& context )
     {
         const utf8* const pID = _id.c_str();
         if ( _name.empty() )
             _name = pID;
         const int32 lastFrame = getTotalFrames();
-        const bool  bHitboxes = GameDataXML::readChildrenInto( node, "Hitbox", _listHitbox, [&]( const XMLNode& child, MoveHitbox& outHitbox )
+        bool        bValid    = true;
+        const auto  resolve   = []( int32& inoutFrame, const int32 defaultFrame )
+        { inoutFrame = inoutFrame == 0 ? defaultFrame : inoutFrame; };
+        for ( MoveHitbox& hitbox : _listHitbox )
         {
-            // 프레임 구간을 적지 않으면 기술의 활성 구간이다(이 기술의 데이터에서 온 값). readProperties 는 적지 않은 칸을 0 으로 되돌리므로 덮어쓰기로 읽는다.
-            outHitbox._fromFrame = _startup;
-            outHitbox._toFrame   = getLastActiveFrame();
-            if ( XMLFields::overlayProperties( child, outHitbox, context ) == false ) // 크기 >= 0 · to >= from · 모양은 ENUM() 이름
-                return false;
-            if ( outHitbox._fromFrame > lastFrame )
-            {
-                context.addError( "FrameData.MoveHitboxOutsideFrames", "move '%#' has a hitbox outside its frames", pID );
-                return false;
-            }
-            return true;
-        } );
-        const bool  bCancels  = GameDataXML::readChildrenInto( node, "Cancel", _listCancel, [&]( const XMLNode& child, MoveCancelWindow& outWindow )
+            resolve( hitbox._fromFrame, _startup );
+            resolve( hitbox._toFrame, getLastActiveFrame() );
+            if ( hitbox._fromFrame <= lastFrame && hitbox._fromFrame <= hitbox._toFrame )
+                continue;
+            context.addError( "FrameData.MoveHitboxOutsideFrames", "move '%#' has a hitbox outside its frames", pID );
+            bValid = false;
+        }
+        for ( MoveCancelWindow& window : _listCancel )
         {
-            // 구간을 적지 않으면 활성 구간 다음부터 기술 끝까지다.
-            outWindow._fromFrame = getLastActiveFrame() + 1;
-            outWindow._toFrame   = lastFrame;
-            if ( XMLFields::overlayProperties( child, outWindow, context ) == false ) // to >= from 은 PROPERTY 가 본다
-                return false;
-            const bool bNamesNothing = outWindow._listMoveID.empty() && outWindow._listGroup.empty();
-            if ( bNamesNothing || outWindow._toFrame < outWindow._fromFrame )
-            {
-                context.addError( "FrameData.MoveEmptyCancelWindow", "move '%#' has an empty cancel window", pID );
-                return false;
-            }
-            return true;
-        } );
-        return bHitboxes && bCancels;
+            resolve( window._fromFrame, getLastActiveFrame() + 1 );
+            resolve( window._toFrame, lastFrame );
+            const bool bNamesNothing = window._listMoveID.empty() && window._listGroup.empty();
+            if ( bNamesNothing == false && window._fromFrame <= window._toFrame )
+                continue;
+            context.addError( "FrameData.MoveEmptyCancelWindow", "move '%#' has an empty cancel window", pID );
+            bValid = false;
+        }
+        return bValid;
     }
 
     MoveCancelWindow::MoveCancelWindow()
@@ -87,7 +78,7 @@ namespace sw
     {
         using Element                          = XMLCatalogElement<MoveCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&MoveCatalog::loadMove>( "Move" ),
+            Element::of<&MoveCatalog::loadMove>( MoveCatalog::kMoveElement ),
             Element::of<&MoveCatalog::loadCombo>( "Combo" ).uncounted(), // 기술 없이 콤보만 있는 파일은 빈 파일이다
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 콤보는 기술을 다 읽은 뒤에 이름을 본다
@@ -133,7 +124,7 @@ namespace sw
         auto [move, bValid] = XMLFields::readProperties<CommandMoveDef>( node, context );
         if ( move._id.empty() )
             return false;
-        bValid = move.readChildren( node, context ) && bValid;
+        bValid = move.resolveFrameRanges( context ) && bValid;
         if ( bValid == false )
         {
             context.addError( "FrameData.MoveInvalidFieldsSkipped", "move '%#' has invalid fields - skipped", move._id.c_str() );

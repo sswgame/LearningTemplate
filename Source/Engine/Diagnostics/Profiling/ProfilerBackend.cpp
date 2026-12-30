@@ -9,7 +9,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -82,13 +81,9 @@ namespace sw
                 if ( type != TaskProfileHook::ZoneType::Execute )
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
-                static constexpr EnumArray<TaskProfileHook::ZoneType, const utf8*> kArrFunction = EnumArray<TaskProfileHook::ZoneType, const utf8*>::makeKeyed( {
-                    {      TaskProfileHook::ZoneType::Execute,      "TaskSubsystem::executeTask"},
-                    {TaskProfileHook::ZoneType::WaitTaskGroup,    "TaskSubsystem::waitTaskGroup"},
-                    {     TaskProfileHook::ZoneType::WaitJoin, "TaskSubsystem::runParallelRange"},
-                } );
-                entry._key                                                                      = key;
-                entry._pSite                                                                    = ProfilerBackend::registerZoneSite( zoneName.c_str(), kArrFunction[type], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( type ) );
+                // 종류는 이름의 "Wait " 와 줄 번호 칸이 가른다. 함수 칸을 종류마다 적으면 Core 의 함수 이름을 여기서 또 적게 된다.
+                entry._key   = key;
+                entry._pSite = ProfilerBackend::registerZoneSite( zoneName.c_str(), "TaskSubsystem", "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( type ) );
                 return entry._pSite;
             }
 

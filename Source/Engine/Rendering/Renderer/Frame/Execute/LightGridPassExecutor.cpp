@@ -32,7 +32,7 @@ namespace sw
             FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
-            // 생산자가 GPU 인 프레임에만 뷰 수가 0 보다 크다(GPULightBuffer::updateGPUGrid). 그때 PSO 와 버퍼는 이미 확인됐다(selectLightGridProducer, updateGPUGrid) —
+            // 생산자가 GPU 인 프레임에만 뷰 수가 0 보다 크다(GPULightBuffer.cpp 의 GPU 생산자). 그때 PSO 와 버퍼는 이미 확인됐다(selectLightGridProducer, GPU 생산자) —
             // 여기서 건너뛰면 채우지 않은 그리드를 셰이더가 읽으므로 더 거르지 않는다.
             // 쓰기 앞 UAV · 읽는 쪽(조명 패스 t12 · 볼륨 안개 · 프로브) 앞 셰이더 읽기는 그래프가 낸다(`LightGrid` — `beginFrame` 이 같은 판정으로 등록했다).
             const uint32 viewCount        = executor._state._lightBuffer.getGPUGridViewCount();

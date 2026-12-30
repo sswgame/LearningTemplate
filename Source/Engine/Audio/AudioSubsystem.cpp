@@ -40,6 +40,8 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -48,14 +50,6 @@ namespace sw
         {
             /** @brief 장치 없이 한 번의 update 가 렌더할 최대 시간(초)입니다. 멈춘 프레임 뒤에 몇 분을 몰아서 렌더하지 않게 합니다. */
             static constexpr float64 kMaxOfflineSecondsPerUpdate = 0.25;
-            /** @brief 스피커 모드의 설정 값입니다(이름 → 값 — 열거자 순서와 묶이지 않는다). */
-            static constexpr NamedValue<AudioSpeakerMode> kArrSpeakerMode[] = {
-                {      "auto",       AudioSpeakerMode::Auto},
-                {    "stereo",     AudioSpeakerMode::Stereo},
-                {"surround51", AudioSpeakerMode::Surround51},
-                {"surround71", AudioSpeakerMode::Surround71},
-                {"headphones", AudioSpeakerMode::Headphones},
-            };
 
             /**
              * @brief 클립 에셋이 있는지입니다. 클립 캐시가 이미 받았거나 읽는 중인 경로는 있다고 보고 에셋 조회를 건너뛴다 —
@@ -234,53 +228,33 @@ namespace sw
 
     bool AudioSubsystem::tryParseSpeakerMode( string_view text, AudioSpeakerMode& outMode )
     {
-        return NamedValue<AudioSpeakerMode>::tryGet( AudioSubsystemInternal::kArrSpeakerMode, text, outMode );
+        const optional<AudioSpeakerMode> mode = EnumNameCache::tryParseEnumText<AudioSpeakerMode>( text );
+        if ( mode.has_value() )
+            outMode = *mode;
+        return mode.has_value();
     }
 
     bool AudioSubsystem::tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout )
     {
-        const bool         bHasDevice  = device._channelCount > 0;
-        constexpr uint32   k71Mask     = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround71 );
-        constexpr uint32   k51BackMask = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround51 );
-        constexpr uint32   k51SideMask = AudioChannelLayoutInfo::kSpeakerFrontLeft | AudioChannelLayoutInfo::kSpeakerFrontRight | AudioChannelLayoutInfo::kSpeakerFrontCenter | AudioChannelLayoutInfo::kSpeakerLowFrequency | AudioChannelLayoutInfo::kSpeakerSideLeft |
-                                         AudioChannelLayoutInfo::kSpeakerSideRight;
-        AudioChannelLayout requested{ AudioChannelLayout::Stereo };
-        switch ( mode )
+        const bool               bHasDevice = device._channelCount > 0;
+        const AudioChannelLayout requested  = EnumNameCache::getEnumData<AudioChannelLayout>( mode );
+        if ( mode == AudioSpeakerMode::Auto )
         {
-            case AudioSpeakerMode::Auto:
-            {
-                // 선언된 모드다: 장치 마스크가 다 가진 가장 큰 레이아웃, 아니면 스테레오(그보다 적은 장치는 장치가 아래로 섞는다).
-                const uint32 mask = device._channelMask;
-                const bool   b71  = bHasDevice && ( mask & k71Mask ) == k71Mask;
-                const bool   b51  = bHasDevice && ( ( mask & k51BackMask ) == k51BackMask || ( mask & k51SideMask ) == k51SideMask );
-                if ( b71 )
-                    outLayout = AudioChannelLayout::Surround71;
-                else if ( b51 )
-                    outLayout = AudioChannelLayout::Surround51;
-                else
-                    outLayout = AudioChannelLayout::Stereo;
-                return true;
-            }
-            case AudioSpeakerMode::Stereo:
-            {
-                requested = AudioChannelLayout::Stereo;
-                break;
-            }
-            case AudioSpeakerMode::Surround51:
-            {
-                requested = AudioChannelLayout::Surround51;
-                break;
-            }
-            case AudioSpeakerMode::Surround71:
-            {
-                requested = AudioChannelLayout::Surround71;
-                break;
-            }
-            case AudioSpeakerMode::Headphones:
-            {
-                requested = AudioChannelLayout::Binaural;
-                break;
-            }
+            // 선언된 모드(`Auto`)다: 장치 마스크가 다 가진 가장 큰 레이아웃, 아니면 스테레오(그보다 적은 장치는 장치가 아래로 섞는다).
+            constexpr uint32 k71Mask     = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround71 );
+            constexpr uint32 k51BackMask = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround51 );
+            constexpr uint32 k51SideMask = AudioChannelLayoutInfo::kSpeakerFrontLeft | AudioChannelLayoutInfo::kSpeakerFrontRight | AudioChannelLayoutInfo::kSpeakerFrontCenter | AudioChannelLayoutInfo::kSpeakerLowFrequency | AudioChannelLayoutInfo::kSpeakerSideLeft |
+                                           AudioChannelLayoutInfo::kSpeakerSideRight;
+            const uint32     mask        = device._channelMask;
+            const bool       b71         = bHasDevice && ( mask & k71Mask ) == k71Mask;
+            const bool       b51         = bHasDevice && ( ( mask & k51BackMask ) == k51BackMask || ( mask & k51SideMask ) == k51SideMask );
+            if ( b71 )
+                outLayout = AudioChannelLayout::Surround71;
+            else if ( b51 )
+                outLayout = AudioChannelLayout::Surround51;
+            else
+                outLayout = requested;
+            return true;
         }
         // 명시값: 장치가 없으면 그대로(오프라인 렌더), 있으면 채널이 모자랄 때 거절한다. 몰래 낮추지 않는다.
         if ( bHasDevice && device._channelCount < AudioChannelLayoutInfo::getChannelCount( requested ) )

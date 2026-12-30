@@ -63,7 +63,7 @@ namespace sw
                 if ( move._id.empty() )
                     return result; // 빈 id 는 필수 칸 읽기가 오류로 적었다
                 const utf8* const pMoveID = move._id.c_str();
-                bValid                    = move.readChildren( node, context ) && bValid;
+                bValid                    = move.resolveFrameRanges( context ) && bValid;
                 bValid                    = readRequiredCommand( parser, node, move, move._id, move._commandNotation, context, move._command ) && bValid;
                 move._command._id         = move._id;
                 move._command._priority   = move._commandPriority;
@@ -240,7 +240,7 @@ namespace sw
                 }
                 // 기술은 끝까지 읽어 틀린 것을 한 번에 다 알린다. 하나라도 틀리면 캐릭터를 넣지 않는다(빠진 기술로 대전이 열리지 않게).
                 bool bMovesRead = true;
-                for ( const XMLNode child : node.children( "Move" ) )
+                for ( const XMLNode child : node.children( MoveCatalog::kMoveElement ) )
                 {
                     const auto [move, bMoveRead] = Internal::readMove( child, _parser, context );
                     bMovesRead                   = bMoveRead && GameDataXML::addUnique<&FighterMove::_id>( move, child, _source, context, fighter._listMove, fighter._id.view() ) && bMovesRead;
@@ -281,7 +281,7 @@ namespace sw
         };
         using Element                          = XMLCatalogElement<FighterElementReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&FighterElementReader::loadFighter>( "Fighter" ),
+            Element::of<&FighterElementReader::loadFighter>( FighterCatalog::kFighterElement ),
             Element::of<&FighterElementReader::loadStage>( "Stage" ),
         };
         FighterElementReader reader{ *this, parser, root.getSource(), params._bPlanar };

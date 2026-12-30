@@ -87,21 +87,56 @@ namespace sw
             bool   _bFieldAxis;  ///< 힘장에 축을 싣는다
         };
 
+        /** @brief 방향 종류마다의 구현이 놓이는 자리입니다. 여기의 값은 종류가 적지 않으면 쓰는 기본값이다. */
         struct ZoneFieldDirectionOps
         {
-            static float3 getAxisDirection( const float3& axisDirection, const float3&, const float3& ) { return axisDirection; }
-            static float3 getInward( const float3&, const float3& inward, const float3& ) { return inward; }
-            /** @brief 위 축 둘레의 접선입니다(위에서 보면 시계 반대). */
-            static float3 getSwirl( const float3&, const float3& inward, const float3& ) { return float3{ inward._z, 0.0f, -inward._x }; }
-            static float3 getFlow( const float3&, const float3&, const float3& flowDirection ) { return flowDirection; }
+            static constexpr uint32 kFieldDirection = SW_VFX_FIELD_DIRECTION_UNIFORM;
+            static constexpr bool   kForceField     = true;
+            static constexpr bool   kFieldAxis      = false;
+
+            /** @brief 종류 하나의 구현입니다. 종류를 더하면 열거자와 이 특수화 하나다. */
+            template <ZoneFieldDirection kDirection>
+            struct Of;
         };
 
-        // shortcut: 흐름 선(강)은 힘장 하나로 못 싣는다, 강물을 타는 이펙트가 필요하면 선분마다 상자 힘장으로
-        constexpr EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow> kArrZoneFieldDirectionRow = EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow>::makeKeyed( {
-            { ZoneFieldDirection::Uniform, { &ZoneFieldDirectionOps::getAxisDirection, SW_VFX_FIELD_DIRECTION_UNIFORM, true, true }},
-            {ZoneFieldDirection::ToCenter,     { &ZoneFieldDirectionOps::getInward, SW_VFX_FIELD_DIRECTION_TO_CENTER, true, false }},
-            {   ZoneFieldDirection::Swirl,          { &ZoneFieldDirectionOps::getSwirl, SW_VFX_FIELD_DIRECTION_SWIRL, true, false }},
-            {    ZoneFieldDirection::Flow,        { &ZoneFieldDirectionOps::getFlow, SW_VFX_FIELD_DIRECTION_UNIFORM, false, false }},
+        template <>
+        struct ZoneFieldDirectionOps::Of<ZoneFieldDirection::Uniform> : ZoneFieldDirectionOps
+        {
+            static constexpr bool kFieldAxis = true;
+
+            static float3 computeDirection( const float3& axisDirection, const float3&, const float3& ) { return axisDirection; }
+        };
+
+        template <>
+        struct ZoneFieldDirectionOps::Of<ZoneFieldDirection::ToCenter> : ZoneFieldDirectionOps
+        {
+            static constexpr uint32 kFieldDirection = SW_VFX_FIELD_DIRECTION_TO_CENTER;
+
+            static float3 computeDirection( const float3&, const float3& inward, const float3& ) { return inward; }
+        };
+
+        template <>
+        struct ZoneFieldDirectionOps::Of<ZoneFieldDirection::Swirl> : ZoneFieldDirectionOps
+        {
+            static constexpr uint32 kFieldDirection = SW_VFX_FIELD_DIRECTION_SWIRL;
+
+            /** @brief 위 축 둘레의 접선입니다(위에서 보면 시계 반대). */
+            static float3 computeDirection( const float3&, const float3& inward, const float3& ) { return float3{ inward._z, 0.0f, -inward._x }; }
+        };
+
+        template <>
+        struct ZoneFieldDirectionOps::Of<ZoneFieldDirection::Flow> : ZoneFieldDirectionOps
+        {
+            // shortcut: 흐름 선(강)은 힘장 하나로 못 싣는다, 강물을 타는 이펙트가 필요하면 선분마다 상자 힘장으로
+            static constexpr bool kForceField = false;
+
+            static float3 computeDirection( const float3&, const float3&, const float3& flowDirection ) { return flowDirection; }
+        };
+
+        constexpr EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow> kArrZoneFieldDirectionRow = EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow>::makeEach( []( auto key )
+        {
+            using Impl = ZoneFieldDirectionOps::Of<decltype( key )::value>;
+            return ZoneFieldDirectionRow{ &Impl::computeDirection, Impl::kFieldDirection, Impl::kForceField, Impl::kFieldAxis };
         } );
 
         /** @brief 수치 칸 @p slot 의 식이 문맥(대상 속성 · 위치 값 · 플래그)을 읽으면 true 입니다 — 수만 든 식은 읽을 때 값이 정해진다. */

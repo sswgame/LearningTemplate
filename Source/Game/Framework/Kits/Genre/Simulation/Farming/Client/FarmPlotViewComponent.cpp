@@ -71,12 +71,8 @@ namespace sw
         hashed_string _fastForwardAction{};
         PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Ready Color", Tooltip = "Linear tile tint when the crop is fully grown (above 1 brightens)" )
         float4 _readyColor{}; ///< 메시 정점 색이 이미 흙색이라 상태 색은 그 위에 곱하는 선형 틴트다. 1 을 넘으면 밝힌다
-        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Watered Color", Tooltip = "Linear tile tint when watered" )
-        float4 _wateredColor{};
-        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Tilled Color", Tooltip = "Linear tile tint when tilled" )
-        float4 _tilledColor{};
-        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Grass Color", Tooltip = "Linear tile tint before it is tilled (above 1 brightens)" )
-        float4 _grassColor{};
+        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Soil Colors", Tooltip = "Linear tile tint of each soil state (every key must be written, above 1 brightens)" )
+        EnumArray<FarmSoilState, float4> _arrSoilColor{};
         PROPERTY( Category = "Look", DisplayName = "Tile Spacing", Tooltip = "Distance between field tiles", Min = 0.01, Units = m )
         float32 _tileSpacing{ 1.0f };
 
@@ -147,12 +143,7 @@ namespace sw
 
     const float4& FarmPlotViewComponent::getTileColor( const FarmField::Tile& tile ) const
     {
-        if ( tile._bReady != SW_FALSE )
-            return _readyColor;
-        const FarmSoilState soil = tile.getSoilState();
-        if ( soil == FarmSoilState::Watered )
-            return _wateredColor;
-        return soil == FarmSoilState::Tilled ? _tilledColor : _grassColor;
+        return tile._bReady != SW_FALSE ? _readyColor : _arrSoilColor[tile.getSoilState()];
     }
 
     GameObjectHandle FarmPlotViewComponent::spawnTile( GameObjectManager& manager, const float3& center )

@@ -37,7 +37,7 @@ namespace sw
         fixed_string<kMaxValueLength> text;
         text.assignTruncated( value );
         // 같은 키를 두 스레드가 적으면 나중에 칸을 잡은 쪽이 남는다(쓰기는 낱말 몇 개를 담는 동안이라 기다림이 짧다).
-        _arrCell[key].writeRetrying( text );
+        _arrCell[KeyRows::getIndex( kKeys, key )].writeRetrying( text );
     }
 
     void CrashBreadcrumbRing::add( string_view text )

@@ -42,19 +42,10 @@ namespace sw
     {
         struct EconomyServiceInternal
         {
-            /** @brief 상점 · 거래소 · 작업장에서 값이 오가는 메서드입니다. 멱등 키가 필수이고 기능 플래그가 끄면 막힙니다. */
-            static constexpr bool isShopTrade( uint16 method )
-            {
-                const bool bShop   = method == EconomyProtocol::Table::getIDOf<EconomyPurchaseMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyRefundPurchaseMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyGiftPurchaseMethod>();
-                const bool bMarket = method == EconomyProtocol::Table::getIDOf<EconomySellOnMarketMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyBuyFromMarketMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyCancelListingMethod>();
-                return bShop || bMarket || method == EconomyProtocol::Table::getIDOf<EconomyUseWorkshopMethod>();
-            }
-
-            /** @brief 분개 키를 요청의 멱등 키로 만드는 메서드입니다(영수증 · 철회는 거래 id 로, 환불은 구매 키로 만든다). */
+            /** @brief 저장 작업이 요청의 멱등 키를 써야 하는 메서드입니다. 표에서 멱등 키가 필수인 메서드 가운데 분개 키를 거래 id 로 만드는 영수증 묶음만 뺍니다. */
             static constexpr bool needsIdempotencyKey( uint16 method )
             {
-                const bool bStash = method == EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>() || method == EconomyProtocol::Table::getIDOf<EconomyStashExpandMethod>();
-                return isShopTrade( method ) || bStash;
+                return EconomyProtocol::Table::needsIdempotencyKey( method ) && EconomyProtocol::getMethodGroup( method ) != EconomyMethodGroup::Receipt;
             }
 
             /** @brief 보안 난수 하나를 @p outRoll 에 채웁니다. 난수원이 없거나 실패하면 `SW_FALSE` 입니다. */
@@ -220,10 +211,9 @@ namespace sw
 
     uint16 EconomyService::validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
     {
-        const bool          bReceipt  = context._method == EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>() || context._method == EconomyProtocol::Table::getIDOf<EconomyWithdrawPurchaseMethod>();
-        const bool          bMutating = bReceipt || EconomyServiceInternal::isShopTrade( context._method );
-        const RemoteConfig* pConfig   = host.getRemoteConfig();
-        return bMutating && pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
+        const bool          bPaid   = EconomyProtocol::getMethodGroup( context._method ) != EconomyMethodGroup::None; // 값이 오가는 메서드다. 읽기와 창고는 플래그가 꺼져도 받는다
+        const RemoteConfig* pConfig = host.getRemoteConfig();
+        return bPaid && pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
     }
 
     void EconomyService::handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
@@ -930,7 +920,7 @@ namespace sw
         (void)_presenceFinds.submitFindByAccount( accountID, accountID, [this, accountID, changed = std::move( changed )]( const AccountPresenceResult& result )
         {
             if ( result.isOnline() && _presenceFinds.hasPresence() )
-                (void)_presenceFinds.getPresence()->sendRemotePush<EconomyBalanceChangedPush>( accountID, changed ); // 붙어 있지 않으면 보내지 않는다
+                (void)_presenceFinds.getPresence()->sendRemotePush<EconomyProtocol::Table, EconomyBalanceChangedPush>( accountID, changed ); // 붙어 있지 않으면 보내지 않는다
         } );
     }
 
@@ -1032,5 +1022,5 @@ namespace sw
         return _pCheckedOffers;
     }
 
-    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", NetMessageKey<EconomyBalanceChangedPush>{}, EconomyProtocol::Table{} };
+    const OnlinePushRelayEntry kEconomyRelay{ "Economy", EconomyProtocol::Table{} };
 } // namespace sw

@@ -188,7 +188,7 @@ namespace sw
                                                      OnlineMethodDesc<struct LeaderboardGetAchievementProgressMethod, OnlineNoBody, LeaderboardProgressReply, OnlineMethodFlag::ReadOnly>>,
                                                  OnlinePushList<
                                                      // 업적 id 와 달성 시각을 보낸다
-                                                     OnlinePushDesc<struct LeaderboardAchievementPush, UnlockedAchievement>>>;
+                                                     OnlineRelayedPushDesc<struct LeaderboardAchievementPush, UnlockedAchievement>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = LeaderboardResult;
 

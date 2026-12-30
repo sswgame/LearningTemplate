@@ -10,16 +10,27 @@ namespace sw
 {
     namespace
     {
-        /** @brief 요청 종류마다의 거절 조건과 실행입니다. 실행은 거절 조건을 지난 요청만 받습니다. */
+        struct LocalStoreOperationRow
+        {
+            bool ( *_isValid )( const LocalStoreRequest& request );
+            void ( *_run )( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext, LocalStoreCompletion& outCompletion );
+        };
+
         struct LocalStoreOperationOps
         {
+            /** @brief 요청 종류 하나의 거절 조건(`isValid`)과 실행(`run`, 거절 조건을 지난 요청만 받는다)입니다. 종류를 더하면 아래에 특수화 하나를 더한다. */
+            template <LocalStoreOperation kOperation>
+            struct Of;
+
             static bool isValidSlot( const LocalStoreRequest& request ) { return ILocalStore::isValidSlotName( request._slot ); }
+        };
 
-            static bool isValidWrite( const LocalStoreRequest& request ) { return isValidSlot( request ) && static_cast<int64>( request._bytes.size() ) <= ILocalStore::kMaxSlotSize; }
+        template <>
+        struct LocalStoreOperationOps::Of<LocalStoreOperation::Read> : LocalStoreOperationOps
+        {
+            static bool isValid( const LocalStoreRequest& request ) { return isValidSlot( request ); }
 
-            static bool isValidList( const LocalStoreRequest& request ) { return ILocalStore::isValidGroupPrefix( request._slot ); }
-
-            static void read( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext, LocalStoreCompletion& outCompletion )
+            static void run( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext, LocalStoreCompletion& outCompletion )
             {
                 vector<uint8> envelopeBytes;
                 outCompletion._result = storage.readSlot( request._slot, envelopeBytes );
@@ -48,38 +59,46 @@ namespace sw
                     }
                 }
             }
+        };
 
-            static void write( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext, LocalStoreCompletion& outCompletion )
+        template <>
+        struct LocalStoreOperationOps::Of<LocalStoreOperation::Write> : LocalStoreOperationOps
+        {
+            static bool isValid( const LocalStoreRequest& request ) { return isValidSlot( request ) && static_cast<int64>( request._bytes.size() ) <= ILocalStore::kMaxSlotSize; }
+
+            static void run( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext, LocalStoreCompletion& outCompletion )
             {
                 vector<uint8> envelopeBytes;
                 outCompletion._result = LocalSealContext::seal( sealContext, request._bytes.data(), request._bytes.size(), request._params, envelopeBytes );
                 if ( outCompletion._result == LocalStoreResult::Ok )
                     outCompletion._result = storage.writeSlot( request._slot, envelopeBytes );
             }
+        };
 
-            static void erase( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext&, LocalStoreCompletion& outCompletion )
+        template <>
+        struct LocalStoreOperationOps::Of<LocalStoreOperation::Erase> : LocalStoreOperationOps
+        {
+            static bool isValid( const LocalStoreRequest& request ) { return isValidSlot( request ); }
+
+            static void run( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext&, LocalStoreCompletion& outCompletion )
             {
                 outCompletion._result = storage.eraseSlot( request._slot );
             }
+        };
 
-            static void list( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext&, LocalStoreCompletion& outCompletion )
+        template <>
+        struct LocalStoreOperationOps::Of<LocalStoreOperation::List> : LocalStoreOperationOps
+        {
+            static bool isValid( const LocalStoreRequest& request ) { return ILocalStore::isValidGroupPrefix( request._slot ); }
+
+            static void run( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext&, LocalStoreCompletion& outCompletion )
             {
                 outCompletion._result = storage.listSlots( request._slot, outCompletion._listSlotEntry );
             }
         };
 
-        struct LocalStoreOperationRow
-        {
-            bool ( *_isValid )( const LocalStoreRequest& request );
-            void ( *_run )( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext, LocalStoreCompletion& outCompletion );
-        };
-
-        constexpr EnumArray<LocalStoreOperation, LocalStoreOperationRow> kArrLocalStoreOperationRow = EnumArray<LocalStoreOperation, LocalStoreOperationRow>::makeKeyed( {
-            { LocalStoreOperation::Read,   { &LocalStoreOperationOps::isValidSlot, &LocalStoreOperationOps::read }},
-            {LocalStoreOperation::Write, { &LocalStoreOperationOps::isValidWrite, &LocalStoreOperationOps::write }},
-            {LocalStoreOperation::Erase,  { &LocalStoreOperationOps::isValidSlot, &LocalStoreOperationOps::erase }},
-            { LocalStoreOperation::List,   { &LocalStoreOperationOps::isValidList, &LocalStoreOperationOps::list }},
-        } );
+        constexpr auto kArrLocalStoreOperationRow = EnumArray<LocalStoreOperation, LocalStoreOperationRow>::makeEach( []( auto key )
+        { return LocalStoreOperationRow{ &LocalStoreOperationOps::Of<decltype( key )::value>::isValid, &LocalStoreOperationOps::Of<decltype( key )::value>::run }; } );
 
         /** @brief 백엔드에 닿기 전에 거절할 요청이면(이름, 상한) Invalid 완료를 만들고 true 입니다. */
         bool tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )

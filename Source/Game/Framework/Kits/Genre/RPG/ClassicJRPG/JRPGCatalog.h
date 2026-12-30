@@ -14,6 +14,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -45,6 +46,28 @@ namespace sw
 
     /** @brief 직업 · 적의 능력치 묶음입니다. 데이터에 적지 않은 칸은 0 이다. */
     using JRPGStats = EnumArray<JRPGStat, int32>;
+
+    /** @brief 데이터에 적은 능력치 한 칸(`hp="100"`)입니다. */
+    REFLECT()
+    struct JRPGStatEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{}; ///< `JRPGStat` 의 글
+        PROPERTY( Min = 0 )
+        int32 _value{ 0 };
+    };
+
+    /** @brief 원소 하나의 능력치 속성입니다. 능력치마다 칸을 선언하지 않고 이름째 받아 `JRPGStats` 로 옮긴다. */
+    REFLECT()
+    struct JRPGStatAttributes
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ExtraAttributeList<JRPGStatEntry> _listEntry{};
+    };
 
     /** @brief 주문과 특기가 하는 일입니다. */
     ENUM()
@@ -109,11 +132,16 @@ namespace sw
         PROPERTY( Name = "resourceOnSpell", Min = 0 )
         int32 _resourceOnSpell{ 0 }; ///< 자원을 쓰지 않는 주문 한 번에 얻는 자원
         PROPERTY( Name = "fieldCommand" )
-        JRPGFieldCommand       _fieldCommand{ JRPGFieldCommand::None }; ///< 이 직업의 주인공이 NPC 에게 쓰는 커맨드
+        JRPGFieldCommand _fieldCommand{ JRPGFieldCommand::None }; ///< 이 직업의 주인공이 NPC 에게 쓰는 커맨드
+        PROPERTY( XMLForm = Repeated, Name = "Learn" )
         vector<JRPGLearnEntry> _listLearn{};
+        PROPERTY( XMLForm = Repeated, Name = "Require" )
         vector<JobRequirement> _listRequire{}; ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
-        JRPGStats              _base{};        ///< 레벨 1 능력치(원소의 속성)
-        JRPGStats              _growth{};      ///< 레벨당 성장치(`<Growth>` 자식)
+        PROPERTY( Name = "Growth" )
+        JRPGStatAttributes _growthAttributes{}; ///< `<Growth>` 에 적은 그대로다. 읽은 뒤 `_growth` 로 옮긴다
+
+        JRPGStats _base{};   ///< 레벨 1 능력치(원소의 속성)
+        JRPGStats _growth{}; ///< 레벨당 성장치
     };
 
     /** @brief 주문, 특기, 무공 초식 하나입니다. */
@@ -309,7 +337,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string              _id{};
+        hashed_string _id{};
+        PROPERTY( XMLForm = Repeated, Name = "Group" )
         vector<JRPGEncounterGroup> _listGroup{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _rate{ 0.0625f }; ///< 걸음 하나당 조우 확률

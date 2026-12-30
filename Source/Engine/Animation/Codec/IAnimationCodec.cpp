@@ -2,12 +2,8 @@
 
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
-
-#include "Engine/Animation/Codec/ACL/ACLAnimationCodec.h"
-#include "Engine/Animation/Codec/RawAnimationCodec.h"
+#include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {
@@ -17,19 +13,6 @@ namespace sw
         {
             /** @brief 가상 정점 넷입니다. 본 원점과 세 축 방향(shell 거리를 곱한 위치)입니다. */
             static constexpr uint32 kVirtualVertexCount = 4;
-
-            /** @brief 등록된 코덱 표입니다. 번호 순서입니다. */
-            static const EnumArray<AnimationCodecID, const IAnimationCodec*>& getCodecTable()
-            {
-                // 코덱은 상태가 없다 — 표가 인스턴스를 든다(코덱마다 정적 접근자를 두지 않는다).
-                static const RawAnimationCodec s_rawCodec;
-                static const ACLAnimationCodec s_aclCodec;
-                static const auto              s_arrCodec = EnumArray<AnimationCodecID, const IAnimationCodec*>::makeKeyed( {
-                    {AnimationCodecID::Raw, &s_rawCodec},
-                    {AnimationCodecID::ACL, &s_aclCodec},
-                } );
-                return s_arrCodec;
-            }
 
             /** @brief 모델 공간 행렬로 가상 정점 하나를 옮깁니다. */
             static float3 transformVirtualVertex( const float4x4& model, uint32 vertexIndex, float32 shellDistance )
@@ -87,6 +70,8 @@ namespace sw
         };
     } // namespace
 
+    SW_DEFINE_REGISTRY( IAnimationCodec::getEntries, RegistrationList<const IAnimationCodec>, RegistrationOrder::Insertion, TextCase::IgnoreCase )
+
     void AnimationRawClip::sample( float32 time, Pose& outPose ) const
     {
         const uint32 trackCount = getTrackCount();
@@ -122,17 +107,17 @@ namespace sw
 
     const IAnimationCodec* AnimationCodecRegistry::findCodec( AnimationCodecID id )
     {
-        return id < AnimationCodecID::Count ? IAnimationCodecInternal::getCodecTable()[id] : nullptr;
+        for ( const IAnimationCodec* pCodec : IAnimationCodec::getEntries().getItems() )
+        {
+            if ( pCodec->getID() == id )
+                return pCodec;
+        }
+        return nullptr;
     }
 
     const IAnimationCodec* AnimationCodecRegistry::findCodecByName( string_view name )
     {
-        for ( const IAnimationCodec* pCodec : IAnimationCodecInternal::getCodecTable() )
-        {
-            if ( StringUtil::equals( name, string_view( pCodec->getName() ), TextCase::IgnoreCase ) )
-                return pCodec;
-        }
-        return nullptr;
+        return IAnimationCodec::getEntries().findByName( name );
     }
 
     bool AnimationCodecRegistry::compressAndMeasure( const IAnimationCodec& codec, const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes,

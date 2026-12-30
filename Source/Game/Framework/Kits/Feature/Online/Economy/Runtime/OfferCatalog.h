@@ -53,13 +53,27 @@ namespace sw
         Count,
     };
 
+    /** @brief 가격 · 지급 원소 하나의 글입니다(`<Price asset amount/>` · `<Grant asset amount/>`). 읽은 뒤 원장 형식(`LedgerAssetAmount`)으로 검사해 옮깁니다. */
+    REFLECT()
+    struct OfferLegDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _asset{};
+        PROPERTY()
+        int64 _amount{ 0 };
+    };
+
     /** @brief 확률 상품의 항목 하나입니다(`<Drop asset amount weight/>`). 구매마다 서버가 항목 하나를 가중치 비율로 뽑아 지급합니다. */
     REFLECT()
     struct OfferDrop
     {
         REFLECT_BODY();
 
-        LedgerAssetID _assetID{}; ///< `asset` 속성(원장 형식이라 읽기 코드가 손으로 읽습니다)
+        LedgerAssetID _assetID{}; ///< `_asset` 을 원장 형식으로 검사한 것
+        PROPERTY()
+        string _asset{};
         PROPERTY( Name = "amount", Required, Min = 1 )
         int64 _amount{ 0 };
         PROPERTY( Name = "weight", Required, Min = 1, Max = 1000000 )
@@ -72,9 +86,14 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<LedgerAssetAmount> _listPrice{};   ///< `<Price asset amount>` 자식에서 읽는다. 화폐(가상이면 재원 순서로)와 양이다
-        vector<LedgerAssetAmount> _listGrant{};   ///< `<Grant asset amount>` 자식에서 읽는다
-        vector<OfferProduct>      _listProduct{}; ///< `<Product>` 자식에서 읽는다
+        vector<LedgerAssetAmount> _listPrice{}; ///< `_listPriceDef` 를 원장 형식으로 옮긴 것. 화폐(가상이면 재원 순서로)와 양이다
+        vector<LedgerAssetAmount> _listGrant{}; ///< `_listGrantDef` 를 원장 형식으로 옮긴 것
+        PROPERTY( XMLForm = Repeated, Name = "Price" )
+        vector<OfferLegDef> _listPriceDef{};
+        PROPERTY( XMLForm = Repeated, Name = "Grant" )
+        vector<OfferLegDef> _listGrantDef{};
+        PROPERTY( XMLForm = Repeated, Name = "Product" )
+        vector<OfferProduct> _listProduct{};
         PROPERTY( Required )
         string _id{};
         PROPERTY( Name = "startMs" )
@@ -84,8 +103,9 @@ namespace sw
         PROPERTY( Name = "limit", Min = 0 )
         int32 _limitPerAccount{ 0 };
         PROPERTY( Name = "maxCount", Min = 1 )
-        int32             _maxCountPerPurchase{ 1 };
-        vector<OfferDrop> _listDrop{}; ///< `<Drop>` 자식에서 읽는다. 있으면 확률 상품(한 번에 하나)입니다
+        int32 _maxCountPerPurchase{ 1 };
+        PROPERTY( XMLForm = Repeated, Name = "Drop" )
+        vector<OfferDrop> _listDrop{}; ///< 있으면 확률 상품(한 번에 하나)입니다
         PROPERTY( Name = "category" )
         string _category{}; ///< 캐시 상점의 진열 분류 이름. 비면 진열하지 않는다
         PROPERTY( Name = "tryOnSlot" )

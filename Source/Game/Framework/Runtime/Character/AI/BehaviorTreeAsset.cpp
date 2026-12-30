@@ -118,7 +118,7 @@ namespace sw
                 _context.addError( "BehaviorTreeAsset.SubTreeUnreadable", "<SubTree tree=\"%#\">: %#", treePath.c_str(), document.getLastError().c_str() );
                 return false;
             }
-            const XMLNode root  = document.getRoot( "BehaviorTree" );
+            const XMLNode root  = document.getRoot( BehaviorTreeAsset::kXMLRootName );
             const XMLNode first = root.isValid() ? root.findChild() : XMLNode{};
             if ( first.isValid() == false || first.findNextSibling().isValid() )
             {

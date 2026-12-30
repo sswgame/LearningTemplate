@@ -116,6 +116,9 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
+        // 원소 이름이다(`RhythmChart.cpp` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kNoteElement = "Note";
+
         REFLECT_BODY( DevReflect );
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RhythmChart>` 가 접미사로 가른다. */

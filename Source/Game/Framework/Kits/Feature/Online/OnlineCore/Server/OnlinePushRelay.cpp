@@ -32,13 +32,10 @@ namespace sw
 
     SW_DEFINE_REGISTRY( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, RegistrationOrder::ByOrderThenName )
 
-    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 type, FullyQualifiedNameFunction pGetPushFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName,
-                                                ConvertFunction pConvert, source_location site )
+    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 rangeBase, vector<Row> listRow, source_location site )
         : _pName{ pName }
-        , _pGetPushFullyQualifiedName{ pGetPushFullyQualifiedName }
-        , _pGetBodyFullyQualifiedName{ pGetBodyFullyQualifiedName }
-        , _pConvert{ pConvert }
-        , _type{ type }
+        , _listRow{ std::move( listRow ) }
+        , _rangeBase{ rangeBase }
         , _autoRegister{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
     {
     }
@@ -53,40 +50,48 @@ namespace sw
         FatalFormat::reportFatalError( "Online push relay entry could not be registered (missing name)" );
     }
 
-    bool OnlinePushRelayEntry::matches( const OnlinePushRelay& relay ) const
-    {
-        return string_view( _pGetPushFullyQualifiedName().c_str() ) == string_view( relay._pushName );
-    }
-
-    const OnlinePushRelayEntry* OnlinePushRelayEntry::find( const OnlinePushRelay& relay )
+    void OnlinePushRelayEntry::requireRange( uint16 rangeBase )
     {
         for ( const OnlinePushRelayEntry* pEntry : getEntries().getItems() )
         {
-            if ( pEntry->matches( relay ) )
-                return pEntry;
+            if ( pEntry->_rangeBase == rangeBase )
+                return;
+        }
+        FatalFormat::reportFatalError( "The kit's protocol table has relayed pushes but its server .cpp has no OnlinePushRelayEntry (range %#)", static_cast<uint32>( rangeBase ) );
+    }
+
+    const OnlinePushRelayEntry::Row* OnlinePushRelayEntry::findRow( const OnlinePushRelay& relay )
+    {
+        for ( const OnlinePushRelayEntry* pEntry : getEntries().getItems() )
+        {
+            for ( const Row& row : pEntry->_listRow )
+            {
+                if ( string_view( row._pGetPushFullyQualifiedName().c_str() ) == string_view( relay._pushName ) )
+                    return &row;
+            }
         }
         return nullptr;
     }
 
     bool OnlinePushRelay::convert( uint16& outType, BitWriter& outBody, const OnlinePushRelayLog& log ) const
     {
-        const OnlinePushRelayEntry* pEntry = OnlinePushRelayEntry::find( *this );
-        if ( pEntry == nullptr )
+        const OnlinePushRelayEntry::Row* pRow = OnlinePushRelayEntry::findRow( *this );
+        if ( pRow == nullptr )
         {
             log.recordRejected( *this, "this build has no relay entry for the push" );
             return false;
         }
-        if ( string_view( pEntry->_pGetBodyFullyQualifiedName().c_str() ) != string_view( _bodyType ) )
+        if ( string_view( pRow->_pGetBodyFullyQualifiedName().c_str() ) != string_view( _bodyType ) )
         {
             log.recordRejected( *this, "the push carries another body type in this build" );
             return false;
         }
-        if ( pEntry->_pConvert( _bodyBytes, outBody ) == false )
+        if ( pRow->_pConvert( _bodyBytes, outBody ) == false )
         {
             log.recordRejected( *this, "the body could not be read (semantic version, unknown enumerator, range)" );
             return false;
         }
-        outType = pEntry->_type;
+        outType = pRow->_type;
         return true;
     }
 } // namespace sw

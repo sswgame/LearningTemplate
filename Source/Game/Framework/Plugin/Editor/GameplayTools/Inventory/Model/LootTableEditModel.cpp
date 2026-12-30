@@ -8,12 +8,8 @@ namespace sw::editor
 {
     namespace
     {
-        // 원소 이름은 런타임 로더(`LootCatalog::loadTable`)가 읽는 철자다.
-        constexpr const utf8* kTableElement     = "Table";
-        constexpr const utf8* kLootEntryElement = "Entry";
-        constexpr const utf8* kAlwaysElement    = "Always";
-        constexpr const utf8* kCurrencyLabel    = "currency: ";
-        constexpr const utf8* kTableLabel       = "table: ";
+        constexpr const utf8* kCurrencyLabel = "currency: ";
+        constexpr const utf8* kTableLabel    = "table: ";
 
         string makeLootEntryLabel( const LootEntry& entry )
         {
@@ -48,19 +44,21 @@ namespace sw::editor
         if ( isRuntimeLoaded() == false )
             return;
         vector<int32> listTable;
-        collectChildren( getDocument().getParsed().getRootIndex(), kTableElement, listTable );
+        collectChildren( getDocument().getParsed().getRootIndex(), LootCatalog::kTableElement, listTable );
         if ( matchRuntimeCount( listTable.size(), _runtime.getCount() ) == false )
             return;
         _listTable.resize( listTable.size() );
         vector<int32> listEntry;
         vector<int32> listAlways;
+        const string  entryName  = XMLFields::getFieldAttributeName( &LootTableParams::_listEntry );
+        const string  alwaysName = XMLFields::getFieldAttributeName( &LootTableParams::_listAlways );
         for ( size_t index = 0; index < listTable.size(); ++index )
         {
             const LootTableDef& def = _runtime.getAt( index );
             Row&                row = _listTable[index];
             row._element            = listTable[index];
-            collectChildren( row._element, kLootEntryElement, listEntry );
-            collectChildren( row._element, kAlwaysElement, listAlways );
+            collectChildren( row._element, entryName, listEntry );
+            collectChildren( row._element, alwaysName, listAlways );
             const bool bMatched = matchRuntimeCount( listEntry.size(), def._listEntry.size() ) && matchRuntimeCount( listAlways.size(), def._listAlways.size() );
             if ( bMatched == false )
             {

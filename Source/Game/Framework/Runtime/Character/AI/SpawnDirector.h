@@ -116,6 +116,10 @@ namespace sw
         friend class XMLCatalog<SpawnTable>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kEntryElement = "Entry";
+        static constexpr const utf8* kCurveElement = "Curve";
+
         /** @brief 이 데이터 종류입니다(등록은 `SpawnDirector.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<SpawnTable>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "spawntable", AssetTypeDesc::PathRule{ {}, {}, ".spawns.xml" }, {} );
         SpawnTable();
@@ -159,7 +163,7 @@ namespace sw
 
     private:
         XMLCatalogFieldList<SpawnTable> _elementRows{};
-        GameCatalog<SpawnEntryDef>      _catalog{ _elementRows.add<&SpawnTable::_catalog>( "Entry" ) };
+        GameCatalog<SpawnEntryDef>      _catalog{ _elementRows.add<&SpawnTable::_catalog>( kEntryElement ) };
         FloatCurve                      _curve;
         SpawnTableRootParams            _params;
     };

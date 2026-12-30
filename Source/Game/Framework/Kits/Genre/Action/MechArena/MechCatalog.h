@@ -107,7 +107,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string             _id{};
+        hashed_string _id{};
+        PROPERTY( XMLForm = Repeated, Name = "Weapon" )
         vector<MechWeaponSlotDef> _listWeapon{};
         PROPERTY( Min = 0.0 )
         float32 _speed{ 8.0f };
@@ -126,8 +127,11 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY()
-        hashed_string       _rank{}; ///< "S", "A", "B", "C" 같은 랭크 표기(게임이 정한다)
+        hashed_string _rank{}; ///< "S", "A", "B", "C" 같은 랭크 표기(게임이 정한다)
+        PROPERTY( XMLForm = Repeated, Name = "Mode" )
         vector<MechModeDef> _listMode{};
+        PROPERTY( XMLForm = Repeated, Name = "Weapon" )
+        vector<MechWeaponSlotDef> _listSingleModeWeapon{}; ///< `<Mode>` 없이 바로 단 무기. 읽은 뒤 형태 "default" 로 옮긴다
         PROPERTY( Name = "speed", Min = 0.0 )
         optional<float32> _singleModeSpeed{}; ///< `<Mode>` 없이 무기를 바로 단 기체의 속도(`<Mech speed>`). 형태가 있으면 적지 않는다
         PROPERTY( Name = "hp", Min = 1.0 )
@@ -197,7 +201,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        StatBlock     _modifier{};
+        PROPERTY( Name = "Stats" )
+        StatBlock _modifier{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _threshold{ 0.3f }; ///< HealthBelow 의 체력 비율
         PROPERTY()

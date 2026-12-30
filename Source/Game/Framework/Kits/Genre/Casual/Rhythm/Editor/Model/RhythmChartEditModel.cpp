@@ -23,8 +23,6 @@ namespace sw::editor
     {
         struct RhythmChartEditModelInternal
         {
-            // 원소 이름은 런타임 로더(`RhythmChart::loadRoot`)가 읽는 철자다.
-            static constexpr const utf8* kNoteElement = "Note";
 
             /** @brief 두 박을 같은 자리로 보는 차이입니다 — 셋잇단(1/3 박)처럼 float 로 딱 떨어지지 않는 맞춤 걸음의 오차보다 크고 가장 잔 걸음(1/8 박)보다 훨씬 작다. */
             static constexpr float32 kBeatTolerance = MathUtil::kCoarseEpsilon;
@@ -136,7 +134,7 @@ namespace sw::editor
                     _listTiming.push_back( TimingRow{ *beat, element, typeRow._type } ); // 로더가 읽은 문서라 `beat` 는 있다(Required)
             }
         }
-        collectChildren( parsed.getRootIndex(), Internal::kNoteElement, listElement );
+        collectChildren( parsed.getRootIndex(), RhythmChart::kNoteElement, listElement );
         _listNote.reserve( listElement.size() );
         const string laneName    = XMLFields::getFieldAttributeName( &RhythmNoteDef::_lane );
         const string beatName    = XMLFields::getFieldAttributeName( &RhythmNoteDef::_beat );
@@ -192,11 +190,10 @@ namespace sw::editor
 
     optional<uint32> RhythmChartEditModel::addNote( int32 lane, float32 beat )
     {
-        using Internal      = RhythmChartEditModelInternal;
         const bool bInChart = 0 <= lane && lane < getLaneCount() && beat >= 0.0f;
         if ( bInChart == false || findNoteAt( lane, beat ).has_value() )
             return nullopt;
-        if ( addElement( getDocument().getParsed().getRootIndex(), Internal::kNoteElement,
+        if ( addElement( getDocument().getParsed().getRootIndex(), RhythmChart::kNoteElement,
                          { makeInteger( XMLFields::getFieldAttributeName( &RhythmNoteDef::_lane ), lane ), makeNumber( XMLFields::getFieldAttributeName( &RhythmNoteDef::_beat ), beat ) } ) == false )
             return nullopt;
         // 새 노트는 문서의 마지막 `<Note>` 다

@@ -34,26 +34,26 @@ namespace sw
         }
 
         // 덤프 · 리포트는 로그 폴더에 둔다 — 사용자가 폴더 하나만 보내면 되도록. 로그가 고정 이름 파일(`-log-file`)이면 다음 실행의 보고 묶음이
-        // 그 파일을 찾도록 문맥에 적는다(기본 로그는 세션 접미사로 찾는다 — `CrashContextKey::LogFile`).
+        // 그 파일을 찾도록 문맥에 적는다(기본 로그는 세션 접미사로 찾는다 — `CrashContextKeys::_pLogFile`).
         _handler.setReportFolder( Logger::getGlobalBackend()->getLogFolderPath() );
         string     fixedLogFile;
         const bool bLogFileGiven = _pCommandLine != nullptr && _pCommandLine->getCommandLine().readText( CommandLineArgument::LOG_FILE, fixedLogFile );
         if ( bLogFileGiven )
-            _handler.setContextValue( CrashContextKey::LogFile, fixedLogFile );
+            _handler.setContextValue( &CrashContextKeys::_pLogFile, fixedLogFile );
         _handler.install();
 
         // 크래시 리포트에 함께 나갈 값들이다. 덤프만으로는 알 수 없는 것들이다. 게임은 콘텐츠 루트 단계가, 백엔드는 RHI 단계가 덧붙인다.
-        _handler.setContextValue( CrashContextKey::Build, build::kConfigName );
-        _handler.setContextValue( CrashContextKey::Platform, build::kPlatformName );
+        _handler.setContextValue( &CrashContextKeys::_pBuild, build::kConfigName );
+        _handler.setContextValue( &CrashContextKeys::_pPlatform, build::kPlatformName );
         // 호스트 코드 이미지(실행 파일, Windows 는 부트스트랩이 올린 `<이름>Main.dll`)의 심볼 서버 열쇠. 덤프가 없는 리눅스 · 안드로이드 보고는 이것으로 심볼을 찾는다(덤프의 모듈 목록에도 같은 값이 있다).
-        _handler.setContextValue( CrashContextKey::SymbolKey, ModuleBuildID::find( nullptr )._id );
+        _handler.setContextValue( &CrashContextKeys::_pSymbolKey, ModuleBuildID::find( nullptr )._id );
         refreshBuildID();
         return SubsystemInitResult::Succeeded;
     }
 
     void CrashHandlerSubsystem::refreshBuildID()
     {
-        _handler.setContextValue( CrashContextKey::BuildID, ModuleRegistrationHostSubsystem::findThisBuildIDText() );
+        _handler.setContextValue( &CrashContextKeys::_pBuildID, ModuleRegistrationHostSubsystem::findThisBuildIDText() );
     }
 
     span<const utf8* const> CrashHandlerSubsystem::getSubsystemDependencies() const

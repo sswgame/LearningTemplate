@@ -20,23 +20,8 @@
 
 namespace sw
 {
-    /** @brief 데이터 원소의 `asset` 속성 글입니다. 원장 자산 id 는 글에서 만드는 검사(`LedgerAssetID::tryParse`)가 있어 카탈로그가 글로 받아 넘깁니다. */
-    REFLECT()
-    struct LedgerAssetAttribute
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _asset{};
-    };
-
     namespace
     {
-        /** @brief `asset` 을 읽는 둘째 스키마가 넘기는 이름입니다. 모르는 속성은 첫 스키마 읽기가 이미 알린다. */
-        bool acceptAnyName( const utf8* )
-        {
-            return true;
-        }
-
         constexpr int64 kOfferMillisecondsPerDay = 86400000;
         constexpr int64 kOfferDaysPerWeek        = 7;
         constexpr int64 kEpochDayOfWeek          = 3; ///< 1970-01-01 은 목요일이다(월요일이 0)
@@ -63,47 +48,59 @@ namespace sw
             outText.append( "%" );
         }
 
-        /** @brief 확률 항목 하나를 읽습니다. 자산 글은 원장 형식으로 검사합니다. */
-        PropertyReadResult<OfferDrop> readOfferDrop( const XMLNode& node, ValidationContext& context )
+        bool isLegAmountValid( int64 amount )
         {
-            PropertyReadResult<OfferDrop> read    = XMLFields::readProperties<OfferDrop>( node, context, &XMLFields::isFieldName<LedgerAssetAttribute> );
-            const auto                    asset   = XMLFields::readProperties<LedgerAssetAttribute>( node, context, &acceptAnyName );
-            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( asset._value._asset );
-            const bool                    bAsset  = assetID.has_value() && assetID->isEmpty() == false;
-            const bool                    bAmount = 1 <= read._value._amount && read._value._amount <= LedgerConstant::kMaxAmount;
-            if ( bAsset == false || bAmount == false )
+            return 1 <= amount && amount <= LedgerConstant::kMaxAmount;
+        }
+
+        /** @brief 확률 항목의 자산 글을 원장 형식으로 검사해 옮깁니다. 양의 범위도 함께 봅니다. */
+        [[nodiscard]] bool resolveDrops( vector<OfferDrop>& inoutListDrop, ValidationContext& context )
+        {
+            bool bValid = true;
+            for ( OfferDrop& drop : inoutListDrop )
             {
-                context.addError( "OfferCatalog.DropInvalid", "<%# asset=\"%#\" amount=\"%#\"> needs a ledger asset id and an amount in 1..%#", node.getName(),
-                                  asset._value._asset.c_str(), read._value._amount, LedgerConstant::kMaxAmount );
-                read._bValid = false;
-                return read;
+                const optional<LedgerAssetID> assetID  = LedgerAssetID::tryParse( drop._asset );
+                const bool                    bAssetOk = assetID.has_value() && assetID->isEmpty() == false;
+                if ( bAssetOk && isLegAmountValid( drop._amount ) )
+                {
+                    drop._assetID = *assetID;
+                    continue;
+                }
+                context.addError( "OfferCatalog.DropInvalid", "<Drop asset=\"%#\" amount=\"%#\"> needs a ledger asset id and an amount in 1..%#", drop._asset, drop._amount, LedgerConstant::kMaxAmount );
+                bValid = false;
             }
-            read._value._assetID = *assetID;
-            return read;
+            return bValid;
         }
 
         /**
-         * @brief 가격 · 지급 원소 하나(자산과 양)를 읽습니다. 자산 속성은 글로 받아 원장 형식(`LedgerAssetID`)으로 검사합니다.
+         * @brief 가격 · 지급 줄(이름은 @p pElement)의 자산 글을 원장 형식(`LedgerAssetID`)으로 검사해 @p outListLeg 로 옮깁니다.
          * @details 자산이 빠졌거나 규칙 밖이면 오류다. 빈 id 로 넣어 두면 구매 · 영수증 지급 때에야 원장 거절로 드러난다.
          *          양의 상한(원장 다리 하나, `LedgerConstant::kMaxAmount`)은 float32 로 정확히 적을 수 없어 `PROPERTY( Max )` 대신 여기서 원장 상수로 본다.
          */
-        PropertyReadResult<LedgerAssetAmount> readOfferLeg( const XMLNode& node, ValidationContext& context )
+        [[nodiscard]] bool tryResolveLegs( const vector<OfferLegDef>& listRow, const utf8* pElement, vector<LedgerAssetAmount>& outListLeg, ValidationContext& context )
         {
-            PropertyReadResult<LedgerAssetAmount> read    = XMLFields::readProperties<LedgerAssetAmount>( node, context, &XMLFields::isFieldName<LedgerAssetAttribute> );
-            const auto                            asset   = XMLFields::readProperties<LedgerAssetAttribute>( node, context, &acceptAnyName );
-            const optional<LedgerAssetID>         assetID = LedgerAssetID::tryParse( asset._value._asset );
-            if ( assetID.has_value() == false || assetID->isEmpty() )
+            bool bValid = true;
+            for ( const OfferLegDef& row : listRow )
             {
-                context.addError( "OfferCatalog.LegAssetInvalid", "<%# asset=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), asset._value._asset.c_str() );
-                read._bValid = false;
-                return read;
+                const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( row._asset );
+                if ( assetID.has_value() == false || assetID->isEmpty() )
+                {
+                    context.addError( "OfferCatalog.LegAssetInvalid", "<%# asset=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", pElement, row._asset );
+                    bValid = false;
+                    continue;
+                }
+                if ( isLegAmountValid( row._amount ) == false )
+                {
+                    context.addError( "OfferCatalog.LegAmountInvalid", "<%# amount=\"%#\"> needs an amount in 1..%#", pElement, row._amount, LedgerConstant::kMaxAmount );
+                    bValid = false;
+                    continue;
+                }
+                LedgerAssetAmount leg;
+                leg._assetID = *assetID;
+                leg._amount  = row._amount;
+                outListLeg.push_back( leg );
             }
-            read._value._assetID = *assetID;
-            if ( 1 <= read._value._amount && read._value._amount <= LedgerConstant::kMaxAmount )
-                return read;
-            context.addError( "OfferCatalog.LegAmountInvalid", "<%# amount=\"%#\"> needs an amount in 1..%#", node.getName(), read._value._amount, LedgerConstant::kMaxAmount );
-            read._bValid = false;
-            return read;
+            return bValid;
         }
     } // namespace
 
@@ -337,14 +334,9 @@ namespace sw
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<OfferDef>( node, context );
-        const auto readLeg = [&context]( const XMLNode& child )
-        { return readOfferLeg( child, context ); };
-        bValid = GameDataXML::readChildrenInto( node, "Price", def._listPrice, readLeg ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, readLeg ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Product", context, def._listProduct ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Drop", def._listDrop, [&context]( const XMLNode& child )
-        { return readOfferDrop( child, context ); } ) &&
-                 bValid;
+        bValid             = tryResolveLegs( def._listPriceDef, XMLFields::getFieldAttributeName( &OfferDef::_listPriceDef ).c_str(), def._listPrice, context ) && bValid;
+        bValid             = tryResolveLegs( def._listGrantDef, XMLFields::getFieldAttributeName( &OfferDef::_listGrantDef ).c_str(), def._listGrant, context ) && bValid;
+        bValid             = resolveDrops( def._listDrop, context ) && bValid;
         if ( bValid == false )
             return false;
         if ( addOffer( def ) == false )
@@ -358,5 +350,3 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<OfferCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( OfferCatalog, OfferCatalog, SW_KIT_API, OfferCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<OfferCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
-
-#include "OfferCatalog.cpp.gen.inl"

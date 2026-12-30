@@ -245,7 +245,7 @@ namespace sw
             }
 
             /** @brief 범위 @p scope · 스토어 @p storeName 의 분개 키 `<범위>/<토큰 16 진>` 입니다. 범위나 토큰이 규칙 밖이면 false 이고 @p outKey 는 빕니다. */
-            [[nodiscard]] static bool tryMakeScopedKey( EconomyJournalScope scope, string_view storeName, string_view token, string& outKey )
+            [[nodiscard]] static bool tryMakeScopedKey( const EconomyJournalScope& scope, string_view storeName, string_view token, string& outKey )
             {
                 const optional<string> scopeText = EconomyProtocol::makeJournalScope( scope, storeName );
                 if ( scopeText.has_value() == false )
@@ -259,7 +259,7 @@ namespace sw
             /** @brief 거래의 지급 분개 키입니다. 환불 표시의 키이기도 하다. */
             [[nodiscard]] static bool tryMakeRedeemKey( string_view storeName, string_view transactionID, string& outKey )
             {
-                return tryMakeScopedKey( EconomyJournalScope::Receipt, storeName, transactionID, outKey );
+                return tryMakeScopedKey( kEconomyJournalScopes._receipt, storeName, transactionID, outKey );
             }
 
             /**
@@ -1371,7 +1371,7 @@ namespace sw
             else
                 token.appendFormat( "%#", notification._transactionID );
             LedgerTransferRequest request{ currencies.getLedgerPolicy() };
-            if ( Internal::tryMakeScopedKey( EconomyJournalScope::Refund, notification._storeName, token.view(), request._journalKey ) == false )
+            if ( Internal::tryMakeScopedKey( kEconomyJournalScopes._refund, notification._storeName, token.view(), request._journalKey ) == false )
                 return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
             request._reason               = "refund.revoke";
             request._memo                 = redeem._memo;
@@ -1460,7 +1460,7 @@ namespace sw
             if ( input._now - redeem._time > input._window )
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired );
             LedgerTransferRequest request{ currencies.getLedgerPolicy() };
-            if ( Internal::tryMakeScopedKey( EconomyJournalScope::Withdraw, input._storeName, input._transactionID, request._journalKey ) == false )
+            if ( Internal::tryMakeScopedKey( kEconomyJournalScopes._withdraw, input._storeName, input._transactionID, request._journalKey ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
             request._reason = "iap.withdraw";
             request._memo   = redeem._memo;

@@ -21,6 +21,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Curve/FloatCurve.h"
 
+#include "Game/Framework/Runtime/Base/GameData/CurveDef.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -58,12 +59,13 @@ namespace sw
         bool _bCombat{ false };
     };
 
-    /** @brief 기본 긴장도 모델(`AIDirectorIntensityModel`)의 설정(`<Intensity>`)입니다. 신호는 `<Signal>` 자식에서 읽습니다. */
+    /** @brief 기본 긴장도 모델(`AIDirectorIntensityModel`)의 설정(`<Intensity>`)입니다. */
     REFLECT()
     struct SW_GAME_API AIDirectorIntensityDef
     {
         REFLECT_BODY();
 
+        PROPERTY( XMLForm = Repeated, Name = "Signal" )
         vector<AIDirectorSignalDef> _listSignal{};
         PROPERTY( Min = 0.0 )
         float32 _max{ 1.0f };
@@ -95,7 +97,7 @@ namespace sw
         Duration _calmFor{};
     };
 
-    /** @brief 페이싱 단계 하나(`<Phase>`)입니다. 쌓기, 절정, 쉼 같은 이름과 단계의 수는 데이터가 정합니다. `spawnTags` 와 `<Curve>` · `<Exit>` 는 손으로 읽습니다. */
+    /** @brief 페이싱 단계 하나(`<Phase>`)입니다. 쌓기, 절정, 쉼 같은 이름과 단계의 수는 데이터가 정합니다. */
     REFLECT()
     struct AIDirectorPhaseDef
     {
@@ -104,9 +106,12 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "spawnTags" )
-        vector<TagID>             _listSpawnTag{}; ///< 이 단계에서 낼 스폰 항목의 태그(`SpawnDirector::setAllowedTags`). 비면 모두. 태그 등록 표에 선언된 태그만 읽힌다
-        vector<AIDirectorExitDef> _listExit{};     ///< 적은 순서로 본다 — 먼저 맞는 길로 나간다
-        FloatCurve                _spawnCurve{};   ///< 단계 안 시간 → 스폰 배율(곡선이 없으면 1)
+        vector<TagID> _listSpawnTag{}; ///< 이 단계에서 낼 스폰 항목의 태그(`SpawnDirector::setAllowedTags`). 비면 모두. 태그 등록 표에 선언된 태그만 읽힌다
+        PROPERTY( XMLForm = Repeated, Name = "Exit" )
+        vector<AIDirectorExitDef> _listExit{}; ///< 적은 순서로 본다 — 먼저 맞는 길로 나간다
+        PROPERTY( ChildElement, Name = "Curve" )
+        CurveDef   _curve{};      ///< `<Curve>` 에 적은 그대로다. 읽은 뒤 `_spawnCurve` 로 세운다
+        FloatCurve _spawnCurve{}; ///< 단계 안 시간 → 스폰 배율(곡선이 없으면 1)
         PROPERTY( Min = 0.0 )
         float32 _spawnScale{ 1.0f };
         PROPERTY( Min = 0.0 )

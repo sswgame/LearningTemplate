@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -283,18 +284,28 @@ namespace sw
         Count,
     };
 
+    /**
+     * @brief 원장 결과 하나가 키트 응답에 내는 오류 코드(`OnlineError`)입니다. 적용됐으면 둘 다 `kOk` 다.
+     * @details 다리를 누가 정했는지로 갈린다. 서버가 정한 이동(우편 수령)의 잔액 부족 · 규칙 위반은 요청 탓이 아니라 `kUnavailable` 이다.
+     */
+    struct LedgerResultError
+    {
+        uint16 _byRequest{ 0 }; ///< 요청이 다리를 정한 이동(GM 지급 · 구매 · 길드 창고 — `LedgerStore::toRequestResult`)
+        uint16 _byServer{ 0 };  ///< 서버가 다리를 정한 이동(`MailboxStoreLogic`)
+    };
+
     /** @brief 원장 호출의 결과입니다. */
-    ENUM()
+    ENUM( Data = "LedgerResultError" )
     enum class LedgerResult : uint8
     {
-        Ok = 0,            ///< 적용했거나, 같은 분개 키로 이미 적용돼 있었다(`_bReplayed`)
-        InsufficientFunds, ///< 계정이나 에스크로 잔액이 모자라거나, 빚이 있는 재화를 쓰려 했다(`_failedPostingIndex`)
-        CapExceeded,       ///< 계정 잔액 상한을 넘는다(`_failedPostingIndex`)
-        JournalKeyReused,  ///< 같은 분개 키에 다른 내용이다. 다시 쓴 멱등 키이거나 이미 쓰인 영수증이다
-        Conflict,          ///< 버전 충돌이 재시도 상한을 넘었다. 부르는 쪽이 같은 키로 다시 한다
-        Invalid,           ///< 규칙 위반(레그 수, 금액, 같은 보유자끼리, 시스템끼리, 글자 규칙, 쓰기 상한)
-        Unavailable,       ///< 저장소 오류로 적용됐는지 모른다(같은 키로 다시 하면 판명된다)
-        AccountDeleted,    ///< 다리의 계정이 탈퇴로 지워졌다(묘비 `ledger_tombstone`). 받을 이도 거둘 잔액도 없다
+        Ok                ENUMERATOR( Data = { OnlineError::kOk, OnlineError::kOk } ) = 0,                     ///< 적용했거나, 같은 분개 키로 이미 적용돼 있었다(`_bReplayed`)
+        InsufficientFunds ENUMERATOR( Data = { OnlineError::kInsufficientFunds, OnlineError::kUnavailable } ), ///< 계정이나 에스크로 잔액이 모자라거나, 빚이 있는 재화를 쓰려 했다(`_failedPostingIndex`)
+        CapExceeded       ENUMERATOR( Data = { OnlineError::kCapExceeded, OnlineError::kCapExceeded } ),       ///< 계정 잔액 상한을 넘는다(`_failedPostingIndex`)
+        JournalKeyReused  ENUMERATOR( Data = { OnlineError::kInvalidRequest, OnlineError::kUnavailable } ),    ///< 같은 분개 키에 다른 내용이다. 다시 쓴 멱등 키이거나 이미 쓰인 영수증이다
+        Conflict          ENUMERATOR( Data = { OnlineError::kBusy, OnlineError::kBusy } ),                     ///< 버전 충돌이 재시도 상한을 넘었다. 부르는 쪽이 같은 키로 다시 한다
+        Invalid           ENUMERATOR( Data = { OnlineError::kInvalidRequest, OnlineError::kUnavailable } ),    ///< 규칙 위반(레그 수, 금액, 같은 보유자끼리, 시스템끼리, 글자 규칙, 쓰기 상한)
+        Unavailable       ENUMERATOR( Data = { OnlineError::kUnavailable, OnlineError::kUnavailable } ),       ///< 저장소 오류로 적용됐는지 모른다(같은 키로 다시 하면 판명된다)
+        AccountDeleted    ENUMERATOR( Data = { OnlineError::kInvalidRequest, OnlineError::kInvalidRequest } ), ///< 다리의 계정이 탈퇴로 지워졌다(묘비 `ledger_tombstone`). 받을 이도 거둘 잔액도 없다
         Count,
     };
 

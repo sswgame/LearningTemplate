@@ -136,6 +136,10 @@ namespace sw
         friend class XMLCatalog<SkillTreeCatalog>;
 
     public:
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kTreeElement  = "Tree";
+        static constexpr const utf8* kSkillElement = "Skill";
+
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SkillTreeCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".skilltrees.xml", AssetSuffixRole::Plain },

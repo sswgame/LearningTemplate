@@ -19,7 +19,7 @@
 
 namespace sw::editor
 {
-    /** @brief 한 바퀴 위의 한 자리에 놓는 표지의 종류입니다. 열거자 이름이 `<Track>` 아래 원소 이름이다. */
+    /** @brief 한 바퀴 위의 한 자리에 놓는 표지의 종류입니다. 열거자 이름은 창에 보이는 글이고, 원소 이름은 그 종류의 트랙 정의 칸에서 나온다. */
     ENUM()
     enum class KartMarkerType : uint8
     {

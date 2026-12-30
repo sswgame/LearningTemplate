@@ -35,22 +35,42 @@ namespace sw
             bool _bAllowsDebt; ///< 음수 잔액이 빚이다(위반이 아니다)
         };
 
-        struct LedgerHolderRowOps
+        /** @brief 보유자 종류 하나의 구현입니다. 접두(`kPrefix`)는 저장된 키의 글 꼴이고, 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다. */
+        struct LedgerHolderOps
         {
-            static bool tryReadAccount( string_view body, LedgerHolder& inoutHolder ) { return ServiceKeyUtil::parseHex64( body, inoutHolder._accountID ); }
-            static bool tryAppendAccount( const LedgerHolder& holder, string& inoutKey )
+            template <LedgerHolderType Type>
+            struct Of;
+
+            static constexpr bool kSystem     = false;
+            static constexpr bool kAllowsDebt = false;
+        };
+
+        template <>
+        struct LedgerHolderOps::Of<LedgerHolderType::Account> : LedgerHolderOps
+        {
+            static constexpr string_view kPrefix     = "acct.";
+            static constexpr bool        kAllowsDebt = true;
+
+            static bool tryReadKeyBody( string_view body, LedgerHolder& inoutHolder ) { return ServiceKeyUtil::parseHex64( body, inoutHolder._accountID ); }
+            static bool tryAppendKeyBody( const LedgerHolder& holder, string& inoutKey )
             {
                 ServiceKeyUtil::appendHex64( inoutKey, holder._accountID );
                 return true;
             }
-            static bool isValidAccount( const LedgerHolder& holder ) { return holder._accountID != 0; }
-            static bool isSameAccount( const LedgerHolder& left, const LedgerHolder& right ) { return left._accountID == right._accountID; }
+            static bool isValid( const LedgerHolder& holder ) { return holder._accountID != 0; }
+            static bool isSame( const LedgerHolder& left, const LedgerHolder& right ) { return left._accountID == right._accountID; }
+        };
 
-            static bool tryReadEscrow( string_view body, LedgerHolder& inoutHolder )
+        template <>
+        struct LedgerHolderOps::Of<LedgerHolderType::Escrow> : LedgerHolderOps
+        {
+            static constexpr string_view kPrefix = "esc.";
+
+            static bool tryReadKeyBody( string_view body, LedgerHolder& inoutHolder )
             {
                 return LedgerEscrowKey::tryParse( body, inoutHolder._escrowDomain, inoutHolder._escrowToken );
             }
-            static bool tryAppendEscrow( const LedgerHolder& holder, string& inoutKey )
+            static bool tryAppendKeyBody( const LedgerHolder& holder, string& inoutKey )
             {
                 const optional<LedgerEscrowKey> body = LedgerEscrowKey::tryMake( holder._escrowDomain, holder._escrowToken );
                 if ( body.has_value() == false )
@@ -58,20 +78,37 @@ namespace sw
                 inoutKey.append( body->view() );
                 return true;
             }
-            static bool isValidEscrow( const LedgerHolder& holder )
+            static bool isValid( const LedgerHolder& holder )
             {
                 return LedgerHolder::isValidEscrowDomain( holder._escrowDomain ) && LedgerHolder::isValidEscrowToken( holder._escrowToken );
             }
-            static bool isSameEscrow( const LedgerHolder& left, const LedgerHolder& right )
+            static bool isSame( const LedgerHolder& left, const LedgerHolder& right )
             {
                 return left._escrowDomain == right._escrowDomain && left._escrowToken == right._escrowToken;
             }
+        };
 
-            // 발행 · 소각은 접두가 키 전체라 뒤 글 · 칸이 없다.
-            static bool tryReadSystem( string_view body, LedgerHolder& ) { return body.empty(); }
-            static bool tryAppendSystem( const LedgerHolder&, string& ) { return true; }
-            static bool isValidSystem( const LedgerHolder& ) { return true; }
-            static bool isSameSystem( const LedgerHolder&, const LedgerHolder& ) { return true; }
+        /** @brief 발행 · 소각의 바탕입니다. 접두가 키 전체라 뒤 글 · 칸이 없다. */
+        struct LedgerSystemHolderOps : LedgerHolderOps
+        {
+            static constexpr bool kSystem = true;
+
+            static bool tryReadKeyBody( string_view body, LedgerHolder& ) { return body.empty(); }
+            static bool tryAppendKeyBody( const LedgerHolder&, string& ) { return true; }
+            static bool isValid( const LedgerHolder& ) { return true; }
+            static bool isSame( const LedgerHolder&, const LedgerHolder& ) { return true; }
+        };
+
+        template <>
+        struct LedgerHolderOps::Of<LedgerHolderType::Mint> : LedgerSystemHolderOps
+        {
+            static constexpr string_view kPrefix = "sys.mint";
+        };
+
+        template <>
+        struct LedgerHolderOps::Of<LedgerHolderType::Sink> : LedgerSystemHolderOps
+        {
+            static constexpr string_view kPrefix = "sys.sink";
         };
 
         struct LedgerTransferRequestInternal
@@ -80,13 +117,10 @@ namespace sw
             static constexpr int32 kMaxEscrowTokenSize  = 64;
             static constexpr utf8  kInstanceSeparator   = '-';
 
-            // 접두는 저장된 키의 글 꼴이다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
-            using Ops                                                                   = LedgerHolderRowOps;
-            static constexpr EnumArray<LedgerHolderType, LedgerHolderRow> kArrHolderRow = EnumArray<LedgerHolderType, LedgerHolderRow>::makeKeyed( {
-                {LedgerHolderType::Account, { "acct.", &Ops::tryReadAccount, &Ops::tryAppendAccount, &Ops::isValidAccount, &Ops::isSameAccount, false, true }},
-                { LedgerHolderType::Escrow,     { "esc.", &Ops::tryReadEscrow, &Ops::tryAppendEscrow, &Ops::isValidEscrow, &Ops::isSameEscrow, false, false }},
-                {   LedgerHolderType::Mint,  { "sys.mint", &Ops::tryReadSystem, &Ops::tryAppendSystem, &Ops::isValidSystem, &Ops::isSameSystem, true, false }},
-                {   LedgerHolderType::Sink,  { "sys.sink", &Ops::tryReadSystem, &Ops::tryAppendSystem, &Ops::isValidSystem, &Ops::isSameSystem, true, false }},
+            static constexpr EnumArray<LedgerHolderType, LedgerHolderRow> kArrHolderRow = EnumArray<LedgerHolderType, LedgerHolderRow>::makeEach( []( auto key )
+            {
+                using Impl = LedgerHolderOps::Of<decltype( key )::value>;
+                return LedgerHolderRow{ Impl::kPrefix, &Impl::tryReadKeyBody, &Impl::tryAppendKeyBody, &Impl::isValid, &Impl::isSame, Impl::kSystem, Impl::kAllowsDebt };
             } );
 
             /** @brief @p type 의 줄입니다. 모르는 종류(끝 표식 이상)면 nullptr 입니다. */
@@ -107,11 +141,6 @@ namespace sw
                                           ServiceKeyUtil::parseHex64( name.substr( separator + 1 ), instanceID ) && instanceID != 0;
                 return bInstance ? optional<size_t>{ separator } : nullopt;
             }
-
-            static bool isCurrencyName( string_view name ) { return name.empty() == false; }
-            static bool isItemName( string_view name ) { return name.empty() == false && findInstanceDefSize( name ).has_value() == false; }
-            static bool isItemInstanceName( string_view name ) { return findInstanceDefSize( name ).has_value(); }
-            static bool isCustomName( string_view ) { return true; }
         };
 
         /** @brief 자산 종류 하나의 저장 글 접두와 접두 뒤 이름의 검사입니다. */
@@ -123,12 +152,45 @@ namespace sw
             bool matches( string_view text ) const { return StringUtil::startsWith( text, _prefix ) && _pIsName( text.substr( _prefix.size() ) ); }
         };
 
-        // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
-        constexpr EnumArray<LedgerAssetType, LedgerAssetRow> kArrLedgerAssetRow = EnumArray<LedgerAssetType, LedgerAssetRow>::makeKeyed( {
-            {    LedgerAssetType::Currency,      { "cur.", &LedgerTransferRequestInternal::isCurrencyName }},
-            {        LedgerAssetType::Item,         { "item.", &LedgerTransferRequestInternal::isItemName }},
-            {LedgerAssetType::ItemInstance, { "item.", &LedgerTransferRequestInternal::isItemInstanceName }},
-            {      LedgerAssetType::Custom,            { "", &LedgerTransferRequestInternal::isCustomName }},
+        /** @brief 자산 종류 하나의 구현입니다. 접두(`kPrefix`)는 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다. */
+        struct LedgerAssetOps
+        {
+            template <LedgerAssetType Type>
+            struct Of;
+        };
+
+        template <>
+        struct LedgerAssetOps::Of<LedgerAssetType::Currency>
+        {
+            static constexpr string_view kPrefix = "cur.";
+            static bool                  isName( string_view name ) { return name.empty() == false; }
+        };
+
+        template <>
+        struct LedgerAssetOps::Of<LedgerAssetType::Item>
+        {
+            static constexpr string_view kPrefix = "item.";
+            static bool                  isName( string_view name ) { return name.empty() == false && LedgerTransferRequestInternal::findInstanceDefSize( name ).has_value() == false; }
+        };
+
+        template <>
+        struct LedgerAssetOps::Of<LedgerAssetType::ItemInstance>
+        {
+            static constexpr string_view kPrefix = "item.";
+            static bool                  isName( string_view name ) { return LedgerTransferRequestInternal::findInstanceDefSize( name ).has_value(); }
+        };
+
+        template <>
+        struct LedgerAssetOps::Of<LedgerAssetType::Custom>
+        {
+            static constexpr string_view kPrefix = "";
+            static bool                  isName( string_view ) { return true; }
+        };
+
+        constexpr EnumArray<LedgerAssetType, LedgerAssetRow> kArrLedgerAssetRow = EnumArray<LedgerAssetType, LedgerAssetRow>::makeEach( []( auto key )
+        {
+            using Impl = LedgerAssetOps::Of<decltype( key )::value>;
+            return LedgerAssetRow{ Impl::kPrefix, &Impl::isName };
         } );
     } // namespace
 

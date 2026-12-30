@@ -5,7 +5,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
 
@@ -116,45 +115,13 @@ namespace sw
                     onFinished( inoutRefused );
             }
 
+            /** @brief 구매 답이 화면에 내는 상태입니다. 화면이 따로 말하는 업무 결과는 한도뿐이고 나머지는 모두 거절이라, 새 결과는 거절로 보인다. */
             static ShopPurchaseStatus toStatus( EconomyResult result )
             {
-                // 줄 순서는 `EconomyResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrStatus = EnumArray<EconomyResult, ShopPurchaseStatus>::makeKeyed( {
-                    {               EconomyResult::Ok,    ShopPurchaseStatus::Succeeded},
-                    {     EconomyResult::UnknownOffer,     ShopPurchaseStatus::Rejected},
-                    {        EconomyResult::NotOnSale,     ShopPurchaseStatus::Rejected},
-                    {   EconomyResult::NotPurchasable,     ShopPurchaseStatus::Rejected},
-                    {     EconomyResult::LimitReached, ShopPurchaseStatus::LimitReached},
-                    {   EconomyResult::UnknownProduct,     ShopPurchaseStatus::Rejected},
-                    {   EconomyResult::ReceiptInvalid,     ShopPurchaseStatus::Rejected},
-                    {  EconomyResult::ReceiptRefunded,     ShopPurchaseStatus::Rejected},
-                    {   EconomyResult::ReceiptPending,     ShopPurchaseStatus::Rejected},
-                    {  EconomyResult::AlreadyRedeemed,     ShopPurchaseStatus::Rejected},
-                    {  EconomyResult::AlreadyRefunded,     ShopPurchaseStatus::Rejected},
-                    {EconomyResult::WithdrawalExpired,     ShopPurchaseStatus::Rejected},
-                    {     EconomyResult::NotPurchaser,     ShopPurchaseStatus::Rejected},
-                    {EconomyResult::NothingToWithdraw,     ShopPurchaseStatus::Rejected},
-                    {EconomyResult::BuyerTokenMissing,     ShopPurchaseStatus::Rejected},
-                    {        EconomyResult::StashFull,     ShopPurchaseStatus::Rejected},
-                    {   EconomyResult::ExpansionLimit,     ShopPurchaseStatus::Rejected},
-                    {  EconomyResult::NotTransferable,     ShopPurchaseStatus::Rejected},
-                    {    EconomyResult::NotRefundable,     ShopPurchaseStatus::Rejected},
-                    {    EconomyResult::RefundExpired,     ShopPurchaseStatus::Rejected},
-                    {EconomyResult::RecipientNotFound,     ShopPurchaseStatus::Rejected},
-                    {      EconomyResult::NotGiftable,     ShopPurchaseStatus::Rejected},
-                    {      EconomyResult::ListingGone,     ShopPurchaseStatus::Rejected},
-                    {   EconomyResult::ListingExpired,     ShopPurchaseStatus::Rejected},
-                    {     EconomyResult::ListingLimit, ShopPurchaseStatus::LimitReached},
-                    {  EconomyResult::PriceOutOfRange,     ShopPurchaseStatus::Rejected},
-                    {       EconomyResult::OwnListing,     ShopPurchaseStatus::Rejected},
-                    {      EconomyResult::NotListable,     ShopPurchaseStatus::Rejected},
-                    {     EconomyResult::MarketClosed,     ShopPurchaseStatus::Rejected},
-                    {   EconomyResult::WorkshopClosed,     ShopPurchaseStatus::Rejected},
-                    {     EconomyResult::ItemNotOwned,     ShopPurchaseStatus::Rejected},
-                    { EconomyResult::ActionNotAllowed,     ShopPurchaseStatus::Rejected},
-                    {         EconomyResult::ItemUsed,     ShopPurchaseStatus::Rejected},
-                } );
-                return kArrStatus[result];
+                if ( result == EconomyResult::Ok )
+                    return ShopPurchaseStatus::Succeeded;
+                const bool bLimit = result == EconomyResult::LimitReached || result == EconomyResult::ListingLimit;
+                return bLimit ? ShopPurchaseStatus::LimitReached : ShopPurchaseStatus::Rejected;
             }
         };
     } // namespace

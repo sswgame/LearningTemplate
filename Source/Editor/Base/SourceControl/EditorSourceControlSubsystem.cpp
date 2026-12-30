@@ -300,20 +300,48 @@ namespace sw::editor
         Process::Command ( *_pMakeCommand )( EditorSourceControlSubsystem& self, const string& repositoryPath );
         void ( *_pApply )( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool );
 
-        static Process::Command makeNoCommand( EditorSourceControlSubsystem&, const string& ) { return Process::Command{}; }
-        static Process::Command makeProbe( EditorSourceControlSubsystem&, const string& ) { return GitLfsSourceControlProvider::makeProbeCommand(); }
-        static Process::Command makeProbeGit( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeProbeCommand(); }
-        static Process::Command makeRefresh( EditorSourceControlSubsystem& self, const string& ) { return self._pProvider->makeRefreshCommand(); }
-        static Process::Command makeLock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeLockCommand( repositoryPath ); }
-        static Process::Command makeUnlock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeUnlockCommand( repositoryPath ); }
-        static Process::Command makeStatus( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeStatusCommand(); }
-        static Process::Command makeDiff( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeDiffCommand( repositoryPath ); }
-        static Process::Command makeHistory( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeHistoryCommand( repositoryPath ); }
-        static Process::Command makeRevert( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeRevertCommand( repositoryPath ); }
+        /** @brief 작업 종류 하나의 명령 만들기(`makeCommand`)와 결과 반영(`apply`)입니다. 종류를 더하면 아래에 특수화 하나를 더한다(빠지면 표가 컴파일되지 않는다). */
+        template <SourceControlOperation kOperation>
+        struct Of;
 
-        static void applyNothing( EditorSourceControlSubsystem&, const PendingOperation&, const FinishedTool& ) {}
+        static const OperationOps& get( SourceControlOperation operation );
 
-        static void applyProbe( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+    protected:
+        static void applyDetail( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool, const utf8* pName )
+        {
+            self._detailPath      = operation._repositoryPath;
+            self._detailOperation = operation._operation;
+            self._listDetailLine  = tool._listLine;
+            if ( tool._exitCode != 0 )
+            {
+                StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
+                lastErrorBuilder.appendFormat( "%# of %# failed (exit %#): %#", pName, operation._repositoryPath, tool._exitText, tool._lastLine );
+                self._lastError = lastErrorBuilder.toString();
+            }
+        }
+
+        static void applyLockChange( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool, const utf8* pVerb )
+        {
+            if ( tool._exitCode == 0 )
+                SW_LOG_INFO_ID( "SourceControl.SourceControl2", "Source control: %# %# - %#", pVerb, operation._repositoryPath.c_str(), tool._lastLine.c_str() );
+            else
+                SW_LOG_WARNING_ID( "SourceControl.SourceControlFailedExit", "Source control: %# %# failed (exit %#): %#", pVerb, operation._repositoryPath.c_str(), tool._exitText, tool._lastLine.c_str() );
+            self.requestRefresh();
+        }
+    };
+
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::None> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem&, const string& ) { return Process::Command{}; }
+        static void             apply( EditorSourceControlSubsystem&, const PendingOperation&, const FinishedTool& ) {}
+    };
+
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::Probe> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem&, const string& ) { return GitLfsSourceControlProvider::makeProbeCommand(); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
         {
             if ( tool._bLaunched && tool._exitCode == 0 )
             {
@@ -328,8 +356,41 @@ namespace sw::editor
                 self.enqueue( SourceControlOperation::ProbeGit, {} ); // 잠금은 없어도 변경 목록 · diff · 되돌리기는 git 하나로 된다
             }
         }
+    };
 
-        static void applyProbeGit( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::Refresh> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem& self, const string& ) { return self._pProvider->makeRefreshCommand(); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+        {
+            vector<SourceControlLock> listLock;
+            if ( tool._exitCode == 0 && self._pProvider->parseRefreshOutput( tool._listLine, listLock ) )
+                self.assignLocks( std::move( listLock ) );
+            else
+                SW_LOG_WARNING_ID( "SourceControl.SourceControlListingLocks", "Source control: listing locks failed (exit %#): %#", tool._exitText, tool._lastLine.c_str() );
+        }
+    };
+
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::Lock> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeLockCommand( repositoryPath ); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyLockChange( self, operation, tool, "lock" ); }
+    };
+
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::Unlock> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeUnlockCommand( repositoryPath ); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyLockChange( self, operation, tool, "unlock" ); }
+    };
+
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::ProbeGit> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeProbeCommand(); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
         {
             if ( tool._bLaunched && tool._exitCode == 0 )
             {
@@ -342,8 +403,13 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "SourceControl.NoGit", "Source control: git is not available - the Changes window stays empty" );
             }
         }
+    };
 
-        static void applyStatus( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::Status> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeStatusCommand(); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
         {
             vector<SourceControlChange> listChange;
             if ( tool._exitCode == 0 && GitChangeCommands::parseStatusOutput( tool._listLine, listChange ) )
@@ -360,23 +426,27 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "SourceControl.StatusFailed", "Source control: %#", self._lastError );
             }
         }
+    };
 
-        static void applyDetail( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool, const utf8* pName )
-        {
-            self._detailPath      = operation._repositoryPath;
-            self._detailOperation = operation._operation;
-            self._listDetailLine  = tool._listLine;
-            if ( tool._exitCode != 0 )
-            {
-                StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
-                lastErrorBuilder.appendFormat( "%# of %# failed (exit %#): %#", pName, operation._repositoryPath, tool._exitText, tool._lastLine );
-                self._lastError = lastErrorBuilder.toString();
-            }
-        }
-        static void applyDiff( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyDetail( self, operation, tool, "Diff" ); }
-        static void applyHistory( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyDetail( self, operation, tool, "History" ); }
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::Diff> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeDiffCommand( repositoryPath ); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyDetail( self, operation, tool, "Diff" ); }
+    };
 
-        static void applyRevert( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool )
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::History> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeHistoryCommand( repositoryPath ); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyDetail( self, operation, tool, "History" ); }
+    };
+
+    template <>
+    struct EditorSourceControlSubsystem::OperationOps::Of<SourceControlOperation::Revert> : OperationOps
+    {
+        static Process::Command makeCommand( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeRevertCommand( repositoryPath ); }
+        static void             apply( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool )
         {
             if ( tool._exitCode == 0 )
             {
@@ -392,44 +462,14 @@ namespace sw::editor
             }
             (void)self.requestStatus();
         }
-
-        static void applyRefresh( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
-        {
-            vector<SourceControlLock> listLock;
-            if ( tool._exitCode == 0 && self._pProvider->parseRefreshOutput( tool._listLine, listLock ) )
-                self.assignLocks( std::move( listLock ) );
-            else
-                SW_LOG_WARNING_ID( "SourceControl.SourceControlListingLocks", "Source control: listing locks failed (exit %#): %#", tool._exitText, tool._lastLine.c_str() );
-        }
-
-        static void applyLockChange( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool, const utf8* pVerb )
-        {
-            if ( tool._exitCode == 0 )
-                SW_LOG_INFO_ID( "SourceControl.SourceControl2", "Source control: %# %# - %#", pVerb, operation._repositoryPath.c_str(), tool._lastLine.c_str() );
-            else
-                SW_LOG_WARNING_ID( "SourceControl.SourceControlFailedExit", "Source control: %# %# failed (exit %#): %#", pVerb, operation._repositoryPath.c_str(), tool._exitText, tool._lastLine.c_str() );
-            self.requestRefresh();
-        }
-        static void applyLock( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyLockChange( self, operation, tool, "lock" ); }
-        static void applyUnlock( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyLockChange( self, operation, tool, "unlock" ); }
-
-        static const OperationOps& get( SourceControlOperation operation )
-        {
-            static constexpr auto kArrRow = EnumArray<SourceControlOperation, OperationOps>::makeKeyed( {
-                {    SourceControlOperation::None, { &makeNoCommand, &applyNothing }},
-                {   SourceControlOperation::Probe,       { &makeProbe, &applyProbe }},
-                { SourceControlOperation::Refresh,   { &makeRefresh, &applyRefresh }},
-                {    SourceControlOperation::Lock,         { &makeLock, &applyLock }},
-                {  SourceControlOperation::Unlock,     { &makeUnlock, &applyUnlock }},
-                {SourceControlOperation::ProbeGit, { &makeProbeGit, &applyProbeGit }},
-                {  SourceControlOperation::Status,     { &makeStatus, &applyStatus }},
-                {    SourceControlOperation::Diff,         { &makeDiff, &applyDiff }},
-                { SourceControlOperation::History,   { &makeHistory, &applyHistory }},
-                {  SourceControlOperation::Revert,     { &makeRevert, &applyRevert }},
-            } );
-            return kArrRow[operation];
-        }
     };
+
+    const EditorSourceControlSubsystem::OperationOps& EditorSourceControlSubsystem::OperationOps::get( SourceControlOperation operation )
+    {
+        static constexpr auto kArrRow = EnumArray<SourceControlOperation, OperationOps>::makeEach( []( auto key )
+        { return OperationOps{ &Of<decltype( key )::value>::makeCommand, &Of<decltype( key )::value>::apply }; } );
+        return kArrRow[operation];
+    }
 
     void EditorSourceControlSubsystem::update()
     {

@@ -15,8 +15,8 @@ namespace sw
         // 칸의 기본값은 정의의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값 · 모르는 열거 이름은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<LeaderboardCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&LeaderboardCatalog::loadBoard>( "Board" ),
-            Element::of<&LeaderboardCatalog::loadAchievement>( "Achievement" ),
+            Element::of<&LeaderboardCatalog::loadBoard>( LeaderboardCatalog::kBoardElement ),
+            Element::of<&LeaderboardCatalog::loadAchievement>( LeaderboardCatalog::kAchievementElement ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }

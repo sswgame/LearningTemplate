@@ -64,29 +64,42 @@ namespace sw
             }
         };
 
-        /** @brief 일정 종류의 검증 · 회차 계산입니다. 회차 함수는 `now >= 유닉스 시각 0` 에서 부릅니다. */
+        struct ScheduleTypeRow
+        {
+            bool ( *_isValid )( const ServiceScheduler::ScheduleDef& definition );
+            optional<UnixMilliseconds> ( *_findOccurrence )( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now );
+        };
+
         struct ScheduleTypeOps
         {
+            /** @brief 일정 종류 하나의 검증(`isValid`)과 회차 계산(`findOccurrence`, `now >= 유닉스 시각 0` 에서 부른다)입니다. 종류를 더하면 아래에 특수화 하나를 더한다. */
+            template <ScheduleType kType>
+            struct Of;
+
             using Internal = ServiceSchedulerInternal;
 
             static int64            computeDayIndex( UnixMilliseconds now ) { return MathUtil::floorDivide( now.count(), Internal::kDay.toMilliseconds() ); } // 날짜 칸은 정수 나눗셈이다
             static UnixMilliseconds computeDayStart( int64 dayIndex ) { return UnixMilliseconds{ 0 } + Internal::kDay * dayIndex; }
+        };
 
-            static bool isValidDaily( const ServiceScheduler::ScheduleDef& definition ) { return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay; }
+        template <>
+        struct ScheduleTypeOps::Of<ScheduleType::Daily> : ScheduleTypeOps
+        {
+            static bool isValid( const ServiceScheduler::ScheduleDef& definition ) { return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay; }
 
-            static bool isValidWeekly( const ServiceScheduler::ScheduleDef& definition ) { return isValidDaily( definition ) && 0 <= definition._dayOfWeek && definition._dayOfWeek < Internal::kDaysPerWeek; }
-
-            static bool isValidWindow( const ServiceScheduler::ScheduleDef& definition ) { return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd; }
-
-            static bool isValidInterval( const ServiceScheduler::ScheduleDef& definition ) { return definition._interval >= Internal::kMinute; }
-
-            static optional<UnixMilliseconds> findDailyOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
+            static optional<UnixMilliseconds> findOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
             {
                 const UnixMilliseconds occurrence = computeDayStart( computeDayIndex( now ) ) + Internal::kMinute * definition._minuteOfDay;
                 return occurrence > now ? occurrence - Internal::kDay : occurrence;
             }
+        };
 
-            static optional<UnixMilliseconds> findWeeklyOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
+        template <>
+        struct ScheduleTypeOps::Of<ScheduleType::Weekly> : ScheduleTypeOps
+        {
+            static bool isValid( const ServiceScheduler::ScheduleDef& definition ) { return Of<ScheduleType::Daily>::isValid( definition ) && 0 <= definition._dayOfWeek && definition._dayOfWeek < Internal::kDaysPerWeek; }
+
+            static optional<UnixMilliseconds> findOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
             {
                 const int64            dayIndex   = computeDayIndex( now );
                 const int64            weekday    = ( dayIndex + Internal::kEpochWeekday ) % Internal::kDaysPerWeek;
@@ -94,33 +107,35 @@ namespace sw
                 const UnixMilliseconds occurrence = computeDayStart( dayIndex ) - Internal::kDay * daysSince + Internal::kMinute * definition._minuteOfDay;
                 return occurrence > now ? occurrence - Internal::kDay * Internal::kDaysPerWeek : occurrence;
             }
+        };
 
-            static optional<UnixMilliseconds> findWindowOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
+        template <>
+        struct ScheduleTypeOps::Of<ScheduleType::Window> : ScheduleTypeOps
+        {
+            static bool isValid( const ServiceScheduler::ScheduleDef& definition ) { return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd; }
+
+            static optional<UnixMilliseconds> findOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
             {
                 if ( now < definition._windowStart || definition._windowEnd <= now )
                     return nullopt;
                 return definition._windowStart;
             }
+        };
 
-            static optional<UnixMilliseconds> findIntervalOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
+        template <>
+        struct ScheduleTypeOps::Of<ScheduleType::Interval> : ScheduleTypeOps
+        {
+            static bool isValid( const ServiceScheduler::ScheduleDef& definition ) { return definition._interval >= Internal::kMinute; }
+
+            static optional<UnixMilliseconds> findOccurrence( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now )
             {
                 const int64 intervalMs = definition._interval.toMilliseconds(); // 회차 시각이 정수 밀리초라 그 단위로 나눈다
                 return UnixMilliseconds{ MathUtil::floorDivide( now.count(), intervalMs ) * intervalMs };
             }
         };
 
-        struct ScheduleTypeRow
-        {
-            bool ( *_isValid )( const ServiceScheduler::ScheduleDef& definition );
-            optional<UnixMilliseconds> ( *_findOccurrence )( const ServiceScheduler::ScheduleDef& definition, UnixMilliseconds now );
-        };
-
-        constexpr EnumArray<ScheduleType, ScheduleTypeRow> kArrScheduleTypeRow = EnumArray<ScheduleType, ScheduleTypeRow>::makeKeyed( {
-            {   ScheduleType::Daily,       { &ScheduleTypeOps::isValidDaily, &ScheduleTypeOps::findDailyOccurrence }},
-            {  ScheduleType::Weekly,     { &ScheduleTypeOps::isValidWeekly, &ScheduleTypeOps::findWeeklyOccurrence }},
-            {  ScheduleType::Window,     { &ScheduleTypeOps::isValidWindow, &ScheduleTypeOps::findWindowOccurrence }},
-            {ScheduleType::Interval, { &ScheduleTypeOps::isValidInterval, &ScheduleTypeOps::findIntervalOccurrence }},
-        } );
+        constexpr auto kArrScheduleTypeRow = EnumArray<ScheduleType, ScheduleTypeRow>::makeEach( []( auto key )
+        { return ScheduleTypeRow{ &ScheduleTypeOps::Of<decltype( key )::value>::isValid, &ScheduleTypeOps::Of<decltype( key )::value>::findOccurrence }; } );
     } // namespace
 
     ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID,

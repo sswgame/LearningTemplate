@@ -15,9 +15,6 @@ namespace sw::editor
 {
     namespace
     {
-        // 원소 이름은 런타임 로더(`AreaGraph::loadRoot`)가 읽는 철자다.
-        constexpr const utf8* kAreaElement = "Area";
-        constexpr const utf8* kLinkElement = "Link";
 
         constexpr const utf8* kNewLinkType = "Passage"; ///< 새 연결의 종류 — 조건 없이 지나는 통로다(실제 방 그래프 넷이 모두 이 이름을 쓴다)
         constexpr float32     kNewAreaSize = 8.0f;      ///< 새 방의 한 변(m)
@@ -38,7 +35,7 @@ namespace sw::editor
             return;
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listElement;
-        collectChildren( parsed.getRootIndex(), kAreaElement, listElement );
+        collectChildren( parsed.getRootIndex(), AreaGraph::kAreaElement, listElement );
         const string idName     = XMLFields::getFieldAttributeName( &AreaDef::_id );
         const string nameName   = XMLFields::getFieldAttributeName( &AreaDef::_name );
         const string regionName = XMLFields::getFieldAttributeName( &AreaDef::_region );
@@ -59,7 +56,7 @@ namespace sw::editor
             row._element = element;
             _listArea.push_back( std::move( row ) );
         }
-        collectChildren( parsed.getRootIndex(), kLinkElement, listElement );
+        collectChildren( parsed.getRootIndex(), AreaGraph::kLinkElement, listElement );
         const string fromName     = XMLFields::getFieldAttributeName( &AreaLinkParams::_from );
         const string toName       = XMLFields::getFieldAttributeName( &AreaLinkParams::_to );
         const string typeName     = XMLFields::getFieldAttributeName( &AreaLinkParams::_type );
@@ -166,7 +163,7 @@ namespace sw::editor
         listAttribute.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_y ), corner._y ) );
         listAttribute.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_width ), kNewAreaSize ) );
         listAttribute.push_back( makeNumber( XMLFields::getFieldAttributeName( &AreaDef::_height ), kNewAreaSize ) );
-        if ( addElement( getDocument().getParsed().getRootIndex(), kAreaElement, listAttribute ) == false )
+        if ( addElement( getDocument().getParsed().getRootIndex(), AreaGraph::kAreaElement, listAttribute ) == false )
             return nullopt;
         return findArea( id.c_str() );
     }
@@ -191,7 +188,7 @@ namespace sw::editor
         { return ( link._from == from && link._to == to ) || ( link._from == to && link._to == from ); } );
         if ( bTwoAreas == false || bAlreadyLinked )
             return false;
-        return addElement( getDocument().getParsed().getRootIndex(), kLinkElement,
+        return addElement( getDocument().getParsed().getRootIndex(), AreaGraph::kLinkElement,
                            {
                                CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &AreaLinkParams::_from ), _listArea[from]._id},
                                CatalogXMLNewAttribute{  XMLFields::getFieldAttributeName( &AreaLinkParams::_to ),   _listArea[to]._id},

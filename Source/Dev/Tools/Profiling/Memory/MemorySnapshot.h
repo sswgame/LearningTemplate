@@ -1,7 +1,7 @@
 /**
  * @file MemorySnapshot.h
  * @brief 한 시점의 메모리 스냅숏(일반 표 여섯)과 두 스냅숏 비교, 원격 전송 글입니다. 개발 도구에 있다 — 배포 호스트는 DevTools 를 링크하지 않는다.
- * @details 시트(Tags · AllocationSites · Assets · GPUResources · Types · Caches)마다 칸 서술이 표 하나(`MemorySheetSchema::find`)에 있고, 줄은 칸마다 글 또는 숫자다.
+ * @details 시트(Tags · AllocationSites · Assets · GPUResources · Types · Caches)마다 칸 서술이 특수화 하나(`MemorySheetOf`, 찾기는 `MemorySheetSchema::find`)에 있고, 줄은 칸마다 글 또는 숫자다.
  *          비교 · CSV · 에디터 표 · 원격 글이 시트별 코드를 갖지 않는다 — 시트를 더하면 서술 한 줄과 수집 함수 하나만 는다.
  *          상용 엔진 비교: 유니티 Memory Profiler 의 스냅숏(표 여럿 · 두 스냅숏 비교), 언리얼 `memreport -full` 의 표 묶음(`obj list` · `ListTextures` · `rhi.DumpMemory`).
  */

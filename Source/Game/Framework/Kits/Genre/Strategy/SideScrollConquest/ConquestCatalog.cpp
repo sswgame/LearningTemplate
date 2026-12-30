@@ -42,7 +42,7 @@ namespace sw
             Element::of<&ConquestCatalog::loadStart>( "Start" ).uncounted(),
             Element::of<&ConquestCatalog::loadUnit>( "Unit" ),
             Element::of<&ConquestCatalog::loadBuilding>( "Building" ),
-            Element::of<&ConquestCatalog::loadSite>( "Site" ),
+            Element::of<&ConquestCatalog::loadSite>( ConquestCatalog::kSiteElement ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kArrElement ) );
 

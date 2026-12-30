@@ -19,10 +19,6 @@ namespace sw::editor
     {
         struct ScheduleEditModelInternal
         {
-            // 원소 이름은 런타임 로더(`ScheduleCatalog`)가 읽는 철자다.
-            static constexpr const utf8* kPlaceElement   = "Place";
-            static constexpr const utf8* kRoutineElement = "Routine";
-            static constexpr const utf8* kBlockElement   = "Block";
 
             /** @brief 새 칸의 활동입니다 — 장소 · 대상이 필요 없는 집 활동(`ScheduleActivityRegistry` 의 기본 등록)이라 어느 루틴에 더해도 로더가 읽는다. */
             static constexpr const utf8* kNewBlockActivity = "StayHome";
@@ -66,7 +62,6 @@ namespace sw::editor
 
     void ScheduleEditModel::rebuildRows()
     {
-        using Internal = ScheduleEditModelInternal;
         _listOwner.clear();
         _listPlace.clear();
         if ( isRuntimeLoaded() == false )
@@ -79,7 +74,7 @@ namespace sw::editor
         {
             const CatalogXMLElement& row = parsed.getElement( element );
             const string_view        id  = row.getAttributeValue( rowIDName );
-            if ( StringUtil::equals( row._name, Internal::kPlaceElement, TextCase::IgnoreCase ) )
+            if ( StringUtil::equals( row._name, ScheduleCatalog::kPlaceElement, TextCase::IgnoreCase ) )
             {
                 // 값은 런타임이 읽은 것이다(좌표 글을 여기서 다시 풀지 않는다). 로더가 읽은 문서라 id 는 표에 있다.
                 const SchedulePlaceDef* pPlace = _runtime.findPlace( hashed_string( id ) );
@@ -104,7 +99,7 @@ namespace sw::editor
                 }
                 else
                 {
-                    collectChildren( element, Internal::kRoutineElement, listRoutine );
+                    collectChildren( element, ScheduleCatalog::kRoutineElement, listRoutine );
                     for ( const int32 routineElement : listRoutine )
                     {
                         owner._listRoutine.emplace_back();
@@ -123,7 +118,7 @@ namespace sw::editor
         using Internal = ScheduleEditModelInternal;
         outListBlock.clear();
         vector<int32> listBlock;
-        collectChildren( parent, Internal::kBlockElement, listBlock );
+        collectChildren( parent, ScheduleCatalog::kBlockElement, listBlock );
         const CatalogXMLText& parsed        = getDocument().getParsed();
         const string          startName     = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText );
         const string          endName       = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText );
@@ -218,7 +213,7 @@ namespace sw::editor
             { return Internal::isOverlapping( block, start, end ); } ) == false;
             if ( bFree )
             {
-                return addElement( row._element, Internal::kBlockElement,
+                return addElement( row._element, ScheduleCatalog::kBlockElement,
                                    {
                                        Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText ), start ),
                                        Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText ), end ),
