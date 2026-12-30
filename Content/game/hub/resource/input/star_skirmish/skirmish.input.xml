@@ -17,134 +17,134 @@
 
 	<!-- 고르기 — 누른 자리에서 놓은 자리까지(짧으면 클릭 한 유닛, 길면 사각형). 누름 · 누르는 중 · 뗌을 디렉터가 읽는다. -->
 	<action name="Skirmish.Select" layer="Skirmish" trigger="Pressed">
-		<bind source="Mouse" code="Left"/>
+		<bind name="Primary" source="Mouse" code="Left"/>
 	</action>
 
 	<!-- 명령 — 커서 자리로 이동 · 공격 · 채취 · 집결(똑똑한 명령). -->
 	<action name="Skirmish.Order" layer="Skirmish" trigger="Pressed">
-		<bind source="Mouse" code="Right"/>
+		<bind name="Primary" source="Mouse" code="Right"/>
 	</action>
 
 	<action name="Skirmish.AddToSelection" layer="Skirmish" trigger="Down">
-		<bind source="Keyboard" code="LeftShift"/>
+		<bind name="Primary" source="Keyboard" code="LeftShift"/>
 		<bind source="Keyboard" code="RightShift"/>
 	</action>
 
 	<action name="Skirmish.GroupModifier" layer="Skirmish" trigger="Down">
-		<bind source="Keyboard" code="LeftControl"/>
+		<bind name="Primary" source="Keyboard" code="LeftControl"/>
 		<bind source="Keyboard" code="RightControl"/>
 	</action>
 
 	<action name="Skirmish.AttackMove" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="A"/>
+		<bind name="Primary" source="Keyboard" code="A"/>
 	</action>
 
 	<action name="Skirmish.Stop" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="S"/>
+		<bind name="Primary" source="Keyboard" code="S"/>
 	</action>
 
 	<action name="Skirmish.Hold" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="H"/>
+		<bind name="Primary" source="Keyboard" code="H"/>
 	</action>
 
 	<action name="Skirmish.Patrol" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="R"/>
+		<bind name="Primary" source="Keyboard" code="R"/>
 	</action>
 
 	<action name="Skirmish.Stance" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="C"/>
+		<bind name="Primary" source="Keyboard" code="C"/>
 	</action>
 
 	<action name="Skirmish.Formation" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="X"/>
+		<bind name="Primary" source="Keyboard" code="X"/>
 	</action>
 
 	<action name="Skirmish.Unload" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="D"/>
+		<bind name="Primary" source="Keyboard" code="D"/>
 	</action>
 
 	<action name="Skirmish.Gate" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="V"/>
+		<bind name="Primary" source="Keyboard" code="V"/>
 	</action>
 
 	<action name="Skirmish.Build.Wall" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="L"/>
+		<bind name="Primary" source="Keyboard" code="L"/>
 	</action>
 
 	<action name="Skirmish.Build.Gate" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="J"/>
+		<bind name="Primary" source="Keyboard" code="J"/>
 	</action>
 
 	<action name="Skirmish.Build.Shipyard" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="M"/>
+		<bind name="Primary" source="Keyboard" code="M"/>
 	</action>
 
 	<action name="Skirmish.Build.Market" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="Comma"/>
+		<bind name="Primary" source="Keyboard" code="Comma"/>
 	</action>
 
 	<action name="Skirmish.Trade" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="P"/>
+		<bind name="Primary" source="Keyboard" code="P"/>
 	</action>
 
 	<action name="Skirmish.Replay" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="Z"/>
+		<bind name="Primary" source="Keyboard" code="Z"/>
 	</action>
 
 	<action name="Skirmish.CancelTrain" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="Delete"/>
+		<bind name="Primary" source="Keyboard" code="Delete"/>
 	</action>
 
 	<action name="Skirmish.Command1" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="Q"/>
+		<bind name="Primary" source="Keyboard" code="Q"/>
 	</action>
 
 	<action name="Skirmish.Command2" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="W"/>
+		<bind name="Primary" source="Keyboard" code="W"/>
 	</action>
 
 	<action name="Skirmish.Command3" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="E"/>
+		<bind name="Primary" source="Keyboard" code="E"/>
 	</action>
 
 	<action name="Skirmish.Build.SupplyDepot" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="B"/>
+		<bind name="Primary" source="Keyboard" code="B"/>
 	</action>
 
 	<action name="Skirmish.Build.Barracks" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="N"/>
+		<bind name="Primary" source="Keyboard" code="N"/>
 	</action>
 
 	<action name="Skirmish.Build.Refinery" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="G"/>
+		<bind name="Primary" source="Keyboard" code="G"/>
 	</action>
 
 	<action name="Skirmish.Build.Academy" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="Y"/>
+		<bind name="Primary" source="Keyboard" code="Y"/>
 	</action>
 
 	<action name="Skirmish.Build.Factory" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="F"/>
+		<bind name="Primary" source="Keyboard" code="F"/>
 	</action>
 
 	<action name="Skirmish.Build.Starport" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="T"/>
+		<bind name="Primary" source="Keyboard" code="T"/>
 	</action>
 
 	<action name="Skirmish.Build.Bunker" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="U"/>
+		<bind name="Primary" source="Keyboard" code="U"/>
 	</action>
 
 	<action name="Skirmish.Build.PowerPlant" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="I"/>
+		<bind name="Primary" source="Keyboard" code="I"/>
 	</action>
 
 	<action name="Skirmish.Build.LaserTurret" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="O"/>
+		<bind name="Primary" source="Keyboard" code="O"/>
 	</action>
 
 	<action name="Skirmish.Build.MissileSilo" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="K"/>
+		<bind name="Primary" source="Keyboard" code="K"/>
 	</action>
 
 	<!-- 부대 키는 Ctrl 조합도 따로 묶는다. 맨 키 바인딩은 Ctrl · Alt 가 눌린 동안 물러나므로(InputMap 의 코드 막기, 언리얼 Chord Blocker 와 같다) 맨 키만으로는 Ctrl + 숫자(지정)가 발동하지 않는다. Shift + 숫자(추가)는 맨 키가 그대로 발동한다. -->
@@ -199,6 +199,6 @@
 	</action>
 
 	<action name="Skirmish.JumpToSelection" layer="Skirmish" trigger="Pressed">
-		<bind source="Keyboard" code="Space"/>
+		<bind name="Primary" source="Keyboard" code="Space"/>
 	</action>
 </InputMap>

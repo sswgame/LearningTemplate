@@ -156,11 +156,16 @@ namespace sw
                 return *written;
             return _trigger.has_value() ? *_trigger : fallback;
         }
-        /** @brief 바인딩 하나를 더한 뒤 공통 칸(발화 시간 · 반전 · 탭 수)을 겁니다. 더하지 못했으면 아무것도 하지 않습니다. */
+        /** @brief 바인딩 하나를 더한 뒤 공통 칸(이름 · 발화 시간 · 반전 · 탭 수)을 겁니다. 더하지 못했으면 아무것도 하지 않습니다. */
         void applyCommon( uint32 countBefore, const InputMapBindingParams& params ) const
         {
             if ( _def.getBindingCount( _action ) <= countBefore )
                 return;
+            if ( params._name.empty() == false && _def.setBindingName( _action, countBefore, params._name ) == false )
+            {
+                _issues.addError( "InputMapXML.BindingNameRepeated", "action '%#' names two bindings '%#'", _action.c_str(), params._name.c_str() );
+                _bValid = false;
+            }
             if ( params._time > Duration{} )
                 (void)_def.setBindingTriggerTime( _action, countBefore, params._time ); // 바로 위에서 바인딩이 있음을 확인했다
             if ( params._bNegate )
@@ -225,10 +230,11 @@ namespace sw
                 return true;
             }
 
-            /** @brief 바인딩 원소가 함께 적는 칸(레이어 · 발화 시간 · 반전 · 탭 수)을 채웁니다. */
+            /** @brief 바인딩 원소가 함께 적는 칸(레이어 · 이름 · 발화 시간 · 반전 · 탭 수)을 채웁니다. */
             static void fillCommon( const ActionBinding& binding, InputMapBindingParams& outParams )
             {
                 outParams._layer   = binding._layer;
+                outParams._name    = binding._name;
                 outParams._time    = binding._triggerTime;
                 outParams._bNegate = binding._bNegate;
                 outParams._taps    = binding._tapCount;

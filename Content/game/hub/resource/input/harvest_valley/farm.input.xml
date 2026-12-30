@@ -25,28 +25,28 @@
 	</action>
 
 	<action name="Farm.SeedPrevious" layer="Farming" trigger="Pressed">
-		<bind source="Keyboard" code="Q"/>
+		<bind name="Primary" source="Keyboard" code="Q"/>
 	</action>
 
 	<action name="Farm.SeedNext" layer="Farming" trigger="Pressed">
-		<bind source="Keyboard" code="E"/>
+		<bind name="Primary" source="Keyboard" code="E"/>
 	</action>
 
 	<action name="Farm.Use" layer="Farming" trigger="Pressed">
-		<bind source="Keyboard" code="Space"/>
+		<bind name="Primary" source="Keyboard" code="Space"/>
 		<bind source="Keyboard" code="J"/>
 	</action>
 
 	<action name="Farm.Ship" layer="Farming" trigger="Pressed">
-		<bind source="Keyboard" code="F"/>
+		<bind name="Primary" source="Keyboard" code="F"/>
 	</action>
 
 	<action name="Farm.Buy" layer="Farming" trigger="Pressed">
-		<bind source="Keyboard" code="B"/>
+		<bind name="Primary" source="Keyboard" code="B"/>
 	</action>
 
 	<action name="Farm.Sleep" layer="Farming" trigger="Pressed">
-		<bind source="Keyboard" code="Z"/>
+		<bind name="Primary" source="Keyboard" code="Z"/>
 	</action>
 
 	<action name="Farm.Talk" layer="Farming" trigger="Pressed">
@@ -78,6 +78,6 @@
 	</action>
 	<!-- 현황은 Tab 이다(F1 이 아니다) — 공통 메뉴 레이어에 남는다. -->
 	<override name="Status" trigger="Pressed">
-		<bind source="Keyboard" code="Tab"/>
+		<bind name="Primary" source="Keyboard" code="Tab"/>
 	</override>
 </InputMap>

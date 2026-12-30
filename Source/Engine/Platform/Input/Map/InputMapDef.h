@@ -244,9 +244,11 @@ namespace sw
         [[nodiscard]] bool setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate );
         /** @brief 바인딩 @p bindIndex 의 MultiTap 횟수(`ActionBinding::_tapCount`)를 바꿉니다. 2 미만은 2 로 올린다. 기본 바인딩에도 같이 적습니다. */
         [[nodiscard]] bool setBindingTapCount( const hashed_string& action, uint32 bindIndex, uint8 tapCount );
+        /** @brief 바인딩 @p bindIndex 에 액션 안에서 가리킬 이름(`findBindingIndex`)을 붙입니다. 기본 바인딩에도 같이 적습니다. 바인딩이 없거나 같은 액션의 다른 바인딩이 그 이름을 쓰면 false 입니다. */
+        [[nodiscard]] bool setBindingName( const hashed_string& action, uint32 bindIndex, const hashed_string& name );
         /** @brief 바인딩 @p bindIndex 를 이미 있는 레이어 @p layer 로 옮깁니다. 기본 바인딩에도 같이 적습니다. 액션 · 바인딩 · 레이어가 없으면 false 입니다. */
         [[nodiscard]] bool setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer );
-        /** @brief 바인딩 @p bindIndex 의 지금 값만 @p binding 으로 바꿉니다(재배치 — 기본 값은 그대로라 되돌릴 수 있다). 액션 · 바인딩 · 레이어가 없으면 false 입니다. */
+        /** @brief 바인딩 @p bindIndex 의 지금 값만 @p binding 으로 바꿉니다(재배치 — 기본 값과 이름은 그대로라 되돌릴 수 있다). 액션 · 바인딩 · 레이어가 없으면 false 입니다. */
         [[nodiscard]] bool setCurrentBinding( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding );
         /**
          * @brief 키보드 바인딩 @p bindIndex 를 키 + 수정 키 마스크로 바꿉니다(단축키 재배치 — 수정 키도 바꾼다). 마스크가 0 이면 단일 키, 아니면 단축키가 됩니다.
@@ -323,6 +325,8 @@ namespace sw
         const ActionBinding* getBinding( const hashed_string& action, uint32 bindIndex ) const;
         /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
         const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
+        /** @brief 이름이 @p name 인 바인딩의 번호입니다. 그런 이름이 없으면(빈 이름도) 없음입니다. 번호는 바인딩을 지우면 당겨지므로 저장하지 않는다. */
+        [[nodiscard]] optional<uint32> findBindingIndex( const hashed_string& action, const hashed_string& name ) const;
         /** @brief 바인딩 @p bindIndex 가 속한 레이어 이름을 반환합니다. 없으면 빈 이름입니다. */
         hashed_string findBindingLayer( const hashed_string& action, uint32 bindIndex ) const;
         /**
@@ -335,8 +339,8 @@ namespace sw
          * @return 액션이나 바인딩이 없거나 키 하나로 바꿀 수 없는 종류면 false 입니다.
          */
         [[nodiscard]] bool tryGetRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
-        /** @brief 위와 같지만 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)의 키를 반환합니다. */
-        [[nodiscard]] bool tryGetDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
+        /** @brief 위와 같지만 이름이 @p bindingName 인 바인딩의 처음 등록한 기본 값(`resetActionToDefault` 가 되돌리는 대상)의 키를 반환합니다. */
+        [[nodiscard]] bool tryGetDefaultRebindSlot( const hashed_string& action, const hashed_string& bindingName, InputKey& outSlot ) const;
 
         // ------------------------------------------------------------------------------
         // 7) 겹침 검사 — `count*` 는 겹침마다 오류를 남기고 그 수를 반환한다

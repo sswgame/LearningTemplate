@@ -149,32 +149,71 @@ namespace
             return mesh;
         }
 
-        /** @brief 층 곡선 둘(번호 1 은 높이 1, 번호 2 는 높이 3)을 둔 조각 층 모디파이어에 @p listLayer 를 걸고 격자에 건 결과입니다. */
-        static MeshModifierMesh applySculptLayers( const vector<float32>& listLayer )
+        static constexpr string_view kLayersParam     = "Layers";
+        static constexpr string_view kLayerCurveParam = "Layer Curves";
+
+        /** @brief 이름으로 찾은 매개변수 번호입니다. 없으면 테스트를 멈춥니다. */
+        static uint32 requireParamIndex( const MeshModifier& modifier, string_view name )
         {
-            MeshModifierStack stack;
-            makeStack( stack, "curvesculptlayered" );
-            MeshModifier* pModifier  = stack.findModifier( 0 );
-            uint32        layerIndex = 0;
-            uint32        curveIndex = 0;
-            const bool    bFound     = pModifier->tryGetParamIndex( "Layers", layerIndex ) && pModifier->tryGetParamIndex( "Layer Curves", curveIndex );
+            uint32     index  = 0;
+            const bool bFound = modifier.tryGetParamIndex( name, index );
             SW_EXPECT_TRUE( bFound );
-            if ( bFound == false )
-                return MeshModifierMesh{};
-            pModifier->setNumberList( layerIndex, listLayer );
-            MeshModifierParamValue value = pModifier->getParamValue( curveIndex );
+            return index;
+        }
+
+        /** @brief 층 곡선 둘(id 1 은 높이 1, id 2 는 높이 3)과 층 @p listLayer 를 둔 조각 층 스택을 만듭니다. */
+        static MeshModifier& makeSculptStack( MeshModifierStack& outStack, const vector<float32>& listLayer )
+        {
+            makeStack( outStack, "curvesculptlayered" );
+            MeshModifier&          modifier   = *outStack.findModifier( 0 );
+            const uint32           curveIndex = requireParamIndex( modifier, kLayerCurveParam );
+            MeshModifierParamValue value      = modifier.getParamValue( curveIndex );
             for ( const float32 height : { 1.0f, 3.0f } )
             {
-                FloatCurve curve;
-                (void)curve.addKey( 0.0f, height, CurveInterpolation::Linear );
-                (void)curve.addKey( 1.0f, height, CurveInterpolation::Linear );
-                value._listCurve.push_back( curve );
+                MeshModifierCurveItem item;
+                (void)item._curve.addKey( 0.0f, height, CurveInterpolation::Linear );
+                (void)item._curve.addKey( 1.0f, height, CurveInterpolation::Linear );
+                value._listCurve.push_back( item );
             }
-            pModifier->setParamValue( curveIndex, value );
-            pModifier->onParamsChanged();
+            modifier.setParamValue( curveIndex, value );
+            modifier.setNumberList( requireParamIndex( modifier, kLayersParam ), listLayer );
+            modifier.onParamsChanged();
+            return modifier;
+        }
+
+        /** @brief 패널의 목록 단추 하나(@p type)를 층 곡선 항목 @p index 에 누른 것과 같게 고칩니다. */
+        static void applyCurveAction( MeshModifier& modifier, MeshModifierListActionType type, size_t index )
+        {
+            const uint32           curveIndex = requireParamIndex( modifier, kLayerCurveParam );
+            MeshModifierParamValue value      = modifier.getParamValue( curveIndex );
+            const bool             bChanged   = MeshModifierParamUtil::applyListAction( MeshModifierListAction{ type, index }, value._listCurve, modifier.getParamDefs()[curveIndex].getListLimit() );
+            SW_EXPECT_TRUE( bChanged );
+            modifier.setParamValue( curveIndex, value );
+            modifier.onParamsChanged();
+        }
+
+        static vector<uint32> collectCurveIDs( const MeshModifier& modifier )
+        {
+            vector<uint32> listID;
+            for ( const MeshModifierCurveItem& item : modifier.getParamValue( requireParamIndex( modifier, kLayerCurveParam ) )._listCurve )
+            {
+                listID.push_back( item._id );
+            }
+            return listID;
+        }
+
+        static MeshModifierMesh applyToGrid( const MeshModifierStack& stack )
+        {
             MeshModifierMesh mesh = makeGridMesh();
             stack.apply( mesh, MeshModifierEvaluation{} );
             return mesh;
+        }
+
+        static MeshModifierMesh applySculptLayers( const vector<float32>& listLayer )
+        {
+            MeshModifierStack stack;
+            (void)makeSculptStack( stack, listLayer );
+            return applyToGrid( stack );
         }
 
         static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
@@ -247,8 +286,8 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryModifierIsFiniteAndDeterministic )
     }
 }
 
-// 조각 층은 제 낙하 곡선을 번호로 가리킨다 — 층의 차례를 바꿔도 모양이 같고, 번호를 바꾸면 모양이 바뀐다(차례로 짝지으면 앞의 둘이 어긋난다).
-SW_TEST_CASE( MeshModifierSweepTest, SculptLayersPickTheirCurveByNumber )
+// 조각 층은 제 낙하 곡선을 id 로 가리킨다 — 층의 차례를 바꿔도 모양이 같고, id 를 바꾸면 모양이 바뀐다(차례로 짝지으면 앞의 둘이 어긋난다).
+SW_TEST_CASE( MeshModifierSweepTest, SculptLayersPickTheirCurveByID )
 {
     const MeshModifierMesh original  = MeshModifierSweepTestUtil::applySculptLayers( { 0.1f, 0.1f, 0.6f, 0.5f, 1.0f, 0.9f, 0.9f, 0.6f, 0.5f, 2.0f } );
     const MeshModifierMesh reordered = MeshModifierSweepTestUtil::applySculptLayers( { 0.9f, 0.9f, 0.6f, 0.5f, 2.0f, 0.1f, 0.1f, 0.6f, 0.5f, 1.0f } );
@@ -256,6 +295,52 @@ SW_TEST_CASE( MeshModifierSweepTest, SculptLayersPickTheirCurveByNumber )
     SW_EXPECT_TRUE( original._listPosition.empty() == false );
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( original, reordered ) );
     SW_EXPECT_FALSE( MeshModifierSweepTestUtil::isSamePositions( original, swapped ) );
+}
+
+// 곡선 목록의 항목을 옮기거나 복제하거나 다른 항목을 지워도 층의 모양이 같다 — 층이 자리를 들고 있으면 고른 곡선이 말없이 바뀐다.
+SW_TEST_CASE( MeshModifierSweepTest, SculptLayersKeepTheirCurveWhenTheListIsEdited )
+{
+    using Util = MeshModifierSweepTestUtil;
+    MeshModifierStack      stack;
+    MeshModifier&          modifier = Util::makeSculptStack( stack, { 0.5f, 0.5f, 0.6f, 0.5f, 2.0f } ); // 층 하나가 둘째 곡선(id 2)을 쓴다
+    const MeshModifierMesh original = Util::applyToGrid( stack );
+    SW_EXPECT_TRUE( Util::collectCurveIDs( modifier ) == ( vector<uint32>{ 1, 2 } ) );
+
+    Util::applyCurveAction( modifier, MeshModifierListActionType::MoveUp, 1 );
+    SW_EXPECT_TRUE( Util::collectCurveIDs( modifier ) == ( vector<uint32>{ 2, 1 } ) );
+    SW_EXPECT_TRUE( Util::isSamePositions( original, Util::applyToGrid( stack ) ) );
+
+    Util::applyCurveAction( modifier, MeshModifierListActionType::Duplicate, 0 ); // 복제한 항목은 새 id 를 받는다
+    SW_EXPECT_TRUE( Util::collectCurveIDs( modifier ) == ( vector<uint32>{ 2, 3, 1 } ) );
+    SW_EXPECT_TRUE( Util::isSamePositions( original, Util::applyToGrid( stack ) ) );
+
+    Util::applyCurveAction( modifier, MeshModifierListActionType::Remove, 2 );
+    SW_EXPECT_TRUE( Util::collectCurveIDs( modifier ) == ( vector<uint32>{ 2, 3 } ) );
+    SW_EXPECT_TRUE( Util::isSamePositions( original, Util::applyToGrid( stack ) ) );
+
+    // 저장 문서도 id 를 그대로 둔다(자리로 다시 매기면 다시 연 층이 다른 곡선을 가리킨다)
+    MeshModifierStack      loaded;
+    const expected<string> stackText = stack.makeJSONText( -1 );
+    SW_REQUIRE_TRUE( stackText.has_value() );
+    SW_REQUIRE_TRUE( loaded.readJSONText( *stackText ) );
+    SW_EXPECT_TRUE( Util::collectCurveIDs( *loaded.findModifier( 0 ) ) == ( vector<uint32>{ 2, 3 } ) );
+    SW_EXPECT_TRUE( Util::isSamePositions( original, Util::applyToGrid( loaded ) ) );
+}
+
+// 쓰던 곡선을 지운 층은 공용 Shape(0)로 돌아가고, 지운 id 를 새 곡선이 다시 받아도 그 곡선을 가리키지 않는다.
+SW_TEST_CASE( MeshModifierSweepTest, RemovingAUsedSculptCurveReturnsItsLayersToShape )
+{
+    using Util = MeshModifierSweepTestUtil;
+    const MeshModifierMesh shape = Util::applySculptLayers( { 0.5f, 0.5f, 0.6f, 0.5f, 0.0f } );
+    MeshModifierStack      stack;
+    MeshModifier&          modifier = Util::makeSculptStack( stack, { 0.5f, 0.5f, 0.6f, 0.5f, 2.0f } );
+    SW_EXPECT_FALSE( Util::isSamePositions( shape, Util::applyToGrid( stack ) ) );
+
+    Util::applyCurveAction( modifier, MeshModifierListActionType::Remove, 1 );
+    SW_EXPECT_NEAR( 0.0f, modifier.getNumberList( Util::requireParamIndex( modifier, Util::kLayersParam ) )[4], 0.0f );
+    Util::applyCurveAction( modifier, MeshModifierListActionType::Duplicate, 0 );
+    SW_EXPECT_TRUE( Util::collectCurveIDs( modifier ) == ( vector<uint32>{ 1, 2 } ) );
+    SW_EXPECT_TRUE( Util::isSamePositions( shape, Util::applyToGrid( stack ) ) );
 }
 
 // 저장 문서로 왕복해도 같은 결과다 — 문서에 빠지는 칸이 있으면 다시 열 때 모양이 바뀐다.

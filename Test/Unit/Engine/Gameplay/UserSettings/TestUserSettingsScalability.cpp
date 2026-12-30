@@ -8,6 +8,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
@@ -53,6 +54,29 @@ namespace
         if ( AssetComposer::tryResolveConditions( text, "engine.settings.xml", AssetTagTiming::Load, tags, resolvedText, bChanged, listLoadTag ) == false )
             return {};
         return bChanged ? resolvedText : text;
+    }
+
+    /** @brief @p parent 아래의 액션(레이어로 감싼 것도)이 @p setting 의 액션이면 그 설정이 가리키는 이름의 바인딩이 있는지 봅니다. 본 액션 수를 더합니다. */
+    void expectNamedBinding( const XMLNode& parent, const UserSettingDef& setting, string_view path, uint32& inoutFoundCount )
+    {
+        for ( const XMLNode node : parent.children() )
+        {
+            if ( node.isNamed( "layer" ) )
+                expectNamedBinding( node, setting, path, inoutFoundCount );
+            const bool bDefinesAction = node.isNamed( "action" ) || node.isNamed( "override" );
+            if ( bDefinesAction == false || node.getAttributeText( "name" ) != setting._action.view() )
+                continue;
+            ++inoutFoundCount;
+            uint32 namedCount = 0;
+            for ( const XMLNode binding : node.children() )
+            {
+                namedCount += binding.getAttributeText( "name" ) == setting._binding.view() ? 1u : 0u;
+            }
+            string where( path );
+            where += ": ";
+            where += setting._id.c_str();
+            SW_EXPECT_TRUE_MSG( namedCount == 1u, where.c_str() );
+        }
     }
 } // namespace
 
@@ -111,6 +135,38 @@ SW_TEST_CASE( UserSettingsScalabilityTest, HubSchemaOverridesEngineFieldOfView )
     const UserSettingDef* pFieldOfView = schema.findSetting( hashed_string( "gameplay.fieldOfView" ) );
     SW_REQUIRE_NOT_NULL( pFieldOfView );
     SW_EXPECT_EQUAL( 100.0, pFieldOfView->_maxValue );
+}
+
+/**
+ * @brief [UserSettingsScalabilityTest] 커밋된 키 바인딩 설정이 가리키는 바인딩 이름은 그 액션을 정하는 입력 맵마다 하나씩 있다
+ * @details 변이: 입력 맵에서 이름 붙은 바인딩을 지우거나 이름을 빼면 그 설정이 바꿀 키가 없어 진다.
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, KeyBindingSettingsNameABindingInEveryMap )
+{
+    string hubText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/game/hub/resource/settings/hub/hub.settings.xml" ), hubText ).has_value() );
+    UserSettingsSchema schema;
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( readEngineSchemaText( "platform.windows" ), "engine.settings.xml" ) );
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( hubText, "hub.settings.xml" ) );
+
+    vector<AbsolutePath> listPath;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( ProcessRoots::get()._project.join( "Content" ), ".input.xml", listPath, ScanDepth::Recursive ) );
+    vector<XMLDocument> listMap( listPath.size() );
+    for ( size_t index = 0; index < listPath.size(); ++index )
+    {
+        SW_REQUIRE_TRUE_MSG( listMap[index].loadFromFile( listPath[index] ), listPath[index].str().c_str() );
+    }
+    for ( const UserSettingDef& setting : schema.getSettings() )
+    {
+        if ( setting._type != UserSettingType::KeyBinding )
+            continue;
+        uint32 foundCount = 0;
+        for ( size_t index = 0; index < listPath.size(); ++index )
+        {
+            expectNamedBinding( listMap[index].getRoot(), setting, listPath[index].str(), foundCount );
+        }
+        SW_EXPECT_TRUE_MSG( foundCount > 0, setting._id.c_str() );
+    }
 }
 
 /**

@@ -177,21 +177,21 @@ namespace sw
         /** @brief 결정성 확인용 상태 해시입니다. 시간, 단계, 긴장도, 난수, 풀, 항목, 스폰 상태를 담습니다. */
         uint64 computeStateHash() const;
         /**
-         * @brief 감독 상태를 씁니다. 시간, 단계, 순환, 긴장도, 고른 횟수, 풀, 항목, 난수, 프로필 단계 수, 기본 긴장도 모델, 스폰 감독(리플렉션 상태 칸)을 싣는다.
+         * @brief 감독 상태를 씁니다. 시간, 단계, 순환, 긴장도, 고른 횟수, 풀, 항목, 난수, 프로필 구조 키, 기본 긴장도 모델, 스폰 감독(리플렉션 상태 칸)을 싣는다.
          *        핫 리로드와 세이브가 웨이브를 이어 가는 데 쓴다.
          *        쌓인 이벤트는 싣지 않는다.
          *        `writeState` 의 바이트로 이어 갑니다. 먼저 같은 프로필과 테이블로 `initialize` 한 감독에 부릅니다.
-         *        프로필 구조(단계, 풀, 항목, 신호 수)가 다르거나 끝까지 읽지 못하면 false 를 반환하고 감독은 그대로이다(`validateRead`). 이때 부른 쪽은 처음부터 돈다.
+         *        프로필 구조(단계, 풀, 항목, 신호의 id 와 차례)가 다르거나 끝까지 읽지 못하면 false 를 반환하고 감독은 그대로이다(`validateRead`). 이때 부른 쪽은 처음부터 돈다.
          *        쌓인 이벤트는 비운다(`finishStateRead`).
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 읽기 검사입니다(프로필이 묶였는지, 단계 · 풀 · 항목 수와 예산 상한). 감독을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        /** @brief 읽기 검사입니다(프로필이 묶였는지, 단계 · 풀 · 항목의 id 와 차례, 예산 상한). 감독을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
         void validateRead( ValidationContext& context ) const;
         /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 쌓인 이벤트를 비운다. */
         void finishStateRead();
         /**
          * @brief 판을 이어 가며 프로필을 @p pProfile 로 바꿉니다(핫 리로드 — 다시 읽어 떼어 낸 새 객체). 지금 상태를 쓰고 새 프로필로 묶은 뒤 그 상태를 읽는다(`writeState` · `readState`).
-         * @details 국면 · 풀 · 항목 번호가 그대로 이어지므로 구조(국면 · 풀 · 항목 · 신호 수)가 같은 변경(수치 · 조건)만 받는다. 구조가 다르면 옛 프로필로 되돌리고 false 이며, 부른 쪽은 다음 시작에서 새 프로필을 쓴다.
+         * @details 국면 · 풀 · 항목 번호가 그대로 이어지므로 구조(국면 · 풀 · 항목 · 신호의 id 와 차례)가 같은 변경(수치 · 조건)만 받는다. 구조가 다르면 옛 프로필로 되돌리고 false 이며, 부른 쪽은 다음 시작에서 새 프로필을 쓴다.
          *          테이블 · 시드 · 문맥은 그대로이고 쌓인 이벤트는 비운다(`readState` 와 같다). @p pProfile 은 빌려 쓴다.
          */
         [[nodiscard]] bool rebindProfile( const AIDirectorProfile* pProfile );
@@ -235,6 +235,8 @@ namespace sw
         const AIDirectorProfile* _pProfile;
         const SpawnTable*        _pSpawnTable;
         PROPERTY( RuntimeState )
+        uint64 _profileStructureKey{ 0 }; ///< 상태를 쓴 프로필의 단계 · 풀 · 항목 · 신호 id 를 차례대로 접은 값(`initialize`). 읽기 검사가 지금 프로필과 대조한다
+        PROPERTY( RuntimeState )
         DeterministicRandom32 _random;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
@@ -250,7 +252,5 @@ namespace sw
         int32 _phaseIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cycle{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _profilePhaseCount{ 0 }; ///< 상태를 쓴 프로필의 단계 수(`initialize`). 읽기 검사가 지금 프로필과 대조한다
     };
 } // namespace sw

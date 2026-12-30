@@ -530,7 +530,7 @@ namespace sw
             entry._memberCount       = channel._memberCount;
             entry._capacity          = def._capacity;
             entry._experiencePercent = def._experiencePercent;
-            entry._level             = static_cast<uint8>( ( bBusy ? 1 : 0 ) + ( bCrowded ? 1 : 0 ) );
+            entry._crowdLevel        = bCrowded ? ChannelCrowdLevel::Crowded : ( bBusy ? ChannelCrowdLevel::Normal : ChannelCrowdLevel::Smooth );
             entry._bOpen             = channel._bClosed == SW_TRUE ? SW_FALSE : SW_TRUE;
             entry._bPlayerKill       = def._bPlayerKill ? SW_TRUE : SW_FALSE;
             outListEntry.push_back( std::move( entry ) );

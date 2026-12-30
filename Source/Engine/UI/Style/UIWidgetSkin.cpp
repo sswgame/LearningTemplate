@@ -16,6 +16,8 @@
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+
 namespace sw
 {
     namespace
@@ -50,28 +52,28 @@ namespace sw
                 return slot;
             }
 
-            template <UIStyleField Field, typename T>
+            template <auto Member, typename T>
             void read( const WidgetSkinSlot& slot, T& outValue, bool bOwnState = false )
             {
-                using Member = UIStyleFieldMember<Field>;
-                static_assert( std::is_same_v<T, typename Member::Type>, "the value type must match the WidgetStyle member of this style field" );
-                if ( ( ( bOwnState ? slot._ownMask : slot._setMask ) & UIStyleFieldTable::makeBit( Field ) ) != 0 )
-                    outValue = slot._value.*Member::kMember;
+                static_assert( std::is_same_v<T, UIStyleValueOf<Member>>, "the value type must match the WidgetStyle member of this style field" );
+                const UIStyleField field = UIStyleFieldTable::of<Member>();
+                if ( ( ( bOwnState ? slot._ownMask : slot._setMask ) & UIStyleFieldTable::makeBit( field ) ) != 0 )
+                    outValue = slot._value.*Member;
                 else
-                    reportMissing( slot, Field );
+                    reportMissing( slot, field );
             }
 
             /** @brief 배경색과 모서리입니다. 상태 자리는 자기 규칙이 배경색을 적어야 한다 — 빠진 상태가 바탕 색을 말없이 빌리지 않게. */
             void readBrush( const WidgetSkinSlot& slot, UIBrush& outBrush )
             {
-                read<UIStyleField::BackgroundColor>( slot, outBrush._color, slot._states != UIStyleState::None );
-                read<UIStyleField::CornerRadius>( slot, outBrush._cornerRadius );
+                read<&WidgetStyle::_backgroundColor>( slot, outBrush._color, slot._states != UIStyleState::None );
+                read<&WidgetStyle::_cornerRadius>( slot, outBrush._cornerRadius );
             }
             void readBorderBrush( const WidgetSkinSlot& slot, UIBrush& outBrush )
             {
                 readBrush( slot, outBrush );
-                read<UIStyleField::BorderColor>( slot, outBrush._borderColor );
-                read<UIStyleField::BorderWidth>( slot, outBrush._borderWidth );
+                read<&WidgetStyle::_borderColor>( slot, outBrush._borderColor );
+                read<&WidgetStyle::_borderWidth>( slot, outBrush._borderWidth );
             }
             /** @brief 네 상태의 배경을 읽고 상태 없는 자리(`_normal` 의 것)를 돌려줍니다 — 같은 자리의 다른 칸(여백)을 이어 읽게 한다. */
             WidgetSkinSlot readStateBrushes( const utf8* pTypeName, UIWidgetSkin::StateBrushes& outBrushes )
@@ -86,11 +88,11 @@ namespace sw
             void readArrow( const utf8* pTypeName, UIWidgetSkin::Arrow& outArrow )
             {
                 const WidgetSkinSlot slot = find( pTypeName, "arrow" );
-                read<UIStyleField::BackgroundColor>( slot, outArrow._color );
+                read<&WidgetStyle::_backgroundColor>( slot, outArrow._color );
                 float2 size{};
-                read<UIStyleField::Size>( slot, size );
+                read<&WidgetStyle::_size>( slot, size );
                 outArrow._areaWidth = size._x;
-                read<UIStyleField::Opacity>( find( pTypeName, "arrow", UIStyleState::Disabled ), outArrow._disabledOpacity, true );
+                read<&WidgetStyle::_opacity>( find( pTypeName, "arrow", UIStyleState::Disabled ), outArrow._disabledOpacity, true );
             }
 
         private:
@@ -127,7 +129,7 @@ namespace sw
                     if ( EnumUtil::hasAnyFlag( slot._states, row._state ) )
                         builder.appendFormat( ":%#", row._pName );
                 }
-                builder.appendFormat( " %#", UIStyleFieldTable::getName( field ) );
+                builder.appendFormat( " %#", UIStyleFieldTable::getProperty( field )._name.c_str() );
                 _missing = builder.toString();
             }
         };
@@ -148,87 +150,86 @@ namespace sw
     expected<UIWidgetSkin> UIWidgetSkin::create( const UIStyleSheetAsset& sheet )
     {
         using Reader = WidgetSkinReader;
-        using Field  = UIStyleField;
         Reader       reader{ sheet };
         UIWidgetSkin skin;
 
-        reader.read<Field::Padding>( reader.readStateBrushes( "ButtonWidget", skin._button._brush ), skin._button._padding );
+        reader.read<&WidgetStyle::_padding>( reader.readStateBrushes( "ButtonWidget", skin._button._brush ), skin._button._padding );
 
-        reader.read<Field::Padding>( reader.readStateBrushes( "CheckBoxWidget", skin._checkBox._brush ), skin._checkBox._padding );
+        reader.read<&WidgetStyle::_padding>( reader.readStateBrushes( "CheckBoxWidget", skin._checkBox._brush ), skin._checkBox._padding );
         const WidgetSkinSlot checkBoxBox = reader.find( "CheckBoxWidget", "box" );
         reader.readBorderBrush( checkBoxBox, skin._checkBox._box );
-        reader.read<Field::Size>( checkBoxBox, skin._checkBox._boxSize );
-        reader.read<Field::Padding>( checkBoxBox, skin._checkBox._boxPadding );
-        reader.read<Field::Opacity>( reader.find( "CheckBoxWidget", "box", UIStyleState::Disabled ), skin._checkBox._disabledOpacity, true );
+        reader.read<&WidgetStyle::_size>( checkBoxBox, skin._checkBox._boxSize );
+        reader.read<&WidgetStyle::_padding>( checkBoxBox, skin._checkBox._boxPadding );
+        reader.read<&WidgetStyle::_opacity>( reader.find( "CheckBoxWidget", "box", UIStyleState::Disabled ), skin._checkBox._disabledOpacity, true );
         reader.readBrush( reader.find( "CheckBoxWidget", "mark" ), skin._checkBox._mark );
         float4 labelPadding{};
-        reader.read<Field::Padding>( reader.find( "CheckBoxWidget", "label" ), labelPadding );
+        reader.read<&WidgetStyle::_padding>( reader.find( "CheckBoxWidget", "label" ), labelPadding );
         skin._checkBox._labelGap = labelPadding._x;
 
-        reader.read<Field::Padding>( reader.find( "ComboBoxWidget" ), skin._comboBox._padding );
+        reader.read<&WidgetStyle::_padding>( reader.find( "ComboBoxWidget" ), skin._comboBox._padding );
         ComboBoxPopupStyle&  popup      = skin._comboBox._popup;
         const WidgetSkinSlot comboPopup = reader.find( "ComboBoxWidget", "popup" );
         reader.readBorderBrush( comboPopup, popup._background );
-        reader.read<Field::Padding>( comboPopup, popup._padding );
-        reader.read<Field::ShadowColor>( comboPopup, popup._shadowColor );
-        reader.read<Field::ShadowOffset>( comboPopup, popup._shadowOffset );
-        reader.read<Field::ShadowBlur>( comboPopup, popup._shadowBlur );
+        reader.read<&WidgetStyle::_padding>( comboPopup, popup._padding );
+        reader.read<&WidgetStyle::_shadowColor>( comboPopup, popup._shadowColor );
+        reader.read<&WidgetStyle::_shadowOffset>( comboPopup, popup._shadowOffset );
+        reader.read<&WidgetStyle::_shadowBlur>( comboPopup, popup._shadowBlur );
         float2               optionSize{};
         float4               optionCornerRadius{};
         const WidgetSkinSlot comboOption = reader.find( "ComboBoxWidget", "option" );
-        reader.read<Field::Size>( comboOption, optionSize );
-        reader.read<Field::Padding>( comboOption, popup._optionPadding );
-        reader.read<Field::CornerRadius>( comboOption, optionCornerRadius );
+        reader.read<&WidgetStyle::_size>( comboOption, optionSize );
+        reader.read<&WidgetStyle::_padding>( comboOption, popup._optionPadding );
+        reader.read<&WidgetStyle::_cornerRadius>( comboOption, optionCornerRadius );
         popup._optionHeight       = optionSize._y;
         popup._optionCornerRadius = optionCornerRadius._x;
         reader.readArrow( "ComboBoxWidget", skin._comboBox._arrow );
 
-        reader.read<Field::Padding>( reader.find( "RotatorWidget" ), skin._rotator._padding );
+        reader.read<&WidgetStyle::_padding>( reader.find( "RotatorWidget" ), skin._rotator._padding );
         reader.readArrow( "RotatorWidget", skin._rotator._arrow );
 
         float2 trackSize{};
         float2 thumbSize{};
-        reader.read<Field::Size>( reader.find( "SliderWidget" ), skin._slider._size );
-        reader.read<Field::Opacity>( reader.find( "SliderWidget", nullptr, UIStyleState::Disabled ), skin._slider._disabledOpacity, true );
+        reader.read<&WidgetStyle::_size>( reader.find( "SliderWidget" ), skin._slider._size );
+        reader.read<&WidgetStyle::_opacity>( reader.find( "SliderWidget", nullptr, UIStyleState::Disabled ), skin._slider._disabledOpacity, true );
         const WidgetSkinSlot sliderTrack = reader.find( "SliderWidget", "track" );
-        reader.read<Field::BackgroundColor>( sliderTrack, skin._slider._trackColor );
-        reader.read<Field::Size>( sliderTrack, trackSize );
-        reader.read<Field::BackgroundColor>( reader.find( "SliderWidget", "fill" ), skin._slider._fillColor );
+        reader.read<&WidgetStyle::_backgroundColor>( sliderTrack, skin._slider._trackColor );
+        reader.read<&WidgetStyle::_size>( sliderTrack, trackSize );
+        reader.read<&WidgetStyle::_backgroundColor>( reader.find( "SliderWidget", "fill" ), skin._slider._fillColor );
         const WidgetSkinSlot sliderThumb = reader.find( "SliderWidget", "thumb" );
-        reader.read<Field::BackgroundColor>( sliderThumb, skin._slider._thumbColor );
-        reader.read<Field::Size>( sliderThumb, thumbSize );
+        reader.read<&WidgetStyle::_backgroundColor>( sliderThumb, skin._slider._thumbColor );
+        reader.read<&WidgetStyle::_size>( sliderThumb, thumbSize );
         skin._slider._trackThickness = trackSize._y;
         skin._slider._thumbSize      = thumbSize._x;
 
         float4               progressCornerRadius{};
         const WidgetSkinSlot progressBar = reader.find( "ProgressBarWidget" );
-        reader.read<Field::Size>( progressBar, skin._progressBar._size );
-        reader.read<Field::BackgroundColor>( progressBar, skin._progressBar._backgroundColor );
-        reader.read<Field::CornerRadius>( progressBar, progressCornerRadius );
-        reader.read<Field::BackgroundColor>( reader.find( "ProgressBarWidget", "fill" ), skin._progressBar._fillColor );
+        reader.read<&WidgetStyle::_size>( progressBar, skin._progressBar._size );
+        reader.read<&WidgetStyle::_backgroundColor>( progressBar, skin._progressBar._backgroundColor );
+        reader.read<&WidgetStyle::_cornerRadius>( progressBar, progressCornerRadius );
+        reader.read<&WidgetStyle::_backgroundColor>( reader.find( "ProgressBarWidget", "fill" ), skin._progressBar._fillColor );
         skin._progressBar._cornerRadius = progressCornerRadius._x;
 
         float2               caretSize{};
         float2               underlineSize{};
         const WidgetSkinSlot textInput = reader.find( "TextInputWidget" );
         reader.readBorderBrush( textInput, skin._textInput._background );
-        reader.read<Field::Padding>( textInput, skin._textInput._padding );
-        reader.read<Field::TextColor>( textInput, skin._textInput._textColor );
-        reader.read<Field::TextColor>( reader.find( "TextInputWidget", "hint" ), skin._textInput._hintColor );
-        reader.read<Field::BackgroundColor>( reader.find( "TextInputWidget", "selection" ), skin._textInput._selectionColor );
+        reader.read<&WidgetStyle::_padding>( textInput, skin._textInput._padding );
+        reader.read<&WidgetStyle::_textColor>( textInput, skin._textInput._textColor );
+        reader.read<&WidgetStyle::_textColor>( reader.find( "TextInputWidget", "hint" ), skin._textInput._hintColor );
+        reader.read<&WidgetStyle::_backgroundColor>( reader.find( "TextInputWidget", "selection" ), skin._textInput._selectionColor );
         const WidgetSkinSlot textInputCaret = reader.find( "TextInputWidget", "caret" );
-        reader.read<Field::BackgroundColor>( textInputCaret, skin._textInput._caretColor );
-        reader.read<Field::Size>( textInputCaret, caretSize );
-        reader.read<Field::Size>( reader.find( "TextInputWidget", "underline" ), underlineSize );
+        reader.read<&WidgetStyle::_backgroundColor>( textInputCaret, skin._textInput._caretColor );
+        reader.read<&WidgetStyle::_size>( textInputCaret, caretSize );
+        reader.read<&WidgetStyle::_size>( reader.find( "TextInputWidget", "underline" ), underlineSize );
         skin._textInput._caretWidth         = caretSize._x;
         skin._textInput._underlineThickness = underlineSize._y;
 
         float4               focusRingPadding{};
         const WidgetSkinSlot focusRing = reader.find( "Widget", "focusring" );
-        reader.read<Field::FocusRingColor>( focusRing, skin._focusRing._color );
-        reader.read<Field::CornerRadius>( focusRing, skin._focusRing._cornerRadius );
-        reader.read<Field::BorderWidth>( focusRing, skin._focusRing._width );
-        reader.read<Field::Padding>( focusRing, focusRingPadding );
+        reader.read<&WidgetStyle::_focusRingColor>( focusRing, skin._focusRing._color );
+        reader.read<&WidgetStyle::_cornerRadius>( focusRing, skin._focusRing._cornerRadius );
+        reader.read<&WidgetStyle::_borderWidth>( focusRing, skin._focusRing._width );
+        reader.read<&WidgetStyle::_padding>( focusRing, focusRingPadding );
         skin._focusRing._outset = focusRingPadding._x;
 
         if ( reader._missing.empty() == false )

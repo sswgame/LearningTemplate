@@ -1,5 +1,20 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="Enum.ChannelCrowdLevel.Crowded" source="crowded">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ChannelCrowdLevel.Normal" source="normal">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ChannelCrowdLevel.Smooth" source="smooth">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h</item>
+			</origins>
+		</entry>
 		<entry key="ServerPicker.Idle" source="Press Refresh to list servers">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/ServerDirectory/Client/ServerBrowserScreen.cpp</item>

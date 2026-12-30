@@ -204,9 +204,9 @@ namespace sw::editor
                 if ( pValue == nullptr )
                     return false;
                 size_t keyCount = 0;
-                for ( const FloatCurve& curve : pValue->_listCurve )
+                for ( const editor::MeshModifierCurveItem& item : pValue->_listCurve )
                 {
-                    keyCount += curve._listKey.size();
+                    keyCount += item._curve._listKey.size();
                 }
                 outValue = static_cast<float64>( keyCount );
                 return true;

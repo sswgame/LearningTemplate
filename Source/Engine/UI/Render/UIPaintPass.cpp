@@ -362,7 +362,7 @@ namespace sw
         CanvasBrush                    ring{};
         ring._color                   = float4{};
         const UIComputedStyle* pStyle = widget.getComputedStyle();
-        ring._borderColor             = pStyle != nullptr && pStyle->has( UIStyleField::FocusRingColor ) ? pStyle->_value._focusRingColor : skin._color;
+        ring._borderColor             = pStyle != nullptr && pStyle->has<&WidgetStyle::_focusRingColor>() ? pStyle->_value._focusRingColor : skin._color;
         ring._borderWidth             = skin._width;
         ring._cornerRadius            = skin._cornerRadius;
         painter.pushTransform( UIPaintPassInternal::makeWidgetTransform( geometry ) );

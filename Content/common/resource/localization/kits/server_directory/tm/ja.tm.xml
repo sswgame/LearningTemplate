@@ -6,6 +6,9 @@
 		<entry source="No server is available right now" text="現在利用できるサーバーはありません" />
 		<entry source="Pick a server" text="サーバーを選んでください" />
 		<entry source="Press Refresh to list servers" text="更新を押すとサーバー一覧を表示します" />
+		<entry source="crowded" text="混雑" />
+		<entry source="normal" text="普通" />
+		<entry source="smooth" text="快適" />
 		<entry source="{region}  {fill}%  {state}" text="{region}  {fill}%  {state}" />
 	</entries>
 </TranslationMemory>

@@ -18,7 +18,7 @@
 	</layers>
 	<layer name="UIGlobal" enabled="0" blockLower="0">
 		<action name="UI.Pause" trigger="Pressed">
-			<bind source="Keyboard" code="Escape"/>
+			<bind name="Primary" source="Keyboard" code="Escape"/>
 			<bind source="Gamepad" code="Start"/>
 		</action>
 	</layer>

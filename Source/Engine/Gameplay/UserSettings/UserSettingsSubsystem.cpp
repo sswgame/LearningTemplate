@@ -881,7 +881,7 @@ namespace sw
 
         InputKey   slot;
         InputMap*  pInputMap = _engineHandlers.findBindingInputMap( def._action );
-        const bool bHasSlot  = slotText.empty() ? ( pInputMap != nullptr && pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._bindIndex, slot ) )
+        const bool bHasSlot  = slotText.empty() ? ( pInputMap != nullptr && pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._binding, slot ) )
                                                 : InputKey::tryParse( slotText, slot );
         if ( bHasSlot == false )
             return false;
@@ -1133,7 +1133,7 @@ namespace sw
         if ( value.empty() == false )
             return InputKey::tryParse( value, outSlot );
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( def._action );
-        return pInputMap != nullptr && pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._bindIndex, outSlot );
+        return pInputMap != nullptr && pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._binding, outSlot );
     }
 
     hashed_string UserSettingsSubsystem::findBindingContext( uint32 settingIndex ) const
@@ -1144,7 +1144,8 @@ namespace sw
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( def._action );
         if ( pInputMap == nullptr )
             return {};
-        return pInputMap->getDef().findBindingLayer( def._action, def._bindIndex );
+        const optional<uint32> bindIndex = pInputMap->getDef().findBindingIndex( def._action, def._binding );
+        return bindIndex.has_value() ? pInputMap->getDef().findBindingLayer( def._action, *bindIndex ) : hashed_string{};
     }
 
     bool UserSettingsSubsystem::isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const

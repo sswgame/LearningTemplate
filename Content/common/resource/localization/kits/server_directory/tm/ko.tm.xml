@@ -6,6 +6,9 @@
 		<entry source="No server is available right now" text="지금 들어갈 수 있는 서버가 없습니다" />
 		<entry source="Pick a server" text="서버를 고르세요" />
 		<entry source="Press Refresh to list servers" text="새로 고침을 누르면 서버 목록을 보입니다" />
+		<entry source="crowded" text="혼잡" />
+		<entry source="normal" text="보통" />
+		<entry source="smooth" text="쾌적" />
 		<entry source="{region}  {fill}%  {state}" text="{region}  {fill}%  {state}" />
 	</entries>
 </TranslationMemory>

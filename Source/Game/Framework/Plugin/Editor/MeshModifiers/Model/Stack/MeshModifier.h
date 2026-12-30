@@ -101,6 +101,7 @@ namespace sw::editor
         Int,     ///< 원소 하나, 정수 입력(반올림)
         Combo,   ///< 원소 하나, 이름 목록의 번호(0 부터)
         Vector3, ///< 원소 셋을 한 칸에 묶은 xyz 입력
+        CurveID, ///< 원소 하나, 같은 모디파이어의 CurveList 항목 id(`MeshModifierCurveItem::_id`)를 콤보로 고른다. 0 은 `_pComboItems` 의 이름이다
     };
 
     /**
@@ -112,7 +113,7 @@ namespace sw::editor
     {
         const utf8*                _pName{ nullptr }; ///< 열 머리 이름(영문)
         MeshModifierListColumnType _type{ MeshModifierListColumnType::Float };
-        const utf8*                _pComboItems{ nullptr }; ///< Combo 의 이름 목록. ImGui 처럼 '\0' 으로 나누고 빈 이름으로 끝냅니다(예: "Sphere\0Box\0Plane\0")
+        const utf8*                _pComboItems{ nullptr }; ///< Combo 의 이름 목록. ImGui 처럼 '\0' 으로 나누고 빈 이름으로 끝냅니다(예: "Sphere\0Box\0Plane\0"). CurveID 는 0(항목을 고르지 않음)의 이름 하나
 
         static constexpr uint32 kMaxWidth = 3; ///< 열 하나가 차지할 수 있는 가장 많은 원소 수(Vector3)
 
@@ -227,15 +228,28 @@ namespace sw::editor
         MeshModifierParamDef withAssetFilter( string_view extensionList ) const;
     };
 
+    /**
+     * @struct MeshModifierCurveItem
+     * @brief CurveList 의 항목 하나입니다. 다른 매개변수는 항목을 자리가 아니라 id 로 가리켜 항목을 옮기거나 지워도 가리키는 곡선이 그대로입니다.
+     */
+    struct MeshModifierCurveItem
+    {
+        FloatCurve _curve;
+        uint32     _id{ 0 }; ///< 목록 안에서 겹치지 않는 1 이상의 번호. 0 인 새 항목과 겹친 항목(복제)은 `setParamValue` 가 안 쓰는 가장 작은 번호를 준다
+
+        /** @brief id 가 @p id 인 항목의 곡선입니다. 없으면 nullptr 입니다. */
+        static const FloatCurve* findCurve( const vector<MeshModifierCurveItem>& listItem, uint32 id );
+    };
+
     /** @brief 매개변수 하나의 현재 값입니다. 종류마다 쓰는 칸이 다릅니다. */
     struct MeshModifierParamValue
     {
-        float3             _value{ 0.0f, 0.0f, 0.0f }; ///< 스칼라 종류는 `_x`, Vector3 는 셋
-        FloatCurve         _curve;                     ///< Curve
-        vector<FloatCurve> _listCurve;                 ///< CurveList
-        vector<float32>    _listNumber;                ///< NumberList
-        string             _text;                      ///< Reference · AssetPath
-        vector<string>     _listText;                  ///< ReferenceList
+        float3                        _value{ 0.0f, 0.0f, 0.0f }; ///< 스칼라 종류는 `_x`, Vector3 는 셋
+        FloatCurve                    _curve;                     ///< Curve
+        vector<MeshModifierCurveItem> _listCurve;                 ///< CurveList
+        vector<float32>               _listNumber;                ///< NumberList
+        string                        _text;                      ///< Reference · AssetPath
+        vector<string>                _listText;                  ///< ReferenceList
     };
 
     /** @brief 이름으로 찾은 곡선과 그 오브젝트의 월드 변환입니다. 곡선은 적용 한 번(게임 스레드가 씬을 안 바꾸는 동안)만 빌려 쓴다. */
@@ -508,7 +522,7 @@ namespace sw::editor
         /**
          * @brief 매개변수 값 전체를 종류에 맞는 칸만 읽어 선언 규칙(범위 · 정렬 · 항목 수 상한)으로 다듬어 넣습니다.
          * @details 종류별 setter 로 못 하는 값(보간 · 접선이 있는 곡선, 곡선 목록, 참조 목록)을 넣는 유일한 길이다(저장 문서 읽기 · 패널 편집이 쓴다).
-         *          곡선은 키의 시간을 [0,1] 로 자르고 정렬하며 자동 접선을 다시 센다. 목록은 `_max` 개까지만 받는다. 값이 같은 종류의 칸만 본다.
+         *          곡선은 키의 시간을 [0,1] 로 자르고 정렬하며 자동 접선을 다시 센다. 목록은 `_max` 개까지만 받고 곡선 목록의 항목 id 를 채운다. 값이 같은 종류의 칸만 본다.
          */
         void setParamValue( uint32 paramIndex, const MeshModifierParamValue& value );
 

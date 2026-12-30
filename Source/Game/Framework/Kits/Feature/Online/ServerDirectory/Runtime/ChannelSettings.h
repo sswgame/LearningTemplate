@@ -42,6 +42,16 @@ namespace sw
         Count,
     };
 
+    /** @brief 채널이 얼마나 붐비는지입니다. 서버가 설정의 비율(`_busyPercent` · `_crowdedPercent`)로 정하고 화면은 열거자의 이름을 보입니다. */
+    ENUM()
+    enum class ChannelCrowdLevel : uint8
+    {
+        Smooth  ENUMERATOR( DisplayName = "smooth" ) = 0,
+        Normal  ENUMERATOR( DisplayName = "normal" ),
+        Crowded ENUMERATOR( DisplayName = "crowded" ), ///< 자동 배정이 건너뛴다
+        Count,
+    };
+
     /** @brief 채널 하나의 규칙입니다. */
     REFLECT()
     struct SW_KIT_API ChannelDef
@@ -99,8 +109,6 @@ namespace sw
     struct ChannelEntry
     {
         REFLECT_BODY();
-        static constexpr uint8 kCrowdedLevel = 2; ///< `_level` 의 혼잡
-
         PROPERTY( MaxCount = 64 )
         string _nameKey{};
         PROPERTY()
@@ -111,8 +119,8 @@ namespace sw
         int32 _capacity{ 0 };
         PROPERTY()
         int32 _experiencePercent{ 0 };
-        PROPERTY( Min = 0, Max = 2 )
-        uint8 _level{ 0 }; ///< 0 원활 · 1 보통 · 2 혼잡
+        PROPERTY()
+        ChannelCrowdLevel _crowdLevel{ ChannelCrowdLevel::Smooth };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpen{ SW_TRUE };
         PROPERTY( Min = 0, Max = 1 )

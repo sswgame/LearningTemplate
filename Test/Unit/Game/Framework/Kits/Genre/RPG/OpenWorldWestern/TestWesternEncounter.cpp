@@ -99,6 +99,49 @@ SW_TEST_CASE( WesternEncounterTest, DirectorAnswersTheEntryOfALiveSpawn )
     SW_EXPECT_TRUE( director.findAliveEntry( listAlive.front() ) == nullptr );
 }
 
+/**
+ * @brief [WesternEncounterTest] 결함: 감독 상태가 살아 있는 것과 골라 둔 것을 표의 자리로 들어, 항목 차례만 바뀐 표로 읽으면 다른 종류가 되었다
+ * @details 항목 수가 같아 읽기 검사도 지나갔다. 차례가 바뀌고 항목이 늘어도 스폰 id 마다 같은 종류여야 하고, 들고 있는 항목이 빠진 표는 거절한다.
+ */
+SW_TEST_CASE( WesternEncounterTest, LiveSpawnsKeepTheirEntryWhenTheTableIsReordered )
+{
+    EncounterFixture fixture;
+    SpawnDirector    director;
+    director.initialize( &fixture._table, 7 );
+    (void)director.update( 0.5f );
+    vector<uint32> listAlive;
+    director.collectAliveSpawnIDs( listAlive );
+    SW_REQUIRE_TRUE( listAlive.size() == 3 );
+    Archive written;
+    director.writeState( written );
+
+    EncounterFixture reordered{ R"(<SpawnTable budgetPerMinute="0" maxBudget="4" startBudget="4">
+  <Entry id="stranger" cost="1"/>
+  <Entry id="gunhand" cost="2" weight="1" max="1"/>
+  <Entry id="rustler" cost="1" weight="3" max="2"/>
+</SpawnTable>)" };
+    SpawnDirector loaded;
+    loaded.initialize( &reordered._table, 7 );
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( loaded.readState( reading ) );
+    for ( const uint32 spawnID : listAlive )
+    {
+        const SpawnEntryDef* const pSaved  = director.findAliveEntry( spawnID );
+        const SpawnEntryDef* const pLoaded = loaded.findAliveEntry( spawnID );
+        SW_REQUIRE_TRUE( pSaved != nullptr && pLoaded != nullptr );
+        SW_EXPECT_TRUE( pSaved->_id == pLoaded->_id );
+    }
+    SW_EXPECT_EQUAL( 2, loaded.getAliveCount( hashed_string( "rustler" ) ) );
+    SW_EXPECT_EQUAL( 1, loaded.getAliveCount( hashed_string( "gunhand" ) ) );
+
+    EncounterFixture withoutEntry{ kStrangerTableXML };
+    SpawnDirector    refused;
+    refused.initialize( &withoutEntry._table, 7 );
+    Archive readingAgain( written.getData(), written.getSize() );
+    SW_EXPECT_FALSE( refused.readState( readingAgain ) );
+    SW_EXPECT_EQUAL( 0, refused.getTotalAliveCount() );
+}
+
 /** @brief [WesternEncounterTest] 선 습격자는 상태 왕복 뒤에도 서 있고, 씨앗이 같으면 쓰러지는 차례의 값도 같다 */
 SW_TEST_CASE( WesternEncounterTest, StandingRaidersSurviveAStateRoundTrip )
 {

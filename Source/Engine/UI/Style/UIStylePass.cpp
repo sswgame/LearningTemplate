@@ -2,7 +2,6 @@
 
 #include "Engine/UI/Style/UIStylePass.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/UI/Style/UIStyleResolver.h"
@@ -13,6 +12,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 
 namespace sw
 {
@@ -21,16 +21,13 @@ namespace sw
         if ( changedProperties == 0 )
             return WidgetDirty::None;
         WidgetDirty reason = WidgetDirty::Paint;
-        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
+        UIStyleFieldTable::forEachField( changedProperties, [&reason]( UIStyleField field )
         {
-            if ( ( changedProperties & UIStyleFieldTable::makeBit( field ) ) == 0 )
-                continue;
-            const UIStyleFieldFlag flags = UIStyleFieldTable::getFlags( field );
-            if ( EnumUtil::hasAnyFlag( flags, UIStyleFieldFlag::AffectsLayout ) )
+            if ( UIStyleFieldTable::hasFlag( field, PropertyMetadataFlag::AffectsLayout ) )
                 reason |= WidgetDirty::Layout;
-            if ( EnumUtil::hasAnyFlag( flags, UIStyleFieldFlag::AffectsSubtree ) )
+            if ( UIStyleFieldTable::hasFlag( field, PropertyMetadataFlag::AffectsSubtree ) )
                 reason |= WidgetDirty::Opacity;
-        }
+        } );
         return reason;
     }
 

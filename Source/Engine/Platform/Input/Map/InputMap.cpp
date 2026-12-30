@@ -372,6 +372,7 @@ namespace sw
         const hashed_string conflictingAction = pConflict->_name; // 아래 편집이 액션 줄을 바꾼다
         if ( strategy == ConflictResolution::AddSecondary )
         {
+            candidate._name = {}; // 이름은 처음 바인딩의 것이다 — 한 액션 안에서 겹치지 않는다
             edit->addBinding( action, _def.findAction( action )->_valueType, candidate );
             return true;
         }

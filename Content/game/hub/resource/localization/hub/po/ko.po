@@ -3221,21 +3221,6 @@ msgid "Leave the room"
 msgstr "방 나가기"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
-msgctxt "HubKiosk.LevelCrowded"
-msgid "crowded"
-msgstr "혼잡"
-
-#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
-msgctxt "HubKiosk.LevelNormal"
-msgid "normal"
-msgstr "보통"
-
-#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
-msgctxt "HubKiosk.LevelSmooth"
-msgid "smooth"
-msgstr "쾌적"
-
-#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.Member"
 msgid "Member {account}   {role}"
 msgstr "멤버 {account}   {role}"

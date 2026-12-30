@@ -263,15 +263,22 @@ namespace sw
         if ( pInputMap == nullptr )
             return true;
 
-        // 빈 값은 "입력 맵의 기본 바인딩" 이다. 기본으로 되돌린 설정이 지난번 리바인딩을 그대로 남기면 안 된다.
-        InputKey   slot;
-        const bool bHasSlot = context._value.empty() ? pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._bindIndex, slot ) : InputKey::tryParse( context._value, slot );
-        if ( bHasSlot == false )
+        const optional<uint32> bindIndex = pInputMap->getDef().findBindingIndex( def._action, def._binding );
+        if ( bindIndex.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "UserSettings.KeyBindingActionBinding", "key binding '%#': action '%#' binding %# cannot take '%#'", def._id.c_str(), def._action.c_str(), def._bindIndex, context._value );
+            SW_LOG_ERROR_ID( "UserSettings.KeyBindingUnknownBinding", "키 바인딩 '%#': 입력 맵의 액션 '%#' 에 이름이 '%#' 인 바인딩이 없다", def._id.c_str(), def._action.c_str(), def._binding.c_str() );
             return false;
         }
-        return pInputMap->rebindSlot( def._action, slot, def._bindIndex );
+
+        // 빈 값은 "입력 맵의 기본 바인딩" 이다. 기본으로 되돌린 설정이 지난번 리바인딩을 그대로 남기면 안 된다.
+        InputKey   slot;
+        const bool bHasSlot = context._value.empty() ? pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._binding, slot ) : InputKey::tryParse( context._value, slot );
+        if ( bHasSlot == false )
+        {
+            SW_LOG_WARNING_ID( "UserSettings.KeyBindingActionBinding", "key binding '%#': action '%#' binding '%#' cannot take '%#'", def._id.c_str(), def._action.c_str(), def._binding.c_str(), context._value );
+            return false;
+        }
+        return pInputMap->rebindSlot( def._action, slot, *bindIndex );
     }
 
     bool UserSettingsEngineHandlers::applyLanguage( const UserSettingApplyParams& context ) const

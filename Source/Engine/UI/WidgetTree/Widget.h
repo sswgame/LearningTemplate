@@ -255,7 +255,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetOwnStyleField( UIStyleField field, UIStyleState styleStates, float32 ( &outArr )[4] ) const; // 4 = WidgetStyle::kComponentCount(이 헤더는 WidgetStyle.h 를 끌지 않는다. 길이가 다르면 넘기는 자리에서 컴파일이 멈춘다)
         /**
-         * @brief 이 위젯이 상태 @p styleStates(`UIStyleState` 비트)에서 자기 필드로 그리는 겉모습을 @p outStyle 에 씁니다(`outStyle.set<UIStyleField::X>( 값 )` 으로만).
+         * @brief 이 위젯이 상태 @p styleStates(`UIStyleState` 비트)에서 자기 필드로 그리는 겉모습을 @p outStyle 에 씁니다(`outStyle.set<&WidgetStyle::_x>( 값 )` 으로만).
          * @details 기본은 불투명도(스타일 값이 곱해지는 값이라 1)만 쓴다. 위젯 타입마다 자기가 그리는 필드(`BorderPanel` 의 배경 브러시, `TextWidget` 의 색 등)를
          *          재정의하고 부모의 것을 먼저 부른다. 상태별로 달라지는 값(버튼의 호버 · 누름 · 꺼짐 브러시)은 @p styleStates 의 것을 쓴다 —
          *          전환은 옛 쪽을 옛 스타일의 상태로, 새 쪽을 새 상태로 묻는다(`_styleStates`).

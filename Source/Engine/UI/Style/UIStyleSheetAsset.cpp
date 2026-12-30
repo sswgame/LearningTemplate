@@ -162,10 +162,11 @@ namespace sw
                 }
 
                 /** @brief 필드 하나를 만들고 값이 그 타입으로 읽히는지 확인합니다(빈 스타일에 써 봅니다). */
-                [[nodiscard]] bool addAssignment( const XMLNode& node, UIStyleRule& inoutRule, UIStyleField field, const PropertyInfo& property, const TypeInfo* pNestedType,
+                [[nodiscard]] bool addAssignment( const XMLNode& node, UIStyleRule& inoutRule, UIStyleField field, const TypeInfo* pNestedType,
                                                   const PropertyInfo* pNested, const utf8* pName, const utf8* pValue, ValidationContext& context ) const
                 {
-                    UIStyleAssignment assignment{};
+                    const PropertyInfo& property = UIStyleFieldTable::getProperty( field );
+                    UIStyleAssignment   assignment{};
                     assignment._field    = field;
                     assignment._property = PropertyHandle::of( *WidgetStyle::StaticType(), property );
                     if ( pNested != nullptr )
@@ -177,7 +178,7 @@ namespace sw
                     const bool  bRead   = PropertySerializer::applyPropertyText( pNested != nullptr ? *pNested : property, MutableObjectAddress{ pTarget }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
                     if ( bRead == false )
                         return failFormat( context, node, "Rule value '%#' cannot be read as '%#'", assignment._text, pName );
-                    if ( field == UIStyleField::Transition )
+                    if ( field == UIStyleFieldTable::of<&WidgetStyle::_transition>() )
                     {
                         UIStyleTransition    styleTransition{};
                         const expected<void> transition = UIStyleTransition::parse( assignment._text, styleTransition );
@@ -215,24 +216,22 @@ namespace sw
                     if ( selector.has_value() == false )
                         return failFormat( context, element, "%#", selector.error() );
 
-                    const TypeInfo& styleType = *WidgetStyle::StaticType();
                     for ( const NamedText& entry : def._listEntry )
                     {
-                        const utf8*         pName = entry._name.c_str();
-                        UIStyleField        field{};
-                        const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
-                        if ( pProperty == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
+                        const utf8*  pName = entry._name.c_str();
+                        UIStyleField field{};
+                        if ( UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, element, "Rule has unknown style property '%#'", pName );
-                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, entry._value.c_str(), context ) == false )
+                        if ( addAssignment( element, rule, field, nullptr, nullptr, pName, entry._value.c_str(), context ) == false )
                             return false;
                     }
                     for ( const XMLNode child : element.children() )
                     {
                         const utf8*         pName = child.getName();
                         UIStyleField        field{};
-                        const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
+                        const PropertyInfo* pProperty = UIStyleFieldTable::tryGetField( pName, field ) ? &UIStyleFieldTable::getProperty( field ) : nullptr;
                         const TypeInfo*     pNested   = pProperty != nullptr ? ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) ) : nullptr;
-                        if ( pNested == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
+                        if ( pNested == nullptr )
                             return failFormat( context, child, "Rule has unknown style element <%#>", pName );
                         const auto [nested, bNestedRead] = XMLFields::readProperties<UIStyleNestedDef>( child, _source, context );
                         if ( bNestedRead == false )
@@ -242,7 +241,7 @@ namespace sw
                             const PropertyInfo* pInner = pNested->findPropertyByNameText( entry._name.c_str() );
                             if ( pInner == nullptr )
                                 return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, entry._name.c_str() );
-                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, entry._name.c_str(), entry._value.c_str(), context ) == false )
+                            if ( addAssignment( child, rule, field, pNested, pInner, entry._name.c_str(), entry._value.c_str(), context ) == false )
                                 return false;
                         }
                     }

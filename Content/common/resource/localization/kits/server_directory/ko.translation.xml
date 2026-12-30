@@ -1,5 +1,8 @@
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="Enum.ChannelCrowdLevel.Crowded" text="혼잡" sourceHash="66e04c2b53bf4ccf" />
+		<entry key="Enum.ChannelCrowdLevel.Normal" text="보통" sourceHash="61053f0e3ebbd272" />
+		<entry key="Enum.ChannelCrowdLevel.Smooth" text="쾌적" sourceHash="6f3396e03f7b650f" />
 		<entry key="ServerPicker.Idle"
 		       text="새로 고침을 누르면 서버 목록을 보입니다"
 		       sourceHash="90268a2738feb664" />

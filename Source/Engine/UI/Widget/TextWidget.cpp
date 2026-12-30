@@ -115,11 +115,11 @@ namespace sw
     void TextWidget::fillOwnStyle( UIStyleState styleStates, UIOwnStyle& outStyle ) const
     {
         Widget::fillOwnStyle( styleStates, outStyle );
-        outStyle.set<UIStyleField::Font>( _style._font ); // 수치가 아니라 전환은 읽지 않는다. 겉모습(`computeEffectiveStyle`)의 글꼴 기본값이다
-        outStyle.set<UIStyleField::TextColor>( _color );
-        outStyle.set<UIStyleField::TextOutlineColor>( _outlineColor );
-        outStyle.set<UIStyleField::TextOutlineWidth>( _outlineWidth );
-        outStyle.set<UIStyleField::FontSize>( _style._fontSize );
+        outStyle.set<&WidgetStyle::_font>( _style._font ); // 수치가 아니라 전환은 읽지 않는다. 겉모습(`computeEffectiveStyle`)의 글꼴 기본값이다
+        outStyle.set<&WidgetStyle::_textColor>( _color );
+        outStyle.set<&WidgetStyle::_textOutlineColor>( _outlineColor );
+        outStyle.set<&WidgetStyle::_textOutlineWidth>( _outlineWidth );
+        outStyle.set<&WidgetStyle::_fontSize>( _style._fontSize );
     }
 
     void TextWidget::onBoundPropertyChanged( const PropertyInfo& property )
@@ -236,7 +236,7 @@ namespace sw
         const bool             bBounded = UILayoutPass::isUnbounded( availableSize._x ) == false && availableSize._x > 0.0f;
         const float32          maxWidth = _style._bWrap && bBounded ? availableSize._x : 0.0f;
         const UIComputedStyle* pStyle   = getComputedStyle();
-        const TextLayoutStyle  style    = makeLayoutStyle( UIComputedStyle::pick<UIStyleField::Font>( pStyle, _style._font ), UIComputedStyle::pick<UIStyleField::FontSize>( pStyle, _style._fontSize ),
+        const TextLayoutStyle  style    = makeLayoutStyle( UIComputedStyle::pick<&WidgetStyle::_font>( pStyle, _style._font ), UIComputedStyle::pick<&WidgetStyle::_fontSize>( pStyle, _style._fontSize ),
                                                            context._textScale );
         return context._pTextLayout->measure( getPlainText(), style, maxWidth, getSpans() );
     }
@@ -248,7 +248,7 @@ namespace sw
             return false;
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
         const UIComputedStyle* pStyle       = getComputedStyle();
-        const TextLayoutStyle  style        = makeLayoutStyle( UIComputedStyle::pick<UIStyleField::Font>( pStyle, _style._font ), UIComputedStyle::pick<UIStyleField::FontSize>( pStyle, _style._fontSize ),
+        const TextLayoutStyle  style        = makeLayoutStyle( UIComputedStyle::pick<&WidgetStyle::_font>( pStyle, _style._font ), UIComputedStyle::pick<&WidgetStyle::_fontSize>( pStyle, _style._fontSize ),
                                                                context._textScale );
         const float32          width        = getGeometry()._size._x;
         const bool             bRTL         = style._paragraphDirection == TextDirection::RightToLeft;
@@ -292,10 +292,10 @@ namespace sw
             request.run( *context._pTextLayout );
 
         const UIComputedStyle*    pStyle = getComputedStyle();
-        const float4&             color  = UIComputedStyle::pick<UIStyleField::TextColor>( pStyle, _color );
+        const float4&             color  = UIComputedStyle::pick<&WidgetStyle::_textColor>( pStyle, _color );
         CanvasPainter::GlyphStyle glyphStyle{};
-        glyphStyle._outlineColor = UIComputedStyle::pick<UIStyleField::TextOutlineColor>( pStyle, _outlineColor );
-        glyphStyle._outlineWidth = UIComputedStyle::pick<UIStyleField::TextOutlineWidth>( pStyle, _outlineWidth );
+        glyphStyle._outlineColor = UIComputedStyle::pick<&WidgetStyle::_textOutlineColor>( pStyle, _outlineColor );
+        glyphStyle._outlineWidth = UIComputedStyle::pick<&WidgetStyle::_textOutlineWidth>( pStyle, _outlineWidth );
         for ( const TextLayoutResult::LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
             glyphStyle._fontSize    = glyph._fontSize;

@@ -539,6 +539,15 @@ namespace sw
         { binding._tapCount = clampedCount; } );
     }
 
+    bool InputMapDef::setBindingName( const hashed_string& action, uint32 bindIndex, const hashed_string& name )
+    {
+        const optional<uint32> namedIndex = findBindingIndex( action, name );
+        if ( namedIndex.has_value() && *namedIndex != bindIndex )
+            return false;
+        return editBinding( action, bindIndex, [&name]( ActionBinding& binding )
+        { binding._name = name; } );
+    }
+
     bool InputMapDef::setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer )
     {
         const auto itLayer = _mapLayer.find( layer );
@@ -559,7 +568,8 @@ namespace sw
         if ( pBinding == nullptr || itLayer == _mapLayer.end() )
             return false;
         pBinding->_binding                   = binding;
-        pBinding->_binding._cachedLayerIndex = itLayer->second; // 받은 바인딩의 번호는 다른 정의의 것일 수 있다(사용자 바인딩)
+        pBinding->_binding._name             = pBinding->_defaultBinding._name; // 이름은 맵 정의의 것이다 — 재배치가 바꾸면 설정이 바인딩을 잃는다
+        pBinding->_binding._cachedLayerIndex = itLayer->second;                 // 받은 바인딩의 번호는 다른 정의의 것일 수 있다(사용자 바인딩)
         pBinding->_revision                  = ++_revision;
         return true;
     }
@@ -859,6 +869,17 @@ namespace sw
         return &pAction->_listBinding[bindIndex]._defaultBinding;
     }
 
+    optional<uint32> InputMapDef::findBindingIndex( const hashed_string& action, const hashed_string& name ) const
+    {
+        const uint32 bindingCount = name.empty() ? 0 : getBindingCount( action );
+        for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
+        {
+            if ( getBinding( action, bindIndex )->_name == name )
+                return bindIndex;
+        }
+        return nullopt;
+    }
+
     hashed_string InputMapDef::findBindingLayer( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionBinding* pBinding = getBinding( action, bindIndex );
@@ -885,9 +906,10 @@ namespace sw
         return pBinding != nullptr && InputMapDefInternal::readRebindSlot( *pBinding, outSlot );
     }
 
-    bool InputMapDef::tryGetDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
+    bool InputMapDef::tryGetDefaultRebindSlot( const hashed_string& action, const hashed_string& bindingName, InputKey& outSlot ) const
     {
-        const ActionBinding* pBinding = getDefaultBinding( action, bindIndex );
+        const optional<uint32> bindIndex = findBindingIndex( action, bindingName );
+        const ActionBinding*   pBinding  = bindIndex.has_value() ? getDefaultBinding( action, *bindIndex ) : nullptr;
         return pBinding != nullptr && InputMapDefInternal::readRebindSlot( *pBinding, outSlot );
     }
 

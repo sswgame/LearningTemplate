@@ -90,7 +90,7 @@ SW_TEST_CASE( HubPixelFontsTest, MinigameThemesAreInTheCatalog )
             {
                 for ( const UIStyleAssignment& assignment : rule._listAssignment )
                 {
-                    SW_EXPECT_TRUE_MSG( assignment._field != UIStyleField::FontSize, definition._name.c_str() );
+                    SW_EXPECT_TRUE_MSG( assignment._field != UIStyleFieldTable::of<&WidgetStyle::_fontSize>(), definition._name.c_str() );
                 }
             }
         }

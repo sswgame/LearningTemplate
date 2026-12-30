@@ -9,19 +9,19 @@
 		<layer name="Housing" enabled="0" blockLower="0"/>
 	</layers>
 	<action name="CreatureTown.Talk" layer="CreatureTown" trigger="Pressed">
-		<bind source="Keyboard" code="E"/>
+		<bind name="Primary" source="Keyboard" code="E"/>
 	</action>
 	<action name="CreatureTown.Gift" layer="CreatureTown" trigger="Pressed">
-		<bind source="Keyboard" code="G"/>
+		<bind name="Primary" source="Keyboard" code="G"/>
 	</action>
 	<action name="CreatureTown.Deliver" layer="CreatureTown" trigger="Pressed">
-		<bind source="Keyboard" code="R"/>
+		<bind name="Primary" source="Keyboard" code="R"/>
 	</action>
 	<action name="CreatureTown.Forage" layer="CreatureTown" trigger="Pressed">
-		<bind source="Keyboard" code="F"/>
+		<bind name="Primary" source="Keyboard" code="F"/>
 	</action>
 	<action name="CreatureTown.Build" layer="CreatureTown" trigger="Pressed">
-		<bind source="Keyboard" code="B"/>
+		<bind name="Primary" source="Keyboard" code="B"/>
 	</action>
 	<action name="CreatureTown.Train" layer="CreatureTown" trigger="Pressed">
 		<bind source="Keyboard" code="T"/>

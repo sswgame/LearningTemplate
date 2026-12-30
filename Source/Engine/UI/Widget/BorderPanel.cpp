@@ -44,20 +44,20 @@ namespace sw
         PanelWidget::fillOwnStyle( styleStates, outStyle );
         // 칠하는 쪽(`paint`)과 같은 상태 브러시를 읽는다 — 기본 브러시를 읽으면 버튼의 호버 · 누름 · 꺼짐 색으로 옮겨 가지 않고 끝에 튄다.
         const UIBrush& background = selectBackgroundBrush( styleStates );
-        outStyle.set<UIStyleField::BackgroundColor>( background._color );
-        outStyle.set<UIStyleField::CornerRadius>( background._cornerRadius );
-        outStyle.set<UIStyleField::BorderColor>( background._borderColor );
-        outStyle.set<UIStyleField::BorderWidth>( background._borderWidth );
-        outStyle.set<UIStyleField::Padding>( _contentPadding );
-        outStyle.set<UIStyleField::ShadowColor>( _shadowColor );
-        outStyle.set<UIStyleField::ShadowOffset>( _shadowOffset );
-        outStyle.set<UIStyleField::ShadowBlur>( _shadowBlur );
+        outStyle.set<&WidgetStyle::_backgroundColor>( background._color );
+        outStyle.set<&WidgetStyle::_cornerRadius>( background._cornerRadius );
+        outStyle.set<&WidgetStyle::_borderColor>( background._borderColor );
+        outStyle.set<&WidgetStyle::_borderWidth>( background._borderWidth );
+        outStyle.set<&WidgetStyle::_padding>( _contentPadding );
+        outStyle.set<&WidgetStyle::_shadowColor>( _shadowColor );
+        outStyle.set<&WidgetStyle::_shadowOffset>( _shadowOffset );
+        outStyle.set<&WidgetStyle::_shadowBlur>( _shadowBlur );
     }
 
     float4 BorderPanel::computeEffectivePadding() const
     {
         // `computeEffectiveStyle()._padding` 와 같은 값이다(자기 칸을 스타일이 덮는다). 글꼴 · 전환 글이 든 스타일 전체를 만들지 않는다 — 측정과 배치가 각각 부른다.
-        return UIComputedStyle::pick<UIStyleField::Padding>( getComputedStyle(), _contentPadding );
+        return UIComputedStyle::pick<&WidgetStyle::_padding>( getComputedStyle(), _contentPadding );
     }
 
     float2 BorderPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const

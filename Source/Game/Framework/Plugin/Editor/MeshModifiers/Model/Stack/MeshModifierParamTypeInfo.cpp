@@ -183,33 +183,68 @@ namespace sw::editor
             }
 
             // ---------------------------------------------------------------- 곡선 목록
+            static constexpr string_view kCurveIDKey   = "id";
+            static constexpr string_view kCurveKeysKey = "keys";
+
+            /** @brief 곡선마다 다듬고 id 를 1 ~ 항목 수 상한에서 겹치지 않게 둡니다. 이미 든 id 는 먼저 온 항목이 지키고, 나머지(새 항목 · 복제)는 안 쓰는 가장 작은 번호를 받습니다. */
             static void conformCurveList( const MeshModifierParamDef& def, const MeshModifierParamValue& source, MeshModifierParamValue& inoutTarget )
             {
-                const size_t count = MathUtil::min( source._listCurve.size(), def.getListLimit() );
+                const size_t limit = def.getListLimit();
+                const size_t count = MathUtil::min( source._listCurve.size(), limit );
                 inoutTarget._listCurve.clear();
                 inoutTarget._listCurve.resize( count );
+                vector<uint8> listUsedID( limit + 1, SW_FALSE ); // 자리 = id
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    sanitizeCurve( source._listCurve[index], inoutTarget._listCurve[index] );
+                    const MeshModifierCurveItem& sourceItem = source._listCurve[index];
+                    MeshModifierCurveItem&       item       = inoutTarget._listCurve[index];
+                    sanitizeCurve( sourceItem._curve, item._curve );
+                    const bool bInRange = 0 < sourceItem._id && sourceItem._id <= limit;
+                    if ( bInRange == false || listUsedID[sourceItem._id] != SW_FALSE )
+                        continue;
+                    item._id             = sourceItem._id;
+                    listUsedID[item._id] = SW_TRUE;
+                }
+                uint32 nextID = 1;
+                for ( MeshModifierCurveItem& item : inoutTarget._listCurve )
+                {
+                    if ( item._id != 0 )
+                        continue;
+                    while ( listUsedID[nextID] != SW_FALSE ) // 항목 수가 상한 이하라 빈 번호가 늘 있다
+                    {
+                        ++nextID;
+                    }
+                    item._id = nextID++;
                 }
             }
             static void writeCurveList( const MeshModifierParamValue& value, const JSONValue& target )
             {
                 target.setArray();
-                for ( const FloatCurve& curve : value._listCurve )
+                for ( const MeshModifierCurveItem& item : value._listCurve )
                 {
-                    writeCurveArray( target.appendElement(), curve );
+                    const JSONValue object = target.appendElement();
+                    object.setObject();
+                    object.set( kCurveIDKey ).setUint( item._id );
+                    writeCurveArray( object.set( kCurveKeysKey ), item._curve );
                 }
             }
+            /** @return 항목의 id 가 없거나 0 이거나 겹치면 false 입니다. 번호를 새로 주면 그 id 를 든 값이 다른 곡선을 가리킨다. */
             static bool readCurveList( const JSONValue& source, MeshModifierParamValue& outValue )
             {
                 if ( source.isArray() == false )
                     return false;
-                outValue._listCurve.resize( source.size() );
                 for ( size_t index = 0; index < source.size(); ++index )
                 {
-                    if ( readCurveArray( source.at( index ), outValue._listCurve[index] ) == false )
+                    const JSONValue        object = source.at( index );
+                    const optional<uint32> id     = object.isObject() ? object.get( kCurveIDKey ).read<uint32>() : nullopt;
+                    const bool             bNewID = id.has_value() && *id != 0 && MeshModifierCurveItem::findCurve( outValue._listCurve, *id ) == nullptr;
+                    if ( bNewID == false )
                         return false;
+                    MeshModifierCurveItem item{};
+                    item._id = *id;
+                    if ( readCurveArray( object.get( kCurveKeysKey ), item._curve ) == false )
+                        return false;
+                    outValue._listCurve.push_back( std::move( item ) );
                 }
                 return true;
             }
