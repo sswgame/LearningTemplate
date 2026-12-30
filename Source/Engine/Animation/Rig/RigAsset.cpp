@@ -11,10 +11,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Animation/Rig/RigIKNodes.h"
-#include "Engine/Animation/Rig/RigJiggleNode.h"
-#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -42,20 +38,6 @@ namespace sw
     {
         struct RigAssetInternal
         {
-            /** @brief 엔진 노드 종류를 모두 등록합니다(`RigNodeRegistrySubsystem` 의 생성자가 부른다). 한 묶음이 거절돼도 나머지 묶음을 등록하고, 거절이 있었으면 false 입니다. */
-            [[nodiscard]] static bool registerEngineNodes( RigNodeRegistrySubsystem& registry )
-            {
-                static constexpr bool ( *kArrRegister[] )( RigNodeRegistrySubsystem& ) = { &RigIKNodes::registerNodes, &RigConstraintNodes::registerNodes,
-                                                                                           &RigSecondaryNodes::registerNodes, &RigJiggleNode::registerNodes };
-                bool bAllRegistered                                                    = true;
-                for ( bool ( *pRegister )( RigNodeRegistrySubsystem& ) : kArrRegister )
-                {
-                    if ( pRegister( registry ) == false )
-                        bAllRegistered = false;
-                }
-                return bAllRegistered;
-            }
-
             /**
              * @brief 상속 규칙입니다. 대상과 노드는 이름이 열쇠이고, 순서가 결과를 바꾸는 노드는 `_before` · `_after` 로 끼운다(언리얼 Control Rig 자식 · 유니티 없음 — 기억에 의존).
              * @details 노드 안의 목록(`bones` · `limits` · `feet`)은 열쇠가 없어 통째로 바뀐다 — 사슬은 순서 자체가 뜻이다. 노드 종류를 바꾸려면 칸이 달라지므로 `_op="Replace"` 다(남은 칸은 읽기의 모르는 칸 오류).
@@ -70,49 +52,6 @@ namespace sw
         };
         SW_DATA_INHERITANCE_SCHEMA( RigAsset, &RigAssetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
-
-    RigNodeRegistrySubsystem::RigNodeRegistrySubsystem()
-        : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
-        , _bEngineNodesRegistered{ RigAssetInternal::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE } // 앞에 선언한 `_registry` 가 선 뒤에 등록한다
-    {
-    }
-
-    SW_ENGINE_SUBSYSTEM( RigNodeRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
-
-    bool RigNodeRegistrySubsystem::registerNodes( span<const Type> listType )
-    {
-        bool bAllAdded = true;
-        for ( const Type& type : listType )
-        {
-            if ( _registry.addOwnedLogged( make_unique<Type>( type ), "Rig node type", type._name ) != RegistrationResult::Added )
-                bAllAdded = false;
-        }
-        return bAllAdded;
-    }
-
-    unique_ptr<RigNode> RigNodeRegistrySubsystem::createNode( const hashed_string& typeName ) const
-    {
-        const optional<uint32> found = _registry.findIndexByName( typeName.view() ); // 목록이 대소문자를 무시한다
-        if ( found.has_value() == false )
-            return nullptr;
-        const RigNodeFactory pFactory = _registry.getAt( *found )->_factory;
-        unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
-        if ( node != nullptr )
-            node->_typeName = hashed_string( string_view{ _registry.getNameAt( *found ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
-        return node;
-    }
-
-    const RigNodeRegistrySubsystem::Type* RigNodeRegistrySubsystem::findType( const hashed_string& typeName ) const
-    {
-        return _registry.findByName( typeName.view() );
-    }
-
-    vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const
-    {
-        vector<hashed_string> listName;
-        _registry.collectNames( listName );
-        return listName;
-    }
 
     RigAsset::RigAsset()
         : _listTarget{}
@@ -269,8 +208,9 @@ namespace sw
         { return true; } );
         if ( bTypeRead == false )
             return false;
-        const hashed_string& typeName = typeParams._type;
-        unique_ptr<RigNode>  node     = engine::EngineScopeUtil::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
+        const hashed_string&      typeName = typeParams._type;
+        const RigNodeEntry* const pEntry   = RigNodeRegistry::find( typeName.view() );
+        unique_ptr<RigNode>       node     = pEntry != nullptr ? pEntry->createNode() : nullptr;
         if ( node == nullptr )
         {
             issues.addError( "RigAsset.RigUnknownNodeType", "unknown node type '%#'", typeName.c_str() );

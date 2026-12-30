@@ -1,6 +1,6 @@
 /**
  * @file RigNodeParams.h
- * @brief 리그 파일(`*.rig.xml`)의 원소마다 받는 칸입니다 — 에셋 루트 · 대상 · 노드 공통 키 · 노드 종류마다의 키와 그 목록 원소(`<item>`).
+ * @brief 리그 파일(`*.rig.xml`)에서 여러 파일이 함께 쓰는 칸입니다 — 에셋 루트 · 노드 공통 키 · 보폭 워핑과 스프링 사슬의 키. 노드 하나만 쓰는 칸은 그 노드의 .cpp 에 있다.
  * @details 칸의 초기값이 "적지 않음" 값이고, 필수 · 범위 · 비면 안 되는 목록은 PROPERTY 가 정본이다. 노드 구조체는 공통 키(`RigNodeCommonParams`)를 물려받아 원소 하나를 한 번에 읽는다(`RigNode::readParams`).
  *          파일 키는 밑줄 이름이라 칸마다 `Name` 을 적는다.
  *          도 단위로 적는 스칼라 각은 `Radians` 칸이라 읽는 입구가 라디안으로 담는다(파일 글은 도). 오일러 각은 `EulerAngles` 칸이고 노드가 쿼터니언으로 옮긴다.
@@ -64,10 +64,6 @@ namespace sw
         bool _bEnabled{ SW_TRUE }; ///< 적지 않으면 켜짐(에디터가 끈 노드만 `enabled="false"` 를 쓴다)
     };
 
-    // ---- 제약 노드(`RigConstraintNodes`)
-
-    // ---- IK 노드(RigIKNodes.cpp)
-
     /** @brief 다리 하나(`<feet><item root mid end/>`)의 칸입니다 — 발 디딤 · 보폭 워핑이 함께 쓴다. */
     REFLECT()
     struct SW_API RigLegParams
@@ -104,8 +100,6 @@ namespace sw
         PROPERTY( NonEmpty, Name = "feet" )
         vector<RigLegParams> _listFoot{};
     };
-
-    // ---- 2 차 동작 노드(`RigSecondaryNodes`)
 
     /** @brief 스프링 충돌체(`<colliders><item …/>`)의 모양과 붙을 곳입니다. `bone` · `target` 중 하나만 적는다(노드가 본다). */
     REFLECT()

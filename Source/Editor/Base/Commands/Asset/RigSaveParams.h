@@ -21,7 +21,6 @@ namespace sw
     class PoseModifierComponent;
     class RigAsset;
     class RigInstance;
-    class RigNodeRegistrySubsystem;
     class Skeleton;
 } // namespace sw
 
@@ -89,13 +88,13 @@ namespace sw::editor
         vector<string>                  _listAddedNode{};     ///< `<nodes>` 끝에 더할 노드 원소 글(`makeNodeXML`). 노드 순서가 평가 순서라 새 노드는 맨 뒤에 돈다
 
         /**
-         * @brief 종류 @p params._type 의 새 노드 원소 글(`<item type name …>`)을 @p registry 에 등록된 그 종류의 틀(`RigNodeRegistrySubsystem::Type::_newNodeXML`)로 만듭니다(`_listAddedNode` 에 넣는다).
+         * @brief 종류 @p params._type 의 새 노드 원소 글(`<item type name …>`)을 등록된 그 종류의 틀(`RigNodeEntry::_newNodeXML`)로 만듭니다(`_listAddedNode` 에 넣는다).
          * @details 틀은 종류마다 필수 칸을 고른 본과 그 조상 · 고른 대상으로 채운다(2 본 IK 는 고른 본이 끝, 부모가 가운데, 조부모가 뿌리). 선택 칸은 적지 않는다(기본값).
          *          틀 없이 등록한 종류(`NotFound`), 조상이 모자란 본 · 대상이 필요한데 없는 경우(`InvalidArgument`)는 실패다.
          */
-        [[nodiscard]] static expected<string> makeNodeXML( const RigNodeRegistrySubsystem& registry, const NodeTemplateParams& params );
+        [[nodiscard]] static expected<string> makeNodeXML( const NodeTemplateParams& params );
         /** @brief 종류 @p type 에 새 노드 틀이 있으면 true 입니다(리그 창의 "더할 종류" 목록이 틀 없는 종류를 뺀다). */
-        [[nodiscard]] static bool hasNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type );
+        [[nodiscard]] static bool hasNodeTemplate( string_view type );
         /** @brief @p modifier 의 리그 파일을 읽어 `collectNodeAttributes` 를 부릅니다. 파일을 읽지 못하면 빈 목록입니다. */
         static void readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute );
         /**
@@ -136,7 +135,7 @@ namespace sw::editor
          * @details 본 · 대상을 가리키는 칸인지는 그 종류의 틀이 정한다(틀에 없는 칸은 글). 변형(`_base`) 파일이 물려받기만 한 노드는 파일에 줄이 없어 빈 목록이다.
          */
         FUNCTION( TestCallable )
-        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute );
+        static void collectNodeAttributes( string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute );
         /** @brief 리그 글 @p xmlText 의 노드가 모두 @p skeleton 에 묶이는지 봅니다(쓰기 전에 — 못 묶는 리그를 쓰면 다시 읽은 뒤 리그가 선다, `bindEditInstance`). */
         [[nodiscard]] FUNCTION( TestCallable )
         static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton );

@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorPaths.h"
@@ -51,10 +52,10 @@ namespace sw::editor
             static constexpr string_view kArrBonePlaceholder[] = { "{bone}", "{bone1}", "{bone2}", "{bone3}" };
 
             /** @brief 종류 @p type 의 새 노드 틀입니다. 모르는 종류이거나 틀 없이 등록했으면 빈 글입니다. */
-            static string_view findNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type )
+            static string_view findNodeTemplate( string_view type )
             {
-                const RigNodeRegistrySubsystem::Type* const pType = registry.findType( type );
-                return pType != nullptr ? pType->_newNodeXML : string_view{};
+                const RigNodeEntry* const pEntry = RigNodeRegistry::find( type );
+                return pEntry != nullptr ? pEntry->_newNodeXML : string_view{};
             }
 
             /** @brief 틀의 값 @p value 가 본 자리 표시면 그 조상 깊이(0 = 고른 본)입니다. 아니면 값이 없습니다. */
@@ -355,10 +356,10 @@ namespace sw::editor
         return true;
     }
 
-    expected<string> RigSaveParams::makeNodeXML( const RigNodeRegistrySubsystem& registry, const NodeTemplateParams& params )
+    expected<string> RigSaveParams::makeNodeXML( const NodeTemplateParams& params )
     {
         using Internal                 = RigSaveParamsInternal;
-        const string_view templateText = Internal::findNodeTemplate( registry, params._type );
+        const string_view templateText = Internal::findNodeTemplate( params._type.view() );
         if ( templateText.empty() )
             return unexpected( Error{ Error::Type::NotFound, "this node type has no template - write the node in the rig file", params._type.view() } );
         XMLDocument templateDocument;
@@ -385,12 +386,12 @@ namespace sw::editor
         return item.toString();
     }
 
-    bool RigSaveParams::hasNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type )
+    bool RigSaveParams::hasNodeTemplate( string_view type )
     {
-        return RigSaveParamsInternal::findNodeTemplate( registry, type ).empty() == false;
+        return RigSaveParamsInternal::findNodeTemplate( type ).empty() == false;
     }
 
-    void RigSaveParams::collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute )
+    void RigSaveParams::collectNodeAttributes( string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<NodeAttribute>& outListAttribute )
     {
         using Internal = RigSaveParamsInternal;
         outListAttribute.clear();
@@ -411,7 +412,7 @@ namespace sw::editor
                 continue;
             // 본 · 대상 칸인지는 그 종류의 틀이 정한다.
             const string_view typeName     = item.getAttributeText( typeKey.c_str() );
-            const string_view templateText = Internal::findNodeTemplate( registry, hashed_string( typeName ) );
+            const string_view templateText = Internal::findNodeTemplate( typeName );
             XMLDocument       templateDocument;
             const bool        bTemplateRead = templateText.empty() == false && templateDocument.parse( templateText, typeName );
             const XMLNode     templateRoot  = bTemplateRead ? templateDocument.getRoot() : XMLNode{};
@@ -440,7 +441,7 @@ namespace sw::editor
         string                   text;
         if ( readPath.has_value() == false || FileUtil::readTextFile( *readPath, text ).has_value() == false )
             return;
-        collectNodeAttributes( editor::EditorSubsystem::getSubsystem<RigNodeRegistrySubsystem>(), text, rigPath, nodeName, outListAttribute );
+        collectNodeAttributes( text, rigPath, nodeName, outListAttribute );
     }
 
     bool RigSaveParams::bindEditInstance( RigInstance& outInstance, const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, string_view sourceLabel )

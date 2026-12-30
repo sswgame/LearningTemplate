@@ -1,6 +1,6 @@
 /**
  * @file RigNode.h
- * @brief 후처리 리그의 노드 기반입니다. 대상(본, 소켓, 오브젝트) 서술, 노드가 받는 컨텍스트(준비, 평가, 바인딩), 노드 기반 클래스를 담습니다.
+ * @brief 후처리 리그의 노드 기반입니다. 대상(본, 소켓, 오브젝트) 서술, 노드가 받는 컨텍스트(준비, 평가, 바인딩), 노드 기반 클래스, 노드 종류의 등록 줄(`RigNodeEntry`)을 담습니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -13,6 +13,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Rig/RigNodeParams.h"
@@ -240,7 +241,7 @@ namespace sw
 
         /** @brief 같은 종류와 같은 파라미터의 새 노드를 만듭니다(상태는 초기화됩니다). */
         virtual unique_ptr<RigNode> clone() const = 0;
-        /** @brief 종류 이름입니다 — 이 노드를 만든 등록부(`RigNodeRegistrySubsystem::createNode`)가 등록 이름을 적고 복제가 물려받는다. 노드마다 이름을 다시 적지 않는다(등록 이름과 어긋날 수 없다). */
+        /** @brief 종류 이름입니다 — 이 노드를 만든 등록 줄(`RigNodeEntry::createNode`)이 등록 이름을 적고 복제가 물려받는다. 노드마다 이름을 다시 적지 않는다(등록 이름과 어긋날 수 없다). */
         const hashed_string& getTypeName() const { return _typeName; }
         /** @brief 노드 원소 하나를 읽습니다. 노드는 자기 칸 구조체로 `readParams` 를 부르고, 칸 사이의 규칙만 더 본다. */
         [[nodiscard]] virtual bool parse( const XMLNode& element, ValidationContext& issues ) = 0;
@@ -316,8 +317,50 @@ namespace sw
         RigNodeCommonParams _common; ///< 공통 키 · 기본값 · 범위(RigNodeParams.h)
 
     private:
-        friend class RigNodeRegistrySubsystem;
+        friend struct RigNodeEntry;
 
-        hashed_string _typeName; ///< 등록 이름. 등록부만 적는다
+        hashed_string _typeName; ///< 등록 이름. 등록 줄만 적는다
     };
+
+    /** @brief 노드 하나를 만드는 함수입니다. */
+    using RigNodeFactory = unique_ptr<RigNode> ( * )();
+
+    /**
+     * @brief 노드 종류 하나의 등록 줄입니다. 데이터의 `type` 이 이름으로 고르고, 모르는 이름은 로드 오류입니다.
+     * @details 노드를 정의한 .cpp 가 클래스 바로 뒤에 한 줄로 올린다 — 종류를 더할 때 고치는 곳은 그 .cpp 하나다(게임 · 키트도 같다).
+     *          `SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, Aim, "Aim", &RigNodeEntry::create<RigAimNode>, R"(<item … />)" );`
+     */
+    struct RigNodeEntry
+    {
+        static constexpr const utf8* kEntryType = "Rig node type";
+
+        string_view    _name;
+        RigNodeFactory _factory;
+        /**
+         * @brief 새 노드의 첫 데이터(틀)입니다. 종류가 요구하는 칸만 적은 `<item>` 원소이고, 비면 리그 창이 이 종류를 더하지 못한다.
+         * @details 자리 표시는 `{bone}`(고른 본) · `{bone1}`(부모) · `{bone2}`(조부모) · `{bone3}` · `{target}` 이다. 사슬은 뿌리부터 적는다(노드가 조상 차례를 본다).
+         *          필수 칸을 아는 곳은 노드의 `parse` 라 종류와 함께 등록한다(포즈 노드 종류의 `AnimationPoseNodeType::_fillDefault` 와 같은 자리). 어긋나면 `RigFileRewriteTest.EveryNodeTypeTemplateLoads` 가 진다.
+         */
+        string_view _newNodeXML{};
+
+        /** @brief 등록 줄의 생성 함수입니다. @p kArgs 는 생성자에 넘긴다 — 한 노드 형식이 종류 여럿을 맡을 때(`create<RigChainIKNode, true>`). */
+        template <typename TNode, auto... kArgs>
+        static unique_ptr<RigNode> create()
+        {
+            return make_unique<TNode>( kArgs... );
+        }
+
+        string_view getEntryName() const { return _name; }
+        bool        isEntryValid() const { return _factory != nullptr; }
+        /** @brief 이 종류의 노드를 만들고 등록 이름을 적습니다. */
+        SW_API unique_ptr<RigNode> createNode() const;
+        /** @brief 등록 목록입니다. 이름은 대소문자를 보지 않고, 순서는 이름순이다(번역 단위의 초기화 순서와 무관하게 리그 창의 목록이 같다). */
+        SW_API static LockedRegistrationList<const RigNodeEntry>& getEntries();
+    };
+
+    /** @brief 이름 → 노드 종류 표입니다(대소문자 무시). 리그를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
+    using RigNodeRegistry = NamedEntryRegistry<RigNodeEntry>;
+
+    /** @brief 노드 종류의 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( RigNodeAutoRegister, RigNodeEntry );
 } // namespace sw

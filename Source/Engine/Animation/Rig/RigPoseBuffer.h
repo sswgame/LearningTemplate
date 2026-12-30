@@ -47,6 +47,8 @@ namespace sw
         float3 getModelPosition( uint32 boneIndex ) const;
         /** @brief 모델 공간 회전입니다. */
         quaternion getModelRotation( uint32 boneIndex ) const;
+        /** @brief 모델 공간 위치와 회전입니다(스케일 없음). */
+        RigidTransform getModelTransform( uint32 boneIndex ) const { return RigidTransform{ getModelPosition( boneIndex ), getModelRotation( boneIndex ) }; }
         /** @brief 모델 공간 스케일입니다. */
         float3 getModelScale( uint32 boneIndex ) const;
         /** @brief 모델 공간 행렬입니다(`makeTrs`). */
