@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Shell/Widget/EditorWidgets.h"
@@ -59,8 +60,15 @@ namespace sw::editor
         void drawLine( const float2& from, const float2& to, uint32 color, float32 thickness ) const;
         /** @brief 두 구석 @p min · @p max 의 사각형 테두리입니다. */
         void drawRectangle( const float2& min, const float2& max, uint32 color ) const;
+        /** @brief 두 구석 @p min · @p max 의 채운 사각형입니다(칸으로 된 지도의 한 칸). */
+        void drawFilledRectangle( const float2& min, const float2& max, uint32 color ) const;
         /** @brief 반지름 @p radius(평면 단위)의 원 테두리입니다. */
         void drawCircle( const float2& center, float32 radius, uint32 color ) const;
+        /**
+         * @brief 보이는 범위 전체를 누르는 항목 하나로 두고, 이번 프레임에 누른 평면 자리를 돌려줍니다(칸을 칠하는 지도). 돌아온 뒤의 "마지막 항목" 은 이 범위다.
+         * @details 범위를 모두 덮으므로 점 손잡이(`drawHandle`)와 한 캔버스에 함께 쓰지 않는다.
+         */
+        [[nodiscard]] optional<float2> drawPressArea();
         /**
          * @brief 점 손잡이 하나입니다. 돌아온 뒤의 "마지막 항목" 은 손잡이라 부르는 쪽이 바로 뒤에 자동화 표식을 찍는다.
          * @param handleID 캔버스 안에서 손잡이를 가리는 번호입니다(ImGui id).
