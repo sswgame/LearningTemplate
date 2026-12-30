@@ -9,7 +9,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -28,14 +27,14 @@ namespace sw
     };
 
     /**
-     * @brief 사용자 설정이 고르는 스피커 모드입니다(`audio.speakerMode`). 글은 설정 값이고 `Data` 는 그 모드가 여는 레이아웃이다.
+     * @brief 사용자 설정이 고르는 스피커 모드입니다(`audio.speakerMode`). 글은 설정 값이고 `Data` 는 그 모드가 여는 레이아웃이다(`Auto` 는 장치에서 고르지 못할 때의 것).
      * @details `Auto` 는 장치의 채널 마스크를 따르는 선언된 모드다(장치가 없으면 스테레오). 명시값은 장치가 그만큼의 채널을 갖지 않으면 오류로 멈추며, 몰래 낮추지 않는다.
      *          헤드폰은 장치가 알려 주지 않으므로 `Auto` 가 고르지 않는다. 사용자가 `Headphones` 를 골라야 바이노럴(`AudioChannelLayout::Binaural`)이 된다.
      */
-    ENUM( Data = "optional<AudioChannelLayout>" )
+    ENUM( Data = "AudioChannelLayout" )
     enum class AudioSpeakerMode : uint8
     {
-        Auto       ENUMERATOR( Text = "auto", Data = nullopt ),
+        Auto       ENUMERATOR( Text = "auto", Data = AudioChannelLayout::Stereo ),
         Stereo     ENUMERATOR( Text = "stereo", Data = AudioChannelLayout::Stereo ),
         Surround51 ENUMERATOR( Text = "surround51", Data = AudioChannelLayout::Surround51 ),
         Surround71 ENUMERATOR( Text = "surround71", Data = AudioChannelLayout::Surround71 ),

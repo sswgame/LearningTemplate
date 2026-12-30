@@ -237,9 +237,9 @@ namespace sw
 
     bool AudioSubsystem::tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout )
     {
-        const bool                          bHasDevice = device._channelCount > 0;
-        const optional<AudioChannelLayout>& requested  = EnumNameCache::getEnumData<optional<AudioChannelLayout>>( mode );
-        if ( requested.has_value() == false )
+        const bool               bHasDevice = device._channelCount > 0;
+        const AudioChannelLayout requested  = EnumNameCache::getEnumData<AudioChannelLayout>( mode );
+        if ( mode == AudioSpeakerMode::Auto )
         {
             // 선언된 모드(`Auto`)다: 장치 마스크가 다 가진 가장 큰 레이아웃, 아니면 스테레오(그보다 적은 장치는 장치가 아래로 섞는다).
             constexpr uint32 k71Mask     = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround71 );
@@ -254,13 +254,13 @@ namespace sw
             else if ( b51 )
                 outLayout = AudioChannelLayout::Surround51;
             else
-                outLayout = AudioChannelLayout::Stereo;
+                outLayout = requested;
             return true;
         }
         // 명시값: 장치가 없으면 그대로(오프라인 렌더), 있으면 채널이 모자랄 때 거절한다. 몰래 낮추지 않는다.
-        if ( bHasDevice && device._channelCount < AudioChannelLayoutInfo::getChannelCount( *requested ) )
+        if ( bHasDevice && device._channelCount < AudioChannelLayoutInfo::getChannelCount( requested ) )
             return false;
-        outLayout = *requested;
+        outLayout = requested;
         return true;
     }
 
