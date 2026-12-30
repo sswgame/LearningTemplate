@@ -67,7 +67,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEFINE_REGISTRATION_LIST( MaterialGraphNodeType::getEntries, const MaterialGraphNodeType, "MaterialGraphNodeTypes", RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRATION_LIST( MaterialGraphNodeType::getEntries, const MaterialGraphNodeType, RegistrationOrder::Insertion )
 
     MaterialGraphNodeType::MaterialGraphNodeType( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
                                                   const utf8* pInclude, const utf8* pSource, MaterialGraphNodeDomain domain ) noexcept

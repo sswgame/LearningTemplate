@@ -206,11 +206,11 @@ namespace sw
         SW_STATIC_REGISTRATION( abilityExecution, AbilityExecutionEntry, AbilityExecutionAutoRegister, Damage, "Damage", &AbilityCatalogInternal::createDamageExecution );
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( AbilityExecutionEntry::getEntries, const AbilityExecutionEntry, "AbilityExecutionRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( AbilityExecutionEntry::getEntries, const AbilityExecutionEntry, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     AbilityClassRegistry::AbilityClassRegistry()
-        : _abilityFactories{ "AbilityClassRegistry.Ability", RegistrationOrder::Insertion, TextCase::IgnoreCase }
-        , _attributeSetFactories{ "AbilityClassRegistry.AttributeSet", RegistrationOrder::Insertion, TextCase::IgnoreCase }
+        : _abilityFactories{ RegistrationOrder::Insertion, TextCase::IgnoreCase }
+        , _attributeSetFactories{ RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
         // 빈 표의 첫 이름들이라 겹치지 않는다 — 겹치면 레지스트리가 오류로 알린다.
         (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunction>( &AbilityClassRegistry::createDefault<AttributeSet, AttributeSet> ), "Attribute set class", "Generic" );

@@ -29,7 +29,7 @@ namespace sw::editor
             SW_SUBSYSTEM_NAME( "MeshModifierRegistrySubsystem", MemoryTag::Editor );
 
             MeshModifierRegistrySubsystem()
-                : _listRegistration{ "MeshModifierRegistry", RegistrationOrder::ByOrderThenName }
+                : _listRegistration{ RegistrationOrder::ByOrderThenName }
             {
             }
         };

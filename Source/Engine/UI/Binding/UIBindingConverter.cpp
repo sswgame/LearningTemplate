@@ -67,5 +67,5 @@ namespace sw
         SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Seconds, "Seconds", &UIBindingConverterInternal::convertSeconds, ReflectBuiltinType::Number, ReflectBuiltinType::Text );
     } // namespace
 
-    SW_DEFINE_REGISTRATION_LIST( UIBindingConverter::getEntries, const UIBindingConverter, "UIBindingConverterRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRATION_LIST( UIBindingConverter::getEntries, const UIBindingConverter, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 } // namespace sw

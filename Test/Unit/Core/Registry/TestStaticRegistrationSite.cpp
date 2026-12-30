@@ -30,7 +30,7 @@ namespace
     {
         static Subscription subscribe( const DuplicateTestItem* pItem ) { return getList().subscribe( pItem, "Duplicate probe", pItem->_pName ); }
 
-        static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateTestItem, "DuplicateTestRegistry", RegistrationOrder::Insertion )
+        static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateTestItem, RegistrationOrder::Insertion )
     };
 
     SW_DEFINE_STATIC_AUTO_REGISTER( DuplicateTestAutoRegister, const DuplicateTestItem*, &DuplicateTestRegistry::subscribe );

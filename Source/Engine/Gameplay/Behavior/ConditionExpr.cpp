@@ -357,7 +357,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( ConditionEntry::getEntries, const ConditionEntry, "ConditionRegistry", RegistrationOrder::Insertion )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ConditionEntry::getEntries, const ConditionEntry, RegistrationOrder::Insertion )
 
     ConditionExpr::ConditionExpr()
         : _listInstruction{}

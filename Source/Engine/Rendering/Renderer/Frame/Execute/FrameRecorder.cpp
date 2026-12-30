@@ -3077,7 +3077,7 @@ namespace sw
         registerRainOcclusion( context );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( ViewPassExecuteContext::getPassExecutorEntries, ViewPassExecutorRegistration::EntryList, "View pass executor", RegistrationOrder::Insertion, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRATION_LIST( ViewPassExecuteContext::getPassExecutorEntries, ViewPassExecutorRegistration::EntryList, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( const hashed_string& type )
     {

@@ -29,7 +29,7 @@ namespace
     class SubscribedOwner
     {
     public:
-        RegistrationList<RegistrationTestItem> _list{ "Test.SubscribedItem", SW_DELEGATE_METHOD( RegistrationList<RegistrationTestItem>::ReleaseFunction, &SubscribedOwner::releaseItem, this ) };
+        RegistrationList<RegistrationTestItem> _list{ SW_DELEGATE_METHOD( RegistrationList<RegistrationTestItem>::ReleaseFunction, &SubscribedOwner::releaseItem, this ) };
         int32                                  _releaseCount{ 0 };
         void                                   releaseItem( RegistrationTestItem* pItem )
         {
@@ -46,7 +46,7 @@ namespace
         const utf8* _pName{ nullptr };
 
         const utf8* getEntryName() const { return _pName; }
-        static SW_DEFINE_REGISTRATION_LIST( getEntries, const SubscribedEntry, "Test.SubscribedEntry" )
+        static SW_DEFINE_REGISTRATION_LIST( getEntries, const SubscribedEntry )
     };
 
     /** @brief 잠금 목록에 오르는 이름 표 줄입니다 — `subscribeEntry` 가 두 목록 꼴에서 같은 호출로 컴파일되는지 본다. */
@@ -57,7 +57,7 @@ namespace
         const utf8* _pName{ nullptr };
 
         const utf8* getEntryName() const { return _pName; }
-        static SW_DEFINE_LOCKED_REGISTRATION_LIST( getEntries, const SubscribedLockedEntry, "Test.SubscribedLockedEntry" )
+        static SW_DEFINE_LOCKED_REGISTRATION_LIST( getEntries, const SubscribedLockedEntry )
     };
 
     /** @brief 서브시스템을 찾지 않는 범위입니다(정적 등록자의 attach · detach 인자). */
@@ -81,7 +81,7 @@ SW_TEST_CASE( RegistrationListTest, RejectsDuplicatesAndKeepsInsertionOrderOnRem
     RegistrationTestItem second{ 2 };
     RegistrationTestItem third{ 3 };
 
-    RegistrationList<RegistrationTestItem> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{};
     SW_EXPECT_TRUE( list.add( &first ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &second ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &third ) == RegistrationResult::Added );
@@ -109,7 +109,7 @@ SW_TEST_CASE( RegistrationListTest, RemoveKeepsTheStorageAndReleasesItWhenEmpty 
     RegistrationTestItem second{ 2 };
     RegistrationTestItem third{ 3 };
 
-    RegistrationList<RegistrationTestItem> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{};
     SW_EXPECT_TRUE( list.add( &first, "first registration with a name longer than the small buffer" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &second, "second" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &third, "third" ) == RegistrationResult::Added );
@@ -142,7 +142,7 @@ SW_TEST_CASE( RegistrationListTest, GrowthReturnsToTheKeptStorageWhenLaterItemsL
     RegistrationTestItem late{};
     RegistrationTestItem lateSecond{};
 
-    RegistrationList<RegistrationTestItem> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{};
     const string                           arrName[4] = { "early zero with a name longer than the small buffer", "early one", "early two", "early three" };
     for ( uint32 index = 0; index < 4; ++index )
     {
@@ -188,7 +188,7 @@ SW_TEST_CASE( RegistrationListTest, CopiesNamesAndRejectsADuplicateName )
     RegistrationTestItem impostor{};
     RegistrationTestItem nameless{};
 
-    RegistrationList<RegistrationTestItem> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{};
     {
         string transientName = "Material";
         SW_EXPECT_TRUE( list.add( &material, transientName ) == RegistrationResult::Added );
@@ -218,7 +218,7 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     RegistrationTestItem first{};
     RegistrationTestItem second{};
 
-    LockedRegistrationList<RegistrationTestItem> list{ "TestLockedList" };
+    LockedRegistrationList<RegistrationTestItem> list{};
     Subscription                                 firstRegistration  = list.subscribe( &first, "Probe", "First" );
     Subscription                                 secondRegistration = list.subscribe( &second, "Probe", "Second" );
     SW_EXPECT_TRUE( firstRegistration.isActive() );
@@ -258,7 +258,7 @@ SW_TEST_CASE( RegistrationListTest, RejectPolicyKeepsTheFirstAndReturnsDuplicate
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     RegistrationTestItem                   first{ 1 };
     RegistrationTestItem                   second{ 2 };
-    RegistrationList<RegistrationTestItem> list{ "TestRejectPolicyList" };
+    RegistrationList<RegistrationTestItem> list{};
     SW_EXPECT_TRUE( list.addOrLogError( &first, "Probe", "Same" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.addOrLogError( &second, "Probe", "Same" ) == RegistrationResult::DuplicateName );
     SW_EXPECT_EQUAL( &first, list.findByName( "Same" ) );
@@ -271,7 +271,7 @@ SW_TEST_CHILD_ROLE( RegistrationListTest, FatalPolicyDuplicateChild )
 {
     RegistrationTestItem                                               first{ 1 };
     RegistrationTestItem                                               second{ 2 };
-    RegistrationList<RegistrationTestItem, DuplicateNamePolicy::Fatal> list{ "TestFatalPolicyList" };
+    RegistrationList<RegistrationTestItem, DuplicateNamePolicy::Fatal> list{};
     SW_EXPECT_TRUE( list.addOrLogError( &first, "Fatal probe", "Same" ) == RegistrationResult::Added );
     (void)list.addOrLogError( &second, "Fatal probe", "Same" );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
@@ -296,7 +296,7 @@ SW_TEST_CASE( RegistrationListTest, OrdersByOrderThenNameAndRequiresNames )
     RegistrationTestItem earlyA{};
     RegistrationTestItem unnamed{};
 
-    RegistrationList<RegistrationTestItem> list{ "TestList", RegistrationOrder::ByOrderThenName };
+    RegistrationList<RegistrationTestItem> list{ RegistrationOrder::ByOrderThenName };
     SW_EXPECT_TRUE( list.add( &late, "Late", 10 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &earlyB, "B", 0 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &earlyA, "A", 0 ) == RegistrationResult::Added );
@@ -321,7 +321,7 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     RegistrationTestItem lower{ 2 };
     RegistrationTestItem middle{ 3 };
 
-    RegistrationList<RegistrationTestItem> caseSensitive{ "TestList", RegistrationOrder::ByOrderThenName };
+    RegistrationList<RegistrationTestItem> caseSensitive{ RegistrationOrder::ByOrderThenName };
     SW_EXPECT_TRUE( caseSensitive.add( &upper, "Foo", 5 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( caseSensitive.add( &lower, "foo", 0 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( caseSensitive.add( &middle, "Bar", 1 ) == RegistrationResult::Added );
@@ -333,7 +333,7 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     SW_EXPECT_NULL( caseSensitive.findByName( "Bar" ) );
     SW_EXPECT_EQUAL( &upper, caseSensitive.findByName( "Foo" ) );
 
-    RegistrationList<RegistrationTestItem> ignoreCase{ "TestList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
+    RegistrationList<RegistrationTestItem> ignoreCase{ RegistrationOrder::Insertion, TextCase::IgnoreCase };
     SW_EXPECT_TRUE( ignoreCase.add( &upper, "Foo" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::DuplicateName );
     SW_EXPECT_TRUE( ignoreCase.add( &middle, "Bar" ) == RegistrationResult::Added );
@@ -400,7 +400,7 @@ SW_TEST_CASE( RegistrationListTest, LockedSubscriptionRejectsADuplicateAndOutliv
     RegistrationTestItem impostor;
     Subscription         survivor;
     {
-        LockedRegistrationList<RegistrationTestItem> list{ "Test.LockedSubscribedItem" };
+        LockedRegistrationList<RegistrationTestItem> list{};
         survivor                    = list.subscribe( &first, "Test item", "Name" );
         const Subscription rejected = list.subscribe( &impostor, "Test item", "Name" );
         SW_EXPECT_FALSE( rejected.isActive() );

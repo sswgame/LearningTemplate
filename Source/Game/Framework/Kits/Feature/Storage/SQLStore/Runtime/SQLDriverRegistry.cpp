@@ -11,7 +11,7 @@
 namespace sw
 {
     // 이름은 올릴 때 목록이 복사한다. 이미지가 내려간 뒤에도 안내 문구가 죽은 드라이버에 이름을 묻지 않는다.
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( SQLDriverEntry::getEntries, const SQLDriverEntry, "SQLDriverRegistry" )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( SQLDriverEntry::getEntries, const SQLDriverEntry )
 
     const utf8* SQLDriverEntry::getEntryName() const
     {

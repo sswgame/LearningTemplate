@@ -80,8 +80,8 @@ namespace sw
 
             private:
                 mutable mutex _mutex;
-                TypeList      _types{ "AssetTypeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase };
-                TypeList      _rejected{ "AssetTypeRejected" };
+                TypeList      _types{ RegistrationOrder::Insertion, TextCase::IgnoreCase };
+                TypeList      _rejected{};
                 /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
                 Subscription::Target<const AssetTypeDesc> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<const AssetTypeDesc>::ReleaseFunction, &TypeTable::releaseType, this ) };
             };

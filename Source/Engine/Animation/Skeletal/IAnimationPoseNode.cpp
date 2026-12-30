@@ -438,7 +438,7 @@ namespace sw
         SW_STATIC_REGISTRATION( animationPoseNode, AnimationPoseNodeType, AnimationPoseNodeAutoRegister, Montage, "Montage", 1u, &IAnimationPoseNodeInternal::createMontage, &IAnimationPoseNodeInternal::validateMontage, &IAnimationPoseNodeInternal::fillMontage );
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( AnimationPoseNodeType::getEntries, const AnimationPoseNodeType, "AnimationPoseNodeRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( AnimationPoseNodeType::getEntries, const AnimationPoseNodeType, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     AnimationGraphPoseNodeDef AnimationPoseNodeType::makeDefaultNodeDef() const
     {

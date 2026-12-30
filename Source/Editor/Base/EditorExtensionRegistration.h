@@ -53,18 +53,17 @@ namespace sw::editor
     using EditorExtensionRegistrationList = RegistrationList<const EditorExtensionRegistration>;
 
     /**
-     * @brief 등록 줄 종류 구조체 안에 둡니다. 종류 이름 `kTypeName`(= 거절 로그의 `kEntryType`)과 그 종류의 목록을 돌려주는 내보낸 함수 `getEntries` 를 선언한다.
+     * @brief 등록 줄 종류 구조체 안에 둡니다. 종류 이름 `kEntryType`(거절 로그 · 목록 덤프)과 그 종류의 목록을 돌려주는 내보낸 함수 `getEntries` 를 선언한다.
      * @details 종류는 공용 `NamedEntryRegistry<종류>` 로 읽고 올린다. 목록은 EditorModule 이미지에 하나다. 템플릿 안 함수 정적이면 DLL 마다 사본이 생겨 확장의 등록이
      *          EditorModule 에 보이지 않으므로, 정의는 종류의 .cpp(EditorModule)에서 `SW_DEFINE_EDITOR_EXTENSION_TYPE` 로 한다. 목록은 EditorModule 을 언로드할 때 사라지고,
      *          확장 모듈은 EditorModule 에 의존하므로 늘 먼저 내려간다.
      */
 #define SW_EDITOR_EXTENSION_TYPE( pTypeName )                                                   \
-    static constexpr const utf8*                                        kTypeName  = pTypeName; \
     static constexpr const utf8*                                        kEntryType = pTypeName; \
     SW_EDITOR_API static ::sw::editor::EditorExtensionRegistrationList& getEntries()
 
     /** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 목록 공통 틀 `SW_DEFINE_REGISTRATION_LIST`). */
-#define SW_DEFINE_EDITOR_EXTENSION_TYPE( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, TRegistration::kTypeName, ::sw::RegistrationOrder::ByOrderThenName )
+#define SW_DEFINE_EDITOR_EXTENSION_TYPE( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, ::sw::RegistrationOrder::ByOrderThenName )
 
     /**
      * @class EditorExtensionAutoRegister

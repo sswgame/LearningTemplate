@@ -139,7 +139,7 @@ namespace sw
             }
 
             /** @brief 이름 → 연산 목록입니다. 등록(모듈 로더 스레드)과 찾기(표를 읽는 워커)가 겹쳐 잠금을 든 목록이다. */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getOperators, const IFitOperator, "FitOperators", RegistrationOrder::Insertion, TextCase::IgnoreCase )
+            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getOperators, const IFitOperator, RegistrationOrder::Insertion, TextCase::IgnoreCase )
         };
 
         /** @brief 조임입니다. 단단한 바깥 겹의 안면(또는 손으로 적은 고리) 밖에 있는 부드러운 안쪽 정점을 안으로 당깁니다. 본 축을 따라 감쇠합니다. */

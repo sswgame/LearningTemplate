@@ -50,8 +50,8 @@ namespace sw
     }
 
     UserSettingsHandlerRegistry::UserSettingsHandlerRegistry()
-        : _handlers{ "UserSettingsHandlers", RegistrationOrder::Insertion, TextCase::IgnoreCase }
-        , _providers{ "UserSettingsOptionProviders", RegistrationOrder::Insertion, TextCase::IgnoreCase }
+        : _handlers{ RegistrationOrder::Insertion, TextCase::IgnoreCase }
+        , _providers{ RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
     }
 

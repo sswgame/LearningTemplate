@@ -118,5 +118,5 @@ namespace sw
         return node;
     }
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( RigNodeEntry::getEntries, const RigNodeEntry, "RigNodeRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( RigNodeEntry::getEntries, const RigNodeEntry, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 } // namespace sw
