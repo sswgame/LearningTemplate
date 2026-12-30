@@ -183,6 +183,7 @@ SW_TEST_CASE( CreatureTownRulesTest, HabitatPatternRowsBecomeCells )
 {
     sw::CreatureLifeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CreatureLifeCatalog>
+  <Rules houseObject="house" randomSeed="7100" blockingObjects="house,tree,rock"/>
   <Habitat id="pond" name="Pond"><Key symbol="T" object="tree"/><Key symbol="e" object="empty"/><Row cells="T.e"/><Row cells="eeT"/></Habitat>
 </CreatureLifeCatalog>)",
                                                    "CreatureTownRulesTest" ) );
@@ -197,7 +198,10 @@ SW_TEST_CASE( CreatureTownRulesTest, HabitatPatternRowsBecomeCells )
     SW_EXPECT_EQUAL( 5, pHabitat->countClaimedCells() );
 
     SW_EXPECT_LOG( "Xml.UnknownElement" );
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CreatureLifeCatalog><Habitat id="pond" name="Pond"><Row cells="."/><Kye symbol="T" object="tree"/></Habitat></CreatureLifeCatalog>)",
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CreatureLifeCatalog>
+  <Rules houseObject="house" randomSeed="7100" blockingObjects="house,tree,rock"/>
+  <Habitat id="pond" name="Pond"><Row cells="."/><Kye symbol="T" object="tree"/></Habitat>
+</CreatureLifeCatalog>)",
                                                    "CreatureTownRulesTest" ) );
 }
 

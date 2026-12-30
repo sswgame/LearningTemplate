@@ -8018,8 +8018,7 @@ msgctxt "EditorInspector.MultiCallHint"
 msgid "Calls run on every selected object as one undo step."
 msgstr "선택한 오브젝트 모두에 부르고, 되돌리기는 한 단계입니다."
 
-#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
-#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EditorInspector.MultipleValues"
 msgid "Multiple values"
 msgstr "값이 여러 개입니다"

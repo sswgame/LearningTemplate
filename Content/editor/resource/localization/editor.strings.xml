@@ -8251,8 +8251,7 @@
 		</entry>
 		<entry key="EditorInspector.MultipleValues" source="Multiple values">
 			<origins>
-				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
-				<item>Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp</item>
+				<item>Source/Editor/Shell/Widget/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NetRoleMethodRunsLocally"
