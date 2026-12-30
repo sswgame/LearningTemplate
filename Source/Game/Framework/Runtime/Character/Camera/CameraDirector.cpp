@@ -227,7 +227,7 @@ namespace sw
         for ( const PostProcessOverlay& overlay : _listPostProcessOverlay )
         {
             // 볼륨 섞기 규칙 — 후처리 머티리얼은 더하기만 한다. 포즈 블렌드(`blend`)는 덧칠에 없는 머티리얼(앞 덧칠 · 프리셋의 것)을 지운다.
-            PostProcessSettings::blendOverrides( _outputPose._postProcess, overlay._values, PostProcessOverrides::makeAll(), overlay._weight );
+            PostProcessSettings::blendAll( _outputPose._postProcess, overlay._values, overlay._weight );
         }
         return _outputPose;
     }

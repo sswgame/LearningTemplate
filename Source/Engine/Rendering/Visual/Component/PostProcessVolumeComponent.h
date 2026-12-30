@@ -5,7 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/Component/BlendVolumeComponent.h"
@@ -18,8 +20,10 @@ namespace sw
 
     /**
      * @class PostProcessVolumeComponent
-     * @brief 후처리 값(`PostProcessSettings`)과 칸마다의 덮어쓰기 표시(`PostProcessOverrides`)를 싣는 값 묶음 볼륨입니다.
-     * @details 모양 · 무게 · 우선순위 · 섞는 차례는 바탕(`BlendVolumeComponent`)의 규칙이다. 이 볼륨은 켠 칸만 섞는다(`PostProcessSettings::blendOverrides`).
+     * @brief 후처리 값(`PostProcessSettings`)과 그 가운데 덮어쓰는 칸의 이름 목록을 싣는 값 묶음 볼륨입니다.
+     * @details 모양 · 무게 · 우선순위 · 섞는 차례는 바탕(`BlendVolumeComponent`)의 규칙이다. 이 볼륨은 이름을 적은 칸만 섞는다(`PostProcessSettings::blendOverrides`).
+     *          표시가 칸 이름이라 값 칸과 어긋날 수 없다. 언리얼 `FPostProcessSettings` 는 칸마다 `bOverride_` 짝을 따로 두고, 유니티 `VolumeParameter` 는 값마다 깃발을 싣는다 —
+     *          덮어쓰기가 뜻이 없는 카메라 값까지 깃발을 지지 않게 볼륨만 목록을 갖는다.
      *          바탕 값은 카메라 자신의 값이다(`resolveAt`, 렌더 뷰 수집 `RenderViewCollector` 가 뷰마다 부른다).
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Post Process Volume", Tooltip = "Overrides post-process settings for cameras inside (blended by priority and distance)", Meta = "Icon=Camera, IconColor=Light" )
@@ -39,10 +43,10 @@ namespace sw
 
         /** @brief 덮어쓰는 값입니다. */
         const PostProcessSettings& getValues() const { return _values; }
-        /** @brief 덮어쓰는 칸 표시입니다. */
-        const PostProcessOverrides& getOverrides() const { return _overrides; }
-        /** @brief 값과 덮어쓰는 칸을 정합니다. */
-        void setSettings( const PostProcessSettings& values, const PostProcessOverrides& overrides );
+        /** @brief 칸 @p valueName(`SW_PROPERTY_NAME( PostProcessSettings, … )`)을 덮어쓰는지 나타냅니다. */
+        bool isOverridden( const PropertyName& valueName ) const;
+        /** @brief 값과 덮어쓰는 칸(`PostProcessSettings` 의 멤버 이름)을 정합니다. */
+        void setSettings( const PostProcessSettings& values, const vector<PropertyName>& listOverride );
         /**
          * @brief 적은 색 보정에 곱할 실행 중 배율입니다(시간대 x 날씨). 게인 @p gain(rgb)은 `_colorGain`, @p saturation 은 `_saturation` 에 곱하고 저장하지 않습니다.
          * @details 그 칸을 켜지 않은 볼륨은 섞을 때 그 칸을 쓰지 않으므로 바뀌지 않는다 — 색조를 받을 볼륨은 두 칸을 켜 둔다.
@@ -56,10 +60,10 @@ namespace sw
         static PostProcessSettings resolveAt( const ComponentRegistry& registry, const float3& position, const PostProcessSettings& base );
 
     private:
-        PROPERTY( Category = "Post Process", DisplayName = "Values", Tooltip = "Post-process values this volume applies (only the fields switched on in Overrides)" )
+        PROPERTY( Category = "Post Process", DisplayName = "Values", Tooltip = "Post-process values this volume applies (only the fields listed in Overrides)" )
         PostProcessSettings _values{};
-        PROPERTY( Category = "Post Process", DisplayName = "Overrides", Tooltip = "Which value fields this volume overrides" )
-        PostProcessOverrides _overrides{};
+        PROPERTY( Category = "Post Process", DisplayName = "Overrides", Tooltip = "Which value fields this volume overrides; the order does not matter and an empty entry overrides nothing", NameSource = PostProcessValue )
+        vector<hashed_string> _listOverride;
         PROPERTY( NoSave )
         float3 _gainScale{ 1.0f, 1.0f, 1.0f }; ///< 색 보정 게인의 실행 중 배율(저장하지 않는다)
         PROPERTY( NoSave )

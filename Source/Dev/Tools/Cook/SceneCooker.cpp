@@ -647,7 +647,7 @@ namespace sw
         // 화면 공간 반사는 카메라 값이나 그 칸을 덮어쓴 후처리 볼륨의 세기가 켠다(세기 0 이면 패스를 그리지 않는다).
         manager.forEachComponentOfType<PostProcessVolumeComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const PostProcessVolumeComponent* pVolume )
         {
-            if ( pVolume->getOverrides()._bScreenSpaceReflectionIntensity && pVolume->getValues()._screenSpaceReflectionIntensity > 0.0f )
+            if ( pVolume->isOverridden( SW_PROPERTY_NAME( PostProcessSettings, _screenSpaceReflectionIntensity ) ) && pVolume->getValues()._screenSpaceReflectionIntensity > 0.0f )
                 addFeature( RenderPipelineFeature::ScreenSpaceReflection );
         } );
         // 모션 블러는 카메라마다 사용자 설정(graphics.motionBlur, 기본 켬)이 켠다. 피사계 심도는 렌즈 조리개가 켜고 직교 카메라는 꺼진다(`FrameViewResources` 의 패스 판정과 같다).

@@ -1,12 +1,13 @@
 /**
  * @file PostProcessSettings.h
- * @brief 화면 후처리 값과 칸마다의 덮어쓰기 표시입니다. 카메라 · 후처리 볼륨이 갖고, 렌더 뷰가 섞은 값을 렌더러로 나릅니다.
+ * @brief 화면 후처리 값과 그 섞기입니다. 카메라 · 후처리 볼륨이 갖고, 렌더 뷰가 섞은 값을 렌더러로 나릅니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
@@ -16,7 +17,9 @@
 namespace sw
 {
     class Material;
-    struct PostProcessOverrides;
+    class TypeRegistry;
+
+    struct PropertyInfo;
 
     /**
      * @enum PostProcessBlendableLocation
@@ -97,7 +100,7 @@ namespace sw
      *          게임 프레임워크의 프리셋 `<PostProcess>` 섹션과 포즈 블렌드(`blend`)도 이 값을 쓴다.
      *          렌더러는 뷰마다(`RenderViewSettings::_postProcess`) 읽는다 — 노출은 톤맵 앞, 채도 · 대비 · 비네트 · 레터박스는 톤맵 뒤(`post_grade.hlsli`),
      *          블룸 배율은 블룸 세기(`g_BloomParams.y`)에 곱한다. 후처리를 끈 뷰와 표면 값을 보이는 보기 모드는 적용하지 않는다.
-     *          칸을 더하면 `PostProcessOverrides` 에 같은 차례로 `_b<칸 이름>` 비트를 하나 더한다 — 섞기는 리플렉션으로 두 목록을 나란히 돈다(단위 테스트가 짝을 대조한다).
+     *          칸은 여기 한 줄로 더한다. 볼륨의 덮어쓰기 표시는 칸 이름이라(`PostProcessVolumeComponent::_listOverride`) 따로 더할 표시가 없고 칸의 차례를 바꿔도 뜻이 같다.
      */
     REFLECT()
     struct SW_API PostProcessSettings
@@ -267,14 +270,21 @@ namespace sw
          * @param weight 0 이면 from, 1 이면 to
          */
         static PostProcessSettings blend( const PostProcessSettings& from, const PostProcessSettings& to, float32 weight );
+        /** @brief @p inoutValues 의 모든 칸을 @p target 쪽으로 @p weight 만큼 섞습니다. 후처리 머티리얼은 볼륨처럼 더하기만 한다(`blend` 는 넘어가는 만큼 지운다). */
+        static void blendAll( PostProcessSettings& inoutValues, const PostProcessSettings& target, float32 weight );
         /**
-         * @brief @p inoutValues 의 칸 가운데 @p overrides 가 켠 칸만 @p target 쪽으로 @p weight 만큼 섞습니다(언리얼 볼륨 블렌드의 bOverride_* 칸).
-         * @details 컬러 그레이딩 LUT 는 두 장을 무게로 섞는다(`blendColorGradingLUT`). 먼지 마스크 경로는 @p weight 가 0.5 이상일 때 바꾼다.
-         *          레터박스는 양쪽에 있을 때만 비율을 섞고, 한쪽에만 있으면 절반에서 바꾼다(0 은 없음이라 섞을 비율이 없다).
+         * @brief @p inoutValues 의 칸 가운데 @p listOverride 가 이름으로 가리키는 칸만 @p target 쪽으로 @p weight 만큼 섞습니다(언리얼 볼륨 블렌드의 bOverride_* 칸).
+         * @details 목록의 차례는 결과를 바꾸지 않고, 같은 이름을 두 번 적어도 한 번만 섞는다. 빈 이름은 건너뛰고(인스펙터에서 방금 더한 줄), 없는 칸 이름은 오류 로그를 남기고 건너뛴다.
          */
-        static void blendOverrides( PostProcessSettings& inoutValues, const PostProcessSettings& target, const PostProcessOverrides& overrides, float32 weight );
+        static void blendOverrides( PostProcessSettings& inoutValues, const PostProcessSettings& target, const vector<hashed_string>& listOverride, float32 weight );
 
     private:
+        /**
+         * @brief 칸 @p prop 하나를 @p target 쪽으로 @p alpha(0..1) 만큼 섞습니다. 섞을 수 없는 형식의 칸은 여기서 따로 다룬다.
+         * @details 컬러 그레이딩 LUT 는 두 장을 무게로 섞는다(`blendColorGradingLUT`). 먼지 마스크 경로는 @p alpha 가 0.5 이상일 때 바꾼다.
+         *          레터박스는 양쪽에 있을 때만 비율을 섞고, 한쪽에만 있으면 절반에서 바꾼다(0 은 없음이라 섞을 비율이 없다).
+         */
+        static void blendProperty( PostProcessSettings& inoutValues, const PostProcessSettings& target, const PropertyInfo& prop, float32 alpha, const TypeRegistry& registry );
         /**
          * @brief 지금의 LUT 짝(첫 LUT · 둘째 LUT · 둘째 무게)을 @p target 경로 쪽으로 @p alpha 만큼 섞습니다(빈 경로는 항등 LUT 다).
          * @details 언리얼 CombineLUTs 의 무게 붙은 LUT 목록과 같은 셈을 두 장으로 한다 — 셋째 LUT 가 들어오면 무게가 가장 작은 것을 버리고 둘을 다시 정규화한다.
@@ -282,138 +292,5 @@ namespace sw
          */
         FUNCTION( TestCallable )
         static void blendColorGradingLUT( PostProcessSettings& inoutValues, const DataPath& target, float32 alpha );
-    };
-
-    /**
-     * @struct PostProcessOverrides
-     * @brief `PostProcessSettings` 의 칸마다 "이 볼륨이 덮어쓴다" 표시입니다. 칸 하나에 비트 하나, 이름은 `_b` + 값 칸 이름(첫 글자 대문자), 차례는 값 칸과 같습니다.
-     * @details 언리얼 FPostProcessSettings 의 bOverride_* 와 같다 — 볼륨은 켠 칸만 바꾸고 나머지는 아래(카메라 · 낮은 우선순위 볼륨)의 값이 남는다.
-     *          기본은 모두 꺼짐이라 칸을 켜지 않은 볼륨은 화면을 바꾸지 않는다.
-     */
-    REFLECT()
-    struct SW_API PostProcessOverrides
-    {
-        REFLECT_BODY();
-
-        /** @brief 모든 칸을 켠 표시입니다(포즈 블렌드처럼 모든 칸을 섞을 때). */
-        static PostProcessOverrides makeAll();
-
-        PROPERTY()
-        uint8 _bExposureCompensation : 1;
-        PROPERTY()
-        uint8 _bBloomScale : 1;
-        PROPERTY()
-        uint8 _bBloomThreshold : 1;
-        PROPERTY()
-        uint8 _bBloomScatter : 1;
-        PROPERTY()
-        uint8 _bVignetteIntensity : 1;
-        PROPERTY()
-        uint8 _bSaturation : 1;
-        PROPERTY()
-        uint8 _bContrast : 1;
-        PROPERTY()
-        uint8 _bLetterboxAspectRatio : 1;
-        PROPERTY()
-        uint8 _bAutoExposureMinEv : 1;
-        PROPERTY()
-        uint8 _bAutoExposureMaxEv : 1;
-        PROPERTY()
-        uint8 _bAutoExposureSpeedUp : 1;
-        PROPERTY()
-        uint8 _bAutoExposureSpeedDown : 1;
-        PROPERTY()
-        uint8 _bWhiteTemperature : 1;
-        PROPERTY()
-        uint8 _bWhiteTint : 1;
-        PROPERTY()
-        uint8 _bColorSaturation : 1;
-        PROPERTY()
-        uint8 _bColorContrast : 1;
-        PROPERTY()
-        uint8 _bColorGamma : 1;
-        PROPERTY()
-        uint8 _bColorGain : 1;
-        PROPERTY()
-        uint8 _bColorOffset : 1;
-        PROPERTY()
-        uint8 _bShadowsSaturation : 1;
-        PROPERTY()
-        uint8 _bShadowsContrast : 1;
-        PROPERTY()
-        uint8 _bShadowsGamma : 1;
-        PROPERTY()
-        uint8 _bShadowsGain : 1;
-        PROPERTY()
-        uint8 _bShadowsOffset : 1;
-        PROPERTY()
-        uint8 _bMidtonesSaturation : 1;
-        PROPERTY()
-        uint8 _bMidtonesContrast : 1;
-        PROPERTY()
-        uint8 _bMidtonesGamma : 1;
-        PROPERTY()
-        uint8 _bMidtonesGain : 1;
-        PROPERTY()
-        uint8 _bMidtonesOffset : 1;
-        PROPERTY()
-        uint8 _bHighlightsSaturation : 1;
-        PROPERTY()
-        uint8 _bHighlightsContrast : 1;
-        PROPERTY()
-        uint8 _bHighlightsGamma : 1;
-        PROPERTY()
-        uint8 _bHighlightsGain : 1;
-        PROPERTY()
-        uint8 _bHighlightsOffset : 1;
-        PROPERTY()
-        uint8 _bShadowsMax : 1;
-        PROPERTY()
-        uint8 _bHighlightsMin : 1;
-        PROPERTY()
-        uint8 _bColorGradingLUT : 1;
-        PROPERTY()
-        uint8 _bToneCurve : 1;
-        PROPERTY()
-        uint8 _bColorGradingLUTIntensity : 1;
-        PROPERTY()
-        uint8 _bChromaticAberrationIntensity : 1;
-        PROPERTY()
-        uint8 _bChromaticAberrationStart : 1;
-        PROPERTY()
-        uint8 _bLensDistortion : 1;
-        PROPERTY()
-        uint8 _bSharpen : 1;
-        PROPERTY()
-        uint8 _bFilmGrainIntensity : 1;
-        PROPERTY()
-        uint8 _bFilmGrainSize : 1;
-        PROPERTY()
-        uint8 _bBloomDirtMaskIntensity : 1;
-        PROPERTY()
-        uint8 _bBloomDirtMask : 1;
-        PROPERTY()
-        uint8 _bLensFlareIntensity : 1;
-        PROPERTY()
-        uint8 _bLensFlareThreshold : 1;
-        PROPERTY()
-        uint8 _bLensFlareTint : 1;
-        PROPERTY()
-        uint8 _bLensFlareGhostSpacing : 1;
-        PROPERTY()
-        uint8 _bLensFlareHaloWidth : 1;
-        PROPERTY()
-        uint8 _bScreenSpaceReflectionIntensity : 1;
-        PROPERTY()
-        uint8 _bScreenSpaceReflectionMaxDistance : 1;
-        PROPERTY()
-        uint8 _bScreenSpaceReflectionThickness : 1;
-        PROPERTY()
-        uint8 _bScreenSpaceReflectionMaxRoughness : 1;
-        PROPERTY()
-        uint8 _bListBlendable : 1;
-
-        /** @brief 모든 칸을 끈 표시로 만듭니다. */
-        PostProcessOverrides();
     };
 } // namespace sw
