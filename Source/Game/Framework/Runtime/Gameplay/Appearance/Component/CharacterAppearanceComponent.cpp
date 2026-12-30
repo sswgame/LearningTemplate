@@ -931,7 +931,6 @@ namespace sw
         , _surface{}
         , _skinBake{}
         , _syncedPartsKey{}
-        , _partSyncCount{}
     {
     }
 

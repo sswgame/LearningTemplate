@@ -6,6 +6,7 @@
  *          같은 노드와 그 풀(`TaskNodePool` — 프레임이 안정되면 힙을 건드리지 않는다)을 다루므로, 셋이 공유하는 정의를 여기 둡니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
@@ -165,6 +166,8 @@ namespace sw
      */
     class TaskDebugName
     {
+        SW_DEV_MEMBER_GUARD( TaskDebugName )
+
     public:
         /** @brief 이름을 담습니다(넘치면 글자 경계에서 잘라 표지를 붙인다). 풀에서 다시 쓰는 노드라 빈 이름도 덮어쓴다. */
         void assign( [[maybe_unused]] string_view name )
@@ -204,7 +207,8 @@ namespace sw
         JoinCounter   _join;
         atomic<int32> _refCount{ 0 };
         TaskNodePool* _pPool{ nullptr };
-        TaskDebugName _name; ///< 디버그 · 프로파일 이름(`createTaskGroup( name )`). 비어 있으면 대기 구간을 내지 않는다
+        SW_DEV_MEMBER( TaskDebugName )
+        _name; ///< 디버그 · 프로파일 이름(`createTaskGroup( name )`). 비어 있으면 대기 구간을 내지 않는다
 
         void retain() { _refCount.fetch_add( 1, std::memory_order_relaxed ); }
         /** @brief 마지막 참조가 놓이면 풀로 돌아갑니다. */
@@ -307,7 +311,8 @@ namespace sw
             void lock() const noexcept SW_ACQUIRE_LOCK( _lock ) { _lock.lock(); }
         };
 
-        TaskDebugName       _name; ///< 디버깅 · 프로파일링 이름
+        SW_DEV_MEMBER( TaskDebugName )
+        _name; ///< 디버깅 · 프로파일링 이름
         InlineSuccessorList _successors;
         /**
          * @brief `whenAny` 트리거만 채우는 숨은 후속입니다(트리거가 후속의 의존 수를 직접 내리는 간선 — 후속 목록에 없다). 참조를 하나 잡는다.

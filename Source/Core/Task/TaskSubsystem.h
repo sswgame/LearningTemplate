@@ -735,11 +735,15 @@ namespace sw
 
         alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _activeTaskCount; ///< 지금 실행 중이거나 대기 중인 활성 태스크의 총 수
         /// 대기 계기(`WaitStats`)의 칸 — 잠드는 길(futex 앞)과 합류 대기 끝에서만 relaxed 로 더한다. 태스크마다 쓰는 `_activeTaskCount` 와 같은 줄에 두어 새로 오가는 캐시 줄을 만들지 않는다.
-        /// 배포는 세지 않는다(`DevCounter` 가 빈 형식이다). 읽는 쪽은 프로파일 카운터뿐이다.
-        DevCounter _joinWaitCount;
-        DevCounter _joinWaitNanos;
-        DevCounter _joinParkCount;
-        DevCounter _idleParkCount;
+        /// 배포는 세지 않고 객체에 칸도 없다(`SW_DEV_MEMBER( DevCounter )`). 읽는 쪽은 프로파일 카운터뿐이다.
+        SW_DEV_MEMBER( DevCounter )
+        _joinWaitCount;
+        SW_DEV_MEMBER( DevCounter )
+        _joinWaitNanos;
+        SW_DEV_MEMBER( DevCounter )
+        _joinParkCount;
+        SW_DEV_MEMBER( DevCounter )
+        _idleParkCount;
         /**
          * @brief `clear()` 가 활성 수를 0 으로 놓을 때마다 올리는 세대입니다. 노드는 만들 때의 값을 적어 둡니다(`TaskNode::_clearEpoch`).
          * @details 그 전에 만든 노드가 나중에 버려져도 이미 0 으로 놓은 수를 한 번 더 내리지 않게 가립니다(내리면 0xFFFFFFFF 로 돌아 `waitAll` 이 멈춘다).

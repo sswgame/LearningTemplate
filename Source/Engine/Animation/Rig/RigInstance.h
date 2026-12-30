@@ -219,6 +219,7 @@ namespace sw
         float3                      _worldGravity; ///< 마지막 준비 단계가 받은 월드 중력이다.
         float32                     _pendingDeltaSeconds;
         PROPERTY( NoSave )
-        DevCounter _evaluationCount;
+        SW_DEV_MEMBER( DevCounter )
+        _evaluationCount;
     };
 } // namespace sw

@@ -20,7 +20,6 @@ namespace sw
         , _pAssetTypeName{ pAssetTypeName }
         , _pAssetLabel{ pAssetLabel }
         , _pParse{ pParse }
-        , _parseCount{}
     {
     }
 

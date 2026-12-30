@@ -534,7 +534,8 @@ namespace sw
         int32                              _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held`(셀을 기다리며 보류 중인) 수
         NotificationBuffer<MMOClientEvent> _eventBuffer{};  ///< 갱신마다 객체당 하나씩 쌓이므로 꺼내지 않는 게임에도 상한이 있어야 한다
         PROPERTY( NoSave )
-        DevCounter       _staleUpdateCount; ///< 순서가 뒤바뀌어 마지막으로 적용한 틱보다 오래돼서 버린 갱신 수
-        NetObjectTypeSet _acceptedTypes;    ///< 새로 보임이 받는 타입 번호(와이어 경계)
+        SW_DEV_MEMBER( DevCounter )
+        _staleUpdateCount;               ///< 순서가 뒤바뀌어 마지막으로 적용한 틱보다 오래돼서 버린 갱신 수
+        NetObjectTypeSet _acceptedTypes; ///< 새로 보임이 받는 타입 번호(와이어 경계)
     };
 } // namespace sw

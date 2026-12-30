@@ -134,7 +134,6 @@ namespace sw
         , _listUsed{}
         , _uniqueTicketID{}
         , _listBackfill{}
-        , _anchorAttemptCount{}
         , _definition{}
         , _nextAttempt{ UnixMilliseconds::min() }
         , _bRatingOrderDirty{ SW_FALSE }

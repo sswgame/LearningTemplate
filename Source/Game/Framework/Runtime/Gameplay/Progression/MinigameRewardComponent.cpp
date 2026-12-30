@@ -22,7 +22,6 @@ namespace sw
     MinigameRewardComponent::MinigameRewardComponent( GameObject& owner )
         : Component{ owner }
         , _finishedSubscription{}
-        , _appliedCount{}
     {
     }
 
@@ -125,7 +124,8 @@ namespace sw
             bool bInTable = false;
             bool bGiven   = false;
             // 표 넷이 같은 줄 고르기를 쓴다. @p apply 는 그 줄의 보상을 주고 주었는지를 돌려준다.
-            const auto applyRows = [this, &value, &bInTable, &bGiven, &bAllApplied]( const auto& listRow, const auto& apply )
+            // 기본 캡처: 배포의 `_appliedCount` 는 static 이라 `this` 를 적으면 쓰지 않는 캡처 경고가 난다.
+            const auto applyRows = [&]( const auto& listRow, const auto& apply )
             {
                 for ( const auto& reward : listRow )
                 {

@@ -98,7 +98,6 @@ namespace sw
         , _mapEntry{}
         , _writeSerial{ 0 }
         , _cachePath{}
-        , _hashedByteCount{}
         , _writeObserver{ this, &ContentHashInternal::recordOwnWrite }
         , _writeObserverRegistration{}
     {

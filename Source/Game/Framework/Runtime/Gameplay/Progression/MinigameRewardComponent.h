@@ -150,6 +150,7 @@ namespace sw
         vector<MinigameRewardClaim> _listClaim{}; ///< 쌓인 합으로 온 값마다 이미 준 양
 
         Subscription _finishedSubscription; ///< `MinigameSubsystem::onFinished` 구독(플레이 시작에 걸고 끝에 푼다)
-        DevCounter   _appliedCount;         ///< 준 보상 수
+        SW_DEV_MEMBER( DevCounter )
+        _appliedCount; ///< 준 보상 수
     };
 } // namespace sw

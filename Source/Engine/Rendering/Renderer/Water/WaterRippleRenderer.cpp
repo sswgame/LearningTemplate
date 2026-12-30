@@ -38,7 +38,6 @@ namespace sw
         , _originCellZ{ 0 }
         , _previousTime{ 0.0f }
         , _readIndex{ 0 }
-        , _stepCount{}
         , _idleTime{}
         , _sourceCount{ 0 }
         , _bStepPending{ SW_FALSE }

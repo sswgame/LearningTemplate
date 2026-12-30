@@ -58,10 +58,7 @@ namespace sw
         , _requestRecorder{}
         , _setEditedSource{}
         , _configReloadedSubscription{}
-        , _memoryHitCount{}
-        , _providerLoadCount{}
         , _compileBusy{}
-        , _compileRetryPrompt{}
         , _enginePolicy{}
         , _bEditCompileAllowed{ SW_TRUE }
         , _bLiveDebugCodegen{ SW_FALSE }

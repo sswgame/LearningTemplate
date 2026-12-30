@@ -173,7 +173,6 @@ namespace sw
         , _sharedScope{}
         , _configReloadedSubscription{}
         , _frameHooks{}
-        , _startupExtension{}
         , _headlessState{}
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _timing{}

@@ -18,8 +18,6 @@ namespace sw
         , _city{}
         , _cityEventToken{}
         , _listStepEvent{}
-        , _buildCount{}
-        , _demolishCount{}
     {
     }
 

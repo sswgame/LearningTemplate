@@ -632,8 +632,6 @@ namespace sw
 
     NetSessionSubsystem::NetSessionSubsystem( const AssetComposition& composition )
         : _shardSet{ make_unique<ShardSet>() }
-        , _transportDecorator{}
-        , _launchOverride{}
         , _peers{}
         , _router{}
         , _shardMetrics{ make_unique<ShardMetrics>() }

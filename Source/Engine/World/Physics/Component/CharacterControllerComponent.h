@@ -377,7 +377,8 @@ namespace sw
         PROPERTY( NoSave )
         float32 _frameMoveScale                SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 이동 계수
         PhysicsCommandSlot<CharacterCommand3D> _commandSlot;                  ///< 입력 칸 — 이동 요청 · 대기(`PhysicsBodyStorageSubsystem::getCommandPool`)
-        ThreadRole                             _physicsStep;                  ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
+        SW_DEV_MEMBER( ThreadRole )
+        _physicsStep; ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
         PROPERTY( NoSave )
         float3 _frameRootMotionVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 스텝마다 더할 루트 모션 속도
         PROPERTY( NoSave )

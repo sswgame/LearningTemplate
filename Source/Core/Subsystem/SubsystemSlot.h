@@ -35,6 +35,15 @@ namespace sw
         const Subsystem* _pOwner; ///< 그 객체를 가진, 묶은 범위의 컬렉션이 소유한 서브시스템(빌려 건 객체는 nullptr). 창구가 초기화 중 의존 검사에 알린다(`SubsystemCollection::recordInitializeLookup`)
     };
 
+    namespace build
+    {
+        /** @brief 배포의 개발 창구 칸입니다. 늘 형식의 정적 멤버(`SW_SUBSYSTEM_SLOT_WITH`)라 객체 크기에 들지 않아, 등록 줄이 정의할 수 있게 생성자를 막지 않는다. */
+        template <>
+        struct AbsentInShipping<SubsystemSlot>
+        {
+        };
+    } // namespace build
+
     /**
      * @brief 서브시스템이 제 범위 밖의 어디까지 보이는지입니다. 형식이 한 번 적는다. 엔진 칸을 선언한 형식은 칸 선언의 셋째 인자, 그 밖에는 형식 상수 `kSubsystemVisibility` 다(`kSubsystemVisibilityOf`).
      * @details 뒤의 값일수록 넓다. 게임 모듈에 닿는 길은 `GameVisible` 칸과 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM`)뿐이다. 언리얼 `UEditorSubsystem`(에디터만 찾는 서브시스템)과 같은 경계다.

@@ -52,7 +52,6 @@ namespace sw
 
     AudioEngine::AudioEngine()
         : _clipCache{}
-        , _gameThread{}
         , _gameThreadID{}
         , _stagingMutex{}
         , _listStagedCommand{}
@@ -61,7 +60,6 @@ namespace sw
         , _pRetireQueue{ make_unique<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
         , _peakRealVoiceCount{ 0 }
         , _applyingCommand{}
-        , _retireOverflowCount{}
         , _mapGameLibrary{}
         , _pGameMixerDesc{ nullptr }
         , _libraryMutex{}

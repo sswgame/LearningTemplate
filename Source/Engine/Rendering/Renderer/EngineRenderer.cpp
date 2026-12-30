@@ -299,8 +299,6 @@ namespace sw
     EngineRenderer::DeviceRecovery::DeviceRecovery()
         : _policy{ RHIDeviceLostPolicy::None }
         , _bHandled{ SW_FALSE }
-        , _deviceRecreateCount{}
-        , _failedBackendChangeCount{}
     {
     }
 

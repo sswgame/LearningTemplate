@@ -17,9 +17,6 @@ namespace sw
     SocketPartPoolSubsystem::SocketPartPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
         , _mapResting{}
-        , _takeHitCount{}
-        , _takeMissCount{}
-        , _storedCount{}
     {
     }
 

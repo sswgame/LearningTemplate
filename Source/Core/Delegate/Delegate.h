@@ -303,6 +303,8 @@ namespace sw
     template <typename R, typename... Args>
     class Delegate<build::AbsentInShipping<R( Args... )>>
     {
+        SW_DEV_MEMBER_GUARD( Delegate )
+
     public:
         [[nodiscard]] static constexpr bool isBound() noexcept { return false; }
         R                                   operator()( Args... ) const { return R(); }
@@ -845,6 +847,8 @@ namespace sw
     template <typename R, typename... Args, typename TLock>
     class MulticastDelegate<build::AbsentInShipping<R( Args... )>, TLock>
     {
+        SW_DEV_MEMBER_GUARD( MulticastDelegate )
+
     public:
         [[nodiscard]] Subscription add( const Delegate<R( Args... )>& ) { return {}; }
         void                       broadcast( Args... ) {}

@@ -141,7 +141,8 @@ namespace sw
         SpawnLifetime                     _lifetime;
         uint8                             _bContractChecked : 1; ///< 처음 만든 인스턴스로 풀 계약을 확인했다
         uint8                             _bRefused         : 1; ///< 풀 계약을 어긴 프리팹이다 — 더 만들지 않는다
-        DevCounter                        _createdCount;
-        uint64                            _usageKey; ///< `IObjectPoolListener::onPoolChanged` 가 매긴 값(0 = 아직 없음, 개발 구현만 쓴다)
+        SW_DEV_MEMBER( DevCounter )
+        _createdCount;
+        uint64 _usageKey; ///< `IObjectPoolListener::onPoolChanged` 가 매긴 값(0 = 아직 없음, 개발 구현만 쓴다)
     };
 } // namespace sw

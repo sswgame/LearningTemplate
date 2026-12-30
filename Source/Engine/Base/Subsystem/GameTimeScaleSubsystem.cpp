@@ -21,7 +21,6 @@ namespace sw
         : _arrPauseRequestCount{}
         , _worldTimeShareCount{ 0 }
         , _unscaledDeltaSeconds{ -1.0f }
-        , _stepHandler{}
         , _pauseSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &GameTimeScaleSubsystem::releasePauseRequest, this ) }
         , _worldTimeShareSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &GameTimeScaleSubsystem::releaseWorldTimeShare, this ) }
     {

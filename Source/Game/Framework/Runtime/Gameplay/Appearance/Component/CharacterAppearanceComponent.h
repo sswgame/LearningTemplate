@@ -801,6 +801,7 @@ namespace sw
         PROPERTY( NoSave )
         optional<uint64> _syncedPartsKey; ///< `syncParts` 가 부품 목록을 마지막으로 맞춘 입력(해석 해시 · 몸 부품 번호 · 병합 여부)의 해시. 부품을 걷었거나 스폰하지 못한 부품이 있으면 비어 다음 조립이 다시 맞춘다
         PROPERTY( NoSave )
-        DevCounter _partSyncCount; ///< 부품 목록을 해석과 다시 맞춘 횟수 — 같은 차림을 다시 조립한 것은 세지 않는다(회귀 테스트가 읽는다)
+        SW_DEV_MEMBER( DevCounter )
+        _partSyncCount; ///< 부품 목록을 해석과 다시 맞춘 횟수 — 같은 차림을 다시 조립한 것은 세지 않는다(회귀 테스트가 읽는다)
     };
 } // namespace sw

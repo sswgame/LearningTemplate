@@ -18,9 +18,12 @@ namespace sw
     /** @brief 실시간 구간에서 일어난 위반 수입니다. 구간의 주인이 들고, 아무 스레드나 읽습니다. */
     struct RealtimeViolationCounters
     {
-        DevCounter   _allocationCount;             ///< 구간 안 힙 할당 수(개발 전용 칸 — 배포는 세지 않는다)
-        DevCounter   _freeCount;                   ///< 구간 안 힙 해제 수(마지막 `shared_ptr` 를 놓는 것도 여기 든다)
-        DevCounter   _lockCount;                   ///< 구간 안 `sw::mutex` · `sw::spin_lock`(독점 · 공유) 획득 수
+        SW_DEV_MEMBER( DevCounter )
+        _allocationCount; ///< 구간 안 힙 할당 수(개발 전용 칸 — 배포는 세지 않고 칸도 없다)
+        SW_DEV_MEMBER( DevCounter )
+        _freeCount; ///< 구간 안 힙 해제 수(마지막 `shared_ptr` 를 놓는 것도 여기 든다)
+        SW_DEV_MEMBER( DevCounter )
+        _lockCount;                                ///< 구간 안 `sw::mutex` · `sw::spin_lock`(독점 · 공유) 획득 수
         atomic<bool> _bAssertOnViolation{ false }; ///< 켜면 첫 위반에서 단언한다
     };
 

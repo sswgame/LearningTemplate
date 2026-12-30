@@ -425,7 +425,8 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint32> _listStaleChunk; ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
         PROPERTY( NoSave )
-        DevCounter _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(테스트가 읽는다)
+        SW_DEV_MEMBER( DevCounter )
+        _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(테스트가 읽는다)
         PROPERTY( NoSave )
         CachedMaterialInstance _material;
         PROPERTY( NoSave )

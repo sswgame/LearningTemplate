@@ -136,7 +136,8 @@ namespace sw
         uint64 _writeSerial                    SW_GUARDED_BY( _mutex ); ///< 자기 쓰기 알림마다 오른다
         AbsolutePath _cachePath                SW_GUARDED_BY( _mutex ); ///< `load` 가 정한 영속 파일 경로(빈 글이면 `save` 할 곳이 없다)
         PROPERTY( NoSave )
-        DevCounter              _hashedByteCount;           ///< 해시하려고 읽은 바이트 누적(워커가 함께 더한다). 변경 없는 쿠킹이 0 인지 쿠킹 로그와 테스트가 읽는다
+        SW_DEV_MEMBER( DevCounter )
+        _hashedByteCount;                                   ///< 해시하려고 읽은 바이트 누적(워커가 함께 더한다). 변경 없는 쿠킹이 0 인지 쿠킹 로그와 테스트가 읽는다
         const FileWriteListener _writeObserver;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
         Subscription            _writeObserverRegistration; ///< 쓰기 관찰자 등록 — 내릴 때 뗀다(관찰자는 하나라 둘째는 단언)
 

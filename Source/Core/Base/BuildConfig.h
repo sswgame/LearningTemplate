@@ -40,29 +40,73 @@
 
 namespace sw::build
 {
+    template <typename T>
+    struct AbsentInShipping;
+
+#if defined( SW_SHIPPING )
+    /**
+     * @brief 배포 구성이면 true 입니다. 개발 · 배포 차이가 값뿐이면 이 상수를 `if` · `if constexpr` 로 읽는다 — 두 갈래가 모든 구성에서 컴파일된다.
+     * @details 갈래 하나가 다른 구성에 없는 헤더 · 모듈을 쓰면 그 자리만 `#if defined( SW_SHIPPING )`, 기능 전체가 배포에 없으면 그 기능이 스스로 등록하고 호스트는 찾기만 한다
+     *          (빈 구현 파일 없이 기능이 스스로 등록). 규칙은 `docs/agents/CppStyle.md "Build configuration switches"`.
+     */
+    inline constexpr bool kShipping = true;
+    /** @brief 개발 도구만 쓰는 형식입니다 — 배포는 빈 자리(`AbsentInShipping`), 그 밖의 구성은 @p T 그대로입니다. */
+    template <typename T>
+    using PresentInDev = AbsentInShipping<T>;
+    /** @brief 배포의 개발 전용 칸 형식입니다(`SW_DEV_MEMBER` 만 씁니다). 담을 것이 없어 대입은 버립니다. */
+    template <typename T>
+    class DevMemberStatic final : public T
+    {
+    public:
+        constexpr DevMemberStatic() noexcept {}
+        template <typename TValue>
+        const DevMemberStatic& operator=( TValue&& ) const noexcept { return *this; }
+    };
+    /**
+     * @brief 배포에서 비는 형식의 멤버 선언입니다(`SW_DEV_MEMBER( DevCounter ) _x;`). 개발 구성은 그 형식의 비정적 멤버, 배포는 객체 크기에 들지 않는 static 칸입니다.
+     * @details 배포의 칸은 static 이라 생성자 초기화 목록과 멤버 포인터(`&C::_x`)를 쓰지 않는다. 초기값은 선언의 `{}` 로 적는다.
+     */
+    #define SW_DEV_MEMBER( ... ) static inline ::sw::build::DevMemberStatic<__VA_ARGS__>
+    /**
+     * @brief 배포에서 비는 형식의 몸통에 적습니다(`SW_DEV_MEMBER_GUARD( 형식 )`). 배포의 기본 생성을 `protected` 로 막아 `SW_DEV_MEMBER` 만 만든다 —
+     *        직접 둔 비정적 멤버는 배포 컴파일에서 진다. 개발 구성에서는 아무것도 아니다.
+     * @details 생성자는 `= default` 가 아니라 `{}` 다. `= default` 면 C++17 집합체가 되어 선언의 `{}` 가 막힌 생성자를 거치지 않는다.
+     */
+    #define SW_DEV_MEMBER_GUARD( TypeName ) \
+    protected:                              \
+        constexpr TypeName() noexcept       \
+        {                                   \
+        }                                   \
+                                            \
+    public:
+#else
+    inline constexpr bool kShipping = false;
+    template <typename T>
+    using PresentInDev = T;
+    #define SW_DEV_MEMBER_GUARD( TypeName )
+    // 형식 글과 멤버 이름이 소스에 그대로 남는다(리플렉션 파서가 선언에서 읽는다). 칸을 두는 곳은 모두 `sw` 안이다.
+    #define SW_DEV_MEMBER( ... ) __VA_ARGS__
+#endif
+
     /**
      * @struct AbsentInShipping
-     * @brief 배포에 없는 것의 자리입니다(`PresentInDev` 가 배포에서 고릅니다). 상태가 없고 무엇으로든 지어진다.
+     * @brief 배포에 없는 것의 자리입니다(`PresentInDev` 가 배포에서 고릅니다). 상태가 없다.
      * @details 개발 도구만 거는 칸 · 목록 · 대리자 · 값은 호출처에 조건 갈래를 두지 않고 형식으로 뺀다. 칸 · 목록 · 대리자(`Subscription::Target` · `RegistrationList` ·
      *          `Delegate`)는 원소 형식에 씌우고(`Subscription::Target<build::PresentInDev<T>, Subscription::Capacity::Single>`), 값 멤버는 통째로 씌운다(`build::PresentInDev<T*>`). 각 틀은 이 표지를 받는 특수화를 자기 헤더에 두어
      *          저장 없는 빈 것이 되고, `get` · `isBound` 가 컴파일 때 nullptr · false 라 부르는 갈래가 사라진다(언리얼 `ENABLE_RHI_VALIDATION` 자리).
+     *          빈 것도 비정적 멤버면 객체마다 1 바이트 이상이 남으므로 멤버는 `SW_DEV_MEMBER` 로 선언한다.
      */
     template <typename T>
     struct AbsentInShipping
     {
-        constexpr AbsentInShipping() noexcept = default;
-        template <typename... TArgs>
-        constexpr explicit AbsentInShipping( TArgs&&... ) noexcept {}
+        SW_DEV_MEMBER_GUARD( AbsentInShipping )
     };
 
-    /** @brief 배포에 없는 포인터입니다. 무슨 주소를 넣어도 컴파일 때 nullptr 로 읽힌다. */
+    /** @brief 배포에 없는 포인터입니다. 컴파일 때 nullptr 로 읽힌다(대입은 `DevMemberStatic` 이 버린다). */
     template <typename T>
     struct AbsentInShipping<T*>
     {
-        constexpr AbsentInShipping() noexcept = default;
-        constexpr AbsentInShipping( decltype( nullptr ) ) noexcept {}
-        template <typename TOther>
-        constexpr AbsentInShipping( TOther* ) noexcept {}
+        SW_DEV_MEMBER_GUARD( AbsentInShipping )
         constexpr operator T*() const noexcept { return nullptr; }
     };
 
@@ -78,21 +122,6 @@ namespace sw::build
         static constexpr bool kValue = true;
     };
 
-#if defined( SW_SHIPPING )
-    /**
-     * @brief 배포 구성이면 true 입니다. 개발 · 배포 차이가 값뿐이면 이 상수를 `if` · `if constexpr` 로 읽는다 — 두 갈래가 모든 구성에서 컴파일된다.
-     * @details 갈래 하나가 다른 구성에 없는 헤더 · 모듈을 쓰면 그 자리만 `#if defined( SW_SHIPPING )`, 기능 전체가 배포에 없으면 그 기능이 스스로 등록하고 호스트는 찾기만 한다
-     *          (빈 구현 파일 없이 기능이 스스로 등록). 규칙은 `docs/agents/CppStyle.md "Build configuration switches"`.
-     */
-    inline constexpr bool kShipping = true;
-    /** @brief 개발 도구만 쓰는 형식입니다 — 배포는 빈 자리(`AbsentInShipping`), 그 밖의 구성은 @p T 그대로입니다. */
-    template <typename T>
-    using PresentInDev = AbsentInShipping<T>;
-#else
-    inline constexpr bool kShipping = false;
-    template <typename T>
-    using PresentInDev = T;
-#endif
 #if defined( SW_DO_CHECKS )
     /**
      * @brief 우리 불변식 검사(단언 · 스레드 소유 · 잠금 깊이 …)를 컴파일한 구성이면 true 입니다 — `SW_DO_CHECKS` 의 C++ 짝(배포가 아니면 켜진다).

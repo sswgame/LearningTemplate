@@ -106,7 +106,8 @@ namespace sw
         atomic<uint32> _worldTimeShareCount;                         ///< 시간을 함께 쓰는 쪽의 수(`shareWorldTime`)
         float32        _unscaledDeltaSeconds;                        ///< 이번 프레임의 실제 경과(-1 = 아직 적지 않았다)
         /** @brief 배속 프레임의 걸음 처리기입니다(`registerStepHandler`). 비어 있으면 걸음을 모두 돈다. */
-        GameStepHandlerDelegate      _stepHandler;
+        SW_DEV_MEMBER( GameStepHandlerDelegate )
+        _stepHandler;
         Subscription::Target<uint64> _pauseSubscriptionTarget;
         Subscription::Target<uint64> _worldTimeShareSubscriptionTarget;
 
