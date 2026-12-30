@@ -229,8 +229,8 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot
 {
     GameObjectManager manager;
     GameObject*       pFirst  = manager.createGameObject( hashed_string( "SlotOwner" ) );
-    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "SlotSharer" ), pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount );
-    SW_REQUIRE_EQUAL( pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount, pSecond->getObjectID() );
+    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "SlotSharer" ), pFirst->getObjectID() + ObjectIDTable::kSlotCount );
+    SW_REQUIRE_EQUAL( pFirst->getObjectID() + ObjectIDTable::kSlotCount, pSecond->getObjectID() );
     SW_EXPECT_TRUE( manager.findGameObjectByID( pFirst->getObjectID() ) == pFirst );
     SW_EXPECT_TRUE( manager.findGameObjectByID( pSecond->getObjectID() ) == pSecond );
     SW_EXPECT_TRUE( manager.resolveGameObject( pSecond->getHandle() ) == pSecond );
@@ -251,11 +251,11 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTablePicksTheSlotByTheIDLowBits )
     GameObjectManager manager;
     GameObject*       pFirst    = manager.createGameObject( hashed_string( "TableFirst" ) );
     const uint64      firstID   = pFirst->getObjectID();
-    const uint64      wrappedID = firstID + GameObjectRegistry::ObjectIDTable::kSlotCount;
+    const uint64      wrappedID = firstID + ObjectIDTable::kSlotCount;
     GameObject*       pWrapped  = manager.createGameObjectWithID( hashed_string( "TableWrapped" ), wrappedID );
     SW_REQUIRE_EQUAL( wrappedID, pWrapped->getObjectID() );
 
-    GameObjectRegistry::ObjectIDTable table;
+    ObjectIDTable table;
     table.insert( firstID, pFirst );
     SW_EXPECT_TRUE( table.findInSlot( firstID ) == pFirst );
     SW_EXPECT_TRUE( table.find( firstID ) == pFirst );
@@ -281,11 +281,11 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableKeepsTheSecondObjectOfASlotInTheO
     GameObjectManager manager;
     GameObject*       pFirst  = manager.createGameObject( hashed_string( "SlotFirst" ) );
     const uint64      firstID = pFirst->getObjectID();
-    const uint64      laterID = firstID + GameObjectRegistry::ObjectIDTable::kSlotCount;
+    const uint64      laterID = firstID + ObjectIDTable::kSlotCount;
     GameObject*       pLater  = manager.createGameObjectWithID( hashed_string( "SlotLater" ), laterID );
     SW_REQUIRE_EQUAL( laterID, pLater->getObjectID() );
 
-    GameObjectRegistry::ObjectIDTable table;
+    ObjectIDTable table;
     table.insert( firstID, pFirst );
     table.insert( laterID, pLater ); // 칸은 pFirst 가 쓰고 있다
     SW_EXPECT_EQUAL( 1u, table.getOverflowCount() );
@@ -319,8 +319,8 @@ SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgai
 {
     GameObjectManager manager;
     GameObject*       pFirst  = manager.createGameObject( hashed_string( "IterOwner" ) );
-    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "IterSharer" ), pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount );
-    SW_REQUIRE_EQUAL( pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount, pSecond->getObjectID() ); // 같은 칸이라 넘침 맵 찾기(잠그는 길)를 탄다
+    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "IterSharer" ), pFirst->getObjectID() + ObjectIDTable::kSlotCount );
+    SW_REQUIRE_EQUAL( pFirst->getObjectID() + ObjectIDTable::kSlotCount, pSecond->getObjectID() ); // 같은 칸이라 넘침 맵 찾기(잠그는 길)를 탄다
     manager.update( GameSeconds{ kFrameSeconds } );
 
     uint32 visitCount = 0;

@@ -11,9 +11,9 @@
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/ComponentPoolTable.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
-#include "Engine/World/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickStageGraph.h"
 

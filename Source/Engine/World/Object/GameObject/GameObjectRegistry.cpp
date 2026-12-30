@@ -302,67 +302,6 @@ namespace sw
         return ( pTarget != nullptr && pTarget->isPendingDestroy() == false ) ? pTarget : nullptr;
     }
 
-    void GameObjectRegistry::ObjectIDTable::insert( uint64 objectID, GameObject* pObject )
-    {
-        atomic<GameObject*>* pSlot         = _listSlot.getOrCreate( objectID & ( kSlotCount - 1 ) );
-        const GameObject*    pOccupant     = pSlot != nullptr ? pSlot->load( std::memory_order_relaxed ) : nullptr;
-        const bool           bTakenByOther = pOccupant != nullptr && pOccupant != pObject;
-        if ( pSlot == nullptr || bTakenByOther )
-        {
-            _mapOverflow.insert_or_assign( objectID, pObject );
-            _overflowCount.store( static_cast<uint32>( _mapOverflow.size() ), std::memory_order_release );
-            return;
-        }
-        // 칸을 발행하기 전에 적는다. 읽는 쪽은 칸을 acquire 로 읽은 뒤 이것을 보므로, 감긴 id 의 오브젝트를 보는 쪽은 반드시 0 을 본다.
-        if ( objectID >= kSlotCount )
-            _compareFromKey.store( 0, std::memory_order_relaxed );
-        pSlot->store( pObject, std::memory_order_release );
-    }
-
-    void GameObjectRegistry::ObjectIDTable::erase( uint64 objectID, const GameObject* pObject )
-    {
-        atomic<GameObject*>* pSlot = _listSlot.find( objectID & ( kSlotCount - 1 ) ); // 빼는 길이라 청크를 새로 만들지 않는다
-        if ( pSlot != nullptr && pSlot->load( std::memory_order_relaxed ) == pObject )
-        {
-            pSlot->store( nullptr, std::memory_order_release );
-            return;
-        }
-        _mapOverflow.erase( objectID );
-        _overflowCount.store( static_cast<uint32>( _mapOverflow.size() ), std::memory_order_release );
-    }
-
-    GameObject* GameObjectRegistry::ObjectIDTable::findInSlot( uint64 objectID ) const
-    {
-        const atomic<GameObject*>* pSlot = _listSlot.find( objectID & ( kSlotCount - 1 ) );
-        if ( pSlot == nullptr )
-            return nullptr;
-        GameObject* pObject = pSlot->load( std::memory_order_acquire );
-        if ( pObject == nullptr )
-            return nullptr;
-        // 묻는 id 가 감긴 것이거나 감긴 id 가 들어온 적이 있을 때(`_compareFromKey` 가 0)만 오브젝트의 id 를 견준다.
-        if ( objectID >= _compareFromKey.load( std::memory_order_relaxed ) && pObject->getObjectID() != objectID )
-            return nullptr;
-        return pObject;
-    }
-
-    GameObject* GameObjectRegistry::ObjectIDTable::find( uint64 objectID ) const
-    {
-        GameObject* pObject = findInSlot( objectID );
-        if ( pObject != nullptr )
-            return pObject;
-        const auto it = _mapOverflow.find( objectID );
-        return it != _mapOverflow.end() ? it->second : nullptr;
-    }
-
-    void GameObjectRegistry::ObjectIDTable::clear()
-    {
-        _mapOverflow.clear();
-        _overflowCount.store( 0, std::memory_order_release );
-        _listSlot.forEachElement( []( atomic<GameObject*>& slot )
-        { slot.store( nullptr, std::memory_order_release ); } );
-        _compareFromKey.store( kSlotCount, std::memory_order_relaxed );
-    }
-
     GameObject* GameObjectRegistry::findRegisteredLocked( uint64 objectID ) const
     {
         return _objectIDTable.find( objectID );
@@ -987,15 +926,6 @@ namespace sw
         outListUsage.push_back( ObjectPoolUsage{ "GameObject", usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
         _componentPoolTable.appendPoolUsage( outListUsage );
     }
-
-    void ComponentPoolTable::appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
-    {
-        for ( const auto& [name, pEntry] : _mapEntry )
-        {
-            const PoolAllocator::Usage usage = pEntry->_pool.getUsage();
-            outListUsage.push_back( ObjectPoolUsage{ name.c_str(), usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
-        }
-    }
 #endif
 
     void GameObjectRegistry::registerTypedComponent( Component* pComp )
@@ -1009,56 +939,5 @@ namespace sw
         SW_ASSERT( ScopedIteration::isIterating() == false );
         unique_lock<spin_lock> lock{ _mutex };
         _componentPoolTable.addToBucket( pComp );
-    }
-
-    ComponentPoolEntry* ComponentPoolTable::getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
-    {
-        if ( pTypeInfo == nullptr || pTypeInfo->_fullyQualifiedName.empty() )
-            return nullptr;
-        auto iter = _mapEntry.find( pTypeInfo->_fullyQualifiedName );
-        if ( iter != _mapEntry.end() )
-            return iter->second.get();
-
-        unique_ptr<ComponentPoolEntry> pNewEntry  = make_unique<ComponentPoolEntry>( typeSize, alignment );
-        ComponentPoolEntry*            pRaw       = pNewEntry.get();
-        _mapEntry[pTypeInfo->_fullyQualifiedName] = std::move( pNewEntry );
-        _listEntry.push_back( pRaw );
-        return pRaw;
-    }
-
-    void ComponentPoolTable::addToBucket( Component* pComp )
-    {
-        ComponentPoolEntry* pEntry = pComp->_pPoolEntry;
-        SW_ASSERT( pEntry != nullptr && pComp->_poolEntrySlot == Component::kNotInPoolEntry );
-        if ( pEntry->_listComponent.empty() )
-            pEntry->_pType = pComp->_pTypeInfo;
-        pComp->_poolEntrySlot = static_cast<uint32>( pEntry->_listComponent.size() );
-        pEntry->_listComponent.push_back( pComp );
-    }
-
-    void ComponentPoolTable::removeFromBucket( Component* pComp )
-    {
-        ComponentPoolEntry* pEntry     = pComp->_pPoolEntry;
-        vector<Component*>& listBucket = pEntry->_listComponent;
-        const uint32        slot       = pComp->_poolEntrySlot;
-        SW_ASSERT( slot < listBucket.size() && listBucket[slot] == pComp );
-        Component* pBack      = listBucket.back();
-        listBucket[slot]      = pBack;
-        pBack->_poolEntrySlot = slot;
-        pComp->_poolEntrySlot = Component::kNotInPoolEntry;
-        listBucket.pop_back();
-        // 비면 타입 포인터를 놓는다(묘비). 모듈 언로드 뒤에 남은 버킷이 해제된 `TypeInfo` 를 가리키지 않는다.
-        if ( listBucket.empty() )
-            pEntry->_pType = nullptr;
-    }
-
-    void ComponentPoolTable::clearPools()
-    {
-        for ( ComponentPoolEntry* pEntry : _listEntry )
-        {
-            // 오브젝트 소멸이 컴포넌트마다 `destroyComponentInstance` 를 지나 버킷을 비웠어야 한다. 남았으면 풀을 비우는 순간 매달린 포인터가 된다.
-            SW_ASSERT( pEntry->_listComponent.empty() && pEntry->_pType == nullptr );
-            pEntry->_pool.clear();
-        }
     }
 } // namespace sw
