@@ -1,12 +1,14 @@
 /**
  * @file NavMeshVisualizer.cpp
- * @brief 베이크한 내비메시의 폴리곤 테두리를 뷰포트 도형 값으로 모읍니다(`SceneNavigationSubsystem::drawDebug` 의 `NavDebugDrawFlag::Mesh`). 베이크는 `navigation.bake` 커맨드입니다.
+ * @brief 베이크한 내비메시의 폴리곤 테두리를 뷰포트 도형 값으로 모읍니다(`NavDebugViewSubsystem::drawLines` 의 `NavDebugDrawFlag::Mesh`). 베이크는 `navigation.bake` 커맨드입니다.
  */
 #include "pch.h"
 
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
+
+#include "Dev/Engine/World/Navigation/NavDebugViewSubsystem.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
@@ -56,7 +58,7 @@ namespace sw::editor
             if ( outDrawList.tryReuseGathered( computeInputDigest( manager, navigation ) ) )
                 return;
             EditorVisualizerLineSink sink{ outDrawList, EditorVisualizerStatSlot::NavMesh };
-            navigation.drawDebug( sink, NavDebugDrawFlag::Mesh );
+            manager.getSubsystem<NavDebugViewSubsystem>().drawLines( sink, NavDebugDrawFlag::Mesh );
         }
     } // namespace
 

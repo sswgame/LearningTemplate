@@ -55,7 +55,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend class NavDebugView;
         friend class SceneNavigationSubsystem;
 
         /**

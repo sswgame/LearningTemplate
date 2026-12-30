@@ -341,8 +341,6 @@ namespace sw
         const NavQueryFilter& getFilter() const { return _filter; }
         /** @brief 질의가 자리를 내비메시에 붙이는 반 크기입니다(종류의 몸 크기로 정한다). */
         const float3& getSearchExtent() const { return _searchExtent; }
-        /** @brief 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단)입니다. */
-        uint64 getRouteReplanCount() const { return _routeReplanCount; }
         /** @brief 쿠킹본에서 읽었으면 true 입니다. */
         bool isLoadedFromCooked() const { return _bFromCooked == SW_TRUE; }
 
@@ -374,6 +372,6 @@ namespace sw
         float3                         _searchExtent;
         float32                        _crowdDeltaTime; ///< 워커에 넘긴 군중 진행의 시간
         uint8                          _bFromCooked : 1;
-        uint64                         _routeReplanCount;
+        uint64                         _routeReplanCount; ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단 — 디버그 보기가 읽는다)
     };
 } // namespace sw

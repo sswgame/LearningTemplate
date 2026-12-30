@@ -15,6 +15,7 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Navigation/Scene/NavMeshState.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -314,19 +315,17 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     navigation.setCookedAsset( pAsset );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
 
-    vector<SceneNavigationSubsystem::NavStreamStats> listStats;
+    const NavMeshState* pState = SceneNavigationSubsystemTestAccess::getStateTable( navigation ).find( agentName );
+    SW_REQUIRE_NOT_NULL( pState );
+    const NavMeshState::StreamTileSet& streamTiles = pState->getStreamTiles();
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
-    navigation.collectStreamStats( listStats );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
-    SW_EXPECT_EQUAL( 1u, listStats[0]._failedTileCount );
+    SW_EXPECT_EQUAL( 1u, streamTiles.countTiles( AsyncLoadState::Failed ) );
 
     Util::setSource( streaming, float3{ -500.0f, 0.0f, -500.0f } );
     navigation.update( GameSeconds{ 0.0f } );
-    navigation.collectStreamStats( listStats );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
-    SW_EXPECT_EQUAL( 0u, listStats[0]._failedTileCount ); // 다시 들어오면 `Idle && bInLoad` 로 다시 읽는다
-    SW_EXPECT_EQUAL( 0u, listStats[0]._loadedTileCount );
+    SW_EXPECT_EQUAL( 0u, streamTiles.countTiles( AsyncLoadState::Failed ) ); // 다시 들어오면 `Idle && bInLoad` 로 다시 읽는다
+    SW_EXPECT_EQUAL( 0u, streamTiles.countTiles( AsyncLoadState::Ready ) );
 }
 
 /** @brief [NavTileStreamingTest] 타일 영역의 입력이 쿠킹 때와 다르면 그 타일만 다시 굽고, 이웃 타일은 쿠킹본 그대로 끼운다 */
