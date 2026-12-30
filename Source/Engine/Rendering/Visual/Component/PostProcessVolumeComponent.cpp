@@ -2,14 +2,25 @@
 
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 namespace sw
 {
-    void PostProcessVolumeComponent::setSettings( const PostProcessSettings& values, const PostProcessOverrides& overrides )
+    bool PostProcessVolumeComponent::isOverridden( const PropertyName& valueName ) const
     {
-        _values    = values;
-        _overrides = overrides;
+        return VectorUtil::contains( _listOverride, valueName.get() );
+    }
+
+    void PostProcessVolumeComponent::setSettings( const PostProcessSettings& values, const vector<PropertyName>& listOverride )
+    {
+        _values = values;
+        _listOverride.clear();
+        for ( const PropertyName& valueName : listOverride )
+        {
+            _listOverride.push_back( valueName.get() );
+        }
     }
 
     PostProcessSettings PostProcessVolumeComponent::resolveAt( const ComponentRegistry& registry, const float3& position, const PostProcessSettings& base )
@@ -20,7 +31,7 @@ namespace sw
             const bool bScaled = volume._gainScale != float3{ 1.0f, 1.0f, 1.0f } || volume._saturationScale != 1.0f;
             if ( bScaled == false )
             {
-                PostProcessSettings::blendOverrides( values, volume._values, volume._overrides, weight );
+                PostProcessSettings::blendOverrides( values, volume._values, volume._listOverride, weight );
                 return;
             }
             PostProcessSettings scaled = volume._values;
@@ -28,7 +39,7 @@ namespace sw
             scaled._colorGain._y *= volume._gainScale._y;
             scaled._colorGain._z *= volume._gainScale._z;
             scaled._saturation *= volume._saturationScale;
-            PostProcessSettings::blendOverrides( values, scaled, volume._overrides, weight );
+            PostProcessSettings::blendOverrides( values, scaled, volume._listOverride, weight );
         } );
         return values;
     }

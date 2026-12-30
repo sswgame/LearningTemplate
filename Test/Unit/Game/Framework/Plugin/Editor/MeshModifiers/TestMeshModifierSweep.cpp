@@ -149,6 +149,34 @@ namespace
             return mesh;
         }
 
+        /** @brief 층 곡선 둘(번호 1 은 높이 1, 번호 2 는 높이 3)을 둔 조각 층 모디파이어에 @p listLayer 를 걸고 격자에 건 결과입니다. */
+        static MeshModifierMesh applySculptLayers( const vector<float32>& listLayer )
+        {
+            MeshModifierStack stack;
+            makeStack( stack, "curvesculptlayered" );
+            MeshModifier* pModifier  = stack.findModifier( 0 );
+            uint32        layerIndex = 0;
+            uint32        curveIndex = 0;
+            const bool    bFound     = pModifier->tryGetParamIndex( "Layers", layerIndex ) && pModifier->tryGetParamIndex( "Layer Curves", curveIndex );
+            SW_EXPECT_TRUE( bFound );
+            if ( bFound == false )
+                return MeshModifierMesh{};
+            pModifier->setNumberList( layerIndex, listLayer );
+            MeshModifierParamValue value = pModifier->getParamValue( curveIndex );
+            for ( const float32 height : { 1.0f, 3.0f } )
+            {
+                FloatCurve curve;
+                (void)curve.addKey( 0.0f, height, CurveInterpolation::Linear );
+                (void)curve.addKey( 1.0f, height, CurveInterpolation::Linear );
+                value._listCurve.push_back( curve );
+            }
+            pModifier->setParamValue( curveIndex, value );
+            pModifier->onParamsChanged();
+            MeshModifierMesh mesh = makeGridMesh();
+            stack.apply( mesh, MeshModifierEvaluation{} );
+            return mesh;
+        }
+
         static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
 
         static bool isSameList( const vector<float32>& listLhs, const vector<float32>& listRhs ) { return listLhs.size() == listRhs.size() && std::equal( listLhs.begin(), listLhs.end(), listRhs.begin() ); }
@@ -217,6 +245,17 @@ SW_TEST_CASE( MeshModifierSweepTest, EveryModifierIsFiniteAndDeterministic )
                 break;
         }
     }
+}
+
+// 조각 층은 제 낙하 곡선을 번호로 가리킨다 — 층의 차례를 바꿔도 모양이 같고, 번호를 바꾸면 모양이 바뀐다(차례로 짝지으면 앞의 둘이 어긋난다).
+SW_TEST_CASE( MeshModifierSweepTest, SculptLayersPickTheirCurveByNumber )
+{
+    const MeshModifierMesh original  = MeshModifierSweepTestUtil::applySculptLayers( { 0.1f, 0.1f, 0.6f, 0.5f, 1.0f, 0.9f, 0.9f, 0.6f, 0.5f, 2.0f } );
+    const MeshModifierMesh reordered = MeshModifierSweepTestUtil::applySculptLayers( { 0.9f, 0.9f, 0.6f, 0.5f, 2.0f, 0.1f, 0.1f, 0.6f, 0.5f, 1.0f } );
+    const MeshModifierMesh swapped   = MeshModifierSweepTestUtil::applySculptLayers( { 0.1f, 0.1f, 0.6f, 0.5f, 2.0f, 0.9f, 0.9f, 0.6f, 0.5f, 1.0f } );
+    SW_EXPECT_TRUE( original._listPosition.empty() == false );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( original, reordered ) );
+    SW_EXPECT_FALSE( MeshModifierSweepTestUtil::isSamePositions( original, swapped ) );
 }
 
 // 저장 문서로 왕복해도 같은 결과다 — 문서에 빠지는 칸이 있으면 다시 열 때 모양이 바뀐다.

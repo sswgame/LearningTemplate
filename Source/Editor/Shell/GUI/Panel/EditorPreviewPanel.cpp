@@ -57,9 +57,19 @@ namespace sw::editor
             static constexpr float32 kSpeedComboColumns  = 6.0f;
             static constexpr float32 kScrubSliderColumns = 16.0f;
 
+            struct PreviewSpeed
+            {
+                float32     _scale;
+                const utf8* _pLabel;
+            };
             /// @brief 재생 속도 칸 — 언리얼 Persona 재생 속도 메뉴 · 유니티 타임라인 배속과 같은 결의 고정 단계.
-            static constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
-            static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
+            static constexpr PreviewSpeed kArrPreviewSpeed[] = {
+                { 0.1f,  "0.1x"},
+                {0.25f, "0.25x"},
+                { 0.5f,  "0.5x"},
+                { 1.0f,    "1x"},
+                { 2.0f,    "2x"},
+            };
             /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
             static constexpr EditorPx kMinViewportHeight{ 200.0f };
             /// @brief 뷰포트 옆 편집 칸의 폭(글자 수)입니다.
@@ -157,14 +167,14 @@ namespace sw::editor
         // 막대는 이미지보다 먼저 연 자식 창이다 — 자식 창은 부모 내용 위에 그려지고 마우스도 먼저 받으며, 뒤에 놓는 이미지가 커서를 정상으로 되돌린다.
         drawPreviewBar( float2{ origin.x, origin.y }, size );
         ImGui::SetCursorScreenPos( origin );
-        applyPreviewBar( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
+        applyPreviewBar( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex]._scale );
         EditorPreviewViewportView::draw( _viewport, size, ( bFocused || bHovered ) && bOrbitBlocked == false );
         const bool bImageHovered = ImGui::IsItemHovered();
         if ( _bAxesShown )
             EditorPreviewViewportView::drawAxisIndicator( _viewport );
         if ( bImageHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
             framePreviewSubject();
-        publishPreviewBarState( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
+        publishPreviewBarState( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex]._scale );
     }
 
     void EditorPreviewPanel::framePreviewSubject()
@@ -207,11 +217,11 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( EditorPreviewPanelInternal::kSpeedComboColumns );
-            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrSpeedLabel[_speedIndex] ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex]._pLabel ) )
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelInternal::kArrPreviewSpeed ) ); ++index )
                 {
-                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelInternal::kArrSpeedLabel[index], index == _speedIndex } ) )
+                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelInternal::kArrPreviewSpeed[index]._pLabel, index == _speedIndex } ) )
                         _speedIndex = index;
                 }
             }

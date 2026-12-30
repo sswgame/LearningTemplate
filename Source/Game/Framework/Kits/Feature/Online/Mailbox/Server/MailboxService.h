@@ -111,7 +111,7 @@ namespace sw
         Desc                        _settings;
         const ILedgerPolicy*        _pLedgerPolicy;        ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
-        MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
+        MetricCounter*              _arrExpiredCounter[3]; ///< 만료 처리마다 하나(`MailboxService.cpp` 의 `kArrExpiryAction` 줄 번호)
         UnixMilliseconds            _now;
         ServiceTTLDuePass           _sweepPass; ///< 만료 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
         PROPERTY( NoSave )

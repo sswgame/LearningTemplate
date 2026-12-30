@@ -76,8 +76,21 @@ namespace sw
         Checked      = BitUtil::bit( 5 ), ///< 체크 상자가 켜져 있습니다.
         Selected     = BitUtil::bit( 6 ), ///< 선택한 항목입니다(목록, 콤보 선택지).
     };
-    /** @brief 선택자의 상태 이름입니다(`:` 를 뺀 글). `UIStyleState` 비트 번호 순서이고, 스타일 시트 파서와 스킨의 빠진 값 오류가 함께 본다. */
-    inline constexpr const utf8* kArrUIStyleStateName[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
+    /** @brief 선택자의 상태 하나와 그 이름(`:` 를 뺀 글)입니다. 스타일 시트 파서와 스킨의 빠진 값 오류가 함께 본다. */
+    struct UIStyleStateName
+    {
+        UIStyleState _state;
+        const utf8*  _pName;
+    };
+    inline constexpr UIStyleStateName kArrUIStyleStateName[] = {
+        {       UIStyleState::Hover,         "hover"},
+        {     UIStyleState::Pressed,       "pressed"},
+        {       UIStyleState::Focus,         "focus"},
+        {UIStyleState::FocusVisible, "focus-visible"},
+        {    UIStyleState::Disabled,      "disabled"},
+        {     UIStyleState::Checked,       "checked"},
+        {    UIStyleState::Selected,      "selected"},
+    };
     static_assert( static_cast<uint32>( UIStyleState::Selected ) == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( kArrUIStyleStateName ) ) - 1 ), "상태 이름은 비트마다 하나다" );
 
     /**

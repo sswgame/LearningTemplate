@@ -3,6 +3,7 @@
 #include "Editor/Panels/Asset/Audio/Model/AudioGraphViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -285,8 +286,13 @@ namespace sw::editor
 
     void AudioGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )
     {
-        static constexpr const utf8* kArrLabel[] = { "Add Audio Graph Comment", "Rename Audio Graph Comment", "Move Audio Graph Comment", "Delete Audio Graph Comment" };
-        recordEdit( kArrLabel[static_cast<uint32>( edit )] );
+        static constexpr auto kArrLabel = EnumArray<EditorGraphCommentEdit, const utf8*>::makeKeyed( {
+            {   EditorGraphCommentEdit::Add,    "Add Audio Graph Comment"},
+            {EditorGraphCommentEdit::Rename, "Rename Audio Graph Comment"},
+            {  EditorGraphCommentEdit::Move,   "Move Audio Graph Comment"},
+            {EditorGraphCommentEdit::Delete, "Delete Audio Graph Comment"},
+        } );
+        recordEdit( kArrLabel[edit] );
     }
 
     bool AudioGraphViewModel::tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const

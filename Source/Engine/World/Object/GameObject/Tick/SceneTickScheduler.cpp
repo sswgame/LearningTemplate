@@ -6,6 +6,7 @@
 
 #include "Engine/World/Object/GameObject/Tick/SceneTickScheduler.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -35,6 +36,18 @@ namespace sw
 
             /** @brief [0, count) 를 고정 임계값으로 병렬 분배합니다. */
             static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { EngineThreadAccess::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
+
+            /** @brief 그룹마다 이름 하나로 계측 지점을 등록합니다. */
+            template <typename E>
+            static EnumArray<E, ProfileScopeID> registerScopeSites( const EnumArray<E, const utf8*>& arrName )
+            {
+                EnumArray<E, ProfileScopeID> arrScopeID{};
+                for ( const E group : EnumRange<E>{} )
+                {
+                    arrScopeID[group] = FrameProfilerSubsystem::registerEngineScopeSite( arrName[group] );
+                }
+                return arrScopeID;
+            }
 
             /** @brief 항목 하나를 일괄 길과 같은 검사(`TickBatchUtil::tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
             static void runTickItemIfLive( const SceneTickScheduler::DispatchContext& dispatch, const TickItem& item, const uint16 clock )
@@ -212,14 +225,14 @@ namespace sw
 
     uint32 SceneTickScheduler::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const ScopedStructuralFreeze& freeze )
     {
-        static_assert( kEnumCount<FixedStepGroup> == 4, "fixed step scope names follow FixedStepGroup" );
-        static const ProfileScopeID kArrGroupScopeID[kEnumCount<FixedStepGroup>] = {
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameBegin" ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PreStep" ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PostStep" ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameEnd" ),
-        };
-        const ScopedFrameProfile groupScope{ kArrGroupScopeID[static_cast<uint32>( group )] };
+        static constexpr auto                                  kArrGroupScopeName = EnumArray<FixedStepGroup, const utf8*>::makeKeyed( {
+            {FixedStepGroup::FrameBegin, "GT.Scene.fixedStep.FrameBegin"},
+            {   FixedStepGroup::PreStep,    "GT.Scene.fixedStep.PreStep"},
+            {  FixedStepGroup::PostStep,   "GT.Scene.fixedStep.PostStep"},
+            {  FixedStepGroup::FrameEnd,   "GT.Scene.fixedStep.FrameEnd"},
+        } );
+        static const EnumArray<FixedStepGroup, ProfileScopeID> kArrGroupScopeID   = SceneTickSchedulerInternal::registerScopeSites( kArrGroupScopeName );
+        const ScopedFrameProfile                               groupScope{ kArrGroupScopeID[group] };
         return _fixedStepTickList.run( group, context, freeze );
     }
 
@@ -237,16 +250,17 @@ namespace sw
         const vector<TickStage>& listStage  = _tickRegistry.getStages();
         size_t                   stageIndex = 0;
         // 그룹마다 구간 하나(모드 + 그 그룹의 스테이지) — 두 단계가 같은 `GT.Scene.tick.components` 에 섞여 PrePhysics 와 PostPhysics 가 갈리지 않았다.
-        static_assert( TickRegistry::kGroupCount == 4, "tick group scope names follow TickGroup" );
-        static const ProfileScopeID kArrGroupScopeID[TickRegistry::kGroupCount] = {
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PrePhysics" ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.DuringPhysics" ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostPhysics" ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostUpdate" ),
-        };
+        static constexpr auto kArrGroupScopeName = EnumArray<TickGroup, const utf8*>::makeKeyed( {
+            {   TickGroup::PrePhysics,    "GT.Scene.tick.group.PrePhysics"},
+            {TickGroup::DuringPhysics, "GT.Scene.tick.group.DuringPhysics"},
+            {  TickGroup::PostPhysics,   "GT.Scene.tick.group.PostPhysics"},
+            {   TickGroup::PostUpdate,    "GT.Scene.tick.group.PostUpdate"},
+        } );
+        static_assert( kEnumCount<TickGroup> == TickRegistry::kGroupCount, "the tick registry keeps one list per TickGroup" );
+        static const EnumArray<TickGroup, ProfileScopeID> kArrGroupScopeID = SceneTickSchedulerInternal::registerScopeSites( kArrGroupScopeName );
         for ( uint32 group = firstGroup; group < endGroup && group < TickRegistry::kGroupCount; ++group )
         {
-            const ScopedFrameProfile groupScope{ kArrGroupScopeID[group] };
+            const ScopedFrameProfile groupScope{ kArrGroupScopeID[static_cast<TickGroup>( group )] };
             tickGroupModes( group );
 
             // 스테이지는 그룹 순서로 지어진다(한 스테이지 = 한 그룹).

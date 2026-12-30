@@ -17,30 +17,6 @@ namespace
     {
         static constexpr uint32 kFieldCount = static_cast<uint32>( UIStyleField::Count );
 
-        /** @brief 필드 순서의 PROPERTY 철자입니다(`_` + 열거자 이름, 첫 글자 소문자). */
-        static constexpr const utf8* kArrFieldName[kFieldCount] = {
-            "_backgroundColor",
-            "_cornerRadius",
-            "_borderWidth",
-            "_borderColor",
-            "_shadowColor",
-            "_shadowOffset",
-            "_shadowBlur",
-            "_padding",
-            "_font",
-            "_fontSize",
-            "_textColor",
-            "_textOutlineColor",
-            "_textOutlineWidth",
-            "_focusRingColor",
-            "_opacity",
-            "_transition",
-            "_size",
-        };
-
-        /** @brief 필드 순서의 float32 성분 수입니다. */
-        static constexpr uint32 kArrComponentCount[kFieldCount] = { 4, 4, 1, 4, 4, 2, 1, 4, 0, 1, 4, 4, 1, 4, 1, 0, 2 };
-
         static UIStyleField toField( uint32 index ) { return static_cast<UIStyleField>( index ); }
 
         /** @brief 두 스타일을 모든 필드 비트로 정합니다(값은 같습니다). */
@@ -54,17 +30,19 @@ namespace
     using Util = WidgetStyleTestUtil;
 } // namespace
 
-/** @brief [UIStyleTest] 필드 번호 · 표 · 리플렉션이 같은 순서다 — PROPERTY 이름으로 찾으면 그 번호가 나온다 */
+/** @brief [UIStyleTest] 필드와 PROPERTY 는 이름으로 하나씩 짝이다 — 선언 차례와 열거자 차례는 견주지 않는다 */
 SW_TEST_CASE( UIStyleTest, FieldTableMatchesReflection )
 {
     const PropertyListView listProperty = WidgetStyle::StaticType()->getProperties();
     SW_REQUIRE_EQUAL( Util::kFieldCount, static_cast<uint32>( listProperty.size() ) );
-    for ( uint32 index = 0; index < Util::kFieldCount; ++index )
+    uint32 foundMask = 0;
+    for ( const PropertyInfo& prop : listProperty )
     {
-        SW_EXPECT_TRUE( listProperty[index]._name.view() == string_view( Util::kArrFieldName[index] ) );
         UIStyleField field{ UIStyleField::Count };
-        SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( Util::kArrFieldName[index], field ) );
-        SW_EXPECT_EQUAL( index, static_cast<uint32>( field ) );
+        SW_REQUIRE_TRUE( UIStyleFieldTable::tryGetField( prop._name.view(), field ) );
+        SW_EXPECT_TRUE( prop._name.view() == string_view( UIStyleFieldTable::getName( field ) ) );
+        SW_EXPECT_EQUAL( 0u, foundMask & UIStyleFieldTable::makeBit( field ) );
+        foundMask |= UIStyleFieldTable::makeBit( field );
     }
 }
 
@@ -102,10 +80,12 @@ SW_TEST_CASE( UIStyleTest, FieldFlags )
 /** @brief [UIStyleTest] 성분 수는 멤버 형식에서 나온다(float4 · float2 · float32 · 수치 아님) */
 SW_TEST_CASE( UIStyleTest, ComponentCountsFollowTheMemberTypes )
 {
-    for ( uint32 index = 0; index < Util::kFieldCount; ++index )
-    {
-        SW_EXPECT_EQUAL( Util::kArrComponentCount[index], UIStyleFieldTable::getComponentCount( Util::toField( index ) ) );
-    }
+    using Table = UIStyleFieldTable;
+    SW_EXPECT_EQUAL( 4u, Table::getComponentCount( UIStyleField::BackgroundColor ) );
+    SW_EXPECT_EQUAL( 2u, Table::getComponentCount( UIStyleField::ShadowOffset ) );
+    SW_EXPECT_EQUAL( 1u, Table::getComponentCount( UIStyleField::Opacity ) );
+    SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleField::Font ) );
+    SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleField::Transition ) );
 }
 
 /** @brief [UIStyleTest] 수치 필드는 쓴 성분을 그대로 읽고, 그 필드의 멤버에 들어가며, 옆 필드를 건드리지 않는다 */

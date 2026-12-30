@@ -24,7 +24,7 @@ namespace sw
     /**
      * @struct WidgetStyle
      * @brief 스타일 시트 규칙이 쓰는 겉모습 필드입니다. 규칙(`<Rule _selector="…" _backgroundColor="…" />`)의 속성 이름이 곧 이 PROPERTY 이름입니다.
-     * @details 필드의 순서와 의미는 `UIStyleField` 와 `UIStyleFieldTable` 과 짝이다(`UIStyleTest.FieldTableMatchesReflection` 이 확인한다). 길이는 UI 단위다.
+     * @details 필드마다 열거자 · 멤버 · 플래그를 `UIStyleFieldMember` 한 줄이 묶는다. 선언 차례는 뜻이 없다. 길이는 UI 단위다.
      */
     REFLECT()
     struct SW_API WidgetStyle
@@ -78,9 +78,8 @@ namespace sw
     };
 
     /**
-     * @brief `WidgetStyle` 의 필드 번호입니다(PROPERTY 선언 순서와 같으며, 계산된 스타일의 "정한 필드" 비트 위치입니다).
-     * @details 필드 이름(`_backgroundColor`)은 리플렉션 PROPERTY 이름이 기준이다 — `_` + 열거자 이름(첫 글자 소문자)과 같아야 한다
-     *          (`UIStyleTest.FieldTableMatchesReflection`).
+     * @brief `WidgetStyle` 의 필드 번호입니다(계산된 스타일의 "정한 필드" 비트 위치입니다).
+     * @details 어느 멤버인지는 `UIStyleFieldMember` 줄이 적는다. PROPERTY 를 더하고 여기에 빠뜨리면 `UIStyleTest.FieldTableMatchesReflection` 이 진다.
      */
     ENUM()
     enum class UIStyleField : uint8
@@ -121,8 +120,8 @@ namespace sw
     /**
      * @struct UIStyleFieldTable
      * @brief 필드마다 바뀌면 무엇을 다시 하는지, 물려받는지를 정의한 서술자 표입니다(CSS 의 상속 속성과 레이아웃에 닿는 속성에 해당).
-     * @details 이름은 표에 두지 않는다 — `WidgetStyle` 리플렉션의 PROPERTY 이름을 읽는다(`tryGetField`).
-     *          줄마다 플래그 · 멤버 오프셋 · 성분 수가 있어 수치 필드의 읽기 · 쓰기(`WidgetStyle::readComponents` · `writeComponents`) · 같음 · 성분 수는 표에서 나온다. 수치가 아닌 필드(폰트 · 전환)는 성분 수가 0 이다.
+     * @details 이름은 `UIStyleFieldMember` 줄의 멤버 이름이라 PROPERTY 이름과 같은 글이다(`tryGetField` · `getName`).
+     *          줄마다 이름 · 플래그 · 멤버 오프셋 · 성분 수가 있어 수치 필드의 읽기 · 쓰기(`WidgetStyle::readComponents` · `writeComponents`) · 같음 · 성분 수는 표에서 나온다. 수치가 아닌 필드(폰트 · 전환)는 성분 수가 0 이다.
      */
     struct SW_API UIStyleFieldTable
     {
@@ -130,6 +129,8 @@ namespace sw
         static UIStyleFieldFlag getFlags( UIStyleField field );
         /** @brief 필드의 float32 성분 수입니다(4 · 2 · 1, 보간되지 않는 필드는 0). */
         static uint32 getComponentCount( UIStyleField field );
+        /** @brief 필드의 PROPERTY 이름(`_backgroundColor`)입니다. 범위 밖이면 빈 글입니다. */
+        static const utf8* getName( UIStyleField field );
         /** @brief `WidgetStyle` 의 PROPERTY 이름(`_backgroundColor`, 대소문자 무시 — `hashed_string::matchesWrittenName`)에 해당하는 필드를 찾습니다. 없으면 false 입니다. */
         [[nodiscard]] static bool tryGetField( string_view name, UIStyleField& outField );
         /** @brief 비트 하나(칸 하나)입니다. */
@@ -137,8 +138,8 @@ namespace sw
     };
 
     /**
-     * @brief 필드 번호 → `WidgetStyle` 멤버와 플래그입니다(형식 `Type`, 멤버 포인터 `kMember`, 오프셋 `kOffset`, `UIStyleFieldFlag` 플래그 `kFlags`).
-     * @details 서술자 표(`UIStyleFieldTable`)의 플래그 · 오프셋 · 성분 수와 `UIOwnStyle::set` 의 형식 검사가 모두 이 줄에서 나온다 — 필드마다 줄 하나에
+     * @brief 필드 번호 → `WidgetStyle` 멤버와 플래그입니다(형식 `Type`, 멤버 포인터 `kMember`, 이름 `kName`, 오프셋 `kOffset`, `UIStyleFieldFlag` 플래그 `kFlags`).
+     * @details 서술자 표(`UIStyleFieldTable`)의 이름 · 플래그 · 오프셋 · 성분 수와 `UIOwnStyle::set` 의 형식 검사가 모두 이 줄에서 나온다 — 필드마다 줄 하나에
      *          필드 · 멤버 · 플래그를 한 번씩 적는다. 줄이 빠진 열거자는 표를 만들 때 불완전 형식이라 컴파일되지 않는다.
      */
     template <UIStyleField Field>
@@ -150,6 +151,7 @@ namespace sw
     {                                                                                   \
         using Type                                   = decltype( WidgetStyle::member ); \
         static constexpr Type WidgetStyle::* kMember = &WidgetStyle::member;            \
+        static constexpr const utf8*         kName   = #member;                         \
         static constexpr size_t              kOffset = offsetof( WidgetStyle, member ); \
         static constexpr UIStyleFieldFlag    kFlags  = flags;                           \
     }

@@ -104,14 +104,24 @@ namespace sw::editor
         const float32 y         = MathUtil::clamp( position._y, 0.0f, freeSpace._y );
         state._fraction         = float2{ EditorViewportOverlayLayoutInternal::toFraction( x, freeSpace._x ), EditorViewportOverlayLayoutInternal::toFraction( y, freeSpace._y ) };
         // 가장 가까운 가장자리 하나에 붙인다(거리가 같으면 위 · 아래가 먼저 — 가로 바가 흔하다).
-        const float32 arrDistance[] = { y, freeSpace._y - y, x, freeSpace._x - x };
-        uint32        nearest       = 0;
-        for ( uint32 index = 1; index < 4; ++index )
+        struct EdgeDistance
         {
-            if ( arrDistance[index] < arrDistance[nearest] )
-                nearest = index;
+            float32           _distance;
+            EditorOverlayDock _dock;
+        };
+        const EdgeDistance arrEdge[] = {
+            {               y,    EditorOverlayDock::Top},
+            {freeSpace._y - y, EditorOverlayDock::Bottom},
+            {               x,   EditorOverlayDock::Left},
+            {freeSpace._x - x,  EditorOverlayDock::Right},
+        };
+        EdgeDistance nearest = arrEdge[0];
+        for ( const EdgeDistance& edge : arrEdge )
+        {
+            if ( edge._distance < nearest._distance )
+                nearest = edge;
         }
-        state._dock = arrDistance[nearest] <= snapDistance ? static_cast<EditorOverlayDock>( nearest + 1 ) : EditorOverlayDock::Free;
+        state._dock = nearest._distance <= snapDistance ? nearest._dock : EditorOverlayDock::Free;
     }
 
     bool EditorViewportOverlayLayout::isVertical( const EditorOverlayBarState& state )

@@ -2,6 +2,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -196,13 +197,17 @@ namespace sw
     {
         if ( director.isPreparing() )
             return;
-        const BossRaidEncounter&         encounter                                = director.getEncounter();
-        const BossRaidPhase              stage                                    = encounter.getPhase();
-        const bool                       bEnded                                   = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
-        const int32                      mvp                                      = encounter.findMvpIndex();
-        const SRGBColor                  arrColor[BossRaidEncounter::kColorCount] = { _redColor, _blueColor, _greenColor };
-        const BossRaidMechanicDef* const pGimmick                                 = encounter.findGimmick();
-        const bool                       bColorGimmick                            = pGimmick != nullptr && pGimmick->_type == BossRaidMechanicType::Color;
+        const BossRaidEncounter&         encounter     = director.getEncounter();
+        const BossRaidPhase              stage         = encounter.getPhase();
+        const bool                       bEnded        = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
+        const int32                      mvp           = encounter.findMvpIndex();
+        static constexpr auto            kArrColor     = EnumArray<BossRaidColor, SRGBColor BossRaidViewComponent::*>::makeKeyed( {
+            {  BossRaidColor::Red,   &BossRaidViewComponent::_redColor},
+            { BossRaidColor::Blue,  &BossRaidViewComponent::_blueColor},
+            {BossRaidColor::Green, &BossRaidViewComponent::_greenColor},
+        } );
+        const BossRaidMechanicDef* const pGimmick      = encounter.findGimmick();
+        const bool                       bColorGimmick = pGimmick != nullptr && pGimmick->_type == BossRaidMechanicType::Color;
 
         for ( int32 index = 0; index < static_cast<int32>( encounter.getMembers().size() ); ++index )
         {
@@ -211,7 +216,7 @@ namespace sw
                 continue;
             const float2    position = director.computeShownMemberPosition( index );
             const float32   lift     = bEnded && index == mvp ? kMvpLift : 0.0f;
-            const SRGBColor color    = bColorGimmick ? arrColor[member._color] : ( index == director.getLocalMember() ? _playerColor : _allyColor );
+            const SRGBColor color    = bColorGimmick ? this->*kArrColor[static_cast<BossRaidColor>( member._color )] : ( index == director.getLocalMember() ? _playerColor : _allyColor );
             (void)_partyViews.show( manager, _fighterPrefab, AbsolutePosition{
                                                                  float3{ position._x, lift, position._y }
             },
@@ -242,7 +247,7 @@ namespace sw
             const float2 pillar = BossRaidEncounter::computePillarPosition( index );
             SRGBColor    color  = _pillarColor;
             if ( bColorGimmick && index < BossRaidEncounter::kColorCount )
-                color = arrColor[index];
+                color = this->*kArrColor[static_cast<BossRaidColor>( index )];
             else if ( pGimmick->_type == BossRaidMechanicType::Position && float2::getDistance( pillar, encounter.getSafeSpot() ) < kPillarScale )
                 color = _safeColor;
             (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( pillar ) },
@@ -325,10 +330,17 @@ namespace sw
             listSkill.push_back( skill.str() );
         }
 
-        static constexpr const utf8*     kArrPillarName[BossRaidEncounter::kPillarCount] = { SW_LOCKEYREF( "BossRaid", "PillarNorth" ), SW_LOCKEYREF( "BossRaid", "PillarEast" ),
-                                                                                             SW_LOCKEYREF( "BossRaid", "PillarSouth" ), SW_LOCKEYREF( "BossRaid", "PillarWest" ) };
-        static constexpr const utf8*     kArrColorName[BossRaidEncounter::kColorCount]   = { SW_LOCKEYREF( "BossRaid", "ColorRed" ), SW_LOCKEYREF( "BossRaid", "ColorBlue" ),
-                                                                                             SW_LOCKEYREF( "BossRaid", "ColorGreen" ) };
+        static constexpr auto            kArrPillarName = EnumArray<BossRaidPillar, const utf8*>::makeKeyed( {
+            {BossRaidPillar::North, SW_LOCKEYREF( "BossRaid", "PillarNorth" )},
+            { BossRaidPillar::East, SW_LOCKEYREF( "BossRaid",  "PillarEast" )},
+            {BossRaidPillar::South, SW_LOCKEYREF( "BossRaid", "PillarSouth" )},
+            { BossRaidPillar::West, SW_LOCKEYREF( "BossRaid",  "PillarWest" )},
+        } );
+        static constexpr auto            kArrColorName  = EnumArray<BossRaidColor, const utf8*>::makeKeyed( {
+            {  BossRaidColor::Red, SW_LOCKEYREF( "BossRaid",   "ColorRed" )},
+            { BossRaidColor::Blue, SW_LOCKEYREF( "BossRaid",  "ColorBlue" )},
+            {BossRaidColor::Green, SW_LOCKEYREF( "BossRaid", "ColorGreen" )},
+        } );
         string                           prompt;
         const BossRaidMechanicDef* const pGimmick = encounter.findGimmick();
         if ( pGimmick != nullptr )
@@ -346,14 +358,14 @@ namespace sw
                     vector<string> listPillar;
                     for ( const int32 pillar : encounter.getOrder() )
                     {
-                        listPillar.push_back( kArrPillarName[pillar] );
+                        listPillar.push_back( kArrPillarName[static_cast<BossRaidPillar>( pillar )] );
                     }
                     gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickOrder" ).addKey( "order", LocalizedMessage::join( " ", listPillar ) ).str();
                     break;
                 }
                 case BossRaidMechanicType::Color:
                 {
-                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickColor" ).addKey( "color", kArrColorName[player._color] ).str();
+                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickColor" ).addKey( "color", kArrColorName[static_cast<BossRaidColor>( player._color )] ).str();
                     break;
                 }
                 case BossRaidMechanicType::Stagger:

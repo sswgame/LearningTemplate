@@ -229,24 +229,20 @@ namespace sw
             /** @brief HLOD 대리가 읽고 쓰는 형식입니다 — 씬(5)은 메시(6)를 몰라 타입 표에서 이름으로 찾는다(`packStaticMeshes` 와 같은 규칙). */
             struct HLODMeshTypes
             {
-                static constexpr uint32 kMesh     = 0;
-                static constexpr uint32 kMaterial = 1;
-                static constexpr uint32 kSection  = 2;
-                static constexpr uint32 kStatic   = 3; ///< 인스턴스 메시에는 없다(늘 정적이다)
-                static constexpr uint32 kVisible  = 4; ///< 인스턴스 메시에는 없다(늘 보인다)
-                static constexpr uint32 kKeyCount = 5;
-
-                /** @brief 대리가 읽는 컴포넌트 형식 하나와 그 칸(메시 · 머티리얼 · 구간 · 정적 · 보임 · 패스와 레이어)입니다. */
+                /** @brief 대리가 읽는 컴포넌트 형식 하나와 그 칸입니다. */
                 struct Source
                 {
                     const TypeInfo*     _pType{ nullptr };
-                    const PropertyInfo* _arrProp[kKeyCount]{};
+                    const PropertyInfo* _pMeshProp{ nullptr };
+                    const PropertyInfo* _pMaterialProp{ nullptr };
+                    const PropertyInfo* _pSectionProp{ nullptr };
+                    const PropertyInfo* _pStaticProp{ nullptr };      ///< 인스턴스 메시에는 없다(늘 정적이다)
+                    const PropertyInfo* _pVisibleProp{ nullptr };     ///< 인스턴스 메시에는 없다(늘 보인다)
                     const PropertyInfo* _pRenderFlagsProp{ nullptr }; ///< `PrimitiveRenderFlags` 칸(형식은 찾을 때 맞췄다)
                 };
-                static constexpr uint32 kSourceCount     = 2;
-                static constexpr uint32 kInstancedSource = 1; ///< `_arrSource` 에서 인스턴스 메시 자리
 
-                Source              _arrSource[kSourceCount];     ///< 정적 메시 · 인스턴스 메시(씬 인스턴스를 묶은 것까지 — 언리얼 HLOD 도 ISM 을 넣는다)
+                Source              _meshSource;                  ///< 정적 메시
+                Source              _instancedSource;             ///< 인스턴스 메시(씬 인스턴스를 묶은 것까지 — 언리얼 HLOD 도 ISM 을 넣는다)
                 const PropertyInfo* _pMergedPartsProp{ nullptr }; ///< 인스턴스 메시의 합칠 부품 칸 — 부품을 가진 것은 이미 합친 대리라 다시 넣지 않는다
                 hashed_string       _vectorTypeName;              ///< 인스턴스 자리 글의 형식(메시 `_localPosition` 의 float3)
             };
@@ -265,28 +261,35 @@ namespace sw
                                      SceneMeshTypeNames::kInstancedMesh );
                     return false;
                 }
-                static constexpr const utf8* kArrMeshKey[HLODMeshTypes::kKeyCount]      = { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kStatic, SceneMeshKeys::kVisible };
-                bool                         bPropertiesKnown                           = true;
-                const TypeInfo* const        arrSourceType[HLODMeshTypes::kSourceCount] = { pMeshType, pInstancedType }; // 인스턴스 메시가 `kInstancedSource` 자리다
-                for ( uint32 sourceIndex = 0; sourceIndex < HLODMeshTypes::kSourceCount; ++sourceIndex )
+                bool       bPropertiesKnown = true;
+                const auto findSource       = [&services, &bPropertiesKnown]( const TypeInfo* pType )
                 {
-                    HLODMeshTypes::Source& source = outTypes._arrSource[sourceIndex];
-                    source._pType                 = arrSourceType[sourceIndex];
-                    const uint32 keyCount         = source._pType == pMeshType ? HLODMeshTypes::kKeyCount : HLODMeshTypes::kStatic;
-                    for ( uint32 keyIndex = 0; keyIndex < keyCount; ++keyIndex )
+                    const auto findProperty = [pType, &bPropertiesKnown]( const utf8* pKey )
                     {
-                        source._arrProp[keyIndex] = source._pType->findProperty( hashed_string( kArrMeshKey[keyIndex] ) );
-                        bPropertiesKnown          = bPropertiesKnown && source._arrProp[keyIndex] != nullptr;
-                    }
+                        const PropertyInfo* const pProperty = pType->findProperty( hashed_string( pKey ) );
+                        bPropertiesKnown                    = bPropertiesKnown && pProperty != nullptr;
+                        return pProperty;
+                    };
+                    HLODMeshTypes::Source source;
+                    source._pType         = pType;
+                    source._pMeshProp     = findProperty( SceneMeshKeys::kMeshID );
+                    source._pMaterialProp = findProperty( SceneMeshKeys::kMaterialPath );
+                    source._pSectionProp  = findProperty( SceneMeshKeys::kSectionName );
                     // 패스 · 레이어 값은 형식으로 읽어 묶음 키에 넣는다. 빠뜨리면 그림자를 끈 메시가 대리에서 그림자를 드리운다.
-                    source._pRenderFlagsProp = source._pType->findProperty( hashed_string( SceneMeshKeys::kRenderFlags ) );
-                    bPropertiesKnown         = bPropertiesKnown && source._pRenderFlagsProp != nullptr && PrimitiveRenderFlags::StaticType() != nullptr &&
+                    source._pRenderFlagsProp = findProperty( SceneMeshKeys::kRenderFlags );
+                    bPropertiesKnown         = bPropertiesKnown && PrimitiveRenderFlags::StaticType() != nullptr &&
                                                services._pTypeRegistry->findType( source._pRenderFlagsProp->_typeName ) == PrimitiveRenderFlags::StaticType();
-                }
-                const PropertyInfo* pPositionProp = pMeshType->findProperty( hashed_string( SceneMeshKeys::kLocalPosition ) );
-                outTypes._pMergedPartsProp        = pInstancedType->findProperty( hashed_string( SceneMeshKeys::kPartList ) );
-                const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->findFlatSequence() != nullptr;
-                const bool bPlacementKnown        = bPropertiesKnown && pPositionProp != nullptr;
+                    return source;
+                };
+                outTypes._meshSource               = findSource( pMeshType );
+                outTypes._meshSource._pStaticProp  = pMeshType->findProperty( hashed_string( SceneMeshKeys::kStatic ) );
+                outTypes._meshSource._pVisibleProp = pMeshType->findProperty( hashed_string( SceneMeshKeys::kVisible ) );
+                outTypes._instancedSource          = findSource( pInstancedType );
+                bPropertiesKnown                   = bPropertiesKnown && outTypes._meshSource._pStaticProp != nullptr && outTypes._meshSource._pVisibleProp != nullptr;
+                const PropertyInfo* pPositionProp  = pMeshType->findProperty( hashed_string( SceneMeshKeys::kLocalPosition ) );
+                outTypes._pMergedPartsProp         = pInstancedType->findProperty( hashed_string( SceneMeshKeys::kPartList ) );
+                const bool bPartsKnown             = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->findFlatSequence() != nullptr;
+                const bool bPlacementKnown         = bPropertiesKnown && pPositionProp != nullptr;
                 if ( bPlacementKnown == false || bPartsKnown == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCellSplitter.HLODPropertiesMissing", "Scene cook: '%#' streams but '%#' or '%#' lacks a property the HLOD builder reads", scenePath, SceneMeshTypeNames::kMesh, SceneMeshTypeNames::kInstancedMesh );
@@ -349,23 +352,21 @@ namespace sw
                     {
                         // 형식이 정확히 같은 것만 — 스킨 · 스프라이트(파생)는 대리가 대신 그릴 수 없다. 부품을 가진 인스턴스 메시는 이미 합친 대리다.
                         const HLODMeshTypes::Source* pSource = nullptr;
-                        for ( const HLODMeshTypes::Source& source : types._arrSource )
+                        for ( const HLODMeshTypes::Source* const pCandidate : { &types._meshSource, &types._instancedSource } )
                         {
-                            pSource = pComponent != nullptr && pComponent->getTypeInfo() == source._pType ? &source : pSource;
+                            pSource = pComponent != nullptr && pComponent->getTypeInfo() == pCandidate->_pType ? pCandidate : pSource;
                         }
                         if ( pSource == nullptr || pComponent->isSceneComponent() == false )
                             continue;
                         const PropertyInfo& partsProp = *types._pMergedPartsProp;
-                        if ( pSource == &types._arrSource[HLODMeshTypes::kInstancedSource] && partsProp.findFlatSequence()->getSize( partsProp.getRawPointer( pComponent ) ) != 0 )
+                        if ( pSource == &types._instancedSource && partsProp.findFlatSequence()->getSize( partsProp.getRawPointer( pComponent ) ) != 0 )
                             continue;
                         // 움직이는 메시(정적이 아님)와 숨긴 메시는 대리에 넣지 않는다.
-                        string arrText[HLODMeshTypes::kKeyCount] = { string{}, string{}, string{}, string{ "true" }, string{ "true" } };
-                        for ( uint32 keyIndex = 0; keyIndex < HLODMeshTypes::kKeyCount; ++keyIndex )
-                        {
-                            if ( pSource->_arrProp[keyIndex] != nullptr )
-                                arrText[keyIndex] = PropertySerializer::formatPropertyText( *pSource->_arrProp[keyIndex], ObjectAddress{ pComponent }, context );
-                        }
-                        if ( arrText[HLODMeshTypes::kStatic] != "true" || arrText[HLODMeshTypes::kVisible] != "true" )
+                        const auto formatText = [pComponent, &context]( const PropertyInfo* pProperty )
+                        { return PropertySerializer::formatPropertyText( *pProperty, ObjectAddress{ pComponent }, context ); };
+                        const auto isOn = [&formatText]( const PropertyInfo* pProperty )
+                        { return pProperty == nullptr || formatText( pProperty ) == "true"; };
+                        if ( isOn( pSource->_pStaticProp ) == false || isOn( pSource->_pVisibleProp ) == false )
                             continue;
                         const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pSource->_pRenderFlagsProp->getRawPointer( pComponent ) );
                         HLODGroup*                  pGroup      = nullptr; // 그릴 것이 있는 첫 변환에서 만든다(없는 묶음을 남기지 않는다)
@@ -380,7 +381,7 @@ namespace sw
                                 continue; // 스케일 0 — 그릴 것이 없다
                             const float3 euler = rotation.getEulerAngles();
                             if ( pGroup == nullptr )
-                                pGroup = &inoutGroupSet.getOrCreateGroup( arrText[HLODMeshTypes::kMesh], arrText[HLODMeshTypes::kMaterial], arrText[HLODMeshTypes::kSection], renderFlags );
+                                pGroup = &inoutGroupSet.getOrCreateGroup( formatText( pSource->_pMeshProp ), formatText( pSource->_pMaterialProp ), formatText( pSource->_pSectionProp ), renderFlags );
                             pGroup->_listPosition.push_back( position );
                             pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &position }, types._vectorTypeName, context ) );
                             pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &euler }, types._vectorTypeName, context ) );

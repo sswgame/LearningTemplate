@@ -49,6 +49,7 @@
 #include "Game/Framework/Runtime/Gameplay/Stealth/StealthCorpseComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -517,8 +518,7 @@ namespace sw
             speak( BarkState::kPerfectCatchEvent );
         }
 
-        static const utf8* const kArrPhaseName[] = { "Held", "Flying", "Stuck", "Returning" };
-        _weaponPhase                             = hashed_string{ kArrPhaseName[static_cast<size_t>( _weapon.getPhase() )] };
+        _weaponPhase = hashed_string{ EnumNameCache::getEnumName( _weapon.getPhase() ) };
 
         GameObject*     pWeapon = findByName( _weaponName );
         SceneComponent* pScene  = pWeapon != nullptr ? pWeapon->getPrimarySceneComponent() : nullptr;

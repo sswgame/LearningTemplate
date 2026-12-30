@@ -166,22 +166,30 @@ namespace sw
             constants._arrWhiteBalance[2] = float4{ 0.0f, 0.0f, 1.0f, 0.0f };
         }
 
-        const float4* arrRangeValue[kRangeCount][kRangeFieldCount] = {
-            {   &values._shadowsSaturation,    &values._shadowsContrast,    &values._shadowsGamma,    &values._shadowsGain,    &values._shadowsOffset},
-            {  &values._midtonesSaturation,   &values._midtonesContrast,   &values._midtonesGamma,   &values._midtonesGain,   &values._midtonesOffset},
-            {&values._highlightsSaturation, &values._highlightsContrast, &values._highlightsGamma, &values._highlightsGain, &values._highlightsOffset},
+        // 보정 하나의 전역 값과 범위(그림자 · 중간 · 밝은 부분) 값 셋입니다. 줄 차례가 `_arrRange` 의 칸 차례(셰이더와 같은 배치)다.
+        struct GradeRow
+        {
+            const float4* _pGlobal;
+            const float4* _arrRangeValue[kRangeCount];
+            bool          _bOffset; ///< 곱하지 않고 더한다(중립이 0)
         };
-        const float4*    arrGlobalValue[kRangeFieldCount] = { &values._colorSaturation, &values._colorContrast, &values._colorGamma, &values._colorGain, &values._colorOffset };
-        constexpr uint32 kOffsetField                     = kRangeFieldCount - 1;
-        bool             bGrading                         = bWhiteBalance;
+        const GradeRow arrGradeRow[kRangeFieldCount] = {
+            {&values._colorSaturation, { &values._shadowsSaturation, &values._midtonesSaturation, &values._highlightsSaturation }, false},
+            {  &values._colorContrast,       { &values._shadowsContrast, &values._midtonesContrast, &values._highlightsContrast }, false},
+            {     &values._colorGamma,                { &values._shadowsGamma, &values._midtonesGamma, &values._highlightsGamma }, false},
+            {      &values._colorGain,                   { &values._shadowsGain, &values._midtonesGain, &values._highlightsGain }, false},
+            {    &values._colorOffset,             { &values._shadowsOffset, &values._midtonesOffset, &values._highlightsOffset },  true},
+        };
+        bool bGrading = bWhiteBalance;
         for ( uint32 range = 0; range < kRangeCount; ++range )
         {
             for ( uint32 field = 0; field < kRangeFieldCount; ++field )
             {
-                const bool    bOffset                                 = field == kOffsetField;
-                const float4& global                                  = *arrGlobalValue[field];
-                const float4& local                                   = *arrRangeValue[range][field];
-                const float4  value                                   = bOffset ? Internal::combineOffset( global, local ) : Internal::combineScale( global, local );
+                const GradeRow& row                                   = arrGradeRow[field];
+                const bool      bOffset                               = row._bOffset;
+                const float4&   global                                = *row._pGlobal;
+                const float4&   local                                 = *row._arrRangeValue[range];
+                const float4    value                                 = bOffset ? Internal::combineOffset( global, local ) : Internal::combineScale( global, local );
                 constants._arrRange[range * kRangeFieldCount + field] = value;
                 bGrading                                              = bGrading || ( bOffset ? Internal::isZero( value ) == false : Internal::isUnit( value ) == false );
             }

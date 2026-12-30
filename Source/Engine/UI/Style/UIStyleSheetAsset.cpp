@@ -301,10 +301,10 @@ namespace sw
                     else
                     {
                         UIStyleState state{ UIStyleState::None };
-                        for ( uint32 index = 0; index < SW_COUNT_OF( kArrUIStyleStateName ); ++index )
+                        for ( const UIStyleStateName& row : kArrUIStyleStateName )
                         {
-                            if ( StringUtil::equals( identifier, string_view( kArrUIStyleStateName[index] ) ) )
-                                state = static_cast<UIStyleState>( BitUtil::bit( index ) );
+                            if ( StringUtil::equals( identifier, string_view( row._pName ) ) )
+                                state = row._state;
                         }
                         if ( state == UIStyleState::None )
                             return unexpected( Error{ Error::Type::NotFound, "a selector has an unknown state", text }.appendDetail( " :" ).appendDetail( identifier ) );

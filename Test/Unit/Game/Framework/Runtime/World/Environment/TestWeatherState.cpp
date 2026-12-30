@@ -457,10 +457,7 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterTintsAndRestoresTheScene )
     SW_REQUIRE_NOT_NULL( pFog );
     SW_REQUIRE_NOT_NULL( pSky );
     SW_REQUIRE_NOT_NULL( pVolume );
-    PostProcessOverrides overrides;
-    overrides._bColorGain  = SW_TRUE;
-    overrides._bSaturation = SW_TRUE;
-    pVolume->setSettings( PostProcessSettings{}, overrides );
+    pVolume->setSettings( PostProcessSettings{}, { SW_PROPERTY_NAME( PostProcessSettings, _colorGain ), SW_PROPERTY_NAME( PostProcessSettings, _saturation ) } );
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
     const float3 fogColor = pFog->makeSettings()._color;
     const float3 zenith   = SkyComponentTestAccess::makeGradient( *pSky )._zenithColor;

@@ -142,13 +142,13 @@ namespace sw
 
     float2 BossRaidEncounter::computePillarPosition( int32 index )
     {
-        const float2 arrPosition[kPillarCount] = {
-            float2{        0.0f,  kPillarRing},
-            float2{ kPillarRing,         0.0f},
-            float2{        0.0f, -kPillarRing},
-            float2{-kPillarRing,         0.0f},
-        };
-        return arrPosition[static_cast<size_t>( MathUtil::clamp( index, 0, kPillarCount - 1 ) )];
+        static constexpr auto kArrPosition = EnumArray<BossRaidPillar, float2>::makeKeyed( {
+            {BossRaidPillar::North,  float2{ 0.0f, kPillarRing }},
+            { BossRaidPillar::East,  float2{ kPillarRing, 0.0f }},
+            {BossRaidPillar::South, float2{ 0.0f, -kPillarRing }},
+            { BossRaidPillar::West, float2{ -kPillarRing, 0.0f }},
+        } );
+        return kArrPosition[static_cast<BossRaidPillar>( MathUtil::clamp( index, 0, kPillarCount - 1 ) )];
     }
 
     bool BossRaidEncounter::start( const BossRaidCatalog& catalog, const SkillTreeCatalog& trees, const BossRaidBuild& build, int32 gateIndex, uint32 seed )

@@ -52,7 +52,8 @@ namespace sw
         Normal,  ///< 보통 에셋 로드 · 일반 게임플레이 계산(기본값)
         High,    ///< 화면에 곧 보일 것 · 프레임에 걸린 렌더링 · 물리
         Highest, ///< 프레임이 기다리는 것 · 가장 급한 스트리밍 소스
+        Count,
     };
 
-    inline constexpr uint32 kPriorityCount = 5; ///< `Priority` 의 단계 수(IO 큐 줄 수)
+    inline constexpr uint32 kPriorityCount = static_cast<uint32>( Priority::Count ); ///< `Priority` 의 단계 수(IO 큐 줄 수)
 } // namespace sw

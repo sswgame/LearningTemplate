@@ -19,19 +19,22 @@ namespace sw
 {
     namespace
     {
-        // 층은 팀 × 종류마다 하나다. 이름이 층의 열쇠라 팀마다 이름이 다르다. 사용자 수 0 — 원천이 셀을 걸면 바로 맞추고, 읽는 쪽은 질의만 한다.
-        const SpatialGridLayerDesc kArrStimulusLayer[AIStimulusSourceComponent::kTeamCount][kEnumCount<AIStimulusType>] = {
-            {{ "AIStimulusSight0", WorldPlane::XZ, 0 }, { "AIStimulusHearing0", WorldPlane::XZ, 0 }},
-            {{ "AIStimulusSight1", WorldPlane::XZ, 0 }, { "AIStimulusHearing1", WorldPlane::XZ, 0 }},
-            {{ "AIStimulusSight2", WorldPlane::XZ, 0 }, { "AIStimulusHearing2", WorldPlane::XZ, 0 }},
-            {{ "AIStimulusSight3", WorldPlane::XZ, 0 }, { "AIStimulusHearing3", WorldPlane::XZ, 0 }},
+        /** @brief 자극 종류 하나의 층입니다(팀마다 하나). */
+        struct AIStimulusTypeLayers
+        {
+            SpatialGridLayerDesc _arrTeam[AIStimulusSourceComponent::kTeamCount];
         };
+        // 층은 종류 × 팀마다 하나다. 이름이 층의 열쇠라 팀마다 이름이 다르다. 사용자 수 0 — 원천이 셀을 걸면 바로 맞추고, 읽는 쪽은 질의만 한다.
+        constexpr auto kArrStimulusLayer = EnumArray<AIStimulusType, AIStimulusTypeLayers>::makeKeyed( {
+            {  AIStimulusType::Sight,         { { { "AIStimulusSight0", WorldPlane::XZ, 0 }, { "AIStimulusSight1", WorldPlane::XZ, 0 }, { "AIStimulusSight2", WorldPlane::XZ, 0 }, { "AIStimulusSight3", WorldPlane::XZ, 0 } } }},
+            {AIStimulusType::Hearing, { { { "AIStimulusHearing0", WorldPlane::XZ, 0 }, { "AIStimulusHearing1", WorldPlane::XZ, 0 }, { "AIStimulusHearing2", WorldPlane::XZ, 0 }, { "AIStimulusHearing3", WorldPlane::XZ, 0 } } }},
+        } );
 
         /** @brief 팀 @p team 의 @p type 층입니다. 범위 밖 팀은 단언으로 멈춥니다. */
         const SpatialGridLayerDesc& getLayer( uint8 team, AIStimulusType type )
         {
             SW_ASSERT( team < AIStimulusSourceComponent::kTeamCount && type < AIStimulusType::Count );
-            return kArrStimulusLayer[team < AIStimulusSourceComponent::kTeamCount ? team : 0][static_cast<size_t>( type )];
+            return kArrStimulusLayer[type]._arrTeam[team < AIStimulusSourceComponent::kTeamCount ? team : 0];
         }
     } // namespace
 
@@ -163,13 +166,13 @@ namespace sw
         {
             if ( team == ownTeam )
                 continue;
-            for ( size_t typeIndex = 0; typeIndex < kEnumCount<AIStimulusType>; ++typeIndex )
+            for ( const AIStimulusType type : EnumRange<AIStimulusType>{} )
             {
-                const SpatialGridLayerDesc& layer = kArrStimulusLayer[team][typeIndex];
+                const SpatialGridLayerDesc& layer = kArrStimulusLayer[type]._arrTeam[team];
                 if ( grid.isActive( layer ) == false )
                     continue;
                 // 소리 층은 항목 반 크기가 소리 반경이라 같은 상자로 "상자 + 반경 안" 이 걸린다. 밝은 귀는 반경 × 배율까지 들으므로 넘는 몫만큼 상자를 넓힌다.
-                const bool    bHearing = typeIndex == static_cast<size_t>( AIStimulusType::Hearing );
+                const bool    bHearing = type == AIStimulusType::Hearing;
                 const float32 half     = bHearing && hearingScale > 1.0f ? range + ( hearingScale - 1.0f ) * grid.getMaxExtent( layer ) : range;
                 grid.queryAround( layer, eye, half, inoutListKey );
                 for ( Component* pKey : inoutListKey )
@@ -181,7 +184,7 @@ namespace sw
                     if ( pScene == nullptr )
                         continue;
                     const float3 position = pScene->getWorldPosition();
-                    if ( typeIndex == static_cast<size_t>( AIStimulusType::Sight ) )
+                    if ( type == AIStimulusType::Sight )
                     {
                         if ( TargetFilter::isSelectable( owner ) )
                             outListStimulus.push_back( AIStimulus::makeSight( position, owner.getHandle().value() ) );

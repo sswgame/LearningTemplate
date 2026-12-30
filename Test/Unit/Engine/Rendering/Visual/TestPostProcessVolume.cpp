@@ -2,19 +2,17 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/PropertyRoleUtil.h"
 #include "Foundation/Reflection/TypeInfo.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/BlendVolumeComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -87,34 +85,92 @@ namespace
         }
         return -1.0f;
     }
+
+    /** @brief 모든 값 칸이 기본값과 다른 후처리 값입니다. 수 칸은 리플렉션으로 채워 칸을 더해도 손대지 않는다. */
+    PostProcessSettings makeDistinctValues()
+    {
+        PostProcessSettings values = makeLUTValues( "engine/textures/test/lut_a.dds" );
+        values._bloomDirtMask      = makeLUTValues( "engine/textures/test/dirt.dds" )._colorGradingLUT;
+        values._toneCurve          = ToneCurve::ACES;
+        values._listBlendable.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
+        for ( const PropertyInfo& prop : PostProcessSettings::StaticType()->getProperties() )
+        {
+            if ( prop._typeName.view() == "float32" )
+                *prop.getValuePointer<float32>( &values ) += 0.5f;
+            else if ( prop._typeName.view() == "float4" )
+                prop.getValuePointer<float4>( &values )->_y += 0.5f;
+        }
+        return values;
+    }
+
+    /** @brief 두 후처리 값의 칸 @p prop 이 같은지 나타냅니다. */
+    bool isSameValue( const PropertyInfo& prop, const PostProcessSettings& a, const PostProcessSettings& b )
+    {
+        return PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ &a }, ObjectAddress{ &b }, SerializeContext::getDefault( SerializePurpose::Snapshot ) );
+    }
 } // namespace
 
-/** @brief [PostProcessVolumeTest] 덮어쓰기 표시는 값 칸마다 하나이고 같은 차례 · 이름(`_b` + 첫 글자 대문자)이다. 모든 값 칸은 섞을 수 있는 형식이거나 섞기가 따로 다루는 칸이다 */
-SW_TEST_CASE( PostProcessVolumeTest, OverrideFlagsPairEveryValue )
+/**
+ * @brief [PostProcessVolumeTest] 덮어쓰기 이름 하나는 그 이름의 값 칸 하나만 바꾼다 — 모든 칸을 하나씩 켜 보고 나머지 칸이 그대로인지 견준다
+ * @details 칸을 `PostProcessSettings` 의 어느 자리에 더하거나 옮겨도 성립한다. 새 칸은 여기에 적지 않아도 돌고, 새 형식의 칸은 `makeDistinctValues` 가 채우지 못해 앞 단언이 진다.
+ */
+SW_TEST_CASE( PostProcessVolumeTest, OverrideNameChangesOnlyItsValue )
 {
-    const PropertyListView listValue    = PostProcessSettings::StaticType()->getProperties();
-    const PropertyListView listOverride = PostProcessOverrides::StaticType()->getProperties();
-    SW_REQUIRE_EQUAL( listValue.size(), listOverride.size() );
-    PostProcessSettings       scratch;
-    const PostProcessSettings other;
-    for ( size_t index = 0; index < listValue.size(); ++index )
+    const PostProcessSettings neutral;
+    const PostProcessSettings distinct = makeDistinctValues();
+    for ( const PropertyInfo& overridden : PostProcessSettings::StaticType()->getProperties() )
     {
-        const string_view valueName = listValue[index]._name.view();
-        SW_REQUIRE_TRUE( valueName.size() > 1 && valueName[0] == '_' );
-        string expected = "_b";
-        expected.push_back( CharUtil::toUpper( valueName[1] ) );
-        expected.append( valueName.substr( 2 ) );
-        SW_EXPECT_EQUAL( string_view( expected ), listOverride[index]._name.view() );
-        SW_EXPECT_TRUE( listOverride[index]._bIsBitField == SW_TRUE );
-        // 섞을 수 없는 칸은 경로(DataPath) · 톤 곡선(종류) · 후처리 머티리얼 목록뿐이다. 섞기가 주소로 골라 따로 다룬다. 다른 형식을 더하면 blendOverrides 에 줄을 더하고 여기를 넓힌다.
-        const bool bHandledByAddress = listValue[index]._typeName.view() == "DataPath" || valueName == "_toneCurve" || valueName == "_listBlendable";
-        if ( bHandledByAddress == false )
+        SW_EXPECT_FALSE( isSameValue( overridden, neutral, distinct ) );
+        PostProcessSettings values = neutral;
+        PostProcessSettings::blendOverrides( values, distinct, vector<hashed_string>{ overridden._name }, 1.0f );
+        for ( const PropertyInfo& prop : PostProcessSettings::StaticType()->getProperties() )
         {
-            const PropertyInfo& prop = listValue[index];
-            SW_EXPECT_TRUE( PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &scratch ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &scratch ) ) ),
-                                                                 ValueAddress( prop.getRawPointer( static_cast<const void*>( &other ) ) ), 0.5f, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ) );
+            SW_EXPECT_TRUE( isSameValue( prop, values, prop._name == overridden._name ? distinct : neutral ) );
         }
     }
+}
+
+/** @brief [PostProcessVolumeTest] 덮어쓰기 목록의 차례와 되풀이한 이름은 결과를 바꾸지 않는다 — 모든 칸을 적은 목록은 `blendAll` 과 같고, 빈 이름은 아무것도 섞지 않는다 */
+SW_TEST_CASE( PostProcessVolumeTest, OverrideOrderAndRepeatsKeepTheResult )
+{
+    const PostProcessSettings distinct = makeDistinctValues();
+    vector<hashed_string>     listForward;
+    for ( const PropertyInfo& prop : PostProcessSettings::StaticType()->getProperties() )
+    {
+        listForward.push_back( prop._name );
+    }
+    vector<hashed_string> listReversed;
+    for ( size_t index = listForward.size(); index > 0; --index )
+    {
+        listReversed.push_back( listForward[index - 1] );
+        listReversed.push_back( listForward[index - 1] );
+        listReversed.push_back( hashed_string{} );
+    }
+
+    constexpr float32   kWeight = 0.4f;
+    PostProcessSettings all;
+    PostProcessSettings forward;
+    PostProcessSettings reversed;
+    PostProcessSettings::blendAll( all, distinct, kWeight );
+    PostProcessSettings::blendOverrides( forward, distinct, listForward, kWeight );
+    PostProcessSettings::blendOverrides( reversed, distinct, listReversed, kWeight );
+    for ( const PropertyInfo& prop : PostProcessSettings::StaticType()->getProperties() )
+    {
+        SW_EXPECT_TRUE( isSameValue( prop, all, forward ) );
+        SW_EXPECT_TRUE( isSameValue( prop, all, reversed ) );
+    }
+    SW_EXPECT_NEAR( kWeight, reversed._colorGradingLUTBlendWeight, 1.0e-6f ); // 두 번 섞으면 0.64 다
+}
+
+/** @brief [PostProcessVolumeTest] 값 칸에 없는 덮어쓰기 이름은 오류를 남기고 건너뛰며, 나머지 이름은 섞는다 */
+SW_TEST_CASE( PostProcessVolumeTest, UnknownOverrideNameIsReported )
+{
+    PostProcessSettings values;
+    PostProcessSettings target;
+    target._saturation = 3.0f;
+    SW_EXPECT_LOG( "PostProcess.UnknownOverride" );
+    PostProcessSettings::blendOverrides( values, target, vector<hashed_string>{ hashed_string( "_noSuchPostProcessValue" ), SW_PROPERTY_NAME( PostProcessSettings, _saturation ).get() }, 1.0f );
+    SW_EXPECT_NEAR( 3.0f, values._saturation, 1.0e-6f );
 }
 
 /** @brief [PostProcessVolumeTest] 무게는 모양 안 1, 블렌드 반경 동안 1 → 0, 그 밖 0 이고 블렌드 무게를 곱한다. 무한 볼륨은 어디서나 블렌드 무게다 */
@@ -153,20 +209,15 @@ SW_TEST_CASE( PostProcessVolumeTest, ResolveBlendsOverriddenPropertiesByPriority
     camera._saturation = 0.5f;
     camera._contrast   = 1.5f;
 
-    PostProcessSettings    lowValues;
-    PostProcessOverrides lowOverrides;
-    lowValues._saturation            = 2.0f;
-    lowValues._vignetteIntensity     = 1.0f;
-    lowOverrides._bSaturation        = SW_TRUE;
-    lowOverrides._bVignetteIntensity = SW_TRUE;
-    pLow->setSettings( lowValues, lowOverrides );
+    PostProcessSettings lowValues;
+    lowValues._saturation        = 2.0f;
+    lowValues._vignetteIntensity = 1.0f;
+    pLow->setSettings( lowValues, { SW_PROPERTY_NAME( PostProcessSettings, _saturation ), SW_PROPERTY_NAME( PostProcessSettings, _vignetteIntensity ) } );
     pLow->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 5.0f );
 
-    PostProcessSettings    highValues;
-    PostProcessOverrides highOverrides;
-    highValues._saturation     = 0.0f;
-    highOverrides._bSaturation = SW_TRUE;
-    pHigh->setSettings( highValues, highOverrides );
+    PostProcessSettings highValues;
+    highValues._saturation = 0.0f;
+    pHigh->setSettings( highValues, { SW_PROPERTY_NAME( PostProcessSettings, _saturation ) } );
     pHigh->setVolume( VolumeShape::makeUnbound(), 0.0f, 0.5f, 10.0f );
 
     // 우선순위 5 가 먼저(채도 2, 비네트 1), 10 이 반 무게로 그 위(채도 2 → 0 의 절반 = 1). 대비는 아무도 켜지 않아 카메라 값이다.
@@ -219,20 +270,18 @@ SW_TEST_CASE( PostProcessVolumeTest, PoseBlendFadesMissingBlendables )
 }
 
 /** @brief [PostProcessVolumeTest] 볼륨은 목록 칸을 켜야 머티리얼을 더한다 — 켜지 않은 볼륨은 카메라 목록 그대로다 */
-SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverrideFlag )
+SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverride )
 {
     GameObjectManager           manager;
     PostProcessVolumeComponent* pVolume = addVolume( manager, "Volume", float3{} );
     SW_REQUIRE_NOT_NULL( pVolume );
     PostProcessSettings values;
     values._listBlendable.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::BeforeTonemap ) );
-    PostProcessOverrides overrides;
-    pVolume->setSettings( values, overrides );
+    pVolume->setSettings( values, {} );
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
     SW_EXPECT_TRUE( PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._listBlendable.empty() );
 
-    overrides._bListBlendable = SW_TRUE;
-    pVolume->setSettings( values, overrides );
+    pVolume->setSettings( values, { SW_PROPERTY_NAME( PostProcessSettings, _listBlendable ) } );
     const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
     SW_EXPECT_NEAR( 1.0f, findWeight( resolved._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
 }

@@ -31,22 +31,19 @@ namespace sw
             /// @brief 점광 · 스폿 그림자의 세기 — 가려진 점은 그 빛을 받지 않는다(방향광의 그늘 세기와 달리 그 빛 하나의 몫만 지운다).
             static constexpr float32 kLocalShadowStrength = 1.0f;
 
-            /// @brief 점광 면 여섯의 시선 축과 위 방향 — 셰이더의 면 고르기(+X −X +Y −Y +Z −Z)와 같은 순서다.
-            static constexpr float3 kArrPointFaceAxis[shaderslot::kPointShadowFaceCount] = {
-                { 1.0f,  0.0f,  0.0f},
-                {-1.0f,  0.0f,  0.0f},
-                { 0.0f,  1.0f,  0.0f},
-                { 0.0f, -1.0f,  0.0f},
-                { 0.0f,  0.0f,  1.0f},
-                { 0.0f,  0.0f, -1.0f}
+            struct PointFace
+            {
+                float3 _axis;
+                float3 _up;
             };
-            static constexpr float3 kArrPointFaceUp[shaderslot::kPointShadowFaceCount] = {
-                {0.0f, 1.0f,  0.0f},
-                {0.0f, 1.0f,  0.0f},
-                {0.0f, 0.0f, -1.0f},
-                {0.0f, 0.0f,  1.0f},
-                {0.0f, 1.0f,  0.0f},
-                {0.0f, 1.0f,  0.0f}
+            /// @brief 점광 면 여섯의 시선 축과 위 방향 — 셰이더의 면 고르기(+X −X +Y −Y +Z −Z)와 같은 순서다.
+            static constexpr PointFace kArrPointFace[shaderslot::kPointShadowFaceCount] = {
+                { float3{ 1.0f, 0.0f, 0.0f },  float3{ 0.0f, 1.0f, 0.0f }},
+                {float3{ -1.0f, 0.0f, 0.0f },  float3{ 0.0f, 1.0f, 0.0f }},
+                { float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, -1.0f }},
+                {float3{ 0.0f, -1.0f, 0.0f },  float3{ 0.0f, 0.0f, 1.0f }},
+                { float3{ 0.0f, 0.0f, 1.0f },  float3{ 0.0f, 1.0f, 0.0f }},
+                {float3{ 0.0f, 0.0f, -1.0f },  float3{ 0.0f, 1.0f, 0.0f }},
             };
 
             /**
@@ -163,8 +160,8 @@ namespace sw
                         const float32         cellSize = static_cast<float32>( MathUtil::max( cell._size, 8u ) );
                         // 칸 가장자리에 여유 텍셀을 두도록 시야각을 넓힌다 — 면을 고른 점은 90° 원뿔 안이라 여유 밖으로 나가지 않는다.
                         const float32 guardScale = cellSize / ( cellSize - 2.0f * Internal::kLocalGuardTexels );
-                        float3        forward    = Internal::kArrPointFaceAxis[faceIndex];
-                        float3        up         = Internal::kArrPointFaceUp[faceIndex];
+                        float3        forward    = Internal::kArrPointFace[faceIndex]._axis;
+                        float3        up         = Internal::kArrPointFace[faceIndex]._up;
                         float32       tanHalf    = guardScale;
                         if ( bSpot )
                         {

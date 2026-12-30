@@ -224,38 +224,22 @@
 							<item>Skirmish.Group8</item>
 							<item>Skirmish.Group9</item>
 						</_listGroupAction>
-						<_listBuildAction>
-							<item>Skirmish.Build.SupplyDepot</item>
-							<item>Skirmish.Build.Barracks</item>
-							<item>Skirmish.Build.Refinery</item>
-							<item>Skirmish.Build.Academy</item>
-							<item>Skirmish.Build.Factory</item>
-							<item>Skirmish.Build.Starport</item>
-							<item>Skirmish.Build.Bunker</item>
-							<item>Skirmish.Build.PowerPlant</item>
-							<item>Skirmish.Build.LaserTurret</item>
-							<item>Skirmish.Build.MissileSilo</item>
-							<item>Skirmish.Build.Wall</item>
-							<item>Skirmish.Build.Gate</item>
-							<item>Skirmish.Build.Shipyard</item>
-							<item>Skirmish.Build.Market</item>
-						</_listBuildAction>
-						<_listBuildUnitID>
-							<item>supply_depot</item>
-							<item>barracks</item>
-							<item>refinery</item>
-							<item>academy</item>
-							<item>factory</item>
-							<item>starport</item>
-							<item>bunker</item>
-							<item>power_plant</item>
-							<item>laser_turret</item>
-							<item>missile_silo</item>
-							<item>wall</item>
-							<item>gate</item>
-							<item>shipyard</item>
-							<item>market</item>
-						</_listBuildUnitID>
+						<_listBuildShortcut>
+							<RTSBuildShortcut _action="Skirmish.Build.SupplyDepot" _unitID="supply_depot" />
+							<RTSBuildShortcut _action="Skirmish.Build.Barracks" _unitID="barracks" />
+							<RTSBuildShortcut _action="Skirmish.Build.Refinery" _unitID="refinery" />
+							<RTSBuildShortcut _action="Skirmish.Build.Academy" _unitID="academy" />
+							<RTSBuildShortcut _action="Skirmish.Build.Factory" _unitID="factory" />
+							<RTSBuildShortcut _action="Skirmish.Build.Starport" _unitID="starport" />
+							<RTSBuildShortcut _action="Skirmish.Build.Bunker" _unitID="bunker" />
+							<RTSBuildShortcut _action="Skirmish.Build.PowerPlant" _unitID="power_plant" />
+							<RTSBuildShortcut _action="Skirmish.Build.LaserTurret" _unitID="laser_turret" />
+							<RTSBuildShortcut _action="Skirmish.Build.MissileSilo" _unitID="missile_silo" />
+							<RTSBuildShortcut _action="Skirmish.Build.Wall" _unitID="wall" />
+							<RTSBuildShortcut _action="Skirmish.Build.Gate" _unitID="gate" />
+							<RTSBuildShortcut _action="Skirmish.Build.Shipyard" _unitID="shipyard" />
+							<RTSBuildShortcut _action="Skirmish.Build.Market" _unitID="market" />
+						</_listBuildShortcut>
 					</RTSCommandInputComponent>
 					<RTSBattlefieldViewComponent _localID="14406087344678571906" _componentName="RTSBattlefieldViewComponent"
 					                             _bActive="true"

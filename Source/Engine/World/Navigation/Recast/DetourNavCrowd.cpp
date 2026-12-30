@@ -36,10 +36,20 @@ namespace sw
             static constexpr int32 kQueryNodeCount = 512;
             /** @brief 건너는 중이지만 어느 링크인지 모르는 표시입니다(한 갱신 안에서 모퉁이를 찾고 바로 올랐다). 모든 비트가 1 인 참조는 타일 번호가 상한(2^28 - 1)이라 Detour 가 내지 않는다(`RecastNavMesh::initialize` 가 타일 수를 그 아래로 묶는다). */
             static constexpr NavPolyRef kUnknownLinkPoly = static_cast<NavPolyRef>( ~uint64{ 0 } );
-            /** @brief 회피 품질 넷의 적응 샘플(분할 수, 고리 수, 깊이)입니다. Detour 예제의 Low, Medium, Good, High 값입니다. */
-            static constexpr uint8 kArrAdaptiveDivision[4] = { 5, 5, 7, 7 };
-            static constexpr uint8 kArrAdaptiveRing[4]     = { 2, 2, 2, 3 };
-            static constexpr uint8 kArrAdaptiveDepth[4]    = { 1, 2, 3, 3 };
+            /** @brief 회피 품질 하나의 적응 샘플입니다. */
+            struct AdaptiveSample
+            {
+                uint8 _division;
+                uint8 _ring;
+                uint8 _depth;
+            };
+            /** @brief 회피 품질 넷의 적응 샘플입니다. Detour 예제의 Low, Medium, Good, High 값입니다. */
+            static constexpr AdaptiveSample kArrAdaptiveSample[] = {
+                {5, 2, 1},
+                {5, 2, 2},
+                {7, 2, 3},
+                {7, 3, 3},
+            };
 
             static void toDetourParams( const NavCrowdAgentParams& params, dtCrowdAgentParams& outParams )
             {
@@ -427,13 +437,14 @@ namespace sw
             shutdown();
             return false;
         }
-        for ( uint32 quality = 0; quality < 4; ++quality )
+        for ( size_t quality = 0; quality < SW_COUNT_OF( Internal::kArrAdaptiveSample ); ++quality )
         {
-            dtObstacleAvoidanceParams avoidance = *_pCrowd->getObstacleAvoidanceParams( 0 );
-            avoidance.velBias                   = 0.5f;
-            avoidance.adaptiveDivs              = Internal::kArrAdaptiveDivision[quality];
-            avoidance.adaptiveRings             = Internal::kArrAdaptiveRing[quality];
-            avoidance.adaptiveDepth             = Internal::kArrAdaptiveDepth[quality];
+            const Internal::AdaptiveSample& sample    = Internal::kArrAdaptiveSample[quality];
+            dtObstacleAvoidanceParams       avoidance = *_pCrowd->getObstacleAvoidanceParams( 0 );
+            avoidance.velBias                         = 0.5f;
+            avoidance.adaptiveDivs                    = sample._division;
+            avoidance.adaptiveRings                   = sample._ring;
+            avoidance.adaptiveDepth                   = sample._depth;
             _pCrowd->setObstacleAvoidanceParams( static_cast<int32>( quality ), &avoidance );
         }
         _maxAgentCount                 = maxAgentCount;

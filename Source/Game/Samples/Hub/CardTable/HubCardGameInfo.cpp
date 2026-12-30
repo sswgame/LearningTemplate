@@ -19,28 +19,62 @@ namespace sw
     {
         struct HubCardGameInfoInternal
         {
-            /** @brief 색의 표 키입니다(`SheddingCardColor` 차례 — 와일드는 색이 없다). */
-            static constexpr const utf8* kArrColorKey[] = { SW_LOCKEYREF( "HubCard", "Red" ), SW_LOCKEYREF( "HubCard", "Yellow" ), SW_LOCKEYREF( "HubCard", "Green" ), SW_LOCKEYREF( "HubCard", "Blue" ) };
-            /** @brief 숫자가 아닌 값의 표 키입니다(`SheddingCardValue::Skip` 부터 차례). */
-            static constexpr const utf8* kArrValueKey[] = { SW_LOCKEYREF( "HubCard", "Skip" ), SW_LOCKEYREF( "HubCard", "Reverse" ), SW_LOCKEYREF( "HubCard", "DrawTwo" ), SW_LOCKEYREF( "HubCard", "Wild" ), SW_LOCKEYREF( "HubCard", "WildDrawFour" ) };
-            static constexpr uint32      kFirstKeyValue = static_cast<uint32>( SheddingCardValue::Skip );
+            /** @brief 카드 번호(색 · 값) 하나와 그 표 키입니다. */
+            struct CardKey
+            {
+                uint8       _number;
+                const utf8* _pKey;
+            };
+            /** @brief 색의 표 키입니다(와일드는 색이 없어 줄이 없다). */
+            static constexpr CardKey kArrColorKey[] = {
+                {   static_cast<uint8>( SheddingCardColor::Red ), SW_LOCKEYREF( "HubCard",    "Red" )},
+                {static_cast<uint8>( SheddingCardColor::Yellow ), SW_LOCKEYREF( "HubCard", "Yellow" )},
+                { static_cast<uint8>( SheddingCardColor::Green ), SW_LOCKEYREF( "HubCard",  "Green" )},
+                {  static_cast<uint8>( SheddingCardColor::Blue ), SW_LOCKEYREF( "HubCard",   "Blue" )},
+            };
+            /** @brief 숫자가 아닌 값의 표 키입니다(숫자 카드는 줄이 없다). */
+            static constexpr CardKey kArrValueKey[] = {
+                {        static_cast<uint8>( SheddingCardValue::Skip ), SW_LOCKEYREF( "HubCard",         "Skip" )},
+                {     static_cast<uint8>( SheddingCardValue::Reverse ), SW_LOCKEYREF( "HubCard",      "Reverse" )},
+                {     static_cast<uint8>( SheddingCardValue::DrawTwo ), SW_LOCKEYREF( "HubCard",      "DrawTwo" )},
+                {        static_cast<uint8>( SheddingCardValue::Wild ), SW_LOCKEYREF( "HubCard",         "Wild" )},
+                {static_cast<uint8>( SheddingCardValue::WildDrawFour ), SW_LOCKEYREF( "HubCard", "WildDrawFour" )},
+            };
             // shortcut: 맞고 카드는 문자열 표 없이 기호로 적는다(월 + 종류 첫 글자 G Y T P = 광 · 열끗 · 띠 · 피). 포커는 `CardPile::makeStandardCardText`. 카드 이름을 말로 보일 때 표 키로 올린다.
-            static constexpr utf8  kArrHwatuTypeMark[] = { 'G', 'Y', 'T', 'P' };
+            static constexpr CardKey kArrHwatuTypeMark[] = {
+                {static_cast<uint8>( HwatuType::Gwang ), "G"},
+                { static_cast<uint8>( HwatuType::Yeol ), "Y"},
+                {  static_cast<uint8>( HwatuType::Tti ), "T"},
+                {   static_cast<uint8>( HwatuType::Pi ), "P"},
+            };
             static constexpr int32 kPokerDeckCardCount = Card::kSuitCount * Card::kKing;
 
+            /** @brief 표 @p arrRow 에서 번호 @p number 의 키를 찾습니다. 줄이 없으면 nullptr 입니다. */
+            template <size_t N>
+            static const utf8* findCardKey( const CardKey ( &arrRow )[N], uint8 number )
+            {
+                for ( const CardKey& row : arrRow )
+                {
+                    if ( row._number == number )
+                        return row._pKey;
+                }
+                return nullptr;
+            }
             static uint8 makeChoiceBit( uint8 actionType ) { return static_cast<uint8>( 1u << actionType ); }
 
             // ---------------------------------------------------------------- 셰딩 카드 게임
             static void   makeSheddingDeck( CardPile& outDeck ) { SheddingCardGame::makeDeck( outDeck ); } // 내보낸 함수의 주소는 상수식이 아니라 감싼다
             static string makeSheddingCardText( const CardPile& deck, uint16 cardID )
             {
-                const Card& card = deck.getAt( cardID ); // 번호는 받을 때 덱 안인지 봤다(`readSeatView`)
-                if ( card._suit >= SW_COUNT_OF( kArrColorKey ) )
-                    return string( kArrValueKey[card._rank - kFirstKeyValue] ); // 와일드
-                LocalizedMessage message = SW_LOCALIZED_MESSAGE( "HubCard", "Card" ).addKey( "color", kArrColorKey[card._suit] );
-                if ( card._rank < kFirstKeyValue )
+                const Card&       card      = deck.getAt( cardID ); // 번호는 받을 때 덱 안인지 봤다(`readSeatView`)
+                const utf8* const pColorKey = findCardKey( kArrColorKey, card._suit );
+                const utf8* const pValueKey = findCardKey( kArrValueKey, card._rank );
+                if ( pColorKey == nullptr && pValueKey != nullptr )
+                    return string( pValueKey ); // 와일드
+                LocalizedMessage message = SW_LOCALIZED_MESSAGE( "HubCard", "Card" ).addKey( "color", pColorKey );
+                if ( pValueKey == nullptr )
                     return message.addInteger( "value", card._rank ).str();
-                return message.addKey( "value", kArrValueKey[card._rank - kFirstKeyValue] ).str();
+                return message.addKey( "value", pValueKey ).str();
             }
             static string makeNoStatusText( const HubCardSeatView& ) { return string(); }
             /** @brief 셰딩 카드 게임의 마지막 카드 선언뿐이다. */
@@ -86,7 +120,7 @@ namespace sw
             {
                 const Card&   card = deck.getAt( cardID );
                 StringBuilder text;
-                text.append( static_cast<int32>( card._rank ) ).append( kArrHwatuTypeMark[card._suit] );
+                text.append( static_cast<int32>( card._rank ) ).append( findCardKey( kArrHwatuTypeMark, card._suit ) );
                 return text.toString();
             }
             static string makeMatgoStatusText( const HubCardSeatView& view )

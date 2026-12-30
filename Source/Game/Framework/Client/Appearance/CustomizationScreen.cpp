@@ -34,21 +34,52 @@ namespace sw
     {
         struct CustomizationScreenInternal
         {
-            static constexpr const utf8* kParamKeyPrefix     = "Customization.Param.";
-            static constexpr const utf8* kOptionKeyPrefix    = "Customization.Option.";
-            static constexpr const utf8* kArrChannelSuffix[] = { ".r", ".g", ".b" };
-            static constexpr const utf8* kArrChannelLabel[]  = { "R", "G", "B" };
-            static constexpr float32     kRowSpacing         = 12.0f;
-            static constexpr float32     kLabelWidth         = 180.0f;
-            static constexpr float32     kControlWidth       = 220.0f;
+            /** @brief 자유 색의 채널 줄 하나입니다. */
+            struct ChannelRow
+            {
+                const utf8* _pSuffix;
+                const utf8* _pLabel;
+                float32 float4::* _pValue;
+            };
+            /** @brief 표시(피부 층)의 자리 — 줄이 고치는 값이고 `placeSkinLayer` 의 인자입니다. */
+            struct MarkPlacement
+            {
+                float32 _u;
+                float32 _v;
+                float32 _size;
+                float32 _degrees;
+            };
+            static MarkPlacement makeMarkPlacement( const SkinLayerValue& value ) { return MarkPlacement{ value._offset._x, value._offset._y, value._scale._x, value._rotation.degrees() }; }
+            /** @brief 표시의 자리 줄 하나입니다. */
+            struct MarkRow
+            {
+                const utf8* _pSuffix;
+                const utf8* _pLabel;
+                float32     _min;
+                float32     _max;
+                float32 MarkPlacement::* _pValue;
+            };
 
-            static constexpr const utf8* kMarkKeyPrefix   = "Customization.Mark.";
-            static constexpr const utf8* kMarkRowPrefix   = "Mark.";
-            static constexpr const utf8* kArrMarkSuffix[] = { ".u", ".v", ".size", ".angle" };
-            static constexpr const utf8* kArrMarkLabel[]  = { "Customization.MarkField.U", "Customization.MarkField.V", "Customization.MarkField.Size", "Customization.MarkField.Angle" };
-            static constexpr float32     kArrMarkMin[]    = { 0.0f, 0.0f, 0.05f, -180.0f };
-            static constexpr float32     kArrMarkMax[]    = { 1.0f, 1.0f, 0.5f, 180.0f };
-            static constexpr float32     kDefaultMarkSize = 0.15f;
+            static constexpr const utf8* kParamKeyPrefix  = "Customization.Param.";
+            static constexpr const utf8* kOptionKeyPrefix = "Customization.Option.";
+            static constexpr ChannelRow  kArrChannelRow[] = {
+                {".r", "R", &float4::_x},
+                {".g", "G", &float4::_y},
+                {".b", "B", &float4::_z},
+            };
+            static constexpr float32 kRowSpacing   = 12.0f;
+            static constexpr float32 kLabelWidth   = 180.0f;
+            static constexpr float32 kControlWidth = 220.0f;
+
+            static constexpr const utf8* kMarkKeyPrefix = "Customization.Mark.";
+            static constexpr const utf8* kMarkRowPrefix = "Mark.";
+            static constexpr MarkRow     kArrMarkRow[]  = {
+                {    ".u",     "Customization.MarkField.U",    0.0f,   1.0f,       &MarkPlacement::_u},
+                {    ".v",     "Customization.MarkField.V",    0.0f,   1.0f,       &MarkPlacement::_v},
+                { ".size",  "Customization.MarkField.Size",   0.05f,   0.5f,    &MarkPlacement::_size},
+                {".angle", "Customization.MarkField.Angle", -180.0f, 180.0f, &MarkPlacement::_degrees},
+            };
+            static constexpr float32 kDefaultMarkSize = 0.15f;
 
             /** @brief @p appearance 의 지금 선택에 든 층 @p layer 를 @p outValue 에 담습니다. 없으면 false 입니다. */
             [[nodiscard]] static bool tryGetMark( const CharacterAppearanceComponent& appearance, const hashed_string& layer, SkinLayerValue& outValue )
@@ -67,12 +98,6 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> key;
                 key.appendFormat( "%#%#", pPrefix, name.c_str() );
                 return key.toString();
-            }
-
-            static float32* findChannel( float4& color, int32 channel )
-            {
-                float32* const arrChannel[] = { &color._x, &color._y, &color._z };
-                return arrChannel[channel];
             }
 
             static void setSlotWidth( Widget& widget, float32 width )
@@ -186,7 +211,7 @@ namespace sw
             return;
         }
 
-        const int32 channelCount = bFreeColor ? static_cast<int32>( SW_COUNT_OF( Internal::kArrChannelSuffix ) ) : 1;
+        const int32 channelCount = bFreeColor ? static_cast<int32>( SW_COUNT_OF( Internal::kArrChannelRow ) ) : 1;
         for ( int32 channel = 0; channel < channelCount; ++channel )
         {
             const float32            minValue = bFreeColor ? 0.0f : param._min;
@@ -194,13 +219,13 @@ namespace sw
             float4                   number   = value._number;
             unique_ptr<SliderWidget> slider   = make_unique<SliderWidget>();
             slider->setRange( minValue, maxValue, ( maxValue - minValue ) * kSliderStepFraction );
-            slider->setValue( bFreeColor ? *Internal::findChannel( number, channel ) : number._x );
+            slider->setValue( bFreeColor ? number.*Internal::kArrChannelRow[channel]._pValue : number._x );
             const size_t sliderRow = _listRow.size();
             _listSubscription.push_back( slider->getOnValueChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( float32 )>, [this, sliderRow]( float32 newValue )
             { onSliderChanged( sliderRow, newValue ); } ) ) );
             StringBuilder<constant::buffer::kMax128> name;
-            name.appendFormat( "%#%#", param._name.c_str(), bFreeColor ? Internal::kArrChannelSuffix[channel] : "" );
-            const string rowLabel = bFreeColor ? SW_LOCALIZED_MESSAGE( "Customization", "Channel" ).addKey( "name", label ).addText( "channel", Internal::kArrChannelLabel[channel] ).str() : label;
+            name.appendFormat( "%#%#", param._name.c_str(), bFreeColor ? Internal::kArrChannelRow[channel]._pSuffix : "" );
+            const string rowLabel = bFreeColor ? SW_LOCALIZED_MESSAGE( "Customization", "Channel" ).addKey( "name", label ).addText( "channel", Internal::kArrChannelRow[channel]._pLabel ).str() : label;
             addRow( panel, rowLabel, name.toString(), std::move( slider ), Row{ nullptr, param._name, bFreeColor ? channel : kNoChannel } );
         }
     }
@@ -227,20 +252,21 @@ namespace sw
             { onMarkToggled( toggleRow, selected ); } ) ) );
             addRow( panel, Internal::makeKey( Internal::kMarkKeyPrefix, layer._id ), rowName, std::move( rotator ), Row{ nullptr, layer._id, kNoChannel, SW_TRUE } );
 
-            const float32 arrValue[] = { value._offset._x, value._offset._y, value._scale._x, value._rotation.degrees() };
-            for ( int32 field = 0; field < static_cast<int32>( SW_COUNT_OF( Internal::kArrMarkSuffix ) ); ++field )
+            const Internal::MarkPlacement placement = Internal::makeMarkPlacement( value );
+            for ( int32 field = 0; field < static_cast<int32>( SW_COUNT_OF( Internal::kArrMarkRow ) ); ++field )
             {
-                const float32            minValue = Internal::kArrMarkMin[field];
-                const float32            maxValue = Internal::kArrMarkMax[field];
+                const Internal::MarkRow& markRow  = Internal::kArrMarkRow[field];
+                const float32            minValue = markRow._min;
+                const float32            maxValue = markRow._max;
                 unique_ptr<SliderWidget> slider   = make_unique<SliderWidget>();
                 slider->setRange( minValue, maxValue, ( maxValue - minValue ) * kSliderStepFraction );
-                slider->setValue( arrValue[field] );
+                slider->setValue( placement.*markRow._pValue );
                 const size_t sliderRow = _listRow.size();
                 _listSubscription.push_back( slider->getOnValueChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( float32 )>, [this, sliderRow]( float32 newValue )
                 { onMarkSliderChanged( sliderRow, newValue ); } ) ) );
                 StringBuilder<constant::buffer::kMax128> name;
-                name.appendFormat( "%#%#", rowName.c_str(), Internal::kArrMarkSuffix[field] );
-                addRow( panel, string( Internal::kArrMarkLabel[field] ), name.toString(), std::move( slider ), Row{ nullptr, layer._id, field, SW_TRUE } );
+                name.appendFormat( "%#%#", rowName.c_str(), markRow._pSuffix );
+                addRow( panel, string( markRow._pLabel ), name.toString(), std::move( slider ), Row{ nullptr, layer._id, field, SW_TRUE } );
             }
         }
     }
@@ -299,9 +325,9 @@ namespace sw
             const CustomizationValue* const pColor = values.findValue( row._parameter );
             if ( pColor == nullptr )
                 return;
-            float4 color                                                     = pColor->_number;
-            *CustomizationScreenInternal::findChannel( color, row._channel ) = value;
-            bApplied                                                         = pAppearance->applyColorValue( row._parameter, color );
+            float4 color                                                             = pColor->_number;
+            color.*CustomizationScreenInternal::kArrChannelRow[row._channel]._pValue = value;
+            bApplied                                                                 = pAppearance->applyColorValue( row._parameter, color );
         }
         if ( bApplied )
             _bEdited = SW_TRUE;
@@ -331,9 +357,9 @@ namespace sw
         SkinLayerValue                      current;
         if ( pAppearance == nullptr || CustomizationScreenInternal::tryGetMark( *pAppearance, row._parameter, current ) == false )
             return;
-        float32 arrValue[]     = { current._offset._x, current._offset._y, current._scale._x, current._rotation.degrees() };
-        arrValue[row._channel] = value;
-        if ( pAppearance->placeSkinLayer( row._parameter, arrValue[0], arrValue[1], arrValue[2], arrValue[3] ) )
+        CustomizationScreenInternal::MarkPlacement placement                      = CustomizationScreenInternal::makeMarkPlacement( current );
+        placement.*CustomizationScreenInternal::kArrMarkRow[row._channel]._pValue = value;
+        if ( pAppearance->placeSkinLayer( row._parameter, placement._u, placement._v, placement._size, placement._degrees ) )
             _bEdited = SW_TRUE;
     }
 

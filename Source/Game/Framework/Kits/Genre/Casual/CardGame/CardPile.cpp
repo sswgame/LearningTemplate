@@ -122,8 +122,24 @@ namespace sw
 
     string CardPile::makeStandardCardText( const Card& card )
     {
-        constexpr utf8 kArrSuitMark[] = { 'c', 'd', 'h', 's' };
-        if ( card._suit >= Card::kSuitCount )
+        struct SuitMark
+        {
+            uint8 _suit;
+            utf8  _mark;
+        };
+        static constexpr SuitMark kArrSuitMark[] = {
+            {   Card::kClubs, 'c'},
+            {Card::kDiamonds, 'd'},
+            {  Card::kHearts, 'h'},
+            {  Card::kSpades, 's'},
+        };
+        const SuitMark* pSuitMark = nullptr;
+        for ( const SuitMark& row : kArrSuitMark )
+        {
+            if ( row._suit == card._suit )
+                pSuitMark = &row;
+        }
+        if ( pSuitMark == nullptr )
             return string( "JK" );
         StringBuilder text;
         switch ( card._rank )
@@ -144,7 +160,7 @@ namespace sw
                 text.append( static_cast<int32>( card._rank ) );
                 break;
         }
-        text.append( kArrSuitMark[card._suit] );
+        text.append( pSuitMark->_mark );
         return text.toString();
     }
 

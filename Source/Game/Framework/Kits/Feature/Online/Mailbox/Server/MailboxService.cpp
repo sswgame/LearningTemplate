@@ -22,7 +22,17 @@ namespace sw
 {
     namespace
     {
-        constexpr const utf8* kArrExpiryAction[] = { "discarded", "returned", "removed" };
+        /** @brief 만료 정리의 처리 하나 — 지표 라벨과 그 수를 세는 통계 칸입니다. `MailboxService::_arrExpiredCounter` 가 같은 줄 번호로 지표를 든다. */
+        struct ExpiryAction
+        {
+            const utf8* _pName;
+            int32 MailboxSweepStats::* _pCount;
+        };
+        constexpr ExpiryAction kArrExpiryAction[] = {
+            {"discarded", &MailboxSweepStats::_discardedCount},
+            { "returned",  &MailboxSweepStats::_returnedCount},
+            {  "removed",   &MailboxSweepStats::_removedCount},
+        };
 
         /** @brief 저장소 스레드가 쓰는 요청 쪽 값입니다. 복사한 값이며 서비스 멤버를 건드리지 않습니다. */
         struct MailboxCallInput
@@ -163,10 +173,11 @@ namespace sw
         _campaignJob.setPeriod( settings._delivery._campaignRefresh );
         _notificationJob.setPeriod( settings._delivery._notificationInterval ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.link( settings._pPresence );
-        for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
+        static_assert( SW_COUNT_OF( _arrExpiredCounter ) == SW_COUNT_OF( kArrExpiryAction ), "만료 처리마다 지표가 하나다" );
+        for ( size_t actionIndex = 0; actionIndex < SW_COUNT_OF( kArrExpiryAction ); ++actionIndex )
         {
             const vector<MetricRegistry::Label> listLabel{
-                MetricRegistry::Label{ "action", kArrExpiryAction[actionIndex] }
+                MetricRegistry::Label{ "action", kArrExpiryAction[actionIndex]._pName }
             };
             _arrExpiredCounter[actionIndex] = metricRegistry.registerCounter( "mailbox_expired_total", "Expired mail handled by the sweep", listLabel );
         }
@@ -368,12 +379,12 @@ namespace sw
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
     {
         _sweepJob.finish();
-        _sweepPass             = stats._pass;
-        const int32 arrCount[] = { stats._discardedCount, stats._returnedCount, stats._removedCount };
-        for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( arrCount ) ); ++actionIndex )
+        _sweepPass = stats._pass;
+        for ( size_t actionIndex = 0; actionIndex < SW_COUNT_OF( kArrExpiryAction ); ++actionIndex )
         {
-            if ( _arrExpiredCounter[actionIndex] != nullptr && arrCount[actionIndex] > 0 )
-                _arrExpiredCounter[actionIndex]->add( static_cast<uint64>( arrCount[actionIndex] ) );
+            const int32 count = stats.*kArrExpiryAction[actionIndex]._pCount;
+            if ( _arrExpiredCounter[actionIndex] != nullptr && count > 0 )
+                _arrExpiredCounter[actionIndex]->add( static_cast<uint64>( count ) );
         }
         if ( _settings._pBalanceNotification != nullptr )
             _settings._pBalanceNotification->notifyChanges( stats._listChange ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다

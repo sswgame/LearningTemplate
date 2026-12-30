@@ -4,6 +4,7 @@
 
 #include "Core/Container/array.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
@@ -61,8 +62,12 @@ namespace sw
             };
             static constexpr int32 kArrAxisSize[3] = { kVoxelChunkSize, kVoxelChunkHeight, kVoxelChunkSize };
             /** @brief 꼭짓점 0~3 이 면의 (u, v) 위에서 놓이는 자리 (0,0), (1,0), (1,1), (0,1) 입니다(그늘 마스크와 사각형이 같은 순서를 쓴다). */
-            static constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
-            static constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
+            static constexpr int2 kArrCorner[4] = {
+                int2{0, 0},
+                int2{1, 0},
+                int2{1, 1},
+                int2{0, 1}
+            };
 
             // 마스크 칸: 비트 31 있음, 비트 17~20 면 앞 칸의 광량, 비트 16 그늘이 고름(합칠 수 있음), 비트 8~15 꼭짓점 그늘 넷(2비트씩), 비트 0~7 블록 번호.
             static constexpr uint32 kLightShift       = 17;
@@ -170,8 +175,8 @@ namespace sw
                     occlusionBits = 0;
                     for ( int32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
                     {
-                        const int32 sideU = ( kArrCornerU[cornerIndex] * 2 - 1 ) * strideU;
-                        const int32 sideV = ( kArrCornerV[cornerIndex] * 2 - 1 ) * strideV;
+                        const int32 sideU = ( kArrCorner[cornerIndex]._x * 2 - 1 ) * strideU;
+                        const int32 sideV = ( kArrCorner[cornerIndex]._y * 2 - 1 ) * strideV;
                         const int32 level = computeOcclusion( table._arrOpaque[pFront[sideU]], table._arrOpaque[pFront[sideV]], table._arrOpaque[pFront[sideU + sideV]] );
                         occlusionBits |= static_cast<uint32>( level ) << ( cornerIndex * 2 );
                     }
@@ -219,7 +224,7 @@ namespace sw
                 for ( int32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
                 {
                     arrOcclusion[cornerIndex]     = static_cast<int32>( ( occlusionBits >> ( cornerIndex * 2 ) ) & 3u );
-                    const VoxelCoord cornerOffset = frame._origin + unit( frame._axisU, kArrCornerU[cornerIndex] * width ) + unit( frame._axisV, kArrCornerV[cornerIndex] * height );
+                    const VoxelCoord cornerOffset = frame._origin + unit( frame._axisU, kArrCorner[cornerIndex]._x * width ) + unit( frame._axisV, kArrCorner[cornerIndex]._y * height );
                     const float32    shade        = faceShade * VoxelMesher::getOcclusionShade( arrOcclusion[cornerIndex] );
                     MeshBuildVertex& vertex       = arrVertex[cornerIndex];
                     vertex._position              = toFloat3( base + cornerOffset );

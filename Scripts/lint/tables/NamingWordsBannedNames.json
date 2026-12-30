@@ -12738,7 +12738,7 @@
     "CustomStateWithoutSerializer": "CustomSaveWithoutSerializer — 파서 픽스처 이름을 PROPERTY( CustomSave ) 에 맞췄다",
     "CustomStateWithoutSerializerType": "CustomSaveWithoutSerializerType — 파서 픽스처 형식 이름을 PROPERTY( CustomSave ) 에 맞췄다",
     "ERRORPROPERTYRuntimeStateTransient": "ERRORPROPERTYRuntimeStateNoSave — PROPERTY( NoSave ) 로그 id 로 이름을 맞췄다",
-    "_bBlendableList": "_bListBlendable — 덮어쓰기 표시는 값 칸 이름 앞에 _b 를 붙인 꼴이다(값 칸이 _listBlendable)",
+    "_bBlendableList": "_listBlendable — 후처리 볼륨의 덮어쓰기 표시는 값 칸 이름 그대로다(`PostProcessVolumeComponent::_listOverride`)",
     "MaterialPermutationParams": "MaterialPermutationDef — 과분할 형식: 머티리얼 순열의 저장 형식과 실행 형식이 같은 칸이었다",
     "SkinInfluence": "MeshSkinVertex — 과분할 형식: 정점의 관절 · 가중치 넷을 두 번 적었다",
     "SavedFileID": "StateReference — 과분할 형식: 씬 저장 참조의 (파일, id) 짝을 두 번 적었다",
@@ -14514,6 +14514,7 @@
     "SW_EDITOR_VISUALIZER_GATHER": "SW_EDITOR_REGISTER( EditorVisualizerRegistration, 이름, { id, 순서 }, 아이콘, 기본 켜짐, 라벨, 툴팁, &모으기 함수 )(2026-12-30)",
     "SW_EDITOR_PREFERENCES_PAGE": "SW_EDITOR_REGISTER( EditorPreferencesRegistration, … ) — 그리기 함수 페이지는 값 칸이 nullptr 이다(2026-12-30)",
     "SW_DEFINE_EDITOR_EXTENSION_TYPE": "SW_DEFINE_REGISTRY( 형식::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )(2026-12-30)",
+    "PostProcessOverrides": "PostProcessVolumeComponent::_listOverride — 값 칸과 차례로 짝짓던 비트 표시를 칸 이름 목록으로 바꿨다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

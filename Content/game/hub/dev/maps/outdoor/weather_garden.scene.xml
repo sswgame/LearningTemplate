@@ -272,7 +272,10 @@
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
 						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
-						<_overrides _bColorGain="true" _bSaturation="true" />
+						<_listOverride>
+							<item>_colorGain</item>
+							<item>_saturation</item>
+						</_listOverride>
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>

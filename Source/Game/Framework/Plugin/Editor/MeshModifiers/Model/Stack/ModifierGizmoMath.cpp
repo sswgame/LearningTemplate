@@ -117,16 +117,21 @@ namespace sw::editor
         const uint32  axisU      = ( axis + 1 ) % 3;
         const uint32  axisV      = ( axis + 2 ) % 3;
         const float32 coordinate = MeshModifier::getComponent( bounds._min, axis ) + fraction * MeshModifier::getComponent( bounds.getSize(), axis );
-        const float32 arrU[]     = { MeshModifier::getComponent( bounds._min, axisU ), MeshModifier::getComponent( bounds._max, axisU ),
-                                     MeshModifier::getComponent( bounds._max, axisU ), MeshModifier::getComponent( bounds._min, axisU ) };
-        const float32 arrV[]     = { MeshModifier::getComponent( bounds._min, axisV ), MeshModifier::getComponent( bounds._min, axisV ),
-                                     MeshModifier::getComponent( bounds._max, axisV ), MeshModifier::getComponent( bounds._max, axisV ) };
-        for ( uint32 corner = 0; corner < 4; ++corner )
+        const float32 minU       = MeshModifier::getComponent( bounds._min, axisU );
+        const float32 maxU       = MeshModifier::getComponent( bounds._max, axisU );
+        const float32 minV       = MeshModifier::getComponent( bounds._min, axisV );
+        const float32 maxV       = MeshModifier::getComponent( bounds._max, axisV );
+        for ( const float2& corner : {
+                  float2{minU, minV},
+                  float2{maxU, minV},
+                  float2{maxU, maxV},
+                  float2{minU, maxV}
+        } )
         {
             float3 point{ 0.0f, 0.0f, 0.0f };
             MeshModifier::setComponent( point, axis, coordinate );
-            MeshModifier::setComponent( point, axisU, arrU[corner] );
-            MeshModifier::setComponent( point, axisV, arrV[corner] );
+            MeshModifier::setComponent( point, axisU, corner._x );
+            MeshModifier::setComponent( point, axisV, corner._y );
             outListCorner.push_back( point );
         }
         return true;

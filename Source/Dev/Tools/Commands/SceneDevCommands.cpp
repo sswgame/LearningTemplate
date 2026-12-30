@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
@@ -241,9 +242,14 @@ namespace sw
             /** @brief 열거자 이름입니다. 범위 밖이면 "Unknown" 입니다. */
             static constexpr const utf8* getName( Priority priority )
             {
-                constexpr const utf8* kArrName[kPriorityCount] = { "Lowest", "Low", "Normal", "High", "Highest" };
-                const uint32          index                    = static_cast<uint32>( priority );
-                return index < kPriorityCount ? kArrName[index] : "Unknown";
+                constexpr auto kArrName = EnumArray<Priority, const utf8*>::makeKeyed( {
+                    { Priority::Lowest,  "Lowest"},
+                    {    Priority::Low,     "Low"},
+                    { Priority::Normal,  "Normal"},
+                    {   Priority::High,    "High"},
+                    {Priority::Highest, "Highest"},
+                } );
+                return priority < Priority::Count ? kArrName[priority] : "Unknown";
             }
         };
     } // namespace

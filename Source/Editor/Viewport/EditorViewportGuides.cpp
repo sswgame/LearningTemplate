@@ -180,28 +180,25 @@ namespace sw::editor
         const float3 up       = EditorViewportCamera::computeUp( cameraRotation );
 
         // 축 번호는 X · -X · Y · -Y · Z · -Z 차례다(`OrientationCubeHandle::_axisIndex`). 누르면 그 축에서 바라보는 회전이다.
-        const float3 arrDirection[kOrientationAxisCount] = {
-            float3{ 1.0f,  0.0f,  0.0f},
-            float3{-1.0f,  0.0f,  0.0f},
-            float3{ 0.0f,  1.0f,  0.0f},
-            float3{ 0.0f, -1.0f,  0.0f},
-            float3{ 0.0f,  0.0f,  1.0f},
-            float3{ 0.0f,  0.0f, -1.0f}
+        struct OrientationAxis
+        {
+            float3 _direction;
+            float3 _target;
         };
-        const float3 arrTarget[kOrientationAxisCount] = {
-            {  0.0f, -90.0f, 0.0f},
-            {  0.0f,  90.0f, 0.0f},
-            { 89.0f,   0.0f, 0.0f},
-            {-89.0f,   0.0f, 0.0f},
-            {  0.0f, 180.0f, 0.0f},
-            {  0.0f,   0.0f, 0.0f}
+        static constexpr OrientationAxis kArrAxis[kOrientationAxisCount] = {
+            { float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, -90.0f, 0.0f }},
+            {float3{ -1.0f, 0.0f, 0.0f },  float3{ 0.0f, 90.0f, 0.0f }},
+            { float3{ 0.0f, 1.0f, 0.0f },  float3{ 89.0f, 0.0f, 0.0f }},
+            {float3{ 0.0f, -1.0f, 0.0f }, float3{ -89.0f, 0.0f, 0.0f }},
+            { float3{ 0.0f, 0.0f, 1.0f }, float3{ 0.0f, 180.0f, 0.0f }},
+            {float3{ 0.0f, 0.0f, -1.0f },   float3{ 0.0f, 0.0f, 0.0f }},
         };
         for ( uint32 axisIndex = 0; axisIndex < kOrientationAxisCount; ++axisIndex )
         {
-            const float3&          direction = arrDirection[axisIndex];
+            const float3&          direction = kArrAxis[axisIndex]._direction;
             OrientationCubeHandle& handle    = layout._arrHandle[axisIndex];
             handle._axisIndex                = axisIndex;
-            handle._targetRotation           = arrTarget[axisIndex];
+            handle._targetRotation           = kArrAxis[axisIndex]._target;
             handle._depth                    = direction.dot( toViewer );
             handle._position                 = float2{ layout._center._x + direction.dot( right ) * kOrientationCubeRadius * EditorViewportGuidesInternal::kOrientationHandleReach, layout._center._y - direction.dot( up ) * kOrientationCubeRadius * EditorViewportGuidesInternal::kOrientationHandleReach };
             handle._radius                   = handle._depth > 0.0f ? EditorViewportGuidesInternal::kFrontHandleRadius : EditorViewportGuidesInternal::kBackHandleRadius;

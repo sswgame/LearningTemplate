@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
@@ -59,14 +60,17 @@ namespace sw
             /** @brief 방(로비 · 세션)에서 내보내진 까닭을 플레이어에게 알립니다. UI 가 없는 프로세스는 건너뜁니다. */
             static void showRemovalNotification( KickReason reason )
             {
-                // `KickReason` 의 None 다음 차례다
-                static constexpr const utf8* kArrNotificationKey[] = { SW_LOCKEYREF( "Hub", "RemovedForAbuse" ), SW_LOCKEYREF( "Hub", "RemovedForCheating" ), SW_LOCKEYREF( "Hub", "RemovedForIdling" ),
-                                                                       SW_LOCKEYREF( "Hub", "RemovedForOther" ) };
-                static_assert( std::size( kArrNotificationKey ) + 1 == static_cast<size_t>( KickReason::Count ) );
-                IPlayerNotificationSink* const pNotifications = GameInstanceSubsystem::findSubsystem<IPlayerNotificationSink>();
-                const bool                     bKnownReason   = reason != KickReason::None && reason < KickReason::Count;
-                if ( pNotifications != nullptr && bKnownReason )
-                    pNotifications->postNotification( kArrNotificationKey[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), UINotificationType::Info );
+                static constexpr auto          kArrNotificationKey = EnumArray<KickReason, const utf8*>::makeKeyed( {
+                    { KickReason::None, nullptr },
+                    { KickReason::Abuse, SW_LOCKEYREF( "Hub", "RemovedForAbuse" ) },
+                    { KickReason::Cheating, SW_LOCKEYREF( "Hub", "RemovedForCheating" ) },
+                    { KickReason::Idle, SW_LOCKEYREF( "Hub", "RemovedForIdling" ) },
+                    { KickReason::Other, SW_LOCKEYREF( "Hub", "RemovedForOther" ) },
+                } );
+                IPlayerNotificationSink* const pNotifications      = GameInstanceSubsystem::findSubsystem<IPlayerNotificationSink>();
+                const utf8* const              pKey                = reason < KickReason::Count ? kArrNotificationKey[reason] : nullptr;
+                if ( pNotifications != nullptr && pKey != nullptr )
+                    pNotifications->postNotification( pKey, Duration::fromSeconds( 6 ), UINotificationType::Info );
             }
 
             /** @brief 활성 씬의 방 설정 초안(`ContentRulesComponent::isRoomDraft`)에서 선언 기본값과 다르게 고른 값을 로비 설정으로 옮깁니다. 범위 검사는 매치 서버가 다시 한다. */

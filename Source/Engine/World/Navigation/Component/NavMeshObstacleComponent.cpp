@@ -116,11 +116,14 @@ namespace sw
         if ( _shape == NavObstacleShape::Box )
         {
             // 발자국 네 모서리 — 오브젝트 회전 · 배율을 따른다(기울면 XZ 로 눌린 사각형).
-            const float32 arrSignX[4] = { -1.0f, 1.0f, 1.0f, -1.0f };
-            const float32 arrSignZ[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
-            for ( uint32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
+            for ( const float2& sign : {
+                      float2{-1.0f, -1.0f},
+                      float2{ 1.0f, -1.0f},
+                      float2{ 1.0f,  1.0f},
+                      float2{-1.0f,  1.0f}
+            } )
             {
-                const float3 local{ _center._x + arrSignX[cornerIndex] * _halfExtents._x, _center._y, _center._z + arrSignZ[cornerIndex] * _halfExtents._z };
+                const float3 local{ _center._x + sign._x * _halfExtents._x, _center._y, _center._z + sign._y * _halfExtents._z };
                 outVolume._listPoint.push_back( float3::transform( local, world ) );
             }
         }

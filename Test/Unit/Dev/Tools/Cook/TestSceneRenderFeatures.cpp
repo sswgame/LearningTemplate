@@ -191,14 +191,12 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
 
     PostProcessSettings values{};
     values._screenSpaceReflectionIntensity = 1.0f;
-    pVolume->setSettings( values, PostProcessOverrides{} ); // 덮어쓰지 않는 칸의 값은 섞이지 않는다
+    pVolume->setSettings( values, {} ); // 덮어쓰지 않는 칸의 값은 섞이지 않는다
     vector<RenderPipelineFeature> listFeature;
     SceneCooker::collectRenderFeatures( manager, listFeature );
     SW_EXPECT_TRUE( listFeature.empty() );
 
-    PostProcessOverrides overrides{};
-    overrides._bScreenSpaceReflectionIntensity = SW_TRUE;
-    pVolume->setSettings( values, overrides );
+    pVolume->setSettings( values, { SW_PROPERTY_NAME( PostProcessSettings, _screenSpaceReflectionIntensity ) } );
     LightShadowSettings shadow  = *pSpot->findShadowSettings();
     shadow._contactShadowLength = 0.1f;
     pSpot->setShadowSettings( shadow );

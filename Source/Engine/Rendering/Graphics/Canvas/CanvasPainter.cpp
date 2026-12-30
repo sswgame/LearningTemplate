@@ -53,19 +53,16 @@ namespace sw
             /** @brief 변환된 사각형(왼쪽 위 · 두 축 · 크기, 픽셀)의 축 정렬 경계 상자(x0, y0, x1, y1)입니다. */
             static float4 computeBounds( const CanvasQuad& quad )
             {
-                const float32 originX = quad._rect._x;
-                const float32 originY = quad._rect._y;
-                const float32 arrX[]  = { originX, originX + quad._rect._z * quad._axis._x, originX + quad._rect._w * quad._axis._z,
-                                          originX + quad._rect._z * quad._axis._x + quad._rect._w * quad._axis._z };
-                const float32 arrY[]  = { originY, originY + quad._rect._z * quad._axis._y, originY + quad._rect._w * quad._axis._w,
-                                          originY + quad._rect._z * quad._axis._y + quad._rect._w * quad._axis._w };
-                float4        bounds{ arrX[0], arrY[0], arrX[0], arrY[0] };
-                for ( uint32 cornerIndex = 1; cornerIndex < 4; ++cornerIndex )
+                const float2 origin{ quad._rect._x, quad._rect._y };
+                const float2 edgeX{ quad._rect._z * quad._axis._x, quad._rect._z * quad._axis._y };
+                const float2 edgeY{ quad._rect._w * quad._axis._z, quad._rect._w * quad._axis._w };
+                float4       bounds{ origin._x, origin._y, origin._x, origin._y };
+                for ( const float2& corner : { origin + edgeX, origin + edgeY, origin + edgeX + edgeY } )
                 {
-                    bounds._x = MathUtil::min( bounds._x, arrX[cornerIndex] );
-                    bounds._y = MathUtil::min( bounds._y, arrY[cornerIndex] );
-                    bounds._z = MathUtil::max( bounds._z, arrX[cornerIndex] );
-                    bounds._w = MathUtil::max( bounds._w, arrY[cornerIndex] );
+                    bounds._x = MathUtil::min( bounds._x, corner._x );
+                    bounds._y = MathUtil::min( bounds._y, corner._y );
+                    bounds._z = MathUtil::max( bounds._z, corner._x );
+                    bounds._w = MathUtil::max( bounds._w, corner._y );
                 }
                 return bounds;
             }

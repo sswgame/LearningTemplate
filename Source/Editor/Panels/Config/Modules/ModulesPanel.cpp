@@ -185,12 +185,19 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleTypeFilter" ) );
         ImGui::SameLine();
-        const utf8* arrStateName[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
-                                       SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
+        static constexpr auto kArrStateKey  = EnumArray<ModuleStateFilter, const utf8*>::makeKeyed( {
+            {ModuleStateFilter::All, SW_LOCKEYREF( "EditorSettings", "ModuleStateAll" )},
+            { ModuleStateFilter::On, SW_LOCKEYREF( "EditorSettings",  "ModuleStateOn" )},
+            {ModuleStateFilter::Off, SW_LOCKEYREF( "EditorSettings", "ModuleStateOff" )},
+        } );
+        const auto            findStateName = []( uint32 index )
+        {
+            const utf8* const pKey = kArrStateKey[static_cast<ModuleStateFilter>( index )];
+            return LocalizedText::find( pKey, pKey );
+        };
         EditorWidth::measured( comboWidth ).applyToNextItem();
         uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
-        if ( EditorWidgets::comboIndex( "##ModuleStateFilter", arrStateName[stateFilter], kEnumCount<ModuleStateFilter>, [&arrStateName]( uint32 index )
-        { return arrStateName[index]; }, stateFilter ) )
+        if ( EditorWidgets::comboIndex( "##ModuleStateFilter", findStateName( stateFilter ), kEnumCount<ModuleStateFilter>, findStateName, stateFilter ) )
             _model.setStateFilter( static_cast<ModuleStateFilter>( stateFilter ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleStateFilter" ) );
     }

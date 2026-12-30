@@ -3,9 +3,7 @@
 #include "Engine/UI/Style/WidgetStyle.h"
 
 #include "Core/Container/EnumArray.h"
-#include "Core/Math/MathUtil.h"
-
-#include "Foundation/Reflection/TypeInfo.h"
+#include "Core/String/Name/hashed_string.h"
 
 namespace sw
 {
@@ -25,15 +23,16 @@ namespace sw
         /** @brief 서술자 표의 한 줄입니다. 수치 필드는 `WidgetStyle` 안의 오프셋과 성분 수로 읽고 쓰고 견줍니다(성분 수 0 은 수치가 아닌 필드). */
         struct WidgetStyleFieldRow
         {
-            UIStyleFieldFlag _flags{ UIStyleFieldFlag::None };
+            const utf8*      _pName{ "" };
             uint32           _offset{ 0 };
             uint32           _componentCount{ 0 };
+            UIStyleFieldFlag _flags{ UIStyleFieldFlag::None };
 
             template <UIStyleField Field>
             static constexpr WidgetStyleFieldRow make()
             {
                 using Member = UIStyleFieldMember<Field>;
-                return WidgetStyleFieldRow{ Member::kFlags, static_cast<uint32>( Member::kOffset ), kWidgetStyleComponentCount<typename Member::Type> };
+                return WidgetStyleFieldRow{ Member::kName, static_cast<uint32>( Member::kOffset ), kWidgetStyleComponentCount<typename Member::Type>, Member::kFlags };
             }
 
             /** @brief 열거자마다 `UIStyleFieldMember` 줄에서 한 줄을 만듭니다(자리 번호가 곧 필드 번호라 순서가 어긋날 수 없다). */
@@ -62,19 +61,6 @@ namespace sw
                     count += row._componentCount == 0 ? 1u : 0u;
                 }
                 return count;
-            }
-
-            /** @brief 필드 번호 순서로 멤버 오프셋이 커지면 true 입니다. 열거자 순서가 PROPERTY 선언 순서와 같다는 뜻이다(이름 짝은 `UIStyleTest.FieldTableMatchesReflection`). */
-            static constexpr bool isDeclarationOrder()
-            {
-                const FieldRow* pPrevious = nullptr;
-                for ( const UIStyleField field : EnumRange<UIStyleField>{} )
-                {
-                    if ( pPrevious != nullptr && kArrRow[field]._offset <= pPrevious->_offset )
-                        return false;
-                    pPrevious = &kArrRow[field];
-                }
-                return true;
             }
 
             static const FieldRow& getRow( UIStyleField field ) { return kArrRow[field]; }
@@ -113,7 +99,6 @@ namespace sw
         // 클래스 본문 안에서는 멤버 constexpr 함수를 상수식에 못 쓰므로 정의가 끝난 뒤에 확인한다.
         static_assert( WidgetStyleInternal::kArrRow[UIStyleField::Font]._componentCount == 0 && WidgetStyleInternal::kArrRow[UIStyleField::Transition]._componentCount == 0 && WidgetStyleInternal::countNonNumericRows() == 2,
                        "Font and Transition must be the only non-numeric style fields; a new one needs its own comparison in isSameValue" );
-        static_assert( WidgetStyleInternal::isDeclarationOrder(), "UIStyleField must follow the WidgetStyle member declaration order" );
     } // namespace
 
     UIStyleFieldFlag UIStyleFieldTable::getFlags( UIStyleField field )
@@ -124,6 +109,11 @@ namespace sw
     uint32 UIStyleFieldTable::getComponentCount( UIStyleField field )
     {
         return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._componentCount : 0u;
+    }
+
+    const utf8* UIStyleFieldTable::getName( UIStyleField field )
+    {
+        return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._pName : "";
     }
 
     void WidgetStyle::readComponents( UIStyleField field, float32 ( &outArr )[kComponentCount] ) const
@@ -162,17 +152,9 @@ namespace sw
 
     bool UIStyleFieldTable::tryGetField( string_view name, UIStyleField& outField )
     {
-        const PropertyListView listProperty = WidgetStyle::StaticType()->getProperties();
-        const uint32           fieldCount   = MathUtil::min( static_cast<uint32>( listProperty.size() ), static_cast<uint32>( UIStyleField::Count ) );
-        for ( uint32 index = 0; index < fieldCount; ++index )
-        {
-            if ( hashed_string::matchesWrittenName( name, listProperty[index]._name.view() ) )
-            {
-                outField = static_cast<UIStyleField>( index );
-                return true;
-            }
-        }
-        return false;
+        return EnumRange<UIStyleField>::tryGetEnumIf( [name]( UIStyleField field )
+        { return hashed_string::matchesWrittenName( name, WidgetStyleInternal::kArrRow[field]._pName ); },
+                                                      outField );
     }
 
     uint32 UIComputedStyle::computeChangedProperties( const UIComputedStyle* pOld, const UIComputedStyle* pNew )

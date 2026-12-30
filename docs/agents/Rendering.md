@@ -75,7 +75,7 @@
 ### 후처리
 
 - 뷰마다 값은 `PostProcessSettings` 한 벌. 볼륨은 **덮어쓴 칸만** 우선순위 차례로 섞고 카메라 값이 볼륨 아래다.
-- 값 칸을 더할 때: `PostProcessSettings` 에 칸, `PostProcessOverrides` 에 같은 차례로 `_b<칸>`(테스트 `OverrideFlagsPairEveryValue`). 섞을 수 없는 형식은 `blendOverrides` 에 줄. 기본값은 그림을 바꾸지 않는 중립. 텍스처 칸은 `DataPath`, 로드는 `PathTextureSet::requestReady`, 셰이더 쪽은 엔진 텍스처 표 이름.
+- 값 칸을 더할 때: `PostProcessSettings` 에 칸 하나. 볼륨의 덮어쓰기 표시(`_listOverride`)는 칸 이름이라 더할 것이 없다. 섞을 수 없는 형식은 `blendProperty` 에 줄. 기본값은 그림을 바꾸지 않는 중립. 텍스처 칸은 `DataPath`, 로드는 `PathTextureSet::requestReady`, 셰이더 쪽은 엔진 텍스처 표 이름.
 - 그레이딩 · 렌즈 · 색수차 · 선명화 · 그레인은 톤맵 셰이더 안 함수, 블룸 먼지 · 고스트는 `post_bloom.hlsli` 안에 둔다. **이런 효과에 패스를 따로 두지 않는다**(왕복 하나). 값이 중립이면 C++ 가 켬 상수를 0 으로 둔다.
 - 디퍼드 기본 파이프라인을 후처리 체인(`post_chain.hlsl`)으로 합치지 않는다(순서 · AO · 품질 단계가 달라 골든이 바뀐다). 합치려면 TAA · DOF · 모션 블러를 블룸 앞에 둔 새 파이프라인과 새 골든.
 - 후처리 머티리얼(`_type="PostProcessMaterial"`)은 `_shaderPath` 를 적지 않고(머티리얼의 것), `_blendableLocation` 은 그 패스만 적고 자리마다 하나다. 머티리얼은 `MATERIAL_DOMAIN_POST_PROCESS`(본보기 `engine/materials/post_process/color_tint.material`).

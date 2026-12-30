@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
@@ -117,11 +118,19 @@ namespace sw::editor
     void RTSMapPanel::drawBrush()
     {
         drawReload();
-        const utf8* const arrToolName[] = { SW_LOCKEY( "EdPluginRTSMap", "ToolPlace" ), SW_LOCKEY( "EdPluginRTSMap", "ToolErase" ), SW_LOCKEY( "EdPluginRTSMap", "ToolStart" ) };
-        uint32            toolIndex     = static_cast<uint32>( _viewState._tool );
+        static constexpr auto kArrToolKey  = EnumArray<RTSMapTool, const utf8*>::makeKeyed( {
+            { RTSMapTool::Place, SW_LOCKEYREF( "EdPluginRTSMap", "ToolPlace" )},
+            {RTSMapTool::Remove, SW_LOCKEYREF( "EdPluginRTSMap", "ToolErase" )},
+            { RTSMapTool::Start, SW_LOCKEYREF( "EdPluginRTSMap", "ToolStart" )},
+        } );
+        const auto            findToolName = []( uint32 index )
+        {
+            const utf8* const pKey = kArrToolKey[static_cast<RTSMapTool>( index )];
+            return LocalizedText::find( pKey, pKey );
+        };
+        uint32 toolIndex = static_cast<uint32>( _viewState._tool );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginRTSMap", "Tool" ) );
-        if ( EditorWidgets::comboIndex( "##RTSMapTool", arrToolName[toolIndex], static_cast<uint32>( RTSMapTool::Count ), [&arrToolName]( uint32 index )
-        { return arrToolName[index]; }, toolIndex ) )
+        if ( EditorWidgets::comboIndex( "##RTSMapTool", findToolName( toolIndex ), kEnumCount<RTSMapTool>, findToolName, toolIndex ) )
             _viewModel.setTool( static_cast<RTSMapTool>( toolIndex ) );
 
         uint32       unitIndex = _viewState._unitIndex;

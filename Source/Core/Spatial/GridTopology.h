@@ -28,8 +28,16 @@ namespace sw
     {
         static constexpr int32 kOrthogonalCount = 4;
         static constexpr int32 kNeighborCount   = 8;
-        static constexpr int32 kArrOffsetX[kNeighborCount]{ 1, -1, 0, 0, 1, 1, -1, -1 };
-        static constexpr int32 kArrOffsetY[kNeighborCount]{ 0, 0, 1, -1, 1, -1, 1, -1 };
+        static constexpr int2  kArrOffset[kNeighborCount]{
+            int2{ 1,  0},
+            int2{-1,  0},
+            int2{ 0,  1},
+            int2{ 0, -1},
+            int2{ 1,  1},
+            int2{ 1, -1},
+            int2{-1,  1},
+            int2{-1, -1}
+        };
 
         int32 _width{ 0 };
         int32 _height{ 0 };
@@ -62,7 +70,7 @@ namespace sw
         {
             SW_CHECK_INDEX( direction, kNeighborCount );
             const uint32 safeDirection = static_cast<uint32>( direction ) % kNeighborCount; // 배포에서 단언이 사라져도 표 밖을 읽지 않는다
-            return int2{ cell._x + kArrOffsetX[safeDirection], cell._y + kArrOffsetY[safeDirection] };
+            return int2{ cell._x + kArrOffset[safeDirection]._x, cell._y + kArrOffset[safeDirection]._y };
         }
 
         constexpr bool isInside( int32 x, int32 y ) const { return 0 <= x && x < _width && 0 <= y && y < _height; }
