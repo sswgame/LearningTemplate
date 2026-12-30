@@ -7,10 +7,9 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
-
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 
+#include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleDebugText.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
@@ -145,11 +144,14 @@ namespace sw::editor
         const int32 npcIndex = *outState._selectedNPC;
         ScheduleDebugViewModelInternal::populate( system.getPlan( npcIndex ), _previewMinute, outState._listRow );
         _published._timelineRowCount = static_cast<uint32>( outState._listRow.size() );
-        // 설명 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없다.
+        // 설명 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없다. GameFrameworkDev 가 올라와 있지 않으면 빈 글이다.
+        const IScheduleDebugText* const pDebugText = IScheduleDebugText::find();
+        if ( pDebugText == nullptr )
+            return;
         if ( _bExplanationShown )
-            ScheduleDebugText::describeNPC( system, npcIndex, outState._explanation );
+            pDebugText->describeNPC( system, npcIndex, outState._explanation );
         if ( _bRawTimelineShown )
-            ScheduleDebugText::describeTimeline( system, npcIndex, outState._rawTimeline );
+            pDebugText->describeTimeline( system, npcIndex, outState._rawTimeline );
     }
 
     void ScheduleDebugViewModel::setPreviewMinute( int32 minute )

@@ -12,7 +12,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
+#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

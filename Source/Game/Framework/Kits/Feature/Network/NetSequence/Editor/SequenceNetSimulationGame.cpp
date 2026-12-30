@@ -8,7 +8,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h"
-#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
+#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"

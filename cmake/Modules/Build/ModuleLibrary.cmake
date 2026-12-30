@@ -148,7 +148,7 @@ endfunction()
 # 매니페스트 두 곳에 적으면 어긋나도 아무도 모른다(언리얼 `.uplugin` 의 모듈 `Type` 이 한 곳인 것과 같다).
 #
 #   DEV_TYPE    SHARED | MODULE                              동적 모듈 구성의 라이브러리 종류. 정적 모듈 구성(SW_STATIC_MODULES — 배포 · 웹 · Android 개발)은 늘 STATIC 이다
-#   EXPORTS     GAME | MODULE | MODULE_SHARED | EDITOR | DEV_GAME   내보내기 매크로(`sw_configure_dll_exports`)
+#   EXPORTS     GAME | MODULE | MODULE_SHARED | EDITOR   내보내기 매크로(`sw_configure_dll_exports`)
 #   LOG_TAG     로그 태그(SW_LOG_TAG)
 #   FOLDER      IDE 폴더
 #   SOURCES     소스
@@ -224,7 +224,6 @@ function(sw_add_module_library TARGET_NAME)
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
 		# 게임은 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
 		sw_link_dev_library(sw_game_pch EngineDev)
-		sw_link_dev_library(sw_game_pch GameFrameworkDev)
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
@@ -420,9 +419,9 @@ function(sw_add_layer_parts MODULE_NAME)
 	endforeach()
 endfunction()
 
-# sw_link_dev_library — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 DEV_TARGET(EngineDev · GameFrameworkDev)을 링크한다.
-#   그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`). 게임의 한 프로세스 재생 본보기(`NetSimulationGame`)가 쓰는 하니스가 GameFrameworkDev 에 있다.
-#   배포 구성은 두 타깃도 `Dev/` 도 짓지 않으므로 링크할 것이 없다. PCH 를 끈 구성에는 PCH 소유자가 없다.
+# sw_link_dev_library — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 DEV_TARGET(EngineDev)을 링크한다.
+#   그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`). 핫 리로드하는 개발 기능 DLL(GameFrameworkDev · `DevFeature_*`)은 링크하지 않는다 — 링크하면 그 리로드가 게임까지 내린다.
+#   배포 구성은 그 타깃도 `Dev/` 도 짓지 않으므로 링크할 것이 없다. PCH 를 끈 구성에는 PCH 소유자가 없다.
 function(sw_link_dev_library TARGET_NAME DEV_TARGET)
 	if(TARGET ${DEV_TARGET} AND TARGET ${TARGET_NAME})
 		target_link_libraries(${TARGET_NAME} PRIVATE ${DEV_TARGET})

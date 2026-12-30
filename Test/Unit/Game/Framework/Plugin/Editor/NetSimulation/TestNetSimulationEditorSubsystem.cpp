@@ -2,7 +2,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
+#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/MultiplayerInProcessViewModel.h"
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"
@@ -17,7 +17,7 @@ SW_TEST_FILE_BEGIN( TestNetSimulationEditorSubsystem )
 using namespace sw;
 using namespace sw::editor;
 
-SW_TEST_CASE( MultiplayerInProcessViewModelTest,ViewSizeSplitsTheWidthAndKeepsAMinimumHeight )
+SW_TEST_CASE( MultiplayerInProcessViewModelTest, ViewSizeSplitsTheWidthAndKeepsAMinimumHeight )
 {
     const float2 three = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ 900.0f, 600.0f }, 3, 8.0f, 20.0f, 160.0f );
     SW_EXPECT_NEAR( 292.0f, three._x, 0.001f );
@@ -50,7 +50,7 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
 
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )
 {
-    NetSimulationEditorSubsystem session;
+    NetSimulationEditorSubsystem       session;
     NetSimulationEditorSubsystem::Desc settings;
     settings._gameName           = "no such game";
     const expected<void> unknown = session.start( settings );
@@ -74,7 +74,7 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeav
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, SampleGameFramesItsArena )
 {
     const NetSimulationSampleGame::Settings settings;
-    const NetSimulationGameEntry*     pEntry = NetSimulationGameRegistry::find( NetSimulationSampleGame::kName );
+    const NetSimulationGameEntry*           pEntry = NetSimulationGameRegistry::find( NetSimulationSampleGame::kName );
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_REQUIRE_TRUE( pEntry->_framing.has_value() );
     SW_EXPECT_NEAR( settings._arenaHalfSize * 3.0f, pEntry->_framing->_distance, 0.001f );

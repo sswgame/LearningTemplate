@@ -10,6 +10,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleDebugText.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
@@ -147,4 +148,18 @@ namespace sw
         }
         outText.assign( text.c_str() );
     }
+
+    namespace
+    {
+        /** @brief 이 모듈 밖(에디터의 일정 디버그 창)이 부르는 창구입니다. 상태가 없다. */
+        class ScheduleDebugTextProvider final : public IScheduleDebugText
+        {
+        public:
+            void describeNPC( const ScheduleSimulation& simulation, int32 npcIndex, string& outText ) const override { ScheduleDebugText::describeNPC( simulation, npcIndex, outText ); }
+            void describeTimeline( const ScheduleSimulation& simulation, int32 npcIndex, string& outText ) const override { ScheduleDebugText::describeTimeline( simulation, npcIndex, outText ); }
+        };
+
+        const ScheduleDebugTextProvider        s_scheduleDebugTextProvider;
+        const IScheduleDebugText::AutoRegister s_scheduleDebugTextAutoRegister{ &s_scheduleDebugTextProvider };
+    } // namespace
 } // namespace sw

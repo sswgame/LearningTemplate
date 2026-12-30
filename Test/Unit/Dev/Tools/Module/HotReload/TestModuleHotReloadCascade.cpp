@@ -9,6 +9,7 @@
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
+#include "Dev/Tools/Module/HotReload/DynamicGameModuleLoader.h"
 #include "Dev/Tools/Module/HotReload/IModuleImageSource.h"
 #include "Dev/Tools/Module/HotReload/IReloadableModuleClient.h"
 #include "Dev/Tools/Module/HotReload/ModuleBuildWatch.h"
@@ -18,11 +19,15 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Rendering/Graphics/View/FrameViewports.h"
+#include "Engine/System/Module/IHostModule.h"
+#include "Engine/System/Module/ModuleCatalog.h"
+
+#include "sw/config/ConfigConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/AssetReload/HotReloadTrackerSubsystemTestAccess.h"
 #include "Unit/Dev/Tools/Module/HotReload/ModuleShadowCopyTestAccess.h"
-#include "sw/config/ConfigConstants.h"
 
 SW_TEST_FILE_BEGIN( TestModuleHotReloadCascade )
 
@@ -30,10 +35,12 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kBaseModule  = "CascadeProbeBase";
-    constexpr const utf8* kUserModule  = "CascadeProbeUser";   ///< `kBaseModule` 에 의존한다
-    constexpr const utf8* kLeafModule  = "CascadeProbeLeaf";   ///< `kUserModule` 만 직접 의존으로 적는다
-    constexpr const utf8* kBuildTarget = "CascadeProbeTarget"; ///< 모듈이 아닌 빌드 대상(운영의 `EditorAll` 자리)
+    constexpr const utf8* kBaseModule    = "CascadeProbeBase";
+    constexpr const utf8* kUserModule    = "CascadeProbeUser";    ///< `kBaseModule` 에 의존한다
+    constexpr const utf8* kLeafModule    = "CascadeProbeLeaf";    ///< `kUserModule` 만 직접 의존으로 적는다
+    constexpr const utf8* kFeatureModule = "CascadeProbeFeature"; ///< 적재기가 올리는 개발 기능(GameFrameworkDev 자리)
+    constexpr const utf8* kKitModule     = "CascadeProbeKit";     ///< 적재기가 올리는 키트(게임 범위)
+    constexpr const utf8* kBuildTarget   = "CascadeProbeTarget";  ///< 모듈이 아닌 빌드 대상(운영의 `EditorAll` 자리)
 
     /** @brief 이미지 얻기의 대역입니다. 원본은 케이스 폴더의 파일이고, 모듈마다 첫 이미지와 그 뒤 이미지로 서로 다른 시스템 라이브러리를 올린다. */
     class FakeImageSource final : public IModuleImageSource
@@ -134,6 +141,42 @@ namespace
         uint32             _failingStartCount;
     };
 
+    /** @brief 게임 범위를 내린 수만 세는 루프입니다. 적재기의 리로드 길은 나머지를 부르지 않는다. */
+    class CountingHostLoop final : public IHostLoop
+    {
+    public:
+        CountingHostLoop()
+            : _frameState{}
+            , _views{}
+            , _gameSuspendCount{ 0 }
+        {
+        }
+
+        uint32 getGameSuspendCount() const { return _gameSuspendCount; }
+
+        [[nodiscard]] bool           restartGame( const GameInstanceEndedDelegate& /*onInstanceEnded*/ ) override { return false; }
+        void                         suspendModules( ModuleScope /*scope*/, bool /*bReleaseAPITable*/, FlushReason /*reason*/ ) override { ++_gameSuspendCount; }
+        void                         relinkModuleSubsystems( void ( * /*registerService*/ )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& /*inoutServices*/, bool /*bGameModule*/ ) const override {}
+        ModuleFrameState&            getMutableFrameState() override { return _frameState; }
+        FrameViewports&              getMutableViews() override { return _views; }
+        RHI*                         getRHI() const override { return nullptr; }
+        GenericWindow*               getWindow() const override { return nullptr; }
+        void                         waitRenderThreadIdle() override {}
+        void                         flushRenderWorkers( FlushReason /*reason*/ ) override {}
+        [[nodiscard]] expected<void> onAfterGameReload( DynamicLibraryView /*library*/ ) override { return {}; }
+        void                         onGameReloadFault( uint32 /*faultCode*/ ) override {}
+        [[nodiscard]] bool           suspendGameForReload() override
+        {
+            ++_gameSuspendCount;
+            return true;
+        }
+
+    private:
+        ModuleFrameState _frameState;
+        FrameViewports   _views;
+        uint32           _gameSuspendCount;
+    };
+
     HotReloadTrackerSubsystem& requireTracker()
     {
         HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
@@ -152,8 +195,8 @@ namespace
         string                     _baseText;
         vector<string>             _listEvent;
         vector<string>             _listCopiedDependencyName;
-        RecordingReloadClient                _baseClient;
-        RecordingReloadClient                _userClient;
+        RecordingReloadClient      _baseClient;
+        RecordingReloadClient      _userClient;
         FileChangeWatcher          _fileWatch;
         ModuleHotReloadManager     _manager;
         HotReloadTrackerSubsystem& _tracker;
@@ -227,6 +270,47 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, DependentsMoveToTheNewImages )
     SW_EXPECT_EQUAL( 1u, fixture._manager.getCompletedReloadCount() );
     SW_EXPECT_EQUAL( 1u, fixture._manager.getFinishedReloadCount() );
     SW_EXPECT_FALSE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kBaseModule ) );
+}
+
+/**
+ * @brief [ModuleHotReloadCascadeTest] 매니페스트 종류가 개발 기능인 모듈은 적재기가 리로드 대상으로 올리고, 그 원본만 바뀌면 키트와 게임을 내리지 않고 혼자 바뀐다
+ * @details 결함: GameFrameworkDev 의 종류가 `GameFramework` 라 내리지 않는 공용 모듈로 올라가 고쳐 빌드해도 다시 읽히지 않았다. 실제 모듈 이름으로 대역을 올리면
+ *          내릴 때 그 이름의 등록이 걷히므로, 이 빌드의 표에서는 종류만 보고 올리기는 탐침 이름으로 본다.
+ */
+SW_TEST_CASE( ModuleHotReloadCascadeTest, DevFeatureReloadsAlone )
+{
+    ModuleCatalog buildCatalog;
+    SW_REQUIRE_TRUE( buildCatalog.parseTable( ModuleCatalog::getBuildTableText(), {} ).has_value() );
+    const ModuleManifest* const pGameFrameworkDev = buildCatalog.findManifest( "GameFrameworkDev" );
+    SW_REQUIRE_NOT_NULL( pGameFrameworkDev );
+    SW_EXPECT_TRUE( pGameFrameworkDev->_type == ModuleType::DevFeature );
+
+    CascadeFixture     fixture;
+    const AbsolutePath featurePath = FakeImageSource::makeModulePath( fixture._folder, kFeatureModule );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( featurePath, "feature" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FakeImageSource::makeModulePath( fixture._folder, kKitModule ), "kit" ).has_value() );
+    // 둘이 함께 의존하는 `CascadeProbeShared` 는 매니저가 올리지 않은 공용 모듈(GameFramework) 자리다
+    ModuleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.parseTable( "module\tCascadeProbeFeature\tDevFeature\t1.0.0\t1\t-\tCascadeProbeShared\t\t\t\n"
+                                         "module\tCascadeProbeKit\tKit\t1.0.0\t1\t-\tCascadeProbeShared\t\t\t\n",
+                                         {} )
+                         .has_value() );
+    ModuleResolution resolution;
+    resolution._listLoadOrder = { kFeatureModule, kKitModule };
+
+    CountingHostLoop        loop;
+    DynamicGameModuleLoader loader{ loop, fixture._manager };
+    SW_REQUIRE_TRUE( loader.loadModuleLibraries( catalog, resolution ) );
+    const DynamicLibraryView oldFeature = loader.getLoadedModuleHandle( kFeatureModule );
+    const DynamicLibraryView oldKit     = loader.getLoadedModuleHandle( kKitModule );
+    SW_REQUIRE_TRUE( oldFeature.isValid() ); // 공용 모듈로 올랐으면 매니저에 핸들이 없다
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( featurePath, "feature+" ).has_value() );
+    fixture.finishBuild( true );
+    SW_EXPECT_EQUAL( 1u, fixture._manager.getCompletedReloadCount() );
+    SW_EXPECT_FALSE( loader.getLoadedModuleHandle( kFeatureModule ) == oldFeature );
+    SW_EXPECT_TRUE( loader.getLoadedModuleHandle( kKitModule ) == oldKit );
+    SW_EXPECT_EQUAL( 0u, loop.getGameSuspendCount() );
 }
 
 /** @brief [ModuleHotReloadCascadeTest] 갈아 끼운 주인 창구는 앞 창구를 떼는 호출에 지워지지 않고, 자기를 떼는 호출에만 빈다 */

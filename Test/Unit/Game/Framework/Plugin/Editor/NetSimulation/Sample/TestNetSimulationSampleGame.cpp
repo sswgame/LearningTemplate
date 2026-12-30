@@ -8,7 +8,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetSimulationSampleGame )
@@ -61,8 +61,8 @@ namespace
     {
         NetSimulationSampleGame _game;
         NetSimulationHarness    _harness{};
-        int32            _firstClient{ 0 }; ///< 월드 번호(1 부터) — 0 은 만들지 못했다(위 단언이 진다)
-        int32            _secondClient{ 0 };
+        int32                   _firstClient{ 0 }; ///< 월드 번호(1 부터) — 0 은 만들지 못했다(위 단언이 진다)
+        int32                   _secondClient{ 0 };
 
         SampleHarnessFixture()
             : _game{
@@ -85,7 +85,7 @@ namespace
 
 SW_TEST_CASE( NetSimulationSampleGameTest, EveryConnectionGetsAnAvatarInEveryWorld, ._timeout = Duration::fromSeconds( 60 ) )
 {
-    SampleHarnessFixture fixture;
+    SampleHarnessFixture        fixture;
     vector<NetSimulationWorld*> listClient;
     NetSimulationHarnessTestAccess::collectClients( fixture._harness, listClient );
     SW_REQUIRE_EQUAL( size_t( 2 ), listClient.size() );

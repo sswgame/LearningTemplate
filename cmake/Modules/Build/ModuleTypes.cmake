@@ -107,17 +107,17 @@ function(sw_add_game_module MODULE_NAME)
 		CONTENT_OWNER "game:${game_name}"
 	)
 	sw_link_dev_library(${target_name} EngineDev)
-	sw_link_dev_library(${target_name} GameFrameworkDev)
 
 	set_property(GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET ${target_name})
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_add_dev_feature — 개발 기능 DLL 하나(`Source/Dev/Features/<이름>/`, 매니페스트 종류 DevFeature).
+# sw_add_dev_feature — 개발 기능 DLL 하나(`Source/Dev/Features/<이름>/` · GameFramework 의 개발 몫 `Source/Dev/Game/`, 매니페스트 종류 DevFeature).
 #   개발 기반 EngineDev(감시 값 · 개발 명령 · HUD 절 등록부)와 매니페스트 의존 가운데 키트 · GameFramework 를 링크한다(목록은 매니페스트가 원본, 에디터 확장과 같다).
 #   키트의 개발 몫(감시 값 · 개발 명령)을 키트 DLL 밖에 두어 개발 구성의 키트 DLL 이 배포본과 같은 소스로 지어지고, 개발 몫만 따로 핫 리로드한다.
 #   언리얼은 같은 자리를 런타임 모듈 안 `WITH_GAMEPLAY_DEBUGGER` 로 두지만, 여기는 모듈 단위 리로드가 있어 DLL 로 가른다.
-#   바로 아래 `Client/` · `Server/` 는 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 Game_Client_<X> 짝)이라 뺀다.
+#   바로 아래 `Client/` · `Server/` 에 매니페스트가 있으면 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 Game_Client_<X> 짝)이라 뺀다. 없으면 이 DLL 의 클라이언트 · 서버 몫이고
+#   sw_add_module_library 가 구성의 표로 거른다(GameFrameworkDev 의 `Client/`).
 #   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(DevTools · SW_TOOL_INTERNAL)이다.
 # ------------------------------------------------------------------------------
 function(sw_add_dev_feature DEV_FEATURE_NAME)
@@ -129,7 +129,20 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 	get_property(module_dir GLOBAL PROPERTY SW_MODULE_${DEV_FEATURE_NAME}_DIR)
 	sw_glob_source_tree(list_dev_feature_source RECURSE "${module_dir}/*.cpp" "${module_dir}/*.h")
 	sw_get_module_folder_regex(dev_feature_directory_regex "${module_dir}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
-	list(FILTER list_dev_feature_source EXCLUDE REGEX "${dev_feature_directory_regex}/(Client|Server)/")
+	set(child_module_regex "")
+	get_property(list_module_name GLOBAL PROPERTY SW_MODULE_NAMES)
+	foreach(other_module IN LISTS list_module_name)
+		get_property(other_module_dir GLOBAL PROPERTY SW_MODULE_${other_module}_DIR)
+		foreach(target_folder Client Server)
+			if(other_module_dir STREQUAL "${module_dir}/${target_folder}")
+				list(APPEND child_module_regex "${dev_feature_directory_regex}/${target_folder}/")
+			endif()
+		endforeach()
+	endforeach()
+	list(JOIN child_module_regex "|" child_module_regex)
+	if(child_module_regex)
+		list(FILTER list_dev_feature_source EXCLUDE REGEX "${child_module_regex}")
+	endif()
 	set(list_dev_feature_cpp ${list_dev_feature_source})
 	list(FILTER list_dev_feature_cpp INCLUDE REGEX "\\.cpp$")
 	if(NOT list_dev_feature_cpp)
@@ -145,7 +158,7 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 		SOURCES ${list_dev_feature_source}
 		LINK_PRIVATE EngineDev Engine ${list_linked_module} ${ARG_LINK_PRIVATE}
 		DEFINITIONS ${ARG_DEFINITIONS}
-		REFLECTION_EXCLUDE "${dev_feature_directory_regex}/(Client|Server)/"
+		REFLECTION_EXCLUDE "${child_module_regex}"
 	)
 endfunction()
 

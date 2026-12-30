@@ -7822,8 +7822,8 @@
     "SW_DEV_TOOLS_IMPORTS": "SW_DEV_TOOLS_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
     "SW_DEV_ENGINE_EXPORTS": "SW_DEV_ENGINE_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
     "SW_DEV_ENGINE_IMPORTS": "SW_DEV_ENGINE_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
-    "SW_DEV_GAME_EXPORTS": "SW_DEV_GAME_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
-    "SW_DEV_GAME_IMPORTS": "SW_DEV_GAME_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
+    "SW_DEV_GAME_EXPORTS": "SW_DEV_ENGINE_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
+    "SW_DEV_GAME_IMPORTS": "SW_DEV_ENGINE_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
     "SW_MODULEMANAGER_EXPORTS": "SW_GAMEHOST_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
     "SW_MODULEMANAGER_IMPORTS": "SW_GAMEHOST_API — 내보내기 · 가져오기 표지 대신 CMake 가 라이브러리 매크로에 값을 준다(sw_configure_dll_exports)",
     "GameNetSessionSubsystem": "NetSessionSubsystem — Engine 층 형식에 Game 층 낱말을 붙이지 않는다(NamingCpp 층 낱말)",
@@ -14546,6 +14546,7 @@
     "issueLevelBarriers": "FrameGraphBarriers::issue — 배리어 발행과 전환 수는 그 형식이 가진다",
     "_graphTransitionCount": "FrameGraphBarriers::getTransitionCount — 배리어 발행과 전환 수는 그 형식이 가진다",
     "EnvironmentMaterial": "CachedMaterialInstance — 캐시에서 잡은 머티리얼과 인스턴스의 한 쌍이다. 환경 컴포넌트만의 것이 아니라 메시 입자 · 임포스터도 쓴다",
+    "SW_DEV_GAME_API": "SW_DEV_ENGINE_API — GameFrameworkDev 는 핫 리로드하는 개발 기능 DLL 이라 내보내는 형식이 없다. 남이 링크해 부르는 개발 형식은 EngineDev 가 내보낸다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

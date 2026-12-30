@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -8,18 +8,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Network/NetSendThrottleSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
-
-#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -127,16 +121,6 @@ namespace sw
     GameObjectManager& NetSimulationWorld::getObjectManager()
     {
         return *_pScene->getObjectManager();
-    }
-
-    bool NetSimulationWorld::instantiateMinigameMap( string_view minigame )
-    {
-        GamePack packConfig{};
-        packConfig._packRoot = GameInstanceSubsystem::getSubsystem<const GameConfig>()._packRoot;
-        MinigameDef definition{};
-        if ( MinigameSubsystem::loadDefinitionFile( packConfig, minigame, definition ) == false )
-            return false; // 이유는 읽기가 남겼다
-        return instantiateScene( definition._map.get() );
     }
 
     bool NetSimulationWorld::instantiateScene( string_view scenePath )

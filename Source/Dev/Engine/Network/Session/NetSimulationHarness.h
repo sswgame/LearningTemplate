@@ -99,7 +99,7 @@ namespace sw
      * @details 월드가 소유하며 월드와 함께 종료된다.
      *          핸들러(`INetMessageHandler`)는 `INetSimulationGame::createSession` 에서 `world.getRouter()` 에 등록한다. 하니스가 틱마다 받은 메시지를 핸들러에 나눠 준다.
      */
-    class SW_DEV_GAME_API INetSimulationSession
+    class SW_DEV_ENGINE_API INetSimulationSession
     {
     public:
         INetSimulationSession()          = default;
@@ -169,7 +169,7 @@ namespace sw
      * @class NetSimulationWorld
      * @brief 하니스의 월드 하나입니다. 자기 씬(오브젝트 매니저와 물리), 호스트, 메시지 라우터, 세션을 가지며 하니스가 만들고 소유합니다.
      */
-    class SW_DEV_GAME_API NetSimulationWorld
+    class SW_DEV_ENGINE_API NetSimulationWorld
     {
     public:
         /**
@@ -197,12 +197,7 @@ namespace sw
 
         Scene&             getScene() { return *_pScene; }
         GameObjectManager& getObjectManager();
-        /**
-         * @brief 미니게임 @p minigame 의 정의 파일에 적힌 맵을 이 월드의 씬에 풀어 넣습니다(게임의 `createSession` 이 월드 내용을 만들 때).
-         * @return 정의 · 맵을 읽고 풀었으면 true. 아니면 이유를 남기고 false 다(월드는 비거나 덜 찬 채로 남는다).
-         */
-        [[nodiscard]] bool instantiateMinigameMap( string_view minigame );
-        /** @brief 씬 파일 @p scenePath 를 이 월드의 씬에 풀어 넣습니다. 못 읽거나 못 풀면 이유를 남기고 false 입니다. */
+        /** @brief 씬 파일 @p scenePath 를 이 월드의 씬에 풀어 넣습니다(게임의 `createSession` 이 월드 내용을 만들 때). 못 읽거나 못 풀면 이유를 남기고 false 입니다(월드는 비거나 덜 찬 채로 남는다). */
         [[nodiscard]] bool instantiateScene( string_view scenePath );
         /** @brief 키트가 보내고 연결을 묻는 창구입니다(게임 세션의 `NetSessionSubsystem::getPeers` 와 같은 모양). 호스트 자체(연결 · 진행)는 하니스만 다룬다. */
         INetPeers&             getPeers() { return _host; }
@@ -216,7 +211,7 @@ namespace sw
          * @brief 다른 전송을 감싸 보내고 받은 바이트를 셉니다. 목적지별 송신량도 셉니다.
          * @details 하니스가 호스트와 흉내 사이에 둔다.
          */
-        class SW_DEV_GAME_API TrafficCounter final : public INetTransport
+        class SW_DEV_ENGINE_API TrafficCounter final : public INetTransport
         {
         public:
             explicit TrafficCounter( INetTransport* pInner );
@@ -285,7 +280,7 @@ namespace sw
      * @endcode
      */
     REFLECT( DevReflect )
-    class SW_DEV_GAME_API NetSimulationHarness
+    class SW_DEV_ENGINE_API NetSimulationHarness
     {
     public:
         REFLECT_BODY( DevReflect );

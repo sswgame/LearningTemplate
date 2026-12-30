@@ -15,7 +15,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

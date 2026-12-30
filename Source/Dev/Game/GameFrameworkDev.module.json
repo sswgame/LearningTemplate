@@ -1,7 +1,7 @@
 {
     "_name": "GameFrameworkDev",
-    "_type": "GameFramework",
-    "_description": "GameFramework 개발 전용 공유 모듈 — GF 창구(IGameSettingsOverride · ISnapshotFaultHook)의 개발 구현과 GF 의 개발 명령 · 치트 · 디버그 HUD 섹션 · 자동화 감시 값 · 시나리오 단계를 정적 등록한다(언리얼 DeveloperTool · GameplayDebugger 모듈 자리). 배포는 짓지 않는다",
+    "_type": "DevFeature",
+    "_description": "GameFramework 의 개발 기능 DLL — 핫 리로드한다. GF 창구(IGameSettingsOverride · ISnapshotFaultHook · ISplineRoadPreview · IScheduleDebugText)의 개발 구현과 GF 의 개발 명령 · 치트 · 디버그 HUD 섹션 · 자동화 감시 값 · 시나리오 단계를 정적 등록한다(언리얼 DeveloperTool · GameplayDebugger 모듈 자리). 내보내는 형식이 없고 다른 모듈은 링크하지 않는다. 배포는 짓지 않는다",
     "_listDependency": [
         {
             "_name": "GameFramework"

@@ -17,14 +17,15 @@
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "Game/Samples/Hub/Network/Dev/MinigameNetSimulationMap.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
@@ -172,7 +173,7 @@ namespace sw
 
     unique_ptr<INetSimulationSession> ShooterNetSimulationGame::createSession( NetSimulationWorld& world )
     {
-        if ( world.instantiateMinigameMap( kMinigame ) == false )
+        if ( MinigameNetSimulationMap::instantiate( world, kMinigame ) == false )
             return nullptr; // 이유는 월드가 남겼다
         GameObjectManager&     manager    = world.getObjectManager();
         const GameObjectHandle pawnObject = findPawnObject( manager );
