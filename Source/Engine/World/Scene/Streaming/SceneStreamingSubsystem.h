@@ -34,7 +34,7 @@
  * 물리(`ScenePhysicsSubsystem`, 층이 위)가 프레임마다 이것을 물어 동적 강체 · 캐릭터 컨트롤러를 시뮬레이션에서 빼고, 셀이 오르면 풀어 지금 트랜스폼에서 바디를 다시 만든다.
  * 문서의 조각이 없는 셀(늘 올라 있는 지형만)은 바닥이 있다고 본다.
  *
- * [세이브] 떠 둔 상태는 목적 `Snapshot` 이다(런타임 칸까지 — `Scene::captureCellNodes`). 세이브 봉투(`GameStateSnapshot`)는 셀이 든 오브젝트를 씬 섹션에서 빼고(`isCellObject`)
+ * [세이브] 떠 둔 상태는 목적 `Snapshot` 이다(런타임 칸까지 — `Scene::captureCellNodes`). 세이브 봉투(`GameStateSnapshot`)는 셀이 든 오브젝트를 씬 섹션에서 빼고(`Scene::PartMembership`)
  * 조각마다 문서 내용에서 달라진 상태를 따로 싣는다(`captureSaveState`, 올라 있으면 지금 떠서). 복원은 매니저를 비우면 조각을 문서 내용으로 되돌리고(`onSceneCleared`, 월드는 놓지 않는다)
  * 세이브의 상태를 얹는다(`applySaveState`) — 다음 갱신이 원점 둘레를 그 상태로 짓는다. 짓기는 씬 오브젝트를 모두 숨긴 채 만들고 배치를 이은 뒤 한 번에 드러내 등록하므로
  * 물리 · 내비 · AI 는 서로가 모두 선 뒤에 찾는다.
@@ -85,7 +85,6 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/World/Scene/GameObjectGroupTable.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSettings.h"
@@ -230,12 +229,8 @@ namespace sw
          *          조각 차례로 지어 같은 좌표의 앞 조각이 먼저 선다. 카메라 원점이 다시 서면 다음 갱신이 반경 밖 조각을 상태를 떠 내린다.
          */
         void instantiateRestoredCells();
-        /** @brief 오브젝트(또는 그 조상)가 셀에 들어 있으면 true 입니다 — 세이브의 씬 섹션이 빼는 오브젝트입니다(셀 몫은 `captureSaveState` 가 싣는다). */
-        bool isCellObject( uint64 objectID ) const;
-        /** @brief 오브젝트 자신이 이 서비스의 목록에 들어 있으면 true 입니다(조상은 보지 않는다) — 조상이 다른 묶음에 든 오브젝트를 두 번 뜨지 않게 가린다(`Scene::collectCellGroup`). */
-        bool isListedObject( uint64 objectID ) const;
-        /** @brief 오브젝트 @p objectID 를 셀의 목록에서 뺍니다 — 셀을 내려도 남습니다(`Scene::releaseFromParts`). 든 적이 없으면 할 일이 없습니다. */
-        void releaseObject( uint64 objectID );
+        /** @brief 소속 표에서 뺀 오브젝트 @p objectID 를 셀 @p part 의 목록에서도 뺍니다 — 셀을 내려도 남습니다(`Scene::releaseFromParts`). */
+        void releaseObject( const Scene::Part& part, uint64 objectID );
         /**
          * @brief 월드 자리 @p position 의 셀에 있거나 경계가 그 자리를 덮는 문서의 조각(켜진 레이어)이 올라 있지 않으면 true 입니다 — 바닥이 없다(읽는 중 · 짓는 중 포함, 실패한 조각 제외).
          * @details 물리(`ScenePhysicsSubsystem`)가 동적 바디를 쥘지 묻는다. 스트리밍하지 않으면 false 입니다.
@@ -399,6 +394,8 @@ namespace sw
             uint32   _slotIndex{ 0 };
         };
 
+        /** @brief 이 격자의 조각 @p slotIndex 를 가리키는 소속입니다. */
+        Scene::Part makePart( uint32 slotIndex ) const { return Scene::Part{ _anchorObjectID, slotIndex, Scene::PartType::Cell }; }
         /** @brief 셀 좌표의 표 키입니다. */
         static uint64 makeCellKey( const StreamingCellCoord& cell );
         /** @brief 원점들 중 가장 가까운 것까지 경계 @p bounds 의 거리 제곱입니다. 원점이 없으면 가장 큰 값입니다. */
@@ -450,7 +447,6 @@ namespace sw
         vector<uint32>                        _listActive;           ///< 올라 있거나 올리는 중인 조각(`setSlotState` 가 맞춘다, 차례 없음)
         vector<uint32>                        _listHLODDirty;        ///< 대리를 다시 맞출 조각(올랐거나 내려갔다 · 대리가 아직 서지 않았다)
         vector<uint32>                        _listLayeredHLOD;      ///< 레이어가 있고 대리가 있는 조각 — 레이어를 껐다 켜면 대리가 다시 서므로 프레임마다 본다
-        GameObjectGroupTable<uint32>          _objectSlots;          ///< 다 지었거나 옮겨 온 오브젝트 id → 든 조각(`_listObjectID` 의 거울)
         vector<StreamingSource>               _listExternalSource;   ///< `setExternalSources`
         vector<StreamingSource>               _listCameraSource;     ///< `setCameraSources`. 화면 뷰마다 하나, 반경은 월드 설정의 로딩 반경
         vector<StreamingSource>               _listLinkSource;       ///< `setLinkSources`

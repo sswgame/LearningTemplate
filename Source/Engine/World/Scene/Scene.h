@@ -139,6 +139,49 @@ namespace sw
             uint64                                 _maxUsedFileID{ 0 };
         };
 
+        /** @brief 씬 안에서 함께 오르내리는 묶음의 종류입니다. */
+        ENUM()
+        enum class PartType : uint8
+        {
+            Cell,      ///< 스트리밍 셀 조각(하위 레벨 격자의 것 포함)
+            DataLayer, ///< 데이터 레이어 묶음
+            SubLevel,  ///< 하위 레벨의 앵커 · 멤버
+        };
+
+        /** @brief 오브젝트가 든 묶음 하나입니다. */
+        struct Part
+        {
+            uint64   _anchorObjectID{ 0 }; ///< 하위 레벨의 앵커 오브젝트 id. 셀이면 그 격자의 앵커이고, 바탕 씬의 셀 · 레이어 묶음은 0 이다
+            uint32   _index{ 0 };          ///< 셀 조각 번호 · 레이어 묶음 번호. 하위 레벨은 쓰지 않는다
+            PartType _type{ PartType::Cell };
+        };
+
+        /**
+         * @class PartMembership
+         * @brief 오브젝트 id → 든 묶음입니다. 한 오브젝트는 많아야 한 묶음에 든다 — 두 묶음에 들면 한쪽이 내려갈 때 지워지고 세이브에 두 번 실린다.
+         * @details 묶음을 짓고 내리는 서브시스템(스트리밍 · 데이터 레이어 · 하위 레벨)이 드러낸 오브젝트를 넣고 내릴 때 뺀다. 묶음의 오브젝트에 붙은 자식(중첩 프리팹 부품)은 표에 없고 조상으로 답한다.
+         */
+        class SW_API PartMembership
+        {
+        public:
+            /** @brief 오브젝트 @p objectID 를 @p part 에 넣습니다. 다른 묶음에 있었으면 옮깁니다. */
+            void set( uint64 objectID, const Part& part ) { _mapPart[objectID] = part; }
+            void set( const vector<uint64>& listObjectID, const Part& part );
+            void erase( const vector<uint64>& listObjectID );
+            /** @brief 오브젝트를 표에서 빼고 든 묶음을 돌려줍니다. 없으면 nullopt 입니다. */
+            optional<Part> take( uint64 objectID );
+            /** @brief 오브젝트 자신이 든 묶음입니다(조상은 보지 않는다). 없으면 nullptr 입니다. */
+            const Part* find( uint64 objectID ) const;
+            /**
+             * @brief @p pObject 나 함께 지워지는 조상이 든 묶음입니다. 없으면 nullptr 입니다. @p type 을 주면 그 종류만 봅니다 — 하위 레벨의 셀 오브젝트는 셀 몫이면서 앵커를 거쳐 하위 레벨 몫이다.
+             * @details 부모가 지워져도 남는 것(탑승자, `GameObject::isKeptWhenParentDestroyed`)에서 걷기를 멈춘다.
+             */
+            const Part* findInChain( const GameObject* pObject, optional<PartType> type = nullopt ) const;
+
+        private:
+            unordered_map<uint64, Part> _mapPart;
+        };
+
         /** @brief 쓸 수 있는 게임 카메라가 없을 때 씬이 만드는 카메라 오브젝트의 이름입니다. 시나리오 데이터가 이 이름으로 카메라를 찾는다. */
         static constexpr utf8 kDefaultGameCameraName[] = "GameCamera";
 
@@ -360,6 +403,9 @@ namespace sw
          * @details 쿠킹 목록이 없는 실행(소스 Dev)은 비동기 로드 워커가 지은 씬에서 불러 그 자리를 채운다(`SceneLoadQueue::runJob`).
          */
         void collectPreloadAssetPaths( vector<string>& outListPath ) const;
+        /** @brief 오브젝트가 든 묶음(셀 · 데이터 레이어 · 하위 레벨)의 표입니다. 바꾸는 쪽은 그 묶음을 든 서브시스템뿐입니다. */
+        PartMembership&       getPartMembership() { return _partMembership; }
+        const PartMembership& getPartMembership() const { return _partMembership; }
         /** @brief 만들 때 받은 엔진 서비스 묶음입니다. */
         const SceneEngineSubsystems& getSceneEngineSubsystems() const { return _services; }
         /** @brief 씬 기본 머티리얼입니다(`MaterialCache` 에서 빌린 것). `initialize` 가 잡지 못했으면 nullptr 입니다. */
@@ -512,8 +558,9 @@ namespace sw
         uint64                        _handleSerial; ///< 씬 매니저가 씬을 받을 때 매긴다(`SceneSubsystem::applyScene`)
         string                        _name;
         string                        _sourcePath;
-        SceneSettings                 _sceneSettings; ///< 씬 파일의 월드 설정(`instantiate` 가 읽고 `serializeToDocument` 가 쓴다)
-        SceneEngineSubsystems         _services;      ///< 만들 때 받은 엔진 서비스(빌림). 오브젝트 매니저도 같은 묶음으로 만든다
+        SceneSettings                 _sceneSettings;  ///< 씬 파일의 월드 설정(`instantiate` 가 읽고 `serializeToDocument` 가 쓴다)
+        SceneEngineSubsystems         _services;       ///< 만들 때 받은 엔진 서비스(빌림). 오브젝트 매니저도 같은 묶음으로 만든다
+        PartMembership                _partMembership; ///< 매니저의 서브시스템이 쓰므로 매니저보다 먼저 두어 나중에 사라진다
         unique_ptr<GameObjectManager> _objectManager;
         unique_ptr<DefaultMaterial>   _defaultMaterial;
         /** @brief 놓인 인스턴스의 오브젝트 id → 프리팹 기록입니다. */

@@ -54,7 +54,6 @@ namespace sw
         , _listActive{}
         , _listHLODDirty{}
         , _listLayeredHLOD{}
-        , _objectSlots{}
         , _listExternalSource{}
         , _listCameraSource{}
         , _listLinkSource{}
@@ -282,13 +281,16 @@ namespace sw
     void SceneStreamingSubsystem::clearSlots()
     {
         ++_floorSerial;
+        for ( const unique_ptr<CellSlot>& pSlot : _listCell )
+        {
+            _pScene->getPartMembership().erase( pSlot->_listObjectID );
+        }
         _listCell.clear();
         _mapCellIndex.clear();
         _mapCoverIndex.clear();
         _listActive.clear();
         _listHLODDirty.clear();
         _listLayeredHLOD.clear();
-        _objectSlots.clear();
         _listRestoredSlot.clear(); // 번호가 가리키던 조각이 사라졌다
     }
 
@@ -453,29 +455,18 @@ namespace sw
         { return getSlot( slotIndex )._state == CellState::Loaded; } );
     }
 
-    bool SceneStreamingSubsystem::isListedObject( const uint64 objectID ) const
+    void SceneStreamingSubsystem::releaseObject( const Scene::Part& part, const uint64 objectID )
     {
-        const bool bHere = _objectSlots.contains( objectID );
-        return bHere || ContainerUtil::containsIf( _listWorld, [objectID]( const unique_ptr<SceneStreamingSubsystem>& pWorld )
-        { return pWorld->isListedObject( objectID ); } );
-    }
-
-    void SceneStreamingSubsystem::releaseObject( const uint64 objectID )
-    {
-        for ( unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
+        if ( part._anchorObjectID == _anchorObjectID )
         {
-            pWorld->releaseObject( objectID );
+            (void)VectorUtil::removeValue( getSlot( part._index )._listObjectID, objectID );
+            return;
         }
-        const optional<uint32> slotIndex = _objectSlots.take( objectID );
-        if ( slotIndex.has_value() )
-            (void)VectorUtil::removeValue( getSlot( *slotIndex )._listObjectID, objectID );
-    }
-
-    bool SceneStreamingSubsystem::isCellObject( const uint64 objectID ) const
-    {
-        const bool bHere = _pScene != nullptr && _objectSlots.findInChain( _pScene->getObjectManager()->findGameObjectByID( objectID ) ) != nullptr;
-        return bHere || ContainerUtil::containsIf( _listWorld, [objectID]( const unique_ptr<SceneStreamingSubsystem>& pWorld )
-        { return pWorld->isCellObject( objectID ); } );
+        for ( const unique_ptr<SceneStreamingSubsystem>& pWorld : _listWorld )
+        {
+            if ( pWorld->_anchorObjectID == part._anchorObjectID )
+                pWorld->releaseObject( part, objectID );
+        }
     }
 
     bool SceneStreamingSubsystem::isCellStreamingCompleted( const StreamingCellCoord& cell ) const
@@ -858,9 +849,8 @@ namespace sw
         // 원점이 하나도 없으면(관찰자 없는 서버) 스폰을 셀에 넣지 않는다 — "반경 밖" 이 월드 전체가 되어 모든 스폰이 내려간다. 원점이 덮지 않는 셀에서만 내린다.
         const bool                     bStreamSpawns = getActiveSources().empty() == false;
         const NetObjectTableSubsystem& netObjects    = _pScene->getObjectManager()->getSubsystem<NetObjectTableSubsystem>();
-        const SceneSubLevelSubsystem&  subLevels     = _pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
         vector<MoveCandidate>          listMove;
-        _pScene->getObjectManager()->forEachGameObject( SceneIterationKey{}, [this, &listMove, bStreamSpawns, &netObjects, &subLevels]( const GameObject* pObject )
+        _pScene->getObjectManager()->forEachGameObject( SceneIterationKey{}, [this, &listMove, bStreamSpawns, &netObjects]( const GameObject* pObject )
         {
             const bool bDerived = pObject->isTransient() || pObject->isPendingDestroy();
             // 하위 레벨 격자에서는 앵커에 붙은 것이 루트다
@@ -871,12 +861,13 @@ namespace sw
             StreamingCellCoord cell{};
             if ( tryComputeObjectCell( *pObject, cell ) == false )
                 return; // 자리가 없다 — 쿠커도 기본 묶음에 둔다
-            const uint64        objectID   = pObject->getObjectID();
-            const uint32* const pOwnerSlot = _objectSlots.find( objectID );
-            if ( pOwnerSlot != nullptr )
+            const uint64             objectID = pObject->getObjectID();
+            const Scene::Part* const pPart    = _pScene->getPartMembership().find( objectID );
+            const bool               bInGrid  = pPart != nullptr && pPart->_type == Scene::PartType::Cell && pPart->_anchorObjectID == _anchorObjectID;
+            if ( bInGrid )
             {
-                if ( getSlot( *pOwnerSlot )._cell != cell )
-                    listMove.push_back( MoveCandidate{ objectID, *pOwnerSlot, cell } );
+                if ( getSlot( pPart->_index )._cell != cell )
+                    listMove.push_back( MoveCandidate{ objectID, pPart->_index, cell } );
                 return;
             }
             if ( _anchorObjectID != 0 )
@@ -884,9 +875,9 @@ namespace sw
             // 셀에 들지 않은 루트 — 늘 올라 있는 것 · 레이어 묶음 · 네트워크로 복제하는 스폰(생성 번호, `NetObjectTableSubsystem::registerSpawned`)은 그대로,
             // 그 밖의 런타임 스폰은 반경 밖이면 그 자리 셀에 든다. 복제 스폰은 서버가 매긴 번호 · 씬 오브젝트 id 가 클라이언트와 이어져 있어 셀과 함께 지우면 복제가 끊긴다 —
             // 보일지 말지는 복제기의 관심 영역(관찰자 반경)이 정한다(언리얼도 복제 액터의 존재는 서버가, 클라이언트 관련성은 Replication Graph 가 정한다).
-            // 하위 레벨 멤버는 앵커에서 떼어 루트가 되어도 하위 레벨 몫이다. 셀에 넣으면 두 묶음에 들어 셀과 함께 지워지고 세이브에 두 번 실린다(`Scene::collectCellGroup` 과 같은 규칙).
+            // 다른 묶음에 든 것(부모에서 떼어 루트가 된 하위 레벨 멤버 · 그 격자의 셀 오브젝트 · 레이어 묶음에 붙었던 자식)은 그 묶음 몫이다 — 옮기면 그 묶음이 내려갈 때 함께 지워진다.
             const bool bReplicated = ( netObjects.findID( *pObject ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
-            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findGameObjectDataLayers( objectID ) != nullptr || bReplicated || subLevels.isSubLevelObject( objectID );
+            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findGameObjectDataLayers( objectID ) != nullptr || bReplicated || pPart != nullptr;
             const bool bMayMove    = bStreamSpawns && bResident == false;
             if ( bMayMove && isWithinSources( _grid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
                 listMove.push_back( MoveCandidate{ objectID, kNoSlot, cell } );
@@ -956,11 +947,8 @@ namespace sw
         {
             if ( fromIndex == kNoSlot )
                 (void)_pScene->getOrAssignFileID( rootObjectID ); // 셀에 드는 스폰도 셀 씬 오브젝트처럼 파일 id 를 든다
-            for ( const uint64 objectID : listGroup )
-            {
-                to._listObjectID.push_back( objectID );
-                _objectSlots.set( objectID, toIndex );
-            }
+            to._listObjectID.insert( to._listObjectID.end(), listGroup.begin(), listGroup.end() );
+            _pScene->getPartMembership().set( listGroup, makePart( toIndex ) );
             return;
         }
 
@@ -970,10 +958,7 @@ namespace sw
             (void)_pScene->getOrAssignFileID( rootObjectID );
         vector<SceneDocument::GameObjectNode> listNode;
         _pScene->captureNodesForUnload( listGroup, listNode );
-        for ( const uint64 objectID : listGroup )
-        {
-            _objectSlots.erase( objectID );
-        }
+        _pScene->getPartMembership().erase( listGroup );
         _pScene->unloadCell( listGroup );
         // 짓는 중인 조각은 짓기를 처음으로 되돌린다. 짓기는 시작 때의 `_listNode` 만 지어, 들어온 씬 오브젝트는 조각이 다 지어져도 서지 않는다.
         // 끝난 뒤 따로 지으면 같은 배치가 아니다. 지은 것은 드러난 적이 없어 뜰 상태가 없고, 읽은 내용은 그대로 두어 다시 읽지 않는다(`Ready`).
@@ -1111,10 +1096,7 @@ namespace sw
             setSlotState( slot, CellState::Failed );
             return true;
         }
-        for ( const uint64 objectID : slot._listObjectID )
-        {
-            _objectSlots.set( objectID, slotIndex );
-        }
+        _pScene->getPartMembership().set( slot._listObjectID, makePart( slotIndex ) );
         setSlotState( slot, CellState::Loaded );
         slot._changeSerial = takeChangeSerial();
         if ( slot._heldSince.has_value() )
@@ -1166,10 +1148,7 @@ namespace sw
                 {
                     slot._heldSince.reset();
                 }
-                for ( const uint64 objectID : slot._listObjectID )
-                {
-                    _objectSlots.erase( objectID );
-                }
+                _pScene->getPartMembership().erase( slot._listObjectID );
                 _pScene->unloadCell( slot._listObjectID );
                 slot._listObjectID.clear();
                 slot._changeSerial = takeChangeSerial();

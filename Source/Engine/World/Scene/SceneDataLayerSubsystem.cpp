@@ -26,7 +26,6 @@ namespace sw
         , _settings{}
         , _listGroup{}
         , _uniqueActiveLayer{}
-        , _objectGroups{}
         , _layerTags{}
         , _activeSerial{ 0 }
         , _groupSerial{ 0 }
@@ -39,9 +38,9 @@ namespace sw
         _pScene   = &scene;
         _settings = settings;
         scene.recordHeldFileIDs( listLayeredNode ); // 켜지 않은 레이어의 씬 오브젝트는 오브젝트가 없다
+        removeMembership();
         _listGroup.clear();
         _uniqueActiveLayer.clear();
-        _objectGroups.clear();
         for ( const SceneDataLayerDef& layer : settings._listDataLayer )
         {
             if ( bActivateAll || layer._bInitiallyActive )
@@ -95,9 +94,9 @@ namespace sw
     {
         if ( _pScene == nullptr )
             return;
+        removeMembership();
         _listGroup.clear();
         _uniqueActiveLayer.clear();
-        _objectGroups.clear();
         _pScene = nullptr;
         _bDirty = SW_FALSE;
         publishActiveLayers();
@@ -107,13 +106,13 @@ namespace sw
     {
         // 매니저가 오브젝트를 비웠다(세이브 복원) — 묶음 · 켜진 레이어 · 떠 둔 상태는 지키고 지은 표시만 지운다. 다음 갱신이 켜진 묶음을 다시 짓는다(스트리밍 셀과 같다).
         // 씬을 받지 않은 매니저(소멸 · 미리보기)는 지킬 것이 없다.
+        removeMembership();
         for ( Group& group : _listGroup )
         {
             group._listObjectID.clear();
             group._bBuilt  = SW_FALSE;
             group._bFailed = SW_FALSE;
         }
-        _objectGroups.clear();
         _bDirty = _pScene != nullptr ? SW_TRUE : SW_FALSE;
     }
 
@@ -169,46 +168,39 @@ namespace sw
 
     void SceneDataLayerSubsystem::restoreState( Scene& scene, const SceneSettings& settings, State state )
     {
-        _pScene    = &scene;
-        _settings  = settings;
+        _pScene   = &scene;
+        _settings = settings;
+        removeMembership();
         _listGroup = std::move( state._listGroup );
+        for ( uint32 groupIndex = 0; groupIndex < static_cast<uint32>( _listGroup.size() ); ++groupIndex )
+        {
+            addMembership( groupIndex );
+        }
         _uniqueActiveLayer.clear();
         for ( const string& layer : state._listActiveLayer )
         {
             _uniqueActiveLayer.insert( layer );
         }
-        rebuildObjectGroupMap();
         _bDirty = SW_FALSE;
         publishActiveLayers();
     }
 
-    void SceneDataLayerSubsystem::rebuildObjectGroupMap()
+    void SceneDataLayerSubsystem::removeMembership()
     {
-        _objectGroups.clear();
-        for ( uint32 groupIndex = 0; groupIndex < static_cast<uint32>( _listGroup.size() ); ++groupIndex )
+        for ( const Group& group : _listGroup )
         {
-            for ( const uint64 objectID : _listGroup[groupIndex]._listObjectID )
-            {
-                _objectGroups.set( objectID, groupIndex );
-            }
+            _pScene->getPartMembership().erase( group._listObjectID );
         }
     }
 
-    bool SceneDataLayerSubsystem::isListedObject( const uint64 objectID ) const
+    void SceneDataLayerSubsystem::addMembership( const uint32 groupIndex )
     {
-        return _objectGroups.contains( objectID );
+        _pScene->getPartMembership().set( _listGroup[groupIndex]._listObjectID, Scene::Part{ 0, groupIndex, Scene::PartType::DataLayer } );
     }
 
-    void SceneDataLayerSubsystem::releaseObject( const uint64 objectID )
+    void SceneDataLayerSubsystem::releaseObject( const uint32 groupIndex, const uint64 objectID )
     {
-        const optional<uint32> groupIndex = _objectGroups.take( objectID );
-        if ( groupIndex.has_value() )
-            (void)VectorUtil::removeValue( _listGroup[*groupIndex]._listObjectID, objectID );
-    }
-
-    bool SceneDataLayerSubsystem::isGroupObject( const uint64 objectID ) const
-    {
-        return _pScene != nullptr && _objectGroups.findInChain( _pScene->getObjectManager()->findGameObjectByID( objectID ) ) != nullptr;
+        (void)VectorUtil::removeValue( _listGroup[groupIndex]._listObjectID, objectID );
     }
 
     void SceneDataLayerSubsystem::SavedGroup::serializeState( StateIO& io )
@@ -295,6 +287,7 @@ namespace sw
             }
             if ( pGroup->_bBuilt )
             {
+                _pScene->getPartMembership().erase( pGroup->_listObjectID );
                 _pScene->unloadCell( pGroup->_listObjectID ); // 복원은 비운 매니저 위다 — 남은 오브젝트가 있으면 세이브의 상태로 갈아 끼운다
                 pGroup->_listObjectID.clear();
                 pGroup->_bBuilt = SW_FALSE;
@@ -305,7 +298,6 @@ namespace sw
             pGroup->_bStateHeld   = saved._bStateHeld;
             pGroup->_bFailed      = SW_FALSE;
         }
-        rebuildObjectGroupMap();
         _bDirty = SW_TRUE;
         publishActiveLayers();
     }
@@ -320,10 +312,7 @@ namespace sw
             // 다시 켤 때 이 상태로 짓는다 — 내리기 전에 뜬다(런타임 칸까지, 스트리밍 셀과 같다). 문서(`_listNode`)는 저장이 다시 쓰도록 그대로 둔다.
             _pScene->captureNodesForUnload( group._listObjectID, group._listHeldNode );
             group._bStateHeld = SW_TRUE;
-            for ( const uint64 objectID : group._listObjectID )
-            {
-                _objectGroups.erase( objectID );
-            }
+            _pScene->getPartMembership().erase( group._listObjectID );
             _pScene->unloadCell( group._listObjectID );
             group._listObjectID.clear();
             group._bBuilt = SW_FALSE;
@@ -339,10 +328,7 @@ namespace sw
             {
                 group._bBuilt = SW_TRUE;
                 ++_groupSerial;
-                for ( const uint64 objectID : group._listObjectID )
-                {
-                    _objectGroups.set( objectID, static_cast<uint32>( &group - _listGroup.data() ) );
-                }
+                addMembership( static_cast<uint32>( &group - _listGroup.data() ) );
                 continue;
             }
             // 묶음은 레이어가 하나 이상이다 — `beginScene` 이 레이어 없는 씬 오브젝트를 받지 않고, `restoreState` 는 그 묶음을 뜬 것이다.

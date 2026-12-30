@@ -527,6 +527,7 @@ namespace sw
         , _sourcePath{}
         , _sceneSettings{}
         , _services{ services }
+        , _partMembership{}
         , _objectManager{ make_unique<GameObjectManager>( services ) }
         , _defaultMaterial{ make_unique<DefaultMaterial>() }
         , _baseScenePath{}
@@ -734,9 +735,6 @@ namespace sw
 
         // 계층의 자손 — 부모와 함께 지워지는 것 전부다(플레이 중 붙인 것까지). 부모가 지워져도 남는 것, 세운 쪽이 다시 세우는 파생, 서버가 번호를 준 복제 스폰, 제 묶음이 따로 뜨는 것은 뺀다.
         const NetObjectTableSubsystem& netObjects = _objectManager->getSubsystem<NetObjectTableSubsystem>();
-        const SceneStreamingSubsystem& streaming  = _objectManager->getSubsystem<SceneStreamingSubsystem>();
-        const SceneDataLayerSubsystem& dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>();
-        const SceneSubLevelSubsystem&  subLevels  = _objectManager->getSubsystem<SceneSubLevelSubsystem>();
         vector<GameObject*>            listChild;
         for ( size_t index = 0; index < outListObjectID.size(); ++index )
         {
@@ -747,8 +745,8 @@ namespace sw
             for ( const GameObject* pChild : listChild )
             {
                 const uint64 childID   = pChild->getObjectID();
-                const bool   bSeparate = pChild->isPendingDestroy() || pChild->isTransient() || pChild->isKeptWhenParentDestroyed() || streaming.isListedObject( childID ) ||
-                                         dataLayers.isListedObject( childID ) || subLevels.isListedObject( childID ) || ( netObjects.findID( *pChild ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
+                const bool   bSeparate = pChild->isPendingDestroy() || pChild->isTransient() || pChild->isKeptWhenParentDestroyed() || _partMembership.find( childID ) != nullptr ||
+                                         ( netObjects.findID( *pChild ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
                 if ( bSeparate == false && uniqueObjectID.insert( childID ).second )
                     outListObjectID.push_back( childID );
             }
@@ -757,20 +755,37 @@ namespace sw
 
     void Scene::releaseFromParts( GameObject& root )
     {
-        SceneStreamingSubsystem& streaming  = _objectManager->getSubsystem<SceneStreamingSubsystem>();
-        SceneDataLayerSubsystem& dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>();
-        SceneSubLevelSubsystem&  subLevels  = _objectManager->getSubsystem<SceneSubLevelSubsystem>();
         root.setAlwaysLoaded( true ); // 스트리밍이 런타임 스폰으로 보고 자리의 셀에 다시 넣지 않는다
         vector<GameObject*> listObject;
         vector<GameObject*> listChild;
         listObject.push_back( &root );
         for ( size_t index = 0; index < listObject.size(); ++index )
         {
-            GameObject* const pObject  = listObject[index];
-            const uint64      objectID = pObject->getObjectID();
-            streaming.releaseObject( objectID );
-            dataLayers.releaseObject( objectID );
-            subLevels.releaseObject( objectID );
+            GameObject* const    pObject  = listObject[index];
+            const uint64         objectID = pObject->getObjectID();
+            const optional<Part> part     = _partMembership.take( objectID );
+            if ( part.has_value() )
+            {
+                // 묶음의 목록에서도 뺀다 — 남으면 묶음이 내려갈 때 함께 지운다
+                switch ( part->_type )
+                {
+                    case PartType::Cell:
+                    {
+                        _objectManager->getSubsystem<SceneStreamingSubsystem>().releaseObject( *part, objectID );
+                        break;
+                    }
+                    case PartType::DataLayer:
+                    {
+                        _objectManager->getSubsystem<SceneDataLayerSubsystem>().releaseObject( part->_index, objectID );
+                        break;
+                    }
+                    case PartType::SubLevel:
+                    {
+                        _objectManager->getSubsystem<SceneSubLevelSubsystem>().releaseObject( part->_anchorObjectID, objectID );
+                        break;
+                    }
+                }
+            }
             _objectDataLayerTable.erase( objectID ); // 저장이 레이어 씬 오브젝트로 적지 않는다
             pObject->getChildren( listChild );
             for ( GameObject* pChild : listChild )
@@ -1174,7 +1189,6 @@ namespace sw
         }
         SceneInternal::prepareSavePrefabInputs( SceneIterationKey{}, *_objectManager, pAssetManager, _mapPrefabSource, uniqueMember, inputs );
         collectSceneInstanceParts( inputs._mapAnchorPart );
-        const SceneSubLevelSubsystem& subLevels = _objectManager->getSubsystem<SceneSubLevelSubsystem>();
 
         // 자식 오브젝트도 자기 씬 오브젝트로 적는다. 오브젝트 상태에는 자식 목록이 없고, 자식은 자기 씬 컴포넌트의 부착 필드(부모의 파일 id)로
         // 읽은 뒤 다시 붙는다(`instantiate` 의 배치이므로 순서는 상관없다). 부모가 있는 오브젝트를 건너뛰면 계층 아래의 오브젝트가
@@ -1190,7 +1204,7 @@ namespace sw
                 return; // 바깥 프리팹 인스턴스가 로드할 때 다시 스폰한다
             if ( ContainerUtil::contains( _mapInstanceMember, pGo->getObjectID() ) )
                 return; // 앵커가 로드할 때 다시 펼친다. 덮어쓴 것은 앵커의 `<Part>` 로 적는다
-            if ( subLevels.isSubLevelObject( pGo->getObjectID() ) )
+            if ( _partMembership.findInChain( pGo, PartType::SubLevel ) != nullptr )
                 return; // 실행 중에 더한 하위 레벨은 이 씬 파일의 것이 아니다(세이브가 따로 싣는다)
             if ( ContainerUtil::contains( _mapStateHeldNode, _fileIDTable.findFileID( pGo->getObjectID() ) ) )
                 return; // 상태를 얹지 못한 오브젝트는 읽은 원문을 아래에서 쓴다
@@ -1669,6 +1683,52 @@ namespace sw
             if ( entry._fileID != 0 && _objectManager->findGameObjectByID( entry._objectID ) != nullptr )
                 _fileIDTable.set( entry._objectID, entry._fileID );
         }
+    }
+
+    void Scene::PartMembership::set( const vector<uint64>& listObjectID, const Part& part )
+    {
+        for ( const uint64 objectID : listObjectID )
+        {
+            set( objectID, part );
+        }
+    }
+
+    void Scene::PartMembership::erase( const vector<uint64>& listObjectID )
+    {
+        for ( const uint64 objectID : listObjectID )
+        {
+            _mapPart.erase( objectID );
+        }
+    }
+
+    optional<Scene::Part> Scene::PartMembership::take( const uint64 objectID )
+    {
+        const auto partIt = _mapPart.find( objectID );
+        if ( partIt == _mapPart.end() )
+            return nullopt;
+        const Part part = partIt->second;
+        _mapPart.erase( partIt );
+        return part;
+    }
+
+    const Scene::Part* Scene::PartMembership::find( const uint64 objectID ) const
+    {
+        const auto partIt = _mapPart.find( objectID );
+        return partIt != _mapPart.end() ? &partIt->second : nullptr;
+    }
+
+    const Scene::Part* Scene::PartMembership::findInChain( const GameObject* pObject, const optional<PartType> type ) const
+    {
+        if ( _mapPart.empty() )
+            return nullptr;
+        for ( ; pObject != nullptr; pObject = pObject->isKeptWhenParentDestroyed() ? nullptr : pObject->getParent() )
+        {
+            const Part* const pPart  = find( pObject->getObjectID() );
+            const bool        bAsked = pPart != nullptr && pPart->_type == type.value_or( pPart->_type );
+            if ( bAsked )
+                return pPart;
+        }
+        return nullptr;
     }
 
     void Scene::FileIDTable::set( uint64 objectID, uint64 fileID )

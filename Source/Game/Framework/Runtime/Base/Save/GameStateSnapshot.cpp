@@ -803,20 +803,17 @@ namespace sw
 
     GameStateSnapshot::GameObjectWrite GameStateSnapshot::serializeGameObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
     {
-        GameObjectManager* pObjectManager = game::ActiveSceneUtil::findActiveObjectManager();
-        if ( pObjectManager == nullptr )
+        const Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
+        if ( pScene == nullptr )
             return GameObjectWrite::NoScene;
 
         // 살아 있는 것만 담는다. `forEachGameObject` 가 파괴 대기 오브젝트를 이미 건너뛴다. 실행 중에 세운 파생 오브젝트(`isTransient`)는 세운 쪽이 다시 세운다.
-        // 스트리밍 셀 · 데이터 레이어 묶음에 든 오브젝트는 그 상태로 따로 싣는다(씬 몫) — 여기에 실으면 복원 뒤 셀 · 묶음이 다시 지을 때 겹친다.
-        const SceneStreamingSubsystem& streaming  = pObjectManager->getSubsystem<SceneStreamingSubsystem>();
-        const SceneDataLayerSubsystem& dataLayers = pObjectManager->getSubsystem<SceneDataLayerSubsystem>();
-        const SceneSubLevelSubsystem&  subLevels  = pObjectManager->getSubsystem<SceneSubLevelSubsystem>();
-        vector<GameObject*>            listValidObject;
-        pObjectManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &streaming, &dataLayers, &subLevels]( GameObject* pSavedObject )
+        // 스트리밍 셀 · 데이터 레이어 묶음 · 하위 레벨에 든 오브젝트는 그 상태로 따로 싣는다(씬 몫) — 여기에 실으면 복원 뒤 그 묶음이 다시 지을 때 겹친다.
+        const Scene::PartMembership& partMembership = pScene->getPartMembership();
+        vector<GameObject*>          listValidObject;
+        pScene->getObjectManager()->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &partMembership]( GameObject* pSavedObject )
         {
-            const bool bPartOwned = streaming.isCellObject( pSavedObject->getObjectID() ) || dataLayers.isGroupObject( pSavedObject->getObjectID() ) || subLevels.isSubLevelObject( pSavedObject->getObjectID() );
-            if ( pSavedObject->isTransient() == false && bPartOwned == false )
+            if ( pSavedObject->isTransient() == false && partMembership.findInChain( pSavedObject ) == nullptr )
                 listValidObject.push_back( pSavedObject );
         } );
 

@@ -452,7 +452,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
     const GameObject* pAfter = Util::findByFileID( scene, 1 );
     SW_REQUIRE_TRUE( pAfter != nullptr );
     SW_EXPECT_EQUAL( moverID, pAfter->getObjectID() ); // 다시 지은 것이 아니라 그 오브젝트다
-    SW_EXPECT_TRUE( streaming.isCellObject( moverID ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pAfter, Scene::PartType::Cell ) != nullptr );
     SW_EXPECT_TRUE( Util::findByFileID( scene, 2 ) == nullptr ); // 남은 (0,0) 씬 오브젝트는 셀과 함께 내렸다
 
     // (1,0) 의 Crate3 이 내려간 (0,0) 자리로 간다 — (1,0) 을 내릴 때 (0,0) 의 떠 둔 상태에 합친다.
@@ -510,7 +510,7 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
     pReplicatedRoot->setLocalPosition( float3{ 15.0f, 0.0f, 5.0f } );
     objects.mergePendingAdds();
     SW_REQUIRE_TRUE( objects.getSubsystem<NetObjectTableSubsystem>().registerSpawned( *pReplicated ) != 0 ); // 서버가 복제하는 스폰
-    SW_EXPECT_FALSE( streaming.isCellObject( pSpawned->getObjectID() ) );                                    // 반경 안에서는 셀 밖이다
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pSpawned ) == nullptr );                          // 반경 안에서는 셀 밖이다
 
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } );
     streaming.update( GameSeconds{ 0.0f } );
@@ -524,7 +524,7 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
     const GameObject* pBack = objects.findGameObjectByName( hashed_string( "Spawned" ) );
     SW_REQUIRE_TRUE( pBack != nullptr && pBack->getPrimarySceneComponent() != nullptr );
     SW_EXPECT_EQUAL( 15.0f, pBack->getPrimarySceneComponent()->getLocalPosition()._x );
-    SW_EXPECT_TRUE( streaming.isCellObject( pBack->getObjectID() ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pBack, Scene::PartType::Cell ) != nullptr );
     // 셀에 들 때 파일 id 를 받았다 — 셀 씬 오브젝트(1..6) 위의 새 id 다.
     SW_EXPECT_TRUE( scene.findFileID( pBack->getObjectID() ) > 6 );
 }
@@ -771,8 +771,9 @@ SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
     Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } ); // (1,0) 을 내린다
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
-    SW_EXPECT_FALSE( streaming.isCellObject( boxID ) );
-    SW_EXPECT_TRUE( subLevels.isSubLevelObject( boxID ) );
+    const Scene::Part* const pPart = scene.getPartMembership().find( boxID );
+    SW_REQUIRE_NOT_NULL( pPart );
+    SW_EXPECT_TRUE( pPart->_type == Scene::PartType::SubLevel );
 }
 
 SW_TEST_FILE_END()
