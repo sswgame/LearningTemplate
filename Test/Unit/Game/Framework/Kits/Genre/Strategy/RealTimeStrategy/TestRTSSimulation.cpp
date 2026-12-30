@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Hash/Hash.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -324,6 +326,322 @@ namespace
             written << _winningTeam;
             written << _bMatchOver;
             return sw::StateBytesTestUtil::readFrom( written, inoutWorld );
+        }
+    };
+
+    constexpr const utf8* kSeededXML = R"(
+  <Unit id="minerals" name="minerals" type="Resource" resource="Minerals" amount="60" footprint="1"/>
+  <Unit id="geyser" name="geyser" type="Resource" resource="Gas" amount="500" footprint="2" needsExtractor="true"/>
+  <Unit id="hall" name="hall" type="Building" hp="1500" armor="1" footprint="3" depot="true" provides="60" producedBy="worker" buildTime="4"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="supply_depot" name="supply_depot" type="Building" hp="300" footprint="2" provides="8" producedBy="worker" buildTime="2"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="bunker" name="bunker" type="Building" hp="600" footprint="2" garrison="2" producedBy="worker" buildTime="2"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="refinery" name="refinery" type="Building" extractor="true" hp="400" footprint="2" producedBy="worker" buildTime="2"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="market" name="market" type="Building" market="true" hp="500" footprint="2" producedBy="worker" buildTime="2"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="plant" name="plant" type="Building" hp="400" footprint="2" power="100" producedBy="worker" buildTime="2"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="silo" name="silo" type="Building" hp="600" footprint="2" power="-60" blastDamage="60" blastRadius="2" chargeTime="2" producedBy="worker" buildTime="2"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="gate" name="gate" type="Building" wall="true" gate="true" hp="400" footprint="2" producedBy="worker" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="wall" name="wall" type="Building" wall="true" hp="200" footprint="1" producedBy="worker" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="shipyard" name="shipyard" type="Building" hp="400" footprint="2" producedBy="worker" buildTime="2"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="3" damage="3" producedBy="hall" supply="1" buildTime="1" gatherTime="0.5" cargo="8"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="marine" name="marine" infantry="true" hp="60" speed="3" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="hall" supply="1" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="knight" name="knight" hp="120" speed="3" damage="10" producedBy="hall" requires="castle_age" supply="2" buildTime="1"><Cost resource="Minerals" amount="50"/><Cost resource="Gas" amount="20"/></Unit>
+  <Unit id="hero" name="hero" hero="true" hp="300" speed="3" damage="12" auraRadius="5" auraDamageBonus="0.25" producedBy="hall" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="engineer" name="engineer" infantry="true" capturer="true" hp="300" speed="3" producedBy="hall" supply="1" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="spy" name="spy" infantry="true" spy="true" hp="300" speed="3" producedBy="hall" supply="1" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="apc" name="apc" hp="150" speed="3" garrison="2" producedBy="hall" supply="1" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="gunship" name="gunship" air="true" hp="120" speed="4" damage="8" range="4" targets="Ground,Air" producedBy="hall" supply="2" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="gunboat" name="gunboat" naval="true" hp="150" speed="2.5" damage="8" range="5" producedBy="shipyard" supply="1" buildTime="1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="weapons" name="weapons" type="Research" producedBy="hall" buildTime="1" damageBonus="2" armorBonus="1" rangeBonus="0.5" sightBonus="1" speedBonus="0.1"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="castle_age" name="castle_age" type="Research" producedBy="hall" buildTime="1" age="true"><Cost resource="Minerals" amount="50"/></Unit>)";
+
+    /** @brief 씨앗 하나로 두 플레이어의 명령을 뽑아 돌리는 판입니다. 첫머리(`runOpening`)가 명령 종류를 모두 한 번씩 내고, 그 뒤는 난수가 고릅니다. */
+    struct SeededMatch
+    {
+        static constexpr int32  kSize             = 40;
+        static constexpr size_t kCommandTypeCount = static_cast<size_t>( sw::RTSCommandType::Count );
+
+        sw::optional<sw::RTSSimulation> _world;
+        sw::Wallet                      _arrWallet[2];
+        sw::DeterministicRandom32       _random{};
+        sw::RTSUnitID                   _arrHall[2];
+        sw::RTSUnitID                   _arrBunker[2];
+        sw::RTSUnitID                   _arrMarket[2];
+        sw::RTSUnitID                   _arrSilo[2];
+        sw::RTSUnitID                   _arrGate[2];
+        sw::RTSUnitID                   _arrExtractor[2];
+        sw::RTSUnitID                   _arrMineral[2];
+        sw::RTSUnitID                   _arrEngineer[2];
+        sw::RTSUnitID                   _arrSpy[2];
+        sw::RTSUnitID                   _arrHero[2];
+        sw::vector<sw::RTSUnitID>       _arrWorker[2];
+        sw::vector<sw::RTSUnitID>       _arrMarine[2];
+        int32                           _arrAcceptedCount[kCommandTypeCount]{}; ///< 명령 종류마다 받은 유닛 수
+
+        /** @brief 플레이어 1 의 자리는 플레이어 0 의 점대칭입니다. */
+        static sw::float3 at( int32 player, float32 x, float32 z )
+        {
+            return player == 0 ? sw::float3{ x, 0.0f, z } : sw::float3{ static_cast<float32>( kSize ) - x, 0.0f, static_cast<float32>( kSize ) - z };
+        }
+
+        bool setUp( const sw::RTSCatalog& catalog, uint32 seed )
+        {
+            if ( sw::RTSSimulation::tryEmplace( _world, catalog, kSize, kSize ) == false )
+                return false;
+            _random.setSeed( seed );
+            for ( int32 y = 17; y < 23; ++y )
+            {
+                for ( int32 x = 17; x < 23; ++x )
+                {
+                    _world->setWater( x, y ); // 가운데 호수
+                }
+            }
+            for ( int32 y = 12; y < 17; ++y )
+            {
+                _world->setTerrainBlocked( 28, y, true );
+            }
+            for ( int32 player = 0; player < 2; ++player )
+            {
+                for ( const sw::hashed_string& resource : _world->getSettings()._listResource )
+                {
+                    _arrWallet[player].add( resource, 5000 );
+                }
+                (void)_world->addPlayer( player, _arrWallet[player], at( player, 4.5f, 4.5f ) );
+            }
+            bool bAllPlaced = true;
+            for ( int32 player = 0; player < 2; ++player )
+            {
+                const int32 kNoOwner = sw::RTSSimulation::kNoOwner;
+                const auto  spawn      = [this, player, &bAllPlaced]( const utf8* pID, int32 owner, float32 x, float32 z )
+                {
+                    const sw::RTSUnitID unitID = _world->spawnUnit( sw::hashed_string( pID ), owner, at( player, x, z ) );
+                    bAllPlaced                 = bAllPlaced && unitID.isValid();
+                    return unitID;
+                };
+                _arrHall[player]   = spawn( "hall", player, 4.5f, 4.5f );
+                _arrBunker[player] = spawn( "bunker", player, 10.5f, 4.5f );
+                _arrMarket[player] = spawn( "market", player, 14.5f, 4.5f );
+                (void)spawn( "plant", player, 4.5f, 10.5f );
+                _arrSilo[player] = spawn( "silo", player, 8.5f, 10.5f );
+                _arrGate[player] = spawn( "gate", player, 18.5f, 8.5f );
+                (void)spawn( "wall", player, 20.5f, 8.5f );
+                (void)spawn( "geyser", kNoOwner, 4.5f, 14.5f );
+                _arrExtractor[player] = spawn( "refinery", player, 4.5f, 14.5f );
+                for ( int32 index = 0; index < 4; ++index )
+                {
+                    _arrMineral[player] = spawn( "minerals", kNoOwner, 1.5f, 4.5f + static_cast<float32>( index ) );
+                    _arrWorker[player].push_back( spawn( "worker", player, 7.5f + static_cast<float32>( index ), 2.5f ) );
+                }
+                for ( int32 index = 0; index < 7; ++index )
+                {
+                    _arrMarine[player].push_back( spawn( "marine", player, 9.5f + static_cast<float32>( index ), 7.5f ) );
+                }
+                (void)spawn( "apc", player, 12.5f, 13.5f );
+                (void)spawn( "gunship", player, 13.5f, 14.5f );
+                (void)spawn( "gunboat", player, 18.5f, 19.5f );
+                _arrHero[player]     = spawn( "hero", player, 14.5f, 12.5f );
+                _arrEngineer[player] = spawn( "engineer", player, 24.5f, 37.5f ); // 상대의 교역소 옆
+                _arrSpy[player]      = spawn( "spy", player, 31.5f, 38.0f );      // 상대의 본진 쪽
+            }
+            return bAllPlaced;
+        }
+
+        SW_DECLARE_STATE_IO( sw::StateReadMode::InPlace )
+        {
+            io.value( *_world );
+            io.value( _arrWallet[0] );
+            io.value( _arrWallet[1] );
+        }
+
+        uint64 computeStateHash() const
+        {
+            sw::Archive written;
+            writeState( written );
+            return sw::Hash::compute( written.getData(), static_cast<size_t>( written.getSize() ) );
+        }
+
+        void send( int32 player, const sw::RTSCommand& command )
+        {
+            _arrAcceptedCount[static_cast<size_t>( command._type )] += _world->applyCommand( player, command );
+        }
+
+        /** @brief 유닛 하나에 종류만 있는 명령을 냅니다. 나머지 칸은 @p command 에 채워 넘깁니다. */
+        void send( int32 player, sw::RTSCommandType type, sw::RTSUnitID unitID, sw::RTSCommand command = {} )
+        {
+            command._type     = type;
+            command._listUnit = { unitID };
+            send( player, command );
+        }
+
+        void runOpening()
+        {
+            for ( int32 player = 0; player < 2; ++player )
+            {
+                const sw::vector<sw::RTSUnitID>& listMarine = _arrMarine[player];
+                const auto                       smart      = [this, player]( sw::RTSUnitID unitID, sw::RTSUnitID targetID )
+                {
+                    sw::RTSCommand command;
+                    command._targetID = targetID;
+                    command._target   = _world->findUnit( targetID )->_position;
+                    send( player, sw::RTSCommandType::Smart, unitID, command );
+                };
+                const auto train = [this, player]( const utf8* pID )
+                {
+                    sw::RTSCommand command;
+                    command._defID = sw::hashed_string( pID );
+                    send( player, sw::RTSCommandType::Train, _arrHall[player], command );
+                };
+                smart( listMarine[0], _arrBunker[player] );
+                smart( _arrWorker[player][0], _arrExtractor[player] );
+                smart( _arrWorker[player][1], _arrMineral[player] );
+                smart( _arrWorker[player][2], _arrMineral[player] );
+                smart( _arrEngineer[player], _arrMarket[1 - player] );
+                smart( _arrSpy[player], _arrHall[1 - player] );
+                train( "weapons" );
+                train( "castle_age" );
+                train( "worker" );
+                train( "marine" );
+                send( player, sw::RTSCommandType::CancelTrain, _arrHall[player] );
+
+                sw::RTSCommand build;
+                build._defID = sw::hashed_string( "supply_depot" );
+                if ( _world->tryGetBuildSite( build._defID, at( player, 12.5f, 17.5f ), 0, 8, build._cell ) )
+                    send( player, sw::RTSCommandType::Build, _arrWorker[player][3], build );
+
+                sw::RTSCommand point;
+                point._target = at( player, 9.5f, 13.5f );
+                send( player, sw::RTSCommandType::Rally, _arrHall[player], point );
+                send( player, sw::RTSCommandType::Patrol, _arrHero[player], point );
+                sw::RTSCommand stance;
+                stance._stance = sw::RTSStance::Defensive;
+                send( player, sw::RTSCommandType::Stance, listMarine[1], stance );
+                send( player, sw::RTSCommandType::Hold, listMarine[1] );
+                send( player, sw::RTSCommandType::Stop, listMarine[2] );
+                sw::RTSCommand formation;
+                formation._type        = sw::RTSCommandType::GroupMove;
+                formation._listUnit    = { listMarine[3], listMarine[4], listMarine[5], listMarine[6] };
+                formation._target      = at( player, 14.5f, 16.5f );
+                formation._bAttackMove = SW_TRUE;
+                formation._bFormation  = SW_TRUE;
+                send( player, formation );
+                send( player, sw::RTSCommandType::Gate, _arrGate[player] );
+                sw::RTSCommand trade;
+                trade._defID          = _world->getSettings()._listResource.front();
+                trade._boughtResource = _world->getSettings()._listResource.back();
+                send( player, sw::RTSCommandType::Trade, _arrMarket[player], trade );
+            }
+            runSteps( 80 ); // 4 초 — 해병이 벙커에 타고 초무기 충전(2 초)이 끝난다
+            for ( int32 player = 0; player < 2; ++player )
+            {
+                send( player, sw::RTSCommandType::Unload, _arrBunker[player] );
+                sw::RTSCommand launch;
+                launch._target = at( player, 25.5f, 32.5f );
+                send( player, sw::RTSCommandType::Launch, _arrSilo[player], launch );
+            }
+        }
+
+        /** @brief 명령 종류를 받을 수 있는 유닛인지입니다. 아무 유닛이나 고르면 거절만 쌓인다. */
+        static bool canReceive( sw::RTSCommandType type, const sw::RTSUnit& unit )
+        {
+            switch ( type )
+            {
+                case sw::RTSCommandType::Build:
+                    return unit._pDef->_bWorker;
+                case sw::RTSCommandType::Train:
+                case sw::RTSCommandType::CancelTrain:
+                case sw::RTSCommandType::Rally:
+                    return unit._pDef->_bDepot;
+                case sw::RTSCommandType::Launch:
+                    return unit._pDef->isSuperweapon();
+                case sw::RTSCommandType::Unload:
+                    return unit._pDef->_garrisonCapacity > 0;
+                case sw::RTSCommandType::Gate:
+                    return unit._pDef->_bGate;
+                case sw::RTSCommandType::Trade:
+                    return unit._pDef->_bMarket;
+                case sw::RTSCommandType::Smart:
+                case sw::RTSCommandType::GroupMove:
+                case sw::RTSCommandType::Hold:
+                case sw::RTSCommandType::Stop:
+                case sw::RTSCommandType::Patrol:
+                case sw::RTSCommandType::Stance:
+                case sw::RTSCommandType::Count:
+                    return unit.isMobile();
+            }
+            return false;
+        }
+
+        void sendRandom( int32 player )
+        {
+            static constexpr const utf8* kArrBuildID[] = { "hall", "supply_depot", "bunker", "refinery", "market", "plant", "silo", "gate", "wall", "shipyard" };
+            static constexpr const utf8* kArrTrainID[] = { "worker", "marine", "knight", "hero", "engineer", "spy", "apc", "gunship" };
+            static constexpr int32       kMaxPick      = 8; // 흐름장을 쓰는 무리(`flowFieldGroupSize` 6)도 나온다
+
+            sw::RTSCommand command;
+            command._type = static_cast<sw::RTSCommandType>( _random.nextInt( 0, static_cast<int32>( kCommandTypeCount ) - 1 ) );
+            sw::vector<sw::RTSUnitID> listCandidate;
+            _world->collectUnits( [&command, player]( const sw::RTSUnit& unit )
+            { return unit._owner == player && canReceive( command._type, unit ); }, listCandidate );
+            if ( listCandidate.empty() )
+                return;
+            const int32 candidateCount = static_cast<int32>( listCandidate.size() );
+            const int32 first          = _random.nextInt( 0, candidateCount - 1 );
+            const int32 pickCount      = _random.nextInt( 1, sw::MathUtil::min( kMaxPick, candidateCount ) );
+            for ( int32 index = 0; index < pickCount; ++index )
+            {
+                command._listUnit.push_back( listCandidate[static_cast<size_t>( ( first + index ) % candidateCount )] );
+            }
+            command._target._x   = _random.nextRange( 1.0f, static_cast<float32>( kSize - 1 ) );
+            command._target._z   = _random.nextRange( 1.0f, static_cast<float32>( kSize - 1 ) );
+            command._bQueue      = _random.nextChance( 0.25f ) ? SW_TRUE : SW_FALSE;
+            command._bAttackMove = _random.nextChance( 0.5f ) ? SW_TRUE : SW_FALSE;
+            command._bFormation  = _random.nextChance( 0.5f ) ? SW_TRUE : SW_FALSE;
+            command._stance      = static_cast<sw::RTSStance>( _random.nextInt( 0, static_cast<int32>( sw::RTSStance::Count ) - 1 ) );
+            if ( command._type == sw::RTSCommandType::Smart && _random.nextChance( 0.7f ) )
+            {
+                sw::vector<sw::RTSUnitID> listTarget;
+                _world->collectUnits( []( const sw::RTSUnit& unit )
+                { return unit.isContained() == false; }, listTarget );
+                command._targetID = listTarget[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listTarget.size() ) - 1 ) )];
+                command._target   = _world->findUnit( command._targetID )->_position;
+            }
+            if ( command._type == sw::RTSCommandType::Build )
+            {
+                command._defID = sw::hashed_string( kArrBuildID[_random.nextInt( 0, static_cast<int32>( SW_COUNT_OF( kArrBuildID ) ) - 1 )] );
+                if ( _world->tryGetBuildSite( command._defID, _world->findUnit( command._listUnit.front() )->_position, 1, 10, command._cell ) == false )
+                    return;
+            }
+            if ( command._type == sw::RTSCommandType::Train )
+                command._defID = sw::hashed_string( kArrTrainID[_random.nextInt( 0, static_cast<int32>( SW_COUNT_OF( kArrTrainID ) ) - 1 )] );
+            if ( command._type == sw::RTSCommandType::Trade )
+            {
+                command._defID          = _world->getSettings()._listResource.back();
+                command._boughtResource = _world->getSettings()._listResource.front();
+            }
+            send( player, command );
+        }
+
+        void runSteps( int32 stepCount )
+        {
+            for ( int32 step = 0; step < stepCount; ++step )
+            {
+                _world->stepOnce();
+            }
+        }
+
+        /** @brief 첫머리 뒤로 1/4 초마다 두 플레이어가 명령 하나씩을 내며 @p turnCount 번 돌고, 돌 때마다의 상태 해시를 돌려줍니다. */
+        sw::vector<uint64> run( int32 turnCount )
+        {
+            runOpening();
+            sw::vector<uint64> listHash;
+            listHash.push_back( computeStateHash() );
+            for ( int32 turn = 0; turn < turnCount; ++turn )
+            {
+                sendRandom( 0 );
+                sendRandom( 1 );
+                runSteps( 5 );
+                listHash.push_back( computeStateHash() );
+            }
+            return listHash;
         }
     };
 
@@ -899,6 +1217,38 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
         sw::test::RTSTestWorld::runTicks( world, 10 );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<ScriptedMatch>( setup, step, kStepCount ) );
+}
+
+/**
+ * @brief [RTSSimulationTest] 결정성: 같은 씨앗이 뽑은 명령 줄(종류 모두 — 채취 · 건설 · 생산 · 연구 · 교역 · 전투 · 초무기 · 탑승 · 성문 · 점령 · 첩보)을 돌린 두 판은 턴마다 상태 해시가 같고, 씨앗이 다르면 갈린다
+ * @details 마지막 해시를 로그로 남긴다. 규칙을 그대로 둔 채 내부만 옮긴 커밋은 앞뒤에서 이 값이 같아야 한다(`ScriptedMatchDigestIsPinned` 가 돌리지 않는 규칙까지 본다).
+ */
+SW_TEST_CASE( RTSSimulationTest, SeededCommandsGiveTheSameStateHash )
+{
+    constexpr int32  kTurnCount = 240; // 한 턴 1/4 초 — 60 초
+    constexpr uint32 kSeed      = 20261230u;
+    sw::RTSCatalog   catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kSeededXML, "Minerals,Gas", R"(tradeSellAmount="50" tradeBuyAmount="40" veteranKills="1" veteranMaxRank="3" veteranDamageBonus="0.1" lowPowerProductionScale="0.5" autoTargetInterval="0.2" spyBlackoutDuration="3")" ) );
+    SeededMatch first;
+    SeededMatch second;
+    SeededMatch other;
+    SW_REQUIRE_TRUE( first.setUp( catalog, kSeed ) );
+    SW_REQUIRE_TRUE( second.setUp( catalog, kSeed ) );
+    SW_REQUIRE_TRUE( other.setUp( catalog, kSeed + 1 ) );
+    const sw::vector<uint64> listFirst  = first.run( kTurnCount );
+    const sw::vector<uint64> listSecond = second.run( kTurnCount );
+    const sw::vector<uint64> listOther  = other.run( kTurnCount );
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    for ( size_t turn = 0; turn < listFirst.size(); ++turn )
+    {
+        SW_REQUIRE_EQUAL( listFirst[turn], listSecond[turn] ); // 처음 갈린 턴에서 멈춘다
+    }
+    SW_EXPECT_TRUE( listFirst.back() != listOther.back() );
+    for ( const int32 acceptedCount : first._arrAcceptedCount )
+    {
+        SW_EXPECT_TRUE( acceptedCount > 0 ); // 명령 종류마다 실제로 돌았다
+    }
+    SW_LOG_INFO_ID( "RTSSimulationTest.SeededStateHash", "[RTSSimulationTest] 씨앗 %# 의 마지막 상태 해시: %#", kSeed, listFirst.back() );
 }
 
 /**
