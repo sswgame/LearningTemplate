@@ -479,7 +479,7 @@ class RESPCacheServer(socketserver.ThreadingTCPServer):
 #
 # 언리얼 Gauntlet(서버 · 클라이언트 역할을 띄우고 로그를 모아 판정)과 유니티 Multiplayer Play Mode 의 자리다. 실행기마다 손으로 짜던 다섯 가지를 여기 하나로 둔다:
 # - 빌드 산출물 찾기: `build/<프리셋>/Bin` 의 실행 파일, 없으면 "그 프리셋을 먼저 지어라" 로 멈춘다(`require`).
-# - 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`). 함께 도는 참가자는 한꺼번에 띄워 기동 대기를 겹친다(`start_together`).
+# - 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`). 함께 도는 참가자와 서로 모르는 실행(`Launch.independent`)은 한꺼번에 띄워 기동 대기를 겹친다(`start_together`).
 # - 시나리오: 클라이언트를 시나리오로 띄우고(`start_scenario`) 값 판정은 시나리오가 한다 — 실행기는 종료 코드 · 보고 JSON(`scenario_problems` · `records`)만 본다.
 # - 기다리기: 로그에 그 id 의 줄이 나오거나 프로세스가 끝날 때까지, 시간 제한과 함께(`ChildProcess.wait_for_log` — 글 정규식으로 기다리는 길은 없다).
 # - 포트: 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
@@ -510,6 +510,7 @@ class Launch:
     report_path: Path | None = None                # 시나리오 보고(시나리오로 띄웠을 때)
     scenario: str = ""                             # 시나리오 에셋 경로(시나리오로 띄웠을 때)
     ready_log_id: str = ""                         # 이 줄이 로그에 나와야 선 것이다(서버가 포트를 연 줄). 비면 기다리지 않는다
+    independent: bool = False                      # 다른 프로세스와 주고받는 것이 없다 — 장벽 없이 함께 띄울 수 있고, 이 프로세스와 남은 서로의 끝남에 그치지 않는다
 
 
 class ChildProcess:
@@ -520,8 +521,9 @@ class ChildProcess:
     """
 
     def __init__(self, name: str, process: subprocess.Popen, log: Path, report_path: Path | None = None, list_peer: Sequence[ChildProcess] = (), scenario: str = "",
-                 deadline: float = math.inf, barrier: FrameBarrier | None = None) -> None:
+                 deadline: float = math.inf, barrier: FrameBarrier | None = None, independent: bool = False) -> None:
         self.name = name
+        self.independent = independent           # `Launch.independent` — 상대가 없다
         self.deadline = deadline                 # 묶음의 마감(monotonic 초) — 기다림은 저마다의 시한과 이것 가운데 이른 쪽에서 그친다
         self.process = process
         self.log = log
@@ -540,10 +542,12 @@ class ChildProcess:
     def ended_early(self) -> bool:
         """실행기가 멈추지 않았는데 끝났다 — 시나리오는 지거나 크래시한 것(종료 코드 0 이 아님), 시나리오 없는 프로세스(서버)는 끝난 것 자체다."""
         code = self.process.poll()
-        return code is not None and not self.stop_requested and (code != 0 or self.report_path is None)
+        return code is not None and not self.independent and not self.stop_requested and (code != 0 or self.report_path is None)
 
     def find_lost_peer(self) -> ChildProcess | None:
-        """같은 묶음에서 뜻밖에 끝난 다른 프로세스. 없으면 None."""
+        """같은 묶음에서 뜻밖에 끝난 다른 프로세스. 없으면(또는 상대가 없는 프로세스면) None."""
+        if self.independent:
+            return None
         return next((peer for peer in self._list_peer if peer is not self and peer.ended_early()), None)
 
     def text(self) -> str:
@@ -699,7 +703,7 @@ class MultiProcessSession:
         return list_path
 
     def make_scenario_launch(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, *,
-                             environment: Mapping[str, str] | None = None, arguments: Sequence[str] = ()) -> Launch:
+                             environment: Mapping[str, str] | None = None, arguments: Sequence[str] = (), independent: bool = False) -> Launch:
         """
         @p app 을 시나리오 @p scenario(에셋 경로)로 띄우는 계획이다. 보고는 `<out_dir>/<name>.report.json`. 표준 입력 줄을 개발 명령으로 받고(실행기가 다른 프로세스의 사건을 잇는다) 로그를 줄마다 내보낸다 — 그러지 않으면 `wait_for_log` 가 찾는 줄이 버퍼에 남아 다음 몇 KB 가 쌓일 때까지 보이지 않는다.
         무인 실행의 사용자 데이터는 프로세스마다 Automation 아래 제 폴더다 — 밖을 가리키면 App 이 시작을 거절한다(`AutomationUserDataRoot`). 여러 실행이 나눠 쓰려면 `make_shared_user_data` 의 폴더를 @p environment 로 준다.
@@ -712,7 +716,7 @@ class MultiProcessSession:
         report_path.unlink(missing_ok=True)
         command = [app, app_run.option("scenario", scenario), app_run.option("scenario-report", report_path), app_run.flag("unattended"), *arguments]
         command += app_run.variables({**(variables or {}), "gv_standardInputCommands": 1})
-        return Launch(name, command, environment, report_path=report_path, scenario=scenario)
+        return Launch(name, command, environment, report_path=report_path, scenario=scenario, independent=independent)
 
     def start_scenario(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, **options: Any) -> ChildProcess:
         """`make_scenario_launch` 의 프로세스 하나를 띄운다(@p options 는 그 함수의 나머지 인자)."""
@@ -738,11 +742,11 @@ class MultiProcessSession:
         @p launches 를 모두 프레임 장벽에 적은 뒤 한꺼번에 띄우고, 준비 줄(`Launch.ready_log_id`)을 적은 것마다 그 줄을 기다린다. 줄이 나오지 않으면 `CommandError` 다.
         차례로 띄우면 뒤의 것이 뜨는 몇 초 동안 앞의 것이 장벽에 서 있다. 함께 띄우면 그 기동이 겹친다.
         차례는 장벽이 지킨다: 모두 붙기 전에는 아무도 프레임을 돌지 못하고, 전용 서버는 포트를 연 뒤에야 첫 프레임을 보고한다(`ServerApp::initialize` 가 준비 줄까지 남긴 뒤 루프에 든다).
-        그래서 시나리오 걸음으로 접속하는 클라이언트(`online.connect` · `net.ticketconnect`)는 서버와 함께 띄워도 열린 포트만 본다. 장벽이 없으면 그 보장이 없어 여럿을 받지 않는다.
+        그래서 시나리오 걸음으로 접속하는 클라이언트(`online.connect` · `net.ticketconnect`)는 서버와 함께 띄워도 열린 포트만 본다. 장벽이 없으면 그 보장이 없어 서로 모르는 실행(`Launch.independent`)만 여럿을 받는다.
         실행 인자로 접속하는 클라이언트(`gv_netConnectAddress`)는 첫 보고 앞인 기동 중에 접속을 걸어 장벽이 차례를 지켜 주지 않는다. 리슨 호스트와 짝인 것만 함께 띄운다(둘 다 App 이라 기동이 같고,
         늦은 호스트는 클라이언트의 다시 시도가 받는다 — `NetSessionSubsystem::reportConnectResult`). 앞 프로세스의 사건 뒤에 들어와야 하는 프로세스(들어온 차례가 판정인 것)는 그 사건을 본 뒤 따로 띄운다.
         """
-        if self.barrier is None and len(launches) > 1:
+        if self.barrier is None and len(launches) > 1 and not all(launch.independent for launch in launches):
             raise ValueError(f"{', '.join(launch.name for launch in launches)}: 프레임 장벽이 없는 묶음은 함께 띄우지 않는다 - 먼저 뜬 쪽이 상대가 서기를 기다리지 않는다")
         # 모두 적은 뒤에 띄운다 — 먼저 붙은 쪽이 혼자 앞서 가지 않고 모두 같은 시각에서 시작한다. 띄운 뒤에는 죽음을 프로세스로 본다.
         list_unix_time = [None if self.barrier is None else self.barrier.expect(launch.name) for launch in launches]
@@ -774,7 +778,7 @@ class MultiProcessSession:
                                 stdin=subprocess.PIPE if launch.stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
         if self.barrier is not None:
             self.barrier.watch(name, lambda: process.poll() is None)
-        child = ChildProcess(name, process, log, launch.report_path, self._list_process, launch.scenario, self.deadline, self.barrier)
+        child = ChildProcess(name, process, log, launch.report_path, self._list_process, launch.scenario, self.deadline, self.barrier, launch.independent)
         self._list_process.append(child)
         return child
 
