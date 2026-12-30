@@ -207,6 +207,8 @@ namespace sw::editor
         bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time );
         bool setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate );
         bool setBindingTapCount( const hashed_string& action, uint32 bindIndex, uint8 tapCount );
+        /** @brief 바인딩에 설정이 가리킬 이름을 붙입니다(앞뒤 공백은 뗀다). 빈 이름, 같은 액션의 다른 바인딩이 쓰는 이름, 파일에 이름을 쓰지 않는 종류(`canSaveTriggerProperties`)는 거절합니다. */
+        bool setBindingName( const hashed_string& action, uint32 bindIndex, string_view name );
         /** @brief 바인딩을 이미 있는 레이어로 옮깁니다. */
         bool setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer );
         /** @brief 바인딩을 지웁니다(충돌 칸의 "상대 비우기"도 이것이다 — 키만 비우면 파일이 이름 붙이지 못하는 코드가 저장되어 다음 읽기가 맵 전체를 거절한다). */
@@ -223,7 +225,7 @@ namespace sw::editor
         bool canCreateAction( string_view name ) const;
         bool canCreateLayer( string_view name ) const;
         /**
-         * @brief 이 종류의 바인딩이 발화 규칙 · 시간 · 횟수 · Negate 를 파일에 쓰면 true 입니다.
+         * @brief 이 종류의 바인딩이 발화 규칙 · 시간 · 횟수 · Negate · 이름을 파일에 쓰면 true 입니다.
          * @details 2D 합성 · 스틱 · 마우스 축 · 가상 조이스틱 · AnyKey 는 매 프레임 읽는 값이라 형식에 이 칸이 없다(`InputMapXML`). 고치게 두면 저장 뒤 말없이 사라진다.
          */
         static bool canSaveTriggerProperties( BindingType type );

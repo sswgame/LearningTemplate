@@ -7739,6 +7739,12 @@
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorInputMap.BindingNameTip"
+		       source="The name key-binding settings use to find this binding. It cannot be cleared, and two bindings of one action cannot share it.">
+			<origins>
+				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorInputMap.BundleFiles" source="Files in this bundle">
 			<origins>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>

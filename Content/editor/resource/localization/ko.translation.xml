@@ -2662,6 +2662,9 @@
 		<entry key="EditorInputMap.BindingLayerTip"
 		       text="이 바인딩이 속한 레이어입니다. 그 레이어가 활성일 때만 발화합니다."
 		       sourceHash="5c09eded0f9462e8" />
+		<entry key="EditorInputMap.BindingNameTip"
+		       text="키 설정이 이 바인딩을 찾는 이름입니다. 비울 수 없고, 한 액션의 두 바인딩이 같은 이름을 쓸 수 없습니다."
+		       sourceHash="7c07a97199a14a6f" />
 		<entry key="EditorInputMap.BundleFiles" text="이 묶음의 파일" sourceHash="9a8d01caebd983db" />
 		<entry key="EditorInputMap.BundleFilesTip"
 		       text="이 게임의 맵을 읽는 차례대로 보입니다. 키트 맵이 먼저, 그다음 게임 설정이 적은 맵이고, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다."

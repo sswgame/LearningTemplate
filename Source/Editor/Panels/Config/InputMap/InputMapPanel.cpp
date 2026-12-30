@@ -92,6 +92,7 @@ namespace sw::editor
         , _document{ getDocumentEditRecorder() }
         , _newActionName{ "" }
         , _newLayerName{ "" }
+        , _bindingNameDraft{}
         , _listVisibleAction{}
         , _listActionConflictView{}
         , _replayTimeline{}
@@ -332,8 +333,24 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RebindTip" ) );
         const bool bRemove = EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ), SW_LOCKEY( "EditorInputMap", "RemoveBindingTip" ) ) );
         if ( bTriggerProperties )
+        {
             drawTriggerParams( action, bindIndex, binding, rightEdgeX );
+            drawBindingName( action, bindIndex, binding );
+        }
         return bRemove;
+    }
+
+    void InputMapPanel::drawBindingName( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding )
+    {
+        // 액션을 id 에 넣는다 — 바인딩 번호만이면 다른 액션을 고를 때 치던 글이 그 액션의 같은 번호로 간다.
+        const ScopedEditorID actionScope( action.c_str() );
+        ImGui::SetCursorPosX( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) ) );
+        EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdWidget", "Name" ), SW_LOCKEY( "EditorInputMap", "BindingNameTip" ) );
+        string     committedName;
+        const bool bCommitted = EditorWidgets::drawCommittedText( "##bindingName", _bindingNameDraft, binding._name.view(), committedName, EditorWidth::columns( kInputMapNameFieldColumns ) );
+        EditorAutomationTags::recordFormat( "inputMap.binding.%#.name", static_cast<uint64>( bindIndex ) );
+        if ( bCommitted )
+            (void)_document.setBindingName( action, bindIndex, committedName );
     }
 
     optional<hashed_string> InputMapPanel::drawLayerCombo( const utf8* pID, const hashed_string& current )

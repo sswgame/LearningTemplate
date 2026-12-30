@@ -7548,6 +7548,11 @@ msgid "The layer this binding belongs to. It fires only while that layer is acti
 msgstr "이 바인딩이 속한 레이어입니다. 그 레이어가 활성일 때만 발화합니다."
 
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
+msgctxt "EditorInputMap.BindingNameTip"
+msgid "The name key-binding settings use to find this binding. It cannot be cleared, and two bindings of one action cannot share it."
+msgstr "키 설정이 이 바인딩을 찾는 이름입니다. 비울 수 없고, 한 액션의 두 바인딩이 같은 이름을 쓸 수 없습니다."
+
+#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.BundleFiles"
 msgid "Files in this bundle"
 msgstr "이 묶음의 파일"

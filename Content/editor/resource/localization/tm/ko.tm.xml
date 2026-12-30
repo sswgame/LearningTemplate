@@ -2922,6 +2922,8 @@
 		       text="메모리 스냅숏 설정을 읽지 못했습니다: {reason}" />
 		<entry source="The mesh could not be read - see the log"
 		       text="메시를 읽지 못했습니다 — 로그를 보세요" />
+		<entry source="The name key-binding settings use to find this binding. It cannot be cleared, and two bindings of one action cannot share it."
+		       text="키 설정이 이 바인딩을 찾는 이름입니다. 비울 수 없고, 한 액션의 두 바인딩이 같은 이름을 쓸 수 없습니다." />
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"
 		       text="네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다" />
 		<entry source="The node canvas could not be drawn" text="노드 캔버스를 그리지 못했습니다" />
