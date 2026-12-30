@@ -13,8 +13,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 namespace sw
 {

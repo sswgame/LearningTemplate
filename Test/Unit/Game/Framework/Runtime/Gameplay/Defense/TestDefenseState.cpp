@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
@@ -29,7 +30,11 @@ namespace
     {
         XMLDocument       document;
         ValidationContext context( "DefenseStateTest" );
-        return document.parse( pXML ) && rules.load( document.getRoot( "Defense" ), context );
+        if ( document.parse( pXML ) == false )
+            return false;
+        auto [read, bRead] = XMLFields::readProperties<DefenseRules>( document.getRoot( "Defense" ), context );
+        rules              = std::move( read );
+        return bRead;
     }
 
     DefenseState::Attack makeAttack( float32 damage, AttackHeight height = AttackHeight::Mid )
@@ -188,9 +193,8 @@ SW_TEST_CASE( DefenseStateTest, TimedGuardWithoutStanceAndUnknownElement )
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Defense><Parri/></Defense>)" ) );
     ValidationContext context( "DefenseStateTest" );
-    DefenseRules      broken;
-    SW_EXPECT_FALSE( broken.load( document.getRoot( "Defense" ), context ) );
-    SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( context, "Defense.UnknownElement" ) );
+    SW_EXPECT_FALSE( XMLFields::readProperties<DefenseRules>( document.getRoot( "Defense" ), context )._bValid );
+    SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( context, "Xml.UnknownElement" ) );
 }
 
 /** @brief [DefenseStateTest] 방향 방어는 가드 방향이 다르면 패리 · 저스트 가드 · 가드가 모두 안 되고, 방향 없는 공격은 그대로 받는다 */

@@ -187,7 +187,7 @@ namespace sw
 
     bool RuinTrialCatalog::loadDefense( const XMLNode& node, ValidationContext& context )
     {
-        const bool bValid = _defense.load( node, context );
+        const bool bValid = readRuinTrialNode( node, _defense, context );
         _singleMask |= bValid ? RuinTrialSingleElement::Defense : RuinTrialSingleElement::None;
         return bValid;
     }

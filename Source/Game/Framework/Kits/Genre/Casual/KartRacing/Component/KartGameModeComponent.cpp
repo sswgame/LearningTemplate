@@ -28,28 +28,25 @@ namespace sw
 {
     namespace
     {
-        struct KartGameModeComponentInternal
+        constexpr StateFormatDesc kStateFormat{ "KRGM" };
+
+        constexpr int32 kFirstPlace = 1;
+
+        constexpr LocalStoreSeal kGhostSeal = LocalStoreSeal::None; ///< 읽을 때 `KartGhost::deserialize` 가 범위를 검사한다 — 사람이 열어 볼 기록이라 CRC 만
+
+        /** @brief 트랙 @p pTrackID 의 최고 기록 슬롯 이름(`ghost/kart_<트랙>` — 트랙마다 하나)입니다. 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면(트랙 id 가 대문자 · 긴 이름) 오류를 남기고 비어 있습니다. */
+        [[nodiscard]] optional<string> makeGhostSlot( const utf8* pTrackID )
         {
-            static constexpr StateFormatDesc kStateFormat{ "KRGM" };
-
-            static constexpr int32 kFirstPlace = 1;
-
-            static constexpr LocalStoreSeal kGhostSeal = LocalStoreSeal::None; ///< 읽을 때 `KartGhost::deserialize` 가 범위를 검사한다 — 사람이 열어 볼 기록이라 CRC 만
-
-            /** @brief 트랙 @p pTrackID 의 최고 기록 슬롯 이름(`ghost/kart_<트랙>` — 트랙마다 하나)입니다. 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면(트랙 id 가 대문자 · 긴 이름) 오류를 남기고 비어 있습니다. */
-            [[nodiscard]] static optional<string> makeGhostSlot( const utf8* pTrackID )
+            StringBuilder<constant::buffer::kMax256> slotBuilder;
+            slotBuilder.appendFormat( "ghost/kart_%#", pTrackID );
+            string slot = slotBuilder.toString();
+            if ( ILocalStore::isValidSlotName( slot ) == false )
             {
-                StringBuilder<constant::buffer::kMax256> slotBuilder;
-                slotBuilder.appendFormat( "ghost/kart_%#", pTrackID );
-                string slot = slotBuilder.toString();
-                if ( ILocalStore::isValidSlotName( slot ) == false )
-                {
-                    SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", pTrackID, slot.c_str() );
-                    return nullopt;
-                }
-                return optional<string>{ std::move( slot ) };
+                SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", pTrackID, slot.c_str() );
+                return nullopt;
             }
-        };
+            return optional<string>{ std::move( slot ) };
+        }
     } // namespace
 
     KartGameModeComponent::KartGameModeComponent( GameObject& owner )
@@ -160,10 +157,10 @@ namespace sw
             SW_LOG_WARNING_ID( "KartRacing.GhostNoLocalStore", "Kart race game mode: there is no local store in this game - the race has no ghost and its record is not kept" );
             return;
         }
-        const optional<string> slot = KartGameModeComponentInternal::makeGhostSlot( _trackID.c_str() );
+        const optional<string> slot = makeGhostSlot( _trackID.c_str() );
         if ( slot.has_value() == false )
             return;
-        _ghostReadRequest = pStore->submitRead( *slot, KartGameModeComponentInternal::kGhostSeal, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &KartGameModeComponent::onBestGhostRead, this ) );
+        _ghostReadRequest = pStore->submitRead( *slot, kGhostSeal, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &KartGameModeComponent::onBestGhostRead, this ) );
     }
 
     void KartGameModeComponent::onBestGhostRead( const LocalStoreCompletion& completion )
@@ -195,12 +192,12 @@ namespace sw
         const bool                 bSkip     = bFinished == false || bBetter == false;
         if ( bSkip || pStore == nullptr )
             return;
-        const optional<string> slot = KartGameModeComponentInternal::makeGhostSlot( _trackID.c_str() );
+        const optional<string> slot = makeGhostSlot( _trackID.c_str() );
         vector<uint8>          bytes;
         if ( slot.has_value() == false || _recordedGhost.serialize( bytes ) == false )
             return; // 까닭은 슬롯 · 기록이 남겼다
         LocalStoreWriteParams params{};
-        params._seal       = KartGameModeComponentInternal::kGhostSeal;
+        params._seal       = kGhostSeal;
         _ghostWriteRequest = pStore->submitWrite( *slot, std::move( bytes ), params, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &KartGameModeComponent::onBestGhostWritten, this ) );
     }
 
@@ -271,10 +268,9 @@ namespace sw
 
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )
     {
-        using Internal              = KartGameModeComponentInternal;
         const hashed_string* pSound = &_arrEventSound[event._type];
         if ( event._type == KartRaceEvent::Type::Finished )
-            pSound = event._value == Internal::kFirstPlace ? &_finishFirstSound : &_finishBehindSound;
+            pSound = event._value == kFirstPlace ? &_finishFirstSound : &_finishBehindSound;
         else if ( event._type == KartRaceEvent::Type::WrongWay && event._value != 0 )
             pSound = &_wrongWaySound;
         getSoundQueue().queueEvent( *pSound );
@@ -332,20 +328,20 @@ namespace sw
         if ( _race.getPhase() != MatchPhase::Ended )
             return;
         saveGhostIfBest();
-        const bool bWon = getPlayerFinishPlace() == KartGameModeComponentInternal::kFirstPlace;
+        const bool bWon = getPlayerFinishPlace() == kFirstPlace;
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }
 
     void KartGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        const int32 placesBehind = getPlayerFinishPlace() - KartGameModeComponentInternal::kFirstPlace;
+        const int32 placesBehind = getPlayerFinishPlace() - kFirstPlace;
         if ( placesBehind >= 0 ) // 순위가 정해지지 않았으면 음수다
             MinigameResultValue::addMoney( outListValue, _firstReward - _rewardStep * placesBehind );
     }
 
     void KartGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( KartGameModeComponentInternal::kStateFormat );
+        io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 트랙 카탈로그도 차 설정도 없어(`startGame` 이 받는다) 어느 쪽이든 거절이다.

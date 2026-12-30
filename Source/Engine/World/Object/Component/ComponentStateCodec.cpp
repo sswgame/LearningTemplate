@@ -134,20 +134,41 @@ namespace sw
                 vector<uint8> _stateBytes;
             };
 
-            /** @brief `captureObject` 바이트를 기록마다 @p outListEntry 에 읽습니다. 깨진 뒤는 읽지 않고(그때까지 읽은 것만 둔다) false 입니다. */
+            /**
+             * @brief @p entry 가 등록 없는 이름으로 같은 컴포넌트의 같은 바이트를 한 번 더 실은 기록이면 true 입니다.
+             * @details 바탕 코덱과 파생 등록이 함께 있던 때의 세이브(`HousingPlotComponent`)가 이 꼴이다. 상태는 짝 기록이 돌려주므로 버려도 잃는 것이 없다.
+             *          바이트가 다르거나 짝이 없으면 남아 `restoreObject` 가 경고한다.
+             */
+            static bool isRepeatedEntry( const vector<CapturedEntry>& listEntry, const CapturedEntry& entry )
+            {
+                if ( string_view( entry._typeName ) == kDerivedBodiesName || NamedEntryRegistry<ComponentStateCodec>::find( entry._typeName ) != nullptr )
+                    return false;
+                return ContainerUtil::containsIf( listEntry, [&entry]( const CapturedEntry& other )
+                {
+                    return other._stableKey == entry._stableKey && other._stateBytes == entry._stateBytes && NamedEntryRegistry<ComponentStateCodec>::find( other._typeName ) != nullptr;
+                } );
+            }
+
+            /** @brief `captureObject` 바이트를 기록마다 @p outListEntry 에 읽습니다. 겹친 기록(`isRepeatedEntry`)은 뺍니다. 깨진 뒤는 읽지 않고(그때까지 읽은 것만 둔다) false 입니다. */
             [[nodiscard]] static bool readCapturedEntries( const vector<uint8>& bytes, vector<CapturedEntry>& outListEntry )
             {
                 outListEntry.clear();
                 Archive arch( bytes.data(), bytes.size() );
-                while ( arch.getRemainingBytes() > 0 )
+                while ( arch.getRemainingBytes() > 0 && arch.isError() == false )
                 {
                     CapturedEntry entry;
                     arch >> entry._typeName >> entry._stableKey >> entry._stateBytes;
-                    if ( arch.isError() )
-                        return false;
-                    outListEntry.push_back( std::move( entry ) );
+                    if ( arch.isError() == false )
+                        outListEntry.push_back( std::move( entry ) );
                 }
-                return true;
+                for ( size_t index = 0; index < outListEntry.size(); )
+                {
+                    if ( isRepeatedEntry( outListEntry, outListEntry[index] ) )
+                        outListEntry.erase( outListEntry.begin() + static_cast<ptrdiff_t>( index ) ); // 짝은 등록된 이름이라 지워지지 않는다
+                    else
+                        ++index;
+                }
+                return arch.isError() == false;
             }
 
             static void writeCapturedEntry( Archive& arch, const CapturedEntry& entry ) { arch << string_view( entry._typeName ) << string_view( entry._stableKey ) << entry._stateBytes; }
@@ -194,12 +215,6 @@ namespace sw
         return _pTypeName != nullptr && _pGetType != nullptr && _pWrite != nullptr && _pRestore != nullptr;
     }
 
-    Subscription ComponentStateCodec::subscribe( const ComponentStateCodec* pCodec )
-    {
-        SW_ASSERT( pCodec == nullptr || pCodec->isEntryValid() );
-        return getEntries().subscribe( pCodec, kEntryType );
-    }
-
     bool ComponentStateCodec::hasCodecFor( const TypeInfo& type )
     {
         return ContainerUtil::containsIf( getEntries().getItems(), [&type]( const ComponentStateCodec* pCodec )
@@ -213,7 +228,6 @@ namespace sw
         uint32                         count = 0;
         vector<uint8>                  stateBytes;
         vector<SpawnedChildState>      listBody;
-        vector<string_view>            listTakenType; // 컴포넌트마다 비우고 다시 쓴다(컴포넌트마다 새로 잡지 않는다)
         string                         componentKey;
         const GameObjectManager* const pManager = object.getManager();
         for ( Component* pComponent : object.getComponents() )
@@ -240,12 +254,10 @@ namespace sw
                 arch << ComponentStateCodecInternal::kDerivedBodiesName << string_view( componentKey ) << stateBytes;
                 ++count;
             }
-            listTakenType.clear();
             for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
-                const string_view typeName{ pCodec->_pTypeName };
-                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::addUnique( listTakenType, typeName ) == false )
-                    continue; // 같은 형식의 코덱이 둘이면 먼저 것
+                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false )
+                    continue;
                 stateBytes.clear();
                 if ( pCodec->_pWrite( *pComponent, stateBytes, pListObjectIDRecord ) == false )
                 {
@@ -257,7 +269,7 @@ namespace sw
                     continue; // 지금 실을 상태가 없다고 답한 컴포넌트 — 되돌린 쪽은 데이터의 처음 상태로 시작한다
                 if ( componentKey.empty() )
                     componentKey = ComponentStableKey::makeKey( pComponent );
-                arch << typeName << string_view( componentKey ) << stateBytes;
+                arch << string_view( pCodec->_pTypeName ) << string_view( componentKey ) << stateBytes;
                 ++count;
             }
         }
@@ -373,17 +385,9 @@ namespace sw
             const string& stableKey = entry._stableKey;
             if ( string_view( typeName ) == ComponentStateCodecInternal::kDerivedBodiesName )
                 continue;
-            const ComponentStateCodec* pFound = nullptr;
-            for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
-            {
-                if ( typeName == pCodec->_pTypeName )
-                {
-                    pFound = pCodec; // 같은 형식의 코덱이 둘이면 먼저 것(`captureObject` 와 같다)
-                    break;
-                }
-            }
-            Component* const pKeyed  = pFound != nullptr ? ComponentStableKey::findComponent( &object, stableKey ) : nullptr;
-            Component* const pTarget = pKeyed != nullptr && ComponentStateCodecInternal::matchesCodec( pKeyed, *pFound ) ? pKeyed : nullptr;
+            const ComponentStateCodec* const pFound  = NamedEntryRegistry<ComponentStateCodec>::find( typeName );
+            Component* const                 pKeyed  = pFound != nullptr ? ComponentStableKey::findComponent( &object, stableKey ) : nullptr;
+            Component* const                 pTarget = pKeyed != nullptr && ComponentStateCodecInternal::matchesCodec( pKeyed, *pFound ) ? pKeyed : nullptr;
             if ( pTarget == nullptr )
             {
                 SW_LOG_WARNING_ID( "ComponentStateCodec.TargetMissing", "The saved state of component '%#' (%#) on '%#' has no component or registered type to go to - it starts fresh", typeName, stableKey,

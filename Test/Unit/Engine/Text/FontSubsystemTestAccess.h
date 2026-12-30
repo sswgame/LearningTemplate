@@ -21,6 +21,7 @@ namespace sw
     /** @brief 폰트 서비스의 경고 기록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct FontSubsystemTestAccess
     {
+        static constexpr const utf8* kCatalogField          = "_catalog";
         static constexpr const utf8* kMapMemoryFileField    = "_mapMemoryFile";
         static constexpr const utf8* kInitialize            = "initialize";
         static constexpr const utf8* kInitializeFromCatalog = "initializeFromCatalog";
@@ -28,6 +29,7 @@ namespace sw
 
         static constexpr const utf8* kWarnedOnceField = "_warnedOnce";
 
+        static const FontCatalogDef& getCatalog( const FontSubsystem& self ) { return test::ReflectedFieldRead::readReference<FontCatalogDef>( self, kCatalogField ); }
         static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::LogOnceKeySetTestAccess::getCount( sw::test::ReflectedFieldRead::readReference<sw::LogOnce::KeySet>( service, kWarnedOnceField ) ) ); }
         static void   registerMemoryFontFile( FontSubsystem& self, string_view path, vector<uint8> bytes )
         {

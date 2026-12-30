@@ -7,8 +7,9 @@
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Base/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Base/Commands/Scene/EditorPrefabIsolation.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Scene/EditorObjectRemoval.h"
@@ -77,9 +78,8 @@ namespace sw::editor
     {
         if ( prefabPath.empty() || EditorPlaySessionSubsystem::getUIState().isStopped() == false )
             return false;
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        workspace.setFocusedAssetPath( string{ prefabPath }.c_str() ); // 문서 패널이 다음 그리기에서 문서를 바꾼다
-        workspace.requestOpenPanelByID( panelID );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ prefabPath }.c_str() ); // 문서 패널이 다음 그리기에서 문서를 바꾼다
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( panelID );
         editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolated" ),
                                                                                      NotificationType::Info } );
         return true;
@@ -194,7 +194,7 @@ namespace sw::editor
 
         GameObject* pUnderRoot = pManager->findGameObjectByID( _pIsolation->getRootObjectID() );
         GameObject* pRoot =
-            EditorPrefabIsolation::findInstance( *pManager, editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(), prefabPath, selection.getPrimaryObject(), pUnderRoot );
+            EditorPrefabIsolation::findInstance( *pManager, prefabPath, selection.getPrimaryObject(), pUnderRoot );
         bool bSpawned{ false };
         if ( pRoot == nullptr )
         {

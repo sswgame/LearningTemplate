@@ -10,10 +10,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <tuple>

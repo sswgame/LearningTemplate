@@ -224,7 +224,7 @@ namespace sw
         {
             if ( event._pReward == nullptr )
                 continue;
-            for ( const StatValue& value : event._pReward->_values.getValues() )
+            for ( const StatValue& value : event._pReward->getValues() )
             {
                 (void)_account._wallet.add( value._name, static_cast<int64>( value._value ) ); // 통화는 `validateCounter` 가 보았다
             }

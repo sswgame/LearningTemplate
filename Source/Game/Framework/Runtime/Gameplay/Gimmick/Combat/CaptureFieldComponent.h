@@ -14,13 +14,13 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/BodyCaptureSource.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/CaptureSeat.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ProjectileCaptureSource.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

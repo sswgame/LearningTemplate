@@ -5,17 +5,22 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-
-#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 
 #include <algorithm>
 
 namespace sw
 {
+    SW_SERIALIZE_POST_READ( sw::TimingJudge, TimingJudge, &sw::TimingJudge::sortWindows );
+
     void TimingJudge::setWindows( const vector<TimingWindow>& listWindow )
     {
         _listWindow = listWindow;
+        sortWindows();
+    }
+
+    void TimingJudge::sortWindows()
+    {
         VectorUtil::sort<SortStability::Stable>( _listWindow, []( const TimingWindow& lhs, const TimingWindow& rhs )
         {
             return lhs._earlyWidth + lhs._lateWidth < rhs._earlyWidth + rhs._lateWidth;
@@ -28,17 +33,6 @@ namespace sw
             _widestEarly = MathUtil::max( _widestEarly, window._earlyWidth );
             _widestLate  = MathUtil::max( _widestLate, window._lateWidth );
         }
-    }
-
-    bool TimingJudge::load( const XMLNode& node, ValidationContext& context )
-    {
-        // 적지 않은 칸은 TimingWindow 의 초기값이다.
-        // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
-        vector<TimingWindow> listWindow;
-        if ( GameDataXML::readChildrenInto( node, "Window", context, listWindow ) == false )
-            return false;
-        setWindows( listWindow );
-        return true;
     }
 
     TimingJudge::Result TimingJudge::judge( float32 targetTime, float32 pressTime ) const

@@ -74,7 +74,7 @@ namespace sw::editor
         [[nodiscard]] static EditorAssetType getDocumentType();
 
         /**
-         * @brief 문서 @p prefabPath 를 워크스페이스 포커스로 넘기고 @p panelID 창 열기를 요청하며 알립니다. 경로가 비었거나 플레이 중이면 false 입니다.
+         * @brief 문서 @p prefabPath 를 에셋 포커스로 넘기고 @p panelID 창 열기를 요청하며 알립니다. 경로가 비었거나 플레이 중이면 false 입니다.
          * @details 활성 씬은 건드리지 않는다 — 씬이 더러워도 열 수 있다. 문서 교체와 미저장 확인은 창의 다음 그리기가 한다.
          */
         [[nodiscard]] static bool requestOpenWindow( string_view prefabPath, string_view panelID );

@@ -20,14 +20,14 @@ namespace sw
     template <typename TPayload>
     class IUploader;
 
-    /** @brief 크래시 보고 동의 — 사용자 설정 `telemetry.crashReports` 의 선택지입니다. */
+    /** @brief 크래시 보고 동의 — 사용자 설정 `telemetry.crashReports` 의 선택지입니다. 글은 설정 값이자 번역 키(`settings.privacy.crashReports.local`)의 끝이다. */
     ENUM()
     enum class CrashReportConsent : uint8
     {
-        Local = 0, ///< 묶음만 만들어 기계 안에 둔다(기본)
-        Ask,       ///< 묶음마다 "보낼까요?" — 게임 UI 가 `decide` 로 답한다
-        Send,      ///< 묶자마자 보낼 줄에 세운다
-        Count,     ///< 값이 아니다 — 열거자 수(이름 표가 이 수와 다르면 컴파일이 멈춘다)
+        Local ENUMERATOR( Text = "local" ) = 0, ///< 묶음만 만들어 기계 안에 둔다(기본)
+        Ask   ENUMERATOR( Text = "ask" ),       ///< 묶음마다 "보낼까요?" — 게임 UI 가 `decide` 로 답한다
+        Send  ENUMERATOR( Text = "send" ),      ///< 묶자마자 보낼 줄에 세운다
+        Count,                                  ///< 값이 아니다 — 열거자 수
     };
 
     /**

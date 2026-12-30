@@ -79,10 +79,19 @@ namespace sw
         Source, ///< 소스 트리를 읽는다. 청해지면 정책은 소스이고, 쿠킹본 정책과 함께 주면 기동이 멈춘다
     };
 
+    /** @brief 작업이 도는 자리입니다 — 자리보다 위의 범위는 세우지 않는다. */
+    ENUM()
+    enum class CommandletStage : uint8
+    {
+        Startup,   ///< 기동 단계 뒤(`HeadlessSubsystem`) — 엔진 서브시스템과 타입 공급자 모듈이 서 있다
+        CoreScope, ///< 코어 범위만 선 자리(`Engine::initialize`) — 명령줄 · 로거 · 크래시 처리기 · 콘텐츠 루트만 있고 서브시스템 칸은 비어 있다
+    };
+
     /** @brief 엔진 작업의 우선순위입니다(작을수록 먼저). 순서는 한 곳에서 읽히게 여기 둔다 — 새 작업은 사이 값을 고른다. */
     namespace CommandletPriority
     {
         inline constexpr int32 kHelp               = 100; ///< 도움말은 무엇과 함께 주어도 먼저다
+        inline constexpr int32 kUnitTestCoreChild  = 190; ///< Core 자식 역할 — 같은 `--test` 를 보는 `kUnitTest` 보다 먼저 골라야 코어 범위에서 돈다
         inline constexpr int32 kUnitTest           = 200;
         inline constexpr int32 kScenarioPerBackend = 300;
         inline constexpr int32 kMaterialGraphs     = 350; ///< 머티리얼 그래프 생성물 다시 쓰기 · 확인. 하나만 도므로 `--cook-shaders` 와 함께 주면 쿠킹은 돌지 않는다(쿠킹은 시작할 때 스스로 다시 쓴다)
@@ -147,6 +156,7 @@ namespace sw
         CommandletContent         _content; ///< 이 작업이 읽는 콘텐츠
         CommandletRequestFunction _pIsRequested;
         RunFunction               _pRun;
+        CommandletStage           _stage{ CommandletStage::Startup }; ///< 작업이 도는 자리(적지 않으면 기동 단계 뒤)
 
         static constexpr const utf8* kEntryType = "Headless task";
 
@@ -158,6 +168,11 @@ namespace sw
 
         /** @brief 등록된 작업으로 `selectAndRun` 합니다. */
         static CommandletSelection runRequested( Context& context );
+        /**
+         * @brief 청해진 작업 가운데 우선순위가 가장 앞선 것이 `CommandletStage::CoreScope` 면 지금 `runRequested` 합니다. 아니면 `NotRequested` 이고 기동을 이어 간다.
+         * @details `Engine::initialize` 가 공용 범위 앞에서 부른다. 서브시스템 칸이 묶이기 전이라 누수 기준선을 잡을 @p pMemoryProfiler 를 받는다.
+         */
+        static CommandletSelection runRequestedOnCoreScope( Context& context, MemoryProfiler* pMemoryProfiler );
         /**
          * @brief 이 명령줄이 등록된 작업을 하나라도 청했으면 true 입니다 — `Headless` 단계보다 먼저 서는 것(오디오 장치 · 파일 감시 · 모듈 로드)이 헤드리스 실행인지 미리 본다.
          * @details 작업은 엔진 · 개발 도구 이미지에 있어 기동 단계를 채울 때 모두 올라와 있다(모듈이 올리는 헤드리스 작업은 없다 — 모듈 로드 뒤라 여기서 보이지 않는다).

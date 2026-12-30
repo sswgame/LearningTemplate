@@ -15,9 +15,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

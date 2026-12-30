@@ -10,7 +10,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
-#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
+#include "Dev/Tools/Diagnostics/Interface/SequencePlaybackHistory.h"
 
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"

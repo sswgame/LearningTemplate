@@ -6,8 +6,8 @@
 #include "Core/Container/EnumArray.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 
@@ -15,11 +15,11 @@ namespace sw::editor
 {
     void EditorViewportOverlayViewState::gather( EditorViewportOverlayViewState& outState )
     {
-        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorViewStateSubsystem& viewState = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>();
         for ( uint32 slot = 0; slot < kBookmarkSlotCount; ++slot )
         {
             BookmarkRow&          row       = outState._arrBookmark[slot];
-            const CameraBookmark* pBookmark = workspace.getCameraBookmark( slot );
+            const CameraBookmark* pBookmark = viewState.getCameraBookmark( slot );
             row._bValid                     = pBookmark != nullptr;
             // 삼항으로 string 임시값을 만들지 않는다 — 이름 칸의 저장 공간을 다시 쓴다
             if ( pBookmark != nullptr )
@@ -47,14 +47,14 @@ namespace sw::editor
             }
         }
         outState._selectedObjectCount = static_cast<uint32>( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() );
-        outState._gizmoTool           = workspace.getGizmoTool();
+        outState._gizmoTool           = viewState.getGizmoTool();
     }
 
     void EditorViewportOverlayBars::applyGizmoToolRequest()
     {
         if ( _requestedGizmoTool.has_value() == false )
             return;
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( *_requestedGizmoTool );
+        editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().setGizmoTool( *_requestedGizmoTool );
         _requestedGizmoTool.reset();
     }
 

@@ -324,7 +324,7 @@ namespace sw::editor
             _picker.processMarquee( pickInput, pCanvasDrawList );
             pCanvasDrawList->PopClipRect();
             _picker.processHover( pickInput, bCanvasHovered, bGizmoBusy );
-            tools.getSelectionBounds()._hoveredObjectID = _picker.getHoveredObjectID();
+            tools.getSelectionBounds().setHoveredObjectID( _picker.getHoveredObjectID() );
             processContextMenu( pickInput, bCanvasHovered );
 
             {

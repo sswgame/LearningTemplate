@@ -27,15 +27,14 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
-#include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPawnPrediction.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PawnNetSession.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
@@ -44,14 +43,12 @@
 #include "Game/Samples/Hub/Network/HubTameableReplication.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct SceneNetContext;
 
-    class ControlSystem;
     class GameObject;
     class GameObjectManager;
     class HubSimulationComponent;
@@ -131,14 +128,6 @@ namespace sw
         const string* findNearestPickupName() const;
 
     private:
-        /** @brief 입력 틱 하나입니다 — 의도와 그 의도를 낸 폰의 복제 객체 id. 버튼 비트는 폰 스키마의 차례라 다른 폰의 것이면 움직임 없이(시선만) 쓴다. */
-        struct Input
-        {
-            ControlIntent _intent{};
-            uint32        _pawnNetObjectID{ 0 };
-            uint32        _inputTick{ 0 }; ///< 이 입력의 틱 — 상태의 `_floorTickOffset` 을 더하면 바닥의 틱이다
-        };
-
         /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
         struct ServerPawn : ServerPawnSlot
         {
@@ -176,26 +165,25 @@ namespace sw
         void syncServerMountList( GameObjectManager& manager );
 
         // 클라이언트
-        void runClientFrame( GameObjectManager& manager, const HubSimulationComponent& hub, float32 seconds );
+        /** @brief 자기 폰의 예측 규칙입니다(`PawnNetSession::runClientFrame` 이 부른다). 정의는 cpp 에 있다. */
+        struct PredictionRules;
         /** @brief 씬의 플레이어 폰을 자기 폰으로 잡고 예측을 시작합니다. 아직 몸이 서지 않았으면 false 이고 다음 프레임에 다시 합니다. */
         [[nodiscard]] bool startPrediction( GameObjectManager& manager, uint32 avatarID );
-        void               stepClient( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject );
         /** @brief 서버가 정한 탈것 번호에 로컬 좌석을 맞춥니다. */
         void syncLocalMount( GameObjectManager& manager, GameObject& pawnObject, uint8 mountNumber );
         void collectPendingTriggers( const PawnComponent& controlledPawn, uint32 pawnNetObjectID );
-        /** @brief 이 입력 틱에 보낼 입력을 만들고 모은 발동을 비웁니다. */
-        Input takeInput( const PawnComponent& controlledPawn, uint32 pawnNetObjectID );
-        void  applyDisplay( GameObjectManager& manager, GameObject& pawnObject );
-        void  updateRemotePawnList( GameObjectManager& manager );
+        void applyDisplay( GameObjectManager& manager, GameObject& pawnObject );
+        void updateRemotePawnList( GameObjectManager& manager );
 
         // 공용
         /** @brief 지금 보이는 아바타의 몸을 `_listAvatarBody` 에 모읍니다(서버의 폰 · 클라이언트의 자기 폰과 남의 모습). */
         void collectAvatarBodies();
         /**
          * @brief 한 틱의 다음 상태입니다(절대 → 절대) — 서버 · 예측 · 다시 돌리기가 이 한 함수다(끝 자리는 허브 경계 안으로 자른다).
+         * @details 의도를 낸 폰이 상태의 폰(걷는 몸 · 탄 말)과 다르면 움직임 없이 시선만 쓴다 — 버튼 비트가 폰 스키마의 차례다.
          * @param fromFloorTick 바닥을 실어 오는 앞 명령의 바닥 틱입니다(서버). 없으면 이 명령의 바닥 틱 − 1 입니다.
          */
-        HubPawnState simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const Input& input, uint32 avatarID,
+        HubPawnState simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const PawnNetInput& input, uint32 avatarID,
                                    CharacterMotionPass pass, const optional<int64> fromFloorTick = nullopt ) const;
         HubPawnState captureState( GameObjectManager& manager, const GameObject& pawnObject ) const;
         /** @brief 상태를 몸(걷는 몸 또는 탄 말)에 옮깁니다. */
@@ -208,8 +196,6 @@ namespace sw
         uint8 findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const;
         /** @brief 바닥 @p floorNumber 의 틱 @p tick 자세입니다. 없는 바닥이면 false 입니다. */
         [[nodiscard]] bool tryComputeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const;
-        /** @brief 네트 틱 @p netTick 을 씬의 바닥이 읽는 조종 틱으로 알립니다. */
-        void publishFloorTick( ControlSystem& control, int64 netTick ) const;
         /** @brief 클라이언트가 지금 그리는 바닥 틱(소수)입니다. */
         float64       computeDisplayFloorTick() const;
         void          updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking );
@@ -244,7 +230,7 @@ namespace sw
         PawnNetSession _session;
         Subscription   _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
         PROPERTY( NoSave )
-        ClientPawnPrediction<HubPawnState, Input> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
+        ClientPawnPrediction<HubPawnState, PawnNetInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( NoSave )
         vector<ServerPawn> _listServerPawn;
         PROPERTY( NoSave )
@@ -258,29 +244,17 @@ namespace sw
         PROPERTY( NoSave )
         vector<HubAvatarSession> _listSession; ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
         PROPERTY( NoSave )
-        vector<MeleeHitClaim> _listClaimScratch; ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
-        PROPERTY( NoSave )
-        vector<uint32> _listNetObjectScratch; ///< 클라이언트 — 보이는 복제 객체
-        PROPERTY( NoSave )
-        vector<uint8>             _bytesScratch;
-        ScopedMovingPlatformPose* _pFloorStep; ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
+        vector<uint32>            _listNetObjectScratch; ///< 클라이언트 — 보이는 복제 객체
+        ScopedMovingPlatformPose* _pFloorStep;           ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
         PROPERTY( NoSave )
         PawnBasedPosition _floor; ///< 클라이언트 — 자기 폰이 디딘 바닥과 그 바닥 기준 자리(밀림 감시)
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 바닥 위에서 걷지 않는데 자라면 실려 가지 못한 것이다(클라이언트, 바닥 위가 아니면 0).
         PROPERTY( NoSave, ReadOnly, Watch = "Hub.PawnFloorSlip", Units = m, Tooltip = "Distance the own pawn slid on the moving floor it stands on (metres)" )
         float32 _floorSlip{ 0.0f };
         PROPERTY( NoSave )
-        MovingPlatformTickOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
-        PROPERTY( NoSave )
         AbsolutePosition _previousPosition; ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
         PROPERTY( NoSave )
-        float32 _pendingFrameSeconds; ///< 틱이 모은 게임 시간(초). 다음 넷 걸음 프레임이 가져간다(ShooterNetPawnComponent 처럼 틱의 게임 시간 하나로 돈다)
-        PROPERTY( NoSave )
         uint32 _pendingPawnNetObjectID; ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
-        PROPERTY( NoSave )
-        uint32 _stride; ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
-        PROPERTY( NoSave )
-        uint32 _tick; ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
         PROPERTY( NoSave )
         uint32 _localAvatarID; ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
         PROPERTY( NoSave )

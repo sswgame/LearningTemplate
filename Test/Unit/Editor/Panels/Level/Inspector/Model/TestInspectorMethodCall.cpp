@@ -4,6 +4,9 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -90,6 +93,31 @@ SW_TEST_CASE( InspectorMethodCallTest, SlotsConvertToArgumentsAndResultCarriesRe
     SW_EXPECT_FALSE( model.getLastInvokeResult().hasFailure() );
     SW_EXPECT_TRUE( model.getLastInvokeResult()._returnText.empty() );
     model.endTarget();
+}
+
+/**
+ * @brief [InspectorMethodCallTest] 엔진 값 형식(핸들) 인자도 칸이 있고, 묶은 값의 이름은 인자 변환이 견주는 정규 이름이라 그대로 들어간다
+ */
+SW_TEST_CASE( InspectorMethodCallTest, HandleSlotsCarryTheCanonicalTypeName )
+{
+    sw::FunctionInfo method;
+    method._listParameter.resize( 2 );
+    method._listParameter[0]._typeName = "GameObjectHandle"; // 파서는 이름공간 없이 적는다
+    method._listParameter[1]._typeName = "ComponentHandle";
+
+    sw::vector<sw::editor::PropertyGridMethodArgumentSlot> listSlot;
+    SW_REQUIRE_TRUE( sw::editor::PropertyGridBuiltinValue::prepareMethodArgs( method, listSlot ) );
+    listSlot[0]._value = sw::TaskValue{ sw::GameObjectHandle::make( 7, 2 ) };
+    listSlot[1]._value = sw::TaskValue{ sw::ComponentHandle::makeOwned( 7, 3 ) };
+
+    const sw::vector<sw::ReflectedValue> listArgument = sw::editor::PropertyGridBuiltinValue::makeMethodArgs( listSlot );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listArgument.size() );
+    sw::TaskValue objectArgument;
+    sw::TaskValue componentArgument;
+    SW_REQUIRE_TRUE( sw::ReflectTypeOpsOf<sw::GameObjectHandle>::convert( listArgument[0], objectArgument ) );
+    SW_REQUIRE_TRUE( sw::ReflectTypeOpsOf<sw::ComponentHandle>::convert( listArgument[1], componentArgument ) );
+    SW_EXPECT_TRUE( objectArgument.getValue<sw::GameObjectHandle>() == sw::GameObjectHandle::make( 7, 2 ) );
+    SW_EXPECT_TRUE( componentArgument.getValue<sw::ComponentHandle>() == sw::ComponentHandle::makeOwned( 7, 3 ) );
 }
 
 /**

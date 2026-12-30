@@ -55,7 +55,11 @@ namespace sw::editor
 
     SW_TEST_FILE_BEGIN( ProfilerSelfTests )
 
-    SW_EDITOR_SELF_TEST( profiler, gpuMemoryTab, &runProfilerGPUMemoryTabDrawsTheTracker )
+    // 추적기 값은 GPU 백엔드가 낸다 — 모든 백엔드에서 본다
+    SW_TEST_CASE_STEPPED( profiler, gpuMemoryTab, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return runProfilerGPUMemoryTabDrawsTheTracker( context );
+    }
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

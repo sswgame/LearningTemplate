@@ -152,8 +152,8 @@ namespace sw
         map<string, string> _mapRequiredDataPack{};
 
         /**
-         * 입력 맵 묶음입니다 — `<inputMap path="…"/>` 줄을 적은 차례대로(공통 묶음, 맨 끝이 게임 차이). 줄은 엔진의 `InputMapSourceList::collectAssets` 가 이 파일을 읽을 때 함께 읽는다.
-         * 게임 인스턴스는 이 목록으로 맵을 읽는다(설정 파일을 묶음용으로 한 번 더 열지 않는다). 게임 설정 없이 읽는 쿠킹 · 입력 맵 패널은 같은 함수의 에셋 id 판을 쓴다.
+         * 입력 맵 묶음입니다. 이 파일의 `<inputMap path="…"/>` 줄을 적은 차례대로 읽고(`InputMapSourceList::readSettingsLines`), 게임 팩으로 읽으면(`GamePack::load`) 미니게임이 적은 맵이 뒤에 붙는다.
+         * 게임 인스턴스는 이 목록으로 맵을 읽는다(설정 파일을 묶음용으로 한 번 더 열지 않는다). 게임 설정 없이 읽는 쿠킹 · 입력 맵 패널은 같은 목록을 `InputMapSourceList::collectAssets` 로 받는다.
          */
         vector<AssetID> _listInputMap{};
 
@@ -164,7 +164,7 @@ namespace sw
 
     private:
         /**
-         * @brief `<GameSettings>` 루트의 칸과 `<RequiredData>` 줄, 입력 맵 묶음(`_listInputMap`)을 읽습니다(`GameDataXML::loadFromAsset`).
+         * @brief `<GameSettings>` 루트의 칸과 `<RequiredData>` 줄, 입력 맵 줄(`_listInputMap`)을 읽습니다(`GameDataXML::loadFromAsset`).
          * @details 다른 읽는 쪽의 원소(`<Engine>` · `<inputMap>`) 밖의 모르는 원소 · 속성, 빠진 `PROPERTY( Required )` 칸은 로드 오류다.
          */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& issues );
@@ -196,7 +196,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> makeOwnedDataPath( string_view owner, string_view typeLabel, string& outPath ) const;
 
-        /** @brief 이 팩의 gamesettings(`makeSettingsPath`)를 읽습니다. 매니페스트에 없으면 오류를 남기고 false 입니다. */
+        /** @brief 이 팩의 gamesettings(`makeSettingsPath`)를 읽고 등록된 기능의 입력 맵을 묶음 뒤에 잇습니다(`InputMapSourceList::appendRegistered`). 설정이 매니페스트에 없거나 둘 중 하나를 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool load();
 
     private:

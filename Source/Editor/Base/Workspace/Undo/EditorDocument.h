@@ -1,7 +1,7 @@
 /**
  * @file EditorDocument.h
  * @brief 에디터 문서 하나입니다 — 되돌리기 기록 · 디스크 기준 · 미저장 판정 · 연 에셋 경로와 읽기 상태 · 자동 저장 사본의 해시(ImGui 없음).
- * @details 활성 씬(`EditorWorkspaceSubsystem::getSceneDocument` — 메인 스택) · 문서 패널(`EditorDocumentPanelBase`) · 메시 모디파이어 세션이 하나씩 든다. 미저장은 스택의 판 번호가 저장 지점과 다른 것과 쥔 글 구간으로만 본다.
+ * @details 활성 씬(`EditorSceneSessionSubsystem::getSceneDocument` — 메인 스택) · 문서 패널(`EditorDocumentPanelBase`) · 메시 모디파이어 세션이 하나씩 든다. 미저장은 스택의 판 번호가 저장 지점과 다른 것과 쥔 글 구간으로만 본다.
  *          언리얼은 패키지마다 dirty 를 두고 저장 대화가 dirty 패키지를 모은다. Godot `EditorUndoRedoManager` 는 문서마다 history 와 저장한 판을 둔다.
  *          스택과 쓰기 문을 문서마다 한 벌로 묶는 Godot 쪽을 따른다. 창(패널)은 그리기와 열기 팝업만 든다(언리얼 `FAssetEditorToolkit` 과 `SDockTab` 의 경계).
  */
@@ -33,7 +33,7 @@ namespace sw::editor
     /**
      * @class IEditorDocumentContent
      * @brief 에셋 문서의 내용을 든 쪽(문서 패널)이 문서에 주는 일입니다. 문서는 경로 · 읽기 상태 · 기록을 들고 내용은 여기로만 묻습니다.
-     * @details 작업 공간 층은 자동 저장 명령(`EditorAutosaveCommands`)을 부르지 못해 사본을 지우는 일과 복원 청을 꺼내는 일도 여기로 받는다.
+     * @details 작업 공간 층은 명령 층의 자동 저장(`EditorAutosaveSubsystem`)을 부르지 못해 사본을 지우는 일과 복원 청을 꺼내는 일도 여기로 받는다.
      */
     class IEditorDocumentContent
     {
@@ -135,7 +135,7 @@ namespace sw::editor
         /** @brief 미룬 문서 바꾸기를 버립니다. */
         void cancelSwitch() { _pendingPath.clear(); }
         /**
-         * @brief 작업 공간 포커스를 열린 문서로 되돌립니다. 열린 문서가 없으면 비웁니다(작업 공간 없는 호스트면 아무 일도 없다).
+         * @brief 에셋 포커스를 열린 문서로 되돌립니다. 열린 문서가 없으면 비웁니다(셸 없는 호스트면 아무 일도 없다).
          * @details 바꾸기를 취소하고 포커스를 그대로 두면 다음 그리기가 또 새 문서로 보고 같은 확인을 띄워, 취소가 듣지 않는다.
          */
         void restoreFocus() const;

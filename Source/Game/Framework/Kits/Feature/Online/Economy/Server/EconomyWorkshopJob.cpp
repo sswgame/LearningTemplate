@@ -145,7 +145,7 @@ namespace sw
                 LedgerTransferRequest cost = makeRequest( target );
                 for ( const ItemStack& material : pLevel->_materials.getItems() )
                 {
-                    if ( appendMaterial( target, material._itemID, material._count, cost ) == false )
+                    if ( appendMaterial( target, material._item.key(), material._count, cost ) == false )
                         return EconomyResult::ActionNotAllowed;
                 }
                 appendPrice( target, pLevel->_gold, cost );

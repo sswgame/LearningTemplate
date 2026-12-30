@@ -68,7 +68,7 @@ namespace sw
      *          - 여는 쪽: 같은 오브젝트의 첫 디렉터가 `startGame` 에서 `initialize` 를 부른다. 디렉터가 열지 않는 씬(시연 · 테스트 · 땅만 차지하는 키트)은 `_bOpenAtBeginPlay` 로 `_openSettings` 를 담아 연다. 시작값(공유 상태를 건드리는 시작 배치 포함)은
      *            `isFreshGame()` 일 때만 넣는다. 복원한 판 위에 시작값이 중복으로 쌓이지 않게 하기 위해서다.
      *          - 세이브: 플래그 · 시계 · 땅은 `PROPERTY( RuntimeState )` 칸이라 `io.reflected` 가 싣고, 날씨는 카탈로그 id 로 다시 찾는 손 줄이다. 하나라도 읽지 못하면 로드 전체가 실패하고 상태는 앞 판으로 돌아간다(조용히 새 판으로 두지 않는다).
-     *            정의한 .cpp 가 `StatefulComponentAutoRegister` 로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
+     *            정의한 .cpp 가 `SW_COMPONENT_STATE_CODEC` 으로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
      */
     REFLECT( Category = "Framework", DisplayName = "Game State", Tooltip = "World state, one per scene (flags, clock, weather, land) used by the kit directors on the same object" )
     class SW_GAME_API GameStateComponent : public Component

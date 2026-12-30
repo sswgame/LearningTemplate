@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  RTS 매치 미니게임(starskirmish)의 기술 시나리오 — 연구, 전력, 초무기 충전 · 발사.
-  판 꾸미기는 개발 명령(skirmish.research · spawn · launch)이고 발사는 명령 값(RTSCommandType::Launch)으로 월드에 들어간다.
+  RTS 매치 미니게임(starskirmish)의 기술 시나리오 — 연구와 전력. 초무기의 충전 · 발사는 단위 테스트(RTSSimulationTest.PowerGatesSuperweaponCharge)가 본다.
+  판 꾸미기는 개발 명령(skirmish.research · spawn · launch)이다.
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_tech.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_tech" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -15,15 +15,9 @@
 	<DevCommand line="skirmish.spawn missile_silo 18 18"/>
 	<WaitUntil watch="Skirmish.PowerShortage" equals="60" timeoutFrames="30"/>
 	<Expect watch="Skirmish.SuperweaponReadyCount" equals="0"/>
+	<DevCommand line="skirmish.launch 25 27"/> <!-- 충전되지 않은 초무기는 나가지 않는다 -->
+	<Expect watch="Skirmish.SuperweaponReadyCount" equals="0"/>
 	<DevCommand line="skirmish.spawn power_plant 18 24"/>
 	<WaitUntil watch="Skirmish.PowerShortage" equals="0" timeoutFrames="30"/>
-	<!-- 충전 45 초(배속 1). -->
-	<WaitUntil watch="Skirmish.SuperweaponReadyCount" equals="1" timeoutFrames="3600"/>
-	<!-- 착탄 자리의 적 건물(미사일 포탑, 체력 200)은 폭발(피해 250, 반경 4)에 부서진다. 내 사일로 · 발전소는 5 넘게 떨어져 있다 -->
-	<DevCommand line="skirmish.spawnEnemy missile_turret 24 26"/>
-	<Expect watch="Skirmish.EnemyUnitCount" key="missile_turret" equals="1"/>
-	<DevCommand line="skirmish.launch 25 27"/>
-	<WaitUntil watch="Skirmish.SuperweaponReadyCount" equals="0" timeoutFrames="30"/>
-	<WaitUntil watch="Skirmish.EnemyUnitCount" key="missile_turret" equals="0" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

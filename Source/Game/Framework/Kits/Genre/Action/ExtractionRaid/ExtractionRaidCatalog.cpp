@@ -146,7 +146,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ExtractionRaidCatalog.NoAmmo", "ExtractionRaidCatalog: 아이템 카탈로그에 탄(<%#>)이 하나도 없습니다", ExtractionRaidAmmoFragment::kFragmentName );
             bValid = false;
         }
-        for ( const ItemStackParams& supply : _listSupply )
+        for ( const ItemStack& supply : _listSupply )
         {
             bValid = validateItem( items, "Supply", supply._item.key(), supply._item.key() ) && bValid;
         }
@@ -229,7 +229,7 @@ namespace sw
                 }
                 // 보상은 가게 통화의 돈뿐이다. 아이템은 보관함이 차 있으면 조용히 사라진다
                 bSupported = bSupported && stage._reward._items.isEmpty() && stage._reward._listAction.empty();
-                for ( const StatValue& value : stage._reward._values.getValues() )
+                for ( const StatValue& value : stage._reward.getValues() )
                 {
                     bSupported = bSupported && value._name == pShop->_currency;
                 }

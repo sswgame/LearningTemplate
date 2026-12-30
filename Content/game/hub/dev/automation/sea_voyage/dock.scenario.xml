@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항해 입항. 시작 자리의 난파선에서 보물(120G)을 건지고, 북쪽 항구까지 몰고 가 닻을 내린 뒤 수리하고 첫 강화(80G)를 산다. 끝에 저장 · 불러오기로 판 상태와 배의 자리 · 속도가 실리는지 본다.
+  항해 입항. 시작 자리의 난파선에서 보물(120G)을 건지고, 북쪽 항구 앞에서 몰고 들어가 닻을 내린 뒤 수리하고 첫 강화(80G)를 산다. 끝에 저장 · 불러오기로 판 상태와 배의 자리 · 속도가 실리는지 본다.
   실행: App -scenario=dev/game/automation/sea_voyage/dock.scenario.xml -unattended
 -->
 <Scenario name="game.sea_voyage.dock" fixedDelta="0.0166667" timeoutFrames="9600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="seavoyage"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
+	<Expect watch="SeaVoyage.PlayerHealth" near="100" tolerance="0.01"/>
 	<Action name="SeaVoyage.Anchor"/>
 	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
 	<Action name="SeaVoyage.Dive"/>
+	<WaitUntil watch="SeaVoyage.Diving" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="SeaVoyage.Gold" atLeast="120" timeoutFrames="900"/>
 	<Action name="SeaVoyage.Dive"/>
 	<Action name="SeaVoyage.Anchor"/>
+	<DevCommand line="object.place PlayerShip 0 0.3 18"/> <!-- 항구(z 40, 반지름 12)까지 10 m — 끝 속도로 들어갈 만큼만 남긴다 -->
 	<Press slot="Key.I"/>
 	<WaitUntil watch="SeaVoyage.InPort" atLeast="1" timeoutFrames="2400"/>
 	<Release slot="Key.I"/>

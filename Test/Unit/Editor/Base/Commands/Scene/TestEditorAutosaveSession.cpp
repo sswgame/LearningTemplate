@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWriteTarget.h"
 
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/FileSessionTestAccess.h"
@@ -16,12 +16,12 @@ using namespace sw::editor;
 
 namespace
 {
-    /** @struct EditorAutosaveCommandsTestAccess @brief `EditorAutosaveCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorAutosaveCommandsTestAccess
+    /** @struct EditorAutosaveSubsystemTestAccess @brief `EditorAutosaveSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAutosaveSubsystemTestAccess
     {
         static constexpr const utf8* kIsInsideSessionFolder = "isInsideSessionFolder";
 
-        static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target ) { return test::ReflectedMethod<bool( const AbsolutePath&, const FileWriteTarget& )>::callStatic<EditorAutosaveCommands>( kIsInsideSessionFolder, autosaveRoot, target ); }
+        static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target ) { return test::ReflectedMethod<bool( const AbsolutePath&, const FileWriteTarget& )>::callStatic<EditorAutosaveSubsystem>( kIsInsideSessionFolder, autosaveRoot, target ); }
     };
 
     /** @struct EditorAutosaveSessionTestAccess @brief `EditorAutosaveSession` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -260,7 +260,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, DiscardTargetMustBeInsideSessionFolder 
     const auto             isInside = [&root]( const sw::AbsolutePath& path )
     {
         const sw::expected<sw::FileWriteTarget> target = sw::FileWriteTarget::open( path );
-        return target.has_value() && EditorAutosaveCommandsTestAccess::isInsideSessionFolder( root, *target );
+        return target.has_value() && EditorAutosaveSubsystemTestAccess::isInsideSessionFolder( root, *target );
     };
     SW_EXPECT_TRUE( isInside( slot ) );
     SW_EXPECT_TRUE( isInside( slot.join( "1.scene.xml" ) ) );

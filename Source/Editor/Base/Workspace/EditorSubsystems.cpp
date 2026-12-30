@@ -16,6 +16,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -236,6 +237,84 @@ namespace sw::editor
     {
         GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
+    }
+
+    void EditorSceneUtil::setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash, string_view loadedOverrideXML )
+    {
+        Scene* pScene = EditorSceneUtil::findSceneOf( object.getMutableManager() );
+        if ( pScene == nullptr )
+        {
+            SW_LOG_ERROR_ID( "EditorSceneUtil.PrefabPathNotRecorded", "Prefab path of '%#' is not recorded: its scene is neither the active scene nor an open preview scene", object.getName().c_str() );
+            return;
+        }
+        pScene->setGameObjectPrefab( object.getObjectID(), Scene::PlacedPrefab{ string{ prefabPath }, sourceHash, string{ loadedOverrideXML } } );
+    }
+
+    string_view EditorSceneUtil::getPlacedPrefabPath( const GameObject& object )
+    {
+        const Scene* pScene = EditorSceneUtil::findSceneOf( object.getMutableManager() );
+        if ( pScene == nullptr )
+            return {};
+        return pScene->getGameObjectPrefabPath( object.getObjectID() );
+    }
+
+    string_view EditorSceneUtil::getPlacedPrefabOverrideXML( const GameObject& object )
+    {
+        const Scene*                     pScene  = EditorSceneUtil::findSceneOf( object.getMutableManager() );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( object.getObjectID() ) : nullptr;
+        return pPlaced != nullptr ? string_view{ pPlaced->_loadedOverrideXML } : string_view{};
+    }
+
+    string_view EditorSceneUtil::findPrefabPath( const GameObject* pObject )
+    {
+        if ( pObject == nullptr )
+            return {};
+        if ( isNestedPrefabPart( pObject ) )
+            return pObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( pObject->getObjectID() )->_prefabPath; // 붙은 부품이면 기록이 있다
+        return getPlacedPrefabPath( *pObject );
+    }
+
+    bool EditorSceneUtil::isNestedPrefabPart( const GameObject* pObject )
+    {
+        GameObjectManager* pManager = pObject != nullptr ? pObject->getMutableManager() : nullptr;
+        return pManager != nullptr && pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().isAttachedNestedPart( pObject );
+    }
+
+    uint64 EditorSceneUtil::findPrefabSourceHash( const GameObject& object )
+    {
+        GameObjectManager* const pManager = object.getMutableManager();
+        if ( pManager == nullptr )
+            return 0;
+        const PrefabInstanceRegistrySubsystem& prefabs = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        if ( prefabs.isAttachedNestedPart( &object ) )
+            return prefabs.findNestedPart( object.getObjectID() )->_sourceHash; // 붙은 부품이면 기록이 있다
+        const Scene* const               pScene  = EditorSceneUtil::findSceneOf( pManager );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( object.getObjectID() ) : nullptr;
+        return pPlaced != nullptr ? pPlaced->_sourceHash : 0;
+    }
+
+    void EditorSceneUtil::setPrefabSourceHash( const GameObject& object, uint64 sourceHash )
+    {
+        GameObjectManager* const pManager = object.getMutableManager();
+        if ( pManager == nullptr )
+            return;
+        const uint64                     objectID = object.getObjectID();
+        PrefabInstanceRegistrySubsystem& prefabs  = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        if ( prefabs.isAttachedNestedPart( &object ) )
+        {
+            PrefabNestedPart part = *prefabs.findNestedPart( objectID ); // 붙은 부품이면 기록이 있다
+            part._sourceHash      = sourceHash;
+            prefabs.restoreNestedPart( objectID, part ); // 기록 순서를 지킨다
+            return;
+        }
+        Scene* const                     pScene  = EditorSceneUtil::findSceneOf( pManager );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( objectID ) : nullptr;
+        if ( pPlaced != nullptr )
+        {
+            Scene::PlacedPrefab placed = *pPlaced;
+            placed._sourceHash         = sourceHash;
+            pScene->setGameObjectPrefab( objectID, std::move( placed ) );
+        }
     }
 
     SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem );

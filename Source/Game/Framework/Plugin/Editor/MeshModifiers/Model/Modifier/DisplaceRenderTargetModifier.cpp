@@ -10,6 +10,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
@@ -106,7 +108,7 @@ namespace sw::editor
         static string makeTextureAssetFilter()
         {
             string filter{ TextureImporter::kImportedExtension };
-            ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
+            AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
             {
                 filter += ',';
                 filter += extension;

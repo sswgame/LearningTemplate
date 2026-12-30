@@ -298,10 +298,7 @@ namespace sw
                 GameObjectManager* const pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
-                MeshLODSubsystem& lodSystem = pManager->getSubsystem<MeshLODSubsystem>();
-                const int32       wantedLOD = forcedLOD < 0 ? MeshLODSubsystem::kPickByScreenError : forcedLOD;
-                if ( lodSystem.getForcedLOD() != wantedLOD )
-                    lodSystem.setForcedLOD( wantedLOD );
+                pManager->getSubsystem<MeshLODSubsystem>().setForcedLOD( forcedLOD < 0 ? MeshLODSubsystem::kPickByScreenError : forcedLOD );
             }
 
             /**

@@ -14,7 +14,6 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -29,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentAutoRegister<PartyComponent> s_partyStateRegistration{ "PartyComponent" };
+        SW_COMPONENT_STATE_CODEC( PartyComponent )
 
         struct PartyComponentInternal
         {

@@ -10,10 +10,10 @@
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
 #include "Editor/Base/Workspace/View/EditorViewRect.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
@@ -112,10 +112,10 @@ namespace sw::editor
 
     bool SceneViewModel::tryGetGizmoOperation( GizmoOperation& outOperation )
     {
-        const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace == nullptr )
+        const EditorViewStateSubsystem* const pViewState = editor::EditorSubsystem::findSubsystem<EditorViewStateSubsystem>();
+        if ( pViewState == nullptr )
             return false;
-        outOperation = pWorkspace->getGizmoOperation();
+        outOperation = pViewState->getGizmoOperation();
         return true;
     }
 

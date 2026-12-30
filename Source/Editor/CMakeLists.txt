@@ -282,9 +282,8 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 		OWNER EditorModule
 		SOURCES ${editor_part_mvvm_view_source_${layer_number}}
 		LINK ${list_editor_view_link}
+		DEFINITIONS ${SW_EDITOR_VIEW_DEFINITIONS} # 도구를 등록한 파일은 View 목록에 들어야 짓는다(cmake/Modules/Build/ModuleLibrary.cmake)
 	)
-	# 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 이 표시가 있는 번역 단위에서만 컴파일된다 — 도구를 등록한 파일은 View 목록에 들어야 짓는다.
-	target_compile_definitions(EditorLayer${layer_number}MVVMView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 명령 등록 줄(`SW_EDITOR_COMMAND` · `SW_DEV_COMMAND`)도 View 에서 짓지 못한다
 	if(TARGET EditorCoreReflect)
 		add_dependencies(EditorLayer${layer_number}MVVMView EditorCoreReflect_ReflectionGen)
 	endif()

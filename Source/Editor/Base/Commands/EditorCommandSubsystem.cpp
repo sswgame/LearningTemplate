@@ -198,7 +198,7 @@ namespace sw::editor
 
     bool EditorCommandSubsystem::isEnabled( const EditorCommandDesc& desc, const EditorCommandTarget& target )
     {
-        return isEnabledWithSceneEdits( desc, target, EditorPlaySessionSubsystem::allowsSceneEdits() );
+        return isEnabledWithSceneEdits( desc, target, EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() );
     }
 
     bool EditorCommandSubsystem::isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed )
@@ -213,8 +213,8 @@ namespace sw::editor
 
     void EditorCommandSubsystem::publishEnabledState()
     {
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" );                     // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
-        const bool bSceneEditsAllowed = EditorPlaySessionSubsystem::allowsSceneEdits(); // 판정 함수는 세션을 바꾸지 않는다 — 묶음 안에서 답이 같다
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" );                                    // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
+        const bool bSceneEditsAllowed = EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits(); // 판정 함수는 세션을 바꾸지 않는다 — 묶음 안에서 답이 같다
         _listEnabledSnapshot.resize( _listCommand.size() );
         const bool bTimed = gv_editorCommandTimes > 0 && _timedPublishCount < static_cast<uint32>( gv_editorCommandTimes );
         if ( bTimed )

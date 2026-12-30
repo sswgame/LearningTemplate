@@ -23,7 +23,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettings.h"
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
@@ -327,7 +327,7 @@ namespace sw
         // 지난 프레임까지 빌더가 끝낸 PSO 를 합친다. 합치면 셰이더 핫 리로드가 맡아 둔 옛 PSO 를 놓으므로, 이 프레임이 PSO 핸들을 받기(쿠키 · 확장 · 후처리)보다 먼저다.
         _psoManager.pollMaterialPSOBuilds();
         _state._outputRenderTarget             = packet._outputRenderTarget;
-        _state._extractedAttachment            = _state._host._pRenderTargets != nullptr ? _state._host._pRenderTargets->beginFrame() : packet._extractedAttachment; // 주 렌더러는 렌더 타깃 창이 보는 첨부, 화면 밖 렌더러는 찍는 첨부
+        _state._extractedAttachment            = packet._extractedAttachment; // 화면 밖 렌더러가 찍는 첨부(렌더 타깃 창이 보는 첨부는 `RenderFrameDevSettings` 로 온다)
         _state.getMainView()._settings         = packet._mainView;
         _state.getMainView()._bRenderThisFrame = SW_TRUE; // 주 시점은 늘 그린다 — 뷰를 도는 코드가 추가 뷰와 같은 판정을 본다
         // _state._gpuScene 은 FrameRenderer 가 프레임 사이에 계속 소유한다(GPU 버퍼, 핸들, 머티리얼 데이터 버퍼를 보존한다).
@@ -635,7 +635,7 @@ namespace sw
         _lastPendingPSOBatchCount    = _frameGraphExecutor.getDrawCounters().getPendingPSOBatchCount() + pendingCodePSOs;
         _lastBuildingPSOBatchCount   = _frameGraphExecutor.getDrawCounters().getBuildingPSOBatchCount() + pendingCodePSOs;
         _lastFailedBatchCount        = _frameGraphExecutor.getDrawCounters().getFailedBatchCount();
-        // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
+        // 물체가 빠진 면이 반사에 들어가지 않게 한다(화면 밖 캡처가 이 수가 0 인 장만 읽는 것과 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();
         _watchValues._psoBaseFallbackBatches.store( _frameGraphExecutor.getDrawCounters().getBaseFallbackPSOBatchCount() );
@@ -1177,9 +1177,10 @@ namespace sw
 
     void FrameRenderer::releaseTransientResources()
     {
-        // 목록을 먼저 비운다. 놓는 도중에 UI 가 죽은 핸들을 집어 가면 안 된다.
-        if ( _state._host._pRenderTargets != nullptr )
-            _state._host._pRenderTargets->clear();
+        // 목록을 먼저 비운다. 놓는 도중에 UI 가 죽은 핸들을 집어 가면 안 된다. 목록은 주 렌더러의 것이라 화면 밖 렌더러는 비우지 않는다.
+        IRenderFrameValidator* const pChecks = _frameGraphExecutor.findDebugChecks();
+        if ( _state._host.isMainRenderer() && pChecks != nullptr )
+            pChecks->clearRenderTargets();
 
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
@@ -1194,7 +1195,7 @@ namespace sw
     void FrameRenderer::reportRenderTargetMemory() const
     {
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-        // 주 시점의 첨부마다 크기를 남긴다(렌더 타깃 패널 `RenderTargetRegistrySubsystem` 와 같은 목록). `[Profile] GPU memory by type` 가 늘면 어느 첨부가 늘었는지 이 줄로 나눈다(측정 기준을 다시 뜰 때 함께 본다).
+        // 주 시점의 첨부마다 크기를 남긴다(렌더 타깃 창과 같은 목록). `[Profile] GPU memory by type` 가 늘면 어느 첨부가 늘었는지 이 줄로 나눈다(측정 기준을 다시 뜰 때 함께 본다).
         // 패스 고르기가 첨부를 만들거나 놓은 프레임에만 부른다.
         uint64 totalBytes = 0;
         for ( const auto& [name, attachment] : _state.getMainView()._transientPool.getAll() )
@@ -1214,9 +1215,8 @@ namespace sw
 
     void FrameRenderer::publishRenderTargets() const
     {
-        RenderTargetRegistrySubsystem* const pRegistry = _state._host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
-        IRenderFrameValidator* const         pChecks   = _frameGraphExecutor.findDebugChecks();
-        if ( pRegistry == nullptr || pChecks == nullptr )
+        IRenderFrameValidator* const pChecks = _frameGraphExecutor.findDebugChecks();
+        if ( _state._host.isMainRenderer() == false || pChecks == nullptr ) // 목록은 주 렌더러의 것이다
             return;
 
         // 화면에 나가는 것이 무엇인지 함께 실어 준다. 꺼진 효과의 출력이면 그것이 가리키는 원본이 화면에 나간다(`TransientAttachmentPool::forward`).
@@ -1243,7 +1243,7 @@ namespace sw
         // UI RT 는 장치가 고른 포맷으로 선다(`FrameDisplayEncode::prepare`) — RT 가 있으면 장치도 있다.
         if ( _pDevice != nullptr )
             appendDisplayTarget( "DisplayUITarget", _displayEncode.getUITarget(), _pDevice->getUITargetFormat() );
-        pChecks->publishRenderTargets( *pRegistry, _state.getMainView()._transientPool, _pipelineResource.getDesc()._listPass, presented, std::move( listExtraTarget ) );
+        pChecks->publishRenderTargets( _state.getMainView()._transientPool, _pipelineResource.getDesc()._listPass, presented, std::move( listExtraTarget ) );
     }
 
     string_view FrameRenderer::getPresentedAttachmentName() const

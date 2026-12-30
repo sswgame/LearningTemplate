@@ -38,7 +38,6 @@ namespace sw
     InterpToMovementComponent::InterpToMovementComponent( GameObject& owner )
         : Component{ owner }
         , _bStarted{ SW_FALSE }
-        , _boundTickSource{}
     {
     }
 
@@ -80,20 +79,6 @@ namespace sw
         Component::onSubTick( subTickID, context );
         if ( subTickID != kApplySubTickID )
             return;
-        const ControlSystem* pControl = ControlSystem::find( context.getManager() );
-        if ( pControl == nullptr )
-            return; // 씬을 비우는 중이다(시스템이 먼저 떨어진다)
-        // 서버 틱을 알리는 틱 뒤에 돈다(같은 프레임의 값). 바뀐 걸기는 틱 뒤에 들어 다음 프레임부터 순서가 맞는다.
-        const SubTickHandle& source = pControl->getServerTickSource();
-        if ( source != _boundTickSource )
-        {
-            if ( _boundTickSource.isValid() )
-                (void)removeTickPrerequisite( kApplySubTickID, _boundTickSource ); // 앞 걸기가 졌으면 없다 — 빼기만 하면 된다
-            const bool bBindRejected = source.isValid() && addTickPrerequisite( kApplySubTickID, source, TickPrerequisiteType::ReadsWrites ) == false;
-            if ( bBindRejected ) // 같은 원천은 다시 걸지 않으니(아래 기록) 원천이 바뀔 때마다 한 번만 남는다
-                SW_LOG_ERROR_ID( "InterpToMovement.ServerTickPrerequisiteRejected", "'%#' 의 InterpToMovement 가 서버 틱 뒤에 걸리지 못했다 - 같은 프레임의 서버 시각을 못 볼 수 있다", getOwnerName().c_str() );
-            _boundTickSource = source;
-        }
         const optional<float64> seconds = findCurrentSeconds( context.getManager() );
         if ( seconds.has_value() )
             applySeconds( *seconds );

@@ -14,7 +14,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Base/Commands/Play/EditorPlayCommands.h"
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
 #include "Editor/Base/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Base/Config/EditorAppearanceConfig.h"
 #include "Editor/Base/Config/EditorComponentIconTable.h"
@@ -28,15 +28,13 @@
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
-#include "Editor/Base/Workspace/Undo/UndoStep.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/EditorExtensionRegistryDump.h"
@@ -61,14 +59,11 @@
 #include "Editor/Shell/Input/EditorFileDrop.h"
 #include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Module/EditorAPI.h"
-#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
@@ -141,7 +136,8 @@ namespace sw::editor
         const SubsystemCollection* const pScope = EditorSubsystem::findEditorScope();
         if ( pScope == nullptr || ImGui::GetCurrentContext() == nullptr )
             return static_cast<uint32>( EditorRedrawReason::None ); // 그릴 에디터 UI 가 없다
-        const bool bRunning = ( EditorPlaySessionSubsystem::isPlayerActive() || EditorPlaySessionSubsystem::isSimulating() ) && EditorPlaySessionSubsystem::isPaused() == false;
+        const EditorPlaySessionSubsystem::StateSnapshot play     = EditorPlaySessionSubsystem::getLiveState();
+        const bool                                      bRunning = ( play.isPlayerActive() || play.isSimulating() ) && play.isPaused() == false;
         // 프레임 단계가 나르는 일 — 워커가 끝내도 창 메시지가 오지 않으므로 끝날 때까지 깨어 있는다. 무엇이 그런 일인지는 서브시스템이 스스로 답한다.
         const bool bWorking = EditorSubsystem::isAnyFrameJobPending( *pScope );
         // 엔진이 비동기로 나르는 일 — 도착하면 화면이 바뀌지만 창 메시지는 오지 않는다(시나리오가 기다리는 `Assets.Pending` 과 같은 판정).
@@ -274,86 +270,6 @@ namespace sw::editor
             static void* allocateForImGui( size_t size, void* /*pUserData*/ ) { return Memory::allocate( size ); }
             /** @brief `allocateForImGui` 로 할당한 메모리를 해제합니다. */
             static void freeForImGui( void* pPointer, void* /*pUserData*/ ) { Memory::free( pPointer ); }
-
-            /** @brief 맡김 칸(`IModuleStateTable`)에 둘 세션 상태의 키와 형식 판입니다. */
-            static constexpr string_view kSessionStoreKey = "editor.session";
-            static constexpr FormatDesc  kSessionFormat{ "EDSE", 1 };
-
-            /** @brief 인스턴스가 종료하기 전에 선택 · 미저장 표시 · 씬 파일의 디스크 기준을 호스트의 맡김 칸에 맡깁니다. 다음 인스턴스가 `restoreEditSession` 으로 찾아갑니다. */
-            static void storeEditSession()
-            {
-                // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 상태가 없다.
-                IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
-                if ( pStore == nullptr )
-                    return;
-                const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-                const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
-                vector<uint64>                  listSelectedObjectID;
-                for ( const GameObjectHandle& handle : selection.getSelectedHandles() )
-                {
-                    listSelectedObjectID.push_back( handle.value() );
-                }
-                // 워크스페이스가 아직 이 세대를 보지 못했으면 선택 · 표시는 옛 씬의 것이다 — 세대를 그대로 적어 다음 인스턴스가 버리게 한다.
-                Archive archive;
-                archive.writeFormatHeader( kSessionFormat );
-                archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved() << workspace.getSceneBaselineHash();
-                editor::UndoStep::writeUndoArgument( archive, listSelectedObjectID );
-                editor::UndoStep::writeUndoArgument( archive, selection.getSelectedAssets() );
-                pStore->store( kSessionStoreKey, archive.releaseBytes() );
-            }
-
-            /**
-             * @brief 앞선 인스턴스가 맡긴 선택 · 미저장 표시를 되찾습니다. 앞선 인스턴스가 있었으면 true 입니다(씬이 그 뒤에 바뀌었으면 값은 버리지만 true).
-             * @details 워크스페이스는 지금 씬 세대를 이미 본 것으로 둔다 — 새 인스턴스가 지금 씬을 "새 씬" 으로 여겨 되돌리기 기록을 비우지 않게 한다
-             *          (`EditorWorkspaceSubsystem::applySceneGeneration`). 씬 오브젝트는 같은 id 로 이어지므로(게임 상태 복원 · 같은 씬) 선택 id 와 되돌리기 명령이 그대로 맞는다.
-             */
-            static bool restoreEditSession()
-            {
-                const uint64              generation = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
-                EditorWorkspaceSubsystem& workspace  = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-                workspace.setObservedSceneGeneration( generation );
-                // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
-                IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
-                vector<uint8>            bytes;
-                if ( pStore == nullptr || pStore->take( kSessionStoreKey, bytes ) == false )
-                {
-                    workspace.acceptOpenedScene(); // 앞 인스턴스가 없다 — 이미 열린 씬이면 지금 디스크부터 본다
-                    return false;
-                }
-                Archive        archive( bytes.data(), bytes.size() );
-                uint64         storedGeneration{ 0 };
-                bool           bSceneDirty{ false };
-                uint64         sceneBaselineHash{ 0 };
-                vector<uint64> listSelectedObjectID;
-                vector<string> listSelectedAsset;
-                const bool     bRead = archive.validateFormatHeader( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty >> sceneBaselineHash ).isOk() &&
-                                       editor::UndoStep::readUndoArgument( archive, listSelectedObjectID ) && editor::UndoStep::readUndoArgument( archive, listSelectedAsset );
-                if ( bRead == false || storedGeneration != generation )
-                {
-                    workspace.acceptOpenedScene();
-                    return true; // 앞선 인스턴스는 있었다 — 씬이 바뀌었거나 형식이 달라 값만 버린다
-                }
-                workspace.restoreSceneBaseline( sceneBaselineHash ); // 지금 디스크로 다시 재면 리로드 사이의 바깥 쓰기를 다음 저장이 말없이 덮는다
-                // 되찾은 스택은 저장 지점을 잇지 않는다(`CommandStack::load`) — 맡긴 미저장 표시로 다시 찍는다.
-                if ( bSceneDirty )
-                    workspace.markSceneUnsaved();
-                else
-                    workspace.markSceneSaved();
-                vector<GameObject*> listObject;
-                for ( const uint64 objectID : listSelectedObjectID )
-                {
-                    if ( GameObject* pObject = editor::EditorSceneUtil::findGameObject( GameObjectHandle::fromValue( objectID ) ) )
-                        listObject.push_back( pObject );
-                }
-                EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
-                if ( listObject.empty() == false )
-                    selection.selectObjects( listObject, SelectionMode::Replace );
-                if ( listSelectedAsset.empty() == false )
-                    selection.selectAssets( listSelectedAsset, SelectionMode::Replace );
-                SW_LOG_INFO_ID( "ImGuiEditor.ResumedEditSessionSelected", "Resumed the edit session: %# selected object(s), %#", static_cast<uint32>( listObject.size() ),
-                                bSceneDirty ? "unsaved changes" : "no unsaved changes" );
-                return true;
-            }
         };
 
         /**
@@ -618,7 +534,7 @@ namespace sw::editor
     void ImGuiEditor::shutdownEditorData()
     {
         // 편집기 종료만 자기 세션 폴더를 지운다(남으면 다음 기동이 비정상 종료로 보고 복구를 묻는다). 리로드 · 교체는 같은 세션으로 이어 쓴다.
-        EditorAutosaveCommands::endSession( _bAppExiting != SW_FALSE ? EditorAutosaveSessionEnd::EditorExit : EditorAutosaveSessionEnd::ModuleReload );
+        EditorAutosaveSubsystem::endSession( _bAppExiting != SW_FALSE ? EditorAutosaveSessionEnd::EditorExit : EditorAutosaveSessionEnd::ModuleReload );
         (void)_editorData->_preferences.save(); // 서비스가 서 있을 때 마지막으로 쓴다(실패는 saveAll 이 경고로 알린다) — 뒤에 모듈이 내려가며 부르는 저장은 쓰지 않는다
         _editorData.reset();
     }
@@ -793,7 +709,7 @@ namespace sw::editor
         _editorScope->get<EditorObjectEditBindingSubsystem>().ensureBound( editor::EditorSubsystem::getSubsystem<CommandStack>() ); // 필수 - 기동 경로다
         EditorExtensionRegistryDump::dumpIfRequested();
         _dockLayout.loadPanelVisibility();
-        const bool bResumedSession = ImGuiEditorInternal::restoreEditSession();
+        const bool bResumedSession = _editorScope->get<EditorSceneSessionSubsystem>().restoreEditSession();
 
         // 모니터 DPI 에 맞춰 스타일과 글자를 키운다. 테마를 읽은 뒤에 해야 한다. 테마가 96 DPI 기준 크기를 기록하기 때문이다.
         // 모니터를 옮기면 글자와 플랫폼 창이 따라간다(ImGui 1.92 동적 폰트).
@@ -816,10 +732,10 @@ namespace sw::editor
 
     void ImGuiEditor::shutdownEditorScope()
     {
-        // 되돌리기 기록 · 복사 버퍼는 범위의 서브시스템이 내려가며 맡긴다(`EditorUndoHistorySubsystem` · `ObjectClipboardSubsystem`). 선택 · 미저장 표시는 여기서.
+        // 되돌리기 기록 · 복사 버퍼는 범위의 서브시스템이 내려가며 맡긴다(`EditorUndoHistorySubsystem` · `ObjectClipboardSubsystem`). 선택 · 미저장 표시는 씬 세션이 다른 서비스가 서 있는 지금 맡긴다.
         if ( _editorScope == nullptr )
             return;
-        ImGuiEditorInternal::storeEditSession();
+        _editorScope->get<EditorSceneSessionSubsystem>().storeEditSession();
         // 렌더 스레드는 이미 쉬고 있다(종료 경로가 렌더 워커를 비운 뒤다).
         _pUICapture->releaseRHI( _pRHIDevice );
         _pUICapture = nullptr;
@@ -912,7 +828,7 @@ namespace sw::editor
         // 기동 뒤에 올라온 확장 모듈의 환경설정 섹션은 기본값이다. 새 섹션이 없으면 목록을 한 번 훑고 끝난다.
         if ( EditorPreferencesStore::hasNewSections() )
             (void)EditorPreferencesStore::loadNewSections( EditorPreferencesStore::getDefaultFilePath() ); // 입힌 수는 쓰지 않는다
-        EditorPlaySessionSubsystem::beginUIFrame();                                                        // 이번 UI 프레임이 읽는 플레이 상태(게임 스레드가 넘긴 값)
+        _editorScope->get<EditorPlaySessionSubsystem>().beginUIFrame();                                    // 이번 UI 프레임이 읽는 플레이 상태(게임 스레드가 넘긴 값)
         // 되돌리기 알림이 남긴 선택 고칠 일 — 선택은 UI 상태라 기록 쪽은 id 만 남기고 UI 가 입힌다(`EditorSelectionUpdateQueue`). 게임 단계 · 자동화가 움직인 스택의 몫이다.
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.selectionUpdates" );
@@ -942,7 +858,7 @@ namespace sw::editor
         _editorScope->get<EditorInputActionSubsystem>().applyKeyboardOwner( views.getPublishedUIFrame()._bEditorOwnsKeyboard == SW_TRUE );
         // 게임 스레드 단계(베이크) — 명령이 남긴 시작 요청을 받고 이번 프레임의 몫을 한다. 게임 스레드 입구라 세션 쓰기 열쇠를 넘긴다.
         ImGuiEditorInternal::runSteps( _gameStepScopes, EditorPlaySessionWriteKey{} );
-        EditorPlaySessionSubsystem::publishState( EditorPlaySessionWriteKey{} ); // 명령 · 단계가 바꾼 세션을 다음 UI 프레임이 읽을 값으로
+        _editorScope->get<EditorPlaySessionSubsystem>().publishState( EditorPlaySessionWriteKey{} ); // 명령 · 단계가 바꾼 세션을 다음 UI 프레임이 읽을 값으로
     }
 
     void ImGuiEditor::openFrame()
@@ -1099,7 +1015,7 @@ namespace sw::editor
 
         // Simulate 는 월드만 실행하므로 게임 입력을 주지 않는다. 에디터 카메라와 패널은 위의 ImGui 처리에서 이미 입력을 받았다.
         const bool bGameInput = event.isMouseInput() || event.isKeyboardInput();
-        if ( EditorPlaySessionSubsystem::isSimulating() && bGameInput )
+        if ( EditorPlaySessionSubsystem::getLiveState().isSimulating() && bGameInput )
             return true;
 
         if ( event.isMouseInput() )
@@ -1146,17 +1062,19 @@ namespace sw::editor
     bool ImGuiEditor::isPlaying() const
     {
         // 호스트는 이 반환값으로 게임 모듈 업데이트를 켠다. Simulate 는 씬 틱만 실행하고(isPaused 가 false) 게임 모듈은 실행하지 않는다.
-        return EditorPlaySessionSubsystem::isPlayerActive();
+        return EditorPlaySessionSubsystem::getLiveState().isPlayerActive();
     }
 
     bool ImGuiEditor::isPaused() const
     {
-        return EditorPlaySessionSubsystem::isPaused() && EditorPlaySessionSubsystem::hasPendingStep() == false;
+        const EditorPlaySessionSubsystem::StateSnapshot play = EditorPlaySessionSubsystem::getLiveState();
+        return play.isPaused() && play._bPendingStep == SW_FALSE;
     }
 
     void ImGuiEditor::stopSimulation()
     {
-        EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} ); // 호스트 훅 — 게임 스레드
+        if ( _editorScope != nullptr )                                                           // 범위가 서지 않았거나 이미 내려갔으면 도는 세션도 없다
+            _editorScope->get<EditorPlaySessionSubsystem>().stop( EditorPlaySessionWriteKey{} ); // 호스트 훅 — 게임 스레드
     }
 
     void ImGuiEditor::requestBackgroundStop()
@@ -1167,11 +1085,14 @@ namespace sw::editor
 
     void ImGuiEditor::onHostFrameEnd()
     {
+        if ( _editorScope == nullptr )
+            return;
         // 씬을 여는 중에 누른 Play 는 미뤄 둔다. 로드가 끝난 프레임에 여기서 시작한다.
         const EditorPlaySessionWriteKey key{}; // 호스트 훅 — 게임 스레드
-        EditorPlaySessionSubsystem::update( key );
-        EditorPlaySessionSubsystem::consumePendingStep( key );
-        EditorPlaySessionSubsystem::publishState( key ); // 미룬 시작 · Step 소비가 바꾼 상태를 다음 UI 프레임이 읽는다
+        EditorPlaySessionSubsystem&     session = _editorScope->get<EditorPlaySessionSubsystem>();
+        session.update( key );
+        session.consumePendingStep( key );
+        session.publishState( key ); // 미룬 시작 · Step 소비가 바꾼 상태를 다음 UI 프레임이 읽는다
     }
 
     bool ImGuiEditor::onWindowCloseQuery()

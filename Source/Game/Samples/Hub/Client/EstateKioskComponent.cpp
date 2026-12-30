@@ -13,6 +13,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/Panel/RowPanelComponent.h"
@@ -24,7 +25,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -215,9 +215,9 @@ namespace sw
             }
         }
 
-        for ( const EstateCatalog::JobDef& job : pCatalog->getJobs() )
+        for ( const EstateJobParams& job : pCatalog->getJobs() )
         {
-            addRow( SW_LOCALIZED_MESSAGE( "Estate", "Job" ).addText( "job", job._params._id.c_str() ).addInteger( "energy", job._params._energy ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, runJob ), job._params._id, 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "Estate", "Job" ).addText( "job", job._id.c_str() ).addInteger( "energy", job._energy ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, runJob ), job._id, 0 );
         }
         for ( const EstatePersonDef& person : pCatalog->getPeople() )
         {

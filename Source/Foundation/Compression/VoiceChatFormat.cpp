@@ -3,7 +3,6 @@
 #include "Foundation/Compression/VoiceChatFormat.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include <opus/opus.h>
@@ -14,9 +13,8 @@ namespace sw
     {
         struct VoiceChatFormatInternal
         {
-            static constexpr int32   kChannelCount  = 1;
-            static constexpr int32   kBitrate       = 24000; ///< 16 kHz 음성의 광대역 비트레이트(bit/s)
-            static constexpr float32 kToneAmplitude = 8000.0f;
+            static constexpr int32 kChannelCount = 1;
+            static constexpr int32 kBitrate      = 24000; ///< 16 kHz 음성의 광대역 비트레이트(bit/s)
 
             /**
              * @brief 엔진 할당기에서 잡은 자리에 상태를 만듭니다. 실패하면 nullptr 과 @p outError 입니다. `Memory::free` 로 풉니다.
@@ -85,18 +83,6 @@ namespace sw
     {
         if ( _pEncoder != nullptr )
             (void)opus_encoder_ctl( _pEncoder, OPUS_RESET_STATE ); // 만든 인코더에는 실패하지 않는 요청이다
-    }
-
-    vector<int16> VoiceChatEncoder::makeToneFrame( float32 hertz, uint32 firstSample )
-    {
-        vector<int16> frame( VoiceChatFormat::kFrameSamples );
-        for ( uint32 index = 0; index < VoiceChatFormat::kFrameSamples; ++index )
-        {
-            const float32 seconds = static_cast<float32>( firstSample + index ) / static_cast<float32>( VoiceChatFormat::kSampleRate );
-            const float32 wave    = MathUtil::sin( 2.0f * MathUtil::kPi * hertz * seconds );
-            frame[index]          = static_cast<int16>( wave * VoiceChatFormatInternal::kToneAmplitude );
-        }
-        return frame;
     }
 
     VoiceChatDecoder::VoiceChatDecoder()

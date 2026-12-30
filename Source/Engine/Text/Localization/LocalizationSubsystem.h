@@ -217,8 +217,6 @@ namespace sw
 
         /** @brief 빠진 키를 기록합니다(처음 한 번 경고). 로드한 텍스트가 하나도 없으면 기록하지 않습니다. `SW_LOCTEXT` 가 부릅니다. */
         void reportMissingKey( string_view key ) const;
-        /** @brief 지금까지 빠진 키의 기록입니다. 게임을 시작할 때 비웁니다(`resetGameInstanceState`). */
-        const MissingKeyTracker& getMissingKeyTracker() const { return _missingKeys; }
 
         // ------------------------------------------------------------------------------
         // 5) 언어 변경 이벤트 알림
@@ -279,7 +277,8 @@ namespace sw
         LocalizationLookup _lookup   SW_GUARDED_BY( _mutex );
         string _startupLanguage      SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
         TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
-        mutable MissingKeyTracker    _missingKeys; ///< 자기 잠금을 가진다 — 조회(const)가 적는다
+        PROPERTY( NoSave )
+        mutable MissingKeyTracker _missingKeys; ///< 지금까지 빠진 키(시나리오 로그 판정과 테스트가 읽는다). 자기 잠금을 가진다 — 조회(const)가 적는다. 게임을 시작할 때 비운다(`resetGameInstanceState`)
 
         atomic<uint32> _textRevision;
         uint32         _syncedModuleProjectGeneration; ///< 마지막 `syncModuleProjects` 가 본 등록 목록의 번호입니다(맞추는 스레드 하나만 읽고 쓴다)

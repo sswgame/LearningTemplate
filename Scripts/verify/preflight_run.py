@@ -289,6 +289,9 @@ class PreflightRun:
                     self.shell.write_line(f"{stage.name}: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)")
             if in_range and (record is None or map_record[record]):
                 self._selected.append(stage)
+        list_name = [stage.name for stage in self.stages]
+        list_reached = list_name[:list_name.index(self.shell.options.until) + 1] if self.shell.options.until else list_name
+        self.shell.planned_stages = tuple(stage.name for stage in self._selected if stage.name in list_reached)
 
     # --- 단계
 

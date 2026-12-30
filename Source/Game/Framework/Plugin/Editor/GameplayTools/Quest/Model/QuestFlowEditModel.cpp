@@ -84,6 +84,8 @@ namespace sw::editor
         const string stageNextName  = XMLFields::getFieldAttributeName( &QuestStep::_nextStage );
         const string choiceName     = XMLFields::getFieldAttributeName( &QuestBranch::_choice );
         const string branchNextName = XMLFields::getFieldAttributeName( &QuestBranch::_nextStage );
+        const string stageName      = XMLFields::getFieldAttributeName( &QuestDef::_listStage );
+        const string branchName     = XMLFields::getFieldAttributeName( &QuestStep::_listBranch );
         for ( const int32 questElement : listQuestElement )
         {
             // 값은 런타임이 읽은 것이다(적지 않은 칸의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
@@ -95,7 +97,7 @@ namespace sw::editor
             quest._id          = string( questID );
             quest._element     = questElement;
             quest._retryPolicy = pQuest->_retryPolicy;
-            collectChildren( questElement, QuestCatalog::kStageElement, listStageElement );
+            collectChildren( questElement, stageName, listStageElement );
             for ( const int32 stageElement : listStageElement )
             {
                 const string_view stageID = parsed.getElement( stageElement ).getAttributeValue( stageIDName );
@@ -120,7 +122,7 @@ namespace sw::editor
             for ( StageRow& row : quest._listStage )
             {
                 row._next = Internal::findStageIndex( quest, parsed.getElement( row._element ).getAttributeValue( stageNextName ) );
-                collectChildren( row._element, QuestCatalog::kBranchElement, listBranchElement );
+                collectChildren( row._element, branchName, listBranchElement );
                 for ( const int32 branchElement : listBranchElement )
                 {
                     const CatalogXMLElement& element = parsed.getElement( branchElement );
@@ -183,7 +185,7 @@ namespace sw::editor
                 break;
         }
         // 다음 단계도 끝 표시도 없는 단계는 로더가 경고한다 — 완료 단계로 두고 이은 뒤 고친다
-        const bool bAdded = addElement( row._element, QuestCatalog::kStageElement,
+        const bool bAdded = addElement( row._element, XMLFields::getFieldAttributeName( &QuestDef::_listStage ),
                                         {
                                             CatalogXMLNewAttribute{       XMLFields::getFieldAttributeName( &QuestStep::_id ),          id.c_str()},
                                             CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &QuestStep::_bComplete ), Internal::kTrueText}
@@ -264,7 +266,7 @@ namespace sw::editor
             if ( bUsed == false )
                 break;
         }
-        return addElement( pStage->_element, QuestCatalog::kBranchElement,
+        return addElement( pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_listBranch ),
                            {
                                CatalogXMLNewAttribute{   XMLFields::getFieldAttributeName( &QuestBranch::_choice ), choice.c_str()},
                                CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &QuestBranch::_nextStage ),     pNext->_id}

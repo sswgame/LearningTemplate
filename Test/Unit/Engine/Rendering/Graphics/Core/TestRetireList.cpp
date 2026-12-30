@@ -62,7 +62,7 @@ namespace
 
 /**
  * @brief [RHIRetireListTest] 두 목록을 함께 꺼내면 용량을 늘리느라 잠금을 놓는 동안에도 첫째만 꺼낸 상태가 없다
- * @details `RHIReleaseQueue::releaseCompleted` 의 "통지 → 해제" 순서가 이 성질에 기댄다. 변이: 목록마다 `extractReadyReserving` 을 부르게 되돌리면 `_bSplitSeen` 이 참이 되어 진다.
+ * @details `RHIReleaseQueue::releaseCompleted` 의 "통지 → 해제" 순서가 이 성질에 기댄다. 변이: 목록마다 용량을 늘리고 꺼내게 되돌리면 `_bSplitSeen` 이 참이 되어 진다.
  */
 SW_TEST_CASE( RHIRetireListTest, ExtractTogetherNeverUnlocksBetweenLists )
 {

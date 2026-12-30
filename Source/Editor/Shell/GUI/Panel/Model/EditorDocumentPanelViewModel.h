@@ -1,7 +1,7 @@
 /**
  * @file EditorDocumentPanelViewModel.h
  * @brief 문서 패널 틀이 명령 층 · 작업 공간에 닿는 창구입니다 — 문서 만들기, 포커스, 열기 후보, 자동 저장 사본(ImGui 없음).
- * @details 문서 상태는 `EditorDocument` 가 들고 여기에는 상태가 없다. 자동 저장 사본은 명령 층(`EditorAutosaveCommands`)의 것이라 작업 공간 층의 문서가 부르지 못한다.
+ * @details 문서 상태는 `EditorDocument` 가 들고 여기에는 상태가 없다. 자동 저장 사본은 명령 층(`EditorAutosaveSubsystem`)의 것이라 작업 공간 층의 문서가 부르지 못한다.
  *          에셋 문서와 상태 문서는 낼 파일 목록(`EditorDocumentFileText`)만 다르고 사본을 내고 지우는 길은 하나다.
  */
 #pragma once
@@ -39,7 +39,7 @@ namespace sw::editor
         /** @brief 설정한 되돌리기 한도로 빈 문서를 만듭니다. */
         static unique_ptr<EditorDocument> makeDocument();
 
-        /** @brief 작업 공간의 포커스 에셋(에셋 id)입니다. 작업 공간이 없으면 빈 글입니다. */
+        /** @brief 포커스 에셋(에셋 id)입니다. 셸이 없으면 빈 글입니다. */
         static string_view getFocusedPath();
         static void        setFocusedPath( string_view assetPath );
         /** @brief 종류가 @p type 이고 @p accept 가 받는 에셋을 에디터의 에셋 색인에서 모읍니다(디스크를 걷지 않는다). */

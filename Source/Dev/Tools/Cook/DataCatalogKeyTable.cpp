@@ -93,7 +93,7 @@ namespace sw
 
     string DataCatalogKeyTable::findElementAttribute( const DataCatalogKeyField& field )
     {
-        // 쿠커는 리플렉션을 못 보지만 철자 규칙은 `XMLFields::getAttributeName` 이 부르는 Core 함수 하나다. 표 줄이 리플렉션과 맞는지는 FieldTableMatchesReflection 이 본다.
+        // 이 표는 리플렉션 없이 만든 것이지만 철자 규칙은 `XMLFields::getAttributeName` 이 부르는 Core 함수 하나다. 표 줄이 리플렉션과 맞는지는 FieldTableMatchesReflection 이 본다.
         return ReflectionNameUtil::makePropertyAttributeName( field._field );
     }
 

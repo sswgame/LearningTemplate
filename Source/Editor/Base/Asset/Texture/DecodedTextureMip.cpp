@@ -6,9 +6,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Tools/Client/Render/RenderTargetReadback.h"
+
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 #if defined( TileShape )

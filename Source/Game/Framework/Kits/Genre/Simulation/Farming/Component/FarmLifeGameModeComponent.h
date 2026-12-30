@@ -14,6 +14,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeState.h"
@@ -21,7 +22,6 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

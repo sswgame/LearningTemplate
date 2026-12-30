@@ -19,7 +19,7 @@ namespace sw::editor
      * @class InputMapPanel
      * @brief 액션, 레이어, 바인딩, 트리거, 모디파이어를 시각적으로 편집하고, 입력 장치 상태를 실시간으로 보여 주는 에디터 패널입니다.
      * @details 상태와 명령은 `InputMapViewModel`(Model/, ImGui 없음)가 들고, 이 패널은 그리기 · 입력칸 · 문서 dirty 만 든다.
-     *          여는 길은 문서 기반(`EditorDocumentPanel`, Data 종류 가운데 입력 맵 · 입력 맵 묶음)이다 — 경로 칸 · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 워크스페이스 포커스로 연다.
+     *          여는 길은 문서 기반(`EditorDocumentPanel`, Data 종류 가운데 입력 맵 · 입력 맵 묶음)이다 — 경로 칸 · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 에셋 포커스로 연다.
      *          예전에는 경로 칸만 여는 자체 길이라 시나리오가 사본(`scratch/…`)을 가리킬 수 없었다. 포커스가 없으면 처음 문서는 데이터의 디버그 키 맵이다.
      */
     class InputMapPanel : public EditorModelDocumentPanel<InputMapViewModel>

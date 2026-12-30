@@ -135,9 +135,9 @@ namespace sw
         Budget,         ///< 예산이 `perMinute` × 단계 배율 × (1 + needScale × 필요 신호) 로 쌓이고, 고른 것의 `cost` 에 닿으면 낸다
     };
 
-    /** @brief 풀의 항목 하나(`<Encounter>`)입니다. 조우, 이벤트, 보상 중 하나이며 id 의 뜻은 게임이 압니다. 일정 조건 속성은 손으로 읽습니다. */
+    /** @brief 풀의 항목 하나(`<Encounter>`)입니다. 조우, 이벤트, 보상 중 하나이며 id 의 뜻은 게임이 압니다. 일정 조건 속성을 함께 적습니다. */
     REFLECT()
-    struct SW_GAME_API AIDirectorEncounterDef
+    struct SW_GAME_API AIDirectorEncounterDef : public ScheduleConditionParams
     {
         REFLECT_BODY();
 
@@ -177,14 +177,15 @@ namespace sw
         bool isAboveMaxIntensity( float32 intensity ) const { return _maxIntensity.has_value() && intensity > *_maxIntensity; }
     };
 
-    /** @brief 가중 풀 하나(`<Pool>`)입니다. `type` · `trigger` · `pacing` 은 손으로 읽습니다. */
+    /** @brief 가중 풀 하나(`<Pool>`)입니다. */
     REFLECT()
     struct AIDirectorPoolDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string                  _id{};
+        hashed_string _id{};
+        PROPERTY( XMLForm = Repeated, Name = "Encounter" )
         vector<AIDirectorEncounterDef> _listEncounter{};
         PROPERTY( Name = "pacing" )
         vector<hashed_string> _listPacing{}; ///< 이 페이싱 단계에서만 돈다(시계 · 예산도 멈춘다). 비면 늘

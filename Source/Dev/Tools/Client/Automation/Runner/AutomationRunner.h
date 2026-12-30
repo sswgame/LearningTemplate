@@ -60,13 +60,11 @@ namespace sw
         uint32                          _waitFrameCount;        ///< 시작 조건을 기다린 프레임 수입니다.
         uint32                          _screenshotRequestedCount;
         uint32                          _screenshotCompletedCount;
-        uint32                          _advanceSimulationFrameCount; ///< `<AdvanceSimulation>` 으로 그리지 않게 맡긴 프레임 수(그리는 끝 프레임은 빼고 — `AutomationRunner::advanceSimulation`)
-        uint8                           _bFinishWaiting      : 1;     ///< 이 프레임에 `<Pass/>` 가 뒤의 일을 기다린다 - 시나리오 시한에 세지 않는다(그 대기는 `kMaxFinishWaitFrames` 가 따로 묶는다)
-        uint8                           _bClockHeld          : 1;     ///< 이 프레임을 시계 잡기 조건이 붙잡았다(`onFrameBegin` 이 정하고 `onFrameEnd` 가 단계를 건너뛴다)
-        uint8                           _bSimulationOnlyWait : 1;     ///< 붙잡은 `WaitUntil` 이 그리지 않는 프레임으로 기다린다(`AutomationRunner::canWaitWithoutDrawing`). 놓거나 포기하면 지운다
-        uint8                           _bDrawnProbe         : 1;     ///< 그리지 않고 시한에 닿은 `WaitUntil` 이 한 프레임을 그려 감시 값을 다시 읽는 중이다(`startDrawnProbe`)
-        uint8                           _bAdvanceDrawn       : 1;     ///< 지금 진행 구간(`_packedAdvanceFrames`)이 걸음만 묶고 그리기는 호스트 프레임마다 한다(재지 않는 부하 실행의 `render="true"`)
-        [[maybe_unused]] uint8          _reserved            : 3;
+        uint8                           _bFinishWaiting      : 1; ///< 이 프레임에 `<Pass/>` 가 뒤의 일을 기다린다 - 시나리오 시한에 세지 않는다(그 대기는 `kMaxFinishWaitFrames` 가 따로 묶는다)
+        uint8                           _bClockHeld          : 1; ///< 이 프레임을 시계 잡기 조건이 붙잡았다(`onFrameBegin` 이 정하고 `onFrameEnd` 가 단계를 건너뛴다)
+        uint8                           _bSimulationOnlyWait : 1; ///< 붙잡은 `WaitUntil` 이 그리지 않는 프레임으로 기다린다(`AutomationRunner::canWaitWithoutDrawing`). 놓거나 포기하면 지운다
+        uint8                           _bDrawnProbe         : 1; ///< 그리지 않고 시한에 닿은 `WaitUntil` 이 한 프레임을 그려 감시 값을 다시 읽는 중이다(`startDrawnProbe`)
+        [[maybe_unused]] uint8          _reserved            : 4;
         uint32                          _assetStableFrameCount; ///< `<Screenshot>` 앞에서 에셋 일이 0 인 채로 지난 프레임 수입니다
         /// `<Screenshot stability="Render">` 의 렌더 정착(에셋 일 + 정착 조건)이 선 때의 `_holdFrameCount`(서지 않았으면 `kNotStable`) — 그다음 프레임부터 화면 덮개 · 뒤 프레임을 센다
         uint32                  _stableHoldFrame;
@@ -75,18 +73,19 @@ namespace sw
         uint64                  _stabilityPresentedFrames; ///< 정지 시한을 마지막으로 센 때의 그린 프레임 수(`RenderPresentCounter`) — 그리지 않은 프레임은 세지 않는다
         /// 렌더 정착 대기가 뷰 기록을 새로 시작했으면, 새 기록의 첫 프레임까지 그렸을 때의 그린 프레임 수(`RenderPresentCounter`)입니다. 이 대기에서 아직 새로 시작하지 않았으면 비어 있다
         optional<uint64>                 _historyRestartPresentedFrames;
-        unique_ptr<IAutomationStepState> _pHeldStepState;       ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
-        const AutomationStep*            _pHeldStateStep;       ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
-        unique_ptr<IAutomationStepState> _pRetiredStepState;    ///< 걷은 상태(`clearHeldStepState`)가 대기 함수가 돌아올 때까지 사는 칸. `AutomationRunner::onFrameEnd` 가 대기 함수 뒤에 비운다
-        MonotonicNanoseconds             _holdStart;            ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWall>` 의 시한 기준)
-        AutomationStallWatchdog          _wallStallClock;       ///< `<WaitUntil timeoutWall>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다)
-        uint32                           _clockHoldFrameCount;  ///< 시계 잡기 조건이 이어서 붙잡은 프레임
-        uint32                           _seenFrameCount;       ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
-        optional<MonotonicNanoseconds>   _waitReported;         ///< 지금 대기를 마지막으로 로그에 찍은 시각(아직 찍지 않았으면 비어 있다, `reportOngoingWait`)
-        string                           _noDrawStartValue;     ///< 그리지 않고 기다리기 시작할 때의 감시 값 글(`finishDrawnProbe` 가 그동안 바뀌는 값을 가린다)
-        string                           _drawnProbeValue;      ///< 그려 보기 전 감시 값의 글(`startDrawnProbe`)
-        uint32                           _drawnProbeHeldFrames; ///< 그려 보기 전까지 붙잡은 프레임 수(실패 줄에 적는다)
-        uint32                           _packedAdvanceFrames;  ///< 지금 `<AdvanceSimulation>` 구간에서 걸음을 묶어 흘릴 남은 시나리오 프레임(이번 프레임 포함. 구간 밖 · 그리는 끝 프레임이면 0). `_bAdvanceDrawn` 이 아니면 그리지 않는다
+        unique_ptr<IAutomationStepState> _pHeldStepState;         ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
+        const AutomationStep*            _pHeldStateStep;         ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
+        unique_ptr<IAutomationStepState> _pRetiredStepState;      ///< 걷은 상태(`clearHeldStepState`)가 대기 함수가 돌아올 때까지 사는 칸. `AutomationRunner::onFrameEnd` 가 대기 함수 뒤에 비운다
+        MonotonicNanoseconds             _holdStart;              ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWall>` 의 시한 기준)
+        AutomationStallWatchdog          _wallStallClock;         ///< `<WaitUntil timeoutWall>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다)
+        uint32                           _clockHoldFrameCount;    ///< 시계 잡기 조건이 이어서 붙잡은 프레임
+        uint32                           _seenFrameCount;         ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
+        optional<MonotonicNanoseconds>   _waitReported;           ///< 지금 대기를 마지막으로 로그에 찍은 시각(아직 찍지 않았으면 비어 있다, `reportOngoingWait`)
+        string                           _noDrawStartValue;       ///< 그리지 않고 기다리기 시작할 때의 감시 값 글(`finishDrawnProbe` 가 그동안 바뀌는 값을 가린다)
+        string                           _drawnProbeValue;        ///< 그려 보기 전 감시 값의 글(`startDrawnProbe`)
+        uint32                           _drawnProbeHeldFrames;   ///< 그려 보기 전까지 붙잡은 프레임 수(실패 줄에 적는다)
+        uint32                           _packedAdvanceFrames;    ///< 지금 `<AdvanceSimulation>` 구간에서 걸음을 묶어 흘릴 남은 시나리오 프레임(이번 프레임 포함. 구간 밖 · 그리는 끝 프레임이면 0)
+        uint32                           _advanceDrawnFramesLeft; ///< 그 구간에서 앞으로 더 그릴 호스트 프레임 수. 0 이면 그리지 않는다(재지 않는 부하 실행의 `render="true"` 만 0 이 아니다)
         /// 붙잡은 `WaitUntil` 을 게임 걸음마다 판정해도 될 때 그 프레임 시한입니다(그리지 않는 대기 + 프레임 · 게임 초 시한). 벽시계 시한이거나 그리며 기다리면 비어 있고, 놓거나 포기하면 지운다
         optional<uint32> _heldStepTimeoutFrames;
         uint32           _plannedStepCount; ///< 이 호스트 프레임에 실행기가 건 게임 걸음 수(1 = 배속 없음 — `planGameSteps`)
@@ -119,6 +118,34 @@ namespace sw
             _waitingFor.clear();
             _wallStallClock.reset();
             _heldStepTimeoutFrames.reset();
+        }
+        /** @brief 그리지 않는 진행 구간을 엽니다(@p frameCount 는 그리는 끝 프레임을 뺀 수). */
+        void openSkippedAdvanceSpan( uint32 frameCount )
+        {
+            _packedAdvanceFrames    = frameCount;
+            _advanceDrawnFramesLeft = 0;
+        }
+        /**
+         * @brief 부하 시나리오의 모두 그리는 진행(`render="true"`, @p frameCount 프레임)을 만난 프레임에 부릅니다.
+         * @details 재지 않는 실행(@p bLoadMeasured 거짓)은 걸음을 묶는 구간으로 열고 앞 @p drawnFrameLimit 호스트 프레임만 그립니다. 이 실행이 보는 것은 그린 프레임의 결함
+         *          (검증 층 · 교착 · bindless)이라 몇 프레임은 남긴다. 시나리오 프레임 수는 같습니다. 재는 실행은 아무것도 하지 않아 모든 프레임이 보통 프레임입니다.
+         */
+        void openRenderedAdvanceSpan( uint32 frameCount, bool bLoadMeasured, uint32 drawnFrameLimit )
+        {
+            if ( bLoadMeasured )
+                return;
+            _packedAdvanceFrames    = frameCount;
+            _advanceDrawnFramesLeft = drawnFrameLimit;
+        }
+        /** @brief 호스트 프레임 처음에 한 번 부릅니다. 진행 구간의 그리지 않는 프레임이면 true 이고, 그리는 프레임이면 남은 그릴 수를 하나 줄입니다. */
+        [[nodiscard]] bool takeSkippedAdvanceFrame()
+        {
+            if ( _packedAdvanceFrames == 0 )
+                return false;
+            if ( _advanceDrawnFramesLeft == 0 )
+                return true;
+            --_advanceDrawnFramesLeft;
+            return false;
         }
         /**
          * @brief 다음 호스트 프레임에 돌 게임 걸음 수입니다(1 = 배속 없음). 진행 구간과 그리지 않는 조건 대기에만 1 을 넘습니다.
@@ -432,9 +459,13 @@ namespace sw
          * @brief `<AdvanceSimulation>` 진행 구간(@p frameCount 프레임)이 시작하는 프레임에 한 번 부릅니다 — 그 단계의 실행부는 여기 한 곳이다.
          * @details 그리지 않고 흘릴 프레임 수(`_run._packedAdvanceFrames`)를 정한다 — 시뮬레이션 결과는 같고 렌더만 건너뛴다. 프레임마다 `skipDrawingThisFrame` 이 엔진에 맡긴다.
          *          바로 뒤 단계가 그린 결과를 읽거나(`AutomationScenario::needsDrawnAdvanceTail`) 부하 측정이면 마지막 `AutomationGoldenPolicy::_advanceDrawnFrames` 프레임은 맡기지 않고 그린다
-         *          (구간이 그보다 짧으면 모두 그린다). 읽는 단계가 없거나 그 앞에 끝을 그리는 구간이 또 있으면 구간을 모두 맡긴다. `render="true"` 진행은 여기 오지 않는다(재지 않는 부하 실행이면 `onFrameBegin` 이 걸음만 묶는다).
+         *          (구간이 그보다 짧으면 모두 그린다). 읽는 단계가 없거나 그 앞에 끝을 그리는 구간이 또 있으면 구간을 모두 맡긴다. `render="true"` 진행은 여기 오지 않는다(`advanceRenderedSimulation`).
          */
         void advanceSimulation( uint32 frameCount );
+        /** @brief 부하 시나리오의 `render="true"` 진행 구간이 시작하는 프레임에 한 번 부릅니다(`AutomationStepTimeline::openRenderedAdvanceSpan`, 그리는 수는 `_advanceDrawnFrames`). */
+        void advanceRenderedSimulation( uint32 frameCount );
+        /** @brief 진행 구간의 그리는 프레임 수(`AutomationGoldenPolicy::_advanceDrawnFrames`)입니다. 정책을 읽지 못했으면 읽기 오류(LoadError)로 끝내고 비어 있습니다. */
+        [[nodiscard]] optional<uint32> loadAdvanceDrawnFrames();
         /**
          * @brief 이 프레임을 그리지 않게 엔진의 진행 줄(`FrameSkipSubsystem`)에 맡깁니다(진행 구간의 그리지 않는 프레임마다 한 번). 맡기지 못하면(줄이 거절) 시나리오 실패입니다.
          * @details 구간을 시작할 때 한꺼번에 맡기지 않는다 — 배속 프레임은 호스트 프레임 하나가 시나리오 프레임 여럿이라 맡긴 수가 남아 뒤의 그릴 프레임까지 건너뛴다.

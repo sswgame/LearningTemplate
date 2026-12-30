@@ -112,6 +112,14 @@ class CollectRowsTest(unittest.TestCase):
             elements=[("TurretDef", "Turrets", "Group/Turret")],
             derived=[("NetTurretComponent", "TurretComponent")]))
 
+    def test_row_list_struct_reads_the_outer_element(self) -> None:
+        """이름 없는 되풀이 목록 하나뿐인 구조체 칸의 줄은 바깥 칸 이름의 원소다. 목록이 이름을 적었으면 감싼 원소 아래의 그 이름이다."""
+        for name, element in ((None, "Turret/Cost"), ("Row", "Turret/Cost/Row")):
+            row_list = 'REFLECT()\nstruct CostList\n{\n    REFLECT_BODY();\n    PROPERTY( XMLForm = Repeated' + (f', Name = "{name}"' if name else "") + ' )\n    vector<LootDrop> _listCost;\n};\n'
+            header = TURRET_HEADER.replace("REFLECT()\nstruct TurretDef", row_list + "REFLECT()\nstruct TurretDef").replace("    hashed_string _id;\n", '    hashed_string _id;\n    PROPERTY( Name = "Cost" )\n    CostList _cost;\n')
+            rows = collect_rows(MAP_SOURCE | {f"{KIT}/TurretCatalog.h": header})
+            self.assertIn(("LootDrop", "Turrets", f"Group/{element}"), rows.elements)
+
     def test_unresolved_read_stops_with_its_place(self) -> None:
         """원소 이름을 실행 때 정하는 읽기는 경로를 모른다 — 줄을 조용히 빼지 않는다."""
         broken = MAP_SOURCE | {f"{KIT}/TurretCatalog.cpp": TURRET_SOURCE.replace('group.children( "Turret" )', "group.children( _elementName.c_str() )")}

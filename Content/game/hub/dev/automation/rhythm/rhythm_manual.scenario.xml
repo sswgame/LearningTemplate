@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  손으로 친 판정과 롱노트 끊김 — 첫 노트(박 8, 3.43 초)를 창 안에서 치고, 레인 3 의 롱노트(박 14.5 ~ 16, 6.21 ~ 6.86 초)를 중간에 뗀 뒤 손을 놓아 진다(등급 F).
+  손으로 친 판정과 롱노트 끊김 — 첫 노트(박 8, 3.43 초)를 창 안에서 치고, 레인 3 의 롱노트(박 14.5 ~ 16, 6.21 ~ 6.86 초)를 중간에 뗀다. 놓치기만 해 라이프가 다하는 판(등급 F)은 RhythmPlaySessionTest 가 본다.
   시각은 음악 시계(Rhythm.MusicTime)로 기다린다. 가장 넓은 판정 창은 앞뒤 0.14 초다.
   감시 값: Rhythm.LastGrade(놓침은 Miss) · .HoldBreaks. 실행: App -scenario=dev/game/automation/rhythm/rhythm_manual.scenario.xml -unattended
 -->
@@ -25,13 +25,5 @@
 	<ActionRelease name="Rhythm.Lane3"/>
 	<WaitUntil watch="Rhythm.HoldBreaks" equals="1" timeoutFrames="15"/>
 	<Expect watch="Rhythm.LastGrade" is="Miss"/>
-	<!-- 손을 놓으면 라이프가 다한다 -->
-	<WaitUntil watch="Rhythm.State" is="Lose" timeoutWall="120"/>
-	<Expect watch="Rhythm.HoldBreaks" equals="1"/>
-	<ExpectLog id="Rhythm.Failed" contains="rank 'F'" count="1"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

@@ -7,9 +7,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

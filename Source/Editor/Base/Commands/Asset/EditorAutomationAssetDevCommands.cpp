@@ -27,9 +27,9 @@
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
 
@@ -170,7 +170,7 @@ namespace sw::editor
                 expected<string> text = readScratchText( listArgument, "asset.snapshotScratch" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots().insert_or_assign( listArgument[0], std::move( *text ) );
+                editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().setScratchSnapshot( listArgument[0], std::move( *text ) );
                 return DevCommandReply::okFormat( "snapshot of %#", listArgument[0] );
             }
 
@@ -183,11 +183,10 @@ namespace sw::editor
                 const expected<string> text = readScratchText( listArgument, "asset.expectScratchUnchanged" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                const unordered_map<string, string>& mapSnapshot = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots();
-                const auto                           iter        = mapSnapshot.find( listArgument[0] );
-                if ( iter == mapSnapshot.end() )
+                const string* const pSnapshot = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().findScratchSnapshot( listArgument[0] );
+                if ( pSnapshot == nullptr )
                     return DevCommandFailure::makeFormat( "no snapshot of '%#' - run asset.snapshotScratch first", listArgument[0] );
-                if ( iter->second != *text )
+                if ( *pSnapshot != *text )
                     return DevCommandFailure::makeFormat( "'%#' changed after save, reload and save again - loading drops or alters what saving wrote", listArgument[0] );
                 return DevCommandReply::okFormat( "%# is unchanged", listArgument[0] );
             }
@@ -435,7 +434,7 @@ namespace sw::editor
              */
             static DevCommandResult runCreatePrefab( const vector<string>& listArgument )
             {
-                // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
+                // 놓인 프리팹 테이블(`Scene`)이 메인 씬의 것이므로 메인 선택을 쓴다.
                 const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
                 if ( pSelection == nullptr )
                     return DevCommandFailure::invalidArguments();
@@ -463,8 +462,8 @@ namespace sw::editor
                 PrefabCache& prefabCache = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
                 (void)prefabCache.reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
                 const shared_ptr<const PrefabAsset> pPrefab = prefabCache.loadPrefab( prefabID );
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
+                editor::EditorSceneUtil::setPlacedPrefabPath( *pObject, prefabID, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
+                editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().markSceneUnsaved();
                 return DevCommandReply::okFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
             }
 

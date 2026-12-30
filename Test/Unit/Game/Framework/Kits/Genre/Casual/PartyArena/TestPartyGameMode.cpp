@@ -1,4 +1,4 @@
-// PartyGameModeTest — 파티 아레나 디렉터: 열기 전 명령 거절, 조작 명령과 상태 왕복, 무대 밖으로 나간 사람의 탈락 · 순위, 라운드 상한에서 끝나기. 봇 입력(nogpu).
+// PartyGameModeTest — 파티 아레나 디렉터: 열기 전 명령 거절, 조작 명령과 상태 왕복, 무대 밖으로 나간 사람의 탈락 · 순위, 다음 라운드의 새 출발, 라운드 상한에서 끝나기. 봇 입력(nogpu).
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
@@ -164,6 +164,32 @@ SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries 
     _pGameMode->collectMinigameResult( listValue );
     SW_EXPECT_EQUAL( getWinner( *_pGameMode ) == PartyGameModeComponent::kLocalPlayer ? size_t{ 1 } : size_t{ 0 }, listValue.size() );
     advance( 60 ); // 결과 0.5 초를 넘긴다
+    _manager.endPlay();
+}
+
+/** @brief [PartyGameModeTest] 쉬는 시간 뒤의 다음 라운드는 라운드 점수 0 과 출발 무적으로 새로 시작하고, 총점은 이어진다 */
+SW_TEST_CASE_F( PartyGameModeTest, NextRoundStartsFreshAndKeepsTheTotal )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    for ( int32 frame = 0; frame < kMaxPartyFrames && PartyGameModeComponentTestAccess::getPhase( *_pGameMode ) == RoundSeriesPhase::RoundActive; ++frame )
+    {
+        advance( 1 );
+    }
+    SW_REQUIRE_TRUE( PartyGameModeComponentTestAccess::getPhase( *_pGameMode ) == RoundSeriesPhase::Intermission );
+    const int32 firstRoundTotal = _pGameMode->getPlayerTotal();
+    SW_EXPECT_TRUE( firstRoundTotal > 0 );
+    for ( int32 frame = 0; frame < kMaxPartyFrames && PartyGameModeComponentTestAccess::getPhase( *_pGameMode ) == RoundSeriesPhase::Intermission; ++frame )
+    {
+        advance( 1 );
+    }
+    SW_REQUIRE_TRUE( PartyGameModeComponentTestAccess::getPhase( *_pGameMode ) == RoundSeriesPhase::RoundActive );
+    SW_EXPECT_EQUAL( 1, _pGameMode->getRound() );
+    SW_EXPECT_EQUAL( 0, _pGameMode->getPlayerRoundScore() );
+    SW_EXPECT_EQUAL( firstRoundTotal, _pGameMode->getPlayerTotal() );
+    const TrampolineArena::Player* const pPlayer = _pGameMode->getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    SW_EXPECT_TRUE( pPlayer->_invulnerableTimer.isActive() );
     _manager.endPlay();
 }
 

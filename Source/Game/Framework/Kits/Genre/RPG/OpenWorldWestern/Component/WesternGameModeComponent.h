@@ -17,6 +17,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternEncounter.h"
@@ -31,7 +32,6 @@
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

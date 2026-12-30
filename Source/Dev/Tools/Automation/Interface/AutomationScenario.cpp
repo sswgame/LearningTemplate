@@ -205,7 +205,7 @@ namespace sw
              *        "다음 프레임에" 단언 · 프레임 경계 맞추기 · 사진 앞 진행 · "아무 일도 안 일어난다" 를 본 뒤의 `<Expect>`)에만 쓴다. 무엇이 끝나기를 기다리는 것은 `<WaitUntil>`(시한은 넘으면 실패)이다.
              * @details 고정 프레임 시간을 적은 시나리오(루트 `fixedDelta`)만 받는다 — N 프레임이 몇 초인지 파일에서 읽혀야 한다.
              *          기본은 그리지 않고 진행한다. 바로 뒤 단계가 그린 결과를 읽을 때만(`AutomationScenario::needsDrawnAdvanceTail`) 마지막 몇 프레임을 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames`).
-             *          `render="true"` 는 모든 프레임을 그린다 — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
+             *          `render="true"` 는 모든 프레임을 그린다(재지 않는 부하 실행만 앞 `_advanceDrawnFrames` 호스트 프레임) — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
              *          `<Load>` 가 없는 시나리오에서 뒤에 그린 결과를 읽는 단계(`mayReadDrawnResult`)가 없으면 읽기 오류다 — 그리기만 늘린다.
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
              *          예전의 `<Wait frames>` 는 그리며 흘리는 진행이었다 — 이제 `render="true"` 가 그 자리다(`render=false` 결정을 기본값으로 뒤집었다).
@@ -780,7 +780,7 @@ namespace sw
                 if ( advance.has_value() == false )
                     return unexpected( advance.error() );
                 // 진행 구간은 앞 단계가 돈 프레임 뒤부터 다음 단계가 도는 프레임 앞까지다 — 단계가 도는 프레임(판정 · 사진)은 늘 보통 프레임이다.
-                // 모두 그리는 진행(`render="true"`)의 프레임은 보통 프레임이라 목록을 따로 둔다 — 재지 않는 부하 실행만 그 구간의 걸음을 묶는다.
+                // 모두 그리는 진행(`render="true"`)의 프레임은 보통 프레임이라 목록을 따로 둔다 — 재지 않는 부하 실행만 그 구간의 걸음을 묶고 일부만 그린다.
                 const uint32           firstFrame = bCursorFrameUsed ? frameCursor + 1u : frameCursor;
                 const expected<uint32> endFrame   = Internal::advanceCursor( frameCursor, advance->_frames ); // 다음 단계의 프레임(빼고)
                 if ( endFrame.has_value() == false )

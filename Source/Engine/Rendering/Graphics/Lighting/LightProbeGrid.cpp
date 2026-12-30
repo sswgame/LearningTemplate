@@ -32,16 +32,6 @@ namespace sw
         return count <= kMaxProbeCount ? static_cast<uint32>( count ) : 0u;
     }
 
-    float3 LightProbeGridLayout::computeProbePosition( uint32 probeIndex ) const
-    {
-        SW_CHECK_INDEX( probeIndex, getProbeCount() ); // 빈 격자면 아래 나눗셈이 0 으로 나눈다
-        const uint32 cellX = probeIndex % _countX;
-        const uint32 cellY = ( probeIndex / _countX ) % _countY;
-        const uint32 cellZ = probeIndex / ( _countX * _countY );
-        return float3{ _origin._x + _spacing._x * static_cast<float32>( cellX ), _origin._y + _spacing._y * static_cast<float32>( cellY ),
-                       _origin._z + _spacing._z * static_cast<float32>( cellZ ) };
-    }
-
     bool LightProbeGridLayout::matches( const LightProbeGridLayout& other, float32 tolerance ) const
     {
         const bool bSameCount   = _countX == other._countX && _countY == other._countY && _countZ == other._countZ;

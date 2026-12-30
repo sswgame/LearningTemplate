@@ -27,7 +27,6 @@ namespace sw
     class GameplayContext;
     class TagContainer;
     class ValidationContext;
-    class XMLNode;
 
     /** @brief 조건의 절입니다. 비트로 결과를 담습니다. 글(`EnumNameCache::getEnumText`)은 그 절을 적는 XML 속성 이름이다. */
     ENUM()
@@ -100,8 +99,8 @@ namespace sw
     };
 
     /**
-     * @brief 조건 속성의 칸입니다(`ScheduleCondition::load`). 조건을 든 원소의 칸 구조체를 읽는 쪽은 이 이름들을 `&XMLFields::isFieldName<ScheduleConditionParams>` 로 넘깁니다.
-     * @details `flags` 만 식(`ConditionExpr`)이라 글로 받아 `load` 가 번역합니다.
+     * @brief 조건 속성의 칸입니다. 조건을 드는 정의(루틴 · 일정 블록 · 행사 · 약속 · 조우)가 물려받아 제 속성으로 읽고, `ScheduleCondition::compile` 이 식으로 바꿉니다.
+     * @details `flags` 만 식(`ConditionExpr`)이라 글로 받는다.
      */
     REFLECT()
     struct SW_GAME_API ScheduleConditionParams
@@ -164,10 +163,10 @@ namespace sw
         vector<ClauseExpr> _listClause{}; ///< 적은 절만 든다. 비면 늘 참이다
 
         /**
-         * @brief 조건 속성(`ScheduleConditionParams`)을 모두 읽습니다. 다른 속성은 원소의 칸 구조체를 읽는 쪽이 검사한다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
-         * @return 깨진 숫자 · 날 목록 · 날짜 · 모르는 때 이름 · 범위 밖 확률 · 뒤집힌 호감도 범위 · 틀린 식이 있으면 오류를 남기고 false 입니다.
+         * @brief 읽은 조건 속성 @p params 를 절마다의 식으로 바꿉니다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
+         * @return 범위 밖 날 · 반쪽 날짜 · 뒤집힌 호감도 범위 · 틀린 식이 있으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName );
+        [[nodiscard]] bool compile( const ScheduleConditionParams& params, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName );
 
         bool                    isEmpty() const { return _listClause.empty(); }
         ScheduleConditionResult evaluate( const ScheduleConditionContext& context ) const;

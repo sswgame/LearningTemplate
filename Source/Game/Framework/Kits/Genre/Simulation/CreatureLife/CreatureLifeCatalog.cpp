@@ -140,10 +140,9 @@ namespace sw
 
     bool CreatureSpeciesDef::canAppearIn( DayPhase phase, const hashed_string& weatherID ) const
     {
-        ScheduleConditionContext context;
-        context._phase   = phase;
-        context._weather = weatherID;
-        return _visitCondition.matches( context );
+        const bool bPhaseMatched   = _listPhase.empty() || VectorUtil::contains( _listPhase, phase );
+        const bool bWeatherMatched = _listWeather.empty() || VectorUtil::contains( _listWeather, weatherID );
+        return bPhaseMatched && bWeatherMatched;
     }
 
     CreatureLifeCatalog::CreatureLifeCatalog()
@@ -215,8 +214,7 @@ namespace sw
 
     bool CreatureLifeCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> ); // 방문 조건 속성은 아래 조건 읽기 몫이다
-        bValid                 = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid;           // 적은 `weathers` · `phases` 만 절이 된다
+        auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context );
         if ( species._listHabitat.empty() )
         {
             context.addError( "CreatureLifeCatalog.SpeciesLikesNoHabitat", "species '%#' likes no habitat - it would never come", species._id.c_str() );

@@ -19,13 +19,13 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

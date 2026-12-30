@@ -158,6 +158,25 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
     SW_EXPECT_TRUE( _town.useAbility( kSprout, kPlant, 3, 3, _yieldBag ) == sw::CreatureAbilityResult::Ok );
 }
 
+/**
+ * @brief [CreatureTownRulesTest] 찾아오는 조건은 때와 날씨만 본다. `chance` 는 마을이 시간마다 굴리는 확률이고 조건이 아니다
+ * @details 결함: 같은 `chance` 를 방문 조건(일정 조건)의 확률 절로도 읽어, 날 · 키가 없는 문맥에서 늘 같은 값으로 한 번 더 굴렸다. 1 보다 작은 종은 영영 오지 않을 수 있었다.
+ */
+SW_TEST_CASE( CreatureTownRulesTest, AppearanceConditionIgnoresTheChanceRoll )
+{
+    sw::CreatureLifeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CreatureLifeCatalog>
+  <Habitat id="grove" name="Grove" capacity="1"><Key symbol="T" object="tree"/><Row cells="T"/></Habitat>
+  <Species id="sprout" name="Sprout" habitats="grove" chance="0" phases="Dawn,Day" weathers="sunny"/>
+</CreatureLifeCatalog>)",
+                                                   "CreatureTownRulesTest" ) );
+    const sw::CreatureSpeciesDef* pSprout = catalog.findSpecies( kSprout );
+    SW_REQUIRE_NOT_NULL( pSprout );
+    SW_EXPECT_TRUE( pSprout->canAppearIn( sw::DayPhase::Day, "sunny" ) );
+    SW_EXPECT_FALSE( pSprout->canAppearIn( sw::DayPhase::Night, "sunny" ) );
+    SW_EXPECT_FALSE( pSprout->canAppearIn( sw::DayPhase::Day, "rain" ) );
+}
+
 /** @brief [CreatureTownRulesTest] 산출물이 가방에 다 들어가지 않으면 능력을 쓰지 않는다. 예전에는 산출물이 사라지고 횟수 · 셀만 썼다. */
 SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
 {

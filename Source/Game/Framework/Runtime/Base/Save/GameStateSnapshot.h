@@ -1,9 +1,9 @@
 /**
  * @file GameStateSnapshot.h
- * @brief 게임 상태 스냅샷 봉투(씬 오브젝트 · 파생의 리플렉션 상태 · 컴포넌트 상태)를 쓰고 읽으며, 스냅샷에 오른 컴포넌트 타입을 듭니다.
+ * @brief 게임 상태 스냅샷 봉투(씬 오브젝트 · 파생의 리플렉션 상태 · 컴포넌트 상태)를 쓰고 읽습니다.
  * @details `GameInstance` 가 값으로 들고 수명주기 훅(`onBeforeStateSerialize` · `onAfterStateDeserialize`)을 그 사이에 끼워 부른다.
  *          봉투 형식과 씬 오브젝트 직렬화가 게임 인스턴스의 흐름(팩 설정 · 씬 흐름 · 세션)과 섞이지 않게 따로 섰다(언리얼 `USaveGame` 직렬화 도우미 자리).
- *          게임 범위 서비스가 아닌 까닭: 등록은 게임 인스턴스 생성자가 하고 봉투는 그 인스턴스의 훅과 함께만 뜻이 있다 — 찾아 쓰는 다른 쪽이 없다.
+ *          게임 범위 서비스가 아닌 까닭: 봉투는 그 인스턴스의 훅과 함께만 뜻이 있다 — 찾아 쓰는 다른 쪽이 없다.
  *          스레드: 게임 스레드에서만 쓴다.
  */
 #pragma once
@@ -13,23 +13,18 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.inl"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class Archive;
+    class GameObjectManager;
     struct SaveBody;
     struct SaveEnvelope;
-    struct ComponentStateCodec;
     struct TypeInfo;
 
     /** @brief 봉투 읽기(`GameStateSnapshot::readEnvelope`)가 진 까닭입니다 — 부르는 쪽은 씬이 그대로인지에 따라 세이브를 막을지 정한다. */
@@ -42,31 +37,20 @@ namespace sw
 
     /**
      * @class GameStateSnapshot
-     * @brief 상태 스냅샷 봉투 하나의 형식과, 그 봉투에 실을 컴포넌트 타입 목록입니다.
-     * @details 쓰기: `beginCapture`(저장소를 비우고 올린 타입의 상태를 싣는다) → 부르는 쪽 훅 → `writeEnvelope`.
-     *          읽기: `readEnvelope`(씬 · 리플렉션 상태 · 컴포넌트 상태를 되살리고 올린 타입에 상태를 돌려준다) → 부르는 쪽 훅.
+     * @brief 상태 스냅샷 봉투 하나의 형식입니다. 실을 컴포넌트 타입은 정의한 쪽이 코덱 표(`ComponentStateCodec`)에 올린다.
+     * @details 쓰기: `beginCapture`(저장소를 비우고 코덱이 있는 타입의 상태를 싣는다) → 부르는 쪽 훅 → `writeEnvelope`.
+     *          읽기: `readEnvelope`(씬 · 리플렉션 상태 · 컴포넌트 상태를 되살리고 코덱이 있는 타입에 상태를 돌려준다) → 부르는 쪽 훅.
      */
     class SW_GAME_API GameStateSnapshot
     {
     public:
-        /** @brief 빈 스냅샷입니다. 엔진 · 프레임워크 형식은 정의한 쪽이 코덱 표에 정적으로 올려 두었다. */
+        /** @brief 빈 스냅샷입니다. */
         GameStateSnapshot();
-        ~GameStateSnapshot();
+        ~GameStateSnapshot() = default;
 
         GameStateSnapshot( const GameStateSnapshot& )            = delete;
         GameStateSnapshot& operator=( const GameStateSnapshot& ) = delete;
 
-        /**
-         * @brief PROPERTY 가 아닌 상태를 가진 컴포넌트 타입 하나를 상태 스냅샷에 올립니다 — 게임 인스턴스 생성자에서 한 줄로 부릅니다.
-         * @details 상태를 저장하기 전에 그 타입마다 `serializeState` 로 써서 싣고(`ComponentStateCodec::captureObject`), 복원한 뒤 `restoreState` 로 돌려준다(`restore`).
-         *          등록은 함수 포인터라 게임 모듈과 수명이 같다. 핫 리로드가 새 인스턴스를 만들면 새 생성자가 다시 등록한다.
-         *          부르는 .cpp 는 `GameObjectManager.h` 와 `ComponentStateCodec.h` 를 include 해야 한다. 템플릿이 그때 인스턴스화된다(이 헤더는 게임마다 읽혀 코덱의 포함을 끌지 않는다).
-         */
-        template <typename TComponent, typename TCodec = ComponentStateCodec>
-        void registerStatefulComponent()
-        {
-            addCodec( TCodec::template make<TComponent>( nullptr ) );
-        }
         /**
          * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜹니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다.
          * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 세운 컴포넌트 차례, 차례 열쇠)를 실어 복원이 짝짓는다(`Component::recordSpawnedChild`).
@@ -84,7 +68,7 @@ namespace sw
          */
         [[nodiscard]] bool writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
         /**
-         * @brief 읽기: 같은 목적으로 쓴 봉투를 읽어 씬 오브젝트 · 리플렉션 상태 · 컴포넌트 상태를 되살리고, 올린 타입마다 실어 둔 상태를 돌려줍니다.
+         * @brief 읽기: 같은 목적으로 쓴 봉투를 읽어 씬 오브젝트 · 리플렉션 상태 · 컴포넌트 상태를 되살리고, 코덱이 있는 타입마다 실어 둔 상태를 돌려줍니다.
          * @details 두 단계다. 1) 검증 — 봉투를 끝까지 읽고 씬은 분리된 오브젝트 매니저에, 리플렉션 상태는 새로 만든 사본에 풀어 본다. 지금 씬과 @p pStateInstance 는 건드리지 않는다.
          *          2) 교체 — 검증을 지난 봉투만 활성 씬을 비우고 채운다. 언리얼 `LoadGameFromSlot` 이 별도 `USaveGame` 으로 풀고 월드는 성공 뒤에만 건드리는 나눔이다.
          *          성공하면 부르는 쪽은 읽기 훅을 부른다. 실패하면 훅을 부르지 않고, 까닭이 `Rejected`(아무것도 바꾸지 않았다)인지
@@ -174,8 +158,6 @@ namespace sw
          * @details 쓰고 나면 `beginCapture` 가 뜬 상태를 비운다. 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다.
          */
         [[nodiscard]] bool writeBody( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, Archive& arch );
-        /** @brief 코덱을 이 스냅샷이 사는 동안 엔진에 등록합니다(이름은 형식의 것) — 세이브 · 핫 리로드 · 셀 · 레이어 묶음 · 하위 레벨 · 씬 전환이 함께 쓴다. */
-        void addCodec( const ComponentStateCodec& codec );
         /** @brief `beginCapture` 가 뜬 오브젝트 하나의 컴포넌트 상태 자리입니다 — `_capturedBytes` 안의 [시작, 시작 + 길이) 가 길이 접두사를 붙인 상태 기록이다. */
         struct CapturedState
         {
@@ -187,8 +169,6 @@ namespace sw
         const CapturedState* findCapturedState( uint64 objectID ) const;
 
     private:
-        vector<unique_ptr<ComponentStateCodec>> _listCodec;             ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다)
-        vector<Subscription>                    _listCodecSubscription; ///< 코덱마다의 등록. 코덱 뒤에 선언해 소멸이 코덱보다 먼저 등록을 뺀다
         // 뜬 상태는 바이트 버퍼 하나와 id 차례의 자리 표로 든다 — 오브젝트마다 맵 칸 · 바이트 벡터를 잡지 않고, 반복 캡처(리플레이 키 · 세이브)가 용량을 이어 쓴다.
         vector<CapturedState> _listCapturedState; ///< `beginCapture` 가 뜬 오브젝트(id 오름차순, `writeEnvelope` 가 싣고 비운다)
         vector<uint8>         _capturedBytes;     ///< `_listCapturedState` 가 가리키는 길이 접두사 붙은 상태 기록들

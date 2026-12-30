@@ -19,7 +19,6 @@
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 
@@ -66,7 +65,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentAutoRegister<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
+        SW_COMPONENT_STATE_CODEC( PawnComponent )
     } // namespace
 
     PawnComponent::PawnComponent( GameObject& owner )

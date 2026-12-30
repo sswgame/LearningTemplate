@@ -15,7 +15,7 @@
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -310,7 +310,7 @@ namespace sw::editor
                     }
                     if ( stepIndex == testState._listItem.size() )
                         return test::TestStep::Continue; // 마지막 패널을 닫은 프레임을 그린 뒤 끝낸다
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._listItem[stepIndex]._id );
+                    editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( testState._listItem[stepIndex]._id );
                     return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                 }
 
@@ -519,9 +519,15 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( widgets, assetTypeIconCountsKnownTypes, &EditorGUISelfTestsInternal::runAssetTypeIconCountsKnownTypes )
     SW_EDITOR_SELF_TEST( widgets, emptyStateIconBelongsToItsWindow, &EditorGUISelfTestsInternal::runEmptyStateIconBelongsToItsWindow )
     SW_EDITOR_SELF_TEST( dock, corePanelsAreDocked, &EditorGUISelfTestsInternal::runCorePanelsAreDocked )
-    SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws )
+    SW_TEST_CASE_STEPPED( panels, everyPanelDraws, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws( context );
+    }
     SW_EDITOR_SELF_TEST( preview, materialHoldsOneReference, &EditorGUISelfTestsInternal::runMaterialPreviewHoldsOneReference )
-    SW_EDITOR_SELF_TEST( dpi, monitorScaleFollows, &EditorGUISelfTestsInternal::DPITestState::runDPIMonitorScaleFollows )
+    SW_TEST_CASE_STEPPED( dpi, monitorScaleFollows, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return EditorGUISelfTestsInternal::DPITestState::runDPIMonitorScaleFollows( context );
+    }
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

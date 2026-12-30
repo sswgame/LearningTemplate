@@ -17,6 +17,7 @@
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Link/SceneLinkSubsystem.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -29,7 +30,6 @@
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
@@ -51,7 +51,7 @@ namespace sw
             return s_type;
         }
 
-        const StatefulComponentAutoRegister<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
+        SW_COMPONENT_STATE_CODEC( TurretComponent )
     } // namespace
 
     TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID )

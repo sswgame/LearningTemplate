@@ -15,8 +15,9 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/EngineFwd.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

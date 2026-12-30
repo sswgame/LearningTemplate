@@ -19,7 +19,8 @@ namespace sw
     {
         static constexpr const utf8* kMutexField = "_mutex";
         static constexpr const utf8* kLookupField = "_lookup";
-        static constexpr const utf8* kSetFallbackLanguage = "setFallbackLanguage";
+        static constexpr const utf8* kMissingKeysField = "_missingKeys";
+        static constexpr const utf8* kSetFallbackLanguage ="setFallbackLanguage";
         static constexpr const utf8* kGetFallbackLanguage = "getFallbackLanguage";
         static constexpr const utf8* kSetStartupLanguage = "setStartupLanguage";
 
@@ -28,6 +29,8 @@ namespace sw
             shared_lock<spin_lock> lock{ const_cast<spin_lock&>( test::ReflectedFieldRead::readReference<spin_lock>( self, kMutexField ) ) };
             return test::ReflectedFieldRead::readReference<LocalizationLookup>( self, kLookupField ).getLookupCultures();
         }
+        /** @brief 지금까지 빠진 키입니다(`MissingKeyTracker::collectKeys`). */
+        static vector<string> collectMissingKeys( const LocalizationSubsystem& self ) { return test::ReflectedFieldRead::readReference<LocalizationSubsystem::MissingKeyTracker>( self, kMissingKeysField ).collectKeys(); }
         static void   setFallbackLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetFallbackLanguage, languageCode ); }
         static string getFallbackLanguage( const LocalizationSubsystem& self ) { return test::ReflectedMethod<string()>::call( self, kGetFallbackLanguage ); }
         static void   setStartupLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetStartupLanguage, languageCode ); }

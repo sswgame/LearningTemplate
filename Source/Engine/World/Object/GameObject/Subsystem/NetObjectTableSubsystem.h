@@ -27,9 +27,8 @@
 #include "Core/Identity/IDAllocator.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

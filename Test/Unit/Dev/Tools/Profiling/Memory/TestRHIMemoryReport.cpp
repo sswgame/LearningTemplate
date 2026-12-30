@@ -12,6 +12,20 @@ SW_TEST_FILE_BEGIN( TestRHIMemoryReport )
 
 using namespace sw;
 
+/** @brief [RHIMemoryReportTest] 표의 줄은 바이트가 큰 항목부터다(같으면 enum 순서) */
+SW_TEST_CASE( RHIMemoryReportTest, TypeOrderFollowsLiveBytes )
+{
+    RHIMemoryTracker tracker;
+    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryType::Buffer, 10 );
+    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryType::TransientPool, 30 );
+    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 2 } ), RHIMemoryType::Texture, 20 );
+    const array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrOrder = RHIMemoryReport::makeTypeOrderByLiveBytes( tracker );
+    SW_EXPECT_TRUE( arrOrder[0] == RHIMemoryType::TransientPool );
+    SW_EXPECT_TRUE( arrOrder[1] == RHIMemoryType::Texture );
+    SW_EXPECT_TRUE( arrOrder[2] == RHIMemoryType::Buffer );
+    SW_EXPECT_TRUE( arrOrder[3] == RHIMemoryType::RenderTarget );
+}
+
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
 /**
  * @brief [RHIMemoryReportTest] `-gv_profileFrames` 의 GPU 표는 머리 · 쓰인 줄 · 드라이버 줄 · 엔진 밖 줄을 내고, 모르는 값은 "모름" 으로 찍는다

@@ -18,8 +18,8 @@
 
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

@@ -12,7 +12,6 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.h"
 

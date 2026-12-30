@@ -29,6 +29,7 @@
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -67,6 +68,13 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kAutomationRunnerField{};
+        template <>
+        constexpr PrivateField<&FrameSkipSubsystem::_remainingCount> kAutomationRunnerField<struct RemainingSkipCount>{};
+        template <>
+        constexpr PrivateField<&FrameSkipSubsystem::_bLastSimulationOnly> kAutomationRunnerField<struct LastSimulationOnly>{};
+
         // 0 · 음수 · NaN 이면 모든 벽시계 시한이 0 이 되어 시나리오마다 첫 프레임에 시한으로 진다 — 범위가 받는 입구(명령줄 · 콘솔)에서 거절한다.
         constexpr float32 kMinScenarioWallScale = 0.1f;
         constexpr float32 kMaxScenarioWallScale = 100.0f;
@@ -120,12 +128,10 @@ namespace sw
         , _waitFrameCount{ 0 }
         , _screenshotRequestedCount{ 0 }
         , _screenshotCompletedCount{ 0 }
-        , _advanceSimulationFrameCount{ 0 }
         , _bFinishWaiting{ SW_FALSE }
         , _bClockHeld{ SW_FALSE }
         , _bSimulationOnlyWait{ SW_FALSE }
         , _bDrawnProbe{ SW_FALSE }
-        , _bAdvanceDrawn{ SW_FALSE }
         , _reserved{ 0 }
         , _assetStableFrameCount{ 0 }
         , _stableHoldFrame{ kNotStable }
@@ -145,6 +151,7 @@ namespace sw
         , _drawnProbeValue{}
         , _drawnProbeHeldFrames{ 0 }
         , _packedAdvanceFrames{ 0 }
+        , _advanceDrawnFramesLeft{ 0 }
         , _heldStepTimeoutFrames{}
         , _plannedStepCount{ 1 }
         , _packedStepCount{ 0 }
@@ -516,15 +523,10 @@ namespace sw
             const uint32 advanceFrames = _scenario.findAdvanceSimulationFramesStartingAt( _run._frameIndex );
             if ( advanceFrames > 0 )
                 advanceSimulation( advanceFrames );
-            // 재지 않는 부하 실행은 모두 그리는 진행도 걸음을 묶는다. 그리기는 호스트 프레임마다 그대로 한다 — 이 실행이 보는 것이 그린 프레임의 결함(검증 층 · 교착 · bindless)이다.
-            const uint32 renderedFrames = _scenario.getTestParams()._load.has_value() && isLoadMeasured() == false ? _scenario.findRenderedAdvanceFramesStartingAt( _run._frameIndex ) : 0u;
+            const uint32 renderedFrames = _scenario.getTestParams()._load.has_value() ? _scenario.findRenderedAdvanceFramesStartingAt( _run._frameIndex ) : 0u;
             if ( renderedFrames > 0 )
-            {
-                _run._packedAdvanceFrames = renderedFrames;
-                _run._bAdvanceDrawn       = SW_TRUE;
-            }
-            const bool bSkipsDrawing = _run._packedAdvanceFrames > 0 && _run._bAdvanceDrawn == SW_FALSE;
-            if ( bSkipsDrawing && isActive() )
+                advanceRenderedSimulation( renderedFrames );
+            if ( _run.takeSkippedAdvanceFrame() && isActive() )
                 skipDrawingThisFrame();
         }
         // 액션 계층 단계(레지스트리의 `_bBeforeInput`)는 그 프레임의 입력 재생과 게임 틱 전에 넣는다.
@@ -740,7 +742,7 @@ namespace sw
             const bool                      bStepRan        = _run._nextStepIndex != stepIndexBefore;
             const FrameSkipSubsystem* const pSimulationOnly = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>();
             // 그리지 않고 진행한 프레임은 따로 센다 — 고정 대기를 얼마나 줄였는지 보고(`timeline` 의 simulationOnly)에 남는다.
-            if ( pSimulationOnly != nullptr && pSimulationOnly->wasLastFrameSimulationOnly() )
+            if ( pSimulationOnly != nullptr && kAutomationRunnerField<LastSimulationOnly>.read( *pSimulationOnly ) != 0 )
                 type = AutomationFrameType::SimulationOnly;
             else if ( _run._bClockHeld == SW_TRUE )
                 type = AutomationFrameType::BackgroundHold;
@@ -766,27 +768,38 @@ namespace sw
     {
         // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.simulation.advance_simulation` 이 두 길의 변환 해시를 견준다).
         // 마지막 몇 프레임은 뒤 단계가 그린 결과를 읽을 때만 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 그 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
-        const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
-        if ( policy.has_value() == false )
-        {
-            finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", StringUtil::toString( policy.error() ) ) );
+        const optional<uint32> policyDrawnFrames = loadAdvanceDrawnFrames();
+        if ( policyDrawnFrames.has_value() == false )
             return;
-        }
         // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다. 이 함수는 구간의 첫 프레임에 불린다(`onFrameBegin`).
-        const bool   bNeedsDrawnTail = isLoadMeasured() || _scenario.needsDrawnAdvanceTail( _run._frameIndex, policy->_advanceDrawnFrames );
-        const uint32 drawnFrameCount = bNeedsDrawnTail ? policy->_advanceDrawnFrames : 0;
+        const bool   bNeedsDrawnTail = isLoadMeasured() || _scenario.needsDrawnAdvanceTail( _run._frameIndex, *policyDrawnFrames );
+        const uint32 drawnFrameCount = bNeedsDrawnTail ? *policyDrawnFrames : 0;
         if ( frameCount <= drawnFrameCount )
             return; // 모두 그린다
-        _run._packedAdvanceFrames = frameCount - drawnFrameCount;
-        _run._bAdvanceDrawn       = SW_FALSE;
-        _run._advanceSimulationFrameCount += _run._packedAdvanceFrames;
+        _run.openSkippedAdvanceSpan( frameCount - drawnFrameCount );
+    }
+
+    void AutomationRunner::advanceRenderedSimulation( uint32 frameCount )
+    {
+        const optional<uint32> policyDrawnFrames = loadAdvanceDrawnFrames();
+        if ( policyDrawnFrames.has_value() )
+            _run.openRenderedAdvanceSpan( frameCount, isLoadMeasured(), *policyDrawnFrames );
+    }
+
+    optional<uint32> AutomationRunner::loadAdvanceDrawnFrames()
+    {
+        const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
+        if ( policy.has_value() )
+            return policy->_advanceDrawnFrames;
+        finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", StringUtil::toString( policy.error() ) ) );
+        return nullopt;
     }
 
     void AutomationRunner::skipDrawingThisFrame()
     {
         FrameSkipSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         // 맡긴 프레임이 줄에 남아 있으면 더 맡기지 않는다 — 수가 쌓이면 구간 뒤의 그릴 프레임까지 건너뛴다.
-        const bool bHanded = pQueue != nullptr && ( pQueue->getRemainingCount() > 0 || pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) );
+        const bool bHanded = pQueue != nullptr && ( kAutomationRunnerField<RemainingSkipCount>.read( *pQueue ) > 0 || pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) );
         if ( bHanded == false )
             finish( AutomationRunResult::failed( AutomationFailureType::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
     }
@@ -1385,7 +1398,7 @@ namespace sw
             // 다음 프레임 하나를 그리지 않게 맡긴다. 사진이 아직 렌더 패킷을 기다리면 그 프레임은 그린다(사진은 그린 패킷이 찍는다).
             const bool                bScreenshotInFlight = hasPendingScreenshot() || _run._screenshotRequestedCount != _run._screenshotCompletedCount;
             FrameSkipSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>() : nullptr;
-            const bool                bQueueIdle          = pQueue != nullptr && pQueue->getRemainingCount() == 0;
+            const bool                bQueueIdle          = pQueue != nullptr && kAutomationRunnerField<RemainingSkipCount>.read( *pQueue ) == 0;
             if ( bQueueIdle && bScreenshotInFlight == false )
                 (void)pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
             return true;

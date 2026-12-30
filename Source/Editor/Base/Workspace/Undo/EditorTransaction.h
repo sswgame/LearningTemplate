@@ -48,7 +48,7 @@ namespace sw::editor
 
         /**
          * @brief 되돌리기 기록 없이(스택이 없거나 문서 밖 단계 `pushSceneStep` 으로) 활성 씬을 바꿨으니 다음 저장까지 미저장으로 표시합니다. 씬 오브젝트 기록은 스택의 판 번호가 미저장을 정해 부르지 않는다.
-         * @details 플레이 중이면 아무것도 하지 않는다. 컨텍스트가 없으면(테스트 · 도구) 지역 서비스로 건 워크스페이스에 표시합니다.
+         * @details 플레이 중이면 아무것도 하지 않는다. 컨텍스트가 없으면(테스트 · 도구) 지역 서비스로 건 씬 세션에 표시합니다.
          */
         static void markActiveSceneUnsaved();
 
@@ -94,7 +94,7 @@ namespace sw::editor
         [[nodiscard]] static expected<ObjectSnapshot> captureSnapshot( const GameObject* pObject );
 
         /**
-         * @brief 씬에 사는 값(씬 설정 · 지형 · 실행 중인 리그 노드)을 바꾸는 데이터 단계(`SW_UNDO_STEP` — 리로드를 넘는다)를 작업 공간 스택에 올립니다. 플레이 중에 올린 단계는 Stop 이 씬과 함께 버린다.
+         * @brief 씬에 사는 값(씬 설정 · 지형 · 실행 중인 리그 노드)을 바꾸는 데이터 단계(`SW_UNDO_STEP` — 리로드를 넘는다)를 씬 문서 스택에 올립니다. 플레이 중에 올린 단계는 Stop 이 씬과 함께 버린다.
          * @details 씬 문서 밖의 편집으로 올린다(`CommandStack::pushOutsideDocument`). 씬 문서를 바꾸는 단계면 부르는 쪽이 `markActiveSceneUnsaved` 도 부른다.
          *          에셋 파일을 쓴 편집은 `pushAssetText`, 패널 인스턴스에 묶인 편집은 기록기(`UndoRecorder` — 문서 스택)로 올린다.
          */
@@ -110,7 +110,7 @@ namespace sw::editor
         }
 
     private:
-        /** @brief `pushAssetText` 가 지은 단계 한 쌍을 작업 공간 스택에 올립니다. */
+        /** @brief `pushAssetText` 가 지은 단계 한 쌍을 씬 문서 스택에 올립니다. */
         void pushAssetStep( UndoStep undo, UndoStep redo, string_view label );
         /** @brief 생성·삭제를 한 절차로 기록합니다. 두 절차를 만들고 @p edit 이 순서를 정합니다. 상태를 찍지 못해 단계가 없으면 메인 씬을 미저장으로 표시합니다. */
         void recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit );

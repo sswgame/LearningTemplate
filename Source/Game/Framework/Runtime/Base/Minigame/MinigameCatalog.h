@@ -6,7 +6,7 @@
  * @code
  *     <Minigames>
  *       <!-- 액션 플랫포머 시연 -->
- *       <Minigame name="kitdemo_actionplatformer" map="guid:<맵>" entry="SceneSwitch" portalSlot="3" features="ActionPlatformer" inputContexts="platformer"/>
+ *       <Minigame name="kitdemo_actionplatformer" map="guid:<맵>" entry="SceneSwitch" portalSlot="3" features="ActionPlatformer" inputMap="guid:<입력 맵>" inputContexts="platformer"/>
  *     </Minigames>
  * @endcode
  */

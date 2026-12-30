@@ -16,10 +16,10 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
+
 namespace sw
 {
-    struct CanvasDrawList;
-
     class DebugDrawQueueSubsystem;
     class FontSubsystem;
 
@@ -49,5 +49,11 @@ namespace sw
          */
         static uint32 paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
                              CanvasDrawList& outCanvas );
+
+        /**
+         * @brief 위젯 배치 없이 글 한 줄을 @p origin(기준선 위의 첫 글리프 원점, UI 단위)부터 왼쪽에서 오른쪽으로 칠합니다. 글꼴에 없는 글자는 건너뜁니다.
+         * @details 기본 글꼴 가족과 문화권 대체 체인을 쓰고 셰이핑 · 커닝은 없다. 디버그 드로우 겹치기와 캔버스 테스트 이미지가 쓴다.
+         */
+        static void drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasPainter::GlyphStyle& style, uint64 frameIndex );
     };
 } // namespace sw

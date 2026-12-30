@@ -86,6 +86,15 @@ namespace sw
         return selectAndRun( getEntries().getItems(), context, CommandletLeakBaseline::Capture );
     }
 
+    CommandletSelection CommandletRegistration::runRequestedOnCoreScope( Context& context, MemoryProfiler* pMemoryProfiler )
+    {
+        const CommandletRegistration* pTask = findFirstRequested( context._commandLine );
+        if ( pTask == nullptr || pTask->_stage != CommandletStage::CoreScope )
+            return CommandletSelection::NotRequested;
+        context._state.enterHeadless( pMemoryProfiler ); // 여기서 먼저 잡는다 — `selectAndRun` 은 빈 칸에서 프로파일러를 찾는다
+        return runRequested( context );
+    }
+
     CommandletContent CommandletRegistration::findRequiredContentIn( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine )
     {
         for ( const CommandletRegistration* pTask : listRegistration )

@@ -8,11 +8,11 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
@@ -66,10 +66,7 @@ namespace sw
         AIPerception _perception;
     };
 
-    namespace
-    {
-        const StatefulComponentAutoRegister<PerceptionAIControllerComponent> s_perceptionAIControllerComponentStateRegistration{ "PerceptionAIControllerComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( PerceptionAIControllerComponent )
 
     PerceptionAIControllerComponent::PerceptionAIControllerComponent( GameObject& owner )
         : AIControllerComponent{ owner }

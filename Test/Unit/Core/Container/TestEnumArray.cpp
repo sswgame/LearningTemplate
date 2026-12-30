@@ -57,6 +57,7 @@ namespace
     static_assert( std::is_aggregate_v<sw::EnumArray<EnumArrayColor, int32>> == false, "모자란 중괄호 목록으로 채울 수 없어야 한다" );
     static_assert( std::is_constructible_v<sw::EnumArray<EnumArrayColor, int32>, int32, int32> == false, "나열 채우기는 EnumArray::makeKeyed 로만" );
     static_assert( kArrColorName[EnumArrayColor::Blue][0] == 'B', "constexpr 표를 열거자로 읽는다" );
+    static_assert( sw::kArrEnumeratorName<EnumArrayColor>[EnumArrayColor::Green][0] == 'G', "열거자 이름을 상수 평가로 자른다" );
 } // namespace
 
 /**
@@ -110,6 +111,18 @@ SW_TEST_CASE( EnumArrayTest, MakeEnumTableKeepsOrder )
     SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Red] ) == "Red" );
     SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Green] ) == "Green" );
     SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Blue] ) == "Blue" );
+}
+
+/**
+ * @brief [EnumArrayTest] 이름 표는 열거자 이름에서 모인다(손 표와 같다)
+ */
+SW_TEST_CASE( EnumArrayTest, EnumeratorNamesFollowTheEnum )
+{
+    for ( const EnumArrayColor color : sw::EnumRange<EnumArrayColor>{} )
+    {
+        SW_EXPECT_TRUE( sw::string_view( sw::kArrEnumeratorName<EnumArrayColor>[color] ) == kArrColorName[color] );
+    }
+    SW_EXPECT_TRUE( sw::string_view( sw::kArrEnumeratorName<EnumArrayNoCount>[EnumArrayNoCount::Second] ) == "Second" );
 }
 
 SW_TEST_FILE_END()

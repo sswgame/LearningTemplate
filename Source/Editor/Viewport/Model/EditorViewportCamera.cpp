@@ -11,9 +11,9 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
 
@@ -175,12 +175,12 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax32> name;
         formatstring( name, "POI %#", slot + 1 );
         bookmark._name = name.c_str();
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setCameraBookmark( slot, bookmark );
+        editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().setCameraBookmark( slot, bookmark );
     }
 
     void EditorViewportCamera::goToBookmark( uint32 slot )
     {
-        const CameraBookmark* pBookmark = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getCameraBookmark( slot );
+        const CameraBookmark* pBookmark = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().getCameraBookmark( slot );
         if ( pBookmark != nullptr )
             applyBookmark( *pBookmark );
     }

@@ -244,14 +244,7 @@ namespace sw
             /** @brief 열거자 이름입니다. 범위 밖이면 "Unknown" 입니다. */
             static constexpr const utf8* getName( Priority priority )
             {
-                constexpr auto kArrName = EnumArray<Priority, const utf8*>::makeKeyed( {
-                    { Priority::Lowest,  "Lowest"},
-                    {    Priority::Low,     "Low"},
-                    { Priority::Normal,  "Normal"},
-                    {   Priority::High,    "High"},
-                    {Priority::Highest, "Highest"},
-                } );
-                return priority < Priority::Count ? kArrName[priority] : "Unknown";
+                return priority < Priority::Count ? kArrEnumeratorName<Priority>[priority] : "Unknown";
             }
         };
     } // namespace

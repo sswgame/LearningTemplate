@@ -19,7 +19,6 @@ namespace sw
     class IRHIDevice;
     class RenderGraphImportedResourceTable;
     class RenderPSOCache;
-    class RenderTargetRegistrySubsystem;
     class TransientAttachmentPool;
     struct ComputePipeline;
     struct RenderGraphExecutionContext;
@@ -53,12 +52,13 @@ namespace sw
         /** @brief 도착한 NaN 카운터 사본을 읽어 늘어난 출력을 로그로 냅니다(프레임 그래프 앞). */
         virtual void pollNanCheck() = 0;
         /**
-         * @brief 주 시점 첨부 목록을 렌더 타깃 창 우편함(@p registry)에 싣습니다 — 패스의 생산자 · 소비자 · 수명을 붙이고 이름순으로 정렬한다. 첨부를 만들거나 다시 가리킬 때만 부른다.
+         * @brief 주 시점 첨부 목록을 렌더 타깃 창 우편함에 싣습니다 — 패스의 생산자 · 소비자 · 수명을 붙이고 이름순으로 정렬한다. 주 렌더러가 첨부를 만들거나 다시 가리킬 때만 부른다.
          * @param presented 화면에 나가는 첨부(꺼진 효과의 출력이면 그 원본으로 푼 이름)
          * @param listExtraTarget 패스가 아닌 그래프 밖 출력(HDR 표시 인코딩의 장면 · UI RT) — 그대로 싣는다
          */
-        virtual void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented,
-                                           vector<RenderTargetInfo> listExtraTarget ) = 0;
+        virtual void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented, vector<RenderTargetInfo> listExtraTarget ) = 0;
+        /** @brief 실은 목록을 비웁니다. 주 렌더러가 첨부를 놓기 바로 앞에 부른다 — 놓는 도중에 UI 가 죽은 핸들을 집어 가면 안 된다. */
+        virtual void clearRenderTargets() = 0;
         /**
          * @brief 렌더 스레드 프레임 끝(endFrame 뒤 — 그 프레임이 그린 내용이 들어 있다)입니다. 렌더 타깃 창의 CPU 읽기 요청과 `gpu.inspect` 의 첨부 값 덤프를 처리한다.
          * @details 렌더 타깃 읽기는 기다리지 않는 전송(다음 프레임들이 폴링), 픽셀 덤프는 개발 명령 한 번에 한 번 GPU 를 기다린다.

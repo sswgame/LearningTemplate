@@ -13,6 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/System/Config/IGameAutoplayQuery.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -61,6 +62,9 @@ namespace sw
                 return bytes;
             }
         };
+
+        /** @brief 바탕 하나로 파생 디렉터가 모두 실린다(코덱은 파생 형식에도 맞고 상태는 가상 `serializeState` 다). 파생은 스스로 등록하지 않는다. */
+        SW_COMPONENT_STATE_CODEC( GameModeComponent )
     } // namespace
 
     GameModeComponent::GameModeComponent( GameObject& owner )

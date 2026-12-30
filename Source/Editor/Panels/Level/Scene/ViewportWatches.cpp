@@ -233,7 +233,7 @@ namespace sw::editor
             const EditorViewportToolSubsystem* pTools = EditorSubsystem::findInEditorScope<EditorViewportToolSubsystem>();
             if ( pTools == nullptr )
                 return false;
-            const uint64 hoveredID = pTools->getSelectionBounds()._hoveredObjectID;
+            const uint64 hoveredID = pTools->getSelectionBounds().getHoveredObjectID();
             if ( hoveredID == 0 )
                 outValue.setEnum( AutomationObjectMatch::None );
             else
@@ -247,7 +247,7 @@ namespace sw::editor
             const EditorViewportToolSubsystem* pTools = EditorSubsystem::findInEditorScope<EditorViewportToolSubsystem>();
             if ( pTools == nullptr )
                 return false;
-            outValue = static_cast<float64>( pTools->getSelectionBounds()._drawnBoxCount );
+            outValue = static_cast<float64>( pTools->getSelectionBounds().getDrawnBoxCount() );
             return true;
         }
 

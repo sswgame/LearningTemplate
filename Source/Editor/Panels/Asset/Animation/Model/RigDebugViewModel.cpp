@@ -14,7 +14,7 @@
 #include "Editor/Base/Commands/Asset/RigSaveParams.h"
 #include "Editor/Base/EditorNaming.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
@@ -46,8 +46,8 @@ namespace sw::editor
             /** @brief 고른 오브젝트 id 입니다(에디터 범위가 없으면 0). */
             static uint64 getSelectedObjectID()
             {
-                const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-                return pWorkspace != nullptr ? pWorkspace->getSelectedObjectID() : 0;
+                const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
+                return pSelection != nullptr ? pSelection->getPrimaryObjectID() : 0;
             }
 
             /** @brief 리그 컴포넌트와 같은 오브젝트의 스켈레탈 유닛입니다(없으면 nullptr). */

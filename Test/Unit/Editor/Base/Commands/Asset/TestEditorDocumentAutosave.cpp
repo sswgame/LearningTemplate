@@ -7,7 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
 

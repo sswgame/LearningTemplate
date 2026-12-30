@@ -6,6 +6,8 @@
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 
+#include "shared/instance/instance_data.hlsli"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -20,7 +22,6 @@ namespace
     /** @struct MeshVertexAnimationTestAccess @brief `MeshVertexAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MeshVertexAnimationTestAccess
     {
-        static constexpr const utf8* kUnpackPosition = "unpackPosition";
         static constexpr const utf8* kMakeBytes = "makeBytes";
         static constexpr const utf8* kReadFromBytes = "readFromBytes";
 
@@ -28,7 +29,21 @@ namespace
         {
             return OctahedralNormal::decodeOctant( snorm8::fromRaw( element._normalU ).toFloat(), snorm8::fromRaw( element._normalV ).toFloat() );
         }
-        static float3 unpackPosition( const MeshVertexAnimation& self, const MeshVertexAnimation::Element& element ) { return test::ReflectedMethod<float3( const MeshVertexAnimation::Element& )>::call( self, kUnpackPosition, element ); }
+        /** @brief 원소의 위치를 풉니다(셰이더 `VertexAnimation::computePosition` 과 같은 식). */
+        static float3 unpackPosition( const MeshVertexAnimation& self, const MeshVertexAnimation::Element& element )
+        {
+            return float3{ self._boundsCenter._x + self._boundsHalfExtent._x * snorm16::fromRaw( element._x ).toFloat(),
+                           self._boundsCenter._y + self._boundsHalfExtent._y * snorm16::fromRaw( element._y ).toFloat(),
+                           self._boundsCenter._z + self._boundsHalfExtent._z * snorm16::fromRaw( element._z ).toFloat() };
+        }
+        /** @brief 정점 0 의 시각 @p time(초) 위치입니다. 프레임은 셰이더와 함께 쓰는 식(`computeFrame`)이 고릅니다. */
+        static float3 samplePosition( const MeshVertexAnimation& self, float32 time )
+        {
+            const shadermath::VertexAnimationFrame frame  = shadermath::VertexAnimationMath::computeFrame( time, self._framesPerSecond, self._frameCount, self._loopMode == LoopMode::Loop );
+            const float3                           first  = unpackPosition( self, self._listFrameVertex[static_cast<size_t>( frame._first ) * self._vertexCount] );
+            const float3                           second = unpackPosition( self, self._listFrameVertex[static_cast<size_t>( frame._second ) * self._vertexCount] );
+            return first + ( second - first ) * frame._alpha;
+        }
         static void   makeBytes( const MeshVertexAnimation& self, vector<uint8>& outBytes ) { test::ReflectedMethod<void( vector<uint8>& )>::call( self, kMakeBytes, outBytes ); }
         static bool   readFromBytes( MeshVertexAnimation& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return test::ReflectedMethod<bool( const uint8*, size_t, string_view )>::call( self, kReadFromBytes, pData, byteCount, sourceLabel ); }
     };
@@ -123,7 +138,6 @@ SW_TEST_CASE( MeshVertexAnimationTest, QuantizeFailureLeavesAnimationEmpty )
     SW_EXPECT_FALSE( animation.quantize( listTooShort, listTooShort ) );
     SW_EXPECT_TRUE( animation.isEmpty() );
     SW_EXPECT_TRUE( animation._listFrameVertex.empty() );
-    SW_EXPECT_TRUE( animation.samplePosition( 0.0f, 0 ) == float3::Zero );
 
     // 위치와 법선의 길이가 서로 달라도 틀리다.
     MeshVertexAnimation mismatched;
@@ -181,15 +195,16 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleLoopWrapsToFirstFrame )
 {
     using Util                          = MeshVertexAnimationTestUtil;
     const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
-    SW_EXPECT_NEAR( 2.0f, animation.samplePosition( -1.0f, 0 )._x, Util::kPositionTolerance );  // 프레임 -2 = 프레임 2
-    SW_EXPECT_NEAR( 1.5f, animation.samplePosition( -0.25f, 0 )._x, Util::kPositionTolerance ); // 프레임 -0.5 = 프레임 3.5
-    SW_EXPECT_NEAR( 0.0f, animation.samplePosition( -2.0f, 0 )._x, Util::kPositionTolerance );  // 프레임 -4 = 프레임 0
-    SW_EXPECT_NEAR( 0.5f, animation.samplePosition( 0.25f, 0 )._x, Util::kPositionTolerance );  // 프레임 0.5
-    SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 1.5f, 0 )._x, Util::kPositionTolerance );  // 프레임 3
-    SW_EXPECT_NEAR( 1.5f, animation.samplePosition( 1.75f, 0 )._x, Util::kPositionTolerance ); // 프레임 3.5: 3 과 첫 프레임 0 의 가운데
-    SW_EXPECT_NEAR( 0.0f, animation.samplePosition( 2.0f, 0 )._x, Util::kPositionTolerance );  // 프레임 4 = 프레임 0
-    SW_EXPECT_NEAR( 1.0f, animation.samplePosition( 2.5f, 0 )._x, Util::kPositionTolerance );  // 프레임 5 = 프레임 1
-    SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 1.0f, 0 )._y, Util::kPositionTolerance );  // 크기 0 인 축은 보간해도 그대로다
+    using Access = MeshVertexAnimationTestAccess;
+    SW_EXPECT_NEAR( 2.0f, Access::samplePosition( animation, -1.0f )._x, Util::kPositionTolerance );  // 프레임 -2 = 프레임 2
+    SW_EXPECT_NEAR( 1.5f, Access::samplePosition( animation, -0.25f )._x, Util::kPositionTolerance ); // 프레임 -0.5 = 프레임 3.5
+    SW_EXPECT_NEAR( 0.0f, Access::samplePosition( animation, -2.0f )._x, Util::kPositionTolerance );  // 프레임 -4 = 프레임 0
+    SW_EXPECT_NEAR( 0.5f, Access::samplePosition( animation, 0.25f )._x, Util::kPositionTolerance );  // 프레임 0.5
+    SW_EXPECT_NEAR( 3.0f, Access::samplePosition( animation, 1.5f )._x, Util::kPositionTolerance );   // 프레임 3
+    SW_EXPECT_NEAR( 1.5f, Access::samplePosition( animation, 1.75f )._x, Util::kPositionTolerance );  // 프레임 3.5: 3 과 첫 프레임 0 의 가운데
+    SW_EXPECT_NEAR( 0.0f, Access::samplePosition( animation, 2.0f )._x, Util::kPositionTolerance );   // 프레임 4 = 프레임 0
+    SW_EXPECT_NEAR( 1.0f, Access::samplePosition( animation, 2.5f )._x, Util::kPositionTolerance );   // 프레임 5 = 프레임 1
+    SW_EXPECT_NEAR( 3.0f, Access::samplePosition( animation, 1.0f )._y, Util::kPositionTolerance );   // 크기 0 인 축은 보간해도 그대로다
 }
 
 /**
@@ -199,10 +214,11 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleClampsWithoutLoop )
 {
     using Util                          = MeshVertexAnimationTestUtil;
     const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Once );
-    SW_EXPECT_NEAR( 2.5f, animation.samplePosition( 1.25f, 0 )._x, Util::kPositionTolerance );
-    SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 1.75f, 0 )._x, Util::kPositionTolerance );
-    SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 100.0f, 0 )._x, Util::kPositionTolerance );
-    SW_EXPECT_NEAR( 3.0f, animation.samplePosition( -1.0f, 0 )._x, Util::kPositionTolerance ); // 시계가 접힌 뒤의 음수는 이미 지난 시간이다
+    using Access = MeshVertexAnimationTestAccess;
+    SW_EXPECT_NEAR( 2.5f, Access::samplePosition( animation, 1.25f )._x, Util::kPositionTolerance );
+    SW_EXPECT_NEAR( 3.0f, Access::samplePosition( animation, 1.75f )._x, Util::kPositionTolerance );
+    SW_EXPECT_NEAR( 3.0f, Access::samplePosition( animation, 100.0f )._x, Util::kPositionTolerance );
+    SW_EXPECT_NEAR( 3.0f, Access::samplePosition( animation, -1.0f )._x, Util::kPositionTolerance ); // 시계가 접힌 뒤의 음수는 이미 지난 시간이다
 
     MeshVertexAnimation single;
     single._frameCount      = 1;
@@ -213,21 +229,8 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleClampsWithoutLoop )
     SW_REQUIRE_TRUE( single.quantize( listPosition, listNormal ) );
     for ( const float32 time : { 0.0f, 0.03f, 5.0f } )
     {
-        Util::expectNear( float3{ 7.0f, 8.0f, 9.0f }, single.samplePosition( time, 0 ), Util::kPositionTolerance );
+        Util::expectNear( float3{ 7.0f, 8.0f, 9.0f }, Access::samplePosition( single, time ), Util::kPositionTolerance );
     }
-}
-
-/**
- * @brief [MeshVertexAnimationTest] 빈 표나 범위 밖 정점의 샘플은 영벡터다
- */
-SW_TEST_CASE( MeshVertexAnimationTest, SampleOutOfRangeIsZero )
-{
-    using Util                          = MeshVertexAnimationTestUtil;
-    const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
-    SW_EXPECT_TRUE( animation.samplePosition( 0.5f, 1 ) == float3::Zero );
-    const MeshVertexAnimation empty{};
-    SW_EXPECT_TRUE( empty.isEmpty() );
-    SW_EXPECT_TRUE( empty.samplePosition( 0.5f, 0 ) == float3::Zero );
 }
 
 /**

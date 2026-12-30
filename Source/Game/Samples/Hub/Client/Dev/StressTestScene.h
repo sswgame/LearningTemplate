@@ -14,11 +14,10 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Samples/Hub/Client/Dev/StressTestPrefabField.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
-
-#include "Foundation/Base/ComponentHandle.h"
 
 #include <type_traits>
 

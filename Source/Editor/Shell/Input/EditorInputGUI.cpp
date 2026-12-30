@@ -111,13 +111,12 @@ namespace sw::editor
             {
                 if ( bSelectOnlyHovered && subject._selectOnly.isBound() )
                     subject._selectOnly( subject._hoveredID );
-                state._popupKey = popupKey;
-                state._target   = std::move( target );
+                state.open( popupKey, std::move( target ) );
                 ImGui::OpenPopup( subject._pPopupID );
             }
         }
 
-        if ( state._popupKey != popupKey )
+        if ( state.isOpenedBy( popupKey ) == false )
             return false;
         string chosenCommandID;
         {
@@ -125,7 +124,7 @@ namespace sw::editor
             if ( popup.isOpen() == false )
                 return false;
             // 팝업이 열려 있는 동안 항목은 연 순간의 대상 종류로 다시 모은다 — 모듈 리로드로 등록부가 바뀌어도 낡은 인덱스를 읽지 않는다.
-            registry.gatherContextMenu( state._target, menuState );
+            registry.gatherContextMenu( state.getTarget(), menuState );
             for ( size_t itemIndex = 0; itemIndex < menuState._listItem.size(); ++itemIndex )
             {
                 const EditorMenuItem&    item = menuState._listItem[itemIndex];
@@ -142,7 +141,7 @@ namespace sw::editor
                     const EditorWidgets::ScopedMenu subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
                     EditorAutomationTags::recordFormat( "menu.%#", desc._id.c_str() );
                     if ( subMenu.isOpen() )
-                        desc._submenu( state._target );
+                        desc._submenu( state.getTarget() );
                     continue;
                 }
                 if ( EditorCommandGUI::drawCommandMenuItem( desc, bEnabled ) )
@@ -153,8 +152,8 @@ namespace sw::editor
         // 고른 명령은 다음 프레임 첫머리에 실행한다 — 패널이 그리는 중인 목록(컴포넌트 카드 · 행)이 명령 뒤에 남지 않는다.
         if ( chosenCommandID.empty() == false )
         {
-            editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().queueCommand( chosenCommandID, state._target );
-            state._popupKey = 0;
+            editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().queueCommand( chosenCommandID, state.getTarget() );
+            state.close();
         }
         return true;
     }

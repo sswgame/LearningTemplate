@@ -18,7 +18,7 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

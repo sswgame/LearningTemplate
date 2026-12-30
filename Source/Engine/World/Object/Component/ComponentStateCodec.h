@@ -4,7 +4,8 @@
  * @details 리플렉션 PROPERTY 는 오브젝트 상태가 이미 옮긴다. 보통 클래스로 든 시뮬레이션(지형 편집 · 부지 배치 · 디렉터)은 그 밖이라, 오브젝트를 내렸다 다시 짓는 길(스트리밍 셀 ·
  *          데이터 레이어 묶음 · 하위 레벨), 씬을 넘는 오브젝트(`SceneSubsystem::markPersistent`), 세이브 · 핫 리로드 봉투(`GameStateSnapshot`)가 모두 이 코덱 하나로 싣는다 —
  *          길마다 다른 목록을 두면 한 길만 빠진 상태가 생긴다. 언리얼 `UObject::Serialize` 재정의가 레벨 스트리밍 · 세이브에 함께 실리는 자리다.
- *          등록: 게임 형식은 `StatefulComponentAutoRegister` · `GameStateSnapshot::registerStatefulComponent`, 엔진 형식은 `SW_COMPONENT_STATE_CODEC`.
+ *          등록은 형식을 정의한 .cpp 의 `SW_COMPONENT_STATE_CODEC` 한 줄이다(엔진 · 게임 공통). 게임마다 올리지 않는다 — 빠뜨린 게임만 그 상태를 조용히 잃는다.
+ *          `serializeState` 를 물려받기만 한 파생은 등록하지 않는다(`make` 가 거절한다). 바탕 코덱이 파생까지 싣는다.
  *          상태에서 다시 세우는 오브젝트는 스냅샷 앞에 걷지 않는다. 세울 때 파생으로 적혀(`Component::recordSpawnedChild`) 씬 섹션에 실리지 않고, 복원이 (주인, 차례)로 짝짓는다.
  *
  *          컴포넌트 쪽 약속(`make` 가 static_assert 로 본다):
@@ -20,6 +21,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
+#include "Core/Registry/RegistrationList.h" // `SW_COMPONENT_STATE_CODEC` 의 정적 등록자가 목록 본문을 쓴다
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -37,11 +39,11 @@ namespace sw
 
     /**
      * @struct ComponentStateCodec
-     * @brief 형식 하나의 코덱입니다. 등록한 쪽의 저장소에 있고 등록이 빠질 때까지 산다(정적 초기화 · 게임 인스턴스 생성자가 올리고 씬이 읽는다, 게임 스레드).
+     * @brief 형식 하나의 코덱입니다. 등록한 쪽의 저장소에 있고 등록이 빠질 때까지 산다(정적 등록자가 올리고 씬이 읽는다, 게임 스레드).
      */
     struct SW_API ComponentStateCodec
     {
-        /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentAutoRegister` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
+        /** @brief `SW_COMPONENT_STATE_CODEC` 이 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
         using AutoRegister = NamedEntryAutoRegister<ComponentStateCodec>;
 
         /** @brief @p T 가 `SW_DEFERRED_STATE_RESTORE` 로 늦은 적용을 선언했는지 봅니다(C++17 이라 `requires` 를 쓰지 않는다). */
@@ -92,13 +94,13 @@ namespace sw
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap );
 
         // ---- 정적 등록(`ComponentStateCodec::AutoRegister`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
-        // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`subscribe`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
+        // 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다.
 
         static constexpr const utf8* kEntryType = "Component state codec";
         const utf8*                  getEntryName() const { return _pTypeName; }
         /** @brief 형식을 묻는 함수와 뜨기 · 되돌리기가 모두 찼으면 true 입니다. */
         bool isEntryValid() const;
-        /** @brief 코덱 표입니다(등록 순서). 정적 등록 · 게임 인스턴스 등록이 함께 오른다. */
+        /** @brief 코덱 표입니다(등록 순서). */
         static RegistrationList<const ComponentStateCodec>& getEntries();
 
         /** @brief @p TComponent 의 코덱을 만듭니다. 약속(파일 머리말)을 어긴 형식은 컴파일이 멈춘다. */
@@ -108,6 +110,8 @@ namespace sw
             static_assert( HasReadState<TComponent>::value, "ComponentStateCodec needs [[nodiscard]] bool readState( Archive& ) - declare SW_DECLARE_STATE_IO or its variants" );
             static_assert( HasHandRestore<TComponent>::value == false && HasHandPendingBytes<TComponent>::value == false,
                            "do not hold restore bytes by hand (restoreState / getPendingStateBytes) - declare SW_DEFERRED_STATE_RESTORE( member ) and open it when ready" );
+            static_assert( std::is_same_v<decltype( &TComponent::serializeState ), void ( TComponent::* )( StateIO& )>,
+                           "register the type that declares serializeState - a derived type is already carried by the base codec, a second one saves the same state twice" );
             return ComponentStateCodec{ pTypeName, &TComponent::StaticType, &ComponentStateCodec::writeState<TComponent>, &ComponentStateCodec::readState<TComponent> };
         }
 
@@ -132,11 +136,6 @@ namespace sw
             }
         }
 
-        /**
-         * @brief 게임 인스턴스의 코덱을 이름 없이 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독을 놓으면 빠진다. 코덱은 구독보다 오래 살아야 한다.
-         * @details 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. null 이거나 이미 오른 코덱이면 빈 구독이다(먼저 받은 구독이 그 등록을 쥔다).
-         */
-        [[nodiscard]] static Subscription subscribe( const ComponentStateCodec* pCodec );
         /**
          * @brief @p object 의 컴포넌트 가운데 코덱이 있는 것마다 지금 상태를 @p outBytes 에 뜹니다(비우고 채운다). 파생 형식은 올린 기반 코덱으로도 뜬다. 뜰 것이 없으면 빈 바이트와 true 입니다.
          * @return 코덱 하나라도 쓰지 못했거나(길이 한도) 몸 상태를 못 떴으면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 일부만 뜬 상태를 내지 않는다.
@@ -194,6 +193,6 @@ namespace sw
     };
 } // namespace sw
 
-/** @brief 엔진 컴포넌트 @p Type 의 상태 코덱을 등록합니다(그 컴포넌트의 .cpp, 파일 범위, `namespace sw` 안). */
+/** @brief 컴포넌트 @p Type 의 상태 코덱을 등록합니다(그 컴포넌트의 .cpp, 파일 범위, `sw` 가 보이는 자리). 이름은 형식 이름 그대로입니다. */
 #define SW_COMPONENT_STATE_CODEC( Type ) \
     SW_STATIC_REGISTRATION( ComponentStateCodec, Type, ::sw::ComponentStateCodec::make<Type>( #Type ) );

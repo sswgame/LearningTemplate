@@ -16,9 +16,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Tick/TickItem.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

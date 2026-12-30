@@ -105,7 +105,9 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, AnnotationsReachPropertyMetadata )
     // 아는 단위는 글이 아니라 열거로 실린다 — 커스텀 메타에는 없다(자유 글 단위 `Meta = "Units=HP"` 만 남는다).
     SW_EXPECT_TRUE( pHeight->_metadata->_unit == sw::ReflectUnitType::Centimeter );
     SW_EXPECT_NULL( pHeight->findCustomMeta( "Units" ) );
-    SW_EXPECT_TRUE( pHeight->_metadata->hasFlag( sw::PropertyMetadataFlag::HasMinRange ) && pHeight->_metadata->hasFlag( sw::PropertyMetadataFlag::HasMaxRange ) && pHeight->_metadata->getEditor().hasFullUIRange() );
+    SW_EXPECT_TRUE( pHeight->_metadata->hasFlag( sw::PropertyMetadataFlag::HasMinRange ) && pHeight->_metadata->hasFlag( sw::PropertyMetadataFlag::HasMaxRange ) );
+    SW_EXPECT_TRUE( pHeight->_metadata->getEditor()._uiMinRange.has_value() );
+    SW_REQUIRE_TRUE( pHeight->_metadata->getEditor()._uiMaxRange.has_value() );
     SW_EXPECT_NEAR( 1000.0f, pHeight->_metadata->_maxRange, 1e-4f );
     SW_EXPECT_NEAR( 250.0f, pHeight->_metadata->getEditor()._uiMaxRange.value(), 1e-4f );
 

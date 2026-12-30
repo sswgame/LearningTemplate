@@ -627,7 +627,7 @@ namespace sw
     {
         for ( const ItemStack& item : items.getItems() )
         {
-            if ( getItemCount( item._itemID ) < item._count )
+            if ( getItemCount( item._item.key() ) < item._count )
                 return false;
         }
         return true;

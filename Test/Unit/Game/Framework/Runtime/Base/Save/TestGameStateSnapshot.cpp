@@ -11,7 +11,7 @@
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -272,7 +272,7 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
 {
     OwnerByteState::s_listRestoredPair.clear();
     ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::write, &OwnerByteState::restore };
-    Subscription        registration = ComponentStateCodec::subscribe( &codec ); // 코덱 뒤에 선언해 먼저 풀린다
+    Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec ); // 코덱 뒤에 선언해 먼저 풀린다
     SW_REQUIRE_TRUE( registration.isActive() );
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
@@ -358,7 +358,7 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStateObjectIDsFollowTheNewIDs )
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     const ComponentStateCodec   codec{ "SceneComponent", &SceneComponent::StaticType, &ObjectIDState::write, &ObjectIDState::restore };
-    const Subscription          registration = ComponentStateCodec::subscribe( &codec );
+    const Subscription          registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
     SW_REQUIRE_TRUE( registration.isActive() );
     GameStateSnapshot        snapshot;
     GameObjectManager* const pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
@@ -593,7 +593,7 @@ SW_TEST_CASE( GameStateSnapshotTest, CaptureRefusesWhenAnObjectStateCannotBeWrit
 {
     SW_EXPECT_LOG( "ComponentStateCodec.WriteFailed" );
     ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::writeFailing, &OwnerByteState::restore };
-    Subscription        registration = ComponentStateCodec::subscribe( &codec ); // 코덱 뒤에 선언해 먼저 풀린다
+    Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec ); // 코덱 뒤에 선언해 먼저 풀린다
     SW_REQUIRE_TRUE( registration.isActive() );
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();

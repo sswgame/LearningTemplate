@@ -2,7 +2,6 @@
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
@@ -43,11 +42,8 @@ namespace sw
 
     namespace
     {
-        struct RHIMemoryTrackerInternal
-        {
-            /** @brief 깊이 첨부(D24S8)의 텍셀 바이트입니다. 다섯 백엔드 모두 24 비트 깊이 + 8 비트 스텐실 한 칸으로 만듭니다. */
-            static constexpr uint64 kDepthStencilTexelBytes = 4;
-        };
+        /** @brief 깊이 첨부(D24S8)의 텍셀 바이트입니다. 다섯 백엔드 모두 24 비트 깊이 + 8 비트 스텐실 한 칸으로 만듭니다. */
+        constexpr uint64 kDepthStencilTexelBytes = 4;
     } // namespace
 
     RHIMemoryBudget::RHIMemoryBudget() noexcept
@@ -91,7 +87,7 @@ namespace sw
         // 깊이 첨부는 서술의 포맷과 상관없이 D24S8 로 만든다(블록 표는 깊이를 "업로드 대상 아님" 으로 0 바이트라 한다).
         RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( desc._format );
         if ( desc._bIsDepthStencil != SW_FALSE )
-            block = RHIFormatBlockInfo{ 1, 1, static_cast<uint32>( RHIMemoryTrackerInternal::kDepthStencilTexelBytes ) };
+            block = RHIFormatBlockInfo{ 1, 1, static_cast<uint32>( kDepthStencilTexelBytes ) };
 
         const uint32 mipCount   = desc._mipLevels > 0 ? desc._mipLevels : 1u;
         const uint32 sliceCount = desc._arraySize > 0 ? desc._arraySize : 1u;
@@ -220,24 +216,6 @@ namespace sw
             return RHIMemoryTypeStats{};
         scoped_lock<mutex> lock{ _mutex };
         return _arrStat[typeIndex];
-    }
-
-    array<RHIMemoryType, kEnumCount<RHIMemoryType>> RHIMemoryTracker::makeTypeOrderByLiveBytes() const
-    {
-        // 정렬하는 동안 다른 스레드가 값을 바꿔도 비교가 흔들리지 않게 한 번 읽어 둔다.
-        array<uint64, kEnumCount<RHIMemoryType>>        arrLiveBytes{};
-        array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrType{};
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
-            {
-                arrLiveBytes[typeIndex] = _arrStat[typeIndex]._liveBytes;
-                arrType[typeIndex]      = static_cast<RHIMemoryType>( typeIndex );
-            }
-        }
-        VectorUtil::sort<SortStability::Stable>( arrType, [&arrLiveBytes]( RHIMemoryType lhs, RHIMemoryType rhs )
-        { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
-        return arrType;
     }
 
     void RHIMemoryTracker::setDriverBudget( const RHIMemoryBudget& budget )

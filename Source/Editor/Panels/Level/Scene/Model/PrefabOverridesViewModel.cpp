@@ -7,7 +7,7 @@
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -46,11 +46,11 @@ namespace sw::editor
 
     void PrefabOverridesViewModel::refreshIfChanged()
     {
-        const GameObject*               pPrimary   = getPrefabTargetInstance();
-        const uint64                    objectID   = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
-        const EditorWorkspaceSubsystem* pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
-        const uint32                    editSerial = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
-        const bool                      bFocus     = EditorAssetTypeRegistry::syncWorkspaceFocusKey( _lastScanKey, objectID );
+        const GameObject*                  pPrimary      = getPrefabTargetInstance();
+        const uint64                       objectID      = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
+        const EditorSceneSessionSubsystem* pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
+        const uint32                       editSerial    = pSceneSession != nullptr ? pSceneSession->getSceneEditSerial() : 0;
+        const bool                         bFocus        = EditorAssetTypeRegistry::syncWorkspaceFocusKey( _lastScanKey, objectID );
         if ( bFocus == false && editSerial == _scannedEditSerial )
             return;
         _scannedEditSerial = editSerial;

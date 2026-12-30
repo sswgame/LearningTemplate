@@ -16,6 +16,7 @@
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -36,8 +37,6 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {
@@ -526,18 +525,6 @@ namespace sw
     const ReplayPlayer* ReplaySubsystem::findPlayer() const
     {
         return _pPlayback != nullptr ? &_pPlayback->_player : nullptr;
-    }
-
-    optional<uint32> ReplaySubsystem::findPlaybackTick() const
-    {
-        if ( _pPlayback == nullptr )
-            return nullopt;
-        return _pPlayback->_player.getTick() - _pPlayback->_player.getFirstTick();
-    }
-
-    bool ReplaySubsystem::isSeeking() const
-    {
-        return _pPlayback != nullptr && _pPlayback->_player.isSeeking();
     }
 
     expected<ReplayFile> ReplaySubsystem::readFile( const AbsolutePath& path )

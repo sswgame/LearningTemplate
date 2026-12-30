@@ -1,0 +1,16 @@
+{
+    "_name": "DevFeature_NetSimulation",
+    "_type": "DevFeature",
+    "_description": "한 프로세스 재생의 본보기 게임 `Sample: avatars` — 키트 없이 하니스만 쓰는 가장 작은 서버 권위 게임을 게임 목록(`NetSimulationGameRegistry`)에 올린다. 배포는 짓지 않는다",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev"
+    ],
+    "_listTarget": [
+        "Client"
+    ]
+}

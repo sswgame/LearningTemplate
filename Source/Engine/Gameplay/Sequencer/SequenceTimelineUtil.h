@@ -11,8 +11,8 @@
 
 #include "Engine/Animation/Core/PlaybackSegment.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

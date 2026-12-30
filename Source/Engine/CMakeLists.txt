@@ -187,8 +187,8 @@ add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
 set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/World/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
 
-# 카탈로그 키 표(DevTools 의 `DataCatalogKeyTable::makeBuilt`) — `CatalogKey<Tag>` 칸이 가리키는 카탈로그 원소를 C++ 선언과 카탈로그 읽기 코드에서 만들어 DevTools 이미지에 굽는다(기다리는 쪽은 Source/Dev/Tools/CMakeLists.txt). 쿠킹은 게임 모듈을 올리기 전에 돌아
-# 리플렉션을 볼 수 없다. 표가 구성마다 달라지지 않게 짓지 않는 모듈의 소스도 모두 넘긴다. 표에 닿지 않는 편집은 생성기가 지문으로 건너뛴다.
+# 카탈로그 키 표(DevTools 의 `DataCatalogKeyTable::makeBuilt`) — `CatalogKey<Tag>` 칸이 가리키는 카탈로그 원소를 C++ 선언과 카탈로그 읽기 코드에서 만들어 DevTools 이미지에 굽는다(기다리는 쪽은 Source/Dev/Tools/CMakeLists.txt). 쿠커가 올리는 모듈은 대상마다 달라
+# (서버는 Server 대상만) 올라온 리플렉션으로 표를 만들지 않는다. 표가 구성마다 달라지지 않게 짓지 않는 모듈의 소스도 모두 넘긴다. 표에 닿지 않는 편집은 생성기가 지문으로 건너뛴다.
 sw_glob_source_tree(list_catalog_key_source RECURSE "${CMAKE_SOURCE_DIR}/Source/*.h" "${CMAKE_SOURCE_DIR}/Source/*.cpp")
 list(FILTER list_catalog_key_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
 sw_escape_regex(source_dir_regex "${CMAKE_SOURCE_DIR}")

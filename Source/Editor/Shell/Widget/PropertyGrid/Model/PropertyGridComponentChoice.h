@@ -11,7 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Foundation/Base/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

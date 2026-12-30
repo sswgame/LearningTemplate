@@ -77,8 +77,6 @@ namespace sw
 
         PropertyEditorMetadata() noexcept;
 
-        /** @brief 슬라이더 범위(`UIMin`, `UIMax`)가 모두 있으면 true 입니다. */
-        bool hasFullUIRange() const noexcept { return _uiMinRange.has_value() && _uiMaxRange.has_value(); }
         /** @brief 아무것도 적지 않은 기본값입니다. */
         static const PropertyEditorMetadata& getDefault() noexcept;
     };

@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -60,6 +61,9 @@ namespace sw
             }
         };
         using Internal = ShooterWardComponentInternal;
+
+        /** @brief 병동 무대 규칙(체력 · 단말 · 경직 · 동료 · 수호자 · 문 · 이면 세계)의 상태입니다. 올리지 않으면 `game.load` 가 병동 판을 새로 연다. */
+        SW_COMPONENT_STATE_CODEC( ShooterWardComponent )
     } // namespace
 
     ShooterWardComponent::ShooterWardComponent( GameObject& owner )

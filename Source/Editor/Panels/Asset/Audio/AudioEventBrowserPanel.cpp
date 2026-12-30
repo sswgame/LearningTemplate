@@ -56,7 +56,7 @@ namespace sw::editor
      *          "저장" 은 검사를 통과할 때만 파일에 쓴다(`AudioEventEditModel::saveDocument`). 엔진에 올라간 라이브러리는 저장한 파일을 에셋 핫 리로드
      *          (`AudioSubsystem` 의 라이브러리 다시 읽기)가 바꾼다 — 창은 엔진 사본을 직접 고치지 않는다(오디오 스레드가 설명자를 참조한다).
      *          재생 중 인스턴스와 보이스 수는 오디오 스레드가 블록마다 게시한 사본이다.
-     *          고치는 라이브러리 파일이 이 창의 문서다(`EditorDocumentPanel`, Data 종류 가운데 `*.audioevents.xml`) — "고치기" · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 워크스페이스 포커스로 연다.
+     *          고치는 라이브러리 파일이 이 창의 문서다(`EditorDocumentPanel`, Data 종류 가운데 `*.audioevents.xml`) — "고치기" · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 에셋 포커스로 연다.
      *          예전에는 "고치기" 만 여는 자체 길이라 시나리오가 사본(`scratch/…`)을 가리킬 수 없었다.
      */
     class AudioEventBrowserPanel final : public EditorModelDocumentPanel<AudioEventEditModel>

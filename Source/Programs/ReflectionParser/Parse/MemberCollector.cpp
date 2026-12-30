@@ -203,7 +203,7 @@ namespace sw
                 result->_bDuration = SW_TRUE;
                 return result;
             }
-            // 성분 규칙은 `ReflectBuiltins.xxx` 의 Layout 칸이 정본이다 — 핸들처럼 모양이 같아도 뜻이 다른 타입은 Layout 이 none 이라 섞이지 않는다.
+            // 성분 규칙은 `ReflectBuiltins.xxx` 의 Layout 칸이 정본이다 — 슬롯 핸들처럼 모양이 같아도 뜻이 다른 타입은 Layout 이 none 이라 섞이지 않는다.
             // `int2` 는 `packed` 줄이지만 메모리는 int32 둘이라(Layout i32) 압축 타입 판정보다 먼저 잡혀 정수 칸 둘로 실린다(언리얼 `FIntPoint` 복제와 같은 꼴).
             const TypeNameMap::BuiltinTraits* pTraits = session._typeNameMap.findTraits( result->_typeName );
             if ( pTraits != nullptr )
@@ -252,7 +252,7 @@ namespace sw
             const CXCursor declaration = clang_getTypeDeclaration( canonical );
             if ( CursorReader::isReflectedRecord( declaration ) )
             {
-                // 값 형식(`REFLECT( Value )`)은 풀어 실을 칸이 없다 — 핸들 줄(Layout none)처럼 표 밖이다. 칸의 형식은 다른 헤더에 있을 수 있어 선언 앞 표식을 읽는다(열거와 같은 길).
+                // 값 형식(`REFLECT( Value )`)은 풀어 실을 칸이 없다(핸들) — Layout 이 none 인 내장 줄처럼 표 밖이다. 칸의 형식은 다른 헤더에 있을 수 있어 선언 앞 표식을 읽는다(열거와 같은 길).
                 ParsedTypeInfo annotated;
                 vector<string> listUnknownToken; // 그 형식의 헤더를 수집할 때 알린다
                 sw::AnnotationLookup::apply( CursorReader::findPreviousSiblingMarker( declaration, annotation::kReflect ), annotated, listUnknownToken );

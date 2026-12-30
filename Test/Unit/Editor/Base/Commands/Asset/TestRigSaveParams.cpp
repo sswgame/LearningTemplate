@@ -407,12 +407,8 @@ SW_TEST_CASE( RigFileRewriteTest, NodeAuthoringIsRefusedDuringPlay )
     SW_REQUIRE_NOT_NULL( pModifier );
     pModifier->setRigPath( test::ScopedScratchDomain::makeID( "playing.rig.xml" ).str() );
 
-    // 모듈 리로드 너머로 플레이를 이어받는 길로 세션을 "플레이 중" 으로 만든다(쓰기 열쇠 없이 되는 공개 길).
-    PlaySessionData playing;
-    playing._state = PlaySessionState::Playing;
-    sceneManager.stashPlaySnapshot( EditorPlaySessionSubsystemTestAccess::saveSessionState( playing ) );
-    SW_REQUIRE_TRUE( session.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    SW_REQUIRE_FALSE( EditorPlaySessionSubsystem::allowsSceneEdits() );
+    EditorPlaySessionSubsystemTestAccess::editData( session )._state = PlaySessionState::Playing;
+    SW_REQUIRE_FALSE( EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() );
 
     SW_EXPECT_LOG( "Editor.SceneEditRefused" );
     const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );

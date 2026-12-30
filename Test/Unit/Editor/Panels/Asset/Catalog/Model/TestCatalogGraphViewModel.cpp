@@ -12,20 +12,17 @@ using namespace sw::editor;
 
 namespace
 {
-    struct CatalogGraphViewModelTestInternal
+    /** @brief 노드 0 → 1, 0 → 2 로 이은 그래프입니다. 1 과 2 는 같은 열이다. */
+    [[nodiscard]] CatalogGraph makeBranchCatalogGraph()
     {
-        /** @brief 노드 0 → 1, 0 → 2 로 이은 그래프입니다. 1 과 2 는 같은 열이다. */
-        [[nodiscard]] static CatalogGraph makeGraph()
-        {
-            CatalogGraph graph;
-            graph._listNode.push_back( CatalogGraphNode{ "Root", {}, { "Yes", "No" }, 0 } );
-            graph._listNode.push_back( CatalogGraphNode{ "Left", {}, {}, 1 } );
-            graph._listNode.push_back( CatalogGraphNode{ "Right", {}, {}, 1 } );
-            graph._listLink.push_back( CatalogGraphLink{ 0, 0, 1 } );
-            graph._listLink.push_back( CatalogGraphLink{ 0, 1, 2 } );
-            return graph;
-        }
-    };
+        CatalogGraph graph;
+        graph._listNode.push_back( CatalogGraphNode{ "Root", {}, { "Yes", "No" }, 0 } );
+        graph._listNode.push_back( CatalogGraphNode{ "Left", {}, {}, 1 } );
+        graph._listNode.push_back( CatalogGraphNode{ "Right", {}, {}, 1 } );
+        graph._listLink.push_back( CatalogGraphLink{ 0, 0, 1 } );
+        graph._listLink.push_back( CatalogGraphLink{ 0, 1, 2 } );
+        return graph;
+    }
 } // namespace
 
 /** @brief [CatalogGraphViewModelTest] 잇는 중에 누른 노드는 연결이 되고 고름은 그대로다. 고른 노드를 다시 누르면 그만두고, 항목을 바꾸면 첫 노드를 고른다 */
@@ -57,7 +54,7 @@ SW_TEST_CASE( CatalogGraphViewModelTest, PickingLinksWithoutMovingTheSelection )
 SW_TEST_CASE( CatalogGraphViewModelTest, CanvasIDsMapBackToTheGraph )
 {
     CatalogGraphViewModel model;
-    model.beginCanvasFrame( CatalogGraphViewModelTestInternal::makeGraph() );
+    model.beginCanvasFrame( makeBranchCatalogGraph() );
     SW_EXPECT_TRUE( model.getEditState().isPlacing( CatalogGraphViewModel::makeNodeID( 0 ) ) ); // 처음 고른 노드는 캔버스에서도 고른다
 
     const vector<EditorGraphNodePlacement> listPlacement = model.computeLayout();

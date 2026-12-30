@@ -8,11 +8,12 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Asset/EditorPlacementPose.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
@@ -33,7 +34,7 @@ namespace sw::editor
     {
         struct EditorAssetCommandsInternal
         {
-            /** @brief 프리팹을 만들고 부모 · 자세를 입힌 뒤 워크스페이스에 프리팹 경로를 적습니다. 되돌리기 · 선택은 부른 쪽(`spawnPrefab`)이 정한다. */
+            /** @brief 프리팹을 만들고 부모 · 자세를 입힌 뒤 씬에 프리팹 경로를 적습니다. 되돌리기 · 선택은 부른 쪽(`spawnPrefab`)이 정한다. */
             static GameObject* spawnPrefabObject( GameObjectManager* pManager, const utf8* pPath, const EditorAssetCommands::PrefabSpawnDesc& desc )
             {
                 if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
@@ -57,7 +58,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", desc._pParent->getName().c_str() );
 
                 const shared_ptr<const PrefabAsset> pPrefab = prefabCache.loadPrefab( pPath ); // 방금 스폰한 캐시의 판이다
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
+                editor::EditorSceneUtil::setPlacedPrefabPath( *pSpawned, pPath, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
 
                 SceneComponent* pSceneComponent = desc._pPose != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                 if ( pSceneComponent != nullptr )
@@ -120,8 +121,8 @@ namespace sw::editor
         const EditorAssetType panelType = EditorAssetTypeRegistry::findPanelTypeForPath( relativePath );
         if ( panelType.isUnknown() == false )
         {
-            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
-            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( panelType );
+            editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+            editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenDocumentPanel( panelType );
             return true;
         }
 
@@ -134,15 +135,14 @@ namespace sw::editor
         // 포커스만 세우면 그 창이 이미 열려 있을 때만 문서가 열려, 콘텐츠 브라우저에서 두 번 눌러도 아무 일이 없었다.
         if ( EditorAssetTypeRegistry::findType( relativePath ).isUnknown() )
             return false;
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        workspace.setFocusedAssetPath( string{ relativePath }.c_str() );
-        workspace.requestOpenPanelForDocument( relativePath );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelForDocument( relativePath );
         return true;
     }
 
     void EditorAssetCommands::focusPath( string_view relativePath )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
     }
 
     GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, const PrefabSpawnDesc& desc )

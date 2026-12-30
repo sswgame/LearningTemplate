@@ -5,19 +5,16 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<LifeSkillComponent> s_lifeSkillStateRegistration{ "LifeSkillComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( LifeSkillComponent )
 
     LifeSkillComponent::LifeSkillComponent( GameObject& owner )
         : Component{ owner }

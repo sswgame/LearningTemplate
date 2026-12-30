@@ -10,8 +10,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
@@ -24,7 +24,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -84,9 +84,12 @@ namespace sw
      *          (git 색인 · 언리얼 `FFileHashCache` 자리). 저장 시각의 시간 창 안에 고쳐진 도장은 싣지 않는다(위 시간 창을 파일로 넓힌 것 — 저장 뒤 같은 틱에
      *          바깥 도구가 같은 크기로 다시 쓰면 도장으로 알 길이 없다). 파일이 없거나 판이 다르면 빈 캐시다 — 캐시라 폴백이 아니다.
      */
+    REFLECT( DevReflect )
     class SW_API ContentHashCacheSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "ContentHashCacheSubsystem", MemoryTag::Asset );
 
@@ -107,8 +110,6 @@ namespace sw
         [[nodiscard]] expected<void> load( const AbsolutePath& cachePath ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 해시가 정해진 항목을 `load` 의 경로에 씁니다(원자적 쓰기 — 임시 파일에 쓰고 바꿔 끼운다). `load` 를 부르지 않았으면 오류입니다. */
         [[nodiscard]] expected<void> save() const SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 이 캐시가 해시하려고 읽은 파일 바이트의 누적입니다(변경 없는 쿠킹이 0 인지 재는 값). */
-        uint64 getHashedByteCount() const { return _hashedByteCount.load(); }
         /** @brief `ContentHash::clearCache` 의 본문입니다. */
         void clear() SW_EXCLUDES_LOCK( _mutex );
         /** @brief `ContentHash::getWriteSerial` 의 본문입니다. */
@@ -130,11 +131,12 @@ namespace sw
 
         mutable mutex                          _mutex;
         unordered_map<string, Entry> _mapEntry SW_GUARDED_BY( _mutex );
-        uint64 _writeSerial                    SW_GUARDED_BY( _mutex );    ///< 자기 쓰기 알림마다 오른다
-        AbsolutePath _cachePath                SW_GUARDED_BY( _mutex );    ///< `load` 가 정한 영속 파일 경로(빈 글이면 `save` 할 곳이 없다)
-        atomic<uint64>                         _hashedByteCount;           ///< 해시하려고 읽은 바이트 누적(워커가 함께 더한다)
-        const FileWriteListener                _writeObserver;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
-        Subscription                           _writeObserverRegistration; ///< 쓰기 관찰자 등록 — 내릴 때 뗀다(관찰자는 하나라 둘째는 단언)
+        uint64 _writeSerial                    SW_GUARDED_BY( _mutex ); ///< 자기 쓰기 알림마다 오른다
+        AbsolutePath _cachePath                SW_GUARDED_BY( _mutex ); ///< `load` 가 정한 영속 파일 경로(빈 글이면 `save` 할 곳이 없다)
+        PROPERTY( NoSave )
+        DevCounter              _hashedByteCount;           ///< 해시하려고 읽은 바이트 누적(워커가 함께 더한다). 변경 없는 쿠킹이 0 인지 쿠킹 로그와 테스트가 읽는다
+        const FileWriteListener _writeObserver;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
+        Subscription            _writeObserverRegistration; ///< 쓰기 관찰자 등록 — 내릴 때 뗀다(관찰자는 하나라 둘째는 단언)
 
         SW_SUBSYSTEM_SLOT( ContentHashCacheSubsystem, Required, HostOnly );
     };

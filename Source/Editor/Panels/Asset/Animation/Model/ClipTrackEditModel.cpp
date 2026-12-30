@@ -9,6 +9,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/EditorAssetIndex.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportAnimation.h"
@@ -156,7 +158,7 @@ namespace sw::editor
             // 임포트가 쓴 셋만 원본이 있다. 손으로 쓴 셋(`set` 으로 빌린 줄)은 원본을 내지 않는다.
             if ( StringUtil::endsWith( reference._referrerPath, AnimationSet::kExtension ) == false )
                 continue;
-            const string sourceID = rules.findImportedSource( paths.getRootFolderPath(), reference._referrerPath );
+            const string sourceID = AssetImportRules{ rules }.findImportedSource( paths.getRootFolderPath(), reference._referrerPath );
             if ( sourceID.empty() )
                 continue;
             const optional<DiskPath> diskPath = paths.toDiskPath( sourceID );

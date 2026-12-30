@@ -140,6 +140,11 @@ namespace sw::test
         /** @brief 거르개 @p filter(태그 포함)와 소스 폴더 @p sourceFolder(`TestRunParams::_sourceFolder` 와 같은 뜻)에 맞는 케이스 이름입니다(이름 순, 자식 역할은 빼고). 실행 전에 목록을 보이는 쪽(에디터 Test Runner)이 쓴다. */
         SW_API static vector<string> collectMatchingCaseNames( string_view filter, string_view sourceFolder );
         /**
+         * @brief @p roleName 이 테스트 틀과 같은 이미지(Core)에 등록된 자식 역할이면 true 입니다.
+         * @details 그 본문은 링크상 Core 위를 부를 수 없어 코어 범위만 선 프로세스에서 돈다(`CommandletStage::CoreScope`). 정적 링크 구성은 모든 케이스가 한 이미지라 늘 false 다.
+         */
+        [[nodiscard]] SW_API static bool isCoreChildRole( string_view roleName );
+        /**
          * @brief 거른 케이스를 섞어 돌립니다. 모두 통과하면 true 입니다.
          * @details 시작 때 겹친 정적 등록이 있으면 돌지 않는다(`LOAD_ERROR`). 거르개 문법이 틀리면 인자 오류(`ARGUMENT_ERROR`), 등록된 케이스에 맞지 않는 더하기 패턴이 있으면 실패다.
          *          표준 출력의 마지막 줄은 늘 `TEST_RESULT=<PASSED|FAILED|NO_TESTS|TIMEOUT|ARGUMENT_ERROR|LOAD_ERROR> run=… failed=… skipped=…` 다(목록만 찍는 실행은 빼고).

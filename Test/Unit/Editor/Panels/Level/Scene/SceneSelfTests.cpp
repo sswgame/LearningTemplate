@@ -12,7 +12,6 @@
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Level/Scene/HierarchyPanel.h"
@@ -357,7 +356,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // sceneView.resizeEveryFrame: 씬 뷰 렌더 타깃을 프레임마다 다른 크기로 다시 만든다. 패널을 닫아도 두 뷰가 모두 안 보이면 씬 뷰 렌더 타깃에 그린다.
             // 해제한 ImGui 텍스처와 렌더 타깃은 그것을 그렸을 수 있는 마지막 프레임의 GPU 작업이 끝난 뒤에 해제해야 한다. 어기면 Vulkan 검증 레이어가
-            // "사용 중인 디스크립터 세트 해제" 를 Error 로 남기고, 시나리오 로그 게이트가 그 줄로 진다(`self_tests.scenario.xml` 이 Vulkan 에서도 돈다).
+            // "사용 중인 디스크립터 세트 해제" 를 Error 로 남기고, 시나리오 로그 게이트가 그 줄로 진다(`self_tests_gpu.scenario.xml` 이 Vulkan 에서도 돈다).
             // ------------------------------------------------------------------------------
             /** @brief 앞 단계가 보낸 씬 뷰 크기입니다(명령은 다음 UI 프레임의 타깃 값에 보인다). */
             struct SentSize
@@ -532,11 +531,20 @@ namespace sw::editor
 
     SW_TEST_FILE_BEGIN( SceneSelfTests )
 
-    SW_EDITOR_SELF_TEST( dock, followsWindowSize, &SceneSelfTestsInternal::DockResizeTestState::runDockFollowsWindowSize )
+    SW_TEST_CASE_STEPPED( dock, followsWindowSize, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return SceneSelfTestsInternal::DockResizeTestState::runDockFollowsWindowSize( context );
+    }
     SW_EDITOR_SELF_TEST( hierarchy, tagFilter, &SceneSelfTestsInternal::HierarchyTestState::runHierarchyTagFilter )
     SW_EDITOR_SELF_TEST( hierarchy, offscreenRootsKeepTheirPlace, &SceneSelfTestsInternal::OffscreenRowTestState::runHierarchyOffscreenRootsKeepTheirPlace )
-    SW_EDITOR_SELF_TEST( sceneView, resizeEveryFrame, &SceneSelfTestsInternal::runSceneViewResizeEveryFrame )
-    SW_EDITOR_SELF_TEST( sceneView, lastSampledViewIsRenderTarget, &SceneSelfTestsInternal::runLastSampledViewIsRenderTarget )
+    SW_TEST_CASE_STEPPED( sceneView, resizeEveryFrame, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return SceneSelfTestsInternal::runSceneViewResizeEveryFrame( context );
+    }
+    SW_TEST_CASE_STEPPED( sceneView, lastSampledViewIsRenderTarget, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return SceneSelfTestsInternal::runLastSampledViewIsRenderTarget( context );
+    }
     SW_EDITOR_SELF_TEST( sceneView, overlaysStayInsideTheCanvas, &SceneSelfTestsInternal::runOverlaysStayInsideTheCanvas )
 
     SW_TEST_FILE_END()

@@ -298,9 +298,23 @@ class MultiProcessSessionTest(unittest.TestCase):
     def test_start_together_needs_the_frame_barrier(self) -> None:
         """장벽이 없으면 먼저 뜬 쪽이 상대가 서기를 기다리지 않는다 — 여럿을 받지 않고 아무것도 띄우지 않는다."""
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
-            with self.assertRaises(ValueError):
-                group.start_together(Launch("server", _SLEEPING_CHILD), Launch("client", _SLEEPING_CHILD))
+            for independent in (False, True):   # 하나라도 상대가 있으면 거절한다
+                with self.assertRaises(ValueError):
+                    group.start_together(Launch("server", _SLEEPING_CHILD), Launch("client", _SLEEPING_CHILD, independent=independent))
             self.assertEqual(list(group.out_dir.iterdir()), [])
+
+    def test_independent_launches_skip_the_barrier_and_do_not_stop_each_other(self) -> None:
+        """서로 모르는 실행(`Launch.independent`)은 장벽 없이 함께 뜨고, 하나가 져도 남과 뒤에 띄운 프로세스의 기다림은 그치지 않는다."""
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
+            failed, alive = group.start_together(Launch("failed", [sys.executable, "-c", "raise SystemExit(3)"], stdin=False, independent=True),
+                                                 Launch("alive", [sys.executable, "-c", _ECHO_CHILD], independent=True))
+            self.assertTrue(failed.wait(60))
+            later = group.start("later", [sys.executable, "-c", _ECHO_CHILD])
+            for child in (alive, later):
+                self.assertTrue(child.wait_for_log("Child.Ready", 60))
+                self.assertIsNone(child.find_lost_peer())
+                child.stop(timeout_seconds=30)
+                self.assertIsNone(child.lost_peer)
 
     def test_wait_for_stops_when_the_process_exits(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
@@ -541,10 +555,11 @@ class NetChecks(unittest.TestCase):
                          "start client2", *make_left_events(2), "start hub_north + hub_south"]),
                 ("match", [*hub_first, "start match + client"]),
                 ("respawn", [*hub_first, "start match + first", match_ready, "first logs MinigameSubsystem.Entered x1", "start second"]),
-                ("kick", [*hub_first, "start match + hub_kick1", match_ready, f"hub logs {login._HUB_ENTERED_ID} x1", "start hub_kick2", f"hub logs {login._HUB_ENTERED_ID} x2", "start hub_kick3",
+                ("kick", [*hub_first, "start match + hub_kick1 + hub_kick2", match_ready, f"hub logs {login._HUB_ENTERED_ID} x2", "start hub_kick3",
                           f"hub logs {login._KICK_REFUSED_ID} x1", "start hub_kick4"]),
                 ("room", [*hub_first, "start match + owner", match_ready, "owner logs JoinedLobby.Entered x1", "start guest"]),
-                ("cards_return", [*hub_first, "start match + returning", match_ready, "hub logs Hub.CardSeatTaken x1", "start partner"])):
+                ("cards_return", [*hub_first, "start match + returning", match_ready, "hub logs Hub.CardSeatTaken x1", "start partner"]),
+                ("mod_refusal", ["start 0_app + 1_app + 2_app + 3_server"])):
             with self.subTest(session="login-connect", mode=mode):
                 self.assertEqual(_record_launch_order(login.LoginConnectSessionCommand, mode=mode), expected)
         server_ready = f"server logs {services} x1"
@@ -560,6 +575,9 @@ class NetChecks(unittest.TestCase):
         for command, arguments in ((HubMatchSessionCommand, {"game": "fighting"}), (LockstepSessionCommand, {"mode": "run"}), (HideSeekSessionCommand, {"mode": "run"})):
             with self.subTest(session=command.name):
                 self.assertEqual(_record_launch_order(command, **arguments), ["start host + client"])
+        # 고스트 파일 변조는 파일이 없는 흉내에서 건너뛴다 — 읽기 둘은 기록 실행 뒤에 함께 띄운다
+        with self.subTest(session="local-store"), mock.patch.object(game_sessions, "corrupt_only_file", return_value=""):
+            self.assertEqual(_record_launch_order(game_sessions.LocalStoreSessionCommand, mode="ghost"), ["start record", "start load + broken"])
 
     def test_destruction_hashes_are_compared_by_event_count(self) -> None:
         server = _hash_line("server", 1, "aa") + _hash_line("server", 3, "cc")

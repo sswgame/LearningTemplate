@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/Module/ModuleAPISymbols.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -231,7 +232,7 @@ namespace sw
 
     bool EditorHostModule::isEditorLibraryUsable( DynamicLibraryView library ) const
     {
-        return ModuleInstanceUtil::isLibraryUsable<EditorAPI, PFN_ExportEditorAPI>( library, kEditorModuleSymbols );
+        return kEditorModuleSymbols.isLibraryUsable<EditorAPI, PFN_ExportEditorAPI>( library );
     }
 
     void EditorHostModule::onEditorReloadFault( uint32 faultCode )
@@ -278,7 +279,7 @@ namespace sw
 
     bool EditorHostModule::linkEditorAPI( DynamicLibraryView library )
     {
-        if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( library, kEditorModuleSymbols, _editorAPI ) == false )
+        if ( kEditorModuleSymbols.exportAPI<EditorAPI, PFN_ExportEditorAPI>( library, _editorAPI ) == false )
             return false;
         // 서비스 범위는 인스턴스를 만들 때 묶는다(`createEditorInstance`).
         if ( _reloadManager.registerModuleTypes( sw::config::kTargetEditorModule ) == false )

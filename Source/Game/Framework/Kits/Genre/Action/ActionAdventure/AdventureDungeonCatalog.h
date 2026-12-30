@@ -80,10 +80,13 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string                    _region{};   ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
-        vector<LockDef>                  _listDoor{}; ///< 문(`<Lock>`). 열쇠는 던전 열쇠 `SmallKey`(쓰면 하나 준다) · `BossKey` 만 적는다
-        vector<AdventureTreasureDef>     _listTreasure{};
-        vector<AdventureDevicePlacement> _listDevice{}; ///< `<Device>` — 도구로 움직이는 장치. 회로에 같은 id 의 `Interaction` 노드로 들어간다
+        hashed_string _region{}; ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
+        PROPERTY( XMLForm = Repeated, Name = "Lock" )
+        vector<LockDef> _listDoor{}; ///< 문. 열쇠는 던전 열쇠 `SmallKey`(쓰면 하나 준다) · `BossKey` 만 적는다
+        PROPERTY( XMLForm = Repeated, Name = "Treasure" )
+        vector<AdventureTreasureDef> _listTreasure{};
+        PROPERTY( XMLForm = Repeated, Name = "Device" )
+        vector<AdventureDevicePlacement> _listDevice{}; ///< 도구로 움직이는 장치. 회로에 같은 id 의 `Interaction` 노드로 들어간다
         /// @brief 장치 회로(`<Gimmick>`). 스위치 · 눌림판 · 시간제 스위치 · 횃불은 트리거 노드이고, `Flag` 노드의 출력이 장치가 풀린 플래그다. 노드가 없으면 장치가 없다
         GimmickDef _circuit{};
 

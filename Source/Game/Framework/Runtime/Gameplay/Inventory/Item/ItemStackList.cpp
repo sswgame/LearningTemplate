@@ -7,31 +7,23 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include <limits>
 
 namespace sw
 {
-    ItemStackList::ItemStackList()
-        : _listStack{}
-    {
-    }
+    SW_SERIALIZE_POST_READ( sw::ItemStackList, ItemStackList, &sw::ItemStackList::mergeAfterRead );
 
-    bool ItemStackList::readLines( const XMLNode& node, const utf8* pChildName, ValidationContext& context )
+    void ItemStackList::mergeAfterRead()
     {
-        bool bValid = true;
-        for ( const XMLNode child : node.children( pChildName ) )
+        vector<ItemStack> listRead;
+        listRead.swap( _listStack );
+        for ( const ItemStack& stack : listRead )
         {
-            auto [line, bLineRead] = XMLFields::readProperties<ItemStackParams>( child, context ); // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
-            if ( bLineRead )
-                addItem( line._item.key(), line._count );
-            else
-                bValid = false;
+            addItem( stack._item.key(), stack._count );
         }
-        return bValid;
     }
 
     void ItemStackList::serializeState( StateIO& io )
@@ -78,7 +70,7 @@ namespace sw
             pStack->_count += count;
             return true;
         }
-        _listStack.push_back( ItemStack{ itemID, count } );
+        _listStack.push_back( ItemStack{ CatalogKey<ItemDef>{ itemID }, count } );
         return true;
     }
 
@@ -99,13 +91,13 @@ namespace sw
         SW_ASSERT( &cost != this );
         for ( const ItemStack& stack : cost._listStack )
         {
-            if ( hasItem( stack._itemID, stack._count ) == false )
+            if ( hasItem( stack._item.key(), stack._count ) == false )
                 return false;
         }
         // 목록은 아이템마다 한 줄이라 위에서 본 수가 그대로 빠진다.
         for ( const ItemStack& stack : cost._listStack )
         {
-            const bool bRemoved = removeItem( stack._itemID, stack._count );
+            const bool bRemoved = removeItem( stack._item.key(), stack._count );
             SW_ASSERT( bRemoved );
             (void)bRemoved;
         }
@@ -124,7 +116,7 @@ namespace sw
 
     int32 ItemStackList::getItemCount( const hashed_string& itemID ) const
     {
-        const ItemStack* pStack = VectorUtil::findBy<&ItemStack::_itemID>( _listStack, itemID );
+        const ItemStack* pStack = VectorUtil::findBy<&ItemStack::_item>( _listStack, CatalogKey<ItemDef>{ itemID } );
         return pStack != nullptr ? pStack->_count : 0;
     }
 
@@ -145,7 +137,7 @@ namespace sw
         // 같은 아이템은 한 원소로 합쳐 있으니 수가 같고 이쪽 원소가 모두 맞으면 같다.
         for ( const ItemStack& stack : _listStack )
         {
-            if ( other.getItemCount( stack._itemID ) != stack._count )
+            if ( other.getItemCount( stack._item.key() ) != stack._count )
                 return false;
         }
         return true;
@@ -157,12 +149,12 @@ namespace sw
         outListItem.reserve( _listStack.size() );
         for ( const ItemStack& stack : _listStack )
         {
-            outListItem.push_back( stack._itemID );
+            outListItem.push_back( stack._item.key() );
         }
     }
 
     ItemStack* ItemStackList::findStack( const hashed_string& itemID )
     {
-        return VectorUtil::findBy<&ItemStack::_itemID>( _listStack, itemID );
+        return VectorUtil::findBy<&ItemStack::_item>( _listStack, CatalogKey<ItemDef>{ itemID } );
     }
 } // namespace sw

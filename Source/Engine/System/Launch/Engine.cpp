@@ -55,7 +55,6 @@
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Rendering/Graphics/Diagnostics/IVisualLogger.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -266,6 +265,10 @@ namespace sw
             return false; // 까닭은 `setAxisValue` 가 남겼다
         // 외부 프로파일러(공용 범위의 `ProfilerBackend`)의 스레드 이름 — 공용 범위가 서기 전에 둔다.
         ThreadUtil::setCurrentThreadName( "GameThread" );
+        // 코어 범위만 쓰는 헤드리스 작업(Core 자식 역할)은 여기서 돌고 끝낸다 — 자식 프로세스 시간은 대부분 공용 · 기동 단계(에셋 색인 · 현지화)였다.
+        CommandletRegistration::Context coreContext{ commandLine.getCommandLine(), _headlessState, hostMask };
+        if ( CommandletRegistration::runRequestedOnCoreScope( coreContext, diagnostics.findMemoryProfiler() ) != CommandletSelection::NotRequested )
+            return true;
 
         BLOCK( "공용 범위" )
         {
@@ -377,14 +380,6 @@ namespace sw
         MemoryProfiler::captureMemoryLeakBaseline( diagnostics.findMemoryProfiler() );
 
         return true;
-    }
-
-    string Engine::describeSubsystemInitTimings() const
-    {
-        vector<SubsystemCollection::SubsystemTiming>        listTiming  = _sharedScope.getInitTimings();
-        const vector<SubsystemCollection::SubsystemTiming>& listStartup = _startup.getInitTimings();
-        listTiming.insert( listTiming.end(), listStartup.begin(), listStartup.end() );
-        return SubsystemTimingReport::describe( std::move( listTiming ) );
     }
 
     void Engine::shutdown( SubsystemCollection& hostScope )

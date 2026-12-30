@@ -72,11 +72,11 @@
 							<ArcanaSoulGem _item="soul_gem_common" _scale="2" />
 						</_listSoulGem>
 						<_listSupply>
-							<ItemStackParams _item="alchemy_moonbell" _count="1" />
-							<ItemStackParams _item="alchemy_snowroot" _count="1" />
-							<ItemStackParams _item="amulet_ember" />
-							<ItemStackParams _item="sword_knight_merged" />
-							<ItemStackParams _item="soul_gem_common" />
+							<ItemStack _item="alchemy_moonbell" _count="1" />
+							<ItemStack _item="alchemy_snowroot" _count="1" />
+							<ItemStack _item="amulet_ember" />
+							<ItemStack _item="sword_knight_merged" />
+							<ItemStack _item="soul_gem_common" />
 						</_listSupply>
 					</ArcanaComponent>
 					<!-- InventoryComponent 뒤에 둔다: 아이템 받기 포트는 앞의 것이 받는다(재료 · 물약은 그 가방) -->

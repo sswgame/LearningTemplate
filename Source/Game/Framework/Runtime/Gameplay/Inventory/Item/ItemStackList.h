@@ -17,23 +17,14 @@
 namespace sw
 {
     class Archive;
-    class ValidationContext;
-    class XMLNode;
     struct ItemDef;
 
     /**
      * @struct ItemStack
-     * @brief 값 목록의 원소입니다. 아이템 하나와 그 개수를 담으며 인스턴스 상태는 없습니다. 가방의 슬롯 하나는 `InventorySlot` 입니다.
+     * @brief 아이템 하나와 그 개수입니다. 값 목록의 원소이자 데이터 파일의 아이템 줄(`<… item count/>`)이며 인스턴스 상태는 없습니다. 가방의 슬롯 하나는 `InventorySlot` 입니다.
      */
-    struct ItemStack
-    {
-        hashed_string _itemID{};
-        int32         _count{ 0 };
-    };
-
-    /** @brief 데이터 파일의 아이템 줄(`<… item count/>`)입니다. 레시피의 `<In|Tool|Out>` 과 퀘스트 보상의 `<Item>` 이 함께 읽는다. 읽은 줄은 `ItemStackList` 에 더한다. */
     REFLECT()
-    struct SW_GAME_API ItemStackParams
+    struct SW_GAME_API ItemStack
     {
         REFLECT_BODY();
 
@@ -58,12 +49,14 @@ namespace sw
     /**
      * @class ItemStackList
      * @brief 같은 아이템은 한 원소로 합치고, 개수가 0 이 되면 원소를 지웁니다. 순서는 처음 추가한 순서입니다.
-     * @details 슬롯이나 무게 같은 장르 규칙은 이 클래스에 추가하지 않는다. 그런 규칙은 `Inventory` 와 `GridInventory` 가 담당한다. 원소가 몇 개뿐인 목록이라 찾기는 앞에서부터 순회한다.
+     * @details 정의의 칸으로 들면 그 칸 이름의 원소를 부모 바로 아래에서 되풀이해 읽는다(`PROPERTY( Name = "In" ) ItemStackList _inputs` → `<In item count/><In …/>`).
+     *          슬롯이나 무게 같은 장르 규칙은 이 클래스에 추가하지 않는다. 그런 규칙은 `Inventory` 와 `GridInventory` 가 담당한다. 원소가 몇 개뿐인 목록이라 찾기는 앞에서부터 순회한다.
      */
+    REFLECT()
     class SW_GAME_API ItemStackList
     {
     public:
-        ItemStackList();
+        REFLECT_BODY();
 
         /** @brief 추가하고 true 를 반환합니다. id 가 비었거나 개수가 0 이하이거나 더하면 int32 를 넘으면(오류 로그) 그대로 두고 false 입니다. */
         bool addItem( const hashed_string& itemID, int32 count );
@@ -85,8 +78,8 @@ namespace sw
         /** @brief 가지고 있는 아이템 id 목록입니다. 처음 추가한 순서입니다. */
         void                     getItemIDs( vector<hashed_string>& outListItem ) const;
         const vector<ItemStack>& getItems() const { return _listStack; }
-        /** @brief @p node 의 자식 `<pChildName item count/>`(`ItemStackParams`)를 더합니다. 깨진 줄은 넣지 않고 오류는 @p context 에 남으며 false 입니다. */
-        [[nodiscard]] bool readLines( const XMLNode& node, const utf8* pChildName, ValidationContext& context );
+        /** @brief 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)입니다. 데이터가 같은 아이템을 여러 줄로 적었으면 합칩니다. */
+        void mergeAfterRead();
 
         /**
          * @brief 아이템을 이름 순으로 씁니다. 같은 목록이면 추가한 순서와 상관없이 같은 바이트가 나옵니다.
@@ -98,6 +91,7 @@ namespace sw
         ItemStack* findStack( const hashed_string& itemID );
 
     private:
-        vector<ItemStack> _listStack;
+        PROPERTY( XMLForm = Repeated )
+        vector<ItemStack> _listStack{};
     };
 } // namespace sw

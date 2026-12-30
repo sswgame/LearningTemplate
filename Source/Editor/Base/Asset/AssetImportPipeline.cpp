@@ -20,6 +20,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
@@ -74,12 +76,12 @@ namespace sw::editor
                 map<string, Entry> _mapEntry{};       ///< 원본(폴더 기준 상대 경로) → 줄
 
                 /**
-                 * @brief 원본 폴더 @p sourceFolderID 의 장부 자리입니다 — 산출물 쪽의 같은 콘텐츠 폴더(`AssetIdentityRules::makeImportDigestID`, 유니티 ArtifactDB 자리).
+                 * @brief 원본 폴더 @p sourceFolderID 의 장부 자리입니다 — 산출물 쪽의 같은 콘텐츠 폴더(`AssetImportRules::makeImportDigestID`, 유니티 ArtifactDB 자리).
                  * @details 장부는 산출물과 함께 커밋되어 새 체크아웃이 다시 굽지 않는다. 원본 폴더 id 를 풀지 못하면 빈 경로다.
                  */
                 static AbsolutePath makePath( const AbsolutePath& contentRoot, string_view sourceFolderID, string_view digestFileName )
                 {
-                    const string digestID = AssetIdentityRules::makeImportDigestID( sourceFolderID, digestFileName );
+                    const string digestID = AssetImportRules::makeImportDigestID( sourceFolderID, digestFileName );
                     return digestID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( contentRoot, digestID );
                 }
 

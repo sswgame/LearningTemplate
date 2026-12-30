@@ -81,7 +81,7 @@ struct VertexAnimationFrame
     float _alpha SW_SHADER_SHARED_VALUE_INIT;
 };
 
-/** @brief VAT 프레임 고르기. 그리기(binding.hlsli `InstanceData::computeVertexAnimationElements`)와 CPU 판(C++ `MeshVertexAnimation::samplePosition`)이 함께 부른다. */
+/** @brief VAT 프레임 고르기. 그리기(binding.hlsli `InstanceData::computeVertexAnimationElements`)와 CPU 판(에디터 피킹 `EditorViewportRayPick`)이 함께 부른다. */
 struct VertexAnimationMath
 {
     /**

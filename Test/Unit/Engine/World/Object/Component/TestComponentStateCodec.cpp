@@ -1,4 +1,4 @@
-// ComponentStateCodecTest — 코덱 표: 정적 등록 길은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남기고 먼저 것을 둔다. 게임 인스턴스 길(`add`)은 이름 없이 올라 겹치지 않는다.
+// ComponentStateCodecTest — 코덱 표: 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남기고 먼저 것을 둔다.
 // 코드가 붙인 컴포넌트의 상태는 같은 차례로 다시 세운 오브젝트에서 짝을 찾는다.
 #include "pch.h"
 
@@ -130,7 +130,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
     const ComponentStateCodec codec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeValue, &Util::restoreValue };
     vector<uint8> bytes;
     {
-        const Subscription registration = ComponentStateCodec::subscribe( &codec );
+        const Subscription registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
         SW_EXPECT_TRUE( registration.isActive() );
         SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSaved, bytes ) );
         ComponentStateCodec::restoreObject( *pRebuilt, bytes );
@@ -142,6 +142,38 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
 }
 
 /**
+ * @brief [ComponentStateCodecTest] 등록 없는 이름이 같은 컴포넌트의 같은 바이트를 한 번 더 실은 옛 세이브는 로그 없이 읽는다
+ * @details 바탕 코덱과 파생 등록이 함께 있던 `HousingPlotComponent` 세이브의 꼴이다. 겹친 기록을 거르지 않으면 `ComponentStateCodec.TargetMissing` 경고가 난다.
+ */
+SW_TEST_CASE( ComponentStateCodecTest, RepeatedEntryOfARemovedRegistrationReadsSilently )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Plot" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    HandleTargetTestComponent* pTarget = pObject->addComponent<HandleTargetTestComponent>();
+    SW_REQUIRE_NOT_NULL( pTarget );
+    pTarget->_value = 11;
+
+    const ComponentStateCodec codec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeValue, &Util::restoreValue };
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pObject, bytes ) );
+
+    Archive       repeated;
+    const string  stableKey = ComponentStableKey::makeKey( pTarget );
+    vector<uint8> stateBytes{ 11 };
+    repeated << string_view( "RemovedDerivedTestComponent" ) << string_view( stableKey ) << stateBytes;
+    vector<uint8> repeatedBytes;
+    repeated.writeData( repeatedBytes );
+    bytes.insert( bytes.end(), repeatedBytes.begin(), repeatedBytes.end() );
+
+    pTarget->_value = 0;
+    ComponentStateCodec::restoreObject( *pObject, bytes );
+    SW_EXPECT_EQUAL( int32{ 11 }, pTarget->_value );
+}
+
+/**
  * @brief [ComponentStateCodecTest] 되살린 파생 몸의 시작(onBeginPlay)이 스폰 초기화로 입힌 칸을 덮어도, 시작 뒤에 그 기록만 다시 입혀 읽은 값이 남는다
  * @details 결함 모양: 폰의 조종 회전(7412aa5b9c) · AI 조종자(shooter3dreplay)처럼 시작이 입힌 상태를 바꿔 `GameObjectManager.DerivedStateOverwritten` 이 났고 컴포넌트마다 때웠다.
  *          매니저가 시작 뒤에 다시 입히므로 컴포넌트는 "되살린 것인가" 를 묻지 않는다.
@@ -149,7 +181,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
 SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughItsStart )
 {
     const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreSpawnValue };
-    Subscription registration = ComponentStateCodec::subscribe( &codec );
+    Subscription registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
     SW_REQUIRE_TRUE( registration.isActive() );
     const SpawnedChildKey orderKey = SpawnedChildKey::make( 1, 0 );
 
@@ -196,7 +228,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
 SW_TEST_CASE( ComponentStateCodecTest, DerivedBodyStateKeepsTheObjectIDRemap )
 {
     const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreRemappedSpawnValue };
-    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
     SW_REQUIRE_TRUE( registration.isActive() );
     const SpawnedChildKey orderKey = SpawnedChildKey::make( 1, 0 );
 
@@ -250,7 +282,7 @@ SW_TEST_CASE( ComponentStateCodecTest, CaptureObjectFailsWhenACodecCannotWrite )
     SW_REQUIRE_NOT_NULL( pObject );
     SW_REQUIRE_NOT_NULL( pObject->addComponent<HandleTargetTestComponent>() );
     const ComponentStateCodec codec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeFailing, &Util::restoreValue };
-    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&codec );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     vector<uint8> bytes{ 1, 2, 3 };
@@ -268,8 +300,8 @@ SW_TEST_CASE( ComponentStateCodecTest, CaptureObjectFailsWhenASpawnedBodyCannotW
     SW_EXPECT_LOG( "ComponentStateCodec.DerivedBodiesNotCaptured" );
     const ComponentStateCodec ownerCodec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeValue, &Util::restoreValue };
     const ComponentStateCodec bodyCodec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeFailing, &Util::restoreSpawnValue };
-    const Subscription        ownerRegistration = ComponentStateCodec::subscribe( &ownerCodec );
-    const Subscription        bodyRegistration  = ComponentStateCodec::subscribe( &bodyCodec );
+    const Subscription        ownerRegistration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&ownerCodec );
+    const Subscription        bodyRegistration  = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry(&bodyCodec );
     SW_REQUIRE_TRUE( ownerRegistration.isActive() );
     SW_REQUIRE_TRUE( bodyRegistration.isActive() );
 
@@ -321,7 +353,7 @@ SW_TEST_CASE( ComponentStateCodecTest, ReleasedDerivedIsForgottenByLedger )
     SW_EXPECT_FALSE( manager.getSpawnedChildren().hasStateOf( pSpawner->getHandle() ) );
 }
 
-/** @brief [ComponentStateCodecTest] 같은 형식 이름의 코덱을 정적 등록 길로 두 번 올리면 공용 겹침 로그를 남기고 거절한다. 먼저 오른 코덱이 남는다 */
+/** @brief [ComponentStateCodecTest] 같은 형식 이름의 코덱을 두 번 올리면 공용 겹침 로그를 남기고 거절한다. 먼저 오른 코덱이 남는다 */
 SW_TEST_CASE( ComponentStateCodecTest, DuplicateTypeNameIsRejectedWithLog )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
@@ -331,23 +363,6 @@ SW_TEST_CASE( ComponentStateCodecTest, DuplicateTypeNameIsRejectedWithLog )
     SW_EXPECT_TRUE( firstBinding.isActive() );
     SW_EXPECT_FALSE( NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &second ).isActive() );
     SW_EXPECT_TRUE( ComponentStateCodec::getEntries().findByName( ComponentStateCodecTestUtil::kProbeName ) == &first );
-    const Subscription instanceBinding = ComponentStateCodec::subscribe( &second ); // 게임 인스턴스 길은 이름 없이 올라 겹침을 보지 않는다
-    SW_EXPECT_TRUE( instanceBinding.isActive() );
-}
-
-/** @brief [ComponentStateCodecTest] 게임 인스턴스 길에서 이미 오른 코덱을 다시 올리면 빈 구독이고, 그 구독을 놓아도 먼저 받은 구독의 등록이 남는다. 먼저 것을 놓으면 빠진다 */
-SW_TEST_CASE( ComponentStateCodecTest, InstanceSubscriptionOwnsTheEntry )
-{
-    const ComponentStateCodec codec = ComponentStateCodecTestUtil::makeCodec();
-    Subscription              first = ComponentStateCodec::subscribe( &codec );
-    SW_REQUIRE_TRUE( first.isActive() );
-    {
-        const Subscription second = ComponentStateCodec::subscribe( &codec );
-        SW_EXPECT_FALSE( second.isActive() );
-    }
-    SW_EXPECT_TRUE( ComponentStateCodec::getEntries().contains( &codec ) );
-    first.reset();
-    SW_EXPECT_FALSE( ComponentStateCodec::getEntries().contains( &codec ) );
 }
 
 SW_TEST_FILE_END()

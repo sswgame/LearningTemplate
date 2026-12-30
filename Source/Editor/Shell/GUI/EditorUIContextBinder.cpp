@@ -10,7 +10,7 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
@@ -87,7 +87,7 @@ namespace sw::editor
                 const EditorPanel* pPanel = findPanel( listArgument[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
+                editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( listArgument[0] );
                 return DevCommandReply::okFormat( "focusing %#", pPanel->getPanelTitle() );
             }
 
@@ -96,7 +96,7 @@ namespace sw::editor
                 const EditorPanel* pPanel = findPanel( listArgument[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
+                editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestFloatPanelByID( listArgument[0] );
                 return DevCommandReply::okFormat( "floating %#", pPanel->getPanelTitle() );
             }
 

@@ -7,6 +7,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/EditorAssetIndex.h"
 #include "Editor/Base/Asset/LipSyncImporter.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -212,9 +214,9 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
             path.appendFormat( "%#/rock%#", sourceFolder, extension );
             // 팩에 담기는 원본(음성)도 바뀌면 산출물(비즘 트랙)을 다시 굽는다.
             SW_EXPECT_TRUE_MSG( EditorAssetTypeRegistry::findReloadRoute( path.view() )._pfnImportBatch != nullptr, path.c_str() );
-            SW_EXPECT_TRUE( rules.isImportSource( imported._folder, path.view() ) );
+            SW_EXPECT_TRUE( AssetImportRules{ rules }.isImportSource( imported._folder, path.view() ) );
         }
-        SW_EXPECT_FALSE( rules.isImportSource( imported._folder, "common/rock.stamp" ) );
+        SW_EXPECT_FALSE( AssetImportRules{ rules }.isImportSource( imported._folder, "common/rock.stamp" ) );
     }
     // 스프라이트 시트는 텍스처의 원본(HDR 빼고)과 임포트한 텍스처다.
     const EditorAssetType sprite{ SpriteClipAsset::kAssetType };

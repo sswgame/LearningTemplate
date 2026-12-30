@@ -23,10 +23,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct CatalogGraphPanelInternal
-        {
-            static constexpr float32 kCanvasLines = 18.0f; ///< 그래프 높이(줄 수)
-        };
+        constexpr float32 kCanvasLines = 18.0f; ///< 그래프 높이(줄 수)
     } // namespace
 
     CatalogGraphPanel::CatalogGraphPanel( const CatalogPanelDesc& desc, const utf8* pNodeType )
@@ -150,7 +147,6 @@ namespace sw::editor
 
     void CatalogGraphPanel::drawGraph()
     {
-        using Internal = CatalogGraphPanelInternal;
         optional<uint32>           pressed;
         optional<CatalogGraphLink> newLink;
         bool                       bAdd{ false };
@@ -158,7 +154,7 @@ namespace sw::editor
         {
             EditorChrome::SectionDesc canvasDesc{};
             canvasDesc._pID                = "##catalogGraph.canvas";
-            canvasDesc._childSize          = EditorSize{ EditorWidth::fill(), EditorHeight::lines( Internal::kCanvasLines ) };
+            canvasDesc._childSize          = EditorSize{ EditorWidth::fill(), EditorHeight::lines( kCanvasLines ) };
             canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
             const ScopedEditorChild canvas = EditorChrome::beginSection( canvasDesc );
             // 노드 자리를 저장할 것이 없으므로 캔버스 상태 파일을 두지 않는다

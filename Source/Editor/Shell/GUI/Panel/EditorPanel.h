@@ -117,7 +117,7 @@ namespace sw::editor
         virtual EditorDockSlot getDefaultDockSlot() const { return EditorDockSlot::Floating; }
         /**
          * @brief 이 패널이 여는 문서의 애셋 종류입니다. 문서 패널이 아니면 알 수 없음(빈 값)입니다.
-         * @details 경로와 애셋 종류로 여는 요청(`EditorWorkspaceSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
+         * @details 경로와 애셋 종류로 여는 요청(`EditorPanelRequestSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
          */
         virtual EditorAssetType getDocumentType() const;
         /** @brief 마지막 draw 에서 이 패널 창에 포커스가 있었으면 true 입니다. */
@@ -262,7 +262,7 @@ namespace sw::editor
          * @details 패널 View 가 작업 공간 헤더(`EditorSubsystems.h` · `EditorRenderViewSubsystem`)를 보지 않게 기반이 창구를 둔다(`docs/agents/EditorUI.md` MVVM 계약). 에디터가 서 있을 때(그리기)만 부른다.
          */
         static void requestAnimationFrame();
-        /** @brief 지금 씬을 고쳐도 되면 true 입니다(플레이가 멈췄고 편집을 붙잡지 않았다 — `EditorPlaySessionSubsystem::allowsSceneEdits`). 프레임마다 묻는 UI 잠금용이다. View 가 플레이 세션 헤더를 보지 않게 여기를 지난다. */
+        /** @brief 지금 씬을 고쳐도 되면 true 입니다(플레이가 멈췄고 편집을 붙잡지 않았다 — `EditorPlaySessionSubsystem::StateSnapshot::allowsSceneEdits`). 프레임마다 묻는 UI 잠금용이다. View 가 플레이 세션 헤더를 보지 않게 여기를 지난다. */
         static bool allowsSceneEdits();
 
         /** @brief 열림 표시를 끄고 `onPanelClosed` 를 부릅니다. 패널을 닫는 유일한 위치입니다(문서 쪽 닫기 확인도 이것으로 닫는다). */

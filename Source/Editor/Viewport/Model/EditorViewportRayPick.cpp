@@ -9,6 +9,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/Ray.h"
 
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
@@ -30,6 +31,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
+
+#include "shared/instance/instance_data.hlsli" // VAT 프레임 고르기는 셰이더와 한 벌
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -116,9 +119,17 @@ namespace sw::editor
                 return pMesh == nullptr || pMesh->isVisible();
             }
 
+            /** @brief VAT 원소의 위치를 풉니다(셰이더 `VertexAnimation::computePosition` 과 같은 식). */
+            static float3 unpackPosition( const MeshVertexAnimation& animation, const MeshVertexAnimation::Element& element )
+            {
+                return float3{ animation._boundsCenter._x + animation._boundsHalfExtent._x * snorm16::fromRaw( element._x ).toFloat(),
+                               animation._boundsCenter._y + animation._boundsHalfExtent._y * snorm16::fromRaw( element._y ).toFloat(),
+                               animation._boundsCenter._z + animation._boundsHalfExtent._z * snorm16::fromRaw( element._z ).toFloat() };
+            }
+
             /**
              * @brief 화면에 그려진 자세의 메시 공간 정점 위치를 채웁니다 — GPU 가 그리는 것과 같은 식이다.
-             * @details 정점 애니메이션(VAT)이 걸린 메시는 군중 시계 + 인스턴스 시각 오프셋의 프레임(`MeshVertexAnimation::samplePosition`, 셰이더와 같은 보간),
+             * @details 정점 애니메이션(VAT)이 걸린 메시는 군중 시계 + 인스턴스 시각 오프셋의 프레임(`shadermath::VertexAnimationMath::computeFrame`, 셰이더와 같은 보간),
              *          스킨 유닛은 모프 가중치([0, 1] 로 묶는다)를 레스트에 더한 뒤 스킨 팔레트로 스키닝한다(`Mesh::skinVertex` — 듀얼 쿼터니언 방식은 선형 근사).
              *          둘 다 아니면 레스트 정점 그대로다. 언리얼 스켈레탈 메시의 라인 트레이스(스키닝된 정점)와 같은 자리다.
              * @return VAT 표의 정점 수가 메시와 다르면(쿠킹 결함) 오류를 남기고 false 입니다.
@@ -136,10 +147,16 @@ namespace sw::editor
                                          listRest.size() );
                         return false;
                     }
-                    const float32 time = static_cast<float32>( vertexAnimationClock ) + component.getVertexAnimationPhase(); // 스냅샷 `_vertexAnimationTime` 과 같은 시계
+                    const float32                          time = static_cast<float32>( vertexAnimationClock ) + component.getVertexAnimationPhase(); // 스냅샷 `_vertexAnimationTime` 과 같은 시계
+                    const shadermath::VertexAnimationFrame frame =
+                        shadermath::VertexAnimationMath::computeFrame( time, pAnimation->_framesPerSecond, pAnimation->_frameCount, pAnimation->_loopMode == LoopMode::Loop );
+                    const MeshVertexAnimation::Element* const pFirst  = pAnimation->_listFrameVertex.data() + static_cast<size_t>( frame._first ) * pAnimation->_vertexCount;
+                    const MeshVertexAnimation::Element* const pSecond = pAnimation->_listFrameVertex.data() + static_cast<size_t>( frame._second ) * pAnimation->_vertexCount;
                     for ( uint32 vertex = 0; vertex < pAnimation->_vertexCount; ++vertex )
                     {
-                        outListPosition[vertex] = pAnimation->samplePosition( time, vertex );
+                        const float3 first      = unpackPosition( *pAnimation, pFirst[vertex] );
+                        const float3 second     = unpackPosition( *pAnimation, pSecond[vertex] );
+                        outListPosition[vertex] = first + ( second - first ) * frame._alpha;
                     }
                     return true;
                 }

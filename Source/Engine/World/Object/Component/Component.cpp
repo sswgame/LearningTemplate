@@ -14,7 +14,6 @@
 #include "Engine/World/Object/Component/StateHashContext.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
@@ -24,7 +23,6 @@
 
 #include "sw/config/ScriptReadMembers/Component.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectValueOps.h"
@@ -36,30 +34,8 @@ namespace sw
     {
         struct ComponentInternal
         {
-            /**
-             * @brief 오브젝트 핸들 하나를 가리키는 오브젝트의 이름으로 접습니다. 비었으면 0, 매니저에서 찾지 못하면(지워진 대상) 2 를 접습니다.
-             * @details objectID 는 엔진 범위 발급기가 단조로 낸다. 키 복원은 같은 프로세스에서 오브젝트 id 를 지키지만 그 뒤에 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받아,
-             *          그것을 가리키는 칸(상호작용 대상)이 재생에서만 갈렸다. 씬 상태 해시가 오브젝트를 이름으로 짝짓는 것(`GameObjectHash::collectObjects`)과 같은 정체를 쓴다.
-             */
-            static void hashCombineObjectHandle( Hasher& inoutBuilder, const GameObjectHandle& handle, const GameObjectManager* pManager )
-            {
-                if ( handle.objectID() == 0 )
-                {
-                    inoutBuilder.add( uint8{ 0 } );
-                    return;
-                }
-                const GameObject* const pTarget = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
-                if ( pTarget == nullptr )
-                {
-                    inoutBuilder.add( uint8{ 2 } );
-                    return;
-                }
-                inoutBuilder.add( uint8{ 1 } );
-                inoutBuilder.add( pTarget->getName() );
-            }
-
             /** @brief 내장 타입 값 하나를 접습니다. State 역할 밖이면 false 입니다. 싣는 칸은 표(`ReflectBuiltins.xxx`)의 역할 · Layout 이 정하고(`StateIO::reflected` 와 같다), Layout 이 none 인 것만 손으로 접는다. */
-            static bool hashCombineBuiltin( Hasher& inoutBuilder, const ReflectBuiltinIndex builtinIndex, const void* pValue, const GameObjectManager* pManager )
+            static bool hashCombineBuiltin( Hasher& inoutBuilder, const ReflectBuiltinIndex builtinIndex, const void* pValue )
             {
                 const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                 if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
@@ -88,11 +64,6 @@ namespace sw
                         inoutBuilder.add( *static_cast<const hashed_string*>( pValue ) );
                         return true;
                     }
-                    case ReflectBuiltinIndex::kGameObjectHandle:
-                    {
-                        hashCombineObjectHandle( inoutBuilder, *static_cast<const GameObjectHandle*>( pValue ), pManager );
-                        return true;
-                    }
                     case ReflectBuiltinIndex::kDuration:
                     {
                         inoutBuilder.add( static_cast<const Duration*>( pValue )->toNanoseconds() );
@@ -117,7 +88,7 @@ namespace sw
                 {
                     case ReflectValueType::Builtin:
                     {
-                        return hashCombineBuiltin( inoutBuilder, facts._builtinIndex, pValue, pManager );
+                        return hashCombineBuiltin( inoutBuilder, facts._builtinIndex, pValue );
                     }
                     case ReflectValueType::Enum:
                     {

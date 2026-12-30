@@ -366,7 +366,7 @@ def _split_source(source: str) -> tuple[str, str] | None:
 
 
 def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_source: str = "", outputs: Outputs = (), remaps: Remaps = ()) -> str:
-    """C++ `AssetMeta::toXML`(리플렉션 직렬화)과 같은 글. 빈 목록은 기본값이라 칸을 쓰지 않는다. `old_source` 를 주면 그 내용 주소를 지키고 이름만 바꾼다(C++ `renameSource`)."""
+    """C++ `AssetMeta::toXML`(리플렉션 직렬화)과 같은 글. 빈 목록은 기본값이라 칸을 쓰지 않는다. `old_source` 를 주면 그 내용 주소를 지키고 이름만 바꾼다(C++ `AssetImportRules::renameSource`)."""
     def quote_attribute(value: str) -> str:
         return f'"{escape_xml(value, True)}"'   # C++ 처럼 늘 큰따옴표다(`saxutils.quoteattr` 는 값에 `"` 가 있으면 작은따옴표를 써 바이트가 갈렸다)
 
@@ -758,7 +758,7 @@ def fix_worktree(project_root: Path) -> int:
 
     def set_identity(asset_id: str, guid: str) -> None:
         """곁의 .meta 를 쓴다."""
-        copied = parse_meta(map_text.get(asset_id + META_EXTENSION) or "")   # 복사본은 베낀 임포트 예외 · 리맵을 지키고 산출물 표는 비운다(C++ `assignNewIdentity` 와 같다 — 다시 임포트하면 새 GUID 로 찬다)
+        copied = parse_meta(map_text.get(asset_id + META_EXTENSION) or "")   # 복사본은 베낀 임포트 예외 · 리맵을 지키고 산출물 표는 비운다(C++ `AssetImportRules::assignNewIdentity` 와 같다 — 다시 임포트하면 새 GUID 로 찬다)
         _write(project_root / make_source_disk_path(asset_id + META_EXTENSION),
                make_meta_text(asset_id, guid, copied[2] if copied else (), copied[1] if copied else "", remaps=copied[4] if copied else ()))
         set_used.add(guid)

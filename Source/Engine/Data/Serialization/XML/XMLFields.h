@@ -88,8 +88,9 @@ namespace sw
          * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(칸이 둘 이상인 구조체 · 그 목록, `PROPERTY( ChildElement )` · `PROPERTY( XMLForm = Repeated )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
          * @details 자식 원소 칸이 있는 형식은 칸 읽기가 이것을 부른다. 없는 형식의 원소가 자식을 받지 않는다고 볼 때만 따로 부른다.
          *          함께 읽는 다른 스키마(`AcceptAttributeFunction`)는 속성 이름만 답하므로 받지 않는다 — 속성 칸을 자식 원소로 적은 오타(`<stiffness>`)가 통과한다.
+         *          등록부가 이름을 정하는 자식(아이템 조각)은 @p pfnOtherChild 가 답한다.
          */
-        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context );
+        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherChild = nullptr );
         /** @brief `hasOnlyFieldChildren` 의 타입 지정 버전입니다. */
         template <typename TDef>
         [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, ValidationContext& context )
@@ -168,9 +169,10 @@ namespace sw
          *          칸이 하나뿐인 구조체 값(`TagContainer` · `LedgerAssetID`)은 그 칸의 글로 읽는다(`Required` 면 빈 글은 오류).`PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
          *          칸이 둘 이상인 구조체와 그 목록 · optional 은 자식 원소다(구조체 하나 `<source …/>`, 감싼 목록 `<nodes><node …/></nodes>` — 줄 이름은 `ItemElement`). 감싸지 않고 부모 아래 되풀이하는 목록은 `PROPERTY( XMLForm = Repeated )`,
-         *          글 · 수 목록이나 칸이 하나인 구조체를 원소로 적는 것은 `PROPERTY( ChildElement )` 다.
+         *          글 · 수 목록이나 칸이 하나인 구조체를 원소로 적는 것은 `PROPERTY( ChildElement )` 다. 그 칸 하나가 이름 없는 되풀이 목록이면(`ItemStackList`) 구조체를 든 칸의 이름이 줄 이름이고, 감싼 원소 없이
+         *          부모 아래 되풀이한다(`PROPERTY( Name = "In" ) ItemStackList _inputs` → `<In …/><In …/>`).
          *          줄이 구조체면 이 규칙으로 다시 읽고, 아니면 줄의 글 하나가 원소다. 칸이 하나뿐인 구조체 줄은 글로도 적는다(`<Frame>0.1,0.2</Frame>`). 모르는 자식 · 두 번 적은 감싼 원소는 오류고, 빈 단일 원소는 안 적은 것이다.
-         *          공용 머리(`isCommonHeaderName`)도 받는다.
+         *          공용 머리(`isCommonHeaderName`)도 받는다. 오류 없이 읽은 구조체에는 읽은 뒤 처리(`SW_SERIALIZE_POST_READ`)를 부른다.
          *          원소의 본문 글은 `PROPERTY( XMLForm = Text )` 칸이 받는다(`<layer name="cost">1 2 3</layer>` — 목록이면 속성 글 목록과 같은 구분자, 빈 본문은 안 적은 것).
          *          이름의 종류를 데이터가 정하는 원소(능력치 표 · 노드 매개변수)는 `ExtraAttributeList` 칸이 나머지 이름을 모두 받는다(원소의 첫 칸이 이름, 둘째 칸이 값).
          *          @p pfnOtherSchema 는 한 원소를 함께 읽는 다른 스키마의 이름을 답한다(그 이름은 열린 이름 목록에도 들지 않는다).
@@ -182,12 +184,13 @@ namespace sw
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`auto [def, bValid] = XMLFields::readProperties<TDef>( node, context )`).
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다. 새 인스턴스라 적지 않은 칸은 이미 기본값이어서 되돌리기를 건너뛴다.
+         *          @p pfnOtherChild 는 부르는 쪽이 이어 읽는 자식 원소 이름을 답한다(`hasOnlyFieldChildren`).
          */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr, AcceptAttributeFunction pfnOtherChild = nullptr )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema, nullptr );
+            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema, nullptr, pfnOtherChild );
             return result;
         }
         /** @brief `readProperties<TDef>` 와 같되 파일에 적힌 칸을 @p outWritten 에 적습니다(`PropertyWrittenSet`). 적었는지가 뜻인 판정이 원소를 다시 보지 않는다. */
@@ -291,7 +294,7 @@ namespace sw
          * @param pOutWritten 있으면 적힌 칸을 적는다(`PropertyWrittenSet`).
          */
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                                  AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten );
+                                                  AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten, AcceptAttributeFunction pfnOtherChild = nullptr );
         /** @brief `readNamedValues` 의 몸통입니다 — 이름 · 글 쌍을 원소 하나의 속성으로 읽는다. */
         [[nodiscard]] static bool readNamedTexts( string_view elementName, const vector<NamedText>& listText, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context );
         /** @brief `writeProperties` · `writeEveryAttribute` 의 몸통입니다. @p bElements 가 false 면 자식 원소 칸을 건너뛴다. */

@@ -7,8 +7,8 @@
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
@@ -33,9 +33,9 @@ namespace sw::editor
                 if ( pBindings != nullptr )
                     pBindings->queueSelectionUpdate( event );
                 // 되돌리기 · 다시 하기가 스택의 판 번호를 옮겨 미저장은 씬 문서가 이미 안다 — 편집 알림만 낸다.
-                EditorWorkspaceSubsystem* const pWorkspace = findStoppedWorkspace();
-                if ( pWorkspace != nullptr )
-                    pWorkspace->notifySceneEdited();
+                EditorSceneSessionSubsystem* const pSceneSession = findStoppedSceneSession();
+                if ( pSceneSession != nullptr )
+                    pSceneSession->notifySceneEdited();
             }
 
             /**
@@ -51,12 +51,12 @@ namespace sw::editor
                     return;
                 }
                 pStack->push( std::move( cmd ) );
-                EditorWorkspaceSubsystem* const pWorkspace = findStoppedWorkspace();
-                if ( pWorkspace != nullptr )
-                    pWorkspace->notifySceneEdited();
+                EditorSceneSessionSubsystem* const pSceneSession = findStoppedSceneSession();
+                if ( pSceneSession != nullptr )
+                    pSceneSession->notifySceneEdited();
             }
 
-            /** @brief 데이터 단계 한 쌍을 작업 공간 스택에 @p pfnPush 로 올립니다. */
+            /** @brief 데이터 단계 한 쌍을 씬 문서 스택에 @p pfnPush 로 올립니다. */
             static void pushStep( UndoStep undo, UndoStep redo, string_view label, void ( CommandStack::*pfnPush )( CommandStack::Command ) )
             {
                 // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 되돌리기 기록은 남기지 못하지만 편집 자체는 이미 끝났으므로 로그만 남기고 넘어간다.
@@ -75,14 +75,14 @@ namespace sw::editor
             }
 
             /**
-             * @brief 편집 씬의 작업 공간입니다. 플레이 중이면 nullptr 입니다(활성 씬은 사본이고 Stop 이 되돌린다 — 씬 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버리고, 에셋 파일 기록은 맡겨 둔 내역에 남는다).
+             * @brief 편집 씬의 세션입니다. 플레이 중이면 nullptr 입니다(활성 씬은 사본이고 Stop 이 되돌린다 — 씬 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버리고, 에셋 파일 기록은 맡겨 둔 내역에 남는다).
              * @details 메뉴 · 콘솔 · 요청 줄 · 시나리오 단계가 모두 이 문을 지난다 — 입구마다 묻지 않는다.
              */
-            static EditorWorkspaceSubsystem* findStoppedWorkspace()
+            static EditorSceneSessionSubsystem* findStoppedSceneSession()
             {
-                if ( EditorPlaySessionSubsystem::isStopped() == false )
+                if ( EditorPlaySessionSubsystem::getLiveState().isStopped() == false )
                     return nullptr;
-                return editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+                return editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
             }
 
             /**
@@ -142,9 +142,9 @@ namespace sw::editor
 
     void EditorTransaction::markActiveSceneUnsaved()
     {
-        EditorWorkspaceSubsystem* const pWorkspace = EditorTransactionInternal::findStoppedWorkspace();
-        if ( pWorkspace != nullptr )
-            pWorkspace->markSceneUnsaved();
+        EditorSceneSessionSubsystem* const pSceneSession = EditorTransactionInternal::findStoppedSceneSession();
+        if ( pSceneSession != nullptr )
+            pSceneSession->markSceneUnsaved();
     }
 
     EditorTransaction::EditorTransaction( string_view label )

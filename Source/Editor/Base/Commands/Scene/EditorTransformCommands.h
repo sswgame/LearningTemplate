@@ -21,7 +21,7 @@ namespace sw
 namespace sw::editor
 {
     class EditorTransaction;
-    class EditorWorkspaceSubsystem;
+    class ObjectClipboardSubsystem;
     enum class AssetWriteResult : uint8;
 
     /** @brief 정렬 기준입니다. */
@@ -35,7 +35,7 @@ namespace sw::editor
 
     /**
      * @class EditorTransformCommands
-     * @brief 워크스페이스 클립보드의 컴포넌트 값(XML — 프리셋 파일과 같은 형식 하나)을 붙여 넣고 정렬을 수행합니다.
+     * @brief 컴포넌트 클립보드의 컴포넌트 값(XML — 프리셋 파일과 같은 형식 하나)을 붙여 넣고 정렬을 수행합니다.
      */
     REFLECT( DevReflect )
     class EditorTransformCommands
@@ -45,10 +45,10 @@ namespace sw::editor
         /** @brief 컴포넌트 프리셋 파일의 접미사입니다. 저장 · 이름 풀기 · 파일 창 거름 · 인스펙터 프리셋 목록이 같이 쓴다. */
         static constexpr string_view kComponentPresetSuffix = ".preset.xml";
 
-        /** @brief 작업 공간 클립보드(`EditorWorkspaceSubsystem::copyComponent`)의 값(XML)을 @p pTargetComp 에 덮어씁니다. 이름(컴포넌트 키)은 대상의 것을 지킵니다. 읽지 못하면 false 이고 대상은 그대로입니다. */
-        static bool pasteCopiedComponentValues( const EditorWorkspaceSubsystem& workspace, Component* pTargetComp );
-        /** @brief 작업 공간 클립보드의 타입으로 @p pTargetObject 에 새 컴포넌트를 붙이고 값(XML)을 적용합니다. 값을 읽지 못하면 경고하고 기본값 컴포넌트로 둡니다. */
-        static Component* pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObject );
+        /** @brief 컴포넌트 클립보드(`ObjectClipboardSubsystem::copyComponent`)의 값(XML)을 @p pTargetComp 에 덮어씁니다. 이름(컴포넌트 키)은 대상의 것을 지킵니다. 읽지 못하면 false 이고 대상은 그대로입니다. */
+        static bool pasteCopiedComponentValues( const ObjectClipboardSubsystem& clipboard, Component* pTargetComp );
+        /** @brief 컴포넌트 클립보드의 타입으로 @p pTargetObject 에 새 컴포넌트를 붙이고 값(XML)을 적용합니다. 값을 읽지 못하면 경고하고 기본값 컴포넌트로 둡니다. */
+        static Component* pasteCopiedComponentAsNew( const ObjectClipboardSubsystem& clipboard, GameObject* pTargetObject );
         /** @brief `makeComponentPresetFileName` 규칙을 따른 이 컴포넌트 타입의 프리셋이면 그 이름을, 아니면 빈 문자열을 반환합니다. 경로를 받아도 됩니다. */
         static string getComponentPresetName( const Component* pComp, string_view presetFilePath );
         /** @brief 컴포넌트 프리셋을 이름으로 프리셋 폴더에 저장합니다(`makeComponentPresetFileName`). 이름에 경로 글자가 있으면 경고를 남기고 `Refused`, 폴더를 찾지 못하면 오류를 남기고 `Failed` 입니다. */

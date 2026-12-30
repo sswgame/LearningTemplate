@@ -31,21 +31,18 @@ namespace sw::editor
         template <>
         constexpr PrivateField<&StrandHairComponent::_width> kMeshPreviewField<struct StrandWidth>{};
 
-        struct MeshPreviewViewModelInternal
+        constexpr float32 kMinFrameRadius = 0.01f;
+
+        /// @brief 경계 구 반지름에 곱해 화면 가장자리에 붙지 않게 하는 여유 비율입니다.
+        constexpr float32 kFrameMargin = 1.15f;
+        /// @brief 미리보기 가닥 굵기의 하한(m)입니다 — `StrandHairComponent` 굵기 칸의 `Min` 과 같다(칸이 비공개라 값을 읽어 오지 못한다).
+        constexpr float32 kMinGroomWidth = 0.0001f;
+
+        /** @brief 경계 반지름 @p radius 로 카메라를 맞출 반지름입니다(여유를 곱한다. 점 하나 같은 대상도 보이게 하한을 둔다). */
+        float32 makeFrameRadius( float32 radius )
         {
-            static constexpr float32 kMinFrameRadius = 0.01f;
-
-            /// @brief 경계 구 반지름에 곱해 화면 가장자리에 붙지 않게 하는 여유 비율입니다.
-            static constexpr float32 kFrameMargin = 1.15f;
-            /// @brief 미리보기 가닥 굵기의 하한(m)입니다 — `StrandHairComponent` 굵기 칸의 `Min` 과 같다(칸이 비공개라 값을 읽어 오지 못한다).
-            static constexpr float32 kMinGroomWidth = 0.0001f;
-
-            /** @brief 경계 반지름 @p radius 로 카메라를 맞출 반지름입니다(여유를 곱한다. 점 하나 같은 대상도 보이게 하한을 둔다). */
-            static float32 makeFrameRadius( float32 radius )
-            {
-                return MathUtil::max( radius, kMinFrameRadius ) * kFrameMargin;
-            }
-        };
+            return MathUtil::max( radius, kMinFrameRadius ) * kFrameMargin;
+        }
     } // namespace
 
     MeshPreviewViewModel::MeshPreviewViewModel()
@@ -141,7 +138,7 @@ namespace sw::editor
             boundsMax = float3{ MathUtil::max( boundsMax._x, point._x ), MathUtil::max( boundsMax._y, point._y ), MathUtil::max( boundsMax._z, point._z ) };
         }
         outCenter = float3{ ( boundsMin._x + boundsMax._x ) * 0.5f, ( boundsMin._y + boundsMax._y ) * 0.5f, ( boundsMin._z + boundsMax._z ) * 0.5f };
-        outRadius = MeshPreviewViewModelInternal::makeFrameRadius( ( boundsMax - boundsMin ).getLength() * 0.5f );
+        outRadius = makeFrameRadius( ( boundsMax - boundsMin ).getLength() * 0.5f );
         _status   = SW_LOCKEY( "EdStatus", "Loaded" );
         return true;
     }
@@ -176,7 +173,7 @@ namespace sw::editor
         const float3& boundsMin = pLoaded->getLocalBoundsMin();
         const float3& boundsMax = pLoaded->getLocalBoundsMax();
         outCenter               = float3{ ( boundsMin._x + boundsMax._x ) * 0.5f, ( boundsMin._y + boundsMax._y ) * 0.5f, ( boundsMin._z + boundsMax._z ) * 0.5f };
-        outRadius               = MeshPreviewViewModelInternal::makeFrameRadius( pLoaded->getBoundingRadius() );
+        outRadius               = makeFrameRadius( pLoaded->getBoundingRadius() );
         _bFramed                = SW_TRUE;
         _status                 = SW_LOCKEY( "EdStatus", "Loaded" );
         return true;
@@ -235,6 +232,6 @@ namespace sw::editor
     {
         StrandHairComponent* const pHair = findGroomSubject( pScene );
         if ( pHair != nullptr )
-            kMeshPreviewField<StrandWidth>.edit( *pHair ) = MathUtil::max( width, MeshPreviewViewModelInternal::kMinGroomWidth );
+            kMeshPreviewField<StrandWidth>.edit( *pHair ) = MathUtil::max( width, kMinGroomWidth );
     }
 } // namespace sw::editor

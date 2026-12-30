@@ -14,7 +14,6 @@
 #include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettingsSubsystem.h"
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
@@ -111,7 +110,6 @@ namespace sw
         FrameRenderer::Dependencies host{};
         host._pProfiler        = &engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
         host._pExtensions      = engine::EngineScopeUtil::findSubsystem<RenderExtensionRegistrySubsystem>();
-        host._pRenderTargets   = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
         host._pSimulationOnly  = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>();
         host._pPinnedMaterials = &engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
 

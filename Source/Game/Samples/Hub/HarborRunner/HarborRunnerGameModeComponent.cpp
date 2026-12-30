@@ -24,6 +24,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
@@ -54,7 +55,6 @@
 #include "Game/Samples/Hub/HarborRunner/HarborMissionRules.h"
 #include "Game/Samples/Hub/HarborRunner/HarborRunnerHUDViewModel.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -410,7 +410,7 @@ namespace sw
             const bool bRewarded = event._type == QuestEvent::Type::StageEntered && event._pReward != nullptr;
             if ( bRewarded == false || pWallet == nullptr )
                 continue;
-            for ( const StatValue& reward : event._pReward->_values.getValues() )
+            for ( const StatValue& reward : event._pReward->getValues() )
             {
                 if ( reward._name == getMoneyReward() )
                     pWallet->getWallet().add( pWallet->getCurrency(), static_cast<int64>( reward._value ) );

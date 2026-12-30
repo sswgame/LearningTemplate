@@ -205,7 +205,7 @@ namespace sw
         for ( const ItemStack& output : pRecipe->_outputs.getItems() )
         {
             InventorySlot stack;
-            stack._itemID = output._itemID;
+            stack._itemID = output._item.key();
             stack._count  = output._count + yieldBonus;
             listOutput.push_back( stack );
         }
@@ -260,16 +260,16 @@ namespace sw
         bool bGiven = false;
         for ( const ItemStack& need : project._needs.getItems() )
         {
-            const int32 left  = need._count - getDonated( project._id, need._itemID );
-            const int32 count = MathUtil::min( left, bag.getItemCount( need._itemID ) );
-            if ( count <= 0 || bag.consumeItem( need._itemID, count ) == false )
+            const int32 left  = need._count - getDonated( project._id, need._item.key() );
+            const int32 count = MathUtil::min( left, bag.getItemCount( need._item.key() ) );
+            if ( count <= 0 || bag.consumeItem( need._item.key(), count ) == false )
                 continue;
             FarmDonation* pDonation = VectorUtil::findIf( _listDonation, [&]( const FarmDonation& donation )
-            { return donation._project == project._id && donation._item == need._itemID; } );
+            { return donation._project == project._id && donation._item == need._item.key(); } );
             if ( pDonation != nullptr )
                 pDonation->_count += count;
             else
-                _listDonation.push_back( FarmDonation{ project._id, need._itemID, count } );
+                _listDonation.push_back( FarmDonation{ project._id, need._item.key(), count } );
             bGiven = true;
         }
         return bGiven;
@@ -279,7 +279,7 @@ namespace sw
     {
         for ( const ItemStack& need : project._needs.getItems() )
         {
-            if ( getDonated( project._id, need._itemID ) < need._count )
+            if ( getDonated( project._id, need._item.key() ) < need._count )
                 return false;
         }
         return true;

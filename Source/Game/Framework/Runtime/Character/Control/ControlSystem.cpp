@@ -67,7 +67,6 @@ namespace sw
         , _pInputOverride{ nullptr }
         , _pReplayRecorder{ nullptr }
         , _pPlaybackHistory{ nullptr }
-        , _serverTickSource{}
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
         , _listTickObject{}

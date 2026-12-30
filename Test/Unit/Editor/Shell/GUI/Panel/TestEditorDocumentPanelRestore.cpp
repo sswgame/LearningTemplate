@@ -1,14 +1,14 @@
 // EditorDocumentPanelRestoreTest — 저장하지 않은 편집이 창을 거쳐 살아남는 두 길입니다: 자동 저장 사본의 복원과, 연 에셋을 옮긴 뒤의 다시 읽기(nogpu).
-// 복원 청은 복구 창과 같은 자리(`EditorAutosaveCommands::requestDocumentRestore`)에, 옮김은 콘텐츠 브라우저와 같은 알림(`EditorWorkspaceSubsystem::notifyAssetsMoved`)으로 넣는다.
+// 복원 청은 복구 창과 같은 자리(`EditorAutosaveSubsystem::requestDocumentRestore`)에, 옮김은 콘텐츠 브라우저와 같은 알림(`EditorAssetPathSubsystem::notifyAssetsMoved`)으로 넣는다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
@@ -131,36 +131,38 @@ namespace
         uint8    _bRejectApply : 1;
     };
 
-    /** @brief 작업 공간 포커스와 남은 복원 청을 테스트 앞 상태로 돌려놓습니다. */
+    /** @brief 에셋 포커스와 남은 복원 청을 테스트 앞 상태로 돌려놓습니다. */
     class ScopedFocusAndRestore final
     {
     public:
         ScopedFocusAndRestore()
-            : _workspace{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>() }
-            , _focusBefore{ _workspace.getFocusedAssetPath() }
+            : _assetPath{ editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>() }
+            , _autosave{ editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>() }
+            , _focusBefore{ _assetPath.getFocusedAssetPath() }
         {
         }
         ~ScopedFocusAndRestore()
         {
-            _workspace.setFocusedAssetPath( _focusBefore.c_str() );
-            EditorAutosaveCommands::cancelPendingDocumentRestore();
+            _assetPath.setFocusedAssetPath( _focusBefore.c_str() );
+            _autosave.cancelPendingDocumentRestore();
         }
         ScopedFocusAndRestore( const ScopedFocusAndRestore& )            = delete;
         ScopedFocusAndRestore& operator=( const ScopedFocusAndRestore& ) = delete;
 
-        EditorWorkspaceSubsystem& getWorkspace() const { return _workspace; }
+        EditorAssetPathSubsystem& getAssetPath() const { return _assetPath; }
+        EditorAutosaveSubsystem&  getAutosave() const { return _autosave; }
+        bool                      hasPendingRestore() const
+        {
+            string_view path;
+            string_view text;
+            return _autosave.peekPendingDocumentRestore( path, text );
+        }
 
     private:
-        EditorWorkspaceSubsystem& _workspace;
+        EditorAssetPathSubsystem& _assetPath;
+        EditorAutosaveSubsystem&  _autosave;
         string                    _focusBefore;
     };
-
-    bool hasPendingRestore()
-    {
-        string_view path;
-        string_view text;
-        return EditorAutosaveCommands::peekPendingDocumentRestore( path, text );
-    }
 
     EditorAssetMoveEvent makeMove( const utf8* pOldPath, const utf8* pNewPath )
     {
@@ -177,21 +179,21 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, ACopyIsAppliedRightAfterTheRead )
 {
     const ScopedFocusAndRestore scope;
     AssetTestPanel              panel;
-    scope.getWorkspace().setFocusedAssetPath( kPath );
-    EditorAutosaveCommands::requestDocumentRestore( kMovedPath, "other" );
+    scope.getAssetPath().setFocusedAssetPath( kPath );
+    scope.getAutosave().requestDocumentRestore( kMovedPath, "other" );
     panel.update();
     SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == kPath );
     SW_EXPECT_EQUAL( panel.getText(), string( "disk" ) );
     SW_EXPECT_FALSE( panel.isDocumentDirty() );
-    SW_EXPECT_TRUE( hasPendingRestore() );
+    SW_EXPECT_TRUE( scope.hasPendingRestore() );
 
     AssetTestPanel restored;
-    EditorAutosaveCommands::requestDocumentRestore( kPath, "copy" );
+    scope.getAutosave().requestDocumentRestore( kPath, "copy" );
     restored.update();
     SW_EXPECT_EQUAL( restored.getText(), string( "copy" ) );
     SW_EXPECT_TRUE( restored.isDocumentDirty() ); // 원본은 저장할 때만 바뀐다
     SW_EXPECT_EQUAL( size_t{ 0 }, restored.getDocumentCommandStack().getCommandCount() );
-    SW_EXPECT_FALSE( hasPendingRestore() );
+    SW_EXPECT_FALSE( scope.hasPendingRestore() );
 }
 
 /** @brief [EditorDocumentPanelRestoreTest] 이미 열린 문서의 복원은 되돌릴 수 있는 편집 한 단계다. 적용하지 못하면 문서 · 기록이 그대로다 */
@@ -199,11 +201,11 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, ACopyOfTheOpenDocumentIsOneUndoSte
 {
     const ScopedFocusAndRestore scope;
     AssetTestPanel              panel;
-    scope.getWorkspace().setFocusedAssetPath( kPath );
+    scope.getAssetPath().setFocusedAssetPath( kPath );
     panel.update();
     SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == kPath );
 
-    EditorAutosaveCommands::requestDocumentRestore( kPath, "copy" );
+    scope.getAutosave().requestDocumentRestore( kPath, "copy" );
     panel.update();
     SW_EXPECT_EQUAL( uint32{ 1 }, panel._loadCount ); // 다시 읽지 않는다
     SW_EXPECT_EQUAL( panel.getText(), string( "copy" ) );
@@ -214,7 +216,7 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, ACopyOfTheOpenDocumentIsOneUndoSte
     SW_EXPECT_FALSE( panel.isDocumentDirty() );
 
     panel._bRejectApply = SW_TRUE;
-    EditorAutosaveCommands::requestDocumentRestore( kPath, "unreadable" );
+    scope.getAutosave().requestDocumentRestore( kPath, "unreadable" );
     SW_EXPECT_LOG( "EditorDocumentPanel.AutosaveCopyNotApplied" );
     panel.update();
     SW_EXPECT_EQUAL( panel.getText(), string( "disk" ) );
@@ -230,26 +232,26 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, AStateDocumentAppliesTheCopyOfItsO
     const AbsolutePath              other = domain.makeDiskPath( "other.txt" );
     StateRestoreTestPanel           panel{ file };
 
-    EditorAutosaveCommands::requestDocumentRestore( EditorDocumentAutosaveEntry::makeFileID( other.str() ), "copy" );
+    scope.getAutosave().requestDocumentRestore( EditorDocumentAutosaveEntry::makeFileID( other.str() ), "copy" );
     panel.flushDocumentInteraction();
     SW_EXPECT_EQUAL( panel.getText(), string( "live" ) );
     SW_EXPECT_FALSE( panel.isDocumentDirty() );
-    SW_EXPECT_TRUE( hasPendingRestore() );
+    SW_EXPECT_TRUE( scope.hasPendingRestore() );
 
-    EditorAutosaveCommands::requestDocumentRestore( EditorDocumentAutosaveEntry::makeFileID( file.str() ), "copy" );
+    scope.getAutosave().requestDocumentRestore( EditorDocumentAutosaveEntry::makeFileID( file.str() ), "copy" );
     panel.setRejectApply( true );
     SW_EXPECT_LOG( "EditorStateDocumentPanel.CopyNotApplied" );
     panel.flushDocumentInteraction();
     SW_EXPECT_EQUAL( panel.getText(), string( "live" ) );
     SW_EXPECT_FALSE( panel.isDocumentDirty() );
-    SW_EXPECT_FALSE( hasPendingRestore() );
+    SW_EXPECT_FALSE( scope.hasPendingRestore() );
 
     panel.setRejectApply( false );
-    EditorAutosaveCommands::requestDocumentRestore( EditorDocumentAutosaveEntry::makeFileID( file.str() ), "copy" );
+    scope.getAutosave().requestDocumentRestore( EditorDocumentAutosaveEntry::makeFileID( file.str() ), "copy" );
     panel.flushDocumentInteraction();
     SW_EXPECT_EQUAL( panel.getText(), string( "copy" ) );
     SW_EXPECT_TRUE( panel.isDocumentDirty() );
-    SW_EXPECT_FALSE( hasPendingRestore() );
+    SW_EXPECT_FALSE( scope.hasPendingRestore() );
 }
 
 /** @brief [EditorDocumentPanelRestoreTest] 미저장 문서를 옮기면 새 경로에서 다시 읽은 뒤에도 편집한 글 · 미저장 · 되돌리기 기록 · 최근 목록이 이어진다 */
@@ -257,12 +259,12 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, UnsavedEditsSurviveAnAssetMove )
 {
     const ScopedFocusAndRestore scope;
     AssetTestPanel              panel;
-    scope.getWorkspace().setFocusedAssetPath( kPath );
+    scope.getAssetPath().setFocusedAssetPath( kPath );
     panel.update();
     panel.edit( "edited" );
     SW_REQUIRE_TRUE( panel.isDocumentDirty() );
 
-    scope.getWorkspace().notifyAssetsMoved( makeMove( kPath, kMovedPath ) );
+    scope.getAssetPath().notifyAssetsMoved( makeMove( kPath, kMovedPath ) );
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == kMovedPath );
     panel.update();
     SW_EXPECT_EQUAL( uint32{ 2 }, panel._loadCount ); // 모델이 든 경로를 새 자리로 맞춘다
@@ -280,10 +282,10 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, SavingAMovedDocumentReadsTheNewPat
 {
     const ScopedFocusAndRestore scope;
     AssetTestPanel              panel;
-    scope.getWorkspace().setFocusedAssetPath( kPath );
+    scope.getAssetPath().setFocusedAssetPath( kPath );
     panel.update();
     panel.edit( "edited" );
-    scope.getWorkspace().notifyAssetsMoved( makeMove( kPath, kMovedPath ) );
+    scope.getAssetPath().notifyAssetsMoved( makeMove( kPath, kMovedPath ) );
 
     (void)panel.saveDocumentAndClearDirty(); // 시험 패널의 저장은 늘 진다
     SW_EXPECT_EQUAL( uint32{ 2 }, panel._loadCount );
@@ -300,17 +302,17 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, ACleanRewrittenReferrerIsReadAgain
 {
     const ScopedFocusAndRestore scope;
     AssetTestPanel              panel;
-    scope.getWorkspace().setFocusedAssetPath( kPath );
+    scope.getAssetPath().setFocusedAssetPath( kPath );
     panel.update();
 
     EditorAssetMoveEvent event = makeMove( "raw/common/textures/rock.png", "raw/common/textures/stone.png" );
-    scope.getWorkspace().notifyAssetsMoved( event );
+    scope.getAssetPath().notifyAssetsMoved( event );
     panel.update();
     SW_EXPECT_EQUAL( uint32{ 1 }, panel._loadCount );
 
     event._listRewrittenID = { kPath };
     panel._diskText        = "rewritten";
-    scope.getWorkspace().notifyAssetsMoved( event );
+    scope.getAssetPath().notifyAssetsMoved( event );
     panel.update();
     SW_EXPECT_EQUAL( uint32{ 2 }, panel._loadCount );
     SW_EXPECT_EQUAL( panel.getText(), string( "rewritten" ) );
@@ -321,7 +323,7 @@ SW_TEST_CASE( EditorDocumentPanelRestoreTest, ACleanRewrittenReferrerIsReadAgain
     EditorAssetMoveEvent movedReferrer = makeMove( kPath, kMovedPath );
     movedReferrer._listRewrittenID     = { kMovedPath };
     panel._diskText                    = "rewritten twice";
-    scope.getWorkspace().notifyAssetsMoved( movedReferrer );
+    scope.getAssetPath().notifyAssetsMoved( movedReferrer );
     panel.update();
     SW_EXPECT_EQUAL( panel.getText(), string( "rewritten twice" ) );
     SW_EXPECT_FALSE( panel.isDocumentDirty() );

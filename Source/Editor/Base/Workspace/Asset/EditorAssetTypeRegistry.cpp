@@ -7,11 +7,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/Cook/CookSourceRules.h"
 
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetCookPath.h"
@@ -65,7 +66,7 @@ namespace sw::editor
                 }
                 if ( rule._mode == EditorAssetMatchMode::ImportSource )
                 {
-                    ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( rule._importSourceFolder, func );
+                    AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.forEachSourceExtension( rule._importSourceFolder, func );
                     return;
                 }
                 for ( uint32 index = 0; index < rule._suffixCount; ++index )
@@ -401,7 +402,7 @@ namespace sw::editor
 
     string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& type )
     {
-        const string& focused = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        const string& focused = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().getFocusedAssetPath();
         if ( matches( type, focused ) == false )
             return {};
         return focused;
@@ -409,7 +410,7 @@ namespace sw::editor
 
     bool EditorAssetTypeRegistry::syncWorkspaceFocusKey( string& inoutLastKey, uint64 extraToken )
     {
-        string scanKey = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        string scanKey = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().getFocusedAssetPath();
         scanKey += '|';
         scanKey += to_string( extraToken );
         if ( scanKey == inoutLastKey )

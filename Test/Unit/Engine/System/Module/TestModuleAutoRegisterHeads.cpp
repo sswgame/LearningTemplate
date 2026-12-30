@@ -190,7 +190,6 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ReRegisterAfterUnregisterRemountsSubs
     engine::ModuleAutoRegisterHeads heads;
     heads._pObject    = &objectAutoRegister;
     heads._pSubsystem = &subsystemAutoRegister;
-    SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames( Util::kModuleName, heads ) );
     const string buildIDBefore = ModuleRegistrationHostSubsystem::findThisBuildIDText();
 
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );

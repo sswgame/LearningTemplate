@@ -571,7 +571,7 @@ namespace sw
             return HousingPlaceResult::NotEnoughFunds;
         for ( const ItemStack& item : materials.getItems() )
         {
-            (void)_pMaterialBag->consumeItem( item._itemID, item._count ); // 위에서 수를 확인했다
+            (void)_pMaterialBag->consumeItem( item._item.key(), item._count ); // 위에서 수를 확인했다
         }
         _listPlacement.insert( _listPlacement.begin() + static_cast<ptrdiff_t>( computePlacementInsertIndex( _listPlacement, placement._placementID ) ), placement );
         occupy( placement, placement._placementID );
@@ -596,7 +596,7 @@ namespace sw
             for ( const ItemStack& item : materials.getItems() )
             {
                 InventorySlot stack;
-                stack._itemID = item._itemID;
+                stack._itemID = item._item.key();
                 stack._count  = item._count;
                 listStack.push_back( stack );
             }
@@ -710,7 +710,7 @@ namespace sw
         ItemStackList          materialRefund;
         for ( const ItemStack& item : pPart->_materials.getItems() )
         {
-            materialRefund.addItem( item._itemID, MathUtil::roundToIntClamped<int32>( MathUtil::floor( static_cast<float32>( item._count ) * pPart->_refundRatio ) ) );
+            materialRefund.addItem( item._item.key(), MathUtil::roundToIntClamped<int32>( MathUtil::floor( static_cast<float32>( item._count ) * pPart->_refundRatio ) ) );
         }
         const HousingPlaceResult result = tryRemove( placementID, refund, materialRefund );
         if ( result != HousingPlaceResult::Ok )

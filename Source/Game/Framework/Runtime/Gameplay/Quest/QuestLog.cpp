@@ -163,7 +163,7 @@ namespace sw
         pEntered->_listCount.assign( pStage->_listObjective.size(), 0 );
         if ( pStage->_bCheckpoint )
             pEntered->_checkpointStageID = stageID;
-        pushEvent( QuestEvent::Type::StageEntered, *pEntered, nullopt, 0, pStage->_reward.isEmpty() ? nullptr : &pStage->_reward );
+        pushEvent( QuestEvent::Type::StageEntered, *pEntered, nullopt, 0, pStage->_reward.hasReward() ? &pStage->_reward : nullptr );
         invokeActions( pStage->_reward, questID, stageID );
         // 보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 앞서 찾은 진행이 놓아 준 버퍼를 가리킬 수 있다. 다시 찾는다
         QuestProgress* pProgress = findProgressMutable( questID );

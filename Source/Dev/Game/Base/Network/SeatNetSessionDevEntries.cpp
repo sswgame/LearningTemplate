@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
@@ -20,8 +22,21 @@ namespace sw
         template <>
         constexpr PrivateField<&SeatNetSessionComponent::_toneEncoder> kSeatNetSessionField<struct ToneEncoder>{};
 
-        constexpr uint32  kToneEpoch = 0xFFFFFFFFu; ///< 시험음의 흐름 번호(연결 · 호스트와 겹치지 않는다)
-        constexpr float32 kToneHertz = 440.0f;
+        constexpr uint32  kToneEpoch     = 0xFFFFFFFFu; ///< 시험음의 흐름 번호(연결 · 호스트와 겹치지 않는다)
+        constexpr float32 kToneHertz     = 440.0f;
+        constexpr float32 kToneAmplitude = 8000.0f;
+
+        /** @brief 마이크 없이 소리 길을 확인하는 사인파 프레임 하나입니다. @p firstSample 부터 이어지는 위상입니다. */
+        vector<int16> makeToneFrame( uint32 firstSample )
+        {
+            vector<int16> frame( VoiceChatFormat::kFrameSamples );
+            for ( uint32 index = 0; index < VoiceChatFormat::kFrameSamples; ++index )
+            {
+                const float32 seconds = static_cast<float32>( firstSample + index ) / static_cast<float32>( VoiceChatFormat::kSampleRate );
+                frame[index]          = static_cast<int16>( MathUtil::sin( 2.0f * MathUtil::kPi * kToneHertz * seconds ) * kToneAmplitude );
+            }
+            return frame;
+        }
     } // namespace
 
     /**
@@ -44,7 +59,7 @@ namespace sw
             GameObjectManager* pManager  = getTarget().findMutableManager();
             if ( bCanSpeak == false || pManager == nullptr )
                 return false;
-            const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( kToneHertz, kSeatNetSessionField<ToneSequence>.read( getTarget() ) * VoiceChatFormat::kFrameSamples );
+            const vector<int16> listFrame = makeToneFrame( kSeatNetSessionField<ToneSequence>.read( getTarget() ) * VoiceChatFormat::kFrameSamples );
             SeatHeardBody       block;
             block._seat  = seat;
             block._epoch = kToneEpoch;

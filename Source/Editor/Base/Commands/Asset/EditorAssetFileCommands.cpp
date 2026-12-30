@@ -18,6 +18,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
@@ -28,14 +29,15 @@
 #include "Editor/Base/Asset/EditorFileTransaction.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
@@ -64,7 +66,7 @@ namespace sw::editor
                 EditorAssetSubsystem* const pAssets = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( pAssets == nullptr )
                     return false;
-                outValue = static_cast<float64>( pAssets->getExplorerRecord()._launchCount );
+                outValue = static_cast<float64>( pAssets->getExplorerLaunchCount() );
                 return true;
             }
 
@@ -73,7 +75,7 @@ namespace sw::editor
                 EditorAssetSubsystem* const pAssets = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( pAssets == nullptr )
                     return false;
-                const string_view command{ pAssets->getExplorerRecord()._lastCommand };
+                const string_view command{ pAssets->getLastExplorerCommand() };
 #if defined( SW_PLATFORM_WINDOWS )
                 constexpr string_view kPrefix = "explorer.exe /select,\"";
                 // 경로 부분에 슬래시가 남으면 explorer 가 선택하지 않고 내 문서를 연다(`makeFileExplorerCommand` 의 함정).
@@ -94,7 +96,7 @@ namespace sw::editor
                 EditorAssetSubsystem* const pAssets       = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( bReadArgument == false || pAssets == nullptr )
                     return DevCommandFailure::invalidArguments();
-                pAssets->getExplorerRecord()._bDryRun = bDryRun;
+                pAssets->setExplorerDryRun( bDryRun );
                 return DevCommandReply::okFormat( "explorer dry run %#", listArgument[0] );
             }
 
@@ -375,7 +377,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetMeta::renameSource`)을 새 이름으로 쓴 글을 @p inoutListRewrite 끝에 더합니다(내용 주소 · 임포트 예외 · 산출물 표는 그대로). GUID 는 모델을 따라가는 꺼낸 이미지(`_bRenewGUID`)만 새 id 에서 다시 짓는다. 글이 같으면 더하지 않는다.
+             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetImportRules::renameSource`)을 새 이름으로 쓴 글을 @p inoutListRewrite 끝에 더합니다(내용 주소 · 임포트 예외 · 산출물 표는 그대로). GUID 는 모델을 따라가는 꺼낸 이미지(`_bRenewGUID`)만 새 id 에서 다시 짓는다. 글이 같으면 더하지 않는다.
              * @return `.meta` 를 읽지 못하면 false 입니다(`_failure` 에 이유 — 아무것도 옮기지 않는다).
              */
             [[nodiscard]] static bool prepareSidecarRewrites( EditorAssetMovePlan& inoutPlan, vector<PreparedRewrite>& inoutListRewrite )
@@ -396,7 +398,7 @@ namespace sw::editor
                         return false;
                     }
                     const string_view newSourceAbs = AssetMeta::getSourcePath( move._destinationAbs.str() );
-                    meta.renameSource( newSourceAbs );
+                    AssetImportRules::renameSource( meta, newSourceAbs );
                     if ( move._bRenewGUID == SW_TRUE )
                         meta._guid = AssetGUID::fromName( AssetMeta::getSourcePath( move._newID ) ).toString();
                     rewrite._rewrittenText = meta.toXML();
@@ -419,7 +421,7 @@ namespace sw::editor
                 AssetIdentityRules rules;
                 if ( assetID.empty() )
                     return true;
-                return loadIdentityRules( rules ) && rules.assignNewIdentity( absPath, assetID );
+                return loadIdentityRules( rules ) && AssetImportRules{ rules }.assignNewIdentity( absPath, assetID );
             }
 
             /**
@@ -552,7 +554,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorWorkspaceSubsystem::isSceneUnsaved`).
+             * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorSceneSessionSubsystem::isSceneUnsaved`).
              * @details 패널 서비스가 없는 호스트(셸 없는 테스트)는 연 패널이 없다 — 씬만 본다.
              */
             static void collectOpenDocuments( vector<EditorOpenDocument>& outList )
@@ -563,8 +565,8 @@ namespace sw::editor
                 const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene == nullptr || pScene->getSourcePath().empty() )
                     return;
-                const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-                outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), {}, pWorkspace != nullptr && pWorkspace->isSceneUnsaved() } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
+                const EditorSceneSessionSubsystem* const pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
+                outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), {}, pSceneSession != nullptr && pSceneSession->isSceneUnsaved() } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
             }
 
             /** @brief `showInFileExplorer` 가 실행할 명령줄입니다(경로가 비면 빈 문자열). 실행 없이 인자를 단언할 수 있게 따로 둔다. */
@@ -695,7 +697,7 @@ namespace sw::editor
             return false;
         }
         // 플레이 중에는 옮기지 않는다 — 편집 씬은 롤백 스냅샷(바이트 · 조립 기록)에 있어 새 id 로 바꿔 끼울 수 없고, Stop 이 옛 id 를 되돌려 다음 저장이 그것을 쓴다.
-        if ( EditorPlaySessionSubsystem::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::getLiveState().isStopped() == false )
         {
             outPlan._failure = "stop playing first - the edited scene is in the play snapshot";
             return false;
@@ -909,8 +911,8 @@ namespace sw::editor
             (void)AssetIndex::move( move._oldID, move._newID );
         }
         outPlan._fixedFileCount                    = static_cast<uint32>( referrerRewriteCount );
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace != nullptr )
+        EditorAssetPathSubsystem* const pAssetPath = editor::EditorSubsystem::findSubsystem<EditorAssetPathSubsystem>();
+        if ( pAssetPath != nullptr )
         {
             // 열린 문서 · 씬 · 포커스 · 선택이 새 id 를 따르고, 깨끗한 참조 문서는 고친 글을 다시 읽는다. `.meta`(`referrerRewriteCount` 뒤)는 문서가 아니다.
             EditorAssetMoveEvent event{};
@@ -925,7 +927,7 @@ namespace sw::editor
                 if ( listRewrite[index]._bConfig == false )
                     event._listRewrittenID.push_back( listRewrite[index]._referrerID );
             }
-            pWorkspace->notifyAssetsMoved( event );
+            pAssetPath->notifyAssetsMoved( event );
         }
         if ( outPlan._assetCount == 1 )
         {
@@ -1020,7 +1022,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorAssetFileCommands.ReplaceOutsideContent", "'%#' is outside the content tree - only an asset has an identity to keep", string( targetAbs.str() ) );
             return false;
         }
-        if ( EditorAssetFileCommandsInternal::loadIdentityRules( rules ) == false || rules.replaceContentKeepingIdentity( targetAbs, assetID, newContentAbs ) == false )
+        if ( EditorAssetFileCommandsInternal::loadIdentityRules( rules ) == false || AssetImportRules{ rules }.replaceContentKeepingIdentity( targetAbs, assetID, newContentAbs ) == false )
             return false;
         SW_LOG_INFO_ID( "Asset.ContentReplaced", "Replaced the content of '%#' and kept its asset GUID", assetID );
         return true;
@@ -1087,10 +1089,9 @@ namespace sw::editor
         if ( command.empty() )
             return false;
 
-        EditorAssetSubsystem::ExplorerRecord& record = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getExplorerRecord();
-        ++record._launchCount;
-        record._lastCommand = command;
-        if ( record._bDryRun )
+        EditorAssetSubsystem& assets = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>();
+        assets.recordExplorerCommand( command );
+        if ( assets.isExplorerDryRun() )
             return true;
         // 기다리지 않는다(Windows 는 셸 API, 리눅스는 분리 실행한 xdg-open). 알 수 있는 실패는 "열지 못했다" 뿐이다. `command` 는 기록 · 단언용 글이고 실행하지 않는다.
         if ( Process::showInFileManager( PathUtil::normalizeSeparators( absolutePath ) ) == false )

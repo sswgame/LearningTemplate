@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -23,7 +24,6 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
@@ -70,7 +70,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentAutoRegister<CaptureFieldComponent> s_captureFieldStateRegistration{ "CaptureFieldComponent" };
+        SW_COMPONENT_STATE_CODEC( CaptureFieldComponent )
     } // namespace
 
     CaptureFieldComponent::CaptureFieldComponent( GameObject& owner )

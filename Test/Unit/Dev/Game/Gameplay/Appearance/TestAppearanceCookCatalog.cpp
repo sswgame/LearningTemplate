@@ -20,7 +20,7 @@ SW_TEST_FILE_BEGIN( TestAppearanceCookCatalog )
 
 /**
  * @brief [AppearanceCookTest] 쿠킹의 항목 단위 카탈로그 접미사(`_listEntryCatalog`)는 런타임이 읽는 파일의 것이다 — 어긋나면 고르기가 그 파일을 카탈로그로 보지 못해 항목을 가리지 못한다
- * @details 런타임의 자리는 둘이다: 종류의 경로 규칙(아이템)과 외형 폴더의 파일 표(`AppearanceDatabase::isDataFile`). 쿠킹은 게임 모듈을 올리기 전에 돌아 둘을 보지 못해 데이터로 적는다.
+ * @details 런타임의 자리는 둘이다: 종류의 경로 규칙(아이템)과 외형 폴더의 파일 표(`AppearanceDatabase::isDataFile`). 둘 다 GameFramework 의 것이고 쿠커(DevTools)는 GameFramework 를 링크하지 않아 데이터로 적는다.
  */
 SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
 {

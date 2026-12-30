@@ -9,8 +9,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
@@ -350,17 +351,51 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
     selection.linkPreviewScope( scene, stack );
     selection.selectAssets( { "scratch/p04/old.material", "scratch/p04/keep.material" }, sw::SelectionMode::Replace );
 
-    sw::editor::EditorSelectionSubsystem mainSelection;
-    sw::editor::EditorWorkspaceSubsystem workspace{
+    sw::editor::EditorSelectionSubsystem    mainSelection;
+    sw::editor::EditorSceneSessionSubsystem sceneSession{
         mainSelection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorAssetMoveEvent event;
+    sw::editor::EditorAssetPathSubsystem assetPath{ mainSelection, sceneSession };
+    sw::editor::EditorAssetMoveEvent     event;
     event._listMove.push_back( sw::editor::EditorAssetMoveEvent::IDMove{ "scratch/p04/old.material", "scratch/p04/new.material" } );
-    workspace.notifyAssetsMoved( event );
+    assetPath.notifyAssetsMoved( event );
 
     SW_EXPECT_TRUE( ( selection.getSelectedAssets() == sw::vector<sw::string>{ "scratch/p04/new.material", "scratch/p04/keep.material" } ) );
     SW_EXPECT_FALSE( EditorSelectionSubsystemTestAccess::hasAsset( selection, "scratch/p04/old.material" ) );
     selection.unlinkPreviewScope();
+}
+
+/**
+ * @brief [EditorSelectionSubsystemTest] 고른 컴포넌트는 주 선택의 것이다 — 주 선택이 남으면 다른 오브젝트를 빼도 남고, 주 선택이 바뀌거나 다시 고르면 풀린다
+ * @details 고르는 길(뷰포트 · 계층 · 되돌리기)마다 풀지 않고 선택이 스스로 푼다 — 한 길이 빠뜨리면 인스펙터가 앞 오브젝트의 컴포넌트를 고른 채로 남는다.
+ */
+SW_TEST_CASE( EditorSelectionSubsystemTest, SelectedComponentBelongsToThePrimary )
+{
+    sw::Scene        scene( "SelectionComponentProbe" );
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    sw::editor::EditorSelectionSubsystem selection;
+    selection.linkPreviewScope( scene, stack );
+    sw::GameObject* const pFirst  = sw::test::SceneTestObject::spawn( *scene.getObjectManager(), "First" );
+    sw::GameObject* const pSecond = sw::test::SceneTestObject::spawn( *scene.getObjectManager(), "Second" );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    const sw::Component* const pComp = pFirst->getComponent<sw::SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pComp );
+
+    selection.selectComponent( pFirst, pComp );
+    SW_EXPECT_EQUAL( pComp->getComponentID(), selection.getSelectedComponentID() );
+    selection.selectObject( pSecond, sw::SelectionMode::Remove ); // 고르지 않은 것을 뺀다
+    SW_EXPECT_EQUAL( pComp->getComponentID(), selection.getSelectedComponentID() );
+    selection.refreshAfterRestore(); // 키로 다시 찾는다
+    SW_EXPECT_EQUAL( pComp->getComponentID(), selection.getSelectedComponentID() );
+
+    selection.selectObject( pSecond, sw::SelectionMode::Replace );
+    SW_EXPECT_EQUAL( uint64{ 0 }, selection.getSelectedComponentID() );
+    selection.selectComponent( pFirst, pComp );
+    selection.selectObject( pFirst, sw::SelectionMode::Remove );
+    SW_EXPECT_EQUAL( uint64{ 0 }, selection.getSelectedComponentID() );
 }
 
 /**

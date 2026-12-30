@@ -4,7 +4,8 @@
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Level/MapCheck/MapCheckPanel.h"
 #include "Editor/Panels/Level/MapCheck/Model/MapCheckViewModel.h"
@@ -56,7 +57,7 @@ namespace sw::editor
                     pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( testState._objectID, { issue } );
                     editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
                     (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
+                    editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
                     return test::TestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
                 }
 

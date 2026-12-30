@@ -360,8 +360,42 @@ SW_TEST_CASE( RuinTrialEncounterTest, OnlyAMovingMountedSwingCharges )
         trial.wait( 1.0f );
         arrDamage[index] = before - encounter.getBossHealth().getHealth();
     }
-    SW_EXPECT_TRUE( arrDamage[0] > 0.0f );
-    SW_EXPECT_TRUE( arrDamage[1] > arrDamage[0] );
+    SW_EXPECT_NEAR( 24.0f, arrDamage[0], 0.01f ); // 20 × 말 위 1.2
+    SW_EXPECT_NEAR( 36.0f, arrDamage[1], 0.01f ); // 거기에 돌진 1.5
+}
+
+/** @brief [RuinTrialEncounterTest] 상성이 아닌 적은 두 타(강인도 15 + 15), 상성인 적은 한 타(15 × 2)에 붕괴하고, 붕괴한 적에게 준 타가 치명타다 */
+SW_TEST_CASE( RuinTrialEncounterTest, StanceBreaksItsFavouredFoeOneHitSooner )
+{
+    const struct
+    {
+        int32 _foe;
+        int32 _breakHits;
+    } arrCase[] = {
+        {0, 2}, // 칼 — 바람 자세의 상성은 창이다
+        {1, 1}
+    };
+    for ( const auto& testCase : arrCase )
+    {
+        Trial trial;
+        SW_REQUIRE_TRUE( trial.open() );
+        RuinTrialEncounter& encounter = trial._encounter;
+        encounter.setPacified( true );
+        encounter.placeByFoe( testCase._foe );
+        RuinTrialCommand attack;
+        attack._bAttack = true;
+        for ( int32 hit = 0; hit < testCase._breakHits; ++hit )
+        {
+            trial.step( attack );
+            trial.wait( 0.6f ); // 휘두르기 0.2 + 굳기 0.3. 붕괴는 1 초를 간다
+        }
+        SW_EXPECT_EQUAL( 0, encounter.getStats()._criticals );
+        trial.step( attack );
+        trial.wait( 0.6f );
+        SW_EXPECT_EQUAL( 1, encounter.getStats()._criticals );
+        // 체력 60: 칼은 20 + 20 + 40 으로 쓰러지고, 창은 20 + 40 으로 쓰러진다
+        SW_EXPECT_EQUAL( 1, encounter.getStats()._kills );
+    }
 }
 
 SW_TEST_CASE( RuinTrialEncounterTest, RebindKeepsTheSpentStamina )

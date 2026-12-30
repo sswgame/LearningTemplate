@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestRemotePawnTable )

@@ -46,7 +46,7 @@ namespace sw
         /**
          * @brief @p libraryPath(섀도 복사본일 수 있다)를 올리고, 엔진 ABI 다이제스트를 대조하고, 라이브러리가 단 정적 등록자를 떼어 둡니다. 타입은 아직 올리지 않는다.
          * @details 핫 리로드가 옛 라이브러리를 둔 채 새 이미지를 거절할 수 있는 자리다 — 커밋할 때 `registerTypes` 를 부른다.
-         *          들어올 때 전역 등록자 머리는 비어 있어야 한다(올릴 때마다 걷는다). 등록자 이름이 @p moduleName 과 다르면 거절한다(`engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames`).
+         *          들어올 때 전역 등록자 머리는 비어 있어야 한다(올릴 때마다 걷는다). 등록자 이름이 @p moduleName 과 다르면 거절한다(먼저 올려야 할 공용 모듈의 등록자가 섞인 것이다).
          * @return 올리지 못했거나 대조 · 등록자 검사에 걸리면 이유를 남기고(로드 실패는 OS 오류 경고) 빈 값입니다. 걸린 라이브러리는 내린다.
          */
         [[nodiscard]] static ModuleLibrary open( string_view moduleName, const AbsolutePath& libraryPath );

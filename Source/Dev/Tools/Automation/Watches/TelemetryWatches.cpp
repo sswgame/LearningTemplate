@@ -10,6 +10,7 @@
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
@@ -18,6 +19,12 @@ namespace sw
 {
     namespace
     {
+        // 스풀 파일 수는 도구만 읽는다 — 런타임에 getter 를 두지 않는다.
+        template <typename TName>
+        constexpr UnboundPrivateField kTelemetryWatchField{};
+        template <>
+        constexpr PrivateField<&TelemetrySubsystem::_spool> kTelemetryWatchField<struct TelemetrySpoolMember>{};
+
         /** @brief 선 텔레메트리 서비스입니다. 서지 않았으면 nullptr — "꺼져 있어 0" 과 "서비스가 없어 0" 을 가른다. */
         [[nodiscard]] TelemetrySubsystem* findInitializedTelemetry()
         {
@@ -42,7 +49,7 @@ namespace sw
             if ( pTelemetry == nullptr )
                 return false;
             vector<AbsolutePath> listFilePath;
-            pTelemetry->collectSpoolFiles( listFilePath );
+            kTelemetryWatchField<TelemetrySpoolMember>.read( *pTelemetry ).collectFiles( listFilePath );
             outValue = static_cast<float64>( listFilePath.size() );
             return true;
         }

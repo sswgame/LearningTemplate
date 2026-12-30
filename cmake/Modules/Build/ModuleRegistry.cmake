@@ -42,7 +42,7 @@ namespace
 }
 " @ONLY)
 	target_sources(${TARGET_NAME} PRIVATE "${marker_source}")
-	sw_set_separate_source_properties(${TARGET_NAME} SOURCES "${marker_source}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+	sw_exclude_sources_from_unity(${TARGET_NAME} "${marker_source}") # PCH 는 싣는다(ABI 다이제스트 TU 와 같은 까닭)
 endfunction()
 
 # MODULE_NAME 은 매니페스트 · ABI 다이제스트의 모듈 이름이다(기본 타깃 이름 — 게임은 타깃 `SWGame_<게임>`, 모듈 `SWGame`). 레지스트리에는 타깃 이름이 든다.

@@ -4,9 +4,10 @@
   ① 없는 이름의 친구 신청은 서버가 거절한다(PeopleRefusedCount 1).
   ② 접속하지 않은 상대에게 거는 거래는 서버가 거절한다(2).
   ③ 친구 목록 화면(FriendListScreen — 게임 범위의 FriendList 모델)이 열리고 닫힌다.
+  ④ 서버 목록 화면(ServerBrowserScreen — 게임 범위의 ServerList 모델)에 서버가 자기를 등록한 한 줄이 뜨고, 그 줄을 고르면 화면이 고른 서버를 알리고 닫힌다.
   실행: ctest -R Scenario.hub (체인)
 -->
-<Scenario name="game.hub.online_people" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Social,Game_Server_Trade,Game_Server_Economy,Game_Client_Social">
+<Scenario name="game.hub.online_people" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Social,Game_Server_Trade,Game_Server_Economy,Game_Client_Social,Game_Server_ServerDirectory,Game_Client_ServerDirectory">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
@@ -29,7 +30,18 @@
 	<WaitUntil watch="UI.FocusedWidget" is="Close" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
-	<!-- ④ 연령 규칙: 결제는 나이를 확인하지 않으면 막히고 성인은 스토어 화면까지 간다(가짜 다리 — 실제 결제 없음). 채팅은 미상이면 켜져 있고(서버 없는 기록이라 Unavailable),
+	<!-- ④ 첫 패드 입력은 기본 포커스(Refresh), 위가 목록의 줄 단추(이름 없음) -->
+	<DevCommand line="serverdirectory.browser guid:9f9fdf4be1709af479bbf582dbe77694 game"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:9f9fdf4be1709af479bbf582dbe77694" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ListItemCount" key="Servers" equals="1" timeout="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Refresh" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadUp" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="(unnamed)" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<ExpectLog id="ServerBrowser.Picked" count="1"/>
+	<!-- ⑤ 연령 규칙: 결제는 나이를 확인하지 않으면 막히고 성인은 스토어 화면까지 간다(가짜 다리 — 실제 결제 없음). 채팅은 미상이면 켜져 있고(서버 없는 기록이라 Unavailable),
 	     14 세 미만(2020 년생)으로 답하면 채팅 · 거래가 Forbidden 으로 끝난다. -->
 	<DevCommand line="rating.reset"/>
 	<DevCommand line="hub.online.storepurchase gem_pack" expect="Failed"/>

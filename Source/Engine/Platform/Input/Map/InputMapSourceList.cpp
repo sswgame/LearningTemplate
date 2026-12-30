@@ -2,8 +2,10 @@
 
 #include "Engine/Platform/Input/Map/InputMapSourceList.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -36,6 +38,8 @@ namespace sw
         DataPath _path;
     };
 
+    SW_DEFINE_REGISTRY( InputMapSourceRegistration::getEntries, RegistrationList<const InputMapSourceRegistration>, RegistrationOrder::Insertion )
+
     bool InputMapSourceList::isSettingsFile( string_view settingsAssetID )
     {
         // 게임 설정인지는 팩 매니페스트가 답한다(파일 이름 글자로 가르지 않는다).
@@ -47,14 +51,39 @@ namespace sw
     {
         outListAsset.clear();
         // 루트가 틀린 설정은 오류다 — 빈 묶음으로 읽히면 입력 맵 없이 뜬다.
-        return DataDocumentUtil::loadAssetDocument( settingsAssetID, "GameSettings", [&outListAsset]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-        { return collectAssets( root, context.getSourceLabel(), outListAsset ); } );
+        const bool bLinesRead = DataDocumentUtil::loadAssetDocument( settingsAssetID, "GameSettings", [&outListAsset]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return readSettingsLines( root, context.getSourceLabel(), outListAsset ); } );
+        if ( bLinesRead == false )
+            return false;
+        // 등록된 기능은 팩의 데이터를 읽는다. 어느 매니페스트에도 없는 설정(테스트 파일)은 물을 팩이 없다.
+        IAssetTypeSource::Declaration declaration;
+        if ( engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().tryGetDeclaration( settingsAssetID.view(), declaration ) == false )
+            return true;
+        return appendRegistered( declaration._packRoot, outListAsset );
     }
 
-    bool InputMapSourceList::collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outListAsset )
+    bool InputMapSourceList::appendRegistered( string_view packRoot, vector<AssetID>& inoutListAsset )
+    {
+        for ( const InputMapSourceRegistration* pSource : InputMapSourceRegistration::getEntries().getItems() )
+        {
+            vector<AssetID> listAsset;
+            if ( pSource->_pCollect( packRoot, listAsset ) == false )
+            {
+                SW_LOG_ERROR_ID( "InputMapSourceList.SourceFailed", "입력 맵 묶음: 팩 '%#' 에서 '%#' 의 입력 맵 목록을 읽지 못했습니다(까닭은 위에 있습니다)", packRoot, pSource->_pName );
+                return false;
+            }
+            for ( const AssetID& asset : listAsset )
+            {
+                VectorUtil::addUnique( inoutListAsset, asset ); // 미니게임 여럿이 맵 하나를 함께 쓴다
+            }
+        }
+        return true;
+    }
+
+    bool InputMapSourceList::readSettingsLines( const XMLNode& root, string_view sourceName, vector<AssetID>& outListAsset )
     {
         outListAsset.clear();
-        // 적은 줄 차례다. 게임 차이가 맨 뒤라 공통 액션을 덮을 수 있다. 첫 줄에 따로 뜻을 두지 않는다(맵 전체 값은 맵 파일의 칸이 아니다).
+        // 적은 줄 차례다. 뒤 줄이 앞 줄의 액션을 덮을 수 있다. 첫 줄에 따로 뜻을 두지 않는다(맵 전체 값은 맵 파일의 칸이 아니다).
         for ( const XMLNode line : root.children( kSettingsElement ) )
         {
             auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<InputMapSourceLine>( line, sourceName );

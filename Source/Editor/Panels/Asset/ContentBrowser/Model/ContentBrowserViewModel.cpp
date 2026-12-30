@@ -7,6 +7,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Base/Commands/Asset/EditorFolderListing.h"
@@ -15,12 +17,13 @@
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSyncSubsystem.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFavorite.h"
@@ -47,9 +50,9 @@ namespace sw::editor
     void ContentBrowserViewModel::postRequest( ContentBrowserRequestType type, const AbsolutePath& absolutePath )
     {
         editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getRequests().push_back( ContentBrowserRequest{ type, absolutePath } );
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace != nullptr )
-            pWorkspace->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
+        EditorPanelRequestSubsystem* const pPanelRequest = editor::EditorSubsystem::findSubsystem<EditorPanelRequestSubsystem>();
+        if ( pPanelRequest != nullptr )
+            pPanelRequest->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
     }
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
@@ -632,7 +635,7 @@ namespace sw::editor
     {
         if ( AssetPaths::findRootType( assetID ) == ContentRootType::Source )
             return {};
-        const string sourceID = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().findImportedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
+        const string sourceID = AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.findImportedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );
     }
 
@@ -641,7 +644,7 @@ namespace sw::editor
         _selectedAssetAbs = entry._absolutePath;
         if ( entry._bIsFolder )
             return;
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
     }
 
     AbsolutePath ContentBrowserViewModel::findAssetFile( string_view assetID )
@@ -675,7 +678,7 @@ namespace sw::editor
         }
         // 폴더를 고르면 선택이 비므로 그 뒤에 고른다 — 목록이 새로 와도 경로로 고르므로 그 타일이 고른 채 선다.
         _selectedAssetAbs = *filePath;
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
         return true;
     }
 
@@ -1051,7 +1054,7 @@ namespace sw::editor
         _bDependencyQuery            = bDependencies ? SW_TRUE : SW_FALSE;
         // 원본은 그 산출물까지 함께 묻는다 — 씬 · 프리팹은 원본이 아니라 산출물(메시 · 머티리얼)을 가리키므로 원본만 물으면 늘 빈 결과다(유니티도 모델의 참조에 하위 에셋을 넣는다).
         vector<string> listTarget{ _queryID };
-        ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
+        AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
         _listResult.clear();
         vector<EditorAssetReference> listFound;
         for ( const string& target : listTarget )

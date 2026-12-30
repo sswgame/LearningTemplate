@@ -25,34 +25,13 @@
 
 namespace sw
 {
-    /** @brief 장착 조건(`<Requires …/>`)의 칸입니다. `set` · `equippedTag` · `characterTag` · `bodyShape` 중 정확히 하나를 적는다(읽기가 본다). 몸 모양은 이름 목록이라 손으로 푼다. */
-    REFLECT()
-    struct EquipmentRequiresParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        optional<hashed_string> _set{};
-        PROPERTY( Min = 0 )
-        int32 _pieces{ 0 }; ///< 적지 않으면 세트를 다 갖춘 조건이다
-        PROPERTY()
-        optional<string> _equippedTag{};
-        PROPERTY()
-        optional<string> _characterTag{};
-        PROPERTY( Name = "bodyShape" )
-        vector<hashed_string> _listBodyShape{};
-    };
-
     namespace
     {
         struct ItemCatalogInternal
         {
-            /** @brief `<Requires>` 하나를 읽습니다. 조건 속성이 없거나 둘 이상이면 경고를 남기고 false 를 반환합니다. */
-            [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
+            /** @brief 읽은 `<Requires>` 줄 하나를 조건으로 바꿉니다. 조건 속성이 없거나 둘 이상이면 경고를 남기고 false 를 반환합니다. */
+            [[nodiscard]] static bool compileRequires( const EquipmentRequiresParams& params, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
             {
-                auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context );
-                if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
-                    return false;
                 const int32 typeCount = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._listBodyShape.empty() ? 0 : 1 );
                 if ( typeCount != 1 )
                 {
@@ -123,28 +102,6 @@ namespace sw
                 "ExtractionRaidWeapon", // Game_ExtractionRaid
                 "ExtractionRaidHeal",   // Game_ExtractionRaid
             };
-
-            /** @brief 강화 한 단계(`<Level>`)를 읽습니다. 모르는 자식 원소는 오류입니다. */
-            [[nodiscard]] static bool readEnhanceLevel( const XMLNode& node, EnhanceLevelDef& outLevel, ValidationContext& context )
-            {
-                auto [level, bValid]                     = XMLFields::readProperties<EnhanceLevelDef>( node, context );
-                static constexpr const utf8* kArrChild[] = { "Stats", "Material", "Salvage" };
-                for ( const XMLNode child : node.children() )
-                {
-                    if ( child.isElement() && XMLNode::isKnownName( child.getName(), kArrChild ) == false )
-                    {
-                        context.addError( "ItemCatalog.UnknownEnhanceElement", "<Level> has an unknown element <%#>", child.getName() );
-                        bValid = false;
-                    }
-                }
-                const XMLNode statNode = node.findChild( "Stats" );
-                if ( statNode )
-                    bValid = level._stats.readAttributes( statNode, context ) && bValid;
-                bValid   = level._materials.readLines( node, "Material", context ) && bValid;
-                bValid   = level._salvage.readLines( node, "Salvage", context ) && bValid;
-                outLevel = std::move( level );
-                return bValid;
-            }
 
             /** @brief 칸 · 강화 · 착용 효과 칸이 장비가 아닌 아이템에 적혔는지 봅니다. */
             [[nodiscard]] static bool validateEquipmentParams( const ItemDef& def, ValidationContext& context )
@@ -221,17 +178,22 @@ namespace sw
                 return bValid;
             }
 
+            /** @brief 조각 등록부나 선언 표에 있는 원소 이름이면 true 입니다. 그 밖의 자식은 `ItemDef` 의 칸이거나 오타다. */
+            [[nodiscard]] static bool isFragmentElement( const utf8* pName )
+            {
+                return ItemFragmentRegistry::find( pName ) != nullptr || XMLNode::isKnownName( pName, kArrDeclaredFragment );
+            }
+
             /**
-             * @brief `Stats` · `Requires` · `Salvage` · `Evolve` · `Option` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
-             * @details 선언 표에 없는 원소, 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
+             * @brief 조각 원소(`isFragmentElement`)를 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
+             * @details 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
              */
             [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
             {
-                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires", "Salvage", "Evolve", "Option" };
-                bool                         bValid             = true;
+                bool bValid = true;
                 for ( const XMLNode child : node.children() )
                 {
-                    if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kArrBuiltInChild ) )
+                    if ( child.isElement() == false || isFragmentElement( child.getName() ) == false )
                         continue;
                     const ItemFragmentRegistration* pType     = ItemFragmentRegistry::find( child.getName() );
                     const bool                      bNameOnly = pType != nullptr && pType->_pfnRead == nullptr; // 이름만 올린 조각은 선언이고 읽지 못한 조각이다
@@ -240,15 +202,8 @@ namespace sw
                     const bool bDeclared = bNameOnly || XMLNode::isKnownName( child.getName(), kArrDeclaredFragment );
                     if ( bDeclared == false )
                     {
-                        if ( pType != nullptr )
-                        {
-                            context.addError( "ItemCatalog.UndeclaredFragment", "item '%#' uses fragment <%#> that is registered but missing from the declared fragment table (ItemCatalog.cpp kArrDeclaredFragment)",
-                                              outDef._id.c_str(), child.getName() );
-                        }
-                        else
-                        {
-                            context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), StringUtil::join( kArrDeclaredFragment, ", " ) );
-                        }
+                        context.addError( "ItemCatalog.UndeclaredFragment", "item '%#' uses fragment <%#> that is registered but missing from the declared fragment table (ItemCatalog.cpp kArrDeclaredFragment)",
+                                          outDef._id.c_str(), child.getName() );
                         bValid = false;
                         continue;
                     }
@@ -396,41 +351,14 @@ namespace sw
         using Element                          = XMLCatalogElement<ItemCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
-            Element::of<&ItemCatalog::loadEnhanceTable>( "EnhanceTable" ).uncounted(),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
 
-    bool ItemCatalog::loadEnhanceTable( const XMLNode& node, ValidationContext& context )
-    {
-        auto [table, bValid] = XMLFields::readProperties<EnhanceTableDef>( node, context );
-        for ( const XMLNode child : node.children() )
-        {
-            if ( child.isElement() == false )
-                continue;
-            if ( child.isNamed( "Level" ) == false )
-            {
-                context.addError( "ItemCatalog.UnknownEnhanceElement", "<EnhanceTable> has an unknown element <%#>", child.getName() );
-                bValid = false;
-                continue;
-            }
-            EnhanceLevelDef level;
-            bValid = ItemCatalogInternal::readEnhanceLevel( child, level, context ) && bValid;
-            table._listLevel.push_back( std::move( level ) );
-        }
-        if ( table._listLevel.empty() )
-        {
-            context.addError( "ItemCatalog.EnhanceTableEmpty", "enhance table '%#' has no <Level>", table._id.c_str() );
-            bValid = false;
-        }
-        return bValid && GameDataXML::addUnique( table, context, _enhanceCatalog );
-    }
-
     bool ItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )
     {
-
         // 적지 않은 칸은 ItemDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 깨짐 정책은 그 아이템을 넣지 않는 오류다(자르지 않는다).
-        auto [def, bValid] = XMLFields::readProperties<ItemDef>( node, context );
+        auto [def, bValid] = XMLFields::readProperties<ItemDef>( node, context, nullptr, &ItemCatalogInternal::isFragmentElement );
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
@@ -442,20 +370,16 @@ namespace sw
             context.addError( "ItemCatalog.DurabilityStacks", "item '%#' has durability and maxStack %# - an item with durability does not stack (maxStack 1)", pID, def._maxStack );
             bValid = false;
         }
-        const XMLNode statNode = node.findChild( "Stats" );
-        if ( statNode )
-            bValid = def._stats.readAttributes( statNode, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Requires", def._listEquipCondition, [&]( const XMLNode& needsNode, EquipmentCondition& outCondition )
+        for ( const EquipmentRequiresParams& params : def._listRequires )
         {
-            return ItemCatalogInternal::readRequires( needsNode, outCondition, context, pID );
-        } ) && bValid;
-        bValid = def._salvage.readLines( node, "Salvage", context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Evolve", context, def._listEvolution ) && bValid;
+            EquipmentCondition condition;
+            bValid = ItemCatalogInternal::compileRequires( params, condition, context, pID ) && bValid;
+            def._listEquipCondition.push_back( std::move( condition ) );
+        }
         for ( const EvolutionDef& evolution : def._listEvolution )
         {
             bValid = ItemCatalogInternal::validateEvolution( def, evolution, context ) && bValid;
         }
-        bValid = GameDataXML::readChildrenInto( node, "Option", context, def._listChoice ) && bValid;
         bValid = ItemCatalogInternal::validateOptionLines( def, context ) && bValid;
         bValid = ItemCatalogInternal::validateEquipmentParams( def, context ) && bValid;
         bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
@@ -470,5 +394,3 @@ namespace sw
     /** @brief `ItemCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Items, ItemCatalog, SW_GAME_API, ItemCatalog::kAssetType.withLoader( AssetTypeLoader::of<ItemCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
-
-#include "ItemCatalog.cpp.gen.inl"

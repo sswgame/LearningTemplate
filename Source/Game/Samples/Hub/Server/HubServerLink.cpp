@@ -228,7 +228,7 @@ namespace sw
             CharacterEquipmentComponent* const pBag = harvest._def._type == HubPlacementType::Herb ? findBag( harvest._avatarID ) : nullptr;
             for ( const ItemStack& stack : items.getItems() )
             {
-                if ( pBag == nullptr || pBag->receiveItem( stack._itemID, stack._count ) != ItemGrantResult::Granted )
+                if ( pBag == nullptr || pBag->receiveItem( stack._item.key(), stack._count ) != ItemGrantResult::Granted )
                     _groundItems.drop( prefabPath, stack, AbsolutePosition{ harvest._def._position } );
             }
         }

@@ -50,8 +50,6 @@ namespace sw
         virtual void advanceMatch( GameSeconds frameTime );
         /** @brief 넷 디렉터가 서버 명령을 다시 넣는 판입니다. */
         AreaSurvivalMatch& getMutableMatch() { return _match; }
-        /** @brief 같은 카탈로그 · 씨앗으로 판을 처음부터 다시 엽니다. */
-        [[nodiscard]] bool restartMatch() { return _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, getSeed() ); }
 
     private:
         /** @brief 플레이어 생존자를 봇이 모는지를 설정 · 자동 플레이에 맞춥니다. 판이 거절하면 false 입니다. */

@@ -907,7 +907,7 @@ SW_TEST_CASE( SurvivalRulesTest, MeleeHitsTheNearestThreatInReach )
     SW_EXPECT_FALSE( pFar->isDead() );
 }
 
-/** @brief [SurvivalRulesTest] 물결을 다 쓰러뜨리면 다음 물결로 넘어가고 마지막 물결 뒤에 끝나며, 생존자가 쓰러지면 감염체를 치우고 처음부터 한다 */
+/** @brief [SurvivalRulesTest] 물결을 다 쓰러뜨리면 다음 물결로 넘어가고 마지막 물결 뒤에 끝나며, 생존자가 쓰러지면 진 판을 세고 감염체를 치운 뒤 시작 자리에서 처음부터 한다 */
 SW_TEST_CASE( SurvivalRulesTest, HordeWavesAdvanceAndRestartWhenDown )
 {
     NeedCatalog catalog{};
@@ -928,9 +928,10 @@ SW_TEST_CASE( SurvivalRulesTest, HordeWavesAdvanceAndRestartWhenDown )
     test::ReflectedFieldRead::write( *pSpawner, "_recoverAction", hashed_string( "recover" ) );
 
     GameObject* pSurvivor = manager.createGameObject( hashed_string( "Survivor" ) );
-    (void)pSurvivor->addComponent<SceneComponent>();
+    SceneComponent* pBody  = pSurvivor->addComponent<SceneComponent>();
     NeedsComponent* pNeeds = pSurvivor->addComponent<NeedsComponent>();
     pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
+    pSurvivor->addComponent<CheckpointRetryComponent>()->setCheckpoint();
     GameObject* pEnemy = manager.createGameObject( hashed_string( "Enemy" ) );
     (void)pEnemy->addComponent<SceneComponent>();
     InfectedComponent* pThreat = pEnemy->addComponent<InfectedComponent>();
@@ -943,11 +944,15 @@ SW_TEST_CASE( SurvivalRulesTest, HordeWavesAdvanceAndRestartWhenDown )
     SW_EXPECT_EQUAL( 2, pSpawner->getWave() );
     Update::call( *pSpawner, "update", manager );
     SW_EXPECT_TRUE( pSpawner->isCleared() );
+    SW_EXPECT_EQUAL( 0, test::ReflectedFieldRead::read<int32>( *pSpawner, "_lossCount" ) );
 
+    pBody->setWorldPosition( float3{ 0.0f, 0.0f, 3.0f } );
     SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "maul" ) ) );
     Update::call( *pSpawner, "update", manager );
     SW_EXPECT_EQUAL( 1, pSpawner->getWave() );
     SW_EXPECT_FALSE( pSpawner->isCleared() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *pSpawner, "_lossCount" ) );
+    SW_EXPECT_NEAR( 0.0f, pBody->getWorldPosition()._z, kSurvivalTolerance );
     SW_EXPECT_NEAR( 1.0f, pNeeds->getRatio( hashed_string( "health" ) ), kSurvivalTolerance );
 }
 

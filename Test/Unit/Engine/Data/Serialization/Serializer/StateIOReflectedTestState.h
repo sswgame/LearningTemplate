@@ -14,9 +14,9 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
+#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
 namespace sw
 {
@@ -110,15 +110,15 @@ namespace sw
         vector<hashed_string> _listTag;
     };
 
-    /** @brief 싣지 못하는 칸(런타임 id 인 오브젝트 핸들)을 가진 상태입니다 — 싣는 순간 멈춘다. */
+    /** @brief 싣지 못하는 칸(상태 코덱이 없는 값 형식 `REFLECT( Value )` — 오브젝트 핸들이 이 갈래다)을 가진 상태입니다 — 싣는 순간 멈춘다. */
     REFLECT()
-    struct StateIOReflectedTestHandle
+    struct StateIOReflectedTestValueType
     {
         REFLECT_BODY();
         SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
-        GameObjectHandle _target;
+        ValueTypeSubject _target;
     };
 
     /** @brief int2 칸 하나뿐인 상태입니다 — 성분마다 싣는 바이트가 손 함수(`StateIO::writeInt2`)와 같은지 본다. */

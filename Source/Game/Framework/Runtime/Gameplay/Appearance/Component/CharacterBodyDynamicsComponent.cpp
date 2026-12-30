@@ -21,6 +21,7 @@
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -30,7 +31,6 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterBodyProfileCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
@@ -68,7 +68,7 @@ namespace sw
         constexpr float32  kColdFlush         = 0.6f;
 
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
-        const StatefulComponentAutoRegister<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
+        SW_COMPONENT_STATE_CODEC( CharacterBodyDynamicsComponent )
     } // namespace
 
     CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent( GameObject& owner )

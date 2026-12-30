@@ -18,18 +18,13 @@ namespace sw
 
     bool LockDef::load( const XMLNode& node, ValidationContext& context )
     {
-        PropertyWrittenSet written;
-        auto [lock, bRead] = XMLFields::readProperties<LockDef>( node, context, written );
+        auto [lock, bRead] = XMLFields::readProperties<LockDef>( node, context );
         *this              = std::move( lock );
-        bool bValid        = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition, GameFlags::makeNameResolver() ) && bRead; // 람다가 잡으므로 구조적 바인딩이 아닌 변수다(C++17)
-        // code 를 적었는데 비었으면 다이얼이 아닌 잠금으로 읽혀 아무 번호 없이 열린다. 깨진 번호(`bRead` 거짓)는 칸 읽기가 이미 알렸다.
-        const bool bCodeBlank = _listDigit.empty() && written.isWritten( *this, _listDigit );
-        if ( bRead && bCodeBlank )
-        {
-            const string code = XMLFields::getFieldAttributeName( *this, _listDigit );
-            context.addError( "Lock.EmptyCode", "lock '%#' has %#=\"\" - write the digits or drop the attribute", _id.c_str(), code.c_str() );
-            bValid = false;
-        }
-        return bValid;
+        return compileCondition( context ) && bRead;
+    }
+
+    bool LockDef::compileCondition( const ValidationContext& context )
+    {
+        return ConditionExpr::compile( _requires, context.getSourceLabel(), _condition, GameFlags::makeNameResolver() );
     }
 } // namespace sw

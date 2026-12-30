@@ -118,7 +118,7 @@ namespace sw::editor
         uint64                           _previewSceneGeneration;      ///< 미리보기를 만들 때의 `SceneSubsystem::getSceneGeneration`
         uint64                           _previewSerial;               ///< 미리보기를 새로 지을 때마다 오른다(0 은 지은 적 없음). 위반 줄 글은 이 값이 같은 동안 다시 만들지 않는다
         uint64                           _gatheredViolationSerial;     ///< 창 상태의 위반 줄이 어느 `_previewSerial` 의 것인지(0 은 없음)
-        uint32                           _gatheredViolationEditSerial; ///< 그 위반 줄을 만든 `EditorWorkspaceSubsystem::getSceneEditSerial`
+        uint32                           _gatheredViolationEditSerial; ///< 그 위반 줄을 만든 `EditorSceneSessionSubsystem::getSceneEditSerial`
         float32                          _rejectedCellSize;            ///< `_bGridRejected` 일 때 거절된 격자의 셀 크기
         float32                          _rejectedLoadingRadius;       ///< `_bGridRejected` 일 때 거절된 격자의 로딩 반경
         uint8                            _bHasPreview   : 1;

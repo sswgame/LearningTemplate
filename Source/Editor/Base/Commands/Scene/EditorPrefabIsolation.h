@@ -16,7 +16,6 @@ namespace sw
 
 namespace sw::editor
 {
-    class EditorWorkspaceSubsystem;
 
     /**
      * @class EditorPrefabIsolation
@@ -59,7 +58,7 @@ namespace sw::editor
          * @param pUnderRoot nullptr 이 아니면 이 루트 아래(자신 포함)만 봅니다.
          * @return 없으면 nullptr 이고, 부르는 쪽이 스폰합니다.
          */
-        [[nodiscard]] static GameObject* findInstance( GameObjectManager& manager, const EditorWorkspaceSubsystem& workspace, string_view prefabPath, GameObject* pPreferred,
+        [[nodiscard]] static GameObject* findInstance( GameObjectManager& manager, string_view prefabPath, GameObject* pPreferred,
                                                        GameObject* pUnderRoot );
 
         /**

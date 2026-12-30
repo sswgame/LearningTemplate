@@ -51,34 +51,6 @@ namespace
     constexpr float32 kStepSeconds = 1.0f / 60.0f;
 } // namespace
 
-SW_TEST_CASE( LatticeDeformTest, IdentityKeepsPointsInsideAndOutsideTheBox )
-{
-    sw::vector<sw::float3> listPoint;
-    sw::LatticeDeform::populateIdentity( 3, 3, 3, listPoint );
-    const sw::AABB   box{ sw::float3{ -1.0f, 0.0f, -1.0f }, sw::float3{ 1.0f, 2.0f, 1.0f } };
-    const sw::float3 arrPosition[] = {
-        sw::float3{ 0.3f, 0.5f, -0.2f },
-        sw::float3{ 2.0f, 3.0f, -4.0f }
-    };
-    for ( const sw::float3& position : arrPosition )
-    {
-        const sw::float3 moved = sw::LatticeDeform::deformPoint( position, box, 3, 3, 3, listPoint );
-        SW_EXPECT_NEAR( moved._x, position._x, kTolerance );
-        SW_EXPECT_NEAR( moved._y, position._y, kTolerance );
-        SW_EXPECT_NEAR( moved._z, position._z, kTolerance );
-    }
-}
-
-SW_TEST_CASE( LatticeDeformTest, MovedCornerDragsByTheTrilinearWeight )
-{
-    sw::vector<sw::float3> listPoint;
-    sw::LatticeDeform::populateIdentity( 2, 2, 2, listPoint );
-    listPoint.back()._y += 1.0f; // 모서리 (1,1,1)
-    const sw::AABB   box{ sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 2.0f, 2.0f, 2.0f } };
-    const sw::float3 moved = sw::LatticeDeform::deformPoint( sw::float3{ 1.0f, 1.0f, 1.0f }, box, 2, 2, 2, listPoint );
-    SW_EXPECT_NEAR( moved._y, 1.25f, kTolerance ); // 가중치 1/8 × 상자 높이 2
-}
-
 SW_TEST_CASE( LatticeDeformTest, ProgramPutsEveryFieldAtTheShaderOffset )
 {
     sw::vector<sw::float3> listPoint;

@@ -8,8 +8,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
@@ -103,11 +104,12 @@ namespace sw::editor
         _nextTargetIndex = 0;
         _bakedCount      = 0;
         _lastError.clear();
-        _bDeferFirstSlice = SW_TRUE;
-        _sceneGeneration  = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
-        _heldEditCount    = EditorPlaySessionSubsystem::getHeldSceneEditCount();
-        _bRunning         = SW_TRUE;
-        _hold             = EditorPlaySessionSubsystem::lockSceneEdits( key );
+        _bDeferFirstSlice                   = SW_TRUE;
+        _sceneGeneration                    = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        EditorPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>();
+        _heldEditCount                      = session.getHeldSceneEditCount();
+        _bRunning                           = SW_TRUE;
+        _hold                               = session.lockSceneEdits( key );
         if ( _listObjectID.empty() )
             finish( false );
     }
@@ -154,9 +156,9 @@ namespace sw::editor
         const bool            bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
         if ( bSceneGone )
             return "the active scene changed during the bake";
-        if ( EditorPlaySessionSubsystem::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::getLiveState().isStopped() == false )
             return "play started during the bake";
-        if ( EditorPlaySessionSubsystem::getHeldSceneEditCount() != _heldEditCount )
+        if ( editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().getHeldSceneEditCount() != _heldEditCount )
             return "the scene was edited during the bake";
         return nullptr;
     }
@@ -221,7 +223,7 @@ namespace sw::editor
         ++_finishedRunCount;
         _hold.release();
         if ( _bakedCount > 0 )
-            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 대상의 결과 경로가 바뀌었다 — 저장해야 남는다
+            editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().markSceneUnsaved(); // 대상의 결과 경로가 바뀌었다 — 저장해야 남는다
         EditorNotificationSubsystem& notification = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
         const uint32                 targetCount  = getTargetCount();
         utf8                         arrMessage[constant::buffer::kMax512];

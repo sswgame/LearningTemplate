@@ -79,13 +79,13 @@
 		</entry>
 		<entry key="EdPluginVisualizer.ParkLayoutLabel" source="Park">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPluginVisualizer.ParkLayoutTip"
 		       source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutVisualizer.cpp</item>
 			</origins>
 		</entry>
 	</entries>

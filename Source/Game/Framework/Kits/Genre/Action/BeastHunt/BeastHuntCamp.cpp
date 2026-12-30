@@ -59,7 +59,7 @@ namespace sw
                 {
                     for ( const ItemStack& stack : drops.getItems() )
                     {
-                        (void)_pantry.addItem( stack._itemID, stack._count );
+                        (void)_pantry.addItem( stack._item.key(), stack._count );
                     }
                 }
             }

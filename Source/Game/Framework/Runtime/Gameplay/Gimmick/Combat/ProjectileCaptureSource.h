@@ -8,11 +8,10 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ICaptureSource.h"
-
-#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

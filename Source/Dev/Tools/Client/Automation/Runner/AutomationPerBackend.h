@@ -5,7 +5,7 @@
  *          시나리오 상태는 프로세스로 끊긴다(백엔드 사이에 씬 · 전역 변수 · 장치가 이어지지 않는다). 골든이 백엔드별이라 자식마다 제 골든과 견준다.
  *          자식의 로그는 `-log-file` 로 따로 쓴다 — 부모가 `-log-file=X.log` 를 받았으면 `X.<백엔드>.log`, 아니면 `Automation/<시나리오>/matrix-<프로세스>/<백엔드>.log`.
  *          보고(`-scenario-report=R.json`)를 받았으면 자식은 `R.<백엔드>.json`, 부모는 `R.json` 에 백엔드별 결과(맡은 단계 · 띄운 시각 · 종료 코드)를 쓴다. 받지 않아도 자식은 기본 폴더의 `<백엔드>.json`, 부모는 `parent.json` 에 쓴다 —
- *          부모가 그 보고의 `records[]`(`<Record>`)를 시나리오마다 백엔드 사이에 견주고(`findRecordMismatches`), 하나라도 다르면 실행이 실패(10)다. 언리얼 자동화의 결정성 대조 자리다.
+ *          부모가 그 보고의 `records[]`(`<Record>`)를 시나리오마다 백엔드 사이에 견주고(`findRecordMismatches`), 하나라도 다르거나 같이 맡은 백엔드가 열리지 않아 견줄 상대가 없으면 실행이 실패(10)다. 언리얼 자동화의 결정성 대조 자리다.
  *          자식 창은 2 열 바둑판으로 놓아(`-WinTile` · `-WinTileColumns`, 칸 간격은 자식 창이 제 틀 두께로 정한다, 넘겨받은 인자에 `-WinX` · `-WinTile` 이 있으면 두지 않는다) 백엔드마다 화면이 겹치지 않고 한 번에 보인다.
  *          자식마다 실행 뿌리(`<이 실행 뿌리>/<백엔드>`, `ProcessRoots::_run`, 환경 `SW_RUN_ROOT`)를 비워 준다. 자식의 상태(사용자 데이터 · 에디터 상태 · 시나리오 사본)가 모두 그 아래다.
  *          자식은 로그가 정지 시한(`AutomationTimeLimits::kProcessStall`) 넘게 자라지 않거나 프로세스 시한(`kProcessKillSeconds` × 그 자식이 맡은 단계 수, `computeProcessKillTimeout`)을 넘기면 죽이고 시간 초과(12)로 센다.
@@ -36,7 +36,7 @@ namespace sw
 
     /**
      * @enum AutomationBackendSplit @brief 체인의 시나리오를 백엔드에 어떻게 나눠 줄지입니다(`-scenario-backend-split=independent|all|every-backend|one-backend`).
-     * @details Independent 는 판정이 백엔드에 달린 시나리오만 모두에게 주고, All 은 모든 시나리오를 돌아가며 하나에게 준다 — 그림 · 기록 대조는 모든 백엔드를 도는
+     * @details Independent 는 시나리오의 판정 정도(`AutomationBackendEvaluation`)만큼의 백엔드에 주고, All 은 모든 시나리오를 돌아가며 하나에게 준다 — 그림 · 기록 대조는 둘 이상의 백엔드를 도는
      *          구성(Release)이 맡고, 검사 빌드(Debug)는 단언 · 검사를 시나리오마다 한 번 지나는 것이 목적이라 All 이다(언리얼 CI 가 Debug 를 RHI 하나로 도는 것과 같다).
      *          EveryBackendPart · OneBackendPart 는 Independent 의 두 몫이다 — 같은 목록을 받은 ctest 항목 둘이 한 몫씩 돈다. 백엔드 하나에서 도는 몫은 자식이 겹칠 까닭이 없어
      *          슬롯을 적게 쥔 항목(`-scenario-backend-slots`)으로 떼면, 모든 백엔드 몫이 슬롯 넷을 쥔 동안 남는 ctest 슬롯에서 돈다. 두 몫의 배정은 Independent 와 같다(같은 판정 · 같은 돌림 차례).
@@ -47,7 +47,7 @@ namespace sw
         None,             ///< 모든 시나리오를 모든 백엔드에서
         Independent,      ///< 백엔드와 무관한 시나리오만 하나씩
         All,              ///< 모든 시나리오를 하나씩
-        EveryBackendPart, ///< Independent 가운데 모든 백엔드에서 도는 시나리오만(나머지는 돌지 않는다)
+        EveryBackendPart, ///< Independent 가운데 둘 이상의 백엔드에서 도는 시나리오만(나머지는 돌지 않는다)
         OneBackendPart,   ///< Independent 가운데 하나씩 돌아가며 도는 시나리오만(나머지는 돌지 않는다)
     };
 
@@ -103,10 +103,12 @@ namespace sw
         static vector<string> filterPassThroughArguments( const vector<string>& listOriginalArgument );
 
         /**
-         * @brief 같은 시나리오의 백엔드별 기록(@p listRecord)을 순번마다 견주어, 다른 순번마다 한 줄을 돌려줍니다(모두 같거나 백엔드가 하나면 빈 목록).
+         * @brief 같은 시나리오의 백엔드별 기록(@p listRecord)을 순번마다 견주어, 다른 순번마다 한 줄을 돌려줍니다(모두 같으면 빈 목록).
          * @details 줄 모양: `record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118 gl=120`. 이름(프레임 · 감시 값)이 다른 백엔드는 `'frame N 이름 = 값'` 을, 그 순번이 없는 백엔드는 `(none)` 을 적는다.
+         *          백엔드가 하나면 견줄 것이 없어 빈 목록이다. 다만 그 하나가 기록을 남겼고 같이 맡은 백엔드(@p listUnusableBackend)가 이 기계에서 열리지 않았으면 한 줄을 돌려준다 —
+         *          둘에게만 맡긴 `<Record>` 시나리오가 대조 없이 통과하지 않는다.
          */
-        static vector<string> findRecordMismatches( const vector<Records>& listRecord );
+        static vector<string> findRecordMismatches( const vector<Records>& listRecord, const vector<string>& listUnusableBackend = {} );
 
         /**
          * @brief 백엔드마다 자식을 동시에 띄우고 모두 끝나기를 기다린 뒤 모은 종료 코드를 돌려줍니다(파일 머리 주석의 규칙).
@@ -117,11 +119,11 @@ namespace sw
     private:
         /**
          * @brief 백엔드마다(@p params 의 `_listBackend` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
-         * @details Independent 로 나누면 판정이 백엔드에 달린 단계(등록이 `_bBackendEvaluation` 인 `<ExpectImage>` · `<Record>` … · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
-         *          나머지는 순서대로 돌아가며 하나에게 준다. 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 `<WaitUntil>` 은 판정이 아니라 준비라 세지 않는다.
+         * @details Independent 로 나누면 시나리오 단계의 가장 큰 판정 정도(`AutomationBackendEvaluation`)를 따른다. `EveryBackend`(`<ExpectImage>` · `<ExpectImagesDiffer>` · `<SimulateAppSuspend>` · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)는 모두에게,
+         *          `CrossCheck`(CPU 값의 `<Record>`)는 순서대로 이어지는 둘에게, 나머지는 돌아가며 하나에게 준다. 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 `<WaitUntil>` 은 판정이 아니라 준비라 세지 않는다.
          *          All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
          *          읽지 못하는 시나리오도 모두에게 준다 — 자식마다 읽기 오류를 낸다.
-         *          EveryBackendPart 는 Independent 의 배정에서 모두에게 간 것만, OneBackendPart 는 하나에게 간 것만 남긴다 — 두 몫을 합치면 Independent 의 배정 그대로다(빠지는 시나리오가 없다).
+         *          EveryBackendPart 는 Independent 의 배정에서 둘 이상에게 간 것만, OneBackendPart 는 하나에게 간 것만 남긴다 — 두 몫을 합치면 Independent 의 배정 그대로다(빠지는 시나리오가 없다).
          *          맡은 것이 없는 백엔드의 목록은 빈 글이다.
          */
         FUNCTION( TestCallable )

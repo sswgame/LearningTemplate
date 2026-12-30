@@ -63,8 +63,6 @@ namespace sw
         void resetViewTargets();
         /** @brief 렌더러를 모두 내립니다(디바이스가 살아 있을 때, 주 렌더러보다 먼저 — 주 렌더러의 PSO 캐시를 빌려 쓴다). */
         void shutdown();
-        /** @brief 서서 그리는 렌더러 수입니다(자동화 감시 값 `Editor.ScenePreviewRenderers` — 미리보기 창 하나에 하나). 어느 스레드에서 읽어도 된다. */
-        uint32 getLiveCount() const { return _liveCount.load(); }
 
     private:
         /** @brief 화면 밖 씬 하나를 그리는 렌더러입니다. */
@@ -80,7 +78,7 @@ namespace sw
 
     private:
         vector<Entry>                                  _listEntry;
-        atomic<uint32>                                 _liveCount;     ///< 서서 그리는 항목 수(렌더 스레드가 공개한 값)
+        atomic<uint32>                                 _liveCount;     ///< 서서 그리는 항목 수(렌더 스레드가 공개한 값 — 자동화 감시 값 `Editor.ScenePreviewRenderers`)
         atomic<uint32>                                 _failedCount;   ///< 서지 못해 멈춘 항목 수(렌더 스레드가 공개한 값)
         IDAllocator<uint32, IDPolicy::AtomicMonotonic> _captureKeyIDs; ///< `allocateCaptureSceneKey` 의 번호 공간(표시 비트 밖, 아무 스레드)
 

@@ -8,11 +8,11 @@
 
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/Module/ModuleAPISymbols.h"
 
 #include "Engine/Base/Module/GameAPI.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Module/ModuleCatalog.h"
-#include "Engine/System/Module/ModuleInstanceUtil.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -141,7 +141,7 @@ namespace sw
 
     bool DynamicGameModuleLoader::exportGameAPITable( DynamicLibraryView library, GameAPI& outAPI )
     {
-        return ModuleInstanceUtil::exportAPIFromLibrary<GameAPI, PFN_ExportGameAPI>( library, kGameModuleSymbols, outAPI );
+        return kGameModuleSymbols.exportAPI<GameAPI, PFN_ExportGameAPI>( library, outAPI );
     }
 
     bool DynamicGameModuleLoader::registerModuleTypes( string_view moduleName )
@@ -177,7 +177,7 @@ namespace sw
 
     bool DynamicGameModuleLoader::isGameLibraryUsable( DynamicLibraryView library ) const
     {
-        return ModuleInstanceUtil::isLibraryUsable<GameAPI, PFN_ExportGameAPI>( library, kGameModuleSymbols );
+        return kGameModuleSymbols.isLibraryUsable<GameAPI, PFN_ExportGameAPI>( library );
     }
 
     void DynamicGameModuleLoader::onAfterKitReload()

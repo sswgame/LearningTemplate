@@ -9096,6 +9096,7 @@
       "paths": [
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Runtime/Online",
+        "Source/Dev/Features/ServerDirectory",
         "Source/Programs/OnlineLoadBot",
         "Source/Engine/Network/Server",
         "Test/Unit/Engine/System/Config/Network/TestServerConfig.cpp",

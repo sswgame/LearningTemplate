@@ -7,12 +7,11 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/RenderTargetRegistrySubsystem.h"
 
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
-
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 
 namespace sw::editor
 {

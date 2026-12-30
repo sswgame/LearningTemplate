@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  생존 공포의 어둠과 패배: 손전등을 배터리(60 초)가 다할 때까지 켜 두기 → 다시 켜지지 않음 → 어두운 복도에서 정신력이 초당 5 씩 줄어 30 % 아래에서 환각 → 밝은 홀에서 회복 → 다시 어둠에서 정신력 0 → 결과 `lose`.
+  생존 공포의 어둠: 손전등 키로 켜고 끄기 → 어두운 복도로 걸어 들어가면 정신력이 준다. 배터리가 다하는 것 · 환각 · 회복 · 정신력 0 의 패배는 단위 테스트(SurvivalHorrorRulesTest · SurvivalHorrorGameModeTest)가 본다.
   홀 x 0..10, 복도 x 10..18(어둡다). 시작 (5,4), 4 m/s.
   실행: App -scenario=dev/game/automation/survival_horror/survival_horror_dark.scenario.xml -unattended
 -->
-<Scenario name="game.survival_horror.survival_horror_dark" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.survival_horror.survival_horror_dark" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="survivalhorror"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="5" tolerance="0.01" timeoutFrames="120"/>
@@ -13,33 +13,14 @@
 	<Expect watch="SurvivalHorror.Battery" equals="60"/>
 	<Action name="SurvivalHorror.Light"/>
 	<WaitUntil watch="SurvivalHorror.Flashlight" equals="1" timeoutFrames="10"/>
-	<WaitUntil watch="SurvivalHorror.Battery" equals="0" timeout="62"/>
-	<WaitUntil watch="SurvivalHorror.Flashlight" equals="0" timeoutFrames="10"/>
+	<AdvanceSimulation frames="2"/> <!-- 누름 사이(프레임 경계) -->
 	<Action name="SurvivalHorror.Light"/>
-	<AdvanceSimulation frames="6"/> <!-- 켜졌다면 이 사이에 켜진다(일어나지 않음 — 시간이 내용) -->
-	<Expect watch="SurvivalHorror.Flashlight" equals="0"/>
-	<Expect watch="SurvivalHorror.Sanity" equals="100"/>
+	<WaitUntil watch="SurvivalHorror.Flashlight" equals="0" timeoutFrames="10"/>
 	<ActionAxis name="Move" x="1" holdTime="1.75"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="12" tolerance="0.4" timeout="3.75"/>
 	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
 	<Expect watch="SurvivalHorror.Dark" equals="1"/>
 	<Expect watch="SurvivalHorror.Hallucinating" equals="0"/>
-	<WaitUntil watch="SurvivalHorror.Hallucinating" equals="1" timeout="20"/>
-	<Expect watch="SurvivalHorror.Sanity" near="30" tolerance="0.5"/>
-	<!-- 밝은 홀에서 돌아온다 -->
-	<ActionAxis name="Move" x="-1" holdTime="1"/>
-	<WaitUntil watch="SurvivalHorror.PlayerX" near="8" tolerance="0.4" timeout="3"/>
-	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
-	<Expect watch="SurvivalHorror.Dark" equals="0"/>
-	<WaitUntil watch="SurvivalHorror.Sanity" atLeast="35" timeout="8"/>
-	<Expect watch="SurvivalHorror.Hallucinating" equals="0"/>
-	<ActionAxis name="Move" x="1" holdTime="1"/>
-	<WaitUntil watch="SurvivalHorror.PlayerX" near="12" tolerance="0.4" timeout="3"/>
-	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
-	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeout="15"/>
-	<Expect watch="SurvivalHorror.Health" equals="100"/>
-	<ExpectLog id="SurvivalHorror.Ended" contains="lost" count="1"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<WaitUntil watch="SurvivalHorror.Sanity" atMost="90" timeout="5"/>
 	<Pass/>
 </Scenario>

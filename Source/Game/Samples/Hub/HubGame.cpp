@@ -25,14 +25,12 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Network/Session/NetMessageChannel.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/World/Object/Component/ComponentStateCodec.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerList.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
-#include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameModuleExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
@@ -40,13 +38,10 @@
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Online/HubMatchSession.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterWardComponent.h"
 
 namespace sw
 {
-    /** @brief 허브 게임 인스턴스입니다. 모드 · 온라인 흐름을 들고, 허브 · 사격장의 복제 스키마와 상태 컴포넌트를 올립니다. */
+    /** @brief 허브 게임 인스턴스입니다. 모드 · 온라인 흐름을 들고, 허브 · 사격장의 복제 스키마를 올립니다. */
     class HubGame : public GameInstance
     {
     public:
@@ -73,15 +68,6 @@ namespace sw
         : _mods{ nullptr }
         , _onlineFlow{}
     {
-        // 키트 시연 디렉터(GameModeComponent 파생 — ActionPlatformerGameModeComponent …)의 판 상태를 세이브 · 핫 리로드에 싣는다. 바탕 형식 하나로 올리면
-        // 파생이 모두 실린다(순회는 파생을 포함하고 상태는 가상 serializeState). 올리지 않으면 game.save · game.load 가 판을 조용히 새로 연다(kitdemo_respawn 4).
-        getStateSnapshot().registerStatefulComponent<GameModeComponent>();
-        // 사격장 적의 규칙 상태다. 적은 감독이 세운 몸이라 감독의 몸 상태(`GameModeComponent`)가 이 코덱 바이트를 싣는다.
-        getStateSnapshot().registerStatefulComponent<ShooterEnemyComponent>();
-        // 사격장 플레이어의 무기 · 체력 상태다. 시작에서 첫 값을 둔 뒤 이 바이트를 연다.
-        getStateSnapshot().registerStatefulComponent<ShooterPlayerComponent>();
-        // 병동 무대 규칙(체력 · 단말 · 경직 · 동료 · 수호자 · 문 · 이면 세계)의 상태다. 올리지 않으면 game.load 가 병동 판을 새로 연다.
-        getStateSnapshot().registerStatefulComponent<ShooterWardComponent>();
     }
 
     HubGame::~HubGame() = default;
@@ -98,7 +84,8 @@ namespace sw
 
     bool HubGame::onInitialize()
     {
-        return registerScopedSubsystem( &_onlineFlow ) && registerScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow.getMatchSession() ) && registerScopedSubsystem( &_onlineFlow.getFriends() );
+        return registerScopedSubsystem( &_onlineFlow ) && registerScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow.getMatchSession() ) &&
+               registerScopedSubsystem( &_onlineFlow.getFriends() ) && registerScopedSubsystem( &_onlineFlow.getServerList() );
     }
 
     void HubGame::onUpdate( GameSeconds deltaTime )

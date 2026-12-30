@@ -9,7 +9,7 @@
 
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
@@ -53,7 +53,10 @@ namespace sw
         hashed_string _label{}; ///< 손 처리기 — 글자로 접는다
 
         PROPERTY( RuntimeState )
-        GameObjectHandle _targetObject; ///< 손 처리기 — 가리키는 오브젝트의 이름으로 접는다
+        GameObjectHandle _targetObject; ///< 값 형식 — 가리키는 오브젝트의 이름으로 접는다
+
+        PROPERTY( RuntimeState )
+        vector<GameObjectHandle> _listTargetObject;
 
         PROPERTY( RuntimeState )
         StateHashTestPart _part;

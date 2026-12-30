@@ -21,11 +21,11 @@
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ITimeCatchUp.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

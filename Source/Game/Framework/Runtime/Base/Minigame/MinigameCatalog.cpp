@@ -2,14 +2,42 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameCatalog.h"
 
+#include "Core/Log/Logger.h"
+
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Platform/Input/Map/InputMapSourceList.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 게임이 싣는 팩 전체의 미니게임이 `inputMap` 으로 적은 맵을 정의 차례로 더합니다(`InputMapSourceCollectFunction`). */
+        [[nodiscard]] bool collectMinigameInputMaps( string_view packRoot, vector<AssetID>& outListAsset )
+        {
+            const expected<vector<SharedAssetRef<MinigameCatalog>>> listCatalog = MinigameCatalog::loadCatalogs( packRoot );
+            if ( listCatalog.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "MinigameCatalog.InputMapsUnread", "팩 '%#' 의 미니게임 정의를 읽지 못해 입력 맵을 모으지 못했습니다: %#", packRoot, listCatalog.error() );
+                return false;
+            }
+            for ( const SharedAssetRef<MinigameCatalog>& pCatalog : *listCatalog )
+            {
+                for ( const MinigameDef& definition : pCatalog->getMinigames() )
+                {
+                    if ( definition._inputMap.isSet() )
+                        outListAsset.push_back( AssetID{ definition._inputMap.get() } );
+                }
+            }
+            return true;
+        }
+    } // namespace
+
+    SW_STATIC_REGISTRATION( InputMapSourceRegistration, Minigame, "Minigame", &collectMinigameInputMaps );
+
     MinigameCatalog::MinigameCatalog()
         : _catalog{}
     {

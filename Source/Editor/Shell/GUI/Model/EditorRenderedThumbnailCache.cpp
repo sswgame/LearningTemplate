@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 
+#include "Dev/Tools/Client/Capture/SceneCapture.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
@@ -22,6 +23,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -59,6 +61,14 @@ namespace sw::editor
             {
                 const uint32 sharedJobCount = CaptureReadiness::countPendingSceneJobs( nullptr );
                 return CaptureReadiness::countPendingSceneJobs( &manager ) > sharedJobCount;
+            }
+
+            /** @brief 씬 키 @p sceneKey 를 그린 렌더러가 지난 프레임에 그리지 못하고 버린 배치가 있는지입니다 — 기다려도 대상이 빠진 그림이다. 지난 프레임에 그리지 않았으면 false 입니다. */
+            static bool hasFailedBatch( SceneKey sceneKey )
+            {
+                const RenderThread* const                    pRenderThread = editor::EditorSubsystem::findSubsystem<RenderThread>();
+                const optional<RenderThread::SceneReadiness> readiness     = pRenderThread != nullptr ? pRenderThread->findSceneReadiness( sceneKey ) : nullopt;
+                return readiness.has_value() && readiness->_failedCount != 0;
             }
         };
     } // namespace
@@ -305,7 +315,7 @@ namespace sw::editor
             const GameObjectManager& manager       = *_viewport.getScene()->getObjectManager();
             const bool               bUnloadedMesh = EditorRenderedThumbnailCacheInternal::hasUnloadedMesh( manager );
             AABB                     bounds;
-            if ( bUnloadedMesh == false && MeshComponent::tryComputeVisibleBounds( manager, bounds ) == false )
+            if ( bUnloadedMesh == false && SceneCapture::tryComputeVisibleBounds( manager, bounds ) == false )
             {
                 finishJob( AsyncLoadState::Failed ); // 그릴 메시가 없다 — 다른 씬의 텍스처 읽기를 기다리지 않는다
                 return;
@@ -321,7 +331,7 @@ namespace sw::editor
 
         // 타깃은 청한 다음 프레임에 생긴다 — 그 전에는 낸 뷰가 없다.
         const bool bImageDrawn = _viewport.getRenderTarget() != 0 && _viewport.getSubmittedFrameCount() > 0 && _viewport.isImageReady() && CaptureReadiness::isCompilingShaders( *_viewport.getSceneKey() ) == false;
-        if ( _job->_drawnFrames.record( bImageDrawn, CaptureReadiness::countFailedBatches( *_viewport.getSceneKey() ) != 0 ) )
+        if ( _job->_drawnFrames.record( bImageDrawn, EditorRenderedThumbnailCacheInternal::hasFailedBatch( *_viewport.getSceneKey() ) ) )
         {
             finishJob( _job->_drawnFrames._bFailed ? AsyncLoadState::Failed : AsyncLoadState::Ready ); // 버린 배치의 까닭(셰이더 · PSO)은 렌더러가 오류로 남겼다
             return;

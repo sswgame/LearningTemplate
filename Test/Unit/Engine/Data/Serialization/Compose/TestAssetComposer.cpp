@@ -81,7 +81,7 @@ SW_TEST_CASE( AssetComposerTest, RuleTableIsACookRootAsset )
 
 /**
  * @brief [AssetComposerTest] 선언에서 만든 규칙 표는 리플렉션에서 만든 규칙과 같다
- * @details 게이트를 두는 까닭: 쿠킹은 게임 · 키트 코드를 보지 못해 생성기(`inheritance_rule_table.py`)가 선언의 글에서 만든 표를 읽고, 상속 저장 · 층은 리플렉션에서 규칙을 만든다. 둘이 어긋나면
+ * @details 게이트를 두는 까닭: 쿠킹은 리플렉션 대신 생성기(`inheritance_rule_table.py`)가 선언의 글에서 만든 표를 읽고, 상속 저장 · 층은 리플렉션에서 규칙을 만든다. 둘이 어긋나면
  *          쿠킹본만 다른 값이 되는데 형식으로 막을 수 없다. 이 실행 파일에 올라온 형식만 본다(`Test/` 의 형식은 표에 없다).
  */
 SW_TEST_CASE( AssetComposerTest, DeclaredRulesMatchReflection )

@@ -8,6 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
@@ -95,7 +97,7 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "viseme track"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::LipSyncImport ); }
-            bool         isSourceFile( string_view path ) const override { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
+            bool         isSourceFile( string_view path ) const override { return AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( VisemeTrack::kVoiceFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 // 런타임이 트랙을 찾는 곁 파일 규칙과 같은 함수로 자리를 짓는다(둘이 갈리면 구운 트랙을 런타임이 못 찾는다).
@@ -157,14 +159,14 @@ namespace sw::editor
 
     bool LipSyncImporter::isRawVoicePath( string_view path )
     {
-        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
+        return AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
     }
 
     bool LipSyncImporter::hasDecodableVoiceExtensions( const AssetIdentityRules& rules )
     {
         uint32 ruleCount     = 0;
         bool   bAllDecodable = true;
-        rules.forEachSourceExtension( VisemeTrack::kVoiceFolder, [&ruleCount, &bAllDecodable]( string_view extension )
+        AssetImportRules{ rules }.forEachSourceExtension( VisemeTrack::kVoiceFolder, [&ruleCount, &bAllDecodable]( string_view extension )
         {
             ++ruleCount;
             bAllDecodable = bAllDecodable && AudioClipAssetType::isDecodable( extension );

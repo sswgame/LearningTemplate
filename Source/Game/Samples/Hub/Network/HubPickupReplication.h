@@ -10,9 +10,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -83,7 +84,6 @@ namespace sw
     private:
         vector<ServerSlot>            _listSlot;
         RemotePawnTable<RemotePickup> _remoteTable;
-        vector<uint8>                 _bytesScratch;
         uint8                         _bOverflowReported;
     };
 } // namespace sw

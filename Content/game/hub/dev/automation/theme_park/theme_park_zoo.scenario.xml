@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  동물 우리 돌보기 — 우리를 짓고 손보고 사육사를 두면 동물이 늘고 탈출하지 않는다. 시험판 themeparklab 의 우리는 두 마리로 시작하고 번식이 20 초다.
+  동물 우리 돌보기 — 우리 짓기 · 손보기 · 사육사 고용의 입력. 시험판 themeparklab 의 우리는 두 마리로 시작한다. 번식 · 탈출은 단위 테스트(ThemeParkOperationsTest.TendedExhibitBreeds)가 본다.
   돈: 14000 - 회전목마 1500 - 우리 6000 = 6500, 손보기 한 번에 200. 첫 손님이 표를 사기(18 초쯤) 전에 끝나 값이 흔들리지 않는다.
   실행: ctest -R Scenario.hub
 -->
@@ -10,6 +10,9 @@
 	<DevCommand line="minigame.enter themeparklab ParkEntrance"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="ThemePark.RideCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="ThemePark.BreakdownCount" equals="0"/>
+	<Expect watch="ThemePark.RepairCount" equals="0"/>
+	<Expect watch="ThemePark.LitterCleaned" equals="0"/>
 	<Action name="Park.BuildExhibit"/>
 	<WaitUntil watch="ThemePark.AnimalCount" equals="2" timeoutFrames="60"/>
 	<Expect watch="ThemePark.Cash" atLeast="6450"/>
@@ -19,8 +22,7 @@
 	<WaitUntil watch="ThemePark.Cash" atMost="6300" timeoutFrames="30"/>
 	<Action name="Park.HireZookeeper"/>
 	<WaitUntil watch="ThemePark.StaffCount" equals="1" timeoutFrames="30"/>
-	<WaitUntil watch="ThemePark.BirthCount" atLeast="1" timeoutFrames="4000"/>
-	<Expect watch="ThemePark.AnimalCount" atLeast="3"/>
+	<Expect watch="ThemePark.BirthCount" equals="0"/> <!-- 태어나기 전이다(번식 20 초) -->
 	<Expect watch="ThemePark.EscapeCount" equals="0"/>
 	<Pass/>
 </Scenario>

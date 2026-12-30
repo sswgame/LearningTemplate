@@ -11,6 +11,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
@@ -18,7 +19,6 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraUserSettings.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -30,16 +30,12 @@ namespace sw
 
     namespace
     {
-        struct AssetPackIndexInternal
-        {
-            static constexpr const utf8* kRootName  = "AssetIndex";
-            static constexpr const utf8* kEntryName = "Asset";
-        };
+        constexpr const utf8* kRootName  = "AssetIndex";
+        constexpr const utf8* kEntryName = "Asset";
     } // namespace
 
     expected<string> AssetPackIndex::makeText( string_view domain ) const
     {
-        using Internal                     = AssetPackIndexInternal;
         vector<AssetIndexEntry> listSorted = _listEntry;
         VectorUtil::sort( listSorted, []( const AssetIndexEntry& left, const AssetIndexEntry& right )
         { return left._guid < right._guid; } );
@@ -47,7 +43,7 @@ namespace sw
         if ( unique.has_value() == false )
             return unexpected( unique.error() );
         XMLDocument   document;
-        const XMLNode root = document.appendRoot( Internal::kRootName );
+        const XMLNode root = document.appendRoot( kRootName );
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const AssetIndexEntry& entry : listSorted )
         {
@@ -57,7 +53,7 @@ namespace sw
             AssetPackIndexEntryDef def;
             def._guid = entry._guid.toString();
             def._path = string{ packPath };
-            XMLFields::writeProperties( root.appendChild( Internal::kEntryName ), def );
+            XMLFields::writeProperties( root.appendChild( kEntryName ), def );
         }
         for ( const AssetIdentityRedirect& redirect : _listRedirect ) // 표의 글 순서다 — 같은 입력은 같은 바이트
         {
@@ -68,11 +64,10 @@ namespace sw
 
     expected<AssetPackIndex> AssetPackIndex::parseText( string_view text, string_view sourceName, string_view domain )
     {
-        using Internal = AssetPackIndexInternal;
         XMLDocument document;
         if ( document.parse( text, sourceName ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the asset index is not XML", sourceName } );
-        const XMLNode root = document.getRoot( Internal::kRootName );
+        const XMLNode root = document.getRoot( kRootName );
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
             return unexpected( Error{ Error::Type::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
         AssetPackIndex index;
@@ -87,7 +82,7 @@ namespace sw
                 index._listRedirect.push_back( *redirect );
                 continue;
             }
-            if ( line.isNamed( Internal::kEntryName ) == false )
+            if ( line.isNamed( kEntryName ) == false )
                 return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
             auto [entry, bEntryRead]       = XMLFields::readPropertiesAndReport<AssetPackIndexEntryDef>( line, sourceName );
             const optional<AssetGUID> guid = AssetGUID::tryParse( entry._guid );

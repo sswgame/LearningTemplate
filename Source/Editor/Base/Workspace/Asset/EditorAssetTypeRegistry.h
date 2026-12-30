@@ -93,7 +93,7 @@ namespace sw::editor
         CookableSource, ///< 엔진의 쿠킹 규칙(`AssetCookPath::isCookableSource`)을 따른다. 쿠커가 쿠킹하는 저작 소스만 해당한다(씬 · 프리팹)
         EndsWith,       ///< 경로가 접미사 하나로 끝난다(`.theme.xml` 처럼 점이 둘 이상인 이름)
         Extension,      ///< 경로의 확장자가 목록 하나다(`.png`)
-        ImportSource,   ///< 경로의 확장자가 임포트하는 원본이다(`AssetIdentityRules::isImportSource` — 확장자의 정본은 `Config/Dev/AssetIdentity.json` 이고 에디터가 따로 적지 않는다)
+        ImportSource,   ///< 경로의 확장자가 임포트하는 원본이다(`AssetImportRules::isImportSource` — 확장자의 정본은 `Config/Dev/AssetIdentity.json` 이고 에디터가 따로 적지 않는다)
     };
 
     /**
@@ -236,7 +236,7 @@ namespace sw::editor
 
         /** @brief 도구 패널 제목입니다. 전용 패널이 없으면 빈 문자열입니다. */
         static const utf8* getPanelTitle( const EditorAssetType& type );
-        /** @brief 경로를 여는 도구 패널의 종류입니다(가장 긴 접미사가 이긴다). 전용 패널이 없으면 알 수 없음입니다. 여는 요청은 `EditorWorkspaceSubsystem::requestOpenDocumentPanel` 입니다. */
+        /** @brief 경로를 여는 도구 패널의 종류입니다(가장 긴 접미사가 이긴다). 전용 패널이 없으면 알 수 없음입니다. 여는 요청은 `EditorPanelRequestSubsystem::requestOpenDocumentPanel` 입니다. */
         static EditorAssetType findPanelTypeForPath( string_view assetPath );
 
         /**
@@ -279,7 +279,7 @@ namespace sw::editor
         /** @brief 임포트 대화상자용 접미사를 outListExtension 에 추가합니다. */
         static void appendImportExtensions( vector<string>& outListExtension );
 
-        /** @brief 워크스페이스 포커스가 지정한 종류이면 그 경로를 반환하고, 아니면 빈 문자열을 반환합니다. */
+        /** @brief 에셋 포커스가 지정한 종류이면 그 경로를 반환하고, 아니면 빈 문자열을 반환합니다. */
         static string_view matchingFocusedPath( const EditorAssetType& type );
         /** @brief 포커스 경로나 extraToken 이 바뀌었으면 inoutLastKey 를 갱신하고 true 를 반환합니다. */
         static bool syncWorkspaceFocusKey( string& inoutLastKey, uint64 extraToken );

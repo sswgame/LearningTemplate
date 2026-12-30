@@ -21,10 +21,10 @@
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/RenderTargetRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
@@ -112,9 +112,11 @@ namespace sw
                 device.executeCommandList( pCmd->closeCommandList() );
             }
 
-            void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented,
-                                       vector<RenderTargetInfo> listExtraTarget ) override
+            void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented, vector<RenderTargetInfo> listExtraTarget ) override
             {
+                RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
+                if ( pRegistry == nullptr )
+                    return;
                 vector<RenderTargetInfo> listTarget;
                 listTarget.reserve( pool.getAll().size() + listExtraTarget.size() );
                 for ( const auto& [name, attachment] : pool.getAll() )
@@ -172,7 +174,13 @@ namespace sw
                 // 이름순으로 정렬해 둔다. 해시맵 순서는 실행마다 달라서, 정렬하지 않으면 목록이 프레임마다 흔들리는 것처럼 보인다.
                 VectorUtil::sort( listTarget, []( const RenderTargetInfo& lhs, const RenderTargetInfo& rhs )
                 { return lhs._name < rhs._name; } );
-                registry.publish( std::move( listTarget ) );
+                pRegistry->publish( std::move( listTarget ) );
+            }
+
+            void clearRenderTargets() override
+            {
+                if ( RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>() )
+                    pRegistry->clear();
             }
 
             void serviceAfterFrameEnd( IRHIDevice& device ) override

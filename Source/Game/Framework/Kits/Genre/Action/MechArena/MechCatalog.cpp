@@ -39,28 +39,25 @@ namespace sw
 
     namespace
     {
-        struct MechCatalogInternal
+        /** @brief 형태 @p mode 의 무기마다 종류가 요구하는 칸을 봅니다. Melee 는 `range` 를, Special 은 `projectile` 을 적어야 합니다(종류에 따라 다른 기본값을 두지 않는다). */
+        [[nodiscard]] bool validateMechWeapons( const MechModeDef& mode, ValidationContext& context )
         {
-            /** @brief 형태 @p mode 의 무기마다 종류가 요구하는 칸을 봅니다. Melee 는 `range` 를, Special 은 `projectile` 을 적어야 합니다(종류에 따라 다른 기본값을 두지 않는다). */
-            [[nodiscard]] static bool validateWeapons( const MechModeDef& mode, ValidationContext& context )
+            bool bValid = true;
+            for ( const MechWeaponSlotDef& slot : mode._listWeapon )
             {
-                bool bValid = true;
-                for ( const MechWeaponSlotDef& slot : mode._listWeapon )
+                if ( slot._type == MechWeaponType::Melee && slot._range.has_value() == false )
                 {
-                    if ( slot._type == MechWeaponType::Melee && slot._range.has_value() == false )
-                    {
-                        context.addError( "MechCatalog.WeaponIdTypeMelee", "<Weapon id=\"%#\"> of type Melee needs range=\"...\"", slot._id.c_str() );
-                        bValid = false;
-                    }
-                    if ( slot._type == MechWeaponType::Special && slot._projectileID.empty() )
-                    {
-                        context.addError( "MechCatalog.SpecialNeedsProjectile", "<Weapon id=\"%#\"> of type Special needs projectile=\"...\" (a ProjectileCatalog id)", slot._id.c_str() );
-                        bValid = false;
-                    }
+                    context.addError( "MechCatalog.WeaponIdTypeMelee", "<Weapon id=\"%#\"> of type Melee needs range=\"...\"", slot._id.c_str() );
+                    bValid = false;
                 }
-                return bValid;
+                if ( slot._type == MechWeaponType::Special && slot._projectileID.empty() )
+                {
+                    context.addError( "MechCatalog.SpecialNeedsProjectile", "<Weapon id=\"%#\"> of type Special needs projectile=\"...\" (a ProjectileCatalog id)", slot._id.c_str() );
+                    bValid = false;
+                }
             }
-        };
+            return bValid;
+        }
     } // namespace
 
     int32 MechDef::computeSlotOffset( int32 mode ) const
@@ -130,7 +127,6 @@ namespace sw
 
     bool MechCatalog::loadMech( const XMLNode& node, ValidationContext& context )
     {
-        using Internal     = MechCatalogInternal;
         auto [def, bValid] = XMLFields::readProperties<MechDef>( node, context );
         if ( def._listMode.empty() )
         {
@@ -155,7 +151,7 @@ namespace sw
         }
         for ( const MechModeDef& mode : def._listMode )
         {
-            bValid = Internal::validateWeapons( mode, context ) && bValid;
+            bValid = validateMechWeapons( mode, context ) && bValid;
         }
         if ( bValid == false )
         {

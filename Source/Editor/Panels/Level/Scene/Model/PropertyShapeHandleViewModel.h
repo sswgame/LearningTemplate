@@ -46,7 +46,8 @@
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeValue.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypedAddress.h"
 

@@ -5,7 +5,7 @@
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewModel.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
+#include "Dev/Tools/Client/Render/RenderTargetReadback.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -8,6 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
@@ -163,7 +165,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAType )
     uint32                        count{ 0 };
     for ( const sw::AbsolutePath& path : listFile )
     {
-        const bool bTexture = sw::StringUtil::contains( path.str(), "/textures/" ) && rules.isImportSource( sw::editor::TextureImporter::kImportFolder, path.str() );
+        const bool bTexture = sw::StringUtil::contains( path.str(), "/textures/" ) && sw::AssetImportRules{ rules }.isImportSource( sw::editor::TextureImporter::kImportFolder, path.str() );
         if ( bTexture == false )
             continue;
         ++count;

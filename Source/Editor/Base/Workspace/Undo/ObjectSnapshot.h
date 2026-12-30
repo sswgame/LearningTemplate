@@ -31,7 +31,7 @@ namespace sw
     {
         string         _xml;
         ObjectIdentity _identity;
-        uint64         _prefabSourceHash{ 0 }; ///< 찍을 때 이 인스턴스가 나온 프리팹의 판(`EditorWorkspaceSubsystem::findPrefabSourceHash`). 상태를 옛 판으로 되돌리면 판도 함께 돌아간다
+        uint64         _prefabSourceHash{ 0 }; ///< 찍을 때 이 인스턴스가 나온 프리팹의 판(`EditorSceneUtil::findPrefabSourceHash`). 상태를 옛 판으로 되돌리면 판도 함께 돌아간다
         string         _prefabOverrideXML;     ///< 놓은 인스턴스가 읽은 덮어쓰기(`Scene::PlacedPrefab::_loadedOverrideXML`). 지운 것을 되살릴 때 함께 돌려준다
 
         // 오브젝트 편집을 `CommandStack` 의 데이터 명령으로 만듭니다(UE `FTransaction` 의 오브젝트 레코드 자리).

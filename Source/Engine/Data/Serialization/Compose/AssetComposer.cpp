@@ -225,7 +225,7 @@ namespace sw
 
             /**
              * @brief 루트 이름으로 규칙을 찾아 펼칩니다(`flattenByRule`). 규칙이 없으면 오류입니다.
-             * @details 리플렉션 형식의 규칙은 선언에서 만든 표다 — 쿠커는 대상마다 지어진 형식이 다르고(서버는 Renderer 를 짓지 않는다) 게임 모듈을 올리기 전에 돈다.
+             * @details 리플렉션 형식의 규칙은 선언에서 만든 표다 — 쿠커는 대상마다 올리는 모듈(서버는 Server 대상만)과 지어진 형식(서버는 Renderer 를 짓지 않는다)이 다르다.
              */
             [[nodiscard]] static bool flattenByRootName( string_view text, string_view id, DataInheritanceSource& source, string& outText, bool& outbComposed )
             {

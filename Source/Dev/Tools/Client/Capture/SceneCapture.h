@@ -23,10 +23,12 @@
 
 namespace sw
 {
+    class GameObjectManager;
     class IRHIDevice;
     class RenderThread;
     class Scene;
     class Texture2D;
+    struct AABB;
 
     /**
      * @class SceneCapture
@@ -74,6 +76,8 @@ namespace sw
          *          시한(`CaptureReadiness::kReadyWait`)을 넘기거나, PSO 를 만들지 못해 그리지 못한 배치가 있으면 실패다.
          */
         [[nodiscard]] bool capture( Scene& scene, const Request& request, Result& outResult );
+        /** @brief 씬 @p manager 의 보이는 메시를 모두 덮는 월드 상자를 @p outBounds 에 담습니다(초상화 · 썸네일의 카메라 맞춤). 메시가 읽힌 것이 하나도 없으면 false 입니다. 게임 스레드에서 부릅니다. */
+        [[nodiscard]] static bool tryComputeVisibleBounds( const GameObjectManager& manager, AABB& outBounds );
 
     private:
         /** @brief 렌더 스레드로 넘기는 일감입니다. 게임 스레드가 채우고, 끝날 때까지 기다리는 명령 안에서 렌더 스레드가 읽고 결과를 적는다. */

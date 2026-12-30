@@ -2,7 +2,7 @@
  * @file DataTablePanel.h
  * @brief 로컬라이제이션 프로젝트 표(원문 · 문화권 번역 · 낡음/검토 상태) 및 게임 XML 데이터 테이블 편집기 패널
  * @details 문서 · 목록 · 읽기 · 저장은 `DataTableViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그리기와 입력란 글 · 원문 보기 토글 · 표 편집기만 든다.
- *          게임 데이터 표를 여는 길은 문서 기반(`EditorDocumentPanel`, Data 종류 가운데 `.xml`)이다 — 목록 클릭 · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 워크스페이스 포커스로 연다.
+ *          게임 데이터 표를 여는 길은 문서 기반(`EditorDocumentPanel`, Data 종류 가운데 `.xml`)이다 — 목록 클릭 · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 에셋 포커스로 연다.
  *          예전에는 목록 번호로만 고르는 자체 길이라 시나리오가 사본(`scratch/…`)을 가리킬 수 없었다. 현지화 표는 프로젝트 콤보가 고르는 두 번째 문서로 남는다(여러 파일 묶음이라 사본이 뜻이 없다).
  */
 #pragma once

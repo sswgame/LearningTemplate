@@ -3,9 +3,11 @@
 
 #include "Core/Base/BuildConfig.h"
 
+#include "Engine/Rendering/VFX/VFXComponent.h"
+#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -26,7 +28,7 @@ SW_TEST_CASE( VFXEffectPoolTest, PlaysUpToTheLimitThenReusesTheOldest )
     if constexpr ( build::kWithClientCode == false )
     {
         SW_EXPECT_FALSE( pool.play( splashKey, float3{ 0.0f, 0.0f, 0.0f }, kLimit ) );
-        SW_EXPECT_EQUAL( 0u, pool.getPoolSize( splashKey ) );
+        SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) ) == nullptr );
         return;
     }
     SW_EXPECT_FALSE( pool.play( splashKey, float3{ 0.0f, 0.0f, 0.0f }, 0 ) ); // 상한 0 은 틀 자리가 없다
@@ -34,13 +36,16 @@ SW_TEST_CASE( VFXEffectPoolTest, PlaysUpToTheLimitThenReusesTheOldest )
     {
         SW_EXPECT_TRUE( pool.play( splashKey, float3{ static_cast<float32>( index ), 0.0f, 0.0f }, kLimit ) );
     }
-    SW_EXPECT_EQUAL( 4u, pool.getPlayCount( splashKey ) );
-    SW_EXPECT_EQUAL( kLimit, pool.getPoolSize( splashKey ) );
+    // 0 · 1 번째 자리의 칸이 2 · 3 번째 자리로 옮겨 다시 튼다(만든 차례가 등록 차례다).
+    const auto countEffects = [&manager]() { return manager.getComponentRegistry().getAll<VFXComponent>().size(); };
+    SW_REQUIRE_EQUAL( size_t{ kLimit }, countEffects() );
+    SW_EXPECT_NEAR( 2.0f, manager.getComponentRegistry().getAll<VFXComponent>()[0]->getWorldPosition()._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, manager.getComponentRegistry().getAll<VFXComponent>()[1]->getWorldPosition()._x, 1.0e-4f );
     SW_EXPECT_TRUE( pool.play( otherKey, float3{ 0.0f, 0.0f, 0.0f }, kLimit ) );
-    SW_EXPECT_EQUAL( 1u, pool.getPoolSize( otherKey ) );
-    SW_EXPECT_EQUAL( 4u, pool.getPlayCount( splashKey ) );
+    SW_EXPECT_EQUAL( size_t{ kLimit } + 1, countEffects() );
     pool.onSceneCleared();
-    SW_EXPECT_EQUAL( 0u, pool.getPlayCount( splashKey ) );
+    SW_EXPECT_TRUE( pool.play( splashKey, float3{ 0.0f, 0.0f, 0.0f }, kLimit ) ); // 버린 풀의 칸을 돌려 쓰지 않고 새로 만든다
+    SW_EXPECT_EQUAL( size_t{ kLimit } + 2, countEffects() );
 }
 
 /**

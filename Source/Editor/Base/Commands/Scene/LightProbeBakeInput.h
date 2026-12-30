@@ -98,6 +98,8 @@ namespace sw
         uint32 getProbeCount() const { return static_cast<uint32>( _grid._listProbe.size() ); }
         /** @brief 다 베이크한 격자를 넘깁니다. 아직 덜 구웠으면 false 이고 @p outGrid 는 그대로입니다. 넘긴 뒤 작업은 비어 있다. */
         [[nodiscard]] bool takeGrid( LightProbeGrid& outGrid );
+        /** @brief 프로브 번호((z × Y + y) × X + x)의 월드 위치입니다. @p probeIndex 는 @p layout 의 프로브 수보다 작아야 한다. */
+        static float3 computeProbePosition( const LightProbeGridLayout& layout, uint32 probeIndex );
 
     private:
         /** @brief 모든 프로브를 구웠으면 true 입니다. */

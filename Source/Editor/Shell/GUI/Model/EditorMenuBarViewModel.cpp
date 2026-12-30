@@ -7,9 +7,10 @@
 #include "Editor/Base/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorLayoutStore.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -26,17 +27,17 @@ namespace sw::editor
 
     void EditorMenuBarViewModel::requestOpenDocumentPanel( const EditorAssetType& type )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( type );
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenDocumentPanel( type );
     }
 
     bool EditorMenuBarViewModel::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
     {
-        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().takeOpenPanelRequests( outListRequest );
+        return editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().takeOpenPanelRequests( outListRequest );
     }
 
     void EditorMenuBarViewModel::requestFloatPanelByID( string_view panelID )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( panelID );
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestFloatPanelByID( panelID );
     }
 
     void EditorMenuBarViewModel::processSceneRequests()
@@ -46,12 +47,12 @@ namespace sw::editor
 
     EditorPendingSceneAction EditorMenuBarViewModel::getPendingSceneAction()
     {
-        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction();
+        return editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().getPendingSceneAction();
     }
 
     void EditorMenuBarViewModel::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestUnsavedSceneChoice( choice );
+        editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().requestUnsavedSceneChoice( choice );
     }
 
     void EditorMenuBarViewModel::collectLayoutNames( vector<string>& outListName )

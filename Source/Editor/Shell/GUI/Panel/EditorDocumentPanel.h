@@ -33,17 +33,17 @@ namespace sw::editor
     ENUM()
     enum class EditorDocumentLoadPolicy : uint8
     {
-        OnFocus, ///< 워크스페이스 포커스가 이 종류의 문서를 가리킬 때 읽는다
+        OnFocus, ///< 에셋 포커스가 이 종류의 문서를 가리킬 때 읽는다
         OnOpen,  ///< 포커스가 없어도 첫 draw 에서 읽는다 - 기본 문서를 여는 용도
     };
 
     /**
      * @class EditorDocumentPanel
-     * @brief 워크스페이스 포커스 경로가 지정한 애셋 종류와 맞으면 문서를 바꿉니다. 경로 · 읽기 상태 · 되돌리기 글은 문서(`EditorDocument`)가 들고, 여기에는 그리기와 열기 팝업(`OpenBar`)만 있습니다.
+     * @brief 에셋 포커스 경로가 지정한 애셋 종류와 맞으면 문서를 바꿉니다. 경로 · 읽기 상태 · 되돌리기 글은 문서(`EditorDocument`)가 들고, 여기에는 그리기와 열기 팝업(`OpenBar`)만 있습니다.
      * @details 닫기 확인(Save / Don't Save / Cancel)은 `EditorPanel::requestClose` 가 문서 패널이 아닌 패널과 함께 한다. 저장하지 않고 닫으면
      *          `revertDocument` 로 편집을 버린다(기본은 `reloadDocument`).
      *          파일 하나를 문서로 고치는 패널은 모두 이 기반으로 연다(언리얼 `FAssetEditorToolkit` 의 자리) — 콘텐츠 브라우저 · 패널 안 목록 · 경로 칸 · 시나리오(`asset.openScratch`)가
-     *          같은 길(워크스페이스 포커스 → `canAcceptDocumentPath` → `loadDocument`)로 열고, 저장 왕복 시나리오(`panel.saveDocument` · `panel.reloadDocument`)가 사본 문서를 다룬다.
+     *          같은 길(에셋 포커스 → `canAcceptDocumentPath` → `loadDocument`)로 열고, 저장 왕복 시나리오(`panel.saveDocument` · `panel.reloadDocument`)가 사본 문서를 다룬다.
      *          자체 열기 길을 둔 패널(카탈로그 · 입력 맵 · 오디오 이벤트 · UI Preview · 어빌리티 카탈로그 · 데이터 테이블)은 시나리오가 사본을 가리킬 수 없어 이 기반으로 옮겼다.
      *          연 문서 경로가 없는 문서 패널(전역 변수 · 프로젝트 설정 · 메시 모디파이어)은 `EditorStateDocumentPanel` 이고, `EditorDocumentPanelBase` 은 이 둘만 상속할 수 있다.
      */
@@ -105,7 +105,7 @@ namespace sw::editor
          */
         void acceptFocusedDocument();
         /**
-         * @brief 문서를 엽니다. 워크스페이스 포커스로 넘기며, 문서 교체와 미저장 확인은 다음 그리기의 `updateFocusedDocument` 가 한다.
+         * @brief 문서를 엽니다. 에셋 포커스로 넘기며, 문서 교체와 미저장 확인은 다음 그리기의 `updateFocusedDocument` 가 한다.
          * @details 없는 경로를 넘기면 `loadDocument` 가 `ReadResult::Missing` 으로 빈 문서를 열 수 있다 — "새 문서" 단추가 이 길을 쓴다.
          */
         void requestOpenDocument( string_view assetPath );
@@ -113,7 +113,7 @@ namespace sw::editor
         void updateFocusedDocument();
         /**
          * @brief "Open..." 버튼(이 종류의 에셋을 찾아 고르는 팝업)과 최근 문서 콤보를 한 줄에 그립니다.
-         * @details 고른 문서는 워크스페이스 포커스로 넘긴다. 문서 교체와 미저장 확인은 다음 그리기의 `updateFocusedDocument` 가 한다.
+         * @details 고른 문서는 에셋 포커스로 넘긴다. 문서 교체와 미저장 확인은 다음 그리기의 `updateFocusedDocument` 가 한다.
          *          레이블은 `<패널 id>.open`, 팝업 검색 입력란은 `<패널 id>.open.search`, 목록 항목은 `<패널 id>.open.<파일 이름>` 이다.
          */
         void drawDocumentOpenBar( const utf8* pMarkPrefix );

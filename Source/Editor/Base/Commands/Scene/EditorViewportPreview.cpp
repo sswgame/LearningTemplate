@@ -12,7 +12,7 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -22,11 +22,11 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectedValue.h"
@@ -58,12 +58,12 @@ namespace sw::editor
             /** @brief 대사 미리보기 메서드의 시그니처( string graphPath, uint32 speakerID, string text ) -> GameObjectHandle 인지입니다. */
             static bool hasDialogueLineArgs( const FunctionInfo& method )
             {
-                // 인자 타입은 넘길 C++ 타입의 내장 자리(`ReflectBuiltinOf<T>`)로 묻는다 — 이름 리터럴을 두지 않는다.
+                // 인자 타입은 넘길 C++ 타입의 내장 자리(`ReflectBuiltinOf<T>`), 반환 핸들(값 형식)은 정규 이름으로 묻는다 — 이름 리터럴을 두지 않는다.
                 const auto isParameterOf = []( const FunctionParameterInfo& parameter, ReflectBuiltinIndex builtinIndex )
                 { return parameter._pType != nullptr && parameter._pType->_builtinIndex == builtinIndex; };
                 const bool bSignature     = method._listParameter.size() == 3 && isParameterOf( method._listParameter[0], ReflectBuiltinOf<string>::kIndex ) &&
                                             isParameterOf( method._listParameter[1], ReflectBuiltinOf<uint32>::kIndex ) && isParameterOf( method._listParameter[2], ReflectBuiltinOf<string>::kIndex );
-                const bool bReturnsHandle = method._pReturnType != nullptr && method._pReturnType->_builtinIndex == ReflectBuiltinOf<GameObjectHandle>::kIndex;
+                const bool bReturnsHandle = method._pReturnType != nullptr && method._pReturnType->_pGetTypeName() == ReflectBuiltinInfo::getReflectTypeName<GameObjectHandle>();
                 return bSignature && bReturnsHandle && method._invoker.isBound();
             }
 
@@ -91,7 +91,7 @@ namespace sw::editor
             return;
 
         const string nodeNameString{ nodeName };
-        GameObject*  pPrimary = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
+        GameObject*  pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         if ( pPrimary != nullptr )
         {
             SpriteAnimatorComponent* pPrimaryAnimator = pPrimary->getComponent<SpriteAnimatorComponent>();
@@ -152,7 +152,7 @@ namespace sw::editor
             // 화자는 그 그래프를 돌리는 컴포넌트의 화자 표가 정한 오브젝트다 — 묶인 곳이 없으면 고르지 않는다(이름으로 찾지 않는다).
             GameObject* pSpeaker = speakerObject.isValid() ? pManager->resolveGameObject( speakerObject ) : nullptr;
             if ( pSpeaker != nullptr )
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pSpeaker );
+                editor::EditorFocusUtil::getMainSceneSelection().selectObject( pSpeaker );
         }
         if ( text.empty() == false )
             SW_LOG_INFO_ID( "EditorViewportPreview.DialoguePreview", "Dialogue preview [speaker %#]: %#", speakerID, string{ text }.c_str() );
@@ -178,7 +178,7 @@ namespace sw::editor
             }
         }
 
-        GameObject* pPrimary = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
+        GameObject* pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
 
         MeshComponent* pMesh = ( pPrimary != nullptr ) ? pPrimary->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr && pMaterial != nullptr )

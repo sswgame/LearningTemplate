@@ -28,6 +28,7 @@
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
 
+#include "Foundation/Reflection/ReflectionFwd.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -1324,6 +1325,26 @@ namespace sw
         vector<hashed_string> _listTag{};
     };
 
+    /** @brief 이름 없는 되풀이 목록 하나만 든 구조체 샘플입니다 — 든 칸의 이름이 줄 이름이다(감싼 원소가 없다). */
+    REFLECT()
+    struct ElementRowListSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated )
+        vector<ElementRowSubject> _listRow{};
+    };
+
+    /** @brief 이름 있는 되풀이 목록 하나만 든 구조체 샘플입니다 — 든 칸은 감싼 원소다. */
+    REFLECT()
+    struct ElementNamedRowListSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "step" )
+        vector<ElementRowSubject> _listStep{};
+    };
+
     /** @brief 자식 원소로 적는 칸 샘플입니다(`ReflectionContainersTest.ChildElementsRoundTrip`). */
     REFLECT()
     struct ElementFieldSubject
@@ -1344,6 +1365,10 @@ namespace sw
         vector<ElementRowSubject> _listClip{};
         PROPERTY( XMLForm = Repeated, Name = "level" )
         vector<ElementRangedRowSubject> _listLevel{};
+        PROPERTY( Name = "in" )
+        ElementRowListSubject _inputs{};
+        PROPERTY( Name = "plan" )
+        ElementNamedRowListSubject _plan{};
     };
 
     /** @brief 비면 안 되는(`NonEmpty` 는 필수를 함께 켠다) 자식 원소 목록 샘플입니다(`ReflectionContainersTest.NonEmptyElementListMustBeWrittenWithRows`). */

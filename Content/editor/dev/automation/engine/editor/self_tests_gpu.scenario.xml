@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 판정이 백엔드에 달린 에디터 케이스(태그 everyBackend, `EditorSelfTestCase::kEveryBackendTags`)만 모든 백엔드에서 돌린다.
+  GPU 가 쓰는 중인 텍스처 해제처럼 결함이 Vulkan 검증 레이어 로그로만 드러나는 케이스(sceneView.resizeEveryFrame)가 여기서 진다. 나머지 케이스는 self_tests.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/self_tests_gpu.scenario.xml -unattended
+-->
+<Scenario name="editor.self_tests_gpu" fixedDelta="0.0166667" timeoutFrames="30000" startAfter="Immediately" input="exclusive">
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<EditorSelfTest filter="[everyBackend]" everyBackend="true"/>
+	<Pass/>
+</Scenario>

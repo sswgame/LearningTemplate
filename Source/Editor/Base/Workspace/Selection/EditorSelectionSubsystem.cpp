@@ -11,11 +11,12 @@
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSyncSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -76,6 +77,12 @@ namespace sw::editor
         }
     } // namespace
 
+    void EditorSelectionSubsystem::resetToFreshEditor()
+    {
+        clearAll();
+        clearScrollToComponent();
+    }
+
     void EditorSelectionSubsystem::selectObject( GameObject* pObject, SelectionMode mode )
     {
         if ( mode == SelectionMode::Replace )
@@ -83,13 +90,17 @@ namespace sw::editor
             pruneInvalid();
             const bool bOnlySelected = pObject != nullptr && _listSelectedObject.size() == 1 && _listSelectedObject.front() == pObject->getHandle();
             if ( bOnlySelected )
+            {
+                clearSelectedComponent();
                 return;
+            }
         }
         selectObjects( vector<GameObject*>{ pObject }, mode );
     }
 
     void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode )
     {
+        const GameObjectHandle previousPrimary = getPrimaryHandle();
         // 빼기만 하는 고르기는 사라진 핸들과 상관없으므로 선택 전체를 풀지 않는다 — 되돌리기 · 삭제가 오브젝트마다 빼기를 부른다.
         if ( SelectionModeInfo::get( mode )._bAdd )
             pruneInvalid();
@@ -102,7 +113,40 @@ namespace sw::editor
                 listHandle.push_back( pObject->getHandle() );
         }
         applySelectionMode( _listSelectedObject, listHandle, mode );
+        // 빼기는 주 선택이 남아 있으면 그 컴포넌트를 그대로 둔다 — 다른 오브젝트를 지웠다고 풀리지 않는다.
+        if ( SelectionModeInfo::get( mode )._bAdd || getPrimaryHandle() != previousPrimary )
+            clearSelectedComponent();
         notifyChanged();
+    }
+
+    void EditorSelectionSubsystem::selectComponent( GameObject* pObject, const Component* pComp )
+    {
+        selectObject( pObject, SelectionMode::Replace );
+        _selectedComponentID = pComp != nullptr ? pComp->getComponentID() : 0;
+        // 소유자가 다른 컴포넌트는 되찾을 수 없으니 키를 비운다.
+        const bool bComponentBelongsToObject = pObject != nullptr && pComp != nullptr && &pComp->getOwner() == pObject;
+        if ( bComponentBelongsToObject )
+            _selectedComponentKey = ComponentStableKey::makeKey( pComp );
+        _scrollToComponentID = _selectedComponentID;
+    }
+
+    void EditorSelectionSubsystem::clearSelectedComponent()
+    {
+        _selectedComponentID = 0;
+        _selectedComponentKey.clear();
+    }
+
+    void EditorSelectionSubsystem::refreshAfterRestore()
+    {
+        // 오브젝트는 원래 id 로 돌아왔다 — 선택(핸들)은 그대로 맞고, 플레이 중에 생긴 것만 빠진다. 컴포넌트는 다시 만들어져 번호가 바뀌었을 수 있어 씬 파일과 같은 키로 다시 찾는다.
+        pruneInvalid();
+        GameObject* const      pPrimary = getPrimaryObject();
+        const Component* const pResolved =
+            ( pPrimary != nullptr && _selectedComponentKey.empty() == false ) ? ComponentStableKey::findComponent( pPrimary, _selectedComponentKey ) : nullptr;
+        if ( pResolved != nullptr )
+            _selectedComponentID = pResolved->getComponentID();
+        else
+            clearSelectedComponent();
     }
 
     bool EditorSelectionSubsystem::hasObject( const GameObject* pObject ) const
@@ -326,6 +370,7 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::clearObjectSelection()
     {
+        clearSelectedComponent();
         if ( _listSelectedObject.empty() == false )
         {
             _listSelectedObject.clear();
@@ -340,6 +385,7 @@ namespace sw::editor
 
         _listSelectedObject.clear();
         _listSelectedAsset.clear();
+        clearSelectedComponent();
 
         if ( bHadObjects || bHadAssets )
             notifyChanged();
@@ -347,9 +393,12 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::pruneInvalid()
     {
-        GameObjectManager* pManager    = findObjectManager();
-        const size_t       removeCount = VectorUtil::removeIf( _listSelectedObject, [pManager]( GameObjectHandle handle )
+        const GameObjectHandle previousPrimary = getPrimaryHandle();
+        GameObjectManager*     pManager        = findObjectManager();
+        const size_t           removeCount     = VectorUtil::removeIf( _listSelectedObject, [pManager]( GameObjectHandle handle )
         { return resolveIn( pManager, handle ) == nullptr; } );
+        if ( getPrimaryHandle() != previousPrimary )
+            clearSelectedComponent();
         if ( removeCount > 0 )
             notifyChanged();
     }
@@ -363,6 +412,7 @@ namespace sw::editor
     void EditorSelectionSubsystem::linkPreviewScope( Scene& scene, CommandStack& stack )
     {
         _listSelectedObject.clear();
+        clearSelectedComponent();
         ++_revision; // 알리지는 않지만 지난 답(`hasObject` 의 정렬 사본 · 최상위 집합)은 버린다
         _pPreviewScene       = &scene;
         _pPreviewStack       = &stack;
@@ -373,6 +423,7 @@ namespace sw::editor
     {
         _previewRegistration.reset(); // 목록에서 빠지고, 대상 선택이었으면 메인으로 돌아온다(구독의 해제)
         _listSelectedObject.clear();
+        clearSelectedComponent();
         ++_revision; // `linkPreviewScope` 와 같다
         _pPreviewScene = nullptr;
         _pPreviewStack = nullptr;

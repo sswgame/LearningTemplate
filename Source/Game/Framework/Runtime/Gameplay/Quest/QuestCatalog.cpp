@@ -17,43 +17,18 @@
 
 namespace sw
 {
-    /** @brief 보상의 `<Action>` 속성 스키마입니다. */
-    REFLECT()
-    struct QuestRewardActionRowDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _call{};
-    };
-
     namespace
     {
-        /**
-         * @brief 원소 @p node 의 자식 @p pElement(`<Reward>` · `<Failure>`)를 @p outReward 에 읽습니다. 없으면 아무것도 하지 않습니다.
-         * @return `<Item>` 에 스키마(`ItemStackParams`) 오류가 있으면 false 입니다(오류는 readProperties 가 남긴다).
-         */
-        [[nodiscard]] bool readQuestReward( const XMLNode& node, const utf8* pElement, ValidationContext& context, QuestReward& outReward )
+        /** @brief 읽은 `<Action>` 줄을 컴파일합니다. 틀린 동작이 있으면 까닭을 남기고 false 입니다. */
+        [[nodiscard]] bool compileActions( QuestReward& inoutReward, const ValidationContext& context )
         {
-            const XMLNode rewardNode = node.findChild( pElement );
-            if ( rewardNode.isValid() == false )
-                return true;
-            bool bValid = outReward._values.readAttributes( rewardNode, context ); // 속성이 없으면 값 보상이 없다
-            for ( const XMLNode item : rewardNode.children( "Item" ) )
+            bool bValid = true;
+            for ( const QuestRewardActionRowDef& row : inoutReward._listActionRow )
             {
-                auto [row, bRowRead] = XMLFields::readProperties<ItemStackParams>( item, context );
-                if ( bRowRead == false )
-                {
-                    bValid = false;
-                    continue;
-                }
-                outReward._items.addItem( row._item.key(), row._count );
+                GameActionCall call;
+                bValid = GameActionCall::compileText( row._call, context.getSourceLabel(), call ) && bValid;
+                inoutReward._listAction.push_back( std::move( call ) );
             }
-            bValid = GameDataXML::readChildrenInto( rewardNode, "Action", outReward._listAction, [&]( const XMLNode& action, GameActionCall& outCall )
-            {
-                auto [row, bRowRead] = XMLFields::readProperties<QuestRewardActionRowDef>( action, context );
-                return bRowRead && GameActionCall::compileText( row._call, context.getSourceLabel(), outCall );
-            } ) && bValid;
             return bValid;
         }
 
@@ -103,46 +78,35 @@ namespace sw
     bool QuestCatalog::loadQuest( const XMLNode& questNode, ValidationContext& context )
     {
         // 기본값 · 범위는 스키마가 정한다. 칸 하나라도 오류면 그 퀘스트를 넣지 않는다(오류는 readProperties 가 남긴다).
-        auto [quest, bValid] = XMLFields::readProperties<QuestDef>( questNode, context );
+        auto [quest, bRead] = XMLFields::readProperties<QuestDef>( questNode, context );
+        bool bValid         = bRead;
         if ( quest._id.empty() )
             return false;
         const utf8* const pID = quest._id.c_str();
         if ( quest._name.empty() )
             quest._name = pID;
-        for ( const XMLNode stageNode : questNode.children( QuestCatalog::kStageElement ) )
+        for ( QuestStep& stage : quest._listStage )
         {
-            auto [stage, bStageRead] = XMLFields::readProperties<QuestStep>( stageNode, context );
-            bValid                   = bStageRead && bValid;
-            for ( const XMLNode node : stageNode.children( "Objective" ) )
+            for ( const QuestObjective& objective : stage._listObjective )
             {
-                auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
-                bValid                           = bObjectiveRead && bValid;
                 // 대상은 아이템 · 이름 · 태그 하나다. 태그로 세는 종류(`isTagTargetType`)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
                 const bool bTagType      = isTagTargetType( objective._type );
                 const bool bTagTarget    = objective._tag.isValid();
                 const bool bNameTarget   = objective._target.empty() == false || objective._item.empty() == false;
                 const bool bBothNames    = objective._target.empty() == false && objective._item.empty() == false;
                 const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bTagType || bBothNames;
-                if ( bObjectiveRead && bTargetBroken )
+                if ( bRead && bTargetBroken )
                 {
                     context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of item=\"id\", target=\"name\" or tag=\"Tag\" (Defeat counts tags, other types count names)",
                                       pID, stage._id.c_str(), objective._type.c_str() );
                     bValid = false;
                 }
-                stage._listObjective.push_back( objective );
             }
-            for ( const XMLNode node : stageNode.children( QuestCatalog::kBranchElement ) )
-            {
-                auto [branch, bBranchRead] = XMLFields::readProperties<QuestBranch>( node, context );
-                bValid                     = bBranchRead && bValid;
-                stage._listBranch.push_back( branch );
-            }
-            bValid = readQuestReward( stageNode, "Reward", context, stage._reward ) && bValid;
-            quest._listStage.push_back( stage );
+            bValid = compileActions( stage._reward, context ) && bValid;
         }
-        bValid = readQuestReward( questNode, "Failure", context, quest._failure ) && bValid;
+        bValid = compileActions( quest._failure, context ) && bValid;
         // 실패는 동작만 부른다. 아이템 · 값 보상은 실패를 되풀이해 얻는 길이 되고, 값은 단계 보상을 받는 키트가 실패 알림에서 읽지 않는다
-        if ( quest._failure._items.isEmpty() == false || quest._failure._values.getValues().empty() == false )
+        if ( quest._failure._items.isEmpty() == false || quest._failure.isEmpty() == false )
         {
             context.addError( "QuestCatalog.FailureRewards", "quest '%#': <Failure> takes <Action> only, not items or values", pID );
             bValid = false;
@@ -181,7 +145,7 @@ namespace sw
             if ( bDeadEnd )
                 context.addWarning( "QuestCatalog.QuestStageDeadEnd", "quest '%#' stage '%#' has no next stage and is neither complete nor fail - the quest stays active forever", pID, stage._id.c_str() );
             // 보상은 완료 단계에서만 준다. 앞 단계의 보상은 퀘스트를 포기 · 실패한 뒤 다시 받으면 다시 나간다(받은 단계 기록이 없다, 감사 G-4 보상 복제 길).
-            if ( stage._reward.isEmpty() == false && stage._bComplete == false )
+            if ( stage._reward.hasReward() && stage._bComplete == false )
             {
                 context.addError( "QuestCatalog.StageRewardBeforeComplete", "quest '%#' stage '%#' gives a reward but is not the complete stage - abandoning and taking the quest again would repeat it; move the reward to the complete stage", pID, stage._id.c_str() );
                 bValid = false;
@@ -204,5 +168,3 @@ namespace sw
     /** @brief `QuestCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Quests, QuestCatalog, SW_GAME_API, QuestCatalog::kAssetType.withLoader( AssetTypeLoader::of<QuestCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
-
-#include "QuestCatalog.cpp.gen.inl"

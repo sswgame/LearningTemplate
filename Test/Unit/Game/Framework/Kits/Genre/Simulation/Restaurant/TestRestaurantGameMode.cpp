@@ -234,6 +234,35 @@ SW_TEST_CASE( RestaurantGameModeTest, MissingTheTargetIsADefeat )
     fixture._manager.endPlay();
 }
 
+/** @brief [RestaurantGameModeTest] 메뉴가 비면 손님이 오지 않고, 산 재료는 다음 날 상해 그날의 결산에서 원가만큼 빠져 목표에 못 미친 판이 진다 */
+SW_TEST_CASE( RestaurantGameModeTest, EmptyMenuDrawsNobodyAndSpoiledStockIsPaidFor )
+{
+    const test::ScopedScratchDomain domain;
+    RestaurantGameModeFixture       fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, 2, 100 ) );
+    SW_REQUIRE_TRUE( fixture._items.loadFromDetachedText( R"(<ItemCatalog><Item id="noodle" maxStack="10"><RestaurantIngredient shelfLife="1"/></Item></ItemCatalog>)", "RestaurantGameModeTest" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitToggleDish( 0 ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitBuy( 0 ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitOpen() );
+    fixture.runUntilClosed( 200 );
+    SW_REQUIRE_EQUAL( RestaurantPhase::Closed, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getSimulation().getToday()._arrivals );
+    SW_EXPECT_EQUAL( -20, fixture._pGameMode->getTotalProfit() ); // 급여뿐이다. 쓰지 않은 재료는 아직 비용이 아니다
+    SW_EXPECT_EQUAL( 55, fixture._pGameMode->getGold() );         // 100 - 25 - 20
+    SW_EXPECT_EQUAL( 0, fixture._soundPlayer.countPosted( "RestaurantSpoiled" ) );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitNextDay() );
+    fixture._manager.update( GameSeconds{ kRestaurantFrame } ); // 명령이 쌓은 소리를 낸다
+    SW_EXPECT_EQUAL( 1, fixture._soundPlayer.countPosted( "RestaurantSpoiled" ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitOpen() );
+    fixture.runUntilClosed( 200 );
+    SW_EXPECT_EQUAL( MatchResult::Lose, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( -65, fixture._pGameMode->getTotalProfit() ); // -20 - 20 - 상한 재료 25
+    fixture._manager.endPlay();
+}
+
 /** @brief [RestaurantGameModeTest] 영업 중의 상태를 새 디렉터에 복원하면 같은 결산으로 이어지고, 잘린 바이트는 거절해 판이 그대로다 */
 SW_TEST_CASE( RestaurantGameModeTest, OpenDaySurvivesARoundTrip )
 {

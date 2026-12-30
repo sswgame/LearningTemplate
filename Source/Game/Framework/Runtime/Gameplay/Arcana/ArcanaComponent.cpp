@@ -9,12 +9,12 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -63,7 +63,7 @@ namespace sw
 
     namespace
     {
-        const StatefulComponentAutoRegister<ArcanaComponent> s_arcanaComponentStateRegistration{ "ArcanaComponent" };
+        SW_COMPONENT_STATE_CODEC( ArcanaComponent )
 
         struct ArcanaComponentInternal
         {
@@ -134,7 +134,7 @@ namespace sw
         if ( _bSuppliesTaken == SW_TRUE || _listSupply.empty() )
             return false;
         ScopedRollback<Inventory> rollback{ bag };
-        for ( const ItemStackParams& supply : _listSupply )
+        for ( const ItemStack& supply : _listSupply )
         {
             if ( bag.addItem( supply._item.key(), supply._count ) != supply._count )
                 return false;

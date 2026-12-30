@@ -410,11 +410,6 @@ namespace sw
         engine::EngineScopeUtil::getSubsystem<CrashHandler>().addBreadcrumb( text.view() );
     }
 
-    void TelemetrySubsystem::collectSpoolFiles( vector<AbsolutePath>& outListFilePath ) const
-    {
-        _spool.collectFiles( outListFilePath );
-    }
-
     bool TelemetrySubsystem::isInitialized() const
     {
         scoped_lock<mutex> lock{ _mutex };

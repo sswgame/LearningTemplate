@@ -14,7 +14,7 @@ namespace sw::editor
         /** @brief 편집 잠금이 풀려 있으면 포커스 창의 스택, 아니면 nullptr 입니다. */
         CommandStack* findUnlockedStack()
         {
-            if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
+            if ( EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() == false )
                 return nullptr;
             return EditorFocusUtil::getFocusedCommandStack();
         }
@@ -34,22 +34,22 @@ namespace sw::editor
 
     bool EditorUndoCommands::undo( CommandStack& stack )
     {
-        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.undo();
+        return EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() && stack.undo();
     }
 
     bool EditorUndoCommands::redo( CommandStack& stack )
     {
-        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.redo();
+        return EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() && stack.redo();
     }
 
     bool EditorUndoCommands::canUndo( const CommandStack& stack )
     {
-        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.canUndo();
+        return EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() && stack.canUndo();
     }
 
     bool EditorUndoCommands::canRedo( const CommandStack& stack )
     {
-        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.canRedo();
+        return EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() && stack.canRedo();
     }
 
     bool EditorUndoCommands::jumpTo( size_t stepIndex )

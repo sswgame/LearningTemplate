@@ -37,12 +37,12 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { kPixelFontLayer } ) );
     FontSubsystem fontService;
     SW_REQUIRE_TRUE( FontSubsystemTestAccess::initialize( fontService, AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) );
-    SW_EXPECT_NOT_NULL( fontService.getCatalog().findFamily( "Pretendard" ) );
+    SW_EXPECT_NOT_NULL( FontSubsystemTestAccess::getCatalog( fontService ).findFamily( "Pretendard" ) );
 
     const FontFallbackChain defaultChain = fontService.getOrCreateFallbackChain( FontDesc{} );
     for ( const utf8* const pFamily : { "Galmuri11", "NeoDunggeunmo" } )
     {
-        SW_EXPECT_NOT_NULL( fontService.getCatalog().findFamily( pFamily ) );
+        SW_EXPECT_NOT_NULL( FontSubsystemTestAccess::getCatalog( fontService ).findFamily( pFamily ) );
         FontDesc desc{};
         desc._family                  = pFamily;
         const FontFallbackChain chain = fontService.getOrCreateFallbackChain( desc );

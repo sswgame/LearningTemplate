@@ -8,7 +8,7 @@
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Base/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/ObjectClipboardSubsystem.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -171,20 +171,20 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, UndoneRevertRestoresTheOldVersi
     {
         sw::GameObject* const pCrate = prefab.spawn( manager );
         SW_REQUIRE_NOT_NULL( pCrate );
-        const uint64 firstHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
+        const uint64 firstHash = sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate );
         SW_EXPECT_NOT_EQUAL( uint64{ 0 }, firstHash );
         prefab.writeOutside( kInspectorOutsideText );
         SW_REQUIRE_TRUE( sw::editor::EditorInspectorCommands::revertToPrefab( pCrate, prefab._id ) );
-        const uint64 outsideHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
+        const uint64 outsideHash = sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate );
         SW_EXPECT_NOT_EQUAL( firstHash, outsideHash );
 
         SW_REQUIRE_TRUE( stack.undo() );
-        SW_EXPECT_EQUAL( firstHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
+        SW_EXPECT_EQUAL( firstHash, sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate ) );
         SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
         SW_EXPECT_FALSE( prefab.applyFrom( pCrate ) );
         SW_EXPECT_TRUE( prefab.readText() == kInspectorOutsideText );
         SW_REQUIRE_TRUE( stack.redo() );
-        SW_EXPECT_EQUAL( outsideHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
+        SW_EXPECT_EQUAL( outsideHash, sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate ) );
     } );
 }
 
@@ -240,10 +240,10 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboard
     {
         sw::GameObject* const pCrate = prefab.spawn( manager );
         SW_REQUIRE_NOT_NULL( pCrate );
-        const uint64 firstHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
+        const uint64 firstHash = sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate );
         prefab.writeOutside( kInspectorOutsideText );
         SW_REQUIRE_TRUE( sw::editor::EditorInspectorCommands::revertToPrefab( pCrate, prefab._id ) );
-        const uint64 outsideHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
+        const uint64 outsideHash = sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate );
         SW_REQUIRE_TRUE( firstHash != 0 && outsideHash != 0 && firstHash != outsideHash );
 
         sw::Archive written;
@@ -252,9 +252,9 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboard
         sw::CommandStack reloadedStack{ sw::test::EditorTestWorkspace::makeUndoLimit() };
         SW_REQUIRE_TRUE( reloadedStack.load( readBack ) );
         SW_REQUIRE_TRUE( reloadedStack.undo() );
-        SW_EXPECT_EQUAL( firstHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
+        SW_EXPECT_EQUAL( firstHash, sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate ) );
         SW_REQUIRE_TRUE( reloadedStack.redo() );
-        SW_EXPECT_EQUAL( outsideHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
+        SW_EXPECT_EQUAL( outsideHash, sw::editor::EditorSceneUtil::findPrefabSourceHash( *pCrate ) );
 
         sw::test::FakeModuleStateTable store;
         sw::SubsystemCollection        scope;

@@ -184,6 +184,36 @@ SW_TEST_CASE( SeaVoyageSimulationTest, AnchorAllowsDiveForTreasure )
 }
 
 /**
+ * @brief [SeaVoyageSimulationTest] 숨이 다하면 다치고 갑판으로 떠오르며, 판은 이어진다
+ */
+SW_TEST_CASE( SeaVoyageSimulationTest, OutOfBreathHurtsAndSurfaces )
+{
+    sw::SeaShipDef ship;
+    sw::SeaSiteDef wreck;
+    wreck._treasure = 40;
+    sw::SeaIslandDef island; // 물가가 난파선 옆이라 닻이 닿는다
+    island._x      = -16.0f;
+    island._radius = 10.0f;
+    sw::SeaVoyageSimulation simulation;
+    simulation.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), { wreck }, { island } );
+    simulation.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
+    simulation.setAnchorDown( true );
+    sw::SeaVoyageCommand dive;
+    dive._bDive = SW_TRUE;
+    simulation.step( dive, SeaVoyageCatalogTestInternal::kStep );
+    SW_REQUIRE_TRUE( simulation.isDiving() );
+    const float32 healthBefore = simulation.getPlayer()._health;
+    const int32   breathSteps  = static_cast<int32>( sw::SeaVoyageSimulation::kBreathTime.toSecondsFloat32() / SeaVoyageCatalogTestInternal::kStep );
+    SeaVoyageCatalogTestInternal::run( simulation, sw::SeaVoyageCommand{}, breathSteps - 10 );
+    SW_EXPECT_TRUE( simulation.isDiving() );
+    SeaVoyageCatalogTestInternal::run( simulation, sw::SeaVoyageCommand{}, 20 );
+    SW_EXPECT_FALSE( simulation.isDiving() );
+    SW_EXPECT_NEAR( healthBefore - 25.0f, simulation.getPlayer()._health, 0.01f );
+    SW_EXPECT_FALSE( simulation.isCaptured() );
+    SW_EXPECT_FALSE( simulation.getShip( sw::SeaVoyageSimulation::kPlayerShip ).isSunk() );
+}
+
+/**
  * @brief [SeaVoyageSimulationTest] 깊은 바다에서는 닻이 닿지 않고, 흘수보다 얕은 곳에서 밀면 선수가 긁힌다
  */
 SW_TEST_CASE( SeaVoyageSimulationTest, SeabedDecidesAnchorAndGrounding )

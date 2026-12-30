@@ -3,13 +3,13 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
@@ -18,11 +18,8 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 가방을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 형제 `PlayerStateComponent` 와 같다). */
-        const StatefulComponentAutoRegister<InventoryComponent> s_inventoryStateRegistration{ "InventoryComponent" };
-    } // namespace
+    /** @brief 가방을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 형제 `PlayerStateComponent` 와 같다). */
+    SW_COMPONENT_STATE_CODEC( InventoryComponent )
 
     InventoryComponent::InventoryComponent( GameObject& owner )
         : Component{ owner }

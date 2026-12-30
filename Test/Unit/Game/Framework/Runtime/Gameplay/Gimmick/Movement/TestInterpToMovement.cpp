@@ -4,7 +4,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -13,55 +12,15 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 #include <limits>
 
-namespace sw
-{
-    /**
-     * @brief 넷 키트처럼 자기 주 틱에서 씬에 서버 틱을 알리는 컴포넌트입니다. 알리는 차이가 프레임마다 1 씩 늘어 한 프레임 늦게 읽으면 값이 어긋난다.
-     * @details 시작할 때 자기 주 틱을 서버 틱 알림 틱으로 건다(`ControlSystem::setServerTickSource`) — 바닥 서브틱이 그 뒤에 돈다.
-     */
-    REFLECT( HideInMenu )
-    struct ServerTickSourceTestComponent : public Component
-    {
-        REFLECT_BODY();
-        uint32 _lastServerTick = 0; ///< 이번 프레임에 알린 서버 틱
-        int64  _offset         = 100;
-
-        explicit ServerTickSourceTestComponent( GameObject& owner )
-            : Component{ owner }
-        {
-        }
-
-        void onBeginPlay() override
-        {
-            Component::onBeginPlay();
-            ControlSystem::getOrCreate( *getOwner().getMutableManager() ).setServerTickSource( ComponentTestAccess::getTickHandle( *this ) );
-        }
-
-        void onTick( TickContext& context ) override
-        {
-            Component::onTick( context );
-            ControlSystem* pControl = ControlSystem::find( *getOwner().getManager() ); // 틱 본문은 읽기 매니저 — 서버 틱 발행은 ControlSystem 의 몫이다
-            if ( pControl == nullptr )
-                return;
-            ++_offset;
-            const int64 serverTick = static_cast<int64>( pControl->getTick() ) + _offset;
-            pControl->publishServerTick( serverTick );
-            _lastServerTick = static_cast<uint32>( serverTick );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestInterpToMovement )
 
-// InterpToMovementTest — 틱 함수 바닥의 자리 계산(왕복 · 고리)과, 바닥이 서버 틱을 알리는 틱 뒤에 돌아 같은 프레임에 알린 틱의 자리에 서는지 본다(서브틱 선행 조건, 씬 순회 없음).
+// InterpToMovementTest — 틱 함수 바닥의 자리 계산(왕복 · 고리)과, 바닥이 알린 서버 틱의 자리에 서는지 본다.
 
 using namespace sw;
 
@@ -77,61 +36,16 @@ namespace
         static float32 computeTurn( Radians turnRate, float64 seconds ) { return test::ReflectedMethod<float32( Radians, float64 )>::callStatic<InterpToMovementComponent>( kComputeTurn, turnRate, seconds ); }
     };
 
-    /** @brief 서버 틱을 알리는 오브젝트와 바닥 둘을 둔 씬입니다. 바닥은 x 로 1 초에 1 m 씩 가는 직선(1000 초 구간)이라 x 가 곧 서버 틱의 시각이다. */
-    struct TickedMoverOrderFixture
+    /** @brief x 로 1 초에 1 m 씩 가는 직선(1000 초 구간) 바닥의 서버 틱 @p serverTick 자리입니다. */
+    float32 computeExpectedX( uint32 serverTick )
     {
-        static constexpr uint32 kMoverCount = 2;
-
-        GameObjectManager              _manager;
-        ServerTickSourceTestComponent* _pSource{ nullptr };
-        SceneComponent*                _arrMoverRoot[kMoverCount]{};
-
-        TickedMoverOrderFixture()
-        {
-            (void)ControlSystem::getOrCreate( _manager );
-            const vector<float3> listWaypoint{
-                float3{ 1000.0f, 0.0f, 0.0f }
-            };
-            // 바닥을 알리는 쪽보다 먼저 만든다 — 만든 순서가 아니라 선행 조건이 순서를 정하는지 보려고.
-            for ( uint32 index = 0; index < kMoverCount; ++index )
-            {
-                GameObject* pMover               = _manager.createGameObject( hashed_string( "Mover" ) );
-                _arrMoverRoot[index]             = pMover->addComponent<SceneComponent>();
-                InterpToMovementComponent* pPath = pMover->addComponent<InterpToMovementComponent>();
-                pPath->setPath( listWaypoint, sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
-            }
-            _pSource = _manager.createGameObject( hashed_string( "NetPawn" ) )->addComponent<ServerTickSourceTestComponent>();
-            _manager.beginPlay();
-        }
-
-        /** @brief 서버 틱 @p serverTick 의 바닥 x 입니다. */
-        static float32 computeExpectedX( uint32 serverTick )
-        {
-            const vector<float3> listWaypoint{
-                float3{ 1000.0f, 0.0f, 0.0f }
-            };
-            const float64 seconds = static_cast<float64>( serverTick ) * static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
-            return InterpToMovementComponentTestAccess::computeOffset( listWaypoint, Duration::fromSeconds( 1000.0 ), LoopMode::Loop, seconds )._x;
-        }
-    };
-} // namespace
-
-/** @brief [InterpToMovementTest] 바닥은 같은 프레임에 알린 서버 틱의 자리에 선다 — 알리는 차이가 프레임마다 바뀌어 한 프레임 늦으면 어긋난다 */
-SW_TEST_CASE( InterpToMovementTest, ReadsServerTickPublishedThisFrame )
-{
-    TickedMoverOrderFixture fixture;
-    // 첫 프레임에 바닥이 선행 조건을 건다(틱 중 등록은 틱 뒤에 든다). 그 뒤 프레임부터 순서가 맞아야 한다.
-    fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
-    for ( uint32 frame = 0; frame < 4; ++frame )
-    {
-        fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
-        const float32 expectedX = TickedMoverOrderFixture::computeExpectedX( fixture._pSource->_lastServerTick );
-        for ( const SceneComponent* pRoot : fixture._arrMoverRoot )
-        {
-            SW_EXPECT_NEAR( expectedX, pRoot->getWorldPosition()._x, 1.0e-4f );
-        }
+        const vector<float3> listWaypoint{
+            float3{ 1000.0f, 0.0f, 0.0f }
+        };
+        const float64 seconds = static_cast<float64>( serverTick ) * static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
+        return InterpToMovementComponentTestAccess::computeOffset( listWaypoint, Duration::fromSeconds( 1000.0 ), LoopMode::Loop, seconds )._x;
     }
-}
+} // namespace
 
 /** @brief [InterpToMovementTest] 폰 · 조종자가 없는 씬에서도 바닥이 조종 시스템을 쥐어 틱이 흐른다 */
 SW_TEST_CASE( InterpToMovementTest, HoldsTheControlTickWithoutAnyPawn )
@@ -143,8 +57,8 @@ SW_TEST_CASE( InterpToMovementTest, HoldsTheControlTickWithoutAnyPawn )
     SW_EXPECT_TRUE( ControlSystem::find( manager ) != nullptr );
 }
 
-/** @brief [InterpToMovementTest] 서버 틱을 알리는 쪽이 없으면 바닥은 조종 틱의 자리에 선다(차이 0) */
-SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
+/** @brief [InterpToMovementTest] 바닥은 조종 틱의 자리에 서고(차이 0), 서버 틱을 알리면 다음 프레임에 그 차이를 더한 자리에 선다 */
+SW_TEST_CASE( InterpToMovementTest, FollowsThePublishedServerTick )
 {
     GameObjectManager manager;
     ControlSystem&    control = ControlSystem::getOrCreate( manager );
@@ -158,7 +72,12 @@ SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( control.getServerTick() == control.getTick() );
-    SW_EXPECT_NEAR( TickedMoverOrderFixture::computeExpectedX( control.getTick() ), pRoot->getWorldPosition()._x, 1.0e-4f );
+    SW_EXPECT_NEAR( computeExpectedX( control.getTick() ), pRoot->getWorldPosition()._x, 1.0e-4f );
+
+    control.publishServerTick( static_cast<int64>( control.getTick() ) + 100 ); // 넷 키트처럼 틱 밖에서 알린다
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( control.getServerTick() == control.getTick() + 100 );
+    SW_EXPECT_NEAR( computeExpectedX( control.getTick() + 100 ), pRoot->getWorldPosition()._x, 1.0e-4f );
 }
 
 /** @brief [InterpToMovementTest] 리플레이 키는 서버 월드의 시계를 싣는다 — 씬이 열린 뒤 흐른 틱이 다른 실행에서 되돌려도 바닥이 읽는 틱이 기록과 같다 */
@@ -262,7 +181,7 @@ SW_TEST_CASE( InterpToMovementTest, PathStaysAtItsAbsolutePlaceAfterOriginShift 
     const float64    seconds = static_cast<float64>( kTick ) * static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
     pPath->applySeconds( seconds );
     const float32 absoluteX = pRoot->getWorldPosition()._x;
-    SW_EXPECT_NEAR( 10.0f + TickedMoverOrderFixture::computeExpectedX( kTick ), absoluteX, 1.0e-4f );
+    SW_EXPECT_NEAR( 10.0f + computeExpectedX( kTick ), absoluteX, 1.0e-4f );
 
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 100.0, 0.0, 0.0 } ) );
     pPath->applySeconds( seconds );
@@ -270,5 +189,3 @@ SW_TEST_CASE( InterpToMovementTest, PathStaysAtItsAbsolutePlaceAfterOriginShift 
 }
 
 SW_TEST_FILE_END()
-
-#include "TestInterpToMovement.cpp.gen.inl"

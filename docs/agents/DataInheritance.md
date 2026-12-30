@@ -18,7 +18,7 @@
 ## 새 형식을 올리는 법
 
 1. `SW_ASSET_TYPE` 한 줄([AssetLoading](AssetLoading.md) "에셋 읽기 입구"). 다른 에셋을 가리키는 칸은 `AssetRef<T>`.
-2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). 적을 곳은 이 하나다 — 팩 쿠커는 게임 모듈 전에 돌아 리플렉션을 못 읽으므로 빌드가 `Source/` 의 선언에서 규칙 표를 만든다(`Scripts/generators/inheritance_rule_table.py`). 이름이 같은 두 형식의 규칙이 다르면 빌드가 멈추고(문서 루트는 형식 이름 하나다), 표가 리플렉션과 다르면 `AssetComposerTest.DeclaredRulesMatchReflection` 이 진다.
+2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). 적을 곳은 이 하나다 — 팩 쿠커는 게임 코드를 링크하지 않고 올리는 모듈이 대상마다 달라 게임 리플렉션에 기대지 못하므로 빌드가 `Source/` 의 선언에서 규칙 표를 만든다(`Scripts/generators/inheritance_rule_table.py`). 이름이 같은 두 형식의 규칙이 다르면 빌드가 멈추고(문서 루트는 형식 이름 하나다), 표가 리플렉션과 다르면 `AssetComposerTest.DeclaredRulesMatchReflection` 이 진다.
 3. Engine 손 XML 형식: `SW_DATA_INHERITANCE_SCHEMA` + `AssetComposer::compose`(본보기 `MaterialXML::makeInheritanceSchema`). 게임 · 키트 · DevTools 의 손 형식은 올릴 길이 없다(등록은 Engine 모듈만, `SW_GAME_AUTO_REGISTER_MODULE` 단언) — 리플렉션 형식으로 만든다.
 4. 칸 덮어쓰기로 안 풀리는(차이가 쌓이는) Engine 형식만 같은 매크로에 합치기 함수(`DataInheritance::MergeFunction`)를 넘긴다.
 5. 카탈로그는 `Content/engine/resource/settings/data_catalog_inheritance.xml` 에 `<Entry name key>` 한 줄. 읽는 코드는 고치지 않는다.
@@ -97,7 +97,7 @@
 
 ## 입력 맵 묶음(레이어 쌓기 — 상속의 예외)
 
-입력은 공통 맵 하나 위에 미니게임 여럿의 차이가 함께 얹혀야 해 부모 사슬이 아니라 레이어 쌓기다. `hub.gamesettings.xml` 의 `<inputMap path="…"/>` 줄이 공통 맵(`common/input/common.input.xml`) → 미니게임 차이(`game/input/<미니게임>/`)를 쌓는다(읽는 차례는 적은 줄 차례. 기본 맵은 없다). 공통 맵은 파일 하나다. 게임이 Hub 하나라 골라 쌓을 일이 없으므로 기능마다 파일을 나누지 않고, 새 공용 액션도 이 파일에 더한다(사용자 지적 2026-12-26). 차이 파일은 `<action>`(새 액션) · `<override>`(바인딩을 통째로) · `<remove>` 를 적는다. 키트 시연의 맵도 같은 줄로 적는다.
+입력은 공통 맵 하나 위에 미니게임 여럿의 차이가 함께 얹혀야 해 부모 사슬이 아니라 레이어 쌓기다. `hub.gamesettings.xml` 의 `<inputMap path="…"/>` 줄(공통 맵 `common/input/common.input.xml` 과 미니게임이 아닌 맵) 뒤에 미니게임 정의(`*.minigames.xml`)의 `inputMap` 이 적은 차이(`game/input/<미니게임>/`)를 쌓는다(읽는 차례는 줄 차례 → 정의 차례. 기본 맵은 없다). 미니게임의 맵은 정의 줄 하나에만 적고, 게임 시작 · 쿠킹 · 입력 맵 패널은 같은 목록을 받는다(`InputMapSourceList::collectAssets` · `appendRegistered`. 맵을 데이터로 가진 다른 기능은 `InputMapSourceRegistration` 한 줄을 등록한다). 공통 맵은 파일 하나다. 게임이 Hub 하나라 골라 쌓을 일이 없으므로 기능마다 파일을 나누지 않고, 새 공용 액션도 이 파일에 더한다(사용자 지적 2026-12-26). 차이 파일은 `<action>`(새 액션) · `<override>`(바인딩을 통째로) · `<remove>` 를 적는다. 키트 시연 · 서부 평원의 맵은 설정 줄에 적는다.
 
 - 시간 · 거리 문턱은 엔진 입력 설정의 값이고 맵 파일에 적으면 모르는 속성 오류다. 맵 전체 기본 레이어도 없다. 바인딩 · 액션 · 감싼 `<layer>` 가운데 하나가 레이어를 적는다. 맵 파일이 적는 맵 전체 값은 `virtualCursor` 하나인데 공통 맵에는 적지 않는다(`Move` 의 왼쪽 스틱, `Jump` · `Duck` 의 패드 A · B 와 겹쳐 묶음이 거절된다). 가상 커서는 쓰는 미니게임의 레이어에 적는다(`<layer virtualCursor>`).
 - 레이어는 한 파일이 정의하고, 공통 맵은 기능마다 레이어를 나눈다(다른 기능 · 미니게임과 같은 키를 쓸 수 있게). 한 장소 · 미니게임만 쓰는 레이어는 `enabled="0"` 으로 두고 폰의 `_listInputLayer` 나 미니게임의 `inputContexts` 가 켠다.

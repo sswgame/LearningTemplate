@@ -10,9 +10,10 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 
+#include "Dev/Tools/Network/HTTP/FileServeContentSource.h"
 #include "Dev/Tools/Network/HTTP/PlainHTTPClient.h"
 
-#include "Engine/Network/HTTP/FileServeContentSource.h"
+#include "Engine/Network/HTTP/IFileServeMount.h"
 #include "Engine/System/Config/BakedEngineConfig.h"
 #include "Engine/System/Config/EngineConfig.h"
 

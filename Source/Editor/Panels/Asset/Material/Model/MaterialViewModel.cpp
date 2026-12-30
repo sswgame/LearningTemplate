@@ -115,9 +115,9 @@ namespace sw::editor
             MaterialProperty* const pProp = _material->findProperty( name );
             if ( pProp == nullptr )
                 return false;
-            const bool bHadPath = pProp->_assetPath.empty() == false;
             pProp->_assetPath.clear(); // 텍스처 칸은 경로가 값보다 앞선다 — 비워야 기본값 글이 보인다
-            return _material->resetParameterToDefault( name ) || bHadPath;
+            pProp->_value = pProp->_defaultValue;
+            return true;
         } );
     }
 

@@ -232,24 +232,24 @@ SW_TEST_CASE( StateIOReflectedTest, BuiltinLayoutPropertiesRoundTrip )
     SW_EXPECT_TRUE( restored._listTag[1] == sw::hashed_string( "Lever" ) );
 }
 
-/** @brief 자식 역할: 오브젝트 핸들이 든 상태를 쓴다 — 여기서 멈춰야 한다(표식은 멈추지 않았을 때만 찍힌다). */
-SW_TEST_CHILD_ROLE( StateIOReflectedTest, HandleStateChild )
+/** @brief 자식 역할: 값 형식(`REFLECT( Value )`)이 든 상태를 쓴다 — 여기서 멈춰야 한다(표식은 멈추지 않았을 때만 찍힌다). */
+SW_TEST_CHILD_ROLE( StateIOReflectedTest, ValueTypeStateChild )
 {
-    sw::StateIOReflectedTestHandle state;
+    sw::StateIOReflectedTestValueType state;
     sw::Archive                    written;
     state.writeState( written );
-    SW_EXPECT_TRUE_MSG( false, "a runtime object handle was written into state bytes" );
+    SW_EXPECT_TRUE_MSG( false, "a value type without a state codec was written into state bytes" );
 }
 
 /**
- * @brief [StateIOReflectedTest] 오브젝트 핸들 칸은 상태 바이트에 실리지 않고 멈춘다 — 세이브에 실린 런타임 id 는 다른 실행에서 남의 오브젝트를 가리킨다
+ * @brief [StateIOReflectedTest] 값 형식(`REFLECT( Value )`) 칸은 상태 바이트에 실리지 않고 멈춘다 — 오브젝트 핸들이 이 갈래이고, 세이브에 실린 런타임 id 는 다른 실행에서 남의 오브젝트를 가리킨다
  */
-SW_TEST_CASE( StateIOReflectedTest, ObjectHandlesAreRefused, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( StateIOReflectedTest, ValueTypesAreRefused, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "StateIOReflectedTest.HandleStateChild", {}, sw::Duration::fromSeconds( 120 ) );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "StateIOReflectedTest.ValueTypeStateChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_FALSE_MSG( *child._exitCode == 0, child.getOutputTail() );
-    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "StateIOReflectedTestHandle::_target" ), child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "StateIOReflectedTestValueType::_target" ), child.getOutputTail() );
 }
 
 /**
@@ -501,7 +501,7 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     const sw::TypeInfo*     pComponent = registry.findType( sw::hashed_string( "sw::Component" ) );
     SW_REQUIRE_NOT_NULL( pComponent );
     SW_EXPECT_TRUE( pComponent->hasFlag( TypeDescFlag::StateBytesRoot ) == false );                  // 표시는 기반이 켜야 한다 — 컴포넌트의 기본은 오브젝트 상태다
-    const sw::hashed_string refusedFixture = sw::ReflectTypeName::typeFullyQualifiedName<sw::StateIOReflectedTestHandle>(); // 멈추는지 보는 픽스처(ObjectHandlesAreRefused)
+    const sw::hashed_string refusedFixture = sw::ReflectTypeName::typeFullyQualifiedName<sw::StateIOReflectedTestValueType>(); // 멈추는지 보는 픽스처(ValueTypesAreRefused)
     sw::ValidationContext   context;
     registry.forEachType( [&]( const sw::TypeInfo& type )
     {
@@ -515,13 +515,13 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     }
     SW_EXPECT_EQUAL( size_t{ 0 }, context.getIssues().size() );
 
-    // 걷기가 실을 수 없는 칸을 멈추지 않고 적는지는 멈추는 픽스처로 본다(핸들 칸 하나).
+    // 걷기가 실을 수 없는 칸을 멈추지 않고 적는지는 멈추는 픽스처로 본다(값 형식 칸 하나).
     const sw::TypeInfo* pRefused = registry.findType( refusedFixture );
     SW_REQUIRE_NOT_NULL( pRefused );
     sw::ValidationContext refused;
     StateIOTestAccess::validateStateLayout( *pRefused, refused );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( refused, "StateIO.UnsupportedStateField" ) );
-    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refused.joinMessages(), "StateIOReflectedTestHandle::_target" ), refused.joinMessages().c_str() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refused.joinMessages(), "StateIOReflectedTestValueType::_target" ), refused.joinMessages().c_str() );
 }
 
 /**
@@ -539,10 +539,10 @@ SW_TEST_CASE( StateIOReflectedTest, LayoutTextIsTheHashedCanonicalText )
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "_tuning" ) == false, layout.c_str() );
     SW_EXPECT_EQUAL( 0u, ValidationContextTestAccess::countWithLogID( context, "StateIO.UnsupportedStateField" ) );
 
-    const sw::TypeInfo* pHandle = sw::TypeLookupCache{}.find( sw::ReflectTypeName::typeFullyQualifiedName<sw::StateIOReflectedTestHandle>() );
-    SW_REQUIRE_NOT_NULL( pHandle );
+    const sw::TypeInfo* pValueType = sw::TypeLookupCache{}.find( sw::ReflectTypeName::typeFullyQualifiedName<sw::StateIOReflectedTestValueType>() );
+    SW_REQUIRE_NOT_NULL( pValueType );
     sw::ValidationContext refused;
-    const sw::string      refusedLayout = sw::StateIO::describeReflectedLayout( *pHandle, true, refused );
+    const sw::string      refusedLayout = sw::StateIO::describeReflectedLayout( *pValueType, true, refused );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refusedLayout, "_target:" ) && refusedLayout.size() > sw::string_view( "_target:;" ).size(), refusedLayout.c_str() );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( refused, "StateIO.UnsupportedStateField" ) );
 }

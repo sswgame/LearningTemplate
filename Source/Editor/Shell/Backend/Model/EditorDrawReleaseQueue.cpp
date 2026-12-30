@@ -40,7 +40,17 @@ namespace sw::editor
         vector<RHIResourceReleaseDelegate> listReady;
         {
             unique_lock<mutex> lock{ _mutex };
-            _listEntry.extractReadyReserving( lock, renderedSnapshotSequence, listReady );
+            // 잠금 아래에서 할당하지 않는다. 용량을 늘리는 동안 항목이 늘 수 있어 다시 센다.
+            for ( ;; )
+            {
+                const size_t neededCapacity = _listEntry.countReady( renderedSnapshotSequence );
+                if ( neededCapacity <= listReady.capacity() )
+                    break;
+                lock.unlock();
+                listReady.reserve( neededCapacity );
+                lock.lock();
+            }
+            _listEntry.takeReady( renderedSnapshotSequence, listReady );
         }
 
         for ( RHIResourceReleaseDelegate& releaseDelegate : listReady )

@@ -12,6 +12,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaCrewRoster.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -19,7 +21,6 @@
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

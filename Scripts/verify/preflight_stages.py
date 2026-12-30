@@ -424,7 +424,9 @@ class TidyStage(BackgroundStage):
 
 class ChangedStage(Stage):
     """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_tests.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
-    있으면 진다. 져도 cpu · gpu-release 는 돈다(같은 실행에서 나머지 실패도 드러나게)."""
+    있으면 진다. 져도 cpu · gpu-release 는 돈다(같은 실행에서 나머지 실패도 드러나게).
+    이어 도는 gpu-release 의 범위에 든 시나리오가 묶음 하나(Verify.json `_changedScenarioBatch`)를 넘게 골라지면 그것은 gpu-release 에 맡기고 단위 · 골든을 처음 쓰는 시나리오 · 결정성만 돈다
+    (`changed_tests._select_deferred`). 같은 체인을 두 단계가 따로 띄우던 큰 묶음의 기동을 한 번으로 줄인다. gpu-release 가 돌지 않는 실행(--until changed|cpu, 기록으로 건너뜀)과 --full 은 모두 여기서 돈다."""
 
     name = CHANGED_STAGE   # 자식(`verify-history changed`)이 실패 요약 · 이어 돌기 기록에 적는 이름과 같은 상수다
     time_limit = "_preflightChangedSeconds"
@@ -432,6 +434,7 @@ class ChangedStage(Stage):
     record = CHANGED_RECORD
     inputs = (RELEASE, IMPORTED, COOKED_PACKS, WARMED_SHADERS)   # ctest 고정 단계 · DEPENDS 없이 App 을 바로 띄운다 — 팩도 이 커밋 App 이 구운 것이어야 한다
     log = f"{LOG_FOLDER}/changed.log"
+    gpu_scenarios = f"{LOG_FOLDER}/gpu_release_scenarios.txt"   # 이어 도는 gpu-release 가 돌 시나리오(줄마다 하나)
 
     def run(self, shell: StageContext) -> None:
         shell.announce("changed")
@@ -440,10 +443,26 @@ class ChangedStage(Stage):
         shell.use_rerun(" ".join(command))   # 다시 돌려도 같은 범위 기준이게(TidyStage 와 같다)
         if shell.options.full:
             command.append("--full")   # 앞 실행의 기록을 보지 않고 기준 뒤 전부를 본다(기록이 없으면 어차피 전부다)
+        elif GpuReleaseStage.name in shell.planned_stages:
+            command += self._write_gpu_scenarios(shell)   # 다시 돌릴 명령(위)에는 넣지 않는다 — 혼자 돈 실행 뒤에는 gpu-release 가 없다
         code = shell.run(command, self.log)
         shell.show_matches(self.log, CHANGED_SHOWN_LINE)   # 실행 줄(시각 · 진행 수 · 명령)은 로그에만 둔다
         if code != 0:
             raise StageFailedError("changed")
+
+    def _write_gpu_scenarios(self, shell: StageContext) -> list[str]:
+        """이어 도는 gpu-release 가 돌 시나리오를 파일에 적고 그것을 넘기는 인자를 돌려준다. 범위를 정하지 못하면 맡기지 않는다(gpu-release 가 같은 까닭으로 진다)."""
+        try:
+            plan = GpuReleaseStage.select_plan(shell)
+        except GpuReleaseStage.plan_errors as error:
+            shell.write_line(f"[범위] gpu-release 의 범위를 정하지 못해 고른 것을 모두 여기서 돈다: {error}")
+            return []
+        if not shell.options.dry_run:
+            path = shell.root / self.gpu_scenarios
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("".join(f"{scenario}\n" for scenario in plan.list_scenario), encoding="utf-8")
+        shell.write_line(f"[범위] 이어 도는 gpu-release 가 돌 시나리오 {len(plan.list_scenario)} 개")
+        return ["--gpu-release-scenarios", self.gpu_scenarios]
 
     def make_failure(self, reason: str, sha: str) -> str:
         return f"CHANGED_FAILED sha={sha} - {self.log}"
@@ -464,7 +483,7 @@ class CpuStage(Stage):
 class GpuReleaseStage(Stage):
     """Release ctest(재기만 하는 라벨 load · soak 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`).
     기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(stage_scope.py,
-    changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
+    changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다). 큰 묶음의 바뀐 시나리오는 changed 가 돌지 않고 여기 맡긴다.
     --full 이면 전체를 돈다. 진 ctest 이름을 build/Verify/failed_tests.json 의 gpu-release 칸에 적는다. 다음 실행은 그 진 커밋이 이 범위 기준의 자손이면
     진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point).
     진 체인은 통과가 유효한 단계(보고가 통과를 확인했거나 앞선 통과가 덮어 뺀 단계)를 같은 칸에 적어, 다음 실행이 진 단계 · 돌지 못한 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(stage_scope.py merge_pending).
@@ -479,17 +498,22 @@ class GpuReleaseStage(Stage):
     # 다음에 이 단계가 시나리오 없는 항목을 모두 돌 때 돈다(훅 · 린트 표와 같은 자리다, Verify.json `_nonInputPaths`). 적으면 검증 스크립트를 고칠 때마다 C++ 단위 테스트까지 다시 돈다.
     # 이 파일들만 바뀐 실행은 그 파일을 띄우는 항목만 돈다(stage_scope.py `decide_scope`).
     script_inputs = (VERIFY_TEST_FOLDER,)
+    plan_errors = (CommandError, RuntimeError, OSError, ValueError, KeyError)   # `select_plan` 이 범위를 정하지 못한 까닭
+
+    @classmethod
+    def select_plan(cls, shell: StageContext) -> GpuPlan:
+        """이 단계가 돌 것. changed 도 맡길 시나리오를 여기서 고른다."""
+        base = None if shell.options.full else shell.find_scope_base(cls.record)
+        resume = None if base is None else shell.find_resume(cls.record, base)
+        if resume is not None:
+            shell.write_line(f"[범위] 앞 실행이 {resume[0][:10]} 에서 진 {len(resume[1])} 개와 그 뒤 바뀐 것만 돈다")
+        return shell.plan_gpu_release(RELEASE.preset, base if resume is None else resume[0], () if resume is None else resume[1])
 
     def run(self, shell: StageContext) -> None:
-        options = shell.options
         try:
-            base = None if options.full else shell.find_scope_base(self.record)
-            resume = None if base is None else shell.find_resume(self.record, base)
-            if resume is not None:
-                shell.write_line(f"[범위] 앞 실행이 {resume[0][:10]} 에서 진 {len(resume[1])} 개와 그 뒤 바뀐 것만 돈다")
-            plan = shell.plan_gpu_release(RELEASE.preset, base if resume is None else resume[0], () if resume is None else resume[1])
-        except (CommandError, RuntimeError, OSError, ValueError, KeyError) as error:
-            if not options.dry_run:
+            plan = self.select_plan(shell)
+        except self.plan_errors as error:
+            if not shell.options.dry_run:
                 raise StageFailedError(f"gpu-release 범위를 정하지 못했다: {error}") from error
             plan = GpuPlan(None, (), f"[dry] 범위를 정하지 못해 전체로 찍는다({error})")
         shell.record_stage_note(self.record, plan.describe(), "" if plan.list_run is None else f"{self.record}.scope")

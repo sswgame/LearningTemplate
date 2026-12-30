@@ -525,7 +525,7 @@ _LOAD_SCENARIO = f"{_SCENARIO_FOLDER}/local_store/ghost_load.scenario.xml"
 _BROKEN_SCENARIO = f"{_SCENARIO_FOLDER}/local_store/ghost_broken.scenario.xml"
 _GHOST_PATTERN = "ghost/kart_*"  # 슬롯 `ghost/kart_<트랙>` 의 파일. 직전 세대 사본도 이 모양이라 함께 센다
 
-_GHOST_ITEM = CtestItem(("local-store-session", "ghost"), 900, (_LOAD_SCENARIO, _BROKEN_SCENARIO), processes=1)
+_GHOST_ITEM = CtestItem(("local-store-session", "ghost"), 900, (_LOAD_SCENARIO, _BROKEN_SCENARIO))
 
 
 def corrupt_only_file(root: Path, pattern: str) -> str:
@@ -543,23 +543,30 @@ def corrupt_only_file(root: Path, pattern: str) -> str:
 
 def _run_ghost(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    list_client: list[ChildProcess] = []
     with MultiProcessSession("local-store-session", argument.preset, "LocalStoreRun", clean=True, budget_seconds=_GHOST_ITEM.session_seconds) as group:
         list_exe = group.require("App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         user_data = group.make_shared_user_data()
-        for name, scenario in (("record", _RECORD_SCENARIO), ("load", _LOAD_SCENARIO), ("broken", _BROKEN_SCENARIO)):
-            if scenario == _BROKEN_SCENARIO:
-                problem = corrupt_only_file(user_data, _GHOST_PATTERN)
-                if problem:
-                    problems.append(problem)
-                    break
-            client = group.start_scenario(name, list_exe[0], scenario, environment={ENV_SW_USER_DATA_ROOT: str(user_data)})
-            list_client.append(client)
-            client.wait(SESSION_SCENARIO_SECONDS)
-            if client.scenario_problems():
-                break  # 앞 실행이 지면 뒤 실행은 볼 파일이 없다
+        record = group.start_scenario("record", list_exe[0], _RECORD_SCENARIO, environment={ENV_SW_USER_DATA_ROOT: str(user_data)})
+        record.wait(SESSION_SCENARIO_SECONDS)
+        list_client: list[ChildProcess] = [record]
+        if not record.scenario_problems():  # 기록 실행이 지면 읽을 파일이 없다
+            # 두 읽기는 서로 모른다 — 고칠 파일은 방금 뜬 사본에 두고 함께 띄운다
+            broken_data = user_data.with_name(f"{user_data.name}-broken")
+            shutil.rmtree(broken_data, ignore_errors=True)
+            shutil.copytree(user_data, broken_data)
+            list_read = [("load", _LOAD_SCENARIO, user_data)]
+            problem = corrupt_only_file(broken_data, _GHOST_PATTERN)
+            if problem:
+                problems.append(problem)
+            else:
+                list_read.append(("broken", _BROKEN_SCENARIO, broken_data))
+            list_reader = group.start_together(*(group.make_scenario_launch(name, list_exe[0], scenario, environment={ENV_SW_USER_DATA_ROOT: str(root)}, independent=True)
+                                                 for name, scenario, root in list_read))
+            for reader in list_reader:
+                reader.wait(SESSION_SCENARIO_SECONDS)
+            list_client += list_reader
     return finish_session("local-store-session", [], list_client, problems, "ghost record saved -> loaded by a new process -> one flipped byte refused with a log and no ghost")
 
 
@@ -569,10 +576,9 @@ class LocalStoreSessionCommand(Command):
 
       py -3 -m Scripts local-store-session ghost --preset Ninja-Release
 
-    세 실행이 사용자 데이터 뿌리 하나를 나눠 쓴다.
-    1 회: `kart_ghost` — 한 경기를 끝내 고스트 기록 하나를 남긴다.
-    2 회: `ghost_load` — 새 프로세스가 그 기록을 읽어 고스트가 달린다(고치기 전 파일은 멀쩡하다는 대조).
-    3 회: 파일 가운데 한 바이트를 뒤집고 `ghost_broken` — 불러오기를 거절하는 로그(id `KartRacing.GhostNotRead`) 하나와 고스트 없음을 시나리오가 본다.
+    `record`: `kart_ghost` — 한 경기를 끝내 고스트 기록 하나를 남긴다. 그 뒤 둘을 함께 띄운다.
+    `load`: `ghost_load` — 새 프로세스가 그 기록을 읽어 고스트가 달린다(고치기 전 파일은 멀쩡하다는 대조).
+    `broken`: 사용자 데이터 사본의 고스트 파일 가운데 한 바이트를 뒤집고 `ghost_broken` — 불러오기를 거절하는 로그(id `KartRacing.GhostNotRead`) 하나와 고스트 없음을 시나리오가 본다.
     고스트 봉투는 CRC 만 지닌다(`LocalStoreSeal::None`). 키로 봉인한 봉투(Authenticated · Encrypted)의 변조 · 다른 키는 단위 테스트(`LocalStoreContract`)가 본다.
     """
 
@@ -589,7 +595,7 @@ class LocalStoreSessionCommand(Command):
 # ------------------------------------------------------------------------------
 # 전용 서버의 명령줄 리플레이 확인(`ReplaySessionCommand`)
 # ------------------------------------------------------------------------------
-_REPLAY_ITEM = CtestItem(("replay-session", "run"), 480, processes=1)
+_REPLAY_ITEM = CtestItem(("replay-session", "run"), 480, processes=4)
 
 #: 기록할 틱 수(`-replayRecordTicks`) — 키 간격(60 틱)을 세 번 넘겨 탐색 키 · 프레임 dt · 상태 해시가 모두 담긴다. 배포 App 확인(`shipping-check`)도 쓴다.
 REPLAY_RECORD_TICKS = 180
@@ -604,35 +610,44 @@ def cut_replay_end(data: bytes) -> bytes:
 
 
 def find_replay_problems(group: MultiProcessSession, server_command: Sequence[str | Path]) -> list[str]:
-    """@p server_command 로 서버를 다섯 번 띄운다(파일 머리의 표). 어긋난 것마다 한 줄이고, 기록 파일이 없으면 나머지 실행을 하지 않는다."""
+    """@p server_command 로 서버를 다섯 번 띄운다(`ReplaySessionCommand` 의 표) — `record` 뒤에 나머지 넷을 함께 띄운다. 어긋난 것마다 한 줄이고, 기록 파일이 없으면 나머지 실행을 하지 않는다."""
     replay_path = group.out_dir / "server.swreplay"
     cut_path = group.out_dir / "server.cut.swreplay"
     problems: list[str] = []
 
-    def run_server(name: str, list_argument: list[str], expected_code: int, expected_id: str = "", quit_after_id: str = "") -> None:
-        server = group.start(name, [*server_command, *list_argument], stdin=bool(quit_after_id))
+    def make_launch(name: str, *list_argument: str, stdin: bool = False) -> Launch:
+        # 전용 서버는 게임 포트를 늘 연다 — 함께 도는 실행이 설정의 기본 포트를 다투지 않게 실행마다 빈 포트를 준다
+        port = app_run.variable("gv_netListenPort", free_port(socket.SOCK_DGRAM))
+        return Launch(name, [*server_command, *list_argument, port], stdin=stdin, independent=True)
+
+    def expect_exit(server: ChildProcess, expected_code: int, expected_id: str = "", quit_after_id: str = "") -> None:
         if quit_after_id:
             if not server.wait_for_log(quit_after_id, SESSION_SCENARIO_SECONDS):
-                problems.append(f"{name} logged no {quit_after_id} line (log: {server.log})")
+                problems.append(f"{server.name} logged no {quit_after_id} line (log: {server.log})")
             server.stop()
         else:
-            server.stop_requested = True   # 스스로 끝나는 실행이다 — 다음 실행이 그 끝남을 죽은 상대로 보지 않게
             server.wait(SESSION_SCENARIO_SECONDS)
         if server.return_code != expected_code:
-            problems.append(f"{name} exited with code {server.return_code}, expected {expected_code} (log: {server.log})")
+            problems.append(f"{server.name} exited with code {server.return_code}, expected {expected_code} (log: {server.log})")
         if expected_id and server.count_log(expected_id) == 0:
-            problems.append(f"{name} logged no {expected_id} line (log: {server.log})")
+            problems.append(f"{server.name} logged no {expected_id} line (log: {server.log})")
 
-    run_server("record", [app_run.option("replayRecord", replay_path), app_run.option("replayRecordTicks", REPLAY_RECORD_TICKS)],
-               AppExitCode.Passed, _RECORD_WRITTEN_ID)
+    record, = group.start_together(make_launch("record", app_run.option("replayRecord", replay_path), app_run.option("replayRecordTicks", REPLAY_RECORD_TICKS)))
+    expect_exit(record, AppExitCode.Passed, _RECORD_WRITTEN_ID)
     if not replay_path.is_file():
         return [*problems, f"{replay_path} was not written"]
-    run_server("play", [app_run.option("replay", replay_path), app_run.flag("replayExit")], AppExitCode.Passed)
     cut_path.write_bytes(cut_replay_end(replay_path.read_bytes()))
-    run_server("cut", [app_run.option("replay", cut_path), app_run.flag("replayExit")], AppExitCode.LoadError, "ReplaySubsystem.LaunchPlayRefused")
-    run_server("quit", [app_run.option("replayRecord", group.out_dir / "server.quit.swreplay")], AppExitCode.Passed, _RECORD_WRITTEN_ID, _RECORD_STARTED_ID)
-    # 보통 파일의 자식은 어느 플랫폼 · 권한(root 포함)에서도 만들 수 없다.
-    run_server("unwritable", [app_run.option("replayRecord", replay_path / "child.swreplay")], AppExitCode.Failed, "ReplaySubsystem.LaunchRecordNotWritten", _RECORD_STARTED_ID)
+    quit_run, unwritable, play, cut = group.start_together(
+        make_launch("quit", app_run.option("replayRecord", group.out_dir / "server.quit.swreplay"), stdin=True),
+        # 보통 파일의 자식은 어느 플랫폼 · 권한(root 포함)에서도 만들 수 없다.
+        make_launch("unwritable", app_run.option("replayRecord", replay_path / "child.swreplay"), stdin=True),
+        make_launch("play", app_run.option("replay", replay_path), app_run.flag("replayExit")),
+        make_launch("cut", app_run.option("replay", cut_path), app_run.flag("replayExit")))
+    # 청해야 끝나는 둘을 먼저 본다 — 뒤에 보면 앞의 둘을 기다리는 동안 틱 상한 없이 기록이 늘어난다
+    expect_exit(quit_run, AppExitCode.Passed, _RECORD_WRITTEN_ID, _RECORD_STARTED_ID)
+    expect_exit(unwritable, AppExitCode.Failed, "ReplaySubsystem.LaunchRecordNotWritten", _RECORD_STARTED_ID)
+    expect_exit(play, AppExitCode.Passed)
+    expect_exit(cut, AppExitCode.LoadError, "ReplaySubsystem.LaunchPlayRefused")
     return problems
 
 
@@ -647,7 +662,7 @@ def _run_replay(preset: str) -> int:
 
 class ReplaySessionCommand(Command):
     """
-    전용 서버의 명령줄 리플레이 확인 — 서버 하나를 다섯 번 차례로 띄워 `-replayRecord` · `-replay` 의 결과가 종료 코드로 나오는지 본다(ctest `Net.replay.run`).
+    전용 서버의 명령줄 리플레이 확인 — 서버를 다섯 번 띄워(`record` 뒤에 넷을 함께) `-replayRecord` · `-replay` 의 결과가 종료 코드로 나오는지 본다(ctest `Net.replay.run`).
 
       py -3 -m Scripts replay-session run --preset Ninja-Release   # Linux 서버 장비는 `linux-verify server` 가 Linux-Release-Server 로 부른다
 
@@ -788,8 +803,8 @@ def _make_app_command(group: MultiProcessSession, app_exe: Path, port: int, name
 
 def _run_until_crash(group: MultiProcessSession, app_exe: Path, port: int, environment: dict[str, str], problems: list[str]) -> Path:
     """게임을 띄워 일부러 죽인다. 죽지 않으면 @p problems 에 더한다."""
-    client = group.start("crash", [*_make_app_command(group, app_exe, port, "crash"), app_run.variable("gv_crashTest", _CRASH_TYPE_ACCESS_VIOLATION)], environment=environment)
-    client.stop_requested = True  # 죽는 것이 이 실행의 할 일이다 — 뒤 실행의 기다림이 이 끝남을 잃은 상대로 보고 그치지 않게 한다
+    # 죽는 것이 이 실행의 할 일이다 — `independent` 라 뒤 실행의 기다림이 이 끝남을 잃은 상대로 보고 그치지 않는다
+    client = group.start("crash", [*_make_app_command(group, app_exe, port, "crash"), app_run.variable("gv_crashTest", _CRASH_TYPE_ACCESS_VIOLATION)], environment=environment, independent=True)
     if not client.wait(SESSION_EVENT_SECONDS):
         problems.append(f"the crash run did not end within {SESSION_EVENT_SECONDS}s (log: {client.log})")
     elif client.return_code == 0:

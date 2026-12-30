@@ -11,9 +11,10 @@
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Base/Workspace/Scene/EditorObjectRemoval.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
@@ -303,30 +304,6 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief `stepFrames` 의 본체입니다. 0 은 무시하고 `kMaxStepFrameCount` 로 자릅니다. */
-            static void stepFrames( PlaySessionData& data, uint32 frameCount )
-            {
-                if ( frameCount == 0 )
-                    return;
-                if ( data._state == PlaySessionState::Stopped )
-                {
-                    EditorPlaySessionSubsystem::setState( data, PlaySessionState::Playing );
-                    if ( data._state == PlaySessionState::Stopped ) // 시작을 미뤘다. 씬을 여는 중이며, 로드가 끝나면 플레이로 시작한다
-                        return;
-                }
-                data._pendingStepCount = frameCount < EditorPlaySessionSubsystem::kMaxStepFrameCount ? frameCount : EditorPlaySessionSubsystem::kMaxStepFrameCount;
-            }
-
-            /** @brief `consumePendingStep` 의 본체입니다. */
-            static void consumePendingStep( PlaySessionData& data )
-            {
-                if ( data._pendingStepCount == 0 )
-                    return;
-                --data._pendingStepCount;
-                if ( data._pendingStepCount == 0 && data._state == PlaySessionState::Playing )
-                    data._state = PlaySessionState::Paused;
-            }
-
             /**
              * @brief 시작 위치로 옮길 오브젝트를 고릅니다. `kPlayerStartTag` 태그를 가진 오브젝트를 먼저 찾고, 없으면 게임 카메라를 가진 오브젝트의 최상위 조상을 고릅니다.
              * @return 찾은 오브젝트입니다. 없으면 nullptr 입니다.
@@ -366,94 +343,66 @@ namespace sw::editor
         return pSession != nullptr ? pSession->_uiState : StateSnapshot{};
     }
 
+    EditorPlaySessionSubsystem::StateSnapshot EditorPlaySessionSubsystem::getLiveState()
+    {
+        // 선택 조회(필수 아님): 에디터 셸이 서기 전이나 종료 뒤의 정리 경로 · 범위 없는 테스트도 묻는다. 그때는 "정지" 다.
+        const EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
+        return pSession != nullptr ? pSession->makeStateSnapshot() : StateSnapshot{};
+    }
+
+    EditorPlaySessionSubsystem::StateSnapshot EditorPlaySessionSubsystem::makeStateSnapshot() const
+    {
+        StateSnapshot state;
+        state._state           = _data._state;
+        state._bSimulate       = _data._bSimulate == SW_TRUE ? SW_TRUE : SW_FALSE;
+        state._bPendingStep    = _data._pendingStepCount > 0 ? SW_TRUE : SW_FALSE;
+        state._bEjected        = _data._bEjected == SW_TRUE ? SW_TRUE : SW_FALSE;
+        state._bPlayQueued     = _data._bStartQueued != SW_FALSE ? SW_TRUE : SW_FALSE;
+        state._bSceneEditsHeld = _data._sceneEditHoldCount > 0 ? SW_TRUE : SW_FALSE;
+        return state;
+    }
+
     void EditorPlaySessionSubsystem::publishState( const EditorPlaySessionWriteKey& /*key*/ )
     {
-        EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
-        if ( pSession == nullptr )
-            return;
-        const StateSnapshot state = makeStateSnapshot( pSession->_data );
-        scoped_lock<mutex>  lock{ pSession->_stateMutex };
-        pSession->_publishedState = state;
+        const StateSnapshot state = makeStateSnapshot();
+        scoped_lock<mutex>  lock{ _stateMutex };
+        _publishedState = state;
     }
 
     void EditorPlaySessionSubsystem::beginUIFrame()
     {
-        EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
-        if ( pSession == nullptr )
-            return;
-        scoped_lock<mutex> lock{ pSession->_stateMutex };
-        pSession->_uiState = pSession->_publishedState;
-    }
-
-    EditorPlaySessionSubsystem::StateSnapshot EditorPlaySessionSubsystem::makeStateSnapshot( const PlaySessionData& data )
-    {
-        StateSnapshot state;
-        state._state           = data._state;
-        state._bSimulate       = data._bSimulate == SW_TRUE ? SW_TRUE : SW_FALSE;
-        state._bPendingStep    = data._pendingStepCount > 0 ? SW_TRUE : SW_FALSE;
-        state._bEjected        = data._bEjected == SW_TRUE ? SW_TRUE : SW_FALSE;
-        state._bPlayQueued     = data._bStartQueued != SW_FALSE ? SW_TRUE : SW_FALSE;
-        state._bSceneEditsHeld = data._sceneEditHoldCount > 0 ? SW_TRUE : SW_FALSE;
-        return state;
-    }
-
-    EditorPlaySessionSubsystem::StateSnapshot EditorPlaySessionSubsystem::getLiveState()
-    {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr ? makeStateSnapshot( *pData ) : StateSnapshot{};
-    }
-
-    PlaySessionState EditorPlaySessionSubsystem::getState()
-    {
-        return getLiveState()._state;
-    }
-
-    bool EditorPlaySessionSubsystem::isPlaying()
-    {
-        return getLiveState().isPlaying();
-    }
-
-    bool EditorPlaySessionSubsystem::isPaused()
-    {
-        return getLiveState().isPaused();
-    }
-
-    bool EditorPlaySessionSubsystem::isStopped()
-    {
-        return getLiveState().isStopped();
-    }
-
-    bool EditorPlaySessionSubsystem::allowsSceneEdits()
-    {
-        return getLiveState().allowsSceneEdits();
+        scoped_lock<mutex> lock{ _stateMutex };
+        _uiState = _publishedState;
     }
 
     bool EditorPlaySessionSubsystem::validateSceneEdit( const utf8* pAction )
     {
-        PlaySessionData* pData = findDataInternal();
-        if ( allowsSceneEdits() )
+        EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>(); // 까닭은 `getLiveState` 와 같다 — 없으면 막는 것도 없다
+        if ( pSession == nullptr )
+            return true;
+        PlaySessionData&    data  = pSession->_data;
+        const StateSnapshot state = pSession->makeStateSnapshot();
+        if ( state.allowsSceneEdits() )
         {
-            if ( pData != nullptr )
-                pData->_lastRefusedAction.clear(); // 다시 허용되면 다음 거절은 새로 남긴다
+            data._lastRefusedAction.clear(); // 다시 허용되면 다음 거절은 새로 남긴다
             return true;
         }
-        // 서비스가 없으면 "정지" 이고 막는 작업도 없어 위에서 허용으로 반환했다. 여기에 오면 거절 상태(플레이 중이거나 막는 작업)가 있으니 서비스가 있다.
-        SW_ASSERT( pData != nullptr );
-        const bool bHeld = isSceneEditLocked();
+        const bool bHeld = state._bSceneEditsHeld == SW_TRUE;
         // 매 프레임 부르는 경로(기즈모 드래그 등)가 줄마다 경고를 쏟지 않게, 같은 편집이 같은 이유로 연속 거절되면 첫 한 번만 남긴다.
-        const bool bSameAsLast = pData->_lastRefusedAction == pAction && ( pData->_bLastRefusedByHold == SW_TRUE ) == bHeld;
+        const bool bSameAsLast = data._lastRefusedAction == pAction && ( data._bLastRefusedByHold == SW_TRUE ) == bHeld;
         if ( bSameAsLast )
             return false;
-        pData->_lastRefusedAction  = pAction;
-        pData->_bLastRefusedByHold = bHeld ? SW_TRUE : SW_FALSE;
-        const utf8* pReason        = bHeld ? "a long-running task (light probe bake) holds scene edits" : "the play session is not stopped";
+        data._lastRefusedAction  = pAction;
+        data._bLastRefusedByHold = bHeld ? SW_TRUE : SW_FALSE;
+        const utf8* pReason      = bHeld ? "a long-running task (light probe bake) holds scene edits" : "the play session is not stopped";
         SW_LOG_WARNING_ID( "Editor.SceneEditRefused", "%# refused: scene edits are not allowed - %#", pAction, pReason );
         return false;
     }
 
     EditorSceneEditRoute EditorPlaySessionSubsystem::routeSceneEdit( const utf8* pAction )
     {
-        const EditorSceneEditRoute route = chooseSceneEditRoute( isStopped(), isSceneEditLocked() );
+        const StateSnapshot        state = getLiveState();
+        const EditorSceneEditRoute route = chooseSceneEditRoute( state.isStopped(), state._bSceneEditsHeld == SW_TRUE );
         if ( route == EditorSceneEditRoute::Refused )
             (void)validateSceneEdit( pAction ); // 거절 이유를 남긴다
         return route;
@@ -463,163 +412,123 @@ namespace sw::editor
     {
         if ( _bHeld == SW_FALSE )
             return;
-        _bHeld = SW_FALSE;
-        EditorPlaySessionSubsystem::unlockSceneEdits();
+        _bHeld                                     = SW_FALSE;
+        EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>(); // 베이크는 에디터 범위가 내려가는 중에도 막기를 놓는다 — 세션이 먼저 사라졌으면 풀 것도 없다
+        if ( pSession != nullptr )
+            pSession->unlockSceneEdits();
     }
 
     ScopedSceneEditLock EditorPlaySessionSubsystem::lockSceneEdits( const EditorPlaySessionWriteKey& /*key*/ )
     {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData == nullptr )
-            return ScopedSceneEditLock{};
-        ++pData->_sceneEditHoldCount;
+        ++_data._sceneEditHoldCount;
         return ScopedSceneEditLock{ true };
     }
 
     void EditorPlaySessionSubsystem::unlockSceneEdits()
     {
-        PlaySessionData* pData = findDataInternal();
-        SW_ASSERT( pData == nullptr || pData->_sceneEditHoldCount > 0 );
-        if ( pData != nullptr && pData->_sceneEditHoldCount > 0 )
-            --pData->_sceneEditHoldCount;
-    }
-
-    bool EditorPlaySessionSubsystem::isSceneEditLocked()
-    {
-        return getLiveState()._bSceneEditsHeld == SW_TRUE;
-    }
-
-    void EditorPlaySessionSubsystem::recordSceneEditWhileHeld()
-    {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData != nullptr )
-            ++pData->_heldSceneEditCount;
-    }
-
-    uint32 EditorPlaySessionSubsystem::getHeldSceneEditCount()
-    {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr ? pData->_heldSceneEditCount : 0u;
-    }
-
-    bool EditorPlaySessionSubsystem::hasPendingStep()
-    {
-        return getLiveState()._bPendingStep == SW_TRUE;
-    }
-
-    bool EditorPlaySessionSubsystem::isSimulating()
-    {
-        return getLiveState().isSimulating();
-    }
-
-    bool EditorPlaySessionSubsystem::isPlayerActive()
-    {
-        return getLiveState().isPlayerActive();
+        SW_ASSERT( _data._sceneEditHoldCount > 0 );
+        if ( _data._sceneEditHoldCount > 0 )
+            --_data._sceneEditHoldCount;
     }
 
     void EditorPlaySessionSubsystem::startSession( const EditorPlaySessionWriteKey& /*key*/, EditorPlaySessionMode mode )
     {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData == nullptr )
-            return;
         // 세션 종류는 실행 중에도 바꿀 수 있다. Simulate 로 지켜보다가 Play 로 조종할 수 있다. 그래서 상태 전환과 따로 둔다.
-        pData->_bSimulate = mode == EditorPlaySessionMode::Simulate ? SW_TRUE : SW_FALSE;
-        setState( *pData, PlaySessionState::Playing );
-    }
-
-    PlaySessionData* EditorPlaySessionSubsystem::findData( const EditorPlaySessionWriteKey& /*key*/ )
-    {
-        return findDataInternal();
-    }
-
-    PlaySessionData* EditorPlaySessionSubsystem::findDataInternal()
-    {
-        // 선택 조회(필수 아님): 에디터 셸이 아직 만들어지지 않았거나 이미 종료된 시점에도 정적 함수가 불릴 수 있다(패널 정리 경로). 그때는 "정지" 로 응답한다.
-        EditorPlaySessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
-        return pSession != nullptr ? &pSession->_data : nullptr;
-    }
-
-    void EditorPlaySessionSubsystem::setStartPosition( PlaySessionData& data, const float3& position )
-    {
-        data._startPosition    = position;
-        data._bStartAtPosition = SW_TRUE;
-    }
-
-    void EditorPlaySessionSubsystem::clearStartPosition( PlaySessionData& data )
-    {
-        data._bStartAtPosition  = SW_FALSE;
-        data._bStartMovePending = SW_FALSE;
+        _data._bSimulate = mode == EditorPlaySessionMode::Simulate ? SW_TRUE : SW_FALSE;
+        applyState( PlaySessionState::Playing );
     }
 
     void EditorPlaySessionSubsystem::stepFrames( const EditorPlaySessionWriteKey& /*key*/, uint32 frameCount )
     {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData != nullptr )
-            EditorPlaySessionSubsystemInternal::stepFrames( *pData, frameCount );
+        if ( frameCount == 0 )
+            return;
+        if ( _data._state == PlaySessionState::Stopped )
+        {
+            applyState( PlaySessionState::Playing );
+            if ( _data._state == PlaySessionState::Stopped ) // 시작을 미뤘다. 씬을 여는 중이며, 로드가 끝나면 플레이로 시작한다
+                return;
+        }
+        _data._pendingStepCount = frameCount < kMaxStepFrameCount ? frameCount : kMaxStepFrameCount;
     }
 
     void EditorPlaySessionSubsystem::consumePendingStep( const EditorPlaySessionWriteKey& /*key*/ )
     {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData != nullptr )
-            EditorPlaySessionSubsystemInternal::consumePendingStep( *pData );
+        if ( _data._pendingStepCount == 0 )
+            return;
+        --_data._pendingStepCount;
+        if ( _data._pendingStepCount == 0 && _data._state == PlaySessionState::Playing )
+            _data._state = PlaySessionState::Paused;
     }
 
-    void EditorPlaySessionSubsystem::setState( const EditorPlaySessionWriteKey& /*key*/, PlaySessionState state )
+    void EditorPlaySessionSubsystem::toggleEject( const EditorPlaySessionWriteKey& key )
     {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData != nullptr )
-            setState( *pData, state );
+        if ( _data._state == PlaySessionState::Stopped )
+            return;
+        if ( makeStateSnapshot().isPlayerActive() )
+        {
+            startSession( key, EditorPlaySessionMode::Simulate );
+            _data._bEjected = SW_TRUE;
+            return;
+        }
+        if ( _data._bEjected == SW_TRUE )
+        {
+            startSession( key, EditorPlaySessionMode::Play );
+            _data._bEjected = SW_FALSE;
+        }
+    }
+
+    void EditorPlaySessionSubsystem::setStartPosition( const EditorPlaySessionWriteKey& /*key*/, const float3& position )
+    {
+        _data._startPosition    = position;
+        _data._bStartAtPosition = SW_TRUE;
+    }
+
+    void EditorPlaySessionSubsystem::clearStartPosition( const EditorPlaySessionWriteKey& /*key*/ )
+    {
+        _data._bStartAtPosition  = SW_FALSE;
+        _data._bStartMovePending = SW_FALSE;
     }
 
     void EditorPlaySessionSubsystem::update( const EditorPlaySessionWriteKey& /*key*/ )
     {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData != nullptr )
-            update( *pData );
-    }
-
-    void EditorPlaySessionSubsystem::update( PlaySessionData& data )
-    {
         // 첫 프레임이 지났다. 첫 틱에 스폰 위치로 되돌리는 게임이 있으므로 한 번 더 옮긴다.
-        if ( data._bStartMovePending == SW_TRUE && data._state != PlaySessionState::Stopped )
+        if ( _data._bStartMovePending == SW_TRUE && _data._state != PlaySessionState::Stopped )
         {
-            data._bStartMovePending = SW_FALSE;
-            (void)EditorPlaySessionSubsystemInternal::moveToStartPosition( data ); // 옮길 것이 없으면 시작할 때 이미 경고했다
+            _data._bStartMovePending = SW_FALSE;
+            (void)EditorPlaySessionSubsystemInternal::moveToStartPosition( _data ); // 옮길 것이 없으면 시작할 때 이미 경고했다
         }
-        if ( data._bStartQueued == SW_FALSE )
+        if ( _data._bStartQueued == SW_FALSE )
             return;
         if ( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().isTransitioning() )
             return;
-        data._bStartQueued = SW_FALSE;
-        setState( data, data._queuedState );
+        _data._bStartQueued = SW_FALSE;
+        applyState( _data._queuedState );
     }
 
-    void EditorPlaySessionSubsystem::setState( PlaySessionData& data, PlaySessionState state )
+    void EditorPlaySessionSubsystem::applyState( PlaySessionState state )
     {
         // Stop 은 미룬 시작도 취소한다. 로드가 끝난 뒤 사용자가 멈춘 플레이가 저절로 시작하면 안 된다.
         if ( state == PlaySessionState::Stopped )
-            data._bStartQueued = SW_FALSE;
-        if ( data._state == state )
+            _data._bStartQueued = SW_FALSE;
+        if ( _data._state == state )
             return;
 
         // 씬을 여는 중이면 시작을 미룬다. 언리얼의 RequestPlaySession 처럼 요청을 등록해 두고 로드가 끝난 프레임에 update 가 시작한다. 지금 시작하면
         // 스냅샷은 곧 언로드될 씬을 찍고, 플레이 중에 로드가 끝나 씬이 바뀐다. 그러면 Stop 이 되돌릴 씬이 사용자가 막 연 씬이 아니게 된다.
-        if ( data._state == PlaySessionState::Stopped && editor::EditorSubsystem::getSubsystem<SceneSubsystem>().isTransitioning() )
+        if ( _data._state == PlaySessionState::Stopped && editor::EditorSubsystem::getSubsystem<SceneSubsystem>().isTransitioning() )
         {
-            if ( data._bStartQueued == SW_FALSE )
+            if ( _data._bStartQueued == SW_FALSE )
                 SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.OpeningScenePlayStarts", "Opening the scene - play starts when loading finishes." );
-            data._bStartQueued = SW_TRUE;
-            data._queuedState  = state;
+            _data._bStartQueued = SW_TRUE;
+            _data._queuedState  = state;
             return;
         }
-        data._bStartQueued = SW_FALSE;
+        _data._bStartQueued = SW_FALSE;
 
-        PlaySessionData* pData          = &data;
-        pData->_pendingStepCount        = 0;
-        const PlaySessionState previous = pData->_state;
-        pData->_state                   = state;
-        pData->_lastRefusedAction.clear(); // 상태가 바뀌면 거절 기록을 비운다. Stop 뒤 다음 플레이의 첫 같은 거절도 로그로 남아야 한다
+        _data._pendingStepCount         = 0;
+        const PlaySessionState previous = _data._state;
+        _data._state                    = state;
+        _data._lastRefusedAction.clear(); // 상태가 바뀌면 거절 기록을 비운다. Stop 뒤 다음 플레이의 첫 같은 거절도 로그로 남아야 한다
 
         // 편집 내역은 Play 동안 맡겨 두고 Stop 뒤에 되찾는다(아래 분기). 플레이 중의 씬 편집은 Stop 이 스냅샷으로 되돌리므로 그동안의 기록은 버린다.
         // 에셋 파일 편집은 Stop 이 되돌리지 않아 처음부터 맡긴 내역에 오른다(`CommandStack::pushAssetEdit`).
@@ -635,10 +544,10 @@ namespace sw::editor
         // 정지에서 일시정지로 가면 일시정지 상태로 플레이를 시작한다. 스냅샷과 시작은 하고 씬은 틱하지 않는다.
         if ( previous == PlaySessionState::Stopped )
         {
-            pData->_snapshot._listKept.clear();
-            if ( captureSnapshot( *pData ) == false )
+            _data._snapshot._listKept.clear();
+            if ( captureSnapshot() == false )
             {
-                pData->_state = PlaySessionState::Stopped; // 거절했다(위 로그). 스냅샷 없이 시작하면 Stop 이 편집 씬을 되돌리지 못한다
+                _data._state = PlaySessionState::Stopped; // 거절했다(위 로그). 스냅샷 없이 시작하면 Stop 이 편집 씬을 되돌리지 못한다
                 return;
             }
             if ( pCommandStack != nullptr )
@@ -646,42 +555,42 @@ namespace sw::editor
             engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
             EditorPlaySessionSubsystemInternal::setScenePlaying( true );
             // 카메라 위치에서 시작은 플레이어가 조종하는 세션만 해당한다. 월드가 시작한 뒤, 즉 onBeginPlay 가 스폰 위치를 정한 뒤에 옮긴다.
-            if ( pData->_bStartAtPosition == SW_TRUE && pData->_bSimulate == SW_FALSE )
-                pData->_bStartMovePending = EditorPlaySessionSubsystemInternal::moveToStartPosition( *pData ) ? SW_TRUE : SW_FALSE;
+            if ( _data._bStartAtPosition == SW_TRUE && _data._bSimulate == SW_FALSE )
+                _data._bStartMovePending = EditorPlaySessionSubsystemInternal::moveToStartPosition( _data ) ? SW_TRUE : SW_FALSE;
         }
         else if ( state == PlaySessionState::Stopped )
         {
-            pData->_bStartMovePending = SW_FALSE;
-            pData->_bEjected          = SW_FALSE; // 다음 세션은 조종으로 시작한다
+            _data._bStartMovePending = SW_FALSE;
+            _data._bEjected          = SW_FALSE; // 다음 세션은 조종으로 시작한다
             EditorPlaySessionSubsystemInternal::setScenePlaying( false );
-            restoreSnapshot( *pData );
+            restoreSnapshot();
             engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 게임 인스턴스는 에디터가 이어 쓰지만 하던 게임은 끝났다
             // 스냅샷이 오브젝트를 원래 id 로 되돌린 뒤이므로 맡긴 명령의 대상(id)이 다시 맞는다.
             if ( pCommandStack != nullptr )
                 pCommandStack->resumeHistory();
-            // 씬을 다시 만들었어도 편집하던 그 씬이다 — 워크스페이스가 "새 씬" 으로 여겨 미저장 표시 · 방금 되찾은 편집 내역을 버리지 않게 하고, 선택은 원래 id 로 잇는다.
-            // 선택 조회(②): 컨텍스트 없는 테스트에는 작업 공간이 없다.
-            EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-            if ( pWorkspace != nullptr )
-            {
-                pWorkspace->setObservedSceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
-                pWorkspace->refreshSelectionAfterRestore();
-            }
+            // 씬을 다시 만들었어도 편집하던 그 씬이다 — 씬 세션이 "새 씬" 으로 여겨 미저장 표시 · 방금 되찾은 편집 내역을 버리지 않게 하고, 선택은 원래 id 로 잇는다.
+            // 선택 조회(②): 컨텍스트 없는 테스트에는 둘 다 없다.
+            EditorSceneSessionSubsystem* const pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
+            if ( pSceneSession != nullptr )
+                pSceneSession->setObservedSceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+            EditorSelectionSubsystem* const pSelection = EditorFocusUtil::findMainSceneSelection();
+            if ( pSelection != nullptr )
+                pSelection->refreshAfterRestore();
             EditorTransaction keepTransaction{ "Keep Simulation Changes" }; // 남긴 오브젝트 모두가 되돌리기 한 단계다
-            EditorPlaySessionSubsystemInternal::applyKeptStates( *pData, keepTransaction );
+            EditorPlaySessionSubsystemInternal::applyKeptStates( _data, keepTransaction );
         }
     }
 
-    bool EditorPlaySessionSubsystem::keepObjectState( PlaySessionData& data, const GameObject* pObject )
+    bool EditorPlaySessionSubsystem::keepObjectState( const EditorPlaySessionWriteKey& /*key*/, const GameObject* pObject )
     {
-        if ( data._state == PlaySessionState::Stopped || pObject == nullptr )
+        if ( _data._state == PlaySessionState::Stopped || pObject == nullptr )
             return false;
         ScenePlaySnapshot::ObjectSnapshot entry;
         entry._identity = ObjectStateSerializer::captureIdentity( pObject );
         entry._name     = pObject->getName().c_str();
         if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
             return false;
-        for ( ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._listKept )
+        for ( ScenePlaySnapshot::ObjectSnapshot& kept : _data._snapshot._listKept )
         {
             if ( kept._identity._objectID == entry._identity._objectID )
             {
@@ -689,7 +598,7 @@ namespace sw::editor
                 return true;
             }
         }
-        data._snapshot._listKept.push_back( std::move( entry ) );
+        _data._snapshot._listKept.push_back( std::move( entry ) );
         return true;
     }
 
@@ -697,7 +606,7 @@ namespace sw::editor
     {
         // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자가 없다. 그때는 정지 상태로 시작한다.
         SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
-        const bool            bResumed      = pSceneManager != nullptr && restoreSessionState( _data, pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped;
+        const bool            bResumed      = pSceneManager != nullptr && restoreSessionState( pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped;
         if ( bResumed )
             SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.ResumedPlaySession", "Resumed the play session across the editor reload (%#).", _data._bSimulate == SW_TRUE ? "simulate" : "play" );
         return SubsystemInitResult::Succeeded;
@@ -709,23 +618,23 @@ namespace sw::editor
         SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return;
-        pSceneManager->stashPlaySnapshot( saveSessionState( _data ) );
+        pSceneManager->stashPlaySnapshot( saveSessionState() );
     }
 
-    unique_ptr<ScenePlaySnapshot> EditorPlaySessionSubsystem::saveSessionState( PlaySessionData& data )
+    unique_ptr<ScenePlaySnapshot> EditorPlaySessionSubsystem::saveSessionState()
     {
         Archive archive;
         archive.writeFormatHeader( EditorPlaySessionSubsystemInternal::kCarryFormat );
-        archive << static_cast<uint8>( data._state ) << static_cast<uint8>( data._queuedState ) << data._pendingStepCount
-                << data._heldSceneEditCount << data._startPosition << ( data._bStartQueued == SW_TRUE ) << ( data._bSimulate == SW_TRUE ) << ( data._bStartAtPosition == SW_TRUE )
-                << ( data._bStartMovePending == SW_TRUE ) << ( data._bEjected == SW_TRUE );
-        unique_ptr<ScenePlaySnapshot> snapshot = make_unique<ScenePlaySnapshot>( std::move( data._snapshot ) );
+        archive << static_cast<uint8>( _data._state ) << static_cast<uint8>( _data._queuedState ) << _data._pendingStepCount
+                << _data._heldSceneEditCount << _data._startPosition << ( _data._bStartQueued == SW_TRUE ) << ( _data._bSimulate == SW_TRUE ) << ( _data._bStartAtPosition == SW_TRUE )
+                << ( _data._bStartMovePending == SW_TRUE ) << ( _data._bEjected == SW_TRUE );
+        unique_ptr<ScenePlaySnapshot> snapshot = make_unique<ScenePlaySnapshot>( std::move( _data._snapshot ) );
         archive.writeData( snapshot->_carriedSessionState );
-        data = PlaySessionData{};
+        _data = PlaySessionData{};
         return snapshot;
     }
 
-    bool EditorPlaySessionSubsystem::restoreSessionState( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot )
+    bool EditorPlaySessionSubsystem::restoreSessionState( unique_ptr<ScenePlaySnapshot> snapshot )
     {
         if ( snapshot == nullptr )
             return false;
@@ -752,28 +661,28 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.CarriedPlaySessionUnreadable", "The play session from the previous editor instance could not be read - starting stopped" );
             return false;
         }
-        data._state              = static_cast<PlaySessionState>( state );
-        data._queuedState        = static_cast<PlaySessionState>( queuedState );
-        data._pendingStepCount   = pendingStepCount;
-        data._heldSceneEditCount = heldSceneEditCount;
-        data._startPosition      = startPosition;
-        data._bStartQueued       = bStartQueued ? SW_TRUE : SW_FALSE;
-        data._bSimulate          = bSimulate ? SW_TRUE : SW_FALSE;
-        data._bStartAtPosition   = bStartAtPosition ? SW_TRUE : SW_FALSE;
-        data._bStartMovePending  = bStartMovePending ? SW_TRUE : SW_FALSE;
-        data._bEjected           = bEjected ? SW_TRUE : SW_FALSE;
-        data._snapshot           = std::move( *snapshot );
+        _data._state              = static_cast<PlaySessionState>( state );
+        _data._queuedState        = static_cast<PlaySessionState>( queuedState );
+        _data._pendingStepCount   = pendingStepCount;
+        _data._heldSceneEditCount = heldSceneEditCount;
+        _data._startPosition      = startPosition;
+        _data._bStartQueued       = bStartQueued ? SW_TRUE : SW_FALSE;
+        _data._bSimulate          = bSimulate ? SW_TRUE : SW_FALSE;
+        _data._bStartAtPosition   = bStartAtPosition ? SW_TRUE : SW_FALSE;
+        _data._bStartMovePending  = bStartMovePending ? SW_TRUE : SW_FALSE;
+        _data._bEjected           = bEjected ? SW_TRUE : SW_FALSE;
+        _data._snapshot           = std::move( *snapshot );
         return true;
     }
 
-    bool EditorPlaySessionSubsystem::captureSnapshot( PlaySessionData& data )
+    bool EditorPlaySessionSubsystem::captureSnapshot()
     {
-        return EditorPlaySessionSubsystemInternal::capturePlaySnapshot( data, data._pfnSnapshotSaveForTest );
+        return EditorPlaySessionSubsystemInternal::capturePlaySnapshot( _data, _data._pfnSnapshotSaveForTest );
     }
 
-    void EditorPlaySessionSubsystem::restoreSnapshot( PlaySessionData& data )
+    void EditorPlaySessionSubsystem::restoreSnapshot()
     {
-        EditorPlaySessionSubsystemInternal::restorePlaySnapshot( data );
+        EditorPlaySessionSubsystemInternal::restorePlaySnapshot( _data );
     }
 
     SW_EDITOR_SUBSYSTEM( EditorPlaySessionSubsystem );

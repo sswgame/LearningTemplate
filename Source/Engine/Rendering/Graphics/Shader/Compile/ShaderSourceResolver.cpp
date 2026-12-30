@@ -307,12 +307,4 @@ namespace sw
         }
         return ShaderCompileInput{ *sourceFile, *shadersFolder, std::move( listIncludeRoot ) };
     }
-
-    optional<DiskPath> ShaderSourceResolver::findDomainShadersFolder( string_view domain ) const
-    {
-        optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
-        if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
-            folder = nullopt;
-        return folder;
-    }
 } // namespace sw

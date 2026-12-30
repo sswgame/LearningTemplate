@@ -7,11 +7,11 @@
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -41,10 +41,10 @@ namespace sw::editor
     void EditorGizmoViewModel::gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.gizmoGather" );
-        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        outState._operation                       = workspace.getGizmoOperation();
-        outState._bLocalSpace                     = workspace.isGizmoLocalSpace();
-        outState._bEditsAllowed                   = EditorPlaySessionSubsystem::allowsSceneEdits();
+        const EditorViewStateSubsystem& viewState = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>();
+        outState._operation                       = viewState.getGizmoOperation();
+        outState._bLocalSpace                     = viewState.isGizmoLocalSpace();
+        outState._bEditsAllowed                   = EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits();
         outState._bPreviewScope                   = selection.isPreviewScope();
         // 대상의 월드 행렬 모으기는 선택 수에 비례한다 — 선택 · 구조 · 트랜스폼이 그대로면 지난 것이다
         const uint64 sceneDigest = selection.makeSceneDigest();
@@ -133,7 +133,7 @@ namespace sw::editor
 
     void EditorGizmoViewModel::applyWorlds( const EditorGizmoCommand& command ) const
     {
-        if ( _pTarget == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
+        if ( _pTarget == nullptr || EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() == false )
             return;
         // 대상 하나는 엔진이 분해한다(엔진의 오일러 규칙 — ImGuizmo 의 XYZ 분해는 여러 축이 섞인 회전을 틀어지게 한다). 표면 붙이기는 월드 위치로 한다.
         if ( command._listTarget.size() == 1 )

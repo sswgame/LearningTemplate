@@ -14,7 +14,6 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -71,23 +70,6 @@ namespace sw
         }
         _contentID = IdentityToken::make();
         return true;
-    }
-
-    float3 MeshVertexAnimation::unpackPosition( const Element& element ) const
-    {
-        return float3{ _boundsCenter._x + _boundsHalfExtent._x * snorm16::fromRaw( element._x ).toFloat(),
-                       _boundsCenter._y + _boundsHalfExtent._y * snorm16::fromRaw( element._y ).toFloat(),
-                       _boundsCenter._z + _boundsHalfExtent._z * snorm16::fromRaw( element._z ).toFloat() };
-    }
-
-    float3 MeshVertexAnimation::samplePosition( float32 time, uint32 vertexIndex ) const
-    {
-        if ( isEmpty() || vertexIndex >= _vertexCount )
-            return float3{};
-        const shadermath::VertexAnimationFrame frame  = shadermath::VertexAnimationMath::computeFrame( time, _framesPerSecond, _frameCount, _loopMode == LoopMode::Loop );
-        const float3                           first  = unpackPosition( _listFrameVertex[static_cast<size_t>( frame._first ) * _vertexCount + vertexIndex] );
-        const float3                           second = unpackPosition( _listFrameVertex[static_cast<size_t>( frame._second ) * _vertexCount + vertexIndex] );
-        return first + ( second - first ) * frame._alpha;
     }
 
     void MeshVertexAnimation::makeBytes( vector<uint8>& outBytes ) const

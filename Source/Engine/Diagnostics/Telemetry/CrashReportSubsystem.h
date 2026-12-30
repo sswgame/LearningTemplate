@@ -76,8 +76,6 @@ namespace sw
         /** @brief 설정 값(`local` · `ask` · `send`)을 읽습니다. 모르는 값이면 false 입니다. */
         [[nodiscard]] static bool parseCrashReportConsent( string_view text, CrashReportConsent& outConsent );
 
-        static const utf8* toString( CrashReportConsent consent );
-
     private:
         /** @brief 세션 하나의 크래시 파일 · 로그를 묶음 폴더로 모으고 매니페스트를 씁니다. 새로 묶었으면 true 입니다. */
         [[nodiscard]] bool createReportFolder( string_view sessionID, const AbsolutePath& contextPath );

@@ -96,7 +96,7 @@ namespace sw::editor
             /**
              * @brief 에셋의 참조를 찾아 결과를 바꿉니다.
              * @param bDependencies false 면 그 에셋을 사용하는 쪽(Find References)을, true 면 그 에셋이 사용하는 쪽(Show Dependencies)을 찾습니다.
-             * @details 임포트 원본이면 그 산출물(`AssetIdentityRules::collectImportedOutputs`)의 결과를 함께 낸다.
+             * @details 임포트 원본이면 그 산출물(`AssetImportRules::collectImportedOutputs`)의 결과를 함께 낸다.
              */
             void query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies );
 
@@ -309,7 +309,7 @@ namespace sw::editor
         bool isSubAssetsExpanded( const AssetEntry& entry ) const;
 
         const AbsolutePath& getSelectedAssetPath() const { return _selectedAssetAbs; }
-        /** @brief 항목을 고릅니다. 파일이면 작업 공간 포커스도 그 에셋으로 옮긴다. */
+        /** @brief 항목을 고릅니다. 파일이면 에셋 포커스도 그 에셋으로 옮긴다. */
         void selectAsset( const AssetEntry& entry );
         /** @brief 지금 목록에 있는 @p absolutePath 항목을 고릅니다. 목록에 없으면 아무 일도 없습니다. */
         void selectAssetPath( const AbsolutePath& absolutePath );

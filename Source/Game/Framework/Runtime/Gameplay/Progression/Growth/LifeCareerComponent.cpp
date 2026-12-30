@@ -7,12 +7,12 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
@@ -22,10 +22,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        const StatefulComponentAutoRegister<LifeCareerComponent> s_lifeCareerStateRegistration{ "LifeCareerComponent" };
-    } // namespace
+    SW_COMPONENT_STATE_CODEC( LifeCareerComponent )
 
     LifeCareerComponent::LifeCareerComponent( GameObject& owner )
         : Component{ owner }

@@ -18,7 +18,8 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
@@ -35,7 +36,6 @@
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectedInstance.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -441,21 +441,10 @@ namespace sw
     } // namespace
 
     GameStateSnapshot::GameStateSnapshot()
-        : _listCodec{}
-        , _listCodecSubscription{}
-        , _listCapturedState{}
+        : _listCapturedState{}
         , _capturedBytes{}
         , _captureScratch{}
     {
-    }
-
-    GameStateSnapshot::~GameStateSnapshot() = default; // 코덱이 여기서 완전한 형식이다
-
-    void GameStateSnapshot::addCodec( const ComponentStateCodec& codec )
-    {
-        _listCodec.push_back( make_unique<ComponentStateCodec>( codec ) );
-        _listCodec.back()->_pTypeName = codec._pGetType()->_name.c_str();
-        _listCodecSubscription.push_back( ComponentStateCodec::subscribe( _listCodec.back().get() ) ); // 거절이면 빈 구독이고 등록부가 알렸다
     }
 
     bool GameStateSnapshot::beginCapture()
@@ -491,7 +480,7 @@ namespace sw
                     {
                         SW_LOG_ERROR_ID( "GameStateSnapshot.StateCodecMissing",
                                          "Component type '%#' has serializeState but no state codec is registered - its state is left out of saves and replay keys "
-                                         "(register it with StatefulComponentAutoRegister or GameStateSnapshot::registerStatefulComponent)",
+                                         "(register it with SW_COMPONENT_STATE_CODEC)",
                                          pType->_name.c_str() );
                     }
                 }

@@ -13,7 +13,7 @@
  *            합치기 규칙은 읽는 쪽의 형식에서 온다(리플렉션 · 손 규칙 · 합치기 함수 · 카탈로그 표). 팩 쿠킹은 층을 펼치지 않는다 — 공용 도메인 팩(`common` · `engine`)은 게임마다 같아야 한다.
  *
  *          규칙의 출처는 문서 루트 이름입니다: 카탈로그 표(`Content/engine/resource/settings/data_catalog_inheritance.xml`) → 손 형식의 스키마 함수 · 합치기 함수(`SW_DATA_INHERITANCE_SCHEMA`) → 리플렉션 형식(선언에서 만든 표, `DataInheritanceSchema::findDeclared`). 어느 규칙이든 결과는 부모 없는 글입니다.
- *          팩 쿠킹은 게임 모듈을 올리기 전에 돕니다(`HeadlessSubsystem::runCookTask`). 쿠커는 대상마다 지어진 형식도 다릅니다(서버는 Renderer 가 없다). 그래서 쿠커는 리플렉션 대신 빌드가 선언에서 만든 표를 읽습니다.
+ *          쿠커는 대상마다 올리는 모듈(서버는 Server 대상만)과 지어진 형식(서버는 Renderer 가 없다)이 다릅니다. 그래서 쿠커는 리플렉션 대신 빌드가 선언에서 만든 표를 읽습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

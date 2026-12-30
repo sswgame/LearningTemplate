@@ -19,11 +19,11 @@
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
@@ -70,7 +70,7 @@ namespace sw::editor
     {
         struct EditorPlayCommandsInternal
         {
-            static bool isSessionRunning() { return EditorPlaySessionSubsystem::isStopped() == false; }
+            static bool isSessionRunning() { return EditorPlaySessionSubsystem::getLiveState().isStopped() == false; }
 
             static bool canKeepChanges()
             {
@@ -119,7 +119,7 @@ namespace sw::editor
                     return false;
                 }
                 // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
-                if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
+                if ( editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().isSceneUnsaved() )
                     editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
                 const Process::Command              command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
                                                                                      EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
@@ -212,25 +212,25 @@ namespace sw::editor
     {
         static DevCommandResult runPlay( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Play );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Play );
             return DevCommandReply::ok( "play" );
         }
 
         static DevCommandResult runSimulate( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Simulate );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Simulate );
             return DevCommandReply::ok( "simulate" );
         }
 
         static DevCommandResult runPause( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::pause( EditorPlaySessionWriteKey{} );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().pause( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "pause" );
         }
 
         static DevCommandResult runStop( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stop( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "stop" );
         }
 
@@ -240,7 +240,7 @@ namespace sw::editor
             const bool bInvalidStepArguments = ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
             if ( bInvalidStepArguments )
                 return DevCommandFailure::invalidArguments();
-            EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stepFrames( EditorPlaySessionWriteKey{}, frameCount );
             return DevCommandReply::okFormat( "step %#", frameCount );
         }
     };
