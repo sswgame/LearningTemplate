@@ -86,9 +86,9 @@ namespace sw
              */
             [[nodiscard]] static const hashed_string* findActionOfKey( const InputMap& inputMap, const InputKey& slot )
             {
-                for ( const hashed_string& action : inputMap.getActionNames() )
+                for ( const hashed_string& action : inputMap.getDef().getActionNames() )
                 {
-                    const ActionBinding* const pBinding = inputMap.findFirstBinding( action, &ActionBinding::isButton, slot._deviceType );
+                    const ActionBinding* const pBinding = inputMap.getDef().findFirstBinding( action, &ActionBinding::isButton, slot._deviceType );
                     if ( pBinding != nullptr && pBinding->_arrSlot[0] == slot )
                         return &action;
                 }
@@ -118,10 +118,10 @@ namespace sw
             [[nodiscard]] static const hashed_string* findActionOfStick( const InputMap& inputMap, uint8 pad, uint8 stick )
             {
                 const GamepadStick wanted = stick == 0 ? GamepadStick::Left : GamepadStick::Right;
-                for ( const hashed_string& action : inputMap.getActionNames() )
+                for ( const hashed_string& action : inputMap.getDef().getActionNames() )
                 {
                     // 재생은 이 바인딩에 값을 낸다. 다른 스틱이면 이 액션으로 쓸 수 없다
-                    const ActionBinding* const pBinding   = inputMap.findFirstBinding( action, &ActionBinding::isAxis, InputDeviceType::Gamepad );
+                    const ActionBinding* const pBinding   = inputMap.getDef().findFirstBinding( action, &ActionBinding::isAxis, InputDeviceType::Gamepad );
                     const bool                 bSameStick = pBinding != nullptr && pBinding->_type == BindingType::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
                                                             pBinding->_stickAxis == GamepadStickAxis::Both;
                     if ( bSameStick )

@@ -211,11 +211,11 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesLayersEnabledOutsideTheStack )
     GameFeatureScopeFixture fixture;
     const hashed_string     town( "town" );
     const hashed_string     menu( "menu" );
-    fixture._inputMap.registerLayer( town, 0, false );
-    fixture._inputMap.registerLayer( menu, 0, false );
+    fixture._inputMap.editDef()->registerLayer( town, 0, false );
+    fixture._inputMap.editDef()->registerLayer( menu, 0, false );
     const unique_ptr<ScopedGameFeature> pScope   = fixture.makeScope( "enabledleak" );
     InputMap&                          inputMap = fixture._inputMap;
-    fixture._inputMap.setLayerEnabled( town, true );        // 되돌릴 일이 없다
+    fixture._inputMap.editDef()->setLayerEnabled( town, true );        // 되돌릴 일이 없다
     pScope->holdSubscription( inputMap.pushLayer( menu ) ); // 범위로 건 것
     pScope->finishActivation();
 
@@ -239,7 +239,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresScopedAndPriorState )
         SW_EXPECT_EQUAL( 0u, pScope->deactivate() );
     }
     vector<hashed_string> listStack;
-    fixture._inputMap.collectLayerStack( listStack );
+    fixture._inputMap.getLayerStack().collectLayers( listStack );
     SW_REQUIRE_TRUE( listStack.size() == 1 );
     SW_EXPECT_TRUE( listStack[0] == hashed_string( "town" ) );
     SW_EXPECT_TRUE( fixture._gameScope.find<TestOtherService>() == &prior );

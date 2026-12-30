@@ -276,11 +276,11 @@ namespace sw
 
     string InputGlyphResolver::findActionGlyph( const InputMap& map, const hashed_string& action, InputGlyphStyle style )
     {
-        const uint32 bindCount = map.getBindingCount( action );
+        const uint32 bindCount = map.getDef().getBindingCount( action );
         for ( uint32 bindIndex = 0; bindIndex < bindCount; ++bindIndex )
         {
-            const ActionBinding&                     binding = *map.getBinding( action, bindIndex ); // 개수 안의 인덱스라 늘 있다
-            const BindingTypes::TypeInfo&            info    = *BindingTypes::find( binding._type ); // 맵의 바인딩은 표의 종류다
+            const ActionBinding&                     binding = *map.getDef().getBinding( action, bindIndex ); // 개수 안의 인덱스라 늘 있다
+            const BindingTypes::TypeInfo&            info    = *BindingTypes::find( binding._type );          // 맵의 바인딩은 표의 종류다
             const BindingTypes::TypeInfo::GlyphMaker pMake   = style == InputGlyphStyle::KeyboardMouse ? info._pMakeKeyboardMouseGlyph : info._pMakeGamepadGlyph;
             if ( pMake == nullptr )
                 continue;

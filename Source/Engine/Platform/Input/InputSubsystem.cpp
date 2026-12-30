@@ -679,38 +679,22 @@ namespace sw
 
     bool InputSubsystem::openLocalUsers( uint32 userCount )
     {
-        const bool bCanOpen      = _pInputMap != nullptr && _listUserDevices.empty();
+        // 묶음을 읽지 않은 맵을 베끼면 아무 키도 듣지 않는 사용자가 생긴다.
+        const bool bCanOpen      = _pInputMap != nullptr && _pInputMap->getDef().getSourceCount() > 0 && _listUserDevices.empty();
         const bool bCountInRange = 2 <= userCount && userCount <= kMaxLocalUsers;
         if ( bCanOpen == false || bCountInRange == false )
         {
-            SW_LOG_ERROR_ID( "InputSubsystem.LocalUsersRefused", "Local users (%#) could not be opened - the count must be 2 to %#, the input map must exist and no local users may be open (open: %#)", userCount,
+            SW_LOG_ERROR_ID( "InputSubsystem.LocalUsersRefused", "Local users (%#) could not be opened - the count must be 2 to %#, the input map must be loaded and no local users may be open (open: %#)", userCount,
                              kMaxLocalUsers, getLocalUserCount() );
             return false;
         }
-        // 사용자마다 통합 맵의 묶음을 글로 베낀다 — 파일을 다시 읽지 않아 플레이어 재배치(바뀐 바인딩)도 따라온다.
-        vector<InputMapSourceText> listSource;
-        for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
-        {
-            InputMapSourceText source;
-            source._assetPath = _pInputMap->getSourceAssetPath( sourceIndex );
-            if ( _pInputMap->writeSourceText( sourceIndex, source._text ) == false )
-                return false; // 담지 못하는 바인딩은 맵이 알렸다
-            listSource.push_back( std::move( source ) );
-        }
-        vector<hashed_string> listEnabledLayer;
-        _pInputMap->collectEnabledLayers( listEnabledLayer );
         vector<unique_ptr<InputMap>> listUserMap;
         for ( uint32 userIndex = 1; userIndex < userCount; ++userIndex )
         {
             unique_ptr<InputMap> pUserMap = make_unique<InputMap>();
             pUserMap->setInputSubsystem( this );
-            if ( pUserMap->loadSourceTexts( listSource ) == false )
-                return false;                                    // 까닭은 맵이 남겼다
+            pUserMap->setDef( _pInputMap->getDef() );            // 재배치 · 켠 레이어 · 기본 바인딩까지 베낀다. 스택(주 사용자 폰의 레이어)은 그 사람의 것이라 베끼지 않는다
             pUserMap->shareAccessibilitySettings( *_pInputMap ); // 베끼면 열린 동안 바꾼 설정이 주 사용자에게만 듣는다
-            for ( const hashed_string& layer : _pInputMap->getLayerNames() )
-            {
-                pUserMap->setLayerEnabled( layer, VectorUtil::contains( listEnabledLayer, layer ) ); // 스택(주 사용자 폰의 레이어)은 베끼지 않는다 — 그 사람의 것이다
-            }
             listUserMap.push_back( std::move( pUserMap ) );
         }
         _listUserMap = std::move( listUserMap );
@@ -765,7 +749,7 @@ namespace sw
 
     void InputSubsystem::applySharedLayer( SharedLayer& shared, InputMap& map )
     {
-        shared._listMapLayer.push_back( shared._bStacked ? map.pushLayer( shared._layer, shared._bBlockLower ) : map.enableLayer( shared._layer ) );
+        shared._listMapLayer.push_back( shared._bStacked ? map.pushLayer( shared._layer, shared._bBlockLower ) : map.getMutableLayerStack().enable( shared._layer ) );
     }
 
     InputMap* InputSubsystem::findUserMap( uint32 userIndex )
@@ -806,7 +790,7 @@ namespace sw
 
     void InputSubsystem::syncVirtualCursorToMap()
     {
-        const optional<GamepadStick> stick   = _pInputMap != nullptr ? _pInputMap->getVirtualCursorStick() : nullopt;
+        const optional<GamepadStick> stick   = _pInputMap != nullptr ? _pInputMap->getDef().findActiveVirtualCursor( _pInputMap->getLayerStack() ) : nullopt;
         const bool                   bWanted = stick != nullopt;
         if ( bWanted != _virtualCursor.isEnabled() )
             _virtualCursor.setEnabled( bWanted );

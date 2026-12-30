@@ -156,7 +156,7 @@ namespace sw
                 }
             }
             // 편집 액션은 열려 있는 동안만 켠다. 닫혀 있을 때 Enter, Esc, 화살표는 게임이 쓴다.
-            shellMap.setLayerEnabled( _layerName, isOpen() );
+            shellMap.editDef()->setLayerEnabled( _layerName, isOpen() );
         }
         StringUtil::wipeSecret( _pendingText );
 
@@ -222,7 +222,7 @@ namespace sw
         _bShellMapComplete = SW_TRUE;
         // 이름은 이 한 번 검사에서 intern 해 둔다 — `update` 가 프레임마다 묻는다.
         _layerName = hashed_string( DefaultInputActions::Layer::kDevConsole );
-        if ( shellMap.hasLayer( _layerName ) == false )
+        if ( shellMap.getDef().hasLayer( _layerName ) == false )
         {
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo", "Shell input map has no '%#' layer - the dev console cannot be opened with keys", DefaultInputActions::Layer::kDevConsole );
             _bShellMapComplete = SW_FALSE;
@@ -231,7 +231,7 @@ namespace sw
         for ( const utf8* const pActionName : DevConsoleActionRows::view( kDevConsoleActions ) )
         {
             _arrActionName.push_back( hashed_string( pActionName ) );
-            if ( shellMap.hasAction( _arrActionName.back() ) )
+            if ( shellMap.getDef().hasAction( _arrActionName.back() ) )
                 continue;
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo2", "Shell input map has no '%#' action - the dev console cannot be opened with keys", pActionName );
             _bShellMapComplete = SW_FALSE;

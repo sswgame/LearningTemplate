@@ -9,7 +9,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
-#include "Unit/Engine/Platform/Input/Map/InputMapTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapChord )
 
@@ -30,8 +29,8 @@ namespace
         {
             SW_EXPECT_TRUE( InputSubsystemTestAccess::initialize( _input, sw::test::InputTestUtil::makeSettings() ) );
             _map.setInputSubsystem( &_input );
-            _map.bind( _forward, Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-            _map.bindShortcut( _back, Key::Z, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+            _map.editDef()->bind( _forward, Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+            _map.editDef()->bindShortcut( _back, Key::Z, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
         }
         ~ChordScene() { InputSubsystemTestAccess::shutdown( _input ); }
 
@@ -90,7 +89,7 @@ SW_TEST_CASE( InputMapChordTest, TapWithinOneFrameTriggersChords )
 {
     ChordScene          scene;
     const hashed_string chord{ "ChordAction" };
-    scene._map.bindChord( chord, Key::LeftShift, Key::W, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    scene._map.editDef()->bindChord( chord, Key::LeftShift, Key::W, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     scene.tapWithinFrame( Key::Z, true );
     SW_EXPECT_TRUE( scene._map.wasActionPressed( scene._back ) );
@@ -108,7 +107,7 @@ SW_TEST_CASE( InputMapChordTest, ShiftAloneDoesNotBlockOtherKeys )
 {
     ChordScene          scene;
     const hashed_string move{ "MoveForward" };
-    scene._map.bind( move, Key::W, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    scene._map.editDef()->bind( move, Key::W, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     scene.press( Key::W, true );
     SW_EXPECT_TRUE( scene._map.wasActionPressed( move ) );
 }
@@ -133,7 +132,7 @@ SW_TEST_CASE( InputMapChordTest, RightSideModifiersSatisfyShortcuts )
     const hashed_string action{ "SideChord" };
     for ( const Side& side : kArrSide )
     {
-        scene._map.bindShortcut( action, side._trigger, side._modifier, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+        scene._map.editDef()->bindShortcut( action, side._trigger, side._modifier, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     }
     KeyboardDevice* const pKeyboard = scene._input.getKeyboard();
     for ( const Side& side : kArrSide )
@@ -154,39 +153,6 @@ SW_TEST_CASE( InputMapChordTest, RightSideModifiersSatisfyShortcuts )
 }
 
 /**
- * @brief [InputMapChordTest] 액션 상태 덤프는 맵의 액션을 모두 내고, 칸마다 값은 그 액션을 따로 물은 답(`isActionDown` · `getActionPhase`)과 같다
- * @details 디버그 HUD · 에디터의 입력 뷰어가 프레임마다 한 번에 읽는 입구다. 레이어를 적지 않은 바인딩은 기본 레이어로 나온다.
- */
-SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
-{
-    ChordScene               scene;
-    vector<DebugActionState> listState;
-    scene.press( Key::Z, false );
-    SW_REQUIRE_TRUE( scene._map.isActionDown( scene._forward ) );
-
-    InputMapTestAccess::getDebugActionStates( scene._map, listState );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listState.size() );
-    uint32 downCount = 0;
-    for ( const DebugActionState& state : listState )
-    {
-        SW_EXPECT_TRUE( state._action == scene._forward || state._action == scene._back );
-        SW_EXPECT_TRUE( state._layer == hashed_string( "Gameplay" ) );
-        SW_EXPECT_TRUE( state._bDown == scene._map.isActionDown( state._action ) );
-        SW_EXPECT_TRUE( state._phase == scene._map.getActionPhase( state._action ) );
-        downCount += state._bDown ? 1u : 0u;
-    }
-    SW_EXPECT_EQUAL( 1u, downCount ); // 맨 Z 만 눌렸다
-
-    scene.releaseAll();
-    InputMapTestAccess::getDebugActionStates( scene._map, listState ); // 다시 부르면 앞 내용을 비우고 채운다
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listState.size() );
-    for ( const DebugActionState& state : listState )
-    {
-        SW_EXPECT_TRUE( state._bDown == false );
-    }
-}
-
-/**
  * @brief [InputMapChordTest] 셸 디버그 키 맵(포커스 무시 + `setToolShortcutReader`)은 에디터 패널이 키보드를 쥔 동안에도 Ctrl 단축키를 받고, 맨 키와 Shift 조합은 가린다
  * @details 결함: 편집 모드에서 에디터가 도구 포커스를 쥐면 셸 맵이 키보드를 통째로 가려 Ctrl+F8(셰이더 재컴파일)이 발동하지 않았다(editor.shaderreload 시나리오).
  */
@@ -203,9 +169,9 @@ SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
     {
         pMap->setInputSubsystem( &input );
         pMap->setKeyboardFocusIgnored( true );
-        pMap->bindShortcut( reload, Key::F8, ModifierKey::Ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-        pMap->bind( console, Key::Grave, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-        pMap->bindShortcut( shiftChord, Key::F9, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+        pMap->editDef()->bindShortcut( reload, Key::F8, ModifierKey::Ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+        pMap->editDef()->bind( console, Key::Grave, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+        pMap->editDef()->bindShortcut( shiftChord, Key::F9, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     }
     shell.setToolShortcutReader( true );
     Subscription toolFocus = input.claimKeyboardFocus( InputKeyboardFocus::Tool );

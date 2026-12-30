@@ -186,16 +186,16 @@ namespace sw::editor
     void InputMapPanel::drawSourceFiles()
     {
         const InputMap& inputMap = _document.getInputMap();
-        if ( InputMapViewModel::isSourceListPath( getLoadedAssetPath() ) == false || inputMap.getSourceCount() == 0 )
+        if ( InputMapViewModel::isSourceListPath( getLoadedAssetPath() ) == false || inputMap.getDef().getSourceCount() == 0 )
             return;
         const ScopedEditorTreeNode openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EditorInputMap", "BundleFiles" ) } );
         const bool                 bOpen      = openHeader.isOpen();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BundleFilesTip" ) );
         if ( bOpen == false )
             return;
-        for ( uint32 sourceIndex = 0; sourceIndex < inputMap.getSourceCount(); ++sourceIndex )
+        for ( uint32 sourceIndex = 0; sourceIndex < inputMap.getDef().getSourceCount(); ++sourceIndex )
         {
-            ImGui::TextUnformatted( inputMap.getSourceAssetPath( sourceIndex ).c_str() );
+            ImGui::TextUnformatted( inputMap.getDef().getSourceAssetPath( sourceIndex ).c_str() );
         }
     }
 
@@ -268,11 +268,11 @@ namespace sw::editor
 
         // 바인딩마다 키(글리프), 레이어, 발화 규칙(트리거), 다시 잡기 · 지우기 버튼을 둔다.
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Bindings" ) );
-        const uint32 bindingCount = inputMap.getBindingCount( action );
+        const uint32 bindingCount = inputMap.getDef().getBindingCount( action );
         int32        removeIndex  = constant::InvalidIndex::kInt32;
         for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
         {
-            const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
+            const ActionBinding* pBinding = inputMap.getDef().getBinding( action, bindIndex );
             if ( pBinding == nullptr )
                 continue;
             const ScopedEditorID idScope( static_cast<int32>( bindIndex ) );
@@ -311,10 +311,10 @@ namespace sw::editor
         const float32   rightEdgeX = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x; // 이 줄이 그릴 수 있는 오른쪽 끝(화면 좌표)
         InputKey        slot{};
         const InputMap& inputMap    = _document.getInputMap();
-        const bool      bRebindable = inputMap.tryGetRebindSlot( action, bindIndex, slot );
+        const bool      bRebindable = inputMap.getDef().tryGetRebindSlot( action, bindIndex, slot );
         ImGui::Text( "%u  %s", bindIndex, _document.describeBinding( action, bindIndex ).c_str() );
         ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) ) );
-        if ( const optional<hashed_string> picked = drawLayerCombo( "##layer", inputMap.findBindingLayer( action, bindIndex ) ) )
+        if ( const optional<hashed_string> picked = drawLayerCombo( "##layer", inputMap.getDef().findBindingLayer( action, bindIndex ) ) )
             (void)_document.setBindingLayer( action, bindIndex, *picked );
         const bool bTriggerProperties = InputMapViewModel::canSaveTriggerProperties( binding._type ); // 파일에 남지 않는 칸은 보이지 않는다
         if ( bTriggerProperties )
@@ -346,10 +346,10 @@ namespace sw::editor
         if ( combo.isOpen() == false )
             return nullopt;
         optional<hashed_string> picked;
-        for ( const hashed_string& layer : _document.getInputMap().getLayerNames() )
+        for ( const LayerDef& layer : _document.getInputMap().getDef().getLayers() )
         {
-            if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == current } ) && layer != current )
-                picked = layer;
+            if ( EditorWidgets::drawSelectable( { layer._name.c_str(), layer._name == current } ) && layer._name != current )
+                picked = layer._name;
         }
         return picked;
     }
@@ -359,7 +359,7 @@ namespace sw::editor
         // 가장 긴 트리거 이름(HoldThreshold · HoldAndRelease)이 잘리지 않을 만큼 — 고정 8 em 이면 "HoldThresho" 로 끊긴다.
         EditorWidth::measured( ImGui::CalcTextSize( "HoldAndRelease" ).x + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f ).applyToNextItem();
         const InputMap&                 inputMap = _document.getInputMap();
-        const ActionTrigger             trigger  = inputMap.getBindingTrigger( action, bindIndex );
+        const ActionTrigger             trigger  = inputMap.getDef().getBindingTrigger( action, bindIndex );
         const utf8*                     pCurrent = EnumNameCache::getEnumName( trigger );
         const EditorWidgets::ScopedMenu combo    = EditorWidgets::beginCombo( "##trigger", pCurrent != nullptr ? pCurrent : "?" );
         EditorAutomationTags::recordFormat( "inputMap.binding.%#.trigger", static_cast<uint64>( bindIndex ) );
@@ -486,8 +486,7 @@ namespace sw::editor
 
     void InputMapPanel::drawLayerList()
     {
-        const InputMap&              inputMap  = _document.getInputMap();
-        const vector<hashed_string>& listLayer = inputMap.getLayerNames();
+        const InputMap& inputMap = _document.getInputMap();
 
         if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "InputLayers" ) } ) )
         {
@@ -500,8 +499,9 @@ namespace sw::editor
             },
                                                                                   ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
             {
-                for ( const hashed_string& layerName : listLayer )
+                for ( const LayerDef& layer : inputMap.getDef().getLayers() )
                 {
+                    const hashed_string& layerName = layer._name;
                     InputMapPanelInternal::beginNamedRow( layerName );
                     bool bEnabled{};
                     {
@@ -513,10 +513,10 @@ namespace sw::editor
                     }
 
                     ImGui::TableNextColumn();
-                    ImGui::Text( "%d", inputMap.getLayerPriority( layerName ) );
+                    ImGui::Text( "%d", layer._priority );
 
                     ImGui::TableNextColumn();
-                    if ( inputMap.getCurrentTopLayer() == layerName.view() )
+                    if ( inputMap.getLayerStack().getTopLayer() == layerName.view() )
                         EditorThemeUtil::textSuccess( "Top (Active)" );
                     else if ( bEnabled )
                         ImGui::Text( "Active" );

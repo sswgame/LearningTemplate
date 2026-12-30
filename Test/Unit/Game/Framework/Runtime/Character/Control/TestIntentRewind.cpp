@@ -608,7 +608,7 @@ SW_TEST_CASE( IntentRewindTest, LiveActionIsNotReadWhileAReplayPlays )
     InputSubsystem         input;
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     const hashed_string action{ "OpenOrders" };
-    input.getInputMap().bind( action, Key::E, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    input.getInputMap().editDef()->bind( action, Key::E, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );

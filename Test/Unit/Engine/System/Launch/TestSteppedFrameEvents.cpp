@@ -39,7 +39,7 @@ SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame
     SW_REQUIRE_TRUE( pKeyboard != nullptr );
     InputMap&           map = input.getInputMap();
     const hashed_string jump( "Jump" );
-    map.bind( jump, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( jump, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     GameTimeScaleSubsystem timeScale;

@@ -1365,7 +1365,7 @@ namespace sw
         const InputMap& inputMap = pInput->getInputMap();
         for ( const hashed_string& layer : definition._listInputContext )
         {
-            if ( inputMap.hasLayer( layer ) == false )
+            if ( inputMap.getDef().hasLayer( layer ) == false )
             {
                 SW_LOG_ERROR_ID( "MinigameSubsystem.InputContextMissing", "Minigame '%#': input context '%#' is not a layer of the game input map bundle", definition._name.c_str(), layer.c_str() );
                 return false;

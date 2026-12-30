@@ -200,7 +200,7 @@ namespace sw
     /**
      * @struct InputGlyphResolver
      * @brief 액션 · 슬롯을 UI 프롬프트 문자열("[ E ]", PlayStation 이면 "[ Circle ]")로 바꿉니다. 액션의 첫 바인딩 중 그 장치로 보일 것이 있는 것을 고릅니다.
-     * @details 맵의 공개 읽기 API(`InputMap::getBinding`)만 쓰는 상태 없는 조회라서 맵이 들고 있지 않다.
+     * @details 맵의 공개 읽기 API(`InputMapDef::getBinding`)만 쓰는 상태 없는 조회라서 맵이 들고 있지 않다.
      *          언리얼 CommonInput 이 Enhanced Input 매핑과 따로 플랫폼별 키 아이콘을 고르는 것과 같은 나눔이다.
      */
     struct SW_API InputGlyphResolver

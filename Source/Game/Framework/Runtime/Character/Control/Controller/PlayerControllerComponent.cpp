@@ -142,7 +142,7 @@ namespace sw
             for ( const hashed_string& layer : pawn.getInputLayers() )
             {
                 // pushLayer 는 없는 레이어를 빈 레이어로 만들어 넣는다 — 이름이 틀리면 그 레이어의 액션이 켜지지 않는 것을 알 길이 없어 미는 쪽에서 알린다.
-                if ( _warnedPawn != pawn.getHandle() && pUserMap->hasLayer( layer ) == false )
+                if ( _warnedPawn != pawn.getHandle() && pUserMap->getDef().hasLayer( layer ) == false )
                     SW_LOG_WARNING_ID( "Control.InputLayerNotInInputMap", "Pawn '%#' input layer '%#' is not in the InputMap - pushing it enables no action", owner.getName().c_str(), layer.c_str() );
                 _listPawnLayer.push_back( pUserMap->pushLayer( layer ) );
             }
@@ -180,7 +180,7 @@ namespace sw
         const bool bOwnLayers   = pawn.getInputLayers().empty() == false;
         const auto warnLayerOff = [&inputMap, pPawnName, bOwnLayers]( const hashed_string& name )
         {
-            const hashed_string layer        = inputMap.findBindingLayer( name, 0 );
+            const hashed_string layer        = inputMap.getDef().findBindingLayer( name, 0 );
             const bool          bHasOwnLayer = bOwnLayers && layer.empty() == false;
             if ( bHasOwnLayer && inputMap.isLayerEnabled( layer ) == false )
             {

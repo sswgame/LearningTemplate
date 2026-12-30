@@ -45,8 +45,8 @@ namespace sw
 
         // _mapDebugAction 은 위에서 처음 한 번 만든 뒤로 계속 있으므로 nullptr 일 수 없다.
 
-        if ( _mapDebugAction->hasLayer( _titleLayerName ) )
-            _mapDebugAction->setLayerEnabled( _titleLayerName, false );
+        if ( _mapDebugAction->getDef().hasLayer( _titleLayerName ) )
+            _mapDebugAction->editDef()->setLayerEnabled( _titleLayerName, false );
         _mapDebugAction->setInputSubsystem( &inputManager );
         _mapDebugAction->update( deltaTime.count() );
     }
@@ -91,7 +91,7 @@ namespace sw
     {
         if ( _mapDebugAction == nullptr )
             return false;
-        return InputRemapSerializer::save( *_mapDebugAction, _userBindingsPath );
+        return InputRemapSerializer::save( _mapDebugAction->getDef(), _userBindingsPath );
     }
 
     // 셸 디버그 키 맵 — 호스트 루프가 프레임마다 돌리고 개발 도구 · 개발 명령이 읽는다. 맵은 처음 돌 때 만든다(기동 단계의 입력 매니저에 붙는다).

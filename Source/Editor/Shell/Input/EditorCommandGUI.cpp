@@ -156,13 +156,13 @@ namespace sw::editor
         const InputMap& inputMap = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().getInputMap();
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {
-            if ( desc._inputAction.empty() == false && inputMap.hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )
+            if ( desc._inputAction.empty() == false && inputMap.getDef().hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )
                 SW_LOG_ERROR_ID( "Editor.CommandNamesInputAction", "Command '%#' names input action '%#' that the editor input map does not have", desc._id.c_str(), desc._inputAction.c_str() );
         }
         // 단축키 데이터의 액션은 명령의 액션이거나 코드 액션이어야 한다 — 둘 다 아니면 오타 · 지운 명령의 남은 줄이라 그 키가 조용히 아무 일도 하지 않는다.
         vector<string> listUnknownAction;
         vector<string> listMissingAction;
-        EditorShortcutMap::collectActionMismatches( inputMap.getActionNames(), registry.getCommands(), listUnknownAction, listMissingAction );
+        EditorShortcutMap::collectActionMismatches( inputMap.getDef().getActionNames(), registry.getCommands(), listUnknownAction, listMissingAction );
         for ( const string& action : listUnknownAction )
         {
             SW_LOG_ERROR_ID( "Editor.InputActionNotCommand", "editor.input.xml action '%#' is neither a command's input action nor a code action (EditorInputAction.h)", action.c_str() );

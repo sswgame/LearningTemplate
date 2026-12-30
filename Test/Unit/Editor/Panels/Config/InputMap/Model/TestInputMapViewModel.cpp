@@ -49,7 +49,7 @@ namespace
         static void addKeyBinding( InputMapViewModel& document, const utf8* pAction, Key key, ModifierKey modifierMask = ModifierKey::None )
         {
             document.selectAction( pAction );
-            if ( document.getInputMap().hasAction( hashed_string( pAction ) ) == false )
+            if ( document.getInputMap().getDef().hasAction( hashed_string( pAction ) ) == false )
                 SW_REQUIRE_TRUE( document.createAction( pAction, InputActionValueType::Boolean ) );
             // 바인딩이 없는 액션은 새 바인딩의 레이어를 고른다(맵이 정하는 기본 레이어는 없다).
             const hashed_string gameplay( "Gameplay" );
@@ -88,7 +88,7 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_EXPECT_TRUE( InputMapViewModel::isDocumentPath( sourceListPath ) );
     SW_EXPECT_FALSE( InputMapViewModel::isDocumentPath( "engine/input/default.xml" ) );
     SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ReadResult::Read );
-    SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() ); // 공통 맵 · 게임 차이(기본 맵은 없다)
+    SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getDef().getSourceCount() ); // 공통 맵 · 게임 차이(기본 맵은 없다)
     SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
     SW_EXPECT_TRUE( document.describeActionSource( hashed_string( "Missing" ) ).empty() );
@@ -128,10 +128,10 @@ SW_TEST_CASE( InputMapViewModelTest, LayerToggleMarksDirtyOnlyWhenItChanges )
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
     SW_REQUIRE_TRUE( document.createLayer( "Menu", 3 ) );
-    SW_EXPECT_EQUAL( 3, document.getInputMap().getLayerPriority( hashed_string( "Menu" ) ) );
+    SW_EXPECT_EQUAL( 3, document.getInputMap().getDef().getLayerPriority( hashed_string( "Menu" ) ) );
     SW_EXPECT_FALSE( document.createLayer( "Menu", 4 ) ); // 있는 이름은 우선순위를 덮지 않는다
     SW_EXPECT_FALSE( document.createLayer( "", 0 ) );
-    SW_EXPECT_EQUAL( 3, document.getInputMap().getLayerPriority( hashed_string( "Menu" ) ) );
+    SW_EXPECT_EQUAL( 3, document.getInputMap().getDef().getLayerPriority( hashed_string( "Menu" ) ) );
     SW_EXPECT_FALSE( document.setLayerEnabled( hashed_string( "Menu" ), true ) ); // 이미 켜져 있다
     SW_EXPECT_TRUE( document.setLayerEnabled( hashed_string( "Menu" ), false ) );
     SW_EXPECT_FALSE( document.getInputMap().isLayerEnabled( hashed_string( "Menu" ) ) );
@@ -147,7 +147,7 @@ SW_TEST_CASE( InputMapViewModelTest, CreatingAnExistingActionIsRefused )
     SW_EXPECT_FALSE( document.canCreateAction( "Jump" ) );
     SW_EXPECT_TRUE( document.canCreateAction( "Run" ) );
     SW_EXPECT_FALSE( document.createAction( "Jump", InputActionValueType::Boolean ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, document.getInputMap().getActionNames().size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, document.getInputMap().getDef().getActionNames().size() );
 }
 
 SW_TEST_CASE( InputMapViewModelTest, DeletingTheSelectedActionClearsTheSelection )
@@ -160,7 +160,7 @@ SW_TEST_CASE( InputMapViewModelTest, DeletingTheSelectedActionClearsTheSelection
     SW_EXPECT_TRUE( document.getSelectedAction() == "Run" ); // 다른 액션을 지우면 고름은 그대로다
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Run" ) ) );
     SW_EXPECT_TRUE( document.getSelectedAction().empty() );
-    SW_EXPECT_TRUE( document.getInputMap().getActionNames().empty() );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().getActionNames().empty() );
 }
 
 // 키 잡기: 바인딩이 없는 액션이면 바뀌지 않고, 잡기는 끝난다.
@@ -192,16 +192,16 @@ SW_TEST_CASE( InputMapViewModelTest, NewBindingGoesToTheLayerOfTheLastBinding )
 
     Util::addKeyBinding( document, "Jump", Key::A );
     const hashed_string action( "Jump" );
-    SW_REQUIRE_EQUAL( uint32{ 1 }, document.getInputMap().getBindingCount( action ) );
-    SW_EXPECT_TRUE( document.getInputMap().findBindingLayer( action, 0 ) == hashed_string( "Gameplay" ) );
+    SW_REQUIRE_EQUAL( uint32{ 1 }, document.getInputMap().getDef().getBindingCount( action ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().findBindingLayer( action, 0 ) == hashed_string( "Gameplay" ) );
     SW_EXPECT_TRUE( documentRecorder._count > 0u ); // 편집을 알렸다(미저장 · 되돌리기)
 
     SW_REQUIRE_TRUE( document.createLayer( "Menu", 0 ) );
     SW_REQUIRE_TRUE( document.setBindingLayer( action, 0, hashed_string( "Menu" ) ) );
     Util::addKeyBinding( document, "Jump", Key::B, ModifierKey::Ctrl );
-    SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getBindingCount( action ) );
-    SW_EXPECT_TRUE( document.getInputMap().findBindingLayer( action, 1 ) == hashed_string( "Menu" ) );
-    SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_type == BindingType::Shortcut );
+    SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getDef().getBindingCount( action ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().findBindingLayer( action, 1 ) == hashed_string( "Menu" ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().getBinding( action, 1 )->_type == BindingType::Shortcut );
 }
 
 // 결함: 다시 잡기가 수식 키를 볼 수 없어 Ctrl+S 를 Ctrl+D 로 옮기지 못했고, Ctrl 을 누르는 순간 Ctrl 이 키로 잡혔다.
@@ -226,7 +226,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     chord._modifierMask = ctrl;
     document.advanceKeyCapture( chord );
     SW_EXPECT_FALSE( document.isCapturingKey() );
-    const ActionBinding* pBinding = document.getInputMap().getBinding( action, 0 );
+    const ActionBinding* pBinding = document.getInputMap().getDef().getBinding( action, 0 );
     SW_REQUIRE_NOT_NULL( pBinding );
     SW_EXPECT_TRUE( pBinding->_type == BindingType::Shortcut );
     SW_EXPECT_TRUE( pBinding->_arrSlot[0] == InputKey::fromKey( Key::D ) );
@@ -237,7 +237,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     InputMapViewModel::CaptureFrame single{};
     single._chordKey = Key::F;
     document.advanceKeyCapture( single );
-    pBinding = document.getInputMap().getBinding( action, 0 );
+    pBinding = document.getInputMap().getDef().getBinding( action, 0 );
     SW_REQUIRE_NOT_NULL( pBinding );
     SW_EXPECT_TRUE( pBinding->_type == BindingType::SingleSlot );
     SW_EXPECT_TRUE( pBinding->_modifierMask == ModifierKey::None );
@@ -261,7 +261,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesAModifierAloneWhenReleased )
     InputMapViewModel::CaptureFrame released{};
     document.advanceKeyCapture( released );
     SW_EXPECT_FALSE( document.isCapturingKey() );
-    SW_EXPECT_TRUE( document.getInputMap().getBinding( hashed_string( "Run" ), 0 )->_arrSlot[0] == InputKey::fromKey( Key::LeftShift ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().getBinding( hashed_string( "Run" ), 0 )->_arrSlot[0] == InputKey::fromKey( Key::LeftShift ) );
 }
 
 SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
@@ -277,7 +277,7 @@ SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
     escape._chordKey = Key::Escape;
     document.advanceKeyCapture( escape );
     SW_EXPECT_FALSE( document.isCapturingKey() );
-    SW_EXPECT_EQUAL( uint32{ 0 }, document.getInputMap().getBindingCount( hashed_string( "Run" ) ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, document.getInputMap().getDef().getBindingCount( hashed_string( "Run" ) ) );
 }
 
 // 패드 버튼은 단일 바인딩과 새 바인딩만 받는다. 단축키에 넣으면 파일이 이름 붙이지 못한다.
@@ -296,8 +296,8 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
 
     document.beginNewBindingCapture();
     SW_REQUIRE_TRUE( InputMapViewModelTestAccess::finishSlotCapture( document, button ) );
-    SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getBindingCount( action ) );
-    SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_arrSlot[0] == button );
+    SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getDef().getBindingCount( action ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().getBinding( action, 1 )->_arrSlot[0] == button );
 
     document.beginKeyCapture( 1 ); // 단일 바인딩은 버튼을 바꿀 수 있다
     SW_EXPECT_TRUE( InputMapViewModelTestAccess::finishSlotCapture( document, InputKey::fromGamepadButton( GamepadButton::LeftShoulder, 0 ) ) );
@@ -368,13 +368,13 @@ SW_TEST_CASE( InputMapConflictsTest, SameKeyWithDifferentTriggersIsNotAConflict 
 {
     InputMap                 map;
     vector<InputMapViewModel::Conflict> listConflict;
-    map.bind( hashed_string( "Dodge" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
-    map.bind( hashed_string( "Charge" ), Key::Space, ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
-    InputMapViewModel::Conflict::collect( map, listConflict );
+    map.editDef()->bind( hashed_string( "Dodge" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( hashed_string( "Charge" ), Key::Space, ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
+    InputMapViewModel::Conflict::collect( map.getDef(), listConflict );
     SW_EXPECT_TRUE( listConflict.empty() );
 
-    map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
-    InputMapViewModel::Conflict::collect( map, listConflict );
+    map.editDef()->bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
+    InputMapViewModel::Conflict::collect( map.getDef(), listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
     SW_EXPECT_TRUE( listConflict[0]._actionA == hashed_string( "Dodge" ) );
     SW_EXPECT_TRUE( listConflict[0]._actionB == hashed_string( "Jump" ) );
@@ -385,9 +385,9 @@ SW_TEST_CASE( InputMapConflictsTest, CompositeOverlapsAnySharedKey )
 {
     InputMap                 map;
     vector<InputMapViewModel::Conflict> listConflict;
-    map.bindAxis1DComposite( hashed_string( "Move" ), InputKey::fromKey( Key::A ), InputKey::fromKey( Key::D ), hashed_string( "Gameplay" ) );
-    map.bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
-    InputMapViewModel::Conflict::collect( map, listConflict );
+    map.editDef()->bindAxis1DComposite( hashed_string( "Move" ), InputKey::fromKey( Key::A ), InputKey::fromKey( Key::D ), hashed_string( "Gameplay" ) );
+    map.editDef()->bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
+    InputMapViewModel::Conflict::collect( map.getDef(), listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
     SW_EXPECT_TRUE( listConflict[0]._slot == InputKey::fromKey( Key::D ) );
 }
@@ -398,14 +398,14 @@ SW_TEST_CASE( InputMapConflictsTest, CombinationsAndLayers )
     InputMap                 map;
     vector<InputMapViewModel::Conflict> listConflict;
     const ModifierKey        ctrl = ModifierKey::Ctrl;
-    map.bindShortcut( hashed_string( "Save" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    map.bind( hashed_string( "Back" ), Key::S, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    map.bindShortcut( hashed_string( "Other" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Menu" ) );
-    InputMapViewModel::Conflict::collect( map, listConflict );
+    map.editDef()->bindShortcut( hashed_string( "Save" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( hashed_string( "Back" ), Key::S, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.editDef()->bindShortcut( hashed_string( "Other" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Menu" ) );
+    InputMapViewModel::Conflict::collect( map.getDef(), listConflict );
     SW_EXPECT_TRUE( listConflict.empty() );
 
-    map.bindShortcut( hashed_string( "SaveAgain" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    InputMapViewModel::Conflict::collect( map, listConflict );
+    map.editDef()->bindShortcut( hashed_string( "SaveAgain" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    InputMapViewModel::Conflict::collect( map.getDef(), listConflict );
     SW_EXPECT_EQUAL( size_t{ 1 }, listConflict.size() );
 }
 
@@ -414,11 +414,11 @@ SW_TEST_CASE( InputMapConflictsTest, ViewIsSeenFromTheAction )
 {
     InputMap                 map;
     vector<InputMapViewModel::Conflict> listConflict;
-    map.bind( hashed_string( "A" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    map.bind( hashed_string( "A" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    map.bind( hashed_string( "B" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    map.bind( hashed_string( "C" ), Key::X, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    InputMapViewModel::Conflict::collect( map, listConflict );
+    map.editDef()->bind( hashed_string( "A" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( hashed_string( "A" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( hashed_string( "B" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( hashed_string( "C" ), Key::X, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    InputMapViewModel::Conflict::collect( map.getDef(), listConflict );
     SW_EXPECT_TRUE( InputMapViewModel::Conflict::hasConflict( listConflict, hashed_string( "A" ), 1 ) );
     SW_EXPECT_FALSE( InputMapViewModel::Conflict::hasConflict( listConflict, hashed_string( "A" ), 0 ) );
     SW_EXPECT_FALSE( InputMapViewModel::Conflict::hasConflict( listConflict, hashed_string( "C" ) ) );
@@ -465,7 +465,7 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
     SW_EXPECT_EQUAL( recorder._count, 1u );
 
     SW_REQUIRE_TRUE( document.applyText( path, before ) );
-    SW_EXPECT_FALSE( document.getInputMap().hasAction( hashed_string( "UndoProbe" ) ) );
+    SW_EXPECT_FALSE( document.getInputMap().getDef().hasAction( hashed_string( "UndoProbe" ) ) );
     SW_EXPECT_TRUE( document.captureText( path ) == before ); // 저장한 글로 돌아왔다(미저장 판정은 문서 패널이 글로 한다)
 }
 
@@ -483,7 +483,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
 
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Use" ) ) );
     SW_REQUIRE_TRUE( document.applyText( path, before ) );
-    SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() );
+    SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getDef().getSourceCount() );
     SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_TRUE( document.captureText( path ) == before );
 }

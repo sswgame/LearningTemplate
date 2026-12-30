@@ -182,8 +182,8 @@ namespace sw
                 if ( inputMap.getActionHandle( action ).isValid() == false )
                 {
                     const hashed_string& layer = NetSimulationSampleGameInternal::getMoveLayer();
-                    inputMap.bindVector2D( action, Key::W, Key::S, Key::A, Key::D, 0.0f, layer );
-                    inputMap.bindVector2D( action, Key::Up, Key::Down, Key::Left, Key::Right, 0.0f, layer );
+                    inputMap.editDef()->bindVector2D( action, Key::W, Key::S, Key::A, Key::D, 0.0f, layer );
+                    inputMap.editDef()->bindVector2D( action, Key::Up, Key::Down, Key::Left, Key::Right, 0.0f, layer );
                 }
                 return inputMap.getVector2D( action );
             }

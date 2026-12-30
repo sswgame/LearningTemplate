@@ -333,7 +333,7 @@ namespace sw
         TouchDevice*    getTouch() const { return _pTouch; }
         GamepadDevice*  getGamepad( uint32 deviceIndex = 0 ) const;
         /**
-         * @brief 패드 스틱으로 마우스 커서를 움직이는 가상 커서입니다. 읽기 전용입니다 — 켜고 끄기와 스틱은 입력 맵이 정합니다(`InputMap::getVirtualCursorStick`).
+         * @brief 패드 스틱으로 마우스 커서를 움직이는 가상 커서입니다. 읽기 전용입니다 — 켜고 끄기와 스틱은 입력 맵이 정합니다(`InputMapDef::findActiveVirtualCursor`).
          * @details `beginFrame` 이 매 프레임 맵 값대로 맞추고, 켜져 있으면 스틱 · 버튼을 마우스 이동 · 버튼 이벤트로 바꿔 OS 이벤트 뒤에 적용한다.
          *          가상 입력(시나리오 · 리플레이)이 붙어 있으면 쉰다. 게임 코드가 켜는 창구를 두지 않는다 — 서비스가 묶이는 시점에 기대면 조용히 안 켜진다.
          */
@@ -361,7 +361,7 @@ namespace sw
          * @details 주 사용자의 맵에만 넣으면 분할 화면의 다른 사람은 컷씬 동안 움직이고, 넣은 채 사용자를 열면 사본이 남아 풀 곳이 없다.
          */
         [[nodiscard]] Subscription pushSharedLayer( const hashed_string& layer, bool bBlockLower = false );
-        /** @brief 레이어를 모든 로컬 사용자의 맵에서 켜 둡니다(`InputMap::enableLayer`). 나중에 여는 사용자의 맵에서도 켭니다. */
+        /** @brief 레이어를 모든 로컬 사용자의 맵에서 켜 둡니다(`InputMapLayerStack::enable`). 나중에 여는 사용자의 맵에서도 켭니다. */
         [[nodiscard]] Subscription enableSharedLayer( const hashed_string& layer );
         /** @brief 로컬 멀티가 열렸으면 그 사용자 수, 아니면 1 입니다. */
         uint32 getLocalUserCount() const { return _listUserDevices.empty() ? 1u : static_cast<uint32>( _listUserDevices.size() ); }

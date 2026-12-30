@@ -649,8 +649,8 @@ namespace sw
     {
         if ( _uiInputMap == nullptr )
             return;
-        _uiInputMap->setLayerEnabled( UIActionName::Layer::kUI, pActive != nullptr );
-        _uiInputMap->setLayerEnabled( UIActionName::Layer::kUIGlobal, pActive == nullptr && bHasPauseMenu ); // 화면이 없을 때의 UI 액션(일시정지)
+        _uiInputMap->editDef()->setLayerEnabled( UIActionName::Layer::kUI, pActive != nullptr );
+        _uiInputMap->editDef()->setLayerEnabled( UIActionName::Layer::kUIGlobal, pActive == nullptr && bHasPauseMenu ); // 화면이 없을 때의 UI 액션(일시정지)
     }
 
     void UIInputRouter::removeScreen( UIScreen& screen )

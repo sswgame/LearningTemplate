@@ -53,7 +53,7 @@ SW_TEST_CASE( LocalControlTest, LiveActionIsHeldBackByCaptureAndPlaybackTick )
     InputSubsystem input;
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     const hashed_string action{ "OpenOrders" };
-    input.getInputMap().bind( action, Key::E, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    input.getInputMap().editDef()->bind( action, Key::E, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     LocalControlCaptureStub capture;
     SubsystemCollection     scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &input ) );

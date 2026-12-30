@@ -332,7 +332,7 @@ namespace sw
         for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
         {
             InputMap* const pInputMap = pInput->findUserMap( userIndex );
-            if ( pInputMap == nullptr || pInputMap->hasLayer( layerName ) )
+            if ( pInputMap == nullptr || pInputMap->getDef().hasLayer( layerName ) )
                 continue;
             const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
             const bool                 bAppended = pDefaults != nullptr && pInputMap->appendFromAsset( AssetID{ pDefaults->_cutsceneInputMap.get() } );

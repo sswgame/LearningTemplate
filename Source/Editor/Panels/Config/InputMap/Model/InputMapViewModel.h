@@ -33,6 +33,7 @@
 namespace sw
 {
     class InputMap;
+    class InputMapDef;
 
     class InputSubsystem;
     class ReplayRawInputTrack;
@@ -105,7 +106,7 @@ namespace sw::editor
             // 바인딩 충돌을 모읍니다. 슬롯 수는 `BindingTypes::getConflictSlotCount` 가 정한다(합성 축의 네 방향 · Chord 의 수식 키 포함).
             // 같은 액션 안의 겹침(Enter · Space 가 둘 다 Confirm)은 충돌이 아니다. 쌍은 액션 순서대로 한 번만 담는다.
             /** @brief @p inputMap 의 충돌을 @p outListConflict 에 담습니다(먼저 비운다). */
-            static void collect( const InputMap& inputMap, vector<Conflict>& outListConflict );
+            static void collect( const InputMapDef& def, vector<Conflict>& outListConflict );
             /** @brief @p action 이 낀 충돌이 있으면 true 입니다. */
             static bool hasConflict( const vector<Conflict>& listConflict, const hashed_string& action );
             /** @brief @p action 의 바인딩 @p bindIndex 가 낀 충돌이 있으면 true 입니다. */
@@ -181,7 +182,7 @@ namespace sw::editor
 
         /**
          * @brief 편집하는 맵을 저장과 같은 글로 씁니다(문서 되돌리기의 글). 형식이 담지 못하는 바인딩이 있으면 빈 글입니다.
-         * @details 묶음(게임 설정 파일)이면 파일마다 몫(`InputMap::writeSourceText`)을 에셋 id · 바이트 수와 함께 이어 쓴다 — 어느 파일이 액션을 정했는지까지 한 단계로 돌린다.
+         * @details 묶음(게임 설정 파일)이면 파일마다 몫(`InputMapDef::writeSourceText`)을 에셋 id · 바이트 수와 함께 이어 쓴다 — 어느 파일이 액션을 정했는지까지 한 단계로 돌린다.
          */
         string captureText( string_view path ) const;
         /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. 미저장 판정은 문서 패널이 글로 한다. 읽지 못하면 맵을 그대로 두고 false 입니다. */

@@ -38,7 +38,7 @@ namespace sw::editor
         if ( bWithActions == false )
             return;
         const InputMap& inputMap = input.getInputMap();
-        for ( const hashed_string& action : inputMap.getActionNames() )
+        for ( const hashed_string& action : inputMap.getDef().getActionNames() )
         {
             if ( inputMap.isActionDown( action ) )
             {

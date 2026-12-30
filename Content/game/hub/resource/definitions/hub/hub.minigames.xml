@@ -84,7 +84,7 @@
   <Minigame name="harborrunner" map="guid:39ffa174ece0479c91897d7184244fd4" entry="SceneSwitch" portalSlot="59" saveAllowed="false" inputContexts="Movement,Interaction,HarborRunner"/>
   <!-- 허브 농장 미니게임(농장 생활) — Farming 키트. 옛 게임 HarvestValley 를 미니게임으로 흡수했다. 키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 맵의 FarmGameModeComponent(밭 · 하루 · 날씨)와
        FarmVillageGameModeComponent(NPC 일과)가 판을 돌린다. 농사 키(Farm.*)는 꺼져 있는 입력 레이어 Farming(input/harvest_valley/farm.input.xml)이고 미니게임이 켠다 — 허브 · 다른 미니게임의 E · Space 와 겹치지 않는다.
-       입력 레이어 스택에 든 레이어만 발화하므로(InputMap::isLayerActiveInternal) 걷기(Movement) · 현황(Menu)도 함께 적는다.
+       입력 레이어 스택에 든 레이어만 발화하므로(InputMapLayerStack::isLayerActive) 걷기(Movement) · 현황(Menu)도 함께 적는다.
        시나리오 automation/harvestvalley_* 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="harvestvalley" map="guid:b9575a0d56eec95a98d8322f327bcf9e" entry="SceneSwitch" portalSlot="1" inputContexts="Movement,Menu,Farming"/>
   <!-- 숨은 역할 미니게임 — HiddenRole 키트. 판은 맵의 HiddenRoleGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 HiddenRoleViewComponent(Game_Client_HiddenRole)다.

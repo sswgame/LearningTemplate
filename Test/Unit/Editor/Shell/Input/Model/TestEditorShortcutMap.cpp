@@ -81,12 +81,12 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     const hashed_string panelLayer{ layerName.c_str() };
     map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
-    map.registerLayer( globalLayer, 0, true );
-    map.registerLayer( panelLayer, 10, false );
-    map.createAction( hashed_string( "scene.delete" ) );
-    map.bind( hashed_string( "scene.delete" ), Key::Delete, ActionTrigger::Pressed, globalLayer );
-    map.createAction( hashed_string( "hierarchy.delete" ) );
-    map.bind( hashed_string( "hierarchy.delete" ), Key::Delete, ActionTrigger::Pressed, panelLayer );
+    map.editDef()->registerLayer( globalLayer, 0, true );
+    map.editDef()->registerLayer( panelLayer, 10, false );
+    map.editDef()->createAction( hashed_string( "scene.delete" ) );
+    map.editDef()->bind( hashed_string( "scene.delete" ), Key::Delete, ActionTrigger::Pressed, globalLayer );
+    map.editDef()->createAction( hashed_string( "hierarchy.delete" ) );
+    map.editDef()->bind( hashed_string( "hierarchy.delete" ), Key::Delete, ActionTrigger::Pressed, panelLayer );
 
     const vector<EditorCommandDesc> listCommand = { Internal::makeCommand( "cmd.globalDelete", "scene.delete" ), Internal::makeCommand( "cmd.panelDelete", "hierarchy.delete" ),
                                                     Internal::makeCommand( "cmd.noShortcut", "" ) };
@@ -141,13 +141,13 @@ SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
     const hashed_string globalLayer{ EditorShortcutMap::kGlobalLayer };
     map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
-    map.registerLayer( globalLayer, 0, true );
+    map.editDef()->registerLayer( globalLayer, 0, true );
     const hashed_string setBookmark3{ EditorShortcutMap::getActionName( EditorShortcutMap::getViewportSetBookmarkAction( 2 ) ) };
-    map.createAction( setBookmark3 );
-    map.bind( setBookmark3, Key::Delete, ActionTrigger::Pressed, globalLayer );
+    map.editDef()->createAction( setBookmark3 );
+    map.editDef()->bind( setBookmark3, Key::Delete, ActionTrigger::Pressed, globalLayer );
     const hashed_string flyUp{ EditorShortcutMap::getActionName( EditorInputAction::ViewportFlyUp ) };
-    map.createAction( flyUp );
-    map.bind( flyUp, Key::Insert, ActionTrigger::Pressed, globalLayer );
+    map.editDef()->createAction( flyUp );
+    map.editDef()->bind( flyUp, Key::Insert, ActionTrigger::Pressed, globalLayer );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Delete ) ) );
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Insert ) ) );

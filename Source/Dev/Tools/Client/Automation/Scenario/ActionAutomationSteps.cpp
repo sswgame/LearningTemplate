@@ -105,7 +105,7 @@ namespace sw
             }
 
             /**
-             * @brief 액션의 바인딩 중 @p pAccept 가 받고 @p device(비면 아무 장치)에 맞는 첫 것을 찾습니다(`InputMap::findFirstBinding`). 액션이 없거나 받을 바인딩이 없으면 그 이유입니다(값은 nullptr 이 아니다).
+             * @brief 액션의 바인딩 중 @p pAccept 가 받고 @p device(비면 아무 장치)에 맞는 첫 것을 찾습니다(`InputMapDef::findFirstBinding`). 액션이 없거나 받을 바인딩이 없으면 그 이유입니다(값은 nullptr 이 아니다).
              * @details 바인딩은 시작 프레임의 맵에서 찾는다. 게임이 맵을 다시 읽어도 단계가 이미 낸 이벤트는 그대로다.
              */
             static expected<const ActionBinding*> findBinding( IAutomationStepContext& runner, const string& name, optional<InputDeviceType> device, bool ( ActionBinding::*pAccept )() const,
@@ -117,7 +117,7 @@ namespace sw
                 const InputMap* const pMap = findActionMap( runner, action );
                 if ( pMap == nullptr )
                     return unexpected( Error{ Error::Type::NotFound, "no input map has such action", name } );
-                const ActionBinding* const pBinding = pMap->findFirstBinding( action, pAccept, device );
+                const ActionBinding* const pBinding = pMap->getDef().findFirstBinding( action, pAccept, device );
                 if ( pBinding != nullptr )
                     return pBinding;
                 Error error{ Error::Type::NotFound, "the action has no binding of that type", name };

@@ -128,7 +128,7 @@ namespace sw::editor
         void resetShortcut( string_view action );
         /** @brief 모든 바인딩을 기본으로 되돌리고 저장합니다(재배치 파일은 지워진다). */
         void resetAllShortcuts();
-        /** @brief 액션의 바인딩 하나라도 기본과 다르면 true 입니다(`InputMap::isActionRemapped`, 저장하는 액션과 같다). */
+        /** @brief 액션의 바인딩 하나라도 기본과 다르면 true 입니다(`InputMapDef::isActionRemapped`, 저장하는 액션과 같다). */
         bool isShortcutModified( string_view action ) const;
         /** @brief 기본과 다른 액션 수입니다(감시 값 `Editor.ShortcutOverrideCount`). */
         uint32 countModifiedShortcuts() const;

@@ -67,7 +67,7 @@ namespace sw
 
     bool MinigameDef::validateInputLayers( const InputMap& inputMap, string_view sourceName ) const
     {
-        if ( inputMap.canStackLayers( _listInputContext, sourceName ) )
+        if ( inputMap.getDef().canStackLayers( _listInputContext, sourceName ) )
             return true;
         SW_LOG_ERROR_ID( "MinigameDef.InputContextsConflict", "%#: the input contexts cannot be on together - a virtual cursor layer and a layer that binds the same stick or buttons (listed above)", sourceName );
         return false;

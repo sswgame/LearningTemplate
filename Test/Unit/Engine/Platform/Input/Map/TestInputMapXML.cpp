@@ -14,7 +14,6 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Platform/Input/Map/InputMapTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapXML )
 
@@ -24,29 +23,29 @@ namespace
     void fillEveryBindingType( sw::InputMap& map )
     {
         using namespace sw;
-        map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-        map.bind( hashed_string( "Fire" ), InputKey::fromGamepadButton( GamepadButton::RightShoulder, 1 ), ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
-        (void)map.setBindingTriggerTime( hashed_string( "Fire" ), 0, Duration::fromSeconds( 0.4 ) );
-        map.bindShortcut( hashed_string( "Save" ), Key::S, ModifierKey::Ctrl | ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Editor" ) );
-        map.bindAxis1DComposite( hashed_string( "Zoom" ), InputKey::fromKey( Key::Q ), InputKey::fromKey( Key::E ), hashed_string( "Gameplay" ), ActionTrigger::Down );
-        map.bindVector2D( hashed_string( "Move" ), Key::W, Key::S, Key::A, Key::D, 0.1f, hashed_string( "Gameplay" ) );
-        map.bindGamepadStick2D( hashed_string( "Look" ), GamepadStick::Right, 0.2f, hashed_string( "Gameplay" ), 1, 0.9f, 2.0f, float2{ 1.0f, -1.0f }, true, GamepadStickAxis::Y );
-        map.bindChord( hashed_string( "Reload" ), Key::LeftControl, Key::R, ActionTrigger::Pressed, hashed_string( "Debug" ) );
-        map.bindMouseDelta( hashed_string( "Aim" ), 0.5f, hashed_string( "Gameplay" ) );
-        map.bindMouseWheel( hashed_string( "Scroll" ), 2.0f, hashed_string( "Gameplay" ) );
-        map.bindAnyKey( hashed_string( "Start" ), hashed_string( "Title" ) );
-        map.bind( hashed_string( "GyroHoldTest" ), InputKey::fromTouch( 1 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
-        map.bindGamepadGyro( hashed_string( "GyroLook" ), 7.5f, 1.5f, hashed_string( "GyroHoldTest" ), hashed_string( "Gameplay" ), 1 );
+        map.editDef()->bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+        map.editDef()->bind( hashed_string( "Fire" ), InputKey::fromGamepadButton( GamepadButton::RightShoulder, 1 ), ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
+        (void)map.editDef()->setBindingTriggerTime( hashed_string( "Fire" ), 0, Duration::fromSeconds( 0.4 ) );
+        map.editDef()->bindShortcut( hashed_string( "Save" ), Key::S, ModifierKey::Ctrl | ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Editor" ) );
+        map.editDef()->bindAxis1DComposite( hashed_string( "Zoom" ), InputKey::fromKey( Key::Q ), InputKey::fromKey( Key::E ), hashed_string( "Gameplay" ), ActionTrigger::Down );
+        map.editDef()->bindVector2D( hashed_string( "Move" ), Key::W, Key::S, Key::A, Key::D, 0.1f, hashed_string( "Gameplay" ) );
+        map.editDef()->bindGamepadStick2D( hashed_string( "Look" ), GamepadStick::Right, 0.2f, hashed_string( "Gameplay" ), 1, 0.9f, 2.0f, float2{ 1.0f, -1.0f }, true, GamepadStickAxis::Y );
+        map.editDef()->bindChord( hashed_string( "Reload" ), Key::LeftControl, Key::R, ActionTrigger::Pressed, hashed_string( "Debug" ) );
+        map.editDef()->bindMouseDelta( hashed_string( "Aim" ), 0.5f, hashed_string( "Gameplay" ) );
+        map.editDef()->bindMouseWheel( hashed_string( "Scroll" ), 2.0f, hashed_string( "Gameplay" ) );
+        map.editDef()->bindAnyKey( hashed_string( "Start" ), hashed_string( "Title" ) );
+        map.editDef()->bind( hashed_string( "GyroHoldTest" ), InputKey::fromTouch( 1 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+        map.editDef()->bindGamepadGyro( hashed_string( "GyroLook" ), 7.5f, 1.5f, hashed_string( "GyroHoldTest" ), hashed_string( "Gameplay" ), 1 );
     }
 
     /** @brief 맵의 모든 액션을 `<action>` 원소로 쓴 글입니다. */
-    sw::string writeEveryAction( const sw::InputMap& map )
+    sw::string writeEveryAction( const sw::InputMapDef& def )
     {
         sw::XMLDocument   doc;
         const sw::XMLNode root = doc.appendRoot( "UserBindings" );
-        for ( const sw::hashed_string& action : map.getActionNames() )
+        for ( const sw::hashed_string& action : def.getActionNames() )
         {
-            SW_EXPECT_TRUE( sw::InputMapXML::writeAction( root, map, action ) );
+            SW_EXPECT_TRUE( sw::InputMapXML::writeAction( root, def, action ) );
         }
         return doc.saveToString();
     }
@@ -55,7 +54,7 @@ namespace
     sw::string saveText( const sw::InputMap& map, const sw::AbsolutePath& path )
     {
         sw::string text;
-        SW_EXPECT_TRUE( sw::InputRemapSerializer::save( map, path ) && sw::FileUtil::readTextFile( path, text ).has_value() );
+        SW_EXPECT_TRUE( sw::InputRemapSerializer::save( map.getDef(), path ) && sw::FileUtil::readTextFile( path, text ).has_value() );
         return text;
     }
 
@@ -110,13 +109,13 @@ SW_TEST_CASE( InputMapXMLTest, ActionElementRoundTripEveryType )
 {
     sw::InputMap map;
     fillEveryBindingType( map );
-    const sw::string first = writeEveryAction( map );
+    const sw::string first = writeEveryAction( map.getDef() );
 
     sw::XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( first, "first" ) );
     sw::ValidationContext context( "first" );
     bool                  bValid = true;
-    sw::InputMap          reread;
+    sw::InputMapDef       reread;
     for ( const sw::XMLNode actionNode : doc.getRoot( "UserBindings" ).children( "action" ) )
     {
         sw::InputMapXML::readAction( reread, actionNode, sw::hashed_string{}, context, bValid );
@@ -179,7 +178,7 @@ SW_TEST_CASE( InputMapXMLTest, UnwrittenTriggerFallsBackToActionThenType )
                                 "trigger fallback" ) );
     sw::ValidationContext context( "trigger fallback" );
     bool                  bValid = true;
-    sw::InputMap          map;
+    sw::InputMapDef       map;
     for ( const sw::XMLNode actionNode : doc.getRoot( "UserBindings" ).children( "action" ) )
     {
         sw::InputMapXML::readAction( map, actionNode, sw::hashed_string{}, context, bValid );
@@ -208,8 +207,8 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     fillEveryBindingType( map );
     SW_REQUIRE_TRUE( map.rebindSlot( jump, sw::InputKey::fromKey( sw::Key::J ) ) );
     SW_REQUIRE_TRUE( map.rebindSlot( reload, sw::InputKey::fromKey( sw::Key::T ) ) ); // 조합 키는 방아쇠만 바뀐다
-    SW_EXPECT_TRUE( map.isActionRemapped( jump ) && map.isActionRemapped( reload ) );
-    SW_EXPECT_FALSE( map.isActionRemapped( sw::hashed_string( "Move" ) ) );
+    SW_EXPECT_TRUE( map.getDef().isActionRemapped( jump ) && map.getDef().isActionRemapped( reload ) );
+    SW_EXPECT_FALSE( map.getDef().isActionRemapped( sw::hashed_string( "Move" ) ) );
 
     const sw::string first = saveText( map, sw::test::TestRunner::makeScratchPath( "remapped.xml" ) );
     SW_EXPECT_TRUE( first.find( "\"Jump\"" ) != sw::string::npos && first.find( "\"Reload\"" ) != sw::string::npos );
@@ -218,16 +217,16 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     sw::InputMap reread;
     fillEveryBindingType( reread );
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( reread, sw::test::TestRunner::makeScratchPath( "remapped.xml" ) ) );
-    const sw::ActionBinding* pJump    = reread.getBinding( jump, 0 );
-    const sw::ActionBinding* pDefault = sw::InputMapTestAccess::getDefaultBinding( reread, jump, 0 );
+    const sw::ActionBinding* pJump    = reread.getDef().getBinding( jump, 0 );
+    const sw::ActionBinding* pDefault = reread.getDef().getDefaultBinding( jump, 0 );
     SW_REQUIRE_TRUE( pJump != nullptr && pDefault != nullptr );
     SW_EXPECT_TRUE( pJump->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::J ) );
     SW_EXPECT_TRUE( pDefault->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
     SW_EXPECT_EQUAL( first, saveText( reread, sw::test::TestRunner::makeScratchPath( "remapped_again.xml" ) ) );
 
-    SW_EXPECT_TRUE( reread.resetActionToDefault( jump ) );
-    SW_EXPECT_TRUE( reread.getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
-    SW_EXPECT_FALSE( reread.isActionRemapped( jump ) );
+    SW_EXPECT_TRUE( reread.editDef()->resetActionToDefault( jump ) );
+    SW_EXPECT_TRUE( reread.getDef().getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
+    SW_EXPECT_FALSE( reread.getDef().isActionRemapped( jump ) );
 }
 
 /**
@@ -239,11 +238,11 @@ SW_TEST_CASE( InputMapXMLTest, SaveWithoutRemapRemovesTheFile )
     sw::InputMap           map;
     fillEveryBindingType( map );
     SW_REQUIRE_TRUE( map.rebindSlot( sw::hashed_string( "Jump" ), sw::InputKey::fromKey( sw::Key::J ) ) );
-    SW_REQUIRE_TRUE( sw::InputRemapSerializer::save( map, path ) );
+    SW_REQUIRE_TRUE( sw::InputRemapSerializer::save( map.getDef(), path ) );
     SW_EXPECT_TRUE( sw::FileUtil::exists( path ) );
 
-    map.resetAllBindingsToDefault();
-    SW_REQUIRE_TRUE( sw::InputRemapSerializer::save( map, path ) );
+    map.editDef()->resetAllBindingsToDefault();
+    SW_REQUIRE_TRUE( sw::InputRemapSerializer::save( map.getDef(), path ) );
     SW_EXPECT_FALSE( sw::FileUtil::exists( path ) );
     SW_EXPECT_TRUE( sw::InputRemapSerializer::load( map, path ) );
 }
@@ -268,15 +267,15 @@ SW_TEST_CASE( InputMapXMLTest, StaleActionsKeepDefaults )
     const sw::hashed_string fire( "Fire" );
     const sw::hashed_string save( "Save" );
     sw::InputMap            map;
-    map.bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
-    map.bind( fire, sw::Key::F, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
-    map.bindShortcut( save, sw::Key::S, sw::ModifierKey::Ctrl, sw::ActionTrigger::Pressed, sw::hashed_string( "Editor" ) );
+    map.editDef()->bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
+    map.editDef()->bind( fire, sw::Key::F, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
+    map.editDef()->bindShortcut( save, sw::Key::S, sw::ModifierKey::Ctrl, sw::ActionTrigger::Pressed, sw::hashed_string( "Editor" ) );
 
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( map, path ) );
-    SW_EXPECT_FALSE( map.hasAction( sw::hashed_string( "Ghost" ) ) );
-    SW_EXPECT_FALSE( map.isActionRemapped( jump ) || map.isActionRemapped( fire ) );
-    SW_EXPECT_EQUAL( uint32{ 1 }, map.getBindingCount( jump ) );
-    const sw::ActionBinding* pSave = map.getBinding( save, 0 );
+    SW_EXPECT_FALSE( map.getDef().hasAction( sw::hashed_string( "Ghost" ) ) );
+    SW_EXPECT_FALSE( map.getDef().isActionRemapped( jump ) || map.getDef().isActionRemapped( fire ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, map.getDef().getBindingCount( jump ) );
+    const sw::ActionBinding* pSave = map.getDef().getBinding( save, 0 );
     SW_REQUIRE_TRUE( pSave != nullptr );
     SW_EXPECT_TRUE( pSave->_modifierMask == ( sw::ModifierKey::Ctrl | sw::ModifierKey::Alt ) );
 }
@@ -294,11 +293,11 @@ SW_TEST_CASE( InputMapXMLTest, StickWithoutDeadzoneFollowsEngineSetting )
                                                     "</UserBindings>" )
                          .has_value() );
     sw::InputMap map;
-    map.bindGamepadStick2D( sw::hashed_string( "Move" ), sw::GamepadStick::Left, 0.5f, sw::hashed_string( "Gameplay" ) );
-    map.bindGamepadStick2D( sw::hashed_string( "Nav" ), sw::GamepadStick::Right, 0.5f, sw::hashed_string( "Gameplay" ) );
+    map.editDef()->bindGamepadStick2D( sw::hashed_string( "Move" ), sw::GamepadStick::Left, 0.5f, sw::hashed_string( "Gameplay" ) );
+    map.editDef()->bindGamepadStick2D( sw::hashed_string( "Nav" ), sw::GamepadStick::Right, 0.5f, sw::hashed_string( "Gameplay" ) );
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( map, path ) );
-    const sw::ActionBinding* pMove = map.getBinding( sw::hashed_string( "Move" ), 0 );
-    const sw::ActionBinding* pNav  = map.getBinding( sw::hashed_string( "Nav" ), 0 );
+    const sw::ActionBinding* pMove = map.getDef().getBinding( sw::hashed_string( "Move" ), 0 );
+    const sw::ActionBinding* pNav  = map.getDef().getBinding( sw::hashed_string( "Nav" ), 0 );
     SW_REQUIRE_TRUE( pMove != nullptr && pNav != nullptr );
     SW_EXPECT_FALSE( pMove->_stickDeadzone.has_value() );
     SW_REQUIRE_TRUE( pNav->_stickDeadzone.has_value() );
@@ -328,10 +327,10 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
                          .has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenElement, "<UserBindings><action name=\"Jump\"><wiggle/></action></UserBindings>" ).has_value() );
     sw::InputMap map;
-    map.bind( sw::hashed_string( "Jump" ), sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
+    map.editDef()->bind( sw::hashed_string( "Jump" ), sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, brokenBinds ) );
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, brokenElement ) );
-    SW_EXPECT_FALSE( map.isActionRemapped( sw::hashed_string( "Jump" ) ) );
+    SW_EXPECT_FALSE( map.getDef().isActionRemapped( sw::hashed_string( "Jump" ) ) );
 }
 
 /**
@@ -350,11 +349,11 @@ SW_TEST_CASE( InputMapXMLTest, FailedLoadLeavesTheMapUnchanged )
                          .has_value() );
     const sw::hashed_string jump( "Jump" );
     sw::InputMap            map;
-    map.bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
+    map.editDef()->bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
 
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, path ) );
-    SW_EXPECT_TRUE( map.getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
-    SW_EXPECT_FALSE( map.hasAction( sw::hashed_string( "Broken" ) ) );
+    SW_EXPECT_TRUE( map.getDef().getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
+    SW_EXPECT_FALSE( map.getDef().hasAction( sw::hashed_string( "Broken" ) ) );
 }
 
 /**
@@ -366,13 +365,13 @@ SW_TEST_CASE( InputMapXMLTest, RemoveBindingKeepsDefaultsPaired )
     const sw::hashed_string jump( "Jump" );
     const sw::hashed_string layer( "Gameplay" );
     sw::InputMap            map;
-    map.bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, layer );
-    map.bind( jump, sw::Key::J, sw::ActionTrigger::Pressed, layer );
-    map.bind( jump, sw::Key::K, sw::ActionTrigger::Pressed, layer );
-    SW_REQUIRE_TRUE( map.removeBinding( jump, 1 ) );
-    SW_REQUIRE_TRUE( map.getBindingCount( jump ) == uint32{ 2 } );
-    SW_EXPECT_TRUE( sw::InputMapTestAccess::getDefaultBinding( map, jump, 1 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::K ) );
-    SW_EXPECT_FALSE( map.isActionRemapped( jump ) );
+    map.editDef()->bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, layer );
+    map.editDef()->bind( jump, sw::Key::J, sw::ActionTrigger::Pressed, layer );
+    map.editDef()->bind( jump, sw::Key::K, sw::ActionTrigger::Pressed, layer );
+    SW_REQUIRE_TRUE( map.editDef()->removeBinding( jump, 1 ) );
+    SW_REQUIRE_TRUE( map.getDef().getBindingCount( jump ) == uint32{ 2 } );
+    SW_EXPECT_TRUE( map.getDef().getDefaultBinding( jump, 1 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::K ) );
+    SW_EXPECT_FALSE( map.getDef().isActionRemapped( jump ) );
 }
 
 /**
@@ -383,9 +382,9 @@ SW_TEST_CASE( InputMapXMLTest, RebindRejectsSlotTheTypeCannotHold )
     SW_EXPECT_LOG( "InputMap.RebindSlotWrongDevice" );
     const sw::hashed_string reload( "Reload" );
     sw::InputMap            map;
-    map.bindChord( reload, sw::Key::LeftControl, sw::Key::R, sw::ActionTrigger::Pressed, sw::hashed_string( "Debug" ) );
+    map.editDef()->bindChord( reload, sw::Key::LeftControl, sw::Key::R, sw::ActionTrigger::Pressed, sw::hashed_string( "Debug" ) );
     SW_EXPECT_FALSE( map.rebindSlot( reload, sw::InputKey::fromGamepadButton( sw::GamepadButton::A, 0 ) ) );
-    SW_EXPECT_FALSE( map.isActionRemapped( reload ) );
+    SW_EXPECT_FALSE( map.getDef().isActionRemapped( reload ) );
 }
 
 /**

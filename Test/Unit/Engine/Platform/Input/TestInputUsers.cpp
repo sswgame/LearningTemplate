@@ -124,6 +124,37 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
     InputSubsystemTestAccess::shutdown( input );
 }
 
+/**
+ * @brief [InputUsersTest] 새로 연 사용자의 맵은 주 사용자의 정의를 그대로 받는다 — 재배치한 키 · 꺼 둔 레이어로 시작하고, 기본으로 되돌리면 파일의 키다
+ * @details 회귀: 주 맵을 글로 쓰고 다시 읽어 베끼던 때는 재배치한 키가 둘째 사용자의 기본값이 되어 "기본으로 되돌리기" 가 듣지 않았다.
+ */
+SW_TEST_CASE( InputUsersTest, OpenedUserKeepsTheFileDefaults )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "defaults.input.xml" ),
+                                          "<InputMap><layers><layer name=\"Game\"/><layer name=\"Photo\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Keyboard\" code=\"Space\"/></action></InputMap>" )
+                         .has_value() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+    InputMap& map = input.getInputMap();
+    SW_REQUIRE_TRUE( map.loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "defaults.input.xml" ) } ) );
+    const hashed_string jump( "Jump" );
+    const hashed_string photo( "Photo" );
+    SW_REQUIRE_TRUE( map.rebindSlot( jump, InputKey::fromKey( Key::J ) ) );
+    map.editDef()->setLayerEnabled( photo, false );
+
+    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
+    InputMap* const pSecond = input.findUserMap( 1 );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_TRUE( pSecond->getDef().getBinding( jump, 0 )->_arrSlot[0] == InputKey::fromKey( Key::J ) );
+    SW_EXPECT_FALSE( pSecond->isLayerEnabled( photo ) );
+    SW_EXPECT_TRUE( pSecond->editDef()->resetActionToDefault( jump ) );
+    SW_EXPECT_TRUE( pSecond->getDef().getBinding( jump, 0 )->_arrSlot[0] == InputKey::fromKey( Key::Space ) );
+    SW_EXPECT_TRUE( map.getDef().getBinding( jump, 0 )->_arrSlot[0] == InputKey::fromKey( Key::J ) ); // 정의는 사용자마다의 것이다
+    input.closeLocalUsers();
+    InputSubsystemTestAccess::shutdown( input );
+}
+
 /** @brief [InputUsersTest] 패드가 없거나 끊긴 사용자는 연결되지 않은 것으로 답하고 다시 꽂으면 돌아온다. 사용자 0 은 키보드가 있어 늘 연결돼 있다 */
 SW_TEST_CASE( InputUsersTest, UnpluggedPadLeavesItsUserDisconnected )
 {
