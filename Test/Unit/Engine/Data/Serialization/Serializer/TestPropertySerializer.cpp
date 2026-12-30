@@ -1178,6 +1178,97 @@ SW_TEST_CASE( ValueSerializerTest, ValueBindingMatchesNameLookup )
 }
 
 /**
+ * @brief [ValueSerializerTest] 값 형식의 갈래는 `ReflectValueTypeInfo::classify` 하나가 정한다 — 내장 · 열거 · 구조체 · 값 함수 표 · 상태 코덱 · 없음이 저마다의 답이다
+ * @details 저장 · 상태 바이트 · 상태 해시가 이 답으로 싣는 길을 고른다. 이름만으로 찾은 사실에는 칸의 상태 코덱이 없어, 코덱만 가진 형식은 없음이다.
+ */
+SW_TEST_CASE( ValueSerializerTest, ValueTypeIsDecidedInOnePlace )
+{
+    const TypeRegistry& registry   = getContext().getTypeRegistry();
+    const PropertyInfo& path       = getSampleProperty( "_path" );
+    const auto          findByName = [&registry]( const hashed_string& typeName )
+    { return ReflectValueTypeInfo::find( typeName, registry, nullptr ); };
+
+    SW_EXPECT_TRUE( getSampleProperty( "_count" ).resolveValueTypes( registry ).classify() == ReflectValueType::Builtin );
+    SW_EXPECT_TRUE( getSampleProperty( "_mode" ).resolveValueTypes( registry ).classify() == ReflectValueType::Enum );
+    SW_EXPECT_TRUE( path.resolveValueTypes( registry ).classify() == ReflectValueType::StateCodec );
+    SW_EXPECT_TRUE( path.resolveValueTypes( registry ).findStructType() == nullptr );
+    SW_EXPECT_TRUE( path.resolveValueTypes( registry )._pStateValue == path.findStateValue() );
+
+    const ReflectValueTypeInfo partFacts = findByName( hashed_string( "sw::SerializerSamplePart" ) );
+    SW_EXPECT_TRUE( partFacts.classify() == ReflectValueType::Struct );
+    SW_EXPECT_TRUE( partFacts.findStructType() != nullptr && partFacts.findStructType() == partFacts._pType );
+    const ReflectValueTypeInfo valueFacts = findByName( ReflectBuiltinInfo::getReflectTypeName<ValueTypeSubject>() );
+    SW_EXPECT_TRUE( valueFacts.classify() == ReflectValueType::ValueOps );
+    SW_EXPECT_TRUE( valueFacts.findStructType() == nullptr );
+    SW_EXPECT_TRUE( findByName( hashed_string( "int32" ) ).classify() == ReflectValueType::Builtin );
+    SW_EXPECT_TRUE( findByName( path._typeName ).classify() == ReflectValueType::None );
+    SW_EXPECT_TRUE( findByName( hashed_string( "sw::NoSuchValueType" ) ).classify() == ReflectValueType::None );
+    SW_EXPECT_TRUE( findByName( hashed_string{} ).classify() == ReflectValueType::None );
+
+    // 레지스트리를 따로 준 자리도 칸의 코덱은 그대로다(코덱은 레지스트리 사실이 아니다).
+    const TypeRegistry emptyRegistry;
+    SW_EXPECT_TRUE( path.resolveValueTypes( emptyRegistry ).classify() == ReflectValueType::StateCodec );
+    SW_EXPECT_TRUE( getSampleProperty( "_mode" ).resolveValueTypes( emptyRegistry ).classify() == ReflectValueType::None );
+}
+
+/**
+ * @brief [ValueSerializerTest] 갈래마다 저장 바이트가 적어 둔 기대값 그대로다 — 열거는 이름 해시, 구조체는 크기 블록, 글 처리기와 상태 코덱을 함께 가진 형식(`DataPath`)은 글 블록이다
+ * @details 왕복만 보면 쓰기와 읽기의 갈래가 함께 바뀐 것을 못 잡는다. 내장 · 값 함수 표는 `HandleWireIsPinned` · `ReflectedValueTypeIsOneValue`, 상태 코덱만 가진 형식은
+ *          `StateIOReflectedTest.SnapshotValueCodecBytesArePinned` 가 본다.
+ */
+SW_TEST_CASE( ValueSerializerTest, EveryValueTypeWireIsPinned )
+{
+    const PropertyInfo&        mode = getSampleProperty( "_mode" );
+    const SerializerSampleMode fast = SerializerSampleMode::Fast;
+    vector<uint8>              modeBytes;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, modeBytes, getContext(), mode.findValueBinding() ) );
+    const vector<uint8> expectedMode{ 0xAF, 0x02, 0x94, 0x02 }; // "fast" 의 FNV-1a 32
+    SW_EXPECT_TRUE( modeBytes == expectedMode );
+    SW_EXPECT_EQUAL( string( "Fast" ), ValueSerializer::formatValueText( ValueAddress{ &fast }, mode._typeName, getContext(), mode.findValueBinding() ) );
+
+    const SerializerSamplePart part;
+    const hashed_string        partType( "sw::SerializerSamplePart" );
+    vector<uint8>              partBody;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &part, *SerializerSamplePart::StaticType(), partBody ) );
+    vector<uint8> expectedPart;
+    ByteOrderCodec::appendUint32( expectedPart, static_cast<uint32>( partBody.size() ) );
+    expectedPart.insert( expectedPart.end(), partBody.begin(), partBody.end() );
+    vector<uint8> partBytes;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &part }, partType, partBytes, getContext() ) );
+    SW_EXPECT_TRUE( partBytes == expectedPart );
+
+    const PropertyInfo& path = getSampleProperty( "_path" );
+    SerializerSample    sample;
+    SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( path, MutableObjectAddress{ &sample }, "common/materials/a.material", getContext() ) );
+    vector<uint8> pathBytes;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &sample._path }, path._typeName, pathBytes, getContext(), path.findValueBinding() ) );
+    SW_EXPECT_TRUE( pathBytes == makeTextBlob( "common/materials/a.material" ) );
+    SW_EXPECT_EQUAL( string( "common/materials/a.material" ), ValueSerializer::formatValueText( ValueAddress{ &sample._path }, path._typeName, getContext(), path.findValueBinding() ) );
+    DataPath readPath;
+    size_t   offset = 0;
+    SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &readPath }, path._typeName, pathBytes.data(), pathBytes.size(), offset, getContext(),
+                                                             kCurrentBinaryWireVersion, path.findValueBinding() ) == FieldReadResult::Read );
+    SW_EXPECT_TRUE( readPath == "common/materials/a.material" );
+}
+
+/** @brief [ValueSerializerTest] 문맥이 등록한 처리기는 형식의 갈래보다 먼저다 — 열거 형식에 바이너리 처리기를 더한 문맥은 이름 해시가 아니라 그 처리기의 바이트를 쓴다 */
+SW_TEST_CASE( ValueSerializerTest, ContextHandlerComesBeforeTheValueType )
+{
+    const PropertyInfo&        mode    = getSampleProperty( "_mode" );
+    const SerializerSampleMode fast    = SerializerSampleMode::Fast;
+    SerializeContext           derived = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
+    derived.registerBinaryHandler(
+        mode._typeName, []( const void*, vector<uint8>& outBuffer )
+    { outBuffer.push_back( 0xAB ); },
+        []( void*, const uint8*, size_t, size_t& )
+    { return false; } );
+    vector<uint8> custom;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, custom, derived, mode.findValueBinding() ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), custom.size() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0xAB ), custom[0] );
+}
+
+/**
  * @brief [ValueSerializerTest] 열거 바이너리 읽기는 끝 표식(`Count`) 이상인 값을 받지 않는다 — 이름 해시로 실렸든 이름 없는 값으로 실렸든 같고, 읽기 실패 되돌리기만 받는다
  * @details 변이: 거절을 빼면 바이트의 `Count` 가 열거 크기 표(`EnumArray`)를 한 줄 넘겨 읽는 색인이 된다. 되돌리기까지 막으면 읽기 전 값이 끝 표식인 칸의
  *          읽기 실패가 객체째 실패(`Serialization.RestoreFailed`)로 커진다.

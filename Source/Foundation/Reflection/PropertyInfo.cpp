@@ -34,7 +34,7 @@ namespace sw
         {
             if ( pBinding != nullptr && pBoundRegistry == &registry )
                 return pBinding->resolve( typeName, registry );
-            return ReflectValueTypeInfo::find( typeName, registry );
+            return ReflectValueTypeInfo::find( typeName, registry, pBinding != nullptr ? pBinding->findStateValue() : nullptr ); // 코덱은 레지스트리 사실이 아니라 칸의 것이다
         }
 
         /** @brief 중첩 단계 표를 바깥 → 안 순서의 목록으로 짓습니다. 단계가 없으면 nullptr 입니다. */
@@ -121,7 +121,6 @@ namespace sw
         : _container{}
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
-        , _pStateValue{ nullptr }
         , _name{}
         , _typeName{}
         , _listAlias{}
@@ -351,6 +350,12 @@ namespace sw
         return _pValueBindings != nullptr ? &_pValueBindings->_element : nullptr;
     }
 
+    StateValueFunction PropertyInfo::findStateValue() const noexcept
+    {
+        const ReflectValueBinding* const pBinding = _bIsContainer == SW_TRUE ? findElementBinding() : findValueBinding();
+        return pBinding != nullptr ? pBinding->findStateValue() : nullptr;
+    }
+
     ReflectValueTypeInfo PropertyInfo::resolveValueTypes( const TypeRegistry& registry ) const
     {
         const ReflectValueBinding* const pBinding = findValueBinding();
@@ -423,9 +428,7 @@ namespace sw
         const PropertyDesc::BindingDesc& binding = *desc._pBinding;
         _pValueAccessor                          = binding._pValueAccessor;
         _pRepNotify                              = binding._pRepNotify;
-        _pStateValue                             = binding._pStateValue;
-        if ( _pStateValue != nullptr && _pValueBindings != nullptr ) // 생성기는 시퀀스면 원소 형식의 코덱을 낸다
-            ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( _pStateValue );
+        ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( binding._pStateValue ); // 생성기는 시퀀스면 원소 형식의 코덱을 낸다
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
         _bExactName = binding._bExactName != SW_FALSE ? SW_TRUE : SW_FALSE;

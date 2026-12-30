@@ -10,7 +10,7 @@
     "Source/Engine/Data/Serialization/Layout/LayoutSerializer.h": {"non-pch": 2, "_reason": "타입은 이름 캐시(TypeLookupCache)로 찾고 TypeInfo 는 참조로만 든다 — TypeRegistry.h 대신 ReflectionFwd.h 를 포함한다. 서술자 표(LayoutFieldDesc)는 포인터로만 든다"},
     "Source/Engine/Data/Serialization/Layout/ReplicatedLayout.h": {"non-pch": 4, "_reason": "타입은 이름 캐시(TypeLookupCache · typeFullyQualifiedName — LayoutSerializer.h)로 찾는다 — TypeRegistry.h 를 포함하지 않는다"},
     "Source/Engine/Data/Serialization/Serializer/StateIO.h": {"non-pch": 1, "_reason": "DeterministicRandom32 · typeFullyQualifiedName 은 앞선 선언 — reflected · reflectedAs · writeReflectedHeader<T> 를 부르는 TU 가 ReflectTypeName.h 를 읽는다"},
-    "Source/Engine/Data/Serialization/Serializer/ValueSerializer.h": {"non-pch": 13, "_reason": "프로퍼티 · 타입 기술(TypeInfo.h)만 쓴다 — 레지스트리 · 호출 · 검증 · 값 상자 헤더를 포함하지 않는다"},
+    "Source/Engine/Data/Serialization/Serializer/ValueSerializer.h": {"non-pch": 12, "_reason": "프로퍼티 · 타입 기술(TypeInfo.h)만 쓴다 — 레지스트리 · 호출 · 검증 · 값 상자 헤더를 포함하지 않는다"},
     "Source/Engine/Rendering/Graphics/Texture/TextureCache.h": {"non-pch": 7, "_reason": "AssetRefCache<Texture2D> 특수화는 기본 템플릿 선언만 있으면 된다 — AssetRef.h(공유 에셋 캐시 사슬)를 포함하지 않는다"},
     "Source/Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h": {"non-pch": 91, "_reason": "프레임 상태 · 확장 호스트를 참조로만 든다 — FrameRenderState.h · FrameExtensionPasses.h 대신 전방 선언"},
     "Source/Engine/Rendering/Renderer/Frame/FrameRendererUtil.h": {"non-pch": 1, "_reason": "리플렉션 레지스트리를 쓰지 않는다 — TypeRegistry.h 포함을 지웠다. 뷰 설정만 쓴다 — RenderView.h 대신 RenderViewSettings.h"},

@@ -9,21 +9,29 @@
 
 namespace sw
 {
+    ReflectValueType ReflectValueTypeInfo::classify() const
+    {
+        if ( _builtinIndex != ReflectBuiltinIndex::kNone )
+            return ReflectValueType::Builtin;
+        if ( _pEnum != nullptr )
+            return ReflectValueType::Enum;
+        if ( _pType != nullptr && _pType->isStruct() )
+            return ReflectValueType::Struct;
+        if ( _pType != nullptr && _pType->_pValueOps != nullptr )
+            return ReflectValueType::ValueOps;
+        return _pStateValue != nullptr ? ReflectValueType::StateCodec : ReflectValueType::None;
+    }
+
     const TypeInfo* ReflectValueTypeInfo::findStructType() const
     {
-        return _pType != nullptr && _pType->isStruct() ? _pType : nullptr;
+        return classify() == ReflectValueType::Struct ? _pType : nullptr;
     }
 
-    const ReflectValueOps* ReflectValueTypeInfo::findValueOps() const
-    {
-        return _pType != nullptr ? _pType->_pValueOps : nullptr;
-    }
-
-    ReflectValueTypeInfo ReflectValueTypeInfo::find( const hashed_string& name, const TypeRegistry& registry )
+    ReflectValueTypeInfo ReflectValueTypeInfo::find( const hashed_string& name, const TypeRegistry& registry, const StateValueFunction pStateValue )
     {
         if ( name.empty() )
-            return ReflectValueTypeInfo{ nullptr, nullptr, ReflectBuiltinIndex::kNone };
-        return ReflectValueTypeInfo{ registry.findType( name ), registry.findEnum( name ), ReflectBuiltinInfo::findBuiltinIndex( name, registry ) };
+            return ReflectValueTypeInfo{ nullptr, nullptr, pStateValue, ReflectBuiltinIndex::kNone };
+        return ReflectValueTypeInfo{ registry.findType( name ), registry.findEnum( name ), pStateValue, ReflectBuiltinInfo::findBuiltinIndex( name, registry ) };
     }
 
     bool ReflectValueBinding::tryRead( const uint32 generation, const uint32 nameHash, ReflectValueTypeInfo& outFacts ) const
@@ -47,10 +55,10 @@ namespace sw
     {
         const uint32         generation = TypeTableGeneration::getCurrent();
         const uint32         nameHash   = name.empty() ? 0u : name.getHash();
-        ReflectValueTypeInfo facts{ nullptr, nullptr, ReflectBuiltinIndex::kNone };
+        ReflectValueTypeInfo facts{ nullptr, nullptr, nullptr, ReflectBuiltinIndex::kNone };
         if ( tryRead( generation, nameHash, facts ) )
             return facts;
-        facts = ReflectValueTypeInfo::find( name, registry );
+        facts = ReflectValueTypeInfo::find( name, registry, _pStateValue );
         // 찾는 동안 세대가 올랐으면(다른 스레드의 등록) 묶지 않는다 — 다음 조회가 새 세대로 다시 찾는다.
         if ( TypeTableGeneration::getCurrent() == generation )
             write( generation, nameHash, facts );

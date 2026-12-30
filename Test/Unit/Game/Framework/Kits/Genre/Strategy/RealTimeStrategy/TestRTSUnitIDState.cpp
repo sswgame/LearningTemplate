@@ -1,4 +1,4 @@
-// RTSUnitIDStateTest — 유닛 id(`RTSUnitID`)를 반사 상태 칸(`PROPERTY( RuntimeState )`)으로 싣는다. 생성 코드가 칸마다 id 의 값 코덱을 묶고(`PropertyInfo::_pStateValue`),
+// RTSUnitIDStateTest — 유닛 id(`RTSUnitID`)를 반사 상태 칸(`PROPERTY( RuntimeState )`)으로 싣는다. 생성 코드가 칸마다 id 의 값 코덱을 묶고(`PropertyInfo::findStateValue`),
 // 상태 바이트는 packed uint64 그대로 왕복한다. id 가 SlotHandle 별칭이던 때는 내장 표 줄(역할 None)이라 파서가 이런 칸을 거절했다(Frontier 교전의 `_worker` · `_soldier`).
 // 키트 Game_RealTimeStrategy(nogpu).
 #include "pch.h"
@@ -51,8 +51,8 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
     const sw::PropertyInfo* pList = pType->findProperty( sw::hashed_string( "_listUnit" ) );
     SW_REQUIRE_NOT_NULL( pUnit );
     SW_REQUIRE_NOT_NULL( pList );
-    SW_EXPECT_TRUE( pUnit->_pStateValue != nullptr );
-    SW_EXPECT_TRUE( pList->_pStateValue != nullptr );
+    SW_EXPECT_TRUE( pUnit->findStateValue() != nullptr );
+    SW_EXPECT_TRUE( pList->findStateValue() != nullptr );
 
     sw::RTSUnitIDStateTestState state;
     state._unit     = sw::RTSUnitID::make( 12, 5 );

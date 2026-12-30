@@ -116,8 +116,6 @@ namespace sw
         PropertyValueAccessor _pValueAccessor;
         /** @brief `RepNotify` 를 부르는 함수입니다. 없으면 nullptr 입니다(`PropertyRoleUtil::callRepNotify`). */
         PropertyRepNotifyFunction _pRepNotify;
-        /** @brief 상태 칸의 값을 싣는 함수입니다. 값 형식이 자기 코덱을 낼 때만 있다(`StateIO::findStateValue`) — 내장 · 열거 · 반사 구조체는 nullptr 이다. */
-        StateValueFunction _pStateValue;
 
         hashed_string _name;
         hashed_string _typeName;
@@ -214,6 +212,8 @@ namespace sw
         /** @brief 값 · 원소 · 키 형식에 묶은 사실입니다. 묶음이 없으면(기본 생성) nullptr 이고 부르는 쪽은 이름으로 찾는다. */
         const ReflectValueBinding* findValueBinding() const noexcept;
         const ReflectValueBinding* findElementBinding() const noexcept;
+        /** @brief 상태 칸의 값(컨테이너면 원소)을 싣는 함수입니다. 값 형식이 자기 코덱을 낼 때만 있다(`StateIO::findStateValue`) — 내장 · 열거 · 반사 구조체는 nullptr 이다. */
+        StateValueFunction findStateValue() const noexcept;
         /**
          * @brief 값(`_typeName`) · 원소(`_container._elementTypeName`) 형식의 레지스트리 사실(형식 · 열거형 · 내장형 자리)입니다. 값마다 이름으로 형식을 찾는 자리가 이것 하나를 쓴다.
          * @details 엔진 레지스트리면 세대 묶음에서 원자 읽기로 답한다(이름 해시 조회 · 공유 잠금이 없다). 묶음이 없거나(기본 생성) 레지스트리를 따로 준 자리는 이름으로 찾는다 —
