@@ -27,6 +27,7 @@
 #include "InheritanceRuleTable.gen.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 
 #include <algorithm>
 #include <utility>

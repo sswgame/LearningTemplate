@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <utility>

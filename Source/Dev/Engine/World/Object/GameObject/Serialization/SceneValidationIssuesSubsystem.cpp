@@ -19,6 +19,7 @@
 #include "Engine/World/Object/GameObject/Serialization/IObjectValidator.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

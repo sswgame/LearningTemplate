@@ -70,7 +70,7 @@ namespace sw
                 Tag,      ///< 태그 — 표 철자(`StateIO::declaredName`)
                 Enum,
                 Struct,
-                Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
+                Codec, ///< 값 형식이 낸 상태 코덱(`ReflectValueTypeInfo::_pStateValue`)
             };
 
             static LeafType classifyBuiltin( const ReflectBuiltinIndex builtinIndex )
@@ -97,20 +97,24 @@ namespace sw
                 }
             }
 
-            static LeafType classify( const ReflectValueTypeInfo& facts )
+            /** @brief 값의 갈래(`ReflectValueTypeInfo::classify`)를 상태 바이트가 싣는 길로 옮깁니다. */
+            static LeafType findLeafType( const ReflectValueTypeInfo& facts )
             {
-                if ( facts._builtinIndex != ReflectBuiltinIndex::kNone )
-                    return classifyBuiltin( facts._builtinIndex );
-                if ( facts._pEnum != nullptr )
-                    return LeafType::Enum;
-                return facts.findStructType() != nullptr ? LeafType::Struct : LeafType::Unsupported;
-            }
-
-            /** @brief 칸 @p prop 의 잎 종류입니다. 표 · 열거 · 반사 구조체가 아니면 값 형식의 코덱을 본다. */
-            static LeafType classifyField( const PropertyInfo& prop, const ReflectValueTypeInfo& facts )
-            {
-                const LeafType type = classify( facts );
-                return type == LeafType::Unsupported && prop._pStateValue != nullptr ? LeafType::Codec : type;
+                switch ( facts.classify() )
+                {
+                    case ReflectValueType::Builtin:
+                        return classifyBuiltin( facts._builtinIndex );
+                    case ReflectValueType::Enum:
+                        return LeafType::Enum;
+                    case ReflectValueType::Struct:
+                        return LeafType::Struct;
+                    case ReflectValueType::StateCodec:
+                        return LeafType::Codec;
+                    case ReflectValueType::ValueOps: // 함수 표에는 읽기 검사가 있는 상태 코덱이 없다 — 상태 바이트에 실을 형식은 코덱을 낸다
+                    case ReflectValueType::None:
+                        return LeafType::Unsupported;
+                }
+                return LeafType::Unsupported;
             }
 
             /** @brief 칸의 잎(값, 시퀀스면 원소) 형식의 사실입니다. 프로퍼티의 묶음에서 읽는다 — 롤백 · 스냅샷마다 칸과 원소 수만큼 이름을 찾지 않는다. */
@@ -198,7 +202,7 @@ namespace sw
             static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueTypeInfo& facts, const hashed_string& leafType,
                                              const uint32 depth, string& inoutCanonical, ValidationContext* pContext )
             {
-                const LeafType type = classifyField( prop, facts );
+                const LeafType type = findLeafType( facts );
                 if ( type == LeafType::Unsupported )
                     reportUnsupportedField( owner, prop, pContext );
                 inoutCanonical += leafType.c_str();
@@ -781,7 +785,7 @@ namespace sw
                 }
                 case LeafType::Codec:
                 {
-                    prop._pStateValue( *this, pValue );
+                    facts._pStateValue( *this, pValue );
                     return;
                 }
                 case LeafType::Unsupported:
@@ -847,7 +851,7 @@ namespace sw
                         pSequence->clear( pContainer );
                 }
                 const ReflectValueTypeInfo elementFacts = Internal::resolveLeafFacts( registry, prop, true );
-                const LeafType             elementType  = Internal::classifyField( prop, elementFacts );
+                const LeafType             elementType  = Internal::findLeafType( elementFacts );
                 // 원소는 읽는 만큼만 만든다 — 개수를 먼저 믿고 다 만들면 망가진 개수 하나가 남은 바이트 × 원소 크기만큼 메모리를 잡는다(원소의 최소 바이트를 손으로 적던 자리).
                 const bool bGrowWhileReading = isReading() && pSequence->isFixedSize() == false;
                 for ( uint32 index = 0; index < elementCount && isOk(); ++index )
@@ -864,7 +868,7 @@ namespace sw
             else
             {
                 const ReflectValueTypeInfo valueFacts = Internal::resolveLeafFacts( registry, prop, false );
-                valueLeaf( prop, valueFacts, Internal::classifyField( prop, valueFacts ), prop.getRawPointer( pObject ) );
+                valueLeaf( prop, valueFacts, Internal::findLeafType( valueFacts ), prop.getRawPointer( pObject ) );
             }
             if ( isOk() == false )
                 return;

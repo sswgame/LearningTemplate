@@ -58,85 +58,95 @@ namespace sw
                 inoutBuilder.add( pTarget->getName() );
             }
 
-            /**
-             * @brief 잎 값 하나를 접습니다. 형식이 State 역할 밖이면 false 입니다(부르는 쪽이 멈춘다).
-             * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다(`StateIO::reflected` 와 같은 칸). Layout 이 none 인 State 타입만 손으로 접는다.
-             *          값 하나로 싣는 형식(`REFLECT( Value )`)은 자기 `hashState` 로 접는다.
-             */
-            static bool hashCombineLeaf( Hasher& inoutBuilder, const ReflectValueTypeInfo& facts, const void* pValue, const GameObjectManager* pManager )
+            /** @brief 내장 타입 값 하나를 접습니다. State 역할 밖이면 false 입니다. 싣는 칸은 표(`ReflectBuiltins.xxx`)의 역할 · Layout 이 정하고(`StateIO::reflected` 와 같다), Layout 이 none 인 것만 손으로 접는다. */
+            static bool hashCombineBuiltin( Hasher& inoutBuilder, const ReflectBuiltinIndex builtinIndex, const void* pValue, const GameObjectManager* pManager )
             {
-                const ReflectBuiltinIndex builtinIndex = facts._builtinIndex;
-                if ( builtinIndex != ReflectBuiltinIndex::kNone )
+                const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
+                if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
+                    return false;
+                // 성분은 `Hasher::add` 가 형식대로 접는다 — 실수의 -0 · NaN 을 맞추고, 정수는 바이트 그대로다.
+                const auto hashComponent = [&inoutBuilder]( const auto& component )
                 {
-                    const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
-                    if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
-                        return false;
-                    // 성분은 `Hasher::add` 가 형식대로 접는다 — 실수의 -0 · NaN 을 맞추고, 정수는 바이트 그대로다.
-                    const auto hashComponent = [&inoutBuilder]( const auto& component )
+                    inoutBuilder.add( component );
+                };
+                if ( ReflectBuiltinInfo::visitStateComponents( builtinIndex, pValue, hashComponent ) )
+                    return true;
+                switch ( builtinIndex ) // 손 처리기 — 목록은 `ReflectBuiltinTraitTable::hasStateHandHandler` 하나다
+                {
+                    case ReflectBuiltinIndex::kbool:
                     {
-                        inoutBuilder.add( component );
-                    };
-                    if ( ReflectBuiltinInfo::visitStateComponents( builtinIndex, pValue, hashComponent ) )
+                        inoutBuilder.add( static_cast<uint8>( *static_cast<const bool*>( pValue ) ? 1 : 0 ) );
                         return true;
-                    switch ( builtinIndex ) // 손 처리기 — 목록은 `ReflectBuiltinTraitTable::hasStateHandHandler` 하나다
+                    }
+                    case ReflectBuiltinIndex::kstring:
                     {
-                        case ReflectBuiltinIndex::kbool:
-                        {
-                            inoutBuilder.add( static_cast<uint8>( *static_cast<const bool*>( pValue ) ? 1 : 0 ) );
-                            return true;
-                        }
-                        case ReflectBuiltinIndex::kstring:
-                        {
-                            inoutBuilder.add( *static_cast<const string*>( pValue ), TextCase::Exact );
-                            return true;
-                        }
-                        case ReflectBuiltinIndex::khashed_string:
-                        {
-                            inoutBuilder.add( *static_cast<const hashed_string*>( pValue ) );
-                            return true;
-                        }
-                        case ReflectBuiltinIndex::kGameObjectHandle:
-                        {
-                            hashCombineObjectHandle( inoutBuilder, *static_cast<const GameObjectHandle*>( pValue ), pManager );
-                            return true;
-                        }
-                        case ReflectBuiltinIndex::kDuration:
-                        {
-                            inoutBuilder.add( static_cast<const Duration*>( pValue )->toNanoseconds() );
-                            return true;
-                        }
-                        case ReflectBuiltinIndex::kTagID:
-                        {
-                            inoutBuilder.add( static_cast<const TagID*>( pValue )->getID() ); // 이름 해시 — 실행이 달라도 같은 이름이면 같다
-                            return true;
-                        }
-                        default:
-                        {
-                            return false;
-                        }
+                        inoutBuilder.add( *static_cast<const string*>( pValue ), TextCase::Exact );
+                        return true;
+                    }
+                    case ReflectBuiltinIndex::khashed_string:
+                    {
+                        inoutBuilder.add( *static_cast<const hashed_string*>( pValue ) );
+                        return true;
+                    }
+                    case ReflectBuiltinIndex::kGameObjectHandle:
+                    {
+                        hashCombineObjectHandle( inoutBuilder, *static_cast<const GameObjectHandle*>( pValue ), pManager );
+                        return true;
+                    }
+                    case ReflectBuiltinIndex::kDuration:
+                    {
+                        inoutBuilder.add( static_cast<const Duration*>( pValue )->toNanoseconds() );
+                        return true;
+                    }
+                    case ReflectBuiltinIndex::kTagID:
+                    {
+                        inoutBuilder.add( static_cast<const TagID*>( pValue )->getID() ); // 이름 해시 — 실행이 달라도 같은 이름이면 같다
+                        return true;
+                    }
+                    default:
+                    {
+                        return false;
                     }
                 }
-                if ( facts._pEnum != nullptr )
-                {
-                    inoutBuilder.add( facts._pEnum->readValueFromMemory( pValue ) );
-                    return true;
-                }
-                const ReflectValueOps* const pValueOps = facts.findValueOps();
-                if ( pValueOps == nullptr || pValueOps->_pHashState == nullptr ) // 해시 함수가 없는 값 형식은 조용히 빠지지 않고 부르는 쪽이 멈춘다
-                    return false;
-                pValueOps->_pHashState( inoutBuilder, pValue, StateHashContext{ pManager } );
-                return true;
             }
 
-            /** @brief 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)이 쓰는 바이트를 접습니다 — 상태 바이트가 같으면 해시도 같다. 코덱이 없으면 false 입니다. */
-            static bool hashCombineStateValue( Hasher& inoutBuilder, const PropertyInfo& prop, const void* pValue )
+            /** @brief 갈래가 @p valueType(@p facts 의 `classify`)인 값 하나를 접습니다. 접을 길이 없는 형식이면 false 입니다(부르는 쪽이 멈춘다). */
+            static bool hashCombineLeaf( Hasher& inoutBuilder, const ReflectValueType valueType, const ReflectValueTypeInfo& facts, const void* pValue, const GameObjectManager* pManager )
             {
-                if ( prop._pStateValue == nullptr )
-                    return false;
-                vector<uint8> bytes;
-                StateIO::writeStateValue( prop._pStateValue, pValue, bytes );
-                inoutBuilder.add( bytes.data(), bytes.size() );
-                return true;
+                switch ( valueType )
+                {
+                    case ReflectValueType::Builtin:
+                    {
+                        return hashCombineBuiltin( inoutBuilder, facts._builtinIndex, pValue, pManager );
+                    }
+                    case ReflectValueType::Enum:
+                    {
+                        inoutBuilder.add( facts._pEnum->readValueFromMemory( pValue ) );
+                        return true;
+                    }
+                    case ReflectValueType::ValueOps:
+                    {
+                        const ReflectValueOps& valueOps = *facts._pType->_pValueOps;
+                        if ( valueOps._pHashState == nullptr ) // 해시 함수가 없는 값 형식은 조용히 빠지지 않고 부르는 쪽이 멈춘다
+                            return false;
+                        valueOps._pHashState( inoutBuilder, pValue, StateHashContext{ pManager } );
+                        return true;
+                    }
+                    case ReflectValueType::StateCodec:
+                    {
+                        // 코덱이 쓰는 바이트를 접는다 — 상태 바이트가 같으면 해시도 같다.
+                        vector<uint8> bytes;
+                        StateIO::writeStateValue( facts._pStateValue, pValue, bytes );
+                        inoutBuilder.add( bytes.data(), bytes.size() );
+                        return true;
+                    }
+                    case ReflectValueType::Struct: // 걷기가 안쪽 칸으로 내려가 접는다(`hashCombineField` 가 넘기지 않는다)
+                    case ReflectValueType::None:
+                    {
+                        return false;
+                    }
+                }
+                return false;
             }
 
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
@@ -164,20 +174,21 @@ namespace sw
                     const size_t elementCount = pSequence->getSize( field._pValue );
                     inoutBuilder.add( static_cast<uint32>( elementCount ) );
                     const ReflectValueTypeInfo elementFacts = prop.resolveElementTypes( propertyVisitor.getRegistry() ); // 칸마다 한 번 — 원소마다 이름으로 찾지 않는다
-                    if ( elementFacts.findStructType() != nullptr )
+                    const ReflectValueType     elementType  = elementFacts.classify();
+                    if ( elementType == ReflectValueType::Struct )
                         return ReflectVisitFlow::Continue;
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
-                        const void* pElement = pSequence->getElementConst( field._pValue, elementIndex );
-                        if ( hashCombineLeaf( inoutBuilder, elementFacts, pElement, pManager ) == false && hashCombineStateValue( inoutBuilder, prop, pElement ) == false )
+                        if ( hashCombineLeaf( inoutBuilder, elementType, elementFacts, pSequence->getElementConst( field._pValue, elementIndex ), pManager ) == false )
                             stopForUnsupportedField( field._owner, prop );
                     }
                     return ReflectVisitFlow::Continue;
                 }
                 const ReflectValueTypeInfo valueFacts = prop.resolveValueTypes( propertyVisitor.getRegistry() );
-                if ( valueFacts.findStructType() != nullptr )
+                const ReflectValueType     valueType  = valueFacts.classify();
+                if ( valueType == ReflectValueType::Struct )
                     return ReflectVisitFlow::Continue;
-                if ( hashCombineLeaf( inoutBuilder, valueFacts, field._pValue, pManager ) == false && hashCombineStateValue( inoutBuilder, prop, field._pValue ) == false )
+                if ( hashCombineLeaf( inoutBuilder, valueType, valueFacts, field._pValue, pManager ) == false )
                     stopForUnsupportedField( field._owner, prop );
                 return ReflectVisitFlow::Continue;
             }

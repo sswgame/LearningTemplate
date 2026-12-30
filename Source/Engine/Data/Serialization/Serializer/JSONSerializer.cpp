@@ -107,7 +107,7 @@ namespace sw
             /** @brief 값의 내장형 자리입니다. 묶음 없이 이름으로 찾은 길은 자리를 모르므로(`findValueCodecs`) 그때만 정규 이름으로 찾는다. */
             static ReflectBuiltinIndex findBuiltinIndex( const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
             {
-                return codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName(), context.getTypeRegistry() );
+                return codecs._types._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._types._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName(), context.getTypeRegistry() );
             }
 
             /**
@@ -167,16 +167,13 @@ namespace sw
                     return;
                 }
 
-                // 묶음(`pBinding`)이 있으면 이름 조회 없이 고른다(`ValueSerializer::findValueCodecs`). 글 처리기 · 열거형이 구조체보다 앞선다(`valueToText` 와 같은 차례).
-                const ValueSerializer::ValueCodecs codecs        = ValueSerializer::findValueCodecs( typeName, pBinding, context );
-                const bool                         bWritesAsText = codecs.findTextWriter( context ) != nullptr || codecs.findEnum( context ) != nullptr;
-                if ( bWritesAsText == false )
+                // 묶음(`pBinding`)이 있으면 이름 조회 없이 고른다(`ValueSerializer::findValueCodecs`). 글 처리기가 구조체보다 앞선다(`valueToText` 와 같은 차례).
+                const ValueSerializer::ValueCodecs codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
+                const TypeInfo* const              pStructInfo = codecs.findTextWriter( context ) == nullptr ? codecs.resolveTypes( context ).findStructType() : nullptr;
+                if ( pStructInfo != nullptr )
                 {
-                    if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
-                    {
-                        JSONSerializer::writeObject( destination, value.get(), *pStructInfo, context );
-                        return;
-                    }
+                    JSONSerializer::writeObject( destination, value.get(), *pStructInfo, context );
+                    return;
                 }
                 writeJSONScalar( destination, value, typeName, pBinding, codecs, context );
             }
@@ -450,29 +447,30 @@ namespace sw
                     return ContainerVisitor::makeFieldResult( text.has_value() && ( *pTextReader )( pValuePointer, *text ) );
                 }
 
-                const EnumInfo* pEnumInfo = codecs.findEnum( context );
-                if ( pEnumInfo != nullptr )
+                const ReflectValueTypeInfo types     = codecs.resolveTypes( context );
+                const ReflectValueType     valueType = types.classify();
+                if ( valueType == ReflectValueType::Enum )
                 {
                     // 모르는 이름 · 값이면 쓰지 않고 실패한다(XML 과 같다 — `EnumInfo::tryParseText`).
                     int64                 parsedValue{ 0 };
                     const optional<int64> number        = source.isNumber() ? source.read<int64>() : nullopt;
                     const string          text          = source.asString(); // 글이 아닌 값은 덤프한 글이다(정수는 그 수의 글)
                     const bool            bTextOrNumber = source.isString() || number.has_value();
-                    if ( bTextOrNumber && pEnumInfo->tryParseText( text, parsedValue ) )
+                    if ( bTextOrNumber && types._pEnum->tryParseText( text, parsedValue ) )
                     {
-                        pEnumInfo->writeValueToMemory( pValuePointer, parsedValue );
+                        types._pEnum->writeValueToMemory( pValuePointer, parsedValue );
                         return FieldReadResult::Read;
                     }
-                    ValueSerializer::reportUnknownEnumerator( *pEnumInfo, text );
+                    ValueSerializer::reportUnknownEnumerator( *types._pEnum, text );
                     return FieldReadResult::FieldFailed;
                 }
 
-                if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
+                if ( valueType == ReflectValueType::Struct )
                 {
                     if ( source.isObject() )
-                        return JSONSerializer::readObject( source, pValuePointer, *pStructInfo, nullptr, nullptr, context );
+                        return JSONSerializer::readObject( source, pValuePointer, *types._pType, nullptr, nullptr, context );
                     const expected<string> text = source.dump();
-                    return ContainerVisitor::makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *pStructInfo, *text, {}, context ).isRead() );
+                    return ContainerVisitor::makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *types._pType, *text, {}, context ).isRead() );
                 }
 
                 if ( source.isString() )

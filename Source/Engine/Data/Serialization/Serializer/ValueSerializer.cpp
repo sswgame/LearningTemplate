@@ -463,9 +463,7 @@ namespace sw
     const TypeInfo* ValueSerializer::findNestedObjectType( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
     {
         const ValueCodecs codecs = findValueCodecs( typeName, pBinding, context );
-        if ( codecs.findTextWriter( context ) != nullptr || codecs.findEnum( context ) != nullptr )
-            return nullptr;
-        return codecs.findStructType( context );
+        return codecs.findTextWriter( context ) == nullptr ? codecs.resolveTypes( context ).findStructType() : nullptr;
     }
 
     bool ValueSerializer::isOwnedPointerElementType( const hashed_string& elementTypeName )
@@ -488,74 +486,59 @@ namespace sw
 
     bool ValueSerializer::ValueCodecs::hasTextCodec( const SerializeContext& context ) const
     {
-        const bool bTextHandler = findTextWriter( context ) != nullptr && findTextReader( context ) != nullptr;
-        return bTextHandler || findEnum( context ) != nullptr || findStructType( context ) != nullptr || findValueOps( context ) != nullptr;
+        if ( findTextWriter( context ) != nullptr && findTextReader( context ) != nullptr )
+            return true;
+        const ReflectValueType valueType = resolveTypes( context ).classify();
+        return valueType == ReflectValueType::Enum || valueType == ReflectValueType::Struct || valueType == ReflectValueType::ValueOps;
     }
 
     const SerializeContext::BinaryWriteFunction* ValueSerializer::ValueCodecs::findBinaryWriter( const SerializeContext& context ) const
     {
-        return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findBinaryWriter( _builtinIndex ) : context.findBinaryWriter( _handlerName );
+        return _types._builtinIndex != ReflectBuiltinIndex::kNone ? context.findBinaryWriter( _types._builtinIndex ) : context.findBinaryWriter( _handlerName );
     }
 
     const SerializeContext::BinaryReadFunction* ValueSerializer::ValueCodecs::findBinaryReader( const SerializeContext& context ) const
     {
-        return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findBinaryReader( _builtinIndex ) : context.findBinaryReader( _handlerName );
+        return _types._builtinIndex != ReflectBuiltinIndex::kNone ? context.findBinaryReader( _types._builtinIndex ) : context.findBinaryReader( _handlerName );
     }
 
     const SerializeContext::TextWriteFunction* ValueSerializer::ValueCodecs::findTextWriter( const SerializeContext& context ) const
     {
-        return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findTextWriter( _builtinIndex ) : context.findTextWriter( _handlerName );
+        return _types._builtinIndex != ReflectBuiltinIndex::kNone ? context.findTextWriter( _types._builtinIndex ) : context.findTextWriter( _handlerName );
     }
 
     const SerializeContext::TextReadFunction* ValueSerializer::ValueCodecs::findTextReader( const SerializeContext& context ) const
     {
-        return _builtinIndex != ReflectBuiltinIndex::kNone ? context.findTextReader( _builtinIndex ) : context.findTextReader( _handlerName );
+        return _types._builtinIndex != ReflectBuiltinIndex::kNone ? context.findTextReader( _types._builtinIndex ) : context.findTextReader( _handlerName );
     }
 
     const hashed_string& ValueSerializer::ValueCodecs::getHandlerName() const
     {
-        return _builtinIndex != ReflectBuiltinIndex::kNone ? ReflectBuiltinInfo::getBuiltinTypeName( _builtinIndex ) : _handlerName;
+        return _types._builtinIndex != ReflectBuiltinIndex::kNone ? ReflectBuiltinInfo::getBuiltinTypeName( _types._builtinIndex ) : _handlerName;
     }
 
-    const EnumInfo* ValueSerializer::ValueCodecs::findEnum( const SerializeContext& context ) const
+    ReflectValueTypeInfo ValueSerializer::ValueCodecs::resolveTypes( const SerializeContext& context ) const
     {
-        return _bByName ? context.getTypeRegistry().findEnum( _typeName ) : _pEnum;
-    }
-
-    const TypeInfo* ValueSerializer::ValueCodecs::findStructType( const SerializeContext& context ) const
-    {
-        const TypeInfo* pType = _bByName ? context.getTypeRegistry().findType( _typeName ) : _pType;
-        return pType != nullptr && pType->isStruct() ? pType : nullptr;
-    }
-
-    const ReflectValueOps* ValueSerializer::ValueCodecs::findValueOps( const SerializeContext& context ) const
-    {
-        const TypeInfo* pType = _bByName ? context.getTypeRegistry().findType( _typeName ) : _pType;
-        return pType != nullptr ? pType->_pValueOps : nullptr;
+        return _bByName ? ReflectValueTypeInfo::find( _typeName, context.getTypeRegistry(), nullptr ) : _types;
     }
 
     ValueSerializer::ValueCodecs ValueSerializer::findValueCodecs( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
     {
         ValueCodecs codecs;
-        codecs._typeName     = typeName;
-        codecs._builtinIndex = ReflectBuiltinIndex::kNone;
+        codecs._typeName            = typeName;
+        codecs._types._builtinIndex = ReflectBuiltinIndex::kNone;
         // 묶음이 있으면 레지스트리 사실은 세대 캐시에서, 내장형 처리기는 문맥의 색인 배열에서 — 이름 해시 조회 · 공유 잠금이 없다.
         if ( pBinding != nullptr )
         {
-            const ReflectValueTypeInfo facts = pBinding->resolve( typeName, context.getTypeRegistry() );
-            codecs._pEnum                    = facts._pEnum;
-            codecs._pType                    = facts._pType;
-            codecs._pStateValue              = pBinding->findStateValue();
-            if ( facts._builtinIndex != ReflectBuiltinIndex::kNone )
-            {
-                codecs._builtinIndex = facts._builtinIndex;
+            codecs._types = pBinding->resolve( typeName, context.getTypeRegistry() );
+            if ( codecs._types._builtinIndex != ReflectBuiltinIndex::kNone )
                 return codecs;
-            }
             // 내장형이 아닌 처리기 형식(`ReflectedAny` 등) · 별칭 — `resolveHandlerTypeName` 과 같은 규칙이되 형식은 묶음의 것을 쓴다.
-            const bool bOwnHandler  = context.findBinaryWriter( typeName ) != nullptr || context.findTextWriter( typeName ) != nullptr;
-            const bool bTypeHandler = bOwnHandler == false && facts._pType != nullptr && facts._pType->_name.empty() == false &&
-                                      ( context.findBinaryWriter( facts._pType->_name ) != nullptr || context.findTextWriter( facts._pType->_name ) != nullptr );
-            codecs._handlerName     = bTypeHandler ? facts._pType->_name : typeName;
+            const TypeInfo* const pType        = codecs._types._pType;
+            const bool            bOwnHandler  = context.findBinaryWriter( typeName ) != nullptr || context.findTextWriter( typeName ) != nullptr;
+            const bool            bTypeHandler = bOwnHandler == false && pType != nullptr && pType->_name.empty() == false &&
+                                                 ( context.findBinaryWriter( pType->_name ) != nullptr || context.findTextWriter( pType->_name ) != nullptr );
+            codecs._handlerName                = bTypeHandler ? pType->_name : typeName;
             return codecs;
         }
         codecs._handlerName = ValueSerializerInternal::resolveHandlerTypeName( typeName, context );
@@ -575,23 +558,32 @@ namespace sw
             return true;
         }
 
-        if ( const EnumInfo* pEnumInfo = codecs.findEnum( context ) )
+        const ReflectValueTypeInfo types     = codecs.resolveTypes( context );
+        const ReflectValueType     valueType = types.classify();
+        switch ( valueType )
         {
-            // 값이 아니라 열거자 정체성(이름 해시)으로 싣는다. 값으로 실으면 열거자 순서가 바뀔 때 세이브와 스냅샷의 뜻이 바뀐다.
-            ValueSerializerInternal::writeEnumBinary( *pEnumInfo, value, listBuffer );
-            return true;
-        }
-
-        if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
-        {
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
-            { return BinarySerializer::serialize( pValuePointer, *pStructInfo, listBuffer, {}, context ); } );
-        }
-
-        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
-        {
-            pValueOps->_pWriteBinary( pValuePointer, listBuffer ); // 크기가 형식에 정해져 있어 내장형처럼 크기 블록을 두지 않는다
-            return true;
+            case ReflectValueType::Enum:
+            {
+                // 값이 아니라 열거자 정체성(이름 해시)으로 싣는다. 값으로 실으면 열거자 순서가 바뀔 때 세이브와 스냅샷의 뜻이 바뀐다.
+                ValueSerializerInternal::writeEnumBinary( *types._pEnum, value, listBuffer );
+                return true;
+            }
+            case ReflectValueType::Struct:
+            {
+                return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
+                { return BinarySerializer::serialize( pValuePointer, *types._pType, listBuffer, {}, context ); } );
+            }
+            case ReflectValueType::ValueOps:
+            {
+                types._pType->_pValueOps->_pWriteBinary( pValuePointer, listBuffer ); // 크기가 형식에 정해져 있어 내장형처럼 크기 블록을 두지 않는다
+                return true;
+            }
+            case ReflectValueType::None:
+            case ReflectValueType::Builtin:
+            case ReflectValueType::StateCodec: // 글 처리기가 먼저다 — 에셋 참조는 둘 다 가졌고 저장은 글이다
+            {
+                break;
+            }
         }
 
         const SerializeContext::TextWriteFunction* pTextWriter = codecs.findTextWriter( context );
@@ -605,12 +597,12 @@ namespace sw
             } );
         }
 
-        if ( codecs._pStateValue != nullptr )
+        if ( valueType == ReflectValueType::StateCodec )
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
             return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
             {
-                StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
+                StateIO::writeStateValue( types._pStateValue, pValuePointer, listBuffer );
                 return true;
             } );
         }
@@ -628,21 +620,34 @@ namespace sw
         if ( pReader != nullptr )
             return ContainerVisitor::makeFieldResult( ( *pReader )( pValuePointer, pData, dataSize, offset ) );
 
-        if ( const EnumInfo* pEnumInfo = codecs.findEnum( context ) )
-            return ContainerVisitor::makeFieldResult( ValueSerializerInternal::readEnumBinary( *pEnumInfo, value, pData, dataSize, offset, context, wireVersion ) );
-
-        if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
+        const ReflectValueTypeInfo types     = codecs.resolveTypes( context );
+        const ReflectValueType     valueType = types.classify();
+        switch ( valueType )
         {
-            size_t blockStart{ 0 };
-            uint32 blockSize{ 0 };
-            if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
-                return FieldReadResult::FieldFailed;
-            // 구조체 안의 객체째 실패(금지된 필드)는 그대로 올린다. bool 로 접으면 부른 쪽이 이 칸만 되돌리고 orphan 으로 넘긴다.
-            return BinarySerializer::readNested( pValuePointer, *pStructInfo, pData + blockStart, blockSize, context );
+            case ReflectValueType::Enum:
+            {
+                return ContainerVisitor::makeFieldResult( ValueSerializerInternal::readEnumBinary( *types._pEnum, value, pData, dataSize, offset, context, wireVersion ) );
+            }
+            case ReflectValueType::Struct:
+            {
+                size_t blockStart{ 0 };
+                uint32 blockSize{ 0 };
+                if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
+                    return FieldReadResult::FieldFailed;
+                // 구조체 안의 객체째 실패(금지된 필드)는 그대로 올린다. bool 로 접으면 부른 쪽이 이 칸만 되돌리고 orphan 으로 넘긴다.
+                return BinarySerializer::readNested( pValuePointer, *types._pType, pData + blockStart, blockSize, context );
+            }
+            case ReflectValueType::ValueOps:
+            {
+                return ContainerVisitor::makeFieldResult( types._pType->_pValueOps->_pReadBinary( pValuePointer, pData, dataSize, offset ) );
+            }
+            case ReflectValueType::None:
+            case ReflectValueType::Builtin:
+            case ReflectValueType::StateCodec: // 쓰기와 같이 글 처리기가 먼저다
+            {
+                break;
+            }
         }
-
-        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
-            return ContainerVisitor::makeFieldResult( pValueOps->_pReadBinary( pValuePointer, pData, dataSize, offset ) );
 
         const SerializeContext::TextReadFunction* pTextReader = codecs.findTextReader( context );
         if ( pTextReader != nullptr )
@@ -655,13 +660,13 @@ namespace sw
             return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePointer, text ) );
         }
 
-        if ( codecs._pStateValue != nullptr )
+        if ( valueType == ReflectValueType::StateCodec )
         {
             size_t blockStart{ 0 };
             uint32 blockSize{ 0 };
             if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
                 return FieldReadResult::FieldFailed;
-            return ContainerVisitor::makeFieldResult( StateIO::readStateValue( codecs._pStateValue, pValuePointer, pData + blockStart, blockSize ) );
+            return ContainerVisitor::makeFieldResult( StateIO::readStateValue( types._pStateValue, pValuePointer, pData + blockStart, blockSize ) );
         }
 
         // 실을 수 없는 타입이다. 바이트를 건너뛰지 않고 실패를 돌려준다. 알림은 부른 쪽의 규칙을 따른다(엄격 읽기는 실패, 소프트 읽기는 orphan).
@@ -696,38 +701,42 @@ namespace sw
             return;
         }
 
-        const EnumInfo* pEnumInfo = codecs.findEnum( context );
-        if ( pEnumInfo != nullptr )
+        const ReflectValueTypeInfo types = codecs.resolveTypes( context );
+        switch ( types.classify() )
         {
-            const int64 enumValue = pEnumInfo->readValueFromMemory( pValuePointer );
-            if ( pEnumInfo->_bIsBitFlag )
-                ss.append( pEnumInfo->getFlagsStringByValue( enumValue ) );
-            else
-                ss.append( pEnumInfo->toString( enumValue ) );
-            return;
+            case ReflectValueType::Enum:
+            {
+                const int64 enumValue = types._pEnum->readValueFromMemory( pValuePointer );
+                if ( types._pEnum->_bIsBitFlag )
+                    ss.append( types._pEnum->getFlagsStringByValue( enumValue ) );
+                else
+                    ss.append( types._pEnum->toString( enumValue ) );
+                return;
+            }
+            case ReflectValueType::Struct:
+            {
+                ss.append( JSONSerializer::writeNestedText( pValuePointer, *types._pType, context ) );
+                return;
+            }
+            case ReflectValueType::ValueOps:
+            {
+                ss.append( types._pType->_pValueOps->_pToText( pValuePointer ).c_str() );
+                return;
+            }
+            case ReflectValueType::StateCodec:
+            {
+                // 글 꼴을 따로 두지 않는다 — 코덱 바이트의 16 진이라 글 · 바이너리 · 상태 바이트가 같은 규칙으로 읽힌다(RuntimeState 칸은 저작 파일에 오지 않는다).
+                vector<uint8> bytes;
+                StateIO::writeStateValue( types._pStateValue, pValuePointer, bytes );
+                ss.append( HexUtil::encodeBytes( bytes.data(), bytes.size() ).c_str() );
+                return;
+            }
+            case ReflectValueType::None:
+            case ReflectValueType::Builtin:
+            {
+                break;
+            }
         }
-
-        if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
-        {
-            ss.append( JSONSerializer::writeNestedText( pValuePointer, *pStructInfo, context ) );
-            return;
-        }
-
-        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
-        {
-            ss.append( pValueOps->_pToText( pValuePointer ).c_str() );
-            return;
-        }
-
-        if ( codecs._pStateValue != nullptr )
-        {
-            // 글 꼴을 따로 두지 않는다 — 코덱 바이트의 16 진이라 글 · 바이너리 · 상태 바이트가 같은 규칙으로 읽힌다(RuntimeState 칸은 저작 파일에 오지 않는다).
-            vector<uint8> bytes;
-            StateIO::writeStateValue( codecs._pStateValue, pValuePointer, bytes );
-            ss.append( HexUtil::encodeBytes( bytes.data(), bytes.size() ).c_str() );
-            return;
-        }
-
         ss.append( "null" );
     }
 
@@ -764,45 +773,49 @@ namespace sw
         if ( pTextReader != nullptr )
             return ( *pTextReader )( pValuePointer, valueString );
 
-        const EnumInfo* pEnumInfo = codecs.findEnum( context );
-        if ( pEnumInfo != nullptr )
+        const ReflectValueTypeInfo types = codecs.resolveTypes( context );
+        switch ( types.classify() )
         {
-            const string_view flagsText = StringUtil::trimQuotes( valueString );
-            // 모르는 이름이면 쓰지 않고 실패를 반환한다(값은 그대로이며 대개 멤버 초기값이다). 읽는 쪽이 orphan 으로 남기거나 실패로 알린다.
-            int64 parsedValue{ 0 };
-            if ( pEnumInfo->tryParseText( flagsText, parsedValue ) == false )
+            case ReflectValueType::Enum:
             {
-                reportUnknownEnumerator( *pEnumInfo, flagsText );
-                return false;
+                const string_view flagsText = StringUtil::trimQuotes( valueString );
+                // 모르는 이름이면 쓰지 않고 실패를 반환한다(값은 그대로이며 대개 멤버 초기값이다). 읽는 쪽이 orphan 으로 남기거나 실패로 알린다.
+                int64 parsedValue{ 0 };
+                if ( types._pEnum->tryParseText( flagsText, parsedValue ) == false )
+                {
+                    reportUnknownEnumerator( *types._pEnum, flagsText );
+                    return false;
+                }
+                types._pEnum->writeValueToMemory( pValuePointer, parsedValue );
+                return true;
             }
-            pEnumInfo->writeValueToMemory( pValuePointer, parsedValue );
-            return true;
-        }
-
-        if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
-        {
+            case ReflectValueType::Struct:
             {
-                string_view sv            = StringUtil::trim( valueString );
-                const bool  bQuotedStruct = sv.size() >= 2 && sv.front() == '"' && sv.back() == '"';
+                const string_view sv            = StringUtil::trim( valueString );
+                const bool        bQuotedStruct = sv.size() >= 2 && sv.front() == '"' && sv.back() == '"';
                 if ( bQuotedStruct )
                 {
                     const string unescaped = JSONDocument::unescapeString( sv.substr( 1, sv.size() - 2 ) );
-                    return JSONSerializer::deserialize( pValuePointer, *pStructInfo, unescaped, {}, context ).isRead();
+                    return JSONSerializer::deserialize( pValuePointer, *types._pType, unescaped, {}, context ).isRead();
                 }
-                return JSONSerializer::deserialize( pValuePointer, *pStructInfo, sv, {}, context ).isRead();
+                return JSONSerializer::deserialize( pValuePointer, *types._pType, sv, {}, context ).isRead();
+            }
+            case ReflectValueType::ValueOps:
+            {
+                return types._pType->_pValueOps->_pAssign( pValuePointer, valueString );
+            }
+            case ReflectValueType::StateCodec:
+            {
+                const string_view hexText = StringUtil::trimQuotes( StringUtil::trim( valueString ) );
+                vector<uint8>     bytes;
+                return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( types._pStateValue, pValuePointer, bytes.data(), bytes.size() );
+            }
+            case ReflectValueType::None:
+            case ReflectValueType::Builtin:
+            {
+                break;
             }
         }
-
-        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
-            return pValueOps->_pAssign( pValuePointer, valueString );
-
-        if ( codecs._pStateValue != nullptr )
-        {
-            const string_view hexText = StringUtil::trimQuotes( StringUtil::trim( valueString ) );
-            vector<uint8>     bytes;
-            return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( codecs._pStateValue, pValuePointer, bytes.data(), bytes.size() );
-        }
-
         return false;
     }
 

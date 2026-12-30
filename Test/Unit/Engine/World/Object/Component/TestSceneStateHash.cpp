@@ -178,22 +178,23 @@ namespace
         }
         // 리플렉션 밖 값 형식(Countdown)은 자기 상태 코덱을 낸다. 해시가 그 바이트를 접으므로 코덱이 받는 바이트 하나를 바꿔 읽힌다.
         // 읽기가 받아도 다시 쓴 바이트가 같으면 값은 그대로라(초기화 전 객체가 머리만 읽는 코덱) 다음 바이트로 간다.
-        if ( prop._pStateValue == nullptr )
+        const StateValueFunction pStateValue = prop.findStateValue();
+        if ( pStateValue == nullptr )
             return false;
         vector<uint8> bytes;
-        StateIO::writeStateValue( prop._pStateValue, pValue, bytes );
+        StateIO::writeStateValue( pStateValue, pValue, bytes );
         for ( size_t byteIndex = 0; byteIndex < bytes.size(); ++byteIndex )
         {
             vector<uint8> changed = bytes;
             changed[byteIndex]    = static_cast<uint8>( changed[byteIndex] ^ 1u );
-            if ( StateIO::readStateValue( prop._pStateValue, pValue, changed.data(), changed.size() ) )
+            if ( StateIO::readStateValue( pStateValue, pValue, changed.data(), changed.size() ) )
             {
                 vector<uint8> rewritten;
-                StateIO::writeStateValue( prop._pStateValue, pValue, rewritten );
+                StateIO::writeStateValue( pStateValue, pValue, rewritten );
                 if ( rewritten != bytes )
                     return true;
             }
-            (void)StateIO::readStateValue( prop._pStateValue, pValue, bytes.data(), bytes.size() ); // 거절한 코덱이 반쯤 쓴 값을 되돌린다
+            (void)StateIO::readStateValue( pStateValue, pValue, bytes.data(), bytes.size() ); // 거절한 코덱이 반쯤 쓴 값을 되돌린다
         }
         // 빈 목록 · 초기화 전 객체는 바이트 하나로는 다른 값이 되지 않는다. 그 형식의 테스트가 등록한 견본 값으로 채운다(`SW_TEST_STATE_SAMPLE`).
         const test::StateSample* pSample = test::StateSample::findStateSample( typeName.view() );
@@ -201,7 +202,7 @@ namespace
             return false;
         pSample->_pFill( pValue );
         vector<uint8> sampled;
-        StateIO::writeStateValue( prop._pStateValue, pValue, sampled );
+        StateIO::writeStateValue( pStateValue, pValue, sampled );
         return sampled != bytes;
     }
 
@@ -555,6 +556,36 @@ SW_TEST_CASE( StateHashTest, ObjectHandleFoldIsPinned )
     SW_EXPECT_EQUAL( uint64{ 0xAF63BF4C8601BB45ull }, foldComponentState( *pHashed ) ); // {2}
     pHashed->_targetObject = pTarget->getHandle();
     SW_EXPECT_EQUAL( uint64{ 0xCABE4D9BBC81166Eull }, foldComponentState( *pHashed ) ); // {1, 6, 0, 0, 0, 'p', 'i', 'c', 'k', 'u', 'p'}
+}
+
+/**
+ * @brief [StateHashTest] 값 형식의 갈래(내장 · 열거 · 값 함수 표 · 상태 코덱 · 그 시퀀스 · 구조체)마다 접히는 바이트는 적어 둔 기대값 그대로다 — 갈래 판정을 옮겨도 이미 기록한 리플레이의 해시가 맞는다
+ * @details 내장은 자기 폭, 열거는 int64, 값 함수 표는 `hashState`, 상태 코덱은 코덱 바이트(길이 없이), 시퀀스는 원소 수 u32 뒤에 원소, 구조체는 안쪽 칸만이다.
+ */
+SW_TEST_CASE( StateHashTest, EveryValueTypeFoldIsPinned )
+{
+    GameObjectManager                manager;
+    StateHashValueTypeTestComponent* pHashed = static_cast<StateHashValueTypeTestComponent*>( manager.addComponentByName( manager.createGameObject( hashed_string( "Player" ) ), hashed_string( "sw::StateHashValueTypeTestComponent" ) ) );
+    SW_REQUIRE_NOT_NULL( pHashed );
+    pHashed->_steps         = 7;
+    pHashed->_pick          = TestTrailingCountEnum::Gamma;
+    pHashed->_value._number = 258;
+    pHashed->_cooldown      = Countdown{ Duration::fromMilliseconds( 1250 ) };
+    pHashed->_listCooldown  = { Countdown{ Duration::fromSeconds( 1 ) }, Countdown{ Duration::fromSeconds( 2 ) } };
+    pHashed->_part._count   = 3;
+    pHashed->_part._weight  = 2.5f;
+
+    const uint8 arrFolded[] = {
+        0x07, 0x00, 0x00, 0x00,                         // _steps — int32
+        0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // _pick — int64
+        0x02, 0x01, 0x00, 0x00,                         // _value — hashState 의 int32
+        0x00, 0x00, 0xA0, 0x3F,                         // _cooldown — 코덱의 float32
+        0x02, 0x00, 0x00, 0x00,                         // _listCooldown — 원소 수
+        0x00, 0x00, 0x80, 0x3F, 0x00, 0x00, 0x00, 0x40, // 원소마다 코덱의 float32
+        0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x40  // _part — 안쪽 칸(int32 · float32)
+    };
+    SW_EXPECT_EQUAL( Hash::compute( arrFolded, sizeof( arrFolded ) ), foldComponentState( *pHashed ) );
+    SW_EXPECT_EQUAL( uint64{ 0x9B75DDF429D45F48ull }, foldComponentState( *pHashed ) );
 }
 
 /**

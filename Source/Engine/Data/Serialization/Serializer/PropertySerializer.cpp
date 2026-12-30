@@ -170,11 +170,13 @@ namespace sw
         plan._pBinaryWriter = plan._codecs.findBinaryWriter( _context );
         if ( plan._pBinaryWriter != nullptr ) // 처리기가 먼저다(`serializeValueBinary` 와 같은 순서)
             return plan;
-        plan._pEnum = plan._codecs.findEnum( _context );
-        if ( plan._pEnum != nullptr )
-            return plan;
-        plan._pStruct = plan._codecs.findStructType( _context );
-        if ( plan._pStruct == nullptr && plan._codecs.findTextWriter( _context ) != nullptr )
+        const ReflectValueTypeInfo types     = plan._codecs.resolveTypes( _context );
+        const ReflectValueType     valueType = types.classify();
+        if ( valueType == ReflectValueType::Enum )
+            plan._pEnum = types._pEnum;
+        else if ( valueType == ReflectValueType::Struct )
+            plan._pStruct = types._pType;
+        else if ( plan._codecs.findTextWriter( _context ) != nullptr )
             plan._pTextEqual = _context.findTextEqual( plan._codecs.getHandlerName() );
         return plan;
     }
@@ -186,7 +188,8 @@ namespace sw
      */
     bool PropertyValueComparer::isValueEqual( const ValueAddress a, const ValueAddress b, const ValuePlan& plan ) const
     {
-        switch ( plan._codecs._builtinIndex )
+        const ReflectValueTypeInfo& types = plan._codecs._types;
+        switch ( types._builtinIndex )
         {
             case ReflectBuiltinIndex::kbool:
                 return *static_cast<const bool*>( a.get() ) == *static_cast<const bool*>( b.get() );
@@ -197,9 +200,9 @@ namespace sw
             default:
                 break;
         }
-        const bool bPlainMemory = ReflectBuiltinTraitTable::get( plan._codecs._builtinIndex )._layout != ReflectBuiltinLayout::None && plan._codecs._pType != nullptr;
+        const bool bPlainMemory = ReflectBuiltinTraitTable::get( types._builtinIndex )._layout != ReflectBuiltinLayout::None && types._pType != nullptr;
         if ( bPlainMemory )
-            return Memory::compare( a.get(), b.get(), plan._codecs._pType->_size ) == 0;
+            return Memory::compare( a.get(), b.get(), types._pType->_size ) == 0;
         if ( plan._pEnum != nullptr )
             return plan._pEnum->readValueFromMemory( a.get() ) == plan._pEnum->readValueFromMemory( b.get() );
         if ( plan._pStruct != nullptr )
@@ -451,7 +454,7 @@ namespace sw
 
     bool PropertySerializer::canCarryProperty( const PropertyInfo& prop, const SerializeContext& context )
     {
-        if ( prop._bIsBitField == SW_TRUE || prop._pStateValue != nullptr ) // 값 형식 코덱은 세 형식 모두 싣는다(`ValueSerializer` 의 코덱 갈래)
+        if ( prop._bIsBitField == SW_TRUE || prop.findStateValue() != nullptr ) // 값 형식 코덱은 세 형식 모두 싣는다(`ValueSerializer` 의 코덱 갈래)
             return true;
         if ( prop._bIsContainer == SW_FALSE )
             return ValueSerializer::canCarryValueType( prop._typeName, context );

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/World/Object/Component/Component.h"
 
@@ -91,6 +92,36 @@ namespace sw
         GameObjectHandle _targetObject;
 
         explicit StateHashHandleTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+    };
+
+    /** @brief 값 형식의 갈래(`ReflectValueType`)마다 상태 칸을 하나씩 든 컴포넌트입니다 — 접히는 바이트를 모두 적어 둘 수 있게 칸을 그만큼만 둔다. */
+    REFLECT( HideInMenu )
+    struct StateHashValueTypeTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        int32 _steps = 0;
+
+        PROPERTY( RuntimeState )
+        TestTrailingCountEnum _pick = TestTrailingCountEnum::Alpha;
+
+        PROPERTY( RuntimeState )
+        ValueTypeSubject _value;
+
+        PROPERTY( RuntimeState )
+        Countdown _cooldown;
+
+        PROPERTY( RuntimeState )
+        vector<Countdown> _listCooldown;
+
+        PROPERTY( RuntimeState )
+        StateHashTestPart _part;
+
+        explicit StateHashValueTypeTestComponent( GameObject& owner )
             : Component{ owner }
         {
         }

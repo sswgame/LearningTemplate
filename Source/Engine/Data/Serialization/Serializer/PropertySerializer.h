@@ -6,6 +6,8 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
+
 namespace sw
 {
     /** @brief 칸 하나를 글 형식(XML · JSON · 칸 글)으로 옮기는 갈래입니다. 열거 차례가 판정 차례이고, 갈래마다의 판정과 글은 `PropertySerializer::FieldOps` 한 표에 있다. */

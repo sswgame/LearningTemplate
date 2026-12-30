@@ -9,13 +9,12 @@
 #include "Engine/Data/Serialization/Format/BinaryWireVersion.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
-#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
-    class ReflectValueBinding;
     class StateIO;
     enum class FieldReadResult : uint8;
 
@@ -23,19 +22,16 @@ namespace sw
     {
         /**
          * @brief 값 하나를 쓰고 읽을 처리기 · 형식입니다(바이너리 · 텍스트 · JSON · XML 이 함께 쓴다). 묶음(`ReflectValueBinding`)이 있으면 이름 조회 없이, 없으면 이름으로 찾는다.
-         * @details 순서는 어느 형식이나 같다 — 처리기, 열거형, 구조체, 값 형식의 함수 표(`REFLECT( Value )`), 텍스트 처리기. 이름으로 찾는 길은 열거형 · 구조체 · 함수 표를 처리기가 없을 때만(그때) 찾는다.
+         * @details 문맥의 처리기가 먼저고(문맥이 덮은 처리기가 형식의 함수 표를 이긴다), 없으면 형식의 갈래(`ReflectValueTypeInfo::classify`)대로 싣는다. 바이너리는 열거형 · 구조체 · 값 함수 표가 아닐 때
+         *          텍스트 처리기의 글을 싣고, 상태 코덱은 그것도 없을 때만 쓴다. 이름으로 찾는 길은 형식의 사실을 처리기가 없을 때만(그때) 찾는다.
          *          `findValueCodecs` 로만 만든다(내장형 칸은 그것이 채운다).
          */
-        struct SW_API ValueCodecs // NOLINT(cppcoreguidelines-pro-type-member-init): `_builtinIndex` 의 형식은 이 머리에서 앞 선언뿐이라 `kNone` 을 적을 수 없다 — `findValueCodecs` 가 늘 채운다
+        struct SW_API ValueCodecs // NOLINT(cppcoreguidelines-pro-type-member-init): `_types._builtinIndex` 의 형식은 이 머리에서 앞 선언뿐이라 `kNone` 을 적을 수 없다 — `findValueCodecs` 가 늘 채운다
         {
-            hashed_string       _typeName{};       ///< 값의 형식 이름
-            hashed_string       _handlerName{};    ///< 내장형이 아닐 때 처리기를 찾을 이름(별칭이면 형식의 정규 이름)
-            const EnumInfo*     _pEnum{ nullptr }; ///< 묶음의 사실(이름으로 찾는 길이면 `findEnum` 이 그때 찾는다)
-            const TypeInfo*     _pType{ nullptr }; ///< 묶음의 사실(이름으로 찾는 길이면 `findStructType` 이 그때 찾는다)
-            ReflectBuiltinIndex _builtinIndex;     ///< 내장형이면 처리기는 문맥의 색인 배열에서 고른다(아니면 kNone)
-            bool                _bByName{ false }; ///< 묶음 없이 이름으로 찾는 길.
-            /** @brief 반사하지 않는 형식이 낸 상태 코덱입니다(묶음의 칸, `StateIO::findStateValue`). 처리기 · 열거형 · 구조체 · 함수 표가 없을 때 쓴다 — 바이너리는 크기 블록 안의 코덱 바이트, 글은 그 16 진이다. */
-            void ( *_pStateValue )( StateIOBase& io, void* pValue ){ nullptr };
+            hashed_string        _typeName{};       ///< 값의 형식 이름
+            hashed_string        _handlerName{};    ///< 내장형이 아닐 때 처리기를 찾을 이름(별칭이면 형식의 정규 이름)
+            ReflectValueTypeInfo _types;            ///< 묶음의 사실이다. 이름으로 찾는 길이면 비어 있고 `resolveTypes` 가 그때 찾는다. 내장형이면 처리기는 문맥의 색인 배열에서 고른다
+            bool                 _bByName{ false }; ///< 묶음 없이 이름으로 찾는 길.
 
             const SerializeContext::BinaryWriteFunction* findBinaryWriter( const SerializeContext& context ) const;
             const SerializeContext::BinaryReadFunction*  findBinaryReader( const SerializeContext& context ) const;
@@ -43,12 +39,8 @@ namespace sw
             const SerializeContext::TextReadFunction*    findTextReader( const SerializeContext& context ) const;
             /** @brief 처리기 이름입니다 — 내장형이면 정규 이름(`string` · `bool` …), 아니면 `_handlerName`. 형식 갈래(글 · 불리언)를 이름 없이 묻는 곳이 쓴다. */
             const hashed_string& getHandlerName() const;
-            /** @brief 열거형 정보입니다. 이름으로 찾는 길이면 지금 레지스트리에서 찾습니다. */
-            const EnumInfo* findEnum( const SerializeContext& context ) const;
-            /** @brief 구조체(`TypeInfo::isStruct`) 정보입니다. 아니면 nullptr 입니다. */
-            const TypeInfo* findStructType( const SerializeContext& context ) const;
-            /** @brief 값 형식(`REFLECT( Value )`)의 함수 표입니다. 아니면 nullptr 입니다. 문맥이 덮은 처리기(오브젝트 문맥의 핸들)가 이 표보다 먼저다. */
-            const ReflectValueOps* findValueOps( const SerializeContext& context ) const;
+            /** @brief 형식의 사실입니다. 싣는 갈래는 그 `classify` 로 읽습니다. 이름으로 찾는 길이면 지금 레지스트리에서 찾습니다. */
+            ReflectValueTypeInfo resolveTypes( const SerializeContext& context ) const;
             /** @brief 글로 쓰고 읽을 갈래(텍스트 처리기 짝 · 열거형 · 구조체 · 값 형식)가 있으면 true 입니다. `hasBinaryValueCodec` · `canCarryValueType` 이 함께 본다. */
             bool hasTextCodec( const SerializeContext& context ) const;
         };

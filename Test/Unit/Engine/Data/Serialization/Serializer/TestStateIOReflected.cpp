@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -411,6 +412,70 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *pType, oddBytes, {}, context ) );
     sw::StateIOReflectedTestValues target;
     SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &target, *pType, oddBytes.data(), oddBytes.size(), {}, context ).isRead() );
+}
+
+/**
+ * @brief [StateIOReflectedTest] 상태 코덱만 가진 값 형식의 저장 바이트는 `[크기 u32][코덱 바이트]`, 저장 글은 코덱 바이트의 소문자 16 진 그대로다 — 갈래 판정을 옮겨도 이미 쓴 스냅샷이 읽힌다
+ */
+SW_TEST_CASE( StateIOReflectedTest, SnapshotValueCodecBytesArePinned )
+{
+    const sw::SerializeContext& context = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
+    const sw::TypeInfo*         pType   = sw::TypeLookupCache{}.find( sw::ReflectTypeName::typeFullyQualifiedName<sw::StateIOReflectedTestValues>() );
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pCooldown = pType->findProperty( sw::hashed_string( "_cooldown" ) );
+    const sw::PropertyInfo* pTicket   = pType->findProperty( sw::hashed_string( "_ticket" ) );
+    const sw::PropertyInfo* pList     = pType->findProperty( sw::hashed_string( "_listCooldown" ) );
+    SW_REQUIRE_TRUE( pCooldown != nullptr && pTicket != nullptr && pList != nullptr );
+    SW_EXPECT_TRUE( pCooldown->resolveValueTypes( context.getTypeRegistry() ).classify() == sw::ReflectValueType::StateCodec );
+    SW_EXPECT_TRUE( pList->resolveElementTypes( context.getTypeRegistry() ).classify() == sw::ReflectValueType::StateCodec );
+    SW_EXPECT_TRUE( pList->findStateValue() != nullptr && pList->findStateValue() == pCooldown->findStateValue() );
+
+    const sw::Countdown                  cooldown{ sw::Duration::fromMilliseconds( 1250 ) };
+    const sw::StateIOReflectedTestTicket ticket{ 8 };
+    const sw::vector<uint8>              expectedCooldown{ 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x3F };
+    const sw::vector<uint8>              expectedTicket{ 0x04, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00 };
+    sw::vector<uint8>                    cooldownBytes;
+    sw::vector<uint8>                    ticketBytes;
+    SW_REQUIRE_TRUE( sw::ValueSerializer::serializeValueBinary( sw::ValueAddress{ &cooldown }, pCooldown->_typeName, cooldownBytes, context, pCooldown->findValueBinding() ) );
+    SW_REQUIRE_TRUE( sw::ValueSerializer::serializeValueBinary( sw::ValueAddress{ &ticket }, pTicket->_typeName, ticketBytes, context, pTicket->findValueBinding() ) );
+    SW_EXPECT_TRUE( cooldownBytes == expectedCooldown );
+    SW_EXPECT_TRUE( ticketBytes == expectedTicket );
+    SW_EXPECT_EQUAL( sw::string( "0000a03f" ), sw::ValueSerializer::formatValueText( sw::ValueAddress{ &cooldown }, pCooldown->_typeName, context, pCooldown->findValueBinding() ) );
+    SW_EXPECT_EQUAL( sw::string( "08000000" ), sw::ValueSerializer::formatValueText( sw::ValueAddress{ &ticket }, pTicket->_typeName, context, pTicket->findValueBinding() ) );
+}
+
+/**
+ * @brief [StateIOReflectedTest] 갈래마다(내장 · 열거 · 구조체 · 그 시퀀스) 상태 바이트 본문이 손으로 쓴 바이트와 같다 — 왕복만 보면 쓰기와 읽기가 함께 바뀐 것을 못 잡는다
+ */
+SW_TEST_CASE( StateIOReflectedTest, EveryValueTypeBodyIsPinned )
+{
+    sw::StateIOReflectedTestState state;
+    state._steps        = 7;
+    state._target       = sw::float3{ 4.0f, 5.0f, 6.0f };
+    state._cell         = sw::int2{ -3, 12 };
+    state._note         = "running";
+    state._label        = sw::hashed_string( "Gate" );
+    state._phase        = sw::StateIOReflectedTestPhase::Done;
+    state._part._count  = 3;
+    state._part._weight = 2.5f;
+    state._listPart.resize( 1 );
+    state._listPart[0]._count = 9;
+    state._listVisited        = { 1, 4 };
+    state._bOpen              = SW_TRUE;
+    sw::Archive written;
+    state.writeState( written );
+
+    sw::Archive expected;
+    expected << int32{ 7 } << 4.0f << 5.0f << 6.0f << int32{ -3 } << int32{ 12 };
+    expected << sw::string_view( "running" ) << sw::string_view( "Gate" );
+    expected << int64{ 2 };                              // 열거는 폭과 상관없이 int64
+    expected << int32{ 3 } << 2.5f;                      // 구조체는 머리 없이 안쪽 칸
+    expected << uint32{ 1 } << int32{ 9 } << 1.0f;       // 구조체 시퀀스
+    expected << uint32{ 2 } << int32{ 1 } << int32{ 4 }; // 값 시퀀스
+    expected << uint8{ 1 };                              // 비트필드 묶음
+    SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
+    const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
+    SW_EXPECT_TRUE( Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
 }
 
 // 생성 코드가 칸마다 묶는 코덱 판정(`StateIO::findStateValue`) — 값 형식과 그 시퀀스는 코덱이 있고, 반사 구조체 · 열거 · 수는 표와 칸 목록이 싣는다.
