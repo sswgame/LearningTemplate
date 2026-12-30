@@ -137,6 +137,12 @@
       "hint": "끝나지 않는 따라가기는 작업을 멈춰도 고아 프로세스로 남는다. 대신 run_in_background 의 완료 알림, 중간은 `tail -n 50 <파일>`."
     },
     {
+      "name": "no-disk-wide-search",
+      "kind": "shell",
+      "shell": "(?m)^(?:\\| )?find(?: -[HLP])* [\"']?(?:/|/[a-z]/?|[A-Za-z]:[\\\\/]?)[\"']?(?= |$)|^(?:\\| )?(?:Get-ChildItem|gci|ls|dir)\\b(?=.* -(?:Recurse|r)\\b)(?=.* [\"']?[A-Za-z]:[\\\\/]?[\"']?(?: |$))",
+      "hint": "디스크 뿌리부터의 검색은 몇 시간씩 돌며 다른 빌드의 디스크를 잡고, 도구 호출이 끝나도 프로세스가 남는다. 대신 저장소 · 도구 폴더로 좁혀 Glob, 도구 위치는 `Scripts/environment_setup` 의 찾기 함수나 CMakeCache.txt."
+    },
+    {
       "name": "no-stdin-wait",
       "kind": "shell",
       "shell": "(?m)^cat(?: -)?$",

@@ -117,6 +117,11 @@ class RefusalTest(PolicyTestCase):
         self.assert_shell("no-stdin-wait", ["py -3 a.py; cat > /dev/null; ls", "cat", "cat -"],
                           ["echo x | cat > /dev/null", "cat > /dev/null <<'EOF'\nx\nEOF", "cat < a.txt", "cat a.txt"])
 
+    def test_disk_wide_search(self) -> None:
+        self.assert_shell("no-disk-wide-search",
+                          ["find / -iname 'libclang*.dll'", "find /c -name a", "find C:/ -name a | head", ("PowerShell", "Get-ChildItem C:\\ -Recurse -Filter a.dll")],
+                          ["find . -name a", "find /tmp -name a", "find /d/Projects -name a", "find Scripts -name '*.py'", ("PowerShell", "Get-ChildItem C:\\Temp -Recurse")])
+
     def test_preflight_in_a_pipe_or_shell_background(self) -> None:
         script = "bash Scripts/verify/preflight.sh --no-linux"
         self.assert_shell("no-piped-preflight",
