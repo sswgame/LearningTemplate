@@ -1,6 +1,6 @@
 /**
  * @file EnvironmentUtil.h
- * @brief 지형, 식생, 물 컴포넌트가 함께 쓰는 도구입니다. 보는 카메라 위치를 찾습니다(머티리얼 보관은 `EnvironmentMaterial.h`).
+ * @brief 지형, 식생, 물 컴포넌트가 함께 쓰는 도구입니다. 보는 카메라 위치를 찾습니다(머티리얼 보관은 `CachedMaterialInstance.h`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

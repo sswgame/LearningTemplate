@@ -4,8 +4,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
-#include "Engine/World/Environment/EnvironmentMaterial.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Environment/Water/WaterWakeComponent.h"
@@ -37,13 +37,13 @@ namespace
         template <typename... Args>
         static decltype( auto ) computeDisplacement( Args&&... args )
         {
-            return test::ReflectedMethod<float3( const float2&, float32, float32, const float4 ( & )[WaterWaveMath::kMaxWaveCount] )>::callStatic<WaterWaveMath>( kComputeDisplacement, std::forward<Args>( args )... );
+            return test::ReflectedMethod<float3( const float2&, float32, float32, const float4( & )[WaterWaveMath::kMaxWaveCount] )>::callStatic<WaterWaveMath>( kComputeDisplacement, std::forward<Args>( args )... );
         }
     };
 
     struct WaterTestUtil
     {
-        static constexpr float32 kGravity = 9.81f; ///< 테스트의 파도 분산 중력(m/s²) — 엔진 설정 표의 기본값과 같다
+        static constexpr float32     kGravity    = 9.81f; ///< 테스트의 파도 분산 중력(m/s²) — 엔진 설정 표의 기본값과 같다
         static constexpr const utf8* kBatchField = "_batch";
 
         /** @brief 수면 배치를 지었는지입니다(개발 구성 칸). */
@@ -240,11 +240,19 @@ SW_TEST_CASE( WaterTest, CurrentGoesAroundObstacles )
         return local;
     };
     float32                 closest{ 0.0f };
-    const WaterFlowObstacle freeWall{ float2{ 0.0f, -3.0f }, float2{ 0.0f, 3.0f }, 0.25f };
+    const WaterFlowObstacle freeWall{
+        float2{0.0f, -3.0f},
+        float2{0.0f,  3.0f},
+        0.25f
+    };
     WaterBodyComponentTestAccess::setFlowObstacle( *pWater, freeWall );
     SW_EXPECT_TRUE( driftPast( float2{ -8.0f, 0.5f }, closest, freeWall )._x >= 8.0f );
     SW_EXPECT_TRUE( closest > freeWall._radius );
-    const WaterFlowObstacle bankWall{ float2{ 0.0f, -11.0f }, float2{ 0.0f, -4.0f }, 0.25f };
+    const WaterFlowObstacle bankWall{
+        float2{0.0f, -11.0f},
+        float2{0.0f,  -4.0f},
+        0.25f
+    };
     WaterBodyComponentTestAccess::setFlowObstacle( *pWater, bankWall );
     SW_EXPECT_TRUE( driftPast( float2{ -8.0f, -8.0f }, closest, bankWall )._x >= 8.0f );
     SW_EXPECT_TRUE( closest > bankWall._radius );
@@ -440,7 +448,7 @@ SW_TEST_CASE( WaterTest, SetFlowReachesShaderValuesImmediately )
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     WaterBodyComponentTestAccess::rebuildSurface( *pWater );
-    const shared_ptr<MaterialInstance>& instance = test::ReflectedFieldRead::readReference<EnvironmentMaterial>( *pWater, "_material" ).getInstance();
+    const shared_ptr<MaterialInstance>& instance = test::ReflectedFieldRead::readReference<CachedMaterialInstance>( *pWater, "_material" ).getInstance();
     SW_REQUIRE_TRUE( instance != nullptr );
 
     const hashed_string name( "_waveParams" );
@@ -468,7 +476,7 @@ SW_TEST_CASE( WaterTest, ShoreCirclesReachShaderValues )
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     WaterBodyComponentTestAccess::rebuildSurface( *pWater );
-    const shared_ptr<MaterialInstance>& instance = test::ReflectedFieldRead::readReference<EnvironmentMaterial>( *pWater, "_material" ).getInstance();
+    const shared_ptr<MaterialInstance>& instance = test::ReflectedFieldRead::readReference<CachedMaterialInstance>( *pWater, "_material" ).getInstance();
     SW_REQUIRE_TRUE( instance != nullptr );
 
     const hashed_string name( "_shore0" );

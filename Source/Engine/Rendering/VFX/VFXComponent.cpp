@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -21,7 +22,6 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
-#include "Engine/World/Environment/EnvironmentMaterial.h"
 #include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -744,7 +744,7 @@ namespace sw
             SW_LOG_ERROR_ID( "VFXComponent.VFXEmitterMeshCould", "VFX '%#': emitter '%#' mesh '%#' could not be acquired - the emitter is not drawn", effectPath.c_str(), def._name, def._mesh._meshID.c_str() );
             return nullptr;
         }
-        _meshMaterial = sw::make_unique<EnvironmentMaterial>();
+        _meshMaterial = sw::make_unique<CachedMaterialInstance>();
         if ( def._mesh._materialPath.empty() == false )
             (void)_meshMaterial->acquire( def._mesh._materialPath ); // 못 잡으면 씬 기본 머티리얼(경고는 안에서)
         // GPU 메시 입자는 컴퓨트가 인스턴스 칸에 행렬을 쓴다 — 투명 정렬은 CPU 행렬로 하므로 불투명 머티리얼만 받는다(대신 CPU 로 돌리지 않는다).

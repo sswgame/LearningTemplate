@@ -27,7 +27,7 @@
 
 namespace sw
 {
-    class EnvironmentMaterial;
+    class CachedMaterialInstance;
     class GameObjectManager;
     class Mesh;
     class MeshInstanceBatch;
@@ -255,11 +255,11 @@ namespace sw
          */
         struct LayerMaterials
         {
-            unique_ptr<EnvironmentMaterial>                 _layer;
-            vector<vector<unique_ptr<EnvironmentMaterial>>> _listMeshSection;
-            vector<unique_ptr<EnvironmentMaterial>>         _listMeshImpostor;
-            vector<shared_ptr<Mesh>>                        _listImpostorCard;
-            vector<MeshImpostor>                            _listBuiltImpostor;
+            unique_ptr<CachedMaterialInstance>                 _layer;
+            vector<vector<unique_ptr<CachedMaterialInstance>>> _listMeshSection;
+            vector<unique_ptr<CachedMaterialInstance>>         _listMeshImpostor;
+            vector<shared_ptr<Mesh>>                           _listImpostorCard;
+            vector<MeshImpostor>                               _listBuiltImpostor;
         };
 
         /** @brief 구(@p center, @p radius)가 셀 @p cell 의 바운드 구에 닿는지입니다. 벤 자리가 손대는 셀을 이것 하나로 고른다. */
