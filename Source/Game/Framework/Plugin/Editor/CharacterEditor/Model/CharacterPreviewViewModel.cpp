@@ -243,16 +243,9 @@ namespace sw::editor
         , _previewBodyRevision{ 0 }
         , _previewDatabaseRevision{ 0 }
         , _seenFitRevision{ 0 }
-        , _pickCount{ 0 }
         , _bodyHighlightDrive{ constant::InvalidIndex::kUint32 }
-        , _bodyPickLayer{ constant::InvalidIndex::kUint32 }
         , _bodySelectedSection{}
-        , _bodyPickLayerID{}
-        , _bodyPickMarker{}
-        , _listPickObjectScratch{}
-        , _listPickPartScratch{}
-        , _listPickSurfaceScratch{}
-        , _listOutlineSurfaceScratch{}
+        , _picking{}
         , _socketResolveError{}
         , _socketFrame{ make_unique<SocketPreviewPose>() }
         , _thumbnailCapturePreset{}
@@ -260,9 +253,6 @@ namespace sw::editor
         , _bPreviewBodyDressed{ SW_FALSE }
         , _bGizmoPlaced{ SW_FALSE }
         , _bRigPreview{ SW_FALSE }
-        , _bBodyPicking{ SW_FALSE }
-        , _bBodyPickDrag{ SW_FALSE }
-        , _bBodyPickShown{ SW_FALSE }
     {
     }
 
@@ -276,32 +266,52 @@ namespace sw::editor
         _bGizmoPlaced        = SW_FALSE;
     }
 
-    void CharacterPreviewViewModel::releasePickSurfaces()
+    CharacterPreviewViewModel::BodyPicking::BodyPicking()
+        : _listObject{}
+        , _listPart{}
+        , _listSurface{}
+        , _listOutlineSurface{}
+        , _placedLayer{}
+        , _marker{}
+        , _hitCount{ 0 }
+        , _bActive{ SW_FALSE }
+        , _bDragging{ SW_FALSE }
     {
-        _listPickSurfaceScratch.clear();
-        _listOutlineSurfaceScratch.clear();
     }
 
-    void CharacterPreviewViewModel::startSectionPicking()
+    void CharacterPreviewViewModel::BodyPicking::releaseSurfaces()
     {
-        stopPicking();
-        _bBodyPicking = SW_TRUE;
+        _listSurface.clear();
+        _listOutlineSurface.clear();
     }
 
-    void CharacterPreviewViewModel::startLayerPlacing( uint32 layerIndex, const hashed_string& layer )
+    void CharacterPreviewViewModel::BodyPicking::startSection()
     {
-        stopPicking();
-        _bBodyPicking    = SW_TRUE;
-        _bodyPickLayer   = layerIndex;
-        _bodyPickLayerID = layer;
+        stop();
+        _bActive = SW_TRUE;
     }
 
-    void CharacterPreviewViewModel::stopPicking()
+    void CharacterPreviewViewModel::BodyPicking::startLayer( uint32 layerIndex, const hashed_string& layer )
     {
-        _bBodyPicking    = SW_FALSE;
-        _bBodyPickDrag   = SW_FALSE; // 끄는 중에 Esc 로 끄면 단추를 놓는 것을 받을 그리기가 없다
-        _bodyPickLayer   = constant::InvalidIndex::kUint32;
-        _bodyPickLayerID = hashed_string{};
+        stop();
+        _bActive     = SW_TRUE;
+        _placedLayer = PlacedLayer{ layerIndex, layer };
+    }
+
+    void CharacterPreviewViewModel::BodyPicking::stop()
+    {
+        _bActive   = SW_FALSE;
+        _bDragging = SW_FALSE; // 끄는 중에 Esc 로 끄면 단추를 놓는 것을 받을 그리기가 없다
+        _placedLayer.reset();
+    }
+
+    void CharacterPreviewViewModel::BodyPicking::dropStaleLayer( const vector<SkinLayerValue>& listLayer )
+    {
+        if ( _placedLayer.has_value() == false )
+            return;
+        const bool bSameLayer = _placedLayer->_index < listLayer.size() && listLayer[_placedLayer->_index]._layer == _placedLayer->_layer;
+        if ( bSameLayer == false )
+            stop();
     }
 
     void CharacterPreviewViewModel::syncPreviewBody( Scene* pScene, bool bDeferApply )
@@ -335,7 +345,7 @@ namespace sw::editor
             // 인스펙터와 같은 길(PROPERTY 쓰기, onPropertyChanged)로 쓴다. 컴포넌트에 편집기 전용 setter 를 두지 않는다.
             CharacterBodyDynamicsComponent* pDynamics = pBody->addComponent<CharacterBodyDynamicsComponent>();
             if ( pDynamics != nullptr )
-                CharacterBodyDynamicsComponent::StaticType()->requireCodeProperty( hashed_string( "_wipeEvent" ) ).setValue<hashed_string>( pDynamics, _document.getPreviewWipeEvent() );
+                CharacterBodyDynamicsComponent::StaticType()->requireCodeProperty( hashed_string( "_wipeEvent" ) ).setValue<hashed_string>( pDynamics, _document.getPack()._wipeEvent );
             _previewBody         = pBody->getHandle();
             _bPreviewBodyDressed = SW_FALSE;
         }
@@ -374,7 +384,7 @@ namespace sw::editor
         if ( pBody == nullptr )
         {
             // 몸이 없으면 표면이 쥔 `Keep` 메시를 놓는다
-            releasePickSurfaces();
+            _picking.releaseSurfaces();
             return;
         }
         if ( _document.getPaths()._rigPath.empty() == false )
@@ -383,7 +393,7 @@ namespace sw::editor
         const SkeletalMeshComponent* pUnit = pBody->getComponent<SkeletalMeshComponent>();
         if ( pUnit != nullptr )
             _socketFrame->refreshPose( *pUnit );
-        gatherBodyPickOutline( pScene, *pBody );
+        _picking.gatherOutline( pScene, *pBody, _bodyState, _bodySelectedSection, _state );
         if ( pAppearance != nullptr )
             gatherSocketAxes( *pBody );
         gatherPenetrationPoints( *pBody );
@@ -561,23 +571,23 @@ namespace sw::editor
         }
     }
 
-    void CharacterPreviewViewModel::gatherBodyPickOutline( Scene* pScene, const GameObject& body )
+    void CharacterPreviewViewModel::BodyPicking::gatherOutline( Scene* pScene, const GameObject& body, const BodyCustomizationViewState& bodyState, optional<uint32> selectedSection, State& outState )
     {
         using Internal = CharacterPreviewViewModelInternal;
-        collectPickObjects( pScene, body );
-        _state._pickVertexCount = Internal::countPickVertices( _listPickObjectScratch );
+        collectObjects( pScene, body );
+        outState._pickVertexCount = Internal::countPickVertices( _listObject );
         EditorVisualizerLine highlight{};
         highlight._colorRole = EditorVisualizerColorRole::SelectionOutline;
         // 드라이브가 고른 구간 · 고른 구간을 윤곽으로 긋는다(지금 포즈 — 집기와 같다). CPU 스키닝은 표시한 구간이 있는 오브젝트의, 긋는 정점만 한다.
         size_t         usedCount = 0;
         vector<uint32> listCorner;
         vector<uint8>  listVertexMask;
-        for ( const GameObject* pObject : _listPickObjectScratch )
+        for ( const GameObject* pObject : _listObject )
         {
             const Mesh* pMesh = Internal::findPickMesh( *pObject );
             if ( pMesh == nullptr )
                 continue;
-            Internal::collectMarkedCorners( *pMesh, _bodyState, _bodySelectedSection, listCorner );
+            Internal::collectMarkedCorners( *pMesh, bodyState, selectedSection, listCorner );
             if ( listCorner.empty() )
                 continue;
             listVertexMask.assign( pMesh->getVertexCount(), 0 );
@@ -586,7 +596,7 @@ namespace sw::editor
                 if ( vertex < listVertexMask.size() )
                     listVertexMask[vertex] = 1;
             }
-            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, listVertexMask, _listOutlineSurfaceScratch, usedCount );
+            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, listVertexMask, _listOutlineSurface, usedCount );
             if ( pSurface == nullptr )
                 continue;
             for ( size_t first = 0; first + 2u < listCorner.size(); first += 3u )
@@ -600,29 +610,29 @@ namespace sw::editor
                     EditorVisualizerLine line = highlight;
                     line._from                = pSurface->_listPosition[from];
                     line._to                  = pSurface->_listPosition[to];
-                    _state._listPickLine.push_back( line );
+                    outState._listPickLine.push_back( line );
                 }
             }
         }
-        _listOutlineSurfaceScratch.resize( usedCount );
-        if ( _bBodyPickShown == SW_TRUE )
-            EditorVisualizerGeometryUtil::appendCross( _state._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
+        _listOutlineSurface.resize( usedCount );
+        if ( _marker.has_value() )
+            EditorVisualizerGeometryUtil::appendCross( outState._listPickLine, *_marker, Internal::kPickMarkLength, highlight );
     }
 
-    void CharacterPreviewViewModel::collectPickObjects( Scene* pScene, const GameObject& body )
+    void CharacterPreviewViewModel::BodyPicking::collectObjects( Scene* pScene, const GameObject& body )
     {
-        _listPickObjectScratch.clear();
-        _listPickObjectScratch.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
+        _listObject.clear();
+        _listObject.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
         const CharacterAppearanceComponent* pAppearance = body.getComponent<CharacterAppearanceComponent>();
         const GameObjectManager*            pManager    = Scene::findObjectManager( pScene );
         if ( pAppearance == nullptr || pManager == nullptr )
             return;
-        pAppearance->collectPartObjects( _listPickPartScratch );
-        for ( const GameObjectHandle& handle : _listPickPartScratch )
+        pAppearance->collectPartObjects( _listPart );
+        for ( const GameObjectHandle& handle : _listPart )
         {
             const GameObject* pPart = pManager->resolveGameObject( handle );
             if ( pPart != nullptr )
-                _listPickObjectScratch.push_back( pPart );
+                _listObject.push_back( pPart );
         }
     }
 
@@ -692,51 +702,52 @@ namespace sw::editor
 
     void CharacterPreviewViewModel::dropStalePickLayer()
     {
-        if ( isPlacingLayer() == false )
-            return;
-        const vector<SkinLayerValue>& listLayer = _document.getAppearanceModel().getSelection()._listSkinLayer;
-        if ( _bodyPickLayer < listLayer.size() && listLayer[_bodyPickLayer]._layer == _bodyPickLayerID )
-            return;
-        stopPicking();
+        _picking.dropStaleLayer( _document.getAppearanceModel().getSelection()._listSkinLayer );
+    }
+
+    const BodySurfacePick* CharacterPreviewViewModel::BodyPicking::pick( Scene* pScene, const GameObject& body, const Ray& ray, BodySurfaceHit& outHit )
+    {
+        using Internal = CharacterPreviewViewModelInternal;
+        collectObjects( pScene, body );
+        size_t usedCount = 0;
+        for ( const GameObject* pObject : _listObject )
+        {
+            BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, Internal::findPickMesh( *pObject ), {}, _listSurface, usedCount );
+            if ( pSurface != nullptr )
+                pSurface->_bSkin = pObject == &body ? SW_TRUE : SW_FALSE; // 몸 메시가 없으면(조립 전) 첫 표면이 몸이 아니다
+        }
+        _listSurface.resize( usedCount );
+        if ( _listSurface.empty() || _listSurface[0]._bSkin == SW_FALSE )
+            return nullptr; // 몸 메시가 아직 없다(조립 전)
+        // 층 배치는 피부(몸 표면)만 본다 — 옷 아래 피부에도 놓는다(층 UV 는 몸 UV 다). 구간 고르기는 부품까지 가장 가까운 것.
+        const bool                                    bPlacingLayer = _placedLayer.has_value();
+        const vector_reference<const BodySurfacePick> listCandidate = bPlacingLayer ? vector_reference<const BodySurfacePick>{ _listSurface.data(), 1 } : vector_reference<const BodySurfacePick>{ _listSurface };
+        if ( BodySurfaceHit::pick( listCandidate, ray._origin, ray._direction, outHit ) == false )
+            return nullptr;
+        _marker    = outHit._position;
+        _bDragging = bPlacingLayer ? SW_TRUE : SW_FALSE;
+        ++_hitCount; // 층 배치 · 구간 고르기 모두 같은 집기다
+        return &_listSurface[outHit._surface];
     }
 
     void CharacterPreviewViewModel::pickBodySurface( Scene* pScene, const Ray& ray )
     {
-        using Internal          = CharacterPreviewViewModelInternal;
         const GameObject* pBody = resolvePreviewBody( pScene );
         if ( pBody == nullptr )
             return;
-        collectPickObjects( pScene, *pBody );
-        vector<BodySurfacePick>& listSurface = _listPickSurfaceScratch;
-        size_t                   usedCount   = 0;
-        for ( const GameObject* pObject : _listPickObjectScratch )
-        {
-            BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, Internal::findPickMesh( *pObject ), {}, listSurface, usedCount );
-            if ( pSurface != nullptr )
-                pSurface->_bSkin = pObject == pBody ? SW_TRUE : SW_FALSE; // 몸 메시가 없으면(조립 전) 첫 표면이 몸이 아니다
-        }
-        listSurface.resize( usedCount );
-        if ( listSurface.empty() || listSurface[0]._bSkin == SW_FALSE )
-            return; // 몸 메시가 아직 없다(조립 전)
-        // 층 배치는 피부(몸 표면)만 본다 — 옷 아래 피부에도 놓는다(층 UV 는 몸 UV 다). 구간 고르기는 부품까지 가장 가까운 것.
-        const bool                                    bPlacingLayer = isPlacingLayer();
-        const vector_reference<const BodySurfacePick> listCandidate = bPlacingLayer ? vector_reference<const BodySurfacePick>{ listSurface.data(), 1 } : vector_reference<const BodySurfacePick>{ listSurface };
-        BodySurfaceHit                                hit{};
-        if ( BodySurfaceHit::pick( listCandidate, ray._origin, ray._direction, hit ) == false )
+        BodySurfaceHit               hit{};
+        const BodySurfacePick* const pSurface = _picking.pick( pScene, *pBody, ray, hit );
+        if ( pSurface == nullptr )
             return;
-        _bodyPickMarker = hit._position;
-        _bBodyPickShown = SW_TRUE;
-        ++_pickCount; // 층 배치 · 구간 고르기 모두 같은 집기다
-        if ( bPlacingLayer )
+        const optional<uint32> placedLayer = _picking.getPlacedLayer();
+        if ( placedLayer.has_value() )
         {
             // 배치 — 끄는 동안 같은 층의 가운데를 맞은 UV 로 옮긴다(한 되돌리기 단계).
-            (void)BodyCustomizationViewModel::placeSkinLayer( _document.getAppearanceModel(), _bodyPickLayer, hit._uv );
-            _bBodyPickDrag = SW_TRUE;
+            (void)BodyCustomizationViewModel::placeSkinLayer( _document.getAppearanceModel(), *placedLayer, hit._uv );
             return;
         }
-        const BodySurfacePick& surface = listSurface[hit._surface];
-        if ( hit._section.has_value() && *hit._section < surface._listSection.size() )
-            _bodySelectedSection = BodyCustomizationViewModel::findSectionRow( _bodyState, surface._listSection[*hit._section]._name );
+        if ( hit._section.has_value() && *hit._section < pSurface->_listSection.size() )
+            _bodySelectedSection = BodyCustomizationViewModel::findSectionRow( _bodyState, pSurface->_listSection[*hit._section]._name );
     }
 
     void CharacterPreviewViewModel::saveThumbnail( const EditorPreviewViewport& viewport )

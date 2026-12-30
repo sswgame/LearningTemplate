@@ -10,6 +10,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -47,6 +48,19 @@ namespace sw
 
 namespace sw::editor
 {
+    struct CharacterEditorPackData;
+
+    /**
+     * @brief 몸 데이터 파일의 종류마다 한 줄입니다. 값은 외형 폴더 아래 파일 이름이고, 비면 몸 부품이 정하는 파일이다(`CharacterEditorViewModel::openBodyData` 가 받는다).
+     * @details 고르는 쪽은 멤버를 가리킨다(`getModel( &CharacterBodyDataFileNames::_pVisuals )`). 종류를 더할 때 고치는 곳은 멤버 한 줄이다 — 미저장 판정 · 저장 · 버리기 · 열기는 줄을 모두 돈다.
+     */
+    struct CharacterBodyDataFileNames
+    {
+        const utf8* _pShapes{ nullptr };                                 ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
+        const utf8* _pProfiles{ AppearanceDatabase::kBodyProfilesFile }; ///< 지글 · 주름 · 체액
+        const utf8* _pVisuals{ AppearanceDatabase::kItemVisualsFile };   ///< 구간 별칭 · 묶음 · 염색 여부
+    };
+
     /** @brief 캐릭터 편집 창의 문서(소켓 파일)를 읽은 새 값입니다(`CharacterEditorViewModel::readDocument`). */
     struct CharacterSocketDocument
     {
@@ -112,8 +126,70 @@ namespace sw::editor
             string _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
         };
 
+        /** @brief 활성 게임 팩의 캐릭터 편집 데이터를 읽은 결과입니다. 팩이 바뀌면 통째로 바뀐다. 경로 칸은 사람이 고치므로 `Paths` 에 따로 둔다. */
+        struct ActivePack
+        {
+            string               _root{};            ///< 읽은 팩 루트 — 활성 팩과 다르면 다시 읽는다
+            string               _dataPath{};        ///< 그 팩의 캐릭터 편집 데이터 파일
+            string               _message{};         ///< `Invalid` 의 이유
+            hashed_string        _previewPresetID{}; ///< 미리보기 몸 프리셋(선택에 기준 프리셋이 없을 때)
+            hashed_string        _wipeEvent{};       ///< 미리보기 몸 닦기 이벤트(비면 닦지 않는다)
+            optional<ReadResult> _result{};          ///< 아직 읽지 않았으면 비었다
+
+            /** @brief 팩 @p packRoot 의 데이터를 읽습니다. `_result` 가 `Read` 일 때만 @p outData 에 뜻이 있다. */
+            static ActivePack read( const string& packRoot, CharacterEditorPackData& outData );
+        };
+
         /** @brief 위젯 · 기즈모를 끄는 중인지 읽는 함수입니다. 모델 다섯이 같은 형식을 쓴다(`EditorDocumentState::InteractionDelegate`). */
         using InteractionDelegate = SocketEditModel::InteractionDelegate;
+
+        /**
+         * @class BodyDataFiles
+         * @brief 몸 데이터 파일(`CharacterBodyDataFileNames` 의 줄)마다의 편집 모델입니다. 모든 파일에 하는 일은 이 형식이 줄을 돈다.
+         */
+        class BodyDataFiles
+        {
+        public:
+            BodyDataFiles( CommandStack& stack, const InteractionDelegate& readInteraction );
+
+            /** @brief 종류 @p pFileName(`&CharacterBodyDataFileNames::_pShapes`)의 편집 모델입니다. */
+            BodyDataEditModel& getModel( const utf8* CharacterBodyDataFileNames::* pFileName );
+            bool               isUnsaved() const;
+            /** @brief 파일마다 마지막으로 글을 다시 쓰는 데 걸린 시간 가운데 가장 큰 것(마이크로초)입니다(`BodyDataEditModel::getLastSerializeMicros`). */
+            uint32 getMaxSerializeMicros() const;
+            /** @brief 쥔 끄는 구간을 위젯을 놓았으면 한 단계로 올립니다. */
+            void flushEdits();
+            /**
+             * @brief 파일을 모두 엽니다 — 몸 부품의 파일은 @p bodyPartAsset, 나머지는 외형 폴더 @p appearanceFolder 아래입니다. 빈 경로는 닫고, 고친 파일은 다시 읽지 않습니다.
+             * @details 못 연 파일이 있으면 까닭을 @p outStatus 에 남긴다. 같은 에셋 id 로 다시 부르면 아무것도 하지 않는다(창이 그리기마다 부른다).
+             */
+            void open( string_view bodyPartAsset, string_view appearanceFolder, AssetWriter& writer, string& outStatus );
+            /** @brief 고친 파일을 모두 씁니다. 못 쓴 파일이 있으면 그 까닭입니다. 외형 폴더의 파일을 하나라도 썼으면 @p outbAppearanceDataWritten 이 true 다(실패해도 채운다). */
+            [[nodiscard]] expected<void, string> save( AssetWriter& writer, bool& outbAppearanceDataWritten );
+            /** @brief 미저장 파일의 디스크 경로를 @p outListPath 뒤에 붙입니다. */
+            void collectFilesToSave( vector<string>& outListPath ) const;
+            /** @brief 파일을 모두 마지막으로 읽거나 저장한 글로 돌립니다. */
+            void revertToSaved();
+            /** @brief 열기에 실패한 파일을 잊습니다 — 다음 `open` 이 다시 연다. */
+            void clearFailedFiles();
+
+        private:
+            /** @brief 파일 하나의 편집 모델과 그것이 연 에셋입니다. */
+            struct File
+            {
+                BodyDataEditModel _model;
+                string            _openedAsset; ///< 마지막으로 열었거나 열기에 실패한 에셋 id — 같은 id 로 다시 불리면 아무것도 하지 않는다
+
+                File( CommandStack& stack, const InteractionDelegate& readInteraction );
+                /** @brief 에셋 id @p assetPath 의 파일을 엽니다(비면 닫는다). */
+                void open( string_view assetPath, AssetWriter& writer, string& outStatus );
+            };
+
+            using FileRows = StructRows<CharacterBodyDataFileNames, const utf8*>;
+
+        private:
+            unique_ptr<File> _arrFile[FileRows::kCount]; ///< 줄 순서. 모델은 창 스택의 되돌리기 단계가 가리켜 옮기지 않는다
+        };
 
         /**
          * @brief @p writer 는 패널 문서의 쓰기 문(`EditorDocumentPanelBase::getAssetWriter`), @p stack 은 패널 문서의 스택(`getDocumentCommandStack`)이다. 둘 다 모델보다 오래 산다.
@@ -133,12 +209,8 @@ namespace sw::editor
          * @brief 활성 게임 팩의 캐릭터 편집 데이터(`CharacterEditorPackData`)를 경로 칸에 채웁니다. 활성 팩이 바뀌었을 때만 다시 읽습니다.
          * @details 팩에 파일이 없으면 `Missing`, 못 읽으면 `Invalid` 이고, 창은 탭 대신 그 상태를 보인다(다른 게임의 경로로 대체하지 않는다).
          */
-        void                 ensurePackData();
-        optional<ReadResult> getPackDataState() const { return _packDataState; }
-        const string&        getPackDataPath() const { return _packDataPath; }
-        const string&        getPackDataMessage() const { return _packDataMessage; }
-        const hashed_string& getPreviewPresetID() const { return _previewPresetID; }
-        const hashed_string& getPreviewWipeEvent() const { return _previewWipeEvent; }
+        void              ensurePackData();
+        const ActivePack& getPack() const { return _pack; }
         /** @brief 엔진 기본 소켓 종류 표를 한 번 읽어 소켓 모델에 겁니다. */
         void ensureTypeTable();
 
@@ -163,7 +235,7 @@ namespace sw::editor
          * @details 패널의 미저장 표시 · 닫기 확인 · 모두 저장이 이 하나를 본다 — 몸 데이터가 빠져 있어 창을 닫으면 몸 편집이 조용히 사라졌다(감사 G-12).
          *          외형 선택은 파일이 아니라 사용자 프리셋 저장소에 쓰므로 여기에 들지 않는다(프리셋 저장 단추가 따로 표시한다).
          */
-        bool isUnsaved() const { return _sockets.isUnsaved() || isBodyDataUnsaved(); }
+        bool isUnsaved() const { return _sockets.isUnsaved() || _bodyData.isUnsaved(); }
         /**
          * @brief 미저장인 파일(`isUnsaved` 의 목록)을 씁니다. 하나라도 못 쓰면(연 뒤 밖에서 바뀐 파일의 첫 저장 포함 — `AssetWriter`) false 이고 까닭은 상태 줄에 남습니다.
          * @details 소켓 파일은 문서라 다른 이름 저장의 자리 확인과 열린 경로 옮기기를 패널 기반이 한다(`EditorDocumentPanel::getSaveAssetPath`).
@@ -264,9 +336,7 @@ namespace sw::editor
         const UserAppearancePresetStore& getPresetStore() const { return _presetStore; }
 
         // --- 몸 데이터 파일(채널 매핑 · 몸 프로필 · 구간 별칭) ---
-        BodyDataEditModel& getBodyShapesModel() { return _bodyShapes; }
-        BodyDataEditModel& getBodyProfilesModel() { return _bodyProfiles; }
-        BodyDataEditModel& getVisualsModel() { return _visuals; }
+        BodyDataFiles& getBodyData() { return _bodyData; }
         /**
          * @brief 몸 데이터 파일을 엽니다 — 몸 부품의 채널 매핑 @p bodyShapesAsset(에셋 id, 비면 닫는다)과 외형 폴더의 `*.bodyprofiles.xml` · `*.itemvisuals.xml`. 고친 파일은 다시 읽지 않습니다.
          * @details 못 연 파일은 상태 줄에 까닭을 남긴다(그 줄의 편집 칸은 비활성). 이름 형식 그대로 받는다(빈 이름은 닫는다).
@@ -274,26 +344,43 @@ namespace sw::editor
         void openBodyData( const hashed_string& bodyShapesAsset );
         /** @brief 고친 몸 데이터 파일을 쓰고 외형 데이터를 다시 읽습니다(미리보기 몸이 새 값으로 다시 입는다). 하나라도 못 쓰면 false 이고 상태 줄에 까닭이 있다. */
         [[nodiscard]] bool saveBodyData( AssetWriter& writer );
-        bool               isBodyDataUnsaved() const;
-        /** @brief 세 몸 데이터 파일 가운데 마지막으로 글을 다시 쓰는 데 가장 오래 걸린 시간(마이크로초)입니다(`BodyDataEditModel::getLastSerializeMicros`). */
-        uint32 getBodyDataSerializeMicros() const;
 
-        /** @brief 다섯 편집 모델의 쥔 끄는 구간을 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        /** @brief 편집 모델들의 쥔 끄는 구간을 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
         void flushEdits();
+
+    private:
+        /** @brief 슬롯에 쓰는 중인 프리셋 목록입니다. 쓰기가 끝나면 목록이 `_presetStore` 가 된다. */
+        struct StagedPresetWrite
+        {
+            /** @brief 목록에 넣은 외형 선택입니다. 쓰기가 끝나면 "저장된 상태" 다. */
+            struct SavedSelection
+            {
+                AppearanceSelection _selection{};
+                uint64              _editStep{ 0 }; ///< 맡길 때 외형 모델의 편집 단계(`AppearanceEditModel::getEditStep`) — 저장 지점이 된다
+            };
+
+            UserAppearancePresetStore _store{};
+            optional<SavedSelection>  _savedSelection{}; ///< 썸네일만 거는 쓰기면 비었다
+        };
+
+        /** @brief 슬롯에 쓰는 중인 썸네일입니다. 쓰기가 끝나면 그 슬롯을 프리셋에 건다. */
+        struct StagedThumbnail
+        {
+            string _presetName{};
+            string _slot{};
+        };
 
     private:
         /** @brief @p path 의 소켓 파일을 새 표에 읽습니다. 빈 경로 · 디스크에 없는 파일은 새 문서(`Missing`)이고, 읽지 못하면 `Invalid` 입니다. */
         expected<ReadResult, string> readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const override;
         /** @brief 읽은 표를 넘겨받고 경로 칸 · 연 파일을 @p path 로 맞추며 고른 소켓 · 외부 변경 표시를 비웁니다. */
         void applyDocument( string_view path, CharacterSocketDocument&& staged, ReadResult result ) noexcept override;
-        /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. @p inoutOpenedAsset 은 마지막으로 열었거나 열기에 실패한 에셋 id 이고, 같은 id 면 아무것도 하지 않고 돌아옵니다. */
-        void openBodyDataFile( BodyDataEditModel& model, string_view assetPath, string& inoutOpenedAsset );
         /** @brief 애니메이션 셋의 클립 이름을 모읍니다. */
         void loadClipNames();
         /** @brief 에디터 쪽 로컬 저장소입니다. 없으면 까닭을 상태 줄에 남기고 nullptr 입니다. */
         class CharacterEditorStoreSubsystem* findLocalStore();
-        /** @brief @p staged 를 프리셋 슬롯에 쓰기 시작합니다. 끝나면 목록이 @p staged 가 되고, @p pSavedSelection 이 있으면 그것이 "저장된 상태" 가 된다. */
-        void submitPresetWrite( UserAppearancePresetStore staged, const AppearanceSelection* pSavedSelection );
+        /** @brief @p staged 를 프리셋 슬롯에 쓰기 시작합니다. 끝나면 `onPresetsWritten` 이 반영한다. */
+        void submitPresetWrite( StagedPresetWrite staged );
         /** @brief 지금 선택을 이름 칸의 프리셋으로 넣은 목록을 쓰기 시작합니다. 목록을 읽은 뒤에만 부릅니다. */
         void writeSelectionAsPreset();
         void onPresetsRead( const LocalStoreCompletion& completion );
@@ -306,45 +393,30 @@ namespace sw::editor
         SocketEditModel                         _sockets;
         Skeleton                                _skeleton; ///< 읽은 스켈레톤(읽기 전용 — 본 트리와 소켓 부모 검증)
         AppearanceEditModel                     _appearance;
-        BodyDataEditModel                       _bodyShapes;              ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
-        BodyDataEditModel                       _bodyProfiles;            ///< 외형 폴더의 `*.bodyprofiles.xml`(지글 · 주름 · 체액)
-        BodyDataEditModel                       _visuals;                 ///< 외형 폴더의 `*.itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
-        BodyDataEditModel*                      _arrBodyDataModel[3];     ///< 위 셋. 셋 모두에 하는 일(미저장 판정 · 저장 · 버리기)은 이 목록을 돈다
-        string                                  _bodyShapesOpenedAsset;   ///< `_bodyShapes` 를 열었거나 열기에 실패한 에셋 id — 같은 id 로 다시 불리면 아무것도 하지 않는다(`openBodyData` 가 그리기마다 불린다)
-        string                                  _bodyProfilesOpenedAsset; ///< `_bodyProfiles` 의 것
-        string                                  _visualsOpenedAsset;      ///< `_visuals` 의 것
-        unique_ptr<AssetReloadWatch<SocketSet>> _pReloadWatch;            ///< 소켓 셋이 다시 읽혔는지 본다(`pollExternalChange`)
+        BodyDataFiles                           _bodyData;
+        unique_ptr<AssetReloadWatch<SocketSet>> _pReloadWatch; ///< 소켓 셋이 다시 읽혔는지 본다(`pollExternalChange`)
         FitCheckSummary                         _fit;
         SharedAssetRef<ItemCatalog>             _pItems; ///< 공유 캐시의 한 벌(게임이 쥔 아이템 카탈로그와 같은 객체)
         AppearanceDatabase                      _database;
         UserAppearancePresetStore               _presetStore;
-        UserAppearancePresetStore               _stagedPresetStore;   ///< 쓰는 중인 프리셋 목록 - 쓰기가 끝나면 `_presetStore` 가 된다
-        AppearanceSelection                     _stagedSelection;     ///< 쓰는 중인 저장의 선택(`_bStagedSelection` 일 때) - 끝나면 "저장된 상태"
-        uint64                                  _stagedSelectionStep; ///< 맡길 때 외형 모델의 편집 단계(`AppearanceEditModel::getEditStep`) - 끝나면 저장 지점
-        string                                  _thumbnailPresetName; ///< 썸네일을 쓰는 중인 프리셋
-        string                                  _thumbnailSlot;       ///< 그 썸네일 슬롯
-        AssetWriter&                            _writer;              ///< 소켓 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)
-        Subscription                            _presetRequest;       ///< 프리셋 슬롯 읽기 · 쓰기(하나씩)
-        Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
+        StagedPresetWrite                       _stagedPresets;    ///< `_presetRequest` 가 쓰는 중인 것
+        StagedThumbnail                         _stagedThumbnail;  ///< `_thumbnailRequest` 가 쓰는 중인 것
+        AssetWriter&                            _writer;           ///< 소켓 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)
+        Subscription                            _presetRequest;    ///< 프리셋 슬롯 읽기 · 쓰기(하나씩)
+        Subscription                            _thumbnailRequest; ///< 썸네일 슬롯 쓰기
         Paths                                   _paths;
         hashed_string                           _selectedSocket;
-        vector<hashed_string>                   _listClipName;     ///< 애니메이션 셋의 클립 이름들(콤보 목록, 이름순)
-        hashed_string                           _selectedClip;     ///< 콤보에서 고른 클립
-        ResolvedAppearance                      _preview;          ///< 입혀 본 결과(규칙 설명). 선택이 바뀔 때만 다시 푼다
-        AppearanceSelectionReport               _previewReport;    ///< `_preview` 와 같이 푼 보고
-        string                                  _packRoot;         ///< 경로 칸을 채운 활성 게임 팩 루트 — 바뀌면 다시 읽는다
-        string                                  _packDataPath;     ///< 활성 팩의 캐릭터 편집 데이터 파일
-        string                                  _packDataMessage;  ///< `Invalid` 의 이유
-        hashed_string                           _previewPresetID;  ///< 팩 데이터의 미리보기 몸 프리셋(선택에 기준 프리셋이 없을 때)
-        hashed_string                           _previewWipeEvent; ///< 팩 데이터의 미리보기 몸 닦기 이벤트(비면 닦지 않는다)
-        optional<ReadResult>                    _packDataState;
+        vector<hashed_string>                   _listClipName;  ///< 애니메이션 셋의 클립 이름들(콤보 목록, 이름순)
+        hashed_string                           _selectedClip;  ///< 콤보에서 고른 클립
+        ResolvedAppearance                      _preview;       ///< 입혀 본 결과(규칙 설명). 선택이 바뀔 때만 다시 푼다
+        AppearanceSelectionReport               _previewReport; ///< `_preview` 와 같이 푼 보고
+        ActivePack                              _pack;
         uint8                                   _bClipNamesLoaded : 1; ///< 클립 이름을 한 번 모았다(팩 데이터가 바뀌면 다시 모은다)
         uint8                                   _bTypeTableReady  : 1;
         uint8                                   _bDatabaseLoaded  : 1;
         uint8                                   _bHasFit          : 1;
         uint8                                   _bExternalChange  : 1;
         uint8                                   _bPreviewValid    : 1;
-        uint8                                   _bStagedSelection : 1;
         uint8                                   _bPresetsRead     : 1; ///< 목록이 슬롯의 내용이다(읽었거나 슬롯이 없다). 아니면 쓰기가 저장된 프리셋을 덮는다
         uint8                                   _bSaveAfterRead   : 1; ///< 읽기가 끝나면 저장을 잇는다(`savePreset`)
         uint32                                  _previewRevision;      ///< `_preview` 를 푼 외형 선택의 세대
