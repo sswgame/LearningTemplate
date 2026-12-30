@@ -13310,7 +13310,7 @@
     "FileWriteMode": "FileUtil::WriteParams::Mode — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FileWriteParams": "FileUtil::WriteParams — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FirstPersonLook": "FirstPersonCameraComponent::Look — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "FitInput": "FitSolver::Input — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "FitInput": "FitSolver — 입력을 풀이기의 칸으로 합쳤다(2026-12-30)",
     "FitPairContext": "IFitOperator::PairContext — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FitPartState": "FitSolveState::PartState — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FitPartSummary": "CharacterEditorViewModel::FitCheckSummary::PartSummary — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
@@ -14145,6 +14145,7 @@
     "LowLevelReporterSlot": "LowLevelReporterTarget — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "FileWritePolicySlots": "FileWritePolicyTargets — Slot 은 그래픽스 바인딩 칸만 쓴다(2026-12-30)",
     "ElementStatusType": "ElementStatusMode — 값이 스텝마다 바뀌는 방식(어떻게 하는가)이라 Mode 다(NamingCpp 끝말, 사용자 2026-12-30)",
+    "FitOperatorRegistry": "IFitOperator::find · IFitOperator::subscribe — 내용이 늘 같은 레지스트리를 풀이기마다 짓지 않는다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -262,11 +262,11 @@ namespace sw
         // 굽기는 이 형상의 번호(`_listIndex`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
         vector<vector<RigNamedWeight>> listPartWeight( partCount );
         vector<AppearanceGeometry>     listMorphed( partCount );
-        FitSolver::Input               input;
+        FitSolver                      solver;
         vector<uint32>                 listInputPart;
-        Internal::collectMorphWeights( resolved, hashed_string{}, input._listMorphWeight );
-        input._pBindBones = &bindBones;
-        bool bValid       = true;
+        Internal::collectMorphWeights( resolved, hashed_string{}, solver._listMorphWeight );
+        solver._pBindBones = &bindBones;
+        bool bValid        = true;
         for ( size_t partIndex = 0; partIndex < partCount; ++partIndex )
         {
             const AppearanceMeshPart& part = listPart[partIndex];
@@ -305,18 +305,17 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            input._listPart.push_back( FitPartInput{ part._name, &listMorphed[partIndex], part._pFitData } );
+            solver._listPart.push_back( FitPartInput{ part._name, &listMorphed[partIndex], part._pFitData } );
             listInputPart.push_back( static_cast<uint32>( partIndex ) );
         }
         if ( bValid == false )
             return false;
 
         FitResult result;
-        if ( input._listPart.empty() == false )
+        if ( solver._listPart.empty() == false )
         {
-            const FitSolver solver;
             SW_PROFILE_SCOPE( "Appearance.Assemble.solve" );
-            if ( solver.solve( *pTables, input, result ) == false )
+            if ( solver.solve( *pTables, result ) == false )
             {
                 for ( const string& message : result._report._listMessage )
                 {

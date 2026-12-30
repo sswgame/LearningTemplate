@@ -6,7 +6,6 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Fit/FitPartDef.h"
-#include "Engine/World/Character/Fit/FitSolver.h"
 #include "Engine/World/Character/Fit/FitTables.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
@@ -31,12 +30,6 @@ namespace sw
                 }
                 return outSocketSet.loadFromAsset( assetID, types );
             }
-            /** @brief 엔진 기본 연산(`FitSolver` 가 등록하는 넷)으로 연산 이름 · 인자를 대조합니다. 사용자 연산을 쓰는 표는 자기 풀이기로 직접 읽습니다. */
-            [[nodiscard]] static bool loadFitTables( const AssetID& assetID, FitTables& outTables )
-            {
-                const FitSolver solver;
-                return outTables.loadFromAsset( assetID, solver.getOperatorRegistry() );
-            }
         };
     } // namespace
 
@@ -46,6 +39,6 @@ namespace sw
     /** 돌고 있는 세션이 옛 에셋의 역할 인덱스를 읽으므로 제자리에서 바꾸지 않고 떼어 낸다. */
     SW_SHARED_ASSET_CACHE( PairedAnimationDef, PairedAnimationDef,
                            PairedAnimationDef::kAssetType.withLoader( AssetTypeLoader::of<PairedAnimationDef>( MemoryTag::Animation ) ) );
-    SW_SHARED_ASSET_CACHE( FitTables, FitTables, FitTables::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<FitTables, &CharacterDataRegistrationInternal::loadFitTables>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( FitTables, FitTables, FitTables::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<FitTables>( MemoryTag::Animation ) ) );
     SW_SHARED_ASSET_CACHE( FitPartDef, FitPartDef, FitPartDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<FitPartDef>( MemoryTag::Animation ) ) );
 } // namespace sw

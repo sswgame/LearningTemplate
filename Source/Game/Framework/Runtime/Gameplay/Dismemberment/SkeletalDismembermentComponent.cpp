@@ -420,7 +420,7 @@ namespace sw
         _pRegionTable.reset();
         if ( _regionTablePath.empty() )
             return;
-        // 영역 표는 외형과 같은 공유 캐시의 한 벌이다(엔진 기본 연산으로 읽는다 — `FitSolver` 의 것과 같다).
+        // 영역 표는 외형과 같은 공유 캐시의 한 벌이다.
         _pRegionTable = SharedAssetCache<FitTables>::load( _regionTablePath.path() );
         if ( _pRegionTable == nullptr )
         {

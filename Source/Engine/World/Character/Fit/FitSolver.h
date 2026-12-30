@@ -24,8 +24,6 @@
 #include "Engine/World/Character/Fit/IFitOperator.h"
 #include "Engine/World/Character/Fit/SurfaceBVH.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     struct AppearanceGeometry;
@@ -133,37 +131,17 @@ namespace sw
         const SurfaceBVH& getLayerSurface( uint32 part ) const { return _listLayerSurface[_listPart[part]._layerIndex]; }
     };
 
-    /** @brief 피팅 관리자입니다. 연산 레지스트리를 가지고(기본 연산 넷이 등록되어 있습니다), 테이블과 입력을 받아 결과를 냅니다. */
-    REFLECT( DevReflect )
-    class SW_API FitSolver
+    /** @brief 피팅 풀이 하나입니다. 부품들, 바인드 본(고리, 영역, 감쇠 축), 체형 모프 가중치(체형별 보정 조각)를 채우고 `solve` 로 풉니다. */
+    struct SW_API FitSolver
     {
-    public:
-        /** @brief 피팅 입력입니다. 부품들, 바인드 본(고리, 영역, 감쇠 축), 체형 모프 가중치(체형별 보정 조각)를 담습니다. */
-        struct Input
-        {
-            vector<FitPartInput>      _listPart{};
-            vector<RigNamedWeight>    _listMorphWeight{};
-            const CharacterBoneArray* _pBindBones{ nullptr };
-        };
-
-        REFLECT_BODY( DevReflect );
-        FitSolver();
-
-        /** @brief 연산 레지스트리입니다(읽기). */
-        const FitOperatorRegistry& getOperatorRegistry() const { return _operatorRegistry; }
+        vector<FitPartInput>      _listPart{};
+        vector<RigNamedWeight>    _listMorphWeight{};
+        const CharacterBoneArray* _pBindBones{ nullptr };
 
         /**
          * @brief 피팅을 풉니다.
          * @return 입력이 틀리면(형상 없음, 모르는 겹, 프로필, 테이블에 없는 연산) 보고에 문장을 남기고 false 를 반환합니다.
          */
-        bool solve( const FitTables& tables, const Input& input, FitResult& outResult ) const;
-
-    private:
-        [[nodiscard]] bool prepareState( const FitTables& tables, const Input& input, FitSolveState& outState, FitReport& outReport ) const;
-        void               runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state ) const;
-
-    private:
-        PROPERTY( NoSave )
-        FitOperatorRegistry _operatorRegistry;
+        [[nodiscard]] bool solve( const FitTables& tables, FitResult& outResult ) const;
     };
 } // namespace sw
