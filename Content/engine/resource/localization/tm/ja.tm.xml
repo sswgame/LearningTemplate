@@ -236,6 +236,7 @@
 		<entry source="Effects" text="エフェクト" />
 		<entry source="Effects Quality" text="エフェクト品質" />
 		<entry source="Effects Volume" text="効果音の音量" />
+		<entry source="Emissive" text="エミッシブ" />
 		<entry source="Empty" text="空" />
 		<entry source="Empty - add modifiers to group them."
 		       text="空です。モディファイアを追加してグループにします。" />
@@ -428,6 +429,7 @@
 		<entry source="Marker Slots" text="マーカースロット" />
 		<entry source="Mask" text="仮面" />
 		<entry source="Master Volume" text="マスター音量" />
+		<entry source="Material Ambient Occlusion" text="マテリアルアンビエントオクルージョン" />
 		<entry source="Me {hunter} : Beast {beast}  (first to {victory})"
 		       text="自分 {hunter} : 怪物 {beast}  (先に{victory}点)" />
 		<entry source="Meal {meal}  Helpers {allies}" text="食事 {meal}  同行 {allies}" />
@@ -716,6 +718,7 @@
 		       text="スタックの結果で対象メッシュをシェーディングします。有効なモディファイアがすべて対応していればコンピュートシェーダーで実行し、そうでなければ CPU の結果を頂点としてアップロードします。オフにすると元のメッシュとワイヤープレビューのままです。" />
 		<entry source="Shaded Preview" text="シェーディングプレビュー" />
 		<entry source="Shaded Wireframe" text="シェーディング + ワイヤーフレーム" />
+		<entry source="Shader Complexity" text="シェーダーの複雑さ" />
 		<entry source="Shading Path" text="シェーディングパス" />
 		<entry source="Shadow Cascades" text="シャドウカスケード" />
 		<entry source="Shadow Filter" text="影フィルター" />
@@ -809,6 +812,7 @@
 		<entry source="Team {team}:{picks}" text="チーム{team}:{picks}" />
 		<entry source="Tears and saliva" text="涙・唾液" />
 		<entry source="Test tags:" text="タグのテスト:" />
+		<entry source="Texel Density" text="テクセル密度" />
 		<entry source="Text" text="テキスト" />
 		<entry source="Text Language" text="テキストの言語" />
 		<entry source="Text Size" text="文字サイズ" />
@@ -951,6 +955,7 @@
 		<entry source="Wireframe" text="ワイヤーフレーム" />
 		<entry source="Wires" text="ワイヤー" />
 		<entry source="Won" text="クリア" />
+		<entry source="World Position" text="ワールド位置" />
 		<entry source="World Space" text="ワールド空間" />
 		<entry source="Wrinkle intensity" text="しわの強さ" />
 		<entry source="Wrinkles" text="しわ" />

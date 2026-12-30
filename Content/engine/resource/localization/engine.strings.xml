@@ -801,6 +801,11 @@
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.RenderViewMode.Emissive" source="Emissive">
+			<origins>
+				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.RenderViewMode.ExposureFalseColor" source="Exposure False Color">
 			<origins>
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
@@ -832,6 +837,11 @@
 			</origins>
 		</entry>
 		<entry key="Enum.RenderViewMode.MarkerSlots" source="Marker Slots">
+			<origins>
+				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RenderViewMode.MaterialAmbientOcclusion" source="Material Ambient Occlusion">
 			<origins>
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>
@@ -871,12 +881,22 @@
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.RenderViewMode.ShaderComplexity" source="Shader Complexity">
+			<origins>
+				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.RenderViewMode.ShadingPath" source="Shading Path">
 			<origins>
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.RenderViewMode.ShadowCascades" source="Shadow Cascades">
+			<origins>
+				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RenderViewMode.TexelDensity" source="Texel Density">
 			<origins>
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>
@@ -892,6 +912,11 @@
 			</origins>
 		</entry>
 		<entry key="Enum.RenderViewMode.Wireframe" source="Wireframe">
+			<origins>
+				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RenderViewMode.WorldPosition" source="World Position">
 			<origins>
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>

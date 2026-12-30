@@ -240,6 +240,7 @@
 		<entry source="Effects" text="이펙트" />
 		<entry source="Effects Quality" text="효과 품질" />
 		<entry source="Effects Volume" text="효과음 음량" />
+		<entry source="Emissive" text="발광" />
 		<entry source="Empty" text="없음" />
 		<entry source="Empty - add modifiers to group them." text="비어 있음 - 모디파이어를 더해 묶습니다." />
 		<entry source="Empty drawer" text="빈 서랍" />
@@ -436,6 +437,7 @@
 		<entry source="Marker Slots" text="표지 칸" />
 		<entry source="Mask" text="가면" />
 		<entry source="Master Volume" text="전체 음량" />
+		<entry source="Material Ambient Occlusion" text="머티리얼 앰비언트 오클루전" />
 		<entry source="Me {hunter} : Beast {beast}  (first to {victory})"
 		       text="나 {hunter} : 괴물 {beast}  (먼저 {victory}점)" />
 		<entry source="Meal {meal}  Helpers {allies}" text="식사 {meal}  동행 {allies}" />
@@ -720,6 +722,7 @@
 		       text="대상 메시를 스택 결과로 셰이딩해 보입니다. 켜진 모디파이어가 모두 지원하면 컴퓨트 셰이더로, 아니면 CPU 결과를 정점으로 올립니다. 끄면 원래 메시와 와이어 미리보기만 남습니다." />
 		<entry source="Shaded Preview" text="셰이딩 미리보기" />
 		<entry source="Shaded Wireframe" text="셰이드 와이어프레임" />
+		<entry source="Shader Complexity" text="셰이더 복잡도" />
 		<entry source="Shading Path" text="셰이딩 경로" />
 		<entry source="Shadow Cascades" text="그림자 캐스케이드" />
 		<entry source="Shadow Filter" text="그림자 필터" />
@@ -814,6 +817,7 @@
 		<entry source="Team {team}:{picks}" text="{team}팀:{picks}" />
 		<entry source="Tears and saliva" text="눈물 · 침" />
 		<entry source="Test tags:" text="태그 시험:" />
+		<entry source="Texel Density" text="텍셀 밀도" />
 		<entry source="Text" text="글" />
 		<entry source="Text Language" text="표시 언어" />
 		<entry source="Text Size" text="글자 크기" />
@@ -966,6 +970,7 @@
 		<entry source="Wireframe" text="와이어프레임" />
 		<entry source="Wires" text="선" />
 		<entry source="Won" text="클리어" />
+		<entry source="World Position" text="월드 위치" />
 		<entry source="World Space" text="월드 공간" />
 		<entry source="World-space height of the visible area; the width follows the aspect ratio."
 		       text="보이는 영역의 월드 높이입니다. 너비는 화면 비율을 따라갑니다." />

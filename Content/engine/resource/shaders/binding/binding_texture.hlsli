@@ -817,11 +817,33 @@ static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
 }
 #endif
 
-// 보기 모드 Mipmaps 는 텍스처 색 대신 밉 단계 색을 낸다 — 케이스마다 정의 하나다(백엔드 정의는 sampleIndexTexture).
+#if defined( SW_VIEW_MODE_TEXEL_DENSITY ) && SW_MATERIAL_TEXTURE_SLOTS_DECLARED
+/**
+ * @brief 보기 모드 TexelDensity — 텍스처를 읽는 대신 픽셀 하나가 덮는 텍셀 수(넓이의 제곱근)를 알파에 1 을 더해 낸다. 텍스처가 없으면 1(덮은 텍셀 0)이다.
+ * @details 월드 길이로 나누는 일은 표면이 끝난 뒤 한다(ViewMode::computeColor) — 여기는 월드 위치를 모르고, 픽셀 값을 static 전역으로 나르지 않는다(binding_output.hlsli 12 절).
+ *          rgb 가 아니라 알파에 싣는 까닭: 셰이더가 색에는 색조 · 가림 · 디테일을 곱하지만 알베도 알파에는 정점 색 · 머티리얼 알파만 곱해 불투명이면 값이 그대로 남는다.
+ *          1 을 더해 알파 컷오프에 걸리지 않게 한다. 셰이더가 알베도 알파를 상수로 두면(알파 핀을 잇지 않은 그래프 · 거울) 회색이고, 반투명은 머티리얼 알파만큼 낮게 나온다.
+ */
+static float4 MaterialTexture::sampleTexelFootprint( uint taggedIndex, float2 gradX, float2 gradY )
+{
+    const float2 size   = MaterialTexture::computeSize( taggedIndex );
+    const float2 texelX = gradX * size;
+    const float2 texelY = gradY * size;
+    const float  area   = abs( texelX.x * texelY.y - texelX.y * texelY.x );
+    return float4( 1.0f, 1.0f, 1.0f, MaterialTexture::toTextureIndex( taggedIndex ) == kInvalidIndex ? 1.0f : 1.0f + sqrt( area ) );
+}
+#endif
+
+// 보기 모드 Mipmaps · TexelDensity 는 텍스처 색 대신 밉 단계 색 · 덮은 텍셀 수를 낸다 — 케이스마다 정의 하나다(백엔드 정의는 sampleIndexTexture).
 #if defined( SW_VIEW_MODE_MIPMAPS )
 static float4 MaterialTexture::sampleIndex( uint index, float2 uv )
 {
     return MaterialTexture::sampleMipColor( index, uv );
+}
+#elif defined( SW_VIEW_MODE_TEXEL_DENSITY )
+static float4 MaterialTexture::sampleIndex( uint index, float2 uv )
+{
+    return MaterialTexture::sampleTexelFootprint( index, ddx( uv ), ddy( uv ) );
 }
 #else
 static float4 MaterialTexture::sampleIndex( uint index, float2 uv )
@@ -869,16 +891,29 @@ static float4 MaterialTexture::sampleLevelTexture( uint taggedIndex, float2 uv, 
  * @brief 머티리얼 텍스처를 준 UV 미분으로 읽습니다(밉 단계를 미분이 고른다). 인덱스의 뜻은 `MaterialTexture::sampleIndex` 와 같고 텍스처가 없으면 흰색입니다.
  * @details 아틀라스 타일을 `frac` 로 되풀이하는 셰이더(복셀 블록 — voxel_blocks.hlsl)가 쓴다. 되풀이 경계에서 암시 미분이 튀어 가장 작은 밉으로 읽는 줄무늬를
  *          연속인 UV 의 미분으로 막는다(언리얼 `Texture2DSampleGrad` · 유니티 `SAMPLE_TEXTURE2D_GRAD` 자리). 뷰의 밉 바이어스는 미분을 2^바이어스 배로 늘여 같게 맞춘다.
- *          보기 모드 Mipmaps 는 `sampleIndex` 처럼 밉 단계 색을 낸다.
+ *          보기 모드 Mipmaps · TexelDensity 는 `sampleIndex` 처럼 밉 단계 색 · 덮은 텍셀 수를 낸다.
  */
 #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
+    #if defined( SW_VIEW_MODE_MIPMAPS )
 static float4 MaterialTexture::sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY )
 {
-    #if defined( SW_VIEW_MODE_MIPMAPS )
     return MaterialTexture::sampleMipColorGrad( index, gradX, gradY );
+}
+    #elif defined( SW_VIEW_MODE_TEXEL_DENSITY )
+static float4 MaterialTexture::sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY )
+{
+    return MaterialTexture::sampleTexelFootprint( index, gradX, gradY );
+}
     #else
-    return MaterialTexture::decodeDisplaySignal( index, MaterialTexture::sampleGradTexture( index, uv, gradX, gradY ) );
+static float4 MaterialTexture::sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY )
+{
+    return MaterialTexture::sampleGradValue( index, uv, gradX, gradY );
+}
     #endif
+/** @brief 보기 모드가 바꾸지 않는 `sampleGrad` — 시차 높이처럼 색이 아니라 UV 를 정하는 값을 읽는다. 진단 색을 높이로 읽으면 표면 UV 가 통째로 밀린다. */
+static float4 MaterialTexture::sampleGradValue( uint index, float2 uv, float2 gradX, float2 gradY )
+{
+    return MaterialTexture::decodeDisplaySignal( index, MaterialTexture::sampleGradTexture( index, uv, gradX, gradY ) );
 }
     #if defined( SW_VIEW_MODE_MIPMAPS )
 static float4 MaterialTexture::sampleMipColorGrad( uint taggedIndex, float2 gradX, float2 gradY )
@@ -894,29 +929,25 @@ static float4 MaterialTexture::sampleMipColorGrad( uint taggedIndex, float2 grad
     #endif
 static float4 MaterialTexture::sampleGradTexture( uint taggedIndex, float2 uv, float2 gradX, float2 gradY )
 {
-    const uint index = MaterialTexture::toTextureIndex( taggedIndex );
-    #if defined( SW_VIEW_MODE_MIPMAPS )
-    return MaterialTexture::sampleMipColorGrad( index, gradX, gradY );
-    #else
+    const uint  index     = MaterialTexture::toTextureIndex( taggedIndex );
     const float biasScale = exp2( g_TextureMipBias.x );
     gradX *= biasScale;
     gradY *= biasScale;
-        #if defined( SW_NATIVE_BINDLESS )
+    #if defined( SW_NATIVE_BINDLESS )
     if ( index == kInvalidIndex )
         return float4( 1, 1, 1, 1 );
     const uint slot = Bindless::textureSlot( index );
-            #if defined( __spirv__ )
+        #if defined( __spirv__ )
     return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleGrad( SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv, gradX, gradY );
-            #else
-    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleGrad( g_SwSampler0, uv, gradX, gradY );
-            #endif
         #else
-    float4 color = float4( 1, 1, 1, 1 );
-            #define SW_OP( slotTexture, slotSampler ) color = slotTexture.SampleGrad( slotSampler, uv, gradX, gradY );
-    SW_MATERIAL_TEXTURE_SWITCH( index )
-            #undef SW_OP
-    return color;
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleGrad( g_SwSampler0, uv, gradX, gradY );
         #endif
+    #else
+    float4 color = float4( 1, 1, 1, 1 );
+        #define SW_OP( slotTexture, slotSampler ) color = slotTexture.SampleGrad( slotSampler, uv, gradX, gradY );
+    SW_MATERIAL_TEXTURE_SWITCH( index )
+        #undef SW_OP
+    return color;
     #endif
 }
 #endif
@@ -944,12 +975,20 @@ static float2 MaterialTexture::computeSize( uint taggedIndex )
  * @brief 머티리얼 텍스처를 **점 필터**로 읽습니다(픽셀 아트). UV 를 텍셀 중심에 붙여 선형 샘플러로도 텍셀 하나만 읽게 합니다.
  * @details 샘플러를 바꾸지 않는 이유: GL 은 결합 샘플러라 슬롯의 샘플러를 셰이더가 고를 수 없다 — 네 백엔드가 같은 식으로 같은 그림을 내게
  *          UV 를 붙인다. 확대(텍셀 하나가 화면 픽셀 하나 이상)에서는 붙인 UV 의 미분이 텍셀 하나를 넘지 않아 밉 0 을 읽는다.
+ *          UV 의 미분을 보이는 보기 모드는 붙이지 않는다 — 붙인 UV 는 텍셀 안에서 미분이 0 이다.
  */
+#if defined( SW_VIEW_MODE_MIPMAPS ) || defined( SW_VIEW_MODE_TEXEL_DENSITY )
+static float4 MaterialTexture::samplePoint( uint index, float2 uv )
+{
+    return MaterialTexture::sampleIndex( index, uv );
+}
+#else
 static float4 MaterialTexture::samplePoint( uint index, float2 uv )
 {
     const float2 size = MaterialTexture::computeSize( index );
     return MaterialTexture::sampleIndex( index, ( floor( uv * size ) + 0.5f ) / size );
 }
+#endif
 
 static float4 PassTexture::sampleShadow( float2 uv )
 {

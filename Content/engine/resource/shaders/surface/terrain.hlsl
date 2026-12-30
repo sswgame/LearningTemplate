@@ -205,7 +205,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     SurfaceFunction::applySparkle( roughness, surfaceNormal, position, material._terrainSurface.y, max( layerSparkle * ( 1.0f - puddle ), snow * material._terrainSurface.z ) );
 
     MaterialSurface surface;
-    surface._albedo    = float4( albedo, 1.0f );
+    surface._albedo    = float4( albedo, detailLow.w ); // 지형은 불투명이라 알파를 쓰지 않는다. 보기 모드 TexelDensity 만 디테일 맵의 덮은 텍셀 수로 읽는다
     surface._normal    = surfaceNormal;
     surface._roughness = saturate( roughness );
     surface._metallic  = metallic;

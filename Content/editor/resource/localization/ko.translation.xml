@@ -622,9 +622,7 @@
 		<entry key="EdCommon.View3D"
 		       text="3D 뷰(XZ 평면 그리드)입니다. 클릭하면 2D 로 바뀝니다."
 		       sourceHash="6ed8bd7f0f0ff95e" />
-		<entry key="EdCommon.ViewMode"
-		       text="씬 뷰 보기 모드 — Lit / Unlit / Wireframe / Normals / Depth / Overdraw (게임 뷰는 늘 Lit)"
-		       sourceHash="d2d4085479af2f56" />
+		<entry key="EdCommon.ViewMode" text="씬 뷰 보기 모드 (게임 뷰는 늘 Lit)" sourceHash="6b709edd3715f47f" />
 		<entry key="EdCommon.ViewModeNoRenderer"
 		       text="렌더러가 아직 붙지 않았습니다"
 		       sourceHash="ceb2cdca9d8fc47c" />

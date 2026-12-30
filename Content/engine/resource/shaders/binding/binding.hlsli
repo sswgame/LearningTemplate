@@ -297,29 +297,14 @@ struct MaterialTexture
     static float4 sampleLevel( uint index, float2 uv, float level );                      // 준 밉 단계로 — 정점 · 도메인 셰이더
     static float4 sampleLevelTexture( uint index, float2 uv, float level );               // 표지를 풀기 전의 sampleLevel
     static float4 sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY );        // 준 미분으로 — 아틀라스 타일을 frac 로 되풀이할 때
+    static float4 sampleGradValue( uint index, float2 uv, float2 gradX, float2 gradY );   // 보기 모드가 바꾸지 않는 sampleGrad — 시차 높이
     static float4 sampleGradTexture( uint index, float2 uv, float2 gradX, float2 gradY ); // 표지를 풀기 전의 sampleGrad
     static float2 computeSize( uint index );
     static float4 sampleMipColor( uint index, float2 uv );
-    static float4 sampleMipColorGrad( uint index, float2 gradX, float2 gradY ); // 준 미분의 밉 색 — 반복문 안(시차 단계)에서는 암묵 미분이 정해지지 않는다
-    static uint   toTextureIndex( uint index );                                 // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
-    static float4 decodeDisplaySignal( uint index, float4 texel );              // 표지가 켜졌으면 rgb 의 sRGB 를 푼다(알파는 선형이라 그대로)
-};
-
-/** @brief 보기 모드가 바꾸는 색(12 절 앞). */
-struct ViewMode
-{
-    static float4 computeMipColor( float lod );
-#if defined( SW_NO_TEXTURE_LOD_QUERY ) && defined( SW_VIEW_MODE_MIPMAPS )
-    static float computeTextureLOD( Texture2D textureObject, float2 uv ); // WGSL 에 LOD 조회가 없다 — 크기와 미분으로(binding_texture.hlsli)
-#endif
-    static float3 computeLightComplexityColor( uint visitCount );
-    static float3 computeLODLevelColor( uint entry );
-    static float3 computeLODFadeColor( uint entry );
-    static float3 computeShadingPathColor();                                                                                                                   // 보기 모드 ShadingPath — 이 변형이 그리는 셰이딩 경로의 색
-    static float4 computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry ); // lodEntry 는 LODLevel · LODFade 만 읽는다
-    static float3 overrideLightingAlbedo( float3 albedo );                                                                                                     // LightingOnly 만 표면 색을 회색으로 바꾼다
-    static void   applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry );
-    static float3 computeShadowCascadeColor( float3 worldPosition, float3 albedo ); // 보기 모드 ShadowCascades
+    static float4 sampleMipColorGrad( uint index, float2 gradX, float2 gradY );   // 준 미분의 밉 색 — 반복문 안(시차 단계)에서는 암묵 미분이 정해지지 않는다
+    static float4 sampleTexelFootprint( uint index, float2 gradX, float2 gradY ); // 보기 모드 TexelDensity — 흰색, 알파 = 1 + 픽셀 하나가 덮는 텍셀 수(한 변)
+    static uint   toTextureIndex( uint index );                                   // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
+    static float4 decodeDisplaySignal( uint index, float4 texel );                // 표지가 켜졌으면 rgb 의 sRGB 를 푼다(알파는 선형이라 그대로)
 };
 
 /** @brief 방향광 캐스케이드 고르기(PassCB 의 g_ShadowCascade*, 12 절). 그림자 읽기(lighting.hlsli Shadow)와 보기 모드 ShadowCascades 가 같은 규칙을 쓴다. */

@@ -208,6 +208,7 @@
 		       sourceHash="6175d4e854c7001e" />
 		<entry key="Enum.RenderViewMode.BaseColor" text="ベースカラー" sourceHash="c04feb18d4414f3f" />
 		<entry key="Enum.RenderViewMode.Depth" text="深さ" sourceHash="3231d0dc6fe30d4a" />
+		<entry key="Enum.RenderViewMode.Emissive" text="エミッシブ" sourceHash="a549d1f5b241460e" />
 		<entry key="Enum.RenderViewMode.ExposureFalseColor"
 		       text="露出フォールスカラー"
 		       sourceHash="9026796e102bf60c" />
@@ -217,6 +218,9 @@
 		<entry key="Enum.RenderViewMode.LightingOnly" text="ライティングのみ" sourceHash="8cfe0acaf21281c5" />
 		<entry key="Enum.RenderViewMode.Lit" text="ライティング" sourceHash="24ec9419b87f1a96" />
 		<entry key="Enum.RenderViewMode.MarkerSlots" text="マーカースロット" sourceHash="9eb1b3c90566c0b6" />
+		<entry key="Enum.RenderViewMode.MaterialAmbientOcclusion"
+		       text="マテリアルアンビエントオクルージョン"
+		       sourceHash="d03ae513c2b8c899" />
 		<entry key="Enum.RenderViewMode.Metallic" text="メタリック" sourceHash="dfe7fef1566d1aa8" />
 		<entry key="Enum.RenderViewMode.Mipmaps" text="ミップマップ" sourceHash="afe2a32db0622b02" />
 		<entry key="Enum.RenderViewMode.Normals" text="法線" sourceHash="c294e89a3657cf13" />
@@ -228,11 +232,14 @@
 		<entry key="Enum.RenderViewMode.ShadedWireframe"
 		       text="シェーディング + ワイヤーフレーム"
 		       sourceHash="eedf8d2e1a0c0f80" />
+		<entry key="Enum.RenderViewMode.ShaderComplexity" text="シェーダーの複雑さ" sourceHash="0e19da8a26d6ec20" />
 		<entry key="Enum.RenderViewMode.ShadingPath" text="シェーディングパス" sourceHash="42c1cd79e1cd0620" />
 		<entry key="Enum.RenderViewMode.ShadowCascades" text="シャドウカスケード" sourceHash="5ef7f216bb37d510" />
+		<entry key="Enum.RenderViewMode.TexelDensity" text="テクセル密度" sourceHash="426baa82d333c36b" />
 		<entry key="Enum.RenderViewMode.Unlit" text="ライティングなし" sourceHash="2435a2b51ac7281f" />
 		<entry key="Enum.RenderViewMode.Velocity" text="速度" sourceHash="da19653ea580e9b2" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="ワイヤーフレーム" sourceHash="96f013195da95865" />
+		<entry key="Enum.RenderViewMode.WorldPosition" text="ワールド位置" sourceHash="36bdcbbe58e579fe" />
 		<entry key="Enum.RuinTrialCue.Feint" text="フェイント" sourceHash="0f96cc46d74b844d" />
 		<entry key="Enum.RuinTrialCue.Ready" text="刀を納めて待て" sourceHash="f079d2a359901a56" />
 		<entry key="Enum.RuinTrialCue.Strike" text="今だ!" sourceHash="668350c6d2c596a2" />

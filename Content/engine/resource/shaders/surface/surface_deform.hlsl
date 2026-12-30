@@ -86,7 +86,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     SurfaceFunction::applyRainRipples( normal, place, puddle, g_SwMaterialTime, g_MaterialGlobalRain.x * rainExposure );
 
     MaterialSurface surface;
-    surface._albedo    = float4( albedo, 1.0f );
+    surface._albedo    = float4( albedo, albedoTexture.a ); // 불투명이라 알파를 쓰지 않는다. 보기 모드 TexelDensity 만 읽는다
     surface._normal    = normal;
     surface._roughness = saturate( roughness );
     surface._metallic  = saturate( metallic );

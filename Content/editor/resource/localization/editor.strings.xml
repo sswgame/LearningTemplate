@@ -1786,8 +1786,7 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.ViewMode"
-		       source="Scene view mode: Lit / Unlit / Wireframe / Normals / Depth / Overdraw (the game view always draws Lit)">
+		<entry key="EdCommon.ViewMode" source="Scene view mode (the game view always draws Lit)">
 			<origins>
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>

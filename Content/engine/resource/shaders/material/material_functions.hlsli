@@ -748,7 +748,7 @@ static float2 SurfaceFunction::computeParallaxOcclusionUV( uint heightMap, float
     // 맨 위(높이 1)에서 들어오는 자리는 메시 UV 에서 시선 쪽으로 (1 - 기준면) 만큼 앞이다.
     float2 currentUV            = uv + shift * saturate( 1.0f - referencePlane );
     float  rayDepth             = 0.0f;
-    float  surfaceDepth         = 1.0f - MaterialTexture::sampleGrad( heightMap, currentUV, uvDx, uvDy ).r;
+    float  surfaceDepth         = 1.0f - MaterialTexture::sampleGradValue( heightMap, currentUV, uvDx, uvDy ).r;
     float  previousRayDepth     = rayDepth;
     float  previousSurfaceDepth = surfaceDepth;
     SW_LOOP_ON_FXC for ( uint step = 0u; step < kParallaxStepCap; ++step )
@@ -759,7 +759,7 @@ static float2 SurfaceFunction::computeParallaxOcclusionUV( uint heightMap, float
         previousSurfaceDepth = surfaceDepth;
         currentUV -= uvStep;
         rayDepth += layer;
-        surfaceDepth = 1.0f - MaterialTexture::sampleGrad( heightMap, currentUV, uvDx, uvDy ).r;
+        surfaceDepth = 1.0f - MaterialTexture::sampleGradValue( heightMap, currentUV, uvDx, uvDy ).r;
     }
     const float after  = surfaceDepth - rayDepth; // 파고든 뒤(0 이하)
     const float before = previousSurfaceDepth - previousRayDepth;

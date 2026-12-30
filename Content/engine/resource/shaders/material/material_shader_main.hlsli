@@ -488,14 +488,31 @@ void PSMain( MaterialInterpolants input )
      * G버퍼 패스는 조명을 계산하지 않는다 — 조명 코드가 통째로 컴파일 아웃되므로 런타임 분기가 아니다.
      * 알파를 쓰는지는 퍼뮤테이션이 정한다: 반투명 머티리얼만 MATERIAL_BLEND_TRANSLUCENT 를 가져 불투명 변형에서 머티리얼 알파가 새지 않는다.
      */
-    #if defined( SW_PASS_GBUFFER )
-/** @brief G버퍼 — 조명 없이 표면과 셰이딩 값(번호 · 발광)을 적는다. 발광은 장면 색에 미리 적혀 디퍼드 조명이 더한다(발광 머티리얼도 디퍼드다). */
-SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
+    #if defined( SW_PASS_GBUFFER ) || SW_VIEW_MODE_SKIPS_LIGHTING
+/** @brief 출력에 실을 셰이딩 값 — G버퍼가 적고, 색을 덮는 보기 모드(Emissive · MaterialAmbientOcclusion · ShaderComplexity)가 포워드에서도 같은 값을 보인다. */
+SurfaceShading PixelContext::computeOutputShading( MaterialSurface surface )
 {
     SurfaceShading shading = makeShading( surface );
     shading._occlusion *= surface.getOcclusion(); // 디퍼드 조명이 화면 공간 가림과 곱해 앰비언트 · 프로브에만 쓴다
     addEmissive( shading._emissive );
     fillPixelValues( shading );
+    return shading;
+}
+    #else
+/** @brief 포워드 — 조명이 발광 · 가림을 이미 색에 넣었으므로 픽셀 값(화면 속도 · 뷰 깊이)만 싣는다. */
+SurfaceShading PixelContext::computeOutputShading( MaterialSurface surface )
+{
+    SurfaceShading shading = SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels );
+    fillPixelValues( shading );
+    return shading;
+}
+    #endif
+
+    #if defined( SW_PASS_GBUFFER )
+/** @brief G버퍼 — 조명 없이 표면과 셰이딩 값(번호 · 발광)을 적는다. 발광은 장면 색에 미리 적혀 디퍼드 조명이 더한다(발광 머티리얼도 디퍼드다). */
+SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
+{
+    const SurfaceShading shading = computeOutputShading( surface );
     return SurfaceOutput::store( float4( 0.0f, 0.0f, 0.0f, 0.0f ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
 }
     #elif defined( SW_PASS_DISTORTION )
@@ -509,17 +526,15 @@ SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
     #elif defined( MATERIAL_BLEND_TRANSLUCENT )
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
-    SurfaceShading shading = SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels );
-    fillPixelValues( shading );
+    const SurfaceShading shading = computeOutputShading( surface );
     return SurfaceOutput::store( computeSelectedLighting( surface ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
 }
     #else
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
-    float4 lit             = computeSelectedLighting( surface );
-    lit.a                  = 1.0f;
-    SurfaceShading shading = SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels );
-    fillPixelValues( shading );
+    float4 lit                   = computeSelectedLighting( surface );
+    lit.a                        = 1.0f;
+    const SurfaceShading shading = computeOutputShading( surface );
     return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
 }
     #endif

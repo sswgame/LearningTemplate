@@ -1806,8 +1806,8 @@ msgstr "3D 뷰(XZ 평면 그리드)입니다. 클릭하면 2D 로 바뀝니다."
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
 msgctxt "EdCommon.ViewMode"
-msgid "Scene view mode: Lit / Unlit / Wireframe / Normals / Depth / Overdraw (the game view always draws Lit)"
-msgstr "씬 뷰 보기 모드 — Lit / Unlit / Wireframe / Normals / Depth / Overdraw (게임 뷰는 늘 Lit)"
+msgid "Scene view mode (the game view always draws Lit)"
+msgstr "씬 뷰 보기 모드 (게임 뷰는 늘 Lit)"
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
 msgctxt "EdCommon.ViewModeNoRenderer"
