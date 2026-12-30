@@ -487,7 +487,7 @@
 		</entry>
 		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties" source="Could not write the circuit properties">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.Delete" source="Delete">
@@ -543,7 +543,7 @@
 		</entry>
 		<entry key="EdPlugin.SelectAnObjectInTheHierarchyFirst" source="Select an object in the Hierarchy first">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.SelectAnObjectThatHasAGimmickComponent" source="Select an object that has a Gimmick component">
@@ -913,17 +913,17 @@
 		</entry>
 		<entry key="EdUndo.ZoneOverrideParam" source="Override zone parameter">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdUndo.ZoneRevertModule" source="Revert zone module">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdUndo.ZoneRevertParam" source="Revert zone parameter">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.ZoneNoProfile" source="Pick a zone profile (*.zone.xml) to see its modules.">

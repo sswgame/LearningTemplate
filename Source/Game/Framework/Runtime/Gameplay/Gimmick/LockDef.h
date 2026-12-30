@@ -43,8 +43,8 @@ namespace sw
         PROPERTY()
         string        _requires{};  ///< 참이어야 열리는 `GameFlags` 조건식(갈고리 · 폭탄 등. 예: `flag(hasHookshot)`, `flag(bombs)>=1`). 그냥 이름은 읽기 오류다
         ConditionExpr _condition{}; ///< 읽을 때 `_requires` 를 컴파일한 식(빈 식은 참)
-        PROPERTY( Name = "code", NonEmpty )
-        vector<int32> _listDigit{}; ///< 다이얼 번호(`code="3 1 4"`). 적었는데 비면 다이얼이 아닌 잠금으로 읽혀 번호 없이 열리므로 오류다
+        PROPERTY( Name = "code" )
+        vector<int32> _listDigit{}; ///< 다이얼 번호(`code="3 1 4"`). 적었는데 비면 번호 없이 열리므로 `load` 가 거절한다. `NonEmpty` 는 필수를 겸해 열쇠 자물쇠까지 막는다
         PROPERTY( Name = "attempts", Min = 0 )
         int32 _maxAttempts{ 0 }; ///< 다이얼 시도 상한. 0 이면 제한이 없고, 넘으면 잠겨 버린다
         PROPERTY()
@@ -55,7 +55,7 @@ namespace sw
         /** @brief 조건식이 참인지 봅니다. 조건식을 적지 않았으면 참입니다. */
         bool isConditionMet( const GameFlags& flags ) const;
 
-        /** @brief `<Lock>` 하나를 칸으로 읽고 조건식을 컴파일합니다. 스키마 오류 · 깨진 조건식은 오류를 적고 false 입니다. */
+        /** @brief `<Lock>` 하나를 칸으로 읽고 조건식을 컴파일합니다. 스키마 오류 · 빈 `code` · 깨진 조건식은 오류를 적고 false 입니다. */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
         /** @brief 읽은 `_requires` 를 컴파일합니다. 다른 정의의 칸(`vector<LockDef>`)으로 읽은 쪽이 부릅니다. 깨진 식이면 false 입니다. */
         [[nodiscard]] bool compileCondition( const ValidationContext& context );

@@ -18,9 +18,14 @@ namespace sw
 
     bool LockDef::load( const XMLNode& node, ValidationContext& context )
     {
-        auto [lock, bRead] = XMLFields::readProperties<LockDef>( node, context );
+        PropertyWrittenSet written;
+        auto [lock, bRead] = XMLFields::readProperties<LockDef>( node, context, written );
         *this              = std::move( lock );
-        return compileCondition( context ) && bRead;
+        // 깨진 번호(`bRead` 거짓)는 칸 읽기가 이미 알렸다.
+        const bool bCodeBlank = bRead && _listDigit.empty() && written.isWritten( *this, _listDigit );
+        if ( bCodeBlank )
+            context.addError( "Lock.EmptyCode", "lock '%#' has %#=\"\" - write the digits or drop the attribute", _id.c_str(), XMLFields::getFieldAttributeName( *this, _listDigit ).c_str() );
+        return compileCondition( context ) && bRead && bCodeBlank == false;
     }
 
     bool LockDef::compileCondition( const ValidationContext& context )

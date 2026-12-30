@@ -509,7 +509,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 {
-    SW_EXPECT_LOG( "XMLFields.EmptyList" );
+    SW_EXPECT_LOG( "Lock.EmptyCode" );
     sw::test::TestRunner::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
