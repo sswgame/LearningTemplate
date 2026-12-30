@@ -40,7 +40,7 @@ namespace sw::editor
 
         /**
          * @brief 버스 사용자 상태를 도구 상태로 바꾼다고 적고, 바로 걸 엔진을 돌려줍니다. 사용자 설정 칸(`AudioSubsystem::setBusVolume` · `setMute`)은 건드리지 않는다.
-         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `AudioSubsystem::update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsSubsystem::restoreScenarioBaseline` 이
+         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `AudioSubsystem::update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsBaselineSubsystem::restore` 가
          *          설정 값이 그대로라 다시 걸지 않아 다음 단계로 샜다.
          */
         AudioEngine& editToolMix( AudioSubsystem& audio )

@@ -26,7 +26,6 @@ namespace sw
         static constexpr const utf8* kShutdown                 = "shutdown";
         static constexpr const utf8* kSetGameDefault           = "setGameDefault";
         static constexpr const utf8* kLoadUserFromDetachedText = "loadUserFromDetachedText";
-        static constexpr const utf8* kCaptureScenarioBaseline  = "captureScenarioBaseline";
 
         static bool loadSchemaFromDetachedText( UserSettingsSubsystem& self, string_view xmlText, string_view sourceName )
         {
@@ -47,6 +46,5 @@ namespace sw
         static void                         shutdown( UserSettingsSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kShutdown ); }
         static bool                         setGameDefault( UserSettingsSubsystem& self, const hashed_string& settingID, string_view value ) { return test::ReflectedMethod<bool( const hashed_string&, string_view )>::call( self, kSetGameDefault, settingID, value ); }
         static UserSettingsFileReadResult   loadUserFromDetachedText( UserSettingsSubsystem& self, string_view jsonText, string_view sourceName ) { return test::ReflectedMethod<UserSettingsFileReadResult( string_view, string_view )>::call( self, kLoadUserFromDetachedText, jsonText, sourceName ); }
-        static void                         captureScenarioBaseline( UserSettingsSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kCaptureScenarioBaseline ); }
     };
 } // namespace sw
