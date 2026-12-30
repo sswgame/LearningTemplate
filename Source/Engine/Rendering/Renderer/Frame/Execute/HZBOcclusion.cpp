@@ -217,6 +217,6 @@ namespace sw
         inoutParams._hzbControl[0] = view._hzbLayout._depthWidth;
         inoutParams._hzbControl[1] = view._hzbLayout._depthHeight;
         inoutParams._hzbControl[2] = view._hzbLayout._mipCount;
-        inoutParams._hzbParams._x  = config._depthBias;
+        inoutParams._hzbDepthBias  = config._depthBias;
     }
 } // namespace sw

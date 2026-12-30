@@ -339,6 +339,8 @@ namespace sw
         PROPERTY()
         int32 _minLevel{ 1 };
         PROPERTY()
+        GuildBaseTier _tier{ GuildBaseTier::Node };
+        PROPERTY()
         uint64 _ownerGuildID{ 0 };
         PROPERTY()
         uint64 _attackerGuildID{ 0 };
@@ -348,8 +350,6 @@ namespace sw
         int64 _attackerScore{ 0 };
         PROPERTY( Name = "warEndsMs" )
         UnixMilliseconds _warEnds{};
-        PROPERTY()
-        GuildBaseTier _tier{ GuildBaseTier::Node };
     };
 
     /** @brief 내 길드의 활동(자금 · 퀘스트 · 버프 · 거점)입니다. 값은 요청을 처리한 시각 기준입니다. */

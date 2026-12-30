@@ -38,14 +38,14 @@ namespace sw
 
         static constexpr uint32 kMaxNameLength = 64; ///< 일원 id 글의 바이트
 
-        PROPERTY()
-        PartyCommandType _type{ PartyCommandType::Recruit };
-        PROPERTY()
-        bool _bValue{ false };
         PROPERTY( MaxCount = PartyNetCommand::kMaxNameLength )
         string _memberName{};
         PROPERTY()
         float3 _point{};
+        PROPERTY()
+        PartyCommandType _type{ PartyCommandType::Recruit };
+        PROPERTY()
+        bool _bValue{ false };
     };
 
     /** @brief 일원 하나(선 위의 꼴)입니다. */
@@ -106,9 +106,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        float3 _position{}; ///< 절대 자리
-        PROPERTY()
         NetObjectID _targetID{ 0 };
+        PROPERTY()
+        float3 _position{}; ///< 절대 자리
         PROPERTY()
         PingType _type{ PingType::Enemy };
     };

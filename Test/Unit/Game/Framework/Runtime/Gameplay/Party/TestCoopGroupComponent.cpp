@@ -829,8 +829,8 @@ SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
 /** @brief [CoopGroupComponentTest] 네 본문은 왕복하고 잘리거나 남으면 거절된다. 모르는 종류의 요청도 거절한다 */
 SW_TEST_CASE( CoopGroupComponentTest, BodiesAreStrict )
 {
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( PartyNetCommand{ PartyCommandType::SendTo, true, "a", float3{ 1.0f, 2.0f, 3.0f } } );
-    const PartyNetMark mark{ float3{ 4.0f, 5.0f, 6.0f }, 0x1122334455667788ull, PingType::Danger };
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( PartyNetCommand{ "a", float3{ 1.0f, 2.0f, 3.0f }, PartyCommandType::SendTo, true } );
+    const PartyNetMark mark{ 0x1122334455667788ull, float3{ 4.0f, 5.0f, 6.0f }, PingType::Danger };
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetMarkRequestMessage>>( mark );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetMarkStateMessage>>( PartyMarkStateBody{ { mark, mark } } );
     PartyStateBody state;
@@ -840,6 +840,11 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesAreStrict )
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( state );
 
     BitWriter badType;
+    badType.writeBits( 0, BitMath::computeBitsRequired( 0, static_cast<int32>( PartyNetCommand::kMaxNameLength ) ) ); // 빈 이름
+    for ( int32 axis = 0; axis < 3; ++axis )
+    {
+        badType.writeFloat( 0.0f ); // 자리
+    }
     badType.writeBits( static_cast<uint32>( PartyCommandType::Count ), BitMath::computeBitsRequired( 0, static_cast<int32>( PartyCommandType::Count ) - 1 ) );
     for ( int32 word = 0; word < 8; ++word )
     {

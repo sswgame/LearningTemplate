@@ -291,7 +291,7 @@ namespace sw
         /** @brief @p cullViewIndex 가 주 시점 방향광 그림자 슬롯(합친 칸 @p mainShadowSlot 또는 캐스케이드 구간)이면 true 입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         static bool isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount );
-        /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 거리면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
+        /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCullFactor`(반지름 < 값 × 거리면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
 

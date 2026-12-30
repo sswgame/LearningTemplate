@@ -38,6 +38,7 @@
  *                   Runtime — 등록 단위(.gen.cpp)에 런타임 메타데이터로 씁니다. 위의 FLAG · TEXT 줄만 이 값이다
  *                   Manual  — 파서 중간 자료까지만 표에서 나옵니다. 쓰는 일은 CodeGenerator · 검증이 맡는다(별칭 등록 · 범위처럼 메타데이터 멤버가 아닌 자리)
  *
+ *          절마다 1 바이트 값(Flag · NetRole)의 줄은 끝에 모으고, InspectorMode(파서에서는 글, 에디터 메타데이터에서는 1 바이트) 줄은 그 바로 앞에 둔다. 두 자료의 멤버가 줄 순서라 사이에 끼우면 멤버마다 패딩이 7 바이트까지 생긴다.
  *          **행 순서 = 같은 Emit 묶음 안의 출력 순서입니다.** 적용은 철자로 찾으므로 순서와 무관합니다. 깃발 비트도 줄 순서로 매긴다. 비트 값을 저장하거나 해시하는 곳은 없다.
  *
  *          표에 없는 토큰은 파서가 "모르는 토큰" 오류로 멈춘다(`AnnotationLookup::applyAnnotation`) — 조용히 버리지 않는다.
@@ -72,18 +73,7 @@
 REGISTER_REFLECT_FIELD( Category, Text, _category, Display )
 REGISTER_REFLECT_FIELD( DisplayName, Text, _displayName, Display )
 REGISTER_REFLECT_FIELD( Tooltip, Text, _tooltip, Display )
-REGISTER_REFLECT_FIELD( HideInMenu, Flag, _bHideInMenu, Display )
 REGISTER_REFLECT_FIELD( Meta, CustomMeta, _customMeta, Display )
-REGISTER_REFLECT_FIELD( Abstract, Flag, _bAbstract, Manual )
-REGISTER_REFLECT_FIELD( Static, Flag, _bStatic, Manual )
-// 데이터로 놓을 수 없는 컴포넌트(코드의 정본 길로만 세운다 — 필수 인자가 있는 원격 조종자): 이름 생성 함수를 내지 않아 "Add Component" 메뉴 · 씬 · 프리팹 읽기가 만들지 못한다(언리얼 UCLASS(NotPlaceable))
-REGISTER_REFLECT_FIELD( NotPlaceable, Flag, _bNotPlaceable, Manual )
-// 개발 구성에서만 등록하는 타입(배포 구성은 등록기 · 형식 정보가 없다): 테스트 · 개발 코드가 비공개 칸을 `TypeInfo::requireCodeProperty` 로 읽게 한다. 컴포넌트는 쓸 수 없다(팩토리 · 틱 등록이 배포에도 든다)
-REGISTER_REFLECT_FIELD( DevReflect, Flag, _bDevReflect, Manual )
-// 값 하나로 싣는 형식(핸들처럼 칸을 드러내지 않는 값): 구조체로 풀지 않고 형식의 멤버(`toText` · `assign` · `toString` · `hashState`)로 저장 글 · 상태 해시를 낸다(`ReflectValueOpsOf`). PROPERTY 칸 · 기반을 둘 수 없다(언리얼 `TStructOpsTypeTraits`)
-REGISTER_REFLECT_FIELD( Value, Flag, _bValue, Manual )
-// 리플렉션 인터페이스(상태 없는 계약 — 순수 가상만): 컴포넌트가 `PROPERTY( Interface = I )` 포트 멤버로 내보내고 `GameObject::findInterface<I>()` 가 찾는다(언리얼 UINTERFACE · 유니티 GetComponent<IFoo>)
-REGISTER_REFLECT_FIELD( Interface, Flag, _bInterface, Manual )
 // 직렬화 · 핫 리로드용 옛 타입 이름. 여러 개면 Alias="OldA, OldB"
 REGISTER_REFLECT_FIELD( Alias, NameList, _listAlias, Manual )
 // 지운 필드 이름: RemovedField="_oldA, _oldB". 세이브는 필드를 이름의 32 비트 해시로 싣는다 — 새 필드가 지운 이름 · 그 해시를 다시 쓰면 등록이 오류로 멈춘다(언리얼 CoreRedirects 의 지운 프로퍼티 기록)
@@ -97,26 +87,35 @@ REGISTER_REFLECT_FIELD( ReadValidate, Text, _readValidate, Manual )
 REGISTER_REFLECT_FIELD( TickMode, Text, _tickMode, Manual )
 // 타입의 저장 판(1 이상의 정수 · 정수 상수 이름). 칸 배치나 뜻을 바꾸면 올리고, 옛 판은 그 타입에 등록한 패치 사슬(`SW_TYPE_VERSION_PATCH`)이 올린다(ezEngine 타입 판 + GraphPatch 자리). 적지 않으면 첫 판(0)
 REGISTER_REFLECT_FIELD( Version, Count, _version, Manual )
+REGISTER_REFLECT_FIELD( HideInMenu, Flag, _bHideInMenu, Display )
+REGISTER_REFLECT_FIELD( Abstract, Flag, _bAbstract, Manual )
+REGISTER_REFLECT_FIELD( Static, Flag, _bStatic, Manual )
+// 데이터로 놓을 수 없는 컴포넌트(코드의 정본 길로만 세운다 — 필수 인자가 있는 원격 조종자): 이름 생성 함수를 내지 않아 "Add Component" 메뉴 · 씬 · 프리팹 읽기가 만들지 못한다(언리얼 UCLASS(NotPlaceable))
+REGISTER_REFLECT_FIELD( NotPlaceable, Flag, _bNotPlaceable, Manual )
+// 개발 구성에서만 등록하는 타입(배포 구성은 등록기 · 형식 정보가 없다): 테스트 · 개발 코드가 비공개 칸을 `TypeInfo::requireCodeProperty` 로 읽게 한다. 컴포넌트는 쓸 수 없다(팩토리 · 틱 등록이 배포에도 든다)
+REGISTER_REFLECT_FIELD( DevReflect, Flag, _bDevReflect, Manual )
+// 값 하나로 싣는 형식(핸들처럼 칸을 드러내지 않는 값): 구조체로 풀지 않고 형식의 멤버(`toText` · `assign` · `toString` · `hashState`)로 저장 글 · 상태 해시를 낸다(`ReflectValueOpsOf`). PROPERTY 칸 · 기반을 둘 수 없다(언리얼 `TStructOpsTypeTraits`)
+REGISTER_REFLECT_FIELD( Value, Flag, _bValue, Manual )
+// 리플렉션 인터페이스(상태 없는 계약 — 순수 가상만): 컴포넌트가 `PROPERTY( Interface = I )` 포트 멤버로 내보내고 `GameObject::findInterface<I>()` 가 찾는다(언리얼 UINTERFACE · 유니티 GetComponent<IFoo>)
+REGISTER_REFLECT_FIELD( Interface, Flag, _bInterface, Manual )
 
 // ── ENUM ─────────────────────────────────────────────────────────
 REGISTER_ENUM_FIELD( Meta, CustomMeta, _customMeta, Display )
 // TypeRegistry::enumToString · tryParseEnum 이 쓰는 Invalid 센티널과 (배타적) Count 센티널. 끝 열거자 `Count` 는 적지 않아도 Count 센티널이다(비트 플래그 제외)
 REGISTER_ENUM_FIELD( Invalid, Text, _invalidEnumerator, Manual )
 REGISTER_ENUM_FIELD( Count, Text, _countEnumerator, Manual )
-// 비트 플래그 연산자(|, &, ^, ~)를 만든다. 직렬화용 EnumInfo::_bIsBitFlag 도 켠다
-REGISTER_ENUM_FIELD( Flags, Flag, _bIsBitFlag, Manual )
 REGISTER_ENUM_FIELD( Alias, NameList, _listAlias, Manual )
 // 이름을 바꾸거나 지운 열거자를 읽을 지금 열거자: ValueAlias="OldIdle:Idle, OldRunning:Moving". 선언 없이 없앤 열거자를 저장된 데이터에서 읽으면 그 칸은 실패한다
 REGISTER_ENUM_FIELD( ValueAlias, RedirectList, _listValueAlias, Manual )
 // 열거자마다 드는 값(`ENUMERATOR( Data = … )`)의 형식: `ENUM( Data = "KartItemTraits" )`. 형식은 이 헤더에서 보여야 하고(열거 뒤에 선언해도 된다) 클래스 안 형식은 `Owner::Type` 으로 적는다.
 // 끝 표식은 `Count` 여야 하고 값이 0 부터 빈틈없어야 한다(생성 코드가 `EnumArray` 표를 만든다). 비트 플래그는 받지 않는다
 REGISTER_ENUM_FIELD( Data, Text, _dataTypeName, Manual )
+// 비트 플래그 연산자(|, &, ^, ~)를 만든다. 직렬화용 EnumInfo::_bIsBitFlag 도 켠다
+REGISTER_ENUM_FIELD( Flags, Flag, _bIsBitFlag, Manual )
 
 // ── ENUMERATOR (열거자 하나 — 언리얼 UMETA, 유니티 InspectorName). 열거자 이름 뒤에 `Red ENUMERATOR( DisplayName = "빨강" ),` 로 적는다 ──
 REGISTER_ENUMERATOR_FIELD( DisplayName, Text, _displayName, Display )
 REGISTER_ENUMERATOR_FIELD( Tooltip, Text, _tooltip, Display )
-// 에디터 선택지(콤보 · 체크박스)에서 숨긴다. 값은 그대로 읽고 쓴다
-REGISTER_ENUMERATOR_FIELD( Hidden, Flag, _bHidden, Display )
 // 에디터가 그 값을 그릴 색 · 단위(`Color = "Signal.Error"` 는 테마 색 토큰 이름, `Unit = "B/s"`). 값마다 고르는 switch 를 두지 않는다(언리얼 UMETA 의 임의 키 자리)
 REGISTER_ENUMERATOR_FIELD( Color, Name, _color, Display )
 REGISTER_ENUMERATOR_FIELD( Unit, Text, _unit, Display )
@@ -127,6 +126,8 @@ REGISTER_ENUMERATOR_FIELD( Text, Text, _text, Manual )
 // 끝 표식을 뺀 모든 열거자가 적는다(아니면 파서 오류). 틀린 값의 컴파일 오류는 이 줄을 가리킨다
 REGISTER_ENUMERATOR_FIELD( Data, Expression, _data, Manual )
 REGISTER_ENUMERATOR_FIELD( Meta, CustomMeta, _customMeta, Display )
+// 에디터 선택지(콤보 · 체크박스)에서 숨긴다. 값은 그대로 읽고 쓴다
+REGISTER_ENUMERATOR_FIELD( Hidden, Flag, _bHidden, Display )
 
 // ── PROPERTY ─────────────────────────────────────────────────────
 REGISTER_PROPERTY_FIELD( Category, Text, _category, Display )
@@ -137,13 +138,6 @@ REGISTER_PROPERTY_FIELD( Meta, CustomMeta, _customMeta, Display )
 REGISTER_PROPERTY_FIELD( EditCondition, Text, _editCondition, Editor )
 // 같은 식이 거짓이면 인스펙터가 숨긴다. 한 칸에 EditCondition 과 함께 적으면 파서 오류
 REGISTER_PROPERTY_FIELD( VisibleCondition, Text, _visibleCondition, Editor )
-// float3/float4 색을 HDR(1 을 넘는 값)로 고친다. 색 선택기이기도 하다
-REGISTER_PROPERTY_FIELD( ColorHDR, Flag, _bColorHDR, Editor )
-// 여러 줄 글 칸(string)
-REGISTER_PROPERTY_FIELD( Multiline, Flag, _bMultiline, Editor )
-// 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
-// 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
-REGISTER_PROPERTY_FIELD( Inspector, InspectorMode, _inspector, Display )
 // 경로 칸이 받는 파일: "*.png;*.dds". 끌어다 놓은 경로가 맞지 않으면 받지 않는다
 REGISTER_PROPERTY_FIELD( FileFilter, Text, _fileFilter, Editor )
 // 이 이름의 자동화 감시 값이다(`Watch = "Save.Written"`). 수 · bool 필드를 getter 없이 그대로 읽는다(언리얼 감시 창이 UPROPERTY 를 읽는 자리). 찾는 대상은 FUNCTION( Watch ) 와 같다. 에디터 메타데이터라 배포에는 없다
@@ -152,50 +146,16 @@ REGISTER_PROPERTY_FIELD( Watch, Text, _watch, Editor )
 REGISTER_PROPERTY_TEXT( AssetType, Text, _assetType )
 // 카탈로그 키 칸의 항목 종류 이름 `T` 입니다. 파서가 `CatalogKey<T>` 칸에 스스로 적는다(손으로 적지 않는다). 빌드가 구운 항목 종류 줄(`DataCatalogReferenceRules::findKeyTarget`)로 카탈로그를 찾는다
 REGISTER_PROPERTY_TEXT( CatalogKeyTag, Text, _catalogKeyTag )
-REGISTER_PROPERTY_FLAG( ReadOnly, _bReadOnly )
-// 에셋 경로 칸입니다. 파서가 `AssetRef<T>` · `DataPath` 칸에 스스로 켠다(손으로 적으면 파서 오류)
-REGISTER_PROPERTY_FLAG( AssetPath, _bAssetPath )
-// 값이 쓰는 자리(산출물 폴더 · 저장 파일)인 `DataPath` 칸이다. 참조 검사는 그 경로가 있는지 보지 않고, 에셋 옮기기는 경로를 고친다(생성 표 `AssetReferenceFields.list` 의 셋째 열 `write`).
-// 칸의 쓰임을 선언에 적는 자리는 언리얼 `UPROPERTY( meta = ( AllowedClasses ) )` 와 같다. `DataPath` 가 아닌 칸에 적으면 파서 오류
-REGISTER_PROPERTY_FIELD( WriteTarget, Flag, _bWriteTarget, Manual )
-// 어디에도 쓰지 않는 값이다. 인자가 이것 하나뿐이면 상태 선언일 뿐 리플렉션 칸을 만들지 않는다(반사 표에 없는 형식의 캐시 · 핸들도 적는다).
-// 칸으로 읽히는 값은 쓰임을 적은 키(ReadOnly · Watch · Interp · Inspector …)를 함께 적는다
-REGISTER_PROPERTY_FLAG( NoSave, _bNoSave )
-// 데이터 파일이 이 칸을 반드시 적어야 한다(빠지면 로드 오류 — 초기값은 형식일 뿐 기본값이 아니다)
-REGISTER_PROPERTY_FLAG( Required, _bRequired )
-// 이름 · 경로 칸(글 · hashed_string · DataPath · AssetID · TagID · AssetRef 와 그 vector — 형식 정체 `typeidentity::kArrNameFieldType`)의 C++ 문자열 기본값이 엔진이 정한 기본값이다 — 헤더 초기값에 둔다.
-// 이것도 Required 도 없는 이름 · 경로 칸의 문자열 기본값은 파서 오류다(데이터가 안 적으면 맞지 않는 이름이 조용히 쓰인다). 헤더 초기값이 없는 칸에 달아도 파서 오류
-REGISTER_PROPERTY_FIELD( DefaultName, Flag, _bDefaultName, Manual )
-// 이 칸이 목록 원소의 열쇠다 — 부모를 가리키는 데이터(`_base`)가 목록을 이 칸의 값으로 합친다(DataInheritance). 열쇠가 없는 목록은 자식이 적으면 통째로 바뀐다(언리얼은 배열을 통째로 델타 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋난다)
-REGISTER_PROPERTY_FLAG( InheritKey, _bInheritKey )
-// 바깥 문서(`JSONFields::readExternal`)의 이 글 · 수 칸은 숫자 · 숫자 글을 둘 다 받는다. 다른 칸은 JSON 형식이 칸 형식과 맞아야 읽힌다(Newtonsoft 의 기본 숫자 ↔ 글 변환을 칸마다 켜는 자리)
-REGISTER_PROPERTY_FLAG( LooseNumber, _bLooseNumber )
 // 이 포트 멤버가 내보내는 리플렉션 인터페이스(`PROPERTY( Interface = IHealthSource )`)다. 혼자 적고 리플렉션 칸을 만들지 않는다(직렬화 · 인스펙터에 포트가 실리지 않는다)
 REGISTER_PROPERTY_FIELD( Interface, Text, _interfaceName, Manual )
-// 칸이 둘 이상인 구조체와 그 목록은 표시 없이 XML 자식 원소다(`XMLFields`). 기본이 속성인 칸(글 · 수 목록, 칸이 하나인 구조체)을 자식 원소로 적을 때만 단다(C# `[XmlElement]` · `[XmlArray]` 자리). 구조체는 `<칸 …/>` 하나, 목록은 감싼 `<칸><item …/>…</칸>` 이다. JSON 에서는 보통 칸이다
-REGISTER_PROPERTY_FLAG( ChildElement, _bChildElement )
 // 자식 원소로 적는 목록 칸의 줄 이름이 `item` 이 아닐 때 적는다(C# `[XmlArrayItem]` 자리, 글 · 수 목록에 적으면 그 목록도 자식 원소다) — `<nodes><node …/></nodes>` 는 ItemElement = "node"
 REGISTER_PROPERTY_TEXT( ItemElement, Text, _itemElement )
 // XML 에서 칸을 적는 꼴을 형식의 기본과 다르게 고른다. JSON 에서는 보통 칸이고, 다른 낱말은 파서 오류다.
 // Repeated(`PropertyMetadataFlag::RepeatedElement`): 감싸는 원소 없이 부모 바로 아래 되풀이하는 자식 원소의 목록이다(`<clip …/><clip …/>`, C# 목록 칸의 `[XmlElement]` 자리). 줄 이름은 칸 이름이다. 컨테이너가 아니면 파서 오류
 // Text(`PropertyMetadataFlag::ElementText`): 원소의 본문 글이 이 칸의 값이다(`<layer name="cost">1 2 3</layer>` 의 `1 2 3`, C# `[XmlText]` 자리). 형식마다 하나이고, 빈 본문은 적지 않은 것이다
 REGISTER_PROPERTY_FIELD( XMLForm, Text, _xmlForm, Manual )
-// 반드시 적고 원소가 하나 이상이어야 하는 목록이다(JSON Schema `required` + `minItems: 1` 자리). Required 를 겸하므로 함께 적으면 파서 오류다. 컨테이너가 아니면 파서 오류
-REGISTER_PROPERTY_FLAG( NonEmpty, _bNonEmpty )
-// 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
-REGISTER_PROPERTY_FLAG( Replicated, _bReplicated )
 // 받은 값으로 바꾼 뒤 부를(`PropertyInfo::_pRepNotify`) 같은 타입의 메서드 — void fn() 또는 void fn( const T& oldValue ). 없거나 모양이 다르면 파서 오류
 REGISTER_PROPERTY_TEXT( RepNotify, Name, _repNotify )
-// 타입(기반 포함)에 하나라도 있으면 세이브(`SerializePurpose::SaveGame`)가 이것만 쓴다. 하나도 없는 타입은 전부 쓴다(`TypeInfo::hasSaveGameProperty`)
-REGISTER_PROPERTY_FLAG( SaveGame, _bSaveGame )
-// 플레이 중에만 의미가 있는 상태 — 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않고, 저작 파일에 있으면 로드 오류다(`PropertySerializer::shouldSerializeProperty`). NoSave · Required 와 함께 쓰면 파서 오류
-REGISTER_PROPERTY_FLAG( RuntimeState, _bRuntimeState )
-// 이 형식(이나 기반)의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는 값 멤버다(언리얼 커스텀 `Serialize` 자리). 반사로 실을 수 있으면 RuntimeState 를 쓰고,
-// 이 키는 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 주인이 다시 초기화한 뒤 읽는 칸)에만 쓴다.
-// 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 직렬화 함수가 없으면 파서 오류
-REGISTER_PROPERTY_FIELD( CustomSave, Flag, _bCustomSave, Manual )
-// 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
-REGISTER_PROPERTY_FLAG( Interp, _bInterp )
 // 이름 칸(hashed_string 과 그 vector)이 고르는 이름 표의 출처(`PropertyNameSource` 에 올린 이름: CollisionProfile · CollisionChannel · PhysicsMaterial · SortingLayer · NavArea).
 // 리플렉션 검증이 값이 표에 있는지 보고, 인스펙터는 그 표에서 고르게 한다. 언리얼 meta=(GetOptions=Fn) 자리이고, 검증도 같은 줄이 맡는다(에디터 단위는 타입 등록과 따로 붙어 런타임 메타데이터에 둔다)
 REGISTER_PROPERTY_TEXT( NameSource, Name, _nameSource )
@@ -218,14 +178,52 @@ REGISTER_PROPERTY_FIELD( Alias, NameList, _listAlias, Manual )
 // 리플렉션 이름(직렬화 키)을 멤버 이름과 다르게 준다. 적은 글이 그대로 데이터의 키다(Newtonsoft `[JsonProperty( "…" )]` 자리) — 앞 밑줄 · 불리언 `b` 를 떼는 규칙은 C++ 멤버 이름에만 걸린다.
 // 바깥 형식이 정한 키(유니티 셰이더 프로퍼티 `_Color`, 부하 시나리오 `_minWait`)와, 값이 객체 밖에 있는 프로퍼티(참조를 돌려주는 메서드에 붙인 PROPERTY)의 이름도 여기에 적는다
 REGISTER_PROPERTY_FIELD( Name, Text, _exactName, Manual )
+// 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
+// 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
+REGISTER_PROPERTY_FIELD( Inspector, InspectorMode, _inspector, Display )
+// float3/float4 색을 HDR(1 을 넘는 값)로 고친다. 색 선택기이기도 하다
+REGISTER_PROPERTY_FIELD( ColorHDR, Flag, _bColorHDR, Editor )
+// 여러 줄 글 칸(string)
+REGISTER_PROPERTY_FIELD( Multiline, Flag, _bMultiline, Editor )
+REGISTER_PROPERTY_FLAG( ReadOnly, _bReadOnly )
+// 에셋 경로 칸입니다. 파서가 `AssetRef<T>` · `DataPath` 칸에 스스로 켠다(손으로 적으면 파서 오류)
+REGISTER_PROPERTY_FLAG( AssetPath, _bAssetPath )
+// 값이 쓰는 자리(산출물 폴더 · 저장 파일)인 `DataPath` 칸이다. 참조 검사는 그 경로가 있는지 보지 않고, 에셋 옮기기는 경로를 고친다(생성 표 `AssetReferenceFields.list` 의 셋째 열 `write`).
+// 칸의 쓰임을 선언에 적는 자리는 언리얼 `UPROPERTY( meta = ( AllowedClasses ) )` 와 같다. `DataPath` 가 아닌 칸에 적으면 파서 오류
+REGISTER_PROPERTY_FIELD( WriteTarget, Flag, _bWriteTarget, Manual )
+// 어디에도 쓰지 않는 값이다. 인자가 이것 하나뿐이면 상태 선언일 뿐 리플렉션 칸을 만들지 않는다(반사 표에 없는 형식의 캐시 · 핸들도 적는다).
+// 칸으로 읽히는 값은 쓰임을 적은 키(ReadOnly · Watch · Interp · Inspector …)를 함께 적는다
+REGISTER_PROPERTY_FLAG( NoSave, _bNoSave )
+// 데이터 파일이 이 칸을 반드시 적어야 한다(빠지면 로드 오류 — 초기값은 형식일 뿐 기본값이 아니다)
+REGISTER_PROPERTY_FLAG( Required, _bRequired )
+// 이름 · 경로 칸(글 · hashed_string · DataPath · AssetID · TagID · AssetRef 와 그 vector — 형식 정체 `typeidentity::kArrNameFieldType`)의 C++ 문자열 기본값이 엔진이 정한 기본값이다 — 헤더 초기값에 둔다.
+// 이것도 Required 도 없는 이름 · 경로 칸의 문자열 기본값은 파서 오류다(데이터가 안 적으면 맞지 않는 이름이 조용히 쓰인다). 헤더 초기값이 없는 칸에 달아도 파서 오류
+REGISTER_PROPERTY_FIELD( DefaultName, Flag, _bDefaultName, Manual )
+// 이 칸이 목록 원소의 열쇠다 — 부모를 가리키는 데이터(`_base`)가 목록을 이 칸의 값으로 합친다(DataInheritance). 열쇠가 없는 목록은 자식이 적으면 통째로 바뀐다(언리얼은 배열을 통째로 델타 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋난다)
+REGISTER_PROPERTY_FLAG( InheritKey, _bInheritKey )
+// 바깥 문서(`JSONFields::readExternal`)의 이 글 · 수 칸은 숫자 · 숫자 글을 둘 다 받는다. 다른 칸은 JSON 형식이 칸 형식과 맞아야 읽힌다(Newtonsoft 의 기본 숫자 ↔ 글 변환을 칸마다 켜는 자리)
+REGISTER_PROPERTY_FLAG( LooseNumber, _bLooseNumber )
+// 칸이 둘 이상인 구조체와 그 목록은 표시 없이 XML 자식 원소다(`XMLFields`). 기본이 속성인 칸(글 · 수 목록, 칸이 하나인 구조체)을 자식 원소로 적을 때만 단다(C# `[XmlElement]` · `[XmlArray]` 자리). 구조체는 `<칸 …/>` 하나, 목록은 감싼 `<칸><item …/>…</칸>` 이다. JSON 에서는 보통 칸이다
+REGISTER_PROPERTY_FLAG( ChildElement, _bChildElement )
+// 반드시 적고 원소가 하나 이상이어야 하는 목록이다(JSON Schema `required` + `minItems: 1` 자리). Required 를 겸하므로 함께 적으면 파서 오류다. 컨테이너가 아니면 파서 오류
+REGISTER_PROPERTY_FLAG( NonEmpty, _bNonEmpty )
+// 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
+REGISTER_PROPERTY_FLAG( Replicated, _bReplicated )
+// 타입(기반 포함)에 하나라도 있으면 세이브(`SerializePurpose::SaveGame`)가 이것만 쓴다. 하나도 없는 타입은 전부 쓴다(`TypeInfo::hasSaveGameProperty`)
+REGISTER_PROPERTY_FLAG( SaveGame, _bSaveGame )
+// 플레이 중에만 의미가 있는 상태 — 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않고, 저작 파일에 있으면 로드 오류다(`PropertySerializer::shouldSerializeProperty`). NoSave · Required 와 함께 쓰면 파서 오류
+REGISTER_PROPERTY_FLAG( RuntimeState, _bRuntimeState )
+// 이 형식(이나 기반)의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는 값 멤버다(언리얼 커스텀 `Serialize` 자리). 반사로 실을 수 있으면 RuntimeState 를 쓰고,
+// 이 키는 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 주인이 다시 초기화한 뒤 읽는 칸)에만 쓴다.
+// 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 직렬화 함수가 없으면 파서 오류
+REGISTER_PROPERTY_FIELD( CustomSave, Flag, _bCustomSave, Manual )
+// 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
+REGISTER_PROPERTY_FLAG( Interp, _bInterp )
 
 // ── FUNCTION ─────────────────────────────────────────────────────
-// 개발 구성에서만 부를 수 있는 메서드다(비공개 포함, 단독으로만 적는다). 배포 구성에는 호출 함수 · 이름이 없고, 인자 · 반환 형식이 반사 형식이 아니어도 된다. 테스트 · 개발 코드가 `TypeInfo::requireDevMethod` 로 부른다(언리얼 UFUNCTION 이 비공개여도 `ProcessEvent` 로 불리는 자리)
-REGISTER_FUNCTION_FIELD( TestCallable, Flag, _bTestCallable, Manual )
 REGISTER_FUNCTION_FIELD( Category, Text, _category, Display )
 REGISTER_FUNCTION_FIELD( DisplayName, Text, _displayName, Display )
 REGISTER_FUNCTION_FIELD( Tooltip, Text, _tooltip, Display )
-REGISTER_FUNCTION_FIELD( CallInEditor, Flag, _bCallInEditor, Editor )
 // 개발 명령이다. 콘솔 `exec <오브젝트> <메서드> [인자…]` 로 부르고(`ExecFunctionCommand`, 언리얼 UFUNCTION(Exec)), 이름을 적으면(`DevCommand = "game.save"`) 그 이름으로도 부른다 —
 // 컴포넌트는 활성 씬에서 그 형식을 가진 첫 오브젝트, 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`)을 부른다. 메서드 줄은 개발 구성에만 든다.
 // 배포가 이름으로 부르는 표지(Command · 넷 역할)를 함께 적은 메서드만 줄이 배포에 남는다(`ParsedFunctionInfo::isDevOnlyRow`)
@@ -237,15 +235,18 @@ REGISTER_FUNCTION_FIELD( WallWatch, Text, _wallWatch, Editor )
 // 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
 REGISTER_FUNCTION_FIELD( EditorPreview, Text, _editorPreview, Editor )
 REGISTER_FUNCTION_FIELD( Meta, CustomMeta, _customMeta, Display )
+// 원격 호출(`RemoteCall`)의 연결마다 · 함수마다 초당 상한(1 이상의 정수 또는 그 생성 코드에서 보이는 정수 상수 이름 — 클래스 상수는 `Type::kName` 으로 적는다).
+// 적지 않은 함수는 연결 상한(`RemoteCallServer::Desc`)만 받는다 — 기본값으로 대신하는 것이 아니라 계약이다. `Server` 함수에만 적는다(다른 역할이면 등록이 거절한다)
+REGISTER_FUNCTION_FIELD( MaxCallsPerSecond, Count, _maxCallsPerSecond, Manual )
+// 개발 구성에서만 부를 수 있는 메서드다(비공개 포함, 단독으로만 적는다). 배포 구성에는 호출 함수 · 이름이 없고, 인자 · 반환 형식이 반사 형식이 아니어도 된다. 테스트 · 개발 코드가 `TypeInfo::requireDevMethod` 로 부른다(언리얼 UFUNCTION 이 비공개여도 `ProcessEvent` 로 불리는 자리)
+REGISTER_FUNCTION_FIELD( TestCallable, Flag, _bTestCallable, Manual )
+REGISTER_FUNCTION_FIELD( CallInEditor, Flag, _bCallInEditor, Editor )
 // 역할 이름(Server · Client · Multicast)을 단독 토큰으로 적는다 — `NetRole` 이라는 키는 없다
 REGISTER_FUNCTION_FIELD( NetRole, NetRole, _netRole, Manual )
 REGISTER_FUNCTION_FLAG( Reliable, _bReliable )
 REGISTER_FUNCTION_FLAG( Validate, _bValidate )
 // 게임 상태 명령 함수다. 리플레이 명령 트랙의 이름으로는 이 표지를 단 함수만 부른다(`GameCommandCall`) — 결과 형식 · 인자 꼴이 같은 다른 반사 함수는 부르지 못한다
 REGISTER_FUNCTION_FLAG( Command, _bCommand )
-// 원격 호출(`RemoteCall`)의 연결마다 · 함수마다 초당 상한(1 이상의 정수 또는 그 생성 코드에서 보이는 정수 상수 이름 — 클래스 상수는 `Type::kName` 으로 적는다).
-// 적지 않은 함수는 연결 상한(`RemoteCallServer::Desc`)만 받는다 — 기본값으로 대신하는 것이 아니라 계약이다. `Server` 함수에만 적는다(다른 역할이면 등록이 거절한다)
-REGISTER_FUNCTION_FIELD( MaxCallsPerSecond, Count, _maxCallsPerSecond, Manual )
 
 #undef REGISTER_REFLECT_FIELD
 #undef REGISTER_ENUM_FIELD

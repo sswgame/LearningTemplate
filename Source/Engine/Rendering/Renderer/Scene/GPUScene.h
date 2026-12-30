@@ -89,9 +89,9 @@ namespace sw
             return GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, GPUInstance::makeLightingChannelBits( lightingChannels ) };
         }
 
-        /** @brief 행의 패스 비트입니다(셰이더 `_visibility.x`). */
+        /** @brief 행의 패스 비트입니다(셰이더 `_passMask`). */
         GPUInstance::Flag getPass() const { return _pass; }
-        /** @brief 인스턴스 플래그 자리로 민 행 비트입니다(셰이더 `_visibility.y`). */
+        /** @brief 인스턴스 플래그 자리로 민 행 비트입니다(셰이더 `_viewMask`). */
         uint32 getViewBits() const { return _viewBits; }
         bool   isVisible( uint32 instanceFlags ) const { return GPUInstance::isVisibleInView( instanceFlags, _pass, _viewBits ); }
         bool   operator==( const GPUCullSlotVisibility& other ) const { return _pass == other._pass && _viewBits == other._viewBits; }

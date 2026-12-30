@@ -30,14 +30,14 @@ namespace sw
         PROPERTY( Replicated, Min = -32768, Max = 32768, Step = 0.01 )
         float3 _position{}; ///< 절대 자리(m, 1 cm 간격)
 
+        PROPERTY( Replicated )
+        uint8 _teleportCount{ 0 }; ///< 칸을 다시 쓴 번호. 다르면 같은 칸이라도 다른 물건이다
+
         PROPERTY( Replicated, MaxCount = 64 )
         string _name{}; ///< 서버 오브젝트의 이름. 줍기 명령이 이 이름을 되돌려 보낸다
 
         PROPERTY( Replicated, MaxCount = 160 )
         string _prefabPath{}; ///< 모습 프리팹(`PickupComponent::getSpawnPrefab`)
-
-        PROPERTY( Replicated )
-        uint8 _teleportCount{ 0 }; ///< 칸을 다시 쓴 번호. 다르면 같은 칸이라도 다른 물건이다
     };
 
     /**

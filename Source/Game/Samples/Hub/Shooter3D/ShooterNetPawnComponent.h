@@ -89,10 +89,10 @@ namespace sw
         uint8 _typeIndex{ 0 }; ///< 적 종류(`ShooterGameModeComponent::kEliteTypeIndex` 는 정예)
 
         PROPERTY( Replicated )
-        uint32 _appearanceSeed{ 0 };
+        uint8 _teleportCount{ 0 }; ///< 순간 이동 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
 
         PROPERTY( Replicated )
-        uint8 _teleportCount{ 0 }; ///< 순간 이동 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
+        uint32 _appearanceSeed{ 0 };
 
         PROPERTY( Replicated, Min = 0, Max = 100000, Step = 0.1 )
         float32 _health{ 0.0f }; ///< 산 적만 싣는다 — HP 바와 감시 값이 읽는다(피해는 서버가 정한다)

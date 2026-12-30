@@ -79,10 +79,11 @@ namespace sw
     private:
         TaskSubsystem* _pTaskManager; ///< 엔진 서비스가 묶여 있지 않으면 nullptr 이다(잡을 그 자리에서 실행한다)
         /** @brief 이 잡 시스템이 낸 엔진 태스크 전부입니다. 소멸이 `waitTaskGroup` 로 기다린다(따로 센 수를 양보하며 돌지 않는다 — 태스크 매니저의 대기 · 진단을 쓴다). */
-        TaskGroupHandle             _jobTaskGroup;
-        uint32                      _maxConcurrency;
-        ExecutorSlot                _arrExecutorSlot[kMaxExecutorSlotCount];
-        EventCount                  _executorExit; ///< 칸의 나옴 수가 오를 때 깨운다(`WaitForJobs` 가 잠드는 곳). 워커마다 쓰므로 읽기만 하는 앞 칸들과 같은 캐시 라인에 두지 않는다(그래서 패딩 64 바이트를 남긴다)
+        TaskGroupHandle _jobTaskGroup;
+        uint32          _maxConcurrency;
+        ExecutorSlot    _arrExecutorSlot[kMaxExecutorSlotCount];
+        /** @brief 칸의 나옴 수가 오를 때 깨웁니다(`WaitForJobs` 가 잠드는 곳). 워커마다 쓰므로 읽기만 하는 앞 칸들과 캐시 라인을 나눈다. */
+        alignas( constant::memory::kCacheLineBytes ) EventCount _executorExit;
         JPH::FixedSizeFreeList<Job> _jobs;
         /**
          * @brief 실행을 기다리는 잡입니다(MPMC 락프리, Jolt `JobSystemThreadPool` 의 잡 큐와 같은 자리).

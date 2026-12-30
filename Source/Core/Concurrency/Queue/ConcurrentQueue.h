@@ -407,7 +407,7 @@ namespace sw
         }
 
     private:
-        internal::OverflowList<T, TFull> _overflow; ///< 넘침 큐가 아니면 빈 형식이다
+        SW_NO_UNIQUE_ADDRESS internal::OverflowList<T, TFull> _overflow; ///< 넘침 큐가 아니면 빈 형식이라 자리를 차지하지 않는다(차지하면 다음 칸의 정렬 때문에 캐시 라인 하나가 빈다)
         alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _enqueuePosition{ 0 };
         alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _dequeuePosition{ 0 };
     };

@@ -11,7 +11,6 @@
 
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -823,7 +822,7 @@ namespace sw
             const bool bMainView = pView == &_state.getMainView();
             // 차례 표시를 갖췄는지(2 단계 가림 켬 · 인자 버퍼 · 용량)는 프레임 시작에 `collectCullJobs` 가 정했다.
             const bool bRowEarly = bMainView && bOccludes && _bOccludedOrdersReady != 0 && _lateCullCb.isValid();
-            view._cullPhase[0]   = bRowEarly ? FrameRendererUtil::kCullPhaseEarly : FrameRendererUtil::kCullPhaseSingle;
+            view._cullPhase      = bRowEarly ? FrameRendererUtil::kCullPhaseEarly : FrameRendererUtil::kCullPhaseSingle;
             bEarly               = bEarly || bRowEarly;
             if ( bMainView )
             {
@@ -924,17 +923,17 @@ namespace sw
         Memory::copy( params._frustumPlanes, renderView._frustum._arrPlane, sizeof( params._frustumPlanes ) );
         params._coneView      = GPUMeshletCulling::makeConeView( renderView._viewProj, renderView._position );
         const uint32 argsBase = scene.getCullLayout().getArgsBase( cullViewIndex );
-        params._control[0]    = bCountCulled && _state._passVisibility.isCountingCullReasons() ? 1u : 0u;
-        params._control[1]    = argsBase + scene.getCullStatsArgumentIndex();
-        params._control[2]    = argsBase;
+        params._bCountCulled  = bCountCulled && _state._passVisibility.isCountingCullReasons() ? 1u : 0u;
+        params._statsElement  = argsBase + scene.getCullStatsArgumentIndex();
+        params._argsBase      = argsBase;
         // 가림은 인스턴스 컬링의 주 시점 행과 같은 HZB · 행렬 · 치우침을 쓴다(2 단계 가림의 뒤 단계는 이번 프레임 깊이로 다시 지은 것).
         RHIBufferSRVIndex hzbSRV = _occlusion.getPlaceholderSRV();
         if ( pOcclusionView != nullptr )
         {
             GPUCullView row{};
             fillCullParams( cullViewIndex, renderView, pOcclusionView, false, row );
-            params._hzbViewProj = row._hzbViewProj;
-            params._hzbParams   = row._hzbParams;
+            params._hzbViewProj  = row._hzbViewProj;
+            params._hzbDepthBias = row._hzbDepthBias;
             Memory::copy( params._hzbControl, row._hzbControl, sizeof( params._hzbControl ) );
             if ( row._hzbControl[3] != 0u )
                 hzbSRV = pOcclusionView->_hzb._srv;
@@ -1061,15 +1060,15 @@ namespace sw
     {
         // 패스 · 레이어 판정은 빈 칸 판정 바로 뒤, 절두체 앞이다(gpu_cull.hlsl). 비트가 없는 인스턴스는 이 행에서 세지 않는다.
         const GPUCullSlotVisibility& visibility = _state._gpuScene.getCullSlotVisibility( cullViewIndex );
-        outParams._visibility[0]                = static_cast<uint32>( visibility.getPass() );
-        outParams._visibility[1]                = visibility.getViewBits();
+        outParams._passMask                     = static_cast<uint32>( visibility.getPass() );
+        outParams._viewMask                     = visibility.getViewBits();
         // 절두체는 뷰가 이미 가지고 있다. setViewProjection 이 행렬과 함께 갱신한다.
         // 여기서 다시 뽑으면 행렬만 바뀌고 평면이 바뀌지 않는 상태가 생길 수 있다.
         Memory::copy( outParams._frustumPlanes, renderView._frustum._arrPlane, sizeof( outParams._frustumPlanes ) );
         const GPUCullLayout& layout = _state._gpuScene.getCullLayout();
-        outParams._segment[0]       = layout.getArgsBase( cullViewIndex );
-        outParams._segment[1]       = layout.getVisibleBase( cullViewIndex );
-        outParams._segment[2]       = layout.getLODStateBase( cullViewIndex );
+        outParams._argsBase         = layout.getArgsBase( cullViewIndex );
+        outParams._visibleBase      = layout.getVisibleBase( cullViewIndex );
+        outParams._lodStateBase     = layout.getLODStateBase( cullViewIndex );
         // 인스턴스 LOD 선택은 그 뷰를 그리는 카메라로 한다. 추가 뷰는 자기 카메라, 그림자 슬롯과 주 시점은 주 카메라다(그림자는 가장 고운 단계가 아니라 카메라가 보는 단계로 그린다).
         // 절두체 밖의 가림 물체는 허용 오차가 무한이 아니라 거리에서 나온 값을 받는다. CPU 선택(`LODView::computeAllowedError`)은 그 경우 가장 낮은 단계였다.
         const RenderView&      lodView     = ( pView != nullptr ) ? pView->_cullInput : _state.getMainView()._cullInput;
@@ -1077,29 +1076,25 @@ namespace sw
         float32                scaleY      = 0.0f;
         float32                arrDepthRow[4];
         LODView::computeProjectionTerms( lodView._viewProj, arrDepthRow, scaleY );
-        outParams._lodDepthRow   = float4{ arrDepthRow };
-        outParams._lodView       = float4{ lodView._position, scaleY / lodSettings.computeErrorNDC() }; // 셰이더는 깊이 / w 로 허용 월드 오차를 낸다
-        outParams._lodControl[0] = 1u;
-        outParams._lodControl[3] = BitUtil::floatToBits( lodSettings._refineHysteresis );
+        outParams._lodDepthRow         = float4{ arrDepthRow };
+        outParams._lodView             = float4{ lodView._position, scaleY / lodSettings.computeErrorNDC() }; // 셰이더는 깊이 / w 로 허용 월드 오차를 낸다
+        outParams._lodRefineHysteresis = lodSettings._refineHysteresis;
         // 전환 상태 버퍼가 있는 뷰만 크로스페이드한다(없으면 진행량 0 — 단계를 바로 바꾸고 버퍼를 읽지 않는다).
-        outParams._lodControl[1] = bResetLODState ? 1u : 0u;
-        outParams._lodControl[2] = _state._gpuScene.hasLODState( cullViewIndex ) ? _lodFadeStep : 0u;
+        outParams._bLODStateReset = bResetLODState ? 1u : 0u;
+        outParams._lodFadeStep    = _state._gpuScene.hasLODState( cullViewIndex ) ? _lodFadeStep : 0u;
         // 화면 크기 문턱. 합친 그림자 칸은 점광 · 스폿 타일이 제 슬롯을 다 갖지 못하면 그 타일(모든 뷰가 함께 쓴다)도 그린다.
         const CullSlots::Range& cascades        = _state._cullSlots.getCascades();
         const uint32            mainShadowSlot  = _state.getMainView()._shadowCullSlot;
         const bool              bDrawsLocalTile = cullViewIndex == mainShadowSlot && _state._cullSlots.hasSharedLocalTile();
         const bool              bMainSunSlot    = isMainDirectionalShadowSlot( cullViewIndex, mainShadowSlot, cascades._base, cascades._count );
         const float32           threshold       = selectScreenRadiusThreshold( _state._settings, pView != nullptr, bMainSunSlot, bDrawsLocalTile );
-        outParams._sizeCull                     = float4{ computeSizeCullFactor( threshold, scaleY ), 0.0f, 0.0f, 0.0f };
+        outParams._sizeCullFactor               = computeSizeCullFactor( threshold, scaleY );
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )
             HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );
         // 빠진 수 나누기는 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 슬롯 구간의 끝 원소에 쌓인다.
         if ( _state._passVisibility.isCountingCullReasons() )
-        {
-            outParams._cullStats[0] = 1u;
-            outParams._cullStats[1] = _state._gpuScene.getCullStatsArgumentIndex();
-        }
+            outParams._statsElement = _state._gpuScene.getCullStatsArgumentIndex();
     }
 
     bool FramePassRecorder::isTwoPhaseOcclusionEnabled() const
@@ -1205,7 +1200,7 @@ namespace sw
         fillCullHeader( _lateInstanceCount, 1u, params );
         GPUCullView& row = params._views[0];
         fillCullParams( cullViewIndex, renderView, &view, _bLateLODReset != 0, row );
-        row._cullPhase[0]              = FrameRendererUtil::kCullPhaseLate;
+        row._cullPhase                 = FrameRendererUtil::kCullPhaseLate;
         const RHIBufferSRVIndex hzbSRV = row._hzbControl[3] != 0u ? view._hzb._srv : _occlusion.getPlaceholderSRV();
         _lateCullCb.update( cmd, &params, sizeof( params ) );
         // 매개변수는 앞 단계와 같은 표다(dispatchCullGroup). 뷰 표는 주 시점 한 행이다.

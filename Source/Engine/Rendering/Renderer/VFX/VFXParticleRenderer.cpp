@@ -41,7 +41,7 @@ namespace sw
              *          언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼(SubImageSize · 정렬 모드)와 같은 자리다. 셰이더와 같은 선언이라 굽기 크기 표가 이 sizeof 를 읽는다.
              */
             using DrawData = shadermath::ParticleDrawData;
-            static_assert( sizeof( DrawData ) % sizeof( float4 ) == 0, "DrawData must be whole float4 rows like particle.hlsl ParticleDrawData" );
+            static_assert( sizeof( DrawData ) % sizeof( uint32 ) == 0, "DrawData is staged as whole uint32 words" );
             /** @brief 순서 구간의 첫 칸이 플래그 칸 위 비트에 들어가는 한계입니다(넘으면 순서 없이 그리고 오류를 한 번 남긴다). */
             static constexpr uint32 kMaxOrderFirst = ( 0xFFFFFFFFu >> VFXParticleRenderer::kRootFlagOrderShift ) - 1u;
 

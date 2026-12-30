@@ -45,10 +45,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Max = 1.0, Step = 0.01 )
-        float32 _healthRatio{ 1.0f };
         PROPERTY( Min = 0 )
         int64 _experience{ 0 }; ///< 누적 경험치
+        PROPERTY( Min = 0.0, Max = 1.0, Step = 0.01 )
+        float32 _healthRatio{ 1.0f };
         PROPERTY( Min = 0, Max = 100 )
         int32 _affinity{ 0 };
         PROPERTY( Min = 0, Max = 100 )

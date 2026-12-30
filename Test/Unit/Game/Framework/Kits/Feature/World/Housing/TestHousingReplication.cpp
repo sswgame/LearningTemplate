@@ -387,8 +387,8 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         HousingNetFixture fixture( 100 );
         const auto    writeEdit = []( BitWriter& body, uint32 op, float32 x )
         {
-            body.writeVarUint( 1u );
             body.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
+            body.writeVarUint( 1u );
             body.writeBits( op, 4 );
             body.writeVarUint( static_cast<uint64>( hashed_string( "floor" ).getHash() ) );
             body.writeVarUint( 0u );
@@ -697,10 +697,10 @@ SW_TEST_CASE( HousingReplicationTest, BodiesAreStrict )
     using Bodies = test::NetBodyTestUtil;
     const HousingTransformNetState transform{ float2{ 1.5f, -2.0f }, 1, 0.5f };
     Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( HousingEditBody{} );
-    Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( HousingEditBody{ 1u, 7u, HousingEditOp::Visit, 300u, 4u, transform, HousingPlacementMode::Free } );
+    Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingEditMessage>>( HousingEditBody{ 7u, 1u, HousingEditOp::Visit, 300u, 4u, transform, HousingPlacementMode::Free } );
     Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingPlotDeltaMessage>>( HousingPlotDeltaBody{} );
     Bodies::expectStrict<NetHousingMessage::Table::MessageOf<NetHousingPlotDeltaMessage>>(
-        HousingPlotDeltaBody{ 7u, HousingPlotOwner::Other, -5, 9u, { 1u, 300u }, { HousingDeltaPlacement{ 2u, 300u, 1, true, transform }, HousingDeltaPlacement{ 3u, 1u, 0, false, transform } } } );
+        HousingPlotDeltaBody{ 7u, -5, HousingPlotOwner::Other, 9u, { 1u, 300u }, { HousingDeltaPlacement{ 2u, 300u, 1, true, transform }, HousingDeltaPlacement{ 3u, 1u, 0, false, transform } } } );
 
     HousingPlotDeltaBody tooMany;
     tooMany._listRemovedID.resize( static_cast<size_t>( NetHousingMessage::kMaxDeltaEntries ) + 1u );
@@ -713,8 +713,8 @@ SW_TEST_CASE( HousingReplicationTest, BodiesAreStrict )
     {
         const int32 countBits = BitMath::computeBitsRequired( 0, NetHousingMessage::kMaxDeltaEntries );
         delta.writeVarUint( 7u );    // 부지
-        delta.writeBits( owner, 2 ); // 주인
         delta.writeVarInt( 0 );      // 잔액
+        delta.writeBits( owner, 2 ); // 주인
         delta.writeVarUint( 1u );    // 다음 배치 id
         delta.writeBits( removedCount, countBits );
         delta.writeBits( 0u, countBits ); // 새로 · 바뀐 배치 수

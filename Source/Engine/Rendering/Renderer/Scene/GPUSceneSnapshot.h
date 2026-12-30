@@ -100,9 +100,9 @@ namespace sw
             return ( bMainPass ? static_cast<uint32>( Flag::MainPass ) : 0u ) | ( bShadow ? static_cast<uint32>( Flag::Shadow ) : 0u ) |
                    ( bCapture ? static_cast<uint32>( Flag::Capture ) : 0u ) | makeLightingChannelBits( lightingChannels ) | ( ( layerMask & kAllLayers ) << kLayerShift );
         }
-        /** @brief 카메라 · 캡처 컬링 행의 레이어 비트입니다(`GPUCullView::_visibility.y`, 인스턴스 플래그 자리로 민 카메라 마스크). */
+        /** @brief 카메라 · 캡처 컬링 행의 레이어 비트입니다(`GPUCullView::_viewMask`, 인스턴스 플래그 자리로 민 카메라 마스크). */
         static constexpr uint32 makeViewLayerBits( uint32 viewLayerMask ) { return ( viewLayerMask & kAllLayers ) << kLayerShift; }
-        /** @brief 조명 채널 비트를 인스턴스 플래그 자리로 민 값입니다. 그림자 컬링 행의 `_visibility.y` 가 빛의 채널을 이 꼴로 든다. */
+        /** @brief 조명 채널 비트를 인스턴스 플래그 자리로 민 값입니다. 그림자 컬링 행의 `_viewMask` 가 빛의 채널을 이 꼴로 든다. */
         static constexpr uint32 makeLightingChannelBits( uint32 lightingChannels ) { return ( lightingChannels & shaderslot::kLightingChannelAllMask ) << kChannelShift; }
         /**
          * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 행 비트 @p viewBits(`makeViewLayerBits` 또는 `makeLightingChannelBits`)의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.

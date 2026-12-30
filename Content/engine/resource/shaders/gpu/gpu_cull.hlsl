@@ -37,7 +37,7 @@
  * 그리지 않는다 — 큰 물체는 굵은 밉에서 판정한다(언리얼 HZB 가림과 같다). 모서리 하나라도 카메라 뒤 · 가까운 평면 앞이면, 사각형이 화면 밖이면 판정하지 않는다(보인다).
  * 상자 → 사각형 · 밉 고르기는 C++ HZBScreenRect::projectBox · HZBLayout::selectMip 과 같은 식이다(단위 테스트 HZBPyramidTest).
  *
- * 2 단계 가림(행의 _cullPhase.x, C++ FramePassRecorder::recordLateOcclusion — Adria · VQEngine · Niagara 의 two-phase occlusion):
+ * 2 단계 가림(행의 _cullPhase, C++ FramePassRecorder::recordLateOcclusion — Adria · VQEngine · Niagara 의 two-phase occlusion):
  *   1 앞 단계 — 프레임 그래프에서 지난 프레임 HZB 로 판정하고, 가려져 빠진 불투명(sortMode 0) 차례를 u3 의 목록에 모은다. 머리(binding_slots.hlsli SW_OCCLUDED_ORDERS_*)는
  *     목록 길이와 뒤 단계 그룹 수다(되돌리기 커널이 앞 단계 행이면 비운다).
  *   2 뒤 단계 — 깊이 프리패스 뒤 그 깊이로 다시 지은 HZB 로 목록의 차례만 다시 판정해 이제 보이는 것을 앞 단계가 남긴 성긴 칸 · 블록 개수에 더한다(되돌리지 않는다).
@@ -64,7 +64,7 @@
 // 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
 
 // 디스패치 상수와 뷰 표의 행(GPUCullView)은 C++ 가 함께 컴파일하는 선언 하나다. 디스패치 한 번이 여러 컬링 슬롯을 거른다(스레드 그룹의 y 가 행,
-// 언리얼 FInstanceCullingManager 가 뷰들을 한 번에 거르는 자리). 슬롯의 산출물은 모든 슬롯이 나눠 쓰는 버퍼의 구간이고(C++ GPUCullLayout) _segment 가 그 시작이다.
+// 언리얼 FInstanceCullingManager 가 뷰들을 한 번에 거르는 자리). 슬롯의 산출물은 모든 슬롯이 나눠 쓰는 버퍼의 구간이고(C++ GPUCullLayout) `_argsBase` · `_visibleBase` · `_lodStateBase` 가 그 시작이다.
 #include "shared/scene/scene_compute_params.hlsli"
 
 SW_DECLARE_CBUFFER( CullParams, SW_SLOT_COMPUTE_CB )
@@ -85,7 +85,7 @@ bool isViewInRange( uint viewIndex )
 /** @brief 행 @p viewIndex 슬롯 구간의 간접 인자 원소 @p element 의 바이트 주소입니다. */
 uint slotArgsAddress( uint viewIndex, uint element, uint offset )
 {
-    return SceneDrawArgs::address( g_Cull._views[viewIndex]._segment.x + element, offset );
+    return SceneDrawArgs::address( g_Cull._views[viewIndex]._argsBase + element, offset );
 }
 
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
@@ -101,7 +101,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_OccludedOrders, 3 ); // 앞 단계가 �
 /// 커널들의 그룹 크기다. 앞 단계가 목록에 64 개를 더할 때마다 뒤 단계 그룹 수를 하나 올린다. 흩뿌리기 커널은 그룹 하나가 블록 하나라 블록 칸 수(1 << SW_CULL_COMPACT_BLOCK_SHIFT)와 같아야 한다.
 #define SW_CULL_THREAD_COUNT 64
 
-/// 컬링 단계(행의 _cullPhase.x) — 머리말 참고. 한 단계(0)는 목록 버퍼를 건드리지 않는다.
+/// 컬링 단계(행의 _cullPhase) — 머리말 참고. 한 단계(0)는 목록 버퍼를 건드리지 않는다.
 static const uint kCullPhaseEarly    = SW_CULL_PHASE_EARLY;
 static const uint kCullPhaseLate     = SW_CULL_PHASE_LATE;
 static const uint kOccludedCountWord = SW_OCCLUDED_ORDERS_COUNT_WORD;
@@ -126,13 +126,13 @@ uint computeBlockWords()
 /** @brief 행 @p viewIndex 의 성긴 칸 @p cell(가시 구간 번호)의 원소 번호입니다. @p cell 이 V 이상이면 바로 뒤의 블록 개수 칸이다(되돌리기 커널이 둘을 한 번에 비운다). */
 uint sparseIndex( uint viewIndex, uint cell )
 {
-    return g_Cull._views[viewIndex]._segment.y + g_Cull._visibleSlotCount + cell;
+    return g_Cull._views[viewIndex]._visibleBase + g_Cull._visibleSlotCount + cell;
 }
 
 /** @brief 행 @p viewIndex 의 블록 칸 @p block 의 개수 원소 번호입니다. */
 uint blockCountIndex( uint viewIndex, uint block )
 {
-    return g_Cull._views[viewIndex]._segment.y + 2u * g_Cull._visibleSlotCount + block;
+    return g_Cull._views[viewIndex]._visibleBase + 2u * g_Cull._visibleSlotCount + block;
 }
 
 /** @brief 행 @p viewIndex 의 블록 칸 @p block 의 시작 자리 원소 번호입니다. */
@@ -161,17 +161,17 @@ uint computeBatchBlockCount( uint batchIndex )
 }
 
 /**
- * @brief 빠진 인스턴스 하나를 셉니다(행의 _cullStats.x 가 1 일 때만). 통계 원소의 `_indexCountPerInstance` 는 절두체 밖, `_instanceCount` 는 가림이다.
+ * @brief 빠진 인스턴스 하나를 셉니다(행의 `_statsElement` 가 있을 때만). 통계 원소의 `_indexCountPerInstance` 는 절두체 밖, `_instanceCount` 는 가림이다.
  * @details 절두체 밖은 앞 · 한 단계만 센다(뒤 단계는 앞 단계가 절두체를 지난 차례만 본다). 가림은 마지막 판정만 센다 — 앞 단계가 뒤 단계로 넘긴 불투명 차례는 세지 않는다.
  */
 void countCulled( uint viewIndex, bool bFrustum )
 {
-    if ( g_Cull._views[viewIndex]._cullStats.x == 0u )
+    if ( g_Cull._views[viewIndex]._statsElement == kInvalidIndex )
         return;
     if ( bFrustum )
-        g_IndirectArgs.InterlockedAdd( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsIndexCountOffset ), 1u );
+        g_IndirectArgs.InterlockedAdd( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._statsElement, kSceneDrawArgsIndexCountOffset ), 1u );
     else
-        g_IndirectArgs.InterlockedAdd( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 1u );
+        g_IndirectArgs.InterlockedAdd( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._statsElement, kSceneDrawArgsInstanceCountOffset ), 1u );
 }
 
 bool isVisible( uint viewIndex, float3 center, float radius )
@@ -255,7 +255,7 @@ float computeLODAllowedError( uint viewIndex, float3 center, float radius, float
  */
 bool isTooSmallOnScreen( uint viewIndex, float3 center, float radius )
 {
-    const float factor = g_Cull._views[viewIndex]._sizeCull.x;
+    const float factor = g_Cull._views[viewIndex]._sizeCullFactor;
     if ( factor <= 0.0f )
         return false;
     const float3 toEye           = center - g_Cull._views[viewIndex]._lodView.xyz;
@@ -284,7 +284,7 @@ uint selectLODLevel( uint headBatch, uint levelCount, float allowedError )
 /** @brief 행 @p viewIndex 의 HZB 에 월드 상자(중심 @p center, 반 크기 @p extent — 구면 반지름을 세 축에 넣는다)가 가렸으면 true 입니다(hzb_occlusion.hlsli). */
 bool isOccluded( uint viewIndex, float3 center, float3 extent )
 {
-    return isBoxHiddenByHZB( g_Cull._views[viewIndex]._hzbViewProj, g_Cull._views[viewIndex]._hzbControl, g_Cull._views[viewIndex]._hzbParams.x, center, extent );
+    return isBoxHiddenByHZB( g_Cull._views[viewIndex]._hzbViewProj, g_Cull._views[viewIndex]._hzbControl, g_Cull._views[viewIndex]._hzbDepthBias, center, extent );
 }
 
 /**
@@ -334,13 +334,13 @@ void appendOccluded( uint orderIndex )
 
 /**
  * @brief LOD 그룹 인스턴스의 단계 전환 상태를 한 프레임 진행하고 이번 프레임에 그릴 것을 정합니다.
- * @details 상태(`g_LODState[슬롯 구간 + 칸]`)는 슬롯마다 하나이고 칸에 묶인다(칸이 고정이라 배치를 다시 만들어도 이어진다 — C++ 은 구간을 새로 만든 프레임 · 뷰 컷에만 `_lodControl.y` 로 비운다).
+ * @details 상태(`g_LODState[슬롯 구간 + 칸]`)는 슬롯마다 하나이고 칸에 묶인다(칸이 고정이라 배치를 다시 만들어도 이어진다 — C++ 은 구간을 새로 만든 프레임 · 뷰 컷에만 `_bLODStateReset` 으로 비운다).
  *          비트: 0..7 지금 단계, 8..15 직전 단계, 16..23 전환 진행(0..255, 255 = 끝), 24..31 칸 차례(`@p slotSerial` 의 아래 8비트).
  *          칸 차례가 다르면 그 칸을 다른 물체가 받은 것이다(지우고 다시 등록) — 지난 물체의 단계 · 크로스페이드를 이어받지 않고 처음 보는 인스턴스처럼 바로 그 단계다.
  *
  *          전환은 상보 디더 크로스페이드다 — 새 단계는 진행 비율만큼의 픽셀(문턱 <= L / 16), 직전 단계는 나머지 픽셀(문턱 >= L / 16)을 그려 둘이 겹치지도 비지도 않는다
  *          (binding.hlsli `Appearance::clipDither` 가 음수 등장 비율을 상보 패턴으로 읽는다). 진행 도중 단계가 또 바뀌면 지금의 새 단계가 직전 단계가 되어 새로 시작한다.
- *          고운 쪽으로 돌아가는 것은 CPU 선택과 같이 허용 오차가 여유(`_lodControl.w`)만큼 더 줄어야 한다. 등장 디더 중인 인스턴스(`_appearance < 1`)는 같은 디더를 쓰므로 전환을 건너뛰고 바로 바꾼다.
+ *          고운 쪽으로 돌아가는 것은 CPU 선택과 같이 허용 오차가 여유(`_lodRefineHysteresis`)만큼 더 줄어야 한다. 등장 디더 중인 인스턴스(`_appearance < 1`)는 같은 디더를 쓰므로 전환을 건너뛰고 바로 바꾼다.
  *
  * @param outLevel      그릴 새(현재) 단계
  * @param outPrevious   직전 단계(전환 중일 때만 쓴다)
@@ -348,8 +348,8 @@ void appendOccluded( uint orderIndex )
  */
 void advanceLODFade( uint viewIndex, uint instanceID, uint slotSerial, uint headBatch, uint levelCount, float allowedError, float appearance, out uint outLevel, out uint outPrevious, out uint outFadeLevel )
 {
-    const bool bStateful   = g_Cull._views[viewIndex]._lodControl.z != 0u;
-    const uint stateIndex  = g_Cull._views[viewIndex]._segment.z + instanceID;
+    const bool bStateful   = g_Cull._views[viewIndex]._lodFadeStep != 0u;
+    const uint stateIndex  = g_Cull._views[viewIndex]._lodStateBase + instanceID;
     const uint state       = bStateful ? g_LODState[stateIndex] : 0u;
     const uint serialBits  = slotSerial & kLODStateSerialMask;
     const bool bSameSerial = ( ( state >> kLODStateSerialShift ) & kLODStateSerialMask ) == serialBits;
@@ -357,9 +357,9 @@ void advanceLODFade( uint viewIndex, uint instanceID, uint slotSerial, uint head
     uint       previous    = ( state >> 8u ) & 0xFFu;
     uint       progress    = ( state >> 16u ) & 0xFFu;
     uint       target      = selectLODLevel( headBatch, levelCount, allowedError );
-    const bool bReset      = g_Cull._views[viewIndex]._lodControl.y != 0u || bStateful == false || bSameSerial == false || current >= levelCount || previous >= levelCount;
+    const bool bReset      = g_Cull._views[viewIndex]._bLODStateReset != 0u || bStateful == false || bSameSerial == false || current >= levelCount || previous >= levelCount;
     if ( bReset == false && target < current )
-        target = min( selectLODLevel( headBatch, levelCount, allowedError * ( 1.0f + asfloat( g_Cull._views[viewIndex]._lodControl.w ) ) ), current );
+        target = min( selectLODLevel( headBatch, levelCount, allowedError * ( 1.0f + g_Cull._views[viewIndex]._lodRefineHysteresis ) ), current );
 
     const bool bFadeOn = bStateful && appearance >= 1.0f;
     if ( bReset || bFadeOn == false )
@@ -377,7 +377,7 @@ void advanceLODFade( uint viewIndex, uint instanceID, uint slotSerial, uint head
     }
     else if ( progress < 255u )
     {
-        progress = min( 255u, progress + g_Cull._views[viewIndex]._lodControl.z );
+        progress = min( 255u, progress + g_Cull._views[viewIndex]._lodFadeStep );
     }
     if ( bStateful )
         g_LODState[stateIndex] = current | ( previous << 8u ) | ( progress << 16u ) | ( serialBits << kLODStateSerialShift );
@@ -398,7 +398,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     const uint viewIndex   = groupID.y;
     if ( isViewInRange( viewIndex ) == false )
         return;
-    if ( g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseLate )
+    if ( g_Cull._views[viewIndex]._cullPhase == kCullPhaseLate )
     {
         if ( threadIndex == 0u )
             g_IndirectArgs.Store3( 0u, uint3( g_OccludedOrders[0], g_OccludedOrders[1], g_OccludedOrders[2] ) );
@@ -411,18 +411,18 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
         return;
     g_IndirectArgs.Store( slotArgsAddress( viewIndex, batchIndex, kSceneDrawArgsInstanceCountOffset ), 0u );
     // 앞 단계 행이면 가려진 차례 목록을 비운다(그룹 수 0 · 1 · 1, 길이 0). 목록 버퍼는 하나라 앞 단계 행은 묶음에 하나뿐이다.
-    if ( batchIndex == 0u && g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseEarly )
+    if ( batchIndex == 0u && g_Cull._views[viewIndex]._cullPhase == kCullPhaseEarly )
     {
         g_OccludedOrders[0]                  = 0u;
         g_OccludedOrders[1]                  = 1u;
         g_OccludedOrders[2]                  = 1u;
         g_OccludedOrders[kOccludedCountWord] = 0u;
     }
-    if ( batchIndex == 0u && g_Cull._views[viewIndex]._cullStats.x != 0u )
+    if ( batchIndex == 0u && g_Cull._views[viewIndex]._statsElement != kInvalidIndex )
     {
-        g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsIndexCountOffset ), 0u );
-        g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 0u );
-        g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsStartIndexOffset ), 0u ); // 빠진 메시렛(meshlet_cull.hlsl)
+        g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._statsElement, kSceneDrawArgsIndexCountOffset ), 0u );
+        g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._statsElement, kSceneDrawArgsInstanceCountOffset ), 0u );
+        g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._statsElement, kSceneDrawArgsStartIndexOffset ), 0u ); // 빠진 메시렛(meshlet_cull.hlsl)
     }
 }
 #elif defined( SW_CULL_BLOCK_OFFSETS )
@@ -440,7 +440,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     const uint viewIndex  = groupID.y;
     if ( batchIndex >= g_Cull._batchCount || isViewInRange( viewIndex ) == false )
         return;
-    if ( g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseLate && g_BatchInfo[batchIndex]._sortMode != 0u )
+    if ( g_Cull._views[viewIndex]._cullPhase == kCullPhaseLate && g_BatchInfo[batchIndex]._sortMode != 0u )
         return;
     const uint blockStart = computeBlockStart( batchIndex );
     const uint blockCount = computeBatchBlockCount( batchIndex );
@@ -501,7 +501,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     const uint block        = groupID.x;
     const uint batchIndex   = findBlockBatch( block );
     const uint blockInBatch = block - computeBlockStart( batchIndex );
-    const bool bLateSorted  = g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseLate && g_BatchInfo[batchIndex]._sortMode != 0u;
+    const bool bLateSorted  = g_Cull._views[viewIndex]._cullPhase == kCullPhaseLate && g_BatchInfo[batchIndex]._sortMode != 0u;
     if ( blockInBatch >= computeBatchBlockCount( batchIndex ) || bLateSorted )
         return;
     const uint visibleBase     = g_BatchInfo[batchIndex]._visibleBase;
@@ -520,8 +520,8 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     }
     if ( bVisible )
     {
-        const uint rank                                                                = g_VisibleInstanceIDs[blockOffsetIndex( viewIndex, block )] + s_arrRank[groupThreadID.x] - 1u; // 배치 안 그리는 자리
-        g_VisibleInstanceIDs[g_Cull._views[viewIndex]._segment.y + visibleBase + rank] = entry;
+        const uint rank                                                                  = g_VisibleInstanceIDs[blockOffsetIndex( viewIndex, block )] + s_arrRank[groupThreadID.x] - 1u; // 배치 안 그리는 자리
+        g_VisibleInstanceIDs[g_Cull._views[viewIndex]._visibleBase + visibleBase + rank] = entry;
     }
 }
 #elif defined( SW_CULL_COMPACT_ARGS )
@@ -583,7 +583,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     // 스레드 하나가 한 행(슬롯)의 그리는 차례 하나다. 인스턴스(칸)는 차례 → 칸 목록에서 읽는다 — 칸 순 버퍼라 차례와 칸이 다르다.
     // 2 단계 가림의 뒤 단계는 스레드 하나가 앞 단계 목록의 항목 하나다. 목록의 차례는 불투명이라 아래 투명 길에 닿지 않고, LOD 전환도 앞 단계에서
     // 진행하지 않았다(가림 판정이 LOD 앞이다). 목록 버퍼는 하나라 앞 · 뒤 단계 행은 한 디스패치에 하나뿐이다(C++ 가 주 시점만 준다).
-    const uint phase      = g_Cull._views[viewIndex]._cullPhase.x;
+    const uint phase      = g_Cull._views[viewIndex]._cullPhase;
     uint       orderIndex = dispatchThreadID.x;
     if ( phase == kCullPhaseLate )
     {
@@ -610,7 +610,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
         return;
     // 이 행의 패스(그림자 끈 인스턴스는 그림자 행에서) · 레이어(카메라가 보지 않는 레이어)가 아니면 세지 않는다. 절두체 판정 앞이라 빠진 인스턴스는 일이 없다.
     // 같은 판정의 CPU 쪽은 C++ GPUInstance::isVisibleInView 다(단위 테스트가 본다).
-    if ( ( instance._instanceFlags & g_Cull._views[viewIndex]._visibility.x ) == 0u || ( instance._instanceFlags & g_Cull._views[viewIndex]._visibility.y ) == 0u )
+    if ( ( instance._instanceFlags & g_Cull._views[viewIndex]._passMask ) == 0u || ( instance._instanceFlags & g_Cull._views[viewIndex]._viewMask ) == 0u )
         return;
     // 투명 정렬 배치(sortMode 1 · 2)는 차례를 적는다 — instance_sort.hlsl 이 차례로 정렬한 뒤 칸으로 바꾼다. 나머지는 칸을 바로 적는다.
     const uint visibleID = ( headInfo._sortMode != 0u ) ? orderIndex : instanceID;
@@ -653,7 +653,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     }
 
     // LOD 그룹이 아니면 머리 배치에 한 번 쓴다.
-    if ( g_Cull._views[viewIndex]._lodControl.x == 0u || headInfo._lodLevelCount <= 1u )
+    if ( headInfo._lodLevelCount <= 1u )
     {
         appendVisible( message, viewIndex, headBatch, cellInBatch, visibleID );
         return;

@@ -141,9 +141,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        uint32 _requestID{ 0 };
-        PROPERTY()
         uint64 _plotHash{ 0 };
+        PROPERTY()
+        uint32 _requestID{ 0 };
         PROPERTY()
         HousingEditOp _op{ HousingEditOp::Claim };
         PROPERTY()
@@ -181,9 +181,9 @@ namespace sw
         PROPERTY()
         uint64 _plotHash{ 0 };
         PROPERTY()
-        HousingPlotOwner _owner{ HousingPlotOwner::None };
-        PROPERTY()
         int64 _funds{ 0 };
+        PROPERTY()
+        HousingPlotOwner _owner{ HousingPlotOwner::None };
         PROPERTY()
         uint32 _nextPlacementID{ 0 };
         PROPERTY( MaxCount = NetHousingMessage::kMaxDeltaEntries )

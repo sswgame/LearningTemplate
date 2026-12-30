@@ -347,40 +347,53 @@ namespace sw::editor
         };
 
         /**
-         * @brief `EditorWidgets::drawButton` 이 그릴 단추입니다. 칸은 자주 쓰는 순서라 뒤 칸은 대개 비워 둔다.
+         * @brief `EditorWidgets::drawButton` 이 그릴 단추입니다. 생성자 인자는 자주 쓰는 순서이고 칸은 큰 정렬부터 놓는다.
          * @details 아이콘 모양은 `_pID` 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. `StateIcon` 은 상태마다 아이콘이 달라 id 도 상태마다 다르다.
          */
         struct SW_EDITOR_API ButtonDesc
         {
-            EditorButtonType     _shape           = EditorButtonType::Icon;
-            const utf8*          _pID             = nullptr;              ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
-            bool                 _bOn             = false;                ///< 토글 상태. 눌림만 있는 단추는 false
-            const utf8*          _pIcon           = nullptr;              ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
-            const utf8*          _pTooltip        = nullptr;              ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
-            const utf8*          _pIconOff        = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
-            const utf8*          _pTooltipOff     = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
-            bool                 _bDefaultOn      = false;                ///< `RowStateIcon` 의 기본 상태
-            const utf8*          _pDisabledReason = nullptr;              ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
-            EditorButtonShortcut _shortcut{};                             ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
-            const utf8*          _pTooltipDetail = nullptr;               ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
-            EditorSize           _size           = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
-            ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
+            const utf8*          _pID;                          ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
+            const utf8*          _pIcon;                        ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
+            const utf8*          _pTooltip;                     ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
+            const utf8*          _pIconOff;                     ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
+            const utf8*          _pTooltipOff;                  ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
+            const utf8*          _pDisabledReason = nullptr;    ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
+            const utf8*          _pTooltipDetail  = nullptr;    ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
+            EditorButtonShortcut _shortcut{};                   ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
+            EditorSize           _size = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
+            ImGuiDir             _arrowDir{};                   ///< `Arrow` 의 방향
+            EditorButtonType     _shape;
+            uint8                _bOn        : 1; ///< 토글 상태. 눌림만 있는 단추는 false
+            uint8                _bDefaultOn : 1; ///< `RowStateIcon` 의 기본 상태
 
-            /** @brief 툴팁이 있는 글 단추(`Text` · `SmallText` · `Chip`)입니다. 툴팁 칸이 아이콘 칸 뒤라 중괄호 초기화로는 쓰지 않는 칸을 채워야 한다. */
+            /** @brief 자주 쓰는 순서로 받는 단추입니다. 인자에 없는 칸은 만든 뒤에 정한다. */
+            ButtonDesc( EditorButtonType shape, const utf8* pID, bool bOn = false, const utf8* pIcon = nullptr, const utf8* pTooltip = nullptr, const utf8* pIconOff = nullptr, const utf8* pTooltipOff = nullptr, bool bDefaultOn = false )
+                : _pID{ pID }
+                , _pIcon{ pIcon }
+                , _pTooltip{ pTooltip }
+                , _pIconOff{ pIconOff }
+                , _pTooltipOff{ pTooltipOff }
+                , _shape{ shape }
+                , _bOn{ bOn ? SW_TRUE : SW_FALSE }
+                , _bDefaultOn{ bDefaultOn ? SW_TRUE : SW_FALSE }
+            {
+            }
+
+            /** @brief 툴팁이 있는 글 단추(`Text` · `SmallText` · `Chip`)입니다. 툴팁 인자가 아이콘 인자 뒤라 생성자로는 쓰지 않는 인자를 채워야 한다. */
             static ButtonDesc labeled( EditorButtonType shape, const utf8* pLabel, const utf8* pTooltip )
             {
                 ButtonDesc desc{ shape, pLabel };
                 desc._pTooltip = pTooltip;
                 return desc;
             }
-            /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
+            /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기는 생성자 인자에 없다. */
             static ButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
             {
                 ButtonDesc desc{ EditorButtonType::Text, pLabel };
                 desc._size = size;
                 return desc;
             }
-            /** @brief 화살표 단추입니다. 방향 칸이 맨 뒤라 `sizedText` 처럼 따로 만든다. */
+            /** @brief 화살표 단추입니다. 방향은 생성자 인자에 없다. */
             static ButtonDesc arrow( const utf8* pID, ImGuiDir dir, const utf8* pTooltip = nullptr )
             {
                 ButtonDesc desc{ EditorButtonType::Arrow, pID };
@@ -393,29 +406,49 @@ namespace sw::editor
         /** @brief `EditorWidgets::drawToggle` 이 그릴 토글입니다. 툴팁 · 막힘 까닭 규칙은 `ButtonDesc` 와 같다. */
         struct ToggleDesc
         {
-            EditorToggleType _shape           = EditorToggleType::Checkbox;
-            const utf8*      _pLabel          = nullptr; ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
-            bool*            _pValue          = nullptr; ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
-            bool             _bOn             = false;   ///< `Radio` 가 골라졌는지
+            const utf8*      _pLabel;                    ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
+            bool*            _pValue;                    ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
             const utf8*      _pTooltip        = nullptr; ///< 툴팁. 띄우는 프레임에만 그린다
             const utf8*      _pDisabledReason = nullptr; ///< nullptr 가 아니면 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
+            EditorToggleType _shape;
+            uint8            _bOn : 1; ///< `Radio` 가 골라졌는지
+
+            /** @brief 자주 쓰는 순서로 받는 토글입니다. 툴팁 · 막힘 까닭은 만든 뒤에 정한다. */
+            ToggleDesc( EditorToggleType shape, const utf8* pLabel, bool* pValue = nullptr, bool bOn = false )
+                : _pLabel{ pLabel }
+                , _pValue{ pValue }
+                , _shape{ shape }
+                , _bOn{ bOn ? SW_TRUE : SW_FALSE }
+            {
+            }
         };
 
         /**
-         * @brief `EditorWidgets::drawTreeNode` 가 그릴 트리 노드 · 접는 머리입니다. 앞 칸은 자주 쓰는 순서다.
+         * @brief `EditorWidgets::drawTreeNode` 가 그릴 트리 노드 · 접는 머리입니다.
          * @details `_pID` 가 없으면 `_pLabel` 이 보이는 이름표이자 ImGui id 다(`##` · `###` 규칙 그대로). 잎(`_bLeaf`)은 깊이를 넣지 않아 부르는 쪽이 닫을 짝을 세지 않는다.
          */
         struct TreeNodeDesc
         {
-            EditorTreeNodeType  _shape     = EditorTreeNodeType::Node;
-            const utf8*         _pLabel    = nullptr;
-            EditorTreeNodeFlags _flags     = EditorTreeNodeFlags::None;
-            const utf8*         _pID       = nullptr; ///< 이름표와 따로 둘 id(`ImGui::TreeNodeEx( str_id, fmt )`). nullptr 면 이름표가 id
-            bool                _bSelected = false;
-            bool                _bLeaf     = false; ///< 펼칠 것이 없는 행. 화살표가 없고 깊이를 넣지 않는다
-            optional<bool>      _setOpen{};         ///< 값이 있으면 이 프레임의 펼침을 그 값으로 정한다(모델이 펼침을 든 트리, 언리얼 Outliner 의 ExpansionState)
+            const utf8*         _pLabel;
+            const utf8*         _pID; ///< 이름표와 따로 둘 id(`ImGui::TreeNodeEx( str_id, fmt )`). nullptr 면 이름표가 id
             const utf8*         _pTooltip        = nullptr;
             const utf8*         _pDisabledReason = nullptr; ///< nullptr 가 아니면 노드를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
+            EditorTreeNodeFlags _flags;
+            EditorTreeNodeType  _shape;
+            uint8               _bSelected : 1;
+            uint8               _bLeaf     : 1; ///< 펼칠 것이 없는 행. 화살표가 없고 깊이를 넣지 않는다
+            optional<bool>      _setOpen{};     ///< 값이 있으면 이 프레임의 펼침을 그 값으로 정한다(모델이 펼침을 든 트리, 언리얼 Outliner 의 ExpansionState)
+
+            /** @brief 자주 쓰는 순서로 받는 노드입니다. 고름 · 잎 · 펼침 · 툴팁 · 막힘 까닭은 만든 뒤에 정한다. */
+            TreeNodeDesc( EditorTreeNodeType shape, const utf8* pLabel, EditorTreeNodeFlags flags = EditorTreeNodeFlags::None, const utf8* pID = nullptr )
+                : _pLabel{ pLabel }
+                , _pID{ pID }
+                , _flags{ flags }
+                , _shape{ shape }
+                , _bSelected{ SW_FALSE }
+                , _bLeaf{ SW_FALSE }
+            {
+            }
         };
 
         /**
