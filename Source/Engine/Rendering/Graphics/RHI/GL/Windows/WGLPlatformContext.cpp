@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/RHI/GL/Windows/WGLPlatformContext.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"

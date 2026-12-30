@@ -4,7 +4,7 @@
 
 #include "Dev/Engine/Data/Reflection/PrivateField.h"
 
-#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
+#include "Engine/World/Destruction/FractureBaseComponent.h"
 
 namespace sw
 {

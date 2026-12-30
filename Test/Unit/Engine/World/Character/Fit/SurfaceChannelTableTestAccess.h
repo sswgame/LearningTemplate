@@ -6,6 +6,8 @@
 #include "Engine/World/Character/CharacterDataReader.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "SurfaceChannelTableTestAccess.h is test-only"
 #endif

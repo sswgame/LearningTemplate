@@ -18,12 +18,9 @@ namespace sw
     {
         struct HTTP2ConnectionInternal
         {
-            static constexpr uint32 kNoErrorCode          = 0;
-            static constexpr uint32 kProtocolErrorCode    = 1;
-            static constexpr uint32 kFlowControlErrorCode = 3;
-            static constexpr uint32 kFrameSizeErrorCode   = 6;
-            static constexpr uint32 kCancelErrorCode      = 8;
-            static constexpr uint32 kCompressionErrorCode = 9;
+            static constexpr uint32 kNoErrorCode       = 0;
+            static constexpr uint32 kProtocolErrorCode = 1;
+            static constexpr uint32 kCancelErrorCode   = 8;
 
             static constexpr uint32 kWindowMask               = 0x7FFFFFFFu; ///< WINDOW_UPDATE 증가량의 예약 비트를 뺀 마스크
             static constexpr size_t kPaddingLengthSize        = 1;
