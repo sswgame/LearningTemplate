@@ -24,7 +24,8 @@ namespace sw
 
 namespace sw::editor
 {
-    class EditorStateTextHistory;
+    template <typename TSnapshot, typename TSaved>
+    class EditSnapshotHistory;
     struct EditorPreferencesRegistration;
 
     /**
@@ -37,7 +38,7 @@ namespace sw::editor
         /** @brief 파일에 쓰는 함수입니다. 썼으면 true 입니다. */
         using SaveDelegate = Delegate<bool()>;
 
-        /** @param readInteraction 편집 되돌리기가 구간을 쥘지 정할 때 읽는 위젯 상호작용입니다(`EditorStateTextHistory`). 창은 `EditorWidgets::getEditInteraction` 을 건다. 쓰기는 `EditorPreferencesStore::saveOpened` 다. */
+        /** @param readInteraction 편집 되돌리기가 구간을 쥘지 정할 때 읽는 위젯 상호작용입니다(`EditSnapshotHistory::bindBaseline`). 창은 `EditorWidgets::getEditInteraction` 을 건다. 쓰기는 `EditorPreferencesStore::saveOpened` 다. */
         explicit PreferencesViewModel( Delegate<EditInteraction()> readInteraction );
         /** @brief 쓰기 함수 @p save 를 받아 만듭니다. 쓰기가 지는 경우를 테스트가 정한다(`ProfilerPerformanceViewModel` 이 시계를 받는 것과 같다). */
         PreferencesViewModel( Delegate<EditInteraction()> readInteraction, SaveDelegate save );
@@ -88,16 +89,16 @@ namespace sw::editor
         [[nodiscard]] bool restoreSection( const string& sectionID, string_view text );
 
     private:
-        unique_ptr<CommandStack>                     _pStack;                ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다
-        unique_ptr<EditorStateTextHistory>           _pHistory;              ///< 편집 되돌리기(`_pStack` 에 쌓인다)
-        SaveDelegate                                 _save;                  ///< 파일 쓰기(기본 `EditorPreferencesStore::saveOpened`)
-        vector<const EditorPreferencesRegistration*> _listVisibleSection;    ///< 검색 글에 맞는 섹션(등록 순서)
-        string                                       _sectionFilterText;     ///< 목록을 지은 때의 검색 글
-        uint32                                       _sectionListGeneration; ///< 목록을 지은 때의 섹션 등록 세대
-        uint32                                       _sectionTypeGeneration; ///< 목록을 지은 때의 타입 레지스트리 세대
-        uint8                                        _bSectionListBuilt : 1; ///< 한 번이라도 지었는지(세대가 0 부터라 첫 프레임을 세대로 가를 수 없다)
-        uint8                                        _bModifiedOnly;
-        const EditorPreferencesRegistration*         _pSelected;       ///< 늘 `_listVisibleSection` 안의 항목이거나 nullptr 다(`refreshVisibleSections` 가 맞춘다)
-        optional<MonotonicNanoseconds>               _pendingSaveTime; ///< 저장을 기다리는 첫 편집 시각(비었으면 기다리지 않는다)
+        unique_ptr<CommandStack>                        _pStack;                ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다
+        unique_ptr<EditSnapshotHistory<string, string>> _pHistory;              ///< 편집 되돌리기(`_pStack` 에 쌓인다)
+        SaveDelegate                                    _save;                  ///< 파일 쓰기(기본 `EditorPreferencesStore::saveOpened`)
+        vector<const EditorPreferencesRegistration*>    _listVisibleSection;    ///< 검색 글에 맞는 섹션(등록 순서)
+        string                                          _sectionFilterText;     ///< 목록을 지은 때의 검색 글
+        uint32                                          _sectionListGeneration; ///< 목록을 지은 때의 섹션 등록 세대
+        uint32                                          _sectionTypeGeneration; ///< 목록을 지은 때의 타입 레지스트리 세대
+        uint8                                           _bSectionListBuilt : 1; ///< 한 번이라도 지었는지(세대가 0 부터라 첫 프레임을 세대로 가를 수 없다)
+        uint8                                           _bModifiedOnly;
+        const EditorPreferencesRegistration*            _pSelected;       ///< 늘 `_listVisibleSection` 안의 항목이거나 nullptr 다(`refreshVisibleSections` 가 맞춘다)
+        optional<MonotonicNanoseconds>                  _pendingSaveTime; ///< 저장을 기다리는 첫 편집 시각(비었으면 기다리지 않는다)
     };
 } // namespace sw::editor

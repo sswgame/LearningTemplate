@@ -74,14 +74,14 @@ namespace sw::editor
         , _bSavedForImport{ SW_FALSE }
         , _bNoDataFile{ SW_FALSE }
     {
-        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( Delegate<ClipTrackContent()>, [this]()
         { return _content; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const ClipTrackContent& snapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<bool( const ClipTrackContent& )>, [this]( const ClipTrackContent& snapshot )
         {
             _content = snapshot;
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const ClipTrackContent& snapshot )
+                             SW_DELEGATE_LAMBDA( Delegate<uint64( const ClipTrackContent& )>, []( const ClipTrackContent& snapshot )
         { return static_cast<uint64>( ClipTrackEditModelInternal::makeEntryText( snapshot ).size() ); } ),
                              std::move( readInteraction ) );
     }

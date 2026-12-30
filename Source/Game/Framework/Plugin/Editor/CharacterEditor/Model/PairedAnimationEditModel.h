@@ -18,7 +18,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
@@ -48,7 +48,7 @@ namespace sw::editor
             PairedAnimationRolePhase _phase{ PairedAnimationRolePhase::Waiting };
         };
 
-        using InteractionDelegate = EditorDocumentState<PairedAnimationContentDef>::InteractionDelegate;
+        using InteractionDelegate = UndoRecorder::InteractionDelegate;
 
         /**
          * @brief 되돌리기를 @p stack(짝 애니메이션 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
@@ -64,7 +64,7 @@ namespace sw::editor
         // --- 조회 ----------------------------------------------------------------------------------------------------
 
         const PairedAnimationContentDef& getContent() const { return _content; }
-        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(편집 단계 번호 — `EditorDocumentState::isUnsaved`). */
+        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(편집 단계 번호 — `EditSnapshotHistory::isUnsaved`). */
         bool isUnsaved() const { return _state.isUnsaved(); }
         /** @brief 지금 내용을 다시 읽어 규칙(런타임 검사)에 맞으면 true 입니다. 틀린 이유는 로그로 나갑니다. */
         bool isValid() const;
@@ -133,13 +133,8 @@ namespace sw::editor
         string saveToString() const { return PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::OmitDefaults ); }
 
     private:
-        using CaptureDelegate = EditorDocumentState<PairedAnimationContentDef>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<PairedAnimationContentDef>::ApplyDelegate;
-        using MeasureDelegate = EditorDocumentState<PairedAnimationContentDef>::MeasureDelegate;
-
-    private:
         PairedAnimationContentDef                      _content;
-        EditorDocumentState<PairedAnimationContentDef> _state; ///< 저장한 글 · 되돌리기
+        EditSnapshotHistory<PairedAnimationContentDef> _state; ///< 저장한 글 · 되돌리기
         float32                                        _scrubTime;
         int32                                          _selectedNotify; ///< 고른 알림(`_listNotify` 번호, 없으면 -1)
     };

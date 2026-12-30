@@ -15,7 +15,8 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -36,7 +37,7 @@ namespace sw::editor
         }
     } // namespace
 
-    GlobalVariablesViewModel::GlobalVariablesViewModel( EditorStateTextHistory& history )
+    GlobalVariablesViewModel::GlobalVariablesViewModel( EditSnapshotHistory<string>& history )
         : _history{ history }
         , _editName{}
         , _uniquePinnedVar{}
@@ -192,7 +193,7 @@ namespace sw::editor
     {
         _editName.clear();
         resetAllToDefault();
-        _history.clear();
+        _history.clearSource();
     }
 
     void GlobalVariablesViewModel::beginEdit( const string& name )
@@ -229,11 +230,11 @@ namespace sw::editor
 
     void GlobalVariablesViewModel::selectEdit( const vector<string>& listName )
     {
-        EditorStateTextHistory::Source source;
+        EditSnapshotHistory<string>::Source source;
         // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
         source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [pListName = sw::make_shared<const vector<string>>( listName )]()
         { return EditorGlobalVariableCommands::captureValues( *pListName ); } );
-        source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view text )
+        source._apply   = SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
         {
             if ( EditorGlobalVariableCommands::applyPresetText( text ) == false )
                 return false;
@@ -241,7 +242,7 @@ namespace sw::editor
             _bUndoMoved = SW_TRUE;
             return true;
         } );
-        _history.selectSource( source );
+        _history.selectSource( std::move( source ) );
         _editName.clear();
     }
 
@@ -280,7 +281,7 @@ namespace sw::editor
         if ( EditorGlobalVariableCommands::applyPresetText( text ) == false )
             return false;
         _editName.clear();
-        _history.clear();
+        _history.clearSource();
         return true;
     }
 

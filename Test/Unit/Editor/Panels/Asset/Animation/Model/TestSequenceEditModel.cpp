@@ -3,8 +3,9 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Base/Workspace/Undo/DocumentEditTransaction.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
@@ -938,27 +939,29 @@ SW_TEST_CASE( SequenceEditModelTest, EditOperationNotifiesOnceWithModelName )
 }
 
 /**
- * @brief [SequenceEditModelTest] 채널 값 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — 문서 패널의 `EditorStateTextHistory` 와 같은 `DocumentEditTransaction` 길)
+ * @brief [SequenceEditModelTest] 채널 값 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — 문서 패널과 같은 `EditSnapshotHistory::bindBaseline` 길)
  * @details 감사 E-16 으로 알림이 놓을 때 한 번에서 값마다로 바뀌었다 — 구간이 묶지 못하면 끌기 한 번이 프레임마다 한 단계가 된다(감사 P0-1 의 되풀이).
  */
 SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     SW_REQUIRE_TRUE( document.addTrack( SequenceTrackType::Transform ) );
-    DocumentEditTransaction span;
-    span.resetBaseline( document._asset.toXML() );
-    EditInteraction interaction{ EditInteraction::Continuous };
-    uint32          stepCount{ 0 };
-    uint32          notifyCount{ 0 };
-    const auto      capture = [&document]()
-    { return document._asset.toXML(); };
-    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&]( string_view label )
+    CommandStack                stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    EditInteraction             interaction{ EditInteraction::Continuous };
+    uint32                      notifyCount{ 0 };
+    EditSnapshotHistory<string> history{ stack };
+    history.bindBaseline( SW_DELEGATE_LAMBDA( UndoRecorder::InteractionDelegate, [&interaction, &notifyCount]()
     {
-        ++notifyCount;
-        if ( span.updateEdit( label, interaction, capture ).has_value() )
-            ++stepCount;
-    } ) };
-    document.setDocumentEditRecorder( recorder );
+        ++notifyCount; // 기록이 알림마다 한 번 읽는다
+        return interaction;
+    } ) );
+    EditSnapshotHistory<string>::Source source;
+    source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [&document]()
+    { return document._asset.toXML(); } );
+    source._apply   = SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, []( const string& )
+    { return false; } ); // 이 테스트는 되돌리지 않는다
+    history.selectSource( std::move( source ) );
+    document.setDocumentEditRecorder( history.getEditRecorder() );
 
     SequenceKeyTrack& track = document._asset._listTrack[0];
     for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex )
@@ -966,11 +969,10 @@ SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
         (void)document.setChannelValue( track, 0, 0.0f, static_cast<float32>( frameIndex ) );
     }
     SW_EXPECT_TRUE( notifyCount >= 5u );
-    SW_EXPECT_EQUAL( stepCount, 0u );      // 끄는 동안은 쥔다
-    interaction = EditInteraction::Commit; // 놓았다(`flushDocumentInteraction`)
-    if ( span.isHolding() && span.finish( capture() ).has_value() )
-        ++stepCount;
-    SW_EXPECT_EQUAL( stepCount, 1u );
+    SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } ); // 끄는 동안은 쥔다
+    interaction = EditInteraction::Commit;                   // 놓았다(`flushDocumentInteraction`)
+    history.flush();
+    SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 1 } );
 }
 
 SW_TEST_FILE_END()

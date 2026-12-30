@@ -13,7 +13,7 @@
 
 #include "Editor/Base/Workspace/Asset/CatalogXMLText.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogChildSection.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogInheritanceView.h"
 
@@ -41,7 +41,7 @@ namespace sw::editor
             string         _duplicateID{}; ///< 두 행이 같이 쓰는 첫 id(규칙 표가 선언한 열쇠 칸, `CatalogInheritanceView::findKeyAttribute`). 없으면 비어 있습니다 — 로더는 겹친 id 를 거절하므로 저장 전에 알린다
         };
 
-        using InteractionDelegate = EditorDocumentState<string>::InteractionDelegate;
+        using InteractionDelegate = UndoRecorder::InteractionDelegate;
 
         /**
          * @brief 되돌리기 명령을 @p stack(문서 패널의 스택)에 올립니다. Ctrl+Z · History 창이 이 문서의 편집을 움직인다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다.
@@ -68,7 +68,7 @@ namespace sw::editor
         /** @brief 원문을 다시 훑을 때마다 오르는 세대입니다(읽기 · 편집 · 되돌리기 모두). 원문에서 파생한 값을 캐시한 쪽이 견준다. */
         uint32        getGeneration() const { return _generation; }
         const string& getSavedText() const { return _state.getSaved(); }
-        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditorDocumentState::isUnsaved`). */
+        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditSnapshotHistory::isUnsaved`). */
         bool                  isUnsaved() const { return _state.isUnsaved(); }
         bool                  isParsed() const { return _parsed.isParsed(); }
         const string&         getError() const { return _error; }
@@ -180,12 +180,8 @@ namespace sw::editor
         string getRootName() const;
 
     private:
-        using CaptureDelegate = EditorDocumentState<string>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<string>::ApplyDelegate;
-
-    private:
         string                      _text;
-        EditorDocumentState<string> _state; ///< 저장된 원문 · 되돌리기
+        EditSnapshotHistory<string> _state; ///< 저장된 원문 · 되돌리기
         string                      _error;
         CatalogXMLText              _parsed;
         vector<Group>               _listGroup;

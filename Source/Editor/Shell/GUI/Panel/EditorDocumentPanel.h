@@ -29,7 +29,8 @@ namespace sw
 namespace sw::editor
 {
     class DocumentEditRecorder;
-    class EditorStateTextHistory;
+    template <typename TSnapshot, typename TSaved>
+    class EditSnapshotHistory;
     class EditorWorkspaceSubsystem;
     struct EditorAssetIndexEntry;
     struct EditorAssetMoveEvent;
@@ -212,7 +213,7 @@ namespace sw::editor
         [[nodiscard]] bool validateSaveAsTarget( string_view assetPath ) const;
         /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outListPath 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */
         static void appendFileToSave( string_view path, vector<DiskPath>& outListPath );
-        /** @brief 끌기 · 글 칸 구간을 쥐고 있으면(아직 단계로 올리지 않았다) true 입니다(`EditorStateTextHistory::isHolding`). */
+        /** @brief 끌기 · 글 칸 구간을 쥐고 있으면(아직 단계로 올리지 않았다) true 입니다(`EditSnapshotHistory::isHolding`). */
         bool hasUnsavedEditsOutsideStack() const override;
         /**
          * @brief 이 문서의 편집 알림 창구입니다 — 패널이 만들 때 자기 Model 에 넘기고, Model 이 문서를 바꾼 뒤 알린다(`DocumentEditRecorder::notifyEdited`, 감사 E-16).
@@ -329,26 +330,26 @@ namespace sw::editor
         static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent );
 
     private:
-        string                                  _loadedAssetPath;
-        string                                  _pendingFocusPath;
-        string                                  _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). `reloadDocument` 가 읽기에 넘기고 비운다
-        string                                  _savingAssetPath;   ///< 지금 저장이 쓰는 자리(`prepareDocumentForSave` 가 `getSaveAssetPath` 로 잡고 `onDocumentSaved` 가 열린 경로로 삼는다)
-        string                                  _lastSavedDocumentText;
-        Subscription                            _assetsMovedSubscription; ///< 작업 공간의 에셋 옮김 알림 — 열린 문서의 경로를 새 id 로 고친다
-        unique_ptr<EditorStateTextHistory>      _pTextHistory;            ///< 문서 글 되돌리기(알림 창구 · 쥔 구간 · 단계). 패널이 사라지면 그 단계가 스택에서 빠진다. 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
-        vector<string>                          _listRecentPath;
-        vector<string>                          _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
-        EditorAssetType                         _type;
-        fixed_string<constant::buffer::kMax128> _openFilter;
-        uint8                                   _bLoaded        : 1;
-        uint8                                   _bConfirmSwitch : 1;
-        uint8                                   _bLoadFailed    : 1;
-        uint8                                   _bMovedUnsaved  : 1; ///< 옮길 때 미저장이었다(`_movedText` 를 얹는다)
-        [[maybe_unused]] uint8                  _reserved       : 4;
-        vector<uint32>                          _listOpenShown;    ///< `_openFilter` 를 통과한 `_listOpenCandidate` 번호(프레임마다 다시 거르지 않는다)
-        optional<string>                        _openShownFilter;  ///< `_listOpenShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
-        string                                  _movedText;        ///< 문서를 옮길 때의 글 — 새 자리에서 다시 읽은 뒤 미저장이던 편집을 얹고, 글이 같으면 되돌리기 기록을 잇는다(`markDocumentLoaded`)
-        uint64                                  _lastCopyTextHash; ///< 디스크에 쓴 마지막 자동 저장 사본의 글 해시(`confirmAutosaveCopy`). 0 은 사본 없음이고 읽기 · 저장이 비운다
+        string                                          _loadedAssetPath;
+        string                                          _pendingFocusPath;
+        string                                          _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). `reloadDocument` 가 읽기에 넘기고 비운다
+        string                                          _savingAssetPath;   ///< 지금 저장이 쓰는 자리(`prepareDocumentForSave` 가 `getSaveAssetPath` 로 잡고 `onDocumentSaved` 가 열린 경로로 삼는다)
+        string                                          _lastSavedDocumentText;
+        Subscription                                    _assetsMovedSubscription; ///< 작업 공간의 에셋 옮김 알림 — 열린 문서의 경로를 새 id 로 고친다
+        unique_ptr<EditSnapshotHistory<string, string>> _pTextHistory;            ///< 문서 글 되돌리기(알림 창구 · 쥔 구간 · 단계). 패널이 사라지면 그 단계가 스택에서 빠진다. 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
+        vector<string>                                  _listRecentPath;
+        vector<string>                                  _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
+        EditorAssetType                                 _type;
+        fixed_string<constant::buffer::kMax128>         _openFilter;
+        uint8                                           _bLoaded        : 1;
+        uint8                                           _bConfirmSwitch : 1;
+        uint8                                           _bLoadFailed    : 1;
+        uint8                                           _bMovedUnsaved  : 1; ///< 옮길 때 미저장이었다(`_movedText` 를 얹는다)
+        [[maybe_unused]] uint8                          _reserved       : 4;
+        vector<uint32>                                  _listOpenShown;    ///< `_openFilter` 를 통과한 `_listOpenCandidate` 번호(프레임마다 다시 거르지 않는다)
+        optional<string>                                _openShownFilter;  ///< `_listOpenShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
+        string                                          _movedText;        ///< 문서를 옮길 때의 글 — 새 자리에서 다시 읽은 뒤 미저장이던 편집을 얹고, 글이 같으면 되돌리기 기록을 잇는다(`markDocumentLoaded`)
+        uint64                                          _lastCopyTextHash; ///< 디스크에 쓴 마지막 자동 저장 사본의 글 해시(`confirmAutosaveCopy`). 0 은 사본 없음이고 읽기 · 저장이 비운다
     };
 
     /**

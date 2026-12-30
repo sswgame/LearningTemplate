@@ -250,19 +250,18 @@ namespace sw
 
     void CommandStack::markSavePoint()
     {
-        History& history      = getSavePointHistory();
-        history._savedVersion = history.getVersion();
+        History& history   = getSavePointHistory();
+        history._savePoint = editor::EditSavePoint{ history.getVersion() };
     }
 
     bool CommandStack::isAtSavePoint() const
     {
-        const History& history = getSavePointHistory();
-        return history.getVersion() == history._savedVersion;
+        return getSavePointHistory().isAtSavePoint();
     }
 
     void CommandStack::markUnsaved()
     {
-        getSavePointHistory()._savedVersion = _nextVersion++;
+        getSavePointHistory()._savePoint = editor::EditSavePoint{ _nextVersion++ };
     }
 
     uint64 CommandStack::measureHeldBytes( const Command& cmd )
@@ -442,7 +441,7 @@ namespace sw
     uint32 CommandStack::dropOwnedBy( History& inoutHistory, uint64 ownerID )
     {
         vector<Command>& inoutListCommand = inoutHistory._listCommand;
-        const bool       bWasAtSavePoint  = inoutHistory.getVersion() == inoutHistory._savedVersion;
+        const bool       bWasAtSavePoint  = inoutHistory.isAtSavePoint();
         uint32           droppedCount{ 0 };
         size_t           keptCount{ 0 };
         size_t           keptBeforeIndex{ 0 };
@@ -460,12 +459,11 @@ namespace sw
             ++keptCount;
         }
         inoutListCommand.resize( keptCount );
-        inoutHistory._index      = keptBeforeIndex;
-        const uint64 keptVersion = inoutHistory.getVersion();
+        inoutHistory._index = keptBeforeIndex;
         if ( bWasAtSavePoint )
-            inoutHistory._savedVersion = keptVersion;
-        else if ( keptVersion == inoutHistory._savedVersion )
-            inoutHistory._savedVersion = _nextVersion++; // 빠진 명령의 편집은 상태에 남았다. 아래 명령이 맨 위가 됐다고 저장 지점으로 보면 미저장을 놓친다
+            inoutHistory._savePoint = editor::EditSavePoint{ inoutHistory.getVersion() };
+        else if ( inoutHistory.isAtSavePoint() )
+            inoutHistory._savePoint = editor::EditSavePoint{ _nextVersion++ }; // 빠진 명령의 편집은 상태에 남았다. 아래 명령이 맨 위가 됐다고 저장 지점으로 보면 미저장을 놓친다
         return droppedCount;
     }
 
@@ -555,9 +553,9 @@ namespace sw
         // 문서 밖 명령은 올릴 때(`pushVersioned`)처럼 아래 번호를 잇는다. 새 번호를 주면 리로드 뒤 에셋 서술 편집이 문서 미저장으로 센다.
         for ( History* pHistory : { &history, &suspended } )
         {
-            pHistory->_baseVersion  = _nextVersion++;
-            pHistory->_savedVersion = pHistory->_baseVersion;
-            uint64 belowVersion     = pHistory->_baseVersion;
+            pHistory->_baseVersion = _nextVersion++;
+            pHistory->_savePoint   = editor::EditSavePoint{ pHistory->_baseVersion };
+            uint64 belowVersion    = pHistory->_baseVersion;
             for ( Command& cmd : pHistory->_listCommand )
             {
                 cmd._version = cmd._bOutsideDocument ? belowVersion : _nextVersion++;
@@ -581,11 +579,11 @@ namespace sw
     {
         _listPendingTransactionCommand.clear();
         _transactionLabel.clear();
-        _transactionDepth      = 0;
-        _bPendingDocumentEdit  = SW_FALSE;
-        _history               = History{};
-        _history._baseVersion  = _nextVersion++;
-        _history._savedVersion = _history._baseVersion;
+        _transactionDepth     = 0;
+        _bPendingDocumentEdit = SW_FALSE;
+        _history              = History{};
+        _history._baseVersion = _nextVersion++;
+        _history._savePoint   = editor::EditSavePoint{ _history._baseVersion };
     }
 
     void CommandStack::suspendHistory()

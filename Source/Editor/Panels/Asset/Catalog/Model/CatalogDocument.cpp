@@ -149,9 +149,9 @@ namespace sw::editor
         , _onUndoApplied{}
         , _generation{ 0 }
     {
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         { return _text; } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
+                     SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& snapshot )
         {
             assignText( snapshot ); // 깨진 원문도 문서 상태다(오류를 보이며 고친다) — 받은 글을 그대로 들었으면 적용한 것이다
             return true;

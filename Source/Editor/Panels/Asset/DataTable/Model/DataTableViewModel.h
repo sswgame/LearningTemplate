@@ -39,7 +39,7 @@ namespace sw::editor
     class DocumentEditRecorder;
     class EditorExternalToolJob;
     class EditorListFilter;
-    class EditorStateTextHistory;
+    class UndoRecorder;
 
     /** @brief 현지화 표에서 어떤 행을 볼지입니다. */
     ENUM()
@@ -281,7 +281,7 @@ namespace sw::editor
         void collectLocalizationToolResult();
 
     private:
-        unique_ptr<EditorStateTextHistory>                                     _pLocalizationHistory;
+        unique_ptr<UndoRecorder>                                               _pLocalizationHistory;
         unique_ptr<EditorExternalToolJob>                                      _pLocalizationToolJob;
         optional<LocalizationRecord>                                           _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
         string                                                                 _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)

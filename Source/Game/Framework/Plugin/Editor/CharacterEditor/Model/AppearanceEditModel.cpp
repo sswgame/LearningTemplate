@@ -57,9 +57,9 @@ namespace sw::editor
         , _revision{ 0 }
     {
         // 단계의 바이트는 선택의 반사 직렬화 크기다(`EditSnapshotBytes`). 공유 코드(`AppearanceSelection::encode`)는 콘텐츠 데이터베이스가 있어야 해서 이 모델이 쓸 수 없다.
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bind( SW_DELEGATE_LAMBDA( Delegate<AppearanceSelection()>, [this]()
         { return _selection; } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const AppearanceSelection& snapshot )
+                     SW_DELEGATE_LAMBDA( Delegate<bool( const AppearanceSelection& )>, [this]( const AppearanceSelection& snapshot )
         {
             _selection = snapshot;
             ++_revision;

@@ -15,7 +15,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Engine/World/Character/Socket/SocketSet.h"
 
@@ -41,7 +41,7 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY( DevReflect );
-        using InteractionDelegate = EditorDocumentState<SocketSet>::InteractionDelegate;
+        using InteractionDelegate = UndoRecorder::InteractionDelegate;
 
         /**
          * @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
@@ -147,17 +147,12 @@ namespace sw::editor
         bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
-        using CaptureDelegate = EditorDocumentState<SocketSet>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<SocketSet>::ApplyDelegate;
-        using MeasureDelegate = EditorDocumentState<SocketSet>::MeasureDelegate;
-
-    private:
         PROPERTY( NoSave )
         SocketSet                      _sockets;
         SocketTypeTable                _types;
         MirrorNameRules                _mirrorRules;
         vector<hashed_string>          _listBoneName;
-        EditorDocumentState<SocketSet> _state; ///< 저장한 글 · 되돌리기
+        EditSnapshotHistory<SocketSet> _state; ///< 저장한 글 · 되돌리기
         CoordinateAxis                 _mirrorAxis;
         uint32                         _revision;        ///< `_sockets` 를 바꾸는 곳(편집 · 되돌리기 apply · 읽기 · 비우기)마다 올린다
         uint32                         _issueRevision;   ///< `_listIssue` 를 낸 `_revision`

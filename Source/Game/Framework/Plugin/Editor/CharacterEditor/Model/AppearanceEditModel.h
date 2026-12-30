@@ -12,7 +12,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 
@@ -39,7 +39,7 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY( DevReflect );
-        using InteractionDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::InteractionDelegate;
+        using InteractionDelegate = UndoRecorder::InteractionDelegate;
 
         /**
          * @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
@@ -126,12 +126,8 @@ namespace sw::editor
         static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
 
     private:
-        using CaptureDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::CaptureDelegate;
-        using ApplyDelegate   = EditorDocumentState<AppearanceSelection, AppearanceSelection>::ApplyDelegate;
-
-    private:
         AppearanceSelection                                           _selection;
-        EditorDocumentState<AppearanceSelection, AppearanceSelection> _state; ///< 저장한 선택 · 되돌리기
+        EditSnapshotHistory<AppearanceSelection, AppearanceSelection> _state; ///< 저장한 선택 · 되돌리기
         uint32                                                        _revision;
     };
 } // namespace sw::editor

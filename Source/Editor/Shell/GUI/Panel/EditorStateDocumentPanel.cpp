@@ -7,7 +7,7 @@
 
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
-#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Data/Content/ContentHash.h"
@@ -23,11 +23,12 @@ namespace sw::editor
 
     EditorStateDocumentPanel::~EditorStateDocumentPanel() = default;
 
-    EditorStateTextHistory& EditorStateDocumentPanel::getStateHistory()
+    EditSnapshotHistory<string>& EditorStateDocumentPanel::getStateHistory()
     {
         if ( _pStateHistory == nullptr )
         {
-            _pStateHistory = make_unique<EditorStateTextHistory>( getDocumentCommandStack(), SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
+            _pStateHistory = make_unique<EditSnapshotHistory<string>>( getDocumentCommandStack() );
+            _pStateHistory->bindBaseline( SW_DELEGATE_LAMBDA( UndoRecorder::InteractionDelegate, []()
             { return EditorWidgets::getEditInteraction(); } ) );
         }
         return *_pStateHistory;

@@ -3,13 +3,13 @@
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Base/Workspace/Undo/EditInteraction.h"
-#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 #include <utility>
 
-SW_TEST_FILE_BEGIN( TestEditorDocumentState )
+SW_TEST_FILE_BEGIN( TestEditSnapshotHistory )
 
 using namespace sw;
 using namespace sw::editor;
@@ -23,11 +23,9 @@ namespace
     template <typename T>
     struct DocumentStateTestState
     {
-        using InteractionDelegate = typename EditorDocumentState<T, T>::InteractionDelegate; // 매크로 인자 안의 쉼표를 피한다
-
         T                         _current;
         EditInteraction           _interaction; ///< 창의 `EditorWidgets::getEditInteraction` 자리 — 테스트가 끌기를 정한다
-        EditorDocumentState<T, T> _state;
+        EditSnapshotHistory<T, T> _state;
 
         DocumentStateTestState( CommandStack& stack, const T& initial )
             : _current{ initial }
@@ -41,7 +39,7 @@ namespace
                 _current = snapshot;
                 return true;
             } ),
-                         SW_DELEGATE_LAMBDA( InteractionDelegate, [this]()
+                         SW_DELEGATE_LAMBDA( UndoRecorder::InteractionDelegate, [this]()
             { return _interaction; } ) );
         }
         /** @brief 모델의 편집 함수 꼴입니다 — 창구가 mutate 앞에서 전 값을 잡고, 같은 값이면 단계를 남기지 않는다. */
@@ -58,8 +56,8 @@ namespace
     };
 } // namespace
 
-/** @brief [EditorDocumentStateTest] 새로 읽으면 저장 값과 기록이 함께 바뀌고, 저장은 기록을 남기며, 저장한 단계로 되돌아오면 깨끗하다 */
-SW_TEST_CASE( EditorDocumentStateTest, ResetClearsHistoryAndSaveKeepsIt )
+/** @brief [EditSnapshotHistoryTest] 새로 읽으면 저장 값과 기록이 함께 바뀌고, 저장은 기록을 남기며, 저장한 단계로 되돌아오면 깨끗하다 */
+SW_TEST_CASE( EditSnapshotHistoryTest, ResetClearsHistoryAndSaveKeepsIt )
 {
     CommandStack       stack{ kTestLimit };
     DocumentStateTestState<string> testState{ stack, string{ "a" } };
@@ -88,10 +86,10 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetClearsHistoryAndSaveKeepsIt )
 }
 
 /**
- * @brief [EditorDocumentStateTest] 한 스택을 나눠 쓰는 두 문서(캐릭터 편집 창의 파일들)는 저장 지점을 따로 든다 — 하나를 저장 · 다시 읽어도 다른 하나의 미저장은 그대로다
+ * @brief [EditSnapshotHistoryTest] 한 스택을 나눠 쓰는 두 문서(캐릭터 편집 창의 파일들)는 저장 지점을 따로 든다 — 하나를 저장 · 다시 읽어도 다른 하나의 미저장은 그대로다
  * @details 저장 지점을 스택 판 번호로 두면 한 파일의 저장이 다른 파일까지 깨끗하게 찍는다. 언리얼 패키지마다 dirty · Godot history 마다 저장한 판과 같은 자리다.
  */
-SW_TEST_CASE( EditorDocumentStateTest, SharedStackKeepsSavePointPerDocument )
+SW_TEST_CASE( EditSnapshotHistoryTest, SharedStackKeepsSavePointPerDocument )
 {
     CommandStack      stack{ kTestLimit };
     DocumentStateTestState<int32> sockets{ stack, 0 };
@@ -126,10 +124,10 @@ SW_TEST_CASE( EditorDocumentStateTest, SharedStackKeepsSavePointPerDocument )
 }
 
 /**
- * @brief [EditorDocumentStateTest] 끄는 구간(Continuous) 안 여러 편집은 구간 첫 편집의 전 값으로 한 단계이고, 놓은 뒤 `flush` 가 올린다. 쥔 동안은 되돌리기를 거절하고, 같은 값은 단계를 남기지 않는다
+ * @brief [EditSnapshotHistoryTest] 끄는 구간(Continuous) 안 여러 편집은 구간 첫 편집의 전 값으로 한 단계이고, 놓은 뒤 `flush` 가 올린다. 쥔 동안은 되돌리기를 거절하고, 같은 값은 단계를 남기지 않는다
  * @details 언리얼이 누를 때 `FScopedTransaction` 을 열고 뗄 때 닫는 것, Godot `MERGE_ENDS` 와 같은 자리다.
  */
-SW_TEST_CASE( EditorDocumentStateTest, InteractionSpanMergesOneDrag )
+SW_TEST_CASE( EditSnapshotHistoryTest, InteractionSpanMergesOneDrag )
 {
     CommandStack      stack{ kTestLimit };
     DocumentStateTestState<int32> testState{ stack, 0 };
@@ -161,8 +159,8 @@ SW_TEST_CASE( EditorDocumentStateTest, InteractionSpanMergesOneDrag )
     SW_EXPECT_EQUAL( 2, testState._current );
 }
 
-/** @brief [EditorDocumentStateTest] 구간을 쥔 채 문서를 다시 읽으면 쥔 구간을 버린다 — 옛 문서의 전 값이 새 문서의 단계로 오르지 않고, 스택도 되돌리기를 다시 받는다 */
-SW_TEST_CASE( EditorDocumentStateTest, ResetDropsHeldSpan )
+/** @brief [EditSnapshotHistoryTest] 구간을 쥔 채 문서를 다시 읽으면 쥔 구간을 버린다 — 옛 문서의 전 값이 새 문서의 단계로 오르지 않고, 스택도 되돌리기를 다시 받는다 */
+SW_TEST_CASE( EditSnapshotHistoryTest, ResetDropsHeldSpan )
 {
     CommandStack      stack{ kTestLimit };
     DocumentStateTestState<int32> testState{ stack, 0 };
@@ -177,8 +175,8 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetDropsHeldSpan )
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
 }
 
-/** @brief [EditorDocumentStateTest] 기록은 받은 명령 스택이다 — 그 스택의 Ctrl+Z(스택 undo)가 모델을 되돌리고, 열린 상호작용 동안은 거절한다 */
-SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
+/** @brief [EditSnapshotHistoryTest] 기록은 받은 명령 스택이다 — 그 스택의 Ctrl+Z(스택 undo)가 모델을 되돌리고, 열린 상호작용 동안은 거절한다 */
+SW_TEST_CASE( EditSnapshotHistoryTest, TheHistoryIsTheGivenCommandStack )
 {
     CommandStack      stack{ kTestLimit };
     DocumentStateTestState<int32> testState{ stack, 0 };
@@ -196,8 +194,8 @@ SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
     SW_EXPECT_EQUAL( 2, testState._current );
 }
 
-/** @brief [EditorDocumentStateTest] 모델이 사라지거나 문서를 다시 읽으면 그 명령만 묶은 스택에서 빠진다 — 다른 모델의 명령은 남는다 */
-SW_TEST_CASE( EditorDocumentStateTest, ReleasedHistoryLeavesOtherCommands )
+/** @brief [EditSnapshotHistoryTest] 모델이 사라지거나 문서를 다시 읽으면 그 명령만 묶은 스택에서 빠진다 — 다른 모델의 명령은 남는다 */
+SW_TEST_CASE( EditSnapshotHistoryTest, ReleasedHistoryLeavesOtherCommands )
 {
     CommandStack      stack{ kTestLimit };
     DocumentStateTestState<int32> kept{ stack, 0 };

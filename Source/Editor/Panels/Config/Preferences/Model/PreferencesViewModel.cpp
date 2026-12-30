@@ -7,7 +7,8 @@
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayout.h"
@@ -44,7 +45,7 @@ namespace sw::editor
 
     PreferencesViewModel::PreferencesViewModel( Delegate<EditInteraction()> readInteraction, SaveDelegate save )
         : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() ) ) }
-        , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack, std::move( readInteraction ) ) }
+        , _pHistory{ make_unique<EditSnapshotHistory<string>>( *_pStack ) }
         , _save{ std::move( save ) }
         , _listVisibleSection{}
         , _sectionFilterText{}
@@ -55,6 +56,7 @@ namespace sw::editor
         , _pSelected{ nullptr }
         , _pendingSaveTime{}
     {
+        _pHistory->bindBaseline( std::move( readInteraction ) );
     }
 
     PreferencesViewModel::~PreferencesViewModel() = default;
@@ -133,7 +135,7 @@ namespace sw::editor
     void PreferencesViewModel::syncHistorySource()
     {
         using PreferencesRegistry = NamedEntryRegistry<EditorPreferencesRegistration>;
-        EditorStateTextHistory::Source source;
+        EditSnapshotHistory<string>::Source source;
         if ( _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr ) // 그리기 함수 페이지는 값의 주인이 따로 있다
         {
             // 이름 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 두 델리게이트가 공유 상태로 쥔다.
@@ -143,10 +145,10 @@ namespace sw::editor
                 const EditorPreferencesRegistration* pSection = PreferencesRegistry::find( *pSectionID );
                 return pSection != nullptr ? JSONSerializer::serialize( pSection->_pInstance, *pSection->_pfnGetType() ).value_or( string{} ) : string{};
             } );
-            source._restore                           = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this, pSectionID]( string_view text )
+            source._apply                             = SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this, pSectionID]( const string& text )
             { return restoreSection( *pSectionID, text ); } );
         }
-        _pHistory->selectSource( source );
+        _pHistory->selectSource( std::move( source ) );
     }
 
     bool PreferencesViewModel::restoreSection( const string& sectionID, string_view text )

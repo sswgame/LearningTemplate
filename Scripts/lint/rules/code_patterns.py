@@ -33,7 +33,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    형식으로 못 막는 까닭: `forEachComponentOfType` 은 모든 순회가 쓰는 공개 함수이고, 걸리는 것은 람다 본문의 모양이다.
 # 3. 스키마만 읽는 한 줄 검사 함수: `AutomationStepSchema::of<TParams>()` 가 맡는다.
 #    형식으로 못 막는 까닭: `readProperties` 는 실행 함수도 쓰는 공개 함수이고, 걸리는 것은 "그것만 하는 함수" 라는 본문 모양이다.
-# 4. 저장 글 칸 · 부모 차이 손 저장: `string _savedText` 는 `EditorDocumentState`, `DataInheritance::tryMakeDelta` 는 `AssetSaveUtil::saveDelta` 가 맡는다.
+# 4. 저장 글 칸 · 부모 차이 손 저장: `string _savedText` 는 `EditSnapshotHistory`, `DataInheritance::tryMakeDelta` 는 `AssetSaveUtil::saveDelta` 가 맡는다.
 #    형식으로 못 막는 까닭: 칸 이름이고, `tryMakeDelta` 의 정당한 사용처(카탈로그 · 머티리얼 · 오디오 · 에디터 임포트)가 엔진과 에디터 층에 걸쳐 friend 로 묶으면 엔진이 에디터를 안다.
 # 5. id 를 버리는 에셋 입구: 이름이 `load…` 인 입구(`loadFromAsset` · `loadFromFile` · `loadFromPack` · `load` …)가 에셋 글(`AssetIO::readTextAsset` · `readTextAssetOrLog`)을 읽은 뒤
 #    id 없이 글 입구로 넘기면 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받지 못한다(조용히 빠진다). id 를 싣는 길(`AssetComposer::withAsset` ·
@@ -261,7 +261,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     if ONE_LINE_VALIDATOR_PATTERN.search(code):
         list_violation.append(("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStepSchema::of<TParams>()"))
     if SAVED_TEXT_PATTERN.search(code):
-        list_violation.append(("savedText", path, "저장 글 칸 — EditorDocumentState"))
+        list_violation.append(("savedText", path, "저장 글 칸 — EditSnapshotHistory"))
     if LOCAL_PATH_PATTERN.search(code):
         list_violation.append(("localPathLiteral", path, "기계의 경로 글(드라이브 문자 · /home · /Users) — 배포 바이너리에 남는다. ProcessRoots · UserDataPath · 설정에서 얻는다"))
     if MAKE_DELTA_PATTERN.search(code):

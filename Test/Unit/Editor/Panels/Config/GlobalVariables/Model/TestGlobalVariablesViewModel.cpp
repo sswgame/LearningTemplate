@@ -5,7 +5,7 @@
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
-#include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Panels/Config/GlobalVariables/Model/GlobalVariablesViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -35,30 +35,31 @@ namespace
     };
 
     /** @brief 기록이 읽을 위젯 상호작용입니다. 패널의 `EditorWidgets::getEditInteraction` 자리를 테스트가 @p interaction 으로 정한다. */
-    EditorStateTextHistory::InteractionDelegate readInteraction( const EditInteraction& interaction )
+    UndoRecorder::InteractionDelegate readInteraction( const EditInteraction& interaction )
     {
-        return SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, [&interaction]()
+        return SW_DELEGATE_LAMBDA( UndoRecorder::InteractionDelegate, [&interaction]()
         { return interaction; } );
     }
 
     /** @brief 자기만의 매니저에 변수 넷(테스트용 하나 포함)을 둡니다 — 모듈 · 이름 순은 gv_beta, gv_zeta(ModA), gv_alpha(ModB)입니다. */
     struct GlobalVariablesViewModelTest
     {
-        GlobalVariableManager    _manager;
-        CommandStack             _stack;
-        EditInteraction          _interaction;
-        EditorStateTextHistory   _history;
-        GlobalVariablesViewModel _model;
-        GlobalValue<int32>       _value;
+        GlobalVariableManager       _manager;
+        CommandStack                _stack;
+        EditInteraction             _interaction;
+        EditSnapshotHistory<string> _history;
+        GlobalVariablesViewModel    _model;
+        GlobalValue<int32>          _value;
 
         GlobalVariablesViewModelTest()
             : _manager{}
             , _stack{ test::EditorTestWorkspace::makeUndoLimit() }
             , _interaction{ EditInteraction::Commit }
-            , _history{ _stack, readInteraction( _interaction ) }
+            , _history{ _stack }
             , _model{ _history }
             , _value{ 0 }
         {
+            _history.bindBaseline( readInteraction( _interaction ) );
             SW_EXPECT_TRUE( GlobalVariableManagerTestAccess::registerVariable( _manager, "gv_zeta", _value, int32{ 0 }, "last letter", "", "ModA" ) );
             SW_EXPECT_TRUE( GlobalVariableManagerTestAccess::registerVariable( _manager, "gv_alpha", _value, int32{ 0 }, "first letter", "", "ModB" ) );
             SW_EXPECT_TRUE( GlobalVariableManagerTestAccess::registerVariable( _manager, "gv_beta", _value, int32{ 0 }, "second letter", "", "ModA" ) );
@@ -150,9 +151,10 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, DisplayNameDropsFolderAndSuffi
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 {
-    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    const EditInteraction    interaction = EditInteraction::Commit;
-    EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
+    CommandStack                stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    const EditInteraction       interaction = EditInteraction::Commit;
+    EditSnapshotHistory<string> history{ stack };
+    history.bindBaseline( readInteraction( interaction ) );
     GlobalVariablesViewModel model{ history };
     SW_EXPECT_FALSE( model.savePreset( "" ) );
 }
@@ -161,9 +163,10 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, NameWithPathCharacterIsRejected )
 {
     SW_EXPECT_LOG( "GlobalVariablesPanel.PresetNameHasPathCharacter" );
-    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    const EditInteraction    interaction = EditInteraction::Commit;
-    EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
+    CommandStack                stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    const EditInteraction       interaction = EditInteraction::Commit;
+    EditSnapshotHistory<string> history{ stack };
+    history.bindBaseline( readInteraction( interaction ) );
     GlobalVariablesViewModel model{ history };
     SW_EXPECT_FALSE( model.savePreset( "../outside" ) );
     SW_EXPECT_FALSE( model.savePreset( "sub\\inside" ) );
@@ -220,9 +223,10 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
  */
 SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneStepEach )
 {
-    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    EditInteraction          interaction = EditInteraction::Commit;
-    EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
+    CommandStack                stack{ test::EditorTestWorkspace::makeUndoLimit() };
+    EditInteraction             interaction = EditInteraction::Commit;
+    EditSnapshotHistory<string> history{ stack };
+    history.bindBaseline( readInteraction( interaction ) );
     GlobalVariablesViewModel model{ history };
     GlobalVariableInfo*      pCulling = GlobalVariablesViewModel::findVariable( "gv_shadowCascadeCulling" );
     GlobalVariableInfo*      pOther   = GlobalVariablesViewModel::findVariable( "gv_motionBlur" );
