@@ -556,8 +556,6 @@ namespace sw
             BlendCurveDef _blend{};
         };
 
-        void addBlendRule( const BlendRule& rule );
-
     private:
         static constexpr const utf8* kXMLRootName = "CameraPresetCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );

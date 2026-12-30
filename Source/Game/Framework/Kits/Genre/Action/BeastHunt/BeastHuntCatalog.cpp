@@ -197,6 +197,11 @@ namespace sw
     bool BeastHuntCatalog::loadParty( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntPartyDef>( node, context );
+        if ( bValid && findHealthScale( def._members ).has_value() )
+        {
+            context.addError( "BeastHunt.DuplicateParty", "<Party members=\"%#\"> is written twice", def._members );
+            bValid = false;
+        }
         if ( bValid )
             _listParty.push_back( def );
         return bValid;

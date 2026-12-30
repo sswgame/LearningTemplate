@@ -418,6 +418,27 @@ SW_TEST_CASE( AdventureRelicStateTest, BarrierBlocksEnteringUntilItsFlagIsSet )
                                                   "AdventureRelicStateTest" ) );
 }
 
+/** @brief [AdventureRelicStateTest] 지역 안에서 겹친 id 와 지역끼리 겹친 `<Prop>` id 는 표를 거절한다 — 물체 상태는 id 로 찾는다 */
+SW_TEST_CASE( AdventureRelicStateTest, RepeatedRowIDIsRejected )
+{
+    test::TestRunner::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    SW_EXPECT_LOG( "Adventure.PropDefinedTwice" );
+    SW_EXPECT_LOG( "Adventure.RegionSkipped" );
+    AdventureRegionCatalog samePlate;
+    SW_EXPECT_FALSE( samePlate.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                     "<Plate id=\"plate\" at=\"0,0\" radius=\"1\" flag=\"adventureRelicTest.plate\"/>"
+                                                     "<Plate id=\"plate\" at=\"2,0\" radius=\"1\" flag=\"adventureRelicTest.plate\"/></Region></AdventureRegionCatalog>",
+                                                     "AdventureRelicStateTest" ) );
+    AdventureRegionCatalog sameProp;
+    SW_EXPECT_FALSE( sameProp.loadFromDetachedText( "<AdventureRegionCatalog>"
+                                                    "<Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                    "<Prop id=\"crate\" at=\"0,0\" type=\"Metal\"/></Region>"
+                                                    "<Region id=\"b\" min=\"20,-8\" max=\"40,8\" respawn=\"30,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                    "<Prop id=\"crate\" at=\"30,0\" type=\"Metal\"/></Region></AdventureRegionCatalog>",
+                                                    "AdventureRelicStateTest" ) );
+}
+
 /** @brief [AdventureRelicStateTest] 지역의 `<Cell>` 을 읽고, 시간이 없는 달리기 발판은 표 전체를 거절한다 */
 SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime )
 {

@@ -17,6 +17,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 
@@ -67,7 +68,7 @@ namespace sw
         /** @brief 정의만 옮깁니다. 상한 정책은 이 객체에 묶인 채 둔다(카탈로그 읽기가 새 카탈로그에 읽어 옮긴다 — `XMLCatalog`). */
         CurrencyCatalog& operator=( CurrencyCatalog&& other ) noexcept
         {
-            _listCurrency = std::move( other._listCurrency );
+            _catalogCurrency = std::move( other._catalogCurrency );
             return *this;
         }
 
@@ -77,8 +78,6 @@ namespace sw
         const ILedgerPolicy& getLedgerPolicy() const { return _ledgerPolicy; }
 
     private:
-        /** @brief 정의를 추가합니다. 테스트와 코드로 정의를 만드는 게임이 씁니다. 같은 id 는 교체합니다. */
-        void addCurrency( const CurrencyDef& def );
         /** @brief @p assetID 의 계정 잔액 상한입니다. 정의가 없거나 0이면 0(원장 상한만 적용)입니다. */
         int64 getBalanceCap( string_view assetID ) const;
         /** @brief 계정 사이로 옮겨져도 되는 자산이면 true 입니다. 유료 재화(`_bPaid`)는 아니다 — 맡긴 당사자가 허용한 권한 안에서만 옮긴다(감사 O-10). */
@@ -104,12 +103,12 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "CurrencyCatalog";
         /** @brief 틀린 행이 하나라도 있으면 실패입니다(파일째 받지 않는다). */
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        /** @brief `<Currency>` 와 그 `<Funding>` 을 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
+        /** @brief `<Currency>` 와 그 `<Funding>` 을 스키마로 읽습니다. 오류(겹친 id 포함)면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadCurrency( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<CurrencyDef> _listCurrency;
-        LedgerPolicy        _ledgerPolicy; ///< 원장 상한 정책(`getLedgerPolicy`)
+        GameCatalog<CurrencyDef> _catalogCurrency;
+        LedgerPolicy             _ledgerPolicy; ///< 원장 상한 정책(`getLedgerPolicy`)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CurrencyCatalog>::load` 로 한 벌을 받습니다. */

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -32,12 +33,18 @@ namespace sw
         {
             AdventureRegionDef& _region;
 
+            /** @brief id 를 가진 줄을 읽어 @p outList 에 더하고 더한 줄을 돌려줍니다. 지역 안에서 id 가 겹치거나 읽지 못하면 nullptr 입니다. */
+            template <typename TDef>
+            const TDef* readKeyed( const XMLNode& node, ValidationContext& context, vector<TDef>& outList ) const
+            {
+                const auto [def, bRead] = GameDataXML::readLeafDef<TDef>( node, context );
+                const bool bAdded       = bRead && GameDataXML::addUnique<&TDef::_id>( def, node, XMLSourceText{}, context, outList, _region._id.view() );
+                return bAdded ? &outList.back() : nullptr;
+            }
             bool readBarrier( const XMLNode& node, ValidationContext& context )
             {
-                if ( GameDataXML::readInto( node, context, _region._listBarrier ) == false )
-                    return false;
-                const AdventureBarrierDef& barrier = _region._listBarrier.back();
-                return validateInside( _region, barrier._min, "barrier min", context ) && validateInside( _region, barrier._max, "barrier max", context );
+                const AdventureBarrierDef* const pBarrier = readKeyed( node, context, _region._listBarrier );
+                return pBarrier != nullptr && validateInside( _region, pBarrier->_min, "barrier min", context ) && validateInside( _region, pBarrier->_max, "barrier max", context );
             }
             bool readCamp( const XMLNode& node, ValidationContext& context )
             {
@@ -57,21 +64,22 @@ namespace sw
             }
             bool readProp( const XMLNode& node, ValidationContext& context )
             {
-                return GameDataXML::readInto( node, context, _region._listProp ) && validateInside( _region, _region._listProp.back()._position, "prop", context );
+                const AdventurePropDef* const pProp = readKeyed( node, context, _region._listProp );
+                return pProp != nullptr && validateInside( _region, pProp->_position, "prop", context );
             }
             bool readPlate( const XMLNode& node, ValidationContext& context )
             {
-                if ( GameDataXML::readInto( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
+                const AdventurePuzzleDef* const pPlate = readKeyed( node, context, _region._listPlate );
+                if ( pPlate == nullptr || validateInside( _region, pPlate->_position, "plate", context ) == false )
                     return false;
-                const AdventurePuzzleDef& plate = _region._listPlate.back();
-                if ( plate._type != AdventurePuzzleType::Race )
+                if ( pPlate->_type != AdventurePuzzleType::Race )
                     return true;
-                if ( plate._timeLimit <= Duration::zero() )
+                if ( pPlate->_timeLimit <= Duration::zero() )
                 {
-                    context.addError( "Adventure.RaceWithoutTime", "<Plate id=\"%#\"> is a Race but has no time", plate._id.c_str() );
+                    context.addError( "Adventure.RaceWithoutTime", "<Plate id=\"%#\"> is a Race but has no time", pPlate->_id.c_str() );
                     return false;
                 }
-                return validateInside( _region, plate._end, "race end", context );
+                return validateInside( _region, pPlate->_end, "race end", context );
             }
             bool readCell( const XMLNode& node, ValidationContext& context )
             {
@@ -177,6 +185,17 @@ namespace sw
         {
             context.addError( "Adventure.RegionOverlap", "overlaps region '%#' - regions do not overlap", pOverlap->_id.c_str() );
             bValid = false;
+        }
+        // 물체 상태(`AdventureRelicState`)는 지역을 가리지 않고 id 로 찾는다.
+        for ( const AdventurePropDef& prop : region._listProp )
+        {
+            const AdventureRegionDef* pOwner = findIf( [&prop]( const AdventureRegionDef& other )
+            { return VectorUtil::findBy<&AdventurePropDef::_id>( other._listProp, prop._id ) != nullptr; } );
+            if ( bValid && pOwner != nullptr )
+            {
+                context.addError( "Adventure.PropDefinedTwice", "<Prop id=\"%#\"> is already in region '%#'", prop._id.c_str(), pOwner->_id.c_str() );
+                bValid = false;
+            }
         }
         if ( bValid == false )
             context.addError( "Adventure.RegionSkipped", "invalid fields - the region is skipped" );

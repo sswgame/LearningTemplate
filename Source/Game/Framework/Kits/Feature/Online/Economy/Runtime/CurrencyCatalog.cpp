@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -49,19 +48,14 @@ namespace sw
     } // namespace
 
     CurrencyCatalog::CurrencyCatalog()
-        : _listCurrency{}
+        : _catalogCurrency{}
         , _ledgerPolicy{ *this }
     {
     }
 
-    void CurrencyCatalog::addCurrency( const CurrencyDef& def )
-    {
-        VectorUtil::upsertBy<&CurrencyDef::_id>( _listCurrency, def );
-    }
-
     const CurrencyDef* CurrencyCatalog::findCurrency( string_view id ) const
     {
-        return VectorUtil::findBy<&CurrencyDef::_id>( _listCurrency, id );
+        return _catalogCurrency.find( id );
     }
 
     int64 CurrencyCatalog::getBalanceCap( string_view assetID ) const
@@ -87,7 +81,7 @@ namespace sw
         const XMLElementReadResult result        = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         bool                       bFundingValid = true;
         // 가상 화폐의 재원은 정의된 비가상 화폐여야 한다. 적힌 순서와 상관없이 모두 읽은 뒤에 확인한다.
-        for ( const CurrencyDef& def : _listCurrency )
+        for ( const CurrencyDef& def : _catalogCurrency.getAll() )
         {
             if ( hasValidFunding( *this, def ) == false )
             {
@@ -119,9 +113,7 @@ namespace sw
             }
             params._listFundingAsset.push_back( *fundingAsset );
         }
-        if ( bValid )
-            addCurrency( params );
-        return bValid;
+        return bValid && GameDataXML::addUnique( static_cast<const CurrencyDef&>( params ), context, _catalogCurrency );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CurrencyCatalog>::load`). 상한 정책이 이 객체를 참조로 들어 옮길 수 없으므로 다시 읽으면 떼어 낸다. */

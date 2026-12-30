@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/DeclaredNameRegistry.h"
@@ -583,15 +584,22 @@ namespace sw
 
         for ( const AbilityParamEntryParams& param : params._listParam )
         {
+            // 글 매개변수와 값 매개변수는 맵이 달라도 이름은 하나다.
+            if ( ContainerUtil::contains( outDef._mapNameParameter, param._name ) || ContainerUtil::contains( outDef._mapParameter, param._name ) )
+            {
+                context.addError( "AbilityCatalog.AbilityParamDuplicate", "ability '%#' <Param name=\"%#\"> is written twice", pID, param._name.c_str() );
+                bValid = false;
+                continue;
+            }
             if ( param._text.has_value() )
             {
-                outDef._mapNameParameter.insert_or_assign( param._name, *param._text );
+                outDef._mapNameParameter.emplace( param._name, *param._text );
                 continue;
             }
             // 글이 아닌 매개변수는 값을 반드시 적는다 — 빠진 값을 0 으로 두지 않는다.
             if ( param._value.has_value() )
             {
-                outDef._mapParameter.insert_or_assign( param._name, *param._value );
+                outDef._mapParameter.emplace( param._name, *param._value );
                 continue;
             }
             context.addError( "AbilityCatalog.AbilityParamNeedsValue", "ability '%#' <Param name=\"%#\"> needs text or value", pID, param._name.c_str() );
