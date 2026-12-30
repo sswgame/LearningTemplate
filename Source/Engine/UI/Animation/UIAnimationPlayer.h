@@ -43,8 +43,7 @@ namespace sw
         UIAnimationPlayer& operator=( const UIAnimationPlayer& ) = delete;
 
         /** @brief 이름 붙은 애니메이션을 설정합니다(문서의 `<_listAnimation>`). 재생 중인 것은 멈춥니다. */
-        void                       setAnimations( vector<UIAnimation> listAnimation );
-        const vector<UIAnimation>& getAnimations() const { return _listAnimation; }
+        void setAnimations( vector<UIAnimation> listAnimation );
         /** @brief 이름에 해당하는 애니메이션입니다. 없으면 nullptr 입니다. */
         const UIAnimation* findAnimation( const hashed_string& name ) const;
 

@@ -635,7 +635,7 @@ SW_TEST_CASE( UIPointerStateTest, HoverEntersFromTheRootLeavesFromTheLeaf )
     UIEventScene   scene;
     UIPointerState pointer;
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 10.0f, 10.0f ) );
-    SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pLeaf->getID() );
+    SW_EXPECT_TRUE( pointer.getHoverPath().getLeaf() == scene._pLeaf->getID() );
     SW_EXPECT_TRUE( scene._pLeaf->isHovered() );
     SW_EXPECT_TRUE( scene._log.take() == "root:+,leaf:+,root:T,leaf:T,leaf:B,root:B" );
 
@@ -663,7 +663,7 @@ SW_TEST_CASE( UIPointerStateTest, CaptureKeepsEventsOnTheWidgetUntilReleased )
     // 위젯 밖이어도 잡은 위젯으로 간다.
     const UIPointerResult move = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 500.0f, 500.0f ) );
     SW_EXPECT_TRUE( move._handler == scene._pLeaf->getID() );
-    SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pLeaf->getID() );
+    SW_EXPECT_TRUE( pointer.getHoverPath().getLeaf() == scene._pLeaf->getID() );
 
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Up, 500.0f, 500.0f ) );
     SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
@@ -681,7 +681,7 @@ SW_TEST_CASE( UIPointerStateTest, CaptureEndsWhenTheWidgetIsRemoved )
     const UIPointerResult       result  = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
     SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
     SW_EXPECT_TRUE( result._bHitWidget == SW_TRUE );
-    SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pRoot->getID() );
+    SW_EXPECT_TRUE( pointer.getHoverPath().getLeaf() == scene._pRoot->getID() );
 }
 
 /** @brief [UIPointerStateTest] 잡기 취소: 잡은 위젯에 한 번 알리고 놓는다. 그 뒤 이벤트는 점 아래로 간다. 잡은 것이 없거나 위젯이 사라졌으면 아무 일도 없다 */
@@ -811,7 +811,7 @@ SW_TEST_CASE( UIPointerStateTest, ClearHoverAndForgetTree )
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 10.0f, 10.0f ) );
     (void)scene._log.take();
     pointer.clearHover();
-    SW_EXPECT_TRUE( pointer.getHoveredWidget() == kInvalidWidgetID );
+    SW_EXPECT_TRUE( pointer.getHoverPath().getLeaf() == kInvalidWidgetID );
     SW_EXPECT_TRUE( scene._log.take() == "leaf:-,root:-" );
 
     scene._pLeaf->setCaptureOnDown();

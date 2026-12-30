@@ -187,7 +187,6 @@ namespace sw
             NavMeshAgentComponent& _agent;
         };
 
-        friend class NavDebugView;
         friend class NavMeshState;
         friend class SceneNavigationSubsystem;
 

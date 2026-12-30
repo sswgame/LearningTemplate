@@ -777,26 +777,6 @@ namespace sw
         }
     }
 
-    uint32 FractureBaseComponent::GroupBodies::countDynamicBodies() const
-    {
-        uint32 count = 0;
-        for ( const GroupState& group : _listGroup )
-        {
-            count += group._body.isValid() ? 1u : 0u;
-        }
-        return count;
-    }
-
-    uint32 FractureBaseComponent::GroupBodies::countStaticBodies() const
-    {
-        uint32 count = 0;
-        for ( const PhysicsBodyHandle& body : _listLeafStaticBody )
-        {
-            count += body.isValid() ? 1u : 0u;
-        }
-        return count;
-    }
-
     void FractureBaseComponent::GroupBodies::removeGroups( const DestructionChange& change, DebrisBudget& budget, vector<PhysicsBodyHandle>& outListDestroy, vector<GroupState>& outListRemoved )
     {
         for ( const uint32 groupID : change._listRemovedGroup )

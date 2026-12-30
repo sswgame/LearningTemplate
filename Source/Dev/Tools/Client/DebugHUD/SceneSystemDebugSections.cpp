@@ -19,9 +19,10 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
-#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 
@@ -108,7 +109,7 @@ namespace sw
                 }
                 writeLights( writer, *pManager );
                 DebugSceneStatLines::writeParticles( writer, *pManager );
-                writer.addLineFormat( "nav agents", "%#", pManager->getSubsystem<SceneNavigationSubsystem>().getAgentCount() );
+                writer.addLineFormat( "nav agents", "%#", static_cast<uint32>( pManager->getComponentRegistry().getAll<NavMeshAgentComponent>().size() ) );
                 writeNetwork( writer );
             }
         };

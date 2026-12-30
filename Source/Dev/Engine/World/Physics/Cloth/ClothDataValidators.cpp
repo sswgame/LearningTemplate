@@ -7,6 +7,8 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Engine/World/Physics/Cloth/ClothComponent.h"
 
 #include "Foundation/Reflection/DataValidator.h"
@@ -17,9 +19,14 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kClothValidatorField{};
+        template <>
+        constexpr PrivateField<&ClothComponent::_listLODIterationCount> kClothValidatorField<struct LODIterationCounts>{};
+
         void validateLODIterationCounts( const void* pInstance, ValidationContext& context )
         {
-            for ( const uint32 count : static_cast<const ClothComponent*>( pInstance )->getLODIterationCounts() )
+            for ( const uint32 count : kClothValidatorField<LODIterationCounts>.read( *static_cast<const ClothComponent*>( pInstance ) ) )
             {
                 if ( ClothComponent::kMinIterationCount <= count && count <= ClothComponent::kMaxIterationCount )
                     continue;

@@ -53,8 +53,6 @@ namespace sw
         const string& getText() const { return _text; }
         /** @brief 입력 칸으로 내보입니다. 값은 지금 글입니다. 이름은 `accessibleName` 만 쓴다. */
         void describeAccessible( AccessibleInfo& outInfo ) override;
-        /** @brief 조합 중인 텍스트(IME, 확정 전)입니다. */
-        const string& getComposition() const { return _composition; }
         /**
          * @brief 한 줄 필드가 받는 코드 포인트 수의 천장입니다. `_maxLength` 는 1 부터 이 값까지다.
          * @details 상한 없는 필드는 붙여넣기 한 번에 글이 끝없이 자라고 그리기마다 전체를 다시 배치한다. 그래서 0 을 "무제한" 으로 두지 않고 형식에 천장을 둔다.

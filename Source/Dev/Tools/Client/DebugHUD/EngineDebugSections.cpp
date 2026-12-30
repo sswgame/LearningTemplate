@@ -20,6 +20,7 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Engine/System/Console/DebugOverlaySubsystem.h"
+#include "Dev/Engine/World/Navigation/NavDebugViewSubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
@@ -45,6 +46,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -62,6 +64,16 @@ namespace sw
         constexpr UnboundPrivateField kEngineDebugField{};
         template <>
         constexpr PrivateField<&NavMeshAgentComponent::_routeReplanCount> kEngineDebugField<struct RouteReplanCount>{};
+        template <>
+        constexpr PrivateField<&InputSubsystem::_rawEvents> kEngineDebugField<struct RawEvents>{};
+        template <>
+        constexpr PrivateField<&SceneTransformHierarchy::_listDirtyRoot> kEngineDebugField<struct DirtyTransformRoots>{};
+        template <>
+        constexpr PrivateField<&SceneNavigationSubsystem::_pathQueue> kEngineDebugField<struct NavPathQueue>{};
+        template <>
+        constexpr PrivateField<&ScenePhysicsSubsystem::_pScene3D> kEngineDebugField<struct PhysicsScene3D>{};
+        template <>
+        constexpr PrivateField<&ScenePhysicsSubsystem::_pScene2D> kEngineDebugField<struct PhysicsScene2D>{};
 
         /**
          * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
@@ -203,7 +215,7 @@ namespace sw
                 const DebugSceneStatLines::ObjectCount& count = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
                 writer.addLineFormat( "objects", "%#", count._objectCount );
                 writer.addLineFormat( "components", "%#", count._componentCount );
-                writer.addLineFormat( "dirty transform roots", "%#", static_cast<uint32>( pManager->getTransformHierarchy().getDirtyRootCount() ) );
+                writer.addLineFormat( "dirty transform roots", "%#", static_cast<uint32>( kEngineDebugField<DirtyTransformRoots>.read( pManager->getTransformHierarchy() ).size() ) );
             }
 
             static void writePhysics( DebugHUDSectionWriter& writer )
@@ -220,8 +232,12 @@ namespace sw
             /** @brief 강체 물리의 바디 셰이프 · 캐릭터 캡슐을 선으로 그립니다. */
             static void drawPhysics( const DebugHUDSectionDraw& draw )
             {
-                PhysicsDebugQueueRenderer renderer{ draw._queue, hashed_string( "physics" ) };
-                draw._scene.getObjectManager()->getSubsystem<sw::ScenePhysicsSubsystem>().drawDebug( renderer );
+                PhysicsDebugQueueRenderer        renderer{ draw._queue, hashed_string( "physics" ) };
+                const sw::ScenePhysicsSubsystem& physics = draw._scene.getObjectManager()->getSubsystem<sw::ScenePhysicsSubsystem>();
+                if ( const auto& pScene3D = kEngineDebugField<PhysicsScene3D>.read( physics ) )
+                    pScene3D->drawDebug( renderer );
+                if ( const auto& pScene2D = kEngineDebugField<PhysicsScene2D>.read( physics ) )
+                    pScene2D->drawDebug( renderer );
             }
 
             static void writeAudio( DebugHUDSectionWriter& writer )
@@ -246,7 +262,7 @@ namespace sw
                     const int2 position = pMouse->getPosition();
                     writer.addLineFormat( "mouse", "%#, %#%#", position._x, position._y, input.isMouseLockActive() ? " (locked)" : "" );
                 }
-                writer.addLineFormat( "raw events waiting", "%#", input.getPendingRawEventCount() );
+                writer.addLineFormat( "raw events waiting", "%#", kEngineDebugField<RawEvents>.read( input ).getCount() );
                 if ( input.isVirtualInputAttached() )
                     writer.addLine( "virtual", input.isOSInputSuppressed() ? "exclusive" : "mixed" );
             }
@@ -348,14 +364,14 @@ namespace sw
             static void drawFlags( const DebugHUDSectionDraw& draw, const utf8* pCategory, NavDebugDrawFlag flags )
             {
                 PhysicsDebugQueueRenderer renderer{ draw._queue, hashed_string( pCategory ) };
-                draw._scene.getObjectManager()->getSubsystem<SceneNavigationSubsystem>().drawDebug( renderer, flags );
+                draw._scene.getObjectManager()->getSubsystem<NavDebugViewSubsystem>().drawLines( renderer, flags );
             }
 
             static void drawStream( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navstream", NavDebugDrawFlag::Cluster ); }
             static void drawMesh( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navmesh", NavDebugDrawFlag::Mesh ); }
             static void drawAgents( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navagents", NavDebugDrawFlag::Path | NavDebugDrawFlag::Velocity ); }
             static void drawObstacles( const DebugHUDSectionDraw& draw ) { drawFlags( draw, "navobstacles", NavDebugDrawFlag::Obstacle ); }
-            static void drawSurface( const DebugHUDSectionDraw& draw ) { draw._scene.getObjectManager()->getSubsystem<SceneNavigationSubsystem>().updateDebugView( draw._bShown ); }
+            static void drawSurface( const DebugHUDSectionDraw& draw ) { draw._scene.getObjectManager()->getSubsystem<NavDebugViewSubsystem>().updateSolidView( draw._bShown ); }
 
             /** @brief 디버그 HUD `navstream` — 종류마다 타일(내비 데이터 청크) 로드 상태 · 대략 그래프 · 먼 경로 수, 대상 에이전트의 먼 경로 상태입니다. */
             static void writeStreamSection( DebugHUDSectionWriter& writer )
@@ -366,12 +382,11 @@ namespace sw
                     writer.addLine( "navigation", "no active scene" );
                     return;
                 }
-                const SceneNavigationSubsystem&                  navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
-                vector<SceneNavigationSubsystem::NavStreamStats> listStats;
-                navigation.collectStreamStats( listStats );
+                vector<NavStreamStats> listStats;
+                pManager->getSubsystem<NavDebugViewSubsystem>().collectStreamStats( listStats );
                 if ( listStats.empty() )
                     writer.addLine( "navmesh", "none prepared" );
-                for ( const SceneNavigationSubsystem::NavStreamStats& stats : listStats )
+                for ( const NavStreamStats& stats : listStats )
                 {
                     const string_view                      name = stats._agentType.empty() ? string_view( "default" ) : string_view( stats._agentType.c_str() );
                     fixed_string<constant::buffer::kMax64> label;
@@ -389,7 +404,7 @@ namespace sw
                     formatstring( label, "%# routes", name );
                     writer.addLineFormat( label, "%# coarse, %# virtual, %# replans", stats._coarseRouteAgentCount, stats._virtualAgentCount, stats._replanCount );
                 }
-                writer.addLineFormat( "path requests waiting", "%#", navigation.getPendingPathRequestCount() );
+                writer.addLineFormat( "path requests waiting", "%#", kEngineDebugField<NavPathQueue>.read( pManager->getSubsystem<SceneNavigationSubsystem>() ).getPendingCount() );
                 const DebugHUDRegistrySubsystem* pRegistry = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
                 const GameObjectHandle           target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
                 const GameObject*                pTarget   = target.isValid() ? pManager->resolveGameObject( target ) : nullptr;

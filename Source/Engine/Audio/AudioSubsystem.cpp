@@ -20,7 +20,6 @@
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
-#include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Audio/IAudioRenderListener.h"
 #include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
@@ -366,30 +365,6 @@ namespace sw
         _appliedMixerRevision = _bMixerToolEdited.getRevision();
     }
 
-    void AudioSubsystem::markMixerToolEdited()
-    {
-        _bMixerToolEdited.set( true );
-        _appliedMixerRevision = _bMixerToolEdited.getRevision(); // 부르는 쪽이 엔진에 바로 건다
-    }
-
-    void AudioSubsystem::setToolBusVolume( const hashed_string& bus, float32 volume )
-    {
-        markMixerToolEdited();
-        _pEngine->setBusUserVolume( bus, MathUtil::clamp( volume, 0.0f, 1.0f ) );
-    }
-
-    void AudioSubsystem::setToolBusMuted( const hashed_string& bus, bool bMuted )
-    {
-        markMixerToolEdited();
-        _pEngine->setBusMuted( bus, bMuted );
-    }
-
-    void AudioSubsystem::setToolBusSolo( const hashed_string& bus, bool bSolo )
-    {
-        markMixerToolEdited();
-        _pEngine->setBusSolo( bus, bSolo );
-    }
-
     const utf8* AudioSubsystem::findGameInstanceStateName() const
     {
         return _music.hasTrack() ? "music" : nullptr; // 보이스는 오디오 스레드가 멈춘다(`stopAllPlayback`) — 게임 스레드의 게시 값은 블록 하나 늦다
@@ -397,7 +372,7 @@ namespace sw
 
     bool AudioSubsystem::loadMixer( const AssetID& assetID )
     {
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 다시 읽기(개발 도구)가 불러도 그래프 · 보이스 칸은 오디오 줄이다
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         const string_view     assetPath = assetID.view();
         AudioMixerDef         mixerDesc;
         if ( mixerDesc.loadFromAsset( assetID ) == false )
@@ -436,59 +411,6 @@ namespace sw
     {
         static constexpr const utf8* kArrDependent[] = { SceneSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependent;
-    }
-
-    bool AudioSubsystem::isDataFile( string_view assetPath ) const
-    {
-        if ( _bInitialized == false || assetPath.empty() )
-            return false;
-        const bool    bMixer = _mixerPath.empty() == false && PathUtil::isSameAssetID( _mixerPath, assetPath );
-        hashed_string libraryName;
-        hashed_string graphPath;
-        const bool    bLibrary = _pEngine->tryGetEventLibraryName( assetPath, libraryName );
-        const bool    bGraph   = tryGetLoadedGraphPath( assetPath, graphPath );
-        return bMixer || bLibrary || bGraph;
-    }
-
-    bool AudioSubsystem::tryGetLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const
-    {
-        // 소리 그래프는 이벤트가 클립처럼 고르므로 클립 캐시가 읽어 둔 것만 다시 읽는다(아직 재생하지 않은 그래프는 처음 재생할 때 새로 읽힌다).
-        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension, TextCase::IgnoreCase ) && _pEngine->getClipCache().tryGetReadyPath( assetPath, outGraphPath );
-    }
-
-    bool AudioSubsystem::reloadDataFile( const AssetID& assetID )
-    {
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        const string_view     assetPath = assetID.view();
-        if ( _bInitialized == false || assetPath.empty() )
-            return false;
-        const bool    bMixer = _mixerPath.empty() == false && PathUtil::isSameAssetID( _mixerPath, assetPath );
-        hashed_string graphPath;
-        if ( tryGetLoadedGraphPath( assetPath, graphPath ) )
-        {
-            const bool bReloaded = _pEngine->getClipCache().reloadClip( graphPath );
-            if ( bReloaded )
-                SW_LOG_INFO_ID( "AudioSubsystem.AudioGraphReloadedPlaying", "Audio graph reloaded (playing voices finish with the previous graph): %#", assetPath );
-            return bReloaded;
-        }
-        hashed_string libraryName;
-        if ( bMixer == false && _pEngine->tryGetEventLibraryName( assetPath, libraryName ) == false )
-            return false;
-        if ( bMixer )
-        {
-            const bool bReloaded = loadMixer( AssetID{ _mixerPath } );
-            if ( bReloaded )
-                SW_LOG_INFO_ID( "AudioSubsystem.MixerGraphReloaded", "Mixer graph reloaded: %#", assetPath );
-            return bReloaded;
-        }
-        AudioEventLibrary library;
-        if ( library.loadFromAsset( assetID ) == false )
-            return false;
-        // 이름은 라이브러리를 처음 올린 이름 그대로여야 같은 라이브러리를 바꾼다.
-        if ( _pEngine->loadEventLibrary( libraryName, library ) == false )
-            return false;
-        SW_LOG_INFO_ID( "AudioSubsystem.EventLibraryReloaded", "Event library reloaded: %#", assetPath );
-        return true;
     }
 
     // 전용 서버 호스트(클라이언트 · 게임 구성의 `-server`, `build._host`)와 헤드리스 작업(단위 테스트 · 쿠킹 · 도구)은 장치를 열지 않는다 — 들을 사람이 없고, 소리 요청은 장치 없이 받는다. 전용 서버 구성은 이 폴더를 짓지 않는다(`SW_EXCLUDED_ENGINE_FOLDERS`).

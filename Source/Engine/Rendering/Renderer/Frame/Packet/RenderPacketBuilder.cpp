@@ -17,7 +17,6 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/GlyphCache.h"
-#include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
@@ -152,7 +151,7 @@ namespace sw
         if ( bUIReady )
         {
             engine::EngineScopeUtil::getSubsystem<UIWidgetComponentSubsystem>().appendWorldCanvases( packet._canvas._listTarget ); // 월드 공간 UI 의 렌더 텍스처
-            engine::EngineScopeUtil::getSubsystem<UIOffscreenScreensSubsystem>().appendCanvases( packet._canvas._listTarget );     // 화면 스택 밖 화면(에디터 UI 미리보기)
+            pUISystem->onCollectCanvasTargets().broadcast( packet._canvas._listTarget );                                           // 화면 스택 밖 화면(에디터 UI 미리보기)
         }
         // 개발 겹치기(디버그 HUD · 디버그 드로우 · 테스트 그림 — 개발 도구가 `CanvasOverlayRegistration` 으로 등록한다)를 등록이 밝힌 층(주 출력 UI 위 · 개발 겹치기 층)에 칠한다. 등록이 없으면(배포본) 값도 만들지 않는다.
         // 글리프 캐시의 프레임 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 래스터화 예산이 되살아나지 않는다). 캐시가 없으면 글리프를 그리지 않으므로 값이 쓰이지 않는다.

@@ -1,10 +1,11 @@
 /**
  * @file AudioWatches.cpp
  * @brief 오디오의 자동화 감시 값(리버브 세기 · 에미터 거리 · 인스턴스 · 언더런 · 클립 캐시)입니다.
- * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 공개 조회에 없는 값은 `PrivateField` 로 읽는다.
  */
 #include "pch.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
@@ -20,6 +21,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kAudioWatchField{};
+        template <>
+        constexpr PrivateField<&SceneAudioSubsystem::_pAudioSubsystem> kAudioWatchField<struct SceneAudioOwner>{};
+        template <>
+        constexpr PrivateField<&SceneAudioSubsystem::_primaryListenerPosition> kAudioWatchField<struct PrimaryListenerPosition>{};
+        template <>
+        constexpr PrivateField<&AudioEngine::_retireOverflowCount> kAudioWatchField<struct RetireOverflowCount>{};
+
         struct AudioWatchesInternal
         {
             /** @brief 활성 씬 오디오의 오디오 엔진입니다. 씬이나 엔진이 없으면 nullptr 입니다. */
@@ -33,7 +43,7 @@ namespace sw
             [[nodiscard]] static const AudioSubsystem* findService( const GameObjectManager* pManager )
             {
                 const SceneAudioSubsystem* const pAudio = ISceneSubsystem::findSceneSubsystem<SceneAudioSubsystem>( pManager );
-                return pAudio != nullptr ? pAudio->findAudioSubsystem() : nullptr;
+                return pAudio != nullptr ? kAudioWatchField<SceneAudioOwner>.read( *pAudio ) : nullptr;
             }
 
             /** @brief `Audio.InstanceCount` · `Audio.RenderedSeconds` 의 활동 수 — 오디오 스레드가 지금까지 렌더한 프레임 수입니다(게시가 멈추면 값도 멈춘다). */
@@ -63,7 +73,7 @@ namespace sw
                     outValue.setText( query.describeMissing( "audio emitter updated by the scene audio" ) );
                     return false;
                 }
-                const float3& listener = query._pManager->getSubsystem<SceneAudioSubsystem>().getPrimaryListenerPosition();
+                const float3& listener = kAudioWatchField<PrimaryListenerPosition>.read( query._pManager->getSubsystem<SceneAudioSubsystem>() );
                 outValue.setNumber( float3::getDistance( *pEmitter->_lastAudioPosition, listener ) );
                 return true;
             }
@@ -104,7 +114,7 @@ namespace sw
                 const AudioSubsystem* pService = findService( pManager );
                 if ( pService == nullptr )
                     return false;
-                outValue = static_cast<float64>( pService->getEngine().getRetireOverflowCount().get() );
+                outValue = static_cast<float64>( kAudioWatchField<RetireOverflowCount>.read( pService->getEngine() ).get() );
                 return true;
             }
 

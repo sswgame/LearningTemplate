@@ -13,6 +13,7 @@
 
 #include "Dev/Engine/Client/UI/Document/Serialization/UIDocumentWriter.h"
 #include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
@@ -41,6 +42,13 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kUIPreviewField{};
+        template <>
+        constexpr PrivateField<&UIAnimationPlayer::_listAnimation> kUIPreviewField<struct Animations>{};
+        template <>
+        constexpr PrivateField<&UIScreen::_assetTagOverride> kUIPreviewField<struct AssetTagOverride>{};
+
         /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`CultureTable::normalizeCode`)가 쓰는 이름과 같다.
         constexpr string_view kPseudoAccented = "qps_ploc";
         constexpr string_view kPseudoMirrored = "qps_plocm";
@@ -532,15 +540,25 @@ namespace sw::editor
         return true;
     }
 
+    const vector<UIAnimation>& UIPreviewLogic::getAnimations( const UIAnimationPlayer& player )
+    {
+        return kUIPreviewField<Animations>.read( player );
+    }
+
+    const AssetTagSet& UIPreviewLogic::getAssetTagOverride( const UIScreen& screen )
+    {
+        return kUIPreviewField<AssetTagOverride>.read( screen );
+    }
+
     expected<string> UIPreviewLogic::makeDocumentText( UIDocumentCacheSubsystem& documents, const UIScreen& screen, string_view documentPath, AssetFieldWrite fieldWrite )
     {
         const Widget* pRoot = screen.getTree().getRoot();
         if ( pRoot == nullptr )
             return unexpected( Error{ Error::Type::NotFound, "the preview has no widget tree" } );
-        const expected<shared_ptr<const UIDocumentAsset>> document = documents.loadDocument( documentPath, screen.getAssetTagOverride() );
+        const expected<shared_ptr<const UIDocumentAsset>> document = documents.loadDocument( documentPath, getAssetTagOverride( screen ) );
         if ( document.has_value() == false )
             return unexpected( Error{ Error::Type::NotFound, "the document could not be loaded", document.error() } );
-        return UIDocumentWriter::write( screen.getDesc(), ( *document )->_listStyleSheet, *pRoot, screen.getBindings(), screen.getAnimationPlayer().getAnimations(), fieldWrite );
+        return UIDocumentWriter::write( screen.getDesc(), ( *document )->_listStyleSheet, *pRoot, screen.getBindings(), getAnimations( screen.getAnimationPlayer() ), fieldWrite );
     }
 
     UIPreviewAnchorValues UIPreviewLogic::getAnchorPreset( UIPreviewAnchorPreset preset )

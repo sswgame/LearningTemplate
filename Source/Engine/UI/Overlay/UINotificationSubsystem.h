@@ -74,9 +74,6 @@ namespace sw
         /** @brief 게임 코드의 알림을 받는 자리(`IPlayerNotificationSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         IPlayerNotificationSink& getPlayerNotificationSink() { return _notificationSink; }
 
-        /** @brief 알림 화면입니다(보일 것이 없으면 무효). */
-        UIScreenHandle getScreen() const { return _screen.getHandle(); }
-
     private:
         /** @struct Entry @brief 알림 하나의 상태입니다. 서술, 센 횟수, 보인 시간, 위젯을 가집니다. */
         struct Entry

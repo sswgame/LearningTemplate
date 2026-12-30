@@ -196,9 +196,6 @@ namespace sw
         /** @brief 그래프 에디터에서의 노드 위치입니다. */
         PROPERTY( Tooltip = "Node position in the graph editor" )
         float2 _position{ 40.0f, 40.0f };
-
-        /** @brief 종류 표(`kArrDialogueNodeInfo`)의 기본값(본문, 선택지)으로 채운 새 노드를 만듭니다. */
-        static DialogueAssetNode make( DialogueAssetNodeType type, uint32 nodeID );
     };
 
     /** @brief 늘 있는 출력 핀 하나입니다. */
@@ -297,8 +294,6 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `DialogueGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
-        /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
-        static const utf8* nodeTypeName( DialogueAssetNodeType type );
         /** @brief 노드 타입의 특성 줄입니다. 범위 밖 값이면 nullptr 입니다. */
         static const DialogueNodeInfo* findNodeInfo( DialogueAssetNodeType type );
         /** @brief 출력 핀 형태의 줄입니다. */
@@ -392,8 +387,6 @@ namespace sw
         const DialogueRecordItem* findRecordItem( const hashed_string& evidenceID ) const;
         /** @brief 화자 @p speakerID 의 이름(현지화 키이거나 원문 — 그릴 때 풀린다)입니다. 없으면 빈 글입니다. */
         string getSpeakerName( uint32 speakerID ) const;
-        /** @brief 아직 쓰지 않은 화자 id 입니다(지금 가장 큰 id + 1). 에디터가 화자를 더할 때 쓴다. */
-        uint32 makeNextSpeakerID() const;
 
         /** @brief from 노드의 그 핀 오프셋이 가리키는 노드 id 입니다. 연결이 없으면 비어 있습니다. */
         optional<uint32> findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const;

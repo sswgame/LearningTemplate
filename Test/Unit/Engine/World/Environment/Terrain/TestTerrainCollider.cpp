@@ -2,6 +2,7 @@
 // 언리얼 Landscape 의 콜리전 갱신(같은 컴포넌트의 높이장 교체) · Godot HeightMapShape3D 의 map_data 교체와 같은 계약이다.
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
@@ -38,6 +39,12 @@ namespace
 
         /** @brief 바디를 만든(다시 만든) 청크 수의 누계입니다(개발 구성 칸). */
         static uint64 getChunkBuildCount( const TerrainColliderComponent& collider ) { return test::ReflectedFieldRead::readReference<DevCounter>( collider, kChunkBuildCountField ).get(); }
+
+        /** @brief 살아 있는 청크 바디 수입니다. */
+        static uint32 countBodies( const TerrainColliderComponent& collider )
+        {
+            return static_cast<uint32>( ContainerUtil::countIf( test::ReflectedFieldRead::readReference<vector<PhysicsBodyHandle>>( collider, "_listBody" ), []( const PhysicsBodyHandle& body ) { return body.isValid(); } ) );
+        }
 
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 시작 · 끝 수입니다. */
         static uint32 countEdges( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
@@ -86,7 +93,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     }
     // 지형에 닿았다(시작 하나). 60 프레임이면 상자는 잠든다 — 잠들어도 끝이 나지 않는다(Jolt 의 잠듦 제거는 쉼으로 둔다, `suspendSubContact`).
     SW_REQUIRE_EQUAL( 1u, edges );
-    SW_REQUIRE_EQUAL( 1u, pCollider->getBodyCount() );
+    SW_REQUIRE_EQUAL( 1u, Internal::countBodies( *pCollider ) );
     const uint64 buildCount = Internal::getChunkBuildCount( *pCollider );
 
     constexpr uint32 kSampleX    = 30;
@@ -104,7 +111,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
         restart += Internal::countEdges( physics, pCrate->getBodyHandle() );
     }
     SW_EXPECT_TRUE( Internal::getChunkBuildCount( *pCollider ) > buildCount ); // 청크 셰이프를 새 높이로 지었다
-    SW_EXPECT_EQUAL( 1u, pCollider->getBodyCount() );
+    SW_EXPECT_EQUAL( 1u, Internal::countBodies( *pCollider ) );
     SW_EXPECT_EQUAL( 0u, restart ); // 셰이프가 바뀌며 깨운 상자도 같은 접촉을 잇는다
 }
 

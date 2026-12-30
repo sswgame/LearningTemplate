@@ -34,7 +34,6 @@ namespace sw
     class LocalizationSubsystem;
     class UIAnimationPlayer;
     class UIScreen;
-    class UIOffscreenScreensSubsystem;
     class UISubsystem;
     class UIThemeSubsystem;
 } // namespace sw
@@ -43,6 +42,7 @@ namespace sw::editor
 {
     class AssetWriter;
 
+    class UIOffscreenScreensSubsystem;
     class UndoRecorder;
 
     /**

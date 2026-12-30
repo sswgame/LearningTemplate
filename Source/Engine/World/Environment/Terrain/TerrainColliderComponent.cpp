@@ -100,16 +100,6 @@ namespace sw
     {
     }
 
-    uint32 TerrainColliderComponent::getBodyCount() const
-    {
-        uint32 count{ 0 };
-        for ( const PhysicsBodyHandle& body : _listBody )
-        {
-            count += body.isValid() ? 1u : 0u;
-        }
-        return count;
-    }
-
     void TerrainColliderComponent::onRegister( GameObjectManager& manager )
     {
         PhysicsComponent::onRegister( manager );

@@ -48,7 +48,6 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
-#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -276,7 +275,6 @@ namespace sw
             engine::EngineSubsystemFactoryContext serviceBuild{ hostMask };
             engine::EngineScopeUtil::getRegistrationList().createSubsystems( engine::EngineSubsystemPhase::Shared, _sharedScope, serviceBuild );
             _borrowed._pEventDispatcher = _sharedScope.find<EventDispatcherSubsystem>();
-            _borrowed._pDebugKeyActions = _sharedScope.find<DebugKeyActionsSubsystem>(); // 셸 디버그 키 맵 — 엔진 종료가 입력 매니저보다 먼저 맵을 놓는다
             // 모듈 서브시스템의 자식 범위를 매다는 자리 — 기동 단계(모듈을 올리고 내리는 단계)보다 오래 살아야 해 공용 범위에 둔다. 프로세스 범위는 범위 사슬의
             // 뿌리다: 호스트가 범위를 넘겼으면 그것, 넘기지 않은 실행(테스트 하네스)은 코어 범위가 뿌리다.
             _sharedScope.emplaceSubsystem<ModuleRegistrationHostSubsystem>( pHostScope != nullptr ? *pHostScope : _coreScope, _startup, hostMask );
@@ -343,9 +341,6 @@ namespace sw
             SW_LOG_ERROR_ID( "Engine.EngineStartupFailed", "Engine startup failed: %#", _startup.getError().c_str() );
             return false;
         }
-        // 디버그 키(콘솔 여는 키 …)를 플레이어가 바꾼 것도 사용자 설정과 같은 폴더에 둔다. 디버그 키 맵은 처음 돌 때 만들므로 그 전에 경로를 알려 준다.
-        if ( bDedicatedServer == false && _headlessState.isHeadless() == false )
-            _borrowed._pDebugKeyActions->setUserBindingsPath( DebugKeyActionsSubsystem::makeUserBindingsPath( engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>().getUserFilePath() ) );
         // 장면별 프레임 시간 · flush 는 프레임 훅으로 돈다(씬 틱 뒤 — `TelemetrySubsystem::onAfterSceneTick` 훅). 텔레메트리가 섰을 때만 붙인다.
         // 떼는 것은 `shutdown` 이 단계 종료 전에 구독을 모두 끊는 것으로 끝난다.
         if ( telemetryService.isInitialized() )
@@ -402,10 +397,6 @@ namespace sw
         // 초기화한 단계만 역순으로 내린다: UI → 텔레메트리 → 씬의 디바이스 → 렌더 스레드 → 렌더러 → RHI → 씬 → 입력 · 오디오 → 모듈 라이브러리 → 태스크 → 셰이더 캐시.
         // 범위째 내린다 — 모듈 서브시스템의 자식 범위(배포는 정적 링크한 모듈이 여기 남아 있다)가 기동 단계보다 먼저 내려간다.
         _startup.shutdownAll();
-        // 디버그 키 액션 맵은 입력 매니저를 가리킨다 — 매니저가 소멸하기(Input 의 해제 자리) 전에 놓는다(호스트 루프가 처음 돌릴 때 만든다).
-        // 기동이 공용 범위 전에 멈췄으면(크래시 보고 프로세스 · 코어 실패) 맵이 없다.
-        if ( _borrowed._pDebugKeyActions != nullptr )
-            _borrowed._pDebugKeyActions->reset();
         // 단계가 소유한 객체를 초기화 순서의 역순으로 소멸시킨다: UI → 텔레메트리 → 렌더러 쪽 → RHI →
         // 글꼴 → 씬 → 입력 · 오디오 → 태스크 → 셰이더 캐시 → 엔진 데이터 → 리소스 → 설정 → 리플렉션 → 압축. 기동이 어디서 멈췄든 모든 단계를 해제한다.
         _configReloadedSubscription.reset();

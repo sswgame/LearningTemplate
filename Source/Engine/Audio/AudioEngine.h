@@ -230,8 +230,6 @@ namespace sw
         void getBusStatuses( vector<AudioBusStatus>& outListStatus ) const;
         /** @brief 로드한 라이브러리의 이벤트 이름을 @p outListName 에 담습니다(비우고 채웁니다). 라이브러리 로드 순서는 정해져 있지 않습니다. */
         void collectEventNames( vector<hashed_string>& outListName ) const;
-        /** @brief 이벤트 라이브러리를 로드하거나 내릴 때마다 오르는 세대입니다. 이름 목록을 캐시하는 쪽(오디오 믹서 창)이 이것이 바뀔 때만 다시 모읍니다. */
-        uint32 getEventLibraryGeneration() const { return _libraryGeneration.load( std::memory_order_acquire ); }
         /**
          * @brief 로드한 라이브러리에서 이벤트 설명자를 찾아 사본을 @p outDesc 에, 라이브러리 이름(에셋 경로)을 @p outLibraryName 에 담습니다.
          * @details 에디터의 오디오 이벤트 창이 읽습니다. @p pOutAttenuation 이 있으면 이벤트의 감쇠 프리셋(라이브러리 것을 먼저, 없으면 믹서 그래프 것)을 담고, 감쇠가 없으면 기본값으로 둡니다.
@@ -254,8 +252,6 @@ namespace sw
          * @details 안에서는 블록(`AudioBlockView::kBlockFrameCount`) 단위로 평면 렌더하고, 블록을 시작할 때 쌓인 명령을 적용한다. 장치 경계에서 교차로 바꾼다. 초기화 전이면 0 을 쓴다.
          */
         void render( float32* pOutput, uint32 frameCount );
-        /** @brief 반납 큐가 차서 오디오 스레드가 직접 놓은 명령 수입니다(감시 값 — 개발 전용 칸, 배포는 0). 0 이 아니면 큐 크기(`kRetireQueueCapacity`)를 키운다. */
-        const DevCounter& getRetireOverflowCount() const { return _retireOverflowCount; }
 
     private:
         /** @brief 초기화되었는지입니다. */
@@ -356,7 +352,7 @@ namespace sw
          * @return 갈아 낸 옛 그래프입니다 — 오디오 스레드에서 놓지 않게 부르는 쪽이 반납한다.
          */
         [[nodiscard]] shared_ptr<AudioMixer> applyMixer( shared_ptr<AudioMixer> pMixer );
-        /** @brief 적용한 명령의 `shared_ptr` 를 반납 큐로 게임 스레드에 돌려보냅니다. 큐가 차면 여기서 놓고 센다(`getRetireOverflowCount`). */
+        /** @brief 적용한 명령의 `shared_ptr` 를 반납 큐로 게임 스레드에 돌려보냅니다. 큐가 차면 여기서 놓고 센다(`_retireOverflowCount`). */
         void retireCommandObjects( Command& command );
         /** @brief (게임 스레드) 대기 목록의 명령을 순서대로 명령 큐에 넣습니다. 큐가 차면 남은 것은 다음에 넣는다. */
         void submitStagedCommands() SW_REQUIRES_LOCK( _gameThread );
@@ -411,15 +407,16 @@ namespace sw
         unique_ptr<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pCommandQueue;
         /** @brief 반납 큐입니다(오디오 스레드 → 게임 스레드, 잠금 없음). */
         unique_ptr<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pRetireQueue;
-        ThreadRole                                                                                                 _audioThread;                   ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(분석용 능력. 렌더를 부르는 스레드가 오프라인 · 장치로 바뀌어 소유자를 정하지 않는다)
-        uint32                                                                                                     _peakRealVoiceCount;            /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
-        Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread );  /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
-        DevCounter                                                                                                 _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다. */
-        AudioEventState::LibraryMap _mapGameLibrary                                                                SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
-        shared_ptr<const AudioMixerDef> _pGameMixerDesc                                                            SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 그래프입니다. 이름으로 대조합니다. */
-        mutable mutex                                                                                              _libraryMutex;                  /**< `_mapGameLibrary` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */
-        atomic<uint32>                                                                                             _libraryGeneration;             /**< `_mapGameLibrary` 를 바꿀 때마다 오릅니다(`getEventLibraryGeneration`). */
-        IDAllocator<uint64, IDPolicy::AtomicMonotonic>                                                             _playingIDs;                    /**< 재생 id 공간입니다. 매기기는 `_stagingMutex` 안, 다음 값 읽기(`isPlaying`)는 잠금 밖입니다. */
+        ThreadRole                                                                                                 _audioThread;                  ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(분석용 능력. 렌더를 부르는 스레드가 오프라인 · 장치로 바뀌어 소유자를 정하지 않는다)
+        uint32                                                                                                     _peakRealVoiceCount;           /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
+        Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread ); /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
+        PROPERTY( NoSave )
+        DevCounter                                      _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다(감시 값). 0 이 아니면 `kRetireQueueCapacity` 를 키운다. */
+        AudioEventState::LibraryMap _mapGameLibrary     SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
+        shared_ptr<const AudioMixerDef> _pGameMixerDesc SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 그래프입니다. 이름으로 대조합니다. */
+        mutable mutex                                   _libraryMutex;                  /**< `_mapGameLibrary` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */
+        atomic<uint32>                                  _libraryGeneration;             /**< `_mapGameLibrary` 를 바꿀 때마다 오릅니다. 이름 목록을 캐시하는 도구(오디오 이벤트 · 믹서 창)가 읽는다. */
+        IDAllocator<uint64, IDPolicy::AtomicMonotonic>  _playingIDs;                    /**< 재생 id 공간입니다. 매기기는 `_stagingMutex` 안, 다음 값 읽기(`isPlaying`)는 잠금 밖입니다. */
         // 오디오 스레드
         shared_ptr<AudioMixer>      _pMixer;          /**< 지금 그래프입니다. */
         AudioVoicePool              _voicePool;       /**< 보이스 슬롯과 가상화 정책입니다. */

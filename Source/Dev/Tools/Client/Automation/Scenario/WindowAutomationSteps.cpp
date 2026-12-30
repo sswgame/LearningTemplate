@@ -16,6 +16,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
@@ -133,6 +134,11 @@ namespace sw
 
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kWindowStepField{};
+        template <>
+        constexpr PrivateField<&GenericWindow::_simulatedInterruptionTicks> kWindowStepField<struct SimulatedInterruptionTicks>{};
+
         struct WindowAutomationStepsInternal
         {
             static expected<void> validateCapture( const AutomationStep& step )
@@ -168,15 +174,22 @@ namespace sw
                 return unexpected( Error{ Error::Type::InvalidArgument, "ticks must be above 0" } );
             }
 
-            /** @brief 앱 멈춤을 흉내 냅니다. 메인 루프가 `ticks` 틱 동안 프레임을 돌지 않고 돌아온다(플랫폼 수명 이벤트와 같은 길). */
+            /**
+             * @brief 앱 멈춤을 흉내 냅니다. 메인 루프가 `ticks` 틱 동안 프레임을 돌지 않고 돌아온다(플랫폼 수명 이벤트와 같은 길).
+             * @details 멈춘 동안에는 시나리오 단계도 돌지 않으므로 끝나는 틱을 창에 미리 적는다 — `GenericWindow::advanceLifecycleTick` 이 세고 돌려놓는다.
+             */
             static bool runAppSuspend( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
                 GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr )
+                {
                     runner.recordFailure( step, "there is no window to suspend" );
-                else
-                    pWindow->simulateAppInterruption( step.readValidatedProperties<AutomationAppSuspendParams>()._ticks );
+                    return true;
+                }
+                kWindowStepField<SimulatedInterruptionTicks>.edit( *pWindow ) = step.readValidatedProperties<AutomationAppSuspendParams>()._ticks;
+                pWindow->notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended );
+                pWindow->notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
                 return true;
             }
 

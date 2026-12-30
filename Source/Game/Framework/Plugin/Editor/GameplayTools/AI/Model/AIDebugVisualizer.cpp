@@ -10,6 +10,7 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/World/Navigation/NavDebugViewSubsystem.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
@@ -18,7 +19,6 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
-#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -96,8 +96,8 @@ namespace sw::editor
             }
 
             /**
-             * @brief 내비 에이전트가 없으면 목적지까지 곧은 선, 있으면 선택만 볼 때 다음 모퉁이를 거쳐 목적지까지 긋습니다. 전체를 볼 때의 에이전트 경로는 `drawDebug` 가 냅니다.
-             * @details shortcut: 모퉁이 전부는 `drawDebug` 만 낸다. 고른 에이전트의 전체 경로가 필요해지면 내비게이션에 에이전트 하나짜리 출구를 더한다.
+             * @brief 내비 에이전트가 없으면 목적지까지 곧은 선, 있으면 선택만 볼 때 다음 모퉁이를 거쳐 목적지까지 긋습니다. 전체를 볼 때의 에이전트 경로는 `NavDebugViewSubsystem::drawLines` 가 냅니다.
+             * @details shortcut: 모퉁이 전부는 `drawLines` 만 낸다. 고른 에이전트의 전체 경로가 필요해지면 `NavDebugViewSubsystem` 에 에이전트 하나짜리 출구를 더한다.
              */
             static void appendPath( const EditorViewportVisualizerArgs& args, const AIControllerComponent& controller, const PawnComponent& pawn, const float3& feet,
                                     EditorVisualizerDrawList& outDrawList )
@@ -161,7 +161,7 @@ namespace sw::editor
                 if ( args._bSelectedOnly == false )
                 {
                     EditorVisualizerLineSink sink{ outDrawList, EditorVisualizerStatSlot::AIPath };
-                    manager.getSubsystem<SceneNavigationSubsystem>().drawDebug( sink, NavDebugDrawFlag::Path );
+                    manager.getSubsystem<NavDebugViewSubsystem>().drawLines( sink, NavDebugDrawFlag::Path );
                 }
             }
         };

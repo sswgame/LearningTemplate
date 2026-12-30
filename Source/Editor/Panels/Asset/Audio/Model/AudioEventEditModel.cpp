@@ -7,6 +7,8 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Base/EditorNaming.h"
@@ -27,6 +29,11 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kAudioEventEditField{};
+        template <>
+        constexpr PrivateField<&AudioEngine::_libraryGeneration> kAudioEventEditField<struct LibraryGeneration>{};
+
         struct AudioEventEditModelInternal
         {
             static string formatDistanceRange( float64 minDistance, float64 maxDistance )
@@ -275,12 +282,13 @@ namespace sw::editor
 
     bool AudioEventEditModel::collectEventNamesIfChanged( const void*& inoutEngineKey, uint32& inoutGeneration, vector<hashed_string>& outListName )
     {
-        AudioEngine& engine   = getAudioSubsystem().getEngine();
-        const bool   bChanged = inoutEngineKey != &engine || inoutGeneration != engine.getEventLibraryGeneration();
+        AudioEngine& engine     = getAudioSubsystem().getEngine();
+        const uint32 generation = kAudioEventEditField<LibraryGeneration>.read( engine ).load( std::memory_order_acquire );
+        const bool   bChanged   = inoutEngineKey != &engine || inoutGeneration != generation;
         if ( bChanged == false )
             return false;
         inoutEngineKey  = &engine;
-        inoutGeneration = engine.getEventLibraryGeneration();
+        inoutGeneration = generation;
         engine.collectEventNames( outListName );
         return true;
     }

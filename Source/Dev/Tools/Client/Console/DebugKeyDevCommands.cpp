@@ -6,9 +6,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 
 namespace sw

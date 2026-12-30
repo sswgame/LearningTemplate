@@ -69,8 +69,6 @@ namespace sw
         void setBaseTitle( string_view title ) { _baseTitle = title; }
         /** @brief 정한 평소 창 제목입니다. 정한 적이 없으면 빈 글입니다. */
         const string& getBaseTitle() const { return _baseTitle; }
-        /** @brief 창이 지금 가진 제목입니다. 창이 없으면 빈 글입니다. */
-        [[nodiscard]] const utf8* getCurrentTitle() const;
         /**
          * @brief 최종 제목을 창에 겁니다. 창이 없으면 아무것도 하지 않는다.
          * @details `GenericWindow::setTitle` 은 이 서브시스템만 부를 수 있어(friend) 제목을 거는 길은 이 함수 하나다. 부르는 곳은 개발 도구 `AutomationRunTitleTracker` 뿐이다.
@@ -81,24 +79,10 @@ namespace sw
         FramePacer&       getFramePacer() { return _framePacer; }
         const FramePacer& getFramePacer() const { return _framePacer; }
 
-        /**
-         * @brief 창에 요청했고 아직 반영되지 않은 클라이언트 크기를 적습니다(자동화 단계 `ResizeWindow`). 창의 크기 바꾸기는 다음 메시지 펌프에야 든다.
-         * @details 창 크기 요청의 상태라 창 주인이 든다 — 정적 칸이면 엔진을 다시 세워도 앞 실행의 요청이 남는다(언리얼 `FSceneViewport` 의 대기 크기 자리).
-         */
-        void setPendingClientSize( uint32 width, uint32 height )
-        {
-            _pendingClientWidth  = width;
-            _pendingClientHeight = height;
-        }
-        /** @brief 적은 크기가 창에 반영됐으면(또는 적은 것이 없으면) true 이고 적은 것을 지웁니다. 창이 없으면 false 입니다. */
-        [[nodiscard]] bool consumePendingClientSize();
-
     private:
         unique_ptr<GenericWindow> _window;
         string                    _baseTitle;
         FramePacer                _framePacer;
-        uint32                    _pendingClientWidth;  ///< `setPendingClientSize` 가 적은 너비(0 이면 요청 없음)
-        uint32                    _pendingClientHeight; ///< `setPendingClientSize` 가 적은 높이
 
         SW_SUBSYSTEM_SLOT( MainWindowSubsystem, Optional, HostOnly );
     };

@@ -7,7 +7,6 @@
 #include "Core/Graph/DependencyGraph.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -94,30 +93,6 @@ namespace sw
             }
         };
     } // namespace
-
-    DialogueAssetNode DialogueAssetNode::make( DialogueAssetNodeType type, uint32 nodeID )
-    {
-        DialogueAssetNode node{};
-        node._id   = nodeID;
-        node._type = type;
-
-        const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( type );
-        if ( pInfo == nullptr )
-            return node;
-
-        if ( pInfo->_pBodyField != nullptr )
-            node.*pInfo->_pBodyField = pInfo->_pDefaultBody;
-
-        node._listChoice.reserve( pInfo->_defaultChoiceCount );
-        for ( uint32 choiceIndex = 0; choiceIndex < pInfo->_defaultChoiceCount; ++choiceIndex )
-        {
-            StringBuilder<constant::buffer::kMax32> choiceBuilder;
-            choiceBuilder.append( "Option " );
-            choiceBuilder.append( choiceIndex + 1 );
-            node._listChoice.emplace_back( choiceBuilder.c_str() );
-        }
-        return node;
-    }
 
     bool DialogueGraphAsset::loadFromAsset( const AssetID& assetID )
     {
@@ -302,16 +277,6 @@ namespace sw
         return pSpeaker != nullptr ? pSpeaker->_name : string{};
     }
 
-    uint32 DialogueGraphAsset::makeNextSpeakerID() const
-    {
-        uint32 largestID = kDialogueNoSpeaker;
-        for ( const DialogueSpeaker& speaker : _listSpeaker )
-        {
-            largestID = speaker._id > largestID ? speaker._id : largestID;
-        }
-        return largestID + 1;
-    }
-
     string DialogueGraphAsset::toXML() const
     {
         return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
@@ -388,12 +353,6 @@ namespace sw
             return nullopt;
         const optional<uint32> nextID = findLinkedNodeID( node._id, output._selectPin( input ) );
         return nextID.has_value() == false && output._bFallbackToOut ? findDefaultNextNodeID( node._id ) : nextID;
-    }
-
-    const utf8* DialogueGraphAsset::nodeTypeName( DialogueAssetNodeType type )
-    {
-        const DialogueNodeInfo* pInfo = findNodeInfo( type );
-        return pInfo != nullptr ? pInfo->_pName : "Unknown";
     }
 
     const DialogueNodeInfo* DialogueGraphAsset::findNodeInfo( DialogueAssetNodeType type )

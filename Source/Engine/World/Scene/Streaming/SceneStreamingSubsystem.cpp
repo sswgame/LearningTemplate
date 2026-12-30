@@ -823,21 +823,6 @@ namespace sw
         }
     }
 
-    uint32 SceneStreamingSubsystem::Grid::getHLODCount() const
-    {
-        return static_cast<uint32>( ContainerUtil::countIf( _listCell, []( const unique_ptr<CellSlot>& pSlot )
-        { return pSlot->_hlodFileID != 0; } ) );
-    }
-
-    uint32 SceneStreamingSubsystem::Grid::getShownHLODCount() const
-    {
-        return static_cast<uint32>( ContainerUtil::countIf( _listCell, [this]( const unique_ptr<CellSlot>& pSlot )
-        {
-            const GameObject* pProxy = pSlot->_hlodObjectID != 0 && _pScene != nullptr ? _pScene->getObjectManager()->findGameObjectByID( pSlot->_hlodObjectID ) : nullptr;
-            return pProxy != nullptr && pProxy->isActiveSelf();
-        } ) );
-    }
-
     void SceneStreamingSubsystem::Grid::appendBoundsChangedSince( const uint64 serial, vector<StreamingCellBounds>& outListBounds ) const
     {
         for ( const unique_ptr<CellSlot>& pSlot : _listCell )

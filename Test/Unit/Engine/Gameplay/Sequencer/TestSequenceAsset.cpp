@@ -309,7 +309,6 @@ SW_TEST_CASE( SequencerTest, BindingIdsAreCheckedOnRead )
     SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="3" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="1" _name="Hero" /><SequenceBinding _id="2" _name="Cam" /></_listBinding><_listItem><SequenceTrackItem _name="Show" _binding="1" _type="Clip" /><SequenceTrackItem _name="Cut" _binding="2" _type="CameraCut" /></_listItem></SequenceAsset>)" ) );
     SW_EXPECT_TRUE( asset.findBinding( 2 ) != nullptr );
-    SW_EXPECT_EQUAL( 1u, asset.countBindingUses( 1 ) );
     SW_EXPECT_EQUAL( 3u, asset.addBinding( "New" ) ); // 다음 id 는 다시 쓰지 않는다
     SW_EXPECT_EQUAL( 4u, asset._nextBindingID );
     const string written = asset.toXML();

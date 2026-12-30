@@ -115,6 +115,8 @@ namespace sw::editor
         uint32 addBinding( string_view name );
         /** @brief 바인딩 이름(표시용)을 바꿉니다. 없는 바인딩 · 빈 이름이면 false 입니다. */
         [[nodiscard]] bool renameBinding( uint32 bindingID, string_view name );
+        /** @brief 바인딩 @p bindingID 를 쓰는 항목 · 트랙 수입니다("쓰이지 않음" 표시 · 지우기 확인). */
+        [[nodiscard]] uint32 countBindingUses( uint32 bindingID ) const;
         /** @brief 쓰는 항목 · 트랙이 없는 바인딩을 지웁니다. 쓰이고 있거나 없으면 false 입니다(쓰는 곳을 먼저 지운다 — 언리얼 바인딩 삭제와 같이 대상 잃은 트랙을 남기지 않는다). */
         [[nodiscard]] bool removeBinding( uint32 bindingID );
 

@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
@@ -11,6 +12,11 @@
 SW_TEST_FILE_BEGIN( TestDebugKeyCommands )
 
 using namespace sw;
+
+// 셸 디버그 키(셰이더 · 게임 · 에디터 다시 읽기)는 게임이 멈춘 동안에도 눌린다. 게임 시간을 받으면 정지 중 입력 맵의 누르기 시간이 흐르지 않는다.
+static_assert( std::is_invocable_v<decltype( &DebugKeyActionsSubsystem::update ), DebugKeyActionsSubsystem&, InputSubsystem&, RealSeconds> );
+static_assert( std::is_invocable_v<decltype( &DebugKeyActionsSubsystem::update ), DebugKeyActionsSubsystem&, InputSubsystem&, GameSeconds> == false );
+static_assert( std::is_invocable_v<decltype( &DebugKeyActionsSubsystem::update ), DebugKeyActionsSubsystem&, InputSubsystem&, float32> == false );
 
 /** @brief [DebugKeyCommandsTest] 인자 수가 틀린 줄은 거절한다 */
 SW_TEST_CASE( DebugKeyCommandsTest, WrongArgumentCountIsRejected )

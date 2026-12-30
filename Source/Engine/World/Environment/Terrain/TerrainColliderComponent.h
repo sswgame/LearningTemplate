@@ -40,10 +40,6 @@ namespace sw
         explicit TerrainColliderComponent( GameObject& owner );
         ~TerrainColliderComponent() override = default;
 
-        /** @brief 살아 있는 청크 바디 수입니다(시작 전이거나 지형이 없으면 0). */
-        FUNCTION( Watch = "TerrainCollider.BodyCount", Tooltip = "Static chunk bodies the first terrain collider holds (0 before play or without a terrain)" )
-        uint32 getBodyCount() const;
-
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;

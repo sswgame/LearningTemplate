@@ -72,7 +72,7 @@ patterns = [
     "^Engine/Gameplay/UserSettings/UserSettingsSubsystem[.]h", # 사용자 설정 매니저는 ViewModel 이 찾는다(`UserSettingsViewModel::gather`). View 는 스키마 값(`UserSettingsSchema.h`)만 본다
     "^Engine/Diagnostics/Profiling/FrameProfilerSubsystem[.]h", # 프레임 프로파일러는 창 상태 모델이 찾는다(`ProfilerCaptureViewModel::update` · `ProfilerTimelineViewModel::collect`). View 는 구간 값만 본다
     "^Engine/World/Physics/PhysicsSubsystem[.]h", # 물리 서비스 — 충돌 응답 창은 설정 경로를 모델에서 받는다(`CollisionResponseEditModel::getProjectDocumentPath`)
-    "^Engine/UI/Screen/UIOffscreenScreensSubsystem[.]h", # 화면 밖 UI 화면과 테마 서비스는 ViewModel 이 찾는다(`UIPreviewViewModel::syncPreview` · `collectThemeNames`)
+    "^Editor/Panels/Asset/UIPreview/Model/UIOffscreenScreensSubsystem[.]h", # 화면 밖 UI 화면과 테마 서비스는 ViewModel 이 찾는다(`UIPreviewViewModel::syncPreview` · `collectThemeNames`)
     "^Engine/UI/Style/UIThemeSubsystem[.]h",
     "^Dev/Engine/System/Console/DevCommandRegistrySubsystem[.]h", # 개발 명령 레지스트리 — Output Log 는 개발 콘솔(`DevConsole`)로만 명령을 부른다
     "^Dev/Tools/AssetReload/ConfigHotReloadSubsystem[.]h", # 설정 핫 리로드 서비스는 프로젝트 설정 모델이 부른다(`ProjectSettingsPage`)

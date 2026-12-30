@@ -28,9 +28,6 @@ namespace sw
     {
         struct UISubtitleSubsystemInternal
         {
-            /** @brief 배치 폭을 넘었다고 보는 여유(UI 단위)입니다. 글리프 가장자리의 반올림을 넘침으로 세지 않는다. */
-            static constexpr float32 kOverflowSlack = 0.5f;
-
             /** @brief 줄 슬롯 하나의 위젯입니다(문서의 `Line<n>` 바탕 · `Speaker<n>` 화자 · `Text<n>` 글). */
             struct SlotWidgets
             {
@@ -256,39 +253,6 @@ namespace sw
     {
         constexpr int32 kLast = static_cast<int32>( SubtitleSettings::kSizeSettingCount ) - 1;
         return _config._arrSizeScale[static_cast<size_t>( MathUtil::clamp( sizeSetting, 0, kLast ) )];
-    }
-
-    UISubtitleSubsystem::LayoutReport UISubtitleSubsystem::makeLayoutReport() const
-    {
-        using Internal = UISubtitleSubsystemInternal;
-        LayoutReport    report;
-        const UIScreen* pScreen = _screen.find();
-        if ( pScreen == nullptr )
-            return report;
-        const WidgetTree& tree          = pScreen->getTree();
-        const float32     viewportWidth = _pUI->getViewport()._size._x;
-        const uint32      visibleCount  = MathUtil::min( static_cast<uint32>( _listActive.size() ), _config._maxVisibleLineCount );
-        for ( uint32 slot = 0; slot < visibleCount; ++slot )
-        {
-            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_listSlotName[size_t{ slot } * Internal::kSlotNameCount] );
-            const BorderPanel*          pBack       = slotWidgets._pBack;
-            const TextWidget*           pText       = slotWidgets._pText;
-            if ( pBack == nullptr || pText == nullptr )
-                continue;
-            const TextLayoutResult& layout  = pText->getLastLayout();
-            const WidgetGeometry&   textBox = pText->getGeometry();
-            const WidgetGeometry&   lineBox = pBack->getGeometry();
-            // 텍스트는 픽셀 맞춤 여유(물리 픽셀 하나)만큼 상자를 넘어 놓일 수 있다(TextWidget::computeSnapSlack) — 그만큼은 넘침이 아니다.
-            const float32 textSlack     = Internal::kOverflowSlack + TextWidget::computeSnapSlack( textBox._size._x, _pUI->getViewport()._uiScale );
-            const bool    bTextWider    = layout._size._x > textBox._size._x + textSlack;
-            const bool    bOffScreen    = lineBox._position._x < -Internal::kOverflowSlack || lineBox._position._x + lineBox._size._x > viewportWidth + Internal::kOverflowSlack;
-            report._bOverflow           = report._bOverflow || layout._bTruncated == SW_TRUE || bTextWider || bOffScreen;
-            report._maxWrappedLineCount = MathUtil::max( report._maxWrappedLineCount, static_cast<uint32>( layout._listLine.size() ) );
-            report._newestTextFontSize  = pText->getTextStyle()._fontSize;
-            // 위젯 자기 값에는 시트가 정한 글꼴이 없다 — 칠하기와 같은 규칙으로 고른다.
-            report._newestTextFontFamily = UIComputedStyle::pick<&WidgetStyle::_font>( pText->getComputedStyle(), pText->getTextStyle()._font )._family;
-        }
-        return report;
     }
 
     UIScreen* UISubtitleSubsystem::getOrCreateScreen()

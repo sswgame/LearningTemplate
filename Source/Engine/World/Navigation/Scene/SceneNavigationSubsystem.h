@@ -21,7 +21,7 @@
  *          구한다 — 군중 진행이 워커로 가면서 그 경로 찾기도 게임 스레드를 떠났다.
  *
  *          이 클래스는 알린 영역 · 종류별 내비메시 마련(쿠킹본 · 전체 베이크) · 질의 · 갱신 순서만 갖습니다. 내비메시 하나의 상태와 규칙(타일 굽기 · 스트리밍 타일과 먼 경로 ·
- *          장애물 캐시 · 군중과 에이전트 사이)은 `NavMeshState`, 기하 모으기는 `NavGeometryCollector`, 디버그 그리기는 `NavDebugView`(값 멤버)입니다. 모두 비가상 직접 호출입니다.
+ *          장애물 캐시 · 군중과 에이전트 사이)은 `NavMeshState`, 기하 모으기는 `NavGeometryCollector`, 디버그 그리기는 EngineDev 의 `NavDebugViewSubsystem` 입니다. 모두 비가상 직접 호출입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -62,7 +62,6 @@ namespace sw
     class GameObjectManager;
     class INavCrowd;
     class INavMesh;
-    class IPhysicsDebugRenderer;
     class NavMeshAgentComponent;
     class NavMeshGeometry;
     class NavMeshLinkComponent;
@@ -71,80 +70,11 @@ namespace sw
     class NavMeshSurfaceComponent;
     class NavMeshWriteAccess;
 
-    /** @brief 디버그 그리기에서 무엇을 그릴지입니다(디버그 HUD 범주 `navmesh` · `navagents` · `navobstacles` · `navstream` 이 고른다). */
-    ENUM( Flags )
-    enum class NavDebugDrawFlag : uint32
-    {
-        None     = 0,
-        Mesh     = 1u << 0, ///< 폴리곤 테두리
-        Path     = 1u << 1, ///< 에이전트 경로(모퉁이)
-        Velocity = 1u << 2, ///< 에이전트 실제 · 원한 속도
-        Obstacle = 1u << 3, ///< 장애물 발자국
-        /** @brief 스트리밍 월드의 대략 그래프(클러스터 · 간선, 타일이 오른 클러스터는 초록 · 읽는 중 노랑 · 내려감 회색)와 에이전트의 먼 경로(중간 목표 · 대략 점). */
-        Cluster = 1u << 4,
-    };
-
-    /**
-     * @class NavDebugView
-     * @brief 내비게이션 디버그 그리기 — 폴리곤 테두리 · 경로 · 속도 · 장애물을 선으로 내고, 걷는 면 · 경로 띠를 씬 오브젝트(`NavMeshDebugView`)의 메시로 짓습니다.
-     * @details `SceneNavigationSubsystem` 의 값 멤버입니다. 무엇을 그릴지는 `NavDebugDrawFlag`가 정한다(디버그 HUD 범주). 게임 스레드, 씬 틱 밖에서 부릅니다(`DebugHUDSubsystem::drawSections`).
-     */
-    class SW_API NavDebugView
-    {
-    public:
-        NavDebugView() = default;
-
-        /** @brief @p flags(`NavDebugDrawFlag`)의 선(테두리 · 경로 · 속도 · 장애물 · 대략 그래프와 먼 경로)을 로컬 월드로 냅니다(내비메시 · 군중의 절대 자리는 @p origin 으로 옮긴다). */
-        static void drawLines( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listState,
-                               const ComponentRegistry& registry );
-        /**
-         * @brief @p bShown 이고 내비메시가 있으면 걷는 면(영역 색 · 폴리곤마다 명암 — 내비메시 판이 바뀐 때만 다시 짓는다)과 에이전트 경로 띠를
-         *        메시 하나씩으로 지어 씬의 오브젝트(베이크에서 빠진다)에 걸고, 아니면 그 오브젝트를 지웁니다.
-         */
-        void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listState );
-
-    private:
-        /** @brief 대략 그래프(클러스터 · 간선 — 타일 스트리밍 단계 색)와 에이전트의 먼 경로를 선으로 냅니다(`NavDebugDrawFlag::Cluster`). */
-        static void drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listState,
-                                      const ComponentRegistry& registry );
-
-    private:
-        /** @brief 걷는 면 메시를 지은 내비메시와 그 판(`INavMesh::getRevision`)입니다. */
-        struct BuiltRevision
-        {
-            const INavMesh* _pNavMesh;
-            uint32          _revision;
-
-            bool operator!=( const BuiltRevision& other ) const { return _pNavMesh != other._pNavMesh || _revision != other._revision; }
-            bool operator==( const BuiltRevision& other ) const { return ( *this != other ) == false; }
-        };
-
-    private:
-        vector<BuiltRevision> _listSurfaceRevision; ///< 걷는 면을 지은 때의 판
-        GameObjectHandle      _surfaceObject;       ///< 걷는 면 오브젝트
-        GameObjectHandle      _pathObject;          ///< 경로 띠 오브젝트
-    };
-
     /** @class SceneNavigationSubsystem @brief 파일 머리말 참고. */
     REFLECT( DevReflect )
     class SW_API SceneNavigationSubsystem : public ISceneSubsystem
     {
     public:
-        /** @brief 에이전트 종류 하나의 스트리밍 길찾기 상태입니다(디버그 HUD `navstream` · 감시 값). */
-        struct NavStreamStats
-        {
-            hashed_string _agentType{};
-            uint32        _clusterCount{ 0 }; ///< 대략 그래프의 클러스터 수(0 이면 먼 경로를 쓰지 않는다)
-            uint32        _clusterEdgeCount{ 0 };
-            uint32        _streamTileCount{ 0 }; ///< 쿠킹본의 걸을 곳 있는 타일 수(내비 데이터 청크)
-            uint32        _loadedTileCount{ 0 };
-            uint32        _loadingTileCount{ 0 };
-            uint32        _failedTileCount{ 0 };
-            uint32        _coarseRouteAgentCount{ 0 }; ///< 중간 목표로 가는 에이전트 수
-            uint32        _virtualAgentCount{ 0 };     ///< 내려간 타일 위를 가상 이동하는 에이전트 수
-            uint64        _replanCount{ 0 };           ///< 먼 경로를 새로 정한 수(누적)
-        };
-
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
@@ -220,7 +150,7 @@ namespace sw
         /**
          * @brief 마련한 내비메시를 모두 버리고, 표면이 맡은 에이전트 종류(이미 마련했던 종류 포함)를 지금 다시 베이크합니다. 쿠킹본은 쓰지 않습니다. 게임 스레드에서만 부릅니다.
          * @details 편집기의 베이크 버튼(`navigation.bake`)이 레벨을 고친 뒤 부르는 함수입니다 — 플레이 전에도 됩니다. 군중에 있던 에이전트는 다음 갱신에 다시 들어갑니다.
-         *          보기는 `updateDebugView` · `drawDebug`, 쿠킹본으로 쓰기는 `tryMakeCookedEntry` 입니다.
+         *          쿠킹본으로 쓰기는 `tryMakeCookedEntry` 입니다.
          * @return 다시 마련한 내비메시 수입니다.
          */
         uint32 rebakeAllNavMeshes();
@@ -248,10 +178,6 @@ namespace sw
         [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end );
         /** @brief 결과가 있으면 @p outPath 로 옮기고 표를 비웁니다(`Ready`). 아직이면 `Pending`, 빈 표 · 비운 씬의 표면 `Unknown` 입니다(아무 스레드). 버리려면 표의 `cancel`. */
         [[nodiscard]] AsyncLoadState takePathResult( NavPathHandle& inoutTicket, NavPath& outPath );
-        /** @brief 줄에 선 · 구하는 중인 경로 요청 수입니다(게임 스레드 — 진단 · 감시 값). */
-        uint32 getPendingPathRequestCount() const { return _pathQueue.getPendingCount(); }
-        /** @brief 수확한 경로 요청 수(누적, 진단)입니다. */
-        uint64 getCompletedPathRequestCount() const { return _pathQueue.getCompletedCount(); }
 
         /** @brief 경로: 에이전트 종류의 기본 거름(표의 영역 비용)입니다. 찾는 범위는 종류의 몸 크기입니다. 동기 질의라 대상 수만큼 매 프레임 묻는 곳은 `requestPath` 를 쓴다. */
         NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, NavPath& outPath ) const;
@@ -261,9 +187,7 @@ namespace sw
          *          (클러스터 중심들 · 마지막은 @p end)이며 결과는 `Partial` 이다. 대략 그래프가 없거나(스트리밍하지 않는 씬) 이어지지 않으면 `findPath` 와 같다. 동기 질의다 —
          *          비동기 요청(`requestPath`)과 경로 감시 값도 같은 함수를 지난다.
          */
-        NavPathStatus findStreamingPath( const hashed_string& agentType, const float3& start, const float3& end, NavPath& outPath ) const;
-        /** @brief 마련한 에이전트 종류마다 스트리밍 길찾기 상태를 @p outListStats 에 채웁니다(비우고 채운다, 진단). */
-        void               collectStreamStats( vector<NavStreamStats>& outListStats ) const;
+        NavPathStatus      findStreamingPath( const hashed_string& agentType, const float3& start, const float3& end, NavPath& outPath ) const;
         [[nodiscard]] bool tryGetNearestPoint( const hashed_string& agentType, const float3& position, NavLocation& outLocation ) const;
         [[nodiscard]] bool raycast( const hashed_string& agentType, const float3& start, const float3& end, NavRaycastHit& outHit ) const;
         /**
@@ -284,16 +208,6 @@ namespace sw
         uint32 getWaitingMeshCount() const { return _waitingMeshCount; }
         /** @brief 베이크하는 중 · 줄에 선 타일을 모두 지금 베이크하고 끼웁니다(게임 스레드 — 테스트 · 쿠킹). */
         void flushTileBakes();
-        /** @brief 지금 등록된 에이전트 수입니다. */
-        uint32 getAgentCount() const;
-
-        /** @brief @p flags(`NavDebugDrawFlag`)의 것을 선으로 냅니다. */
-        void drawDebug( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags ) const;
-        /**
-         * @brief @p bShown 이면 걷는 면(영역 색 · 폴리곤마다 명암)과 에이전트 경로 띠를 메시로 지어 씬의 오브젝트(`NavMeshDebugView` · `NavMeshDebugPathView` — 베이크에서 빠진다)에 걸고,
-         *        아니면 그 오브젝트를 지웁니다. 게임 스레드, 씬 틱 밖에서 부릅니다(디버그 HUD 범주 `navsurface`).
-         */
-        void updateDebugView( bool bShown );
 
     private:
         /** @brief 영역 비용 덮어쓰기 하나입니다(`setAgentAreaCost`). */
@@ -435,8 +349,9 @@ namespace sw
         mutable NavMeshSettings        _settings;
         string                         _sourcePath;
         shared_ptr<const NavMeshAsset> _pCookedAsset;
-        NavMeshStateTable              _stateTable;                  ///< 마련한 내비메시(`_settings` 의 기본 종류로 찾는다)
-        vector<hashed_string>          _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
+        PROPERTY( NoSave )
+        NavMeshStateTable     _stateTable;                  ///< 마련한 내비메시(`_settings` 의 기본 종류로 찾는다)
+        vector<hashed_string> _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
 
         uint64                   _streamingChangeSerial{ 0 };   ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 스트리밍 타일이 어디까지 반영했는가
         uint64                   _streamingSubLevelSerial{ 0 }; ///< 하위 레벨이 오르내린 번호(`SceneSubLevelSubsystem::getContentSerial`)를 스트리밍 타일이 어디까지 반영했는가
@@ -445,8 +360,7 @@ namespace sw
         vector<AreaCostOverride> _listAreaCostOverride;         ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
         DirtyAreaSet             _dirtyAreas;
         PROPERTY( NoSave )
-        DevCounter                      _rebakedTileCount; ///< 재베이크로 끼운 타일 수(누적, 진단 — getter 없이 반사로 읽는다)
-        NavDebugView                    _debugView;
+        DevCounter                      _rebakedTileCount;        ///< 재베이크로 끼운 타일 수(누적, 진단 — getter 없이 반사로 읽는다)
         NavPathSolver                   _pathSolver;              ///< `_pathQueue` 의 풀이(`_stateTable` 을 읽는다) — 줄보다 먼저 선언한다
         PathRequestQueue<NavPathSolver> _pathQueue;               ///< 비동기 경로 요청(⓪ 수확 · ④ 넘기기)
         vector<SceneTransformWrite>     _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)

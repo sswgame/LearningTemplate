@@ -1,13 +1,14 @@
 /**
  * @file InputWatches.cpp
  * @brief 입력 관리자의 자동화 감시 값과 진동 명령(`haptic.play`)입니다 — `Input.HapticActive` · `Input.HapticLow` · `Input.HapticHigh` · `Input.OSDeviceInputBlocked` · `Input.VirtualCursorEnabled` · `Input.MouseX` · `Input.MouseY` · `Input.RawMouseEvents` · `Input.MouseLockActive` · `Input.WindowFocused` · `Input.TriggerEffect`.
- * @details 입력 폴더(층 3)는 감시 값 레지스트리(`Automation/Watch`, 층 5)보다 아래라 이 파일만 층 표에 파일 키(층 5)로 올려 주인 곁에서 등록합니다. 읽기는 `InputSubsystem` 의 공개 getter 뿐입니다.
+ * @details 입력 폴더(층 3)는 감시 값 레지스트리(`Automation/Watch`, 층 5)보다 아래라 이 파일만 층 표에 파일 키(층 5)로 올려 주인 곁에서 등록합니다. 공개 조회가 없는 값은 `kInputWatchField` 로 읽습니다.
  */
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -25,6 +26,17 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kInputWatchField{};
+        template <>
+        constexpr PrivateField<&InputSubsystem::_rawMouseEventCount> kInputWatchField<struct RawMouseEventCount>{};
+        template <>
+        constexpr PrivateField<&GamepadDevice::_hapticPlayback> kInputWatchField<struct HapticPlaybackState>{};
+        template <>
+        constexpr PrivateField<&GamepadDevice::_leftMotorSpeed> kInputWatchField<struct LeftMotorSpeed>{};
+        template <>
+        constexpr PrivateField<&GamepadDevice::_rightMotorSpeed> kInputWatchField<struct RightMotorSpeed>{};
+
         /** @brief 입력 관리자가 켜짐 · 꺼짐으로 답하는 감시 값입니다(켜짐이 1). 엔진 서비스가 묶이기 전이면 값이 없다. */
         template <bool ( InputSubsystem::*kRead )() const>
         [[nodiscard]] bool tryGetInputFlag( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -64,7 +76,7 @@ namespace sw
             const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
             if ( pInput == nullptr )
                 return false;
-            outValue = static_cast<float64>( pInput->getRawMouseEventCount().get() );
+            outValue = static_cast<float64>( kInputWatchField<RawMouseEventCount>.read( *pInput ).get() );
             return true;
         }
 
@@ -81,18 +93,18 @@ namespace sw
             const GamepadDevice* const pPad = findFirstGamepad();
             if ( pPad == nullptr )
                 return false;
-            outValue = static_cast<float64>( pPad->getActiveHapticCount() );
+            outValue = static_cast<float64>( kInputWatchField<HapticPlaybackState>.read( *pPad ).getActiveCount() );
             return true;
         }
 
         /** @brief 감시 값 `Input.HapticLow` · `Input.HapticHigh` 입니다. 0 번 패드의 모터에 마지막으로 낸 세기입니다. */
-        template <float32 float2::* kMotor>
+        template <typename TMotor>
         [[nodiscard]] bool tryGetHapticMotor( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const GamepadDevice* const pPad = findFirstGamepad();
             if ( pPad == nullptr )
                 return false;
-            outValue = static_cast<float64>( pPad->getMotorSpeed().*kMotor );
+            outValue = static_cast<float64>( kInputWatchField<TMotor>.read( *pPad ) );
             return true;
         }
 
@@ -147,8 +159,8 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( inputTriggerEffect, "Input.TriggerEffect", "GamepadTriggerEffectMode name of the adaptive effect held on a trigger of gamepad 0 (key: Left or Right)",
                                &tryGetTriggerEffect, false, true, Simulation );
     SW_AUTOMATION_WATCH( inputHapticActive, "Input.HapticActive", "Haptic effects playing on gamepad slot 0", &tryGetHapticActive, Simulation );
-    SW_AUTOMATION_WATCH( inputHapticLow, "Input.HapticLow", "Low-frequency motor strength last sent to gamepad slot 0 (0..1)", &tryGetHapticMotor<&float2::_x>, Simulation );
-    SW_AUTOMATION_WATCH( inputHapticHigh, "Input.HapticHigh", "High-frequency motor strength last sent to gamepad slot 0 (0..1)", &tryGetHapticMotor<&float2::_y>, Simulation );
+    SW_AUTOMATION_WATCH( inputHapticLow, "Input.HapticLow", "Low-frequency motor strength last sent to gamepad slot 0 (0..1)", &tryGetHapticMotor<LeftMotorSpeed>, Simulation );
+    SW_AUTOMATION_WATCH( inputHapticHigh, "Input.HapticHigh", "High-frequency motor strength last sent to gamepad slot 0 (0..1)", &tryGetHapticMotor<RightMotorSpeed>, Simulation );
 
     SW_DEV_COMMAND( HapticPlay, "haptic.play", "haptic.play <effect> [scale]", "Play a haptic effect (*.haptic.xml) on gamepad slot 0, layered over the ones already playing", &runPlayHaptic );
 } // namespace sw

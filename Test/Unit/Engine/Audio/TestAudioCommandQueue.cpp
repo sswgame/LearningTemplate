@@ -9,6 +9,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAudioCommandQueue )
 
@@ -80,7 +81,7 @@ SW_TEST_CASE( AudioCommandQueueTest, AppliedCommandObjectsAreReleasedOnTheGameTh
     SW_EXPECT_EQUAL( 3, static_cast<int32>( pMusic.use_count() ) );
     engine.flushCommands();
     SW_EXPECT_EQUAL( 2, static_cast<int32>( pMusic.use_count() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( engine.getRetireOverflowCount().get() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( sw::test::ReflectedFieldRead::readReference<sw::DevCounter>( engine, "_retireOverflowCount" ).get() ) );
 }
 
 SW_TEST_FILE_END()

@@ -19,6 +19,7 @@
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Audio/AudioSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAudioOutputLoss )
 
@@ -86,7 +87,7 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
     SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
     SW_REQUIRE_TRUE( service.getOutput().isOpen() );
-    SW_EXPECT_TRUE( service.getMixerPath() == sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._audioMixer.get() ); // 믹서 경로는 표의 칸에서만 온다
+    SW_EXPECT_TRUE( sw::test::ReflectedFieldRead::read<sw::string>( service, "_mixerPath" ) == sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._audioMixer.get() ); // 믹서 경로는 표의 칸에서만 온다
 
     FakeOutputDevice::s_bDeviceAvailable = false;
 

@@ -12,6 +12,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
@@ -19,6 +21,7 @@
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
@@ -35,6 +38,21 @@ namespace sw
         uint32 _width{ 1 };
         PROPERTY( Required, Min = 1, Max = constant::texture::kMaxDimension2D )
         uint32 _height{ 1 };
+    };
+
+    /**
+     * @class AutomationWindowResizeSubsystem
+     * @brief `ResizeWindow` 가 요청했고 아직 창에 반영되지 않은 클라이언트 크기입니다. 창의 크기 바꾸기는 다음 메시지 펌프에야 든다.
+     * @details 기동 범위가 든다 — 정적 칸이면 엔진을 다시 세워도 앞 실행의 요청이 남는다.
+     */
+    class AutomationWindowResizeSubsystem final : public Subsystem
+    {
+    public:
+        SW_SUBSYSTEM_NAME( "AutomationWindowResizeSubsystem", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_SLOT( AutomationWindowResizeSubsystem, Required, ScopeOnly );
+
+        uint32 _pendingWidth{ 0 }; ///< 요청한 너비(0 이면 요청 없음)
+        uint32 _pendingHeight{ 0 };
     };
 
     namespace
@@ -122,16 +140,17 @@ namespace sw
             /** @brief 창을 창 모드의 그 클라이언트 크기로 바꿉니다. 창의 최소 크기보다 작으면 창이 최소 크기에서 멈춘다(그것을 보는 단언은 뒤 단계가 한다). */
             static bool runResize( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const AutomationResizeWindowParams params      = step.readValidatedProperties<AutomationResizeWindowParams>();
-                MainWindowSubsystem*               pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
-                GenericWindow*                     pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+                const AutomationResizeWindowParams params  = step.readValidatedProperties<AutomationResizeWindowParams>();
+                GenericWindow* const               pWindow = MainWindowSubsystem::findMainWindow();
                 if ( pWindow == nullptr || pWindow->setDisplayMode( WindowDisplayMode::Windowed, params._width, params._height ) == false )
                 {
                     runner.recordFailure( step, "this platform could not resize the window" );
                     return true;
                 }
                 // 창의 최소 크기보다 작게 요청했으면 창은 최소 크기에서 멈춘다 — 그 크기를 기다린다.
-                pWindowHost->setPendingClientSize( MathUtil::max( params._width, pWindow->getMinimumClientWidth() ), MathUtil::max( params._height, pWindow->getMinimumClientHeight() ) );
+                AutomationWindowResizeSubsystem& resize = engine::EngineScopeUtil::getSubsystem<AutomationWindowResizeSubsystem>();
+                resize._pendingWidth                    = MathUtil::max( params._width, pWindow->getMinimumClientWidth() );
+                resize._pendingHeight                   = MathUtil::max( params._height, pWindow->getMinimumClientHeight() );
                 return true;
             }
         };
@@ -184,9 +203,19 @@ namespace sw
 
     bool AutomationEnvironmentSteps::isWindowResizeApplied()
     {
-        MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
-        return pWindowHost == nullptr || pWindowHost->consumePendingClientSize(); // 창 주인이 없으면 요청도 없다
+        AutomationWindowResizeSubsystem& resize = engine::EngineScopeUtil::getSubsystem<AutomationWindowResizeSubsystem>();
+        if ( resize._pendingWidth == 0 )
+            return true;
+        const GenericWindow* const pWindow  = MainWindowSubsystem::findMainWindow();
+        const bool                 bApplied = pWindow != nullptr && pWindow->getWidth() == resize._pendingWidth && pWindow->getHeight() == resize._pendingHeight;
+        if ( bApplied == false )
+            return false;
+        resize._pendingWidth  = 0;
+        resize._pendingHeight = 0;
+        return true;
     }
+
+    SW_ENGINE_SUBSYSTEM( AutomationWindowResizeSubsystem, Startup, engine::kDefaultSubsystemFactory );
 
     SW_AUTOMATION_STEP( devCommand, "DevCommand", &AutomationEnvironmentStepsInternal::runDevCommand, AutomationStepSchema::of<AutomationDevCommandParams>( &AutomationEnvironmentStepsInternal::validateDevCommand ),
                         AutomationStepDesc{}.withReference( AutomationStepReference::DevCommandLine ), Simulation );

@@ -21,6 +21,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
@@ -597,11 +598,11 @@ SW_TEST_CASE( SceneNavigationBakeTest, ComponentOrderSurvivesRemoval )
         arrSurface[index]->setAgentTypes( { arrType[index] } );
     }
     manager.mergePendingAdds();
-    SW_EXPECT_EQUAL( 3u, navigation.getAgentCount() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, manager.getComponentRegistry().getAll<NavMeshAgentComponent>().size() );
 
     SW_REQUIRE_TRUE( arrObject[0]->removeComponent( arrSurface[0] ) );
     SW_REQUIRE_TRUE( arrObject[0]->removeComponent( arrAgent[0] ) );
-    SW_EXPECT_EQUAL( 2u, navigation.getAgentCount() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, manager.getComponentRegistry().getAll<NavMeshAgentComponent>().size() );
     vector<hashed_string> listType;
     navigation.collectSurfaceAgentTypes( listType );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listType.size() ) );

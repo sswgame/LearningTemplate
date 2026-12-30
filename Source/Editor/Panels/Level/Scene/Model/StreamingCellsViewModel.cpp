@@ -2,6 +2,8 @@
 
 #include "Editor/Panels/Level/Scene/Model/StreamingCellsViewModel.h"
 
+#include "Dev/Engine/World/Scene/StreamingCellPreview.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -12,7 +14,6 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSettings.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 

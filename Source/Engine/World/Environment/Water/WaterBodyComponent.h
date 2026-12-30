@@ -217,9 +217,6 @@ namespace sw
          * @details 그리기만 바꾼다(얕은 색 · 물가 거품). 깊이는 원 밖 거리 × 기울기와 정점에 구운 지형 깊이 중 작은 값이다. 저장하지 않는 값이라 쓰는 쪽이 판을 열 때마다 넣는다.
          */
         void setShoreCircle( const vector<float4>& listCircle );
-        /** @brief 물가 원을 모두 지웁니다. 시나리오가 원이 그림에 닿는지 견줄 때 씁니다. */
-        FUNCTION( DevCommand = "water.clearShore", Tooltip = "Remove the shore circles of the target's water body" )
-        void clearShoreCircle() { setShoreCircle( {} ); }
         /**
          * @brief 강 경로를 다른 곳(스플라인 어댑터, GameFramework `SplineRiverPathComponent`)이 정한 값으로 덮고 수면을 다시 만듭니다.
          * @details 경로의 정본이 그 어댑터 하나가 되도록 `_bRiverPathDriven` 을 켠다 — 직렬화된 점 목록 `_listRiverPoint` 는 인스펙터가 막고 어댑터가 읽을 때마다 덮는다.
@@ -230,10 +227,8 @@ namespace sw
         /** @brief 어댑터가 없어졌을 때 부릅니다 — 경로를 다시 손으로 고칠 수 있게 되고(점 목록은 마지막 값 그대로) 수면은 그대로 둡니다. */
         void                  clearRiverPathSource();
         const vector<float3>& getRiverPoints() const { return _listRiverPoint; }
-        FUNCTION( Watch = "Water.RiverPointCount", Tooltip = "River path points of the target's water body" )
-        uint32  getRiverPointCount() const { return static_cast<uint32>( _listRiverPoint.size() ); }
-        float32 getRiverWidth() const { return _riverWidth; }
-        void    setMaterialPath( string_view path ) { _materialPath = path; }
+        float32               getRiverWidth() const { return _riverWidth; }
+        void                  setMaterialPath( string_view path ) { _materialPath = path; }
         /** @brief 이 액체가 내는 표면 종류 이름입니다. 비면 표의 물 종류다(`SurfaceSample`) — 용암 호수는 같은 물 질의에 `Lava` 를 낸다. */
         const hashed_string& getSurfaceType() const { return _surfaceType; }
         void                 setSurfaceType( const hashed_string& type ) { _surfaceType = type; }

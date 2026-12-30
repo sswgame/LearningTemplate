@@ -454,8 +454,6 @@ namespace sw
         [[nodiscard]] const SequenceBinding* findBinding( uint32 bindingID ) const;
         /** @brief 이름 @p name 의 바인딩을 더하고 새 id 를 돌려줍니다. id 는 `_nextBindingID` 에서 받고 다시 쓰지 않습니다. */
         uint32 addBinding( string_view name );
-        /** @brief 바인딩 @p bindingID 를 쓰는 항목 · 트랙 수입니다(에디터의 "쓰이지 않음" 표시 · 지우기 확인). */
-        [[nodiscard]] uint32 countBindingUses( uint32 bindingID ) const;
         /** @brief 바인딩 @p bindingID 를 스폰하는 항목입니다. 스폰 바인딩이 아니면 nullptr 입니다 — 그 바인딩은 씬이 아니라 시퀀스가 채운다. */
         [[nodiscard]] const SequenceTrackItem* findSpawnItem( uint32 bindingID ) const;
         /** @brief 카메라 컷 항목이 하나라도 있으면 true 를 반환합니다. 없으면 시퀀스가 게임 카메라를 건드리지 않습니다. */

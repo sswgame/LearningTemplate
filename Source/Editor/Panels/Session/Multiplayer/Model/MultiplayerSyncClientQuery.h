@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/World/Scene/StateHashHistoryReport.h"
+
 #include "Editor/Base/Workspace/NetPlay/EditorStateHashComparer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -24,7 +26,7 @@ namespace sw::editor
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 클라이언트에게 묻는 최근 틱 수입니다. 답은 로그 한 줄이라 한 줄 상한에 드는 수까지만 묻는다(더 많이 물으면 클라이언트가 오류로 답한다). */
-        static constexpr int32 kClientHistoryTicks = static_cast<int32>( StateHashHistorySubsystem::kMaxReportLineSamples );
+        static constexpr int32 kClientHistoryTicks = static_cast<int32>( StateHashHistoryReport::kMaxReportLineSamples );
 
         MultiplayerSyncClientQuery();
 

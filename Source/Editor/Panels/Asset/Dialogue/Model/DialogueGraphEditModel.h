@@ -39,7 +39,7 @@ namespace sw::editor
         static void linkPins( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 linkID, uint32 fromPin, uint32 toPin );
         /** @brief 화자 @p speakerID 의 이름을 @p name 으로 정하고 "Rename Dialogue Speaker" 로 알립니다. 없는 id 면 고치지 않고 false 입니다. */
         static bool renameSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 speakerID, string_view name );
-        /** @brief 새 id(`makeNextSpeakerID`)로 화자를 더하고 "Add Dialogue Speaker" 로 알립니다. 새 화자 id 입니다. */
+        /** @brief 새 id(지금 가장 큰 id + 1)로 화자를 더하고 "Add Dialogue Speaker" 로 알립니다. 새 화자 id 입니다. */
         static uint32 addSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view name );
         /** @brief 화자를 지우고 "Remove Dialogue Speaker" 로 알립니다. 그 화자를 쓰던 노드는 화자 없음이 된다(없는 id 를 가리킨 채 남으면 읽기 오류다). */
         static void removeSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 speakerID );
@@ -67,6 +67,8 @@ namespace sw::editor
         [[nodiscard]] static bool saveGraph( AssetWriter& writer, const DialogueGraphAsset& graph, string_view path );
         /** @brief 그래프를 새 문서의 예시(시작 · 대사 · 선택 · 동작 · 끝)로 바꿉니다. */
         static void makeDefaultGraph( DialogueGraphAsset& outGraph );
+        /** @brief 노드 특성 테이블의 기본값(본문, 선택지)으로 채운 새 노드를 만듭니다. 화자는 없음이다. */
+        static DialogueAssetNode makeNode( DialogueAssetNodeType type, uint32 nodeID );
         /** @brief @p nodeID 노드를 더합니다. 위치는 번호로 어긋나게 놓아 겹치지 않게 합니다. 화자를 쓰는 종류면 목록의 첫 화자를 넣습니다(목록이 비면 화자 없음). */
         static void addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeType type, uint32 nodeID );
 

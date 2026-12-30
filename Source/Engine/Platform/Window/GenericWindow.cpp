@@ -146,13 +146,6 @@ namespace sw
         }
     }
 
-    void GenericWindow::simulateAppInterruption( const uint32 tickCount )
-    {
-        _simulatedInterruptionTicks = tickCount;
-        notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended );
-        notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
-    }
-
     void GenericWindow::waitForNextFrame( MonotonicNanoseconds /*frameStart*/, MonotonicNanoseconds deadline )
     {
         MonotonicClock::sleepUntil( deadline ); // 지난 마감이면 바로 돌아온다

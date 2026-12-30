@@ -322,8 +322,8 @@ SW_TEST_CASE( SurfaceReactionTest, PlayPutsTheDecalOnItsOwnPoint )
     desc._effectPoolSize = 4;
     const GameObject* const pPlayed = reactions.play( reaction, desc );
 
-    SW_REQUIRE_EQUAL( 1u, reactions.getDecalSpawnedCount() );
-    const GameObject* const pDecal  = manager.resolveGameObject( reactions.getLastDecal() );
+    SW_REQUIRE_EQUAL( 1u, test::ReflectedFieldRead::read<uint32>( reactions, "_decalSpawnedCount" ) );
+    const GameObject* const pDecal  = manager.resolveGameObject( test::ReflectedFieldRead::readReference<vector<GameObjectHandle>>( reactions, "_listDecal" ).back() );
     const GameObject* const pEffect = manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) );
     SW_REQUIRE_NOT_NULL( pDecal );
     SW_REQUIRE_NOT_NULL( pEffect );

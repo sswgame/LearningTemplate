@@ -12,6 +12,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/AssetReload/ContentFolderWatcher.h"
+#include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
@@ -22,7 +23,6 @@
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Launch/Engine.h"

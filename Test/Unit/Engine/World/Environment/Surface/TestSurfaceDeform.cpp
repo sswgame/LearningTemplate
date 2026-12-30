@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Engine/World/Environment/Surface/SurfaceDeformGridTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceDeform )
 
@@ -19,45 +19,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 격자의 칸 목록을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
-    struct SurfaceDeformGridTestAccess
-    {
-        static constexpr const utf8* kTexelListField      = "_listTexel";
-        static constexpr const utf8* kActiveTileListField = "_listActiveTile";
-
-        /** @brief 자국이 남았다고 적힌 타일 수입니다(메우기가 읽는 타일). */
-        static uint32 countActiveTiles( const SurfaceDeformGrid& grid )
-        {
-            uint32 tileCount = 0;
-            for ( const uint8 bActive : test::ReflectedFieldRead::readReference<vector<uint8>>( grid, kActiveTileListField ) )
-            {
-                tileCount += bActive == SW_TRUE ? 1u : 0u;
-            }
-            return tileCount;
-        }
-
-        /** @brief 높이가 0 이 아닌 칸 수입니다. */
-        static uint32 countActiveTexels( const SurfaceDeformGrid& grid )
-        {
-            uint32 activeCount = 0;
-            for ( const SurfaceDeformGrid::Texel& texel : test::ReflectedFieldRead::readReference<vector<SurfaceDeformGrid::Texel>>( grid, kTexelListField ) )
-            {
-                activeCount += texel._height != 0.0f ? 1u : 0u;
-            }
-            return activeCount;
-        }
-        /** @brief 가장 깊은 꺼짐(m, 0 이상)입니다. */
-        static float32 computeMaxDepth( const SurfaceDeformGrid& grid )
-        {
-            float32 deepest = 0.0f;
-            for ( const SurfaceDeformGrid::Texel& texel : test::ReflectedFieldRead::readReference<vector<SurfaceDeformGrid::Texel>>( grid, kTexelListField ) )
-            {
-                deepest = MathUtil::max( deepest, -texel._height );
-            }
-            return deepest;
-        }
-    };
-
     struct SurfaceDeformTestUtil
     {
         /** @brief 발자국 하나(너비 0.2 · 길이 0.4 · 깊이 0.05 · 테두리 0.01 / 0.05 · 0.01 m/s 로 메워짐). */
@@ -137,8 +98,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, StampsSinkOverlapAndFillBack )
     const SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
     grid.applyStamp( def, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f );
     SW_EXPECT_TRUE( grid.getHeightAt( 0.0f, 0.0f ) < -0.04f );
-    SW_EXPECT_TRUE( SurfaceDeformGridTestAccess::computeMaxDepth( grid ) > 0.04f );
-    SW_EXPECT_TRUE( SurfaceDeformGridTestAccess::countActiveTexels( grid ) > 0 );
+    SW_EXPECT_TRUE( test::SurfaceDeformGridTestAccess::computeMaxDepth( grid ) > 0.04f );
+    SW_EXPECT_TRUE( test::SurfaceDeformGridTestAccess::countActiveTexels( grid ) > 0 );
     SW_EXPECT_TRUE( grid.hasDirtyRect() );
 
     // 옆에 찍은 발자국의 테두리가 첫 자국 자리에 닿아도 자국은 그대로 꺼져 있다.
@@ -151,8 +112,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, StampsSinkOverlapAndFillBack )
     SW_EXPECT_TRUE( grid.getHeightAt( 0.0f, 0.0f ) < 0.0f );
     grid.fill( 3.5f );
     SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 0.0f, 0.0f ), 1.0e-6f );
-    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
-    SW_EXPECT_NEAR( 0.0f, SurfaceDeformGridTestAccess::computeMaxDepth( grid ), 1.0e-6f );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
+    SW_EXPECT_NEAR( 0.0f, test::SurfaceDeformGridTestAccess::computeMaxDepth( grid ), 1.0e-6f );
 }
 
 /**
@@ -187,21 +148,21 @@ SW_TEST_CASE( SurfaceDeformGridTest, FillVisitsOnlyTilesWithMarks )
 {
     SurfaceDeformGrid grid;
     grid.reset( 128, 4.0f, 0.0f, 0.0f ); // 타일(32 칸) 1 m — 4 × 4 타일
-    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
 
     // 타일 가운데에 찍는다(닿는 반경 0.25 m 가 타일 하나 안이다).
     const SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
     grid.applyStamp( def, -1.5f, -1.5f, 0.0f, 0.0f, 0.0f );
     grid.applyStamp( def, 1.5f, 1.5f, 0.0f, 0.0f, 0.0f );
-    SW_EXPECT_EQUAL( 2u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+    SW_EXPECT_EQUAL( 2u, test::SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
 
     grid.fill( 1.0f ); // 깊이 0.05 m · 0.01 m/s — 아직 남는다
     SW_EXPECT_TRUE( grid.getHeightAt( -1.5f, -1.5f ) < 0.0f );
-    SW_EXPECT_EQUAL( 2u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+    SW_EXPECT_EQUAL( 2u, test::SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
 
     grid.fill( 5.0f );
-    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
-    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
 }
 
 /**
@@ -225,8 +186,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, MovedAndRestoredMarksKeepFilling )
     SW_EXPECT_TRUE( grid.getHeightAt( -3.5f, 0.0f ) < 0.0f );
 
     grid.fill( 6.0f );
-    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
-    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countActiveTiles( grid ) );
 }
 
 /**
@@ -250,9 +211,6 @@ SW_TEST_CASE( SurfaceDeformGridTest, RecenterKeepsMarksInWorldPlace )
     SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( -3.5f, 0.0f ), 1.0e-6f );
     SW_EXPECT_NEAR( -2.0f, grid.getOrigin()._x, 1.0e-5f );
     SW_EXPECT_FALSE( grid.recenter( 2.01f, 0.0f ) ); // 한 칸이 안 되면 그대로다
-    // 둘레 찾기는 그 사각형 안 자국만 본다.
-    SW_EXPECT_NEAR( -kept, grid.computeMaxDepthNear( 1.0f, 1.0f, 0.5f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, grid.computeMaxDepthNear( 4.0f, -3.0f, 0.5f ), 1.0e-6f );
 }
 
 /**
@@ -362,7 +320,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, HeldStampStaysUntilReleased )
     {
         deform.update( GameSeconds{ 1.0f / 60.0f } );
     }
-    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( deform.getGrid() ) ); // 0.3 m · 0.5 m/s → 0.6 초
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countActiveTexels( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ) ) ); // 0.3 m · 0.5 m/s → 0.6 초
 
     const SurfaceStampHandle again = deform.addPersistentStamp( funnel, float3{ 3.0f, 0.0f, -2.0f }, 0.0f );
     deform.onSceneCleared();
@@ -415,7 +373,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, WetPrintsEncodeInBlueAndMoveWithTheWindow )
     grid.fill( 1.0f ); // 0.5 /초 — 1 초면 절반
     SW_EXPECT_NEAR( 0.5f, grid.getWetnessAt( 0.05f, 0.05f ), 1.0e-5f );
     grid.fill( 1.0f );
-    SW_EXPECT_EQUAL( 0u, grid.countWetTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countWetTexels( grid ) );
 }
 
 /**
@@ -460,7 +418,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, ParallelFillMatchesPerCellMath )
     {
         grid.fill( kStepTime );
     }
-    SW_EXPECT_EQUAL( 0u, grid.countWetTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countWetTexels( grid ) );
 }
 
 /**
@@ -478,13 +436,13 @@ SW_TEST_CASE( SurfaceDeformGridTest, RipplePressSpreadsAsARingAndDiesDown )
     SurfaceRippleDef ripple;
     ripple._depth  = 0.05f;
     ripple._radius = 0.5f;
-    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countRippleTexels( grid ) );
     SW_REQUIRE_TRUE( grid.applyRipple( ripple, 0.0f, 0.0f ) );
     SW_EXPECT_TRUE( grid.hasDirtyRect() );
     SW_EXPECT_TRUE( grid.getRippleHeightAt( 0.0f, 0.0f ) < -0.03f );       // 가운데는 꺼진다
     SW_EXPECT_TRUE( grid.getRippleHeightAt( 0.4f, 0.0f ) > 0.0f );         // 바깥 절반은 솟는다(부피 0)
     SW_EXPECT_NEAR( 0.0f, grid.getRippleHeightAt( 1.0f, 0.0f ), 1.0e-6f ); // 반지름 밖은 그대로다
-    SW_EXPECT_TRUE( grid.countRippleTexels() > 0 );
+    SW_EXPECT_TRUE( test::SurfaceDeformGridTestAccess::countRippleTexels( grid ) > 0 );
 
     // 1 초 뒤: 고리가 1 m 둘레에 와 있고 가운데는 거의 돌아왔다. 6 m 자리에는 아직 닿지 않았다.
     for ( uint32 frame = 0; frame < 60; ++frame )
@@ -505,7 +463,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, RipplePressSpreadsAsARingAndDiesDown )
     {
         grid.advanceRipple( kFrameTime );
     }
-    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countRippleTexels( grid ) );
     SW_EXPECT_NEAR( 0.0f, grid.getRippleHeightAt( 0.0f, 0.0f ), 1.0e-9f );
 }
 
@@ -555,13 +513,13 @@ SW_TEST_CASE( SurfaceDeformGridTest, DistantRipplesDirtyOnlyTheirOwnTiles )
     uploadDirty();
 
     uint32 frameCount = 0;
-    while ( grid.countRippleTexels() > 0 && frameCount < 1200 )
+    while ( test::SurfaceDeformGridTestAccess::countRippleTexels( grid ) > 0 && frameCount < 1200 )
     {
         grid.advanceRipple( constant::time::kDefaultFixedStepSeconds );
         uploadDirty();
         ++frameCount;
     }
-    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countRippleTexels( grid ) );
     grid.writeTexels( wholeRect, kDepthRange, listPart );
     SW_EXPECT_TRUE( listUploaded == listPart );
     grid.advanceRipple( constant::time::kDefaultFixedStepSeconds );
@@ -644,7 +602,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, RippleEncodesInAlphaAndMovesWithTheWindow )
     SW_EXPECT_TRUE( grid.recenter( 2.0f, 0.0f ) ); // 창 [-2, 6)
     SW_EXPECT_NEAR( pressed, grid.getRippleHeightAt( 1.0625f, 1.0625f ), 1.0e-6f );
     SW_EXPECT_TRUE( grid.recenter( 100.0f, 0.0f ) );
-    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countRippleTexels( grid ) );
 }
 
 /**
@@ -666,7 +624,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, RippleSpeedBeyondTheTexelSizeIsRejected )
     SW_EXPECT_LOG( "Surface.RippleMediumUnstable" );
     grid.setRippleMedium( 4.0f, 1.0f );
     SW_EXPECT_FALSE( grid.applyRipple( ripple, 0.0f, 0.0f ) );
-    SW_EXPECT_EQUAL( 0u, grid.countRippleTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countRippleTexels( grid ) );
 }
 
 /** @brief [SurfaceDeformGridTest] 월드 원점을 옮기면 자국이 같은 절대 자리에 남는다 — 칸의 내용은 그대로 두고 칸의 자리만 옮긴다 */

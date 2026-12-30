@@ -108,17 +108,11 @@ namespace sw
         void advanceRipple( float32 deltaTime );
         /** @brief 월드 (@p x, @p z) 가 든 칸의 물결 높이(m, 음수 = 눌림)입니다. 창 밖은 0 이다. */
         float32 getRippleHeightAt( float32 x, float32 z ) const;
-        /** @brief 아직 잦아들지 않은 물결 칸 수입니다. */
-        uint32 countRippleTexels() const { return _ripple.countActiveCells(); }
 
         /** @brief 월드 (@p x, @p z) 가 든 칸의 높이(m, 음수 = 꺼짐)입니다. 창 밖은 0 이다. */
         float32 getHeightAt( float32 x, float32 z ) const;
         /** @brief 월드 (@p x, @p z) 가 든 칸의 젖음(0..1)입니다. 창 밖은 0 이다. */
         float32 getWetnessAt( float32 x, float32 z ) const;
-        /** @brief 젖음이 0 이 아닌 칸 수입니다. */
-        uint32 countWetTexels() const;
-        /** @brief 월드 (@p centerX, @p centerZ) 둘레 한 변 2 × @p halfSize 정사각형 안에서 가장 깊은 꺼짐(m, 0 이상)입니다(창 밖 칸은 0). */
-        float32 computeMaxDepthNear( float32 centerX, float32 centerZ, float32 halfSize ) const;
 
         /** @brief 텍스처로 보낼 칸이 있는지입니다. */
         bool hasDirtyRect() const;
@@ -203,8 +197,6 @@ namespace sw
             float32 getHeight( uint32 index ) const { return _listHeight.empty() ? 0.0f : _listHeight[index]; }
             /** @brief 칸 번호 순서의 높이 배열입니다. 누른 적이 없으면 nullptr(모두 0)입니다. 칸 전부를 읽는 쪽(`writeTexels`)이 쓴다. */
             const float32* findHeights() const { return _listHeight.empty() ? nullptr : _listHeight.data(); }
-            /** @brief 아직 잦아들지 않은 칸 수입니다. */
-            uint32 countActiveCells() const;
 
         private:
             /** @brief 걸음 한 번의 작업입니다(정의는 .cpp). */

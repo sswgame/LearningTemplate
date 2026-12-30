@@ -36,7 +36,6 @@ namespace sw
     class CommandLineSubsystem;
     class CompressionCodecRegistrySubsystem;
     class ConfigSubsystem;
-    class DebugKeyActionsSubsystem;
     class EventDispatcherSubsystem;
     class FontSubsystem;
     class FrameProfilerSubsystem;
@@ -145,7 +144,6 @@ namespace sw
          *        (관찰자의 결과가 프로파일 세션의 종료보다 이긴다).
          */
         void onWindowClosed();
-        // 셸 디버그 키 맵은 공용 범위의 서브시스템이다(`engine::EngineScopeUtil::getSubsystem<DebugKeyActionsSubsystem>()`) — 호스트 루프가 돌리고 리로드 단축키 · 개발 도구가 읽는다.
 
         // ----------------------------------------------------------------------
         // Getter (App 이 GameHostLoop 등과 연동하는 데 필요)
@@ -184,7 +182,6 @@ namespace sw
             CommandLineSubsystem*     _pCommandLineSubsystem{ nullptr }; ///< 코어 범위의 명령줄
             MemoryBudgetSubsystem*    _pMemoryBudget{ nullptr };         ///< 코어 범위의 메모리 태그 예산 감시(배포본에서는 아무 일도 하지 않는다)
             EventDispatcherSubsystem* _pEventDispatcher{ nullptr };      ///< 공용 범위의 이벤트 큐
-            DebugKeyActionsSubsystem* _pDebugKeyActions{ nullptr };      ///< 공용 범위의 디버그 키 맵. `shutdown` 이 입력 매니저가 소멸하기 전에 맵을 놓는다
             QuitRequestSubsystem*     _pQuitRequest{ nullptr };          ///< 공용 범위의 종료 요청
             ConfigSubsystem*          _pConfigSubsystem{ nullptr };      ///< 설정 표. App · 서버가 `getConfigSubsystem` 로 읽는다
             InputSubsystem*           _pInputSubsystem{ nullptr };       ///< 입력

@@ -59,7 +59,6 @@ namespace sw
         void removeTree( const WidgetTree& tree );
 
         const WidgetTree*   getCaptureTree() const { return _pCaptureTree; }
-        WidgetID            getHoveredWidget() const { return _hoverPath.getLeaf(); }
         const UIWidgetPath& getHoverPath() const { return _hoverPath; }
         /** @brief 호버 경로가 속한 트리입니다(없으면 nullptr). */
         const WidgetTree* findHoverTree() const { return _pHoverTree; }

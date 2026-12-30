@@ -1,7 +1,7 @@
 /**
  * @file EnvironmentWatches.cpp
  * @brief 환경 계통(표면 발자국 · 변형 · 물 · 부력 · 배 · 지형 편집 · 지형 충돌 · 수풀 영향 · 바람)의 자동화 감시 값과 개발 명령입니다.
- * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회와 비공개 칸(`PrivateField`)만 읽는다.
  */
 #include "pch.h"
 
@@ -21,6 +21,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
@@ -42,6 +43,7 @@
 #include "Engine/World/Environment/Foliage/FoliageInfluencerComponent.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/World/Environment/Surface/GroundSurfaceComponent.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
@@ -77,6 +79,31 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kEnvironmentWatchField{};
+        template <>
+        constexpr PrivateField<&SurfaceDeformSubsystem::_grid> kEnvironmentWatchField<struct DeformGrid>{};
+        template <>
+        constexpr PrivateField<&SurfaceDeformSubsystem::_rippleCount> kEnvironmentWatchField<struct RippleCount>{};
+        template <>
+        constexpr PrivateField<&SurfaceDeformGrid::_listTexel> kEnvironmentWatchField<struct DeformTexels>{};
+        template <>
+        constexpr PrivateField<&SurfaceDeformGrid::_ripple> kEnvironmentWatchField<struct RippleChannel>{};
+        template <>
+        constexpr PrivateField<&SurfaceDeformGrid::RippleField::_listHeight> kEnvironmentWatchField<struct RippleHeights>{};
+        template <>
+        constexpr PrivateField<&SurfaceDeformGrid::RippleField::_listPrevious> kEnvironmentWatchField<struct RipplePreviousHeights>{};
+        template <>
+        constexpr PrivateField<&SurfaceFootprintSubsystem::_placedCount> kEnvironmentWatchField<struct PlacedFootstepCount>{};
+        template <>
+        constexpr PrivateField<&SurfaceFootprintSubsystem::_wetPrintCount> kEnvironmentWatchField<struct WetPrintCount>{};
+        template <>
+        constexpr PrivateField<&SurfaceFootprintSubsystem::_sceneRecord> kEnvironmentWatchField<struct SceneFootstepRecord>{};
+        template <>
+        constexpr PrivateField<&SurfaceFootprintSubsystem::_mapObjectRecord> kEnvironmentWatchField<struct ObjectFootstepRecords>{};
+        template <>
+        constexpr PrivateField<&FoliageComponent::_listCell> kEnvironmentWatchField<struct FoliageCells>{};
+
         /** @brief 환경 계통(표면 발자국 · 변형 · 배 · 폴리지 · 바람)의 감시 값 · 개발 명령 · 캡처 대기입니다. */
         struct EnvironmentWatchesInternal
         {
@@ -87,14 +114,16 @@ namespace sw
                 if ( pSystem == nullptr )
                     return nullptr;
                 if ( bTarget == false )
-                    return &pSystem->getSceneRecord();
+                    return &kEnvironmentWatchField<SceneFootstepRecord>.read( *pSystem );
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr )
                     return nullptr;
-                const SurfaceFootprintSubsystem::FootstepRecord* pRecord = pSystem->findObjectRecord( pTarget->getObjectID() );
-                if ( pRecord == nullptr )
-                    outValue.setText( "the target has not stepped yet" );
-                return pRecord;
+                const auto& mapRecord = kEnvironmentWatchField<ObjectFootstepRecords>.read( *pSystem );
+                const auto  found     = mapRecord.find( pTarget->getObjectID() );
+                if ( found != mapRecord.end() )
+                    return &found->second;
+                outValue.setText( "the target has not stepped yet" );
+                return nullptr;
             }
 
             /** @brief 기록이 있고 마지막 발걸음이 있으면 그 기록입니다. 없으면 까닭을 적고 nullptr 입니다. */
@@ -182,6 +211,29 @@ namespace sw
                 return true;
             }
 
+            /** @brief 격자 @p grid 의 월드 (@p centerX, @p centerZ) 둘레 한 변 2 × @p halfSize 정사각형 안에서 가장 깊은 꺼짐(m, 0 이상)입니다. 창 밖 칸은 0 입니다. */
+            static float32 computeMaxDepthNear( const SurfaceDeformGrid& grid, float32 centerX, float32 centerZ, float32 halfSize )
+            {
+                if ( grid.isReady() == false )
+                    return 0.0f;
+                const int32   resolution = static_cast<int32>( grid.getResolution() );
+                const float32 texelSize  = grid.getExtent() / static_cast<float32>( resolution );
+                const float2  origin     = grid.getOrigin();
+                const int32   minX       = MathUtil::floorToIntClamped( ( centerX - halfSize - origin._x ) / texelSize, 0, resolution );
+                const int32   minZ       = MathUtil::floorToIntClamped( ( centerZ - halfSize - origin._y ) / texelSize, 0, resolution );
+                const int32   maxX       = MathUtil::floorToIntClamped( ( centerX + halfSize - origin._x ) / texelSize + 1.0f, 0, resolution );
+                const int32   maxZ       = MathUtil::floorToIntClamped( ( centerZ + halfSize - origin._y ) / texelSize + 1.0f, 0, resolution );
+                float32       deepest    = 0.0f;
+                for ( int32 z = minZ; z < maxZ; ++z )
+                {
+                    for ( int32 x = minX; x < maxX; ++x )
+                    {
+                        deepest = MathUtil::max( deepest, -kEnvironmentWatchField<DeformTexels>.read( grid )[static_cast<size_t>( z ) * resolution + x]._height );
+                    }
+                }
+                return deepest;
+            }
+
             /** @brief 감시 값 `Surface.DeformDeepestNear` 입니다. 키 "x z r"(월드 m) — (x, z) 둘레 한 변 2r 정사각형 안에서 가장 깊이 꺼진 깊이(m)입니다. */
             [[nodiscard]] static bool tryGetDeepestNear( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -193,7 +245,7 @@ namespace sw
                     outValue.setText( "key must be 'x z r' (world meters, r >= 0)" );
                     return false;
                 }
-                outValue.setNumber( pSystem->getGrid().computeMaxDepthNear( arrArea[0], arrArea[1], arrArea[2] ) );
+                outValue.setNumber( computeMaxDepthNear( kEnvironmentWatchField<DeformGrid>.read( *pSystem ), arrArea[0], arrArea[1], arrArea[2] ) );
                 return true;
             }
 
@@ -203,7 +255,12 @@ namespace sw
                 const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
                 if ( pSystem == nullptr )
                     return false;
-                outValue.setNumber( pSystem->getGrid().countWetTexels() );
+                uint32 wetCount = 0;
+                for ( const SurfaceDeformGrid::Texel& texel : kEnvironmentWatchField<DeformTexels>.read( kEnvironmentWatchField<DeformGrid>.read( *pSystem ) ) )
+                {
+                    wetCount += texel._wet > 0.0f ? 1u : 0u;
+                }
+                outValue.setNumber( wetCount );
                 return true;
             }
 
@@ -213,7 +270,16 @@ namespace sw
                 const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
                 if ( pSystem == nullptr )
                     return false;
-                outValue.setNumber( pSystem->getGrid().countRippleTexels() );
+                // 이번 걸음과 지난 걸음의 높이 가운데 하나라도 0 이 아니면 아직 퍼지는 칸이다. 누른 적이 없으면 두 벌 모두 비어 있다.
+                const auto&            ripple       = kEnvironmentWatchField<RippleChannel>.read( kEnvironmentWatchField<DeformGrid>.read( *pSystem ) );
+                const vector<float32>& listHeight   = kEnvironmentWatchField<RippleHeights>.read( ripple );
+                const vector<float32>& listPrevious = kEnvironmentWatchField<RipplePreviousHeights>.read( ripple );
+                uint32                 activeCount  = 0;
+                for ( size_t cell = 0; cell < listHeight.size(); ++cell )
+                {
+                    activeCount += listHeight[cell] != 0.0f || listPrevious[cell] != 0.0f ? 1u : 0u;
+                }
+                outValue.setNumber( activeCount );
                 return true;
             }
 
@@ -328,9 +394,9 @@ namespace sw
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SurfaceDeformSubsystem& deform = pManager->getSubsystem<SurfaceDeformSubsystem>();
-                const uint32            before = deform.getRippleCount();
+                const uint32            before = kEnvironmentWatchField<RippleCount>.read( deform );
                 deform.applyRipple( ripple, point );
-                if ( deform.getRippleCount() == before )
+                if ( kEnvironmentWatchField<RippleCount>.read( deform ) == before )
                     return DevCommandFailure::make( "surface.ripple: no texel was pressed (outside the deform window, a dedicated server, or ripples are off in the surface type table)" );
                 return DevCommandReply::okFormat( "surface.ripple %# %# depth=%# radius=%#", point._x, point._z, ripple._depth, ripple._radius );
             }
@@ -353,32 +419,73 @@ namespace sw
                 return behind > 0 ? AutomationReadiness::waiting( behind, "foliage still follows a terrain edit" ) : AutomationReadiness::ready();
             }
 
-            /** @brief 씬의 켜진 폴리지 모두의 값 합입니다(임포스터 켬 · 끔 두 숲을 오브젝트 켜기로 바꿔 견주는 시나리오가 읽는다). */
-            template <typename TValue>
-            [[nodiscard]] static bool sumActive( const GameObjectManager* pManager, TValue ( FoliageComponent::*pGetter )() const, float64& outValue )
+            /** @brief 배치 하나가 그리는 삼각형 수입니다(그릴 구간, 없으면 메시 LOD 0 전체 × 보이는 항목). 메시나 구간이 없으면 0 입니다. */
+            static uint64 countBatchTriangles( const MeshInstanceBatch& batch, uint32 entryCount )
+            {
+                const Mesh* pMesh = batch.getRawMesh();
+                if ( pMesh == nullptr || batch.isVisible() == false )
+                    return 0;
+                uint32 indexCount = pMesh->getIndexCount();
+                if ( batch.getDrawSection().empty() == false )
+                {
+                    const optional<uint32> sectionIndex = pMesh->findSectionIndex( batch.getDrawSection() );
+                    indexCount                          = sectionIndex.has_value() ? pMesh->getSections()[*sectionIndex]._indexCount : 0u;
+                }
+                uint64 visibleEntryCount = 0;
+                for ( uint32 entry = 0; entry < entryCount; ++entry )
+                {
+                    visibleEntryCount += batch.isEntryVisible( entry ) ? 1u : 0u;
+                }
+                return static_cast<uint64>( indexCount / 3u ) * visibleEntryCount;
+            }
+
+            /** @brief 폴리지 하나의 보이는 배치가 그리는 삼각형 수의 합입니다(LOD 0 · GPU 컬링 전). 임포스터는 항목마다 둘이다. */
+            static uint64 countVisibleTriangles( const FoliageComponent& foliage )
+            {
+                uint64 count = 0;
+                for ( const auto& cell : kEnvironmentWatchField<FoliageCells>.read( foliage ) )
+                {
+                    for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+                    {
+                        count += countBatchTriangles( *pBatch, cell._instanceCount );
+                    }
+                }
+                return count;
+            }
+
+            /** @brief 폴리지 하나에서 지금 임포스터로 그리는 셀 수입니다(셀 거리가 레이어의 `_impostorStart` 를 넘은 셀). */
+            static uint64 countVisibleImpostorBatches( const FoliageComponent& foliage )
+            {
+                uint64 count = 0;
+                for ( const auto& cell : kEnvironmentWatchField<FoliageCells>.read( foliage ) )
+                {
+                    count += cell._bHasImpostor == SW_TRUE && cell._listBatch.back()->isVisible() ? 1u : 0u;
+                }
+                return count;
+            }
+
+            /** @brief 씬의 켜진 폴리지마다 @p kCount 로 센 값의 합입니다(임포스터 켬 · 끔 두 숲을 오브젝트 켜기로 바꿔 견주는 시나리오가 읽는다). */
+            template <uint64 ( *kCount )( const FoliageComponent& )>
+            [[nodiscard]] static bool sumActive( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
-                float64 sum = 0.0;
+                uint64 sum = 0;
                 for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
                 {
                     if ( pFoliage->isActiveInHierarchy() )
-                        sum += static_cast<float64>( ( pFoliage->*pGetter )() );
+                        sum += kCount( *pFoliage );
                 }
-                outValue = sum;
+                outValue = static_cast<float64>( sum );
                 return true;
             }
-            /** @brief 감시 값 `Foliage.VisibleTriangles` 입니다(보이는 배치의 삼각형 합 — 임포스터가 그리기 양을 줄였는지). */
-            [[nodiscard]] static bool tryGetVisibleTriangles( const GameObjectManager* pManager, float64& outValue ) { return sumActive( pManager, &FoliageComponent::getVisibleTriangleCount, outValue ); }
-            /** @brief 감시 값 `Foliage.ImpostorBatches` 입니다(임포스터로 그리는 셀 수). */
-            [[nodiscard]] static bool tryGetImpostorBatches( const GameObjectManager* pManager, float64& outValue ) { return sumActive( pManager, &FoliageComponent::getVisibleImpostorBatchCount, outValue ); }
         };
     } // namespace
 
     SW_AUTOMATION_WATCH( surfaceFootprintPlaced, "Surface.FootprintPlaced", "Footprints stamped on the surface deform layer in this scene (cumulative)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getPlacedCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemField<&kEnvironmentWatchField<PlacedFootstepCount>>, Simulation );
     SW_AUTOMATION_WATCH( surfaceWetPrintPlaced, "Surface.WetPrintPlaced", "Wet prints left by wet feet on dry ground in this scene (cumulative)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getWetPrintCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemField<&kEnvironmentWatchField<WetPrintCount>>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface type named key (cumulative)", &EnvironmentWatchesInternal::tryGetCount<false>,
                                false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface type of the last footstep", &EnvironmentWatchesInternal::tryGetLastType<false>, false, false, Simulation );
@@ -408,7 +515,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &EnvironmentWatchesInternal::tryGetWetTexels,
                                false, false, Simulation );
     SW_AUTOMATION_WATCH( surfaceRipples, "Surface.Ripples", "Ripples raised on the water channel of the surface deform layer in this scene (cumulative)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getRippleCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemField<&kEnvironmentWatchField<RippleCount>>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceRippleTexels, "Surface.RippleTexels", "Texels of the surface deform layer whose water ripples have not died down yet (0: calm water)",
                                &EnvironmentWatchesInternal::tryGetRippleTexels, false, false, Simulation );
 
@@ -433,6 +540,6 @@ namespace sw
     SW_STATIC_REGISTRATION( AutomationBlocker, foliageFollowingTerrain, "FoliageFollowingTerrain", &EnvironmentWatchesInternal::getFoliageFollowingTerrainReadiness, AutomationBlockScope::Capture );
 
     SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",
-                         &EnvironmentWatchesInternal::tryGetVisibleTriangles, DrawnFrame );
-    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &EnvironmentWatchesInternal::tryGetImpostorBatches, DrawnFrame );
+                         &EnvironmentWatchesInternal::sumActive<&EnvironmentWatchesInternal::countVisibleTriangles>, DrawnFrame );
+    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &EnvironmentWatchesInternal::sumActive<&EnvironmentWatchesInternal::countVisibleImpostorBatches>, DrawnFrame );
 } // namespace sw

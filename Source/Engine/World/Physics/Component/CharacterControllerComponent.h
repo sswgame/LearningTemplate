@@ -196,9 +196,6 @@ namespace sw
          *          면 속도 · 발사 · 관성은 곱하지 않는다(걷는 힘이 아니다). 아무 스레드에서 불러도 됩니다. 음수는 0 으로 둡니다.
          */
         void applyMoveScale( float32 scale );
-        /** @brief 지난 물리 프레임에 걷는 속도에 곱한 계수입니다(진단 · 감시 값). */
-        FUNCTION( Watch = "Surface.MoveScale", Tooltip = "Move scale the target's character controller applied to its walk speed last physics frame" )
-        float32 getMoveScale() const { return _reportedMoveScale.load( std::memory_order_relaxed ); }
         /**
          * @brief 이번 게임 프레임에 받는 물리 필드(중력 배율 · 가속 · 흐름 · 저항 · 부력 · 마찰)를 얹습니다. 여러 지역이면 `PhysicsFieldSample::combine` 으로 합친다.
          * @details 물리 프레임이 시작할 때(`onPhysicsFrameBegin`) 모은 값을 그 프레임의 필드로 옮기고 비운다 — 프레임마다 다시 받아야 이어지고, 스텝이 없는 프레임이 끼어도
@@ -209,9 +206,6 @@ namespace sw
         const PhysicsFieldSample& getPhysicsField() const { return _frameField; }
         /** @brief 위가 +Y 인 중력 좌표를 월드로 옮기는 회전입니다. 지역 필드의 `_gravityUp` 을 따라 돌고, 그런 지역을 만난 적이 없으면 항등입니다. */
         const quaternion& getGravityFrame() const { return _gravityFrame; }
-        /** @brief 위 방향의 Y 성분입니다(감시 값 — 평지 1, 행성 아랫면 -1). */
-        FUNCTION( Watch = "Gravity.UpY", Tooltip = "Y of the character's up direction: 1 on flat ground, -1 on the underside of a planet" )
-        float32 getUpY() const { return getUpDirection()._y; }
         /** @brief 마지막 스텝에 바닥을 딛고 있었는지입니다. */
         bool isGrounded() const { return _bGrounded; }
         /** @brief 마지막 스텝의 바닥 법선입니다. */
@@ -389,7 +383,7 @@ namespace sw
         PROPERTY( NoSave )
         float3 _frameSurfaceVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 면 속도
         PROPERTY( NoSave )
-        atomic<float32> _reportedMoveScale; ///< 진단 · 감시 값이 읽는 사본(`getMoveScale`) — 물리 스텝이 쓰고 게임 스레드가 읽는다
+        atomic<float32> _reportedMoveScale; ///< 감시 값 `Surface.MoveScale` 이 읽는 사본 — 물리 스텝이 쓰고 게임 스레드가 읽는다
         PROPERTY( NoSave )
         PhysicsFieldSample _frameField; ///< 이번 물리 프레임의 필드(`onPhysicsFrameBegin` 이 옮긴다)
         PROPERTY( NoSave )

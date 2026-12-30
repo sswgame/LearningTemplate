@@ -261,9 +261,9 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     SW_EXPECT_TRUE( fixture._manager.resolveGameObject( unit ) == nullptr );
     SW_EXPECT_TRUE( pTaken->isActiveSelf() );
     SW_EXPECT_TRUE( pool.takePart( sword ) == nullptr );
-    SW_EXPECT_EQUAL( uint64{ 1 }, pool.getStoredCount().get() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, pool.getTakeHitCount().get() );
-    SW_EXPECT_EQUAL( uint64{ 2 }, pool.getTakeMissCount().get() ); // 없는 에셋 하나 + 다 꺼낸 뒤 하나
+    SW_EXPECT_EQUAL( uint64{ 1 }, test::ReflectedFieldRead::readReference<DevCounter>( pool, "_storedCount" ).get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, test::ReflectedFieldRead::readReference<DevCounter>( pool, "_takeHitCount" ).get() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, test::ReflectedFieldRead::readReference<DevCounter>( pool, "_takeMissCount" ).get() ); // 없는 에셋 하나 + 다 꺼낸 뒤 하나
 
     // 물리로 떨어진 부품(떨군 무기)은 받지 않는다 — 부르는 쪽이 지운다.
     Internal::Fixture dropRig{ Internal::UnitRoot::RigidBody };

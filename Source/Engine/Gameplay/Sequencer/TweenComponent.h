@@ -70,10 +70,6 @@ namespace sw
         /** @brief 트윈이 끝날 때마다 알립니다(끝없는 반복은 끝나지 않는다). 구독이 사라지면 풀립니다. */
         [[nodiscard]] Subscription registerFinished( const OnTweenFinishedDelegate& delegate );
 
-        /** @brief 지금 도는(지연 중 포함) 트윈 수입니다. */
-        FUNCTION( Watch = "Tween.ActiveCount", Tooltip = "Tweens running or waiting on the target" )
-        uint32 getActiveCount() const { return static_cast<uint32>( _listActive.size() ); }
-
     private:
         /** @brief 도는 트윈 하나입니다. */
         struct ActiveTween

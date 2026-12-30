@@ -3,7 +3,7 @@
  * @brief 활성 씬 상태 해시(`GameObjectHash`)의 틱별 이력입니다 — 두 프로세스의 상태가 처음 어긋난 틱을 찾는 데 씁니다.
  * @details 엔진 서비스 하나이고 게임 스레드만 씁니다. 용량 0(기본)이면 꺼져 있어 해시를 계산하지 않습니다(`-gv_stateHashHistory=N`).
  *          전용 서버는 자기 틱 번호로, 클라이언트(App)는 서버가 알린 틱 번호(`NetSessionSubsystem` 의 프레임 끝 훅)로 남겨 두 이력의 틱이 같은 뜻이다.
- *          개발 명령 `state.hash`(지금 값)와 `state.hashes <from> <count>`(이력)가 같은 줄 형식으로 답합니다.
+ *          읽기와 답 글(개발 명령 `state.hash*` · 에디터 Sync 탭)은 EngineDev 의 `StateHashHistoryReport` 가 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -67,13 +67,6 @@ namespace sw
         static constexpr uint32 kMaxChannels = 8;
         /** @brief 씬 줄을 뜻하는 이름입니다(명령 인자에서 이름을 생략한 것과 같다). */
         static constexpr const utf8* kSceneChannelName = "scene";
-        /** @brief 한 줄 판의 머리입니다. 자식 프로세스의 로그 줄에서 이 머리를 찾아 이력을 거둡니다(에디터 Sync 탭의 클라이언트 원천). */
-        static constexpr const utf8* kReportLinePrefix = "State hash history:";
-        /**
-         * @brief 한 줄 판에 실을 수 있는 샘플 수의 상한입니다. 샘플 하나는 가장 길 때 `<20자리 틱>:<16자리 해시>,` 로 38 바이트라 머리와 합쳐 `DebugReplyLine::kMaxBytes` 안에 든다.
-         *          `state.hashline` 은 이보다 많이 묻으면 거절하고, Sync 탭은 이 수만큼 묻는다.
-         */
-        static constexpr uint32 kMaxReportLineSamples = 90;
 
         /** @brief 이름 붙은 줄의 이름이 맞는지 봅니다(`[a-z0-9_.-]`, 1 ~ 32 자, 씬 줄의 이름 `scene` 은 쓸 수 없다). 명령 인자 · 로그 줄에 그대로 실려 공백이 없어야 한다. */
         [[nodiscard]] static bool isValidChannelName( string_view name );
@@ -90,14 +83,6 @@ namespace sw
          * @return 이름이 형식에 안 맞거나 이미 다른 제공자가 쓰고 있거나 줄이 상한(`kMaxChannels`)을 넘으면 오류를 남기고 빈 구독(`isActive` 가 false)입니다.
          */
         [[nodiscard]] Subscription registerChannel( string_view name, const IStateHashProvider* pProvider );
-        /** @brief 이름 붙은 줄의 이름을 등록 순서로 채웁니다(풀린 줄도 이력이 남아 있으면 든다). */
-        void collectChannelNames( vector<string>& outListName ) const;
-        /** @brief 이름 붙은 줄(@p name — `kSceneChannelName` 이면 씬 줄)이 있으면 true 입니다. */
-        [[nodiscard]] bool hasChannel( string_view name ) const;
-        /** @brief `tryGetLatest` 의 이름 붙은 줄 판입니다. 줄이 없거나 비었으면 false 입니다. */
-        [[nodiscard]] bool tryGetLatestChannel( string_view name, StateHashSample& outSample ) const;
-        /** @brief `collect` 의 이름 붙은 줄 판입니다. 줄이 없으면 비웁니다. */
-        void collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
 
         /**
          * @brief 활성 씬의 해시를 틱 @p tick 으로 남깁니다. 켜져 있지 않거나, 엔진 서비스 · 활성 씬이 없거나, 가장 최근 샘플이 이미 이 틱이면 아무 일도 없습니다.
@@ -106,18 +91,6 @@ namespace sw
         void recordActiveScene( uint64 tick );
         /** @brief 남은 샘플 중 가장 최근 것입니다(없으면 false). */
         [[nodiscard]] bool tryGetLatest( StateHashSample& outSample ) const;
-        /** @brief @p fromTick 이후(포함)의 샘플을 틱 순으로 최대 @p count 개 채웁니다. 개수는 명령 인자(u64)를 그대로 받는다(좁히면 2^32 이 0 개로 감겨 빈 답이 된다). */
-        void collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
-
-        /** @brief 샘플을 한 줄에 하나(`<tick> <16자리 16진 해시>`)로 씁니다. */
-        static void writeReport( const vector<StateHashSample>& listSample, string& outText );
-        /** @brief 샘플을 한 줄(`kReportLinePrefix <tick>:<16자리 16진 해시>,…`)로 씁니다. 표준 입력 명령의 답이 로그 한 줄로 나가는 길(멀티 프로세스 재생)에 쓴다. */
-        [[nodiscard]] static bool writeReportLine( const vector<StateHashSample>& listSample, string& outText );
-        /**
-         * @brief @p line 에서 `kReportLinePrefix` 를 찾아 뒤의 샘플을 읽습니다. 머리가 없으면 false 이고, 머리 뒤 첫 덩이의 항목이 하나라도 형식이 다르거나 줄이 `DebugReplyLine::kMaxBytes` 를 넘으면 목록을 비우고 false 입니다.
-         * @details 샘플이 없으면 머리 뒤가 `-` 다(빈 이력도 답이다).
-         */
-        [[nodiscard]] static bool tryParseReportLine( string_view line, vector<StateHashSample>& outListSample );
 
     private:
         /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 가장 오래된 칸부터 덮는다). 용량은 이력이 정한다(`setCapacity`). */
@@ -133,14 +106,10 @@ namespace sw
 
         /** @brief 가장 새 표본입니다. 비었으면 false 입니다. */
         [[nodiscard]] static bool tryGetLatestFrom( const Ring& ring, StateHashSample& outSample );
-        /** @brief 틱 @p fromTick 이상인 표본을 오래된 것부터 @p count 개까지 모읍니다(비우고 채운다). */
-        static void collectFrom( const Ring& ring, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample );
 
         /** @brief 제공자의 등록 구독이 풀렸습니다. 그 제공자가 맡은 줄을 비웁니다(이력은 남긴다). 주소로만 찾는다. */
         void releaseProvider( const IStateHashProvider* pProvider );
 
-        /** @brief 이름 붙은 줄의 링입니다(@p name 이 `kSceneChannelName` 이면 씬 줄). 없으면 nullptr 입니다. */
-        const Ring* findRing( string_view name ) const;
         /** @brief 등록된 제공자마다 호스트 틱 @p hostTick 의 샘플을 받아 자기 줄에 남깁니다(`recordActiveScene` 이 씬 해시 뒤에 부른다). 켜져 있지 않으면 아무 일도 없습니다. */
         FUNCTION( TestCallable )
         void recordChannels( uint64 hostTick );

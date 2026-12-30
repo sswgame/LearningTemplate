@@ -3,6 +3,7 @@
 
 #include "Core/Container/span.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
@@ -54,7 +55,7 @@ namespace
     }
 } // namespace
 
-/** @brief [SceneStreamingLoadQueueTest] 로드 큐는 아직 오르지 않은 조각을 줄 차례로 내고 다 오르면 빈다 — HLOD 대리 수도 조각의 단계를 따른다 */
+/** @brief [SceneStreamingLoadQueueTest] 로드 큐는 아직 오르지 않은 조각을 줄 차례로 내고 다 오르면 빈다 — HLOD 대리도 조각의 단계를 따른다 */
 SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder )
 {
     const test::ScopedDeterministicRunPolicy policy{ false }; // 프레임마다 끝내기가 켜져 있으면 예산 없이 모두 짓는다
@@ -75,13 +76,14 @@ SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder
     SW_EXPECT_TRUE( listEntry[0]._priority == Priority::Low );
     SW_EXPECT_EQUAL( 0.0f, listEntry[0]._distance );
     SW_EXPECT_TRUE( listEntry[0]._state == StreamingCellState::Ready );
-    SW_EXPECT_EQUAL( 1u, streaming.getHostGrid().getHLODCount() );
-    SW_EXPECT_EQUAL( 1u, streaming.getHostGrid().getShownHLODCount() );
+    const GameObject* const pProxy = scene.getObjectManager()->findGameObjectByID( scene.findObjectIDByFileID( 100 ) );
+    SW_REQUIRE_NOT_NULL( pProxy );
+    SW_EXPECT_TRUE( pProxy->isActiveSelf() ); // 셀 0 이 오르지 않아 대신 그린다
 
     streaming.update( GameSeconds{ 0.0f } );
     streaming.getHostGrid().collectLoadQueue( listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
-    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getShownHLODCount() );
+    SW_EXPECT_FALSE( pProxy->isActiveSelf() );
 }
 
 SW_TEST_FILE_END()

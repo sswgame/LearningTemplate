@@ -18,6 +18,7 @@
 ## 2. 개명 · 구조 정리
 
 - 개발 도구만 부르는 `AssetPaths::collectContentAssetIDs` · `startsWithDomain` · `findContentRootOf`, `AssetIndex::expandReferenceTexts` 를 Dev 로 옮긴다(devdata 갈래가 dataui 와 파일이 겹쳐 미룬 것).
+- 시나리오만 쓰는 사용자 설정 기준값(`UserSettingsSubsystem` 의 `captureScenarioBaseline` · `restoreScenarioBaseline` · `_listScenarioBaseline`)을 Dev 로 옮긴다. 기준값은 엔진 기동 중에 떠야 하니, 런타임의 이벤트에 Dev 가 등록해 그 자리에서 뜨는 방식으로 한다.
 - 임포터만 쓰는 `MeshImpostor` 굽기(약 350 줄)를 런타임에서 에디터 · Dev 로 옮기고, devrender · devrenderkit 병합 뒤 남은 런타임의 개발 전용 항목을 다시 센다.
 - `Hook` 이 붙은 형식 · 파일 이름을 바꾼다(사용자 결정 2026-12-30, NamingCpp): 알림은 `…Listener`(`LockHook` · `AllocationHook` · `TaskProfileHook` · `IAnimationFrameHook` · `EngineFrameHooks` 류), 값 출력은 `…Sink`, 결과를 바꾸는 것은 하는 일 이름(`AssetReadRemapHook` → `AssetReadRemapper`, `OutfitAtlasMergeHook` → `OutfitAtlasMerger`). 몸통을 읽고 가른다. 도는 갈래가 합쳐진 뒤 `rename-symbol` 로 한 번에 하고 금지 이름 표에 올린다.
 - Source(Test 제외)의 지나치게 나뉜 .h · .cpp · .inl · 함수를 합친다(사용자 지시 2026-12-29 · 2026-12-30). 중점은 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 한 파일에 붙이지 않는다. A2 ~ A4 · A6 · A7 은 끝났다. 남은 몫은 `reports/w-filemerge.md` 의 A1 · A5 잔여, 표 B 의 파일 11, 표 C 의 37(이름이 남았는지만 봤다. 일부러 둔 내부 형식 파일은 뺀다)이고, 도는 갈래가 합쳐진 뒤 다시 센다.
@@ -53,7 +54,6 @@
 
 ## 3. 게임
 
-- 맞음 피(`HitDecalComponent`)가 `SurfaceReactionSubsystem::play` 를 지나지 않고 `spawnDecal` 을 직접 부른다. 피에 맞는 표면 반응 줄이 없어서다(`reports/w-surface2.md` 「남긴 것」).
 - 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다. 단언은 갈래 `w-mainwork` 의 커밋 `dc259ddacaa` 에 적어 두었고 한 번도 돌리지 않았다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 미니게임 열하나(지하 등불 · 종루 · 철갑 전선 · 골짜기 · 가라앉은 사원 · 가면 릴레이 · 별길 순례 · 마지막 야영지 · 고철 원정 · 달빛 결투 · 항구 심부름꾼)에 전용 모델 · 그림을 넣는다(메인 폴더의 임포트 작업. 음악은 이었다).

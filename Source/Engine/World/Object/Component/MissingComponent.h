@@ -32,8 +32,6 @@ namespace sw
         void setOriginalElement( const SerializeContext::OpaqueElementView& element );
         /** @brief 맡은 원문을 돌려줍니다. 아무것도 맡지 않았으면 false 입니다. 돌려준 보기는 이 컴포넌트가 살아 있는 동안만 유효합니다. */
         [[nodiscard]] bool tryGetOriginalElement( SerializeContext::OpaqueElementView& outElement ) const;
-        /** @brief 원래 타입 이름입니다. */
-        const string& getOriginalTypeName() const { return _originalTypeName; }
 
     private:
         PROPERTY( ReadOnly, Category = "Missing", DisplayName = "Missing Type", Tooltip = "The type this component had when it was saved" )

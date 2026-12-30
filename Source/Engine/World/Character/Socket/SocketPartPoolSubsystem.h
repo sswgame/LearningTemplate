@@ -55,21 +55,17 @@ namespace sw
          */
         [[nodiscard]] bool storePart( GameObject& object, const hashed_string& assetPath );
 
-        /**
-         * @brief 이 씬에서 `takePart` 가 쉬는 부품을 내준 수 / 내주지 못한 수 / `storePart` 가 받은 수입니다(누적). 풀의 효과를 재는 값입니다 —
-         *        시간은 프로파일 구간 `GT.Appearance.syncParts`(부품 스폰이 든다)로 읽습니다. 감시 값 · 테스트만 읽어 개발 전용 칸(`DevCounter` — 배포는 늘 0)이다.
-         */
-        const DevCounter& getTakeHitCount() const { return _takeHitCount; }
-        const DevCounter& getTakeMissCount() const { return _takeMissCount; }
-        const DevCounter& getStoredCount() const { return _storedCount; }
-
     private:
         PROPERTY( NoSave )
         GameObjectManager* _pManager;
         PROPERTY( NoSave )
         unordered_map<hashed_string, vector<GameObjectHandle>> _mapResting; ///< 에셋 경로마다 쉬는 부품이다
-        DevCounter                                             _takeHitCount;
-        DevCounter                                             _takeMissCount;
-        DevCounter                                             _storedCount;
+        // 풀의 효과를 재는 누적 수다. 시간은 프로파일 구간 `GT.Appearance.syncParts`(부품 스폰이 든다)로 읽는다.
+        PROPERTY( NoSave )
+        DevCounter _takeHitCount; ///< `takePart` 가 쉬는 부품을 내준 수
+        PROPERTY( NoSave )
+        DevCounter _takeMissCount; ///< `takePart` 가 내주지 못한 수
+        PROPERTY( NoSave )
+        DevCounter _storedCount; ///< `storePart` 가 받은 수
     };
 } // namespace sw

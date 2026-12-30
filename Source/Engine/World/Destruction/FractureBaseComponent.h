@@ -286,9 +286,7 @@ namespace sw
             [[nodiscard]] optional<DestructionDamageEvent> makePointEvent( const DestructionState& state, const DestructionDamageEvent& source, const float3& worldPoint, const float3& worldDirection,
                                                                            PhysicsBodyHandle hitBody ) const;
             /** @brief 월드 폭발 @p source 를, 반경 안에 잎이 든 그룹마다 그 그룹의 자세로 사건 하나씩 바꿔 @p outListEvent 에 더합니다. 떨어진 덩어리는 현재 위치에서 맞습니다. */
-            void   collectRadialEvents( const DestructionState& state, const DestructionDamageEvent& source, const float3& worldCenter, vector<DestructionDamageEvent>& outListEvent ) const;
-            uint32 countDynamicBodies() const;
-            uint32 countStaticBodies() const;
+            void collectRadialEvents( const DestructionState& state, const DestructionDamageEvent& source, const float3& worldCenter, vector<DestructionDamageEvent>& outListEvent ) const;
 
         private:
             /** @brief 사라진 그룹을 지웁니다. 지운 그룹의 사본은 @p outListRemoved 에, 파괴할 바디는 @p outListDestroy 에 담습니다. */
@@ -324,7 +322,8 @@ namespace sw
         private:
             unique_ptr<IFracturePhysics> _physics;
             PROPERTY( NoSave )
-            vector<GroupState>        _listGroup;          ///< 그룹 번호 오름차순이다.
+            vector<GroupState> _listGroup; ///< 그룹 번호 오름차순이다.
+            PROPERTY( NoSave )
             vector<PhysicsBodyHandle> _listLeafStaticBody; ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
             PROPERTY( NoSave )
             vector<uint32> _listGroupOfLeaf; ///< 잎에서 `_listGroup` 인덱스로 가는 테이블이다(그룹이 바뀔 때마다 다시 만든다).
@@ -491,12 +490,6 @@ namespace sw
         const DestructionState& getState() const { return _state; }
         const EventLog&         getEventLog() const { return _eventLog; }
         const FractureAsset*    findAsset() const { return _asset.get(); }
-        /** @brief 지금 있는 동적 바디 수(떨어진 그룹)입니다. */
-        FUNCTION( Watch = "Fracture.DynamicBodies", Tooltip = "Flying piece bodies of the fracture component on target" )
-        uint32 getDynamicBodyCount() const { return _groupBodies.countDynamicBodies(); }
-        /** @brief 지금 있는 정적 조각 바디 수(붙은 조각)입니다. */
-        FUNCTION( Watch = "Fracture.StaticBodies", Tooltip = "Static bodies of the pieces still anchored on the fracture component on target" )
-        uint32 getStaticBodyCount() const { return _groupBodies.countStaticBodies(); }
         /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
         const vector<BoneTransform>& getPiecePoses() const { return _renderUnits.getPiecePoses(); }
 

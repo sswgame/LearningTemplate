@@ -11,6 +11,7 @@
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/UndoRecorder.h"
+#include "Editor/Panels/Asset/UIPreview/Model/UIOffscreenScreensSubsystem.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -26,7 +27,6 @@
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/GridPanel.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
-#include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextWidget.h"
@@ -321,7 +321,7 @@ namespace sw::editor
         const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _openedDocument );
         // 미리보기 사본은 기기 견본의 태그로 합친 변형이다 — 그 태그로 원본의 조건(`_when`)을 되돌려 쓴다(FileUtil 로 바로 쓰면 푼 변형이 파일에 박힌다).
         const AssetWriteResult saved = path.has_value() ? writer.save( *path, [&]( const AbsolutePath& writable )
-        { return AssetSaveUtil::saveText( writable, AssetSaveUtil::SaveText::makeWithComplete( *text, *completeText ), &pScreen->getAssetTagOverride() ); } )
+        { return AssetSaveUtil::saveText( writable, AssetSaveUtil::SaveText::makeWithComplete( *text, *completeText ), &UIPreviewLogic::getAssetTagOverride( *pScreen ) ); } )
                                                         : AssetWriteResult::Failed;
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
@@ -825,7 +825,7 @@ namespace sw::editor
         }
         if ( _pointer.findHoverTree() == &tree )
         {
-            const Widget* pHovered = tree.findWidgetByID( _pointer.getHoveredWidget() );
+            const Widget* pHovered = tree.findWidgetByID( _pointer.getHoverPath().getLeaf() );
             if ( pHovered != nullptr )
             {
                 const optional<uint32> hovered = UIPreviewLogic::findWidgetOrdinal( _listWatchWidget, pHovered->getID() );
@@ -946,7 +946,7 @@ namespace sw::editor
 
     const hashed_string& UIPreviewViewModel::AnimationPlayback::sync( const UIAnimationPlayer& player )
     {
-        const vector<UIAnimation>& listAnimation = player.getAnimations();
+        const vector<UIAnimation>& listAnimation = UIPreviewLogic::getAnimations( player );
         if ( listAnimation.empty() )
             return _name;
         if ( _name.empty() || player.findAnimation( _name ) == nullptr )

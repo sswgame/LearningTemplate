@@ -1,9 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
+#include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputRemapSerializer.h"
@@ -37,7 +38,8 @@ namespace sw
             {
                 _arrActionName[actionIndex] = hashed_string( listActionText[actionIndex] );
             }
-            _titleLayerName = hashed_string( DefaultInputActions::Layer::kTitle );
+            _titleLayerName   = hashed_string( DefaultInputActions::Layer::kTitle );
+            _userBindingsPath = makeUserBindingsPath( engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>().getUserFilePath() );
             // 플레이어가 디버그 키(콘솔 여는 키 …)를 바꿨으면 에셋의 기본 위에 입힌다. 읽지 못한 파일은 로그가 알리고 기본 키로 돈다.
             if ( _userBindingsPath.empty() == false )
                 (void)InputRemapSerializer::load( *_mapDebugAction, _userBindingsPath ); // 실패는 load 가 경고 · 오류로 남긴다
@@ -51,9 +53,15 @@ namespace sw
         _mapDebugAction->update( deltaTime.count() );
     }
 
-    void DebugKeyActionsSubsystem::reset()
+    void DebugKeyActionsSubsystem::shutdownSubsystem()
     {
         _mapDebugAction.reset();
+    }
+
+    span<const utf8* const> DebugKeyActionsSubsystem::getSubsystemDependencies() const
+    {
+        static constexpr const utf8* kArrDependency[] = { InputSubsystem::kSubsystemName }; // 맵이 입력 매니저를 가리킨다
+        return kArrDependency;
     }
 
     unique_ptr<InputMap> DebugKeyActionsSubsystem::createInputMap( const AssetID& assetID )
@@ -94,6 +102,6 @@ namespace sw
         return InputRemapSerializer::save( _mapDebugAction->getDef(), _userBindingsPath );
     }
 
-    // 셸 디버그 키 맵 — 호스트 루프가 프레임마다 돌리고 개발 도구 · 개발 명령이 읽는다. 맵은 처음 돌 때 만든다(기동 단계의 입력 매니저에 붙는다).
-    SW_ENGINE_SUBSYSTEM( DebugKeyActionsSubsystem, Shared, engine::kDefaultSubsystemFactory );
+    // 셸 디버그 키 맵 — 개발 계층이 프레임마다 돌리고 개발 도구 · 개발 명령이 읽는다. 맵은 처음 돌 때 만든다.
+    SW_ENGINE_SUBSYSTEM( DebugKeyActionsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

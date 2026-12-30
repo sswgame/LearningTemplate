@@ -174,26 +174,6 @@ namespace sw
                 return pMaterial;
             }
 
-            /** @brief 배치 하나가 그리는 삼각형 수입니다(그릴 구간, 없으면 메시 LOD 0 전체 × 보이는 항목). 메시나 구간이 없으면 0 입니다. */
-            static uint64 countBatchTriangles( const MeshInstanceBatch& batch, uint32 entryCount )
-            {
-                const Mesh* pMesh = batch.getRawMesh();
-                if ( pMesh == nullptr || batch.isVisible() == false )
-                    return 0;
-                uint32 indexCount = pMesh->getIndexCount();
-                if ( batch.getDrawSection().empty() == false )
-                {
-                    const optional<uint32> sectionIndex = pMesh->findSectionIndex( batch.getDrawSection() );
-                    indexCount                          = sectionIndex.has_value() ? pMesh->getSections()[*sectionIndex]._indexCount : 0u;
-                }
-                uint64 visibleEntryCount = 0;
-                for ( uint32 entry = 0; entry < entryCount; ++entry )
-                {
-                    visibleEntryCount += batch.isEntryVisible( entry ) ? 1u : 0u;
-                }
-                return static_cast<uint64>( indexCount / 3u ) * visibleEntryCount;
-            }
-
             /** @brief 머티리얼 @p path 를 잡고 레이어 색(선형으로 푼 값)을 싣습니다(못 잡으면 씬 기본 머티리얼 — 경고는 안에서). */
             static unique_ptr<EnvironmentMaterial> createLayerMaterial( string_view path, const SRGBColor& tint )
             {
@@ -1190,29 +1170,6 @@ namespace sw
                     pImpostor->setVector( names._fadeParams, float4{ layer._fadeStart, layer._fadeEnd, layer._swayHeight, 0.0f } );
             }
         }
-    }
-
-    uint32 FoliageComponent::getVisibleImpostorBatchCount() const
-    {
-        uint32 count{ 0 };
-        for ( const Cell& cell : _listCell )
-        {
-            count += ( cell._bHasImpostor == SW_TRUE && cell._listBatch.back()->isVisible() ) ? 1u : 0u;
-        }
-        return count;
-    }
-
-    uint64 FoliageComponent::getVisibleTriangleCount() const
-    {
-        uint64 count{ 0 };
-        for ( const Cell& cell : _listCell )
-        {
-            for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
-            {
-                count += FoliageComponentInternal::countBatchTriangles( *pBatch, cell._instanceCount );
-            }
-        }
-        return count;
     }
 
     SW_STATIC_REGISTRATION( NavGeometryContribution, FoliageComponent, "FoliageComponent", &TypeCastUtil::findStaticType<FoliageComponent>, &FoliageComponentInternal::contributeNavGeometry );

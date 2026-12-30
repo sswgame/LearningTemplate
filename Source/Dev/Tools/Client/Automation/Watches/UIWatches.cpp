@@ -11,10 +11,12 @@
 
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
@@ -38,7 +40,9 @@
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
+#include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/Widget/TextInputWidget.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
@@ -48,11 +52,25 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kUIWatchField{};
+        template <>
+        constexpr PrivateField<&TextInputWidget::_composition> kUIWatchField<struct Composition>{};
+        template <>
+        constexpr PrivateField<&UISubsystem::_actionGlyphs> kUIWatchField<struct ActionGlyphs>{};
+        template <>
+        constexpr PrivateField<&UINotificationSubsystem::_screen> kUIWatchField<struct NotificationScreen>{};
+        template <>
+        constexpr PrivateField<&UISubtitleSubsystem::_screen> kUIWatchField<struct SubtitleScreen>{};
+        template <>
+        constexpr PrivateField<&UISubtitleSubsystem::_listSlotName> kUIWatchField<struct SubtitleWidgetNames>{};
+
         struct UIWatchesInternal
         {
             static constexpr utf8 kNone[] = "none";
@@ -156,7 +174,7 @@ namespace sw
                 const TextInputWidget* pInput = findFocusedTextInput( outValue );
                 if ( pInput == nullptr )
                     return false;
-                outValue.setText( pInput->getComposition() );
+                outValue.setText( kUIWatchField<Composition>.read( *pInput ) );
                 return true;
             }
 
@@ -166,7 +184,7 @@ namespace sw
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
-                outValue.setText( pUISystem->getActionGlyphs().findGlyph( query._key ) );
+                outValue.setText( kUIWatchField<ActionGlyphs>.read( *pUISystem ).findGlyph( query._key ) );
                 return true;
             }
 
@@ -196,7 +214,7 @@ namespace sw
                     outValue.setText( "no notification service" );
                     return false;
                 }
-                UIScreen*     pScreen = pUISystem->getScreenStack().findOpenScreen( pNotifications->getScreen() );
+                UIScreen*     pScreen = pUISystem->getScreenStack().findOpenScreen( kUIWatchField<NotificationScreen>.read( *pNotifications ).getHandle() );
                 const Widget* pRoot   = pScreen != nullptr ? pScreen->getTree().getRoot() : nullptr;
                 outValue.setNumber( pRoot != nullptr && hasTextContaining( *pRoot, query._key ) );
                 return true;
@@ -208,7 +226,7 @@ namespace sw
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
-                outValue.setEnum( pUISystem->getActionGlyphs().getStyle() );
+                outValue.setEnum( kUIWatchField<ActionGlyphs>.read( *pUISystem ).getStyle() );
                 return true;
             }
 
@@ -275,12 +293,54 @@ namespace sw
                 return true;
             }
 
+            /**
+             * @brief 위젯과 자손을 문서 순서로 한 줄씩 씁니다. 한 줄은 `<깊이 × 공백 둘><이름> <x> <y> <w> <h>` 이고 소수 둘째 자리까지, 렌더 변환 전의 레이아웃 사각형입니다.
+             * @details 이름이 없는 위젯은 리플렉션 타입 이름을 쓴다. Collapsed 위젯은 `<이름> collapsed` 한 줄이고 자식은 쓰지 않는다. @p physicalScale 이 UI 배율이면 물리 픽셀 사각형이다.
+             */
+            static void appendLayoutDump( const Widget& widget, uint32 depth, float32 physicalScale, StringBuilder<constant::buffer::kMax4096>& inoutText )
+            {
+                for ( uint32 level = 0; level < depth; ++level )
+                {
+                    inoutText.append( "  " );
+                }
+                const TypeInfo* pType = widget.getTypeInfo();
+                inoutText.append( widget.getName().empty() == false ? string_view( widget.getName().c_str() ) : ( pType != nullptr ? string_view( pType->_name.c_str() ) : string_view( "Widget" ) ) );
+                if ( widget.getVisibility() == WidgetVisibility::Collapsed )
+                {
+                    inoutText.append( " collapsed\n" );
+                    return;
+                }
+                const WidgetGeometry& geometry = widget.getGeometry();
+                inoutText.appendFormat( " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale, geometry._size._x * physicalScale,
+                                        geometry._size._y * physicalScale );
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    appendLayoutDump( *child, depth + 1, physicalScale, inoutText );
+                }
+            }
+
+            /**
+             * @brief 스택의 화면마다 레이아웃 덤프(물리 픽셀)를 그리기 순서로 이어 씁니다. 화면마다 첫 줄은 `## <문서 경로 또는 (code)>` 입니다.
+             * @details 위젯 이름으로 스크린샷 안의 사각형을 찾는 데 쓴다.
+             */
+            static string makeLayoutDump( const UISubsystem& ui )
+            {
+                StringBuilder<constant::buffer::kMax4096> text;
+                for ( const unique_ptr<UIScreen>& screen : ui.getScreenStack().getScreens() )
+                {
+                    text.appendFormat( "## %#\n", screen->getDocumentPath().empty() ? string_view( "(code)" ) : string_view( screen->getDocumentPath() ) );
+                    if ( screen->getTree().getRoot() != nullptr )
+                        appendLayoutDump( *screen->getTree().getRoot(), 0, ui.getViewport()._uiScale, text );
+                }
+                return text.toString();
+            }
+
             /** @brief 상대 경로면 시나리오 산출물 폴더(`Automation/<이름>/`) 아래에 둡니다. 스크린샷과 같은 위치입니다. */
             static bool runLayoutDump( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const string       file = step.readValidatedProperties<AutomationFileStepParams>()._file;
                 const AbsolutePath path = runner.resolveOutputPath( file );
-                if ( FileUtil::writeFile( path, engine::EngineScopeUtil::getSubsystem<UISubsystem>().makeLayoutDump() ).has_value() == false )
+                if ( FileUtil::writeFile( path, makeLayoutDump( engine::EngineScopeUtil::getSubsystem<UISubsystem>() ) ).has_value() == false )
                     runner.recordFailureFormat( step, "could not write %#", path.str() );
                 return true;
             }
@@ -339,6 +399,53 @@ namespace sw
                 return true;
             }
 
+            /** @brief 지금 보이는 자막 줄의 배치 결과입니다. 마지막 UI 배치 기준입니다. */
+            struct SubtitleLayoutReport
+            {
+                string  _newestTextFontFamily{};     ///< 가장 최근 줄의 본문을 그리는 글꼴 패밀리(테마 시트가 정한 것). 화면이 없거나 카탈로그 기본 패밀리면 빈 글
+                float32 _newestTextFontSize{ 0.0f }; ///< 가장 최근 줄의 본문 글 크기(크기 설정을 곱한 값). 화면이 없으면 0
+                uint32  _maxWrappedLineCount{ 0 };   ///< 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수
+                bool    _bOverflow{ false };         ///< 본문이 잘렸거나(`TextLayoutResult::_bTruncated`) 자기 칸 · 화면 폭을 넘었다
+            };
+
+            /** @brief 자막 본문이 배치 폭을 넘었다고 보는 여유(UI 단위)입니다. 글리프 가장자리의 반올림을 넘침으로 세지 않는다. */
+            static constexpr float32 kSubtitleOverflowSlack = 0.5f;
+
+            /** @brief 보이는 자막 줄의 마지막 배치 결과(글 크기 · 접힌 줄 수 · 넘침)입니다. 화면이 없으면 빈 결과입니다. */
+            static SubtitleLayoutReport makeSubtitleLayoutReport( const UISubtitleSubsystem& subtitles )
+            {
+                SubtitleLayoutReport report;
+                const UIScreen*      pScreen = kUIWatchField<SubtitleScreen>.read( subtitles ).find();
+                if ( pScreen == nullptr )
+                    return report;
+                const WidgetTree&            tree           = pScreen->getTree();
+                const UIViewport&            viewport       = engine::EngineScopeUtil::getSubsystem<UISubsystem>().getViewport();
+                const uint32                 maxLineCount   = subtitles.getConfig()._maxVisibleLineCount;
+                const uint32                 visibleCount   = MathUtil::min( subtitles.getActiveLineCount(), maxLineCount );
+                const vector<hashed_string>& listWidgetName = kUIWatchField<SubtitleWidgetNames>.read( subtitles ); // 줄마다 바탕 · 화자 · 글 차례다
+                const size_t                 namesPerLine   = maxLineCount > 0 ? listWidgetName.size() / maxLineCount : 0;
+                for ( size_t line = 0; line < visibleCount; ++line )
+                {
+                    const BorderPanel* pBack = tree.findWidget<BorderPanel>( listWidgetName[line * namesPerLine] );
+                    const TextWidget*  pText = tree.findWidget<TextWidget>( listWidgetName[line * namesPerLine + 2] );
+                    if ( pBack == nullptr || pText == nullptr )
+                        continue;
+                    const TextLayoutResult& layout  = pText->getLastLayout();
+                    const WidgetGeometry&   textBox = pText->getGeometry();
+                    const WidgetGeometry&   lineBox = pBack->getGeometry();
+                    // 텍스트는 픽셀 맞춤 여유(물리 픽셀 하나)만큼 상자를 넘어 놓일 수 있다(TextWidget::computeSnapSlack) — 그만큼은 넘침이 아니다.
+                    const float32 textSlack     = kSubtitleOverflowSlack + TextWidget::computeSnapSlack( textBox._size._x, viewport._uiScale );
+                    const bool    bTextWider    = layout._size._x > textBox._size._x + textSlack;
+                    const bool    bOffScreen    = lineBox._position._x < -kSubtitleOverflowSlack || lineBox._position._x + lineBox._size._x > viewport._size._x + kSubtitleOverflowSlack;
+                    report._bOverflow           = report._bOverflow || layout._bTruncated == SW_TRUE || bTextWider || bOffScreen;
+                    report._maxWrappedLineCount = MathUtil::max( report._maxWrappedLineCount, static_cast<uint32>( layout._listLine.size() ) );
+                    report._newestTextFontSize  = pText->getTextStyle()._fontSize;
+                    // 위젯 자기 값에는 시트가 정한 글꼴이 없다 — 칠하기와 같은 규칙으로 고른다.
+                    report._newestTextFontFamily = UIComputedStyle::pick<&WidgetStyle::_font>( pText->getComputedStyle(), pText->getTextStyle()._font )._family;
+                }
+                return report;
+            }
+
             /** @brief 자막 서비스입니다. 없으면(UI 없는 실행) 까닭을 적고 nullptr 입니다. */
             static const UISubtitleSubsystem* findSubtitles( AutomationWatchValue& outValue )
             {
@@ -387,7 +494,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( pSubtitles->getScreen() != kInvalidUIScreenHandle );
+                outValue.setNumber( kUIWatchField<SubtitleScreen>.read( *pSubtitles ).getHandle() != kInvalidUIScreenHandle );
                 return true;
             }
 
@@ -397,7 +504,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( pSubtitles->makeLayoutReport()._newestTextFontSize );
+                outValue.setNumber( makeSubtitleLayoutReport( *pSubtitles )._newestTextFontSize );
                 return true;
             }
 
@@ -408,9 +515,9 @@ namespace sw
                 if ( pSubtitles == nullptr )
                     return false;
                 string family( kNone );
-                if ( pSubtitles->getScreen() != kInvalidUIScreenHandle )
+                if ( kUIWatchField<SubtitleScreen>.read( *pSubtitles ).getHandle() != kInvalidUIScreenHandle )
                 {
-                    family = pSubtitles->makeLayoutReport()._newestTextFontFamily;
+                    family = makeSubtitleLayoutReport( *pSubtitles )._newestTextFontFamily;
                     if ( family.empty() )
                         family = engine::EngineScopeUtil::getSubsystem<FontSubsystem>().getCatalog()._defaultFamily;
                 }
@@ -424,7 +531,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( pSubtitles->makeLayoutReport()._maxWrappedLineCount );
+                outValue.setNumber( makeSubtitleLayoutReport( *pSubtitles )._maxWrappedLineCount );
                 return true;
             }
 
@@ -434,7 +541,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( pSubtitles->makeLayoutReport()._bOverflow );
+                outValue.setNumber( makeSubtitleLayoutReport( *pSubtitles )._bOverflow );
                 return true;
             }
 
