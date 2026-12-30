@@ -188,17 +188,9 @@ namespace sw
         /** @brief 걷는 동안 배운 패시브를 비용 상한 안에서 모두 끼웁니다. 새로 끼운 것이 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.equipPassive", Tooltip = "Equip every learned passive that fits the budget" )
         bool submitEquipPassive();
-        /** @brief 영구히 배운 패시브의 수(멤버 모두 합)입니다. */
-        FUNCTION( Watch = "JRPG.LearnedPassives", Tooltip = "Passives the party learned for good" )
-        int32 getLearnedPassiveCount() const;
         /** @brief 끼운 패시브의 수(멤버 모두 합)입니다. */
         FUNCTION( Watch = "JRPG.EquippedPassives", Tooltip = "Learned passives equipped by the party" )
         int32 getEquippedPassiveCount() const;
-        /** @brief 부직업이 있는 멤버의 수입니다. */
-        FUNCTION( Watch = "JRPG.SubJobs", Tooltip = "Party members with a sub job" )
-        int32 getSubJobCount() const;
-        FUNCTION( Watch = "JRPG.LeaderResource", Tooltip = "Class resource of the first party member in the current or last battle" )
-        optional<int32> findLeaderResource() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderResource ); }
 
         // ---- 챕터 · 인스턴스 던전 ----
         /** @brief 걷는 동안 조종하는 주인공을 바꿉니다. 챕터는 주인공마다 따로 남고, 길 끝의 보스는 그 주인공의 다음 챕터가 정합니다. */
@@ -208,9 +200,6 @@ namespace sw
         [[nodiscard]] bool submitNextHero();
         /** @brief 던전 문 앞에서 입장 횟수 하나를 써 던전 전투를 엽니다. 횟수가 없거나 문 앞이 아니면 false 입니다. */
         [[nodiscard]] bool submitDungeon();
-        /** @brief 저장한 챕터 · 입장 기록을 지웁니다(시나리오 · 테스트가 처음 상태에서 시작하게). */
-        FUNCTION( DevCommand = "jrpg.resetStory", Tooltip = "Erase the saved hero chapters and dungeon entries" )
-        void resetStory();
         /** @brief 조종하는 주인공이 마친 챕터 수입니다. 챕터 규칙이 없으면 0 입니다. */
         FUNCTION( Watch = "JRPG.Chapters", Tooltip = "Chapters the current story hero finished" )
         int32 getHeroChapters() const { return _progress._roster.getCompletedCount( _progress._roster.getCurrent() ); }
@@ -240,10 +229,7 @@ namespace sw
         bool submitFieldCommand();
         /** @brief 쉼터에서 아직 안 본 파티 대화 하나를 봅니다. 볼 것이 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.partyChat", Tooltip = "Play the next party chat at the inn" )
-        bool submitPartyChat();
-        /** @brief 커맨드를 끝낸 NPC 수입니다. */
-        FUNCTION( Watch = "JRPG.FieldDone", Tooltip = "NPCs whose field command is finished" )
-        int32                          getFieldDoneCount() const { return static_cast<int32>( _progress._listNPCDone.size() ); }
+        bool                           submitPartyChat();
         const vector<JRPGFieldNPCDef>& getNPCList() const { return _listNPC; }
         bool                           isNPCDone( const hashed_string& npcID ) const;
         /** @brief 마지막 필드 커맨드 · 파티 대화의 글입니다. 전투가 열리면 비운다. */
@@ -266,12 +252,6 @@ namespace sw
         /** @brief 명령을 기다리는 멤버 번호입니다(감시 값). 기다리지 않으면 -1 입니다. */
         FUNCTION( Watch = "JRPG.CommandMember", Tooltip = "Party member whose battle command is awaited (-1 = none)" )
         int32 getCommandMember() const;
-        /** @brief 지금 전투에서 살아 있는 적 수입니다. 전투 중이 아니면 0 입니다. */
-        FUNCTION( Watch = "JRPG.EnemiesAlive", Tooltip = "Living enemies of the current battle (0 outside a battle)" )
-        int32 getEnemiesAlive() const;
-        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
-        FUNCTION( Watch = "JRPG.BattleRound", Tooltip = "Rounds resolved in the current or last battle" )
-        optional<int32> findBattleRound() const { return _run.transformWith( *this, &JRPGGameModeComponent::getBattleRound ); }
         /** @brief 타이밍 단계의 차례(멤버 번호, 멤버 수와 같으면 막기, 그 뒤는 연속 공격의 타)입니다(감시 값). 타이밍 단계가 아니면 -1 입니다. */
         FUNCTION( Watch = "JRPG.TimingStep", Tooltip = "Timed swing awaited (member index, member count = block, above = enemy combo hit, -1 = none)" )
         int32 getTimingStep() const;
@@ -279,26 +259,10 @@ namespace sw
         float32 computeTimingRatio() const;
         /** @brief 맨 앞 멤버의 공격력(힘 + 장비)입니다. 열린 판에서만 부른다. */
         int32 getLeaderAttack() const { return getParty().computeAttack( 0 ); }
-        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "JRPG.LeaderAttack", Tooltip = "Attack of the first party member (strength and gear)" )
-        optional<int32> findLeaderAttack() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderAttack ); }
         /** @brief 이 판에서 전직한 수입니다. */
         int32 getClassChangeCount() const { return _classChangeCount; }
-        FUNCTION( Watch = "JRPG.LeaderBoostPoint", Tooltip = "Boost points of the first party member in the current or last battle" )
-        optional<int32> findLeaderBoostPoint() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderBoostPoint ); }
-        FUNCTION( Watch = "JRPG.ComboPoints", Tooltip = "Combo points gathered in the current or last battle" )
-        optional<int32> findComboPoints() const
-        {
-            return _run.transformWith( *this, []( const JRPGGameModeComponent& mode )
-            { return mode.getBattle().getComboPoints(); } );
-        }
         FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
-        int32 getGold() const;
-        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
-        FUNCTION( Watch = "JRPG.LeaderHP", Tooltip = "HP of the first party member" )
-        optional<int32> findLeaderHP() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderHP ); }
-        FUNCTION( Watch = "JRPG.LeaderXP", Tooltip = "Experience of the first party member" )
-        optional<int32>  findLeaderXP() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderXP ); }
+        int32            getGold() const;
         AbsolutePosition getGoalPosition() const { return AbsolutePosition::fromGround( _goalPosition ); }
         /** @brief 번 돈(지갑 - 시작 돈 - 이 판의 필드 커맨드 돈)을 냅니다. 패배한 판은 내지 않습니다. 필드 커맨드 돈은 계정에 한 번뿐이라 승패와 무관하게 지금까지의 합으로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
@@ -335,10 +299,6 @@ namespace sw
             }
         };
 
-        /** @brief 맨 앞 멤버의 직업 자원입니다. 열린 판에서만 부른다. */
-        int32 getLeaderResource() const { return getBattle().getResource( 0 ); }
-        /** @brief 맨 앞 멤버의 부스트 점수입니다. 열린 판에서만 부른다. */
-        int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
         /** @brief 열린 판에서만 부른다. 열기 전에도 읽는 곳은 `findBattleRound` 다. */
         FUNCTION( TestCallable )
         int32 getBattleRound() const { return getBattle().getRound(); }
@@ -369,14 +329,17 @@ namespace sw
         /** @brief 계정 진행 파일을 읽고 오늘 날짜로 맞춥니다. 파일이 없으면 처음 상태이고, 진행 파일 이름이 틀렸으면 false 입니다. */
         [[nodiscard]] bool openProgress();
         /** @brief 조종하는 주인공이 없으면 목록의 첫 주인공으로 두고, 던전 입장 횟수를 오늘 날짜로 맞춥니다. */
+        FUNCTION( TestCallable )
         void prepareProgress();
         void saveProgress() const;
         void advanceDungeonDay();
         /** @brief @p npc 의 커맨드를 끝냅니다: 진행에 적고 글을 보인다. */
         void finishFieldCommand( const JRPGFieldNPCDef& npc );
         /** @brief 카탈로그의 패시브 표에 이 판의 비용 상한을 얹은 것입니다. */
+        FUNCTION( TestCallable )
         PassiveRules makePassiveRules() const;
         /** @brief 진행에 끼워 둔 패시브를 파티 멤버에게 옮깁니다. 카탈로그에서 빠진 id 는 옮기지 않는다. */
+        FUNCTION( TestCallable )
         void applyPassive();
         /** @brief 이긴 전투 하나를 패시브 숙련에 셉니다. */
         void trainPassive();

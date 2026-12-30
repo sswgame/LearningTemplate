@@ -37,6 +37,17 @@ namespace
         static int32 getBattleRound( const JRPGGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetBattleRound ); }
         static int32 getLeaderHP( const JRPGGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetLeaderHP ); }
         static int32 getLeaderXP( const JRPGGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetLeaderXP ); }
+
+        static constexpr const utf8* kProgressField = "_progress";
+
+        static int32 getEnemiesAlive( const JRPGGameModeComponent& self )
+        {
+            if ( self.isInBattle() == false )
+                return 0;
+            return ContainerUtil::countIf( self.getBattle().getEnemies(), []( const JRPGEnemyState& enemy )
+            { return enemy.isAlive(); } );
+        }
+        static int32 getFieldDoneCount( const JRPGGameModeComponent& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<JRPGStoryProgress>( self, kProgressField )._listNPCDone.size() ); }
     };
 
     // JRPGGameModeComponent · JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
@@ -326,7 +337,7 @@ SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards 
     SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
     fixture.walkEast( 2 );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getEnemiesAlive() );
+    SW_EXPECT_EQUAL( 2, JRPGGameModeComponentTestAccess::getEnemiesAlive( *fixture._pGameMode ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitMove( float2{ 1.0f, 0.0f } ) );
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getCommandMember() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ) );
@@ -354,7 +365,7 @@ SW_TEST_CASE( JRPGGameModeTest, ReachingTheGoalOpensTheBossBattleToVictory )
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
     fixture.walkEast( 6 ); // 7 m — 목표(8 m)의 반지름 안
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnemiesAlive() );
+    SW_EXPECT_EQUAL( 1, JRPGGameModeComponentTestAccess::getEnemiesAlive( *fixture._pGameMode ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitFlee() );
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
     SW_EXPECT_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
@@ -389,7 +400,7 @@ SW_TEST_CASE( JRPGGameModeTest, BattleStateSurvivesARoundTrip )
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, restored._pGameMode->getCommandMember() );
-    SW_EXPECT_EQUAL( 2, restored._pGameMode->getEnemiesAlive() );
+    SW_EXPECT_EQUAL( 2, JRPGGameModeComponentTestAccess::getEnemiesAlive( *restored._pGameMode ) );
     SW_EXPECT_EQUAL( source._pGameMode->getPlayerX(), restored._pGameMode->getPlayerX() );
     SW_REQUIRE_TRUE( restored._pGameMode->submitCommand( JRPGCommand::makeAttack( 1 ) ) );
     SW_EXPECT_EQUAL( JRPGGamePhase::Explore, restored._pGameMode->getPhase() );
@@ -651,7 +662,7 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
     SW_REQUIRE_TRUE( fixture.attackWithAll() ); // 길 위의 조우
     fixture.walkEast( 6 );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnemiesAlive() ); // guard 의 장 보스는 가시덤불 하나
+    SW_EXPECT_EQUAL( 1, JRPGGameModeComponentTestAccess::getEnemiesAlive( *fixture._pGameMode ) ); // guard 의 장 보스는 가시덤불 하나
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getHeroChapters() );
@@ -698,14 +709,14 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitFieldCommand() ); // guard: 겨루기
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getFieldDoneCount() ); // 이겨야 끝난다
+    SW_EXPECT_EQUAL( 0, JRPGGameModeComponentTestAccess::getFieldDoneCount( *fixture._pGameMode ) ); // 이겨야 끝난다
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getFieldDoneCount() );
+    SW_EXPECT_EQUAL( 1, JRPGGameModeComponentTestAccess::getFieldDoneCount( *fixture._pGameMode ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitFieldCommand() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitHero( hashed_string( "lamp" ) ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitFieldCommand() ); // lamp: 캐묻기
     SW_EXPECT_EQUAL( 13, fixture._pGameMode->getGold() );        // 시작 5 + 겨루기 3 + 보상 5
-    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFieldDoneCount() );
+    SW_EXPECT_EQUAL( 2, JRPGGameModeComponentTestAccess::getFieldDoneCount( *fixture._pGameMode ) );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "take this" );
     // 결함: 등지기의 돈은 계정에 한 번뿐인데 판의 돈에 섞여, 지거나 저장 전에 끝나면 사라졌다. 번 돈(겨루기 3)과 따로 합으로 낸다.
     vector<MinigameResultValue> listValue;
@@ -760,7 +771,7 @@ SW_TEST_CASE( JRPGGameModeTest, WorldMapTravelsBetweenPlacesAndTheCaveMeetsByDis
     fixture.walkEast( 2 );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 104.0f, fixture._pGameMode->getPlayerX() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnemiesAlive() );
+    SW_EXPECT_EQUAL( 1, JRPGGameModeComponentTestAccess::getEnemiesAlive( *fixture._pGameMode ) );
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
     fixture.walkEast( 6 ); // 107 m — 다음 조우(108 m)보다 먼저 목표(108, 0)의 반지름에 든다

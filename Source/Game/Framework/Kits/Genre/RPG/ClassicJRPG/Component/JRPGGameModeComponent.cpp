@@ -420,15 +420,6 @@ namespace sw
         return true;
     }
 
-    void JRPGGameModeComponent::resetStory()
-    {
-        _progress = JRPGStoryProgress{};
-        prepareProgress();
-        PlayerStatsSubsystem::resetProgress( *this, _progress );
-        if ( _run.has_value() )
-            applyPassive();
-    }
-
     PassiveRules JRPGGameModeComponent::makePassiveRules() const
     {
         PassiveRules rules = _pCatalog->getPassiveRules();
@@ -488,38 +479,12 @@ namespace sw
         return true;
     }
 
-    int32 JRPGGameModeComponent::getLearnedPassiveCount() const
-    {
-        if ( _run.has_value() == false )
-            return 0;
-        const PassiveRules rules = makePassiveRules();
-        int32              count = 0;
-        for ( const JRPGPassiveMastery& mastery : _progress._listMastery )
-        {
-            for ( const PassiveDef& rule : rules._listPassive )
-            {
-                count += mastery._loadout.isLearned( rules, rule._id ) ? 1 : 0;
-            }
-        }
-        return count;
-    }
-
     int32 JRPGGameModeComponent::getEquippedPassiveCount() const
     {
         int32 count = 0;
         for ( int32 memberIndex = 0; _run.has_value() && memberIndex < getParty().getMemberCount(); ++memberIndex )
         {
             count += static_cast<int32>( getParty().getMember( memberIndex )._listPassive.size() );
-        }
-        return count;
-    }
-
-    int32 JRPGGameModeComponent::getSubJobCount() const
-    {
-        int32 count = 0;
-        for ( int32 memberIndex = 0; _run.has_value() && memberIndex < getParty().getMemberCount(); ++memberIndex )
-        {
-            count += getParty().getMember( memberIndex )._subClassID.empty() ? 0 : 1;
         }
         return count;
     }
@@ -658,14 +623,6 @@ namespace sw
     int32 JRPGGameModeComponent::getCommandMember() const
     {
         return findCommandMember().value_or( constant::InvalidIndex::kInt32 );
-    }
-
-    int32 JRPGGameModeComponent::getEnemiesAlive() const
-    {
-        if ( isInBattle() == false )
-            return 0;
-        return ContainerUtil::countIf( getBattle().getEnemies(), []( const JRPGEnemyState& enemy )
-        { return enemy.isAlive(); } );
     }
 
     int32 JRPGGameModeComponent::getGold() const
