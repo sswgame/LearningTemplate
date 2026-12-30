@@ -8,6 +8,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
@@ -22,6 +23,13 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kVehicleWatchesField{};
+        template <>
+        constexpr PrivateField<&VehicleSeatComponent::_rideAcceleration> kVehicleWatchesField<struct RideAcceleration>{};
+        template <>
+        constexpr PrivateField<&VehicleSeatComponent::_riderLean> kVehicleWatchesField<struct RiderLean>{};
+
         /** @brief 감시 값 `Pawn.Seat` 입니다. 폰이 앉은 좌석의 탈것 오브젝트 이름이고, 앉지 않았으면 `none` 입니다. */
         [[nodiscard]] bool tryGetPawnSeat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
@@ -77,7 +85,7 @@ namespace sw
             const VehicleSeatComponent* pSeat = findOccupiedSeat( query, outValue );
             if ( pSeat == nullptr )
                 return false;
-            outValue.setNumber( pSeat->getRideAcceleration()._z );
+            outValue.setNumber( kVehicleWatchesField<RideAcceleration>.read( *pSeat )._z );
             return true;
         }
 
@@ -87,7 +95,7 @@ namespace sw
             const VehicleSeatComponent* pSeat = findOccupiedSeat( query, outValue );
             if ( pSeat == nullptr )
                 return false;
-            outValue.setNumber( pSeat->getRiderLean()._x );
+            outValue.setNumber( kVehicleWatchesField<RiderLean>.read( *pSeat )._x );
             return true;
         }
     } // namespace

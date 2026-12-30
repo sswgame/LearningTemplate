@@ -49,6 +49,21 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CharacterEquipmentComponentTestAccess @brief `CharacterEquipmentComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct CharacterEquipmentComponentTestAccess
+    {
+        static constexpr const utf8* kBagField = "_bag";
+
+        static optional<int32> findBagSlotCount( const CharacterEquipmentComponent& self, int32 bagSlot )
+        {
+            if ( test::ReflectedFieldRead::readReference<optional<Inventory>>( self, kBagField ).has_value() == false )
+                return nullopt;
+            if ( bagSlot < 0 || bagSlot >= test::ReflectedFieldRead::readReference<optional<Inventory>>( self, kBagField )->getSlotCount() )
+                return nullopt;
+            return test::ReflectedFieldRead::readReference<optional<Inventory>>( self, kBagField )->getSlot( bagSlot )._count;
+        }
+    };
+
     struct AppearanceReplayKeyTestUtil
     {
         static constexpr const utf8* kPartSyncCountField = "_partSyncCount"; ///< `CharacterAppearanceComponent` 가 부품 목록을 해석과 다시 맞춘 횟수
@@ -475,14 +490,14 @@ SW_TEST_CASE( AppearanceReplayKeyTest, UsingAnItemAppliesItsEffectOrKeepsIt )
     SW_REQUIRE_TRUE( pBag->giveItem( "potion", 2 ) == InventoryCommandResult::Ok );
     SW_EXPECT_TRUE( pBag->equipItem( 0, "SlotNobodyDefines" ) == InventoryCommandResult::InvalidSlot ); // 모르는 칸 이름은 "받는 칸을 고른다" 로 읽히지 않는다
     SW_EXPECT_TRUE( pBag->useItem( 0 ) == InventoryCommandResult::Refused ); // 어빌리티 시스템이 없다
-    SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 2 );
+    SW_EXPECT_EQUAL( CharacterEquipmentComponentTestAccess::findBagSlotCount( *pBag, 0 ).value_or( 0 ), 2 );
 
     AbilitySystemComponent* pAbility = pKnight->addComponent<AbilitySystemComponent>();
     SW_REQUIRE_NOT_NULL( pAbility );
     pAbility->setCatalog( &abilities );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pBag->useItem( 0 ) == InventoryCommandResult::Ok );
-    SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 1 );
+    SW_EXPECT_EQUAL( CharacterEquipmentComponentTestAccess::findBagSlotCount( *pBag, 0 ).value_or( 0 ), 1 );
     SW_EXPECT_EQUAL( pAbility->effects().getCount(), 1u );
     manager.endPlay();
 }

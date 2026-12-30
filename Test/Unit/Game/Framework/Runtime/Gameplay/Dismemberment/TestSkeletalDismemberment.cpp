@@ -426,7 +426,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
     manager.beginPlay();
 
     pShown->getComponent<InfectedComponent>()->damage( manager, 0.0f, 10.0f );
-    SW_EXPECT_EQUAL( 1u, pShown->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( ( pShown->getComponent<SkeletalDismembermentComponent>() )->getSeveredRegions().size() ) );
 
     GlobalVariableManager* pVariables = GameInstanceSubsystem::findSubsystem<GlobalVariableManager>();
     SW_REQUIRE_NOT_NULL( pVariables );
@@ -438,7 +438,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
         pHidden->getComponent<InfectedComponent>()->damage( manager, 0.0f, 10.0f );
     }
     SW_EXPECT_TRUE( InfectedComponentTestAccess::isCrawling( *pHidden->getComponent<InfectedComponent>() ) );
-    SW_EXPECT_EQUAL( 0u, pHidden->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( ( pHidden->getComponent<SkeletalDismembermentComponent>() )->getSeveredRegions().size() ) );
     manager.endPlay();
 }
 

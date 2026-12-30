@@ -7,6 +7,7 @@
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
@@ -24,6 +25,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SmartObjectComponentTestAccess @brief `SmartObjectComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct SmartObjectComponentTestAccess
+    {
+        static constexpr const utf8* kClaimantField = "_listClaimant";
+        static constexpr const utf8* kMutexField = "_mutex";
+
+        static int32 countFreeSlots( const SmartObjectComponent& self )
+        {
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) }; // 원래 `mutable` 인 칸이다
+            return VectorUtil::countBy<&GameObjectHandle::isValid>( test::ReflectedFieldRead::readReference<vector<GameObjectHandle>>( self, kClaimantField ), false );
+        }
+    };
+
     /** @struct SmartObjectScheduleSlotProviderTestAccess @brief `SmartObjectScheduleSlotProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SmartObjectScheduleSlotProviderTestAccess
     {
@@ -93,14 +107,14 @@ SW_TEST_CASE( SmartObjectTest, SlotHoldsOneClaimant )
     SmartObjectComponent* pSmart  = Util::makeObject( manager, "Bench", float3{} );
     GameObject*           pFirst  = manager.createGameObject( hashed_string( "Anna" ) );
     GameObject*           pSecond = manager.createGameObject( hashed_string( "Ben" ) );
-    SW_EXPECT_EQUAL( 3, pSmart->countFreeSlots() );
+    SW_EXPECT_EQUAL( 3, SmartObjectComponentTestAccess::countFreeSlots( *pSmart ) );
     SW_EXPECT_TRUE( pSmart->claimSlot( *pFirst, 0 ) );
     SW_EXPECT_TRUE( pSmart->claimSlot( *pFirst, 0 ) );   // 멱등
     SW_EXPECT_FALSE( pSmart->claimSlot( *pSecond, 0 ) ); // 남의 자리
     SW_EXPECT_FALSE( pSmart->claimSlot( *pFirst, 1 ) );  // 이미 하나를 차지했다
     SW_EXPECT_FALSE( pSmart->claimSlot( *pSecond, 3 ) );
     SW_EXPECT_FALSE( pSmart->claimSlot( *pSecond, -1 ) );
-    SW_EXPECT_EQUAL( 2, pSmart->countFreeSlots() );
+    SW_EXPECT_EQUAL( 2, SmartObjectComponentTestAccess::countFreeSlots( *pSmart ) );
     SW_EXPECT_TRUE( pSmart->releaseSlot( *pFirst ) );
     SW_EXPECT_FALSE( pSmart->releaseSlot( *pFirst ) );
     SW_EXPECT_TRUE( pSmart->claimSlot( *pSecond, 0 ) );
@@ -134,7 +148,7 @@ SW_TEST_CASE( SmartObjectTest, DestroyedClaimantFreesItsSlot )
     SW_EXPECT_EQUAL( 0, pSmart->claimFreeSlot( *pFirst, Util::makeTags( "Activity.Sit" ) ).value() );
     SW_EXPECT_EQUAL( 0, pSmart->claimFreeSlot( *pFirst, Util::makeTags( "Activity.Sit" ) ).value() ); // 이미 앉은 자리
     SW_EXPECT_EQUAL( 1, pSmart->claimFreeSlot( *pSecond, Util::makeTags( "Activity.Sit" ) ).value() );
-    SW_EXPECT_EQUAL( 1, pSmart->countFreeSlots() );
+    SW_EXPECT_EQUAL( 1, SmartObjectComponentTestAccess::countFreeSlots( *pSmart ) );
 
     float3  position{};
     float32 yaw = 0.0f;

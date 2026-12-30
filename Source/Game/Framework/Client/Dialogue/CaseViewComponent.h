@@ -133,18 +133,8 @@ namespace sw
         FUNCTION( Command, Category = "Case Menu", Tooltip = "Match the active forensic test with the candidate id" )
         bool matchTest( const hashed_string& id, int32 argument );
 
-        FUNCTION( Watch = "Case.Page", Tooltip = "Page of the case menu" )
-        CaseViewPage getPage() const { return _page; }
-        FUNCTION( Watch = "Case.Rows", Tooltip = "Rows of the current page" )
-        uint32 countRows() const;
         FUNCTION( Watch = "Case.Zoom", Tooltip = "1 while the camera is zoomed in" )
         bool isZoomed() const { return _baseOrthoHeight > 0.0f; }
-        FUNCTION( Watch = "Case.Twitch", Tooltip = "1 while the witness is twitching" )
-        bool isWitnessTwitching() const { return _bTwitching; }
-        FUNCTION( Watch = "Case.SpeedLines", Tooltip = "1 while the speed lines are on" )
-        bool areSpeedLinesOn() const { return isObjectOn( _speedLines ); }
-        FUNCTION( Watch = "Case.Model", Tooltip = "1 while the 3D model of the examined entry is on" )
-        bool isModelShown() const;
 
     private:
         /** @brief 틱 뒤에 HUD · 연출 · 메뉴를 러너 상태에 맞춥니다(게임 스레드). */
@@ -152,8 +142,6 @@ namespace sw
         void updateHUD( const DialogueRunnerComponent& runner ) const;
         void updateStage( GameObjectManager& manager, const DialogueRunnerComponent& runner );
         void openMenu();
-        /** @brief 씬 오브젝트 @p handle 이 켜져 있는지입니다. */
-        bool isObjectOn( GameObjectHandle handle ) const;
 
         /** @brief 줄 명령 하나(함수 이름 @p command · id · 인자)를 명령 입구로 내고 그 함수를 부릅니다(라이브 · 재생이 같은 함수를 부른다). 재생 중이거나 규칙이 거절하면 false 입니다. */
         [[nodiscard]] bool submit( const hashed_string& command, const hashed_string& id, int32 argument );
@@ -161,7 +149,9 @@ namespace sw
         [[nodiscard]] optional<bool> runRecordedCommand( BitReader& reader );
 
         void populateRows( vector<PanelRow>& outListRow );
+        FUNCTION( TestCallable )
         void populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
+        FUNCTION( TestCallable )
         void populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
         void handleRow( int32 row );
         /** @brief 줄 목록이 달라졌는지 보는 수입니다. */

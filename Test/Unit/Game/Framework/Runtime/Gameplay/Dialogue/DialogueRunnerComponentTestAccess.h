@@ -21,5 +21,6 @@ namespace sw
         static constexpr const utf8* kUpdate = "update";
 
         static void update( DialogueRunnerComponent& self, GameSeconds deltaTime ) { test::ReflectedMethod<void( GameSeconds )>::call( self, kUpdate, deltaTime ); }
+        static optional<int32> findEvidenceRevision( const DialogueRunnerComponent& self, const hashed_string& evidenceID ) { return self.getRecord().getEvidence().findRevision( evidenceID ); }
     };
 } // namespace sw

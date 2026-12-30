@@ -244,7 +244,6 @@ namespace sw
         const NPCScheduleDef& getNPCDef( int32 npcIndex ) const;
         /** @brief 쌓인 끼어들기입니다. 우선순위 오름차순이라 맨 뒤가 지금 이 NPC 를 쥔 것입니다. */
         const vector<Interruption>& getInterruptions( int32 npcIndex ) const;
-        const hashed_string&        getWeather() const { return _weather; }
         /**
          * @brief @p day 의 조건 문맥입니다(플래그 · 태그 · 날씨 · 달력 · 호감도). 확률 절의 열쇠는 @p chanceKey 에 시드를 섞은 값입니다.
          * @details 계획이 후보를 거르는 문맥과 같다. 개발 모듈의 설명 글(`ScheduleDebugText`)이 같은 판정을 다시 보여 주려고 읽는다.

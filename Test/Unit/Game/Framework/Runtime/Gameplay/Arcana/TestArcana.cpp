@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
@@ -22,6 +23,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ArcanaComponentTestAccess @brief `ArcanaComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct ArcanaComponentTestAccess
+    {
+        static constexpr const utf8* kRevealedField = "_listRevealed";
+
+        static float32 getRevealedCount( const ArcanaComponent& self ) { return static_cast<float32>( test::ReflectedFieldRead::readReference<vector<ArcanaReveal>>( self, kRevealedField ).size() ); }
+    };
+
     constexpr const utf8* kCatalogXML = R"(<ItemCatalog>
   <Item id="moonbell" category="Material" maxStack="20"/>
   <Item id="snowroot" category="Material" maxStack="20"/>
@@ -75,9 +84,9 @@ SW_TEST_CASE( ArcanaTest, BrewSpendsIngredientsAndRevealsSharedEffect )
     SW_EXPECT_TRUE( pArcana->brew( bag, hashed_string( "moonbell" ), hashed_string( "snowroot" ) ) );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "potion" ) ), 1 );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "moonbell" ) ), 1 );
-    SW_EXPECT_EQUAL( pArcana->getRevealedCount(), 2.0f );
+    SW_EXPECT_EQUAL( ArcanaComponentTestAccess::getRevealedCount( *pArcana ), 2.0f );
     SW_EXPECT_TRUE( pArcana->taste( bag, hashed_string( "moonbell" ) ) );
-    SW_EXPECT_EQUAL( pArcana->getRevealedCount(), 3.0f );
+    SW_EXPECT_EQUAL( ArcanaComponentTestAccess::getRevealedCount( *pArcana ), 3.0f );
 }
 
 SW_TEST_CASE( ArcanaTest, DrinkAppliesTheEffectAndSpendsThePotion )

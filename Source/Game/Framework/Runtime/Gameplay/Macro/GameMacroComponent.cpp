@@ -273,15 +273,4 @@ namespace sw
         step._minAttribute    = bOff ? 0.0f : higher;
         return true;
     }
-
-    string GameMacroComponent::describeRunning() const
-    {
-        return _runner.isRunning() ? string( _runner._running.c_str() ) : string( "-" );
-    }
-
-    string GameMacroComponent::describeMacro( const hashed_string& name ) const
-    {
-        const GameMacro* const pMacro = findMacro( name );
-        return pMacro != nullptr ? pMacro->toText() : string( "-" );
-    }
 } // namespace sw

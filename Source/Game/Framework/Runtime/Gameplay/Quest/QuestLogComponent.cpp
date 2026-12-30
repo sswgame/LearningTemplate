@@ -125,11 +125,6 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    string QuestLogComponent::describeStatus( const hashed_string& questID ) const
-    {
-        return _questLog.has_value() ? string( EnumNameCache::getEnumName( _questLog->getStatus( questID ) ) ) : string{};
-    }
-
     void QuestLogComponent::onBeginPlay()
     {
         Component::onBeginPlay();

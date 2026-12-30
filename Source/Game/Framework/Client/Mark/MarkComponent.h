@@ -54,16 +54,6 @@ namespace sw
 
         FUNCTION( Watch = "Mark.Spotting", Tooltip = "1 while the spot button is held (binoculars up)" )
         bool isSpotting() const { return _bSpotting == SW_TRUE; }
-        FUNCTION( Watch = "Mark.Count", Tooltip = "Number of marks placed by the target" )
-        int32 countMarks() const { return static_cast<int32>( _board.getMarks().size() ); }
-        FUNCTION( Watch = "Mark.Types", Tooltip = "Types of the marks of the target, oldest first" )
-        string describeTypes() const;
-        FUNCTION( Watch = "Mark.NewestX", Tooltip = "World X of the newest mark of the target (0 when none)" )
-        float32 getNewestPositionX() const { return _board.getMarks().empty() ? 0.0f : _board.getMarks().back()._position._x; }
-        FUNCTION( Watch = "Mark.Team", Tooltip = "Team marks of the co-op group drawn by the target" )
-        int32 countTeamMarks() const { return static_cast<int32>( _listTeamMark.size() ); }
-        FUNCTION( Watch = "Mark.Outlined", Tooltip = "Tagged targets outlined through walls by the target" )
-        int32 countOutlined() const { return static_cast<int32>( _listOutlined.size() ); }
 
     private:
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */

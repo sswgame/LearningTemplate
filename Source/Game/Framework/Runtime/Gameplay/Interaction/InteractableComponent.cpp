@@ -194,14 +194,6 @@ namespace sw
         return _pDef.get();
     }
 
-    optional<float32> InteractableComponent::findHeldMaxDistance() const
-    {
-        const InteractionDef* const pDef = getDefinition();
-        if ( pDef == nullptr )
-            return nullopt;
-        return pDef->_maxDistance;
-    }
-
     InteractionBlockReason InteractableComponent::findBlockReason( const GameObject& interactor ) const
     {
         const InteractionDef* pDef = getDefinition();

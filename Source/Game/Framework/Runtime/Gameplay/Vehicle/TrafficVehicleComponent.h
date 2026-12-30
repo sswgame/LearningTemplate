@@ -46,9 +46,6 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
-        FUNCTION( Watch = "Traffic.Far", Tooltip = "The traffic car on target only advances along its lane" )
-        bool isFar() const { return _bFar == SW_TRUE; }
-
         /**
          * @brief 차를 @p spot 에 세우고(거리는 차로 길이로 자른다) @p seed(1 이상)로 갈림길 난수를 다시 시작합니다. 실행 중에 만든 차를 도로에 올릴 때 부릅니다(틱 밖).
          * @return 그 차로에 곡선이 없거나 차에 장면 루트가 없으면 아무것도 바꾸지 않고 false 입니다.

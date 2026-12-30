@@ -81,7 +81,7 @@ SW_TEST_CASE( CaseComponentsTest, HiddenDetailShowsOnlyFromItsSide )
     SW_EXPECT_FALSE( runner.examineRecordItem() );
     SW_REQUIRE_TRUE( runner.rotateEvidence( 200.0f, 0.0f ) ); // -160 도는 180 에서 20 도 벗어난다
     SW_EXPECT_TRUE( runner.examineRecordItem() );
-    SW_EXPECT_EQUAL( 1, runner.findEvidenceRevision( hashed_string( "key" ) ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 1, DialogueRunnerComponentTestAccess::findEvidenceRevision( runner, hashed_string( "key" ) ).value_or( -1 ) );
     SW_REQUIRE_TRUE( runner.startDialogue() ); // 줄이 뜨면 살피기가 닫힌다
     SW_EXPECT_TRUE( runner.getInspected().empty() );
 }
@@ -150,7 +150,7 @@ SW_TEST_CASE( CaseComponentsTest, InvestigationOpensSpotsByPlaceAndEvidence )
     pInvestigation->_listReaction = { InvestigationReaction{ hashed_string( "guard" ), hashed_string( "key" ), kOpen } };
     manager.beginPlay();
 
-    SW_EXPECT_TRUE( pInvestigation->getLocationText() == "hall" );
+    SW_EXPECT_TRUE( string( pInvestigation->getLocation().c_str() ) == "hall" );
     SW_EXPECT_EQUAL( 1u, pInvestigation->countRemaining() );
     SW_EXPECT_FALSE( pInvestigation->examine( "guard" ) ); // 다른 장소
     SW_REQUIRE_TRUE( pInvestigation->examine( "table" ) );
@@ -210,7 +210,7 @@ SW_TEST_CASE( CaseComponentsTest, ForensicTraceAndMatch )
     SW_REQUIRE_TRUE( pForensic->match( "smith" ) );
     SW_EXPECT_TRUE( pForensic->isSolved( hashed_string( "print" ) ) );
     SW_EXPECT_FALSE( pForensic->begin( "print" ) );
-    SW_EXPECT_EQUAL( 1, pRunner->findEvidenceRevision( hashed_string( "key" ) ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 1, DialogueRunnerComponentTestAccess::findEvidenceRevision( *pRunner, hashed_string( "key" ) ).value_or( -1 ) );
     manager.endPlay();
 }
 

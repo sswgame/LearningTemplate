@@ -121,8 +121,6 @@ namespace sw
         bool connect( string_view firstID, string_view secondID );
 
         const hashed_string& getLocation() const { return _location; }
-        FUNCTION( Watch = "Investigation.Location", Tooltip = "Id of the current location" )
-        string getLocationText() const { return string( _location.c_str() ); }
         FUNCTION( Watch = "Investigation.Examined", Tooltip = "1 when the spot given as key has been examined" )
         bool isExamined( const hashed_string& spotID ) const { return _examined.hasClue( spotID ); }
         FUNCTION( Watch = "Investigation.Remaining", Tooltip = "Spots open at this location and not examined yet" )

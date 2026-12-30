@@ -6,7 +6,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/OrientationUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
@@ -21,7 +20,6 @@
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
-#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -68,7 +66,6 @@ namespace sw
         constexpr float32  kRunFlushRiseTime  = 4.0f; ///< 달려서 홍조가 다 오르는 초
         constexpr float32  kRunFlushFallTime  = 8.0f;
         constexpr float32  kColdFlush         = 0.6f;
-        constexpr float32  kTestHitDamage     = 10.0f;
 
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
         const StatefulComponentAutoRegister<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
@@ -127,22 +124,6 @@ namespace sw
         const bool   bPaint    = build::kWithClientCode && hit._bIs2D == false && hit._damage > 0.0f && direction.getLengthSquared() > MathUtil::kEpsilon;
         if ( bPaint )
             _listPendingHit.push_back( PendingHit{ hit._point, direction.normalized() } );
-    }
-
-    bool CharacterBodyDynamicsComponent::deliverTestHit( float32 height, float32 yawDegrees, float32 side )
-    {
-        GameObject&           owner  = getOwner();
-        const SceneComponent* pScene = owner.getPrimarySceneComponent();
-        if ( pScene == nullptr )
-            return false;
-        const float32 yaw = yawDegrees * MathUtil::kDegreeToRadian;
-        HitInfo       hit;
-        hit._direction = OrientationUtil::computeForward( yaw );
-        hit._normal    = -hit._direction;
-        hit._point     = pScene->getWorldPosition() + OrientationUtil::computeRight( yaw ) * side + float3{ 0.0f, height, 0.0f };
-        hit._damage    = kTestHitDamage;
-        CharacterHitResult::deliverHit( owner, hit );
-        return true;
     }
 
     void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance )
@@ -562,82 +543,5 @@ namespace sw
                 (void)owner.removeComponent( pEffect );
             stream._effect = TComponentHandle<VFXComponent>{};
         }
-    }
-
-    float32 CharacterBodyDynamicsComponent::computeActiveFluidEffects() const
-    {
-        float32 count = 0.0f;
-        for ( const FluidStream& stream : _listFluid )
-        {
-            count += stream._bEffectOn == SW_TRUE ? 1.0f : 0.0f;
-        }
-        return count;
-    }
-
-    float32 CharacterBodyDynamicsComponent::computeJiggleDisplacement() const
-    {
-        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
-        if ( pModifier == nullptr || pModifier->isRigReady() == false )
-            return 0.0f;
-        float32            largest  = 0.0f;
-        const RigInstance& instance = pModifier->getRigInstance();
-        for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
-        {
-            const RigNode& node = instance.getNode( nodeIndex );
-            if ( node.getTypeName().view() != RigJiggleNode::kTypeName )
-                continue;
-            const RigSpringChain& chain        = static_cast<const RigJiggleNode&>( node ).getChain();
-            const vector<float3>& listParticle = chain.getParticles();
-            const vector<float3>& listAnimated = chain.getAnimatedPositions();
-            if ( listParticle.empty() || listParticle.size() != listAnimated.size() )
-                continue;
-            largest = MathUtil::max( largest, ( listParticle.back() - listAnimated.back() ).getLength() );
-        }
-        return largest;
-    }
-
-    float32 CharacterBodyDynamicsComponent::computeFluidWetness() const
-    {
-        const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
-        const AppearanceDatabase*           pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
-        if ( pDatabase == nullptr || pAppearance->surface().isActive() == false )
-            return 0.0f;
-        const CharacterBodyProfileDef* pProfile = pDatabase->getBodyProfiles().findProfile( pAppearance->getResolvedAppearance()._bodyProfile );
-        if ( pProfile == nullptr )
-            return 0.0f;
-        const CharacterSurfaceState& surface = pAppearance->surface().getState();
-        float32                      largest = 0.0f;
-        for ( const BodyFluidDef& fluid : pProfile->_listFluid )
-        {
-            for ( uint32 part = 0; part < surface.getPartCount(); ++part )
-            {
-                const SurfaceMask* pMask = surface.findMask( part, fluid._channel );
-                if ( pMask == nullptr )
-                    continue;
-                for ( const float32 texel : pMask->getTexels() )
-                {
-                    largest = MathUtil::max( largest, texel );
-                }
-            }
-        }
-        return largest;
-    }
-
-    float32 CharacterBodyDynamicsComponent::computeMaxSmearDilution() const
-    {
-        float32 largest = 0.0f;
-        for ( const SkinLayerSmearState& smear : _listSmear )
-        {
-            const uint32  resolution = smear.getResolution();
-            const float32 last       = resolution > 1u ? static_cast<float32>( resolution - 1u ) : 1.0f;
-            for ( uint32 y = 0; y < resolution; ++y )
-            {
-                for ( uint32 x = 0; x < resolution; ++x )
-                {
-                    largest = MathUtil::max( largest, smear.sampleDilution( float2{ static_cast<float32>( x ) / last, static_cast<float32>( y ) / last } ) );
-                }
-            }
-        }
-        return largest;
     }
 } // namespace sw

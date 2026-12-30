@@ -95,20 +95,6 @@ namespace sw
         const CharacterTraversalDef& getTraversalTuning() const { return _traversalDef; }
         /** @brief 이동 방식의 조절 값을 바꿉니다(게임 스레드, 틱 밖). */
         void setTraversalTuning( const CharacterTraversalDef& tuning ) { _traversalDef = tuning; }
-        FUNCTION( Watch = "Traversal.Mode", Tooltip = "Traversal mode of the character (None, Swing, Glide, Ride ...)" )
-        string describeTraversalMode() const;
-        FUNCTION( Watch = "Traversal.TrickCount", Tooltip = "Tricks landed since the gear was mounted" )
-        int32 getTraversalTrickCount() const { return _traversal._trickCount; }
-        FUNCTION( Watch = "Traversal.Gear", Tooltip = "Index of the chosen ride gear (0 is the first)" )
-        int32 getTraversalGear() const { return _traversal._gearIndex; }
-        FUNCTION( Watch = "Traversal.Speed", Tooltip = "Speed of the active traversal mode in m/s (0 while walking)" )
-        float32 getTraversalSpeed() const { return _traversal._mode == TraversalMode::None ? 0.0f : _traversal._velocity.getLength(); }
-        FUNCTION( Watch = "Traversal.HandContact", Tooltip = "Blend weight of the traversal hand IK target on this character's rig (0 without one)" )
-        float32 getTraversalHandContact() const;
-        FUNCTION( Watch = "Traversal.FootLift", Tooltip = "Foot lift in m the rig's foot placement uses (shoes plus ride gear, 0 without a rig)" )
-        float32 getTraversalFootLift() const;
-        FUNCTION( Watch = "Movement.SpeedScale", Tooltip = "Move speed multiplier from every constraint source on target (effects, needs)" )
-        float32 getSpeedScale() const;
         /** @brief 지금 수평 속도입니다(애니메이션 · 감시 값이 읽는다). */
         const float3& getHorizontalVelocity() const { return _velocity; }
         /** @brief 몸의 요입니다(라디안). */

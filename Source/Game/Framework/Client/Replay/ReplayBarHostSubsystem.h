@@ -47,9 +47,6 @@ namespace sw
         /** @brief 막대를 닫고 프레임 갱신을 풉니다. */
         void shutdownSubsystem() override;
 
-        FUNCTION( Watch = "Replay.BarOpen", Tooltip = "1 while the replay bar is open over a playing replay, else 0" )
-        bool isBarOpen() const { return _bar.isOpen(); }
-
     private:
         /** @brief 프레임마다 재생 상태를 보고 막대를 열거나 맞추거나 닫습니다. */
         void update( RealSeconds unscaledDeltaTime );

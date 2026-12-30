@@ -608,11 +608,11 @@ SW_TEST_CASE( VehicleSeatTest, TeleportedVehicleIsNotAnAcceleration )
     for ( int32 stepIndex = 0; stepIndex < 4; ++stepIndex )
     {
         fixture.update();
-        SW_EXPECT_NEAR( 0.0f, fixture._pSeat->getRideAcceleration().getLength(), 1.0e-3f );
+        SW_EXPECT_NEAR( 0.0f, VehicleSeatComponentTestAccess::getRideAcceleration( *fixture._pSeat ).getLength(), 1.0e-3f );
     }
     fixture._pVehicleRoot->setWorldPosition( float3{ 0.0f, 30.0f, 230.0f } ); // 알리지 않고 옮긴 것은 움직인 것이다
     fixture.update();
-    SW_EXPECT_TRUE( fixture._pSeat->getRideAcceleration().getLength() > 1.0f );
+    SW_EXPECT_TRUE( VehicleSeatComponentTestAccess::getRideAcceleration( *fixture._pSeat ).getLength() > 1.0f );
 }
 
 /** @brief [VehicleSeatTest] 좌석이 탈것의 급정거를 재어(앞 가속 −) 탑승자를 앞으로 기울이고, 내리면 잰 값을 비운다 */
@@ -629,7 +629,7 @@ SW_TEST_CASE( VehicleSeatTest, SeatMeasuresBrakingAndLeansTheRiderForward )
         fixture._pVehicleRoot->setLocalPosition( float3{ 0.0f, 0.0f, position } );
         fixture.update();
     }
-    SW_EXPECT_NEAR( 0.0f, fixture._pSeat->getRideAcceleration()._z, 0.5f );
+    SW_EXPECT_NEAR( 0.0f, VehicleSeatComponentTestAccess::getRideAcceleration( *fixture._pSeat )._z, 0.5f );
     for ( int32 stepIndex = 0; stepIndex < 24; ++stepIndex ) // −20 m/s² 로 선다
     {
         speed = MathUtil::max( 0.0f, speed - 20.0f * kStep );
@@ -637,13 +637,13 @@ SW_TEST_CASE( VehicleSeatTest, SeatMeasuresBrakingAndLeansTheRiderForward )
         fixture._pVehicleRoot->setLocalPosition( float3{ 0.0f, 0.0f, position } );
         fixture.update();
     }
-    SW_EXPECT_TRUE( fixture._pSeat->getRideAcceleration()._z < -15.0f );
-    SW_EXPECT_TRUE( fixture._pSeat->getRiderLean()._x > 0.2f ); // 앞으로
-    SW_EXPECT_NEAR( 0.0f, fixture._pSeat->getRiderLean()._y, 1e-3f );
+    SW_EXPECT_TRUE( VehicleSeatComponentTestAccess::getRideAcceleration( *fixture._pSeat )._z < -15.0f );
+    SW_EXPECT_TRUE( VehicleSeatComponentTestAccess::getRiderLean( *fixture._pSeat )._x > 0.2f ); // 앞으로
+    SW_EXPECT_NEAR( 0.0f, VehicleSeatComponentTestAccess::getRiderLean( *fixture._pSeat )._y, 1e-3f );
 
     SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *fixture._pRiderPawn, false ) );
     fixture.update();
-    SW_EXPECT_NEAR( 0.0f, fixture._pSeat->getRideAcceleration()._z, 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, VehicleSeatComponentTestAccess::getRideAcceleration( *fixture._pSeat )._z, 1e-6f );
 }
 
 /**

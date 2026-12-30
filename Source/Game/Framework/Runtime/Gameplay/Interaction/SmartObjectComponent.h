@@ -60,9 +60,7 @@ namespace sw
         /** @brief 그 쪽이 차지한 슬롯을 비웁니다. */
         bool            releaseSlot( const GameObject& claimant );
         optional<int32> findSlotOf( const GameObject& claimant ) const;
-        FUNCTION( Watch = "SmartObject.FreeSlots", Tooltip = "Free slots of the smart object on target" )
-        int32 countFreeSlots() const;
-        int32 getSlotCount() const;
+        int32           getSlotCount() const;
         /** @brief 슬롯의 월드 위치와 방향(요, 라디안)입니다. 앉거나 숨을 위치로 걸어가서 맞출 때 씁니다. */
         bool tryComputeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const;
 
@@ -83,7 +81,8 @@ namespace sw
 
         PROPERTY( NoSave )
         SmartObjectDef _def SW_GUARDED_BY( _mutex ); ///< 지금 정의(테이블에서 베꼈거나 `setDefinition` 으로 넣은 것)
-        mutable mutex       _mutex;
+        PROPERTY( NoSave )
+        mutable mutex _mutex;
         PROPERTY( NoSave )
         AssetReloadWatch<InteractionCatalog> _catalogReload; ///< 정의를 찾았을 때의 `SharedAssetCache<InteractionCatalog>::getReloadCount` 값. 달라지면 다시 찾는다
         PROPERTY( NoSave )

@@ -75,8 +75,6 @@ namespace sw
         /** @brief 다음 값으로 넘깁니다(끝이면 처음). 화면의 줄 누름입니다. */
         [[nodiscard]] FUNCTION( Category = "Rules", DevCommand )
         bool cycleRule( const hashed_string& id );
-        FUNCTION( Watch = "ContentRules.Value", Tooltip = "Effective value of rule key on the target (-1 when not declared)" )
-        int32 readValue( const hashed_string& id ) const;
         FUNCTION( Watch = "ContentRules.AllowedAge", Tooltip = "Age the content is limited to on the target" )
         int32 getAllowedAge() const;
 
@@ -88,7 +86,8 @@ namespace sw
         void mirrorFlags();
 
         /** @brief 마이크(`content.microphone`)를 써도 되는 연령인지입니다. 녹음이라 선언하지 않은 게임은 안 됩니다. 플레이어 동의(`MicrophoneDevice::hasConsent`)는 따로 봅니다. */
-        static bool           isMicrophoneAllowed( const GameObjectManager* pManager );
+        static bool isMicrophoneAllowed( const GameObjectManager* pManager );
+        FUNCTION( TestCallable )
         const ContentRuleDef* findRule( const hashed_string& id ) const;
 
     private:

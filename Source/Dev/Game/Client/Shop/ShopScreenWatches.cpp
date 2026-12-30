@@ -6,6 +6,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -27,6 +28,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kShopScreenWatchesField{};
+        template <>
+        constexpr PrivateField<&ShopScreen::_finishedCount> kShopScreenWatchesField<struct FinishedCount>{};
+        template <>
+        constexpr PrivateField<&ShopScreen::_lastReceipt> kShopScreenWatchesField<struct LastReceipt>{};
+        template <>
+        constexpr PrivateField<&ShopScreen::_bBusy> kShopScreenWatchesField<struct Busy>{};
+
         struct ShopScreenWatchesInternal
         {
             /** @brief 맨 위의 상점 화면입니다(닫는 중 제외). 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
@@ -45,7 +55,7 @@ namespace sw
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;
-                outValue.setNumber( pShop->getFinishedCount() );
+                outValue.setNumber( kShopScreenWatchesField<FinishedCount>.read( *pShop ) );
                 return true;
             }
 
@@ -55,10 +65,10 @@ namespace sw
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;
-                if ( pShop->getFinishedCount() == 0 )
+                if ( kShopScreenWatchesField<FinishedCount>.read( *pShop ) == 0 )
                     outValue.setText( "none" );
                 else
-                    outValue.setEnum( pShop->getLastReceipt()._status );
+                    outValue.setEnum( kShopScreenWatchesField<LastReceipt>.read( *pShop )._status );
                 return true;
             }
 
@@ -68,7 +78,7 @@ namespace sw
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;
-                outValue.setNumber( pShop->isBusy() );
+                outValue.setNumber( kShopScreenWatchesField<Busy>.read( *pShop ) );
                 return true;
             }
         };

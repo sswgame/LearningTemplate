@@ -65,10 +65,6 @@ namespace sw
         /** @brief 열린 일지 @p leader 와 같은 카탈로그의 빈 일지를 엽니다(협동 파티 자리의 새 일지). @p leader 가 열려 있어야 합니다. 함께 하는 퀘스트는 `CoopGroupComponent` 가 받게 한다. */
         [[nodiscard]] GameStateInitResult initializeLike( const QuestLogComponent& leader ) { return initialize( leader.requireQuestLog().getCatalog() ); }
 
-        /** @brief 퀘스트 @p questID 의 상태 이름(`QuestStatus`)입니다. 열리기 전이면 빈 글입니다. 플레이어가 둘이면 `Quest.Status` 는 이 기계의 일지만 읽으므로 오브젝트를 고르는 이 값을 쓴다. */
-        FUNCTION( Watch = "QuestLog.Status", Tooltip = "Status of the quest (key) in the quest log on target" )
-        string describeStatus( const hashed_string& questID ) const;
-
         /** @brief `_bOpenAtBeginPlay` 면 카탈로그 없이 엽니다. */
         void onBeginPlay() override;
         /** @brief 열렸으면 시간 제한 · 재도전 대기를 세고(제한을 넘긴 실패는 틱 뒤), 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다. */

@@ -26,8 +26,6 @@
 #include "Game/Framework/Runtime/Character/Movement/ClimbZoneComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
-
 namespace sw
 {
     namespace
@@ -276,11 +274,6 @@ namespace sw
         return true;
     }
 
-    string CharacterMovementComponent::describeTraversalMode() const
-    {
-        return string{ EnumNameCache::getEnumName( _traversal._mode ) };
-    }
-
     void CharacterMovementComponent::applyTraversalContacts( float32 deltaTime )
     {
         PoseModifierComponent*              pModifier   = getOwner().getComponent<PoseModifierComponent>();
@@ -299,23 +292,6 @@ namespace sw
             const bool bRiding = _traversal._mode == TraversalMode::Ride || _traversal._mode == TraversalMode::Grind;
             pModifier->getRigInstance().getBodyInput().setRideFootLift( bRiding ? _traversalDef.getRideGear( _traversal._gearIndex )._footLift : 0.0f );
         }
-    }
-
-    float32 CharacterMovementComponent::getSpeedScale() const
-    {
-        return MovementConstraint::read( getOwner() )._speedScale;
-    }
-
-    float32 CharacterMovementComponent::getTraversalHandContact() const
-    {
-        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
-        return pModifier != nullptr ? pModifier->getTargetPointWeight( TraversalContacts::getLeftHandTarget() ) : 0.0f;
-    }
-
-    float32 CharacterMovementComponent::getTraversalFootLift() const
-    {
-        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
-        return pModifier != nullptr && pModifier->isRigReady() ? pModifier->getRigInstance().getBodyInput().getFootLift() : 0.0f;
     }
 
     void CharacterMovementComponent::onWorldOriginShifted( const float3& delta )

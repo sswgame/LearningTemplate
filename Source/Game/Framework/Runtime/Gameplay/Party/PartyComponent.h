@@ -168,12 +168,6 @@ namespace sw
         void orderAttack( const GameObjectHandle& target );
         /** @brief 따라와(핑): 모두 `Follow` 로 바꿉니다. */
         void orderFollow();
-        /** @brief 개발 명령 `party.activate <object> <id>` — 대기 중인 일원을 편성에 넣습니다. */
-        FUNCTION( DevCommand = "party.activate", Tooltip = "Put a member into the active party" )
-        bool activateByName( const hashed_string& id ) { return setMemberActive( id, true ); }
-        /** @brief 개발 명령 `party.deactivate <object> <id>` — 일원을 편성에서 빼 대기시킵니다. */
-        FUNCTION( DevCommand = "party.deactivate", Tooltip = "Move a member out of the active party" )
-        bool deactivateByName( const hashed_string& id ) { return setMemberActive( id, false ); }
         /** @brief 모두의 명령을 다음 것(따라와 → 공격 → 대기)으로 바꿉니다. 첫 일원의 명령이 기준이다. */
         FUNCTION( DevCommand = "party.cycle", Tooltip = "Cycle the order of the members: follow, attack, wait" )
         void cycleOrder();
@@ -208,8 +202,6 @@ namespace sw
         /** @brief 개발 명령 `party.recruit <object> <id>` — 편성에 들거나 대기로 들면 true. */
         FUNCTION( DevCommand = "party.recruit", Tooltip = "Recruit a member by id" )
         bool recruitByName( const hashed_string& id );
-        FUNCTION( DevCommand = "party.dismiss", Tooltip = "Dismiss a member by id" )
-        bool dismissByName( const hashed_string& id ) { return dismiss( id ); }
         /**
          * @brief 편성에 든 일원마다 일원 id 와 같은 세력의 `together` 활동을 @p day 날에 합니다(Dragon Age 의 동행 승인처럼 함께 다니면 쌓인다).
          * @details 평판 컴포넌트가 없거나 그 일원의 세력 · 활동이 데이터에 없으면 아무것도 하지 않습니다. 게임 스레드나, 이 오브젝트를 읽는 컴포넌트가 돌지 않는 틱 그룹의 디렉터가 부릅니다.
@@ -222,13 +214,6 @@ namespace sw
         const PartyMemberDef*      findDefinition( const hashed_string& id ) const;
         const PartyMember*         findMember( const hashed_string& id ) const;
         const vector<PartyMember>& getMembers() const { return _listMember; }
-
-        FUNCTION( Watch = "Party.ActiveCount", Tooltip = "Members that are out (companions and pets)" )
-        int32 getActiveCount() const;
-        FUNCTION( Watch = "Party.MemberCount", Tooltip = "Recruited members including reserves" )
-        int32 getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
-        FUNCTION( Watch = "Party.Order", Tooltip = "PartyOrder of the member named by key; no value when not a member" )
-        optional<PartyOrder> findOrder( const hashed_string& id ) const;
 
         /** @brief `ComponentStateCodec` 계약입니다 — 일원 목록을 씁니다. */
         SW_DECLARE_STATE_IO( StateReadMode::OrRevert );

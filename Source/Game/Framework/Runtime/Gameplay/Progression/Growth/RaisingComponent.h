@@ -224,10 +224,6 @@ namespace sw
         int32 findStat( const hashed_string& statID ) const;
         FUNCTION( Watch = "Raising.Fatigue", Tooltip = "Fatigue of the raised subject" )
         int32 getFatigue() const { return _fatigue; }
-        FUNCTION( Watch = "Raising.IsForm", Tooltip = "Whether the subject is in the form named by key" )
-        bool isForm( const hashed_string& form ) const { return _form == form; }
-        FUNCTION( Watch = "Raising.Generation", Tooltip = "Generations inherited" )
-        int32 getGeneration() const { return _generation; }
 
         int32                           getMood() const { return _mood; }
         int32                           getSlotsLeft() const { return _slotsPerDay - _usedSlots; }

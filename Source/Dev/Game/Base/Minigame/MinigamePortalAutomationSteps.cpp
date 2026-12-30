@@ -120,6 +120,13 @@ namespace sw
                 return pScene != nullptr ? pScene->getSourcePath() : string{};
             }
 
+            /** @brief 켜진 미니게임 이름입니다. 없거나 맵을 기다리는 중이면 `none` 입니다(감시 값 `Minigame.Active` 와 같다). */
+            static string describeActive( const MinigameSubsystem& flow )
+            {
+                const MinigameDef* const pActive = flow.isEntering() ? nullptr : flow.findActiveDefinition();
+                return pActive != nullptr ? string( pActive->_name.c_str() ) : string( "none" );
+            }
+
             /** @brief 감시 값 `Minigame.RestoreCount` 입니다(흐름에 읽는 함수가 없다). 값이 없으면 false 입니다. */
             [[nodiscard]] static bool tryGetRestoreCount( const IAutomationStepContext& context, float64& outCount )
             {
@@ -246,7 +253,7 @@ namespace sw
                 bool bReady = false;
                 if ( visit._phase == VisitPhase::Enter )
                 {
-                    bReady = flow.describeActive() == visit.getPortal()._name.view();
+                    bReady = describeActive( flow ) == visit.getPortal()._name.view();
                 }
                 else if ( visit._phase == VisitPhase::Leave )
                 {
@@ -261,7 +268,7 @@ namespace sw
                 const AutomationStepReadiness hold = visit._phase == VisitPhase::Refused ? context.waitUntilReady( step, input, bReady, kMatchTriggerFrames, {} )
                                                                                          : context.waitUntilReadyWithin( step, input, bReady, kPhaseTimeout, {} );
                 if ( hold == AutomationStepReadiness::Run && bReady == false )
-                    return giveUp( context, step, AutomationFailureType::WaitTimeout, "gave up waiting for %# (active minigame '%#', scene '%#')", describeWait( visit ), flow.describeActive(), readActiveScenePath() );
+                    return giveUp( context, step, AutomationFailureType::WaitTimeout, "gave up waiting for %# (active minigame '%#', scene '%#')", describeWait( visit ), describeActive( flow ), readActiveScenePath() );
                 return hold;
             }
 
@@ -275,7 +282,7 @@ namespace sw
 
             static void expectNoMinigame( IAutomationStepContext& context, const AutomationStep& step, const Visit& visit, const MinigameSubsystem& flow )
             {
-                const string active = flow.describeActive();
+                const string active = describeActive( flow );
                 if ( active != "none" )
                     context.recordFailureFormat( step, "minigame '%#': no minigame must be active at its portal, got '%#'", visit.getPortal()._name.c_str(), active );
             }

@@ -88,9 +88,6 @@ namespace sw
         void setDefinition( const InteractionDef& def );
         /** @brief 현재 정의입니다. 테이블에 없으면 nullptr 입니다. */
         const InteractionDef* getDefinition() const;
-        /** @brief 쥔 정의의 사거리(m)입니다. 정의가 없으면 값이 없다(사거리 0 과 가른다). */
-        FUNCTION( Watch = "Interaction.HeldMaxDistance", Tooltip = "Max distance (m) of the interaction definition the interactable on target holds" )
-        optional<float32> findHeldMaxDistance() const;
         /** @brief 현재 정의를 테이블째 쥐는 포인터입니다(세션이 쥔다 — 테이블을 다시 읽어도 진행 중인 세션은 옛 정의를 끝까지 읽는다). 코드로 넣은 정의는 이 컴포넌트가 가진다. */
         shared_ptr<const InteractionDef> shareDefinition() const;
         /** @brief 켜져 있고, 쿨다운이 끝났고, @p interactor 의 태그가 조건을 만족하면 true 입니다(`findBlockReason` 이 `None`). */
@@ -106,8 +103,6 @@ namespace sw
         void  setEnabled( bool bEnabled ) { _bEnabled = bEnabled; }
         bool  isEnabled() const { return _bEnabled; }
         int32 getPriority() const { return _priority; }
-        FUNCTION( Watch = "Interaction.CooldownRemaining", Tooltip = "Seconds left before the interactable on target can be used again" )
-        float32 getCooldownRemaining() const { return _cooldownLeft.getRemaining(); }
 
         /** @brief @p source 의 강조를 요청하거나 취소합니다. 원천 하나라도 요청하면 강조합니다. 아무 스레드에서 불러도 됩니다. */
         void setHighlightRequested( InteractionHighlightSource source, bool bRequested )

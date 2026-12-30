@@ -185,13 +185,6 @@ namespace sw
         return true;
     }
 
-    bool TameableComponent::tameByName( const hashed_string& tamerName )
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        GameObject* const        pTamer   = pManager != nullptr ? pManager->findGameObjectByName( tamerName ) : nullptr;
-        return pTamer != nullptr ? tame( *pTamer ) : finish( TamingResult::NotTameable );
-    }
-
     void TameableComponent::restoreTamed( const GameObjectHandle& owner, const TamedCreatureRecord& record )
     {
         _order              = record._order;
@@ -269,19 +262,6 @@ namespace sw
             manager.destroyGameObject( pController );
         _controller     = GameObjectHandle{};
         _appliedControl = TComponentHandle<ControllerComponent>{};
-    }
-
-    string TameableComponent::describeLastResult() const
-    {
-        return string( EnumNameCache::getEnumName( _lastResult ) );
-    }
-
-    int32 TameableComponent::getDrivenValue() const
-    {
-        const GameObjectManager* const   pManager = findManager();
-        const PawnComponent* const       pPawn    = getOwner().getComponent<PawnComponent>();
-        const ControllerComponent* const pCurrent = pManager != nullptr && pPawn != nullptr && pPawn->isPossessed() ? pManager->resolveComponent( pPawn->getController() ) : nullptr;
-        return pCurrent != nullptr && pCurrent->getOwner().getHandle() == _controller ? 1 : 0;
     }
 
     bool TameableComponent::isObedient() const

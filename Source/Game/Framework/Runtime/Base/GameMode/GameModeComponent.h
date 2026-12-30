@@ -150,9 +150,6 @@ namespace sw
          * @details 뷰는 마지막으로 맞춘 번호를 들고 다를 때만 다시 짓는다(`GameModeViewComponent::consumeViewRevision`). 규칙 객체가 내는 내용 정체성(`IdentityToken`)과 달리 걸음마다 오를 수 있어 셈 하나다.
          */
         uint32 getViewRevision() const { return _viewRevision; }
-        /** @brief 컴퓨터 쪽을 세워 두거나(@p held 1) 다시 돌립니다(0). 시나리오가 봇의 난수 · 피해 없이 사람 쪽 규칙만 볼 때 쓴다. 판을 다시 열어도 그대로다(키트마다 명령 · 깃발을 따로 두지 않는다). */
-        FUNCTION( DevCommand = "gamemode.holdbots", Tooltip = "1 keeps the computer players and enemies of this game mode still and harmless, 0 lets them act again" )
-        void setBotsHeld( int32 held ) { _bBotsHeld = held != 0 ? SW_TRUE : SW_FALSE; }
 
         /**
          * @brief 핸들의 오브젝트에 붙은 @p TDirector 입니다. 없으면 nullptr 입니다.
@@ -221,6 +218,7 @@ namespace sw
         /** @brief `spawnPrefab( …, pool )` 로 꺼낸 오브젝트를 돌려주고 @p inoutHandle 을 비웁니다. 그 경로의 풀이 없으면(정책 0) 지웁니다. */
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
         /** @brief 풀 정책으로 꺼낸 프리팹의 풀들이 지금까지 새로 만든 인스턴스 수의 합입니다(쉬던 것을 꺼내면 늘지 않는다. 배포 구성은 0). */
+        FUNCTION( TestCallable )
         uint64 getPooledCreatedCount() const;
         /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`Component::recordSpawnedChild`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
         void trackSpawned( GameObject& object, SpawnedChildKey key );

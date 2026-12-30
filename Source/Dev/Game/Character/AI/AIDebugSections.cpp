@@ -9,6 +9,7 @@
 
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
@@ -27,6 +28,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kAIDebugSectionField{};
+        template <>
+        constexpr PrivateField<&AIControllerComponent::_moveStatus> kAIDebugSectionField<struct MoveStatus>{};
+
         struct AIDebugSectionsInternal
         {
             /** @brief 일정 절 — 대상 오브젝트의 NPC(`NPCScheduleComponent` 의 id), 없으면 첫 일정의 첫 NPC 의 설명 글(`ScheduleDebugText::describeNPC`)을 줄마다 적는다. 적은 줄 수를 돌려준다. */
@@ -85,7 +91,7 @@ namespace sw
                 }
                 writer.addLine( "ai target", string_view{ pController->getOwnerName().c_str() } );
                 writer.addLine( "state", pController->getStateName().empty() == false ? string_view{ pController->getStateName().c_str() } : string_view( "-" ) );
-                writer.addLine( "move", string_view{ EnumNameCache::getEnumName( pController->getMoveStatus() ) } );
+                writer.addLine( "move", string_view{ EnumNameCache::getEnumName( kAIDebugSectionField<MoveStatus>.read( *pController ) ) } );
                 if ( const BehaviorTreeRunner* pRunner = pController->getBehaviorTreeRunner() )
                 {
                     const utf8* pLeaf = pRunner->getActiveLeafName();

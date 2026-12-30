@@ -38,6 +38,23 @@ namespace
         static bool  dismiss( PartyComponent& self, const hashed_string& id ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kDismiss, id ); }
         static bool  setMemberActive( PartyComponent& self, const hashed_string& id, bool bActive ) { return test::ReflectedMethod<bool( const hashed_string&, bool )>::call( self, kSetMemberActive, id, bActive ); }
         static int32 evaluateLeave( PartyComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kEvaluateLeave ); }
+
+        static optional<PartyOrder> findOrder( const PartyComponent& self, const hashed_string& id )
+        {
+            const PartyMember* pMember = self.findMember( id );
+            if ( pMember == nullptr )
+                return nullopt;
+            return pMember->_order;
+        }
+        static int32 getActiveCount( const PartyComponent& self )
+        {
+            int32 count = 0;
+            for ( const PartyMember& member : self.getMembers() )
+            {
+                count += member._bActive ? 1 : 0;
+            }
+            return count;
+        }
     };
 
     struct PartyTestUtil
@@ -85,7 +102,7 @@ SW_TEST_CASE( PartyComponentTest, RecruitHonorsSlotsAndConditions )
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "guild" ) ) == PartyResult::ConditionFailed );
     SW_EXPECT_LOG( "Party.UnknownMember" );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "nobody" ) ) == PartyResult::Unknown );
-    SW_EXPECT_TRUE( pParty->getActiveCount() == 2 && pParty->getMemberCount() == 3 );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::getActiveCount( *pParty ) == 2 && static_cast<int32>( pParty->getMembers().size() ) == 3 );
     SW_EXPECT_FALSE( PartyComponentTestAccess::setMemberActive( *pParty, hashed_string( "b" ), true ) );
 
     SW_EXPECT_TRUE( PartyComponentTestAccess::dismiss( *pParty, hashed_string( "a" ) ) );
@@ -100,17 +117,17 @@ SW_TEST_CASE( PartyComponentTest, OrdersCycleAndMembersRoundTrip )
     PartyComponent*   pParty = Util::spawnParty( manager );
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
     pParty->cycleOrder();
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
     pParty->cycleOrder();
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 
     Archive written;
     pParty->writeState( written );
     pParty->cycleOrder();
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( pParty->readState( reading ) );
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 }
 
 /** @brief [PartyComponentTest] 지목한 대상은 상태 바이트를 왕복하고, 읽을 때 사라진 대상은 지목 없는 공격이 된다 */
@@ -135,7 +152,7 @@ SW_TEST_CASE( PartyComponentTest, AttackTargetRoundTripsByObjectID )
     manager.mergePendingAdds();
     Archive afterDestroy( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( pParty->readState( afterDestroy ) );
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
     SW_EXPECT_TRUE( manager.resolveGameObject( pParty->findMember( hashed_string( "a" ) )->_attackTarget ) == nullptr );
 }
 
@@ -147,7 +164,7 @@ SW_TEST_CASE( PartyComponentTest, SendToPostsUntilTheNextCycle )
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
 
     pParty->sendTo( float3{ 3.0f, 0.0f, 4.0f } );
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
     SW_EXPECT_TRUE( pParty->findMember( hashed_string( "a" ) )->_bPosted );
     SW_EXPECT_EQUAL( 4.0f, pParty->findMember( hashed_string( "a" ) )->_post._z );
 
@@ -181,8 +198,8 @@ SW_TEST_CASE( PartyComponentTest, CommandsValidateAndTargetOneMember )
     SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandType::SendTo, false, hashed_string{}, float3{ PartyComponent::kMaxPointCoordinate * 2.0f, 0.0f, 0.0f } } ) );
     SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandType::SendTo, false, hashed_string{}, float3{ std::numeric_limits<float32>::infinity(), 0.0f, 0.0f } } ) );
     SW_EXPECT_TRUE( pParty->submit( PartyCommand{ PartyCommandType::CycleOrder, false, hashed_string( "a" ), float3{} } ) );
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
-    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "pet" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::findOrder( *pParty, hashed_string( "pet" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
 }
 
 /** @brief [PartyComponentTest] 걷은 몸의 성장을 받아 두었다가 새 몸에 입힌다 */

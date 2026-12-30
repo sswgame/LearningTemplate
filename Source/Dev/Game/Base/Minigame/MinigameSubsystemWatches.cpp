@@ -27,7 +27,7 @@ namespace sw
             static const MinigameSubsystem* findLeftFlow()
             {
                 const MinigameSubsystem* const pFlow        = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
-                const bool                     bOnBaseBoard = pFlow != nullptr && pFlow->getDepth() == 0 && pFlow->isLeaving() == false;
+                const bool                     bOnBaseBoard = pFlow != nullptr && pFlow->getStack().getDepth() == 0 && pFlow->isLeaving() == false;
                 return bOnBaseBoard ? pFlow : nullptr;
             }
 

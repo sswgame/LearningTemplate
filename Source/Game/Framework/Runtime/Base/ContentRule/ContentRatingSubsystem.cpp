@@ -139,11 +139,6 @@ namespace sw
         _bPlayTimeExceeded              = bExceeded ? SW_TRUE : SW_FALSE;
     }
 
-    int32 ContentRatingSubsystem::readValue( const hashed_string& ruleID ) const
-    {
-        return readRule( ruleID ).value_or( ContentAgeProfile::kUnknown );
-    }
-
     void ContentRatingSubsystem::stopSubsystem()
     {
         ISubtitleSink* const pSubtitles = GameInstanceSubsystem::findSubsystem<ISubtitleSink>();
@@ -285,15 +280,6 @@ namespace sw
         }
         inoutText = std::move( result );
         return true;
-    }
-
-    void ContentRatingSubsystem::resetProfile()
-    {
-        _loadSubscription = Subscription{}; // 아직 안 온 읽기가 지운 기록을 되살리지 않는다
-        _profile          = ContentAgeProfile{};
-        save();
-        refreshPlayTime();
-        _profileChangedMulticast.broadcast();
     }
 
     const ContentRuleCatalog* ContentRatingSubsystem::findCatalog() const

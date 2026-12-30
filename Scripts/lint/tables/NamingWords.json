@@ -8647,7 +8647,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework/Runtime/Gameplay",
-        "Source/Game/Framework/Kits/Feature/World"
+        "Source/Game/Framework/Kits/Feature/World",
+        "Source/Dev/Features"
       ],
       "hint": "게임의 문만 — 막는 동기 장치는 latch(std::latch · 언리얼 FEvent), 쓰기 허락 함수는 filter, 세이브 막기는 lock, 로그 판정은 check"
     },
@@ -8656,7 +8657,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework/Runtime/Gameplay",
-        "Source/Game/Framework/Kits/Feature/World"
+        "Source/Game/Framework/Kits/Feature/World",
+        "Source/Dev/Features"
       ],
       "hint": "게임의 문만 — 막는 동기 장치는 latch(std::latch · 언리얼 FEvent), 쓰기 허락 함수는 filter, 세이브 막기는 lock, 로그 판정은 check"
     },
@@ -8674,7 +8676,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework/Runtime/Character/Input",
-        "Source/Game/Framework/Runtime/Gameplay/Interaction"
+        "Source/Game/Framework/Runtime/Gameplay/Interaction",
+        "Source/Dev/Features"
       ],
       "hint": "리듬 · 패리 판정(게임)만 — 자동화 판정은 evaluate · check(_banned 의 judge 안내)"
     },
@@ -8747,7 +8750,8 @@
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Runtime/Gameplay/Inventory",
-        "Source/Engine/Animation"
+        "Source/Engine/Animation",
+        "Source/Dev/Features"
       ],
       "hint": "결제 정산(settlement) · 제어의 정착 시간(settling time)만 — 화면 · 자산 기다림은 stable(Playwright 의 stable 판정) · idle, 일 끝내기는 complete · resolve"
     },
@@ -8852,7 +8856,8 @@
         "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/AsyncFile",
-        "Source/Core/Diagnostics"
+        "Source/Core/Diagnostics",
+        "Source/Dev/Features"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
     },
@@ -8879,7 +8884,9 @@
         "Source/Game/Framework/Plugin/Editor/MeshModifiers",
         "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp",
         "Source/Game/Framework/Runtime/Gameplay/Vehicle",
-        "Content/engine/resource/shaders"
+        "Content/engine/resource/shaders",
+        "Source/Dev/Features",
+        "Source/Dev/Game/Gameplay/Vehicle"
       ],
       "hint": "게임 차선 · 리듬 레인 · 프로파일러 · 시퀀서 타임라인의 줄, GPU SIMD lane(셰이더 · float4 칸 채우기) · 외부 상수만 — 틱 실행 자리는 메인 스레드 · 병렬(runMain · runOnAnyThread, TickMode), 워커 몫은 chunk"
     },
@@ -8900,7 +8907,8 @@
     "spec": {
       "paths": [
         "Source/Game/Framework/Runtime/Gameplay/Ability",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance"
+        "Source/Game/Framework/Runtime/Gameplay/Appearance",
+        "Source/Dev/Game/Gameplay/Ability"
       ],
       "hint": "GAS 뜻(Def 에서 펼친 실행 값, 언리얼 FGameplayEffectSpec)만 — 만들기 서술 · 상수 서술자 표는 Desc, 정적 사실 표는 Info, 호출 인자 묶음은 Params, 캐시 키는 Key"
     },
@@ -8922,7 +8930,8 @@
         "Source/Dev/Tools/Client/Render",
         "Source/Dev/Tools/Profiling/Memory",
         "Source/Editor/Panels/Diagnostics/RenderDebugger",
-        "Source/Programs/ReflectionParser/Config"
+        "Source/Programs/ReflectionParser/Config",
+        "Source/Dev/Features"
       ],
       "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
       "_comment": "RHI 리소스 · 상태 전이를 다루는 개발 도구(렌더 진단 · GPU 메모리 스냅숏 · 렌더 디버거)와 clang `-resource-dir` 인자를 읽는 리플렉션 파서 설정은 업계 용어 그대로 쓴다"

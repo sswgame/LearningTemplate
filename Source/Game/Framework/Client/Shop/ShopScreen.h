@@ -69,13 +69,6 @@ namespace sw
         /** @brief 공급자의 갱신 번호가 바뀌었으면 줄과 잔액을 다시 만듭니다. */
         void onTick( float32 deltaSeconds ) override;
 
-        /** @brief 끝난 구매 수입니다(감시 값 `Shop.PurchaseCount` — 성공 · 실패 모두). */
-        uint32 getFinishedCount() const { return _finishedCount; }
-        /** @brief 마지막 구매 결과입니다(아직 없으면 상태가 `Rejected` 인 빈 영수증). */
-        const ShopPurchaseReceipt& getLastReceipt() const { return _lastReceipt; }
-        /** @brief 구매 확인 · 답을 기다리는 중이면 true 입니다. */
-        bool isBusy() const { return _bBusy == SW_TRUE; }
-
     private:
         /** @brief 확인 대화 상자의 답입니다. 확인이면 확인 창이 보인 상품(@p confirmed)이 그대로 있을 때만 공급자에 구매를 맡깁니다. */
         static void onConfirmed( UISubsystem& ui, UIScreenHandle shop, const ShopOffer& confirmed, ConfirmDialogResult result );

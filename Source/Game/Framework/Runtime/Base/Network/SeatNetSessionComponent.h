@@ -43,15 +43,12 @@ namespace sw
         /** @brief 지난 호출 뒤에 나에게 들린 블록입니다. 재생하는 쪽이 가져갑니다. */
         vector<SeatHeardBody> takeHeard();
 
-        /** @brief 마이크 없이 자리 @p speakerSeat 에서 시험음 한 블록을 말하게 합니다(시나리오). 클라이언트는 자기 자리로만 말하고, 그 블록은 마이크와 같은 길로 서버에 갑니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "seat.voicetone", Tooltip = "Speak one test tone block from a seat without a microphone" )
-        bool feedVoiceTone( float32 speakerSeat );
-
     protected:
         void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) final;
         void updateNetSession( GameObjectManager& manager ) final;
 
         /** @brief 게임이 쓰는 자리 수입니다. */
+        FUNCTION( TestCallable )
         virtual int32 getSeatCount() const = 0;
         /** @brief 서버: 받은 행동 · 입력을 게임에 적용하고 바뀐 레코드를 냅니다. */
         virtual void updateServerGame( GameObjectManager& manager, SeatSessionServer& server ) = 0;
@@ -65,6 +62,7 @@ namespace sw
         virtual void onVoiceReceived( GameObjectManager& /*manager*/, int32 /*speaker*/ ) {}
 
     private:
+        FUNCTION( TestCallable )
         void routeVoice( GameObjectManager& manager, const SeatHeardBody& block );
         void pushHeard( SeatHeardBody&& block );
 

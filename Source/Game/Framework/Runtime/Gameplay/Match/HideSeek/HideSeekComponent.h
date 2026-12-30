@@ -53,10 +53,6 @@ namespace sw
         /** @brief 쌓인 걸음만큼 판을 흘립니다. 게임 스레드, 틱 밖(프레임 시스템이 부른다). */
         void advancePending( GameObjectManager& manager );
 
-        FUNCTION( Watch = "HideSeek.Placed", Tooltip = "Placed props of the match on target" )
-        int32 getPlacedCount() const { return static_cast<int32>( _listPlaced.size() ); }
-        FUNCTION( WallWatch = "HideSeek.Saved", Tooltip = "Props written by the last finished user map save of the match on target" )
-        int32 getSavedCount() const { return _savedCount; }
         /** @brief 잡혀 술래가 된 사람을 포함한 술래 수입니다. */
         int32 getSeekerCount() const { return _seekerCount; }
         /** @brief 이긴 편(`HideSeekState::kSeekerTeam` · `kHiderTeam`)입니다. 판이 안 끝났으면 `kNoTeam` 입니다. */

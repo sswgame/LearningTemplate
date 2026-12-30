@@ -65,11 +65,6 @@ namespace sw
         const ContentAgeProfile& getProfile() const { return _profile; }
         ContentRatingPolicy      getPolicy() const;
 
-        FUNCTION( Watch = "ContentRating.Value", Tooltip = "Effective value of rating rule key on this device (-1 when not declared)" )
-        int32 readValue( const hashed_string& ruleID ) const;
-        FUNCTION( Watch = "ContentRating.PlayerAge", Tooltip = "Confirmed age band of this device (-1 unknown)" )
-        int32 getPlayerAge() const { return _profile.getPlayerAge(); }
-
         /** @brief 중립 연령 확인의 답입니다. 구간만 남깁니다. 이미 답했으면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "rating.answer", Tooltip = "Answer the age gate with a birth year and month (development only)" )
         bool               submitBirthDate( int32 birthYear, int32 birthMonth );
@@ -83,26 +78,22 @@ namespace sw
         /** @brief 오늘의 이용 시간이 허용 분을 넘었는지입니다. `update` 가 정한 값이라 병렬 틱이 읽어도 됩니다. */
         FUNCTION( Watch = "ContentRating.PlayTimeExceeded", Tooltip = "Whether today's play time passed the allowed minutes" )
         bool isPlayTimeExceeded() const { return _bPlayTimeExceeded == SW_TRUE; }
-        /** @brief 욕설 음성을 죽이라고 오디오에 보낸 상태인지입니다(`update` 가 정한다). */
-        FUNCTION( Watch = "ContentRating.VoiceMuted", Tooltip = "Whether profane voice lines are being muted (audio parameter ContentVoiceMute)" )
-        bool isVoiceMuted() const { return _bVoiceMuted == SW_TRUE; }
         /** @brief 이용 시간을 @p seconds 만큼 더합니다(자동화가 상한을 넘기는 길). */
         FUNCTION( DevCommand = "rating.play", Tooltip = "Add seconds to today's play time" )
         void addPlaySeconds( int32 seconds );
         /** @brief 욕설 규칙이 꺼져 있으면 @p inoutText 의 가릴 말을 `*` 로 바꿉니다. 바꿨으면 true 입니다. */
         bool maskProfanity( string& inoutText );
-        /** @brief 기기 기록을 지웁니다. 개발 · 자동화의 되돌리기 전용이며 화면에서는 부르지 않습니다. */
-        FUNCTION( DevCommand = "rating.reset", Tooltip = "Clear the age profile of this device (development only)" )
-        void resetProfile();
 
     private:
         const ContentRuleCatalog* findCatalog() const;
-        void                      refreshPlayTime();
-        void                      sendVoiceMute();
-        bool                      verifyTrustedPin( string_view pin );
-        void                      save();
-        void                      onLoaded( const LocalStoreCompletion& completion );
-        void                      onSaved( const LocalStoreCompletion& completion );
+        FUNCTION( TestCallable )
+        void refreshPlayTime();
+        void sendVoiceMute();
+        bool verifyTrustedPin( string_view pin );
+        FUNCTION( TestCallable )
+        void save();
+        void onLoaded( const LocalStoreCompletion& completion );
+        void onSaved( const LocalStoreCompletion& completion );
         /** @brief @p inoutText 안의 @p listWord 를 글자(코드 포인트)마다 `*` 로 바꿉니다. ASCII 낱말은 낱말 경계에서만 맞습니다. 바꿨으면 true 입니다. */
         FUNCTION( TestCallable )
         static bool maskWords( string& inoutText, const vector<ContentProfanityWord>& listWord );
@@ -120,6 +111,7 @@ namespace sw
         int32                              _unsavedSeconds{ 0 };
         uint8                              _bLoadRequested    : 1;
         uint8                              _bPlayTimeExceeded : 1;
-        uint8                              _bVoiceMuted       : 1;
+        PROPERTY( NoSave )
+        uint8 _bVoiceMuted : 1;
     };
 } // namespace sw

@@ -32,16 +32,13 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 요 · 피치(도)로 한 번 씁니다. 쥐고 있으면 던지고, 아니면 광선이 맞힌 동적 강체를 끌기 시작합니다. 무엇을 했으면 true 입니다. */
-        FUNCTION( DevCommand = "gravitygun.use", Tooltip = "yawDegrees pitchDegrees" )
-        bool use( float32 yawDegree, float32 pitchDegree );
-
     private:
         /** @brief 폰의 지금 조종 시선으로 한 번 씁니다(틱 뒤). */
         void useAimed();
         /** @brief 끄는 대상을 한 걸음 당기고, `_catchDistance` 안이면 쥡니다(게임 스레드, 틱 밖). */
         void pull( float32 stepSeconds );
         /** @brief 조준 방향 @p direction(단위)으로 한 번 씁니다. */
+        FUNCTION( TestCallable )
         bool useDirection( const float3& direction );
         bool hasPullTarget() const { return _pullTarget.isValid(); }
         /** @brief @p from 의 것을 @p to 로 @p speed 로 끄는 속도입니다. 다음 걸음에 지나치지 않게 거리에 맞춰 줄입니다. */

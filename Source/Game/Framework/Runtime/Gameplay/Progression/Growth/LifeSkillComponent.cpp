@@ -10,7 +10,6 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
@@ -83,14 +82,6 @@ namespace sw
     int32 LifeSkillComponent::getEnergy() const
     {
         return MathUtil::max( 0, _maxEnergy - _spentEnergy );
-    }
-
-    optional<int32> LifeSkillComponent::findLevel( const hashed_string& skill ) const
-    {
-        const optional<LifeSkillType> type = EnumNameCache::tryParseEnum<LifeSkillType>( skill.c_str() );
-        if ( type.has_value() == false )
-            return nullopt;
-        return getLevel( *type );
     }
 
     bool LifeSkillComponent::rebuildCurve( ExperienceCurve& outCurve ) const

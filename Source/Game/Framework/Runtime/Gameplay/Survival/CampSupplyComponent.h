@@ -39,8 +39,6 @@ namespace sw
 
         FUNCTION( Watch = "Camp.Supply", Tooltip = "Supplies left in the camp today" )
         int32 getSupply() const;
-        FUNCTION( Watch = "Camp.Morale", Tooltip = "0 no supply, 1 low, 2 good" )
-        int32 getMoraleIndex() const;
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;

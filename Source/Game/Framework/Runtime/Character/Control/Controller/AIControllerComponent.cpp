@@ -426,17 +426,4 @@ namespace sw
         const uint32 bit = 1u << *buttonIndex;
         _heldButtonMask  = bHeld ? ( _heldButtonMask | bit ) : ( _heldButtonMask & ~bit );
     }
-
-    NavMoveStatus AIControllerComponent::getMoveStatus() const
-    {
-        return _moveStatus;
-    }
-
-    optional<float32> AIControllerComponent::readBlackboardNumber( const hashed_string& key ) const
-    {
-        const Blackboard::Value* const pValue = _blackboard.findValue( key );
-        if ( pValue == nullptr || pValue->_type == BlackboardValueType::None )
-            return nullopt;
-        return pValue->_type == BlackboardValueType::Vector ? pValue->_vector.getLength() : pValue->computeNumeric();
-    }
 } // namespace sw

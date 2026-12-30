@@ -36,9 +36,6 @@ namespace sw
         FUNCTION( Category = "Audio", DevCommand )
         void turnDial();
 
-        FUNCTION( Watch = "Radio.Station", Tooltip = "0 off, otherwise the station number" )
-        int32 getStation() const { return _station; }
-
     private:
         /** @brief 다이얼의 다음 칸입니다. 0(끔) → 1 … @p stationCount → 0 으로 돕니다. */
         FUNCTION( TestCallable )

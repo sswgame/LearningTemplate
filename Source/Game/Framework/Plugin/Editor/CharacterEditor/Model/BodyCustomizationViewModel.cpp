@@ -10,6 +10,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Game/Gameplay/Appearance/CharacterBodyDynamicsInspection.h"
+
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
@@ -31,6 +34,15 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kBodyCustomizationViewModelField{};
+        template <>
+        constexpr PrivateField<&CharacterBodyDynamicsComponent::_footLift> kBodyCustomizationViewModelField<struct FootLift>{};
+        template <>
+        constexpr PrivateField<&CharacterBodyDynamicsComponent::_pupilSize> kBodyCustomizationViewModelField<struct PupilSize>{};
+        template <>
+        constexpr PrivateField<&CharacterBodyDynamicsComponent::_eyeLuminance> kBodyCustomizationViewModelField<struct EyeLuminance>{};
+
         struct BodyCustomizationViewModelInternal
         {
             static void gatherChannels( const ResolvedAppearance& resolved, BodyCustomizationViewState& outState )
@@ -228,12 +240,12 @@ namespace sw::editor
         if ( pDynamics == nullptr )
             return;
         outState._bHasDynamics       = SW_TRUE;
-        outState._footLift           = pDynamics->getFootLift();
-        outState._pupilSize          = pDynamics->getPupilSize();
-        outState._eyeLuminance       = pDynamics->getEyeLuminance();
-        outState._jiggleDisplacement = pDynamics->computeJiggleDisplacement();
-        outState._fluidWetness       = pDynamics->computeFluidWetness();
-        outState._smearDilution      = pDynamics->computeMaxSmearDilution();
+        outState._footLift           = kBodyCustomizationViewModelField<FootLift>.read( *pDynamics );
+        outState._pupilSize          = kBodyCustomizationViewModelField<PupilSize>.read( *pDynamics );
+        outState._eyeLuminance       = kBodyCustomizationViewModelField<EyeLuminance>.read( *pDynamics );
+        outState._jiggleDisplacement = CharacterBodyDynamicsInspection::computeJiggleDisplacement( *pDynamics );
+        outState._fluidWetness       = CharacterBodyDynamicsInspection::computeFluidWetness( *pDynamics );
+        outState._smearDilution      = CharacterBodyDynamicsInspection::computeMaxSmearDilution( *pDynamics );
     }
 
     bool BodyCustomizationViewModel::addSkinLayer( AppearanceEditModel& model, const AppearanceDatabase& database, const hashed_string& layer )

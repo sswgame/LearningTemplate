@@ -26,7 +26,7 @@ namespace sw
      * @code
      *     static bool readNearestEnemyDistance( const ShooterPlayerComponent& player, float64& outValue ); // 적이 없으면 false(값 없음)
      *     SW_AUTOMATION_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "…", &AutomationComponentWatch::read<&readNearestEnemyDistance>, Simulation );
-     *     SW_AUTOMATION_WATCH( cityBuildCount, "City.BuildCount", "…", &AutomationComponentWatch::read<&CityBuilderGameModeComponent::getBuildCount>, Simulation );
+     *     SW_AUTOMATION_WATCH( cityBuildCount, "City.BuildCount", "…", &AutomationComponentWatch::read<&CityBuilderGameModeComponent::getViewRevision>, Simulation );
      * @endcode
      */
     struct AutomationComponentWatch

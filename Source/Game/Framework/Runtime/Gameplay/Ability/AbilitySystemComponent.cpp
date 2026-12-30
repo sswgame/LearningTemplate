@@ -331,14 +331,6 @@ namespace sw
         return abilityTags.hasAnyTag( _blockedAbilityTagCounts.getTags() );
     }
 
-    optional<bool> AbilitySystemComponent::findOwnsTag( string_view tag ) const
-    {
-        const optional<TagID> tagID = TagRegistry::find( tag );
-        if ( tagID.has_value() == false )
-            return nullopt; // 태그 표에 없는 이름이다 — 없는 태그를 "안 가짐" 으로 답하면 철자 실수가 통과한다
-        return _ownedTagCounts.hasMatchingTag( *tagID );
-    }
-
     void AbilitySystemComponent::onOwnedTagChanged( TagID tag, int32 newCount )
     {
         // 불러온 태그는 새로 생긴 일이 아니다 — 태그로 발동하는 어빌리티를 다시 쏘지 않고, 걸린 동안의 조건은 적용 끝에 한 번 본다(`applySaveState`).
@@ -594,12 +586,6 @@ namespace sw
                 (void)setActiveEffectLevel( activeEffect._handle, level );
         } );
         return true;
-    }
-
-    int32 AbilitySystemComponent::findAbilityLevel( const hashed_string& abilityID ) const
-    {
-        const AbilitySpec* const pSpec = _abilities.find( _abilities.findHandle( abilityID ) );
-        return pSpec != nullptr ? pSpec->_level : 0;
     }
 
     bool AbilitySystemComponent::setActiveEffectLevel( ActiveEffectHandle handle, int32 level )

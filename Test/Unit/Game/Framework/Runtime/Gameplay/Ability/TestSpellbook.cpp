@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
@@ -38,6 +39,12 @@ namespace
         static bool    cast( SpellbookComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kCast ); }
         static void    advanceShoutCooldown( SpellbookComponent& self, GameSeconds deltaTime ) { test::ReflectedMethod<void( GameSeconds )>::call( self, kAdvanceShoutCooldown, deltaTime ); }
         static bool    shout( SpellbookComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kShout ); }
+
+        static constexpr const utf8* kDraftField = "_listDraft";
+        static constexpr const utf8* kSpellField = "_listSpell";
+
+        static float32 getDraftCount( const SpellbookComponent& self ) { return static_cast<float32>( test::ReflectedFieldRead::readReference<vector<SpellPart>>( self, kDraftField ).size() ); }
+        static float32 getSpellCount( const SpellbookComponent& self ) { return static_cast<float32>( test::ReflectedFieldRead::readReference<vector<SpellPart>>( self, kSpellField ).size() ); }
     };
 
     /** @brief 마나 100 인 시전자와 마나 비용 · 최대 마나 버프 이펙트를 둔 카탈로그입니다. */
@@ -99,8 +106,8 @@ SW_TEST_CASE( SpellbookTest, ComposeRejectsUnknownAndRepeatedEffects )
     SW_REQUIRE_TRUE( fixture._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
     SW_EXPECT_TRUE( fixture._pBook->compose( hashed_string( "shield" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
     SW_REQUIRE_TRUE( fixture._pBook->commitDraft() );
-    SW_EXPECT_NEAR( 0.0f, fixture._pBook->getDraftCount(), 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, fixture._pBook->getSpellCount(), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, SpellbookComponentTestAccess::getDraftCount( *fixture._pBook ), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, SpellbookComponentTestAccess::getSpellCount( *fixture._pBook ), 1.0e-4f );
 }
 
 SW_TEST_CASE( SpellbookTest, CastPaysManaAndKeepsComposedDuration )

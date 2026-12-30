@@ -162,12 +162,6 @@ namespace sw
         return VectorUtil::findIndex<int32>( _listClaimant, claimant.getHandle() );
     }
 
-    int32 SmartObjectComponent::countFreeSlots() const
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        return VectorUtil::countBy<&GameObjectHandle::isValid>( _listClaimant, false );
-    }
-
     hashed_string SmartObjectComponent::getDefinitionID() const
     {
         scoped_lock<mutex> lock{ _mutex };

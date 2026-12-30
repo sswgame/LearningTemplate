@@ -19,6 +19,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/Duration.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
@@ -33,6 +34,16 @@
 
 namespace sw
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kReplayAutomationStepsField{};
+        template <>
+        constexpr PrivateField<&ReplaySubsystem::_lastPlaybackEnd> kReplayAutomationStepsField<struct LastPlaybackEnd>{};
+        template <>
+        constexpr PrivateField<&ReplaySubsystem::_lastDivergedObjects> kReplayAutomationStepsField<struct LastDivergedObjects>{};
+    } // namespace
+
     /** @brief `ReplayStartRecording` 의 인자입니다. */
     REFLECT()
     struct ReplayStartRecordingStepParams
@@ -190,7 +201,7 @@ namespace sw
                     context.recordFailure( step, "the replay did not reach its end within timeoutFrames" );
                     return hold;
                 }
-                switch ( pReplay->getLastPlaybackEnd() )
+                switch ( kReplayAutomationStepsField<LastPlaybackEnd>.read( *pReplay ) )
                 {
                     case ReplayPlaybackEnd::Finished:
                     {
@@ -198,7 +209,7 @@ namespace sw
                     }
                     case ReplayPlaybackEnd::Diverged:
                     {
-                        context.recordFailureFormat( step, "the replay diverged from its record, differing objects: %# (see Replay.Diverged in the log)", pReplay->getLastDivergedObjects().c_str() );
+                        context.recordFailureFormat( step, "the replay diverged from its record, differing objects: %# (see Replay.Diverged in the log)", kReplayAutomationStepsField<LastDivergedObjects>.read( *pReplay ).c_str() );
                         break;
                     }
                     case ReplayPlaybackEnd::SceneChanged:

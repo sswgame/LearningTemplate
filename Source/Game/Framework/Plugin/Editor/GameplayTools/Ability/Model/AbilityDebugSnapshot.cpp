@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugSnapshot.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
@@ -9,6 +11,14 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kAbilityDebugSnapshotField{};
+        template <>
+        constexpr PrivateField<&AbilitySystemComponent::_time> kAbilityDebugSnapshotField<struct Time>{};
+    } // namespace
+
     void AbilityDebugSnapshot::clear()
     {
         _listAttribute.clear();
@@ -22,7 +32,7 @@ namespace sw::editor
     void AbilityDebugSnapshot::collect( const AbilitySystemComponent& abilitySystem, AbilityDebugSnapshot& outSnapshot )
     {
         outSnapshot.clear();
-        outSnapshot._time = abilitySystem.getTime();
+        outSnapshot._time = kAbilityDebugSnapshotField<Time>.read( abilitySystem );
 
         for ( const unique_ptr<AttributeSet>& pSet : abilitySystem.attributes().getSets() )
         {

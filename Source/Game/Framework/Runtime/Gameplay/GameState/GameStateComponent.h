@@ -148,20 +148,6 @@ namespace sw
          */
         [[nodiscard]] static float32 readWeather( const GameObjectManager& manager, const hashed_string& valueName );
 
-        // 감시 값은 이 컴포넌트가 있는 씬의 열린 판 상태(`findOpen`)를 읽는다. 반사가 고른 인스턴스가 거절된 둘째여도 열린 것을 읽고, 열린 것이 없으면 값이 없다.
-        FUNCTION( Watch = "Clock.Hour", Tooltip = "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)" )
-        optional<float32> findGameHour() const;
-        FUNCTION( Watch = "Clock.Day", Tooltip = "Day counted from 0 of the active scene's game clock (GameStateComponent)" )
-        optional<int32> findGameDay() const;
-        FUNCTION( Watch = "Session.Flag", Tooltip = "Value of the flag named by key in the active scene's shared flags (0 when never set); no value for an undeclared flag" )
-        optional<int32> findGameFlag( string_view flag ) const;
-        FUNCTION( Watch = "Weather.SoundPlaying", Tooltip = "1 while the weather sound event named key plays" )
-        optional<bool> findSoundPlaying( string_view event ) const;
-        FUNCTION( Watch = "Weather.SkyOpenness", Tooltip = "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)" )
-        optional<float32> findSkyOpenness() const;
-        FUNCTION( Watch = "Weather.TintWarmth", Tooltip = "Red minus blue of the hour x weather tint named key (fog, ambient, gain); above 0 is warm, below 0 is cool" )
-        optional<float32> findTintWarmth( string_view tint ) const;
-
     protected:
         /**
          * @brief 씬의 컴포넌트 레지스트리에 오릅니다 — 판 상태를 찾는 틱(날씨 파도 · 표면 노출 · 지역)이 씬을 훑지 않는다(`findOpen`).
@@ -172,8 +158,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        /** @brief 이 컴포넌트가 있는 씬의 열린 판 상태입니다(`findOpen`). 없으면 nullptr 입니다. */
-        const GameStateComponent* findOpenInOwnScene() const;
         /** @brief 날씨를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkWeatherCatalog();
         /** @brief 날씨가 씬의 빛 · 바람 · 소리에 쓰는 쪽입니다(읽기 — 감시 값). */

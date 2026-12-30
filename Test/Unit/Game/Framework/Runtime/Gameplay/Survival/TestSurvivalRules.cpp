@@ -56,6 +56,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NeedsComponentTestAccess @brief `NeedsComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct NeedsComponentTestAccess
+    {
+        static constexpr const utf8* kActionCountField = "_actionCount";
+
+        static int32 getActionCount( const NeedsComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kActionCountField ); }
+    };
+
     /** @struct HordeSpawnerComponentTestAccess @brief `HordeSpawnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HordeSpawnerComponentTestAccess
     {
@@ -66,6 +74,10 @@ namespace
         static void             advancePacing( HordeSpawnerComponent& self, const GameObjectManager& manager ) { test::ReflectedMethod<void( const GameObjectManager& )>::call( self, kAdvancePacing, manager ); }
         static int32            computeBatch( const HordeSpawnerComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kComputeBatch ); }
         static optional<float3> findSpawnPoint( const HordeSpawnerComponent& self, const GameObjectManager& manager, int32 index ) { return test::ReflectedMethod<optional<float3>( const GameObjectManager&, int32 )>::call( self, kFindSpawnPoint, manager, index ); }
+
+        static constexpr const utf8* kDirectorField = "_director";
+
+        static string describePhase( const HordeSpawnerComponent& self ) { return string( test::ReflectedFieldRead::readReference<AIDirector>( self, kDirectorField ).getPhase().c_str() ); }
     };
 
     /** @struct RescueComponentTestAccess @brief `RescueComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -501,7 +513,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordePacingRestsWhenTensionIsHigh )
     (void)pThreatObject->addComponent<InfectedComponent>();
     HordeSpawnerComponentTestAccess::advancePacing( *pSpawner, manager );
     SW_EXPECT_EQUAL( 0, HordeSpawnerComponentTestAccess::computeBatch( *pSpawner ) );
-    SW_EXPECT_TRUE( pSpawner->describePhase() == "Relax" );
+    SW_EXPECT_TRUE( HordeSpawnerComponentTestAccess::describePhase( *pSpawner ) == "Relax" );
 
     Archive archive;
     pSpawner->writeState( archive );
@@ -509,7 +521,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordePacingRestsWhenTensionIsHigh )
     archive.writeData( bytes );
     HordeSpawnerComponent* pRestored = makeSpawner( "Restored" );
     ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
-    SW_EXPECT_TRUE( pRestored->describePhase() == "Relax" );
+    SW_EXPECT_TRUE( HordeSpawnerComponentTestAccess::describePhase( *pRestored ) == "Relax" );
 }
 
 /** @brief [SurvivalRulesTest] 산성 웅덩이는 1 초마다 안의 몸에만 걸리고, 시간이 다 되면 멈추며, 뱉은 쪽이 죽어도 남는다 */
@@ -707,10 +719,10 @@ SW_TEST_CASE( SurvivalRulesTest, AutonomyWalksToTheStationFirst )
     for ( int32 step = 0; step < 400 && actedDistance < 0.0f; ++step )
     {
         manager.update( GameSeconds{ kStepTime } );
-        if ( pNeeds->getActionCount() > 0 )
+        if ( NeedsComponentTestAccess::getActionCount( *pNeeds ) > 0 )
             actedDistance = float3::getHorizontalDistance( pScene->getWorldPosition(), float3{ 0.0f, 0.5f, 3.0f } );
     }
-    SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
+    SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
     SW_EXPECT_TRUE( 0.0f <= actedDistance && actedDistance <= 1.6f );
 }
 

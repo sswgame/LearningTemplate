@@ -33,7 +33,7 @@ namespace sw
     class IGameStateHost;
     class ReplayPlayer;
 
-    /** @brief 마지막 재생이 멈춘 까닭입니다(`ReplaySubsystem::getLastPlaybackEnd`). 시나리오 `<ExpectReplayFinished>` 가 판정에 쓴다. */
+    /** @brief 마지막 재생이 멈춘 까닭입니다(`ReplaySubsystem::_lastPlaybackEnd`). 시나리오 `<ExpectReplayFinished>` 가 판정에 쓴다. */
     ENUM()
     enum class ReplayPlaybackEnd : uint8
     {
@@ -130,10 +130,6 @@ namespace sw
         /** @brief 트는 기록의 시작 틱부터 센 지금 틱입니다(`replay.seek 0s` 뒤 0). 틀고 있지 않으면 값이 없다. */
         FUNCTION( Watch = "Replay.PlaybackTick", Tooltip = "Tick of the playing replay counted from its recording start (no value when nothing plays)" )
         optional<uint32> findPlaybackTick() const;
-        /** @brief 마지막 재생이 멈춘 까닭입니다. 새 재생을 시작하면 `None` 으로 돌아간다. */
-        ReplayPlaybackEnd getLastPlaybackEnd() const { return _lastPlaybackEnd; }
-        /** @brief 마지막 재생이 갈라졌으면 기록과 다른 오브젝트 글(`ReplayPlayer::getDivergedObjects`)입니다. 시나리오 `<ExpectReplayFinished>` 가 실패 글에 싣는다. 아니면 빈 글입니다. */
-        const string& getLastDivergedObjects() const { return _lastDivergedObjects; }
 
         /**
          * @brief 로컬 킬캠입니다. 지금 기록의 마지막 @p length(기록 시간)를 다시 튼 뒤 이 자리로 돌아와 기록을 잇는다(언리얼 리플레이 킬캠의 로컬 판).
@@ -208,9 +204,9 @@ namespace sw
         WorldSeedSink             _seedSink;
         AbsolutePath              _launchRecordPath;      ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
         uint32                    _launchRecordTickLimit; ///< 이 틱 수를 기록하면 쓰고 끝낸다(`-replayRecordTicks`). 0 이면 게임이 끝날 때 쓴다
-        ReplayPlaybackEnd         _lastPlaybackEnd;
-        uint8                     _bLaunchPending : 1;  ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
-        uint8                     _bExitAfterPlay : 1;  ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
-        string                    _lastDivergedObjects; ///< `getLastDivergedObjects`
+        ReplayPlaybackEnd         _lastPlaybackEnd;       ///< 새 재생을 시작하면 `None` 으로 돌아간다
+        uint8                     _bLaunchPending : 1;    ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
+        uint8                     _bExitAfterPlay : 1;    ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
+        string                    _lastDivergedObjects;   ///< 마지막 재생이 갈라졌으면 기록과 다른 오브젝트 글(`ReplayPlayer::getDivergedObjects`), 아니면 비었다. 시나리오 `<ExpectReplayFinished>` 가 실패 글에 싣는다
     };
 } // namespace sw

@@ -58,12 +58,9 @@ namespace sw
         /** @brief 받는 쪽이 사라집니다(붙인 컴포넌트는 오브젝트와 함께 사라진다). */
         void removeReceiver( const GameFeatureReceiverComponent& receiver );
 
-        /** @brief 지금 받는 쪽들에 붙어 있는 기능 컴포넌트 수입니다. */
-        FUNCTION( Watch = "GameFeature.AddedComponents", Tooltip = "Components the active game features added to their receivers" )
-        uint32 countAddedComponents() const;
-
     private:
-        vector<GameFeatureComponentRule>      _listRule;
+        vector<GameFeatureComponentRule> _listRule;
+        PROPERTY( NoSave )
         vector<GameFeatureReceiverComponent*> _listReceiver;
         IDAllocator<uint32>                   _ruleIDAllocator;
     };

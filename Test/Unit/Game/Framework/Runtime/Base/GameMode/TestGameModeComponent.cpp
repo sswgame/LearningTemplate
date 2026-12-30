@@ -21,6 +21,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/MatchGameModeComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -37,6 +38,10 @@ namespace
         static constexpr const utf8* kIsBotHeld = "isBotHeld";
 
         static bool isBotHeld( const GameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsBotHeld ); }
+
+        static constexpr const utf8* kBotsHeldField = "_bBotsHeld";
+
+        static void setBotsHeld( GameModeComponent& self, int32 held ) { test::ReflectedFieldRead::write<bool>( self, kBotsHeldField, held != 0 ); }
     };
 } // namespace
 
@@ -342,12 +347,12 @@ SW_TEST_CASE( GameModeTest, HeldBotsStayHeldAcrossAReopen )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) );
     manager.beginPlay();
-    pGameMode->setBotsHeld( 1 );
+    GameModeComponentTestAccess::setBotsHeld( *pGameMode, 1 );
     SW_EXPECT_TRUE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) );
     manager.endPlay();
     manager.beginPlay();
     SW_EXPECT_TRUE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) ); // 판 상태가 아니다 — 시나리오가 판마다 다시 걸지 않는다
-    pGameMode->setBotsHeld( 0 );
+    GameModeComponentTestAccess::setBotsHeld( *pGameMode, 0 );
     SW_EXPECT_FALSE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) );
     manager.endPlay();
 }

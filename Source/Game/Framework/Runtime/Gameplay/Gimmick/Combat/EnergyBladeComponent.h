@@ -57,8 +57,6 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Combat", DevCommand )
         bool swing();
 
-        FUNCTION( Watch = "Blade.Health", Tooltip = "Health of the blade wielder" )
-        float32 getHealth() const { return _health.getHealth(); }
         /** @brief 남은 가드 게이지 비율(0 ~ 1)입니다. */
         float32 getGuardRatio() const { return _guardGauge.getRatio(); }
 

@@ -181,12 +181,6 @@ namespace sw
         return setRule( id, chosen >= pDef->_maxValue ? pDef->_minValue : chosen + 1 );
     }
 
-    int32 ContentRulesComponent::readValue( const hashed_string& id ) const
-    {
-        const ContentRuleDef* const pDef = findRule( id );
-        return pDef != nullptr ? getEffectiveValue( *pDef ) : kNotDeclared;
-    }
-
     bool ContentRulesComponent::hasWorldAuthority() const
     {
         const GameObjectManager* const pManager = getOwner().getManager();

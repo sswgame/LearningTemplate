@@ -193,17 +193,6 @@ namespace sw
             pAgent->setDestination( pNearest->getWorldPosition() );
     }
 
-    bool NeedsComponent::setNeedRatio( const hashed_string& needID, float32 ratio )
-    {
-        const NeedCatalog* pCatalog = findUsableCatalog();
-        const NeedDef*     pDef     = pCatalog != nullptr ? pCatalog->findNeed( needID ) : nullptr;
-        if ( pDef == nullptr )
-            return false;
-        _needs.setValue( *pCatalog, needID, pDef->_max * ratio );
-        applyBodyChannels( *pCatalog, nullptr );
-        return true;
-    }
-
     void NeedsComponent::applyBodyChannels( const NeedCatalog& catalog, TickContext* pContext )
     {
         if ( catalog.getBodyChannels().empty() )

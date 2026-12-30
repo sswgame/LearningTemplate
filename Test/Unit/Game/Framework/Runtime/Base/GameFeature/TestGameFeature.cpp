@@ -21,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestGameFeature )
@@ -29,6 +30,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GameFeatureComponentSubsystemTestAccess @brief `GameFeatureComponentSubsystem` 의 비공개 값을 테스트에 엽니다. */
+    struct GameFeatureComponentSubsystemTestAccess
+    {
+        static constexpr const utf8* kReceiverField = "_listReceiver";
+
+        static uint32 countAddedComponents( const GameFeatureComponentSubsystem& self )
+        {
+            uint32 count = 0;
+            for ( const GameFeatureReceiverComponent* pReceiver : test::ReflectedFieldRead::readReference<vector<GameFeatureReceiverComponent *>>( self, kReceiverField ) )
+            {
+                count += pReceiver->getAddedCount();
+            }
+            return count;
+        }
+    };
+
     /** @brief 기능이 거는 서비스 대역입니다. */
     struct TestKitService
     {
@@ -299,7 +316,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     GameObject* pAfter = makeReceiver( "After", "Combatant" );
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 새 오브젝트는 다음 틱 단계에서 시작한다
     SW_EXPECT_NOT_NULL( pAfter->getComponent<TagComponent>() );
-    SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );
+    SW_EXPECT_EQUAL( 2u, GameFeatureComponentSubsystemTestAccess::countAddedComponents( *fixture._gameScope.find<GameFeatureComponentSubsystem>() ) );
     SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
     SW_EXPECT_FALSE( pAuthored->getComponent<TagComponent>()->isTransient() );
 
@@ -310,13 +327,13 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_NOT_NULL( pBefore->getComponent<TagComponent>() );
     SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
-    SW_EXPECT_EQUAL( 2u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );
+    SW_EXPECT_EQUAL( 2u, GameFeatureComponentSubsystemTestAccess::countAddedComponents( *fixture._gameScope.find<GameFeatureComponentSubsystem>() ) );
 
     SW_EXPECT_EQUAL( 0u, pScope->deactivate() );
     SW_EXPECT_NULL( pBefore->getComponent<TagComponent>() );
     SW_EXPECT_NULL( pAfter->getComponent<TagComponent>() );
     SW_EXPECT_NOT_NULL( pAuthored->getComponent<TagComponent>() );
-    SW_EXPECT_EQUAL( 0u, fixture._gameScope.find<GameFeatureComponentSubsystem>()->countAddedComponents() );
+    SW_EXPECT_EQUAL( 0u, GameFeatureComponentSubsystemTestAccess::countAddedComponents( *fixture._gameScope.find<GameFeatureComponentSubsystem>() ) );
 }
 
 /** @brief [GameFeatureTest] 받는 이름이 비었거나 규칙 목록이 없는 범위(게임 인스턴스 밖)의 컴포넌트 규칙은 거절한다 */

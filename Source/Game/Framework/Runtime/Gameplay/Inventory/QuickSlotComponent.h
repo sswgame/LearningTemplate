@@ -77,14 +77,6 @@ namespace sw
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
 
-        /** @brief 지금 쪽의 칸 @p local 내용을 `Item:potion_health` 꼴로 씁니다. 비었으면 `(empty)` 입니다. */
-        FUNCTION( Watch = "QuickSlot.Entry", Tooltip = "Content of quick slot key (current page) of the object on target" )
-        string describeSlot( int32 local ) const;
-        FUNCTION( Watch = "QuickSlot.Page", Tooltip = "Active quick slot page of the object on target" )
-        int32 getActivePage() const { return _bar._activePage; }
-        FUNCTION( Watch = "QuickSlot.LastResult", Tooltip = "Result of the last quick slot use on target" )
-        string describeLastResult() const;
-
     private:
         PROPERTY( Category = "QuickSlot", DisplayName = "Default Slots", Tooltip = "Slots a new character starts with, in order from slot 0" )
         vector<QuickSlotEntry> _listDefault{};

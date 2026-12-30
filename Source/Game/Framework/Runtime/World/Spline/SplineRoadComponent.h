@@ -176,14 +176,10 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         const SplineRoadShape& getShape() const { return _shape; }
-        bool                   isTerrainFlattened() const { return _bFlattenTerrain; }
-        float32                getTerrainFalloff() const { return _terrainFalloff; }
         /** @brief 쿠킹이 구운 메시입니다(씬마다 파일 하나). 비었으면 쿠킹하지 않은 길입니다. */
         const AssetRef<MeshAssetFormat>& getBakedMesh() const { return _bakedMesh; }
         /** @brief 구운 메시에서 이 길의 구간 이름 앞말입니다. 길 전체는 이 이름, 슬롯 k 는 `<앞말>_slot<k>` 입니다. */
         const hashed_string& getBakedSection() const { return _bakedSection; }
-        /** @brief 미리보기의 일시 상태입니다(`ISplineRoadPreview` 구현만 쓴다). */
-        PreviewState& getPreviewState() { return _previewState; }
 
     protected:
         /** @brief 미리보기가 덮던 지형에서 이 길의 높이 레이어를 뺍니다(원래 땅이 돌아온다). */

@@ -29,16 +29,6 @@ namespace sw
     {
     }
 
-    int32 CoopPawnNetSessionComponent::getHiddenPickupCount() const
-    {
-        int32 count = 0;
-        for ( const ScenePickup& pickup : _listPickup )
-        {
-            count += pickup._bHidden == SW_TRUE ? 1 : 0;
-        }
-        return count;
-    }
-
     int32 CoopPawnNetSessionComponent::getSeatCount() const
     {
         // 넷 자리 0 은 호스트 몫이라 협동 자리보다 하나 많다

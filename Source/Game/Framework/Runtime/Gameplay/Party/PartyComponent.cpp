@@ -452,24 +452,6 @@ namespace sw
         return count;
     }
 
-    int32 PartyComponent::getActiveCount() const
-    {
-        int32 count = 0;
-        for ( const PartyMember& member : _listMember )
-        {
-            count += member._bActive ? 1 : 0;
-        }
-        return count;
-    }
-
-    optional<PartyOrder> PartyComponent::findOrder( const hashed_string& id ) const
-    {
-        const PartyMember* pMember = findMember( id );
-        if ( pMember == nullptr )
-            return nullopt;
-        return pMember->_order;
-    }
-
     void PartyComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );

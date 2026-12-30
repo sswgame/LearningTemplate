@@ -75,8 +75,6 @@ namespace sw
         void clearAutoInput() { _autoInput.reset(); }
         /** @brief 부위 손상이 운전 입력에 먹이는 값을 정합니다(게임 스레드, 틱 밖). */
         void setDriveModifier( const VehicleDriveModifier& modifier ) { _driveModifier = modifier; }
-        FUNCTION( Watch = "Vehicle.RailDistance", Tooltip = "Distance (m) the kinematic vehicle on target has run along its rail" )
-        float32 getRailDistance() const { return _motor.getRailDistance(); }
 
     private:
         /** @brief 씬 물리의 아래 방향 광선으로 높이를, 표면 질의로 표면 종류를 답하는 땅입니다. 광선이 맞지 않으면 시작 높이의 평면(표면 없음)입니다. */

@@ -100,15 +100,6 @@ namespace sw
         return true;
     }
 
-    bool TrainingDummyComponent::strike( float32 amount )
-    {
-        AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
-        if ( pAbility == nullptr || amount <= 0.0f )
-            return false;
-        const optional<float32> health = pAbility->attributes().findBaseValue( pAbility->getHealthAttribute() );
-        return health.has_value() && pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), *health - amount );
-    }
-
     void TrainingDummyComponent::onHealthChanged( const AttributeChangeData& change )
     {
         const float32 damage = change._oldValue - change._newValue;
@@ -185,14 +176,6 @@ namespace sw
         if ( isTraining() == false )
             _fatigue = MathUtil::max( 0.0f, _fatigue - _recoveryPerSecond * remaining );
         _offlineCompletedCount = _completedCount - completedBefore;
-    }
-
-    bool TrainingComponent::simulateAway( float32 seconds )
-    {
-        if ( seconds <= 0.0f )
-            return false;
-        advanceOffline( Duration::fromSeconds( seconds ) );
-        return true;
     }
 
     bool TrainingComponent::isSparringWith( const hashed_string& objectName ) const

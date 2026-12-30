@@ -4,6 +4,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
@@ -13,12 +14,27 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestHidingSpot )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct SmartObjectComponentTestAccess @brief `SmartObjectComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct SmartObjectComponentTestAccess
+    {
+        static constexpr const utf8* kClaimantField = "_listClaimant";
+        static constexpr const utf8* kMutexField = "_mutex";
+
+        static int32 countFreeSlots( const SmartObjectComponent& self )
+        {
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) }; // 원래 `mutable` 인 칸이다
+            return VectorUtil::countBy<&GameObjectHandle::isValid>( test::ReflectedFieldRead::readReference<vector<GameObjectHandle>>( self, kClaimantField ), false );
+        }
+    };
+
     /** @brief 슬롯 하나인 사물함과 그 앞의 플레이어입니다. */
     struct HidingSpotFixture
     {
@@ -63,7 +79,7 @@ SW_TEST_CASE( HidingSpotTest, WalkingAwayLeavesTheSpot )
     fixture._pPlayer->getPrimarySceneComponent()->setWorldPosition( float3{ 10.0f, 0.0f, 0.0f } );
     fixture._manager.update( GameSeconds{ fixture.kFrame } );
     SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *fixture._pPlayer ) );
-    SW_EXPECT_EQUAL( 1, fixture._pLocker->getComponent<SmartObjectComponent>()->countFreeSlots() );
+    SW_EXPECT_EQUAL( 1, SmartObjectComponentTestAccess::countFreeSlots( *fixture._pLocker->getComponent<SmartObjectComponent>() ) );
     SW_EXPECT_FALSE( fixture._pSpot->exit( *fixture._pPlayer ) );
     SW_EXPECT_TRUE( fixture._pSpot->enter( *fixture._pPlayer ) );
 }

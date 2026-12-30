@@ -103,9 +103,6 @@ namespace sw
             return hireMember( flags, wallet, _currency, _listCrew, member, _maxCrewSharePercent );
         }
 
-        FUNCTION( Watch = "Heist.Attempts", Tooltip = "Heists tried on this target" )
-        int32 getAttemptCount() const { return _attemptCount; }
-
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
 

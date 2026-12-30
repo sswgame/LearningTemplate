@@ -34,11 +34,6 @@ namespace sw
         return computeSupply( _stored, _storedDay, GameStateComponent::readDay( getOwner().getManager() ), _dailyUse );
     }
 
-    int32 CampSupplyComponent::getMoraleIndex() const
-    {
-        return static_cast<int32>( computeMorale( getSupply(), _dailyUse, _goodDays ) );
-    }
-
     bool CampSupplyComponent::onVolumeActivated( const GameObject& activator )
     {
         const InventoryComponent* const pBag  = InventoryComponent::findForUser( activator );

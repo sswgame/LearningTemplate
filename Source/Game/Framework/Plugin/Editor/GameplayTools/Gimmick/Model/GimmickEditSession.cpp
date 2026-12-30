@@ -5,6 +5,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/FatalFormat.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
@@ -22,6 +24,11 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kGimmickEditSessionField{};
+        template <>
+        constexpr PrivateField<&GimmickComponent::_contentRevision> kGimmickEditSessionField<struct ContentRevision>{};
+
         /**
          * @struct GimmickGraphUtil
          * @brief 모델 ↔ 컴포넌트 변환입니다.
@@ -89,10 +96,10 @@ namespace sw::editor
         {
             result = GimmickSyncResult::OwnerChanged;
         }
-        else if ( pCircuit->getContentRevision() != _seenRevision )
+        else if ( kGimmickEditSessionField<ContentRevision>.read( *pCircuit ) != _seenRevision )
         {
             // 판이 바뀐 프레임에만 내용을 대조한다. 판은 상태 쓰기처럼 목록을 안 바꾸는 알림에도 바뀌므로, 내용이 같으면 다시 읽지 않아 끌던 배치를 잃지 않는다.
-            _seenRevision = pCircuit->getContentRevision();
+            _seenRevision = kGimmickEditSessionField<ContentRevision>.read( *pCircuit );
             if ( GimmickGraphUtil::computeSignature( *pCircuit ) != signature )
                 result = GimmickSyncResult::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
         }
@@ -100,7 +107,7 @@ namespace sw::editor
             return result;
 
         _ownerHandle  = handle;
-        _seenRevision = pCircuit->getContentRevision();
+        _seenRevision = kGimmickEditSessionField<ContentRevision>.read( *pCircuit );
         GimmickGraphUtil::load( *pCircuit, outModel );
         return result;
     }
@@ -142,7 +149,7 @@ namespace sw::editor
             return true;
         } );
         if ( bCommitted )
-            _seenRevision = pCircuit->getContentRevision(); // 방금 쓴 내용은 창의 모델과 같다 — 다음 `sync` 가 이 판의 바뀜을 바깥 변경으로 읽지 않는다
+            _seenRevision = kGimmickEditSessionField<ContentRevision>.read( *pCircuit ); // 방금 쓴 내용은 창의 모델과 같다 — 다음 `sync` 가 이 판의 바뀜을 바깥 변경으로 읽지 않는다
         return bCommitted;
     }
 

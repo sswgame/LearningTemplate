@@ -612,7 +612,7 @@ SW_TEST_CASE( DialogueRunnerTest, OnlyTimedChoiceFallsSilent )
     DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } );
     DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
-    SW_EXPECT_EQUAL( 0, runner.countSilent() );
+    SW_EXPECT_EQUAL( 0, runner.getRecord().computeStats()._silentCount );
 
     for ( DialogueAssetNode& node : graph._listNode )
     {
@@ -625,7 +625,7 @@ SW_TEST_CASE( DialogueRunnerTest, OnlyTimedChoiceFallsSilent )
     DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } ); // 타자 출력 — 제한 시간은 아직 흐르지 않는다
     DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( kLeft, runner.getCurrentNodeID() );
-    SW_EXPECT_EQUAL( 1, runner.countSilent() );
+    SW_EXPECT_EQUAL( 1, runner.getRecord().computeStats()._silentCount );
 }
 
 /** @brief [DialogueRunnerTest] 추궁 · 되돌리기 · 제시: 틀린 증거는 신뢰를 잃고, 맞는 증거는 제시 핀으로 간다. 신뢰가 다 닳으면 게임 오버 노드다 */
@@ -690,13 +690,13 @@ SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
     SW_EXPECT_EQUAL( 1, runner.getTrust() );
 
     SW_REQUIRE_TRUE( runner.startDialogue( kThird ) );
-    SW_EXPECT_EQUAL( 0u, runner.getMarkedStatement() ); // 새 시도는 붙잡은 것을 놓는다
+    SW_EXPECT_EQUAL( 0u, runner.getRecord().getMarkedStatement() ); // 새 시도는 붙잡은 것을 놓는다
     SW_REQUIRE_TRUE( runner.mark() );
     SW_REQUIRE_TRUE( runner.advance() );
     SW_REQUIRE_EQUAL( kFirst, runner.getCurrentNodeID() );
     SW_REQUIRE_TRUE( runner.presentContradiction() ); // 붙잡은 쪽이 어긋남을 가진 경우
     SW_EXPECT_EQUAL( kBroken, runner.getCurrentNodeID() );
-    SW_EXPECT_EQUAL( 0u, runner.getMarkedStatement() );
+    SW_EXPECT_EQUAL( 0u, runner.getRecord().getMarkedStatement() );
 }
 
 /** @brief [DialogueRunnerTest] 능력치가 오르지 않은 판정은 다시 굴리지 않고 앞 결과를 쓴다 */
@@ -721,7 +721,7 @@ SW_TEST_CASE( DialogueRunnerTest, CheckIsNotRerolledAtSameSkill )
         SW_REQUIRE_TRUE( runner.startDialogue() );
         SW_EXPECT_EQUAL( firstResult, runner.getCurrentNodeID() );
     }
-    SW_EXPECT_EQUAL( 1u, runner.countChecks() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( runner.getRecord().getChecks().size() ) );
 }
 
 /** @brief [DialogueRunnerTest] 줄의 표정은 보이는 동안만 걸린다 — 다음 줄 · 대화 멈춤이 되돌리고 저장 복원이 다시 건다 */

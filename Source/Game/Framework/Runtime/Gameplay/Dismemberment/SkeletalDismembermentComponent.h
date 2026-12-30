@@ -37,7 +37,6 @@
 namespace sw
 {
     struct HitInfo;
-    class CharacterSurfaceState;
     class SpawnedChildKey;
     class Mesh;
     class SkeletalMeshComponent;
@@ -92,17 +91,8 @@ namespace sw
         bool severRegion( const hashed_string& region, const float3& impulse );
         /** @brief 잘린 영역들입니다. */
         const vector<hashed_string>& getSeveredRegions() const { return _listSeveredRegion; }
-        /** @brief 잘린 영역 수입니다. */
-        FUNCTION( Watch = "SkeletalDismemberment.SeveredCount", Tooltip = "Body regions severed from the target" )
-        uint32 getSeveredCount() const { return static_cast<uint32>( _listSeveredRegion.size() ); }
-        /** @brief 같은 오브젝트 몸 메시(`SkeletalMeshComponent`)의 LOD 단계 수(LOD 0 포함)입니다. 자른 뒤에도 원본과 같아야 한다. 몸 메시가 아직 없으면 0 입니다. */
-        FUNCTION( Watch = "SkeletalDismemberment.MeshLODCount", Tooltip = "LOD levels of the target's body mesh (LOD 0 included; 0 when it has none yet); a cut keeps the count" )
-        uint32 getBodyMeshLODCount() const;
         /** @brief 띄운 조각들입니다(자른 순서). 이 컴포넌트가 끝날 때 함께 지운다. */
         const vector<SeveredPiece>& getPieces() const { return _listPiece; }
-        /** @brief 영역 @p region 의 표면 상태에 오른 잘린 면 채널(`_severedSurfaceChannel`) 값입니다. 표에 없는 영역이거나 외형 표면 상태가 없으면 값이 없다. */
-        FUNCTION( Watch = "SkeletalDismemberment.RegionSurfaceValue", Tooltip = "Severed surface channel value of the target's body region named key" )
-        optional<float32> findRegionSurfaceValue( const hashed_string& region ) const;
 
     protected:
         /** @brief 맞음 사건을 구독합니다. */
@@ -134,9 +124,8 @@ namespace sw
         const vector<BodyRegionDef>& getRegions() const;
         /** @brief 뼈가 속한 영역 이름을 반환합니다(테이블의 본 목록 기준). 없으면 빈 이름입니다. */
         hashed_string findRegionOfBone( const hashed_string& bone ) const;
-        /** @brief 피를 올리는 표면 상태 — 같은 오브젝트 외형의 것입니다. 외형이 없거나 표면 상태가 꺼져 있으면 nullptr 입니다. */
-        const CharacterSurfaceState* findSurfaceState() const;
         /** @brief 이름의 영역 번호를 반환합니다(테이블 순서). 표가 없거나 영역이 없으면 없음입니다. */
+        FUNCTION( TestCallable )
         optional<uint32> findRegionIndex( const hashed_string& region ) const;
 
     private:

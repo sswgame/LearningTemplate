@@ -318,31 +318,7 @@ namespace sw
         void setPostProcessOverlay( const ComponentHandle& source, const PostProcessSettings& values, float32 weight ) { _director.setPostProcessOverlay( source, values, weight ); }
 
         const hashed_string& getActivePresetID() const { return _director.getActivePresetID(); }
-        /** @brief 보이는 프리셋 id 의 글입니다(없으면 `none`). */
-        FUNCTION( Watch = "CameraDirector.ActivePreset", Tooltip = "Preset the target's camera director shows (selected preset with contexts applied); none without one" )
-        string describeActivePreset() const;
-        /** @brief 고른 프리셋 id 의 글입니다(없으면 `none`). */
-        FUNCTION( Watch = "CameraDirector.SelectedPreset", Tooltip = "Preset the player or code chose on the target's camera director (before contexts); none without one" )
-        string describeSelectedPreset() const;
-        /** @brief 맨 위 층(보이는 프리셋)의 블렌드 가중치입니다(`CameraDirector::getBlendWeight`). 블렌드 중이 아니면 1 입니다. */
-        FUNCTION( Watch = "CameraDirector.BlendWeight", Tooltip = "Blend weight of the target's camera director toward its active preset (1 when not blending)" )
-        float32 getBlendWeight() const { return _director.getBlendWeight(); }
-        /** @brief 지금 포즈(블렌드 중이면 섞인 포즈)의 세로 시야각(도)입니다. */
-        FUNCTION( Watch = "CameraDirector.FieldOfView", Tooltip = "Vertical field of view of the target's camera director pose in degrees (blended)" )
-        float32              getFieldOfViewDegrees() const;
         const OcclusionFade& occlusion() const { return _occlusion; }
-        /** @brief 지금 흐린(불투명도 1 미만) 가린 물체 수입니다. 자식 계층은 세지 않는다(가림 질의에 닿은 물체만). */
-        FUNCTION( Watch = "CameraDirector.OccluderCount", Tooltip = "Objects the target's camera director fades because they hide its target (opacity below 1)" )
-        uint32 countFadedOccluders() const;
-        /** @brief 가린 물체 중 가장 낮은 불투명도입니다. 흐린 물체가 없으면 1 입니다. */
-        FUNCTION( Watch = "CameraDirector.OccluderOpacity", Tooltip = "Lowest opacity among the objects the target's camera director fades (1 when none)" )
-        float32 findLowestOccluderOpacity() const;
-        /** @brief 포즈 자리에서 따라가는 오브젝트 자리까지의 거리(m)입니다. 1인칭은 0 에 가깝고 3인칭은 암 길이다. 대상이 없거나 씬 컴포넌트가 없으면 값이 없다. */
-        FUNCTION( Watch = "CameraDirector.TargetDistance", Tooltip = "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)" )
-        optional<float32> findTargetDistance() const;
-        /** @brief 같은 오브젝트의 카메라에 건 가림 구멍의 반지름(화면 높이 비율, 구멍이 없으면 0)입니다. 카메라 컴포넌트가 없으면 값이 없다. */
-        FUNCTION( Watch = "CameraDirector.OcclusionHoleRadius", Tooltip = "Radius of the occlusion hole on the target's camera as a fraction of the screen height (0 when none)" )
-        optional<float32> findOcclusionHoleRadius() const;
         /** @brief 프리셋 카탈로그입니다(공유 캐시의 한 벌, 경로가 없거나 읽지 못했으면 빈 표). */
         const CameraPresetCatalog& getCatalog() const { return *_pCatalog; }
 
@@ -404,6 +380,7 @@ namespace sw
         /** @brief 이번 계산의 대상 정보입니다. @p pTarget 은 `findTarget` 이 이 프레임에 한 번 찾은 대상입니다(nullptr 이면 `_focusPoint` 를 씁니다). */
         CameraTarget computeTarget( const GameObject* pTarget ) const;
         /** @brief 따라가는 대상(`_target`) 오브젝트입니다. 매니저 밖이거나 사라졌으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const GameObject* findTarget() const;
         /** @brief @p pTarget 이 지난 계산 뒤 순간이동했으면 디렉터에 알립니다(`CameraDirector::onTargetTeleported`). */
         void consumeTargetTeleport( const GameObject* pTarget );
@@ -436,7 +413,8 @@ namespace sw
          * @brief 선택 프리셋을 카탈로그 순서로 다음 것(상황 프리셋은 건너뛴다)으로 바꾸고, 켜진 상황을 적용한 프리셋을 켭니다. 마지막 다음은 처음입니다.
          * @return 새 선택 프리셋 id 입니다. 고를 프리셋이 없으면 빈 id 입니다.
          */
-        hashed_string     activateNextPreset();
+        hashed_string activateNextPreset();
+        FUNCTION( TestCallable )
         const CameraPose& getPose() const { return _director.getPose(); }
         /** @brief 시간을 흘려 포즈를 구하고 같은 오브젝트의 카메라에 씁니다. 틱 안이면 카메라 시스템(`CameraSystem`)이 늦은 틱 뒤에 한 번 쓰고, 틱 밖이면 바로 보입니다. */
         FUNCTION( TestCallable )

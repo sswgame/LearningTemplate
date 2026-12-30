@@ -42,7 +42,7 @@ namespace sw
                 uint32 merged = 0;
                 pManager->forEachComponentOfType<CharacterAppearanceComponent>( key, [&merged]( const CharacterAppearanceComponent* pAppearance )
                 {
-                    if ( pAppearance->getMergedSectionCount() > 0 )
+                    if ( pAppearance->meshAssembly().isMergedApplied() )
                         ++merged;
                 } );
                 outValue = static_cast<float64>( merged );

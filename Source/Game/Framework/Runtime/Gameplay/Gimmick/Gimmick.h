@@ -173,10 +173,6 @@ namespace sw
          * @details 상태가 아니라 진단이다(저장 · 해시 · 롤백에 들지 않는다). 기록은 스텝이 이미 계산한 출력과 지난 출력을 비교할 뿐이라 비용이 노드당 비교 하나다.
          */
         void collectRecentTransitions( vector<OutputTransition>& outListTransition ) const;
-        /** @brief 노드 @p node 로 들어오는 입력 비트(지난 스텝 값)입니다. */
-        uint32 getPreviousInputBits( int32 node ) const { return _listNode[static_cast<size_t>( node )]._previousInputBits; }
-        /** @brief 트리거 노드의 지금 수준 값입니다. */
-        float32 getTriggerValue( int32 node ) const { return _listNode[static_cast<size_t>( node )]._triggerValue; }
 
         /** @brief 최근 출력 전이 기록의 용량입니다. */
         static constexpr uint32 kTransitionCapacity = 16;

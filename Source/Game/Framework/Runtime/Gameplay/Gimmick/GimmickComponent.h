@@ -164,12 +164,6 @@ namespace sw
         /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`Gimmick::populate`). */
         const vector<ValidationIssue>& getIssues() const { return _issues.getIssues(); }
         const GimmickState&            getCheckpoint() const { return _checkpoint; }
-        /**
-         * @brief 저장 목록(노드 · 대상 · 배선 · 주석)의 판입니다. 만들 때와 목록을 바꿀 수 있는 자리(`rebuild` — 읽기 · 속성 알림이 지난다, `addNode` · `addWire` · `clearCircuit`)마다 새 토큰을 받는다.
-         * @details 판은 번호가 아니라 `IdentityToken` 이다 — 비교하는 쪽이 토큰을 들고 있으니 되돌리기 · 다시 하기(`ObjectStateSerializer::restore`)가 새로 만든 컴포넌트의 판이 옛 판과 같아 보이지 않고,
-         *          프로세스 번호 발급기(가변 정적)도 없다. 기믹 그래프 창이 프레임마다 목록을 직렬화해 대조하는 대신 이 판을 본다.
-         */
-        const IdentityToken& getContentRevision() const { return _contentRevision; }
 
     private:
         friend struct GimmickSceneOps;
@@ -290,7 +284,12 @@ namespace sw
         vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
         PROPERTY( NoSave )
         ValidationContext _issues;
+        /**
+         * @brief 저장 목록(노드 · 대상 · 배선 · 주석)의 판입니다. 만들 때와 목록을 바꿀 수 있는 자리(`rebuild` — 읽기 · 속성 알림이 지난다, `addNode` · `addWire` · `clearCircuit`)마다 새 토큰을 받는다
+         * @details 판은 번호가 아니라 `IdentityToken` 이다 — 비교하는 쪽이 토큰을 들고 있으니 되돌리기 · 다시 하기(`ObjectStateSerializer::restore`)가 새로 만든 컴포넌트의 판이 옛 판과 같아 보이지 않고
+         *          프로세스 번호 발급기(가변 정적)도 없다. 기믹 그래프 창이 프레임마다 목록을 직렬화해 대조하는 대신 이 판을 본다.
+         */
         PROPERTY( NoSave )
-        IdentityToken _contentRevision; ///< `getContentRevision`
+        IdentityToken _contentRevision;
     };
 } // namespace sw

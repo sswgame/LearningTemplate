@@ -43,6 +43,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AIControllerComponentTestAccess @brief `AIControllerComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct AIControllerComponentTestAccess
+    {
+        static constexpr const utf8* kMoveStatusField = "_moveStatus";
+
+        static NavMoveStatus getMoveStatus( const AIControllerComponent& self ) { return test::ReflectedFieldRead::readReference<NavMoveStatus>( self, kMoveStatusField ); }
+    };
+
     /** @struct PawnComponentTestAccess @brief `PawnComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PawnComponentTestAccess
     {
@@ -1109,7 +1117,7 @@ SW_TEST_CASE( ControlSystemTest, AIStateSurvivesRestore )
     SW_EXPECT_TRUE( pRestored->hasDestination() );
     SW_EXPECT_NEAR( 10.0f, pRestored->getDestination()._x, 1.0e-3f );
     SW_EXPECT_TRUE( pRestored->getStateName() == hashed_string( "Chase" ) );
-    SW_EXPECT_TRUE( pRestored->getMoveStatus() == NavMoveStatus::Moving );
+    SW_EXPECT_TRUE( AIControllerComponentTestAccess::getMoveStatus( *pRestored ) == NavMoveStatus::Moving );
     const Blackboard& blackboard = pRestored->getBlackboard();
     SW_EXPECT_NEAR( 10.0f, blackboard.get( ControlTestUtil::kGoalKey ).value_or( float3{} )._x, 1.0e-3f );
     SW_EXPECT_TRUE( blackboard.get( ControlTestUtil::kDistanceKey ) == sw::optional<float32>( 7.0f ) );

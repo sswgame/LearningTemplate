@@ -10,6 +10,7 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
@@ -35,6 +36,11 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kAIDebugVisualizerField{};
+        template <>
+        constexpr PrivateField<&AIControllerComponent::_moveStatus> kAIDebugVisualizerField<struct MoveStatus>{};
+
         struct AIDebugVisualizerInternal
         {
             static constexpr int32   kVisualizerOrder    = 130; ///< 내비메시(120) 다음
@@ -144,7 +150,7 @@ namespace sw::editor
                     text._position = feet + float3{ 0.0f, kStateTextHeight, 0.0f };
                     text._statSlot = EditorVisualizerStatSlot::AIState;
                     fixed_string<constant::buffer::kMax256> label;
-                    formatstring( label, "%#\n%# / %#", pPawn->getOwner().getName().c_str(), pController->describeStateName().c_str(), EnumNameCache::getEnumName( pController->getMoveStatus() ) );
+                    formatstring( label, "%#\n%# / %#", pPawn->getOwner().getName().c_str(), pController->getStateName().empty() ? "none" : pController->getStateName().c_str(), EnumNameCache::getEnumName( kAIDebugVisualizerField<MoveStatus>.read( *pController ) ) );
                     text._text = label.c_str();
                     outDrawList._listText.push_back( std::move( text ) );
                 } );

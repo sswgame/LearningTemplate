@@ -26,6 +26,25 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NeedsComponentTestAccess @brief `NeedsComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct NeedsComponentTestAccess
+    {
+        static constexpr const utf8* kApplyBodyChannels = "applyBodyChannels";
+        static constexpr const utf8* kNeedsField = "_needs";
+        static constexpr const utf8* kFindUsableCatalog = "findUsableCatalog";
+
+        [[nodiscard]] static bool setNeedRatio( NeedsComponent& self, const hashed_string& needID, float32 ratio )
+        {
+            const NeedCatalog* pCatalog = test::ReflectedMethod<const NeedCatalog *()>::call( self, kFindUsableCatalog );
+            const NeedDef*     pDef     = pCatalog != nullptr ? pCatalog->findNeed( needID ) : nullptr;
+            if ( pDef == nullptr )
+                return false;
+            test::ReflectedFieldRead::edit<NeedSet>( self, kNeedsField ).setValue( *pCatalog, needID, pDef->_max * ratio );
+            test::ReflectedMethod<void( const NeedCatalog &, TickContext * )>::call( self, kApplyBodyChannels, *pCatalog, nullptr );
+            return true;
+        }
+    };
+
     /** @struct UtilityGridComponentTestAccess @brief `UtilityGridComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UtilityGridComponentTestAccess
     {
@@ -40,6 +59,10 @@ namespace
         static constexpr const utf8* kBuildNearest = "buildNearest";
 
         static bool buildNearest( CombatBuildComponent& self, GameObjectManager& manager ) { return test::ReflectedMethod<bool( GameObjectManager& )>::call( self, kBuildNearest, manager ); }
+
+        static constexpr const utf8* kBuildCountField = "_buildCount";
+
+        static int32 getBuildCount( const CombatBuildComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kBuildCountField ); }
     };
 
     /** @struct ClueSenseComponentTestAccess @brief `ClueSenseComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -48,6 +71,10 @@ namespace
         static constexpr const utf8* kSetSenseActive = "setSenseActive";
 
         static void setSenseActive( ClueSenseComponent& self, GameObjectManager& manager, bool bActive ) { test::ReflectedMethod<void( GameObjectManager&, bool )>::call( self, kSetSenseActive, manager, bActive ); }
+
+        static constexpr const utf8* kMarkedField = "_listMarked";
+
+        static int32 getMarkedCount( const ClueSenseComponent& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<TComponentHandle<InteractableComponent>>>( self, kMarkedField ).size() ); }
     };
 
     /** @struct InteractableComponentTestAccess @brief `InteractableComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -119,7 +146,7 @@ SW_TEST_CASE( SurvivalOutageTest, DepressedMoodSlowsMovement )
     pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
     SW_EXPECT_NEAR( 1.0f, MovementConstraint::read( *pObject )._speedScale, 1.0e-3f );
 
-    SW_REQUIRE_TRUE( pNeeds->setNeedRatio( hashed_string( "mood" ), 0.1f ) );
+    SW_REQUIRE_TRUE( NeedsComponentTestAccess::setNeedRatio( *pNeeds, hashed_string( "mood" ), 0.1f ) );
     SW_EXPECT_NEAR( 0.85f, MovementConstraint::read( *pObject )._speedScale, 1.0e-3f );
 }
 
@@ -138,7 +165,7 @@ SW_TEST_CASE( SurvivalOutageTest, CombatBuildRaisesTheNearestSiteOnce )
     SW_EXPECT_TRUE( CombatBuildComponentTestAccess::buildNearest( *pBuild, manager ) );
     SW_EXPECT_TRUE( pBarricade->isStanding() );
     SW_EXPECT_FALSE( CombatBuildComponentTestAccess::buildNearest( *pBuild, manager ) );
-    SW_EXPECT_EQUAL( 1, pBuild->getBuildCount() );
+    SW_EXPECT_EQUAL( 1, CombatBuildComponentTestAccess::getBuildCount( *pBuild ) );
 }
 
 /** @brief [SurvivalOutageTest] 단서 감각은 반경 안의 대상만 잡고 끄면 모두 놓습니다. */
@@ -154,13 +181,13 @@ SW_TEST_CASE( SurvivalOutageTest, ClueSenseMarksOnlyWhatIsNear )
     pInteractable->setDefinition( InteractionDef{} );
 
     ClueSenseComponentTestAccess::setSenseActive( *pSense, manager, true );
-    SW_EXPECT_EQUAL( 1, pSense->getMarkedCount() );
+    SW_EXPECT_EQUAL( 1, ClueSenseComponentTestAccess::getMarkedCount( *pSense ) );
     // 고른 대상의 요청이 켜졌다 꺼져도 감각의 강조는 남는다
     pInteractable->setHighlightRequested( InteractionHighlightSource::Focus, true );
     pInteractable->setHighlightRequested( InteractionHighlightSource::Focus, false );
     SW_EXPECT_TRUE( InteractableComponentTestAccess::getHighlightRequest( *pInteractable ) == InstanceHighlightStyle::Outline );
     ClueSenseComponentTestAccess::setSenseActive( *pSense, manager, false );
-    SW_EXPECT_EQUAL( 0, pSense->getMarkedCount() );
+    SW_EXPECT_EQUAL( 0, ClueSenseComponentTestAccess::getMarkedCount( *pSense ) );
     SW_EXPECT_TRUE( InteractableComponentTestAccess::getHighlightRequest( *pInteractable ) == InstanceHighlightStyle::None );
 }
 

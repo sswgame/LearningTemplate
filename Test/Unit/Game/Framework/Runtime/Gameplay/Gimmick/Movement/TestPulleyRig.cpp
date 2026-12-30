@@ -32,6 +32,10 @@ namespace
         static constexpr const utf8* kGetRopeLength = "getRopeLength";
 
         static float32 getRopeLength( const WinchComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetRopeLength ); }
+
+        static constexpr const utf8* kHookedObjectIDField = "_hookedObjectID";
+
+        static bool isHooked( const WinchComponent& self ) { return test::ReflectedFieldRead::read<uint64>( self, kHookedObjectIDField ) != 0; }
     };
 
     struct PulleyRigTestInternal
@@ -147,13 +151,13 @@ SW_TEST_CASE( PulleyRigTest, WinchHooksAndReleasesTheNearestLooseBody )
     manager.beginPlay();
 
     SW_REQUIRE_TRUE( pWinch->toggleHook() );
-    SW_EXPECT_TRUE( pWinch->isHooked() );
+    SW_EXPECT_TRUE( WinchComponentTestAccess::isHooked( *pWinch ) );
     SW_EXPECT_TRUE( pNear->getOwner().getParent() == &pWinch->getOwner() );
     SW_EXPECT_TRUE( pFar->getOwner().getParent() == nullptr );
     SW_EXPECT_NEAR( 4.0f, WinchComponentTestAccess::getRopeLength( *pWinch ), 0.01f ); // 바퀴(y 5)에서 짐(y 1)까지
 
     SW_REQUIRE_TRUE( pWinch->toggleHook() );
-    SW_EXPECT_FALSE( pWinch->isHooked() );
+    SW_EXPECT_FALSE( WinchComponentTestAccess::isHooked( *pWinch ) );
     SW_EXPECT_TRUE( pNear->getOwner().getParent() == nullptr );
 }
 

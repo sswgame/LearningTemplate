@@ -201,39 +201,12 @@ namespace sw
                 ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_bag;
         }
-        /** @brief 가방에서 아이템이 든 칸 수입니다. 시작 전이면 0 입니다. */
-        FUNCTION( Watch = "Equipment.BagUsedSlots", Tooltip = "Equipment bag slots that hold an item" )
-        int32 countUsedBagSlots() const { return _bag.has_value() ? _bag->getSlotCount() - _bag->countEmptySlots() : 0; }
-        /** @brief 가방 칸 @p bagSlot(0 부터)에 든 개수입니다(빈 칸은 0). 칸 번호가 가방 밖이면 값이 없습니다. */
-        FUNCTION( Watch = "Equipment.BagCount", Tooltip = "How many items the equipment bag slot key holds (0 when empty)" )
-        optional<int32> findBagSlotCount( int32 bagSlot ) const;
-        /** @brief 장비 칸 @p slot 에 낀 아이템 id 입니다. 비었거나 없는 칸이면 `(empty)` 입니다. */
-        FUNCTION( Watch = "Equipment.Worn", Tooltip = "Item the character's equipment wears in the slot named by key ('(empty)' when empty)" )
-        string describeWornItem( const hashed_string& slot ) const;
         /** @brief 가방에 든 아이템 @p itemID 개수의 합입니다. */
         FUNCTION( Watch = "Equipment.ItemCount", Tooltip = "How many of the item key the equipment bag holds" )
         int32 countItem( const hashed_string& itemID ) const { return _bag.has_value() ? _bag->getItemCount( itemID ) : 0; }
         /** @brief 낀 장비 능력치 @p stat(예: armor)의 합입니다(숨김 칸 제외, `Equipment::computeStats`). */
         FUNCTION( Watch = "Equipment.Stat", Tooltip = "Sum of the stat key over the worn equipment (suppressed slots excluded)" )
         float32 computeEquippedStat( const hashed_string& stat ) const;
-        /** @brief 장비 칸 @p slot 에 낀 것의 강화 단계입니다. 비었거나 없는 칸이면 값이 없습니다. */
-        FUNCTION( Watch = "Equipment.EnhanceLevel", Tooltip = "Enhancement level of the item worn in the slot named by key (no value when empty)" )
-        optional<int32> findWornEnhanceLevel( const hashed_string& slot ) const;
-        /** @brief 가방 칸 @p bagSlot 에 든 것의 강화 단계입니다. 빈 칸이거나 가방 밖이면 값이 없습니다. */
-        FUNCTION( Watch = "Equipment.BagEnhanceLevel", Tooltip = "Enhancement level of the item in the equipment bag slot key (no value when empty)" )
-        optional<int32> findBagEnhanceLevel( int32 bagSlot ) const;
-        /** @brief 가방 칸 @p bagSlot 장비의 다음 강화 성공 확률(%)입니다. 강화할 단계가 없으면 값이 없습니다. */
-        FUNCTION( Watch = "Equipment.BagEnhanceChance", Tooltip = "Success chance in percent of the next enhancement of the bag slot key, including the failure bonus" )
-        optional<float32> findBagEnhanceChance( int32 bagSlot ) const;
-        /** @brief 장비 칸 @p slot 에 낀 것의 어빌리티 칸 내용을 칸 번호 순서로 쉼표로 이어 씁니다(빈 칸은 `-`). 어빌리티 칸이 없으면 `(none)` 입니다. */
-        FUNCTION( Watch = "Equipment.Sockets", Tooltip = "Socketed items of the slot named by key, comma separated ('-' for an empty socket, '(none)' without sockets)" )
-        string describeWornSockets( const hashed_string& slot ) const;
-        /** @brief 낀 장비 가운데 태그 @p tag 나 그 하위 태그를 단 것의 수입니다(`Equipment::countWornTag` — 태그 수 효과 `<TagSet>` 의 단계가 보는 값). 태그 표에 없는 이름이거나 장비가 없으면 값이 없습니다. */
-        FUNCTION( Watch = "Equipment.WornTagCount", Tooltip = "Worn items carrying the tag named key or a child tag (suppressed slots excluded) - the count <TagSet> tiers read" )
-        optional<int32> findWornTagCount( string_view tag ) const;
-        /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult` —한 적이 없으면 `None`). */
-        FUNCTION( Watch = "Equipment.LastEnhance", Tooltip = "Outcome of the last enhancement: None, Success, Kept, Downgraded or Destroyed" )
-        string describeLastEnhance() const;
         /** @brief 지금 이 장비가 어빌리티 시스템에 걸어 둔 착용 효과 수입니다(능력치 효과는 빼고 센다). */
         FUNCTION( Watch = "Equipment.EffectCount", Tooltip = "Worn effects this equipment keeps applied on the ability system (stat modifiers not counted)" )
         int32 countAppliedEffects() const;

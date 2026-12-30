@@ -114,9 +114,6 @@ namespace sw
 
         /** @brief 고를 모델 목록을 바꿉니다. 다음 시작부터 적용됩니다. */
         void setModels( const vector<FoliageMesh>& listModel ) { _listModel = listModel; }
-        /** @brief 플레이 시작에 스폰해 둔 소품 수입니다. */
-        FUNCTION( Watch = "PropScatter.PlacedCount", Tooltip = "Props the target's scatter spawned at play start" )
-        uint32 getPlacedCount() const { return static_cast<uint32>( _listSpawned.size() ); }
 
     private:
         void spawnProps();

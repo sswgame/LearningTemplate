@@ -98,9 +98,6 @@ namespace sw
         void fadeInFromBlack( Duration duration );
         /** @brief 페이드 서비스를 반환합니다(읽기 전용). */
         const Fade& getFade() const { return _fade; }
-        /** @brief 화면을 덮은 검은 페이드의 불투명도입니다(0 = 걷힘, 1 = 완전 검정). 시나리오가 씬 전환 뒤 덮개가 걷히는 것을 본다. */
-        FUNCTION( Watch = "Screen.CoverAlpha", Tooltip = "Opacity of the black screen fade (0 clear, 1 black)" )
-        float32 getCoverAlpha() const { return _fade.getOverlayAlpha(); }
 
     private:
         /** @brief 전환 상태를 초기화합니다. */

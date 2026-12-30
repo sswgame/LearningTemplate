@@ -18,10 +18,35 @@
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNeedSet )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct NeedsComponentTestAccess @brief `NeedsComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct NeedsComponentTestAccess
+    {
+        static constexpr const utf8* kActionCountField = "_actionCount";
+        static constexpr const utf8* kApplyBodyChannels = "applyBodyChannels";
+        static constexpr const utf8* kNeedsField = "_needs";
+        static constexpr const utf8* kFindUsableCatalog = "findUsableCatalog";
+
+        static int32 getActionCount( const NeedsComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kActionCountField ); }
+        [[nodiscard]] static bool setNeedRatio( NeedsComponent& self, const hashed_string& needID, float32 ratio )
+        {
+            const NeedCatalog* pCatalog = test::ReflectedMethod<const NeedCatalog *()>::call( self, kFindUsableCatalog );
+            const NeedDef*     pDef     = pCatalog != nullptr ? pCatalog->findNeed( needID ) : nullptr;
+            if ( pDef == nullptr )
+                return false;
+            test::ReflectedFieldRead::edit<NeedSet>( self, kNeedsField ).setValue( *pCatalog, needID, pDef->_max * ratio );
+            test::ReflectedMethod<void( const NeedCatalog &, TickContext * )>::call( self, kApplyBodyChannels, *pCatalog, nullptr );
+            return true;
+        }
+    };
+} // namespace
 
 constexpr float32 kNeedTolerance = MathUtil::kCoarseEpsilon;
 
@@ -186,10 +211,10 @@ SW_TEST_CASE( NeedSetTest, BodyChannelFollowsTheNeedInSteps )
     NeedsComponent*               pNeeds      = pObject->addComponent<NeedsComponent>();
     pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
     SW_EXPECT_FALSE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
-    SW_REQUIRE_TRUE( pNeeds->setNeedRatio( hashed_string( "weight" ), 1.0f ) );
+    SW_REQUIRE_TRUE( NeedsComponentTestAccess::setNeedRatio( *pNeeds, hashed_string( "weight" ), 1.0f ) );
     SW_REQUIRE_TRUE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
     SW_EXPECT_NEAR( 1.0f, *pAppearance->findRuntimeBodyChannel( "Body.Weight" ), kNeedTolerance );
-    SW_EXPECT_FALSE( pNeeds->setNeedRatio( hashed_string( "nothing" ), 1.0f ) );
+    SW_EXPECT_FALSE( NeedsComponentTestAccess::setNeedRatio( *pNeeds, hashed_string( "nothing" ), 1.0f ) );
 }
 
 SW_TEST_CASE( NeedSetTest, CatalogRefusesBrokenReferences )
@@ -232,7 +257,7 @@ SW_TEST_CASE( NeedsComponentTest, StageEffectFollowsTheValue )
     TickContext shortTick{ *pObject, GameSeconds{ 1.0f } };
     pNeeds->onTick( shortTick );
     SW_EXPECT_EQUAL( 0u, pAbilities->effects().getCount() );
-    SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
+    SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
 }
 
 /** @brief [NeedsComponentTest] 따라잡기는 데이터가 켠 컴포넌트만 내려가 있던 시간을 흘립니다. */
@@ -277,10 +302,10 @@ SW_TEST_CASE( NeedsComponentTest, AutonomousActionTakesItsDuration )
     manager.update( GameSeconds{ 0.5f } );
     manager.update( GameSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 20.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
-    SW_EXPECT_EQUAL( 0, pNeeds->getActionCount() );
+    SW_EXPECT_EQUAL( 0, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
     manager.update( GameSeconds{ 0.5f } ); // 고른 뒤 2 단위
     SW_EXPECT_NEAR( 70.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
-    SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
+    SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
 }
 
 SW_TEST_FILE_END()

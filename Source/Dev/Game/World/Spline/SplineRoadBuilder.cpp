@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
 
 #include "Engine/Data/Curve/SplinePath.h"
@@ -26,6 +27,7 @@
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
+#include "Foundation/Reflection/ReflectedFieldRead.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 // 개발 구성에만 있다(GameFrameworkDev 모듈, 매니페스트가 배포에서 끈다). 배포의 길은 쿠킹이 구운 메시만 읽는다.
@@ -33,6 +35,13 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kSplineRoadBuilderField{};
+        template <>
+        constexpr PrivateField<&SplineRoadComponent::_previewState> kSplineRoadBuilderField<struct Preview>{};
+        template <>
+        constexpr PrivateField<&SplineRoadComponent::_terrainFalloff> kSplineRoadBuilderField<struct TerrainFalloff>{};
+
         struct SplineRoadBuilderInternal
         {
             static constexpr float32 kMinLength         = MathUtil::kLooseEpsilon;
@@ -227,7 +236,7 @@ namespace sw
                 using Internal = SplineRoadBuilderInternal;
                 // 길 쪽에서 덮는 지형을 고친다. 곁 출력도 같은 대상 오브젝트의 길만 모으므로 두 함수가 같은 길을 본다.
                 const SplineRoadComponent* const pRoad    = object.getComponent<SplineRoadComponent>();
-                TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
+                TerrainComponent* const          pTerrain = pRoad != nullptr && ReflectedFieldRead::read<bool>( *pRoad, "_bFlattenTerrain" ) ? Internal::findRoadTerrain( *pRoad ) : nullptr;
                 if ( pTerrain == nullptr || pTerrain->getHeightfieldPath() == outputID )
                     return ChangeResult::Unchanged;
                 if ( PropertySerializer::applyPropertyText( *pTerrain, hashed_string( "_heightfieldPath" ), outputID ) == false )
@@ -252,7 +261,7 @@ namespace sw
                 for ( const SceneCookObject& object : listObject )
                 {
                     const SplineRoadComponent* const pRoad    = object._pObject->getComponent<SplineRoadComponent>();
-                    TerrainComponent* const          pCovered = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
+                    TerrainComponent* const          pCovered = pRoad != nullptr && ReflectedFieldRead::read<bool>( *pRoad, "_bFlattenTerrain" ) ? Internal::findRoadTerrain( *pRoad ) : nullptr;
                     if ( pCovered == nullptr )
                         continue;
                     if ( pTerrain != nullptr && pCovered != pTerrain )
@@ -279,7 +288,7 @@ namespace sw
                     const SplineRoadComponent& road    = *ordered.second;
                     const SplineComponent*     pSpline = road.getOwner().getComponent<SplineComponent>();
                     TerrainHeightLayer         layer;
-                    if ( pSpline == nullptr || SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), heightfield, layer ) == false )
+                    if ( pSpline == nullptr || SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), kSplineRoadBuilderField<TerrainFalloff>.read( road ), heightfield, layer ) == false )
                     {
                         SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayerNotBuilt", "Terrain layer cook: the road on '%#' has no usable curve or shape - '%#' is not written", road.getOwner().getName().c_str(),
                                          outputPath.str() );
@@ -317,9 +326,9 @@ namespace sw
                 const SplineComponent* const pSpline = road.getOwner().getComponent<SplineComponent>();
                 if ( pSpline == nullptr )
                     return;
-                const SplineRoadComponent::PreviewState& state = road.getPreviewState();
+                const SplineRoadComponent::PreviewState& state = kSplineRoadBuilderField<Preview>.read( road );
                 // 지형이 늦게 읽혔거나 다시 읽혔으면(세대가 바뀌었으면) 레이어를 다시 넣는다. 깎기를 끈 길은 곡선 번호만 본다.
-                const TerrainComponent* const pTerrain      = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
+                const TerrainComponent* const pTerrain      = ReflectedFieldRead::read<bool>( road, "_bFlattenTerrain" ) ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 const bool                    bTerrainStale = pTerrain != nullptr && ( pTerrain != state._pLayerTerrain || pTerrain->getHeightfieldGeneration() != state._layerTerrainGeneration );
                 if ( pSpline->getPathRevision() == state._lastRevision && bTerrainStale == false )
                     return;
@@ -340,14 +349,14 @@ namespace sw
             void release( SplineRoadComponent& road, GameObjectManager& manager ) override
             {
                 (void)TerrainHeightLayerStack::removeLayerExcept( manager, &road, nullptr ); // 넣은 적이 없는 지형은 뺄 것이 없다
-                road.getPreviewState()._pLayerTerrain = nullptr;
+                kSplineRoadBuilderField<Preview>.edit( road )._pLayerTerrain = nullptr;
             }
 
         private:
             /** @brief 같은 오브젝트의 스플라인 로컬 곡선으로 메시를 짓고 같은 오브젝트의 메시 컴포넌트에 겁니다. 스플라인이 없으면 오류를 한 번 남깁니다. */
             static void rebuildMesh( SplineRoadComponent& road )
             {
-                SplineRoadComponent::PreviewState& state   = road.getPreviewState();
+                SplineRoadComponent::PreviewState& state   = kSplineRoadBuilderField<Preview>.edit( road );
                 const GameObject&                  owner   = road.getOwner();
                 const SplineComponent* const       pSpline = road.getOwner().getComponent<SplineComponent>();
                 using Problem                              = SplineRoadComponent::PreviewState::Problem;
@@ -383,10 +392,10 @@ namespace sw
             /** @brief 지형 깎기를 켰으면 길 아래 지형에 이 길의 높이 레이어를 넣고(바꾸고), 껐으면 뺍니다. 지형의 원본 높이는 건드리지 않습니다. */
             static void flattenTerrain( SplineRoadComponent& road )
             {
-                SplineRoadComponent::PreviewState& state    = road.getPreviewState();
+                SplineRoadComponent::PreviewState& state    = kSplineRoadBuilderField<Preview>.edit( road );
                 const SplineComponent* const       pSpline  = road.getOwner().getComponent<SplineComponent>();
                 const GameObjectManager* const     pManager = road.findManager();
-                TerrainComponent* const            pTerrain = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
+                TerrainComponent* const            pTerrain = ReflectedFieldRead::read<bool>( road, "_bFlattenTerrain" ) ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
                 if ( pManager != nullptr )
                     (void)TerrainHeightLayerStack::removeLayerExcept( *pManager, &road, pTerrain ); // 넣은 적이 없는 지형은 뺄 것이 없다
@@ -394,7 +403,7 @@ namespace sw
                 if ( pSpline == nullptr || pTerrain == nullptr )
                     return;
                 TerrainHeightLayer layer;
-                if ( SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), pTerrain->getHeightfield(), layer ) == false )
+                if ( SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), kSplineRoadBuilderField<TerrainFalloff>.read( road ), pTerrain->getHeightfield(), layer ) == false )
                     return;
                 layer._pSource = &road;
                 if ( TerrainHeightLayerStack::setLayer( *pTerrain, std::move( layer ) ) == false )

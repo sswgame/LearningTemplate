@@ -103,10 +103,4 @@ namespace sw
         pBody->addForce( step._acceleration * mass );
         pBody->setAngularVelocity( step._angularVelocity );
     }
-
-    float32 AircraftComponent::getAirspeed() const
-    {
-        const RigidBodyComponent* pBody = getOwner().getComponent<RigidBodyComponent>();
-        return pBody != nullptr ? pBody->getLinearVelocity().getLength() : 0.0f;
-    }
 } // namespace sw

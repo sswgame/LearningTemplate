@@ -70,9 +70,6 @@ namespace sw
         void recoverEnergy( int32 hours );
         FUNCTION( Watch = "Life.Energy", Tooltip = "Production energy left (LifeSkillComponent)" )
         int32 getEnergy() const;
-        /** @brief 감시 값용 레벨입니다. @p skill 은 `LifeSkillType` 이름이고 모르는 이름이면 값이 없습니다. */
-        FUNCTION( Watch = "Life.Level", Tooltip = "Life-skill level of the skill named key" )
-        optional<int32> findLevel( const hashed_string& skill ) const;
 
     private:
         /** @brief 곡선 값이 선언 범위 밖이면 false 입니다(`setFormula` 가 오류를 남긴다). */

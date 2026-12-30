@@ -18,6 +18,7 @@
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Character/AI/AIPerceptionTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -45,6 +46,14 @@ namespace
         static constexpr const utf8* kStepOnce = "stepOnce";
 
         static void stepOnce( FlashReactionComponent& self ) { test::ReflectedMethod<void()>::call( self, kStepOnce ); }
+
+        static constexpr const utf8* kBlindnessField = "_blindness";
+        static constexpr const utf8* kDeafnessField = "_deafness";
+        static constexpr const utf8* kScreenWeightField = "_screenWeight";
+
+        static float32 getBlindness( const FlashReactionComponent& self ) { return test::ReflectedFieldRead::read<float32>( self, kBlindnessField ); }
+        static float32 getDeafness( const FlashReactionComponent& self ) { return test::ReflectedFieldRead::read<float32>( self, kDeafnessField ); }
+        static float32 getScreenWeight( const FlashReactionComponent& self ) { return test::ReflectedFieldRead::read<float32>( self, kScreenWeightField ); }
     };
 
     struct FlashbangTestUtil
@@ -96,12 +105,12 @@ SW_TEST_CASE( FlashbangTest, DetonationBlindsAndRecovers )
         FlashbangComponentTestAccess::stepOnce( *pFlash );
     }
     SW_REQUIRE_TRUE( pFlash->hasExploded() );
-    SW_EXPECT_NEAR( 1.0f, pVictim->getBlindness(), 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, pVictim->getDeafness(), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, FlashReactionComponentTestAccess::getBlindness( *pVictim ), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, FlashReactionComponentTestAccess::getDeafness( *pVictim ), 1.0e-4f );
 
     Util::stepSeconds( *pVictim, 7 );
-    SW_EXPECT_EQUAL( 0.0f, pVictim->getBlindness() );
-    SW_EXPECT_EQUAL( 0.0f, pVictim->getDeafness() );
+    SW_EXPECT_EQUAL( 0.0f, FlashReactionComponentTestAccess::getBlindness( *pVictim ) );
+    SW_EXPECT_EQUAL( 0.0f, FlashReactionComponentTestAccess::getDeafness( *pVictim ) );
 }
 
 /** @brief [FlashbangTest] 광과민 설정은 화면 덧칠만 낮추고 눈 멂(AI · 판정)은 그대로다 */
@@ -119,8 +128,8 @@ SW_TEST_CASE( FlashbangTest, PhotosensitivitySettingDimsOnlyTheScreen )
     SW_REQUIRE_NOT_NULL( pVictim );
     pVictim->applyFlash( 1.0f, 0.0f );
 
-    SW_EXPECT_NEAR( 1.0f, pVictim->getBlindness(), 1.0e-4f );
-    SW_EXPECT_NEAR( 0.25f, pVictim->getScreenWeight(), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, FlashReactionComponentTestAccess::getBlindness( *pVictim ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.25f, FlashReactionComponentTestAccess::getScreenWeight( *pVictim ), 1.0e-4f );
 }
 
 /** @brief [FlashbangTest] 눈이 먼 AI 는 앞의 대상을 보지 못하고, 풀리면 다시 본다 */

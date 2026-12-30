@@ -198,23 +198,6 @@ namespace sw
         bool isRevealing() const { return _revealProgress < static_cast<float32>( _revealTotal ); }
         FUNCTION( Watch = "Dialogue.Trust", Tooltip = "Trust left in the cross-examination" )
         int32 getTrust() const;
-        FUNCTION( Watch = "Dialogue.Marked", Tooltip = "Node id of the held testimony statement (0: none)" )
-        uint32 getMarkedStatement() const { return _record.getMarkedStatement(); }
-        FUNCTION( Watch = "Dialogue.ChoiceRemaining", Tooltip = "Seconds left to answer the choice" )
-        float32 getChoiceRemaining() const { return _choiceTimer.getRemaining(); }
-        FUNCTION( Watch = "Dialogue.Backlog", Tooltip = "Number of lines in the dialogue log" )
-        uint32 countBacklog() const { return static_cast<uint32>( _record.getBacklog().size() ); }
-        FUNCTION( Watch = "Dialogue.Checks", Tooltip = "Number of dice checks made" )
-        uint32 countChecks() const { return static_cast<uint32>( _record.getChecks().size() ); }
-        FUNCTION( Watch = "Dialogue.Choices", Tooltip = "Number of choices made" )
-        int32 countChoices() const { return _record.computeStats()._choiceCount; }
-        FUNCTION( Watch = "Dialogue.Remembered", Tooltip = "Number of choices the speaker remembers" )
-        int32 countRemembered() const { return _record.computeStats()._rememberedCount; }
-        FUNCTION( Watch = "Dialogue.Silent", Tooltip = "Number of choices left unanswered" )
-        int32 countSilent() const { return _record.computeStats()._silentCount; }
-        /** @brief 법정 기록에 든 증거의 설명 개정 번호입니다. 없으면 비어 있습니다. */
-        FUNCTION( Watch = "Dialogue.Evidence", Tooltip = "Description revision of the court record entry given as key" )
-        optional<int32> findEvidenceRevision( const hashed_string& evidenceID ) const { return _record.getEvidence().findRevision( evidenceID ); }
         /**
          * @brief 에디터 대사 미리보기입니다. 이 러너의 그래프가 @p graphPath 면 줄을 보이고 화자 @p speakerID 에 묶인 오브젝트를 돌려줍니다(에디터가 그것을 고른다).
          * @details 다른 그래프의 러너는 아무것도 하지 않고 무효 핸들을 돌려준다. 화자 이름은 이 러너의 그래프 화자 목록에서 푼다 — 씬 오브젝트를 이름으로 찾지 않는다.

@@ -43,8 +43,6 @@ namespace sw
 
         FUNCTION( Watch = "Suit.Worn", Tooltip = "1 while the power armor is worn" )
         bool isWorn() const { return _bWorn != SW_FALSE; }
-        FUNCTION( Watch = "Suit.Charge", Tooltip = "Power left in the suit in seconds" )
-        float32 getCharge() const { return _charge; }
 
     private:
         /** @brief 입었으면 벗고, 아니면 입습니다(게임 스레드, 틱 밖). 가방에 강화복이 없거나, 동력도 코어도 없으면 false 입니다. */

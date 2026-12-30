@@ -280,37 +280,6 @@ namespace sw
         return pForensic != nullptr && pForensic->match( id.view() );
     }
 
-    uint32 CaseViewComponent::countRows() const
-    {
-        vector<PanelRow>         listRow;
-        DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
-        if ( pRunner == nullptr )
-            return 0;
-        if ( _page == CaseViewPage::Actions )
-            populateActionRows( *pRunner, listRow );
-        else if ( _page == CaseViewPage::Record )
-            populateRecordRows( *pRunner, listRow );
-        else
-            return static_cast<uint32>( pRunner->getRecord().getBacklog().size() ) + 1;
-        return static_cast<uint32>( listRow.size() );
-    }
-
-    bool CaseViewComponent::isObjectOn( GameObjectHandle handle ) const
-    {
-        const GameObjectManager* pManager = getOwner().getManager();
-        const GameObject*        pObject  = pManager != nullptr && handle.isValid() ? pManager->resolveGameObject( handle ) : nullptr;
-        return pObject != nullptr && pObject->isActiveSelf();
-    }
-
-    bool CaseViewComponent::isModelShown() const
-    {
-        const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
-        if ( pRunner == nullptr )
-            return false;
-        const CaseInspectModel* pModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _listModel, pRunner->getInspected() );
-        return pModel != nullptr && isObjectOn( pModel->_object );
-    }
-
     void CaseViewComponent::update( GameObjectManager& manager )
     {
         const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();

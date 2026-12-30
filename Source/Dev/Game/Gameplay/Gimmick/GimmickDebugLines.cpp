@@ -5,6 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 
@@ -14,6 +15,14 @@
 
 namespace sw
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kGimmickDebugLinesField{};
+        template <>
+        constexpr PrivateField<&Gimmick::_listNode> kGimmickDebugLinesField<struct ListNode>{};
+    } // namespace
+
     void GimmickDebugLines::write( DebugHUDSectionWriter& writer, const Gimmick& circuit, uint32 maxLines )
     {
         // 켜진 비트를 포트 이름으로 — 비트 번호는 사람이 읽지 못한다.
@@ -41,9 +50,9 @@ namespace sw
             value.append( "out " );
             appendPortNames( value, type._listOutput, circuit.getOutputBits( node ) );
             value.append( "  in " );
-            appendPortNames( value, type._listInput, circuit.getPreviousInputBits( node ) );
+            appendPortNames( value, type._listInput, kGimmickDebugLinesField<ListNode>.read( circuit )[static_cast<size_t>( node )]._previousInputBits );
             if ( type._category == GimmickNodeCategory::Trigger )
-                value.appendFormat( "  trigger %#", circuit.getTriggerValue( node ) );
+                value.appendFormat( "  trigger %#", kGimmickDebugLinesField<ListNode>.read( circuit )[static_cast<size_t>( node )]._triggerValue );
             if ( type._floatStateCount > 0 )
                 value.appendFormat( "  value %#", circuit.getActuatorValue( node ) );
             fixed_string<constant::buffer::kMax128> label;

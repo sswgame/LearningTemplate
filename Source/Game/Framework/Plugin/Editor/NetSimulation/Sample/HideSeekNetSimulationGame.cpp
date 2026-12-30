@@ -10,6 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
@@ -29,6 +30,14 @@
 
 namespace sw
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kHideSeekNetSimulationGameField{};
+        template <>
+        constexpr PrivateField<&HideSeekViewComponent::_pose> kHideSeekNetSimulationGameField<struct PoseNumber>{};
+    } // namespace
+
     /** @brief 숨바꼭질의 한 프로세스 재생 게임입니다. 파일 머리말 참고. */
     class HideSeekNetSimulationGame final : public INetSimulationGame
     {
@@ -65,7 +74,7 @@ namespace sw
                 else if ( key == "Winner" )
                     outValue.setNumber( pGame->getWinner() );
                 else if ( key == "Pose" )
-                    outValue.setNumber( pAvatar->getPose() );
+                    outValue.setNumber( kHideSeekNetSimulationGameField<PoseNumber>.read( *pAvatar ) );
                 else if ( key == "Clones" )
                     outValue.setNumber( pAvatar->getCloneCount() );
                 else

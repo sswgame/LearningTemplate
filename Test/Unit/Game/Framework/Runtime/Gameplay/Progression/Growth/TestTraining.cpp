@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -25,12 +26,33 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TrainingDummyComponentTestAccess @brief `TrainingDummyComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct TrainingDummyComponentTestAccess
+    {
+        static bool strike( TrainingDummyComponent& self, float32 amount )
+        {
+            AbilitySystemComponent* const pAbility = self.getOwner().getComponent<AbilitySystemComponent>();
+            if ( pAbility == nullptr || amount <= 0.0f )
+                return false;
+            const optional<float32> health = pAbility->attributes().findBaseValue( pAbility->getHealthAttribute() );
+            return health.has_value() && pAbility->setAttributeBaseValue( pAbility->getHealthAttribute(), *health - amount );
+        }
+    };
+
     /** @struct TrainingComponentTestAccess @brief `TrainingComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct TrainingComponentTestAccess
     {
         static constexpr const utf8* kAdvanceOffline = "advanceOffline";
 
         static void advanceOffline( TrainingComponent& self, Duration away ) { test::ReflectedMethod<void( Duration )>::call( self, kAdvanceOffline, away ); }
+
+        static constexpr const utf8* kCompletedCountField = "_completedCount";
+        static constexpr const utf8* kSparHitsField = "_sparHits";
+        static constexpr const utf8* kLastPassedField = "_bLastPassed";
+
+        static int32 getCompletedCount( const TrainingComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kCompletedCountField ); }
+        static int32 getSparHits( const TrainingComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kSparHitsField ); }
+        static bool isLastPassed( const TrainingComponent& self ) { return test::ReflectedFieldRead::read<bool>( self, kLastPassedField ); }
     };
 
     struct TrainingFixture
@@ -80,9 +102,9 @@ namespace
 SW_TEST_CASE( TrainingTest, DummyMeasuresCombosAndRefills )
 {
     TrainingFixture fixture;
-    SW_REQUIRE_TRUE( fixture._pDummy->strike( 10.0f ) );
+    SW_REQUIRE_TRUE( TrainingDummyComponentTestAccess::strike( *fixture._pDummy, 10.0f ) );
     fixture.run( 0.5f );
-    SW_REQUIRE_TRUE( fixture._pDummy->strike( 10.0f ) );
+    SW_REQUIRE_TRUE( TrainingDummyComponentTestAccess::strike( *fixture._pDummy, 10.0f ) );
     SW_EXPECT_EQUAL( 2, fixture._pDummy->getHitCount() );
     SW_EXPECT_EQUAL( 2, fixture._pDummy->getBestCombo() );
     SW_EXPECT_NEAR( 20.0f, fixture._pDummy->getTotalDamage(), 1.0e-4f );
@@ -90,7 +112,7 @@ SW_TEST_CASE( TrainingTest, DummyMeasuresCombosAndRefills )
 
     fixture.run( 3.0f ); // 콤보 창을 넘긴다
     SW_EXPECT_NEAR( 100.0f, fixture._pDummyAbility->getAttributeValue( CombatAttributes::health() ).value_or( 0.0f ), 1.0e-4f );
-    SW_REQUIRE_TRUE( fixture._pDummy->strike( 10.0f ) );
+    SW_REQUIRE_TRUE( TrainingDummyComponentTestAccess::strike( *fixture._pDummy, 10.0f ) );
     SW_EXPECT_EQUAL( 2, fixture._pDummy->getBestCombo() );
     SW_EXPECT_EQUAL( 1, fixture._pDummy->getRecord()._combo );
     SW_REQUIRE_TRUE( fixture._pDummy->resetRecord() );
@@ -111,7 +133,7 @@ SW_TEST_CASE( TrainingTest, DrillTakesTimeCostAndFatigue )
     SW_EXPECT_TRUE( fixture._pTraining->isTraining() );
     fixture.run( 0.6f );
     SW_EXPECT_FALSE( fixture._pTraining->isTraining() );
-    SW_EXPECT_EQUAL( 1, fixture._pTraining->getCompletedCount() );
+    SW_EXPECT_EQUAL( 1, TrainingComponentTestAccess::getCompletedCount( *fixture._pTraining ) );
     SW_EXPECT_EQUAL( 60, fixture._pTraining->getFatigue() );
     SW_EXPECT_TRUE( fixture._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Tired );
     fixture.run( 30.0f ); // 쉬면서 피로가 빠진다
@@ -150,14 +172,14 @@ SW_TEST_CASE( TrainingTest, TrialPromotesOnlyWithTheRecord )
     SW_EXPECT_TRUE( fixture._pTraining->start( hashed_string( "advanced" ) ) == TrainingResult::RankTooLow );
     SW_EXPECT_TRUE( fixture._pTraining->start( hashed_string( "trial" ) ) == TrainingResult::Started );
     fixture.run( 1.5f ); // 안 때렸다
-    SW_EXPECT_FALSE( fixture._pTraining->isLastPassed() );
+    SW_EXPECT_FALSE( TrainingComponentTestAccess::isLastPassed( *fixture._pTraining ) );
     SW_EXPECT_EQUAL( 0, fixture._pTraining->getRank() );
 
     SW_EXPECT_TRUE( fixture._pTraining->start( hashed_string( "trial" ) ) == TrainingResult::Started );
-    SW_REQUIRE_TRUE( fixture._pDummy->strike( 5.0f ) );
-    SW_REQUIRE_TRUE( fixture._pDummy->strike( 5.0f ) );
+    SW_REQUIRE_TRUE( TrainingDummyComponentTestAccess::strike( *fixture._pDummy, 5.0f ) );
+    SW_REQUIRE_TRUE( TrainingDummyComponentTestAccess::strike( *fixture._pDummy, 5.0f ) );
     fixture.run( 1.5f );
-    SW_EXPECT_TRUE( fixture._pTraining->isLastPassed() );
+    SW_EXPECT_TRUE( TrainingComponentTestAccess::isLastPassed( *fixture._pTraining ) );
     SW_EXPECT_EQUAL( 1, fixture._pTraining->getRank() );
     SW_EXPECT_TRUE( fixture._pTraining->start( hashed_string( "advanced" ) ) == TrainingResult::Started );
 }
@@ -195,8 +217,8 @@ SW_TEST_CASE( TrainingTest, SparringHitsCountAgainstTheTrial )
     SW_EXPECT_TRUE( fixture._pTraining->receiveSparHit( 5.0f ) );
     SW_EXPECT_TRUE( fixture._pTraining->receiveSparHit( 5.0f ) );
     fixture.run( 1.5f );
-    SW_EXPECT_EQUAL( 2, fixture._pTraining->getSparHits() );
-    SW_EXPECT_FALSE( fixture._pTraining->isLastPassed() );
+    SW_EXPECT_EQUAL( 2, TrainingComponentTestAccess::getSparHits( *fixture._pTraining ) );
+    SW_EXPECT_FALSE( TrainingComponentTestAccess::isLastPassed( *fixture._pTraining ) );
 }
 
 SW_TEST_FILE_END()

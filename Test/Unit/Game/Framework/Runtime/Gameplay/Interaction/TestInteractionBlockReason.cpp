@@ -10,9 +10,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestInteractionBlockReason )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct InteractableComponentTestAccess @brief `InteractableComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct InteractableComponentTestAccess
+    {
+        static constexpr const utf8* kCooldownLeftField = "_cooldownLeft";
+
+        static float32 getCooldownRemaining( const InteractableComponent& self ) { return test::ReflectedFieldRead::readReference<Countdown>( self, kCooldownLeftField ).getRemaining(); }
+    };
+} // namespace
 
 /** @brief [InteractionBlockReasonTest] 까닭은 정의 · 꺼짐 · 필수 태그 · 금지 태그 순으로 첫 것이고, 모두 맞으면 None(= isAvailableFor) */
 SW_TEST_CASE( InteractionBlockReasonTest, ReasonsComeInOrder )
@@ -77,7 +90,7 @@ SW_TEST_CASE( InteractionBlockReasonTest, CatchUpDrainsTheCooldown )
     lever.findInterfaces<ITimeCatchUp>( listTarget );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listTarget.size() );
     listTarget[0]->catchUpTime( GameSeconds{ 3.0f } );
-    SW_EXPECT_NEAR( 2.0f, pUse->getCooldownRemaining(), 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, InteractableComponentTestAccess::getCooldownRemaining( *pUse ), 1e-4f );
     listTarget[0]->catchUpTime( GameSeconds{ 3.0f } );
     SW_EXPECT_TRUE( pUse->findBlockReason( player ) == InteractionBlockReason::None );
 }

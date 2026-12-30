@@ -56,9 +56,6 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool callContact( int32 index );
 
-        FUNCTION( Watch = "Phone.Calls", Tooltip = "Number of calls answered since begin play" )
-        int32 getCallCount() const { return _callCount; }
-
     private:
         void openFromButton() override { (void)openPhone(); }
         void handleRow( int32 row );

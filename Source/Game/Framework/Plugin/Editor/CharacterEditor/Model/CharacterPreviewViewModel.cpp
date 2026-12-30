@@ -7,6 +7,8 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerGeometryUtil.h"
@@ -40,6 +42,14 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kCharacterPreviewViewModelField{};
+        template <>
+        constexpr PrivateField<&CharacterAppearanceComponent::MeshAssembly::_fitResultRevision> kCharacterPreviewViewModelField<struct FitResultRevision>{};
+    } // namespace
+
     /** @class SocketPreviewPose @brief 미리보기 몸의 포즈 뼈 배열과 풀어 둔 소켓 표를 쥡니다. 패널 하나가 하나 쥐고 프레임마다 쓴다.
      *  소켓 축(`gatherSocketAxes`)과 기즈모 자리(`tryGetSocketGizmoFrame`)가 같은 포즈를 쓰고, 표는 소켓 표 세대와 뼈 이름 · 부모가 같으면 다시 풀지 않는다. */
     class SocketPreviewPose
@@ -388,11 +398,11 @@ namespace sw::editor
             gatherSocketAxes( *pBody );
         gatherPenetrationPoints( *pBody );
         // 미리보기 조립이 푼 피팅 결과를 확인 표시에 올린다(세대가 바뀔 때만).
-        const bool bNewFit = pAppearance != nullptr && pAppearance->meshAssembly().getLastFitResult() != nullptr && pAppearance->meshAssembly().getFitResultRevision() != _seenFitRevision;
+        const bool bNewFit = pAppearance != nullptr && pAppearance->meshAssembly().getLastFitResult() != nullptr && kCharacterPreviewViewModelField<FitResultRevision>.read( pAppearance->meshAssembly() ) != _seenFitRevision;
         if ( bNewFit )
         {
             _document.setFitResult( *pAppearance->meshAssembly().getLastFitResult() );
-            _seenFitRevision = pAppearance->meshAssembly().getFitResultRevision();
+            _seenFitRevision = kCharacterPreviewViewModelField<FitResultRevision>.read( pAppearance->meshAssembly() );
         }
     }
 

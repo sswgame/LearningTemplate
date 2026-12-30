@@ -20,8 +20,6 @@ namespace sw
     namespace
     {
         constexpr float32 kSeatNetSessionMaxStepTime = 1.0f; ///< 멈췄다 돌아온 뒤의 한 번이 세는 상한(초)
-        constexpr float32 kToneHertz                 = 440.0f;
-        constexpr uint32  kToneEpoch                 = 0xFFFFFFFFu; ///< 시험음의 흐름 번호(연결 · 호스트와 겹치지 않는다)
     } // namespace
 
     SeatNetSessionComponent::SeatNetSessionComponent( GameObject& owner )
@@ -110,29 +108,6 @@ namespace sw
         vector<SeatHeardBody> listHeard = std::move( _listHeard );
         _listHeard.clear();
         return listHeard;
-    }
-
-    bool SeatNetSessionComponent::feedVoiceTone( float32 speakerSeat )
-    {
-        const int32        seat      = static_cast<int32>( speakerSeat );
-        const bool         bInRange  = 0 <= seat && seat < getSeatCount();
-        const bool         bMaySpeak = isReplica() == false || seat == getLocalSeat(); // 클라이언트는 자기 자리로만 말한다
-        const bool         bCanSpeak = bInRange && bMaySpeak;
-        GameObjectManager* pManager  = findMutableManager();
-        if ( bCanSpeak == false || pManager == nullptr )
-            return false;
-        const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
-        SeatHeardBody       block;
-        block._seat  = seat;
-        block._epoch = kToneEpoch;
-        if ( _toneEncoder.encode( listFrame.data(), block._bytes ) == false )
-            return false;
-        block._sequence = ++_toneSequence;
-        if ( isReplica() )
-            submitVoice( block._bytes ); // 순번 · 흐름 번호는 연결이 매긴다
-        else
-            routeVoice( *pManager, block );
-        return true;
     }
 
     void SeatNetSessionComponent::routeVoice( GameObjectManager& manager, const SeatHeardBody& block )

@@ -43,8 +43,6 @@ namespace sw
         float32                         getSpeedLimit() const { return _speedLimit; }
         /** @brief 지금 신호 색입니다. */
         TrafficLight getLight() const { return _signal.computeLight( _clock ); }
-        FUNCTION( Watch = "Traffic.Light", Tooltip = "Signal of the lane on target: 0 green, 1 yellow, 2 red" )
-        int32 getLightNumber() const { return static_cast<int32>( getLight() ); }
 
     private:
         PROPERTY( Category = "Lane", DisplayName = "Next Lanes", Tooltip = "Lanes starting where this one ends (several at an intersection)" )

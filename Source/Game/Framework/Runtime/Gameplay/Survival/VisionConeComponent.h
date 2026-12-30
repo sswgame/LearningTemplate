@@ -38,9 +38,6 @@ namespace sw
         /** @brief @p target 이 보이면 true 입니다. 평면(XZ)에서 @p nearRadius 안이면 방향과 무관하게 보이고, 그 밖은 사거리와 반각 안이어야 합니다. */
         [[nodiscard]] static bool isVisible( const float3& eye, const float3& forward, const float3& target, float32 range, Radians halfAngle, float32 nearRadius );
 
-        FUNCTION( Watch = "Vision.HiddenCount", Tooltip = "Threats hidden by the view cone" )
-        int32 getHiddenCount() const { return _hiddenCount; }
-
     protected:
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;

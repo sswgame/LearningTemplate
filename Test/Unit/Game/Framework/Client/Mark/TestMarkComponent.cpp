@@ -10,11 +10,27 @@
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestMarkComponent )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MarkComponentTestAccess @brief `MarkComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct MarkComponentTestAccess
+    {
+        static constexpr const utf8* kBoardField = "_board";
+        static constexpr const utf8* kOutlinedField = "_listOutlined";
+        static constexpr const utf8* kTeamMarkField = "_listTeamMark";
+
+        static int32 countMarks( const MarkComponent& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<PingBoard>( self, kBoardField ).getMarks().size() ); }
+        static int32 countOutlined( const MarkComponent& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<GameObjectHandle>>( self, kOutlinedField ).size() ); }
+        static int32 countTeamMarks( const MarkComponent& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<CoopPing>>( self, kTeamMarkField ).size() ); }
+    };
+} // namespace
 
 /** @brief [MarkComponentTest] 대상이 있는 표식은 그 메시에 벽 너머 윤곽을 걸고, 만료되면 지운다 */
 SW_TEST_CASE( MarkComponentTest, TaggedTargetIsOutlinedUntilTheMarkExpires )
@@ -37,7 +53,7 @@ SW_TEST_CASE( MarkComponentTest, TaggedTargetIsOutlinedUntilTheMarkExpires )
     {
         manager.update( GameSeconds{ 1.0f } );
     }
-    SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
+    SW_EXPECT_EQUAL( 0, MarkComponentTestAccess::countMarks( *pMarks ) );
     SW_EXPECT_TRUE( pMesh->getHighlight() == InstanceHighlight{} );
 }
 
@@ -54,7 +70,7 @@ SW_TEST_CASE( MarkComponentTest, CoopClientAsksTheServerAndDrawsTeamMarks )
     manager.beginPlay();
 
     SW_REQUIRE_TRUE( pMarks->markAt( PingType::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
+    SW_EXPECT_EQUAL( 0, MarkComponentTestAccess::countMarks( *pMarks ) );
     vector<CoopPing> listSent;
     pGroup->takeOutgoingMarks( listSent );
     SW_EXPECT_TRUE( listSent.size() == 1 && listSent[0]._type == PingType::Danger );
@@ -62,7 +78,7 @@ SW_TEST_CASE( MarkComponentTest, CoopClientAsksTheServerAndDrawsTeamMarks )
     pGroup->setReplicatedMarks( listSent );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 틱 뒤에 만든 표시 오브젝트가 다음 틱에 이름 조회에 선다
-    SW_EXPECT_EQUAL( 1, pMarks->countTeamMarks() );
+    SW_EXPECT_EQUAL( 1, MarkComponentTestAccess::countTeamMarks( *pMarks ) );
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "PingMark" ) ) != nullptr );
 }
 
@@ -102,8 +118,8 @@ SW_TEST_CASE( MarkComponentTest, CoopHostPublishesItsMarks )
     SW_REQUIRE_TRUE( pMarks->markAt( PingType::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( 1, pMarks->countMarks() );
-    SW_EXPECT_EQUAL( 0, pMarks->countTeamMarks() );
+    SW_EXPECT_EQUAL( 1, MarkComponentTestAccess::countMarks( *pMarks ) );
+    SW_EXPECT_EQUAL( 0, MarkComponentTestAccess::countTeamMarks( *pMarks ) );
     SW_EXPECT_TRUE( pGroup->collectMarks().size() == 1 );
 }
 
@@ -124,12 +140,12 @@ SW_TEST_CASE( MarkComponentTest, TeamMarkOutlinesItsTarget )
 
     pGroup->setReplicatedMarks( { CoopPing{ float3{}, PingType::Enemy, pTarget->getHandle() } } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( 1, pMarks->countOutlined() );
+    SW_EXPECT_EQUAL( 1, MarkComponentTestAccess::countOutlined( *pMarks ) );
     SW_EXPECT_TRUE( pMesh->getHighlight()._style == InstanceHighlightStyle::OccludedOutline );
 
     pGroup->setReplicatedMarks( {} );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( 0, pMarks->countOutlined() );
+    SW_EXPECT_EQUAL( 0, MarkComponentTestAccess::countOutlined( *pMarks ) );
     SW_EXPECT_TRUE( pMesh->getHighlight() == InstanceHighlight{} );
 }
 
