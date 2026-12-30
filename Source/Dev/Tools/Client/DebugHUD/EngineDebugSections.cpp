@@ -15,6 +15,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Duration.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
@@ -59,6 +60,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kEngineDebugField{};
+        template <>
+        constexpr PrivateField<&InputSubsystem::_rawEvents> kEngineDebugField<struct RawEvents>{};
+
         /**
          * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
          */
@@ -242,7 +248,7 @@ namespace sw
                     const int2 position = pMouse->getPosition();
                     writer.addLineFormat( "mouse", "%#, %#%#", position._x, position._y, input.isMouseLockActive() ? " (locked)" : "" );
                 }
-                writer.addLineFormat( "raw events waiting", "%#", input.getPendingRawEventCount() );
+                writer.addLineFormat( "raw events waiting", "%#", kEngineDebugField<RawEvents>.read( input ).getCount() );
                 if ( input.isVirtualInputAttached() )
                     writer.addLine( "virtual", input.isOSInputSuppressed() ? "exclusive" : "mixed" );
             }

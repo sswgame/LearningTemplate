@@ -226,8 +226,7 @@ namespace sw
          * @brief 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘깁니다(`EditorInputActionSubsystem`). 지금 모으는 입력 프레임에 적용됩니다.
          * @details 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 이벤트는 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. 출처는 큐 칸이 들고 `RawInputEvent` 에는 싣지 않는다.
          */
-        bool   postEditorRawEvent( const RawInputEvent& rawEvent );
-        uint32 getPendingRawEventCount() const { return _rawEvents.getCount(); }
+        bool postEditorRawEvent( const RawInputEvent& rawEvent );
 
         /**
          * @brief 이번 프레임에 @p slot 이 눌린 순간을 찾습니다. 이번 프레임에 눌리지 않았으면 false 입니다.
@@ -398,8 +397,6 @@ namespace sw
         bool isOSDeviceInputBlocked() const;
         /** @brief 창 메시지 @p event 를 입력 계층 앞에서 버려야 하면 true 입니다. 버리는 중인 마우스와 키보드 이벤트가 해당합니다. */
         bool shouldDropNativeEvent( const NativeWindowEvent& event ) const;
-        /** @brief 지금까지 OS 에서 받은 원시 마우스 이동 보고 수입니다(Win32 WM_INPUT, 이동 0 인 보고는 세지 않는다). 늘기만 한다 — 감시 값 `Input.RawMouseEvents`. */
-        const DevCounter& getRawMouseEventCount() const { return _rawMouseEventCount; }
         /** @brief @p source 를 붙인 뒤 지난 `beginFrame` 횟수이며, 다음 `beginFrame` 의 프레임 번호입니다. 붙어 있지 않으면 0 입니다. */
         uint32 getVirtualFrameIndex( const IVirtualInputSource& source ) const;
         /** @brief 이번 `beginFrame` 이 장치에 적용한 원시 이벤트입니다(배타 가상 입력이면 가상 이벤트만). 입력 녹화가 읽으며, 다음 `beginFrame` 까지 유효합니다. */
@@ -603,7 +600,7 @@ namespace sw
         uint8                             _bAccessibilityShortcutsDisabled : 1; /**< 접근성 단축키를 꺼 두었는지입니다(`_arrSavedAccessibilityFlagMask` 가 유효하다). */
         uint8                             _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
         [[maybe_unused]] uint8            _reservedFlags                   : 3;
-        DevCounter                        _rawMouseEventCount; /**< OS 에서 받은 원시 마우스 이동 보고 수(`getRawMouseEventCount`) */
+        DevCounter                        _rawMouseEventCount; /**< OS 에서 받은 원시 마우스 이동 보고 수입니다(Win32 WM_INPUT, 이동 0 인 보고는 세지 않는다). 감시 값 `Input.RawMouseEvents` 가 읽는다. */
         // 아래는 구독을 내준다. 다른 멤버보다 먼저 닫히게 맨 끝에 둔다.
         InputPointerLock                   _pointerLock;    /**< 마우스 잠금 · 커서의 상태입니다(`claimMouseLock` · `setCursorShape`). */
         InputUsers                         _users;          /**< 사용자마다의 입력 맵과 장치입니다. */

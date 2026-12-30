@@ -85,11 +85,6 @@ namespace sw
         /** @brief 프레임 끝에 부릅니다. 최소화 · 에디터 유휴면 @p window 의 메시지를 기다리고, 그 밖은 @p window 가 다음 프레임을 미룬다(`GenericWindow::waitForNextFrame` — 배경 · 벽시계 시나리오면 상한 주기, 전속이면 미루지 않는다). */
         void endFrame( GenericWindow& window ) const;
 
-        /** @brief 이번 프레임의 상태입니다(`beginFrame` 이 정했다). */
-        FramePacingState getState() const { return _state; }
-        /** @brief 이번 프레임의 초당 프레임 상한입니다. 0 이하면 상한이 없습니다(배경 상태만 `gv_backgroundFrameRate` 를 받는다). */
-        int32 getFrameRateLimit() const { return _frameRateLimit; }
-
     private:
         /** @brief 입력에서 상태를 정합니다. 실행 인자가 고른 상태(FullSpeed · 자동화 · 서버)가 창 · 에디터 상태보다 앞선다. */
         [[nodiscard]] FUNCTION( TestCallable )
@@ -103,8 +98,9 @@ namespace sw
 
     private:
         MonotonicNanoseconds _frameStart{};
-        int32                _frameRateLimit{ 0 };    ///< 이번 프레임의 초당 프레임 상한(0 이면 전속)
+        int32                _frameRateLimit{ 0 };    ///< 이번 프레임의 초당 프레임 상한(0 이하면 전속, 배경 상태만 `gv_backgroundFrameRate` 를 받는다)
         uint32               _editorQuietFrames{ 0 }; ///< 에디터가 조용했던 프레임이 몇 번 이어졌는지(`kEditorIdleStabilityFrames` 에서 멈춘다)
-        FramePacingState     _state{ FramePacingState::Foreground };
+        PROPERTY( NoSave )
+        FramePacingState _state{ FramePacingState::Foreground };
     };
 } // namespace sw

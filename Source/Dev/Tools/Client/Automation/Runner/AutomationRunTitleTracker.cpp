@@ -16,6 +16,7 @@
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
@@ -255,8 +256,9 @@ namespace sw
             }
             if ( _benchSummary.empty() == false )
                 SW_LOG_INFO_ID( "Automation.BackendArgs", "[Bench] backend %# args %#", string{ backendName }.c_str(), _benchSummary.c_str() );
-            if ( pTitleTarget != nullptr )
-                _initialTitle = pTitleTarget->getCurrentTitle();
+            const GenericWindow* const pWindow = pTitleTarget != nullptr ? pTitleTarget->findWindow() : nullptr;
+            if ( pWindow != nullptr )
+                _initialTitle = pWindow->getTitle();
         }
         ++_frame;
 

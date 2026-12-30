@@ -7,6 +7,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
 #include "Unit/Engine/Platform/Window/GenericWindowTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestWindowLifecycle )
 
@@ -49,19 +50,21 @@ SW_TEST_CASE( WindowLifecycleTest, SimulatedInterruptionEndsAfterItsTicks )
 {
     FakeWindow window;
     window.advanceLifecycleTick();
-    SW_EXPECT_EQUAL( uint64{ 0 }, window.getRenderPausedTickCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, test::ReflectedFieldRead::readReference<DevCounter>( window, "_renderPausedTickCount" ).get() );
 
-    window.simulateAppInterruption( 3 );
+    test::ReflectedFieldRead::write<uint32>( window, "_simulatedInterruptionTicks", 3 ); // 자동화 단계 `SimulateAppSuspend` 와 같은 순서
+    window.notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended );
+    window.notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
     SW_EXPECT_TRUE( window.isRenderPaused() );
     window.advanceLifecycleTick();
     window.advanceLifecycleTick();
     SW_EXPECT_TRUE( window.isRenderPaused() );
     window.advanceLifecycleTick(); // 이 틱은 멈춘 채 세고 끝에 돌아온다 — 메인 루프는 이 틱에 프레임을 돈다
     SW_EXPECT_FALSE( window.isRenderPaused() );
-    SW_EXPECT_EQUAL( uint64{ 3 }, window.getRenderPausedTickCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 3 }, test::ReflectedFieldRead::readReference<DevCounter>( window, "_renderPausedTickCount" ).get() );
 
     window.advanceLifecycleTick();
-    SW_EXPECT_EQUAL( uint64{ 3 }, window.getRenderPausedTickCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 3 }, test::ReflectedFieldRead::readReference<DevCounter>( window, "_renderPausedTickCount" ).get() );
 }
 
 /** @brief [WindowLifecycleTest] 구독자(입력 · 오디오)는 렌더러 처리기보다 먼저 받는다 — 앱이 멈추면 소리 · 입력이 먼저 서고 표면은 렌더러가 마지막에 놓는다(감사 P-6). */

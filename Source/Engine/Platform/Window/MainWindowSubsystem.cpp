@@ -30,24 +30,10 @@ namespace sw
         : _window{ nullptr }
         , _baseTitle{}
         , _framePacer{}
-        , _pendingClientWidth{ 0 }
-        , _pendingClientHeight{ 0 }
     {
     }
 
     MainWindowSubsystem::~MainWindowSubsystem() = default;
-
-    bool MainWindowSubsystem::consumePendingClientSize()
-    {
-        if ( _pendingClientWidth == 0 )
-            return true;
-        const bool bSizeApplied = _window != nullptr && _window->getWidth() == _pendingClientWidth && _window->getHeight() == _pendingClientHeight;
-        if ( bSizeApplied == false )
-            return false;
-        _pendingClientWidth  = 0;
-        _pendingClientHeight = 0;
-        return true;
-    }
 
     void MainWindowSubsystem::shutdownSubsystem()
     {
@@ -55,11 +41,6 @@ namespace sw
             return;
         _window->destroy();
         _window.reset();
-    }
-
-    const utf8* MainWindowSubsystem::getCurrentTitle() const
-    {
-        return _window != nullptr ? _window->getTitle() : "";
     }
 
     void MainWindowSubsystem::applyWindowTitle( const utf8* pTitle )

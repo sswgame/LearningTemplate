@@ -73,10 +73,6 @@ namespace sw
 
         /** @brief 쓸 엔진입니다. 받은 서비스가 없거나 오디오가 내려가 있으면 nullptr 입니다. */
         AudioEngine* findAudioEngine() const;
-        /** @brief 생성자로 받은 오디오 서비스입니다(빌림). 없으면 nullptr 입니다. 씬 안의 코드(애니메이션 알림)가 소리를 낼 때 씁니다. */
-        AudioSubsystem* findAudioSubsystem() const { return _pAudioSubsystem; }
-        /** @brief 마지막 프레임의 첫 리스너 자리입니다(앰비언트 가장 가까운 점 · 리버브 존 판정). */
-        const float3& getPrimaryListenerPosition() const { return _primaryListenerPosition; }
         /** @brief 지난 프레임에 켠 리스너 수입니다(리스너 컴포넌트, 없으면 화면 뷰마다 하나). */
         uint32 getActiveListenerCount() const;
         /** @brief 지난 프레임에 리버브 존들이 스냅샷 @p snapshot 에 건 세기(0..1)입니다. 거는 존이 없으면 0 입니다. */
@@ -152,7 +148,7 @@ namespace sw
         AudioEngine* _pEngineOverride; /**< 테스트가 정한 엔진입니다. */
         PROPERTY( NoSave )
         const IAudioOcclusionQuery* _pOcclusionOverride;      /**< 바꾼 가림 질의입니다. */
-        float3                      _primaryListenerPosition; /**< 첫 리스너 자리입니다. */
+        float3                      _primaryListenerPosition; /**< 마지막 프레임의 첫 리스너 자리입니다(앰비언트 가장 가까운 점 · 리버브 존 판정). */
         uint32                      _occlusionCursor;         /**< 가림을 측정할 다음 에미터 자리입니다. */
         vector<optional<float3>>    _listCameraPosition;      /**< 카메라 리스너 칸마다의 지난 자리입니다(속도). 그 칸을 카메라 리스너로 쓴 적이 없으면 비어 있습니다. */
         mutable mutex               _mutex;                   /**< 따라가는 한 번 소리 · 존 세기 · 켠 리스너 칸을 지킵니다. */

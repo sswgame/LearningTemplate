@@ -1,11 +1,12 @@
 /**
  * @file WindowWatches.cpp
- * @brief 앱 루프 · 주 창의 자동화 감시 값입니다 — `Engine.FramePacingState` · `Engine.FrameRateLimit` · `Window.RenderPausedTicks` · `Window.Minimized`. 읽기는 주 창 서비스(`MainWindowSubsystem`)의 공개 조회뿐이다.
+ * @brief 앱 루프 · 주 창의 자동화 감시 값입니다 — `Engine.FramePacingState` · `Engine.FrameRateLimit` · `Window.RenderPausedTicks` · `Window.Minimized`. 주 창 서비스(`MainWindowSubsystem`)에서 읽는다.
  */
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -16,6 +17,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kWindowWatchField{};
+        template <>
+        constexpr PrivateField<&FramePacer::_state> kWindowWatchField<struct PacingState>{};
+        template <>
+        constexpr PrivateField<&FramePacer::_frameRateLimit> kWindowWatchField<struct FrameRateLimit>{};
+        template <>
+        constexpr PrivateField<&GenericWindow::_renderPausedTickCount> kWindowWatchField<struct RenderPausedTickCount>{};
+
         struct WindowWatchesInternal
         {
             /** @brief 감시 값 `Engine.FramePacingState` — 앱 루프가 이번 프레임에 고른 페이싱 상태 번호입니다. 주 창 서비스가 없으면(헤드리스) 값이 없습니다. */
@@ -24,7 +34,7 @@ namespace sw
                 const MainWindowSubsystem* pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
                 if ( pWindowHost == nullptr )
                     return false;
-                outValue.setEnum( pWindowHost->getFramePacer().getState() );
+                outValue.setEnum( kWindowWatchField<PacingState>.read( pWindowHost->getFramePacer() ) );
                 return true;
             }
 
@@ -34,7 +44,7 @@ namespace sw
                 const MainWindowSubsystem* pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
                 if ( pWindowHost == nullptr )
                     return false;
-                outValue = static_cast<float64>( pWindowHost->getFramePacer().getFrameRateLimit() );
+                outValue = static_cast<float64>( kWindowWatchField<FrameRateLimit>.read( pWindowHost->getFramePacer() ) );
                 return true;
             }
 
@@ -53,7 +63,7 @@ namespace sw
             [[nodiscard]] static bool tryGetWindowRenderPausedTicks( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readMainWindow( outValue, []( const GenericWindow& window )
-                { return static_cast<float64>( window.getRenderPausedTickCount().get() ); } );
+                { return static_cast<float64>( kWindowWatchField<RenderPausedTickCount>.read( window ).get() ); } );
             }
 
             /** @brief 감시 값 `Window.Minimized` — 주 창이 최소화돼 있으면 1 입니다(플랫폼 통보 기준). 주 창이 없으면(헤드리스) 값이 없습니다. */

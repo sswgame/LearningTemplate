@@ -8,6 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFramePacer )
@@ -112,7 +113,7 @@ SW_TEST_CASE( FramePacerTest, AutomationRunsWithoutLimit )
     FramePacer         pacer;
     pacer.markFrameStart();
     pacer.beginFrame( makeInputs( true, false, false, false ) );
-    SW_EXPECT_TRUE( pacer.getState() == FramePacingState::Automation );
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<FramePacingState>( pacer, "_state" ) == FramePacingState::Automation );
     pacer.endFrame( window );
     SW_EXPECT_TRUE( window._frameStart == window._deadline );
 }
@@ -136,7 +137,7 @@ SW_TEST_CASE( FramePacerTest, FrameWaitGoesThroughTheWindow )
 
     pacer.markFrameStart();
     pacer.beginFrame( makeInputs( false, false, false, false ) );
-    SW_REQUIRE_TRUE( pacer.getState() == FramePacingState::Background );
+    SW_REQUIRE_TRUE( test::ReflectedFieldRead::read<FramePacingState>( pacer, "_state" ) == FramePacingState::Background );
     pacer.endFrame( window );
     SW_EXPECT_EQUAL( 1u, window._frameWaitCount );
     SW_EXPECT_TRUE( window._deadline >= window._frameStart ); // 상한(gv_backgroundFrameRate)이 0 이면 같다

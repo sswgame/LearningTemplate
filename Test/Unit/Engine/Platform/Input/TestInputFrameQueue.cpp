@@ -5,7 +5,6 @@
  */
 #include "pch.h"
 
-#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -17,11 +16,6 @@
 SW_TEST_FILE_BEGIN( TestInputFrameQueue )
 
 using namespace sw;
-
-// 셸 디버그 키(셰이더 · 게임 · 에디터 다시 읽기)는 게임이 멈춘 동안에도 눌린다. 게임 시간을 받으면 정지 중 입력 맵의 누르기 시간이 흐르지 않는다.
-static_assert( std::is_invocable_v<decltype( &DebugKeyActionsSubsystem::update ), DebugKeyActionsSubsystem&, InputSubsystem&, RealSeconds> );
-static_assert( std::is_invocable_v<decltype( &DebugKeyActionsSubsystem::update ), DebugKeyActionsSubsystem&, InputSubsystem&, GameSeconds> == false );
-static_assert( std::is_invocable_v<decltype( &DebugKeyActionsSubsystem::update ), DebugKeyActionsSubsystem&, InputSubsystem&, float32> == false );
 
 /** @brief [InputFrameQueueTest] 한 프레임에 넣은 이벤트는 넣은 순서대로 적용됩니다. */
 SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )

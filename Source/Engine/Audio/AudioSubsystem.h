@@ -281,21 +281,6 @@ namespace sw
          */
         SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{}, AudioEmitterID emitterID = AudioEmitterID{} );
 
-        /** @brief 마지막으로 읽은 믹서 그래프의 에셋 경로입니다. 코드의 기본 그래프를 쓰면 비어 있습니다. */
-        const string& getMixerPath() const { return _mixerPath; }
-
-        /**
-         * @brief 그 경로가 지금 쓰는 오디오 데이터(믹서 그래프 · 이벤트 라이브러리 · 읽어 둔 소리 그래프)의 파일인지 반환합니다. 모르는 경로로 이름을 intern 하지 않습니다.
-         * @details 핫 리로드가 바뀐 파일마다 묻는 길이다(`AudioReloadAdapter`).
-         */
-        bool isDataFile( string_view assetPath ) const;
-        /**
-         * @brief 바뀐 오디오 데이터 파일을 다시 읽어 바꿉니다. 믹서 그래프면 `loadMixer`, 이벤트 라이브러리면 같은 이름으로 `loadEventLibrary`(쿨다운과 순서 커서는 이름으로 이어지고 재생 중인 인스턴스는 끝까지 옛 것을 씁니다).
-         *        소리 그래프면 클립 캐시가 다시 굳히고(`AudioClipCache::reloadClip`), 재생 중인 보이스는 옛 그래프로 끝까지 냅니다.
-         * @return 읽기나 검사에 실패하면 false 이고 지금 것을 그대로 씁니다. 오디오 데이터 파일이 아니면 false 입니다.
-         */
-        [[nodiscard]] bool reloadDataFile( const AssetID& assetID );
-
         /** @brief 엔진을 반환합니다. 이벤트, 파라미터, 스냅샷, 음악, 공간화는 여기서 씁니다. */
         AudioEngine& getEngine() { return *_pEngine; }
         /** @brief 엔진입니다. */
@@ -318,15 +303,6 @@ namespace sw
         /** @brief 이름 붙인 버스의 볼륨을 설정합니다. 0~1 밖의 값은 잘립니다. 같은 이름의 믹서 버스에 사용자 볼륨으로 겁니다. */
         void setBusVolume( const hashed_string& bus, float32 volume );
 
-        /**
-         * @brief 믹서 창(도구)이 버스 사용자 볼륨 · 음소거 · 솔로를 바꿉니다. 사용자 설정 칸(`setBusVolume` · `setMute`)은 건드리지 않는다.
-         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsSubsystem::restoreScenarioBaseline` 이
-         *          설정 값이 그대로라 다시 걸지 않아 다음 단계로 샜다.
-         */
-        void setToolBusVolume( const hashed_string& bus, float32 volume );
-        void setToolBusMuted( const hashed_string& bus, bool bMuted );
-        void setToolBusSolo( const hashed_string& bus, bool bSolo );
-
     private:
         /**
          * @brief 이름을 붙인 볼륨 버스입니다. 세 버스(`master`, `music`, `sfx`)는 기존 볼륨 필드로 가고, 나머지 이름은 `AudioSubsystem` 의 테이블에 남습니다.
@@ -338,10 +314,6 @@ namespace sw
             float32       _volume{ 1.0f }; ///< 버스 볼륨이다([0, 1]).
         };
 
-        /** @brief 믹서 창이 버스 상태를 바꿨다고 적고 엔진에 바로 건 판으로 둡니다(`setToolBus*`). */
-        void markMixerToolEdited();
-        /** @brief 소리 그래프 파일이고 클립 캐시가 이미 읽어 둔 것이면 캐시의 경로를 @p outGraphPath 에 돌려줍니다(핫 리로드 대상). */
-        [[nodiscard]] bool tryGetLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const;
         /** @brief 사용자 설정이 정한 볼륨 · 음소거를 엔진 믹서에 겁니다(`initialize`). @p bClearToolState 면 먼저 믹서 창이 건 버스 상태를 지운다(도구 상태를 되돌린 뒤 `update`). */
         void applySettingsMix( bool bClearToolState );
         /** @brief 출력 장치를 닫고 엔진을 내립니다. */
@@ -387,18 +359,19 @@ namespace sw
         };
 
     private:
-        unique_ptr<AudioEngine> _pEngine;              /**< 오디오 엔진입니다. */
-        OutputStream            _output;               /**< 출력 장치와 스트림입니다. 엔진 뒤에 선언해 먼저 사라진다 — 장치 스레드가 사라진 엔진을 당기지 않는다. */
-        MusicTrack              _music;                /**< 배경음악 한 곡입니다. */
-        SoundPlayer             _soundPlayer;          /**< 소리 창구입니다(`ISoundPlayer`). */
-        EngineAudio             _engineAudio;          /**< 프레임 창구입니다(`IEngineAudio`). */
-        vector<BusVolume>       _listBusVolume;        /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
-        string                  _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
-        ToolState<bool>         _bMixerToolEdited;     /**< 믹서 창이 버스 상태를 바꿨는지입니다. 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
-        uint32                  _appliedMixerRevision; /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
-        uint8                   _bMuted       : 1;     /**< 음소거 상태입니다. */
-        uint8                   _bGamePaused  : 1;     /**< 엔진에 마지막으로 넘긴 게임 일시정지입니다. */
-        uint8                   _bInitialized : 1;     /**< initialize 가 끝났는지입니다. */
+        unique_ptr<AudioEngine> _pEngine;       /**< 오디오 엔진입니다. */
+        OutputStream            _output;        /**< 출력 장치와 스트림입니다. 엔진 뒤에 선언해 먼저 사라진다 — 장치 스레드가 사라진 엔진을 당기지 않는다. */
+        MusicTrack              _music;         /**< 배경음악 한 곡입니다. */
+        SoundPlayer             _soundPlayer;   /**< 소리 창구입니다(`ISoundPlayer`). */
+        EngineAudio             _engineAudio;   /**< 프레임 창구입니다(`IEngineAudio`). */
+        vector<BusVolume>       _listBusVolume; /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
+        PROPERTY( NoSave )
+        string          _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
+        ToolState<bool> _bMixerToolEdited;     /**< 믹서 창(`AudioMixerViewModel`)이 버스 상태를 바꿨는지입니다. 도구 상태라 자동화 단계 사이에 되돌려지고, 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
+        uint32          _appliedMixerRevision; /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
+        uint8           _bMuted       : 1;     /**< 음소거 상태입니다. */
+        uint8           _bGamePaused  : 1;     /**< 엔진에 마지막으로 넘긴 게임 일시정지입니다. */
+        uint8           _bInitialized : 1;     /**< initialize 가 끝났는지입니다. */
 
         SW_SUBSYSTEM_SLOT( AudioSubsystem, Optional, GameVisible );
     };
