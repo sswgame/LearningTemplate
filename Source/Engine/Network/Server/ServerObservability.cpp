@@ -25,11 +25,147 @@
 
 namespace sw
 {
-    namespace
+    /**
+     * @class ServerObservability::FrameRecorder
+     * @brief 최근 틱의 이력을 남기고, 느린 틱이면 파일로 덤프하고, 크래시 문맥 파일에 끝부분을 싣습니다.
+     */
+    class ServerObservability::FrameRecorder
     {
-        /** @brief 프레임 이력 덤프(`dumpFrameHistory`)가 놓이는 폴더 이름입니다. 로그 폴더(`Logs`) 옆에 둔다(`Crashes` 묶음 폴더와 같은 자리). */
-        constexpr const utf8* kServerReportsFolderName = "ServerReports";
-    } // namespace
+    public:
+        explicit FrameRecorder( const ServerConfig& config );
+
+        FrameRecorder( const FrameRecorder& )            = delete;
+        FrameRecorder& operator=( const FrameRecorder& ) = delete;
+
+        /** @brief 틱 하나를 이력에 더하고, 느린 틱(`ServerConfig::_slowTickDump`)이면 간격 제한 안에서 덤프합니다. */
+        void record( const ServerFrameHistory::Sample& sample, Duration tickTime, MonotonicNanoseconds now );
+
+    private:
+        /** @brief 크래시 핸들러가 부르는 글쓰기(`_crashExtraTextSource`, @p pUser 는 이 객체)입니다. 이력과 설정의 꼬리 틱 수를 함께 읽는다. */
+        static uint32 writeCrashTail( void* pUser, utf8* pOutText, uint32 capacity );
+        /** @brief 이력과 메시지 종류별 누적 셈을 `ServerReports/frames_<세션>_<틱>_<까닭>.txt` 로 씁니다. 이력이 비었거나 폴더를 만들 수 없으면 경고만 남깁니다. */
+        void dump( const utf8* pReason, uint64 tickCount ) const;
+
+    private:
+        /** @brief 덤프가 놓이는 폴더 이름입니다. 로그 폴더(`Logs`) 옆에 둔다(`Crashes` 묶음 폴더와 같은 자리). */
+        static constexpr const utf8* kReportsFolderName = "ServerReports";
+
+        const ServerConfig&  _config;
+        ServerFrameHistory   _history;                    ///< 최근 N 틱 기록
+        CrashExtraTextSource _crashExtraTextSource;       ///< 크래시 문맥 파일에 `_history` 를 싣는 함수와 이 객체(구독보다 먼저 서고 늦게 사라진다)
+        Subscription         _crashExtraTextSubscription; ///< `_crashExtraTextSource` 의 구독. 이력보다 뒤에 선언해 먼저 풀린다 — 크래시 경로가 지운 버퍼를 읽지 않게
+        MonotonicNanoseconds _lastDump;                   ///< 마지막 덤프 시각(느린 틱 덤프의 간격 제한)
+    };
+
+    /**
+     * @class ServerObservability::LoadWindow
+     * @brief 틱 사용률(틱 본문 시간 ÷ 흐른 시간) 창입니다. 지표를 올리고, 설정한 비율을 넘으면 경고합니다.
+     */
+    class ServerObservability::LoadWindow
+    {
+    public:
+        LoadWindow( const ServerConfig& config, MetricGauge* pUtilizationGauge, MonotonicNanoseconds start );
+
+        /** @brief 틱 본문 시간을 창에 더합니다. */
+        void addTick( Duration tickTime ) { _busyNanoseconds += tickTime.toNanoseconds(); }
+        /** @brief 창을 닫아 사용률 지표 · 경고를 갱신하고 @p now 부터 새 창을 엽니다. */
+        void update( MonotonicNanoseconds now );
+
+    private:
+        const ServerConfig&  _config;
+        MetricGauge*         _pUtilizationGauge; ///< server_tick_utilization_ratio(레지스트리가 소유)
+        MonotonicNanoseconds _start;             ///< 창의 시작
+        int64                _busyNanoseconds;   ///< 창 안의 틱 본문 시간 합
+        MonotonicNanoseconds _lastWarning;       ///< 마지막 사용률 경고(1 분에 한 번)
+    };
+
+    ServerObservability::FrameRecorder::FrameRecorder( const ServerConfig& config )
+        : _config{ config }
+        , _history{}
+        , _crashExtraTextSource{ &FrameRecorder::writeCrashTail, this }
+        , _crashExtraTextSubscription{}
+        , _lastDump{}
+    {
+        _history.initialize( static_cast<uint32>( config._frameHistoryTicks ) );
+        // 크래시 때 이력을 새 파일로 쓰지 않고, 크래시 핸들러가 문맥 파일을 쓰며 이 링 버퍼를 읽어 끝에 싣는다.
+        if ( _history.getCapacity() > 0 )
+            _crashExtraTextSubscription = engine::EngineScopeUtil::getSubsystem<CrashHandler>().registerExtraTextWriter( &_crashExtraTextSource );
+    }
+
+    void ServerObservability::FrameRecorder::record( const ServerFrameHistory::Sample& sample, Duration tickTime, MonotonicNanoseconds now )
+    {
+        _history.record( sample );
+        const Duration slowTick  = _config._slowTickDump;
+        const bool     bSlowTick = slowTick > Duration::zero() && tickTime >= slowTick;
+        const bool     bDumpDue  = now - _lastDump >= _config._ops._minFrameDumpInterval;
+        if ( bSlowTick && bDumpDue )
+        {
+            _lastDump = now;
+            dump( "slow_tick", sample._tick );
+        }
+    }
+
+    uint32 ServerObservability::FrameRecorder::writeCrashTail( void* pUser, utf8* pOutText, uint32 capacity )
+    {
+        // 이력 링 버퍼를 직접 읽는다 — 할당 · 잠금 없음. 실을 틱 수는 설정이 정한다(문맥 파일 버퍼 8KB 안).
+        const FrameRecorder* pSelf = static_cast<const FrameRecorder*>( pUser );
+        return pSelf == nullptr ? 0u : pSelf->_history.writeCrashTail( pOutText, capacity, static_cast<uint32>( pSelf->_config._ops._crashTailTicks ) );
+    }
+
+    void ServerObservability::FrameRecorder::dump( const utf8* pReason, uint64 tickCount ) const
+    {
+        if ( _history.getCount() == 0 )
+            return;
+        const AbsolutePath crashFolder = engine::EngineScopeUtil::getSubsystem<CrashHandler>().getReportFolder();
+        if ( crashFolder.empty() )
+            return; // 로그 폴더가 서지 않았다 — 덤프를 놓을 곳이 없다
+        const AbsolutePath   reportsFolder = crashFolder.getParent().join( kReportsFolderName );
+        string               netStatsLine;
+        NetSessionSubsystem* pNetSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
+        if ( pNetSession != nullptr )
+            netStatsLine = pNetSession->makeStatsReport().makeLine(); // 메시지 종류별 누적 셈 — 덤프 순간 한 번만 읽는다(틱마다 읽으면 Profiler 탭의 "지난 보고" 상태를 건드린다)
+        string text;
+        _history.writeReport( text, pReason, Process::getSessionID(), netStatsLine );
+        string fileName{ "frames_" };
+        fileName.append( Process::getSessionID() ).append( "_tick" ).append( to_string( tickCount ) ).append( "_" ).append( pReason ).append( ".txt" );
+        const AbsolutePath path = reportsFolder.join( fileName );
+        if ( FileUtil::writeFile( path, text ).has_value() == false )
+        {
+            SW_LOG_WARNING_ID( "Server.FrameHistoryCouldNot", "Frame history could not be written to '%#'", path.c_str() );
+            return;
+        }
+        SW_LOG_INFO_ID( "Server.FrameHistoryWrittenTicks", "Frame history (%#) written to '%#' (%# ticks)", pReason, path.c_str(), _history.getCount() );
+    }
+
+    ServerObservability::LoadWindow::LoadWindow( const ServerConfig& config, MetricGauge* pUtilizationGauge, MonotonicNanoseconds start )
+        : _config{ config }
+        , _pUtilizationGauge{ pUtilizationGauge }
+        , _start{ start }
+        , _busyNanoseconds{ 0 }
+        , _lastWarning{}
+    {
+    }
+
+    void ServerObservability::LoadWindow::update( MonotonicNanoseconds now )
+    {
+        const Duration window = now - _start;
+        if ( window <= Duration::zero() )
+            return;
+        const float64 utilization = static_cast<float64>( _busyNanoseconds ) / static_cast<float64>( window.toNanoseconds() );
+        _start                    = now;
+        _busyNanoseconds          = 0;
+        if ( _pUtilizationGauge != nullptr )
+            _pUtilizationGauge->set( utilization );
+        const float64 warnRatio   = static_cast<float64>( _config._tickLoadWarnPercent ) / constant::ratio::kPercent<float64>;
+        const bool    bOverloaded = warnRatio > 0.0 && utilization > warnRatio;
+        const bool    bWarnDue    = now - _lastWarning >= _config._ops._loadWarningInterval;
+        if ( bOverloaded && bWarnDue )
+        {
+            _lastWarning = now;
+            SW_LOG_WARNING_ID( "Server.ServerTickLoadPercent", "Server tick load is %# percent of the tick budget (warn above %# percent) - the server is close to falling behind", static_cast<int32>( utilization * constant::ratio::kPercent<float64> ),
+                               _config._tickLoadWarnPercent );
+        }
+    }
 
     ServerObservability::ServerObservability()
         : _pServerConfig{ nullptr }
@@ -37,17 +173,12 @@ namespace sw
         , _healthRegistry{ nullptr }
         , _opsEndpoint{ nullptr }
         , _processMetrics{ nullptr }
+        , _frameRecorder{ nullptr }
+        , _loadWindow{ nullptr }
         , _pTickHistogram{ nullptr }
         , _pDroppedTickCounter{ nullptr }
         , _pServiceConnectionGauge{ nullptr }
         , _pTickUtilizationGauge{ nullptr }
-        , _frameHistory{ nullptr }
-        , _crashExtraTextSource{ &ServerObservability::writeFrameCrashTail, this }
-        , _crashExtraTextSubscription{}
-        , _lastFrameDump{}
-        , _loadWindowStart{}
-        , _loadWindowBusyNanoseconds{ 0 }
-        , _lastLoadWarning{}
         , _nextProcessSample{}
     {
     }
@@ -73,16 +204,6 @@ namespace sw
         return true;
     }
 
-    uint32 ServerObservability::writeFrameCrashTail( void* pUser, utf8* pOutText, uint32 capacity )
-    {
-        // 이력 링 버퍼를 직접 읽는다 — 할당 · 잠금 없음. 실을 틱 수는 설정이 정한다(문맥 파일 버퍼 8KB 안).
-        const ServerObservability* pSelf  = static_cast<const ServerObservability*>( pUser );
-        const bool                 bReady = pSelf != nullptr && pSelf->_frameHistory != nullptr && pSelf->_pServerConfig != nullptr;
-        if ( bReady == false )
-            return 0u;
-        return pSelf->_frameHistory->writeCrashTail( pOutText, capacity, static_cast<uint32>( pSelf->_pServerConfig->_ops._crashTailTicks ) );
-    }
-
     bool ServerObservability::initialize( const ServerConfig& config, MonotonicNanoseconds processStart )
     {
         _pServerConfig       = &config;
@@ -93,12 +214,8 @@ namespace sw
         _pServiceConnectionGauge =
             _metricRegistry->registerGauge( "server_service_connections", "Connections held by the server services (online service host and others)" );
         _pTickUtilizationGauge = _metricRegistry->registerGauge( "server_tick_utilization_ratio", "Tick body time divided by wall time over the last second (1.0 = no idle time left)" );
-        _frameHistory          = make_unique<ServerFrameHistory>();
-        _frameHistory->initialize( static_cast<uint32>( config._frameHistoryTicks ) );
-        // 크래시 때 이력을 새 파일로 쓰지 않고, 크래시 핸들러가 문맥 파일을 쓰며 이 링 버퍼를 읽어 끝에 싣는다(풀기는 `shutdown`).
-        if ( _frameHistory->getCapacity() > 0 )
-            _crashExtraTextSubscription = engine::EngineScopeUtil::getSubsystem<CrashHandler>().registerExtraTextWriter( &_crashExtraTextSource );
-        _processMetrics = make_unique<ProcessMetrics>();
+        _frameRecorder         = make_unique<FrameRecorder>( config );
+        _processMetrics        = make_unique<ProcessMetrics>();
         _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds() - ( MonotonicClock::now() - processStart ) );
         if ( config._opsPort == 0 )
             return true;
@@ -135,8 +252,8 @@ namespace sw
         _pDroppedTickCounter     = nullptr;
         _pServiceConnectionGauge = nullptr;
         _pTickUtilizationGauge   = nullptr;
-        _crashExtraTextSubscription.reset(); // 이력을 지우기 전에 푼다 — 크래시 경로가 지운 버퍼를 읽지 않게
-        _frameHistory.reset();
+        _loadWindow.reset();
+        _frameRecorder.reset();
         _healthRegistry.reset();
         _metricRegistry.reset();
         _pServerConfig = nullptr;
@@ -144,31 +261,21 @@ namespace sw
 
     void ServerObservability::beginLoadWindow( MonotonicNanoseconds now )
     {
-        _loadWindowStart           = now;
-        _loadWindowBusyNanoseconds = 0;
+        _loadWindow = make_unique<LoadWindow>( *_pServerConfig, _pTickUtilizationGauge, now );
     }
 
     void ServerObservability::recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
     {
         _pTickHistogram->observe( tickTime.toSeconds() );
         _healthRegistry->markTick( now );
-        _loadWindowBusyNanoseconds += tickTime.toNanoseconds();
-        if ( _frameHistory == nullptr )
-            return;
+        if ( _loadWindow != nullptr )
+            _loadWindow->addTick( tickTime );
         ServerFrameHistory::Sample sample;
         sample._tick             = tickCount;
         sample._bodyMicroseconds = tickTime.toMicroseconds();
         sample._connectionCount  = static_cast<uint32>( connectionCount );
         sample._droppedTickTotal = droppedTickTotal;
-        _frameHistory->record( sample );
-        const Duration slowTick  = _pServerConfig->_slowTickDump;
-        const bool     bSlowTick = slowTick > Duration::zero() && tickTime >= slowTick;
-        const bool     bDumpDue  = now - _lastFrameDump >= _pServerConfig->_ops._minFrameDumpInterval;
-        if ( bSlowTick && bDumpDue )
-        {
-            _lastFrameDump = now;
-            dumpFrameHistory( "slow_tick", tickCount );
-        }
+        _frameRecorder->record( sample, tickTime, now );
     }
 
     void ServerObservability::addDroppedTicks( uint32 dropped )
@@ -181,58 +288,13 @@ namespace sw
         _healthRegistry->markTick( now );
     }
 
-    void ServerObservability::dumpFrameHistory( const utf8* pReason, uint64 tickCount )
-    {
-        if ( _frameHistory == nullptr || _frameHistory->getCount() == 0 )
-            return;
-        const AbsolutePath crashFolder = engine::EngineScopeUtil::getSubsystem<CrashHandler>().getReportFolder();
-        if ( crashFolder.empty() )
-            return; // 로그 폴더가 서지 않았다 — 덤프를 놓을 곳이 없다
-        const AbsolutePath   reportsFolder = crashFolder.getParent().join( kServerReportsFolderName );
-        string               netStatsLine;
-        NetSessionSubsystem* pNetSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
-        if ( pNetSession != nullptr )
-            netStatsLine = pNetSession->makeStatsReport().makeLine(); // 메시지 종류별 누적 셈 — 덤프 순간 한 번만 읽는다(틱마다 읽으면 Profiler 탭의 "지난 보고" 상태를 건드린다)
-        string text;
-        _frameHistory->writeReport( text, pReason, Process::getSessionID(), netStatsLine );
-        string fileName{ "frames_" };
-        fileName.append( Process::getSessionID() ).append( "_tick" ).append( to_string( tickCount ) ).append( "_" ).append( pReason ).append( ".txt" );
-        const AbsolutePath path = reportsFolder.join( fileName );
-        if ( FileUtil::writeFile( path, text ).has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "Server.FrameHistoryCouldNot", "Frame history could not be written to '%#'", path.c_str() );
-            return;
-        }
-        SW_LOG_INFO_ID( "Server.FrameHistoryWrittenTicks", "Frame history (%#) written to '%#' (%# ticks)", pReason, path.c_str(), _frameHistory->getCount() );
-    }
-
-    void ServerObservability::updateLoad( MonotonicNanoseconds now )
-    {
-        const Duration window = now - _loadWindowStart;
-        if ( window <= Duration::zero() )
-            return;
-        const float64 utilization  = static_cast<float64>( _loadWindowBusyNanoseconds ) / static_cast<float64>( window.toNanoseconds() );
-        _loadWindowStart           = now;
-        _loadWindowBusyNanoseconds = 0;
-        if ( _pTickUtilizationGauge != nullptr )
-            _pTickUtilizationGauge->set( utilization );
-        const float64 warnRatio   = static_cast<float64>( _pServerConfig->_tickLoadWarnPercent ) / constant::ratio::kPercent<float64>;
-        const bool    bOverloaded = warnRatio > 0.0 && utilization > warnRatio;
-        const bool    bWarnDue    = now - _lastLoadWarning >= _pServerConfig->_ops._loadWarningInterval;
-        if ( bOverloaded && bWarnDue )
-        {
-            _lastLoadWarning = now;
-            SW_LOG_WARNING_ID( "Server.ServerTickLoadPercent", "Server tick load is %# percent of the tick budget (warn above %# percent) - the server is close to falling behind", static_cast<int32>( utilization * constant::ratio::kPercent<float64> ),
-                               _pServerConfig->_tickLoadWarnPercent );
-        }
-    }
-
     void ServerObservability::updateEverySecond( MonotonicNanoseconds now, int32 connectionCount )
     {
         if ( now < _nextProcessSample )
             return;
         _nextProcessSample = now + _pServerConfig->_ops._processSampleInterval;
-        updateLoad( now );
+        if ( _loadWindow != nullptr )
+            _loadWindow->update( now );
         if ( _opsEndpoint != nullptr )
             _opsEndpoint->update(); // 요청 마감을 본다. 마감 단위가 초라 이 간격이면 된다
         if ( _processMetrics != nullptr )

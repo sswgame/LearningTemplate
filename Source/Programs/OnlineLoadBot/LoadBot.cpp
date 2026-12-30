@@ -728,17 +728,16 @@ namespace sw
         const LoadBotRunnerDesc& settings = _pRunner->getSettings();
         NetConnectCredentials    credentials;
         AccountClient::makeConnectCredentials( ticket, credentials );
-        NetSessionParams params;
-        const bool       bReady = engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().tryMakeTicketClientParams( settings._gameAddress, credentials, params );
+        optional<NetSessionParams> params = NetSessionParams::tryMakeTicketClient( settings._gameAddress, credentials, engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().getConnectSecurity() );
         credentials.secureZero();
-        if ( bReady == false )
+        if ( params.has_value() == false )
         {
             finishStep( "game.ticket" ); // 까닭은 세션이 로그에 남겼다. 자격 없이 대신 붙지 않는다
             return;
         }
-        params._hostSettings._wireVersion = settings._gameWireVersion; // 봇에는 게임 콘텐츠가 없어 섞을 수 없다 — 서버가 알린 최종 값을 쓴다
-        startGameSession( params );
-        params._credentials.secureZero();
+        params->_hostSettings._wireVersion = settings._gameWireVersion; // 봇에는 게임 콘텐츠가 없어 섞을 수 없다 — 서버가 알린 최종 값을 쓴다
+        startGameSession( *params );
+        params->_credentials.secureZero();
     }
 
     void LoadBot::pollGameSession()

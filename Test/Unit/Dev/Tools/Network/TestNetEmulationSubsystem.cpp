@@ -14,7 +14,6 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
-#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 SW_TEST_FILE_BEGIN( TestNetEmulationSubsystem )
@@ -28,8 +27,8 @@ namespace
     {
         ServerConfig config        = test::LoopbackServerConfig::make();
         config._bGameConnectTicket = false;
-        NetSessionParams params;
-        return NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) && session.initialize( params );
+        const optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+        return params.has_value() && session.initialize( *params );
     }
 } // namespace
 

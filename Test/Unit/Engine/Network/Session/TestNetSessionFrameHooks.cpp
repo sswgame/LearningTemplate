@@ -106,7 +106,7 @@ SW_TEST_CASE( NetSessionFrameHooksTest, ClosedClientForgetsTheServerAddress )
     session.setRunWireContent( NetSessionWireContent{} );
     NetSessionParams clientParams;
     clientParams._role          = NetSessionRole::Client;
-    clientParams._serverAddress = NetAddress::makeLoopback( NetSessionSubsystem::kDefaultPort ); // 붙지 않아도 된다 — 주소만 본다
+    clientParams._serverAddress = NetAddress::makeLoopback( NetSessionParams::kDefaultPort ); // 붙지 않아도 된다 — 주소만 본다
     SW_REQUIRE_TRUE( session.initialize( clientParams ) );
     SW_EXPECT_TRUE( session.getServerAddress() == clientParams._serverAddress );
 

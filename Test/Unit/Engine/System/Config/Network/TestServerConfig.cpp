@@ -150,7 +150,7 @@ SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
 }
 
 /**
- * @brief [ServerConfigTest] 서버가 열 수 없는 설정은 읽기가 거절한다 — `--check-config` 가 "ok" 라 한 설정이 기동(`tryMakeServerParams`)에서 지지 않는다
+ * @brief [ServerConfigTest] 서버가 열 수 없는 설정은 읽기가 거절한다 — `--check-config` 가 "ok" 라 한 설정이 기동(`NetSessionParams::tryMakeServer`)에서 지지 않는다
  * @details 검사가 `ServerConfig::validate` 하나라 읽기 · `--check-config` · 게임 세션이 같은 규칙을 지난다. 변이: 규칙 하나를 빼면 그 줄이 진다.
  */
 SW_TEST_CASE_EACH( ServerConfigTest, InvalidConfigIsRejectedAtRead, kArrInvalidServerConfig )

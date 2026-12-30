@@ -57,8 +57,8 @@ namespace sw
                 const expected<void>    acquired  = connector.requestTicket( std::move( request ), credentials );
                 if ( acquired.has_value() == false )
                     return DevCommandFailure::makeFormat( "ticketconnect: %#", acquired.error() );
-                NetSessionParams params;
-                if ( pSession->tryMakeTicketClientParams( gameAddress, credentials, params ) == false || pSession->initialize( params ) == false )
+                const optional<NetSessionParams> params = NetSessionParams::tryMakeTicketClient( gameAddress, credentials, pSession->getConnectSecurity() );
+                if ( params.has_value() == false || pSession->initialize( *params ) == false )
                 {
                     connector.shutdown();
                     return DevCommandFailure::make( "ticketconnect: the ticket client session did not open (reason in the log)" );

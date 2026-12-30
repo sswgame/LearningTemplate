@@ -77,8 +77,8 @@ namespace
             _session.getConnectSecurity().setProvider( &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() );
             ServerConfig config        = test::LoopbackServerConfig::make();
             config._bGameConnectTicket = true;
-            NetSessionParams params;
-            if ( NetSessionSubsystemTestAccess::tryMakeServerParams( _session, config, params ) == false || _session.initialize( params ) == false )
+            const optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, _session.getConnectSecurity() );
+            if ( params.has_value() == false || _session.initialize( *params ) == false )
                 return false;
             if ( _session.getConnectSecurity().registerAuthenticator( &_authenticator ) == false )
                 return false;
@@ -87,7 +87,7 @@ namespace
         }
 
         /** @brief 첫 바이트가 @p tokenByte 인 티켓과 @p wireVersion 으로 붙는 봇의 연결 인자입니다. */
-        [[nodiscard]] bool makeBotParams( uint8 tokenByte, uint32 wireVersion, NetSessionParams& outParams ) const
+        [[nodiscard]] optional<NetSessionParams> makeBotParams( uint8 tokenByte, uint32 wireVersion )
         {
             NetConnectCredentials credentials;
             credentials._arrToken[0] = tokenByte;
@@ -96,10 +96,10 @@ namespace
             {
                 byte = kSecretByte;
             }
-            if ( _session.tryMakeTicketClientParams( NetAddress::makeLoopback( _session.getListenPort() ), credentials, outParams ) == false )
-                return false;
-            outParams._hostSettings._wireVersion = wireVersion;
-            return true;
+            optional<NetSessionParams> params = NetSessionParams::tryMakeTicketClient( NetAddress::makeLoopback( _session.getListenPort() ), credentials, _session.getConnectSecurity() );
+            if ( params.has_value() )
+                params->_hostSettings._wireVersion = wireVersion;
+            return params;
         }
 
         uint32 computeWireVersion() const { return NetSessionSubsystemTestAccess::combineWireContent( 0, _content ); }
@@ -129,10 +129,10 @@ SW_TEST_CASE( LoadBotGameSessionTest, TicketAndServerWireVersionConnect, ._timeo
 {
     TicketServer server;
     SW_REQUIRE_TRUE( server.open() );
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( server.makeBotParams( kKnownToken, server.computeWireVersion(), params ) );
+    const optional<NetSessionParams> params = server.makeBotParams( kKnownToken, server.computeWireVersion() );
+    SW_REQUIRE_TRUE( params.has_value() );
     LoadBotGameSession bot;
-    SW_REQUIRE_TRUE( bot.start( params ) );
+    SW_REQUIRE_TRUE( bot.start( *params ) );
     SW_EXPECT_TRUE( server.runUntilResolved( bot ) == AsyncLoadState::Ready );
 }
 
@@ -143,10 +143,10 @@ SW_TEST_CASE( LoadBotGameSessionTest, DefaultWireVersionIsRefused, ._timeout = D
     SW_EXPECT_LOG( "Net.ServerRefused" );     // 봇이 그 거절을 받으며 남긴다
     TicketServer server;
     SW_REQUIRE_TRUE( server.open() );
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( server.makeBotParams( kKnownToken, 0, params ) );
+    const optional<NetSessionParams> params = server.makeBotParams( kKnownToken, 0 );
+    SW_REQUIRE_TRUE( params.has_value() );
     LoadBotGameSession bot;
-    SW_REQUIRE_TRUE( bot.start( params ) );
+    SW_REQUIRE_TRUE( bot.start( *params ) );
     SW_EXPECT_TRUE( server.runUntilResolved( bot ) == AsyncLoadState::Failed );
     SW_EXPECT_TRUE( bot.getFailReason() == NetDisconnectReason::VersionMismatch );
 }
@@ -157,10 +157,10 @@ SW_TEST_CASE( LoadBotGameSessionTest, UnknownTicketIsRefused, ._timeout = Durati
     SW_EXPECT_LOG( "Net.ServerRefused" ); // 봇이 거절을 받으며 남긴다(서버는 세기만 한다)
     TicketServer server;
     SW_REQUIRE_TRUE( server.open() );
-    NetSessionParams params;
-    SW_REQUIRE_TRUE( server.makeBotParams( uint8{ 0x01 }, server.computeWireVersion(), params ) );
+    const optional<NetSessionParams> params = server.makeBotParams( uint8{ 0x01 }, server.computeWireVersion() );
+    SW_REQUIRE_TRUE( params.has_value() );
     LoadBotGameSession bot;
-    SW_REQUIRE_TRUE( bot.start( params ) );
+    SW_REQUIRE_TRUE( bot.start( *params ) );
     SW_EXPECT_TRUE( server.runUntilResolved( bot ) == AsyncLoadState::Failed );
     SW_EXPECT_TRUE( bot.getFailReason() == NetDisconnectReason::AuthenticationFailed );
 }
