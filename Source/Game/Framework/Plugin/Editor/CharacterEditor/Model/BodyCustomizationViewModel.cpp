@@ -5,13 +5,14 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Game/Gameplay/Appearance/CharacterBodyDynamicsInspection.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -102,6 +103,17 @@ namespace sw::editor
                 }
             }
 
+            /** @brief @p body 의 수 감시 값 @p name 입니다. 개발 기능 DLL(GameFrameworkDev)이 내려가 있거나 값이 없으면 0 입니다. 계산은 그 DLL 의 짝 클래스에만 있고, 확장은 그 DLL 을 링크하지 않는다. */
+            static float32 readWatch( const GameObject& body, string_view name )
+            {
+                const AutomationWatchRegistration* const pWatch   = AutomationWatchRegistry::find( name );
+                const GameObjectManager* const           pManager = body.getManager();
+                if ( pWatch == nullptr || pManager == nullptr )
+                    return 0.0f;
+                AutomationWatchValue value;
+                const bool           bRead = AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::makeForObject( *pManager, body ), value );
+                return bRead ? static_cast<float32>( value._number ) : 0.0f;
+            }
             static CharacterBodyDynamicsComponent* findDynamics( GameObject* pBody ) { return pBody != nullptr ? pBody->getComponent<CharacterBodyDynamicsComponent>() : nullptr; }
 
             /** @brief 구간을 고르는 드라이브(include · exclude 를 적었거나 염색)를 모읍니다 — 강조 콤보의 항목이다. @p highlightDrive 번째 줄의 정의를 돌려줍니다(없으면 nullptr). */
@@ -243,9 +255,9 @@ namespace sw::editor
         outState._footLift           = kBodyCustomizationViewModelField<FootLift>.read( *pDynamics );
         outState._pupilSize          = kBodyCustomizationViewModelField<PupilSize>.read( *pDynamics );
         outState._eyeLuminance       = kBodyCustomizationViewModelField<EyeLuminance>.read( *pDynamics );
-        outState._jiggleDisplacement = CharacterBodyDynamicsInspection::computeJiggleDisplacement( *pDynamics );
-        outState._fluidWetness       = CharacterBodyDynamicsInspection::computeFluidWetness( *pDynamics );
-        outState._smearDilution      = CharacterBodyDynamicsInspection::computeMaxSmearDilution( *pDynamics );
+        outState._jiggleDisplacement = BodyCustomizationViewModelInternal::readWatch( *pBody, "Body.JiggleDisplacement" );
+        outState._fluidWetness       = BodyCustomizationViewModelInternal::readWatch( *pBody, "Body.FluidWetness" );
+        outState._smearDilution      = BodyCustomizationViewModelInternal::readWatch( *pBody, "Body.SmearDilution" );
     }
 
     bool BodyCustomizationViewModel::addSkinLayer( AppearanceEditModel& model, const AppearanceDatabase& database, const hashed_string& layer )

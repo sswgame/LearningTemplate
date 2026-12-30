@@ -4,7 +4,6 @@
 
 #include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
 #include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Game/Gameplay/Appearance/CharacterBodyDynamicsInspection.h"
 
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
@@ -70,13 +69,74 @@ namespace sw
         }
         /** @brief 지글 노드 끝 입자가 애니메이션 자세에서 벗어난 가장 큰 거리(m)입니다(감시 값). */
         FUNCTION( Watch = "Body.JiggleDisplacement", Tooltip = "Largest distance (m) a jiggle tip is away from its animated pose" )
-        float32 computeJiggleDisplacement() const { return CharacterBodyDynamicsInspection::computeJiggleDisplacement( getTarget() ); }
+        float32 computeJiggleDisplacement() const
+        {
+            const PoseModifierComponent* pModifier = getTarget().getOwner().getComponent<PoseModifierComponent>();
+            if ( pModifier == nullptr || pModifier->isRigReady() == false )
+                return 0.0f;
+            float32            largest  = 0.0f;
+            const RigInstance& instance = pModifier->getRigInstance();
+            for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
+            {
+                const RigNode& node = instance.getNode( nodeIndex );
+                if ( node.getTypeName().view() != RigJiggleNode::kTypeName )
+                    continue;
+                const RigSpringChain& chain        = static_cast<const RigJiggleNode&>( node ).getChain();
+                const vector<float3>& listParticle = chain.getParticles();
+                const vector<float3>& listAnimated = chain.getAnimatedPositions();
+                if ( listParticle.empty() || listParticle.size() != listAnimated.size() )
+                    continue;
+                largest = MathUtil::max( largest, ( listParticle.back() - listAnimated.back() ).getLength() );
+            }
+            return largest;
+        }
         /** @brief 체액 채널 마스크의 가장 큰 값입니다(감시 값 — 울면 오르고 마르면 내린다). */
         FUNCTION( Watch = "Body.FluidWetness", Tooltip = "Largest tear / saliva mask value on the target" )
-        float32 computeFluidWetness() const { return CharacterBodyDynamicsInspection::computeFluidWetness( getTarget() ); }
+        float32 computeFluidWetness() const
+        {
+            const CharacterAppearanceComponent* pAppearance = getTarget().getOwner().getComponent<CharacterAppearanceComponent>();
+            const AppearanceDatabase*           pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
+            if ( pDatabase == nullptr || pAppearance->surface().isActive() == false )
+                return 0.0f;
+            const CharacterBodyProfileDef* pProfile = pDatabase->getBodyProfiles().findProfile( pAppearance->getResolvedAppearance()._bodyProfile );
+            if ( pProfile == nullptr )
+                return 0.0f;
+            const CharacterSurfaceState& surface = pAppearance->surface().getState();
+            float32                      largest = 0.0f;
+            for ( const BodyFluidDef& fluid : pProfile->_listFluid )
+            {
+                for ( uint32 part = 0; part < surface.getPartCount(); ++part )
+                {
+                    const SurfaceMask* pMask = surface.findMask( part, fluid._channel );
+                    if ( pMask == nullptr )
+                        continue;
+                    for ( const float32 texel : pMask->getTexels() )
+                    {
+                        largest = MathUtil::max( largest, texel );
+                    }
+                }
+            }
+            return largest;
+        }
         /** @brief 피부 층 번짐의 가장 큰 묽음(0..1)입니다(감시 값 — 눈물 길 아래 마스카라가 묽어진다). */
         FUNCTION( Watch = "Body.SmearDilution", Tooltip = "Largest makeup smear dilution (0..1) on the target" )
-        float32 computeMaxSmearDilution() const { return CharacterBodyDynamicsInspection::computeMaxSmearDilution( getTarget() ); }
+        float32 computeMaxSmearDilution() const
+        {
+            float32 largest = 0.0f;
+            for ( const SkinLayerSmearState& smear : getTarget().getSmearStates() )
+            {
+                const uint32  resolution = smear.getResolution();
+                const float32 last       = resolution > 1u ? static_cast<float32>( resolution - 1u ) : 1.0f;
+                for ( uint32 y = 0; y < resolution; ++y )
+                {
+                    for ( uint32 x = 0; x < resolution; ++x )
+                    {
+                        largest = MathUtil::max( largest, smear.sampleDilution( float2{ static_cast<float32>( x ) / last, static_cast<float32>( y ) / last } ) );
+                    }
+                }
+            }
+            return largest;
+        }
         /** @brief 지금 방울 · 가닥을 내는 체액 효과 수입니다(감시 값 — 눈물이 턱에 닿으면 방울, 침 방아쇠가 켜진 동안 가닥). */
         FUNCTION( Watch = "Body.FluidEffects", Tooltip = "Tear drip / saliva strand effects emitting on the target" )
         float32 computeActiveFluidEffects() const
