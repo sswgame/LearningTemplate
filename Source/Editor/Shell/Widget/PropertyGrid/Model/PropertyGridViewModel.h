@@ -29,7 +29,6 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
@@ -136,11 +135,9 @@ namespace sw::editor
      * @details 한 대상을 그리는 차례: `beginTarget` → `gather`(행 표를 다시 짓고 값 행을 채운다) → View 가 행을 그리며 행 번호로 명령을 부른다 → `endTarget`.
      *          행 번호는 그 `gather` 의 행 표 자리라 다음 `gather` · `endTarget` 뒤에는 쓰지 않는다(없는 번호는 명령이 무시한다).
      */
-    REFLECT( DevReflect )
     class SW_EDITOR_API PropertyGridViewModel
     {
     public:
-        REFLECT_BODY( DevReflect );
         PropertyGridViewModel();
         ~PropertyGridViewModel();
         PropertyGridViewModel( const PropertyGridViewModel& )            = delete;
@@ -154,9 +151,9 @@ namespace sw::editor
         /** @brief 묶은 대상을 풉니다. 행 표도 비웁니다. */
         void endTarget();
         /** @brief 묶은 대상의 타입입니다(리플렉션 메타 — 메서드 · 이벤트 목록을 그릴 때 읽는다). */
-        const TypeInfo* getType() const { return _pType; }
+        const TypeInfo* getType() const { return _target._desc._pType; }
         /** @brief 다중 선택 대상이면 true 입니다(`_isMixed` 가 걸렸다). */
-        bool isMultiEdit() const { return _isMixed.isBound(); }
+        bool isMultiEdit() const { return _target._desc._isMixed.isBound(); }
 
         // ------------------------------------------------------------------------------
         // 값 행
@@ -225,7 +222,7 @@ namespace sw::editor
         void setPropertyText( uint32 rowID, string_view text, const utf8* pUndoLabel );
         /** @brief 에셋 경로 행 @p rowID 에 끌어 놓거나 고른 경로 @p path 를 씁니다. 그 칸이 받는 종류(`FileFilter` · `AssetRef<T>` 의 대상 종류)가 아니면 쓰지 않고 false 입니다. */
         bool setAssetPath( uint32 rowID, string_view path );
-        /** @brief 행 @p rowID 를 기본값(`findDefaultInstance` — 프리팹 원형, 없으면 CDO, 그것도 없으면 메타 텍스트)으로 되돌립니다. 되돌리기는 한 단계입니다. */
+        /** @brief 행 @p rowID 를 기본값(`BoundTarget::findDefaultInstance` — 프리팹 원형, 없으면 CDO, 그것도 없으면 메타 텍스트)으로 되돌립니다. 되돌리기는 한 단계입니다. */
         void resetToDefault( uint32 rowID );
         /** @brief 행 @p rowID 의 값 글(`PropertySerializer::formatPropertyText`)입니다 — Copy Value 가 부른다. 없는 행은 빈 글입니다. */
         string formatPropertyText( uint32 rowID ) const;
@@ -327,6 +324,64 @@ namespace sw::editor
         static const TypeRegistry& getTypeRegistry();
 
     private:
+        /**
+         * @struct BoundTarget
+         * @brief 이번 그리기에 묶은 대상입니다. `beginTarget` 이 푼 값 하나를 대입하고 `endTarget` 이 빈 값을 대입합니다.
+         */
+        struct BoundTarget
+        {
+            EditorPropertyGridTarget _desc{};                ///< 받은 대상. 씬 대상도 찾은 인스턴스 · 타입을 채운다. 쓰기 요청은 포인터가 아니라 범위 · id 로 대상을 다시 찾는다(`submitEdit`)
+            Component*               _pComponent{ nullptr }; ///< 컴포넌트 대상(씬 대상만)
+            GameObject*              _pObject{ nullptr };    ///< 주인 오브젝트(씬 대상만, 되돌리기의 주인)
+            uint64                   _keySalt{ 0 };          ///< 행 키의 씨앗(씬 대상은 범위 · id, 씬 밖 대상은 타입) — 같은 타입의 두 컴포넌트가 펼침 · 높이를 나눠 갖지 않는다
+
+            /** @brief 대상 @p desc 를 풉니다. 씬 대상의 오브젝트 · 컴포넌트가 없거나 인스턴스 · 타입이 없으면 비어 있습니다. */
+            static optional<BoundTarget> resolve( const EditorPropertyGridTarget& desc );
+
+            /** @brief 묶은 대상이 있으면 true 입니다(인스턴스와 타입이 함께 있다). */
+            bool isBound() const { return _desc._pInstance != nullptr; }
+            /** @brief 씬의 컴포넌트나 오브젝트이면 true 입니다. 씬 밖 대상(환경설정 · 문서)은 되돌리기의 주인도 즐겨찾기 키의 타입도 없다. */
+            bool isSceneTarget() const { return _pObject != nullptr; }
+            /** @brief 다중 선택에서 @p prop 값이 오브젝트마다 다르면 true 입니다. */
+            bool isMixed( const PropertyInfo& prop ) const { return _desc._isMixed.isBound() && _desc._isMixed( prop ); }
+            /**
+             * @brief 주인 오브젝트가 사는 씬의 오브젝트 관리자입니다. 씬 밖 대상이면 nullptr 입니다.
+             * @details 타입 핸들 선택기가 편집 대상의 씬을 얻는 길이다. 전역의 활성 씬에서 찾으면 플레이 세션 · 프리팹 편집처럼 그리드 대상과
+             *          활성 씬이 다를 때 다른 씬의 컴포넌트가 목록에 섞인다.
+             */
+            const GameObjectManager* findOwnerManager() const;
+            /**
+             * @brief @p pInstance 의 기본값 비교 대상입니다. 기본값을 고르는 한 함수입니다(표시 · 바뀐 것만 보기 · 되돌리기).
+             * @details 묶은 컴포넌트 자신이면 그 오브젝트가 프리팹 인스턴스일 때 프리팹 원형의 같은 컴포넌트, 아니면 그 타입의 기본 인스턴스(CDO)입니다.
+             *          그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(되돌릴 기본값이 없다).
+             */
+            ObjectAddress findDefaultInstance( const void* pInstance ) const;
+            /** @brief 다중 선택에서 주 대상 말고 편집 · 호출이 닿는 대상들과 그 씬 키입니다(`_collectEditTargets`). 씬 밖 대상 · 단일 선택이면 비워 둡니다. */
+            void collectOtherTargets( vector<PropertyEditTarget>& outListOther, optional<SceneKey>& outSceneKey ) const;
+        };
+
+        /**
+         * @class RowDisplayState
+         * @brief 행 키마다 기억하는 펼침과 잰 높이입니다. 대상을 바꿔도 남습니다.
+         */
+        class RowDisplayState
+        {
+        public:
+            RowDisplayState();
+
+            /** @brief 키 @p key 가 펼쳐져 있으면 true 입니다. 적지 않았으면 @p bDefaultOpen 입니다. */
+            bool isExpanded( uint64 key, bool bDefaultOpen ) const;
+            /** @brief 키 @p key 를 @p bExpanded 로 적습니다(기본과 같으면 지운다). */
+            void storeExpanded( uint64 key, bool bDefaultOpen, bool bExpanded );
+            /** @brief 키 @p key 의 잰 높이입니다. 잰 적 없으면 @p defaultHeight 입니다. */
+            float32 findHeight( uint64 key, float32 defaultHeight ) const;
+            void    storeHeight( uint64 key, float32 height );
+
+        private:
+            unordered_map<uint64, float32> _mapHeight;        ///< 행 키 → 지난번에 잰 높이
+            unordered_set<uint64>          _uniqueFlippedKey; ///< 펼침 상태가 기본과 다른 행 키
+        };
+
         /** @brief 행 표의 한 줄입니다 — 값 행이 가리키는 값 자리. 이 표만 인스턴스 주소를 든다. */
         struct RowBinding
         {
@@ -345,12 +400,6 @@ namespace sw::editor
         const RowBinding* findBinding( uint32 rowID ) const;
         /** @brief 값이 있는 행(프로퍼티 행)이면 그 줄, 아니면 nullptr 입니다. */
         const RowBinding* findValueBinding( uint32 rowID ) const;
-        /** @brief 키 @p key 가 펼쳐져 있으면 true 입니다. 적지 않았으면 @p bDefaultOpen 입니다. */
-        bool isExpanded( uint64 key, bool bDefaultOpen ) const;
-        /** @brief 키 @p key 를 @p bExpanded 로 적습니다(기본과 같으면 지운다). */
-        void storeExpanded( uint64 key, bool bDefaultOpen, bool bExpanded );
-        /** @brief 키 @p key 의 잰 높이입니다. 잰 적 없으면 @p defaultHeight 입니다. */
-        float32 findRowHeight( uint64 key, float32 defaultHeight ) const;
         /** @brief 행 하나를 더하고 그 행을 돌려줍니다(저장 공간을 다시 쓴다 — 값은 기본으로 되돌린다). 행 표에도 줄을 더합니다. */
         PropertyValueRow& appendRow( PropertyGridViewState& outState, PropertyRowType type, uint16 depth, uint64 key );
         /**
@@ -365,12 +414,6 @@ namespace sw::editor
         void appendChildRows( PropertyGridViewState& outState, uint32 rowID, MutableObjectAddress instance, const PropertyInfo& prop );
         /** @brief 내장 값 행의 사본 · 숫자 범위 · 단위 · 읽기 전용 글을 채웁니다. */
         void fillBuiltinRow( PropertyValueRow& row, MutableObjectAddress instance, const PropertyInfo& prop, const PropertyGridBuiltinValue& builtin, const PropertyGridDisplay* pDisplay );
-        /**
-         * @brief @p pInstance 의 기본값 비교 대상입니다. 기본값을 고르는 한 함수입니다(표시 · 바뀐 것만 보기 · 되돌리기).
-         * @details 묶은 컴포넌트 자신이면 그 오브젝트가 프리팹 인스턴스일 때 프리팹 원형의 같은 컴포넌트, 아니면 그 타입의 기본 인스턴스(CDO)입니다.
-         *          그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(되돌릴 기본값이 없다).
-         */
-        ObjectAddress findDefaultInstance( const void* pInstance, const TypeInfo& type ) const;
         /** @brief @p listSource 에서 즐겨찾기한 프로퍼티만 타입 표시 이름 머리 하나로 모아 @p outListGroup 에 둡니다(저장 공간을 다시 쓴다). 하나도 없으면 비웁니다. */
         void keepFavoriteProperties( const TypeInfo& type, const vector<PropertyGridGroup>& listSource, vector<PropertyGridGroup>& outListGroup ) const;
         /** @brief @p listSource 에서 기본값과 다른 프로퍼티만 @p outListGroup 에 둡니다(저장 공간을 다시 쓴다). 다중 선택에서 값이 갈린 프로퍼티는 남깁니다. */
@@ -379,8 +422,6 @@ namespace sw::editor
         void removeDefaultValued( ObjectAddress instance, ObjectAddress defaultInstance, vector<PropertyGridGroup>& inoutListGroup );
         /** @brief @p item 이 기본값과 다르거나 다중 선택에서 값이 갈렸으면 true 입니다(바뀐 것만 보기 · 기본값 빼기가 함께 쓴다). */
         bool isItemModified( const PropertyGridItem& item, ObjectAddress instance, ObjectAddress defaultInstance ) const;
-        /** @brief 다중 선택에서 @p prop 값이 오브젝트마다 다르면 true 입니다. */
-        bool isMixed( const PropertyInfo& prop ) const;
         /** @brief 키 @p favoriteKey 가 즐겨찾기이면 true 입니다. */
         bool isFavorite( string_view favoriteKey ) const;
         /**
@@ -388,8 +429,6 @@ namespace sw::editor
          * @details 값을 쓰는 명령은 모두 이것을 먼저 부른다("명령 한 길"). 씬 밖 대상 · 플레이 중에는 아무것도 하지 않는다.
          */
         void ensureEditSpan( const RowBinding& binding, string_view label );
-        /** @brief 다중 선택에서 주 대상 말고 편집 · 호출이 닿는 대상들과 그 씬 키입니다(`_collectEditTargets`). 씬 밖 대상 · 단일 선택이면 비워 둡니다. */
-        void collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, optional<SceneKey>& outSceneKey ) const;
         /** @brief 행 @p rowID 의 값 자리까지의 경로(깊이 0 프로퍼티 + 필드 · 원소 · 맵 항목 마디)를 @p outPath 에 채웁니다. 값 행이 아니면 false 입니다. */
         bool tryMakeEditPath( uint32 rowID, PropertyEditPath& outPath ) const;
         /**
@@ -399,42 +438,19 @@ namespace sw::editor
         void submitEdit( uint32 rowID, PropertyEditRequest&& request, string_view undoLabel );
         /** @brief 컨테이너 행 @p rowID 의 편집 하나(종류 @p type, 자리 @p ordinal, 글 @p text)를 냅니다. 컨테이너 행이 아니면 아무것도 하지 않습니다. */
         void submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel );
-        /** @brief @p pInstance 가 묶은 대상 자신(컴포넌트나 오브젝트)이면 true 입니다. 중첩 구조체 필드는 false 입니다(즐겨찾기 키가 대상 타입이 아니다). */
-        FUNCTION( TestCallable )
-        bool isTargetInstance( const void* pInstance ) const;
-        /**
-         * @brief 묶은 대상의 주인 오브젝트가 사는 씬의 오브젝트 관리자입니다. 없으면 nullptr 입니다.
-         * @details 타입 핸들 선택기가 편집 대상의 씬을 얻는 길이다. 전역의 활성 씬에서 찾으면 플레이 세션 · 프리팹 편집처럼 그리드 대상과
-         *          활성 씬이 다를 때 다른 씬의 컴포넌트가 목록에 섞인다.
-         */
-        FUNCTION( TestCallable )
-        const GameObjectManager* findEditOwnerManager() const;
 
     private:
-        Component*  _pComponent; ///< 묶은 컴포넌트 대상(씬 대상만)
-        GameObject* _pObject;    ///< 묶은 대상의 주인 오브젝트(씬 대상만, 되돌리기의 주인)
-        PROPERTY( NoSave )
-        void*                                       _pInstance;            ///< 묶은 대상의 인스턴스
-        const TypeInfo*                             _pType;                ///< 묶은 대상의 타입
-        Delegate<void( const PropertyInfo& )>       _onEdited;             ///< 묶은 대상의 `_onEdited`
-        EditorPropertyGridTarget::ApplyEditDelegate _applyEdit;            ///< 묶은 대상의 `_applyEdit`
-        Delegate<bool( const PropertyInfo& )>       _isMixed;              ///< 묶은 대상의 `_isMixed`
-        Delegate<void( vector<Component*>& )>       _collectEditTargets;   ///< 묶은 대상의 `_collectEditTargets`
-        PropertyEditTransactionSet                  _editSpans;            ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
-        PropertyGridFavorites*                      _pFavorites;           ///< 즐겨찾기 집합. nullptr 이면 즐겨찾기를 쓰지 않는다
-        PropertyGridFavorites*                      _pActionFavorites;     ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
-        PropertyGridLayoutCache                     _layoutCache;          ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
-        string                                      _scratchUnitFormat;    ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
-        vector<PropertyGridGroup>                   _listFilteredGroup;    ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음(남는 줄만 옮긴다, 저장 공간을 다시 쓴다)
-        vector<RowBinding>                          _listBinding;          ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
-        unordered_map<uint64, float32>              _mapRowHeight;         ///< 행 키 → 지난번에 잰 높이
-        unordered_set<uint64>                       _uniqueFlippedKey;     ///< 펼침 상태가 기본과 다른 행 키
-        unordered_set<uint64>                       _uniqueReportedHandle; ///< 선택기를 그릴 수 없다는 오류를 이미 남긴 행 키
-        uint64                                      _targetSalt;           ///< 묶은 대상의 키 씨앗(씬 대상은 범위 · id, 씬 밖 대상은 타입) — 같은 타입의 두 컴포넌트가 펼침 · 높이를 나눠 갖지 않는다
-        uint64                                      _targetObjectID;       ///< 묶은 씬 대상의 오브젝트 id(쓰기 요청이 대상을 다시 찾는 값)
-        uint64                                      _targetComponentID;    ///< 묶은 씬 대상의 컴포넌트 id. 0 이면 오브젝트 자신
-        EditorPropertyGridScope                     _targetScope;          ///< 묶은 씬 대상의 범위. 씬 밖 대상이면 None
-        shared_ptr<PropertyGridInvokeResult>        _pLastInvokeResult;    ///< 마지막으로 부른 메서드의 결과 — 게임 단계의 호출이 쓰는 결과 칸이라 요청과 함께 나눠 든다(그리드가 먼저 사라져도 칸은 산다)
+        BoundTarget                          _target;
+        PropertyEditTransactionSet           _editSpans;         ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
+        PropertyGridFavorites*               _pFavorites;        ///< 즐겨찾기 집합. nullptr 이면 즐겨찾기를 쓰지 않는다
+        PropertyGridFavorites*               _pActionFavorites;  ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
+        PropertyGridLayoutCache              _layoutCache;       ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
+        string                               _scratchUnitFormat; ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
+        vector<PropertyGridGroup>            _listFilteredGroup; ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음(남는 줄만 옮긴다, 저장 공간을 다시 쓴다)
+        vector<RowBinding>                   _listBinding;       ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
+        RowDisplayState                      _rowDisplay;
+        unordered_set<uint64>                _uniqueReportedHandle; ///< 선택기를 그릴 수 없다는 오류를 이미 남긴 행 키
+        shared_ptr<PropertyGridInvokeResult> _pLastInvokeResult;    ///< 마지막으로 부른 메서드의 결과 — 게임 단계의 호출이 쓰는 결과 칸이라 요청과 함께 나눠 든다(그리드가 먼저 사라져도 칸은 산다)
 
         /** @brief 카탈로그 키 콤보가 지난번에 모은 항목입니다. 데이터 XML 을 모두 읽는 일이라 태그와 콘텐츠 변경 번호가 같으면 다시 읽지 않는다. */
         struct CatalogKeyCache

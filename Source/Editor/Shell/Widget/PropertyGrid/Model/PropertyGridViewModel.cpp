@@ -439,14 +439,7 @@ namespace sw::editor
     }
 
     PropertyGridViewModel::PropertyGridViewModel()
-        : _pComponent{ nullptr }
-        , _pObject{ nullptr }
-        , _pInstance{ nullptr }
-        , _pType{ nullptr }
-        , _onEdited{}
-        , _applyEdit{}
-        , _isMixed{}
-        , _collectEditTargets{}
+        : _target{}
         , _editSpans{}
         , _pFavorites{ nullptr }
         , _pActionFavorites{ nullptr }
@@ -454,13 +447,8 @@ namespace sw::editor
         , _scratchUnitFormat{}
         , _listFilteredGroup{}
         , _listBinding{}
-        , _mapRowHeight{}
-        , _uniqueFlippedKey{}
+        , _rowDisplay{}
         , _uniqueReportedHandle{}
-        , _targetSalt{ 0 }
-        , _targetObjectID{ 0 }
-        , _targetComponentID{ 0 }
-        , _targetScope{ EditorPropertyGridScope::None }
         , _pLastInvokeResult{ make_shared<PropertyGridInvokeResult>() }
         , _catalogKeyCache{}
     {
@@ -471,71 +459,50 @@ namespace sw::editor
     bool PropertyGridViewModel::beginTarget( const EditorPropertyGridTarget& target )
     {
         endTarget();
-        if ( target._scope == EditorPropertyGridScope::None )
-        {
-            if ( target._pInstance == nullptr || target._pType == nullptr )
-                return false;
-            _pInstance = target._pInstance;
-            _pType     = target._pType;
-            // 씬 밖 대상은 타입으로 가른다 — 주인 패널이 인스턴스를 다시 만들어도(문서 다시 읽기) 펼침 · 높이가 남는다(예전 ImGui id 도 주소와 무관했다).
-            _targetSalt = Hash::compute<HashAlgorithm::Local>( static_cast<uint64>( target._pType->_fullyQualifiedName.getHash() ) );
-        }
-        else
-        {
-            PropertyGridViewModelInternal::SceneTarget sceneTarget;
-            if ( PropertyGridViewModelInternal::tryResolveSceneTarget( target._scope, target._objectID, target._componentID, sceneTarget ) == false )
-                return false;
-            _pObject    = sceneTarget._pObject;
-            _pComponent = sceneTarget._pComponent;
-            _pInstance  = sceneTarget._pInstance;
-            _pType      = sceneTarget._pType;
-            _targetSalt = Hash::compute<HashAlgorithm::Local>( static_cast<uint64>( target._scope ), target._objectID, target._componentID );
-            // 쓰기 요청은 포인터가 아니라 이 값으로 대상을 다시 찾는다(`submitEdit`).
-            _targetScope       = target._scope;
-            _targetObjectID    = target._objectID;
-            _targetComponentID = target._componentID;
-        }
-        _onEdited           = target._onEdited;
-        _applyEdit          = target._applyEdit;
-        _isMixed            = target._isMixed;
-        _collectEditTargets = target._collectEditTargets;
+        optional<BoundTarget> resolved = BoundTarget::resolve( target );
+        if ( resolved.has_value() == false )
+            return false;
+        _target = std::move( *resolved );
         return true;
     }
 
     void PropertyGridViewModel::endTarget()
     {
-        _pComponent         = nullptr;
-        _pObject            = nullptr;
-        _pInstance          = nullptr;
-        _pType              = nullptr;
-        _onEdited           = {};
-        _applyEdit          = {};
-        _isMixed            = {};
-        _collectEditTargets = {};
-        _targetScope        = EditorPropertyGridScope::None;
-        _targetObjectID     = 0;
-        _targetComponentID  = 0;
+        _target = BoundTarget{};
         _listBinding.clear();
     }
 
-    bool PropertyGridViewModel::isTargetInstance( const void* pInstance ) const
+    optional<PropertyGridViewModel::BoundTarget> PropertyGridViewModel::BoundTarget::resolve( const EditorPropertyGridTarget& desc )
     {
-        return pInstance != nullptr && pInstance == _pInstance && ( _pComponent != nullptr || _pObject != nullptr );
+        BoundTarget target{};
+        target._desc = desc;
+        if ( desc._scope == EditorPropertyGridScope::None )
+        {
+            if ( desc._pInstance == nullptr || desc._pType == nullptr )
+                return nullopt;
+            // 씬 밖 대상은 타입으로 가른다 — 주인 패널이 인스턴스를 다시 만들어도(문서 다시 읽기) 펼침 · 높이가 남는다(예전 ImGui id 도 주소와 무관했다).
+            target._keySalt = Hash::compute<HashAlgorithm::Local>( static_cast<uint64>( desc._pType->_fullyQualifiedName.getHash() ) );
+            return target;
+        }
+        PropertyGridViewModelInternal::SceneTarget sceneTarget;
+        if ( PropertyGridViewModelInternal::tryResolveSceneTarget( desc._scope, desc._objectID, desc._componentID, sceneTarget ) == false )
+            return nullopt;
+        target._desc._pInstance = sceneTarget._pInstance;
+        target._desc._pType     = sceneTarget._pType;
+        target._pComponent      = sceneTarget._pComponent;
+        target._pObject         = sceneTarget._pObject;
+        target._keySalt         = Hash::compute<HashAlgorithm::Local>( static_cast<uint64>( desc._scope ), desc._objectID, desc._componentID );
+        return target;
     }
 
-    bool PropertyGridViewModel::isMixed( const PropertyInfo& prop ) const
-    {
-        return _isMixed.isBound() && _isMixed( prop );
-    }
-
-    const GameObjectManager* PropertyGridViewModel::findEditOwnerManager() const
+    const GameObjectManager* PropertyGridViewModel::BoundTarget::findOwnerManager() const
     {
         return _pObject != nullptr ? _pObject->getMutableManager() : nullptr;
     }
 
-    ObjectAddress PropertyGridViewModel::findDefaultInstance( const void* pInstance, const TypeInfo& type ) const
+    ObjectAddress PropertyGridViewModel::BoundTarget::findDefaultInstance( const void* pInstance ) const
     {
-        // 기본값을 고르는 한 곳이다(표시 · 바뀐 것만 보기 · 되돌리기가 함께 쓴다). 프리팹 인스턴스의 컴포넌트는 프리팹 원형의 값, 아니면 타입의 기본 인스턴스(CDO)다.
+        // 프리팹 인스턴스의 컴포넌트는 프리팹 원형의 값, 아니면 타입의 기본 인스턴스(CDO)다.
         // 언리얼 Details 의 Reset to Default 도 아키타입(프리팹이면 그 템플릿)을 먼저 본다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
         const bool bIsEditedComponent = _pComponent != nullptr && pInstance == static_cast<const void*>( _pComponent );
         if ( bIsEditedComponent == false )
@@ -543,7 +510,56 @@ namespace sw::editor
         EditorDefaultObjectSubsystem& defaultObjects = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>();
         const string_view             prefabPath     = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &_pComponent->getOwner() );
         const Component*              pPrefabDefault = defaultObjects.loadPrefabDefault( *_pComponent, prefabPath );
-        return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.getOrCreateDefault( type ) };
+        return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.getOrCreateDefault( *_desc._pType ) };
+    }
+
+    void PropertyGridViewModel::BoundTarget::collectOtherTargets( vector<PropertyEditTarget>& outListOther, optional<SceneKey>& outSceneKey ) const
+    {
+        if ( _pObject == nullptr || _desc._collectEditTargets.isBound() == false )
+            return;
+        outSceneKey = PropertyEditTarget::findSceneKey( *_pObject );
+        vector<Component*> listComponent;
+        _desc._collectEditTargets( listComponent );
+        for ( const Component* pEdited : listComponent )
+        {
+            const bool bOtherComponent = pEdited != nullptr && pEdited != _pComponent;
+            if ( bOtherComponent )
+                outListOther.push_back( PropertyEditTarget::make( pEdited->getOwner(), pEdited ) );
+        }
+    }
+
+    PropertyGridViewModel::RowDisplayState::RowDisplayState()
+        : _mapHeight{}
+        , _uniqueFlippedKey{}
+    {
+    }
+
+    bool PropertyGridViewModel::RowDisplayState::isExpanded( uint64 key, bool bDefaultOpen ) const
+    {
+        return ContainerUtil::contains( _uniqueFlippedKey, key ) != bDefaultOpen;
+    }
+
+    void PropertyGridViewModel::RowDisplayState::storeExpanded( uint64 key, bool bDefaultOpen, bool bExpanded )
+    {
+        if ( bExpanded == bDefaultOpen )
+            _uniqueFlippedKey.erase( key );
+        else
+            _uniqueFlippedKey.insert( key );
+    }
+
+    float32 PropertyGridViewModel::RowDisplayState::findHeight( uint64 key, float32 defaultHeight ) const
+    {
+        const auto it = _mapHeight.find( key );
+        return it != _mapHeight.end() ? it->second : defaultHeight;
+    }
+
+    void PropertyGridViewModel::RowDisplayState::storeHeight( uint64 key, float32 height )
+    {
+        // 키는 대상 · 프로퍼티마다라 선택을 오가면 쌓인다 — 넘으면 비우고 다시 잰다(한 프레임 자리 셈이 기본 높이로 돌아갈 뿐이다).
+        constexpr size_t kMaxHeightCount = 8192;
+        if ( _mapHeight.size() >= kMaxHeightCount )
+            _mapHeight.clear();
+        _mapHeight[key] = height;
     }
 
     // ------------------------------------------------------------------------------
@@ -556,9 +572,9 @@ namespace sw::editor
         outState._bNoMatch    = SW_FALSE;
         outState._bHasRows    = SW_FALSE;
         _listBinding.clear();
-        if ( _pInstance == nullptr || _pType == nullptr )
+        if ( _target.isBound() == false )
             return;
-        const TypeInfo& type = *_pType;
+        const TypeInfo& type = *_target._desc._pType;
 
         // 무엇을 어떤 순서로 그릴지는 `PropertyGridLayout` 이 정한다. 상속한 프로퍼티까지 포함하고, 카테고리는 기반 클래스부터 처음 나온 순서다.
         // 묶음은 (타입, 그린 이름, 검색 글, 레지스트리 세대)가 같으면 캐시한 것을 쓴다. 즐겨찾기 · 바뀐 것만 보기는 남는 줄만 `_listFilteredGroup` 에 옮긴다.
@@ -582,8 +598,8 @@ namespace sw::editor
             return;
         }
         // 컴포넌트이면 프리팹 원형이나 그 타입의 기본 인스턴스(CDO)와 비교한다(`findDefaultInstance`). 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
-        const MutableObjectAddress instance{ _pInstance };
-        const ObjectAddress        defaultInstance = findDefaultInstance( _pInstance, type );
+        const MutableObjectAddress instance{ _target._desc._pInstance };
+        const ObjectAddress        defaultInstance = _target.findDefaultInstance( _target._desc._pInstance );
         if ( params._bModifiedOnly )
         {
             if ( pListGroup == &_listFilteredGroup )
@@ -597,8 +613,8 @@ namespace sw::editor
         outState._bHasRows = SW_TRUE;
 
         // 행 메뉴의 즐겨찾기 토글은 대상 자신(컴포넌트나 오브젝트)의 프로퍼티에만 둔다. 중첩 구조체의 필드는 키가 대상 타입이 아니다.
-        const bool                         bFavoriteTarget = hasFavorites() && isTargetInstance( _pInstance );
-        const uint64                       salt            = Hash::compute<HashAlgorithm::Local>( _targetSalt, bFavoritesOnly ? 1u : 0u ); // 즐겨찾기 구역은 본문과 펼침을 나누지 않는다(ImGui id 도 다르다)
+        const bool                         bFavoriteTarget = hasFavorites() && _target.isSceneTarget();
+        const uint64                       salt            = Hash::compute<HashAlgorithm::Local>( _target._keySalt, bFavoritesOnly ? 1u : 0u ); // 즐겨찾기 구역은 본문과 펼침을 나누지 않는다(ImGui id 도 다르다)
         const PropertyGridRowVisibleRange& window          = params._window;
         const float32                      margin          = ( window._clipMaxY - window._clipMinY ) * PropertyGridViewModelInternal::kOffscreenMarginRatio;
         float32                            rowY            = window._originY;
@@ -611,11 +627,11 @@ namespace sw::editor
             PropertyValueRow& category        = appendRow( outState, PropertyRowType::Category, 0, categoryKey );
             _listBinding.back()._bDefaultOpen = 1; // 카테고리는 처음에 펼쳐져 있다(언리얼 Details 와 같다)
             if ( params._openAllRequest != OpenAllRequest::None )
-                storeExpanded( categoryKey, true, params._openAllRequest == OpenAllRequest::ExpandAll );
-            const bool bCategoryOpen = isExpanded( categoryKey, true );
+                _rowDisplay.storeExpanded( categoryKey, true, params._openAllRequest == OpenAllRequest::ExpandAll );
+            const bool bCategoryOpen = _rowDisplay.isExpanded( categoryKey, true );
             category._label          = group._category;
             category._bExpanded      = bCategoryOpen ? SW_TRUE : SW_FALSE;
-            rowY += findRowHeight( categoryKey, window._headerHeight );
+            rowY += _rowDisplay.findHeight( categoryKey, window._headerHeight );
             if ( bCategoryOpen == false )
                 continue;
 
@@ -627,7 +643,7 @@ namespace sw::editor
                 if ( editState == PropertyEditState::Hidden )
                     continue;
                 const uint64  rowKey    = Hash::compute<HashAlgorithm::Local>( salt, static_cast<uint64>( prop._name.getHash() ) );
-                const float32 rowHeight = findRowHeight( rowKey, window._rowHeight );
+                const float32 rowHeight = _rowDisplay.findHeight( rowKey, window._rowHeight );
                 const bool    bOnScreen = isOnScreen( rowY, rowHeight );
                 rowY += rowHeight;
                 if ( bOnScreen == false )
@@ -651,7 +667,7 @@ namespace sw::editor
                 row._markName         = type._name.c_str();
                 row._markName += ".";
                 row._markName += prop._name.c_str();
-                row._bMixed            = isMixed( prop ) ? SW_TRUE : SW_FALSE;
+                row._bMixed            = _target.isMixed( prop ) ? SW_TRUE : SW_FALSE;
                 row._favoriteKey       = item._pDisplay->_favoriteKey; // 묶음을 지을 때 만든 키
                 row._bFavoriteTarget   = bFavoriteTarget ? SW_TRUE : SW_FALSE;
                 row._bFavorite         = ( bFavoriteTarget && isFavorite( row._favoriteKey ) ) ? SW_TRUE : SW_FALSE;
@@ -803,7 +819,7 @@ namespace sw::editor
         }
 
         // 노드(구조체 · 컨테이너): 펼쳐 있으면 자식 행을 바로 뒤에 낸다. 여기부터 `row` 는 자식이 행을 더하면 옮겨질 수 있다.
-        const bool bExpanded = isExpanded( key, row._bOptional != SW_FALSE );
+        const bool bExpanded = _rowDisplay.isExpanded( key, row._bOptional != SW_FALSE );
         row._bExpanded       = bExpanded ? SW_TRUE : SW_FALSE;
         if ( bExpanded )
             appendChildRows( outState, rowID, instance, prop );
@@ -1031,43 +1047,20 @@ namespace sw::editor
         return pDisplay->_unitFormat.c_str();
     }
 
-    bool PropertyGridViewModel::isExpanded( uint64 key, bool bDefaultOpen ) const
-    {
-        return ContainerUtil::contains( _uniqueFlippedKey, key ) != bDefaultOpen;
-    }
-
-    void PropertyGridViewModel::storeExpanded( uint64 key, bool bDefaultOpen, bool bExpanded )
-    {
-        if ( bExpanded == bDefaultOpen )
-            _uniqueFlippedKey.erase( key );
-        else
-            _uniqueFlippedKey.insert( key );
-    }
-
-    float32 PropertyGridViewModel::findRowHeight( uint64 key, float32 defaultHeight ) const
-    {
-        const auto it = _mapRowHeight.find( key );
-        return it != _mapRowHeight.end() ? it->second : defaultHeight;
-    }
-
     void PropertyGridViewModel::setRowExpanded( uint32 rowID, bool bExpanded )
     {
         // 보기만 바꾼다 — 되돌리기 · 씬 dirty 에 남지 않는다.
         const RowBinding* pBinding = findBinding( rowID );
         if ( pBinding != nullptr )
-            storeExpanded( pBinding->_key, pBinding->_bDefaultOpen != 0, bExpanded );
+            _rowDisplay.storeExpanded( pBinding->_key, pBinding->_bDefaultOpen != 0, bExpanded );
     }
 
     void PropertyGridViewModel::setRowHeight( uint32 rowID, float32 height )
     {
-        // 보기만 바꾼다. 키는 대상 · 프로퍼티마다라 선택을 오가면 쌓인다 — 넘으면 비우고 다시 잰다(한 프레임 자리 셈이 기본 높이로 돌아갈 뿐이다).
-        constexpr size_t  kMaxHeightCount = 8192;
-        const RowBinding* pBinding        = findBinding( rowID );
-        if ( pBinding == nullptr || height <= 0.0f )
-            return;
-        if ( _mapRowHeight.size() >= kMaxHeightCount )
-            _mapRowHeight.clear();
-        _mapRowHeight[pBinding->_key] = height;
+        // 보기만 바꾼다.
+        const RowBinding* pBinding = findBinding( rowID );
+        if ( pBinding != nullptr && height > 0.0f )
+            _rowDisplay.storeHeight( pBinding->_key, height );
     }
 
     // ------------------------------------------------------------------------------
@@ -1093,7 +1086,7 @@ namespace sw::editor
 
     bool PropertyGridViewModel::isItemModified( const PropertyGridItem& item, const ObjectAddress instance, const ObjectAddress defaultInstance ) const
     {
-        return isMixed( *item._pProperty ) || EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ) == false;
+        return _target.isMixed( *item._pProperty ) || EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ) == false;
     }
 
     void PropertyGridViewModel::toggleFavorite( string_view favoriteKey )
@@ -1202,7 +1195,7 @@ namespace sw::editor
     bool PropertyGridViewModel::tryGetObjectComponent( const hashed_string& targetTypeName, uint64 objectID, ComponentHandle& outHandle ) const
     {
         const TypeInfo*          pTargetType = PropertyGridComponentChoice::findTargetType( getTypeRegistry(), targetTypeName );
-        const GameObjectManager* pManager    = findEditOwnerManager();
+        const GameObjectManager* pManager    = _target.findOwnerManager();
         const GameObject*        pObject     = ( pTargetType != nullptr && pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject == nullptr )
             return false;
@@ -1223,9 +1216,9 @@ namespace sw::editor
     void PropertyGridViewModel::resetToDefault( uint32 rowID )
     {
         const RowBinding* pBinding = findValueBinding( rowID );
-        if ( pBinding == nullptr || _pType == nullptr )
+        if ( pBinding == nullptr )
             return;
-        const ObjectAddress defaultInstance = findDefaultInstance( pBinding->_instance.get(), *_pType );
+        const ObjectAddress defaultInstance = _target.findDefaultInstance( pBinding->_instance.get() );
         if ( defaultInstance.get() == nullptr )
             return;
         setPropertyText( rowID, PropertySerializer::formatPropertyText( *pBinding->_pProp, defaultInstance, SerializeContext::getDefault( SerializePurpose::Authoring ) ), "Reset to Default" );
@@ -1354,50 +1347,35 @@ namespace sw::editor
     void PropertyGridViewModel::submitEdit( uint32 rowID, PropertyEditRequest&& request, string_view undoLabel )
     {
         const RowBinding* pBinding   = findValueBinding( rowID );
-        const bool        bPathBuilt = pBinding != nullptr && _pType != nullptr && tryMakeEditPath( rowID, request._path );
+        const bool        bPathBuilt = pBinding != nullptr && tryMakeEditPath( rowID, request._path );
         if ( bPathBuilt == false )
             return;
-        if ( _pObject == nullptr )
+        if ( _target.isSceneTarget() == false )
         {
             // 씬 밖 대상(환경설정 · 문서) — 주인 패널이 인스턴스 수명을 든다. 지금 적용하고 그 패널에 알린다.
             // 주인이 쓰기를 감싸면(`_applyEdit`) 그 안에서 쓴다. 쓰고 알리면 주인이 전 값을 잡지 못한다.
             const auto apply = [this, &request]
-            { return request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ) == PropertyEditResult::Applied; };
+            { return request.applyTo( MutableObjectAddress{ _target._desc._pInstance }, *_target._desc._pType, getTypeRegistry() ) == PropertyEditResult::Applied; };
             // 중첩 필드 · 원소의 편집도 주인에게는 깊이 0 프로퍼티의 편집이다.
             const RowBinding* const   pRoot     = findValueBinding( pBinding->_rootRowID );
             const PropertyInfo* const pRootProp = pRoot != nullptr ? pRoot->_pProp : nullptr; // 적용이 행 표를 바꿔도 프로퍼티는 남는다
-            const bool                bApplied  = _applyEdit.isBound() && pRootProp != nullptr ? _applyEdit( *pRootProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();
+            const bool                bApplied  = _target._desc._applyEdit.isBound() && pRootProp != nullptr ? _target._desc._applyEdit( *pRootProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();
             const bool                bNotifies = bApplied && pRootProp != nullptr;
-            if ( bNotifies && _onEdited.isBound() )
-                _onEdited( *pRootProp );
+            if ( bNotifies && _target._desc._onEdited.isBound() )
+                _target._desc._onEdited( *pRootProp );
             return;
         }
         // 씬 대상: UI 프레임은 씬 메모리에 쓰지 않는다. 편집 구간은 지금 연다(쓰기 전 값. 앞 요청은 지난 게임 단계가 이미 적용했다).
         ensureEditSpan( *pBinding, undoLabel );
         vector<PropertyEditTarget> listOther;
         optional<SceneKey>         sceneKey{};
-        collectOtherEditTargets( listOther, sceneKey );
-        PropertyGridViewModelInternal::requestSceneEdit( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), std::move( request ) );
-    }
-
-    void PropertyGridViewModel::collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, optional<SceneKey>& outSceneKey ) const
-    {
-        if ( _pObject == nullptr || _collectEditTargets.isBound() == false )
-            return;
-        outSceneKey = PropertyEditTarget::findSceneKey( *_pObject );
-        vector<Component*> listComponent;
-        _collectEditTargets( listComponent );
-        for ( const Component* pEdited : listComponent )
-        {
-            const bool bOtherComponent = pEdited != nullptr && pEdited != _pComponent;
-            if ( bOtherComponent )
-                outListOther.push_back( PropertyEditTarget::make( pEdited->getOwner(), pEdited ) );
-        }
+        _target.collectOtherTargets( listOther, sceneKey );
+        PropertyGridViewModelInternal::requestSceneEdit( _target._desc._scope, _target._desc._objectID, _target._desc._componentID, sceneKey, std::move( listOther ), std::move( request ) );
     }
 
     void PropertyGridViewModel::ensureEditSpan( const RowBinding& binding, string_view label )
     {
-        if ( _pObject == nullptr || EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
+        if ( _target.isSceneTarget() == false || EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             return;
         // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입힌다(`PropertyGridViewModelInternal::requestSceneEdit`).
         const RowBinding* pRoot = findValueBinding( binding._rootRowID );
@@ -1410,7 +1388,7 @@ namespace sw::editor
         if ( _editSpans.isHeld( pRoot->_key ) )
             return; // 끄는 중 — 연 때 찍은 값이 이 구간의 "편집 전" 이다
         const string undoLabel = label.empty() ? PropertyGridLayout::makeUndoLabel( PropertyGridLayout::getPropertyLabel( rootProp ).c_str() ) : string{ label };
-        _editSpans.open( pRoot->_key, PropertyEditTransactionSet::Transaction::captureProperty( *_pObject, _pComponent, rootProp, _collectEditTargets, undoLabel ) );
+        _editSpans.open( pRoot->_key, PropertyEditTransactionSet::Transaction::captureProperty( *_target._pObject, _target._pComponent, rootProp, _target._desc._collectEditTargets, undoLabel ) );
     }
 
     void PropertyGridViewModel::touchRow( uint32 rowID )
@@ -1458,14 +1436,14 @@ namespace sw::editor
 
     void PropertyGridViewModel::invokeMethod( const FunctionInfo& method, const vector<ReflectedValue>& listArgument )
     {
-        if ( _pInstance == nullptr || _pType == nullptr )
+        if ( _target.isBound() == false )
             return;
-        if ( _pObject == nullptr )
+        if ( _target.isSceneTarget() == false )
         {
             // 씬 밖 대상(환경설정 구조체 등) — 주인 패널이 수명을 들고 되돌리기 대상이 없다. 지금 부른다.
             _pLastInvokeResult->begin( method._name );
             ReflectedValue          returnValue;
-            const ReflectCallResult result = ReflectionInvoke::callByName( *_pType, _pInstance, method._hashName, listArgument, &returnValue );
+            const ReflectCallResult result = ReflectionInvoke::callByName( *_target._desc._pType, _target._desc._pInstance, method._hashName, listArgument, &returnValue );
             _pLastInvokeResult->record( result, returnValue );
             return;
         }
@@ -1474,26 +1452,26 @@ namespace sw::editor
         textBuilder.appendFormat( "Call %#", method._name.c_str() );
         vector<PropertyEditTarget> listOther;
         optional<SceneKey>         sceneKey{};
-        collectOtherEditTargets( listOther, sceneKey );
-        PropertyGridViewModelInternal::requestInvoke( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), method._hashName,
+        _target.collectOtherTargets( listOther, sceneKey );
+        PropertyGridViewModelInternal::requestInvoke( _target._desc._scope, _target._desc._objectID, _target._desc._componentID, sceneKey, std::move( listOther ), method._hashName,
                                                       textBuilder.toString(), listArgument, _pLastInvokeResult );
     }
 
     bool PropertyGridViewModel::isEventBound( const EventInfo& event ) const
     {
-        return _pInstance != nullptr && ReflectionInvoke::isEventBound( event, _pInstance );
+        return _target.isBound() && ReflectionInvoke::isEventBound( event, _target._desc._pInstance );
     }
 
     void PropertyGridViewModel::broadcastEvent( const EventInfo& event )
     {
-        if ( _pInstance == nullptr )
+        if ( _target.isBound() == false )
             return;
-        if ( _pObject == nullptr )
+        if ( _target.isSceneTarget() == false )
         {
-            (void)ReflectionInvoke::broadcastEvent( event, _pInstance, {} ); // 씬 밖 대상 — 주인 패널이 수명을 든다
+            (void)ReflectionInvoke::broadcastEvent( event, _target._desc._pInstance, {} ); // 씬 밖 대상 — 주인 패널이 수명을 든다
             return;
         }
-        PropertyGridViewModelInternal::requestBroadcast( _targetScope, _targetObjectID, _targetComponentID, event._name );
+        PropertyGridViewModelInternal::requestBroadcast( _target._desc._scope, _target._desc._objectID, _target._desc._componentID, event._name );
     }
 
     // ------------------------------------------------------------------------------
@@ -1542,7 +1520,7 @@ namespace sw::editor
     expected<string, string> PropertyGridViewModel::describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, PropertyGridHandleState& outState ) const
     {
         const TypeInfo*          pTargetType = PropertyGridComponentChoice::findTargetType( getTypeRegistry(), targetTypeName );
-        const GameObjectManager* pManager    = findEditOwnerManager();
+        const GameObjectManager* pManager    = _target.findOwnerManager();
         if ( pTargetType == nullptr || pManager == nullptr )
         {
             fixed_string<constant::buffer::kMax512> text;
@@ -1560,7 +1538,7 @@ namespace sw::editor
     {
         outListChoice.clear();
         const TypeInfo*          pTargetType = PropertyGridComponentChoice::findTargetType( getTypeRegistry(), targetTypeName );
-        const GameObjectManager* pManager    = findEditOwnerManager();
+        const GameObjectManager* pManager    = _target.findOwnerManager();
         if ( pTargetType != nullptr && pManager != nullptr )
             PropertyGridComponentChoice::collectChoices( *pManager, *pTargetType, outListChoice );
     }
