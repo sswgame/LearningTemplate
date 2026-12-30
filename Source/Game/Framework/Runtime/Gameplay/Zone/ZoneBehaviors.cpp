@@ -513,12 +513,12 @@ namespace sw
             void onStay( IZoneBehavior::EventContext& context, float32 deltaTime ) const override
             {
                 CharacterAppearanceComponent* const pAppearance = context._pTarget->getComponent<CharacterAppearanceComponent>();
-                const bool                          bHasSurface = pAppearance != nullptr && pAppearance->hasSurfaceState();
+                const bool                          bHasSurface = pAppearance != nullptr && pAppearance->surface().isActive();
                 if ( context._bConditionTrue == SW_FALSE || bHasSurface == false )
                     return; // 표면 채널이 없는 대상(물체 · 외형을 끈 캐릭터)은 할 일이 없다
                 const hashed_string&   channel = context._pModule->getTextName( Channel );
                 const float32          amount  = context._pModule->evaluateNumber( Rate, context._world ) * deltaTime;
-                CharacterSurfaceState& state   = pAppearance->getSurfaceState();
+                CharacterSurfaceState& state   = pAppearance->surface().getState();
                 if ( state.addAllRegionsValue( channel, amount ) == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "Zone.SurfaceChannelUnknown", "Zone module '%#': surface channel '%#' is not in '%#' appearance channels", context._pModule->_name.c_str(), channel.c_str(),

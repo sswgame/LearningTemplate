@@ -70,7 +70,7 @@ SW_TEST_CASE( CharacterWetnessTest, SnowMeltsIntoWetAndShakesOffWhenRunning )
     test::ReflectedFieldRead::write( *pExposure, kWetChannelField, hashed_string( "Wet" ) );
     test::ReflectedFieldRead::write( *pExposure, "_precipitationValue", hashed_string( "wetness" ) );
     startSurface( manager, *pAppearance );
-    CharacterSurfaceState& surface = pAppearance->getSurfaceState();
+    CharacterSurfaceState& surface = pAppearance->surface().getState();
     SW_REQUIRE_TRUE( surface.addAllRegionsValue( hashed_string( "Snow" ), 0.5f ) );
 
     test::ReflectedFieldRead::write( *pExposure, kPendingSecondsField, 1.0f );
@@ -98,7 +98,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushRisesGraduallyWithTriggerAndCold )
     SW_REQUIRE_NOT_NULL( pAppearance );
     test::ReflectedFieldRead::write( *pDynamics, "_wipeEvent", hashed_string( "WipeFace" ) );
     startSurface( manager, *pAppearance );
-    CharacterSurfaceState& surface = pAppearance->getSurfaceState();
+    CharacterSurfaceState& surface = pAppearance->surface().getState();
 
     pDynamics->triggerFluid( hashed_string( "Flush" ), 10.0f, 1.0f );
     test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );
@@ -131,7 +131,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushReadsAndRaisesTheNamedChannels )
     test::ReflectedFieldRead::write( *pDynamics, "_snowChannel", cold );
     test::ReflectedFieldRead::write( *pDynamics, "_flushChannel", flush );
     startSurface( manager, *pAppearance );
-    CharacterSurfaceState& surface = pAppearance->getSurfaceState();
+    CharacterSurfaceState& surface = pAppearance->surface().getState();
     SW_REQUIRE_TRUE( surface.addAllRegionsValue( cold, 0.5f ) );
 
     test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );
@@ -153,7 +153,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
     SW_REQUIRE_NOT_NULL( pAppearance );
     test::ReflectedFieldRead::write( *pDynamics, "_wipeEvent", hashed_string( "WipeFace" ) );
     startSurface( manager, *pAppearance );
-    CharacterSurfaceState& surface = pAppearance->getSurfaceState();
+    CharacterSurfaceState& surface = pAppearance->surface().getState();
 
     pDynamics->triggerFluid( hashed_string( "Flush" ), 0.5f, 1.0f );
     for ( int32 frame = 0; frame < 3; ++frame )

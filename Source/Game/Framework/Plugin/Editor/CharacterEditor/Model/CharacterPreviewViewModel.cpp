@@ -388,11 +388,11 @@ namespace sw::editor
             gatherSocketAxes( *pBody );
         gatherPenetrationPoints( *pBody );
         // 미리보기 조립이 푼 피팅 결과를 확인 표시에 올린다(세대가 바뀔 때만).
-        const bool bNewFit = pAppearance != nullptr && pAppearance->getLastFitResult() != nullptr && pAppearance->getFitResultRevision() != _seenFitRevision;
+        const bool bNewFit = pAppearance != nullptr && pAppearance->meshAssembly().getLastFitResult() != nullptr && pAppearance->meshAssembly().getFitResultRevision() != _seenFitRevision;
         if ( bNewFit )
         {
-            _document.setFitResult( *pAppearance->getLastFitResult() );
-            _seenFitRevision = pAppearance->getFitResultRevision();
+            _document.setFitResult( *pAppearance->meshAssembly().getLastFitResult() );
+            _seenFitRevision = pAppearance->meshAssembly().getFitResultRevision();
         }
     }
 
