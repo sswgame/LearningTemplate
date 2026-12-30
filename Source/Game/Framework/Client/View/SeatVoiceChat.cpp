@@ -184,7 +184,7 @@ namespace sw
         const hashed_string clipPath{ path.toString() };
         VectorUtil::addUnique( _listClipPath, clipPath );
         AudioEngine& audio = pAudio->getEngine();
-        audio.getClipStore().addClip( clipPath, std::move( pClip ) );
+        audio.getClipCache().addClip( clipPath, std::move( pClip ) );
         AudioEngine::ClipPlayParams params;
         params._volumeDb = AudioMath::linearToDb( stream._gain );
         (void)audio.playClip( clipPath, hashed_string{ "voice" }, params ); // 끝나면 저절로 멈춘다
@@ -197,7 +197,7 @@ namespace sw
         {
             for ( const hashed_string& path : _listClipPath )
             {
-                pAudio->getEngine().getClipStore().addClip( path, nullptr ); // 녹음한 목소리를 캐시에 남기지 않는다
+                pAudio->getEngine().getClipCache().addClip( path, nullptr ); // 녹음한 목소리를 캐시에 남기지 않는다
             }
         }
         _listClipPath.clear();

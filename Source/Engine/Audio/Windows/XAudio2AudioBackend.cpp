@@ -407,7 +407,7 @@ namespace sw
         : _service{ service }
         , _impl{ make_unique<XAudio2AudioBackendImpl>( service.getEngine() ) }
     {
-        _service.getEngine().getClipStore().setFallbackDecoder( &XAudio2AudioBackendInternal::decodeWithMediaFoundation );
+        _service.getEngine().getClipCache().setFallbackDecoder( &XAudio2AudioBackendInternal::decodeWithMediaFoundation );
     }
 
     // 서비스가 소멸자에서 출력 · 장치를 먼저 내린다(`AudioSubsystem::~AudioSubsystem`) — 여기서는 남은 것을 놓기만 한다.

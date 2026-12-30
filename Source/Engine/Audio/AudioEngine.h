@@ -128,9 +128,9 @@ namespace sw
          */
         [[nodiscard]] bool tryGetEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const;
         /** @brief 클립 캐시입니다. */
-        AudioClipCache& getClipStore() { return _clipStore; }
+        AudioClipCache& getClipCache() { return _clipCache; }
         /** @brief 클립 캐시입니다(읽기 전용 — 감시 값). */
-        const AudioClipCache& getClipStore() const { return _clipStore; }
+        const AudioClipCache& getClipCache() const { return _clipCache; }
         /**
          * @brief (게임 스레드) 워커가 쌓은 요청을 순서 그대로 명령 큐에 넣고, 오디오 스레드가 돌려보낸 객체(믹서 · 라이브러리 · 음악)를 놓습니다.
          * @details 서비스가 프레임마다 부른다(`AudioSubsystem::update`). 게임 스레드의 요청은 쌓는 자리에서 바로 들어가므로 이것을 기다리지 않는다.
@@ -400,7 +400,7 @@ namespace sw
         optional<uint32> resolveAttenuationIndex( const hashed_string& name ) const;
 
     private:
-        AudioClipCache _clipStore; /**< 경로에서 클립으로 가는 캐시입니다. */
+        AudioClipCache _clipCache; /**< 경로에서 클립으로 가는 캐시입니다. */
         // 게임 스레드
         ThreadRole                          _gameThread;                    ///< 게임 스레드 역할 — 명령 큐의 유일한 생산자(`initialize` 를 부른 스레드)
         atomic<thread::id>                  _gameThreadID;                  ///< 게임 스레드입니다 — 워커의 요청을 대기 목록으로 돌리는 판정(`isOnGameThread`). 초기화 전이면 비었다
