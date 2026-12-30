@@ -15,8 +15,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/UI/Screen/UIScreenMarkers.h"
-#include "Engine/UI/WidgetTree/WidgetGeometry.h"
+#include "Engine/UI/World/UIScreenMarkers.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -80,7 +79,7 @@ namespace sw
      *          `UGameViewportSubsystem` 위의 위젯 레이어인 것과 같다). 그래서 화면 스택의 값 멤버가 아니라 화면 스택에 의존하는 서브시스템이고,
      *          UI 갱신의 칸 셋에 건다 — 포인터 처리 뒤(`onPointerProcessed`, 마우스 광선을 World 위젯으로), 레이아웃 앞(`onUpdateBeforeLayout`, 마커 투영),
      *          레이아웃 뒤(`onUpdateAfterLayout`, 앵커 표를 물리 픽셀로 내고 World 트리를 칠한다).
-     *          마커 화면(HUD 레이어, 캔버스 패널 루트, 클릭을 막지 않음)은 처음 붙일 때 화면 스택에 올리고 마지막 위젯을 뗄 때 닫는다. 게임 스레드에서만 쓴다.
+     *          게임 스레드에서만 쓴다.
      */
     class SW_API UIWidgetComponentSubsystem final : public Subsystem
     {
@@ -114,19 +113,8 @@ namespace sw
 
         // --- 화면 마커(WidgetComponent Screen) -------------------------------------------
         /**
-         * @brief 마커 화면에 위젯을 붙이고 그 번호를 반환합니다. 마커 화면은 처음 붙일 때 만들고, 마지막 위젯을 뗄 때 닫습니다.
-         * @details 위젯마다 화면 앵커 하나를 주고(`Widget::getPaintAnchor`) 위젯은 앵커 점을 원점으로 배치한다. 화면 위치와 배율은 붙인 쪽이 매 프레임
-         *          앵커로 정한다(`getMarkers().setAnchor`, `WidgetComponent::applyPlacement`). 마커가 움직여도 배치 · 칠하기 · 사각형 업로드가 없다.
-         */
-        WidgetID addScreenMarker( unique_ptr<Widget> widget );
-        /** @brief 마커 위젯을 떼어 지웁니다(그 앵커 번호는 다음 마커가 다시 쓴다). */
-        void removeScreenMarker( const WidgetID& widget );
-        /** @brief 마커 위젯을 반환합니다(없으면 nullptr). */
-        Widget* findScreenMarker( const WidgetID& widget ) const;
-        /**
-         * @brief 마커의 앵커 표와 GPU 투영 기록입니다. 붙인 쪽이 앵커 값(`setAnchor`) · GPU 기록(`setGPUMarker` · `clearGPUMarker`)을 쓰고,
+         * @brief 화면 마커의 화면 · 위젯 · 앵커 표입니다. 컴포넌트가 위젯을 붙이고 떼며 앵커 값 · GPU 기록을 쓰고,
          *        렌더 패킷이 낸 앵커(`getCanvasAnchors`)와 GPU 입력(`getGPUMarkers` · `getGPUMarkerView`)을 싣습니다.
-         * @details 마커 화면 핸들과 앵커 번호 발급은 이 서비스의 일이다(`addScreenMarker` · `removeScreenMarker`) — 표를 받는 쪽은 그 둘을 부르지 않는다.
          */
         UIScreenMarkers& getMarkers() { return _markers; }
 

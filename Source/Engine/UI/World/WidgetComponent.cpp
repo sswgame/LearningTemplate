@@ -5,6 +5,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -23,8 +24,10 @@
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/World/UIScreenMarkers.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
@@ -35,6 +38,8 @@
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {
@@ -116,21 +121,258 @@ namespace sw
         return _pWidget;
     }
 
+    WidgetComponent::ScreenMarker::ScreenMarker()
+        : _pMarkers{ nullptr }
+        , _widget{ kInvalidWidgetID }
+        , _cache{}
+        , _gpuDrawSize{}
+        , _gpuPivot{}
+        , _gpuAnchor{ 0 }
+        , _gpuState{ GPUState::Off }
+    {
+    }
+
+    void WidgetComponent::ScreenMarker::attach( UIScreenMarkers& markers, unique_ptr<Widget> content )
+    {
+        // 첫 위치가 정해지기 전에는 접어 둔다(왼쪽 위에 한 프레임 보이지 않게 하기 위해서다).
+        content->setVisibility( WidgetVisibility::Collapsed );
+        _widget = markers.add( std::move( content ) );
+        if ( _widget != kInvalidWidgetID )
+            _pMarkers = &markers;
+    }
+
+    void WidgetComponent::ScreenMarker::detach()
+    {
+        if ( _pMarkers == nullptr )
+            return;
+        releaseGPU(); // 마커 화면이 먼저 닫혀 `remove` 가 위젯을 못 찾아도 기록은 내린다
+        _pMarkers->remove( _widget );
+        *this = ScreenMarker{};
+    }
+
+    Widget* WidgetComponent::ScreenMarker::findWidget() const
+    {
+        return _pMarkers != nullptr ? _pMarkers->find( _widget ) : nullptr;
+    }
+
+    Widget* WidgetComponent::ScreenMarker::place( const UIScreen* pScreen, const WidgetMarkerPlacement& placement, const float2& drawSize, const float2& pivot )
+    {
+        Widget* pWidget = pScreen != nullptr ? _cache.find( *pScreen, _widget ) : nullptr;
+        if ( pWidget == nullptr )
+            return nullptr;
+        pWidget->setVisibility( WidgetVisibility::HitTestInvisible ); // 마커는 클릭을 막지 않는다
+
+        // 위치와 배율은 화면 앵커가 정한다(셰이더가 옮긴다). 위젯은 피벗이 앵커 점(원점)에 오도록 배치하므로, 움직여도 다시 배치하거나 칠하지 않는다.
+        _pMarkers->setAnchor( pWidget->getPaintAnchor(), placement._position, placement._scale );
+        applySlot( *pWidget, drawSize, pivot );
+        return pWidget;
+    }
+
+    void WidgetComponent::ScreenMarker::hide( const UIScreen* pScreen )
+    {
+        Widget* pWidget = pScreen != nullptr ? _cache.find( *pScreen, _widget ) : nullptr;
+        if ( pWidget != nullptr )
+            pWidget->setVisibility( WidgetVisibility::Collapsed );
+    }
+
+    void WidgetComponent::ScreenMarker::placeOnGPU( const CanvasMarkerRecord& record, const float2& drawSize, const float2& pivot )
+    {
+        // 위젯은 보이기 시작하거나 슬롯이 바뀔 때만 만진다. 매 프레임 하는 일은 기록을 적는 것뿐이다.
+        const bool bSlotChanged = _gpuDrawSize != drawSize || _gpuPivot != pivot;
+        if ( _gpuState != GPUState::Visible || bSlotChanged )
+        {
+            Widget* pWidget = findWidget();
+            if ( pWidget == nullptr )
+                return;
+            applySlot( *pWidget, drawSize, pivot );
+            pWidget->setVisibility( WidgetVisibility::HitTestInvisible ); // 마커는 클릭을 막지 않는다
+            _gpuDrawSize = drawSize;
+            _gpuPivot    = pivot;
+            _gpuAnchor   = pWidget->getPaintAnchor();
+            _gpuState    = GPUState::Visible;
+        }
+        _pMarkers->setGPUMarker( _gpuAnchor, record );
+    }
+
+    void WidgetComponent::ScreenMarker::hideOnGPU()
+    {
+        if ( _gpuState == GPUState::Hidden )
+            return;
+        Widget* pWidget = findWidget();
+        if ( pWidget == nullptr )
+            return;
+        pWidget->setVisibility( WidgetVisibility::Collapsed );
+        _gpuAnchor = pWidget->getPaintAnchor();
+        _gpuState  = GPUState::Hidden;
+        _pMarkers->clearGPUMarker( _gpuAnchor );
+    }
+
+    void WidgetComponent::ScreenMarker::releaseGPU()
+    {
+        if ( _gpuState == GPUState::Off )
+            return;
+        _pMarkers->clearGPUMarker( _gpuAnchor );
+        _gpuState = GPUState::Off;
+    }
+
+    void WidgetComponent::ScreenMarker::applySlot( Widget& widget, const float2& drawSize, const float2& pivot )
+    {
+        // 고정 크기면 그 크기를 쓴다(레이아웃 경계). 아니면 지난 원하는 크기로 피벗을 맞춘다 — 슬롯은 크기가 바뀔 때만 바뀐다.
+        const bool       bFixed = drawSize._x > 0.0f && drawSize._y > 0.0f;
+        const float2     size   = bFixed ? drawSize : widget.getDesiredSize();
+        WidgetLayoutSlot slot   = widget.getLayoutSlot();
+        const float2     topLeft{ -pivot._x * size._x, -pivot._y * size._y };
+        const float2     bottomRight{ topLeft._x + size._x, topLeft._y + size._y };
+        const bool       bSlotChanged = slot._offsetMin != topLeft || slot._offsetMax != bottomRight || slot._anchorMin != float2{} || slot._anchorMax != float2{} ||
+                                        slot._bAutoSize != ( bFixed == false ) || slot._widthOverride != ( bFixed ? size._x : 0.0f ) ||
+                                        slot._heightOverride != ( bFixed ? size._y : 0.0f );
+        if ( bSlotChanged )
+        {
+            slot._anchorMin      = float2{};
+            slot._anchorMax      = float2{};
+            slot._offsetMin      = topLeft;
+            slot._offsetMax      = bottomRight;
+            slot._bAutoSize      = bFixed == false;
+            slot._widthOverride  = bFixed ? size._x : 0.0f;
+            slot._heightOverride = bFixed ? size._y : 0.0f;
+            widget.setLayoutSlot( slot );
+        }
+    }
+
+    /**
+     * @class WidgetComponent::WorldCanvas
+     * @brief World 의 실행 상태입니다. 자기 위젯 트리와 포인터 상태, 렌더 텍스처에 칠한 그리기 목록, 그 텍스처를 보이는 사각형 오브젝트를 가집니다.
+     * @details 화면 스택 밖의 트리라 포커스가 없고, 포인터는 위젯 컴포넌트 서비스가 광선으로 보낸다. 텍스처 · 사각형 크기는 컴포넌트가 제 칸에서 구해 넘긴다.
+     */
+    class WidgetComponent::WorldCanvas
+    {
+    public:
+        /** @brief @p targetPath 는 위젯을 그릴 렌더 텍스처 경로입니다. */
+        explicit WorldCanvas( string_view targetPath );
+
+        /** @brief 콘텐츠를 바꿉니다(nullptr 이면 비운다). 기존 콘텐츠의 호버 · 잡기는 알림 없이 버린다. 이 트리의 이벤트 처리기 안에서 불러도 된다. */
+        void    setContent( unique_ptr<Widget> content );
+        Widget* getContent() const { return _tree.getRoot(); }
+
+        /** @brief 트리를 @p textureSize 에 배치하고 칠합니다(배율 1). 내용이 바뀐 프레임만 새 공유 목록과 번호를 낸다. */
+        void update( const UILayoutContext& baseLayout, const UIPaintContext& basePaint, const float2& textureSize );
+        /** @brief 칠한 목록을 렌더 텍스처 대상으로 덧붙입니다. */
+        void append( vector<CanvasTargetDrawList>& inoutListTarget ) const;
+
+        UIPointerResult       dispatchPointer( const UIPointerEvent& event ) { return _pointer.process( _tree, event ); }
+        UIPointerState&       getPointer() { return _pointer; }
+        const UIPointerState& getPointer() const { return _pointer; }
+
+        /** @brief 사각형(@p owner 의 자식 오브젝트: 스프라이트 사각형 메시와, 렌더 텍스처를 읽는 프리멀티플라이 스프라이트 머티리얼 인스턴스)을 만듭니다. 이미 있으면 아무것도 하지 않습니다. */
+        void createQuad( GameObject& owner, GameObjectManager& manager, const float2& textureSize, const float3& scale );
+        /** @brief 사각형 오브젝트를 지웁니다. */
+        void destroyQuad( GameObjectManager* pManager );
+        /** @brief 만든 사각형 메시의 로컬 배율을 바꿉니다(없으면 아무것도 하지 않는다). */
+        void applyQuadScale( GameObjectManager* pManager, const float3& scale );
+
+    private:
+        hashed_string    _targetName; ///< 렌더 텍스처 경로입니다. 프레임마다 모으는 `append` 가 글을 다시 만들지 않게 이름으로 든다.
+        UIPointerState   _pointer;    ///< 호버와 포인터 잡기 상태입니다(광선 입력).
+        WidgetTree       _tree;       ///< 위젯 트리입니다(루트는 콘텐츠).
+        UICanvasOutput   _output;     ///< 그리기 목록 · 내용 번호입니다(텍스처 픽셀).
+        GameObjectHandle _quad;       ///< 사각형 자식 오브젝트입니다.
+    };
+
+    WidgetComponent::WorldCanvas::WorldCanvas( string_view targetPath )
+        : _targetName{ targetPath }
+        , _pointer{}
+        , _tree{}
+        , _output{}
+        , _quad{}
+    {
+    }
+
+    void WidgetComponent::WorldCanvas::setContent( unique_ptr<Widget> content )
+    {
+        _pointer.removeTree( _tree );
+        _tree.setRoot( std::move( content ) );
+    }
+
+    void WidgetComponent::WorldCanvas::update( const UILayoutContext& baseLayout, const UIPaintContext& basePaint, const float2& textureSize )
+    {
+        // 텍스처 픽셀은 UI 단위다(배율 1). 안전 영역은 없다. 글자 배율과 방향은 화면 UI 와 같다.
+        UILayoutContext layout     = baseLayout;
+        layout._viewportSize       = textureSize;
+        layout._safeInsets         = float4{};
+        layout._uiScale            = 1.0f;
+        const uint32 measuredCount = UILayoutPass::update( _tree, layout );
+
+        UIPaintContext paint = basePaint;
+        paint._uiScale       = 1.0f;
+        _output.paintTree( _tree, measuredCount, paint, textureSize );
+    }
+
+    void WidgetComponent::WorldCanvas::append( vector<CanvasTargetDrawList>& inoutListTarget ) const
+    {
+        CanvasTargetDrawList& target = inoutListTarget.emplace_back();
+        target._targetPath           = _targetName;
+        target._pList                = _output.getSharedCanvas(); // 칠할 때 대상 크기를 텍스처 크기로 정했다(`update`)
+        target._clearColor           = float4{};
+        target._contentRevision      = _output.getRevision();
+    }
+
+    void WidgetComponent::WorldCanvas::createQuad( GameObject& owner, GameObjectManager& manager, const float2& textureSize, const float3& scale )
+    {
+        if ( _quad.isValid() )
+            return;
+        // 스프라이트 사각형(양면, 단위 크기)에 렌더 텍스처를 읽는 머티리얼 인스턴스를 붙인다. 캔버스는 프리멀티플라이로 그리므로 셰이더가 직선 알파로 되돌린다.
+        StringBuilder<constant::buffer::kMax256> quadName;
+        quadName.appendFormat( "%#_WidgetQuad", owner.getName().c_str() );
+        GameObject*    pQuad = manager.createGameObject( hashed_string( quadName.c_str() ) );
+        MeshComponent* pMesh = pQuad != nullptr ? pQuad->addComponent<MeshComponent>() : nullptr;
+        if ( pMesh == nullptr )
+            return;
+        pQuad->setTransient( true );           // 세운 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
+        (void)pQuad->attachToParent( &owner ); // 방금 만든 같은 씬의 사각형이라 거부될 이유가 없다(틱 중이면 미뤄진다)
+        // 렌더 텍스처 크기는 처음 만드는 쪽이 정한다. 머티리얼 인스턴스(렌더 스레드)가 캔버스보다 먼저 빌려도 위젯 크기로 만들어지도록 먼저 알린다.
+        AssetManager* pAssetManager = manager.getSceneEngineSubsystems()._pAssetManager;
+        if ( pAssetManager != nullptr )
+        {
+            pAssetManager->getAssetCache<TextureCache>().getRenderTargetDeclarationSink().declareRenderTarget( _targetName.view(), static_cast<uint32>( textureSize._x ),
+                                                                                                               static_cast<uint32>( textureSize._y ), RenderTargetColorSpace::DisplaySignal );
+        }
+        pMesh->setMeshID( MeshAssetFormat::kBuiltinSprite );
+        pMesh->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().c_str() );
+        pMesh->setLocalScale( scale );
+        if ( pMesh->getMaterial() != nullptr )
+        {
+            shared_ptr<MaterialInstance> instance = MaterialInstance::create( pMesh->getMaterial() );
+            instance->setTextureParameter( kMaterialStandardProperties._albedoMap.makeName(), _targetName.view() );
+            (void)instance->setParameter( hashed_string( "_premultipliedTexture" ), "1" ); // 셰이더 값 칸이다(키워드 아님) — sprite_2d.material 이 선언한다
+            pMesh->setMaterialInstance( std::move( instance ) );
+        }
+        _quad = pQuad->getHandle();
+    }
+
+    void WidgetComponent::WorldCanvas::destroyQuad( GameObjectManager* pManager )
+    {
+        if ( _quad.isValid() == false )
+            return;
+        if ( pManager != nullptr )
+            pManager->destroyGameObject( _quad ); // 이미 사라진 사각형이면 할 일이 없다
+        _quad = GameObjectHandle{};
+    }
+
+    void WidgetComponent::WorldCanvas::applyQuadScale( GameObjectManager* pManager, const float3& scale )
+    {
+        GameObject*    pQuad = pManager != nullptr && _quad.isValid() ? pManager->resolveGameObject( _quad ) : nullptr;
+        MeshComponent* pMesh = pQuad != nullptr ? pQuad->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh != nullptr )
+            pMesh->setLocalScale( scale );
+    }
+
     WidgetComponent::WidgetComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _pendingContent{}
-        , _markerWidget{ kInvalidWidgetID }
-        , _markerCache{}
-        , _worldPointer{}
         , _pWidgetSubsystem{ nullptr }
-        , _worldTree{}
-        , _pWorldOutput{}
-        , _worldTargetName{}
-        , _worldQuad{}
-        , _gpuAnchor{ 0 }
+        , _marker{}
+        , _pWorldCanvas{}
         , _bHidden{ SW_FALSE }
-        , _gpuState{ 0 }
-        , _bGPUSlotDirty{ SW_TRUE }
         , _bClampToScreenEdge{ SW_FALSE }
         , _bScaleWithDistance{ SW_FALSE }
         , _bAcceptsInput{ SW_FALSE }
@@ -151,8 +393,9 @@ namespace sw
         if ( pService != nullptr && getContent() == nullptr )
             createDocumentContent( *pService );
         linkWidgetSubsystem( pService );
-        if ( pService != nullptr && _space == WidgetSpace::World )
-            createWorldQuad();
+        GameObjectManager* pManager = pService != nullptr && _space == WidgetSpace::World ? findMutableManager() : nullptr;
+        if ( pManager != nullptr )
+            getOrCreateWorldCanvas().createQuad( getOwner(), *pManager, getWorldTextureSize(), getWorldQuadScale() );
     }
 
     void WidgetComponent::createDocumentContent( UIWidgetComponentSubsystem& service )
@@ -180,7 +423,8 @@ namespace sw
 
     void WidgetComponent::onEndPlay()
     {
-        destroyWorldQuad();
+        if ( _pWorldCanvas != nullptr )
+            _pWorldCanvas->destroyQuad( findMutableManager() );
         linkWidgetSubsystem( nullptr );
         SceneComponent::onEndPlay();
     }
@@ -191,39 +435,35 @@ namespace sw
             return;
         if ( _pWidgetSubsystem != nullptr )
         {
-            detachMarker();
+            detachContent();
             _pWidgetSubsystem->unregisterComponent( *this );
         }
         _pWidgetSubsystem = pService;
         if ( _pWidgetSubsystem == nullptr )
             return;
         _pWidgetSubsystem->registerComponent( *this );
-        attachMarker();
+        attachContent();
     }
 
     void WidgetComponent::onWidgetSubsystemRemoved()
     {
         _pWidgetSubsystem = nullptr;
-        _markerWidget     = kInvalidWidgetID;
-        _markerCache      = WidgetMarkerCache{}; // 새 UI 시스템은 화면 핸들 · 위젯 번호를 처음부터 낸다
-        _gpuState         = 0;                   // 앵커 표는 서비스와 함께 사라졌다
-        _bGPUSlotDirty    = SW_TRUE;
+        _marker           = ScreenMarker{}; // 표가 서비스와 함께 사라진다
     }
 
     void WidgetComponent::setContent( unique_ptr<Widget> content )
     {
-        detachMarker();
+        detachContent();
         _pendingContent = std::move( content );
-        attachMarker();
+        attachContent();
     }
 
     Widget* WidgetComponent::getContent() const
     {
         if ( _pendingContent != nullptr )
             return _pendingContent.get();
-        if ( _worldTree != nullptr )
-            return _worldTree->getRoot();
-        return _pWidgetSubsystem != nullptr ? _pWidgetSubsystem->findScreenMarker( _markerWidget ) : nullptr;
+        Widget* pWorldContent = _pWorldCanvas != nullptr ? _pWorldCanvas->getContent() : nullptr;
+        return pWorldContent != nullptr ? pWorldContent : _marker.findWidget();
     }
 
     bool WidgetComponent::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
@@ -260,49 +500,37 @@ namespace sw
         return property.writeValue( *pWidget, widgetValue );
     }
 
-    string WidgetComponent::getRenderTargetPath() const
+    WidgetComponent::WorldCanvas& WidgetComponent::getOrCreateWorldCanvas()
     {
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "rendertarget/widget_%#", getComponentID() );
-        return resultBuilder.toString();
+        if ( _pWorldCanvas == nullptr )
+        {
+            StringBuilder<constant::buffer::kMax256> targetPath;
+            targetPath.appendFormat( "rendertarget/widget_%#", getComponentID() );
+            _pWorldCanvas = make_unique<WorldCanvas>( targetPath.view() );
+        }
+        return *_pWorldCanvas;
     }
 
-    void WidgetComponent::attachMarker()
+    bool WidgetComponent::hasWorldContent() const
     {
-        UIWidgetComponentSubsystem* const pService = _pWidgetSubsystem;
-        if ( pService == nullptr || _pendingContent == nullptr )
+        return _space == WidgetSpace::World && _pWorldCanvas != nullptr && _pWorldCanvas->getContent() != nullptr;
+    }
+
+    void WidgetComponent::attachContent()
+    {
+        if ( _pWidgetSubsystem == nullptr || _pendingContent == nullptr )
             return;
         if ( _space == WidgetSpace::World )
-        {
-            // World: 자기 트리(화면 스택 밖이라 포커스가 없고, 포인터는 위젯 컴포넌트 서비스가 광선으로 보낸다)에 배치하고 렌더 텍스처로 칠한다.
-            if ( _worldTree == nullptr )
-                _worldTree = make_unique<WidgetTree>();
-            if ( _pWorldOutput == nullptr )
-            {
-                _pWorldOutput    = make_unique<UICanvasOutput>();
-                _worldTargetName = hashed_string( getRenderTargetPath() ); // 프레임마다 모으는 `appendWorldCanvas` 가 경로 글을 다시 만들지 않게
-            }
-            // 트리를 내렸다 다시 세워도 이어 간다 — 내용 번호가 되돌아가면 렌더러가 옛 텍스처를 새 내용으로 본다
-            _worldTree->setRoot( std::move( _pendingContent ) );
-            return;
-        }
-        if ( _markerWidget != kInvalidWidgetID )
-            return;
-        // 첫 위치가 정해지기 전에는 접어 둔다(왼쪽 위에 한 프레임 보이지 않게 하기 위해서다).
-        _pendingContent->setVisibility( WidgetVisibility::Collapsed );
-        _markerWidget = pService->addScreenMarker( std::move( _pendingContent ) );
+            getOrCreateWorldCanvas().setContent( std::move( _pendingContent ) );
+        else if ( _marker.isAttached() == false )
+            _marker.attach( _pWidgetSubsystem->getMarkers(), std::move( _pendingContent ) );
     }
 
-    void WidgetComponent::detachMarker()
+    void WidgetComponent::detachContent()
     {
-        _worldTree.reset();
-        if ( _markerWidget == kInvalidWidgetID )
-            return;
-        releaseGPUMarker(); // 앵커를 돌려주기 전에 GPU 기록을 내린다
-        if ( _pWidgetSubsystem != nullptr )
-            _pWidgetSubsystem->removeScreenMarker( _markerWidget );
-        _markerWidget  = kInvalidWidgetID;
-        _bGPUSlotDirty = SW_TRUE;
+        if ( _pWorldCanvas != nullptr )
+            _pWorldCanvas->setContent( nullptr );
+        _marker.detach();
     }
 
     bool WidgetComponent::needsMarkerPlacement() const
@@ -316,45 +544,10 @@ namespace sw
         return gv_uiMarkerGpuProjection && _space == WidgetSpace::Screen && bFixedSize && _bOccludedByPhysics == false && needsMarkerPlacement() == false;
     }
 
-    void WidgetComponent::releaseGPUMarker()
+    CanvasMarkerRecord WidgetComponent::makeGPUMarkerRecord( const SceneComponent& scene ) const
     {
-        if ( _gpuState == 0 )
-            return;
-        if ( _pWidgetSubsystem != nullptr )
-            _pWidgetSubsystem->getMarkers().clearGPUMarker( _gpuAnchor );
-        _gpuState = 0;
-    }
-
-    void WidgetComponent::updateGPUMarker( const SceneComponent* pScene, bool bMarkerHidden )
-    {
-        UIWidgetComponentSubsystem* const pService = _pWidgetSubsystem;
-        if ( pService == nullptr )
-            return;
-        // 위젯은 상태가 바뀔 때만 만진다(접힘 ↔ 보임, 슬롯 변경). 매 프레임 하는 일은 월드 점을 기록에 적는 것뿐이다.
-        const uint8 wantedState = bMarkerHidden ? 1 : 2;
-        const bool  bSlotDirty  = wantedState == 2 && _bGPUSlotDirty == SW_TRUE;
-        if ( _gpuState != wantedState || bSlotDirty )
-        {
-            Widget* pMarker = pService->findScreenMarker( _markerWidget );
-            if ( pMarker == nullptr )
-                return;
-            _gpuAnchor = pMarker->getPaintAnchor();
-            if ( wantedState == 1 )
-            {
-                pMarker->setVisibility( WidgetVisibility::Collapsed );
-                pService->getMarkers().clearGPUMarker( _gpuAnchor );
-            }
-            else
-            {
-                applyMarkerSlot( *pMarker );
-                pMarker->setVisibility( WidgetVisibility::HitTestInvisible ); // 마커는 클릭을 막지 않는다
-            }
-            _gpuState = wantedState;
-        }
-        if ( bMarkerHidden || pScene == nullptr )
-            return;
         CanvasMarkerRecord record{};
-        record._worldPosition     = pScene->getWorldPosition() + _worldOffset;
+        record._worldPosition     = scene.getWorldPosition() + _worldOffset;
         record._maxDistance       = _maxDistance;
         record._screenOffset      = _screenOffset;
         record._referenceDistance = _bScaleWithDistance ? _referenceDistance : 0.0f;
@@ -363,9 +556,9 @@ namespace sw
         // GPU 가 변환을 가진 메시(주 씬 컴포넌트가 곧 메시)면 프리미티브 번호를 실어 렌더러가 GPUScene 인스턴스 변환을 읽게 한다 — GPU 가 옮기는 인스턴스(회전 시드 · 입자)의 위치는 게임 스레드가 모른다.
         // 월드 점은 그대로 싣는다: 인스턴스 칸이 아직 없는 프레임(로드 중 · 걸러짐 · 반투명)은 이 점을 쓴다.
         const MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
-        if ( pMesh != nullptr && static_cast<const SceneComponent*>( pMesh ) == pScene )
+        if ( pMesh != nullptr && static_cast<const SceneComponent*>( pMesh ) == &scene )
             record._primitiveIndex = pMesh->getPrimitiveIndex();
-        pService->getMarkers().setGPUMarker( _gpuAnchor, record );
+        return record;
     }
 
     WidgetMarkerPlacement WidgetComponent::computeMarkerPlacement( const float4x4& viewProjection, const float3& cameraPosition, const float3& worldPosition,
@@ -416,7 +609,7 @@ namespace sw
 
     void WidgetComponent::updateScreenMarker( const UIViewport& viewport, MarkerView& inoutView )
     {
-        if ( _markerWidget == kInvalidWidgetID || viewport._physicalSize._y <= 0.0f )
+        if ( _marker.isAttached() == false || viewport._physicalSize._y <= 0.0f )
             return;
         GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = owner.getManager();
@@ -445,15 +638,16 @@ namespace sw
         const bool bGPU = bGPUProjected && ( bCameraReady == false || inoutView._pGPUManager == pManager );
         if ( bGPU )
         {
-            updateGPUMarker( pScene, bMarkerHidden );
+            if ( bMarkerHidden )
+                _marker.hideOnGPU();
+            else
+                _marker.placeOnGPU( makeGPUMarkerRecord( *pScene ), _drawSize, _pivot );
             return;
         }
-        releaseGPUMarker(); // GPU 에서 CPU 투영으로 돌아왔다(설정을 껐거나 다른 관리자 · 기능이 붙었다)
+        _marker.releaseGPU(); // GPU 에서 CPU 투영으로 돌아왔다(설정을 껐거나 다른 관리자 · 기능이 붙었다)
         if ( bMarkerHidden )
         {
-            WidgetMarkerPlacement hidden{};
-            hidden._bVisible = SW_FALSE;
-            applyPlacementOn( inoutView._pMarkerScreen, hidden );
+            _marker.hide( inoutView._pMarkerScreen );
             return;
         }
         const float3          anchor    = pScene->getWorldPosition() + _worldOffset;
@@ -466,50 +660,14 @@ namespace sw
             if ( isRayBlockedByPhysics( inoutView._cameraPosition, toAnchor, placement._distance ) )
                 placement._bVisible = SW_FALSE;
         }
-        applyPlacementOn( inoutView._pMarkerScreen, placement );
-    }
-
-    void WidgetComponent::applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement )
-    {
-        Widget* pMarker = _pWidgetSubsystem != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
-        if ( pMarker == nullptr )
-            return;
         if ( placement._bVisible == SW_FALSE )
         {
-            pMarker->setVisibility( WidgetVisibility::Collapsed );
+            _marker.hide( inoutView._pMarkerScreen );
             return;
         }
-        pMarker->setVisibility( WidgetVisibility::HitTestInvisible ); // 마커는 클릭을 막지 않는다
-
-        // 위치와 배율은 화면 앵커가 정한다(셰이더가 옮긴다). 위젯은 피벗이 앵커 점(원점)에 오도록 배치하므로, 움직여도 다시 배치하거나 칠하지 않는다.
-        _pWidgetSubsystem->getMarkers().setAnchor( pMarker->getPaintAnchor(), placement._position, placement._scale );
-        applyMarkerSlot( *pMarker );
-        onMarkerPlaced( *pMarker, placement );
-    }
-
-    void WidgetComponent::applyMarkerSlot( Widget& marker )
-    {
-        _bGPUSlotDirty = SW_FALSE;
-        // 고정 크기면 그 크기를 쓴다(레이아웃 경계). 아니면 지난 원하는 크기로 피벗을 맞춘다 — 슬롯은 크기가 바뀔 때만 바뀐다.
-        const bool       bFixed = _drawSize._x > 0.0f && _drawSize._y > 0.0f;
-        const float2     size   = bFixed ? _drawSize : marker.getDesiredSize();
-        WidgetLayoutSlot slot   = marker.getLayoutSlot();
-        const float2     topLeft{ -_pivot._x * size._x, -_pivot._y * size._y };
-        const float2     bottomRight{ topLeft._x + size._x, topLeft._y + size._y };
-        const bool       bSlotChanged = slot._offsetMin != topLeft || slot._offsetMax != bottomRight || slot._anchorMin != float2{} || slot._anchorMax != float2{} ||
-                                        slot._bAutoSize != ( bFixed == false ) || slot._widthOverride != ( bFixed ? size._x : 0.0f ) ||
-                                        slot._heightOverride != ( bFixed ? size._y : 0.0f );
-        if ( bSlotChanged )
-        {
-            slot._anchorMin      = float2{};
-            slot._anchorMax      = float2{};
-            slot._offsetMin      = topLeft;
-            slot._offsetMax      = bottomRight;
-            slot._bAutoSize      = bFixed == false;
-            slot._widthOverride  = bFixed ? size._x : 0.0f;
-            slot._heightOverride = bFixed ? size._y : 0.0f;
-            marker.setLayoutSlot( slot );
-        }
+        Widget* pWidget = _marker.place( inoutView._pMarkerScreen, placement, _drawSize, _pivot );
+        if ( pWidget != nullptr )
+            onMarkerPlaced( *pWidget, placement );
     }
 
     void WidgetComponent::onMarkerPlaced( Widget& /*marker*/, const WidgetMarkerPlacement& /*placement*/ )
@@ -530,30 +688,14 @@ namespace sw
 
     void WidgetComponent::updateWorldCanvas( const UILayoutContext& baseLayout, const UIPaintContext& basePaint )
     {
-        if ( _space != WidgetSpace::World || _worldTree == nullptr )
-            return;
-        // 텍스처 픽셀은 UI 단위다(배율 1). 안전 영역은 없다. 글자 배율과 방향은 화면 UI 와 같다.
-        const float2    size       = getWorldTextureSize();
-        UILayoutContext layout     = baseLayout;
-        layout._viewportSize       = size;
-        layout._safeInsets         = float4{};
-        layout._uiScale            = 1.0f;
-        const uint32 measuredCount = UILayoutPass::update( *_worldTree, layout );
-
-        UIPaintContext paint = basePaint;
-        paint._uiScale       = 1.0f;
-        _pWorldOutput->paintTree( *_worldTree, measuredCount, paint, size ); // 내용이 바뀐 프레임만 새 공유 목록과 번호를 낸다
+        if ( hasWorldContent() )
+            _pWorldCanvas->update( baseLayout, basePaint, getWorldTextureSize() );
     }
 
     void WidgetComponent::appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const
     {
-        if ( _space != WidgetSpace::World || _worldTree == nullptr )
-            return;
-        CanvasTargetDrawList& target = inoutListTarget.emplace_back();
-        target._targetPath           = _worldTargetName;
-        target._pList                = _pWorldOutput->getSharedCanvas(); // 칠할 때 대상 크기를 텍스처 크기로 정했다(`updateWorldCanvas`)
-        target._clearColor           = float4{};
-        target._contentRevision      = _pWorldOutput->getRevision();
+        if ( hasWorldContent() )
+            _pWorldCanvas->append( inoutListTarget );
     }
 
     bool WidgetComponent::tryComputeWorldQuadMatrix( float4x4& outMatrix ) const
@@ -561,7 +703,7 @@ namespace sw
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
-        // 사각형 오브젝트는 오너의 자식이고 로컬 스케일만 `_worldSize` 다(`createWorldQuad`) — 행벡터 규약이라 로컬 × 부모 순서다.
+        // 사각형 오브젝트는 오너의 자식이고 로컬 스케일만 `_worldSize` 다(`WorldCanvas::createQuad`) — 행벡터 규약이라 로컬 × 부모 순서다.
         const float3 scale = getWorldQuadScale();
         outMatrix          = float4x4::makeScale( scale._x, scale._y, scale._z ) * pScene->getWorldMatrix();
         return true;
@@ -598,73 +740,24 @@ namespace sw
     {
         if ( canAcceptWorldInput() == false )
             return UIPointerResult{};
-        return _worldPointer.process( *_worldTree, event );
+        return _pWorldCanvas->dispatchPointer( event );
     }
 
     void WidgetComponent::clearWorldHover()
     {
-        _worldPointer.clearHover();
+        if ( _pWorldCanvas != nullptr )
+            _pWorldCanvas->getPointer().clearHover();
     }
 
-    void WidgetComponent::createWorldQuad()
+    bool WidgetComponent::isWorldPointerCaptured() const
     {
-        GameObject&        owner    = getOwner();
-        GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || _worldQuad.isValid() )
-            return;
-        // 스프라이트 사각형(양면, 단위 크기)에 렌더 텍스처를 읽는 머티리얼 인스턴스를 붙인다. 캔버스는 프리멀티플라이로 그리므로 셰이더가 직선 알파로 되돌린다.
-        StringBuilder<constant::buffer::kMax256> quadName;
-        quadName.appendFormat( "%#_WidgetQuad", owner.getName().c_str() );
-        GameObject*    pQuad = pManager->createGameObject( hashed_string( quadName.c_str() ) );
-        MeshComponent* pMesh = pQuad != nullptr ? pQuad->addComponent<MeshComponent>() : nullptr;
-        if ( pMesh == nullptr )
-            return;
-        pQuad->setTransient( true );           // 세운 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
-        (void)pQuad->attachToParent( &owner ); // 방금 만든 같은 씬의 사각형이라 거부될 이유가 없다(틱 중이면 미뤄진다)
-        // 렌더 텍스처 크기는 처음 만드는 쪽이 정한다. 머티리얼 인스턴스(렌더 스레드)가 캔버스보다 먼저 빌려도 위젯 크기로 만들어지도록 먼저 알린다.
-        const float2  textureSize   = getWorldTextureSize();
-        AssetManager* pAssetManager = pManager->getSceneEngineSubsystems()._pAssetManager;
-        if ( pAssetManager != nullptr )
-        {
-            pAssetManager->getAssetCache<TextureCache>().getRenderTargetDeclarationSink().declareRenderTarget( getRenderTargetPath(), static_cast<uint32>( textureSize._x ),
-                                                                                                               static_cast<uint32>( textureSize._y ), RenderTargetColorSpace::DisplaySignal );
-        }
-        pMesh->setMeshID( MeshAssetFormat::kBuiltinSprite );
-        pMesh->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().c_str() );
-        pMesh->setLocalScale( getWorldQuadScale() );
-        if ( pMesh->getMaterial() != nullptr )
-        {
-            shared_ptr<MaterialInstance> instance = MaterialInstance::create( pMesh->getMaterial() );
-            instance->setTextureParameter( kMaterialStandardProperties._albedoMap.makeName(), getRenderTargetPath() );
-            (void)instance->setParameter( hashed_string( "_premultipliedTexture" ), "1" ); // 셰이더 값 칸이다(키워드 아님) — sprite_2d.material 이 선언한다
-            pMesh->setMaterialInstance( std::move( instance ) );
-        }
-        _worldQuad = pQuad->getHandle();
-    }
-
-    void WidgetComponent::destroyWorldQuad()
-    {
-        if ( _worldQuad.isValid() == false )
-            return;
-        GameObjectManager* pManager = findMutableManager();
-        if ( pManager != nullptr )
-            pManager->destroyGameObject( _worldQuad ); // 이미 사라진 사각형이면 할 일이 없다
-        _worldQuad = GameObjectHandle{};
-    }
-
-    void WidgetComponent::applyWorldQuadScale()
-    {
-        GameObjectManager* pManager = _worldQuad.isValid() ? findMutableManager() : nullptr;
-        GameObject*        pQuad    = pManager != nullptr ? pManager->resolveGameObject( _worldQuad ) : nullptr;
-        MeshComponent*     pMesh    = pQuad != nullptr ? pQuad->getComponent<MeshComponent>() : nullptr;
-        if ( pMesh != nullptr )
-            pMesh->setLocalScale( getWorldQuadScale() );
+        return hasWorldContent() && _pWorldCanvas->getPointer().getCaptureTree() != nullptr;
     }
 
     void WidgetComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        if ( propertyName == SW_PROPERTY_NAME( WidgetComponent, _worldSize ) )
-            applyWorldQuadScale();
+        if ( propertyName == SW_PROPERTY_NAME( WidgetComponent, _worldSize ) && _pWorldCanvas != nullptr )
+            _pWorldCanvas->applyQuadScale( findMutableManager(), getWorldQuadScale() );
     }
 } // namespace sw

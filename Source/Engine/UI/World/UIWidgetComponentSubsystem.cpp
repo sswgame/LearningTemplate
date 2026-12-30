@@ -15,11 +15,9 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
-#include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
@@ -27,8 +25,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
-
-#include "Foundation/Reflection/HasStaticType.h"
 
 #include <utility>
 
@@ -49,7 +45,8 @@ namespace sw
 
     SubsystemInitResult UIWidgetComponentSubsystem::initializeSubsystem()
     {
-        _pUI                      = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
+        _pUI = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
+        _markers.initialize( *_pUI );
         _pointerSubscription      = _pUI->onPointerProcessed().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::processWorldPointer, this ) );
         _beforeLayoutSubscription = _pUI->onUpdateBeforeLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateScreenMarkers, this ) );
         _afterLayoutSubscription  = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateAfterLayout, this ) );
@@ -69,7 +66,7 @@ namespace sw
         }
         _listComponent.clear();
         // 화면 스택은 아직 있다(이것이 먼저 내려간다) — 마커 화면을 닫는다.
-        _markers.clear();
+        _markers.shutdown();
         _pUI = nullptr;
     }
 
@@ -90,7 +87,7 @@ namespace sw
         UIDocumentCacheSubsystem&                         documents = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document  = documents.loadDocument( documentPath );
         vector<UIBindingDef>                              listBinding;
-        // 화면 공간 내용은 마커 화면의 루트 캔버스(깊이 1) 아래에 붙는다(`addScreenMarker`). 월드 공간은 자기 트리의 루트라 더 얕다.
+        // 화면 공간 내용은 마커 화면의 루트 캔버스(깊이 1) 아래에 붙는다(`UIScreenMarkers::add`). 월드 공간은 자기 트리의 루트라 더 얕다.
         constexpr uint32             kMarkerParentDepth = 1;
         expected<unique_ptr<Widget>> built              = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, kMarkerParentDepth ) : unexpected( document.error() );
         if ( built.has_value() == false )
@@ -116,49 +113,6 @@ namespace sw
         // 등록하지 않은 컴포넌트도 잊게 해도 된다(호버 · 잡기가 그것일 수 없다).
         _worldPointer.untrackComponent( component );
         VectorUtil::removeSingle( _listComponent, &component );
-    }
-
-    WidgetID UIWidgetComponentSubsystem::addScreenMarker( unique_ptr<Widget> widget )
-    {
-        if ( widget == nullptr )
-            return kInvalidWidgetID;
-        UIScreen* pMarkers = _markers.findScreen();
-        if ( pMarkers == nullptr )
-        {
-            unique_ptr<CanvasPanel> root = make_unique<CanvasPanel>();
-            root->setVisibility( WidgetVisibility::SelfHitTestInvisible ); // 빈 곳 클릭은 아래(게임)로 넘긴다
-            UIScreenDef desc{};
-            desc._layer       = UILayer::HUD;
-            desc._bTakesFocus = false;
-            desc._bShowCursor = false;
-            _markers.setScreen( UIOwnedScreen( *_pUI, _pUI->pushScreen( sw::make_unique<UIScreen>( desc, std::move( root ) ) ) ) );
-            pMarkers = _markers.findScreen();
-        }
-        PanelWidget* pRoot = TypeCastUtil::castTo<PanelWidget>( pMarkers->getTree().getRoot() );
-        if ( pRoot == nullptr )
-            return kInvalidWidgetID;
-        // 앵커 번호를 준다(뗀 마커의 번호부터). 첫 위치는 붙인 쪽이 정한다 — 그 전에는 위젯이 접혀 있다.
-        widget->setPaintAnchor( _markers.allocateAnchor() );
-        return pRoot->addChild( std::move( widget ) )->getID();
-    }
-
-    void UIWidgetComponentSubsystem::removeScreenMarker( const WidgetID& widget )
-    {
-        UIScreen*    pMarkers = _markers.findScreen();
-        Widget*      pWidget  = pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( widget ) : nullptr;
-        PanelWidget* pRoot    = pWidget != nullptr ? pWidget->getParent() : nullptr;
-        if ( pRoot == nullptr )
-            return;
-        _markers.releaseAnchor( pWidget->getPaintAnchor() );
-        (void)pRoot->removeChild( pWidget ); // 부모에서 찾은 위젯이므로 항상 제거된다
-        if ( pRoot->getChildCount() == 0 )
-            _markers.removeScreen();
-    }
-
-    Widget* UIWidgetComponentSubsystem::findScreenMarker( const WidgetID& widget ) const
-    {
-        const UIScreen* pMarkers = _markers.findScreen();
-        return pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( widget ) : nullptr;
     }
 
     void UIWidgetComponentSubsystem::appendWorldCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const
