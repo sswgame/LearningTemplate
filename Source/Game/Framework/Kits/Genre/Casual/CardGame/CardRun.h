@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
@@ -35,18 +36,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 방의 뒤질 자리입니다(`Room` 단계의 자리 번호). `Cartridge` 는 금고를 연 뒤에만 있습니다. */
-    ENUM()
-    enum class CardRoomSpot : uint8
-    {
-        Clock = 0, ///< 바늘을 한 시간씩 돌린다
-        Painting,  ///< 시계가 가리켜야 할 시각이 적혀 있다
-        Drawer,    ///< 시계가 맞으면 열려 열쇠를 준다
-        Safe,      ///< 열쇠로 열면 판의 `secret` 카드를 덱에 넣는다
-        Cartridge, ///< 금고에서 나온 게임 카트리지. 꽂으면 다른 장르로 넘어간다
-        Count,
-    };
-
     /** @brief 한 판의 상태와 규칙입니다. 명령은 그 단계가 아니면 false 를 돌려주고 아무것도 바꾸지 않습니다. */
     REFLECT( ReadValidate = validateRead )
     class SW_KIT_API CardRun
@@ -56,6 +45,25 @@ namespace sw
 
         static constexpr int32 kRewardChoiceCount = 3;  ///< 전투 뒤에 보여 주는 보상 장수
         static constexpr int32 kNoSlot            = -1; ///< 고른 자리가 없다(보상 건너뛰기 · 바칠 카드를 아직 고르지 않음)
+
+        /** @brief 방의 뒤질 자리 하나입니다. */
+        struct RoomSpot
+        {
+            bool ( CardRun::*_search )( const CardRunDef& def ); ///< 뒤진다. 아직 열리지 않으면 false 다
+            string ( CardRun::*_makeLabel )() const;             ///< 화면에 보일 자리 이름
+            bool _bInsideSafe{ false };                          ///< 금고를 연 뒤에만 있다
+            bool _bEntersGenre{ false };                         ///< 뒤지면 다른 장르로 넘어간다
+        };
+
+        /** @brief 방의 자리들입니다. 멤버 하나가 자리 하나이고 선언 순서가 `Room` 단계의 자리 번호다(`StructRows`). 금고 안의 자리는 끝에 둔다. */
+        struct RoomSpots
+        {
+            RoomSpot _clock{ &CardRun::turnClock, &CardRun::makeClockLabel };                         ///< 바늘을 한 시간씩 돌린다
+            RoomSpot _painting{ &CardRun::lookAtPainting, &CardRun::makePaintingLabel };              ///< 시계가 가리켜야 할 시각이 적혀 있다
+            RoomSpot _drawer{ &CardRun::openDrawer, &CardRun::makeDrawerLabel };                      ///< 시계가 맞으면 열려 열쇠를 준다
+            RoomSpot _safe{ &CardRun::openSafe, &CardRun::makeSafeLabel };                            ///< 열쇠로 열면 판의 `secret` 카드를 덱에 넣는다
+            RoomSpot _cartridge{ &CardRun::takeCartridge, &CardRun::makeCartridgeLabel, true, true }; ///< 금고에서 나온 게임 카트리지. 꽂으면 다른 장르로 넘어간다
+        };
 
         /** @brief 판을 엽니다. 없는 판 · 덱이거나 지도를 긋지 못하면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] static optional<CardRun> make( const CardBattleCatalog& catalog, const CatalogKey<CardRunDef>& runKey, uint32 seed );
@@ -83,15 +91,19 @@ namespace sw
         /** @brief 지도 단계에서 일어나 방을 뒤집니다. 판에 `secret` 카드가 없으면 방이 없습니다. */
         [[nodiscard]] bool standUp( const CardBattleCatalog& catalog );
         /** @brief 방의 @p spot 을 뒤집니다. 아직 열리지 않는 자리면 false 입니다. */
-        [[nodiscard]] bool searchRoom( const CardBattleCatalog& catalog, CardRoomSpot spot );
+        [[nodiscard]] bool      searchRoom( const CardBattleCatalog& catalog, const RoomSpot& spot );
+        static const RoomSpots& getRoomSpots();
+        /** @brief 자리 번호 @p slot 의 자리입니다. @p slot 은 `0..getRoomSpotCount()-1` 입니다. */
+        static const RoomSpot& getRoomSpot( int32 slot );
+        /** @brief 화면에 보일 @p spot 의 이름입니다. */
+        string makeRoomSpotLabel( const RoomSpot& spot ) const { return ( this->*spot._makeLabel )(); }
 
         static constexpr int32 kClockHourCount = 4; ///< 시계의 눈금 수
 
-        int32 getRoomSpotCount() const { return static_cast<int32>( _bSafeOpened ? CardRoomSpot::Count : CardRoomSpot::Cartridge ); }
+        /** @brief 지금 뒤질 수 있는 자리 수입니다. 금고 안의 자리는 금고를 연 뒤에 든다. */
+        int32 getRoomSpotCount() const;
         int32 getClockHour() const { return _clockHour; }
         int32 getPaintingHour() const { return _paintingHour; }
-        bool  hasSafeKey() const { return _bSafeKey; }
-        bool  isSafeOpened() const { return _bSafeOpened; }
         /** @brief 카트리지를 꽂은 횟수입니다. 넘어갈 장르는 부르는 쪽이 이 수로 차례를 돌려 고릅니다. */
         int32 getCartridgeCount() const { return _cartridgeCount; }
 
@@ -118,6 +130,18 @@ namespace sw
     private:
         void removeDeckEntry( int32 deckIndex );
         void finish( MatchResult result );
+
+        // ---- 방의 자리(`RoomSpots`) ----
+        bool   turnClock( const CardRunDef& def );
+        bool   lookAtPainting( const CardRunDef& def );
+        bool   openDrawer( const CardRunDef& def );
+        bool   openSafe( const CardRunDef& def );
+        bool   takeCartridge( const CardRunDef& def );
+        string makeClockLabel() const;
+        string makePaintingLabel() const;
+        string makeDrawerLabel() const;
+        string makeSafeLabel() const;
+        string makeCartridgeLabel() const;
 
     private:
         PROPERTY( RuntimeState )

@@ -2,10 +2,13 @@
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardRun.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
@@ -207,50 +210,90 @@ namespace sw
         return true;
     }
 
-    bool CardRun::searchRoom( const CardBattleCatalog& catalog, CardRoomSpot spot )
+    bool CardRun::searchRoom( const CardBattleCatalog& catalog, const RoomSpot& spot )
     {
         const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
         if ( _step != CardRunPhase::Room || pDef == nullptr )
             return false;
-        switch ( spot )
-        {
-            case CardRoomSpot::Clock:
-            {
-                _clockHour = ( _clockHour + 1 ) % kClockHourCount;
-                return true;
-            }
-            case CardRoomSpot::Painting:
-            {
-                return true; // 단서는 자리 이름에 보인다
-            }
-            case CardRoomSpot::Drawer:
-            {
-                if ( _bSafeKey || _clockHour != _paintingHour )
-                    return false;
-                _bSafeKey = true;
-                return true;
-            }
-            case CardRoomSpot::Safe:
-            {
-                if ( _bSafeKey == false || _bSafeOpened )
-                    return false;
-                _bSafeOpened = true;
-                _listDeck.push_back( pDef->_secretCardID );
-                return true;
-            }
-            case CardRoomSpot::Cartridge:
-            {
-                if ( _bSafeOpened == false )
-                    return false;
-                ++_cartridgeCount;
-                return true;
-            }
-            case CardRoomSpot::Count:
-            {
-                return false;
-            }
-        }
-        return false;
+        return ( this->*spot._search )( *pDef );
+    }
+
+    const CardRun::RoomSpots& CardRun::getRoomSpots()
+    {
+        static const RoomSpots s_spots{};
+        return s_spots;
+    }
+
+    const CardRun::RoomSpot& CardRun::getRoomSpot( int32 slot )
+    {
+        return StructRows<RoomSpots, RoomSpot>::view( getRoomSpots() )[static_cast<size_t>( slot )];
+    }
+
+    int32 CardRun::getRoomSpotCount() const
+    {
+        return static_cast<int32>( ContainerUtil::countIf( StructRows<RoomSpots, RoomSpot>::view( getRoomSpots() ), [this]( const RoomSpot& spot )
+        { return _bSafeOpened || spot._bInsideSafe == false; } ) );
+    }
+
+    bool CardRun::turnClock( const CardRunDef& )
+    {
+        _clockHour = ( _clockHour + 1 ) % kClockHourCount;
+        return true;
+    }
+
+    bool CardRun::lookAtPainting( const CardRunDef& )
+    {
+        return true; // 단서는 자리 이름에 보인다
+    }
+
+    bool CardRun::openDrawer( const CardRunDef& )
+    {
+        if ( _bSafeKey || _clockHour != _paintingHour )
+            return false;
+        _bSafeKey = true;
+        return true;
+    }
+
+    bool CardRun::openSafe( const CardRunDef& def )
+    {
+        if ( _bSafeKey == false || _bSafeOpened )
+            return false;
+        _bSafeOpened = true;
+        _listDeck.push_back( def._secretCardID );
+        return true;
+    }
+
+    bool CardRun::takeCartridge( const CardRunDef& )
+    {
+        if ( _bSafeOpened == false )
+            return false;
+        ++_cartridgeCount;
+        return true;
+    }
+
+    string CardRun::makeClockLabel() const
+    {
+        return SW_LOCALIZED_MESSAGE( "CardRun", "RoomClock" ).addInteger( "hour", _clockHour ).str();
+    }
+
+    string CardRun::makePaintingLabel() const
+    {
+        return SW_LOCALIZED_MESSAGE( "CardRun", "RoomPainting" ).addInteger( "hour", _paintingHour ).str();
+    }
+
+    string CardRun::makeDrawerLabel() const
+    {
+        return _bSafeKey ? SW_LOCKEYREF( "CardRun", "RoomDrawerEmpty" ) : SW_LOCKEYREF( "CardRun", "RoomDrawer" );
+    }
+
+    string CardRun::makeSafeLabel() const
+    {
+        return _bSafeOpened ? SW_LOCKEYREF( "CardRun", "RoomSafeOpen" ) : SW_LOCKEYREF( "CardRun", "RoomSafe" );
+    }
+
+    string CardRun::makeCartridgeLabel() const
+    {
+        return SW_LOCKEYREF( "CardRun", "RoomCartridge" );
     }
 
     int32 CardRun::getFloor() const

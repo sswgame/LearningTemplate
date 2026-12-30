@@ -35,14 +35,14 @@ namespace sw
         Failed,
     };
 
-    /** @brief 일기토의 신호입니다. */
+    /** @brief 일기토의 신호입니다. 표시 이름은 화면의 안내 글이다(`LocalizedText::makeEnumKey`). 신호가 하는 일은 `RuinTrialEncounter::updateStandoff` 에 있다. */
     ENUM()
     enum class RuinTrialCue : uint8
     {
-        None = 0, ///< 일기토 중이 아니다
-        Ready,    ///< 칼을 거두고 기다린다
-        Feint,    ///< 헛동작(베면 진다)
-        Strike,   ///< 지금 베면 이긴다
+        None   ENUMERATOR( Hidden ) = 0,                                  ///< 일기토 중이 아니다
+        Ready  ENUMERATOR( DisplayName = "Sheathe your blade and wait" ), ///< 칼을 거두고 기다린다
+        Feint  ENUMERATOR( DisplayName = "Feint" ),                       ///< 헛동작(베면 진다)
+        Strike ENUMERATOR( DisplayName = "Now!" ),                        ///< 지금 베면 이긴다
     };
 
     /** @brief 이번 걸음의 명령입니다. 누름(`_b...`)은 한 걸음에만 씁니다. */

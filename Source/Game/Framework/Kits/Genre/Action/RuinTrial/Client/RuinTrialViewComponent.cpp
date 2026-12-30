@@ -29,19 +29,10 @@ namespace sw
     namespace
     {
         /** @brief 지금 큐에 맞는 안내 글의 현지화 키입니다. 큐가 없으면 위험 공격과 거인의 예고를 알리고, 그것도 없으면 빈 글입니다. */
-        const utf8* findCueText( const RuinTrialEncounter& encounter )
+        string findCueText( const RuinTrialEncounter& encounter )
         {
-            switch ( encounter.getCue() )
-            {
-                case RuinTrialCue::Ready:
-                    return SW_LOCKEYREF( "RuinTrial", "CueReady" );
-                case RuinTrialCue::Feint:
-                    return SW_LOCKEYREF( "RuinTrial", "CueFeint" );
-                case RuinTrialCue::Strike:
-                    return SW_LOCKEYREF( "RuinTrial", "CueStrike" );
-                case RuinTrialCue::None:
-                    break;
-            }
+            if ( encounter.getCue() != RuinTrialCue::None )
+                return LocalizedText::makeEnumKey( encounter.getCue() );
             switch ( encounter.findCounterMove() )
             {
                 case CounterMove::StepIn:
@@ -315,7 +306,7 @@ namespace sw
                                                   .addKey( "phrase", pCatalog->getPhrases()[static_cast<size_t>( encounter.getPhrase() )]._text.c_str() )
                                                   .addKey( "word", pCatalog->getWords()[static_cast<size_t>( encounter.getWord() )]._text.c_str() )
                                                   .str();
-        hud.setLines( status, supply, string{ findCueText( encounter ) } );
+        hud.setLines( status, supply, findCueText( encounter ) );
     }
 } // namespace sw
 

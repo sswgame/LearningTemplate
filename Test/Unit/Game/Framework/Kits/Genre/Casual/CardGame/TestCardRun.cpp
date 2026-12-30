@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Casual/CardGame/CardRun.h"
-
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Game/Framework/Kits/Genre/Casual/CardGame/CardRun.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -189,20 +189,24 @@ SW_TEST_CASE( CardRunTest, RoomPuzzleOpensTheSafeAndTheCartridge )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "CardRunTest" ) );
     optional<CardRun> run = CardRun::make( catalog, CatalogKey<CardRunDef>{ hashed_string( "line" ) }, 5 );
     SW_REQUIRE_TRUE( run.has_value() );
-    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Clock ) ); // 앉은 채로는 못 뒤진다
+    const CardRun::RoomSpots& spots = CardRun::getRoomSpots();
+    SW_EXPECT_FALSE( run->searchRoom( catalog, spots._clock ) ); // 앉은 채로는 못 뒤진다
     SW_REQUIRE_TRUE( run->standUp( catalog ) );
-    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Drawer ) );
-    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Safe ) );
-    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Cartridge ) );
+    SW_EXPECT_EQUAL( 4, run->getRoomSpotCount() ); // 카트리지는 금고 안에 있다
+    SW_EXPECT_FALSE( run->searchRoom( catalog, spots._drawer ) );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, spots._safe ) );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, spots._cartridge ) );
     for ( int32 turn = 0; turn < run->getPaintingHour(); ++turn )
     {
-        SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Clock ) );
+        SW_REQUIRE_TRUE( run->searchRoom( catalog, spots._clock ) );
     }
-    SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Drawer ) );
-    SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Safe ) );
+    SW_REQUIRE_TRUE( run->searchRoom( catalog, spots._drawer ) );
+    SW_REQUIRE_TRUE( run->searchRoom( catalog, spots._safe ) );
+    SW_REQUIRE_EQUAL( 5, run->getRoomSpotCount() );
+    SW_EXPECT_TRUE( &CardRun::getRoomSpot( 4 ) == &spots._cartridge );
     SW_EXPECT_EQUAL( 3, run->getDeckSize() );
-    SW_EXPECT_FALSE( run->searchRoom( catalog, CardRoomSpot::Safe ) );
-    SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Cartridge ) );
+    SW_EXPECT_FALSE( run->searchRoom( catalog, spots._safe ) );
+    SW_REQUIRE_TRUE( run->searchRoom( catalog, spots._cartridge ) );
     SW_EXPECT_EQUAL( 1, run->getCartridgeCount() );
     SW_EXPECT_TRUE( run->leaveNode() );
     SW_EXPECT_TRUE( run->getStep() == CardRunPhase::Map );

@@ -73,37 +73,7 @@ namespace sw
 
         static string findAltarLabel( const Self& self, int32 slot ) { return self.findCardName( self._run->getDeck()[static_cast<size_t>( slot )] ); }
 
-        static string findRoomLabel( const Self& self, int32 slot )
-        {
-            switch ( static_cast<CardRoomSpot>( slot ) )
-            {
-                case CardRoomSpot::Clock:
-                {
-                    return SW_LOCALIZED_MESSAGE( "CardRun", "RoomClock" ).addInteger( "hour", self._run->getClockHour() ).str();
-                }
-                case CardRoomSpot::Painting:
-                {
-                    return SW_LOCALIZED_MESSAGE( "CardRun", "RoomPainting" ).addInteger( "hour", self._run->getPaintingHour() ).str();
-                }
-                case CardRoomSpot::Drawer:
-                {
-                    return self._run->hasSafeKey() ? SW_LOCKEYREF( "CardRun", "RoomDrawerEmpty" ) : SW_LOCKEYREF( "CardRun", "RoomDrawer" );
-                }
-                case CardRoomSpot::Safe:
-                {
-                    return self._run->isSafeOpened() ? SW_LOCKEYREF( "CardRun", "RoomSafeOpen" ) : SW_LOCKEYREF( "CardRun", "RoomSafe" );
-                }
-                case CardRoomSpot::Cartridge:
-                {
-                    return SW_LOCKEYREF( "CardRun", "RoomCartridge" );
-                }
-                case CardRoomSpot::Count:
-                {
-                    break;
-                }
-            }
-            return string{};
-        }
+        static string findRoomLabel( const Self& self, int32 slot ) { return self._run->makeRoomSpotLabel( CardRun::getRoomSpot( slot ) ); }
 
         static string findNoLabel( const Self&, int32 ) { return string{}; }
 
@@ -142,7 +112,7 @@ namespace sw
             return true;
         }
 
-        static bool confirmRoom( Self& self, int32 slot ) { return self.applyConfirmRoom( static_cast<CardRoomSpot>( slot ) ); }
+        static bool confirmRoom( Self& self, int32 slot ) { return self.applyConfirmRoom( CardRun::getRoomSpot( slot ) ); }
 
         static bool confirmNothing( Self&, int32 ) { return false; }
 
@@ -391,9 +361,9 @@ namespace sw
         return StepOps::getRow( _run->getStep() )._confirm( *this, slot );
     }
 
-    bool CardRunGameModeComponent::applyConfirmRoom( CardRoomSpot spot )
+    bool CardRunGameModeComponent::applyConfirmRoom( const CardRun::RoomSpot& spot )
     {
-        if ( spot != CardRoomSpot::Cartridge )
+        if ( spot._bEntersGenre == false )
             return _run->searchRoom( *_pCatalog, spot );
         MinigameSubsystem* const pFlow    = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         const bool               bNoGenre = pFlow == nullptr || _listGenreMinigame.empty();
