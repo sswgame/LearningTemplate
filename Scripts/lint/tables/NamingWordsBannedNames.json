@@ -7249,7 +7249,7 @@
     "addListener": "register*Listener — 나중에 불리는 것을 넘기는 등록은 register(NamingCpp 동사 표 — add*Listener 금지)(2026-12-02)",
     "addLifecycleListener": "registerLifecycleListener — 나중에 불리는 것을 넘기는 등록은 register(NamingCpp 동사 표 — add*Listener 금지)(2026-12-02)",
     "despawnAllViews": "지움 — 찍을 때 세운 것을 걷지 않는다(Component::recordSpawnedChild)(2026-12-02)",
-    "registerGameMode": "registerStatefulComponent — 찍을 때 세운 것을 걷는 길을 지웠다. 디렉터가 세운 것은 파생으로 적힌다(Component::recordSpawnedChild)(2026-12-02)",
+    "registerGameMode": "StatefulComponentAutoRegister — 찍을 때 세운 것을 걷는 길을 지웠다. 디렉터가 세운 것은 파생으로 적힌다(Component::recordSpawnedChild)(2026-12-02)",
     "despawnComponentViews": "지움 — 찍을 때 걷지 않는다. 세운 것은 파생으로 적혀 씬 섹션에 실리지 않는다(Component::recordSpawnedChild)(2026-12-02)",
     "appendDerivedObjects": "Component::recordSpawnedChild — 세우는 공용 길(Component::spawnChild · GameModeComponent::spawnPrefab)이 주인과 차례를 적는다(2026-12-02)",
     "canCoalesce": "DocumentEditRecorder::edit — 스냅숏 문서는 합치기 키 대신 끄는 구간 하나가 한 단계다(2026-12-02)",
@@ -8409,8 +8409,8 @@
     "unregisterTestCase": "subscribeTestCase —테스트 케이스 등록은 구독이 소유하고 구독이 풀리면 빠진다(2026-12-15)",
     "registerExtension": "subscribeExtension — RenderExtensionRegistrySubsystem::subscribeExtension — 렌더 확장 등록은 구독이 소유하고 풀릴 때 flush 한 뒤 빠진다(2026-12-15)",
     "unregisterExtension": "subscribeExtension — RenderExtensionRegistrySubsystem::subscribeExtension — 구독이 풀리면 flush 한 뒤 빠진다. 손 해제와 _bRegistered 장부를 지웠다(2026-12-15)",
-    "ComponentStateCodec::add": "ComponentStateCodec::subscribe — 게임 인스턴스 코덱 등록은 구독이 소유하고 풀리면 빠진다(2026-12-18)",
-    "ComponentStateCodec::remove": "ComponentStateCodec::subscribe — 구독이 풀리면 빠진다. 손으로 빼던 짝을 지웠다(2026-12-18)",
+    "ComponentStateCodec::add": "NamedEntryRegistry::subscribeEntry — 코덱 등록은 구독이 소유하고 풀리면 빠진다(2026-12-18)",
+    "ComponentStateCodec::remove": "NamedEntryRegistry::subscribeEntry — 구독이 풀리면 빠진다. 손으로 빼던 짝을 지웠다(2026-12-18)",
     "RenderExtensionRegistration": "subscribeExtension — RenderExtensionRegistrySubsystem::subscribeExtension 이 돌려준 Subscription 을 멤버로 든다. 구독만 감싸던 형식을 지웠다(2026-12-15)",
     "attachType": "subscribeType — AssetTypeAutoRegister::subscribeType — 에셋 종류 등록은 구독이 소유한다(막힌 등록도 거절 목록에 들어 구독이 산다)(2026-12-15)",
     "detachType": "subscribeType — AssetTypeAutoRegister::subscribeType — 구독이 풀리면 내리고 막혔던 등록을 다시 올린다(2026-12-15)",
@@ -14598,6 +14598,8 @@
     "HubBagMessage": "HubNetMessage — 게임 영역(0xF0)의 메시지는 표 하나에 적는다",
     "NetStrangerRoadMessage": "HubNetMessage — 게임 영역(0xF0)의 메시지는 표 하나에 적는다",
     "HubNetMessageRange": "NetMessageRange — 메시지 영역은 NetProtocol.h 한 곳에서 정한다",
+    "registerStatefulComponent": "StatefulComponentAutoRegister — 상태 코덱은 형식을 정의한 .cpp 가 등록한다. 게임 인스턴스 생성자의 등록 목록을 지웠다(2026-12-30)",
+    "ComponentStateCodec::subscribe": "NamedEntryRegistry::subscribeEntry — 이름 없이 올리던 게임 인스턴스 길을 지웠다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

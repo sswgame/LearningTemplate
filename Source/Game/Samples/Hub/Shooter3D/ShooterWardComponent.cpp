@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/VoiceLogComponent.h"
@@ -60,6 +61,9 @@ namespace sw
             }
         };
         using Internal = ShooterWardComponentInternal;
+
+        /** @brief 병동 무대 규칙(체력 · 단말 · 경직 · 동료 · 수호자 · 문 · 이면 세계)의 상태입니다. 올리지 않으면 `game.load` 가 병동 판을 새로 연다. */
+        const StatefulComponentAutoRegister<ShooterWardComponent> s_shooterWardComponentStateRegistration{ "ShooterWardComponent" };
     } // namespace
 
     ShooterWardComponent::ShooterWardComponent( GameObject& owner )

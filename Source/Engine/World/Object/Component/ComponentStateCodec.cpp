@@ -194,12 +194,6 @@ namespace sw
         return _pTypeName != nullptr && _pGetType != nullptr && _pWrite != nullptr && _pRestore != nullptr;
     }
 
-    Subscription ComponentStateCodec::subscribe( const ComponentStateCodec* pCodec )
-    {
-        SW_ASSERT( pCodec == nullptr || pCodec->isEntryValid() );
-        return getEntries().subscribe( pCodec, kEntryType );
-    }
-
     bool ComponentStateCodec::hasCodecFor( const TypeInfo& type )
     {
         return ContainerUtil::containsIf( getEntries().getItems(), [&type]( const ComponentStateCodec* pCodec )
@@ -213,7 +207,6 @@ namespace sw
         uint32                         count = 0;
         vector<uint8>                  stateBytes;
         vector<SpawnedChildState>      listBody;
-        vector<string_view>            listTakenType; // 컴포넌트마다 비우고 다시 쓴다(컴포넌트마다 새로 잡지 않는다)
         string                         componentKey;
         const GameObjectManager* const pManager = object.getManager();
         for ( Component* pComponent : object.getComponents() )
@@ -240,12 +233,10 @@ namespace sw
                 arch << ComponentStateCodecInternal::kDerivedBodiesName << string_view( componentKey ) << stateBytes;
                 ++count;
             }
-            listTakenType.clear();
             for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
-                const string_view typeName{ pCodec->_pTypeName };
-                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::addUnique( listTakenType, typeName ) == false )
-                    continue; // 같은 형식의 코덱이 둘이면 먼저 것
+                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false )
+                    continue;
                 stateBytes.clear();
                 if ( pCodec->_pWrite( *pComponent, stateBytes, pListObjectIDRecord ) == false )
                 {
@@ -257,7 +248,7 @@ namespace sw
                     continue; // 지금 실을 상태가 없다고 답한 컴포넌트 — 되돌린 쪽은 데이터의 처음 상태로 시작한다
                 if ( componentKey.empty() )
                     componentKey = ComponentStableKey::makeKey( pComponent );
-                arch << typeName << string_view( componentKey ) << stateBytes;
+                arch << string_view( pCodec->_pTypeName ) << string_view( componentKey ) << stateBytes;
                 ++count;
             }
         }
@@ -373,17 +364,9 @@ namespace sw
             const string& stableKey = entry._stableKey;
             if ( string_view( typeName ) == ComponentStateCodecInternal::kDerivedBodiesName )
                 continue;
-            const ComponentStateCodec* pFound = nullptr;
-            for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
-            {
-                if ( typeName == pCodec->_pTypeName )
-                {
-                    pFound = pCodec; // 같은 형식의 코덱이 둘이면 먼저 것(`captureObject` 와 같다)
-                    break;
-                }
-            }
-            Component* const pKeyed  = pFound != nullptr ? ComponentStableKey::findComponent( &object, stableKey ) : nullptr;
-            Component* const pTarget = pKeyed != nullptr && ComponentStateCodecInternal::matchesCodec( pKeyed, *pFound ) ? pKeyed : nullptr;
+            const ComponentStateCodec* const pFound  = NamedEntryRegistry<ComponentStateCodec>::find( typeName );
+            Component* const                 pKeyed  = pFound != nullptr ? ComponentStableKey::findComponent( &object, stableKey ) : nullptr;
+            Component* const                 pTarget = pKeyed != nullptr && ComponentStateCodecInternal::matchesCodec( pKeyed, *pFound ) ? pKeyed : nullptr;
             if ( pTarget == nullptr )
             {
                 SW_LOG_WARNING_ID( "ComponentStateCodec.TargetMissing", "The saved state of component '%#' (%#) on '%#' has no component or registered type to go to - it starts fresh", typeName, stableKey,

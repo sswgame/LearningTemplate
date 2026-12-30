@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -25,7 +26,7 @@ namespace sw::test
             , _registration{}
         {
             s_listRestored.clear();
-            _registration = ComponentStateCodec::subscribe( &_codec );
+            _registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &_codec );
             SW_EXPECT_TRUE( _registration.isActive() );
         }
         ~ScopedSceneStateRegistration()

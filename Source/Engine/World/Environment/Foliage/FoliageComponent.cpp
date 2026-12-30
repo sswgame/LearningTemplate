@@ -33,6 +33,7 @@
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavPath.h"
 #include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -1172,5 +1173,6 @@ namespace sw
         }
     }
 
+    SW_COMPONENT_STATE_CODEC( FoliageComponent )
     SW_STATIC_REGISTRATION( NavGeometryContribution, FoliageComponent, "FoliageComponent", &TypeCastUtil::findStaticType<FoliageComponent>, &FoliageComponentInternal::contributeNavGeometry );
 } // namespace sw

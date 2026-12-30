@@ -24,6 +24,7 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
@@ -61,6 +62,9 @@ namespace sw
                 return bytes;
             }
         };
+
+        /** @brief 바탕 하나로 파생 디렉터가 모두 실린다(코덱은 파생 형식에도 맞고 상태는 가상 `serializeState` 다). 파생은 스스로 등록하지 않는다. */
+        const StatefulComponentAutoRegister<GameModeComponent> s_gameModeComponentStateRegistration{ "GameModeComponent" };
     } // namespace
 
     GameModeComponent::GameModeComponent( GameObject& owner )

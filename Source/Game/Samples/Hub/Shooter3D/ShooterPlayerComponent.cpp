@@ -329,6 +329,9 @@ namespace sw
             PhysicsLayerMask                                    _hitboxMask;
             float3                                              _wind;
         };
+
+        /** @brief 플레이어의 무기 · 체력 상태입니다. 시작에서 첫 값을 둔 뒤 이 바이트를 연다. */
+        const StatefulComponentAutoRegister<ShooterPlayerComponent> s_shooterPlayerComponentStateRegistration{ "ShooterPlayerComponent" };
     } // namespace
 
     // ------------------------------------------------------------------------------

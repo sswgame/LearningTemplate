@@ -48,7 +48,7 @@ namespace sw
      *          - 상태 바이트: 시작 전에 받은 바이트는 `_restore` 가 들고 있다가 판을 연 뒤 `readState` 로 적용하고, 시작 뒤면 바로 적용한다.
      *            적용한 뒤(`onStateApplied`)에는 뷰 오브젝트를 정리하고 틱 밖이면 그 자리에서 다시 스폰한다.
      *            `writeState` · `readState` · `SW_DEFERRED_STATE_RESTORE` 가 `ComponentStateCodec` 계약이다.
-     *            게임 인스턴스는 `GameStateSnapshot::registerStatefulComponent<T>()`(게임 인스턴스의 `getStateSnapshot()`) 한 줄로 이 디렉터를 상태 스냅샷에 등록한다.
+     *            코덱은 이 형식의 .cpp 가 하나 등록하고(`StatefulComponentAutoRegister`) 파생 디렉터는 등록 없이 함께 실린다.
      *          - 틱 뒤 플러시: 틱(워커) 안에서는 구조를 바꾸지 못하므로 `scheduleFlush` 가 `executeOrDeferPostTick` 한 번으로 `onFlush` 를 게임 스레드에서 부른다.
      *            이때 쌓인 소리(`getSoundQueue`)도 낸다.
      *            뷰 오브젝트가 정리돼 있으면 다음 틱이 스스로 플러시를 예약하고, `onFlush` 가 다시 스폰한다.

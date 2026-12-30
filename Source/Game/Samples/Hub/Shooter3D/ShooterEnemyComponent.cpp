@@ -21,6 +21,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Combat/CombatAnimationParameter.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -59,6 +60,9 @@ namespace sw
                 return settings;
             }
         };
+
+        /** @brief 적의 규칙 상태입니다. 적은 감독이 세운 몸이라 감독의 몸 상태(`GameModeComponent`)가 이 코덱의 바이트를 싣는다. */
+        const StatefulComponentAutoRegister<ShooterEnemyComponent> s_shooterEnemyComponentStateRegistration{ "ShooterEnemyComponent" };
     } // namespace
 
     ShooterEnemyComponent::ShooterEnemyComponent( GameObject& owner )
