@@ -6,12 +6,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 
 namespace sw::editor
 {

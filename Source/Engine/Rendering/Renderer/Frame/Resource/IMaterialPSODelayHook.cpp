@@ -15,7 +15,7 @@ namespace sw
 
     unique_ptr<IMaterialPSODelayHook> IMaterialPSODelayHook::create()
     {
-        // 선택 창구라 getDevRequired 가 아니다. 배포 구성 · 전용 서버 개발 구성은 Dev/Tools/Client 를 짓지 않지만 렌더러는 짓는다(`IRenderDebugHook::create` 와 같다).
+        // 선택 창구라 getDevRequired 가 아니다. 배포 구성 · 전용 서버 개발 구성은 Dev/Tools/Client 를 짓지 않지만 렌더러는 짓는다(`IRenderFrameValidator::create` 와 같다).
         const Factory factory = getDelayTarget().get();
         return factory != nullptr ? factory() : nullptr;
     }

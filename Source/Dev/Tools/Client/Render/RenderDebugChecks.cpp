@@ -1,6 +1,6 @@
 /**
  * @file RenderDebugChecks.cpp
- * @brief 주 렌더러의 실행기가 드는 렌더 스레드 검사 셋(`IRenderDebugHook`)입니다. 우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리한다.
+ * @brief 주 렌더러의 실행기가 드는 렌더 스레드 검사 셋(`IRenderFrameValidator`)입니다. 우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리한다.
  * @details 정점 대조 · RHI 계약 · 버퍼 보기 · NaN 감시 · 렌더 타깃 창 읽기 · `gpu.inspect` 첨부 값 덤프와 bindless 스트리밍 폭주 흉내(`-gv_stressTestBindlessChurn`)를 맡는다.
  *          명령 줄은 `GPUDiagnosticsDevCommands.cpp` 가 푼다. 배포 구성 · 전용 서버는 이 소스를 짓지 않아 실행기가 아무것도 부르지 않는다.
  */
@@ -16,13 +16,14 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/Render/GPUNanCheck.h"
+#include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/MeshVertexCheck.h"
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -32,7 +33,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameValidator.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
@@ -49,22 +50,27 @@ namespace sw
     namespace
     {
         /** @class RenderDebugChecks @brief 실행기 하나(주 렌더러)가 드는 검사 셋입니다. 렌더 스레드에서만 쓴다. */
-        class RenderDebugChecks final : public IRenderDebugHook
+        class RenderDebugChecks final : public IRenderFrameValidator
         {
         public:
-            static unique_ptr<IRenderDebugHook> create() { return make_unique<RenderDebugChecks>(); }
+            static unique_ptr<IRenderFrameValidator> create() { return make_unique<RenderDebugChecks>(); }
 
-            void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry ) override
+            void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene ) override
             {
-                _meshVertexCheck.update( cmd, device, scene, registry );
-                _rhiContractCheck.update( cmd, device, registry );
+                if ( RenderDebugRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>() )
+                {
+                    _meshVertexCheck.update( cmd, device, scene, *pRegistry );
+                    _rhiContractCheck.update( cmd, device, *pRegistry );
+                }
                 updateBindlessChurnTest( device );
             }
-            void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
-                                        RenderDebugRegistrySubsystem& registry ) override
+            void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache ) override
             {
-                _bufferInspector.update( cmd, pDevice, table, context, psoCache, registry );
-                registry.publishNanCheck( _nanCheck.isActive(), _nanCheck.getBadTexelCount() );
+                RenderDebugRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
+                if ( pRegistry == nullptr )
+                    return;
+                _bufferInspector.update( cmd, pDevice, table, context, psoCache, *pRegistry );
+                pRegistry->publishNanCheck( _nanCheck.isActive(), _nanCheck.getBadTexelCount() );
             }
             bool initializeNanCheck( IRHIDevice* pDevice ) override { return _nanCheck.initialize( pDevice ); }
             bool isNanCheckActive() const override { return _nanCheck.isActive(); }
@@ -395,6 +401,6 @@ namespace sw
             vector<RHITextureSRVIndex>          _listChurnTestIndex{}; ///< 앞 프레임에 폭주가 등록한 번호
         };
 
-        const IRenderDebugHook::AutoRegister s_renderDebugChecksAutoRegister{ &RenderDebugChecks::create };
+        const IRenderFrameValidator::AutoRegister s_renderDebugChecksAutoRegister{ &RenderDebugChecks::create };
     } // namespace
 } // namespace sw

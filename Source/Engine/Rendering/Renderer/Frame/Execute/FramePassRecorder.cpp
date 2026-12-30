@@ -19,7 +19,6 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
-#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
@@ -224,8 +223,7 @@ namespace sw
     void FramePassRecorder::prepareGPUMessageControl( const RHIUploadPhase& phase )
     {
         // 이번 프레임의 출력 선택(`GPUMessageSelection`)과 로그 예산을 그래프 기록 전에 올린다.
-        const GPUPixelInspectorSubsystem* const pInspector = _state._host._pPixelInspector;
-        _state._gpuMessages.updateControl( phase, pInspector != nullptr ? pInspector->getSelection() : GPUMessageSelection{}, _state._settings._diagnostics._gpuMessageLogBudget );
+        _state._gpuMessages.updateControl( phase, _state._devSettings._messageSelection, _state._settings._diagnostics._gpuMessageLogBudget );
     }
 
     void FramePassRecorder::executePass( const hashed_string& type, const RenderGraphPassContext& graphContext )

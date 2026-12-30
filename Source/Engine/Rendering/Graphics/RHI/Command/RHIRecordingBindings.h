@@ -168,8 +168,9 @@ namespace sw
         RHIPipelineStateHandle _graphicsPSO{ 0 };                  ///< 건 그래픽스 파이프라인(0 이면 없음)
         RHIPipelineStateHandle _computePSO{ 0 };                   ///< 건 컴퓨트 파이프라인(0 이면 없음)
 
-        RHIShaderSlots& getSlots( RHIBindPoint point ) { return _arrSlots[static_cast<uint32>( point )]; }
-        RootConstants&  getRootConstants( RHIBindPoint point ) { return _arrRootConstants[static_cast<uint32>( point )]; }
+        RHIShaderSlots&       getSlots( RHIBindPoint point ) { return _arrSlots[static_cast<uint32>( point )]; }
+        const RHIShaderSlots& getSlots( RHIBindPoint point ) const { return _arrSlots[static_cast<uint32>( point )]; }
+        RootConstants&        getRootConstants( RHIBindPoint point ) { return _arrRootConstants[static_cast<uint32>( point )]; }
 
         /** @brief 그래픽스 파이프라인을 겁니다. 다른 파이프라인이면 셰이더 슬롯과 정점 슬롯을 비우고, 같은 파이프라인이면 그대로 둡니다. */
         void setGraphicsPipeline( RHIPipelineStateHandle pso );

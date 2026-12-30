@@ -13,11 +13,11 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

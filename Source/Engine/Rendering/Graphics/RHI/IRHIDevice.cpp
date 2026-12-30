@@ -22,6 +22,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Window/IRenderSurface.h"
@@ -30,11 +31,11 @@
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHISwapChain.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIUsageSink.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
@@ -848,7 +849,6 @@ namespace sw
         , _releaseQueue{ *_memoryTracker }
         , _transferReleaseQueue{}
         , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
-        , _pComputeBindingLog{ make_unique<RHIComputeBindingLog>() }
         , _parallelBarrierReportCount{ 0 }
         , _gpuMessageUAV{}
         , _pContractValidator{ make_unique<RHIContractValidator>() }
@@ -1115,17 +1115,13 @@ namespace sw
         const RHIMemoryTypeStats buffers = _memoryTracker->getStats( RHIMemoryType::Buffer );
         SW_PROFILE_COUNT( "RT.RHI.liveBuffers", buffers._liveCount + buffers._unknownSizeCount ); // DX12 는 버퍼마다 커밋 자원 하나다
         SW_PROFILE_COUNT( "RT.RHI.constantBufferPages", _pConstantBufferPagePool->getOpenPageCount() );
-#if !defined( SW_SHIPPING )
-        // 공간별 산 번호 수와 최고 수다(디스크립터 배열 크기를 정할 근거). 언리얼 D3D12 bindless 힙의 할당 수 stat 자리다(기억에 의존한 비교).
-        RHIBindlessSpaceOccupancy bindless{};
-        collectBindlessOccupancy( bindless );
-        SW_PROFILE_COUNT( "RT.Bindless.liveTextures", bindless._texture._live );
-        SW_PROFILE_COUNT( "RT.Bindless.peakTextures", bindless._texture._peak );
-        SW_PROFILE_COUNT( "RT.Bindless.liveBuffers", bindless._buffer._live );
-        SW_PROFILE_COUNT( "RT.Bindless.peakBuffers", bindless._buffer._peak );
-        SW_PROFILE_COUNT( "RT.Bindless.liveUAVs", bindless._uav._live );
-        SW_PROFILE_COUNT( "RT.Bindless.peakUAVs", bindless._uav._peak );
-#endif
+        const auto collectOccupancy = [this]
+        {
+            RHIBindlessSpaceOccupancy occupancy{};
+            collectBindlessOccupancy( occupancy );
+            return occupancy;
+        };
+        SW_DEV_CALL( _rhiUsage, onFrameBindlessOccupancy( collectOccupancy() ) ); // 등록표를 잠그고 세므로 받는 구현이 있을 때만 모은다
     }
 
     void IRHIDevice::shutdown()

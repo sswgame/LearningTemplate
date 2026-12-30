@@ -19,7 +19,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameValidator.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
@@ -589,7 +589,7 @@ namespace sw
         _screenshotWriter.writePacketScreenshot( pCapture, screenshot, bGraphDrew, bBackBufferScreenshot );
         _screenshotWriter.writeRequestedScreenshot( pCapture, bGraphDrew );
         // 에디터 렌더 타깃 창의 CPU 읽기와 `gpu.inspect x y` 의 첨부 값 읽기(개발 도구 — 배포는 검사 셋이 없다). 스크린샷과 같은 위치라 endFrame 뒤, 이 프레임이 그린 내용이 들어 있다.
-        IRenderDebugHook* const pChecks = findDebugChecks();
+        IRenderFrameValidator* const pChecks = findDebugChecks();
         if ( pChecks != nullptr && _bindings._pDevice != nullptr )
             pChecks->serviceAfterFrameEnd( *_bindings._pDevice );
 
@@ -771,11 +771,11 @@ namespace sw
 
     void RenderThread::discardPendingRenderTargetRead()
     {
-        if ( IRenderDebugHook* const pChecks = findDebugChecks() )
+        if ( IRenderFrameValidator* const pChecks = findDebugChecks() )
             pChecks->discardRenderTargetRead();
     }
 
-    IRenderDebugHook* RenderThread::findDebugChecks() const
+    IRenderFrameValidator* RenderThread::findDebugChecks() const
     {
         return _bindings._pFrameRenderer != nullptr ? _bindings._pFrameRenderer->getRecorder().findDebugChecks() : nullptr;
     }

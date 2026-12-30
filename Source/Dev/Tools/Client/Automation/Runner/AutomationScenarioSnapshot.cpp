@@ -8,11 +8,11 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 

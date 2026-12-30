@@ -10,12 +10,12 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"

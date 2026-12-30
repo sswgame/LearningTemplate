@@ -83,7 +83,7 @@ namespace sw
 
     /**
      * @brief 번호 공간 하나의 산 칸 수와 그 최고 수입니다. 디스크립터 배열 크기를 정할 근거다.
-     * @details 배포에도 센다. 이미 쥔 `_bindless._mutex` 아래의 정수 몇 개라 값이 싸고, 카운터로 내는 자리(`IRHIDevice::reportResourceCounts`)만 개발 구성이다.
+     * @details 배포에도 센다. 이미 쥔 `_bindless._mutex` 아래의 정수 몇 개라 값이 싸고, 카운터로 내는 일(`IRHIUsageSink::onFrameBindlessOccupancy`)만 개발 구현이 한다.
      */
     struct RHIBindlessOccupancy
     {

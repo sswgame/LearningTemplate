@@ -7,7 +7,7 @@
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"

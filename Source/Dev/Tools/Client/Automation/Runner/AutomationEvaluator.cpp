@@ -26,6 +26,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsAssetWriteKey.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -38,7 +39,6 @@
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/RHIBackend.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"

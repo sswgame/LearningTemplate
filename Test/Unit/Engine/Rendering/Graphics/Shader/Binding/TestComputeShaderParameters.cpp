@@ -4,7 +4,6 @@
  */
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -92,25 +91,23 @@ SW_TEST_CASE( ComputeShaderParametersTest, BindsByReflectedRegister )
 
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    RHIComputeBindingLog&       log = device.getComputeBindingLog();
-    log.setEnabled( true );
 
     ComputeShaderParameters<TestComputeShader> parameters;
     parameters._input  = RHIBufferSRVIndex{ 21 };
     parameters._output = RHIUnorderedAccessIndex{ 22 };
     parameters._unused = RHIUnorderedAccessIndex{ 23 }; // 이 변형의 셰이더가 읽지 않는다 — 걸지 않는다
     SW_REQUIRE_TRUE( parameters.apply( context, pipeline ) );
-    context.dispatchCompute( 1, 1, 1 );
 
-    const optional<RHIComputeBindingLog::Binding> input = log.find( RHIDescriptorIndex{ 21 }, false );
-    SW_REQUIRE_TRUE( input.has_value() );
-    SW_EXPECT_TRUE( input->_pso == RHIPipelineStateHandle{ 40 } );
-    SW_EXPECT_EQUAL( 3u, input->_slot );
-    const optional<RHIComputeBindingLog::Binding> output = log.find( RHIDescriptorIndex{ 22 }, true );
-    SW_REQUIRE_TRUE( output.has_value() );
-    SW_EXPECT_EQUAL( 2u, output->_slot );
-    SW_EXPECT_FALSE( log.find( RHIDescriptorIndex{ 23 }, true ).has_value() );
-    log.setEnabled( false );
+    const RHIShaderSlots& slots = context.getBindings().getSlots( RHIBindPoint::Compute );
+    SW_EXPECT_TRUE( context.getBindings()._computePSO == RHIPipelineStateHandle{ 40 } );
+    SW_REQUIRE_TRUE( slots.isBound( RHIShaderSlotType::ShaderResource, 3 ) );
+    SW_EXPECT_TRUE( slots.get( RHIShaderSlotType::ShaderResource, 3 ) == RHIDescriptorIndex{ 21 } );
+    SW_REQUIRE_TRUE( slots.isBound( RHIShaderSlotType::UnorderedAccess, 2 ) );
+    SW_EXPECT_TRUE( slots.get( RHIShaderSlotType::UnorderedAccess, 2 ) == RHIDescriptorIndex{ 22 } );
+    for ( uint32 slot = 0; slot < RHIShaderSlots::kUnorderedAccessCount; ++slot )
+    {
+        SW_EXPECT_TRUE( slots.isBound( RHIShaderSlotType::UnorderedAccess, slot ) == false || slots.get( RHIShaderSlotType::UnorderedAccess, slot ) != RHIDescriptorIndex{ 23 } );
+    }
 }
 
 /** @brief [ComputeShaderParametersTest] 셰이더가 선언한 버퍼를 표가 모르면 풀지 않는다 — 그 PSO 는 쓰지 않는다. 변이: 모르는 이름을 건너뛰면 걸지 않은 칸을 읽는 디스패치가 생긴다. */
