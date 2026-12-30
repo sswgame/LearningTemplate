@@ -149,6 +149,27 @@ SW_TEST_CASE( LaneBattleTest, ReplayReachesTheSameState )
     SW_EXPECT_EQUAL( match.computeStateHash(), replayed.computeStateHash() );
 }
 
+/** @brief [LaneBattleTest] 다시 연 판은 명령 기록과 걸음이 비고 방금 연 판과 같은 상태다(넷 클라이언트가 서버의 기록만 받게 다시 연다) */
+SW_TEST_CASE( LaneBattleTest, RestartReturnsToTheOpenedState )
+{
+    sw::LaneBattleCatalog catalog;
+    SW_REQUIRE_TRUE( loadSmallCatalog( catalog ) );
+    sw::LaneBattleMatch match;
+    SW_REQUIRE_TRUE( match.initialize( catalog, 5 ) );
+    const uint64    opened = match.computeStateHash();
+    sw::LaneCommand bot;
+    bot._type = sw::LaneCommandType::SetBot;
+    SW_REQUIRE_TRUE( match.submit( bot ) );
+    stepUntilBattle( match );
+
+    SW_REQUIRE_TRUE( match.restart() );
+    SW_EXPECT_TRUE( match.getPhase() == sw::LanePhase::Draft );
+    SW_EXPECT_TRUE( match.getCommandLog().empty() );
+    SW_EXPECT_EQUAL( 0u, match.getStepCount() );
+    SW_EXPECT_EQUAL( 5u, match.getSeed() );
+    SW_EXPECT_EQUAL( opened, match.computeStateHash() );
+}
+
 /** @brief [LaneBattleTest] 연속 처치 중인 챔피언을 끊으면 처치 골드에 현상금이 더해진다 */
 SW_TEST_CASE( LaneBattleTest, ShutdownPaysBounty )
 {

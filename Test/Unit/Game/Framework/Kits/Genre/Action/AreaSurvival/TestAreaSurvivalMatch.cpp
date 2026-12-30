@@ -91,6 +91,26 @@ SW_TEST_CASE( AreaSurvivalTest, BotsFinishAndReplayMatches )
     SW_EXPECT_EQUAL( match.computeStateHash(), replayed.computeStateHash() );
 }
 
+/** @brief [AreaSurvivalTest] 다시 연 판은 명령 기록과 걸음이 비고 방금 연 판과 같은 상태다(넷 클라이언트가 서버의 기록만 받게 다시 연다) */
+SW_TEST_CASE( AreaSurvivalTest, RestartReturnsToTheOpenedState )
+{
+    SmallSurvivalData data;
+    SW_REQUIRE_TRUE( data.load() );
+    sw::AreaSurvivalMatch match;
+    SW_REQUIRE_TRUE( match.initialize( data._catalog, data._recipes, data._loot, 5 ) );
+    const uint64        opened = match.computeStateHash();
+    sw::SurvivalCommand bot;
+    bot._type = sw::SurvivalCommandType::SetBot;
+    SW_REQUIRE_TRUE( match.submit( bot ) );
+    match.step();
+
+    SW_REQUIRE_TRUE( match.restart() );
+    SW_EXPECT_TRUE( match.getCommandLog().empty() );
+    SW_EXPECT_EQUAL( 0u, match.getStepCount() );
+    SW_EXPECT_EQUAL( 5u, match.getSeed() );
+    SW_EXPECT_EQUAL( opened, match.computeStateHash() );
+}
+
 /** @brief [AreaSurvivalTest] 태그 재료를 쓰는 레시피 · 없는 전리품 표로는 판을 열지 않는다(재료 없이 만들어 주지 않는다) */
 SW_TEST_CASE( AreaSurvivalTest, RefusesTagInputsAndUnknownLoot )
 {

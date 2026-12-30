@@ -108,6 +108,8 @@ namespace sw
 
         /** @brief 판을 엽니다. 지역 · 야생이 가리키는 전리품 표가 없거나 레시피가 태그 재료를 쓰면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initialize( const AreaSurvivalCatalog& catalog, const RecipeCatalog& recipes, const LootCatalog& loot, uint32 seed );
+        /** @brief 연 판을 같은 카탈로그 · 씨앗으로 처음부터 다시 엽니다. 명령 기록과 걸음도 비웁니다. */
+        [[nodiscard]] bool restart() { return initialize( *_pCatalog, *_pRecipes, *_pLoot, _seed ); }
         /** @brief 고정 걸음 하나를 흘립니다. */
         void step();
         /** @brief 같은 씨앗으로 다시 열어 기록한 명령을 넣으며 @p stepCount 걸음까지 흘립니다. */
