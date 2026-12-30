@@ -17,31 +17,16 @@
 
 namespace sw
 {
-    // 아레나 유닛 종류의 목록이다. 열거자와 스폰한 오브젝트 이름(`kArrArenaUnitObjectName` — `Arena` + 열거자 이름)이 여기서 나온다.
-    // clang-format off
-#define SW_ARENA_UNIT_TYPE_LIST( X )                                                               \
-    X( Player )    /* 플레이어 조종자(또는 자동 전투 AI)가 쥔다 — 세트 "ArenaPlayer" */             \
-    X( Grunt )     /* 다가와 때린다, 맞으면 가시로 되갚는다 — 세트 "ArenaGrunt" */                  \
-    X( Caster )    /* 거리를 두고 화염탄을 쏜다 — 세트 "ArenaCaster" */                             \
-    X( Companion ) /* 편성의 동료(`PartyComponent`) — 플레이어 편에서 싸운다 */                     \
-    X( Pet )       /* 편성의 펫 — 팀이 없어 싸움에 끼지 않는다 */
-    // clang-format on
-
-    /** @brief 아레나 유닛의 종류입니다 — 어빌리티 세트 · 모양 · 조종자(AI 프리팹)를 고릅니다. */
+    /** @brief 아레나 유닛의 종류입니다 — 어빌리티 세트 · 모양 · 조종자(AI 프리팹)를 고릅니다. 글은 스폰한 오브젝트의 이름이고 시나리오가 이 이름으로 유닛을 찾는다. */
     ENUM()
     enum class ArenaUnitType : uint8
     {
-#define SW_ARENA_UNIT_TYPE_ENUMERATOR( id ) id,
-        SW_ARENA_UNIT_TYPE_LIST( SW_ARENA_UNIT_TYPE_ENUMERATOR )
-#undef SW_ARENA_UNIT_TYPE_ENUMERATOR
+        Player    ENUMERATOR( Text = "ArenaPlayer" ),    ///< 플레이어 조종자(또는 자동 전투 AI)가 쥔다 — 세트 "ArenaPlayer"
+        Grunt     ENUMERATOR( Text = "ArenaGrunt" ),     ///< 다가와 때린다, 맞으면 가시로 되갚는다 — 세트 "ArenaGrunt"
+        Caster    ENUMERATOR( Text = "ArenaCaster" ),    ///< 거리를 두고 화염탄을 쏜다 — 세트 "ArenaCaster"
+        Companion ENUMERATOR( Text = "ArenaCompanion" ), ///< 편성의 동료(`PartyComponent`) — 플레이어 편에서 싸운다
+        Pet       ENUMERATOR( Text = "ArenaPet" ),       ///< 편성의 펫 — 팀이 없어 싸움에 끼지 않는다
         Count,
-    };
-
-    /** @brief 종류마다 스폰한 오브젝트의 이름입니다(`ArenaPlayer` · `ArenaGrunt` …). 시나리오가 이 이름으로 유닛을 찾는다. */
-    inline constexpr const utf8* kArrArenaUnitObjectName[] = {
-#define SW_ARENA_UNIT_TYPE_OBJECT_NAME( id ) "Arena" #id,
-        SW_ARENA_UNIT_TYPE_LIST( SW_ARENA_UNIT_TYPE_OBJECT_NAME )
-#undef SW_ARENA_UNIT_TYPE_OBJECT_NAME
     };
 
     /** @brief 이번 프레임의 유닛 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. */

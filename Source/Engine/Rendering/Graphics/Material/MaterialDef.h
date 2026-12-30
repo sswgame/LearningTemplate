@@ -7,6 +7,7 @@
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
+#include "Engine/Rendering/Graphics/Core/ShaderScalarType.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/System/Config/MaterialQualityLevel.h"
 
@@ -72,48 +73,64 @@ namespace sw
     static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry the lighting channels)" );
     static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
 
-    // 머티리얼 프로퍼티 종류의 목록이다. 열거자(`MaterialPropertyType`)와 종류 표(`MaterialPacking.cpp` 의 `kArrTypeRow`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이다.
-    // 칸은 이름(`.material` 의 type 글도 이 이름이다), 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감), 기본 셰이더 타입(리플렉션 전 `MaterialPacking::getDefaultShaderTypeFor`),
-    // 셰이더 타입으로 쓸 때 성분의 수 종류(`ShaderScalarType`), 값 글을 CB 칸에 쓰는 함수(`MaterialPacking.cpp` 의 `pack<칸>` — `Numeric` 은 글을 그대로 수로 읽고,
-    // 불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽으며, `None` 은 쓰지 않는다)다. 새 쓰기 방식이 필요한 종류만 `pack<칸>` 을 새로 적는다.
-    // clang-format off
-#define SW_MATERIAL_PROPERTY_TYPE_LIST( X )           \
-    X( Float,          4,  Float,    Float,   Numeric )     \
-    X( Float2,         8,  Float2,   Float,   Numeric )     \
-    X( Float3,         12, Float3,   Float,   Numeric )     \
-    X( Float4,         16, Float4,   Float,   Numeric )     \
-    X( Float4x4,       64, Float4x4, Float,   Numeric )     \
-    X( Uint,           4,  Uint,     Uint,    Numeric )     \
-    X( Uint2,          8,  Uint2,    Uint,    Numeric )     \
-    X( Uint3,          12, Uint3,    Uint,    Numeric )     \
-    X( Uint4,          16, Uint4,    Uint,    Numeric )     \
-    X( Int,            4,  Int,      Int,     Numeric )     \
-    X( Int2,           8,  Int2,     Int,     Numeric )     \
-    X( Int3,           12, Int3,     Int,     Numeric )     \
-    X( Int4,           16, Int4,     Int,     Numeric )     \
-    X( Bool,           4,  Uint,     Uint,    Bool )        \
-    X( Range,          4,  Float,    Float,   Range )       \
-    X( Color,          16, Float4,   Float,   Numeric )     \
-    X( Enum,           4,  Uint,     Uint,    Enum )        \
-    X( BitFlag,        4,  Uint,     Uint,    BitFlag )     \
-    X( ChannelMask,    4,  Uint,     Uint,    ChannelMask ) \
-    X( Texture2D,      4,  Uint,     Uint,    Texture )     \
-    X( TextureCube,    4,  Uint,     Uint,    Texture )     \
-    X( Texture3D,      4,  Uint,     Uint,    Texture )     \
-    X( Texture2DArray, 4,  Uint,     Uint,    Texture )     \
-    X( Keyword,        0,  Unknown,  Unknown, None )        \
-    X( Unknown,        0,  Unknown,  Unknown, None )
-    // clang-format on
-
-#define SW_MATERIAL_PROPERTY_TYPE_ENUMERATOR( id, size, defaultShaderType, scalar, packType ) id,
-    /// @brief 머티리얼 프로퍼티 타입 종류입니다(`SW_MATERIAL_PROPERTY_TYPE_LIST`).
+    /** @brief 값 글을 CB 칸에 쓰는 방식입니다. 방식마다 쓰는 함수는 `MaterialPacking.cpp` 의 `kPackTable` 이 고른다. */
     ENUM()
+    enum class MaterialPackType : uint8
+    {
+        None,        ///< 쓰지 않는다(CB 에 들어가지 않는 종류)
+        Numeric,     ///< 글을 그대로 셰이더 타입의 수로 읽는다
+        Bool,        ///< 불리언 글
+        Range,       ///< float 로 읽어 [min, max] 로 자른다
+        Enum,        ///< 열거자 이름 · 숫자
+        BitFlag,     ///< 열거자 이름의 `|` 조합
+        ChannelMask, ///< `RGBA` 글자 조합 · 0..15
+        Texture,     ///< 붙은 텍스처의 bindless 인덱스
+        Count,
+    };
+
+    /**
+     * @brief 머티리얼 프로퍼티 타입 종류입니다. 이름이 `.material` 의 type 글이다.
+     * @details 값은 `MaterialPropertyTypeInfo` 의 칸 차례(패킹 크기, 기본 셰이더 타입, 성분의 수 종류, 쓰기 방식)다 — 종류를 더하면 여기 한 줄이다.
+     */
+    ENUM( Data = "MaterialPropertyTypeInfo" )
     enum class MaterialPropertyType : uint8
     {
-        SW_MATERIAL_PROPERTY_TYPE_LIST( SW_MATERIAL_PROPERTY_TYPE_ENUMERATOR )
-        Count, ///< 종류 수(종류 표 크기). 파일에 적지 않는다
+        Float          ENUMERATOR( Data = { 4, MaterialPropertyType::Float, ShaderScalarType::Float, MaterialPackType::Numeric } ),
+        Float2         ENUMERATOR( Data = { 8, MaterialPropertyType::Float2, ShaderScalarType::Float, MaterialPackType::Numeric } ),
+        Float3         ENUMERATOR( Data = { 12, MaterialPropertyType::Float3, ShaderScalarType::Float, MaterialPackType::Numeric } ),
+        Float4         ENUMERATOR( Data = { 16, MaterialPropertyType::Float4, ShaderScalarType::Float, MaterialPackType::Numeric } ),
+        Float4x4       ENUMERATOR( Data = { 64, MaterialPropertyType::Float4x4, ShaderScalarType::Float, MaterialPackType::Numeric } ),
+        Uint           ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::Numeric } ),
+        Uint2          ENUMERATOR( Data = { 8, MaterialPropertyType::Uint2, ShaderScalarType::Uint, MaterialPackType::Numeric } ),
+        Uint3          ENUMERATOR( Data = { 12, MaterialPropertyType::Uint3, ShaderScalarType::Uint, MaterialPackType::Numeric } ),
+        Uint4          ENUMERATOR( Data = { 16, MaterialPropertyType::Uint4, ShaderScalarType::Uint, MaterialPackType::Numeric } ),
+        Int            ENUMERATOR( Data = { 4, MaterialPropertyType::Int, ShaderScalarType::Int, MaterialPackType::Numeric } ),
+        Int2           ENUMERATOR( Data = { 8, MaterialPropertyType::Int2, ShaderScalarType::Int, MaterialPackType::Numeric } ),
+        Int3           ENUMERATOR( Data = { 12, MaterialPropertyType::Int3, ShaderScalarType::Int, MaterialPackType::Numeric } ),
+        Int4           ENUMERATOR( Data = { 16, MaterialPropertyType::Int4, ShaderScalarType::Int, MaterialPackType::Numeric } ),
+        Bool           ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::Bool } ),
+        Range          ENUMERATOR( Data = { 4, MaterialPropertyType::Float, ShaderScalarType::Float, MaterialPackType::Range } ),
+        Color          ENUMERATOR( Data = { 16, MaterialPropertyType::Float4, ShaderScalarType::Float, MaterialPackType::Numeric } ),
+        Enum           ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::Enum } ),
+        BitFlag        ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::BitFlag } ),
+        ChannelMask    ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::ChannelMask } ),
+        Texture2D      ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::Texture } ),
+        TextureCube    ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::Texture } ),
+        Texture3D      ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::Texture } ),
+        Texture2DArray ENUMERATOR( Data = { 4, MaterialPropertyType::Uint, ShaderScalarType::Uint, MaterialPackType::Texture } ),
+        Keyword        ENUMERATOR( Data = { 0, MaterialPropertyType::Unknown, ShaderScalarType::Unknown, MaterialPackType::None } ),
+        Unknown        ENUMERATOR( Data = { 0, MaterialPropertyType::Unknown, ShaderScalarType::Unknown, MaterialPackType::None } ),
+        Count, ///< 종류 수. 파일에 적지 않는다
     };
-#undef SW_MATERIAL_PROPERTY_TYPE_ENUMERATOR
+
+    /** @brief 프로퍼티 종류 하나의 성질입니다. */
+    struct MaterialPropertyTypeInfo
+    {
+        uint32               _size;              ///< 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감)
+        MaterialPropertyType _defaultShaderType; ///< 기본 셰이더 타입(리플렉션 전 `MaterialPacking::getDefaultShaderTypeFor`)
+        ShaderScalarType     _scalar;            ///< 셰이더 타입으로 쓸 때 성분의 수 종류
+        MaterialPackType     _packType;          ///< 값 글을 CB 칸에 쓰는 방식
+    };
 
     /** @brief 머티리얼 enum 항목 하나(`<_enumEntries><item name value/>`)입니다. */
     REFLECT()

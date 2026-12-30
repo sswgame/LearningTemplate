@@ -815,7 +815,7 @@ namespace sw::editor
     bool SequenceEditModel::isRotationChannel( const SequenceKeyTrack& track, uint32 channelIndex )
     {
         const bool bTransformRotation = track._type == SequenceTrackType::Transform && 3 <= channelIndex && channelIndex < 6;
-        const bool bLensFieldOfView   = track._type == SequenceTrackType::CameraLens && channelIndex == kSequenceLensFieldOfView;
+        const bool bLensFieldOfView   = track._type == SequenceTrackType::CameraLens && channelIndex == static_cast<uint32>( SequenceLensChannel::FieldOfView );
         return bTransformRotation || bLensFieldOfView;
     }
 

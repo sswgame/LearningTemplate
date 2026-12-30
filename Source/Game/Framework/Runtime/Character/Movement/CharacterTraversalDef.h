@@ -22,38 +22,33 @@ namespace sw
     struct CharacterTraversalState;
     struct TraversalContacts;
 
-    // 이동 방식의 목록이다. 칸은 이름, 고정한 점(로프 · 벽 · 난간 · 구역 · 레일)에 기대는 방식인지(`CharacterTraversalState::isHolding` — 링크를 넘으면 놓는다)다.
-    // 열거자(`TraversalMode`)와 기대는 방식 판정이 여기서 나온다 — 방식을 더하면 여기 한 줄이고, 그 방식의 한 걸음은 `CharacterTraversalDef::step` 의 갈래에 적는다
-    // (손 · 발 접점이 있으면 `computeContacts` 에도). 차례는 바꾸지 않고 뒤에만 더한다.
-    // clang-format off
-#define SW_TRAVERSAL_MODE_LIST( X )                                                  \
-    X( None,      false ) /* 걷기 · 점프 · 헤엄(컨트롤러의 방식) */                  \
-    X( ZoneClimb, true  ) /* 오르기 구역(`ClimbZoneComponent`)에 매달렸다 */         \
-    X( FreeFall,  false ) /* 자유 낙하 */                                            \
-    X( Parachute, false ) /* 낙하산 */                                               \
-    X( Glide,     false ) /* 활강(행글라이더 · 윙수트) */                            \
-    X( Swing,     true  ) /* 로프 진자 */                                            \
-    X( Zip,       true  ) /* 고정점으로 당겨 붙기 */                                 \
-    X( WallRun,   true  )                                                            \
-    X( WallClimb, true  )                                                            \
-    X( LedgeHang, true  )                                                            \
-    X( Mantle,    true  ) /* 난간 올라서기 */                                        \
-    X( Vault,     true  ) /* 낮은 장애물 넘기 */                                     \
-    X( Slide,     false )                                                            \
-    X( Ride,      false ) /* 보드 · 스케이트 */                                      \
-    X( Grind,     false ) /* 레일 타기 */                                            \
-    X( Fallen,    false ) /* 넘어짐 */                                               \
-    X( Skyline,   true  ) /* 머리 위 레일에 매달려 타기 */
-    // clang-format on
-
-#define SW_TRAVERSAL_MODE_ENUMERATOR( id, bHolding ) id,
-    /** @brief 지금 이동 방식입니다(`SW_TRAVERSAL_MODE_LIST`). 서로 배타적이라 깃발 여럿 대신 값 하나입니다. */
-    ENUM()
+    /**
+     * @brief 지금 이동 방식입니다. 서로 배타적이라 깃발 여럿 대신 값 하나입니다.
+     * @details 값은 고정한 점(로프 · 벽 · 난간 · 구역 · 레일)에 기대는 방식인지다(`CharacterTraversalState::isHolding` — 링크를 넘으면 놓는다). 방식을 더하면 여기 한 줄이고, 그 방식의 한 걸음은
+     *          `CharacterTraversalDef::step` 의 갈래에 적는다(손 · 발 접점이 있으면 `computeContacts` 에도). 차례는 바꾸지 않고 `Count` 앞에만 더한다.
+     */
+    ENUM( Data = "bool" )
     enum class TraversalMode : uint8
     {
-        SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_ENUMERATOR )
+        None      ENUMERATOR( Data = false ), ///< 걷기 · 점프 · 헤엄(컨트롤러의 방식)
+        ZoneClimb ENUMERATOR( Data = true ),  ///< 오르기 구역(`ClimbZoneComponent`)에 매달렸다
+        FreeFall  ENUMERATOR( Data = false ), ///< 자유 낙하
+        Parachute ENUMERATOR( Data = false ), ///< 낙하산
+        Glide     ENUMERATOR( Data = false ), ///< 활강(행글라이더 · 윙수트)
+        Swing     ENUMERATOR( Data = true ),  ///< 로프 진자
+        Zip       ENUMERATOR( Data = true ),  ///< 고정점으로 당겨 붙기
+        WallRun   ENUMERATOR( Data = true ),
+        WallClimb ENUMERATOR( Data = true ),
+        LedgeHang ENUMERATOR( Data = true ),
+        Mantle    ENUMERATOR( Data = true ), ///< 난간 올라서기
+        Vault     ENUMERATOR( Data = true ), ///< 낮은 장애물 넘기
+        Slide     ENUMERATOR( Data = false ),
+        Ride      ENUMERATOR( Data = false ), ///< 보드 · 스케이트
+        Grind     ENUMERATOR( Data = false ), ///< 레일 타기
+        Fallen    ENUMERATOR( Data = false ), ///< 넘어짐
+        Skyline   ENUMERATOR( Data = true ),  ///< 머리 위 레일에 매달려 타기
+        Count,
     };
-#undef SW_TRAVERSAL_MODE_ENUMERATOR
 
     /** @brief 공력 값입니다. 가속은 상대 속도 s 에 대해 양력 `_liftCoefficient`·s², 항력 `_dragCoefficient`·s² 입니다(단위 질량). 항공기 비행 모델도 같은 식을 씁니다. */
     REFLECT()
@@ -330,7 +325,7 @@ namespace sw
         void enter( TraversalMode mode );
         /** @brief 잡은 것(로프 · 벽 · 난간)을 놓고 @p cooldown 동안 다시 잡지 않습니다. */
         void release( Duration cooldown );
-        /** @brief 지금 방식이 고정한 점(로프 · 벽 · 난간)에 기대는 방식인지입니다(목록 `SW_TRAVERSAL_MODE_LIST` 의 둘째 칸). 링크를 넘으면 놓습니다. */
+        /** @brief 지금 방식이 고정한 점(로프 · 벽 · 난간)에 기대는 방식인지입니다(열거자 `TraversalMode` 의 `Data`). 링크를 넘으면 놓습니다. */
         bool isHolding() const;
     };
 

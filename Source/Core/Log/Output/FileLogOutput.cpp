@@ -59,7 +59,7 @@ namespace sw
         AbsolutePath fixedAbsPath; // 열 때 절대 경로로 굳힌다 — 기동 중에 작업 폴더가 바뀌어도 같은 파일이다
         if ( _fixedFilePath.empty() )
         {
-            logFolderPath = _rollingFolderPath.empty() ? ProcessRoots::get()._output.join( constant::path::kLogsFolder ) : _rollingFolderPath;
+            logFolderPath = _rollingFolderPath.empty() ? ProcessRoots::get()._output.join( constant::path::kOutputFolders._pLogs ) : _rollingFolderPath;
         }
         else
         {

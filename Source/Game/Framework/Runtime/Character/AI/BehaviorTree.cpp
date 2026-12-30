@@ -19,7 +19,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <limits>
-#include <type_traits>
 #include <utility>
 
 namespace sw
@@ -92,16 +91,10 @@ namespace sw
                 return pValue != nullptr && pValue->isSet();
             }
 
-            /** @brief 시간 칸(`_duration`)을 쓰는 종류인지입니다 — 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)에서 칸 구조체가 `BehaviorTimedParams` 인 줄이다. */
+            /** @brief 시간 칸(`_duration`)을 쓰는 종류인지입니다 — 종류의 칸 구조체(`BehaviorNodeTypeInfo`)가 `BehaviorTimedParams` 다. */
             static bool isTimedType( BehaviorNodeType type )
             {
-                static constexpr bool kArrTimed[] = {
-#define SW_BEHAVIOR_NODE_TYPE_TIMED( id, category, paramsType ) std::is_same_v<paramsType, BehaviorTimedParams>,
-                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_TIMED )
-#undef SW_BEHAVIOR_NODE_TYPE_TIMED
-                };
-                const size_t index = static_cast<size_t>( type );
-                return index < std::size( kArrTimed ) && kArrTimed[index]; // 열거 밖 값은 false
+                return &EnumNameCache::getEnumData<BehaviorNodeTypeInfo>( type )._pGetParamsOps() == &InstancedStructOps::of<BehaviorTimedParams>();
             }
 
             static ActionResult runSetBlackboard( ActionContext& context, const BlackboardSetParams& params )
@@ -372,14 +365,7 @@ namespace sw
 
     BehaviorNodeCategory BehaviorTree::getCategory( BehaviorNodeType type )
     {
-        // 분류는 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 둘째 칸이다.
-        static constexpr BehaviorNodeCategory kArrCategory[] = {
-#define SW_BEHAVIOR_NODE_TYPE_CATEGORY( id, category, paramsType ) BehaviorNodeCategory::category,
-            SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_CATEGORY )
-#undef SW_BEHAVIOR_NODE_TYPE_CATEGORY
-        };
-        const size_t index = static_cast<size_t>( type );
-        return index < std::size( kArrCategory ) ? kArrCategory[index] : BehaviorNodeCategory::Leaf; // 열거 밖 값은 자식을 받지 않는다
+        return EnumNameCache::getEnumData<BehaviorNodeTypeInfo>( type )._category;
     }
 
     bool BehaviorTree::isChildCountValid( BehaviorNodeType type, size_t childCount )
@@ -850,6 +836,10 @@ namespace sw
                 status                        = pSlotRunner->tick( *_context._pBlackboard, _context._pOwner, _context._deltaTime );
                 if ( status == ActionResult::Running )
                     _activeLeaf = index;
+                break;
+            }
+            case BehaviorNodeType::Count:
+            {
                 break;
             }
         }

@@ -236,7 +236,7 @@ namespace sw
 
     private:
         /**
-         * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `constant::path::kCrashesFolder` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,
+         * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `constant::path::kOutputFolders._pCrashes` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,
          *        지난 크래시를 묶고, 보낼 것이 있으면 @p reporterExecutable 로 보고 프로세스를 띄웁니다(비면 띄우지 않는다).
          * @return 새로 묶은 수입니다. @p crashFolder 가 비면(크래시 파일을 쓰지 않는 실행) 아무것도 하지 않고 0 이다.
          */

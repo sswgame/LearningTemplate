@@ -198,7 +198,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ClientStartupBundlesWithoutTelemetry )
     placeCrash( "old" );
     SW_EXPECT_EQUAL( CrashReportStartupSubsystemTestAccess::start( _service, settings, AbsolutePath{}, AbsolutePath{} ), 0u ); // 크래시 파일을 쓰지 않는 실행은 할 일이 없다
     SW_REQUIRE_EQUAL( CrashReportStartupSubsystemTestAccess::start( _service, settings, _crashFolder, AbsolutePath{} ), 1u );
-    SW_EXPECT_TRUE( _service.getReportsFolder() == _crashFolder.getParent().join( constant::path::kCrashesFolder ).join( {} ) );
+    SW_EXPECT_TRUE( _service.getReportsFolder() == _crashFolder.getParent().join( constant::path::kOutputFolders._pCrashes ).join( {} ) );
     SW_EXPECT_TRUE( CrashReportSubsystemTestAccess::getConsent( _service ) == CrashReportConsent::Ask );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::AwaitingDecision );
     _service.shutdown();

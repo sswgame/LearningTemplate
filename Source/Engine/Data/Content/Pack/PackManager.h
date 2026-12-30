@@ -1,5 +1,4 @@
 #pragma once
-#include "Core/Base/BuildTarget.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -16,6 +15,8 @@
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
+
+#include "sw/config/BuildTarget.gen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

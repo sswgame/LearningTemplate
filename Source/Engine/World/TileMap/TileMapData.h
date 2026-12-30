@@ -54,53 +54,33 @@ namespace sw
 
     class XMLDocument;
 
-    /**
-     * @brief 플래그 레이어의 목록입니다. 열거자(`TileFlagLayer`)와 테이블(`kArrTileFlagLayerInfo`)이 여기서 나온다 — 레이어를 추가하면 한 줄이다.
-     * @details 칸은 열거자, `<t>` 의 XML 속성 이름(nullptr 이면 본문 "1"/"0"), 에디터에서 켜진 · 꺼진 셀의 색(0xRRGGBB), 파일에 없을 때와 새 셀의 값(0 또는 1)이다.
-     *          XML 속성 이름은 파일 형식이다. 바꾸면 기존 맵의 그 레이어가 기본값으로 읽힌다. 쓰는 순서도 이 목록 순서라
-     *          줄 순서를 바꾸면 저장 바이트가 바뀐다. 본문(nullptr)으로 저장하는 레이어는 하나뿐이다.
-     */
-    // clang-format off
-#define SW_TILE_FLAG_LAYER_LIST( X )                                                                                    \
-    X( Walkable,    nullptr, 0x50A05Au, 0x464650u, 1 ) /* 걸을 수 있는 셀입니다. 기본값은 켜짐입니다. */                 \
-    X( Encounter,   "enc",   0x78BE5Au, 0x323237u, 0 ) /* 조우가 일어나는 셀입니다. */                                  \
-    X( PassThrough, "pt",    0x5078C8u, 0x464650u, 0 ) /* 낭떠러지와 일방 통행 힌트입니다(보행은 가능합니다). */
-    // clang-format on
+    /** @brief 플래그 레이어 하나의 저장 위치, 기본값, 에디터 색입니다. */
+    struct TileFlagLayerInfo
+    {
+        const utf8* _pXMLAttribute; /**< `<t>` 의 속성 이름입니다(값이 기본값과 다를 때만 씁니다). nullptr 이면 `<t>` 본문 "1"/"0" 입니다. */
+        uint32      _onColorRGB;    /**< 에디터에서 켜진 셀의 색(0xRRGGBB)입니다. */
+        uint32      _offColorRGB;   /**< 에디터에서 꺼진 셀의 색(0xRRGGBB)입니다. */
+        uint8       _defaultValue;  /**< 파일에 없을 때와 새 셀의 값(0 또는 1)입니다. */
+    };
 
     /**
-     * @brief 셀마다 켜고 끄는 타일 플래그 레이어입니다.
+     * @brief 셀마다 켜고 끄는 타일 플래그 레이어입니다. 레이어를 추가하면 한 줄이고, 에디터에 보이는 이름은 열거자 이름이다.
      * @details 엔진이 아는 0/1 레이어만 여기 둔다. 장르마다 다른 칸 값(지형 비용 · 발소리)은 맵 데이터의 `TileMapData::DataLayer` 로 둔다.
-     *          XML 읽기와 쓰기, 에디터의 레이어 목록과 색, 페인트가 테이블(`kArrTileFlagLayerInfo`)을 순회하고, 런타임 `TileMap` 은 레이어 값으로 셀을 조회한다(`isFlagSet`).
+     *          XML 읽기와 쓰기, 에디터의 레이어 목록과 색, 페인트가 열거자마다의 값(`TileFlagLayerInfo`)을 순회하고, 런타임 `TileMap` 은 레이어 값으로 셀을 조회한다(`isFlagSet`).
+     *          XML 속성 이름은 파일 형식이다. 바꾸면 기존 맵의 그 레이어가 기본값으로 읽힌다. 쓰는 순서도 열거자 순서라
+     *          줄 순서를 바꾸면 저장 바이트가 바뀐다. 본문(nullptr)으로 저장하는 레이어는 하나뿐이다.
      */
-    ENUM()
+    ENUM( Data = "TileFlagLayerInfo" )
     enum class TileFlagLayer : uint8
     {
-#define SW_TILE_FLAG_LAYER_ENUMERATOR( id, xmlAttribute, onColorRGB, offColorRGB, defaultValue ) id,
-        SW_TILE_FLAG_LAYER_LIST( SW_TILE_FLAG_LAYER_ENUMERATOR )
-#undef SW_TILE_FLAG_LAYER_ENUMERATOR
-        Count, /**< 개수를 세는 용도입니다. 레이어가 아닙니다. */
+        Walkable    ENUMERATOR( Data = { nullptr, 0x50A05Au, 0x464650u, 1 } ), /**< 걸을 수 있는 셀입니다. 기본값은 켜짐입니다. */
+        Encounter   ENUMERATOR( Data = { "enc", 0x78BE5Au, 0x323237u, 0 } ),   /**< 조우가 일어나는 셀입니다. */
+        PassThrough ENUMERATOR( Data = { "pt", 0x5078C8u, 0x464650u, 0 } ),    /**< 낭떠러지와 일방 통행 힌트입니다(보행은 가능합니다). */
+        Count,                                                                 /**< 개수를 세는 용도입니다. 레이어가 아닙니다. */
     };
 
     /** @brief 플래그 레이어 수입니다. */
     inline constexpr size_t kTileFlagLayerCount = kEnumCount<TileFlagLayer>;
-
-    /** @brief 플래그 레이어 하나의 이름, 저장 위치, 기본값, 에디터 색입니다. */
-    struct TileFlagLayerInfo
-    {
-        const utf8*   _pName;         /**< 에디터에 보이는 이름입니다. */
-        const utf8*   _pXMLAttribute; /**< `<t>` 의 속성 이름입니다(값이 기본값과 다를 때만 씁니다). nullptr 이면 `<t>` 본문 "1"/"0" 입니다. */
-        uint32        _onColorRGB;    /**< 에디터에서 켜진 셀의 색(0xRRGGBB)입니다. */
-        uint32        _offColorRGB;   /**< 에디터에서 꺼진 셀의 색(0xRRGGBB)입니다. */
-        TileFlagLayer _layer;         /**< 레이어입니다. 테이블의 순번과 같아야 합니다. */
-        uint8         _defaultValue;  /**< 파일에 없을 때와 새 셀의 값(0 또는 1)입니다. */
-    };
-
-    /** @brief 플래그 레이어 테이블입니다. 레이어마다 항목이 하나이고 순서는 `TileFlagLayer` 값 순서입니다(같은 목록 `SW_TILE_FLAG_LAYER_LIST` 에서 나온다). 에디터에 보이는 이름은 열거자 이름이다. */
-    inline constexpr TileFlagLayerInfo kArrTileFlagLayerInfo[] = {
-#define SW_TILE_FLAG_LAYER_INFO( id, xmlAttribute, onColorRGB, offColorRGB, defaultValue ) { #id, xmlAttribute, onColorRGB, offColorRGB, TileFlagLayer::id, defaultValue },
-        SW_TILE_FLAG_LAYER_LIST( SW_TILE_FLAG_LAYER_INFO )
-#undef SW_TILE_FLAG_LAYER_INFO
-    };
 
     /** @brief TileMap XML 전체 문서 */
     struct TileMapData
@@ -147,7 +127,7 @@ namespace sw
 
         /**
          * @brief 칸마다 정수 하나를 드는 이름 붙은 데이터 레이어입니다(지형 비용 · 발소리 · 지역 번호 같은 게임 값). Godot TileSet custom data 와 같은 모양입니다.
-         * @details 플래그 레이어(0/1, 엔진 표 `kArrTileFlagLayerInfo`)와 달리 이름과 기본값은 맵 데이터가 정한다 — 장르가 새 값을 원해도 엔진 코드를 고치지 않는다.
+         * @details 플래그 레이어(0/1, 엔진 표 `TileFlagLayer`)와 달리 이름과 기본값은 맵 데이터가 정한다 — 장르가 새 값을 원해도 엔진 코드를 고치지 않는다.
          *          XML 은 `<dataLayers><layer name=".." default="..">행 우선 정수들</layer></dataLayers>` 이고, 레이어가 없는 맵은 이 요소를 쓰지 않는다(기존 맵과 바이트까지 같다).
          *          이름 · 기본값은 필수이고 이름은 겹치지 않으며, 값 수는 셀 수와 같아야 한다 — 모자란 값을 기본값으로 메우지 않고 읽기 오류다.
          */

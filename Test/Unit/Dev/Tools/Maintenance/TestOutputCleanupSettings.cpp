@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/StopToken.h"
+#include "Core/Container/StructRows.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -80,7 +81,7 @@ SW_TEST_CASE( OutputCleanupSettingsTest, MissingRequiredFieldFails )
 
 /**
  * @brief [OutputCleanupSettingsTest] 제 규칙이 없는 산출물 폴더는 기본 수로 청소되고, 규칙을 적은 폴더는 그 규칙 하나만 받는다
- * @details 변이: 기본 규칙이 없으면 `SW_OUTPUT_FOLDER_LIST` 에 폴더를 더하고 규칙을 잊었을 때 그 폴더가 실행마다 쌓인다. 적은 폴더에도 기본을 더하면 둘 중 적은 수만 남는다.
+ * @details 변이: 기본 규칙이 없으면 `constant::path::OutputFolders` 에 폴더를 더하고 규칙을 잊었을 때 그 폴더가 실행마다 쌓인다. 적은 폴더에도 기본을 더하면 둘 중 적은 수만 남는다.
  */
 SW_TEST_CASE( OutputCleanupSettingsTest, OutputFoldersWithoutARuleGetTheDefault )
 {
@@ -89,8 +90,9 @@ SW_TEST_CASE( OutputCleanupSettingsTest, OutputFoldersWithoutARuleGetTheDefault 
         R"({ "_minAgeSeconds": 60, "_trashFolder": ".Trash", "_defaultKeepCount": 7, "_listRule": [ { "_folder": "Logs", "_keepCount": 3, "_bPerChild": true } ] })", "test" );
     SW_REQUIRE_TRUE( loaded.has_value() );
     const vector<OutputCleanupSubsystem::RetentionRule> listRule = loaded->makeFolderRules();
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( constant::path::kListOutputFolder ), listRule.size() );
-    for ( const utf8* pName : constant::path::kListOutputFolder )
+    using OutputFolderRows                                      = StructRows<constant::path::OutputFolders, const utf8*>;
+    SW_REQUIRE_EQUAL( OutputFolderRows::kCount, listRule.size() );
+    for ( const utf8* pName : OutputFolderRows::view( constant::path::kOutputFolders ) )
     {
         uint32 found = 0;
         for ( const OutputCleanupSubsystem::RetentionRule& rule : listRule )
@@ -98,7 +100,7 @@ SW_TEST_CASE( OutputCleanupSettingsTest, OutputFoldersWithoutARuleGetTheDefault 
             if ( rule._folder != pName )
                 continue;
             ++found;
-            const bool bWritten = string_view( pName ) == constant::path::kLogsFolder;
+            const bool bWritten = string_view( pName ) == constant::path::kOutputFolders._pLogs;
             SW_EXPECT_TRUE_MSG( rule._keepCount == ( bWritten ? 3u : 7u ), pName );
             SW_EXPECT_TRUE_MSG( rule._bPerChild == bWritten, pName );
         }

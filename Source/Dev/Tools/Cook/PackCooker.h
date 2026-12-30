@@ -18,7 +18,6 @@
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackDependencyDomain`).
  */
 #pragma once
-#include "Core/Base/BuildTarget.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -30,6 +29,8 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/Cook/PackDependencySet.h"
+
+#include "sw/config/BuildTarget.gen.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

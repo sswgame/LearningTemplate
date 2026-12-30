@@ -493,7 +493,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> folderName;
                 formatstring( folderName, "netplay_%#", WallClock::nowUnixMilliseconds().count() );
-                _traceFolder = ProcessRoots::get()._output.join( constant::path::kTracesFolder ).join( folderName.view() );
+                _traceFolder = ProcessRoots::get()._output.join( constant::path::kOutputFolders._pTraces ).join( folderName.view() );
             }
             else
             {

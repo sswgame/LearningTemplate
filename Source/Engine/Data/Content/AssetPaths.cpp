@@ -3,7 +3,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildTarget.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -26,6 +25,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "sw/config/BuildTarget.gen.h"
 #include "sw/config/ContentRoots.gen.h"
 #include "sw/config/CookContract.gen.h"
 

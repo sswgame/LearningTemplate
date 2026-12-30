@@ -75,9 +75,9 @@ namespace sw
         , _pCategory{ pCategory }
         , _pProblem{ nullptr }
         , _parameterHLSLType{}
+        , _parameterPropertyTypeName{}
         , _include{ pInclude }
         , _source{ pSource }
-        , _parameterPropertyType{ MaterialPropertyType::Unknown }
         , _arrInput{}
         , _arrOutput{}
         , _arrSetting{}
@@ -138,16 +138,25 @@ namespace sw
             }
             else
             {
-                uint32 ignoredSize{ 0 };
-                _parameterHLSLType     = parameter.substr( 0, colon );
-                _parameterPropertyType = MaterialPacking::stringToType( parameter.substr( colon + 1 ), ignoredSize );
-                if ( _parameterPropertyType == MaterialPropertyType::Unknown )
-                    _pProblem = "the parameter spec names an unknown property type";
+                _parameterHLSLType         = parameter.substr( 0, colon );
+                _parameterPropertyTypeName = parameter.substr( colon + 1 );
             }
         }
         _registration = NamedEntryRegistry<MaterialGraphNodeType>::subscribeEntry( this );
         if ( _registration.isActive() == false )
             _pProblem = "the type name is empty or already registered";
+    }
+
+    MaterialPropertyType MaterialGraphNodeType::getParameterPropertyType() const
+    {
+        uint32 ignoredSize{ 0 };
+        return MaterialPacking::stringToType( _parameterPropertyTypeName, ignoredSize );
+    }
+
+    const utf8* MaterialGraphNodeType::findProblem() const
+    {
+        const bool bUnknownPropertyType = _parameterHLSLType.empty() == false && getParameterPropertyType() == MaterialPropertyType::Unknown;
+        return _pProblem == nullptr && bUnknownPropertyType ? "the parameter spec names an unknown property type" : _pProblem;
     }
 
     optional<uint32> MaterialGraphNodeType::findInputIndex( string_view name ) const

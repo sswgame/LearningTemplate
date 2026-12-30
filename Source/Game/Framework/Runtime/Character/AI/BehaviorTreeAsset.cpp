@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
 #include "Core/Base/ReadResult.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
@@ -61,19 +62,6 @@ namespace sw
             static bool isLeftToNextSchema( const utf8* )
             {
                 return true;
-            }
-
-            /** @brief 종류와 스키마의 짝은 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 셋째 칸이다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
-            static const InstancedStructOps& findPropertiesOps( BehaviorNodeType type )
-            {
-                using FindOps                          = const InstancedStructOps& ( * )();
-                static constexpr FindOps kArrFindOps[] = {
-#define SW_BEHAVIOR_NODE_TYPE_PARAMS( id, category, paramsType ) &InstancedStructOps::of<paramsType>,
-                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_PARAMS )
-#undef SW_BEHAVIOR_NODE_TYPE_PARAMS
-                };
-                const size_t index = static_cast<size_t>( type );
-                return index < std::size( kArrFindOps ) ? kArrFindOps[index]() : InstancedStructOps::of<EmptyParams>(); // 열거 밖 값은 빈 칸
             }
         };
 
@@ -208,6 +196,10 @@ namespace sw
                 {
                     return _tree.addSubTreeSlot( parent, name.c_str(), hashed_string( data._params.find<BehaviorSubTreeParams>()->_slot ) );
                 }
+                case BehaviorNodeType::Count:
+                {
+                    break;
+                }
             }
             inoutbValid = false;
             return unexpected( Error{ Error::Type::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
@@ -272,19 +264,16 @@ namespace sw
 
     string BehaviorTreeNames::joinNodeTypeNames()
     {
-        string          text;
-        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
-        if ( pInfo == nullptr )
-            return text;
-        StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumInfo::EnumeratorInfo& enumerator )
-        { return enumerator._name.view(); } );
+        string text;
+        StringUtil::appendJoined( text, EnumRange<BehaviorNodeType>{}, ", ", []( const BehaviorNodeType type )
+        { return EnumNameCache::getEnumName( type ); } );
         return text;
     }
 
     void BehaviorTreeXML::resetNodeProperties( BehaviorNodeType type, BehaviorTreeNodeData& inoutData )
     {
         inoutData._type         = type;
-        inoutData._params       = InstancedStruct( BehaviorTreeAssetInternal::findPropertiesOps( type ) );
+        inoutData._params       = InstancedStruct( EnumNameCache::getEnumData<BehaviorNodeTypeInfo>( type )._pGetParamsOps() );
         inoutData._actionParams = InstancedStruct{};
         inoutData._listRawParam.clear();
     }
@@ -320,7 +309,7 @@ namespace sw
             node.setAttribute( "id", string_view{ data._inheritID } );
         if ( data._name.empty() == false )
             node.setAttribute( "name", string_view{ data._name } );
-        const InstancedStruct defaults( BehaviorTreeAssetInternal::findPropertiesOps( data._type ) );
+        const InstancedStruct defaults( *data._params.getOps() );
         XMLFields::writeProperties( node, data._params.getInstance(), defaults.getInstance(), *data._params.getType() );
         if ( data._actionParams.isValid() )
         {

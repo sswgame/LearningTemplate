@@ -131,7 +131,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
 
 /**
  * @brief [BehaviorTreeVariantTest] 종류마다 읽고 쓰는 칸 구조체는 종류 목록의 칸에서 온다 — 시간 칸을 쓰는 셋은 같은 구조체, 칸이 없는 종류는 빈 구조체
- * @details 변이: 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 칸 구조체가 바뀌면 그 종류의 칸을 찾지 못한다.
+ * @details 변이: `BehaviorNodeType` 열거자 값의 칸 구조체가 바뀌면 그 종류의 칸을 찾지 못한다.
  */
 SW_TEST_CASE( BehaviorTreeVariantTest, NodeParamsFollowTheTypeList )
 {

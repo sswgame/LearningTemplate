@@ -14286,6 +14286,19 @@
     "isRuntimeDebugCodegen": "ShaderCacheSubsystem::makeLiveCompileDesc — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
     "findEnginePolicy": "ShaderCacheSubsystem::makeLiveCompileDesc — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
     "makeLoadDescLocked": "ShaderCacheSubsystem::makeLiveCompileDescLocked — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
+    "SW_ARENA_UNIT_TYPE_LIST": "ArenaUnitType 의 ENUMERATOR( Text ) — 읽기는 EnumNameCache::getEnumText(2026-12-30)",
+    "SW_BATTLE_COMMAND_BUTTON_LIST": "BattleCommandComponent::Button 의 ENUMERATOR( Text ) — 읽기는 EnumNameCache::getEnumText(2026-12-30)",
+    "SW_BEHAVIOR_NODE_TYPE_LIST": "BehaviorNodeType 의 ENUMERATOR( Data ) — 읽기는 EnumNameCache::getEnumData<BehaviorNodeTypeInfo>(2026-12-30)",
+    "SW_BUILD_TARGET_TABLE": "생성 헤더 BuildTarget.gen.h 의 BuildTarget · BuildTargetInfo::getName(2026-12-30)",
+    "SW_EDITOR_INPUT_ACTION_NAME": "생성 헤더 EditorInputActions.gen.h 의 editorinput::kArrActionName(2026-12-30)",
+    "SW_MATERIAL_PROPERTY_TYPE_LIST": "MaterialPropertyType 의 ENUMERATOR( Data ) — 읽기는 EnumNameCache::getEnumData<MaterialPropertyTypeInfo>(2026-12-30)",
+    "SW_OUTPUT_FOLDER_LIST": "constant::path::OutputFolders — 줄 구조체라 멤버 한 줄이 이름과 글을 함께 낸다(2026-12-30)",
+    "kListOutputFolder": "StructRows<constant::path::OutputFolders, const utf8*>::view( constant::path::kOutputFolders )(2026-12-30)",
+    "SW_RENDER_PIPELINE_FEATURE_LIST": "RenderPipelineFeature 의 ENUMERATOR( Data ) — 읽기는 RenderPipelineAsset::supportsFeature(2026-12-30)",
+    "SW_SEQUENCE_LENS_CHANNEL_LIST": "SequenceLensChannel 의 ENUMERATOR( Text ) — 읽기는 EnumNameCache::getEnumText(2026-12-30)",
+    "SW_TILE_FLAG_LAYER_LIST": "TileFlagLayer 의 ENUMERATOR( Data ) — 읽기는 EnumNameCache::getEnumData<TileFlagLayerInfo>(2026-12-30)",
+    "kArrTileFlagLayerInfo": "TileFlagLayer 의 ENUMERATOR( Data ) — 읽기는 EnumNameCache::getEnumData<TileFlagLayerInfo>(2026-12-30)",
+    "SW_TRAVERSAL_MODE_LIST": "TraversalMode 의 ENUMERATOR( Data ) — 읽기는 CharacterTraversalState::isHolding(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

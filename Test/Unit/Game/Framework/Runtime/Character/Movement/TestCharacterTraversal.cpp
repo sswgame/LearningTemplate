@@ -488,7 +488,7 @@ SW_TEST_CASE( CharacterTraversalTest, RideStanceFollowsTheSlopeAndSpreadsSideway
     SW_EXPECT_NEAR( 0.2f, contacts._rightFoot._x - contacts._leftFoot._x, 0.001f );
 }
 
-// 고정한 점에 기대는 방식(로프 · 벽 · 난간 · 레일)만 "기댄다" 로 답하고, 그렇지 않은 방식은 손 · 발 접점도 없다(목록 `SW_TRAVERSAL_MODE_LIST`).
+// 고정한 점에 기대는 방식(로프 · 벽 · 난간 · 레일)만 "기댄다" 로 답하고, 그렇지 않은 방식은 손 · 발 접점도 없다(`TraversalMode` 의 `ENUMERATOR( Data )`).
 SW_TEST_CASE( CharacterTraversalTest, HoldingFollowsTheModeList )
 {
     TraversalTestFixture fixture;

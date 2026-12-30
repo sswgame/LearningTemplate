@@ -28,7 +28,7 @@ namespace sw
             static constexpr uint32 kDefaultThreshold = 4;
 
             /** @brief 읽고 나면 버리는 화면이라 한 이름을 덮어씁니다. */
-            static AbsolutePath makeShotPath() { return ProcessRoots::get()._output.join( constant::path::kScreenshotsFolder ).join( "overdraw_measure.ppm" ); }
+            static AbsolutePath makeShotPath() { return ProcessRoots::get()._output.join( constant::path::kOutputFolders._pScreenshots ).join( "overdraw_measure.ppm" ); }
 
             /** @brief `overdraw.measure [layers]`: 다음 프레임의 화면에서 겹침을 잽니다. 보기 모드는 `gv_viewMode Overdraw` 로 먼저 바꿉니다. */
             static DevCommandResult runMeasure( const vector<string>& listArgument )

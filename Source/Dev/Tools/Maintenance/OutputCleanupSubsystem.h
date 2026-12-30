@@ -67,7 +67,7 @@ namespace sw
             PROPERTY( Required )
             string _trashFolder; ///< 버릴 것을 먼저 옮기는 자리 — 지우기는 뒤에서, 다음 기동이 남은 것을 이어 지운다
             PROPERTY( Required )
-            uint32 _defaultKeepCount{ 0 }; ///< 제 규칙이 없는 산출물 폴더(`constant::path::kListOutputFolder`)에 남기는 수 — 폴더를 더할 때 규칙을 함께 적지 않아도 쌓이지 않는다
+            uint32 _defaultKeepCount{ 0 }; ///< 제 규칙이 없는 산출물 폴더(`constant::path::kOutputFolders`)에 남기는 수 — 폴더를 더할 때 규칙을 함께 적지 않아도 쌓이지 않는다
             PROPERTY( Required )
             vector<RetentionRule> _listRule; ///< 기본과 다르게 남기는 폴더만 적는다
 

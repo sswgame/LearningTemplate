@@ -39,6 +39,8 @@
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     /** @brief 쏠 투사체 하나입니다. 틱이 끝난 뒤(`launchProjectile` 이 미룬 일) 시뮬레이션에 넣습니다. */
@@ -550,7 +552,7 @@ namespace sw
         const bool    bPlayer    = request._type == ArenaUnitType::Player;
         const bool    bEnemy     = ArenaUnitSnapshot::isArenaEnemyType( request._type );
         const string& prefabPath = findUnitPrefabPath( request._type, request._memberID );
-        const utf8*   pName      = kArrArenaUnitObjectName[static_cast<size_t>( request._type )];
+        const utf8*   pName      = EnumNameCache::getEnumText( request._type );
         // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다. 복원한 유닛은 읽은 번호 그대로다
         const uint32            unitID              = request._unitID != IDAllocator<uint32>::kInvalid ? request._unitID : _unitIDs.allocate();
         const SpawnedChildKey   orderKey            = SpawnedChildKey::make( ArenaGameModeComponentInternal::kUnitSpawnType, unitID );

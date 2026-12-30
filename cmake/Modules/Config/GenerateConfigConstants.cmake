@@ -14,7 +14,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/BuildFolders.cmake")
 # 1) 파이썬은 구성마다 한 번 뜬다 — 명령마다 띄우면 시작 · import 만 0.1 초씩 들고, 생성기마다 띄우던 때는 configure 의 3 할 가까이가 그것이었다.
 #    run-generators 가 같은 프로세스에서 차례로 돈다(Scripts/generators/run_generators.py). 규칙 · 출력은 각 단계 한 자리다.
 #    - setup              : 도구 경로를 찾아 build/Environment/ToolchainConfig.json 과 ToolchainVars.cmake 를 쓴다(DetectToolchain.cmake 가 읽는다).
-#    - CookContract.*     : Config/Build/CookContract.json(RHI 백엔드 · 쿡 접미사) → C++ X-macro 와 CMake(RHI 백엔드의 빌드 칸 — RHIBackends.cmake 가 읽는다).
+#    - CookContract.*     : Config/Build/CookContract.json(RHI 백엔드 · 쿡 접미사) → C++ X-macro 와 CMake(RHI 백엔드의 빌드 칸 — RHIBackends.cmake 가 읽는다). 빌드 타깃 열거형은 BuildTarget.gen.h 다.
 #    - ProcessExitCodes.* : Config/Build/ProcessExitCodes.json(프로세스 종료 코드) → C++ 열거형 ProcessExitCode 와 CMake SW_EXIT_CODE_<이름>(CTest 건너뜀 코드).
 #    - ShippingHostDefaults.h : 엔진 설정 + 게임 프리셋 → Shipping/Dev 폴백 호스트 기본값(프리셋이 없으면 건너뛴다 — 아래 3) 이 멈춘다).
 #    - <구조체>.gen.h     : 입력 맵(Content 의 *.input.xml)의 액션 · 레이어 이름 → C++ 상수(UIActionName · CommonInputActions …, 에디터 코드 액션 목록). 이름의 원본은 맵 파일이다.

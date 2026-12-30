@@ -23,6 +23,7 @@
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -106,7 +107,7 @@ namespace sw
         vector<int32> _listValue{};
     };
 
-    /** @brief `<t>` 에 적은 플래그 레이어 속성 하나입니다. 이름은 레이어 표(`kArrTileFlagLayerInfo`)의 속성 이름이고, 값은 0 이 아니면 켜짐이다. */
+    /** @brief `<t>` 에 적은 플래그 레이어 속성 하나입니다. 이름은 레이어 값(`TileFlagLayerInfo`)의 속성 이름이고, 값은 0 이 아니면 켜짐이다. */
     REFLECT()
     struct TileFlagValue
     {
@@ -152,20 +153,6 @@ namespace sw
             static constexpr uint8 kArrBlockedTint[3]     = { 80, 80, 90 };
             static constexpr uint8 kArrPassThroughTint[3] = { 160, 170, 200 };
 
-            /** @brief 테이블이 레이어 값 순서인지, 본문으로 저장하는 레이어가 하나뿐인지 확인합니다. */
-            static constexpr bool isFlagLayerTableValid()
-            {
-                if ( EnumRange<TileFlagLayer>::isEnumKeyedTableOrdered( kArrTileFlagLayerInfo, &TileFlagLayerInfo::_layer ) == false )
-                    return false;
-                size_t textLayerCount{ 0 }; // 상수식이다. VectorUtil 함수는 constexpr 가 아니라 여기서 부르지 못한다
-                for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
-                {
-                    if ( info._pXMLAttribute == nullptr )
-                        ++textLayerCount;
-                }
-                return textLayerCount <= 1;
-            }
-
             // `<t>` 는 `TileCellParams` 로 읽는다. 철자가 틀린 이름(`atlass`)이 조용히 기본값이 되지 않게 칸도 레이어 표의 이름도 아닌 속성은 읽기 오류다.
             static constexpr const utf8* kArrKnownTileLayerChild[] = { "palette", "cells" };
 
@@ -175,10 +162,11 @@ namespace sw
              */
             [[nodiscard]] static bool readFlags( const TileCellParams& cell, TileMapData& data, size_t elementIndex, ValidationContext& context )
             {
-                for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
+                for ( const TileFlagLayer layer : EnumRange<TileFlagLayer>{} )
                 {
-                    uint8& flag = data.getFlagLayer( info._layer )[elementIndex];
-                    flag        = info._defaultValue;
+                    const TileFlagLayerInfo& info = EnumNameCache::getEnumData<TileFlagLayerInfo>( layer );
+                    uint8&                   flag = data.getFlagLayer( layer )[elementIndex];
+                    flag                          = info._defaultValue;
                     if ( info._pXMLAttribute == nullptr && cell._text.empty() == false )
                         flag = cell._text[0] != '0' ? 1 : 0;
                 }
@@ -186,19 +174,19 @@ namespace sw
                 for ( const TileFlagValue& value : cell._listFlag )
                 {
                     // 속성 이름은 레이어 표 하나가 정본이다(이름을 따로 적지 않는다).
-                    const TileFlagLayerInfo* pFound = nullptr;
-                    for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
+                    TileFlagLayer found = TileFlagLayer::Count;
+                    for ( const TileFlagLayer layer : EnumRange<TileFlagLayer>{} )
                     {
-                        if ( XMLNode::isSameName( value._name.c_str(), info._pXMLAttribute ) )
-                            pFound = &info;
+                        if ( XMLNode::isSameName( value._name.c_str(), EnumNameCache::getEnumData<TileFlagLayerInfo>( layer )._pXMLAttribute ) )
+                            found = layer;
                     }
-                    if ( pFound == nullptr )
+                    if ( found == TileFlagLayer::Count )
                     {
                         context.addError( "Xml.UnknownAttribute", "<t> has unknown attribute '%#'", value._name );
                         bKnown = false;
                         continue;
                     }
-                    data.getFlagLayer( pFound->_layer )[elementIndex] = value._value != 0 ? 1 : 0;
+                    data.getFlagLayer( found )[elementIndex] = value._value != 0 ? 1 : 0;
                 }
                 return bKnown;
             }
@@ -467,11 +455,12 @@ namespace sw
                     const XMLNode              tileNode   = tiles.appendChild( "t" );
                     const TileMapData::Visual& tileVisual = bHasTile ? data._listVisual[tileIndex] : defaultVisual;
                     tileNode.setAttribute( "h", static_cast<int32>( tileVisual._height ) );
-                    // 레이어는 테이블 순서로 적는다. 속성은 기본값과 다를 때만 적고, 본문 레이어는 맨 끝 본문이 된다.
+                    // 레이어는 열거자 순서로 적는다. 속성은 기본값과 다를 때만 적고, 본문 레이어는 맨 끝 본문이 된다.
                     const utf8* pTextFlag = nullptr;
-                    for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
+                    for ( const TileFlagLayer layer : EnumRange<TileFlagLayer>{} )
                     {
-                        const uint8 value = bHasTile ? data.getFlagLayer( info._layer )[tileIndex] : info._defaultValue;
+                        const TileFlagLayerInfo& info  = EnumNameCache::getEnumData<TileFlagLayerInfo>( layer );
+                        const uint8              value = bHasTile ? data.getFlagLayer( layer )[tileIndex] : info._defaultValue;
                         if ( info._pXMLAttribute == nullptr )
                             pTextFlag = value != 0 ? "1" : "0";
                         else if ( ( value != 0 ) != ( info._defaultValue != 0 ) || fieldWrite == AssetFieldWrite::WriteAll )
@@ -554,8 +543,6 @@ namespace sw
                 }
             }
         };
-
-        static_assert( TileMapDataInternal::isFlagLayerTableValid(), "kArrTileFlagLayerInfo must be ordered by TileFlagLayer and have at most one text layer" );
     } // namespace
 
     bool TileMapData::load( const AssetID& assetID )
@@ -657,9 +644,9 @@ namespace sw
         _width             = width;
         _height            = height;
         const size_t count = static_cast<size_t>( width ) * static_cast<size_t>( height );
-        for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
+        for ( const TileFlagLayer layer : EnumRange<TileFlagLayer>{} )
         {
-            getFlagLayer( info._layer ).assign( count, info._defaultValue );
+            getFlagLayer( layer ).assign( count, EnumNameCache::getEnumData<TileFlagLayerInfo>( layer )._defaultValue );
         }
         _listVisual.assign( count, Visual{} );
         for ( DataLayer& layer : _listDataLayer )

@@ -475,7 +475,7 @@ namespace sw
     AbsolutePath BugReport::getRoot()
     {
         const ProcessRoots& roots = ProcessRoots::get();
-        return ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kBugReportsFolder );
+        return ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kOutputFolders._pBugReports );
     }
 
     DevCommandResult BugReport::goTo( SceneSubsystem& sceneManager, string_view folderPath )
