@@ -70,6 +70,7 @@
 	<Store watch="Metroidvania.PlayerY" as="bounce"/>
 	<WaitUntil watch="Metroidvania.PlayerY" increaseFrom="bounce" increaseBy="0.8" timeoutFrames="20"/>
 	<Release slot="Key.S"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/> <!-- 이 베기의 공격 간격이 아래 첫 공격을 막는다 -->
 
 	<!-- ⑤ 방패병: 앞은 막아 덜 닳고 등은 그대로 들어간다. 공격 준비를 하면 방패를 내리므로 그 거리(1.8) 밖에서 친다 -->
 	<DevCommand line="metroidvania.place MetroidvaniaGameMode 26.8 1.5"/>

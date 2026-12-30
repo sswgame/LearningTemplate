@@ -15,7 +15,9 @@ const { maskComments, SymbolType } = require('./ShaderText');
 
 /** @brief define 을 조립하는 C++ 폴더입니다. 셰이더의 조건 이름이 여기서 다 풀리는지 테스트가 봅니다. */
 const kArrSourceFolder = Object.freeze(['Source/Engine/Rendering', 'Source/Dev/Tools/Material']);
-const SourceType = Object.freeze({ Pipeline: 'render pipeline', PassType: 'render pass type', Code: 'C++', Shader: 'shader', Compiler: 'shader compiler' });
+/** @brief 엔진 밖에서 셰이더를 컴파일하는 스크립트입니다. define 을 C++ 처럼 글자열로 적습니다. */
+const kArrScriptPath = Object.freeze(['Scripts/lint/tool_checks.py']);
+const SourceType = Object.freeze({ Pipeline: 'render pipeline', PassType: 'render pass type', Code: 'C++', Script: 'script', Shader: 'shader', Compiler: 'shader compiler' });
 
 function appendRowInternal(mapRow, name, row) {
     if (mapRow.has(name))
@@ -85,10 +87,12 @@ class MacroSourceIndex {
             if (text !== null && text.includes('_passDefine='))
                 readPassDefinesInternal(parseXML(text), (name, line) => appendRowInternal(index._mapExact, name, { type: SourceType.PassType, path: filePath, line }));
         });
-        await readFiles(root, listCodePath.flat(), (filePath, text) => {
-            for (const { name, line, bPrefix } of text === null ? [] : findCodeMacros(text))
-                appendRowInternal(bPrefix ? index._mapPrefix : index._mapExact, name, { type: SourceType.Code, path: filePath, line });
-        });
+        for (const [type, listPath] of [[SourceType.Code, listCodePath.flat()], [SourceType.Script, kArrScriptPath]]) {
+            await readFiles(root, listPath, (filePath, text) => {
+                for (const { name, line, bPrefix } of text === null ? [] : findCodeMacros(text))
+                    appendRowInternal(bPrefix ? index._mapPrefix : index._mapExact, name, { type, path: filePath, line });
+            });
+        }
         return index;
     }
 
@@ -112,6 +116,7 @@ class MacroSourceIndex {
 }
 
 module.exports = {
+    kArrScriptPath,
     kArrSourceFolder,
     SourceType,
     findCodeMacros,

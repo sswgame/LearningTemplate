@@ -15,7 +15,7 @@ const vscode = require('vscode');
 const { AssetIndex } = require('vscode-shared/Source/AssetIndex');
 const { kIdentityTablePath, kLayoutTablePath } = require('vscode-shared/Source/ContentLayout');
 
-const { kArrSourceFolder } = require('./MacroSource');
+const { kArrScriptPath, kArrSourceFolder } = require('./MacroSource');
 const { NameType } = require('./MaterialDefine');
 const { kOutsideTitle, MaterialReport } = require('./MaterialReport');
 const { kMessageHeaderSpec, makeMessageSnippets } = require('./MessageSnippet');
@@ -83,7 +83,7 @@ class ShaderProject {
         const listWatcher = [
             watch(`{${kLayoutTablePath},${kEngineConstantsPath}}`, [this._index, this._materialReport]),
             watch('**/*.{hlsl,hlsli}', [this._index]),
-            ...[kIdentityTablePath, '**/*.{material,meta,xml}', ...kArrSourceFolder.map((sourceFolder) => `${sourceFolder}/**/*.{h,cpp,inl}`)].map((glob) => watch(glob, [this._materialReport])),
+            ...[kIdentityTablePath, '**/*.{material,meta,xml}', ...kArrScriptPath, ...kArrSourceFolder.map((sourceFolder) => `${sourceFolder}/**/*.{h,cpp,inl}`)].map((glob) => watch(glob, [this._materialReport])),
         ];
         // 저장하지 않고 닫으면 덮은 글을 버리고 디스크의 글로 돌아간다.
         const closeSubscription = vscode.workspace.onDidCloseTextDocument((document) => {
