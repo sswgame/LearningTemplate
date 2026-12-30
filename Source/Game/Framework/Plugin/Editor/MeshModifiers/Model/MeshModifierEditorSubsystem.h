@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -17,7 +18,7 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
-#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
@@ -30,6 +31,7 @@
 
 namespace sw
 {
+    class CommandStack;
     class GameObject;
     class Mesh;
     class MeshComponent;
@@ -91,13 +93,16 @@ namespace sw::editor
         template <typename TEdit>
         void applyEdit( TEdit&& edit )
         {
-            runEdit( SW_DELEGATE_LAMBDA( Delegate<void()>, [&edit]()
-            { edit(); } ) );
+            (void)runEdit( SW_DELEGATE_LAMBDA( Delegate<bool()>, [&edit]()
+            {
+                edit();
+                return true;
+            } ) );
         }
         /** @brief 패널 위젯을 끄는 중인지 읽는 법 @p readInteraction 을 겁니다(패널은 `EditorWidgets::getEditInteraction`). 세션은 ImGui 를 모른다. */
         void bindWidgetInteraction( Delegate<EditInteraction()> readInteraction ) { _readWidgetInteraction = std::move( readInteraction ); }
         /** @brief 쥔 끄는 구간이 있고 위젯 · 손잡이를 놓았으면 한 단계로 올립니다. 패널과 화면 도구가 프레임마다 부른다. */
-        void flushEdit() { _history.flush(); }
+        void flushEdit();
         /**
          * @brief 바뀌었으면 원본 정점에 스택을 다시 겁니다(CPU 기준 경로). GPU 미리보기가 켜져 있으면 같은 적용에서 모은 입력 상자로 변형 프로그램도 다시 겁니다.
          * @details 고른 모디파이어 앞까지 건 결과(앞부분 캐시)를 들고, 앞부분 모디파이어의 저장 글 · 시간 · 메시 변환이 그대로면 고른 것부터만 다시 건다.
@@ -112,11 +117,11 @@ namespace sw::editor
          *          메시 컴포넌트의 런타임 지정(`setMesh`)이라 저장되지 않는다. 끄면 원래 메시와 와이어 미리보기만 남는다. 기본은 켬이다.
          */
         void setShadedPreviewEnabled( bool bEnabled );
-        bool isShadedPreviewEnabled() const { return _bShadedPreview; }
+        bool isShadedPreviewEnabled() const;
         /** @brief GPU 변형 프로그램 미리보기가 지금 대상에 걸려 있으면 true 입니다(CPU 결과 메시가 걸려 있으면 false). */
-        bool isGPUPreviewActive() const { return _originalMesh != nullptr && _gpuPreviewMesh != nullptr && _cpuPreviewMesh == nullptr; }
+        bool isGPUPreviewActive() const;
         /** @brief GPU 로 못 옮긴 첫 모디파이어 번호입니다(-1 이면 막는 모디파이어가 없거나 스택 설정이 막는다). 패널 안내에 씁니다. */
-        int32 getGPUPreviewBlockingIndex() const { return _gpuBlockingIndex; }
+        int32 getGPUPreviewBlockingIndex() const;
         /** @brief 미리보기 결과의 월드 선분(삼각형 변)입니다(점 둘씩). 세션이 쥔 목록이라 다음 호출 전까지만 유효하고, 결과 · 메시 변환이 바뀔 때만 다시 만든다. */
         const vector<float3>& getOrCreatePreviewSegments();
         /** @brief 메시 로컬 → 월드 행렬입니다(대상이 없으면 단위 행렬). */
@@ -133,7 +138,7 @@ namespace sw::editor
         /**
          * @brief 스택이 마지막으로 읽거나 쓴 사이드카(없었으면 빈 스택)에서 바뀌었으면 true 입니다. 패널의 미저장 표시 · 닫기 확인이 이 값을 본다.
          * @details 문서 스택의 판 번호가 저장 지점과 다른지로 본다(`EditorDocument::isUnsaved`). 되돌리기로 저장한 판에 돌아오면 다시 false 다. 대상이 없으면 false 이고,
-         *          읽을 때 저장 글을 만들지 못했으면 true 다. 그리기마다 물어도 직렬화하지 않는다(감사 E-9).
+         *          끄는 구간을 쥐고 있거나 저장 글을 만들지 못했으면(`markStackSaved`) true 다. 그리기마다 물어도 직렬화하지 않는다(감사 E-9).
          */
         bool isStackUnsaved() const;
         /** @brief 저장하면 사이드카에 쓸 글입니다(자동 저장 사본). 대상이 없으면 오류입니다. */
@@ -176,22 +181,28 @@ namespace sw::editor
 
         /**
          * @brief 뷰포트와 패널이 함께 보는 격자 제어점 번호입니다. 고른 점이 없으면 -1 입니다(패널은 읽기만 하고 범위는 그리는 쪽이 자릅니다).
-         * @details 점은 고를 때의 모디파이어(`_pointOwnerID`)의 것이다. 고른 번호에 다른 모디파이어가 있으면(다르게 고름 · 지우기 · 옮기기 · 되돌리기) -1 이다.
+         * @details 점은 고를 때의 모디파이어의 것이다. 고른 번호에 다른 모디파이어가 있으면(다르게 고름 · 지우기 · 옮기기 · 되돌리기) -1 이다.
          */
         int32 getSelectedControlPoint() const;
         void  setSelectedControlPoint( int32 index );
         /** @brief 제어점을 옮길 때 대칭 짝도 함께 옮기는지입니다(패널의 Mirror 체크와 뷰포트 끌기가 같이 씁니다). */
-        bool isMirrorEditing() const { return _bMirrorEditing; }
-        void setMirrorEditing( bool bMirrorEditing ) { _bMirrorEditing = bMirrorEditing; }
+        bool isMirrorEditing() const;
+        void setMirrorEditing( bool bMirrorEditing );
         /** @brief 대칭 축 성분 번호(0 = X, 1 = Y, 2 = Z)입니다. */
-        uint32 getMirrorAxis() const { return _mirrorAxis; }
-        void   setMirrorAxis( uint32 axisIndex ) { _mirrorAxis = axisIndex <= 2u ? axisIndex : 0u; }
+        uint32 getMirrorAxis() const;
+        void   setMirrorAxis( uint32 axisIndex );
 
         // 바깥 입력 — 모디파이어 평가에는 `getModifierInputs` 가 이 함수들로 넘긴다
         /** @brief 모디파이어 평가(`MeshModifierEvaluation::_pInputs`)에 넘기는 바깥 입력 창구입니다. 이 세션과 수명이 같습니다. */
         const IMeshModifierInputs& getModifierInputs() const { return _modifierInputs; }
 
     private:
+        // 세션 상태의 네 묶음 — 정의는 .cpp 에 있다. 묶음은 서로와 세션을 모르고, 필요한 값은 부를 때 받는다
+        class PrefixCache;
+        class ShadedPreview;
+        class SegmentPreview;
+        class ControlPointSelection;
+
         /** @brief 세션의 바깥 입력 함수를 모디파이어의 입력 창구로 내보입니다. 세션이 멤버로 들어 수명이 같다. */
         class ModifierInputs final : public IMeshModifierInputs
         {
@@ -214,29 +225,25 @@ namespace sw::editor
             const MeshModifierEditorSubsystem& _session;
         };
 
-        /** @brief `applyEdit` 의 몸통입니다 — 창구(`EditSnapshotHistory::getEditRecorder`)가 @p edit 앞에서 스택 글을 잡는다. 창구 헤더는 .cpp 만 본다. */
-        void runEdit( const Delegate<void()>& edit );
+        /** @brief `applyEdit` 의 몸통입니다 — 창구(`EditSnapshotHistory::getEditRecorder`)가 @p edit 앞에서 스택 글을 잡는다. @p edit 의 답(바뀌었나)을 돌려주고, false 면 단계를 올리지 않는다. */
+        bool runEdit( const Delegate<bool()>& edit );
         /** @brief 창구가 끄는 구간을 쥘지 정할 때 읽습니다 — 손잡이를 끄는 중이거나 패널 위젯이 활성이면 Continuous 다. */
         EditInteraction readEditInteraction() const;
-        void            makeSourceMesh( MeshModifierMesh& outMesh ) const;
+        /** @brief 지금 스택을 저장 지점으로 둡니다(문서 글 기록의 저장한 값과 문서의 저장 지점). 저장 글을 만들지 못하거나 끄는 구간을 쥐고 있으면 미저장으로 둔다. */
+        void markStackSaved();
+        /** @brief 대상 오브젝트의 메시 컴포넌트입니다. 없으면 nullptr 입니다. */
+        MeshComponent* findTargetMesh() const;
         /** @brief 미리보기 평가(메시 변환 · 씬 입력 · 시간 · 스택 입력 위치)를 만듭니다. */
         MeshModifierEvaluation makeEvaluation() const;
         /**
-         * @brief 앞부분 캐시(`_prefixMesh` = 고른 모디파이어 앞까지 건 결과)를 맞춥니다.
+         * @brief 앞부분 캐시를 고른 모디파이어 앞까지로 맞추고, 다시 걸었으면 단계 미리보기를 낡은 것으로 둡니다.
          * @param bStackChanged 스택 · 시간이 바뀌었을 수 있으면 true(앞부분 저장 글을 비교한다). false 면 고른 번호가 바뀌었을 때만 비교한다.
          */
-        void        updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged );
-        static void makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outListSegmentPoint );
-        /** @brief 방금 건 CPU 적용의 평가 · 입력 상자로 셰이딩 미리보기를 맞춥니다(GPU 로 못 옮기면 CPU 결과 메시를 끼운다). */
-        void updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds, const vector<vector<float32>>& listInputWeight );
-        /** @brief 미리보기 메시 @p mesh 를 대상에 끼웁니다. 대상에 우리 것이 아닌 메시가 걸려 있으면 그것을 원래 메시로 잡아 둡니다. */
-        void mountPreviewMesh( MeshComponent& meshComponent, const shared_ptr<Mesh>& mesh );
-        /** @brief 대상에 끼워 둔 미리보기 메시를 원래 메시로 되돌립니다. 대상이 지워졌으면 잡아 둔 포인터만 놓습니다. */
-        void restoreOriginalMesh();
+        void updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged );
         /** @brief 되돌리기 · 다시 하기가 스택 글을 넣습니다. 읽지 못하면 앞 스택 그대로이고 false 입니다. */
         [[nodiscard]] bool applyStackText( const string& text );
         /**
-         * @brief 사이드카 문서에서 스택을 다시 읽습니다. 읽으면 true 이고 그 스택이 저장된 상태가 됩니다. 문서가 없으면 false 입니다.
+         * @brief 사이드카 문서에서 스택을 다시 읽습니다. 읽으면 true 이고, 저장 지점(`markStackSaved`)은 부르는 쪽이 둔다. 문서가 없으면 false 입니다.
          * @details 문서가 있는데 읽지 못하면 오류이고 스택과 쓰기 기준은 그대로다. 빈 스택을 저장된 상태로 두면 다음 저장이 그 문서를 말없이 덮었다(언리얼도 읽지 못한 패키지에는 저장하지 않는다).
          */
         [[nodiscard]] expected<bool>              loadSidecar();
@@ -264,53 +271,26 @@ namespace sw::editor
         void clearTarget();
 
     private:
-        MeshModifierStack           _stack;
-        shared_ptr<Mesh>            _gpuPreviewMesh;           ///< 레스트 정점 + GPU 모프(엔진이 만든 메시라 모듈이 내려가도 소멸 코드는 엔진에 있다)
-        uint8                       _bGPUPreviewColored   : 1; ///< GPU 미리보기 메시의 정점 색을 Paint 결과로 덮었다(칠하는 스택이 아니게 되면 원본 색으로 되돌린다)
-        uint8                       _bShadedPreview       : 1;
-        uint8                       _bPreviewDirty        : 1;
-        uint8                       _bStagePreviewDirty   : 1;
-        uint8                       _bInputBoundsDirty    : 1;
-        uint8                       _bPreviewSegmentDirty : 1; ///< `_previewMesh` 가 바뀌어 `_listPreviewSegment` 를 다시 만들어야 한다
-        uint8                       _bStageSegmentDirty   : 1; ///< `_stagePreviewMesh` 가 바뀌어 `_listStageSegment` 를 다시 만들어야 한다
-        uint8                       _bMirrorEditing       : 1;
-        uint8                       _bPreviewPlaying      : 1;
-        int32                       _gpuBlockingIndex;
-        shared_ptr<Mesh>            _cpuPreviewMesh; ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
-        shared_ptr<Mesh>            _originalMesh;   ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
-        vector<float4>              _listGPUProgram;
-        MeshModifierMesh            _previewMesh;
-        MeshModifierMesh            _stagePreviewMesh;          ///< 고른 모디파이어까지만 건 결과
-        MeshModifierMesh            _prefixMesh;                ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
-        vector<AABB>                _listPrefixInputBounds;     ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
-        vector<vector<float32>>     _listPrefixInputWeight;     ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
-        vector<float3>              _listPreviewSegment;        ///< `getOrCreatePreviewSegments` 의 캐시(월드 선분 끝점)
-        float4x4                    _previewSegmentMeshToWorld; ///< 위 캐시를 만든 메시 변환
-        vector<float3>              _listStageSegment;          ///< `getOrCreateStagePreviewSegments` 의 캐시
-        float4x4                    _stageSegmentMeshToWorld;   ///< 위 캐시를 만든 메시 변환
-        vector<AABB>                _listPreviewInputBounds;    ///< `refreshPreview` 가 앞부분 사본에 이어 모으는 입력 상자. 멤버라 갱신마다 저장 공간을 다시 쓴다
-        vector<vector<float32>>     _listPreviewInputWeight;    ///< 위와 같은 입력 가중치(지역 사본이면 갱신마다 모디파이어 수 × 정점 수를 새로 할당한다)
-        string                      _prefixKey;                 ///< 앞부분 모디파이어의 한 줄 저장 글(`MeshModifierStack::makePrefixJSONText`)
-        float4x4                    _prefixMeshToWorld;         ///< 앞부분을 건 메시 변환
-        float32                     _prefixTime;                ///< 앞부분을 건 미리보기 시간
-        int32                       _prefixEnd;                 ///< 앞부분의 끝 번호(-1 이면 캐시 없음)
-        MeshAssetData               _sourceData;
-        vector<float3>              _listSourcePosition;    ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
-        unique_ptr<EditorDocument>  _pDocument;             ///< 되돌리기 스택과 사이드카를 읽은(쓴) 때의 내용(밖에서 바뀐 사이드카를 말없이 덮지 않는다). 기록보다 먼저 선언해 나중에 사라진다. 패널 View 가 이 헤더를 보므로 앞 선언만 둔다
-        EditSnapshotHistory<string> _history;               ///< 스택 글(JSON) 되돌리기. 명령은 `_pDocument` 의 스택에 쌓인다
-        Delegate<EditInteraction()> _readWidgetInteraction; ///< `bindWidgetInteraction`. 비면 위젯은 끄지 않는 것으로 본다
-        expected<string>            _savedStackText;        ///< 마지막으로 읽거나 쓴 사이드카의 스택 저장 글(`isStackUnsaved` 의 기준). 못 만들었으면 오류 값이다
-        string                      _meshPath;
-        AABB                        _sourceBounds;
-        GameObjectHandle            _target;
-        MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`loadTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
-        ModifierInputs              _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
-        float32                     _previewTime;
-        int32                       _stagePreviewIndex; ///< `_stagePreviewMesh` 를 만든 고른 번호(-1 이면 없음)
-        ListSelection               _selectedIndex;
-        AABB                        _inputBounds; ///< 고른 모디파이어의 입력 상자 캐시(`updateSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
-        ListSelection               _selectedControlPoint;
-        IdentityToken               _pointOwnerID; ///< `_selectedControlPoint` 를 고를 때 고른 모디파이어의 인스턴스 토큰. 지운 뒤 같은 주소에 새 모디파이어가 나도, 다시 지은 스택이어도 갈린다
-        uint32                      _mirrorAxis;
+        MeshModifierStack                 _stack;
+        uint8                             _bPreviewDirty   : 1;
+        uint8                             _bPreviewPlaying : 1;
+        [[maybe_unused]] uint8            _reserved        : 6;
+        unique_ptr<PrefixCache>           _pPrefixCache;
+        unique_ptr<ShadedPreview>         _pShadedPreview;
+        unique_ptr<SegmentPreview>        _pSegmentPreview;
+        unique_ptr<ControlPointSelection> _pControlPoint;
+        vector<AABB>                      _listPreviewInputBounds; ///< `refreshPreview` 가 앞부분 사본에 이어 모으는 입력 상자. 멤버라 갱신마다 저장 공간을 다시 쓴다
+        vector<vector<float32>>           _listPreviewInputWeight; ///< 위와 같은 입력 가중치(지역 사본이면 갱신마다 모디파이어 수 × 정점 수를 새로 할당한다)
+        MeshAssetData                     _sourceData;
+        vector<float3>                    _listSourcePosition;    ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
+        unique_ptr<EditorDocument>        _pDocument;             ///< 되돌리기 스택 · 스택 글(JSON) 기록과 저장한 글 · 사이드카를 읽은(쓴) 때의 내용(밖에서 바뀐 사이드카를 말없이 덮지 않는다). 패널 View 가 이 헤더를 보므로 앞 선언만 둔다
+        Delegate<EditInteraction()>       _readWidgetInteraction; ///< `bindWidgetInteraction`. 비면 위젯은 끄지 않는 것으로 본다
+        string                            _meshPath;
+        AABB                              _sourceBounds;
+        GameObjectHandle                  _target;
+        MeshModifierTextureSampler        _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`loadTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
+        ModifierInputs                    _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
+        float32                           _previewTime;
+        ListSelection                     _selectedIndex;
     };
 } // namespace sw::editor

@@ -608,6 +608,63 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChang
     SW_EXPECT_FALSE( session.isStackUnsaved() );
 }
 
+/** @brief [MeshModifierEditorSubsystemTest] 위젯을 끄는 동안 쥔 편집도 미저장이다 — 단계가 오르기 전이라고 대상을 바꾸면 그 편집이 사라진다 */
+SW_TEST_CASE( MeshModifierEditorSubsystemTest, HeldEditIsUnsaved )
+{
+    MeshModifierEditorSubsystem session;
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "test/procedural_d.mesh", makeTriangleData() ).has_value() );
+    EditInteraction interaction = EditInteraction::Continuous;
+    session.bindWidgetInteraction( SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, [&interaction]()
+    { return interaction; } ) );
+    session.applyEdit( [&session]()
+    { SW_EXPECT_TRUE( session.getStack().addModifier( "twist" ).has_value() ); } );
+    SW_EXPECT_FALSE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).canUndo() );
+    SW_EXPECT_TRUE( session.isStackUnsaved() );
+    SW_EXPECT_FALSE( MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "test/procedural_e.mesh", makeTriangleData() ).has_value() );
+    SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
+
+    interaction = EditInteraction::Commit;
+    session.flushEdit();
+    SW_EXPECT_TRUE( session.isStackUnsaved() );
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).undo() );
+    SW_EXPECT_FALSE( session.isStackUnsaved() );
+    SW_EXPECT_EQUAL( 0, session.getStack().getModifierCount() );
+}
+
+/** @brief [MeshModifierEditorSubsystemTest] 다시 읽은 사이드카가 저장 지점이자 저장한 글이 된다. 읽을 사이드카가 없으면 단계도 미저장도 남기지 않는다 */
+SW_TEST_CASE( MeshModifierEditorSubsystemTest, ReloadMovesTheSavePoint )
+{
+    const AbsolutePath folder      = AssetPaths::getScratchFolderPath().join( "meshmod_reload_sidecar" );
+    const AbsolutePath sidecarPath = folder.join( "cube.modifiers.json" );
+    (void)FileUtil::removeFolder( folder ); // 앞 실행이 남긴 사이드카를 읽지 않는다
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+
+    MeshModifierEditorSubsystem session;
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "scratch/meshmod_reload_sidecar/cube.mesh", makeTriangleData() ).has_value() );
+    SW_EXPECT_FALSE( session.reloadSidecar() );
+    SW_EXPECT_FALSE( session.isStackUnsaved() );
+    SW_EXPECT_FALSE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).canUndo() );
+
+    session.applyEdit( [&session]()
+    { SW_EXPECT_TRUE( session.getStack().addModifier( "twist" ).has_value() ); } );
+    const expected<string> oneModifierText = session.tryMakeSidecarText();
+    SW_REQUIRE_TRUE( oneModifierText.has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sidecarPath, *oneModifierText ).has_value() );
+    session.applyEdit( [&session]()
+    { SW_EXPECT_TRUE( session.getStack().addModifier( "bend" ).has_value() ); } );
+
+    SW_REQUIRE_TRUE( session.reloadSidecar() );
+    SW_EXPECT_FALSE( session.isStackUnsaved() );
+    SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).undo() );
+    SW_EXPECT_TRUE( session.isStackUnsaved() );
+    SW_EXPECT_EQUAL( 2, session.getStack().getModifierCount() );
+    session.revertStackToSaved();
+    SW_EXPECT_FALSE( session.isStackUnsaved() );
+    SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
+    (void)FileUtil::removeFolder( folder );
+}
+
 /** @brief [MeshModifierEditorSubsystemTest] 색을 칠하는 스택의 GPU 미리보기는 갱신마다 새 메시를 만들지 않는다 — 같은 동적 메시의 정점 벌만 바뀌고 내용 번호(모프 레스트)는 그대로다 */
 SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
 {

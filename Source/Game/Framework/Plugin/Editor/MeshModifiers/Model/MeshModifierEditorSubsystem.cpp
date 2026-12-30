@@ -19,6 +19,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Base/Workspace/Undo/EditorDocument.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
@@ -78,6 +79,25 @@ namespace sw::editor
                 inoutData._listIndex      = MeshTangentBuilder::makeTriangleListIndices( static_cast<uint32>( listVertex.size() ) );
                 inoutData._listVertex     = std::move( listVertex );
                 inoutData._listSkinVertex = std::move( listSkin );
+            }
+
+            /** @brief 원본 정점을 스택이 받는 메시 @p inoutMesh 로 옮깁니다. 앞부분 캐시가 쥔 저장 공간을 다시 쓰도록 채워 넣는다. */
+            static void fillSourceMesh( const vector<MeshVertex>& listSource, MeshModifierMesh& inoutMesh )
+            {
+                const size_t count = listSource.size();
+                inoutMesh._listPosition.resize( count );
+                inoutMesh._listNormal.resize( count );
+                inoutMesh._listUV.resize( count );
+                inoutMesh._listColor.resize( count );
+                inoutMesh._listWeight.clear();
+                for ( size_t index = 0; index < count; ++index )
+                {
+                    const MeshVertex& vertex       = listSource[index];
+                    inoutMesh._listPosition[index] = vertex.getPosition();
+                    inoutMesh._listNormal[index]   = vertex.getNormal();
+                    inoutMesh._listUV[index]       = vertex.getUV();
+                    inoutMesh._listColor[index]    = float4{ vertex._arrColor[0], vertex._arrColor[1], vertex._arrColor[2], vertex._arrColor[3] };
+                }
             }
 
             /** @brief 원본 정점 @p listSource 에 스택 결과 @p mesh 의 위치 · 법선 · UV · 색을 덮은 정점을 만듭니다(베이크와 CPU 미리보기가 같이 쓴다). */
@@ -238,6 +258,329 @@ namespace sw::editor
         };
     } // namespace
 
+    /** @brief 앞부분 캐시 — 고른 모디파이어 앞까지 건 결과와, 그 결과를 정한 값(저장 글 · 시간 · 메시 변환)입니다. */
+    class MeshModifierEditorSubsystem::PrefixCache final
+    {
+    public:
+        PrefixCache()
+            : _mesh{}
+            , _listInputBounds{}
+            , _listInputWeight{}
+            , _key{}
+            , _meshToWorld{}
+            , _time{ 0.0f }
+            , _end{ constant::InvalidIndex::kInt32 }
+            , _meshBounds{}
+        {
+        }
+
+        const MeshModifierMesh&        getMesh() const { return _mesh; }
+        const vector<AABB>&            getInputBounds() const { return _listInputBounds; }
+        const vector<vector<float32>>& getInputWeight() const { return _listInputWeight; }
+        /** @brief 앞부분의 끝 번호입니다(-1 이면 캐시가 없다). */
+        int32 getEnd() const { return _end; }
+
+        /**
+         * @brief @p listSource 에 @p stack 의 [0, @p end) 를 건 결과로 맞춥니다. 다시 걸었으면 true 입니다.
+         * @param bStackChanged 스택 · 시간이 바뀌었을 수 있으면 true 입니다. false 면 @p end 가 그대로일 때 비교하지 않는다.
+         */
+        [[nodiscard]] bool update( const MeshModifierStack& stack, const vector<MeshVertex>& listSource, const MeshModifierEvaluation& evaluation, int32 end, bool bStackChanged )
+        {
+            if ( bStackChanged == false && end == _end )
+                return false;
+            // 앞부분의 결과는 앞부분 모디파이어 상태(저장 글) · 시간 · 메시 변환으로 정해진다. 셋이 같으면 다시 걸지 않는다
+            // 열쇠를 못 만들면(잘못된 UTF-8) 같다고 보지 않고 매번 다시 건다.
+            expected<string> key   = stack.makePrefixJSONText( end );
+            const bool       bSame = key.has_value() && end == _end && *key == _key && evaluation._time == _time && evaluation._meshToWorld == _meshToWorld;
+            if ( bSame )
+                return false;
+            _end         = end;
+            _key         = key.has_value() ? std::move( *key ) : string{};
+            _time        = evaluation._time;
+            _meshToWorld = evaluation._meshToWorld;
+            _meshBounds  = nullopt;
+            MeshModifierEditorSubsystemInternal::fillSourceMesh( listSource, _mesh );
+            _listInputBounds.clear();
+            _listInputWeight.clear();
+            MeshModifierEvaluation prefixEvaluation = evaluation;
+            prefixEvaluation._pListInputBounds      = &_listInputBounds;
+            prefixEvaluation._pListInputWeight      = &_listInputWeight;
+            stack.applyRange( _mesh, prefixEvaluation, 0, end );
+            return true;
+        }
+
+        /** @brief 앞부분 결과(고른 모디파이어의 입력)의 로컬 경계 상자입니다. 캐시를 다시 건 뒤 처음 물을 때만 센다. */
+        const AABB& getOrCreateMeshBounds()
+        {
+            if ( _meshBounds.has_value() == false )
+                _meshBounds = AABB::fromPoints( _mesh._listPosition );
+            return *_meshBounds;
+        }
+
+    private:
+        MeshModifierMesh        _mesh;
+        vector<AABB>            _listInputBounds; ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
+        vector<vector<float32>> _listInputWeight; ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
+        string                  _key;             ///< 앞부분 모디파이어의 한 줄 저장 글(`MeshModifierStack::makePrefixJSONText`)
+        float4x4                _meshToWorld;
+        float32                 _time;
+        int32                   _end;
+        optional<AABB>          _meshBounds; ///< 비면 아직 세지 않았다
+    };
+
+    /** @brief 셰이딩 미리보기 — 대상 메시 컴포넌트에 끼운 메시(GPU 변형 또는 CPU 결과)와 원래 메시입니다. */
+    class MeshModifierEditorSubsystem::ShadedPreview final
+    {
+    public:
+        ShadedPreview()
+            : _gpuMesh{}
+            , _cpuMesh{}
+            , _originalMesh{}
+            , _listGPUProgram{}
+            , _gpuBlockingIndex{ constant::InvalidIndex::kInt32 }
+            , _bGPUMeshColored{ SW_FALSE }
+            , _bEnabled{ SW_TRUE }
+            , _reserved{ 0 }
+        {
+        }
+
+        bool  isEnabled() const { return _bEnabled; }
+        bool  isGPUActive() const { return _originalMesh != nullptr && _gpuMesh != nullptr && _cpuMesh == nullptr; }
+        int32 getGPUBlockingIndex() const { return _gpuBlockingIndex; }
+        /** @brief 켜거나 끕니다. 끄면 @p pMeshComp 를 바로 원래 메시로 되돌리고, 켜면 다음 `update` 가 끼운다. */
+        void setEnabled( bool bEnabled, MeshComponent* pMeshComp )
+        {
+            _bEnabled = bEnabled;
+            if ( bEnabled == false )
+                restore( pMeshComp );
+        }
+        /**
+         * @brief 방금 건 CPU 적용으로 대상 @p pMeshComp 의 미리보기를 맞춥니다(GPU 로 못 옮기면 CPU 결과 메시를 끼운다).
+         * @param listSource 원본 정점, @p mesh 는 거기에 @p stack 을 건 결과입니다.
+         * @param evaluation 그 적용의 평가입니다. 모은 입력 상자 · 가중치(`_pListInputBounds` · `_pListInputWeight`)를 담고 있어야 한다.
+         */
+        void update( MeshComponent* pMeshComp, const MeshModifierStack& stack, const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh, const MeshModifierEvaluation& evaluation );
+        /** @brief 대상에 끼워 둔 미리보기 메시를 원래 메시로 되돌리고 미리보기 메시를 놓습니다. 대상이 지워졌으면(nullptr) 잡아 둔 포인터만 놓습니다. 켬 · 끔은 그대로다. */
+        void clear( MeshComponent* pMeshComp )
+        {
+            restore( pMeshComp );
+            _gpuMesh          = nullptr;
+            _gpuBlockingIndex = constant::InvalidIndex::kInt32;
+        }
+
+    private:
+        /** @brief 미리보기 메시 @p mesh 를 대상에 끼웁니다. 대상에 우리 것이 아닌 메시가 걸려 있으면 그것을 원래 메시로 잡아 둡니다. */
+        void mount( MeshComponent& meshComp, const shared_ptr<Mesh>& mesh );
+        void restore( MeshComponent* pMeshComp );
+        bool isOurs( const shared_ptr<Mesh>& mesh ) const { return mesh != nullptr && ( mesh == _gpuMesh || mesh == _cpuMesh ); }
+
+    private:
+        shared_ptr<Mesh>       _gpuMesh;      ///< 레스트 정점 + GPU 모프(엔진이 만든 메시라 모듈이 내려가도 소멸 코드는 엔진에 있다)
+        shared_ptr<Mesh>       _cpuMesh;      ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
+        shared_ptr<Mesh>       _originalMesh; ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
+        vector<float4>         _listGPUProgram;
+        int32                  _gpuBlockingIndex;
+        uint8                  _bGPUMeshColored : 1; ///< GPU 미리보기 메시의 정점 색을 Paint 결과로 덮었다(칠하는 스택이 아니게 되면 원본 색으로 되돌린다)
+        uint8                  _bEnabled        : 1;
+        [[maybe_unused]] uint8 _reserved        : 6;
+    };
+
+    void MeshModifierEditorSubsystem::ShadedPreview::update( MeshComponent* pMeshComp, const MeshModifierStack& stack, const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh,
+                                                             const MeshModifierEvaluation& evaluation )
+    {
+        (void)MeshModifierGPUProgram::canMake( stack, &_gpuBlockingIndex );
+        if ( _bEnabled == false || pMeshComp == nullptr )
+        {
+            restore( pMeshComp );
+            return;
+        }
+        // 텍스처를 읽는 모디파이어가 있으면 프로그램이 정점 UV 표를 싣는다(원본 UV 와 같다 - UV 를 바꾸는 모디파이어는 GPU 로 못 옮기는 쪽이다)
+        const vector<float2>* pListUV = mesh.hasUV() ? &mesh._listUV : nullptr;
+        if ( MeshModifierGPUProgram::tryMake( stack, evaluation, *evaluation._pListInputBounds, evaluation._pListInputWeight, static_cast<uint32>( mesh._listPosition.size() ), pListUV, _listGPUProgram ) )
+        {
+            // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
+            // 메시 하나를 동적 메시로 만들어 두고 색만 갱신한다(모프의 레스트는 처음 정점 그대로다). 색을 안 칠하는 스택이 되면 원본 색으로 한 번 되돌린다.
+            const bool bPaintsColor = MeshModifierEditorSubsystemInternal::hasColorPainter( stack );
+            const bool bFresh       = _gpuMesh == nullptr;
+            const bool bWriteColors = bFresh || bPaintsColor || _bGPUMeshColored;
+            if ( bWriteColors )
+            {
+                shared_ptr<Mesh>   gpuMesh    = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuMesh;
+                vector<MeshVertex> listVertex = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( listSource, mesh ) : listSource;
+                if ( gpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+                    return; // 빈 원본 - 그릴 것이 없다
+                if ( bFresh )
+                    gpuMesh->setGPUMorphEnabled( true );
+                else if ( pMeshComp->getMesh() == gpuMesh )
+                    pMeshComp->markMeshGeometryDirty();
+                _gpuMesh         = std::move( gpuMesh );
+                _bGPUMeshColored = bPaintsColor;
+            }
+            _gpuMesh->setGPUDeformProgram( _listGPUProgram );
+            mount( *pMeshComp, _gpuMesh );
+            _cpuMesh = nullptr;
+            return;
+        }
+        // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 동적 메시 하나를 두고 정점만 바꾼다(`Mesh::setDynamicVertices`)
+        // - 끌기 중 프레임마다 메시를 새로 만들지 않는다. 원본이 삼각형 목록이라(`expandToTriangleList`) 인덱스가 그대로 맞는다.
+        SW_PROFILE_SCOPE( "Editor.MeshModifiers.CPUMesh" );
+        SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( mesh._listPosition.size() ) );
+        vector<MeshVertex> listVertex = MeshModifierEditorSubsystemInternal::makeVertices( listSource, mesh );
+        const bool         bReuse     = _cpuMesh != nullptr && _cpuMesh->getVertexCount() == listVertex.size();
+        shared_ptr<Mesh>   cpuMesh    = bReuse ? _cpuMesh : Mesh::create( MeshCPUAccess::Keep );
+        if ( cpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+            return; // 빈 원본 - 그릴 것이 없다
+        if ( pMeshComp->getMesh() == cpuMesh )
+            pMeshComp->markMeshGeometryDirty();
+        else
+            mount( *pMeshComp, cpuMesh );
+        _cpuMesh = std::move( cpuMesh );
+    }
+
+    void MeshModifierEditorSubsystem::ShadedPreview::mount( MeshComponent& meshComp, const shared_ptr<Mesh>& mesh )
+    {
+        const shared_ptr<Mesh>& current = meshComp.getMesh();
+        if ( current == mesh )
+            return;
+        if ( isOurs( current ) == false )
+            _originalMesh = current; // 처음 끼우거나, 그사이 누가 다른 메시를 걸었다
+        meshComp.setMesh( mesh );
+    }
+
+    void MeshModifierEditorSubsystem::ShadedPreview::restore( MeshComponent* pMeshComp )
+    {
+        if ( _originalMesh == nullptr )
+            return;
+        // 그사이 누가 다른 메시를 걸었으면(메시 id 변경 · 되돌리기) 그쪽을 존중한다
+        if ( pMeshComp != nullptr && isOurs( pMeshComp->getMesh() ) )
+            pMeshComp->setMesh( _originalMesh );
+        _originalMesh = nullptr;
+        _cpuMesh      = nullptr;
+    }
+
+    /** @brief 선분 미리보기 — 스택 전체 결과와 고른 모디파이어까지의 결과, 그리고 둘의 월드 선분입니다. */
+    class MeshModifierEditorSubsystem::SegmentPreview final
+    {
+    public:
+        SegmentPreview()
+            : _full{}
+            , _stage{}
+            , _stageIndex{ constant::InvalidIndex::kInt32 }
+        {
+        }
+
+        /** @brief 전체 결과를 새로 걸 메시입니다(저장 공간을 다시 쓴다). 두 선분이 모두 낡은 것이 된다. */
+        MeshModifierMesh& beginFullUpdate()
+        {
+            markStageDirty();
+            _full._segmentMeshToWorld = nullopt;
+            return _full._mesh;
+        }
+        const vector<float3>& getOrCreateFull( const float4x4& meshToWorld ) { return _full.getOrCreateSegments( meshToWorld ); }
+
+        void markStageDirty() { _stageIndex = constant::InvalidIndex::kInt32; }
+        /** @brief 앞부분 결과 @p prefixMesh 에 @p stack 의 @p index 번 모디파이어 하나만 더 건 결과의 선분입니다. */
+        const vector<float3>& getOrCreateStage( const MeshModifierStack& stack, const MeshModifierMesh& prefixMesh, const MeshModifierEvaluation& evaluation, int32 index )
+        {
+            if ( _stageIndex != index )
+            {
+                _stageIndex = index;
+                // 법선 재계산은 위치에 영향이 없어 건너뛴다(선만 그린다)
+                _stage._mesh = prefixMesh;
+                stack.applyRange( _stage._mesh, evaluation, index, index + 1 );
+                _stage._segmentMeshToWorld = nullopt;
+            }
+            return _stage.getOrCreateSegments( evaluation._meshToWorld );
+        }
+        /** @brief 단계 선분을 비우고 그 빈 목록을 돌려줍니다(그릴 단계가 없다). */
+        const vector<float3>& clearStage()
+        {
+            _stage._listSegment.clear();
+            _stage._segmentMeshToWorld = nullopt;
+            return _stage._listSegment;
+        }
+
+    private:
+        struct Result
+        {
+            MeshModifierMesh   _mesh{};
+            vector<float3>     _listSegment{};        ///< 월드 선분 끝점(둘씩)
+            optional<float4x4> _segmentMeshToWorld{}; ///< 선분을 만든 메시 변환. 비면 결과가 바뀌어 다시 만들어야 한다
+
+            const vector<float3>& getOrCreateSegments( const float4x4& meshToWorld );
+        };
+
+    private:
+        Result _full;
+        Result _stage;
+        int32  _stageIndex; ///< 단계 결과를 만든 고른 번호(-1 이면 없거나 낡았다)
+    };
+
+    const vector<float3>& MeshModifierEditorSubsystem::SegmentPreview::Result::getOrCreateSegments( const float4x4& meshToWorld )
+    {
+        if ( _segmentMeshToWorld.has_value() && *_segmentMeshToWorld == meshToWorld )
+            return _listSegment;
+        _segmentMeshToWorld = meshToWorld;
+        _listSegment.clear();
+        const size_t triangleCount = _mesh._listPosition.size() / 3;
+        if ( triangleCount == 0 )
+            return _listSegment;
+        const size_t stride = ( triangleCount + kMaxPreviewTriangleCount - 1 ) / kMaxPreviewTriangleCount;
+        _listSegment.reserve( ( triangleCount / stride + 1 ) * 6 );
+        for ( size_t triangle = 0; triangle < triangleCount; triangle += stride )
+        {
+            const float3 pointA = float3::transform( _mesh._listPosition[triangle * 3], meshToWorld );
+            const float3 pointB = float3::transform( _mesh._listPosition[triangle * 3 + 1], meshToWorld );
+            const float3 pointC = float3::transform( _mesh._listPosition[triangle * 3 + 2], meshToWorld );
+            _listSegment.push_back( pointA );
+            _listSegment.push_back( pointB );
+            _listSegment.push_back( pointB );
+            _listSegment.push_back( pointC );
+            _listSegment.push_back( pointC );
+            _listSegment.push_back( pointA );
+        }
+        return _listSegment;
+    }
+
+    /** @brief 격자 제어점 고름 — 고른 점과 그 주인 모디파이어, 함께 옮길 대칭 축입니다. */
+    class MeshModifierEditorSubsystem::ControlPointSelection final
+    {
+    public:
+        ControlPointSelection()
+            : _selected{}
+            , _ownerID{}
+            , _mirrorAxis{ 0 }
+            , _bMirrorEditing{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+
+        /** @brief 지금 고른 모디파이어 @p pSelected 의 점이면 그 번호, 아니면 -1 입니다. */
+        int32 get( const MeshModifier* pSelected ) const
+        {
+            const bool bSameOwner = pSelected != nullptr && _ownerID.isValid() && pSelected->getInstanceID() == _ownerID;
+            return bSameOwner ? _selected.get() : ListSelection::kNone;
+        }
+        void select( const MeshModifier* pSelected, int32 index )
+        {
+            _selected.select( index );
+            _ownerID = pSelected != nullptr ? pSelected->getInstanceID() : IdentityToken{};
+        }
+        void clear() { _selected.clear(); }
+
+        bool   isMirrorEditing() const { return _bMirrorEditing; }
+        void   setMirrorEditing( bool bMirrorEditing ) { _bMirrorEditing = bMirrorEditing; }
+        uint32 getMirrorAxis() const { return _mirrorAxis; }
+        void   setMirrorAxis( uint32 axisIndex ) { _mirrorAxis = axisIndex <= 2u ? axisIndex : 0u; }
+
+    private:
+        ListSelection          _selected;
+        IdentityToken          _ownerID; ///< 점을 고를 때 고른 모디파이어의 인스턴스 토큰. 지운 뒤 같은 주소에 새 모디파이어가 나도, 다시 지은 스택이어도 갈린다
+        uint32                 _mirrorAxis;
+        uint8                  _bMirrorEditing : 1;
+        [[maybe_unused]] uint8 _reserved       : 7;
+    };
+
     expected<void> MeshModifierEditorSubsystem::setTargetFromSelection()
     {
         return setTarget( editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject() );
@@ -291,55 +634,29 @@ namespace sw::editor
 
     MeshModifierEditorSubsystem::MeshModifierEditorSubsystem()
         : _stack{}
-        , _gpuPreviewMesh{}
-        , _bGPUPreviewColored{ SW_FALSE }
-        , _bShadedPreview{ SW_TRUE }
         , _bPreviewDirty{ SW_TRUE }
-        , _bStagePreviewDirty{ SW_TRUE }
-        , _bInputBoundsDirty{ SW_TRUE }
-        , _bPreviewSegmentDirty{ SW_TRUE }
-        , _bStageSegmentDirty{ SW_TRUE }
-        , _bMirrorEditing{ SW_FALSE }
         , _bPreviewPlaying{ SW_FALSE }
-        , _gpuBlockingIndex{ constant::InvalidIndex::kInt32 }
-        , _cpuPreviewMesh{}
-        , _originalMesh{}
-        , _listGPUProgram{}
-        , _previewMesh{}
-        , _stagePreviewMesh{}
-        , _prefixMesh{}
-        , _listPrefixInputBounds{}
-        , _listPrefixInputWeight{}
-        , _listPreviewSegment{}
-        , _previewSegmentMeshToWorld{}
-        , _listStageSegment{}
-        , _stageSegmentMeshToWorld{}
+        , _reserved{ 0 }
+        , _pPrefixCache{ make_unique<PrefixCache>() }
+        , _pShadedPreview{ make_unique<ShadedPreview>() }
+        , _pSegmentPreview{ make_unique<SegmentPreview>() }
+        , _pControlPoint{ make_unique<ControlPointSelection>() }
         , _listPreviewInputBounds{}
         , _listPreviewInputWeight{}
-        , _prefixKey{}
-        , _prefixMeshToWorld{}
-        , _prefixTime{ 0.0f }
-        , _prefixEnd{ constant::InvalidIndex::kInt32 }
         , _sourceData{}
         , _listSourcePosition{}
         , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() ) ) }
-        , _history{ _pDocument->getStack() }
         , _readWidgetInteraction{}
-        , _savedStackText{ string{} }
         , _meshPath{}
         , _sourceBounds{ AABB::empty() }
         , _target{}
         , _textureSampler{ editor::EditorSubsystem::getSubsystem<AssetPaths>() } // 표본은 작업 스레드에서 돈다 — 경로 상태는 만드는 여기(에디터 스레드)서 찾아 넘긴다
         , _modifierInputs{ *this }
         , _previewTime{ 0.0f }
-        , _stagePreviewIndex{ constant::InvalidIndex::kInt32 }
         , _selectedIndex{}
-        , _inputBounds{ AABB::empty() }
-        , _selectedControlPoint{}
-        , _pointOwnerID{}
-        , _mirrorAxis{ 0 }
     {
-        _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
+        // 스택 글의 되돌리기 기록은 문서가 저장한 글과 함께 든다
+        _pDocument->getTextHistory().bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         {
             const expected<string> text = _stack.makeJSONText( JSONValue::kCompactIndent );
             if ( text.has_value() )
@@ -348,9 +665,9 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.UndoSnapshotNotWritable", "Mesh modifier undo snapshot could not be written as JSON: %# - undoing this edit will be refused", text.error() );
             return string{};
         } ),
-                       SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
+                                           SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
         { return applyStackText( text ); } ),
-                       SW_DELEGATE_METHOD( UndoRecorder::InteractionDelegate, &MeshModifierEditorSubsystem::readEditInteraction, this ) );
+                                           SW_DELEGATE_METHOD( UndoRecorder::InteractionDelegate, &MeshModifierEditorSubsystem::readEditInteraction, this ) );
     }
 
     MeshModifierEditorSubsystem::~MeshModifierEditorSubsystem() = default;
@@ -406,19 +723,28 @@ namespace sw::editor
             clearTarget();
             return unexpected( sidecar.error() );
         }
-        _savedStackText = _stack.makeJSONText( JSONValue::kCompactIndent ); // 사이드카가 없으면 빈 스택이 저장된 상태다(못 만들면 오류 값 - 저장되지 않은 것으로 본다)
-        if ( _savedStackText.has_value() )
-            _pDocument->markSaved();
-        else
-            _pDocument->markUnsaved();
+        markStackSaved(); // 사이드카가 없으면 빈 스택이 저장된 상태다
         markDirty();
         return {};
     }
 
     bool MeshModifierEditorSubsystem::isStackUnsaved() const
     {
-        // 저장 글을 못 만들었으면(잘못된 UTF-8) 저장되지 않은 것으로 본다 - 저장을 시도하면 이유가 남는다.
-        return hasTarget() && ( _pDocument->isUnsaved() || _savedStackText.has_value() == false );
+        return hasTarget() && _pDocument->isUnsaved();
+    }
+
+    void MeshModifierEditorSubsystem::markStackSaved()
+    {
+        // 저장 글을 못 만들면(잘못된 UTF-8) 빈 글로 두고 미저장으로 본다 - 빈 글은 읽기가 거절해 저장 상태로 돌리기가 이유를 남긴다.
+        // 끄는 구간을 쥐고 있으면 지금 판은 구간 앞의 것이라 저장 지점으로 삼지 않는다.
+        EditSnapshotHistory<string>& history = _pDocument->getTextHistory();
+        expected<string>             text    = _stack.makeJSONText( JSONValue::kCompactIndent );
+        const bool                   bSaved  = text.has_value() && history.isHolding() == false;
+        history.markSaved( text.has_value() ? std::move( *text ) : string{} );
+        if ( bSaved )
+            _pDocument->markSaved();
+        else
+            _pDocument->markUnsaved();
     }
 
     expected<string> MeshModifierEditorSubsystem::tryMakeSidecarText() const
@@ -448,57 +774,41 @@ namespace sw::editor
         bool bRestored = false;
         applyEdit( [this, &bRestored]
         {
-            bRestored = _savedStackText.has_value() && _stack.readJSONText( *_savedStackText );
+            bRestored = _stack.readJSONText( _pDocument->getTextHistory().getSaved() );
             _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
         } );
         if ( bRestored == false )
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould", "Mesh modifier stack of %# could not be restored to its saved state - undo brings the edits back", _meshPath.c_str() );
-        else if ( _history.isHolding() == false )
-            _pDocument->markSaved(); // 되돌리기 단계를 남겼지만 내용은 저장한 사이드카와 같다
+        else
+            markStackSaved(); // 되돌리기 단계를 남겼지만 내용은 저장한 사이드카와 같다
     }
 
     void MeshModifierEditorSubsystem::shutdownSubsystem()
     {
-        restoreOriginalMesh();
-        _gpuPreviewMesh = nullptr;
+        _pShadedPreview->clear( findTargetMesh() );
     }
 
     void MeshModifierEditorSubsystem::resetToFreshEditor()
     {
         clearTarget();
-        _history.reset( {} );
     }
 
     void MeshModifierEditorSubsystem::clearTarget()
     {
-        restoreOriginalMesh(); // 옛 대상이 살아 있으면 원래 메시로 - 대상이 바뀌면 미리보기 메시도 새로 만든다
-        _gpuPreviewMesh   = nullptr;
-        _gpuBlockingIndex = constant::InvalidIndex::kInt32;
+        _pShadedPreview->clear( findTargetMesh() ); // 옛 대상이 살아 있으면 원래 메시로 - 대상이 바뀌면 미리보기 메시도 새로 만든다
+        _pPrefixCache    = make_unique<PrefixCache>();
+        _pSegmentPreview = make_unique<SegmentPreview>();
+        _pControlPoint->clear(); // 대칭 편집 설정은 대상이 바뀌어도 남는다
         _stack.clear();
-        _previewMesh          = MeshModifierMesh{};
-        _stagePreviewMesh     = MeshModifierMesh{};
-        _prefixMesh           = MeshModifierMesh{};
-        _bPreviewSegmentDirty = SW_TRUE;
-        _bStageSegmentDirty   = SW_TRUE;
-        _listPrefixInputBounds.clear();
-        _listPrefixInputWeight.clear();
-        _prefixKey.clear();
-        _prefixEnd  = constant::InvalidIndex::kInt32; // 다음 refreshPreview 가 앞부분 캐시를 새로 건다
         _sourceData = MeshAssetData{};
         _listSourcePosition.clear();
         _meshPath.clear();
         _sourceBounds = AABB::empty();
         _target       = GameObjectHandle{};
         _selectedIndex.clear();
-        _stagePreviewIndex = constant::InvalidIndex::kInt32;
-        _inputBounds       = AABB::empty();
-        _selectedControlPoint.clear();
-        _history.reset( {} );
-        _savedStackText = string{};
+        _pDocument->getTextHistory().reset( {} );
         _pDocument->markSaved();
         markDirty();
-        _bStagePreviewDirty = SW_TRUE;
-        _bInputBoundsDirty  = SW_TRUE;
     }
 
     GameObject* MeshModifierEditorSubsystem::findTarget() const
@@ -506,14 +816,23 @@ namespace sw::editor
         return _target.isValid() ? EditorSceneUtil::findGameObject( _target ) : nullptr;
     }
 
-    void MeshModifierEditorSubsystem::runEdit( const Delegate<void()>& edit )
+    MeshComponent* MeshModifierEditorSubsystem::findTargetMesh() const
     {
-        (void)_history.getEditRecorder().edit( "Edit", [&edit]
-        {
-            edit();
-            return true;
-        } );
+        const GameObject* pObject = findTarget();
+        return pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+    }
+
+    void MeshModifierEditorSubsystem::flushEdit()
+    {
+        _pDocument->getTextHistory().flush();
+    }
+
+    bool MeshModifierEditorSubsystem::runEdit( const Delegate<bool()>& edit )
+    {
+        const bool bChanged = _pDocument->getTextHistory().getEditRecorder().edit( "Edit", [&edit]
+        { return edit(); } );
         markDirty();
+        return bChanged;
     }
 
     EditInteraction MeshModifierEditorSubsystem::readEditInteraction() const
@@ -536,27 +855,24 @@ namespace sw::editor
     {
         if ( _bPreviewDirty == false || hasTarget() == false )
             return;
-        _bPreviewDirty      = SW_FALSE;
-        _bStagePreviewDirty = SW_TRUE; // 단계 미리보기도 같은 스택 상태를 따라간다
+        _bPreviewDirty = SW_FALSE;
         // 구간 이름이 미리보기 비용의 측정 질문이 읽는 자리다: 스택 적용(CPU) → 셰이딩 미리보기 갱신(GPU 프로그램 또는 CPU 결과 메시).
         SW_PROFILE_SCOPE( "Editor.MeshModifiers.Refresh" );
         MeshModifierEvaluation evaluation = makeEvaluation();
         updatePrefixCache( evaluation, true );
         // 고른 모디파이어 앞까지는 캐시를 이어 쓰고 그 뒤만 다시 건다 - 끌기 · 입력 중에는 보통 고른 것만 바뀐다
-        _previewMesh                                   = _prefixMesh;
-        _listPreviewInputBounds                        = _listPrefixInputBounds; // 복사 대입이라 멤버가 쥔 저장 공간을 다시 쓴다
-        _listPreviewInputWeight                        = _listPrefixInputWeight;
-        const vector<AABB>&            listInputBounds = _listPreviewInputBounds;
-        const vector<vector<float32>>& listInputWeight = _listPreviewInputWeight;
-        evaluation._pListInputBounds                   = &_listPreviewInputBounds; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
-        evaluation._pListInputWeight                   = &_listPreviewInputWeight; // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
+        MeshModifierMesh& previewMesh = _pSegmentPreview->beginFullUpdate();
+        previewMesh                   = _pPrefixCache->getMesh(); // 복사 대입이라 멤버가 쥔 저장 공간을 다시 쓴다
+        _listPreviewInputBounds       = _pPrefixCache->getInputBounds();
+        _listPreviewInputWeight       = _pPrefixCache->getInputWeight();
+        evaluation._pListInputBounds  = &_listPreviewInputBounds; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
+        evaluation._pListInputWeight  = &_listPreviewInputWeight; // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
         {
             SW_PROFILE_SCOPE( "Editor.MeshModifiers.Apply" );
-            _stack.applyRange( _previewMesh, evaluation, _prefixEnd, _stack.getModifierCount() );
-            _stack.finishApply( _previewMesh );
+            _stack.applyRange( previewMesh, evaluation, _pPrefixCache->getEnd(), _stack.getModifierCount() );
+            _stack.finishApply( previewMesh );
         }
-        _bPreviewSegmentDirty = SW_TRUE;
-        updateShadedPreview( evaluation, listInputBounds, listInputWeight );
+        _pShadedPreview->update( findTargetMesh(), _stack, _sourceData._listVertex, previewMesh, evaluation );
     }
 
     MeshModifierEvaluation MeshModifierEditorSubsystem::makeEvaluation() const
@@ -575,128 +891,36 @@ namespace sw::editor
     void MeshModifierEditorSubsystem::updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged )
     {
         const int32 prefixEnd = MathUtil::clamp( _selectedIndex.get(), 0, _stack.getModifierCount() );
-        if ( bStackChanged == false && prefixEnd == _prefixEnd )
-            return;
-        // 앞부분의 결과는 앞부분 모디파이어 상태(저장 글) · 시간 · 메시 변환으로 정해진다. 셋이 같으면 다시 걸지 않는다
-        // 열쇠를 못 만들면(잘못된 UTF-8) 같다고 보지 않고 매번 다시 건다.
-        expected<string> key   = _stack.makePrefixJSONText( prefixEnd );
-        const bool       bSame = key.has_value() && prefixEnd == _prefixEnd && *key == _prefixKey && evaluation._time == _prefixTime && evaluation._meshToWorld == _prefixMeshToWorld;
-        if ( bSame )
-            return;
-        _prefixEnd         = prefixEnd;
-        _prefixKey         = key.has_value() ? std::move( *key ) : string{};
-        _prefixTime        = evaluation._time;
-        _prefixMeshToWorld = evaluation._meshToWorld;
-        makeSourceMesh( _prefixMesh );
-        _listPrefixInputBounds.clear();
-        _listPrefixInputWeight.clear();
-        MeshModifierEvaluation prefixEvaluation = evaluation;
-        prefixEvaluation._pListInputBounds      = &_listPrefixInputBounds;
-        prefixEvaluation._pListInputWeight      = &_listPrefixInputWeight;
-        _stack.applyRange( _prefixMesh, prefixEvaluation, 0, prefixEnd );
-        _bInputBoundsDirty  = SW_TRUE;
-        _bStagePreviewDirty = SW_TRUE;
+        if ( _pPrefixCache->update( _stack, _sourceData._listVertex, evaluation, prefixEnd, bStackChanged ) )
+            _pSegmentPreview->markStageDirty();
     }
 
     void MeshModifierEditorSubsystem::setShadedPreviewEnabled( bool bEnabled )
     {
-        if ( _bShadedPreview == bEnabled )
+        if ( _pShadedPreview->isEnabled() == bEnabled )
             return;
-        _bShadedPreview = bEnabled;
-        _bPreviewDirty  = SW_TRUE; // 다음 refreshPreview 가 끼우거나 되돌린다
-        if ( bEnabled == false )
-            restoreOriginalMesh();
+        _pShadedPreview->setEnabled( bEnabled, findTargetMesh() );
+        markDirty(); // 다음 refreshPreview 가 끼우거나 되돌린다
     }
 
-    void MeshModifierEditorSubsystem::updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds,
-                                                           const vector<vector<float32>>& listInputWeight )
+    bool MeshModifierEditorSubsystem::isShadedPreviewEnabled() const
     {
-        (void)MeshModifierGPUProgram::canMake( _stack, &_gpuBlockingIndex );
-        GameObject*    pObject   = findTarget();
-        MeshComponent* pMeshComp = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-        if ( _bShadedPreview == false || pMeshComp == nullptr )
-        {
-            restoreOriginalMesh();
-            return;
-        }
-        // 텍스처를 읽는 모디파이어가 있으면 프로그램이 정점 UV 표를 싣는다(원본 UV 와 같다 - UV 를 바꾸는 모디파이어는 GPU 로 못 옮기는 쪽이다)
-        const vector<float2>* pListUV = _previewMesh.hasUV() ? &_previewMesh._listUV : nullptr;
-        if ( MeshModifierGPUProgram::tryMake( _stack, evaluation, listInputBounds, &listInputWeight, static_cast<uint32>( _previewMesh._listPosition.size() ), pListUV, _listGPUProgram ) )
-        {
-            // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
-            // 메시 하나를 동적 메시로 만들어 두고 색만 갱신한다(모프의 레스트는 처음 정점 그대로다). 색을 안 칠하는 스택이 되면 원본 색으로 한 번 되돌린다.
-            const bool bPaintsColor = MeshModifierEditorSubsystemInternal::hasColorPainter( _stack );
-            const bool bFresh       = _gpuPreviewMesh == nullptr;
-            const bool bWriteColors = bFresh || bPaintsColor || _bGPUPreviewColored;
-            if ( bWriteColors )
-            {
-                shared_ptr<Mesh>   gpuMesh    = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuPreviewMesh;
-                vector<MeshVertex> listVertex = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._listVertex, _previewMesh ) : _sourceData._listVertex;
-                if ( gpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
-                    return; // 빈 원본 - 그릴 것이 없다
-                if ( bFresh )
-                    gpuMesh->setGPUMorphEnabled( true );
-                else if ( pMeshComp->getMesh() == gpuMesh )
-                    pMeshComp->markMeshGeometryDirty();
-                _gpuPreviewMesh     = std::move( gpuMesh );
-                _bGPUPreviewColored = bPaintsColor;
-            }
-            _gpuPreviewMesh->setGPUDeformProgram( _listGPUProgram );
-            mountPreviewMesh( *pMeshComp, _gpuPreviewMesh );
-            _cpuPreviewMesh = nullptr;
-            return;
-        }
-        // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 동적 메시 하나를 두고 정점만 바꾼다(`Mesh::setDynamicVertices`)
-        // - 끌기 중 프레임마다 메시를 새로 만들지 않는다. 원본이 삼각형 목록이라(`expandToTriangleList`) 인덱스가 그대로 맞는다.
-        SW_PROFILE_SCOPE( "Editor.MeshModifiers.CPUMesh" );
-        SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( _previewMesh._listPosition.size() ) );
-        vector<MeshVertex> listVertex = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, _previewMesh );
-        const bool         bReuse     = _cpuPreviewMesh != nullptr && _cpuPreviewMesh->getVertexCount() == listVertex.size();
-        shared_ptr<Mesh>   cpuMesh    = bReuse ? _cpuPreviewMesh : Mesh::create( MeshCPUAccess::Keep );
-        if ( cpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
-            return; // 빈 원본 - 그릴 것이 없다
-        if ( pMeshComp->getMesh() == cpuMesh )
-            pMeshComp->markMeshGeometryDirty();
-        else
-            mountPreviewMesh( *pMeshComp, cpuMesh );
-        _cpuPreviewMesh = std::move( cpuMesh );
+        return _pShadedPreview->isEnabled();
     }
 
-    void MeshModifierEditorSubsystem::mountPreviewMesh( MeshComponent& meshComponent, const shared_ptr<Mesh>& mesh )
+    bool MeshModifierEditorSubsystem::isGPUPreviewActive() const
     {
-        const shared_ptr<Mesh>& current      = meshComponent.getMesh();
-        const bool              bOursMounted = current != nullptr && ( current == _gpuPreviewMesh || current == _cpuPreviewMesh );
-        if ( current == mesh )
-            return;
-        if ( bOursMounted == false )
-            _originalMesh = current; // 처음 끼우거나, 그사이 누가 다른 메시를 걸었다
-        meshComponent.setMesh( mesh );
+        return _pShadedPreview->isGPUActive();
     }
 
-    void MeshModifierEditorSubsystem::restoreOriginalMesh()
+    int32 MeshModifierEditorSubsystem::getGPUPreviewBlockingIndex() const
     {
-        if ( _originalMesh == nullptr )
-            return;
-        GameObject*    pObject   = findTarget();
-        MeshComponent* pMeshComp = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-        // 그사이 누가 다른 메시를 걸었으면(메시 id 변경 · 되돌리기) 그쪽을 존중한다
-        const bool bOursMounted = pMeshComp != nullptr && ( pMeshComp->getMesh() == _gpuPreviewMesh || pMeshComp->getMesh() == _cpuPreviewMesh );
-        if ( bOursMounted )
-            pMeshComp->setMesh( _originalMesh );
-        _originalMesh   = nullptr;
-        _cpuPreviewMesh = nullptr;
+        return _pShadedPreview->getGPUBlockingIndex();
     }
 
     const vector<float3>& MeshModifierEditorSubsystem::getOrCreatePreviewSegments()
     {
-        const float4x4 meshToWorld = computeMeshToWorld();
-        if ( _bPreviewSegmentDirty || ( meshToWorld == _previewSegmentMeshToWorld ) == false )
-        {
-            _bPreviewSegmentDirty      = SW_FALSE;
-            _previewSegmentMeshToWorld = meshToWorld;
-            makeSegments( _previewMesh, meshToWorld, _listPreviewSegment );
-        }
-        return _listPreviewSegment;
+        return _pSegmentPreview->getOrCreateFull( computeMeshToWorld() );
     }
 
     const vector<float3>& MeshModifierEditorSubsystem::getOrCreateStagePreviewSegments()
@@ -705,29 +929,10 @@ namespace sw::editor
         const int32 lastIndex       = _selectedIndex.get();
         const bool  bNoNextModifier = hasTarget() == false || lastIndex < 0 || lastIndex + 1 >= _stack.getModifierCount();
         if ( bNoNextModifier )
-        {
-            _listStageSegment.clear();
-            _bStageSegmentDirty = SW_TRUE;
-            return _listStageSegment;
-        }
+            return _pSegmentPreview->clearStage();
         const MeshModifierEvaluation evaluation = makeEvaluation();
         updatePrefixCache( evaluation, false ); // 고른 번호만 바뀌었으면 앞부분 캐시를 그 번호로 옮긴다
-        if ( _bStagePreviewDirty || _stagePreviewIndex != lastIndex )
-        {
-            _bStagePreviewDirty = SW_FALSE;
-            _stagePreviewIndex  = lastIndex;
-            // 앞부분 캐시(고른 것 앞까지)에 고른 모디파이어 하나만 더 건다. 법선 재계산은 위치에 영향이 없어 건너뛴다(선만 그린다)
-            _stagePreviewMesh = _prefixMesh;
-            _stack.applyRange( _stagePreviewMesh, evaluation, lastIndex, lastIndex + 1 );
-            _bStageSegmentDirty = SW_TRUE;
-        }
-        if ( _bStageSegmentDirty || ( evaluation._meshToWorld == _stageSegmentMeshToWorld ) == false )
-        {
-            _bStageSegmentDirty      = SW_FALSE;
-            _stageSegmentMeshToWorld = evaluation._meshToWorld;
-            makeSegments( _stagePreviewMesh, evaluation._meshToWorld, _listStageSegment );
-        }
-        return _listStageSegment;
+        return _pSegmentPreview->getOrCreateStage( _stack, _pPrefixCache->getMesh(), evaluation, lastIndex );
     }
 
     const AABB& MeshModifierEditorSubsystem::updateSelectedModifierInputBounds()
@@ -739,42 +944,13 @@ namespace sw::editor
             return _sourceBounds; // 첫 모디파이어의 입력은 원본 그대로다
         // 고른 모디파이어의 입력 = 앞부분 캐시(앞 모디파이어까지 건 결과). 캐시가 다시 걸렸을 때만 상자를 다시 센다
         updatePrefixCache( makeEvaluation(), false );
-        if ( _bInputBoundsDirty )
-        {
-            _bInputBoundsDirty = SW_FALSE;
-            _inputBounds       = AABB::fromPoints( _prefixMesh._listPosition );
-        }
-        return _inputBounds.isValid() ? _inputBounds : _sourceBounds;
-    }
-
-    void MeshModifierEditorSubsystem::makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outListSegmentPoint )
-    {
-        outListSegmentPoint.clear();
-        const size_t triangleCount = mesh._listPosition.size() / 3;
-        if ( triangleCount == 0 )
-            return;
-        const size_t stride = ( triangleCount + kMaxPreviewTriangleCount - 1 ) / kMaxPreviewTriangleCount;
-        outListSegmentPoint.reserve( ( triangleCount / stride + 1 ) * 6 );
-        for ( size_t triangle = 0; triangle < triangleCount; triangle += stride )
-        {
-            const float3 pointA = float3::transform( mesh._listPosition[triangle * 3], meshToWorld );
-            const float3 pointB = float3::transform( mesh._listPosition[triangle * 3 + 1], meshToWorld );
-            const float3 pointC = float3::transform( mesh._listPosition[triangle * 3 + 2], meshToWorld );
-            outListSegmentPoint.push_back( pointA );
-            outListSegmentPoint.push_back( pointB );
-            outListSegmentPoint.push_back( pointB );
-            outListSegmentPoint.push_back( pointC );
-            outListSegmentPoint.push_back( pointC );
-            outListSegmentPoint.push_back( pointA );
-        }
+        const AABB& inputBounds = _pPrefixCache->getOrCreateMeshBounds();
+        return inputBounds.isValid() ? inputBounds : _sourceBounds;
     }
 
     float4x4 MeshModifierEditorSubsystem::computeMeshToWorld() const
     {
-        const GameObject* pObject = findTarget();
-        if ( pObject == nullptr )
-            return float4x4{};
-        const MeshComponent* pMesh = pObject->getComponent<MeshComponent>();
+        const MeshComponent* pMesh = findTargetMesh();
         return pMesh != nullptr ? pMesh->getWorldMatrix() : float4x4{};
     }
 
@@ -802,8 +978,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.FailedWriteMeshModifier", "Failed to write mesh modifier stack %#", path->c_str() );
             return false;
         }
-        _savedStackText = _stack.makeJSONText( JSONValue::kCompactIndent );
-        _pDocument->markSaved();
+        markStackSaved();
         SW_LOG_INFO_ID( "MeshModifierEditorSubsystem.MeshModifierStackSaved", "Mesh modifier stack saved to %#", path->c_str() );
         return true;
     }
@@ -820,8 +995,6 @@ namespace sw::editor
         if ( _stack.loadFromFile( *path ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
         _pDocument->getWriter().acceptRead( baseline );
-        _savedStackText = _stack.makeJSONText( JSONValue::kCompactIndent );
-        _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
         markDirty();
         return true;
@@ -830,13 +1003,16 @@ namespace sw::editor
     bool MeshModifierEditorSubsystem::reloadSidecar()
     {
         expected<bool> loaded = false;
-        applyEdit( [this, &loaded]
-        { loaded = loadSidecar(); } );
+        // 읽은 것이 없으면(문서가 없거나 못 읽음) 스택이 그대로라 되돌리기 단계를 올리지 않는다
+        const bool bLoaded = runEdit( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, &loaded]()
+        {
+            loaded = loadSidecar();
+            return loaded.has_value() && *loaded;
+        } ) );
         if ( loaded.has_value() == false )
             SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould2", "Mesh modifier stack %# could not be read", loaded.error().detail() );
-        const bool bLoaded = loaded.has_value() && *loaded;
-        if ( bLoaded && _history.isHolding() == false )
-            _pDocument->markSaved(); // 읽기가 저장 지점을 둔 뒤 단계가 올라갔다 — 읽은 스택이 저장 지점이다
+        if ( bLoaded )
+            markStackSaved(); // 단계가 올라간 뒤의 판이 저장 지점이다
         return bLoaded;
     }
 
@@ -845,8 +1021,8 @@ namespace sw::editor
         if ( hasTarget() == false || _sourceData._listVertex.empty() )
             return false;
         MeshModifierMesh mesh{};
-        makeSourceMesh( mesh );
-        _stack.apply( mesh, makeEvaluation() ); // 스택 입력 위치는 원본 위치라 `makeSourceMesh` 의 위치와 같다
+        MeshModifierEditorSubsystemInternal::fillSourceMesh( _sourceData._listVertex, mesh );
+        _stack.apply( mesh, makeEvaluation() ); // 스택 입력 위치는 원본 위치라 `fillSourceMesh` 의 위치와 같다
 
         MeshAssetData baked{};
         baked._listVertex     = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, mesh );
@@ -878,16 +1054,32 @@ namespace sw::editor
 
     int32 MeshModifierEditorSubsystem::getSelectedControlPoint() const
     {
-        const MeshModifier* pSelected  = _stack.findModifier( _selectedIndex.get() );
-        const bool          bSameOwner = pSelected != nullptr && _pointOwnerID.isValid() && pSelected->getInstanceID() == _pointOwnerID;
-        return bSameOwner ? _selectedControlPoint.get() : ListSelection::kNone;
+        return _pControlPoint->get( _stack.findModifier( _selectedIndex.get() ) );
     }
 
     void MeshModifierEditorSubsystem::setSelectedControlPoint( int32 index )
     {
-        _selectedControlPoint.select( index );
-        const MeshModifier* pSelected = _stack.findModifier( _selectedIndex.get() );
-        _pointOwnerID                 = pSelected != nullptr ? pSelected->getInstanceID() : IdentityToken{};
+        _pControlPoint->select( _stack.findModifier( _selectedIndex.get() ), index );
+    }
+
+    bool MeshModifierEditorSubsystem::isMirrorEditing() const
+    {
+        return _pControlPoint->isMirrorEditing();
+    }
+
+    void MeshModifierEditorSubsystem::setMirrorEditing( bool bMirrorEditing )
+    {
+        _pControlPoint->setMirrorEditing( bMirrorEditing );
+    }
+
+    uint32 MeshModifierEditorSubsystem::getMirrorAxis() const
+    {
+        return _pControlPoint->getMirrorAxis();
+    }
+
+    void MeshModifierEditorSubsystem::setMirrorAxis( uint32 axisIndex )
+    {
+        _pControlPoint->setMirrorAxis( axisIndex );
     }
 
     void MeshModifierEditorSubsystem::setPreviewTime( float32 time )
@@ -946,24 +1138,6 @@ namespace sw::editor
             outListPosition.push_back( float3::transform( listVertex[index].getPosition(), world ) );
         }
         return true;
-    }
-
-    void MeshModifierEditorSubsystem::makeSourceMesh( MeshModifierMesh& outMesh ) const
-    {
-        const size_t count = _sourceData._listVertex.size();
-        outMesh._listPosition.resize( count );
-        outMesh._listNormal.resize( count );
-        outMesh._listUV.resize( count );
-        outMesh._listColor.resize( count );
-        outMesh._listWeight.clear();
-        for ( size_t index = 0; index < count; ++index )
-        {
-            const MeshVertex& vertex     = _sourceData._listVertex[index];
-            outMesh._listPosition[index] = vertex.getPosition();
-            outMesh._listNormal[index]   = vertex.getNormal();
-            outMesh._listUV[index]       = vertex.getUV();
-            outMesh._listColor[index]    = float4{ vertex._arrColor[0], vertex._arrColor[1], vertex._arrColor[2], vertex._arrColor[3] };
-        }
     }
 
     SW_EDITOR_SUBSYSTEM( MeshModifierEditorSubsystem );

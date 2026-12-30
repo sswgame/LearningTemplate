@@ -80,7 +80,7 @@ namespace sw::editor
         AssetWriter&       getWriter() { return _writer; }
         const AssetWriter& getWriter() const { return _writer; }
         /**
-         * @brief 문서 글의 되돌리기 기록입니다(단계는 이 문서의 스택에 오른다). 글로 되돌리는 문서만 `bindBaseline` 으로 걸어 쓴다.
+         * @brief 문서 글의 되돌리기 기록입니다(단계는 이 문서의 스택에 오른다). 글로 되돌리는 문서만 걸어 쓴다(패널은 `bindBaseline`, 메시 모디파이어 세션은 `bind`).
          * @details 기록을 문서가 들어 창이 사라져도 스택과 함께 사라진다. 스택보다 먼저 사라지며 자기 단계를 뺀다.
          */
         EditSnapshotHistory<string, string>& getTextHistory() { return *_pTextHistory; }
