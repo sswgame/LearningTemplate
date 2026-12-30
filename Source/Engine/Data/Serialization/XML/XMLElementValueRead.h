@@ -36,7 +36,7 @@ namespace sw
      */
     struct XMLElementValueRead
     {
-        /** @brief 스스로 읽는 값(`load` 멤버, 예: 판정 창 · 경험치 곡선)을 가립니다. 스키마만으로 읽으면 손 읽기 칸이 빈 채로 들어간다. */
+        /** @brief 스스로 읽는 값(`load` 멤버, 예: 잠금 · 경험치 곡선)을 가립니다. 스키마만으로 읽으면 손 읽기 칸이 빈 채로 들어간다. */
         template <typename TValue, typename = void>
         struct HasOwnRead : std::false_type
         {

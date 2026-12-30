@@ -64,29 +64,28 @@ namespace sw
 
     bool AdventureDungeonCatalog::loadDungeon( const XMLNode& dungeonNode, ValidationContext& context )
     {
-        auto [dungeon, bValid] = XMLFields::readProperties<AdventureDungeonDef>( dungeonNode, context );
-        const auto readDoor    = [&]( const XMLNode& node, LockDef& outDoor )
+        // 회로(`<Gimmick>`)는 노드 종류마다 매개변수가 달라 제 형식(`GimmickDef`)이 읽는다.
+        static constexpr const utf8* kCircuitElement = "Gimmick";
+        auto [dungeon, bValid]                       = XMLFields::readProperties<AdventureDungeonDef>( dungeonNode, context, nullptr, []( const utf8* pName )
+        { return XMLNode::isSameName( pName, kCircuitElement ); } );
+        for ( LockDef& door : dungeon._listDoor )
         {
-            const bool bDoorRead = outDoor.load( node, context );
+            bValid = door.compileCondition( context ) && bValid;
             // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonState::Progress`)라 다른 아이템은 열 수단이 없다.
             const DungeonNames& names       = DungeonNames::get();
-            const bool          bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == names._smallKey || outDoor._keyItem == names._bossKey;
+            const bool          bDungeonKey = door.needsKey() == false || door._keyItem == names._smallKey || door._keyItem == names._bossKey;
             if ( bDungeonKey == false )
             {
-                context.addError( "AdventureDungeon.DoorKeyNotDungeonKey", "door '%#' key=\"%#\" must be SmallKey or BossKey", outDoor._id.c_str(), outDoor._keyItem.c_str() );
-                return false;
+                context.addError( "AdventureDungeon.DoorKeyNotDungeonKey", "door '%#' key=\"%#\" must be SmallKey or BossKey", door._id.c_str(), door._keyItem.c_str() );
+                bValid = false;
             }
-            if ( outDoor.isDial() )
+            if ( door.isDial() )
             {
-                context.addError( "AdventureDungeon.DoorHasCode", "door '%#' has code=\"...\" but dungeons have no dial", outDoor._id.c_str() );
-                return false;
+                context.addError( "AdventureDungeon.DoorHasCode", "door '%#' has code=\"...\" but dungeons have no dial", door._id.c_str() );
+                bValid = false;
             }
-            return bDoorRead;
-        };
-        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Lock", dungeon._listDoor, readDoor ) && bValid;
-        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._listTreasure ) && bValid;
-        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Device", context, dungeon._listDevice ) && bValid;
-        const XMLNode circuitNode = dungeonNode.findChild( "Gimmick" );
+        }
+        const XMLNode circuitNode = dungeonNode.findChild( kCircuitElement );
         if ( circuitNode )
         {
             // 회로 검증(겹친 노드 id · 모르는 종류 · 배선 · 매개변수)은 회로가 맡는다. 실행할 때 같은 기본 레지스트리로 짓는다(`AdventureDungeonState` 생성자).
@@ -97,7 +96,7 @@ namespace sw
                 (void)dungeon._circuit.addNode( device._id, DungeonNames::get()._deviceType );
             }
             bValid = bCircuitRead && Gimmick::validate( dungeon._circuit, GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
-            if ( circuitNode.findNextSibling( "Gimmick" ) )
+            if ( circuitNode.findNextSibling( kCircuitElement ) )
             {
                 context.addError( "AdventureDungeon.SecondCircuit", "<Dungeon id=\"%#\"> has a second <Gimmick> - put every device in one circuit", dungeon._id.c_str() );
                 bValid = false;

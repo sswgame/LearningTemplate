@@ -176,7 +176,6 @@ namespace sw
         , _rogueCatalog{}
         , _grading{}
         , _hook{}
-        , _defense{}
         , _motorSettings{}
         , _motorCount{ 0 }
     {
@@ -190,7 +189,6 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadStage>( "Stage" ),
             Element::of<&ActionPlatformerCatalog::loadPattern>( "Pattern" ),
             Element::of<&ActionPlatformerCatalog::loadGrading>( "Grading" ),
-            Element::of<&ActionPlatformerCatalog::loadDefense>( "Defense" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
             Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
             Element::of<&ActionPlatformerCatalog::loadRoom>( "Room" ),
@@ -218,15 +216,6 @@ namespace sw
         if ( bRogues == false || bPieces == false )
             return XMLElementReadResult::makeFailed();
         return result;
-    }
-
-    bool ActionPlatformerCatalog::loadDefense( const XMLNode& node, ValidationContext& context )
-    {
-        DefenseRules defense;
-        if ( defense.load( node, context ) == false )
-            return false;
-        _defense = std::move( defense ); // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
-        return true;
     }
 
     bool ActionPlatformerCatalog::loadHook( const XMLNode& node, ValidationContext& context )

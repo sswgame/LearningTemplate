@@ -14,9 +14,6 @@
 
 namespace sw
 {
-    class ValidationContext;
-    class XMLNode;
-
     /** @brief 판정 창 하나입니다. */
     REFLECT()
     struct SW_GAME_API TimingWindow
@@ -38,11 +35,14 @@ namespace sw
     /**
      * @class TimingJudge
      * @brief 창은 좁은 것부터 봅니다. 이른 쪽과 늦은 쪽 폭을 따로 둘 수 있습니다. 입력 지연을 보정하려고 늦게 누르는 쪽을 너그럽게 둘 때 씁니다.
-     *        XML: `<Parry><Window grade="Perfect" early="0.025" late="0.03"/>...</Parry>`. 창에 제 칸을 더하는 형식은 `TimingWindow` 를 물려받은 목록 칸으로 읽어 `setWindows` 에 넘깁니다.
+     *        XML: `PROPERTY( Name = "Parry" ) TimingJudge _parry{}` → `<Parry><Window grade="Perfect" early="0.025" late="0.03"/>...</Parry>`. 창에 제 칸을 더하는 형식은 `TimingWindow` 를 물려받은 목록 칸으로 읽어 `setWindows` 에 넘깁니다.
      */
+    REFLECT()
     class SW_GAME_API TimingJudge
     {
     public:
+        REFLECT_BODY();
+
         /** @brief 판정 결과입니다. */
         struct Result
         {
@@ -53,8 +53,8 @@ namespace sw
         };
 
         void setWindows( const vector<TimingWindow>& listWindow );
-        /** @brief `<Window>` 자식들을 읽습니다. 깨진 값 · 음수 폭이 있으면 오류를 남기고 창 표를 바꾸지 않은 채 false 입니다. */
-        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
+        /** @brief 창을 좁은 것부터 줄 세우고 가장 넓은 폭을 셉니다. 칸 읽기가 끝난 뒤에도 돈다(`SW_SERIALIZE_POST_READ`). */
+        void sortWindows();
 
         Result judge( float32 targetTime, float32 pressTime ) const;
         /** @brief 목표 @p targetTime 의 모든 창의 늦은 쪽이 닫히는 시각입니다. 놓침은 이 시각에 일어난 일이라, 여러 일을 시각 순으로 줄 세울 때 이 값을 키로 쓴다(갱신을 쪼갠 정도에 순서가 달라지지 않는다). */
@@ -66,8 +66,9 @@ namespace sw
         const vector<TimingWindow>& getWindows() const { return _listWindow; }
 
     private:
+        PROPERTY( XMLForm = Repeated, Name = "Window" )
         vector<TimingWindow> _listWindow{};                    ///< 좁은 것부터
-        Duration             _widestEarly{ Duration::zero() }; ///< 창들의 이른 폭 가운데 가장 넓은 것(`setWindows` 가 채운다 — 리듬 판은 노트마다 프레임마다 묻는다)
+        Duration             _widestEarly{ Duration::zero() }; ///< 창들의 이른 폭 가운데 가장 넓은 것(`sortWindows` 가 채운다 — 리듬 판은 노트마다 프레임마다 묻는다)
         Duration             _widestLate{ Duration::zero() };  ///< 창들의 늦은 폭 가운데 가장 넓은 것
     };
 } // namespace sw

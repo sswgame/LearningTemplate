@@ -8,13 +8,10 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
-#include <utility>
-
 namespace sw
 {
     LaneBattleCatalog::LaneBattleCatalog()
         : _rules{}
-        , _defense{}
     {
     }
 
@@ -25,11 +22,7 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                          = XMLCatalogElement<LaneBattleCatalog>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&LaneBattleCatalog::loadDefense>( "Defense" ),
-        };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
 
         // 규칙이 이름으로 찾는 것이 빠지면 판이 열린 뒤에 조용히 비므로 여기서 실패시킨다.
         for ( const LaneChampionDef& champion : _championCatalog.getAll() )
@@ -54,15 +47,6 @@ namespace sw
                 context.addError( "LaneBattleCatalog.CampWithoutUnit", "<Place id=\"%#\" type=\"Camp\"> 에 unit 이 없다", place._id.c_str() );
         }
         return result;
-    }
-
-    bool LaneBattleCatalog::loadDefense( const XMLNode& node, ValidationContext& context )
-    {
-        DefenseRules defense;
-        if ( defense.load( node, context ) == false )
-            return false;
-        _defense = std::move( defense );
-        return true;
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LaneBattleCatalog>::load`). */

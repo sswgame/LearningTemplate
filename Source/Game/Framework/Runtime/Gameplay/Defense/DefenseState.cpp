@@ -5,9 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
-
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
@@ -22,37 +19,6 @@ namespace sw
     {
         constexpr float32 kFullCircleDegrees = 360.0f;
     } // namespace
-
-    bool DefenseRules::load( const XMLNode& node, ValidationContext& context )
-    {
-        bool bValid = XMLFields::overlayProperties( node, *this, context );
-        _listCue.clear();
-        for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
-        {
-            if ( child.isElement() == false )
-                continue;
-            if ( child.isNamed( "Parry" ) )
-            {
-                bValid = _parry.load( child, context ) && bValid;
-            }
-            else if ( child.isNamed( "JustGuard" ) )
-            {
-                bValid = _justGuard.load( child, context ) && bValid;
-            }
-            else if ( child.isNamed( "Cue" ) )
-            {
-                auto [cue, bCueRead] = XMLFields::readProperties<DefenseCueDef>( child, context );
-                bValid               = bCueRead && bValid;
-                _listCue.push_back( cue );
-            }
-            else
-            {
-                context.addError( "Defense.UnknownElement", "<Defense> takes only <Parry>, <JustGuard> and <Cue>, not <%#>", child.getName() );
-                bValid = false;
-            }
-        }
-        return bValid;
-    }
 
     const DefenseCueDef* DefenseRules::findCue( DefenseType type ) const
     {

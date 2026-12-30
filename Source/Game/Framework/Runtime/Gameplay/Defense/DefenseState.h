@@ -27,7 +27,6 @@ namespace sw
     class GameObjectManager;
     class RegenGauge;
     class ValidationContext;
-    class XMLNode;
     struct ProjectileState;
 
     /** @brief 맞는 쪽의 가드 자세입니다. */
@@ -147,12 +146,13 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _reflectDamage{ 1.0f }; ///< 되받아친 탄의 피해 배율
 
-        TimingJudge           _parry{};     ///< 목표 시각은 공격이 닿는 순간이다
-        TimingJudge           _justGuard{}; ///< 패리 창보다 넓게 둔다
+        PROPERTY( Name = "Parry" )
+        TimingJudge _parry{}; ///< 목표 시각은 공격이 닿는 순간이다
+        PROPERTY( Name = "JustGuard" )
+        TimingJudge _justGuard{}; ///< 패리 창보다 넓게 둔다
+        PROPERTY( XMLForm = Repeated, Name = "Cue" )
         vector<DefenseCueDef> _listCue{};
 
-        /** @brief `<Defense>` 를 읽습니다. 깨진 값이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
         /** @brief @p type 의 연출입니다. 적지 않았으면 nullptr 입니다. */
         const DefenseCueDef* findCue( DefenseType type ) const;
         /** @brief @p type 의 VFX · 카메라 흔들림을 @p position 에 냅니다. 전용 서버는 연출 창구가 없어 아무 일도 없습니다(소리 · 히트스톱은 키트가 `findCue` 로 낸다). */
