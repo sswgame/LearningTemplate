@@ -4,7 +4,7 @@
  * @details 구현(`FrameCapture`)은 개발 도구(`Dev/Tools/Client/Capture`)가 정적 등록자(`AutoRegister`)로 만들기 함수를 건다. 읽는 쪽(사진 개발 명령 · 자동화 `<Screenshot>` ·
  *          에디터 사진 · 썸네일 · 반사 프로브 굽기)이 모두 개발 · 에디터 기능이라 배포 구성 · 전용 서버는 그 소스를 짓지 않고 `create` 가 nullptr 이다.
  *          그때 렌더러는 캡처 없이 그리고 사진 요청은 "쓰지 못함" 으로 끝난다(`Screenshot.NoPresentCapture`). 언리얼이 스크린샷 · 프레임 그랩(`FScreenshotRequest` ·
- *          `FFrameGrabber`)을 장면 렌더러 밖에 두는 것과 같은 구조이고, 등록 틀은 렌더 디버그 검사(`IRenderDebugHook`)와 같다.
+ *          `FFrameGrabber`)을 장면 렌더러 밖에 두는 것과 같은 구조이고, 등록 틀은 렌더 디버그 검사(`IRenderFrameValidator`)와 같다.
  *          디버그 검사에 합치지 않는다. 이쪽은 그리기 경로(Present 대상 고르기 · 출력 RT 복사)에 끼고 트랜지언트와 함께 놓여, 부르는 곳과 수명이 다르다.
  *
  *          Present 캡처: 백버퍼는 핸들이 없어 읽을 수 없고 트랜지언트만 읽을 수 있다. Present 가 읽는 첨부를 캡처하면 톤맵과 Present 에 합친 후처리가 빠지므로

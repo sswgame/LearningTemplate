@@ -29,7 +29,7 @@ namespace sw
 {
     class FrameRenderer;
     class IFrameCapture;
-    class IRenderDebugHook;
+    class IRenderFrameValidator;
     class OffscreenSceneRenderers;
     class IRHICommandContext;
     class IRHIDevice;
@@ -275,7 +275,7 @@ namespace sw
         /** @brief 아직 끝나지 않은 렌더 타깃 읽기를 버립니다(백엔드 교체 · 정지 전에 — 티켓이 팩토리보다 오래 살지 않게). */
         void discardPendingRenderTargetRead();
         /** @brief 주 렌더러의 개발 검사 셋입니다(렌더 타깃 창 읽기 · 픽셀 덤프). 개발 도구가 없는 구성 · 렌더러가 없으면 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugHook* findDebugChecks() const;
+        [[nodiscard]] IRenderFrameValidator* findDebugChecks() const;
         /** @brief 주 렌더러의 캡처입니다(사진 · 되읽기). 개발 도구가 없는 구성 · 렌더러가 없으면 nullptr 입니다. */
         [[nodiscard]] IFrameCapture* findCapture() const;
         /** @brief 지금 스레드에 그래픽스 컨텍스트가 있는지 확인합니다. 없으면 붙입니다. */

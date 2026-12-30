@@ -11,9 +11,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 
 namespace sw
 {

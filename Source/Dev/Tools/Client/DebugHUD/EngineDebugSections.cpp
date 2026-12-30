@@ -20,6 +20,7 @@
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
@@ -33,7 +34,6 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/RHISubsystem.h"
 #include "Engine/System/Console/DebugOverlaySubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"

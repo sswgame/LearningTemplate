@@ -60,10 +60,8 @@ namespace sw
     class Mesh;
     class RenderExtensionRegistrySubsystem;
     class FrameProfilerSubsystem;
-    class GPUPixelInspectorSubsystem;
     class MaterialCache;
     class MaterialInstance;
-    class RenderDebugRegistrySubsystem;
     class RenderTargetRegistrySubsystem;
     class Scene;
     class ShaderBindingLayout;

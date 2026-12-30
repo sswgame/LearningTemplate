@@ -322,9 +322,6 @@ namespace sw
         /** @brief (개발 구성) 이번 프레임이 @p texture 의 전이 · 복사 · 렌더 타깃을 기록한다고 적습니다 — 전송 판정(`IRHIDevice::acceptTextureUpload`)이 읽는다. */
         void recordTextureUse( RHITextureHandle texture );
 
-        /** @brief (개발 구성) 컴퓨트 슬롯에 건 버퍼를 지금 PSO 와 함께 `RHIComputeBindingLog` 에 적습니다(버퍼 보기 — 기록이 켜져 있을 때만). */
-        void recordComputeBindings();
-
         /** @brief 장치가 네이티브 bindless 인지입니다. 스트림마다 처음 한 번만 장치에 묻는다. */
         bool isNativeBindless() const;
         /** @brief `bindTextureParameter` · `bindComputeTextureParameter` 의 몸통입니다(단계 @p point 만 다르다). */

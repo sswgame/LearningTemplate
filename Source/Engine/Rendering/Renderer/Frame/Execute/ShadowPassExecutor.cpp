@@ -8,8 +8,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameSink.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -39,13 +40,8 @@ namespace sw
             const bool           bLocalShadow = input._passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
             const bool           bCacheLayer  = bShadows && bLocalShadow && recorder.prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
             recorder.beginDepthOnlyPass( context, passDepth, recorder.claimColorLoad( passDepth ) );
-#if defined( SW_DO_CHECKS )
-            RenderDebugRegistrySubsystem* const pDebug     = recorder._state._host._pRenderDebug;
-            const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();
-            const bool                          bCounted   = bRecording && recorder.isRenderingExtraView() == false; // 주 시점만 센다
-            if ( bShadows && bCounted )
-                pDebug->recordShadowViews( recorder.computeShadowTileCountPerView() );
-#endif
+            if ( bShadows && recorder.isRecordingDraws() )
+                SW_DEV_CALL( _renderFrame, onShadowViews( recorder.computeShadowTileCountPerView() ) );
             // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.
             if ( bShadows && bLocalShadow )
                 recorder.drawLocalShadowTiles( context, input._bTransparentBatch, bCacheLayer );

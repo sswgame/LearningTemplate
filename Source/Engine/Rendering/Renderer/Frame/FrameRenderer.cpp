@@ -14,6 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -37,7 +38,8 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"
 #include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameSink.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameValidator.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
@@ -400,12 +402,13 @@ namespace sw
 
     bool FrameRenderer::drawPacket( IRHIDevice* pDevice, RenderFramePacket& packet )
     {
+        RenderFrameDevSettings devSettings{};
+        if ( _state._host.isMainRenderer() )
+            SW_DEV_CALL( _renderFrame, onFrameBegin( devSettings ) );
+        _state._devSettings = devSettings;
         // 패스 고르기가 보는 것을 먼저 갖춘다 — 묶은 그래프의 앨리어싱 계획(확장 선언이 바뀌면 첨부의 수명이 바뀐다) → 풀 크기 → 씬 상태 → 고르기(주 시점 · 추가 뷰).
         if ( _bCallbacksBound == SW_FALSE )
             _bCallbacksBound = _recorder.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
-#if !defined( SW_SHIPPING )
-        RenderDebugRegistrySubsystem* const pRenderDebug = _state._host._pRenderDebug;
-#endif
         {
             // 그래프 앞의 준비 단계다. 업로드 토큰은 이 구간에서만 살고 그래프 기록(`submitFrame`) 전에 닫힌다.
             const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
@@ -438,23 +441,14 @@ namespace sw
             // 값 업로드와 바인딩은 드로우 직전에 ShaderParameterBinder 가 한다. 여기서는 시드만 채운다.
             _recorder.resetViewRecordState();
 
-#if !defined( SW_SHIPPING )
-            // 렌더링 런타임 디버그: 프레임 디버거 · 통계는 주 시점 씬 드로우를 센다(`FrameRecorder::drawBatchGroup` 의 허용), 그래프 사본은 요청한 프레임에 컴파일 결과를 옮긴다.
-            if ( pRenderDebug != nullptr )
-            {
-                pRenderDebug->beginFrame( _state._graph.getExecutionOrder() );
-                if ( pRenderDebug->getGraphCaptureRequest().take() )
-                    pRenderDebug->publishGraphs( { RenderGraphSnapshot::capture( _state._graph, "view" ), RenderGraphSnapshot::capture( _state._frameGraph, "frame" ) } );
-            }
-#endif
+            if ( _state._host.isMainRenderer() )
+                SW_DEV_CALL( _renderFrame, onGraphsReady( _state._graph, _state._frameGraph, _state._devSettings ) );
             SW_PROFILE_SCOPE( "RT.Packet.frameUploads" );
             prepareFrameUploads( phase );
         }
         const bool bDrew = submitFrame( pDevice, "executePacket" );
-#if !defined( SW_SHIPPING )
-        if ( pRenderDebug != nullptr )
-            pRenderDebug->endFrame();
-#endif
+        if ( _state._host.isMainRenderer() )
+            SW_DEV_CALL( _renderFrame, onFrameEnd() );
         // 건너뛴 프레임 뒤의 따라잡기 — GPU 입자가 다 따라잡았으면 이 패킷이 실은 건너뛴 번호까지 끝났다고 적는다(캡처 준비가 본다).
         if ( _state._host._pSimulationOnly != nullptr )
             _state._host._pSimulationOnly->reportDrawnFrame( packet._simulationOnlySerial, _state._particleRenderer.getGPUSimulation().getPendingStepCount() );
@@ -1222,7 +1216,7 @@ namespace sw
     void FrameRenderer::publishRenderTargets() const
     {
         RenderTargetRegistrySubsystem* const pRegistry = _state._host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
-        IRenderDebugHook* const              pChecks   = _recorder.findDebugChecks();
+        IRenderFrameValidator* const         pChecks   = _recorder.findDebugChecks();
         if ( pRegistry == nullptr || pChecks == nullptr )
             return;
 

@@ -5,14 +5,15 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIViewport.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIUsageSink.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
@@ -137,25 +138,6 @@ namespace sw
         for ( RHIRecordingBindings::RootConstants& constants : _bindings._arrRootConstants )
         {
             constants.markAllDirty();
-        }
-    }
-
-    void IRHICommandContext::recordComputeBindings()
-    {
-        if constexpr ( build::kShipping == false )
-        {
-            RHIComputeBindingLog& log = getContextDevice().getComputeBindingLog();
-            if ( log.isEnabled() == false || _bindings._computePSO == nullptr )
-                return;
-            const RHIShaderSlots& slots = _bindings.getSlots( RHIBindPoint::Compute );
-            for ( const RHIShaderSlotType type : { RHIShaderSlotType::ShaderResource, RHIShaderSlotType::UnorderedAccess } )
-            {
-                for ( uint32 slot = 0; slot < RHIShaderSlots::kShaderResourceCount; ++slot ) // 걸린 칸만 있다 — u 는 t 보다 좁다
-                {
-                    if ( slots.isBound( type, slot ) )
-                        log.record( slots.get( type, slot ), type == RHIShaderSlotType::UnorderedAccess, _bindings._computePSO, slot );
-                }
-            }
         }
     }
 
@@ -681,7 +663,7 @@ namespace sw
         if ( isRecordable( "dispatchCompute" ) == false )
             return;
         endRenderPassBefore( "dispatchCompute", RHIOutOfPassCommand::Dispatch );
-        recordComputeBindings();
+        SW_DEV_CALL( _rhiUsage, onComputeDispatch( getContextDevice(), _bindings ) );
         validateRootConstants( RHIBindPoint::Compute, "dispatchCompute" );
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 ); // 간접 디스패치도 같은 카운터다 — GPU 주도 단계(다중 뷰 컬링)의 전후 지표
         dispatchComputeNative( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
@@ -696,7 +678,7 @@ namespace sw
         if ( args.isEmpty() )
             return;
         endRenderPassBefore( "dispatchIndirect", RHIOutOfPassCommand::Dispatch );
-        recordComputeBindings();
+        SW_DEV_CALL( _rhiUsage, onComputeDispatch( getContextDevice(), _bindings ) );
         validateRootConstants( RHIBindPoint::Compute, "dispatchIndirect" );
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 );
         recordIndirectArgsUse( args );

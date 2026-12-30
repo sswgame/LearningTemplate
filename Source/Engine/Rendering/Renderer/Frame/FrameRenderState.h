@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameSink.h"
 #include "Engine/Rendering/Renderer/Frame/FrameMeshDeformState.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
@@ -51,9 +52,7 @@ namespace sw
 {
     class FrameProfilerSubsystem;
     class FrameSkipSubsystem;
-    class GPUPixelInspectorSubsystem;
     class MaterialCache;
-    class RenderDebugRegistrySubsystem;
     class RenderExtensionRegistrySubsystem;
     class RenderTargetRegistrySubsystem;
     class TaskSubsystem;
@@ -120,9 +119,10 @@ namespace sw
             RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
             RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
             MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
-            const GPUPixelInspectorSubsystem* _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.vertex` · `gpu.primitive` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
             FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
-            RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
+
+            /** @brief 호스트가 이은 렌더러(주 렌더러)면 true 입니다. 프로파일러는 필수 서비스라 이었으면 늘 있다. */
+            bool isMainRenderer() const { return _pProfiler != nullptr; }
         };
 
         /**
@@ -140,6 +140,8 @@ namespace sw
         RenderGraph _frameGraph{};
         /// @brief 주 렌더러만 하는 일의 상대입니다(`FrameRenderer::linkDependencies`). 셋업과 기록이 이것 하나를 본다. 화면 밖 렌더러는 비어 있다.
         Dependencies _host{};
+        /// @brief 이번 프레임에 개발 도구가 시키는 것입니다(`IRenderFrameSink::onFrameBegin`). `FrameRenderer::drawPacket` 이 프레임마다 다시 받는다. 화면 밖 렌더러와 배포는 늘 기본값이다.
+        RenderFrameDevSettings _devSettings{};
         /**
          * @brief 뷰 그래프의 트랜지언트 앨리어싱 계획입니다(레벨 수명이 겹치지 않고 서술이 같은 첨부가 텍스처 하나를 나눈다 — `RenderGraphAliasPlan::make`).
          * @details 콜백을 묶을 때(`FrameRecorder::registerPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).

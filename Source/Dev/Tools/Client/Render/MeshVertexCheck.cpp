@@ -6,6 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
@@ -13,7 +15,6 @@
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 namespace sw

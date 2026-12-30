@@ -46,7 +46,7 @@ namespace sw
     struct GPUMeshBatchPSO;
     class IRHICommandList;
     class IRHIDevice;
-    class IRenderDebugHook;
+    class IRenderFrameValidator;
     class RenderPipelineAsset;
     struct RHISurfaceRotation;
     class SharedConstantBufferTable;
@@ -103,7 +103,7 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 개발 검사 셋입니다(렌더 타깃 목록 공개 · 렌더 스레드 프레임 끝). 개발 도구가 없는 구성은 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _pDebugChecks.get(); }
+        [[nodiscard]] IRenderFrameValidator* findDebugChecks() const { return _pDebugChecks.get(); }
 
         FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                        FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
@@ -565,8 +565,8 @@ namespace sw
         DrawGroup countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const;
         /** @brief @p otherIndex 배치가 @p headIndex 배치와 같은 멀티 드로우 묶음에 들지 못하는 까닭입니다(그릴 수 있고 PSO · 정점 버퍼 · 머티리얼 바인딩이 같으면 `None`). */
         DrawGroupBreak findDrawGroupBreak( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const;
-        /** @brief 묶음 하나를 렌더 디버그 우편함에 적습니다(기록 중인 주 시점만). 프레임 디버거의 멈춤 지점 뒤면 false 입니다. */
-        [[nodiscard]] bool recordDrawGroup( const FramePassContext& context, const BatchDrawState& state, uint32 headIndex, const DrawGroup& group ) const;
+        /** @brief 이번 프레임의 씬 드로우 · 그림자 뷰를 개발 도구에 알릴지입니다. 렌더 타깃 창이 보는 풀이 주 시점의 것이라 주 시점만 알린다. */
+        bool isRecordingDraws() const;
         /**
          * @brief 묶음 하나를 그립니다 — 바뀐 배치 PSO 를 걸고(그때 정점 슬롯이 비므로 인스턴스 슬롯 스트림 · 메시 스트림도 다시 건다), 바뀐 정점 버퍼만 다시 걸고,
          *        머티리얼 바인딩 뒤 배치 @p headIndex 의 간접 인자부터 @p groupCount 개를 부릅니다.
@@ -634,7 +634,7 @@ namespace sw
         static bool canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
 
         /**
-         * @brief 그래프가 끝난 뒤 주 시점의 부동소수 컬러 패스 출력을 NaN · Inf 감시 컴퓨트로 훑게 합니다(`IRenderDebugHook::recordNanCheck`). 꺼져 있으면(`-gv_nanCheck` 없음 · 에뮬 백엔드 · 개발 도구 없음) 아무것도 하지 않는다.
+         * @brief 그래프가 끝난 뒤 주 시점의 부동소수 컬러 패스 출력을 NaN · Inf 감시 컴퓨트로 훑게 합니다(`IRenderFrameValidator::recordNanCheck`). 꺼져 있으면(`-gv_nanCheck` 없음 · 에뮬 백엔드 · 개발 도구 없음) 아무것도 하지 않는다.
          * @details 패스 이름 + 첨부 이름이 로그의 이름이다. 같은 텍스처를 가리키는 출력은 한 번만 훑는다. 텍스처는 훑기 위해 셰이더 읽기 상태로 옮기고 렌더 타깃 상태로 되돌린다.
          */
         void scanPassOutputsForNan( IRHIDevice* pDevice );
@@ -688,7 +688,7 @@ namespace sw
          * @brief Present 소스 어태치먼트 이름(Present 의 SourceColor 입력)입니다. 없거나 이번 프레임에 텍스처가 없으면 빈 이름입니다.
          */
         hashed_string resolvePresentSource() const;
-        /** @brief 개발 보기 `gpu.show <첨부>`(GPUPixelInspectorSubsystem)가 켜져 있으면 주 시점 Present 의 SourceColor 를 그 첨부로 다시 등록합니다. 선언한 입력 등록 뒤에 부릅니다. */
+        /** @brief 개발 보기 `gpu.show <첨부>`(`RenderFrameDevSettings::_visualizedAttachment`)가 켜져 있으면 주 시점 Present 의 SourceColor 를 그 첨부로 다시 등록합니다. 선언한 입력 등록 뒤에 부릅니다. */
         void registerVisualizedAttachment( FramePassContext& context );
         /**
          * @brief 개발 보기 `gpu.show <첨부>` 가 켜져 있으면 그 첨부를 @p cmd(주 시점 Present 패스의 리스트)에서 셰이더 읽기로 옮깁니다 — Present 가 선언하지 않은 첨부를 읽는 유일한 길이다.
@@ -696,10 +696,10 @@ namespace sw
          */
         void prepareVisualizedAttachment( IRHICommandList& cmd ) const;
         /**
-         * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 false 입니다.
-         * @details @p pOutTarget 은 이 뷰 풀의 첨부(참조)이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다). true 일 때 늘 채운다.
+         * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 nullptr 입니다.
+         * @details 이 뷰 풀에 없는 이름이면 텍스처가 빈 첨부입니다(부르는 쪽이 알린다).
          */
-        [[nodiscard]] bool tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& pOutTarget ) const;
+        [[nodiscard]] const TransientAttachmentPool::Attachment* findVisualizedTarget() const;
         /** @brief 지금 그리는 뷰의 트랜지언트 풀입니다. */
         TransientAttachmentPool&       getActivePool() { return _pActiveView->_transientPool; }
         const TransientAttachmentPool& getActivePool() const { return _pActiveView->_transientPool; }
@@ -730,8 +730,8 @@ namespace sw
         RenderGraphImportedResourceTable _viewResourceTable;
         /// @brief 지금 뷰의 패스 상태입니다(`selectGraphPlan` 의 실행 계획 열쇠). 용량을 뷰 · 프레임 사이에 다시 쓴다.
         vector<uint8> _listScratchPassState;
-        /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderDebugHook`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
-        unique_ptr<IRenderDebugHook> _pDebugChecks;
+        /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderFrameValidator`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
+        unique_ptr<IRenderFrameValidator> _pDebugChecks;
         /// @brief 레벨 콜백이 모은 버퍼 전이입니다(`transitionBuffers` 한 번). 레벨 콜백은 한 스레드에서만 돈다 — 용량을 프레임 사이에 다시 쓴다.
         RHIBufferTransitionBatch _levelBufferTransitions;
         /// @brief 이번 프레임에 레벨 콜백이 낸 전이 · UAV 배리어 수입니다(지표 `RT.Graph.transitions` — 그래프로 옮긴 단계가 이 수를 늘리지 않아야 한다).

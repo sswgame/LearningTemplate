@@ -18,7 +18,7 @@ namespace sw
 
     unique_ptr<IFrameCapture> IFrameCapture::create( IRHIDevice* const& pDevice, const TransientAttachmentPool& mainPool, const RenderPipelineAsset& pipeline )
     {
-        // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Dev/Tools/Client 를 짓지 않지만 렌더러는 짓는다(`IRenderDebugHook::create` 와 같다).
+        // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Dev/Tools/Client 를 짓지 않지만 렌더러는 짓는다(`IRenderFrameValidator::create` 와 같다).
         const Factory factory = IFrameCaptureInternal::getFactoryTarget().get();
         return factory != nullptr ? factory( pDevice, mainPool, pipeline ) : nullptr;
     }

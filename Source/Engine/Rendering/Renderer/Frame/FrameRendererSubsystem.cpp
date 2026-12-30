@@ -14,14 +14,12 @@
 #include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettingsSubsystem.h"
-#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
@@ -117,8 +115,6 @@ namespace sw
         host._pProfiler        = &engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
         host._pExtensions      = engine::EngineScopeUtil::findSubsystem<RenderExtensionRegistrySubsystem>();
         host._pRenderTargets   = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
-        host._pRenderDebug     = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
-        host._pPixelInspector  = engine::EngineScopeUtil::findSubsystem<GPUPixelInspectorSubsystem>();
         host._pSimulationOnly  = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>();
         host._pPinnedMaterials = &engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
 

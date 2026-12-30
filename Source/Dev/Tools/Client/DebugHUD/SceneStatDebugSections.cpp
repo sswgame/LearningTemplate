@@ -16,6 +16,7 @@
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
+#include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DebugLevelMapData.h"
 
@@ -24,7 +25,6 @@
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/RHISubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

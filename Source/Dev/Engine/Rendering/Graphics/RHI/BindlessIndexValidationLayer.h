@@ -6,7 +6,7 @@
  *          `-gv_validateBindlessIndex` 가 정한다. 원소 크기 표는 꺼져 있어도 적는다 — 늦게 켜도 그 전에 만든 버퍼를 본다. 거는 것이 핫 리로드하는 기능 DLL 이 아니라
  *          이 모듈이라 기능을 리로드해도 표와 보고 기록이 남는다. 같은 자리(패스, 필드, 원소)는 한 번만 남긴다.
  *          언리얼 RHI 검증 층(`FValidationRHI`, `-rhivalidation`)의 자리다. 디버그 이름 · 이벤트 표지는 백엔드 네이티브 호출로 끝나 RHI 에 둔다(언리얼 `SetResourceName`).
- *          프레임 단위 렌더 검사(`IRenderDebugHook`)와 합치지 않는다 — 그쪽은 렌더러가 프레임마다 한 번 부르고, 이쪽은 병렬 기록 워커가 바인드마다 부른다.
+ *          프레임 단위 렌더 검사(`IRenderFrameValidator`)와 합치지 않는다 — 그쪽은 렌더러가 프레임마다 한 번 부르고, 이쪽은 병렬 기록 워커가 바인드마다 부른다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

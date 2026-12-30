@@ -32,6 +32,8 @@ namespace sw
     struct EngineDevTable
     {
         Subscription::Target<build::PresentInDev<const class IAnimationPoseValidator>, Subscription::Capacity::Single> _animationPose{ "AnimationPose" };
+        Subscription::Target<build::PresentInDev<const class IRenderFrameSink>, Subscription::Capacity::Single>        _renderFrame{ "RenderFrame" };
+        Subscription::Target<build::PresentInDev<const class IRHIUsageSink>, Subscription::Capacity::Single>           _rhiUsage{ "RHIUsage" };
 
         static SW_API EngineDevTable s_table; ///< 정의는 .cpp 에 하나다. 헤더에 두면 DLL 마다 표가 생겨 건 구현이 런타임에 보이지 않는다
     };

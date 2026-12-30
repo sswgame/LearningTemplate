@@ -57,7 +57,6 @@ namespace sw
     class IRHICommandContext;
     class IRHICommandList;
     class IRHISwapChain;
-    class RHIComputeBindingLog;
     class RHIContractValidator;
     class ConstantBufferPagePool;
 
@@ -1075,8 +1074,6 @@ namespace sw
          *          병렬 기록 스레드에서 불러도 된다(등록 표를 읽기 잠금으로 읽는다). 등록 표가 없는 디바이스(테스트 목)는 늘 true 다.
          */
         virtual bool isBindlessIndexLive( RHIViewableType /*space*/, RHIDescriptorIndex /*index*/ ) const { return true; }
-        /** @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(개발 구성만 채운다 — 버퍼 보기). 병렬 기록 스레드에서 불러도 된다. */
-        RHIComputeBindingLog& getComputeBindingLog() const { return *_pComputeBindingLog; }
         /**
          * @brief 셰이더 메시지 링(`GPUMessageChannel`)의 쓰기 번호입니다. 무효면 링이 없다. 컨텍스트가 PSO 를 걸 때마다 두 단계의 `kGPUMessageUAV` 칸에 건다.
          * @details 패스마다 링을 걸면 거는 것을 빠뜨린 패스의 메시지가 조용히 사라진다. 한 곳에서 걸어 어느 셰이더든 메시지를 쓸 수 있게 한다.
@@ -1553,7 +1550,7 @@ namespace sw
         void waitForGPUIdleAtShutdown();
         /** @brief GPU 대기 뒤 해제 큐를 비웁니다. @p bIdle 은 `waitIdleInternal` 의 답이다. */
         void releaseAfterGPUWait( bool bIdle );
-        /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 냅니다. `beginFrame` 이 프레임에 한 번 부른다. */
+        /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 내고 bindless 점유를 개발 도구에 알립니다. `beginFrame` 이 프레임에 한 번 부른다. */
         void reportResourceCounts() const;
         /**
          * @brief 텍스처 번호 하나만 예약합니다. 어느 스레드에서든 부른다(병렬 기록 중에도 — 번호 발급기만 짧은 잠금으로 건드리고 기록 경로가 읽는 칸은 바꾸지 않는다).
@@ -1686,9 +1683,7 @@ namespace sw
         RHIReleaseQueue _transferReleaseQueue;
         /// @brief 작은 상수 버퍼 페이지 풀입니다(getConstantBufferPagePool 참고).
         unique_ptr<ConstantBufferPagePool> _pConstantBufferPagePool;
-        /// @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(getComputeBindingLog 참고).
-        unique_ptr<RHIComputeBindingLog> _pComputeBindingLog;
-        mutable atomic<uint32>           _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)
+        mutable atomic<uint32>             _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)
         /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
         RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).

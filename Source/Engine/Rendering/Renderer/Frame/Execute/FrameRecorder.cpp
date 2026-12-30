@@ -27,11 +27,11 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/FormatString.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
-#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
@@ -57,7 +57,8 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
-#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameSink.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameValidator.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
@@ -307,7 +308,7 @@ namespace sw
         , _meshletDrawCount{ 0 }
         , _meshletShadowDrawCount{ 0 }
     {
-        _pDebugChecks = IRenderDebugHook::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
+        _pDebugChecks = IRenderFrameValidator::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
     }
 
     void FrameRecorder::ensureResources()
@@ -376,6 +377,11 @@ namespace sw
         return true;
     }
 
+    bool FrameRecorder::isRecordingDraws() const
+    {
+        return _state._devSettings._bRecordDraws != SW_FALSE && isRenderingExtraView() == false;
+    }
+
     bool FrameRecorder::isDrawMergeEnabled() const
     {
         return _state._settings._bDrawMerge != SW_FALSE;
@@ -411,9 +417,9 @@ namespace sw
             _state._probeUpdater.recordUploads( *_pCmd );
             // 셋업이 새로 만든 화면 대상(HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
             _displayEncode.recordPendingClear( *_pCmd );
-            // 개발 검사(정점 대조 · RHI 계약)는 우편함이 있는 주 렌더러만 든다. 개발 도구를 짓지 않은 구성은 `create` 가 비어 늘 건너뛴다.
-            if ( _state._host._pRenderDebug != nullptr && _pDebugChecks != nullptr )
-                _pDebugChecks->recordAfterFrameUploads( *_pCmd, *pDevice, _state._gpuScene, *_state._host._pRenderDebug );
+            // 정점 대조 · RHI 계약 검사는 주 렌더러만 한다(요청 하나를 한 렌더러가 꺼낸다). 개발 도구를 짓지 않은 구성은 `create` 가 비어 늘 건너뛴다.
+            if ( _state._host.isMainRenderer() && _pDebugChecks != nullptr )
+                _pDebugChecks->recordAfterFrameUploads( *_pCmd, *pDevice, _state._gpuScene );
         }
 #if SW_PROFILE_COMPILED
         // 프레임 그래프 구간은 프로파일러 기록 중일 때만 쓴다. 게이트는 패스 타임스탬프와 같다(`onGraphPassExecute`).
@@ -497,7 +503,7 @@ namespace sw
         // 결과를 읽은 뷰가 없어도(뷰 그래프 없음 · 실패) 프레임 그래프의 비동기 묶음은 여기서 반드시 조인한다.
         _state._frameGraph.joinPendingAsync( nullptr );
         // 마지막 패스가 어느 리스트(병렬 레벨 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
-        const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._host._pRenderDebug != nullptr;
+        const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._host.isMainRenderer();
         const bool bNeedsCullReadback = _framePassRecorder.needsCullReadbackAfterViews();
         const bool bCopiesNothing     = bShowsBufferView == false && bNeedsCullReadback == false;
         if ( bCopiesNothing && _state._gpuFrameClock.isWritingFrame() == false )
@@ -512,7 +518,7 @@ namespace sw
             _framePassRecorder.requestCullResultReadback( *pCmd );
         // 버퍼 보기는 비동기 컴퓨트가 쓴 버퍼도 복사하므로 조인 뒤인 프레임 끝이다. 그래프가 되돌려 둔 접근(등록 접근)에서 읽고, 뷰 그래프도 끝에 그 접근으로 되돌린다.
         if ( bShowsBufferView )
-            _pDebugChecks->recordAfterFrameGraph( *pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache(), *_state._host._pRenderDebug );
+            _pDebugChecks->recordAfterFrameGraph( *pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache() );
         _state._gpuFrameClock.writeFrameEnd( *pCmd );
         pDevice->executeCommandList( pCmd->closeCommandList() );
     }
@@ -916,9 +922,8 @@ namespace sw
             return true;
         if ( _pDebugChecks != nullptr && _pDebugChecks->isNanCheckActive() )
             return true;
-        const GPUPixelInspectorSubsystem* const pInspector = _state._host._pPixelInspector;
-        string                                  visualized;
-        return pInspector != nullptr && pInspector->tryGetVisualizedAttachment( visualized ) && hashed_string::findInterned( visualized ) == name;
+        const hashed_string& visualized = _state._devSettings._visualizedAttachment;
+        return visualized.empty() == false && visualized == name;
     }
 
     RHIRenderPassStoreOp FrameRecorder::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
@@ -954,50 +959,44 @@ namespace sw
     void FrameRecorder::prepareVisualizedAttachment( IRHICommandList& cmd ) const
     {
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
-        string                                     attachment;
-        hashed_string                              name;
-        const TransientAttachmentPool::Attachment* pTarget = nullptr;
-        if ( tryGetVisualizedTarget( attachment, name, pTarget ) == false )
+        const TransientAttachmentPool::Attachment* const pTarget = findVisualizedTarget();
+        if ( pTarget == nullptr )
             return;
         if ( pTarget->_texture != nullptr && pTarget->isShaderReadable() ) // 메모리 없는 첨부 · 멀티샘플 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
             cmd.transitionTextureToShaderRead( pTarget->_texture );
     }
 
-    bool FrameRecorder::tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& pOutTarget ) const
+    const TransientAttachmentPool::Attachment* FrameRecorder::findVisualizedTarget() const
     {
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
-        const GPUPixelInspectorSubsystem* const pInspector   = _state._host._pPixelInspector;
-        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
-        if ( bNoInspector || pInspector->tryGetVisualizedAttachment( outAttachment ) == false )
-            return false;
-        outName    = hashed_string::findInterned( outAttachment );
-        pOutTarget = &findTransientAttachment( outName ); // 빈 이름도 풀에 없는 이름이라 빈 첨부다
-        return true;
+        const hashed_string& name = _state._devSettings._visualizedAttachment;
+        if ( isRenderingExtraView() || name.empty() )
+            return nullptr;
+        return &findTransientAttachment( name );
     }
 
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
     {
         // 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
-        string                                     attachment;
-        hashed_string                              name;
-        const TransientAttachmentPool::Attachment* pFound = nullptr;
-        if ( tryGetVisualizedTarget( attachment, name, pFound ) == false )
+        const TransientAttachmentPool::Attachment* const pFound = findVisualizedTarget();
+        if ( pFound == nullptr )
             return;
+        const hashed_string&                       name   = _state._devSettings._visualizedAttachment;
         const TransientAttachmentPool::Attachment& target = *pFound;
         if ( target._texture == nullptr )
         {
-            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );
+            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", name.c_str() );
             return;
         }
         if ( target._bMemoryless != 0 )
         {
             // 언리얼 VisualizeTexture 도 메모리 없는 텍스처는 보여 주지 못한다 — 타일 메모리에만 있다.
-            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", attachment.c_str() );
+            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", name.c_str() );
             return;
         }
         if ( target.isShaderReadable() == false )
         {
-            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMultisample", "gpu.show: 첨부 '%#' 는 멀티샘플이라 셰이더가 읽을 수 없다 - 보통 출력을 보인다(푼 첨부를 고른다)", attachment.c_str() );
+            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMultisample", "gpu.show: 첨부 '%#' 는 멀티샘플이라 셰이더가 읽을 수 없다 - 보통 출력을 보인다(푼 첨부를 고른다)", name.c_str() );
             return;
         }
         registerPassTexture( context, EngineTextureRole::SourceColor, name );
@@ -2719,15 +2718,15 @@ namespace sw
         const RHITextureSRVIndex* pEmulatedTextureSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
         if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )
             return false;
-        // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다. 검사를 끈 구성(배포 · 벤치)에는 컴파일하지 않는다.
-#if defined( SW_DO_CHECKS )
+        // 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않는다. 드로우마다 도는 자리라 기록을 켠 프레임만 표를 부르고, 검사를 끈 구성(배포 · 벤치)에는 컴파일하지 않는다.
+        if constexpr ( build::kDoChecks )
         {
-            const RenderDebugRegistrySubsystem* const pDebug     = _state._host._pRenderDebug;
-            const bool                                bRecording = pDebug != nullptr && pDebug->isRecording() && isRenderingExtraView() == false;
-            if ( bRecording && recordDrawGroup( context, inoutState, headIndex, group ) == false )
+            bool bIssueDraw = true;
+            if ( isRecordingDraws() )
+                SW_DEV_CALL( _renderFrame, onDrawGroup( RenderDrawGroupParams{ _state._gpuScene, context._passName, headPSO, inoutState._listBatch.subspan( headIndex, groupCount ), group._break }, bIssueDraw ) );
+            if ( bIssueDraw == false )
                 return false;
         }
-#endif
         // meshlet 이 맡은 배치는 컬링 슬롯의 meshlet 인자가 있으면 그것으로, 없으면 배치 인자로 그린다.
         const bool bMeshletBatch = inoutState._bMeshletDraws && headBinding._meshletJob != constant::InvalidIndex::kUint32;
         if ( inoutState._listShadowTile.empty() )
@@ -2766,39 +2765,6 @@ namespace sw
             _meshletDrawCount.fetch_add( 1, std::memory_order_relaxed );
         else
             _meshletShadowDrawCount.fetch_add( 1, std::memory_order_relaxed );
-        return true;
-    }
-
-    bool FrameRecorder::recordDrawGroup( const FramePassContext& context, const BatchDrawState& state, uint32 headIndex, const DrawGroup& group ) const
-    {
-        RenderDebugRegistrySubsystem& debug         = *_state._host._pRenderDebug;
-        const GPUMeshBatchPSO&        headPSO       = state.getBatchPSO( headIndex );
-        uint64                        triangleCount = 0;
-        for ( uint32 groupIndex = 0; groupIndex < group._count; ++groupIndex )
-        {
-            const GPUMeshBatch& batch = state._listBatch[headIndex + groupIndex];
-            triangleCount += static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity;
-        }
-        if ( debug.recordDraw( context._passName, headPSO._pso.getPacked(), headPSO._pLayout, state._listBatch[headIndex]._indexCount, group._count, triangleCount ) == false )
-            return false;
-        debug.recordGroupBreak( group._break );
-        for ( uint32 groupIndex = 0; groupIndex < group._count; ++groupIndex )
-        {
-            const GPUMeshBatch& batch        = state._listBatch[headIndex + groupIndex];
-            string_view         materialName = "(none)";
-#if defined( SW_DO_CHECKS )
-            const vector<GPUMaterialGroup>& listMaterialGroup = _state._gpuScene.getMaterialGroups();
-            const bool                      bHasMaterial      = batch._materialGroup < listMaterialGroup.size() && batch._materialIndex < listMaterialGroup[batch._materialGroup]._listEntry.size();
-            if ( bHasMaterial )
-            {
-                const shared_ptr<const MaterialRenderSnapshot>& data = listMaterialGroup[batch._materialGroup]._listEntry[batch._materialIndex]._binding._data;
-                if ( data != nullptr && data->_debugName.empty() == false )
-                    materialName = data->_debugName.c_str();
-            }
-#endif
-            debug.recordBatch( batch._mesh->getSourceAssetHash(), batch._mesh->getSourceAsset().view(), materialName,
-                               static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity );
-        }
         return true;
     }
 
@@ -3283,10 +3249,7 @@ namespace sw
         if ( bNeedsPresent || bNeedsSource )
             return false;
         // 그래프 밖에서 첨부를 읽는 쪽(캡처 · NaN 검사)은 첨부를 써야 하고, gpu.show 는 Present 의 원본을 바꾼다.
-        string                                     visualized;
-        hashed_string                              visualizedName;
-        const TransientAttachmentPool::Attachment* pVisualized = nullptr;
-        if ( isAttachmentExtracted( output._attachment ) || tryGetVisualizedTarget( visualized, visualizedName, pVisualized ) )
+        if ( isAttachmentExtracted( output._attachment ) || findVisualizedTarget() != nullptr )
             return false;
         // 톤맵 출력을 따로 읽거나 그 위에 그리는 패스(파생 파이프라인 · 모듈 확장)가 있으면 첨부가 있어야 한다.
         for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
