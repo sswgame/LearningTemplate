@@ -10,6 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
@@ -31,7 +32,7 @@
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/TextLayoutEngine.h"
-#include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
+#include "Engine/UI/Binding/UIBindingConverter.h"
 #include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -188,8 +189,7 @@ namespace sw
     span<const utf8* const> UISubsystem::getSubsystemDependencies() const
     {
         static constexpr const utf8* kArrDependency[] = { FontSubsystem::kSubsystemName, InputSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName,
-                                                          UserSettingsSubsystem::kSubsystemName, UIBindingConverterRegistrySubsystem::kSubsystemName,
-                                                          UIDocumentCacheSubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
+                                                          UserSettingsSubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -383,10 +383,8 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.UI.Bind" );
         UIBindingManager::Context context{};
-        context._pLocalization                                = findLocalization();
-        const UIBindingConverterRegistrySubsystem& converters = engine::EngineScopeUtil::getSubsystem<UIBindingConverterRegistrySubsystem>();
-        context._pConverters                                  = &converters;
-        context._pSettings                                    = findUserSettings();
+        context._pLocalization = findLocalization();
+        context._pSettings     = findUserSettings();
         // 텍스트 버전: 언어를 바꾸거나 테이블을 다시 읽으면 오른다. 정수 하나 비교라 매 프레임 확인한다(언리얼 FTextLocalizationManager 의 TextRevision 에 해당).
         const uint32 textRevision = UISubsystemInternal::getTextRevision( context._pLocalization );
         if ( _bTextRevisionKnown == SW_TRUE && textRevision != _textRevision )
@@ -398,9 +396,10 @@ namespace sw
         _textRevision       = textRevision;
         _bTextRevisionKnown = SW_TRUE;
         // 바인딩은 변환기를 값(함수 포인터)으로 복사한다 — 표가 바뀌면(등록 · 구독 해제) 모든 화면을 다시 묶는다.
-        if ( converters.getRevision() != _converterRevision )
+        const uint32 converterRevision = UIBindingConverterRegistry::getList().getGeneration();
+        if ( converterRevision != _converterRevision )
         {
-            _converterRevision = converters.getRevision();
+            _converterRevision = converterRevision;
             UISubsystemInternal::markRebindAll( _screens->getScreens() );
         }
         uint32 polledCount = 0;

@@ -387,6 +387,22 @@ SW_TEST_CASE( GimmickTest, NodeTypeNamesSharingAHashAreRefused )
     SW_EXPECT_NULL( registry.findType( hashed_string( "ui.key1239192" ) ) );
 }
 
+/** @brief [GimmickTest] 회로 데이터가 적는 내장 노드의 이름과 차례다 — 이름이 바뀌거나 등록 줄이 빠지면 회로가 지어지지 않고, 차례는 편집기 메뉴의 차례다 */
+SW_TEST_CASE( GimmickTest, BuiltinNodeNamesStayTheSame )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
+    string names;
+    for ( const GimmickNodeType* const pType : registry.getTypes() )
+    {
+        names += pType->_name.c_str();
+        names += ' ';
+    }
+    SW_EXPECT_EQUAL( string( "Volume PressurePlate Laser Signal Proximity Timer Damage Interaction Constant And Or Xor Not Toggle Latch Counter Delay Pulse Sequence "
+                             "Door Mover Elevator Rotator Spawner Hazard Light Sound Enable Flag " ),
+                     names );
+}
+
 SW_TEST_CASE( GimmickTest, BrokenDefinitionsNameTheProblem )
 {
     {

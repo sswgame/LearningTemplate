@@ -22,11 +22,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
-#include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -88,7 +85,6 @@ namespace sw
     };
 
     class AnimationNotifyComponent;
-    class AnimationNotifyHandlerRegistrySubsystem;
     class CharacterDataReader;
     class GameObject;
     class IAnimationNotifyHandler;
@@ -105,7 +101,7 @@ namespace sw
         Bool,     ///< 참과 거짓이다.
     };
 
-    /** @brief 테이블 항목 하나입니다. 알림 이름에서 처리기와 인자로 가는 매핑입니다. 처리기 포인터는 레지스트리(엔진 수명)가 소유합니다. */
+    /** @brief 테이블 항목 하나입니다. 알림 이름에서 처리기와 인자로 가는 매핑입니다. */
     struct SW_API AnimationNotifyDef
     {
         /** @brief 테이블 항목 하나에 적힌 인자 값 하나입니다(종류에 맞는 필드만 씁니다). */
@@ -120,11 +116,12 @@ namespace sw
             bool                     _bValue{ false };
         };
 
-        hashed_string                  _notify{};
-        hashed_string                  _handlerName{};
-        vector<Param>                  _listParam{};
-        const IAnimationNotifyHandler* _pHandler{ nullptr };
+        hashed_string _notify{};
+        hashed_string _handlerName{};
+        vector<Param> _listParam{};
 
+        /** @brief 이 항목의 처리기를 등록 목록에서 이름으로 찾습니다. 포인터를 들지 않는다 — 처리기를 올린 모듈을 내리면 nullptr 이고(그 항목은 처리하지 않는다), 바꿔 올리면 새 이미지의 것이다. */
+        const IAnimationNotifyHandler* findHandler() const;
         /**
          * @brief 인자 값들입니다. 선언한 인자는 읽을 때 모두 채워지므로(적지 않은 선택 인자는 선언의 값) 늘 있습니다.
          *        처리기가 선언하지 않은 이름을 물으면 단언하고 형식의 0 값입니다(처리기 코드의 결함).
@@ -155,10 +152,10 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `AnimationNotifyCatalog.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<AnimationNotifyCatalog>` 가 접미사로 가른다. */
         static constexpr AssetTypeDesc kAssetType{ "AnimationNotifyCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief XML 텍스트에서 읽습니다(지금 내용을 비우고). 처리기는 @p registry 에서 이름으로 찾습니다. 오류가 있으면 모두 로그로 내고 false 입니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry );
+        /** @brief XML 텍스트에서 읽습니다(지금 내용을 비우고). 처리기는 등록 목록(`AnimationNotifyHandlerRegistry`)에서 이름으로 찾습니다. 오류가 있으면 모두 로그로 내고 false 입니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 에셋 파일에서 읽습니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistrySubsystem& registry );
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
         /** @brief 알림 이름의 항목을 반환합니다. 없으면 nullptr 입니다(테이블에 없는 알림은 처리하지 않으며, 게임 코드가 목록을 직접 읽을 수 있습니다). */
         const AnimationNotifyDef* findEntry( const hashed_string& notify ) const;
@@ -170,8 +167,8 @@ namespace sw
         bool isFootContactNotify( const hashed_string& notify ) const;
 
     private:
-        void readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
-        void readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
+        void readRoot( const XMLNode& root, CharacterDataReader& reader );
+        void readEntry( const XMLNode& node, CharacterDataReader& reader );
         void readFootContact( const XMLNode& node, CharacterDataReader& reader );
 
     private:
@@ -198,10 +195,14 @@ namespace sw
      * @details 길이 없는 알림은 `onNotify`, 구간 알림은 `onNotifyBegin` → 프레임마다 `onNotifyTick` → `onNotifyEnd` 입니다. 구간을 받지 않는 처리기
      *          (`supportsState` 거짓)에 구간 알림이 오면 시작에서 `onNotify` 한 번입니다. 구간 처리기도 길이 없는 알림은 `onNotify` 로 받습니다
      *          (칼 궤적은 한 순간의 칼날 판정, 이벤트는 순간 이벤트).
+     *          처리기를 정의한 .cpp 가 클래스 바로 뒤의 한 줄로 올린다(게임 · 키트도 같다). 엔진 처리기는 `AnimationNotifyCatalog.cpp` 에 있다.
+     *          `SW_STATIC_REGISTRATION( animationNotifyHandler, PlaySoundHandler, AnimationNotifyHandlerAutoRegister, PlaySound, );`
      */
     class SW_API IAnimationNotifyHandler
     {
     public:
+        static constexpr const utf8* kEntryType = "Animation notify handler";
+
         /** @brief 처리기 한 번의 호출 문맥입니다. */
         struct Context
         {
@@ -218,6 +219,8 @@ namespace sw
         IAnimationNotifyHandler( const IAnimationNotifyHandler& )            = delete;
         IAnimationNotifyHandler& operator=( const IAnimationNotifyHandler& ) = delete;
 
+        /** @brief 테이블의 `handler="…"` 에 적는 이름입니다. */
+        virtual string_view getEntryName() const = 0;
         /** @brief 받는 인자 선언입니다. 테이블 항목이 이 밖의 인자를 쓰면 읽기 오류입니다. */
         virtual vector_reference<const AnimationNotifyParamDesc> getParams() const = 0;
         /** @brief 구간 알림(시작, 틱, 끝)을 받는지 반환합니다. */
@@ -235,43 +238,19 @@ namespace sw
         virtual void onNotifyTick( Context& /*context*/ ) const {}
         /** @brief 구간이 닫혔을 때 호출합니다(끝 시각을 지났거나, 클립이 빠졌거나, 컴포넌트가 끝났을 때). */
         virtual void onNotifyEnd( Context& /*context*/ ) const {}
+
+        /** @brief 등록 목록입니다. 이름은 대소문자를 보지 않고, 순서는 이름순이다(번역 단위의 초기화 순서와 무관하다). */
+        static LockedRegistrationList<const IAnimationNotifyHandler>& getEntries();
     };
 
-    /**
-     * @class AnimationNotifyHandlerRegistrySubsystem
-     * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기를 가지고 있습니다 — 이름 · 하는 일 · 인자(`kArrParam`)는
-     *        `AnimationNotifyCatalog.cpp` 의 내장 처리기 클래스가 정본이다. 추가한 처리기는 엔진이 끝날 때까지 살아 있으므로,
-     *        핫 리로드되는 모듈의 처리기는 추가하지 말고 이벤트(`AbilityEvent`)로 받으세요.
-     */
-    class SW_API AnimationNotifyHandlerRegistrySubsystem final : public Subsystem
-    {
-    public:
-        SW_SUBSYSTEM_NAME( "AnimationNotifyHandlerRegistrySubsystem", MemoryTag::Animation );
+    /** @brief 이름 → 알림 처리기 표입니다. 표를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
+    using AnimationNotifyHandlerRegistry = NamedEntryRegistry<IAnimationNotifyHandler>;
 
-        /** @brief 내장 처리기가 든 표를 만듭니다. */
-        AnimationNotifyHandlerRegistrySubsystem();
-        ~AnimationNotifyHandlerRegistrySubsystem() override;
-
-        AnimationNotifyHandlerRegistrySubsystem( const AnimationNotifyHandlerRegistrySubsystem& )            = delete;
-        AnimationNotifyHandlerRegistrySubsystem& operator=( const AnimationNotifyHandlerRegistrySubsystem& ) = delete;
-
-        /** @brief 이름의 처리기입니다. 없으면 nullptr 입니다. */
-        const IAnimationNotifyHandler* findHandler( const hashed_string& name ) const;
-
-    private:
-        /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다. 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry );
-        /** @brief 처리기를 이름으로 추가합니다. 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.*`) false 입니다(먼저 것을 둔다 — 읽은 테이블이 가리키는 처리기가 사라지지 않는다). */
-        [[nodiscard]] bool registerHandler( const hashed_string& name, unique_ptr<IAnimationNotifyHandler> handler );
-
-    private:
-        RegistrationList<IAnimationNotifyHandler> _registry; ///< 이름 → 처리기(등록 순서, 목록이 소유)
-
-        SW_SUBSYSTEM_SLOT( AnimationNotifyHandlerRegistrySubsystem, Required, GameVisible );
-    };
+    /** @brief 알림 처리기의 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AnimationNotifyHandlerAutoRegister, IAnimationNotifyHandler );
 
     /**
-     * @brief 알림 테이블을 기본 처리기 레지스트리로 읽어 나눠 줍니다("AnimationNotifyCatalog"). 모르는 처리기나 인자는 오류입니다. 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다).
+     * @brief 알림 테이블을 읽어 나눠 줍니다("AnimationNotifyCatalog"). 모르는 처리기나 인자는 오류입니다. 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다).
      * @details 종류의 주인(이 폴더)이 캐시 줄을 든다 — 캐릭터 층에 두면 캐릭터가 알림 디스패치를 include 한다.
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, AnimationNotifyCatalog );

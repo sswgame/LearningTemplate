@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -9,7 +10,6 @@
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -165,8 +165,8 @@ namespace
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "Start" ), 0.0f, hashed_string( "Loop" ), {}, {} } );
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "Loop" ), 0.5f, hashed_string( "Loop" ), hashed_string( "Done" ), hashed_string( "End" ) } );
             def._listSection.push_back( AnimationMontageSection{ hashed_string( "End" ), 1.0f, {}, {}, {} } );
-            const AnimationPoseNodeType* pType = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
-            if ( pType == nullptr || AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, "Reload" ) == false )
+            const AnimationPoseNodeType* pType = AnimationPoseNodeRegistry::find( def._type.view() );
+            if ( pType == nullptr || pType->isSatisfiedBy( def, "Reload" ) == false )
                 return nullptr;
             return pType->_create( vector<const IAnimationPlayable*>{ &input }, def, "Reload" );
         }
@@ -185,16 +185,14 @@ namespace
 } // namespace
 
 /**
- * @brief [AnimationPoseNodeTest] 엔진 노드 셋(BlendPoses · Mirror · Montage)이 표에 등록돼 있다 — 그래프 XML 의 type 이름이 곧 이 이름이다
+ * @brief [AnimationPoseNodeTest] 표에 오른 엔진 노드의 이름이 그대로다. 그래프 XML 의 type 이 이 이름을 적으므로 등록 줄이 빠지거나 이름이 바뀌면 저장된 그래프가 열리지 않는다
  */
 SW_TEST_CASE( AnimationPoseNodeTest, EngineNodesAreRegistered )
 {
-    const AnimationPoseNodeRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
-    for ( const utf8* pName : { "BlendPoses", "Mirror", "Montage" } )
-    {
-        SW_EXPECT_NOT_NULL( registry.findType( hashed_string( pName ) ) );
-    }
-    SW_EXPECT_EQUAL( 1u, registry.findType( hashed_string( "Mirror" ) )->_inputCount );
+    SW_EXPECT_EQUAL( string( "BlendPoses, Mirror, Montage" ), AnimationPoseNodeRegistry::joinNames() );
+    const AnimationPoseNodeType* const pMirror = AnimationPoseNodeRegistry::find( "mirror" ); // 대소문자를 보지 않는다
+    SW_REQUIRE_NOT_NULL( pMirror );
+    SW_EXPECT_EQUAL( 1u, pMirror->_inputCount );
 }
 
 /**
@@ -653,17 +651,19 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
  */
 SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
 {
-    const AnimationPoseNodeRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
-    for ( const hashed_string& typeName : registry.getTypeNames() )
+    vector<string> listTypeName;
+    AnimationPoseNodeRegistry::collectNames( listTypeName );
+    for ( const string& typeName : listTypeName )
     {
-        AnimationGraphPoseNodeDef def;
-        SW_REQUIRE_TRUE( registry.tryMakeDefaultDef( typeName, def ) );
-        SW_EXPECT_TRUE( def._type == typeName );
-        SW_EXPECT_TRUE( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *registry.findType( typeName ), def, typeName.c_str() ) );
+        const AnimationPoseNodeType* const pType = AnimationPoseNodeRegistry::find( typeName );
+        SW_REQUIRE_NOT_NULL( pType );
+        const AnimationGraphPoseNodeDef def = pType->makeDefaultNodeDef();
+        SW_EXPECT_TRUE( def._type == hashed_string( typeName ) );
+        SW_EXPECT_TRUE( pType->isSatisfiedBy( def, typeName ) );
 
         AnimationGraphAsset graph;
         AnimationGraphNode& node = graph._listNode.emplace_back();
-        node._name               = typeName.c_str();
+        node._name               = typeName;
         node._id                 = 1;
         node._poseNode           = def;
         graph._entryNode         = node._name;
@@ -675,9 +675,6 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
         AnimationGraphAsset reread;
         SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     }
-    AnimationGraphPoseNodeDef unknown;
-    SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeTypeUnknown" );
-    SW_EXPECT_FALSE( registry.tryMakeDefaultDef( hashed_string( "Mystery" ), unknown ) );
 }
 
 /**

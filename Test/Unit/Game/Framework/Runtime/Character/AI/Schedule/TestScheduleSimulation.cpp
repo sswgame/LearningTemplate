@@ -1,11 +1,13 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
@@ -450,6 +452,12 @@ SW_TEST_CASE( ScheduleSimulationTest, CustomLocatorReservationsRoundTrip )
     SW_REQUIRE_EQUAL( size_t( 1 ), locator._listRestored.size() );
     SW_EXPECT_EQUAL( savedID, locator._listRestored.front()._id );
     ScheduleSimulationTestAccess::shutdown( schedule );
+}
+
+/** @brief [ScheduleSimulationTest] 일정 데이터가 적는 활동의 이름이다 — 이름이 바뀌거나 등록 줄이 빠지면 그 일정이 읽히지 않는다 */
+SW_TEST_CASE( ScheduleSimulationTest, ActivityNamesStayTheSame )
+{
+    SW_EXPECT_EQUAL( string( "Attend, GoTo, Meet, Sleep, StayHome, UseObject, Wander, WorkAt" ), ScheduleActivityRegistry::joinNames() );
 }
 
 SW_TEST_FILE_END()

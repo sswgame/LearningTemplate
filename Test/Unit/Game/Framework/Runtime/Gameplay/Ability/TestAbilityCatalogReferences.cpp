@@ -2,6 +2,8 @@
 // (참조 표 `engine/settings/data_catalog_references.xml`), 같은 종류 id 겹침은 XML 에서도 코드 추가 API 에서도 거절이다.
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -147,6 +149,12 @@ SW_TEST_CASE( AbilityCatalogTest, BrokenModifierOrExecutionRejectsTheEffect )
     SW_EXPECT_NULL( catalog.findEffect( "GE_NoBacking" ) );
     SW_EXPECT_NULL( catalog.findEffect( "GE_BadFrom" ) );
     SW_EXPECT_NULL( catalog.findEffect( "GE_BadExecution" ) );
+}
+
+/** @brief [AbilityCatalogTest] 데이터가 적는 실행 계산의 이름이다 — 이름이 바뀌거나 등록 줄이 빠지면 그 카탈로그가 읽히지 않는다 */
+SW_TEST_CASE( AbilityCatalogTest, ExecutionNamesStayTheSame )
+{
+    SW_EXPECT_EQUAL( string( "Damage" ), AbilityExecutionRegistry::joinNames() );
 }
 
 /** @brief [AbilityCatalogTest] 세트의 어트리뷰트 범위가 뒤바뀌면(min > max) 맞바꾸지 않고 카탈로그를 파일째 거절한다 */

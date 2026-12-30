@@ -11,7 +11,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
+#include "Engine/UI/Binding/UIBindingConverter.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Interface/UIViewModel.h"
@@ -72,7 +72,7 @@ namespace sw
         /**
          * @struct Expression
          * @brief 바인딩 식 하나를 해석한 결과입니다. 형식은 `{종류:경로[, 키=값]*}` 이고, 종류는 `bind`, `poll`, `setting`, 키는 `mode`(OneWay, TwoWay),
-         *        `format`(현지화 키이며 그 메시지 패턴에 `{value}` 로 넣습니다), `converter`(변환기 이름이며 `UIBindingConverterRegistrySubsystem` 에서 찾습니다)입니다.
+         *        `format`(현지화 키이며 그 메시지 패턴에 `{value}` 로 넣습니다), `converter`(변환기 이름이며 `UIBindingConverterRegistry` 에서 찾습니다)입니다.
          * @details 설정 바인딩은 양방향이 기본이다(옵션 메뉴의 줄은 값을 바꾸는 것이 일이기 때문이다). 공백은 무시한다.
          */
         struct SW_API Expression
@@ -84,13 +84,12 @@ namespace sw
             UIBindingMode   _mode{ UIBindingMode::OneWay };
         };
 
-        /** @struct Context @brief 바인딩 단계가 필요로 하는 것입니다. 현지화(형식 바인딩), 변환기 레지스트리, 사용자 설정(설정 바인딩)이 있습니다. */
+        /** @struct Context @brief 바인딩 단계가 필요로 하는 것입니다. 현지화(형식 바인딩), 사용자 설정(설정 바인딩)이 있습니다. */
         struct Context
         {
-            const LocalizationSubsystem*               _pLocalization{ nullptr };      ///< 형식 바인딩의 메시지 패턴입니다(없으면 값 텍스트를 그대로 씁니다).
-            const UIBindingConverterRegistrySubsystem* _pConverters{ nullptr };        ///< 변환기 레지스트리입니다(없으면 변환기를 쓴 바인딩은 오류입니다).
-            UserSettingsSubsystem*                     _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
-            bool                                       _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
+            const LocalizationSubsystem* _pLocalization{ nullptr };      ///< 형식 바인딩의 메시지 패턴입니다(없으면 값 텍스트를 그대로 씁니다).
+            UserSettingsSubsystem*       _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
+            bool                         _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
         };
 
         REFLECT_BODY( DevReflect );

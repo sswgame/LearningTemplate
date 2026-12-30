@@ -132,7 +132,8 @@ namespace sw
             return;
         for ( const AnimationNotifyDef& entry : _table->getEntries() )
         {
-            if ( entry._pHandler != nullptr && entry._pHandler->needsBonesWhenNotRendered() )
+            const IAnimationNotifyHandler* const pHandler = entry.findHandler();
+            if ( pHandler != nullptr && pHandler->needsBonesWhenNotRendered() )
             {
                 (void)pUnit->validateBonesWhenNotRendered( entry._handlerName.c_str() );
                 return; // 한 번 알리면 된다 — 고칠 곳은 유닛의 값 하나다
@@ -224,30 +225,31 @@ namespace sw
     void AnimationNotifyComponent::callHandler( const AnimationNotifyDef& entry, const AnimationFiredNotify& fired, AnimationNotifyStateData* pState, AnimationNotifyPhase phase, bool bTick,
                                                 float32 deltaSeconds )
     {
-        GameObject& owner = getOwner();
-        if ( entry._pHandler == nullptr )
+        GameObject&                          owner    = getOwner();
+        const IAnimationNotifyHandler* const pHandler = entry.findHandler();
+        if ( pHandler == nullptr )
             return;
         IAnimationNotifyHandler::Context context{ *this, owner, entry, fired, pState, deltaSeconds };
         if ( bTick )
         {
-            entry._pHandler->onNotifyTick( context );
+            pHandler->onNotifyTick( context );
             return;
         }
         switch ( phase )
         {
             case AnimationNotifyPhase::Instant:
             {
-                entry._pHandler->onNotify( context );
+                pHandler->onNotify( context );
                 break;
             }
             case AnimationNotifyPhase::Begin:
             {
-                entry._pHandler->onNotifyBegin( context );
+                pHandler->onNotifyBegin( context );
                 break;
             }
             case AnimationNotifyPhase::End:
             {
-                entry._pHandler->onNotifyEnd( context );
+                pHandler->onNotifyEnd( context );
                 break;
             }
         }
@@ -286,7 +288,7 @@ namespace sw
     {
         SW_ASSERT( fired._phase == AnimationNotifyPhase::Instant );
         const AnimationNotifyDef* pEntry = findEntry( fired._name );
-        if ( pEntry == nullptr || pEntry->_pHandler == nullptr )
+        if ( pEntry == nullptr || pEntry->findHandler() == nullptr )
             return false;
         callHandler( *pEntry, fired, nullptr, AnimationNotifyPhase::Instant, false, 0.0f );
         return true;
@@ -332,13 +334,14 @@ namespace sw
         // 3) 이번 프레임의 알림을 시각 순서로.
         for ( const AnimationFiredNotify& fired : frame._listFired )
         {
-            const AnimationNotifyDef* pEntry = findEntry( fired._name );
-            if ( pEntry == nullptr || pEntry->_pHandler == nullptr )
+            const AnimationNotifyDef* const      pEntry   = findEntry( fired._name );
+            const IAnimationNotifyHandler* const pHandler = pEntry != nullptr ? pEntry->findHandler() : nullptr;
+            if ( pHandler == nullptr )
                 continue;
             // 발 닿음 감지가 내는 알림이면 클립의 같은 이름 알림은 처리하지 않는다(한 걸음에 소리가 두 번 나지 않게, 출처는 하나).
             if ( _table->isFootContactNotify( fired._name ) )
                 continue;
-            const bool bState = pEntry->_pHandler->supportsState();
+            const bool bState = pHandler->supportsState();
             if ( fired._phase == AnimationNotifyPhase::End )
             {
                 const optional<size_t> openIndex = findActiveState( fired );

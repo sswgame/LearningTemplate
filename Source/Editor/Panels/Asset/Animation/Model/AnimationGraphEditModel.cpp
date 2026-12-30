@@ -3,12 +3,13 @@
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/EditorNaming.h"
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
@@ -30,17 +31,32 @@ namespace sw::editor
 
     vector<hashed_string> AnimationGraphEditModel::getPoseNodeTypeNames()
     {
-        return EditorSubsystem::getSubsystem<AnimationPoseNodeRegistrySubsystem>().getTypeNames();
+        vector<string> listName;
+        AnimationPoseNodeRegistry::collectNames( listName );
+        vector<hashed_string> listTypeName;
+        listTypeName.reserve( listName.size() );
+        for ( const string& name : listName )
+        {
+            listTypeName.push_back( hashed_string( name ) );
+        }
+        return listTypeName;
     }
 
     bool AnimationGraphEditModel::tryMakeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef )
     {
-        return EditorSubsystem::getSubsystem<AnimationPoseNodeRegistrySubsystem>().tryMakeDefaultDef( typeName, outDef );
+        const AnimationPoseNodeType* const pType = findPoseNodeType( typeName );
+        if ( pType == nullptr )
+        {
+            SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeTypeUnknown", "Pose node type '%#' is not registered", typeName.c_str() );
+            return false;
+        }
+        outDef = pType->makeDefaultNodeDef();
+        return true;
     }
 
     const AnimationPoseNodeType* AnimationGraphEditModel::findPoseNodeType( const hashed_string& typeName )
     {
-        return EditorSubsystem::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( typeName );
+        return AnimationPoseNodeRegistry::find( typeName.view() );
     }
 
     void AnimationGraphEditModel::commitLayerEdit( const DocumentEditRecorder& recorder, const utf8* pLayerEditLabel )
