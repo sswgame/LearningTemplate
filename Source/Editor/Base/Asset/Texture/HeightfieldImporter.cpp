@@ -20,7 +20,7 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/LayerWeightsAsset.h"
 

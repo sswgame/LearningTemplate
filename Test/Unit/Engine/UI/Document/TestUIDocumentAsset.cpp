@@ -104,7 +104,7 @@ namespace
     void expectRefused( const utf8* pXML, const utf8* pExpected )
     {
         UIDocumentAsset asset;
-        const string    error = describeFailure( UIDocumentAsset::parse( pXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ) );
+        const string    error = describeFailure( UIDocumentAsset::parse( pXML, "engine/ui/test.ui.xml", AssetComposer::forDocument(), asset ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.find( pExpected ) != string::npos );
     }
@@ -127,7 +127,7 @@ namespace
             StringBuilder<constant::buffer::kMax1024> body;
             body.appendFormat( "<BoxPanel>%#</BoxPanel>", pWidgets );
             UIDocumentAsset asset;
-            SW_EXPECT_TRUE( UIDocumentAsset::parse( makeDocument( body.c_str() ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+            SW_EXPECT_TRUE( UIDocumentAsset::parse( makeDocument( body.c_str() ), "engine/ui/test.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
             UIDocumentCacheSubsystem cache;
             vector<UIBindingDef>     listBinding;
             unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
@@ -174,7 +174,7 @@ SW_TEST_CASE( UIDocumentTest, ParsesEverything )
 {
     UIDocumentAsset asset;
     string          error;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
     SW_EXPECT_TRUE( asset._screenDesc._bPausesGame );
     SW_REQUIRE_EQUAL( size_t( 1 ), asset._listStyleSheet.size() );
     SW_EXPECT_EQUAL( string( "engine/ui/a.uss.xml" ), asset._listStyleSheet[0] );
@@ -221,7 +221,7 @@ SW_TEST_CASE( UIDocumentTest, WrittenValuesAreLimitedLikeTheSetters )
     for ( const char* pWidget : { "<BoxPanel><SliderWidget _name=\"Slider\" _step=\"-1\" /></BoxPanel>", "<BoxPanel><ProgressBarWidget _name=\"Progress\" _percent=\"1.5\" /></BoxPanel>", "<BoxPanel><ProgressBarWidget _name=\"Progress\" _opacity=\"2\" /></BoxPanel>", "<BoxPanel><ListViewWidget _name=\"List\" _rowHeight=\"0\" /></BoxPanel>" } )
     {
         UIDocumentAsset outOfRange;
-        SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( pWidget ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), outOfRange ).has_value() );
+        SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( pWidget ), "engine/ui/test.ui.xml", AssetComposer::forDocument(), outOfRange ).has_value() );
         UIDocumentCacheSubsystem cache;
         vector<UIBindingDef>     listBinding;
         SW_EXPECT_TRUE( outOfRange.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr ) == nullptr );
@@ -313,7 +313,7 @@ SW_TEST_CASE( UIDocumentTest, ViewModelTextIsAlwaysResolved )
 {
     UIDocumentAsset asset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel><TextWidget _name=\"Bound\" _text=\"{bind:_status}\" _bLocalized=\"false\"/><TextWidget _name=\"Plain\" _text=\"Name\" _bLocalized=\"false\"/></BoxPanel>" ),
-                                             "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset )
+                                             "engine/ui/test.ui.xml", AssetComposer::forDocument(), asset )
                          .has_value() );
     UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
@@ -368,12 +368,12 @@ SW_TEST_CASE( UIDocumentTest, ErrorsCarryPathAndLine )
 {
     UIDocumentAsset asset;
     string          error;
-    error = describeFailure( UIDocumentAsset::parse( "<UIDocument _schemaVersion=\"0\">\n<BoxPanel>\n<odd/>\n</BoxPanel>\n</UIDocument>", "engine/ui/lines.ui.xml", AssetComposeContext::forDocument(), asset ) );
+    error = describeFailure( UIDocumentAsset::parse( "<UIDocument _schemaVersion=\"0\">\n<BoxPanel>\n<odd/>\n</BoxPanel>\n</UIDocument>", "engine/ui/lines.ui.xml", AssetComposer::forDocument(), asset ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "engine/ui/lines.ui.xml:3:" ) != string::npos );
 
     // 루트 표가 알리는 모르는 원소 · 둘째 루트 위젯도 그 원소의 줄이다.
-    error = describeFailure( UIDocumentAsset::parse( "<UIDocument _schemaVersion=\"0\">\n<BoxPanel/>\n<Odd/>\n<TextWidget/>\n</UIDocument>", "engine/ui/lines.ui.xml", AssetComposeContext::forDocument(), asset ) );
+    error = describeFailure( UIDocumentAsset::parse( "<UIDocument _schemaVersion=\"0\">\n<BoxPanel/>\n<Odd/>\n<TextWidget/>\n</UIDocument>", "engine/ui/lines.ui.xml", AssetComposer::forDocument(), asset ) );
     SW_EXPECT_TRUE( error.find( "engine/ui/lines.ui.xml:3: <UIDocument> has unknown element <Odd>" ) != string::npos );
     SW_EXPECT_TRUE( error.find( "engine/ui/lines.ui.xml:4: <UIDocument> has both <BoxPanel> and <TextWidget>" ) != string::npos );
 }
@@ -383,7 +383,7 @@ SW_TEST_CASE( UIDocumentTest, InstantiatesWidgets )
 {
     UIDocumentAsset asset;
     string          error;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
 
     vector<UIBindingDef> listBinding;
@@ -407,7 +407,7 @@ SW_TEST_CASE( UIDocumentTest, InstantiatesWidgets )
 SW_TEST_CASE( UIDocumentTest, ImageTakesARenderTexture )
 {
     UIDocumentAsset asset;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<ImageWidget _name=\"Picture\" _imagePath=\"rendertarget/minimap\"/>" ), "engine/ui/picture.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<ImageWidget _name=\"Picture\" _imagePath=\"rendertarget/minimap\"/>" ), "engine/ui/picture.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
     const unique_ptr<Widget> root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
@@ -422,7 +422,7 @@ SW_TEST_CASE( UIDocumentTest, BadValueFailsInstantiate )
 {
     UIDocumentAsset asset;
     string          error;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel _name=\"Root\"><TextWidget _text=\"{bind:_a}\"/><BoxPanel _spacing=\"abc\"/></BoxPanel>" ), "engine/ui/bad.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel _name=\"Root\"><TextWidget _text=\"{bind:_a}\"/><BoxPanel _spacing=\"abc\"/></BoxPanel>" ), "engine/ui/bad.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
     listBinding.push_back( UIBindingDef{} );
@@ -473,7 +473,7 @@ SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
 
     UIDocumentAsset asset;
     string          error;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel><UserWidget _name=\"Row\" _document=\"engine/ui/row.ui.xml\"/></BoxPanel>" ), "engine/ui/main.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel><UserWidget _name=\"Row\" _document=\"engine/ui/row.ui.xml\"/></BoxPanel>" ), "engine/ui/main.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
     SW_REQUIRE_EQUAL( size_t( 1 ), asset._listFragment.size() );
 
     vector<UIBindingDef> listBinding;
@@ -487,13 +487,13 @@ SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
     SW_EXPECT_TRUE( pBox->getChildren()[0]->getName() == hashed_string( "Row.Label" ) );
 
     UIDocumentAsset selfAsset;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ), "engine/ui/self.ui.xml", AssetComposeContext::forDocument(), selfAsset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ), "engine/ui/self.ui.xml", AssetComposer::forDocument(), selfAsset ).has_value() );
     error = describeFailure( selfAsset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "includes itself" ) != string::npos );
 
     UIDocumentAsset missingAsset;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/missing.ui.xml\"/>" ), "engine/ui/m.ui.xml", AssetComposeContext::forDocument(), missingAsset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/missing.ui.xml\"/>" ), "engine/ui/m.ui.xml", AssetComposer::forDocument(), missingAsset ).has_value() );
     error = describeFailure( missingAsset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "not loaded" ) != string::npos );
@@ -525,14 +525,14 @@ SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
     UIDocumentCacheSubsystem cache;
     UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, "engine/ui/deep.ui.xml", makeNested( kHalf, "" ) );
     UIDocumentAsset asset;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "<UserWidget _document=\"engine/ui/deep.ui.xml\"/>" ), "engine/ui/outer.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "<UserWidget _document=\"engine/ui/deep.ui.xml\"/>" ), "engine/ui/outer.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
     vector<UIBindingDef> listBinding;
     string               error = describeFailure( asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
     SW_EXPECT_TRUE( listBinding.empty() );
 
     UIDocumentAsset shallow;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "" ), "engine/ui/shallow.ui.xml", AssetComposeContext::forDocument(), shallow ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "" ), "engine/ui/shallow.ui.xml", AssetComposer::forDocument(), shallow ).has_value() );
     SW_EXPECT_TRUE( shallow.instantiate( cache, AssetTagSet{}, listBinding, 0 ).has_value() );
     error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, listBinding, Widget::kTreeLimits._maxDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
     SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );

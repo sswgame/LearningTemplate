@@ -6,7 +6,7 @@
  *          자식을 도는 길은 friend 인 `XMLCatalogLoader::readInDocumentOrder` · `readInTableOrder` 뿐이다(언리얼 `UDataTable` 행 구조체처럼 원소 분기를 손으로 적지 않는다).
  *          정말 루트를 손으로 보아야 하는 자리(자식이 없어야 하는 루트의 검사, 표를 읽은 뒤의 재검사)는 이름 붙은 입구 `getRawNode` 를 쓴다 —
  *          찾으면 그 자리가 곧 예외 목록이다.
- *          루트는 `XMLCatalogLoader` 가 만들어 넘긴다. 카탈로그를 거치지 않고 자기 문서를 여는 읽기(`XMLReadUtil::loadRoot`)는 이 형식을 만들어 표를 돌린다.
+ *          루트는 `XMLCatalogLoader` 가 만들어 넘긴다. 카탈로그를 거치지 않고 자기 문서를 여는 읽기(`DataDocumentUtil::loadRoot`)는 이 형식을 만들어 표를 돌린다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

@@ -19,8 +19,8 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

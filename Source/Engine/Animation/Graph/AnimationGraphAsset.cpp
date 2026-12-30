@@ -12,11 +12,12 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -147,7 +148,7 @@ namespace sw
         string text;
         if ( AssetIO::readTextAsset( assetID, text ) == false )
             return false;
-        return parseText( text, path, AssetComposeContext::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ).withAsset( assetID ) );
+        return parseText( text, path, AssetComposer::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
     bool AnimationGraphAsset::loadFromFile( const DiskPath& diskPath )
@@ -159,7 +160,7 @@ namespace sw
         string text;
         if ( AssetIO::readTextFile( diskPath, text ) == false )
             return false;
-        return parseText( text, diskPath.str(), AssetComposeContext::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) );
+        return parseText( text, diskPath.str(), AssetComposer::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) );
     }
 
     bool AnimationGraphAsset::saveToFile( const AbsolutePath& absPath ) const
@@ -168,36 +169,36 @@ namespace sw
             return false;
         const string fullText = toXML();
         if ( _baseID.empty() )
-            return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeComplete( fullText ) );
+            return AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeComplete( fullText ) );
         AnimationGraphAsset parent;
         if ( parent.loadFromAsset( AssetID{ _baseID } ) == false )
         {
             DataInheritance::reportBaseNotFound( _baseID, absPath.str() );
             return false;
         }
-        return AssetComposer::saveDelta( absPath, fullText, parent.toXML(), AnimationGraphAssetInternal::makeInheritanceSchema(), _baseID, [&absPath]( const string& deltaText )
+        return AssetSaveUtil::saveDelta( absPath, fullText, parent.toXML(), AnimationGraphAssetInternal::makeInheritanceSchema(), _baseID, [&absPath]( const string& deltaText )
         {
             AnimationGraphAsset reread;
-            return reread.parseText( deltaText, absPath.str(), AssetComposeContext::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) ) ? reread.toXML() : string{};
+            return reread.parseText( deltaText, absPath.str(), AssetComposer::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) ) ? reread.toXML() : string{};
         } );
     }
 
     bool AnimationGraphAsset::loadFromDetachedText( string_view xmlView )
     {
-        return parseText( xmlView, "<animation graph text>", AssetComposeContext::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) );
+        return parseText( xmlView, "<animation graph text>", AssetComposer::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) );
     }
 
-    bool AnimationGraphAsset::parseText( string_view text, string_view sourceLabel, const AssetComposeContext& context )
+    bool AnimationGraphAsset::parseText( string_view text, string_view sourceLabel, const AssetComposer& context )
     {
         return StagedRead::into( *this, [&]( AnimationGraphAsset& staged )
         {
             staged._baseID = DataInheritance::findBasePath( text );
             string flatText;
             bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-            if ( AssetComposer::compose( text, sourceLabel, context, flatText, bComposed ) == false )
+            if ( context.compose( text, sourceLabel, flatText, bComposed ) == false )
                 return false;
             const string_view flattened = bComposed ? string_view{ flatText } : text;
-            return XMLReadUtil::loadDetachedDocument( flattened, sourceLabel, "AnimationGraphAsset", staged, &AnimationGraphAsset::parseRoot );
+            return DataDocumentUtil::loadDetachedDocument( flattened, sourceLabel, "AnimationGraphAsset", staged, &AnimationGraphAsset::parseRoot );
         } );
     }
 

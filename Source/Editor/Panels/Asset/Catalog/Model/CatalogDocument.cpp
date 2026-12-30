@@ -13,6 +13,7 @@
 #include "Editor/Panels/Asset/Catalog/Model/CatalogChildDraft.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -396,7 +397,7 @@ namespace sw::editor
         // 부모와 같은 값은 적지 않는다 — 부모를 고치면 따라가야 할 칸이 굳는다. 열쇠와 `_base` 는 항목 자신의 칸이라 물려받지 않는다.
         const CatalogXMLElement& target     = _parsed.getElement( elementIndex );
         const string*            pKey       = _inheritance.findKeyAttribute( target._name );
-        const bool               bOwnColumn = column == DataInheritance::kBaseAttribute || ( pKey != nullptr && column == string_view( *pKey ) );
+        const bool               bOwnColumn = column == AssetXMLFormat::kBaseAttribute || ( pKey != nullptr && column == string_view( *pKey ) );
         const utf8*              pInherited = bOwnColumn ? nullptr : findInheritedValue( elementIndex, column );
         if ( pInherited != nullptr && value == string_view( pInherited ) )
             return target.findAttribute( column ).has_value() ? unsetCell( elementIndex, column ) : true;
@@ -409,8 +410,8 @@ namespace sw::editor
             return false;
         const CatalogXMLElement& row        = _parsed.getElement( elementIndex );
         const string*            pKey       = _inheritance.findKeyAttribute( row._name );
-        const bool               bOwnColumn = column == DataInheritance::kBaseAttribute || ( pKey != nullptr && column == string_view( *pKey ) );
-        return bOwnColumn == false && row.findAttribute( DataInheritance::kBaseAttribute ).has_value() && row.findAttribute( column ).has_value();
+        const bool               bOwnColumn = column == AssetXMLFormat::kBaseAttribute || ( pKey != nullptr && column == string_view( *pKey ) );
+        return bOwnColumn == false && row.findAttribute( AssetXMLFormat::kBaseAttribute ).has_value() && row.findAttribute( column ).has_value();
     }
 
     bool CatalogDocument::unsetCell( int32 elementIndex, string_view column )
@@ -537,7 +538,7 @@ namespace sw::editor
         variantBase.appendFormat( "%#_variant", id );
         const vector<CatalogXMLNewAttribute> listAttribute{
             CatalogXMLNewAttribute{ key, CatalogDocumentInternal::makeUniqueValue( *this, *pGroup, key, variantBase.view() ) },
-            CatalogXMLNewAttribute{ DataInheritance::kBaseAttribute, id }
+            CatalogXMLNewAttribute{ AssetXMLFormat::kBaseAttribute, id }
         };
         return addChild( _parsed.getRootIndex(), row._name, listAttribute );
     }

@@ -7,9 +7,9 @@
 
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
@@ -25,13 +25,13 @@ namespace sw
     bool FlagCatalog::loadFromAsset( const AssetID& assetID )
     {
         _listEntry.clear();
-        return XMLReadUtil::loadAssetDocument( assetID, "Flags", *this, &FlagCatalog::readRoot );
+        return DataDocumentUtil::loadAssetDocument( assetID, "Flags", *this, &FlagCatalog::readRoot );
     }
 
     bool FlagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         _listEntry.clear();
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "Flags", *this, &FlagCatalog::readRoot );
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, "Flags", *this, &FlagCatalog::readRoot );
     }
 
     bool FlagCatalog::readRoot( const XMLNode& root, ValidationContext& context )

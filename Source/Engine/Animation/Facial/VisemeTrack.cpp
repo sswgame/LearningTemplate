@@ -16,11 +16,11 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -351,7 +351,7 @@ namespace sw
 
     bool VisemeTrack::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return XMLReadUtil::loadDetachedDocument( xml, sourceLabel, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
+        return DataDocumentUtil::loadDetachedDocument( xml, sourceLabel, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
     }
 
     bool VisemeTrack::loadFromRoot( const XMLNode& root, ValidationContext& context )
@@ -390,7 +390,7 @@ namespace sw
 
     bool VisemeTrack::loadFromAsset( const AssetID& assetID )
     {
-        return XMLReadUtil::loadAssetDocument( assetID, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
+        return DataDocumentUtil::loadAssetDocument( assetID, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
     }
 
     string VisemeTrack::toXML() const

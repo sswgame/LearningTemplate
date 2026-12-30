@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -21,7 +22,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/UI/Animation/UIStyleTransitionState.h"
+#include "Engine/UI/Style/UIStyleTransitionState.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
@@ -256,7 +257,7 @@ namespace sw
                 string text;
                 if ( AssetIO::readTextAssetOrLog( assetID, "UI 스타일 시트", text ) == false )
                     return false;
-                const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ), outSheet );
+                const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposer::forDocument().withAsset( assetID ), outSheet );
                 if ( parsed.has_value() == false )
                     SW_LOG_ERROR_ID( "UIStyleSheet.LoadFailed", "[UI] 스타일 시트가 올바르지 않습니다: %#", parsed.error() );
                 return parsed.has_value();
@@ -390,14 +391,14 @@ namespace sw
         return true;
     }
 
-    expected<void> UIStyleSheetAsset::parse( string_view text, string_view path, const AssetComposeContext& composeContext, UIStyleSheetAsset& outSheet )
+    expected<void> UIStyleSheetAsset::parse( string_view text, string_view path, const AssetComposer& composeContext, UIStyleSheetAsset& outSheet )
     {
         using Internal = UIStyleSheetAssetInternal;
         UIStyleSheetAsset sheet{};
         sheet._path = PathUtil::normalizePath( path ).str();
         XMLDocument document;
         // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/resource/settings/data_catalog_inheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
-        if ( document.parseComposed( text, path, composeContext ) == false )
+        if ( DataDocumentUtil::parseComposed( document, text, path, composeContext ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
             { XMLSourceText{ path, document.getSourceText() }, Internal::kLogID }, // 부모를 합친 글이면 원문이 비어 줄을 적지 않는다

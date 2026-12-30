@@ -4,10 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetIDKey.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -35,45 +34,29 @@ namespace sw
         {
             static constexpr const utf8* kRootName  = "AssetIndex";
             static constexpr const utf8* kEntryName = "Asset";
-
-            /** @brief 줄들에 겹친 GUID · 경로(대소문자 무시)가 없으면 빈 결과, 있으면 그 까닭입니다. 정렬된 목록을 받는다. */
-            [[nodiscard]] static expected<void> validateUnique( const vector<AssetPackIndex::Entry>& listSorted )
-            {
-                unordered_set<AssetIDKey> uniquePath;
-                for ( size_t index = 0; index < listSorted.size(); ++index )
-                {
-                    if ( index > 0 && listSorted[index]._guid == listSorted[index - 1]._guid )
-                        return unexpected( Error{ Error::Type::AlreadyExists, "two files of one pack carry the same asset GUID", listSorted[index]._path } );
-                    if ( listSorted[index]._path.empty() || uniquePath.insert( AssetIDKey( listSorted[index]._path ) ).second == false )
-                        return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line has an empty or repeated path", listSorted[index]._path } );
-                }
-                return {};
-            }
-
-            static void sortByGUID( vector<AssetPackIndex::Entry>& inoutList )
-            {
-                VectorUtil::sort( inoutList, []( const AssetPackIndex::Entry& left, const AssetPackIndex::Entry& right )
-                { return left._guid < right._guid; } );
-            }
         };
     } // namespace
 
-    expected<string> AssetPackIndex::makeText() const
+    expected<string> AssetPackIndex::makeText( string_view domain ) const
     {
-        using Internal           = AssetPackIndexInternal;
-        vector<Entry> listSorted = _listEntry;
-        Internal::sortByGUID( listSorted );
-        const expected<void> unique = Internal::validateUnique( listSorted );
+        using Internal                     = AssetPackIndexInternal;
+        vector<AssetIndexEntry> listSorted = _listEntry;
+        VectorUtil::sort( listSorted, []( const AssetIndexEntry& left, const AssetIndexEntry& right )
+        { return left._guid < right._guid; } );
+        const expected<void> unique = AssetIndexLayer::validateLines( listSorted, _listRedirect );
         if ( unique.has_value() == false )
             return unexpected( unique.error() );
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kRootName );
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
-        for ( const Entry& entry : listSorted )
+        for ( const AssetIndexEntry& entry : listSorted )
         {
+            const string_view packPath = domain.empty() ? string_view{ entry._assetID } : AssetPaths::findUnderDomain( entry._assetID, domain );
+            if ( packPath.empty() )
+                return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line is outside the domain of its pack", entry._assetID } );
             AssetPackIndexEntryDef def;
             def._guid = entry._guid.toString();
-            def._path = entry._path;
+            def._path = string{ packPath };
             XMLFields::writeProperties( root.appendChild( Internal::kEntryName ), def );
         }
         for ( const AssetIdentityRedirect& redirect : _listRedirect ) // 표의 글 순서다 — 같은 입력은 같은 바이트
@@ -83,7 +66,7 @@ namespace sw
         return document.saveToString();
     }
 
-    expected<AssetPackIndex> AssetPackIndex::parseText( string_view text, string_view sourceName )
+    expected<AssetPackIndex> AssetPackIndex::parseText( string_view text, string_view sourceName, string_view domain )
     {
         using Internal = AssetPackIndexInternal;
         XMLDocument document;
@@ -110,11 +93,9 @@ namespace sw
             const optional<AssetGUID> guid = AssetGUID::tryParse( entry._guid );
             if ( bEntryRead == false || guid.has_value() == false )
                 return unexpected( Error{ Error::Type::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
-            index._listEntry.push_back( Entry{ *guid, std::move( entry._path ) } );
+            index._listEntry.push_back( AssetIndexEntry{ *guid, domain.empty() ? std::move( entry._path ) : AssetPaths::makeAssetID( domain, entry._path ) } );
         }
-        vector<Entry> listSorted = index._listEntry;
-        Internal::sortByGUID( listSorted );
-        const expected<void> unique = Internal::validateUnique( listSorted );
+        const expected<void> unique = AssetIndexLayer::validateLines( index._listEntry, index._listRedirect );
         if ( unique.has_value() == false )
             return unexpected( unique.error() );
         return index;

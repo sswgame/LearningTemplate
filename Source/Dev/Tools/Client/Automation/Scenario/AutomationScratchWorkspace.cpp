@@ -21,7 +21,8 @@
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

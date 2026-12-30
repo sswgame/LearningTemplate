@@ -22,7 +22,7 @@
 #include "Core/CoreFwd.h"
 
 #include "Engine/Data/Content/AssetGUID.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 
 #include "sw/config/ConfigConstants.h"
 

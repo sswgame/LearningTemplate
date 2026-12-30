@@ -6,9 +6,9 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 namespace sw

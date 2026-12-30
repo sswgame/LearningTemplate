@@ -7,8 +7,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 namespace sw

@@ -18,33 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 한 층 안에 GUID · 경로(대소문자 무시) · 대체 줄의 옛 GUID 가 겹치지 않고 자기 자신으로 가는 대체 줄이 없으면 빈 결과, 아니면 그 까닭입니다. */
-        [[nodiscard]] expected<void> validateLayer( const AssetIndexLayer& layer )
-        {
-            unordered_set<AssetGUID>  uniqueGUID;
-            unordered_set<AssetIDKey> uniquePath;
-            for ( const AssetIndexEntry& entry : layer._listEntry )
-            {
-                if ( uniqueGUID.insert( entry._guid ).second == false )
-                    return unexpected( Error{ Error::Type::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
-                if ( entry._assetID.empty() || uniquePath.insert( AssetIDKey( entry._assetID ) ).second == false )
-                    return unexpected( Error{ Error::Type::InvalidArgument, "an index layer has an empty or repeated asset id", entry._assetID } );
-            }
-            // 같은 옛 GUID 의 두 줄을 합치기(`insert_or_assign`)에 맡기면 뒤 줄이 조용히 이긴다.
-            unordered_set<AssetGUID> uniqueFrom;
-            for ( const AssetIdentityRedirect& redirect : layer._listRedirect )
-            {
-                if ( redirect._from == redirect._to )
-                    return unexpected( Error{ Error::Type::InvalidArgument, "an identity redirect of one index layer points at itself", redirect._from.toString() } );
-                if ( uniqueFrom.insert( redirect._from ).second == false )
-                    return unexpected( Error{ Error::Type::AlreadyExists, "two identity redirects of one index layer start at the same GUID", redirect._from.toString() } );
-            }
-            return {};
-        }
-    } // namespace
-
     /**
      * @class AssetIndexSubsystem
      * @brief 프로세스의 색인입니다(엔진 서비스 서브시스템). `AssetIndex` 의 정적 창구가 이것을 쓴다.
@@ -113,12 +86,35 @@ namespace sw
         SW_SUBSYSTEM_SLOT( AssetIndexSubsystem, Required, HostOnly );
     };
 
+    expected<void> AssetIndexLayer::validateLines( const vector<AssetIndexEntry>& listEntry, const vector<AssetIdentityRedirect>& listRedirect )
+    {
+        unordered_set<AssetGUID>  uniqueGUID;
+        unordered_set<AssetIDKey> uniquePath;
+        for ( const AssetIndexEntry& entry : listEntry )
+        {
+            if ( uniqueGUID.insert( entry._guid ).second == false )
+                return unexpected( Error{ Error::Type::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
+            if ( entry._assetID.empty() || uniquePath.insert( AssetIDKey( entry._assetID ) ).second == false )
+                return unexpected( Error{ Error::Type::InvalidArgument, "an index layer has an empty or repeated asset id", entry._assetID } );
+        }
+        // 같은 옛 GUID 의 두 줄을 합치기(`insert_or_assign`)에 맡기면 뒤 줄이 조용히 이긴다.
+        unordered_set<AssetGUID> uniqueFrom;
+        for ( const AssetIdentityRedirect& redirect : listRedirect )
+        {
+            if ( redirect._from == redirect._to )
+                return unexpected( Error{ Error::Type::InvalidArgument, "an identity redirect of one index layer points at itself", redirect._from.toString() } );
+            if ( uniqueFrom.insert( redirect._from ).second == false )
+                return unexpected( Error{ Error::Type::AlreadyExists, "two identity redirects of one index layer start at the same GUID", redirect._from.toString() } );
+        }
+        return {};
+    }
+
     expected<AssetIndex> AssetIndex::merge( const vector<AssetIndexLayer>& listLayer )
     {
         AssetIndex merged;
         for ( const AssetIndexLayer& layer : listLayer )
         {
-            const expected<void> checked = validateLayer( layer );
+            const expected<void> checked = AssetIndexLayer::validateLines( layer._listEntry, layer._listRedirect );
             if ( checked.has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> detail;

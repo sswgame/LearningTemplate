@@ -14,9 +14,9 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
@@ -31,7 +31,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( CharacterLODSettings& staged )
         {
-            return XMLReadUtil::loadDetachedDocument( xml, sourceLabel, "CharacterLODSettings", staged, &CharacterLODSettings::parseRoot );
+            return DataDocumentUtil::loadDetachedDocument( xml, sourceLabel, "CharacterLODSettings", staged, &CharacterLODSettings::parseRoot );
         } );
     }
 
@@ -39,7 +39,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&assetID]( CharacterLODSettings& staged )
         {
-            return XMLReadUtil::loadAssetDocument( assetID, "CharacterLODSettings", staged, &CharacterLODSettings::parseRoot );
+            return DataDocumentUtil::loadAssetDocument( assetID, "CharacterLODSettings", staged, &CharacterLODSettings::parseRoot );
         } );
     }
 

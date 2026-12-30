@@ -40,7 +40,7 @@ namespace sw::editor
      * @details 옮기기와 이름 바꾸기는 참조 역색인(`EditorAssetIndex`)이 아는 텍스트 에셋의 글을 새 에셋 id 로 고칩니다(언리얼 Fix Up Redirectors 를 바로 하는 것과 같다).
      *          참조 칸은 아직 경로로 가리키므로 고치는 자리는 경로 칸(`AssetReferenceFields` —
      *          커밋 전 검사 · `py -3 -m Scripts move-asset` 과 같은 `Config/Dev/AssetReferenceFields.json`)의 값이다.
-     *          정체성(GUID — `AssetDatabase.h`)의 짝을 지킨다: 옮기기 · 이름 바꾸기 · 휴지통 · 지우기는 원본 곁 `.meta` 를 함께 다루고, 새로 만들기 · 복제 · 가져오기는 새 GUID 를,
+     *          정체성(GUID — `AssetIdentityRules.h`)의 짝을 지킨다: 옮기기 · 이름 바꾸기 · 휴지통 · 지우기는 원본 곁 `.meta` 를 함께 다루고, 새로 만들기 · 복제 · 가져오기는 새 GUID 를,
      *          내용 바꾸기(`replaceAssetContent`)는 옛 GUID 를 지킨다.
      */
     REFLECT( DevReflect )

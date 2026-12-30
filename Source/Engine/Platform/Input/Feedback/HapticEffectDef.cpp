@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -3,9 +3,9 @@
 
 #include "Core/File/ProcessRoots.h"
 
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 
 #include "Framework/TestCaseRegistration.h"

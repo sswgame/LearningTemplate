@@ -9,8 +9,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -60,42 +60,6 @@ namespace sw
             static const utf8* getShape( const float3& ) { return "x y z"; }
             static const utf8* getShape( const float4& ) { return "x y z w"; }
 
-            /** @brief 읽기 결과 @p bLoaded 와 루트 찾기를 한 결과로 접습니다. 세 입구(에셋 · 글 · 에셋 글)가 같은 판정을 쓴다. */
-            static XMLRootStatus findRoot( const bool bLoaded, const XMLDocument& document, const utf8* pRootName, XMLNode& outRoot )
-            {
-                if ( bLoaded == false )
-                    return XMLRootStatus::NotLoaded;
-                outRoot = document.getRoot( pRootName );
-                return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
-            }
-
-            /** @brief 루트를 찾았으면 true 입니다. 문서는 읽었는데 루트가 없으면 @p context 에 적습니다(읽지 못한 까닭은 부르는 쪽이 적는다). */
-            static bool validateRoot( const XMLRootStatus status, const utf8* pRootName, ValidationContext& context )
-            {
-                if ( status == XMLRootStatus::RootMissing )
-                    context.addWarning( "Xml.MissingRoot", "Missing <%#> root", pRootName );
-                return status == XMLRootStatus::Found;
-            }
-
-            /** @brief 문서 입구(`loadAssetDocument` · `loadDetachedDocument`)의 루트 판정입니다. 여기서 읽는 파일은 필수라 못 찾으면 오류다(`…OrWarn` 은 경고). */
-            static bool validateRequiredRoot( const XMLRootStatus status, const XMLDocument& document, const utf8* pNotLoadedLogID, const utf8* pRootName, ValidationContext& context )
-            {
-                if ( status == XMLRootStatus::NotLoaded )
-                    context.addError( pNotLoadedLogID, "문서를 읽지 못했다: %#", document.getLastError() );
-                else if ( status == XMLRootStatus::RootMissing )
-                    context.addError( "Xml.MissingRoot", "<%#> 루트가 없다", pRootName );
-                return status == XMLRootStatus::Found;
-            }
-
-            /** @brief `loadRoot` 를 하고 @p context 의 출처 이름을 실제로 읽은 경로로 바꿉니다. */
-            static XMLRootStatus loadRootAndSetSource( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, ValidationContext& context )
-            {
-                AssetReadOrigin     origin;
-                const XMLRootStatus status = XMLReadUtil::loadRoot( outDocument, assetID, pRootName, outRoot, &origin );
-                context.setSource( 0, origin.empty() ? string( assetID.view() ) : origin.toString() );
-                return status;
-            }
-
             /** @brief 속성 글의 모양이 @p pShape 와 다르다고 `Xml.AttributeShapeMismatch` 를 적고 false 를 돌려줍니다. 손 읽기(성분 수가 열린 꼴)도 이 글로 알린다. */
             static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )
             {
@@ -104,31 +68,6 @@ namespace sw
             }
         };
     } // namespace
-
-    XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, AssetReadOrigin* pOutOrigin )
-    {
-        return XMLReadUtilInternal::findRoot( outDocument.loadAsset( assetID, pOutOrigin ), outDocument, pRootName, outRoot );
-    }
-
-    XMLRootStatus XMLReadUtil::parseRoot( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName,
-                                          XMLNode& outRoot )
-    {
-        return XMLReadUtilInternal::findRoot( outDocument.parseData( xmlText, sourceName ), outDocument, pRootName, outRoot );
-    }
-
-    XMLRootStatus XMLReadUtil::parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot )
-    {
-        return XMLReadUtilInternal::findRoot( outDocument.parseAssetText( xmlText, assetID ), outDocument, pRootName, outRoot );
-    }
-
-    expected<void> XMLReadUtil::parseRootOrError( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot )
-    {
-        if ( parseRoot( outDocument, xmlText, sourceName, pRootName, outRoot ) == XMLRootStatus::Found )
-            return {};
-        if ( outDocument.getLastError().empty() == false )
-            return unexpected( Error{ Error::Type::InvalidArgument, "the document is not well-formed XML", outDocument.getLastError() } );
-        return unexpected( Error{ Error::Type::InvalidArgument, "the root element is wrong", sourceName }.appendDetail( ": needs <" ).appendDetail( pRootName ).appendDetail( ">" ) );
-    }
 
     template <typename T>
     bool XMLReadUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, T& inoutValue )
@@ -217,46 +156,6 @@ namespace sw
             return true;
         SW_LOG_ERROR_ID( "Xml.CookedBroken", "%#: the cooked document is broken or of another version - cook the pack again", assetID.view() );
         return false;
-    }
-
-    bool XMLReadUtil::loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, ValidationContext& context )
-    {
-        const XMLRootStatus status = XMLReadUtilInternal::loadRootAndSetSource( outDocument, assetID, pRootName, outRoot, context );
-        if ( status == XMLRootStatus::NotLoaded )
-            context.addWarning( "Xml.ReadFailed", "Failed to read the document: %#", outDocument.getLastError() ); // 없는 파일 · 빈 글은 문서가 로그를 남기지 않는다
-        return XMLReadUtilInternal::validateRoot( status, pRootName, context );
-    }
-
-    bool XMLReadUtil::parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot )
-    {
-        const XMLRootStatus status = parseRoot( outDocument, xmlText, context.getSourceLabel(), pRootName, outRoot );
-        if ( status == XMLRootStatus::NotLoaded )
-            context.addWarning( "Xml.ParseFailed", "Failed to parse the document: %#", outDocument.getLastError() );
-        return XMLReadUtilInternal::validateRoot( status, pRootName, context );
-    }
-
-    bool XMLReadUtil::loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
-    {
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context;
-
-        const XMLRootStatus status = XMLReadUtilInternal::loadRootAndSetSource( document, assetID, pRootName, root, context );
-        const bool          bFound = XMLReadUtilInternal::validateRequiredRoot( status, document, "Xml.ReadFailed", pRootName, context );
-        const bool          bRead  = bFound && pfnRead( pRead, document, root, context );
-        return context.report() && bRead; // 알림은 늘 한 번 낸다(앞이 false 여도)
-    }
-
-    bool XMLReadUtil::loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
-    {
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-
-        const XMLRootStatus status = parseRoot( document, xmlText, sourceName, pRootName, root );
-        const bool          bFound = XMLReadUtilInternal::validateRequiredRoot( status, document, "Xml.ParseFailed", pRootName, context );
-        const bool          bRead  = bFound && pfnRead( pRead, document, root, context );
-        return context.report() && bRead;
     }
 
     bool XMLReadUtil::parseFloatList( string_view text, uint32 maxCount, vector<float32>& outListValue )

@@ -4,6 +4,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -336,7 +337,7 @@ SW_TEST_CASE( ItemWorkshopTest, SetBonusNeedsPiecesAndExclusivePairsAreRefused )
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
     ValidationContext context;
     XMLDocument       document;
-    SW_REQUIRE_TRUE( document.parseData( R"(<EquipmentSetCatalog>
+    SW_REQUIRE_TRUE( DataDocumentUtil::parseData( document, R"(<EquipmentSetCatalog>
   <Set id="Warden"><Piece slot="Head" items="helm"/><Piece slot="Feet" items="boots"/><Bonus count="2" effects="GE_Oath"/></Set>
   <Exclusive items="bow,shield"/>
 </EquipmentSetCatalog>)",
@@ -389,7 +390,7 @@ SW_TEST_CASE( ItemWorkshopTest, TagTierEffectsFollowTheWornTagCount )
                                                  "ItemWorkshopTest" ) );
     ValidationContext context;
     XMLDocument       document;
-    SW_REQUIRE_TRUE( document.parseData( R"(<EquipmentSetCatalog>
+    SW_REQUIRE_TRUE( DataDocumentUtil::parseData( document, R"(<EquipmentSetCatalog>
   <TagSet tag="ItemWorkshopTest.Ember"><Bonus count="1" effects="GE_Spark"/><Bonus count="2" effects="GE_Blaze"/></TagSet>
 </EquipmentSetCatalog>)",
                                          "ItemWorkshopTest" ) );

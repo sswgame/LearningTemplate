@@ -32,7 +32,7 @@ namespace sw
     enum class RHIBackend : uint32;
 
     struct float4;
-    struct AssetComposeContext;
+    struct AssetComposer;
     struct ShaderBufferInfo;
     struct ShaderCompileResult;
     struct ShaderReflectionData;
@@ -322,7 +322,7 @@ namespace sw
         };
 
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다. */
-        [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposeContext& context );
+        [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposer& context );
         /** @brief @p assetID 에서 읽은 글 @p assetText 를 그 id 를 실은 문맥으로 읽습니다(`loadFromAsset` · `initialize` 가 함께 쓴다). */
         [[nodiscard]] bool loadAssetText( string_view assetText, const AssetID& assetID );
         /** @brief 읽어 둔 정의를 @p device 에 올립니다(텍스처 요청, 셰이더 레이아웃 맞추기). 첫 로드(`initialize`)와 장치 교체(`initRHI`)가 함께 쓰고, 결과를 초기화 상태로 남긴다. */

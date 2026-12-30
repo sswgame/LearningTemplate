@@ -197,7 +197,7 @@ namespace sw
         [[nodiscard]] static optional<PackPatchTrust> resolve( string_view publicKeyXHex, string_view publicKeyYHex );
 
     private:
-        INetSecurityProvider* _pProvider; ///< null 이 아니다. 참조 대신 포인터인 까닭은 대입(`PatchTrustState` 사본)뿐이다
+        INetSecurityProvider* _pProvider; ///< null 이 아니다. 참조 대신 포인터인 까닭은 대입(`PatchTrustWatch::State` 사본)뿐이다
         NetPublicKey          _publicKey; ///< ES256(P-256) 공개 키
     };
 } // namespace sw

@@ -11,7 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-#include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Compose/ReflectedXMLAssetTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceTypeCatalog )
 

@@ -20,6 +20,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 

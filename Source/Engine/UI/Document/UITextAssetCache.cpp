@@ -41,7 +41,7 @@ namespace sw
     {
         _parseCount.add();
         // 에셋 id 로 읽는다 — 조건(`_when`) · 덮어쓰기 층 · 다시 읽기 기록이 이 경로를 쓴다. 변형은 바꿔 끼운 태그로 합치고 기록하지 않는다.
-        return _pParse( text, path, AssetComposeContext::forDocument().withAsset( AssetID{ path } ).withTagOverride( tagOverride ) );
+        return _pParse( text, path, AssetComposer::forDocument().withAsset( AssetID{ path } ).withTagOverride( tagOverride ) );
     }
 
     expected<shared_ptr<const void>> UITextAssetCache::loadAsset( string_view path, const AssetTagSet& tagOverride )

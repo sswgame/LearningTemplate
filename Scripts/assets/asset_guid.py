@@ -1,7 +1,7 @@
 """
 Scripts/assets/asset_guid.py
 
-에셋 정체성(GUID) 검사와 정리 — C++ `AssetDatabase`(Source/Engine/Data/Serialization/Reference/AssetDatabase.h)와 같은 규칙 · 같은 규칙 파일(`Config/Dev/AssetIdentity.json`)이다.
+에셋 정체성(GUID) 검사와 정리 — C++ `AssetIdentityRules` · `AssetIdentityScan`(Source/Engine/Data/Serialization/Reference/AssetIdentityRules.h)와 같은 규칙 · 같은 규칙 파일(`Config/Dev/AssetIdentity.json`)이다.
 
   py -3 -m Scripts asset-ids              # 작업 트리 검사(결함을 찍는다)
   py -3 -m Scripts asset-ids --fix        # 없는 GUID 를 만들고, 짝 잃은 .meta 를 새 자리 원본에 다시 붙이고, 복사본에 새 GUID 를 준다
@@ -36,7 +36,7 @@ from common.repo_index import (Facts, LintScope, decode_text, get_dirty_files, g
                                read_index_keys, read_text)
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
-# 규칙 파일과 `.meta` 의 칸 이름 — C++ `AssetDatabase.h` 의 멤버
+# 규칙 파일과 `.meta` 의 칸 이름 — C++ `AssetIdentityRules.h` · `AssetMeta.h` 의 멤버
 RulesField = ScriptMember.AssetIdentityRules
 FolderField = ScriptMember.AssetImportedFolder
 FormatField = ScriptMember.AssetFormatFolder
@@ -453,7 +453,7 @@ def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[
 
 
 def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
-    """C++ `AssetDatabase::build` 와 같은 판정 — 두 쪽이 같은 사례 파일(`Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`)로 같은 답을 내는지 테스트가 본다.
+    """C++ `AssetIdentityScan::create` 와 같은 판정 — 두 쪽이 같은 사례 파일(`Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`)로 같은 답을 내는지 테스트가 본다.
     `mapText` 는 에셋 id → 글(`.meta` · 리다이렉트 표만, 읽지 못하면 None). 반환은 (결함, GUID → 에셋 id)."""
     list_issue: list[Issue] = []
     map_guid: dict[str, str] = {}
@@ -502,7 +502,7 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
         elif (asset_id + META_EXTENSION).lower() not in set_sidecar:
             list_candidate.append(Issue("missing-meta", asset_id))
     # 산출물 표의 줄 — 산출물이 디스크에 없어도 정체성이다. 그 자리에 자기 정체성(곁 .meta)을 든 파일이 있으면 그 파일이 이기고 줄은 오르지 않는다.
-    # 서술을 모두 올린 뒤에 봐야 에셋 id 순서와 무관하다(C++ `AssetDatabase::build` 와 같다).
+    # 서술을 모두 올린 뒤에 봐야 에셋 id 순서와 무관하다(C++ `AssetIdentityScan::create` 와 같다).
     set_own_place = set(set_place)
     for output_guid, output_id, meta_id in list_row:
         if output_id.lower() not in set_own_place:

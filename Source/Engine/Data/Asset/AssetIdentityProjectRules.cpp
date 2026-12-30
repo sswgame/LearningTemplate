@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/System/Config/ConfigReader.h"
 
 namespace sw

@@ -5,7 +5,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 

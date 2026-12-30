@@ -11,6 +11,7 @@
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 
 namespace sw
 {

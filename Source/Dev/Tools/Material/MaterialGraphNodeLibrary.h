@@ -22,8 +22,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -5,8 +5,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
+#include "Engine/UI/Style/UIStyleTransitionState.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"

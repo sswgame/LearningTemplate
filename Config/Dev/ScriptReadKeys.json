@@ -177,8 +177,8 @@
                 ]
             }
         },
-        "Engine/Data/Serialization/Reference/AssetDatabase.h": {
-            "source": "Engine/Data/Serialization/Reference/AssetDatabase.cpp",
+        "Engine/Data/Serialization/Reference/AssetIdentityRules.h": {
+            "source": "Engine/Data/Serialization/Reference/AssetIdentityRules.cpp",
             "types": {
                 "AssetIdentityRules": [
                     "_listSkipPattern",
@@ -195,7 +195,12 @@
                 "AssetFormatFolder": [
                     "_suffix",
                     "_folder"
-                ],
+                ]
+            }
+        },
+        "Engine/Data/Serialization/Reference/AssetMeta.h": {
+            "source": "Engine/Data/Serialization/Reference/AssetMeta.cpp",
+            "types": {
                 "AssetMeta": [
                     "_guid",
                     "_source",

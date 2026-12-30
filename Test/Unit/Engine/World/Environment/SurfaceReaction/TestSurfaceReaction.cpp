@@ -17,7 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Compose/ReflectedXMLAssetTestAccess.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

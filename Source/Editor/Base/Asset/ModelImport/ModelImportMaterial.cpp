@@ -36,7 +36,7 @@
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
@@ -946,7 +946,7 @@ namespace sw::editor
         constexpr AssetFormatVersion kFormatVersion = Material::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         MaterialXML::writeName( root, fileStem );
-        root.setAttribute( DataInheritance::kBaseAttribute, materialReference );
+        root.setAttribute( AssetXMLFormat::kBaseAttribute, materialReference );
         return document.saveToString();
     }
 

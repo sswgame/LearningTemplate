@@ -13,7 +13,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 
 namespace sw
@@ -24,24 +23,20 @@ namespace sw
      */
     struct SW_API AssetPackIndex
     {
-        /** @brief 색인 한 줄입니다 — 팩 안 경로는 팩의 마운트 도메인 기준이다(디스크 원본 자리가 아니라 팩에 담긴 그 이름). */
-        struct Entry
-        {
-            AssetGUID _guid;
-            string    _path;
-        };
-
         /** @brief 팩 루트의 색인 파일 이름입니다. */
         static constexpr string_view kFileName = "assetindex.xml";
         /** @brief 색인 글의 판(루트 `formatVersion`, `AssetXMLFormat` 이 읽고 쓴다)입니다. 꼴이 바뀌면 올리고 읽는 쪽이 옛 판을 올린다. 표는 루트 이름이라 `FormatDesc` 를 쓰지 않는다. */
         static constexpr uint32 kFormatVersion = 0;
 
-        vector<Entry>                 _listEntry;
+        vector<AssetIndexEntry>       _listEntry;    ///< 에셋 id 는 늘 전체 id 다. 글에만 팩의 마운트 도메인을 뺀 경로로 적는다
         vector<AssetIdentityRedirect> _listRedirect; ///< 도메인 리다이렉트 표의 정체성 대체 줄(`AssetRedirect::parseIdentityRows`)
 
-        /** @brief 색인 글입니다(GUID 순). GUID · 경로가 겹치면 그 까닭입니다. */
-        [[nodiscard]] expected<string> makeText() const;
-        /** @brief @p text 를 읽은 색인입니다. 꼴이 틀리거나(모르는 판 · 칸) GUID · 경로가 겹치면 그 까닭입니다. */
-        [[nodiscard]] static expected<AssetPackIndex> parseText( string_view text, string_view sourceName );
+        /**
+         * @brief 도메인 @p domain 에 마운트할 팩의 색인 글입니다(GUID 순, 줄의 경로는 그 도메인 기준). 도메인이 없는 팩(패치 · 모드)은 빈 글을 주고 전체 에셋 id 를 적는다.
+         * @return GUID · 경로가 겹치거나 그 도메인 밖의 줄이 있으면 그 까닭입니다.
+         */
+        [[nodiscard]] expected<string> makeText( string_view domain = {} ) const;
+        /** @brief 도메인 @p domain(없는 팩은 빈 글)에 마운트한 팩의 색인 글 @p text 를 읽은 색인입니다. 꼴이 틀리거나(모르는 판 · 칸) GUID · 경로가 겹치면 그 까닭입니다. */
+        [[nodiscard]] static expected<AssetPackIndex> parseText( string_view text, string_view sourceName, string_view domain = {} );
     };
 } // namespace sw

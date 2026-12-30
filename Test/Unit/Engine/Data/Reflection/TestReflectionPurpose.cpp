@@ -4,6 +4,7 @@
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

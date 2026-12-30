@@ -4,11 +4,11 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -69,7 +69,7 @@ namespace sw
 
     bool ExperienceCurve::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "ExperienceCurve", *this, &ExperienceCurve::load );
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, "ExperienceCurve", *this, &ExperienceCurve::load );
     }
 
     bool ExperienceCurve::load( const XMLNode& node, ValidationContext& context )

@@ -5,12 +5,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
+#include "Engine/UI/Style/UIStyleTransitionState.h"
 
 namespace sw
 {

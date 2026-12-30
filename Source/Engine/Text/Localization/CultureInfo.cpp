@@ -11,9 +11,11 @@
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 #include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -596,7 +598,7 @@ namespace sw
     {
         // 문화권의 부모 병합은 카탈로그 항목 상속이다(`data_catalog_inheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
         XMLDocument document;
-        if ( document.parseData( xmlText, sourceName ) == false )
+        if ( DataDocumentUtil::parseData( document, xmlText, sourceName ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );
         const XMLNode root = document.getRoot( "CultureTable" );
         if ( root.isValid() == false )

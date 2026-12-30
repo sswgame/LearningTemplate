@@ -1,7 +1,7 @@
 /**
  * @file AssetComposition.h
  * @brief 합성의 로드 단계(로드 축 조건 · 덮어쓰기 층)가 남기는 기록과, 덮어쓰기 층의 목록입니다.
- * @details - 덮어쓰기 층(`AssetLayers`): 순서 있는 층 뿌리 목록이다. 에셋 `X` 의 층 파일은 `<뿌리>/X` 이고 루트 `_base` 에 원본 `X` 를 적은 차이다(없거나 다른 에셋이면 읽기 오류).
+ * @details - 덮어쓰기 층(`setLayers`): 순서 있는 층 뿌리 목록이다. 에셋 `X` 의 층 파일은 `<뿌리>/X` 이고 루트 `_base` 에 원본 `X` 를 적은 차이다(없거나 다른 에셋이면 읽기 오류).
  *            언리얼 팩 우선순위 · Composite Data Table, 유니티 Addressables 의 콘텐츠 갱신과 같은 자리이고(기억에 의존), 파일 통째 교체(팩 우선순위)와 달리 다른 칸만 적는다.
  *          - 기록(`AssetComposition`): 에셋 id 로 읽은 합성마다 그 결과가 무엇에 기댔는지(로드 축 태그 · 층)를 적는다. 세 곳이 읽는다 —
  *            (1) 태그 · 층이 바뀌면 기댄 에셋을 다시 읽을 목록(`takePendingReload`, 에셋 매니저가 프레임마다 비운다), (2) 합성 해시 대조(`collectTagDependentChanges` · `AssetDigestComparer` — 서버와 다르면 거절),
@@ -11,10 +11,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimePoint.h"
@@ -23,18 +21,6 @@
 
 namespace sw
 {
-    struct AssetIdentityRules;
-
-    /**
-     * @struct AssetLayers
-     * @brief 덮어쓰기 층의 이름 규칙입니다. 층 목록 자체는 기록(`AssetComposition::setLayers`)이 든다.
-     */
-    struct SW_API AssetLayers
-    {
-        /** @brief 층 @p root 에서 에셋 @p assetID 의 층 파일 id 입니다. */
-        [[nodiscard]] static string makeLayerAssetID( string_view root, string_view assetID );
-    };
-
     /** @brief 접속 대조의 한 줄입니다(에셋 id 와 합성 결과의 해시). */
     struct AssetDigestEntry
     {
@@ -86,23 +72,8 @@ namespace sw
         [[nodiscard]] bool setLayers( const vector<string>& listRoot );
         /** @brief 지금 층 목록입니다(사본). 층 목록을 읽는 길은 이것 하나라, 읽기 기록 중이면 문맥을 본 읽기로 적는다(`AssetReadTrace::recordContextRead`). */
         [[nodiscard]] vector<string> getLayers() const;
-        /**
-         * @brief 데이터 상속 사슬의 깊이 상한 사본을 바꿉니다(`EngineConfig::_dataInheritanceMaxDepth`). 게임 스레드만 부른다 — 에셋 매니저가 기동과 설정 다시 읽기 알림에서 뜬다.
-         * @details 로드 워커는 설정을 직접 읽지 않는다(제자리 덮기의 울타리는 렌더 스레드만 기다린다). 읽기마다 이 사본을 싣는다(`DataInheritanceAssetSource`).
-         */
-        void setInheritanceMaxDepth( uint32 maxDepth );
-        /** @brief 데이터 상속 사슬의 깊이 상한 사본입니다. 아직 뜨지 않았으면 없음이고, 읽는 쪽은 오류로 진다(`DataInheritance.NoDepthLimit`). */
-        [[nodiscard]] optional<uint32> findInheritanceMaxDepth() const;
-        /**
-         * @brief 저장이 쓰는 정체성 규칙의 사본을 둡니다. 소스 트리 기동이 규칙 파일을 읽은 직후 한 번 넣는다(`EngineDefaultAssetsSubsystem`).
-         * @details 규칙 파일은 에셋 층이 읽고(`AssetIdentityProjectRules`) 이 층은 설정을 모른다. 깊이 상한(`setInheritanceMaxDepth`)과 같은 길이다.
-         */
-        void setIdentityRules( const AssetIdentityRules& rules );
-        /**
-         * @brief 글 @p text 를 디스크 @p absPath 에 씁니다. 새 파일은 새 GUID 의 `.meta` 를 함께 받는다(`AssetIdentityRules::writeAssetText`).
-         * @return 쓰지 못했거나 규칙이 없으면(패키지 · 기동 전) 오류를 남기고 false 입니다. 정체성 없이 쓰지 않는다.
-         */
-        [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view text ) const;
+        /** @brief 층 @p root 에서 에셋 @p assetID 의 층 파일 id 입니다(`<뿌리>/<id>`). */
+        [[nodiscard]] static string makeLayerAssetID( string_view root, string_view assetID );
         /** @brief 읽기를 시작합니다. 태그 · 층 · 교체 표를 보기 전에 부르고, 받은 값을 기록 함수에 넘깁니다. */
         [[nodiscard]] ReadGeneration beginRead() const;
         /**
@@ -114,7 +85,7 @@ namespace sw
         /** @brief 경로 교체(`AssetRemap`)가 @p assetID 를 고를 때 로드 축 태그 @p listLoadTag 를 물었다고 적습니다. 그 태그가 바뀌면 다시 읽는다(같은 id 의 합성이 지우지 않게 합성 기록과 따로 든다). */
         void recordRemap( ReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag );
         /**
-         * @brief 바꿔 끼운 태그로 합친 변형(`AssetComposeContext::withTagOverride`)이 로드 축 태그 @p listLoadTag 를 물었다고 적습니다. 그 태그가 바뀌면 그 id 를 다시 읽는다.
+         * @brief 바꿔 끼운 태그로 합친 변형(`AssetComposer::withTagOverride`)이 로드 축 태그 @p listLoadTag 를 물었다고 적습니다. 그 태그가 바뀌면 그 id 를 다시 읽는다.
          * @details 변형은 엔진 태그로 읽은 결과가 아니어서 합성 기록 · 접속 대조에 들지 않고 다시 읽기 의존만 따로 든다. 변형만 읽은 에셋(미리보기만 연 화면)도 엔진 태그가 바뀌면 다시 읽힌다.
          */
         void recordVariant( ReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag );
@@ -150,10 +121,10 @@ namespace sw
         struct State;
 
     private:
-        /** @brief 기록을 모두 지웁니다(테스트). 층 목록 · 깊이 상한 · 정체성 규칙은 그대로다. */
+        /** @brief 기록을 모두 지웁니다(테스트). 층 목록은 그대로다. */
         FUNCTION( TestCallable )
         void clear();
-        /** @brief 층 목록이 바뀌었습니다. 층을 얹었던 에셋과 새 층에 파일이 있는 에셋을 다시 읽을 목록에 올립니다(`AssetLayers`). */
+        /** @brief 층 목록이 바뀌었습니다. 층을 얹었던 에셋과 새 층에 파일이 있는 에셋을 다시 읽을 목록에 올립니다(`setLayers`). */
         FUNCTION( TestCallable )
         void notifyLayersChanged( const vector<string>& listRoot );
 

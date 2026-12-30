@@ -14,13 +14,15 @@ namespace sw
     class XMLNode;
 
     /**
-     * @brief XML 에셋의 판(`formatVersion`) 읽기 · 쓰기와 정확 일치 검사입니다. 상태가 없어 서비스 없이 부를 수 있습니다.
+     * @brief XML 에셋 머리의 속성 이름과, 판(`formatVersion`) 읽기 · 쓰기와 정확 일치 검사입니다. 상태가 없어 서비스 없이 부를 수 있습니다.
      * @details 옛 판은 등록된 판 올림 사슬(`FormatUpgradeStep::makeAssetXML`)로 현재 판까지 올린다. 사슬이 끊기거나 새 판이면 거절한다.
      */
     class SW_API AssetXMLFormat
     {
     public:
         static constexpr const utf8* kXMLAttributeName = "formatVersion";
+        /** @brief 데이터 상속의 부모 참조를 적는 속성입니다(`guid:<32자>` — `DataInheritance::resolveBaseText`). 상속을 펼치지 않는 읽기도 머리의 이름으로 알아야 해서 그 아래 층에 둔다. */
+        static constexpr const utf8* kBaseAttribute = "_base";
         /** @brief 루트의 formatVersion 을 읽습니다. 칸이 없으면 비어 있고(첫 판 0 과 다르다 — 거절된다), 읽지 못하거나 담기지 않으면 가장 큰 판입니다(새 판으로 거절된다). */
         static optional<AssetFormatVersion> readXMLVersion( XMLNode root );
         /** @brief 루트에 formatVersion 을 씁니다. */

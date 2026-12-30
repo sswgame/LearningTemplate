@@ -8,10 +8,10 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -37,8 +37,8 @@ namespace sw
 
     bool ModSupportSettings::parseXMLText( string_view text, string_view sourceName, ModSupportSettings& outSettings )
     {
-        // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다(`XMLReadUtil::parseRootOrWarn` 이 `parseData` 다).
-        return XMLReadUtil::loadDetachedDocument( text, sourceName, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다(`DataDocumentUtil::parseRootOrWarn` 이 `parseData` 다).
+        return DataDocumentUtil::loadDetachedDocument( text, sourceName, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
         { return readRoot( document, root, context, outSettings ); } );
     }
 
@@ -95,7 +95,7 @@ namespace sw
     bool ModSupportSettings::loadFromAsset( const AssetID& assetID, ModSupportSettings& outSettings )
     {
         // 에셋 id 로 합친다 — 조건 · 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `parseXMLText` 는 id 가 없다).
-        return XMLReadUtil::loadAssetDocument( assetID, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        return DataDocumentUtil::loadAssetDocument( assetID, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
         { return readRoot( document, root, context, outSettings ); } );
     }
 

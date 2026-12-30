@@ -31,7 +31,9 @@
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityScan.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
@@ -50,18 +52,6 @@ namespace sw
         {
             const utf8* const pTypeName = pCache != nullptr ? pCache->getAssetTypeName() : nullptr;
             return pTypeName != nullptr ? string_view{ pTypeName } : string_view{};
-        }
-
-        /** @brief 팩 색인 @p index 를 색인 층 하나로 옮깁니다. @p domain 이 있으면 줄의 경로를 그 도메인의 에셋 id 로, 없으면 그대로 씁니다(이미 전체 에셋 id). */
-        AssetIndexLayer makePackIndexLayer( const string& source, const AssetPackIndex& index, string_view domain )
-        {
-            AssetIndexLayer layer{ source, {}, index._listRedirect };
-            layer._listEntry.reserve( index._listEntry.size() );
-            for ( const AssetPackIndex::Entry& entry : index._listEntry )
-            {
-                layer._listEntry.push_back( AssetIndexEntry{ entry._guid, domain.empty() ? string{ entry._path } : AssetPaths::makeAssetID( domain, entry._path ) } );
-            }
-            return layer;
         }
 
         /** @brief 이 실행이 산 것으로 치는 DLC 의 AppID(`-own-dlc`)를 @p outListAppID 에 채웁니다. 숫자가 아닌 값이면 오류를 남기고 false 입니다. */
@@ -84,10 +74,10 @@ namespace sw
             return true;
         }
 
-        /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetComposition::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
+        /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetIOPolicy::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
         void publishLoadPolicy()
         {
-            engine::EngineScopeUtil::getSubsystem<AssetComposition>().setInheritanceMaxDepth( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
+            engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().setInheritanceMaxDepth( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
         }
     } // namespace
 
@@ -558,13 +548,13 @@ namespace sw
                     SW_LOG_ERROR_ID( "AssetManager.PackIndexMissing", "Cooked content: the pack of domain '%#' has no readable %# - recook it", domain, AssetPackIndex::kFileName );
                     return false;
                 }
-                const expected<AssetPackIndex> index = AssetPackIndex::parseText( text, indexID );
+                expected<AssetPackIndex> index = AssetPackIndex::parseText( text, indexID, domain );
                 if ( index.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "AssetManager.PackIndexInvalid", "Cooked content: %# - %#", indexID, index.error() );
                     return false;
                 }
-                outListLayer.push_back( makePackIndexLayer( indexID, *index, domain ) );
+                outListLayer.push_back( AssetIndexLayer{ indexID, std::move( index->_listEntry ), std::move( index->_listRedirect ) } );
             }
         }
         else
@@ -575,22 +565,21 @@ namespace sw
             if ( AssetIdentityProjectRules::load( roots._project, rules ) == false )
                 return false;
             // 기동마다 모든 머리 글 · `.meta` 를 열지 않는다 — 크기 · 시각이 그대로인 파일은 지난 훑기의 줄을 쓴다(언리얼 `CachedAssetRegistry.bin`).
-            AssetScanCache       cache{ AssetDatabase::kScanPayloadVersion };
+            AssetScanCache       cache{ AssetIdentityScan::kPayloadVersion };
             const AbsolutePath   cachePath = AssetScanCache::makeLocalPath( "AssetIdentityScan.bin" );
             const expected<void> loaded    = cache.load( cachePath );
             if ( loaded.has_value() == false )
                 SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheDropped", "%# - scanning every source asset", loaded.error() );
-            vector<AssetIdentityIssue> listIssue;
-            const AssetDatabase        database = AssetDatabase::scan( roots._content, rules, listIssue, &cache );
-            const expected<void>       saved    = cache.save( cachePath );
+            AssetIdentityScan    scan  = AssetIdentityScan::run( roots._content, rules, &cache );
+            const expected<void> saved = cache.save( cachePath );
             if ( saved.has_value() == false )
                 SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheNotSaved", "%# - the next run scans again", saved.error() );
-            if ( listIssue.empty() == false )
+            if ( scan._listIssue.empty() == false )
             {
                 SW_LOG_WARNING_ID( "AssetManager.SourceIndexIssues", "Source content: %# asset identity issues (first: %#) - their GUID references will not resolve; run py -3 -m Scripts asset-ids --fix",
-                                   listIssue.size(), listIssue.front().toString() );
+                                   scan._listIssue.size(), scan._listIssue.front().toString() );
             }
-            outListLayer.push_back( database.makeIndexLayer( roots._content.str() ) );
+            outListLayer.push_back( std::move( scan._layer ) );
         }
         return true;
     }
@@ -620,13 +609,13 @@ namespace sw
         }
         for ( size_t patchIndex = 0; patchIndex < listPatchText.size(); ++patchIndex )
         {
-            const expected<AssetPackIndex> index = AssetPackIndex::parseText( listPatchText[patchIndex], listPatchSource[patchIndex] );
+            expected<AssetPackIndex> index = AssetPackIndex::parseText( listPatchText[patchIndex], listPatchSource[patchIndex] ); // 패치 · 모드 팩의 줄은 이미 전체 에셋 id 다
             if ( index.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %#", AssetPackIndex::kFileName, listPatchSource[patchIndex], index.error() );
                 return false;
             }
-            listLayer.push_back( makePackIndexLayer( listPatchSource[patchIndex], *index, {} ) ); // 패치 · 모드 팩 색인의 줄은 이미 전체 에셋 id 다
+            listLayer.push_back( AssetIndexLayer{ listPatchSource[patchIndex], std::move( index->_listEntry ), std::move( index->_listRedirect ) } );
         }
         expected<AssetIndex> merged = AssetIndex::merge( listLayer );
         if ( merged.has_value() == false )

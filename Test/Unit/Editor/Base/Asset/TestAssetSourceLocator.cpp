@@ -8,7 +8,7 @@
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 
 #include "Engine/Data/Content/AssetGUID.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"

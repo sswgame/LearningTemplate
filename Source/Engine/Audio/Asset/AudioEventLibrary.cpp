@@ -12,11 +12,11 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -166,12 +166,12 @@ namespace sw
                     DataInheritance::reportBaseNotFound( baseID, absPath.str() );
                     return false;
                 }
-                return AssetComposer::saveDelta( absPath, makeAudioEventLibraryText( *this, AssetFieldWrite::WriteAll ), makeAudioEventLibraryText( parent, AssetFieldWrite::WriteAll ),
+                return AssetSaveUtil::saveDelta( absPath, makeAudioEventLibraryText( *this, AssetFieldWrite::WriteAll ), makeAudioEventLibraryText( parent, AssetFieldWrite::WriteAll ),
                                                  DataInheritanceSchema::makeFromType( *StaticType() ), baseID );
             }
         }
         // 기본값 · 프리셋 부모와 같은 칸을 뺐다 — 모든 칸을 쓴 펼친 글이 짝이다.
-        if ( AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( saveText, XMLSerializer::serialize( this, *StaticType() ) ) ) == false )
+        if ( AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( saveText, XMLSerializer::serialize( this, *StaticType() ) ) ) == false )
         {
             SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryCould2", "%#: audio event library could not be written to '%#'", absPath.str(), absPath.str() );
             return false;

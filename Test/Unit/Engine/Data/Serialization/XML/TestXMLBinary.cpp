@@ -9,6 +9,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -92,7 +93,7 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     // 합치기는 쿠킹본을 글로 되돌리지 않는다(층이 없을 때).
     string composedText;
     bool   bComposed = true;
-    SW_EXPECT_TRUE( AssetComposer::compose( viewBytes( bytes ), "cooked", AssetComposeContext::forDocument(), composedText, bComposed ) );
+    SW_EXPECT_TRUE( AssetComposer::forDocument().compose( viewBytes( bytes ), "cooked", composedText, bComposed ) );
     SW_EXPECT_FALSE( bComposed );
 }
 
@@ -120,7 +121,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
     const auto            expectRows = [&id]()
     {
         XMLDocument document;
-        SW_REQUIRE_TRUE( document.loadAsset( id ) );
+        SW_REQUIRE_TRUE( DataDocumentUtil::loadAsset( document, id ) );
         uint32 rowCount = 0;
         for ( const XMLNode item : document.getRoot( "ItemCatalog" ).children( "Item" ) )
         {

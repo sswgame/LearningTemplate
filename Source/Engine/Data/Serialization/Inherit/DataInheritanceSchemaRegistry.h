@@ -48,7 +48,7 @@ namespace sw
 /**
  * @brief 루트 이름 @p RootName 의 손 XML 형식이 부모를 가리킬 수 있게 올립니다. 팩 쿠커가 이 규칙으로 펼칩니다.
  * @details @p pFunction 은 칸 규칙을 만드는 함수(`DataInheritance::MakeSchemaFunction`)이거나, 칸 규칙으로 풀리지 않는 형식의 합치기 함수(`DataInheritance::MergeFunction`)입니다.
- *          합치기도 예외 길이 아니다 — 읽기(`AssetComposeContext::forMerge`)와 팩 쿠커가 같은 함수로 부모 없는 한 벌을 만들고, 런타임은 그 펼친 글만 읽는다.
+ *          합치기도 예외 길이 아니다 — 읽기(`AssetComposer::forMerge`)와 팩 쿠커가 같은 함수로 부모 없는 한 벌을 만들고, 런타임은 그 펼친 글만 읽는다.
  */
 #define SW_DATA_INHERITANCE_SCHEMA( RootName, pFunction )                                                                                                                                  \
     static_assert( ::sw::string_view( SW_GAME_AUTO_REGISTER_MODULE ) == ::sw::string_view( "Engine" ), "the pack cook cannot see a module's registration - a reflected type needs none" ); \

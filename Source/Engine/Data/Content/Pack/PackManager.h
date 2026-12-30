@@ -238,14 +238,8 @@ namespace sw
          * @details 팩 바이트는 읽지 않는다 — 리더가 여는 핸들로 색인 요약을 견주고 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들이라 틈이 없다).
          */
         [[nodiscard]] bool verifyPatchSignatures( const vector<PackPatchManifest>& listManifest, const vector<size_t>& listOrder, vector<PackIndexTrust>& outListTrust ) const;
-        /**
-         * @brief 제공자 @p provider 가 내려가기 전에 알림을 받게 구독합니다. 이미 그 제공자를 구독했으면 아무 일도 없습니다.
-         * @return 다른 제공자를 구독하고 있으면 오류를 남기고 false 입니다(알림을 하나만 받는다).
-         * @details 제공자의 알림 목록(`MulticastDelegate`)은 잠금이 없어 제공자를 내리는 스레드(기동 스레드)에서만 부른다.
-         */
-        [[nodiscard]] bool followTrustProvider( INetSecurityProvider& provider );
-        /** @brief 제공자가 내려갑니다 — 신뢰 설정과 서명한 팩의 리더가 쥔 포인터를 비우고 그 뒤의 확인을 거절합니다. */
-        void onTrustProviderRetiring();
+        /** @brief 제공자가 내려간 뒤 서명한 팩의 리더가 쥔 포인터를 비웁니다(`PatchTrustWatch` 가 신뢰를 닫은 다음 부른다). */
+        void releaseDigestProviders();
         /**
          * @brief @p scan 의 설치된 빌드부터 이어지는 순서로 그 패치 목록의 패치를 높은 우선순위에 마운트합니다.
          * @param listMountedPath 마운트한 패치 팩 경로를 뒤에 덧붙입니다(실패했을 때 호출자가 내린다).
@@ -287,25 +281,63 @@ namespace sw
         bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
 
     private:
+        /**
+         * @class PatchTrustWatch
+         * @brief 패치 서명 신뢰와, 그 제공자가 내려가기 전에 받는 알림 하나입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 제 잠금으로 지킨다.
+         * @details 잠금 순서: 제공자의 방송(`retire`, 잠금 없음) → `_vfsMutex` → 이 잠금 → 구독 제어 블록의 스핀 잠금(끝 잠금). 방송을 기다리는 길이 없다.
+         */
+        class PatchTrustWatch
+        {
+        public:
+            /** @brief 지금의 신뢰입니다. 쓰는 쪽은 사본으로 본다. */
+            struct State
+            {
+                optional<PackPatchTrust> _trust{};              ///< nullopt 면 서명을 보지 않는다
+                uint8                    _bRetired{ SW_FALSE }; ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
+            };
+
+            /** @param onRetired 신뢰를 닫은 뒤 잠금 밖에서 부릅니다. */
+            explicit PatchTrustWatch( Delegate<void()> onRetired );
+            PatchTrustWatch( const PatchTrustWatch& )            = delete;
+            PatchTrustWatch& operator=( const PatchTrustWatch& ) = delete;
+
+            [[nodiscard]] State getState() const;
+            /** @brief @p trust 를 받고 그 제공자를 따릅니다. 다른 제공자를 따르고 있으면 오류를 남기고 false 입니다. */
+            [[nodiscard]] bool setTrust( const PackPatchTrust& trust );
+            /**
+             * @brief 제공자 @p provider 가 내려가기 전에 알림을 받게 구독합니다. 이미 그 제공자를 구독했으면 아무 일도 없습니다.
+             * @return 다른 제공자를 구독하고 있거나(알림을 하나만 받는다) 신뢰의 제공자가 이미 내려갔으면 오류를 남기고 false 입니다.
+             * @details 제공자의 알림 목록(`MulticastDelegate`)은 잠금이 없어 새 구독은 제공자를 내리는 스레드(기동 스레드)에서만 한다.
+             */
+            [[nodiscard]] bool follow( INetSecurityProvider& provider );
+            /** @brief @p provider 를 지금 따르고 있으면 true 입니다. 리더를 목록에 올리기 직전에 `_vfsMutex` 안에서 묻는다 — 그 뒤에 내려가면 `onRetired` 가 목록에서 그 리더를 본다. */
+            [[nodiscard]] bool isFollowing( const INetSecurityProvider& provider ) const;
+
+        private:
+            /** @brief 구독하거나 이미 구독한 것을 확인합니다. 다른 제공자를 따르고 있으면 false 입니다. */
+            [[nodiscard]] bool followLocked( INetSecurityProvider& provider ) SW_REQUIRES_LOCK( _mutex );
+            /** @brief 제공자가 내려갑니다 — 신뢰를 닫고 `_onRetired` 를 부릅니다. */
+            void onProviderRetiring();
+
+        private:
+            const Delegate<void()>                   _onRetired;
+            mutable mutex                            _mutex;
+            State _state                             SW_GUARDED_BY( _mutex );
+            Subscription _retiring                   SW_GUARDED_BY( _mutex ); ///< 제공자가 내려가기 전의 알림(`onProviderRetiring`)
+            INetSecurityProvider* _pFollowedProvider SW_GUARDED_BY( _mutex ); ///< `_retiring` 이 구독한 제공자. 내려가면 null
+        };
+
         const IContentFileSource& _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
         PROPERTY( NoSave )
         mutable mutex _vfsMutex;
         PROPERTY( NoSave )
         vector<MountedPack> _listMountedPack SW_GUARDED_BY( _vfsMutex );
-        /** @brief 패치 서명 신뢰와 그 제공자가 내려갔는지입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 한 잠금 아래 둔다. */
-        struct PatchTrustState
-        {
-            optional<PackPatchTrust> _trust{};              ///< nullopt 면 서명을 보지 않는다
-            uint8                    _bRetired{ SW_FALSE }; ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
-        };
-        DLCEntitlementDelegate _dlcValidator     SW_GUARDED_BY( _vfsMutex ); ///< 청크 마운트(작업 스레드)가 읽으므로 잠금 안에서 사본을 떠 잠금 밖에서 부른다
-        atomic<ContentSource>                    _contentSource;             ///< 기동 때 정하고 로드 스레드가 잠금 없이 읽는다 — 원자값
-        atomic<uint32>                           _patchPackCount;            ///< 도메인 없는 팩 수(`hasPatchFile` 이 모든 에셋 읽기에서 잠금 없이 0 을 본다). 목록을 바꿀 때 잠금 안에서 다시 센다
-        PatchTrustState _patchTrust              SW_GUARDED_BY( _vfsMutex );
-        Subscription _trustRetiring              SW_GUARDED_BY( _vfsMutex ); ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
-        INetSecurityProvider* _pFollowedProvider SW_GUARDED_BY( _vfsMutex ); ///< `_trustRetiring` 이 구독한 제공자. 내려가면 null
-        PackChunkManifest                        _chunkManifest;             ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
-        AbsolutePath                             _packsFolder;               ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
+        DLCEntitlementDelegate _dlcValidator SW_GUARDED_BY( _vfsMutex ); ///< 청크 마운트(작업 스레드)가 읽으므로 잠금 안에서 사본을 떠 잠금 밖에서 부른다
+        atomic<ContentSource>                _contentSource;             ///< 기동 때 정하고 로드 스레드가 잠금 없이 읽는다 — 원자값
+        atomic<uint32>                       _patchPackCount;            ///< 도메인 없는 팩 수(`hasPatchFile` 이 모든 에셋 읽기에서 잠금 없이 0 을 본다). 목록을 바꿀 때 잠금 안에서 다시 센다
+        PatchTrustWatch                      _patchTrust;
+        PackChunkManifest                    _chunkManifest; ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
+        AbsolutePath                         _packsFolder;   ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
 
         SW_SUBSYSTEM_SLOT( PackManager, Optional, HostOnly );
     };

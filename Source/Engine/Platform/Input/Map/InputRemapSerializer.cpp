@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
@@ -558,7 +559,7 @@ namespace sw
         // 바꾼 것이 없으면 파일을 남기지 않는다. 빈 파일이 남으면 다음 기동이 읽을 것도 없는 파일을 연다.
         if ( remappedCount == 0 )
             return FileUtil::exists( filePath ) == false || FileUtil::removeFile( filePath ).has_value();
-        return bAllWritten && doc.saveCompleteToFile( filePath );
+        return bAllWritten && DataDocumentUtil::saveCompleteToFile( doc, filePath );
     }
 
     bool InputRemapSerializer::load( InputMap& map, const AbsolutePath& filePath )

@@ -1,8 +1,7 @@
 /**
  * @file XMLReadUtil.h
- * @brief 데이터 XML 의 공통 읽기: 문서 · 루트 찾기, 실수 묶음 글, 손으로 읽는 속성 하나입니다. 데이터 표의 칸은 여기가 아니라 `PROPERTY` 구조체(`XMLFields::readProperties`)로 읽습니다.
+ * @brief 데이터 XML 값의 공통 읽기: 실수 묶음 글, 손으로 읽는 속성 하나입니다. 문서와 루트를 여는 입구는 `DataDocumentUtil` 이다. 데이터 표의 칸은 여기가 아니라 `PROPERTY` 구조체(`XMLFields::readProperties`)로 읽습니다.
  * @details 캐릭터 데이터(`CharacterDataReader`), 게임 데이터 표(`GameDataXML`), 키트 데이터가 같은 몸통을 각자 적던 것을 한 곳에 둡니다.
- *          앞 묶음(`loadRoot` · `parseRoot`)은 무엇이 실패했는지만 돌려주고 알리지 않습니다.
  *          검사 문맥(`ValidationContext`)을 받는 읽기는 실패를 원소 · 속성 이름과 함께 문맥에 적고 bool 을 돌려줍니다. 로그는 읽기를 끝낸 자리가 `report` 로 한 번 낸다
  *          (언리얼 `FDataValidationContext` 와 같은 자리). 한 읽기 안에서 바로 로그와 문맥이 섞이지 않게, 문맥을 받지 않는 알리는 읽기는 두지 않는다.
  */
@@ -10,35 +9,19 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
-    class AssetReadOrigin;
+    class AssetID;
     class ValidationContext;
     struct quaternion;
-
-    /**
-     * @enum XMLRootStatus
-     * @brief `XMLReadUtil::loadRoot` · `parseRoot` 의 결과입니다.
-     */
-    ENUM()
-    enum class XMLRootStatus : uint8
-    {
-        Found,       ///< 루트 원소를 찾았다
-        NotLoaded,   ///< 읽지 못했거나 구문 오류다 — 이유는 `XMLDocument::getLastError`
-        RootMissing, ///< 문서는 읽었지만 그 이름의 루트 원소가 없다
-    };
 
     /**
      * @struct XMLReadUtil
@@ -54,18 +37,6 @@ namespace sw
          */
         static constexpr const utf8* kListSeparators = ",;| \t\r\n";
 
-        /**
-         * @brief 경로(에셋 상대 또는 절대)의 문서를 읽고 루트 원소를 찾습니다.
-         * @param pRootName 루트 원소 이름입니다(코드의 철자, 비교는 `XMLNode::isSameName`).
-         * @param pOutOrigin 있으면 실제로 읽은 자리를 받습니다(`XMLDocument::loadAsset`).
-         */
-        [[nodiscard]] static XMLRootStatus loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot,
-                                                     AssetReadOrigin* pOutOrigin = nullptr );
-        /** @brief 텍스트를 파싱하고 루트 원소를 찾습니다. @p sourceName 은 구문 오류에 적는 이름입니다. */
-        [[nodiscard]] static XMLRootStatus parseRoot( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName,
-                                                      XMLNode& outRoot );
-        /** @brief 부르는 쪽이 이미 읽은 에셋 @p assetID 의 글로 `parseRoot` 합니다(`XMLDocument::parseAssetText`). */
-        [[nodiscard]] static XMLRootStatus parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot );
         /** @brief 숫자 @p count 개를 `readAttribute` 의 실수 묶음이 읽는 글(쉼표로 이은 가장 짧은 표기)로 씁니다. */
         static string makeFloatListText( const float32* pValue, uint32 count );
 
@@ -73,54 +44,12 @@ namespace sw
         // 알리는 읽기 — 아래는 실패를 검사 문맥에 적고 bool 을 돌려준다(게임 데이터 표 · 키트 데이터가 같은 문구로 알리게). 로그는 부르는 쪽의 `report` 다.
         // ------------------------------------------------------------------------------
 
-        /** @brief `parseRoot` 를 하고 실패를 값으로 돌려줍니다(구문 오류와 다른 루트를 가른다). 결과를 `expected` 로 돌려주는 읽기가 씁니다. */
-        [[nodiscard]] static expected<void> parseRootOrError( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot );
         /**
          * @brief 에셋 @p assetID 를 XML 글로 읽습니다. 팩의 이진 쿠킹본(`XMLBinary`)이면 글로 되살리고, 깨진 쿠킹본이면 오류를 남기고 false 입니다.
-         * @details 문서로 읽기만 하면 `XMLDocument::loadAsset` 다(쿠킹본을 그대로 읽는다). 이것은 글을 고쳐 합치는 자리(부모 · 덮어쓰기 층)의 입구다. 쿠킹본은 고쳐 쓸 수 없어
+         * @details 문서로 읽기만 하면 `DataDocumentUtil::loadAsset` 이다(쿠킹본을 그대로 읽는다). 이것은 글을 고쳐 합치는 자리(부모 · 덮어쓰기 층)의 입구다. 쿠킹본은 고쳐 쓸 수 없어
          *          글로 되살리지 않은 층은 부모를 적지 못하고 원본을 통째로 갈아 끼운다.
          */
         [[nodiscard]] static bool readText( const AssetID& assetID, string& outText );
-        /**
-         * @brief `loadRoot` 를 하고 실패하면 @p context 에 경고를 적습니다.
-         * @details @p context 의 출처 이름은 실제로 읽은 경로가 된다(`ValidationContext::setSource`). 이후 결과가 어느 파일인지 가리킨다.
-         */
-        [[nodiscard]] static bool loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, ValidationContext& context );
-        /** @brief `parseRoot` 를 하고 실패하면 @p context 에 경고를 적습니다. 구문 오류에 적는 이름은 @p context 의 출처 이름입니다. 테스트와 에디터 미리보기가 씁니다. */
-        [[nodiscard]] static bool parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot );
-        /**
-         * @brief 에셋 @p assetID 를 열어 루트 @p pRootName 을 찾고 @p fnRead 로 읽은 뒤 문맥을 한 번 알립니다. 손으로 읽는 XML 파일의 로드 입구입니다.
-         * @details @p fnRead 는 `bool( const XMLDocument& document, const XMLNode& root, ValidationContext& context )` 이고 루트를 찾았을 때만 부른다.
-         *          못 읽은 파일 · 없는 루트는 오류다(`loadRootOrWarn` 은 경고). 루트가 없거나 @p fnRead 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
-         *          실패할 때 쓰던 값을 두려면 바깥을 `StagedRead::into` 로 감싼다(판정이 끝난 뒤에 옮긴다).
-         */
-        template <typename TRead>
-        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& fnRead )
-        {
-            return loadAssetDocument( assetID, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
-        }
-        /** @brief `loadAssetDocument` 의 떼어 낸 글 판입니다(테스트 · 에디터 미리 보기). @p sourceName 은 문맥의 출처 이름입니다. */
-        template <typename TRead>
-        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& fnRead )
-        {
-            return loadDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
-        }
-        /** @brief 루트만 보는 읽기 멤버 @p pfnReadRoot( root, context ) 를 @p owner 에 부르는 `loadAssetDocument` 입니다. 에셋 판과 글 판이 같은 멤버를 넘긴다. */
-        template <typename TOwner>
-        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, TOwner& owner, bool ( TOwner::*pfnReadRoot )( const XMLNode&, ValidationContext& ) )
-        {
-            return loadAssetDocument( assetID, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return ( owner.*pfnReadRoot )( root, context ); } );
-        }
-        /** @brief 루트만 보는 읽기 멤버를 넘기는 `loadDetachedDocument` 입니다. */
-        template <typename TOwner>
-        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, TOwner& owner,
-                                                        bool ( TOwner::*pfnReadRoot )( const XMLNode&, ValidationContext& ) )
-        {
-            return loadDetachedDocument( xmlText, sourceName, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return ( owner.*pfnReadRoot )( root, context ); } );
-        }
-
         /**
          * @brief 속성 @p pAttribute 하나를 형식 @p T 로 읽어 @p inoutValue 에 넣습니다. 데이터 XML 의 손 읽기는 모두 이 한 입구를 거친다.
          * @details 없으면 @p requirement 가 정한다: `Optional` 은 @p inoutValue 를 두고 true(기본값은 정의의 초기값이고 여기서 정하지 않는다),
@@ -145,17 +74,6 @@ namespace sw
          * @details 빠진 성분을 기본값으로 메우지 않으므로 호출부가 실패를 로드 오류로 올려야 한다.
          */
         [[nodiscard]] static bool parseFloat3( string_view text, float3& outValue );
-
-    private:
-        /** @brief 문서 읽기의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`ValidationContext` 는 .cpp 에서만 완전하다). */
-        using DocumentReadFunction = bool ( * )( const void* pRead, const XMLDocument& document, const XMLNode& root, ValidationContext& context );
-        template <typename TRead>
-        static bool invokeDocumentRead( const void* pRead, const XMLDocument& document, const XMLNode& root, ValidationContext& context )
-        {
-            return ( *static_cast<const TRead*>( pRead ) )( document, root, context );
-        }
-        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
-        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
     };
 
     // `readAttribute` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).

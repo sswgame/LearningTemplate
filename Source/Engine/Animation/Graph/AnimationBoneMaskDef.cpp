@@ -8,9 +8,9 @@
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -41,7 +41,7 @@ namespace sw
         return StagedRead::into( *this, [&]( AnimationBoneMaskDef& staged )
         {
             staged._name     = _name; // 그래프가 적은 이름이다. 파일에는 없다
-            const bool bRead = XMLReadUtil::loadAssetDocument( assetID, "AnimationBoneMaskDef", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            const bool bRead = DataDocumentUtil::loadAssetDocument( assetID, "AnimationBoneMaskDef", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
             {
                 const auto [params, bParamsRead] = XMLFields::readProperties<AnimationBoneMaskRootParams>( root, context );
                 return bParamsRead && staged.assignEntries( params, context );

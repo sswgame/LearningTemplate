@@ -23,7 +23,7 @@
 #include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 

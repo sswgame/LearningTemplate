@@ -17,9 +17,10 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -682,7 +683,7 @@ namespace sw
     } // namespace
 
     DataInheritanceAssetSource::DataInheritanceAssetSource()
-        : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
+        : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() }
     {
     }
 
@@ -794,9 +795,14 @@ namespace sw
         return node.isElement() && node.isNamed( kWhenElement );
     }
 
+    bool DataInheritance::isConditionAttribute( string_view name )
+    {
+        return hashed_string::matchesWrittenName( name, kIfAttribute ) || hashed_string::matchesWrittenName( name, kOpAttribute );
+    }
+
     bool DataInheritance::isMetaAttribute( string_view name )
     {
-        for ( const utf8* pMeta : { kBaseAttribute, kOpAttribute, kBeforeAttribute, kAfterAttribute } )
+        for ( const utf8* pMeta : { AssetXMLFormat::kBaseAttribute, kOpAttribute, kBeforeAttribute, kAfterAttribute } )
         {
             if ( hashed_string::matchesWrittenName( name, pMeta ) )
                 return true;
@@ -814,7 +820,7 @@ namespace sw
     {
         // 부모를 가리키지 않는 파일(거의 전부)은 글 검색 한 번으로 끝난다 — 런타임 읽기마다 지나는 자리다.
         // 첫 글자를 보는 것은 팩 쿠커가 모든 파일을 지나 보내기 때문이다 — 바이너리 · 셰이더에 우연히 든 글자로 XML 파서가 오류를 내지 않게.
-        if ( text.find( kBaseAttribute ) == string_view::npos )
+        if ( text.find( AssetXMLFormat::kBaseAttribute ) == string_view::npos )
             return {};
         if ( isLikelyXMLText( text ) == false )
             return {};
@@ -828,7 +834,7 @@ namespace sw
         XMLDocument doc;
         if ( doc.parse( tagText ) == false )
             return {};
-        return resolveBaseText( doc.getRoot().getAttributeText( kBaseAttribute ) );
+        return resolveBaseText( doc.getRoot().getAttributeText( AssetXMLFormat::kBaseAttribute ) );
     }
 
     string DataInheritance::resolveBaseText( string_view baseText )
@@ -958,7 +964,7 @@ namespace sw
         XMLDocument   deltaDoc;
         const XMLNode deltaRoot = deltaDoc.appendRoot( fullRoot.getName() );
         if ( baseID.empty() == false )
-            deltaRoot.setAttribute( kBaseAttribute, string_view( makeBaseText( baseID ) ) );
+            deltaRoot.setAttribute( AssetXMLFormat::kBaseAttribute, string_view( makeBaseText( baseID ) ) );
         DataInheritanceInternal::writeAttributeDelta( fullRoot, parentRoot, schema, deltaRoot );
         const bool bWritten = schema._keyAttribute.empty() ? DataInheritanceInternal::writeFieldDelta( fullRoot, parentRoot, schema, deltaRoot )
                                                            : DataInheritanceInternal::writeKeyedListDelta( fullRoot, parentRoot, schema, deltaRoot );

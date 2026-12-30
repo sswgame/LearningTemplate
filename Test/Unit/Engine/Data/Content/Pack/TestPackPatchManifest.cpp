@@ -98,6 +98,35 @@ namespace
         }
     };
     using Util = PackPatchTestUtil;
+
+    /** @class RetiringContentFileSource @brief 파일을 여는 사이 암호 제공자를 내리는 콘텐츠 소스입니다. */
+    class RetiringContentFileSource final : public IContentFileSource
+    {
+    public:
+        explicit RetiringContentFileSource( INetSecurityProvider& provider )
+            : _inner{}
+            , _provider{ provider }
+        {
+        }
+
+        AsyncFileHandle open( const DiskPath& path ) const override
+        {
+            _provider.retire();
+            return _inner.open( path );
+        }
+        bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
+        bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
+        bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override { return _inner.readFile( path, range, outBytes ); }
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override
+        {
+            return _inner.readAsync( io, path, range, priority, std::move( onComplete ) );
+        }
+
+    private:
+        DiskContentFileSource _inner;
+        INetSecurityProvider& _provider;
+    };
 } // namespace
 
 // 서명 뒤 색인 구역이 바뀐 팩은 마운트하지 않는다. 블록 해시 표가 없는 팩도 신뢰를 받아 마운트하지 않는다.
@@ -266,6 +295,26 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
     }
     SW_EXPECT_FALSE( packs.readFile( "game/data/test/a.xml", ByteRange::whole(), bytes ) );
     packs.unmountAll();
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+}
+
+/**
+ * @brief [PackPatchTest] 팩을 여는 사이 제공자가 내려가면 그 팩을 붙이지 않는다
+ * @details 내려가는 알림은 목록에 오른 리더만 비운다. 아직 오르지 않은 리더를 그대로 붙이면 사라진 제공자를 읽을 때마다 부른다.
+ */
+SW_TEST_CASE( PackPatchTest, ProviderRetiredWhileOpeningIsNotMounted )
+{
+    SW_EXPECT_LOG( "PackManager.TrustProviderRetiredWhileOpening" );
+    const AbsolutePath            packPath = test::TestRunner::makeScratchPath( "patch_7.pack" );
+    test::FakeNetSecurityProvider provider;
+    provider._bHashOk                                     = SW_TRUE;
+    const optional<PackStreamWriter::WriteResult> written = Util::writeSignedPack( packPath, provider );
+    SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
+    const PackIndexTrust            trust{ provider, *written->_indexDigest };
+    const RetiringContentFileSource source{ provider };
+    PackManager                     packs{ source };
+    SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
+    SW_EXPECT_FALSE( packs.hasFile( "game/data/test/a.xml" ) );
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 

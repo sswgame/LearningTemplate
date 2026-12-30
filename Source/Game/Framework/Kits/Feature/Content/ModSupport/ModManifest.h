@@ -59,7 +59,7 @@ namespace sw
         vector<Dependency> _listDependency;
         vector<string>     _listConflict; ///< 함께 켜면 거절하는 모드 id
         vector<string>     _listOverride; ///< 덮어쓰는 기본 에셋 id(정규형). 모드 팩에 그 경로가 있어야 한다
-        vector<string>     _listLayer;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `AssetLayers::makeLayerAssetID( makeLayerRoot( id ), 경로 )` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
+        vector<string>     _listLayer;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `AssetComposition::makeLayerAssetID( makeLayerRoot( id ), 경로 )` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
 
         /**
          * @brief id 규칙(소문자 · 숫자 · `_`, 1 ~ `kMaxIDLength` 글자)을 지키면 true 입니다.

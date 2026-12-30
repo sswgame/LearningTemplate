@@ -12,7 +12,6 @@
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"

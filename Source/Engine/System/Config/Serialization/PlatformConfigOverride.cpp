@@ -11,6 +11,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
@@ -21,7 +22,7 @@ namespace sw
 {
     namespace
     {
-        constexpr string_view kBaseKey = DataInheritance::kBaseAttribute;
+        constexpr string_view kBaseKey = AssetXMLFormat::kBaseAttribute;
 
         /** @brief @p source 의 키마다 @p target 에 덮습니다. 둘 다 객체인 칸만 안으로 들어간다. @p skipKey 는 맨 위에서 옮기지 않는다. */
         void mergeMembers( const JSONValue& target, const JSONValue& source, string_view skipKey = {} )

@@ -12,6 +12,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -61,7 +62,7 @@ namespace
     void addDataText( DataCatalogKeyCheck& inoutCheck, string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
-        const bool  bParsed = doc.parseData( xmlText, sourceName );
+        const bool  bParsed = DataDocumentUtil::parseData( doc, xmlText, sourceName );
         SW_EXPECT_TRUE( bParsed );
         if ( bParsed )
             inoutCheck.addDocument( doc.getRoot(), sourceName );
@@ -215,7 +216,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, LayerRowsReferToTheBaseRows )
     SW_EXPECT_FALSE( validateText( rules, kLayer ) );
 
     string mergedText{ kBase };
-    SW_REQUIRE_TRUE( AssetComposer::mergeLayer( kLayer, "layers/x/items.xml", AssetComposeContext::forDocument(), "items.xml", mergedText ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().mergeLayer( kLayer, "layers/x/items.xml", "items.xml", mergedText ) );
     SW_EXPECT_TRUE( validateText( rules, mergedText ) );
     XMLDocument merged;
     SW_REQUIRE_TRUE( merged.parse( mergedText ) );
@@ -224,15 +225,15 @@ SW_TEST_CASE( DataCatalogReferencesTest, LayerRowsReferToTheBaseRows )
 
     // 원본에도 층에도 없는 id 는 합쳐도 깨진 참조다.
     string brokenText{ kBase };
-    SW_REQUIRE_TRUE( AssetComposer::mergeLayer( R"(<ItemCatalog _base="items.xml"><Item id="b" upgrade="nobody"/></ItemCatalog>)", "layer", AssetComposeContext::forDocument(), "items.xml", brokenText ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().mergeLayer( R"(<ItemCatalog _base="items.xml"><Item id="b" upgrade="nobody"/></ItemCatalog>)", "layer", "items.xml", brokenText ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_FALSE( validateText( rules, brokenText ) );
 
     // 층은 루트 `_base` 에 덮는 에셋을 적는다. 빠졌거나 다른 에셋을 적으면 읽기 오류다(같은 경로를 부모로 끼우지 않는다).
     SW_EXPECT_LOG( "AssetLayer.NoBase" );
-    SW_EXPECT_FALSE( AssetComposer::mergeLayer( R"(<ItemCatalog><Item id="c"/></ItemCatalog>)", "layer", AssetComposeContext::forDocument(), "items.xml", mergedText ) );
+    SW_EXPECT_FALSE( AssetComposer::forDocument().mergeLayer( R"(<ItemCatalog><Item id="c"/></ItemCatalog>)", "layer", "items.xml", mergedText ) );
     SW_EXPECT_LOG( "AssetLayer.BaseMismatch" );
-    SW_EXPECT_FALSE( AssetComposer::mergeLayer( R"(<ItemCatalog _base="other.xml"><Item id="c"/></ItemCatalog>)", "layer", AssetComposeContext::forDocument(), "items.xml", mergedText ) );
+    SW_EXPECT_FALSE( AssetComposer::forDocument().mergeLayer( R"(<ItemCatalog _base="other.xml"><Item id="c"/></ItemCatalog>)", "layer", "items.xml", mergedText ) );
 }
 
 /** @brief [DataCatalogReferencesTest] 지운 항목의 id(`absent`)는 이 파일에 없어야 한다 — 아직 있으면 하나마다 알리고 false 다. `optional` 과 함께 적으면 표 오류다 */
@@ -281,7 +282,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntri
     addDataText( otherPack, kLootScene, "game/maps/test/loot.scene.xml" );
     addDataText( otherPack, R"(<ItemCatalog><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     XMLDocument common;
-    SW_REQUIRE_TRUE( common.loadAsset( AssetID{ "common/definitions/catalogs/common.items.xml" } ) );
+    SW_REQUIRE_TRUE( DataDocumentUtil::loadAsset( common, AssetID{ "common/definitions/catalogs/common.items.xml" } ) );
     otherPack.addDocument( common.getRoot(), "common/definitions/catalogs/common.items.xml" );
     SW_EXPECT_TRUE( otherPack.validate() );
 }

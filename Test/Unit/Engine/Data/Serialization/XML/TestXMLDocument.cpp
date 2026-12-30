@@ -2,6 +2,7 @@
 
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
@@ -190,7 +191,7 @@ SW_TEST_CASE( XMLDocumentTest, DiskReadFailureClearsNotFound )
 {
     const sw::test::ScopedScratchDomain domain;
     sw::XMLDocument                     document;
-    SW_REQUIRE_FALSE( document.loadAsset( sw::test::ScopedScratchDomain::makeID( "data/missing.xml" ) ) );
+    SW_REQUIRE_FALSE( DataDocumentUtil::loadAsset( document, sw::test::ScopedScratchDomain::makeID( "data/missing.xml" ) ) );
     SW_REQUIRE_TRUE( document.isLastErrorNotFound() );
     SW_EXPECT_LOG( "File.NotFound" ); // 디스크 경로 읽기는 없는 파일도 읽기 오류로 남긴다
     SW_REQUIRE_FALSE( document.loadFromFile( domain.makeDiskPath( "data/missing.xml" ) ) );

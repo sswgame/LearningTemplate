@@ -367,13 +367,10 @@ namespace sw
         /** @brief 문맥 키 @p keys 가 바뀌었습니다(`AssetComposition` 의 변경 알림이 부른다). 번호를 올리고 키마다 그 번호를 적습니다. */
         void markReadContextChanged( const vector<string>& listKey );
 
-        /**
-         * @brief 상태 전부(불변 경로 표 · 붙인 디스크 도메인 · 해석 캐시)입니다. 정의는 .cpp 에 둔다 — 잠금 · 해시 맵이 헤더로 새지 않게.
-         * @details 이름만 공개다(.cpp 의 내부 도우미가 받는다). 밖에서는 불완전 형식이라 만들거나 읽을 수 없다.
-         */
+    private:
+        /** @brief 상태 전부(불변 경로 표 · 해석 캐시 · 붙인 디스크 도메인 · 읽기 문맥 기록)입니다. 정의는 .cpp 에 둔다 — 잠금 · 해시 맵이 헤더로 새지 않게. */
         struct State;
 
-    private:
         friend class CookSession; // 열기 · 닫기는 RAII 토큰만 부른다. 짝 없는 닫기는 깊이를 -1 로 만들어 다음에 연 세션을 닫힌 것으로 보이게 한다
 
         /**

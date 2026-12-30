@@ -99,17 +99,17 @@ namespace sw
             static bool isModIndexOwnContent( const AssetPackIndex& index, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
                                               vector<string>& outListClaimedGUID )
             {
-                for ( const AssetPackIndex::Entry& entry : index._listEntry )
+                for ( const AssetIndexEntry& entry : index._listEntry )
                 {
-                    if ( AssetPaths::isUnderDomain( entry._path, packRoot ) == false || ContainerUtil::contains( uniqueEntryPath, entry._path ) == false )
+                    if ( AssetPaths::isUnderDomain( entry._assetID, packRoot ) == false || ContainerUtil::contains( uniqueEntryPath, entry._assetID ) == false )
                     {
-                        SW_LOG_ERROR_ID( "ModSession.IndexOutsideMod", "Mod pack '%#': index maps a GUID to '%#', which is not a file of this pack under '%#/'", packPath, entry._path, packRoot );
+                        SW_LOG_ERROR_ID( "ModSession.IndexOutsideMod", "Mod pack '%#': index maps a GUID to '%#', which is not a file of this pack under '%#/'", packPath, entry._assetID, packRoot );
                         return false;
                     }
                     if ( AssetIndex::resolve( entry._guid ).has_value() )
                     {
                         SW_LOG_ERROR_ID( "ModSession.IndexRedirectsAsset", "Mod pack '%#': index maps '%#' to an already known GUID - a mod replaces an existing asset only by a declared <Override>",
-                                         packPath, entry._path );
+                                         packPath, entry._assetID );
                         return false;
                     }
                     outListClaimedGUID.push_back( AssetIndex::makeReferenceText( entry._guid ) );
@@ -737,7 +737,7 @@ namespace sw
         }
         for ( const string& layerPath : manifest._listLayer )
         {
-            const string layerEntry = AssetLayers::makeLayerAssetID( layerRoot, layerPath );
+            const string layerEntry = AssetComposition::makeLayerAssetID( layerRoot, layerPath );
             if ( ContainerUtil::contains( uniqueEntryPath, layerEntry ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.LayerNotInPack", "Mod '%#' declares layer '%#' but its pack does not hold '%#'", manifest._id, layerPath, layerEntry );

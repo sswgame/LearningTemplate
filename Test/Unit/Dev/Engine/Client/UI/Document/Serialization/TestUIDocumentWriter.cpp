@@ -35,7 +35,7 @@ namespace
 SW_TEST_CASE( UIDocumentWriterTest, WriteThenReadIsTheSame )
 {
     UIDocumentAsset asset;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposer::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
     unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
@@ -46,7 +46,7 @@ SW_TEST_CASE( UIDocumentWriterTest, WriteThenReadIsTheSame )
     SW_EXPECT_TRUE( text.find( "_bShowCursor" ) == string::npos ); // 기본값이다
 
     UIDocumentAsset reread;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( text, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), reread ).has_value() );
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( text, "engine/ui/test.ui.xml", AssetComposer::forDocument(), reread ).has_value() );
     SW_EXPECT_TRUE( reread._screenDesc._bPausesGame );
     SW_REQUIRE_EQUAL( size_t( 1 ), reread._listStyleSheet.size() );
     SW_EXPECT_EQUAL( string( "engine/ui/a.uss.xml" ), reread._listStyleSheet[0] );

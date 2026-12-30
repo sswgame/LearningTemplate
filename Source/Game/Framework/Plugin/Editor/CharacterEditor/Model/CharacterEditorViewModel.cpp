@@ -17,6 +17,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -691,7 +692,7 @@ namespace sw::editor
         const optional<DiskPath> writePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID );
         AssetWriter              writer{ AssetWriteBaseline::None }; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
         const bool               bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
-        { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
+        { return DataDocumentUtil::saveCompleteToFile( doc, writable ); } ) == AssetWriteResult::Written;
         if ( bWritten == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetWriteFailed", TextArgumentList().addText( "path", assetID ) );

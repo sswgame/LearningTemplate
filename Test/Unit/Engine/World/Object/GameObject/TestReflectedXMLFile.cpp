@@ -1,7 +1,7 @@
 // ReflectedXMLFileTest — desc 읽기(`loadDesc*`)는 엄격 읽기가 지면 부르기 전 값을 그대로 둔다(nogpu).
 #include "pch.h"
 
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"

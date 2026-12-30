@@ -22,7 +22,7 @@
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/System/Config/Pack/PackStorageSettings.h"

@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 
 namespace sw
 {

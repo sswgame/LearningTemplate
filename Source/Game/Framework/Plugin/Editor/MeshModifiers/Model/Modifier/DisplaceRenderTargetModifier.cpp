@@ -14,7 +14,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"

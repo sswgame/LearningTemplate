@@ -24,7 +24,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Curve/FloatCurve.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 
 #include "shared/binding/binding_slots.hlsli"

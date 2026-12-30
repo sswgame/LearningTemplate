@@ -42,7 +42,7 @@ namespace sw
         /**
          * @brief 바탕 형식이라 직접 만들지 않습니다. 깊이 상한(@p maxDepth)은 만드는 쪽이 사본으로 넘긴다.
          * @details 설정(`EngineConfig::_dataInheritanceMaxDepth`)은 다시 읽기가 제자리에서 덮고 그 울타리는 렌더 스레드만 기다린다 — 로드 워커가 설정을 직접 읽으면 덮기와 겹친다.
-         *          그래서 값은 게임 스레드가 뜬 사본(`AssetComposition::findInheritanceMaxDepth`)을 읽기마다 싣는다(언리얼이 로드 요청에 정책 값을 싣는 것과 같다).
+         *          그래서 값은 게임 스레드가 뜬 사본(`AssetIOPolicy::findInheritanceMaxDepth`)을 읽기마다 싣는다(언리얼이 로드 요청에 정책 값을 싣는 것과 같다).
          */
         explicit DataInheritanceSource( optional<uint32> maxDepth )
             : _maxDepth{ maxDepth }
@@ -59,7 +59,7 @@ namespace sw
     class SW_API DataInheritanceAssetSource final : public DataInheritanceSource
     {
     public:
-        /** @brief 깊이 상한은 만들 때 엔진의 사본(`AssetComposition::findInheritanceMaxDepth`)을 뜬다 — 읽기 한 번이 한 값을 쓴다. */
+        /** @brief 깊이 상한은 만들 때 엔진의 사본(`AssetIOPolicy::findInheritanceMaxDepth`)을 뜬다 — 읽기 한 번이 한 값을 쓴다. */
         DataInheritanceAssetSource();
         [[nodiscard]] bool readText( string_view assetID, string& outText ) override;
     };
@@ -163,7 +163,6 @@ namespace sw
             string _text; ///< 파일의 글
         };
 
-        static constexpr const utf8* kBaseAttribute   = "_base";   ///< 루트: 부모의 참조(`guid:<32자>` — `resolveBaseText`)
         static constexpr const utf8* kOpAttribute     = "_op";     ///< 목록 원소: 비면 합치거나 더한다
         static constexpr const utf8* kBeforeAttribute = "_before"; ///< 목록 원소: 이 열쇠 앞으로
         static constexpr const utf8* kAfterAttribute  = "_after";  ///< 목록 원소: 이 열쇠 뒤로
@@ -178,6 +177,8 @@ namespace sw
 
         /** @brief 조건 원소(`_when`)인지 봅니다. 칸 · 목록 원소가 아니라 쌓이는 조건부 차이입니다. */
         [[nodiscard]] static bool isWhenElement( const XMLNode& node );
+        /** @brief 조건 원소에 적힌 속성 이름 @p name 이 시험(`_if`) · 동작(`_op`)인지 봅니다. 나머지 속성은 조건이 바꾸는 값입니다. */
+        [[nodiscard]] static bool isConditionAttribute( string_view name );
         /** @brief 적힌 속성 이름 @p name 이 상속 메타 속성(`_base` · `_op` · `_before` · `_after`)인지 XML 이름 규칙(`hashed_string::matchesWrittenName`)으로 봅니다. 칸 값이 아니다. */
         [[nodiscard]] static bool isMetaAttribute( string_view name );
         /**
@@ -225,7 +226,7 @@ namespace sw
         static void reportCycle( string_view baseID, string_view sourceName );
         /** @brief 사슬이 상한(@p maxDepth)을 넘을 때 남기는 오류입니다. */
         static void reportTooDeep( string_view baseID, string_view sourceName, uint32 maxDepth );
-        /** @brief 읽기에 깊이 상한이 실려 오지 않았을 때 남기는 오류입니다 — 대신 설정을 읽지 않는다(엔진의 사본이 아직 없다: `AssetComposition::setInheritanceMaxDepth` 전). */
+        /** @brief 읽기에 깊이 상한이 실려 오지 않았을 때 남기는 오류입니다 — 대신 설정을 읽지 않는다(엔진의 사본이 아직 없다: `AssetIOPolicy::setInheritanceMaxDepth` 전). */
         static void reportNoDepthLimit( string_view sourceName );
         /** @brief 부모를 읽지 못할 때 남기는 오류입니다. */
         static void reportBaseNotFound( string_view baseID, string_view sourceName );

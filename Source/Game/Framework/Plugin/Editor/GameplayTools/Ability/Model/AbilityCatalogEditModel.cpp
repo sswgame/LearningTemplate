@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -186,8 +187,8 @@ namespace sw::editor
             const Entry&             entry = _listEntry[static_cast<size_t>( entryIndex )];
             const CatalogXMLElement& row   = parsed.getElement( entry._element );
             // `_base` 는 같은 종류의 부모 항목이다(항목 상속).
-            if ( row.findAttributeValue( DataInheritance::kBaseAttribute ) != nullptr )
-                addReference( entryIndex, entry._element, DataInheritance::kBaseAttribute, "base", entry._type, true );
+            if ( row.findAttributeValue( AssetXMLFormat::kBaseAttribute ) != nullptr )
+                addReference( entryIndex, entry._element, AssetXMLFormat::kBaseAttribute, "base", entry._type, true );
             if ( entry._type == AbilityEntryType::Ability )
             {
                 const string costName     = getCostAttributeName();

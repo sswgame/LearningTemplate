@@ -10,6 +10,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Config/GameConfig.h"
 

@@ -4,9 +4,9 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
@@ -30,7 +30,7 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context;
-        if ( XMLReadUtil::loadRootOrWarn( doc, assetID, pRootName, root, context ) == false )
+        if ( DataDocumentUtil::loadRootOrWarn( doc, assetID, pRootName, root, context ) == false )
         {
             (void)context.report();
             return false;
@@ -43,7 +43,7 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, pRootName, root ) == false )
+        if ( DataDocumentUtil::parseRootOrWarn( doc, xmlText, context, pRootName, root ) == false )
         {
             (void)context.report();
             return false;

@@ -10,6 +10,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
@@ -258,7 +259,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     }
 
     Util::Scan scan{ rules, uniqueID, catalogKeys, {}, {}, {}, nullptr };
-    scan._uniqueAllowed.insert( DataInheritance::kBaseAttribute ); // 항목 부모 칸은 고르기가 따로 따라간다
+    scan._uniqueAllowed.insert( AssetXMLFormat::kBaseAttribute ); // 항목 부모 칸은 고르기가 따로 따라간다
     for ( const PackEntryIDField& field : rules._listEntryIDProperty )
     {
         scan._uniqueAllowed.insert( field._field );

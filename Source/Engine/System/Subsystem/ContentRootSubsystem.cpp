@@ -37,6 +37,7 @@ namespace sw
 
     ContentRootSubsystem::ContentRootSubsystem( CrashHandlerSubsystem& crashHandler, const IContentFileSource* pFileSource )
         : _crashHandler{ crashHandler }
+        , _assetIOPolicy{}
         , _assetComposition{}
         , _assetPaths{}
         , _assetTags{ _assetComposition }
@@ -67,4 +68,6 @@ namespace sw
     // 에셋 조건 태그(게임 코드가 `flag` · `feature` 축을 켠다)와 합성 기록 · 덮어쓰기 층(모드 세션이 층을 얹는다). 로드 워커도 읽으므로 칸으로 읽는다.
     SW_ENGINE_SUBSYSTEM_SLOT( AssetTags );
     SW_ENGINE_SUBSYSTEM_SLOT( AssetComposition );
+    // 읽기 · 저장 정책의 사본. 로드 워커가 읽기마다 깊이 상한을 뜬다.
+    SW_ENGINE_SUBSYSTEM_SLOT( AssetIOPolicy );
 } // namespace sw

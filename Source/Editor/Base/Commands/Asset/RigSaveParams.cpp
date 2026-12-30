@@ -24,6 +24,7 @@
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -165,7 +166,7 @@ namespace sw::editor
 
             /**
              * @brief 리그 글을 고쳐 쓸 문서로 읽고 루트를 돌려줍니다. 읽지 못하면 무효 노드입니다.
-             * @details 주석을 남기고, 부모(`_base`) · 조건(`_when`)을 펼치지 않은 파일 그대로다 — `XMLReadUtil::parseRoot` 로 읽어 되쓰면 둘 다 파일에서 사라진다.
+             * @details 주석을 남기고, 부모(`_base`) · 조건(`_when`)을 펼치지 않은 파일 그대로다 — `DataDocumentUtil::parseRoot` 로 읽어 되쓰면 둘 다 파일에서 사라진다.
              */
             static XMLNode parseForEdit( XMLDocument& outDocument, string_view xmlText, string_view sourceLabel )
             {
@@ -176,7 +177,7 @@ namespace sw::editor
             [[nodiscard]] static bool loadInherited( const XMLNode& root, string_view sourceLabel, RigAsset& outInherited )
             {
                 XMLDocument document;
-                document.appendRoot( kRootElement ).setAttribute( DataInheritance::kBaseAttribute, root.getAttributeText( DataInheritance::kBaseAttribute ) );
+                document.appendRoot( kRootElement ).setAttribute( AssetXMLFormat::kBaseAttribute, root.getAttributeText( AssetXMLFormat::kBaseAttribute ) );
                 return outInherited.loadFromDetachedText( document.saveToString(), sourceLabel );
             }
 

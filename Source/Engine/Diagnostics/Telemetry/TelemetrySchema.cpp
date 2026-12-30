@@ -8,9 +8,9 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -54,12 +54,12 @@ namespace sw
 
     bool TelemetrySchema::loadFromAsset( const AssetID& assetID )
     {
-        return XMLReadUtil::loadAssetDocument( assetID, kTelemetrySchemaRootName, *this, &TelemetrySchema::loadRoot );
+        return DataDocumentUtil::loadAssetDocument( assetID, kTelemetrySchemaRootName, *this, &TelemetrySchema::loadRoot );
     }
 
     bool TelemetrySchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, kTelemetrySchemaRootName, *this, &TelemetrySchema::loadRoot );
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, kTelemetrySchemaRootName, *this, &TelemetrySchema::loadRoot );
     }
 
     const TelemetryEventDef* TelemetrySchema::findEvent( const hashed_string& eventID ) const

@@ -11,8 +11,8 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -99,7 +99,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         // 직렬화 · 현지화 폴더의 저장은 규칙 파일을 읽지 못한다(층 방향) - 읽은 값을 합성 상태에 넣어 준다. 패키지에는 규칙이 없고 에셋도 저장하지 않는다.
         if ( EngineDefaultSettingsAutoRegister::isSourceTree() )
-            engine::EngineScopeUtil::getSubsystem<AssetComposition>().setIdentityRules( getIdentityRules() );
+            engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().setIdentityRules( getIdentityRules() );
         // 문화권 표 · 시간대 표 · 엔진 문자열은 필수 칸이다 — 못 읽으면 숫자 · 날짜 형식과 설정 메뉴 글이 없으므로 기동을 멈춘다(이유는 각 읽기가 남긴다).
         LocalizationSubsystem& localization = engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>();
         if ( localization.loadCultureTable( AssetID{ defaultAssets._cultureTable.get() } ) == false )

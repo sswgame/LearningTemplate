@@ -3,6 +3,8 @@
 
 #include "Core/Base/expected.h"
 
+#include "Engine/Network/Session/NetSessionSubsystem.h"
+
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
 #include "Framework/TestCaseRegistration.h"

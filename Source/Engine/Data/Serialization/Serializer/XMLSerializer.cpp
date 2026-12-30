@@ -9,12 +9,13 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 #include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -992,7 +993,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Serialization.EmptyOutput", "Serializing %# produced no XML - %# was not written", typeInfo._name.c_str(), absPath.c_str() );
             return false;
         }
-        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( serialize( pInstance, typeInfo, params.withoutDefaults(), context ), completeText ) );
+        return AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( serialize( pInstance, typeInfo, params.withoutDefaults(), context ), completeText ) );
     }
 
 } // namespace sw

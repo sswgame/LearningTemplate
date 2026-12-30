@@ -11,13 +11,13 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Text/Localization/CultureInfo.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
 
@@ -147,7 +147,7 @@ namespace sw
                     static constexpr Element kArrElement[] = { Element::template of<&TableReader::readEntries>( kEntriesTag ).once() };
                     XMLDocument              document;
                     XMLNode                  root;
-                    expected<void>           parsed = XMLReadUtil::parseRootOrError( document, xmlText, sourceName, pRootName, root );
+                    expected<void>           parsed = DataDocumentUtil::parseRootOrError( document, xmlText, sourceName, pRootName, root );
                     if ( parsed.has_value() == false )
                         return parsed;
                     ValidationContext context;
@@ -279,7 +279,7 @@ namespace sw
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
+        return engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().writeAssetText( absPath, saveToString() );
     }
 
     void SourceStringTable::setCulture( string_view culture )
@@ -323,7 +323,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
+        return engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().writeAssetText( absPath, saveToString() );
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const
@@ -352,7 +352,7 @@ namespace sw
         using Internal = LocalizationProjectInternal;
         XMLDocument    document;
         XMLNode        root;
-        expected<void> parsed = XMLReadUtil::parseRootOrError( document, xmlText, sourceName, "LocalizationProject", root );
+        expected<void> parsed = DataDocumentUtil::parseRootOrError( document, xmlText, sourceName, "LocalizationProject", root );
         if ( parsed.has_value() == false )
             return parsed;
         // 칸 · 목록 · 규칙의 필수 칸은 스키마가 본다(오류는 모두 context 에 있다). 여기서는 문화권 표기와 목록 사이의 관계만 본다.

@@ -29,7 +29,7 @@ namespace sw
 {
     struct AnimationGraphBlendSpaceParams;
     struct AnimationGraphRootParams;
-    struct AssetComposeContext;
+    struct AssetComposer;
 
     /**
      * @enum AnimationLayerBlend
@@ -379,7 +379,7 @@ namespace sw
         }
 
         /** @brief 글을 펼치고(`_base`) 읽습니다. 세 읽기 입구의 공통 단계입니다. @p sourceLabel 은 오류에 적는 이름입니다. 틀리면 그래프는 부르기 전 그대로입니다(`StagedRead::into`). */
-        [[nodiscard]] bool parseText( string_view text, string_view sourceLabel, const AssetComposeContext& context );
+        [[nodiscard]] bool parseText( string_view text, string_view sourceLabel, const AssetComposer& context );
         /** @brief 파라미터 선언을 더합니다. 이름이 비거나 겹치면 @p context 에 오류를 적고 false 입니다. */
         [[nodiscard]] bool addParameters( const AnimationGraphRootParams& params, ValidationContext& context );
         /** @brief 그래프 안에서 이름으로 부르는 파라미터가 선언에 있고 종류가 맞는지 봅니다. 아니면 @p context 에 오류를 적고 false 입니다. */

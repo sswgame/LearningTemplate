@@ -14,7 +14,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"

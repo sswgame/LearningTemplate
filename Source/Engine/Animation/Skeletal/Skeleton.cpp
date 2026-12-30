@@ -16,6 +16,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
@@ -304,17 +305,17 @@ namespace sw
 
     bool Skeleton::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return loadComposed( xml, sourceLabel, AssetComposeContext::forMerge( &Skeleton::mergeVariantText ) );
+        return loadComposed( xml, sourceLabel, AssetComposer::forMerge( &Skeleton::mergeVariantText ) );
     }
 
-    bool Skeleton::loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context )
+    bool Skeleton::loadComposed( string_view xml, string_view sourceLabel, const AssetComposer& context )
     {
         // `parseFlat` 은 칸을 지운 읽기에 자기를 넘기므로 새 스켈레톤에만 부른다(지면 지금 스켈레톤이 그대로다).
         return StagedRead::into( *this, [&]( Skeleton& staged )
         {
             string flatText;
             bool   bComposed = false;
-            if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
+            if ( context.compose( xml, sourceLabel, flatText, bComposed ) == false )
                 return false;
             return staged.parseFlat( bComposed ? string_view( flatText ) : xml, sourceLabel );
         } );
@@ -359,7 +360,7 @@ namespace sw
         string            text;
         if ( AssetIO::readTextAssetOrLog( assetID, "스켈레톤", text ) == false )
             return false;
-        return loadComposed( text, path, AssetComposeContext::forMerge( &Skeleton::mergeVariantText ).withAsset( assetID ) );
+        return loadComposed( text, path, AssetComposer::forMerge( &Skeleton::mergeVariantText ).withAsset( assetID ) );
     }
 
     bool Skeleton::rebuildFromLoaded( string_view sourceLabel )

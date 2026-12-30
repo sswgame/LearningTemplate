@@ -30,7 +30,7 @@
 - 새 에셋 캐시의 `reload` 는 `ReloadResult` 를 돌려준다(`void` 는 등록이 컴파일되지 않는다 — 강제). 실패하면 옛 판을 둔다. 진행 중 세션 · 워커 일감은 `shared_ptr<const T>`(`.snapshot()`)로 쥐고, 지어 둔 것은 `AssetReloadWatch` 로 다시 짓는다.
 - **사본을 만들지 않는다.** `loadFromAsset` 은 비공개. 게임 범위 서비스는 `GameInstance::loadRequiredCatalog`, 테스트 · 미리 보기는 `loadFromDetachedText`, 쿠커가 읽는 형식만 `loadCopyFromAsset`. 사본이 맞는 것은 기동 때 서비스 상태로 옮기는 엔진 설정, 쓰는 쪽이 고치는 입력(`InputMap` · `NavMeshAsset`), 도구 입력뿐이다.
 - 공유 객체는 `const`. 실행 상태가 섞인 카탈로그는 정의와 실행으로 나눈다(`BehaviorTree` · `BehaviorTreeRunner`).
-- **에셋은 id 로 읽는다**(`ReflectedXMLFile::loadAsset` · `XMLReadUtil::parseAssetRoot` · `XMLDocument::loadAsset` · `loadAssetAs` · `parseAssetText`). 읽은 글을 id 없이 글 입구로 넘기면 린트 `code-patterns` `assetEntrance` 가 막는다.
+- **에셋은 id 로 읽는다**(`ReflectedXMLFile::loadAsset` · `DataDocumentUtil::parseAssetRoot` · `DataDocumentUtil::loadAsset` · `loadAssetAs` · `parseAssetText`). 읽은 글을 id 없이 글 입구로 넘기면 린트 `code-patterns` `assetEntrance` 가 막는다.
 - **다른 에셋을 가리키는 칸은 `AssetRef<T>`**: 스스로 읽지 않고, 접미사가 다르면 로드 오류, 칸이 만들어지는 곳에서 `T` 는 완전해야 한다. 종류 없는 파일 · 폴더는 `DataPath`. 한 칸이 두 종류를 가리키면 칸을 나눈다(글 칸에 `AssetPath` · `AssetType` 을 다는 것은 파서 오류). 경로 칸은 리플렉션 선언에서만 온다(생성 목록 `build/Cache/AssetReferenceFields.generated.json`, 빌드가 만들고 커밋하지 않는다. 낡음은 `--check-asset-refs`).
 - **쿠킹은 닿는 것만 담는다**(`PackReachability`). 코드가 경로를 조립해 읽는 파일은 뿌리(`_cookRules` · `<RequiredData>` · `AssetCookRoot`)나 곁 파일(`AssetCompanionRule`)로 선언한다. 안 하면 배포에서 빠진다.
 - 에셋 정체성은 GUID(글 칸은 `guid:`), 내용 변경은 내용 해시이고 한 값에 두지 않는다. 형식 판 올림으로 GUID 를 넣지 않는다(`asset-ids --fix` 가 쓴다). 사람은 `.meta` 를 만지지 않는다. 글 에셋 · 원본 · 생성물의 GUID 는 모두 곁 `<파일>.meta` 하나에 있어 파일을 다시 써도 남고, 새 파일에 GUID 를 주는 쓰기 입구는 `AssetIdentityRules::writeAssetText` 다. 옮기기 · 지우기는 [FolderLayout](FolderLayout.md) "콘텐츠".
@@ -45,7 +45,7 @@
 
 ## 데이터 파일 읽기
 
-- **로더는 칸을 `PROPERTY` 구조체로만 읽는다**(사용자 결정 2026-12-25, 예외 없음). 입구는 XML 이 `XMLFields::readProperties<TDef>`, JSON 이 `JSONFields::readText<TDef>`(글) · `readAsset<TDef>`(에셋) · `readListText<TDef>`(줄 목록)이다. 루트는 `XMLCatalogLoader`(`readInDocumentOrder` · `readInTableOrder`) · `XMLReadUtil::loadRootOrWarn`, 곡선은 `GameDataXML::readFloatCurve` 다. 직렬화는 `XMLSerializer` · `JSONSerializer` · `BinarySerializer` 를 리플렉션으로 쓰고, Serialization 밖에서 pugixml · JSON 라이브러리를 부르지 않는다. 형식이 데이터를 표현하지 못하면 손 읽기를 더하지 않고 리플렉션을 넓히거나 데이터의 글 문법을 칸으로 바꾼다. 쓰는 쪽도 읽는 형식에 담아 `XMLFields::writeProperties` · `JSONFields::writeProperties`(지금 값 위에 겹쳐 읽는 형식은 `writeEveryField`)로 쓰고 키 이름을 글자로 다시 적지 않는다.
+- **로더는 칸을 `PROPERTY` 구조체로만 읽는다**(사용자 결정 2026-12-25, 예외 없음). 입구는 XML 이 `XMLFields::readProperties<TDef>`, JSON 이 `JSONFields::readText<TDef>`(글) · `readAsset<TDef>`(에셋) · `readListText<TDef>`(줄 목록)이다. 루트는 `XMLCatalogLoader`(`readInDocumentOrder` · `readInTableOrder`) · `DataDocumentUtil::loadRootOrWarn`, 곡선은 `GameDataXML::readFloatCurve` 다. 직렬화는 `XMLSerializer` · `JSONSerializer` · `BinarySerializer` 를 리플렉션으로 쓰고, Serialization 밖에서 pugixml · JSON 라이브러리를 부르지 않는다. 형식이 데이터를 표현하지 못하면 손 읽기를 더하지 않고 리플렉션을 넓히거나 데이터의 글 문법을 칸으로 바꾼다. 쓰는 쪽도 읽는 형식에 담아 `XMLFields::writeProperties` · `JSONFields::writeProperties`(지금 값 위에 겹쳐 읽는 형식은 `writeEveryField`)로 쓰고 키 이름을 글자로 다시 적지 않는다.
 - **로더와 가공 코드는 폴더로 가른다.** 값을 손으로 읽는 도우미(`XMLNode` 의 속성 · 글 읽기, `XMLReadUtil`, `JSONValue`)는 문서를 고쳐 쓰는 코드의 것이고, 그 코드는 경로 마디가 `Serialization` · `Editor` 이거나 `Source/Dev/Tools/` 아래에 둔다. 그 밖의 파일이 부르면 린트 `code-patterns` 의 `loaderHandReads` 가 막는다. 예외 표는 없다. 바깥 표준 형식(glTF · VRM · JWT · 영수증 · 트레이스)의 해석기는 `JSONDocument{ TextCase::Exact }` 로 연다(키의 대소문자가 뜻인 문서라 엔진 데이터의 너그러운 이름 비교를 쓰지 않는다). 엔진 데이터를 이것으로 열지 않는다. 에디터의 XML 편집은 바뀐 칸만 직렬화기로 덮어써 주석을 지킨다.
 - 칸으로 적는 법:
 

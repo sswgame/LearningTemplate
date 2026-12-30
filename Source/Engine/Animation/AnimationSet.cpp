@@ -17,6 +17,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -138,8 +139,8 @@ namespace sw
 
     bool AnimationSet::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema );
-        ChainLoad                 chain;
+        const AssetComposer context = AssetComposer::forSchema( &AnimationSetInternal::makeInheritanceSchema );
+        ChainLoad           chain;
         return StagedRead::into( *this, [&]( AnimationSet& staged )
         { return staged.parseChained( xml, sourceLabel, 0, context, chain ); } );
     }
@@ -149,8 +150,8 @@ namespace sw
         string text;
         if ( AssetIO::readTextAssetOrLog( assetID, "애니메이션 세트", text ) == false )
             return false;
-        const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID );
-        ChainLoad                 chain;
+        const AssetComposer context = AssetComposer::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID );
+        ChainLoad           chain;
         chain._listLoading.emplace_back( assetID.view() );
         return StagedRead::into( *this, [&]( AnimationSet& staged )
         { return staged.parseChained( text, assetID.view(), 0, context, chain ); } );
@@ -183,18 +184,18 @@ namespace sw
             return nullptr;
         chain._listLoading.push_back( key );
         AnimationSet loaded;
-        const bool   bParsed = loaded.parseChained( text, path, depth, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID ), chain );
+        const bool   bParsed = loaded.parseChained( text, path, depth, AssetComposer::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID ), chain );
         chain._listLoading.pop_back();
         if ( bParsed == false )
             return nullptr;
         return &chain._mapLoaded.emplace( key, std::move( loaded ) ).first->second;
     }
 
-    bool AnimationSet::parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context, ChainLoad& chain )
+    bool AnimationSet::parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposer& context, ChainLoad& chain )
     {
         // 바탕은 공통 상속(`_base`)이 펼친다 — 같은 이름은 합치고(`_op="Replace"` 는 바꾸고) `_op="Remove"` 는 뺀다. 쿠킹본은 이미 펼친 한 벌이다.
         XMLDocument document;
-        if ( document.parseComposed( xml, sourceLabel, context ) == false )
+        if ( DataDocumentUtil::parseComposed( document, xml, sourceLabel, context ) == false )
             return false;
         const XMLNode root = document.getRoot( AnimationSetInternal::kRootName );
         if ( root.isValid() == false )

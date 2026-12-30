@@ -9,10 +9,10 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -215,7 +215,7 @@ namespace sw
         // 새 표에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 쓰던 표를 지우지 않는다.
         return StagedRead::into( *this, [&assetID]( ElementRuleCatalog& staged )
         {
-            return XMLReadUtil::loadAssetDocument( assetID, kElementRuleRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return DataDocumentUtil::loadAssetDocument( assetID, kElementRuleRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }
@@ -224,7 +224,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
         {
-            return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, kElementRuleRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, kElementRuleRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }

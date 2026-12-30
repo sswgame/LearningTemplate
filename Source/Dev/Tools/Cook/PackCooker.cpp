@@ -44,13 +44,13 @@
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -320,7 +320,7 @@ namespace sw
                 if ( pReferences == nullptr )
                     return false;
                 const DataCatalogReferenceRules& references = *pReferences;
-                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
                 bool                             bValid = true;
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot )
                 {
@@ -353,14 +353,14 @@ namespace sw
                             continue;
                         string flatText;
                         bool   bComposed = false;
-                        bool   bMerged   = AssetComposer::compose( mergedText, target, AssetComposeContext::forPackCook( source ), flatText, bComposed );
+                        bool   bMerged   = AssetComposer::forPackCook( source ).compose( mergedText, target, flatText, bComposed );
                         if ( bComposed )
                             mergedText = std::move( flatText );
                         for ( const string& layerID : mapTargetLayer[target] )
                         {
                             string layerText;
                             bMerged = bMerged && files.readText( layerID, layerText ) && resolveCookConditions( layerText, layerID ) &&
-                                      AssetComposer::mergeLayer( layerText, layerID, AssetComposeContext::forDocument(), target, mergedText );
+                                      AssetComposer::forDocument().mergeLayer( layerText, layerID, target, mergedText );
                         }
                         XMLDocument doc;
                         const bool  bComposedValid = bMerged && doc.parse( mergedText, target ) && references.validateDocumentAndReport( doc.getRoot(), target );
@@ -419,7 +419,7 @@ namespace sw
                     return false;
                 const DataCatalogReferenceRules& references = *pReferences;
                 DataCatalogKeyCheck              check( references );
-                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
                 bool                             bRead = true;
                 for ( const PackDomainCandidates& candidates : listCandidate )
                 {
@@ -434,7 +434,7 @@ namespace sw
                         string     flatText;
                         bool       bComposed      = false;
                         const bool bComposeFailed = AssetCookPath::isCookableSource( file._assetID ) == false && isLayerFile( selection, file._assetID ) == false &&
-                                                    AssetComposer::compose( text, file._absolutePath.str(), AssetComposeContext::forPackCook( source ), flatText, bComposed ) == false;
+                                                    AssetComposer::forPackCook( source ).compose( text, file._absolutePath.str(), flatText, bComposed ) == false;
                         if ( bComposeFailed )
                         {
                             SW_LOG_ERROR_ID( "PackCooker.CatalogKeyFlattenFailed", "Pack cook: could not flatten '%#' to check catalog keys", file._absolutePath.str() );
@@ -1122,10 +1122,10 @@ namespace sw
                     bytes.assign( layerText.begin(), layerText.end() );
                     return true;
                 }
-                DataInheritanceDiskSource source{ contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
                 string                    flatText;
                 bool                      bComposed = false;
-                if ( AssetComposer::compose( text, absPath.str(), AssetComposeContext::forPackCook( source ), flatText, bComposed ) == false )
+                if ( AssetComposer::forPackCook( source ).compose( text, absPath.str(), flatText, bComposed ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.PackCookCouldNotFlatten", "Pack cook: could not flatten '%#'", absPath.str() );
                     return false;
@@ -1244,7 +1244,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.PackCookNoIdentity", "Pack cook: '%#' has no asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
                     return false;
                 }
-                inoutIndex._listEntry.push_back( AssetPackIndex::Entry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
+                inoutIndex._listEntry.push_back( AssetIndexEntry{ *guid, assetID } );
                 return true;
             }
 
@@ -1780,11 +1780,12 @@ namespace sw
                     // 닿았지만 이 대상이 싣지 않는 원본(셰이더 원본, 전용 서버의 텍스처)도 줄은 싣는다 — 줄이 없으면 그것을 가리키는 GUID 참조가 풀리지 않아 읽기가 진다.
                     for ( const PackItem& item : listing._listReferencedExcluded )
                     {
-                        const optional<AssetGUID> guid = identityRules.readIdentity( item._absPath, AssetPaths::makeAssetID( domain, item._relativePath ), &AssetIO::readTextFile );
+                        string                    assetID = AssetPaths::makeAssetID( domain, item._relativePath );
+                        const optional<AssetGUID> guid    = identityRules.readIdentity( item._absPath, assetID, &AssetIO::readTextFile );
                         if ( guid.has_value() )
-                            identityIndex._listEntry.push_back( AssetPackIndex::Entry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
+                            identityIndex._listEntry.push_back( AssetIndexEntry{ *guid, std::move( assetID ) } );
                     }
-                    const expected<string> indexText = identityIndex.makeText();
+                    const expected<string> indexText = identityIndex.makeText( domain );
                     if ( indexText.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookIndexInvalid", "Pack cook: %# asset index - %#", domain, indexText.error() );

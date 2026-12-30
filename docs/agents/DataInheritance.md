@@ -27,8 +27,8 @@
 
 ## 저장
 
-- **부모와의 차이로 쓴다** — 펼친 한 벌을 쓰면 `_base` 가 끊긴다. 리플렉션 형식 `ReflectedXMLFile::saveDescAsChild` · `saveDesc`, 손 형식 `AssetComposer::saveDelta`, 카탈로그 `DataCatalogInheritance::tryMakeFileDelta` + `validateDeltaReadsBack`. 차이로 적을 수 없는 편집은 오류이고 부모 없는 한 벌로 쓰는 대체는 두지 않는다.
-- 새 형식의 저장은 `FileUtil::writeFile` 이 아니라 `AssetComposer::saveText` 를 쓴다 — 조건(`_when`)을 지킨다.
+- **부모와의 차이로 쓴다** — 펼친 한 벌을 쓰면 `_base` 가 끊긴다. 리플렉션 형식 `ReflectedXMLFile::saveDescAsChild` · `saveDesc`, 손 형식 `AssetSaveUtil::saveDelta`, 카탈로그 `DataCatalogInheritance::tryMakeFileDelta` + `validateDeltaReadsBack`. 차이로 적을 수 없는 편집은 오류이고 부모 없는 한 벌로 쓰는 대체는 두지 않는다.
+- 새 형식의 저장은 `FileUtil::writeFile` 이 아니라 `AssetSaveUtil::saveText` 를 쓴다 — 조건(`_when`)을 지킨다.
 - 부모(없으면 형식 기본값)와 같은 칸은 쓰지 않는다(칸마다 적는 표시는 없다). 필수 · 열쇠 · 접근자 칸과 값이 있는 `optional` 은 같아도 쓴다. 살아 있는 객체 위에 읽을 글은 `XMLSerializer::serialize` 의 기본(모든 칸)으로 만든다. **코드에서 기본값을 바꾸면 그 칸을 적지 않은 모든 데이터가 바뀐다** — 바뀌면 안 되는 값은 데이터에 적는다. 이름 · 경로 칸의 C++ 문자열 기본값은 `PROPERTY( Required )` 이거나 헤더 초기값 + `PROPERTY( DefaultName )`(리플렉션 파서 강제).
 - 층을 얹어 읽은 에셋은 원본 자리에 쓰지 않는다(`AssetLayer.SaveWouldBake`).
 

@@ -11,9 +11,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Gameplay/UserSettings/HardwareDetectionResult.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Platform/Input/IInputDevice.h"
@@ -571,12 +571,12 @@ namespace sw
 
     bool UserSettingsSchema::loadFromAsset( const AssetID& assetID )
     {
-        return XMLReadUtil::loadAssetDocument( assetID, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
+        return DataDocumentUtil::loadAssetDocument( assetID, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
     }
 
     bool UserSettingsSchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
     }
 
     bool UserSettingsSchema::loadRoot( const XMLNode& root, ValidationContext& context )

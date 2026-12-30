@@ -173,11 +173,7 @@ namespace sw
         /** @brief `load` 의 요청을 읽기 기록으로 감쌉니다. 이 자리에서 읽었으면 읽은 파일이 @p outReadDigest 에 담기고, 표의 값을 그대로 받았으면 비어 있습니다. */
         static shared_ptr<const AssetType> loadRecorded( string_view path, AssetReadDigest& outReadDigest );
 
-        /** @brief 쥐어 둔 값의 표입니다(`loadRetained`). 정의는 `SharedAssetCacheSubsystem.h` 다. */
-        struct RetainedTable;
-
-        unique_ptr<Table>         _pTable;    ///< 이 종류의 공유 표(정의가 `SharedAssetCacheSubsystem.h` 에만 있어 포인터로 든다)
-        unique_ptr<RetainedTable> _pRetained; ///< 쥐어 둔 값과 그것을 읽으며 기댄 파일(같은 까닭으로 포인터로 든다)
+        unique_ptr<Table> _pTable; ///< 이 종류의 공유 표와 쥐어 둔 값(`loadRetained`). 정의가 `SharedAssetCacheSubsystem.h` 에만 있어 포인터로 든다
     };
 
     /**

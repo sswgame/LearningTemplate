@@ -13,9 +13,11 @@
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -440,7 +442,7 @@ namespace sw
         ScopedAssetLoad loadScope( "Prefab", assetID.view() );
         XMLDocument     doc;
         AssetReadOrigin origin;
-        const bool      bRead = doc.loadAsset( assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
+        const bool      bRead = DataDocumentUtil::loadAsset( doc, assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
         return readXMLSource( doc, bRead, origin, loadScope );
     }
 
@@ -464,7 +466,7 @@ namespace sw
         {
             ScopedAssetLoad loadScope( "Prefab", diskPath.str() );
             XMLDocument     doc;
-            const bool      bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forDocument(), nullptr ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
+            const bool      bRead = DataDocumentUtil::loadDataFileAs( doc, diskPath, AssetComposer::forDocument(), nullptr ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
             return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), loadScope );
         }
         SW_LOG_ERROR_ID( "PrefabAsset.NotPrefabSourceFile", "Not a prefab source file (.prefab.xml): %#", diskPath.str() );
@@ -524,7 +526,7 @@ namespace sw
         {
             if ( bodyNode.isValid() )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.VariantHasBody", "Prefab variant has both %# and <GameObject> - it writes <%#> only: %#", DataInheritance::kBaseAttribute, PrefabOverrides::kRootName, sourceName );
+                SW_LOG_ERROR_ID( "PrefabAsset.VariantHasBody", "Prefab variant has both %# and <GameObject> - it writes <%#> only: %#", AssetXMLFormat::kBaseAttribute, PrefabOverrides::kRootName, sourceName );
                 return false;
             }
             const XMLNode overrides = root.findChild( PrefabOverrides::kRootName );
@@ -550,7 +552,7 @@ namespace sw
             return false;
         }
         // 깊이 상한은 엔진의 사본이다(로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
-        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
         {
             DataInheritance::reportNoDepthLimit( sourceName );
@@ -703,7 +705,7 @@ namespace sw
         {
             AssetXMLFormat::writeXMLVersion( node, PrefabAsset::kAssetType._formatVersion );
             if ( _basePath.empty() == false )
-                node.setAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
+                node.setAttribute( AssetXMLFormat::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
             XMLFields::writeProperties( node, PrefabRootParams{ _name } );
         };
         XMLDocument xmlDoc;
@@ -772,7 +774,7 @@ namespace sw
 
         // 상위 폴더는 저장 입구가 만든다. 실패는 로그로 남긴다(SceneDocument::saveToFile 과 같은 형태).
         const string text     = xmlDoc.saveToString();
-        const bool   bWritten = bCompleteNodes && text.empty() == false && AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( text, completeDoc.saveToString() ) );
+        const bool   bWritten = bCompleteNodes && text.empty() == false && AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( text, completeDoc.saveToString() ) );
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabXML", "Failed to write prefab XML: %#", absPath.str() );

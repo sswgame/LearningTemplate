@@ -1,11 +1,12 @@
 #include "pch.h"
 
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
@@ -51,7 +52,7 @@ namespace sw
         // 부모를 가리키면 한 벌로 펼친 뒤 읽는다 — 읽기 규칙(모르는 이름 · 범위)은 펼친 결과에 그대로 걸린다.
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( text, sourceName, AssetComposeContext::forType( *pTypeInfo ).withAsset( assetID ), flatText, bComposed ) == false )
+        if ( AssetComposer::forType( *pTypeInfo ).withAsset( assetID ).compose( text, sourceName, flatText, bComposed ) == false )
             return false;
         string_view composedText = bComposed ? string_view( flatText ) : string_view( text );
         string      transformedText;
@@ -76,7 +77,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetSave.EmptyPath", "저장 경로가 비어 있어 에셋을 저장하지 않는다" );
             return false;
         }
-        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeComplete( xmlText ) );
+        return AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeComplete( xmlText ) );
     }
 
     bool ReflectedXMLFile::saveDescInternal( const AbsolutePath& absPath, const void* pDesc, const void* pParent, const string_view baseID, const TypeInfo* pTypeInfo )
@@ -89,6 +90,6 @@ namespace sw
 
         if ( pParent == nullptr )
             return XMLSerializer::saveToFile( absPath, pDesc, *pTypeInfo );
-        return AssetComposer::saveDelta( absPath, XMLSerializer::serialize( pDesc, *pTypeInfo ), XMLSerializer::serialize( pParent, *pTypeInfo ), DataInheritanceSchema::makeFromType( *pTypeInfo ), baseID );
+        return AssetSaveUtil::saveDelta( absPath, XMLSerializer::serialize( pDesc, *pTypeInfo ), XMLSerializer::serialize( pParent, *pTypeInfo ), DataInheritanceSchema::makeFromType( *pTypeInfo ), baseID );
     }
 } // namespace sw

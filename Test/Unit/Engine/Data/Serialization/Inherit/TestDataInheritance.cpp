@@ -4,8 +4,9 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -86,7 +87,7 @@ SW_TEST_CASE( DataInheritanceTest, PropertiesMergeOnlyWhatChildWrites )
     SW_EXPECT_EQUAL( string( "Child" ), string( root.getAttributeText( "_name" ) ) );
     SW_EXPECT_EQUAL( string( "2" ), string( root.getAttributeText( "_speed" ) ) );
     SW_EXPECT_EQUAL( string( "red" ), string( root.getAttributeText( "_color" ) ) );
-    SW_EXPECT_FALSE( root.hasAttribute( DataInheritance::kBaseAttribute ) );
+    SW_EXPECT_FALSE( root.hasAttribute( AssetXMLFormat::kBaseAttribute ) );
     SW_EXPECT_EQUAL( string( "1" ), string( root.findChild( "_inner" ).getAttributeText( "_a" ) ) ); // 구조체 칸은 안으로 들어가 합친다
     SW_EXPECT_EQUAL( string( "9" ), string( root.findChild( "_inner" ).getAttributeText( "_b" ) ) );
     SW_EXPECT_EQUAL( string( "A,B,C" ), Util::passOrder( doc ) );
@@ -344,11 +345,11 @@ SW_TEST_CASE( DataInheritanceTest, ReadWithoutDepthLimitIsAnError )
 /** @brief [DataInheritanceTest] 엔진의 깊이 사본은 뜨기 전엔 없고, 에셋 읽기는 만들 때 엔진의 사본을 싣는다 */
 SW_TEST_CASE( DataInheritanceTest, AssetSourceCarriesTheEngineCopy )
 {
-    AssetComposition composition;
-    SW_EXPECT_FALSE( composition.findInheritanceMaxDepth().has_value() );
-    composition.setInheritanceMaxDepth( 3u );
-    SW_EXPECT_EQUAL( 3u, composition.findInheritanceMaxDepth().value_or( 0u ) );
-    const optional<uint32> engineCopy = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+    AssetIOPolicy policy;
+    SW_EXPECT_FALSE( policy.findInheritanceMaxDepth().has_value() );
+    policy.setInheritanceMaxDepth( 3u );
+    SW_EXPECT_EQUAL( 3u, policy.findInheritanceMaxDepth().value_or( 0u ) );
+    const optional<uint32> engineCopy = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
     SW_REQUIRE_TRUE( engineCopy.has_value() ); // 에셋 매니저가 기동에서 떴다
     SW_EXPECT_EQUAL( *engineCopy, DataInheritanceAssetSource{}.findMaxDepth().value_or( 0u ) );
 }
@@ -370,7 +371,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaRoundTrip )
     XMLDocument deltaDoc;
     SW_REQUIRE_TRUE( deltaDoc.parse( delta ) );
     const XMLNode deltaRoot = deltaDoc.getRoot();
-    SW_EXPECT_EQUAL( string( "base.xml" ), string( deltaRoot.getAttributeText( DataInheritance::kBaseAttribute ) ) );
+    SW_EXPECT_EQUAL( string( "base.xml" ), string( deltaRoot.getAttributeText( AssetXMLFormat::kBaseAttribute ) ) );
     SW_EXPECT_FALSE( deltaRoot.hasAttribute( "_name" ) );                              // 같은 칸은 쓰지 않는다
     SW_EXPECT_EQUAL( string( "" ), string( deltaRoot.getAttributeText( "_color" ) ) ); // 부모에만 있는 칸은 빈 값으로 지운다
     SW_EXPECT_TRUE( deltaRoot.hasAttribute( "_color" ) );

@@ -3,7 +3,7 @@
  * @brief 테스트가 `ReflectedXMLAsset` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
  */
 #pragma once
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #if defined( SW_SHIPPING )
     #error "ReflectedXMLAssetTestAccess.h is test-only"

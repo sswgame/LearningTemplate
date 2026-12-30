@@ -132,7 +132,7 @@ namespace sw
             }
         };
 
-        expected<shared_ptr<const void>> parseSkin( string_view text, string_view path, const AssetComposeContext& context )
+        expected<shared_ptr<const void>> parseSkin( string_view text, string_view path, const AssetComposer& context )
         {
             UIStyleSheetAsset sheet;
             expected<void>    parsed = UIStyleSheetAsset::parse( text, path, context, sheet );
