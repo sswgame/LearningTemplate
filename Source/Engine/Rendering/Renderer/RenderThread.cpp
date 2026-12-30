@@ -529,7 +529,7 @@ namespace sw
         // 화면 쓰기 앞의 한 자리에서 화면 대상과 그 PSO 를 지금 백버퍼에 맞춘다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰었고, 그린 프레임은 이미 맞아 할 일이 없다.
         if ( bRendererReady && pFrameStream != nullptr )
             _bindings._pFrameRenderer->prepareScreenOutput( *pFrameStream );
-        const RHITextureHandle screenTarget = bRendererReady ? _bindings._pFrameRenderer->getScreenTarget() : kRHIBackBufferTexture;
+        const RHITextureHandle screenTarget = bRendererReady ? _bindings._pFrameRenderer->getDisplayEncode().getScreenTarget() : kRHIBackBufferTexture;
         if ( pFrameStream != nullptr )
         {
             // 오프스크린 경로에서는 그래프가 게임 RT 에만 그렸으므로 백버퍼는 아직 아무도 건드리지 않았다.
@@ -550,7 +550,7 @@ namespace sw
             pFrameStream->endRenderPass();
         // 화면에 쓰는 일이 모두 끝났다 — HDR 출력이면 UI 를 합성해 인코딩한다(SDR 은 아무것도 하지 않는다).
         if ( pFrameStream != nullptr && bRendererReady )
-            _bindings._pFrameRenderer->recordScreenOutput( *pFrameStream );
+            _bindings._pFrameRenderer->getDisplayEncode().recordToSwapchain( *pFrameStream );
         // 회전 시험(`-gv_screenshotBackBuffer`)의 사진은 화면 출력이 돌린 스왑체인 이미지다. 표시 뒤에는 이미지가 버려져 여기서 사본을 뜬다(읽기는 아래 패킷 사진).
         // 캡처가 없는 구성(배포)은 사본을 뜨지 않고, 읽기가 사본 없음으로 알린다(`ScreenshotWriter::writePacketScreenshot`).
         const bool           bBackBufferScreenshot = packet._settings._bScreenshotFromBackBuffer != SW_FALSE && screenshot.empty() == false && pFrameStream != nullptr && bRendererReady;
@@ -777,7 +777,7 @@ namespace sw
 
     IRenderDebugHook* RenderThread::findDebugChecks() const
     {
-        return _bindings._pFrameRenderer != nullptr ? _bindings._pFrameRenderer->findDebugChecks() : nullptr;
+        return _bindings._pFrameRenderer != nullptr ? _bindings._pFrameRenderer->getRecorder().findDebugChecks() : nullptr;
     }
 
     IFrameCapture* RenderThread::findCapture() const

@@ -268,16 +268,8 @@ namespace sw
          * @details 읽기는 GPU 를 기다리므로 프레임 경로에서 부르지 않는다.
          */
         [[nodiscard]] IFrameCapture* findCapture() const { return _pCapture.get(); }
-        /**
-         * @brief 화면에 쓰는 대상입니다. `kRHIBackBufferTexture` 이면 스왑체인(백버퍼) 그대로이고, HDR 출력이면 SDR UI RT(`FrameDisplayEncode`)입니다.
-         * @details 렌더 스레드의 UI 패스도 여기에 쓰고, HDR 이면 끝에 `recordScreenOutput` 이 스왑체인 이미지로 옮긴다. 미리 돌린 화면(Android)도 백버퍼이고, 화면 쓰기가 돌려 쓴다.
-         */
-        RHITextureHandle getScreenTarget() const { return _displayEncode.getScreenTarget(); }
-        /**
-         * @brief HDR 출력이면 UI 를 합성하고 인코딩해 스왑체인 이미지로 옮깁니다(프레임의 마지막 화면 쓰기 뒤 · 표시 앞). SDR 은 아무것도 하지 않는다.
-         * @details HDR 의 UI RT 비우기(다음 프레임의 화면 쓰기가 Load 로 연다)도 여기서 한다.
-         */
-        void recordScreenOutput( IRHICommandList& cmd ) { _displayEncode.recordToSwapchain( cmd ); }
+        /** @brief 화면 출력입니다. 렌더 스레드가 UI 패스의 대상(`getScreenTarget`)을 묻고, 마지막 화면 쓰기 뒤 스왑체인으로 옮긴다(`recordToSwapchain`). */
+        FrameDisplayEncode& getDisplayEncode() { return _displayEncode; }
         /**
          * @brief 화면 쓰기 앞(렌더 스레드 UI 패스를 열기 전, 프레임마다)에 패스 PSO(인코딩 · UI 출력)와 HDR 출력의 두 RT 를 지금 백버퍼에 맞추고, 새로 만든 RT 를 비웁니다.
          * @details 그린 프레임은 셋업(`updateOutputPSOs` · `ensureTransientResources`)이 이미 맞춰 할 일이 없다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰므로,
@@ -287,8 +279,8 @@ namespace sw
         /** @brief 받은 차분의 글리프 아틀라스 업로드를 캔버스 거울에 옮기고 비웁니다. 그리지 않을 패킷의 것도 받은 즉시 부릅니다(`CanvasRenderer::acceptAtlasUploads`). */
         void acceptCanvasAtlasUploads( RenderFramePacketDeltas& inoutDeltas );
 
-        /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugHook::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _recorder.findDebugChecks(); }
+        /** @brief 패스 기록기입니다. 렌더 스레드가 프레임 끝의 개발 검사 셋(`FrameRecorder::findDebugChecks`)을 여기서 찾는다. */
+        const FrameRecorder& getRecorder() const { return _recorder; }
 
         /**
          * @brief 주 출력(게임 창, 에디터 게임 뷰)의 보기 모드를 정합니다. `-gv_viewMode` 와 테스트가 씁니다.
