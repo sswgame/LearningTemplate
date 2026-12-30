@@ -644,7 +644,7 @@ namespace sw
         const PropertyInfo& requireCodeProperty( const hashed_string& propertyNameOrAlias ) const;
         /**
          * @brief 코드가 이름을 적어 부르는 개발 메서드입니다(`FUNCTION( TestCallable )`, 자기부터 기반으로 올라가며 찾는다 — 파생이 이긴다). 이름이 없거나 서명 키(`DevMethodSignature<…>::kKey`)가 다르면 치명 오류로 멈춘다.
-         * @details 테스트가 비공개 함수를 부르는 길이다(`test::ReflectedMethod`). 키가 다르면 인자 주소를 엉뚱한 형식으로 읽게 되므로 폴백하지 않는다.
+         * @details 테스트 · 개발 도구가 비공개 함수를 부르는 길이다(`ReflectedMethod`). 키가 다르면 인자 주소를 엉뚱한 형식으로 읽게 되므로 폴백하지 않는다.
          */
         const DevMethodInfo& requireDevMethod( const hashed_string& methodName, uint64 signatureKey ) const;
 

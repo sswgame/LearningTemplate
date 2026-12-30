@@ -66,10 +66,11 @@ editorextension = ["Game/Samples", "Programs", "Engine/Rendering/Graphics/RHI", 
 # 전용 서버 구성은 오디오 · 렌더러 · 런타임 UI · 클라이언트 전용 소스 헤더를 읽지 않는다 — 이음매는 `IEngineAudio` · `ISoundPlayer` · `IEngineRenderer` · `IEngineUI` 와 게임 코드의 창구다.
 # Server 타깃 구성이 짓는 모든 파일이 더 받는다. 서버가 짓지 않는 엔진 폴더는 여기 적지 않는다. 린트가 CMake 가 그 소스를 빼는 칸
 # (`Config/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`)을 그대로 더한다. 클라이언트 전용 소스 폴더(`Client/`)는 모듈 · 게임마다 있어 아래 `[guardFolder]` 가 이름으로 막는다.
-serverbuild = []
+# 개발 칸을 이름으로 읽는 헤더 둘은 배포에 그 칸이 없어 막는다 — 테스트와 `Dev/` 는 아래 `[devAllow]` 가 연다.
+serverbuild = ["Foundation/Reflection/ReflectedFieldRead.h", "Foundation/Reflection/ReflectedMethod.h"]
 # 클라이언트 구성(Client 타깃)이 짓는 모든 파일이 더 받는다 — 위의 반대쪽. 서버 전용 소스 폴더(`Server/`)가 Engine · GameFramework · 게임마다 있어 아래 `[guardFolder]` 가 이름으로 막고,
-# 경로로 막을 엔진 폴더는 없다(서버만 짓는 `Window/Headless` · `Input/Headless` 에는 헤더가 없다). 이음매는 `IOnlineLocalServerFactory` 같은 창구다.
-clientbuild = []
+# 경로로 막을 엔진 폴더는 없다(서버만 짓는 `Window/Headless` · `Input/Headless` 에는 헤더가 없다). 이음매는 `IOnlineLocalServerFactory` 같은 창구다. 개발 칸을 읽는 헤더 둘은 서버 가드와 같은 까닭이다.
+clientbuild = ["Foundation/Reflection/ReflectedFieldRead.h", "Foundation/Reflection/ReflectedMethod.h"]
 # 리플렉션 파서는 Core 만 링크한다(Engine.dll 과 순환). 엔진과 같아야 하는 리플렉션 스키마 값은 `Core/ReflectionSchema` 에서 읽는다.
 # `Source/` 가 Core 의 include 루트라 경로로는 위 층 헤더를 막지 못한다. 그래서 가드로 Foundation · Engine 과 그 위를 모두 막는다(파서는 격자의 Core 칸이라 표에 적을 줄이 없다).
 reflectionparser = []
@@ -91,6 +92,7 @@ clientbuild = ["Server"]
 # 링크는 개발 구성에서만 붙는다(`sw_link_dev_library`). 언리얼 게임 모듈이 Developer 모듈을 개발 빌드에서만 의존하는 자리다.
 [devAllow]
 game = ["Engine/Rendering/Graphics/DebugDraw", "Dev/Engine", "Dev/Game"]
+serverbuild = ["Foundation/Reflection/ReflectedFieldRead.h", "Foundation/Reflection/ReflectedMethod.h"]
 
 # [allow] 가드 이름 → 그 가드가 막는 접두어 안에서도 여는 헤더(`Source/` 기준 경로). 연 헤더가 include 하는 헤더도 모두 열려 있어야 한다 — 아니면 그 헤더를 읽는 파일이 진다.
 # 언리얼 Build.cs 의 `PublicIncludePathModuleNames`(헤더만 쓰고 링크하지 않는 의존)와 같은 자리다.

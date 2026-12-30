@@ -520,8 +520,8 @@ class TargetRules:
             list_guard = [guard_name]
         b_dev_file = is_test_path(path) or DEV_FOLDER in path.split("/")[:-1]
         for config_guard, target in CONFIG_GUARD_TARGET.items():   # 그 구성이 짓는 파일만 구성 가드를 받는다
-            if config_guard == "clientbuild" and b_dev_file:
-                continue   # 클라이언트 구성은 배포뿐이라 테스트 · `Dev/` 를 짓지 않는다
+            if config_guard == "clientbuild" and (b_dev_file or (module is not None and module.category == "EditorExtension")):
+                continue   # 클라이언트 구성은 배포뿐이라 테스트 · `Dev/` 와 에디터 확장(매니페스트가 Dev 구성만 받는다)을 짓지 않는다
             b_excluded = (any(is_blocked_by(relative, config_guard, prefix) for prefix in (*self.map_rule[config_guard], *self.map_not_built[config_guard]))
                           or _is_under_folder_name(relative, set(self.map_folder.get(config_guard, []))))
             if not b_excluded and (module is None or target in module.list_target):

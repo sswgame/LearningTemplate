@@ -415,6 +415,16 @@ class TargetRuleTest(unittest.TestCase):
         self.require_none("Source/Host/App/Fake.cpp", client)   # 전용 서버 구성이 타깃째 짓지 않는다([notBuilt])
         self.require_none("Test/Unit/Engine/Fake.cpp", server)   # 클라이언트 구성은 테스트를 짓지 않는다
 
+    def test_development_field_headers_are_denied_to_shipping_sources(self) -> None:
+        extension = self.find_type_folder("EditorExtension")
+        for header in ("Foundation/Reflection/ReflectedFieldRead.h", "Foundation/Reflection/ReflectedMethod.h"):
+            for path in ("Source/Foundation/Fake.cpp", "Source/Engine/Fake.cpp", "Source/Host/App/Fake.cpp", "Source/Host/Server/Fake.cpp", f"{GAME}/Fake.cpp"):
+                with self.subTest(header=header, path=path):
+                    self.require_one(header, path, header)
+            for path in ("Source/Dev/Engine/Fake.cpp", "Source/Editor/Fake.cpp", f"Source/{extension}/Fake.cpp", f"{GAME}/Dev/Fake.cpp", "Test/Unit/Engine/Fake.cpp"):
+                with self.subTest(header=header, path=path):
+                    self.require_none(path, header)
+
     def test_server_builds_interface_of_excluded_engine_folder(self) -> None:
         self.assertTrue(is_blocked_by("Engine/Audio/Scene/Fake.h", "serverbuild", "Engine/Audio"))
         self.assertTrue(is_blocked_by("Engine/Audio/Interfaces/Fake.h", "serverbuild", "Engine/Audio"))

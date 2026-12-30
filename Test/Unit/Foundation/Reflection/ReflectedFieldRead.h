@@ -1,74 +1,11 @@
 /**
  * @file ReflectedFieldRead.h
- * @brief 테스트가 런타임 형식의 private 칸을 getter · friend 없이 읽는 도우미입니다(`TypeInfo::requireCodeProperty`, Testing.md 의 friend 규칙).
- * @details 혼자 적은 `PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 의 멤버는 개발 구성에만 칸이 있다(`TypeInfo::_listDevProperty`). 평범한 값은 `read`, 그 밖의 형식은
- *          `readReference` 로 읽는다. 테스트는 배포 구성에서 돌지 않는다.
+ * @brief `Foundation/Reflection/ReflectedFieldRead.h` 로 옮긴 도우미를 테스트가 쓰던 이름으로 잇습니다. 새 테스트는 그 헤더를 바로 include 한다(계획의 마지막 묶음이 이 파일을 지운다).
  */
 #pragma once
-#include "Core/String/Name/hashed_string.h"
-
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw::test
 {
-    struct ReflectedFieldRead
-    {
-        /** @brief 테스트 접근이 쓰는 @p TObject 의 형식 정보입니다. 개발 전용 반사(`REFLECT( DevReflect )`)는 `StaticType()` 이 없고 `swDevStaticType()` 만 있다. */
-        template <typename TObject>
-        static const TypeInfo* findTestedType()
-        {
-            return selectTestedType<TObject>( 0 );
-        }
-
-        /**
-         * @brief @p object 의 칸 @p pName 의 값을 읽습니다. `TObject` 가 선언한 칸이거나 기반의 칸입니다.
-         * @details 이름이 틀리면 컴파일 오류가 아니라 `requireCodeProperty` 의 치명 오류다 — 이름은 테스트 파일 한 곳에 상수로 둔다. 깃발은 비트 필드여도 `TValue = bool` 로 읽는다.
-         */
-        template <typename TValue, typename TObject>
-        static TValue read( const TObject& object, const utf8* pName )
-        {
-            return findTestedType<TObject>()->requireCodeProperty( hashed_string( pName ) ).template getValue<TValue>( &object );
-        }
-
-        /**
-         * @brief @p object 의 칸 @p pName 을 참조로 읽습니다. 자리만 든 개발 구성 칸(포인터 · 스마트 포인터 · `DevCounter` · 원자 · 반사 안 된 구조체)을 읽을 때 쓴다.
-         * @details 칸이 형식을 검사하지 않으므로 `TValue` 는 멤버의 선언 형식 그대로 적는다(`getValuePointer` 와 같은 계약). 비트 필드는 `read` 로 읽는다.
-         */
-        template <typename TValue, typename TObject>
-        static const TValue& readReference( const TObject& object, const utf8* pName )
-        {
-            return *findTestedType<TObject>()->requireCodeProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<const void*>( &object ) );
-        }
-
-        /**
-         * @brief @p object 의 칸 @p pName 에 @p value 를 씁니다. 깃발은 비트 필드여도 `TValue = bool` 로 쓴다. 자리만 든 칸은 `edit` 로 참조를 받아 쓴다.
-         */
-        template <typename TValue, typename TObject>
-        static void write( TObject& object, const utf8* pName, const TValue& value )
-        {
-            findTestedType<TObject>()->requireCodeProperty( hashed_string( pName ) ).setValue( &object, value );
-        }
-
-        /** @brief @p object 의 칸 @p pName 을 고칠 수 있는 참조로 받습니다(`readReference` 와 같은 계약 — 칸이 형식을 검사하지 않으니 `TValue` 는 선언 형식 그대로). */
-        template <typename TValue, typename TObject>
-        static TValue& edit( TObject& object, const utf8* pName )
-        {
-            return *findTestedType<TObject>()->requireCodeProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<void*>( &object ) );
-        }
-
-    private:
-        // `int` 판이 먼저 골라진다. 일반 바탕의 `StaticType()` 을 물려받은 개발 전용 파생도 자기 `swDevStaticType()` 을 답한다.
-        template <typename TObject>
-        static auto selectTestedType( int ) -> decltype( TObject::swDevStaticType() )
-        {
-            return TObject::swDevStaticType();
-        }
-
-        template <typename TObject>
-        static const TypeInfo* selectTestedType( long )
-        {
-            return TObject::StaticType();
-        }
-    };
+    using ReflectedFieldRead = sw::ReflectedFieldRead;
 } // namespace sw::test

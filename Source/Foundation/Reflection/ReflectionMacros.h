@@ -229,7 +229,7 @@ namespace sw::generated
         auto                                      swReflectSelf() const -> decltype( this )
 
     /**
-     * @brief `REFLECT( DevReflect )` 형식의 몸통(`REFLECT_BODY( DevReflect )`)입니다. 테스트 접근용이라 개발 구성에만 friend 와 `swDevStaticType()` 이 있고, 배포 구성에서는 아무것도 내지 않는다.
+     * @brief `REFLECT( DevReflect )` 형식의 몸통(`REFLECT_BODY( DevReflect )`)입니다. 테스트 · 개발 도구의 접근용이라 개발 구성에만 friend 와 `swDevStaticType()` 이 있고, 배포 구성에서는 아무것도 내지 않는다.
      * @details `StaticType()` · `swReflectSelf()` 를 두지 않는다 — 두면 `HasStaticType_v` · `StateIO` 가 개발 구성에서만 그 형식을 반사 형식으로 봐 저장 형식이 배포와 갈린다.
      *          런타임의 이름 조회도 이 형식을 모른다(`TypeDescFlag::DevReflect`). 언리얼 `WITH_EDITOR` 감싼 `UPROPERTY` 가 있는 자리다.
      */
