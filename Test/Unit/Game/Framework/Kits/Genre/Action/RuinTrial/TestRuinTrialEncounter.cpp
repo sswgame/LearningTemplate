@@ -25,6 +25,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RuinTrialGameModeComponentTestAccess @brief `RuinTrialGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct RuinTrialGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kEncounterField = "_encounter";
+
+        static void hurtPlayer( RuinTrialGameModeComponent& self, int32 damage )
+        {
+            if ( self.isEncounterOpen() )
+                test::ReflectedFieldRead::edit<RuinTrialEncounter>( self, kEncounterField ).hurtPlayer( static_cast<float32>( damage ) );
+        }
+    };
+
     constexpr float32 kStep = 1.0f / 60.0f;
 
     /** @brief 장비 둘(가벼움 · 무거움), 일기토 상대와 곁의 적, 침입자, 거인 하나인 작은 판입니다. */
@@ -435,7 +447,7 @@ SW_TEST_CASE( RuinTrialGameModeTest, DepartOpensTheTrialAndItSurvivesARoundTrip 
     SW_REQUIRE_TRUE( source._pGameMode->isEncounterOpen() );
     source._pGameMode->cycleGear(); // 출발한 뒤에는 장비를 바꾸지 않는다
     SW_EXPECT_EQUAL( 1, source._pGameMode->getGear() );
-    source._pGameMode->hurtPlayer( 10 );
+    RuinTrialGameModeComponentTestAccess::hurtPlayer( *source._pGameMode, 10 );
     Archive state;
     source._pGameMode->writeState( state );
 
