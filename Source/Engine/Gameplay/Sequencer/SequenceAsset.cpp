@@ -18,6 +18,7 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayback.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -62,7 +63,7 @@ namespace sw
          * @brief 항목 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceItemType` 값 순서입니다. 종류의 칸 · 재생 동작 · 색은 이 줄이 전부다.
          * @details 칸: 필수(`_requiredProperties`)는 비면 읽기 오류, 허용(`_allowedProperties`) 밖의 칸이 차 있어도 읽기 오류다 — 다른 종류의 칸이 남은 파일은 무엇을 뜻하는지 모른다.
          *          이벤트는 대상이 없어도 된다(알림만 한다). 소리는 대상이 없으면 화면 소리다. 자막은 대상 바인딩의 표시 이름이 화자다(없으면 화자 없이).
-         *          구간 처리기가 있는 종류는 재생 · 미리보기가 들어가기 · 머물기 · 나가기를 그 처리기로 돈다(`SequenceTimelineUtil::applySpans`) — 새 구간 종류는 처리기 하나와 이 줄 하나다.
+         *          구간 처리기가 있는 종류는 재생 · 미리보기가 들어가기 · 머물기 · 나가기를 그 처리기로 돈다(`SequencePlayback::apply`) — 새 구간 종류는 처리기 하나와 이 줄 하나다.
          */
         constexpr auto kArrSequenceItemTypeInfo = EnumArray<SequenceItemType, SequenceItemTypeInfo>::makeKeyed( {
             // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰, 섞임

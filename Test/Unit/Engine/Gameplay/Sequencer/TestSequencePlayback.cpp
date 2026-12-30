@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayback.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
@@ -146,15 +147,21 @@ namespace
         /** @brief 갱신 하나가 지난 이벤트의 시작 프레임들입니다(관리자 없이 — 문턱 판정만 본다). */
         static vector<int32> collectFired( const SequenceAsset& asset, const SequencePlaybackStep& step )
         {
-            vector<const SequenceTrackItem*> listCrossed;
-            Subscription                     cameraCut;
-            SequenceTimelineUtil::applyPlayback( nullptr, asset, step, SequenceBindingView{}, cameraCut, &listCrossed );
-            vector<int32> listFrame;
-            for ( const SequenceTrackItem* pItem : listCrossed )
+            const vector<SequenceBindingSlot>    listNoSlot;
+            SequencePlayback                     playback;
+            const SequencePlayback::AppliedItems applied = playback.apply( SequencePlayback::Context{ nullptr, asset, listNoSlot, 30.0f, 1.0f }, step, nullptr );
+            vector<int32>                        listFrame;
+            for ( const SequenceTrackItem* pItem : applied._listCrossedEvent )
             {
                 listFrame.push_back( pItem->_start );
             }
             return listFrame;
+        }
+
+        /** @brief 이벤트도 스폰도 없이 @p frame 의 상태만 적용하고(에디터 미리보기와 같은 길) 이번에 들어간 구간 수를 돌려줍니다. */
+        static size_t applyFrame( SequencePlayback& playback, const SequencePlayback::Context& context, int32 frame )
+        {
+            return playback.apply( context, SequencePlaybackStep::makeEmpty( frame ), nullptr )._listEnteredSpan.size();
         }
 
         static void append( vector<int32>& inoutList, const vector<int32>& listMore ) { inoutList.insert( inoutList.end(), listMore.begin(), listMore.end() ); }
@@ -359,7 +366,7 @@ SW_TEST_CASE( SequencePlaybackTest, LensTrackKeysTheCameraAndRestores )
     SW_EXPECT_NEAR( 0.0f, pCamera->getDepthOfField()._aperture, 1e-4f );
 }
 
-/** @brief [SequencePlaybackTest] 구간 처리기: 애니메이터가 없는 대상의 애니메이션 항목은 들어갈 때 오류이고, 나갈 때까지 상태가 남았다가 멈추면 빈다 */
+/** @brief [SequencePlaybackTest] 구간 처리기: 애니메이터가 없는 대상의 애니메이션 항목은 들어갈 때 오류이고, 나갔다가 다시 들어갈 수 있으며, 거두면 쥔 것이 없다 */
 SW_TEST_CASE( SequencePlaybackTest, AnimationSpanNeedsAnAnimator )
 {
     SW_EXPECT_LOG( "SequenceSpan.AnimationNoAnimator" );
@@ -379,21 +386,17 @@ SW_TEST_CASE( SequencePlaybackTest, AnimationSpanNeedsAnAnimator )
     vector<SequenceBindingSlot> listSlot( 1 );
     listSlot[0]._binding = animation._binding;
     listSlot[0]._object  = pHero->getHandle();
-    vector<SequenceSpawnedObject> listSpawned;
-    SequenceBindingView           view;
-    view._pAsset       = &asset;
-    view._pListSlot    = &listSlot;
-    view._pListSpawned = &listSpawned;
-    vector<SequenceSpanState> listSpan;
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 1, 30.0f, 1.0f, listSpan );
-    SW_EXPECT_TRUE( listSpan.empty() ); // 아직 들어가지 않았다
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 3, 30.0f, 1.0f, listSpan );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSpan.size() );
-    SW_EXPECT_TRUE( listSpan[0]._bInside == SW_TRUE );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 8, 30.0f, 1.0f, listSpan );
-    SW_EXPECT_TRUE( listSpan[0]._bInside == SW_FALSE );
-    SequenceTimelineUtil::releaseSpans( &manager, asset, view, 30.0f, 1.0f, listSpan );
-    SW_EXPECT_TRUE( listSpan.empty() );
+    const SequencePlayback::Context context{ &manager, asset, listSlot, 30.0f, 1.0f };
+    SequencePlayback                playback;
+    SW_EXPECT_EQUAL( size_t{ 0 }, SequenceStepTestUtil::applyFrame( playback, context, 1 ) ); // 아직 들어가지 않았다
+    SW_EXPECT_FALSE( playback.isHolding() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, SequenceStepTestUtil::applyFrame( playback, context, 3 ) );
+    SW_EXPECT_TRUE( playback.isHolding() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, SequenceStepTestUtil::applyFrame( playback, context, 4 ) ); // 머문다
+    SW_EXPECT_EQUAL( size_t{ 0 }, SequenceStepTestUtil::applyFrame( playback, context, 8 ) ); // 나갔다
+    SW_EXPECT_EQUAL( size_t{ 1 }, SequenceStepTestUtil::applyFrame( playback, context, 3 ) );
+    playback.release( context );
+    SW_EXPECT_FALSE( playback.isHolding() );
 }
 
 /** @brief [SequencePlaybackTest] 결함: 애니메이터의 시퀀서 자리가 하나라 먼저 끝난 구간 · 시퀀스가 뒤 것의 덮어쓰기를 지웠다 — 자리마다 주인이 있고 놓으면 제 것만 사라진다 */
@@ -783,7 +786,7 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
 SW_TEST_CASE( SequencePlaybackTest, SpansFollowTheCurrentFrame )
 {
     GameObjectManager manager;
-    // 소리 이벤트 "Beat" 는 등록되지 않았다 — 소리 재생기가 있는 구성(오디오 엔진)이면 구간이 들어갈 때 모르는 이벤트 오류를 한 번 낸다. 이 케이스는 구간 상태만 본다.
+    // 소리 이벤트 "Beat" 는 등록되지 않았다 — 소리 재생기가 있는 구성(오디오 엔진)이면 구간이 들어갈 때 모르는 이벤트 오류를 낸다. 이 케이스는 구간 상태만 본다.
     // 구간 처리기와 같은 길(장면의 엔진 서비스)로 찾는다 — 오디오가 없는 구성(ASan nogpu)은 소리를 내지 않아 로그도 없다.
     if ( ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) != nullptr )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" );
@@ -795,23 +798,17 @@ SW_TEST_CASE( SequencePlaybackTest, SpansFollowTheCurrentFrame )
     audio._start = 2;
     audio._end   = 4;
     asset._listItem.push_back( audio );
-    vector<SequenceBindingSlot>   listSlot;
-    vector<SequenceSpawnedObject> listSpawned;
-    SequenceBindingView           view;
-    view._pAsset       = &asset;
-    view._pListSlot    = &listSlot;
-    view._pListSpawned = &listSpawned;
-    vector<SequenceSpanState>        listSpan;
-    vector<const SequenceTrackItem*> listEntered;
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 1, 30.0f, 1.0f, listSpan, &listEntered );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 8, 30.0f, 1.0f, listSpan, &listEntered ); // 2..4 를 통째로 지나쳤다
-    SW_EXPECT_TRUE( listEntered.empty() );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 3, 30.0f, -1.0f, listSpan, &listEntered ); // 거꾸로 들어왔다
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 2, 30.0f, -1.0f, listSpan, &listEntered ); // 머문다
-    SW_EXPECT_EQUAL( size_t( 1 ), listEntered.size() );
-    SequenceTimelineUtil::applySpans( &manager, asset, view, 0, 30.0f, -1.0f, listSpan, &listEntered );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listSpan.size() );
-    SW_EXPECT_TRUE( listSpan[0]._bInside == SW_FALSE );
+    const vector<SequenceBindingSlot> listNoSlot;
+    const SequencePlayback::Context   forward{ &manager, asset, listNoSlot, 30.0f, 1.0f };
+    const SequencePlayback::Context   backward{ &manager, asset, listNoSlot, 30.0f, -1.0f };
+    SequencePlayback                  playback;
+    SW_EXPECT_EQUAL( size_t( 0 ), SequenceStepTestUtil::applyFrame( playback, forward, 1 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), SequenceStepTestUtil::applyFrame( playback, forward, 8 ) ); // 2..4 를 통째로 지나쳤다
+    SW_EXPECT_EQUAL( size_t( 1 ), SequenceStepTestUtil::applyFrame( playback, backward, 3 ) ); // 거꾸로 들어왔다
+    SW_EXPECT_EQUAL( size_t( 0 ), SequenceStepTestUtil::applyFrame( playback, backward, 2 ) ); // 머문다
+    SW_EXPECT_EQUAL( size_t( 0 ), SequenceStepTestUtil::applyFrame( playback, backward, 0 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), SequenceStepTestUtil::applyFrame( playback, backward, 3 ) ); // 나갔으므로 다시 들어간다
+    playback.release( backward );
 }
 
 /** @brief [SequencePlaybackTest] 컴포넌트의 끝으로 건너뛰기: 끝 상태를 적용하고(KeepState) 정상 끝 알림 · 기록이 한 번이다. 멈춤(`stop`)은 끝 알림이 아니다 */
@@ -839,6 +836,115 @@ SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
     pPlayer->play();
     pPlayer->stop();
     SW_EXPECT_EQUAL( 1u, finishedCount );
+}
+
+/** @brief [SequencePlaybackTest] 결함: 틱이 구간을 민 뒤 그 틱 뒤 작업 앞에서 멈추면 지난 구간을 되돌린 오브젝트에 다시 쓰고 정상 끝을 거짓으로 알렸다 */
+SW_TEST_CASE( SequencePlaybackTest, StopBeforeThePostTickJobDoesNotFinish )
+{
+    using Util = SequencePlaybackTestUtil;
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::RestoreState ) );
+    pPlayer->setBinding( 1, pHero->getHandle() );
+    uint32             finishedCount = 0;
+    const Subscription finished      = pPlayer->registerFinished( SW_DELEGATE_LAMBDA( OnSequenceFinishedDelegate, [&finishedCount]()
+    { ++finishedCount; } ) );
+
+    // 0.05 초는 재생 도중, 1 초는 끝에 닿아 플레이어가 이미 멈춘 때다.
+    for ( const float32 deltaSeconds : { 0.05f, 1.0f } )
+    {
+        pPlayer->play();
+        {
+            TickContext context{ pPlayer->getOwner(), GameSeconds{ deltaSeconds } };
+            pPlayer->onTick( context );
+        }
+        pPlayer->stop();
+        manager.update( GameSeconds{ 0.0f } ); // 틱 뒤 큐를 비운다
+        SW_EXPECT_EQUAL( 0u, finishedCount );
+        SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
+        SW_EXPECT_FALSE( pHero->isActiveSelf() );
+    }
+    SW_EXPECT_EQUAL( 2u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
+    SW_EXPECT_EQUAL( 0u, pPlayer->getHistory().countOfType( SequenceHistoryType::Finished ) );
+}
+
+/** @brief [SequencePlaybackTest] 결함: 끝 프레임의 이벤트를 들은 쪽이 멈추거나 다시 틀면 그 갱신이 정상 끝을 거짓으로 알리거나 새 재생을 끝냈다 */
+SW_TEST_CASE( SequencePlaybackTest, EventHandlerStopOrReplayIsNotFinished )
+{
+    for ( const bool bReplay : { false, true } )
+    {
+        GameObjectManager        manager;
+        SequencePlayerComponent* pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
+        SW_REQUIRE_NOT_NULL( pPlayer );
+        pPlayer->setSequence( SequenceStepTestUtil::makeEventSequence() );
+        uint32             finishedCount = 0;
+        const Subscription finished      = pPlayer->registerFinished( SW_DELEGATE_LAMBDA( OnSequenceFinishedDelegate, [&finishedCount]()
+        { ++finishedCount; } ) );
+        const Subscription crossed       = pPlayer->registerSequenceEvent( SequencePlayerComponent::OnSequenceEventDelegate( [pPlayer, bReplay]( const SequencePlayerComponent::FiredEvent& event )
+        {
+            if ( event._item._name != "E10" )
+                return;
+            if ( bReplay )
+                pPlayer->play();
+            else
+                pPlayer->stop();
+        } ) );
+
+        pPlayer->play();
+        SequencePlaybackTestUtil::update( manager, *pPlayer, 1.0f ); // 끝 프레임까지 한 번에 간다
+        SW_EXPECT_EQUAL( bReplay, pPlayer->isPlaying() );
+        SW_EXPECT_EQUAL( 0u, finishedCount );
+        SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
+        pPlayer->stop();
+    }
+}
+
+/** @brief [SequencePlaybackTest] 결함: 카메라 신호를 들은 쪽이 시퀀스를 바꾸면 같은 갱신의 이벤트를 앞 에셋의 해제된 항목에서 읽었다. 끝 신호에서 다시 틀면 끝내기가 새 재생을 끝냈다 */
+SW_TEST_CASE( SequencePlaybackTest, CameraSignalHandlerMaySwapOrReplay )
+{
+    GameObjectManager manager;
+    GameObject*       pCut = manager.createGameObject( hashed_string( "Cut" ) );
+    (void)pCut->addComponent<CameraComponent>();
+    SequencePlayerComponent* pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    SequenceAsset     asset = SequenceStepTestUtil::makeEventSequence();
+    SequenceTrackItem cut{};
+    cut._type    = SequenceItemType::CameraCut;
+    cut._binding = asset.addBinding( "Cut" );
+    cut._start   = 0;
+    cut._end     = 10;
+    asset._listItem.push_back( cut );
+    pPlayer->setBinding( cut._binding, pCut->getHandle() );
+
+    vector<string>     listFired;
+    const Subscription crossed = pPlayer->registerSequenceEvent( SequencePlayerComponent::OnSequenceEventDelegate( [&listFired]( const SequencePlayerComponent::FiredEvent& event )
+    { listFired.push_back( event._item._name ); } ) );
+    {
+        const Subscription swap = pPlayer->registerCameraSignal( OnSequenceCameraSignalDelegate( [pPlayer]( const SequenceCameraSignal& signal )
+        {
+            if ( signal._type == SequenceCameraSignalType::CutBegin )
+                pPlayer->setSequence( SequenceAsset{} );
+        } ) );
+        pPlayer->setSequence( asset );
+        pPlayer->play();
+        SW_EXPECT_FALSE( pPlayer->isPlaying() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listFired.size() );
+        SW_EXPECT_TRUE( listFired[0] == "E0" );
+    }
+
+    const Subscription replay = pPlayer->registerCameraSignal( OnSequenceCameraSignalDelegate( [pPlayer]( const SequenceCameraSignal& signal )
+    {
+        if ( signal._type == SequenceCameraSignalType::PlaybackEnd && pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) == 2 )
+            pPlayer->play();
+    } ) );
+    pPlayer->setSequence( asset );
+    pPlayer->play();
+    pPlayer->stop();
+    SW_EXPECT_TRUE( pPlayer->isPlaying() ); // 끝 신호에서 튼 재생이 산다
+    pPlayer->stop();
+    SW_EXPECT_FALSE( pPlayer->isPlaying() );
 }
 
 /** @brief [SequencePlaybackTest] 구간 섞임 가중치: 머리 4 프레임 동안 오르고 꼬리 2 프레임 동안 내린다(곡선은 블렌드 표), 구간 밖은 0 */
@@ -901,15 +1007,11 @@ SW_TEST_CASE( SequencePlaybackTest, RestoreKeepsLargeIntegerPropertiesExact )
     slot._object  = pObject->getHandle();
     vector<SequenceBindingSlot> listSlot;
     listSlot.push_back( slot );
-    SequenceBindingView view;
-    view._pAsset    = &asset;
-    view._pListSlot = &listSlot;
-
-    vector<SequenceRestoreEntry> listRestore;
-    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, listRestore );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRestore.size() );
+    const SequencePlayback::Context context{ &manager, asset, listSlot, 30.0f, 1.0f };
+    SequencePlayback                playback;
+    playback.captureRestore( context );
     pCamera->setPriority( 3 );
-    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, listRestore );
+    playback.release( context );
     SW_EXPECT_EQUAL( kLargePriority, pCamera->getPriority() );
 }
 
@@ -1267,16 +1369,10 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     slot._object  = pObject->getHandle();
     vector<SequenceBindingSlot> listSlot;
     listSlot.push_back( slot );
-    SequenceBindingView view;
-    view._pAsset    = &asset;
-    view._pListSlot = &listSlot;
-
-    vector<SequenceRestoreEntry> listRestore;
-    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, listRestore );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listRestore.size() );
-
-    Subscription cameraCut;
-    SequenceTimelineUtil::applyFrame( &manager, asset, view, 5, cameraCut );
+    const SequencePlayback::Context context{ &manager, asset, listSlot, 30.0f, 1.0f };
+    SequencePlayback                playback;
+    playback.captureRestore( context );
+    (void)SequenceStepTestUtil::applyFrame( playback, context, 5 );
     AnimatedValue value{};
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
     SW_REQUIRE_EQUAL( 4u, value._channelCount );
@@ -1286,11 +1382,11 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
     SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
 
-    SequenceTimelineUtil::applyFrame( &manager, asset, view, 9, cameraCut );
+    (void)SequenceStepTestUtil::applyFrame( playback, context, 9 );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
     SW_EXPECT_EQUAL( 1.0, value._arrChannel[0] );
 
-    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, listRestore );
+    playback.release( context );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
     SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
     SW_EXPECT_EQUAL( 0.0, value._arrChannel[2] );
