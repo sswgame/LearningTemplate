@@ -411,20 +411,15 @@ namespace sw
         ISoundPlayer* const pSound = ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr && reaction._sound.empty() == false )
             (void)pSound->postEvent( PostEventDesc{ reaction._sound, desc._point, nullptr, desc._pClockSource } );
-        if ( desc._bDecal )
-            spawnDecal( reaction, desc._point, desc._normal );
+        if ( desc._bDecal && reaction._decal.empty() == false )
+        {
+            const float32 depth = _pResolver != nullptr ? _pResolver->getConfig()._decalDepth : 0.0f; // 설정이 없으면 spawnDecal 이 오류로 멈춘다
+            (void)spawnDecal( reaction._decal.path(), DecalComponent::computeSurfaceWorld( desc._decalPoint.value_or( desc._point ), desc._normal, 0.0f, reaction._decalSize, depth ) );
+        }
         SurfaceDeformSubsystem& deform = _manager.getSubsystem<SurfaceDeformSubsystem>();
         deform.applyRipple( reaction._ripple, desc._point ); // 수면에 닿은 발 · 탄 · 강체는 고리를 낸다(줄에 물결이 없으면 아무것도 하지 않는다)
         if ( desc._footprintYaw.has_value() )
             deform.stamp( reaction._footprint, desc._point, *desc._footprintYaw );
-    }
-
-    void SurfaceReactionSubsystem::spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal )
-    {
-        if ( build::kWithClientCode == false || reaction._decal.empty() )
-            return;
-        const float32 depth = _pResolver != nullptr ? _pResolver->getConfig()._decalDepth : 0.0f; // 설정이 없으면 아래 spawnDecal 이 오류로 멈춘다
-        (void)spawnDecal( reaction._decal.path(), DecalComponent::computeSurfaceWorld( point, normal, 0.0f, reaction._decalSize, depth ) );
     }
 
     GameObject* SurfaceReactionSubsystem::spawnDecal( const string& prefabPath, const float4x4& world )

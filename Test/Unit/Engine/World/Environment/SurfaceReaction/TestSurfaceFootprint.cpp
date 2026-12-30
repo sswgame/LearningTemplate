@@ -1,11 +1,16 @@
-// 발걸음(SurfaceFootprintSubsystem) — 고른 줄을 한 번 내기(소리 · 효과 · 도장 · 데칼 끔) · 발자국 · 젖은 발 · 물결 · 오브젝트 기록(nogpu).
+// 발걸음(SurfaceFootprintSubsystem) — 고른 줄을 한 번 내기(소리 · 효과 · 도장 · 데칼 끔) · 발걸음 알림(소켓 → 광선 → 반응) · 발자국 · 젖은 발 · 물결 · 오브젝트 기록(nogpu).
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Core/IAnimationPlayable.h"
+#include "Engine/Animation/Notify/AnimationNotifyComponent.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
+#include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
@@ -14,9 +19,12 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceFootprint )
@@ -27,6 +35,22 @@ namespace
 {
     struct SurfaceFootprintTestUtil
     {
+        static constexpr const utf8* kSocketXML = R"(<SocketSet><Socket name="foot_l" translation="2 0 0" type="Attach"/></SocketSet>)";
+        static constexpr const utf8* kNotifyXML = R"(<AnimationNotifies><Notify name="FootL" handler="Footstep" socket="foot_l" distance="0.5"/></AnimationNotifies>)";
+
+        /** @brief 윗면이 y = 0 인 폭 1 m 의 정적 상자 땅을 @p x 에 둡니다. 재질은 @p pMaterial, 층은 땅 질의가 보는 Static 입니다. */
+        static RigidBodyComponent* addGround( GameObjectManager& manager, const utf8* pMaterial, float32 x )
+        {
+            RigidBodyComponent* const pGround = test::PhysicsTestBodies::addBox( manager, pMaterial, float3{ x, -1.0f, 0.0f }, float3{ 0.5f, 1.0f, 0.5f }, PhysicsBodyType::Static );
+            if ( pGround == nullptr )
+                return nullptr;
+            PhysicsShapeDesc3D shape = pGround->getShapes()[0];
+            shape._material          = hashed_string( pMaterial );
+            pGround->setShape( shape );
+            pGround->setLayer( hashed_string( "Static" ) );
+            return pGround;
+        }
+
         /** @brief @p type 의 사본에서 소리 · 효과를 뺀 종류입니다 — 이벤트 라이브러리는 게임 것이라 이 테스트가 싣지 않고, 효과는 풀의 오브젝트를 만든다. 표본이 가리키므로 테스트가 표본보다 오래 쥔다. */
         static SurfaceTypeDef makeSilent( const SurfaceTypeDef& type )
         {
@@ -99,6 +123,58 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepPlaysItsRowOnceWithoutTheDecal )
     const SurfaceReactionSubsystem& reactions = manager.getSubsystem<SurfaceReactionSubsystem>();
     SW_EXPECT_EQUAL( 0u, reactions.getDecalSpawnedCount() );
     SW_EXPECT_TRUE( reactions.getLastReactionSound().empty() );
+}
+
+/**
+ * @brief [SurfaceFootprintTest] 발걸음 알림(`Footstep` 처리기)은 표에 적은 발 소켓에서 광선을 쏴 맞은 땅의 발걸음 줄을 낸다 — 효과 하나 · 발자국 하나, 기록은 맞은 땅이다
+ * @details 변이: 소켓 대신 몸(루트)에서 쏘면 돌 상자를 맞혀 눈의 효과 · 발자국이 0 이다.
+ */
+SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsRow )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 반응을 내지 않는다" );
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "person.sockets.xml" ), SurfaceFootprintTestUtil::kSocketXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "person.notifies.xml" ), SurfaceFootprintTestUtil::kNotifyXML ).has_value() );
+
+    GameObjectManager               manager;
+    RigidBodyComponent* const       pStoneGround = SurfaceFootprintTestUtil::addGround( manager, "Stone", 0.0f ); // 몸 아래
+    RigidBodyComponent* const       pSnowGround  = SurfaceFootprintTestUtil::addGround( manager, "Snow", 2.0f );  // 소켓 아래
+    GameObject* const               pPerson      = manager.createGameObject( hashed_string( "Person" ) );
+    SW_REQUIRE_NOT_NULL( pStoneGround );
+    SW_REQUIRE_NOT_NULL( pSnowGround );
+    SW_REQUIRE_NOT_NULL( pPerson );
+    SkeletalMeshComponent* const    pBody    = pPerson->addComponent<SkeletalMeshComponent>(); // 없으면 2D 씬에 묻는다
+    SocketSetComponent* const       pSockets = pPerson->addComponent<SocketSetComponent>();
+    AnimationNotifyComponent* const pNotify  = pPerson->addComponent<AnimationNotifyComponent>();
+    SW_REQUIRE_NOT_NULL( pBody );
+    SW_REQUIRE_NOT_NULL( pSockets );
+    SW_REQUIRE_NOT_NULL( pNotify );
+    pBody->setLocalPosition( float3{ 0.0f, 0.1f, 0.0f } );
+    pSockets->setSocketSetPath( test::ScopedScratchDomain::makeID( "person.sockets.xml" ).str() );
+    pNotify->setNotifyTablePath( test::ScopedScratchDomain::makeID( "person.notifies.xml" ).str() );
+    SW_EXPECT_LOG( "AnimationNotify.AnimationNotifyNoAnimator" ); // 애니메이터 없이 알림을 직접 넣는다
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+
+    AnimationFiredNotify fired{};
+    fired._name = hashed_string( "FootL" );
+    SW_REQUIRE_TRUE( pNotify->processExternalNotify( fired ) );
+
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* const pSnow = pTable->findType( "Snow" );
+    SW_REQUIRE_NOT_NULL( pSnow );
+    const SurfaceReactionDef* const pStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
+    SW_REQUIRE_NOT_NULL( pStep );
+    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( pStep->_effect.get() ) ) );
+    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<SurfaceFootprintSubsystem>().getPlacedCount() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pNotify->getActions().size() );
+    const AnimationNotifyComponent::Action& action = pNotify->getActions()[0];
+    SW_EXPECT_TRUE( action._detail == hashed_string( "Snow" ) );
+    SW_EXPECT_NEAR( 2.0f, action._position._x, 0.01f );
+    SW_EXPECT_NEAR( 0.0f, action._position._y, 0.01f );
+    SW_EXPECT_EQUAL( pSnowGround->getOwner().getObjectID(), action._targetObjectID );
 }
 
 /**

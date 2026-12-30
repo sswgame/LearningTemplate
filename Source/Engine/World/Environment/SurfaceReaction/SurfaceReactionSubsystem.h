@@ -146,11 +146,12 @@ namespace sw
         struct PlayDesc
         {
             float3            _point{};
-            float3            _normal{};                ///< 반응을 낸 면에서 밖을 향하는 법선
+            float3            _normal{};                ///< 데칼을 세우는 면에서 밖을 향하는 법선
             uint32            _effectPoolSize{ 0 };     ///< 표의 `_stepEffectPoolSize`
             const GameObject* _pClockSource{ nullptr }; ///< 소리 · 효과가 이 오브젝트의 시계(배속 · 정지)를 따른다. 없으면 월드의 시계다
             optional<float32> _footprintYaw{};          ///< 적으면 줄의 발자국 도장을 이 방향(라디안)으로 찍는다
             bool              _bDecal{ true };          ///< 줄의 데칼을 세우는지
+            optional<float3>  _decalPoint{};            ///< 데칼만 `_point` 가 아닌 면에 세울 때의 점(몸에 맞은 탄의 피는 몸 뒤의 면에 튄다)
         };
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 접촉을 소리 · 효과 · 데칼로 바꾼다. 다음 틱 상태에 닿지 않는다.
@@ -169,12 +170,10 @@ namespace sw
         /** @brief 잡은 반복 소리를 놓고 기억 · 데칼 목록을 비웁니다. */
         void onSceneCleared() override;
 
-        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결 · 발자국 도장을 @p desc 의 자리에 한 번 냅니다. 발걸음 · 접촉 · 탄 맞음이 함께 쓴다. */
+        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결 · 발자국 도장을 @p desc 의 자리에 한 번 냅니다. 발걸음 · 접촉 · 탄 맞음이 함께 쓰고, 줄의 데칼은 여기서만 선다. */
         void play( const SurfaceReactionDef& reaction, const PlayDesc& desc );
-        /** @brief 반응 줄 @p reaction 의 데칼을 @p point 의 면(밖 법선 @p normal)에 세웁니다(아래 `spawnDecal`). 줄에 데칼이 없으면 아무것도 하지 않는다. */
-        void spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal );
         /**
-         * @brief 데칼 프리팹 @p prefabPath 를 @p world 에 세워 이 씬의 반응 데칼로 쥡니다. 탄흔 · 충돌 자국 · 맞음 피(`HitDecalComponent`)가 모두 여기로 온다.
+         * @brief 데칼 프리팹 @p prefabPath 를 @p world 에 세워 이 씬의 반응 데칼로 쥡니다. 줄의 데칼(`play`)과 반응 줄이 없는 맞음 피(`HitDecalComponent`)가 여기로 온다.
          * @details 동시에 남는 수는 씬 하나에 하나 — `EngineConfig::_rigidBodyReaction._maxDecals` 이고, 넘으면 가장 오래된 것부터 지운다(`addDecalWithLimit`).
          *          엔진 설정이 없는 씬이면 오류를 한 번 남기고 세우지 않는다(폴백 상한 없음). 전용 서버는 그리지 않으므로 세우지 않는다.
          * @return 세운 데칼입니다. 세우지 않았으면 nullptr 입니다.

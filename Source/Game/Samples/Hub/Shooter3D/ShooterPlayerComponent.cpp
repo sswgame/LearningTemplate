@@ -196,33 +196,34 @@ namespace sw
             }
 
             /**
-             * @brief 탄 맞음 줄 @p reaction 의 데칼을 세웁니다. 상자 · 바닥은 맞은 면(밖 법선 @p normal)에 붙이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,
+             * @brief 탄 맞음 데칼을 세울 면을 @p inoutDesc 에 적습니다. 상자 · 바닥은 맞은 면(`_point`, 밖 법선 @p normal)이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,
              *        없으면 아래의 @p reach 안 움직이지 않는 면에 튄다(데칼은 투영이라 움직이는 몸 위에서 미끄러진다 — `HitDecalComponent::tryGetSurface` 와 같은 면 찾기).
-             *        면 법선이 없으면 오류를 한 번 남기고 세우지 않는다(폴백 없음). 몸 뒤 · 아래에 면이 없으면(허공) 조용히 세우지 않는다.
+             *        면 법선이 없으면 오류를 한 번 남긴다(폴백 없음). 몸 뒤 · 아래에 면이 없으면(허공) 조용히 false 다.
+             * @return 데칼을 세울 면이 있으면 true 입니다.
              */
-            static void placeHitDecal( GameObjectManager& manager, const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint64 bodyID, const float3& direction,
-                                       float32 reach, vector<PhysicsCastHit3D>& inoutListCastScratch )
+            [[nodiscard]] static bool tryResolveHitDecalSurface( GameObjectManager& manager, const float3& normal, uint64 bodyID, const float3& direction, float32 reach,
+                                                                 vector<PhysicsCastHit3D>& inoutListCastScratch, SurfaceReactionSubsystem::PlayDesc& inoutDesc )
             {
-                float3 surfacePoint  = point;
-                float3 surfaceNormal = normal;
+                inoutDesc._normal = normal;
                 if ( bodyID != 0 )
                 {
                     HitInfo hit;
-                    hit._point     = point;
+                    hit._point     = inoutDesc._point;
                     hit._direction = direction;
                     CharacterHitResult surface;
                     if ( HitDecalComponent::tryGetSurface( manager, hit, reach, bodyID, inoutListCastScratch, surface ) == false )
-                        return;
-                    surfacePoint  = surface._point;
-                    surfaceNormal = surface._normal;
+                        return false;
+                    inoutDesc._decalPoint = surface._point;
+                    inoutDesc._normal     = surface._normal;
                 }
-                if ( surfaceNormal.getLengthSquared() <= MathUtil::kEpsilon )
+                if ( inoutDesc._normal.getLengthSquared() <= MathUtil::kEpsilon )
                 {
+                    const float3 surfacePoint = inoutDesc._decalPoint.value_or( inoutDesc._point );
                     SW_LOG_ERROR_ONCE_ID( "ShooterPlayer.HitNormalMissing", "[Shooter] shot hit at (%#, %#, %#) has no surface normal - the hit decal is not placed", surfacePoint._x, surfacePoint._y,
                                           surfacePoint._z );
-                    return;
+                    return false;
                 }
-                manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( reaction, surfacePoint, surfaceNormal );
+                return true;
             }
 
             /** @brief 아이템의 외형에서 소켓 에셋을 가진 첫 부품의 소켓 에셋을 반환합니다(무기의 총구). 없으면 빈 이름입니다. */
@@ -1875,8 +1876,13 @@ namespace sw
                     effect._lifetime = _hitEffectLifetime;
                     _feedbackQueue->addEffect( effect );
                     ++_impactCount;
-                    if ( pImpact->_decal.empty() == false )
-                        Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _listDecalCastScratch );
+                    // 줄의 소리 · .vfx · 물결 · 데칼은 발걸음 · 충돌과 같은 `play` 로 낸다. 위의 섬광만 이 게임이 줄의 색 · 크기로 그린다.
+                    SurfaceReactionSubsystem::PlayDesc desc;
+                    desc._point          = end;
+                    desc._effectPoolSize = pSurfaceTable->_stepEffectPoolSize;
+                    desc._bDecal         = pImpact->_decal.empty() == false &&
+                                           Internal::tryResolveHitDecalSurface( manager, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _listDecalCastScratch, desc );
+                    manager.getSubsystem<SurfaceReactionSubsystem>().play( *pImpact, desc );
                 }
                 if ( bHitBody == false && bPredicted == false )
                     strikeProp( manager, shot._coverBlockerID, _arrWeapon[shot._weaponIndex].getShot().computeDamage( distance, false ) );

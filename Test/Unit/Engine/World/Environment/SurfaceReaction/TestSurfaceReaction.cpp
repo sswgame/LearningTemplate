@@ -6,6 +6,7 @@
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -15,6 +16,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
@@ -45,6 +47,8 @@ namespace
 
     struct SurfaceReactionTestUtil
     {
+        static constexpr const utf8* kDecalPrefabXML =
+            R"(<Prefab formatVersion="0" name="Mark"><GameObject _schemaVersion="0" _name="Mark" _bActive="true"><_listComponent><DecalComponent _localID="1" /></_listComponent></GameObject></Prefab>)";
         static constexpr const utf8* kTableXML =
             R"(<SurfaceTypeCatalog _waterType="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/nature/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listType><SurfaceTypeDef _name="Water"/><SurfaceTypeDef _name="Wood"><_listReaction><SurfaceReactionDef _name="impact" _event="Impact" _sound="Hit.Wood"/><SurfaceReactionDef _name="slide" _event="Slide" _sound="Slide.Wood"/><SurfaceReactionDef _name="roll" _event="Roll" _sound="Roll.Wood"/></_listReaction></SurfaceTypeDef></_listType></SurfaceTypeCatalog>)";
 
@@ -285,6 +289,45 @@ SW_TEST_CASE( SurfaceReactionTest, SurfaceBelowSkipsCharacters )
     SurfaceSample sample;
     SW_REQUIRE_TRUE( SurfaceSample::trySampleBelow( manager, *pTable, float3{ 0.0f, 5.0f, 0.0f }, float3{ 0.0f, -5.0f, 0.0f }, 0, false, sample ) );
     SW_EXPECT_NEAR( 0.0f, sample._point._y, 0.01f );
+}
+
+/**
+ * @brief [SurfaceReactionTest] 반응 한 줄 내기(`play`)는 효과를 `_point` 에, 데칼을 `_decalPoint` 에 세운다 — 몸에 맞은 탄의 피는 몸 뒤의 면에 튄다
+ * @details 변이: 데칼이 `_decalPoint` 를 보지 않으면 몸의 맞은 점(z 0)에 서서 진다.
+ */
+SW_TEST_CASE( SurfaceReactionTest, PlayPutsTheDecalOnItsOwnPoint )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 반응을 내지 않는다" );
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mark.prefab.xml" ), SurfaceReactionTestUtil::kDecalPrefabXML ).has_value() );
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* const pSnow = pTable->findType( "Snow" );
+    SW_REQUIRE_NOT_NULL( pSnow );
+    const SurfaceReactionDef* const pStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
+    SW_REQUIRE_NOT_NULL( pStep );
+    SurfaceReactionDef reaction;
+    reaction._effect    = pStep->_effect; // 풀의 오브젝트를 만드는 실제 효과 하나
+    reaction._decal     = test::ScopedScratchDomain::makeID( "mark.prefab.xml" ).str();
+    reaction._decalSize = 0.5f;
+
+    GameObjectManager                  manager;
+    SurfaceReactionSubsystem&          reactions = manager.getSubsystem<SurfaceReactionSubsystem>();
+    SurfaceReactionSubsystem::PlayDesc desc;
+    desc._point          = float3{ 0.0f, 1.0f, 0.0f };
+    desc._decalPoint     = float3{ 0.0f, 1.0f, 3.0f };
+    desc._normal         = float3{ 0.0f, 0.0f, -1.0f };
+    desc._effectPoolSize = 4;
+    reactions.play( reaction, desc );
+
+    SW_REQUIRE_EQUAL( 1u, reactions.getDecalSpawnedCount() );
+    const GameObject* const pDecal  = manager.resolveGameObject( reactions.getLastDecal() );
+    const GameObject* const pEffect = manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) );
+    SW_REQUIRE_NOT_NULL( pDecal );
+    SW_REQUIRE_NOT_NULL( pEffect );
+    SW_EXPECT_NEAR( 3.0f, pDecal->getPrimarySceneComponent()->getWorldPosition()._z, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, pEffect->getPrimarySceneComponent()->getWorldPosition()._z, 1.0e-5f );
 }
 
 /**
