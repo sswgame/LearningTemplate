@@ -67,7 +67,12 @@ namespace sw
 
             static uint64 computeFrameBytes( const AnimationRewindRecorder::Frame& frame )
             {
-                return kFrameOverheadBytes + frame._poseByte.size() + ( frame._state._listNotify.size() + frame._state._listCurveName.size() ) * sizeof( hashed_string ) +
+                uint64 layerBytes = frame._state._listLayer.size() * sizeof( AnimationDebugLayer );
+                for ( const AnimationDebugLayer& layer : frame._state._listLayer )
+                {
+                    layerBytes += layer._listClip.size() * sizeof( AnimationDebugClip );
+                }
+                return kFrameOverheadBytes + frame._poseByte.size() + layerBytes + ( frame._state._listNotify.size() + frame._state._listCurveName.size() ) * sizeof( hashed_string ) +
                        frame._state._listCurveValue.size() * sizeof( float32 );
             }
 

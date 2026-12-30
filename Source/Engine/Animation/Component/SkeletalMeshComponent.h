@@ -120,7 +120,7 @@ namespace sw
          * @return 군중 묶음과 나누는 유닛(포즈가 묶음의 것)이거나 본 수가 다르면 false 입니다.
          */
         [[nodiscard]] bool applyRewindPose( const Pose& pose );
-        /** @brief 등록된 작업들의 진단 상태(그래프 상태, 알림, 커브, 루트 모션)를 모읍니다(게임 스레드, 평가 뒤). */
+        /** @brief 등록된 작업들의 진단 상태(그래프 상태, 층별 재생, 알림, 커브, 루트 모션)를 모읍니다(게임 스레드, 평가 뒤). */
         void collectDebugState( AnimationDebugState& inoutState ) const;
         /**
          * @brief 애니메이션 평가 밖에서 로컬 포즈를 고친 쪽이 모델 공간과 스킨 팔레트를 바로 다시 구합니다(게임 스레드, 그 프레임의 평가 뒤).

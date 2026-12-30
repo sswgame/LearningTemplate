@@ -59,17 +59,43 @@ namespace sw
     };
 
     /**
-     * @class PoseNodeCurveSink
-     * @brief 포즈 노드가 입력의 커브를 더할 때 부르는 쪽입니다. `accumulatePlayableCurves` 를 다시 부른다.
+     * @class PlayableClipSink
+     * @brief 재생할 것을 클립까지 풀어 @p TClipVisit( 클립, 시각, 가중치 ) 를 부릅니다. 포즈 노드는 입력으로, 블렌드 스페이스는 표본으로 내려갑니다(커브와 진단 상태가 같은 풀이를 씁니다).
      */
-    class SkeletalAnimatorComponent::PoseNodeCurveSink final : public IAnimationCurveSink
+    template <typename TClipVisit>
+    class SkeletalAnimatorComponent::PlayableClipSink final : public IAnimationCurveSink
     {
     public:
-        explicit PoseNodeCurveSink( SkeletalAnimatorComponent& owner );
-        void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) override;
+        PlayableClipSink( const SkeletalAnimatorComponent& owner, TClipVisit visit )
+            : _pOwner{ &owner }
+            , _visit{ std::move( visit ) }
+        {
+        }
+
+        void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) override
+        {
+            // 포즈 노드는 입력마다 그 입력의 시각 · 포즈와 같은 가중치로 다시 부른다.
+            const IAnimationPoseNode* pPoseNode = playable.findPoseNode();
+            if ( pPoseNode != nullptr )
+            {
+                pPoseNode->accumulateCurves( _pOwner->_parameters, time, weight, *this );
+                return;
+            }
+            const BlendSpaceState* pState = _pOwner->findBlendSpaceState( &playable );
+            if ( pState == nullptr )
+            {
+                _visit( static_cast<const AnimationClip&>( playable ), time, weight );
+                return;
+            }
+            pState->forEachActiveSample( [&]( uint32 sampleIndex, float32 sampleWeight )
+            {
+                _visit( pState->getSampleClip( sampleIndex ), pState->computeSampleTime( sampleIndex, time ), weight * sampleWeight );
+            } );
+        }
 
     private:
-        SkeletalAnimatorComponent* _pOwner;
+        const SkeletalAnimatorComponent* _pOwner;
+        TClipVisit                       _visit;
     };
 
     SW_COMPONENT_STATE_CODEC( SkeletalAnimatorComponent )
@@ -145,6 +171,67 @@ namespace sw
         inoutState._listCurveValue.insert( inoutState._listCurveValue.end(), _curves.getValues().begin(), _curves.getValues().end() );
         inoutState._rootMotionTranslation = _rootMotionDelta._translation;
         inoutState._rootMotionRotation    = _rootMotionDelta._rotation;
+
+        // 층 — 포즈 단계(`populateBasePose`)와 같은 차례다.
+        appendDebugLayer( hashed_string( "Base" ), hashed_string{}, 1.0f, _mainGraph.getGraphPlayer().getPlayer(), inoutState );
+        for ( const LayerState& layer : _listGraphLayer )
+        {
+            const AnimationPlayer& player = layer._pLinkedGraph != nullptr ? layer._pLinkedGraph->getGraphPlayer().getPlayer() : layer._player;
+            appendDebugLayer( layer._pGraphLayer->_name, layer._pGraphLayer->_maskName, layer.computeAppliedWeight(), player, inoutState );
+        }
+        for ( const LayerState& layer : _listLayer )
+        {
+            appendDebugLayer( layer._desc._clipName, layer._desc._maskRootBone, layer.computeAppliedWeight(), layer._player, inoutState );
+        }
+
+        AnimationDebugLayer sequencer;
+        sequencer._name     = hashed_string( "Sequencer" );
+        float32 totalWeight = 0.0f;
+        for ( const SequencerOverrideStack::Entry& entry : _sequencerOverrides.getEntries() )
+        {
+            totalWeight += MathUtil::max( entry._weight, 0.0f );
+        }
+        if ( totalWeight <= 0.0f )
+            return;
+        for ( const SequencerOverrideStack::Entry& entry : _sequencerOverrides.getEntries() )
+        {
+            if ( entry._weight > 0.0f )
+                sequencer.addClip( _clipTable.findClipName( *entry._clip, hashed_string{} ), entry._weight / totalWeight );
+        }
+        sequencer._from   = sequencer._listClip.front()._name;
+        sequencer._weight = MathUtil::saturate( totalWeight );
+        inoutState._listLayer.push_back( std::move( sequencer ) );
+    }
+
+    void SkeletalAnimatorComponent::appendDebugLayer( const hashed_string& layerName, const hashed_string& maskName, float32 weight, const AnimationPlayer& player, AnimationDebugState& inoutState ) const
+    {
+        const IAnimationPlayable* pCurrent = player.getCurrentPlayable();
+        if ( pCurrent == nullptr )
+            return;
+        const AnimationPlayerState playerState = player.captureState(); // 슬롯 이름 · 페이드 경과를 읽는다
+        AnimationDebugLayer&       layer       = inoutState._listLayer.emplace_back();
+        layer._name                            = layerName;
+        layer._mask                            = maskName;
+        layer._weight                          = weight;
+        layer._from                            = playerState._current._name;
+
+        hashed_string             slotName = playerState._current._name;
+        PlayableClipSink          sink( *this, [this, &layer, &slotName]( const AnimationClip& clip, float32 /*time*/, float32 clipWeight )
+        {
+            layer.addClip( _clipTable.findClipName( clip, slotName ), clipWeight );
+        } );
+        const IAnimationPlayable* pNext = player.getNextPlayable();
+        if ( pNext != nullptr )
+        {
+            layer._to            = playerState._next._name;
+            layer._blendAlpha    = player.getBlendAlpha();
+            layer._fadeRemaining = MathUtil::max( playerState._fade.toSecondsFloat32() - playerState._fadeElapsed, 0.0f );
+        }
+        sink.accumulateCurves( *pCurrent, player.getCurrentTime(), 1.0f - layer._blendAlpha );
+        if ( pNext == nullptr )
+            return;
+        slotName = playerState._next._name;
+        sink.accumulateCurves( *pNext, player.getNextTime(), layer._blendAlpha );
     }
 
     SkeletalAnimatorComponent::GraphInstance::GraphInstance( AnimationClipTable& clipTable, const hashed_string& slot )
@@ -386,16 +473,6 @@ namespace sw
     BoneTransform SkeletalAnimatorComponent::PoseNodeRootMotionSource::computeRootMotion( const IAnimationPlayable& playable, const AnimationTimeStep& step ) const
     {
         return _pOwner->computePlayableRootMotion( playable, step );
-    }
-
-    SkeletalAnimatorComponent::PoseNodeCurveSink::PoseNodeCurveSink( SkeletalAnimatorComponent& owner )
-        : _pOwner{ &owner }
-    {
-    }
-
-    void SkeletalAnimatorComponent::PoseNodeCurveSink::accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight )
-    {
-        _pOwner->accumulatePlayableCurves( playable, time, weight );
     }
 
     SkeletalAnimatorComponent::BlendSpaceState::BlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, optional<int32> maxLODGrade )
@@ -664,6 +741,18 @@ namespace sw
                 return clip.snapshot();
         }
         return nullptr;
+    }
+
+    hashed_string AnimationClipTable::findClipName( const AnimationClip& clip, const hashed_string& preferredName ) const
+    {
+        if ( findClip( preferredName ) == &clip )
+            return preferredName;
+        for ( const auto& [name, entry] : _mapClip )
+        {
+            if ( entry.get() == &clip )
+                return name;
+        }
+        return clip.getName();
     }
 
     string AnimationClipTable::makeClipPath( const hashed_string& clipName ) const
@@ -1852,24 +1941,11 @@ namespace sw
 
     void SkeletalAnimatorComponent::accumulatePlayableCurves( const IAnimationPlayable& playable, float32 time, float32 weight )
     {
-        // 포즈 노드는 입력마다 그 입력의 시각 · 포즈와 같은 가중치로 커브를 더한다.
-        const IAnimationPoseNode* pPoseNode = playable.findPoseNode();
-        if ( pPoseNode != nullptr )
+        PlayableClipSink sink( *this, [this]( const AnimationClip& clip, float32 clipTime, float32 clipWeight )
         {
-            PoseNodeCurveSink sink( *this );
-            pPoseNode->accumulateCurves( _parameters, time, weight, sink );
-            return;
-        }
-        const BlendSpaceState* pState = findBlendSpaceState( &playable );
-        if ( pState == nullptr )
-        {
-            accumulateClipCurves( static_cast<const AnimationClip&>( playable ), time, weight );
-            return;
-        }
-        pState->forEachActiveSample( [&]( uint32 sampleIndex, float32 sampleWeight )
-        {
-            accumulateClipCurves( pState->getSampleClip( sampleIndex ), pState->computeSampleTime( sampleIndex, time ), weight * sampleWeight );
+            accumulateClipCurves( clip, clipTime, clipWeight );
         } );
+        sink.accumulateCurves( playable, time, weight );
     }
 
     void SkeletalAnimatorComponent::accumulateClipCurves( const AnimationClip& clip, float32 time, float32 weight )

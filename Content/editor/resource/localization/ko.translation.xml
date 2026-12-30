@@ -2066,6 +2066,12 @@
 		<entry key="EditorAnimationRewind.AllTracksTip"
 		       text="선택한 캐릭터뿐 아니라 기록된 모든 캐릭터의 스켈레톤을 그립니다."
 		       sourceHash="ee3e5d326e14dfe7" />
+		<entry key="EditorAnimationRewind.Layers"
+		       text="층 (위에서 아래로 얹습니다)"
+		       sourceHash="e9a6ce744eb795a6" />
+		<entry key="EditorAnimationRewind.LayersTip"
+		       text="아래 줄은 자기 마스크의 본(예: 상체)만 바꿉니다. 어느 마스크에도 없는 본(다리 등)은 위 줄의 애니메이션 그대로입니다. Mask 칸의 '-' 는 모든 본입니다."
+		       sourceHash="028d063dc80435b6" />
 		<entry key="EditorAnimationRewind.NothingRecorded"
 		       text="아직 기록이 없습니다. 기록을 켜고 플레이(PIE)하거나 콘솔에서 'anim.rewind on' 을 입력합니다."
 		       sourceHash="ffee5a2ab9c27e2b" />
