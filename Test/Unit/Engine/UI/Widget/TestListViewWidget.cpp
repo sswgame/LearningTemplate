@@ -223,4 +223,35 @@ SW_TEST_CASE( ListViewWidgetTest, ScreenFocusesTheFirstRowAfterItsFirstLayout )
     InputSubsystemTestAccess::shutdown( input );
 }
 
+/** @brief [ListViewWidgetTest] 배치 중에 생긴 줄은 다음 갱신에서 계산된 스타일을 받는다 — 그 사이의 그리기가 스타일 무효화를 지우지 않는다 */
+SW_TEST_CASE( ListViewWidgetTest, RowsCreatedInLayoutGetTheirStyleNextUpdate )
+{
+    const test::ScopedAssetTags tagScope{ AssetTagSet{} }; // 화면 갱신이 올리는 화면 등급 태그를 케이스 끝에 되돌린다
+    InputSubsystem              input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+    {
+        UISubsystem uiSystem;
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
+        unique_ptr<ListViewWidget> root  = make_unique<ListViewWidget>();
+        ListViewWidget* const      pList = root.get();
+        pList->setRowHeight( Util::kRowHeight );
+        pList->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []() -> unique_ptr<Widget>
+        { return make_unique<UITestLeaf>( float2{ 10.0f, 10.0f } ); } ) );
+        pList->setItemCount( 3 );
+        SW_REQUIRE_TRUE( uiSystem.pushScreen( make_unique<UIScreen>( UIScreenDef{}, std::move( root ) ) ) != kInvalidUIScreenHandle );
+
+        const UIViewport viewport = UISubsystemTestAccess::computeViewport( uiSystem, float2{ 640.0f, 360.0f }, 1.0f, float4{} );
+        uiSystem.update( RealSeconds{ 0.016f }, viewport );
+        SW_REQUIRE_TRUE( pList->getChildCount() > 0 );
+        SW_EXPECT_TRUE( pList->getComputedStyle() != nullptr );
+        uiSystem.update( RealSeconds{ 0.016f }, viewport );
+        for ( const unique_ptr<Widget>& pRow : pList->getChildren() )
+        {
+            SW_EXPECT_TRUE( pRow->getComputedStyle() != nullptr );
+        }
+        UISubsystemTestAccess::shutdown( uiSystem );
+    }
+    InputSubsystemTestAccess::shutdown( input );
+}
+
 SW_TEST_FILE_END()

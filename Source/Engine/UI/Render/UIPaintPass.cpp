@@ -137,8 +137,8 @@ namespace sw
     {
         struct UIPaintPassInternal
         {
-            /** @brief 이 위젯만 다시 칠하게 하는 무효화입니다. `Style` 은 스타일 순회가 먼저 비우고 필요하면 `Paint` 를 겁니다. 순회 없이 칠하는 쪽(테스트)에서는 이 비트가 남아 있으므로 그리기가 처리합니다. */
-            static constexpr WidgetDirty kSelfPaintBits = WidgetDirty::Paint | WidgetDirty::Transform | WidgetDirty::Style | WidgetDirty::Visibility;
+            /** @brief 이 위젯만 다시 칠하게 하는 무효화입니다. `Style` 은 보지도 지우지도 않습니다 — 스타일 순회가 맞춘 뒤 `Paint` 를 걸고, 스타일 단계 뒤에 걸린 것(배치가 만든 줄 · 첫 포커스)은 다음 갱신의 몫이라 여기서 지우면 사라집니다. */
+            static constexpr WidgetDirty kSelfPaintBits = WidgetDirty::Paint | WidgetDirty::Transform | WidgetDirty::Visibility;
             /** @brief 자손까지 다시 칠하게 하는 무효화입니다. 렌더 변환과 앵커는 자손 캐시에 반영되어 있기 때문입니다. 불투명도(`Opacity`)는 캐시에 없어 다시 칠하지 않습니다. */
             static constexpr WidgetDirty kSubtreePaintBits = WidgetDirty::Transform | WidgetDirty::Visibility;
             /** @brief 자르기 밖이라 순회하지 않은 위젯에 남기는 비트입니다. 다시 보일 때 자기와 자손을 다시 칠합니다(배율이나 아틀라스가 바뀐 뒤의 옛 캐시). */
@@ -268,9 +268,8 @@ namespace sw
         painter.setDrawList( outCanvas );
         outCanvas.appendDrawList( output );
         state._bOutputStale = SW_FALSE;
-        // 그리기와 스타일 목록은 이번 순회가 다 봤다(안 보이는 위젯 아래는 비트가 남아 다시 보일 때 칠한다).
+        // 그리기 목록은 이번 순회가 다 봤다(안 보이는 위젯 아래는 비트가 남아 다시 보일 때 칠한다).
         state._listDirty.clear();
-        tree._style._listDirty.clear();
         // 글리프 래스터화 예산이 차서 글리프를 미룬 위젯은 다음 프레임에 다시 칠한다. 위 비움 뒤에 무효화해야 목록과 트리의 "바뀜" 표시가 남는다.
         for ( const UIPaintRepaintItem& item : buffers._listRepaint )
         {

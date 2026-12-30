@@ -31,6 +31,8 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.UI.Layout" );
         const uint32 measuredCount = UILayoutPass::update( tree, context );
         SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
+        if ( _pStyleResolver == nullptr )
+            UIStylePass::discardDirty( tree ); // 배치가 만든 위젯까지 이번 그리기에 넣는다
         return measuredCount;
     }
 

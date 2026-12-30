@@ -61,6 +61,19 @@ namespace sw
         return restyledCount;
     }
 
+    void UIStylePass::discardDirty( WidgetTree& tree )
+    {
+        for ( const WidgetID& id : tree._style._listDirty )
+        {
+            Widget* pWidget = tree.findWidgetByID( id );
+            if ( pWidget == nullptr )
+                continue;
+            pWidget->_dirtyFlags &= ~WidgetDirty::Style;
+            pWidget->invalidate( WidgetDirty::Paint ); // 스타일 목록은 건드리지 않는다
+        }
+        tree._style._listDirty.clear();
+    }
+
     uint32 UIStylePass::restyle( Widget& widget, UIStyleResolver& styleResolver, bool bNavigationMode )
     {
         const bool bSelfDirty = EnumUtil::hasAnyFlag( widget._dirtyFlags, WidgetDirty::Style );
