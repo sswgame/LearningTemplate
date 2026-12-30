@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   대형 괴물 수렵 — 늪가죽 한 벌(방어구 스킬 · 세트 보너스) · 늪 스튜(식사) · 동행 셋 → 인원 비례 체력 → 영역 다툼.
-  영역을 다투는 괴물은 40 초 뒤에 온다(fen.beasthunt.xml 의 <Rival delay>).
+  영역을 다투는 괴물은 40 초 뒤에 오고(fen.beasthunt.xml 의 <Rival delay>), 풍요기라 30 초로 당겨진다(<Season rivalDelayScale>).
 -->
 <Scenario name="game.beast_hunt.beast_hunt_party" fixedDelta="0.0166667" timeoutFrames="4200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="beasthunt"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="PreparedMatch.Preparing" equals="1" timeoutFrames="120"/>
+	<DevCommand line="beasthunt.season Director 2"/>
 	<Action name="BeastHunt.Armor"/>
 	<WaitUntil watch="BeastHunt.Loadout" equals="1" timeoutFrames="30"/>
 	<Action name="BeastHunt.Meal"/>

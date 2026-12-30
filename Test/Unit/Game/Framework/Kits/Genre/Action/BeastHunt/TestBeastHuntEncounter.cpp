@@ -560,14 +560,17 @@ SW_TEST_CASE( BeastHuntEncounterTest, FocusStrikeBurstsTheWoundAndYieldsItsMater
 
 SW_TEST_CASE( BeastHuntEncounterTest, HarshSeasonHitsHarder )
 {
-    Hunt           hunt;
-    BeastHuntBuild build;
-    build._season = 1;
-    SW_REQUIRE_TRUE( hunt.open( build ) );
-    BeastHuntEncounter& encounter = hunt._encounter;
-    hunt.run( 10.0f, BeastHuntCommand{}, [&encounter]()
-    { return encounter.getHunterHealth().getHealth() < 100.0f; } );
-    SW_EXPECT_EQUAL( 70.0f, encounter.getHunterHealth().getHealth() );
+    for ( const int32 season : { 0, 1 } )
+    {
+        Hunt           hunt;
+        BeastHuntBuild build;
+        build._season = season;
+        SW_REQUIRE_TRUE( hunt.open( build ) );
+        BeastHuntEncounter& encounter = hunt._encounter;
+        hunt.run( 10.0f, BeastHuntCommand{}, [&encounter]()
+        { return encounter.getHunterHealth().getHealth() < 100.0f; } );
+        SW_EXPECT_EQUAL( season == 1 ? 70.0f : 85.0f, encounter.getHunterHealth().getHealth() );
+    }
 }
 
 SW_TEST_CASE( BeastHuntEncounterTest, TimedMealWearsOffDuringTheHunt )
@@ -636,6 +639,48 @@ SW_TEST_CASE( BeastHuntEncounterTest, CampCooksFromThePantryAndMovesToTheNextSea
     SW_EXPECT_EQUAL( 1, restored.getPantry().getItemCount( hashed_string( "hide" ) ) );
     SW_EXPECT_EQUAL( 1, restored.getPantry().getItemCount( hashed_string( "herb" ) ) );
     SW_EXPECT_FALSE( restored.isMealReady( timedMeal ) );
+}
+
+/** @brief [BeastHuntEncounterTest] 경직이 있는 타격만 괴물을 눕힌다: 칼은 여러 번 맞혀도 못 눕히고, 망치는 경직 게이지(50)를 세 번(20 씩)에 비운다 */
+SW_TEST_CASE( BeastHuntEncounterTest, OnlyPoiseDamageTopplesTheBeast )
+{
+    constexpr const utf8* kBluntWeapon = R"(<Weapon id="maul" type="Blunt" reach="3"><Move id="swing" windup="0.1" recovery="0.1" damage="10" poise="20"/><Sharpness points="50" scale="1" minHitzone="0.2"/></Weapon>)";
+    for ( const int32 weapon : { 0, 2 } )
+    {
+        Hunt           hunt;
+        BeastHuntBuild build;
+        build._weapon = weapon;
+        SW_REQUIRE_TRUE( hunt.open( build, "", 2, 15.0f, "", kBluntWeapon ) );
+        BeastHuntEncounter& encounter = hunt._encounter;
+        encounter.setPacified( true );
+        encounter.placeHunter( HitZone::Front );
+        BeastHuntCommand attack;
+        attack._bAttack = true;
+        hunt.run( 1.5f, attack, [&encounter]()
+        { return encounter.getTopples() > 0; } );
+        SW_EXPECT_EQUAL( weapon == 2 ? 1 : 0, encounter.getTopples() );
+        SW_EXPECT_TRUE( encounter.getMonsterHealth().getHealth() < 2000.0f ); // 둘 다 맞기는 했다
+    }
+}
+
+/** @brief [BeastHuntEncounterTest] 계절의 배율만큼 경쟁 상대가 일찍 온다 */
+SW_TEST_CASE( BeastHuntEncounterTest, PlentifulSeasonBringsTheRivalSooner )
+{
+    for ( const int32 season : { 0, 2 } )
+    {
+        Hunt           hunt;
+        BeastHuntBuild build;
+        build._season = season;
+        SW_REQUIRE_TRUE( hunt.open( build, R"(<Rival id="other" delay="2" fightDuration="1" damage="100" speed="1" range="3" startX="14" startZ="0"/>)", 2, 15.0f, "", R"(<Season id="plenty" rivalDelayScale="0.5"/>)" ) );
+        BeastHuntEncounter& encounter = hunt._encounter;
+        encounter.setPacified( true );
+        hunt.wait( 0.9f );
+        SW_EXPECT_FALSE( encounter.isRivalPresent() );
+        hunt.wait( 0.3f );
+        SW_EXPECT_EQUAL( season == 2, encounter.isRivalPresent() );
+        hunt.wait( 1.0f );
+        SW_EXPECT_TRUE( encounter.isRivalPresent() );
+    }
 }
 
 SW_TEST_FILE_END()

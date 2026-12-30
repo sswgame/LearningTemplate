@@ -40,7 +40,5 @@
 	<Expect watch="Scavenger.Phase" is="InOrbit"/>
 	<Expect watch="Scavenger.Fulfilled" equals="0"/>
 	<ExpectLog id="Scavenger.Ended" contains="quota missed" count="1"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

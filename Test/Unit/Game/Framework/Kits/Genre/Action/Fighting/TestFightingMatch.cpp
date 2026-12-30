@@ -1787,5 +1787,22 @@ SW_TEST_CASE( FightingTest, WeaponRowSurvivesRewrite )
 {
     FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::FighterWeaponDef", R"(<Weapon id="sword" name="Sword" switchMove="draw" switchCooldown="30"/>)" );
 }
+/**
+ * @brief [FightingRulesTest] 히트는 정한 프레임만큼만 켜져 있고, 꺼진 뒤 같은 라운드에 다시 켜지지 않는다
+ */
+SW_TEST_CASE_F( FightingRulesTest, HeatRunsOutAndStaysSpent )
+{
+    _settings._bHeatEnabled = SW_TRUE;
+    SW_REQUIRE_TRUE( open( "special", "basic" ) );
+    _arrHold[1]._direction = kFightingLeft; // 1 번의 앞이라 가드하지 않는다
+    press( 0, kFightingButton2 );
+    SW_REQUIRE_EQUAL( _settings._heatFrames, fighter( 0 )._heatFrames );
+    run( _settings._heatFrames / 2 );
+    SW_EXPECT_TRUE( fighter( 0 )._heatFrames > 0 );
+    run( _settings._heatFrames );
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._heatFrames );
+    press( 0, kFightingButton2 );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::HeatActivated ) );
+}
 
 SW_TEST_FILE_END()

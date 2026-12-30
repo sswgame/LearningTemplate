@@ -353,5 +353,30 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotUsesItsAbilityInAChase )
     SW_EXPECT_TRUE( pDirector->getMatch().getKiller()._abilityRemaining.isActive() );
     manager.endPlay();
 }
+/** @brief [AsymmetricHorrorGameModeTest] 문을 열고도 나가지 않으면 붕괴가 끝날 때 희생되고, 탈출한 사람이 없어 판을 진다 */
+SW_TEST_CASE( AsymmetricHorrorGameModeTest, StayingThroughTheCollapseLoses )
+{
+    AsymmetricGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    game::ScopedGameScope              scopedScope( fixture._scope );
+    GameObjectManager                  manager;
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -39.0f } ), Duration::fromSeconds( 1000 ) );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
+    AsymmetricGameModeFixture::advance( manager, 1.5f );
+    SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
+    AsymmetricGameModeFixture::advance( manager, 1.5f );
+    SW_REQUIRE_EQUAL( 1, AsymmetricHorrorGameModeComponentTestAccess::countOpenGates( *pDirector ) );
+
+    AsymmetricGameModeFixture::advance( manager, 55.0f ); // 붕괴는 60 초다
+    SW_EXPECT_EQUAL( MatchResult::Ongoing, pDirector->getMatchResult() );
+    AsymmetricGameModeFixture::advance( manager, 6.0f );
+    SW_EXPECT_EQUAL( 1, AsymmetricHorrorGameModeComponentTestAccess::countSacrificed( *pDirector ) );
+    SW_EXPECT_EQUAL( 0, AsymmetricHorrorGameModeComponentTestAccess::countEscaped( *pDirector ) );
+    SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
+    manager.endPlay();
+}
 
 SW_TEST_FILE_END()
