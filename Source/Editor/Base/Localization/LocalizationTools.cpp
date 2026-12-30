@@ -800,7 +800,7 @@ namespace sw
         }
 
         const string localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
-        // 키트 프로젝트(`common/localization/kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 활성 게임이 공용 팩에 기대지 않아도 모은다.
+        // 키트 프로젝트(`common/localization/kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`LocalizationModuleProject`) — 활성 게임이 공용 팩에 기대지 않아도 모은다.
         LocalizationToolsInternal::appendFolderProjects( editor::EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kCommonPack, localizationFolder ) ), outListProjectPath );
         vector<DiskPath> listGameFolder;
         if ( bAllGames )

@@ -266,9 +266,9 @@ namespace sw
         return GameDataXML::addUnique( faction, context, _honorReputation ) && bValid;
     }
 
-    SW_GAME_ITEM_FRAGMENT( WesternFood, WesternFoodFragment );
-    SW_GAME_ITEM_FRAGMENT( WesternClothing, WesternClothingFragment );
-    SW_GAME_ITEM_FRAGMENT( WesternHuntWeapon, WesternHuntWeaponFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, WesternFood, ItemFragmentRegistration::of<WesternFoodFragment>() );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, WesternClothing, ItemFragmentRegistration::of<WesternClothingFragment>() );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, WesternHuntWeapon, ItemFragmentRegistration::of<WesternHuntWeaponFragment>() );
 
     /** @brief `WesternCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Western, WesternCatalog, SW_KIT_API, WesternCatalog::kAssetType.withLoader( AssetTypeLoader::of<WesternCatalog>( MemoryTag::Game ) ) );

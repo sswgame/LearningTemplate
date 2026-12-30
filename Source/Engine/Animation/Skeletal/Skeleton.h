@@ -135,7 +135,7 @@ namespace sw
      *          차이는 뒤에 붙이는 본 · 본 고치기 · 소켓뿐이다. 본 삭제는 받지 않는다 — 번호가 밀리면 부모의 메시(`MeshSkinVertex`) · 클립 지문 · 본 배치 지문(`getHierarchyHash`)이 모두 깨진다.
      *          평가를 빼려면 본 LOD(`SkeletonBoneLOD`), 섞기에서 빼려면 마스크(`AnimationBoneMaskDef`), 보이지 않게 하려면 `_scale` 0 을 쓴다.
      *          `_base` 의 사슬(순환 · 깊이 · 없는 부모)은 공통 데이터 상속의 것이다(`DataInheritance::collectChain`). 칸 합치기만 칸별 덮어쓰기로 풀리지 않아(본을 뒤에 붙이고 비율 · 클립 규칙을 쌓는다) `applyVariant` 한 함수에 있다.
-     *          합친 결과는 부모와 같은 평평한 `<Skeleton>` 글이다(`Skeleton::mergeVariantText`, `SW_DATA_INHERITANCE_MERGE`) — 읽기와 팩 쿠커가 같은 함수를 지나므로 쿠킹본에 `_base` 가 남지 않는다. "부모의 본 번호를 바꾸지 않는다" 는 합친 뒤에 본다.
+     *          합친 결과는 부모와 같은 평평한 `<Skeleton>` 글이다(`Skeleton::mergeVariantText`, `SW_DATA_INHERITANCE_SCHEMA`) — 읽기와 팩 쿠커가 같은 함수를 지나므로 쿠킹본에 `_base` 가 남지 않는다. "부모의 본 번호를 바꾸지 않는다" 는 합친 뒤에 본다.
      */
     REFLECT()
     struct SW_API SkeletonVariant
@@ -291,7 +291,7 @@ namespace sw
          */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /**
-         * @brief `<SkeletonVariant>` 글의 사슬을 위 층부터 쌓아 부모 없는 평평한 `<Skeleton>` 글을 씁니다. 읽기와 팩 쿠커가 지나는 합치기입니다(`SW_DATA_INHERITANCE_MERGE`).
+         * @brief `<SkeletonVariant>` 글의 사슬을 위 층부터 쌓아 부모 없는 평평한 `<Skeleton>` 글을 씁니다. 읽기와 팩 쿠커가 지나는 합치기입니다(`SW_DATA_INHERITANCE_SCHEMA`).
          * @return 사슬 오류(순환 · 깊이 · 없는 부모)이거나 층이 틀리면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool mergeVariantText( string_view text, string_view sourceName, DataInheritanceSource& source, string& outText );

@@ -312,5 +312,5 @@ namespace sw
         return _impl->_underrunCount.load( std::memory_order_relaxed );
     }
 
-    SW_REGISTER_AUDIO_BACKEND( AlsaAudioBackend ); // 리눅스 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
+    const AudioBackendAutoRegister s_alsaAudioBackendAutoRegister{ "AlsaAudioBackend", &AudioBackendAutoRegister::createBackend<AlsaAudioBackend> }; // 리눅스 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
 } // namespace sw

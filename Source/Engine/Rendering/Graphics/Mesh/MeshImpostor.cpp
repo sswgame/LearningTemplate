@@ -506,6 +506,6 @@ namespace sw
         return screenSize < ( bShowingImpostor ? threshold * ( 1.0f + hysteresis ) : threshold );
     }
 
-    SW_ASSET_COMPANION( MeshImpostorAlbedo, &MeshImpostorInternal::makeAtlasCompanion<true> );
-    SW_ASSET_COMPANION( MeshImpostorNormalDepth, &MeshImpostorInternal::makeAtlasCompanion<false> );
+    SW_STATIC_REGISTRATION( AssetCompanionRule, MeshImpostorAlbedo, "MeshImpostorAlbedo", &MeshImpostorInternal::makeAtlasCompanion<true> );
+    SW_STATIC_REGISTRATION( AssetCompanionRule, MeshImpostorNormalDepth, "MeshImpostorNormalDepth", &MeshImpostorInternal::makeAtlasCompanion<false> );
 } // namespace sw

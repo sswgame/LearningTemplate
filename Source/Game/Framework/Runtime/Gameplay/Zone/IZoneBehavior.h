@@ -5,7 +5,7 @@
  *          이펙트 · 스킬은 로드 실패다. 수치 칸은 조건식과 같은 문법 · 문맥의 식이다(`ConditionExpr` 의 산술): 대상 속성(`zoneAttribute(Target, FireResist)`), 태그(`tag(State.Fireproof)`),
  *          위치 값(`zoneDepth01` · `distanceToCenter` · `immersion` · `timeInside`), 접촉 세기(`impactSpeed` · `contactNormal`), 날씨 · 플래그.
  *          처리기는 사건(진입 · 체류 · 이탈)을 받고, 조건 전환(조건이 참/거짓이 되는 순간)은 처리기의 기억(`ZoneBehaviorMemory`)으로 낸다. 같은 처리 길을 볼륨 · 표면 · 런타임 영역이
- *          모두 지난다(`ZoneTracker`). 새 효과는 처리기 하나 — `SW_GAME_ZONE_BEHAVIOR` 한 줄로 오른다(언리얼 GAS 이펙트 Component · 유니티 Volume Override 의 자리, 기억).
+ *          모두 지난다(`ZoneTracker`). 새 효과는 처리기 하나 — `SW_STATIC_REGISTRATION( 처리기 형식, 이름, )` 한 줄로 오른다(언리얼 GAS 이펙트 Component · 유니티 Volume Override 의 자리, 기억).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -67,12 +67,12 @@ namespace sw
 
     /**
      * @class IZoneBehavior
-     * @brief 모듈 종류 하나의 처리기입니다. 정적 객체 하나가 `SW_GAME_ZONE_BEHAVIOR` 로 오르고, 상태는 갖지 않습니다(대상마다의 기억은 `ZoneBehaviorMemory`).
+     * @brief 모듈 종류 하나의 처리기입니다. 정적 객체 하나가 `SW_STATIC_REGISTRATION` 으로 오르고, 상태는 갖지 않습니다(대상마다의 기억은 `ZoneBehaviorMemory`).
      */
     class SW_GAME_API IZoneBehavior
     {
     public:
-        /** @brief `SW_GAME_ZONE_BEHAVIOR` 이 두는 정적 등록자입니다. */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
         using AutoRegister = NamedEntryAutoRegister<IZoneBehavior>;
 
         /** @brief 처리기가 선언하는 매개변수 하나입니다. 기본값이 nullptr 이면 필수입니다. 열거 칸은 `makeEnum` 으로 만든다. */
@@ -163,9 +163,3 @@ namespace sw
     /** @brief 종류 이름 → 처리기 표입니다. */
     using ZoneBehaviorRegistry = NamedEntryRegistry<IZoneBehavior>;
 } // namespace sw
-
-/**
- * @brief 처리기 @p TProcessor(기본 생성자 · `IZoneBehavior` 파생)를 그 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위).
- * @param varName 파일 안에서 유일한 이름 조각
- */
-#define SW_GAME_ZONE_BEHAVIOR( varName, TProcessor ) SW_STATIC_REGISTRATION( TProcessor, varName, )

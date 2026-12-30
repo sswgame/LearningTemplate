@@ -2,7 +2,7 @@
  * @file AssetCompanionRule.h
  * @brief 곁 파일 규칙의 등록표입니다 — 런타임이 칸이 아니라 이름 규칙으로 찾는 옆 파일(`a/b.mesh` → `a/b.fracture`, `a/line.wav` → `a/line.visemes.xml`).
  * @details 팩 쿠킹은 참조 칸(`AssetReferenceFields`)을 따라 쓰는 것만 담는다(`PackDependencySet`). 칸이 없는 옆 파일은 그 길로 보이지 않으므로, 규칙을 가진
- *          기능이 자기 .cpp 에 `SW_ASSET_COMPANION` 한 줄로 경로 함수를 올린다 — 런타임이 쓰는 함수(`FractureAsset::makePathForMesh` 등)를 그대로 넘겨 규칙이 한 벌이다.
+ *          기능이 자기 .cpp 에 `SW_STATIC_REGISTRATION` 한 줄로 경로 함수를 올린다 — 런타임이 쓰는 함수(`FractureAsset::makePathForMesh` 등)를 그대로 넘겨 규칙이 한 벌이다.
  *          곁 파일은 있으면 담고 없으면 넘어간다(런타임도 있으면 쓰는 선택 파일이다). 빠진 참조와 달리 오류가 아니다.
  *          등록은 엔진 안에만 둔다 — 팩 쿠킹은 게임 모듈을 올리기 전에 돈다(`HeadlessSubsystem::runCookTask`). 게임 · 키트가 곁 규칙을 쓰려면 칸으로 적는다.
  *          언리얼은 패키지가 의존을 스스로 적어(에셋 레지스트리의 소프트 의존) 쿠커가 따라간다 — 여기는 이름 규칙이 코드에 있어 그 코드가 등록한다.
@@ -25,7 +25,7 @@ namespace sw
      */
     struct SW_API AssetCompanionRule
     {
-        /** @brief `SW_ASSET_COMPANION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
         using AutoRegister = NamedEntryAutoRegister<AssetCompanionRule>;
 
         static constexpr const utf8* kEntryType = "Asset companion rule";
@@ -42,11 +42,3 @@ namespace sw
         static void appendCompanionPaths( string_view assetID, vector<string>& outListPath );
     };
 } // namespace sw
-
-/**
- * @brief 곁 파일 규칙을 등록합니다(규칙을 가진 기능의 .cpp, 파일 범위). @p id 는 정적 이름이자 규칙 이름이고, @p makePath 는 `AssetCompanionPathFunction` 입니다.
- * @code
- *     SW_ASSET_COMPANION( MeshFracture, &FractureAsset::makeCompanionPath );
- * @endcode
- */
-#define SW_ASSET_COMPANION( id, makePath ) SW_STATIC_REGISTRATION( AssetCompanionRule, id, #id, makePath )

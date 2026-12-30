@@ -86,5 +86,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( MailboxOnlineServerKit, OnlineServerKitName::kMailbox );
+    const OnlineServerKitAutoRegister<MailboxOnlineServerKit> s_mailboxOnlineServerKitAutoRegister{ OnlineServerKitName::kMailbox };
 } // namespace sw

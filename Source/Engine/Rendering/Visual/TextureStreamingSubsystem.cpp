@@ -103,7 +103,7 @@ namespace sw
     };
 
     // 재기는 `FlushEnd` 에 워커에 넘겨 다음 프레임의 `FlushEnd` 본문 앞에서 알린다. 일은 사본만 읽어 씬 접근 선언이 비어 있다.
-    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( TextureStreamingSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ), FlushEnd, SceneFrameAccess{} )
+    SW_SCENE_SUBSYSTEM( TextureStreamingSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ), SceneFrameStep::FlushEnd, SceneFrameAccess{} )
 
     TextureStreamingSubsystem::TextureStreamingSubsystem( GameObjectManager& manager )
         : _manager{ manager }

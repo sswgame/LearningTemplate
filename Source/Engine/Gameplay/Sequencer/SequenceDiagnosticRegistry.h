@@ -1,6 +1,6 @@
 /**
  * @file SequenceDiagnosticRegistry.h
- * @brief 컷씬 디버거가 읽는 재생 기록(`SequencePlaybackHistory`)과 키트가 보태는 진단 제공자(`SW_SEQUENCE_DIAGNOSTIC`)입니다.
+ * @brief 컷씬 디버거가 읽는 재생 기록(`SequencePlaybackHistory`)과 키트가 보태는 진단 제공자(`SW_STATIC_REGISTRATION`)입니다.
  * @details 기록: 플레이어마다 고정 용량(`kCapacity`)의 고리 버퍼라 오래 돌아도 늘지 않는다. 시작 · 끝 · 멈춤 · 이벤트 · 카메라 신호 · 묶이지 않은 바인딩을 남긴다.
  *          배포본(`build::kShipping`)은 적지 않는다 — 읽는 화면(에디터 컷씬 디버거)이 없다.
  *          제공자: 엔진 시퀀서는 키트를 모른다. 키트(게임 프레임워크의 시네마틱 카메라 · 외형)가 정적 등록자를 자기 모듈에 두면, 디버거가 고른 플레이어마다
@@ -83,7 +83,7 @@ namespace sw
     /** @brief 진단 제공자 한 줄입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct SequenceDiagnosticRegistration
     {
-        /** @brief `SW_SEQUENCE_DIAGNOSTIC` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
         using AutoRegister = NamedEntryAutoRegister<SequenceDiagnosticRegistration>;
 
         static constexpr const utf8* kEntryType = "Sequence diagnostic provider";
@@ -112,6 +112,3 @@ namespace sw
         }
     };
 } // namespace sw
-
-/** @brief 진단 제공자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모듈이 내려가면 빠진다. */
-#define SW_SEQUENCE_DIAGNOSTIC( id, pName, pFunction ) SW_STATIC_REGISTRATION( SequenceDiagnosticRegistration, id, pName, pFunction )

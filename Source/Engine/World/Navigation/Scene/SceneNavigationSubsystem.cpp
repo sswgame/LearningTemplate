@@ -261,7 +261,7 @@ namespace sw
 
     // 군중 진행(⑤)은 `Navigation` 단계 끝에 워커로 가고 `FlushPostAnimation` 본문 앞에서 마친다(⑥) — 그 사이 `Animation` 단계와 겹친다.
     // 그 일이 만지는 씬 데이터는 내비게이션(군중 · 에이전트 이동 상태)뿐이다. 오브젝트 자리 · 컨트롤러 속도는 ⑥ 이 게임 스레드에서 쓴다.
-    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ), FlushPostAnimation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
+    SW_SCENE_SUBSYSTEM( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ), SceneFrameStep::FlushPostAnimation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
     SceneNavigationSubsystem::DirtyAreaSet::DirtyAreaSet()
         : _listArea{}

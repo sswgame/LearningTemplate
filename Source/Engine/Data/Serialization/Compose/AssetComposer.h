@@ -12,7 +12,7 @@
  *          - 덮어쓰기 층(`AssetLayers`): 에셋 id 로 읽을 때(`AssetComposeContext::withAsset`)만 얹는다. 층 파일 `<뿌리>/<id>` 는 루트 `_base` 에 원본을 적은 차이이고,
  *            합치기 규칙은 읽는 쪽의 형식에서 온다(리플렉션 · 손 규칙 · 합치기 함수 · 카탈로그 표). 팩 쿠킹은 층을 펼치지 않는다 — 공용 도메인 팩(`common` · `engine`)은 게임마다 같아야 한다.
  *
- *          규칙의 출처는 문서 루트 이름입니다: 카탈로그 표(`Content/engine/resource/settings/data_catalog_inheritance.xml`) → 합치기 함수(`SW_DATA_INHERITANCE_MERGE`) · 손 형식(`SW_DATA_INHERITANCE_SCHEMA`) → 리플렉션 형식(선언에서 만든 표, `DataInheritanceSchema::findDeclared`). 어느 규칙이든 결과는 부모 없는 글입니다.
+ *          규칙의 출처는 문서 루트 이름입니다: 카탈로그 표(`Content/engine/resource/settings/data_catalog_inheritance.xml`) → 손 형식의 스키마 함수 · 합치기 함수(`SW_DATA_INHERITANCE_SCHEMA`) → 리플렉션 형식(선언에서 만든 표, `DataInheritanceSchema::findDeclared`). 어느 규칙이든 결과는 부모 없는 글입니다.
  *          팩 쿠킹은 게임 모듈을 올리기 전에 돕니다(`HeadlessSubsystem::runCookTask`). 쿠커는 대상마다 지어진 형식도 다릅니다(서버는 Renderer 가 없다). 그래서 쿠커는 리플렉션 대신 빌드가 선언에서 만든 표를 읽습니다.
  */
 #pragma once
@@ -74,7 +74,7 @@ namespace sw
         [[nodiscard]] static AssetComposeContext forSchema( DataInheritance::MakeSchemaFunction pfnMakeSchema );
         /** @brief 리플렉션 형식의 읽기입니다. */
         [[nodiscard]] static AssetComposeContext forType( const TypeInfo& typeInfo );
-        /** @brief 칸 규칙으로 풀리지 않는 형식의 읽기입니다(`SW_DATA_INHERITANCE_MERGE`). */
+        /** @brief 칸 규칙으로 풀리지 않는 형식의 읽기입니다(`SW_DATA_INHERITANCE_SCHEMA`). */
         [[nodiscard]] static AssetComposeContext forMerge( DataInheritance::MergeFunction pfnMerge );
         /** @brief 팩 쿠킹입니다. 부모는 @p source 로 읽고 그 읽기가 쿠킹 작업의 입력이 됩니다. */
         [[nodiscard]] static AssetComposeContext forPackCook( DataInheritanceSource& source );

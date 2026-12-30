@@ -2,7 +2,7 @@
  * @file AssetCookRoot.h
  * @brief 코드가 이름(리터럴 경로)으로 읽는 엔진 에셋의 등록표입니다 — 팩 쿠킹의 뿌리가 됩니다(`PackDependencySet`).
  * @details 쓰는 것만 담는 쿠킹은 참조 칸을 따라가므로, 칸이 아니라 코드 상수로 읽는 파일은 그 길로 보이지 않는다.
- *          그 상수를 가진 기능이 자기 .cpp 에 `SW_ASSET_COOK_ROOT` 한 줄로 같은 상수를 올린다 — 경로가 상수 한 곳에만 있어 규칙이 한 벌이다.
+ *          그 상수를 가진 기능이 자기 .cpp 에 `SW_STATIC_REGISTRATION` 한 줄로 같은 상수를 올린다 — 경로가 상수 한 곳에만 있어 규칙이 한 벌이다.
  *          엔진 기본 에셋 표 자체(`constant::path::kEngineDefaultAssets`)가 뿌리이고, 그 칸들이 나머지 엔진 에셋을 끌고 온다. 엔진이 읽는 설정 · 에셋은 상수를 새로 두지 않고
  *          그 표의 칸으로 둔다. 상수로 남는 것은 그 표를 읽기 전에 읽는 형식 규칙 표(`DataCatalogInheritance` · `DataCatalogReferenceRules`)뿐이다.
  *          등록은 엔진 안에만 둔다 — 팩 쿠킹은 게임 모듈을 올리기 전에 돈다. 게임 코드가 리터럴로 읽는 것은 `PackCookRules::_listAlwaysCook` 데이터에 적는다.
@@ -21,7 +21,7 @@ namespace sw
      */
     struct SW_API AssetCookRoot
     {
-        /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
         using AutoRegister = NamedEntryAutoRegister<AssetCookRoot>;
 
         static constexpr const utf8* kEntryType = "Asset cook root";
@@ -33,12 +33,3 @@ namespace sw
         static RegistrationList<const AssetCookRoot>& getEntries();
     };
 } // namespace sw
-
-/**
- * @brief 코드가 리터럴로 읽는 에셋을 팩 쿠킹 뿌리로 등록합니다(상수를 가진 기능의 .cpp, 파일 범위). @p assetID 는 그 상수입니다.
- * @code
- *     SW_ASSET_COOK_ROOT( DataCatalogInheritanceTable, ::sw::DataCatalogInheritance::kTableAssetID );
- * @endcode
- */
-#define SW_ASSET_COOK_ROOT( id, assetID ) \
-    SW_STATIC_REGISTRATION( AssetCookRoot, id, ::sw::string_view( assetID ) )

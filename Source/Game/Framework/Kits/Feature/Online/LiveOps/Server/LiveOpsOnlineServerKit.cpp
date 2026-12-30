@@ -177,5 +177,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( LiveOpsOnlineServerKit, OnlineServerKitName::kLiveOps );
+    const OnlineServerKitAutoRegister<LiveOpsOnlineServerKit> s_liveOpsOnlineServerKitAutoRegister{ OnlineServerKitName::kLiveOps };
 } // namespace sw

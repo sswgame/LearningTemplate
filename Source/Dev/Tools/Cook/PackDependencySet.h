@@ -2,7 +2,7 @@
  * @file PackDependencySet.h
  * @brief 쓰는 것만 담는 쿠킹의 고르기입니다 — 뿌리에서 참조를 따라 닿는 파일을 모읍니다. 팩 쿠커(`PackCooker`)가 도메인 팩마다 이 집합의 파일만 담는다.
  * @details 언리얼 쿠커가 맵 · Primary Asset(규칙 `AlwaysCook`)에서 시작해 참조된 패키지만 쿠킹하는 것과 같다(기억에 의존한 비교 — Primary Asset Rules 의 `CookRule`).
- *          - 뿌리: 엔진 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`. 엔진 기본 에셋 표가 그 하나라 엔진 쪽은 그 칸들로 닿는다), 항상 담기 묶음(`PackCookRules::_listAlwaysCook`:
+ *          - 뿌리: 엔진 코드가 상수로 읽는 에셋(`AssetCookRoot`. 엔진 기본 에셋 표가 그 하나라 엔진 쪽은 그 칸들로 닿는다), 항상 담기 묶음(`PackCookRules::_listAlwaysCook`:
  *            게임 · 키트 코드가 이름으로 읽는 것, 맵), 게임 팩 매니페스트(`ContentPackManifest`)가 적은 줄(카탈로그 · 미니게임 · 게임 설정),
  *            게임 설정의 `<RequiredData type pack>` 이 가리키는 의존 팩의 매니페스트 줄,
  *            도메인 뿌리의 리다이렉트 표(`AssetRedirect` — 런타임이 이름으로 읽고, 옛 id 를 적는 글이라 훑지 않는다), 도메인마다의 태그 · 플래그 선언 표(`DeclarationCatalogSubsystem::kArrTableFile`),

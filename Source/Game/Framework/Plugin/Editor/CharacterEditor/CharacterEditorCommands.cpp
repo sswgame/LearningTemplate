@@ -17,7 +17,7 @@
 namespace sw
 {
     // 에디터 확장 CharacterEditor 의 글(에디터 현지화 폴더의 `plugins/character_editor/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginCharacterEditorText, "editor/localization/plugins/character_editor/character_editor.locproject.xml" );
+    SW_STATIC_REGISTRATION( LocalizationModuleProject, EditorPluginCharacterEditorText, "editor/localization/plugins/character_editor/character_editor.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

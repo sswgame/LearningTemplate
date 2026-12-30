@@ -12,7 +12,7 @@
 namespace sw
 {
     // GameFramework 의 Runtime · Client 글(엔진 현지화 폴더의 `kits/game_framework/`) — 이 모듈이 올라온 동안 조회 사슬에 든다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( GameFrameworkText, "common/localization/kits/game_framework/game_framework.locproject.xml" );
+    SW_STATIC_REGISTRATION( LocalizationModuleProject, GameFrameworkText, "common/localization/kits/game_framework/game_framework.locproject.xml" );
 
     namespace
     {

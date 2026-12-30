@@ -365,9 +365,9 @@ namespace sw::editor
     }
 
     SW_GAME_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice", SW_MODIFIER_LATTICE );
-    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );
-    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 );
-    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 );
+    const MeshModifierRegistration s_latticeFFD2Registration{ "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 };
+    const MeshModifierRegistration s_latticeFFD3Registration{ "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 };
+    const MeshModifierRegistration s_latticeFFD4Registration{ "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 };
 
     /**
      * @brief 스프라이트 사각형 메시(XY 평면)에 2 차원 격자 자유 형태 변형(베른슈타인 FFD)을 거는 모디파이어입니다. Z 는 그대로 둡니다.

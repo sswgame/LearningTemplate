@@ -30,7 +30,7 @@ namespace sw
 
             /**
              * @brief 컷씬 디버거의 시네마틱 카메라 해석입니다 — 플레이어 옆 시네마틱 컴포넌트가 아는 컷 카메라와, 플레이어 카메라 매니저의 실제 블렌드 진행량(가중치)입니다.
-             * @details 엔진 시퀀서는 블렌드 시간만 알고 실제 섞임은 게임 프레임워크 카메라가 한다 — 그래서 이 키트가 제공자로 보탠다(`SW_SEQUENCE_DIAGNOSTIC`).
+             * @details 엔진 시퀀서는 블렌드 시간만 알고 실제 섞임은 게임 프레임워크 카메라가 한다 — 그래서 이 키트가 제공자로 보탠다(`SequenceDiagnosticRegistration`).
              */
             [[nodiscard]] static bool describeForSequenceDebugger( const SequencePlayerComponent& player, string& outText )
             {
@@ -49,7 +49,7 @@ namespace sw
         };
     } // namespace
 
-    SW_SEQUENCE_DIAGNOSTIC( cinematicCamera, "Cinematic camera", &CinematicCameraComponentInternal::describeForSequenceDebugger );
+    SW_STATIC_REGISTRATION( SequenceDiagnosticRegistration, cinematicCamera, "Cinematic camera", &CinematicCameraComponentInternal::describeForSequenceDebugger );
 
     CinematicCameraComponent::CinematicCameraComponent( GameObject& owner )
         : Component{ owner }

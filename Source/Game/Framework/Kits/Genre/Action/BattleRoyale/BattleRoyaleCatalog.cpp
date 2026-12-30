@@ -100,8 +100,8 @@ namespace sw
         return true;
     }
 
-    SW_GAME_ITEM_FRAGMENT( BattleRoyaleArmor, BattleRoyaleArmorFragment );
-    SW_GAME_ITEM_FRAGMENT( BattleRoyaleBackpack, BattleRoyaleBackpackFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, BattleRoyaleArmor, ItemFragmentRegistration::of<BattleRoyaleArmorFragment>() );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, BattleRoyaleBackpack, ItemFragmentRegistration::of<BattleRoyaleBackpackFragment>() );
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BattleRoyaleCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( BattleRoyaleCatalog, BattleRoyaleCatalog, SW_KIT_API, BattleRoyaleCatalog::kAssetType.withLoader( AssetTypeLoader::of<BattleRoyaleCatalog>( MemoryTag::Game ) ) );

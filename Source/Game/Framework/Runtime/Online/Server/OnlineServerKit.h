@@ -1,6 +1,6 @@
 /**
  * @file OnlineServerKit.h
- * @brief 온라인 서비스 키트가 서버 조립(`OnlineServerRuntime`)에 붙는 진입점입니다. 키트는 `.cpp` 한 줄(`SW_GAME_REGISTER_ONLINE_SERVER_KIT`)로 자기 조립을 등록합니다.
+ * @brief 온라인 서비스 키트가 서버 조립(`OnlineServerRuntime`)에 붙는 진입점입니다. 키트는 `.cpp` 한 줄(`OnlineServerKitAutoRegister` 객체)로 자기 조립을 등록합니다.
  * @details - 키트끼리는 서로 모르므로(include 금지) 서버 조립도 키트 하나가 다른 키트를 부르지 않습니다. 런타임이 공통 기반(호스트, 저장소, 캐시, 버스, 예약 작업)을 만들어
  *            문맥(`OnlineServerKitContext`)에 넣고, 키트는 자기 담당을 만든 뒤 다른 키트가 쓸 기반 인터페이스(신원, 접속 상태, 차단, 원장 정책)를 문맥의 지역 범위에
  *            타입으로 겁니다(`exposeInterface`).
@@ -483,12 +483,13 @@ namespace sw
 
     /**
      * @class OnlineServerKitAutoRegister
-     * @brief 키트 조립 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. `SW_GAME_REGISTER_ONLINE_SERVER_KIT` 로 씁니다.
+     * @brief 키트 조립 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. 그 타입을 정의하는 `.cpp` 의 `namespace sw` 안에 `const` 객체 하나로 둡니다.
      */
     template <typename TKit>
     class OnlineServerKitAutoRegister
     {
     public:
+        /** @param pName 설정 파일(`_mapKit` 의 키)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)입니다. */
         explicit OnlineServerKitAutoRegister( const utf8* pName, source_location site = source_location::current() )
             : _factory{ pName, &OnlineServerKitAutoRegister::create }
             , _autoRegister{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::subscribeEntry, site }
@@ -505,14 +506,3 @@ namespace sw
         StaticAutoRegister<const OnlineServerKitFactory*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw
-
-/**
- * @brief 키트 조립 타입을 레지스트리에 등록합니다. 그 타입을 정의하는 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
- * @param Type `IOnlineServerKit` 파생 타입
- * @param Name 설정 파일(`_mapKit` 의 키)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)
- */
-#define SW_GAME_REGISTER_ONLINE_SERVER_KIT( Type, Name )                              \
-    const ::sw::OnlineServerKitAutoRegister<Type> s_onlineServerKitAutoRegister##Type \
-    {                                                                                 \
-        Name                                                                          \
-    }

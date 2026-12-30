@@ -159,5 +159,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kServerDirectory );
+    const OnlineServerKitAutoRegister<ServerDirectoryOnlineServerKit> s_serverDirectoryOnlineServerKitAutoRegister{ OnlineServerKitName::kServerDirectory };
 } // namespace sw

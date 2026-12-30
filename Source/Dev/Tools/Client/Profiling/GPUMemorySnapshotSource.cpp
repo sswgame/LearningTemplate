@@ -28,5 +28,5 @@ namespace sw
         }
     } // namespace
 
-    SW_MEMORY_SNAPSHOT_SOURCE( gpuResources, "GPU resources", &fillGPUSource );
+    SW_STATIC_REGISTRATION( MemorySnapshotSourceRegistration, gpuResources, "GPU resources", &fillGPUSource );
 } // namespace sw

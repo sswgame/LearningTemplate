@@ -30,7 +30,7 @@ namespace sw
      * @tparam TBase 이 목록 아래에 쌓을 기반입니다(XML 로더 `XMLCatalog<TCatalog>` 등). 두 기반을 나란히 상속(다중 상속)하지 않고 한 줄로 쌓는다.
      *         `class CropCatalog : public GameCatalog<CropDef, XMLCatalog<CropCatalog>>`. 기반이 필요 없으면 비운다.
      * @tparam TKeyMember 정의의 id 칸입니다. 기본은 `_id`(`hashed_string`)이고, 와이어 이름이라 글(`string`) id 를 쓰는 정의(`LeaderboardDef::_boardID`)는 그 칸을 넘긴다.
-     *         다른 카탈로그의 항목에 값을 덧붙이는 정의를 새 카탈로그로 두지 않는다. 그 줄의 조각(`SW_GAME_ITEM_FRAGMENT`)으로 싣는다 — 하나를 더할 때 고치는 줄이 하나다.
+     *         다른 카탈로그의 항목에 값을 덧붙이는 정의를 새 카탈로그로 두지 않는다. 그 줄의 조각(`ItemFragmentRegistration`)으로 싣는다 — 하나를 더할 때 고치는 줄이 하나다.
      */
     struct GameCatalogNoBase
     {

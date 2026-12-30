@@ -615,7 +615,7 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/props/crate.mesh" ) ) );
 }
 
-/** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있고, 엔진 설정은 상수 뿌리가 아니라 그 표의 칸으로 닿는다 */
+/** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`AssetCookRoot`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있고, 엔진 설정은 상수 뿌리가 아니라 그 표의 칸으로 닿는다 */
 SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 {
     SW_EXPECT_TRUE( AssetCookRootTestAccess::hasRoot( constant::path::kEngineDefaultAssets ) );

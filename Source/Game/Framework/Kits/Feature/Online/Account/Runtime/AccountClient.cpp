@@ -305,5 +305,5 @@ namespace sw
         pServiceClient->releaseSessionRequests( failureCode );
     }
 
-    SW_GAME_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientInternal::create );
+    SW_GAME_REGISTER_ONLINE_CLIENT( AccountClient, &AccountClientInternal::create );
 } // namespace sw

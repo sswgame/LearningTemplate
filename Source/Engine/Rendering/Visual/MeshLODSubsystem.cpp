@@ -75,7 +75,7 @@ namespace sw
     } // namespace
 
     // 고르기는 `FlushEnd` 에 워커에 넘겨 다음 프레임의 `FlushEnd` 본문 앞에서 적용한다. 일은 사본만 읽어 씬 접근 선언이 비어 있다.
-    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ), FlushEnd, SceneFrameAccess{} )
+    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ), SceneFrameStep::FlushEnd, SceneFrameAccess{} )
 
     void MeshLODSubsystem::Table::assign( const Mesh& mesh )
     {

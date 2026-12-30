@@ -273,7 +273,7 @@ namespace sw
                 {
                     for ( const string& root : _graph.getFiles()._listCodeRoot )
                     {
-                        resolve( PathUtil::normalizePath( root ).str(), "SW_ASSET_COOK_ROOT", root, PackCatalogDependency::Whole );
+                        resolve( PathUtil::normalizePath( root ).str(), "AssetCookRoot", root, PackCatalogDependency::Whole );
                     }
                     return static_cast<uint32>( _graph.getFiles()._listCodeRoot.size() );
                 }

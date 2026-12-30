@@ -213,7 +213,7 @@ namespace sw
         [[nodiscard]] SW_API string_view findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const;
         /**
          * @brief 곁 파일 경로입니다. @p path 의 접미사(역할이 @p listRole 에 든 것)를 @p companionSuffix 로 바꾼다(`a/b.scene.xml` → `a/b.navmesh`). 맞는 접미사가 없으면 빈 글입니다.
-         * @details 곁 파일 이름 규칙을 쓰는 곳(내비 메시 · 프리로드 목록 · HLOD 메시)이 종류의 접미사를 따로 적지 않게 여기 하나에 둔다. 팩 쿠킹이 따라가는 등록은 `SW_ASSET_COMPANION` 이다.
+         * @details 곁 파일 이름 규칙을 쓰는 곳(내비 메시 · 프리로드 목록 · HLOD 메시)이 종류의 접미사를 따로 적지 않게 여기 하나에 둔다. 팩 쿠킹이 따라가는 등록은 `AssetCompanionRule` 이다.
          */
         [[nodiscard]] SW_API string makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> listRole, string_view companionSuffix ) const;
         /** @brief 정의의 첫 저작 소스 접미사(`.scene.xml`)입니다. 새 파일 이름을 지을 때 쓴다. 쿠킹하지 않는 종류면 빈 글입니다. */

@@ -30,7 +30,7 @@ namespace sw
         return true;
     }
 
-    SW_GAME_ITEM_FRAGMENT( MonsterHuntAlchemy, MonsterHuntAlchemyFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, MonsterHuntAlchemy, ItemFragmentRegistration::of<MonsterHuntAlchemyFragment>() );
 
     MonsterHuntCatalog::MonsterHuntCatalog()
         : _monsterCatalog{}

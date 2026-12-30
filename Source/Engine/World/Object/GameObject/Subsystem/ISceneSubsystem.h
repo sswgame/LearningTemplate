@@ -10,7 +10,7 @@
  *            매니저가 소멸하면 역순으로 내리고 지운다.
  *          - 갱신: 매니저가 등록 줄의 단계(`SceneFrameStep` 의 열거자 하나)에서 `update` 를 부릅니다(게임 스레드). 등록 줄은 `update` 가 읽고 쓰는 씬 데이터
  *            (`SceneFrameAccess`)를 반드시 적는다 — 매니저는 그 선언을 다른 서브시스템의 넘긴 일(아래)과 견주어, 일이 도는 사이에 겹치는 데이터를 고치는 갱신을 만들 때 오류로 알린다.
- *          - 프레임 일: `update` 가 워커에 넘긴 일(`SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB`, `findFrameJob` 의 `FrameJob`)은 등록 줄의 마치는 단계 본문 앞에서 마칩니다.
+ *          - 프레임 일: `update` 가 워커에 넘긴 일(`SW_SCENE_SUBSYSTEM`, `findFrameJob` 의 `FrameJob`)은 등록 줄의 마치는 단계 본문 앞에서 마칩니다.
  *            매니저가 그 단계에서 마치는 일을 모두 기다린 뒤 `completeFrameJob`(결과 쓰기)을 부르므로, 쓰기는 다른 일과 겹치지 않습니다.
  *            한 단계 안에서는 일을 넘기는 서브시스템이 먼저 돌아, 그 단계의 뒤 서비스와 사이 단계들이 일과 겹칩니다. 일이 그 사이에 읽고 쓰는 씬 데이터는 등록 줄의
  *            접근(`SceneFrameAccess`)이 말합니다. 매니저는 사이가 겹치는 두 서브시스템의 일이 겹치는 접근을 선언했거나 사이에 도는 갱신이 그 데이터를 고치면 만들 때
@@ -73,7 +73,7 @@ namespace sw
          * @details 넘긴 일이 없는 프레임(빈 씬)에도 불린다 — 할 일이 없으면 바로 돌아온다. 직접 부르면 스스로 기다린다(`FrameJob::finish`).
          */
         virtual void completeFrameJob() {}
-        /** @brief 넘기는 일입니다. 프레임 일 등록(`SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB`)을 한 서브시스템만 냅니다. 매니저가 마치는 단계 앞과 씬을 비우기 앞에서 기다린다. */
+        /** @brief 넘기는 일입니다. 프레임 일 등록(`SW_SCENE_SUBSYSTEM`)을 한 서브시스템만 냅니다. 매니저가 마치는 단계 앞과 씬을 비우기 앞에서 기다린다. */
         virtual FrameJob* findFrameJob() { return nullptr; }
         /**
          * @brief 씬을 비울 때 들고 있던 것을 놓습니다(`GameObjectManager::clear`). 서브시스템 자체는 남습니다.

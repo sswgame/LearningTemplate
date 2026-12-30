@@ -87,5 +87,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( UserContentOnlineServerKit, OnlineServerKitName::kUserContent );
+    const OnlineServerKitAutoRegister<UserContentOnlineServerKit> s_userContentOnlineServerKitAutoRegister{ OnlineServerKitName::kUserContent };
 } // namespace sw

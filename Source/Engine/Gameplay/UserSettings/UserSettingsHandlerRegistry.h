@@ -85,7 +85,7 @@ namespace sw
 
     /**
      * @struct UserSettingsHandlerSetAutoRegister
-     * @brief 엔진 기능 폴더가 자기 사용자 설정 핸들러 묶음을 스스로 올리는 정적 등록자입니다(`SW_USER_SETTINGS_HANDLER_SET` — 오디오의 `audio.*`).
+     * @brief 엔진 기능 폴더가 자기 사용자 설정 핸들러 묶음을 스스로 올리는 정적 등록자입니다(오디오의 `audio.*`). 그 기능의 .cpp 가 `const` 객체 하나로 둡니다.
      * @details 엔진 핸들러(`UserSettingsEngineHandlers::initialize`)가 자기 것을 올린 뒤 이 목록의 묶음을 차례로 올리고 구독을 같이 든다 — 스키마를 읽기 전이라
      *          엔진 스키마가 쓰는 이름이 검사를 통과한다. 그 폴더를 짓지 않는 구성(전용 서버의 오디오)은 등록자도 없어 사용자 설정이 그 기능을 모른다.
      *          `AudioBackendAutoRegister` 와 같은 모양이다 — 정적 초기화 때 머리에 이어 붙는다.
@@ -104,13 +104,3 @@ namespace sw
         static void registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration );
     };
 } // namespace sw
-
-/**
- * @brief 사용자 설정 핸들러 묶음 @p Name 을 등록합니다. @p pRegister 는 `UserSettingsHandlerSetAutoRegister::RegisterFunction` 입니다.
- *        그 기능의 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
- */
-#define SW_USER_SETTINGS_HANDLER_SET( Name, pRegister )                                       \
-    const ::sw::UserSettingsHandlerSetAutoRegister s_userSettingsHandlerSetAutoRegister##Name \
-    {                                                                                         \
-        #Name, pRegister                                                                      \
-    }

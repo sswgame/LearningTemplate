@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    SW_GAME_ITEM_FRAGMENT( ArmorLayer, ArmorLayerFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, ArmorLayer, ItemFragmentRegistration::of<ArmorLayerFragment>() );
 
     float32 ArmorLayerFragment::getReduction( StrikeType type ) const
     {

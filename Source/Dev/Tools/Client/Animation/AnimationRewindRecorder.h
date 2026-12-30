@@ -2,7 +2,7 @@
  * @file AnimationRewindRecorder.h
  * @brief 애니메이션 되감기 기록기 — 유닛 · 스프라이트 애니메이터마다 최근 몇 초의 포즈(압축) · 그래프 상태 · 알림 · 커브 · 루트 모션을 고리 버퍼에 둡니다.
  * @details 언리얼 Rewind Debugger(Animation Insights)의 자리입니다. 기본은 꺼져 있고(`-gv_animationRewind=1` · 콘솔 `anim.rewind on` · 에디터 패널),
- *          개발 도구 소스라(DevTools) 배포 구성은 짓지 않습니다. 기록기는 애니메이션 시스템의 프레임 관찰자(`SW_ANIMATION_FRAME_HOOK` —
+ *          개발 도구 소스라(DevTools) 배포 구성은 짓지 않습니다. 기록기는 애니메이션 시스템의 프레임 관찰자(`AnimationFrameHookRegistration` —
  *          `IAnimationFrameHook.h`)로 스스로 붙습니다: 기록은 평가가 끝난 뒤 게임 스레드에서 하고, 되감기(`setScrubTime`) 동안에는 평가를 대신해
  *          기록된 포즈를 유닛에 겁니다. 시스템의 기록기는 `AnimationRewindRecorder::find` 로 찾습니다.
  */

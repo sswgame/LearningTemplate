@@ -11,7 +11,7 @@ namespace sw
     /**
      * @brief `-gv_uiOptionsMenu=1`: 엔진 옵션 메뉴(사용자 설정 스키마에서 만든 탭 · 행)를 띄웁니다 — 메뉴 화면의 개발 확인 · 스크린샷 · 네 백엔드 확인용 스위치입니다.
      * @details 예전에는 런타임 `OptionsMenuScreen.cpp` 가 이 스위치를 등록했다(배포본은 `#if` 로 막은 임시 가드). 지금은 개발 도구가 엔진의 화면 스위치 등록
-     *          (`SW_UI_SCREEN_SWITCH`)으로 스스로 붙는다 — 메뉴 화면 자체(`OptionsMenuScreen::open`)는 게임이 여는 런타임 기능이라 그대로다.
+     *          (`UIScreenSwitchRegistration`)으로 스스로 붙는다 — 메뉴 화면 자체(`OptionsMenuScreen::open`)는 게임이 여는 런타임 기능이라 그대로다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_uiOptionsMenu, false, "옵션 메뉴를 띄운다 — 사용자 설정 스키마에서 만든 탭 · 행(개발 확인 · 스크린샷)" );
 
@@ -30,5 +30,5 @@ namespace sw
         };
     } // namespace
 
-    SW_UI_SCREEN_SWITCH( OptionsMenu, "OptionsMenu", 2, &OptionsMenuSwitchVariablesInternal::syncSwitch );
+    SW_STATIC_REGISTRATION( UIScreenSwitchRegistration, OptionsMenu, "OptionsMenu", 2, &OptionsMenuSwitchVariablesInternal::syncSwitch );
 } // namespace sw

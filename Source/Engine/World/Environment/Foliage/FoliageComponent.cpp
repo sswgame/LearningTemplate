@@ -1214,5 +1214,5 @@ namespace sw
         return count;
     }
 
-    SW_NAV_GEOMETRY_CONTRIBUTOR( FoliageComponent, &FoliageComponentInternal::contributeNavGeometry )
+    SW_STATIC_REGISTRATION( NavGeometryContribution, FoliageComponent, "FoliageComponent", &TypeCastUtil::findStaticType<FoliageComponent>, &FoliageComponentInternal::contributeNavGeometry );
 } // namespace sw

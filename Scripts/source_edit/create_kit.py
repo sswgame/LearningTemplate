@@ -255,7 +255,7 @@ namespace sw
         }};
     }} // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( {name}OnlineServerKit, OnlineServerKitName::k{name} );
+    const OnlineServerKitAutoRegister<{name}OnlineServerKit> s_{_make_lower_camel(name)}OnlineServerKitAutoRegister{{ OnlineServerKitName::k{name} }};
 }} // namespace sw
 '''
     files[f"Server/Tests/Test{name}Service.cpp"] = f'''#include "pch.h"

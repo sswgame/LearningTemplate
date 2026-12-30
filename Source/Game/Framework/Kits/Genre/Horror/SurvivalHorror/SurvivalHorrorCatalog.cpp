@@ -171,7 +171,7 @@ namespace sw
         return bValid;
     }
 
-    SW_GAME_ITEM_FRAGMENT( SurvivalHorrorItem, SurvivalHorrorItemFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, SurvivalHorrorItem, ItemFragmentRegistration::of<SurvivalHorrorItemFragment>() );
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SurvivalHorrorCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( SurvivalHorrorCatalog, SurvivalHorrorCatalog, SW_KIT_API, SurvivalHorrorCatalog::kAssetType.withLoader( AssetTypeLoader::of<SurvivalHorrorCatalog>( MemoryTag::Game ) ) );

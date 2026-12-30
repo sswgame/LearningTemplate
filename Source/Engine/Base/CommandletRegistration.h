@@ -1,6 +1,6 @@
 /**
  * @file CommandletRegistration.h
- * @brief 헤드리스 작업(쿠킹 · 테스트 · 문서 · 베이크 …)의 등록 줄과 그 결과 상태입니다 — 작업은 자기 자리에서 `SW_COMMANDLET` 한 줄로 오르고, 기동 단계 `Headless` 가 차례로 고릅니다.
+ * @brief 헤드리스 작업(쿠킹 · 테스트 · 문서 · 베이크 …)의 등록 줄과 그 결과 상태입니다 — 작업은 자기 자리에서 `SW_STATIC_REGISTRATION` 한 줄로 오르고, 기동 단계 `Headless` 가 차례로 고릅니다.
  * @details 예전에는 `HeadlessSubsystem` 이 작업 열둘을 `||` 사슬로 손에 들고(쿠커 여섯을 직접 include), 서버가 거절할 작업을 따로 표로 적었다 — 작업을 더할 때마다 두 곳을 고쳤다.
  *          줄 하나가 이름 · 우선순위(작을수록 먼저, 주석이던 "순서가 곧 우선순위" 를 값으로) · 도는 호스트 · 요청 판정 · 본문을 함께 든다.
  *          - 요청된 작업 가운데 이 호스트에서 돌지 않는 것이 하나라도 있으면 아무것도 돌리지 않고 실패한다(조용히 넘기지 않는다 — 옛 `rejectClientOnlyTask`).
@@ -127,7 +127,7 @@ namespace sw
     struct SW_API CommandletRegistration
     {
         REFLECT_BODY( DevReflect );
-        /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다. */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
         using AutoRegister = NamedEntryAutoRegister<CommandletRegistration>;
 
         /** @brief 작업 본문이 받는 문맥입니다. */
@@ -185,14 +185,3 @@ namespace sw
         static CommandletContent findRequiredContentIn( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine );
     };
 } // namespace sw
-
-/**
- * @brief 헤드리스 작업 하나를 올립니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
- * @param priority 작을수록 먼저 고른다(`CommandletPriority`)
- * @param host 도는 호스트 마스크(`EngineSubsystemHost::kClient` · `EngineSubsystemHost::kServer` · 어디서나는 `SubsystemHostMask::All`)
- * @param moduleOpen `ModuleOpenMode` 의 값 이름(`Direct` · `ShadowCopy`)
- * @param content `CommandletContent` 의 값 이름(`Any` · `Source`)
- */
-#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                            \
-    SW_STATIC_REGISTRATION( CommandletRegistration, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
-                            ::sw::CommandletContent::content, pIsRequested, pRun )

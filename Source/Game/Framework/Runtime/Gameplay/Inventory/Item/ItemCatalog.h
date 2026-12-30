@@ -37,13 +37,13 @@ namespace sw
     /**
      * @struct ItemFragmentRegistration
      * @brief 아이템 조각 형식 하나의 등록 줄입니다. `<Item>` 의 자식 원소 이름이 형식 이름이고, 읽기는 그 형식의 정의 구조체(`REFLECT`, 손 읽기면 `load`)로 한다.
-     * @details 언리얼 Lyra `ULyraInventoryItemFragment` 의 자리다. 키트는 자기 조각 형식을 .cpp 에서 `SW_GAME_ITEM_FRAGMENT` 한 줄로 올리고, 아이템은 공통 `ItemCatalog` 하나에 모인다.
+     * @details 언리얼 Lyra `ULyraInventoryItemFragment` 의 자리다. 키트는 자기 조각 형식을 .cpp 에서 `SW_STATIC_REGISTRATION( ItemFragmentRegistration, 이름, ItemFragmentRegistration::of<형식>() )` 한 줄로 올리고, 아이템은 공통 `ItemCatalog` 하나에 모인다.
      *          조각 형식은 `static constexpr const utf8* kFragmentName` 을 둔다. 이름은 등록부가 대소문자를 무시하고 겹침을 거절하므로 이름 하나가 형식 하나를 가리킨다.
      *          새 조각 이름은 `ItemCatalog.cpp` 의 선언 표(`kArrDeclaredFragment`)에도 적는다. 키트 DLL 이 없는 바이너리는 그 표로 오타와 안 올라온 키트의 조각을 가른다.
      */
     struct SW_GAME_API ItemFragmentRegistration
     {
-        /** @brief `SW_GAME_ITEM_FRAGMENT` 가 두는 정적 등록자입니다. */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
         using AutoRegister = NamedEntryAutoRegister<ItemFragmentRegistration>;
 
         static constexpr const utf8* kEntryType = "ItemFragment";
@@ -51,13 +51,13 @@ namespace sw
         using ReadFunction = shared_ptr<const void> ( * )( const XMLNode& node, ValidationContext& context );
 
         const utf8*  _pElementName{ nullptr };
-        ReadFunction _pfnRead{ nullptr }; ///< nullptr 면 이름만 올린 조각이다(`SW_GAME_ITEM_FRAGMENT_NAME_ONLY`) — 읽지 않고 원문으로 맡는다
+        ReadFunction _pfnRead{ nullptr }; ///< nullptr 면 이름만 올린 조각이다('선언했지만 키트가 올라오지 않은 조각' 을 쓰는 테스트) — 읽지 않고 원문으로 맡는다(`ItemDef::OpaqueFragment`)
 
         const utf8* getEntryName() const { return _pElementName; }
         /** @brief 원소 이름 → 조각 형식 표입니다(GameFramework 이미지의 함수 정적). */
         static LockedRegistrationList<const ItemFragmentRegistration>& getEntries();
 
-        /** @brief @p TFragment 의 읽기입니다(`SW_GAME_ITEM_FRAGMENT` 가 등록 줄에 넣는다). */
+        /** @brief @p TFragment 의 읽기입니다(`of` 가 등록 줄에 넣는다). */
         template <typename TFragment>
         static shared_ptr<const void> readFragment( const XMLNode& node, ValidationContext& context )
         {
@@ -65,6 +65,12 @@ namespace sw
             if ( bValid == false )
                 return {};
             return make_shared<TFragment>( std::move( fragment ) );
+        }
+        /** @brief 조각 형식 @p TFragment(`kFragmentName` · `REFLECT` 정의 구조체)의 등록 줄입니다. */
+        template <typename TFragment>
+        [[nodiscard]] static ItemFragmentRegistration of()
+        {
+            return { TFragment::kFragmentName, &readFragment<TFragment> };
         }
     };
 
@@ -266,7 +272,7 @@ namespace sw
      *        를 읽습니다.
      * @details `<Requires>` 하나는 속성 하나이고 조건 하나이다. 속성은 `set="S"`(세트 완성), `set="S" pieces="n"`, `equippedTag="T"`, `characterTag="T"`, `bodyShape="A,B"` 중 하나이다.
      *          세트 이름이 실제로 있는지와 조건 순환은 세트를 아는 쪽(`AppearanceDatabase`)이 검사한다.
-     *          `Stats` · `Requires` 밖의 자식 원소는 조각이다. 등록된 조각(`SW_GAME_ITEM_FRAGMENT`)은 읽고, 선언 표에 있지만 키트가 올라오지 않은 조각은 원문으로 맡는다(`ItemDef::OpaqueFragment`).
+     *          `Stats` · `Requires` 밖의 자식 원소는 조각이다. 등록된 조각(`SW_STATIC_REGISTRATION`)은 읽고, 선언 표에 있지만 키트가 올라오지 않은 조각은 원문으로 맡는다(`ItemDef::OpaqueFragment`).
      *          선언 표에 없는 원소(오타), 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 그 아이템을 넣지 않는 오류다.
      */
     class SW_GAME_API ItemCatalog : public GameCatalog<ItemDef, XMLCatalog<ItemCatalog>>
@@ -326,17 +332,3 @@ namespace sw
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ItemCatalog>::load` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ItemCatalog );
 } // namespace sw
-
-/**
- * @brief 아이템 조각 형식 @p TFragment(`kFragmentName` · `REFLECT` 정의 구조체)를 그 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위).
- * @param varName 파일 안에서 유일한 이름 조각
- */
-#define SW_GAME_ITEM_FRAGMENT( varName, TFragment ) \
-    SW_STATIC_REGISTRATION( ItemFragmentRegistration, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
-
-/**
- * @brief 읽기 함수 없이 조각 이름 @p elementName 만 올립니다(`namespace sw` 안, 파일 범위). 읽기는 그 조각을 원문으로 맡는다(`ItemDef::OpaqueFragment`).
- * @details 선언 표(`ItemCatalog.cpp`)에 없는 이름을 '선언했지만 키트가 올라오지 않은 조각' 으로 쓰는 테스트가 자기 파일에서 올린다.
- */
-#define SW_GAME_ITEM_FRAGMENT_NAME_ONLY( varName, elementName ) \
-    SW_STATIC_REGISTRATION( ItemFragmentRegistration, varName, elementName, nullptr )

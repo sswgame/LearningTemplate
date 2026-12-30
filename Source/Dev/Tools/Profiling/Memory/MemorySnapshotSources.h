@@ -90,12 +90,12 @@ namespace sw
 
     /**
      * @struct MemorySnapshotSourceRegistration
-     * @brief 구성마다 있고 없는 원천 하나의 등록입니다(`SW_MEMORY_SNAPSHOT_SOURCE`) — 클라이언트의 GPU 자원처럼 전용 서버가 짓지 않는 원천을 그 구성의 파일이 스스로 등록한다.
+     * @brief 구성마다 있고 없는 원천 하나의 등록입니다(`SW_STATIC_REGISTRATION`) — 클라이언트의 GPU 자원처럼 전용 서버가 짓지 않는 원천을 그 구성의 파일이 스스로 등록한다.
      * @details 공용 수집은 등록된 원천만 돈다 — 서버 구성이 렌더 이음매를 알 일이 없다(언리얼 memreport 가 모듈마다 등록된 명령을 도는 것과 같은 자리).
      */
     struct SW_DEV_TOOLS_API MemorySnapshotSourceRegistration
     {
-        /** @brief `SW_MEMORY_SNAPSHOT_SOURCE` 가 두는 정적 등록자입니다. */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
         using AutoRegister = NamedEntryAutoRegister<MemorySnapshotSourceRegistration>;
 
         static constexpr const utf8* kEntryType = "Memory snapshot source";
@@ -111,6 +111,3 @@ namespace sw
         static void fillAll( MemorySnapshotSources& inoutSources );
     };
 } // namespace sw
-
-/** @brief 메모리 스냅숏 원천을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_MEMORY_SNAPSHOT_SOURCE( id, pName, pFunction ) SW_STATIC_REGISTRATION( MemorySnapshotSourceRegistration, id, pName, pFunction )

@@ -196,7 +196,7 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, EngineSubsystemHost::kClient, Direct, Source, &MaterialGraphCookerInternal::isCommandletRequested, &MaterialGraphCookerInternal::runCommandlet );
+    SW_STATIC_REGISTRATION( CommandletRegistration, materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, EngineSubsystemHost::kClient, ModuleOpenMode::Direct, CommandletContent::Source, &MaterialGraphCookerInternal::isCommandletRequested, &MaterialGraphCookerInternal::runCommandlet );
 
     bool MaterialGraphCooker::tryMakeGeneratedPaths( string_view graphID, MaterialGraphCooker& outPaths )
     {

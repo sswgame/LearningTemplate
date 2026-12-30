@@ -427,9 +427,8 @@ namespace sw
 
     // 서버가 돌지 않는 작업(셰이더 쿠킹 · 판정)도 여기서 올린다 — 서버에 주면 조용히 넘어가지 않고 거절된다(`EngineSubsystemHost::kClient`).
     // 쿠킹 · 셰이더 판정은 소스를 읽는다(팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다). 패치 만들기는 구운 팩끼리만 본다.
-    SW_COMMANDLET( cookShaders, "CookShaders", CommandletPriority::kCookShaders, EngineSubsystemHost::kClient, Direct, Source, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
-    SW_COMMANDLET( verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, EngineSubsystemHost::kClient, Direct, Source, &CookCommandletsInternal::isVerifyShadersRequested,
-                   &CookCommandletsInternal::runVerifyShadersTask );
-    SW_COMMANDLET( makePatch, "MakePatch", CommandletPriority::kMakePatch, SubsystemHostMask::All, Direct, Any, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
-    SW_COMMANDLET( cook, "Cook", CommandletPriority::kCook, SubsystemHostMask::All, Direct, Source, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, cookShaders, "CookShaders", CommandletPriority::kCookShaders, EngineSubsystemHost::kClient, ModuleOpenMode::Direct, CommandletContent::Source, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, EngineSubsystemHost::kClient, ModuleOpenMode::Direct, CommandletContent::Source, &CookCommandletsInternal::isVerifyShadersRequested, &CookCommandletsInternal::runVerifyShadersTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, makePatch, "MakePatch", CommandletPriority::kMakePatch, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, cook, "Cook", CommandletPriority::kCook, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Source, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
 } // namespace sw
