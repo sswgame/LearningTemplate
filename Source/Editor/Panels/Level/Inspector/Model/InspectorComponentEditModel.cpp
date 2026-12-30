@@ -3,7 +3,6 @@
 #include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
@@ -19,7 +18,6 @@
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -105,16 +103,6 @@ namespace sw::editor
     void InspectorComponentEditModel::setComponentLocalRotationDegrees( Component& component, const float3& rotationDegrees )
     {
         static_cast<SceneComponent&>( component ).setLocalRotation( rotationDegrees * MathUtil::kDegreeToRadian );
-    }
-
-    void InspectorComponentEditModel::collectTags( const TagContainer& tags, vector<string>& outListTag )
-    {
-        outListTag.clear();
-        for ( const TagID& tag : tags.getTags() )
-        {
-            if ( StringUtil::isNullOrEmpty( tag.getString() ) == false )
-                outListTag.emplace_back( tag.getString() );
-        }
     }
 
     const Component* InspectorComponentEditModel::findComponent( const EditorPropertyGridTarget& target )

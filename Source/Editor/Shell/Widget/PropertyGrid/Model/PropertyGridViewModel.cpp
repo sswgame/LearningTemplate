@@ -135,6 +135,9 @@ namespace sw::editor
                 Component*      _pComponent{ nullptr };
                 void*           _pInstance{ nullptr };
                 const TypeInfo* _pType{ nullptr };
+
+                /** @brief 인스턴스와 타입이 함께 있으면 true 입니다. */
+                bool hasInstance() const { return _pInstance != nullptr && _pType != nullptr; }
             };
 
             /** @brief @p scope 씬의 오브젝트 @p objectID 의 컴포넌트 @p componentID(0 이면 오브젝트 자신)를 찾습니다. 그 사이 사라졌거나 지우는 중이면 false 입니다. */
@@ -151,6 +154,16 @@ namespace sw::editor
                 outTarget._pInstance  = pComponent != nullptr ? static_cast<void*>( pComponent ) : static_cast<void*>( pObject );
                 outTarget._pType      = pComponent != nullptr ? pComponent->getTypeInfo() : pObject->getTypeInfo();
                 return outTarget._pType != nullptr;
+            }
+
+            /** @brief 다중 선택의 나머지 대상 하나를 다시 찾습니다. 그 사이 오브젝트가 사라졌으면 `_pObject` 가, 컴포넌트만 없으면 `_pInstance` 가 nullptr 입니다. */
+            static SceneTarget findOtherTarget( const PropertyEditTarget& other, const optional<SceneKey>& sceneKey )
+            {
+                SceneTarget target;
+                target._pObject = other.findObject( sceneKey );
+                if ( target._pObject != nullptr )
+                    target._pInstance = other.findInstance( *target._pObject, target._pComponent, target._pType );
+                return target;
             }
 
             /** @brief 경로 칸 @p prop(인스턴스 @p pInstance)이 @p path 를 받으면 true 입니다 — `AssetRef<T>` 는 대상 종류(언리얼 `TSoftObjectPtr<T>`), 그 밖의 경로 칸은 `FileFilter`. */
@@ -173,12 +186,15 @@ namespace sw::editor
                 return pType != nullptr ? defaultObjects.getOrCreateDefault( *pType ) : nullptr;
             }
 
-            /** @brief 대상 하나에 요청을 적용합니다. 기본값 되돌리기는 대상마다 제 원형을 읽는다(언리얼 다중 선택의 Reset to Default 와 같다). */
-            static PropertyEditResult applyToTarget( const PropertyEditRequest& request, const Component* pComponent, const TypeInfo& type, void* pInstance )
+            /** @brief 대상 하나에 요청을 적용하고, 썼으면 깊이 0 프로퍼티로 알립니다. 기본값 되돌리기는 대상마다 제 원형을 읽는다(언리얼 다중 선택의 Reset to Default 와 같다). */
+            static PropertyEditResult applyToTarget( const PropertyEditRequest& request, const SceneTarget& target )
             {
-                const bool       bNeedsDefault = request._type == PropertyEditType::ResetToDefault && pComponent != nullptr;
-                const Component* pDefault      = bNeedsDefault ? findDefaultComponent( *pComponent ) : nullptr;
-                return request.applyTo( MutableObjectAddress{ pInstance }, type, PropertyGridViewModel::getTypeRegistry(), ObjectAddress{ pDefault } );
+                const bool               bNeedsDefault = request._type == PropertyEditType::ResetToDefault && target._pComponent != nullptr;
+                const Component*         pDefault      = bNeedsDefault ? findDefaultComponent( *target._pComponent ) : nullptr;
+                const PropertyEditResult result        = request.applyTo( MutableObjectAddress{ target._pInstance }, *target._pType, PropertyGridViewModel::getTypeRegistry(), ObjectAddress{ pDefault } );
+                if ( result == PropertyEditResult::Applied )
+                    PropertyEditTarget::notifyEdited( *target._pObject, target._pComponent, PropertyName::fromData( request._path._root ) );
+                return result;
             }
 
             /**
@@ -195,35 +211,25 @@ namespace sw::editor
                 SceneTarget target;
                 if ( tryResolveSceneTarget( scope, objectID, componentID, target ) == false )
                     return;
-                GameObject* const        pObject    = target._pObject;
-                Component* const         pComponent = target._pComponent;
-                const TypeInfo* const    pType      = target._pType;
-                void* const              pInstance  = target._pInstance;
-                const PropertyEditResult result     = applyToTarget( request, pComponent, *pType, pInstance );
+                const PropertyEditResult result = applyToTarget( request, target );
                 if ( result == PropertyEditResult::Unresolved )
                 {
                     SW_LOG_ERROR_ID( "PropertyGridViewModel.EditPathUnresolved", "Inspector: edit path '%#' (%# nodes) does not resolve on object %# of type %#", request._path._root.c_str(),
-                                     request._path._listNode.size(), objectID, pType->_fullyQualifiedName.c_str() );
-                }
-                if ( result != PropertyEditResult::Applied )
+                                     request._path._listNode.size(), objectID, target._pType->_fullyQualifiedName.c_str() );
                     return;
-                PropertyEditTarget::notifyEdited( *pObject, pComponent, PropertyName::fromData( request._path._root ) );
+                }
+                // 더하기는 주 대상에 같은 키가 이미 있어 거절돼도 나머지에는 없을 수 있다. 그 밖의 거절(읽지 못한 글 등)은 나머지도 같다.
+                const bool bAddsKey = request._type == PropertyEditType::AddMapEntry || request._type == PropertyEditType::AddKeyedElement;
+                if ( result != PropertyEditResult::Applied && bAddsKey == false )
+                    return;
                 size_t failedCount = 0;
                 for ( const PropertyEditTarget& other : listOther )
                 {
-                    GameObject* pOther = other.findObject( sceneKey );
-                    if ( pOther == nullptr )
+                    const SceneTarget otherTarget = findOtherTarget( other, sceneKey );
+                    if ( otherTarget._pObject == nullptr )
                         continue;
-                    Component*      pOtherComponent = nullptr;
-                    const TypeInfo* pOtherType      = nullptr;
-                    void*           pOtherInstance  = other.findInstance( *pOther, pOtherComponent, pOtherType );
-                    const bool      bFound          = pOtherInstance != nullptr && pOtherType != nullptr;
-                    if ( bFound == false || applyToTarget( request, pOtherComponent, *pOtherType, pOtherInstance ) != PropertyEditResult::Applied )
-                    {
+                    if ( otherTarget.hasInstance() == false || applyToTarget( request, otherTarget ) != PropertyEditResult::Applied )
                         ++failedCount;
-                        continue;
-                    }
-                    PropertyEditTarget::notifyEdited( *pOther, pOtherComponent, PropertyName::fromData( request._path._root ) );
                 }
                 if ( failedCount != 0 )
                 {
@@ -285,30 +291,25 @@ namespace sw::editor
                     SceneTarget target;
                     if ( tryResolveSceneTarget( scope, objectID, componentID, target ) == false )
                         return;
-                    invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, listArgument, *pResult );
+                    invokeOn( transaction, target, methodName, label, listArgument, *pResult );
                     // 다중 선택의 나머지 — 한 거래라 되돌리기는 한 단계다. 그 사이 사라진 대상은 건너뛴다(세지 않는다).
                     for ( const PropertyEditTarget& other : listOther )
                     {
-                        GameObject* pOther = other.findObject( sceneKey );
-                        if ( pOther == nullptr )
-                            continue;
-                        Component*      pComponent = nullptr;
-                        const TypeInfo* pType      = nullptr;
-                        void*           pInstance  = other.findInstance( *pOther, pComponent, pType );
-                        if ( pInstance != nullptr && pType != nullptr )
-                            invokeOn( transaction, pOther, *pType, pInstance, methodName, label, listArgument, *pResult );
+                        const SceneTarget otherTarget = findOtherTarget( other, sceneKey );
+                        if ( otherTarget.hasInstance() )
+                            invokeOn( transaction, otherTarget, methodName, label, listArgument, *pResult );
                     }
                 } );
             }
 
             /** @brief 대상 하나에 이름으로 부르고(`ReflectionInvoke::callByName` — 없는 함수 · 틀린 인자는 결과 갈래로 온다) 결과를 더합니다. */
-            static void invokeOn( EditorTransaction& transaction, GameObject* pObject, const TypeInfo& type, void* pInstance, const hashed_string& methodName,
-                                  const string& label, const vector<ReflectedValue>& listArgument, PropertyGridInvokeResult& outResult )
+            static void invokeOn( EditorTransaction& transaction, const SceneTarget& target, const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArgument,
+                                  PropertyGridInvokeResult& outResult )
             {
                 ReflectCallResult result = ReflectCallResult::NotBound;
                 ReflectedValue    returnValue;
-                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, label, [&]
-                { result = ReflectionInvoke::callByName( type, pInstance, methodName, listArgument, &returnValue ); } );
+                PropertyGridObjectEdit::applyObjectEdit( transaction, target._pObject, label, [&]
+                { result = ReflectionInvoke::callByName( *target._pType, target._pInstance, methodName, listArgument, &returnValue ); } );
                 outResult.record( result, returnValue );
             }
 
@@ -556,7 +557,7 @@ namespace sw::editor
     ObjectAddress PropertyGridViewModel::BoundTarget::findDefaultInstance( const void* pInstance ) const
     {
         // 프리팹 인스턴스의 컴포넌트는 프리팹 원형의 값, 아니면 타입의 기본 인스턴스(CDO)다.
-        // 언리얼 Details 의 Reset to Default 도 아키타입(프리팹이면 그 템플릿)을 먼저 본다. 중첩 구조체와 씬 밖 객체는 메타의 기본값 텍스트만 있다.
+        // 언리얼 Details 의 Reset to Default 도 아키타입(프리팹이면 그 템플릿)을 먼저 본다. 중첩 구조체와 씬 밖 객체는 되돌릴 기본값이 없다.
         const bool bIsEditedComponent = _pComponent != nullptr && pInstance == static_cast<const void*>( _pComponent );
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };

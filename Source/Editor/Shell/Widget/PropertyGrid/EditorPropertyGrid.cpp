@@ -493,8 +493,7 @@ namespace sw::editor
         ImGui::AlignTextToFramePadding();
         if ( row._bMixed != SW_FALSE )
         {
-            ImGui::TextDisabled( "\xe2\x80\x94" ); // — (혼합)
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
+            EditorWidgets::drawMixedMark();
             ImGui::SameLine();
         }
         if ( row._bFavorite != SW_FALSE )
