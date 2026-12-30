@@ -116,13 +116,13 @@ namespace
             written << _pendingDraw;
             written << _lastCardTarget;
             written << _winner;
-            written << static_cast<int64>( _color ); // 리플렉션 열거는 int64 로 놓인다
             written << static_cast<uint32>( 2 );
             sw::StateBytesTestUtil::appendBody( written, _hand0 );
             sw::StateBytesTestUtil::appendBody( written, _hand1 );
             sw::StateBytesTestUtil::appendBody( written, _drawPile );
             sw::StateBytesTestUtil::appendBody( written, _discardPile );
             sw::StateIOTestAccess::writeRandom( written, sw::DeterministicRandom32( 9u ) );
+            written << static_cast<int64>( _color ); // 리플렉션 열거는 int64 로 놓인다
             return sw::StateBytesTestUtil::readFrom( written, inoutGame );
         }
     };
@@ -267,13 +267,13 @@ namespace
             written << _playerBlock;
             written << _energy;
             written << _turn;
-            written << static_cast<int64>( _phase ); // 리플렉션 열거는 int64 로 놓인다
             sw::StateBytesTestUtil::appendBody( written, _drawPile );
             sw::StateBytesTestUtil::appendBody( written, _hand );
             sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
             sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
             sw::StateIOTestAccess::writeRandom( written, sw::DeterministicRandom32( 9u ) );
-            written << static_cast<uint32>( 2 ); // 리플렉션 본문 뒤 손 본문: 카드마다 정의 id
+            written << static_cast<int64>( _phase ); // 리플렉션 열거는 int64 로 놓인다
+            written << static_cast<uint32>( 2 );     // 리플렉션 본문 뒤 손 본문: 카드마다 정의 id
             sw::StateIO::writeName( written, "strike" );
             sw::StateIO::writeName( written, "strike" );
             return sw::StateBytesTestUtil::readFrom( written, inoutBattle );

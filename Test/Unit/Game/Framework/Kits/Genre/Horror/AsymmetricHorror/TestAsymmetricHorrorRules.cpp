@@ -1431,7 +1431,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
     SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( stage + 49 ) );                 // 사물함에 든 사람
     SW_REQUIRE_EQUAL( 1u, fixture.readAt<uint32>( stage + 53 ) );                // 창틀 수
     SW_REQUIRE_EQUAL( 1u, fixture.readAt<uint32>( stage + 77 ) );                // 발전기 수
-    SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( fixture.killerAt( 13 ) ) );     // 든 사람
+    SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( fixture.killerAt( 33 ) ) );     // 든 사람
     SW_REQUIRE_EQUAL( -1, fixture.readAt<int32>( fixture.killerAt( 9 ) ) );      // 부수는 판자
     SW_REQUIRE_EQUAL( 2, fixture.readAt<int32>( fixture.killerAt( 5 ) ) );       // 살인마 참가자
     SW_REQUIRE_EQUAL( 1, fixture.readAt<int32>( fixture.lastSurvivor( 9 ) ) );   // 생존자 참가자
@@ -1476,8 +1476,8 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 53 ), std::numeric_limits<float32>::quiet_NaN() ) ); // 갈고리 시계(Countdown 은 음수 늦음을 실으므로 NaN 만 거절한다)
 
     // 살인마.
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 13 ), 1 ) ); // 들린 상태가 아닌 사람을 든다
-    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 13 ), 9 ) );
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 33 ), 1 ) ); // 들린 상태가 아닌 사람을 든다
+    SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 33 ), 9 ) );
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 9 ), 0 ) ); // 서 있는 판자를 부순다
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 9 ), 9 ) );
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.killerAt( 5 ), 0 ) ); // 생존자 팀의 참가자

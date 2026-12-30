@@ -280,12 +280,12 @@ namespace
             sw::StateBytesTestUtil::appendHeader( written, *_expedition );
             ScavengerStateBytes::writeScraps( written, {} ); // 우주선 고철
             written << static_cast<uint32>( 11 );            // 시드
-            written << hoursOnMoon;
             written << static_cast<int64>( sw::ScavengerPhase::InOrbit );           // 리플렉션 열거는 int64 로 놓인다
             written << static_cast<uint8>( SW_FALSE );                              // 해 질 녘 알림
             sw::StateBytesTestUtil::appendBody( written, _expedition->getQuota() ); // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
             sw::StateBytesTestUtil::appendBody( written, _expedition->getFacility() );
             sw::StateIOTestAccess::writeRandom( written, random );
+            written << hoursOnMoon;
             shop.writeState( written ); // 가게는 반사 칸의 끝이고 값 코덱이라 제 바이트 그대로 놓인다
             written << static_cast<uint32>( 2 );
             for ( int32 player = 0; player < 2; ++player )

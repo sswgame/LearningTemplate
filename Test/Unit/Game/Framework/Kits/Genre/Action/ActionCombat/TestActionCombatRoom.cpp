@@ -821,15 +821,15 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     source.writeState( written );
     const size_t size = static_cast<size_t>( written.getSize() );
 
-    // 리플렉션 머리 뒤 종류(열거는 int64, 8), 적 수(4)와 적 하나, 탄, 쿨다운 셋(12), 클리어(1). 다음이 손 본문의 종 수(4), 이름 길이(4) + "gunner"(6).
+    // 리플렉션 머리 뒤 적 수(4)와 적 하나, 탄, 쿨다운 셋(12), 클리어(1), 종류(열거는 int64, 8). 다음이 손 본문의 종 수(4), 이름 길이(4) + "gunner"(6).
     // 적: 위치(8) 체력(4) 사격(4) 무적(4) 붙잡힘(4) 종 인덱스(2) 생존 · 휴면 깃발(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 탄 끝에서 센 `kStateOffset*`).
     using ProjectileAt             = sw::ProjectileSimulation;
-    const size_t     typeAt        = sw::StateIO::kReflectedHeaderBytes;
-    const size_t     kCombatantAt  = typeAt + sizeof( int64 ) + 4;
+    const size_t     kCombatantAt  = sw::StateIO::kReflectedHeaderBytes + 4;
     constexpr size_t kProjectile   = ProjectileAt::kStateOffsetNameLength + 4;
     const size_t     projectileEnd = kCombatantAt + 27 + 4 + 4 + kProjectile;
     const size_t     clearedAt     = projectileEnd + 12;
-    SW_REQUIRE_EQUAL( clearedAt + 1 + 4 + 4 + 6, size );
+    const size_t     typeAt        = clearedAt + 1;
+    SW_REQUIRE_EQUAL( typeAt + sizeof( int64 ) + 4 + 4 + 6, size );
 
     sw::ActionCombatRoom target;
     const auto           expectRejected = [&]( size_t offset, auto value )
