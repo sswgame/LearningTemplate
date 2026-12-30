@@ -94,62 +94,10 @@ namespace sw
         int32 getDayCount() const { return _dayCount; }
         FUNCTION( Watch = "Restaurant.Gold", Tooltip = "Gold of the restaurant" )
         int32 getGold() const;
-        /** @brief 오늘 계산한 손님 수입니다. */
-        FUNCTION( Watch = "Restaurant.Served", Tooltip = "Customers who paid today" )
-        optional<int32> findServed() const
-        {
-            return _simulation.transform( []( const RestaurantSimulation& simulation )
-            { return simulation.getToday()._served; } );
-        }
-        /** @brief 오늘 온 손님 수입니다(예약 손님 포함). */
-        FUNCTION( Watch = "Restaurant.ArrivalCount", Tooltip = "Customers who came today" )
-        optional<int32> findArrivalCount() const
-        {
-            return _simulation.transform( []( const RestaurantSimulation& simulation )
-            { return simulation.getToday()._arrivals; } );
-        }
-        /** @brief 오늘 기다리다 떠난 손님 수입니다. */
-        FUNCTION( Watch = "Restaurant.WalkoutCount", Tooltip = "Customers who ran out of patience today" )
-        optional<int32> findWalkoutCount() const
-        {
-            return _simulation.transform( []( const RestaurantSimulation& simulation )
-            { return simulation.getToday()._walkouts; } );
-        }
-        /** @brief 오늘 살 만한 요리가 없어 그냥 나간 손님 수입니다. */
-        FUNCTION( Watch = "Restaurant.NoChoiceCount", Tooltip = "Customers who found nothing to order today" )
-        optional<int32> findNoChoiceCount() const
-        {
-            return _simulation.transform( []( const RestaurantSimulation& simulation )
-            { return simulation.getToday()._noChoice; } );
-        }
         /** @brief 지난 결산까지의 이익 합입니다. */
         FUNCTION( Watch = "Restaurant.TotalProfit", Tooltip = "Profit of the closed days" )
         int32 getTotalProfit() const { return static_cast<int32>( _totalProfit ); }
         int32 getTargetProfit() const { return _targetProfit; }
-        /** @brief 손님 평판(공유 평판의 세력 `_settings._reputationFaction`)입니다. */
-        FUNCTION( Watch = "Restaurant.Reputation", Tooltip = "Reputation among the guests" )
-        optional<int32> findReputation() const { return _simulation.transform( &RestaurantSimulation::getReputation ); }
-        /** @brief 요리사 가운데 가장 높은 레벨입니다. */
-        FUNCTION( Watch = "Restaurant.BestCookLevel", Tooltip = "Highest level among the cooks" )
-        optional<int32> findBestCookLevel() const { return _simulation.transform( &RestaurantSimulation::findBestCookLevel ); }
-        /** @brief 첫 요리의 조리 스테이션 수입니다(감시 값). 판이 열리기 전이면 0 입니다. */
-        FUNCTION( Watch = "Restaurant.Stations", Tooltip = "Cooking stations for the first dish" )
-        int32 getFirstStationCount() const;
-        /** @brief 카탈로그의 첫 요리 가격입니다(감시 값). 판이 열리기 전이면 0 입니다. */
-        FUNCTION( Watch = "Restaurant.MenuPrice", Tooltip = "Menu price of the first dish" )
-        int32 getFirstMenuPrice() const;
-        /** @brief 첫 요리가 메뉴에 올라 있으면 1 입니다(감시 값). 판이 열리기 전이면 0 입니다. */
-        FUNCTION( Watch = "Restaurant.FirstDishOnMenu", Tooltip = "1 while the first dish is on the menu" )
-        int32 getFirstDishOnMenu() const;
-        /** @brief 일하는 직원 수입니다(감시 값). */
-        FUNCTION( Watch = "Restaurant.StaffCount", Tooltip = "Hired staff of every role" )
-        optional<int32> findStaffCount() const;
-        /** @brief 첫 재료의 오늘 사는 단가입니다(감시 값). 판이 열리기 전이거나 가게가 팔지 않으면 값이 없습니다. */
-        FUNCTION( Watch = "Restaurant.BuyPrice", Tooltip = "Today's unit price of the first ingredient at the shop" )
-        optional<int32> findFirstBuyPrice() const;
-        /** @brief 첫 재료의 가장 이른 유통 기한(남은 날)입니다(감시 값). 창고에 상하는 배치가 없으면 값이 없습니다. */
-        FUNCTION( Watch = "Restaurant.EarliestExpiry", Tooltip = "Days left of the earliest expiring batch of the first ingredient" )
-        optional<int32> findFirstEarliestExpiry() const;
         /** @brief 남긴 이익 합을 돈으로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -161,10 +109,12 @@ namespace sw
 
     private:
         /** @brief 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고를 빌리고 @p currency 로 사고파는 새 식당을 짓습니다(직원은 고용하지 않는다). */
-        [[nodiscard]] RestaurantSimulation        makeSimulation( const hashed_string& currency );
-        [[nodiscard]] RestaurantSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
+        [[nodiscard]] RestaurantSimulation  makeSimulation( const hashed_string& currency );
+        [[nodiscard]] RestaurantSimulation& requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
+        FUNCTION( TestCallable )
         [[nodiscard]] const RestaurantSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그의 @p dishIndex 번째 요리를 만드는 스테이션입니다. 없는 요리이거나 아무 데서나 만드는 요리면 비어 있습니다. */
+        FUNCTION( TestCallable )
         hashed_string findDishStation( int32 dishIndex ) const;
         /** @brief 영업 시간이 지났고 남은 손님이 없으면 true 입니다. */
         bool isDayOver() const;
@@ -223,6 +173,7 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Close Sound" )
         hashed_string _closeSound;
 
+        PROPERTY( NoSave )
         BoundAssetRef<RestaurantCatalog> _pCatalog;
         BoundAssetRef<RecipeCatalog>     _pRecipes;
         BoundAssetRef<ShopCatalog>       _pShops;

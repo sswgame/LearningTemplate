@@ -21,6 +21,7 @@
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -30,6 +31,34 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RestaurantGameModeComponentTestAccess @brief `RestaurantGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct RestaurantGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kSimulationField = "_simulation";
+        static constexpr const utf8* kCatalogField = "_pCatalog";
+        static constexpr const utf8* kRequireSimulation = "requireSimulation";
+        static constexpr const utf8* kFindDishStation = "findDishStation";
+
+        static optional<int32> findBestCookLevel( const RestaurantGameModeComponent& self )
+        { return test::ReflectedFieldRead::readReference<optional<RestaurantSimulation>>( self, kSimulationField ).transform( &RestaurantSimulation::findBestCookLevel ); }
+        static optional<int32> findReputation( const RestaurantGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<optional<RestaurantSimulation>>( self, kSimulationField ).transform( &RestaurantSimulation::getReputation ); }
+        static optional<int32> findServed( const RestaurantGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<RestaurantSimulation>>( self, kSimulationField ).transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._served; } );
+        }
+        static int32 getFirstMenuPrice( const RestaurantGameModeComponent& self )
+        {
+            if ( self.isStarted() == false || test::ReflectedFieldRead::readReference<BoundAssetRef<RestaurantCatalog>>( self, kCatalogField )->getDishes().empty() )
+                return 0;
+            return static_cast<int32>( test::ReflectedMethod<const RestaurantSimulation &()>::call( self, kRequireSimulation ).getMenuPrice( test::ReflectedFieldRead::readReference<BoundAssetRef<RestaurantCatalog>>( self, kCatalogField )->getDishes().front()._id ) );
+        }
+        static int32 getFirstStationCount( const RestaurantGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<RestaurantSimulation>>( self, kSimulationField ).has_value() ? test::ReflectedFieldRead::readReference<optional<RestaurantSimulation>>( self, kSimulationField )->countStations( test::ReflectedMethod<hashed_string( int32 )>::call( self, kFindDishStation, 0 ) ) : 0;
+        }
+    };
+
     // 한 시간 영업에 손님은 2 분에 하나(시간당 30) — 재료가 떨어지면 시키지 않고 나간다. 팁 0 이라 이익 = 낸 손님 × 40 - 재료 5 - 급여다.
     constexpr const utf8* kRestaurantGameModeXML = R"(<RestaurantCatalog open="11" close="12" window="10">
   <Dish id="bowl" name="Bowl" recipe="bowl" price="40"/>
@@ -112,7 +141,7 @@ SW_TEST_CASE( RestaurantGameModeTest, CommandsBeforeTheRestaurantOpensAreRefused
     SW_EXPECT_FALSE( pGameMode->submitSupply( 0 ) );
     SW_EXPECT_FALSE( pGameMode->submitOpen() );
     SW_EXPECT_FALSE( pGameMode->submitNextDay() );
-    SW_EXPECT_EQUAL( 0, pGameMode->getFirstMenuPrice() );
+    SW_EXPECT_EQUAL( 0, RestaurantGameModeComponentTestAccess::getFirstMenuPrice( *pGameMode ) );
 }
 
 /** @brief [RestaurantGameModeTest] 씬이 가게 카탈로그를 적지 않았으면 오류를 남기고 판을 열지 않는다 — C++ 기본값으로 열지 않는다 */
@@ -168,13 +197,13 @@ SW_TEST_CASE( RestaurantGameModeTest, TwoDaysOfBusinessReachTheTarget )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitBuy( 0 ) );
     SW_EXPECT_EQUAL( 75, fixture._pGameMode->getGold() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitPriceChange( 0, 1 ) );
-    SW_EXPECT_EQUAL( 44, fixture._pGameMode->getFirstMenuPrice() );
+    SW_EXPECT_EQUAL( 44, RestaurantGameModeComponentTestAccess::getFirstMenuPrice( *fixture._pGameMode ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitPriceChange( 0, -1 ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitOpen() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitPriceChange( 0, 1 ) ); // 영업 중에는 메뉴를 바꾸지 않는다
     fixture.runUntilClosed( 200 );
     SW_REQUIRE_EQUAL( RestaurantPhase::Closed, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 5, fixture._pGameMode->findServed().value_or( -1 ) );
+    SW_EXPECT_EQUAL( 5, RestaurantGameModeComponentTestAccess::findServed( *fixture._pGameMode ).value_or( -1 ) );
     SW_EXPECT_TRUE( fixture._soundPlayer.countPosted( "RestaurantOrder" ) >= 5 ); // 낸 손님은 모두 시켰다
     SW_EXPECT_EQUAL( 155, fixture._pGameMode->getTotalProfit() );                 // 5 × 40 - 5 × 5 - 급여 20
     SW_EXPECT_EQUAL( 255, fixture._pGameMode->getGold() );                        // 75 + 200 - 20
@@ -184,7 +213,7 @@ SW_TEST_CASE( RestaurantGameModeTest, TwoDaysOfBusinessReachTheTarget )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitOpen() ); // 재료 없이 연다 — 손님은 시키지 않고 나간다
     fixture.runUntilClosed( 200 );
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->findServed().value_or( -1 ) );
+    SW_EXPECT_EQUAL( 0, RestaurantGameModeComponentTestAccess::findServed( *fixture._pGameMode ).value_or( -1 ) );
     SW_EXPECT_EQUAL( 135, fixture._pGameMode->getTotalProfit() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitBuy( 0 ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitNextDay() ); // 마지막 날을 닫은 판은 다음 날이 없다
@@ -239,8 +268,8 @@ SW_TEST_CASE( RestaurantGameModeTest, OpenDaySurvivesARoundTrip )
     SW_EXPECT_EQUAL( RestaurantPhase::Closed, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( source._pGameMode->getTotalProfit(), restored._pGameMode->getTotalProfit() );
     SW_EXPECT_EQUAL( source._pGameMode->getGold(), restored._pGameMode->getGold() );
-    SW_EXPECT_EQUAL( source._pGameMode->findReputation().value_or( -1 ), restored._pGameMode->findReputation().value_or( -2 ) );
-    SW_EXPECT_EQUAL( source._pGameMode->findBestCookLevel().value_or( -1 ), restored._pGameMode->findBestCookLevel().value_or( -2 ) );
+    SW_EXPECT_EQUAL( RestaurantGameModeComponentTestAccess::findReputation( *source._pGameMode ).value_or( -1 ), RestaurantGameModeComponentTestAccess::findReputation( *restored._pGameMode ).value_or( -2 ) );
+    SW_EXPECT_EQUAL( RestaurantGameModeComponentTestAccess::findBestCookLevel( *source._pGameMode ).value_or( -1 ), RestaurantGameModeComponentTestAccess::findBestCookLevel( *restored._pGameMode ).value_or( -2 ) );
     restored._manager.endPlay();
     source._manager.endPlay();
 }
@@ -253,10 +282,10 @@ SW_TEST_CASE( RestaurantGameModeTest, StationsStaffAndReputationGrow )
     SW_REQUIRE_TRUE( fixture.initialize( domain, 2, 100 ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getFirstStationCount() );
+    SW_EXPECT_EQUAL( 1, RestaurantGameModeComponentTestAccess::getFirstStationCount( *fixture._pGameMode ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitAddStation( 1 ) ); // 없는 요리
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAddStation( 0 ) );
-    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFirstStationCount() );
+    SW_EXPECT_EQUAL( 2, RestaurantGameModeComponentTestAccess::getFirstStationCount( *fixture._pGameMode ) );
     SW_EXPECT_EQUAL( 85, fixture._pGameMode->getGold() );
     SW_EXPECT_EQUAL( -15, fixture._pGameMode->getTotalProfit() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitBuy( 0 ) );
@@ -264,8 +293,8 @@ SW_TEST_CASE( RestaurantGameModeTest, StationsStaffAndReputationGrow )
     SW_EXPECT_FALSE( fixture._pGameMode->submitAddStation( 0 ) ); // 영업 중에는 들이지 않는다
     fixture.runUntilClosed( 200 );
     SW_EXPECT_EQUAL( 140, fixture._pGameMode->getTotalProfit() ); // 5 × 40 - 5 × 5 - 급여 20 - 15
-    SW_EXPECT_EQUAL( 3, fixture._pGameMode->findBestCookLevel().value_or( -1 ) ); // 요리 다섯 × 경험치 10 = 50, 레벨마다 20
-    SW_EXPECT_TRUE( fixture._pGameMode->findReputation().value_or( 0 ) > 0 );
+    SW_EXPECT_EQUAL( 3, RestaurantGameModeComponentTestAccess::findBestCookLevel( *fixture._pGameMode ).value_or( -1 ) ); // 요리 다섯 × 경험치 10 = 50, 레벨마다 20
+    SW_EXPECT_TRUE( RestaurantGameModeComponentTestAccess::findReputation( *fixture._pGameMode ).value_or( 0 ) > 0 );
     fixture._manager.endPlay();
 }
 
