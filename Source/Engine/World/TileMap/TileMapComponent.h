@@ -17,6 +17,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
+#include "Engine/World/Physics/PhysicsBodyDesc.h"
 #include "Engine/World/TileMap/TileGridUtil.h"
 #include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
@@ -25,7 +26,6 @@
 
 namespace sw
 {
-    struct PhysicsShapeDesc2D;
     struct TileMapData;
     class Material;
     class SceneComponent;
@@ -59,6 +59,60 @@ namespace sw
         /// @brief 한 레이어의 칸 수 상한입니다(1024 × 1024). 칠한 칸만 항목을 들지만 칸마다 브러시 번호 · 애니메이션 표시는 듭니다.
         static constexpr size_t kMaxCellCount = size_t{ 1024 } * 1024;
 
+        /**
+         * @class ChunkCollision
+         * @brief 단단한 칸 표시에서 병합 사각형 · 외곽선 · 청크마다의 2D 정적 바디를 만들고 맞춥니다. 바뀐 청크만 고칩니다.
+         * @details 청크마다 바디 하나(셰이프 여럿)라 칸 하나를 칠하면 그 청크만 바뀌고, 다른 청크에 닿은 쌍은 끝 → 시작을 거짓으로 받지 않는다
+         *          (유니티 TilemapCollider2D 의 늦은 반영 · Godot TileMapLayer 의 사분면 바디). 셰이프는 맵 원점 기준이고, 바디는 배율을 갖지 않아 셰이프에 곱한다.
+         *          브러시 · 타일셋 · 그리기 배치는 알지 못한다. 바디의 자세 · 레이어 · 재질은 부를 때 서술자로 받는다(셰이프 목록은 여기서 채운다).
+         */
+        REFLECT( DevReflect )
+        class SW_API ChunkCollision
+        {
+        public:
+            REFLECT_BODY( DevReflect );
+
+            ChunkCollision();
+
+            /** @brief 새 맵의 칸 표시(@p listSolid, 칸마다 0 또는 1)로 시작합니다. 모든 청크가 더티입니다. 옛 바디는 먼저 `releaseBodies` 로 놓는다. */
+            void reset( const TileChunkGrid& chunkGrid, float32 tileSize, vector<uint8> listSolid );
+            /** @brief 칸 하나를 바꾸고 그 청크를 더티로 표시합니다. 바디는 다음 `flush` 가 고친다. 아직 `reset` 하지 않았거나 맵 밖이면 아무것도 하지 않습니다. */
+            void setSolid( int32 x, int32 y, bool bSolid );
+            /** @brief `flush` 할 것이 있으면 true 입니다. */
+            bool isDirty() const { return _bDirty == SW_TRUE; }
+            /** @brief 병합 사각형 · 외곽선을 다시 구하고 더티 청크의 바디를 맞춥니다. @p pScene 이 nullptr 이면 바디는 두고 사각형 · 외곽선만 구합니다. */
+            void flush( IPhysicsScene2D* pScene, PhysicsBodyDesc2D bodyDesc, const float2& scale );
+            /** @brief 바디를 @p bodyDesc 의 자리 · 회전으로 옮깁니다. 배율이 바뀌었으면 셰이프도 갑니다. 만든 바디가 없으면 아무것도 하지 않습니다. */
+            void followOwner( IPhysicsScene2D& scene, PhysicsBodyDesc2D bodyDesc, const float2& scale );
+            /** @brief 바디를 모두 놓습니다. @p pScene 은 씬이 이미 없으면 nullptr 입니다. */
+            void releaseBodies( IPhysicsScene2D* pScene );
+
+            /** @brief 병합한 사각형(칸 단위)입니다. */
+            const vector<TileRect>& getSolidRects() const { return _listSolidRect; }
+            /** @brief 외곽선 토막(칸 꼭짓점 단위)입니다. */
+            const vector<TileEdge>& getOutlineEdges() const { return _listOutlineEdge; }
+
+        private:
+            /** @brief 더티 청크의 바디를 맞춥니다. 배율이 지금 셰이프와 다르면 모든 청크가 더티다. */
+            void updateBodies( IPhysicsScene2D& scene, PhysicsBodyDesc2D& inoutDesc, const float2& scale );
+            /** @brief 청크 하나의 바디를 맞춥니다. 바디가 있으면 셰이프만 가고, 없으면 만들고, 단단한 칸이 없으면 놓습니다. */
+            void updateChunkBody( int32 chunkIndex, IPhysicsScene2D& scene, PhysicsBodyDesc2D& inoutDesc );
+            /** @brief 청크 하나의 병합 사각형 셰이프를 지금 배율(`_scale`)로 만듭니다(맵 원점 기준). */
+            void makeChunkShapes( int32 chunkIndex, vector<PhysicsShapeDesc2D>& outListShape ) const;
+
+        private:
+            TileChunkGrid    _chunkGrid;
+            float32          _tileSize;
+            float2           _scale;           ///< 바디 셰이프를 만든 축 배율
+            vector<uint8>    _listSolid;       ///< 칸마다 단단한지
+            vector<TileRect> _listSolidRect;   ///< 병합한 충돌 사각형
+            vector<TileEdge> _listOutlineEdge; ///< 외곽선 토막
+            PROPERTY( NoSave )
+            vector<PhysicsBodyHandle> _listChunkBody;  ///< 청크마다 정적 바디 하나(빈 청크는 무효 핸들). 짓기 전이거나 놓은 뒤면 비어 있다
+            vector<uint8>             _listChunkDirty; ///< 바디를 다시 맞출 청크
+            uint8                     _bDirty : 1;     ///< 칸이 바뀐 뒤 `flush` 하지 않았는가
+        };
+
         explicit TileMapComponent( GameObject& owner );
         /** @brief 청크 배치를 놓습니다. */
         ~TileMapComponent() override;
@@ -77,7 +131,7 @@ namespace sw
         SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 병합된 충돌 사각형(칸 단위)입니다. */
-        const vector<TileRect>& getSolidRects() const { return _listSolidRect; }
+        const vector<TileRect>& getSolidRects() const { return _collision.getSolidRects(); }
         /** @brief 외곽선 토막을 월드 (x0, y0, x1, y1) 로 옮깁니다. 바깥쪽 방향은 @p outListOutward 에 같은 순서로 넣습니다. */
         void computeWorldOutline( vector<float4>& outListSegment, vector<float2>& outListOutward ) const;
         /** @brief 칸마다 이동 비용(`NavGrid` 와 같은 값)을 만듭니다. */
@@ -110,23 +164,14 @@ namespace sw
         void refreshChunkCells( int32 chunkIndex );
         /** @brief 칸 하나의 스프라이트 항목을 맞춥니다(모습 · 자리 · 보임). 배치가 없는 청크에 보일 칸이 생기면 그 청크를 틱 뒤에 만듭니다. */
         void refreshCellEntry( int32 x, int32 y );
-        /** @brief 단단한 칸 표시에서 외곽선 · 병합 사각형을 다시 구하고 모든 청크 바디를 다시 만듭니다(읽기 · 다시 짓기). */
+        /** @brief 읽은 맵의 단단한 칸으로 외곽선 · 병합 사각형 · 모든 청크 바디를 새로 만듭니다(읽기 · 다시 짓기). */
         void refreshCollision();
-        /** @brief 칸을 칠해 바뀐 청크를 표시합니다 — 바디는 다음 틱에 그 청크만 한 번 다시 만든다(`flushCollision`). */
-        void markCollisionDirty( int32 chunkIndex );
-        /** @brief 표시된 청크 바디만 다시 만들고 외곽선 · 병합 사각형을 다시 구합니다. 한 프레임에 여러 칸을 칠해도 한 번이다. */
+        /** @brief 칠해서 바뀐 충돌을 반영합니다. 한 프레임에 여러 칸을 칠해도 한 번이다. */
         void flushCollision();
-        /** @brief 청크 하나의 정적 바디(셰이프 여럿, 맵 원점 기준)를 맞춥니다. 바디가 있으면 셰이프만 가고, 없으면 만들고, 단단한 칸이 없으면 놓습니다. */
-        void rebuildChunkBody( int32 chunkIndex, const vector<uint8>& listSolid, IPhysicsScene2D& scene );
-        /** @brief 청크 하나의 병합 사각형 셰이프를 지금 축 배율(`_colliderScale`)로 @p outListShape 에 붙입니다(맵 원점 기준). */
-        void appendChunkShapes( int32 chunkIndex, const vector<uint8>& listSolid, vector<PhysicsShapeDesc2D>& outListShape ) const;
-        /**
-         * @brief 오브젝트가 움직였으면 바디들을 그 자리 · 회전으로 옮깁니다. 배율이 바뀌었으면 바디는 두고 셰이프만 갑니다(`IPhysicsScene::setBodyShape` —
-         *        다시 만들면 맵에 닿아 있던 쌍마다 끝 → 시작이 난다, 감사 S-4).
-         */
+        /** @brief 오브젝트가 움직였으면 바디들을 그 자리 · 회전 · 배율로 맞춥니다. */
         void followOwnerTransform();
-        /** @brief 오브젝트 월드 행렬의 2D 자리 · 회전 · 축 배율입니다(바디는 배율을 갖지 않아 셰이프에 곱한다). */
-        void computeColliderFrame( float2& outOrigin, float32& outAngle, float2& outScale ) const;
+        /** @brief 청크 바디의 서술자(오브젝트의 2D 자리 · 회전, 레이어, 재질)를 만듭니다. 셰이프는 비어 있고 축 배율은 @p outScale 에 넣습니다. */
+        PhysicsBodyDesc2D makeColliderDesc( float2& outScale ) const;
         /** @brief 만든 물리 바디를 모두 뺍니다. */
         void removePhysicsBodies();
         /** @brief `_tileMapPath` 의 맵과 그 타일셋을 읽습니다. 읽으면 true 입니다(배치 · 바디는 `rebuild` 가 만듭니다). */
@@ -164,8 +209,6 @@ namespace sw
         uint8 _bChunkBuildQueued; ///< 빈 청크에 칠해 배치를 틱 뒤에 만들기로 했는가
 
         PROPERTY( NoSave )
-        uint8 _bCollisionDirty; ///< 표시된 청크가 있는가(`flushCollision`)
-        PROPERTY( NoSave )
         TileMapData                    _map;      ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
         shared_ptr<const TileSetAsset> _pTileSet; ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr
         PROPERTY( NoSave )
@@ -181,15 +224,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint32> _listAnimatedCell; ///< 애니메이션 모습을 보이는 칸 번호
         PROPERTY( NoSave )
-        vector<TileRect> _listSolidRect; ///< 병합한 충돌 사각형
-        PROPERTY( NoSave )
-        vector<TileEdge> _listOutlineEdge; ///< 외곽선 토막
-        PROPERTY( NoSave )
-        vector<PhysicsBodyHandle> _listChunkBody; ///< 청크마다 2D 물리 정적 바디 하나(셰이프 여럿, 빈 청크는 무효 핸들) — 맵 원점에 놓아 오브젝트를 따라 옮긴다
-        PROPERTY( NoSave )
-        vector<uint8> _listChunkDirty; ///< 칠해서 바디를 다시 만들 청크(`flushCollision`)
-        PROPERTY( NoSave )
-        float2 _colliderScale; ///< 바디 셰이프를 만든 배율 — 바뀌면 다시 만든다
+        ChunkCollision _collision; ///< 단단한 칸의 사각형 · 외곽선 · 청크 바디
         PROPERTY( NoSave )
         vector<unique_ptr<SpriteInstanceBatch>> _listChunkBatch; ///< 청크마다 배치(빈 청크는 nullptr). 청크 안 칸마다 항목 하나
         PROPERTY( NoSave )

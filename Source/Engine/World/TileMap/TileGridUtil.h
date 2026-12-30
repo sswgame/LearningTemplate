@@ -101,6 +101,8 @@ namespace sw
         /** @brief 단단한 셀과 빈 셀(맵 밖은 빈 셀) 사이의 변을 같은 방향끼리 이어 외곽선 토막으로 만듭니다. */
         static void traceSolidOutline( const vector<uint8>& listSolid, int32 width, int32 height, vector<TileEdge>& outListEdge );
 
+        /** @brief 브러시 번호 + 1(0 = 빈 셀)인 @p brushNumber 가 단단한지입니다. 타일셋에 없는 번호는 false 입니다. */
+        static bool isSolidBrush( const TileSetAsset& tileSet, uint16 brushNumber );
         /** @brief 셀마다 브러시 번호 + 1(0 = 빈 셀)에서 단단한 셀 표시를 만듭니다. */
         static void makeSolidMask( const TileSetAsset& tileSet, const vector<uint16>& listBrushIndex, vector<uint8>& outListSolid );
 

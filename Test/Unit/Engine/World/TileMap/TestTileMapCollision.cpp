@@ -293,6 +293,27 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
 }
 
 /**
+ * @brief [TileMapCollisionTest] 한 프레임에 칸을 칠하고 오너 배율도 바꾸면 칠하지 않은 청크의 셰이프까지 새 배율을 따른다
+ * @details 맵 64 × 1(청크 둘) 벽 한 줄. 청크 0 의 칸 하나를 지우며 가로 2 배로 키운다 — 칠한 청크만 새 배율로 짓고 끝내면 청크 1 의 끝 칸(월드 x = 127)이 빈다.
+ */
+SW_TEST_CASE( TileMapCollisionTest, PaintAndRescaleInOneFrameReshapesEveryChunk )
+{
+    using Internal = TileMapCollisionTestInternal;
+    Internal::Fixture fixture( 64, 1, { 0 } );
+    SW_REQUIRE_NOT_NULL( fixture._pScene );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, TileMapComponentTestAccess::getChunkBodies( *fixture._pTiles ).size() );
+    const PhysicsBodyHandle chunk1 = TileMapComponentTestAccess::getChunkBodies( *fixture._pTiles )[1];
+
+    SW_REQUIRE_TRUE( TileMapComponentTestAccess::setTileBrush( *fixture._pTiles, 3, 0, "" ) );
+    fixture._pRoot->setLocalScale( float3{ 2.0f, 1.0f, 1.0f } );
+    fixture.update( 1 );
+
+    SW_EXPECT_TRUE( chunk1 == TileMapComponentTestAccess::getChunkBodies( *fixture._pTiles )[1] );
+    SW_EXPECT_TRUE( fixture.overlapAt( fixture.toWorld( 3.5f, -0.5f ) ).empty() );
+    SW_EXPECT_TRUE( Internal::contains( fixture.overlapAt( fixture.toWorld( 63.5f, -0.5f ) ), chunk1 ) );
+}
+
+/**
  * @brief [TileMapCollisionTest] 칸마다 이동 비용은 타일셋을 따른다 — 단단한 벽은 못 가는 값(255), 빈 칸은 기본 비용(10)이고 칸 순서는 브러시 격자와 같다
  * @details 맵 3 × 2, 0 행만 벽. `NavGrid` 가 그대로 받는 값이다(`TileGridUtil::makeNavCosts`).
  */

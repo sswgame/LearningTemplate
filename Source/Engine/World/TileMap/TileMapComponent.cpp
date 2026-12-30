@@ -52,7 +52,6 @@ namespace sw
         , _bGenerateColliders{ SW_TRUE }
         , _bLoaded{ SW_FALSE }
         , _bChunkBuildQueued{ SW_FALSE }
-        , _bCollisionDirty{ SW_FALSE }
         , _map{}
         , _pTileSet{}
         , _chunkGrid{}
@@ -61,11 +60,7 @@ namespace sw
         , _listBrushIndex{}
         , _listAnimatedFlag{}
         , _listAnimatedCell{}
-        , _listSolidRect{}
-        , _listOutlineEdge{}
-        , _listChunkBody{}
-        , _listChunkDirty{}
-        , _colliderScale{ 1.0f, 1.0f }
+        , _collision{}
         , _listChunkBatch{}
         , _lastOwnerWorld{ float4x4::Identity }
         , _tileSetReload{}
@@ -130,7 +125,7 @@ namespace sw
             }
         }
         // 이번 틱까지 칠한 칸의 청크 바디를 한 번에(칸마다 맵 전체를 다시 만들지 않는다). 바디를 고치는 것은 씬 쓰기라 틱 뒤(같은 프레임)에 한다.
-        if ( _bCollisionDirty == SW_TRUE )
+        if ( _collision.isDirty() )
         {
             context.deferPostTickOnComponent( *this, []( TileMapComponent& tiles )
             { tiles.flushCollision(); } );
@@ -389,8 +384,8 @@ namespace sw
                 }
             }
         }
-        // 충돌은 그리기 배치와 따로 표시한다. 단단함은 그 칸의 브러시만 보므로 이웃 청크는 그대로다(바디를 아직 짓지 않았으면 표시는 아무것도 하지 않는다).
-        markCollisionDirty( _chunkGrid.computeChunkIndex( x, y ) );
+        // 충돌은 그리기 배치와 따로 표시한다. 단단함은 그 칸의 브러시만 보므로 이웃 청크는 그대로다.
+        _collision.setSolid( x, y, TileGridUtil::isSolidBrush( getTileSet(), value ) );
         return true;
     }
 
@@ -441,7 +436,7 @@ namespace sw
         outListOutward.clear();
         const float32  size  = getTileSet().getTileSize();
         const float4x4 world = getWorldMatrix();
-        for ( const TileEdge& edge : _listOutlineEdge )
+        for ( const TileEdge& edge : _collision.getOutlineEdges() )
         {
             // 격자는 y 가 아래로, 월드는 위로 자란다.
             const float3 start = float3::transform( float3{ static_cast<float32>( edge._start._x ) * size, -static_cast<float32>( edge._start._y ) * size, 0.0f }, world );
@@ -511,109 +506,27 @@ namespace sw
 
     void TileMapComponent::refreshCollision()
     {
-        removePhysicsBodies(); // 다시 읽은 데이터(레이어 · 재질)로 새로 짓는다 — 칠한 칸의 셰이프만 가는 길(`rebuildChunkBody`)과 나눈다
-        _listChunkDirty.assign( static_cast<size_t>( _chunkGrid.getChunkCount() ), 1u );
-        _bCollisionDirty = SW_TRUE;
+        removePhysicsBodies(); // 다시 읽은 데이터(레이어 · 재질)로 새로 짓는다 — 칠한 칸의 셰이프만 가는 길과 나눈다
+        vector<uint8> listSolid;
+        TileGridUtil::makeSolidMask( getTileSet(), _listBrushIndex, listSolid );
+        _collision.reset( _chunkGrid, getTileSet().getTileSize(), std::move( listSolid ) );
         flushCollision();
-    }
-
-    void TileMapComponent::markCollisionDirty( int32 chunkIndex )
-    {
-        if ( chunkIndex < 0 || static_cast<size_t>( chunkIndex ) >= _listChunkDirty.size() )
-            return;
-        _listChunkDirty[static_cast<size_t>( chunkIndex )] = 1u;
-        _bCollisionDirty                                   = SW_TRUE;
     }
 
     void TileMapComponent::flushCollision()
     {
-        if ( _bCollisionDirty == SW_FALSE )
+        if ( _collision.isDirty() == false )
             return;
-        _bCollisionDirty = SW_FALSE;
-        vector<uint8> listSolid;
-        TileGridUtil::makeSolidMask( getTileSet(), _listBrushIndex, listSolid );
-        TileGridUtil::mergeSolidRectangles( listSolid, _map._width, _map._height, _listSolidRect );
-        TileGridUtil::traceSolidOutline( listSolid, _map._width, _map._height, _listOutlineEdge );
-
-        GameObjectManager* pManager = findMutableManager();
-        if ( _bGenerateColliders == false || pManager == nullptr )
-        {
-            removePhysicsBodies();
-            _listChunkDirty.assign( _listChunkDirty.size(), 0u );
-            return;
-        }
         // 타일 충돌은 씬의 2D 물리 씬의 정적 바디다(유니티 TilemapCollider2D) — 강체를 막고, 2D 콜라이더(센서)가 겹침으로 본다.
-        // 청크마다 바디 하나(셰이프 여럿)라 칸 하나를 칠하면 그 청크만 다시 만든다 — 다른 청크에 닿은 쌍은 End → Begin 을 거짓으로 받지 않는다
-        // (유니티 TilemapCollider2D 의 늦은 반영 · Godot TileMapLayer 의 사분면 바디).
-        IPhysicsScene2D* pScene = pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getScene2D();
-        if ( pScene == nullptr )
-            return;
-        _listChunkBody.resize( static_cast<size_t>( _chunkGrid.getChunkCount() ) );
-        for ( int32 chunkIndex = 0; chunkIndex < _chunkGrid.getChunkCount(); ++chunkIndex )
-        {
-            if ( _listChunkDirty[static_cast<size_t>( chunkIndex )] != 0 )
-                rebuildChunkBody( chunkIndex, listSolid, *pScene );
-            _listChunkDirty[static_cast<size_t>( chunkIndex )] = 0u;
-        }
-    }
-
-    void TileMapComponent::rebuildChunkBody( int32 chunkIndex, const vector<uint8>& listSolid, IPhysicsScene2D& scene )
-    {
-        PhysicsBodyHandle& body = _listChunkBody[static_cast<size_t>( chunkIndex )];
-        float2             origin{};
-        float32            angle{ 0.0f };
-        computeColliderFrame( origin, angle, _colliderScale );
-        PhysicsBodyDesc2D desc;
-        appendChunkShapes( chunkIndex, listSolid, desc._listShape );
-        if ( scene.isBodyValid( body ) )
-        {
-            // 단단한 칸이 남으면 바디는 두고 셰이프만 간다 — 다시 만들면 이 청크에 닿아 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌는
-            // 전체 다시 짓기(`refreshCollision`)는 바디를 먼저 놓아 이 길에 오지 않는다.
-            const bool bReshaped = desc._listShape.empty() == false &&
-                                   scene.setBodyShape( body, span<const PhysicsShapeDesc2D>{ desc._listShape.data(), desc._listShape.size() }, _colliderMaterial, 0.0f );
-            if ( bReshaped )
-                return;
-            scene.destroyBody( body );
-        }
-        body = PhysicsBodyHandle{};
-        if ( desc._listShape.empty() )
-            return;
-        desc._position = origin;
-        desc._rotation = angle;
-        desc._type     = PhysicsBodyType::Static;
-        desc._layer    = static_cast<uint8>( _colliderLayer );
-        desc._material = _colliderMaterial;
-        desc._userData = getOwner().getObjectID();
-        body           = scene.createBody( desc );
-    }
-
-    void TileMapComponent::appendChunkShapes( int32 chunkIndex, const vector<uint8>& listSolid, vector<PhysicsShapeDesc2D>& outListShape ) const
-    {
-        const TileRect     chunk   = _chunkGrid.computeChunkRect( chunkIndex );
-        const GridTopology mapGrid = _map.getTopology();
-        const GridTopology chunkGrid( chunk._width, chunk._height );
-        vector<uint8>      listChunkSolid( static_cast<size_t>( chunkGrid.getCellCount() ), 0u );
-        for ( int32 y = 0; y < chunk._height; ++y )
-        {
-            for ( int32 x = 0; x < chunk._width; ++x )
-            {
-                listChunkSolid[chunkGrid.toOffset( x, y )] = listSolid[mapGrid.toOffset( chunk._x + x, chunk._y + y )];
-            }
-        }
-        vector<TileRect> listRect;
-        TileGridUtil::mergeSolidRectangles( listChunkSolid, chunk._width, chunk._height, listRect );
-        const float32 size = getTileSet().getTileSize();
-        for ( const TileRect& rect : listRect )
-        {
-            // 셰이프는 맵 원점(오브젝트 자리) 기준이다 — 칸 (x, y) 는 오른쪽 · 아래(-Y)로 간다. 바디는 배율을 갖지 않아 축 배율을 곱한다.
-            PhysicsShapeDesc2D shape;
-            shape._type          = PhysicsShapeType2D::Box;
-            shape._halfExtents   = float2{ static_cast<float32>( rect._width ) * size * 0.5f * MathUtil::abs( _colliderScale._x ),
-                                           static_cast<float32>( rect._height ) * size * 0.5f * MathUtil::abs( _colliderScale._y ) };
-            shape._localPosition = float2{ ( static_cast<float32>( chunk._x + rect._x ) + static_cast<float32>( rect._width ) * 0.5f ) * size * _colliderScale._x,
-                                           -( static_cast<float32>( chunk._y + rect._y ) + static_cast<float32>( rect._height ) * 0.5f ) * size * _colliderScale._y };
-            outListShape.push_back( shape );
-        }
+        GameObjectManager* pManager = findMutableManager();
+        IPhysicsScene2D*   pScene   = nullptr;
+        if ( _bGenerateColliders == SW_TRUE && pManager != nullptr )
+            pScene = pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getScene2D();
+        else
+            removePhysicsBodies();
+        float2            scale{};
+        PhysicsBodyDesc2D desc = makeColliderDesc( scale );
+        _collision.flush( pScene, std::move( desc ), scale );
     }
 
     void TileMapComponent::followOwnerTransform()
@@ -622,56 +535,93 @@ namespace sw
         IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D() : nullptr;
         if ( pScene == nullptr )
             return;
-        float2  origin{};
-        float32 angle{ 0.0f };
-        float2  scale{};
-        computeColliderFrame( origin, angle, scale );
-        const bool    bScaleChanged = MathUtil::abs( scale._x - _colliderScale._x ) > MathUtil::kEpsilon || MathUtil::abs( scale._y - _colliderScale._y ) > MathUtil::kEpsilon;
-        vector<uint8> listSolid;
-        if ( bScaleChanged )
-        {
-            _colliderScale = scale;
-            TileGridUtil::makeSolidMask( getTileSet(), _listBrushIndex, listSolid );
-        }
-        for ( int32 chunkIndex = 0; chunkIndex < static_cast<int32>( _listChunkBody.size() ); ++chunkIndex )
-        {
-            PhysicsBodyHandle& body = _listChunkBody[static_cast<size_t>( chunkIndex )];
-            if ( pScene->isBodyValid( body ) == false )
-                continue;
-            if ( bScaleChanged )
-            {
-                // 셰이프 크기가 바뀐다 — 바디는 두고 셰이프만 간다(청크마다 바디가 있으면 단단한 칸이 있다).
-                vector<PhysicsShapeDesc2D> listShape;
-                appendChunkShapes( chunkIndex, listSolid, listShape );
-                if ( pScene->setBodyShape( body, span<const PhysicsShapeDesc2D>{ listShape.data(), listShape.size() }, _colliderMaterial, 0.0f ) == false )
-                {
-                    pScene->destroyBody( body );
-                    body = PhysicsBodyHandle{};
-                    continue;
-                }
-            }
-            pScene->setBodyTransform( body, origin, angle );
-        }
+        float2            scale{};
+        PhysicsBodyDesc2D desc = makeColliderDesc( scale );
+        _collision.followOwner( *pScene, std::move( desc ), scale );
     }
 
-    void TileMapComponent::computeColliderFrame( float2& outOrigin, float32& outAngle, float2& outScale ) const
+    PhysicsBodyDesc2D TileMapComponent::makeColliderDesc( float2& outScale ) const
     {
-        const float4x4 world  = getWorldMatrix();
-        const float3   origin = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, world );
-        const float3   axisX  = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, world ) - origin;
-        const float3   axisY  = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, world ) - origin;
-        outOrigin             = float2{ origin._x, origin._y };
-        outAngle              = MathUtil::atan2( axisX._y, axisX._x );
+        const float4x4    world  = getWorldMatrix();
+        const float3      origin = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, world );
+        const float3      axisX  = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, world ) - origin;
+        const float3      axisY  = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, world ) - origin;
+        PhysicsBodyDesc2D desc;
+        desc._position = float2{ origin._x, origin._y };
+        desc._rotation = MathUtil::atan2( axisX._y, axisX._x );
+        desc._type     = PhysicsBodyType::Static;
+        desc._layer    = static_cast<uint8>( _colliderLayer );
+        desc._material = _colliderMaterial;
+        desc._userData = getOwner().getObjectID();
         // 거울(음수 배율)은 회전으로 담지 못한다 — Y 배율의 부호로 실어 셰이프 자리를 뒤집는다(Godot 은 변환 행렬째, 유니티는 셰이프를 다시 굽는다).
         const float32 handedness = axisX._x * axisY._y - axisX._y * axisY._x;
         const float32 lengthY    = MathUtil::sqrt( axisY._x * axisY._x + axisY._y * axisY._y );
         outScale                 = float2{ MathUtil::sqrt( axisX._x * axisX._x + axisX._y * axisX._y ), handedness < 0.0f ? -lengthY : lengthY };
+        return desc;
     }
 
     void TileMapComponent::removePhysicsBodies()
     {
         GameObjectManager* pManager = findMutableManager();
-        IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D() : nullptr;
+        _collision.releaseBodies( pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D() : nullptr );
+    }
+
+    TileMapComponent::ChunkCollision::ChunkCollision()
+        : _chunkGrid{}
+        , _tileSize{ 0.0f }
+        , _scale{ 1.0f, 1.0f }
+        , _listSolid{}
+        , _listSolidRect{}
+        , _listOutlineEdge{}
+        , _listChunkBody{}
+        , _listChunkDirty{}
+        , _bDirty{ SW_FALSE }
+    {
+    }
+
+    void TileMapComponent::ChunkCollision::reset( const TileChunkGrid& chunkGrid, float32 tileSize, vector<uint8> listSolid )
+    {
+        SW_ASSERT( listSolid.size() == static_cast<size_t>( chunkGrid._map.getCellCount() ) );
+        _chunkGrid = chunkGrid;
+        _tileSize  = tileSize;
+        _listSolid = std::move( listSolid );
+        _listChunkDirty.assign( static_cast<size_t>( _chunkGrid.getChunkCount() ), SW_TRUE );
+        _bDirty = SW_TRUE;
+    }
+
+    void TileMapComponent::ChunkCollision::setSolid( int32 x, int32 y, bool bSolid )
+    {
+        const optional<size_t> cellIndex = _chunkGrid._map.findOffset( x, y );
+        if ( cellIndex.has_value() == false )
+            return;
+        _listSolid[*cellIndex]                                                       = bSolid ? SW_TRUE : SW_FALSE;
+        _listChunkDirty[static_cast<size_t>( _chunkGrid.computeChunkIndex( x, y ) )] = SW_TRUE;
+        _bDirty                                                                      = SW_TRUE;
+    }
+
+    void TileMapComponent::ChunkCollision::flush( IPhysicsScene2D* pScene, PhysicsBodyDesc2D bodyDesc, const float2& scale )
+    {
+        _bDirty = SW_FALSE;
+        TileGridUtil::mergeSolidRectangles( _listSolid, _chunkGrid._map._width, _chunkGrid._map._height, _listSolidRect );
+        TileGridUtil::traceSolidOutline( _listSolid, _chunkGrid._map._width, _chunkGrid._map._height, _listOutlineEdge );
+        if ( pScene != nullptr )
+            updateBodies( *pScene, bodyDesc, scale );
+    }
+
+    void TileMapComponent::ChunkCollision::followOwner( IPhysicsScene2D& scene, PhysicsBodyDesc2D bodyDesc, const float2& scale )
+    {
+        if ( _listChunkBody.empty() )
+            return;
+        updateBodies( scene, bodyDesc, scale );
+        for ( const PhysicsBodyHandle& body : _listChunkBody )
+        {
+            if ( scene.isBodyValid( body ) )
+                scene.setBodyTransform( body, bodyDesc._position, bodyDesc._rotation );
+        }
+    }
+
+    void TileMapComponent::ChunkCollision::releaseBodies( IPhysicsScene2D* pScene )
+    {
         if ( pScene != nullptr )
         {
             for ( const PhysicsBodyHandle& body : _listChunkBody )
@@ -681,6 +631,71 @@ namespace sw
             }
         }
         _listChunkBody.clear();
+        _listChunkDirty.assign( _listChunkDirty.size(), SW_TRUE ); // 바디가 없으니 다음에 지을 때는 모든 청크다
+    }
+
+    void TileMapComponent::ChunkCollision::updateBodies( IPhysicsScene2D& scene, PhysicsBodyDesc2D& inoutDesc, const float2& scale )
+    {
+        // 배율은 모든 청크의 셰이프에 든다 — 칠한 청크만 새 배율로 짓고 배율을 적으면 나머지 청크는 옛 크기로 남는다.
+        const bool bScaleChanged = MathUtil::abs( scale._x - _scale._x ) > MathUtil::kEpsilon || MathUtil::abs( scale._y - _scale._y ) > MathUtil::kEpsilon;
+        if ( bScaleChanged )
+        {
+            _scale = scale;
+            _listChunkDirty.assign( _listChunkDirty.size(), SW_TRUE );
+        }
+        _listChunkBody.resize( _listChunkDirty.size() );
+        for ( int32 chunkIndex = 0; chunkIndex < _chunkGrid.getChunkCount(); ++chunkIndex )
+        {
+            uint8& bChunkDirty = _listChunkDirty[static_cast<size_t>( chunkIndex )];
+            if ( bChunkDirty == SW_TRUE )
+                updateChunkBody( chunkIndex, scene, inoutDesc );
+            bChunkDirty = SW_FALSE;
+        }
+    }
+
+    void TileMapComponent::ChunkCollision::updateChunkBody( int32 chunkIndex, IPhysicsScene2D& scene, PhysicsBodyDesc2D& inoutDesc )
+    {
+        PhysicsBodyHandle& body = _listChunkBody[static_cast<size_t>( chunkIndex )];
+        makeChunkShapes( chunkIndex, inoutDesc._listShape );
+        if ( scene.isBodyValid( body ) )
+        {
+            // 단단한 칸이 남으면 바디는 두고 셰이프만 간다 — 다시 만들면 이 청크에 닿아 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌는
+            // 전체 다시 짓기(`refreshCollision`)는 바디를 먼저 놓아 이 길에 오지 않는다.
+            const bool bReshaped = inoutDesc._listShape.empty() == false &&
+                                   scene.setBodyShape( body, span<const PhysicsShapeDesc2D>{ inoutDesc._listShape.data(), inoutDesc._listShape.size() }, inoutDesc._material, 0.0f );
+            if ( bReshaped )
+                return;
+            scene.destroyBody( body );
+        }
+        body = inoutDesc._listShape.empty() ? PhysicsBodyHandle{} : scene.createBody( inoutDesc );
+    }
+
+    void TileMapComponent::ChunkCollision::makeChunkShapes( int32 chunkIndex, vector<PhysicsShapeDesc2D>& outListShape ) const
+    {
+        outListShape.clear();
+        const TileRect     chunk = _chunkGrid.computeChunkRect( chunkIndex );
+        const GridTopology chunkCells( chunk._width, chunk._height );
+        vector<uint8>      listChunkSolid( static_cast<size_t>( chunkCells.getCellCount() ), 0u );
+        for ( int32 y = 0; y < chunk._height; ++y )
+        {
+            for ( int32 x = 0; x < chunk._width; ++x )
+            {
+                listChunkSolid[chunkCells.toOffset( x, y )] = _listSolid[_chunkGrid._map.toOffset( chunk._x + x, chunk._y + y )];
+            }
+        }
+        vector<TileRect> listRect;
+        TileGridUtil::mergeSolidRectangles( listChunkSolid, chunk._width, chunk._height, listRect );
+        for ( const TileRect& rect : listRect )
+        {
+            // 셰이프는 맵 원점(오브젝트 자리) 기준이다 — 칸 (x, y) 는 오른쪽 · 아래(-Y)로 간다. 바디는 배율을 갖지 않아 축 배율을 곱한다.
+            PhysicsShapeDesc2D shape;
+            shape._type          = PhysicsShapeType2D::Box;
+            shape._halfExtents   = float2{ static_cast<float32>( rect._width ) * _tileSize * 0.5f * MathUtil::abs( _scale._x ),
+                                           static_cast<float32>( rect._height ) * _tileSize * 0.5f * MathUtil::abs( _scale._y ) };
+            shape._localPosition = float2{ ( static_cast<float32>( chunk._x + rect._x ) + static_cast<float32>( rect._width ) * 0.5f ) * _tileSize * _scale._x,
+                                           -( static_cast<float32>( chunk._y + rect._y ) + static_cast<float32>( rect._height ) * 0.5f ) * _tileSize * _scale._y };
+            outListShape.push_back( shape );
+        }
     }
 
     SW_COMPONENT_STATE_CODEC( TileMapComponent )

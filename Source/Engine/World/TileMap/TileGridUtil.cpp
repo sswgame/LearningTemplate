@@ -145,15 +145,18 @@ namespace sw
         }
     }
 
-    void TileGridUtil::makeSolidMask( const TileSetAsset& tileSet, const vector<uint16>& listBrushIndex, vector<uint8>& outListSolid )
+    bool TileGridUtil::isSolidBrush( const TileSetAsset& tileSet, uint16 brushNumber )
     {
         const vector<TileBrush>& listBrush = tileSet.getBrushes();
+        return brushNumber != 0 && brushNumber <= listBrush.size() && listBrush[brushNumber - 1u]._bSolid != SW_FALSE;
+    }
+
+    void TileGridUtil::makeSolidMask( const TileSetAsset& tileSet, const vector<uint16>& listBrushIndex, vector<uint8>& outListSolid )
+    {
         outListSolid.assign( listBrushIndex.size(), 0 );
         for ( size_t cellIndex = 0; cellIndex < listBrushIndex.size(); ++cellIndex )
         {
-            const uint16 brushNumber = listBrushIndex[cellIndex];
-            const bool   bSolidBrush = brushNumber != 0 && brushNumber <= listBrush.size() && listBrush[brushNumber - 1u]._bSolid != SW_FALSE;
-            if ( bSolidBrush )
+            if ( isSolidBrush( tileSet, listBrushIndex[cellIndex] ) )
                 outListSolid[cellIndex] = 1;
         }
     }
