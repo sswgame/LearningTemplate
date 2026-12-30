@@ -644,6 +644,30 @@ SW_TEST_CASE( NetMessageRouterTest, OneRangeHasOneTableVersionAndTheRouterTypeIs
 }
 
 /**
+ * @brief [NetMessageRouterTest] 한 영역은 세션 내내 표 하나다 — 앞 처리기를 뗀 뒤에도 다른 표는 달리지 않고, 세션이 닫히면 달린다
+ * @details 고치기 전에는 떼면 다른 표가 달렸다. 씬을 넘으며 표를 바꿔 다는 허브의 두 영역이 상대가 앞 씬에 있는 동안 판 맞춤에서 끊겼다.
+ */
+SW_TEST_CASE( NetMessageRouterTest, OneRangeKeepsItsTableForTheWholeSession )
+{
+    NetMessageRouter router;
+    CountingHandler  firstScene{ NetMessageRange::kGame, kGameType1, 7u };
+    CountingHandler  sameTable{ NetMessageRange::kGame, kGameType2, 7u };
+    CountingHandler  otherTable{ NetMessageRange::kGame, kGameType1, 8u };
+    Subscription     subscription = router.registerHandler( &firstScene );
+    SW_REQUIRE_TRUE( subscription.isActive() );
+    subscription.reset();
+
+    SW_EXPECT_LOG( "Net.RouterTableVersionConflict" );
+    SW_EXPECT_FALSE( router.registerHandler( &otherTable ).isActive() );
+    subscription = router.registerHandler( &sameTable );
+    SW_EXPECT_TRUE( subscription.isActive() );
+
+    router.closeSession();
+    subscription = router.registerHandler( &otherTable );
+    SW_EXPECT_TRUE( subscription.isActive() );
+}
+
+/**
  * @brief [NetMessageRouterTest] 서버의 월드 세대가 연결된 클라이언트와 뒤에 붙은 클라이언트에 닿고, 세션이 닫히면 0 이 된다
  */
 SW_TEST_CASE( NetMessageRouterTest, WorldGenerationReachesEveryClient )

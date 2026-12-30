@@ -171,7 +171,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr int32 kMaxBagBytes = 32 * 1024; ///< 가방 상태의 상한. 신뢰 메시지 하나(`HubBagMessage`)에 들어간다
+        static constexpr int32 kMaxBagBytes = 32 * 1024; ///< 가방 상태의 상한. 신뢰 메시지 하나(`HubBagUpdateMessage`)에 들어간다
 
         PROPERTY( SaveGame, Replicated, Min = 1 )
         int32 _level{ 1 };

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
+#include "Game/Framework/Runtime/Character/Combat/TimedEffectComponent.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    ShooterEffectComponent::ShooterEffectComponent( GameObject& owner )
+    TimedEffectComponent::TimedEffectComponent( GameObject& owner )
         : Component{ owner }
         , _remaining{}
         , _bShowing{ SW_FALSE }
@@ -21,23 +21,23 @@ namespace sw
     {
     }
 
-    MeshComponent* ShooterEffectComponent::spawnFromPool( GameObjectManager& manager, PrefabPool& inoutPool, uint32 maxBusyCount, const utf8* pName, Duration lifetimeSeconds )
+    MeshComponent* TimedEffectComponent::spawnFromPool( GameObjectManager& manager, PrefabPool& inoutPool, uint32 maxBusyCount, const utf8* pName, Duration lifetimeSeconds )
     {
         inoutPool.releaseIf( manager, []( const GameObject& object )
         {
-            const ShooterEffectComponent* pEffect = object.getComponent<ShooterEffectComponent>();
+            const TimedEffectComponent* pEffect = object.getComponent<TimedEffectComponent>();
             return pEffect != nullptr && pEffect->isIdle();
         } );
-        GameObject*             pObject = inoutPool.acquireRecycling( manager, maxBusyCount, pName );
-        ShooterEffectComponent* pEffect = pObject != nullptr ? pObject->getComponent<ShooterEffectComponent>() : nullptr;
-        MeshComponent*          pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+        GameObject*           pObject = inoutPool.acquireRecycling( manager, maxBusyCount, pName );
+        TimedEffectComponent* pEffect = pObject != nullptr ? pObject->getComponent<TimedEffectComponent>() : nullptr;
+        MeshComponent*        pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pEffect == nullptr || pMesh == nullptr )
             return nullptr;
         pEffect->activate( lifetimeSeconds );
         return pMesh;
     }
 
-    bool ShooterEffectComponent::placeSegment( MeshComponent& mesh, const float3& from, const float3& to, float32 width )
+    bool TimedEffectComponent::placeSegment( MeshComponent& mesh, const float3& from, const float3& to, float32 width )
     {
         const float3  span   = to - from;
         const float32 length = span.getLength();
@@ -52,13 +52,13 @@ namespace sw
         return true;
     }
 
-    void ShooterEffectComponent::activate( Duration lifetimeSeconds )
+    void TimedEffectComponent::activate( Duration lifetimeSeconds )
     {
         _remaining.start( lifetimeSeconds );
         _bShowing = SW_TRUE;
     }
 
-    void ShooterEffectComponent::onTick( TickContext& context )
+    void TimedEffectComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         if ( _bShowing == SW_FALSE )
@@ -69,7 +69,7 @@ namespace sw
         hide();
     }
 
-    SpawnStateReset ShooterEffectComponent::resetToSpawnState()
+    SpawnStateReset TimedEffectComponent::resetToSpawnState()
     {
         if ( _bShowing == SW_TRUE )
             hide();
@@ -77,7 +77,7 @@ namespace sw
         return SpawnStateReset::Reset;
     }
 
-    void ShooterEffectComponent::hide()
+    void TimedEffectComponent::hide()
     {
         _bShowing            = SW_FALSE;
         MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();

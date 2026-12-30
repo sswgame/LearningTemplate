@@ -68,18 +68,21 @@ namespace
     static_assert( NetObjectIDRange::isDisjoint( kArrEmptyRange ) == false );
     static_assert( kArrDisjointRange[0].contains( 9 ) && kArrDisjointRange[0].contains( 10 ) == false && kArrDisjointRange[1].getCount() == 10 );
 
-    // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xD0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:
-    //     using BadTypes = NetMessageTypeTable<NetIDDesc<struct A, 0xD0>, NetIDDesc<struct B, 0xD0>>; // static_assert: 번호가 겹치거나 정책 범위 밖이다
+    // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xF0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:
+    //     using BadTypes = NetMessageTypeTable<NetIDDesc<struct A, 0xF0>, NetIDDesc<struct B, 0xF0>>; // static_assert: 번호가 겹치거나 정책 범위 밖이다
     //     using MMOTypes = NetMessageTypeTable<NetIDDesc<struct C, 0x40>>;                            // static_assert: 키트 영역(0x40)은 게임 영역 밖이다
     using NetMessageChannelTestMessages             = NetMessageTypeTable<NetIDDesc<struct SnapshotTestMessage, NetMessageRange::kGame>, NetIDDesc<struct ScoreTestMessage, NetMessageRange::kGame + 1>>;
     constexpr NetMessageTypeID kSnapshotTypeForTest = NetMessageChannelTestMessages::get<SnapshotTestMessage>();
     constexpr NetMessageTypeID kScoreTypeForTest    = NetMessageChannelTestMessages::get<ScoreTestMessage>();
 
-    constexpr uint32 kArrTypeInGame[]   = { 0xD0, 0xFF };
+    constexpr uint32 kArrTypeInGame[]   = { 0xF0, 0xFF };
     constexpr uint32 kArrTypeInKit[]    = { 0x40 };
-    constexpr uint32 kArrTypeRepeated[] = { 0xD1, 0xD1 };
+    constexpr uint32 kArrTypeInMatch[]  = { 0xD0 };
+    constexpr uint32 kArrTypeInKick[]   = { 0xE0 };
+    constexpr uint32 kArrTypeRepeated[] = { 0xF1, 0xF1 };
     static_assert( NetMessageTypeID::isValidTable( kArrTypeInGame ) );
     static_assert( NetMessageTypeID::isValidTable( kArrTypeInKit ) == false );
+    static_assert( NetMessageTypeID::isValidTable( kArrTypeInMatch ) == false && NetMessageTypeID::isValidTable( kArrTypeInKick ) == false ); // 판 복제 · 추방은 게임 영역이 아니다
     static_assert( NetMessageTypeID::isValidTable( kArrTypeRepeated ) == false );
     static_assert( kSnapshotTypeForTest.getValue() == NetMessageRange::kGame && kScoreTypeForTest != kSnapshotTypeForTest );
     // 정책이 다른 번호는 다른 형식이다 — 복제 타입 번호를 메시지 종류 자리에 넘기면 컴파일되지 않는다.

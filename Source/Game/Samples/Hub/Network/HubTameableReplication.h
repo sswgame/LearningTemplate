@@ -23,7 +23,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
-    class HubPawnNetSession;
+    class PawnNetSession;
     class ReplicationClient;
 
     /** @brief 허브에 사는 길들일 수 있는 생물 하나입니다. */
@@ -79,7 +79,7 @@ namespace sw
          * @details 주인의 몸이 @p listBody 에 없으면(접속이 끝났다) 그 생물을 거두고 야생을 다시 세운다.
          *          shortcut: 길든 생물은 접속이 끝나면 사라진다. 보관함(`TamingRosterComponent`)을 계정 진행에 실을 때 거두는 자리에서 보관으로 바꾼다.
          */
-        void publish( GameObjectManager& manager, HubPawnNetSession& session, const vector<HubWildCreatureDef>& listCreature, const vector<HubAvatarBody>& listBody );
+        void publish( GameObjectManager& manager, PawnNetSession& session, const vector<HubWildCreatureDef>& listCreature, const vector<HubAvatarBody>& listBody );
         /** @brief 클라이언트 — 보이는 복제 객체 @p listVisibleNetObjectID(오름차순) 에 맞춰 모습을 세우고 거두고, 자리와 길든 상태를 적습니다. */
         void applyVisible( GameObjectManager& manager, const ReplicationClient& client, const vector<HubWildCreatureDef>& listCreature, const vector<HubAvatarBody>& listBody,
                            const vector<uint32>& listVisibleNetObjectID );

@@ -10,16 +10,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Network/Session/NetMessageBodyCodec.h"
-
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/StrangerBond.h"
-#include "Game/Samples/Hub/Network/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Network/HubNetMessage.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
-#include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -27,21 +24,54 @@ namespace sw
     class INetPeers;
     class NetClock;
 
-    /** @brief 짝에게 내는 신호입니다. 누가 냈는지는 연결이 정하므로 실을 값이 없습니다. */
-    REFLECT()
-    struct StrangerPingBody
+    /** @brief 서버 쪽 — 받은 신호를 쌓고, `update` 가 짝에 적용한 뒤 바뀐 동행만 그 연결에 보냅니다. */
+    class NetStrangerRoadServer final : public NetTableHandler<NetStrangerRoadServer, HubNetMessage::Table, NetMessageDirection::ToServer>
     {
-        REFLECT_BODY();
+    public:
+        NetStrangerRoadServer();
+
+        void initialize( INetPeers* pPeers );
+        void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime );
+
+        NetHandleResult receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& body );
+        void            onPeerEnteredWorld( int32 connectionID ) override;
+        void            onPeerLeftWorld( int32 connectionID ) override;
+
+    private:
+        struct Sent
+        {
+            StrangerPartnerView _view{};
+            int32               _connectionID{ 0 };
+        };
+
+        void removePeer( int32 connectionID );
+
+    private:
+        StrangerPairSet  _pairSet;
+        vector<Sent>     _listSent; ///< 연결마다 마지막으로 보낸 동행
+        vector<int32>    _listPing;
+        NetMessageWriter _writer;
+        INetPeers*       _pPeers;
     };
 
-    /** @brief 동행의 메시지 표입니다. 게임 영역의 넷째 칸을 씁니다. */
-    struct NetStrangerRoadMessage
+    /** @brief 클라이언트 쪽 — 받은 동행을 쥐고, 신호를 서버(연결 0)에 보냅니다. */
+    class NetStrangerRoadClient final : public NetTableHandler<NetStrangerRoadClient, HubNetMessage::Table, NetMessageDirection::ToClient>
     {
-        static constexpr uint8 kRangeBase = HubNetMessageRange::kStrangerRoad;
+    public:
+        NetStrangerRoadClient();
 
-        using Table = NetWorldMessageTable<kRangeBase,
-                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct NetStrangerRoadPingMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, StrangerPingBody>, NetRequestLimit::kCommand>,
-                                           NetMessageBodyDesc<struct NetStrangerRoadStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, StrangerPartnerView>>;
+        void initialize( INetPeers* pPeers );
+        /** @brief 신호를 보냅니다. 서버에 닿을 연결이 없으면 false 입니다. */
+        [[nodiscard]] bool         sendPing();
+        const StrangerPartnerView& getView() const { return _view; }
+
+        NetHandleResult receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& context, const StrangerPartnerView& body );
+        void            onWorldOpened( uint32 generation ) override;
+
+    private:
+        StrangerPartnerView _view;
+        NetMessageWriter    _writer;
+        INetPeers*          _pPeers;
     };
 
     /**
@@ -77,62 +107,12 @@ namespace sw
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:
-        /** @brief 서버 쪽 — 받은 신호를 쌓고, `update` 가 짝에 적용한 뒤 바뀐 동행만 그 연결에 보냅니다. */
-        class Server : public NetTableHandler<Server, NetStrangerRoadMessage::Table, NetMessageDirection::ToServer>
-        {
-        public:
-            Server();
-
-            void initialize( INetPeers* pPeers );
-            void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime );
-
-            NetHandleResult receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& body );
-            void            onPeerEnteredWorld( int32 connectionID ) override;
-            void            onPeerLeftWorld( int32 connectionID ) override;
-
-        private:
-            struct Sent
-            {
-                StrangerPartnerView _view{};
-                int32               _connectionID{ 0 };
-            };
-
-            void removePeer( int32 connectionID );
-
-        private:
-            StrangerPairSet  _pairSet;
-            vector<Sent>     _listSent; ///< 연결마다 마지막으로 보낸 동행
-            vector<int32>    _listPing;
-            NetMessageWriter _writer;
-            INetPeers*       _pPeers;
-        };
-
-        /** @brief 클라이언트 쪽 — 받은 동행을 쥐고, 신호를 서버(연결 0)에 보냅니다. */
-        class Client : public NetTableHandler<Client, NetStrangerRoadMessage::Table, NetMessageDirection::ToClient>
-        {
-        public:
-            Client();
-
-            void initialize( INetPeers* pPeers );
-            /** @brief 신호를 보냅니다. 서버에 닿을 연결이 없으면 false 입니다. */
-            [[nodiscard]] bool         sendPing();
-            const StrangerPartnerView& getView() const { return _view; }
-
-            NetHandleResult receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& context, const StrangerPartnerView& body );
-            void            onWorldOpened( uint32 generation ) override;
-
-        private:
-            StrangerPartnerView _view;
-            NetMessageWriter    _writer;
-            INetPeers*          _pPeers;
-        };
-
         PROPERTY( Category = "Companion", DisplayName = "Rules" )
         StrangerBondRules _rules{};
         PROPERTY( NoSave )
-        Server _server;
+        NetStrangerRoadServer _server;
         PROPERTY( NoSave )
-        Client _client;
+        NetStrangerRoadClient _client;
         PROPERTY( NoSave )
         const NetClock* _pClock; ///< 이 월드의 서버 시계(링크의 라우터가 쥔다)
         PROPERTY( NoSave )

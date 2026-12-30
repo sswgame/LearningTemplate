@@ -13,13 +13,13 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/PawnNetSession.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
-#include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 
 namespace sw
 {
-    void HubTameableReplication::publish( GameObjectManager& manager, HubPawnNetSession& session, const vector<HubWildCreatureDef>& listCreature, const vector<HubAvatarBody>& listBody )
+    void HubTameableReplication::publish( GameObjectManager& manager, PawnNetSession& session, const vector<HubWildCreatureDef>& listCreature, const vector<HubAvatarBody>& listBody )
     {
         const WorldOrigin& origin = manager.getWorldOrigin();
         _listSlot.resize( listCreature.size() ); // 수는 `startRole` 이 id 범위 안으로 확인했다

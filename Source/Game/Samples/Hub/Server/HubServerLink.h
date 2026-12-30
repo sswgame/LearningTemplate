@@ -20,9 +20,8 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
-#include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
-#include "Game/Samples/Hub/Network/HubBagMessage.h"
-#include "Game/Samples/Hub/Network/HubNetMessageRange.h"
+#include "Game/Framework/Runtime/Online/Moderation/SessionKickServer.h"
+#include "Game/Samples/Hub/Network/HubNetMessage.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
 #include "Game/Samples/Hub/Server/HubGroundItems.h"
 #include "Game/Samples/Hub/Server/HubProfileStore.h"
@@ -109,7 +108,7 @@ namespace sw
                 : _owner{ owner }
             {
             }
-            uint8                   getMessageRangeBase() const override { return HubNetMessageRange::kSessionKick; }
+            uint8                   getMessageRangeBase() const override { return NetMessageRange::kGame; }
             uint16                  getMessageTypeMask() const override { return 0; }
             NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
             uint32                  getWireVersion() const override { return kNoMessageTable; } // 연결 사건만 받는다 — 게임 메시지는 키트 표(RemoteCall · MMO)가 싣는다
@@ -124,7 +123,7 @@ namespace sw
         };
 
         /** @brief 허브 월드에 들어온 연결을 받는 처리기입니다. 월드 범위 표의 처리기는 연결 사건을 받지 못해 `NetEvents` 와 따로 둔다. 가방 메시지는 보내기만 한다. */
-        class BagEvents final : public NetTableHandler<BagEvents, HubBagMessage::Table, NetMessageDirection::ToServer>
+        class BagEvents final : public NetTableHandler<BagEvents, HubNetMessage::Table, NetMessageDirection::ToServer>
         {
         public:
             explicit BagEvents( HubServerLink& owner )
@@ -245,7 +244,7 @@ namespace sw
         PROPERTY( NoSave )
         HubServerStats          _stats;
         Subscription            _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
-        HubSessionKickServer    _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)
+        SessionKickServer       _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)
         int32                   _minSessionKickVote;
         int32                   _maxSessionKickBan;
         INetPeers*              _pPeers;

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/Network/HubPawnNetSession.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/PawnNetSession.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    PredictionSmootherDesc HubPawnNetSettings::makeSmoothing() const
+    PredictionSmootherDesc PawnNetSettings::makeSmoothing() const
     {
         PredictionSmootherDesc smoothing;
         smoothing._halfLife     = _smoothingHalfLife;
@@ -19,7 +19,7 @@ namespace sw
         return smoothing;
     }
 
-    HubPawnNetSession::HubPawnNetSession( const NetObjectTypeSet& snapshotTypes )
+    PawnNetSession::PawnNetSession( const NetObjectTypeSet& snapshotTypes )
         : _server{}
         , _client{ snapshotTypes }
         , _interest{}
@@ -29,7 +29,7 @@ namespace sw
     {
     }
 
-    bool HubPawnNetSession::start( const SceneNetContext& link, const HubPawnNetSettings& settings )
+    bool PawnNetSession::start( const SceneNetContext& link, const PawnNetSettings& settings )
     {
         const bool bServer = link._role == NetPeerRole::Server;
         if ( bServer )
@@ -52,14 +52,14 @@ namespace sw
         return true;
     }
 
-    void HubPawnNetSession::stop()
+    void PawnNetSession::stop()
     {
         _routerSubscription.reset();
         _role        = NetSessionRole::None;
         _gimmickTick = 0;
     }
 
-    void HubPawnNetSession::applyGimmicks( GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID )
+    void PawnNetSession::applyGimmicks( GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID )
     {
         const NetSnapshot* pLatest = _client.getLatest();
         if ( pLatest == nullptr || pLatest->_tick == _gimmickTick )

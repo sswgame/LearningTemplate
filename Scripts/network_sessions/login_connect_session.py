@@ -234,8 +234,8 @@ _FLOOR_SCENARIOS = (_scenario("match_floor_first"), _scenario("match_floor_secon
 # 허브 세션 투표 추방 — 시나리오는 띄우는 차례다. 계정 이름 · 비밀번호는 시나리오의 `hub.online.login` 줄과 같아야 한다.
 _KICK_SCENARIOS = tuple(_scenario(name) for name in ("session_voter1", "session_voter2", "session_target", "session_late"))
 _KICK_ACCOUNTS = tuple((f"hub_kick{number}", f"hub_kick{number}_pw_1") for number in range(1, 5))
-_KICK_REMOVED_ID = "HubKick.Removed"
-_KICK_REFUSED_ID = "HubKick.RejoinRefused"
+_KICK_REMOVED_ID = "SessionKick.Removed"
+_KICK_REFUSED_ID = "SessionKick.RejoinRefused"
 _ROOM_SCENARIOS = (_scenario("room_owner"), _scenario("room_guest"))  # 게임 서버의 방장 추방 — 계정은 `_KICK_ACCOUNTS` 의 앞 둘
 _CARDS_SCENARIOS = (_scenario("hub_cards_return"), _scenario("hub_cards_partner"))  # 카드 탁자 재입장 — 계정은 `_KICK_ACCOUNTS` 의 앞 둘
 

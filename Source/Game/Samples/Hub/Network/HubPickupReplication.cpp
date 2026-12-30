@@ -14,9 +14,9 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/PawnNetSession.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
-#include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 
 namespace sw
 {
@@ -28,7 +28,7 @@ namespace sw
     {
     }
 
-    void HubPickupReplication::publish( GameObjectManager& manager, HubPawnNetSession& session )
+    void HubPickupReplication::publish( GameObjectManager& manager, PawnNetSession& session )
     {
         // 사라진 것의 칸을 먼저 비운다. 이번에 놓인 것이 그 칸을 이어 쓴다
         for ( size_t slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )

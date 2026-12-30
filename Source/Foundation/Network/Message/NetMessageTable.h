@@ -268,6 +268,7 @@ namespace sw
         }
 
         static_assert( sizeof...( TMessage ) > 0, "a message table needs at least one message" );
+        static_assert( RangeBase % NetMessageRange::kSize == 0, "a message table starts at the first type of a range - otherwise it reaches into the next range" );
         // 라우터 종류(`NetRouterMessage`)를 표 메시지가 쓰면 받는 라우터가 그 메시지를 제 알림으로 읽는다(판 알림이면 상대 판을 빈 목록으로 덮어 판 맞춤이 꺼진다).
         static_assert( ( ( NetMessageRange::isRouterType( RangeBase + TMessage::kOffset ) == false ) && ... ), "the router owns the last types of the engine range (NetRouterMessage)" );
     };

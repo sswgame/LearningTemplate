@@ -15,25 +15,6 @@ namespace sw
 {
     class AreaSurvivalCatalog;
 
-    /** @brief 명령(`SurvivalCommand`)의 넷 본문입니다. 장비 id(`Craft` · `Equip` · `Use`)는 카탈로그 장비 목록 번호 + 1 로 싣고, 없으면 0 입니다. */
-    REFLECT()
-    struct SurvivalCommandBody
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        SurvivalCommandType _type{ SurvivalCommandType::Move };
-        PROPERTY()
-        int32 _survivor{ 0 };
-        PROPERTY()
-        int32 _value{ 0 };
-        PROPERTY()
-        float2 _point{};
-        PROPERTY()
-        uint32 _gearCode{ 0 };
-        PROPERTY()
-        uint32 _step{ 0 };
-    };
-
     /** @brief 구역 생존의 명령 본문 · 자리 · 봇 · 로그입니다. */
     REFLECT( DevReflect )
     struct AreaSurvivalNetTraits

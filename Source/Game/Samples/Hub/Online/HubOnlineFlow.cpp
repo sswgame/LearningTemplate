@@ -201,7 +201,7 @@ namespace sw
     {
     public:
         /** @param lobby 방 설정을 바꾼 판의 방과 로비 경기의 미니게임입니다. @param sessionKick 내보내진 까닭을 읽습니다. 둘 다 이 객체보다 오래 산다. */
-        MatchSession( Lobby& lobby, HubSessionKickClient& sessionKick )
+        MatchSession( Lobby& lobby, SessionKickClient& sessionKick )
             : _lobby{ lobby }
             , _sessionKick{ sessionKick }
             , _listAssignmentScratch{}
@@ -264,7 +264,7 @@ namespace sw
 
     private:
         Lobby&                   _lobby;
-        HubSessionKickClient&    _sessionKick;
+        SessionKickClient&       _sessionKick;
         vector<MatchAssignment>  _listAssignmentScratch;
         ConsumerToken            _matchToken;    ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
         MatchAssignment          _assignment;    ///< 받은 배정(`_matchID` 가 0 이면 없다)
@@ -451,7 +451,7 @@ namespace sw
     {
         OnlineSessionSubsystem& session  = instance.getSubsystem<OnlineSessionSubsystem>();
         AccountClient* const    pAccount = session.find<AccountClient>();
-        // 전용 서버도 이 흐름을 돌린다. 서버의 같은 라우터는 `HubSessionKickServer` 가 같은 메시지 영역을 쥐므로 클라이언트 역할에만 단다.
+        // 전용 서버도 이 흐름을 돌린다. 서버의 같은 라우터는 `SessionKickServer` 가 같은 메시지 영역을 쥐므로 클라이언트 역할에만 단다.
         NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         if ( netSession.getRole() == NetSessionRole::Client )
             _sessionKick.open( netSession.getRouter() ); // 처리기가 내려갔으면 다시 단다
