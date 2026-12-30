@@ -335,35 +335,12 @@ namespace sw
                 return false;
             }
 
-            /** @brief 식별자 글을 ContainerCategory 로 읽습니다(`REFLECT_CONTAINER( Map )`). */
-            [[nodiscard]] static constexpr bool tryParseContainerCategory( const string_view spelling, ContainerCategory& outType ) noexcept
-            {
-#define REGISTER_CONTAINER_CATEGORY( Name ) \
-    if ( spelling == #Name )                \
-    {                                       \
-        outType = ContainerCategory::Name;  \
-        return true;                        \
-    }
-#include "Core/ReflectionSchema/PredefinedContainerCategory.xxx"
-
-#undef REGISTER_CONTAINER_CATEGORY
-                return false;
-            }
-
             /** @brief @p spelling 을 읽으면 @p expected 가 되는지 봅니다(아래 static_assert 의 자체 검사). */
             static constexpr bool isParsedAs( const string_view spelling, const FunctionNetRole expected ) noexcept
             {
                 FunctionNetRole role = FunctionNetRole::Local;
                 return tryParseFunctionNetRole( spelling, role ) && role == expected;
             }
-            static constexpr bool isParsedAs( const string_view spelling, const ContainerCategory expected ) noexcept
-            {
-                ContainerCategory category = ContainerCategory::None;
-                return tryParseContainerCategory( spelling, category ) && category == expected;
-            }
-
-            /** @brief 줄기를 적지 않은 `REFLECT_CONTAINER` 의 래퍼 줄기입니다(MapWrapper · VectorWrapper). */
-            static const utf8* getDefaultWrapperStem( const ContainerCategory category ) noexcept { return category == ContainerCategory::Map ? "Map" : "Vector"; }
 
             /** @brief 넷 역할은 토큰 자체가 값입니다(`FUNCTION( Server )` → "Server"). */
             static void applyNetRole( ParsedFunctionInfo& target, const string_view value )
@@ -473,8 +450,6 @@ namespace sw
         // 철자 읽기는 표(.xxx)가 정한다. 맞는 철자는 그 값으로, 모르는 철자는 실패로 읽는지 파서 빌드가 본다.
         static_assert( AnnotationLookupInternal::isParsedAs( "Server", FunctionNetRole::Server ) && AnnotationLookupInternal::isParsedAs( "Client", FunctionNetRole::Client ) );
         static_assert( AnnotationLookupInternal::isParsedAs( "InvalidRole", FunctionNetRole::Local ) == false );
-        static_assert( AnnotationLookupInternal::isParsedAs( "Sequence", ContainerCategory::Sequence ) && AnnotationLookupInternal::isParsedAs( "Map", ContainerCategory::Map ) );
-        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidType", ContainerCategory::None ) == false );
 
         // ------------------------------------------------------------------------------
         // 필드 표 — PredefinedAnnotationField.xxx 를 스코프마다 한 번씩 전개한다.
@@ -711,17 +686,6 @@ namespace sw
 
         // 따옴표 안의 `\"` 는 따옴표를 닫지 않는다. 닫는 것으로 세면 그 뒤의 쉼표에서 토큰이 갈라진다(뒷조각은 "모르는 토큰").
         return StringUtil::splitToStrings( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } );
-    }
-
-    bool AnnotationLookup::parseReflectContainer( const string_view spelling, ContainerCategory& outType, string& outWrapperStem )
-    {
-        const vector<string> listToken = splitAnnotationArgs( annotationArgumentText( spelling, annotation::kReflectContainer._pPrefix ) );
-        if ( listToken.empty() || listToken.size() > 2 )
-            return false;
-        if ( AnnotationLookupInternal::tryParseContainerCategory( listToken[0], outType ) == false || outType == ContainerCategory::None )
-            return false;
-        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( AnnotationLookupInternal::getDefaultWrapperStem( outType ) );
-        return true;
     }
 
     /**

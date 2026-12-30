@@ -6,8 +6,8 @@
  *
  *          매크로마다 그 자리에 `static_assert` 하나를 둡니다. 부르지 않는 람다 안의 검사용 구조체이고, 인자를 그 함수 본문의 `AnnotationKey::use( 인자 )` 로 풉니다.
  *          구조체가 키를 정적 멤버로 가진 `attr::*Keys` 를 상속하므로 인자 위치에서 키가 먼저 찾아집니다(완성 · 호버).
- *          REFLECT · PROPERTY · ENUM · REFLECT_CONTAINER 의 값은 뒤에 선언될 이름(열거자 `Invalid = Unknown`, 메서드 `ReadValidate = validateFoo`)이나
- *          단위 철자(`Units = m`)일 수 있어 모르는 이름은 템플릿 인스턴스화로 미룹니다(MS 호환 모드의 dependent base 찾기). 그래서 이 넷의 키 오타는
+ *          REFLECT · PROPERTY · ENUM 의 값은 뒤에 선언될 이름(열거자 `Invalid = Unknown`, 메서드 `ReadValidate = validateFoo`)이나
+ *          단위 철자(`Units = m`)일 수 있어 모르는 이름은 템플릿 인스턴스화로 미룹니다(MS 호환 모드의 dependent base 찾기). 그래서 이 셋의 키 오타는
  *          편집기가 잡지 않고 ReflectionParser 가 "모르는 키" 로 거절합니다(같은 검사를 두 곳에 두지 않는다).
  *          FUNCTION 은 값에 모르는 이름이 오지 않으므로 미루지 않고(STRICT), 오타는 그 자리의 "undeclared identifier" 오류입니다.
  *          키 목록은 `AnnotationKey.h` 가 정본 표 `PredefinedAnnotationField.xxx` 를 펼쳐 만듭니다.
@@ -59,7 +59,6 @@
 #undef PROPERTY
 #undef FUNCTION
 #undef ENUM
-#undef REFLECT_CONTAINER
 
 #define REFLECT( ... )                           \
     SW_REFLECT_ATTR_DEFERRED_OPEN( ReflectKeys ) \
@@ -90,4 +89,3 @@
         SW_REFLECT_ATTR_STRICT_OPEN( FunctionKeys )           \
         __VA_ARGS__ SW_REFLECT_ATTR_STRICT_CLOSE return true; \
     }
-#define REFLECT_CONTAINER( ... ) SW_REFLECT_ATTR_DEFERRED_OPEN( ContainerKeys ) __VA_ARGS__ SW_REFLECT_ATTR_DEFERRED_CLOSE

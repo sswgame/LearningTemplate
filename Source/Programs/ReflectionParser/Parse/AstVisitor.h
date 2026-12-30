@@ -44,7 +44,7 @@ namespace sw
         static constexpr int32 kNoTarget = constant::InvalidIndex::kInt32;
 
         static CXChildVisitResult visitCursor( CXCursor cursor, CXCursor parent, CXClientData clientData );
-        /** @brief 대상 헤더의 글에서 `#if` 아래 놓인 리플렉션 매크로(REFLECT · ENUM · PROPERTY · FUNCTION · REFLECT_CONTAINER · REFLECT_BODY)를 찾아 알립니다. 없으면 true 입니다(W-R3 d). */
+        /** @brief 대상 헤더의 글에서 `#if` 아래 놓인 리플렉션 매크로(REFLECT · ENUM · PROPERTY · FUNCTION · REFLECT_BODY)를 찾아 알립니다. 없으면 true 입니다(W-R3 d). */
         bool validateConditionalReflectMacros( CXFile file, const string& path ) const;
         /** @brief 다듬은 줄이 줄 머리 리플렉션 매크로 호출(`NAME(` · `NAME (`)로 시작하면 true 입니다. */
         static bool startsWithReflectMacro( string_view line );
@@ -59,7 +59,7 @@ namespace sw
          */
         [[nodiscard]] bool tryResolveHiddenNested( CXCursor cursor, const string& fullyQualifiedName, bool& outbHidden ) const;
         /**
-         * @brief 형식 앞 표식(`REFLECT` · `ENUM` · `REFLECT_CONTAINER` 의 static_assert) 하나입니다. 다음에 방문하는 형제 선언과 짝짓습니다.
+         * @brief 형식 앞 표식(`REFLECT` · `ENUM` 의 static_assert) 하나입니다. 다음에 방문하는 형제 선언과 짝짓습니다.
          * @details libclang 에 "앞 형제" API 가 없어 순회 순서로 짝짓는다 — 표식 다음 방문 커서가 같은 부모면 바로 다음 형제다.
          */
         struct PendingMarker
@@ -77,8 +77,6 @@ namespace sw
         /** @brief 표식이 있는데 @p next 가 그 표식이 가리킬 선언이 아니면 알리고 그 헤더를 실패로 둡니다. 표식이 없으면 아무것도 하지 않습니다. */
         void reportUnpairedMarker( const PendingMarker& marker, CXCursor next );
         void reportMarker( const PendingMarker& marker, string_view reason );
-        /** @brief `REFLECT_CONTAINER( 종류[, 래퍼] )` 의 인자가 맞는지 봅니다. 틀리면 알리고 그 헤더를 실패로 둡니다. */
-        void validateContainerMarker( const PendingMarker& marker, CXCursor declaration );
         /** @brief struct · class 하나입니다. REFLECT 표식(@p pReflectSpelling)이 있으면 수집하고, 없는데 REFLECT_BODY 만 있으면 오류입니다. */
         void onStructDeclaration( CXCursor cursor, const string* pReflectSpelling, ParsedHeader& outHeader );
         void onEnumDeclaration( CXCursor cursor, const string& spelling, ParsedHeader& outHeader );

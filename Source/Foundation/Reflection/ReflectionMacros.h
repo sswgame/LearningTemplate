@@ -4,17 +4,16 @@
  * @details
  * 사용 패턴 요약:
  *   - 일반 타입: REFLECT() + PROPERTY() / FUNCTION()
- *   - 이름 변경 창구: REFLECT(Alias=…) · ENUM(Alias=…) / ENUM(ValueAlias="Old:New, …") / ENUM(Removed="Old:Replacement") / PROPERTY(Alias="hp, HitPoints")
+ *   - 이름 변경 창구: REFLECT(Alias=…) · ENUM(Alias=…) / ENUM(ValueAlias="Old:Current, …") / PROPERTY(Alias="hp, HitPoints")
  *     실제 게임 데이터가 생긴 뒤 이름을 바꾸거나 지울 때만 씁니다. 그 전에는 이름을 바꾸고 데이터를 새 이름으로 다시 씁니다(엔진 · 게임 코드에 별칭이 없습니다).
  *     옛 이름은 읽기 호환용이라 스키마 결합형 스키마 해시에 들어가지 않고, 선언 없이 지우거나 바꾼 이름은 읽기가 실패합니다.
  *   - 열거자 표시 메타: `Red ENUMERATOR( DisplayName = "빨강", Tooltip = "…", Hidden ),` (언리얼 UMETA)
  *   - ENUM(Flags): 비트 연산자를 켭니다. ENUM(Invalid=…, Count=…): getEnumName 의 센티널. 끝 열거자 `Count` 는 적지 않아도 Count 센티널이다
- *   - 직접 만든 컨테이너: 타입에 REFLECT_CONTAINER(...) 한 번 → 필드는 PROPERTY() 만
  *   - StaticType 필요: REFLECT_BODY()
  *   - 기반이 virtual getTypeInfo() 를 둔 파생(위젯 · 화면 · 뷰모델 · 어빌리티): REFLECT_BODY( Override )
  *   - `REFLECT( DevReflect )` 형식의 몸통: REFLECT_BODY( DevReflect ). 옵션은 새 매크로가 아니라 괄호 안 지정자다
  *   - 인터페이스 내보내기: `PROPERTY( Interface = I ) XxxPort<주인> _port{ *this };`
- *   - std:: / int32 등: ReflectBuiltins.xxx (TypeInfo 는 ReflectBuiltins.gen.cpp)
+ *   - 컨테이너 · std:: / int32 등: ReflectBuiltins.xxx (TypeInfo 는 ReflectBuiltins.gen.cpp)
  *   - 엔진 컴포넌트: REFLECT_BODY() (Component 를 상속하면 팩토리가 자동 등록됩니다)
  *   - 상태 선언: 컴포넌트와 상태 칸(RuntimeState · SaveGame)을 가진 형식의 값 멤버는 모두 PROPERTY 를 적습니다. 리플렉션 칸이 아닌 멤버는
  *     PROPERTY( NoSave )(싣지 않는다) · PROPERTY( CustomSave )(주인의 손 직렬화가 싣는다)이고, 새 표지 매크로를 더하지 않습니다(새 뜻은 PROPERTY 의 키로).
@@ -149,7 +148,7 @@ namespace sw::generated
 #if defined( __REFLECT_PARSER__ )
     /**
      * @brief 리플렉션 대상 타입을 표시합니다. 선택 플래그: Abstract, Static
-     * @details 형식 앞 매크로(REFLECT · ENUM · REFLECT_CONTAINER)는 파서 모드에서 표식 선언입니다. 형식 키워드 앞의 GNU 속성은 clang 이 형식
+     * @details 형식 앞 매크로(REFLECT · ENUM)는 파서 모드에서 표식 선언입니다. 형식 키워드 앞의 GNU 속성은 clang 이 형식
      *          선언에서 버린다(`-Wignored-attributes`) — 파서는 표식을 바로 다음 형제 선언과 짝짓는다(`CursorReader::readMarker`). `static_assert` 는
      *          이름공간 · 클래스 범위 어디서나 이름 없이 놓이고, `template` 앞이면 짝이 클래스 템플릿이라 그 자리에서 오류로 알린다.
      *          멤버 · 열거자 매크로(PROPERTY · FUNCTION · ENUMERATOR)는 선언에 붙는 속성 그대로다.
@@ -164,16 +163,6 @@ namespace sw::generated
     #define REFLECT( ... )  static_assert( true, SW_REFLECT_ANNOTATION_REFLECT #__VA_ARGS__ );
     #define PROPERTY( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION_PROPERTY #__VA_ARGS__ ) ) )
     #define FUNCTION( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION_FUNCTION #__VA_ARGS__ ) ) )
-
-    /**
-     * @brief 컨테이너 타입을 선언할 때 씁니다. 파서가 타입 선언에서 읽어 Sequence/Map 으로 인식합니다.
-     * @details 쓰는 쪽(필드)은 PROPERTY() 만 쓰면 됩니다(UPROPERTY + TArray 와 같은 감각).
-     *   REFLECT_CONTAINER(Sequence)        → VectorWrapper
-     *   REFLECT_CONTAINER(Sequence, Deque) → DequeWrapper
-     *   REFLECT_CONTAINER(Map)             → MapWrapper
-     * std:: 등 수정할 수 없는 타입은 ReflectBuiltins.xxx 에 등록합니다.
-     */
-    #define REFLECT_CONTAINER( ... ) static_assert( true, SW_REFLECT_ANNOTATION_REFLECT_CONTAINER #__VA_ARGS__ );
 
     /**
      * @brief GENERATED_BODY 와 같은 역할입니다. .gen.cpp 에 StaticType() 정의를 요청합니다(파서용 마커).
@@ -204,7 +193,6 @@ namespace sw::generated
     #define REFLECT( ... )
     #define PROPERTY( ... )
     #define FUNCTION( ... )
-    #define REFLECT_CONTAINER( ... )
 
     /** @brief `REFLECT_BODY` 의 두 몸통이 함께 내는 것 — 생성 코드의 friend 와 형식 이름(`swStaticTypeName`)입니다. 끝 `;` 는 쓰는 쪽이 붙인다. */
     #define SW_REFLECT_BODY_NAMED()                               \

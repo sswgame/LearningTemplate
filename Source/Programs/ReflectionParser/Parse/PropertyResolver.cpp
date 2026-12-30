@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
@@ -263,43 +262,15 @@ namespace sw
                 return true;
             }
 
-            /** @brief 컨테이너 어노테이션을 찾을 기본 템플릿 · 레코드 커서입니다. 선언이 없으면 null 커서입니다. */
-            static CXCursor findContainerDeclaration( const CXType type )
-            {
-                const CXType canonical = clang_getCanonicalType( type );
-                CXCursor     result    = CursorReader::getTypeDefinition( canonical );
-                if ( clang_Cursor_isNull( result ) )
-                    return result;
-
-                const CXCursor specialized = clang_getSpecializedCursorTemplate( result );
-                if ( clang_Cursor_isNull( specialized ) == 0 )
-                    result = specialized;
-                return result;
-            }
-
-            /**
-             * @brief 타입 선언의 REFLECT_CONTAINER(Type [, WrapperStem]) 를 조회합니다.
-             * @return 어노테이션된 컨테이너 메타를 찾으면 true
-             */
-            [[nodiscard]] static bool tryGetReflectContainer( const CXType type, ContainerCategory& outType, string& outWrapperStem )
-            {
-                const CXCursor declaration = findContainerDeclaration( type );
-                if ( clang_Cursor_isNull( declaration ) )
-                    return false;
-
-                const string spelling = CursorReader::findPreviousSiblingMarker( declaration, annotation::kReflectContainer );
-                return spelling.empty() == false && AnnotationLookup::parseReflectContainer( spelling, outType, outWrapperStem );
-            }
-
-            /** @brief 노드를 그 종류 · 래퍼의 컨테이너로 표시합니다. */
-            static void markContainer( ParsedPropertyInfo::ContainerNode& node, const ContainerCategory category, const string& wrapperStem, const ParserSession& session )
+            /** @brief 노드를 표의 줄 @p rule 이 정한 컨테이너로 표시합니다. */
+            static void markContainer( ParsedPropertyInfo::ContainerNode& node, const ContainerTypeMap::Rule& rule )
             {
                 node._bIsContainer      = SW_TRUE;
-                node._containerCategory = category;
-                node._containerType     = wrapperStem;
-                // 제자리 쓰기 시퀀스인지는 래퍼 줄기의 표 역할(State)이다 — 같은 줄기의 줄은 역할이 같고, 생성 코드가 래퍼 형식과 컴파일 때 대조한다(`matchesTable`).
-                const ContainerTypeMap::Rule* pRule = session._containerTypeMap.findByWrapperStem( wrapperStem );
-                node._bInPlaceElementWrite          = pRule != nullptr && pRule->_bState == SW_TRUE ? SW_TRUE : SW_FALSE;
+                node._containerCategory = rule._category;
+                node._containerType     = rule._type;
+                node._typeName          = rule._match;
+                // 제자리 쓰기 시퀀스인지는 표의 역할(State)이다 — 생성 코드가 래퍼 형식과 컴파일 때 대조한다(`ContainerWrapperOf::getChecked`).
+                node._bInPlaceElementWrite = rule._bState;
             }
 
             /** @brief 원소 · 값 인자 형식이 컨테이너면 그 중첩 노드, 아니면 nullptr 입니다(인자를 읽지 못한 노드는 그대로 돌려 오류가 트리에 남는다). */
@@ -363,7 +334,7 @@ namespace sw
 
             /**
              * @brief clang 타입으로 컨테이너 트리를 만듭니다.
-             * @details 타입 선언의 `REFLECT_CONTAINER` 가 이기고, 없으면 ReflectBuiltins 의 표기 규칙을 봅니다.
+             * @details 컨테이너인지는 ReflectBuiltins 의 표기 규칙(`ContainerTypeMap::match`)이 정합니다.
              */
             static shared_ptr<ParsedPropertyInfo::ContainerNode> makeContainerFromType( const CXType type, const ParserSession& session )
             {
@@ -376,9 +347,7 @@ namespace sw
                 {
                     const CXType elementType = clang_getArrayElementType( type );
                     // 표의 `array` 줄이 래퍼를 정한다 — 로더가 그 줄이 고정 시퀀스로 있는지 시작할 때 봤다.
-                    const ContainerTypeMap::Rule& fixedArray = *session._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
-                    markContainer( *node, fixedArray._category, fixedArray._type, session );
-                    node->_typeName = fixedArray._match;
+                    markContainer( *node, *session._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName ) );
                     // 원소는 템플릿 인자와 같은 길로 읽는다(별칭을 벗기고, 읽지 못한 중첩은 무효 노드로 남겨 오류가 트리에 남는다).
                     node->_elementTypeName = resolveTemplateArgumentName( elementType, session );
                     node->_elementIdentity = CursorReader::getTypeIdentity( elementType );
@@ -388,18 +357,10 @@ namespace sw
 
                 const string                  spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
                 const ContainerTypeMap::Rule* pRule    = session._containerTypeMap.match( spelling, session._typeNameMap );
-
-                ContainerCategory category = ContainerCategory::None;
-                string            wrapperStem;
-                if ( tryGetReflectContainer( type, category, wrapperStem ) )
-                    markContainer( *node, category, wrapperStem, session );
-                else if ( pRule != nullptr )
-                    markContainer( *node, pRule->_category, pRule->_type, session );
-                else
+                if ( pRule == nullptr )
                     return node;
 
-                if ( pRule != nullptr )
-                    node->_typeName = pRule->_match;
+                markContainer( *node, *pRule );
                 fillContainerArgs( *node, type, session );
                 return node;
             }
@@ -529,10 +490,8 @@ namespace sw
         // 클래스 안 열거를 등록 이름으로 바꾼 것도 "바뀜" 이다 — 아니면 컨테이너 인자를 다시 짜지 않는다.
         const bool bChanged = clang_equalTypes( type, resolved ) == 0 || outSpelling != CursorReader::takeString( clang_getTypeSpelling( resolved ) );
         // 컨테이너의 인자만 다시 짠다. 알려진 이름(`string` 은 `basic_string<utf8>`)의 인자를 벗기면 `string<char>` 같은 모르는 이름이 된다.
-        ContainerCategory category = ContainerCategory::None;
-        string            wrapperStem;
-        const bool        bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( resolved, category, wrapperStem );
-        const int32       argumentCount = clang_Type_getNumTemplateArguments( resolved );
+        const bool  bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr;
+        const int32 argumentCount = clang_Type_getNumTemplateArguments( resolved );
         if ( bContainer == false || argumentCount <= 0 )
             return bChanged;
 
@@ -562,12 +521,9 @@ namespace sw
         CXType current  = type;
         while ( current.kind != CXType_Invalid )
         {
-            const string      spelling = CursorReader::takeString( clang_getTypeSpelling( current ) );
-            ContainerCategory category = ContainerCategory::None;
-            string            wrapperStem;
-            const CXType      named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
-            const bool        bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( current, category, wrapperStem ) ||
-                                              session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
+            const string spelling      = CursorReader::takeString( clang_getTypeSpelling( current ) );
+            const CXType named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
+            const bool   bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
             if ( bResolvedType )
             {
                 resolved = current;

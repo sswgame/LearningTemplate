@@ -1316,18 +1316,10 @@ namespace sw
             ++depth;
         }
         // 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 종류 · 역할이 래퍼 형식과 같은지 컴파일이 본다 — 어긋나면 이 칸의 생성 코드가 멈춘다.
-        // 표 밖 컨테이너(`REFLECT_CONTAINER( Type, Stem )`)는 역할 칸이 없어 종류만 본다.
         StringBuilder<constant::buffer::kMax512> wrapper;
-        const ContainerTypeMap::Rule*            pRule = _session._containerTypeMap.findByWrapperStem( root._containerType );
-        if ( pRule != nullptr )
-        {
-            wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, CodeGeneratorInternal::makeContainerCategoryExpr( pRule->_category ), pRule->_bState == SW_TRUE ? "true" : "false",
-                                  pRule->_bFixed == SW_TRUE ? "true" : "false" );
-        }
-        else
-        {
-            wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfCategory<%#>()", wrapperType, CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ) );
-        }
+        const ContainerTypeMap::Rule&            rule = *_session._containerTypeMap.findByWrapperStem( root._containerType ); // 줄기는 그 표의 줄에서 왔다(`PropertyResolver::fillContainerDetails`)
+        wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, CodeGeneratorInternal::makeContainerCategoryExpr( rule._category ), rule._bState == SW_TRUE ? "true" : "false",
+                              rule._bFixed == SW_TRUE ? "true" : "false" );
         listLevel.front()._wrapperExpr = wrapper.toString();
         for ( size_t level = listLevel.size(); level-- > 0; )
         {

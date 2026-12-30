@@ -1,8 +1,7 @@
 /**
  * @file AnnotationKey.h
  * @brief 리플렉션 어노테이션 키를 편집기 자동완성에 제공합니다.
- * @details 어노테이션 키는 `PredefinedAnnotationField.xxx`에서, 넷 역할 · 컨테이너 종류는 각각 `PredefinedFunctionNetRole.xxx`,
- *          `PredefinedContainerCategory.xxx`의 정본에서 가져옵니다.
+ * @details 어노테이션 키는 `PredefinedAnnotationField.xxx`, 넷 역할은 `PredefinedFunctionNetRole.xxx` 의 정본에서 가져옵니다.
  *          이 파일은 `ReflectionIntellisense.h`에서만 포함하며, 빌드와 ReflectionParser는 읽지 않습니다.
  */
 #pragma once
@@ -87,12 +86,4 @@ namespace sw::reflect::attr
 #undef REGISTER_ANNOTATION_FIELD_FN
 #undef SW_ATTR_MEMBER
 #undef SW_ATTR_SKIP
-
-    /** @brief `REFLECT_CONTAINER( 종류[, 래퍼] )` 의 종류입니다. 둘째 인자는 래퍼 이름(`Deque` → DequeWrapper)입니다. */
-    struct ContainerKeys
-    {
-#define REGISTER_CONTAINER_CATEGORY( Name ) static constexpr AnnotationKey Name{};
-#include "Core/ReflectionSchema/PredefinedContainerCategory.xxx"
-#undef REGISTER_CONTAINER_CATEGORY
-    };
 } // namespace sw::reflect::attr
