@@ -519,9 +519,15 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( widgets, assetTypeIconCountsKnownTypes, &EditorGUISelfTestsInternal::runAssetTypeIconCountsKnownTypes )
     SW_EDITOR_SELF_TEST( widgets, emptyStateIconBelongsToItsWindow, &EditorGUISelfTestsInternal::runEmptyStateIconBelongsToItsWindow )
     SW_EDITOR_SELF_TEST( dock, corePanelsAreDocked, &EditorGUISelfTestsInternal::runCorePanelsAreDocked )
-    SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws )
+    SW_TEST_CASE_STEPPED( panels, everyPanelDraws, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws( context );
+    }
     SW_EDITOR_SELF_TEST( preview, materialHoldsOneReference, &EditorGUISelfTestsInternal::runMaterialPreviewHoldsOneReference )
-    SW_EDITOR_SELF_TEST( dpi, monitorScaleFollows, &EditorGUISelfTestsInternal::DPITestState::runDPIMonitorScaleFollows )
+    SW_TEST_CASE_STEPPED( dpi, monitorScaleFollows, ._pTags = EditorSelfTestCase::kEveryBackendTags )
+    {
+        return EditorGUISelfTestsInternal::DPITestState::runDPIMonitorScaleFollows( context );
+    }
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

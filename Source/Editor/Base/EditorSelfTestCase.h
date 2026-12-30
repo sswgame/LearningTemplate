@@ -18,6 +18,11 @@ namespace sw::editor
     {
         /** @brief 에디터 프레임이 있어야 하는 케이스가 모두 다는 태그입니다(`SW_EDITOR_SELF_TEST` 가 붙인다). */
         static constexpr const utf8* kTag = "editorApp";
+        /**
+         * @brief 판정이 백엔드에 달린 케이스의 태그입니다(GPU 수명 결함이 검증 레이어 로그로만 드러난다 · GPU 값을 본다). `SW_TEST_CASE_STEPPED( …, ._pTags = EditorSelfTestCase::kEveryBackendTags )` 로 적습니다.
+         * @details 시나리오 `self_tests_gpu` 가 `[everyBackend]` 를 모든 백엔드에서, `self_tests` 가 나머지를 백엔드 하나에서 돌린다.
+         */
+        static constexpr const utf8* kEveryBackendTags = "editorApp everyBackend";
         /** @brief 에디터 자체 테스트를 고르는 기본 거르개입니다. */
         static constexpr const utf8* kDefaultFilter = "[editorApp]";
         /** @brief 실행이 고르는 소스 폴더입니다. 에디터 모듈 · 편집기 플러그인 · 키트의 에디터 확장이 모두 `Editor/` 폴더다. */

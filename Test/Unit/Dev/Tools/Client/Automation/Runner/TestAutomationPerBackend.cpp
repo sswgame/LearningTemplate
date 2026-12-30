@@ -93,6 +93,30 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
 }
 
 /**
+ * @brief [AutomationPerBackendTest] 같이 맡은 백엔드가 열리지 않아 기록이 한 백엔드에만 있으면 한 줄이 남는다. 상대가 둘 남았거나 기록이 없으면 빈 목록이다
+ * @details 변이: 백엔드가 하나면 바로 돌아가게 되돌리면 첫 단언이 진다(둘에게 맡긴 `<Record>` 시나리오가 대조 없이 통과했다).
+ */
+SW_TEST_CASE( AutomationPerBackendTest, RecordWithoutPartnerIsReportedWhenABackendCannotOpen )
+{
+    const sw::vector<sw::AutomationRecord> listRecord{
+        {"Nile.Month", "3", 300}
+    };
+    const sw::vector<sw::string> listUnusable{ "dx12" };
+    const sw::vector<sw::string> listMismatch = sw::AutomationPerBackend::findRecordMismatches( { { "dx11", listRecord } }, listUnusable );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listMismatch.size() );
+    if ( listMismatch.size() == 1 )
+        SW_EXPECT_EQUAL( sw::string( "견줄 백엔드가 없다 - dx11 의 기록 1 줄, 이 기계에서 못 연 백엔드: dx12" ), listMismatch[0] );
+
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
+                                                                        {"dx11", listRecord},
+                                                                        {  "vk", listRecord}
+    },
+                                                                    listUnusable )
+                        .empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( { { "dx11", {} } }, listUnusable ).empty() );
+}
+
+/**
  * @brief [AutomationPerBackendTest] 측정 기록(`measured` 칸)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
@@ -282,25 +306,73 @@ SW_TEST_CASE( AutomationPerBackendTest, DrawnFrameRegistrationOverridesTheNameGr
 }
 
 /**
- * @brief [AutomationPerBackendTest] 그림 · 기록을 판정하는 단계는 등록이 백엔드 판정이라고 말하고, 이 프로세스에 등록이 없는 에디터 단계는 데이터의 `everyBackend` 로 모두에게 간다
+ * @brief [AutomationPerBackendTest] 그림 · 기록을 판정하는 단계는 등록이 판정 정도를 말하고, 이 프로세스에 등록이 없는 에디터 단계는 데이터의 `everyBackend` 로 모두에게 간다
  */
 SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotATypeTable )
 {
-    for ( const sw::string_view type : { "ExpectImage", "ExpectImagesDiffer", "Record" } )
+    for ( const sw::string_view type : { "ExpectImage", "ExpectImagesDiffer", "SimulateAppSuspend" } )
     {
         const sw::AutomationStepRegistration* pStep = sw::AutomationStepRegistry::find( type );
         SW_REQUIRE_TRUE( pStep != nullptr );
-        SW_EXPECT_TRUE( pStep->_bBackendEvaluation );
+        SW_EXPECT_TRUE( pStep->_backendEvaluation == sw::AutomationBackendEvaluation::EveryBackend );
     }
+    const sw::AutomationStepRegistration* pRecord = sw::AutomationStepRegistry::find( "Record" );
+    SW_REQUIRE_TRUE( pRecord != nullptr );
+    SW_EXPECT_TRUE( pRecord->_backendEvaluation == sw::AutomationBackendEvaluation::CrossCheck );
+
+    const sw::string               gpuTests = "dev/editor/automation/engine/editor/self_tests_gpu.scenario.xml";
     sw::AutomationPerBackendParams params;
     params._listBackend                       = { "dx11", "dx12" };
-    params._scenarioPath                      = "dev/editor/automation/engine/editor/self_tests.scenario.xml";
+    params._scenarioPath                      = "dev/editor/automation/engine/editor/self_tests_gpu.scenario.xml,dev/editor/automation/engine/editor/self_tests.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 0;
     const sw::vector<sw::string> listAssigned = sw::AutomationPerBackendTestAccess::assignScenarios( params, sw::AutomationPerBackendTestAccess::loadScenarios( params._scenarioPath ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
-    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
+    SW_EXPECT_EQUAL( gpuTests, listAssigned[1] );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] CPU 값의 `<Record>` 만 있는 시나리오는 이어지는 백엔드 둘에게 가고(every-backend 몫), 렌더러 값을 적으면 모두에게 간다
+ * @details 변이: `Record` 를 `EveryBackend` 로 등록하면 첫 시나리오가 네 백엔드에 가고, `OneBackend` 로 등록하면 견줄 둘째 백엔드가 없다.
+ */
+SW_TEST_CASE( AutomationPerBackendTest, RecordOnlyScenarioGoesToTwoBackends )
+{
+    const auto parseScenario = []( sw::string_view text )
+    {
+        sw::shared_ptr<sw::AutomationScenario> pScenario = sw::make_shared<sw::AutomationScenario>();
+        SW_EXPECT_TRUE( pScenario->parse( text, "test.scenario.xml" ).has_value() ); // 람다라 REQUIRE 의 빈 return 을 쓸 수 없다
+        return sw::shared_ptr<const sw::AutomationScenario>{ std::move( pScenario ) };
+    };
+    sw::AutomationScenarioTable table;
+    table.emplace( sw::string( "a.scenario.xml" ), parseScenario( "<Scenario name=\"test.a\"><Record watch=\"Scene.ObjectCount\"/><Pass/></Scenario>" ) );
+    table.emplace( sw::string( "b.scenario.xml" ), parseScenario( "<Scenario name=\"test.b\"><Expect watch=\"Log.Count\" key=\"Test.Line\" equals=\"0\"/><Pass/></Scenario>" ) );
+    table.emplace( sw::string( "c.scenario.xml" ), parseScenario( "<Scenario name=\"test.c\"><Record watch=\"Render.GIError\"/><Pass/></Scenario>" ) );
+    table.emplace( sw::string( "d.scenario.xml" ), parseScenario( "<Scenario name=\"test.d\"><Record watch=\"Scene.ObjectCount\"/><Pass/></Scenario>" ) );
+
+    sw::AutomationPerBackendParams params;
+    params._listBackend                          = { "dx11", "dx12", "vk", "gl" };
+    params._scenarioPath                         = "a.scenario.xml,b.scenario.xml,c.scenario.xml,d.scenario.xml";
+    params._splitOffset                          = 0;
+    params._split                                = sw::AutomationBackendSplit::Independent;
+    const sw::vector<sw::string> listIndependent = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listIndependent.size() );
+    SW_EXPECT_EQUAL( sw::string( "a.scenario.xml,c.scenario.xml,d.scenario.xml" ), listIndependent[0] );
+    SW_EXPECT_EQUAL( sw::string( "a.scenario.xml,c.scenario.xml" ), listIndependent[1] );
+    SW_EXPECT_EQUAL( sw::string( "b.scenario.xml,c.scenario.xml" ), listIndependent[2] );
+    SW_EXPECT_EQUAL( sw::string( "c.scenario.xml,d.scenario.xml" ), listIndependent[3] );
+
+    params._split                                 = sw::AutomationBackendSplit::EveryBackendPart;
+    const sw::vector<sw::string> listEveryBackend = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listEveryBackend.size() );
+    SW_EXPECT_EQUAL( sw::string( "a.scenario.xml,c.scenario.xml,d.scenario.xml" ), listEveryBackend[0] );
+    SW_EXPECT_EQUAL( sw::string( "c.scenario.xml" ), listEveryBackend[2] );
+
+    params._split                               = sw::AutomationBackendSplit::OneBackendPart;
+    const sw::vector<sw::string> listOneBackend = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listOneBackend.size() );
+    SW_EXPECT_EQUAL( sw::string{}, listOneBackend[0] );
+    SW_EXPECT_EQUAL( sw::string( "b.scenario.xml" ), listOneBackend[2] );
 }
 
 /**

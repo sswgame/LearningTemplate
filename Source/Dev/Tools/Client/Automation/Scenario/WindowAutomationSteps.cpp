@@ -510,7 +510,7 @@ namespace sw
     } // namespace
 
     // 렌더러가 표면을 놓고 다시 짓는다(`EngineRenderer::onMainWindowLifecycle`) — 백엔드마다 다른 길이라 이 단계가 있는 시나리오는 모든 백엔드에서 돈다.
-    SW_AUTOMATION_STEP( windowAppSuspend, "SimulateAppSuspend", &WindowAutomationStepsInternal::runAppSuspend, AutomationStepSchema::of<AutomationAppSuspendParams>( &WindowAutomationStepsInternal::validateAppSuspend ), AutomationStepDesc{}.withBackendEvaluation(), Simulation );
+    SW_AUTOMATION_STEP( windowAppSuspend, "SimulateAppSuspend", &WindowAutomationStepsInternal::runAppSuspend, AutomationStepSchema::of<AutomationAppSuspendParams>( &WindowAutomationStepsInternal::validateAppSuspend ), AutomationStepDesc{}.withBackendEvaluation( AutomationBackendEvaluation::EveryBackend ), Simulation );
     SW_AUTOMATION_STEP( windowMessage, "PostWindowMessage", &WindowAutomationStepsInternal::runMessage, AutomationStepSchema::of<AutomationWindowMessageParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( windowSendInput, "SendInput", &WindowAutomationStepsInternal::runSendInput, AutomationStepSchema::of<AutomationSendInputParams>( &WindowAutomationStepsInternal::validateSendInput ), AutomationStepDesc{}.withDesktop(), Simulation );
     SW_AUTOMATION_STEP( windowDOMEvent, "DispatchDOMEvent", &WindowAutomationStepsInternal::runDOMEvent, AutomationStepSchema::of<AutomationDOMEventParams>(), AutomationStepDesc{}, Simulation );
