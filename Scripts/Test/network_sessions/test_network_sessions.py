@@ -543,7 +543,7 @@ class NetChecks(unittest.TestCase):
                 ("respawn", [*hub_first, "start match + first", match_ready, "first logs MinigameSubsystem.Entered x1", "start second"]),
                 ("kick", [*hub_first, "start match + hub_kick1", match_ready, f"hub logs {login._HUB_ENTERED_ID} x1", "start hub_kick2", f"hub logs {login._HUB_ENTERED_ID} x2", "start hub_kick3",
                           f"hub logs {login._KICK_REFUSED_ID} x1", "start hub_kick4"]),
-                ("room", [*hub_first, "start match + owner", match_ready, "owner logs Hub.LobbyEntered x1", "start guest"]),
+                ("room", [*hub_first, "start match + owner", match_ready, "owner logs JoinedLobby.Entered x1", "start guest"]),
                 ("cards_return", [*hub_first, "start match + returning", match_ready, "hub logs Hub.CardSeatTaken x1", "start partner"])):
             with self.subTest(session="login-connect", mode=mode):
                 self.assertEqual(_record_launch_order(login.LoginConnectSessionCommand, mode=mode), expected)
@@ -554,7 +554,7 @@ class NetChecks(unittest.TestCase):
                 ("raid", ["start server + client1 + client2"]),
                 ("friends", ["start server + client1 + client2"]),
                 ("chat", ["start server + client1", server_ready, "client1 logs Hub.ChatStepAnswered x1", "start client2"]),
-                ("lobby", ["start server + client1", server_ready, "client1 logs Hub.LobbyEntered x1", "start client2", "client2 logs Hub.LobbyEntered x1", "start client3"])):
+                ("lobby", ["start server + client1", server_ready, "client1 logs JoinedLobby.Entered x1", "start client2", "client2 logs JoinedLobby.Entered x1", "start client3"])):
             with self.subTest(session="online-service", mode=mode):
                 self.assertEqual(_record_launch_order(OnlineServiceSessionCommand, mode=mode, server_config=process_session.HUB_SERVER_CONFIG), expected)
         for command, arguments in ((HubMatchSessionCommand, {"game": "fighting"}), (LockstepSessionCommand, {"mode": "run"}), (HideSeekSessionCommand, {"mode": "run"})):

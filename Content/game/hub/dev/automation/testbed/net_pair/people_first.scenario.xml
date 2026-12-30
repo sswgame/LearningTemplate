@@ -13,9 +13,9 @@
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<!-- ① -->
 	<DevCommand line="hub.online.friend list"/>
-	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendList" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="FriendList.Listed" atLeast="1" timeout="30"/>
 	<DevCommand line="hub.online.friend request hub_dev2"/>
-	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendRequested" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="FriendList.Requested" atLeast="1" timeout="30"/>
 	<WaitUntil watch="Hub.FriendCount" equals="1" timeout="90"/>
 	<!-- ② -->
 	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeout="60"/>

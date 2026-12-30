@@ -9,7 +9,7 @@
 	<DevCommand line="hub.online.login 1"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.listmail"/>
-	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineMailList" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="MailboxRequestTracker.MailList" atLeast="1" timeout="30"/>
 	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" atLeast="1" timeout="90"/>
 	<Expect watch="Hub.OnlineLoggedIn" equals="1"/>
 	<Expect watch="Hub.RevokedReason" is="None"/>

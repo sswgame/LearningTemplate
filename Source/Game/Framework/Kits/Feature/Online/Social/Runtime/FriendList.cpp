@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 
 #include <algorithm>
 
@@ -31,6 +32,7 @@ namespace sw
         , _status{}
         , _pendingRequestCount{ 0 }
         , _accountRevision{ 0 }
+        , _refusedCount{ 0 }
         , _bStale{ SW_FALSE }
     {
     }
@@ -116,6 +118,59 @@ namespace sw
         }
         sortEntries();
         _status.finish();
+        SW_LOG_INFO_ID( "FriendList.Listed", "friend list: %# friends, %# pending requests", static_cast<uint32>( _listEntry.size() ), _pendingRequestCount );
+    }
+
+    bool FriendList::requestFriend( string_view displayName )
+    {
+        if ( _pClient == nullptr )
+            return false;
+        SocialTextRequest request;
+        request._text = string( displayName );
+        (void)_pClient->call<SocialRequestFriendByNameMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinkReply>, &FriendList::onFriendRequested, this ), NetIdempotencyKey::create() );
+        return true;
+    }
+
+    void FriendList::onFriendRequested( const OnlineResult<SocialLinkReply>& reply )
+    {
+        if ( reply.isOk() )
+        {
+            SW_LOG_INFO_ID( "FriendList.Requested", "friend request sent" );
+            return;
+        }
+        ++_refusedCount;
+        SW_LOG_INFO_ID( "FriendList.Refused", "friend request refused (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._reply._result ) );
+    }
+
+    bool FriendList::acceptAllRequests()
+    {
+        if ( _pClient == nullptr )
+            return false;
+        (void)_pClient->call<SocialListLinksMethod>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinksReply>, &FriendList::onLinksToAccept, this ) );
+        return true;
+    }
+
+    void FriendList::onLinksToAccept( const OnlineResult<SocialLinksReply>& reply )
+    {
+        if ( reply.isOk() == false || _pClient == nullptr )
+            return;
+        for ( const SocialLink& link : reply._reply._listLink )
+        {
+            if ( link._state != SocialLinkState::Incoming )
+                continue;
+            SocialRespondRequest request;
+            request._otherID = link._otherID;
+            request._bAccept = SW_TRUE;
+            (void)_pClient->call<SocialRespondFriendMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinkReply>, &FriendList::onRequestAccepted, this ), NetIdempotencyKey::create() );
+        }
+    }
+
+    void FriendList::onRequestAccepted( const OnlineResult<SocialLinkReply>& reply )
+    {
+        if ( reply.isOk() )
+            SW_LOG_INFO_ID( "FriendList.Accepted", "friend request accepted" );
+        else
+            SW_LOG_WARNING_ID( "FriendList.AcceptFailed", "accepting a friend failed (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._reply._result ) );
     }
 
     void FriendList::applyNotification( const SocialNotification& notification )

@@ -14615,6 +14615,7 @@
     "CommandLogJoinBody": "MatchJoinBody — 판 복제 메시지 표를 게임과 무관한 일곱 줄로 고정했다",
     "CommandLogStepBody": "MatchStepBody — 판 복제 메시지 표를 게임과 무관한 일곱 줄로 고정했다",
     "CommandLogSeatBody": "MatchSeatBody — 판 복제 메시지 표를 게임과 무관한 일곱 줄로 고정했다",
+    "HubGuildModel": "JoinedGuild — 길드 화면이 읽는 내 길드 한 벌은 게임과 상관없어 소셜 키트로 옮겼다. 끝말 Model 은 내용을 말하지 않는다(FriendListModel → FriendList)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

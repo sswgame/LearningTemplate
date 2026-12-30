@@ -16,7 +16,7 @@
  *          `net.ticketconnect <로그인 주소> <계정> <비밀번호> <서버 이름> <게임 주소>` 로 붙는다(`py -3 -m Scripts login-connect-session mmo`). 지역 효과 시연 · 마을의 이펙트 · 세트(`*.abilities.xml`)와 기본 어빌리티 클래스는 gamesettings `gameFeatures` 의
  *          게임 기능(`HubAbilitiesGameFeature.cpp`)이 게임 범위에 건다.
  *          사격장 미니게임(`Shooter3D/`)의 무기는 게임 기능 `Shooter3D` 가 건다. 온라인(`Online/HubOnlineFlow` — 로그인 · 우편 · 상점 · 매치 세션 · 순위표)은 이 게임이 멤버로 들고
- *          게임 범위에 건다 — 매치형 미니게임(사격장 온라인 매치)의 매칭 창구이기도 하다. 연결은 세션(`OnlineSessionSubsystem`)이 맡고 게임이 열기 전에는 혼자 하는 허브다.
+ *          게임 범위에 건다 — 그 매치 세션(`Online/HubMatchSession`)이 매치형 미니게임(사격장 온라인 매치)의 매칭 창구다. 연결은 세션(`OnlineSessionSubsystem`)이 맡고 게임이 열기 전에는 혼자 하는 허브다.
  */
 #include "pch.h"
 
@@ -38,6 +38,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
+#include "Game/Samples/Hub/Online/HubMatchSession.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
@@ -65,7 +66,7 @@ namespace sw
          *        서버 구성에도 있다 — 서버도 같은 모드 구성으로 서야 클라이언트와 구성 해시가 맞는다.
          */
         unique_ptr<ModSession> _mods;
-        HubOnlineFlow          _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치형 미니게임의 매칭 창구이기도 하다). 연결은 세션(`OnlineSessionSubsystem`)이 맡는다
+        HubOnlineFlow          _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치 세션은 매치형 미니게임의 매칭 창구로 건다). 연결은 세션(`OnlineSessionSubsystem`)이 맡는다
     };
 
     HubGame::HubGame()
@@ -97,7 +98,7 @@ namespace sw
 
     bool HubGame::onInitialize()
     {
-        return registerScopedSubsystem( &_onlineFlow ) && registerScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow ) && registerScopedSubsystem( &_onlineFlow.getFriends() );
+        return registerScopedSubsystem( &_onlineFlow ) && registerScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow.getMatchSession() ) && registerScopedSubsystem( &_onlineFlow.getFriends() );
     }
 
     void HubGame::onUpdate( GameSeconds deltaTime )

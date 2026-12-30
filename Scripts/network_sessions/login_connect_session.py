@@ -401,7 +401,7 @@ def _run_room(argument: argparse.Namespace) -> int:
             return int(ExitCode.USAGE_ERROR)
         list_server, addresses, owner = _start_match_servers(group, list_exe, cache_server, _KICK_ACCOUNTS[:2], ("owner", _ROOM_SCENARIOS[0]), (app_run.variable("gv_shooterNoEnemies", 1),))
         list_client = [owner]
-        if owner.wait_for_log("Hub.LobbyEntered", SESSION_SCENARIO_SECONDS):
+        if owner.wait_for_log("JoinedLobby.Entered", SESSION_SCENARIO_SECONDS):
             list_client.append(group.start_scenario("guest", list_exe[1], _ROOM_SCENARIOS[1], addresses))
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)

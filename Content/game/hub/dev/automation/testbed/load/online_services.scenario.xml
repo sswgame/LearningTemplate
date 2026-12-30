@@ -37,7 +37,7 @@
 	<WaitUntil watch="Hub.OnlineGold" equals="200" timeoutWall="30"/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="hub.online.listmail"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineMailList" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.Count" key="MailboxRequestTracker.MailList" atLeast="1" timeoutWall="30"/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="hub.online.sendparcel hub_dev2 10"/>
 	<WaitUntil watch="Hub.OnlineParcelSent" equals="1" timeoutWall="30"/>
@@ -77,7 +77,7 @@
 	<WaitUntil watch="Hub.OnlineGuildStorage" equals="0" timeoutWall="30"/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="hub.online.friend list"/>
-	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.Count" key="FriendList.Listed" atLeast="1" timeoutWall="30"/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="hub.online.friend request nobody_here"/>
 	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeoutWall="30"/>

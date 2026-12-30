@@ -1,25 +1,31 @@
 /**
- * @file HubGuildModel.h
- * @brief Hub 길드 창의 모델입니다. 친구 키트 클라이언트로 길드 요청을 내고 마지막 답을 듭니다.
+ * @file JoinedGuild.h
+ * @brief 길드 화면이 읽는 내 길드 한 벌입니다. 소셜 클라이언트로 길드 요청을 내고 마지막 답을 듭니다. 길드가 없으면 공개 길드와 받은 초대를 듭니다.
  * @details 값은 모두 서버가 답한 것입니다. 활동 요청(출석 · 납품 · 버프 · 거점)은 답에 담긴 활동을 그대로 쓰고, 창고 요청은 창고만, 그 밖의 행동은 `refresh` 로 모두 다시 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 namespace sw
 {
-    /** @brief 길드 창의 모델입니다. 게임 스레드에서 씁니다. `HubOnlineFlow` 가 듭니다. */
-    class HubGuildModel final
+    /**
+     * @class JoinedGuild
+     * @brief 내 길드 한 벌입니다. 게임 스레드에서 씁니다.
+     */
+    class SW_KIT_API JoinedGuild final
     {
     public:
-        HubGuildModel();
+        JoinedGuild();
+        JoinedGuild( const JoinedGuild& )            = delete; // 응답 델리게이트가 this 를 가리킨다
+        JoinedGuild& operator=( const JoinedGuild& ) = delete;
 
-        /** @brief 로그인한 계정입니다. 바뀌면(로그아웃 포함) 앞 계정의 길드를 버립니다. */
+        /** @brief 로그인한 계정입니다(게임이 계정 키트에서 읽어 넣는다). 바뀌면(로그아웃 포함) 앞 계정의 길드를 버립니다. */
         void setAccountID( AccountID accountID );
         /** @brief 내 길드를 다시 읽습니다. 길드가 없으면 공개 길드와 초대만 남습니다. */
         void refresh( OnlineSessionSubsystem& session );
@@ -27,8 +33,9 @@ namespace sw
         template <typename TKey>
         void send( OnlineSessionSubsystem& session, const typename SocialClient::MethodOf<TKey>::Request& request )
         {
-            using Reply = OnlineReplyDelegate<typename SocialClient::MethodOf<TKey>::Reply>;
-            (void)session.get<SocialClient>().call<TKey>( request, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onAction<typename SocialClient::MethodOf<TKey>::Reply>, this ) );
+            using Reply   = typename SocialClient::MethodOf<TKey>::Reply;
+            using Handler = void ( JoinedGuild::* )( const OnlineResult<Reply>& ); // 받을 수 없는 답 형식이면 맞는 `onAction` 이 없어 컴파일이 멈춘다
+            (void)session.get<SocialClient>().call<TKey>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<Reply>, static_cast<Handler>( &JoinedGuild::onAction ), this ) );
         }
 
         const GuildBrowseInfo&          getBrowse() const { return _browse; }
@@ -78,8 +85,15 @@ namespace sw
     private:
         /** @brief 내 길드가 주인이거나 공격 쪽인 거점 전쟁이면 true 입니다. */
         bool isMyWar( const GuildBaseView& base ) const;
-        template <typename TReply>
-        void onAction( const OnlineResult<TReply>& result );
+        // `send` 의 답이다. 답이 바뀐 것을 담는 요청은 그 답만 쓰고, 그 밖과 거절은 모두 다시 읽는다.
+        void onAction( const OnlineResult<GuildInfoReply>& result );
+        void onAction( const OnlineResult<SocialResultReply>& result );
+        void onAction( const OnlineResult<GuildStorageReply>& result );
+        void onAction( const OnlineResult<GuildActivityReply>& result );
+        /** @brief 행동의 답 하나를 셉니다. 거절이면 까닭을 남깁니다. */
+        void recordAction( bool bOk, uint16 errorCode, SocialResult result );
+        /** @brief 답을 받은 세션으로 모두 다시 읽습니다. 세션이 내려갔으면 읽지 않습니다. */
+        void refreshAfterAction();
         /** @brief 길드 창고의 첫 쪽을 다시 읽습니다. */
         void requestStorage( SocialClient& social );
         void onBrowse( const OnlineResult<GuildBrowseReply>& result );
@@ -100,10 +114,4 @@ namespace sw
         int32                     _doneCount;
         int32                     _refusedCount;
     };
-
-    // `send` 가 부르는 답 형식이다. 정의 · 명시적 인스턴스화는 HubGuildModel.cpp 에 있다
-    extern template void HubGuildModel::onAction<GuildInfoReply>( const OnlineResult<GuildInfoReply>& result );
-    extern template void HubGuildModel::onAction<SocialResultReply>( const OnlineResult<SocialResultReply>& result );
-    extern template void HubGuildModel::onAction<GuildStorageReply>( const OnlineResult<GuildStorageReply>& result );
-    extern template void HubGuildModel::onAction<GuildActivityReply>( const OnlineResult<GuildActivityReply>& result );
 } // namespace sw
