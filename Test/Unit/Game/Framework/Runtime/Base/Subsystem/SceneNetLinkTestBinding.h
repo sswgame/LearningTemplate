@@ -1,7 +1,7 @@
 /**
  * @file SceneNetLinkTestBinding.h
  * @brief 단위 테스트가 월드 하나를 서버 · 클라이언트 넷 월드로 만드는 장치입니다 — 아무 데도 보내지 않는 창구와 빈 라우터를 씬 넷 링크(`SceneNetContextSubsystem`)에 올립니다(nogpu, 연결 없음).
- * @details 판정 자리(`GameplayAuthority`)처럼 링크의 역할만 읽는 코드를 볼 때 쓴다. 메시지를 주고받는 테스트는 하니스(`NetSimulationWorld`)를 쓴다.
+ * @details 판정 자리(`GameplayAuthority`)처럼 링크의 역할만 읽거나, 라우터에 단 처리기가 메시지 하나를 받은 뒤를 볼 때 쓴다. 메시지를 주고받는 테스트는 하니스(`NetSimulationWorld`)를 쓴다.
  */
 #pragma once
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -35,6 +35,14 @@ namespace sw
         }
         /** @brief 세션이 닫힌 것처럼 라우터를 닫습니다 — 링크는 저절로 빈 것이 된다. */
         void closeSession() { _router.closeSession(); }
+        /** @brief 상대(연결 0)가 보낸 메시지 @p bytes 를 라우터에 단 처리기에 넘깁니다. */
+        NetHandleResult deliver( vector_reference<const uint8> bytes )
+        {
+            NetMessageContext context;
+            context._connectionID = 0;
+            context._channel      = NetChannelType::ReliableOrdered;
+            return _router.dispatch( _peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client, context, bytes.data(), static_cast<int32>( bytes.size() ) );
+        }
         ~SceneNetLinkTestBinding() { _manager.getSubsystem<SceneNetContextSubsystem>().unlink(); }
 
         SceneNetLinkTestBinding( const SceneNetLinkTestBinding& )            = delete;

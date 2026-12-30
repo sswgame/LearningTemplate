@@ -1,14 +1,38 @@
 // MinigameReplicationTest — 서버가 들어간 하위 레벨 미니게임의 목록 복제와 준비 확인: 들어온 연결은 비었어도 목록을 받고, 서버는 월드에 있는 연결이 모두 답할 때까지(떠난 연결 · 한도 제외) 짓지 않으며,
-// 클라이언트는 깨진 목록 · 경로가 될 수 있는 이름을 받지 않는다(nogpu, 연결 없음 — 가짜 상대).
+// 클라이언트는 깨진 목록 · 경로가 될 수 있는 이름을 받지 않는다. 보던 것을 거두어도 기다리던 씬 이동은 남는다(nogpu, 연결 없음 — 가짜 상대).
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
+#include "Core/Base/Constants.h"
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
+
+#include "Unit/Engine/Data/Content/ScopedScratchPack.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestMinigameReplication )
 
@@ -54,6 +78,25 @@ namespace
         }
     };
     using Util = MinigameReplicationTestUtil;
+
+    /** @brief 세이브 막기 문만 있는 상태 창구입니다(찍기 · 되살리기는 부르지 않는 테스트용). */
+    class SaveBlockOnlyStateHost final : public IGameStateHost
+    {
+    public:
+        explicit SaveBlockOnlyStateHost( SaveBlockList& saveBlockList )
+            : _saveBlockList{ saveBlockList }
+        {
+        }
+
+        bool           captureSnapshot( SerializePurpose, vector<uint8>& ) override { return false; }
+        bool           captureSaveBody( SaveBody& ) override { return false; }
+        bool           restoreSnapshot( SerializePurpose, const vector<uint8>&, unordered_map<uint64, uint64>* ) override { return false; }
+        bool           isInServerWorld() const override { return false; }
+        SaveBlockList& getSaveBlockList() override { return _saveBlockList; }
+
+    private:
+        SaveBlockList& _saveBlockList;
+    };
 } // namespace
 
 /** @brief [MinigameReplicationTest] 월드에 들어온 연결은 목록이 비었어도 한 번 받고, 늦게 들어오면 이미 들어간 하위 레벨을 자리 · 짓기 여부까지 그대로 받는다 */
@@ -193,6 +236,81 @@ SW_TEST_CASE( MinigameReplicationTest, BodiesAreStrict )
     const string longName( static_cast<size_t>( MinigameNetMessage::kMaxNameLength ) + 1u, 'a' );
     Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( longName, 1, 0.0f ) } } );
     Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, std::numeric_limits<float32>::infinity() ) } } );
+}
+
+/**
+ * @brief [MinigameReplicationTest] 서버의 하위 레벨을 보던 클라이언트가 세이브의 미니게임으로 옮기는 중에 세션이 닫히면, 보던 것만 거두고 기다리던 맵은 그대로 기다려 도착을 처리한다
+ * @details 음성 대조: 거두면서 흐름의 `deactivateScope` 로 기다리는 맵 번호까지 지우던 때는 이동이 남았는데도 `isEntering` 이 false 가 되고 도착 처리(`onSavedMapLoaded`)가 빠졌다.
+ */
+SW_TEST_CASE( MinigameReplicationTest, LosingTheObservedListKeepsTheAwaitedMap )
+{
+    SW_EXPECT_LOG( "MinigameSubsystem.NotDeclared" ); // 보는 것은 이 피어에 없는 미니게임이다 — 켤 수 없어도 본 목록에는 든다
+    SW_EXPECT_LOG( "MinigameSubsystem.ObservedNotUsable" );
+    constexpr const utf8*            kCatalogFile = "definitions/arcade.minigames.xml";
+    constexpr const utf8*            kMapFile     = "minigame/arcade.scene.xml";
+    const test::ScopedScratchPack    pack;
+    const test::ScopedScratchDomain& domain = pack.getDomain();
+    (void)domain.makeDiskFolder( "definitions" ); // 못 만들면 픽스처가 케이스를 실패로 알린다
+    (void)domain.makeDiskFolder( "minigame" );
+    SceneSubsystem sceneManager;
+    SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Hub" ) );
+    SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( kMapFile ) ) );
+    const string mapPath = test::ScopedScratchDomain::makeID( kMapFile ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kCatalogFile ),
+                                          StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<Minigames><Minigame name="arcade" map="%#" entry="SceneSwitch"/></Minigames>)", mapPath ).view() )
+                         .has_value() );
+    SW_REQUIRE_TRUE( pack.declareData( { kCatalogFile } ) );
+
+    GameTimeScaleSubsystem timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+    timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
+    GameFeatureSubsystem features;
+    MinigameSettings     minigameSettings;
+    minigameSettings._stackDepthLimit = 1;
+    SubsystemCollection         scope;
+    const game::ScopedGameScope scopedGame{ scope };
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &timeScale ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &features ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const MinigameSettings>( &minigameSettings ) );
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    GameSettings              settings;
+    ScreenTransitionSubsystem transition;
+    SaveBlockList             saveBlockList;
+    GameSceneSubsystem        flow( settings, transition, nullptr, saveBlockList );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &flow ) );
+    SW_REQUIRE_TRUE( flow.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    GamePack gamePack;
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( gamePack, "_packRoot", test::ScopedScratchDomain::kDomain ) );
+    SaveBlockOnlyStateHost stateHost{ saveBlockList };
+    MinigameSubsystem      minigames( scope, gamePack, stateHost );
+    SW_REQUIRE_TRUE( minigames.initializeSubsystem() == SubsystemInitResult::Succeeded );
+
+    {
+        SceneNetLinkTestBinding link{ *sceneManager.getActiveScene()->getObjectManager(), NetPeerRole::Client };
+        minigames.update(); // 처리기를 단다
+        SW_REQUIRE_TRUE( link.deliver( Util::makeMessage<MinigameNetStateMessage>( MinigameStateBody{ { Util::makeEntry( "missing", 1, 0.0f ) } } ) ) == NetHandleResult::Handled );
+        minigames.update();
+        SW_REQUIRE_TRUE( minigames.isObserving() );
+
+        SW_REQUIRE_TRUE( minigames.travelToSavedMinigame( { MinigameSavedFrame{ hashed_string( "arcade" ), MinigameReturnPoint{ MinigameEntranceReturn{} } } }, mapPath, {}, GameSceneSubsystem::kGameplayTravel, {} ) );
+        SW_REQUIRE_TRUE( minigames.isEntering() );
+        link.closeSession();
+        minigames.update();
+        SW_EXPECT_FALSE( minigames.isObserving() );
+        SW_EXPECT_TRUE( minigames.isEntering() );
+    } // 링크는 바탕 씬의 매니저를 빌린다 — 씬이 바뀌기 앞에 내린다
+
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+    {
+        sceneManager.updateTransitions();
+        flow.update();
+        return flow.hasPendingSceneLoad() == false;
+    } ) );
+    SW_EXPECT_FALSE( minigames.isEntering() );
+    SW_EXPECT_EQUAL( string( "arcade" ), minigames.describeActive() );
+    minigames.shutdownSubsystem();
+    flow.shutdownSubsystem();
+    sceneManager.shutdownSubsystem();
 }
 
 SW_TEST_FILE_END()
