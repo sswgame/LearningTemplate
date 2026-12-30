@@ -18,7 +18,7 @@
 ## 새 형식을 올리는 법
 
 1. `SW_ASSET_TYPE` 한 줄([AssetLoading](AssetLoading.md) "에셋 읽기 입구"). 다른 에셋을 가리키는 칸은 `AssetRef<T>`.
-2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). 적을 곳은 이 하나다 — 팩 쿠커는 게임 모듈 전에 돌아 리플렉션을 못 읽으므로 빌드가 `Source/` 의 선언에서 규칙 표를 만든다(`Scripts/generators/inheritance_rule_table.py`). 이름이 같은 두 형식의 규칙이 다르면 빌드가 멈추고(문서 루트는 형식 이름 하나다), 표가 리플렉션과 다르면 `AssetComposerTest.DeclaredRulesMatchReflection` 이 진다.
+2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). 적을 곳은 이 하나다 — 팩 쿠커는 게임 코드를 링크하지 않고 올리는 모듈이 대상마다 달라 게임 리플렉션에 기대지 못하므로 빌드가 `Source/` 의 선언에서 규칙 표를 만든다(`Scripts/generators/inheritance_rule_table.py`). 이름이 같은 두 형식의 규칙이 다르면 빌드가 멈추고(문서 루트는 형식 이름 하나다), 표가 리플렉션과 다르면 `AssetComposerTest.DeclaredRulesMatchReflection` 이 진다.
 3. Engine 손 XML 형식: `SW_DATA_INHERITANCE_SCHEMA` + `AssetComposer::compose`(본보기 `MaterialXML::makeInheritanceSchema`). 게임 · 키트 · DevTools 의 손 형식은 올릴 길이 없다(등록은 Engine 모듈만, `SW_GAME_AUTO_REGISTER_MODULE` 단언) — 리플렉션 형식으로 만든다.
 4. 칸 덮어쓰기로 안 풀리는(차이가 쌓이는) Engine 형식만 같은 매크로에 합치기 함수(`DataInheritance::MergeFunction`)를 넘긴다.
 5. 카탈로그는 `Content/engine/resource/settings/data_catalog_inheritance.xml` 에 `<Entry name key>` 한 줄. 읽는 코드는 고치지 않는다.
