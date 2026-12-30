@@ -27,7 +27,6 @@
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
 #include "Dev/Tools/Diagnostics/ReflectionReport.h"
-#include "Dev/Tools/Feature/Interface/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 #include "Dev/Tools/Maintenance/OutputCleanupSubsystem.h"
@@ -161,7 +160,6 @@ namespace sw
         , _sceneLoadLeakCheck{}
         , _sessionInput{}
         , _sessionInputPlayback{}
-        , _pDevFeatures{ nullptr }
     {
     }
 
@@ -199,26 +197,6 @@ namespace sw
         listener._onFrameEnd       = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onFrameEnd, this );
         listener._onWindowClosed   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onWindowClosed, this );
         return listener;
-    }
-
-    void DevToolsHostSubsystem::attachDevFeatures()
-    {
-        // 등록부는 DevTools 이미지의 모듈 서브시스템(프로세스 범위)이라 엔진이 묶인 뒤 범위를 올라가 찾는다(`INetSecurityProvider` 와 같은 길).
-        _pDevFeatures = engine::EngineScopeUtil::findSubsystem<DevFeatureRegistrySubsystem>();
-        if ( _pDevFeatures == nullptr )
-        {
-            SW_LOG_ERROR_ID( "DevToolsHostSubsystem.DevFeatureRegistryMissing", "The dev feature registry is not in the process scope - dev feature modules stay off" );
-            return;
-        }
-        _pDevFeatures->setEngineRunning( true );
-    }
-
-    void DevToolsHostSubsystem::detachDevFeatures()
-    {
-        if ( _pDevFeatures == nullptr )
-            return;
-        _pDevFeatures->setEngineRunning( false );
-        _pDevFeatures = nullptr;
     }
 
     IDevToolsClientSubsystem* DevToolsHostSubsystem::findClientSubsystem() const

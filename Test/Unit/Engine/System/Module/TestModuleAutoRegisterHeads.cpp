@@ -260,6 +260,32 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, SubsystemOfAnotherHostIsNotPublished 
 }
 
 /**
+ * @brief [ModuleAutoRegisterHeadsTest] 내리지 않고 다시 올리면 거절하고 앞 이미지의 서브시스템이 남는다. 내린 뒤에는 새 이미지의 것이 선다
+ * @details 핫 리로드는 앞 이미지를 내린 뒤에 새 이미지를 올린다. 음성 대조: 덮어 올리면 새 서브시스템의 올림이 앞 서브시스템의 내림보다 먼저 돈다.
+ */
+SW_TEST_CASE( ModuleAutoRegisterHeadsTest, SecondMountWithoutUnmountIsRefused )
+{
+    using Util = ModuleAutoRegisterHeadsTestUtil;
+    Util::HeadGuard                                                                                     guard;
+    const ModuleSubsystemRegistration<Util::ModuleTestSubsystem, Util::ModuleTestSubsystem>             oldImage{ ModuleSubsystemScope::Engine };
+    ModuleSubsystemAutoRegister::getChain().resetHead( nullptr ); // 새 이미지의 사슬은 앞 이미지의 등록자를 잇지 않는다
+    const ModuleSubsystemRegistration<Util::ClientOnlyModuleSubsystem, Util::ClientOnlyModuleSubsystem> newImage{ ModuleSubsystemScope::Engine };
+    SubsystemCollection             processScope;
+    SubsystemCollection             engineScope{ &processScope };
+    ModuleRegistrationHostSubsystem host{ processScope, engineScope, EngineSubsystemHost::kClient };
+    SW_EXPECT_TRUE( host.mountModule( Util::kModuleName, &oldImage ) );
+    SW_EXPECT_LOG( "ModuleRegistrationHostSubsystem.ModuleMountedSubsystemsAgain" );
+    SW_EXPECT_FALSE( host.mountModule( Util::kModuleName, &newImage ) );
+    SW_EXPECT_TRUE( Util::isTestSubsystemMounted( host ) );
+
+    host.unmountModule( Util::kModuleName );
+    SW_EXPECT_TRUE( host.mountModule( Util::kModuleName, &newImage ) );
+    SW_EXPECT_FALSE( Util::isTestSubsystemMounted( host ) );
+    SW_EXPECT_TRUE( host.getMountedLocator().findInScope( Hash::computeTypeKey<Util::ClientOnlyModuleSubsystem>() ) != nullptr );
+    host.unmountModule( Util::kModuleName );
+}
+
+/**
  * @brief [ModuleAutoRegisterHeadsTest] 올리기는 타입 오름 → 이미지 바뀜, 내리기는 내림 → 등록 줄 떼기(차례 하나) → 이미지 바뀜 차례로 단계를 알리고, 놓은 구독은 더 받지 않는다
  * @details 음성 대조: 내림 알림을 줄 떼기 뒤로 옮기거나 한 단계를 다른 단계로 보내면 차례가 어긋난다.
  */

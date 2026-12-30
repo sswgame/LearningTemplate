@@ -187,7 +187,6 @@ namespace sw
             void attachFrameListener( Engine& engine ) override
             {
                 _frameSubscription = engine.getFrameListeners().add( _pDevTools->makeFrameListener() );
-                _pDevTools->attachDevFeatures();
             }
             void addConsoleHostService( SubsystemCollection& hostSubsystems, const utf8* pGameServiceName ) override
             {
@@ -200,8 +199,6 @@ namespace sw
             {
                 // 자동화 실행기는 엔진 범위와 함께 내려간다(스스로 프레임에서 뗀다) — 빌린 포인터만 놓는다.
                 _pAutomation = nullptr;
-                if ( _pDevTools != nullptr ) // 호스트 범위를 세우기 전에 기동이 멈춘 길
-                    _pDevTools->detachDevFeatures();
                 _frameSubscription.reset();
             }
 

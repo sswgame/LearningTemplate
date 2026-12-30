@@ -16,7 +16,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 function(sw_add_modules_of_type TYPE)
 	# 종류 → 만드는 함수. 줄 하나가 종류 하나다 — 이 함수가 받는 종류는 이 표가 전부다.
 	set(function_of_Kit sw_add_game_framework_kit)
-	set(function_of_DevFeature sw_add_dev_feature)
+	set(function_of_DevFeature sw_add_dev_feature_internal)
 	set(function_of_EditorExtension sw_add_editor_extension_internal)
 	if(NOT DEFINED function_of_${TYPE})
 		sw_log(Build FATAL_ERROR "sw_add_modules_of_type: 모르는 종류 '${TYPE}' — 이 함수의 표(function_of_<종류>)에 있는 종류를 준다")
@@ -49,7 +49,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# (섞으면 전용 서버 구성이 `Client/` 소스를 짓게 되어 `sw_require_built_sources` 가 멈춘다). 이 키트 폴더 바로 아래만 본다 — `…/Chat/Client/` 처럼
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/` 는 sw_add_module_library 가 대상 종류로 거른다
-	# 키트는 개발 헤더 · DevTools 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature`, `Source/Dev/Features/<키트>/`)이다.
+	# 키트는 개발 헤더 · DevTools 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature_internal`, `Source/Dev/Features/<키트>/`)이다.
 	sw_add_module_library(${KIT_NAME}
 		DEV_TYPE SHARED
 		EXPORTS GAME
@@ -112,17 +112,15 @@ function(sw_add_game_module MODULE_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_add_dev_feature — 개발 기능 DLL 하나(`Source/Dev/Features/<이름>/` · GameFramework 의 개발 몫 `Source/Dev/Game/`, 매니페스트 종류 DevFeature).
+# sw_add_dev_feature_internal — 개발 기능 DLL 하나(`Source/Dev/Features/<이름>/` · GameFramework 의 개발 몫 `Source/Dev/Game/`, 매니페스트 종류 DevFeature).
 #   DevTools(감시 값 · 개발 명령 · HUD 절 등록부 — 헤더는 `Interface/` 폴더만 본다)와 매니페스트 의존 가운데 키트 · GameFramework 를 링크한다(목록은 매니페스트가 원본, 에디터 확장과 같다).
 #   키트의 개발 몫(감시 값 · 개발 명령)을 키트 DLL 밖에 두어 개발 구성의 키트 DLL 이 배포본과 같은 소스로 지어지고, 개발 몫만 따로 핫 리로드한다.
 #   언리얼은 같은 자리를 런타임 모듈 안 `WITH_GAMEPLAY_DEBUGGER` 로 두지만, 여기는 모듈 단위 리로드가 있어 DLL 로 가른다.
 #   바로 아래 `Client/` · `Server/` 에 매니페스트가 있으면 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 Game_Client_<X> 짝)이라 뺀다. 없으면 이 DLL 의 클라이언트 · 서버 몫이고
 #   sw_add_module_library 가 구성의 표로 거른다(GameFrameworkDev 의 `Client/`).
-#   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(서드파티 · SW_TOOL_INTERNAL)이다.
-#   그 둘이 없는 기능은 명령줄 정의가 같아 PCH 하나(`sw_dev_feature_pch`)를 나눠 쓴다. 있는 기능은 자기 PCH 를 굽는다.
+#   GameFramework(직접 또는 키트를 거쳐)를 링크하는 기능은 명령줄 정의가 같아 PCH 하나(`sw_dev_feature_pch`)를 나눠 쓴다. 링크하지 않는 기능은 정의가 달라 자기 PCH 를 굽는다.
 # ------------------------------------------------------------------------------
-function(sw_add_dev_feature DEV_FEATURE_NAME)
-	cmake_parse_arguments(ARG "" "" "LINK_PRIVATE;DEFINITIONS" ${ARGN})
+function(sw_add_dev_feature_internal DEV_FEATURE_NAME)
 	sw_skip_inactive_module(${DEV_FEATURE_NAME} skip)
 	if(skip)
 		return()
@@ -148,21 +146,20 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 	list(FILTER list_dev_feature_cpp INCLUDE REGEX "\\.cpp$")
 	if(NOT list_dev_feature_cpp)
 		# 등록할 것이 없는 개발 기능 DLL 은 빈 DLL 을 짓고 올린다 — 마지막 소스를 옮기면 폴더 · 매니페스트도 지운다
-		sw_log(Build FATAL_ERROR "sw_add_dev_feature(${DEV_FEATURE_NAME}): ${module_dir} 에 .cpp 가 없다 — 빈 개발 기능 폴더와 매니페스트를 지운다")
+		sw_log(Build FATAL_ERROR "sw_add_dev_feature_internal(${DEV_FEATURE_NAME}): ${module_dir} 에 .cpp 가 없다 — 빈 개발 기능 폴더와 매니페스트를 지운다")
 	endif()
 	sw_get_module_dependencies_of_type(${DEV_FEATURE_NAME} "Kit;GameFramework" list_linked_module)
 	set(list_pch_option "")
-	if(NOT ARG_DEFINITIONS AND NOT ARG_LINK_PRIVATE)
+	if(list_linked_module)
 		set(list_pch_option PCH_OWNER sw_dev_feature_pch PCH_LINK DevTools Engine GameFramework)
 	endif()
 	sw_add_module_library(${DEV_FEATURE_NAME}
 		DEV_TYPE MODULE
-		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`DevFeatureEntry` · `SW_DEV_COMMAND` · 감시 값)만 한다
+		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`SW_MODULE_SUBSYSTEM` · `SW_DEV_COMMAND` · 감시 값)만 한다
 		LOG_TAG "DevFeature"
 		FOLDER "Source/Dev/Features"
 		SOURCES ${list_dev_feature_source}
-		LINK_PRIVATE DevTools Engine ${list_linked_module} ${ARG_LINK_PRIVATE}
-		DEFINITIONS ${ARG_DEFINITIONS}
+		LINK_PRIVATE DevTools Engine ${list_linked_module}
 		REFLECTION_EXCLUDE "${child_module_regex}"
 		${list_pch_option}
 	)

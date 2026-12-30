@@ -20,7 +20,6 @@ namespace sw
 {
     class ContentFolderWatcher; // NOLINT(cppcoreguidelines-virtual-class-destructor): 정의는 final 이다 — 검사가 앞 선언에서는 final 을 보지 못한다
     class DevConsoleHost;
-    class DevFeatureRegistrySubsystem;
     class FileReadDiagnostics;
     class FileChangeWatcher;
     class IDevToolsClientSubsystem;
@@ -67,10 +66,6 @@ namespace sw
         EngineStartupExtensionDelegate makeStartupExtension();
         /** @brief 엔진이 선 뒤 붙일 프레임 훅(프레임 앞 · 씬 틱 뒤 · 프레임 끝)입니다(`EngineFrameListenerList::add`). */
         EngineFrameListener makeFrameListener();
-        /** @brief 엔진이 선 뒤 개발 기능 DLL 의 기능을 붙이게 합니다(`DevFeatureRegistrySubsystem::setEngineRunning`). 등록부가 없으면 오류를 남기고 붙이지 않는다. */
-        void attachDevFeatures();
-        /** @brief 엔진을 내리기 전에 개발 기능을 모두 풉니다. 되돌릴 일이 살아 있는 엔진 서비스를 본다. */
-        void detachDevFeatures();
 
         /** @brief 개발 명령 `profile.stall` 이 거는 프레임 지연입니다(씬 틱 뒤에 소비한다). */
         FrameHitchInjection& getFrameHitchInjection() { return _frameHitchInjection; }
@@ -117,6 +112,5 @@ namespace sw
         SceneLoadLeakCheck               _sceneLoadLeakCheck;      ///< `scene.leakcurve` 가 시작한 측정(`onFrameEnd` 가 진행한다)
         ReplayRawInputTrack              _sessionInput;            ///< 버그 리포트용 세션 입력 기록(`startSessionInputRecording`, 고정 용량)
         Subscription                     _sessionInputPlayback;    ///< 세션 입력 기록 재생의 붙임(`playSessionInput`). 입력 관리자가 먼저 사라지면 무효가 된다
-        DevFeatureRegistrySubsystem*     _pDevFeatures;            ///< `attachDevFeatures` 가 찾은 프로세스 범위 등록부(빌려 쓴다). 엔진이 선 뒤 붙이고 내리기 전에 푼다
     };
 } // namespace sw
