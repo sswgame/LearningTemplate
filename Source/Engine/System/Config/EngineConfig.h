@@ -496,7 +496,7 @@ namespace sw
 
     /**
      * @struct MemoryBudgetSettings
-     * @brief 메모리 태그 예산 표입니다(`MemoryBudgetMonitor` 가 프로파일러에 건다). 언리얼 LLM 의 태그별 예산(플랫폼 .ini) 자리다.
+     * @brief 메모리 태그 예산 표입니다(`MemoryBudgetSubsystem` 가 프로파일러에 건다). 언리얼 LLM 의 태그별 예산(플랫폼 .ini) 자리다.
      * @details 표인 까닭은 플랫폼 덮어쓰기가 태그 하나의 예산만 바꾸게 하려는 것이다(배열은 통째로 바뀐다). 옛 배열 꼴(`_listBudget`)은 모르는 키로 거절된다.
      */
     REFLECT()

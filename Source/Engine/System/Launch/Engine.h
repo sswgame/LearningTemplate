@@ -54,10 +54,6 @@ namespace sw
     class TaskSubsystem;
     class TypeRegistry;
     class IEngineUI;
-    namespace engine
-    {
-        struct EngineRegistrationList;
-    } // namespace engine
     enum class GameStepFlow : uint8; // Core/Time/FrameClock.h
 
     /** @brief 이번 프레임에 활성 씬의 GameObject 를 틱하는지입니다(`Engine::update`). 맨 bool 인자는 부르는 자리에서 뜻이 안 보인다. */
@@ -141,9 +137,9 @@ namespace sw
          * @brief 종료 요청(`QuitRequestSubsystem`)이 걸렸으면 true 입니다(호스트 · 모듈의 요청, 프레임 관찰자가 낸 종료 코드).
          * @details 창 수명은 App 이 쥐고 있으므로 여기서는 의사만 알립니다.
          */
-        bool isQuitRequested() const { return _pQuitRequest != nullptr && _pQuitRequest->isRequested(); }
+        bool isQuitRequested() const { return _borrowed._pQuitRequest != nullptr && _borrowed._pQuitRequest->isRequested(); }
         /** @brief 호스트가 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 직전에 읽는다(`HostLaunch::shutdownEngine`) — 요청 서브시스템이 함께 사라진다. */
-        ProcessExitCode getExitCode() const { return _pQuitRequest != nullptr ? _pQuitRequest->getExitCode() : ProcessExitCode::Passed; }
+        ProcessExitCode getExitCode() const { return _borrowed._pQuitRequest != nullptr ? _borrowed._pQuitRequest->getExitCode() : ProcessExitCode::Passed; }
         /**
          * @brief 창이 닫혀 루프가 끝났다고 알립니다(App 이 루프 뒤에 부른다). 프레임 관찰자가 종료 코드를 내면 그 코드로 정합니다
          *        (관찰자의 결과가 프로파일 세션의 종료보다 이긴다).
@@ -154,12 +150,12 @@ namespace sw
         // ----------------------------------------------------------------------
         // Getter (App 이 GameHostLoop 등과 연동하는 데 필요)
         // ----------------------------------------------------------------------
-        ConfigSubsystem* getConfigSubsystem() const { return _pConfigSubsystem; }
+        ConfigSubsystem* getConfigSubsystem() const { return _borrowed._pConfigSubsystem; }
         /** @brief 코어 범위의 명령줄입니다. 기동 전 · 종료 뒤에는 nullptr 입니다. */
         CommandLine* getCommandLine() const;
-        RHI*         getRHI() const { return _pRHI; }
+        RHI*         getRHI() const { return _borrowed._pRHI; }
         /** @brief 렌더러 창구입니다. 렌더러를 짓지 않는 구성(전용 서버)과 렌더러를 두지 않은 기동은 nullptr 입니다. */
-        IEngineRenderer* getEngineRenderer() const { return _pEngineRenderer; }
+        IEngineRenderer* getEngineRenderer() const { return _borrowed._pEngineRenderer; }
         /** @brief 렌더 스레드입니다(클라이언트 호스트 전용 — 렌더러 창구가 없으면 nullptr, 시작했는지는 `RenderThread::isAttached`). 다른 호스트는 `getEngineRenderer` 만 씁니다. */
         RenderThread* getRenderThread() const;
         /**
@@ -178,9 +174,42 @@ namespace sw
     private:
         struct Frame; ///< 한 프레임의 단계 함수와 순서 표(Engine.cpp)
 
+        /**
+         * @struct Borrowed
+         * @brief 엔진 루프가 프레임마다 쓰려고 기동 때 범위에서 한 번 찾아 둔 것입니다. 소유는 범위이고, 서지 않은 것(전용 서버의 렌더러 · 오디오 · UI)은 nullptr 라 루프가 건너뛴다.
+         * @details `shutdown` 이 범위를 소멸시키기 전에 통째로 비운다. 소멸자가 엔진에 되물어도 사라지는 객체를 돌려주지 않고, 칸을 더해도 비우는 줄은 늘지 않는다.
+         */
+        struct Borrowed
+        {
+            CommandLineSubsystem*     _pCommandLineSubsystem{ nullptr }; ///< 코어 범위의 명령줄
+            MemoryBudgetSubsystem*    _pMemoryBudget{ nullptr };         ///< 코어 범위의 메모리 태그 예산 감시(배포본에서는 아무 일도 하지 않는다)
+            EventDispatcherSubsystem* _pEventDispatcher{ nullptr };      ///< 공용 범위의 이벤트 큐
+            DebugKeyActionsSubsystem* _pDebugKeyActions{ nullptr };      ///< 공용 범위의 디버그 키 맵. `shutdown` 이 입력 매니저가 소멸하기 전에 맵을 놓는다
+            QuitRequestSubsystem*     _pQuitRequest{ nullptr };          ///< 공용 범위의 종료 요청
+            ConfigSubsystem*          _pConfigSubsystem{ nullptr };      ///< 설정 표. App · 서버가 `getConfigSubsystem` 로 읽는다
+            InputSubsystem*           _pInputSubsystem{ nullptr };       ///< 입력
+            IEngineAudio*             _pEngineAudio{ nullptr };          ///< 오디오의 프레임 창구
+            SceneSubsystem*           _pSceneManager{ nullptr };         ///< 씬 매니저
+            FontSubsystem*            _pFontSubsystem{ nullptr };        ///< 글꼴(글리프 캐시의 프레임 시계)
+            IEngineUI*                _pEngineUI{ nullptr };             ///< 런타임 UI
+            IEngineRenderer*          _pEngineRenderer{ nullptr };       ///< 렌더러 창구
+            RHI*                      _pRHI{ nullptr };                  ///< 렌더러가 선 뒤부터 있다
+        };
+
+        /** @struct FrameTiming @brief 이번 프레임의 시간입니다. 루프 함수가 적고 단계(`Frame`)가 읽는다. */
+        struct FrameTiming
+        {
+            GameSeconds        _deltaTime{};          ///< 게임 시간(`beginFrame` · `update` 가 받은 값, `update` 뒤에는 모든 걸음의 합). 프레임 관찰자 문맥의 `_deltaTime`
+            RealSeconds        _unscaledDeltaTime{};  ///< 실제 경과(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime`
+            GameSeconds        _steppedDeltaTime{};   ///< `advanceGameStep` 이 씬에 흘린 게임 시간의 합
+            GameSeconds        _sceneDeltaTime{};     ///< 씬이 흘린 시간. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐른다
+            SteppedFrameEvents _steppedFrameEvents{}; ///< 앞 걸음이 쓴 눌림 · 뗌과 실제 경과를 `update` 의 씬 틱 뒤까지 가린다
+            bool               _bGamePaused{ false }; ///< 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
+        };
+
         /** @brief 설정 파일을 다시 읽었습니다(`ConfigSubsystem::onConfigReloaded`). 게임 설정 활성본 · 선호 수직 동기화를 다시 맞춥니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
-        /** @brief 프레임 관찰자에게 넘길 이번 프레임의 문맥(입력 · 렌더 스레드가 쓴 스크린샷 수 · 프레임 시간 · 활성 씬)을 만듭니다. */
+        /** @brief 프레임 관찰자에게 넘길 이번 프레임의 문맥(입력 · 프레임 시간 · 활성 씬)을 만듭니다. */
         EngineFrameContext makeFrameContext() const;
 
     private:
@@ -191,16 +220,8 @@ namespace sw
         SubsystemCollection _coreScope;
         /** @brief 공용 범위입니다 — 엔진 범위의 어느 것보다 오래 사는 공용 서브시스템(이벤트 · 지역화 · 디버그 도구 · 프로파일러 · 백엔드 레지스트리 …). 부모는 `_coreScope`. */
         SubsystemCollection _sharedScope;
-        /** @brief 코어 범위의 명령줄 서브시스템입니다(`_coreScope` 소유 — 빌려 쓴다). */
-        CommandLineSubsystem* _pCommandLineSubsystem;
-        /** @brief 공용 범위의 이벤트 디스패처입니다(`_sharedScope` 소유 — 빌려 쓴다). 프레임마다 큐를 비운다. */
-        EventDispatcherSubsystem* _pEventDispatcher;
-        /** @brief 서브시스템 `Config` 의 설정 표입니다(`_startup` 소유 — 빌려 쓴다). App · 서버가 `getConfigSubsystem` 로 읽는다. */
-        ConfigSubsystem* _pConfigSubsystem;
         /** @brief 설정 다시 읽기 알림(`ConfigSubsystem::onConfigReloaded`)의 구독입니다. 설정 표가 먼저 사라지면 무효가 된다. */
         Subscription _configReloadedSubscription;
-        /** @brief 공용 범위의 디버그 키 맵입니다(`_sharedScope` 소유 — 빌려 쓴다). `shutdown` 이 단계 종료 뒤 · 해제 전에(입력 매니저가 소멸하기 전에) 맵을 놓는다. */
-        DebugKeyActionsSubsystem* _pDebugKeyActions;
         /**
          * @brief 프레임 관찰자 목록입니다(대상은 소유하지 않는다). 부르는 시점은 루프가 정한다(`beginFrame` · `update` · `endFrame` · `onWindowClosed`) —
          *        종료 코드를 내면 `QuitRequestSubsystem` 에 겁니다. 텔레메트리(기동 단계 `Telemetry` 가 붙인다)와 App 의 진단 · 자동화도 여기로 붙습니다.
@@ -216,39 +237,11 @@ namespace sw
         CommandletState _headlessState;
         /** @brief RHI 기동 단계의 결과입니다(getRHIInitResult 참고). */
         RHIInitResult _rhiInitResult;
-        /** @brief 이번 프레임 씬이 흘린 시간(초)입니다. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐릅니다. */
-        GameSeconds _sceneDeltaSeconds;
-        uint8       _bGamePaused; ///< 이번 프레임에 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
-        /** @brief 앞 걸음(`advanceGameStep`)이 쓴 눌림 · 뗌과 실제 경과를 `update` 의 씬 틱 뒤까지 가립니다. */
-        SteppedFrameEvents _steppedFrameEvents;
-        /** @brief 이번 프레임의 게임 시간입니다(`beginFrame` · `update` 가 받은 값, `update` 뒤에는 모든 걸음의 합). 프레임 관찰자 문맥의 `_deltaTime` 입니다. */
-        GameSeconds _frameDeltaTime;
-        /** @brief 이번 프레임의 실제 경과입니다(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime` 입니다. */
-        RealSeconds _frameUnscaledDeltaTime;
-        /** @brief `advanceGameStep` 이 씬에 흘린 게임 시간의 합입니다. */
-        GameSeconds _steppedDeltaTime;
-        /** @brief 공용 범위의 종료 요청입니다(`_sharedScope` 소유 — 빌려 쓴다). 공용 서브시스템이 내려가기 전에 `shutdown` 이 비운다. */
-        QuitRequestSubsystem* _pQuitRequest;
-
-        /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */
-        MemoryBudgetSubsystem* _pMemoryBudget;
-        /** @brief 엔진 이미지의 서브시스템 등록 목록입니다 — 단계의 공장을 돌리고, 묶은 칸의 범위를 든다(`engine::EngineScopeUtil::linkEngineSubsystems`). `_startup` 보다 먼저 선언해 늦게 사라진다. */
-        unique_ptr<engine::EngineRegistrationList> _registrationList;
+        /** @brief 이번 프레임의 시간입니다. */
+        FrameTiming _timing;
         /** @brief 엔진 범위(기동 단계)입니다 — 선언된 의존으로 위상 정렬해 초기화하고 역순으로 종료 · 소멸합니다. 부모는 `_sharedScope`. 서브시스템 객체를 소유합니다. */
         SubsystemCollection _startup;
-        /** @brief 렌더러 창구입니다(`_startup` 소유 — 빌려 쓴다). 렌더러를 짓지 않는 구성과 렌더러를 두지 않은 기동은 nullptr 이고, 루프는 그것을 보고 건너뜁니다. */
-        IEngineRenderer* _pEngineRenderer;
-        /** @brief 서브시스템 `RHI` 의 RHI 입니다(`_startup` 소유 — 그 단계가 선 뒤부터 빌려 쓴다). 서지 않았으면(전용 서버 · 헤드리스) nullptr 입니다. */
-        RHI* _pRHI;
-        /** @brief 서브시스템 `Fonts` 입니다(`_startup` 소유 — 빌려 쓴다). 렌더 패킷의 캔버스가 글리프 캐시를 싣는다. */
-        FontSubsystem* _pFontSubsystem;
-        /** @brief 서브시스템 `UI` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 · 갱신 · 캔버스가 돈다. 없으면(전용 서버) nullptr 입니다. */
-        IEngineUI* _pEngineUI;
-        /** @brief 서브시스템 `Input` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 프레임 · 디버그 키 맵 · 관찰자 문맥이 쓴다. */
-        InputSubsystem* _pInputSubsystem;
-        /** @brief 오디오의 프레임 창구입니다(`_startup` 소유 — 빌려 쓴다). 오디오를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
-        IEngineAudio* _pEngineAudio;
-        /** @brief 서브시스템 `Scene` 의 씬 매니저입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 전환 · 틱 · 디버그 그리기 · 패킷이 쓴다. */
-        SceneSubsystem* _pSceneManager;
+        /** @brief 범위에서 찾아 둔 것입니다(소유하지 않는다). */
+        Borrowed _borrowed;
     };
 } // namespace sw

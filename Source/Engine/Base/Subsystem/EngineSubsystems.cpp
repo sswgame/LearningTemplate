@@ -2,7 +2,6 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
-#include "Core/Base/atomic.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -12,50 +11,22 @@
 
 namespace sw
 {
-    namespace
-    {
-        /**
-         * @brief 엔진이 든 등록 목록 가운데 칸을 모두 묶은 것입니다(엔진이 소유한다). 묶기 전 · 끊은 뒤에는 nullptr 이고, 그 자체가 `isEveryEngineSubsystemBound()` 의 답이다.
-         * @details `Component::getTypeInfo()` 가 캐스트마다 이것을 부르므로 부를 때마다 필수 칸을 훑으면 캐스트 비용의 절반이 됩니다.
-         */
-        atomic<const engine::EngineRegistrationList*> s_pLinkedRegistrationList{ nullptr };
-    } // namespace
-
     namespace engine
     {
-        EngineSubsystemLinkResult EngineScopeUtil::linkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
+        EngineRegistrationList& EngineScopeUtil::getRegistrationList()
         {
-            if ( s_pLinkedRegistrationList.load( std::memory_order_acquire ) != nullptr )
-                return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr }; // 칸은 프로세스에 하나라 앞 엔진의 목록을 그대로 둔다
-            const EngineSubsystemLinkResult result = list._slots.linkSubsystemSlots( subsystems );
-            if ( result.isLinked() )
-                s_pLinkedRegistrationList.store( &list, std::memory_order_release );
-            return result; // 필수 칸이 비면 찾은 칸은 남는다 — 서지 못한 호스트도 종료하며 그 칸을 읽고, 끊기가 비운다
-        }
-
-        void EngineScopeUtil::unlinkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
-        {
-            if ( list._slots.findLinkedScope() != &subsystems )
-                return; // 묶지 못한 엔진의 종료가 앞 엔진의 칸을 비우지 않는다
-            list._slots.unlinkSubsystemSlots( subsystems );
-            s_pLinkedRegistrationList.store( nullptr, std::memory_order_release );
+            static EngineRegistrationList s_registrationList{}; // 상수 초기화라 다른 TU 의 등록자가 먼저 와도 서 있고, 지킴 변수 없이 읽는다
+            return s_registrationList;
         }
 
         const ISubsystemLocator* EngineScopeUtil::getEngineSubsystems()
         {
-            const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
-            return pList != nullptr ? pList->_slots.findLinkedScope() : nullptr; // 칸을 묶은 범위가 곧 조회 창구다
+            return getRegistrationList().findLinkedScope();
         }
 
         bool EngineScopeUtil::isEveryEngineSubsystemBound()
         {
-            return s_pLinkedRegistrationList.load( std::memory_order_acquire ) != nullptr;
-        }
-
-        bool EngineScopeUtil::isHostOnlySubsystem( uint64 typeHash )
-        {
-            const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
-            return pList != nullptr && pList->_slots.isHostOnlySubsystem( typeHash );
+            return getEngineSubsystems() != nullptr;
         }
 
         void EngineScopeUtil::collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem )
@@ -81,13 +52,6 @@ namespace sw
             {
                 listSubsystem[index - 1]->resetGameInstanceState( boundary );
             }
-        }
-
-        void EngineScopeUtil::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound )
-        {
-            const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
-            if ( pList != nullptr ) // 묶지 않았으면 채워진 칸이 없다
-                pList->_slots.linkModuleSubsystems( outScope, bGameModuleOnly, bSkipAlreadyBound );
         }
     } // namespace engine
 } // namespace sw

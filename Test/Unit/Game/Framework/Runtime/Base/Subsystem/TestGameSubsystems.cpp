@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -77,9 +78,9 @@ SW_TEST_CASE( GameServiceTest, FallsThroughToHostServices )
  */
 SW_TEST_CASE( GameServiceTest, HostOnlyServicesStayHiddenWithoutAHostBinding )
 {
-    SW_EXPECT_TRUE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<AsyncFileIOSubsystem>() ) );
-    SW_EXPECT_FALSE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<StateHashHistorySubsystem>() ) );
-    SW_EXPECT_FALSE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<ScopeTestService>() ) ); // 등록이 없는 타입은 거르지 않는다
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getRegistrationList().isHostOnlySubsystem( Hash::computeTypeKey<AsyncFileIOSubsystem>() ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getRegistrationList().isHostOnlySubsystem( Hash::computeTypeKey<StateHashHistorySubsystem>() ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getRegistrationList().isHostOnlySubsystem( Hash::computeTypeKey<ScopeTestService>() ) ); // 등록이 없는 타입은 거르지 않는다
     // `GameInstanceSubsystem::findSubsystem` 은 호스트 전용 칸을 컴파일에서 거절한다 — 형식을 지운 조회 길도 거르는지 본다.
     SW_EXPECT_NULL( ISubsystemLocator::findSubsystemFrom<AsyncFileIOSubsystem>( GameInstanceSubsystem::findHostSubsystems() ) );
 }

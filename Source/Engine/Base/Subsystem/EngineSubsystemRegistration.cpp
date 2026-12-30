@@ -53,8 +53,7 @@ namespace sw::engine
     class EngineSubsystemPhaseState
     {
     public:
-        EngineSubsystemPhaseState( const EngineRegistrationList::FactoryTable& list, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*> listRecord, SubsystemCollection& scope,
-                                   EngineSubsystemFactoryContext& build )
+        EngineSubsystemPhaseState( const EngineRegistrationList& list, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*> listRecord, SubsystemCollection& scope, EngineSubsystemFactoryContext& build )
             : _list{ list }
             , _stage{ stage }
             , _listRecord{ std::move( listRecord ) }
@@ -81,9 +80,9 @@ namespace sw::engine
         {
             const EngineSubsystemRegistration& record  = *_listRecord[recordIndex];
             const EngineSubsystemRegistration* pTarget = _list.findSubsystemRegistration( typeHash );
-            if ( pTarget == nullptr )
+            if ( pTarget == nullptr || pTarget->hasFactory() == false )
             {
-                // 등록이 없는 타입은 앞 단계 · 코어 범위가 건 것만 받는다. 같은 단계의 공장이 건 것은 그 공장이 먼저 돌았을 때만 보여 순서가 우연에 기댄다.
+                // 만드는 등록이 없는 타입(다른 공장이 거는 칸도 같다)은 앞 단계 · 코어 범위가 건 것만 받는다. 같은 단계의 공장이 건 것은 그 공장이 먼저 돌았을 때만 보여 순서가 우연에 기댄다.
                 // const 로 받으면 const 를 떼고 건 칸도 본다 — 받기(`getSubsystemFrom` → `findInLocator`)가 그렇게 찾는다.
                 const bool bInStage = _scope.findInScope( lookupHash ) != nullptr || _scope.findInScope( typeHash ) != nullptr;
                 if ( bInStage )
@@ -95,11 +94,11 @@ namespace sw::engine
                 return {};
             }
             // 이 호스트에서 만들지 않는 타입(목록에서 걸러졌다)을 받으면 "제가 넣은 것" 으로 넘어가지 않고 받는 자리에서 멈춘다.
-            if ( Subsystem::overlapsHostMask( pTarget->_host, _build._host ) == false )
+            if ( Subsystem::overlapsHostMask( pTarget->_factory._host, _build._host ) == false )
                 return unexpected( Error{ Error::Type::NotFound, "엔진 서브시스템 공장이 이 호스트에서 만들지 않는 타입을 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
-            if ( pTarget->_stage != _stage )
+            if ( pTarget->_factory._stage != _stage )
             {
-                if ( pTarget->_stage < _stage )
+                if ( pTarget->_factory._stage < _stage )
                     return {}; // 앞 단계 범위는 이 범위보다 먼저 서고 늦게 내린다
                 return unexpected( Error{ Error::Type::InvalidArgument, "엔진 서브시스템 공장이 더 늦은 단계에서 만드는 타입을 받는다", record._pTypeName }
                                        .appendDetail( " <- " )
@@ -136,8 +135,8 @@ namespace sw::engine
             _listRun[recordIndex]._state                  = RunState::Running;
             {
                 ScopedEngineSubsystemFactory factoryScope{ *this, _scope, recordIndex };
-                const ScopedMemoryTag        factoryMemoryTag{ record._memoryTag }; // 공장 본문(형식 밖 객체 · 노출 칸)도 그 서브시스템의 용도로 센다 — 공장이 태그를 적지 않는다
-                record._pfnFactory( factoryScope, _build );
+                const ScopedMemoryTag        factoryMemoryTag{ record._factory._memoryTag }; // 공장 본문(형식 밖 객체 · 노출 칸)도 그 서브시스템의 용도로 센다 — 공장이 태그를 적지 않는다
+                record._factory._pfnFactory( factoryScope, _build );
             }
             // 이 공장 안에서 먼저 돈 공장은 제 몫을 이미 가져갔다. 남은 자리가 이 공장의 것이다.
             const uint32 countEnd = _scope.getSubsystemCount();
@@ -158,41 +157,27 @@ namespace sw::engine
         }
 
     private:
-        const EngineRegistrationList::FactoryTable& _list;        ///< 다른 단계의 등록을 찾는 목록
-        EngineSubsystemPhase                        _stage;       ///< 짓는 단계
-        vector<const EngineSubsystemRegistration*>  _listRecord;  ///< 이 단계의 등록(이름 순)
-        vector<FactoryRun>                          _listRun;     ///< 등록마다 공장 상태
-        vector<uint8>                               _listClaimed; ///< 범위의 서브시스템 자리마다 이미 어느 공장의 것으로 셌는지
-        SubsystemCollection&                        _scope;       ///< 넣는 범위
-        EngineSubsystemFactoryContext&              _build;       ///< 공장이 받는 값
+        const EngineRegistrationList&              _list;        ///< 다른 단계의 등록을 찾는 목록
+        EngineSubsystemPhase                       _stage;       ///< 짓는 단계
+        vector<const EngineSubsystemRegistration*> _listRecord;  ///< 이 단계의 등록(이름 순)
+        vector<FactoryRun>                         _listRun;     ///< 등록마다 공장 상태
+        vector<uint8>                              _listClaimed; ///< 범위의 서브시스템 자리마다 이미 어느 공장의 것으로 셌는지
+        SubsystemCollection&                       _scope;       ///< 넣는 범위
+        EngineSubsystemFactoryContext&             _build;       ///< 공장이 받는 값
     };
 
-    EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( RegistrationChain<const EngineSubsystemSlotRegistration>& chain, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
-                                                                      Requirement requirement, SubsystemVisibility visibility ) noexcept
+    EngineSubsystemRegistration::EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, RegisterBorrowedFunction pfnRegisterBorrowed, Requirement requirement,
+                                                              SubsystemVisibility visibility, const Factory& factory ) noexcept
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
         , _pSlot{ &slot }
         , _pfnRegisterBorrowed{ pfnRegisterBorrowed }
+        , _factory{ factory }
+        , _pNext{ list.addFront( *this ) }
         , _requirement{ requirement }
         , _visibility{ visibility }
-        , _pNext{ chain.pushFront( this ) }
     {
     }
-
-    EngineSubsystemRegistration::EngineSubsystemRegistration( RegistrationChain<const EngineSubsystemRegistration>& chain, const utf8* pTypeName, uint64 typeHash, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
-                                                              SubsystemHostMask host ) noexcept
-        : _pTypeName{ pTypeName }
-        , _typeHash{ typeHash }
-        , _stage{ stage }
-        , _pfnFactory{ pfnFactory }
-        , _memoryTag{ memoryTag }
-        , _host{ host }
-        , _pNext{ chain.pushFront( this ) }
-    {
-    }
-
-    SW_DEFINE_REGISTRATION_CHAIN( EngineSubsystemSlotRegistration::getChain, const EngineSubsystemSlotRegistration )
-    SW_DEFINE_REGISTRATION_CHAIN( EngineSubsystemRegistration::getChain, const EngineSubsystemRegistration )
 
     ScopedEngineSubsystemFactory::ScopedEngineSubsystemFactory( EngineSubsystemPhaseState& state, SubsystemCollection& scope, uint32 recordIndex )
         : _state{ state }
@@ -213,101 +198,7 @@ namespace sw::engine
             FatalFormat::reportFatalError( "엔진 서브시스템 공장의 받기(%#): %#", pLookup, resolved.error() );
     }
 
-    EngineSubsystemLinkResult EngineRegistrationList::SlotTable::linkSubsystemSlots( const ISubsystemLocator& subsystems )
-    {
-        // 칸은 타입마다 프로세스에 하나다 — 두 번째 범위가 덮으면 앞 엔진의 조회가 소리 없이 다른 객체로 간다. 덮지 않고 알린다.
-        if ( _pLinkedScope != nullptr )
-            return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr };
-        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
-        {
-            pRecord->_pSlot->_pBound = EngineSubsystemRegistrationInternal::findInScopeChain( &subsystems, pRecord->_typeHash );
-            pRecord->_pSlot->_pOwner = EngineSubsystemRegistrationInternal::findOwner( &subsystems, pRecord->_typeHash );
-        }
-        _pLinkedScope              = &subsystems;
-        const utf8* const pMissing = findMissingRequiredSubsystem();
-        if ( pMissing != nullptr )
-            return EngineSubsystemLinkResult{ EngineSubsystemLinkType::MissingRequired, pMissing };
-        return EngineSubsystemLinkResult{ EngineSubsystemLinkType::Linked, nullptr };
-    }
-
-    void EngineRegistrationList::SlotTable::unlinkSubsystemSlots( const ISubsystemLocator& subsystems )
-    {
-        if ( _pLinkedScope != &subsystems )
-            return; // 묶지 못한 범위(두 번째 엔진)는 앞 엔진의 칸을 비우지 않는다
-        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
-        {
-            pRecord->_pSlot->_pBound = nullptr;
-            pRecord->_pSlot->_pOwner = nullptr;
-        }
-        _pLinkedScope = nullptr;
-    }
-
-    bool EngineRegistrationList::SlotTable::isHostOnlySubsystem( uint64 typeHash ) const
-    {
-        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
-        {
-            if ( pRecord->_typeHash == typeHash )
-                return pRecord->_visibility != SubsystemVisibility::GameVisible;
-        }
-        return false;
-    }
-
-    const utf8* EngineRegistrationList::SlotTable::findMissingRequiredSubsystem() const
-    {
-        const utf8* pMissing = nullptr;
-        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
-        {
-            const bool bMissing      = pRecord->_requirement == Requirement::Required && pRecord->_pSlot->_pBound == nullptr;
-            const bool bFirstMissing = bMissing && ( pMissing == nullptr || EngineSubsystemRegistrationInternal::isNameBefore( pRecord->_pTypeName, pMissing ) );
-            if ( bFirstMissing )
-                pMissing = pRecord->_pTypeName;
-        }
-        return pMissing;
-    }
-
-    void EngineRegistrationList::SlotTable::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
-    {
-        const SubsystemVisibility required = bGameModuleOnly ? SubsystemVisibility::GameVisible : SubsystemVisibility::HostOnly;
-        for ( const EngineSubsystemSlotRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
-        {
-            void* const pService  = pRecord->_pSlot->_pBound;
-            const bool  bVisible  = pRecord->_visibility >= required;
-            const bool  bFresh    = bSkipAlreadyBound == false || outScope.findInScope( pRecord->_typeHash ) == nullptr;
-            const bool  bBindable = pService != nullptr && bVisible;
-            if ( bBindable && bFresh )
-            {
-                SW_LOW_LEVEL_ASSERT( pRecord->_pfnRegisterBorrowed( outScope, pService ), "Engine service %s is bound twice - each registration is a distinct type and the caller passes a fresh scope",
-                                     pRecord->_pTypeName );
-            }
-        }
-    }
-
-    const EngineSubsystemRegistration* EngineRegistrationList::FactoryTable::findSubsystemRegistration( uint64 typeHash ) const
-    {
-        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
-        {
-            if ( pRecord->_typeHash == typeHash )
-                return pRecord;
-        }
-        return nullptr;
-    }
-
-    expected<void> EngineRegistrationList::FactoryTable::collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const
-    {
-        outListRecord.clear();
-        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
-        {
-            if ( findSubsystemRegistration( pRecord->_typeHash ) != pRecord )
-                return unexpected( Error{ Error::Type::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
-            if ( pRecord->_stage == stage )
-                outListRecord.push_back( pRecord );
-        }
-        VectorUtil::sort( outListRecord, []( const EngineSubsystemRegistration* pLeft, const EngineSubsystemRegistration* pRight )
-        { return EngineSubsystemRegistrationInternal::isNameBefore( pLeft->_pTypeName, pRight->_pTypeName ); } );
-        return {};
-    }
-
-    void EngineRegistrationList::FactoryTable::createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const
+    void EngineRegistrationList::createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const
     {
         vector<const EngineSubsystemRegistration*> listRecord;
         const expected<void>                       collected = collectStageSubsystems( stage, listRecord );
@@ -317,8 +208,97 @@ namespace sw::engine
             FatalFormat::reportFatalError( "엔진 서브시스템 등록: 호스트가 비어 있다(EngineSubsystemFactoryContext::_host)" );
         // 이 호스트에서 서지 않는 형식은 공장을 부르지 않는다(공장이 역할을 보고 거르지 않는다). 받는 쪽은 `resolve` 가 막는다.
         VectorUtil::removeIf( listRecord, [&build]( const EngineSubsystemRegistration* pRecord )
-        { return Subsystem::overlapsHostMask( pRecord->_host, build._host ) == false; } );
+        { return Subsystem::overlapsHostMask( pRecord->_factory._host, build._host ) == false; } );
         EngineSubsystemPhaseState state{ *this, stage, std::move( listRecord ), scope, build };
         state.runAll();
+    }
+
+    EngineSubsystemLinkResult EngineRegistrationList::linkEngineSubsystems( const ISubsystemLocator& subsystems )
+    {
+        // 칸은 타입마다 프로세스에 하나다 — 두 번째 범위가 덮으면 앞 엔진의 조회가 소리 없이 다른 객체로 간다. 덮지 않고 알린다.
+        if ( findLinkedScope() != nullptr )
+            return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr };
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        {
+            pRecord->_pSlot->_pBound = EngineSubsystemRegistrationInternal::findInScopeChain( &subsystems, pRecord->_typeHash );
+            pRecord->_pSlot->_pOwner = EngineSubsystemRegistrationInternal::findOwner( &subsystems, pRecord->_typeHash );
+        }
+        const utf8* const pMissing = findMissingRequiredSubsystem();
+        if ( pMissing != nullptr )
+            return EngineSubsystemLinkResult{ EngineSubsystemLinkType::MissingRequired, pMissing };
+        _pLinkedScope.store( &subsystems, std::memory_order_release );
+        return EngineSubsystemLinkResult{ EngineSubsystemLinkType::Linked, nullptr };
+    }
+
+    void EngineRegistrationList::unlinkEngineSubsystems( const ISubsystemLocator& subsystems )
+    {
+        const ISubsystemLocator* const pLinkedScope = findLinkedScope();
+        if ( pLinkedScope != nullptr && pLinkedScope != &subsystems )
+            return; // 묶지 못한 범위(두 번째 엔진)는 앞 엔진의 칸을 비우지 않는다
+        // 묶인 범위가 없어도 비운다 — 필수 칸이 비어 서지 못한 엔진은 찾은 칸을 남긴 채 여기로 온다.
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        {
+            pRecord->_pSlot->_pBound = nullptr;
+            pRecord->_pSlot->_pOwner = nullptr;
+        }
+        _pLinkedScope.store( nullptr, std::memory_order_release );
+    }
+
+    const EngineSubsystemRegistration* EngineRegistrationList::findSubsystemRegistration( uint64 typeHash ) const
+    {
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        {
+            if ( pRecord->_typeHash == typeHash )
+                return pRecord;
+        }
+        return nullptr;
+    }
+
+    bool EngineRegistrationList::isHostOnlySubsystem( uint64 typeHash ) const
+    {
+        const EngineSubsystemRegistration* const pRecord = findSubsystemRegistration( typeHash );
+        return pRecord != nullptr && pRecord->_visibility != SubsystemVisibility::GameVisible;
+    }
+
+    void EngineRegistrationList::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly ) const
+    {
+        const SubsystemVisibility required = bGameModuleOnly ? SubsystemVisibility::GameVisible : SubsystemVisibility::HostOnly;
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        {
+            void* const pService = pRecord->_pSlot->_pBound;
+            if ( pService != nullptr && pRecord->_visibility >= required )
+            {
+                SW_LOW_LEVEL_ASSERT( pRecord->_pfnRegisterBorrowed( outScope, pService ), "Engine service %s is bound twice - each registration is a distinct type and the caller passes a fresh scope",
+                                     pRecord->_pTypeName );
+            }
+        }
+    }
+
+    const utf8* EngineRegistrationList::findMissingRequiredSubsystem() const
+    {
+        const utf8* pMissing = nullptr;
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        {
+            const bool bMissing      = pRecord->_requirement == Requirement::Required && pRecord->_pSlot->_pBound == nullptr;
+            const bool bFirstMissing = bMissing && ( pMissing == nullptr || EngineSubsystemRegistrationInternal::isNameBefore( pRecord->_pTypeName, pMissing ) );
+            if ( bFirstMissing )
+                pMissing = pRecord->_pTypeName;
+        }
+        return pMissing;
+    }
+
+    expected<void> EngineRegistrationList::collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const
+    {
+        outListRecord.clear();
+        for ( const EngineSubsystemRegistration* pRecord = _chain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
+        {
+            if ( findSubsystemRegistration( pRecord->_typeHash ) != pRecord )
+                return unexpected( Error{ Error::Type::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
+            if ( pRecord->hasFactory() && pRecord->_factory._stage == stage )
+                outListRecord.push_back( pRecord );
+        }
+        VectorUtil::sort( outListRecord, []( const EngineSubsystemRegistration* pLeft, const EngineSubsystemRegistration* pRight )
+        { return EngineSubsystemRegistrationInternal::isNameBefore( pLeft->_pTypeName, pRight->_pTypeName ); } );
+        return {};
     }
 } // namespace sw::engine
