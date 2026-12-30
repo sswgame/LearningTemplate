@@ -146,8 +146,6 @@ namespace sw
         hashed_string rollItem( int32 place, int32 racerCount, DeterministicRandom32& random ) const;
         /** @brief @p place 등이 @p itemID 를 받을 확률을 계산합니다(도움말과 밸런스 테스트용). */
         float32 computeItemChance( int32 place, int32 racerCount, const hashed_string& itemID ) const;
-        /** @brief 순위 구간 표입니다(읽은 순서 = 문서 순서). 아이템 표 편집기가 구간마다 줄의 확률을 보인다. */
-        const vector<KartRankTable>& getRankTables() const { return _listRankTable; }
         /** @brief 구간 @p rank 의 표를 한 번 굴릴 때 @p itemID 가 나올 확률입니다(`computeItemChance` 가 순위로 구간을 고른 뒤 부르는 값). */
         float32 computeTableChance( const KartRankTable& rank, const hashed_string& itemID ) const;
 

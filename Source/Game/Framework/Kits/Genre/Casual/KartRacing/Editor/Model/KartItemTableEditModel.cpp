@@ -5,12 +5,19 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kKartItemTableEditModelField{};
+        template <>
+        constexpr PrivateField<&KartItemCatalog::_listRankTable> kKartItemTableEditModelField<struct ListRankTable>{};
+
         // 원소 이름은 런타임 로더(`KartItemCatalog::loadRankTable`)가 읽는 철자다.
         constexpr const utf8* kRankElement  = "RankTable";
         constexpr const utf8* kEntryElement = "Entry";
@@ -30,7 +37,7 @@ namespace sw::editor
         vector<int32> listRank;
         collectChildren( getDocument().getParsed().getRootIndex(), kRankElement, listRank );
         // 로더는 `<RankTable>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 표 전체가 실패한다) — 번호로 짝짓는다
-        if ( matchRuntimeCount( listRank.size(), _runtime.getRankTables().size() ) == false )
+        if ( matchRuntimeCount( listRank.size(), kKartItemTableEditModelField<ListRankTable>.read( _runtime ).size() ) == false )
             return;
         _listRank.resize( listRank.size() );
         for ( size_t index = 0; index < listRank.size(); ++index )
@@ -45,8 +52,8 @@ namespace sw::editor
         KartRankRangeDef range;
         if ( rank < _listRank.size() )
         {
-            range._fromPlace = _runtime.getRankTables()[rank]._fromPlace;
-            range._toPlace   = _runtime.getRankTables()[rank]._toPlace;
+            range._fromPlace = kKartItemTableEditModelField<ListRankTable>.read( _runtime )[rank]._fromPlace;
+            range._toPlace   = kKartItemTableEditModelField<ListRankTable>.read( _runtime )[rank]._toPlace;
         }
         return range;
     }
@@ -71,7 +78,7 @@ namespace sw::editor
         const string_view item = getEntryItem( rank, entry );
         if ( item.empty() )
             return 0.0f;
-        return _runtime.computeTableChance( _runtime.getRankTables()[rank], hashed_string( item ) );
+        return _runtime.computeTableChance( kKartItemTableEditModelField<ListRankTable>.read( _runtime )[rank], hashed_string( item ) );
     }
 
     bool KartItemTableEditModel::addRank( uint32 rank )
@@ -79,7 +86,7 @@ namespace sw::editor
         if ( rank >= _listRank.size() )
             return false;
         int32 lastPlace = 0;
-        for ( const KartRankTable& table : _runtime.getRankTables() )
+        for ( const KartRankTable& table : kKartItemTableEditModelField<ListRankTable>.read( _runtime ) )
         {
             lastPlace = MathUtil::max( lastPlace, table._toPlace );
         }

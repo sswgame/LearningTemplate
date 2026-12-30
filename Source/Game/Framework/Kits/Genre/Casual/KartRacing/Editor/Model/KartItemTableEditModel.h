@@ -22,7 +22,7 @@ namespace sw::editor
     class KartItemTableEditModel final : public CatalogRuntimeEditModel<KartItemCatalog>
     {
     public:
-        /** @brief 순위 구간 하나(`<RankTable from to>`)의 원소입니다. 번호는 런타임 표(`KartItemCatalog::getRankTables`)와 같다. */
+        /** @brief 순위 구간 하나(`<RankTable from to>`)의 원소입니다. 번호는 런타임 표(`KartItemCatalog::_listRankTable`)와 같다. */
         struct RankTableRow
         {
             vector<int32> _listEntry;    ///< `<Entry>` 원소(문서 순서)

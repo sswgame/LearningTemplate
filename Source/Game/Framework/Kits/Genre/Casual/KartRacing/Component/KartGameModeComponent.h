@@ -65,9 +65,6 @@ namespace sw
         [[nodiscard]] bool chooseKnockout();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 이 판의 사람 수입니다(화면 분할이면 2). */
-        FUNCTION( Watch = "KartRacing.PlayerCount", Tooltip = "Local players in this race (2 is split screen)" )
-        int32 getPlayerCount() const { return _playerCount; }
         /** @brief 경기가 열렸고 사람이 모는 차가 하나라도 결승 전이면 true 입니다(자동 플레이면 false). */
         bool             isAcceptingInput() const override;
         const KartRace&  getRace() const { return _race; }
@@ -78,56 +75,8 @@ namespace sw
         AbsolutePosition getRacerPosition( int32 racer ) const;
         /** @brief 저장된 최고 기록을 달리는 고스트의 모터입니다. 이 판에 고스트가 없으면(처음 달리거나 기록을 못 읽었다) nullptr 입니다. */
         const KinematicVehicleMotor* findGhostMotor() const { return _bGhostRacing != SW_FALSE ? &_ghostPlayer.getMotor() : nullptr; }
-        FUNCTION( Watch = "KartRacing.Phase", Tooltip = "MatchPhase name of the race (Warmup is the countdown)" )
-        MatchPhase getPhase() const { return _race.getPhase(); }
         FUNCTION( Watch = "KartRacing.PlayerFinishPlace", Tooltip = "Final place of the player kart (0 = not decided)" )
         int32 getPlayerFinishPlace() const;
-        FUNCTION( Watch = "KartRacing.PlayerSpeed", Tooltip = "Forward speed of the player kart (m/s)" )
-        float32 getPlayerSpeed() const;
-        FUNCTION( Watch = "KartRacing.FinishedCount", Tooltip = "Karts with a final place" )
-        int32 getFinishedCount() const;
-        FUNCTION( Watch = "KartRacing.AirborneCount", Tooltip = "Karts in the air right now (glide pad or ledge)" )
-        int32 getAirborneCount() const;
-        FUNCTION( Watch = "KartRacing.Countdown", Tooltip = "Seconds left of the countdown" )
-        float32 getCountdown() const { return _race.getCountdown(); }
-        FUNCTION( Watch = "KartRacing.SlipstreamCount", Tooltip = "Slipstream boosts given this race" )
-        int32 getSlipstreamCount() const { return sumByRacer( &KartRace::Racer::_slipstreamCount ); }
-        FUNCTION( Watch = "KartRacing.StartBoostCount", Tooltip = "Karts that got a start boost" )
-        int32 getStartBoostCount() const { return sumByRacer( &KartRace::Racer::_startBoostCount ); }
-        FUNCTION( Watch = "KartRacing.SpinBoostCount", Tooltip = "Boosts given by karts touching in an anti-gravity zone" )
-        int32 getSpinBoostCount() const { return sumByRacer( &KartRace::Racer::_spinBoostCount ); }
-        FUNCTION( Watch = "KartRacing.TopSpeedScale", Tooltip = "Highest rubber-band speed scale of the karts right now (1 = no help)" )
-        float32 getTopSpeedScale() const;
-        FUNCTION( Watch = "KartRacing.PlayerItem", Tooltip = "Item id the player kart holds (empty text when it holds nothing)" )
-        optional<hashed_string> findPlayerItem() const;
-        FUNCTION( Watch = "KartRacing.PlayerSpinning", Tooltip = "1 while the player kart spins from a hit" )
-        bool isPlayerSpinning() const;
-        FUNCTION( Watch = "KartRacing.PlayerLap", Tooltip = "Lap the player kart is on (0 before the start line)" )
-        int32 getPlayerLap() const;
-        FUNCTION( Watch = "KartRacing.PlayerBestLap", Tooltip = "Best lap time of the player kart in seconds (none until a lap is done)" )
-        optional<float32> findPlayerBestLap() const;
-        FUNCTION( Watch = "KartRacing.PlayerEventCount", Tooltip = "Race events of the player kart so far; key: KartRaceEventType name" )
-        optional<int32> findPlayerEventCount( const hashed_string& typeName ) const;
-        FUNCTION( Watch = "KartRacing.CoinCount", Tooltip = "Coins the karts hold" )
-        int32 getCoinCount() const { return sumByRacer( &KartRace::Racer::_coinCount ); }
-        FUNCTION( Watch = "KartRacing.GuardHeldCount", Tooltip = "Drivers holding the guard button" )
-        int32 getGuardHeldCount() const;
-        FUNCTION( Watch = "KartRacing.GhostRunning", Tooltip = "1 while this race runs the saved best run as a ghost" )
-        int32 getGhostRunning() const { return findGhostMotor() != nullptr ? 1 : 0; }
-        FUNCTION( Watch = "KartRacing.AntiGravityCount", Tooltip = "Karts in an anti-gravity zone right now" )
-        int32 getAntiGravityCount() const { return countByZone( KartZoneType::AntiGravity ); }
-        FUNCTION( Watch = "KartRacing.UnderwaterCount", Tooltip = "Karts in an underwater zone right now" )
-        int32 getUnderwaterCount() const { return countByZone( KartZoneType::Water ); }
-        FUNCTION( Watch = "KartRacing.BalloonLostCount", Tooltip = "Balloons popped so far in a battle" )
-        int32 getBalloonLostCount() const;
-        FUNCTION( Watch = "KartRacing.EliminatedCount", Tooltip = "Karts knocked out of a knockout race or a battle" )
-        int32 getEliminatedCount() const;
-
-        // ---- 개발 명령 ----
-        [[nodiscard]] FUNCTION( DevCommand = "kart.giveitem", Tooltip = "Put an item in the hands of a kart (0 is the player)" )
-        bool giveRacerItem( int32 racer, const hashed_string& itemID );
-        [[nodiscard]] FUNCTION( DevCommand = "kart.place", Tooltip = "Stop a kart and put it on the track: racer, place on the centre line (0..1), offset to the right (m), 1 to face forward or -1 backward" )
-        bool placeRacerOnTrack( int32 racer, float32 trackRatio, float32 offset, int32 facing );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -137,10 +86,7 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        int32 countByZone( KartZoneType type ) const;
-        /** @brief 차마다의 횟수 칸을 더합니다. */
-        int32 sumByRacer( int32 KartRace::Racer::* pCount ) const;
-        bool  isDriving( int32 player ) const;
+        bool isDriving( int32 player ) const;
         /** @brief 지금 카탈로그로 트랙을 풀고 @p outRace 를 열어 차를 모두 세웁니다(출발은 하지 않는다). 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeRace( KartRace& outRace );
         /** @brief 정의 @p def 로 트랙을 풉니다. 스플라인 중심선을 켰으면 같은 오브젝트의 스플라인을 절대 자리로 옮겨 씁니다. 풀지 못하면 false 입니다. */
@@ -200,7 +146,8 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Finish Behind Sound", Tooltip = "Sound event when the player crosses the line behind the first kart" )
         hashed_string _finishBehindSound;
 
-        BoundAssetRef<KartTrackCatalog>         _pTrackCatalog;
+        BoundAssetRef<KartTrackCatalog> _pTrackCatalog;
+        PROPERTY( NoSave )
         BoundAssetRef<ItemCatalog>              _pItemCatalog;       ///< `KartItem` 조각(게임 범위의 아이템 카탈로그). 아이템을 끈 경기면 비었다
         BoundAssetRef<KartItemCatalog>          _pRankTableCatalog;  ///< 순위별 뽑기 표. 아이템을 끈 경기면 비었다
         BoundAssetRef<ProjectileCatalog>        _pProjectileCatalog; ///< 아이템이 쏘는 탄(아이템을 끈 경기면 비었다)
