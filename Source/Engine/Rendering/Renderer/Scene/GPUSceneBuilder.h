@@ -4,7 +4,8 @@
  * @details 렌더 스레드 쪽(`GPUScene`)과는 스냅샷 타입으로만 만난다. 여기에는 GPU 핸들이 하나도 없고, 저쪽에는 씬이 없다.
  *          프레임 간에 유지되는 것은 재구축 여부를 판단하는 캐시(후보 집합, 카메라, 세대)와 머티리얼 원소 레지스트리
  *          (언리얼 GPUScene 의 영속 ID 에 해당, `GPUMaterialRegistry`)다. 스냅샷은 매 프레임 복사해 내보내고, 기준 데이터는 여기에 남는다.
- *          투명 정렬 규칙(`GPUTransparentSorter`), 머티리얼 레지스트리, 스킨 팔레트 옮기기(`GPUSkinPaletteCollector`)는 값 멤버 클래스로 두고 직접 부른다.
+ *          투명 정렬 규칙(`GPUTransparentSorter`), 입자 순서(`ParticleSorter`), 정적 그림자 세대(`StaticShadowTracker`), 머티리얼 레지스트리, 스킨 팔레트 옮기기(`GPUSkinPaletteCollector`)는
+ *          값 멤버 클래스로 두고 직접 부른다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -112,8 +113,6 @@ namespace sw
     class Scene;
     class MeshComponent;
     class MeshInstanceBatch;
-    struct GPUSceneBuilderParticleSink;
-    struct VFXGPUEmitterRequest;
 
 #if defined( SW_DO_CHECKS )
     /** @brief 주 화면이 그릴 인스턴스 하나입니다(디버그 통계 — `GPUSceneBuilder::collectMainViewDraws`). */
@@ -132,8 +131,6 @@ namespace sw
     REFLECT( DevReflect )
     class SW_API GPUSceneBuilder
     {
-        friend struct GPUSceneBuilderParticleSink;
-
     public:
         REFLECT_BODY( DevReflect );
         /**
@@ -670,6 +667,75 @@ namespace sw
             uint64                        _batchSerial{ 0 };    ///< `beginBatch` 마다 는다. 지우거나 잘라도 되돌리지 않는다
         };
 
+        /**
+         * @class ParticleSorter
+         * @brief 입자 그리기(방출기)와 방출기 안 입자의 순서를 스냅샷의 입자 한 벌(`GPUSceneSnapshot::Particles`)에 만듭니다.
+         * @details 순서 목록 · GPU 정렬 일 · GPU 순서 칸은 주 시점 구간이 앞, 추가 뷰 구간이 뒤다. 주 구간의 길이를 여기가 들고, 추가 뷰를 다시 만들 때 그 뒤를 잘라 쌓이지 않게 한다(`truncateToMain`).
+         *          목록만 비우고 길이를 남기면 다음 자르기가 지운 칸을 되살리므로 비우는 함수는 둘을 함께 비우는 `clear` 하나다.
+         */
+        class SW_API ParticleSorter
+        {
+        public:
+            /** @brief 입자 한 벌과 주 구간 길이 · 나이 순서를 함께 비웁니다. 씬이 입자를 싣기 전에 부릅니다. */
+            void clear( GPUSceneSnapshot::Particles& outParticles );
+            /**
+             * @brief 실린 입자 그리기를 주 시점에서 먼 것부터 다시 놓고, 주 투명 배치 사이의 자리와 방출기 안 입자의 순서를 정합니다. 여기까지가 주 구간입니다.
+             * @param listBatchHeadKey 주 투명 배치마다 첫 인스턴스의 키(`fillMainBatchHeadKeys`)입니다. 비었으면 입자끼리만 줄 섭니다.
+             */
+            void sortMain( GPUSceneSnapshot::Particles& inoutParticles, vector_reference<const GPUTransparentSortKey> listBatchHeadKey, const float3& eye, const float3& axis, uint32 defaultSortKey );
+            /** @brief 앞서 붙인 추가 뷰 구간을 버리고 주 구간만 남깁니다(나이 순서 구간은 주 구간 안이라 남는다). */
+            void truncateToMain( GPUSceneSnapshot::Particles& inoutParticles ) const;
+            /**
+             * @brief 입자 그리기마다 @p eye · @p axis 의 키를 채워 그리는 순서로 돌려줍니다. 키의 후보 번호 칸은 `_listBatch` 의 번호입니다. 다음 정렬까지만 삽니다.
+             * @details 메시 투명 후보와 같은 규칙이고 깊이는 방출기 위치로 잰다(방출기 하나 = 후보 하나). 방출기에는 정렬 레이어가 없어 @p defaultSortKey 하나를 쓴다.
+             */
+            vector_reference<const GPUTransparentSortKey> sortBatches( const GPUSceneSnapshot::Particles& particles, const float3& eye, const float3& axis, uint32 defaultSortKey );
+            /**
+             * @brief 뷰 하나(@p eye · @p axis)의 입자 자리마다 방출기 안 입자 순서 구간을 만들어 붙입니다(`VFXSortMode`). CPU 방출기는 여기서 정렬하고,
+             *        GPU 방출기는 GPU 순서 버퍼의 구간을 잡아 정렬 일(`VFXGPUParticleSortJob`)을 싣는다 — 렌더 스레드의 컴퓨트가 정렬한다.
+             * @details `ViewDepth` 는 이 뷰의 구간을 새로 만들고, 나이 순서는 방출기마다 한 번 만든 구간을 뷰들이 함께 쓴다(`_listAgeOrder`).
+             *          게임 스레드에서 한다 — 뷰마다의 눈 · 축과 자리 목록이 여기 있고, CPU 입자 배열은 공유 불변 값이라 읽기만 한다.
+             */
+            void assignOrders( GPUSceneSnapshot::Particles& inoutParticles, vector<GPUTransparentParticleSlot>& inoutListSlot, const float3& eye, const float3& axis );
+
+        private:
+            /** @brief GPU 방출기 자리 하나에 GPU 순서 버퍼의 구간을 잡고 정렬 일을 싣습니다(나이 순서는 방출기마다 한 번). */
+            void assignGPUOrder( GPUSceneSnapshot::Particles& inoutParticles, GPUTransparentParticleSlot& inoutSlot, const float3& eye, const float3& axis );
+
+        private:
+            vector<GPUTransparentSortKey> _listKey;                ///< 입자 그리기의 정렬 키(주 시점 · 추가 뷰가 차례로 다시 쓴다)
+            vector<GPUParticleBatch>      _listSortedBatch;        ///< 입자 그리기를 정렬 순서로 옮겨 담는 작업 배열(`Particles::_listBatch` 와 맞바꾼다)
+            vector<VFXParticleOrder>      _listAgeOrder;           ///< 방출기(정렬 뒤 번호)마다 나이 순서 구간. 뷰와 무관해 한 번만 만든다
+            VFXParticleSortScratch        _sortScratch;            ///< 방출기 안 정렬의 작업 버퍼(방출기 · 뷰마다 다시 쓴다)
+            uint32                        _mainOrderSize{ 0 };     ///< 주 구간까지의 순서 목록 길이
+            uint32                        _mainGPUSortCount{ 0 };  ///< 주 구간까지의 GPU 정렬 일 수
+            uint32                        _mainGPUOrderCount{ 0 }; ///< 주 구간까지의 GPU 순서 칸 수
+        };
+
+        /**
+         * @class StaticShadowTracker
+         * @brief 정적 그림자 세대(`GPUSceneSnapshot::_staticShadowGeneration`)를 올릴 때를 정합니다. 그림자 캐시가 이 값이 바뀌면 캐시 층을 다시 그린다.
+         */
+        class SW_API StaticShadowTracker
+        {
+        public:
+            /**
+             * @brief 더티 칸(@p listDirtySlot 렌더 상태 · @p listTransformDirtySlot 월드 행렬)에 정적 메시가 있거나 있었으면 세대를 올립니다. `consumeDirty` 바로 뒤에 부른다.
+             * @details 등록 · 해제 · 정적 바꾸기는 그 칸을 더티로 올리므로 더티 칸만 본다. 칸 영역이 늘거나 레지스트리가 바뀐 때(배치 세대)만 모든 칸을 견준다.
+             */
+            void updatePrimitives( const PrimitiveRegistry& primitives, const vector<uint32>& listDirtySlot, const vector<uint32>& listTransformDirtySlot, GPUSceneSnapshot& inoutSnapshot );
+            /**
+             * @brief 지난 빌드 뒤 텍스처가 도착했고(`TextureCache::getLoadedCount`) 그림자의 모양을 텍스처가 정하는 머티리얼이 있으면 세대를 올립니다.
+             * @details 도착 전에 그린 캐시 층은 자리 텍스처의 알파로 오려졌다. 도착은 SRV 번호를 바꾸지 않아 프리미티브 더티가 없다 — 정지한 씬에서는 영영 그대로였다.
+             */
+            void updateTextures( GPUSceneSnapshot& inoutSnapshot );
+
+        private:
+            vector<const MeshComponent*> _listStaticPrimitive;     ///< 메시 칸마다 지난번에 본 정적 메시(정적이 아니거나 빈 칸은 nullptr). 견주기만 하고 따라가지 않는다
+            uint64                       _layoutGeneration{ 0 };   ///< `_listStaticPrimitive` 를 맞춘 칸 배치 세대
+            uint64                       _textureLoadedCount{ 0 }; ///< 마지막으로 본 텍스처 도착 수
+        };
+
     private:
         /** @brief `populateFromScene` 의 메시 쪽입니다(프리미티브 수집 · 나누기 · 투명 정렬). 바뀐 것이 없거나 후보가 없으면 일찍 끝난다. */
         void populateMeshesFromScene( Scene* pScene, const float3& cameraPosition );
@@ -749,24 +815,9 @@ namespace sw
         /**
          * @brief 씬 서브시스템이 낸 입자(`ISceneParticleSink`, VFX 는 `SceneVFXProviderSubsystem`)로 방출기마다 그리기 하나(`GPUParticleBatch`)를 채우고 주 시점에서 먼 것부터 놓습니다.
          * @details 정렬 규칙은 메시 투명 후보와 같다(`GPUTransparentSorter::makeTransparentSortKey` · `isDrawnBefore`, 깊이는 방출기 위치). 입자가 없는 방출기는 싣지 않는다.
-         *          메시 투명 배치(발행된 꼬리)와 비교해 입자마다 주 투명 순서 안의 자리(`GPUSceneSnapshot::_listParticleSlot`)도 정한다. 메시 쪽이 끝난 뒤 부른다.
+         *          메시 투명 배치(발행된 꼬리)와 비교해 입자마다 주 투명 순서 안의 자리도 정한다(`ParticleSorter::sortMain`). GPU 메시 방출기는 배치 항목마다 이번에 발행된 인스턴스 칸을 찾아 싣는다. 메시 쪽이 끝난 뒤 부른다.
          */
         void populateParticleBatches( const GameObjectManager& objects, const float3& cameraPosition );
-        /**
-         * @brief GPU 메시 방출기 하나(`GPUVFXMeshEmitter`)를 싣습니다 — 배치 항목마다 이번에 발행된 인스턴스 칸을 찾는다(불투명 구간만). 배치가 등록되지 않았으면 싣지 않습니다.
-         */
-        void appendVFXMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, float32 meshRadius, const PrimitiveRegistry& primitives );
-        /** @brief 입자 그리기마다 @p eye · @p axis 의 정렬 키를 채우고 그리는 순서로 정렬합니다. 키의 후보 번호 칸은 `_listParticleBatch` 의 번호입니다. */
-        void fillParticleKeys( const float3& eye, const float3& axis, vector<GPUTransparentSortKey>& outListKey ) const;
-        /**
-         * @brief 뷰 하나(@p eye · @p axis)의 입자 자리마다 방출기 안 입자 순서 구간을 만들어 붙입니다(`VFXSortMode`). CPU 방출기는 여기서 정렬하고,
-         *        GPU 방출기는 GPU 순서 버퍼의 구간을 잡아 정렬 일(`VFXGPUParticleSortJob`)을 싣는다 — 렌더 스레드의 컴퓨트가 정렬한다.
-         * @details `ViewDepth` 는 이 뷰의 구간을 새로 만들고, 나이 순서는 방출기마다 한 번 만든 구간을 뷰들이 함께 쓴다(`_listScratchAgeOrder`).
-         *          게임 스레드에서 한다 — 뷰마다의 눈 · 축과 자리 목록이 여기 있고, CPU 입자 배열은 공유 불변 값이라 읽기만 한다.
-         */
-        void assignParticleOrders( vector<GPUTransparentParticleSlot>& listSlot, const float3& eye, const float3& axis );
-        /** @brief GPU 방출기 자리 하나에 GPU 순서 버퍼의 구간을 잡고 정렬 일을 싣습니다(나이 순서는 방출기마다 한 번). */
-        void assignGPUParticleOrder( GPUTransparentParticleSlot& slot, uint32 batchIndex, const float3& eye, const float3& axis );
         /**
          * @brief 주 투명 배치마다 첫 인스턴스(주 순서에서 가장 먼저 그리는 것)의 키를 채웁니다. 발행된 인스턴스와 꼬리 순서(`_listBuiltTransparentIndex`)를 읽습니다.
          * @details 꼬리 안에서 찾지 못하는 배치는 `GPUTransparentSorter::kNoBatchHeadLayer` 키를 받는다(모든 입자가 그 앞에 선다).
@@ -865,18 +916,6 @@ namespace sw
          */
         [[nodiscard]] bool copyCandidateTransforms( const PrimitiveRegistry& primitives );
         /**
-         * @brief 정적 그림자 세대(`GPUSceneSnapshot::_staticShadowGeneration`)를 올릴지 정합니다. 이번 수집의 더티 슬롯(렌더 상태 · 월드 행렬)에 정적 메시가 있거나
-         *        있었으면(`_listStaticPrimitive`) 올린다. `consumeDirty` 바로 뒤에 부른다.
-         * @details 등록 · 해제 · 정적 바꾸기는 그 칸을 더티로 올리므로 더티 칸만 본다. 칸 영역이 늘거나 레지스트리가 바뀐 때(배치 세대)만 모든 칸을 견준다.
-         */
-        FUNCTION( TestCallable )
-        void updateStaticShadowGeneration( const PrimitiveRegistry& primitives );
-        /**
-         * @brief 지난 빌드 뒤 텍스처가 도착했고(`TextureCache::getLoadedCount`) 그림자의 모양을 텍스처가 정하는 머티리얼이 있으면 정적 그림자 세대를 올립니다.
-         * @details 도착 전에 그린 캐시 층은 자리 텍스처의 알파로 오려졌다. 도착은 SRV 번호를 바꾸지 않아 프리미티브 더티가 없다 — 정지한 씬에서는 영영 그대로였다.
-         */
-        void updateTextureLoadCompletion();
-        /**
          * @brief 월드 행렬만 바뀐 항목 가운데 지난 프레임 후보에 없는 것(메시가 아직 없었거나 인스턴스 항목)을 렌더 상태 목록으로 넘깁니다.
          * @details 그런 항목은 다시 모아야 후보에 실릴지 알 수 있다. 남은 것만 `copyCandidateTransforms` 가 행렬을 옮긴다. 부분 수집 안에서만 부른다.
          */
@@ -934,6 +973,10 @@ namespace sw
         GPUMaterialRegistry _materialRegistry;
         /** @brief 투명 정렬 규칙, 정렬 축, 정렬 작업 배열입니다. */
         GPUTransparentSorter _transparentSorter;
+        /** @brief 입자 그리기와 방출기 안 입자의 순서입니다. */
+        ParticleSorter _particleSorter;
+        /** @brief 정적 그림자 세대를 올립니다. */
+        StaticShadowTracker _staticShadowTracker;
         /** @brief 스킨 팔레트를 `_snapshot` 으로 옮깁니다(`populateFromScene` 이 매 프레임 부릅니다). */
         GPUSkinPaletteCollector _skinPaletteCollector;
         /**
@@ -972,7 +1015,6 @@ namespace sw
          * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), 부분 수집이 끝나면 `_listTransformDirtyPrimitive` 를
          *          뒤에 이어 붙인다. 채우기와 제자리 갱신은 둘을 구분하지 않는다.
          */
-        PROPERTY( NoSave )
         vector<uint32> _listDirtyPrimitive;
         /**
          * @brief 이번 프레임에 월드 행렬만 바뀐 프리미티브의 레지스트리 인덱스입니다(`PrimitiveRegistry::markTransformDirty`).
@@ -1039,28 +1081,13 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint32> _listScratchOpaqueIndex;
         vector<uint32> _listScratchTransparentIndex;
-        /// @brief 입자 그리기의 정렬 키(`populateParticleBatches`)입니다. 후보 번호는 정렬 전 `_listParticleBatch` 의 자리입니다.
-        vector<GPUTransparentSortKey> _listScratchParticleKey;
-        /// @brief 입자 그리기를 정렬 순서로 옮겨 담는 작업 배열입니다(`_snapshot._listParticleBatch` 와 맞바꾼다).
-        vector<GPUParticleBatch> _listScratchParticleBatch;
         /** @brief GPU 메시 방출기의 인스턴스 칸 배열입니다. 패킷이 다 놓은 배열을 다시 씁니다. */
         SharedVectorPool<uint32> _vfxInstanceSlotPool;
         /** @brief 발행하는 차례 → 칸 목록(`GPUSceneSnapshot::_pListInstanceSlot`)입니다. 패킷이 다 놓은 배열을 다시 씁니다. */
         SharedVectorPool<uint32> _instanceOrderPool;
         /// @brief 주 투명 배치마다 첫 인스턴스의 키입니다(`fillMainBatchHeadKeys` — 입자 자리 정하기).
         vector<GPUTransparentSortKey> _listScratchBatchHeadKey;
-        /// @brief 추가 뷰 하나의 입자 정렬 키입니다(`computeViewTransparentOrders` 가 뷰마다 다시 쓴다).
-        vector<GPUTransparentSortKey> _listScratchViewParticleKey;
-        /// @brief 방출기(정렬 뒤 `_listParticleBatch` 번호)마다 나이 순서 구간입니다. 뷰와 무관해 한 번만 만든다(`assignParticleOrders`).
-        vector<VFXParticleOrder> _listScratchAgeOrder;
-        /// @brief 입자 정렬의 작업 버퍼입니다(`VFXParticleOrder` — 방출기 · 뷰마다 다시 쓴다, 힙을 다시 잡지 않는다).
-        VFXParticleSortScratch _particleSortScratch;
-        /// @brief 주 시점 구간까지의 순서 목록 길이입니다. 추가 뷰 순서를 다시 만들 때 그 뒤를 잘라 쌓이지 않게 한다.
-        uint32 _mainParticleOrderSize{ 0 };
-        /// @brief 주 시점까지의 GPU 정렬 일 수와 GPU 순서 칸 수입니다(`_mainParticleOrderSize` 와 같은 까닭).
-        uint32                       _mainGPUSortJobCount{ 0 };
-        uint32                       _mainGPUParticleOrderCount{ 0 };
-        vector<InstanceRefreshChunk> _listRefreshChunk;
+        vector<InstanceRefreshChunk>  _listRefreshChunk;
 
         /**
          * @brief 인스턴스 배열 링입니다. 되복사 없는 발행과 낡은 슬롯 따라잡기는 `GPUInstanceRing` 이 맡습니다.
@@ -1083,11 +1110,7 @@ namespace sw
 
         /** @brief 마지막으로 반영한 레지스트리 칸 배치 세대입니다(`PrimitiveRegistry::getLayoutGeneration`). 달라졌으면 칸 번호가 밀려 전체를 다시 모은다. */
         uint64 _lastPrimitiveLayoutGeneration{ 0 };
-        /** @brief 메시 칸마다 지난번에 본 정적 메시입니다(정적이 아니거나 빈 칸은 nullptr). 견주기만 하고 따라가지 않는다. `updateStaticShadowGeneration` */
-        vector<const MeshComponent*> _listStaticPrimitive;
-        uint64                       _staticShadowLayoutGeneration{ 0 }; ///< `_listStaticPrimitive` 를 맞춘 칸 배치 세대
-        uint64                       _textureLoadedCount{ 0 };           ///< 마지막으로 본 텍스처 도착 수. `updateTextureLoadCompletion`
-        float3                       _lastCameraPosition{};
+        float3 _lastCameraPosition{};
         /** @brief 마지막 빌드가 쓴 깊이 축입니다(`GPUTransparentSorter::getAxis`). 다르면 정렬을 다시 합니다. */
         float3 _lastTransparentSortAxis{};
         uint8  _bMergeAcrossMaterials{ SW_FALSE };

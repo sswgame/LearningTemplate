@@ -323,17 +323,17 @@ namespace sw
             return vector_reference<const GPUMeshBatchBinding>( _listBatchBinding ).subspan( _snapshot.getOpaqueBatchCount() );
         }
         /** @brief 방출기마다의 입자 그리기(주 시점에서 먼 것부터)를 반환합니다. */
-        const vector<GPUParticleBatch>& getParticleBatches() const { return _snapshot._listParticleBatch; }
+        const vector<GPUParticleBatch>& getParticleBatches() const { return _snapshot._particles._listBatch; }
         /** @brief GPU 로 시뮬레이션하는 메시 방출기들(인스턴스 칸 목록)을 반환합니다. */
-        const vector<GPUVFXMeshEmitter>& getVFXMeshEmitters() const { return _snapshot._listVFXMeshEmitter; }
-        /** @brief 주 시점에서 입자 그리기의 순서와 메시 투명 배치 사이의 자리를 반환합니다(`GPUSceneSnapshot::_listParticleSlot`). */
-        const vector<GPUTransparentParticleSlot>& getParticleSlots() const { return _snapshot._listParticleSlot; }
-        /** @brief 방출기 안 입자의 그리는 순서 목록입니다(`GPUSceneSnapshot::_listParticleOrder` — 자리의 `_order` 구간이 가리킨다). */
-        const vector<uint32>& getParticleOrder() const { return _snapshot._listParticleOrder; }
-        /** @brief GPU 방출기의 정렬 일입니다(`GPUSceneSnapshot::_listGPUParticleSort`). */
-        const vector<VFXGPUParticleSortJob>& getGPUParticleSortJobs() const { return _snapshot._listGPUParticleSort; }
+        const vector<GPUVFXMeshEmitter>& getVFXMeshEmitters() const { return _snapshot._particles._listMeshEmitter; }
+        /** @brief 주 시점에서 입자 그리기의 순서와 메시 투명 배치 사이의 자리를 반환합니다(`GPUSceneSnapshot::Particles::_listSlot`). */
+        const vector<GPUTransparentParticleSlot>& getParticleSlots() const { return _snapshot._particles._listSlot; }
+        /** @brief 방출기 안 입자의 그리는 순서 목록입니다(`GPUSceneSnapshot::Particles::_listOrder` — 자리의 `_order` 구간이 가리킨다). */
+        const vector<uint32>& getParticleOrder() const { return _snapshot._particles._listOrder; }
+        /** @brief GPU 방출기의 정렬 일입니다(`GPUSceneSnapshot::Particles::_listGPUSort`). */
+        const vector<VFXGPUParticleSortJob>& getGPUParticleSortJobs() const { return _snapshot._particles._listGPUSort; }
         /** @brief GPU 순서 버퍼가 담아야 할 칸 수입니다. */
-        uint32 getGPUParticleOrderCount() const { return _snapshot._gpuParticleOrderCount; }
+        uint32 getGPUParticleOrderCount() const { return _snapshot._particles._gpuOrderCount; }
         /** @brief 이 추가 뷰의 투명 순서(스냅샷이 싣고 온 것)입니다. 없으면 nullptr 입니다. */
         const GPUViewTransparentOrder* findViewTransparentOrder( uint64 viewID ) const;
         /** @brief 셰이더 타입별 머티리얼 데이터 그룹(CPU 스냅샷)을 반환합니다. */

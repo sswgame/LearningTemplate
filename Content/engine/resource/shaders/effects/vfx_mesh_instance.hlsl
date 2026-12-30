@@ -10,7 +10,7 @@
  *
  * 스레드 하나 = 입자 인스턴스 칸(0 ~ 풀 - 1) 하나. 스레드 t 가 살아 있는 수보다 작으면 렌더 입력 t 의 입자이고 그 칸은 인자 버퍼의 살아 있는 칸 목록 t 번째,
  * 아니면 빈 칸 스택의 (t - 살아 있는 수) 번째 칸이다 — 살아 있는 수 + 스택 깊이 = 풀이라 칸마다 한 번씩 쓴다(vfx_simulate.hlsl 의 dead list).
- * 입자 칸은 수명 내내 그대로라 GPUScene 칸도 입자를 따라간다. 입자 칸 → GPUScene 칸은 GT 가 그 프레임의 배치 구성에서 찾아 실었다(`GPUSceneBuilder::appendVFXMeshEmitter` — 불투명 구간만).
+ * 입자 칸은 수명 내내 그대로라 GPUScene 칸도 입자를 따라간다. 입자 칸 → GPUScene 칸은 GT 가 그 프레임의 배치 구성에서 찾아 실었다(`GPUSceneBuilder::populateParticleBatches` — 불투명 구간만).
  * 살아 있는 칸은 C++ `VFXComponent::writeMeshEntries` 와 같은 식(크기 × 입자 위치 이동 × 방출기 행렬, 바운드 = 메시 반지름 × 크기 × 방출기 배율, 색 RGBA8)이다.
  * 빈 칸은 kInstanceFlagEmpty 를 켠다 — 컬링(gpu_cull.hlsl)이 빼서 간접 인자의 인스턴스 수가 살아 있는(보이는) 수다(언리얼 Niagara · 유니티 VFX Graph 처럼 CPU 는 수를 모른다).
  * 행렬 · 바운드 · 색 · 플래그만 바꾸고 나머지 칸(배치 번호 · 머티리얼 · 블렌드 · 스프라이트 UV)은 CPU 가 올린 그대로 둔다.

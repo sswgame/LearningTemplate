@@ -69,7 +69,7 @@ namespace sw
          * @details 방출기마다 버퍼 안 시작 위치를 기억한다(`drawBatches` 가 같은 목록으로 부른다). 처음 보는 텍스처 경로는 `TextureCache` 에서 빌리고 `release` 까지 든다.
          *          GPU 방출기(빌보드 · 띠 · 메시)의 상태와 매개변수도 여기서 갖춘다(`VFXGPUSimulation::prepareFrame`).
          * @param listMeshEmitter GPU 메시 방출기(인스턴스 칸 목록) — 그리기는 메시 경로가 한다
-         * @param listParticleOrder 방출기 안 입자의 순서 목록(`GPUSceneSnapshot::_listParticleOrder`) — 그대로 순서 버퍼로 올린다
+         * @param listParticleOrder 방출기 안 입자의 순서 목록(`GPUSceneSnapshot::Particles::_listOrder`) — 그대로 순서 버퍼로 올린다
          * @param input           렌더러 쪽 입력(PSO 유무 · 깊이 히스토리 · 인스턴스 버퍼). PSO 가 없으면 GPU 방출기를 그리지 않고 한 번 오류를 남긴다
          */
         void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, vector_reference<const uint32> listParticleOrder, const vector<GPUVFXMeshEmitter>& listMeshEmitter,

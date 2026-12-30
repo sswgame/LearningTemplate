@@ -10637,7 +10637,7 @@
     "_standInMutex": "_placeholderMutex — 업계 용어 placeholder",
     "updateArrival": "updateLoadCompletion — 언리얼 async load completion",
     "updateMeshArrival": "updateMeshLoadCompletion — 언리얼 async load completion",
-    "updateTextureArrivals": "updateTextureLoadCompletion — 언리얼 async load completion",
+    "updateTextureArrivals": "GPUSceneBuilder::StaticShadowTracker::updateTextures — 언리얼 async load completion",
     "_textureArrivalCount": "_textureLoadedCount — 언리얼 async load completion",
     "FontFaceChain": "FontFallbackChain — CSS font fallback · 언리얼 `FCompositeFont`",
     "getFaceChain": "getOrCreateFallbackChain — CSS font fallback · 언리얼 `FCompositeFont`",
@@ -14241,6 +14241,14 @@
     "uploadMaterialGroups": "GPUScene::MaterialGroupBuffers::upload 로(2026-12-30)",
     "computeMaterialGroupStride": "MaterialGroupBuffers::computeStride 로(2026-12-30)",
     "bindBatchMaterials": "MaterialGroupBuffers::bind 로(2026-12-30)",
+    "GPUSceneBuilderParticleSink": "GPUSceneBuilder.cpp 의 SnapshotParticleSink — friend 없이 공개 함수만 쓴다(2026-12-30)",
+    "appendVFXMeshEmitter": "GPUSceneBuilder.cpp 의 SnapshotParticleSink::addGPUMeshEmitter(2026-12-30)",
+    "fillParticleKeys": "GPUSceneBuilder::ParticleSorter::sortBatches(2026-12-30)",
+    "assignParticleOrders": "GPUSceneBuilder::ParticleSorter::assignOrders(2026-12-30)",
+    "assignGPUParticleOrder": "GPUSceneBuilder::ParticleSorter::assignGPUOrder(2026-12-30)",
+    "clearParticles": "GPUSceneBuilder::ParticleSorter::clear — 주 구간 길이와 함께 비운다(2026-12-30)",
+    "updateStaticShadowGeneration": "GPUSceneBuilder::StaticShadowTracker::updatePrimitives(2026-12-30)",
+    "updateTextureLoadCompletion": "GPUSceneBuilder::StaticShadowTracker::updateTextures(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

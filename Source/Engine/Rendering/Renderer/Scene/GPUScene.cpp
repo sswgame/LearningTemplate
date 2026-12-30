@@ -541,7 +541,7 @@ namespace sw
         // LOD 낮은 단계는 인스턴스를 머리 배치와 나눠 가진다. GPU 메시 입자는 GPU 가 칸의 행렬 · 경계를 쓴다(불투명 배치에만 실린다).
         if ( batch._instanceCount == 0 )
             return batch.hasDrawSlots();
-        if ( batch._blendMode == BlendMode::Opaque && _snapshot._listVFXMeshEmitter.empty() == false )
+        if ( batch._blendMode == BlendMode::Opaque && _snapshot._particles._listMeshEmitter.empty() == false )
             return true;
         const vector<GPUInstance>& listInstance = _snapshot.getInstances();
         const vector<uint32>*      pListOrder   = _snapshot._pListInstanceSlot.get();
