@@ -6,7 +6,7 @@
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
 #include "Engine/World/Destruction/DestructionProfile.h"
 #include "Engine/World/Destruction/DestructionState.h"
-#include "Engine/World/Destruction/Fracture/FractureGraph.h"
+#include "Engine/World/Destruction/FractureGraph.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

@@ -13,7 +13,7 @@
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
-#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/FractureSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

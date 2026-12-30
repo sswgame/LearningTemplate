@@ -35,6 +35,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
@@ -331,8 +332,9 @@ namespace sw
         }
         rebuildStaleChunkMeshes();
         float3     viewPosition{};
+        float3     viewForward{};
         const bool bHasChunks = _listChunk.empty() == false;
-        if ( bHasChunks && EnvironmentUtil::tryGetViewPosition( context.getManager(), viewPosition ) )
+        if ( bHasChunks && context.getManager().getViews().tryGetPose( viewPosition, viewForward ) )
             (void)updateLODs( viewPosition );
     }
 

@@ -46,7 +46,6 @@
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"

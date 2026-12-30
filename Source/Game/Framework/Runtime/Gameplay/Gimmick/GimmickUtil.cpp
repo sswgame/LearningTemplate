@@ -7,8 +7,8 @@
 #include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
-#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
+#include "Engine/World/Destruction/FractureAsset.h"
+#include "Engine/World/Destruction/FractureBaseComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

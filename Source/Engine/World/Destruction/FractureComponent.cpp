@@ -1,13 +1,13 @@
 #include "pch.h"
 
-#include "Engine/World/Destruction/Fracture/FractureComponent.h"
+#include "Engine/World/Destruction/FractureComponent.h"
 
 #include "Core/Base/Macros.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

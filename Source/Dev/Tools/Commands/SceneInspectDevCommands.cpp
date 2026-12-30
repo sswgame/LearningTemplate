@@ -13,7 +13,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
-#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
+#include "Engine/World/Destruction/FractureBaseComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

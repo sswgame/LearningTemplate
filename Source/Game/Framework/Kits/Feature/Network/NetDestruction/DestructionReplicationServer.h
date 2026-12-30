@@ -37,7 +37,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
-#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
+#include "Engine/World/Destruction/FractureBaseComponent.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

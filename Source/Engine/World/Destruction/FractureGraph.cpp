@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Destruction/Fracture/FractureGraph.h"
+#include "Engine/World/Destruction/FractureGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Graph/UnionFind.h"

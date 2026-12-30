@@ -21,7 +21,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
-#include "Engine/World/Destruction/Fracture/FractureGraph.h"
+#include "Engine/World/Destruction/FractureGraph.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

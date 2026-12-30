@@ -13,9 +13,9 @@
 
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Destruction/DestructionRandom.h"
-#include "Engine/World/Destruction/Fracture/FractureAsset.h"
-#include "Engine/World/Destruction/Fracture/FractureGraph.h"
-#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/FractureAsset.h"
+#include "Engine/World/Destruction/FractureGraph.h"
+#include "Engine/World/Destruction/FractureSettings.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

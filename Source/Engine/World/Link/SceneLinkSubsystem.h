@@ -14,6 +14,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -85,18 +86,12 @@ namespace sw
             bool                _bWanted{ false };
         };
 
-        /** @brief 링크 없이 연 세계에 적힌 배속입니다. */
-        struct DeclaredScale
-        {
-            string  _world;
-            float32 _scale{ 1.0f };
-        };
-
-        /** @brief 세계 하나의 시계입니다. */
+        /** @brief 세계 하나의 시계와, 링크 없이 연 세계에 적힌 배속(`setWorldTimeScale`)입니다. */
         struct SubLevelClock
         {
-            string _world;
-            uint16 _clock{ 0 };
+            string            _world;
+            optional<float32> _declaredScale{}; ///< 링크로만 선 세계는 비어 있다
+            optional<uint16>  _clock{};         ///< 다음 `applyWorldClocks` 가 둔다
         };
 
         /** @brief 남는 세계에서 돌아가는 링크(씬 없이 세계 이름만 든 것)의 세계를 함께 남긴다. */
@@ -136,8 +131,7 @@ namespace sw
         vector<LinkFrame>                 _listLink;
         vector<const SceneLinkComponent*> _listOpenDoor; ///< 이번 프레임에 걸칠 수 있는 열린 문
         vector<StreamingSource>           _listStreamingSource;
-        vector<SubLevelClock>             _listClock;         ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
-        vector<DeclaredScale>             _listDeclaredScale; ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
-        uint8                             _bFedSources : 1;   ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
+        vector<SubLevelClock>             _listClock;       ///< 배속이 다르거나 배속이 적힌 세계. 세계를 놓을 때 지운다
+        uint8                             _bFedSources : 1; ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
     };
 } // namespace sw

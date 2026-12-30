@@ -85,7 +85,6 @@ namespace sw
         , _listOpenDoor{}
         , _listStreamingSource{}
         , _listClock{}
-        , _listDeclaredScale{}
         , _bFedSources{ SW_FALSE }
     {
     }
@@ -114,10 +113,10 @@ namespace sw
         _listStreamingSource.clear();
         for ( const SubLevelClock& entry : _listClock )
         {
-            _manager.getTimeClocks().removeClock( entry._clock );
+            if ( entry._clock.has_value() )
+                _manager.getTimeClocks().removeClock( *entry._clock );
         }
         _listClock.clear();
-        _listDeclaredScale.clear();
         _bFedSources = SW_FALSE;
     }
 
@@ -156,7 +155,7 @@ namespace sw
             _listLink.push_back( LinkFrame{ pLink, false } );
         }
         // 링크가 없어도 세계별 환경은 고른다 — 영역 선포의 새 세계는 링크 없이 옮긴다
-        const bool bNoWorld = _listLink.empty() && _listHeld.empty() && _listClock.empty() && _listDeclaredScale.empty();
+        const bool bNoWorld = _listLink.empty() && _listHeld.empty() && _listClock.empty();
         const bool bIdle    = bNoWorld && _manager.getComponentRegistry().getAll<SubLevelEnvironmentComponent>().empty();
         if ( bIdle && _bFedSources == SW_FALSE )
         {
@@ -408,15 +407,11 @@ namespace sw
 
     void SceneLinkSubsystem::setWorldTimeScale( const string& world, float32 scale )
     {
-        for ( DeclaredScale& entry : _listDeclaredScale )
-        {
-            if ( entry._world == world )
-            {
-                entry._scale = scale;
-                return;
-            }
-        }
-        _listDeclaredScale.push_back( DeclaredScale{ world, scale } );
+        SubLevelClock* const pEntry = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, world );
+        if ( pEntry != nullptr )
+            pEntry->_declaredScale = scale;
+        else
+            _listClock.push_back( SubLevelClock{ world, scale } );
     }
 
     void SceneLinkSubsystem::applyWorldClocks()
@@ -424,22 +419,26 @@ namespace sw
         SceneTimeClocks&              clocks    = _manager.getTimeClocks();
         const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
         // 적힌 배속은 그 하위 레벨이 서 있는 동안만 둔다
-        VectorUtil::removeIf( _listDeclaredScale, [&subLevels]( const DeclaredScale& entry )
+        for ( SubLevelClock& entry : _listClock )
         {
             SubLevelState state{ SubLevelState::Queued };
-            return subLevels.tryGetSubLevelState( entry._world, state ) == false || state == SubLevelState::Removing;
-        } );
-        const auto needsClock = [this]( const string& world )
-        { return isHeld( world ) || VectorUtil::containsBy<&DeclaredScale::_world>( _listDeclaredScale, world ); };
+            const bool    bGone = entry._declaredScale.has_value() && ( subLevels.tryGetSubLevelState( entry._world, state ) == false || state == SubLevelState::Removing );
+            if ( bGone )
+                entry._declaredScale.reset();
+        }
+        const auto needsClock = [this]( const SubLevelClock& entry )
+        { return entry._declaredScale.has_value() || isHeld( entry._world ); };
         const auto findClock = [this, &needsClock]( const string& world ) -> uint16
         {
             const SubLevelClock* const pEntry = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, world );
-            return pEntry != nullptr && needsClock( world ) ? pEntry->_clock : SceneTimeClocks::kInheritClock;
+            return pEntry != nullptr && pEntry->_clock.has_value() && needsClock( *pEntry ) ? *pEntry->_clock : SceneTimeClocks::kInheritClock;
         };
 
         // 앵커를 먼저 잇는다 — 새 시계의 부모는 링크가 앵커에게서 물려받는 시계다
         for ( const SubLevelClock& entry : _listClock )
         {
+            if ( entry._clock.has_value() == false )
+                continue;
             GameObject* const pAnchor = _manager.findGameObjectByName( hashed_string( entry._world.c_str() ) );
             if ( pAnchor != nullptr && subLevels.isObjectInSubLevel( entry._world, pAnchor->getObjectID() ) )
                 pAnchor->setTimeClock( findClock( entry._world ) );
@@ -448,21 +447,25 @@ namespace sw
         // 앵커는 그 세계의 자식이 아니라 시계를 물려받지 못하므로, 부모가 기본 묶음이 아니면 1 배속도 시계를 둔다
         const auto setClock = [this, &clocks]( const string& world, float32 scale, uint16 parent )
         {
-            const SubLevelClock* pEntry = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, world );
-            if ( pEntry == nullptr )
+            SubLevelClock* pEntry = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, world );
+            if ( pEntry == nullptr || pEntry->_clock.has_value() == false )
             {
                 const bool bSameRate = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon;
                 if ( bSameRate && parent == SceneTimeClocks::kDefaultGroupClock )
                     return;
-                _listClock.push_back( SubLevelClock{ world, clocks.addClock( parent ) } );
-                pEntry = &_listClock.back();
+                if ( pEntry == nullptr )
+                {
+                    _listClock.push_back( SubLevelClock{ world } );
+                    pEntry = &_listClock.back();
+                }
+                pEntry->_clock = clocks.addClock( parent );
             }
             else
             {
                 // 링크의 앵커가 늦게 시계를 받으면 부모를 옮긴다. 서로를 여는 두 세계면 순환이라 거절되고 앞 부모를 둔다
-                (void)clocks.setParent( pEntry->_clock, parent );
+                (void)clocks.setParent( *pEntry->_clock, parent );
             }
-            if ( clocks.setScale( pEntry->_clock, scale ) == false )
+            if ( clocks.setScale( *pEntry->_clock, scale ) == false )
                 SW_LOG_ERROR_ONCE_ID( "SceneLinks.WorldTimeScaleRefused", "세계 '%#' 의 배속 %# 은 시계가 받지 않는 값입니다", world, scale );
         };
 
@@ -484,9 +487,10 @@ namespace sw
             // 배속은 링크가 선 세계에 대한 값이다
             setClock( world, pLink->_worldTimeScale, pLink->getOwner().getTimeClock() );
         }
-        for ( const DeclaredScale& entry : _listDeclaredScale )
+        for ( const SubLevelClock& entry : _listClock )
         {
-            setClock( entry._world, entry._scale, SceneTimeClocks::kDefaultGroupClock );
+            if ( entry._declaredScale.has_value() )
+                setClock( entry._world, *entry._declaredScale, SceneTimeClocks::kDefaultGroupClock );
         }
 
         for ( SubLevelMemberComponent* pMember : _manager.getComponentRegistry().getAll<SubLevelMemberComponent>() )
@@ -502,11 +506,11 @@ namespace sw
         // 놓는 세계의 시계는 앵커와 오브젝트를 뗀 뒤에 지운다
         for ( const SubLevelClock& entry : _listClock )
         {
-            if ( needsClock( entry._world ) == false )
-                clocks.removeClock( entry._clock );
+            if ( entry._clock.has_value() && needsClock( entry ) == false )
+                clocks.removeClock( *entry._clock );
         }
         VectorUtil::removeIf( _listClock, [&needsClock]( const SubLevelClock& entry )
-        { return needsClock( entry._world ) == false; } );
+        { return needsClock( entry ) == false; } );
     }
 
     void SceneLinkSubsystem::applyWorldEnvironment()
@@ -546,7 +550,7 @@ namespace sw
             // 링크 배속은 링크가 선 세계에 대한 값이라, 중첩 세계까지 곱해진 시계에서 읽는다
             // shortcut: 놓는 순간 정지 · 음수 배속이면 0 이 굳어 따라잡지 않는다. 정지 중에 놓는 일이 생기면 시계를 들고 있는다
             const SubLevelClock* const pClock    = VectorUtil::findBy<&SubLevelClock::_world>( _listClock, name );
-            const float32              timeScale = pClock != nullptr ? _manager.getTimeClocks().getRelativeScale( pClock->_clock ) : 1.0f;
+            const float32              timeScale = pClock != nullptr && pClock->_clock.has_value() ? _manager.getTimeClocks().getRelativeScale( *pClock->_clock ) : 1.0f;
             (void)subLevels.stashSubLevel( name, timeScale ); // 있는 것을 물었으니 거절되지 않는다
         }
         VectorUtil::removeIf( _listHeld, isNotRequested );

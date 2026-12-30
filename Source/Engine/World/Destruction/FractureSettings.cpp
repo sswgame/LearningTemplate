@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/FractureSettings.h"
 
 namespace sw
 {

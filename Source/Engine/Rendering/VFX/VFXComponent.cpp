@@ -22,7 +22,6 @@
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 #include "Engine/World/Environment/EnvironmentMaterial.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

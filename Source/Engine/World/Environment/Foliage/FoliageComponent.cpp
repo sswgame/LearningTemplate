@@ -28,7 +28,6 @@
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Environment/EnvironmentMaterial.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
@@ -39,6 +38,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
@@ -493,7 +493,8 @@ namespace sw
         SceneComponent::onTick( context );
         updateRegrow( context.getDeltaTime().count() );
         float3     viewPosition{};
-        const bool bCanUpdateView = _listCell.empty() == false && EnvironmentUtil::tryGetViewPosition( context.getManager(), viewPosition );
+        float3     viewForward{};
+        const bool bCanUpdateView = _listCell.empty() == false && context.getManager().getViews().tryGetPose( viewPosition, viewForward );
         if ( bCanUpdateView )
             updateView( viewPosition );
     }

@@ -18,7 +18,6 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Environment/EnvironmentMaterial.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/Water/WaterWaveMath.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 

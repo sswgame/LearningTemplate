@@ -12,11 +12,11 @@
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
-#include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
@@ -231,7 +231,8 @@ namespace sw
             bAnySound       = bAnySound || ( bSound && binding._opennessParameter.empty() == false );
         }
         float3 listener{};
-        if ( bAnySound == false || EnvironmentUtil::tryGetViewPosition( manager, listener ) == false )
+        float3 listenerForward{};
+        if ( bAnySound == false || manager.getViews().tryGetPose( listener, listenerForward ) == false )
             return;
         const float32 openness = WeatherShelter::computeSkyOpenness( manager, listener, WeatherShelter::kShelterDistance );
         _skyOpenness           = openness;

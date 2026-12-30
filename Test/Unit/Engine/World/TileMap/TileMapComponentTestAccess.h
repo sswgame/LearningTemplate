@@ -20,11 +20,12 @@ namespace sw
     /** @struct TileMapComponentTestAccess @brief `TileMapComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct TileMapComponentTestAccess
     {
+        static constexpr const utf8* kCollisionField = "_collision";
         static constexpr const utf8* kListChunkBodyField = "_listChunkBody";
         static constexpr const utf8* kSetTileMapData = "setTileMapData";
         static constexpr const utf8* kSetTileBrush = "setTileBrush";
 
-        static const vector<PhysicsBodyHandle>& getChunkBodies( const TileMapComponent& self ) { return test::ReflectedFieldRead::readReference<vector<PhysicsBodyHandle>>( self, kListChunkBodyField ); }
+        static const vector<PhysicsBodyHandle>& getChunkBodies( const TileMapComponent& self ) { return test::ReflectedFieldRead::readReference<vector<PhysicsBodyHandle>>( test::ReflectedFieldRead::readReference<TileMapComponent::ChunkCollision>( self, kCollisionField ), kListChunkBodyField ); }
         static void                             setTileMapData( TileMapComponent& self, const TileMapData& map, shared_ptr<const TileSetAsset> pTileSet ) { test::ReflectedMethod<void( const TileMapData&, shared_ptr<const TileSetAsset> )>::call( self, kSetTileMapData, map, std::move( pTileSet ) ); }
         static bool                             setTileBrush( TileMapComponent& self, int32 x, int32 y, string_view brushName ) { return test::ReflectedMethod<bool( int32, int32, string_view )>::call( self, kSetTileBrush, x, y, brushName ); }
     };

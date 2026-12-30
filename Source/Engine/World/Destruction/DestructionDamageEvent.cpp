@@ -7,7 +7,7 @@
 
 #include "Engine/World/Destruction/DestructionProfile.h"
 #include "Engine/World/Destruction/DestructionState.h"
-#include "Engine/World/Destruction/Fracture/FractureGraph.h"
+#include "Engine/World/Destruction/FractureGraph.h"
 
 namespace sw
 {
