@@ -125,9 +125,10 @@ namespace sw
              * @brief 상수 이름(`kMaxSlotCount`, `LedgerConstant::kMaxMemoSize`)이 가리키는 변수 선언을 찾습니다. 없으면 null 커서입니다.
              * @details `MaxCount` 와 `Min` · `Max` 가 같은 규칙으로 씁니다. 이름 찾기는 C++ 를 좁게 따릅니다. 필드가 든 타입과 그 바깥 타입을 안쪽부터 보고,
              *          그다음 바깥 네임스페이스 경로를 안쪽부터 붙여 번역 단위 맨 위에서 찾습니다(네임스페이스는 여러 블록에 걸쳐 열리므로 맨 위에서 모든 블록을 봅니다).
+             *          경로마다 번역 단위 다음에 PCH 를 봅니다 — 번역 단위를 다 본 뒤에 PCH 를 보면 안쪽 이름공간의 상수가 바깥의 같은 이름에 가려집니다.
              *          기반 클래스 · using 은 보지 않습니다.
              */
-            static CXCursor findNamedConstant( const CXCursor memberCursor, const string_view name )
+            static CXCursor findNamedConstant( const CXCursor memberCursor, const PCHDeclarations& pchDeclarations, const string_view name )
             {
                 const vector<string_view> listPart = TypeSpelling::splitScopes( name );
 
@@ -157,6 +158,11 @@ namespace sw
                     vector<string_view> listPath( listNamespace.begin(), listNamespace.begin() + static_cast<ptrdiff_t>( depth - 1 ) );
                     listPath.insert( listPath.end(), listPart.begin(), listPart.end() );
                     found = findConstantIn( translationUnit, listPath );
+                    if ( clang_Cursor_isNull( found ) == 0 )
+                        break;
+                    const CXCursor pchRoot = pchDeclarations.getRootCursor();
+                    if ( clang_Cursor_isNull( pchRoot ) == 0 )
+                        found = findConstantIn( pchRoot, listPath );
                 }
                 return found;
             }
@@ -167,11 +173,11 @@ namespace sw
              *          모두 같은 수를 봅니다. 상수를 바꾸면 그 헤더를 읽는 생성물이 다시 만들어집니다(depfile). 이름 찾기는 `findNamedConstant` 입니다.
              *          찾지 못했거나 정수 상수가 아니거나 1 이상의 32 비트 값이 아니면 생성 오류입니다 — 상한을 조용히 빼면 그 필드는 스키마 없이 넘어갑니다.
              */
-            [[nodiscard]] static bool resolveMaxCountName( const CXCursor memberCursor, ParsedPropertyInfo& prop, const string_view owner )
+            [[nodiscard]] static bool resolveMaxCountName( const CXCursor memberCursor, const PCHDeclarations& pchDeclarations, ParsedPropertyInfo& prop, const string_view owner )
             {
                 if ( prop._maxCount._constantName.empty() )
                     return true;
-                const CXCursor found = findNamedConstant( memberCursor, prop._maxCount._constantName );
+                const CXCursor found = findNamedConstant( memberCursor, pchDeclarations, prop._maxCount._constantName );
                 if ( clang_Cursor_isNull( found ) != 0 )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant", CursorReader::makeSourceSite( memberCursor ),
@@ -197,7 +203,7 @@ namespace sw
              * @details 필드 이름 항은 `_` 로 시작하므로(필드 이름 규칙) 그 밖의 이름이 상수입니다. 상수를 바꾸면 스키마 · 스키마 해시 · 인스펙터 범위가 함께 바뀝니다.
              *          정수나 실수 상수만 받고, 못 찾거나 숫자가 아니면 생성 오류입니다 — 경계를 조용히 빼면 범위 검사가 사라집니다.
              */
-            [[nodiscard]] static bool resolveRangeConstants( const CXCursor memberCursor, ParsedPropertyInfo& prop, const string_view owner )
+            [[nodiscard]] static bool resolveRangeConstants( const CXCursor memberCursor, const PCHDeclarations& pchDeclarations, ParsedPropertyInfo& prop, const string_view owner )
             {
                 struct Side
                 {
@@ -223,7 +229,7 @@ namespace sw
                         }
                         const string_view name      = term._name;
                         const bool        bNegative = term._bNegate == SW_TRUE;
-                        const CXCursor    found     = findNamedConstant( memberCursor, name );
+                        const CXCursor    found     = findNamedConstant( memberCursor, pchDeclarations, name );
                         if ( clang_Cursor_isNull( found ) != 0 )
                         {
                             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYConstantNot", CursorReader::makeSourceSite( memberCursor ),
@@ -466,9 +472,9 @@ namespace sw
         return true;
     }
 
-    bool PropertyResolver::resolvePropertyConstants( const CXCursor memberCursor, ParsedPropertyInfo& prop, const string_view owner )
+    bool PropertyResolver::resolvePropertyConstants( const CXCursor memberCursor, const PCHDeclarations& pchDeclarations, ParsedPropertyInfo& prop, const string_view owner )
     {
-        return PropertyResolverInternal::resolveMaxCountName( memberCursor, prop, owner ) && PropertyResolverInternal::resolveRangeConstants( memberCursor, prop, owner );
+        return PropertyResolverInternal::resolveMaxCountName( memberCursor, pchDeclarations, prop, owner ) && PropertyResolverInternal::resolveRangeConstants( memberCursor, pchDeclarations, prop, owner );
     }
 
     bool PropertyResolver::tryResolveAliasSpelling( const CXType type, const ParserSession& session, string& outSpelling )

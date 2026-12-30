@@ -18,10 +18,11 @@
 
 namespace sw
 {
-    AstVisitor::AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<Target>& listTarget )
+    AstVisitor::AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<Target>& listTarget, const string& pchPath )
         : _translationUnit{ translationUnit }
         , _pSession{ &session }
         , _tokenReader{ translationUnit }
+        , _pchDeclarations{ pchPath }
         , _listTarget{ listTarget }
         , _listTargetFile{}
         , _listHeader{}
@@ -374,7 +375,7 @@ namespace sw
         bool bBodyDevReflect = false;
         BLOCK( "Collect Bases / Markers / Fields / Methods" )
         {
-            MemberCollector collector( typeInfo, *_pSession, _tokenReader );
+            MemberCollector collector( typeInfo, *_pSession, _tokenReader, _pchDeclarations );
             collector.collect( cursor );
             // 메서드는 프로퍼티 뒤에 선언될 수 있다 — 이름으로 가리키는 애노테이션은 멤버를 다 모은 뒤에 대조한다.
             collector.validate( cursor );

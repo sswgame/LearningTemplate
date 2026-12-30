@@ -34,8 +34,11 @@ namespace sw
             const string* _pContent;
         };
 
-        /** @param listTarget 수집할 파일들(헤더 묶음이거나 주 파일 하나). 결과는 이 순서로 나옵니다. */
-        AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<Target>& listTarget );
+        /**
+         * @param listTarget 수집할 파일들(헤더 묶음이거나 주 파일 하나). 결과는 이 순서로 나옵니다.
+         * @param pchPath 번역 단위가 읽은 PCH 파일. 읽지 않았으면 빈 글입니다.
+         */
+        AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<Target>& listTarget, const string& pchPath );
 
         /** @brief AST 트리를 방문하며 리플렉션 정보를 수집합니다. 에러가 없으면 true를 반환합니다. */
         bool visit();
@@ -96,6 +99,7 @@ namespace sw
         CXTranslationUnit      _translationUnit;
         const ParserSession*   _pSession;
         SourceTokenReader      _tokenReader;
+        PCHDeclarations        _pchDeclarations;
         vector<Target>         _listTarget;
         vector<CXFile>         _listTargetFile;
         vector<ParsedHeader>   _listHeader;

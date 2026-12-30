@@ -855,7 +855,7 @@ namespace sw
             return false;
         }
 
-        AstVisitor visitor( context.getTranslationUnit(), *_pSession, listTarget );
+        AstVisitor visitor( context.getTranslationUnit(), *_pSession, listTarget, pPCH != nullptr ? pPCH->_pchPath.str() : string{} );
         visitor.visit();
         addPhaseTime( parsephase::kVisit, phaseTimer.lap() );
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
@@ -910,7 +910,8 @@ namespace sw
 
         AstVisitor visitor( context.getTranslationUnit(), *_pSession, {
                                                                           AstVisitor::Target{ &inputFile.str(), &pending._content }
-        } );
+        },
+                            pPCH != nullptr ? pPCH->_pchPath.str() : string{} );
         const bool bVisited = visitor.visit() && visitor.hasError() == false;
         addPhaseTime( parsephase::kVisit, phaseTimer.lap() );
         if ( bVisited == false )

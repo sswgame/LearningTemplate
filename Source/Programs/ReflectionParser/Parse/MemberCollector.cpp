@@ -22,10 +22,11 @@
 
 namespace sw
 {
-    MemberCollector::MemberCollector( ParsedTypeInfo& type, const ParserSession& session, const SourceTokenReader& tokenReader )
+    MemberCollector::MemberCollector( ParsedTypeInfo& type, const ParserSession& session, const SourceTokenReader& tokenReader, const PCHDeclarations& pchDeclarations )
         : _pType{ &type }
         , _pSession{ &session }
         , _pTokenReader{ &tokenReader }
+        , _pPCHDeclarations{ &pchDeclarations }
         , _listMethodSignature{}
         , _listMember{}
         , _bSkipConstructors{ SW_FALSE }
@@ -806,7 +807,7 @@ namespace sw
         }
 
         const string owner = TypeSpelling::joinScope( _pType->_fullyQualifiedName, prop._memberName );
-        if ( AnnotationLookup::applyAnnotation( spelling, prop, owner, CursorReader::makeSourceSite( cursor ) ) == false || PropertyResolver::resolvePropertyConstants( cursor, prop, owner ) == false )
+        if ( AnnotationLookup::applyAnnotation( spelling, prop, owner, CursorReader::makeSourceSite( cursor ) ) == false || PropertyResolver::resolvePropertyConstants( cursor, *_pPCHDeclarations, prop, owner ) == false )
         {
             _bHasError = SW_TRUE;
             return;
@@ -873,7 +874,7 @@ namespace sw
         // libclang 에는 없다 — 쓰지 말 것.
         prop._typeName = session._typeNameMap.normalize( CursorReader::getTypeSpelling( valueType ) );
 
-        if ( AnnotationLookup::applyAnnotation( spelling, prop, owner, CursorReader::makeSourceSite( cursor ) ) == false || PropertyResolver::resolvePropertyConstants( cursor, prop, owner ) == false )
+        if ( AnnotationLookup::applyAnnotation( spelling, prop, owner, CursorReader::makeSourceSite( cursor ) ) == false || PropertyResolver::resolvePropertyConstants( cursor, *_pPCHDeclarations, prop, owner ) == false )
         {
             _bHasError = SW_TRUE;
             return;

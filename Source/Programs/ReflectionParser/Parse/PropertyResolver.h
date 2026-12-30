@@ -11,6 +11,7 @@
 
 namespace sw
 {
+    class PCHDeclarations;
     struct ParsedFunctionInfo;
     struct ParsedPropertyInfo;
     struct ParserSession;
@@ -74,7 +75,7 @@ namespace sw
          */
         [[nodiscard]] static bool resolveComponentHandleParameters( ParsedFunctionInfo& method, bool bComponentOwner, const string& owner, const string& site );
 
-        /** @brief 애노테이션이 상수 이름으로 적은 값(`MaxCount` · `Min` · `Max`)을 선언에서 찾아 값으로 풉니다. */
-        [[nodiscard]] static bool resolvePropertyConstants( CXCursor memberCursor, ParsedPropertyInfo& prop, string_view owner );
+        /** @brief 애노테이션이 상수 이름으로 적은 값(`MaxCount` · `Min` · `Max`)을 선언(PCH 안의 것도)에서 찾아 값으로 풉니다. */
+        [[nodiscard]] static bool resolvePropertyConstants( CXCursor memberCursor, const PCHDeclarations& pchDeclarations, ParsedPropertyInfo& prop, string_view owner );
     };
 } // namespace sw

@@ -715,6 +715,35 @@ namespace sw
         return bBody;
     }
 
+    PCHDeclarations::PCHDeclarations( const string& pchPath )
+        : _pchPath{ pchPath }
+        , _index{ nullptr }
+        , _translationUnit{ nullptr }
+    {
+    }
+
+    PCHDeclarations::~PCHDeclarations()
+    {
+        if ( _translationUnit != nullptr )
+            clang_disposeTranslationUnit( _translationUnit );
+        if ( _index != nullptr )
+            clang_disposeIndex( _index );
+    }
+
+    CXCursor PCHDeclarations::getRootCursor() const
+    {
+        if ( _pchPath.empty() )
+            return clang_getNullCursor();
+        if ( _index == nullptr )
+        {
+            _index                  = clang_createIndex( 0, 0 );
+            const CXErrorCode error = clang_createTranslationUnit2( _index, _pchPath.c_str(), &_translationUnit );
+            if ( error != CXError_Success )
+                SW_LOG_ERROR_ID( "PCHDeclarations.OpenFailed", "Could not open the PCH %# to look up a declaration (libclang error %#).", _pchPath, static_cast<int32>( error ) );
+        }
+        return _translationUnit != nullptr ? clang_getTranslationUnitCursor( _translationUnit ) : clang_getNullCursor();
+    }
+
     SourceTokenReader::SourceTokenReader( const CXTranslationUnit translationUnit )
         : _translationUnit{ translationUnit }
         , _mapFileToToken{}

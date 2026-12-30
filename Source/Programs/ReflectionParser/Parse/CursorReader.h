@@ -196,4 +196,27 @@ namespace sw
         CXTranslationUnit                         _translationUnit;
         mutable unordered_map<CXFile, FileTokens> _mapFileToToken; ///< 이미 토큰화한 파일(읽을 때 채운다)
     };
+
+    /**
+     * @brief 번역 단위가 읽은 PCH 안의 선언을 이름으로 찾는 입구입니다. PCH 를 번역 단위로 따로 열며, 처음 찾을 때 한 번만 연다.
+     * @details PCH 를 읽은 번역 단위의 맨 위 순회에는 PCH 안의 선언이 나오지 않는다(`clang_createIndex` 의 PCH 선언 제외). 여기서 얻은 커서는 이 객체보다 오래 살 수 없다.
+     */
+    class PCHDeclarations
+    {
+    public:
+        /** @param pchPath 번역 단위가 읽은 PCH 파일. PCH 를 읽지 않았으면 빈 글이다 */
+        explicit PCHDeclarations( const string& pchPath );
+        ~PCHDeclarations();
+
+        PCHDeclarations( const PCHDeclarations& )            = delete;
+        PCHDeclarations& operator=( const PCHDeclarations& ) = delete;
+
+        /** @brief PCH 의 번역 단위 커서입니다. PCH 를 읽지 않았으면 null 커서이고, 열지 못하면 알리고 null 커서입니다. */
+        [[nodiscard]] CXCursor getRootCursor() const;
+
+    private:
+        string                    _pchPath;
+        mutable CXIndex           _index;
+        mutable CXTranslationUnit _translationUnit;
+    };
 } // namespace sw

@@ -217,7 +217,9 @@ if(MODE STREQUAL "shared-pch")
 	foreach(name IN ITEMS OutsidePCH InsidePCH)
 		file(WRITE "${source_dir}/${name}.h" "#pragma once\n#include \"Core/Base/TypeAliases.h\"\n#include \"Foundation/Reflection/ReflectionMacros.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class ${name} : uint8 { None, Some };\n}\n")
 	endforeach()
-	file(WRITE "${source_dir}/SourceOnPCH.cpp" "#include \"pch.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class SourceOnPCH : uint8 { None, Some };\n}\n#include \"SourceOnPCH.cpp.gen.inl\"\n")
+	# 상한의 상수가 PCH 안에만 있다. `kShadowed` 는 .cpp 의 바깥 이름공간에도 있어, 안쪽(PCH)의 5 가 아니라 3 을 읽으면 산출물이 달라진다.
+	file(APPEND "${source_dir}/InsidePCH.h" "namespace sw::fixture\n{\n    inline constexpr int32 kInsidePCH = 7;\n    inline constexpr int32 kShadowed = 5;\n}\n")
+	file(WRITE "${source_dir}/SourceOnPCH.cpp" "#include \"pch.h\"\n#include \"${source_dir}/InsidePCH.h\"\nnamespace sw\n{\n    constexpr int32 kShadowed = 3;\n}\nnamespace sw::fixture\n{\n    ENUM()\n    enum class SourceOnPCH : uint8 { None, Some };\n    REFLECT()\n    struct RangeOnPCH\n    {\n        REFLECT_BODY();\n        PROPERTY( Min = 0, Max = kInsidePCH )\n        int32 _inside{ 0 };\n        PROPERTY( Min = 0, Max = kShadowed )\n        int32 _shadowed{ 0 };\n    };\n}\n#include \"SourceOnPCH.cpp.gen.inl\"\n")
 
 	# 굽는 단계의 `pch.h` 는 출력 폴더(include 검색의 맨 앞)의 것이라 InsidePCH.h 를 PCH 에 넣을 수 있다.
 	set(pch_dir "${WORK_DIR}/pch")
