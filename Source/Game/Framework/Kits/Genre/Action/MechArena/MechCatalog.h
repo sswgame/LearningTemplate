@@ -90,14 +90,14 @@ namespace sw
         optional<float32> _range{}; ///< Melee 의 닿는 거리(Melee 는 적어야 한다. Shot · Special 은 비어 탄의 사거리를 쓴다)
         PROPERTY( Min = 0.0 )
         float32 _homing{ 0.0f }; ///< 록온 대상 쪽으로 꺾는 최대 각속도(0이면 곧게 간다). Shot · Special 모두 이 값을 탄의 유도(`ProjectileDef::_homingRate`)에 더한다
+        PROPERTY()
+        MechWeaponType _type{ MechWeaponType::Shot };
         PROPERTY( Min = 0.0, Units = s )
         Duration _cooldown{}; ///< Special 의 재사용 대기 시간
         PROPERTY( Name = "stagger", Min = 0.0, Units = s )
         Duration _staggerTime{ Duration::fromSeconds( 0.2 ) }; ///< Shot 과 Special 이 거는 경직(Melee 는 기술의 hitstun 을 쓴다)
         PROPERTY()
         hashed_string _fireSound{}; ///< Special 이 쏠 때의 사운드 이벤트(Shot 은 무기 표의 것). 비면 소리가 없다
-        PROPERTY()
-        MechWeaponType _type{ MechWeaponType::Shot };
     };
 
     /** @brief 형태 하나(MS, 비행형 등)입니다. 변형하면 속도와 무기 세트가 통째로 바뀝니다. */
@@ -136,10 +136,10 @@ namespace sw
         float32 _radius{ 1.0f };
         PROPERTY( Min = 0.0 )
         float32 _dashSpeed{ 22.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _dashTime{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Min = 0.0 )
         float32 _jumpSpeed{ 12.0f };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _dashTime{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Name = "boost", Min = 1.0 )
         float32 _boostMax{ 100.0f };
         PROPERTY( Min = 0.0 )
@@ -172,10 +172,10 @@ namespace sw
         float32 _lockOnBreakScale{ 0.0f }; ///< 락온이 풀리는 거리(락온 거리의 배수 — 1 이상이라 잡는 거리에서 바로 풀리지 않는다)
         PROPERTY( Min = 1.0, Max = 180.0 )
         Radians _lockOnAngle{ Radians::fromDegrees( 60.0f ) }; ///< 락온 원뿔의 각(데이터 · 범위는 도)
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _transformTime{ Duration::fromSeconds( 1 ) }; ///< 변형한 뒤 다시 변형할 수 있을 때까지의 시간
         PROPERTY( Min = 0 )
         int32 _cost{ 300 };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _transformTime{ Duration::fromSeconds( 1 ) }; ///< 변형한 뒤 다시 변형할 수 있을 때까지의 시간
         PROPERTY( Min = 0 )
         int32 _skillSlots{ 2 };
         PROPERTY( Name = "class" )
@@ -200,12 +200,12 @@ namespace sw
         StatBlock     _modifier{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _threshold{ 0.3f }; ///< HealthBelow 의 체력 비율
+        PROPERTY()
+        MechSkillTrigger _trigger{ MechSkillTrigger::Manual };
         PROPERTY( Min = 0.0, Units = s )
         Duration _duration{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Units = s )
         Duration _cooldown{};
-        PROPERTY()
-        MechSkillTrigger _trigger{ MechSkillTrigger::Manual };
     };
 
     /** @brief 도색 하나(`<Livery>`)입니다. 몸 · 무기(탄) 색과 몸에 붙이는 데칼을 고릅니다(아머드 코어의 도색 · 데칼). 선택은 `MechHangar` 가 듭니다. */

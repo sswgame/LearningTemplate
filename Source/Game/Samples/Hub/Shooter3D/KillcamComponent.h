@@ -76,6 +76,9 @@ namespace sw
         uint32 _shotCapacity{ 8 };
 
         PROPERTY( NoSave )
+        uint8                  _bPlaying : 1;
+        [[maybe_unused]] uint8 _reserved : 7;
+        PROPERTY( NoSave )
         vector<KillcamShot> _listShot; ///< 기록(가장 오래된 것이 앞)
         PROPERTY( NoSave )
         KillcamShot _playing; ///< 재생 중인 발(사본 — 기록이 덮여도 끝까지 간다)
@@ -84,8 +87,5 @@ namespace sw
         PROPERTY( NoSave )
         float32      _elapsed;   ///< 재생한 시간(초)
         Subscription _cameraCut; ///< 재생 동안 쥔 컷 자리(`CameraRegistry::setCutCamera`)
-        PROPERTY( NoSave )
-        uint8                  _bPlaying : 1;
-        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

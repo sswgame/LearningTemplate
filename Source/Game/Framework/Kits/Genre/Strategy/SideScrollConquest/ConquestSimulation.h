@@ -70,9 +70,9 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )
-        RespawnFlow _respawn{}; ///< 규칙은 판을 열 때 걸고, 읽기는 제자리에서 상태만 덮는다
-        PROPERTY( RuntimeState )
         float32 _moveAxis{ 0.0f };
+        PROPERTY( RuntimeState )
+        RespawnFlow _respawn{}; ///< 규칙은 판을 열 때 걸고, 읽기는 제자리에서 상태만 덮는다
         PROPERTY( RuntimeState )
         float32 _facing{ 1.0f }; ///< +1 이면 오른쪽을 본다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

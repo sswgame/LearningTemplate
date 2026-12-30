@@ -220,11 +220,13 @@ namespace sw
         float32 _handGripSpread{ 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Foot Rest Point", Tooltip = "Middle of the pedals or footrest in vehicle space (rider foot IK)", Units = m )
         float3 _footRestPoint{ 0.0f, 0.2f, 0.6f };
-        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Spread", Min = 0.0, Tooltip = "Half distance between the two feet; 0 = no foot IK", Units = m )
-        float32 _footRestSpread{ 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
+        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Spread", Min = 0.0, Tooltip = "Half distance between the two feet; 0 = no foot IK", Units = m )
+        float32 _footRestSpread{ 0.0f };
 
+        PROPERTY( NoSave )
+        float32 _pendingFieldOfViewKick; ///< 틱 뒤 카메라에 걸 시야각 킥(0 이면 없음)
         PROPERTY( NoSave )
         optional<GameObjectHandle> _reservedRider{}; ///< 비어 있으면 누구나. 값은 좌석을 내준 쪽이 다시 세운다(세이브에 없다)
         PROPERTY( NoSave )
@@ -252,8 +254,6 @@ namespace sw
         float3 _rideAcceleration; ///< 매끄럽게 한 좌석 가속도(탈것 기준)
         PROPERTY( NoSave )
         float2 _riderLean; ///< 지금 탑승자 기울임
-        PROPERTY( NoSave )
-        float32 _pendingFieldOfViewKick; ///< 틱 뒤 카메라에 걸 시야각 킥(0 이면 없음)
         PROPERTY( NoSave )
         float32 _pendingBumpShake; ///< 틱 뒤 카메라에 걸 충격 크기(0 이면 없음)
         PROPERTY( NoSave )

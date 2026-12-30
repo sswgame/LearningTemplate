@@ -55,8 +55,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        DeterministicRandom32 _random;
         const JRPGCatalog*    _pCatalog;
+        DeterministicRandom32 _random;
         uint32                _seed; ///< 걸은 거리 조우가 걸음 수를 뽑는 씨앗. 주인이 같은 씨앗으로 다시 만들므로 싣지 않는다
         PROPERTY( NoSave )
         StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(판정은 `StepEncounterCounter::roll`). 테스트가 반사 칸으로 읽는다

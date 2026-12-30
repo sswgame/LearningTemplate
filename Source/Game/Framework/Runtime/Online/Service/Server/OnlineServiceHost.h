@@ -183,8 +183,8 @@ namespace sw
             MetricRegistry*      _pMetricRegistry{ nullptr };     ///< 빌려 쓴다. 호스트의 `shutdown` 까지 살아 있어야 한다(내릴 때 마지막 누계를 올린다). 서비스 스트림의 지표(닫힘 사유마다 `service_stream_disconnects_total` · 전송 누계 · 받지 않은 수락 · 전송이 연 연결 수)를 올린다 — 게임 UDP 의 `net_disconnects_total` 자리. 서버 조립(`OnlineServerRuntime`)은 늘 주고, 호스트만 세우는 테스트는 비우면 세지 않는다
             RemoteConfig*        _pRemoteConfig{ nullptr };
             int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 2 미만이면 `initialize` 가 거절한다(창 한도가 그 절반이다)
-            Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
             int32                _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다). 2 이상이다
+            Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
             Duration             _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
             /**
              * @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy` 로 끝납니다(`OnlineProtocolService`). 필수 — 1 미만이면 `initialize` 가 거절한다.

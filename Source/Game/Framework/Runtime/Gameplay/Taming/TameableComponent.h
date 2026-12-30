@@ -192,6 +192,8 @@ namespace sw
         uint32 _seed{ 1 };
 
         PROPERTY( RuntimeState )
+        DeterministicRandom32 _random{};
+        PROPERTY( RuntimeState )
         GameObjectHandle _tamer{}; ///< 길들인 주인
         PROPERTY( RuntimeState, Min = 0 )
         int32 _affinity{ 0 };
@@ -201,8 +203,6 @@ namespace sw
         EvolutionRecord _evolution{}; ///< 보관 · 소환을 건너 남는 되돌리기 기록
         PROPERTY( RuntimeState )
         PartyOrder _order{ PartyOrder::Attack }; ///< 길들인 직후는 거리와 상관없이 적을 친다
-        PROPERTY( RuntimeState )
-        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         TamingResult _lastResult{ TamingResult::None };
         PROPERTY( RuntimeState )

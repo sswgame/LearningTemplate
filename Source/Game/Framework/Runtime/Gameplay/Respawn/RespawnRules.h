@@ -45,6 +45,8 @@ namespace sw
         PROPERTY( Required )
         RespawnPolicyType _type{ RespawnPolicyType::LastCheckpoint };
         PROPERTY()
+        bool _bRequestOnly{ false }; ///< 저절로 시도하지 않고 플레이어 요청(`PlayerChoice` 단계)으로만 쓴다 — MMO 의 "제자리에서 부활(비용)" 단추
+        PROPERTY()
         hashed_string _costCurrency{}; ///< 이 정책으로 부활할 때 내는 통화(제자리 부활 비용). 비면 비용이 없다
         PROPERTY( Min = 0 )
         int32 _costAmount{ 0 };
@@ -54,8 +56,6 @@ namespace sw
         float32 _safeRadius{ 0.0f }; ///< `InPlace` — 죽은 자리가 안전하지 않을 때 안전 지점을 찾는 반경(m). 0 이면 그 자리만 본다
         PROPERTY( Min = 0.0, Units = s )
         Duration _choiceTimeout{ Duration::zero() }; ///< `PlayerChoice` — 이 초 안에 고르지 않으면 다음 정책으로 넘어간다. 0 이면 고를 때까지 기다린다
-        PROPERTY()
-        bool _bRequestOnly{ false }; ///< 저절로 시도하지 않고 플레이어 요청(`PlayerChoice` 단계)으로만 쓴다 — MMO 의 "제자리에서 부활(비용)" 단추
     };
 
     /**

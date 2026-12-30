@@ -361,10 +361,10 @@ namespace sw
         float2 _grassMax{};
         PROPERTY( Category = "Elements", DisplayName = "Cell Size", Min = 0.1, Units = m )
         float32 _elementCellSize{ 1.0f };
-        PROPERTY( Required, Category = "Elements", DisplayName = "Element Table", Tooltip = "Element rules of the grass patch (*.elements.xml): burn and spread steps, melting and conduction" )
-        AssetRef<ElementRuleCatalog> _elementTablePath;
         PROPERTY( Category = "Elements", DisplayName = "Wind X", Tooltip = "Fire spreads toward this side of the grid (-1, 0, 1); 0 on both axes means no wind", Min = -1, Max = 1 )
         int32 _windX{ 0 };
+        PROPERTY( Required, Category = "Elements", DisplayName = "Element Table", Tooltip = "Element rules of the grass patch (*.elements.xml): burn and spread steps, melting and conduction" )
+        AssetRef<ElementRuleCatalog> _elementTablePath;
         PROPERTY( Category = "Elements", DisplayName = "Wind Z", Min = -1, Max = 1 )
         int32 _windZ{ 0 };
         PROPERTY( Category = "Elements", DisplayName = "Burn Damage", Tooltip = "Quarter hearts a player standing in a burning cell loses each grid step", Min = 0 )
@@ -441,6 +441,8 @@ namespace sw
         hashed_string _pendingBoss; ///< 보스 앞
         PROPERTY( NoSave )
         hashed_string _pendingCheckpoint; ///< 체크포인트(야영지)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _fallCount{ 0 };
         PROPERTY( NoSave )
         vector<AdventureElementEvent> _listElementEvent; ///< 이 아래 넷은 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
         PROPERTY( NoSave )
@@ -449,8 +451,6 @@ namespace sw
         vector<WalletEvent> _listWalletEvent;
         PROPERTY( NoSave )
         vector<HealthEvent> _listHealthEvent;
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _fallCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Adventure.Treasures", Tooltip = "Dungeon chests opened this game" )
         int32 _openedTreasureCount{ 0 };
         PROPERTY( RuntimeState )

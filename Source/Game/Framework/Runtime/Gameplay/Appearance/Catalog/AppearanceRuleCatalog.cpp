@@ -32,8 +32,6 @@ namespace sw
         vector<hashed_string> _listBodyShape{};
         PROPERTY( Name = "bodyType" )
         vector<hashed_string> _listBodyType{};
-        PROPERTY( Name = "not" )
-        bool _bNot{ false };
         PROPERTY()
         hashed_string _target{};
         PROPERTY()
@@ -42,6 +40,8 @@ namespace sw
         optional<TagID> _characterTag{};
         PROPERTY()
         optional<hashed_string> _occupied{};
+        PROPERTY( Name = "not" )
+        bool _bNot{ false };
     };
 
     /** @brief `<Hide>` 의 칸입니다. `target` · `itemTag` · `region` 중 정확히 하나를 적는다(읽기가 본다). */

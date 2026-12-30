@@ -528,6 +528,8 @@ namespace sw
         float32 _playerPoiseDamage{ 10.0f };
         PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _playerReach{ 2.0f };
+        PROPERTY( Category = "Player", DisplayName = "Full Charge Scale", Tooltip = "Damage and poise multiplier of a heavy attack held for the whole charge time", Min = 1.0 )
+        float32 _fullChargeScale{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Attack Interval", Min = 0.05, Units = s )
         Duration _playerAttackInterval{ Duration::fromMilliseconds( 350 ) };
         PROPERTY( Category = "Player", DisplayName = "Heavy Damage Scale", Min = 1.0 )
@@ -536,18 +538,16 @@ namespace sw
         float32 _heavyPoiseScale{ 2.0f };
         PROPERTY( Category = "Player", DisplayName = "Heavy Charge Time", Min = 0.05, Units = s )
         Duration _heavyChargeDuration{ Duration::fromMilliseconds( 600 ) };
-        PROPERTY( Category = "Player", DisplayName = "Full Charge Scale", Tooltip = "Damage and poise multiplier of a heavy attack held for the whole charge time", Min = 1.0 )
-        float32 _fullChargeScale{ 1.5f };
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Min = 0.0 )
         float32 _enemyDamage{ 10.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage", Min = 0.0 )
         float32 _bossDamage{ 15.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage Taken Scale", Min = 0.01, Max = 1.0 )
         float32 _bossDamageTakenScale{ 0.4f };
-        PROPERTY( Category = "Enemy", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
-        vector<float32> _listDifficultyScale{};
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _enemyReach{ 1.8f };
+        PROPERTY( Category = "Enemy", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
+        vector<float32> _listDifficultyScale{};
         PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05, Units = s )
         Duration _enemyStartup{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Interval", Min = 0.05, Units = s )
@@ -615,10 +615,10 @@ namespace sw
         int32 _carveCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _soul{ 0 };
-        PROPERTY( RuntimeState, Units = s )
-        Duration _focusedDuration{}; ///< 지금 집중을 누른 채 버틴 시간
         PROPERTY( RuntimeState )
         int32 _focusCount{ 0 };
+        PROPERTY( RuntimeState, Units = s )
+        Duration _focusedDuration{}; ///< 지금 집중을 누른 채 버틴 시간
         PROPERTY( RuntimeState )
         int32 _charmCursor{ 0 };
         PROPERTY( RuntimeState )
@@ -642,6 +642,8 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bRushRoundWon{ SW_FALSE }; ///< 때리는 루프가 적 목록을 쥐고 있어 다음 판은 걸음 끝(`stepRush`)에 연다
         PROPERTY( RuntimeState )
+        MetroidvaniaPhase _phase{ MetroidvaniaPhase::Explore };
+        PROPERTY( RuntimeState )
         ProjectileSimulation _tools{}; ///< 날아가는 던지는 도구
         PROPERTY( RuntimeState )
         MetroidvaniaBurst _ink{};
@@ -662,8 +664,6 @@ namespace sw
         MetroidvaniaPlayerCommand _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( RuntimeState )
         hashed_string _area{}; ///< 지금 방(어느 방도 아니면 마지막 방)
-        PROPERTY( RuntimeState )
-        MetroidvaniaPhase _phase{ MetroidvaniaPhase::Explore };
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

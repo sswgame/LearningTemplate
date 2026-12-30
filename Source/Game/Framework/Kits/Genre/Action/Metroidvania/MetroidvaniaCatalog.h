@@ -254,12 +254,12 @@ namespace sw
         bool _bGuard{ false }; ///< 준비 동작 중이 아니면 서서 막는다(플레이어와 같은 방어 판정)
         PROPERTY( Min = 0.0 )
         float32 _guardCostScale{ 1.0f }; ///< 가드 게이지 비용 배율(`DefenseState::setModifiers`)
+        PROPERTY( Min = 0.0, Units = "m/s" )
+        float32 _moveSpeed{ 2.0f }; ///< 패턴 상태의 `moveX` 1 에 해당하는 걷는 속도
         PROPERTY()
         string _thought{}; ///< 곁에서 귀 기울이면 HUD 에 뜨는 속마음(비어 있으면 들리는 것이 없다)
         PROPERTY()
         hashed_string _pattern{}; ///< 움직임과 공격을 정하는 `<Pattern>`(비어 있으면 제자리에서 닿는 거리의 플레이어를 친다)
-        PROPERTY( Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed{ 2.0f }; ///< 패턴 상태의 `moveX` 1 에 해당하는 걷는 속도
 
         StrikeRules _strike{}; ///< 자식 `<Strike>`(방향 · 부위 · 카운터 · 일격 처치). 적지 않으면 아무 효과가 없다
     };
@@ -304,10 +304,10 @@ namespace sw
         int32 _focusCost{ 33 }; ///< 집중 한 번이 쓰는 영혼
         PROPERTY( Min = 0.0 )
         float32 _focusHeal{ 30.0f }; ///< 집중 한 번이 채우는 체력
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _focusTime{ Duration::fromMilliseconds( 900 ) }; ///< 누른 채 버텨야 하는 시간
         PROPERTY( Min = 0.0 )
         float32 _pogoSpeed{ 11.0f }; ///< 아래 베기가 닿으면 튀어 오르는 속도(m/s)
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _focusTime{ Duration::fromMilliseconds( 900 ) }; ///< 누른 채 버텨야 하는 시간
         PROPERTY( Min = 0 )
         int32 _deathLimit{ 0 }; ///< 이만큼 죽으면 판을 진다(0 이면 몇 번이든 되살아난다)
         PROPERTY()

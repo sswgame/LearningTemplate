@@ -359,6 +359,10 @@ namespace sw
         int32 _boxSeed{ 1 };
 
         PROPERTY( NoSave )
+        uint8 _bShelvesDirty : 1;
+        PROPERTY( NoSave )
+        uint8 _bApplying : 1; ///< 입구를 지난 명령의 함수를 부르는 중이다(`run`)
+        PROPERTY( NoSave )
         BoundAssetRef<LootCatalog> _pBoxLoot;
         PROPERTY( CustomSave )
         int32 _boxesToday{ 0 };
@@ -404,10 +408,6 @@ namespace sw
         hashed_string _counterPlace; ///< 마지막에 연 창구가 선 곳
         PROPERTY( NoSave )
         Inventory* _pCommandBag{ nullptr }; ///< 명령을 적용하는 동안만 캐릭터 가방을 가리킨다(`run`)
-        PROPERTY( NoSave )
-        uint8 _bShelvesDirty : 1;
-        PROPERTY( NoSave )
-        uint8 _bApplying : 1; ///< 입구를 지난 명령의 함수를 부르는 중이다(`run`)
         PROPERTY( NoSave )
         GameplayContext _conditionContext{}; ///< 가게를 읽기 전마다 다시 채운다(안의 포인터는 그때의 것이다)
         PROPERTY( Interface = ICommandable )

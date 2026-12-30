@@ -120,8 +120,8 @@ namespace sw
         /** @brief 값 하나입니다. 종류에 맞는 필드만 씁니다. */
         struct SW_GAME_API Value
         {
-            float3              _vector{};
             uint64              _object{ 0 };
+            float3              _vector{};
             float32             _float{ 0.0f };
             int32               _int{ 0 };
             BlackboardValueType _type{ BlackboardValueType::None };

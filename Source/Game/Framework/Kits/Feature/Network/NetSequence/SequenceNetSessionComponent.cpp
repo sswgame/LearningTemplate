@@ -117,7 +117,7 @@ namespace sw
         // 원격 재생이라 로컬 건너뛰기 · 빨리감기가 서버 재생과 갈리지 않게 요청으로만 받는다
         if ( pPlayer->playRemote( static_cast<int32>( body._frame ) ) == false )
             return NetHandleResult::Handled; // 데이터 결함 — 플레이어가 오류를 남겼다
-        _listPlay.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
+        _listPlay.push_back( Play{ pDirector->getHandle(), audience, SW_FALSE, body._playID } );
         pPlayer->advance( _pManager->getSubsystem<SceneNetContextSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
         return NetHandleResult::Handled;
     }

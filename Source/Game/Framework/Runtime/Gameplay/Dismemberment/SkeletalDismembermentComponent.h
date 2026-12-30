@@ -150,12 +150,16 @@ namespace sw
         hashed_string _pieceMaterial{ "Flesh" };
         PROPERTY( Required, Category = "Dismemberment", DisplayName = "Severed Surface Channel", Tooltip = "Surface channel raised on the severed region" )
         hashed_string _severedSurfaceChannel{};
-        PROPERTY( Category = "Dismemberment", DisplayName = "Piece Mass", Min = 0.1, Units = kg )
-        float32 _pieceMass{ 4.0f };
         PROPERTY( RuntimeState, Category = "Dismemberment", DisplayName = "Severed Regions", Tooltip = "Runtime: regions already cut off, in order" )
         vector<hashed_string> _listSeveredRegion{};
+        PROPERTY( Category = "Dismemberment", DisplayName = "Piece Mass", Min = 0.1, Units = kg )
+        float32 _pieceMass{ 4.0f };
 
-        SharedAssetRef<FitTables> _pRegionTable; ///< 영역 표(공유 캐시의 한 벌). 받지 못했으면 nullptr
+        PROPERTY( NoSave )
+        uint8 _bTableLoaded : 1;
+        PROPERTY( NoSave )
+        uint8                     _bRestorePending : 1; ///< 되돌린 영역의 바디 · 피를 아직 적용하지 않았다
+        SharedAssetRef<FitTables> _pRegionTable;        ///< 영역 표(공유 캐시의 한 벌). 받지 못했으면 nullptr
         PROPERTY( CustomSave )
         vector<SeveredPiece> _listPiece;
         Subscription         _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
@@ -164,9 +168,5 @@ namespace sw
         shared_ptr<Mesh> _pIntactMesh; ///< 자르기 전의 지금 몸 메시(자른 적이 없거나 되돌린 영역을 아직 자르지 않았으면 nullptr) — 풀 반환이 다시 건다
         PROPERTY( NoSave )
         shared_ptr<Mesh> _pSeveredMesh; ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
-        PROPERTY( NoSave )
-        uint8 _bTableLoaded : 1;
-        PROPERTY( NoSave )
-        uint8 _bRestorePending : 1; ///< 되돌린 영역의 바디 · 피를 아직 적용하지 않았다
     };
 } // namespace sw

@@ -115,10 +115,10 @@ namespace sw
         int32 _maxRatingWindow{ 1000 };
         PROPERTY()
         uint32 _buildVersion{ 0 }; ///< 전용 서버 빌드 버전이다. 0이면 상관없다
-        PROPERTY()
-        string _ratingStat{}; ///< 실력으로 쓰는 계정 통계 이름(순위표 키트 통계)이다. 비우면 실력을 보지 않는 모드이고 모두 `_initialRating` 이다
         PROPERTY( Min = 0, Max = 100000 )
         int32 _initialRating{ 1500 }; ///< 통계가 한 번도 바뀌지 않은 계정의 실력이고, 실력을 보지 않는 모드와 로비 경기의 실력이다
+        PROPERTY()
+        string _ratingStat{}; ///< 실력으로 쓰는 계정 통계 이름(순위표 키트 통계)이다. 비우면 실력을 보지 않는 모드이고 모두 `_initialRating` 이다
         PROPERTY()
         AssetRef<ContentRuleCatalog> _roomRules;         ///< 방 설정으로 받을 규칙 선언이다. 없으면 설정을 가진 로비를 거절한다
         vector<ContentRuleDef>       _listRoomRuleDef{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다

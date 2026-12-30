@@ -96,6 +96,8 @@ namespace sw
 
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a strike lands" )
         float32 _attackRange{ 3.0f };
+        PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside" )
+        float32 _worldHalfExtent{ 64.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time between two strikes of one avatar", Units = s )
         Duration _attackCooldown{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Min = 1, Tooltip = "Health a strike takes" )
@@ -127,8 +129,6 @@ namespace sw
         /** @brief 연결 상한 위에 함수마다 더 거는 상한입니다. 여기 없는 함수는 연결 상한만 받는다. */
         PROPERTY( Required, Tooltip = "Calls per second one connection may make to a single Server function, on top of the connection limit" )
         vector<RemoteCallFunctionRate> _listRemoteCallRate{};
-        PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside" )
-        float32 _worldHalfExtent{ 64.0f };
         PROPERTY( Min = 2, Max = 8 )
         int32 _partyMaxSize{ 4 };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Party members within this distance of a felled creature share its experience" )
@@ -139,6 +139,8 @@ namespace sw
         Duration _groundItemLifetime{ Duration::fromSeconds( 1800 ) };
         PROPERTY( Min = 1, Max = kMaxGroundItem, Tooltip = "Most items lying on the ground at once - the oldest is removed first" )
         int32 _groundItemCapacity{ 128 };
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "A start point is taken while another avatar stands within this distance" )
+        float32 _startClearance{ 1.0f };
         PROPERTY( Tooltip = "Loot catalog holding the tables the placements name" )
         AssetRef<LootCatalog> _loot{};
         PROPERTY( Tooltip = "Prefab that shows an item lying on the ground (PickupComponent)" )
@@ -146,8 +148,6 @@ namespace sw
         /** @brief 새 계정이 서는 시작 자리입니다(차례가 앞선 빈 자리부터 — `HubSimulation::chooseAvatarStart`). */
         PROPERTY( Required )
         vector<RespawnSpawnPoint> _listAvatarStart{};
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "A start point is taken while another avatar stands within this distance" )
-        float32 _startClearance{ 1.0f };
         /** @brief 레벨 n + 1 에 오르는 누적 경험(첫 칸이 레벨 2)입니다. 오름차순이어야 하고, 마지막 칸을 넘으면 최고 레벨입니다. */
         PROPERTY( Required )
         vector<int32> _listLevelExperience{};

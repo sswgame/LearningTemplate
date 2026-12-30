@@ -147,10 +147,10 @@ namespace sw
         int32 _gold{ 0 };
         PROPERTY( Name = "high" )
         bool _bHigh{ false }; ///< 천장 위의 발판 — 오른 플레이어만 누른다
-        PROPERTY( Name = "tool" )
-        FlagName _toolFlag{}; ///< 풀면 얻는 도구의 플래그(`<Barrier needs>` 가 본다). 비면 도구가 없다
         PROPERTY()
         AdventurePuzzleType _type{ AdventurePuzzleType::Weight };
+        PROPERTY( Name = "tool" )
+        FlagName _toolFlag{}; ///< 풀면 얻는 도구의 플래그(`<Barrier needs>` 가 본다). 비면 도구가 없다
         PROPERTY( Name = "end" )
         float2 _end{ 0.0f, 0.0f }; ///< 달리기의 끝 자리
         PROPERTY( Name = "time", Min = 0.0, Units = s )
@@ -183,6 +183,8 @@ namespace sw
         float32 _rideSpeedScale{ 1.8f };
         PROPERTY( Min = 1.0 )
         float32 _surfSpeedScale{ 1.6f };
+        PROPERTY( Min = 1 )
+        int32 _loopDayCount{ 3 }; ///< 이 날수가 지나면 물체가 처음 자리로 돌아간다
         PROPERTY( Min = 0.1, Units = s )
         Duration _surfDuration{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0 )
@@ -195,8 +197,6 @@ namespace sw
         int32 _maxCopyCount{ 3 };
         PROPERTY( Min = 1.0, Units = s )
         Duration _dayLength{ Duration::fromSeconds( 240 ) };
-        PROPERTY( Min = 1 )
-        int32 _loopDayCount{ 3 }; ///< 이 날수가 지나면 물체가 처음 자리로 돌아간다
         PROPERTY( Min = 0.1, Units = s )
         Duration _strikeInterval{ Duration::fromSeconds( 4 ) }; ///< 폭풍의 벼락 간격
         PROPERTY( Min = 0.0, Units = s )

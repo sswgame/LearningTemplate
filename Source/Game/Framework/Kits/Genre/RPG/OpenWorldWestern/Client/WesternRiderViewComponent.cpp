@@ -95,8 +95,8 @@ namespace sw
             int32         _wanted{ 0 };
             int32         _bounty{ 0 };
             int32         _carcass{ 0 };
-            int32         _pelt{ 0 };
             int64         _money{ 0 };
+            int32         _pelt{ 0 };
             bool          _bPresent{ false };
             bool          _bLowCore{ false };
 
@@ -127,6 +127,10 @@ namespace sw
         float32 _lowCoreWarning{ 30.0f };
 
         PROPERTY( NoSave )
+        uint8 _bOutlawCached : 1;
+        PROPERTY( NoSave )
+        uint8 _bRideCached : 1;
+        PROPERTY( NoSave )
         OutlawStatusKey _outlawKey; ///< `_outlawText` 를 만든 값
         PROPERTY( NoSave )
         string _outlawText; ///< 마지막으로 만든 무법자 글(뷰모델이 새로 생겨도 이 글을 다시 쓴다)
@@ -134,20 +138,16 @@ namespace sw
         RideStatusKey _rideKey; ///< `_rideText` 를 만든 값
         PROPERTY( NoSave )
         string _rideText; ///< 마지막으로 만든 탑승 글
-        PROPERTY( NoSave )
-        uint8 _bOutlawCached : 1;
-        PROPERTY( NoSave )
-        uint8 _bRideCached : 1;
     };
 
     WesternRiderViewComponent::WesternRiderViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&WesternRiderViewComponent::updateView>() )
+        , _bOutlawCached{ SW_FALSE }
+        , _bRideCached{ SW_FALSE }
         , _outlawKey{}
         , _outlawText{}
         , _rideKey{}
         , _rideText{}
-        , _bOutlawCached{ SW_FALSE }
-        , _bRideCached{ SW_FALSE }
     {
     }
 

@@ -132,14 +132,14 @@ namespace sw
         Duration _revealTime{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Max Clone Count", Min = 0 )
         int32 _maxCloneCount{ 2 };
+        PROPERTY( Category = "Hide And Seek", DisplayName = "Round Count", Min = 1 )
+        int32 _roundCount{ 1 };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Clone Cooldown", Min = 0.0, Units = s )
         Duration _cloneCooldown{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Clone Prefab", Tooltip = "Body with a PaintColorComponent; empty: no clones" )
         AssetRef<PrefabAsset> _clonePrefab;
         PROPERTY( Category = "Hide And Seek", DisplayName = "Prop Prefab", Tooltip = "Decoy prop with a PaintColorComponent that players place; empty: no user map" )
         AssetRef<PrefabAsset> _propPrefab;
-        PROPERTY( Category = "Hide And Seek", DisplayName = "Round Count", Min = 1 )
-        int32 _roundCount{ 1 };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Intermission", Min = 0.0, Units = s )
         Duration _intermission{ Duration::fromSeconds( 5 ) };
 

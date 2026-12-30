@@ -180,6 +180,8 @@ namespace sw
         float32 _runFlushSpeed{ 3.5f };
 
         PROPERTY( NoSave )
+        float32 _runFlush; ///< 0..1, 빠르게 움직이면 오르고 쉬면 내린다
+        PROPERTY( NoSave )
         vector<FluidStream> _listFluid;
         PROPERTY( NoSave )
         vector<ManualTrigger> _listManualTrigger;
@@ -192,11 +194,9 @@ namespace sw
         PROPERTY( NoSave )
         vector<PendingHit> _listPendingHit;
         PROPERTY( NoSave )
-        optional<float3> _lastPosition; ///< 지난 갱신의 자리(운동 홍조의 속력)
-        PROPERTY( NoSave )
-        float32      _runFlush;           ///< 0..1, 빠르게 움직이면 오르고 쉬면 내린다
-        Subscription _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
-        Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
+        optional<float3> _lastPosition;       ///< 지난 갱신의 자리(운동 홍조의 속력)
+        Subscription     _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
+        Subscription     _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
         PROPERTY( NoSave )
         Countdown _luminanceHold; ///< 켜져 있는 동안은 눈 밝기를 다시 재지 않는다(`updatePupil`)
         PROPERTY( NoSave )

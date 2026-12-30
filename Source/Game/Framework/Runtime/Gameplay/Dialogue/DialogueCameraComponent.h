@@ -66,11 +66,11 @@ namespace sw
 
         PROPERTY( RuntimeState )
         float3 _side{}; ///< 180 도 규칙의 쪽. 대화가 끝나면 비운다
+        PROPERTY( NoSave, ReadOnly, Watch = "DialogueCamera.Speaker", Tooltip = "Speaker id the dialogue camera frames, 0 while it leaves the view alone" )
+        uint32 _framedSpeaker{ 0 };
         PROPERTY( RuntimeState )
         GameObjectHandle _currentSpeaker{}; ///< 지금 줄의 화자
         PROPERTY( RuntimeState )
         GameObjectHandle _previousSpeaker{}; ///< 앞 화자(다음 줄의 상대)
-        PROPERTY( NoSave, ReadOnly, Watch = "DialogueCamera.Speaker", Tooltip = "Speaker id the dialogue camera frames, 0 while it leaves the view alone" )
-        uint32 _framedSpeaker{ 0 };
     };
 } // namespace sw

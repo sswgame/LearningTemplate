@@ -89,8 +89,8 @@ namespace sw
         int32                   _travelMinutes{ 0 };
         int32                   _priority{ 0 };
         int32                   _ownerIndex{ constant::InvalidIndex::kInt32 }; ///< 루틴(NPC 의 것), 행사, 약속의 인덱스
+        const ScheduleBlockDef* _pBlock{ nullptr };                            ///< 이 구간을 낸 칸(시작 · 끝 동작). 카탈로그가 든다. 빈 시간 · 복원한 구간은 없다
         int32                   _blockIndex{ constant::InvalidIndex::kInt32 };
-        const ScheduleBlockDef* _pBlock{ nullptr }; ///< 이 구간을 낸 칸(시작 · 끝 동작). 카탈로그가 든다. 빈 시간 · 복원한 구간은 없다
         ScheduleSegmentSource   _source{ ScheduleSegmentSource::Idle };
         uint8                   _bLeaveEarly{ SW_TRUE }; ///< 돌아다니기의 둘째 위치부터는 그 시각에 나선다
         uint8                   _bPast{ SW_FALSE };      ///< 계획을 세운 시각보다 앞에 끝난 구간(추적 표시용)

@@ -34,7 +34,6 @@ namespace sw
 
     GameStateComponent::GameStateComponent( GameObject& owner )
         : Component{ owner }
-        , _weatherSeed{ DeterministicRandom32::kDefaultSeed }
         , _weatherCatalog{}
         , _weather{}
         , _weatherMaterial{}
@@ -44,6 +43,7 @@ namespace sw
         , _bOpenAtBeginPlay{ SW_FALSE }
         , _bRefusedInScene{ SW_FALSE }
         , _reserved{ 0 }
+        , _weatherSeed{ DeterministicRandom32::kDefaultSeed }
     {
     }
 

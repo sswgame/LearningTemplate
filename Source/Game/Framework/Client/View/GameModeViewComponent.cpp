@@ -254,13 +254,13 @@ namespace sw
         , _outIntent{ outIntent }
         , _pDevices{ pDevices }
         , _manager{ manager }
-        , _localUser{ localUser }
         , _listSlot{}
         , _buttonCount{ 0 }
         , _eventCount{ 0 }
         , _valueCount{ 0 }
         , _bMoveUsed{ SW_FALSE }
         , _bCursorRead{ SW_FALSE }
+        , _localUser{ localUser }
     {
     }
 

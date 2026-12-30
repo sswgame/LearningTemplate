@@ -54,10 +54,10 @@ namespace sw
         TagContainer _viewerTags;
         PROPERTY( Category = "Hologram", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius{ 3.0f };
-        PROPERTY( Category = "Hologram", DisplayName = "Reveal Time", Min = 0.0, Units = s )
-        Duration _revealTime{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Hologram", DisplayName = "Spin Speed", Tooltip = "Degrees per second" )
         float32 _spinSpeed{ 45.0f };
+        PROPERTY( Category = "Hologram", DisplayName = "Reveal Time", Min = 0.0, Units = s )
+        Duration _revealTime{ Duration::fromSeconds( 1 ) };
 
         PROPERTY( RuntimeState, Watch = "Hologram.Reveal", Tooltip = "0 hidden, 1 fully shown" )
         float32 _reveal{ 0.0f };

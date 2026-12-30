@@ -314,10 +314,10 @@ namespace sw
         int32 _captureReward{ 10 };
         PROPERTY( Category = "Capture", DisplayName = "Stone Item", Tooltip = "Item (item catalog) of the evolution stones; the species evolve into the <Evolve item> target (required when Stones is above 0)" )
         CatalogKey<ItemDef> _stoneItem{};
-        PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
-        int32 _stoneCount{ 0 };
         PROPERTY( Category = "Capture", DisplayName = "Evolution Show", Tooltip = "Time a single-branch evolution plays before it completes; cancel during it", Min = 0.0, Units = s )
         Duration _evolutionShow{ Duration::fromSeconds( 3 ) };
+        PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
+        int32 _stoneCount{ 0 };
         PROPERTY( Category = "Field Monster", DisplayName = "Throw Range", Tooltip = "Distance a ball reaches the visible wild monster; 0: none is placed", Min = 0.0, Units = m )
         float32 _throwRange{ 0.0f };
         PROPERTY( Category = "Field Monster", DisplayName = "Field Monster Position", Tooltip = "Absolute ground-plane position (X, Z) of the visible wild monster" )
@@ -326,6 +326,8 @@ namespace sw
         float2 _fieldMonsterFacing{ 1.0f, 0.0f };
         PROPERTY( Category = "Field Monster", DisplayName = "Back Hit Multiplier", Tooltip = "Extra ball multiplier for a throw from behind", Min = 1.0 )
         float32 _backHitMultiplier{ 1.5f };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _evolutionMember{ 0 }; ///< `_pendingEvolution` 의 파티 순서(기다리는 동안은 파티 순서를 바꾸는 명령을 받지 않는다)
         PROPERTY( Category = "Capture", DisplayName = "Held Items", Tooltip = "Traits with item=true (catalog) handed to the lead at the camp, one per command in this order" )
         vector<CatalogKey<MonsterTraitDef>> _listHeldItem{};
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Position", Tooltip = "Absolute ground-plane position (X, Z) of the trainer; challenged within Use Radius" )
@@ -381,8 +383,6 @@ namespace sw
         vector<MonsterPendingMove> _listPendingMove{}; ///< 슬롯이 차 못 배운 기술(막힌 순서). 파티 순서가 바뀌면 개체를 따라가고, 떠난 개체의 것은 지운다
         PROPERTY( RuntimeState )
         PendingEvolution _pendingEvolution{};
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _evolutionMember{ 0 }; ///< `_pendingEvolution` 의 파티 순서(기다리는 동안은 파티 순서를 바꾸는 명령을 받지 않는다)
         PROPERTY( RuntimeState )
         MonsterCollectorPhase _phase{ MonsterCollectorPhase::Explore };
         PROPERTY( RuntimeState )

@@ -134,11 +134,11 @@ namespace sw
             int32                       _expansionCount{ 0 };
             EconomyResult               _result{ EconomyResult::Ok };
             uint8                       _bReplayed{ SW_FALSE };
+            EnhanceResult               _enhance{ EnhanceResult::None };
             vector<EconomyListingView>  _listListing{};
             int64                       _monthPaid{ 0 };
             vector<EconomyPurchaseUse>  _listPurchaseUse{};
             LedgerItem                  _item{};
-            EnhanceResult               _enhance{ EnhanceResult::None };
 
             void assign( const EconomyWalletReply& reply )
             {

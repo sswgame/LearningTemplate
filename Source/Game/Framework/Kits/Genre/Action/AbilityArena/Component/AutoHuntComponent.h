@@ -89,12 +89,12 @@ namespace sw
         AutoHuntStopReason _stopReason{ AutoHuntStopReason::None };
         PROPERTY( NoSave )
         float3 _anchor{};
-        PROPERTY( NoSave )
-        GameObjectHandle _refusedPickup{};
         PROPERTY( RuntimeState )
         uint8 _bOn : 1;
         PROPERTY( NoSave )
         uint8                  _bAnchored : 1;
         [[maybe_unused]] uint8 _reserved  : 6;
+        PROPERTY( NoSave )
+        GameObjectHandle _refusedPickup{};
     };
 } // namespace sw

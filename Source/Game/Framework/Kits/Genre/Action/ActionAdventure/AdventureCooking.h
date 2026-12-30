@@ -61,10 +61,10 @@ namespace sw
         hashed_string _effect{};
         PROPERTY( Min = 0.0 )
         float32 _potency{ 0.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _duration{};
         PROPERTY( Name = "hearts", Min = 0 )
         int32 _heartQuarters{ 0 };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _duration{};
     };
 
     /** @brief 루트 `<AdventureCooking>` 의 속성(요리 규칙)입니다. */

@@ -46,14 +46,14 @@ namespace sw
         LockOnRules _lockOn{};
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _deadZone{ 0.0f }; ///< 이 값 아래의 입력은 없는 것으로 본다
+        PROPERTY( Required, Min = 0.0, Units = "m/s" )
+        float32 _evadeSpeed{ 0.0f }; ///< 옆 뛰기 · 뒤 공중제비가 몸을 옮기는 빠르기
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _backflipDuration{}; ///< 회피 동작 동안은 다른 입력을 받지 않는다
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _sideHopDuration{};
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _evadeInvulnerable{}; ///< 회피를 시작하고 이 시간 동안은 무적이다(게임이 `isInvulnerable` 로 확인한다)
-        PROPERTY( Required, Min = 0.0, Units = "m/s" )
-        float32 _evadeSpeed{ 0.0f }; ///< 옆 뛰기 · 뒤 공중제비가 몸을 옮기는 빠르기
     };
 
     class Archive;

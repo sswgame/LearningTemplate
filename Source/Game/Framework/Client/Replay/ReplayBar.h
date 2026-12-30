@@ -96,10 +96,10 @@ namespace sw
         vector<Subscription> _listCommandRegistration; ///< 화면 명령 등록 구독(명령 함수마다 하나). 화면이 먼저 닫히면 무효가 된다
         float32              _shownMin;
         float32              _shownMax;
-        uint32               _ticksPerFrame;
         UIOwnedScreen        _screen;
         uint8                _bOpen;
         uint8                _bPaused;
         uint8                _bSyncing; ///< `update` 가 슬라이더 값을 쓰는 동안 참. 그 알림을 사용자 입력으로 보지 않는다
+        uint32               _ticksPerFrame;
     };
 } // namespace sw

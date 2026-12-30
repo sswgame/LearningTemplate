@@ -108,12 +108,12 @@ namespace sw
         static bool tryMakeAimShape( const Ability& ability, const ProjectileCatalog* pProjectiles, AreaShape& outShape );
 
     private:
+        PROPERTY( Category = "Arena", DisplayName = "Ability Buttons", Tooltip = "Pawn buttons and the ability input each presses; a unit without rows presses no ability" )
+        vector<ArenaAbilityButton> _listAbilityButton{};
         PROPERTY( Category = "Arena", DisplayName = "Type", Tooltip = "Player units are not pushed apart; enemies are" )
         ArenaUnitType _type{ ArenaUnitType::Grunt };
         PROPERTY( Category = "Arena", DisplayName = "Facing", Tooltip = "Face the move direction (player) or the control yaw the AI turns to its focus (enemies)" )
         PawnFacingMode _facingMode{ PawnFacingMode::ControlYaw };
-        PROPERTY( Category = "Arena", DisplayName = "Ability Buttons", Tooltip = "Pawn buttons and the ability input each presses; a unit without rows presses no ability" )
-        vector<ArenaAbilityButton> _listAbilityButton{};
 
         PROPERTY( RuntimeState )
         float3 _facing{ 0.0f, 0.0f, 1.0f }; ///< XZ 단위 벡터
@@ -126,9 +126,9 @@ namespace sw
         PROPERTY( NoSave, ReadOnly )
         int32 _aimingInputID{ 0 }; ///< 범위를 보이고 있는 어빌리티 입력 번호(0 = 없음). 버튼 상태에서 매 틱 다시 정한다
         PROPERTY( NoSave )
-        vector<optional<int32>> _listButtonIndex; ///< `_listAbilityButton` 마다 폰 버튼의 인덱스(없으면 비어 있다)
-        PROPERTY( NoSave )
         uint8                  _bButtonsResolved : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
+        PROPERTY( NoSave )
+        vector<optional<int32>> _listButtonIndex; ///< `_listAbilityButton` 마다 폰 버튼의 인덱스(없으면 비어 있다)
     };
 } // namespace sw

@@ -31,9 +31,9 @@ namespace sw
         float32 _progress{ 0.0f };
         PROPERTY( DisplayName = "Progress Visibility" )
         WidgetVisibility _progressVisibility{ WidgetVisibility::Collapsed };
-        PROPERTY( DisplayName = "Tip" )
-        string _tip{};
         PROPERTY( DisplayName = "Tip Visibility" )
         WidgetVisibility _tipVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Tip" )
+        string _tip{};
     };
 } // namespace sw

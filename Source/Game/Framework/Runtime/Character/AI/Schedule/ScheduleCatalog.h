@@ -125,14 +125,14 @@ namespace sw
         hashed_string _appointment{}; ///< `Meet` 가 쓰는 약속. 시간과 장소는 약속의 것을 쓴다
         PROPERTY()
         hashed_string _animation{}; ///< 비면 활동 종류의 기본 애니메이션
+        PROPERTY( Name = "every", Min = 1 )
+        int32 _wanderMinutes{ 20 }; ///< `Wander` 가 한 위치에 머무는 분
         PROPERTY( Name = "start" )
         optional<string> _startText{}; ///< `HH:MM`
         PROPERTY( Name = "end" )
         optional<string> _endText{};
         int32            _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
         int32            _endMinute{ 0 };
-        PROPERTY( Name = "every", Min = 1 )
-        int32 _wanderMinutes{ 20 }; ///< `Wander` 가 한 위치에 머무는 분
         PROPERTY( Min = 0 )
         optional<float32> _radius{}; ///< `Wander` 의 범위. 비면 장소의 반지름
     };

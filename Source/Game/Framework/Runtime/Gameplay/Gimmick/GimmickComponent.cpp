@@ -327,6 +327,7 @@ namespace sw
 
     GimmickComponent::GimmickComponent( GameObject& owner )
         : Component{ owner }
+        , _bFlagOwnerMissingReported{ SW_FALSE }
         , _circuit{}
         , _restore{}
         , _listBinding{}
@@ -340,7 +341,6 @@ namespace sw
         , _listFlagBinding{}
         , _issues{}
         , _contentRevision{ IdentityToken::make() }
-        , _bFlagOwnerMissingReported{ SW_FALSE }
     {
     }
 

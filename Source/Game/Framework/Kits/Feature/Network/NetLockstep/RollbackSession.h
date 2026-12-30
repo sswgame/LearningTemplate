@@ -195,6 +195,8 @@ namespace sw
         vector<PeerState>             _listPeer;    ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
         NetInputSendWindow            _sendWindow;  ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
         RollbackDesc                  _settings;
+        uint8                         _bStateTooLargeReported : 1; ///< 서버 - 상한을 넘는 상태를 이 판에서 한 번 알렸다
+        [[maybe_unused]] uint8        _reserved               : 7;
         INetPeers*                    _pHost;
         IRollbackGame*                _pGame;
         int32                         _playerCount;
@@ -211,8 +213,6 @@ namespace sw
         int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
         int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
         PROPERTY( NoSave )
-        DevCounter             _correctionCount;
-        uint8                  _bStateTooLargeReported : 1; ///< 서버 - 상한을 넘는 상태를 이 판에서 한 번 알렸다
-        [[maybe_unused]] uint8 _reserved               : 7;
+        DevCounter _correctionCount;
     };
 } // namespace sw

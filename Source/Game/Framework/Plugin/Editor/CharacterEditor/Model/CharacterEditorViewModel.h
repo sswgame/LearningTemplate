@@ -332,7 +332,6 @@ namespace sw::editor
         hashed_string                           _selectedClip;     ///< 콤보에서 고른 클립
         ResolvedAppearance                      _preview;          ///< 입혀 본 결과(규칙 설명). 선택이 바뀔 때만 다시 푼다
         AppearanceSelectionReport               _previewReport;    ///< `_preview` 와 같이 푼 보고
-        uint32                                  _previewRevision;  ///< `_preview` 를 푼 외형 선택의 세대
         string                                  _packRoot;         ///< 경로 칸을 채운 활성 게임 팩 루트 — 바뀌면 다시 읽는다
         string                                  _packDataPath;     ///< 활성 팩의 캐릭터 편집 데이터 파일
         string                                  _packDataMessage;  ///< `Invalid` 의 이유
@@ -348,5 +347,6 @@ namespace sw::editor
         uint8                                   _bStagedSelection : 1;
         uint8                                   _bPresetsRead     : 1; ///< 목록이 슬롯의 내용이다(읽었거나 슬롯이 없다). 아니면 쓰기가 저장된 프리셋을 덮는다
         uint8                                   _bSaveAfterRead   : 1; ///< 읽기가 끝나면 저장을 잇는다(`savePreset`)
+        uint32                                  _previewRevision;      ///< `_preview` 를 푼 외형 선택의 세대
     };
 } // namespace sw::editor

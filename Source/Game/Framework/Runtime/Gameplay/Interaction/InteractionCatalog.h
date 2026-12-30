@@ -83,14 +83,14 @@ namespace sw
         int32 _presses{ 5 }; ///< Mash 에서 쓴다. 끝내는 데 필요한 누름 횟수
         PROPERTY( Min = 1 )
         int32 _maxParticipants{ 1 };
+        PROPERTY()
+        InteractionInputMode _mode{ InteractionInputMode::Press };
         PROPERTY( Min = 0.0, Units = s )
         Duration _delayMin{ Duration::fromSeconds( 1 ) }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 짧은 시간
         PROPERTY( Min = 0.0, Units = s )
         Duration _delayMax{ Duration::fromSeconds( 3 ) }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 긴 시간
         PROPERTY( Min = 0.001, Units = s )
         Duration _window{ Duration::fromMilliseconds( 500 ) }; ///< Reaction 에서 쓴다. 열려 있는 시간
-        PROPERTY()
-        InteractionInputMode _mode{ InteractionInputMode::Press };
     };
 
     /** @brief 상호작용 종류 하나입니다. */
@@ -117,9 +117,9 @@ namespace sw
         PROPERTY()
         InstanceHighlightStyle _highlight{ InstanceHighlightStyle::Outline };
         PROPERTY()
-        SRGBColor _highlightColor{ 1.0f, 0.9309f, 0.5838f }; ///< 강조 외곽선 색. XML `highlightColor="r,g,b,a"`(알파는 쓰지 않는다)
-        PROPERTY()
         GameplayAuthority _authority{ GameplayAuthority::Local };
+        PROPERTY()
+        SRGBColor _highlightColor{ 1.0f, 0.9309f, 0.5838f }; ///< 강조 외곽선 색. XML `highlightColor="r,g,b,a"`(알파는 쓰지 않는다)
         PROPERTY( Name = "startEffect", Tooltip = "Ability effect applied to the interactor when the interaction starts (ends with it unless endStartEffect is false)" )
         hashed_string _startEffect{}; ///< 시작에 하는 쪽에 거는 이펙트(채널링 중 이동 금지 · 무적). 건 길 `interaction:<id>`
         PROPERTY( Name = "completeEffect", Tooltip = "Ability effect applied to the interactor when the interaction completes" )

@@ -224,8 +224,8 @@ namespace sw::editor
         EditorTimelineState                   _timelineState;   ///< 하루 시간축의 끌기 · 입력 칸 상태
         EditorPlaneCanvas::State              _mapState;        ///< 장소 지도의 끄는 손잡이
         optional<ScheduleEditModel::BlockRef> _selectedBlock;   ///< 고른 칸. 없으면 비어 있다
-        float64                               _previewMinute;   ///< 시간축의 재생 머리(보기 상태)
         int32                                 _selectedOwner;   ///< 고른 주인 번호. 없으면 `constant::InvalidIndex::kInt32`
+        float64                               _previewMinute;   ///< 시간축의 재생 머리(보기 상태)
         uint32                                _selectedRoutine; ///< 칸을 더할 루틴(고른 주인 안)
         uint32                                _selectedPlace;   ///< 고른 장소 번호
     };
@@ -248,8 +248,8 @@ namespace sw::editor
         , _timelineState{}
         , _mapState{}
         , _selectedBlock{}
-        , _previewMinute{ 0.0 }
         , _selectedOwner{ constant::InvalidIndex::kInt32 }
+        , _previewMinute{ 0.0 }
         , _selectedRoutine{ 0 }
         , _selectedPlace{ 0 }
     {

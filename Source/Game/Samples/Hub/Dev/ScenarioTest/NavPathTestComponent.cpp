@@ -61,9 +61,9 @@ namespace sw
         PROPERTY( NoSave )
         float3 _origin; ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
         PROPERTY( NoSave )
-        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버릴 질의
-        PROPERTY( NoSave )
         float32 _lastPathLength;
+        PROPERTY( NoSave )
+        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버릴 질의
         PROPERTY( NoSave )
         uint32 _resultCount;
         PROPERTY( NoSave )
@@ -95,8 +95,8 @@ namespace sw
     NavPathTestComponent::NavPathTestComponent( GameObject& owner )
         : Component{ owner }
         , _origin{}
-        , _asyncPathTest{}
         , _lastPathLength{ -1.0f }
+        , _asyncPathTest{}
         , _resultCount{ 0 }
         , _bAgentSent{ SW_FALSE }
         , _reserved{ 0 }

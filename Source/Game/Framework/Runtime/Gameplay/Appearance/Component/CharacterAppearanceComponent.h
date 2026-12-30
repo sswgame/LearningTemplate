@@ -744,12 +744,12 @@ namespace sw
         CatalogKey<CharacterAppearanceDef> _presetID{};
         PROPERTY( Category = "Appearance", DisplayName = "Seed", Tooltip = "Seed for the preset's random choices (lists, ranges, colour lists)" )
         int32 _seed{ 0 };
-        PROPERTY( Category = "Appearance", DisplayName = "Surface Channels",
-                  Tooltip = "Surface channel table (*.surfacechannels.xml): wetness, dirt, blood, tears... Empty keeps the body surface state off" )
-        AssetRef<SurfaceChannelTable> _surfaceChannelsPath;
         PROPERTY( Category = "Appearance", DisplayName = "Skin Bake Resolution", Min = 16, Max = 4096,
                   Tooltip = "Side (px) of the per-character skin layer bake (makeup, tattoos, smear) the body material reads instead of its albedo map" )
         uint32 _skinBakeResolution{ 512 };
+        PROPERTY( Category = "Appearance", DisplayName = "Surface Channels",
+                  Tooltip = "Surface channel table (*.surfacechannels.xml): wetness, dirt, blood, tears... Empty keeps the body surface state off" )
+        AssetRef<SurfaceChannelTable> _surfaceChannelsPath;
         PROPERTY( Category = "Appearance", DisplayName = "First Person Hidden Slots",
                   Tooltip = "Part owners (slot or customization parameter, e.g. Head, Hair) hidden from the main view in first person; their shadows stay" )
         vector<hashed_string> _listFirstPersonHiddenSlot{};

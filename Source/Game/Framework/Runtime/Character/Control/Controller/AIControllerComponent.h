@@ -174,6 +174,8 @@ namespace sw
         PROPERTY( CustomSave )
         ControlFrameInterval _thinkSchedule; ///< 판단 차례와 그 사이 모은 시간
         PROPERTY( CustomSave )
+        uint32 _pressedButtonMask; ///< `pressButton` 으로 이번 틱에 누른 버튼
+        PROPERTY( CustomSave )
         Blackboard _blackboard;
         PROPERTY( CustomSave )
         hashed_string _stateName; ///< 판단의 지금 상태(`setStateName`)
@@ -183,8 +185,6 @@ namespace sw
         float3 _destination;
         PROPERTY( CustomSave )
         float3 _focusPoint;
-        PROPERTY( CustomSave )
-        uint32 _pressedButtonMask; ///< `pressButton` 으로 이번 틱에 누른 버튼
         PROPERTY( CustomSave )
         uint32 _heldButtonMask; ///< `holdButton` 으로 누르고 있는 버튼
         PROPERTY( CustomSave )

@@ -129,6 +129,8 @@ namespace sw
         SRGBColor _noteColor{};
 
         PROPERTY( NoSave )
+        uint32 _firstBarIndex; ///< `_listBarBeat` 에서 판정선 아래로 지나지 않은 첫 마디선 — 지난 선을 프레임마다 다시 계산하지 않는다
+        PROPERTY( NoSave )
         PrefabViewPool _laneViews;
         PROPERTY( NoSave )
         PrefabViewPool _noteViews;
@@ -136,8 +138,6 @@ namespace sw
         vector<uint8> _listLaneHeld; ///< 레인마다 지난 프레임에 눌려 있었는가
         PROPERTY( NoSave )
         vector<float32> _listBarBeat; ///< 채보 끝까지 마디선의 박(`RhythmChart::fillMeasureLineBeats`) — 곡을 열 때 한 번 채운다
-        PROPERTY( NoSave )
-        uint32 _firstBarIndex; ///< `_listBarBeat` 에서 판정선 아래로 지나지 않은 첫 마디선 — 지난 선을 프레임마다 다시 계산하지 않는다
         PROPERTY( NoSave )
         uint32 _firstNoteIndex; ///< 채보 노트에서 판정선 아래로 모두 지나지 않은 첫 노트(`_firstBarIndex` 와 같은 까닭)
         PROPERTY( NoSave )
@@ -153,11 +153,11 @@ namespace sw
 
     RhythmViewComponent::RhythmViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
+        , _firstBarIndex{ 0 }
         , _laneViews{ *this }
         , _noteViews{ *this }
         , _listLaneHeld{}
         , _listBarBeat{}
-        , _firstBarIndex{ 0 }
         , _firstNoteIndex{ 0 }
         , _lastShownTime{ MathUtil::kMinFloat }
         , _musicStart{ 0.0f }

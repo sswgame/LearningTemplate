@@ -117,6 +117,8 @@ namespace sw
         StrikeType _foeType{ StrikeType::Slash };
         PROPERTY( Category = "Fight", DisplayName = "Foe Guard", Tooltip = "Side the foe always guards" )
         AttackDirection _foeGuard{ AttackDirection::Right };
+        PROPERTY( NoSave )
+        uint16 _pendingButtons{ 0 };
 
         PROPERTY( Category = "Social", DisplayName = "Npc" )
         GameObjectHandle _npcObject{};
@@ -153,19 +155,17 @@ namespace sw
         CommandMoveRunner _moveRunner{};
         PROPERTY( NoSave )
         FixedStepTimer _moveTimer{};
-        PROPERTY( NoSave )
-        uint16 _pendingButtons{ 0 };
 
         PROPERTY( RuntimeState )
         DefenseState _defense{};
+        PROPERTY( RuntimeState, Min = 0, Watch = "Med.Literacy", Tooltip = "Reading level" )
+        int32 _readingLevel{ 0 };
         PROPERTY( RuntimeState )
         RegenGauge _stamina{};
         PROPERTY( RuntimeState )
         HandCraft _handCraft{};
         PROPERTY( RuntimeState )
         vector<hashed_string> _listWorn{};
-        PROPERTY( RuntimeState, Min = 0, Watch = "Med.Literacy", Tooltip = "Reading level" )
-        int32 _readingLevel{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Med.DamageTaken", Tooltip = "Damage of the last strike received" )
         int32 _damageTaken{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Med.Defense", Tooltip = "DefenseType number of the last strike received" )

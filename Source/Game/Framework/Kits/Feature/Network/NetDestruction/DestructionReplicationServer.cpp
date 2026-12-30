@@ -208,7 +208,7 @@ namespace sw
         // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않고, 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
         const auto [slot, bAdded] = _mapRequestIndex[connectionID].try_emplace( netID, _listRequest.size() );
         if ( bAdded )
-            _listRequest.push_back( Request{ connectionID, netID, bAnswer } );
+            _listRequest.push_back( Request{ netID, connectionID, bAnswer } );
         else
             _listRequest[slot->second]._bAnswer = static_cast<uint8>( _listRequest[slot->second]._bAnswer | bAnswer );
     }

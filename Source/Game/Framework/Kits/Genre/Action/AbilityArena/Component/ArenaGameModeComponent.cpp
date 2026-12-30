@@ -138,13 +138,13 @@ namespace sw
         , _listRestoredUnit{}
         , _playerObject{}
         , _autoPlay{}
-        , _linkTracker{}
-        , _listPendingLinkAttack{}
-        , _damageSubscription{}
         , _bUnitsRequested{ SW_FALSE }
         , _bStateRestored{ SW_FALSE }
         , _bApplyingLink{ SW_FALSE }
         , _reserved{ 0 }
+        , _linkTracker{}
+        , _listPendingLinkAttack{}
+        , _damageSubscription{}
     {
         _projectiles.setPlaneNormal( float3{ 0.0f, 1.0f, 0.0f } ); // 탄은 아레나 바닥 위 발 높이 평면에서 난다
     }

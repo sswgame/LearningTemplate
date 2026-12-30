@@ -55,10 +55,10 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Min = 1 )
         int32 _kills{ 3 };
-        PROPERTY( Required )
-        AssetRef<PrefabAsset> _prefab{};
         PROPERTY( Tooltip = "Spawn at the last victim; otherwise beside the owner" )
         bool _bAtTarget{ true };
+        PROPERTY( Required )
+        AssetRef<PrefabAsset> _prefab{};
     };
 
     /**
@@ -143,10 +143,10 @@ namespace sw
         Duration _spawnProtection{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Soldier", DisplayName = "Engaged Radius", Min = 0.0, Units = m, Tooltip = "A squad mate with an enemy this close cannot be spawned on" )
         float32 _engagedRadius{ 8.0f };
-        PROPERTY( Category = "Soldier", DisplayName = "Health Rules", Tooltip = "Downed Enabled lets a squad mate revive instead of dying at zero health" )
-        HealthRules _healthRules{};
         PROPERTY( Category = "Soldier", DisplayName = "Revive Radius", Min = 0.0, Units = m, Tooltip = "A standing team mate this close revives a downed soldier" )
         float32 _reviveRadius{ 2.0f };
+        PROPERTY( Category = "Soldier", DisplayName = "Health Rules", Tooltip = "Downed Enabled lets a squad mate revive instead of dying at zero health" )
+        HealthRules _healthRules{};
 
         PROPERTY( RuntimeState )
         HealthStateMachine _health{};

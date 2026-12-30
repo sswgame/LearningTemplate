@@ -36,12 +36,12 @@ namespace sw
         /** @brief 일시 실패와 제공자 지연을 다시 시도하는 횟수입니다. */
         PROPERTY( Required, Min = 1, Max = 16 )
         int32 _pushMaxRetry{ 0 };
-        /** @brief 첫 재시도까지의 대기입니다. 시도마다 두 배가 됩니다. */
-        PROPERTY( Required, Min = 1, Max = 60000, Units = ms )
-        Duration _pushFirstBackoff{};
         /** @brief 계정마다 한꺼번에 보낼 수 있는 알림 수(도배 제한의 버킷 크기)입니다. 서버 전체 창 한도가 그 절반이라 2 이상이어야 한다(`getPushAccountLimit`). */
         PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _pushAccountBurst{ 0 };
+        /** @brief 첫 재시도까지의 대기입니다. 시도마다 두 배가 됩니다. */
+        PROPERTY( Required, Min = 1, Max = 60000, Units = ms )
+        Duration _pushFirstBackoff{};
         /** @brief 계정마다 알림 하나가 다시 차는 간격입니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
         Duration _pushAccountRefillInterval{};

@@ -65,10 +65,10 @@ namespace sw
         Duration _fireInterval{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Min = 0.1 )
         float32 _interactRange{ 1.5f };
-        PROPERTY( Min = 0.05, Units = s )
-        Duration _extractTime{ Duration::fromSeconds( 3 ) }; ///< 탈출구 안에서 버텨야 하는 시간
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _bluntScale{ 0.35f }; ///< 한 등급 모자란 탄이 방어구 너머로 넘기는 둔상의 비율
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _extractTime{ Duration::fromSeconds( 3 ) }; ///< 탈출구 안에서 버텨야 하는 시간
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _tierFalloff{ 0.5f }; ///< 모자란 등급이 하나 늘 때마다 둔상에 곱하는 비율
         PROPERTY( Min = 0.0 )

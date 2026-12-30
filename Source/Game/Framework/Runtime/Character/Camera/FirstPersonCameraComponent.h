@@ -162,17 +162,17 @@ namespace sw
 
         PROPERTY( NoSave )
         Look _look;
+        PROPERTY( NoSave )
+        float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         // 눈 자리와 흔들림 위상은 되살린 카메라가 기록과 같은 그림을 내도록 상태로 싣는다(코덱 상태를 받았으면 onBeginPlay 가 지우지 않는다).
         PROPERTY( RuntimeState )
         float3 _eyePosition{ 0.0f, 0.0f, 0.0f };
         PROPERTY( RuntimeState )
-        CameraModeState _modeState{}; ///< 머리 흔들림의 위상 · 크기
-        PROPERTY( NoSave )
-        float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
-        PROPERTY( RuntimeState )
         float32 _magnification{ 1.0f };
+        PROPERTY( RuntimeState )
+        CameraModeState _modeState{}; ///< 머리 흔들림의 위상 · 크기
         // 싣지 않는다 — 든 쪽(슈터 플레이어)이 틱마다 제 상태(마지막 발사 뒤 시간)에서 다시 내 넣는다.
         PROPERTY( NoSave )
         float32 _viewModelKick{ 0.0f }; ///< 뷰 모델이 반동으로 밀린 정도(0 ~ 1, `setViewModelKick`)

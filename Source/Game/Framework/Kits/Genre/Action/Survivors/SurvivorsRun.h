@@ -259,6 +259,8 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
+        float32 _playerHP{ 0.0f };
+        PROPERTY( RuntimeState )
         vector<SurvivorsEnemy> _listEnemy{};
         PROPERTY( RuntimeState )
         vector<SurvivorsGem> _listGem{};
@@ -268,8 +270,6 @@ namespace sw
         vector<hashed_string> _listChoice{};
         PROPERTY( RuntimeState )
         float2 _playerPosition{};
-        PROPERTY( RuntimeState )
-        float32 _playerHP{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _playerMaxHP{ 0.0f };
         PROPERTY( RuntimeState )

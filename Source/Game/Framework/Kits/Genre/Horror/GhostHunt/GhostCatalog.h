@@ -60,10 +60,10 @@ namespace sw
         float32 _alignThreshold{ 0.7f }; ///< 당기는 방향과 도망 반대 방향의 내적이 이 값 이상이면 "반대로 당긴다" 고 본다
         PROPERTY( Min = 0.0 )
         float32 _alignBonus{ 1.5f }; ///< 반대로 당길 때의 피해 배율
-        PROPERTY( Name = "surgeFill", Min = 0.01, Units = s )
-        Duration _surgeFillTime{ Duration::fromSeconds( 2 ) }; ///< 반대로 이만큼 당기면 순간 흡입(서지) 게이지가 찬다
         PROPERTY( Min = 0.0 )
         float32 _surgeDamage{ 40.0f };
+        PROPERTY( Name = "surgeFill", Min = 0.01, Units = s )
+        Duration _surgeFillTime{ Duration::fromSeconds( 2 ) }; ///< 반대로 이만큼 당기면 순간 흡입(서지) 게이지가 찬다
         PROPERTY( Min = 0.0 )
         float32 _dragSpeed{ 2.0f }; ///< 유령이 플레이어를 끄는 초당 거리이다(유령의 `_pull` 배)
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -88,10 +88,10 @@ namespace sw
         Duration _attackTime{ Duration::fromSeconds( 1 ) }; ///< 공격 동작의 시간이다(이 끝에 맞는다). 이 동안 심장이 드러나 손전등에 기절한다
         PROPERTY( Min = 0.0 )
         float32 _attackDamage{ 8.0f };
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _stunTime{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0.0 )
         float32 _pull{ 1.0f }; ///< 끄는 힘 배율
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _stunTime{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0.1, Units = s )
         Duration _fleeInterval{ Duration::fromSeconds( 1 ) }; ///< 흡입 중 도망 방향을 바꾸는 간격
         PROPERTY( Min = 0 )

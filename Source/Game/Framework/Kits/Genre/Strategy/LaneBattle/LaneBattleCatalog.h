@@ -242,12 +242,12 @@ namespace sw
         int32 _maxLevel{ 18 };
         PROPERTY( Min = 0.0 )
         float32 _wardTime{ 60.0f };
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _sellPercent{ 70 }; ///< 되팔면 돌려받는 값의 백분율
         PROPERTY( Min = 0.0, Units = s )
         Duration _guardTime{}; ///< 가드를 유지하는 시간. 0 이면 이 판에는 가드 · 패리가 없다
         PROPERTY( Min = 0.0, Units = s )
         Duration _guardCooldown{ Duration::fromSeconds( 8 ) };
-        PROPERTY( Min = 0, Max = 100 )
-        int32 _sellPercent{ 70 }; ///< 되팔면 돌려받는 값의 백분율
         PROPERTY( Min = 0.0 )
         float32 _assistSpan{ 10.0f }; ///< 쓰러지기 전 이 시간(초) 안에 피해를 준 챔피언이 도움을 받는다
         PROPERTY( Min = 0.0 )

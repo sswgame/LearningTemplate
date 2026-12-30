@@ -155,9 +155,9 @@ namespace sw::editor
     private:
         vector<ParkRidePreview> _listRide;
         float3                  _gatePosition;
+        int32                   _startingCash;
         uint64                  _contentHash;  ///< 지난번 글(배치 + 코스터)의 해시
         ListSelection           _selectedRide; ///< 고른 놀이기구 번호
-        int32                   _startingCash;
         int32                   _entryFee;
         optional<ReadResult>    _state;
     };

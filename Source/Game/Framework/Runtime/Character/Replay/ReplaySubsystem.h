@@ -209,8 +209,8 @@ namespace sw
         AbsolutePath              _launchRecordPath;      ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
         uint32                    _launchRecordTickLimit; ///< 이 틱 수를 기록하면 쓰고 끝낸다(`-replayRecordTicks`). 0 이면 게임이 끝날 때 쓴다
         ReplayPlaybackEnd         _lastPlaybackEnd;
-        string                    _lastDivergedObjects; ///< `getLastDivergedObjects`
         uint8                     _bLaunchPending : 1;  ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
         uint8                     _bExitAfterPlay : 1;  ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
+        string                    _lastDivergedObjects; ///< `getLastDivergedObjects`
     };
 } // namespace sw

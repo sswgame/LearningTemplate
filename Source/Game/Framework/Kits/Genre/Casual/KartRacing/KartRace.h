@@ -164,11 +164,11 @@ namespace sw
     private:
         KinematicVehicleMotor _motor;
         FixedStepTimer        _timer;
+        int32                 _boostIndex;
         const KartGhost*      _pGhost;
         const KartTrack*      _pTrack;
         PROPERTY( NoSave )
         int32                    _frameIndex;
-        int32                    _boostIndex;
         int32                    _lastBoostPad;
         KinematicVehicleSettings _baseSettings;
         int32                    _coinCount;
@@ -188,6 +188,8 @@ namespace sw
         KartAIRules _ai{}; ///< AI 가 모는 차의 운전 수치. 비면 `KartRace::initialize` 가 거절한다
         PROPERTY( Required, Min = 0.001, Units = s )
         float32 _step{ 0.0f }; ///< 고정 걸음
+        PROPERTY( Required, Min = 0.0 )
+        float32 _wrongWaySpeed{ 0.0f }; ///< 트랙 방향 속도가 이보다 크게 음수이면 거꾸로 달리는 것이다
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _countdown{};
         PROPERTY( Required, Min = 0.0, Tooltip = "Time after the first finish before the rest is ranked as it stands", Units = s )
@@ -198,8 +200,6 @@ namespace sw
         float32 _gridRowSpacing{ 0.0f }; ///< 줄 간격(m)이다. 한 줄에 두 대가 선다
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _wrongWayDelay{}; ///< 이 시간(초) 동안 거꾸로 달리면 역주행으로 본다
-        PROPERTY( Required, Min = 0.0 )
-        float32 _wrongWaySpeed{ 0.0f }; ///< 트랙 방향 속도가 이보다 크게 음수이면 거꾸로 달리는 것이다
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _kartRadius{ 0.0f }; ///< 아이템과 상자에 맞는 차의 반지름
         PROPERTY( Required, Min = 0.0, Units = m )
@@ -319,8 +319,9 @@ namespace sw
             vector<uint64>           _listLapStepCount{}; ///< 마친 바퀴마다 걸린 걸음 수(초는 `KartRace::toSeconds`)
             hashed_string            _itemID{};           ///< 들고 있는 아이템이다(비어 있으면 없다)
             float3                   _previousPosition{};
-            float32                  _distance{ 0.0f }; ///< 중심선 거리
-            float32                  _progress{ 0.0f }; ///< 순위 진행값
+            float32                  _distance{ 0.0f };   ///< 중심선 거리
+            float32                  _progress{ 0.0f };   ///< 순위 진행값
+            float32                  _speedScale{ 1.0f }; ///< 러버밴딩 배율
             KartStepCount            _lapStartStep{};
             optional<float32>        _bestLapTime{}; ///< 마친 바퀴가 없으면 비어 있다
             optional<float32>        _finishTime{};  ///< 결승 전이거나 들어오지 못했으면(남은 차를 순위대로 끝냄) 비어 있다
@@ -328,7 +329,6 @@ namespace sw
             Countdown                _shieldTime{};
             optional<KartStepCount>  _wrongWaySince{};      ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
             optional<KartStepCount>  _itemTakenStep{};      ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
-            float32                  _speedScale{ 1.0f };   ///< 러버밴딩 배율
             float32                  _draftTime{ 0.0f };    ///< 앞차 뒤에 이어서 붙어 있는 시간
             float32                  _throttleTime{ 0.0f }; ///< 카운트다운 중 가속을 이어서 누른 시간
             int32                    _slipstreamCount{ 0 }; ///< 뒤 바람 부스트를 받은 횟수

@@ -261,8 +261,8 @@ namespace sw
         DraftState               _draft{};
         ExperienceCurve          _experienceCurve{};
         FogOfWar                 _vision{};
-        DeterministicRandom32    _random{};
         const LaneBattleCatalog* _pCatalog{ nullptr };
+        DeterministicRandom32    _random{};
         float32                  _waveTimer{ 0.0f };
         uint32                   _seed{ 1 };
         uint32                   _stepCount{ 0 };

@@ -1097,17 +1097,17 @@ namespace sw::editor
         }
         // 미리보기 단추는 몸만 바꾼다(기록 없음) — 맞음은 지글, 울기 · 침은 체액 방아쇠, 지우기는 화장 번짐.
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "PreviewHit" ) } ) )
-            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Hit, {}, SW_FALSE } );
+            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Hit, SW_FALSE, {} } );
         EditorAutomationTags::record( "charactereditor.body.hit" );
         for ( const hashed_string& trigger : state._listFluidTrigger )
         {
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, trigger.c_str() } ) ) // 단추 이름은 데이터의 방아쇠 이름(Cry · Drool)이다
-                _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Fluid, trigger, SW_FALSE } );
+                _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Fluid, SW_FALSE, trigger } );
         }
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "ClearSmears" ) } ) )
-            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ClearSmears, {}, SW_FALSE } );
+            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ClearSmears, SW_FALSE, {} } );
         // 동작 태그 시험(달리기 · 공격) — 몸에 태그를 켜 지글 동작 배율을 걸고, 켠 동안 걸음 간격마다 착지 충격을 준다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ActionTagTest" ) );
         bool bAnyActive = false;
@@ -1122,12 +1122,12 @@ namespace sw::editor
                 bToggled = EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##tag", &bActive } );
             }
             if ( bToggled )
-                _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ActionTag, action._tag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
+                _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ActionTag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ), action._tag } );
             bAnyActive = bAnyActive || bActive;
         }
         EditorAutomationTags::record( "charactereditor.body.actionTest" );
         if ( _bodyStepTimer.updateRepeat( RealSeconds{ ImGui::GetIO().DeltaTime }, BodyCustomizationViewModel::kPreviewStepSeconds, bAnyActive ) )
-            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Step, {}, SW_FALSE } );
+            _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Step, SW_FALSE, {} } );
         if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
         {
             const auto drawValue = []( const utf8* pLabel, float32 value )

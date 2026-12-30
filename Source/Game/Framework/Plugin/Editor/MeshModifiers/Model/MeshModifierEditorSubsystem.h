@@ -275,10 +275,10 @@ namespace sw::editor
         uint8                       _bStageSegmentDirty   : 1; ///< `_stagePreviewMesh` 가 바뀌어 `_listStageSegment` 를 다시 만들어야 한다
         uint8                       _bMirrorEditing       : 1;
         uint8                       _bPreviewPlaying      : 1;
+        int32                       _gpuBlockingIndex;
         shared_ptr<Mesh>            _cpuPreviewMesh; ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
         shared_ptr<Mesh>            _originalMesh;   ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
         vector<float4>              _listGPUProgram;
-        int32                       _gpuBlockingIndex;
         MeshModifierMesh            _previewMesh;
         MeshModifierMesh            _stagePreviewMesh;          ///< 고른 모디파이어까지만 건 결과
         MeshModifierMesh            _prefixMesh;                ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
@@ -306,9 +306,9 @@ namespace sw::editor
         MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`loadTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
         ModifierInputs              _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
         float32                     _previewTime;
-        ListSelection               _selectedIndex;
-        AABB                        _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`updateSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
         int32                       _stagePreviewIndex; ///< `_stagePreviewMesh` 를 만든 고른 번호(-1 이면 없음)
+        ListSelection               _selectedIndex;
+        AABB                        _inputBounds; ///< 고른 모디파이어의 입력 상자 캐시(`updateSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
         ListSelection               _selectedControlPoint;
         IdentityToken               _pointOwnerID; ///< `_selectedControlPoint` 를 고를 때 고른 모디파이어의 인스턴스 토큰. 지운 뒤 같은 주소에 새 모디파이어가 나도, 다시 지은 스택이어도 갈린다
         uint32                      _mirrorAxis;

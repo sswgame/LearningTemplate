@@ -75,6 +75,8 @@ namespace sw
 
     CommerceDemoComponent::CommerceDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
+        , _bShelvesDirty{ SW_TRUE }
+        , _bApplying{ SW_FALSE }
         , _pBoxLoot{}
         , _pShops{}
         , _pItemCatalog{}
@@ -93,8 +95,6 @@ namespace sw
         , _listCounterRow{}
         , _counterType{}
         , _counterPlace{}
-        , _bShelvesDirty{ SW_TRUE }
-        , _bApplying{ SW_FALSE }
         , _conditionContext{}
     {
     }

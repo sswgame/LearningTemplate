@@ -422,8 +422,6 @@ namespace sw
         const ShopCatalog*       _pShopCatalog;
         const ExperienceCurve*   _pStaffCurve; ///< 카탈로그의 직원 곡선(적지 않은 식당이면 nullptr)
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _minutes{ 0.0f }; ///< 문을 연 뒤 지난 분
-        PROPERTY( RuntimeState, Min = 0 )
         int64 _pendingSpoilageCost{ 0 };
         PROPERTY( RuntimeState, Min = 1 )
         uint32 _nextCustomerID{ 1 }; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
@@ -437,5 +435,7 @@ namespace sw
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         RateAccumulator _arrival{}; ///< 손님 도착(명)
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _minutes{ 0.0f }; ///< 문을 연 뒤 지난 분
     };
 } // namespace sw

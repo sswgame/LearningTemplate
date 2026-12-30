@@ -180,13 +180,13 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Failed Sound" )
         hashed_string _checkFailedSound;
 
+        PROPERTY( RuntimeState )
+        uint32                                      _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
         PROPERTY( CustomSave )
         optional<AsymmetricHorrorMatch> _match; ///< 같은 카탈로그 · 설정으로 새로 연 판에 읽는다(`initializeMatch`)
         PROPERTY( NoSave )
         vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
-        PROPERTY( RuntimeState )
-        uint32 _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
         AsymmetricHorrorBot _bot{}; ///< 살인마의 기억(본 자리)은 다음 걸음의 추격이 읽는다. 자기 상태 코덱으로 실리고 수치는 `startGame` 이 넣었다
         PROPERTY( RuntimeState )

@@ -79,10 +79,10 @@ namespace sw
         private:
             struct Play
             {
-                uint32                  _playID{ 0 };
                 GameObjectHandle        _director{};
                 SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
                 uint8                   _bSkipRequested{ SW_FALSE }; ///< 서버에 건너뛰기 요청을 보냈다
+                uint32                  _playID{ 0 };
             };
 
         private:

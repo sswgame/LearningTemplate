@@ -415,6 +415,8 @@ namespace sw
         float32 _botRescueRange{ 20.0f };
         PROPERTY( Category = "Use", DisplayName = "Bot Loot Range", Tooltip = "A computer person walks to a better weapon or missing ammo inside this range", Min = 0.1, Units = m )
         float32 _botLootRange{ 40.0f };
+        PROPERTY( Category = "View", DisplayName = "View Policy", Tooltip = "First or third person the server allows" )
+        BattleRoyaleViewPolicy _viewPolicy{ BattleRoyaleViewPolicy::Any };
         PROPERTY( Category = "Loot", DisplayName = "Loot Data", Tooltip = "Loot catalog of the loot spots and supply drops (required when any is placed)" )
         AssetRef<LootCatalog> _lootDataPath;
         PROPERTY( Category = "Loot", DisplayName = "Loot Spot Type", Tooltip = "LootSpot id (catalog) of every loot position" )
@@ -443,8 +445,6 @@ namespace sw
         hashed_string _blastSound;
         PROPERTY( Category = "Sound", DisplayName = "Far Gunshot Sound", Tooltip = "Played for a shot farther than the far-shot distance; empty is silent" )
         hashed_string _farShotSound;
-        PROPERTY( Category = "View", DisplayName = "View Policy", Tooltip = "First or third person the server allows" )
-        BattleRoyaleViewPolicy _viewPolicy{ BattleRoyaleViewPolicy::Any };
         PROPERTY( Category = "Vehicle", DisplayName = "Vehicle Positions", Tooltip = "Map positions of the parked vehicles", Units = m )
         vector<float2> _listVehiclePosition{};
         PROPERTY( Category = "Use", DisplayName = "Deathcam Time", Min = 0.0, Units = s )
@@ -480,6 +480,13 @@ namespace sw
         PROPERTY( RuntimeState )
         BattleRoyalePhase _phase{ BattleRoyalePhase::Drop };
         PROPERTY( NoSave )
+        uint8 _bFireQueued : 1; ///< 다음 걸음이 쓸 사격 누름(반자동 총)
+        PROPERTY( RuntimeState )
+        uint8 _bFirstPerson : 1;
+        PROPERTY( NoSave )
+        uint8                  _bHeardShot : 1;
+        [[maybe_unused]] uint8 _reserved   : 5;
+        PROPERTY( NoSave )
         uint32 _groundItemRevision; ///< 뷰가 다시 세울지 정하는 번호라 싣지 않고, 읽으면 하나 올린다
         PROPERTY( RuntimeState )
         vector<BattleRoyaleHazard> _listHazard{};
@@ -508,13 +515,6 @@ namespace sw
         int32 _seasonTier{ 0 };
         PROPERTY( NoSave )
         Command _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
-        PROPERTY( NoSave )
-        uint8 _bFireQueued : 1; ///< 다음 걸음이 쓸 사격 누름(반자동 총)
-        PROPERTY( RuntimeState )
-        uint8 _bFirstPerson : 1;
-        PROPERTY( NoSave )
-        uint8                  _bHeardShot : 1;
-        [[maybe_unused]] uint8 _reserved   : 5;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

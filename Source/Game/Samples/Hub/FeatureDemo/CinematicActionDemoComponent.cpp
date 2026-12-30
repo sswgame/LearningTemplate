@@ -192,6 +192,8 @@ namespace sw
         AwakeningRules _rageRules{};
         PROPERTY( Category = "Rules", DisplayName = "Finisher" )
         FinisherRule _finisherRule{};
+        PROPERTY( Category = "Rules", DisplayName = "Modified Damage Scale", Min = 1.0 )
+        float32 _modDamageScale{ 1.5f };
         PROPERTY( Category = "Rules", DisplayName = "Listen" )
         ListenModeRules _listenModeRules{};
         PROPERTY( Category = "Rules", DisplayName = "Gadget" )
@@ -204,8 +206,6 @@ namespace sw
         float32 _enemyHealth{ 100.0f };
         PROPERTY( Category = "Rules", DisplayName = "Upgrade Time", Min = 0.0, Units = s )
         Duration _upgradeTime{ Duration::fromSeconds( 1.5f ) };
-        PROPERTY( Category = "Rules", DisplayName = "Modified Damage Scale", Min = 1.0 )
-        float32 _modDamageScale{ 1.5f };
 
         PROPERTY( RuntimeState )
         AwakeningGauge _rage{};
@@ -244,6 +244,16 @@ namespace sw
         PROPERTY( RuntimeState )
         hashed_string _surfaceName{}; ///< 마지막으로 진동을 낸 재질
 
+        PROPERTY( NoSave )
+        uint8 _bGroundRead : 1;
+        PROPERTY( NoSave )
+        uint8 _bBagFilled : 1;
+        PROPERTY( NoSave )
+        uint8 _bListenHeld : 1;
+        PROPERTY( NoSave )
+        uint8 _bJetHeld : 1;
+        PROPERTY( NoSave )
+        uint8                        _bPuzzleOrdered : 1;
         BoundAssetRef<RecipeCatalog> _pRecipes;
         // 아래 NoSave 칸은 `startGame` 이 다시 세우고 저장하지 않는다(`serializeGameState` 의 shortcut)
         PROPERTY( NoSave )
@@ -258,6 +268,8 @@ namespace sw
         ListenMode _listenMode;
         PROPERTY( NoSave )
         GadgetSlot _gadget;
+        PROPERTY( NoSave )
+        float32 _groundHeight{ 0.0f };
         PROPERTY( NoSave )
         MicrophoneDevice _microphone;
         PROPERTY( NoSave )
@@ -280,18 +292,6 @@ namespace sw
         Countdown _upgrading;
         PROPERTY( NoSave )
         hashed_string _upgradeRecipeID;
-        PROPERTY( NoSave )
-        float32 _groundHeight{ 0.0f };
-        PROPERTY( NoSave )
-        uint8 _bGroundRead : 1;
-        PROPERTY( NoSave )
-        uint8 _bBagFilled : 1;
-        PROPERTY( NoSave )
-        uint8 _bListenHeld : 1;
-        PROPERTY( NoSave )
-        uint8 _bJetHeld : 1;
-        PROPERTY( NoSave )
-        uint8 _bPuzzleOrdered : 1;
     };
 
     namespace
@@ -345,6 +345,11 @@ namespace sw
 
     CinematicActionDemoComponent::CinematicActionDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
+        , _bGroundRead{ SW_FALSE }
+        , _bBagFilled{ SW_FALSE }
+        , _bListenHeld{ SW_FALSE }
+        , _bJetHeld{ SW_FALSE }
+        , _bPuzzleOrdered{ SW_FALSE }
         , _pRecipes{}
         , _listHaptic{}
         , _pCrafter{}
@@ -361,11 +366,6 @@ namespace sw
         , _finisherShot{}
         , _upgrading{}
         , _upgradeRecipeID{}
-        , _bGroundRead{ SW_FALSE }
-        , _bBagFilled{ SW_FALSE }
-        , _bListenHeld{ SW_FALSE }
-        , _bJetHeld{ SW_FALSE }
-        , _bPuzzleOrdered{ SW_FALSE }
     {
     }
 

@@ -67,6 +67,14 @@ namespace sw
         hashed_string _producedBy{}; ///< 만드는 건물 id 이다(건물이면 짓는 일꾼 id)
         PROPERTY()
         hashed_string _requires{}; ///< 건설이 끝난 이 건물이 있어야 만들 수 있다(테크)
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _buildTime{ Duration::fromSeconds( 15 ) };
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _cooldown{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
+        PROPERTY( XMLForm = Repeated, Name = "Cost" )
+        vector<RTSResourceAmount> _listCost{}; ///< 비면 공짜다
         PROPERTY( Min = 1.0 )
         float32 _hp{ 40.0f };
         PROPERTY( Min = 0.0 )
@@ -77,18 +85,10 @@ namespace sw
         float32 _radius{ 0.4f };
         PROPERTY( Min = 0.0 )
         float32 _sight{ 8.0f };
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _buildTime{ Duration::fromSeconds( 15 ) };
         PROPERTY( Min = 0.0 )
         float32 _damage{ 0.0f };
         PROPERTY( Min = 0.0 )
         float32 _range{ 0.3f }; ///< 몸 가장자리 사이의 거리
-        PROPERTY( Min = 0.05, Units = s )
-        Duration _cooldown{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
-        PROPERTY( XMLForm = Repeated, Name = "Cost" )
-        vector<RTSResourceAmount> _listCost{}; ///< 비면 공짜다
         PROPERTY( Name = "supply", Min = 0 )
         int32 _supplyCost{ 0 };
         PROPERTY( Name = "provides", Min = 0 )
@@ -99,12 +99,14 @@ namespace sw
         int32 _cargo{ 5 }; ///< 일꾼이 한 번에 나르는 양
         PROPERTY( Name = "amount", Min = 0 )
         int32 _resourceAmount{ 0 };
-        PROPERTY()
-        RTSUnitType _type{ RTSUnitType::Unit };
         PROPERTY( Name = "resource" )
         hashed_string _resource{}; ///< 자원 칸: 캐면 쌓이는 자원 id
         PROPERTY()
+        RTSUnitType _type{ RTSUnitType::Unit };
+        PROPERTY()
         bool _bNeedsExtractor{ false }; ///< 자원 칸: 그 위에 정제소를 지어야 캘 수 있다(가스 간헐천)
+        PROPERTY()
+        bool _bExtractor{ false }; ///< 가스 간헐천 위에 짓는다
         PROPERTY()
         bool _bMarket{ false }; ///< 건물: 자원을 다른 자원으로 바꾼다(교역)
         PROPERTY()
@@ -120,11 +122,11 @@ namespace sw
         bool                    _bTargetsGround{ true };
         bool                    _bTargetsAir{ false };
         PROPERTY()
-        bool _bExtractor{ false }; ///< 가스 간헐천 위에 짓는다
+        bool _bAge{ false }; ///< Research: 시대 발전이다. 끝낸 수가 플레이어의 시대이고, 다음 시대 유닛은 `requires` 로 이 id 를 적는다(AoE)
+        PROPERTY()
+        bool _bHero{ false }; ///< 플레이어마다 하나만(살아 있거나 생산 중) 만든다
         PROPERTY()
         hashed_string _faction{}; ///< 적었으면 그 진영만 만든다(비면 모두). 진영 id 와 같은 Research 는 그 진영의 시작 보너스다
-        PROPERTY( Name = "affects" )
-        vector<hashed_string> _listAffects{}; ///< Research 가 바꾸는 유닛 · 건물 id(비면 그 플레이어의 모든 것)
         PROPERTY( Min = 0.0 )
         float32 _damageBonus{ 0.0f }; ///< Research: 공격력에 더한다
         PROPERTY( Min = 0.0 )
@@ -135,19 +137,17 @@ namespace sw
         float32 _sightBonus{ 0.0f }; ///< Research: 시야에 더한다
         PROPERTY( Min = 0.0 )
         float32 _speedBonus{ 0.0f }; ///< Research: 이동 속도에 더하는 비율(0.2 = 20% 빠름)
-        PROPERTY()
-        bool _bAge{ false }; ///< Research: 시대 발전이다. 끝낸 수가 플레이어의 시대이고, 다음 시대 유닛은 `requires` 로 이 id 를 적는다(AoE)
+        PROPERTY( Name = "affects" )
+        vector<hashed_string> _listAffects{}; ///< Research 가 바꾸는 유닛 · 건물 id(비면 그 플레이어의 모든 것)
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _chargeTime{ Duration::fromSeconds( 90 ) }; ///< 초무기 충전 시간(전장에 알린다)
         PROPERTY()
         int32 _power{ 0 }; ///< 건물: 양수는 전력을 내고 음수는 쓴다(레드얼렛). 쓰는 건물은 전력이 모자라면 방어 · 충전이 멈춘다
         PROPERTY( Min = 0.0 )
         float32 _blastDamage{ 0.0f }; ///< 건물: 0 보다 크면 초무기다(충전 뒤 지점 하나를 친다. 방어 무시, 아군 포함)
         PROPERTY( Min = 0.0 )
         float32 _blastRadius{ 0.0f }; ///< 초무기의 폭발 반지름(칸)
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _chargeTime{ Duration::fromSeconds( 90 ) }; ///< 초무기 충전 시간(전장에 알린다)
 
-        PROPERTY()
-        bool _bHero{ false }; ///< 플레이어마다 하나만(살아 있거나 생산 중) 만든다
         PROPERTY( Min = 0.0 )
         float32 _auraRadius{ 0.0f }; ///< 영웅: 이 반지름 안 아군의 피해가 오른다
         PROPERTY( Min = 0.0 )

@@ -190,8 +190,6 @@ namespace sw
         vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
         PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)", Units = s )
         Duration _cooldown{};
-        PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime" )
-        Countdown _cooldownLeft{};
 
         PROPERTY( Category = "Volume", DisplayName = "Activator Tag", Tooltip = "Only objects with this tag activate it (empty: any object)" )
         TagID _activatorTag{};
@@ -205,6 +203,8 @@ namespace sw
         FlagName _progressFlag{};
         PROPERTY( NoSave )
         TriggerSpawnInterval _spawnInterval; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)
+        PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime" )
+        Countdown _cooldownLeft{};
         PROPERTY( NoSave )
         GameplayAuthority _authority; ///< 판정 자리(파생이 정한다)
         PROPERTY( NoSave )

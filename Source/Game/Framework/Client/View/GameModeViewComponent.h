@@ -131,7 +131,6 @@ namespace sw
         ControlIntent&        _outIntent; ///< 답을 적는 의도(기록에 넣을 값)
         const InputSubsystem* _pDevices;  ///< 포인터 · 장치 연결을 읽는 실제 장치(재생 · 테스트면 쓰지 않는다)
         GameObjectManager&    _manager;
-        uint32                _localUser;
         // 질의 함수가 const 라(뷰의 입력 함수가 const 참조로 받는다) 답을 적는 칸은 mutable 이다. 값은 이 입력 함수 한 번 동안만 산다.
         mutable vector<Slot> _listSlot;
         mutable uint8        _buttonCount;
@@ -139,6 +138,7 @@ namespace sw
         mutable uint8        _valueCount;
         mutable uint8        _bMoveUsed   : 1;
         mutable uint8        _bCursorRead : 1;
+        uint32               _localUser;
     };
 
     /** @brief 입력 함수를 부르는 사람입니다. */

@@ -57,9 +57,9 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _indexHint; ///< 탄 목록에서 지난번 찾은 번호(`findProjectile` 의 힌트)
         PROPERTY( NoSave )
-        SceneTransformSlotRef _transform; ///< 자기 메시
-        PROPERTY( NoSave )
         uint8                  _bFinished : 1;
         [[maybe_unused]] uint8 _reserved  : 7;
+        PROPERTY( NoSave )
+        SceneTransformSlotRef _transform; ///< 자기 메시
     };
 } // namespace sw

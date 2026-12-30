@@ -50,10 +50,10 @@ namespace sw
 
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _healthRatio{ 1.0f }; ///< 체력 비율(0..1)입니다
-        PROPERTY( DisplayName = "Weapon Name" )
-        string _weaponName{}; ///< 든 총의 이름(아이템 표의 원문 — 글 위젯이 문화권에 맞게 풀어 보인다)과 탄창 · 더 넣을 탄입니다
         PROPERTY( DisplayName = "Magazine" )
         int32 _magazine{ 0 };
+        PROPERTY( DisplayName = "Weapon Name" )
+        string _weaponName{}; ///< 든 총의 이름(아이템 표의 원문 — 글 위젯이 문화권에 맞게 풀어 보인다)과 탄창 · 더 넣을 탄입니다
         PROPERTY( DisplayName = "Spare Ammo" )
         int32 _spareAmmo{ 0 };
         PROPERTY( DisplayName = "Remaining People" )

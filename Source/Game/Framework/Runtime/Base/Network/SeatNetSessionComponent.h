@@ -80,9 +80,9 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _sentStateIndex{ 0 }; ///< 서버: 상태를 마지막으로 보낸 `서버 틱 / kStateStride`
         PROPERTY( NoSave )
-        VoiceChatEncoder _toneEncoder{}; ///< 시험음(`seat.voicetone`)의 흐름
-        PROPERTY( NoSave )
         uint32 _hostVoiceSequence{ 0 };
+        PROPERTY( NoSave )
+        VoiceChatEncoder _toneEncoder{}; ///< 시험음(`seat.voicetone`)의 흐름
         PROPERTY( NoSave )
         uint32 _toneSequence{ 0 };
         PROPERTY( NoSave, ReadOnly, Watch = "Seat.VoiceHeard", Tooltip = "Voice blocks the local player has heard" )

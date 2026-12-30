@@ -48,19 +48,19 @@ namespace sw
         void detach();
 
     private:
-        PROPERTY( Category = "Part", DisplayName = "Type" )
-        VehiclePartType _type{ VehiclePartType::Body };
         PROPERTY( Category = "Part", DisplayName = "Dent Damage", Min = 0.0 )
         float32 _dentDamage{ 30.0f };
         PROPERTY( Category = "Part", DisplayName = "Break Damage", Min = 0.0 )
         float32 _breakDamage{ 80.0f };
         PROPERTY( Category = "Part", DisplayName = "Dented Mesh", Tooltip = "Mesh id used from the dented stage on (empty: keep the mesh)" )
         string _dentedMeshID{};
+        PROPERTY( Category = "Part", DisplayName = "Type" )
+        VehiclePartType _type{ VehiclePartType::Body };
 
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _damage{ 0.0f };
         PROPERTY( Category = "Part", DisplayName = "Detachable" )
         uint8                  _bDetachable : 1;
         [[maybe_unused]] uint8 _reserved    : 7;
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _damage{ 0.0f };
     };
 } // namespace sw

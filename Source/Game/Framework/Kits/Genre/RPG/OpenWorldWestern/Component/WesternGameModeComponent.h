@@ -240,6 +240,8 @@ namespace sw
     private:
         PROPERTY( Category = "Data", DisplayName = "Western Data", Tooltip = "WesternCatalog XML (horse breeds, bond levels, survival)" )
         AssetRef<WesternCatalog> _westernDataPath;
+        PROPERTY( Category = "Data", DisplayName = "Weather Data", Tooltip = "Weather catalog; the weather's temperature value moves the air temperature" )
+        AssetRef<WeatherCatalog> _weatherDataPath;
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Rider object (pawn with Mount Interaction)" )
         GameObjectHandle _player{};
         PROPERTY( Category = "Control", DisplayName = "Whistle Button", Tooltip = "Intent button on the rider pawn that calls the horses" )
@@ -259,8 +261,6 @@ namespace sw
         // shortcut: 먹이는 가방이 아니라 정한 먹이 하나를 값없이 준다(프레리 플레이어에게 가방이 없다). 코어가 비어야 먹으므로 모을 수는 없다. 가방이 붙으면 가방에서 덜어 내는 쪽으로 올린다.
         PROPERTY( Required, Category = "Control", DisplayName = "Horse Food", Tooltip = "<Item id> with a WesternFood fragment in the item catalog that the care button feeds a hungry horse" )
         CatalogKey<ItemDef> _horseFood{};
-        PROPERTY( Category = "Data", DisplayName = "Weather Data", Tooltip = "Weather catalog; the weather's temperature value moves the air temperature" )
-        AssetRef<WeatherCatalog> _weatherDataPath;
         PROPERTY( Category = "Outlaw", DisplayName = "Region", Tooltip = "<Region id> in the western catalog this map belongs to" )
         CatalogKey<LawRegionDef> _regionID{};
         PROPERTY( Category = "Outlaw", DisplayName = "Base Temperature", Tooltip = "Air temperature of the region before the weather" )
@@ -294,13 +294,15 @@ namespace sw
         hashed_string _shopID{};
         PROPERTY( Category = "Store", DisplayName = "Unpaid Crime", Tooltip = "<Crime id> committed when goods leave the store unpaid" )
         CatalogKey<LawCrimeDef> _unpaidCrime{};
-        PROPERTY( Category = "Store", DisplayName = "Leave Range", Min = 0.1, Tooltip = "Farther than this from the counter counts as leaving the store", Units = m )
-        float32 _storeLeaveRange{ 8.0f };
         PROPERTY( Category = "Store", DisplayName = "Shopkeeper", Tooltip = "Object with a Social Response; while angry the counter refuses to sell" )
         GameObjectHandle _shopkeeper{};
+        PROPERTY( Category = "Store", DisplayName = "Leave Range", Min = 0.1, Tooltip = "Farther than this from the counter counts as leaving the store", Units = m )
+        float32 _storeLeaveRange{ 8.0f };
         PROPERTY( Required, Category = "Control", DisplayName = "Social Buttons", Tooltip = "Intent button on the rider pawn per SocialVerb (every key must be written)" )
         EnumArray<SocialVerb, hashed_string> _arrSocialButton;
 
+        PROPERTY( NoSave )
+        float32 _frameSeconds{ 0.0f }; ///< 이번 프레임의 게임 시간(초, 틱 뒤의 보안관 걷기가 읽는다)
         PROPERTY( CustomSave )
         optional<WesternOutlaw> _outlaw;
         PROPERTY( CustomSave )
@@ -323,8 +325,6 @@ namespace sw
         float3 _lastKnownPosition{}; ///< 법이 마지막으로 확인한 자리(절대 자리)
         PROPERTY( RuntimeState )
         uint8 _bPositionKnown{ SW_FALSE };
-        PROPERTY( NoSave )
-        float32 _frameSeconds{ 0.0f }; ///< 이번 프레임의 게임 시간(초, 틱 뒤의 보안관 걷기가 읽는다)
         PROPERTY( NoSave )
         uint8 _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
         PROPERTY( NoSave )

@@ -72,12 +72,12 @@ namespace sw
         struct Param
         {
             hashed_string          _name{};
+            ConditionExpr          _expr{};         ///< Number
+            string                 _text{};         ///< Text(원문은 모든 형식이 든다 — 인스펙터 · 진단)
+            hashed_string          _textName{};     ///< Text — 원문의 이름. 처리기가 사건마다 이름을 다시 찾지 않게 읽을 때 한 번 짓는다
+            int64                  _enumValue{ 0 }; ///< Enum
+            float3                 _vector{};       ///< Vector
             ZoneParamType          _type{ ZoneParamType::Number };
-            ConditionExpr          _expr{};                  ///< Number
-            string                 _text{};                  ///< Text(원문은 모든 형식이 든다 — 인스펙터 · 진단)
-            hashed_string          _textName{};              ///< Text — 원문의 이름. 처리기가 사건마다 이름을 다시 찾지 않게 읽을 때 한 번 짓는다
-            int64                  _enumValue{ 0 };          ///< Enum
-            float3                 _vector{};                ///< Vector
             vector<GameActionCall> _listCall{};              ///< Actions
             const EnumInfo*        _pEnum{ nullptr };        ///< Enum — `getEnum<E>` 가 형식을 견준다
             float32                _missingValue{ 0.0f };    ///< Number — 식이 값을 내지 못할 때(대상에 없는 속성 · 0 나누기)의 값. 처리기 표의 기본값(칸을 적지 않은 것과 같다), 기본값이 없으면 0

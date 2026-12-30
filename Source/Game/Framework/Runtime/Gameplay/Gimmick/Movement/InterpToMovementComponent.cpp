@@ -40,8 +40,8 @@ namespace sw
 
     InterpToMovementComponent::InterpToMovementComponent( GameObject& owner )
         : Component{ owner }
-        , _boundTickSource{}
         , _bStarted{ SW_FALSE }
+        , _boundTickSource{}
     {
     }
 

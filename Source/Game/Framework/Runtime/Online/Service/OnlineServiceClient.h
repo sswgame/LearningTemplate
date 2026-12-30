@@ -167,9 +167,9 @@ namespace sw
         StreamTransportDesc  _transportSettings{}; ///< 자기 엔드포인트 모드. `_ioThreadCount == 0` 이면 `update` 가 전송을 처리한다
         StreamEndpointDesc   _endpointSettings{};
         NetAddress           _serverAddress{};
+        uint8                _platform{ 0 };
         string               _gameBuild{}; ///< Hello 에 싣는 게임 빌드 글(64 B 이하)
         Duration             _maxBackoff{ Duration::fromSeconds( 5 ) };
-        uint8                _platform{ 0 };
         OnlineServiceClientDesc( OnlineClientSecurity security, RetryPolicy retryPolicy )
             : _security{ security }
             , _retryPolicy{ retryPolicy }
@@ -199,8 +199,8 @@ namespace sw
         struct Response
         {
             const uint8*     _pBody{ nullptr }; ///< Ok 면 서비스 몸, ApplicationError 면 오류 코드 뒤의 자세한 몸
+            uint64           _requestID{ 0 };   ///< `sendRequest` 가 돌려준 id
             int32            _bodySize{ 0 };
-            uint64           _requestID{ 0 }; ///< `sendRequest` 가 돌려준 id
             uint16           _errorCode{ 0 }; ///< `OnlineError::kOk` 이거나 공통 코드, 키트 코드. 전송 실패(끊김, 시한)는 `kUnavailable`
             NetRequestStatus _status{ NetRequestStatus::Ok };
 

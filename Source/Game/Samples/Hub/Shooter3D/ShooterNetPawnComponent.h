@@ -432,6 +432,8 @@ namespace sw
         float32 _pawnHitHeight{ 1.8f };
 
         PROPERTY( NoSave )
+        uint32 _sentClaimCount; ///< 클라이언트 — 보낸 주장 수
+        PROPERTY( NoSave )
         HubPawnNetSession _session;
         PROPERTY( NoSave )
         ClientPawnPrediction<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
@@ -471,8 +473,6 @@ namespace sw
         uint32 _rewoundBulletHitCount; ///< 서버 — 날아가는 탄이 되감은 몸에 맞은 수
         PROPERTY( NoSave )
         float64 _lastRewindTicks; ///< 서버 — 마지막 판정이 되감은 틱 수
-        PROPERTY( NoSave )
-        uint32 _sentClaimCount; ///< 클라이언트 — 보낸 주장 수
         PROPERTY( NoSave )
         uint32 _confirmedClaimCount; ///< 서버 — 인정한 주장 수
         PROPERTY( NoSave )

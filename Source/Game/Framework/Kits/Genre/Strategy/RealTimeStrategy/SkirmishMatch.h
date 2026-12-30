@@ -95,10 +95,10 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         SkirmishTriggerCondition _condition{ SkirmishTriggerCondition::Elapsed };
-        PROPERTY( Units = s, Tooltip = "Elapsed: game time after the match opened" )
-        Duration _delay{};
         PROPERTY( Min = 0, Tooltip = "AtLeast, AtMost: whose units are counted" )
         int32 _player{ 0 };
+        PROPERTY( Units = s, Tooltip = "Elapsed: game time after the match opened" )
+        Duration _delay{};
         PROPERTY( Tooltip = "AtLeast, AtMost: unit id that is counted" )
         CatalogKey<RTSUnitDef> _unitID{};
         PROPERTY( Min = 0 )
@@ -347,12 +347,12 @@ namespace sw
         uint8 _bReplaying{ SW_FALSE };
         PROPERTY( NoSave )
         uint8 _bLogComplete{ SW_TRUE };
+        PROPERTY( RuntimeState )
+        Countdown _statusTimer{}; ///< 다음 상태 로그까지 남은 시간
         PROPERTY( NoSave )
         vector<SkirmishTrigger> _listTrigger; ///< 판을 열 때 지도에서 받는다
         PROPERTY( RuntimeState )
         uint64 _firedTriggers{ 0 }; ///< 터진 트리거 비트(목록 순서)
-        PROPERTY( RuntimeState )
-        Countdown _statusTimer{}; ///< 다음 상태 로그까지 남은 시간
         PROPERTY( RuntimeState )
         Countdown _huntTimer{}; ///< 다음 정리 사냥까지 남은 시간
         PROPERTY( CustomSave )

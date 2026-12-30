@@ -52,15 +52,15 @@ namespace sw
         , _run{}
         , _respawn{}
         , _listSpawnPoint{}
+        , _bJumpHeldLastFrame{ SW_FALSE }
+        , _bGrappleHeldLastFrame{ SW_FALSE }
+        , _bFireHeldLastStep{ SW_FALSE }
+        , _reserved{ 0 }
         , _combat{}
         , _listEnemy{}
         , _listCombatEvent{}
         , _rogue{}
         , _command{}
-        , _bJumpHeldLastFrame{ SW_FALSE }
-        , _bGrappleHeldLastFrame{ SW_FALSE }
-        , _bFireHeldLastStep{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

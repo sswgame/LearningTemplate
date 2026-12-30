@@ -222,13 +222,13 @@ namespace sw
         vector<AccountSanctionView>             _listSanction;
         HubSessionKickClient                    _sessionKick; ///< 게임 서버 세션의 명단 · 내보낸 사유
         LoginServiceResult                      _lastAccountResult;
+        uint32                                  _accountRevision; ///< 마지막으로 본 `AccountClient::getAccountRevision`
         shared_ptr<const OfferCatalog>          _offers;          ///< 상점 상품(처음 상점을 열 때 읽는다)
         unique_ptr<EconomyShopPurchaseProvider> _shopProvider;    ///< 상점 화면의 온라인 공급자(`findShopProvider`)
         unique_ptr<Lobby>                       _pLobby;          ///< 든 로비와 로비 요청
         unique_ptr<MatchSession>                _pMatchSession;   ///< 매치 세션의 걸음(`_pLobby` · `_sessionKick` 을 빌린다)
         unique_ptr<Social>                      _pSocial;         ///< 친구 · 길드 · 거래
         unique_ptr<Mailbox>                     _pMailbox;        ///< 우편 · 소포 · 창고
-        uint32                                  _accountRevision; ///< 마지막으로 본 `AccountClient::getAccountRevision`
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
         int32                                   _selfMailSentCount;

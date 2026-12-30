@@ -18,8 +18,8 @@ namespace sw
         , _received{}
         , _lastIntent{}
         , _nextInputTick{ 0 }
-        , _missingTickCount{}
         , _bHasLastIntent{ SW_FALSE }
+        , _missingTickCount{}
     {
         _received.initialize( kReceiveCapacity );
     }

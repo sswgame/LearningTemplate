@@ -203,11 +203,11 @@ namespace sw
             , _sessionKick{ sessionKick }
             , _listAssignmentScratch{}
             , _matchToken{}
-            , _lastQueueResult{ MatchmakingResult::Ok }
             , _assignment{}
             , _pendingTicket{}
             , _matchMinigame{}
             , _hubAddress{}
+            , _lastQueueResult{ MatchmakingResult::Ok }
             , _reconnectDeadline{}
             , _queueTicketID{ 0 }
             , _matchState{ HubMatchState::None }
@@ -263,12 +263,12 @@ namespace sw
         Lobby&                   _lobby;
         HubSessionKickClient&    _sessionKick;
         vector<MatchAssignment>  _listAssignmentScratch;
-        ConsumerToken            _matchToken; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        ConsumerToken            _matchToken;    ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        MatchAssignment          _assignment;    ///< 받은 배정(`_matchID` 가 0 이면 없다)
+        optional<NetGameTicket>  _pendingTicket; ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다
+        hashed_string            _matchMinigame; ///< 줄에 선 매치형 미니게임
+        NetAddress               _hubAddress;    ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MatchmakingServiceResult _lastQueueResult;
-        MatchAssignment          _assignment;        ///< 받은 배정(`_matchID` 가 0 이면 없다)
-        optional<NetGameTicket>  _pendingTicket;     ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다
-        hashed_string            _matchMinigame;     ///< 줄에 선 매치형 미니게임
-        NetAddress               _hubAddress;        ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MonotonicNanoseconds     _reconnectDeadline; ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
         uint64                   _queueTicketID;     ///< 기다리는 줄의 티켓(0 이면 응답 전이거나 줄에 없다)
         HubMatchState            _matchState;
@@ -388,13 +388,13 @@ namespace sw
         , _listSanction{}
         , _sessionKick{}
         , _lastAccountResult{ LoginResult::Ok }
+        , _accountRevision{ 0 }
         , _offers{}
         , _shopProvider{}
         , _pLobby{ make_unique<Lobby>() }
         , _pMatchSession{ make_unique<MatchSession>( *_pLobby, _sessionKick ) }
         , _pSocial{ make_unique<Social>() }
         , _pMailbox{ make_unique<Mailbox>() }
-        , _accountRevision{ 0 }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
         , _selfMailSentCount{ 0 }

@@ -194,10 +194,10 @@ namespace sw
         , _lastLoggedHour{ constant::InvalidIndex::kInt32 }
         , _hourOfDay{ _stateSettings._clock._startHour }
         , _lastUsedTool{ FarmTool::Hoe }
-        , _toolUseCount{ 0 }
         , _bRaining{ SW_FALSE }
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
+        , _toolUseCount{ 0 }
     {
         for ( const utf8* const pButtonName : FarmButtonRows::view( kFarmButtons ) )
         {

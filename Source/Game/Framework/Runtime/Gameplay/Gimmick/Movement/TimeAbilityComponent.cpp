@@ -74,17 +74,17 @@ namespace sw
         float32 _maxStoredImpulse{ 200.0f };
 
         PROPERTY( NoSave )
+        float32 _pendingSeconds{ 0.0f };
+        PROPERTY( NoSave )
         TransformHistory _history{};
         PROPERTY( NoSave )
         StasisCharge _charge{};
-        PROPERTY( NoSave, Units = s )
-        Duration _remainingDuration{};
-        PROPERTY( NoSave )
-        float32 _pendingSeconds{ 0.0f };
         PROPERTY( NoSave )
         PhysicsBodyType _savedBodyType{ PhysicsBodyType::Dynamic };
         PROPERTY( NoSave )
         TimeAbilityMode _mode{ TimeAbilityMode::Idle };
+        PROPERTY( NoSave, Units = s )
+        Duration _remainingDuration{};
     };
 
     TimeAbilityComponent::TimeAbilityComponent( GameObject& owner )

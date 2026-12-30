@@ -273,8 +273,8 @@ namespace sw
 
         struct Request
         {
-            int32       _connectionID{ constant::InvalidIndex::kInt32 };
             NetObjectID _netID{ 0 };
+            int32       _connectionID{ constant::InvalidIndex::kInt32 };
             uint8       _bAnswer{ SW_FALSE }; ///< 클라이언트가 물었다 — 기다리므로 보낼 상태가 없어도 "없음" 으로 답한다(늦은 참가 줄은 묻지 않았다)
         };
 

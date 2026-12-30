@@ -161,7 +161,7 @@ namespace sw::editor
         CoordinateAxis                 _mirrorAxis;
         uint32                         _revision;        ///< `_sockets` 를 바꾸는 곳(편집 · 되돌리기 apply · 읽기 · 비우기)마다 올린다
         uint32                         _issueRevision;   ///< `_listIssue` 를 낸 `_revision`
-        vector<string>                 _listIssue;       ///< `pollIssues` 의 지난 결과
         uint8                          _bIssueFresh : 1; ///< `_listIssue` 가 지금 종류 표 · 본 목록으로 낸 것이다(둘을 바꾸면 내린다)
+        vector<string>                 _listIssue;       ///< `pollIssues` 의 지난 결과
     };
 } // namespace sw::editor

@@ -101,13 +101,13 @@ namespace sw
         CatalogKey<VoxelBlockDef> _snowBlock{}; ///< 높은 풀 꼭대기를 덮는 블록
         PROPERTY( Required, Min = 0 )
         int32 _snowHeight{ 0 }; ///< 풀 꼭대기가 이 높이(y) 이상이면 눈으로 덮는다
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Biome noise below this is desert" )
+        float32 _desertBelow{ 0.0f };
         PROPERTY( Required, Tooltip = "Ore layers placed underground, the first one wins" )
         vector<VoxelOreLayer> _listOreLayer{}; ///< 돌 속 광석. 지면 3 블록 아래부터 y = 1 까지
         // ---- 바이옴 · 동굴 · 구조물: 0 이면 끈다 ----
         PROPERTY( Min = 0.0, Tooltip = "Biome noise scale; 0 keeps the whole world plains" )
         float32 _biomeScale{ 0.0f };
-        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Biome noise below this is desert" )
-        float32 _desertBelow{ 0.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Biome noise above this is snowy" )
         float32 _snowyAbove{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Cave tunnel noise scale; 0 carves no caves" )

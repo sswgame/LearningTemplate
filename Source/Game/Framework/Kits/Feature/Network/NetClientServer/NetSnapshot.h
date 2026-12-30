@@ -254,8 +254,8 @@ namespace sw
 
         vector<NetObjectState> _listNetObject{};
         uint32                 _tick{ 0 };
-        NetOwnerState          _ownerState{};               ///< 받는 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱. 클라이언트 예측을 맞추는 데 쓴다
         uint32                 _firstMissingInputTick{ 0 }; ///< 서버가 받는 클라이언트의 입력을 빈틈없이 받았거나 이미 꺼낸 마지막 틱의 다음 틱이다. 클라이언트는 여기서부터 다시 보낸다
+        NetOwnerState          _ownerState{};               ///< 받는 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱. 클라이언트 예측을 맞추는 데 쓴다
 
         const NetObjectState* findNetObject( uint32 netObjectID ) const;
         /** @brief 바이트 @p byteCount 의 조각 수입니다(마지막 조각은 짧을 수 있다). */

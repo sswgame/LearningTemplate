@@ -56,9 +56,9 @@ namespace sw
         bool _bMirrorPosition{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
         PROPERTY( NoSave, ReadOnly, Category = "Parallel", DisplayName = "Echo Active", Tooltip = "Runtime" )
         bool _bEchoActive{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
-        PROPERTY( RuntimeState, Category = "Parallel", DisplayName = "Offset", Tooltip = "Runtime, echo minus source at the start" )
-        float3 _offset{};
         PROPERTY( RuntimeState, Category = "Parallel", DisplayName = "Offset Captured", Tooltip = "Runtime" )
         bool _bCaptured{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
+        PROPERTY( RuntimeState, Category = "Parallel", DisplayName = "Offset", Tooltip = "Runtime, echo minus source at the start" )
+        float3 _offset{};
     };
 } // namespace sw

@@ -190,6 +190,8 @@ namespace sw
         float3 _breakImpulse{}; ///< 떨어져 나갈 때의 충격 힌트(부품 로컬)
         PROPERTY( Required )
         hashed_string _name{};
+        PROPERTY()
+        int32 _layer{ 0 }; ///< 스프라이트 부품의 레이어 안 그리기 순서(클수록 위). 스프라이트만 적는다
         /** @brief 부품 종류가 고르는 에셋 칸입니다. `Skinned` 는 `mesh`, `SocketPrefab` 은 `prefab`, `Sprite` 는 `sprite` 하나만 적는다. 읽기가 그중 하나를 `_asset` 으로 고른다. 메시 · 프리팹은 GUID 참조로 쓴다(`AssetRef<T>` — 같은 이름의 다른 칸과 저장 꼴이 같아야 GUID 이전 도구가 칸 이름으로 가른다). */
         PROPERTY( Name = "mesh" )
         AssetRef<MeshAssetFormat> _meshAsset;
@@ -214,8 +216,6 @@ namespace sw
         AssetRef<BodyShapeSet> _bodyShapes; ///< 몸 부품의 체형 축 데이터(`*.bodyshape.xml`). 꾸미기의 `BoneProportion` 대상 이름이 이 축 이름이다. 몸에만 적는다
         PROPERTY()
         hashed_string _breakStage{}; ///< 이 피해 단계에 이르면 저절로 떨어진다. 비어 있으면 맞아서만 떨어진다
-        PROPERTY()
-        int32 _layer{ 0 }; ///< 스프라이트 부품의 레이어 안 그리기 순서(클수록 위). 스프라이트만 적는다
         PROPERTY( Min = 0.05 )
         float32 _lodDetail{ 1.0f }; ///< 병합하는 스킨드 부품: 합친 메시 LOD 에서 늦게(> 1, 얼굴) 또는 빨리(< 1) 줄인다(`CharacterLODSectionRule::_detail`)
         PROPERTY()

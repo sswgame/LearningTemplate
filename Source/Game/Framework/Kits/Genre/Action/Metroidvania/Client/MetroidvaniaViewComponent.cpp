@@ -60,10 +60,10 @@ namespace sw
         int32 _currency{ 0 };
         PROPERTY( DisplayName = "Completion Percent" )
         int32 _completion{ 0 }; ///< 보이는 완료율은 내린 정수다
-        PROPERTY( DisplayName = "Crest" )
-        string _crest{};
         PROPERTY( DisplayName = "Tool Ammo" )
         int32 _toolAmmo{ 0 };
+        PROPERTY( DisplayName = "Crest" )
+        string _crest{};
         PROPERTY( DisplayName = "Selected Charm" )
         string _charm{};
         PROPERTY( DisplayName = "Compass Room" )
@@ -72,10 +72,10 @@ namespace sw
         string _thought{};
         PROPERTY( DisplayName = "Dead Visibility" )
         WidgetVisibility _deadVisibility{ WidgetVisibility::Collapsed }; ///< 죽음 글을 보이거나 숨깁니다(죽어 되살아나기를 기다리는 동안)
-        PROPERTY( DisplayName = "Deaths Left" )
-        int32 _deathsLeft{ 0 }; ///< 판을 지기까지 남은 죽음 수(상한이 없는 판이면 `_deathsLeftVisibility` 가 칸을 숨긴다)
         PROPERTY( DisplayName = "Deaths Left Visibility" )
         WidgetVisibility _deathsLeftVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Deaths Left" )
+        int32 _deathsLeft{ 0 }; ///< 판을 지기까지 남은 죽음 수(상한이 없는 판이면 `_deathsLeftVisibility` 가 칸을 숨긴다)
     };
 
     /** @brief 지역 하나에 있을 때만 도는 날씨 입자입니다. */

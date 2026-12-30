@@ -34,20 +34,20 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 1) 조각과 구간 표시
     // ------------------------------------------------------------------------------
-    /** @brief 트랙 조각의 종류입니다. 데이터(XML)에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). 값은 `CoasterPieceShape` 의 칸 차례(구간 표시, 도는 방향, 높이 방향, 언덕, 루프)입니다. */
+    /** @brief 트랙 조각의 종류입니다. 데이터(XML)에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). 값은 `CoasterPieceShape` 의 칸 차례(도는 방향, 높이 방향, 언덕, 루프, 구간 표시)입니다. */
     ENUM( Data = "CoasterPieceShape" )
     enum class CoasterPieceType : uint8
     {
-        Station   ENUMERATOR( Data = { CoasterSegmentFlag::Station, 0.0f, 0.0f, false, false } ) = 0, ///< 수평 직선에 스테이션 표시가 붙는다(열차를 정해진 속도로 맞춘다)
-        Straight  ENUMERATOR( Data = { CoasterSegmentFlag::None, 0.0f, 0.0f, false, false } ),        ///< 수평 직선
-        LiftHill  ENUMERATOR( Data = { CoasterSegmentFlag::Lift, 0.0f, 1.0f, false, false } ),        ///< 체인 리프트로 올라간다(`_height` 만큼 올라가고 수평 길이는 `_length`)
-        Drop      ENUMERATOR( Data = { CoasterSegmentFlag::None, 0.0f, -1.0f, false, false } ),       ///< 내려간다(`_height` 만큼 내려가고 수평 길이는 `_length`)
-        Hill      ENUMERATOR( Data = { CoasterSegmentFlag::None, 0.0f, 0.0f, true, false } ),         ///< 올라갔다 내려오는 낙타 등 언덕이다(`_height`). 빠르면 에어타임이 생긴다
-        TurnLeft  ENUMERATOR( Data = { CoasterSegmentFlag::None, -1.0f, 0.0f, false, false } ),       ///< 왼쪽으로 `_angle` 도, 반지름 `_radius`, 뱅크 `_bank` 도, 높이 변화 `_height`(헬릭스)로 돈다
-        TurnRight ENUMERATOR( Data = { CoasterSegmentFlag::None, 1.0f, 0.0f, false, false } ),        ///< 오른쪽으로 돌며, 나머지는 TurnLeft 와 같다
-        Loop      ENUMERATOR( Data = { CoasterSegmentFlag::None, 0.0f, 0.0f, false, true } ),         ///< 수직 클로소이드 루프이다(높이 2 x `_radius`, 아래는 1.4R, 위는 0.6R). 끝이 옆으로 `_width` 만큼 비켜 나가서 자기 자신과 겹치지 않는다
-        Brakes    ENUMERATOR( Data = { CoasterSegmentFlag::Brake, 0.0f, 0.0f, false, false } ),       ///< 수평 직선에 브레이크가 붙는다(그 속도 위이면 감속한다)
-        Booster   ENUMERATOR( Data = { CoasterSegmentFlag::Booster, 0.0f, 0.0f, false, false } ),     ///< 수평 직선에 부스터가 붙는다(그 속도 아래이면 가속한다)
+        Station   ENUMERATOR( Data = { 0.0f, 0.0f, false, false, CoasterSegmentFlag::Station } ) = 0, ///< 수평 직선에 스테이션 표시가 붙는다(열차를 정해진 속도로 맞춘다)
+        Straight  ENUMERATOR( Data = { 0.0f, 0.0f, false, false, CoasterSegmentFlag::None } ),        ///< 수평 직선
+        LiftHill  ENUMERATOR( Data = { 0.0f, 1.0f, false, false, CoasterSegmentFlag::Lift } ),        ///< 체인 리프트로 올라간다(`_height` 만큼 올라가고 수평 길이는 `_length`)
+        Drop      ENUMERATOR( Data = { 0.0f, -1.0f, false, false, CoasterSegmentFlag::None } ),       ///< 내려간다(`_height` 만큼 내려가고 수평 길이는 `_length`)
+        Hill      ENUMERATOR( Data = { 0.0f, 0.0f, true, false, CoasterSegmentFlag::None } ),         ///< 올라갔다 내려오는 낙타 등 언덕이다(`_height`). 빠르면 에어타임이 생긴다
+        TurnLeft  ENUMERATOR( Data = { -1.0f, 0.0f, false, false, CoasterSegmentFlag::None } ),       ///< 왼쪽으로 `_angle` 도, 반지름 `_radius`, 뱅크 `_bank` 도, 높이 변화 `_height`(헬릭스)로 돈다
+        TurnRight ENUMERATOR( Data = { 1.0f, 0.0f, false, false, CoasterSegmentFlag::None } ),        ///< 오른쪽으로 돌며, 나머지는 TurnLeft 와 같다
+        Loop      ENUMERATOR( Data = { 0.0f, 0.0f, false, true, CoasterSegmentFlag::None } ),         ///< 수직 클로소이드 루프이다(높이 2 x `_radius`, 아래는 1.4R, 위는 0.6R). 끝이 옆으로 `_width` 만큼 비켜 나가서 자기 자신과 겹치지 않는다
+        Brakes    ENUMERATOR( Data = { 0.0f, 0.0f, false, false, CoasterSegmentFlag::Brake } ),       ///< 수평 직선에 브레이크가 붙는다(그 속도 위이면 감속한다)
+        Booster   ENUMERATOR( Data = { 0.0f, 0.0f, false, false, CoasterSegmentFlag::Booster } ),     ///< 수평 직선에 부스터가 붙는다(그 속도 아래이면 가속한다)
         Count,
     };
 
@@ -65,11 +65,11 @@ namespace sw
     /** @brief 조각 종류마다의 모양입니다. 방향 · 높이 부호가 0 이 아니거나 깃발이 서면 그 모양이고, 모두 아니면 수평 직선입니다. */
     struct CoasterPieceShape
     {
-        CoasterSegmentFlag _flags;    ///< 점에 붙는 구간 표시
         float32            _turnSign; ///< 수평으로 도는 방향(-1 왼쪽, +1 오른쪽)
         float32            _riseSign; ///< 끝 높이가 `_height` 만큼 바뀌는 방향(+1 오름, -1 내림)
         bool               _bHill;    ///< 올라갔다 제 높이로 내려온다
         bool               _bLoop;    ///< 수직 루프
+        CoasterSegmentFlag _flags;    ///< 점에 붙는 구간 표시
     };
 
     /** @brief 조각 하나입니다. 종류마다 쓰는 값이 다르며, 쓰지 않는 값은 무시합니다. `<Piece>` 의 스키마이기도 합니다. */

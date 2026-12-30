@@ -202,6 +202,8 @@ namespace sw
         void               flushPending();
 
     private:
+        PROPERTY( NoSave )
+        float32 _breakProgress;
         PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m )
         float32 _reachDistance{ 6.0f };
         PROPERTY( Category = "Player", DisplayName = "Place Interval", Tooltip = "Seconds between placements while the button is held", Min = 0.0, Units = s )
@@ -274,8 +276,6 @@ namespace sw
         PROPERTY( NoSave )
         Countdown _attackWait; ///< 누르고 있을 때의 때리기 간격
         PROPERTY( NoSave )
-        CartRequest _cartRequest{ CartRequest::None };
-        PROPERTY( NoSave )
         float3 _cartDrive; ///< 타고 있을 때 미는 방향. 디렉터가 읽는다
         PROPERTY( NoSave )
         uint32 _pendingHit{ 0 }; ///< 틱 뒤에 때릴 몹 번호(0 이면 없다)
@@ -298,8 +298,6 @@ namespace sw
         PROPERTY( NoSave )
         AbsolutePosition _startPosition; ///< 몸을 처음 놓은 절대 자리(복셀 월드 좌표)
         PROPERTY( NoSave )
-        float32 _breakProgress;
-        PROPERTY( NoSave )
         Countdown _placeCooldown; ///< 버튼을 누르고 있을 때의 놓기 간격입니다(늦은 만큼 이어서 셉니다).
         PROPERTY( RuntimeState )
         uint32 _brokenCount{ 0 };
@@ -307,6 +305,8 @@ namespace sw
         uint32 _placedCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Voxel.CraftedCount", Tooltip = "Successful crafts and enhancements" )
         uint32 _craftedCount{ 0 };
+        PROPERTY( NoSave )
+        CartRequest _cartRequest{ CartRequest::None };
         PROPERTY( RuntimeState, Watch = "Voxel.Creative", Tooltip = "1 in creative mode" )
         bool _bCreative{ false }; // NOLINT(sw-bool-flag): 리플렉션 상태 칸 · 감시 값이 주소를 읽는다
         PROPERTY( NoSave )

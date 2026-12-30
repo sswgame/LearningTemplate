@@ -273,7 +273,7 @@ namespace sw
         NetMatchLink          _link{};
         NetMessageWriter      _writer{};
         optional<TState>      _remote{};
-        vector<ReceivedInput> _listInput{}; ///< 서버가 아직 꺼내지 않은 조작
         float32               _sinceSend{ 0.0f };
+        vector<ReceivedInput> _listInput{}; ///< 서버가 아직 꺼내지 않은 조작
     };
 } // namespace sw

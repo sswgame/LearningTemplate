@@ -196,6 +196,10 @@ namespace sw
         SplineRoadShape _shape{};
         PROPERTY( Category = "Terrain", DisplayName = "Falloff", Min = 0.0, Units = m, Tooltip = "Width outside the curb over which the carve blends back to the terrain" )
         float32 _terrainFalloff{ 4.0f };
+        PROPERTY( Category = "Terrain", DisplayName = "Flatten Terrain", Tooltip = "Flatten the terrain under the road to the road height (non-destructive: the original heights are kept)" )
+        uint8 _bFlattenTerrain : 1;
+        PROPERTY( NoSave )
+        uint8 _bReportedBakeMissing : 1; ///< 구운 메시도 미리보기도 없다는 오류를 한 번 남겼다
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Mesh", Tooltip = "Mesh the cook baked for this road (written by the cook, empty in source scenes)" )
         AssetRef<MeshAssetFormat> _bakedMesh;
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section name prefix of this road in the baked mesh (written by the cook)" )
@@ -203,9 +207,5 @@ namespace sw
 
         PROPERTY( NoSave )
         PreviewState _previewState;
-        PROPERTY( Category = "Terrain", DisplayName = "Flatten Terrain", Tooltip = "Flatten the terrain under the road to the road height (non-destructive: the original heights are kept)" )
-        uint8 _bFlattenTerrain : 1;
-        PROPERTY( NoSave )
-        uint8 _bReportedBakeMissing : 1; ///< 구운 메시도 미리보기도 없다는 오류를 한 번 남겼다
     };
 } // namespace sw

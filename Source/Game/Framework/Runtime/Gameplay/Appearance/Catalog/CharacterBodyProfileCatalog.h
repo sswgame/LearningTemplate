@@ -128,14 +128,14 @@ namespace sw
         float32 _wetValue{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Value stamped into the residue channel (dried salt, smeared makeup)" )
         float32 _residueValue{ 0.25f };
+        PROPERTY( Name = "strand", Tooltip = "A strand (saliva) that hangs from the socket while the trigger is on" )
+        uint8 _bStrand : 1;
         PROPERTY( Tooltip = "Drop or strand effect (*.vfx.xml); empty = surface trail only" )
         AssetRef<VFXEffectDef> _effect;
         PROPERTY( Tooltip = "Body socket of the effect (chin, mouth corner); required with an effect" )
         hashed_string _socket{};
         PROPERTY( Min = 0.0, Tooltip = "Seconds a stream drips after it reaches the end of the path; unused by a strand", Units = s )
         Duration _drip{ Duration::fromMilliseconds( 600 ) };
-        PROPERTY( Name = "strand", Tooltip = "A strand (saliva) that hangs from the socket while the trigger is on" )
-        uint8 _bStrand : 1;
 
         /** @brief 경로의 전체 길이(UV)입니다. */
         float32 computePathLength() const;

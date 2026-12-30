@@ -128,10 +128,10 @@ namespace sw
         vector<GameObjectHandle> _listPilotBody{};
         PROPERTY( Category = "Look", DisplayName = "Mech Height", Min = 0.1, Units = m )
         float32 _mechHeight{ 2.4f };
-        PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Prefab", Tooltip = "View of one projectile" )
-        AssetRef<PrefabAsset> _projectilePrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
         uint32 _projectilePoolSize{ 0 };
+        PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Prefab", Tooltip = "View of one projectile" )
+        AssetRef<PrefabAsset> _projectilePrefab{};
 
         PROPERTY( NoSave )
         PrefabPool _projectilePool;

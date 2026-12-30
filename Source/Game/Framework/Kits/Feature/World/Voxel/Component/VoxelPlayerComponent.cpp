@@ -79,6 +79,7 @@ namespace sw
 
     VoxelPlayerComponent::VoxelPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
+        , _breakProgress{ 0.0f }
         , _body{}
         , _survival{}
         , _pItems{}
@@ -91,7 +92,6 @@ namespace sw
         , _restore{}
         , _intentSlots{}
         , _startPosition{}
-        , _breakProgress{ 0.0f }
         , _placeCooldown{}
         , _bSleepRequested{ SW_FALSE }
         , _bHasTarget{ SW_FALSE }

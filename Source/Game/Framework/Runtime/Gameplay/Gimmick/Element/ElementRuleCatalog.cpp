@@ -93,11 +93,11 @@ namespace sw
         PROPERTY()
         bool _bCrosswind{ false };
         PROPERTY()
+        ElementSpreadPattern _pattern{ ElementSpreadPattern::Neighbors4 };
+        PROPERTY()
         hashed_string _stepsParam{};
         PROPERTY()
         hashed_string _event{};
-        PROPERTY()
-        ElementSpreadPattern _pattern{ ElementSpreadPattern::Neighbors4 };
     };
 
     namespace

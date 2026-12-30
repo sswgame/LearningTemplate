@@ -285,12 +285,12 @@ namespace sw
         PROPERTY( Category = "Raising", DisplayName = "Inherit Partner", Tooltip = "Object whose raising subject is the other parent of the next generation; empty is none" )
         hashed_string _inheritPartner{};
 
+        PROPERTY( RuntimeState, Min = 0, Max = 100 )
+        int32 _fatigue{ 0 };
         PROPERTY( RuntimeState )
         vector<RaisingStatValue> _listStat{};
         PROPERTY( RuntimeState )
         hashed_string _form{};
-        PROPERTY( RuntimeState, Min = 0, Max = 100 )
-        int32 _fatigue{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 100 )
         int32 _mood{ kStartMood };
         PROPERTY( RuntimeState, Min = 0 )

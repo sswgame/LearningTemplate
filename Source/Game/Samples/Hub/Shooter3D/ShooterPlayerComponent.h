@@ -446,12 +446,12 @@ namespace sw
         void syncViewWeapon();
 
     private:
-        PROPERTY( Category = "Player", DisplayName = "Spawn Position", Tooltip = "Feet position at the start and after being overrun", Units = m )
-        float3 _spawnPosition{ 0.0f, 0.0f, -16.0f };
         PROPERTY( Category = "Player", DisplayName = "Body Prefab", Tooltip = "Visible body (skeletal mesh, animator, appearance, ShooterViewComponent)" )
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Category = "Player", DisplayName = "Weapon IDs", Tooltip = "Weapon catalog id of each slot (keys Weapon1..Weapon3) - every id must be in *.weapons.xml" )
         vector<CatalogKey<WeaponDef>> _listWeaponID{};
+        PROPERTY( Category = "Player", DisplayName = "Spawn Position", Tooltip = "Feet position at the start and after being overrun", Units = m )
+        float3 _spawnPosition{ 0.0f, 0.0f, -16.0f };
         PROPERTY( Category = "View", DisplayName = "Eye Height", Tooltip = "Used until the body's eye socket is known", Min = 0.0, Units = m )
         float32 _eyeHeight{ 1.6f };
         PROPERTY( DefaultName, Category = "View", DisplayName = "Eye Socket", Tooltip = "Body socket whose bind pose height is the eye height" )
@@ -460,10 +460,10 @@ namespace sw
         hashed_string _muzzleSocket{ "Muzzle" };
         PROPERTY( Category = "Health", DisplayName = "Max Health", Min = 1.0 )
         float32 _maxHealth{ 100.0f };
-        PROPERTY( Category = "Health", DisplayName = "Regen Delay", Tooltip = "Seconds without a hit before health refills", Min = 0.0, Units = s )
-        Duration _regenDelay{ Duration::fromSeconds( 4 ) };
         PROPERTY( Category = "Health", DisplayName = "Regen Per Second", Min = 0.0 )
         float32 _regenPerSecond{ 6.0f };
+        PROPERTY( Category = "Health", DisplayName = "Regen Delay", Tooltip = "Seconds without a hit before health refills", Min = 0.0, Units = s )
+        Duration _regenDelay{ Duration::fromSeconds( 4 ) };
         PROPERTY( Category = "Health", DisplayName = "Down Time", Tooltip = "Seconds the death clip plays before the round starts over", Min = 0.0, Units = s )
         Duration _down{ Duration::fromMilliseconds( 2500 ) };
         PROPERTY( DefaultName, Category = "Weapons", DisplayName = "Hitbox Layer", Tooltip = "Physics layer of the enemy hitboxes the shots query (the ragdoll bodies)" )
@@ -474,6 +474,8 @@ namespace sw
         Radians _fullKickRecoil{ Radians::fromDegrees( 2.0f ) };
         PROPERTY( Category = "Weapons", DisplayName = "Kick Recover", Tooltip = "Seconds the gun and the hands take to settle after a shot kicks them back", Min = 0.0, Units = s )
         Duration _kickRecover{ Duration::fromMilliseconds( 120 ) };
+        PROPERTY( Category = "Melee", DisplayName = "Melee Duration", Tooltip = "Seconds of one swing", Min = 0.001, Units = s )
+        Duration _meleeDuration{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Category = "Melee", DisplayName = "Melee Damage", Tooltip = "Base damage of a melee hit (the hit zone multiplies it)", Min = 0.0 )
         float32 _meleeDamage{ 25.0f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Impulse", Tooltip = "Impulse a melee hit gives the body it hits", Min = 0.0, Units = "N*s" )
@@ -484,12 +486,10 @@ namespace sw
         float32 _meleeRadius{ 0.15f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Arc", Tooltip = "Yaw the blade sweeps across the look direction", Min = 0.0 )
         Radians _meleeArc{ Radians::fromRadians( 1.4f ) };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Duration", Tooltip = "Seconds of one swing", Min = 0.001, Units = s )
-        Duration _meleeDuration{ Duration::fromMilliseconds( 250 ) };
-        PROPERTY( Category = "Effects", DisplayName = "Hit Effect Lifetime", Tooltip = "Seconds a hit or muzzle flash sphere stays", Min = 0.0, Units = s )
-        Duration _hitEffectLifetime{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface type is splashed onto a static surface", Min = 0.0, Units = m )
         float32 _bodyDecalReach{ 2.5f };
+        PROPERTY( Category = "Effects", DisplayName = "Hit Effect Lifetime", Tooltip = "Seconds a hit or muzzle flash sphere stays", Min = 0.0, Units = s )
+        Duration _hitEffectLifetime{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Category = "Effects", DisplayName = "Tracer Lifetime", Tooltip = "Seconds a tracer stays", Min = 0.0, Units = s )
         Duration _tracerLifetime{ Duration::fromMilliseconds( 70 ) };
         PROPERTY( ColorHDR, Category = "Effects", DisplayName = "Muzzle Flash Color", Tooltip = "Muzzle flash colour, HDR linear (above 1 glows)" )
@@ -505,8 +505,6 @@ namespace sw
 
         PROPERTY( Category = "Throwables", DisplayName = "Throwable IDs", Tooltip = "Projectile catalog ids in the order frag, flash, incendiary, smoke (empty = no throwables)" )
         vector<CatalogKey<ProjectileDef>> _listThrowableID{};
-        PROPERTY( Category = "Throwables", DisplayName = "Throws Per Type", Tooltip = "Throwables of each type at the start of a round", Min = 0 )
-        int32 _throwsPerType{ 2 };
         PROPERTY( Category = "Throwables", DisplayName = "Fire Duration", Tooltip = "Seconds an incendiary burns", Min = 0.0, Units = s )
         Duration _fireDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY( Category = "Throwables", DisplayName = "Smoke Duration", Tooltip = "Seconds a smoke screen stays", Min = 0.0, Units = s )
@@ -518,6 +516,8 @@ namespace sw
         // shortcut: 던져 세운 것은 상태에 싣지 않는다 — 판 중간에 되살리면 연막이 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
         PROPERTY( NoSave )
         vector<GameObjectHandle> _listThrownObject;
+        PROPERTY( Category = "Throwables", DisplayName = "Throws Per Type", Tooltip = "Throwables of each type at the start of a round", Min = 0 )
+        int32 _throwsPerType{ 2 };
         PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m, Tooltip = "Hearing radius of the last shot" )
         float32 _shotNoiseRadius{ 0.0f }; ///< 마지막 총성의 청각 반경
         PROPERTY( NoSave, ReadOnly, Watch = "Shooter.ShotRecoil", Tooltip = "Upward camera kick of the last shot (radians)" )

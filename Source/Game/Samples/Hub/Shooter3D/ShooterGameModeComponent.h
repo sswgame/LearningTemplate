@@ -403,6 +403,8 @@ namespace sw
         float32 _bossHealth{ 1000.0f };
         PROPERTY( Required, Category = "Enemies", DisplayName = "Enemy Growth", Tooltip = "How enemy health and speed grow each wave (rule data)" )
         ShooterEnemyWaveRules _enemyGrowth{};
+        PROPERTY( NoSave )
+        float32 _pendingHeal; ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent" )
         GameObjectHandle _player{};
         PROPERTY( Category = "Scene", DisplayName = "Spawn Points", Tooltip = "Enemies rise at these objects, in order" )
@@ -474,8 +476,6 @@ namespace sw
         vector<GameObjectHandle> _listPlayerScratch;
         PROPERTY( NoSave )
         optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
-        PROPERTY( NoSave )
-        float32 _pendingHeal; ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
         PROPERTY( RuntimeState )
         uint32 _spawnCursor{ 0 }; ///< 다음 적의 스폰 위치 순번(종류 · 자리 · 얼굴이 이것으로 정해져 상태로 싣는다)
         PROPERTY( RuntimeState )

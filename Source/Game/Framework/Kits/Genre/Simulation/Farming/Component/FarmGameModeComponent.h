@@ -317,12 +317,12 @@ namespace sw
         PROPERTY( NoSave )
         FarmTool _lastUsedTool; ///< `_toolUseCount` 가 오를 때 뷰가 고를 동작. 규칙은 읽지 않는다
         PROPERTY( NoSave )
-        uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerViewComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
-        PROPERTY( NoSave )
         uint8 _bRaining : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
         PROPERTY( NoSave, ReadOnly, Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
         uint8                  _bFarmerWalking : 1; ///< 지난 틱에 이동 의도가 있었다. 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다. 농부는 물리 없이 위치를 옮겨 `Object.Speed` 로는 볼 수 없다
         [[maybe_unused]] uint8 _reserved       : 6;
+        PROPERTY( NoSave )
+        uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerViewComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
 
     private:
         PROPERTY( Interface = ITimeOfDaySource )

@@ -54,10 +54,10 @@ namespace sw
     private:
         PROPERTY( Category = "Noise", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius{ 8.0f };
-        PROPERTY( Category = "Noise", DisplayName = "Interval", Min = 0.0, Tooltip = "0 disables periodic noise", Units = s )
-        Duration _interval{};
         PROPERTY( Category = "Noise", DisplayName = "On Step", Tooltip = "Emit when something steps onto the trigger" )
         uint8 _bOnStep : 1;
+        PROPERTY( Category = "Noise", DisplayName = "Interval", Min = 0.0, Tooltip = "0 disables periodic noise", Units = s )
+        Duration _interval{};
         PROPERTY( Category = "Noise", DisplayName = "Radius Per Speed", Min = 0.0, Tooltip = "Noise radius (m) per m/s of movement; 0 moves silently" )
         float32 _radiusPerSpeed{ 0.0f };
         PROPERTY( Category = "Noise", DisplayName = "Silent Speed", Min = 0.0, Tooltip = "Moving at or below this speed (m/s) makes no noise" )

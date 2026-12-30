@@ -301,10 +301,10 @@ namespace sw::editor
         , _bStageSegmentDirty{ SW_TRUE }
         , _bMirrorEditing{ SW_FALSE }
         , _bPreviewPlaying{ SW_FALSE }
+        , _gpuBlockingIndex{ constant::InvalidIndex::kInt32 }
         , _cpuPreviewMesh{}
         , _originalMesh{}
         , _listGPUProgram{}
-        , _gpuBlockingIndex{ constant::InvalidIndex::kInt32 }
         , _previewMesh{}
         , _stagePreviewMesh{}
         , _prefixMesh{}
@@ -332,9 +332,9 @@ namespace sw::editor
         , _textureSampler{ editor::EditorSubsystem::getSubsystem<AssetPaths>() } // 표본은 작업 스레드에서 돈다 — 경로 상태는 만드는 여기(에디터 스레드)서 찾아 넘긴다
         , _modifierInputs{ *this }
         , _previewTime{ 0.0f }
+        , _stagePreviewIndex{ constant::InvalidIndex::kInt32 }
         , _selectedIndex{}
         , _inputBounds{ AABB::empty() }
-        , _stagePreviewIndex{ constant::InvalidIndex::kInt32 }
         , _selectedControlPoint{}
         , _pointOwnerID{}
         , _mirrorAxis{ 0 }

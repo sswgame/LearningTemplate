@@ -208,6 +208,8 @@ namespace sw
         float32 _lungeRange{ 2.5f };
         PROPERTY( Min = 1.0, Max = 180.0 )
         Radians _lungeAngle{ Radians::fromDegrees( 60.0f ) }; ///< 앞에서 이 각 안의 대상만 맞는다(데이터 · 범위는 도)
+        PROPERTY( Min = 0.0 )
+        float32 _abilitySpeedScale{ 1.0f }; ///< 능력을 쓰는 동안의 속도 배율이다
         PROPERTY( Min = 0.0, Units = s )
         Duration _hitCooldown{ Duration::fromSeconds( 2.7 ) }; ///< 맞힌 뒤 칼을 닦는 시간이다
         PROPERTY( Min = 0.0, Units = s )
@@ -220,8 +222,6 @@ namespace sw
         Duration _abilityCooldown{ Duration::fromSeconds( 10 ) }; ///< 능력을 쓴 때부터 다시 쓸 수 있을 때까지이다
         PROPERTY( Min = 0.0, Units = s )
         Duration _abilityDuration{}; ///< 능력이 이어지는 시간이다. 0 이면 능력이 없는 살인마이다
-        PROPERTY( Min = 0.0 )
-        float32 _abilitySpeedScale{ 1.0f }; ///< 능력을 쓰는 동안의 속도 배율이다
         PROPERTY( Min = 0.0 )
         float32 _abilityTerrorScale{ 1.0f }; ///< 능력을 쓰는 동안의 심장 소리 거리 배율이다(0 이면 들리지 않는다)
         PROPERTY( Min = 0.0 )

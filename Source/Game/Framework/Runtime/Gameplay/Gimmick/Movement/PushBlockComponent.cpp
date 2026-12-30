@@ -56,10 +56,10 @@ namespace sw
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Push", DisplayName = "Cell Size", Min = 0.01, Units = m )
         float32 _cellSize{ 1.0f };
-        PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0, Units = s )
-        Duration _moveTime;
         PROPERTY( Category = "Push", DisplayName = "Planar 2D", Tooltip = "Push along X/Y instead of X/Z" )
         uint8 _bPlanar2D : 1;
+        PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0, Units = s )
+        Duration _moveTime;
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "From", Tooltip = "Runtime: absolute position of the cell the move started from", Units = m )
         float3 _from{};
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "To", Tooltip = "Runtime: absolute position of the cell the move ends at", Units = m )
@@ -72,8 +72,8 @@ namespace sw
 
     PushBlockComponent::PushBlockComponent( GameObject& owner )
         : Component{ owner }
-        , _moveTime{ Duration::fromMilliseconds( 300 ) }
         , _bPlanar2D{ SW_FALSE }
+        , _moveTime{ Duration::fromMilliseconds( 300 ) }
     {
     }
 

@@ -58,9 +58,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _cloneCooldownLeft{ 0.0f };
         PROPERTY( RuntimeState )
-        vector<uint64> _listClone{};
-        PROPERTY( RuntimeState )
         uint32 _pendingActions{ 0 }; ///< 다음 걸음이 처리할 버튼(`HideSeekComponent` 의 비트)
+        PROPERTY( RuntimeState )
+        vector<uint64> _listClone{};
         // 자세를 풀 때 되돌릴 값이다.
         PROPERTY( RuntimeState )
         float3 _freeScale{ 1.0f, 1.0f, 1.0f };

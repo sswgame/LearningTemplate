@@ -64,11 +64,11 @@ namespace sw
         , _pCatalog{ &catalog }
         , _maxWeight{ maxWeight }
         , _overloadRatio{ 1.0f }
-        , _revision{ 1 }
         , _identity{}
         , _bSlotLimit{ SW_TRUE }
         , _bWeightLimit{ SW_TRUE }
         , _bDurability{ SW_TRUE }
+        , _revision{ 1 }
     {
         // 슬롯 수 · 최대 무게는 데이터 칸의 범위(`PROPERTY( Min )`)가 거른다. 음수는 부르는 쪽의 결함이라 조용히 0 으로 맞추지 않고 멈춘다.
         if ( slotCount < 0 || maxWeight < 0.0f )

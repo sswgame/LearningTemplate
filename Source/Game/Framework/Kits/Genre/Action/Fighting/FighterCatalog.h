@@ -65,6 +65,8 @@ namespace sw
         PROPERTY( Min = 0 )
         int32  _projectileFrames{ 0 }; ///< 투사체의 수명(프레임). 투사체 기술이면 1 이상이다
         uint16 _breakButtons{ 0 };     ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(`_breakButtonsNotation` 에서 만든다)
+        PROPERTY()
+        bool _bStringOnly{ false }; ///< 스트링의 뒷부분이라 앞 기술의 캔슬 창 안에서만 나간다
         // 아래 칸은 데이터 속성이다. 읽기가 `_command` · `_breakButtons` 로 옮긴다.
         PROPERTY( Name = "command" )
         string _commandNotation{};
@@ -76,8 +78,6 @@ namespace sw
         string _breakButtonsNotation{}; ///< 커맨드 표기("1" 또는 "1+2")
         PROPERTY( Name = "from" )
         vector<FighterPosture> _listFrom{ FighterPosture::Standing }; ///< 기술을 낼 수 있는 자세(`from="Standing,Crouching"`). `_stance` 를 적은 기술은 읽기가 `Stance` 하나로 바꾼다
-        PROPERTY()
-        bool _bStringOnly{ false }; ///< 스트링의 뒷부분이라 앞 기술의 캔슬 창 안에서만 나간다
         PROPERTY()
         bool _bTracking{ false }; ///< 추적 기술이다. 횡이동하는 상대를 따라간다(직선 기술은 시작 방향으로 고정된다)
         PROPERTY()
@@ -145,7 +145,9 @@ namespace sw
          * @brief 평면 2D 캐릭터입니다(카탈로그 루트의 `planar`). 횡이동이 없어 두 몸이 x 축 위에만 서고, 위 방향(7 · 8 · 9)이 뒤 · 제자리 · 앞 점프입니다.
          * @details 세 이동 커맨드(`sidestep` · `sidestepDown` · `jump`)를 받지 않는다. 평면 여부가 다른 두 캐릭터로는 대전을 열지 못한다(`FightingMatch::initialize`).
          */
-        bool                     _bPlanar{ false };
+        bool _bPlanar{ false };
+        PROPERTY( Min = 1 )
+        int32                    _health{ 170 };
         vector<FighterWeaponDef> _listWeapon{}; ///< 장비나 시작 스타일(`<Weapon>`). 첫 것을 들고 라운드를 시작한다
         // 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
         PROPERTY( Name = "sidestep" )
@@ -156,8 +158,6 @@ namespace sw
         string _jumpNotation{};
         PROPERTY( Name = "airDash" )
         string _airDashNotation{};
-        PROPERTY( Min = 1 )
-        int32 _health{ 170 };
         PROPERTY( Min = 1 )
         int32 _sidestepFrames{ 16 };
         PROPERTY( Min = 2 )

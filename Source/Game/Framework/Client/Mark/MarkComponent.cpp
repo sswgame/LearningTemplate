@@ -76,14 +76,14 @@ namespace sw
 
     MarkComponent::MarkComponent( GameObject& owner )
         : Component{ owner }
+        , _bSpotting{ SW_FALSE }
+        , _reserved{ 0 }
         , _screen{}
         , _board{}
         , _sentBoard{}
         , _listMarker{}
         , _listOutlined{}
         , _listTeamMark{}
-        , _bSpotting{ SW_FALSE }
-        , _reserved{ 0 }
     {
         setCanEverTick( true );
     }

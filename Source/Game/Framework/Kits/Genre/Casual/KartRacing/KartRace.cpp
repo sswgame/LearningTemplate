@@ -1397,10 +1397,10 @@ namespace sw
     KartGhostPlayer::KartGhostPlayer()
         : _motor{}
         , _timer{}
+        , _boostIndex{ 0 }
         , _pGhost{ nullptr }
         , _pTrack{ nullptr }
         , _frameIndex{ 0 }
-        , _boostIndex{ 0 }
         , _lastBoostPad{ constant::InvalidIndex::kInt32 }
         , _baseSettings{}
         , _coinCount{ 0 }

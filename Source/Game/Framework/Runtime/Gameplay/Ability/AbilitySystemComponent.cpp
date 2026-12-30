@@ -68,7 +68,6 @@ namespace sw
         , _blockedAbilityTagCounts{}
         , _pCatalog{ nullptr }
         , _pClassRegistry{ nullptr }
-        , _time{ 0.0f }
         , _handleIDAllocator{}
         , _effectLog{}
         , _listLockDepth{ 0 }
@@ -85,6 +84,7 @@ namespace sw
         , _maxHealthAttribute{ CombatAttributes::maxHealth() }
         , _bShowDamageNumbers{ SW_FALSE }
         , _bTimeCatchUp{ SW_TRUE }
+        , _time{ 0.0f }
     {
         // 결정: 태그가 바뀌는 길(이펙트 · 어빌리티 · 이펙트 없이 붙인 태그)은 여럿이지만 알림은 집합 하나에서 나온다 — 걸린 동안의 조건과
         // 태그로 발동하는 어빌리티는 그 알림 하나에 건다. 소멸자의 `unregisterAllChanged` 가 함께 푼다.

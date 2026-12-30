@@ -106,6 +106,9 @@ namespace sw
         hashed_string _spotButton{};
         PROPERTY( Category = "Mark", DisplayName = "Spot Magnification", Min = 1.0, Tooltip = "Magnification of the first-person view while the spot button is held" )
         float32 _spotMagnification{ 4.0f };
+        PROPERTY( RuntimeState )
+        uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
+        [[maybe_unused]] uint8 _reserved  : 7;
         PROPERTY( NoSave )
         UIOwnedScreen _screen;
         PROPERTY( NoSave )
@@ -118,8 +121,5 @@ namespace sw
         vector<GameObjectHandle> _listOutlined;
         PROPERTY( NoSave )
         vector<CoopPing> _listTeamMark; ///< 지금 그린 팀 표식
-        PROPERTY( RuntimeState )
-        uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
-        [[maybe_unused]] uint8 _reserved  : 7;
     };
 } // namespace sw

@@ -62,14 +62,14 @@ namespace sw
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        PROPERTY( Category = "Build", DisplayName = "Starts As Site", Min = 0, Max = 1, Tooltip = "An empty site until someone builds it with materials" )
-        uint8 _bStartsAsSite{ SW_FALSE };
         PROPERTY( Category = "Build", DisplayName = "Material", Tooltip = "Item taken from the worker's bag to build or repair" )
         hashed_string _material{};
         PROPERTY( Category = "Build", DisplayName = "Material Count", Min = 0, Tooltip = "Items per build or repair; 0 is free" )
         int32 _materialCount{ 0 };
         PROPERTY( Category = "Build", DisplayName = "Repair Amount", Min = 0.0 )
         float32 _repairAmount{ 50.0f };
+        PROPERTY( Category = "Build", DisplayName = "Starts As Site", Min = 0, Max = 1, Tooltip = "An empty site until someone builds it with materials" )
+        uint8 _bStartsAsSite{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bBuilt{ SW_FALSE };
         PROPERTY( Category = "Barricade", DisplayName = "Max Health", Min = 1.0 )

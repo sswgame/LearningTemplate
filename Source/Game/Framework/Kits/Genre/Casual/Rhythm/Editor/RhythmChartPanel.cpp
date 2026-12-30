@@ -95,6 +95,7 @@ namespace sw::editor
             optional<uint32>                               _selectedNote;
             optional<uint32>                               _selectedTiming;
             int32                                          _laneCount;
+            float32                                        _keysDelta{ 0.0f };    ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
             vector<uint32>                                 _listRowKeyNote{};     ///< 지금 행의 키 → 노트 번호(`collectRow` 순서)
             vector<uint32>                                 _listRowSectionNote{}; ///< 지금 행의 구간 → 노트 번호
             vector<uint32>                                 _listRowKeyTiming{};   ///< 지금 행의 키 → 빠르기 표지 번호
@@ -103,7 +104,6 @@ namespace sw::editor
             optional<LanePress>                            _place{};              ///< 레인의 빈 자리를 눌렀다(노트를 놓는다)
             optional<TimingPress>                          _placeTiming{};        ///< 빠르기 표지 행의 빈 자리를 눌렀다(표지를 놓는다)
             optional<NoteDrag>                             _drag{};               ///< 롱노트를 끌어 놓았다
-            float32                                        _keysDelta{ 0.0f };    ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
 
             LaneTrack( const RhythmChartEditModel& model, const vector<float32>& listMeasureBeat, const optional<uint32> selectedNote, const optional<uint32> selectedTiming )
                 : _listNote{ model.getNoteRows() }

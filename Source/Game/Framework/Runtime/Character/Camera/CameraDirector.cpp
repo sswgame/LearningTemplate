@@ -55,11 +55,11 @@ namespace sw
         , _emptyState{}
         , _outputPose{}
         , _userSettings{}
-        , _oneTakeBlend{}
-        , _pProbe{ nullptr }
         , _bHasPose{ SW_FALSE }
         , _bCutQueued{ SW_FALSE }
         , _reserved{ 0 }
+        , _oneTakeBlend{}
+        , _pProbe{ nullptr }
     {
     }
 

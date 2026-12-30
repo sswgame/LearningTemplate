@@ -102,9 +102,9 @@ namespace sw::editor
     ParkLayoutViewModel::ParkLayoutViewModel()
         : _listRide{}
         , _gatePosition{}
+        , _startingCash{ 0 }
         , _contentHash{ 0 }
         , _selectedRide{}
-        , _startingCash{ 0 }
         , _entryFee{ 0 }
         , _state{ nullopt }
     {

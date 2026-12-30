@@ -44,10 +44,10 @@ namespace sw
         , _busyOrder{}
         , _maxIdleCount{ maxIdleCount }
         , _lifetime{ lifetime }
-        , _createdCount{}
-        , _usageKey{ 0 }
         , _bContractChecked{ SW_FALSE }
         , _bRefused{ SW_FALSE }
+        , _createdCount{}
+        , _usageKey{ 0 }
     {
     }
 

@@ -54,12 +54,12 @@ namespace sw
         /** @brief 한 계정이 한꺼번에 보낼 수 있는 파티 초대 수(버킷 크기)입니다. 서버 전체 창 한도가 그 절반이라 2 이상입니다. */
         PROPERTY( Required, Min = 2 )
         int32 _inviteSentBurst{ 0 };
-        /** @brief 보낸 계정의 초대 한도가 하나 차는 간격(밀리초)입니다. */
-        PROPERTY( Required, Min = 1, Units = ms )
-        Duration _inviteSentRefill{};
         /** @brief 한 계정이 한꺼번에 받을 수 있는 파티 초대 수(버킷 크기)입니다. 여럿이 한 사람에게 몰아 보내는 것을 막습니다. */
         PROPERTY( Required, Min = 2 )
         int32 _inviteReceivedBurst{ 0 };
+        /** @brief 보낸 계정의 초대 한도가 하나 차는 간격(밀리초)입니다. */
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _inviteSentRefill{};
         /** @brief 받는 계정의 초대 한도가 하나 차는 간격(밀리초)입니다. */
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _inviteReceivedRefill{};
@@ -107,8 +107,8 @@ namespace sw
         LobbySnapshot            _lobby{};
         uint64                   _requestTag{ 0 };
         MatchmakingServiceResult _result{ MatchmakingResult::Ok };
-        Duration                 _retryAfter{}; ///< `_result` 가 `kRateLimited` 일 때 창이 열릴 때까지 남은 시간이다
         PartyLobbyOperation      _operation{ PartyLobbyOperation::PartyCreate };
+        Duration                 _retryAfter{}; ///< `_result` 가 `kRateLimited` 일 때 창이 열릴 때까지 남은 시간이다
     };
 
     /**
@@ -315,7 +315,7 @@ namespace sw
         ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`initialize`)
         const IAccountBlockList*            _pBlockList;   ///< 친구 키트의 차단 목록이다. 없으면 null 이다
         int32                               _maxPartySize;
-        PartyLobbySettings                  _policy; ///< 운영 값(`initialize`)
         uint32                              _sequence;
+        PartyLobbySettings                  _policy; ///< 운영 값(`initialize`)
     };
 } // namespace sw

@@ -149,12 +149,12 @@ namespace sw
         , _bPressed{ SW_FALSE }
         , _bPairedStartPending{ SW_FALSE }
         , _bSpatialIndexUser{ SW_FALSE }
+        , _bPairedAbortOnCancel{ SW_FALSE }
+        , _pairedResumeFrames{ 0 }
         , _listGridTarget{}
         , _pairedAnimationPath{}
         , _restore{}
         , _pendingPairedBytes{}
-        , _pairedResumeFrames{ 0 }
-        , _bPairedAbortOnCancel{ SW_FALSE }
     {
     }
 

@@ -155,9 +155,9 @@ namespace sw::editor
         AbilityCatalogEditModel                _model;
         string                                 _pathInput; ///< 경로 칸의 글이다. 확정하면 문서 열기(포커스)로 넘긴다 — 연 문서 경로는 문서 기반이 든다
         fixed_string<constant::buffer::kMax64> _filter;
+        int32                                  _selectedEntry;
         vector<int32>                          _listScratchReference;
         vector<string>                         _listScratchID;
-        int32                                  _selectedEntry;
     };
 
     SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
@@ -174,9 +174,9 @@ namespace sw::editor
         , _model{ getDocumentCommandStack(), &getInheritanceSource() }
         , _pathInput{}
         , _filter{}
+        , _selectedEntry{ constant::InvalidIndex::kInt32 }
         , _listScratchReference{}
         , _listScratchID{}
-        , _selectedEntry{ constant::InvalidIndex::kInt32 }
     {
     }
 

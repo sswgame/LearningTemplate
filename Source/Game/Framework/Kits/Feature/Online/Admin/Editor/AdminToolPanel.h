@@ -74,8 +74,8 @@ namespace sw::editor
         int32                     _announcementPriority;
         int32                     _rollbackHours;
         ServiceSanctionType       _sanctionType;
-        uint32                    _channelNumber;
         ServiceScopedSanctionType _scopedType;
         uint8                     _bRefund;
+        uint32                    _channelNumber;
     };
 } // namespace sw::editor

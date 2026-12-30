@@ -64,14 +64,14 @@ namespace sw
         UnixMilliseconds    _now{ 0 };
         LoginOperation      _operation{ LoginOperation::Login };
         LoginRevokeReason   _revokeReason{ LoginRevokeReason::Administrative };
-        string              _appealText{};
         ServiceSanctionType _sanctionType{ ServiceSanctionType::Suspend };
+        uint8               _bUpdateRecommended{ SW_FALSE };
+        string              _appealText{};
         Secret32            _deviceSecret{};
         string              _attemptPairKey{};     ///< 비밀번호 로그인의 (이름, 주소) 시도 키. 서비스 스레드만 쓰고, 로그인이 되면 지운다
         string              _attemptAccountKey{};  ///< 비밀번호 로그인의 계정(이름) 시도 키. 규칙 밖 이름이면 비어 있다. 낯익은 곳이면 낯익은 곳의 창 키로 바뀐다. 로그인이 되면 지운다
         string              _familiarAccountKey{}; ///< 낯익은 곳의 계정 창 키. 규칙 밖 이름이면 비어 있다
         string              _familiarKey{};        ///< 이 (이름, 주소) 의 낯익은 곳 표지 키. 규칙 밖 이름이면 비어 있다. 로그인이 되면 쓴다
-        uint8               _bUpdateRecommended{ SW_FALSE };
 
         /** @brief 이 요청의 완료 틀입니다(작업 종류 · 요청 태그). */
         LoginCompletion makeCompletion() const

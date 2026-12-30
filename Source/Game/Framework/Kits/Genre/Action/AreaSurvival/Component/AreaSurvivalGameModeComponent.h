@@ -89,12 +89,12 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Player Bot", Tooltip = "The computer also plays survivor 0" )
         uint8 _bPlayerBot{ 0 };
 
+        PROPERTY( RuntimeState )
+        FixedStepTimer                     _timer{ AreaSurvivalMatch::kStep, 0.5f };
         BoundAssetRef<AreaSurvivalCatalog> _pCatalog{};
         BoundAssetRef<RecipeCatalog>       _pRecipes{};
         BoundAssetRef<LootCatalog>         _pLoot{};
         PROPERTY( NoSave )
         AreaSurvivalMatch _match{};
-        PROPERTY( RuntimeState )
-        FixedStepTimer _timer{ AreaSurvivalMatch::kStep, 0.5f };
     };
 } // namespace sw

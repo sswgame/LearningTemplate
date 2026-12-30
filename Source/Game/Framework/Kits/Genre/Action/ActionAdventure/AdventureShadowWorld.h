@@ -78,10 +78,10 @@ namespace sw
         vector<float2> _listPortal{};
         PROPERTY( Tooltip = "The use command at a portal crosses the layers too (into the shadow world and back), without the mirror relic" )
         bool _bUseCrossesPortal{ false };
-        PROPERTY( Tooltip = "Fragments of the shadow world; collecting all of them sets Charm Flag" )
-        vector<AdventureShadowFragmentDef> _listFragment{};
         PROPERTY( Min = 0.1, Units = m )
         float32 _fragmentRadius{ 0.8f };
+        PROPERTY( Tooltip = "Fragments of the shadow world; collecting all of them sets Charm Flag" )
+        vector<AdventureShadowFragmentDef> _listFragment{};
         PROPERTY( Tooltip = "Lamps of the shadow world; its air does not hurt within Lamp Radius of one" )
         vector<float2> _listLamp{};
         PROPERTY( Tooltip = "Walls that stand in one layer only" )

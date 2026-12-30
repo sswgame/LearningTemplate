@@ -96,9 +96,9 @@ namespace sw
             const SurvivalWildlifeDef* _pDef{ nullptr };
             float2                     _position{};
             float32                    _health{ 0.0f };
+            int32                      _target{ kNoSurvivalIndex };
             Duration                   _attackCooldown{};
             Duration                   _respawnLeft{};
-            int32                      _target{ kNoSurvivalIndex };
 
             bool isAlive() const { return _health > 0.0f; }
         };
@@ -171,10 +171,10 @@ namespace sw
         vector<SurvivalCommand>    _listLog{};
         vector<int32>              _listTeamRank{};
         DeterministicRandom32      _random{};
+        uint32                     _seed{ 1 };
         const AreaSurvivalCatalog* _pCatalog{ nullptr };
         const RecipeCatalog*       _pRecipes{ nullptr };
         const LootCatalog*         _pLoot{ nullptr };
-        uint32                     _seed{ 1 };
         uint32                     _stepCount{ 0 };
         bool                       _bEnded{ false };
     };

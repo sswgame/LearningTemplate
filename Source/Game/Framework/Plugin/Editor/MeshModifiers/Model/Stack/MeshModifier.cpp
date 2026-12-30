@@ -242,9 +242,9 @@ namespace sw::editor
         , _gpuType{}
         , _spaceReference{}
         , _gizmo{}
-        , _instanceID{ IdentityToken::make() }
         , _bEnabled{ SW_TRUE }
         , _bWorldSpace{ SW_FALSE }
+        , _instanceID{ IdentityToken::make() }
     {
     }
 

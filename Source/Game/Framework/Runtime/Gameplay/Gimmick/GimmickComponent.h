@@ -265,6 +265,8 @@ namespace sw
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
         PROPERTY( NoSave )
+        uint8 _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
+        PROPERTY( NoSave )
         Gimmick _circuit;
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
@@ -290,7 +292,5 @@ namespace sw
         ValidationContext _issues;
         PROPERTY( NoSave )
         IdentityToken _contentRevision; ///< `getContentRevision`
-        PROPERTY( NoSave )
-        uint8 _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };
 } // namespace sw

@@ -251,6 +251,8 @@ namespace sw
         HousingFurnitureState _furnitureState;
         PROPERTY( NoSave )
         HousingUseResult _lastUse;
+        PROPERTY( NoSave )
+        uint32 _viewRevision; ///< 뷰가 맞춘 레이아웃 판
         PROPERTY( CustomSave )
         HousingLayout _layout;
         PROPERTY( RuntimeState )
@@ -273,14 +275,12 @@ namespace sw
         GameObjectHandle _ghost;
         PROPERTY( NoSave )
         EventBuffer<HousingEditRequest> _outgoingEditBuffer; ///< 클라이언트 — 세션이 다음 틱 뒤에 보낼 요청
-        PROPERTY( NoSave )
-        uint32 _viewRevision; ///< 뷰가 맞춘 레이아웃 판
+        PROPERTY( CustomSave )
+        uint64 _ownerID; ///< 주인 주체(`HousingOwnerID`) — 서버 · 혼자 하는 게임이 쓰고 세이브에 싣는다
         PROPERTY( NoSave )
         uint32 _pendingRequestCount; ///< 클라이언트 — 보냈거나 쌓였고 아직 답이 없는 요청
         PROPERTY( NoSave )
         HousingPlaceResult _lastResult;
-        PROPERTY( CustomSave )
-        uint64 _ownerID; ///< 주인 주체(`HousingOwnerID`) — 서버 · 혼자 하는 게임이 쓰고 세이브에 싣는다
         PROPERTY( NoSave )
         HousingPlotOwner _replicatedOwner; ///< 클라이언트 — 서버가 마지막으로 보낸 주인
         PROPERTY( NoSave )

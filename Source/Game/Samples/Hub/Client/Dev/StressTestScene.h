@@ -272,10 +272,10 @@ namespace sw
             shared_ptr<Mesh> _mesh;
             string           _materialPath;
         };
-        /** @brief 벤치가 섞어 쓰는 메시 종류입니다. 큐브 i 는 i % 종류 수를 쓰며, 재스폰이 같은 종류를 다시 씁니다. */
-        vector<MeshVariant> _listMeshVariant;
         /** @brief 재스폰이 다음에 교체할 큐브 위치입니다(라운드 로빈). */
         uint32 _churnCursor;
+        /** @brief 벤치가 섞어 쓰는 메시 종류입니다. 큐브 i 는 i % 종류 수를 쓰며, 재스폰이 같은 종류를 다시 씁니다. */
+        vector<MeshVariant> _listMeshVariant;
         /// @brief 프레임마다 다시 채우는 배치 쓰기 목록입니다. 큐브마다 세터를 부르지 않습니다(update 주석 참고).
         vector<SceneTransformWrite> _listTransformWrite;
         /** @brief 벤치가 만든 주 광원의 핸들입니다. despawn 이 정리할 때 씁니다. */
@@ -298,8 +298,6 @@ namespace sw
         };
         /** @brief 자리 번호마다 지금 서 있는 캐릭터입니다. */
         vector<BenchCharacter> _listCharacter;
-        /** @brief 다음에 갈아 끼울 캐릭터 자리입니다(라운드 로빈). */
-        uint32 _characterChurnCursor;
         /** @brief `-gv_stressTestPrefab` 의 프리팹 격자입니다. */
         StressTestPrefabField _prefabField;
         /** @brief 반투명 큐브가 쓰는 머티리얼 에셋입니다(블렌드 모드와 퍼뮤테이션이 불투명과 다릅니다). */
@@ -312,6 +310,8 @@ namespace sw
         vector<shared_ptr<MaterialInstance>> _listChurnInstance;
         /** @brief 스트레스용 결정적 난수입니다(고정 시드) — 같은 프레임 수만큼 실행하면 같은 순서라 스크린샷 · 로그를 실행 사이에 비교한다. */
         DeterministicRandom32 _churnRandom;
+        /** @brief 다음에 갈아 끼울 캐릭터 자리입니다(라운드 로빈). */
+        uint32 _characterChurnCursor;
         /** @brief 스트레스가 돈 프레임 수입니다. 키워드를 바꾸는 주기에 씁니다. */
         uint64 _churnFrame;
         /** @brief 외형 교체 스트레스가 돈 프레임 수입니다(`updateAppearanceChurn`). */

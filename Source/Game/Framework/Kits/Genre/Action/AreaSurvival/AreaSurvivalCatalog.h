@@ -75,14 +75,14 @@ namespace sw
         float32 _attack{ 10.0f };
         PROPERTY( Min = 0.0 )
         float32 _range{ 2.0f };
+        PROPERTY( Min = 0 )
+        int32 _experience{ 10 }; ///< 잡은 무기의 숙련 경험치
         PROPERTY( Min = 0.1, Units = s )
         Duration _attackInterval{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0, Units = s )
         Duration _appear{}; ///< 판이 열리고 처음 나오기까지
         PROPERTY( Min = 1.0, Units = s )
         Duration _respawn{ Duration::fromSeconds( 60 ) };
-        PROPERTY( Min = 0 )
-        int32 _experience{ 10 }; ///< 잡은 무기의 숙련 경험치
         PROPERTY( Required )
         hashed_string _lootTable{};
     };

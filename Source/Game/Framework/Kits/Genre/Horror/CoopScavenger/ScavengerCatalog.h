@@ -198,10 +198,10 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         ScavengerHunt _hunt{ ScavengerHunt::Nearest };
-        PROPERTY( Name = "step", Min = 0.05, Units = s )
-        Duration _step{ Duration::fromSeconds( 2 ) }; ///< 한 칸 가는 시간
         PROPERTY( Min = 0.0 )
         float32 _damage{ 25.0f };
+        PROPERTY( Name = "step", Min = 0.05, Units = s )
+        Duration _step{ Duration::fromSeconds( 2 ) }; ///< 한 칸 가는 시간
         PROPERTY( Min = 0 )
         int32 _health{ 0 }; ///< 삽으로 이만큼 치면 죽는다(0 이면 죽지 않는다). 맞으면 걸음이 처음으로 돌아간다(옥토패스의 브레이크)
         PROPERTY( Name = "freezeWatched" )
@@ -276,6 +276,7 @@ namespace sw
         GameCatalog<ScavengerThreatDef>       _threatCatalog{ _elementRows.add<&ScavengerCatalog::_threatCatalog>( "Threat" ) };
         vector<ScavengerBuyRatePoint>         _listBuyRate{ _elementRows.add<&ScavengerCatalog::_listBuyRate>( "BuyRate" ) }; ///< 남은 날 오름차순이다
         ScavengerQuotaDef                     _quota{ _elementRows.add<&ScavengerCatalog::_quota>( "Quota" ) };
+        float32                               _crewHealth; ///< 사람 하나의 체력
         ScavengerDayDef                       _day{ _elementRows.add<&ScavengerCatalog::_day>( "Day" ) };
         ScavengerInventoryDef                 _carry{ _elementRows.add<&ScavengerCatalog::_carry>( "Carry" ) };
         ScavengerPenaltyDef                   _penalty{ _elementRows.add<&ScavengerCatalog::_penalty>( "Penalty" ) };
@@ -283,7 +284,6 @@ namespace sw
         ScavengerSensesDef                    _senses{ _elementRows.add<&ScavengerCatalog::_senses>( "Senses" ) };
         hashed_string                         _terminalShopID;
         hashed_string                         _currency;
-        float32                               _crewHealth; ///< 사람 하나의 체력
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ScavengerCatalog>::load` 로 한 벌을 받습니다. */

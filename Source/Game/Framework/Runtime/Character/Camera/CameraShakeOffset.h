@@ -47,8 +47,8 @@ namespace sw
     struct CameraImpulseDef
     {
         float32  _amplitude{ 1.0f };                        ///< 최대 흔들림(위치는 m, 회전은 그 `_rotationScale` 배 rad)
-        Duration _duration{ Duration::fromSeconds( 0.5 ) }; ///< 길이
         float32  _frequency{ 30.0f };                       ///< 위상 속도(rad/s)
+        Duration _duration{ Duration::fromSeconds( 0.5 ) }; ///< 길이
         Duration _decay{ Duration::zero() };                ///< 지수 감쇠 시간 상수. 0 이면 남은 비율로만 준다
         float32  _falloffRadius{ 0.0f };                    ///< 거리 감쇠 반지름(m). 0 이면 거리와 상관없다
         float32  _rotationScale{ 0.0f };                    ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다

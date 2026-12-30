@@ -46,10 +46,10 @@ namespace sw
         int32 _width{ 1 };
         PROPERTY( Min = 1, Tooltip = "Grid height (1 for voice and video)" )
         int32 _height{ 1 };
-        PROPERTY( Tooltip = "Cells (y * width + x) that hold a trace" )
-        vector<int32> _listTarget;
         PROPERTY( Min = 0, Tooltip = "Cells around the touched one that the tool also reaches" )
         int32 _radius{ 0 };
+        PROPERTY( Tooltip = "Cells (y * width + x) that hold a trace" )
+        vector<int32> _listTarget;
         PROPERTY( Min = 0, Max = 1, Tooltip = "Share of the traces that has to show" )
         float32 _requiredShare{ 1.0f };
         PROPERTY( Min = 0, Tooltip = "Tool uses allowed before the test starts over (0: no limit)" )

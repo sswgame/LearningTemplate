@@ -59,13 +59,13 @@ namespace sw
         float32 _speed{ 1.0f };
         PROPERTY( Category = "Payload", DisplayName = "Rollback Speed", Min = 0.0, Units = "m/s" )
         float32 _rollbackSpeed{ 0.5f };
+        PROPERTY( RuntimeState, Category = "Payload", DisplayName = "Distance", Tooltip = "Runtime" )
+        float32 _distance{ 0.0f };
         PROPERTY( Category = "Payload", DisplayName = "Pusher Tags" )
         TagContainer _pusherTags{};
         PROPERTY( Category = "Payload", DisplayName = "Blocker Tags" )
         TagContainer _blockerTags{};
 
-        PROPERTY( RuntimeState, Category = "Payload", DisplayName = "Distance", Tooltip = "Runtime" )
-        float32 _distance{ 0.0f };
         PROPERTY( RuntimeState, Category = "Payload", DisplayName = "Checkpoint Distance", Tooltip = "Runtime" )
         float32 _checkpointDistance{ 0.0f };
         PROPERTY( RuntimeState, Category = "Payload", DisplayName = "Pusher Count", Tooltip = "Runtime" )

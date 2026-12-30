@@ -196,8 +196,6 @@ namespace sw
         vector<uint32> _listCoopSeat{}; ///< 서버: 넷 자리 → 협동 자리(없으면 `kNoSeat`)
         PROPERTY( NoSave )
         vector<uint64> _listBodyID{}; ///< 클라이언트: 협동 자리 → 몸 오브젝트 번호(0 은 없음)
-        PROPERTY( NoSave, ReadOnly )
-        uint32 _ownSeat{ CoopPawnNetState::kNoSeat }; ///< 클라이언트: 내 협동 자리
         PROPERTY( NoSave )
         vector<ScenePickup> _listPickup{};
         PROPERTY( NoSave )
@@ -206,5 +204,7 @@ namespace sw
         uint8 _bPickupCaptured{ SW_FALSE };
         PROPERTY( NoSave )
         uint8 _bDroppedOverflowReported{ SW_FALSE }; ///< 서버: 칸이 모자란 것을 알렸다
+        PROPERTY( NoSave, ReadOnly )
+        uint32 _ownSeat{ CoopPawnNetState::kNoSeat }; ///< 클라이언트: 내 협동 자리
     };
 } // namespace sw

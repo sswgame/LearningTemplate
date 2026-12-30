@@ -61,6 +61,8 @@ namespace sw
         hashed_string _behavior{}; ///< 무기의 행동 이름(서바이버 시뮬레이션이 읽는다)
         PROPERTY()
         hashed_string _replaces{}; ///< 진화가 대신하는 선택지
+        PROPERTY( Min = 0.0 )
+        float32 _weight{ 1.0f };
         PROPERTY( XMLForm = Repeated, Name = "Require" )
         vector<SkillRank> _listRequirement{}; ///< 자식 `<Require id="whip" rank="8"/>`(랭크를 빼면 1). 영구 강화의 id 를 적으면 산 랭크를 본다(`RunBuild::isAvailable` 의 영구 강화 벌)
         PROPERTY( Name = "excludes" )
@@ -69,8 +71,6 @@ namespace sw
         vector<hashed_string> _listTag{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
         PROPERTY( XMLForm = Repeated, Name = "TagBonus" )
         vector<SkillRank> _listTagBonus{}; ///< 자식 `<TagBonus id="iron" rank="2"/>` — 고르면 그 태그의 개수에 더하는 덧수(수를 빼면 1). `tags` 에 적지 않은 태그도 된다
-        PROPERTY( Min = 0.0 )
-        float32 _weight{ 1.0f };
         PROPERTY( Name = "maxRank", Min = 1 )
         int32 _maxRank{ 1 };
         PROPERTY( Min = 0 )

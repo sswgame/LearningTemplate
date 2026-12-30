@@ -183,9 +183,7 @@ namespace sw
         PROPERTY( RuntimeState )
         GameFlags _flags{};
         PROPERTY( RuntimeState )
-        WorldClock _clock{};
-        PROPERTY( NoSave )
-        uint32                             _weatherSeed;    ///< 날씨를 연 씨앗(다시 묶을 때 같은 씨앗으로 연다)
+        WorldClock                         _clock{};
         SharedAssetBinding<WeatherCatalog> _weatherCatalog; ///< 날씨를 연 카탈로그와 날씨가 가리키는 판(다시 읽기 정리가 놓아도 날씨의 항목 포인터가 끊기지 않는다). 없으면 날씨가 없다
         PROPERTY( CustomSave )
         WeatherState _weather; ///< 손 줄로 싣는다 — 지금 · 이전 날씨를 카탈로그 id 로 다시 찾는다(`WeatherState::serializeState`, 반사는 안쪽 칸만 싣는다)
@@ -206,6 +204,8 @@ namespace sw
         PROPERTY( NoSave )
         uint8                  _bRefusedInScene : 1; ///< 같은 씬에 이미 월드 상태가 있어 등록에서 거절됐다(`onRegister`) — 열리지 않는다
         [[maybe_unused]] uint8 _reserved        : 6;
+        PROPERTY( NoSave )
+        uint32 _weatherSeed; ///< 날씨를 연 씨앗(다시 묶을 때 같은 씨앗으로 연다)
 
     private:
         PROPERTY( Interface = IGameFlagsOwner )

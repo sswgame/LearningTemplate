@@ -187,13 +187,13 @@ namespace sw
         PROPERTY( NoSave )
         SeaVoyageCommand _orders{}; ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
         PROPERTY( NoSave )
+        int32 _predictedDeck{ SeaVoyageSimulation::kPlayerShip }; ///< 클라이언트: `_selfPose` 의 좌표가 놓인 갑판
+        PROPERTY( NoSave )
         SeaCrewRoster _crewRoster{}; ///< 호스트: 조작을 보낸 원격 선원
         PROPERTY( NoSave )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내가 걷는 플레이어의 예측 자리(갑판 로컬)
         PROPERTY( NoSave )
         SeaFighter _predictedPlayer{}; ///< 클라이언트: 예측하는 동안의 속도 · 방향. 자리는 `_selfPose` 가 든다
-        PROPERTY( NoSave )
-        int32 _predictedDeck{ SeaVoyageSimulation::kPlayerShip }; ///< 클라이언트: `_selfPose` 의 좌표가 놓인 갑판
         PROPERTY( NoSave )
         float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )

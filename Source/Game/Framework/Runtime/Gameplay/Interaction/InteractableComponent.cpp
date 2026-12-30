@@ -26,13 +26,13 @@ namespace sw
         : Component{ owner }
         , _bEnabled{ SW_TRUE }
         , _bCooldownCatchUp{ SW_TRUE }
+        , _completedCount{ 0 }
         , _pDef{}
         , _catalogReload{}
         , _appliedHighlight{}
-        , _completed{}
-        , _completedCount{ 0 }
         , _highlightSources{ 0 }
         , _bHasOverride{ SW_FALSE }
+        , _completed{}
         , _arrSpatialEntry{}
     {
     }

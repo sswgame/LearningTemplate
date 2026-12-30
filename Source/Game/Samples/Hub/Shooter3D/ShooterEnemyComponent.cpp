@@ -68,7 +68,6 @@ namespace sw
         , _positionHold{}
         , _restore{}
         , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
-        , _netObjectID{ 0 }
         , _autoPossessBeforeReplica{ PawnAutoPossess::None }
         , _transform{}
         , _bLaunched{ SW_FALSE }
@@ -79,6 +78,7 @@ namespace sw
         , _bHitEventMissingReported{ SW_FALSE }
         , _bReplica{ SW_FALSE }
         , _bBurst{ SW_FALSE }
+        , _netObjectID{ 0 }
     {
     }
 

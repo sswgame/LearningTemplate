@@ -221,6 +221,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         BattleRoyaleHazardType _type{ BattleRoyaleHazardType::Frag };
+        PROPERTY( Min = 1.0, Units = m )
+        float32 _range{ 15.0f }; ///< 던지는 거리
         PROPERTY( Min = 0.0, Units = s )
         Duration _fuse{ Duration::fromSeconds( 2 ) }; ///< 던진 뒤 터지기까지(날아가는 시간 포함)
         PROPERTY( Min = 0.1, Units = m )
@@ -229,8 +231,6 @@ namespace sw
         float32 _damage{ 0.0f }; ///< 파편은 한 번의 피해, 화염은 초당 피해
         PROPERTY( Min = 0.0, Units = s )
         Duration _duration{}; ///< 연막 · 화염이 남는 시간, 섬광의 가장 긴 실명 시간
-        PROPERTY( Min = 1.0, Units = m )
-        float32 _range{ 15.0f }; ///< 던지는 거리
     };
 
     /** @brief 폭격 구역(PUBG 레드 존)입니다. */

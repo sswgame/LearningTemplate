@@ -257,8 +257,6 @@ namespace sw
         static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
 
     private:
-        PROPERTY( Category = "Campaign", DisplayName = "Floors", Min = 2, Tooltip = "Missions in the campaign (the run map is one column wide)" )
-        int32 _floorCount{ 2 };
         PROPERTY( Category = "Campaign", DisplayName = "Node Types", Tooltip = "Run map node types with the floors they can appear on (minFloor / maxFloor); at least one" )
         vector<RunNodeRule> _listNodeRule{};
         PROPERTY( Category = "Campaign", DisplayName = "Roster", Tooltip = "Units the campaign starts with; at least one" )
@@ -267,6 +265,8 @@ namespace sw
         vector<SRPGMissionLayout> _listMission{};
         PROPERTY( Category = "Campaign", DisplayName = "Pilot", Tooltip = "Pilot id (catalog) every unit flies with" )
         CatalogKey<SRPGPilotDef> _pilot{};
+        PROPERTY( Category = "Campaign", DisplayName = "Floors", Min = 2, Tooltip = "Missions in the campaign (the run map is one column wide)" )
+        int32 _floorCount{ 2 };
         PROPERTY( Required, Category = "AI", DisplayName = "Commander AI", Tooltip = "Score weights of the computer commander; every value is required" )
         SRPGCommanderAIRules _aiSettings{};
         PROPERTY( Category = "AI", DisplayName = "AI Step Interval", Tooltip = "Time between two AI unit actions; 0 moves one unit every frame and leaves no speed control", Min = 0.0, Units = s )
@@ -276,6 +276,8 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventType Sounds", Tooltip = "Sound event per SRPGEventType; an empty value is silent (every key must be written)" )
         EnumArray<SRPGEventType, hashed_string> _arrEventSound;
 
+        PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )
+        int32                      _selectedUnit{ constant::InvalidIndex::kInt32 };
         BoundAssetRef<SRPGCatalog> _pCatalog;
         PROPERTY( CustomSave )
         SRPGCampaign _campaign; ///< 지도 · 명단 · 판 결과. 상태는 전장과 함께 쓴다(`serializeGameState`)
@@ -283,17 +285,15 @@ namespace sw
         optional<SRPGBattlefield> _field; ///< 열린 판의 전장(열리지 않았으면 비어 있다). 카탈로그 없는 전장이 형식으로 없다
         PROPERTY( NoSave )
         SRPGCommanderAI _ai; ///< 설정뿐이라 실을 상태가 없다(계획은 부를 때마다 전장에서 세운다)
-        ConsumerToken   _eventToken;
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8         _bAutoBattle{ SW_FALSE }; ///< 플레이어가 켠 자동 전투
+        ConsumerToken _eventToken;
         PROPERTY( NoSave )
         vector<SRPGEvent> _listEvent;
-        PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )
-        int32 _selectedUnit{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         GameSpeedControl _speed{}; ///< AI 걸음 간격에 곱하는 배속과 일시정지. 읽은 배속의 범위는 그 형식의 읽기 검사가 본다
         PROPERTY( RuntimeState )
         Countdown _aiStepTimer{}; ///< 다음 AI 유닛이 움직이기까지 남은 시간(`_aiStepInterval` 이 0 이면 쓰지 않는다)
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bAutoBattle{ SW_FALSE }; ///< 플레이어가 켠 자동 전투
         PROPERTY( NoSave )
         GrowthLog _growthLog; ///< 레벨 오름과 그 출처(명중 · 격파) — 표시용이라 저장하지 않는다
     };

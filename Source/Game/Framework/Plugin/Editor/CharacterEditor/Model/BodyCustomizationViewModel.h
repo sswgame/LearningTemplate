@@ -228,8 +228,8 @@ namespace sw::editor
         struct PreviewCommand
         {
             PreviewAction _action{ PreviewAction::Hit };
-            hashed_string _name;
             uint8         _bOn{ SW_FALSE };
+            hashed_string _name;
         };
         /** @brief @p command 를 몸 @p pBody 에 적용합니다(없으면 하지 않는다). */
         static void applyPreview( GameObject* pBody, const PreviewCommand& command );

@@ -152,6 +152,7 @@ namespace sw
 
     ShooterGameModeComponent::ShooterGameModeComponent( GameObject& owner )
         : MatchGameModeComponent( owner, Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
+        , _pendingHeal{ 0.0f }
         , _listBox{}
         , _listFloor{}
         , _floorStepStartSeconds{ 0.0 }
@@ -172,7 +173,6 @@ namespace sw
         , _listPlayerView{}
         , _listPlayerScratch{}
         , _resultKillCount{}
-        , _pendingHeal{ 0.0f }
         , _profileReload{}
         , _enemyNetIDAllocator{}
         , _bSpawnEnemies{ SW_TRUE }

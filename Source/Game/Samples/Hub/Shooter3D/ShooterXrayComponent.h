@@ -70,6 +70,8 @@ namespace sw
         }
 
     private:
+        PROPERTY( Category = "X-Ray", DisplayName = "Organs", Tooltip = "Organ drawn at a hit in a zone (zones without one show bones only)" )
+        vector<ShooterXrayOrgan> _listOrgan{};
         PROPERTY( Category = "X-Ray", DisplayName = "Bone Colour", Tooltip = "Linear HDR colour of the bones" )
         float4 _boneColor{ 2.5f, 2.8f, 3.0f, 1.0f };
         PROPERTY( Category = "X-Ray", DisplayName = "Broken Colour", Tooltip = "Linear HDR colour of the bones the bullet broke" )
@@ -80,12 +82,8 @@ namespace sw
         float32 _breakRadius{ 0.25f };
         PROPERTY( Category = "X-Ray", DisplayName = "Break Depth", Min = 0.0, Units = m, Tooltip = "How far past the entry point the bullet path breaks bones" )
         float32 _breakDepth{ 1.5f }; ///< 맞은 자리는 히트박스 겉면이다. 큰 몸(QuadShell 몸 상자 0.9 ~ 1.3 m)의 뼈는 안쪽에 있다
-        PROPERTY( Category = "X-Ray", DisplayName = "Organs", Tooltip = "Organ drawn at a hit in a zone (zones without one show bones only)" )
-        vector<ShooterXrayOrgan> _listOrgan{};
 
         // 아래는 연출 상태라 `RuntimeState` 가 아니다 — 킬캠 연출은 리플레이에 실리지 않는 명령 · 사용자 설정(`gv_gore`)을 따라 달라져, 해시에 접으면 재생이 갈린다.
-        PROPERTY( NoSave )
-        GameObjectHandle _hiddenBody{};
         /** @brief 보일 명중이 없다는 `_wantedHit` 값입니다. */
         static constexpr int32 kNoHit = -1;
 
@@ -95,5 +93,7 @@ namespace sw
         int32 _boneCount{ 0 };
         PROPERTY( NoSave )
         int32 _brokenCount{ 0 };
+        PROPERTY( NoSave )
+        GameObjectHandle _hiddenBody{};
     };
 } // namespace sw

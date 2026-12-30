@@ -214,10 +214,10 @@ namespace sw
         VoxelFluid _fluid;
         PROPERTY( NoSave )
         Countdown _fluidTimer;
-        PROPERTY( CustomSave )
-        VoxelSignal _signal;
         PROPERTY( NoSave )
         Countdown _signalTimer;
+        PROPERTY( CustomSave )
+        VoxelSignal _signal;
         PROPERTY( Required, Category = "Mobs", DisplayName = "Spawn Table", Tooltip = "Interval and cap of the night mobs (*.spawns.xml)" )
         AssetRef<SpawnTable> _mobSpawns{};
         PROPERTY( Required, Category = "Mobs", DisplayName = "Mob Rules", Tooltip = "Body, combat and spawn conditions; every value is required" )
@@ -261,9 +261,9 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _islandSlot{ 0 };
         PROPERTY( NoSave )
-        vector<uint8> _listLoadedByte{};
-        PROPERTY( NoSave )
         int32 _islandSaveCount{ 0 };
+        PROPERTY( NoSave )
+        vector<uint8> _listLoadedByte{};
         PROPERTY( NoSave )
         int32 _islandLoadCount{ 0 };
         PROPERTY( NoSave, ReadOnly, Watch = "Voxel.IslandRejects", Tooltip = "Island bytes refused because they do not fit this map" )

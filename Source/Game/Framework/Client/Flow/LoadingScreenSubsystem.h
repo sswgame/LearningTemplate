@@ -178,10 +178,10 @@ namespace sw
         UIOwnedScreen          _saveFailureDialog;
         float32                _shownSeconds;
         uint32                 _loadedFrameCount; ///< 로드가 끝난 뒤 지난 프레임 수 — 새 씬을 그린 프레임의 PSO 상태가 올 때까지 화면을 닫지 않는다
-        float32                _spinnerAngle;
         Subscription           _sceneLoadSubscription;
         Subscription           _saveSavedSubscription;
         Subscription           _saveLoadedSubscription;
         DeterministicRandom32  _tipRandom; ///< 팁 고르기 난수(`setSettings` 가 시드를 다시 설정한다)
+        float32                _spinnerAngle;
     };
 } // namespace sw

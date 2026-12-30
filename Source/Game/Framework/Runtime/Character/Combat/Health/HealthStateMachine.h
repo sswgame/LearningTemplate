@@ -43,10 +43,10 @@ namespace sw
         Duration _shieldRegenDelay{ Duration::fromSeconds( 3 ) }; ///< 마지막 피해 뒤 이만큼 지나야 실드가 찬다
         PROPERTY( Min = 0.0 )
         float32 _shieldRegenRate{ 0.0f }; ///< 초당 실드 회복
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _healthRegenDelay{ Duration::fromSeconds( 5 ) }; ///< 마지막 피해 뒤 이만큼 지나야 체력이 찬다
         PROPERTY( Min = 0.0 )
         float32 _healthRegenRate{ 0.0f }; ///< 초당 체력 회복
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _healthRegenDelay{ Duration::fromSeconds( 5 ) }; ///< 마지막 피해 뒤 이만큼 지나야 체력이 찬다
         PROPERTY( Min = 0.0 )
         float32 _downedHealth{ 100.0f }; ///< 기절 상태의 출혈 체력(이것이 0 이 되면 죽는다)
         PROPERTY( Min = 0.0 )
@@ -55,10 +55,10 @@ namespace sw
         Duration _reviveTime{ Duration::fromSeconds( 5 ) }; ///< 배율 1 로 살리는 데 걸리는 시간
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _reviveHealthRatio{ 0.3f }; ///< 살아난 뒤 체력 = 최대 × 이 비율
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _invulnerableAfterRevive{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _poiseMax{ 0.0f }; ///< 경직 · 다운 게이지(0 = 경직 없음). 0 까지 깎이면 경직 붕괴
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _invulnerableAfterRevive{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0, Units = s )
         Duration _poiseRegenDelay{ Duration::fromSeconds( 2 ) }; ///< 마지막 경직 피해 뒤 이만큼 지나야 찬다
         PROPERTY( Min = 0.0 )

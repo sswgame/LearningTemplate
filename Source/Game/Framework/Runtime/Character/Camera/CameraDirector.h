@@ -188,10 +188,10 @@ namespace sw
         CameraModeState              _emptyState;             ///< 켠 프리셋이 없을 때 `getModeState` 가 내주는 빈 상태
         CameraPose                   _outputPose;
         CameraUserSettings           _userSettings;
-        Duration                     _oneTakeBlend; ///< `setOneTakeBlend` — 컴포넌트가 데이터에서 넣으므로 저장하지 않는다
-        const ICameraCollisionProbe* _pProbe;
         uint8                        _bHasPose   : 1;
         uint8                        _bCutQueued : 1;
         [[maybe_unused]] uint8       _reserved   : 6;
+        Duration                     _oneTakeBlend; ///< `setOneTakeBlend` — 컴포넌트가 데이터에서 넣으므로 저장하지 않는다
+        const ICameraCollisionProbe* _pProbe;
     };
 } // namespace sw

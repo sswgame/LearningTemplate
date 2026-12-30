@@ -247,12 +247,12 @@ namespace sw
         PROPERTY( DisplayName = "Slip Slope", Min = 0.0, Max = 1.57, Units = rad )
         float32 _slipSlopeAngle{ 0.2f }; ///< 이보다 가파른 `_listSlipSurface` 비탈에서 단추 없이 미끄러진다(rad). `_bParkour` 와 상관없다
 
+        PROPERTY( DisplayName = "Recovery Time", Min = 0.0, Units = "s" )
+        float32 _fallenTime{ 1.2f };
         PROPERTY( DisplayName = "Ride Gear" )
         RideGearDef _rideGear{};
         PROPERTY( DisplayName = "More Ride Gear" )
         vector<RideGearDef> _listRideGear{}; ///< 장비 버튼이 `_rideGear` 다음에 차례로 고르는 것(스노우보드 · 인라인 · 아이스 스케이트)
-        PROPERTY( DisplayName = "Recovery Time", Min = 0.0, Units = "s" )
-        float32 _fallenTime{ 1.2f };
         PROPERTY( DisplayName = "Release Cooldown", Min = 0.0, Units = s )
         Duration _releaseCooldown{ Duration::fromSeconds( 0.3 ) }; ///< 벽 · 난간 · 로프를 놓은 뒤 다시 잡지 않는 시간
 

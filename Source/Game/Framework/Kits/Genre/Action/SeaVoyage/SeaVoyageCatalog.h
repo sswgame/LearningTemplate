@@ -41,10 +41,10 @@ namespace sw
         float32 _sinkRatio{ 0.6f };
         PROPERTY( Min = 0 )
         int32 _cannonsPerSide{ 2 };
-        PROPERTY( Min = 0.1, Units = s, Tooltip = "Time to reload one broadside with a full gun crew" )
-        Duration _reloadTime{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0, Tooltip = "Section damage of one ball (1 = the section is broken)" )
         float32 _cannonDamage{ 0.3f };
+        PROPERTY( Min = 0.1, Units = s, Tooltip = "Time to reload one broadside with a full gun crew" )
+        Duration _reloadTime{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 1.0, Units = m )
         float32 _cannonRange{ 40.0f };
         PROPERTY( Min = 1.0, Units = "m/s" )

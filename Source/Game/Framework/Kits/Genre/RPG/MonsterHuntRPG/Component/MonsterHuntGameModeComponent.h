@@ -310,6 +310,8 @@ namespace sw
         AssetRef<QuestCatalog> _quests;
         PROPERTY( Category = "Contract", DisplayName = "Ask Step", Tooltip = "Money asked above the current offer", Min = 1 )
         int32 _askStep{ 30 };
+        PROPERTY( Category = "Gear", DisplayName = "Bomb Damage", Tooltip = "Base damage of a thrown bomb (the bomb's element scales it)", Min = 0.0 )
+        float32 _bombDamage{ 15.0f };
         PROPERTY( Category = "Gear", DisplayName = "Element Chart", Tooltip = "Oil and sign multipliers against the monster (required)" )
         AssetRef<ElementChart> _elementChart;
         PROPERTY( Category = "Gear", DisplayName = "Oil", Tooltip = "Oil item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
@@ -318,8 +320,6 @@ namespace sw
         CatalogKey<ItemDef> _potion{};
         PROPERTY( Category = "Gear", DisplayName = "Bomb", Tooltip = "Bomb item id (item catalog, <MonsterHuntAlchemy type=Bomb>) in the bag; empty = no bombs" )
         CatalogKey<ItemDef> _bomb{};
-        PROPERTY( Category = "Gear", DisplayName = "Bomb Damage", Tooltip = "Base damage of a thrown bomb (the bomb's element scales it)", Min = 0.0 )
-        float32 _bombDamage{ 15.0f };
         PROPERTY( Category = "Gear", DisplayName = "Brew Recipe", Tooltip = "Recipe (recipe catalog) the hunter can brew; empty = no brewing" )
         CatalogKey<RecipeDef> _brewRecipe{};
         PROPERTY( Category = "Gear", DisplayName = "Brew Items", Tooltip = "Item ids in the bag at the start for brewing (list an id twice for two)" )
@@ -378,12 +378,12 @@ namespace sw
         float32 _monsterReach{ 1.5f };
         PROPERTY( Category = "Monster", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _monsterSpeed{ 3.0f };
+        PROPERTY( Category = "Monster", DisplayName = "Enrage Speed Scale", Min = 1.0 )
+        float32 _enrageSpeedScale{ 1.3f };
         PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1, Units = s )
         Duration _monsterAttackInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Monster", DisplayName = "Enrage", Tooltip = "Rage gauge: damage taken fills it (capacity 0 = never); a full gauge enrages for the duration and hits harder" )
         AwakeningRules _enrageRules{};
-        PROPERTY( Category = "Monster", DisplayName = "Enrage Speed Scale", Min = 1.0 )
-        float32 _enrageSpeedScale{ 1.3f };
         PROPERTY( Category = "Contract", DisplayName = "Fatigue Rules", Tooltip = "Daily allowance 'hunt_fatigue' the contracts spend; needed when the contract costs fatigue" )
         PeriodicProgressRules _fatigueRules{};
         PROPERTY( NoSave )
@@ -428,6 +428,8 @@ namespace sw
         PROPERTY( NoSave )
         uint8                  _bWeaknessKnown : 1; ///< `isWeaknessKnown` 의 값(도감이 바뀔 때 `refreshWeaknessKnown` 이 다시 구한다)
         [[maybe_unused]] uint8 _reserved       : 7;
+        PROPERTY( RuntimeState )
+        MonsterHuntPhase _phase{ MonsterHuntPhase::Haggle };
         PROPERTY( CustomSave )
         optional<Inventory> _bag; ///< 의뢰를 열 때 만든다(`initializeBag`) — 의뢰가 있으면 가방도 있다
         PROPERTY( CustomSave )
@@ -456,8 +458,6 @@ namespace sw
         int32 _playerHP{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.MonsterHP", Tooltip = "HP of the monster" )
         int32 _monsterHP{ 0 };
-        PROPERTY( RuntimeState )
-        MonsterHuntPhase _phase{ MonsterHuntPhase::Haggle };
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )

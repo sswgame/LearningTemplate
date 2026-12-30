@@ -144,15 +144,15 @@ namespace sw
         PROPERTY( RuntimeState )
         VelmoraPhase _phase{ VelmoraPhase::Explore };
         PROPERTY( RuntimeState )
-        AdventureTargeting _targeting{}; ///< 싸움 중 주목 상태(대상 · 회피 · 무적 남은 시간). 싸움이 닫히면 놓는다
-        PROPERTY( NoSave )
-        vector<LockOnCandidate> _listLockCandidate{}; ///< 걸음마다 다시 채우는 그릇(상태 아님)
-        PROPERTY( RuntimeState )
         uint8 _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
         PROPERTY( RuntimeState )
         uint8 _bDashQueued : 1; ///< 다음 걸음이 쓸 대시 누름
         PROPERTY( RuntimeState )
         uint8                  _bTargetHeld : 1; ///< 주목 버튼을 누르고 있다(마지막으로 넘어온 값)
         [[maybe_unused]] uint8 _reserved    : 5;
+        PROPERTY( RuntimeState )
+        AdventureTargeting _targeting{}; ///< 싸움 중 주목 상태(대상 · 회피 · 무적 남은 시간). 싸움이 닫히면 놓는다
+        PROPERTY( NoSave )
+        vector<LockOnCandidate> _listLockCandidate{}; ///< 걸음마다 다시 채우는 그릇(상태 아님)
     };
 } // namespace sw

@@ -73,9 +73,9 @@ namespace sw
     ShooterViewComponent::ShooterViewComponent( GameObject& owner )
         : Component{ owner }
         , _hitPause{ Duration::fromMilliseconds( 450 ) }
+        , _aimWeight{ 0.0f }
         , _locomotion{ Duration::fromSeconds( 0.25 ) }
         , _mapClipFootSpeed{}
-        , _aimWeight{ 0.0f }
         , _shootWeight{ 0.0f }
         , _hitTimer{}
         , _bodyYaw{ 0.0f }

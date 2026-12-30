@@ -285,6 +285,8 @@ namespace sw
 
         PROPERTY( Tooltip = "How occluders between the target and the camera are shown (Fade: whole mesh, Hole: a screen circle around the target)" )
         CameraOcclusionMode _mode{ CameraOcclusionMode::None };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Hole radius as a fraction of the screen height" )
+        float32 _holeRadius{ 0.2f };
         PROPERTY( Name = "layers", Tooltip = "Physics layers whose objects fade instead of blocking (required, like the Collision layers)" )
         vector<hashed_string> _listLayer{};
         PROPERTY( Min = 0.0, Tooltip = "Radius of the probe sphere", Units = m )
@@ -293,8 +295,6 @@ namespace sw
         float32 _opacity{ 0.25f };
         PROPERTY( Min = 0.0, Tooltip = "Time to fade in and out", Units = s )
         Duration _fade{ Duration::fromSeconds( 0.25 ) };
-        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Hole radius as a fraction of the screen height" )
-        float32 _holeRadius{ 0.2f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Width of the hole's soft edge as a fraction of the screen height" )
         float32 _holeSoftness{ 0.08f };
         PROPERTY( Min = 0.0, Tooltip = "The followed target dithers away as the camera comes closer than this (0: off, for first person and fixed views)", Units = m )
@@ -372,10 +372,10 @@ namespace sw
 
         PROPERTY( Min = 0.0, Tooltip = "Half the sweep angle" )
         Radians _yawAmplitude{};
-        PROPERTY( Min = 0.01, Tooltip = "Time of one full sweep there and back", Units = s )
-        Duration _period{ Duration::fromSeconds( 8 ) };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Start phase as a fraction of the period" )
         float32 _phase{ 0.0f };
+        PROPERTY( Min = 0.01, Tooltip = "Time of one full sweep there and back", Units = s )
+        Duration _period{ Duration::fromSeconds( 8 ) };
     };
 
     /**
@@ -434,11 +434,11 @@ namespace sw
         PROPERTY()
         CameraLensDef _lens{};
         PROPERTY()
+        CameraConfinerDef _confiner{};
+        PROPERTY()
         CameraDampingDef _damping{};
         PROPERTY()
         CameraInputDef _input{};
-        PROPERTY()
-        CameraConfinerDef _confiner{};
         PROPERTY()
         CameraFramingDef _framing{};
         PROPERTY()

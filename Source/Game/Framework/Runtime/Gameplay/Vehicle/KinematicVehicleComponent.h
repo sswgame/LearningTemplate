@@ -131,8 +131,6 @@ namespace sw
         PROPERTY( NoSave )
         PhysicsGround _ground;
         PROPERTY( NoSave )
-        SceneTeleportCursor _teleport; ///< 바깥의 순간이동을 모터에 옮긴다(모터가 자리를 쥔다)
-        PROPERTY( NoSave )
         vector<KinematicVehicleEvent> _listFrameEvent; ///< 이번 틱에 모터가 낸 일
         PROPERTY( NoSave )
         KinematicVehicleInput _lastInput;
@@ -144,6 +142,8 @@ namespace sw
         uint8 _bUsePhysicsGround : 1;
         PROPERTY( NoSave )
         uint8 _bReady : 1; ///< 튜닝 · 땅 · 레일을 갖춰 달리는 중이다(시작이 오류였으면 꺼짐). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
+        PROPERTY( NoSave )
+        SceneTeleportCursor _teleport; ///< 바깥의 순간이동을 모터에 옮긴다(모터가 자리를 쥔다)
 
         PROPERTY( Interface = IBoostable )
         BoostReceiverPort<KinematicVehicleComponent> _boostReceiverPort{ *this };

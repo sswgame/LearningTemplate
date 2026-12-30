@@ -122,8 +122,8 @@ namespace sw
         , _listGradeScale{}
         , _honorReputation{}
         , _bondCurve{}
-        , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
+        , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
     {
         _listGradeScale.assign( std::begin( WesternCatalogInternal::kArrDefaultGradeScale ), std::end( WesternCatalogInternal::kArrDefaultGradeScale ) );
     }

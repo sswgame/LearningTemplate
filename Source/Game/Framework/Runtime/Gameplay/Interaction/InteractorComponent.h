@@ -137,14 +137,14 @@ namespace sw
     private:
         PROPERTY( Category = "Interaction", DisplayName = "Space", Tooltip = "3D distance and view, or the 2D XY plane" )
         InteractionSpace _space{ InteractionSpace::Space3D };
+        PROPERTY( Category = "Interaction", DisplayName = "Line Of Sight", Tooltip = "Ask the physics world whether the target is visible" )
+        uint8 _bUseLineOfSight : 1;
         PROPERTY( Category = "Interaction", DisplayName = "Eye Offset", Tooltip = "Eye point above the owner origin", Units = m )
         float3 _eyeOffset{ 0.0f, 1.6f, 0.0f };
         PROPERTY( Category = "Interaction", DisplayName = "Facing 2D", Tooltip = "View direction in 2D (left or right)" )
         float3 _facing2D{ 1.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Interaction", DisplayName = "Interact Button", Tooltip = "Intent button of this object's pawn that interacts (empty: the game feeds the input)" )
         hashed_string _interactButton{};
-        PROPERTY( Category = "Interaction", DisplayName = "Line Of Sight", Tooltip = "Ask the physics world whether the target is visible" )
-        uint8 _bUseLineOfSight : 1;
         PROPERTY( Category = "Interaction", DisplayName = "Keep Distance Scale", Tooltip = "A focused target stays focused until it is this many times its reach away (hysteresis)", Min = 1.0 )
         float32 _keepDistanceScale{ kDefaultKeepDistanceScale };
         PROPERTY( RuntimeState, Inspector = Hidden )
@@ -183,6 +183,10 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bSpatialIndexUser; ///< 씬 공간 색인의 `_space` 층 사용자로 세어졌다(BeginPlay ~ EndPlay)
         PROPERTY( NoSave )
+        uint8 _bPairedAbortOnCancel; ///< 쥔 페어드 세션이 진행 중인 상호작용의 것이다. 취소하면 중단하고, 완료한 뒤에는 자기 끝까지 간다
+        PROPERTY( NoSave )
+        uint16 _pairedResumeFrames; ///< 페어드 진행을 다시 세우려고 기다린 틱 수. 상한을 넘으면 경고하고 버린다
+        PROPERTY( NoSave )
         vector<Component*> _listGridTarget; ///< 공간 색인 질의 결과(틱마다 다시 채운다)
         PROPERTY( NoSave )
         string _pairedAnimationPath; ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
@@ -190,9 +194,5 @@ namespace sw
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( NoSave )
         vector<uint8> _pendingPairedBytes; ///< 참가자가 준비되기를 기다리는 페어드 진행
-        PROPERTY( NoSave )
-        uint16 _pairedResumeFrames; ///< 페어드 진행을 다시 세우려고 기다린 틱 수. 상한을 넘으면 경고하고 버린다
-        PROPERTY( NoSave )
-        uint8 _bPairedAbortOnCancel; ///< 쥔 페어드 세션이 진행 중인 상호작용의 것이다. 취소하면 중단하고, 완료한 뒤에는 자기 끝까지 간다
     };
 } // namespace sw
