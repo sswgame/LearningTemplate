@@ -47,8 +47,8 @@ namespace sw
         IFitOperator( const IFitOperator& )            = delete;
         IFitOperator& operator=( const IFitOperator& ) = delete;
 
-        /** @brief 테이블이 연산을 고를 때 쓰는 이름입니다. */
-        virtual const hashed_string& getName() const = 0;
+        /** @brief 테이블이 연산을 고를 때 쓰는 이름입니다. 정적 등록자가 이름 풀보다 먼저 부르므로 글자 그대로 돌려줍니다. */
+        virtual string_view getName() const = 0;
         /** @brief 도는 단계입니다. */
         virtual FitPhase getPhase() const = 0;
         /** @brief 이 인자 이름을 아는지 반환합니다. 테이블을 로드할 때 호출합니다(모르는 인자는 오류입니다). */

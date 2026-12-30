@@ -21,11 +21,7 @@ namespace
     public:
         static constexpr const utf8* kMessageID = "Test.FitCustomOperator";
 
-        const hashed_string& getName() const override
-        {
-            static const hashed_string s_name( "Custom" );
-            return s_name;
-        }
+        string_view getName() const override { return "Custom"; }
         FitPhase getPhase() const override { return FitPhase::Validate; }
         bool     canAcceptArgument( const hashed_string& ) const override { return false; }
         void     execute( FitSolveState& state, const PairContext& ) const override { state._pReport->addMessage( kMessageID, "custom operator ran" ); }

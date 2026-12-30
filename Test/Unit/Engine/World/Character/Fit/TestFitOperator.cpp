@@ -38,18 +38,18 @@ namespace
     class FitOperatorTestCustomOperator final : public IFitOperator
     {
     public:
-        explicit FitOperatorTestCustomOperator( const hashed_string& name )
+        explicit FitOperatorTestCustomOperator( string_view name )
             : _name{ name }
         {
         }
 
-        const hashed_string& getName() const override { return _name; }
+        string_view getName() const override { return _name; }
         FitPhase             getPhase() const override { return FitPhase::Validate; }
         bool                 canAcceptArgument( const hashed_string& ) const override { return false; }
         void                 execute( FitSolveState&, const IFitOperator::PairContext& ) const override {}
 
     private:
-        hashed_string _name;
+        string_view _name;
     };
 
     /** @brief 안쪽 부품(0)과 바깥 부품(1)의 풀이 상태입니다. 형상 · 프로필 · 고리를 채우고 `populate` 를 부른 뒤 연산을 겁니다. 겹마다 부품 하나입니다. */
@@ -227,9 +227,9 @@ SW_TEST_CASE( FitOperatorTest, SubscribeRejectsDuplicateEmptyAndNull )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_LOG( "Registration.EmptyName" );
     SW_EXPECT_LOG( "Registration.NullItem" );
-    const FitOperatorTestCustomOperator duplicate{ hashed_string( "shrink" ) }; // 이름은 대소문자를 가리지 않는다
-    const FitOperatorTestCustomOperator unnamed{ hashed_string{} };
-    const FitOperatorTestCustomOperator custom{ hashed_string( "Custom" ) };
+    const FitOperatorTestCustomOperator duplicate{ "shrink" }; // 이름은 대소문자를 가리지 않는다
+    const FitOperatorTestCustomOperator unnamed{ string_view{} };
+    const FitOperatorTestCustomOperator custom{ "Custom" };
 
     SW_EXPECT_FALSE( IFitOperator::subscribe( &duplicate ).isActive() );
     SW_REQUIRE_NOT_NULL( IFitOperator::find( hashed_string( "Shrink" ) ) );

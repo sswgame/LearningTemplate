@@ -146,13 +146,9 @@ namespace sw
         class FitShrinkOperator final : public IFitOperator
         {
         public:
-            const hashed_string& getName() const override
-            {
-                static const hashed_string s_name( "Shrink" );
-                return s_name;
-            }
-            FitPhase getPhase() const override { return FitPhase::Deform; }
-            bool     canAcceptArgument( const hashed_string& name ) const override
+            string_view getName() const override { return "Shrink"; }
+            FitPhase    getPhase() const override { return FitPhase::Deform; }
+            bool        canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "strength", "margin", "searchDistance", "falloffWidth" };
                 return IFitOperatorInternal::containsName( name, kArrArgument );
@@ -254,13 +250,9 @@ namespace sw
         class FitPushOperator final : public IFitOperator
         {
         public:
-            const hashed_string& getName() const override
-            {
-                static const hashed_string s_name( "Push" );
-                return s_name;
-            }
-            FitPhase getPhase() const override { return FitPhase::Deform; }
-            bool     canAcceptArgument( const hashed_string& name ) const override
+            string_view getName() const override { return "Push"; }
+            FitPhase    getPhase() const override { return FitPhase::Deform; }
+            bool        canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "strength", "distance", "searchDistance", "falloffWidth" };
                 return IFitOperatorInternal::containsName( name, kArrArgument );
@@ -316,13 +308,9 @@ namespace sw
         class FitCutOperator final : public IFitOperator
         {
         public:
-            const hashed_string& getName() const override
-            {
-                static const hashed_string s_name( "Cut" );
-                return s_name;
-            }
-            FitPhase getPhase() const override { return FitPhase::Coverage; }
-            bool     canAcceptArgument( const hashed_string& name ) const override
+            string_view getName() const override { return "Cut"; }
+            FitPhase    getPhase() const override { return FitPhase::Coverage; }
+            bool        canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "distance" };
                 return IFitOperatorInternal::containsName( name, kArrArgument );
@@ -366,13 +354,9 @@ namespace sw
         class FitReportOperator final : public IFitOperator
         {
         public:
-            const hashed_string& getName() const override
-            {
-                static const hashed_string s_name( "Report" );
-                return s_name;
-            }
-            FitPhase getPhase() const override { return FitPhase::Validate; }
-            bool     canAcceptArgument( const hashed_string& name ) const override
+            string_view getName() const override { return "Report"; }
+            FitPhase    getPhase() const override { return FitPhase::Validate; }
+            bool        canAcceptArgument( const hashed_string& name ) const override
             {
                 static constexpr const utf8* kArrArgument[] = { "tolerance", "searchDistance" };
                 return IFitOperatorInternal::containsName( name, kArrArgument );
@@ -448,7 +432,7 @@ namespace sw
 
     Subscription IFitOperator::subscribe( const IFitOperator* pOperator )
     {
-        const string_view name = pOperator != nullptr ? pOperator->getName().view() : string_view{};
+        const string_view name = pOperator != nullptr ? pOperator->getName() : string_view{};
         return IFitOperatorInternal::getOperators().subscribe( pOperator, "Fit operator", name );
     }
 } // namespace sw
