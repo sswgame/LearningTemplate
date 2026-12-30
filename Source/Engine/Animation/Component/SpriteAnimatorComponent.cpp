@@ -8,6 +8,7 @@
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/IAnimationNotifyListener.h"
+#include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"

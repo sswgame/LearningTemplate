@@ -324,8 +324,8 @@ namespace sw
         SkeletalMeshComponent*                   pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseModifierComponent::isAnimationActive, &PoseModifierComponent::getPoseAccess, &PoseModifierComponent::runAnimationPhase>()
-                .withPrepare<&PoseModifierComponent::prepareFrame>()
-                .withMeshDetached<&PoseModifierComponent::onAnimationMeshDetached>();
+                .with<&AnimationPhaseTaskTable::_prepare, &PoseModifierComponent::prepareFrame>()
+                .with<&AnimationPhaseTaskTable::_meshDetached, &PoseModifierComponent::onAnimationMeshDetached>();
         _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
         _boundSkeletonID = ( _phaseTaskLink.findSkeletalMesh() != nullptr ) ? _phaseTaskLink.findSkeletalMesh()->getSkeleton().getContentID() : IdentityToken{};
         if ( _phaseTaskLink.findSkeletalMesh() == nullptr || _asset == nullptr )

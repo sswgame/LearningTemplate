@@ -14,6 +14,7 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/IAnimationNotifyListener.h"
+#include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -895,14 +896,15 @@ namespace sw
         SkeletalMeshComponent*                   pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&SkeletalAnimatorComponent::isAnimationActive, &SkeletalAnimatorComponent::getPoseAccess, &SkeletalAnimatorComponent::runAnimationPhase>()
-                .withAssetsReady<&SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
-                .withPrepare<&SkeletalAnimatorComponent::prepareAnimationFrame>()
-                .withSyncPlayer<&SkeletalAnimatorComponent::findSyncPlayer>()
-                .withCapture<&SkeletalAnimatorComponent::captureAnimationResult>()
-                .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame, &SkeletalAnimatorComponent::isFinishNeeded>()
+                .with<&AnimationPhaseTaskTable::_assetsReady, &SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
+                .with<&AnimationPhaseTaskTable::_prepare, &SkeletalAnimatorComponent::prepareAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_syncPlayer, &SkeletalAnimatorComponent::findSyncPlayer>()
+                .with<&AnimationPhaseTaskTable::_capture, &SkeletalAnimatorComponent::captureAnimationResult>()
+                .with<&AnimationPhaseTaskTable::_finish, &SkeletalAnimatorComponent::finishAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_finishNeeded, &SkeletalAnimatorComponent::isFinishNeeded>()
                 .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
-                .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
-                .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();
+                .with<&AnimationPhaseTaskTable::_meshDetached, &SkeletalAnimatorComponent::onAnimationMeshDetached>()
+                .with<&AnimationPhaseTaskTable::_debugState, &SkeletalAnimatorComponent::collectDebugState>();
         const bool bChanged = _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
         if ( bChanged && pSkeletalMesh == nullptr )
             SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", getOwnerName().c_str() );

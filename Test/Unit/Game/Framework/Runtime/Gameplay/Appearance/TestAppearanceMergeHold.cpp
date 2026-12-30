@@ -34,7 +34,7 @@ namespace
 
     constexpr AnimationPhaseTaskTable kAppearanceMergeHoldTask =
         AnimationPhaseTaskTable::make<&AppearanceMergeHoldTestTask::isAnimationActive, &AppearanceMergeHoldTestTask::getPoseAccess, &AppearanceMergeHoldTestTask::runAnimationPhase>()
-            .withAssetsReady<&AppearanceMergeHoldTestTask::pollAnimationAssetsReady>();
+            .with<&AnimationPhaseTaskTable::_assetsReady, &AppearanceMergeHoldTestTask::pollAnimationAssetsReady>();
 
     /** @brief 씬 프레임의 도착 단계(등장 대기 · 진행) 한 번의 프레임 시간(초)입니다. */
     constexpr GameSeconds kAppearanceMergeHoldFrameSeconds{ 1.0f / 60.0f };

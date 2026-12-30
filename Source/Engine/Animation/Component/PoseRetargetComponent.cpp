@@ -121,8 +121,8 @@ namespace sw
         SkeletalMeshComponent*                   pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseRetargetComponent::isAnimationActive, &PoseRetargetComponent::getPoseAccess, &PoseRetargetComponent::runAnimationPhase>()
-                .withFinish<&PoseRetargetComponent::finishAnimationFrame>()
-                .withMeshDetached<&PoseRetargetComponent::onAnimationMeshDetached>();
+                .with<&AnimationPhaseTaskTable::_finish, &PoseRetargetComponent::finishAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_meshDetached, &PoseRetargetComponent::onAnimationMeshDetached>();
         _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
     }
 

@@ -44,7 +44,7 @@ namespace AnimationVisibilityTickTestInternal
         {
             static constexpr AnimationPhaseTaskTable kPhaseTask =
                 AnimationPhaseTaskTable::make<&ScriptedSwingTask::isAnimationActive, &ScriptedSwingTask::getPoseAccess, &ScriptedSwingTask::runAnimationPhase>()
-                    .withFinish<&ScriptedSwingTask::finishAnimationFrame>();
+                    .with<&AnimationPhaseTaskTable::_finish, &ScriptedSwingTask::finishAnimationFrame>();
             return kPhaseTask;
         }
 
@@ -147,7 +147,7 @@ namespace AnimationVisibilityTickTestInternal
         {
             static constexpr AnimationPhaseTaskTable kPhaseTask =
                 AnimationPhaseTaskTable::make<&PrepareRecordTask::isAnimationActive, &PrepareRecordTask::getPoseAccess, &PrepareRecordTask::runAnimationPhase>()
-                    .withPrepare<&PrepareRecordTask::prepareAnimationFrame>();
+                    .with<&AnimationPhaseTaskTable::_prepare, &PrepareRecordTask::prepareAnimationFrame>();
             return kPhaseTask;
         }
 
@@ -166,7 +166,7 @@ namespace AnimationVisibilityTickTestInternal
         static const AnimationPhaseTaskTable& getPhaseTaskTable()
         {
             static constexpr AnimationPhaseTaskTable kPhaseTask =
-                AnimationPhaseTaskTable::makeWithoutPhases<&TipCaptureTask::isAnimationActive>().withCapture<&TipCaptureTask::captureTip>();
+                AnimationPhaseTaskTable::makeWithoutPhases<&TipCaptureTask::isAnimationActive>().with<&AnimationPhaseTaskTable::_capture, &TipCaptureTask::captureTip>();
             return kPhaseTask;
         }
 
@@ -210,7 +210,8 @@ namespace AnimationVisibilityTickTestInternal
         static const AnimationPhaseTaskTable& getPhaseTaskTable()
         {
             static constexpr AnimationPhaseTaskTable kPhaseTask = AnimationPhaseTaskTable::makeWithoutPhases<&OptionalFinishTask::isAnimationActive>()
-                                                                      .withFinish<&OptionalFinishTask::finishAnimationFrame, &OptionalFinishTask::isFinishNeeded>();
+                                                                      .with<&AnimationPhaseTaskTable::_finish, &OptionalFinishTask::finishAnimationFrame>()
+                                                                      .with<&AnimationPhaseTaskTable::_finishNeeded, &OptionalFinishTask::isFinishNeeded>();
             return kPhaseTask;
         }
 

@@ -12,7 +12,7 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
 #include "Engine/Animation/IAnimationNotifyListener.h"
-#include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipPlayable.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -21,7 +21,10 @@
 
 namespace sw
 {
+    struct AnimationDebugState;
+
     class AnimationGraphAsset;
+    class AnimationSubsystem;
     class SpriteAnimatorComponent;
     class SpriteClipAsset;
     class SpriteComponent;

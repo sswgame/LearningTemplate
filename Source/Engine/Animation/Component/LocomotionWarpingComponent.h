@@ -16,8 +16,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
-#include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Scene/AnimationPhaseTask.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
 

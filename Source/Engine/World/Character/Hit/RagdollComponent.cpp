@@ -288,8 +288,8 @@ namespace sw
         unlinkFromUnit();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&RagdollComponent::isAnimationActive, &RagdollComponent::getPoseAccess, &RagdollComponent::runAnimationPhase>()
-                .withFinish<&RagdollComponent::finishAnimationFrame>()
-                .withMeshDetached<&RagdollComponent::onAnimationMeshDetached>();
+                .with<&AnimationPhaseTaskTable::_finish, &RagdollComponent::finishAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_meshDetached, &RagdollComponent::onAnimationMeshDetached>();
         _phaseTaskLink.link( pUnit, kPhaseTask, *this );
         if ( pUnit != nullptr )
         {

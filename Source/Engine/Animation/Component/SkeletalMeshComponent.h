@@ -14,9 +14,10 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
+#include "Engine/Animation/Scene/AnimationPhaseTask.h"
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
-#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -28,6 +29,7 @@
 
 namespace sw
 {
+    class AnimationSubsystem;
     class Mesh;
     class SkeletalMeshComponent;
     class Skeleton;
@@ -314,14 +316,14 @@ namespace sw
         [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex, uint64 updateFrame );
         /** @brief 작업들의 `prepareAnimationFrame` 을 등록 순서로 부릅니다(게임 스레드 — 다른 오브젝트를 읽는 스냅샷 자리). */
         void prepareAnimationTasks();
-        /** @brief 동기 그룹에 든 플레이어(`withSyncPlayer`)를 내는 작업이 있으면 true 입니다(시간 단계를 돌린 워커가 이어서 묻는다 — 주인은 읽기만). */
+        /** @brief 동기 그룹에 든 플레이어(`AnimationPhaseTaskTable::_syncPlayer`)를 내는 작업이 있으면 true 입니다(시간 단계를 돌린 워커가 이어서 묻는다 — 주인은 읽기만). */
         bool hasSyncPlayer() const;
         /** @brief 단계 하나를 처리합니다(워커). */
         void runAnimationPhase( AnimationPhase phase );
-        /** @brief 네 포즈 단계 뒤에 작업들의 캡처 훅(`withCapture`)을 부릅니다(워커). */
+        /** @brief 네 포즈 단계 뒤에 작업들의 캡처 훅(`AnimationPhaseTaskTable::_capture`)을 부릅니다(워커). */
         void captureAnimationResult() const;
         /**
-         * @brief 이번 프레임에 마무리(`finishAnimationFrame`)가 할 일이 있는 작업이 하나라도 있으면 true 입니다(캡처 뒤 워커가 묻는다 — `AnimationPhaseTaskTable::FinishNeededFunction`).
+         * @brief 이번 프레임에 마무리(`finishAnimationFrame`)가 할 일이 있는 작업이 하나라도 있으면 true 입니다(캡처 뒤 워커가 묻는다 — `AnimationPhaseTaskTable::_finishNeeded`).
          * @details 거짓이면 `AnimationSubsystem` 의 직렬 마무리 순회가 이 유닛을 건드리지 않는다 — 작업이 없는 부품, 알림도 루트 모션도 없는 애니메이터가 그렇다.
          */
         bool isFinishNeeded() const;
@@ -331,7 +333,7 @@ namespace sw
         void collectSyncPlayers( vector<AnimationPlayer*>& inoutListPlayer, vector<float32>& inoutListWeight, vector<hashed_string>& inoutListGroup );
 
     protected:
-        /** @brief 등록한 작업(애니메이터)이 모두 에셋을 다 읽었으면 true 입니다(`AnimationPhaseTaskTable::AssetsReadyFunction`). */
+        /** @brief 등록한 작업(애니메이터)이 모두 에셋을 다 읽었으면 true 입니다(`AnimationPhaseTaskTable::_assetsReady`). */
         bool pollReadyToAppear() override;
         /**
          * @brief 메시가 바뀔 때마다 스킨 원본을 다시 정합니다(`resolveSkinInstanceMesh`). 군중 판정이 읽는 원본이 메시 지정 순서에 기대지 않게 합니다.

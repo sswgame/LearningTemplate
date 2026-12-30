@@ -16,7 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Scene/AnimationPhaseTask.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
@@ -656,7 +656,7 @@ namespace sw
         /** @brief 소켓 작업의 캡처 훅입니다(워커). 마무리 `refreshSocketTransforms` 가 떠 둔 것을 씁니다. */
         void captureSocketPose( const SkeletalMeshComponent& body ) { _socketPose.capture( body ); }
         /**
-         * @brief 마무리(`refreshSocketTransforms`)가 할 일이 있으면 true 입니다(워커, 캡처 뒤 — `AnimationPhaseTaskTable::FinishNeededFunction`).
+         * @brief 마무리(`refreshSocketTransforms`)가 할 일이 있으면 true 입니다(워커, 캡처 뒤 — `AnimationPhaseTaskTable::_finishNeeded`).
          *        포즈가 바뀌었거나(`SocketPose::isStale`), 몸 메시가 주 컴포넌트와 따로일 때(몸만 움직여도 부품 자리가 바뀐다)입니다.
          *        몸 메시가 주 컴포넌트이고 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
          */
