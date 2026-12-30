@@ -15,8 +15,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/System/Config/IConfig.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -114,7 +112,7 @@ namespace sw
 
     /** @brief 전용 서버의 운영 설정 전체입니다(파일 하나). */
     REFLECT()
-    struct SW_API ServerConfig : IConfig
+    struct SW_API ServerConfig
     {
         REFLECT_BODY();
 
@@ -278,7 +276,7 @@ namespace sw
         /**
          * @brief 서비스 TLS 1.3 인증서(PEM, 체인 포함) 경로입니다 — 네트워크 보안 제공자의 서버 TLS 문맥에 그대로 넘깁니다.
          * @details 둘 다 비면 Dev 에서만 `build/Cache/Certificates/` 의 개발용 자체 서명 인증서, Shipping 은 서비스 포트를 열 때 오류입니다.
-         *          상대 경로는 이 설정 파일이 아니라 프로젝트 루트 기준(ConfigSubsystem 와 같다)입니다.
+         *          상대 경로는 이 설정 파일이 아니라 프로젝트 루트 기준(`ConfigReader::resolveConfigPath` 와 같다)입니다.
          */
         PROPERTY()
         string _tlsCertificateFile{};
@@ -303,7 +301,7 @@ namespace sw
 
         /**
          * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 연결 상한 · 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
-         * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionParams::tryMakeServer`)도
+         * @details 설정 읽기(`ConfigReader::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionParams::tryMakeServer`)도
          *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
          */
         void validate( ValidationContext& context ) const;

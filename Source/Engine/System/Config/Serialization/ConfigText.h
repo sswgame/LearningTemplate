@@ -1,6 +1,6 @@
 /**
  * @file ConfigText.h
- * @brief 설정 JSON 글을 글로 다루는 함수 묶음입니다(섹션 떼어 내기 · 두 글의 같은 칸 찾기). 값은 `ConfigSubsystem` 이 형식으로 읽는다.
+ * @brief 설정 JSON 글을 글로 다루는 함수 묶음입니다(섹션 떼어 내기 · 두 글의 같은 칸 찾기). 값은 `ConfigReader` 가 형식으로 읽는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,7 +18,7 @@ namespace sw
     struct SW_API ConfigText
     {
         /**
-         * @brief 설정 글 @p jsonText 의 맨 위 키 @p pSection 값만 JSON 글로 돌려줍니다. 형식 하나가 큰 파일의 섹션 하나만 갖는 읽기(`ConfigSubsystem::parseConfig`)의 앞 단계다.
+         * @brief 설정 글 @p jsonText 의 맨 위 키 @p pSection 값만 JSON 글로 돌려줍니다. 형식 하나가 큰 파일의 섹션 하나만 갖는 읽기(`ConfigReader::parseConfig`)의 앞 단계다.
          * @return 섹션이 없으면 `NotFound`, 글이 JSON 객체가 아니거나 섹션이 객체가 아니면 `InvalidArgument` 입니다. 오류 대상은 `경로:섹션` 이다.
          */
         [[nodiscard]] static expected<string> extractSection( string_view jsonText, const utf8* pPathLabel, const utf8* pSection );

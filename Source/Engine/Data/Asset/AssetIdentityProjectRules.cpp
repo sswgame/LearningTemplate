@@ -6,7 +6,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
 {
@@ -14,7 +14,7 @@ namespace sw
     {
         const AbsolutePath path = projectRoot.join( AssetIdentityRules::kConfigFile );
         AssetIdentityRules loaded;
-        const ReadResult   read = ConfigSubsystem::readConfigFile( loaded, path );
+        const ReadResult   read = ConfigReader::readConfigFile( loaded, path );
         if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "AssetIdentityRules.ConfigMissing", "Asset identity rules %# are missing", path.str() );
         if ( read != ReadResult::Read )

@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/System/Config/Pack/PackStorageSettings.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -40,9 +40,9 @@ namespace
  */
 SW_TEST_CASE( PackConfigTest, BlockSizeMustBeAPowerOfTwo )
 {
-    SW_REQUIRE_TRUE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_blockSize", kPackMinBlockSize ), "min block" ).has_value() );
-    SW_REQUIRE_TRUE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_blockSize", kPackMaxBlockSize ), "max block" ).has_value() );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_blockSize", kPackMinBlockSize * 3 ), "three blocks" ).has_value() );
+    SW_REQUIRE_TRUE( ConfigReader::parseConfig<PackConfig>( makePackConfigJSON( "_blockSize", kPackMinBlockSize ), "min block" ).has_value() );
+    SW_REQUIRE_TRUE( ConfigReader::parseConfig<PackConfig>( makePackConfigJSON( "_blockSize", kPackMaxBlockSize ), "max block" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<PackConfig>( makePackConfigJSON( "_blockSize", kPackMinBlockSize * 3 ), "three blocks" ).has_value() );
 }
 
 /** @brief [PackConfigTest] 쓰기 창 · 코덱 레벨은 상한이 있다 — 쓰기의 메모리가 설정 값의 몇 배라 끝없이 키우지 못한다 */
@@ -50,8 +50,8 @@ SW_TEST_CASE( PackConfigTest, WriteWindowAndLevelHaveAnUpperBound )
 {
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" ); // 안쪽 칸이 범위 밖이면 바깥 칸 `_compression` 이 통째로 읽지 못한 값으로 남는다
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_writeWindowBytes", uint64{ 1 } << 40 ), "huge window" ).has_value() );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_level", 23 ), "level 23" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<PackConfig>( makePackConfigJSON( "_writeWindowBytes", uint64{ 1 } << 40 ), "huge window" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<PackConfig>( makePackConfigJSON( "_level", 23 ), "level 23" ).has_value() );
 }
 
 /**
@@ -61,11 +61,11 @@ SW_TEST_CASE( PackConfigTest, WriteWindowAndLevelHaveAnUpperBound )
 SW_TEST_CASE( PackConfigTest, LevelFollowsTheCodecRange )
 {
     constexpr uint64           kZlibMax = 9;
-    const expected<PackConfig> atMax    = ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_level", kZlibMax ), "zlib max" );
+    const expected<PackConfig> atMax    = ConfigReader::parseConfig<PackConfig>( makePackConfigJSON( "_level", kZlibMax ), "zlib max" );
     SW_REQUIRE_TRUE( atMax.has_value() );
     SW_REQUIRE_TRUE( atMax->_compression._codec == CompressionCodecType::Zlib ); // 저장소 설정의 코덱이 바뀌면 아래 단언이 다른 까닭으로 진다
     // 형식 검사는 로그 없이 오류 값으로 돌아온다(`parseConfig`). 레벨 칸에는 범위(`Max`)가 없어 읽기 로그도 없다.
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_level", kZlibMax + 1 ), "zlib above max" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<PackConfig>( makePackConfigJSON( "_level", kZlibMax + 1 ), "zlib above max" ).has_value() );
 
     SW_EXPECT_TRUE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::Zstd, 22 ) );
     SW_EXPECT_FALSE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::LZ4, 13 ) );

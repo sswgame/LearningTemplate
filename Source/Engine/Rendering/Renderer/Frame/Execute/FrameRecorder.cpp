@@ -140,7 +140,7 @@ namespace sw
 
         /**
          * @brief 장벽 누락 찾기(`-gv_serializePasses`)가 패스마다, 셰이더 메시지 링이 프레임마다 거는 전역 장벽입니다. `IRHICommandList::fullBarrier` 는 개발 구성에만 있다.
-         * @details 템플릿이라 `SW_DEV_ONLY_FUNCTION` 이 배포에서 nullptr 일 때 만들어지지 않는다(본문의 호출이 배포 구성에서 검사되지 않는다 — `ConfigSubsystem::reloadFromSource` 와 같은 꼴).
+         * @details 템플릿이라 `SW_DEV_ONLY_FUNCTION` 이 배포에서 nullptr 일 때 만들어지지 않는다(본문의 호출이 배포 구성에서 검사되지 않는다).
          */
         template <typename TCommandList>
         void issueFullBarrier( IRHICommandList& cmd )

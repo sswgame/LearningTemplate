@@ -213,7 +213,7 @@ namespace sw
         [[nodiscard]] string findDisallowedWarnings( string_view compilerText ) const;
         /** @brief 목록의 글을 섞은 해시입니다. 도구 지문에 들어 목록을 바꾸면 옛 컴파일 기록이 낡는다. */
         [[nodiscard]] uint64 computeHash() const;
-        /** @brief 빈 글 · 빈 까닭을 오류로 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        /** @brief 빈 글 · 빈 까닭을 오류로 봅니다(`ConfigReader::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
     };
 

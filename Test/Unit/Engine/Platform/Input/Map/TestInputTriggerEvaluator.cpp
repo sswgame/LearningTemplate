@@ -4,7 +4,7 @@
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/Map/ActionBinding.h"
 #include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineConfig.h"
 
 #include "sw/config/ShippingHostDefaults.h"
@@ -296,7 +296,7 @@ SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutStickDeadzoneFailsToRead
     const expected<string> text = document.dump();
     SW_REQUIRE_TRUE( text.has_value() );
     EngineConfig config;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, *text, "complete" ) );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigJSON( config, *text, "complete" ) );
     SW_EXPECT_TRUE( config._input._stickDeadzone > 0.0f );
 
     // 칸 이름을 바꿔 칸을 뺀다(문서 API 에 키 지우기가 없다).
@@ -309,7 +309,7 @@ SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutStickDeadzoneFailsToRead
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     EngineConfig missingConfig;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( missingConfig, missing, "missing" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( missingConfig, missing, "missing" ) );
 }
 
 /**
@@ -323,7 +323,7 @@ SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutTriggerOrVirtualCursorFi
     const expected<string> text = document.dump();
     SW_REQUIRE_TRUE( text.has_value() );
     EngineConfig config;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, *text, "complete" ) );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigJSON( config, *text, "complete" ) );
     SW_EXPECT_TRUE( config._input._triggerPressThreshold > 0.0f );
     SW_EXPECT_TRUE( config._input._virtualCursorSpeed > 0.0f );
 
@@ -338,7 +338,7 @@ SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutTriggerOrVirtualCursorFi
         missing.append( "\"_unusedInputField\"" );
         missing.append( text->substr( keyIndex + key.size() ) );
         EngineConfig missingConfig;
-        SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( missingConfig, missing, "missing" ) );
+        SW_EXPECT_FALSE( ConfigReader::readConfigJSON( missingConfig, missing, "missing" ) );
     }
 }
 

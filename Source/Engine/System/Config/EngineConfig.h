@@ -9,7 +9,6 @@
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/System/Config/DynamicResolutionSettings.h"
-#include "Engine/System/Config/IConfig.h"
 #include "Engine/System/Config/InputSettings.h"
 #include "Engine/System/Config/MaterialQualityLevel.h"
 #include "Engine/System/Config/Network/NetSendThrottleSettings.h"
@@ -980,7 +979,7 @@ namespace sw
      *          `ConfigBaseLayer` 메타는 프로젝트 설정 창이 이 파일을 "다른 값만" 이 아니라 모든 키로 쓰게 합니다(`ProjectSettingsDocument`).
      */
     REFLECT( Meta = "ConfigBaseLayer" )
-    struct SW_API EngineConfig : IConfig
+    struct SW_API EngineConfig
     {
         REFLECT_BODY();
 
@@ -1115,7 +1114,7 @@ namespace sw
         Duration _moduleUnloadTaskWait{};
 
         /**
-         * @brief 칸 사이 규칙이 있는 섹션을 검사합니다. 읽기 · 다시 읽기 · 층 합치기 뒤에 `ConfigSubsystem::readConfigJSON` 이 부른다.
+         * @brief 칸 사이 규칙이 있는 섹션을 검사합니다. 읽기 · 다시 읽기 · 층 합치기 뒤에 `ConfigReader::readConfigJSON` 이 부른다.
          * @details 칸 하나의 범위는 `PROPERTY( Min/Max )` 가 보고, 여기는 칸 사이 규칙과 이름 표 대조다. 틀리면 엔진 설정 읽기가 실패해 기동이 멈춘다.
          */
         void validate( ValidationContext& context ) const;

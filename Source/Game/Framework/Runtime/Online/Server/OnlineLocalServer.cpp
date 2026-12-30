@@ -10,7 +10,7 @@
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -64,8 +64,8 @@ namespace sw
             const string              onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
             ServerConfig              serverConfig;
             OnlineServerRuntime::Desc settings;
-            if ( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( serverPath ) ) != ReadResult::Read ||
-                 OnlineServerConfig::readFile( settings._config, ConfigSubsystem::resolveConfigPath( onlinePath ) ) != ReadResult::Read )
+            if ( ConfigReader::readConfigFile( serverConfig, ConfigReader::resolveConfigPath( serverPath ) ) != ReadResult::Read ||
+                 OnlineServerConfig::readFile( settings._config, ConfigReader::resolveConfigPath( onlinePath ) ) != ReadResult::Read )
                 return unexpected( Error{ Error::Type::InvalidArgument, "the server config or its online config could not be read", serverPath } );
             expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings );
             if ( stores.has_value() == false )

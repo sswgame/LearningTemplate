@@ -8,7 +8,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/DefaultAssetTable.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -48,7 +48,7 @@ namespace sw
         }
         // 새 값에 읽어 경로 검사까지 통과해야 옮긴다. 다른 팩의 값이 빈 칸으로 남지 않고, 지면 지금 값이 그대로다.
         PackEngineSettings staged;
-        if ( ConfigSubsystem::readConfigXMLElement( &staged, *StaticType(), element, label.c_str() ) == false )
+        if ( ConfigReader::readConfigXMLElement( &staged, *StaticType(), element, label.c_str() ) == false )
             return false;
 
         // 경로 칸이 가리키는 파일이 있어야 한다. 이 호스트가 읽지 않는 에셋 종류(전용 서버의 UI 문서)는 팩에 없으므로 보지 않는다.

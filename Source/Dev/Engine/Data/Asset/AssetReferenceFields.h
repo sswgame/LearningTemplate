@@ -103,7 +103,7 @@ namespace sw
         PROPERTY( Required )
         vector<AssetReferenceConfigPattern> _listConfigPattern;
 
-        /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigReader::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
     };
 

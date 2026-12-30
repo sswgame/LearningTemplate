@@ -60,7 +60,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
@@ -946,7 +946,7 @@ namespace sw
                 for ( const AbsolutePath& configPath : listConfigPath )
                 {
                     GameConfig& gameConfig = outListGameConfig.emplace_back();
-                    if ( ConfigSubsystem::readConfigFile( gameConfig, configPath ) != ReadResult::Read )
+                    if ( ConfigReader::readConfigFile( gameConfig, configPath ) != ReadResult::Read )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.GameConfigUnreadable", "Pack cook: the game preset %# could not be read (reasons above)", configPath.str() );
                         return false;

@@ -1,6 +1,6 @@
 // ConfigManagerTest — 설정 표의 열쇠(타입), 필수 · 선택 설정의 없음(폴백 없음), 제자리 다시 읽기와 알림, 틀린 파일의 키 이름 보고, 플랫폼 · 품질 단계 층, 기동 설정 칸 · 게임 이름 검사(nogpu).
 // 여기서 잘못되면 증상이 "창 크기 · VSync · 에셋 검색 우선순위가 조용히 기본값이 된다" 라서, 실행해 보고도 원인을 짚기 어렵다.
-// 상대 경로는 프로젝트 루트 아래 한 곳뿐이라(`ConfigSubsystem::resolveConfigPath`) 옛 루트 지정(`setRootDirectory`) 케이스는 없다.
+// 상대 경로는 프로젝트 루트 아래 한 곳뿐이라(`ConfigReader::resolveConfigPath`) 옛 루트 지정(`setRootDirectory`) 케이스는 없다.
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
@@ -13,6 +13,8 @@
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/System/Config/BakedEngineConfig.h"
+#include "Engine/System/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
@@ -172,7 +174,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
 SW_TEST_CASE( ConfigManagerTest, FailedTypedReadKeepsTheTarget )
 {
     EngineConfig config;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, makeEngineConfigJSON( 1600, 900 ), "first" ) );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigJSON( config, makeEngineConfigJSON( 1600, 900 ), "first" ) );
 
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( makeEngineConfigJSON( 800, 600 ), "second" ) );
@@ -180,7 +182,7 @@ SW_TEST_CASE( ConfigManagerTest, FailedTypedReadKeepsTheTarget )
     const string badJSON = document.dump().value_or( string() );
 
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, badJSON, "second" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, badJSON, "second" ) );
     SW_EXPECT_EQUAL( 1600u, config._window._width );
     SW_EXPECT_EQUAL( 900u, config._window._height );
 }
@@ -199,7 +201,7 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfig<EngineConfig>( manager, path.str() ) );
     const EngineConfig* pBefore = manager.getConfig<EngineConfig>();
     SW_REQUIRE_NOT_NULL( pBefore );
-    SW_EXPECT_EQUAL( 1u, ConfigSubsystemTestAccess::getReloadableCount( manager ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), manager.collectFileSources().size() );
 
     uint32             notifyCount{ 0 };
     hashed_string      notifiedType{};
@@ -235,6 +237,32 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Failed );
     SW_EXPECT_EQUAL( 7u, pBefore->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 2u, notifyCount );
+}
+
+/** @brief [ConfigManagerTest] 다시 읽기는 바뀐 파일에 기대는 설정 하나만 덮고 그 형식만 알린다 — 게임 프리셋도 같은 길로 제자리에서 읽힌다 */
+SW_TEST_CASE( ConfigManagerTest, ReloadTouchesOnlyTheConfigOfTheChangedFile )
+{
+    const AbsolutePath enginePath = test::TestRunner::makeScratchPath( "ReloadBothEngineConfig.json" );
+    const AbsolutePath gamePath   = test::TestRunner::makeScratchPath( "ReloadBothGameConfig.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( enginePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( gamePath, R"({ "_packRoot": "game", "_gameName": "first" })" ).has_value() );
+
+    ConfigSubsystem   manager;
+    const GameConfig* pGameConfig = manager.loadHostConfig<GameConfig>( ConfigSource::makeFromDisk( gamePath.str() ) );
+    SW_REQUIRE_NOT_NULL( pGameConfig );
+    SW_REQUIRE_NOT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( enginePath.str() ) ) );
+    vector<hashed_string> listNotified;
+    const Subscription    reloadSubscription = manager.onConfigReloaded().add( SW_DELEGATE_LAMBDA( Delegate<void( const hashed_string& )>, [&listNotified]( const hashed_string& typeName )
+    {
+        listNotified.push_back( typeName );
+    } ) );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( gamePath, R"({ "_packRoot": "game", "_gameName": "second" })" ).has_value() );
+    SW_EXPECT_TRUE( manager.reloadConfigFile( gamePath.str() ) == ReloadResult::Reloaded );
+    SW_EXPECT_TRUE( manager.getConfig<GameConfig>() == pGameConfig );
+    SW_EXPECT_EQUAL( string( "second" ), pGameConfig->_gameName );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotified.size() );
+    SW_EXPECT_TRUE( listNotified[0] == GameConfig::StaticType()->_fullyQualifiedName );
 }
 
 /**
@@ -282,7 +310,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     SW_REQUIRE_TRUE( outside.has_value() );
     SW_EXPECT_LOG( "RenderSettings.DefaultPipelineNotInFamily" );
     EngineConfig config;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, *outside, "outside" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, *outside, "outside" ) );
 
     // 칸 이름을 바꿔 칸을 뺀다(문서 API 에 키 지우기가 없다).
     const string_view key      = "\"_defaultRenderPipeline\"";
@@ -293,7 +321,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     missing.append( outside->substr( keyIndex + key.size() ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, missing, "missing" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, missing, "missing" ) );
 }
 
 /**
@@ -310,7 +338,7 @@ SW_TEST_CASE_EACH( ConfigManagerTest, CrossFieldRuleStopsTheRead, kArrCrossField
     SW_REQUIRE_TRUE( text.has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     EngineConfig config;
-    SW_EXPECT_FALSE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "cross-field" ), param._pKey );
+    SW_EXPECT_FALSE_MSG( ConfigReader::readConfigJSON( config, *text, "cross-field" ), param._pKey );
 }
 
 /**
@@ -345,12 +373,12 @@ SW_TEST_CASE( ConfigManagerTest, PatchSignaturePolicyMustMatchTheKeys )
         EngineConfig config;
         if ( policyCase._pExpectedID == nullptr )
         {
-            SW_EXPECT_TRUE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
+            SW_EXPECT_TRUE_MSG( ConfigReader::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
             SW_EXPECT_TRUE( config._patchSignaturePolicy == PatchSignaturePolicy::Signed );
             continue;
         }
         SW_EXPECT_LOG( policyCase._pExpectedID );
-        SW_EXPECT_FALSE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
+        SW_EXPECT_FALSE_MSG( ConfigReader::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
     }
 }
 
@@ -364,7 +392,7 @@ SW_TEST_CASE( ConfigManagerTest, WindowClearColorIsNotAKey )
     SW_REQUIRE_TRUE( text.has_value() );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     EngineConfig config;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, *text, "clear color" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, *text, "clear color" ) );
 }
 
 /**
@@ -441,7 +469,7 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "BaseMiddle.json", "_object": { "_x": 3 } })" ).has_value() );
 
     string merged;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigText( childPath, merged ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigText( childPath, merged ) == ReadResult::Read );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( merged ) );
     const JSONValue root = document.getRoot();
@@ -455,12 +483,12 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( cyclePath, R"({ "_base": "BaseCycleB.json" })" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "BaseCycleB.json" ), R"({ "_base": "BaseCycleA.json" })" ).has_value() );
     SW_EXPECT_LOG( "Config.BaseCycle" );
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( cyclePath, merged ) == ReadResult::Invalid );
+    SW_EXPECT_TRUE( ConfigReader::readConfigText( cyclePath, merged ) == ReadResult::Invalid );
 
     const AbsolutePath orphanPath = test::TestRunner::makeScratchPath( "BaseOrphan.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( orphanPath, R"({ "_base": "BaseNoSuchFile.json" })" ).has_value() );
     SW_EXPECT_LOG( "Config.BaseMissing" );
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( orphanPath, merged ) == ReadResult::Invalid );
+    SW_EXPECT_TRUE( ConfigReader::readConfigText( orphanPath, merged ) == ReadResult::Invalid );
 }
 
 /**
@@ -526,7 +554,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
 /**
  * @brief [ConfigManagerTest] 품질 단계는 바탕 → 플랫폼 → 단계 순으로 선다 — 단계가 이기고, 단계가 적지 않은 키는 플랫폼 값이 남고, 단계 없음은 바탕(+ 플랫폼) 그대로다
  * @details 언리얼 스케일러빌리티 그룹 · 유니티 SRP 품질 에셋 자리. 단계 표가 바뀌어도 제자리에서 다시 읽는다.
- *          프로젝트 설정 창이 받는 경로(`forEachFileSource`)는 바탕 파일 하나다 — 창은 그 파일 글을 열고 쓰므로 합친 값(플랫폼 · 단계)이 바탕 파일로 새지 않는다.
+ *          프로젝트 설정 창이 받는 경로(`collectFileSources`)는 바탕 파일 하나다 — 창은 그 파일 글을 열고 쓰므로 합친 값(플랫폼 · 단계)이 바탕 파일로 새지 않는다.
  */
 SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
 {
@@ -553,13 +581,10 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
         SW_EXPECT_EQUAL( 1280u, pConfig->_window._width );
 
         // 프로젝트 설정 창은 바탕 파일만 받는다(합친 값을 쓸 자리가 없다).
-        uint32 sourceCount = 0;
-        manager.forEachFileSource( [&]( const hashed_string&, string_view resolvedPath )
-        {
-            ++sourceCount;
-            SW_EXPECT_TRUE( PathUtil::isSameDiskPath( resolvedPath, basePath.str() ) );
-        } );
-        SW_EXPECT_EQUAL( 1u, sourceCount );
+        const vector<ConfigSubsystem::FileSource> listSource = manager.collectFileSources();
+        SW_REQUIRE_EQUAL( size_t( 1 ), listSource.size() );
+        SW_EXPECT_TRUE( listSource[0]._typeName == EngineConfig::StaticType()->_name );
+        SW_EXPECT_TRUE( listSource[0]._path.isSamePath( basePath ) );
 
         // 2) 단계 표가 바뀌면 제자리에서 다시 읽는다.
         SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 2 }, "high": {} })" ).has_value() );
@@ -719,7 +744,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
     SW_EXPECT_LOG( "ConfigSubsystem.RenderQualityBeforeLoad" );
     SW_EXPECT_FALSE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" ) ); // 읽은 출처가 없으면 다시 읽을 수 없다
 
-    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     const uint32       baseLimit          = pConfig->_render._shadowLocalCullSlotLimit;
     uint32             notifyCount        = 0;
@@ -777,7 +802,7 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
     } ) );
 
     // 1) 첫 읽기는 덮지 않는다.
-    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_EXPECT_EQUAL( 0u, fenceCount );
     const uint32 baseLimit = pConfig->_render._shadowLocalCullSlotLimit;
@@ -814,7 +839,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem     manager;
-    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
 
@@ -824,7 +849,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
 }
 
 /**
- * @brief [ConfigManagerTest] 엔진 설정을 처음 읽은 스레드 밖에서 덮으려 하면 Release 에서도 거절하고 값은 그대로다
+ * @brief [ConfigManagerTest] 읽은 설정을 설정 서브시스템을 만든 스레드 밖에서 덮으려 하면 Release 에서도 거절하고 값은 그대로다
  * @details 울타리는 렌더 스레드만 기다린다. 다른 스레드(콘솔 입력 · 워커)가 `gv_renderQuality` 를 바꿔 덮으면 게임 스레드의 읽기와 겹친다. 변이: 검사를 단언으로 되돌리면 Release 에서 값이 바뀐다.
  */
 SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
@@ -835,11 +860,11 @@ SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem     manager;
-    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     const uint32 baseLimit = pConfig->_render._shadowLocalCullSlotLimit;
 
-    SW_EXPECT_LOG( "Config.EngineConfigWrongThread" );
+    SW_EXPECT_LOG( "Config.OverwriteWrongThread" );
     bool       bApplied = true;
     sw::thread worker( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &bApplied]()
     {
@@ -861,9 +886,7 @@ SW_TEST_CASE( ConfigManagerTest, ReadConfigMergesBaseChain )
     SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "ReadConfigBaseRoot.json" ), makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "ReadConfigBaseRoot.json", "_window": { "_width": 1024 } })" ).has_value() );
 
-    const expected<string> text = ConfigSubsystemTestAccess::readSectionText( childPath, childPath.c_str(), nullptr );
-    SW_REQUIRE_TRUE( text.has_value() );
-    const expected<EngineConfig> config = ConfigSubsystem::parseConfig<EngineConfig>( *text, childPath.c_str() );
+    const expected<EngineConfig> config = ConfigReader::readConfig( ConfigFileID<EngineConfig>{ childPath.c_str() } );
     SW_REQUIRE_TRUE( config.has_value() );
     SW_EXPECT_EQUAL( 1024u, config->_window._width );
     SW_EXPECT_EQUAL( 600u, config->_window._height );

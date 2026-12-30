@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/Data/Serialization/Compose/AssetRemap.h"
@@ -140,7 +140,7 @@ SW_TEST_CASE( PackEngineSettingsTest, EveryGamePackHasReadableEngineSettings )
     for ( const sw::AbsolutePath& presetPath : listPreset )
     {
         sw::GameConfig preset;
-        SW_REQUIRE_TRUE_MSG( sw::ConfigSubsystem::readConfigFile( preset, presetPath ) == sw::ReadResult::Read, presetPath.c_str() );
+        SW_REQUIRE_TRUE_MSG( sw::ConfigReader::readConfigFile( preset, presetPath ) == sw::ReadResult::Read, presetPath.c_str() );
         sw::PackEngineSettings settings;
         SW_EXPECT_TRUE_MSG( settings.loadFromPack( preset._packRoot ), presetPath.c_str() );
         SW_EXPECT_TRUE_MSG( settings._windowTitle.empty() == false, presetPath.c_str() );

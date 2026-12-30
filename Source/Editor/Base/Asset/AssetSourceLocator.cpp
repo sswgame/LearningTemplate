@@ -13,7 +13,7 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw::editor
 {
@@ -115,7 +115,7 @@ namespace sw::editor
 
     expected<AbsolutePath> AssetSourceLocator::loadStoreRoot()
     {
-        const expected<AssetSourceStoreConfig> config = ConfigSubsystem::readConfig( AssetSourceStoreConfig::kConfigFile );
+        const expected<AssetSourceStoreConfig> config = ConfigReader::readConfig( AssetSourceStoreConfig::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
         if ( config->_root.empty() == false )

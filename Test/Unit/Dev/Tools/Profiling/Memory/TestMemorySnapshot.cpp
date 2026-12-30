@@ -13,7 +13,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
@@ -289,12 +289,12 @@ SW_TEST_CASE( MemorySnapshotTest, TextRoundTripsAndRejectsBadRows )
  */
 SW_TEST_CASE( MemorySnapshotTest, PolicyNeedsBothKeysInRange )
 {
-    SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 8 })", "test" ).has_value() );
+    SW_EXPECT_TRUE( ConfigReader::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 8 })", "test" ).has_value() );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" ); // 필수 칸 없음 — 설정 읽기가 칸 이름을 남긴다
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 빠진 칸의 초기값 0 과 적힌 0 이 사이트 상한 범위(1 이상) 밖이다
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots" })", "test" ).has_value() );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "a/b", "_allocationSiteLimit": 8 })", "test" ).has_value() );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 0 })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots" })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "a/b", "_allocationSiteLimit": 8 })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 0 })", "test" ).has_value() );
 }
 
 /**

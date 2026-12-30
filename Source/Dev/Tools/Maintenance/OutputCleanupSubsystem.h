@@ -71,7 +71,7 @@ namespace sw
             PROPERTY( Required )
             vector<RetentionRule> _listRule; ///< 기본과 다르게 남기는 폴더만 적는다
 
-            /** @brief 규칙 폴더가 모두 산출물 폴더(또는 그 아래)이고 버릴 자리가 점 폴더인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+            /** @brief 규칙 폴더가 모두 산출물 폴더(또는 그 아래)이고 버릴 자리가 점 폴더인지 봅니다(`ConfigReader::readConfig` 가 부른다). */
             void validate( ValidationContext& context ) const;
             /** @brief 적용할 규칙 전부입니다 — 적은 규칙에, 제 규칙이 없는 산출물 폴더마다 `_defaultKeepCount` 규칙을 더한다. */
             vector<RetentionRule> makeFolderRules() const;

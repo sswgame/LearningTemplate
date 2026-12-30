@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -61,7 +61,7 @@ namespace sw
                 if ( tierName.empty() == false && RenderQualityOverride::apply( layer.second, tiersJSON, tierName, layer.first.c_str(), composedJSON ) == false )
                     return false;
                 EngineConfig engineConfig{};
-                if ( ConfigSubsystem::readConfigJSON( &engineConfig, *EngineConfig::StaticType(), composedJSON, layer.first.c_str() ) == false )
+                if ( ConfigReader::readConfigJSON( &engineConfig, *EngineConfig::StaticType(), composedJSON, layer.first.c_str() ) == false )
                     return false;
                 StringBuilder<constant::buffer::kMax256> sourceName;
                 if ( tierName.empty() )

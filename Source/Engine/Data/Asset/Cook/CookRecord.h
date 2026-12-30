@@ -129,7 +129,7 @@ namespace sw
         PROPERTY( Required )
         vector<DerivedDataLayerSettings> _listLayer; ///< 앞이 먼저(로컬 · 공유)
 
-        /** @brief 층이 하나 이상이고 층마다 자리가 하나인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        /** @brief 층이 하나 이상이고 층마다 자리가 하나인지 봅니다(`ConfigReader::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
     };
 

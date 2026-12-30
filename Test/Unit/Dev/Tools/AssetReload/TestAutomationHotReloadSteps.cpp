@@ -9,7 +9,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Engine/Diagnostics/Automation/AutomationStepTestUtil.h"
@@ -25,7 +25,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVaria
     {
         StringBuilder<constant::buffer::kMax1024> text;
         text.appendFormat( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 0\n" }, "_mapVariant": { %# } })", variants );
-        return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text.view(), "table.json" );
+        return ConfigReader::parseConfig<ModuleRebuildVariantTable>( text.view(), "table.json" );
     };
     const expected<ModuleRebuildVariantTable> table = parse( R"("next": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 1\n" })" );
     SW_REQUIRE_TRUE( table.has_value() );
@@ -41,14 +41,14 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVaria
     SW_EXPECT_FALSE( parse( R"("other": { "_header": "sw/dev/Other.h", "_text": "x" })" ).has_value() ); // 기본 글이 없는 머리는 끝에 되돌릴 글이 없다
     SW_EXPECT_LOG( "Serialization.NotRead" );
     // 표 전체가 객체가 아닌 글은 parse 를 거치지 않는다(parse 는 판 자리에 끼워 넣어 JSON 문법 오류가 된다)
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( "[ 1, 2 ]", "table.json" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<ModuleRebuildVariantTable>( "[ 1, 2 ]", "table.json" ).has_value() );
 }
 
 /** @brief [AutomationHotReloadStepsTest] 기본 글(_baseline)이 없거나 비거나 빌드 트리를 벗어나는 표는 읽히지 않는다 — 판 머리를 되돌릴 글을 디스크에서 원본으로 맡기지 않는다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableNeedsABaseline )
 {
     const auto parse = []( string_view text )
-    { return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text, "table.json" ); };
+    { return ConfigReader::parseConfig<ModuleRebuildVariantTable>( text, "table.json" ); };
     SW_EXPECT_LOG( "Serialization.RequiredMissing" ); // 선언 뒤에 남은 로그만 세므로 첫 읽기보다 앞에 둔다
     SW_EXPECT_FALSE( parse( R"({ "_mapVariant": { "next": { "_header": "sw/dev/Probe.h", "_text": "x" } } })" ).has_value() );
     SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "" }, "_mapVariant": {} })" ).has_value() );
@@ -58,7 +58,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableNeedsABaseline )
 /** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/DevConfig.json:_moduleRebuildVariants)는 시나리오가 쓰는 세 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVariants )
 {
-    const expected<ModuleRebuildVariantTable> table = ConfigSubsystem::readConfig( ModuleRebuildVariantTable::kConfigFile );
+    const expected<ModuleRebuildVariantTable> table = ConfigReader::readConfig( ModuleRebuildVariantTable::kConfigFile );
     SW_REQUIRE_TRUE( table.has_value() );
     const expected<ModuleRebuildVariant> next    = table->find( "probe-next" );
     const expected<ModuleRebuildVariant> broken  = table->find( "probe-broken" );

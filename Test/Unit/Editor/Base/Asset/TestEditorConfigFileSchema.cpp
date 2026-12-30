@@ -26,7 +26,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/System/Config/ConfigFileID.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -49,7 +49,7 @@ namespace
         [[nodiscard]] static bool readSection( const utf8* pSection )
         {
             SW_EXPECT_TRUE_MSG( sw::string_view( T::kConfigFile.getSection() ) == sw::string_view( pSection ), pSection );
-            const sw::expected<T> config = sw::ConfigSubsystem::readConfig( T::kConfigFile );
+            const sw::expected<T> config = sw::ConfigReader::readConfig( T::kConfigFile );
             SW_EXPECT_TRUE_MSG( config.has_value(), pSection ); // 까닭(칸 이름)은 읽기가 로그에 남겼다
             return config.has_value();
         }
@@ -191,7 +191,7 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EditorToolDefaultsMissingRequiredKeyIs
     sw::editor::EditorToolDefaults defaults;
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     // 하한(Min = 1)이 있는 칸은 적는다 — 비우면 형식의 초기값 0 이 범위 검사에도 걸려 빠짐 하나만 보지 못한다
-    SW_EXPECT_FALSE( sw::ConfigSubsystem::readConfigJSON( defaults, R"({"_fileDropMaxMegabytes": 512, "_fileDropMaxCount": 256})", "missing-required" ) );
+    SW_EXPECT_FALSE( sw::ConfigReader::readConfigJSON( defaults, R"({"_fileDropMaxMegabytes": 512, "_fileDropMaxCount": 256})", "missing-required" ) );
 }
 
 SW_TEST_FILE_END()

@@ -5,12 +5,11 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/System/Config/ConfigSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestServerConfig )
 
@@ -52,11 +51,9 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     {
         sw::string text;
         SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
-        sw::ConfigSubsystem manager;
-        SW_EXPECT_TRUE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, text ), filePath.c_str() );
-        const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
-        SW_REQUIRE_NOT_NULL( pConfig );
-        SW_EXPECT_TRUE_MSG( pConfig->_tickRateHz > 0 && pConfig->_gamePort > 0, filePath.c_str() );
+        sw::ServerConfig config;
+        SW_REQUIRE_TRUE_MSG( sw::ConfigReader::readConfigJSON( config, text, "server config" ), filePath.c_str() );
+        SW_EXPECT_TRUE_MSG( config._tickRateHz > 0 && config._gamePort > 0, filePath.c_str() );
     }
 
     // 항목 표는 이름 → 값 구조체 본문이다(래핑 없음).
@@ -64,14 +61,12 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     json += kPolicyJSON;
     json += R"(, "_mapStore": { "accounts": { "_driver": "sqlite", "_connection": "accounts.db" } },
                  "_mapCache": { "presence": { "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } } })";
-    sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ) );
-    const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
-    SW_REQUIRE_NOT_NULL( pConfig );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_mapStore.size() );
-    SW_EXPECT_EQUAL( sw::string( "sqlite" ), pConfig->_mapStore.at( "accounts" )._driver );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_mapCache.size() );
-    SW_EXPECT_EQUAL( sw::string( "SW_CACHE_AUTH" ), pConfig->_mapCache.at( "presence" )._secretEnvironment );
+    sw::ServerConfig config;
+    SW_REQUIRE_TRUE( sw::ConfigReader::readConfigJSON( config, json, "server config" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, config._mapStore.size() );
+    SW_EXPECT_EQUAL( sw::string( "sqlite" ), config._mapStore.at( "accounts" )._driver );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, config._mapCache.size() );
+    SW_EXPECT_EQUAL( sw::string( "SW_CACHE_AUTH" ), config._mapCache.at( "presence" )._secretEnvironment );
 }
 
 /**
@@ -80,20 +75,18 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
  */
 SW_TEST_CASE( ServerConfigTest, BaseLayerMergesStoreTableByKey )
 {
-    sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfig<sw::ServerConfig>( manager, "Config/Server/Online/Hub.external.json" ) );
-    const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
-    SW_REQUIRE_NOT_NULL( pConfig );
+    sw::ServerConfig config;
+    SW_REQUIRE_TRUE( sw::ConfigReader::readConfigFile( config, sw::ConfigReader::resolveConfigPath( "Config/Server/Online/Hub.external.json" ) ) == sw::ReadResult::Read );
     // 바탕(Hub.json)에서 온 칸
-    SW_EXPECT_EQUAL( 17790, pConfig->_gamePort );
-    SW_EXPECT_EQUAL( 64, pConfig->_ops._maxConnections );
-    SW_EXPECT_TRUE( pConfig->_mapStore.count( "local" ) == 1 && pConfig->_mapStore.at( "local" )._driver == "memory" );
+    SW_EXPECT_EQUAL( 17790, config._gamePort );
+    SW_EXPECT_EQUAL( 64, config._ops._maxConnections );
+    SW_EXPECT_TRUE( config._mapStore.count( "local" ) == 1 && config._mapStore.at( "local" )._driver == "memory" );
     // 바깥 판이 더한 항목
-    SW_REQUIRE_TRUE( pConfig->_mapStore.count( "main" ) == 1 );
-    SW_EXPECT_EQUAL( sw::string( "postgres" ), pConfig->_mapStore.at( "main" )._driver );
-    SW_EXPECT_EQUAL( sw::string( "SW_HUB_DB_PASSWORD" ), pConfig->_mapStore.at( "main" )._secretEnvironment );
-    SW_REQUIRE_TRUE( pConfig->_mapCache.count( "main" ) == 1 );
-    SW_EXPECT_EQUAL( sw::string( "resp" ), pConfig->_mapCache.at( "main" )._driver );
+    SW_REQUIRE_TRUE( config._mapStore.count( "main" ) == 1 );
+    SW_EXPECT_EQUAL( sw::string( "postgres" ), config._mapStore.at( "main" )._driver );
+    SW_EXPECT_EQUAL( sw::string( "SW_HUB_DB_PASSWORD" ), config._mapStore.at( "main" )._secretEnvironment );
+    SW_REQUIRE_TRUE( config._mapCache.count( "main" ) == 1 );
+    SW_EXPECT_EQUAL( sw::string( "resp" ), config._mapCache.at( "main" )._driver );
 }
 
 /**
@@ -105,11 +98,9 @@ SW_TEST_CASE( ServerConfigTest, StopTimeoutCoversDrainAndGrace )
     sw::string json = "{ ";
     json += kPolicyJSON;
     json += R"(, "_drainWait": 60, "_shutdownGrace": 15 })";
-    sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ) );
-    const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
-    SW_REQUIRE_NOT_NULL( pConfig );
-    SW_EXPECT_EQUAL( int64{ 105000 }, pConfig->getStopTimeout().toMilliseconds() );
+    sw::ServerConfig config;
+    SW_REQUIRE_TRUE( sw::ConfigReader::readConfigJSON( config, json, "server config" ) );
+    SW_EXPECT_EQUAL( int64{ 105000 }, config.getStopTimeout().toMilliseconds() );
 }
 
 /** @brief [ServerConfigTest] 옛 배열 꼴(`_listStore` · `_listCache`)은 모르는 키로 읽기 경계에서 거절된다 */
@@ -123,8 +114,8 @@ SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
         json += ", \"";
         json += pOldKey;
         json += R"(": [ { "_name": "local", "_driver": "memory" } ] })";
-        sw::ConfigSubsystem manager;
-        SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ), pOldKey );
+        sw::ServerConfig config;
+        SW_EXPECT_FALSE_MSG( sw::ConfigReader::readConfigJSON( config, json, "server config" ), pOldKey );
     }
 }
 
@@ -141,12 +132,12 @@ SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
         sw::string text = "{ ";
         text += sw::StringUtil::replace( kPolicyJSON, kLimitField, replacement );
         text += " }";
-        sw::ConfigSubsystem manager;
-        SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, text ), text.c_str() );
+        sw::ServerConfig config;
+        SW_EXPECT_FALSE_MSG( sw::ConfigReader::readConfigJSON( config, text, "server config" ), text.c_str() );
     }
-    sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfig<sw::ServerConfig>( manager, "Config/Server/Online/Hub.json" ) );
-    SW_EXPECT_EQUAL( 128, manager.getConfig<sw::ServerConfig>()->_maxGameConnectionsPerShard );
+    sw::ServerConfig config;
+    SW_REQUIRE_TRUE( sw::ConfigReader::readConfigFile( config, sw::ConfigReader::resolveConfigPath( "Config/Server/Online/Hub.json" ) ) == sw::ReadResult::Read );
+    SW_EXPECT_EQUAL( 128, config._maxGameConnectionsPerShard );
 }
 
 /**
@@ -161,8 +152,8 @@ SW_TEST_CASE_EACH( ServerConfigTest, InvalidConfigIsRejectedAtRead, kArrInvalidS
     json += param._pJSON;
     json += " }";
     SW_EXPECT_LOG( param._pExpectedID );
-    sw::ConfigSubsystem manager;
-    SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ), param._pJSON );
+    sw::ServerConfig config;
+    SW_EXPECT_FALSE_MSG( sw::ConfigReader::readConfigJSON( config, json, "server config" ), param._pJSON );
 }
 
 SW_TEST_FILE_END()

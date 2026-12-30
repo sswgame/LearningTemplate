@@ -12,7 +12,7 @@
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
 {
@@ -20,7 +20,7 @@ namespace sw
     {
         const string label{ sourceLabel };
         if ( StagedRead::into( *this, [&]( SkeletonMirrorTable& staged )
-        { return ConfigSubsystem::readConfigXMLDocument( &staged, *StaticType(), xml, label.c_str() ); } ) == false )
+        { return ConfigReader::readConfigXMLDocument( &staged, *StaticType(), xml, label.c_str() ); } ) == false )
             return false;
         _revision = IdentityToken::make(); // 짝 번호 표를 만든 쪽이 들고 비교한다(`SkeletonMirrorBoneMap`)
         return true;

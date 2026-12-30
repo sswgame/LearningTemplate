@@ -8,7 +8,7 @@
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -30,7 +30,7 @@ namespace sw::editor
         // 따로 읽고 맞을 때만 들인다 — 깨진 파일의 앞부분 값이 섞이면 어느 것이 사용자가 저장한 값인지 아무도 모른다.
         string                  jsonText;
         EditorNetPlayPresetFile loaded{};
-        const bool              bRead      = FileUtil::readTextFile( filePath, jsonText ).has_value() && ConfigSubsystem::readConfigJSON( loaded, jsonText, _filePath.c_str() );
+        const bool              bRead      = FileUtil::readTextFile( filePath, jsonText ).has_value() && ConfigReader::readConfigJSON( loaded, jsonText, _filePath.c_str() );
         const expected<void>    consistent = bRead ? validateConsistent( loaded ) : expected<void>( unexpected( Error{ Error::Type::InvalidArgument, "not a preset file - see the errors above" } ) );
         if ( consistent.has_value() )
         {

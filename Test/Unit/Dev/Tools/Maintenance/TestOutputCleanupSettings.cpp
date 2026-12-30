@@ -11,7 +11,7 @@
 #include "Dev/Tools/Maintenance/OutputCleanupSubsystem.h"
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/FileSessionTestAccess.h"
@@ -53,7 +53,7 @@ using namespace sw;
 SW_TEST_CASE( OutputCleanupSettingsTest, ProjectFileReadsAndRoundTrips )
 {
     using Settings                  = OutputCleanupTestAccess::Settings;
-    const expected<Settings> loaded = ConfigSubsystem::readConfig( Settings::kConfigFile );
+    const expected<Settings> loaded = ConfigReader::readConfig( Settings::kConfigFile );
     SW_REQUIRE_TRUE( loaded.has_value() );
     const Settings& settings = *loaded;
     SW_EXPECT_TRUE( settings._minAgeSeconds > 0 );
@@ -75,7 +75,7 @@ SW_TEST_CASE( OutputCleanupSettingsTest, MissingRequiredFieldFails )
 {
     using Settings = OutputCleanupTestAccess::Settings;
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_defaultKeepCount": 5, "_listRule": [ { "_folder": "Logs", "_bPerChild": false } ] })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_defaultKeepCount": 5, "_listRule": [ { "_folder": "Logs", "_bPerChild": false } ] })", "test" ).has_value() );
 }
 
 /**
@@ -85,7 +85,7 @@ SW_TEST_CASE( OutputCleanupSettingsTest, MissingRequiredFieldFails )
 SW_TEST_CASE( OutputCleanupSettingsTest, OutputFoldersWithoutARuleGetTheDefault )
 {
     using Settings                  = OutputCleanupTestAccess::Settings;
-    const expected<Settings> loaded = ConfigSubsystem::parseConfig<Settings>(
+    const expected<Settings> loaded = ConfigReader::parseConfig<Settings>(
         R"({ "_minAgeSeconds": 60, "_trashFolder": ".Trash", "_defaultKeepCount": 7, "_listRule": [ { "_folder": "Logs", "_keepCount": 3, "_bPerChild": true } ] })", "test" );
     SW_REQUIRE_TRUE( loaded.has_value() );
     const vector<OutputCleanupSubsystem::RetentionRule> listRule = loaded->makeFolderRules();
@@ -124,17 +124,17 @@ SW_TEST_CASE( OutputCleanupSettingsTest, FoldersOutsideOutputAndNegativeAgeAreRe
         text += R"(", "_keepCount": 3, "_bPerChild": false } ] })";
         return text;
     };
-    SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<Settings>( makeConfig( "60", ".Trash", "Logs" ), "test" ).has_value() );
+    SW_EXPECT_TRUE( ConfigReader::parseConfig<Settings>( makeConfig( "60", ".Trash", "Logs" ), "test" ).has_value() );
 
     // `parseConfig` 는 형식의 `validate` 오류를 로그가 아니라 반환값으로 돌려준다(`OutputCleanup.Invalid` 는 로그에 남지 않는다).
     for ( const utf8* pFolder : { "../Content", "Logs/../..", ".", "Logs/..", "/tmp/x", "Packs", "Modules" } )
     {
-        SW_EXPECT_TRUE_MSG( ConfigSubsystem::parseConfig<Settings>( makeConfig( "60", ".Trash", pFolder ), "test" ).has_value() == false, pFolder );
+        SW_EXPECT_TRUE_MSG( ConfigReader::parseConfig<Settings>( makeConfig( "60", ".Trash", pFolder ), "test" ).has_value() == false, pFolder );
     }
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( makeConfig( "60", "..", "Logs" ), "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<Settings>( makeConfig( "60", "..", "Logs" ), "test" ).has_value() );
 
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( makeConfig( "-1", ".Trash", "Logs" ), "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<Settings>( makeConfig( "-1", ".Trash", "Logs" ), "test" ).has_value() );
 }
 
 /**

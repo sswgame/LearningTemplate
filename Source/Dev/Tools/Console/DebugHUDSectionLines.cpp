@@ -15,7 +15,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
@@ -210,7 +210,7 @@ namespace sw
 
     bool DebugHUDSectionLines::applyDataBudgets( DebugHUDRegistrySubsystem& registry )
     {
-        const expected<DebugHUDBudgetPolicy> policy = ConfigSubsystem::readConfig( DebugHUDBudgetPolicy::kConfigFile );
+        const expected<DebugHUDBudgetPolicy> policy = ConfigReader::readConfig( DebugHUDBudgetPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
             SW_LOG_ERROR_ID( "DebugStats.BudgetPolicyInvalid", "%#", policy.error() );

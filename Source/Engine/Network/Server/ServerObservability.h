@@ -76,7 +76,7 @@ namespace sw
         class LoadWindow;
 
     private:
-        const ServerConfig*               _pServerConfig; ///< ConfigSubsystem 가 소유한다
+        const ServerConfig*               _pServerConfig; ///< 서버 호스트가 소유한다(`initialize` 에서 `shutdown` 까지)
         unique_ptr<MetricRegistry>        _metricRegistry;
         unique_ptr<ServiceHealthRegistry> _healthRegistry;
         unique_ptr<OpsHTTPEndpoint>       _opsEndpoint;

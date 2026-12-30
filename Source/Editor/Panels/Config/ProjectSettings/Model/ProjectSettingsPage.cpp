@@ -37,30 +37,29 @@ namespace sw::editor
              * @brief @p configManager 가 파일에서 읽은 설정 중 고칠 수 있는 것을 모읍니다(먼저 비운다). 순서는 페이지 이름 사전순입니다.
              * @details 언리얼 · 유니티의 Project Settings 처럼 설정 종류마다 페이지를 두고, 목록의 정본은 로드된 설정이다. 고르는 규칙: @p projectRoot 아래 `Config/` 나 `Content/` 의 `.json` 이다. 모듈 매니페스트(`Source/`)와 XML 설정은 뺀다 —
              *          매니페스트는 Modules 창이, XML 은 손으로 쓴 주석이 있어 다시 쓰면 잃기 때문이다.
-             *          게임별 프리셋 폴더(`config::kDirRuntimeGamePreset` · `kDirRuntimeServerPreset`)의 파일은 `_gameName` 에 게임 이름을 적는다(게임은 하나다).
+             *          게임별 프리셋 폴더(`config::kDirRuntimeGamePreset`)의 파일은 `_gameName` 에 게임 이름을 적는다(게임은 하나다).
              */
             static void collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry )
             {
                 outListEntry.clear();
-                configManager.forEachFileSource( [projectRoot, &outListEntry]( const hashed_string& typeName, string_view resolvedPath )
+                for ( const ConfigSubsystem::FileSource& source : configManager.collectFileSources() )
                 {
                     string relativePath;
-                    if ( FileUtil::tryMakeRelativePath( projectRoot, FileUtil::toDiskPath( resolvedPath ), relativePath ) == false )
-                        return;
+                    if ( FileUtil::tryMakeRelativePath( projectRoot, source._path, relativePath ) == false )
+                        continue;
                     relativePath = PathUtil::normalizeSeparators( relativePath );
                     if ( isEditableLocation( relativePath ) == false )
-                        return;
+                        continue;
                     ProjectSettingsEntry entry{};
-                    entry._page     = string( typeName.c_str() );
+                    entry._page     = string( source._typeName.c_str() );
                     entry._typeName = entry._page;
-                    // 게임별 프리셋(`Config/Game` · `Config/Server` 의 `<게임>.json`)은 목록 이름에 게임을 붙인다 — 게임은 하나라 폴더마다 이 파일 하나다.
-                    const string folder = PathUtil::normalizeSeparators( PathUtil::getFolderPart( relativePath ) );
-                    if ( folder == PathUtil::normalizeSeparators( config::kDirRuntimeGamePreset ) || folder == PathUtil::normalizeSeparators( config::kDirRuntimeServerPreset ) )
+                    // 게임별 프리셋(`Config/Game/<게임>.json`)은 목록 이름에 게임을 붙인다 — 게임은 하나라 이 파일 하나다.
+                    if ( PathUtil::normalizeSeparators( PathUtil::getFolderPart( relativePath ) ) == PathUtil::normalizeSeparators( config::kDirRuntimeGamePreset ) )
                         entry._gameName = PathUtil::removeExtension( PathUtil::getFileNamePart( relativePath ) );
                     entry._relativePath = std::move( relativePath );
-                    entry._absolutePath = FileUtil::toDiskPath( PathUtil::normalizeSeparators( resolvedPath ) );
+                    entry._absolutePath = source._path;
                     outListEntry.push_back( std::move( entry ) );
-                } );
+                }
                 VectorUtil::sort( outListEntry, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
                 { return lhs._page < rhs._page; } );
             }

@@ -3,7 +3,6 @@
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/System/Config/GameCookRules.h"
-#include "Engine/System/Config/IConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -17,7 +16,7 @@ namespace sw
      *          팩 루트는 `DataPath` 라 데이터 읽기만 넣는다 — 파일 없이 만든 `GameConfig{}` 는 쓸 수 있는 값이 아니다(읽기 전에 쓰면 Debug 어서션).
      */
     REFLECT()
-    struct SW_API GameConfig : IConfig
+    struct SW_API GameConfig
     {
         REFLECT_BODY();
 

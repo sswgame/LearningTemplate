@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
@@ -27,7 +27,7 @@ namespace sw
         PROPERTY()
         vector<UserAppearancePresetRecord> _listPreset; ///< 저장한 순서의 프리셋
 
-        /** @brief 같은 이름의 프리셋 둘과 빈 이름을 거절합니다 — 이름으로 찾으므로 뒤 것은 고르거나 지울 수 없다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        /** @brief 같은 이름의 프리셋 둘과 빈 이름을 거절합니다 — 이름으로 찾으므로 뒤 것은 고르거나 지울 수 없다(`ConfigReader::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
     };
 
@@ -121,7 +121,7 @@ namespace sw
     {
         UserAppearancePresetFile file;
         // 모르는 키 · 빠진 필수 칸 · 읽지 못한 값은 키 이름과 함께 오류로 남는다.
-        if ( ConfigSubsystem::readConfigJSON( file, text, "appearance presets" ) == false )
+        if ( ConfigReader::readConfigJSON( file, text, "appearance presets" ) == false )
             return false;
         if ( kFormat.accept( static_cast<uint32>( file._formatVersion ), "appearance presets" ) == false )
             return false;

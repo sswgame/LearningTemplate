@@ -16,7 +16,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Config/ConfigFileID.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 
@@ -187,7 +187,7 @@ namespace
  */
 SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
 {
-    const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
+    const expected<PackConfig> loadedConfig = ConfigReader::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     PackConfig config = *loadedConfig;
     // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다. 게임만 쓰는 손 칸은 그 게임 설정의 `_listEntryIDProperty` 에 둔다.
@@ -197,14 +197,14 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     for ( const AbsolutePath& gameConfigPath : listGameConfig )
     {
         GameConfig gameConfig;
-        SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( gameConfig, gameConfigPath ) == ReadResult::Read );
+        SW_REQUIRE_TRUE( ConfigReader::readConfigFile( gameConfig, gameConfigPath ) == ReadResult::Read );
         const expected<ContentPackList> packs = ContentPackList::load( gameConfig._packRoot.get() );
         SW_REQUIRE_TRUE( packs.has_value() );
         SW_REQUIRE_TRUE( config._cookRules.mergeGameRules( packs->collectGameOwnedPackRoots(), gameConfig._cookRules ) );
     }
     const PackCookRules& rules = config._cookRules;
 
-    const expected<PackEntryIDFieldExemptionTable> exemptions = ConfigSubsystem::readConfig( PackEntryIDFieldExemptionTable::kConfigFile );
+    const expected<PackEntryIDFieldExemptionTable> exemptions = ConfigReader::readConfig( PackEntryIDFieldExemptionTable::kConfigFile );
     SW_REQUIRE_TRUE( exemptions.has_value() );
 
     const AbsolutePath   contentRoot = ProcessRoots::get()._content;

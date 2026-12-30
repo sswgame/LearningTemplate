@@ -32,7 +32,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderRequestLog.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/GameConfig.h"
@@ -199,7 +199,7 @@ namespace sw
             /** @brief 팩 쿠킹 설정을 읽습니다. 없거나 틀리면 오류를 남기고 false 입니다(팩 쿠킹 · 패치 만들기가 함께 쓴다). */
             [[nodiscard]] static bool readPackConfig( PackConfig& outConfig )
             {
-                expected<PackConfig> config = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
+                expected<PackConfig> config = ConfigReader::readConfig( PackConfig::kConfigFile );
                 if ( config.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %#", config.error() );

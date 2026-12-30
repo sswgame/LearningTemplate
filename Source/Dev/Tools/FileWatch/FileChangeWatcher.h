@@ -50,7 +50,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         uint32 _maxHoldMilliseconds{ 0 }; ///< 첫 사건 뒤 이만큼 지나면 쓰기가 이어져도 넘긴다(`_quietMilliseconds` 이상)
 
-        /** @brief 최대 보류가 조용함 시간보다 짧지 않은지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        /** @brief 최대 보류가 조용함 시간보다 짧지 않은지 봅니다(`ConfigReader::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
     };
 

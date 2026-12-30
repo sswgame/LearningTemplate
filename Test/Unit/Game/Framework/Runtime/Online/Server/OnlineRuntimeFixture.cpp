@@ -4,14 +4,13 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
-#include "Unit/Engine/System/Config/ConfigSubsystemTestAccess.h"
 
 namespace sw::test
 {
@@ -44,12 +43,11 @@ namespace sw::test
 
     expected<void> OnlineRuntimeFixture::fromConfig( string_view serverJSON, string_view onlineJSON, UnixMilliseconds serverNow )
     {
-        ConfigSubsystem manager;
-        if ( sw::ConfigSubsystemTestAccess::loadConfigText<ServerConfig>( manager, string( serverJSON ) ) == false || sw::ConfigSubsystemTestAccess::loadConfigText<OnlineServerConfig>( manager, string( onlineJSON ) ) == false )
-            return unexpected( Error{ Error::Type::InvalidArgument, "the server or online config text could not be read" } );
+        ServerConfig              serverConfig;
         OnlineServerRuntime::Desc settings;
-        settings._config      = *manager.getConfig<OnlineServerConfig>();
-        expected<void> stores = OnlineServerRuntime::resolveStores( *manager.getConfig<ServerConfig>(), settings._config, settings );
+        if ( ConfigReader::readConfigJSON( serverConfig, serverJSON, "server config" ) == false || ConfigReader::readConfigJSON( settings._config, onlineJSON, "online config" ) == false )
+            return unexpected( Error{ Error::Type::InvalidArgument, "the server or online config text could not be read" } );
+        expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings );
         if ( stores.has_value() == false )
             return stores;
         settings._config._ioThreadCount = 0;

@@ -17,7 +17,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -369,7 +369,7 @@ namespace sw
     {
         if ( _policy.has_value() )
             return true;
-        expected<FileWatchPolicy> policy = ConfigSubsystem::readConfig( FileWatchPolicy::kConfigFile );
+        expected<FileWatchPolicy> policy = ConfigReader::readConfig( FileWatchPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
             SW_LOG_ERROR_ID( "FileChangeWatcher.NoPolicy", "File watch: %# - nothing is watched", policy.error() );

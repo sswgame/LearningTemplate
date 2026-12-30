@@ -120,7 +120,7 @@ namespace sw
     /**
      * @struct AssetIdentityRules
      * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/assets/asset_guid.py`)가 같은 키를 읽는다. 경로는 `Content/` 뒤의 에셋 id 이고 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
-     * @details 파일을 읽는 일과 이 프로젝트의 규칙은 에셋 층의 `AssetIdentityProjectRules` 다. 키는 칸 이름 그대로다(`ConfigSubsystem::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
+     * @details 파일을 읽는 일과 이 프로젝트의 규칙은 에셋 층의 `AssetIdentityProjectRules` 다. 키는 칸 이름 그대로다(`ConfigReader::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
      *          - `_listSkipPattern`: 정체성이 없는 파일. 골든은 기록 도구가 통째로 다시 쓰는 증거, `*.md` 는 출처 문서, `.clang-format` 은 도구 설정, `*.po` 는 번역가와 주고받는
      *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부, `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
      *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다.
@@ -148,7 +148,7 @@ namespace sw
         PROPERTY( Required )
         vector<AssetImportedFolder> _listImportedFolder; ///< 임포트 원본 종류 — 원본에서 나오는 산출물의 자리 · 접미사를 정한다
 
-        /** @brief 빈 글(모든 경로의 앞머리가 되어 규칙을 망가뜨린다)과 빈 원본 종류 목록을 거절합니다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        /** @brief 빈 글(모든 경로의 앞머리가 되어 규칙을 망가뜨린다)과 빈 원본 종류 목록을 거절합니다(`ConfigReader::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
 
         /**

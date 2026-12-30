@@ -3,7 +3,7 @@
 
 #include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -56,22 +56,22 @@ SW_TEST_CASE( ShaderCookSampleTest, KeepsRequestsThatAddAnUncoveredValue )
 /** @brief [ShaderCookSampleTest] 규칙은 비지 않은 _listCoverAxis 배열이고 축 이름은 넷 가운데 하나씩이다 — 빠진 칸 · 빈 배열 · 모르는 · 겹친 이름은 오류다 */
 SW_TEST_CASE( ShaderCookSampleTest, RuleNeedsKnownAxesOnce )
 {
-    const expected<ShaderCookSampleRule> rule = ConfigSubsystem::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [ "Stage", "Source" ] })", "test" );
+    const expected<ShaderCookSampleRule> rule = ConfigReader::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [ "Stage", "Source" ] })", "test" );
     SW_REQUIRE_TRUE( rule.has_value() );
     SW_EXPECT_TRUE( rule->_listCoverAxis == ( vector<ShaderCookSampleAxis>{ ShaderCookSampleAxis::Stage, ShaderCookSampleAxis::Source } ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<ShaderCookSampleRule>( R"({})", "test" ).has_value() );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [] })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<ShaderCookSampleRule>( R"({})", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [] })", "test" ).has_value() );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [ "Format" ] })", "test" ).has_value() );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [ "Stage", "Stage" ] })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [ "Format" ] })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigReader::parseConfig<ShaderCookSampleRule>( R"({ "_listCoverAxis": [ "Stage", "Stage" ] })", "test" ).has_value() );
 }
 
 /** @brief [ShaderCookSampleTest] 저장소의 규칙 파일(`Config/Dev/DevConfig.json:_shaderCookSample`)이 읽힌다 — 표본 굽기 테스트(ShaderCacheSubsystem.RebuildFromEmpty)가 기대는 파일이다 */
 SW_TEST_CASE( ShaderCookSampleTest, ProjectRuleFileLoads )
 {
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile ).has_value() );
+    SW_EXPECT_TRUE( ConfigReader::readConfig( ShaderCookSampleRule::kConfigFile ).has_value() );
 }
 
 SW_TEST_FILE_END()

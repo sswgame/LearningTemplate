@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -129,7 +129,7 @@ namespace sw::editor
     ReadResult EditorViewportOverlayLayout::loadFromFile( const AbsolutePath& absPath )
     {
         EditorViewportOverlayFile file;
-        const ReadResult          result = ConfigSubsystem::readConfigFile( file, absPath );
+        const ReadResult          result = ConfigReader::readConfigFile( file, absPath );
         if ( result != ReadResult::Read )
             return result;
         for ( EditorOverlayBarState& loaded : file._listBar )

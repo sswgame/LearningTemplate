@@ -17,7 +17,7 @@
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -32,7 +32,7 @@ namespace sw::editor
             /** @brief 요소 모드가 파일에 넣는 요소의 들여쓰기 한 단계입니다(팩 `*.gamesettings.xml` 이 공백 둘이다). */
             static constexpr string_view kIndent = "  ";
 
-            /** @brief 구조체 칸처럼 안으로 들어가 볼 값이면 true 입니다(`ConfigSubsystem::collectEqualKeys` 와 같은 규칙 — 비어 있지 않은 오브젝트). */
+            /** @brief 구조체 칸처럼 안으로 들어가 볼 값이면 true 입니다(`ConfigReader::collectEqualKeys` 와 같은 규칙 — 비어 있지 않은 오브젝트). */
             static bool isNestedObject( const JSONValue& value )
             {
                 return value.isObject() && value.getMemberNames().empty() == false;
@@ -276,7 +276,7 @@ namespace sw::editor
     ReadResult ProjectSettingsDocument::readInto( void* pInstance, string_view fileText ) const
     {
         if ( isElementMode() == false )
-            return ConfigSubsystem::readConfigJSON( pInstance, *_pType, fileText, _path.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
+            return ConfigReader::readConfigJSON( pInstance, *_pType, fileText, _path.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
         XMLDocument document;
         if ( document.parse( fileText, _path.str() ) == false )
         {
@@ -286,7 +286,7 @@ namespace sw::editor
         const XMLNode element = document.getRoot().findChild( _elementName.c_str() );
         if ( element.isValid() == false )
             return ReadResult::Missing;
-        return ConfigSubsystem::readConfigXMLElement( pInstance, *_pType, element, _path.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
+        return ConfigReader::readConfigXMLElement( pInstance, *_pType, element, _path.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
     }
 
     ReadResult ProjectSettingsDocument::revert()
@@ -412,11 +412,11 @@ namespace sw::editor
         {
             XMLDocument document; // 차이 글은 파일이 아니라 그 요소 하나다
             const bool  bElementRead = document.parse( differenceText, _path.str() ) &&
-                                       ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
+                                       ConfigReader::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
             if ( bElementRead == false )
                 return false;
         }
-        else if ( ConfigSubsystem::readConfigJSON( fresh.get(), *_pType, differenceText, _path.c_str() ) == false )
+        else if ( ConfigReader::readConfigJSON( fresh.get(), *_pType, differenceText, _path.c_str() ) == false )
         {
             return false;
         }
@@ -442,7 +442,7 @@ namespace sw::editor
         if ( isBaseLayer() )
             return fullDocument.dump( 4 );
         vector<string> listEqual;
-        if ( _default.isValid() && ConfigSubsystem::collectEqualKeys( _current.get(), _default.get(), *_pType, fullText, listEqual ) == false )
+        if ( _default.isValid() && ConfigReader::collectEqualKeys( _current.get(), _default.get(), *_pType, fullText, listEqual ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the settings and their defaults could not be compared (a serialized text did not parse)" } );
         unordered_set<string> uniqueEqual; // 칸마다 같은 경로 목록을 훑지 않는다(맵 칸이 늘면 칸 수의 제곱)
         uniqueEqual.reserve( listEqual.size() );
@@ -525,7 +525,7 @@ namespace sw::editor
             return AssetWriteResult::Failed;
         XMLDocument elementDocument;
         const bool  bParsed   = elementDocument.parse( elementText, _path.str() );
-        const bool  bReadable = bParsed && ConfigSubsystem::readConfigXMLElement( check.get(), *_pType, elementDocument.getRoot( _elementName.c_str() ), _path.c_str() );
+        const bool  bReadable = bParsed && ConfigReader::readConfigXMLElement( check.get(), *_pType, elementDocument.getRoot( _elementName.c_str() ), _path.c_str() );
         if ( bReadable == false )
         {
             SW_LOG_WARNING_ID( "ProjectSettings.ProjectSettingsEditedWould", "Project settings: the edited <%#> would not load - not saved", _elementName.c_str() );

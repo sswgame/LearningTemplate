@@ -14,7 +14,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Serialization/ConfigText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -58,7 +58,7 @@ namespace sw
             [[nodiscard]] static expected<void> readSeedAccount( int32 number, string& outLoginName, string& outPassword )
             {
                 string jsonText;
-                if ( ConfigSubsystem::readConfigText( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ), jsonText ) != ReadResult::Read )
+                if ( ConfigReader::readConfigText( ConfigReader::resolveConfigPath( kSeedConfigPath ), jsonText ) != ReadResult::Read )
                     return unexpected( Error{ Error::Type::NotFound, "cannot read the seed account config", kSeedConfigPath } );
                 const expected<string> listText = ConfigText::extractValue( jsonText, kSeedConfigPath, kSeedAccountPath );
                 if ( listText.has_value() == false )
