@@ -28,6 +28,101 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GameModeComponentTestAccess @brief `GameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct GameModeComponentTestAccess
+    {
+        static constexpr const utf8* kBotsHeldField = "_bBotsHeld";
+
+        static void setBotsHeld( GameModeComponent& self, int32 held ) { test::ReflectedFieldRead::write<bool>( self, kBotsHeldField, held != 0 ); }
+    };
+
+    /** @struct BattleRoyaleGameModeComponentTestAccess @brief `BattleRoyaleGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct BattleRoyaleGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kMatchField = "_match";
+        static constexpr const utf8* kPersonField = "_listPerson";
+        static constexpr const utf8* kIsDriver = "isDriver";
+        static constexpr const utf8* kFindVehicleOf = "findVehicleOf";
+        static constexpr const utf8* kTryTakeItem = "tryTakeItem";
+        static constexpr const utf8* kEquipWeapon = "equipWeapon";
+        static constexpr const utf8* kFindWeaponIndex = "findWeaponIndex";
+        static constexpr const utf8* kAttachItem = "attachItem";
+        static constexpr const utf8* kWeaponCatalogValueField = "_pWeaponCatalog";
+        static constexpr const utf8* kItemCatalogValueField = "_pItemCatalog";
+        static constexpr const utf8* kRequireMatch = "requireMatch";
+        static constexpr const utf8* kVehicleField = "_listVehicle";
+        static constexpr const utf8* kGetPersonCount = "getPersonCount";
+
+        static int32 countCrateItems( const BattleRoyaleGameModeComponent& self )
+        {
+            int32 count = 0;
+            for ( const BattleRoyaleGroundItem& item : self.getGroundItems() )
+            {
+                count += item._crate >= 0 ? 1 : 0;
+            }
+            return count;
+        }
+        static optional<int32> findRemaining( const BattleRoyaleGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<optional<BattleRoyaleMatch>>( self, kMatchField ).transform( &BattleRoyaleMatch::countRemainingPlayers ); }
+        static int32 getAttachmentCount( const BattleRoyaleGameModeComponent& self )
+        { return test::ReflectedFieldRead::readReference<vector<BattleRoyaleGameModeComponent::Person>>( self, kPersonField ).empty() ? 0 : static_cast<int32>( test::ReflectedFieldRead::readReference<vector<BattleRoyaleGameModeComponent::Person>>( self, kPersonField )[BattleRoyaleGameModeComponent::kPlayer]._listAttachmentID.size() ); }
+        static int32 getDrivingWatch( const BattleRoyaleGameModeComponent& self ) { return test::ReflectedMethod<bool( int32 )>::call( self, kIsDriver, BattleRoyaleGameModeComponent::kPlayer ) ? 1 : 0; }
+        static float32 getFirstVehicleDamage( const BattleRoyaleGameModeComponent& self )
+        {
+            if ( self.getVehicles().empty() )
+                return 0.0f;
+            float32 damage = self.getVehicles().front()._engineDamage;
+            for ( const float32 tireDamage : self.getVehicles().front()._listTireDamage )
+            {
+                damage += tireDamage;
+            }
+            return damage;
+        }
+        static float32 getFirstVehicleFuel( const BattleRoyaleGameModeComponent& self ) { return self.getVehicles().empty() ? 0.0f : self.getVehicles().front()._fuel; }
+        static int32 getPlayerVehicle( const BattleRoyaleGameModeComponent& self )
+        { return test::ReflectedMethod<optional<int32>( int32 )>::call( self, kFindVehicleOf, BattleRoyaleGameModeComponent::kPlayer ).value_or( constant::InvalidIndex::kInt32 ); }
+        [[nodiscard]] static bool giveItem( BattleRoyaleGameModeComponent& self, const hashed_string& itemID, int32 count )
+        {
+            const bool bAccepted = self.isAcceptingInput() && count > 0;
+            if ( bAccepted == false || test::ReflectedFieldRead::readReference<BoundAssetRef<ItemCatalog>>( self, kItemCatalogValueField )->find( itemID ) == nullptr )
+                return false;
+            if ( test::ReflectedFieldRead::readReference<BoundAssetRef<WeaponCatalog>>( self, kWeaponCatalogValueField )->findAttachment( itemID ) != nullptr )
+                return test::ReflectedMethod<bool( BattleRoyaleGameModeComponent::Person &, const hashed_string & )>::call( self, kAttachItem, test::ReflectedFieldRead::edit<vector<BattleRoyaleGameModeComponent::Person>>( self, kPersonField )[BattleRoyaleGameModeComponent::kPlayer], itemID );
+            const optional<int32> weaponIndex = test::ReflectedMethod<optional<int32>( const hashed_string & )>::call( self, kFindWeaponIndex, itemID );
+            if ( weaponIndex.has_value() )
+                return test::ReflectedMethod<bool( BattleRoyaleGameModeComponent::Person &, int32 )>::call( self, kEquipWeapon, test::ReflectedFieldRead::edit<vector<BattleRoyaleGameModeComponent::Person>>( self, kPersonField )[BattleRoyaleGameModeComponent::kPlayer], *weaponIndex );
+            // 나머지는 바닥 무더기를 줍는 길 그대로다(방어구 · 가방은 입고, 자리가 없으면 거절).
+            BattleRoyaleGroundItem item;
+            item._itemID = itemID;
+            item._count  = count;
+            return test::ReflectedMethod<bool( int32, const BattleRoyaleGroundItem & )>::call( self, kTryTakeItem, BattleRoyaleGameModeComponent::kPlayer, item );
+        }
+        [[nodiscard]] static bool hurtPerson( BattleRoyaleGameModeComponent& self, int32 victim, int32 attacker, float32 damage )
+        {
+            const BattleRoyalePlayer* const pVictim = test::ReflectedFieldRead::readReference<optional<BattleRoyaleMatch>>( self, kMatchField ).has_value() ? test::ReflectedMethod<BattleRoyaleMatch &()>::call( self, kRequireMatch ).findPlayer( victim ) : nullptr;
+            if ( pVictim == nullptr )
+                return false;
+            // 이미 죽었으면 바라는 상태다. 시나리오는 기절 · 사망을 가리지 않고 두 번 때린다.
+            if ( pVictim->isDead() )
+                return true;
+            return self.isAcceptingInput() && test::ReflectedMethod<BattleRoyaleMatch &()>::call( self, kRequireMatch ).applyDamage( victim, attacker, damage, BattleRoyaleHitZone::Body ) > 0.0f;
+        }
+        [[nodiscard]] static bool parkVehicle( BattleRoyaleGameModeComponent& self, int32 vehicle, float32 x, float32 y )
+        {
+            if ( VectorUtil::isValidIndex( test::ReflectedFieldRead::edit<vector<BattleRoyaleVehicle>>( self, kVehicleField ), vehicle ) == false )
+                return false;
+            test::ReflectedFieldRead::edit<vector<BattleRoyaleVehicle>>( self, kVehicleField )[static_cast<size_t>( vehicle )]._position = float2{ x, y };
+            return true;
+        }
+        [[nodiscard]] static bool placePerson( BattleRoyaleGameModeComponent& self, int32 person, float32 x, float32 y )
+        {
+            const bool bValidPerson = 0 <= person && person < test::ReflectedMethod<int32()>::call( self, kGetPersonCount );
+            if ( self.getPhase() != BattleRoyalePhase::Battle || bValidPerson == false )
+                return false;
+            test::ReflectedMethod<BattleRoyaleMatch &()>::call( self, kRequireMatch ).setPlayerPosition( person, float2{ x, y } );
+            return true;
+        }
+    };
+
     /** @struct BattleRoyaleVehicleTestAccess @brief `BattleRoyaleVehicle` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct BattleRoyaleVehicleTestAccess
     {
@@ -202,8 +297,8 @@ namespace
     /** @brief 전투까지 돌리고 플레이어를 (25, 25), 1 번을 (28, 25) 에 둡니다. */
     [[nodiscard]] bool runToSkirmish( BattleRoyaleDirectorTest& test )
     {
-        return test.runUntil( BattleRoyalePhase::Battle ) && test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, 25.0f, 25.0f ) &&
-               test._pGameMode->placePerson( 1, 28.0f, 25.0f );
+        return test.runUntil( BattleRoyalePhase::Battle ) && BattleRoyaleGameModeComponentTestAccess::placePerson( *test._pGameMode, BattleRoyaleGameModeComponent::kPlayer, 25.0f, 25.0f ) &&
+               BattleRoyaleGameModeComponentTestAccess::placePerson( *test._pGameMode, 1, 28.0f, 25.0f );
     }
 
     /** @brief 입력 하나를 넣고 고정 걸음이 지나도록 돌립니다. */
@@ -239,7 +334,7 @@ namespace
         test._manager.beginPlay();
         BattleRoyaleGameModeComponent::Command command;
         command._bViewPressed = true;
-        const bool bReady     = runToSkirmish( test ) && test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) && press( test, command );
+        const bool bReady     = runToSkirmish( test ) && BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "scifi_rifle" ), 1 ) && press( test, command );
         SW_EXPECT_TRUE( bReady && test._pGameMode->isFirstPerson() );
         command._bViewPressed = false;
         command._bAimHeld     = true;
@@ -262,18 +357,18 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ProneViewAndAttachmentSurviveTheState )
     command._bPronePressed = true;
     command._bViewPressed  = true;
     SW_REQUIRE_TRUE( press( test, command ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getProneWatch() );
+    SW_EXPECT_EQUAL( 1, ( test._pGameMode->isPersonProne( BattleRoyaleGameModeComponent::kPlayer ) ? 1 : 0 ) );
     SW_EXPECT_TRUE( test._pGameMode->isFirstPerson() );
-    SW_EXPECT_TRUE( test._pGameMode->giveItem( hashed_string( "br_suppressor" ), 1 ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getAttachmentCount() );
+    SW_EXPECT_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "br_suppressor" ), 1 ) );
+    SW_EXPECT_EQUAL( 1, BattleRoyaleGameModeComponentTestAccess::getAttachmentCount( *test._pGameMode ) );
 
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getProneWatch() );
+    SW_EXPECT_EQUAL( 1, ( test._pGameMode->isPersonProne( BattleRoyaleGameModeComponent::kPlayer ) ? 1 : 0 ) );
     SW_EXPECT_TRUE( test._pGameMode->isFirstPerson() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getAttachmentCount() );
+    SW_EXPECT_EQUAL( 1, BattleRoyaleGameModeComponentTestAccess::getAttachmentCount( *test._pGameMode ) );
     test._manager.endPlay();
 }
 
@@ -285,7 +380,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AimingAndHoldingBreathRaiseTheHitScale )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "scifi_rifle" ), 1 ) );
     const float32 hipScale = test._pGameMode->getLongShotScale();
     SW_EXPECT_TRUE( hipScale < 1.0f );
 
@@ -330,13 +425,13 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ScopeSlowsTheAim )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "scifi_rifle" ), 1 ) );
     BattleRoyaleGameModeComponent::Command command;
     command._bAimHeld = true;
     (void)holdAim( test, command, kPartialFrames );
     const float32 ironBlend = test._pGameMode->getAimBlend();
     (void)holdAim( test, BattleRoyaleGameModeComponent::Command{}, kBattleRoyaleAimFrames );
-    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_scope" ), 1 ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "br_scope" ), 1 ) );
     (void)holdAim( test, command, kPartialFrames );
     const float32 scopeBlend = test._pGameMode->getAimBlend();
     SW_EXPECT_TRUE( scopeBlend > 0.0f );
@@ -362,7 +457,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AimIsReleasedWhenThePlayerLosesControl )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    test._pGameMode->setBotsHeld( 1 );
+    GameModeComponentTestAccess::setBotsHeld( *test._pGameMode, 1 );
     BattleRoyaleGameModeComponent::Command command;
     command._bAimHeld = true;
     (void)holdAim( test, command, kBattleRoyaleAimFrames );
@@ -375,7 +470,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AimIsReleasedWhenThePlayerLosesControl )
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *test._pGameMode, "_bAutoPlay", "false" ) );
     (void)holdAim( test, command, kBattleRoyaleAimFrames );
     SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
-    SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( BattleRoyaleGameModeComponent::kPlayer, 2, 1000.0f ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::hurtPerson( *test._pGameMode, BattleRoyaleGameModeComponent::kPlayer, 2, 1000.0f ) );
     (void)holdAim( test, command, kBattleRoyaleAimFrames );
     SW_EXPECT_TRUE( test._pGameMode->isPlayerDowned() );
     SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
@@ -416,12 +511,12 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AutoZeroAttachmentZeroesTheLongShot )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "pistol" ), 1 ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "pistol" ), 1 ) );
     const float32 ironSight = test._pGameMode->getLongShotScale();
     SW_EXPECT_TRUE( ironSight < 1.0f );
-    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_suppressor" ), 1 ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "br_suppressor" ), 1 ) );
     SW_EXPECT_NEAR( ironSight, test._pGameMode->getLongShotScale(), 1.0e-4f );
-    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_scope" ), 1 ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "br_scope" ), 1 ) );
     SW_EXPECT_NEAR( 1.0f, test._pGameMode->getLongShotScale(), 1.0e-4f );
     test._manager.endPlay();
 }
@@ -435,16 +530,16 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ThrownFragHurtsTheEnemy )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_frag" ), 1 ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::giveItem( *test._pGameMode, hashed_string( "br_frag" ), 1 ) );
     BattleRoyaleGameModeComponent::Command command;
     command._bThrowPressed = true;
     SW_REQUIRE_TRUE( press( test, command ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getHazardCount() );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( test._pGameMode->getHazards().size() ) );
     for ( int32 frame = 0; frame < 60; ++frame )
     {
         test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
     }
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getHazardCount() );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( test._pGameMode->getHazards().size() ) );
     SW_EXPECT_TRUE( test._pGameMode->getMatch().findPlayer( 1 )->_healthStateMachine.getHealth() < 50.0f );
     test._manager.endPlay();
 }
@@ -460,19 +555,19 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, VehicleBurnsFuelAndTheDeadLeaveACrate )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
     SW_REQUIRE_TRUE( press( test, makeUsePress() ) );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getPlayerVehicle() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getDrivingWatch() );
+    SW_EXPECT_EQUAL( 0, BattleRoyaleGameModeComponentTestAccess::getPlayerVehicle( *test._pGameMode ) );
+    SW_EXPECT_EQUAL( 1, BattleRoyaleGameModeComponentTestAccess::getDrivingWatch( *test._pGameMode ) );
     BattleRoyaleGameModeComponent::Command drive;
     drive._move     = float2{ 0.0f, 1.0f };
     drive._bAimHeld = true;
     SW_REQUIRE_TRUE( press( test, drive ) );
     SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() ); // 운전석에서는 겨누지 못한다
-    SW_EXPECT_TRUE( test._pGameMode->getFirstVehicleFuel() < 100.0f );
+    SW_EXPECT_TRUE( BattleRoyaleGameModeComponentTestAccess::getFirstVehicleFuel( *test._pGameMode ) < 100.0f );
 
-    SW_EXPECT_EQUAL( 0, test._pGameMode->countCrateItems() );
-    SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( 1, BattleRoyaleGameModeComponent::kPlayer, 1000.0f ) );
+    SW_EXPECT_EQUAL( 0, BattleRoyaleGameModeComponentTestAccess::countCrateItems( *test._pGameMode ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::hurtPerson( *test._pGameMode, 1, BattleRoyaleGameModeComponent::kPlayer, 1000.0f ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
-    SW_EXPECT_TRUE( test._pGameMode->countCrateItems() >= 2 ); // 총과 탄
+    SW_EXPECT_TRUE( BattleRoyaleGameModeComponentTestAccess::countCrateItems( *test._pGameMode ) >= 2 ); // 총과 탄
     test._manager.endPlay();
 }
 
@@ -485,8 +580,8 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, PingMarksTheNearestPile )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) );
     // 적은 핑이 적을 고르는 거리(30 m) 밖이다 — 무더기를 찍는 갈래로 간다.
-    SW_REQUIRE_TRUE( test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, 5.0f, 5.0f ) );
-    SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 45.0f, 45.0f ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::placePerson( *test._pGameMode, BattleRoyaleGameModeComponent::kPlayer, 5.0f, 5.0f ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::placePerson( *test._pGameMode, 1, 45.0f, 45.0f ) );
 
     vector<BattleRoyaleGroundItem>& listItem = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_listGroundItem" );
     listItem.clear();
@@ -520,19 +615,19 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, MateKeepsTheDriverSeatFreeAndTheZoneWear
     view._bViewPressed = true;
     SW_REQUIRE_TRUE( press( test, view ) );
     SW_EXPECT_FALSE( test._pGameMode->isFirstPerson() );
-    SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 60.0f, 60.0f ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::placePerson( *test._pGameMode, 1, 60.0f, 60.0f ) );
     SW_REQUIRE_TRUE( press( test, makeUsePress() ) );
     BattleRoyaleGameModeComponent::Command seat;
     seat._bSeatPressed = true;
     SW_REQUIRE_TRUE( press( test, seat ) );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getDrivingWatch() );
-    SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 26.0f, 25.0f ) );
+    SW_EXPECT_EQUAL( 0, BattleRoyaleGameModeComponentTestAccess::getDrivingWatch( *test._pGameMode ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::placePerson( *test._pGameMode, 1, 26.0f, 25.0f ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
     SW_EXPECT_EQUAL( 1, BattleRoyaleVehicleTestAccess::countOccupants( test._pGameMode->getVehicles().front() ) );
 
-    SW_REQUIRE_TRUE( test._pGameMode->parkVehicle( 0, -100.0f, -100.0f ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::parkVehicle( *test._pGameMode, 0, -100.0f, -100.0f ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
-    SW_EXPECT_TRUE( test._pGameMode->getFirstVehicleDamage() > 0.0f );
+    SW_EXPECT_TRUE( BattleRoyaleGameModeComponentTestAccess::getFirstVehicleDamage( *test._pGameMode ) > 0.0f );
     test._manager.endPlay();
 }
 
@@ -630,7 +725,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, InputBeforeTheMatchOpensIsRefused )
     command._move      = float2{ 1.0f, 0.0f };
     command._bFireHeld = true;
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( command ) );
-    SW_EXPECT_FALSE( pGameMode->findRemaining().has_value() );
+    SW_EXPECT_FALSE( BattleRoyaleGameModeComponentTestAccess::findRemaining( *pGameMode ).has_value() );
 }
 
 /** @brief [BattleRoyaleGameModeTest] 규칙 카탈로그가 범위에 없으면 오류를 남기고 판을 열지 않는다 */
@@ -670,7 +765,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( BattleRoyaleDropPhase::Falling, test._pGameMode->getPlayerDropPhase() );
-    SW_EXPECT_EQUAL( 2, test._pGameMode->findRemaining().value() );
+    SW_EXPECT_EQUAL( 2, BattleRoyaleGameModeComponentTestAccess::findRemaining( *test._pGameMode ).value() );
     Archive rewritten;
     test._pGameMode->writeState( rewritten );
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
@@ -680,7 +775,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y );
     SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Ended ) );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
-    SW_EXPECT_TRUE( test._pGameMode->findRemaining().value() <= 1 );
+    SW_EXPECT_TRUE( BattleRoyaleGameModeComponentTestAccess::findRemaining( *test._pGameMode ).value() <= 1 );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "BattleRoyaleZoneRevealed" ) ); // 단계가 하나인 구역이다
     test._manager.endPlay();
 }
@@ -765,7 +860,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, CrateKeepsTheStackQuality )
     SW_REQUIRE_TRUE( match.has_value() );
     SW_REQUIRE_EQUAL( 1, match->findPlayerMutable( 1 )->_inventory.addItem( frag, 1, 2 ) ); // 품질 2 묶음을 든 채 죽는다
 
-    SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( 1, BattleRoyaleGameModeComponent::kPlayer, 1000.0f ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::hurtPerson( *test._pGameMode, 1, BattleRoyaleGameModeComponent::kPlayer, 1000.0f ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
     const BattleRoyaleGroundItem* pDropped = nullptr;
     for ( const BattleRoyaleGroundItem& item : test._pGameMode->getGroundItems() )
@@ -777,7 +872,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, CrateKeepsTheStackQuality )
     SW_EXPECT_EQUAL( 2, pDropped->_quality );
 
     // 상자 자리에 서면 줍는다 — 주운 칸도 품질 2 다
-    SW_REQUIRE_TRUE( test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, pDropped->_position._x, pDropped->_position._y ) );
+    SW_REQUIRE_TRUE( BattleRoyaleGameModeComponentTestAccess::placePerson( *test._pGameMode, BattleRoyaleGameModeComponent::kPlayer, pDropped->_position._x, pDropped->_position._y ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
     const Inventory& bag     = match->findPlayer( BattleRoyaleGameModeComponent::kPlayer )->_inventory;
     int32            quality = -1;
