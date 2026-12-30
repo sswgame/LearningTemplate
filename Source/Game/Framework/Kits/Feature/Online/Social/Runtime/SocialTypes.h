@@ -84,15 +84,15 @@ namespace sw
         SocialLinkState _state{ SocialLinkState::None };
     };
 
-    /** @brief 접속 상태입니다. 와이어 값입니다. */
+    /** @brief 접속 상태입니다. 와이어 값이고, 열거자 옆 글(`Text`)은 부하 테스트 시나리오의 철자입니다. */
     ENUM()
     enum class SocialPresenceStatus : uint8
     {
-        Offline ENUMERATOR( DisplayName = "offline" ) = 0,
-        Online  ENUMERATOR( DisplayName = "online" ),
-        Away    ENUMERATOR( DisplayName = "away" ),
-        Busy    ENUMERATOR( DisplayName = "busy" ),
-        InGame  ENUMERATOR( DisplayName = "in game" ),
+        Offline ENUMERATOR( DisplayName = "offline", Text = "offline" ) = 0,
+        Online  ENUMERATOR( DisplayName = "online", Text = "online" ),
+        Away    ENUMERATOR( DisplayName = "away", Text = "away" ),
+        Busy    ENUMERATOR( DisplayName = "busy", Text = "busy" ),
+        InGame  ENUMERATOR( DisplayName = "in game", Text = "in_game" ),
         Count,
     };
 

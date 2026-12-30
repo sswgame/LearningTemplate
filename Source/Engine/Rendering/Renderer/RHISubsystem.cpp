@@ -76,7 +76,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         _bReady = SW_TRUE;
         // 백엔드가 정해졌으니 크래시 리포트에 남긴다. "어느 백엔드에서 났는가"가 범위를 좁히는 첫 질문이다.
-        engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::RHI, _rhi->getDevice().getBackendName() );
+        engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( &CrashContextKeys::_pRHI, _rhi->getDevice().getBackendName() );
         return SubsystemInitResult::Succeeded;
     }
 

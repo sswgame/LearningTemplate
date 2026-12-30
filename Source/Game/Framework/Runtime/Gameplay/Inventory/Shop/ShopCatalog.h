@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -147,22 +148,22 @@ namespace sw
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ShopCatalog );
 
     /** @brief 사기와 팔기의 결과입니다. */
-    ENUM()
+    ENUM( Data = "ShopPurchaseStatus" )
     enum class ShopResult : uint8
     {
-        Ok = 0,
-        UnknownShop,
-        UnknownItem, ///< 가게가 팔지 않는 아이템(사기), 또는 카탈로그에 없는 아이템(팔기)
-        InvalidCount,
-        Locked, ///< 진열 항목의 조건이 맞지 않는다
-        OutOfStock,
-        NotEnoughMoney,
-        NoRoom,          ///< 인벤토리에 공간(슬롯과 무게)이 없다
-        Refused,         ///< 가게가 그 분류를 사들이지 않는다
-        NotOwned,        ///< 팔 만큼 가지고 있지 않다
-        WalletFull,      ///< 판 돈을 더하면 잔액이 int64 를 넘는다
-        NotOnDisplay,    ///< 이번 교체 회차에 진열하지 않는다
-        MissingMaterial, ///< 값으로 치를 재료가 모자라다
+        Ok              ENUMERATOR( Data = ShopPurchaseStatus::Succeeded ) = 0,
+        UnknownShop     ENUMERATOR( Data = ShopPurchaseStatus::Rejected ),
+        UnknownItem     ENUMERATOR( Data = ShopPurchaseStatus::Rejected ), ///< 가게가 팔지 않는 아이템(사기), 또는 카탈로그에 없는 아이템(팔기)
+        InvalidCount    ENUMERATOR( Data = ShopPurchaseStatus::Rejected ),
+        Locked          ENUMERATOR( Data = ShopPurchaseStatus::Rejected ), ///< 진열 항목의 조건이 맞지 않는다
+        OutOfStock      ENUMERATOR( Data = ShopPurchaseStatus::OutOfStock ),
+        NotEnoughMoney  ENUMERATOR( Data = ShopPurchaseStatus::NotEnoughMoney ),
+        NoRoom          ENUMERATOR( Data = ShopPurchaseStatus::NoRoom ),         ///< 인벤토리에 공간(슬롯과 무게)이 없다
+        Refused         ENUMERATOR( Data = ShopPurchaseStatus::Rejected ),       ///< 가게가 그 분류를 사들이지 않는다
+        NotOwned        ENUMERATOR( Data = ShopPurchaseStatus::Rejected ),       ///< 팔 만큼 가지고 있지 않다
+        WalletFull      ENUMERATOR( Data = ShopPurchaseStatus::Rejected ),       ///< 판 돈을 더하면 잔액이 int64 를 넘는다
+        NotOnDisplay    ENUMERATOR( Data = ShopPurchaseStatus::OutOfStock ),     ///< 이번 교체 회차에 진열하지 않는다
+        MissingMaterial ENUMERATOR( Data = ShopPurchaseStatus::NotEnoughMoney ), ///< 값으로 치를 재료가 모자라다
         Count,
     };
 

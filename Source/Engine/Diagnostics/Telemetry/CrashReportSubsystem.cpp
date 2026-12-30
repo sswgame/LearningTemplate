@@ -381,12 +381,12 @@ namespace sw
         manifest._context._text = context.describe();
         // 자주 보는 칸은 맨 위에 — 받는 쪽 목록 화면이 컨텍스트를 풀지 않고 보인다.
         manifest._reason         = context.get( "reason" ).asString();
-        manifest._buildID        = context.get( CrashContextTable::getKeyName( CrashContextKey::BuildID ) ).asString();
-        manifest._build          = context.get( CrashContextTable::getKeyName( CrashContextKey::Build ) ).asString();
-        manifest._platform       = context.get( CrashContextTable::getKeyName( CrashContextKey::Platform ) ).asString();
-        manifest._rhi            = context.get( CrashContextTable::getKeyName( CrashContextKey::RHI ) ).asString();
-        manifest._gpu            = context.get( CrashContextTable::getKeyName( CrashContextKey::GPU ) ).asString();
-        const string logFileText = context.get( CrashContextTable::getKeyName( CrashContextKey::LogFile ) ).asString();
+        manifest._buildID        = context.get( CrashContextTable::getKeyName( &CrashContextKeys::_pBuildID ) ).asString();
+        manifest._build          = context.get( CrashContextTable::getKeyName( &CrashContextKeys::_pBuild ) ).asString();
+        manifest._platform       = context.get( CrashContextTable::getKeyName( &CrashContextKeys::_pPlatform ) ).asString();
+        manifest._rhi            = context.get( CrashContextTable::getKeyName( &CrashContextKeys::_pRHI ) ).asString();
+        manifest._gpu            = context.get( CrashContextTable::getKeyName( &CrashContextKeys::_pGPU ) ).asString();
+        const string logFileText = context.get( CrashContextTable::getKeyName( &CrashContextKeys::_pLogFile ) ).asString();
         // 컨텍스트 파일은 지난 실행이 쓴 글이라 `LogFile` 이 아무 파일이나 가리킬 수 있다. 크래시(로그) 폴더 아래 파일만 읽어 올린다.
         AbsolutePath fixedLogPath;
         bool         bCarryLog = true;

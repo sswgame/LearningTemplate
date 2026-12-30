@@ -1,7 +1,7 @@
 /**
  * @file AutomationResult.h
  * @brief 시나리오 한 편이 끝난 결과(`AutomationResult`)와 판정 값(`AutomationRunResult` — 결과 · 실패 종류 · 까닭 한 줄)을 정의합니다.
- *        숫자 값은 없습니다 — 프로세스 종료 코드로의 번역은 `AutomationExitCodeUtil.h` 가 맡습니다.
+ *        결과마다의 프로세스 종료 코드(`ProcessExitCode`)는 열거자 옆 `Data` 에 있고 `AutomationExitCodeUtil::getExitCode` 가 읽습니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -11,27 +11,36 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
+#include "sw/config/ProcessExitCodes.gen.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 결과 하나가 내는 프로세스 종료 코드입니다. 도는 중이면 코드가 없다(`_bFinished` 가 거짓). */
+    struct AutomationExitCode
+    {
+        ProcessExitCode _code{};
+        bool            _bFinished{ false };
+    };
+
     /**
      * @brief 시나리오가 끝난 까닭입니다. 실행기(`AutomationRunner`)가 돌려주고 체인 · 세션이 읽습니다.
      * @details 리플렉션 열거형이다 — 요약 줄 · 보고의 이름은 `EnumNameCache::getEnumName` 이 준다(`Passed`, `LoadError` …). 행 감시 스레드는 잠금을 타지 않게 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
-     *          정수 값을 일부러 두지 않았다 — 종료 코드는 App 이 밖으로 내는 약속이라 이 열거형이 곧 코드가 되면 실행기의 결과 형식이 종료 코드 표에 묶인다.
+     *          열거자의 정수 값은 종료 코드가 아니다. 숫자는 종료 코드 표(`Config/Build/ProcessExitCodes.json`)에만 있고, 결과가 내는 코드는 열거자 옆 `Data` 다(도는 중이면 없다).
      */
-    ENUM()
+    ENUM( Data = "AutomationExitCode" )
     enum class AutomationResult : uint8
     {
-        Running,
-        Passed,
-        Failed,
-        LoadError, ///< 파일, 형식, 모르는 단계, 모르는 속성, 모르는 감시 값이 있습니다. 조용히 버리지 않습니다.
-        TimedOut,
-        Skipped,      ///< 이 기계에서 돌 수 없습니다(전경 창을 얻지 못한 경우 등). CTest 는 건너뜀으로 봅니다.
-        UnhandledLog, ///< 단언은 모두 맞았지만 허용 목록에도 `<ExpectLog>` 에도 없는 `[Warning]` · `[Error]` 줄이 남았습니다(id 없는 줄 포함). 통과가 아닙니다.
-        Count,        ///< 결과 수(종료 코드 표 크기)
+        Running      ENUMERATOR( Data = {} ),
+        Passed       ENUMERATOR( Data = { ProcessExitCode::Passed, true } ),
+        Failed       ENUMERATOR( Data = { ProcessExitCode::Failed, true } ),
+        LoadError    ENUMERATOR( Data = { ProcessExitCode::LoadError, true } ), ///< 파일, 형식, 모르는 단계, 모르는 속성, 모르는 감시 값이 있습니다. 조용히 버리지 않습니다.
+        TimedOut     ENUMERATOR( Data = { ProcessExitCode::TimedOut, true } ),
+        Skipped      ENUMERATOR( Data = { ProcessExitCode::Skipped, true } ),      ///< 이 기계에서 돌 수 없습니다(전경 창을 얻지 못한 경우 등). CTest 는 건너뜀으로 봅니다.
+        UnhandledLog ENUMERATOR( Data = { ProcessExitCode::UnhandledLog, true } ), ///< 단언은 모두 맞았지만 허용 목록에도 `<ExpectLog>` 에도 없는 `[Warning]` · `[Error]` 줄이 남았습니다(id 없는 줄 포함). 통과가 아닙니다.
+        Count,                                                                     ///< 결과 수
     };
 
     /**

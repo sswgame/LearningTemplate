@@ -136,6 +136,10 @@ namespace sw
          */
         struct GlobalVariableTypeOps
         {
+            /** @brief 타입 하나의 구현(함수들)과 이름(`kName`)입니다. */
+            template <GlobalVariableType Type>
+            struct Of;
+
             /** @brief 표시 · 프리셋용 타입 이름입니다(`GlobalVariableInfo::getTypeName`). */
             const utf8* _pName;
             /** @brief 현재 값을 문자열로 만듭니다. */
@@ -450,27 +454,57 @@ namespace sw
             static optional<float64> getNumberValue( const GlobalVariableInfo& ) { return nullopt; }
         };
 
-        /** @brief 처리 구조체(`Ops`) 하나를 테이블 행으로 만듭니다. */
-        template <typename Ops>
-        constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps>::Row makeGlobalVariableTypeRow( GlobalVariableType type, const utf8* pName )
+        // 타입마다의 처리와 이름이다. 새 타입은 여기 특수화 하나를 더하고, 없으면 아래 표가 컴파일을 멈춘다.
+        template <>
+        struct GlobalVariableTypeOps::Of<GlobalVariableType::Boolean> : GlobalVariableScalarOps<bool>
         {
-            return {
-                type, GlobalVariableTypeOps{ pName, &Ops::formatValue, &Ops::parseValue, &Ops::isAtDefault, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument,
-                                            &Ops::computeValueHash, &Ops::matchesText, &Ops::getNumberValue }
-            };
-        }
+            static constexpr const utf8* kName = "Bool";
+        };
 
-        /** @brief 타입 처리 테이블입니다. 행 수 · 순서가 `GlobalVariableType` 과 어긋나면 컴파일되지 않는다(`EnumArray::makeKeyed`). */
+        template <>
+        struct GlobalVariableTypeOps::Of<GlobalVariableType::Int32> : GlobalVariableScalarOps<int32>
+        {
+            static constexpr const utf8* kName = "Int32";
+        };
+
+        template <>
+        struct GlobalVariableTypeOps::Of<GlobalVariableType::Float> : GlobalVariableScalarOps<float32>
+        {
+            static constexpr const utf8* kName = "Float";
+        };
+
+        template <>
+        struct GlobalVariableTypeOps::Of<GlobalVariableType::String> : GlobalVariableStringOps
+        {
+            static constexpr const utf8* kName = "String";
+        };
+
+        template <>
+        struct GlobalVariableTypeOps::Of<GlobalVariableType::Enum> : GlobalVariableEnumOps
+        {
+            static constexpr const utf8* kName = "Enum";
+        };
+
+        template <>
+        struct GlobalVariableTypeOps::Of<GlobalVariableType::DiskPath> : GlobalVariableDiskPathOps
+        {
+            static constexpr const utf8* kName = "DiskPath";
+        };
+
+        template <>
+        struct GlobalVariableTypeOps::Of<GlobalVariableType::Secret> : GlobalVariableSecretOps
+        {
+            static constexpr const utf8* kName = "Secret";
+        };
+
+        /** @brief 타입 처리 테이블입니다. 행은 특수화(`GlobalVariableTypeOps::Of`)에서 나온다. */
         struct GlobalVariableTypeTable
         {
-            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = EnumArray<GlobalVariableType, GlobalVariableTypeOps>::makeKeyed( {
-                makeGlobalVariableTypeRow<GlobalVariableScalarOps<bool>>( GlobalVariableType::Boolean, "Bool" ),
-                makeGlobalVariableTypeRow<GlobalVariableScalarOps<int32>>( GlobalVariableType::Int32, "Int32" ),
-                makeGlobalVariableTypeRow<GlobalVariableScalarOps<float32>>( GlobalVariableType::Float, "Float" ),
-                makeGlobalVariableTypeRow<GlobalVariableStringOps>( GlobalVariableType::String, "String" ),
-                makeGlobalVariableTypeRow<GlobalVariableEnumOps>( GlobalVariableType::Enum, "Enum" ),
-                makeGlobalVariableTypeRow<GlobalVariableDiskPathOps>( GlobalVariableType::DiskPath, "DiskPath" ),
-                makeGlobalVariableTypeRow<GlobalVariableSecretOps>( GlobalVariableType::Secret, "Secret" ),
+            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = EnumArray<GlobalVariableType, GlobalVariableTypeOps>::makeEach( []( auto key )
+            {
+                using Impl = GlobalVariableTypeOps::Of<decltype( key )::value>;
+                return GlobalVariableTypeOps{ Impl::kName, &Impl::formatValue, &Impl::parseValue, &Impl::isAtDefault, &Impl::writeDefault, &Impl::addCommandLineArgument, &Impl::readCommandLineArgument,
+                                              &Impl::computeValueHash, &Impl::matchesText, &Impl::getNumberValue };
             } );
 
             static bool isValidType( GlobalVariableType type ) { return static_cast<size_t>( type ) < kEnumCount<GlobalVariableType>; }

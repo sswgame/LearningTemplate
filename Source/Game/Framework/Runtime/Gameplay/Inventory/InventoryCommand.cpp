@@ -2,11 +2,11 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
-#include "Core/Container/EnumArray.h"
-
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -25,30 +25,8 @@ namespace sw
                 return bag.getSlot( slot ).isEmpty() ? InventoryCommandResult::EmptySlot : InventoryCommandResult::Ok;
             }
 
-            static InventoryCommandResult toResult( EquipResult result )
-            {
-                // 줄 순서는 `EquipResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = EnumArray<EquipResult, InventoryCommandResult>::makeKeyed( {
-                    {                EquipResult::Ok,          InventoryCommandResult::Ok},
-                    // Ok
-                    {       EquipResult::UnknownSlot, InventoryCommandResult::InvalidSlot},
-                    // UnknownSlot
-                    {       EquipResult::UnknownItem,     InventoryCommandResult::Refused},
-                    // UnknownItem
-                    {         EquipResult::WrongSlot,     InventoryCommandResult::Refused},
-                    // WrongSlot
-                    {     EquipResult::InventoryFull,      InventoryCommandResult::NoRoom},
-                    // InventoryFull
-                    {   EquipResult::ConditionNotMet,     InventoryCommandResult::Refused},
-                    // ConditionNotMet
-                    {EquipResult::RefusedByDependent,     InventoryCommandResult::Refused},
-                    // RefusedByDependent
-                    {         EquipResult::EmptySlot,   InventoryCommandResult::EmptySlot},
-                    // EmptySlot
-                    {          EquipResult::Excluded,     InventoryCommandResult::Refused},
-                } ); // Excluded
-                return kArrResult[result];
-            }
+            /** @brief 장비 결과가 가방 명령에 내는 결과입니다(`EquipResult` 의 열거자 옆에 적는다). */
+            static InventoryCommandResult toResult( EquipResult result ) { return EnumNameCache::getEnumData<InventoryCommandResult>( result ); }
         };
     } // namespace
 

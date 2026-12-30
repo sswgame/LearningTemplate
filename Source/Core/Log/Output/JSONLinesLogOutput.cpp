@@ -3,8 +3,8 @@
 #include "Core/Log/Output/JSONLinesLogOutput.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -13,17 +13,11 @@ namespace sw
     {
         struct JSONLinesLogOutputInternal
         {
-            static constexpr auto kArrLevelName = EnumArray<LogLevel, const utf8*>::makeKeyed( {
-                {  LogLevel::Error,   "error"},
-                {LogLevel::Warning, "warning"},
-                {   LogLevel::Info,    "info"},
-                {  LogLevel::Trace,   "trace"},
-            } );
-
             /** @brief JSON 칸 이름 · 따옴표 · 숫자처럼 줄마다 붙는 고정 몫의 어림(바이트)입니다. 한 번 잡아 두면 줄 하나가 다시 할당하지 않는다. */
             static constexpr size_t kFixedFieldReserve = 256;
 
-            static const utf8* findLevelName( LogLevel level ) { return level < LogLevel::Count ? kArrLevelName[level] : "info"; }
+            /** @brief 로그 줄의 수준 글(`ParsedLogLine::getLevelLabel`)을 소문자로 바꾼 것입니다. 범위 밖이면 `info` 다. */
+            static string makeLevelName( LogLevel level ) { return StringUtil::toLower( ParsedLogLine::getLevelLabel( level < LogLevel::Count ? level : LogLevel::Info ) ); }
 
             /** @brief `"name":"escaped"` 칸을 쉼표와 함께 붙입니다. */
             static void appendTextField( string& outLine, const utf8* pName, string_view value )
@@ -42,7 +36,7 @@ namespace sw
                 const string_view text = StringUtil::trimEnd( record._formatted.view() ); // 줄 끝의 줄바꿈은 JSON 줄 끝이 단다
                 string            line;
                 line.reserve( text.size() + kFixedFieldReserve );
-                line.append( "{\"level\":\"" ).append( findLevelName( record._level ) ).append( "\"" );
+                line.append( "{\"level\":\"" ).append( makeLevelName( record._level ) ).append( "\"" );
                 appendTextField( line, "msg", text );
                 line.append( "}\n" );
                 return line;
@@ -108,7 +102,7 @@ namespace sw
         StringUtil::appendNumber( outLine, line._metadata._sequence );
         outLine.append( ",\"thread\":" );
         StringUtil::appendNumber( outLine, line._metadata._threadID );
-        outLine.append( ",\"level\":\"" ).append( JSONLinesLogOutputInternal::findLevelName( line._level ) ).append( "\"" );
+        outLine.append( ",\"level\":\"" ).append( JSONLinesLogOutputInternal::makeLevelName( line._level ) ).append( "\"" );
         JSONLinesLogOutputInternal::appendTextField( outLine, "tag", line._tag );
         if ( line._metadata._bHasClock )
         {

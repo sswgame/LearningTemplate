@@ -212,7 +212,7 @@ struct MaterialBuffer
 };
 
 // 역할마다의 에뮬 칸 번호 — 루트 상수로 받은 텍스처를 읽는 컴퓨트가 이름으로 적는다(PassCB 역할은 아래 SW_ENGINE_ROLE).
-#define SW_EMULATION_SLOT_CONSTANT( role, slot ) static const uint SW_EMULATION_SLOT_##role = slot;
+#define SW_EMULATION_SLOT_CONSTANT( role, slot, attachment ) static const uint SW_EMULATION_SLOT_##role = slot;
 SW_ENGINE_TEXTURE_ROLES( SW_EMULATION_SLOT_CONSTANT )
 #undef SW_EMULATION_SLOT_CONSTANT
 
@@ -364,7 +364,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 목록에서 나온 이름으로만 선언한다.
     // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.hlsli)이, 엔진 구조 버퍼 `g_Sw<이름>Index` 는 버퍼 목록(engine_structured_buffers.hlsli 의 번호 칸이 있는 목록)이 편다.
     // 바인더는 목록에 있는 칸만 채운다. 목록 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다. 버퍼의 원소 수는 위 목록의 g_Sw*Count 다.
-#define SW_ENGINE_TEXTURE_INDEX_FIELD( role, slot ) uint g_##role##Index;
+#define SW_ENGINE_TEXTURE_INDEX_FIELD( role, slot, attachment ) uint g_##role##Index;
     SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_INDEX_FIELD )
 #undef SW_ENGINE_TEXTURE_INDEX_FIELD
 #define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;

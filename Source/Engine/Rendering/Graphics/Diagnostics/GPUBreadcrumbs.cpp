@@ -138,7 +138,7 @@ namespace sw
             {
                 ++reported;
                 SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastCompleted", "Device lost (%#): the last pass the GPU completed was '%#' (breadcrumb %#)", pBackendName, arrName, report._lastCompletedID );
-                addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, arrName, CrashContextKey::GPULastCompletedPass, true );
+                addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, arrName, &CrashContextKeys::_pGPULastCompletedPass, true );
             }
             else
             {
@@ -156,7 +156,7 @@ namespace sw
             ++reported;
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostGPULast", "Device lost (%#): the GPU was running the pass '%#' (breadcrumb %#, started but not completed)", pBackendName, arrName, id );
             // 크래시 문맥은 키 하나에 값 하나다 - 첫 "돌던 패스" 를 마지막 패스(원인 후보)로 싣는다. 모두 빵부스러기에 남는다.
-            addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, arrName, CrashContextKey::GPULastPass, index == 0 );
+            addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, arrName, &CrashContextKeys::_pGPULastPass, index == 0 );
         }
         if ( reported == 0 )
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostBackendLeaves", "Device lost (%#): this backend leaves no GPU-side breadcrumb (or none was written)", pBackendName );
@@ -165,10 +165,10 @@ namespace sw
         if ( pLog != nullptr && resolveName( pLog->getLastRecordedID() ) )
         {
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastPass", "Device lost (%#): the last pass recorded on the CPU was '%#'", pBackendName, arrName );
-            addCrashPass( pCrashHandler, "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, arrName, CrashContextKey::GPULastRecordedPass, true );
+            addCrashPass( pCrashHandler, "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, arrName, &CrashContextKeys::_pGPULastRecordedPass, true );
         }
         if ( pCrashHandler != nullptr )
-            pCrashHandler->setContextValue( CrashContextKey::GPULostBackend, pBackendName );
+            pCrashHandler->setContextValue( &CrashContextKeys::_pGPULostBackend, pBackendName );
     }
 
     ScopedGPUPass::ScopedGPUPass( IRHIPassCommandList& commands, string_view passName )

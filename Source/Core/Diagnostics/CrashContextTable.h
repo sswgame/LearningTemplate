@@ -9,36 +9,39 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/spin_lock.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/RingBuffer.h"
+#include "Core/Container/StructRows.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
 
 namespace sw
 {
     /**
-     * @enum CrashContextKey
-     * @brief 크래시 문맥 파일에 적는 키입니다. 닫힌 집합이라 키마다 칸이 하나씩 있다 — 칸이 차서 뒤에 적는 키가 빠지거나 키 글이 잘리는 일이 없다.
-     * @details 보고 묶음 · 보고 서버가 키를 글자로 찾으므로 글자는 `CrashContextTable::getKeyName` 한 곳에만 둔다. 키를 더하면 그 표에도 한 줄을 더한다(컴파일이 본다).
+     * @struct CrashContextKeys
+     * @brief 크래시 문맥 파일에 적는 키와 그 글자입니다. 멤버 하나가 키 하나라, 키를 더하는 곳은 여기 한 줄이다.
+     * @details 닫힌 집합이라 키마다 칸이 하나씩 있다 — 칸이 차서 뒤에 적는 키가 빠지거나 키 글이 잘리는 일이 없다. 글자는 보고 묶음 · 보고 서버가 키를 찾는 약속이라 바꾸지 않는다.
      */
-    enum class CrashContextKey : uint8
+    struct CrashContextKeys
     {
-        LogFile,              ///< 고정 이름 로그 파일(`-log-file`)의 절대 경로. 기본 로그는 세션 접미사(`LOG_…_<세션>.txt`)로 찾으므로 적지 않는다
-        Build,                ///< 빌드 구성
-        Platform,             ///< 플랫폼
-        SymbolKey,            ///< 실행 파일의 심볼 열쇠
-        BuildID,              ///< 올라온 모듈까지 접은 빌드 id
-        Game,                 ///< 게임 이름
-        RHI,                  ///< RHI 백엔드
-        GPU,                  ///< GPU 어댑터 · 드라이버
-        Scenario,             ///< 도는 시나리오
-        TestCase,             ///< 도는 테스트 케이스
-        GPULastCompletedPass, ///< 장치 소실 때 GPU 가 마지막으로 끝낸 패스
-        GPULastPass,          ///< 장치 소실 때 GPU 가 시작한 마지막 패스
-        GPULastRecordedPass,  ///< 장치 소실 때 마지막으로 기록한 패스
-        GPULostBackend,       ///< 장치를 잃은 백엔드
-        Count,
+        const utf8* _pLogFile{ "LogFile" };                              ///< 고정 이름 로그 파일(`-log-file`)의 절대 경로. 기본 로그는 세션 접미사(`LOG_…_<세션>.txt`)로 찾으므로 적지 않는다
+        const utf8* _pBuild{ "Build" };                                  ///< 빌드 구성
+        const utf8* _pPlatform{ "Platform" };                            ///< 플랫폼
+        const utf8* _pSymbolKey{ "SymbolKey" };                          ///< 실행 파일의 심볼 열쇠
+        const utf8* _pBuildID{ "BuildID" };                              ///< 올라온 모듈까지 접은 빌드 id
+        const utf8* _pGame{ "Game" };                                    ///< 게임 이름
+        const utf8* _pRHI{ "RHI" };                                      ///< RHI 백엔드
+        const utf8* _pGPU{ "GPU" };                                      ///< GPU 어댑터 · 드라이버
+        const utf8* _pScenario{ "Scenario" };                            ///< 도는 시나리오
+        const utf8* _pTestCase{ "TestCase" };                            ///< 도는 테스트 케이스
+        const utf8* _pGPULastCompletedPass{ "gpu_last_completed_pass" }; ///< 장치 소실 때 GPU 가 마지막으로 끝낸 패스
+        const utf8* _pGPULastPass{ "gpu_last_pass" };                    ///< 장치 소실 때 GPU 가 시작한 마지막 패스
+        const utf8* _pGPULastRecordedPass{ "gpu_last_recorded_pass" };   ///< 장치 소실 때 마지막으로 기록한 패스
+        const utf8* _pGPULostBackend{ "gpu_lost_backend" };              ///< 장치를 잃은 백엔드
     };
+
+    /** @brief 문맥 키 하나입니다(`&CrashContextKeys::_pRHI`). */
+    using CrashContextKey = const utf8* CrashContextKeys::*;
 
     /**
      * @class CrashContextTable
@@ -50,10 +53,14 @@ namespace sw
      */
     class SW_API CrashContextTable
     {
+    private:
+        using KeyRows = StructRows<CrashContextKeys, const utf8*>;
+        static constexpr CrashContextKeys kKeys{};
+
     public:
         /** @brief 키 수입니다(칸 수). */
-        static constexpr uint32 kKeyCount = static_cast<uint32>( kEnumCount<CrashContextKey> );
-        /** @brief 값 하나의 최대 길이입니다(넘으면 잘립니다). 경로 하나가 들어가야 한다(`CrashContextKey::LogFile`). */
+        static constexpr uint32 kKeyCount = static_cast<uint32>( KeyRows::kCount );
+        /** @brief 값 하나의 최대 길이입니다(넘으면 잘립니다). 경로 하나가 들어가야 한다(`CrashContextKeys::_pLogFile`). */
         static constexpr uint32 kMaxValueLength = constant::file::kMaxPathSize;
 
         /** @brief 크래시 경로가 받는 항목 하나입니다. 키 글자는 `getKeyName` 의 정적 글이다. */
@@ -64,7 +71,7 @@ namespace sw
         };
 
         /** @brief 키의 글자(문맥 파일 · 보고 묶음이 쓰고 읽는 이름)입니다. */
-        static const utf8* getKeyName( CrashContextKey key ) { return kArrKeyName[key]; }
+        static const utf8* getKeyName( CrashContextKey key ) { return kKeys.*key; }
 
         /** @brief 키의 값을 넣거나 덮어씁니다(길면 잘린다). 어느 스레드에서나 부른다. */
         void set( CrashContextKey key, string_view value );
@@ -76,37 +83,21 @@ namespace sw
         template <typename TVisitor>
         void forEach( TVisitor&& visitor ) const
         {
-            for ( const CrashContextKey key : EnumRange<CrashContextKey>{} )
+            const span<const utf8* const> listKeyName = KeyRows::view( kKeys );
+            for ( uint32 keyIndex = 0; keyIndex < kKeyCount; ++keyIndex )
             {
                 Entry entry;
-                if ( _arrCell[key].tryRead( entry._value ) )
+                if ( _arrCell[keyIndex].tryRead( entry._value ) )
                 {
-                    entry._pKey = getKeyName( key );
+                    entry._pKey = listKeyName[keyIndex];
                     visitor( static_cast<const Entry&>( entry ) );
                 }
             }
         }
 
     private:
-        static constexpr auto kArrKeyName = EnumArray<CrashContextKey, const utf8*>::makeKeyed( {
-            {             CrashContextKey::LogFile,                 "LogFile"},
-            {               CrashContextKey::Build,                   "Build"},
-            {            CrashContextKey::Platform,                "Platform"},
-            {           CrashContextKey::SymbolKey,               "SymbolKey"},
-            {             CrashContextKey::BuildID,                 "BuildID"},
-            {                CrashContextKey::Game,                    "Game"},
-            {                 CrashContextKey::RHI,                     "RHI"},
-            {                 CrashContextKey::GPU,                     "GPU"},
-            {            CrashContextKey::Scenario,                "Scenario"},
-            {            CrashContextKey::TestCase,                "TestCase"},
-            {CrashContextKey::GPULastCompletedPass, "gpu_last_completed_pass"},
-            {         CrashContextKey::GPULastPass,           "gpu_last_pass"},
-            { CrashContextKey::GPULastRecordedPass,  "gpu_last_recorded_pass"},
-            {      CrashContextKey::GPULostBackend,        "gpu_lost_backend"},
-        } );
-
         /// 키마다의 값 칸. 크래시 경로가 읽는다
-        EnumArray<CrashContextKey, SeqlockCell<fixed_string<kMaxValueLength>, SeqlockWriters::Multiple>> _arrCell;
+        SeqlockCell<fixed_string<kMaxValueLength>, SeqlockWriters::Multiple> _arrCell[kKeyCount];
     };
 
     /**

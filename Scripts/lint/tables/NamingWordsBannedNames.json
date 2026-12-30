@@ -14530,6 +14530,11 @@
     "_tilledSoilColor": "EnumArray<FarmSoilState, …> _arrSoilColor — 흙 상태마다의 값은 열거자로 색인하는 칸 하나다",
     "_wateredSoilColor": "EnumArray<FarmSoilState, …> _arrSoilColor — 흙 상태마다의 값은 열거자로 색인하는 칸 하나다",
     "computeMinElementBits": "LayoutInterpreter::FieldOps::_pComputeMinBits — 칸 종류마다의 구현은 FieldOf 특수화 하나다",
+    "toShopPurchaseStatus": "열거자 옆 ENUMERATOR( Data ) — 결과를 옮기는 값은 열거자에 적고 EnumNameCache::getEnumData 로 읽는다",
+    "StreamStatMetric": "StreamTransportStatInfo — 지표 이름 · 설명은 StreamTransportStat 의 열거자 옆 Data 다",
+    "kArrPresenceStatus": "SocialPresenceStatus 의 ENUMERATOR( Text ) — 읽기는 EnumNameCache::tryParseEnumText",
+    "getKeyboardFocusName": "EnumNameCache::getEnumName( InputKeyboardFocus ) — 이름 표를 따로 두지 않는다",
+    "kArrKeyName": "CrashContextKeys 의 멤버 — 키의 글자는 키를 선언한 줄에 있다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

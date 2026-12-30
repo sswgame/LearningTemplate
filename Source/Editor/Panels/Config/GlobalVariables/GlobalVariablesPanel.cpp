@@ -31,6 +31,106 @@ namespace sw::editor
 {
     namespace
     {
+        /** @brief 전역 변수 타입 하나의 값 위젯(`draw`)입니다. 값을 바꿨으면 true 를 반환한다. */
+        struct GlobalVariableWidgetOps
+        {
+            template <GlobalVariableType Type>
+            struct Of;
+        };
+
+        template <>
+        struct GlobalVariableWidgetOps::Of<GlobalVariableType::Boolean> : GlobalVariableWidgetOps
+        {
+            static bool draw( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
+            {
+                bool bValue = info.getValue<bool>();
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##val", &bValue } ) == false )
+                    return false;
+                model.beginEdit( info._name );
+                info.setValue<bool>( bValue );
+                return true;
+            }
+        };
+
+        template <>
+        struct GlobalVariableWidgetOps::Of<GlobalVariableType::Int32> : GlobalVariableWidgetOps
+        {
+            static bool draw( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
+            {
+                int32 iValue = info.getValue<int32>();
+                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##val" ), &iValue ) == false )
+                    return false;
+                model.beginEdit( info._name );
+                info.setValue<int32>( iValue );
+                return true;
+            }
+        };
+
+        template <>
+        struct GlobalVariableWidgetOps::Of<GlobalVariableType::Float> : GlobalVariableWidgetOps
+        {
+            static bool draw( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
+            {
+                float32 fValue = info.getValue<float32>();
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fValue, EditorWidgets::kDefaultDragSpeed ) == false )
+                    return false;
+                model.beginEdit( info._name );
+                info.setValue<float32>( fValue );
+                return true;
+            }
+        };
+
+        template <>
+        struct GlobalVariableWidgetOps::Of<GlobalVariableType::String> : GlobalVariableWidgetOps
+        {
+            static bool draw( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
+            {
+                string stringValue = info.getValueAsString();
+                if ( EditorWidgets::drawTextField( "##val", stringValue ) == false )
+                    return false;
+                model.beginEdit( info._name );
+                info.setValue<string_view>( stringValue.c_str() );
+                return true;
+            }
+        };
+
+        /** @brief 글 칸이다 - 받을 때 절대화는 `setValue<string_view>` 가 한다. */
+        template <>
+        struct GlobalVariableWidgetOps::Of<GlobalVariableType::DiskPath> : GlobalVariableWidgetOps::Of<GlobalVariableType::String>
+        {
+        };
+
+        /** @brief 비밀 값은 가린 글만 보인다. 값은 명령줄 · 콘솔로 준다(칸에서 고치면 가린 글에 이어 쓰게 된다). */
+        template <>
+        struct GlobalVariableWidgetOps::Of<GlobalVariableType::Secret> : GlobalVariableWidgetOps
+        {
+            static bool draw( GlobalVariablesViewModel& /*model*/, GlobalVariableInfo& info )
+            {
+                ImGui::TextUnformatted( info.getValueAsString().c_str() );
+                return false;
+            }
+        };
+
+        /** @brief 리플렉션 enum 테이블이 있으면 열거자 콤보, 없으면 정수 드래그입니다. */
+        template <>
+        struct GlobalVariableWidgetOps::Of<GlobalVariableType::Enum> : GlobalVariableWidgetOps
+        {
+            static bool draw( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
+            {
+                const int32     currentValue = info.getValue<int32>();
+                const EnumInfo* pEnumInfo    = GlobalVariablesViewModel::findEnumInfo( info._enumType );
+                if ( pEnumInfo == nullptr || pEnumInfo->_listEnumerator.empty() )
+                    return Of<GlobalVariableType::Int32>::draw( model, info );
+
+                int64 value = currentValue;
+                if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##val" ), pEnumInfo, value ) == false )
+                    return false;
+                model.beginEdit( info._name );
+                info.setValue<int32>( static_cast<int32>( value ) );
+                return true;
+            }
+        };
+
         struct GlobalVariablesPanelInternal
         {
             static constexpr float32          kPinColumnWidth   = 30.0f; ///< 논리 px
@@ -67,89 +167,15 @@ namespace sw::editor
                                                         flags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( outerHeight ) } );
             }
 
-            static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
-            {
-                bool bValue = info.getValue<bool>();
-                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##val", &bValue } ) == false )
-                    return false;
-                model.beginEdit( info._name );
-                info.setValue<bool>( bValue );
-                return true;
-            }
-
-            static bool drawInt32Widget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
-            {
-                int32 iValue = info.getValue<int32>();
-                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##val" ), &iValue ) == false )
-                    return false;
-                model.beginEdit( info._name );
-                info.setValue<int32>( iValue );
-                return true;
-            }
-
-            static bool drawFloatWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
-            {
-                float32 fValue = info.getValue<float32>();
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fValue, EditorWidgets::kDefaultDragSpeed ) == false )
-                    return false;
-                model.beginEdit( info._name );
-                info.setValue<float32>( fValue );
-                return true;
-            }
-
-            static bool drawStringWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
-            {
-                string stringValue = info.getValueAsString();
-                if ( EditorWidgets::drawTextField( "##val", stringValue ) == false )
-                    return false;
-                model.beginEdit( info._name );
-                info.setValue<string_view>( stringValue.c_str() );
-                return true;
-            }
-
-            /** @brief 비밀 값은 가린 글만 보인다. 값은 명령줄 · 콘솔로 준다(칸에서 고치면 가린 글에 이어 쓰게 된다). */
-            static bool drawSecretWidget( GlobalVariablesViewModel& /*model*/, GlobalVariableInfo& info )
-            {
-                ImGui::TextUnformatted( info.getValueAsString().c_str() );
-                return false;
-            }
-
-            /** @brief 리플렉션 enum 테이블이 있으면 열거자 콤보, 없으면 정수 드래그입니다. */
-            static bool drawEnumWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
-            {
-                const int32     currentValue = info.getValue<int32>();
-                const EnumInfo* pEnumInfo    = GlobalVariablesViewModel::findEnumInfo( info._enumType );
-                if ( pEnumInfo == nullptr || pEnumInfo->_listEnumerator.empty() )
-                    return drawInt32Widget( model, info );
-
-                int64 value = currentValue;
-                if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##val" ), pEnumInfo, value ) == false )
-                    return false;
-                model.beginEdit( info._name );
-                info.setValue<int32>( static_cast<int32>( value ) );
-                return true;
-            }
-
-            /** @brief 값 위젯 테이블의 행입니다. 값을 바꿨으면 true 를 반환합니다. */
+            /** @brief 값 위젯 표의 행입니다. 값을 바꿨으면 true 를 반환합니다. */
             struct WidgetRow
             {
                 bool ( *_draw )( GlobalVariablesViewModel& model, GlobalVariableInfo& info );
             };
 
-            /**
-             * @brief 타입별 값 위젯 테이블입니다. 행 순서는 `GlobalVariableType` 열거자 순서이며, 새 타입은 여기 행 하나를 더합니다.
-             * @details Core 는 에디터를 모르므로 위젯은 에디터가 자기 테이블로 가집니다(Core 의 처리 테이블과 같은 열거자로 고른다).
-             */
-            static constexpr auto kArrWidgetRow = EnumArray<GlobalVariableType, WidgetRow>::makeKeyed( {
-                { GlobalVariableType::Boolean, { &drawBooleanWidget }},
-                {   GlobalVariableType::Int32,   { &drawInt32Widget }},
-                {   GlobalVariableType::Float,   { &drawFloatWidget }},
-                {  GlobalVariableType::String,  { &drawStringWidget }},
-                {    GlobalVariableType::Enum,    { &drawEnumWidget }},
-                {GlobalVariableType::DiskPath,  { &drawStringWidget }},
-                // 글 칸이다 - 받을 때 절대화는 `setValue<string_view>` 가 한다
-                {  GlobalVariableType::Secret,  { &drawSecretWidget }},
-            } );
+            /** @brief 타입별 값 위젯 표입니다. Core 는 에디터를 모르므로 위젯은 에디터가 특수화(`GlobalVariableWidgetOps::Of`)로 가진다. 새 타입의 특수화가 없으면 컴파일이 멈춘다. */
+            static constexpr auto kArrWidgetRow = EnumArray<GlobalVariableType, WidgetRow>::makeEach( []( auto key )
+            { return WidgetRow{ &GlobalVariableWidgetOps::Of<decltype( key )::value>::draw }; } );
 
             static bool drawVariableWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {

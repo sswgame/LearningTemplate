@@ -11,14 +11,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
-
-#include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -88,40 +85,41 @@ namespace sw
 
     class JSONValue;
 
-    /** @brief 단계 하나의 동작입니다. 이름은 `toString` · 시나리오 `_action` 칸. */
+    /** @brief 단계 하나의 동작입니다. 열거자 옆 글(`Text`)이 시나리오 `_action` 칸 · 보고서의 이름이고, 칸 구조체는 `LoadBotActionOf`(`LoadBotScenario.cpp`)가 정한다. */
+    ENUM()
     enum class LoadBotAction : uint8
     {
-        Login = 0,
-        Logout,
-        Disconnect,
-        Reconnect,
-        Wait,
-        Repeat,
-        DirectoryStatus,
-        DirectoryAssign,
-        ChatJoin,
-        ChatSend,
-        ChatHistory,
-        SocialPresence,
-        SocialFriendRandom,
-        LeaderboardTop,
-        LeaderboardAround,
-        MatchmakingQueue,
-        WaitMatch,
-        PartyCreate,
-        LiveOpsState,
-        GameConnect,       ///< 게임 UDP 포트에 붙는다(전용 서버는 실행 인자 `--game` 과 접속 티켓, 로컬 서버는 평문) — Profiler 탭이 보는 `net.stats` 세션
-        GameDisconnect,    ///< 게임 UDP 세션을 끊는다
-        Pick,              ///< 자식 단계 하나를 `_weight` 비율로 골라 돈다(행동 비율)
-        EconomyWallet,     ///< 지갑(원장 잔액) 읽기
-        EconomyPurchase,   ///< 화폐로 상품 사기(`_offer`) — 원장 소각 · 발행
-        EconomyRedeem,     ///< 가짜 스토어("fake") 영수증 지급(`_product`) — 개발 서버의 테스트 공급자만, 실제 상점을 부르지 않는다
-        MailboxClaimAll,   ///< 우편 모두 받기(전체 우편 첨부 — 원장 발행)
-        Trade,             ///< 짝 봇(번호 ^ 1)과 거래 한 번 — 짝수 봇이 `_asset` `_amount` 를 내놓고 둘이 잠그고 확정한다(원장 이동)
-        GuildCreate,       ///< 제 길드 만들기(이미 길드에 있으면 성공으로 본다 — 같은 씨앗으로 다시 돌린 계정)
-        GuildDeposit,      ///< 길드 창고에 맡기기(`_asset` `_amount`)
-        GuildWithdraw,     ///< 길드 공용 창고에서 꺼내기(`_asset` `_amount`)
-        LeaderboardSubmit, ///< 점수 제출(`_board` `_amount`) — 보드의 `clientSubmit` 이 켜져 있어야 한다
+        Login              ENUMERATOR( Text = "login" ) = 0,
+        Logout             ENUMERATOR( Text = "logout" ),
+        Disconnect         ENUMERATOR( Text = "disconnect" ),
+        Reconnect          ENUMERATOR( Text = "reconnect" ),
+        Wait               ENUMERATOR( Text = "wait" ),
+        Repeat             ENUMERATOR( Text = "repeat" ),
+        DirectoryStatus    ENUMERATOR( Text = "directory_status" ),
+        DirectoryAssign    ENUMERATOR( Text = "directory_assign" ),
+        ChatJoin           ENUMERATOR( Text = "chat_join" ),
+        ChatSend           ENUMERATOR( Text = "chat_send" ),
+        ChatHistory        ENUMERATOR( Text = "chat_history" ),
+        SocialPresence     ENUMERATOR( Text = "social_presence" ),
+        SocialFriendRandom ENUMERATOR( Text = "social_friend_random" ),
+        LeaderboardTop     ENUMERATOR( Text = "leaderboard_top" ),
+        LeaderboardAround  ENUMERATOR( Text = "leaderboard_around" ),
+        MatchmakingQueue   ENUMERATOR( Text = "matchmaking_queue" ),
+        WaitMatch          ENUMERATOR( Text = "wait_match" ),
+        PartyCreate        ENUMERATOR( Text = "party_create" ),
+        LiveOpsState       ENUMERATOR( Text = "liveops_state" ),
+        GameConnect        ENUMERATOR( Text = "game_connect" ),       ///< 게임 UDP 포트에 붙는다(전용 서버는 실행 인자 `--game` 과 접속 티켓, 로컬 서버는 평문) — Profiler 탭이 보는 `net.stats` 세션
+        GameDisconnect     ENUMERATOR( Text = "game_disconnect" ),    ///< 게임 UDP 세션을 끊는다
+        Pick               ENUMERATOR( Text = "pick" ),               ///< 자식 단계 하나를 `_weight` 비율로 골라 돈다(행동 비율)
+        EconomyWallet      ENUMERATOR( Text = "economy_wallet" ),     ///< 지갑(원장 잔액) 읽기
+        EconomyPurchase    ENUMERATOR( Text = "economy_purchase" ),   ///< 화폐로 상품 사기(`_offer`) — 원장 소각 · 발행
+        EconomyRedeem      ENUMERATOR( Text = "economy_redeem" ),     ///< 가짜 스토어("fake") 영수증 지급(`_product`) — 개발 서버의 테스트 공급자만, 실제 상점을 부르지 않는다
+        MailboxClaimAll    ENUMERATOR( Text = "mailbox_claim_all" ),  ///< 우편 모두 받기(전체 우편 첨부 — 원장 발행)
+        Trade              ENUMERATOR( Text = "trade" ),              ///< 짝 봇(번호 ^ 1)과 거래 한 번 — 짝수 봇이 `_asset` `_amount` 를 내놓고 둘이 잠그고 확정한다(원장 이동)
+        GuildCreate        ENUMERATOR( Text = "guild_create" ),       ///< 제 길드 만들기(이미 길드에 있으면 성공으로 본다 — 같은 씨앗으로 다시 돌린 계정)
+        GuildDeposit       ENUMERATOR( Text = "guild_deposit" ),      ///< 길드 창고에 맡기기(`_asset` `_amount`)
+        GuildWithdraw      ENUMERATOR( Text = "guild_withdraw" ),     ///< 길드 공용 창고에서 꺼내기(`_asset` `_amount`)
+        LeaderboardSubmit  ENUMERATOR( Text = "leaderboard_submit" ), ///< 점수 제출(`_board` `_amount`) — 보드의 `clientSubmit` 이 켜져 있어야 한다
         Count,
     };
 
@@ -284,7 +282,7 @@ namespace sw
         int64 _amount{ 1 };
     };
 
-    /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 읽기 표(`LoadBotScenario.cpp` 의 `kArrAction`)가 정한다. */
+    /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 `LoadBotActionOf`(`LoadBotScenario.cpp`)가 정한다. */
     using LoadBotStepParams = std::variant<std::monostate, LoadBotModeParams, LoadBotWaitParams, LoadBotRepeatParams, LoadBotTypeParams, LoadBotChannelParams,
                                            LoadBotChatSendParams, LoadBotChatHistoryParams, LoadBotPresenceParams, LoadBotBoardRangeParams, LoadBotTimeoutParams,
                                            LoadBotOfferParams, LoadBotProductParams, LoadBotTradeParams, LoadBotAssetParams, LoadBotBoardSubmitParams>;
@@ -292,23 +290,13 @@ namespace sw
     /** @brief 단계 하나입니다. */
     struct LoadBotStep
     {
-        // 동작마다 받는 첫 글 칸의 낱말 — 시나리오 검사(`LoadBotScenario.cpp`)와 봇(`LoadBot.cpp`)이 이 표를 함께 쓴다
+        // 동작마다 받는 첫 글 칸의 낱말 — 시나리오 검사(`LoadBotScenario.cpp`)와 봇(`LoadBot.cpp`)이 함께 쓴다. `social_presence` 의 상태는 `SocialPresenceStatus` 의 글이다
         static constexpr string_view kLoginModeGuest    = "guest"; ///< `login` 의 기본
         static constexpr string_view kLoginModePassword = "password";
-        static constexpr string_view kArrLoginMode[]    = { kLoginModeGuest, kLoginModePassword };
-        /** @brief `social_presence` 의 상태 낱말입니다. 비우면 online 이다. */
-        static constexpr EnumArray<SocialPresenceStatus, string_view> kArrPresenceStatus = EnumArray<SocialPresenceStatus, string_view>::makeKeyed( {
-            {SocialPresenceStatus::Offline, "offline"},
-            { SocialPresenceStatus::Online,  "online"},
-            {   SocialPresenceStatus::Away,    "away"},
-            {   SocialPresenceStatus::Busy,    "busy"},
-            { SocialPresenceStatus::InGame, "in_game"},
-        } );
-
-        vector<LoadBotStep> _listStep{}; ///< `repeat` · `pick` 의 자식
-        LoadBotStepParams   _params{};
-        int32               _weight{ 0 }; ///< `pick` 의 자식만 — 고를 비율(1 이상)
-        LoadBotAction       _action{ LoadBotAction::Wait };
+        vector<LoadBotStep>          _listStep{}; ///< `repeat` · `pick` 의 자식
+        LoadBotStepParams            _params{};
+        int32                        _weight{ 0 }; ///< `pick` 의 자식만 — 고를 비율(1 이상)
+        LoadBotAction                _action{ LoadBotAction::Wait };
 
         /** @brief 시나리오 · 보고서에 적는 동작 이름입니다. 범위 밖이면 `unknown` 입니다. */
         static const utf8* toString( LoadBotAction action );

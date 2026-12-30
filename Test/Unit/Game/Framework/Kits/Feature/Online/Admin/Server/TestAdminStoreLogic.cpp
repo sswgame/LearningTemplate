@@ -429,12 +429,8 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
     command._method                         = AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>();
     command._request._sanctionType          = ServiceSanctionType::Ban;
     command._request._until                 = UnixMilliseconds{ 1 };
-    command._roleLimit._sanctionRole        = EnumArray<ServiceSanctionType, AdminRole>::makeKeyed( {
-        {ServiceSanctionType::ChatMute,  AdminRole::Support},
-        { ServiceSanctionType::Suspend, AdminRole::Operator},
-        {     ServiceSanctionType::Ban, AdminRole::Operator},
-        {ServiceSanctionType::MatchBan,  AdminRole::Support},
-    } );
+    command._roleLimit._sanctionRole[ServiceSanctionType::Ban]      = AdminRole::Operator;
+    command._roleLimit._sanctionRole[ServiceSanctionType::MatchBan] = AdminRole::Support;
     SW_EXPECT_TRUE( command._roleLimit.isSet() );
     SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionType::MatchBan ) == Duration::fromDays( 1 ) );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, command, reply ).hasError( OnlineError::kForbidden ) );

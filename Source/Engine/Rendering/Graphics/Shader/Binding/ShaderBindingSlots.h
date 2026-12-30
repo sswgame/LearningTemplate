@@ -47,7 +47,7 @@ namespace sw
     ENUM()
     enum class EngineTextureRole : uint8
     {
-#define SW_ENGINE_TEXTURE_ROLE_ENUMERATOR( role, slot ) role,
+#define SW_ENGINE_TEXTURE_ROLE_ENUMERATOR( role, slot, attachment ) role,
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_ROLE_ENUMERATOR )
 #undef SW_ENGINE_TEXTURE_ROLE_ENUMERATOR
         Count,
@@ -843,7 +843,7 @@ namespace sw
         static_assert( kInstanceBuffer == 4, "t0..t3 은 띠 밖(t3 입자 순서)이고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
         static_assert( kEngineTexture0 >= kMaterialTexture0 + kMaterialTextureCount && kEngineTexture0 >= vk::kRangeSize,
                        "엔진 텍스처 칸(에뮬)은 t 띠 · 머티리얼 칸 위다 — DX11 SRV 128 칸 안이고, GL 은 유닛을 칸 번호로 옮긴다" );
-#define SW_ENGINE_TEXTURE_SLOT_ASSERT( role, slot ) static_assert( ( slot ) == kEngineTexture0 + static_cast<uint32>( EngineTextureRole::role ), "engine_texture_roles.hlsli 의 칸은 t32 부터 줄 차례로 빈틈없이 이어진다" );
+#define SW_ENGINE_TEXTURE_SLOT_ASSERT( role, slot, attachment ) static_assert( ( slot ) == kEngineTexture0 + static_cast<uint32>( EngineTextureRole::role ), "engine_texture_roles.hlsli 의 칸은 t32 부터 줄 차례로 빈틈없이 이어진다" );
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_ASSERT )
 #undef SW_ENGINE_TEXTURE_SLOT_ASSERT
         static_assert( kMaterialTexture0 == vk::kRangeSize && kSRVSlotCount <= kMaterialTexture0,
@@ -925,7 +925,7 @@ namespace sw
              * @brief 엔진 텍스처 칸의 셰이더 선언 이름 `g_SwEngineTexture<역할>` 입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 와 같은 꼴).
              * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
              */
-#define SW_ENGINE_TEXTURE_SLOT_NAME( role, slot ) { EngineTextureRole::role, "g_SwEngineTexture" #role },
+#define SW_ENGINE_TEXTURE_SLOT_NAME( role, slot, attachment ) { EngineTextureRole::role, "g_SwEngineTexture" #role },
             inline constexpr EnumArray<EngineTextureRole, const utf8*> kArrEngineTextureSlotName = EnumArray<EngineTextureRole, const utf8*>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_NAME ) } );
 #undef SW_ENGINE_TEXTURE_SLOT_NAME
 
