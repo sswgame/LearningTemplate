@@ -165,7 +165,7 @@ namespace sw
                 }
                 // 창 안의 누름만 여기로 온다(창 관리자의 제목 표시줄은 우리 창 밖이다). 포커스를 잃었다 돌아온 뒤 잠금을 다시 잡는 지점이다.
                 // 잠금을 건 그 누름과 짝인 뗌은 게임에 넘기지 않는다(Win32 와 같은 규칙).
-                if ( bDown ? onPlatformPointerPressed( *button ) : onPlatformPointerReleased( *button ) )
+                if ( bDown ? onPlatformPointerPressed( *button ) : _pointerLock.tryReleaseButton( *button ) )
                     break;
                 postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( *button, mouseX, mouseY ) : RawInputEvent::makeMouseButtonUp( *button, mouseX, mouseY ) );
                 break;
@@ -179,12 +179,12 @@ namespace sw
             }
             case EnterNotify:
             {
-                postWindowStateEvent( RawInputEvent::makePointerCrossing( true ) );
+                postRawEvent( RawInputEvent::makePointerCrossing( true ) );
                 break;
             }
             case LeaveNotify:
             {
-                postWindowStateEvent( RawInputEvent::makePointerCrossing( false ) );
+                postRawEvent( RawInputEvent::makePointerCrossing( false ) );
                 break;
             }
             // 포커스: OS 쪽 일(포인터 잡기와 놓기)은 지금 하고, 장치 상태 리셋은 큐 순서 안에서 한다. 포커스를 얻어도 잠금은
@@ -193,14 +193,14 @@ namespace sw
             {
                 _bNativeWindowFocused = SW_TRUE;
                 onPlatformFocusChanged( true );
-                postWindowStateEvent( RawInputEvent::makeFocusChange( true ) );
+                postRawEvent( RawInputEvent::makeFocusChange( true ) );
                 break;
             }
             case FocusOut:
             {
                 _bNativeWindowFocused = SW_FALSE;
                 onPlatformFocusChanged( false );
-                postWindowStateEvent( RawInputEvent::makeFocusChange( false ) );
+                postRawEvent( RawInputEvent::makeFocusChange( false ) );
                 break;
             }
             case ConfigureNotify:
@@ -239,8 +239,8 @@ namespace sw
             return;
         // 창이 스스로 모양을 바꾼다(X11 글꼴 커서 · Wayland `wp_cursor_shape_manager_v1`). 컴포지터에 그 확장이 없으면 못 바꾸고, 기본 화살표를 청한 것이면 이미 그 모양이라 알릴 일이 없다.
         // 다른 모양을 청했는데 못 바꾸는 것은 오류로 한 번 알린다(조용히 건너뛰지 않는다).
-        const bool bApplied     = pWindow->supportsCursorShape() && pWindow->setCursorShape( _cursorShape );
-        const bool bNeedsReport = bApplied == false && _cursorShape != CursorShape::Arrow;
+        const bool bApplied     = pWindow->supportsCursorShape() && pWindow->setCursorShape( getCursorShape() );
+        const bool bNeedsReport = bApplied == false && getCursorShape() != CursorShape::Arrow;
         if ( bNeedsReport && markUnsupportedReported( UnsupportedWindowFeature::CursorShape ) )
             SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotChangeCursor", "This window cannot change the cursor shape (Wayland needs the compositor's cursor-shape-v1) - the cursor keeps its current shape" );
     }

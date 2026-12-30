@@ -48,7 +48,7 @@ namespace sw
         if ( context._pInput == nullptr )
             return;
         InputSubsystem&       input    = *context._pInput;
-        const InputMap* const pUserMap = input.findUserMap( _playerIndex );
+        const InputMap* const pUserMap = input.getUsers().findMap( _playerIndex );
         if ( pUserMap == nullptr )
             return; // 로컬 멀티가 열리지 않았다(빙의할 때 알렸다) — 다른 사용자의 입력으로 대신하지 않는다
         const InputMap&           inputMap = *pUserMap;
@@ -130,11 +130,11 @@ namespace sw
             return;
         const ControlSystem* pSystem  = ControlSystem::find( *pManager );
         InputSubsystem*      pInput   = pSystem != nullptr ? pSystem->findInputManager() : nullptr;
-        InputMap* const      pUserMap = pInput != nullptr ? pInput->findUserMap( _playerIndex ) : nullptr;
+        InputMap* const      pUserMap = pInput != nullptr ? pInput->getUsers().findMap( _playerIndex ) : nullptr;
         if ( pInput != nullptr && pUserMap == nullptr )
         {
-            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputSubsystem::openLocalUsers) - it has no input", _playerIndex, owner.getName().c_str(),
-                               pInput->getLocalUserCount() );
+            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputUsers::open) - it has no input", _playerIndex, owner.getName().c_str(),
+                               pInput->getUsers().getCount() );
         }
         _listPawnLayer.clear();
         if ( pUserMap != nullptr )

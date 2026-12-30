@@ -41,7 +41,7 @@ namespace sw
         AI,       ///< `_aiControllerPrefab` 을 생성해 빙의시킨다. 비었으면 기본 AI 조종자이고 가만히 서 있다
         // 로컬 플레이어는 끝에 번호 차례로 잇는다 — `PawnComponent::findPlayerIndex` 가 `Player0` 부터 센다. 플레이어가 아닌 값은 `Player0` 앞에 더한다.
         Player0, ///< 로컬 플레이어 0 의 조종자(없으면 조종 시스템이 하나 생성한다)
-        Player1, ///< 로컬 플레이어 1 의 조종자(로컬 멀티 — `InputSubsystem::openLocalUsers` 가 연 사용자의 장치로 조종한다)
+        Player1, ///< 로컬 플레이어 1 의 조종자(로컬 멀티 — `InputUsers::open` 가 연 사용자의 장치로 조종한다)
         Player2, ///< 로컬 플레이어 2
         Player3, ///< 로컬 플레이어 3
     };

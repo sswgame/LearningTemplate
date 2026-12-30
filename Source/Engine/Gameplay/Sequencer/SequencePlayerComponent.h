@@ -266,7 +266,7 @@ namespace sw
         PROPERTY( NoSave )
         uint8        _bSkipRequested : 1; ///< 원격 재생에서 건너뛰기를 눌렀다(`consumeSkipRequest`). 저장하지 않는다
         Subscription _hudHide;            ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다
-        Subscription _cutsceneLayer;      ///< 재생 동안 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`). 저장하지 않는다
+        Subscription _cutsceneLayer;      ///< 재생 동안 켠 컷씬 레이어(`InputUsers::enableSharedLayer`). 저장하지 않는다
         Subscription _cutsceneBlock;      ///< 막기(Blocked)라 스택에 올린 컷씬 레이어. 저장하지 않는다
         PROPERTY( NoSave )
         SequencePlayer _player; ///< 진행은 상태 코덱(`serializeState`)이 싣는다

@@ -59,7 +59,7 @@ namespace sw
         bool   isActionDown( const hashed_string& action ) const;
         float2 getVector2D( const hashed_string& action ) const;
         /**
-         * @brief 이 사용자가 입력을 낼 장치를 쥐었으면 true 입니다(`InputSubsystem::isLocalUserConnected`). 패드가 끊긴 사람의 자리를 봇에게 넘기는 뷰가 읽습니다.
+         * @brief 이 사용자가 입력을 낼 장치를 쥐었으면 true 입니다(`InputUsers::isConnected`). 패드가 끊긴 사람의 자리를 봇에게 넘기는 뷰가 읽습니다.
          * @details 액션 답처럼 의도(누름 칸 하나)에 적고 거기서 읽어, 재생도 같은 틱에 자리를 넘긴다.
          */
         bool isUserPresent() const;

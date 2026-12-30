@@ -3,13 +3,11 @@
  * @brief App 과 Game 이 쓰는 입력 장치 레지스트리, 락프리 비동기 이벤트 큐, 이벤트 디스패치를 한데 모은 허브입니다.
  */
 #pragma once
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -26,7 +24,13 @@
 #include "Engine/Platform/Input/Device/KeyboardDevice.h"
 #include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/InputCapturedControls.h"
+#include "Engine/Platform/Input/InputClaimList.h"
+#include "Engine/Platform/Input/InputFramePresses.h"
+#include "Engine/Platform/Input/InputPointerLock.h"
+#include "Engine/Platform/Input/InputUsers.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/RawInputEventQueue.h"
 #include "Engine/Platform/Input/Virtual/VirtualCursor.h"
 #include "Engine/Platform/Window/CursorShape.h"
 
@@ -64,97 +68,6 @@ namespace sw
          */
         Tool,
         Count,
-    };
-
-    /**
-     * @struct InputPressInstant
-     * @brief 이번 프레임에 컨트롤 하나가 눌린 순간입니다(CS2 식 서브틱 입력 — 클릭한 순간의 시선으로 쏜다).
-     * @details 프레임 안의 자리와, 그 순간 직전까지 이 프레임에 쌓인 마우스 원시 이동량(시선 누적)을 함께 준다. 게임은 프레임 시작의 시선에
-     *          `_lookDeltaBefore` 를 자기 감도로 더해 그 순간의 시선을 만든다. 폴링하는 장치(패드)의 누름은 폴링한 순간 = 프레임 끝(1)이다.
-     */
-    struct InputPressInstant
-    {
-        float2  _lookDeltaBefore{};     ///< 프레임 시작부터 누름 직전까지의 마우스 원시 이동량(`RawInputEvent` 의 원시 델타 합)
-        float32 _frameFraction{ 0.0f }; ///< 0 = 프레임 창의 시작, 1 = 이번 `beginFrame`
-        int64   _timeMicroseconds{ 0 }; ///< 누름이 큐에 들어온 시각(단조 시계). 가상 입력이면 0 이다
-
-        /**
-         * @brief 프레임 전체의 시선 입력(`getFrameLookDelta`) 중 누름 직전까지의 비율을 축마다 줍니다.
-         * @details 시선 액션의 값(감도 · 반전을 거친 것)에 곱하면 그 순간까지의 시선 이동이 된다. 원시 이동량 자체에 감도를 다시 곱하지 않으므로 액션의 가공이 그대로 남는다.
-         *          프레임 안에서 이동 방향이 오갔으면 비율이 0..1 밖일 수 있다(앞에서 크게 돌렸다가 되돌린 경우) — 가공이 선형이라 그대로 곱해도 맞다.
-         *          프레임 전체 이동량이 그 축에서 0 이면(스틱처럼 이벤트가 아닌 시선) 비율은 1 이다 — 폴링한 값은 프레임 끝의 것이다.
-         */
-        float2 computeLookFraction( const float2& frameLookDelta ) const
-        {
-            const float32 fractionX = frameLookDelta._x != 0.0f ? _lookDeltaBefore._x / frameLookDelta._x : 1.0f;
-            const float32 fractionY = frameLookDelta._y != 0.0f ? _lookDeltaBefore._y / frameLookDelta._y : 1.0f;
-            return float2{ fractionX, fractionY };
-        }
-    };
-
-    /**
-     * @class InputClaimList
-     * @brief 구독을 쥔 동안 남는 값들의 목록입니다(쥔 차례 — 뒤가 나중). 구독이 풀리면 그 값을 빼고 주인에게 알립니다.
-     * @details 값 · 번호 · 구독을 한 자리에 둔다 — 마우스 잠금 · 방아쇠 효과 · 공유 레이어가 넣고 빼는 규칙을 저마다 적지 않는다. 구독이 이 객체를 가리키므로 옮기지 않는다.
-     */
-    template <typename TValue>
-    class InputClaimList
-    {
-    public:
-        /** @param onReleased 구독이 풀려 값 하나를 뺀 뒤 부릅니다. 할 일이 없으면 빈 델리게이트입니다. */
-        explicit InputClaimList( Delegate<void()> onReleased )
-            : _listClaim{}
-            , _onReleased{ std::move( onReleased ) }
-            , _lastID{ 0 }
-            , _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &InputClaimList::release, this ) }
-        {
-        }
-
-        /** @brief 값을 맨 뒤에 넣고 구독을 냅니다. */
-        [[nodiscard]] Subscription add( TValue value )
-        {
-            _listClaim.push_back( Claim{ std::move( value ), ++_lastID } );
-            return _subscriptionTarget.makeSubscription( _lastID );
-        }
-        /** @brief 값을 모두 비우고 낸 구독을 무효로 합니다. 알리지 않습니다. */
-        void clear()
-        {
-            _subscriptionTarget.detachAll();
-            _listClaim.clear();
-        }
-        /** @brief 쥔 것이 없으면 true 입니다. */
-        bool isEmpty() const { return _listClaim.empty(); }
-        /** @brief 가장 나중에 쥔 값입니다. 없으면 nullptr 입니다. */
-        const TValue* findLast() const { return _listClaim.empty() ? nullptr : &_listClaim.back()._value; }
-        /** @brief 쥔 차례로 값마다 @p visit 를 부릅니다. */
-        template <typename TVisit>
-        void forEach( TVisit&& visit )
-        {
-            for ( Claim& claim : _listClaim )
-            {
-                visit( claim._value );
-            }
-        }
-
-    private:
-        struct Claim
-        {
-            TValue _value{};
-            uint64 _id{ 0 };
-        };
-
-        void release( uint64 id )
-        {
-            (void)VectorUtil::removeSingleBy<&Claim::_id>( _listClaim, id );
-            if ( _onReleased.isBound() )
-                _onReleased();
-        }
-
-    private:
-        vector<Claim>                _listClaim;
-        Delegate<void()>             _onReleased;
-        uint64                       _lastID;
-        Subscription::Target<uint64> _subscriptionTarget; ///< 맨 끝 — 다른 멤버보다 먼저 닫힌다
     };
 
     /**
@@ -314,7 +227,7 @@ namespace sw
          * @details 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 이벤트는 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. 출처는 큐 칸이 들고 `RawInputEvent` 에는 싣지 않는다.
          */
         bool   postEditorRawEvent( const RawInputEvent& rawEvent );
-        uint32 getPendingRawEventCount() const { return _queueRawEvent.size(); }
+        uint32 getPendingRawEventCount() const { return _rawEvents.getCount(); }
 
         /**
          * @brief 이번 프레임에 @p slot 이 눌린 순간을 찾습니다. 이번 프레임에 눌리지 않았으면 false 입니다.
@@ -322,7 +235,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetPressInstant( const InputKey& slot, InputPressInstant& outInstant ) const;
         /** @brief 이번 프레임에 쌓인 마우스 원시 이동량입니다(`InputPressInstant::_lookDeltaBefore` 와 같은 합). */
-        float2 getFrameLookDelta() const { return _frameLookDelta; }
+        const float2& getFrameLookDelta() const { return _framePresses.getLookDelta(); }
 
         // ------------------------------------------------------------------------------
         // 3) 다형 장치 레지스트리(Device Registry)
@@ -342,36 +255,12 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 4) InputMap · 장치 상태 조회
         // ------------------------------------------------------------------------------
-        InputMap&       getInputMap() { return *_pInputMap; }
-        const InputMap& getInputMap() const { return *_pInputMap; }
-
-        /** @brief 로컬 사용자의 최대 수입니다(패드 슬롯 수와 같다). */
-        static constexpr uint32 kMaxLocalUsers = kMaxGamepadSlot;
-        /**
-         * @brief 로컬 멀티를 엽니다 — 사용자 @p userCount 명(2 ~ `kMaxLocalUsers`)마다 장치를 짝지은 입력 맵을 둡니다(유니티 `InputUser` · 언리얼 로컬 플레이어마다의 Enhanced Input 자리).
-         * @details 사용자 0 은 통합 맵(`getInputMap`)이고 키보드 · 마우스와 남는 패드를 쓴다. 사용자 1 부터는 통합 맵의 묶음 · 플레이어 설정 · 레이어 스택을 베낀 맵을 패드로 읽는다.
-         *          짝은 연결된 패드가 나타날 때 짓고(`InputUserDevices::pairDevices`) 끊겨도 남는다. 베낀 뒤 통합 맵의 레이어를 바꿔도 다른 사용자의 맵은 그대로다.
-         * @return 사용자 수가 범위 밖이거나 이미 열렸거나 통합 맵이 파일에서 읽은 묶음이 아니어서 베낄 수 없으면 알리고 false 입니다(아무것도 열지 않는다).
-         */
-        [[nodiscard]] bool openLocalUsers( uint32 userCount );
-        /** @brief 로컬 멀티를 닫습니다. 통합 맵이 다시 모든 장치를 읽습니다. 열지 않았으면 아무것도 하지 않습니다. */
-        void closeLocalUsers();
-        /**
-         * @brief 레이어를 모든 로컬 사용자의 맵에 넣습니다(`InputMap::pushLayer`) — 컷씬 막기 · 미니게임 문맥처럼 사람마다가 아니라 게임 전체의 것. 나중에 여는 사용자의 맵에도 넣습니다.
-         * @details 주 사용자의 맵에만 넣으면 분할 화면의 다른 사람은 컷씬 동안 움직이고, 넣은 채 사용자를 열면 사본이 남아 풀 곳이 없다.
-         */
-        [[nodiscard]] Subscription pushSharedLayer( const hashed_string& layer, bool bBlockLower = false );
-        /** @brief 레이어를 모든 로컬 사용자의 맵에서 켜 둡니다(`InputMapLayerStack::enable`). 나중에 여는 사용자의 맵에서도 켭니다. */
-        [[nodiscard]] Subscription enableSharedLayer( const hashed_string& layer );
-        /** @brief 로컬 멀티가 열렸으면 그 사용자 수, 아니면 1 입니다. */
-        uint32 getLocalUserCount() const { return _listUserDevices.empty() ? 1u : static_cast<uint32>( _listUserDevices.size() ); }
-        /** @brief 로컬 사용자 @p userIndex 의 입력 맵입니다. 사용자 0 은 늘 통합 맵이고, 열리지 않은 사용자는 nullptr 입니다. */
-        InputMap* findUserMap( uint32 userIndex );
-        /**
-         * @brief 로컬 사용자 @p userIndex 가 지금 입력을 낼 장치를 쥐었으면 true 입니다(사용자 0 은 키보드 · 마우스가 있어 늘 true).
-         * @details 짝은 패드가 끊겨도 남아(`openLocalUsers`) 짝만으로는 자리를 비웠는지 모른다. 유니티 `PlayerInput.hasMissingRequiredDevices` 와 같은 물음이다.
-         */
-        [[nodiscard]] bool isLocalUserConnected( uint32 userIndex ) const;
+        /** @brief 통합 맵(사용자 0 의 맵)입니다. */
+        InputMap&       getInputMap() { return _users.getPrimaryMap(); }
+        const InputMap& getInputMap() const { return _users.getPrimaryMap(); }
+        /** @brief 이 컴퓨터의 입력 사용자들입니다 — 로컬 멀티 열고 닫기, 사용자마다의 맵, 모든 사용자에게 거는 레이어. */
+        InputUsers&       getUsers() { return _users; }
+        const InputUsers& getUsers() const { return _users; }
 
         InputGlyphStyle getActiveGlyphStyle() const { return _activeGlyphStyle; }
         void            setActiveGlyphStyle( InputGlyphStyle type );
@@ -450,7 +339,7 @@ namespace sw
          * @details 숨긴 커서(잠금)에는 적용하지 않고 기억했다가 다시 보일 때 적용한다. 에디터에서는 ImGui 가 OS 커서를 쥐므로 이 모양은 창에 보이지 않고, 게임 뷰 패널이 `getCursorShape` 를 읽어 ImGui 커서로 낸다.
          */
         void        setCursorShape( CursorShape shape );
-        CursorShape getCursorShape() const { return _cursorShape; }
+        CursorShape getCursorShape() const { return _pointerLock.getCursorShape(); }
 
         /**
          * @brief 마우스 잠금을 지금 OS 에 걸어야 하는지 반환합니다.
@@ -524,29 +413,6 @@ namespace sw
         void processNativeEvent( const NativeWindowEvent& event );
 
     private:
-        /** @brief 원시 이벤트를 낸 쪽입니다. 배타 가상 입력은 `Platform`(OS · 창)의 것만 버린다. */
-        ENUM()
-        enum class RawEventOrigin : uint8
-        {
-            Platform, ///< OS · 창이 낸 이벤트다(`postRawEvent` · `postRawEventAt` · 창 상태)
-            EditorUI, ///< 에디터 UI 가 넘긴 이벤트다(`postEditorRawEvent` — OS 입력이 아니라 배타 가상 입력이 버리지 않는다)
-        };
-
-        /** @brief 원시 이벤트 큐의 칸 하나입니다 — 이벤트와 그것을 적용할 입력 프레임 번호(`postRawEventAt`) · 출처(`postEditorRawEvent`). 번호와 출처는 리플레이 파일에 쓰는 `RawInputEvent` 배치를 바꾸지 않게 칸에 둔다. */
-        struct QueuedRawEvent
-        {
-            RawInputEvent  _event{};
-            uint32         _inputFrame{ 0 };
-            RawEventOrigin _origin{ RawEventOrigin::Platform };
-        };
-
-        /** @brief 이번 프레임에 눌린 컨트롤 하나와 그 순간입니다(`tryGetPressInstant`). */
-        struct FramePress
-        {
-            InputKey          _slot{};
-            InputPressInstant _instant{};
-        };
-
         /** @brief 사용자 하나가 두 방아쇠에 건 효과입니다(`claimTriggerEffects`). */
         struct TriggerEffectClaim
         {
@@ -558,25 +424,9 @@ namespace sw
 
         /** @brief 건 것들에서 패드마다 방아쇠 효과를 다시 정해, 패드가 든 값과 다를 때만 둡니다. */
         void syncTriggerEffects();
-        /** @brief 로컬 사용자 @p userIndex 가 패드 @p padIndex 를 쓰면 true 입니다. 로컬 멀티가 닫혔으면 사용자 0 이 모든 패드를 씁니다. */
-        bool isUserGamepad( uint32 userIndex, uint32 padIndex ) const;
 
         /** @brief 쥔 것들에서 잠금 방식 · 커서 표시를 다시 정해 장치와 OS 에 맞춥니다. */
         void syncMouseLockClaims();
-
-        /** @brief 모든 사용자의 맵에 건 레이어 하나입니다(`pushSharedLayer` · `enableSharedLayer`). */
-        struct SharedLayer
-        {
-            hashed_string        _layer{};
-            vector<Subscription> _listMapLayer{}; ///< 맵마다 건 구독(닫힌 사용자의 것은 무효다)
-            bool                 _bStacked{ false };
-            bool                 _bBlockLower{ false };
-        };
-
-        /** @brief 공유 레이어 @p shared 를 @p map 에 겁니다. */
-        static void applySharedLayer( SharedLayer& shared, InputMap& map );
-        /** @brief 공유 레이어를 지금 있는 모든 맵에 걸고 구독을 냅니다. */
-        Subscription addSharedLayer( const hashed_string& layer, bool bStacked, bool bBlockLower );
 
         /** @brief @p source 를 맨 위에 쌓고 장치 상태 · 패드 세션 · 마우스 잠금을 맞춥니다. 이미 붙어 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool pushVirtualInput( IVirtualInputSource& source, VirtualInputMode mode, bool bResetState );
@@ -588,14 +438,8 @@ namespace sw
         void releaseVirtualInput( uint64 id );
 
         void dispatchRawEvent( const RawInputEvent& rawEvent );
-        /** @brief 누름 이벤트면 그 컨트롤의 이번 프레임 첫 누름 순간을 적습니다(적용하기 전에 부른다 — 시선 누적은 그 이벤트 앞까지다). */
-        void recordFramePress( const RawInputEvent& rawEvent );
-        /** @brief 큐에서 꺼낸 OS 이벤트 [0, @p osEventCount) 에 프레임 안 자리를 채웁니다. 창은 [지금 - @p deltaSeconds, 지금] 입니다. */
-        void assignFrameFractions( size_t osEventCount, float32 deltaSeconds );
         /** @brief 가상 커서를 입력 맵의 `virtualCursor` 대로 켜고 끄고 스틱을 맞춥니다. 바뀔 때만 켜고 끕니다(켜고 끌 때 버튼 상태를 새로 잡는다). */
         void syncVirtualCursorToMap();
-        /** @brief 로컬 멀티가 열렸으면 짝이 없는 사용자에게 연결된 패드를 짝짓고 맵에 알립니다(`beginFrame` · `openLocalUsers`). */
-        void pairLocalUsers();
         /** @brief 모든 패드의 가상 세션을 켜거나 끕니다(배타 가상 입력이 붙고 뗄 때). */
         void setGamepadVirtualSession( bool bVirtual );
         /** @brief 종류마다 첫 장치를 대표 포인터(`_pKeyboard` · `_pMouse` · `_pTouch` · `_pGamepad`)로 다시 잡습니다. 장치 목록이 바뀔 때 부릅니다. */
@@ -636,7 +480,7 @@ namespace sw
         }
         /** @brief 커서 표시와 숨김을 OS 에 실제로 적용합니다. `syncMouseLock` 이 숨김 상태가 바뀔 때만 부릅니다(Win32 `ShowCursor` 는 카운터입니다). */
         void setCursorVisiblePlatform( bool bVisible );
-        /** @brief 커서 모양(`_cursorShape`)을 OS 에 적용합니다(Win32 창 클래스 커서 + `SetCursor`, X11 `XDefineCursor`). 숨긴 동안에는 부르지 않습니다. */
+        /** @brief 커서 모양(`getCursorShape`)을 OS 에 적용합니다(Win32 창 클래스 커서 + `SetCursor`, X11 `XDefineCursor`). 숨긴 동안에는 부르지 않습니다. */
         void applyCursorShapePlatform();
         /** @brief 게임이 포인터를 가질 수 있는 상태인지 반환합니다. 포커스가 있고, Alt 를 누르지 않았고, 키보드 포커스가 `Game` 이고, (잠금을 요청 중이면) 클릭으로 다시 잡았어야 합니다. */
         bool isPointerOwnedByGame() const;
@@ -644,13 +488,9 @@ namespace sw
         void onPlatformFocusChanged( bool bFocused );
         /**
          * @brief 클라이언트 영역에서 마우스 버튼 @p button 이 눌렸습니다. 포커스가 있으면 잠금을 다시 잡습니다(비클라이언트 클릭은 여기로 오지 않습니다).
-         * @return 이 누름으로 잠금이 걸렸으면 true 입니다. 이 누름과 짝인 뗌은 게임에 넘기지 않습니다(`isMouseButtonConsumed`).
+         * @return 이 누름으로 잠금이 걸렸으면 true 입니다. 이 누름과 짝인 뗌은 게임에 넘기지 않습니다(`InputPointerLock::isButtonConsumed`).
          */
         bool onPlatformPointerPressed( MouseButton button );
-        /** @brief 마우스 버튼 @p button 이 떼어졌습니다. 삼킨 누름의 짝이면 true 를 반환하고 삼킴을 해제합니다. */
-        bool onPlatformPointerReleased( MouseButton button );
-        /** @brief 잠금을 다시 잡느라 삼킨 누름이 아직 떼어지지 않았는지 반환합니다(더블클릭도 그 버튼을 게임에 넘기지 않습니다). */
-        bool isMouseButtonConsumed( MouseButton button ) const;
         /** @brief Alt 를 누르거나 뗐습니다. 누르는 동안 잠금을 쉽니다. */
         void onPlatformAltChanged( bool bHeld );
         /** @brief 창이 옮겨 준 키 하나를 큐에 넣습니다. 모르는 키는 버리고, Alt 면 잠금 상태를 갱신합니다(Win32 · X11 과 같은 규칙). 키 번호 → 엔진 키는 플랫폼 파일이 한다. */
@@ -684,16 +524,6 @@ namespace sw
          * @details 프레임마다 되돌린다. 포커스를 얻을 때나 창이 움직일 때만 옮기면 커서가 잠금 영역 가장자리에 닿아 더 돌지 않는다.
          */
         void recenterLockedCursorPlatform();
-        /** @brief 큐에 넣습니다. 포커스나 포인터 진입 같은 창 상태 알림에 씁니다(입력이 아닙니다). */
-        bool postWindowStateEvent( const RawInputEvent& rawEvent );
-        /** @brief 시각을 적어 입력 프레임 @p inputFrame 의 칸으로 큐에 넣습니다. 큐가 차면 버린 수를 세고 false 입니다. */
-        bool enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, RawEventOrigin origin );
-        /** @brief 포커스가 `Game` 이 아닐 때 눌렀다가 지금은 뗀 키를 가림 목록에서 해제합니다(프레임 시작, 이벤트 적용 전). */
-        void releaseCapturedKeys();
-        /** @brief 개발 콘솔이 키보드를 쥔 동안 눌려 있는 패드 컨트롤을 가림 목록에 넣습니다(이벤트를 적용한 뒤). */
-        void captureHeldGamepadControls();
-        /** @brief 콘솔이 쥔 동안 눌렀다가 지금은 뗀 패드 컨트롤을 가림 목록에서 해제합니다(프레임 시작, 폴링 전). */
-        void releaseCapturedGamepadControls();
         /** @brief 창이 배경일 때도 패드를 폴링할지 정합니다(`EngineConfig::_bBackgroundGamepadInput`). 끄면 포커스가 없는 동안 패드 장치를 폴링하지 않는다. */
         void setBackgroundGamepadInput( bool bAllowed ) { _bBackgroundGamepadInput = bAllowed ? SW_TRUE : SW_FALSE; }
         /** @brief 창이 포커스를 잃으면 모든 장치 입력 상태를 초기화하고 마우스 클리핑을 풉니다. */
@@ -719,7 +549,7 @@ namespace sw
         bool postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame );
         /** @brief 지금 이벤트를 모으는 입력 프레임 번호입니다(1 부터). 다음 `beginFrame` 이 이 번호까지를 적용하고 하나 올린다. */
         FUNCTION( TestCallable )
-        uint32 getCollectingInputFrame() const { return _collectingInputFrame.load( std::memory_order_acquire ); }
+        uint32 getCollectingInputFrame() const { return _rawEvents.getCollectingFrame(); }
         FUNCTION( TestCallable )
         void registerDevice( unique_ptr<IInputDevice> pDevice );
         /**
@@ -742,59 +572,41 @@ namespace sw
 
     private:
         static constexpr size_t kKeyboardFocusCount = kEnumCount<InputKeyboardFocus>;
-        static constexpr size_t kKeyMaskWordCount   = ( kEnumCount<Key> + 63 ) / 64;
 
-        static constexpr uint32                                 kRawEventQueueCapacity = 2048;
-        ConcurrentQueue<QueuedRawEvent, kRawEventQueueCapacity> _queueRawEvent;                             /**< OS 와 폴러 스레드가 postRawEvent() 로 넣는 락프리 원시 이벤트 큐입니다. beginFrame() 이 매 프레임 비웁니다. */
-        atomic<uint32>                                          _droppedRawEventCount;                      /**< 큐가 가득 차서 버린 원시 이벤트의 누적 개수입니다. beginFrame() 에서 요약 로그를 남기고 0 으로 초기화합니다. */
-        atomic<uint32>                                          _collectingInputFrame;                      /**< 지금 이벤트를 모으는 입력 프레임 번호입니다(`getCollectingInputFrame`). beginFrame() 이 올린다. */
-        atomic<uint32>                                          _unsupportedReportedMask;                   /**< 창이 못 하는 동작(포인터 묶기 · 커서 모양 · 커서 숨기기)을 이미 알린 비트입니다(X11 · Wayland — 처음 한 번만 오류로 알린다). */
-        atomic<bool>                                            _bTrackingPointerLeave;                     /**< 포인터 이탈 알림(Win32 WM_MOUSELEAVE)을 요청해 둔 상태인지입니다. TrackMouseEvent 는 이탈을 한 번 알리고 풀린다. */
-        vector<unique_ptr<IInputDevice>>                        _listDevice;                                /**< 등록된 모든 장치(키보드, 마우스, 게임패드 등)를 소유하는 목록입니다. */
-        KeyboardDevice*                                         _pKeyboard;                                 /**< 편의 API 용 캐시 포인터입니다. 소유는 _listDevice 가 합니다. */
-        MouseDevice*                                            _pMouse;                                    /**< 편의 API 용 캐시 포인터입니다. */
-        TouchDevice*                                            _pTouch;                                    /**< 편의 API 용 캐시 포인터입니다. */
-        GamepadDevice*                                          _pGamepad;                                  /**< 0번 게임패드 편의 API 용 캐시 포인터입니다(1~3번은 getGamepad(index) 로 조회). */
-        unique_ptr<InputTriggerEvaluator>                       _pTriggerRules;                             /**< 엔진 설정 `_input` 으로 만든 판정 규칙입니다(`initialize`). 붙은 맵이 모두 이것으로 판정한다. */
-        unique_ptr<InputMap>                                    _pInputMap;                                 /**< 이 InputSubsystem 에 연결된 기본 InputMap 인스턴스입니다. */
-        vector<unique_ptr<InputMap>>                            _listUserMap;                               /**< 로컬 멀티의 사용자 1 부터의 입력 맵입니다(`openLocalUsers`). 닫혔으면 비었습니다. */
-        vector<InputUserDevices>                                _listUserDevices;                           /**< 로컬 멀티의 사용자마다 짝지은 장치입니다(사용자 0 포함). 닫혔으면 비었습니다. */
-        vector<uint32>                                          _listConnectedPad;                          /**< `pairLocalUsers` 가 프레임마다 연결된 패드 번호를 담는 버퍼입니다(재사용). */
-        vector<RawInputEvent>                                   _listPolledEvent;                           /**< beginFrame() 에서 큐를 비워 담아 두는 임시 버퍼입니다(매 프레임 재사용). */
-        vector<QueuedRawEvent>                                  _listQueuedEvent;                           /**< 큐에서 꺼낸 칸입니다 — 뒤 입력 프레임 번호가 붙은 칸은 그 프레임의 beginFrame() 까지 넣은 순서대로 남는다. */
-        vector<FramePress>                                      _listFramePress;                            /**< 이번 프레임에 눌린 컨트롤마다 첫 누름 순간입니다(beginFrame 이 비우고 채운다). */
-        float2                                                  _frameLookDelta;                            /**< 이번 프레임에 적용한 마우스 원시 이동량의 합입니다. */
-        vector<FramePress>                                      _listHiddenFramePress;                      /**< `hideFrameEdges` 가 따로 둔 `_listFramePress` */
-        float2                                                  _hiddenFrameLookDelta;                      /**< 따로 둔 `_frameLookDelta` */
-        uint32                                                  _hiddenEdgeDepth;                           /**< 겹친 `hideFrameEdges` 수입니다. 0 이면 숨기지 않았다 */
-        [[maybe_unused]] optional<int2>                         _lastRawMouseAbsolute;                      /**< 직전 절대 원시 마우스 보고의 화면 픽셀 좌표입니다(Win32 원격 데스크톱 · 가상 머신 — `Win32RawMouseUtil::readMotion`). 등록을 바꾸면 비운다. */
-        int64                                                   _frameEndMicroseconds;                      /**< 이번 `beginFrame` 의 시각입니다(폴링한 누름의 순간). 녹화 파일에 저장하는 이벤트 시각(`RawInputEvent::_timeMicroseconds`)과 견주므로 그 단위로 든다. */
-        VirtualCursor                                           _virtualCursor;                             /**< 패드 스틱으로 마우스 커서를 움직이는 가상 커서입니다. */
-        InputViewRect                                           _gameView;                                  ///< 게임 화면의 창 안 사각형(`setGameViewRect`)
-        uint32                                                  _beginFrameCount;                           /**< `beginFrame` 을 부른 횟수입니다. */
-        InputGlyphStyle                                         _activeGlyphStyle;                          /**< 마지막으로 조작이 감지된 장치 종류입니다(UI 글리프 자동 전환용). */
-        TextInputDelegate                                       _arrOnTextInput[kKeyboardFocusCount];       /**< 키보드 포커스 주인마다의 글자 콜백입니다. */
-        TextInputDelegate                                       _arrOnTextComposition[kKeyboardFocusCount]; /**< 키보드 포커스 주인마다의 조합 중 글자 콜백입니다. */
-        string                                                  _pendingComposition;                        /**< 이어지는 조합 조각(`_bTextContinued`)을 마지막 조각까지 모으는 글입니다. 큐를 비우는 스레드만 쓴다. */
-        uint64                                                  _arrCapturedKeyMask[kKeyMaskWordCount];     /**< 포커스가 `Game` 이 아닐 때 눌려서 게임에 보이지 않게 가린 키입니다(뗀 다음 프레임에 해제). */
-        uint32                                                  _arrCapturedGamepadMask[kMaxGamepadSlot];   /**< 개발 콘솔이 키보드를 쥔 동안 눌려서 게임에 보이지 않게 가린 패드 컨트롤입니다(비트는 `makeGamepadControlBit`). */
-        uint32                                                  _arrSavedAccessibilityFlags[3];             /**< 접근성 단축키를 끄기 전의 OS 값입니다 — Windows 는 고정 · 토글 · 필터 키의 dwFlags, X11 은 [0] 에 XKB enabled_ctrls. */
-        CursorShape                                             _cursorShape;                               /**< OS 커서 모양입니다(`setCursorShape`). */
-        [[maybe_unused]] uint16                                 _pendingHighSurrogate;                      /**< 짝을 기다리는 서로게이트의 앞 반쪽입니다(Win32 WM_CHAR). 0 이면 없습니다. */
-        uint8                                                   _consumedButtonMask;                        /**< 잠금을 다시 잡느라 삼킨, 아직 떼지 않은 마우스 버튼 비트입니다(`1 << MouseButton`). */
-        uint8                                                   _bInitialized                    : 1;
-        uint8                                                   _bWindowFocused                  : 1; /**< 창이 포커스를 가지고 있는지 나타냅니다(포커스 메시지로 갱신하며, 창 없는 테스트에서는 true). */
-        uint8                                                   _bMouseLockEngaged               : 1; /**< 포커스를 잃은 뒤 클라이언트를 눌러 잠금을 다시 잡았는지 나타냅니다. */
-        uint8                                                   _bAltHeld                        : 1; /**< Alt 를 누르고 있는지 나타냅니다(누르는 동안 잠금을 쉽니다). */
-        uint8                                                   _bCursorHiddenApplied            : 1; /**< OS 커서를 숨겨 둔 상태인지 나타냅니다. `ShowCursor` 는 카운터라서 전이할 때만 부릅니다. */
-        uint8                                                   _bNativeWindowFocused            : 1; /**< OS 창 자체가 포커스를 가졌는지입니다(X11 FocusIn/FocusOut) — 가운데 되돌리기를 건너뛸지 정한다. */
-        uint8                                                   _bAccessibilityShortcutsDisabled : 1; /**< 접근성 단축키를 꺼 두었는지입니다(`_arrSavedAccessibilityFlags` 가 유효하다). */
-        uint8                                                   _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
-        DevCounter                                              _rawMouseEventCount;                  /**< OS 에서 받은 원시 마우스 이동 보고 수(`getRawMouseEventCount`) */
+        RawInputEventQueue                _rawEvents;                                 /**< OS 와 폴러 스레드가 `postRawEvent` 로 넣는 원시 이벤트입니다. `beginFrame` 이 매 프레임 비웁니다. */
+        InputFramePresses                 _framePresses;                              /**< 이번 프레임의 누름 순간과 시선 누적입니다(`tryGetPressInstant`). */
+        InputCapturedControls             _capturedControls;                          /**< 게임이 아닌 쪽이 쥔 동안 눌려 게임에 가린 키 · 패드 컨트롤입니다. */
+        atomic<uint32>                    _unsupportedReportedMask;                   /**< 창이 못 하는 동작(포인터 묶기 · 커서 모양 · 커서 숨기기)을 이미 알린 비트입니다(X11 · Wayland — 처음 한 번만 오류로 알린다). */
+        atomic<bool>                      _bTrackingPointerLeave;                     /**< 포인터 이탈 알림(Win32 WM_MOUSELEAVE)을 요청해 둔 상태인지입니다. TrackMouseEvent 는 이탈을 한 번 알리고 풀린다. */
+        vector<unique_ptr<IInputDevice>>  _listDevice;                                /**< 등록된 모든 장치(키보드, 마우스, 게임패드 등)를 소유하는 목록입니다. */
+        KeyboardDevice*                   _pKeyboard;                                 /**< 편의 API 용 캐시 포인터입니다. 소유는 _listDevice 가 합니다. */
+        MouseDevice*                      _pMouse;                                    /**< 편의 API 용 캐시 포인터입니다. */
+        TouchDevice*                      _pTouch;                                    /**< 편의 API 용 캐시 포인터입니다. */
+        GamepadDevice*                    _pGamepad;                                  /**< 0번 게임패드 편의 API 용 캐시 포인터입니다(1~3번은 getGamepad(index) 로 조회). */
+        unique_ptr<InputTriggerEvaluator> _pTriggerRules;                             /**< 엔진 설정 `_input` 으로 만든 판정 규칙입니다(`initialize`). 붙은 맵이 모두 이것으로 판정한다. */
+        vector<RawInputEvent>             _listPolledEvent;                           /**< beginFrame() 에서 큐를 비워 담아 두는 임시 버퍼입니다(매 프레임 재사용). */
+        uint32                            _hiddenEdgeDepth;                           /**< 겹친 `hideFrameEdges` 수입니다. 0 이면 숨기지 않았다 */
+        [[maybe_unused]] optional<int2>   _lastRawMouseAbsolute;                      /**< 직전 절대 원시 마우스 보고의 화면 픽셀 좌표입니다(Win32 원격 데스크톱 · 가상 머신 — `Win32RawMouseUtil::readMotion`). 등록을 바꾸면 비운다. */
+        VirtualCursor                     _virtualCursor;                             /**< 패드 스틱으로 마우스 커서를 움직이는 가상 커서입니다. */
+        InputViewRect                     _gameView;                                  ///< 게임 화면의 창 안 사각형(`setGameViewRect`)
+        uint32                            _beginFrameCount;                           /**< `beginFrame` 을 부른 횟수입니다. */
+        InputGlyphStyle                   _activeGlyphStyle;                          /**< 마지막으로 조작이 감지된 장치 종류입니다(UI 글리프 자동 전환용). */
+        TextInputDelegate                 _arrOnTextInput[kKeyboardFocusCount];       /**< 키보드 포커스 주인마다의 글자 콜백입니다. */
+        TextInputDelegate                 _arrOnTextComposition[kKeyboardFocusCount]; /**< 키보드 포커스 주인마다의 조합 중 글자 콜백입니다. */
+        string                            _pendingComposition;                        /**< 이어지는 조합 조각(`_bTextContinued`)을 마지막 조각까지 모으는 글입니다. 큐를 비우는 스레드만 쓴다. */
+        uint32                            _arrSavedAccessibilityFlags[3];             /**< 접근성 단축키를 끄기 전의 OS 값입니다 — Windows 는 고정 · 토글 · 필터 키의 dwFlags, X11 은 [0] 에 XKB enabled_ctrls. */
+        [[maybe_unused]] uint16           _pendingHighSurrogate;                      /**< 짝을 기다리는 서로게이트의 앞 반쪽입니다(Win32 WM_CHAR). 0 이면 없습니다. */
+        uint8                             _bInitialized                    : 1;
+        uint8                             _bWindowFocused                  : 1; /**< 창이 포커스를 가지고 있는지 나타냅니다(포커스 메시지로 갱신하며, 창 없는 테스트에서는 true). */
+        uint8                             _bNativeWindowFocused            : 1; /**< OS 창 자체가 포커스를 가졌는지입니다(X11 FocusIn/FocusOut) — 가운데 되돌리기를 건너뛸지 정한다. */
+        uint8                             _bAccessibilityShortcutsDisabled : 1; /**< 접근성 단축키를 꺼 두었는지입니다(`_arrSavedAccessibilityFlags` 가 유효하다). */
+        uint8                             _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
+        [[maybe_unused]] uint8            _reservedFlags                   : 3;
+        DevCounter                        _rawMouseEventCount; /**< OS 에서 받은 원시 마우스 이동 보고 수(`getRawMouseEventCount`) */
         // 아래는 구독을 내준다. 다른 멤버보다 먼저 닫히게 맨 끝에 둔다.
-        InputClaimList<WindowPointerLock>  _mouseLocks;     /**< 마우스 잠금을 쥔 것들입니다(`claimMouseLock` — 뒤가 이긴다). */
+        InputPointerLock                   _pointerLock;    /**< 마우스 잠금 · 커서의 상태입니다(`claimMouseLock` · `setCursorShape`). */
+        InputUsers                         _users;          /**< 사용자마다의 입력 맵과 장치입니다. */
         InputClaimList<TriggerEffectClaim> _triggerEffects; /**< 방아쇠 효과를 건 것들입니다(`claimTriggerEffects` — 한 사용자에서는 뒤가 이긴다). */
-        InputClaimList<SharedLayer>        _sharedLayers;   /**< 모든 사용자의 맵에 건 레이어입니다. */
         KeyboardFocusClaims                _keyboardFocus;  /**< 키보드를 쥔 주인들입니다(`claimKeyboardFocus`). */
         VirtualInputStack                  _virtualInputs;  /**< 붙은 가상 입력입니다(`attachVirtualInput`). */
 

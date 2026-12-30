@@ -64,7 +64,7 @@ patterns = [
     "^Engine/World/Object/",
     "^Engine/World/Scene/",
     "^Engine/.+/Component/",
-    "^Engine/Platform/Input/InputSubsystem[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. View 가 쓰는 열거는 장치 헤더(`InputGlyphStyle` 은 `IInputDevice.h`, `SelectionMode` 는 `RawInputEvent.h`)에 있다
+    "^Engine/Platform/Input/(InputSubsystem|InputUsers|InputPointerLock|InputCapturedControls|InputFramePresses|InputClaimList|RawInputEventQueue)[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. View 가 쓰는 열거는 장치 헤더(`InputGlyphStyle` 은 `IInputDevice.h`, `SelectionMode` 는 `RawInputEvent.h`)에 있다
     "^Engine/Audio/AudioSubsystem[.]h", # 오디오 서브시스템 · 엔진은 ViewModel 이 찾는다(`AudioMixerViewModel::refresh` · `AudioEventEditModel::readStats`)
     "^Engine/Audio/AudioEngine[.]h",
     "^Engine/UI/UISubsystem[.]h",          # UI 시스템은 ViewModel 이 찾는다(`UIPreviewViewModel::isUIRunning`)

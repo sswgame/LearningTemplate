@@ -319,7 +319,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         void setInputSubsystem( InputSubsystem* pInput ) { _pInput = pInput; }
         /**
-         * @brief 이 맵이 입력 사용자 한 명의 장치만 읽게 합니다(로컬 멀티 — `InputSubsystem::openLocalUsers`). 없음이면 모든 장치를 읽습니다(혼자 하는 게임의 기본).
+         * @brief 이 맵이 입력 사용자 한 명의 장치만 읽게 합니다(로컬 멀티 — `InputUsers::open`). 없음이면 모든 장치를 읽습니다(혼자 하는 게임의 기본).
          * @details 바인딩의 패드 번호 0("내 패드")은 짝지은 패드로 읽는다 — 사용자마다 맵 파일을 따로 두지 않는다(유니티 `InputUser.AssociateActionsWithUser` 가 장치로 거르는 자리).
          *          사용자의 것이 아닌 장치의 바인딩은 "안 눌림" 이다. `AnyKey` 바인딩은 사용자를 가리지 않는다("아무 키나 눌러 시작").
          */

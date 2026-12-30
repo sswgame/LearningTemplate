@@ -137,7 +137,7 @@ namespace sw
             return;
         InputSubsystem* const pInput   = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         ControlSystem* const  pControl = ControlSystem::find( manager );
-        const uint32          users    = _binding._inputUser == GameModeInputUser::Primary ? 1u : InputSubsystem::kMaxLocalUsers;
+        const uint32          users    = _binding._inputUser == GameModeInputUser::Primary ? 1u : InputUsers::kMaxUsers;
         if ( pControl != nullptr && pControl->isPlayingBack() )
         {
             // 재생: 그 틱의 답이 기록에 있는 사용자만 부른다. 기록 때 입력 함수가 불린 틱 · 사용자와 같다.
@@ -154,9 +154,9 @@ namespace sw
             return;
         // 일시정지 메뉴 같은 UI 가 먹은 입력은 보이지 않는다(`GameInputView`).
         const IInputCaptureQuery* const pCapture = GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>();
-        for ( uint32 user = 0; user < MathUtil::min( users, pInput->getLocalUserCount() ); ++user )
+        for ( uint32 user = 0; user < MathUtil::min( users, pInput->getUsers().getCount() ); ++user )
         {
-            const InputMap* const pUserMap = _binding._inputUser == GameModeInputUser::Primary ? &pInput->getInputMap() : pInput->findUserMap( user );
+            const InputMap* const pUserMap = _binding._inputUser == GameModeInputUser::Primary ? &pInput->getInputMap() : pInput->getUsers().findMap( user );
             if ( pUserMap == nullptr )
                 continue;
             ControlIntent answered;
@@ -362,7 +362,7 @@ namespace sw
                 if ( bAssigned == false )
                     break;
                 slot._index        = _buttonCount++;
-                const bool bDevice = _pDevices != nullptr && _pDevices->isLocalUserConnected( _localUser );
+                const bool bDevice = _pDevices != nullptr && _pDevices->getUsers().isConnected( _localUser );
                 const bool bLive   = _pLive != nullptr && ( query == Query::Down ? _pLive->isActionDown( action ) : bDevice );
                 _outIntent.setButton( slot._index, _pLive != nullptr ? bLive : recorded.isDown( slot._index ) );
                 break;

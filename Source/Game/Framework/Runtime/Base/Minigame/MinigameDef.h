@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Name = "saveAllowed" )
         bool _bSaveAllowed{ true }; ///< 참이면 안에서 저장한다(세이브가 이 미니게임과 덮인 바탕 씬을 함께 담고, 불러오면 이 미니게임 안으로 들어간다 — `MinigameSubsystem::travelToSavedMinigame`). 거짓이면 판이 끝날 때까지 저장을 막는다(`SaveBlockList`, 대전 · 오락기처럼 되돌려 다시 하면 안 되는 짧은 판)
         PROPERTY( Name = "localPlayers", Min = 1, Max = 4 )
-        int32 _localPlayerCount{ 1 }; ///< 한 화면에서 함께 하는 사람 수. 2 이상이면 켜는 동안 입력 사용자를 연다(`InputSubsystem::openLocalUsers`)
+        int32 _localPlayerCount{ 1 }; ///< 한 화면에서 함께 하는 사람 수. 2 이상이면 켜는 동안 입력 사용자를 연다(`InputUsers::open`)
         PROPERTY( Min = -1 )
         int32 _portalSlot{ kNoPortalSlot }; ///< 허브 입구 자리 번호(0 부터, 겹치면 오류) — 적으면 허브의 `MinigamePortalSpawnerComponent` 가 그 자리에 입구를 세운다
         PROPERTY()

@@ -295,7 +295,7 @@ namespace sw
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr || pWindow->supportsCursorShape() == false )
             return; // 커서가 없는 창(Android 손가락)
-        if ( pWindow->setCursorShape( _cursorShape ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorShape ) )
+        if ( pWindow->setCursorShape( getCursorShape() ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorShape ) )
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotChangeCursor", "This window cannot change the cursor shape - the cursor keeps its current shape" );
     }
 

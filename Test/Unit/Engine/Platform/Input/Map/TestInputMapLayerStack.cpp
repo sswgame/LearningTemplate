@@ -113,16 +113,16 @@ SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "shared.input.xml" ) } ) );
     const Subscription pawn  = input.getInputMap().pushLayer( onFoot );
-    Subscription       block = input.pushSharedLayer( cutscene, true );
-    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
-    InputMap* const pSecond = input.findUserMap( 1 );
+    Subscription       block = input.getUsers().pushSharedLayer( cutscene, true );
+    SW_REQUIRE_TRUE( input.getUsers().open( 2 ) );
+    InputMap* const pSecond = input.getUsers().findMap( 1 );
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_EXPECT_FALSE( input.getInputMap().isLayerEnabled( onFoot ) );
     SW_EXPECT_FALSE( pSecond->isLayerEnabled( gameplay ) ); // 컷씬이 모두를 막는다
     block.reset();
     SW_EXPECT_TRUE( input.getInputMap().isLayerEnabled( onFoot ) );
     SW_EXPECT_TRUE( pSecond->isLayerEnabled( gameplay ) ); // 주 사용자 폰의 칸 · 컷씬의 사본이 남아 있으면 꺼져 있다
-    input.closeLocalUsers();
+    input.getUsers().close();
     InputSubsystemTestAccess::shutdown( input );
 }
 

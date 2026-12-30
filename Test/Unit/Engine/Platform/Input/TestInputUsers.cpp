@@ -86,14 +86,14 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
     InputSubsystem input;
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
-    SW_EXPECT_NULL( input.findUserMap( 1 ) );
+    SW_EXPECT_NULL( input.getUsers().findMap( 1 ) );
     SW_EXPECT_LOG( "InputSubsystem.LocalUsersRefused" );
-    SW_EXPECT_FALSE( input.openLocalUsers( 1 ) );
-    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
-    SW_EXPECT_FALSE( input.openLocalUsers( 2 ) );
-    SW_EXPECT_EQUAL( 2u, input.getLocalUserCount() );
-    InputMap* const pFirst  = input.findUserMap( 0 );
-    InputMap* const pSecond = input.findUserMap( 1 );
+    SW_EXPECT_FALSE( input.getUsers().open( 1 ) );
+    SW_REQUIRE_TRUE( input.getUsers().open( 2 ) );
+    SW_EXPECT_FALSE( input.getUsers().open( 2 ) );
+    SW_EXPECT_EQUAL( 2u, input.getUsers().getCount() );
+    InputMap* const pFirst  = input.getUsers().findMap( 0 );
+    InputMap* const pSecond = input.getUsers().findMap( 1 );
     SW_REQUIRE_TRUE( pFirst == &input.getInputMap() && pSecond != nullptr );
     const hashed_string jump( "Jump" );
 
@@ -118,9 +118,9 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
     input.endFrame();
 
     attachment.reset();
-    input.closeLocalUsers();
-    SW_EXPECT_EQUAL( 1u, input.getLocalUserCount() );
-    SW_EXPECT_NULL( input.findUserMap( 1 ) );
+    input.getUsers().close();
+    SW_EXPECT_EQUAL( 1u, input.getUsers().getCount() );
+    SW_EXPECT_NULL( input.getUsers().findMap( 1 ) );
     InputSubsystemTestAccess::shutdown( input );
 }
 
@@ -143,15 +143,15 @@ SW_TEST_CASE( InputUsersTest, OpenedUserKeepsTheFileDefaults )
     SW_REQUIRE_TRUE( map.rebindSlot( jump, InputKey::fromKey( Key::J ) ) );
     map.editDef()->setLayerEnabled( photo, false );
 
-    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
-    InputMap* const pSecond = input.findUserMap( 1 );
+    SW_REQUIRE_TRUE( input.getUsers().open( 2 ) );
+    InputMap* const pSecond = input.getUsers().findMap( 1 );
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_EXPECT_TRUE( pSecond->getDef().getBinding( jump, 0 )->_arrSlot[0] == InputKey::fromKey( Key::J ) );
     SW_EXPECT_FALSE( pSecond->isLayerEnabled( photo ) );
     SW_EXPECT_TRUE( pSecond->editDef()->resetActionToDefault( jump ) );
     SW_EXPECT_TRUE( pSecond->getDef().getBinding( jump, 0 )->_arrSlot[0] == InputKey::fromKey( Key::Space ) );
     SW_EXPECT_TRUE( map.getDef().getBinding( jump, 0 )->_arrSlot[0] == InputKey::fromKey( Key::J ) ); // 정의는 사용자마다의 것이다
-    input.closeLocalUsers();
+    input.getUsers().close();
     InputSubsystemTestAccess::shutdown( input );
 }
 
@@ -168,17 +168,17 @@ SW_TEST_CASE( InputUsersTest, UnpluggedPadLeavesItsUserDisconnected )
     script.addEvent( 2, RawInputEvent::makeGamepadConnection( 1, false ) );
     script.addGamepadConnection( 3, 1 );
     Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive ); // 이 컴퓨터에 꽂힌 패드가 끼지 않는다
-    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
+    SW_REQUIRE_TRUE( input.getUsers().open( 2 ) );
     for ( const bool bExpected : { false, true, false, true } )
     {
         input.beginFrame( RealSeconds{ 0.016f } );
-        SW_EXPECT_EQUAL( bExpected, input.isLocalUserConnected( 1 ) );
-        SW_EXPECT_TRUE( input.isLocalUserConnected( 0 ) );
+        SW_EXPECT_EQUAL( bExpected, input.getUsers().isConnected( 1 ) );
+        SW_EXPECT_TRUE( input.getUsers().isConnected( 0 ) );
         input.endFrame();
     }
-    SW_EXPECT_FALSE( input.isLocalUserConnected( 2 ) ); // 열지 않은 사용자다
+    SW_EXPECT_FALSE( input.getUsers().isConnected( 2 ) ); // 열지 않은 사용자다
     attachment.reset();
-    input.closeLocalUsers();
+    input.getUsers().close();
     InputSubsystemTestAccess::shutdown( input );
 }
 
@@ -190,11 +190,11 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
     InputSubsystem input;
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "settings.input.xml" ) } ) );
-    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
+    SW_REQUIRE_TRUE( input.getUsers().open( 2 ) );
     input.getInputMap().getMutableAccessibilitySettings()._bInvertY = SW_TRUE;
-    SW_REQUIRE_NOT_NULL( input.findUserMap( 1 ) );
-    SW_EXPECT_TRUE( input.findUserMap( 1 )->getAccessibilitySettings()._bInvertY == SW_TRUE );
-    input.closeLocalUsers();
+    SW_REQUIRE_NOT_NULL( input.getUsers().findMap( 1 ) );
+    SW_EXPECT_TRUE( input.getUsers().findMap( 1 )->getAccessibilitySettings()._bInvertY == SW_TRUE );
+    input.getUsers().close();
     InputSubsystemTestAccess::shutdown( input );
 }
 
@@ -250,7 +250,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
     InputSubsystem input;
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
-    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
+    SW_REQUIRE_TRUE( input.getUsers().open( 2 ) );
     GamepadTriggerEffect weapon;
     weapon._mode     = GamepadTriggerEffectMode::Weapon;
     weapon._strength = 1.0f;
@@ -270,7 +270,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
     claim.reset();
     SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
     attachment.reset();
-    input.closeLocalUsers();
+    input.getUsers().close();
     InputSubsystemTestAccess::shutdown( input );
 }
 
