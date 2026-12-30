@@ -118,14 +118,8 @@ namespace sw
 
     VFXComponent::VFXComponent( GameObject& owner )
         : SceneComponent{ owner }
-        , _listSimulation{}
-        , _listPublished{}
-        , _listParticlePool{}
-        , _listEmitterTexturePath{}
-        , _listMeshEmitter{}
-        , _listMeshLoad{}
+        , _listEmitter{}
         , _forceEnvironment{}
-        , _listEmitterEnabled{}
         , _pEffect{}
         , _worldSpaceFrame{}
         , _pPrimitiveRegistry{ nullptr }
@@ -150,7 +144,10 @@ namespace sw
     void VFXComponent::onUnregister( GameObjectManager& manager )
     {
         releaseMeshEmitters();
-        _listMeshLoad.clear();
+        for ( Emitter& emitter : _listEmitter )
+        {
+            emitter.releaseMeshLoad();
+        }
         if ( _pPrimitiveRegistry != nullptr )
             _pPrimitiveRegistry->removeAssetWaiter( this );
         _pPrimitiveRegistry = nullptr;
@@ -180,11 +177,10 @@ namespace sw
         // 충돌하는 방출기가 있고 물리 씬(3D)이 있을 때만 질의를 만든다. 물리 씬이 없는 씬에서는 충돌 없이 돈다(닿을 것이 없다).
         bool bAnyCollision  = false;
         bool bAnyWorldSpace = false;
-        for ( const EmitterSimulation& simulation : _listSimulation )
+        for ( const Emitter& emitter : _listEmitter )
         {
-            const VFXEmitterDef& def = getSimulationDef( simulation );
-            bAnyCollision            = bAnyCollision || ( std::holds_alternative<VFXCPUSimulation>( simulation ) && def._collision._mode != VFXCollisionMode::None );
-            bAnyWorldSpace           = bAnyWorldSpace || def._space == VFXSimulationSpace::World;
+            bAnyCollision  = bAnyCollision || emitter.usesPhysicsCollision();
+            bAnyWorldSpace = bAnyWorldSpace || emitter.getDef()._space == VFXSimulationSpace::World;
         }
         const IPhysicsScene3D* pPhysicsScene = bAnyCollision ? context.getManager().getSubsystem<ScenePhysicsSubsystem>().findScene3D() : nullptr;
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
@@ -192,14 +188,11 @@ namespace sw
 
         bool bAllFinished     = true;
         bool bEnvironmentRead = false;
-        for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )
+        for ( Emitter& emitter : _listEmitter )
         {
-            if ( isEmitterEnabled( emitterIndex ) == false )
+            if ( emitter.isEnabled() == false )
                 continue; // 꺼진 방출기는 시간이 흐르지 않고, 재생이 끝났는지 셈에 들지 않는다
-            EmitterSimulation&   simulation     = _listSimulation[emitterIndex];
-            VFXCPUSimulation*    pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-            VFXGPUEmitter*       pGPUEmitter    = std::get_if<VFXGPUEmitter>( &simulation );
-            const VFXEmitterDef& def            = getSimulationDef( simulation );
+            const VFXEmitterDef& def = emitter.getDef();
             if ( def._force.needsEnvironment() )
             {
                 // 방출기는 모두 이 컴포넌트 자리에서 잰다 — 컴포넌트마다 한 번 모아 방출기마다 넘긴다(방출기가 든 목록의 용량을 다시 쓴다).
@@ -212,34 +205,18 @@ namespace sw
                     bEnvironmentRead                = true;
                 }
                 // 필드 배율이 0 인 방출기도 목록은 받는다 — 두 시뮬레이션이 `VFXForceDef::computeFieldCount` 로 하나도 보지 않는다.
-                if ( pCPUSimulation != nullptr )
-                    pCPUSimulation->setForceEnvironment( _forceEnvironment, getEmitterWorldMatrix( emitterIndex ) );
-                else
-                    pGPUEmitter->setForceEnvironment( _forceEnvironment ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
+                emitter.setForceEnvironment( _forceEnvironment, getEmitterWorldMatrix( emitter ) );
             }
-            if ( pCPUSimulation != nullptr )
-            {
-                if ( def._space == VFXSimulationSpace::World )
-                    pCPUSimulation->setEmitterTransform( emitterToFrame );
-                optional<VFXPhysicsCollisionScene> collision;
-                if ( pPhysicsScene != nullptr && def._collision._mode != VFXCollisionMode::None )
-                    collision.emplace( *pPhysicsScene, getEmitterWorldMatrix( emitterIndex ) );
-                if ( rewound > 0.0f )
-                    pCPUSimulation->rewind( Duration::fromSeconds( rewound ), collision.findValue() );
-                else
-                    pCPUSimulation->update( context.getDeltaTime().count(), collision.findValue() );
-                bAllFinished = bAllFinished && pCPUSimulation->isFinished();
-            }
+            if ( def._space == VFXSimulationSpace::World )
+                emitter.setEmitterTransform( emitterToFrame );
+            optional<VFXPhysicsCollisionScene> collision;
+            if ( pPhysicsScene != nullptr && emitter.usesPhysicsCollision() )
+                collision.emplace( *pPhysicsScene, getEmitterWorldMatrix( emitter ) );
+            if ( rewound > 0.0f )
+                emitter.rewind( Duration::fromSeconds( rewound ), collision.findValue() );
             else
-            {
-                if ( def._space == VFXSimulationSpace::World )
-                    pGPUEmitter->setEmitterTransform( emitterToFrame );
-                if ( rewound > 0.0f )
-                    pGPUEmitter->rewind( Duration::fromSeconds( rewound ) );
-                else
-                    pGPUEmitter->update( context.getDeltaTime().count() );
-                bAllFinished = bAllFinished && pGPUEmitter->isFinished();
-            }
+                emitter.update( context.getDeltaTime().count(), collision.findValue() );
+            bAllFinished = bAllFinished && emitter.isFinished();
         }
         _bPlaying = bAllFinished == false;
         publishParticles();
@@ -247,22 +224,22 @@ namespace sw
 
     bool VFXComponent::isLooping() const
     {
-        return ContainerUtil::containsIf( _listSimulation, []( const EmitterSimulation& simulation )
-        { return getSimulationDef( simulation )._loopMode == LoopMode::Loop; } );
+        return ContainerUtil::containsIf( _listEmitter, []( const Emitter& emitter )
+        { return emitter.getDef()._loopMode == LoopMode::Loop; } );
     }
 
     bool VFXComponent::setEmitterEnabled( uint32 emitterIndex, bool bEnabled )
     {
-        if ( emitterIndex >= _listEmitterEnabled.size() )
+        if ( emitterIndex >= _listEmitter.size() )
             return false;
-        _listEmitterEnabled[emitterIndex] = bEnabled ? 1 : 0;
+        _listEmitter[emitterIndex].setEnabled( bEnabled );
         publishParticles(); // 끈 방출기의 입자를 이번 프레임부터 내리지 않는다(멈춘 미리보기 씬에서도)
         return true;
     }
 
     bool VFXComponent::isEmitterEnabled( uint32 emitterIndex ) const
     {
-        return emitterIndex < _listEmitterEnabled.size() && _listEmitterEnabled[emitterIndex] != 0;
+        return emitterIndex < _listEmitter.size() && _listEmitter[emitterIndex].isEnabled();
     }
 
     void VFXComponent::onWorldOriginShifted( const float3& delta )
@@ -293,28 +270,30 @@ namespace sw
     {
         _renderFlags = renderFlags;
         // 지금 메시 입자 배치에 다시 싣는다(값이 바뀐 배치는 항목 모두를 더티로 표시한다).
-        for ( MeshEmitter& meshEmitter : _listMeshEmitter )
+        for ( Emitter& emitter : _listEmitter )
         {
-            if ( meshEmitter._batch != nullptr )
-                meshEmitter._batch->setOwnerComponent( this, _renderFlags );
+            emitter.setMeshOwner( *this, _renderFlags );
         }
     }
 
     void VFXComponent::play()
     {
         // 이펙트 품질(사용자 설정)이 바뀌었으면 새 배율로 다시 짓고 시작한다 — 풀의 효과(`VFXEffectPoolSubsystem`)는 파일을 다시 읽지 않아 씬이 끝날 때까지 옛 품질이었다.
+        // 배율은 시뮬레이션만 정한다 — 방출기의 켜짐과 메시 배치는 그대로 둔다.
         if ( VFXComponentInternal::getQualitySpawnScale() != _spawnScale )
         {
-            const vector<uint8> listEnabled = _listEmitterEnabled;
-            rebuildSimulations();
-            if ( listEnabled.size() == _listEmitterEnabled.size() )
-                _listEmitterEnabled = listEnabled;
+            _spawnScale = VFXComponentInternal::getQualitySpawnScale();
+            for ( Emitter& emitter : _listEmitter )
+            {
+                emitter.rebuildSimulation( _spawnScale );
+            }
+            applyUserParameters();
         }
         restartSimulations();
         // 월드 공간 입자의 기준 틀은 재생 시작의 자리와 배율이다(회전은 없다, 월드 축). 원점에서 먼 곳에서도 입자 좌표가 작아 정밀도를 지킨다(언리얼 Niagara LWC 타일과 같은 까닭).
         const float32 frameScale = getWorldMatrix().getMaximumAxisLength();
         _worldSpaceFrame         = float4x4::makeScale( frameScale > MathUtil::kEpsilon ? frameScale : 1.0f ) * float4x4::makeTranslation( getWorldPosition() ); // 배율 0 은 보이지 않는 방출기다 — 틀이 특이 행렬이 되지 않게만 한다
-        _bPlaying                = _listSimulation.empty() == false;
+        _bPlaying                = _listEmitter.empty() == false;
         publishParticles();
     }
 
@@ -327,24 +306,15 @@ namespace sw
 
     bool VFXComponent::hasElapsedSteps() const
     {
-        for ( const EmitterSimulation& simulation : _listSimulation )
-        {
-            const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-            if ( ( pCPUSimulation != nullptr ? pCPUSimulation->getStepCount() : std::get<VFXGPUEmitter>( simulation ).getStepCount() ) > 0 )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listEmitter, []( const Emitter& emitter )
+        { return emitter.getStepCount() > 0; } );
     }
 
     void VFXComponent::restartSimulations()
     {
-        for ( EmitterSimulation& simulation : _listSimulation )
+        for ( Emitter& emitter : _listEmitter )
         {
-            VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-            if ( pCPUSimulation != nullptr )
-                pCPUSimulation->restart();
-            else
-                std::get<VFXGPUEmitter>( simulation ).restart();
+            emitter.restart();
         }
     }
 
@@ -424,70 +394,64 @@ namespace sw
             VFXUserParameterDef* pValue = VectorUtil::findBy<&VFXUserParameterDef::_name>( listValue, entry._name );
             if ( pValue != nullptr )
                 pValue->_value = entry._value;
-            else if ( _listSimulation.empty() == false ) // 효과를 읽지 못했으면 효과 데이터가 이미 오류를 남겼다
+            else if ( _listEmitter.empty() == false ) // 효과를 읽지 못했으면 효과 데이터가 이미 오류를 남겼다
                 SW_LOG_ERROR_ID( "VFXComponent.UnknownUserParameter", "VFX '%#': no user parameter '%#'", _effectPath, entry._name );
         }
-        for ( EmitterSimulation& simulation : _listSimulation )
+        for ( Emitter& emitter : _listEmitter )
         {
-            VFXCPUSimulation*    pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-            VFXGPUEmitter*       pGPUEmitter    = std::get_if<VFXGPUEmitter>( &simulation );
-            const VFXEmitterDef& def            = getSimulationDef( simulation );
+            const VFXEmitterDef& def = emitter.getDef();
             VFXEmitterUserValues values{};
             // 묶음이 가리키는 이름은 효과 검증(`VFXEffectDef::validate`)이 보장한다.
             if ( def._tintParameter.empty() == false )
                 values._tint = VectorUtil::findBy<&VFXUserParameterDef::_name>( listValue, def._tintParameter )->_value;
             if ( def._sizeParameter.empty() == false )
                 values._sizeScale = VectorUtil::findBy<&VFXUserParameterDef::_name>( listValue, def._sizeParameter )->_value._x;
-            if ( pCPUSimulation != nullptr )
-                pCPUSimulation->setUserValues( values );
-            else
-                pGPUEmitter->setUserValues( values );
+            emitter.setUserValues( values );
         }
         publishParticles();
     }
 
     const VFXEmitterDef& VFXComponent::getEmitterDef( uint32 emitterIndex ) const
     {
-        SW_ASSERT( emitterIndex < _listSimulation.size() );
-        return getSimulationDef( _listSimulation[emitterIndex] );
-    }
-
-    const VFXEmitterDef& VFXComponent::getSimulationDef( const EmitterSimulation& simulation )
-    {
-        const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-        return pCPUSimulation != nullptr ? pCPUSimulation->getDef() : std::get<VFXGPUEmitter>( simulation ).getDef();
+        SW_ASSERT( emitterIndex < _listEmitter.size() );
+        return _listEmitter[emitterIndex].getDef();
     }
 
     ProcessorType VFXComponent::getEmitterSimulationTarget( uint32 emitterIndex ) const
     {
-        SW_ASSERT( emitterIndex < _listSimulation.size() );
-        return std::holds_alternative<VFXCPUSimulation>( _listSimulation[emitterIndex] ) ? ProcessorType::CPU : ProcessorType::GPU;
+        SW_ASSERT( emitterIndex < _listEmitter.size() );
+        return _listEmitter[emitterIndex].getSimulationTarget();
     }
 
     const shared_ptr<const vector<GPUParticle>>& VFXComponent::getEmitterParticles( uint32 emitterIndex ) const
     {
-        SW_ASSERT( emitterIndex < _listPublished.size() );
-        return _listPublished[emitterIndex];
+        SW_ASSERT( emitterIndex < _listEmitter.size() );
+        return _listEmitter[emitterIndex].getParticles();
     }
 
     float4x4 VFXComponent::getEmitterWorldMatrix( uint32 emitterIndex ) const
     {
-        return getEmitterDef( emitterIndex )._space == VFXSimulationSpace::World ? _worldSpaceFrame : getWorldMatrix();
+        SW_ASSERT( emitterIndex < _listEmitter.size() );
+        return getEmitterWorldMatrix( _listEmitter[emitterIndex] );
+    }
+
+    float4x4 VFXComponent::getEmitterWorldMatrix( const Emitter& emitter ) const
+    {
+        return emitter.getDef()._space == VFXSimulationSpace::World ? _worldSpaceFrame : getWorldMatrix();
     }
 
     const VFXGPUEmitterRequest* VFXComponent::findEmitterGPURequest( uint32 emitterIndex ) const
     {
-        SW_ASSERT( emitterIndex < _listGPURequest.size() );
-        return _listGPURequest[emitterIndex]._pDef != nullptr ? &_listGPURequest[emitterIndex] : nullptr;
+        SW_ASSERT( emitterIndex < _listEmitter.size() );
+        return _listEmitter[emitterIndex].findGPURequest();
     }
 
     uint32 VFXComponent::getCPUAliveParticleCount() const
     {
         uint32 aliveCount = 0;
-        for ( const EmitterSimulation& simulation : _listSimulation )
+        for ( const Emitter& emitter : _listEmitter )
         {
-            const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-            aliveCount += pCPUSimulation != nullptr ? pCPUSimulation->getAliveCount() : 0u;
+            aliveCount += emitter.getCPUAliveCount();
         }
         return aliveCount;
     }
@@ -495,37 +459,36 @@ namespace sw
     uint64 VFXComponent::getSpawnedParticleCount() const
     {
         uint64 spawnedCount = 0;
-        for ( const EmitterSimulation& simulation : _listSimulation )
+        for ( const Emitter& emitter : _listEmitter )
         {
-            const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-            spawnedCount += pCPUSimulation != nullptr ? pCPUSimulation->getSpawnedCount() : std::get<VFXGPUEmitter>( simulation ).getSpawnedCount();
+            spawnedCount += emitter.getSpawnedCount();
         }
         return spawnedCount;
     }
 
     const MeshInstanceBatch* VFXComponent::findEmitterMeshBatch( uint32 emitterIndex ) const
     {
-        SW_ASSERT( emitterIndex < _listSimulation.size() );
-        return emitterIndex < _listMeshEmitter.size() ? _listMeshEmitter[emitterIndex]._batch.get() : nullptr;
+        SW_ASSERT( emitterIndex < _listEmitter.size() );
+        return _listEmitter[emitterIndex].findMeshBatch();
     }
 
     float32 VFXComponent::getEmitterMeshRadius( uint32 emitterIndex ) const
     {
-        SW_ASSERT( emitterIndex < _listSimulation.size() );
-        return emitterIndex < _listMeshEmitter.size() ? _listMeshEmitter[emitterIndex]._meshRadius : 0.0f;
+        SW_ASSERT( emitterIndex < _listEmitter.size() );
+        return _listEmitter[emitterIndex].getMeshRadius();
     }
 
     void VFXComponent::appendGPULights( vector<GPULight>& outList ) const
     {
         if ( isActiveInHierarchy() == false )
             return;
-        for ( size_t emitterIndex = 0; emitterIndex < _listSimulation.size(); ++emitterIndex )
+        for ( const Emitter& emitter : _listEmitter )
         {
-            const VFXLightDef&                           lightDef      = getEmitterDef( static_cast<uint32>( emitterIndex ) )._light;
-            const shared_ptr<const vector<GPUParticle>>& pListParticle = _listPublished[emitterIndex];
+            const VFXLightDef&                           lightDef      = emitter.getDef()._light;
+            const shared_ptr<const vector<GPUParticle>>& pListParticle = emitter.getParticles();
             if ( lightDef._maxLights == 0 || pListParticle == nullptr )
                 continue;
-            const float4x4 world      = getEmitterWorldMatrix( static_cast<uint32>( emitterIndex ) );
+            const float4x4 world      = getEmitterWorldMatrix( emitter );
             const float32  sizeScale  = world.getMaximumAxisLength();
             const uint32   lightCount = MathUtil::min( lightDef._maxLights, static_cast<uint32>( pListParticle->size() ) );
             for ( uint32 particleIndex = 0; particleIndex < lightCount; ++particleIndex )
@@ -551,39 +514,20 @@ namespace sw
     void VFXComponent::rebuildSimulations()
     {
         releaseMeshEmitters();
-        _listSimulation.clear();
-        _listPublished.clear();
-        _listParticlePool.clear();
-        _listEmitterTexturePath.clear();
-        _listGPURequest.clear();
-        _listEmitterEnabled.clear();
+        const vector<Emitter> listPrevious = std::move( _listEmitter ); // 새 방출기가 메시 핸들을 다 받을 때까지(`rebuildMeshEmitters`) 옛 핸들을 쥔다
+        _listEmitter.clear();
         _bPlaying = SW_FALSE;
         if ( _pEffect == nullptr )
             return; // 방출기 없이 아무것도 그리지 않는다
         const VFXEffectDef& effect = *_pEffect;
-        _listSimulation.reserve( effect._listEmitter.size() );
+        _listEmitter.reserve( effect._listEmitter.size() );
         // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터(`play`), 되풀이하는 효과는 다음 틱에 다시 시작해(`onTick`) 따른다.
-        const float32 spawnScale = VFXComponentInternal::getQualitySpawnScale();
-        _spawnScale              = spawnScale;
+        _spawnScale = VFXComponentInternal::getQualitySpawnScale();
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( effect._listEmitter.size() ); ++emitterIndex )
         {
             // 방출기 정의는 효과의 별칭 포인터다(사본 없음) — 렌더 스레드가 쥔 동안 효과가 산다.
-            shared_ptr<const VFXEmitterDef> pDef( _pEffect, &effect._listEmitter[emitterIndex] );
-            const uint64                    seed = RandomMix::deriveSeed( _seed, emitterIndex );
-            if ( VFXComponentInternal::selectSimulationTarget( *pDef ) == ProcessorType::CPU )
-                _listSimulation.emplace_back( std::in_place_type<VFXCPUSimulation>, std::move( pDef ), seed, spawnScale );
-            else
-                _listSimulation.emplace_back( std::in_place_type<VFXGPUEmitter>, std::move( pDef ), seed, spawnScale );
+            _listEmitter.emplace_back( shared_ptr<const VFXEmitterDef>( _pEffect, &effect._listEmitter[emitterIndex] ), RandomMix::deriveSeed( _seed, emitterIndex ), _spawnScale );
         }
-        _listPublished.resize( _listSimulation.size() );
-        _listParticlePool.resize( _listSimulation.size() );
-        _listEmitterTexturePath.reserve( effect._listEmitter.size() );
-        for ( const VFXEmitterDef& emitter : effect._listEmitter )
-        {
-            _listEmitterTexturePath.push_back( hashed_string( emitter._texturePath.c_str() ) );
-        }
-        _listGPURequest.resize( _listSimulation.size() );
-        _listEmitterEnabled.assign( _listSimulation.size(), 1 ); // 새 효과는 모든 방출기가 켜진다
         applyUserParameters();
         rebuildMeshEmitters();
     }
@@ -595,153 +539,272 @@ namespace sw
             return;
         // 메시는 워커가 읽는다 — 게임 스레드가 디스크를 기다리지 않게 다 올 때까지 배치 없이 두고(시뮬레이션은 돈다), 씬 프레임의 도착 단계가 다시 만든다
         // (언리얼 나이아가라 메시 렌더러도 메시가 스트리밍되기 전에는 그리지 않는다). 항목 바운드가 메시 반지름을 쓰므로 메시 없이 미리 만들지 않는다.
-        if ( requestEmitterMeshes() == false )
+        vector<MeshHandle> listReplacedLoad; // 새 핸들을 다 받은 뒤에 놓는다
+        listReplacedLoad.reserve( _listEmitter.size() );
+        for ( Emitter& emitter : _listEmitter )
+        {
+            listReplacedLoad.push_back( emitter.requestMesh() );
+        }
+        if ( isAnyMeshLoading() )
         {
             _pPrimitiveRegistry->addAssetWaiter( this, &VFXComponent::updateMeshLoadCompletion );
             return;
         }
-        _listMeshEmitter.resize( _listSimulation.size() );
-        for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )
+        for ( Emitter& emitter : _listEmitter )
         {
-            const VFXEmitterDef& def = getEmitterDef( emitterIndex );
-            if ( def._renderMode != VFXRenderMode::Mesh )
+            MeshInstanceBatch* pBatch = emitter.createMeshBatch( _effectPath );
+            if ( pBatch == nullptr )
                 continue;
-            const MeshHandle& load = _listMeshLoad[emitterIndex];
-            shared_ptr<Mesh>  mesh = MeshCache::resolveRequested( load, def._mesh._meshID.path() );
-            if ( mesh == nullptr )
-            {
-                // 대신 그릴 메시를 고르지 않는다 — 이 방출기는 그리지 않고(시뮬레이션은 돈다) 원인을 남긴다.
-                SW_LOG_ERROR_ID( "VFXComponent.VFXEmitterMeshCould", "VFX '%#': emitter '%#' mesh '%#' could not be acquired - the emitter is not drawn", _effectPath.c_str(), def._name, def._mesh._meshID.c_str() );
-                continue;
-            }
-            MeshEmitter& meshEmitter = _listMeshEmitter[emitterIndex];
-            meshEmitter._material    = sw::make_unique<EnvironmentMaterial>();
-            if ( def._mesh._materialPath.empty() == false )
-                (void)meshEmitter._material->acquire( def._mesh._materialPath ); // 못 잡으면 씬 기본 머티리얼(경고는 안에서)
-            // GPU 메시 입자는 컴퓨트가 인스턴스 칸에 행렬을 쓴다 — 투명 정렬은 CPU 행렬로 하므로 불투명 머티리얼만 받는다(대신 CPU 로 돌리지 않는다).
-            const bool bGPUWritten = getEmitterSimulationTarget( emitterIndex ) == ProcessorType::GPU;
-            if ( bGPUWritten && VFXComponentInternal::isGPUMeshBlendSupported( meshEmitter._material->getMaterial() ) == false )
-            {
-                SW_LOG_ERROR_ID( "VFXComponent.VFXEmitterSimulatesGPU", "VFX '%#': emitter '%#' simulates on the GPU but material '%#' is not opaque - GPU mesh particles need an opaque material; the emitter is not drawn",
-                                 _effectPath.c_str(), def._name, def._mesh._materialPath.c_str() );
-                meshEmitter._material.reset(); // 소멸자가 머티리얼을 놓는다
-                continue;
-            }
-            meshEmitter._meshRadius = AABB{ mesh->getLocalBoundsMin(), mesh->getLocalBoundsMax() }.getOriginRadius(); // 크기 1 기준 항목 바운드
-            meshEmitter._batch      = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), meshEmitter._material->getMaterial(), meshEmitter._material->getInstance(),
-                                                                          def._maxParticles, bGPUWritten ? ProcessorType::GPU : ProcessorType::CPU );
-            meshEmitter._batch->setOwnerComponent( this, _renderFlags );
-            if ( bGPUWritten )
-                meshEmitter._batch->setVisible( _bPlaying && isEmitterEnabled( emitterIndex ) ); // 컴퓨트가 칸을 쓰는 동안만 보인다(`publishParticles`)
-            if ( bGPUWritten == false )
-            {
-                meshEmitter._visibility.reset( *meshEmitter._batch ); // 등록 전이라 더티를 올리지 않는다 — 살아 있는 칸만 아래에서 보인다
-                writeMeshEntries( emitterIndex, _listPublished[emitterIndex].get() );
-            }
-            _pPrimitiveRegistry->addInstanceBatch( meshEmitter._batch.get() );
+            // 등록 전이라 더티를 올리지 않는다.
+            emitter.setMeshOwner( *this, _renderFlags );
+            emitter.updateMeshBatch( getEmitterWorldMatrix( emitter ) );
+            _pPrimitiveRegistry->addInstanceBatch( pBatch );
         }
     }
 
-    bool VFXComponent::requestEmitterMeshes()
+    bool VFXComponent::isAnyMeshLoading() const
     {
-        vector<MeshHandle> listLoad( _listSimulation.size() );
-        bool               bAllArrived{ true };
-        for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )
-        {
-            const VFXEmitterDef& def = getEmitterDef( emitterIndex );
-            if ( def._renderMode != VFXRenderMode::Mesh )
-                continue;
-            listLoad[emitterIndex] = MeshCache::requestAssetPath( def._mesh._meshID.path(), MeshCPUAccess::ReleaseAfterUpload );
-            bAllArrived            = bAllArrived && listLoad[emitterIndex].isLoading() == false;
-        }
-        _listMeshLoad = std::move( listLoad );
-        return bAllArrived;
+        return ContainerUtil::containsIf( _listEmitter, []( const Emitter& emitter )
+        { return emitter.isMeshLoading(); } );
     }
 
     bool VFXComponent::updateMeshLoadCompletion( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 VFX 컴포넌트 자신뿐이다(`rebuildMeshEmitters`).
-        VFXComponent& self         = static_cast<VFXComponent&>( component );
-        const auto    isAnyLoading = [&self]
-        { return ContainerUtil::containsIf( self._listMeshLoad, []( const MeshHandle& load )
-          { return load.isLoading(); } ); };
-        if ( isAnyLoading() )
+        VFXComponent& self = static_cast<VFXComponent&>( component );
+        if ( self.isAnyMeshLoading() )
             return true;
         self.rebuildMeshEmitters();
-        return isAnyLoading();
+        return self.isAnyMeshLoading();
     }
 
     void VFXComponent::releaseMeshEmitters()
     {
-        // 배치의 소멸자가 레지스트리에서 뺀다. 머티리얼은 배치보다 뒤에 놓는다(배치가 머티리얼을 빌린다).
-        for ( MeshEmitter& meshEmitter : _listMeshEmitter )
+        for ( Emitter& emitter : _listEmitter )
         {
-            meshEmitter._batch.reset();
-            meshEmitter._material.reset();
+            emitter.releaseMeshBatch();
         }
-        _listMeshEmitter.clear();
-    }
-
-    void VFXComponent::writeMeshEntries( uint32 emitterIndex, const vector<GPUParticle>* pListParticle )
-    {
-        MeshInstanceBatch* pBatch = emitterIndex < _listMeshEmitter.size() ? _listMeshEmitter[emitterIndex]._batch.get() : nullptr;
-        if ( pBatch == nullptr )
-            return;
-        SW_ASSERT( pBatch->getInstanceWriter() == ProcessorType::CPU ); // GPU 배치의 항목은 컴퓨트가 쓴다(`VFXGPUSimulation`)
-        MeshEmitter&    meshEmitter = _listMeshEmitter[emitterIndex];
-        vector<uint32>& listSlot    = meshEmitter._listSlotScratch;
-        listSlot.clear();
-        if ( pListParticle != nullptr )
-            std::get<VFXCPUSimulation>( _listSimulation[emitterIndex] ).writeInstanceSlots( listSlot );
-        SW_ASSERT( listSlot.size() == ( pListParticle != nullptr ? pListParticle->size() : 0u ) ); // 칸과 입자가 같은 순서 · 같은 수다
-        const float4x4 world      = getEmitterWorldMatrix( emitterIndex );
-        const float32  meshRadius = meshEmitter._meshRadius;
-        for ( uint32 particleIndex = 0; particleIndex < static_cast<uint32>( listSlot.size() ); ++particleIndex )
-        {
-            const uint32       slot     = listSlot[particleIndex];
-            const GPUParticle& particle = ( *pListParticle )[particleIndex];
-            const float32      size     = particle._positionSize._w;
-            const float3       local{ particle._positionSize._x, particle._positionSize._y, particle._positionSize._z };
-            pBatch->setWorld( slot, float4x4::makeScale( size ) * float4x4::makeTranslation( local ) * world );
-            pBatch->setLocalBoundsRadius( slot, meshRadius );
-            pBatch->setSprite( slot, InstanceSpriteFrame{
-                                         float4{ 0.0f, 0.0f, 1.0f, 1.0f },
-                                         particle._color
-            } );
-        }
-        // 죽은 칸은 행렬을 고치지 않고 숨기기만 한다 — 다음에 그 칸을 받는 입자가 값을 다시 쓴다.
-        meshEmitter._visibility.update( *pBatch, listSlot );
     }
 
     void VFXComponent::publishParticles()
     {
-        for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )
+        for ( Emitter& emitter : _listEmitter )
         {
-            const bool           bEnabled    = isEmitterEnabled( emitterIndex );
-            const VFXGPUEmitter* pGPUEmitter = std::get_if<VFXGPUEmitter>( &_listSimulation[emitterIndex] );
-            if ( pGPUEmitter != nullptr )
-            {
-                // 입자는 렌더 스레드의 GPU 버퍼에 있다 — 재생 중일 때만 누적 단계 수를 싣는다(멈추면 렌더 스레드가 그 상태를 놓는다). 꺼진 방출기도 싣지 않는다.
-                _listGPURequest[emitterIndex] = _bPlaying && bEnabled ? pGPUEmitter->makeRequest() : VFXGPUEmitterRequest{};
-                // 싣지 않는 동안 GPU 메시 배치는 숨긴다 — 컴퓨트가 칸을 쓰지 않으니 배치 구성이 바뀌어 다시 올린 CPU 자리표(빈 칸 플래그 없음)가 그려지지 않게.
-                MeshInstanceBatch* pGPUBatch = emitterIndex < _listMeshEmitter.size() ? _listMeshEmitter[emitterIndex]._batch.get() : nullptr;
-                if ( pGPUBatch != nullptr )
-                    pGPUBatch->setVisible( _bPlaying && bEnabled );
-                continue;
-            }
-            const VFXCPUSimulation& simulation = std::get<VFXCPUSimulation>( _listSimulation[emitterIndex] );
-            if ( simulation.getAliveCount() == 0 || bEnabled == false )
-            {
-                _listPublished[emitterIndex].reset();
-                writeMeshEntries( emitterIndex, nullptr );
-                continue;
-            }
-            // 아무도 쥐지 않은 배열이다 — 지난 배열은 렌더 스레드가 아직 읽고 있을 수 있다.
-            shared_ptr<vector<GPUParticle>> pListParticle = _listParticlePool[emitterIndex].allocate();
-            simulation.writeParticles( *pListParticle );
-            writeMeshEntries( emitterIndex, pListParticle.get() );
-            _listPublished[emitterIndex] = std::move( pListParticle );
+            emitter.publish( _bPlaying );
+            if ( emitter.findMeshBatch() != nullptr )
+                emitter.updateMeshBatch( getEmitterWorldMatrix( emitter ) );
         }
+    }
+
+    VFXComponent::Emitter::Emitter( shared_ptr<const VFXEmitterDef> pDef, uint64 seed, float32 spawnScale )
+        : _pDef{ std::move( pDef ) }
+        , _seed{ seed }
+        , _simulation{ makeSimulation( _pDef, seed, spawnScale ) }
+        , _texturePath{ _pDef->_texturePath.c_str() }
+        , _pListParticle{}
+        , _particlePool{}
+        , _gpuRequest{}
+        , _meshLoad{}
+        , _meshMaterial{}
+        , _meshBatch{}
+        , _meshVisibility{}
+        , _listSlotScratch{}
+        , _meshRadius{ 0.0f }
+        , _bEnabled{ SW_TRUE }
+    {
+    }
+
+    VFXComponent::Emitter::Simulation VFXComponent::Emitter::makeSimulation( const shared_ptr<const VFXEmitterDef>& pDef, uint64 seed, float32 spawnScale )
+    {
+        if ( VFXComponentInternal::selectSimulationTarget( *pDef ) == ProcessorType::CPU )
+            return Simulation{ std::in_place_type<VFXCPUSimulation>, pDef, seed, spawnScale };
+        return Simulation{ std::in_place_type<VFXGPUEmitter>, pDef, seed, spawnScale };
+    }
+
+    void VFXComponent::Emitter::rebuildSimulation( float32 spawnScale )
+    {
+        _simulation = makeSimulation( _pDef, _seed, spawnScale );
+    }
+
+    void VFXComponent::Emitter::restart()
+    {
+        std::visit( []( auto& simulation )
+        { simulation.restart(); }, _simulation );
+    }
+
+    void VFXComponent::Emitter::update( float32 deltaSeconds, const IVFXCollisionScene* pCollision )
+    {
+        VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
+        if ( pCPUSimulation != nullptr )
+            pCPUSimulation->update( deltaSeconds, pCollision );
+        else
+            std::get<VFXGPUEmitter>( _simulation ).update( deltaSeconds );
+    }
+
+    void VFXComponent::Emitter::rewind( Duration rewound, const IVFXCollisionScene* pCollision )
+    {
+        VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
+        if ( pCPUSimulation != nullptr )
+            pCPUSimulation->rewind( rewound, pCollision );
+        else
+            std::get<VFXGPUEmitter>( _simulation ).rewind( rewound );
+    }
+
+    void VFXComponent::Emitter::publish( bool bPlaying )
+    {
+        const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
+        if ( pCPUSimulation == nullptr )
+        {
+            // 입자는 렌더 스레드의 GPU 버퍼에 있다 — 재생 중일 때만 누적 단계 수를 싣는다(멈추면 렌더 스레드가 그 상태를 놓는다). 꺼진 방출기도 싣지 않는다.
+            _gpuRequest = bPlaying && isEnabled() ? std::get<VFXGPUEmitter>( _simulation ).makeRequest() : VFXGPUEmitterRequest{};
+            return;
+        }
+        if ( pCPUSimulation->getAliveCount() == 0 || isEnabled() == false )
+        {
+            _pListParticle.reset();
+            return;
+        }
+        // 아무도 쥐지 않은 배열이다 — 지난 배열은 렌더 스레드가 아직 읽고 있을 수 있다.
+        shared_ptr<vector<GPUParticle>> pListParticle = _particlePool.allocate();
+        pCPUSimulation->writeParticles( *pListParticle );
+        _pListParticle = std::move( pListParticle );
+    }
+
+    void VFXComponent::Emitter::setUserValues( const VFXEmitterUserValues& values )
+    {
+        std::visit( [&values]( auto& simulation )
+        { simulation.setUserValues( values ); }, _simulation );
+    }
+
+    void VFXComponent::Emitter::setEmitterTransform( const float4x4& emitterToSimulation )
+    {
+        std::visit( [&emitterToSimulation]( auto& simulation )
+        { simulation.setEmitterTransform( emitterToSimulation ); }, _simulation );
+    }
+
+    void VFXComponent::Emitter::setForceEnvironment( const VFXForceEnvironment& environment, const float4x4& simulationToWorld )
+    {
+        VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
+        if ( pCPUSimulation != nullptr )
+            pCPUSimulation->setForceEnvironment( environment, simulationToWorld );
+        else
+            std::get<VFXGPUEmitter>( _simulation ).setForceEnvironment( environment );
+    }
+
+    bool VFXComponent::Emitter::isFinished() const
+    {
+        return std::visit( []( const auto& simulation )
+        { return simulation.isFinished(); }, _simulation );
+    }
+
+    uint64 VFXComponent::Emitter::getStepCount() const
+    {
+        return std::visit( []( const auto& simulation )
+        { return simulation.getStepCount(); }, _simulation );
+    }
+
+    uint64 VFXComponent::Emitter::getSpawnedCount() const
+    {
+        return std::visit( []( const auto& simulation )
+        { return simulation.getSpawnedCount(); }, _simulation );
+    }
+
+    uint32 VFXComponent::Emitter::getCPUAliveCount() const
+    {
+        const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
+        return pCPUSimulation != nullptr ? pCPUSimulation->getAliveCount() : 0u;
+    }
+
+    ProcessorType VFXComponent::Emitter::getSimulationTarget() const
+    {
+        return std::holds_alternative<VFXCPUSimulation>( _simulation ) ? ProcessorType::CPU : ProcessorType::GPU;
+    }
+
+    bool VFXComponent::Emitter::usesPhysicsCollision() const
+    {
+        return getSimulationTarget() == ProcessorType::CPU && _pDef->_collision._mode != VFXCollisionMode::None;
+    }
+
+    MeshHandle VFXComponent::Emitter::requestMesh()
+    {
+        MeshHandle load = _pDef->_renderMode == VFXRenderMode::Mesh ? MeshCache::requestAssetPath( _pDef->_mesh._meshID.path(), MeshCPUAccess::ReleaseAfterUpload ) : MeshHandle{};
+        std::swap( load, _meshLoad );
+        return load;
+    }
+
+    MeshInstanceBatch* VFXComponent::Emitter::createMeshBatch( const AssetRef<VFXEffectDef>& effectPath )
+    {
+        const VFXEmitterDef& def = *_pDef;
+        if ( def._renderMode != VFXRenderMode::Mesh )
+            return nullptr;
+        shared_ptr<Mesh> mesh = MeshCache::resolveRequested( _meshLoad, def._mesh._meshID.path() );
+        if ( mesh == nullptr )
+        {
+            // 대신 그릴 메시를 고르지 않는다 — 이 방출기는 그리지 않고(시뮬레이션은 돈다) 원인을 남긴다.
+            SW_LOG_ERROR_ID( "VFXComponent.VFXEmitterMeshCould", "VFX '%#': emitter '%#' mesh '%#' could not be acquired - the emitter is not drawn", effectPath.c_str(), def._name, def._mesh._meshID.c_str() );
+            return nullptr;
+        }
+        _meshMaterial = sw::make_unique<EnvironmentMaterial>();
+        if ( def._mesh._materialPath.empty() == false )
+            (void)_meshMaterial->acquire( def._mesh._materialPath ); // 못 잡으면 씬 기본 머티리얼(경고는 안에서)
+        // GPU 메시 입자는 컴퓨트가 인스턴스 칸에 행렬을 쓴다 — 투명 정렬은 CPU 행렬로 하므로 불투명 머티리얼만 받는다(대신 CPU 로 돌리지 않는다).
+        const ProcessorType writer = getSimulationTarget();
+        if ( writer == ProcessorType::GPU && VFXComponentInternal::isGPUMeshBlendSupported( _meshMaterial->getMaterial() ) == false )
+        {
+            SW_LOG_ERROR_ID( "VFXComponent.VFXEmitterSimulatesGPU", "VFX '%#': emitter '%#' simulates on the GPU but material '%#' is not opaque - GPU mesh particles need an opaque material; the emitter is not drawn",
+                             effectPath.c_str(), def._name, def._mesh._materialPath.c_str() );
+            _meshMaterial.reset(); // 소멸자가 머티리얼을 놓는다
+            return nullptr;
+        }
+        _meshRadius = AABB{ mesh->getLocalBoundsMin(), mesh->getLocalBoundsMax() }.getOriginRadius(); // 크기 1 기준 항목 바운드
+        _meshBatch  = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _meshMaterial->getMaterial(), _meshMaterial->getInstance(), def._maxParticles, writer );
+        if ( writer == ProcessorType::CPU )
+            _meshVisibility.reset( *_meshBatch ); // 살아 있는 칸만 `updateMeshBatch` 가 보인다
+        return _meshBatch.get();
+    }
+
+    void VFXComponent::Emitter::releaseMeshBatch()
+    {
+        // 배치의 소멸자가 레지스트리에서 뺀다. 머티리얼은 배치보다 뒤에 놓는다(배치가 머티리얼을 빌린다).
+        _meshBatch.reset();
+        _meshMaterial.reset();
+        _meshRadius = 0.0f;
+    }
+
+    void VFXComponent::Emitter::setMeshOwner( const Component& owner, const PrimitiveRenderFlags& renderFlags )
+    {
+        if ( _meshBatch != nullptr )
+            _meshBatch->setOwnerComponent( &owner, renderFlags );
+    }
+
+    void VFXComponent::Emitter::updateMeshBatch( const float4x4& world )
+    {
+        const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
+        if ( pCPUSimulation == nullptr )
+        {
+            // 요청을 싣지 않는 동안 GPU 메시 배치는 숨긴다 — 컴퓨트가 칸을 쓰지 않으니 배치 구성이 바뀌어 다시 올린 CPU 자리표(빈 칸 플래그 없음)가 그려지지 않게.
+            _meshBatch->setVisible( findGPURequest() != nullptr );
+            return;
+        }
+        _listSlotScratch.clear();
+        if ( _pListParticle != nullptr )
+            pCPUSimulation->writeInstanceSlots( _listSlotScratch );
+        SW_ASSERT( _listSlotScratch.size() == ( _pListParticle != nullptr ? _pListParticle->size() : 0u ) ); // 칸과 입자가 같은 순서 · 같은 수다
+        for ( uint32 particleIndex = 0; particleIndex < static_cast<uint32>( _listSlotScratch.size() ); ++particleIndex )
+        {
+            const uint32       slot     = _listSlotScratch[particleIndex];
+            const GPUParticle& particle = ( *_pListParticle )[particleIndex];
+            const float32      size     = particle._positionSize._w;
+            const float3       local{ particle._positionSize._x, particle._positionSize._y, particle._positionSize._z };
+            _meshBatch->setWorld( slot, float4x4::makeScale( size ) * float4x4::makeTranslation( local ) * world );
+            _meshBatch->setLocalBoundsRadius( slot, _meshRadius );
+            _meshBatch->setSprite( slot, InstanceSpriteFrame{
+                                             float4{ 0.0f, 0.0f, 1.0f, 1.0f },
+                                             particle._color
+            } );
+        }
+        // 죽은 칸은 행렬을 고치지 않고 숨기기만 한다 — 다음에 그 칸을 받는 입자가 값을 다시 쓴다.
+        _meshVisibility.update( *_meshBatch, _listSlotScratch );
     }
 
     void VFXMeshSlotVisibility::reset( MeshInstanceBatch& batch )
