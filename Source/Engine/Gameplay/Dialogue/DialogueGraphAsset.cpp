@@ -3,8 +3,8 @@
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Graph/DependencyGraph.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"

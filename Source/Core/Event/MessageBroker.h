@@ -10,13 +10,13 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/scoped_lock.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Identity/IDAllocator.h"
 
 namespace sw
 {

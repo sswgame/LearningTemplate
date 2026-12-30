@@ -3,8 +3,8 @@
  * @brief 트랜지언트 힙(`IRHIDevice::createTransientHeap`) 핸들 표입니다. 힙을 직접 만드는 백엔드(DX12 · Vulkan)가 같은 차례로 발급 · 조회 · 지우기를 한다.
  */
 #pragma once
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Identity/IDAllocator.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 

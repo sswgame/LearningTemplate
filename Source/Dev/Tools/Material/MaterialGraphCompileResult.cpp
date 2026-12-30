@@ -7,7 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/DependencyGraph.h"
+#include "Core/Graph/DependencyGraph.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/FormatString.h"

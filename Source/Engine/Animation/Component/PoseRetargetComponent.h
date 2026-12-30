@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"

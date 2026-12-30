@@ -8,7 +8,7 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/IDAllocator.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"

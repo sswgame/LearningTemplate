@@ -4768,7 +4768,7 @@
     "ParkLayoutContextMenuInternal": "ParkLayoutContextCommandsInternal — SW_EDITOR_CONTEXT_COMMAND 등록 파일을 표 끝말 Commands 로 옮겼다",
     "ObjectActionsInternal": "ObjectGameActionsInternal — SW_GAME_ACTION 등록 파일을 표 끝말 GameActions 로 옮겼다",
     "UIDemoScreenInternal": "UIDemoScreenSwitchInternal — SW_UI_SCREEN_SWITCH 등록 파일을 표 끝말 ScreenSwitch 로 옮겼다",
-    "UnionFindUtil": "UnionFind(Core/Container) — 부모 배열을 형식이 소유한다",
+    "UnionFindUtil": "UnionFind(Core/Graph) —부모 배열을 형식이 소유한다",
     "setLeakBaselineDetailQuery": "MemoryProfiler::registerLeakBaselineDetailQuery — 질의 하나, 둘째 등록은 단언, 토큰이 걷는다(2026-11-27)",
     "setActiveBackend": "ProfilerBackend::startBackend 가 토큰을 쥔다, 테스트는 suspendActiveBackend",
     "IocpConnectionState": "StreamConnectionPhase — IOCP · epoll 공통 연결 상태기계(StreamConnectionState)",

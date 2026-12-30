@@ -3,7 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/DependencyGraph.h"
+#include "Core/Graph/DependencyGraph.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"

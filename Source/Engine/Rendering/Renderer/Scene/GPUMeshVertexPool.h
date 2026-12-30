@@ -31,9 +31,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IdentityToken.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"

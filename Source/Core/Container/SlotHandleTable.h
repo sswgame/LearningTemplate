@@ -12,10 +12,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IDAllocator.h"
+#include "Core/Identity/SlotHandle.h"
 
 namespace sw
 {

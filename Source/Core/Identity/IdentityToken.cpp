@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Container/IdentityToken.h"
+#include "Core/Identity/IdentityToken.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
 // WaterRippleRendererTest — 창 자리 · 원천 세기 · 걸음 정하기 · 쉬기 · 씬 바꾸기(가짜 장치). 그림은 시나리오 testbed.water_wake 가 본다.
 #include "pch.h"
 
-#include "Core/Container/IdentityToken.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"

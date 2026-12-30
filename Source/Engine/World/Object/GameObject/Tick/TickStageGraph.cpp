@@ -7,8 +7,8 @@
 #include "Engine/World/Object/GameObject/Tick/TickStageGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Graph/DependencyGraph.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

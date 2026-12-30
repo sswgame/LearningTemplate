@@ -3,7 +3,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/IDAllocator.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

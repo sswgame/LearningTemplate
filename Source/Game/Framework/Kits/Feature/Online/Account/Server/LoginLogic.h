@@ -18,7 +18,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -26,6 +25,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"

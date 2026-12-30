@@ -20,9 +20,9 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/TrackedList.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"

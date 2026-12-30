@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IdentityToken.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"

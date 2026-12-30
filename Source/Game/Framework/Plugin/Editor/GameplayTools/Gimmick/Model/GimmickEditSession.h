@@ -6,8 +6,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
+#include "Core/Identity/IdentityToken.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"

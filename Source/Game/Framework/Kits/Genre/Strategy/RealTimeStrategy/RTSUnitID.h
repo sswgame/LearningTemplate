@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/SlotHandle.h"
+#include "Core/Identity/SlotHandle.h"
 
 namespace sw
 {

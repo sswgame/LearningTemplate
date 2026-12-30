@@ -15,10 +15,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"

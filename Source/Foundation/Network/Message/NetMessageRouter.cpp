@@ -3,7 +3,7 @@
 #include "Foundation/Network/Message/NetMessageRouter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/SlotHandle.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Time/MonotonicClock.h"
 

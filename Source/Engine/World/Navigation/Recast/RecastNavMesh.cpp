@@ -2,7 +2,7 @@
 
 #include "Engine/World/Navigation/Recast/RecastNavMesh.h"
 
-#include "Core/Container/UnionFind.h"
+#include "Core/Graph/UnionFind.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Serialization/ByteReader.h"

@@ -8,7 +8,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/IdentityToken.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"

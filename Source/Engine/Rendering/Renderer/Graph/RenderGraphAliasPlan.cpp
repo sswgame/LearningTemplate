@@ -3,7 +3,7 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/UnionFind.h"
+#include "Core/Graph/UnionFind.h"
 
 namespace sw
 {
