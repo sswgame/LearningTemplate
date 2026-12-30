@@ -90,7 +90,7 @@ namespace sw
         bool                       _bFiresOnCross;      /**< 시작 프레임을 지날 때 이벤트로 알리는지입니다. */
         bool                       _bCutsCamera;        /**< 구간 동안 대상의 카메라를 게임 카메라로 고르는지입니다. */
         bool                       _bShakesCamera;      /**< 시작 프레임을 지날 때 대상 카메라에 흔들림 신호를 내는지입니다. */
-        bool                       _bSpawns;            /**< 프리팹을 스폰해 구간 동안 켜는지입니다(`SequenceTimelineUtil::applySpawns`). 스폰한 오브젝트가 바인딩의 대상입니다. */
+        bool                       _bSpawns;            /**< 프리팹을 스폰해 구간 동안 켜는지입니다(`SequencePlayback::apply`). 스폰한 오브젝트가 바인딩의 대상입니다. */
         bool                       _bUsesEase;          /**< 섞임 길이(Ease In · Out)를 읽는 종류입니다. 에디터는 이 종류에만 칸을 그립니다. */
 
         /** @brief @p field 가 필수인지입니다. */
@@ -368,7 +368,7 @@ namespace sw
         /**
          * @brief 키 트랙 종류 하나의 특성입니다. 표의 한 줄입니다(`SequenceAsset::findTrackTypeInfo`, 표는 `SequenceAsset.cpp` 의 `kArrSequenceTrackTypeInfo`).
          * @details 새 종류는 값 하나와 이 표의 한 줄이다(static_assert 가 알려 준다) — 채널 수 · 새 이름 · 대상 경로 규칙을 에디터와 파일 검사가 같은 줄에서 읽는다.
-         *          값을 대상에 쓰고 읽는 코드(`SequenceTimelineUtil::applyFrame` · `readTrackValues` · `writeTrackValues`)도 줄의 처리기(`_pHandler`)라 재생 쪽에 종류를 가르는 분기가 없다.
+         *          값을 대상에 쓰고 읽는 코드(`SequencePlayback::apply` · `SequenceTimelineUtil::readTrackValues` · 되돌리기)도 줄의 처리기(`_pHandler`)라 재생 쪽에 종류를 가르는 분기가 없다.
          *          데이터만으로 새 로직을 저작해야 한다는 요구가 확인되기 전에는 범용 스크립트 트랙 · Lua 트랙을 두지 않는다 — 새 동작은 종류 한 줄과 그 값 코드다.
          */
         struct TrackTypeInfo

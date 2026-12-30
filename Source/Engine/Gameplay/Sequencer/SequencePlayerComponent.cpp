@@ -46,16 +46,13 @@ namespace sw
         , _bHideHUD{ SW_FALSE }
         , _bSkippable{ SW_FALSE }
         , _bAllowFastForward{ SW_FALSE }
-        , _bFastForwardHeld{ SW_FALSE }
         , _bTimelineOnly{ SW_FALSE }
         , _bRemoteDriven{ SW_FALSE }
         , _bSkipRequested{ SW_FALSE }
-        , _hudHide{}
-        , _cutsceneLayer{}
-        , _cutsceneBlock{}
+        , _cutscene{}
         , _player{}
         , _pendingStep{}
-        , _state{}
+        , _playback{}
         , _history{}
         , _restore{}
         , _sequenceEventMulticast{}
@@ -81,34 +78,14 @@ namespace sw
         const uint8 bRemoteDriven = _bRemoteDriven;
         if ( io.isReading() )
         {
-            // 오브젝트 값은 이미 복원한 값이다. 그 위에 시작 전 값을 쓰지 않도록 되돌림을 지우고 쥔 것(스폰 · 구간 · 컷 · 입력)만 놓는다.
-            _state._listRestore.clear();
-            _state._bRestoreCaptured = SW_FALSE;
+            // 오브젝트 값은 이미 복원한 값이다. 그 위에 시작 전 값을 쓰지 않도록 되돌림을 버리고 쥔 것(스폰 · 구간 · 컷 · 입력)만 놓는다.
+            _playback.discardRestore();
             endPlayback( SequenceHistoryType::Stopped );
         }
         io.header( kSequencePlayerStateFormat );
-        uint8 bRestoreCaptured = _state._bRestoreCaptured;
-        io.flag( bRestoreCaptured );
-        // 읽기는 지역 목록에 받아 진행까지 맞을 때만 옮긴다. 진행(`SequencePlayer::serializeState`)이 마지막이라 그 앞에서 지면 아무것도 바뀌지 않는다.
-        vector<SequenceRestoreEntry>  listRead;
-        vector<SequenceRestoreEntry>& listRestore = io.isReading() ? listRead : _state._listRestore;
-        io.list( listRestore, []( StateIO& entryIO, SequenceRestoreEntry& entry )
-        {
-            for ( float64& value : entry._arrValue )
-            {
-                entryIO.value( value );
-            }
-            entryIO.value( entry._sourceIndex );
-            SW_STATE_BITFLAG( entryIO, entry._bFromTrack );
-            SW_STATE_BITFLAG( entryIO, entry._bActive );
-            SW_STATE_BITFLAG( entryIO, entry._bUnset );
-        } );
-        io.value( _player );
-        if ( io.isWriting() || io.isOk() == false )
-            return;
-        _state._listRestore      = std::move( listRead );
-        _state._bRestoreCaptured = bRestoreCaptured;
-        if ( _player.isPlaying() )
+        _playback.serializeState( io, _player );
+        const bool bRestored = io.isReading() && io.isOk();
+        if ( bRestored && _player.isPlaying() )
             _bRemoteDriven = bRemoteDriven;
     }
 
@@ -127,13 +104,12 @@ namespace sw
         if ( bRateSet == false || validateConfine() == false )
         {
             _player.stop();
-            _state._listRestore.clear();
-            _state._bRestoreCaptured = SW_FALSE;
-            _bRemoteDriven           = SW_FALSE; // `serializeState` 가 다시 세운 표지다 — 잇지 못한 재생의 것이다
+            _playback.discardRestore();
+            _bRemoteDriven = SW_FALSE; // `serializeState` 가 다시 세운 표지다 — 잇지 못한 재생의 것이다
             return;
         }
         _player.setLoopMode( _loopMode );
-        acquireCutsceneParams();
+        acquireCutscene();
         // 구간 없는 시작 갱신이다. 지난 이벤트는 키 전에 이미 쐈으니 다시 쏘지 않고, 덮는 컷 · 구간 · 스폰은 지금 프레임으로 다시 세운다.
         SequencePlaybackStep step = SequencePlaybackStep::makeEmpty( _player.getCurrentFrame() );
         step._type                = SequencePlaybackStepType::Start;
@@ -243,13 +219,10 @@ namespace sw
             return;
         _player.setLoopMode( _loopMode );
         if ( _bTimelineOnly == SW_FALSE )
-            acquireCutsceneParams();
-        GameObject& owner          = getOwner();
-        const bool  bOwnedCutscene = _bTimelineOnly == SW_FALSE;
-        if ( bOwnedCutscene && _player.getAsset()._whenFinished == SequenceFinishPolicy::RestoreState )
         {
-            SequenceTimelineUtil::captureRestoreState( owner.getMutableManager(), _player.getAsset(), makeBindingView(), _state._listRestore );
-            _state._bRestoreCaptured = SW_TRUE;
+            acquireCutscene();
+            if ( _player.getAsset()._whenFinished == SequenceFinishPolicy::RestoreState )
+                _playback.captureRestore( makePlaybackContext() );
         }
         if ( startFrame.has_value() )
             _player.playFromFrame( *startFrame, direction );
@@ -294,8 +267,7 @@ namespace sw
     bool SequencePlayerComponent::setPlayRate( float32 playRate )
     {
         // 빨리감기 중이면 배율을 곱한 값을 건다 — 놓으면 이 값으로 돌아온다.
-        const float32 scale = _bFastForwardHeld == SW_TRUE ? _player.getPlayRate() / _playRate : 1.0f;
-        if ( _player.setPlayRate( playRate * scale ) == false )
+        if ( _player.setPlayRate( playRate * _cutscene.getRateScale() ) == false )
             return false;
         _playRate = playRate;
         return true;
@@ -317,76 +289,21 @@ namespace sw
         return false;
     }
 
-    void SequencePlayerComponent::acquireCutsceneParams()
+    void SequencePlayerComponent::acquireCutscene()
     {
-        // HUD 는 이 컴포넌트가 모른다 — 숨기는 일은 레이어 숨김 창구(구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
-        IUILayerVisibility* pLayerVisibility = engine::EngineScopeUtil::findSubsystem<IUILayerVisibility>();
-        if ( _bHideHUD == SW_TRUE && pLayerVisibility != nullptr )
-            _hudHide = pLayerVisibility->addLayerHideRequest( UILayerMask::HUD );
-        const bool      bNeedsInput = _playerMovement == SequencePlayerMovement::Blocked || _bSkippable == SW_TRUE || _bAllowFastForward == SW_TRUE;
-        InputSubsystem* pInput      = bNeedsInput ? engine::EngineScopeUtil::findSubsystem<InputSubsystem>() : nullptr;
-        if ( pInput == nullptr )
-            return; // 쓸 입력이 없거나 입력이 없는 구성이다(전용 서버 · 하네스)
-        // 컷씬 레이어는 엔진 맵이다(포토 모드 맵과 같은 꼴 — 게임마다 액션을 더하지 않는다). 처음 쓸 때 사용자마다의 맵에 더한다.
-        const hashed_string layerName( CutsceneInputActions::Layer::kCutscene );
-        for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
-        {
-            InputMap* const pInputMap = pInput->findUserMap( userIndex );
-            if ( pInputMap == nullptr || pInputMap->hasLayer( layerName ) )
-                continue;
-            const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
-            const bool                 bAppended = pDefaults != nullptr && pInputMap->appendFromAsset( AssetID{ pDefaults->_cutsceneInputMap.get() } );
-            if ( bAppended == false )
-            {
-                SW_LOG_ERROR_ID( "SequencePlayer.CutsceneInputMap", "Cutscene input map could not be added to the player's map - '%#' plays without blocking, skip or fast forward",
-                                 _sequencePath.c_str() );
-                return;
-            }
-        }
-        // 컷씬 레이어는 늘 켜지는 덧층(alwaysOn — cutscene.input.xml)이라 켜기만 하면 건너뛰기 · 빨리감기가 듣는다. 레이어 스택은 문맥 바꾸기라(스택에 무엇이 있으면 스택 밖 레이어가 꺼진다)
-        // 막지 않는 재생(Free · Confined)이 스택에 올리면 게임 이동 레이어까지 꺼져 플레이어가 서 버렸다. 막기(Blocked)만 스택에 올려 아래 레이어(이동 · 시선 · 게임 동작)를 막는다.
-        // 일시정지 · 메뉴는 UI 맵이라 막히지 않는다. 언리얼 Enhanced Input 의 매핑 문맥 더하기(우선순위 덧층)와 같은 자리다.
-        _cutsceneLayer = pInput->enableSharedLayer( layerName );
-        if ( _playerMovement == SequencePlayerMovement::Blocked )
-            _cutsceneBlock = pInput->pushSharedLayer( layerName, true );
-    }
-
-    void SequencePlayerComponent::releaseCutsceneParams()
-    {
-        _hudHide.reset();
-        _cutsceneBlock.reset();
-        _cutsceneLayer.reset();
-        if ( _bFastForwardHeld == SW_TRUE )
-        {
-            (void)_player.setPlayRate( _playRate );
-            _bFastForwardHeld = SW_FALSE;
-        }
+        CutsceneControl::Params params{};
+        params._bHideHUD    = _bHideHUD == SW_TRUE;
+        params._bBlockInput = _playerMovement == SequencePlayerMovement::Blocked;
+        params._bReadInput  = params._bBlockInput || _bSkippable == SW_TRUE || _bAllowFastForward == SW_TRUE;
+        _cutscene.acquire( params, _sequencePath.path() );
     }
 
     bool SequencePlayerComponent::readCutsceneInput()
     {
-        if ( _cutsceneLayer.isActive() == false )
+        const optional<CutsceneControl::Input> input = _cutscene.readInput( getOwner() );
+        if ( input.has_value() == false )
             return false;
-        // 게임이 멈춘 동안(일시정지 메뉴 — 게임 시간과 같은 원천)은 컷씬 입력도 쉰다. 재생도 멈춘 시간으로 서 있다가 재개하면 그 자리부터 이어 간다.
-        const GameTimeScaleSubsystem* pTimeScale   = engine::EngineScopeUtil::findSubsystem<GameTimeScaleSubsystem>();
-        InputSubsystem*               pInput       = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
-        const GameObjectManager*      pManager     = findManager();
-        const bool                    bClockHeld   = pManager != nullptr && pManager->getTimeClocks().computeScale( getOwner().getTimeClock() ) <= 0.0f;
-        const bool                    bTimeStopped = ( pTimeScale != nullptr && pTimeScale->get() <= 0.0f ) || bClockHeld;
-        if ( pInput == nullptr || bTimeStopped )
-            return false;
-        // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).
-        bool bSkip = false;
-        bool bHeld = false;
-        for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
-        {
-            const InputMap* const pInputMap = pInput->findUserMap( userIndex );
-            if ( pInputMap == nullptr )
-                continue;
-            bSkip = bSkip || pInputMap->wasActionTriggered( hashed_string( CutsceneInputActions::kSkip ) );
-            bHeld = bHeld || pInputMap->isActionDown( hashed_string( CutsceneInputActions::kFastForward ) );
-        }
-        if ( _bSkippable == SW_TRUE && bSkip )
+        if ( _bSkippable == SW_TRUE && input->_bSkip )
         {
             if ( _bRemoteDriven == SW_FALSE )
                 return true;
@@ -395,19 +312,9 @@ namespace sw
         // 원격 재생의 상태는 서버 것이다. 로컬 입력은 건너뛰기 요청만 남기고 속도를 바꾸지 않는다(언리얼 컷씬 스킵도 서버 권한 RPC 다).
         if ( _bRemoteDriven == SW_TRUE )
             return false;
-        bHeld = bHeld && _bAllowFastForward == SW_TRUE;
-        if ( bHeld == ( _bFastForwardHeld == SW_TRUE ) )
-            return false;
-        const EngineConfig* pConfig = engine::EngineScopeUtil::findSubsystem<EngineConfig>();
-        if ( bHeld && pConfig == nullptr )
-        {
-            SW_LOG_ERROR_ID( "SequencePlayer.FastForwardNoConfig", "Fast forward needs EngineConfig _sequencer._fastForwardRate - '%#' keeps its rate", _sequencePath.c_str() );
-            return false;
-        }
         // 배율을 곱한 속도를 걸고, 놓으면 컴포넌트의 속도로 돌아온다(방향 · 왕복 표지는 플레이어가 그대로 든다).
-        const float32 rate = bHeld ? _playRate * pConfig->_sequencer._fastForwardRate : _playRate;
-        if ( _player.setPlayRate( rate ) )
-            _bFastForwardHeld = bHeld ? SW_TRUE : SW_FALSE;
+        if ( _cutscene.updateFastForward( input->_bFastForward && _bAllowFastForward == SW_TRUE, _sequencePath.path() ) )
+            (void)_player.setPlayRate( _playRate * _cutscene.getRateScale() ); // 거절되면 플레이어가 오류를 남기고 지금 속도를 둔다
         return false;
     }
 
@@ -459,8 +366,7 @@ namespace sw
     void SequencePlayerComponent::endPlayback( SequenceHistoryType type )
     {
         const bool bWasPlaying = _player.isPlaying() || type == SequenceHistoryType::Finished;
-        const bool bHoldsState = _state._listSpawned.empty() == false || _state._listSpan.empty() == false || _state._bRestoreCaptured == SW_TRUE || _cutsceneLayer.isActive() ||
-                                 _hudHide.isActive() || _state._cameraCut.isActive();
+        const bool bHoldsState = _playback.isHolding() || _cutscene.isHolding();
         _bSkipRequested        = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
         // 원격 표지도 끝난 재생의 것이다. 서버의 끝보다 로컬 끝(끝 프레임 · 다시 틀기)이 먼저 오면 다음 로컬 재생의 건너뛰기가 서버 요청으로만 남았다.
         if ( bWasPlaying )
@@ -478,10 +384,8 @@ namespace sw
                 _finishedMulticast.broadcast();
             return;
         }
-        GameObjectManager*        pManager = findMutableManager();
-        const SequenceAsset&      asset    = _player.getAsset();
-        const SequenceBindingView view     = makeBindingView();
-        const int32               frame    = _player.getCurrentFrame();
+        const SequenceAsset& asset = _player.getAsset();
+        const int32          frame = _player.getCurrentFrame();
 
         // 컷이 덮던 중에 끝나면 시네마틱 끝을 알린다 — 듣는 쪽이 게임 카메라로 섞어 나온다. 끝내기 전의 프레임으로 본다.
         const SequenceTrackItem*     pCoveringCut = bWasPlaying ? asset.findCameraCut( frame ) : nullptr;
@@ -501,18 +405,13 @@ namespace sw
             endSignal._type = SequenceCameraSignalType::PlaybackEnd;
             _cameraSignalMulticast.broadcast( endSignal ); // 컷이 덮지 않은 때 끝나도 예고한 것(대기 뷰)을 거둔다. 항목이 없는 신호라 기록에 남기지 않는다
         }
-        releaseCutsceneParams();
+        if ( _cutscene.getRateScale() != 1.0f )
+            (void)_player.setPlayRate( _playRate ); // 빨리감기를 놓은 속도다(거절되면 플레이어가 오류를 남긴다)
+        _cutscene.release();
         // 정상 끝(끝 프레임 · 건너뛰기)은 위치를 끝에 둔다(언리얼 OnFinished · GoToEndAndStop) — 멈춤(Stop)만 처음으로 되감는다.
         if ( type != SequenceHistoryType::Finished )
             _player.stop();
-        SequenceTimelineUtil::releaseSpans( pManager, asset, view, _player.getFramesPerSecond(), _player.getPlayRate(), _state._listSpan );
-        SequenceTimelineUtil::releaseSpawns( pManager, _state._listSpawned );
-        // 카메라 컷은 컷 구간이 끝나야 해제되므로, 구간 안에서 끝나면 여기서 해제한다(게임 카메라가 원래 규칙으로 돌아간다).
-        _state._cameraCut.reset();
-        if ( _state._bRestoreCaptured == SW_TRUE )
-            SequenceTimelineUtil::applyRestoreState( pManager, asset, view, _state._listRestore );
-        _state._listRestore.clear();
-        _state._bRestoreCaptured = SW_FALSE;
+        _playback.release( makePlaybackContext() );
         if ( bWasPlaying == false )
             return;
         _history.record( type, frame, kSequenceNoBinding, _sequencePath.path() );
@@ -576,11 +475,12 @@ namespace sw
 
     SequenceBindingView SequencePlayerComponent::makeBindingView() const
     {
-        SequenceBindingView view;
-        view._pAsset       = &_player.getAsset();
-        view._pListSlot    = &_listBinding;
-        view._pListSpawned = &_state._listSpawned;
-        return view;
+        return _playback.makeBindingView( makePlaybackContext() );
+    }
+
+    SequencePlayback::Context SequencePlayerComponent::makePlaybackContext() const
+    {
+        return SequencePlayback::Context{ findMutableManager(), _player.getAsset(), _listBinding, _player.getFramesPerSecond(), _player.getPlayRate() };
     }
 
     GameObject* SequencePlayerComponent::findBoundObject( uint32 bindingID ) const
@@ -631,19 +531,12 @@ namespace sw
     {
         if ( _bTimelineOnly == SW_TRUE )
             return;
-        GameObject&        owner    = getOwner();
-        GameObjectManager* pManager = owner.getMutableManager();
-        if ( pManager == nullptr )
+        const SequencePlayback::Context context = makePlaybackContext();
+        if ( context._pManager == nullptr )
             return;
 
-        // 지난 구간마다(반복 되감기 · 왕복 꺾임이면 둘) 문턱을 넘은 이벤트를 본다(`applyPlayback`).
-        const SequenceBindingView        view = makeBindingView();
-        vector<const SequenceTrackItem*> listCrossed;
-        SequenceTimelineUtil::applyPlayback( pManager, _player.getAsset(), step, view, _state._cameraCut, &listCrossed );
-        SequenceTimelineUtil::applySpawns( pManager, _player.getAsset(), _player.getCurrentFrame(), *this, _state._listSpawned );
-        vector<const SequenceTrackItem*> listEnteredSpan;
-        SequenceTimelineUtil::applySpans( pManager, _player.getAsset(), view, _player.getCurrentFrame(), _player.getFramesPerSecond(), _player.getPlayRate(), _state._listSpan, &listEnteredSpan );
-        for ( const SequenceTrackItem* pItem : listEnteredSpan )
+        const SequencePlayback::AppliedItems applied = _playback.apply( context, step, this );
+        for ( const SequenceTrackItem* pItem : applied._listEnteredSpan )
         {
             _history.record( SequenceHistoryType::Span, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
         }
@@ -655,13 +548,14 @@ namespace sw
             SequenceTimelineUtil::collectPlaybackCameraSignals( _player.getAsset(), step, listSignal );
             broadcastCameraSignals( listSignal );
         }
-        if ( listCrossed.empty() )
+        if ( applied._listCrossedEvent.empty() )
             return;
 
         // 사본으로 알린다. 지난 항목은 플레이어가 가진 에셋의 원소라, 핸들러가 다른 시퀀스를 설정하면(`setSequence`) 남은 포인터가 무효가 된다.
-        vector<FiredEvent> listEvent;
-        listEvent.reserve( listCrossed.size() );
-        for ( const SequenceTrackItem* pItem : listCrossed )
+        const SequenceBindingView view = _playback.makeBindingView( context );
+        vector<FiredEvent>        listEvent;
+        listEvent.reserve( applied._listCrossedEvent.size() );
+        for ( const SequenceTrackItem* pItem : applied._listCrossedEvent )
         {
             FiredEvent event;
             event._item   = *pItem;
@@ -673,5 +567,97 @@ namespace sw
         {
             _sequenceEventMulticast.broadcast( event );
         }
+    }
+
+    SequencePlayerComponent::CutsceneControl::CutsceneControl()
+        : _hudHide{}
+        , _cutsceneLayer{}
+        , _cutsceneBlock{}
+        , _rateScale{ 1.0f }
+    {
+    }
+
+    void SequencePlayerComponent::CutsceneControl::acquire( const Params& params, const string& sequencePath )
+    {
+        // HUD 를 숨기는 일은 레이어 숨김 창구(구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
+        IUILayerVisibility* pLayerVisibility = engine::EngineScopeUtil::findSubsystem<IUILayerVisibility>();
+        if ( params._bHideHUD && pLayerVisibility != nullptr )
+            _hudHide = pLayerVisibility->addLayerHideRequest( UILayerMask::HUD );
+        InputSubsystem* pInput = params._bReadInput ? engine::EngineScopeUtil::findSubsystem<InputSubsystem>() : nullptr;
+        if ( pInput == nullptr )
+            return; // 쓸 입력이 없거나 입력이 없는 구성이다(전용 서버 · 하네스)
+        // 컷씬 레이어는 엔진 맵이다(포토 모드 맵과 같은 꼴 — 게임마다 액션을 더하지 않는다). 처음 쓸 때 사용자마다의 맵에 더한다.
+        const hashed_string layerName( CutsceneInputActions::Layer::kCutscene );
+        for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
+        {
+            InputMap* const pInputMap = pInput->findUserMap( userIndex );
+            if ( pInputMap == nullptr || pInputMap->hasLayer( layerName ) )
+                continue;
+            const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
+            const bool                 bAppended = pDefaults != nullptr && pInputMap->appendFromAsset( AssetID{ pDefaults->_cutsceneInputMap.get() } );
+            if ( bAppended == false )
+            {
+                SW_LOG_ERROR_ID( "SequencePlayer.CutsceneInputMap", "Cutscene input map could not be added to the player's map - '%#' plays without blocking, skip or fast forward",
+                                 sequencePath.c_str() );
+                return;
+            }
+        }
+        // 컷씬 레이어는 늘 켜지는 덧층(alwaysOn — cutscene.input.xml)이라 켜기만 하면 건너뛰기 · 빨리감기가 듣는다. 레이어 스택은 문맥 바꾸기라(스택에 무엇이 있으면 스택 밖 레이어가 꺼진다)
+        // 막지 않는 재생(Free · Confined)이 스택에 올리면 게임 이동 레이어까지 꺼져 플레이어가 서 버렸다. 막기(Blocked)만 스택에 올려 아래 레이어(이동 · 시선 · 게임 동작)를 막는다.
+        // 일시정지 · 메뉴는 UI 맵이라 막히지 않는다. 언리얼 Enhanced Input 의 매핑 문맥 더하기(우선순위 덧층)와 같은 자리다.
+        _cutsceneLayer = pInput->enableSharedLayer( layerName );
+        if ( params._bBlockInput )
+            _cutsceneBlock = pInput->pushSharedLayer( layerName, true );
+    }
+
+    void SequencePlayerComponent::CutsceneControl::release()
+    {
+        _hudHide.reset();
+        _cutsceneBlock.reset();
+        _cutsceneLayer.reset();
+        _rateScale = 1.0f;
+    }
+
+    optional<SequencePlayerComponent::CutsceneControl::Input> SequencePlayerComponent::CutsceneControl::readInput( const GameObject& owner ) const
+    {
+        if ( _cutsceneLayer.isActive() == false )
+            return nullopt;
+        // 게임이 멈춘 동안(일시정지 메뉴 — 게임 시간과 같은 원천)은 컷씬 입력도 쉰다. 재생도 멈춘 시간으로 서 있다가 재개하면 그 자리부터 이어 간다.
+        const GameTimeScaleSubsystem* pTimeScale   = engine::EngineScopeUtil::findSubsystem<GameTimeScaleSubsystem>();
+        InputSubsystem*               pInput       = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
+        const GameObjectManager*      pManager     = owner.getManager();
+        const bool                    bClockHeld   = pManager != nullptr && pManager->getTimeClocks().computeScale( owner.getTimeClock() ) <= 0.0f;
+        const bool                    bTimeStopped = ( pTimeScale != nullptr && pTimeScale->get() <= 0.0f ) || bClockHeld;
+        if ( pInput == nullptr || bTimeStopped )
+            return nullopt;
+        // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).
+        Input input;
+        for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
+        {
+            const InputMap* const pInputMap = pInput->findUserMap( userIndex );
+            if ( pInputMap == nullptr )
+                continue;
+            input._bSkip        = input._bSkip || pInputMap->wasActionTriggered( hashed_string( CutsceneInputActions::kSkip ) );
+            input._bFastForward = input._bFastForward || pInputMap->isActionDown( hashed_string( CutsceneInputActions::kFastForward ) );
+        }
+        return input;
+    }
+
+    bool SequencePlayerComponent::CutsceneControl::updateFastForward( bool bHeld, const string& sequencePath )
+    {
+        float32 rateScale = 1.0f;
+        if ( bHeld )
+        {
+            const EngineConfig* pConfig = engine::EngineScopeUtil::findSubsystem<EngineConfig>();
+            if ( pConfig == nullptr )
+            {
+                SW_LOG_ERROR_ID( "SequencePlayer.FastForwardNoConfig", "Fast forward needs EngineConfig _sequencer._fastForwardRate - '%#' keeps its rate", sequencePath.c_str() );
+                return false;
+            }
+            rateScale = pConfig->_sequencer._fastForwardRate;
+        }
+        const bool bChanged = rateScale != _rateScale;
+        _rateScale          = rateScale;
+        return bChanged;
     }
 } // namespace sw

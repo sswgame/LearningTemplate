@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayback.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -22,7 +23,6 @@
 
 namespace sw
 {
-    class InputMap;
     class SequenceAsset;
     class StateIO;
 
@@ -132,7 +132,7 @@ namespace sw
         }
         /** @brief 이 플레이어가 지금 플레이어 입력(아래 레이어)을 막고 있으면 true 입니다(감시 값 `Sequence.InputBlocked`). */
         FUNCTION( Watch = "Sequence.InputBlocked", Tooltip = "1 while the target's sequence player blocks player movement, look and game actions with the Cutscene input layer" )
-        bool isBlockingPlayerInput() const { return _cutsceneBlock.isActive(); }
+        bool isBlockingPlayerInput() const { return _cutscene.isBlockingInput(); }
         /** @brief 지금 플레이어에 걸린 재생 속도입니다(빨리감기 배율 포함, 감시 값 `Sequence.PlayRate`). */
         FUNCTION( Watch = "Sequence.PlayRate", Tooltip = "Play rate applied to the target's sequence player now (fast forward included; negative plays backwards)" )
         float32 getEffectivePlayRate() const { return _player.getPlayRate(); }
@@ -200,6 +200,51 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
 
     private:
+        /**
+         * @brief 재생 동안 거는 컷씬 조작(HUD 숨김 · 컷씬 입력 레이어 · 아래 레이어 막기 · 빨리감기 배율)입니다. 재생 시작이 걸고 끝내기가 푼다.
+         * @details 무엇을 걸지와 읽은 입력으로 무엇을 할지(건너뛰기 · 속도)는 컴포넌트가 정한다.
+         */
+        class CutsceneControl
+        {
+        public:
+            /** @brief 재생이 걸 조작입니다. */
+            struct Params
+            {
+                bool _bHideHUD;    ///< 게임 HUD 레이어를 숨긴다
+                bool _bReadInput;  ///< 컷씬 레이어를 켠다(건너뛰기 · 빨리감기 · 막기 가운데 하나라도 쓴다)
+                bool _bBlockInput; ///< 아래 레이어(이동 · 시선 · 게임 동작)를 막는다
+            };
+            /** @brief 이번 틱의 컷씬 입력입니다. */
+            struct Input
+            {
+                bool _bSkip{ false };        ///< 건너뛰기를 눌렀다
+                bool _bFastForward{ false }; ///< 빨리감기를 누르고 있다
+            };
+
+            CutsceneControl();
+
+            /** @brief @p params 의 조작을 겁니다. 입력이나 UI 가 없는 구성(전용 서버 · 하네스)이면 그 조작만 건너뛴다. @p sequencePath 는 오류 로그에 쓴다. */
+            void acquire( const Params& params, const string& sequencePath );
+            /** @brief 건 것을 모두 풉니다(빨리감기 배율은 1 로 돌아간다). */
+            void release();
+            /** @brief 누구든 누른 컷씬 입력입니다. 컷씬 레이어를 켜지 않았거나 @p owner 의 게임 시간이 멈췄으면 비었다(누르던 상태를 그대로 둔다). */
+            [[nodiscard]] optional<Input> readInput( const GameObject& owner ) const;
+            /** @brief 빨리감기를 누르거나 놓은 배율로 바꿉니다. 배율이 바뀌었으면 true 입니다. 설정(`EngineConfig`)이 없으면 오류를 남기고 배율을 두며 false 입니다. */
+            [[nodiscard]] bool updateFastForward( bool bHeld, const string& sequencePath );
+
+            /** @brief 재생 속도에 곱할 배율입니다(빨리감기가 아니면 1). */
+            float32 getRateScale() const { return _rateScale; }
+            bool    isBlockingInput() const { return _cutsceneBlock.isActive(); }
+            /** @brief 풀 것(HUD 숨김 · 컷씬 레이어)이 있는지입니다. */
+            bool isHolding() const { return _hudHide.isActive() || _cutsceneLayer.isActive(); }
+
+        private:
+            Subscription _hudHide;       ///< HUD 숨김 요청(`IUILayerVisibility`)
+            Subscription _cutsceneLayer; ///< 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`)
+            Subscription _cutsceneBlock; ///< 막기라 스택에 올린 컷씬 레이어
+            float32      _rateScale;
+        };
+
         /** @brief 읽은 진행이 재생 중이면 시작과 같은 길(바인딩 검사 · 컷씬 옵션)로 다시 세우고 지금 프레임을 이벤트 없이 적용합니다. */
         void resumePlayback();
         /** @brief `play` · `playFromFrame` 의 공통 시작입니다. @p startFrame 이 없으면 진행 방향의 처음에서 튼다. */
@@ -217,14 +262,14 @@ namespace sw
         [[nodiscard]] bool validateBindings();
         /** @brief 범위 제한(`Confined`)에 필요한 칸(대상 · 중심 · 반지름)이 찼으면 true 입니다. 아니면 오류를 남긴다(제한 없이 트는 길은 없다). */
         [[nodiscard]] bool validateConfine() const;
-        /** @brief 컷씬 옵션을 겁니다(입력 레이어 · HUD 숨김). 재생 시작이 부른다. */
-        void acquireCutsceneParams();
-        /** @brief `acquireCutsceneParams` 가 건 것을 같은 수로 풉니다(빨리감기 배율 포함). 끝내기가 부른다. */
-        void releaseCutsceneParams();
-        /** @brief 건너뛰기 · 빨리감기 입력을 읽습니다(틱. 게임이 멈춰 있으면 읽지 않는다). 로컬 재생에서 건너뛰기를 눌렀으면 true 이고, 원격 재생은 요청만 남긴다. */
+        /** @brief 컷씬 칸(HUD 숨김 · 움직임 정책 · 건너뛰기 · 빨리감기)대로 조작을 겁니다. 시작과 복원이 부른다. */
+        void acquireCutscene();
+        /** @brief 건너뛰기 · 빨리감기 입력을 따릅니다(틱. 게임이 멈춰 있으면 읽지 않는다). 로컬 재생에서 건너뛰기를 눌렀으면 true 이고, 원격 재생은 요청만 남긴다. */
         [[nodiscard]] bool readCutsceneInput();
         /** @brief 범위 제한 대상을 중심 둘레 반지름 안으로 되돌립니다(틱 뒤). */
         void applyConfine();
+        /** @brief 이 씬 · 지금 시퀀스 · 바인딩 표 · 플레이어의 속도로 만든 재생 문맥입니다. */
+        SequencePlayback::Context makePlaybackContext() const;
 
     private:
         PROPERTY( Category = "Sequence", DisplayName = "Sequence", Tooltip = "Sequence asset (.seq.xml)" )
@@ -258,24 +303,20 @@ namespace sw
         PROPERTY( Category = "Cutscene", DisplayName = "Fast Forward", Tooltip = "Holding Cutscene.FastForward multiplies the play rate (EngineConfig _sequencer._fastForwardRate)" )
         uint8 _bAllowFastForward : 1;
         PROPERTY( NoSave )
-        uint8 _bFastForwardHeld : 1; ///< 빨리감기 배율이 걸렸다. 저장하지 않는다
-        PROPERTY( NoSave )
         uint8 _bTimelineOnly : 1; ///< 시간만 잰다(`copyTimelineFrom`). 저장하지 않는다
         PROPERTY( NoSave )
         uint8 _bRemoteDriven : 1; ///< 서버가 쥔 재생이다(`playRemote`). 저장하지 않는다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( NoSave )
-        uint8        _bSkipRequested : 1; ///< 원격 재생에서 건너뛰기를 눌렀다(`consumeSkipRequest`). 저장하지 않는다
-        Subscription _hudHide;            ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다
-        Subscription _cutsceneLayer;      ///< 재생 동안 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`). 저장하지 않는다
-        Subscription _cutsceneBlock;      ///< 막기(Blocked)라 스택에 올린 컷씬 레이어. 저장하지 않는다
+        uint8 _bSkipRequested : 1; ///< 원격 재생에서 건너뛰기를 눌렀다(`consumeSkipRequest`). 저장하지 않는다
+        PROPERTY( NoSave )
+        CutsceneControl _cutscene; ///< 재생 동안 건 컷씬 조작. 저장하지 않고 복원이 다시 건다
         PROPERTY( NoSave )
         SequencePlayer _player; ///< 진행은 상태 코덱(`serializeState`)이 싣는다
         /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 저장하지 않는다. */
         PROPERTY( NoSave )
         SequencePlaybackStep _pendingStep;
-        /** @brief 재생이 쥔 것(스폰 · 구간 · 되돌릴 값)입니다. 재생이 만들고 끝내기가 거둔다. 되돌릴 값만 상태 코덱(`serializeState`)이 싣고 나머지는 복원이 다시 세운다. */
         PROPERTY( NoSave )
-        SequencePlaybackState _state;
+        SequencePlayback _playback; ///< 재생이 씬에 건 것. 되돌릴 값만 상태 코덱(`serializeState`)이 싣고 나머지는 복원이 다시 세운다
         /** @brief 최근 재생 기록입니다. 저장하지 않는다. */
         PROPERTY( NoSave )
         SequencePlaybackHistory _history;

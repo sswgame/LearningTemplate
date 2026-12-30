@@ -7,12 +7,12 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Base/Commands/Scene/EditorViewportPreview.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -35,7 +35,6 @@ namespace sw::editor
 
     SequencerViewModel::SequencerViewModel()
         : _preview{}
-        , _listPreviewSpawn{}
         , _listNoSlot{}
         , _contextPlayer{}
     {
@@ -66,13 +65,12 @@ namespace sw::editor
         return pFirst;
     }
 
-    SequenceBindingView SequencerViewModel::makeBindingView( const SequenceAsset& asset, const SequencePlayerComponent* pContext ) const
+    SequencePlayback::Context SequencerViewModel::makePlaybackContext( const SequenceAsset& asset, string_view documentPath ) const
     {
-        SequenceBindingView view;
-        view._pAsset       = &asset;
-        view._pListSlot    = pContext != nullptr ? &pContext->getBindings() : &_listNoSlot;
-        view._pListSpawned = &_listPreviewSpawn;
-        return view;
+        const SequencePlayerComponent*     pPlayer         = findBindingContext( documentPath );
+        const vector<SequenceBindingSlot>& listSlot        = pPlayer != nullptr ? pPlayer->getBindings() : _listNoSlot;
+        const float32                      framesPerSecond = pPlayer != nullptr ? pPlayer->getFramesPerSecond() : SequencerViewModelInternal::kDefaultFramesPerSecond;
+        return SequencePlayback::Context{ editor::EditorSceneUtil::getActiveObjectManager(), asset, listSlot, framesPerSecond, 1.0f }; // 미리보기는 지금 프레임만 맞춘다(속도 없음)
     }
 
     void SequencerViewModel::gather( string_view documentPath, SequencerSceneViewState& outState ) const
@@ -130,13 +128,13 @@ namespace sw::editor
 
     uint32 SequencerViewModel::countUnboundBindings( const SequenceAsset& asset, string_view documentPath ) const
     {
-        const SequenceBindingView view     = makeBindingView( asset, findBindingContext( documentPath ) );
-        GameObjectManager*        pManager = editor::EditorSceneUtil::getActiveObjectManager();
-        uint32                    unbound  = 0;
+        const SequencePlayback::Context context = makePlaybackContext( asset, documentPath );
+        const SequenceBindingView       view    = _preview.makeBindingView( context );
+        uint32                          unbound = 0;
         for ( const SequenceBinding& binding : asset._listBinding )
         {
             const bool bSpawned = asset.findSpawnItem( binding._id ) != nullptr;
-            if ( bSpawned == false && SequenceTimelineUtil::findTarget( pManager, view, binding._id ) == nullptr )
+            if ( bSpawned == false && SequenceTimelineUtil::findTarget( context._pManager, view, binding._id ) == nullptr )
                 ++unbound;
         }
         return unbound;
@@ -144,10 +142,11 @@ namespace sw::editor
 
     bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, const uint32 valueCapacity ) const
     {
-        GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::EditorSceneUtil::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
-        const uint32 channelCount = static_cast<uint32>( track._listChannel.size() );
-        float64      arrValue[kSequenceMaxChannelCount]{};
-        const bool   bValuesRead = pOutArrValue != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount );
+        const SequencePlayback::Context context      = makePlaybackContext( asset, documentPath );
+        GameObject*                     pTarget      = SequenceTimelineUtil::findTarget( context._pManager, _preview.makeBindingView( context ), track._binding );
+        const uint32                    channelCount = static_cast<uint32>( track._listChannel.size() );
+        float64                         arrValue[kSequenceMaxChannelCount]{};
+        const bool                      bValuesRead = pOutArrValue != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount );
         if ( bValuesRead == false )
             return false;
         // 키는 float32 커브다. 에디터는 읽은 값을 키로 찍으므로 여기서 줄인다.
@@ -160,26 +159,23 @@ namespace sw::editor
 
     uint32 SequencerViewModel::findPropertyChannelCount( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track ) const
     {
-        GameObject*   pTarget = SequenceTimelineUtil::findTarget( editor::EditorSceneUtil::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
-        Component*    pComponent{ nullptr };
-        string_view   path;
-        AnimatedValue value{};
+        const SequencePlayback::Context context = makePlaybackContext( asset, documentPath );
+        GameObject*                     pTarget = SequenceTimelineUtil::findTarget( context._pManager, _preview.makeBindingView( context ), track._binding );
+        Component*                      pComponent{ nullptr };
+        string_view                     path;
+        AnimatedValue                   value{};
         return SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) ? value._channelCount : 0;
     }
 
     void SequencerViewModel::applyPreviewFrame( const SequenceAsset& asset, string_view documentPath, const int32 frame )
     {
-        const SequencePlayerComponent* pContext = findBindingContext( documentPath );
-        const float32                  fps      = pContext != nullptr ? pContext->getFramesPerSecond() : SequencerViewModelInternal::kDefaultFramesPerSecond;
-        EditorViewportPreview::applySequenceFrame( asset, makeBindingView( asset, pContext ), frame, fps, _preview );
+        // 구간 없는 갱신이라 이벤트를 내지 않고, 부모 컴포넌트가 없어 스폰하지 않는다. 들어간 구간은 기록하지 않으니 버린다.
+        (void)_preview.apply( makePlaybackContext( asset, documentPath ), SequencePlaybackStep::makeEmpty( frame ), nullptr );
     }
 
     void SequencerViewModel::releasePreview( const SequenceAsset& asset, string_view documentPath )
     {
-        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-        SequenceTimelineUtil::releaseSpans( pManager, asset, makeBindingView( asset, findBindingContext( documentPath ) ), SequencerViewModelInternal::kDefaultFramesPerSecond, 1.0f,
-                                            _preview._listSpan ); // 미리보기는 속도가 없다(`EditorViewportPreview::applySequenceFrame` 과 같다)
-        _preview._cameraCut.reset();
+        _preview.release( makePlaybackContext( asset, documentPath ) );
     }
 
     EditorAssetType SequencerViewModel::getDocumentType()

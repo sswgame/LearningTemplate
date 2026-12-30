@@ -57,7 +57,7 @@ namespace sw
 
     /**
      * @class SequencePlayer
-     * @brief 시퀀스의 재생 위치를 정수 틱(`kSequenceTicksPerFrame`)으로 진행합니다. 오브젝트에 적용하는 일은 하지 않는다(`SequenceTimelineUtil`).
+     * @brief 시퀀스의 재생 위치를 정수 틱(`kSequenceTicksPerFrame`)으로 진행합니다. 오브젝트에 적용하는 일은 하지 않는다(`SequencePlayback`).
      * @details 위치가 정수라 반복 · 긴 재생 · 느린 속도에서도 프레임이 어긋나지 않는다. 갱신마다 `dt × fps × |속도|` 틱을 더하고, 정수가 안 된 몫은
      *          다음 갱신으로 넘긴다(`_tickCarry`). 몫을 버리면 한 갱신이 0.5 틱 아래인 느린 재생은 멈추고, 상수 소수 몫이 늘 한쪽으로 반올림돼 속도가 틀린다.
      *          범위 `[시작, 끝]` 의 위치 `p` 에서 프레임은 `floor(p / 960)` 이고, 시작에서 끝까지 `(끝 − 시작) / fps / |속도|` 초가 걸린다.

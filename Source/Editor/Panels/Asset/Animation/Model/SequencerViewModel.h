@@ -16,6 +16,7 @@
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayback.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
@@ -95,13 +96,12 @@ namespace sw::editor
     private:
         /** @brief 이 시퀀스를 트는 지금 씬의 플레이어입니다(고른 것이 사라졌으면 첫 것). 없으면 nullptr 입니다. */
         SequencePlayerComponent* findBindingContext( string_view documentPath ) const;
-        /** @brief 바인딩 문맥 @p pContext 의 표를 쓰는 창입니다(문맥이 없으면 빈 표). @p asset 은 호출 동안 살아 있어야 한다. */
-        SequenceBindingView makeBindingView( const SequenceAsset& asset, const SequencePlayerComponent* pContext ) const;
+        /** @brief 지금 씬과 바인딩 문맥(이 시퀀스를 트는 플레이어)의 표 · fps 로 만든 재생 문맥입니다. 플레이어가 없으면 빈 표와 기본 fps 다. @p asset 은 호출 동안 살아 있어야 한다. */
+        SequencePlayback::Context makePlaybackContext( const SequenceAsset& asset, string_view documentPath ) const;
 
     private:
-        SequencePlaybackState         _preview;          ///< 미리보기가 쥔 구간 동작(소리 · 애니메이션) · 카메라 컷 자리
-        vector<SequenceSpawnedObject> _listPreviewSpawn; ///< 미리보기는 스폰하지 않는다 — 바인딩 창이 비어 있는 목록을 가리킨다
-        vector<SequenceBindingSlot>   _listNoSlot;       ///< 문맥이 없을 때 바인딩 창이 가리키는 빈 표(읽기만 한다)
-        GameObjectHandle              _contextPlayer;    ///< 바인딩 문맥으로 고른 플레이어의 오브젝트
+        SequencePlayback            _preview;       ///< 미리보기가 씬에 건 구간 동작(소리 · 애니메이션) · 카메라 컷. 스폰은 하지 않는다
+        vector<SequenceBindingSlot> _listNoSlot;    ///< 플레이어가 없을 때 재생 문맥이 가리키는 빈 표(읽기만 한다)
+        GameObjectHandle            _contextPlayer; ///< 바인딩 문맥으로 고른 플레이어의 오브젝트
     };
 } // namespace sw::editor

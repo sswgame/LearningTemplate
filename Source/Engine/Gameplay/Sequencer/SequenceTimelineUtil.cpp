@@ -3,14 +3,10 @@
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/Duration.h"
 
-#include "Engine/Animation/AnimationClip.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
@@ -19,8 +15,6 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
 namespace sw
 {
@@ -28,46 +22,6 @@ namespace sw
     {
         struct SequenceTimelineUtilInternal
         {
-            /** @brief 항목 @p item 의 구간 처리기에 넘길 문맥을 채웁니다(구간 갱신 · 정리가 함께 쓴다). */
-            static SequenceSpanHandler::Context makeSpanContext( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceTrackItem& item, GameObject* pTarget,
-                                                                 SequenceSpanState& state, float32 framesPerSecond, float32 playRate, int32 frame )
-            {
-                SequenceSpanHandler::Context context( framesPerSecond, playRate );
-                context._pManager = pManager;
-                context._pAsset   = &asset;
-                context._pItem    = &item;
-                context._pTarget  = pTarget;
-                context._pState   = &state;
-                context._frame    = frame;
-                return context;
-            }
-
-            /** @brief 구간 동안 대상의 활성 상태를 정하는 종류인지 반환합니다. 표에 없는 종류는 아무것도 하지 않습니다. */
-            static bool affectsTarget( const SequenceTrackItem& item )
-            {
-                const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
-                return pInfo != nullptr && pInfo->_bDrivesTarget;
-            }
-
-            /** @brief 시작 프레임을 지날 때 알리는 종류인지 반환합니다. */
-            static bool shouldFireOnCross( const SequenceTrackItem& item )
-            {
-                const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
-                return pInfo != nullptr && pInfo->_bFiresOnCross;
-            }
-
-            /** @brief 그 바인딩을 덮는 활성 클립이 하나라도 있으면 true 입니다. */
-            static bool isTargetCovered( const vector<const SequenceTrackItem*>& listActive, uint32 bindingID )
-            {
-                for ( const SequenceTrackItem* pActive : listActive )
-                {
-                    const bool bActiveDrivesTarget = pActive != nullptr && affectsTarget( *pActive ) && pActive->_binding == bindingID;
-                    if ( bActiveDrivesTarget )
-                        return true;
-                }
-                return false;
-            }
-
             /** @brief 축 하나(0 은 x, 1 은 y, 2 는 z)입니다. */
             static float32& getAxisOf( float3& value, uint32 axis )
             {
@@ -303,43 +257,6 @@ namespace sw
                     writeLens( *pCamera, pValues, nullptr );
             }
 
-            /** @brief 그 프레임을 덮는 카메라 컷 가운데 가장 늦게 시작한 것(`SequenceAsset::findCameraCut`)의 카메라를 게임 카메라로 고릅니다. 덮는 컷이 없으면 자리만 쥡니다. */
-            static void applyCameraCut( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, Subscription& inoutCameraCut )
-            {
-                const SequenceTrackItem* pCut    = asset.findCameraCut( frame );
-                GameObject*              pTarget = pCut != nullptr ? SequenceTimelineUtil::findTarget( pManager, bindings, pCut->_binding ) : nullptr;
-                CameraComponent*         pCamera = pTarget != nullptr ? pTarget->getComponent<CameraComponent>() : nullptr;
-                pManager->getCameraRegistry().setCutCamera( inoutCameraCut, pCamera );
-            }
-
-            /** @brief 항목 @p itemIndex 의 구간 상태입니다. 없으면 nullptr 입니다. */
-            static SequenceSpanState* findSpan( vector<SequenceSpanState>& listSpan, uint32 itemIndex )
-            {
-                return VectorUtil::findBy<&SequenceSpanState::_itemIndex>( listSpan, itemIndex );
-            }
-
-            /** @brief 프로퍼티 트랙 대상의 덮어쓰기를 지웁니다(`AnimatedValue::_bUnset`). */
-            static void clearProperty( GameObject* pTarget, const SequenceKeyTrack& track )
-            {
-                Component*    pComponent{ nullptr };
-                string_view   path;
-                AnimatedValue value{};
-                if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
-                    return;
-                value._bUnset = true;
-                (void)pComponent->writeAnimatedValue( path, value );
-            }
-
-            /** @brief `readTrackValues` 가 읽은 값을 대상에 그대로 씁니다(되돌리기). 채널 수는 트랙 종류입니다. 대상 · 컴포넌트가 없으면 아무것도 하지 않습니다. */
-            static void writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue )
-            {
-                if ( pTarget == nullptr || pArrValue == nullptr )
-                    return;
-                const SequenceAsset::TrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
-                if ( pInfo != nullptr )
-                    pInfo->_pHandler->_pWrite( pTarget, track, pArrValue );
-            }
-
             /**
              * @brief 리그 슬롯 트랙의 @p frame 가중치입니다(0..1 로 자른다). 키가 없으면 1(슬롯을 정하지 않은 것과 같다)입니다.
              * @details 언리얼 Control Rig 트랙의 가중치 커브, 유니티 Animation Rigging 의 Rig Weight 키에 해당한다.
@@ -360,45 +277,6 @@ namespace sw
     const SequenceTrackHandler kSequenceRigSlotTrackHandler{ &SequenceTimelineUtilInternal::applyRigSlotTrack, &SequenceTimelineUtilInternal::readRigSlotTrack,
                                                              &SequenceTimelineUtilInternal::writeRigSlotTrack };
     const SequenceTrackHandler kSequenceLensTrackHandler{ &SequenceTimelineUtilInternal::applyLensTrack, &SequenceTimelineUtilInternal::readLensTrack, &SequenceTimelineUtilInternal::writeLensTrack };
-
-    SequenceSpanState::SequenceSpanState( uint32 itemIndex )
-        : _clip{}
-        , _animatorOverride{}
-        , _overrideID{ 0 }
-        , _playingID{ 0 }
-        , _subtitleLineID{ 0 }
-        , _itemIndex{ itemIndex }
-        , _bInside{ SW_FALSE }
-        , _reserved{ 0 }
-    {
-    }
-
-    SequenceRestoreEntry::SequenceRestoreEntry()
-        : _arrValue{}
-        , _sourceIndex{ 0 }
-        , _bFromTrack{ SW_FALSE }
-        , _bActive{ SW_FALSE }
-        , _bUnset{ SW_FALSE }
-        , _reserved{ 0 }
-    {
-    }
-
-    SequenceSpanHandler::Context::Context( float32 framesPerSecond, float32 playRate )
-        : _framesPerSecond{ framesPerSecond }
-        , _playRate{ playRate }
-    {
-        SW_ASSERT( framesPerSecond > 0.0f && playRate != 0.0f );
-    }
-
-    SequencePlaybackState::SequencePlaybackState()
-        : _listSpawned{}
-        , _listSpan{}
-        , _listRestore{}
-        , _cameraCut{}
-        , _bRestoreCaptured{ SW_FALSE }
-        , _reserved{ 0 }
-    {
-    }
 
     GameObjectHandle SequenceBindingView::findHandle( uint32 bindingID ) const
     {
@@ -448,142 +326,6 @@ namespace sw
             }
         }
         outMapHandle.erase( kSequenceNoBinding );
-    }
-
-    void SequenceTimelineUtil::applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutListSpawned )
-    {
-        if ( pManager == nullptr )
-            return;
-        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._listItem.size() ); ++itemIndex )
-        {
-            const SequenceTrackItem&    item  = asset._listItem[itemIndex];
-            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
-            if ( pInfo == nullptr || pInfo->_bSpawns == false )
-                continue;
-            const int32 windowStart = item._start - asset.getPrerollFrames( item );
-            const bool  bInWindow   = windowStart <= frame && frame <= item._end;
-            const bool  bShown      = item.containsFrame( frame );
-
-            const size_t spawnedIndex = VectorUtil::findIndexBy<&SequenceSpawnedObject::_itemIndex>( inoutListSpawned, itemIndex ).value_or( inoutListSpawned.size() );
-            const bool   bSpawned     = spawnedIndex < inoutListSpawned.size();
-
-            if ( bInWindow == false )
-            {
-                if ( bSpawned )
-                {
-                    pManager->destroyGameObject( inoutListSpawned[spawnedIndex]._object );
-                    VectorUtil::removeAt( inoutListSpawned, static_cast<size_t>( spawnedIndex ) );
-                }
-                continue;
-            }
-
-            if ( bSpawned == false )
-            {
-                // 스폰한 오브젝트의 이름은 바인딩 이름이다(읽기가 스폰 항목의 바인딩이 있음을 봤다).
-                const SequenceBinding* pBinding = asset.findBinding( item._binding );
-                const utf8*            pName    = pBinding != nullptr ? pBinding->_name.c_str() : item._name.c_str();
-                GameObject*            pObject  = spawner.spawnChild( item._spawnPrefab, SpawnedChildKey::make( 0, itemIndex ), pName );
-                SequenceSpawnedObject  spawned;
-                spawned._itemIndex = itemIndex;
-                if ( pObject == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "SequenceTimeline.SequenceSpawnCouldNot", "Sequence spawn '%#' could not spawn prefab '%#' - the item spawns nothing until its span is left", item._name, item._spawnPrefab );
-                    inoutListSpawned.push_back( spawned ); // 실패도 기억해 구간이 끝날 때까지 다시 시도하지 않는다
-                    continue;
-                }
-                spawned._object = pObject->getHandle();
-                inoutListSpawned.push_back( spawned );
-                // 프리팹 상태는 틱 뒤에 채워지고 루트가 켜진 채 오므로, 프리롤 동안이면 그 뒤에 끈다(구조 변경 큐는 먼저 넣은 순서대로 돈다).
-                if ( bShown == false )
-                {
-                    const GameObjectHandle handle = spawned._object;
-                    pManager->executeOrDeferPostTick( [pManager, handle]
-                    {
-                        GameObject* pSpawnedObject = pManager->resolveGameObject( handle );
-                        if ( pSpawnedObject != nullptr )
-                            pSpawnedObject->setActive( false );
-                    } );
-                }
-                continue;
-            }
-
-            GameObject* pObject = pManager->resolveGameObject( inoutListSpawned[spawnedIndex]._object );
-            if ( pObject != nullptr && pObject->isActiveSelf() != bShown )
-                pObject->setActive( bShown );
-        }
-    }
-
-    void SequenceTimelineUtil::releaseSpawns( GameObjectManager* pManager, vector<SequenceSpawnedObject>& inoutListSpawned )
-    {
-        if ( pManager != nullptr )
-        {
-            for ( const SequenceSpawnedObject& spawned : inoutListSpawned )
-            {
-                pManager->destroyGameObject( spawned._object );
-            }
-        }
-        inoutListSpawned.clear();
-    }
-
-    void SequenceTimelineUtil::applyFrame( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, Subscription& inoutCameraCut )
-    {
-        if ( pManager == nullptr )
-            return;
-
-        vector<const SequenceTrackItem*> listActive;
-        asset.collectActiveItems( frame, listActive );
-
-        // 대상마다 원하는 상태는 하나다. 그 대상을 덮는 활성 클립이 있으면 켜짐이다. 바뀔 때만 설정한다(클립마다 끄고 켜면
-        // 클립이 둘인 대상이 매 프레임 꺼졌다 켜져 렌더 집합이 두 번 흔들린다).
-        for ( const SequenceTrackItem& item : asset._listItem )
-        {
-            if ( SequenceTimelineUtilInternal::affectsTarget( item ) == false )
-                continue;
-            GameObject* pTarget = findTarget( pManager, bindings, item._binding );
-            if ( pTarget == nullptr )
-                continue;
-            const bool bCovered = SequenceTimelineUtilInternal::isTargetCovered( listActive, item._binding );
-            if ( pTarget->isActiveSelf() != bCovered )
-                pTarget->setActive( bCovered );
-        }
-
-        if ( asset.hasCameraCut() )
-            SequenceTimelineUtilInternal::applyCameraCut( pManager, asset, bindings, frame, inoutCameraCut );
-
-        const float32 keyFrame = static_cast<float32>( frame );
-        for ( const SequenceKeyTrack& track : asset._listTrack )
-        {
-            GameObject* pTarget = findTarget( pManager, bindings, track._binding );
-            if ( pTarget == nullptr )
-                continue;
-            const SequenceAsset::TrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
-            if ( pInfo != nullptr )
-                pInfo->_pHandler->_pApply( pTarget, track, keyFrame );
-        }
-    }
-
-    void SequenceTimelineUtil::appendCrossedEvents( const SequenceAsset& asset, const PlaybackSegment<int32>& segment, vector<const SequenceTrackItem*>* pOutListCrossedEvent )
-    {
-        for ( const SequenceTrackItem& item : asset._listItem )
-        {
-            if ( SequenceTimelineUtilInternal::shouldFireOnCross( item ) == false || segment.hasCrossed( item._start ) == false )
-                continue;
-            if ( pOutListCrossedEvent != nullptr )
-                pOutListCrossedEvent->push_back( &item );
-            SW_LOG_INFO_ID( "SequenceTimeline.SequenceEvent", "Sequence event %# on binding %#%#", item._name.c_str(), item._binding, segment.isForward() ? "" : " (backwards)" );
-        }
-    }
-
-    void SequenceTimelineUtil::applyPlayback( GameObjectManager* pManager, const SequenceAsset& asset, const SequencePlaybackStep& step, const SequenceBindingView& bindings, Subscription& inoutCameraCut,
-                                              vector<const SequenceTrackItem*>* pOutListCrossedEvent )
-    {
-        if ( pOutListCrossedEvent != nullptr )
-            pOutListCrossedEvent->clear();
-        applyFrame( pManager, asset, bindings, step._frame, inoutCameraCut );
-        for ( uint32 segmentIndex = 0; segmentIndex < step._segmentCount; ++segmentIndex )
-        {
-            appendCrossedEvents( asset, step._arrSegment[segmentIndex], pOutListCrossedEvent );
-        }
     }
 
     GameObject* SequenceTimelineUtil::findTarget( GameObjectManager* pManager, const SequenceBindingView& bindings, uint32 bindingID )
@@ -638,137 +380,10 @@ namespace sw
         return pInfo != nullptr && pInfo->_pHandler->_pRead( pTarget, track, pOutArrValue );
     }
 
-    void SequenceTimelineUtil::applySpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, float32 framesPerSecond,
-                                           float32 playRate, vector<SequenceSpanState>& inoutListSpan, vector<const SequenceTrackItem*>* pOutListEntered )
-    {
-        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._listItem.size() ); ++itemIndex )
-        {
-            const SequenceTrackItem&    item  = asset._listItem[itemIndex];
-            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
-            if ( pInfo == nullptr || pInfo->_pSpanHandler == nullptr )
-                continue;
-            const SequenceSpanHandler& handler = *pInfo->_pSpanHandler;
-            SequenceSpanState*         pState  = SequenceTimelineUtilInternal::findSpan( inoutListSpan, itemIndex );
-            const bool                 bInside = item.containsFrame( frame );
-            const bool                 bWas    = pState != nullptr && pState->_bInside == SW_TRUE;
-            if ( bInside == false && bWas == false )
-                continue;
-            GameObject* pTarget = findTarget( pManager, bindings, item._binding );
-            // 대상이 필요한 항목인데 묶이지 않았으면 들어가지 않는다(재생은 시작 때 누락을 오류로 멈춘다).
-            const bool bEntering      = bInside && bWas == false;
-            const bool bTargetMissing = item._binding != kSequenceNoBinding && pTarget == nullptr;
-            if ( bEntering && bTargetMissing )
-                continue;
-            if ( pState == nullptr )
-            {
-                inoutListSpan.emplace_back( itemIndex );
-                pState = &inoutListSpan.back();
-            }
-            const SequenceSpanHandler::Context context =
-                SequenceTimelineUtilInternal::makeSpanContext( pManager, asset, item, pTarget, *pState, framesPerSecond, playRate, frame );
-            if ( bInside && bWas == false )
-            {
-                pState->_bInside = SW_TRUE;
-                if ( handler._pEnter != nullptr )
-                    handler._pEnter( context );
-                if ( pOutListEntered != nullptr )
-                    pOutListEntered->push_back( &item );
-            }
-            if ( bInside && handler._pUpdate != nullptr )
-                handler._pUpdate( context );
-            if ( bInside == false && bWas )
-            {
-                if ( handler._pExit != nullptr )
-                    handler._pExit( context );
-                pState->_bInside = SW_FALSE;
-            }
-        }
-    }
-
-    void SequenceTimelineUtil::releaseSpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, float32 framesPerSecond, float32 playRate,
-                                             vector<SequenceSpanState>& inoutListSpan )
-    {
-        for ( SequenceSpanState& state : inoutListSpan )
-        {
-            const bool bLive = state._bInside == SW_TRUE && state._itemIndex < asset._listItem.size();
-            if ( bLive == false )
-                continue;
-            const SequenceTrackItem&    item      = asset._listItem[state._itemIndex];
-            const SequenceItemTypeInfo* pInfo     = SequenceAsset::findItemTypeInfo( item._type );
-            const bool                  bHasLeave = pInfo != nullptr && pInfo->_pSpanHandler != nullptr && pInfo->_pSpanHandler->_pExit != nullptr;
-            if ( bHasLeave == false )
-                continue;
-            pInfo->_pSpanHandler->_pExit( SequenceTimelineUtilInternal::makeSpanContext( pManager, asset, item, findTarget( pManager, bindings, item._binding ), state,
-                                                                                         framesPerSecond, playRate, item._end + 1 ) );
-        }
-        inoutListSpan.clear();
-    }
-
     Duration SequenceTimelineUtil::toWallSeconds( int32 frames, float32 framesPerSecond, float32 playRate )
     {
         SW_ASSERT( framesPerSecond > 0.0f && playRate != 0.0f );
         return Duration::fromSeconds( static_cast<float32>( frames ) / ( framesPerSecond * MathUtil::abs( playRate ) ) );
-    }
-
-    void SequenceTimelineUtil::captureRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<SequenceRestoreEntry>& outListRestore )
-    {
-        outListRestore.clear();
-        for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._listItem.size() ); ++itemIndex )
-        {
-            const SequenceTrackItem& item = asset._listItem[itemIndex];
-            if ( SequenceTimelineUtilInternal::affectsTarget( item ) == false )
-                continue;
-            const GameObject* pTarget = findTarget( pManager, bindings, item._binding );
-            if ( pTarget == nullptr )
-                continue;
-            SequenceRestoreEntry entry;
-            entry._sourceIndex = itemIndex;
-            entry._bActive     = pTarget->isActiveSelf() ? SW_TRUE : SW_FALSE;
-            outListRestore.push_back( entry );
-        }
-        for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( asset._listTrack.size() ); ++trackIndex )
-        {
-            const SequenceKeyTrack& track = asset._listTrack[trackIndex];
-            SequenceRestoreEntry    entry;
-            entry._sourceIndex    = trackIndex;
-            entry._bFromTrack     = SW_TRUE;
-            GameObject*   pTarget = findTarget( pManager, bindings, track._binding );
-            Component*    pComponent{ nullptr };
-            string_view   path;
-            AnimatedValue value{};
-            if ( track._type == SequenceTrackType::Property && readProperty( pTarget, track, pComponent, path, value ) )
-                entry._bUnset = value._bUnset ? SW_TRUE : SW_FALSE;
-            if ( readTrackValues( pTarget, track, entry._arrValue, kSequenceMaxChannelCount ) )
-                outListRestore.push_back( entry );
-        }
-    }
-
-    void SequenceTimelineUtil::applyRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, const vector<SequenceRestoreEntry>& listRestore )
-    {
-        // 거꾸로 돈다 — 같은 대상을 두 트랙이 몰았으면 먼저 기억한 값(재생 전의 값)이 마지막에 남는다.
-        for ( auto it = listRestore.rbegin(); it != listRestore.rend(); ++it )
-        {
-            const SequenceRestoreEntry& entry = *it;
-            if ( entry._bFromTrack == SW_TRUE )
-            {
-                if ( entry._sourceIndex < asset._listTrack.size() )
-                {
-                    const SequenceKeyTrack& track   = asset._listTrack[entry._sourceIndex];
-                    GameObject*             pTarget = findTarget( pManager, bindings, track._binding );
-                    if ( entry._bUnset == SW_TRUE )
-                        SequenceTimelineUtilInternal::clearProperty( pTarget, track ); // 재생 전에 덮어쓰지 않던 값은 덮어쓰기를 지운다
-                    else
-                        SequenceTimelineUtilInternal::writeTrackValues( pTarget, track, entry._arrValue );
-                }
-                continue;
-            }
-            if ( entry._sourceIndex >= asset._listItem.size() )
-                continue;
-            GameObject* pTarget = findTarget( pManager, bindings, asset._listItem[entry._sourceIndex]._binding );
-            const bool  bActive = entry._bActive == SW_TRUE;
-            if ( pTarget != nullptr && pTarget->isActiveSelf() != bActive )
-                pTarget->setActive( bActive );
-        }
     }
 
     void SequenceTimelineUtil::collectPlaybackCameraSignals( const SequenceAsset& asset, const SequencePlaybackStep& step, vector<SequenceCameraSignal>& outListSignal )
