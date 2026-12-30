@@ -28,7 +28,7 @@ namespace sw
     {
         size_t    _size;        ///< 요청한 사용자 데이터 크기(바이트)
         MemoryTag _tag;         ///< 할당 시점 스레드의 용도 태그(`MemoryTag`). 해제는 이 값으로 뺀다
-        uint8     _bObserved;   ///< 할당 관찰자(`registerAllocationObserver`)에 알린 블록이면 SW_TRUE — 해제도 그때만 알린다
+        uint8     _bObserved;   ///< 할당 관찰자(`registerAllocationListener`)에 알린 블록이면 SW_TRUE — 해제도 그때만 알린다
         uint8     _arrPad[2];   ///< 16바이트 경계 정렬용 패딩
         uint32    _windowRound; ///< 기록기가 붙인 스탬프(`AllocationRecord::_windowRound`). 할당기는 뜻을 모르고 해제 때 돌려준다
         uint64    _hash;        ///< 할당 시점 콜 스택의 해시
@@ -61,7 +61,7 @@ namespace sw
 
 #if !defined( SW_SHIPPING )
         /** @brief 걸린 할당 관찰자입니다. 할당마다 acquire 읽기 하나입니다. */
-        Subscription::Target<const Memory::AllocationListener, Subscription::Capacity::Single> s_allocationObserverTarget{};
+        Subscription::Target<const Memory::AllocationListener, Subscription::Capacity::Single> s_allocationListenerTarget{};
         /** @brief 이 스레드의 sw 할당 횟수입니다(`Memory::getThreadAllocationCount`). 헤더를 쓰는 길에서 스레드 지역 증가 하나입니다. */
         thread_local uint64 t_allocationCount{ 0 };
         /** @brief 이 스레드가 태그마다 잡은 바이트 − 놓은 바이트입니다(`Memory::getThreadLiveBytes`). */
@@ -100,11 +100,11 @@ namespace sw
                     }
                 }
 
-                const Memory::AllocationListener* pObserver = s_allocationObserverTarget.get();
-                if ( pObserver != nullptr )
+                const Memory::AllocationListener* pListener = s_allocationListenerTarget.get();
+                if ( pListener != nullptr )
                 {
                     pHeader->_bObserved = SW_TRUE;
-                    pObserver->_pOnAllocate( pUserPtr, size, tag );
+                    pListener->_pOnAllocate( pUserPtr, size, tag );
                 }
                 return pUserPtr;
             }
@@ -152,9 +152,9 @@ namespace sw
                 // 관찰 중에 할당된 블록만 알린다. 관찰자가 그 사이 떨어졌으면 알릴 곳이 없다.
                 if ( pHeader->_bObserved == SW_TRUE )
                 {
-                    const Memory::AllocationListener* pObserver = s_allocationObserverTarget.get();
-                    if ( pObserver != nullptr )
-                        pObserver->_pOnFree( pUserPtr, pHeader->_tag );
+                    const Memory::AllocationListener* pListener = s_allocationListenerTarget.get();
+                    if ( pListener != nullptr )
+                        pListener->_pOnFree( pUserPtr, pHeader->_tag );
                 }
 
                 pHeader->_magic = 0;
@@ -304,12 +304,12 @@ namespace sw
         return MemoryBackend::isInCRTHeap();
     }
 
-    Subscription Memory::registerAllocationObserver( [[maybe_unused]] const AllocationListener* pObserver )
+    Subscription Memory::registerAllocationListener( [[maybe_unused]] const AllocationListener* pListener )
     {
 #if defined( SW_SHIPPING )
         return {}; // 배포본은 블록 헤더가 없어 알릴 길이 없다
 #else
-        return s_allocationObserverTarget.bind( pObserver );
+        return s_allocationListenerTarget.bind( pListener );
 #endif
     }
 

@@ -65,6 +65,7 @@ namespace sw
             static constexpr float32     kPortalTolerance       = 0.01f;                         ///< 입구 자리의 허용 오차(미터)
             static constexpr float32     kPlayerHeight          = 0.05f;                         ///< 플레이어를 세울 높이(미터)
             static constexpr const utf8* kPlayerName            = "Player";
+            static constexpr const utf8* kActiveWatchName       = "Minigame.Active"; ///< 없거나 맵을 기다리는 중이면 `none`
             static constexpr const utf8* kRestoreCountWatchName = "Minigame.RestoreCount";
             static constexpr const utf8* kStepTarget            = "MinigamePortal"; ///< 포기 열쇠의 꼬리(`giveUpWait`)
 
@@ -120,19 +121,24 @@ namespace sw
                 return pScene != nullptr ? pScene->getSourcePath() : string{};
             }
 
-            /** @brief 켜진 미니게임 이름입니다. 없거나 맵을 기다리는 중이면 `none` 입니다(감시 값 `Minigame.Active` 와 같다). */
-            static string describeActive( const MinigameSubsystem& flow )
+            /** @brief 대상이 없는 감시 값 @p pName 을 읽습니다. 값이 없으면 false 입니다. */
+            [[nodiscard]] static bool tryReadWatch( const IAutomationStepContext& context, const utf8* pName, AutomationWatchValue& outValue )
             {
-                const MinigameDef* const pActive = flow.isEntering() ? nullptr : flow.findActiveDefinition();
-                return pActive != nullptr ? string( pActive->_name.c_str() ) : string( "none" );
+                const AutomationWatchRegistration* const pWatch = AutomationWatchRegistry::find( pName );
+                return pWatch != nullptr && AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( context.findActiveObjectManager(), {}, {} ), outValue );
             }
 
-            /** @brief 감시 값 `Minigame.RestoreCount` 입니다(흐름에 읽는 함수가 없다). 값이 없으면 false 입니다. */
+            /** @brief 켜진 미니게임 이름(`kActiveWatchName`)입니다. 읽지 못하면 비어 있어 어떤 이름과도 같지 않습니다. */
+            static string readActiveMinigame( const IAutomationStepContext& context )
+            {
+                AutomationWatchValue value{};
+                return tryReadWatch( context, kActiveWatchName, value ) ? value.getText() : string{};
+            }
+
             [[nodiscard]] static bool tryGetRestoreCount( const IAutomationStepContext& context, float64& outCount )
             {
-                const AutomationWatchRegistration* const pWatch = AutomationWatchRegistry::find( kRestoreCountWatchName );
-                AutomationWatchValue                     value{};
-                if ( pWatch == nullptr || AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( context.findActiveObjectManager(), {}, {} ), value ) == false )
+                AutomationWatchValue value{};
+                if ( tryReadWatch( context, kRestoreCountWatchName, value ) == false )
                     return false;
                 outCount = value._number;
                 return true;
@@ -244,7 +250,7 @@ namespace sw
             }
 
             /** @brief 지금 국면을 한 프레임 기다립니다. Wait 은 아직, Run 은 국면이 끝남, Skip 은 포기입니다. */
-            static AutomationStepReadiness waitPhase( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input, const Visit& visit, const MinigameSubsystem& flow )
+            static AutomationStepReadiness waitPhase( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input, const Visit& visit )
             {
                 if ( visit._phase == VisitPhase::Assets )
                     return context.waitUntilAssetsReady( step, input, kPhaseTimeout );
@@ -253,7 +259,7 @@ namespace sw
                 bool bReady = false;
                 if ( visit._phase == VisitPhase::Enter )
                 {
-                    bReady = describeActive( flow ) == visit.getPortal()._name.view();
+                    bReady = readActiveMinigame( context ) == visit.getPortal()._name.view();
                 }
                 else if ( visit._phase == VisitPhase::Leave )
                 {
@@ -268,7 +274,7 @@ namespace sw
                 const AutomationStepReadiness hold = visit._phase == VisitPhase::Refused ? context.waitUntilReady( step, input, bReady, kMatchTriggerFrames, {} )
                                                                                          : context.waitUntilReadyWithin( step, input, bReady, kPhaseTimeout, {} );
                 if ( hold == AutomationStepReadiness::Run && bReady == false )
-                    return giveUp( context, step, AutomationFailureType::WaitTimeout, "gave up waiting for %# (active minigame '%#', scene '%#')", describeWait( visit ), describeActive( flow ), readActiveScenePath() );
+                    return giveUp( context, step, AutomationFailureType::WaitTimeout, "gave up waiting for %# (active minigame '%#', scene '%#')", describeWait( visit ), readActiveMinigame( context ), readActiveScenePath() );
                 return hold;
             }
 
@@ -280,9 +286,9 @@ namespace sw
                     context.recordFailureFormat( step, "minigame '%#': the active scene must be '%#', got '%#'", visit.getPortal()._name.c_str(), expectedPath, activePath );
             }
 
-            static void expectNoMinigame( IAutomationStepContext& context, const AutomationStep& step, const Visit& visit, const MinigameSubsystem& flow )
+            static void expectNoMinigame( IAutomationStepContext& context, const AutomationStep& step, const Visit& visit )
             {
-                const string active = describeActive( flow );
+                const string active = readActiveMinigame( context );
                 if ( active != "none" )
                     context.recordFailureFormat( step, "minigame '%#': no minigame must be active at its portal, got '%#'", visit.getPortal()._name.c_str(), active );
             }
@@ -304,7 +310,7 @@ namespace sw
                     pFirst->_listPortal = std::move( *listCollected );
                     return startPortal( context, step, input, std::move( pFirst ) );
                 }
-                const AutomationStepReadiness readiness = waitPhase( context, step, input, *pHeld, *pFlow );
+                const AutomationStepReadiness readiness = waitPhase( context, step, input, *pHeld );
                 if ( readiness != AutomationStepReadiness::Run )
                     return readiness;
                 // 놓인 상태는 이 함수가 돌아올 때까지 산다(`IAutomationStepState`) — 다음 국면의 상태로 베낀다.
@@ -337,7 +343,7 @@ namespace sw
                     }
                     case VisitPhase::Stay:
                     {
-                        expectNoMinigame( context, step, *pHeld, *pFlow );
+                        expectNoMinigame( context, step, *pHeld );
                         break;
                     }
                 }

@@ -49,7 +49,7 @@ namespace sw
 
         CallStackCapture::initialize();
 
-        _lockObserverRegistration = LockDiagnostics::registerLockObserver( &_lockListener );
+        _lockListenerRegistration = LockDiagnostics::registerLockListener( &_lockListener );
     }
 
     /**
@@ -60,7 +60,7 @@ namespace sw
         if ( _bInitialized.exchange( false ) == false )
             return;
 
-        _lockObserverRegistration.reset();
+        _lockListenerRegistration.reset();
         {
             // 꺼진 탐지기는 표를 쥘 까닭이 없다 — 저장소까지 놓는다(케이스 밖에 사는 테스트 탐지기의 표가 종료 누수 보고에 찍혔다).
             scoped_lock<mutex> lock{ _mutex };

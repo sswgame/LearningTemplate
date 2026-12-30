@@ -278,10 +278,10 @@ SW_TEST_CASE( DevConsoleTest, PathCompletionListsTheTypedFolder )
     const ScopedCommand open( "test.open", "test.open <path>", &runResultCommand );
     const DevConsole    console( nullptr );
 
-    string         line = "test.open " + folder.str() + "/in";
+    string         line = string( "test.open " ) + folder.str().c_str() + "/in";
     vector<string> listCandidate;
     SW_EXPECT_TRUE( console.complete( line, listCandidate ) );
-    SW_EXPECT_EQUAL( "test.open " + folder.str() + "/inner/", line );
+    SW_EXPECT_EQUAL( string( "test.open " ) + folder.str().c_str() + "/inner/", line );
 }
 
 /**

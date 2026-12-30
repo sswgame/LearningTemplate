@@ -6,9 +6,10 @@
  */
 #include "lighting/lighting.hlsli"
 
-// 훅 선택(material_shader.hlsli) — 머티리얼 없음. G버퍼 패스는 조명을 계산하지 않으므로(디퍼드 조명 패스가 한다) 조명 훅은 "조명 없음"을 고른다.
+// 훅 선택(material_shader.hlsli) — 머티리얼 없음. 조명 훅이 G버퍼의 셰이딩 모델 번호를 정한다(PixelContext::getShadingModel): 조명 없음을 고르면 디퍼드 조명 패스가 알베도를 그대로 내
+// 포워드(forward_lit.hlsl)와 그림이 갈린다.
 #define SW_MATERIAL_NONE
-#define SW_MATERIAL_UNLIT
+#define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #include "material/material_shader.hlsli"
 

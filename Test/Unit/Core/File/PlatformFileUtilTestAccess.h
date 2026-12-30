@@ -18,8 +18,8 @@ namespace sw
     /** @struct PlatformFileUtilTestAccess @brief `PlatformFileUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PlatformFileUtilTestAccess
     {
-        static PlatformFileUtil::ReadObserverSuspension  suspendReadObserver() { return PlatformFileUtil::suspendReadObserver(); }
-        static PlatformFileUtil::WriteObserverSuspension suspendWriteObserver() { return PlatformFileUtil::suspendWriteObserver(); }
+        static PlatformFileUtil::ReadListenerSuspension  suspendReadListener() { return PlatformFileUtil::suspendReadListener(); }
+        static PlatformFileUtil::WriteListenerSuspension suspendWriteListener() { return PlatformFileUtil::suspendWriteListener(); }
     };
 } // namespace sw
 
@@ -34,11 +34,11 @@ namespace sw::test
     {
     public:
         ScopedFileOpenCounter()
-            : _hostSuspension{ PlatformFileUtilTestAccess::suspendReadObserver() }
+            : _hostSuspension{ PlatformFileUtilTestAccess::suspendReadListener() }
             , _ownerThread{ ThreadUtil::getCurrentThreadNumber() }
             , _openCount{ 0 }
             , _listener{ this, &ScopedFileOpenCounter::ignoreDeviceRead, &ScopedFileOpenCounter::countFileOpened }
-            , _subscription{ PlatformFileUtil::registerReadObserver( &_listener ) }
+            , _subscription{ PlatformFileUtil::registerReadListener( &_listener ) }
         {
         }
         ScopedFileOpenCounter( const ScopedFileOpenCounter& )            = delete;
@@ -56,7 +56,7 @@ namespace sw::test
         }
 
     private:
-        PlatformFileUtil::ReadObserverSuspension _hostSuspension; ///< 맨 앞 — 우리 구독이 풀린 뒤 호스트의 것을 되돌린다
+        PlatformFileUtil::ReadListenerSuspension _hostSuspension; ///< 맨 앞 — 우리 구독이 풀린 뒤 호스트의 것을 되돌린다
         const uint64                             _ownerThread;
         atomic<uint32>                           _openCount;
         const FileReadListener                   _listener;

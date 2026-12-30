@@ -76,8 +76,8 @@ namespace
     {
     }
     /** @brief 아무것도 하지 않는 읽기 · 쓰기 관찰자입니다(칸의 주인만 본다 — 케이스는 사본마다 주소가 다른 것을 쓴다). */
-    constexpr sw::FileReadListener  kSilentReadObserverForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
-    constexpr sw::FileWriteListener kSilentWriteObserverForTest{ nullptr, &ignoreFileWrittenForTest };
+    constexpr sw::FileReadListener  kSilentReadListenerForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
+    constexpr sw::FileWriteListener kSilentWriteListenerForTest{ nullptr, &ignoreFileWrittenForTest };
 
     sw::expected<void> allowEveryWriteForTest( const sw::FileWriteTarget& )
     {
@@ -1244,29 +1244,29 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
  */
 SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
 {
-    const sw::PlatformFileUtil::ReadObserverSuspension  readSuspension  = sw::PlatformFileUtilTestAccess::suspendReadObserver();
-    const sw::PlatformFileUtil::WriteObserverSuspension writeSuspension = sw::PlatformFileUtilTestAccess::suspendWriteObserver();
-    const sw::FileReadListener                          firstRead       = kSilentReadObserverForTest;
-    const sw::FileReadListener                          secondRead      = kSilentReadObserverForTest;
-    const sw::FileWriteListener                         firstWrite      = kSilentWriteObserverForTest;
-    const sw::FileWriteListener                         secondWrite     = kSilentWriteObserverForTest;
+    const sw::PlatformFileUtil::ReadListenerSuspension  readSuspension  = sw::PlatformFileUtilTestAccess::suspendReadListener();
+    const sw::PlatformFileUtil::WriteListenerSuspension writeSuspension = sw::PlatformFileUtilTestAccess::suspendWriteListener();
+    const sw::FileReadListener                          firstRead       = kSilentReadListenerForTest;
+    const sw::FileReadListener                          secondRead      = kSilentReadListenerForTest;
+    const sw::FileWriteListener                         firstWrite      = kSilentWriteListenerForTest;
+    const sw::FileWriteListener                         secondWrite     = kSilentWriteListenerForTest;
 
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
     {
-        const sw::Subscription read   = sw::PlatformFileUtil::registerReadObserver( &firstRead );
-        const sw::Subscription write  = sw::PlatformFileUtil::registerWriteObserver( &firstWrite );
+        const sw::Subscription read   = sw::PlatformFileUtil::registerReadListener( &firstRead );
+        const sw::Subscription write  = sw::PlatformFileUtil::registerWriteListener( &firstWrite );
         const sw::Subscription filter = sw::FileWritePolicy::registerWriteFilter( &allowEveryWriteForTest );
         SW_EXPECT_TRUE( read.isActive() && write.isActive() && filter.isActive() );
 
-        SW_EXPECT_FALSE( sw::PlatformFileUtil::registerReadObserver( &secondRead ).isActive() );
-        SW_EXPECT_FALSE( sw::PlatformFileUtil::registerWriteObserver( &secondWrite ).isActive() );
+        SW_EXPECT_FALSE( sw::PlatformFileUtil::registerReadListener( &secondRead ).isActive() );
+        SW_EXPECT_FALSE( sw::PlatformFileUtil::registerWriteListener( &secondWrite ).isActive() );
         SW_EXPECT_FALSE( sw::FileWritePolicy::registerWriteFilter( &allowEveryWriteForTest ).isActive() );
         if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 3u, capture.getCount() );
     }
     // 토큰이 사라져 칸이 비었다 — 다시 걸린다(앞 등록이 남아 있으면 단언이 하나 더 센다)
-    const sw::Subscription again = sw::PlatformFileUtil::registerReadObserver( &secondRead );
+    const sw::Subscription again = sw::PlatformFileUtil::registerReadListener( &secondRead );
     SW_EXPECT_TRUE( again.isActive() );
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 3u, capture.getCount() );

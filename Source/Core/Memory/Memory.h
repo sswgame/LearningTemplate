@@ -75,7 +75,7 @@ namespace sw
     {
         /**
          * @struct AllocationListener
-         * @brief 할당 · 해제 알림을 받는 함수 한 쌍입니다(`Memory::registerAllocationObserver`). 할당한 스레드에서 바로 불립니다.
+         * @brief 할당 · 해제 알림을 받는 함수 한 쌍입니다(`Memory::registerAllocationListener`). 할당한 스레드에서 바로 불립니다.
          * @details 함수 포인터로 둡니다 — Core 는 받는 쪽(Engine 의 프로파일러 출력)을 모릅니다. 받는 쪽은 할당하지 않아야 합니다(되부름).
          */
         struct AllocationListener
@@ -212,9 +212,9 @@ namespace sw
          * @brief 할당 · 해제를 밖(외부 프로파일러)에 알리는 관찰자를 겁니다. 배포본은 블록 헤더가 없어 알리지 않습니다.
          * @details 관찰자가 걸린 동안 할당된 블록에만 표시를 남기고, 그 블록의 해제만 알립니다 — 관찰자를 걸기 전에 잡은 블록의 해제를
          *          알리면 받는 쪽(Tracy)은 짝 없는 해제로 기록을 멈춥니다. 관찰자는 하나이고 이미 걸려 있으면 이중 등록 단언입니다(덮어쓰지 않는다).
-         *          @p pObserver 는 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
+         *          @p pListener 는 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static Subscription registerAllocationObserver( const AllocationListener* pObserver );
+        [[nodiscard]] static Subscription registerAllocationListener( const AllocationListener* pListener );
 
         /**
          * @brief 할당 기록기를 겁니다. 먼저 건 기록기가 주인이라 이미 걸려 있으면 빈 구독입니다(`isActive()` 가 false — 엔진 기록기가 걸린 뒤 테스트의 지역 기록기).

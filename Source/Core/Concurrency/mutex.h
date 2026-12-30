@@ -26,7 +26,7 @@ namespace sw
     //    mutex · thread 는 이 표만 안다. 검출기는 컨테이너 · 호출 스택을 쓰므로 위층(Diagnostics)에 있다
     // ------------------------------------------------------------------------------
     /**
-     * @brief 대기 사건을 받는 함수 표입니다. `spin_lock` · `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `LockDiagnostics::registerLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
+     * @brief 대기 사건을 받는 함수 표입니다. `spin_lock` · `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `LockDiagnostics::registerLockListener` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
      * @details 구현이 검출기 하나뿐이라 가상 인터페이스 대신 함수 포인터 표 + `_pUser` 다(`TaskProfileListener` 과 같은 모양). 배포에는 검출기가 없어 표도 칸도 짓지 않는다.
      *          잠금은 추적을 켠 실행(`LockDiagnostics::enableLockTracking`)에서만 부르고, `thread` 는 늘 부른다(시작 · 끝 · 합류는 드물다).
      *          재진입 가드(`ScopedLockListenerReentry`) 안에서 불리므로 구현이 자기 `mutex` 를 잡아도 다시 불리지 않습니다. 키 `pLock` 은 주소로만 쓴다.
@@ -56,19 +56,19 @@ namespace sw
     public:
 #if defined( SW_DO_CHECKS )
         /** @brief 걸린 잠금 관찰자를 잠깐 떼어 두는 범위입니다(테스트가 엔진 검출기를 비우고 자기 관찰자를 걸 때). */
-        using LockObserverSuspension = Subscription::Target<const LockListener, Subscription::Capacity::Single>::Suspension;
+        using LockListenerSuspension = Subscription::Target<const LockListener, Subscription::Capacity::Single>::Suspension;
 
         /**
          * @brief 잠금 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다.
-         * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
+         * @param pListener 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static Subscription registerLockObserver( const LockListener* pObserver );
+        [[nodiscard]] static Subscription registerLockListener( const LockListener* pListener );
         /** @brief 걸린 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. 범위가 끝날 때 칸이 비어 있어야 되돌린다. */
-        [[nodiscard]] static LockObserverSuspension suspendLockObserver();
+        [[nodiscard]] static LockListenerSuspension suspendLockListener();
         /** @brief 걸린 잠금 관찰자입니다. 없으면 nullptr 입니다. */
         static const LockListener* getLockListener();
         /** @brief 걸린 잠금 관찰자의 @p pRecord 에 사건 하나를 재진입 가드 안에서 알립니다. 추적 깃발은 보지 않는다(`thread` 의 시작 · 끝 · 합류는 늘 알린다). 그 칸이 비었으면 알리지 않습니다. */
-        static void notifyLockObserver( LockListener::RecordFunction LockListener::* pRecord, void* pLock, LockMode access );
+        static void notifyLockListener( LockListener::RecordFunction LockListener::* pRecord, void* pLock, LockMode access );
 #endif
 
         /**
@@ -178,14 +178,14 @@ namespace sw
         uint8 _bEntered : 1;
     };
 
-    inline void LockDiagnostics::notifyLockObserver( LockListener::RecordFunction LockListener::* pRecord, void* pLock, LockMode access )
+    inline void LockDiagnostics::notifyLockListener( LockListener::RecordFunction LockListener::* pRecord, void* pLock, LockMode access )
     {
         ScopedLockListenerReentry guard;
         if ( static_cast<bool>( guard ) == false )
             return;
-        const LockListener* const pObserver = getLockListener();
-        if ( pObserver != nullptr && pObserver->*pRecord != nullptr )
-            ( pObserver->*pRecord )( pObserver->_pUser, pLock, access );
+        const LockListener* const pListener = getLockListener();
+        if ( pListener != nullptr && pListener->*pRecord != nullptr )
+            ( pListener->*pRecord )( pListener->_pUser, pLock, access );
     }
 
 #endif

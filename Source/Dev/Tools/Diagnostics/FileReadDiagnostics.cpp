@@ -27,14 +27,14 @@ namespace sw
 
     FileReadDiagnostics::FileReadDiagnostics()
         : _emulatedDiskBusyUntilNano{ 0 }
-        , _readObserver{ this, &FileReadDiagnosticsInternal::recordDeviceRead, &FileReadDiagnosticsInternal::recordFileOpenedForRead }
-        , _readObserverRegistration{ PlatformFileUtil::registerReadObserver( &_readObserver ) }
+        , _readListener{ this, &FileReadDiagnosticsInternal::recordDeviceRead, &FileReadDiagnosticsInternal::recordFileOpenedForRead }
+        , _readListenerRegistration{ PlatformFileUtil::registerReadListener( &_readListener ) }
     {
     }
 
     FileReadDiagnostics::~FileReadDiagnostics()
     {
-        _readObserverRegistration.reset(); // 다른 스레드의 읽기가 이 관찰자를 부르지 않게 멤버보다 먼저 뗀다
+        _readListenerRegistration.reset(); // 다른 스레드의 읽기가 이 관찰자를 부르지 않게 멤버보다 먼저 뗀다
     }
 
     void FileReadDiagnostics::recordDeviceRead( size_t byteCount )

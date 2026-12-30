@@ -35,7 +35,7 @@ namespace sw
 
     private:
         atomic<int64>          _emulatedDiskBusyUntilNano; ///< 디스크 흉내의 장치가 비는 시각(`MonotonicClock` 나노초) — 읽기마다 이 뒤에 제 지연을 붙인다
-        const FileReadListener _readObserver;              ///< 파일 계층에 거는 함수 표(`_pUser` 가 이 진단)
-        Subscription           _readObserverRegistration;  ///< 만들 때 건 읽기 관찰자 등록 — 소멸이 뗀다(관찰자는 하나라 둘째는 단언)
+        const FileReadListener _readListener;              ///< 파일 계층에 거는 함수 표(`_pUser` 가 이 진단)
+        Subscription           _readListenerRegistration;  ///< 만들 때 건 읽기 관찰자 등록 — 소멸이 뗀다(관찰자는 하나라 둘째는 단언)
     };
 } // namespace sw

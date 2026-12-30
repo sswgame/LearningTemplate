@@ -1775,7 +1775,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
     rope._anchor  = float3{ 0.0f, 0.5f, 0.0f };
     rope._anchorB = rope._fixedPointA = rope._fixedPointB = float3{ 0.0f, 4.0f, 0.0f };
 
-    Subscription fill              = Memory::registerAllocationObserver( &kNaNFillListener );
+    Subscription fill              = Memory::registerAllocationListener( &kNaNFillListener );
     t_filledBlockCount             = 0;
     t_bFillNewBlocks               = true;
     const PhysicsJointHandle joint = pScene->createJoint( rope );

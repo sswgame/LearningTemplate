@@ -37,7 +37,7 @@ namespace
 {
 #if defined( SW_DO_CHECKS ) // 잠금 관찰자 칸은 검사 구성에만 있다
     /** @brief 받은 사건을 차례로 적는 관찰자입니다(스레드 · 종류 · 키). */
-    class RecordingLockObserver final
+    class RecordingLockListener final
     {
     public:
         struct Event
@@ -57,9 +57,9 @@ namespace
         }
 
     private:
-        static void recordAttempt( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'T', pLock, access ); }
-        static void recordAcquired( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'A', pLock, access ); }
-        static void recordReleased( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'R', pLock, access ); }
+        static void recordAttempt( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockListener*>( pUser )->record( 'T', pLock, access ); }
+        static void recordAcquired( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockListener*>( pUser )->record( 'A', pLock, access ); }
+        static void recordReleased( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockListener*>( pUser )->record( 'R', pLock, access ); }
 
         void record( utf8 type, void* pKey, LockMode access )
         {
@@ -108,9 +108,9 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 {
     // 엔진이 걸어 둔 관찰자(Debug 의 교착 검출기, `DiagnosticsSubsystem`)를 케이스 동안 뗀다. 관찰자는 하나뿐이라 그대로면 케이스가 자기 것을 걸지 못한다.
     // 그동안의 합류 사건은 엔진 검출기가 못 본다. `mutex` 는 잠금 추적을 켠 실행(`-deadlock-detection`)에서만 알리므로 보통은 드문 스레드 시작 · 끝뿐이다.
-    const LockDiagnostics::LockObserverSuspension hostObserverSuspension = LockDiagnostics::suspendLockObserver();
-    RecordingLockObserver               observer;
-    Subscription     registration = LockDiagnostics::registerLockObserver( &observer._observer );
+    const LockDiagnostics::LockListenerSuspension hostObserverSuspension = LockDiagnostics::suspendLockListener();
+    RecordingLockListener               observer;
+    Subscription     registration = LockDiagnostics::registerLockListener( &observer._observer );
     SW_REQUIRE_TRUE( LockDiagnostics::getLockListener() == &observer._observer );
 
     thread::id workerID;
@@ -120,9 +120,9 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     registration.reset();
 
     // 그동안 다른 스레드(태스크 워커)의 사건도 들어올 수 있다 — 워커가 스스로 알린 키(합류 키)만 본다.
-    const vector<RecordingLockObserver::Event> listAll = observer.takeEvents();
+    const vector<RecordingLockListener::Event> listAll = observer.takeEvents();
     void*                                      pKey    = nullptr;
-    for ( const RecordingLockObserver::Event& event : listAll )
+    for ( const RecordingLockListener::Event& event : listAll )
     {
         if ( event._threadID == workerID )
         {
@@ -136,7 +136,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     string     types;
     uint32     workerEventCount = 0;
     thread::id lastThreadID;
-    for ( const RecordingLockObserver::Event& event : listAll )
+    for ( const RecordingLockListener::Event& event : listAll )
     {
         if ( event._pKey != pKey )
             continue;
@@ -165,7 +165,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
 {
     SW_EXPECT_LOG( "Deadlock.Detected" );
-    const LockDiagnostics::LockObserverSuspension hostObserverSuspension = LockDiagnostics::suspendLockObserver(); // 위 케이스와 같은 까닭이다
+    const LockDiagnostics::LockListenerSuspension hostObserverSuspension = LockDiagnostics::suspendLockListener(); // 위 케이스와 같은 까닭이다
     DeadlockDetector                    detector;
     detector.initialize();
     SW_REQUIRE_TRUE( LockDiagnostics::getLockListener() == &DeadlockDetectorTestAccess::getLockListener( detector ) );

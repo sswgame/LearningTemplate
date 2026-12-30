@@ -126,7 +126,7 @@ SW_TEST_CASE( SubscriptionTargetTest, AllocationCounterLeavesObserverBound )
     static constexpr sw::Memory::AllocationListener kObserver{ &Counter::onAllocate, &Counter::onFree };
     Counter::s_allocateCount.store( 0 );
 
-    sw::Subscription registration = sw::Memory::registerAllocationObserver( &kObserver );
+    sw::Subscription registration = sw::Memory::registerAllocationListener( &kObserver );
     {
         const sw::test::ScopedAllocationCount counter;
         void*                                 pBlock = sw::Memory::allocate( 64 );

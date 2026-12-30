@@ -54,7 +54,7 @@ namespace
  */
 SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
 {
-    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
+    const LockDiagnostics::LockListenerSuspension hostSuspension = LockDiagnostics::suspendLockListener();
     const LockListener* const           pBefore        = LockDiagnostics::getLockListener();
     SW_EXPECT_NULL( pBefore );
     s_deadlockDetectorUnderTest.initialize();
@@ -78,9 +78,9 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
 /**
  * @brief 잠금 관찰자는 하나다 — 걸린 동안 둘째 등록은 단언하고 앞 관찰자를 덮지 않는다
  */
-SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
+SW_TEST_CASE( DeadlockDetectorTest, SecondLockListenerBindAsserts )
 {
-    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
+    const LockDiagnostics::LockListenerSuspension hostSuspension = LockDiagnostics::suspendLockListener();
     s_deadlockDetectorUnderTest.initialize();
     {
         test::ScopedAssertCapture capture;
@@ -102,7 +102,7 @@ SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
  */
 SW_TEST_CASE( DeadlockDetectorTest, ExclusiveWaitOnASharedOwnerIsACycle )
 {
-    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
+    const LockDiagnostics::LockListenerSuspension hostSuspension = LockDiagnostics::suspendLockListener();
     s_deadlockDetectorUnderTest.initialize();
     SW_EXPECT_LOG( "Deadlock.Detected" ); // 찾은 사이클의 보고가 이 테스트가 보려는 대상이다
     SW_EXPECT_EQUAL( 1u, recordWaitOnSharedOwner( LockMode::Exclusive ) );
@@ -114,7 +114,7 @@ SW_TEST_CASE( DeadlockDetectorTest, ExclusiveWaitOnASharedOwnerIsACycle )
  */
 SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
 {
-    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
+    const LockDiagnostics::LockListenerSuspension hostSuspension = LockDiagnostics::suspendLockListener();
     s_deadlockDetectorUnderTest.initialize();
     int32           probeLock = 0;
     thread::id workerID{};
@@ -138,7 +138,7 @@ SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
  */
 SW_TEST_CASE( DeadlockDetectorTest, SharedWaitOnASharedOwnerIsNotACycle )
 {
-    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
+    const LockDiagnostics::LockListenerSuspension hostSuspension = LockDiagnostics::suspendLockListener();
     s_deadlockDetectorUnderTest.initialize();
     SW_EXPECT_EQUAL( 0u, recordWaitOnSharedOwner( LockMode::Shared ) );
     s_deadlockDetectorUnderTest.shutdown();

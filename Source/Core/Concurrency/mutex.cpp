@@ -11,7 +11,7 @@ namespace sw
     {
 #if defined( SW_DO_CHECKS )
         /** @brief 걸린 잠금 관찰자(교착 검출기)입니다. 잠금마다 acquire 읽기 하나입니다. */
-        Subscription::Target<const LockListener, Subscription::Capacity::Single> s_lockObserverTarget{};
+        Subscription::Target<const LockListener, Subscription::Capacity::Single> s_lockListenerTarget{};
 
         /** @brief 이 스레드가 쥔 잠금 하나입니다. */
         struct HeldLock
@@ -86,19 +86,19 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    Subscription LockDiagnostics::registerLockObserver( const LockListener* pObserver )
+    Subscription LockDiagnostics::registerLockListener( const LockListener* pListener )
     {
-        return s_lockObserverTarget.bind( pObserver );
+        return s_lockListenerTarget.bind( pListener );
     }
 
-    LockDiagnostics::LockObserverSuspension LockDiagnostics::suspendLockObserver()
+    LockDiagnostics::LockListenerSuspension LockDiagnostics::suspendLockListener()
     {
-        return LockObserverSuspension{ s_lockObserverTarget };
+        return LockListenerSuspension{ s_lockListenerTarget };
     }
 
     const LockListener* LockDiagnostics::getLockListener()
     {
-        return s_lockObserverTarget.get();
+        return s_lockListenerTarget.get();
     }
 
     void LockDiagnostics::enableLockTracking()

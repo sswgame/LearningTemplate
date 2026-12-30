@@ -45,10 +45,10 @@ namespace sw
         {
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
-            /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
-            inline static Subscription::Target<build::PresentInDev<const FileReadListener>, Subscription::Capacity::Single> s_readObserverTarget{};
-            /** @brief 걸린 쓰기 관찰자입니다(`registerWriteObserver`). */
-            inline static Subscription::Target<const FileWriteListener, Subscription::Capacity::Single> s_writeObserverTarget{};
+            /** @brief 걸린 읽기 관찰자입니다(`registerReadListener`). */
+            inline static Subscription::Target<build::PresentInDev<const FileReadListener>, Subscription::Capacity::Single> s_readListenerTarget{};
+            /** @brief 걸린 쓰기 관찰자입니다(`registerWriteListener`). */
+            inline static Subscription::Target<const FileWriteListener, Subscription::Capacity::Single> s_writeListenerTarget{};
 
 #if defined( SW_PLATFORM_POSIX )
             /** @brief 파일을 만들 때의 권한입니다(umask 가 깎는다). 배타 파일 · 크래시 경로의 쓰기 파일이 같다. */
@@ -225,41 +225,41 @@ namespace sw
 
     void PlatformFileUtil::recordDeviceRead( size_t byteCount )
     {
-        if ( const FileReadListener* const pObserver = PlatformFileUtilInternal::s_readObserverTarget.get() )
-            pObserver->_pRecordDeviceRead( pObserver->_pUser, byteCount );
+        if ( const FileReadListener* const pListener = PlatformFileUtilInternal::s_readListenerTarget.get() )
+            pListener->_pRecordDeviceRead( pListener->_pUser, byteCount );
     }
 
     void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )
     {
         PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
-        if ( const FileReadListener* const pObserver = PlatformFileUtilInternal::s_readObserverTarget.get() )
-            pObserver->_pRecordFileOpenedForRead( pObserver->_pUser, filePath, byteCount );
+        if ( const FileReadListener* const pListener = PlatformFileUtilInternal::s_readListenerTarget.get() )
+            pListener->_pRecordFileOpenedForRead( pListener->_pUser, filePath, byteCount );
     }
 
-    Subscription PlatformFileUtil::registerReadObserver( const FileReadListener* pObserver )
+    Subscription PlatformFileUtil::registerReadListener( const FileReadListener* pListener )
     {
-        return PlatformFileUtilInternal::s_readObserverTarget.bind( pObserver );
+        return PlatformFileUtilInternal::s_readListenerTarget.bind( pListener );
     }
 
-    PlatformFileUtil::ReadObserverSuspension PlatformFileUtil::suspendReadObserver()
+    PlatformFileUtil::ReadListenerSuspension PlatformFileUtil::suspendReadListener()
     {
-        return ReadObserverSuspension{ PlatformFileUtilInternal::s_readObserverTarget };
+        return ReadListenerSuspension{ PlatformFileUtilInternal::s_readListenerTarget };
     }
 
     void PlatformFileUtil::recordFileWritten( const AbsolutePath& filePath )
     {
-        if ( const FileWriteListener* const pObserver = PlatformFileUtilInternal::s_writeObserverTarget.get() )
-            pObserver->_pRecordFileWritten( pObserver->_pUser, filePath );
+        if ( const FileWriteListener* const pListener = PlatformFileUtilInternal::s_writeListenerTarget.get() )
+            pListener->_pRecordFileWritten( pListener->_pUser, filePath );
     }
 
-    Subscription PlatformFileUtil::registerWriteObserver( const FileWriteListener* pObserver )
+    Subscription PlatformFileUtil::registerWriteListener( const FileWriteListener* pListener )
     {
-        return PlatformFileUtilInternal::s_writeObserverTarget.bind( pObserver );
+        return PlatformFileUtilInternal::s_writeListenerTarget.bind( pListener );
     }
 
-    PlatformFileUtil::WriteObserverSuspension PlatformFileUtil::suspendWriteObserver()
+    PlatformFileUtil::WriteListenerSuspension PlatformFileUtil::suspendWriteListener()
     {
-        return WriteObserverSuspension{ PlatformFileUtilInternal::s_writeObserverTarget };
+        return WriteListenerSuspension{ PlatformFileUtilInternal::s_writeListenerTarget };
     }
 
     bool PlatformFileUtil::canAcceptPathInput( string_view path )

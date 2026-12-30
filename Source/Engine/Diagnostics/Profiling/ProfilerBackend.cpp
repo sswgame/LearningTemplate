@@ -109,7 +109,7 @@ namespace sw
             /** @brief 외부 출력이 켜진 동안 태스크 훅을 쥡니다(`shutdown` 이 풉니다). */
             static inline Subscription s_taskProfileListenerBinding{};
             /** @brief 외부 출력이 할당을 관찰하는 동안 쥔 관찰자 등록입니다(`shutdown` 이 풉니다). */
-            static inline Subscription s_allocationObserverRegistration{};
+            static inline Subscription s_allocationListenerRegistration{};
             /** @brief 외부 출력이 켜진 동안 쥔 활성 출력 등록입니다(`shutdown` 이 풉니다). */
             static inline Subscription s_activeBackendRegistration{};
 #endif
@@ -126,7 +126,7 @@ namespace sw
     {
         // 무엇이 나갔는지의 요약 줄은 출력을 켠 개발 도구가 남긴다(`TracyProfilerBackend::logSummary`).
 #if SW_PROFILER_BACKEND_COMPILED
-        ProfilerBackendInternal::s_allocationObserverRegistration.reset();
+        ProfilerBackendInternal::s_allocationListenerRegistration.reset();
         ProfilerBackendInternal::s_taskProfileListenerBinding.reset();
         ProfilerBackendInternal::s_activeBackendRegistration.reset();
 #endif
@@ -144,7 +144,7 @@ namespace sw
         // 태스크 · 스테이지 이름이 구간이 된다(Core 는 프로파일러를 모르므로 여기서 꽂는다).
         ProfilerBackendInternal::s_taskProfileListenerBinding = TaskProfileListener::bind( getTaskProfileListener() );
         if ( bObserveAllocations )
-            ProfilerBackendInternal::s_allocationObserverRegistration = Memory::registerAllocationObserver( &ProfilerBackendInternal::kObserver );
+            ProfilerBackendInternal::s_allocationListenerRegistration = Memory::registerAllocationListener( &ProfilerBackendInternal::kObserver );
         // 카운터 그래프 · GPU 타임스탬프는 엔진 프로파일러 경로를 탄다. 켜 두지 않으면 외부 출력에 GPU 줄이 없다.
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
             engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().enableForProcess();

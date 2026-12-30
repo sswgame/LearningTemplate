@@ -98,16 +98,16 @@ namespace sw
         , _mapEntry{}
         , _writeSerial{ 0 }
         , _cachePath{}
-        , _writeObserver{ this, &ContentHashInternal::recordOwnWrite }
-        , _writeObserverRegistration{}
+        , _writeListener{ this, &ContentHashInternal::recordOwnWrite }
+        , _writeListenerRegistration{}
     {
     }
 
     SubsystemInitResult ContentHashCacheSubsystem::initializeSubsystem()
     {
         // 관찰자는 하나다 — 이미 걸려 있으면 다른 서비스 범위가 살아 있는 것이다(같은 프로세스의 두 엔진). 자기 쓰기를 놓치는 캐시로 돌지 않고 멈춘다.
-        _writeObserverRegistration = PlatformFileUtil::registerWriteObserver( &_writeObserver );
-        if ( _writeObserverRegistration.isActive() == false )
+        _writeListenerRegistration = PlatformFileUtil::registerWriteListener( &_writeListener );
+        if ( _writeListenerRegistration.isActive() == false )
         {
             SW_LOG_ERROR_ID( "ContentHashCacheSubsystem.WriteObserverTaken", "Another file write observer is registered - the content hash cache would miss this process's writes" );
             return SubsystemInitResult::Failed;
@@ -117,7 +117,7 @@ namespace sw
 
     void ContentHashCacheSubsystem::shutdownSubsystem()
     {
-        _writeObserverRegistration.reset();
+        _writeListenerRegistration.reset();
     }
 
     string ContentHashCacheSubsystem::makeKey( string_view path )

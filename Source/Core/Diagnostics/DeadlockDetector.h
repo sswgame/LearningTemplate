@@ -83,7 +83,7 @@ namespace sw
         atomic<bool>                           _bInitialized;
         mutex                                  _mutex;
         const LockListener                     _lockListener;             ///< `initialize` 가 거는 함수 표
-        Subscription                           _lockObserverRegistration; ///< `initialize` 가 건 잠금 관찰자 등록 — `shutdown` 이 푼다
+        Subscription                           _lockListenerRegistration; ///< `initialize` 가 건 잠금 관찰자 등록 — `shutdown` 이 푼다
         unordered_map<thread::id, ThreadState> _mapThreadState;
         unordered_map<void*, LockOwners>       _mapLockOwner;
     };

@@ -114,7 +114,7 @@ namespace sw
         void clear() SW_EXCLUDES_LOCK( _mutex );
         /** @brief `ContentHash::getWriteSerial` 의 본문입니다. */
         [[nodiscard]] uint64 getWriteSerial() const SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 이 프로세스가 @p filePath 를 바꿨습니다 — 그 항목을 "자기 쓰기" 표로 바꿉니다(아무 스레드, 쓰기 관찰자 `_writeObserver` 가 부른다). */
+        /** @brief 이 프로세스가 @p filePath 를 바꿨습니다 — 그 항목을 "자기 쓰기" 표로 바꿉니다(아무 스레드, 쓰기 관찰자 `_writeListener` 가 부른다). */
         void recordOwnWrite( const AbsolutePath& filePath ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
@@ -136,8 +136,8 @@ namespace sw
         PROPERTY( NoSave )
         SW_DEV_MEMBER( DevCounter )
         _hashedByteCount;                                   ///< 해시하려고 읽은 바이트 누적(워커가 함께 더한다). 변경 없는 쿠킹이 0 인지 쿠킹 로그와 테스트가 읽는다
-        const FileWriteListener _writeObserver;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
-        Subscription            _writeObserverRegistration; ///< 쓰기 관찰자 등록 — 내릴 때 뗀다(관찰자는 하나라 둘째는 단언)
+        const FileWriteListener _writeListener;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
+        Subscription            _writeListenerRegistration; ///< 쓰기 관찰자 등록 — 내릴 때 뗀다(관찰자는 하나라 둘째는 단언)
 
         SW_SUBSYSTEM_SLOT( ContentHashCacheSubsystem, Required, HostOnly );
     };

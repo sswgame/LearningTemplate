@@ -774,7 +774,7 @@ SW_TEST_CASE( MemoryTest, NewArrayValueInitializesAndKeepsAlignment )
  * @details 외부 프로파일러(Tracy)는 짝 없는 해제를 받으면 기록을 멈춘다. 관찰자를 걸기 전에 잡은 블록을 나중에 풀 때 알리면 안 된다.
  *          배포본은 헤더가 없어 관찰자를 지원하지 않는다(아무것도 알리지 않는다).
  */
-SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached )
+SW_TEST_CASE( MemoryTest, AllocationListenerSeesOnlyBlocksAllocatedWhileAttached )
 {
     using Record = MemoryTestInternal;
     static constexpr sw::Memory::AllocationListener kObserver{ &Record::onAllocate, &Record::onFree };
@@ -786,7 +786,7 @@ SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached
     void* pBefore = sw::Memory::allocate( Record::kProbeSize );
     SW_REQUIRE_NOT_NULL( pBefore );
 
-    sw::Subscription registration = sw::Memory::registerAllocationObserver( &kObserver );
+    sw::Subscription registration = sw::Memory::registerAllocationListener( &kObserver );
     Record::s_pWatchedFree.store( pBefore );
     sw::Memory::free( pBefore );
     [[maybe_unused]] const uint32 freeOfUnobserved = Record::s_freeCount.load();
@@ -828,7 +828,7 @@ SW_TEST_CASE( MemoryTest, MemoryBlockMovesOwnershipAndFreesEachBlockOnce )
     Record::s_freeCount.store( 0 );
     Record::s_pLastAllocated.store( nullptr );
     Record::s_pWatchedFree.store( nullptr );
-    sw::Subscription registration = sw::Memory::registerAllocationObserver( &kObserver );
+    sw::Subscription registration = sw::Memory::registerAllocationListener( &kObserver );
     {
         sw::MemoryBlock block = sw::MemoryBlock::allocateAligned( Record::kProbeSize, kAlignment );
         SW_REQUIRE_TRUE( block.isValid() );
