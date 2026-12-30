@@ -1,7 +1,7 @@
 /**
  * @file DevFeatureCleanupList.h
  * @brief 개발 기능 하나가 붙인 것(구독 · 되돌릴 일)을 모아 쥐고, 기능이 떨어질 때 건 역순으로 푸는 해제 토큰 묶음입니다.
- * @details 붙이기 함수(`SW_DEV_FEATURE`)는 이 묶음만 받는다. 떼기 함수가 따로 없어, 기능 DLL 이 떼기를 빠뜨려 명령 · 관찰자 · 데코레이터가 내려간 DLL 을
+ * @details 붙이기 함수(`DevFeatureEntry`)는 이 묶음만 받는다. 떼기 함수가 따로 없어, 기능 DLL 이 떼기를 빠뜨려 명령 · 관찰자 · 데코레이터가 내려간 DLL 을
  *          가리키는 모양을 쓸 수 없다(게임 기능의 `ScopedGameFeature` 와 같은 틀, 언리얼 Game Features 액션의 Activating · Deactivating 짝을 범위 하나로 접은 것).
  *          `ScopedGameFeature` 를 쓰지 않는 이유: 그 범위는 게임 범위 서비스 · 카탈로그 · 전역 변수를 거는 Game 층 형식이라 Engine 높이의 DevTools 가 보지 못한다.
  */

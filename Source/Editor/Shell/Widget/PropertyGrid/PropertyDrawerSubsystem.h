@@ -50,7 +50,7 @@ namespace sw::editor
         PropertyDrawerSubsystem& operator=( const PropertyDrawerSubsystem& ) = delete;
 
         IPropertyDrawer* find( string_view typeName ) const;
-        /** @brief 그리기 확장 등록 줄(`SW_EDITOR_PROPERTY_DRAWER`)과 맞춥니다. 세대가 같으면 바로 돌아갑니다. */
+        /** @brief 그리기 확장 등록 줄(`EditorPropertyDrawerRegistration`)과 맞춥니다. 세대가 같으면 바로 돌아갑니다. */
         void syncWithRegistry();
 
         /**

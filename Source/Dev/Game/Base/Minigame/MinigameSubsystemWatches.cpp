@@ -66,9 +66,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_MEASURED_WATCH( minigameLeaveAssetCacheBytes, "Minigame.LeaveAssetCacheBytes",
-                                  "Estimated bytes held by the asset caches now, read after leaving a minigame (no value inside one; repeat enter and leave to see whether it grows)", &MinigameSubsystemWatchesInternal::tryGetLeaveAssetCacheBytes, Simulation );
-    SW_AUTOMATION_MEASURED_WATCH( minigameLeaveHeapBytes, "Minigame.LeaveHeapBytes",
-                                  "Heap bytes now, read after leaving a minigame: live sw allocator bytes with the memory profiler, else the platform heap (no value inside one; 0 where it cannot be measured)",
-                                  &MinigameSubsystemWatchesInternal::tryGetLeaveHeapBytes, Simulation );
+    SW_AUTOMATION_WATCH( minigameLeaveAssetCacheBytes, "Minigame.LeaveAssetCacheBytes",
+                         "Estimated bytes held by the asset caches now, read after leaving a minigame (no value inside one; repeat enter and leave to see whether it grows)",
+                         &MinigameSubsystemWatchesInternal::tryGetLeaveAssetCacheBytes, Simulation, AutomationWatchTrait::Measured );
+    SW_AUTOMATION_WATCH( minigameLeaveHeapBytes, "Minigame.LeaveHeapBytes",
+                         "Heap bytes now, read after leaving a minigame: live sw allocator bytes with the memory profiler, else the platform heap (no value inside one; 0 where it cannot be measured)",
+                         &MinigameSubsystemWatchesInternal::tryGetLeaveHeapBytes, Simulation, AutomationWatchTrait::Measured );
 } // namespace sw

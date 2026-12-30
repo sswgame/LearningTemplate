@@ -280,8 +280,8 @@ namespace sw::editor
     } // namespace
 
     SW_EDITOR_PANEL( KartTrackPanel, KartTrackPanel::kPanelID, EditorPanelCategory::Custom, Extension );
-    SW_EDITOR_VISUALIZER_GATHER( KartTrack, "kartracing.track", KartTrackPanelInternal::kVisualizerOrder, SW_EDITOR_ICON_NAME( "Map" ), SW_LOCKEYREF( "EdKartTrack", "VisualizerLabel" ),
-                                 SW_LOCKEYREF( "EdKartTrack", "VisualizerTip" ), true, &KartTrackPanelInternal::gatherViewport );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, KartTrack, { "kartracing.track", KartTrackPanelInternal::kVisualizerOrder }, SW_EDITOR_ICON_NAME( "Map" ), true,
+                        SW_LOCKEYREF( "EdKartTrack", "VisualizerLabel" ), SW_LOCKEYREF( "EdKartTrack", "VisualizerTip" ), &KartTrackPanelInternal::gatherViewport );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackCount, "Editor.KartTrackCount", "Tracks of the file open in the Kart Track Editor window", KartTrackPanel, &KartTrackPanel::getTrackCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackLength, "Editor.KartTrackLength", "Centre line length (m) of the track selected in the Kart Track Editor window", KartTrackPanel,
                                    &KartTrackPanel::tryGetTrackLength, Simulation );

@@ -79,6 +79,6 @@ namespace sw::editor
  *     SW_EDITOR_SUBSYSTEM( EditorSourceControlSubsystem, []( SubsystemCollection& scope ) { ... } );
  * @endcode
  */
-#define SW_EDITOR_SUBSYSTEM( TSubsystem, ... )                                                                                                              \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorSubsystemRegistration, Subsystem_##TSubsystem, { TSubsystem::kSubsystemName, 0 }, SW_GAME_AUTO_REGISTER_MODULE, \
+#define SW_EDITOR_SUBSYSTEM( TSubsystem, ... )                                                                                    \
+    SW_EDITOR_REGISTER( EditorSubsystemRegistration, TSubsystem, { TSubsystem::kSubsystemName, 0 }, SW_GAME_AUTO_REGISTER_MODULE, \
                         ::sw::editor::EditorSubsystemRegistration::makeFactory<TSubsystem>( __VA_ARGS__ ), &::sw::editor::EditorSubsystemRegistration::add<TSubsystem> )

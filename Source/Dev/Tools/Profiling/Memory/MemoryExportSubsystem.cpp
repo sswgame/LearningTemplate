@@ -83,7 +83,7 @@ namespace sw
 
     SW_AUTOMATION_WATCH( memoryTagCount, "Memory.TagCount", "Memory tags this build counts (the rows of a Tags sheet)", &MemoryExportSubsystemInternal::tryGetTagCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( memoryLiveBytes, "Memory.LiveBytes", "Live bytes of the memory tag key (needs -memory-tracking)", &MemoryExportSubsystemInternal::tryGetLiveBytes, false, true, Simulation );
-    SW_AUTOMATION_BLOCKER( memoryExportWrites, "MemoryExportWrites", &MemoryExportSubsystemInternal::getPendingWriteReadiness, Finish );
+    SW_STATIC_REGISTRATION( AutomationBlocker, memoryExportWrites, "MemoryExportWrites", &MemoryExportSubsystemInternal::getPendingWriteReadiness, AutomationBlockScope::Finish );
     SW_AUTOMATION_WATCH( memoryExportPendingWrites, "Memory.ExportPendingWrites", "Memory snapshot CSV exports still being written on a worker",
                          &MemoryExportSubsystemInternal::tryGetPendingWriteCount, Simulation );
 

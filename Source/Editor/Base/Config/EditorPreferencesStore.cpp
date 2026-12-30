@@ -316,8 +316,8 @@ namespace sw::editor
             if ( pType != nullptr && registration._pfnGetType() == pType )
                 return registration;
         }
-        // 등록되지 않은 섹션을 읽었다 - 그 모듈이 꺼져 있거나 SW_EDITOR_PREFERENCES 가 빠졌다. 기본값으로 대신하지 않고 모든 구성에서 이유를 남기고 멈춘다.
-        FatalFormat::reportFatalError( "Editor preferences section for type '%#' is not registered (its module is off, or SW_EDITOR_PREFERENCES is missing)", pType != nullptr ? pType->_name.c_str() : "(null)" );
+        // 등록되지 않은 섹션을 읽었다 - 그 모듈이 꺼져 있거나 EditorPreferencesAutoRegister 가 빠졌다. 기본값으로 대신하지 않고 모든 구성에서 이유를 남기고 멈춘다.
+        FatalFormat::reportFatalError( "Editor preferences section for type '%#' is not registered (its module is off, or EditorPreferencesAutoRegister is missing)", pType != nullptr ? pType->_name.c_str() : "(null)" );
     }
 
     void EditorAppearanceConfig::saveToPreferences()
@@ -326,5 +326,5 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorPreferencesRegistration )
+    SW_DEFINE_REGISTRY( EditorPreferencesRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )
 } // namespace sw::editor

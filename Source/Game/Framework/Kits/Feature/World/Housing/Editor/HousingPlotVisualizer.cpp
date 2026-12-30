@@ -121,6 +121,6 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorHousingPlotFrames, "Editor.HousingPlotFrames", "Housing plots in the active scene whose bounds the viewport can draw", &HousingPlotVisualizerInternal::readPlotFrames, DrawnFrame );
 
-    SW_EDITOR_VISUALIZER_GATHER( HousingPlot, "housing.plot", 910, SW_EDITOR_ICON_NAME( "Grid" ), SW_LOCKEYREF( "EdPluginVisualizer", "HousingPlotLabel" ),
-                                 SW_LOCKEYREF( "EdPluginVisualizer", "HousingPlotTip" ), true, &HousingPlotVisualizerInternal::gatherPlots );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, HousingPlot, { "housing.plot", 910 }, SW_EDITOR_ICON_NAME( "Grid" ), true, SW_LOCKEYREF( "EdPluginVisualizer", "HousingPlotLabel" ),
+                        SW_LOCKEYREF( "EdPluginVisualizer", "HousingPlotTip" ), &HousingPlotVisualizerInternal::gatherPlots );
 } // namespace sw::editor

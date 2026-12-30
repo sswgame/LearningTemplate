@@ -169,9 +169,9 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_SCENE_COMMAND( StateHash, "state.hash", "state.hash", "Print the state hash of the active scene right now", &StateHashDevCommandsInternal::runStateHash );
-    SW_DEV_SCENE_COMMAND( StateObjects, "state.objects", "state.objects", "Print one hash per named object of the active scene (compare two processes to find which object differs)",
-                          &StateHashDevCommandsInternal::runStateObjects );
+    SW_DEV_COMMAND( StateHash, "state.hash", "state.hash", "Print the state hash of the active scene right now", &StateHashDevCommandsInternal::runStateHash );
+    SW_DEV_COMMAND( StateObjects, "state.objects", "state.objects", "Print one hash per named object of the active scene (compare two processes to find which object differs)",
+                    &StateHashDevCommandsInternal::runStateObjects );
     SW_DEV_COMMAND( StateHashes, "state.hashes", "state.hashes <fromTick> <count> [channel]",
                     "Print the recorded per-tick state hashes (needs -gv_stateHashHistory); channel is a kit's hash line from state.hashnames, default the scene",
                     &StateHashDevCommandsInternal::runStateHashes );
@@ -180,6 +180,6 @@ namespace sw
     SW_DEV_COMMAND( StateHashLine, "state.hashline", "state.hashline <count> [channel]",
                     "Print the latest <count> recorded state hashes (of a kit's hash line, default the scene) on one line (the editor Sync tab reads client histories this way)",
                     &StateHashDevCommandsInternal::runStateHashLine );
-    SW_DEV_SCENE_COMMAND( StateObjectLine, "state.objectline", "state.objectline", "Print the state.objects hashes with their tick on one line (the editor Sync tab reads client object hashes this way)",
-                          &StateHashDevCommandsInternal::runStateObjectLine );
+    SW_DEV_COMMAND( StateObjectLine, "state.objectline", "state.objectline", "Print the state.objects hashes with their tick on one line (the editor Sync tab reads client object hashes this way)",
+                    &StateHashDevCommandsInternal::runStateObjectLine );
 } // namespace sw

@@ -1,7 +1,7 @@
 /**
  * @file GameAutoplaySubsystem.cpp
  * @brief 게임 자동 플레이의 개발 쪽 — 콘솔 `autoplay` 와 런타임 칸 `IGameAutoplayQuery` 를 채우는 서브시스템입니다.
- * @details 등록 틀(`SW_GAME_AUTOPLAY` · `GameAutoplayRegistration`)은 게임 `Dev/` 가 쓰므로 EngineDev(`Dev/Engine/System/Config/GameAutoplay.h`)에 있고, 켜는 장치만 개발 도구다(배포 구성은 짓지 않는다 —
+ * @details 등록 틀(`GameAutoplayRegistration`)은 게임 `Dev/` 가 쓰므로 EngineDev(`Dev/Engine/System/Config/GameAutoplay.h`)에 있고, 켜는 장치만 개발 도구다(배포 구성은 짓지 않는다 —
  *          칸이 비어 게임 모드는 씬 데이터만 본다). 언리얼 치트 매니저(배포본에 없음)와 같은 갈림.
  */
 #include "pch.h"
@@ -29,7 +29,7 @@ namespace sw
             {
                 const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();
                 if ( pActive == nullptr )
-                    return DevCommandFailure::make( "this game has no autoplay (SW_GAME_AUTOPLAY)" );
+                    return DevCommandFailure::make( "this game has no autoplay (GameAutoplayRegistration)" );
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn{ false };
@@ -42,7 +42,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( Autoplay, "autoplay", "autoplay [on|off]", "Show or switch the game's autoplay (AI drives the player - SW_GAME_AUTOPLAY)",
+    SW_DEV_COMMAND( Autoplay, "autoplay", "autoplay [on|off]", "Show or switch the game's autoplay (AI drives the player - GameAutoplayRegistration)",
                     &GameAutoplaySubsystemInternal::runAutoplay );
 
     /** @brief 런타임 칸 `IGameAutoplayQuery` 의 구현입니다 — 등록된 개발 스위치를 읽습니다. */

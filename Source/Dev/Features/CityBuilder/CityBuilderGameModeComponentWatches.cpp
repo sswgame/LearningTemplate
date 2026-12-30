@@ -13,7 +13,8 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( cityBuildCount, "City.BuildCount", "Roads laid and buildings placed by commands this game (successes only)", CityBuilderGameModeComponent,
-                                &CityBuilderGameModeComponent::getBuildCount, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( cityDemolishCount, "City.DemolishCount", "Tiles demolished by commands this game", CityBuilderGameModeComponent, &CityBuilderGameModeComponent::getDemolishCount, Simulation );
+    SW_AUTOMATION_WATCH( cityBuildCount, "City.BuildCount", "Roads laid and buildings placed by commands this game (successes only)",
+                         &AutomationComponentWatch::read<&CityBuilderGameModeComponent::getBuildCount>, Simulation );
+    SW_AUTOMATION_WATCH( cityDemolishCount, "City.DemolishCount", "Tiles demolished by commands this game", &AutomationComponentWatch::read<&CityBuilderGameModeComponent::getDemolishCount>,
+                         Simulation );
 } // namespace sw

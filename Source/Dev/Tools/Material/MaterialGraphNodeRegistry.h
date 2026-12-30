@@ -107,8 +107,13 @@ namespace sw
          * @details `noexcept`: 정적 초기화에서 불린다. 글 해석은 자리(`find` 결과)를 확인한 뒤에만 `substr` 해 `out_of_range` 가 나지 않고, 틀린 선언은 던지지 않고 `findProblem` 에 남긴다.
          *          남는 길은 구독 등록의 메모리 부족뿐이다(`StaticAutoRegisterSite`).
          */
-        MaterialGraphNodeType( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
-                               const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any ) noexcept;
+        MaterialGraphNodeType( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter = "",
+                               MaterialGraphNodeRole role = MaterialGraphNodeRole::Snippet, const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any ) noexcept;
+        /** @brief 한 영역에만 두는 HLSL 조각 노드입니다(후처리의 화면 입력). 다른 영역의 그래프에 두면 컴파일이 거절한다. */
+        MaterialGraphNodeType( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, MaterialGraphNodeDomain domain ) noexcept
+            : MaterialGraphNodeType{ pName, pCategory, pInputs, pOutputs, pSettings, "", MaterialGraphNodeRole::Snippet, "", "", domain }
+        {
+        }
         MaterialGraphNodeType( const MaterialGraphNodeType& )            = delete;
         MaterialGraphNodeType& operator=( const MaterialGraphNodeType& ) = delete;
 
@@ -210,19 +215,12 @@ namespace sw
     };
 } // namespace sw
 
-/** @brief 머티리얼 칸이 되는 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). @p parameter 는 `HLSL 형식:프로퍼티 형식` 이고, 칸이 아닌 조각 노드는 `SW_MATERIAL_GRAPH_NODE` 다. */
-#define SW_MATERIAL_GRAPH_PARAMETER_NODE( name, category, inputs, outputs, settings, parameter )    \
-    static const ::sw::MaterialGraphNodeType sw_materialGraphNode_##name                            \
-    {                                                                                               \
-        #name, category, inputs, outputs, settings, parameter, ::sw::MaterialGraphNodeRole::Snippet \
-    }
-
-/** @brief HLSL 조각 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). 머티리얼 칸이 없는 `SW_MATERIAL_GRAPH_PARAMETER_NODE` 다. */
-#define SW_MATERIAL_GRAPH_NODE( name, category, inputs, outputs, settings ) SW_MATERIAL_GRAPH_PARAMETER_NODE( name, category, inputs, outputs, settings, "" )
-
-/** @brief 후처리 그래프에만 두는 화면 입력 노드 하나를 등록합니다(`MaterialGraphNodeDomain::PostProcess`, 메뉴 묶음 "Post Process"). 표면 그래프에 두면 컴파일이 거절한다. */
-#define SW_MATERIAL_GRAPH_POST_PROCESS_NODE( name, inputs, outputs )                                                                             \
-    static const ::sw::MaterialGraphNodeType sw_materialGraphNode_##name                                                                         \
-    {                                                                                                                                            \
-        #name, "Post Process", inputs, outputs, "", "", ::sw::MaterialGraphNodeRole::Snippet, "", "", ::sw::MaterialGraphNodeDomain::PostProcess \
+/**
+ * @brief HLSL 조각 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). 뒤 인자는 `MaterialGraphNodeType` 생성자의 묶음 · 입력 · 출력 · 설정입니다.
+ * @details 머티리얼 칸이 되는 노드는 그 뒤에 `HLSL 형식:프로퍼티 형식`(`"float4:Color"`)을, 후처리 그래프에만 두는 노드는 `MaterialGraphNodeDomain::PostProcess` 를 더 적습니다.
+ */
+#define SW_MATERIAL_GRAPH_NODE( name, ... )                              \
+    static const ::sw::MaterialGraphNodeType sw_materialGraphNode_##name \
+    {                                                                    \
+        #name, __VA_ARGS__                                               \
     }

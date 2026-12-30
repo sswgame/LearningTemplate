@@ -103,5 +103,5 @@ namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_BLOCKER( editorBackgroundJobs, "EditorBackgroundJobs", &editor::EditorBackgroundJobInternal::getBackgroundJobsReadiness, Finish );
+    SW_STATIC_REGISTRATION( AutomationBlocker, editorBackgroundJobs, "EditorBackgroundJobs", &editor::EditorBackgroundJobInternal::getBackgroundJobsReadiness, AutomationBlockScope::Finish );
 } // namespace sw

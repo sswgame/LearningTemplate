@@ -20,7 +20,7 @@
 namespace sw::editor
 {
     SW_EDITOR_SUBSYSTEM( EditorLightProbeBakeSubsystem );
-    SW_EDITOR_GAME_STEP( LightProbeBake, "lightProbeBake", EditorGameStepOrder::kBake, &EditorBakeSubsystem::runFrame<EditorLightProbeBakeSubsystem> );
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, LightProbeBake, { "lightProbeBake", EditorGameStepOrder::kBake }, &EditorBakeSubsystem::runFrame<EditorLightProbeBakeSubsystem> );
 
     SW_AUTOMATION_WATCH( editorLightProbeBakeCount, "Editor.LightProbeBakeCount", "Times a lighting.bakeProbes run finished (or was canceled) in the active scene",
                          &EditorBakeSubsystem::tryGetRunCount<EditorLightProbeBakeSubsystem>, Render );

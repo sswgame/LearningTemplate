@@ -139,6 +139,6 @@ namespace sw::editor
         _bPendingHasRest = false;
     }
 
-    SW_EDITOR_VISUALIZER_GATHER( SelectionBounds, "selection_bounds", 40, SW_EDITOR_ICON_NAME( "Cube" ), SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsLabel" ),
-                                 SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsTip" ), true, &SelectionBoundsVisualizerInternal::gather );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, SelectionBounds, { "selection_bounds", 40 }, SW_EDITOR_ICON_NAME( "Cube" ), true, SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsLabel" ),
+                        SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsTip" ), &SelectionBoundsVisualizerInternal::gather );
 } // namespace sw::editor

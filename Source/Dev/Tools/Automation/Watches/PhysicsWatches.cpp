@@ -242,12 +242,12 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_SCENE_WATCH( physicsAwakeBodies, "Physics.AwakeBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are not asleep - 0 once everything has come to rest",
-                               &PhysicsWatchesInternal::tryGetAwakeBodies, Simulation );
-    SW_AUTOMATION_SCENE_WATCH( physicsSleepingBodies, "Physics.SleepingBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are asleep", &PhysicsWatchesInternal::tryGetSleepingBodies, Simulation );
-    SW_AUTOMATION_SCENE_WATCH( physicsStreamingHeldBodies, "Physics.StreamingHeldBodies",
-                               "Dynamic rigid bodies and character controllers held out of the simulation because the streaming cell under them is not loaded",
-                               &PhysicsWatchesInternal::tryGetStreamingHeldBodies, Simulation );
+    SW_AUTOMATION_WATCH( physicsAwakeBodies, "Physics.AwakeBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are not asleep - 0 once everything has come to rest",
+                         &PhysicsWatchesInternal::tryGetAwakeBodies, Simulation );
+    SW_AUTOMATION_WATCH( physicsSleepingBodies, "Physics.SleepingBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are asleep", &PhysicsWatchesInternal::tryGetSleepingBodies, Simulation );
+    SW_AUTOMATION_WATCH( physicsStreamingHeldBodies, "Physics.StreamingHeldBodies",
+                         "Dynamic rigid bodies and character controllers held out of the simulation because the streaming cell under them is not loaded",
+                         &PhysicsWatchesInternal::tryGetStreamingHeldBodies, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectStreamingHeld, "Object.StreamingHeld",
                                "1 when the target's rigid body or character controller is held out of the simulation because the streaming cell under it is not loaded and nothing supports it",
                                &PhysicsWatchesInternal::tryGetObjectStreamingHeld, true, false, Simulation );

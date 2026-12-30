@@ -22,8 +22,10 @@ namespace sw
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL_OPEN_COMMAND( CharacterEditorOpen, "charactereditor.openPanel", CharacterEditorPanel );
+    SW_EDITOR_REGISTER( EditorCommandRegistration, CharacterEditorOpen,
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<CharacterEditorPanel>>( "charactereditor.openPanel" ) );
 
-    SW_EDITOR_COMMAND_INFO( CharacterEditor, "charactereditor.commands", "editor/commands/character_editor.commands.xml" ); // 이 모듈 명령의 표시 · 배치
-    SW_EDITOR_PANEL_OPEN_COMMAND( PairedAnimationOpen, "charactereditor.openPairedAnimation", PairedAnimationPanel );
+    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, CharacterEditor, { "charactereditor.commands", 0 }, "editor/commands/character_editor.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+    SW_EDITOR_REGISTER( EditorCommandRegistration, PairedAnimationOpen,
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<PairedAnimationPanel>>( "charactereditor.openPairedAnimation" ) );
 } // namespace sw::editor

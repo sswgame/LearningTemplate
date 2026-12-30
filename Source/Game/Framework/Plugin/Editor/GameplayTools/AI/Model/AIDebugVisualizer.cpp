@@ -167,6 +167,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( AIDebug, "ai_debug", AIDebugVisualizerInternal::kVisualizerOrder, SW_EDITOR_ICON_NAME( "AI" ), SW_LOCKEYREF( "EdPluginVisualizer", "AIDebugLabel" ),
-                                 SW_LOCKEYREF( "EdPluginVisualizer", "AIDebugTip" ), false, &AIDebugVisualizerInternal::gather );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, AIDebug, { "ai_debug", AIDebugVisualizerInternal::kVisualizerOrder }, SW_EDITOR_ICON_NAME( "AI" ), false,
+                        SW_LOCKEYREF( "EdPluginVisualizer", "AIDebugLabel" ), SW_LOCKEYREF( "EdPluginVisualizer", "AIDebugTip" ), &AIDebugVisualizerInternal::gather );
 } // namespace sw::editor

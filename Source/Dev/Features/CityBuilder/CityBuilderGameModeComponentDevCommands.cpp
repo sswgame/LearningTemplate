@@ -251,14 +251,14 @@ namespace sw
     SW_DEV_COMMAND( CityClear, "city.clear", "city.clear", "Demolish every building, road and zone of the city", &CityBuilderGameModeComponentDevCommandsInternal::runClear );
     SW_DEV_COMMAND( CityDisaster, "city.disaster", "city.disaster <disaster>", "Strike a disaster of the city catalog at a random building", &CityBuilderGameModeComponentDevCommandsInternal::runDisaster );
 
-    SW_AUTOMATION_COMPONENT_WATCH( cityZoneBuildingCount, "City.ZoneBuildingCount", "Buildings standing on zoned tiles", CityBuilderGameModeComponent,
-                                   &CityBuilderGameModeComponentDevCommandsInternal::tryGetZoneBuildingCount, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( cityMonthlyBalance, "City.MonthlyBalance", "Taxes and trade minus wages of the last settled month", CityBuilderGameModeComponent,
-                                   &CityBuilderGameModeComponentDevCommandsInternal::tryGetMonthlyBalance, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( cityCultureScore, "City.CultureScore", "Percent of the people reached by every culture service", CityBuilderGameModeComponent,
-                                   &CityBuilderGameModeComponentDevCommandsInternal::tryGetCultureScore, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( cityWalkerCount, "City.WalkerCount", "Service walkers, traders and carts on the roads", CityBuilderGameModeComponent,
-                                   &CityBuilderGameModeComponentDevCommandsInternal::tryGetActiveWorkerCount, Simulation );
+    SW_AUTOMATION_WATCH( cityZoneBuildingCount, "City.ZoneBuildingCount", "Buildings standing on zoned tiles",
+                         &AutomationComponentWatch::read<&CityBuilderGameModeComponentDevCommandsInternal::tryGetZoneBuildingCount>, Simulation );
+    SW_AUTOMATION_WATCH( cityMonthlyBalance, "City.MonthlyBalance", "Taxes and trade minus wages of the last settled month",
+                         &AutomationComponentWatch::read<&CityBuilderGameModeComponentDevCommandsInternal::tryGetMonthlyBalance>, Simulation );
+    SW_AUTOMATION_WATCH( cityCultureScore, "City.CultureScore", "Percent of the people reached by every culture service",
+                         &AutomationComponentWatch::read<&CityBuilderGameModeComponentDevCommandsInternal::tryGetCultureScore>, Simulation );
+    SW_AUTOMATION_WATCH( cityWalkerCount, "City.WalkerCount", "Service walkers, traders and carts on the roads",
+                         &AutomationComponentWatch::read<&CityBuilderGameModeComponentDevCommandsInternal::tryGetActiveWorkerCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cityBuildingCount, "City.BuildingCount", "Standing buildings of the id key", &CityBuilderGameModeComponentDevCommandsInternal::readBuildingCount, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cityStock, "City.Stock", "Units of the good key held by the storages", &CityBuilderGameModeComponentDevCommandsInternal::readStock, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cityDesirability, "City.Desirability", "Desirability of the tile key (\"x,z\")", &CityBuilderGameModeComponentDevCommandsInternal::readDesirability, false, true, Simulation );

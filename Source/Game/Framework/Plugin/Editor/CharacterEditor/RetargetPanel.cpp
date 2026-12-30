@@ -217,14 +217,14 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_targetPoseCount, Simulation );
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPreviewSegments, "Editor.RetargetPreviewSegments", "Skeleton line segments the Retarget Profile window's 3D preview drew last frame",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_previewSegmentCount, Render );
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetChainCount, "Editor.RetargetChainCount", "Chains in the profile the Retarget Profile window has open",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_chainCount, Simulation );
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
-                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::WatchValues::_poseTurnDegrees, Simulation );
+    SW_AUTOMATION_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
+                         (&EditorPanelWatch::readAnyField<&RetargetPanel::getPublished, &RetargetPanel::WatchValues::_targetPoseCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorRetargetPreviewSegments, "Editor.RetargetPreviewSegments", "Skeleton line segments the Retarget Profile window's 3D preview drew last frame",
+                         (&EditorPanelWatch::readAnyField<&RetargetPanel::getPublished, &RetargetPanel::WatchValues::_previewSegmentCount>), Render );
+    SW_AUTOMATION_WATCH( editorRetargetChainCount, "Editor.RetargetChainCount", "Chains in the profile the Retarget Profile window has open",
+                         (&EditorPanelWatch::readAnyField<&RetargetPanel::getPublished, &RetargetPanel::WatchValues::_chainCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
+                         (&EditorPanelWatch::readAnyField<&RetargetPanel::getPublished, &RetargetPanel::WatchValues::_poseTurnDegrees>), Simulation );
 
     RetargetPanel::RetargetPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }

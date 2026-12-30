@@ -564,7 +564,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( uiTextWidgetCount, "UI.TextWidgetCount", "Text widgets on game screens, including scrolled-out and hidden ones",
                                &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextWidgets>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
-    SW_AUTOMATION_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness, Start );
+    SW_STATIC_REGISTRATION( AutomationBlocker, uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness, AutomationBlockScope::Start );
     SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}, Render );
     SW_AUTOMATION_WATCH( uiHUDHidden, "UI.HUDHidden", "1 while a layer hide request covers the HUD layer (cutscene Hide HUD, photo mode)", &UIWatchesInternal::tryGetHUDHidden, HostFrame );
     SW_AUTOMATION_WATCH( uiSafeInsetTop, "UI.SafeInsetTop", "Top safe-area inset of the UI viewport in UI units (notch or status bar, or the debug safe zone)",

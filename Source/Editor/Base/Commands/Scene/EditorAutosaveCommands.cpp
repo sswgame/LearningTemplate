@@ -475,9 +475,9 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PREFERENCES( EditorAutosavePreferences, "autosave", "Editor/Autosave", 150, nullptr );
+    static const EditorPreferencesAutoRegister<EditorAutosavePreferences> s_editorAutosavePreferences{ "autosave", "Editor/Autosave", 150, nullptr };
     // 명령 단계 뒤(이번 프레임의 씬 세션 처리 · 세대 동기화가 끝난 뒤)에 돈다
-    SW_EDITOR_GAME_STEP( Autosave, "autosave", EditorGameStepOrder::kAutosave, &EditorAutosaveCommandsInternal::runGameStep );
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, Autosave, { "autosave", EditorGameStepOrder::kAutosave }, &EditorAutosaveCommandsInternal::runGameStep );
     SW_DEV_COMMAND( AutosaveNow, "autosave.now", "autosave.now", "Write an autosave copy of the open scene now (ignores the interval)", &EditorAutosaveCommandsInternal::runNow );
     SW_DEV_COMMAND( AutosaveRescan, "autosave.rescan", "autosave.rescan",
                     "Treat the autosave copies on disk as left by a crashed session and offer them for recovery (Window > Recovered Work)", &EditorAutosaveCommandsInternal::runRescan );

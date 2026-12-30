@@ -178,10 +178,10 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( EditorWindowTitleSubsystem );
 
-    SW_EDITOR_FRAME_STEP( Commands, "commands", EditorFrameStepOrder::kCommands, &EditorFrameStepsInternal::runCommands );
-    SW_EDITOR_FRAME_STEP( SourceControl, "sourceControl", EditorFrameStepOrder::kSourceControl, &EditorFrameStepsInternal::runSourceControl );
-    SW_EDITOR_GAME_STEP( AssetReload, "assetReload", EditorGameStepOrder::kAssetReload, &EditorFrameStepsInternal::runAssetReload );
-    SW_EDITOR_FRAME_STEP( Panels, "panels", EditorFrameStepOrder::kPanels, &EditorFrameStepsInternal::runPanels );
-    SW_EDITOR_FRAME_STEP( WindowTitle, "windowTitle", EditorFrameStepOrder::kWindowTitle, &EditorFrameStepsInternal::runWindowTitle );
-    SW_EDITOR_FRAME_STEP( Screenshot, "screenshot", EditorFrameStepOrder::kScreenshot, &EditorFrameStepsInternal::runScreenshot );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, Commands, { "commands", EditorFrameStepOrder::kCommands }, &EditorFrameStepsInternal::runCommands );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, SourceControl, { "sourceControl", EditorFrameStepOrder::kSourceControl }, &EditorFrameStepsInternal::runSourceControl );
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, AssetReload, { "assetReload", EditorGameStepOrder::kAssetReload }, &EditorFrameStepsInternal::runAssetReload );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, Panels, { "panels", EditorFrameStepOrder::kPanels }, &EditorFrameStepsInternal::runPanels );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, WindowTitle, { "windowTitle", EditorFrameStepOrder::kWindowTitle }, &EditorFrameStepsInternal::runWindowTitle );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, Screenshot, { "screenshot", EditorFrameStepOrder::kScreenshot }, &EditorFrameStepsInternal::runScreenshot );
 } // namespace sw::editor

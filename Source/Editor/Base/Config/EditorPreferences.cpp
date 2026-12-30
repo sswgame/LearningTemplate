@@ -10,7 +10,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PREFERENCES( EditorGeneralPreferences, "general", "Editor/General", 100, nullptr );
-    SW_EDITOR_PREFERENCES( EditorViewportPreferences, "viewport", "Editor/Viewport", 300, nullptr );
-    SW_EDITOR_PREFERENCES( EditorPlayPreferences, "play", "Editor/Play", 350, nullptr );
+    static const EditorPreferencesAutoRegister<EditorGeneralPreferences>  s_editorGeneralPreferences{ "general", "Editor/General", 100, nullptr };
+    static const EditorPreferencesAutoRegister<EditorViewportPreferences> s_editorViewportPreferences{ "viewport", "Editor/Viewport", 300, nullptr };
+    static const EditorPreferencesAutoRegister<EditorPlayPreferences>     s_editorPlayPreferences{ "play", "Editor/Play", 350, nullptr };
 } // namespace sw::editor

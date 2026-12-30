@@ -270,7 +270,7 @@ namespace sw
         RenderStable, ///< 사진 앞 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>`)만 기다립니다 — TAA 기록 · 노출 적응. 넓은 범위에 들지 않는다(같은 범위만 본다).
         Capture,      ///< 화면 캡처만 미룹니다(화면 페이드 — 입력은 막지 않으므로 시작은 미루지 않는다).
         Start,        ///< `ScenePlaying` 시작과 캡처를 미룹니다(로딩 화면).
-        Clock,        ///< 시작 · 캡처를 미루고 도는 시나리오의 시계도 멈춥니다(`SW_AUTOMATION_BLOCKER` 의 `Clock` 범위).
+        Clock,        ///< 시작 · 캡처를 미루고 도는 시나리오의 시계도 멈춥니다(결과를 늦게 내는 백그라운드 작업).
     };
 
     /**
@@ -281,11 +281,15 @@ namespace sw
      *          `Clock` 은 결과를 로그로 늦게 내는 백그라운드 작업(저장 검증)이 쓴다. 시계가 그 작업보다 앞서 가면 뒤 단계(임시 폴더 지우기)가 작업이 읽을 파일을 바꾸고,
      *          결과 줄이 다음 시나리오 창에 떨어진다. 언리얼 자동화가 셰이더 · 에셋 컴파일을 기다린 뒤 다음 명령을 도는 것과 같다.
      *          `Capture` 는 그림을 덮는 것(페이드)이다 — 캡처가 자리 잡은 화면을 찍게 한다(`isReadyForCapture`).
-     *          `RenderStable` 은 조건마다 이름으로 등록한다(TAA 기록 같은 렌더 조건은 `RenderStabilityWatches.cpp`) — 실행기는 조건 이름만 안다.
+     *          `RenderStable` 은 조건마다 이름으로 등록한다(TAA 기록 같은 렌더 조건은 `RenderStabilityWatches.cpp`) — 실행기는 조건 이름만 안다. 그 상태를 만든 기능이 제 폴더에서 등록하고, 문턱을 받으면 `_pConfigure` 를 준다.
+     * @code
+     *     SW_STATIC_REGISTRATION( AutomationBlocker, screenFade, "ScreenFade", &getScreenFadeReadiness, AutomationBlockScope::Capture );
+     *     SW_STATIC_REGISTRATION( AutomationBlocker, renderAutoExposure, "RenderAutoExposure", &getAutoExposureReadiness, AutomationBlockScope::RenderStable, &configureAutoExposure );
+     * @endcode
      */
     struct AutomationBlocker
     {
-        /** @brief `SW_AUTOMATION_BLOCKER` · `SW_AUTOMATION_STABILITY_CONDITION` 이 두는 정적 등록자입니다. */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
         using AutoRegister = NamedEntryAutoRegister<AutomationBlocker>;
 
         /** @brief 지금 기다리는 조건 하나(이름 · 무엇 · 진척)입니다. 기다리는 것이 없으면 이름이 nullptr 입니다. */
@@ -298,14 +302,23 @@ namespace sw
             [[nodiscard]] bool isWaiting() const { return _pName != nullptr; }
         };
 
-        const utf8*                          _pName{}; ///< 로그 · 중복 판정 · `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 칸 이름입니다.
-        AutomationReadinessFunction          _pReadiness{};
-        AutomationBlockScope                 _scope{};               ///< 등록 매크로가 꼭 받는다(`SW_AUTOMATION_BLOCKER`)
-        AutomationConditionConfigureFunction _pConfigure{ nullptr }; ///< 문턱을 받는 함수(없으면 문턱이 없는 조건)
+        const utf8*                          _pName; ///< 로그 · 중복 판정 · `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 칸 이름입니다.
+        AutomationReadinessFunction          _pReadiness;
+        AutomationBlockScope                 _scope;      ///< 무엇을 미루는가. 등록 줄에 꼭 적는다
+        AutomationConditionConfigureFunction _pConfigure; ///< 문턱(`_mapConditionThreshold.<이름>`)을 받는 함수. 칸이 없으면 시나리오가 읽기 오류로 시작하지 않는다. 없으면 문턱이 없는 조건이다
 
         static constexpr const utf8* kEntryType = "Automation blocker";
         /// 남은 캡처 일(`countPendingCaptureJobs`)을 내는 감시 값의 이름. 실패 문구가 시나리오에 적을 수 있는 이름을 대게 한다(등록은 `CaptureWatches.cpp`)
         static constexpr const utf8* kPendingCaptureWatch = "Assets.Pending";
+
+        /** @brief 기본값이 없는 @p scope 를 빠뜨린 등록 줄이 컴파일되지 않게 생성자를 둡니다. */
+        constexpr AutomationBlocker( const utf8* pName, AutomationReadinessFunction pReadiness, AutomationBlockScope scope, AutomationConditionConfigureFunction pConfigure = nullptr )
+            : _pName{ pName }
+            , _pReadiness{ pReadiness }
+            , _scope{ scope }
+            , _pConfigure{ pConfigure }
+        {
+        }
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pReadiness != nullptr; }
@@ -340,14 +353,14 @@ namespace sw
 
     /**
      * @struct AutomationScenarioResetRegistration
-     * @brief 체인의 다음 단계 앞에서 에디터가 자기 세션을 새 프로세스처럼 되돌리는 등록 항목입니다(`SW_AUTOMATION_SCENARIO_RESET`). 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
+     * @brief 체인의 다음 단계 앞에서 에디터가 자기 세션을 새 프로세스처럼 되돌리는 등록 항목입니다(`SW_STATIC_REGISTRATION`). 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
      * @details 세션은 단계마다 전역 변수 · 사용자 설정을 되돌리고 게임을 다시 시작한다(`AutomationSessionSubsystem::startStage`) — 게임과 함께 사라질 엔진 · 모듈 상태는 서브시스템이
      *          스스로 비우므로(`Subsystem::resetGameInstanceState`) 여기에 등록하지 않는다. 여기는 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)만이다 — 되돌리지 않으면 앞 단계가 연 팝업 · 닫은 패널이 다음 단계의 클릭을 막았다
      *          (혼자 돌면 통과하는 시나리오가 체인에서 졌다). 언리얼 PIE 가 플레이마다 새 GameInstance 를 만드는 것과 같은 자리를 모듈 상태까지 넓힌다.
      */
     struct AutomationScenarioResetRegistration
     {
-        /** @brief `SW_AUTOMATION_SCENARIO_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
         using AutoRegister = NamedEntryAutoRegister<AutomationScenarioResetRegistration>;
 
         static constexpr const utf8* kEntryType = "Automation stage reset";
@@ -393,26 +406,3 @@ namespace sw
 #define SW_AUTOMATION_STEP( id, pType, pRun, schema, desc, source ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );         \
     SW_STATIC_REGISTRATION( AutomationStepRegistration, id, desc, "" pType, pRun, schema, ::sw::AutomationReadSource::source )
-
-/**
- * @brief 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 @p scope 가 정한 것을 미룬다.
- * @param scope `AutomationBlockScope` 열거자 낱말이다. `Start`(로딩 화면) · `Clock`(결과를 늦게 내는 백그라운드 작업) · `Finish`(끝나기 전에만 기다릴 뒤의 일)
- *              · `Capture`(입력은 막지 않고 그림만 덮는 화면 페이드). 문턱을 받는 정착 조건은 `SW_AUTOMATION_STABILITY_CONDITION` 이다.
- */
-#define SW_AUTOMATION_BLOCKER( id, pName, pReadiness, scope )  \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_BLOCKER" ); \
-    SW_STATIC_REGISTRATION( AutomationBlocker, id, pName, pReadiness, ::sw::AutomationBlockScope::scope )
-
-/**
- * @brief 사진 앞 렌더 정착 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그 상태(TAA 기록 · 노출 적응)를 만든 기능이 제 폴더에서 등록한다(`AutomationBlockScope::RenderStable`).
- * @param pConfigure 문턱(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold.<pName>`)을 받는 함수(`AutomationConditionConfigureFunction`) — 칸이 없으면 시나리오가 읽기 오류로 시작하지 않는다
- */
-#define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STABILITY_CONDITION" );     \
-    SW_STATIC_REGISTRATION( AutomationBlocker, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
-
-// 배포 분기는 두지 않는다. EngineDev 를 링크하지 않는 타깃(배포 · 키트 · 게임)은 `SW_DEV_ENGINE_API` 가 없어 컴파일에서 멈춘다(키트는 TargetLayers 가드가 `Dev/` include 부터 막는다).
-/** @brief 단계 되돌리기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_AUTOMATION_SCENARIO_RESET( id, pName, pFunction )          \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENARIO_RESET" ); \
-    SW_STATIC_REGISTRATION( AutomationScenarioResetRegistration, id, pName, pFunction )

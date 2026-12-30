@@ -132,7 +132,7 @@ DEV_COMMAND = "command"
 DEV_STEP = "step"
 DEV_HUD = "hud"
 DEV_REGISTRATION_TYPES = (DEV_WATCH, DEV_COMMAND, DEV_STEP, DEV_HUD)
-#: 등록 줄의 머리. 매크로 이름은 접두로 받아 종류가 늘어도 따라온다(`SW_DEV_SCENE_COMMAND` · `SW_AUTOMATION_PANEL_FIELD_WATCH`).
+#: 등록 줄의 머리. 매크로 이름은 접두로 받아 종류가 늘어도 따라온다(`SW_AUTOMATION_WALL_WATCH` · `SW_AUTOMATION_PANEL_WATCH`).
 #: 둘째 인자(이름)가 문자열 하나인 줄만 읽는다 — 이어 붙인 글 · 상수는 이름이 정해지지 않고, 매크로 정의(`#define SW_DEV_COMMAND( varName, pName, …)`)는 맞지 않는다.
 DEV_REGISTRATION_HEAD = re.compile(r'\b(?:(?P<watch>SW_AUTOMATION_\w*WATCH)|(?P<command>SW_DEV_\w*COMMAND)|(?P<step>SW_AUTOMATION_STEP)|(?P<hud>SW_DEBUG_HUD_(?:CATEGORY|SECTION)))'
                                    r'\(\s*\w+\s*,\s*"(?P<name>[^"\\\n]+)"\s*[,)]')
@@ -158,7 +158,7 @@ def find_dev_registrations(text: str) -> list[DevRegistration]:
     """
     글 안의 개발 등록 줄(`SW_AUTOMATION_*WATCH` · `SW_DEV_*COMMAND` · `SW_AUTOMATION_STEP` · `SW_DEBUG_HUD_CATEGORY | SECTION`)을 차례로 찾는다.
     참조 0 린트(feature-refs) · 바뀐 소스가 닿는 시나리오(affected_tests) · 배포 이름 검사(shipping_check)가 같은 읽기를 쓴다 —
-    저마다 정규식을 두었을 때 린트는 설명 글의 `;` 에서 끊겨 등록 줄 35 개를 놓쳤고 `SW_DEV_SCENE_COMMAND` 를 보지 않았다.
+    저마다 정규식을 두었을 때 린트는 설명 글의 `;` 에서 끊겨 등록 줄 35 개를 놓쳤고 씬 명령의 등록 매크로를 보지 않았다.
     닫는 괄호가 없는 머리(글이 잘린 자리)는 등록으로 세지 않는다.
     """
     list_registration: list[DevRegistration] = []

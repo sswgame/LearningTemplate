@@ -431,7 +431,7 @@ namespace sw
                     "Press the water surface at world x z down by depth within radius (meters); the dent spreads as rings on the water channel of the surface deform layer",
                     &EnvironmentWatchesInternal::runRipple );
 
-    SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &EnvironmentWatchesInternal::getFoliageFollowingTerrainReadiness, Capture );
+    SW_STATIC_REGISTRATION( AutomationBlocker, foliageFollowingTerrain, "FoliageFollowingTerrain", &EnvironmentWatchesInternal::getFoliageFollowingTerrainReadiness, AutomationBlockScope::Capture );
 
     SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",
                          &EnvironmentWatchesInternal::tryGetVisibleTriangles, DrawnFrame );

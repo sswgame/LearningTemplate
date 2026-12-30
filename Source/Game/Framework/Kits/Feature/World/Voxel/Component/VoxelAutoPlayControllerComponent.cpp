@@ -27,7 +27,7 @@ namespace sw
     /**
      * @class VoxelAutoPlayControllerComponent
      * @brief 자동 플레이가 켜지면 디렉터가 `_autoPlayPrefab` 으로 스폰해서 플레이어 폰에 빙의시키는 조종자입니다.
-     *        게임의 자동 플레이 변수(`SW_GAME_AUTOPLAY`)와 에디터 툴바의 스위치가 같은 스위치를 켜고 끕니다. 끄면 플레이어 조종자가 폰을 다시 가져갑니다.
+     *        게임의 자동 플레이 변수(`GameAutoplayRegistration`)와 에디터 툴바의 스위치가 같은 스위치를 켜고 끕니다. 끄면 플레이어 조종자가 폰을 다시 가져갑니다.
      * @details 몸(`VoxelPlayerComponent`)에는 자동 플레이용 분기가 없습니다. 트리가 플레이어와 같은 의도(이동, 조종 회전, `Voxel.Jump`, `Voxel.Break`, `Voxel.Place`)를 냅니다.
      *          감각은 한 주기(기본 12초)의 시계와 걷는 길을 블랙보드에 적습니다 — 주기 동안 앞으로 걸으며 천천히 돌고(앞 절반은 오른쪽, 뒤 절반은 왼쪽) 아래를 조금 본다.
      *          적는 것: `Playing` · `FocusPoint` · `WalkTarget` · `Blocked`(앞 블록이 막았다 — 월드는 이것을 위해서만 읽는다) · `InWater` · `CycleTime` · `PreviousCycleTime`,

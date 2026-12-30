@@ -164,5 +164,5 @@ namespace sw::editor
         drawReport( status );
     }
 
-    SW_EDITOR_MULTIPLAYER_TAB( MultiplayerConditionsTab, "conditions", 200, "Conditions" );
+    SW_EDITOR_REGISTER( EditorMultiplayerTabRegistration, MultiplayerConditionsTab, { "conditions", 200 }, "Conditions", &EditorExtensionRegistration::makeExtension<MultiplayerConditionsTab> );
 } // namespace sw::editor

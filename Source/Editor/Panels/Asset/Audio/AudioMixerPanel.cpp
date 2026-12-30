@@ -235,7 +235,8 @@ namespace sw::editor
     }
 
     SW_EDITOR_PANEL( AudioMixerPanel, AudioMixerPanel::kPanelID, EditorPanelCategory::Tool, AudioMixer );
-    SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel );
+    SW_EDITOR_REGISTER( EditorCommandRegistration, AudioMixerOpen,
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioMixerPanel>>( "window.audioMixer" ) );
 
     SW_AUTOMATION_WATCH( editorAudioMixerBusCount, "Editor.AudioMixerBusCount", "Mixer buses the Audio Mixer window lists",
                          &AudioMixerPanel::tryGetWatchValue<&AudioMixerViewModel::WatchValues::_busCount>, Simulation );

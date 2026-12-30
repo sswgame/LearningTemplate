@@ -23,9 +23,9 @@ namespace
     class ScopedCommand
     {
     public:
-        /** @param secretArgumentMask 가릴 인자 자리 비트(콘솔 가림은 등록이 밝힌 자리만 본다). */
-        ScopedCommand( const utf8* pName, const utf8* pUsage, DevCommandFunction pFunc, uint32 secretArgumentMask = 0 )
-            : _command{ pName, pUsage, "help", pFunc, nullptr, nullptr, nullptr, secretArgumentMask }
+        /** @param trait 비밀 인자를 받는 명령의 성질(콘솔 가림은 등록이 밝힌 자리만 본다). */
+        ScopedCommand( const utf8* pName, const utf8* pUsage, DevCommandFunction pFunc, DevCommandTrait trait = {} )
+            : _command{ pName, pUsage, "help", pFunc, trait }
             , _registration{ engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().subscribeEntry( &_command ) }
         {
         }
@@ -89,7 +89,7 @@ SW_TEST_CASE( DevConsoleTest, CommandFailureIsAFailedLine )
 SW_TEST_CASE( DevConsoleTest, SecretArgumentStaysOutOfHistoryAndOutput )
 {
     // 틀리면: 친 줄을 그대로 남기면 출력 · 기록 단언이, 가린 줄로 실행하면 답 단언이 진다.
-    const ScopedCommand command( "test.secretlogin", "test.secretlogin <account> <password>", &runSecretLogin, 1u << 2 );
+    const ScopedCommand command( "test.secretlogin", "test.secretlogin <account> <password>", &runSecretLogin, DevCommandTrait::secretArguments<1u << 2>() );
     SW_REQUIRE_TRUE( command.isRegistered() );
     DevConsole console( nullptr );
     SW_EXPECT_TRUE( console.submit( "test.secretlogin alice hunter2" ) == DevConsoleResult::Ok );

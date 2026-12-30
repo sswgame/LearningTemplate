@@ -19,7 +19,8 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PREFERENCES_PAGE( DebugHUDSubsystem, "debug_hud", "Editor/Debug HUD", 360, &EditorDebugHUDControls::drawPreferencesPage );
+    SW_EDITOR_REGISTER( EditorPreferencesRegistration, DebugHUDSubsystem, { "debug_hud", 360 }, "Editor/Debug HUD", &EditorPreferencesPageNone::getType, nullptr, nullptr, nullptr,
+                        &EditorDebugHUDControls::drawPreferencesPage, SW_FALSE );
 
     void EditorDebugHUDControls::drawMasterToggle( const utf8* pMark )
     {

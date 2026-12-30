@@ -215,9 +215,9 @@ namespace sw
     SW_AUTOMATION_WATCH( animationEvaluatedBones, "Animation.EvaluatedBones", "Bones the skeletalMeshes that built their own pose evaluated last frame (bone LOD skips the rest)",
                          &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedBoneCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getSkeletalMeshCount>, Simulation );
-    SW_AUTOMATION_SCENE_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
-                               "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",
-                               &AnimationWatchesInternal::tryGetBlendSpaceActiveSamples, Simulation );
+    SW_AUTOMATION_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
+                         "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",
+                         &AnimationWatchesInternal::tryGetBlendSpaceActiveSamples, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( rigOutput, "Rig.Output", "Output named key ('<node>.<output>') of the rig node on target, from the last evaluation", &AnimationWatchesInternal::tryGetRigOutput, true,
                                true, Simulation );

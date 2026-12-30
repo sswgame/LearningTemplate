@@ -70,16 +70,16 @@ namespace sw::editor
     };
 
     SW_EDITOR_PANEL( TexturePreviewPanel, TexturePreviewPanel::kPanelID, EditorPanelCategory::Tool, TexturePreview );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewChannel, "Editor.TexturePreviewChannel", "RenderTargetChannel name of the channel the Texture Preview panel shows",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_channel, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewMip, "Editor.TexturePreviewMip", "Mip level shown in the Texture Preview panel",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_mip, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewMipCount, "Editor.TexturePreviewMipCount", "Mip levels of the texture open in the Texture Preview panel, 0 when none is read",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_mipCount, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewFormat, "Editor.TexturePreviewFormat", "DXGI format number of the texture open in the Texture Preview panel, 0 when none is read",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_format, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewImageWidth, "Editor.TexturePreviewImageWidth", "Width of the decoded mip image in the Texture Preview panel, 0 while it is being decoded",
-                                     TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_imageWidth, Simulation );
+    SW_AUTOMATION_WATCH( editorTexturePreviewChannel, "Editor.TexturePreviewChannel", "RenderTargetChannel name of the channel the Texture Preview panel shows",
+                         (&EditorPanelWatch::readField<&TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_channel>), Simulation );
+    SW_AUTOMATION_WATCH( editorTexturePreviewMip, "Editor.TexturePreviewMip", "Mip level shown in the Texture Preview panel",
+                         (&EditorPanelWatch::readField<&TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_mip>), Simulation );
+    SW_AUTOMATION_WATCH( editorTexturePreviewMipCount, "Editor.TexturePreviewMipCount", "Mip levels of the texture open in the Texture Preview panel, 0 when none is read",
+                         (&EditorPanelWatch::readField<&TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_mipCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorTexturePreviewFormat, "Editor.TexturePreviewFormat", "DXGI format number of the texture open in the Texture Preview panel, 0 when none is read",
+                         (&EditorPanelWatch::readField<&TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_format>), Simulation );
+    SW_AUTOMATION_WATCH( editorTexturePreviewImageWidth, "Editor.TexturePreviewImageWidth", "Width of the decoded mip image in the Texture Preview panel, 0 while it is being decoded",
+                         (&EditorPanelWatch::readField<&TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_imageWidth>), Simulation );
 
     TexturePreviewPanel::TexturePreviewPanel()
         : EditorDocumentPanel{ EditorAssetType{ Texture2D::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }

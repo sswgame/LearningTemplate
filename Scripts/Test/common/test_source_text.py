@@ -59,7 +59,7 @@ class StripCodeTest(unittest.TestCase):
 class DevRegistrationTest(unittest.TestCase):
     def test_registration_spans_skip_text_inside_literals(self) -> None:
         text = ('SW_AUTOMATION_QUERY_WATCH( w, "A.Slot", "slot it shows; -1 when closed (or none)", &read, false,\n false, Simulation );\n'
-                'SW_DEV_SCENE_COMMAND( c, "a.scene", "a.scene <x>", "tip", &run );\n'
+                'SW_DEV_COMMAND( c, "a.scene", "a.scene <x>", "tip", &run );\n'
                 'SW_AUTOMATION_STEP( s, "Tap", nullptr, AutomationStepSchema::of<Params>( &validate ), AutomationStepDesc{}.withPrepare( &prepare ), Simulation );\n'
                 'SW_DEBUG_HUD_CATEGORY( h, "physics", "Physics", 50, kNone, &write, &draw, "Physics" );\ntail')
         list_registration = find_dev_registrations(text)

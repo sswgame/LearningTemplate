@@ -215,47 +215,45 @@ namespace sw::editor
     SW_EDITOR_PANEL( UIPreviewPanel, UIPreviewPanel::kPanelID, EditorPanelCategory::Tool, UIPreview );
 
     // 열린 패널이 문서를 그린 프레임의 값이다(`findWatchValues`). 고른 위젯의 칸은 고른 것이 없으면 값이 없다(`findSelectedWatchValues`).
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_widgetCount, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewFirstTextBytes, "Editor.UIPreviewFirstTextBytes",
-                                     "UTF-8 bytes of the displayed text of the first text widget in the UI Preview (longer in an expanding pseudo-language)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_firstTextBytes, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewRightToLeft, "Editor.UIPreviewRightToLeft", "1 when the UI Preview root lays out right to left (qps-plocm)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bRightToLeft, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewHoveredOrdinal, "Editor.UIPreviewHoveredOrdinal",
-                                     "Document-order index of the widget under the simulated pointer in the UI Preview, -1 when none",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_hoveredOrdinal, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewHoveredFocusable, "Editor.UIPreviewHoveredFocusable", "1 when the widget under the simulated pointer can take focus (a button)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bHoveredFocusable, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewFocusedOrdinal, "Editor.UIPreviewFocusedOrdinal",
-                                     "Document-order index of the focused widget in the UI Preview (set by the navigation buttons), -1 when none",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_focusedOrdinal, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSelectedOpacity, "Editor.UIPreviewSelectedOpacity", "Opacity of the widget selected in the UI Preview (no value without a selection)",
-                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_selectedOpacity, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "1 when the UI Preview has edits not yet written to the document",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bDirty, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewAnimationTime, "Editor.UIPreviewAnimationTime", "Playback time (seconds) of the animation chosen in the UI Preview, 0 when it is not playing",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_animationTime, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewAnimationPlaying, "Editor.UIPreviewAnimationPlaying", "1 while the animation chosen in the UI Preview is playing (a paused one counts as stopped)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bAnimationPlaying, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewTextureReady, "Editor.UIPreviewTextureReady", "1 once the UI Preview render texture is registered with ImGui and the picture is drawn",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bTextureReady, Render );
+    SW_AUTOMATION_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_widgetCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewFirstTextBytes, "Editor.UIPreviewFirstTextBytes",
+                         "UTF-8 bytes of the displayed text of the first text widget in the UI Preview (longer in an expanding pseudo-language)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_firstTextBytes>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewRightToLeft, "Editor.UIPreviewRightToLeft", "1 when the UI Preview root lays out right to left (qps-plocm)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bRightToLeft>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewHoveredOrdinal, "Editor.UIPreviewHoveredOrdinal", "Document-order index of the widget under the simulated pointer in the UI Preview, -1 when none",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_hoveredOrdinal>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewHoveredFocusable, "Editor.UIPreviewHoveredFocusable", "1 when the widget under the simulated pointer can take focus (a button)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bHoveredFocusable>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewFocusedOrdinal, "Editor.UIPreviewFocusedOrdinal", "Document-order index of the focused widget in the UI Preview (set by the navigation buttons), -1 when none",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_focusedOrdinal>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewSelectedOpacity, "Editor.UIPreviewSelectedOpacity", "Opacity of the widget selected in the UI Preview (no value without a selection)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_selectedOpacity>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "1 when the UI Preview has edits not yet written to the document",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bDirty>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewAnimationTime, "Editor.UIPreviewAnimationTime", "Playback time (seconds) of the animation chosen in the UI Preview, 0 when it is not playing",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_animationTime>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewAnimationPlaying, "Editor.UIPreviewAnimationPlaying", "1 while the animation chosen in the UI Preview is playing (a paused one counts as stopped)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bAnimationPlaying>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewTextureReady, "Editor.UIPreviewTextureReady", "1 once the UI Preview render texture is registered with ImGui and the picture is drawn",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bTextureReady>), Render );
     // 활동 수 없음: 저장한 파일의 OS 파일 감시 알림 하나를 기다린다 — 알림 앞에 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorUIPreviewReloadedAfterSave, "Editor.UIPreviewReloadedAfterSave",
                               "1 once the UI Preview rebuilt its tree from the file after the last Save (proves the write reached the document)",
-                              (&EditorPanelWatch::readField<UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bReloadedAfterSave>), nullptr, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSlotEditable, "Editor.UIPreviewSlotEditable",
-                                     "1 when the selected widget's slot can be dragged by handles (its parent is a canvas panel); no value without a selection",
-                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_bSlotEditable, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSelectedOffsetMinX, "Editor.UIPreviewSelectedOffsetMinX", "Slot _offsetMin._x of the selected widget (a handle drag changes it)",
-                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_selectedOffsetMinX, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewPaletteCount, "Editor.UIPreviewPaletteCount", "Widget types the UI Preview palette lists (every constructible Widget subclass)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_paletteCount, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSlotEditCount, "Editor.UIPreviewSlotEditCount",
-                                     "Slot edits applied in the UI Preview (canvas handles, Slot fields, box order and grid cell handles; one undo entry each)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_slotEditCount, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewLanguageIndex, "Editor.UIPreviewLanguageIndex", "Row of the UI Preview language combo (0 = the game language)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_languageIndex, Simulation );
+                              (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bReloadedAfterSave>), nullptr, Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewSlotEditable, "Editor.UIPreviewSlotEditable",
+                         "1 when the selected widget's slot can be dragged by handles (its parent is a canvas panel); no value without a selection",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_bSlotEditable>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewSelectedOffsetMinX, "Editor.UIPreviewSelectedOffsetMinX", "Slot _offsetMin._x of the selected widget (a handle drag changes it)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_selectedOffsetMinX>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewPaletteCount, "Editor.UIPreviewPaletteCount", "Widget types the UI Preview palette lists (every constructible Widget subclass)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_paletteCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewSlotEditCount, "Editor.UIPreviewSlotEditCount",
+                         "Slot edits applied in the UI Preview (canvas handles, Slot fields, box order and grid cell handles; one undo entry each)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_slotEditCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorUIPreviewLanguageIndex, "Editor.UIPreviewLanguageIndex", "Row of the UI Preview language combo (0 = the game language)",
+                         (&EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_languageIndex>), Simulation );
 
     UIPreviewPanel::UIPreviewPanel()
         : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, EditorDocumentLoadPolicy::OnOpen, kInitialSize ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다

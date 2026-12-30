@@ -99,6 +99,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( Billboard, "billboard", 50, SW_EDITOR_ICON_NAME( "LightPoint" ), SW_LOCKEYREF( "EdVisualizer", "BillboardLabel" ),
-                                 SW_LOCKEYREF( "EdVisualizer", "BillboardTip" ), true, &BillboardVisualizerInternal::gather );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, Billboard, { "billboard", 50 }, SW_EDITOR_ICON_NAME( "LightPoint" ), true, SW_LOCKEYREF( "EdVisualizer", "BillboardLabel" ),
+                        SW_LOCKEYREF( "EdVisualizer", "BillboardTip" ), &BillboardVisualizerInternal::gather );
 } // namespace sw::editor

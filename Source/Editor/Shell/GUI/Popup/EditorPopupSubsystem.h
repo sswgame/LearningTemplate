@@ -18,7 +18,8 @@ namespace sw::editor
 
     /**
      * @struct EditorPopupRegistration
-     * @brief 팝업 한 종류의 등록 줄입니다. 팝업의 .cpp 가 `SW_EDITOR_POPUP` 으로 둡니다. id 는 팝업의 `kPopupID` 입니다.
+     * @brief 팝업 한 종류의 등록 줄입니다. 팝업의 .cpp 가 한 줄 둡니다. id 는 팝업의 `kPopupID` 이고, 순서가 작을수록 먼저 그린다(뒤의 것이 위에 그려진다).
+     * @code SW_EDITOR_REGISTER( EditorPopupRegistration, QuickSearchPopup, { QuickSearchPopup::kPopupID, 100 }, &EditorExtensionRegistration::makeExtension<QuickSearchPopup> ); @endcode
      */
     struct EditorPopupRegistration : EditorExtensionRegistration
     {
@@ -74,7 +75,7 @@ namespace sw::editor
         };
 
         EditorPopup* findPopup( string_view id );
-        /** @brief `SW_EDITOR_POPUP` 으로 등록된 팝업을 순서대로 만들어 둡니다. 두 번째 부름부터는 등록 목록과 맞추기만 합니다. */
+        /** @brief 등록된 팝업(`EditorPopupRegistration`)을 순서대로 만들어 둡니다. 두 번째 부름부터는 등록 목록과 맞추기만 합니다. */
         void registerDefaultPopups();
         void clear();
 
@@ -83,11 +84,3 @@ namespace sw::editor
         uint32        _syncedGeneration{ constant::InvalidIndex::kUint32 }; ///< 마지막으로 맞춘 등록 세대(맞춘 적이 없으면 kUint32)
     };
 } // namespace sw::editor
-
-/**
- * @brief 팝업 종류를 그 팝업의 .cpp 에서 등록합니다. 예: `SW_EDITOR_POPUP( QuickSearchPopup, 100 );`
- * @param TPopup 기본 생성자와 `static constexpr const utf8* kPopupID` 가 있는 `EditorPopup` 구현
- * @param order  그리기 순서(작을수록 먼저 — 뒤의 것이 위에 그려집니다)
- */
-#define SW_EDITOR_POPUP( TPopup, order ) \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPopupRegistration, Popup_##TPopup, { TPopup::kPopupID, order }, []() -> ::sw::unique_ptr<::sw::editor::EditorPopup> { return ::sw::make_unique<TPopup>(); } )

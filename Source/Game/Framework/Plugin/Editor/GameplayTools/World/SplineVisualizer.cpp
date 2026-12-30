@@ -58,6 +58,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( Splines, "gameplay.splines", SplineVisualizerInternal::kVisualizerOrder, SW_EDITOR_ICON_NAME( "Spline" ), SW_LOCKEYREF( "EdPluginVisualizer", "SplinesLabel" ),
-                                 SW_LOCKEYREF( "EdPluginVisualizer", "SplinesTip" ), true, &SplineVisualizerInternal::gatherCurves );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, Splines, { "gameplay.splines", SplineVisualizerInternal::kVisualizerOrder }, SW_EDITOR_ICON_NAME( "Spline" ), true,
+                        SW_LOCKEYREF( "EdPluginVisualizer", "SplinesLabel" ), SW_LOCKEYREF( "EdPluginVisualizer", "SplinesTip" ), &SplineVisualizerInternal::gatherCurves );
 } // namespace sw::editor

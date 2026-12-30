@@ -29,5 +29,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( SpriteComponent, &InspectorComponentEditModel::getSpriteComponentType, SpriteComponentInspector );
+    SW_EDITOR_REGISTER( EditorInspectorRegistration, SpriteComponentInspector, { "SpriteComponent", 0 }, &InspectorComponentEditModel::getSpriteComponentType,
+                        &EditorExtensionRegistration::makeExtension<SpriteComponentInspector> );
 } // namespace sw::editor

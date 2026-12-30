@@ -1,6 +1,6 @@
 /**
  * @file PropertyDrawerSelfTests.cpp
- * @brief 인스펙터 프로퍼티 그리기 확장 등록(`SW_EDITOR_PROPERTY_DRAWER`)의 에디터 자체 테스트입니다.
+ * @brief 인스펙터 프로퍼티 그리기 확장 등록(`EditorPropertyDrawerRegistration`)의 에디터 자체 테스트입니다.
  */
 #include "pch.h"
 
@@ -37,7 +37,8 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PROPERTY_DRAWER( SelfTestDrawerType, "SelfTestDrawerType", PropertyDrawerSelfTestsInternal::SelfTestPropertyDrawer );
+    SW_EDITOR_REGISTER( EditorPropertyDrawerRegistration, SelfTestDrawerType, { "SelfTestDrawerType", 0 },
+                        &EditorExtensionRegistration::makeExtension<PropertyDrawerSelfTestsInternal::SelfTestPropertyDrawer> );
     SW_EDITOR_SELF_TEST( inspector, propertyDrawerRegistered, &PropertyDrawerSelfTestsInternal::runPropertyDrawerRegistered )
 
     SW_TEST_FILE_END()

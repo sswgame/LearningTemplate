@@ -156,7 +156,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Settings` | 실행 중 바꾸는 사용자 · 게임 설정, 프로젝트 전역 엔진 표(`PhysicsSettings`), 프로젝트 설정 파일 안의 섹션(`RenderSettings`), 컴포넌트 하나의 연출 · 물성 값 묶음(`FogSettings` — 언리얼 `FPostProcessSettings`) |
 | `Rules` | 키트 · 게임 규칙 값 묶음(`MatgoRules` · `AutosaveRules`, 카탈로그의 `<Rules …/>` 줄). `initialize` 에 넘겨도 규칙 값이면 `Rules`, 크기 · 자리처럼 만들 때만 쓰는 값은 `Desc`(`InventoryDesc`) |
 | `Data` | 파일 내용 · 바이트 · GPU · 그리기 자료 묶음(`MeshAssetData` · `CanvasFrameData`)과 GAS 용어(`AbilityEventData`). 저작 정의는 `Def`, 만들기 인자는 `Desc`, 규칙 값은 `Rules` |
-| `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings` |
+| `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `EditorPreferencesAutoRegister`). 게임 · 프로젝트 설정은 `Settings` |
 | `Params` | 호출 인자를 한 값으로 묶은 것. `Options` 꼬리 금지(호출 선택 · 명령줄 인자도 `Params`, 만들기 · 등록 서술은 `Desc`) |
 | `Context` | 호출 · 패스 · 프레임 하나 동안 피호출자에게 넘기는 환경. 주인이 보관하는 대상별 기록은 `Record` |
 | `Unit` | 게임플레이 단위, `AnimationSubsystem` 의 애니메이션 스켈레탈 메시, 또는 측정 단위 |

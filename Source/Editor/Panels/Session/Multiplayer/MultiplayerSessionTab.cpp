@@ -330,5 +330,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_MULTIPLAYER_TAB( MultiplayerSessionTab, "session", 100, "Session" );
+    SW_EDITOR_REGISTER( EditorMultiplayerTabRegistration, MultiplayerSessionTab, { "session", 100 }, "Session", &EditorExtensionRegistration::makeExtension<MultiplayerSessionTab> );
 } // namespace sw::editor

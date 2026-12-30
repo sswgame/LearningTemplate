@@ -95,7 +95,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_STATUS_BAR_ITEM( LightProbeBake, "light_probe_bake", 90, &EditorStatusBarItemsInternal::drawLightProbeBake );
-    SW_EDITOR_STATUS_BAR_ITEM( ReflectionProbeBake, "reflection_probe_bake", 91, &EditorStatusBarItemsInternal::drawReflectionProbeBake );
-    SW_EDITOR_STATUS_BAR_ITEM( AssetImport, "asset_import", 95, &EditorStatusBarItemsInternal::drawAssetImport );
+    SW_EDITOR_REGISTER( EditorStatusBarItemRegistration, LightProbeBake, { "light_probe_bake", 90 }, &EditorStatusBarItemsInternal::drawLightProbeBake );
+    SW_EDITOR_REGISTER( EditorStatusBarItemRegistration, ReflectionProbeBake, { "reflection_probe_bake", 91 }, &EditorStatusBarItemsInternal::drawReflectionProbeBake );
+    SW_EDITOR_REGISTER( EditorStatusBarItemRegistration, AssetImport, { "asset_import", 95 }, &EditorStatusBarItemsInternal::drawAssetImport );
 } // namespace sw::editor

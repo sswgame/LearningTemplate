@@ -193,11 +193,11 @@ namespace sw
         }
     }
 
-    SW_DEV_SCENE_COMMAND( DebugHUDPrint, "hud.print", "hud.print <section> [filter]", "Run one debug HUD section once and print its lines to the log (no HUD needed; Output Log and scenarios read it)",
-                          &DebugHUDSectionLinesInternal::runPrint );
-    SW_DEV_SCENE_COMMAND( DebugHUDSort, "hud.sort", "hud.sort <section> <label|value> <asc|desc> [filter]", "Print one debug HUD section sorted and filtered like the Debug Stats window",
-                          &DebugHUDSectionLinesInternal::runSort );
-    SW_DEV_SCENE_COMMAND( DebugHUDCSV, "hud.csv", "hud.csv <section> <file> [filter]", "Write one debug HUD section to a CSV file under DebugStats/", &DebugHUDSectionLinesInternal::runCSV );
+    SW_DEV_COMMAND( DebugHUDPrint, "hud.print", "hud.print <section> [filter]", "Run one debug HUD section once and print its lines to the log (no HUD needed; Output Log and scenarios read it)",
+                    &DebugHUDSectionLinesInternal::runPrint );
+    SW_DEV_COMMAND( DebugHUDSort, "hud.sort", "hud.sort <section> <label|value> <asc|desc> [filter]", "Print one debug HUD section sorted and filtered like the Debug Stats window",
+                    &DebugHUDSectionLinesInternal::runSort );
+    SW_DEV_COMMAND( DebugHUDCSV, "hud.csv", "hud.csv <section> <file> [filter]", "Write one debug HUD section to a CSV file under DebugStats/", &DebugHUDSectionLinesInternal::runCSV );
     SW_DEV_COMMAND( DebugHUDBudget, "hud.budget", "hud.budget <section|clear|reset> [line] [max]", "Warn when a HUD line value exceeds a limit", &DebugHUDSectionLinesInternal::runBudget );
 
     void DebugHUDSectionLines::applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy )

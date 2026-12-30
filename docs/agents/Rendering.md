@@ -128,7 +128,7 @@
 //                    이름     메뉴 묶음  입력                           출력                            설정
 SW_MATERIAL_GRAPH_NODE( Lerp, "Math", "A:any!|B:any!|T:float=0.5", "Out:any=lerp( $A, $B, $T )", "" );
 // 머티리얼 칸이 되는 노드: 마지막 인자 `HLSL 형식:프로퍼티 형식`, 설정 `Parameter` 가 칸 이름
-SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%Parameter", "Parameter:string=_value|Default:float=0|Min:float=0|Max:float=1", "float:Range" );
+SW_MATERIAL_GRAPH_NODE( ScalarParameter, "Parameter", "", "Out:float=%Parameter", "Parameter:string=_value|Default:float=0|Min:float=0|Max:float=1", "float:Range" );
 ```
 
 | 자리 | 문법 |
@@ -159,7 +159,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 ### 후처리 영역
 
-- 출력 노드 `PostProcessOutput` 이면 후처리 머티리얼. 화면 입력 노드(`SceneColor` · `SceneDepth` · `GBuffer*`)는 후처리 그래프에만, `Layer` 는 받지 않는다(`DomainMismatch`). 컴파일은 종류 이름 · 메뉴 묶음이 아니라 등록의 영역(`MaterialGraphNodeDomain`)을 본다. 새 화면 입력 노드는 `SW_MATERIAL_GRAPH_POST_PROCESS_NODE` 로 등록한다.
+- 출력 노드 `PostProcessOutput` 이면 후처리 머티리얼. 화면 입력 노드(`SceneColor` · `SceneDepth` · `GBuffer*`)는 후처리 그래프에만, `Layer` 는 받지 않는다(`DomainMismatch`). 컴파일은 종류 이름 · 메뉴 묶음이 아니라 등록의 영역(`MaterialGraphNodeDomain`)을 본다. 새 화면 입력 노드는 `SW_MATERIAL_GRAPH_NODE` 의 끝에 `MaterialGraphNodeDomain::PostProcess` 를 적는다.
 
 ### 오류
 

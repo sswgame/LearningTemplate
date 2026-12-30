@@ -32,7 +32,8 @@ namespace sw
 {
     // 자동 플레이 스위치다. 디렉터는 이 줄을 모르고 `GameModeComponent::isAutoPlayOn` 이 런타임 칸 `IGameAutoplayQuery` 로 읽는다(배포본은 씬 데이터 `_bAutoPlay` 뿐이다).
     SW_TEST_GLOBAL_VARIABLE( int32, gv_hubAutoPlay, 0, "Hub: 지금 씬의 디렉터가 자동 플레이한다 - 서부극은 기수를 가장 가까운 말에 태운다 (1=켜기)" );
-    SW_GAME_AUTOPLAY( gv_hubAutoPlay, "Hub", "The active scene's game mode plays by itself (the western rider mounts the nearest horse)" );
+    SW_STATIC_REGISTRATION( GameAutoplayRegistration, gv_hubAutoPlay, "Hub", "The active scene's game mode plays by itself (the western rider mounts the nearest horse)", "gv_hubAutoPlay",
+                            &gv_hubAutoPlay );
 
     namespace
     {
@@ -201,10 +202,10 @@ namespace sw
 
     // 서버가 알린 값 · 바닥 자리 감시 값은 그 컴포넌트의 `FUNCTION( Watch )` 다. 아래 둘은 감시 값만 쓰는 계산이라 여기 둔다.
     // 첫 짐승 체력은 복제 바이트를 풀어 읽고, 공격 준비는 서버 시계 추정의 앞섬을 뺀다.
-    SW_AUTOMATION_COMPONENT_WATCH( hubFirstCreatureHealth, "Hub.FirstCreatureHealth", "Replicated health of creature 100000 (no value while felled or unseen)", HubSimulationComponent,
-                                   &HubDevCommandsInternal::readFirstCreatureHealth, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( hubAttackReady, "Hub.AttackReady", "1 once the world's server clock is past the attack cooldown the server last sent", HubSimulationComponent,
-                                   &HubDevCommandsInternal::readAttackReady, Simulation );
+    SW_AUTOMATION_WATCH( hubFirstCreatureHealth, "Hub.FirstCreatureHealth", "Replicated health of creature 100000 (no value while felled or unseen)",
+                         &AutomationComponentWatch::read<&HubDevCommandsInternal::readFirstCreatureHealth>, Simulation );
+    SW_AUTOMATION_WATCH( hubAttackReady, "Hub.AttackReady", "1 once the world's server clock is past the attack cooldown the server last sent",
+                         &AutomationComponentWatch::read<&HubDevCommandsInternal::readAttackReady>, Simulation );
 
     SW_DEV_COMMAND( HubCards, "hub.cards", "hub.cards join [Shedding|Matgo|Poker] | leave | play | draw | choose <Go|Stop|Fold|Check|Call|Raise|AllIn> | auto",
                     "Sit at (shedding game by default) or leave a card table of the connected hub, play the server-offered default action (first legal card, Go, check or call), take the alternate (draw, Stop, fold), choose one offered action, or play the default action every turn until the game is over", &HubDevCommandsInternal::runCards );

@@ -28,12 +28,10 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorInspectorFavoriteMethodRows, "Editor.InspectorFavoriteMethodRows",
                                    "Starred FUNCTION rows the Inspector drew at the top of the method list in its last frame (the repeat-action list)", InspectorPanel,
                                    &InspectorPanel::getFavoriteMethodRowCount, Simulation );
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorInspectorCallTargets, "Editor.InspectorCallTargets",
-                                         "Objects the Inspector's last FUNCTION call reached (every selected object in a multi-selection)", InspectorPanel,
-                                         &InspectorPanel::getLastInvokeResult, &PropertyGridInvokeResult::_targetCount, Simulation );
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorInspectorCallFailures, "Editor.InspectorCallFailures",
-                                         "Objects on which the Inspector's last FUNCTION call failed (missing or unconvertible argument, function gone)", InspectorPanel,
-                                         &InspectorPanel::getLastInvokeResult, &PropertyGridInvokeResult::_failureCount, Simulation );
+    SW_AUTOMATION_WATCH( editorInspectorCallTargets, "Editor.InspectorCallTargets", "Objects the Inspector's last FUNCTION call reached (every selected object in a multi-selection)",
+                         (&EditorPanelWatch::readAnyField<&InspectorPanel::getLastInvokeResult, &PropertyGridInvokeResult::_targetCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorInspectorCallFailures, "Editor.InspectorCallFailures", "Objects on which the Inspector's last FUNCTION call failed (missing or unconvertible argument, function gone)",
+                         (&EditorPanelWatch::readAnyField<&InspectorPanel::getLastInvokeResult, &PropertyGridInvokeResult::_failureCount>), Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorInspectorFilledRows, "Editor.InspectorFilledRows",
                                    "Property rows the Inspector filled with values in its last frame (rows outside the visible area are not filled)", InspectorPanel, &InspectorPanel::getFilledRowCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorInspectorSkippedRows, "Editor.InspectorSkippedRows",

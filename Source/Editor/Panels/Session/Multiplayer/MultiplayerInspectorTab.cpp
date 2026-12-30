@@ -229,5 +229,5 @@ namespace sw::editor
         drawConsole();
     }
 
-    SW_EDITOR_MULTIPLAYER_TAB( MultiplayerInspectorTab, "inspector", 250, "Inspector" );
+    SW_EDITOR_REGISTER( EditorMultiplayerTabRegistration, MultiplayerInspectorTab, { "inspector", 250 }, "Inspector", &EditorExtensionRegistration::makeExtension<MultiplayerInspectorTab> );
 } // namespace sw::editor

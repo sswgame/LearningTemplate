@@ -139,7 +139,7 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 	sw_get_module_dependencies_of_type(${DEV_FEATURE_NAME} "Kit;GameFramework" list_linked_module)
 	sw_add_module_library(${DEV_FEATURE_NAME}
 		DEV_TYPE MODULE
-		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`SW_DEV_FEATURE` · `SW_DEV_COMMAND` · 감시 값)만 한다
+		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`DevFeatureEntry` · `SW_DEV_COMMAND` · 감시 값)만 한다
 		LOG_TAG "DevFeature"
 		FOLDER "Source/Dev/Features"
 		SOURCES ${list_dev_feature_source}

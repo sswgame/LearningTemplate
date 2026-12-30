@@ -2,7 +2,7 @@
  * @file EditorPanelWatch.h
  * @brief 열린 에디터 패널의 게터 하나를 읽는 감시 값입니다. "열린 패널 찾기, 닫혔으면 값 없음, 게터 값" 을 매크로 하나로 둡니다.
  * @details 패널은 컴포넌트도 서브시스템도 아니라서 반사 감시(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`)가 대상을 찾지 못하고, 패널 View 헤더는 반사 입력도 아니다.
- *          그래서 게임 탐침의 `SW_AUTOMATION_GETTER_WATCH` 와 같은 틀을 패널 쪽에 둔다. 값을 가공해야 하는 감시 값만 `SW_AUTOMATION_WATCH` 에 `EditorPanelWatch::readPanel` 을 쓰는 읽기 함수를 따로 적는다.
+ *          그래서 게임 탐침의 `AutomationComponentWatch` 와 같은 틀을 패널 쪽에 둔다. 값을 가공해야 하는 감시 값만 `SW_AUTOMATION_WATCH` 에 `EditorPanelWatch::readPanel` 을 쓰는 읽기 함수를 따로 적는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -16,7 +16,7 @@
 
 namespace sw::editor
 {
-    /** @brief 패널 감시 값의 몸통입니다. 매크로(`SW_AUTOMATION_PANEL_WATCH`)가 씁니다. */
+    /** @brief 패널 감시 값의 몸통입니다. 게터 하나는 `SW_AUTOMATION_PANEL_WATCH`, 게시한 묶음의 칸은 `SW_AUTOMATION_WATCH` 에 `readField` 를 줍니다. */
     struct EditorPanelWatch
     {
         /** @brief 읽기 함수 꼴 `bool ( TValue& ) const` 의 값 형식입니다. 인자 없는 게터면 void 입니다. */
@@ -82,12 +82,16 @@ namespace sw::editor
         }
 
         /**
-         * @brief @p TPanel 이 게시한 값 묶음(@p TValues) 의 칸 @p TField 를 읽습니다. 패널 찾기는 `readPanel` 과 같습니다.
-         * @details @p TValues 는 묶음 참조를 내는 인자 없는 const 게터이거나, 값이 없을 때 nullptr 을 내는 포인터 게터입니다(nullptr 이면 값이 없다).
+         * @brief 열린 패널이 게시한 값 묶음(@p TValues)의 칸 @p TField 를 읽습니다. 패널 찾기는 `readPanel` 과 같습니다.
+         * @details @p TValues 는 묶음 참조를 내는 인자 없는 const 게터이거나, 값이 없을 때 nullptr 을 내는 포인터 게터입니다(nullptr 이면 값이 없다). 패널 형식은 그 게터에서 나온다.
+         * @code
+         *     SW_AUTOMATION_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "…", ( &EditorPanelWatch::readField<&UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bDirty> ), Simulation );
+         * @endcode
          */
-        template <typename TPanel, auto TValues, auto TField, bool bOpenOnly = true>
+        template <auto TValues, auto TField, bool bOpenOnly = true>
         [[nodiscard]] static bool readField( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
+            using TPanel = typename AutomationGetterOwner<decltype( TValues )>::Type;
             return readPanel<TPanel, bOpenOnly>( [&outValue]( const TPanel& panel )
             {
                 const auto& values = ( panel.*TValues )();
@@ -104,11 +108,18 @@ namespace sw::editor
                 return true;
             } );
         }
+
+        /** @brief `readField` 와 같되 닫힌 패널도 읽습니다(마지막 그리기에 게시한 값). */
+        template <auto TValues, auto TField>
+        [[nodiscard]] static bool readAnyField( const GameObjectManager* pManager, AutomationWatchValue& outValue )
+        {
+            return readField<TValues, TField, false>( pManager, outValue );
+        }
     };
 } // namespace sw::editor
 
 /**
- * @brief 열린 @p TPanel 의 const 게터 @p pGetter 를 그대로 읽는 감시 값을 등록합니다(.cpp 의 파일 범위). 인자 차례는 `SW_AUTOMATION_GETTER_WATCH` 와 같습니다.
+ * @brief 열린 @p TPanel 의 const 게터 @p pGetter 를 그대로 읽는 감시 값을 등록합니다(.cpp 의 파일 범위).
  * @details 패널이 닫혀 있으면 값이 없다(`EditorPanelWatch::readPanel`). 등록 줄의 이름 글자는 `Scripts/verify/affected_tests.py` · `feature_refs` 가 읽는다.
  */
 #define SW_AUTOMATION_PANEL_WATCH( id, pName, pTooltip, TPanel, pGetter, source ) SW_AUTOMATION_WATCH( id, pName, pTooltip, (&::sw::editor::EditorPanelWatch::readGetter<TPanel, pGetter>), source )
@@ -117,16 +128,3 @@ namespace sw::editor
  * @brief `SW_AUTOMATION_PANEL_WATCH` 와 같되 닫힌 패널도 읽습니다. 창을 닫아도 남는 값(연 문서 · 자식 프로세스 · 에디터 전역 캐시)을 읽는 감시 값이 씁니다.
  */
 #define SW_AUTOMATION_ANY_PANEL_WATCH( id, pName, pTooltip, TPanel, pGetter, source ) SW_AUTOMATION_WATCH( id, pName, pTooltip, (&::sw::editor::EditorPanelWatch::readGetter<TPanel, pGetter, false>), source )
-
-/**
- * @brief 열린 @p TPanel 이 게시한 값 묶음의 칸 하나를 읽는 감시 값을 등록합니다. @p pValues 는 묶음 게터(참조나 포인터), @p pField 는 칸 멤버 포인터입니다.
- * @code
- *     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "…", UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bDirty, Simulation );
- * @endcode
- */
-#define SW_AUTOMATION_PANEL_FIELD_WATCH( id, pName, pTooltip, TPanel, pValues, pField, source ) \
-    SW_AUTOMATION_WATCH( id, pName, pTooltip, (&::sw::editor::EditorPanelWatch::readField<TPanel, pValues, pField>), source )
-
-/** @brief `SW_AUTOMATION_PANEL_FIELD_WATCH` 와 같되 닫힌 패널도 읽습니다(마지막 그리기에 게시한 값). */
-#define SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( id, pName, pTooltip, TPanel, pValues, pField, source ) \
-    SW_AUTOMATION_WATCH( id, pName, pTooltip, (&::sw::editor::EditorPanelWatch::readField<TPanel, pValues, pField, false>), source )

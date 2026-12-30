@@ -50,5 +50,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( SceneComponent, &InspectorComponentEditModel::getSceneComponentType, SceneComponentInspector );
+    SW_EDITOR_REGISTER( EditorInspectorRegistration, SceneComponentInspector, { "SceneComponent", 0 }, &InspectorComponentEditModel::getSceneComponentType,
+                        &EditorExtensionRegistration::makeExtension<SceneComponentInspector> );
 } // namespace sw::editor

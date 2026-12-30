@@ -18,10 +18,14 @@ namespace sw
      * @details 켜짐 상태는 그 게임의 전역 변수(`-gv_<게임>AutoPlay`) 하나에 있습니다 — 명령줄 · 전역 변수 패널 · 콘솔 · 툴바가 모두 같은 값을
      *          바꾸므로 어긋날 자리가 없습니다. 게임 코드는 이것을 부르지 않고 런타임 칸 `IGameAutoplayQuery` 를 읽습니다. 모듈을 내리면(핫 리로드) 등록도 빠지고,
      *          이름(전역 변수 이름)이 같은 다른 등록은 거절합니다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 겹치지 않는다).
+     * @code
+     *     SW_TEST_GLOBAL_VARIABLE( int32, gv_hubAutoPlay, 0, … );
+     *     SW_STATIC_REGISTRATION( GameAutoplayRegistration, gv_hubAutoPlay, "Hub", "무엇을 자동으로 하는가", "gv_hubAutoPlay", &gv_hubAutoPlay ); // 그 전역 변수 바로 아래
+     * @endcode
      */
     struct GameAutoplayRegistration
     {
-        /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
         using AutoRegister = NamedEntryAutoRegister<GameAutoplayRegistration>;
 
         const utf8*         _pGameName;     ///< 게임 이름(툴팁)
@@ -44,11 +48,3 @@ namespace sw
         SW_DEV_ENGINE_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
     };
 } // namespace sw
-
-/**
- * @brief 게임의 자동 플레이를 그 전역 변수 바로 아래에서 등록합니다(게임 `Dev/` 의 `SW_TEST_GLOBAL_VARIABLE( int32, gv_x, 0, … )` 다음 줄).
- * @param gvName       켜짐을 든 int32 전역 변수
- * @param pGameName    게임 이름(리터럴)
- * @param pDescription 무엇을 자동으로 하는가(리터럴)
- */
-#define SW_GAME_AUTOPLAY( gvName, pGameName, pDescription ) SW_STATIC_REGISTRATION( GameAutoplayRegistration, gvName, pGameName, pDescription, #gvName, &( gvName ) )

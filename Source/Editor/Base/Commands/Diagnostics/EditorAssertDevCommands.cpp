@@ -95,7 +95,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PREFERENCES( EditorDiagnosticsPreferences, "diagnostics", "Editor/Diagnostics", 380, &EditorAssertDevCommandsInternal::onDiagnosticsChanged );
+    static const EditorPreferencesAutoRegister<EditorDiagnosticsPreferences> s_editorDiagnosticsPreferences{ "diagnostics", "Editor/Diagnostics", 380, &EditorAssertDevCommandsInternal::onDiagnosticsChanged };
 
     SW_DEV_COMMAND( AssertClearIgnored, "assert.clearIgnored", "assert.clearIgnored",
                     "Forget every assert site the assert dialog was told to ignore for the rest of the run (Cancel) - the next failure asks again",

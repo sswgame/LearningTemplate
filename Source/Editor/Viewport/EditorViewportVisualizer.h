@@ -88,9 +88,12 @@ namespace sw::editor
 
     /**
      * @struct EditorVisualizerRegistration
-     * @brief 시각화 하나의 등록 항목입니다. 시각화의 .cpp 가 `SW_EDITOR_VISUALIZER_GATHER`(Model) · `SW_EDITOR_VISUALIZER_TOOL`(View)로 둡니다.
+     * @brief 시각화 하나의 등록 항목입니다. 도형 값만 모으는 시각화는 Model .cpp 가 `SW_EDITOR_REGISTER` 로, 화면 도구가 있는 시각화는 View .cpp 가 `SW_EDITOR_VISUALIZER_TOOL` 로 둡니다.
      * @details 항목 하나가 라벨, 툴팁, 기본값, 그리기 함수를 모두 가지며, 툴바 체크박스는 이 항목들에서 만들어진다. `_order` 가 툴바
      *          체크박스의 순서다. 켬과 끔은 id 로 보관한다(`EditorVisualizerToggles`).
+     * @code
+     *     SW_EDITOR_REGISTER( EditorVisualizerRegistration, Bounds, { "bounds", 20 }, SW_EDITOR_ICON_NAME( "…" ), false, SW_LOCKEYREF( "EdVisualizer", "Bounds" ), SW_LOCKEYREF( "EdVisualizer", "…" ), &gather );
+     * @endcode
      */
     // 등록 줄은 집합 초기화로만 만든다(등록 매크로의 `{ … }`, 테스트의 `{}`) — 기반 칸(`_pID` · `_order`)은 그때 채워지거나 0 이 되고, 초기화 없이 만든 인스턴스는 없다.
     // 기반에 기본값을 주면 등록 구조체 16 개가 모두 사소하지 않은 형식이 되어 비트 칸(`_bDefaultOn`)까지 같은 진단이 번진다(C++17 은 비트 칸에 기본값을 줄 수 없다).
@@ -105,16 +108,16 @@ namespace sw::editor
         SW_EDITOR_EXTENSION_TYPE( "visualizer" );
 
         EditorIconName _pIconName;      ///< 툴바 토글 버튼의 아이콘 이름(`SW_EDITOR_ICON_NAME`). 비었으면 라벨 문자로 된 버튼이다
-        const utf8*    _pToggleLabel{}; ///< 짧은 이름. 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다
-        const utf8*    _pTooltip{};
-        uint8          _bDefaultOn : 1;
-        ToolFunction   _pTool{};
+        uint8          _bDefaultOn : 1; ///< 처음에 켜져 있는지
+        const utf8*    _pToggleLabel{}; ///< 짧은 이름(현지화 키 `SW_LOCKEYREF( "EdVisualizer", "…" )` — 툴바가 그릴 때 지금 언어로 푼다). 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다
+        const utf8*    _pTooltip{};     ///< 체크박스 툴팁(현지화 키)
         GatherFunction _pGather{ nullptr };
+        ToolFunction   _pTool{};
     };
 
     /**
      * @class EditorViewportVisualizer
-     * @brief 등록된 뷰포트 디버그 시각화 중 켜진 것을 그립니다. 시각화를 추가하려면 자기 .cpp 에 등록 줄(`SW_EDITOR_VISUALIZER_GATHER` · `SW_EDITOR_VISUALIZER_TOOL`) 하나를 두면 됩니다.
+     * @brief 등록된 뷰포트 디버그 시각화 중 켜진 것을 그립니다. 시각화를 추가하려면 자기 .cpp 에 등록 줄(`EditorVisualizerRegistration`) 하나를 두면 됩니다.
      */
     class SW_EDITOR_API EditorViewportVisualizer
     {
@@ -144,23 +147,14 @@ namespace sw::editor
 // 닿을 수 있어 시그니처로는 씬 읽기를 막지 못하고, include 경계(가드)만 막는다.
 
 /**
- * @brief 도형 값을 모으는 뷰포트 시각화(화면 도구 없음)를 그 시각화의 .cpp 에서 등록합니다. Model 파일에서 쓴다.
+ * @brief 화면 도구(`_pTool` — 값을 그리고 마우스를 명령으로 낸다)가 있는 시각화를 등록합니다. MVVM View 파일에서만 컴파일된다(위 주석).
  * @param name         파일 안에서 유일한 이름 조각입니다. 변수 이름에 씁니다.
  * @param pID          시각화 id 입니다. 리터럴이며 종류 안에서 유일해야 합니다.
  * @param order        툴바 토글 순서입니다. 작을수록 왼쪽입니다.
  * @param pIcon        툴바 토글 버튼 아이콘 이름(`SW_EDITOR_ICON_NAME`)입니다. nullptr 이면 라벨 문자를 씁니다.
- * @param pToggleLabel 짧은 이름이며 툴팁의 제목입니다.
- * @param pTooltip     체크박스 툴팁입니다.
- * @param bDefaultOn   처음에 켜져 있는지 정합니다.
- * @param pGather      `void( const EditorViewportVisualizerArgs&, EditorVisualizerDrawList& )` 모으기 함수입니다.
- */
-// pToggleLabel · pTooltip 은 현지화 키다(`SW_LOCKEYREF( "EdVisualizer", "..." )`) — 툴바가 그릴 때 지금 언어로 푼다.
-#define SW_EDITOR_VISUALIZER_GATHER( name, pID, order, pIcon, pToggleLabel, pTooltip, bDefaultOn, pGather ) SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, pToggleLabel, pTooltip, bDefaultOn, nullptr, pGather )
-/**
- * @brief 화면 도구(`_pTool` — 값을 그리고 마우스를 명령으로 낸다)가 있는 시각화를 등록합니다. MVVM View 파일에서만 컴파일된다(위 주석). 앞 인자는
- *        `SW_EDITOR_VISUALIZER_GATHER` 와 같고, @p pGather 는 모으기가 없으면 nullptr 입니다(Model 의 모으기 함수는 그 Model 헤더가 선언한다).
+ * @param pGather      모으기 함수입니다(그 Model 헤더가 선언한다). 없으면 nullptr 입니다. 나머지는 `EditorVisualizerRegistration` 의 칸이다.
  */
 #define SW_EDITOR_VISUALIZER_TOOL( name, pID, order, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )                                            \
     static_assert( SW_EDITOR_PANEL_VIEW, "SW_EDITOR_VISUALIZER_TOOL: a viewport tool draws values and sends commands - register it from an MVVM View file " \
                                          "(not in [panelViewExempt] or [extensionViewExempt] of Config/Build/Layers/EditorLayers.toml)" );                  \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, name, { pID, order }, pIcon, bDefaultOn, pToggleLabel, pTooltip, pGather, pTool )

@@ -1,6 +1,6 @@
 /**
  * @file IMultiplayerTab.h
- * @brief Multiplayer 창에 탭 하나를 더하는 등록 줄(`SW_EDITOR_MULTIPLAYER_TAB`)과 탭이 받는 문맥입니다. ImGui 에 의존하지 않습니다.
+ * @brief Multiplayer 창에 탭 하나를 더하는 등록 줄(`EditorMultiplayerTabRegistration`)과 탭이 받는 문맥입니다. ImGui 에 의존하지 않습니다.
  * @details 창은 탭을 모르고, 등록 순서대로 탭 막대를 그리고 고른 탭의 `drawTab` 만 부른다. Session · Conditions 가 첫 사용처이고
  *          서버 디버깅의 다음 단위(Inspector · Sync)와 확장 모듈(게임별 상태 보기)도 자기 .cpp 에 같은 한 줄을 둔다.
  */
@@ -61,6 +61,7 @@ namespace sw::editor
     /**
      * @struct EditorMultiplayerTabRegistration
      * @brief Multiplayer 창의 탭 한 종류입니다. `_order` 가 탭 순서이고 `_pLabel` 이 탭 제목입니다(`_pID` 는 저장 · 자동화가 부르는 이름).
+     * @code SW_EDITOR_REGISTER( EditorMultiplayerTabRegistration, MultiplayerSyncTab, { "sync", 400 }, "Sync", &EditorExtensionRegistration::makeExtension<MultiplayerSyncTab> ); @endcode
      */
     struct EditorMultiplayerTabRegistration : EditorExtensionRegistration
     {
@@ -70,8 +71,3 @@ namespace sw::editor
         unique_ptr<IMultiplayerTab> ( *_pCreate )();
     };
 } // namespace sw::editor
-
-/** @code SW_EDITOR_MULTIPLAYER_TAB( MultiplayerConditionsTab, "conditions", 200, "Conditions" ); @endcode */
-#define SW_EDITOR_MULTIPLAYER_TAB( TTab, pID, order, pLabel )                                                          \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorMultiplayerTabRegistration, MultiplayerTab_##TTab, { pID, order }, pLabel, \
-                        []() -> ::sw::unique_ptr<::sw::editor::IMultiplayerTab> { return ::sw::make_unique<TTab>(); } )

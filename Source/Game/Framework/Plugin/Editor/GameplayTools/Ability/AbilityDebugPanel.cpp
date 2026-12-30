@@ -243,12 +243,12 @@ namespace sw::editor
     }
 
     SW_EDITOR_PANEL( AbilityDebugPanel, AbilityDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugAttributeCount, "Editor.AbilityDebugAttributeCount",
-                                     "Attributes of the Ability Debugger's target as it last drew (fails while closed, stopped or without a target)",
-                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAttribute, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugLogCount, "Editor.AbilityDebugLogCount",
-                                     "Recent effect log rows (applied, rejected with the reason, removed with the cause) of the Ability Debugger's target as it last drew",
-                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listLog, Simulation );
-    SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugAbilityCount, "Editor.AbilityDebugAbilityCount", "Granted abilities of the Ability Debugger's target as it last drew",
-                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAbility, Simulation );
+    SW_AUTOMATION_WATCH( editorAbilityDebugAttributeCount, "Editor.AbilityDebugAttributeCount",
+                         "Attributes of the Ability Debugger's target as it last drew (fails while closed, stopped or without a target)",
+                         (&EditorPanelWatch::readField<&AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAttribute>), Simulation );
+    SW_AUTOMATION_WATCH( editorAbilityDebugLogCount, "Editor.AbilityDebugLogCount",
+                         "Recent effect log rows (applied, rejected with the reason, removed with the cause) of the Ability Debugger's target as it last drew",
+                         (&EditorPanelWatch::readField<&AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listLog>), Simulation );
+    SW_AUTOMATION_WATCH( editorAbilityDebugAbilityCount, "Editor.AbilityDebugAbilityCount", "Granted abilities of the Ability Debugger's target as it last drew",
+                         (&EditorPanelWatch::readField<&AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAbility>), Simulation );
 } // namespace sw::editor
