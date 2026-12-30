@@ -174,9 +174,9 @@ namespace sw::editor
     GlobalVariablesPanel::GlobalVariablesPanel()
         : EditorStateDocumentPanel( GlobalVariablesPanelInternal::kInitialSize )
         , _model{ getStateHistory() }
+        , _bGroupByModule{ SW_TRUE }
         , _searchFilter{}
         , _presetNameBuffer{}
-        , _bGroupByModule{ SW_TRUE }
     {
     }
 

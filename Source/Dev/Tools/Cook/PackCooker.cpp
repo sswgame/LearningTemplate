@@ -125,13 +125,13 @@ namespace sw
             /** @brief 팩에 담을 항목 하나입니다. 모두 모아 경로 해시 순으로 세운 뒤 하나씩 읽어 스트림 쓰기에 넘긴다(팩 전체를 한 번에 들지 않는다). */
             struct PackItem
             {
-                uint64         _pathHash{ 0 };
-                string         _relativePath;
-                AbsolutePath   _absPath;
-                PackItemSource _source{ PackItemSource::Source };
-                vector<uint8>  _listGeneratedByte; ///< `Generated` 의 바이트
+                uint64        _pathHash{ 0 };
+                string        _relativePath;
+                AbsolutePath  _absPath;
+                vector<uint8> _listGeneratedByte; ///< `Generated` 의 바이트
                 /// 스테이징의 셰이더 리플렉션 매니페스트에서 고를 키(바이너리 파일 이름)입니다. 비면 파일 그대로 담는다(`assignDLCShaderVariants` 만 채운다).
                 vector<string>                     _listManifestKey;
+                PackItemSource                     _source{ PackItemSource::Source };
                 ShaderReflectionLibrary::KeyFilter _manifestFilter{ ShaderReflectionLibrary::KeyFilter::Drop }; ///< 본편 팩의 매니페스트는 그 키를 빼고(`Drop`) DLC 팩의 덧붙임 매니페스트는 그 키만 남긴다(`Keep`)
             };
 

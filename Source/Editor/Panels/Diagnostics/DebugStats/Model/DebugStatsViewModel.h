@@ -113,11 +113,11 @@ namespace sw::editor
         string                            _selectedLabel; ///< 그래프를 보이는 줄 이름(없으면 빈 글)
         string                            _exportStatus;
         FrameProfilerEnableRequest        _profilerRequest;
+        SortOrder                         _sortOrder;
+        uint8                             _bDirty;
         uint32                            _exportCount;
         Duration                          _refreshTimer;
         uint32                            _sectionIndex;
         uint32                            _sortColumn;
-        SortOrder                         _sortOrder;
-        uint8                             _bDirty;
     };
 } // namespace sw::editor

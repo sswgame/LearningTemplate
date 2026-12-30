@@ -337,6 +337,7 @@ def flat_map_in_processes(
     items: Sequence[TItem],
     *,
     worker_count: int | None = None,
+    items_per_process: int = MIN_ITEMS_PER_PROCESS,
 ) -> list[TResult]:
     """
     `items` 를 프로세스로 나눠 처리하고 각 결과(목록)를 항목 순서대로 이어 붙여 돌려준다.
@@ -346,12 +347,12 @@ def flat_map_in_processes(
     - `worker` 와 항목 · 결과는 피클할 수 있어야 한다: 모듈 최상위 함수(인자를 묶으려면 `functools.partial`)와 그 모듈의 타입.
       스크립트로 직접 돌리는 파일의 함수라면 그 스크립트가 `if __name__ == "__main__":` 으로 진입점을 막아 두어야 한다(자식이
       같은 파일을 다시 import 한다).
-    - 항목이 `MIN_ITEMS_PER_PROCESS` 의 두 배보다 적으면 프로세스를 띄우지 않고 이 프로세스에서 돈다.
+    - 항목이 @p items_per_process(기본 `MIN_ITEMS_PER_PROCESS`)의 두 배보다 적으면 프로세스를 띄우지 않고 이 프로세스에서 돈다. 항목 하나가 몇 초면 1 을 준다.
     """
     list_item = list(items)
     if worker_count is None:
-        worker_count = _get_process_worker_count(max(1, len(list_item) // MIN_ITEMS_PER_PROCESS))
-    if worker_count <= 1 or len(list_item) < 2 * MIN_ITEMS_PER_PROCESS:
+        worker_count = _get_process_worker_count(max(1, len(list_item) // items_per_process))
+    if worker_count <= 1 or len(list_item) < 2 * items_per_process:
         return [result for item in list_item for result in (worker(item) or ())]
 
     import concurrent.futures

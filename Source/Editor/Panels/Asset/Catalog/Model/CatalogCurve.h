@@ -40,8 +40,8 @@ namespace sw::editor
         {
             int32   _elementIndex{}; ///< 키 원소 번호(읽을 때 채운다)
             float32 _time{ 0.0f };
-            float32 _value{ 0.0f };
             string  _interpolation{};
+            float32 _value{ 0.0f };
             bool    _bValid{ false };
         };
 

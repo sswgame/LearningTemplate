@@ -72,8 +72,8 @@ namespace sw
 
     private:
         hashed_string           _groupName;
-        float32                 _atlasSize;
         vector<OutfitAtlasRect> _listRect;
+        float32                 _atlasSize;
         mutable uint32          _clampedUVCount;
     };
 

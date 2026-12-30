@@ -34,11 +34,11 @@ namespace sw::editor
     /** @brief 애니메이션 되감기 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct AnimationRewindViewState
     {
-        AnimationRewindContent _content{ AnimationRewindContent::NoActiveScene };
         Duration               _requestedSpan{}; ///< 기록 창 길이
-        uint32                 _trackCount{ 0 };
         uint64                 _byteCount{ 0 };
         float64                _historySeconds{ 0.0 }; ///< 가장 이른 기록부터 가장 늦은 기록까지(초)
+        uint32                 _trackCount{ 0 };
+        AnimationRewindContent _content{ AnimationRewindContent::NoActiveScene };
         uint8                  _bRecordingRequested{ SW_FALSE };
         uint8                  _bScrubbing{ SW_FALSE }; ///< 지난 시각을 보는 중
         // 고른 트랙의 보는 시각 프레임(`_content == Frame` 일 때만)

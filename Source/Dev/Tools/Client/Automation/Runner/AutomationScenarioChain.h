@@ -129,11 +129,11 @@ namespace sw
         vector<RepeatCount> _listRepeatCount;     ///< 대기 실패의 열쇠별 수(한 체인에 몇 개뿐이라 선형으로 찾는다)
         PROPERTY( NoSave )
         string                _repeatedFailureLine; ///< 반복 실패로 멈춘 까닭(`getRepeatedFailureLine`)
-        uint32                _repeatedFailureLimit;
         size_t                _stageIndex;
         size_t                _skippedStageCount;
         size_t                _failedStageCount;
         size_t                _skippedResultCount;
+        uint32                _repeatedFailureLimit;
         AutomationResult      _firstNonPassResult; ///< 처음 통과하지 못한 단계의 결과(없으면 Passed)
         AutomationResult      _finalResult;
         ScenarioFailurePolicy _failurePolicy;

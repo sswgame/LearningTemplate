@@ -76,16 +76,16 @@ namespace sw::editor
                 StreamingCellPreviewState _state{ StreamingCellPreviewState::NoCamera };
             };
 
-            StreamingCellsContent    _content{ StreamingCellsContent::NoActiveScene };
             float32                  _cellSize{ 0.0f };
             float32                  _loadingRadius{ 0.0f };
             float32                  _unloadMargin{ 0.0f };
             uint32                   _maxCellLoadsPerFrame{ 0 };
             uint32                   _loadedCellCount{ 0 }; ///< 쿠킹본 씬에서 올라 있는 셀 수
             uint32                   _cellCount{ 0 };       ///< 쿠킹본 씬의 셀 수
-            uint32                   _alwaysLoadedCount{ 0 };
             vector<CellViolationRow> _listViolation{};
             vector<CellRow>          _listCell{};
+            uint32                   _alwaysLoadedCount{ 0 };
+            StreamingCellsContent    _content{ StreamingCellsContent::NoActiveScene };
             uint8                    _bLastSplitFailed{ SW_FALSE }; ///< 지난 단추가 나누지 못했다(로그를 보라는 줄을 보인다)
             uint8                    _bHasGameCamera{ SW_FALSE };
         };

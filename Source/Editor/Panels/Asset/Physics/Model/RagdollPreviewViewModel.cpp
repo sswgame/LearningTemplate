@@ -80,8 +80,8 @@ namespace sw::editor
         , _listBodyRow{}
         , _body{}
         , _spawnedAssetPath{}
-        , _impulse{ kDefaultImpulse }
         , _selectedBody{}
+        , _impulse{ kDefaultImpulse }
         , _bDrawSkeleton{ SW_TRUE }
         , _bDrawBodies{ SW_TRUE }
         , _bDrawJoints{ SW_TRUE }

@@ -158,15 +158,17 @@ namespace sw::editor
         void closeAndPublishFrame();
 
     private:
-        SubsystemCollection                  _startup;    ///< 위의 기동 단계들 — 의존 순서로 초기화하고 역순으로 종료한다
-        GenericWindow*                       _pWindow;    ///< `initialize` 가 받은 창(기동 단계가 읽는다)
-        IRHIDevice*                          _pRHIDevice; ///< `initialize` 가 받은 디바이스(기동 단계가 읽는다)
-        unique_ptr<IImGuiPlatformBackend>    _platformBackend;
-        unique_ptr<ImGuiRenderer>            _renderer;
-        unique_ptr<EditorPreferencesFile>    _preferences; ///< 연 사용자 환경설정 — 에디터 데이터 단계가 열고, 범위에 빌려 건다
-        unique_ptr<EditorToolDefaults>       _editorToolDefaults;
-        unique_ptr<EditorIconGlyphTable>     _pIconGlyphTable;     ///< 아이콘 이름 → 코드포인트(글꼴과 짝) — 에디터 데이터 단계가 읽어 `EditorIconGlyphTable` 에 게시한다
-        EditorFontSetup                      _fontSetup;           ///< ImGui 글꼴 구성 — 에디터 범위에 빌려 건다
+        SubsystemCollection               _startup;    ///< 위의 기동 단계들 — 의존 순서로 초기화하고 역순으로 종료한다
+        GenericWindow*                    _pWindow;    ///< `initialize` 가 받은 창(기동 단계가 읽는다)
+        IRHIDevice*                       _pRHIDevice; ///< `initialize` 가 받은 디바이스(기동 단계가 읽는다)
+        unique_ptr<IImGuiPlatformBackend> _platformBackend;
+        unique_ptr<ImGuiRenderer>         _renderer;
+        unique_ptr<EditorPreferencesFile> _preferences; ///< 연 사용자 환경설정 — 에디터 데이터 단계가 열고, 범위에 빌려 건다
+        unique_ptr<EditorToolDefaults>    _editorToolDefaults;
+        unique_ptr<EditorIconGlyphTable>  _pIconGlyphTable; ///< 아이콘 이름 → 코드포인트(글꼴과 짝) — 에디터 데이터 단계가 읽어 `EditorIconGlyphTable` 에 게시한다
+        EditorFontSetup                   _fontSetup;       ///< ImGui 글꼴 구성 — 에디터 범위에 빌려 건다
+        /// @brief 이번 프레임에 그릴 스냅샷 칸입니다. 렌더 스레드 전용 — `prepareRender` 가 집고(`DrawSnapshotHandoff::beginRender`) `render` 가 그린다. 집지 않았으면 무효입니다.
+        uint32                               _renderSlot;
         unique_ptr<EditorDefaultAssets>      _defaultAssets;       ///< 에디터 기본 에셋 표
         unique_ptr<EditorComponentIconTable> _pComponentIconTable; ///< 컴포넌트 아이콘 표(Category → 아이콘 · 색 이름)
         /// @brief 에디터 범위입니다. 에디터 서브시스템(`EditorSubsystem`)을 소유하고 의존 순서로 세우고 역순으로 내린다(언리얼 `UEditorEngine` 의 서브시스템 컬렉션 자리). 단계 `EditorScope` 가 만들고 지운다.
@@ -175,23 +177,21 @@ namespace sw::editor
         EditorDrawDataSnapshot          _arrDrawSnapshot[constant::render::kMaxFrameCountInFlight];
         /// @brief `_arrDrawSnapshot` 슬롯을 UI 스레드와 렌더 스레드가 주고받는 약속입니다. 불변식은 `DrawSnapshotHandoff` 에 있습니다.
         DrawSnapshotHandoff _drawSnapshotHandoff;
+        EditorPanelDump     _panelDump;
+        uint8               _bInitialized : 1;
+        /// @brief 호스트가 앱 종료를 알렸다(`requestBackgroundStop` — 종료 앞에서만 온다). 리로드 · 백엔드 교체와 편집기 종료를 가른다(자동 저장 세션 폴더는 종료 때만 지운다).
+        uint8 _bAppExiting : 1;
+
+        [[maybe_unused]] uint8 _reservedFlags : 6;
+
         /// @brief 마지막으로 낸 draw 스냅샷 번호입니다. UI 스레드 전용이며 1 부터 시작합니다. 해제한 리소스의 해제 순서를 이 번호로 정합니다(`EditorDrawReleaseQueue`).
         uint64 _lastDrawSnapshotSequence;
         /// @brief 에디터 범위의 UI 캡처 서브시스템입니다. 범위와 수명이 같고, 렌더 스레드가 present 훅에서 쓰므로 찾지 않고 들어 둔다.
         EditorUICaptureSubsystem* _pUICapture;
         /// @brief 이번 프레임에 그릴 그리기 목록(메인 · 캡처 · 보조 창)입니다. 렌더 스레드 전용이며 present 훅이 프레임마다 다시 채운다 — 저장소를 남겨 할당하지 않는다.
         vector<ImDrawData*> _listFrameDrawData;
-        /// @brief 이번 프레임에 그릴 스냅샷 칸입니다. 렌더 스레드 전용 — `prepareRender` 가 집고(`DrawSnapshotHandoff::beginRender`) `render` 가 그린다. 집지 않았으면 무효입니다.
-        uint32 _renderSlot;
 
         EditorRegistrationScopes<EditorGameStepRegistration>  _gameStepScopes;  ///< 게임 단계 줄별 계측 구간(게임 스레드)
         EditorRegistrationScopes<EditorFrameStepRegistration> _frameStepScopes; ///< UI 단계 줄별 계측 구간(UI 스레드)
-        EditorPanelDump                                       _panelDump;
-
-        uint8 _bInitialized : 1;
-        /// @brief 호스트가 앱 종료를 알렸다(`requestBackgroundStop` — 종료 앞에서만 온다). 리로드 · 백엔드 교체와 편집기 종료를 가른다(자동 저장 세션 폴더는 종료 때만 지운다).
-        uint8 _bAppExiting : 1;
-
-        [[maybe_unused]] uint8 _reservedFlags : 6;
     };
 } // namespace sw::editor

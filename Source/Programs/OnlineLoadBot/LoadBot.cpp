@@ -176,6 +176,7 @@ namespace sw
         , _mailboxClient{}
         , _tradeClient{}
         , _random{ static_cast<uint32>( LoadBotInternal::makeBotKey( pRunner->getScenario()._seed, botIndex ) ) }
+        , _botIndex{ botIndex }
         , _schedule{ pRunner->getScenario()._pacing }
         , _listFrame{}
         , _listAccountReply{}
@@ -197,7 +198,6 @@ namespace sw
         , _matchProgress{}
         , _waitUntil{}
         , _requestStart{}
-        , _botIndex{ botIndex }
         , _sendSequence{ 0 }
         , _pendingAccountOperation{ AccountProtocol::Table::getIDOf<AccountLoginMethod>() }
         , _pendingAction{ LoadBotAction::Wait }

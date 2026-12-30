@@ -89,18 +89,18 @@ namespace sw::editor
         : _listRoot{}
         , _uniqueFilterMatchID{}
         , _filterText{}
+        , _bFilterActive{ SW_FALSE }
+        , _bRowsDirty{ SW_TRUE }
+        , _rebuildCount{ 0 }
         , _pManager{ nullptr }
         , _structureGeneration{ 0 }
         , _tagGeneration{ 0 }
         , _hiddenRootID{ 0 }
-        , _rebuildCount{ 0 }
         , _uniqueExpandedObjectID{}
         , _uniqueExpandedComponentID{}
         , _listRow{}
         , _objectRowCount{ 0 }
         , _visibleRootCount{ 0 }
-        , _bFilterActive{ SW_FALSE }
-        , _bRowsDirty{ SW_TRUE }
     {
     }
 

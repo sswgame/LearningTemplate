@@ -65,7 +65,7 @@ SW_TEST_CASE( AutomationReadinessTest, WallStallClockFollowsWatchActivity )
     static constexpr const utf8*          kPackaging = "Editor.PackagingState";
     static constexpr const utf8*          kAssets    = "Assets.Pending";
     static constexpr Duration             kStallWall = Duration::fromSeconds( 60 );
-    const AutomationWatchRegistration     registration{ kPackaging, "test", nullptr, nullptr, false, false, true, nullptr, &readTestActivity, false, AutomationReadSource::Simulation };
+    const AutomationWatchRegistration     registration{ kPackaging, "test", nullptr, nullptr, nullptr, &readTestActivity, nullptr, nullptr, AutomationReadSource::Simulation, false, false, true };
     AutomationStallWatchdog              clock;
     const AutomationWatchActivityFunction pActivity = registration._pActivityFunction;
     const auto                            at        = []( int64 seconds )

@@ -104,10 +104,10 @@ namespace sw::editor
         ClockReference             _clock;                     ///< 갱신 간격을 재는 시계
         MonotonicNanoseconds       _builtTime;                 ///< `_listRow` 를 지은 시각(`_clock`)
         FrameProfilerEnableRequest _enableRequest;             ///< 엔진 프로파일러에 건 켜 둘 요청
-        float32                    _spikeThresholdMs{ 33.3f }; ///< Pause on spike 임계값(GT.Frame, ms)
         uint8                      _bCollect       : 1;        ///< 엔진 프로파일러를 켜 두고 수집한다
         uint8                      _bPauseOnSpike  : 1;        ///< GT.Frame 이 임계값을 넘으면 멈춘다
         uint8                      _bCapturePaused : 1;        ///< 수집을 멈췄다
         uint8                      _bRowsStale     : 1;        ///< 기록을 비우거나 캡처를 읽어 `_listRow` 를 다시 지어야 한다
+        float32                    _spikeThresholdMs{ 33.3f }; ///< Pause on spike 임계값(GT.Frame, ms)
     };
 } // namespace sw::editor

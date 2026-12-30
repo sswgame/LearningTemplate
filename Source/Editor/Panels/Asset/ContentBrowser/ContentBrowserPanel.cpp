@@ -426,9 +426,9 @@ namespace sw::editor
         , _renderedThumbnailCache{}
         , _mapPreviewPath{}
         , _searchBuffer{}
+        , _tileSize{ 96.0f }
         , _renameBuffer{}
         , _previewSourceRevision{ 0 }
-        , _tileSize{ 96.0f }
         , _previewPathGeneration{ 0 }
         , _fallbackGlyphCount{ 0 }
         , _lastFallbackGlyphCount{ 0 }

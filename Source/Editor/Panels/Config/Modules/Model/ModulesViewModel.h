@@ -142,11 +142,11 @@ namespace sw::editor
         string                      _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
         int32                       _typeFilter;     ///< 보일 종류(`ModuleType` 값, -1 은 전부)
         ModuleStateFilter           _stateFilter;
-        vector<ModuleInactiveEntry> _listNewlyInactive;
-        vector<string>              _listNewlyActive;
         uint8                       _bPendingEnabled    : 1;
         uint8                       _bChangedSinceStart : 1; ///< 이 실행에서 매니페스트를 고쳤다 — 빌드 · 다시 시작 띠를 보인다
         uint8                       _bLoaded            : 1; ///< 카탈로그를 한 번 읽었다
         uint8                       _bShownStale        : 1; ///< 줄이 바뀌어 거른 줄을 다시 지어야 한다
+        vector<ModuleInactiveEntry> _listNewlyInactive;
+        vector<string>              _listNewlyActive;
     };
 } // namespace sw::editor

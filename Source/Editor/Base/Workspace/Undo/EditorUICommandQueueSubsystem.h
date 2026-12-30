@@ -124,11 +124,11 @@ namespace sw::editor
 
         static constexpr uint32 kCapacity = 256; ///< 한 프레임의 UI 명령은 많아야 몇 개다(뷰 둘 · 플레이 단추 하나). 차면 UI 쪽 결함이다
 
-        ConcurrentQueue<QueuedCommand, kCapacity> _queue;
-        atomic<uint32>                            _collectingFrame; ///< 지금 명령을 모으는 프레임 번호(`getCollectingFrame`). `takeDue` 가 올린다
+        atomic<uint32> _collectingFrame; ///< 지금 명령을 모으는 프레임 번호(`getCollectingFrame`). `takeDue` 가 올린다
         PROPERTY( NoSave )
-        atomic<uint32>          _droppedCount;
-        vector<QueuedCommand>   _listTaken; ///< 큐에서 꺼낸 칸 — 뒤 번호 칸은 그 프레임의 `takeDue` 까지 넣은 순서대로 남는다(게임 스레드만 만진다)
-        vector<EditorUICommand> _listDue;   ///< `applyDue` 가 꺼낸 이번 프레임 명령(프레임마다 재사용, 게임 스레드만 만진다)
+        atomic<uint32>                            _droppedCount;
+        ConcurrentQueue<QueuedCommand, kCapacity> _queue;
+        vector<QueuedCommand>                     _listTaken; ///< 큐에서 꺼낸 칸 — 뒤 번호 칸은 그 프레임의 `takeDue` 까지 넣은 순서대로 남는다(게임 스레드만 만진다)
+        vector<EditorUICommand>                   _listDue;   ///< `applyDue` 가 꺼낸 이번 프레임 명령(프레임마다 재사용, 게임 스레드만 만진다)
     };
 } // namespace sw::editor

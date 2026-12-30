@@ -210,9 +210,9 @@ namespace sw
         using Step = FrameStep<Loop>;
 
         ServerApp&           _server;
-        StepSeconds          _tickStep;                   ///< 틱 하나의 고정 델타
         Duration             _maxBehind;                  ///< 이보다 밀리면 밀린 틱을 버린다
         MonotonicNanoseconds _deadline;                   ///< 다음 틱의 마감
+        StepSeconds          _tickStep;                   ///< 틱 하나의 고정 델타
         bool                 _bFrameBarrier;              ///< 프레임 장벽(여러 프로세스 실행)이 틱을 연다
         bool                 _bQuit{ false };             ///< 드레인이 끝나 루프를 멈춘다
         bool                 _bSceneOpened{ false };      ///< 이번 틱이 씬을 열었다
@@ -596,7 +596,7 @@ namespace sw
             policy.setFixedFrameDelta( _tickInterval );
             deterministicRun.setPolicy( policy );
         }
-        Loop loop{ *this, tickStep, maxBehind, MonotonicClock::now(), bFrameBarrier };
+        Loop loop{ *this, maxBehind, MonotonicClock::now(), tickStep, bFrameBarrier };
         while ( loop._bQuit == false )
         {
             loop.runPass();

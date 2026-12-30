@@ -67,9 +67,9 @@ namespace sw
         /// @brief 월드 위치에 붙는 디버그 글자입니다.
         struct Text
         {
-            float3        _position{};
             float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
             string        _text{};
+            float3        _position{};
             hashed_string _category{};
             Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
         };

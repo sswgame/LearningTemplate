@@ -530,12 +530,12 @@ namespace sw
         const string cells = CodeEmit::cellList( {
             {                      CodeEmit::quotedOrNull( prop._handleTargetTypeName ), "nullptr"},
             {                                                                aliasTable, "nullptr"},
-            {                                                     aliasCount.toString(),      "0u"},
             {                                                                  accessor, "nullptr"},
             {                                                                 repNotify, "nullptr"},
             {                                                                    setBit, "nullptr"},
             {prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
             {                                                                stateValue, "nullptr"},
+            {                                                     aliasCount.toString(),      "0u"},
             {                  string( prop._exactName.empty() == false ? "1u" : "0u" ),      "0u"},
         } );
         if ( cells.empty() )

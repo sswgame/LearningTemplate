@@ -235,9 +235,9 @@ namespace sw::editor
         /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대나 색인 번호(`ContentBrowserViewModel::getPreviewSourceRevision`)가 바뀌면 비운다. */
         unordered_map<string, string>           _mapPreviewPath;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
-        string                                  _renameBuffer;          ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
-        uint64                                  _previewSourceRevision; /**< `_mapPreviewPath` 를 채운 때의 `ContentBrowserViewModel::getPreviewSourceRevision` */
         float32                                 _tileSize;
+        string                                  _renameBuffer;           ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
+        uint64                                  _previewSourceRevision;  /**< `_mapPreviewPath` 를 채운 때의 `ContentBrowserViewModel::getPreviewSourceRevision` */
         uint32                                  _previewPathGeneration;  /**< `_mapPreviewPath` 를 채운 종류 등록의 세대 */
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */

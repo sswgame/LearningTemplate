@@ -116,8 +116,7 @@ namespace sw::editor
     } // namespace
 
     EditorPropertyGrid::EditorPropertyGrid()
-        : _propertyFilter{}
-        , _mapMethodArgumentSlot{}
+        : _mapMethodArgumentSlot{}
         , _mapRunLabel{}
         , _containerAddDraft{}
         , _listMethodArgumentChoice{}
@@ -133,6 +132,7 @@ namespace sw::editor
         , _listRowIDScope{}
         , _listRowDisabledScope{}
         , _pendingEditText{}
+        , _propertyFilter{}
         , _pendingEdit{ PendingRowEdit::None }
         , _pendingEditRowID{ 0 }
         , _pendingEditIndex{ 0 }

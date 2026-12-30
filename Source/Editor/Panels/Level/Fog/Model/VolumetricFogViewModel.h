@@ -33,8 +33,8 @@ namespace sw::editor
         /** @brief 볼륨 안개 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
         struct State
         {
-            FogVolumeState _volumeState{};    ///< 지난 주 화면 볼륨 안개 상태(`FrameFog::getLastMainVolumeState`)
             string         _debugView{};      ///< `gv_fogDebugView` 의 지금 글(열거 이름)
+            FogVolumeState _volumeState{};    ///< 지난 주 화면 볼륨 안개 상태(`FrameFog::getLastMainVolumeState`)
             int32          _slice{ 0 };       ///< `gv_fogDebugSlice` 의 지금 값
             string         _fogObjectName{};  ///< 씬의 첫 안개 오브젝트 이름
             uint64         _fogObjectID{ 0 }; ///< 그 오브젝트 id(없으면 0)

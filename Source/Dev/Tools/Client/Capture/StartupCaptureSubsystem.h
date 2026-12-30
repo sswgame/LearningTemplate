@@ -77,8 +77,8 @@ namespace sw
         string               _pendingPath;           ///< 맡기고 결과를 기다리는 장의 경로(비면 맡긴 장이 없다)
         uint32               _pendingTicket;         ///< 맡긴 장의 표(`ScreenshotRequestQueueSubsystem::requestScreenshot`) — 그 표의 결과만 읽는다
         uint32               _frameCounter;          ///< 첫 장까지 센 프레임(자리 잡음을 기다리면 자리 잡은 프레임부터 센다)
-        uint32               _shotCount;             ///< 맡긴 장 수
         MonotonicNanoseconds _waitStart;             ///< 처음 본 단조 시각(`_bGameViewStarted` 뒤에만 뜻이 있다) — 자리 잡음 기다림의 시한을 잰다
+        uint32               _shotCount;             ///< 맡긴 장 수
         uint8                _bGameViewStarted  : 1; ///< 첫 프레임의 알림(`expectCapture`)을 했다
         uint8                _bGameViewFinished : 1; ///< 게임 뷰 사진을 끝냈다
         uint8                _bGameViewFailed   : 1; ///< 게임 뷰 사진 한 장이라도 쓰지 못했다

@@ -91,12 +91,12 @@ namespace sw::editor
         , _pendingModule{}
         , _typeFilter{ constant::InvalidIndex::kInt32 }
         , _stateFilter{ ModuleStateFilter::All }
-        , _listNewlyInactive{}
-        , _listNewlyActive{}
         , _bPendingEnabled{ SW_FALSE }
         , _bChangedSinceStart{ SW_FALSE }
         , _bLoaded{ SW_FALSE }
         , _bShownStale{ SW_TRUE }
+        , _listNewlyInactive{}
+        , _listNewlyActive{}
     {
     }
 

@@ -476,15 +476,15 @@ namespace sw::editor
         uint32                                _resizeResolution; ///< 설정 창이 고른 새 해상도(0 이면 지금 해상도를 보인다)
         optional<int32>                       _activeFrame;      ///< 도구가 마지막으로 돈 UI 프레임(감시 값 `Editor.TerrainBrushToolActive`)
         uint32                                _strokeCount;
-        Ray                                   _lastRay;       ///< 마지막으로 행진한 광선
-        float3                                _lastBoxMin;    ///< 그때의 지형 범위(지형을 옮기면 바뀐다)
-        float3                                _lastBoxMax;    ///< 그때의 지형 범위
-        float3                                _lastHit;       ///< 그 광선이 닿은 점
-        uint64                                _lastSignature; ///< 그때의 `TerrainComponent::computeSceneEditSignature`(0 이면 행진한 적 없다)
+        Ray                                   _lastRay;    ///< 마지막으로 행진한 광선
+        float3                                _lastBoxMin; ///< 그때의 지형 범위(지형을 옮기면 바뀐다)
+        float3                                _lastBoxMax; ///< 그때의 지형 범위
+        float3                                _lastHit;    ///< 그 광선이 닿은 점
         uint8                                 _bStroking : 1;
         uint8                                 _bUnsaved  : 1;
         uint8                                 _bHit      : 1;
         uint8                                 _bLastHit  : 1;
+        uint64                                _lastSignature; ///< 그때의 `TerrainComponent::computeSceneEditSignature`(0 이면 행진한 적 없다)
 
         State();
 
@@ -642,11 +642,11 @@ namespace sw::editor
         , _lastBoxMin{}
         , _lastBoxMax{}
         , _lastHit{}
-        , _lastSignature{ 0 }
         , _bStroking{ 0 }
         , _bUnsaved{ 0 }
         , _bHit{ 0 }
         , _bLastHit{ 0 }
+        , _lastSignature{ 0 }
     {
     }
 

@@ -126,7 +126,6 @@ namespace sw::editor
         InputMapDeviceState                    _deviceState; ///< 장치 모니터가 그리는 값(프레임마다 모델이 다시 채우는 재사용 버퍼)
         string                                 _newActionName;
         string                                 _newLayerName;
-        fixed_string<constant::buffer::kMax64> _actionFilter;           ///< 액션 목록의 검색어
         vector<hashed_string>                  _listVisibleAction;      ///< 필터를 지난 액션. 프레임마다 다시 채우는 재사용 버퍼
         vector<InputMapConflictView>           _listActionConflictView; ///< 고른 액션의 충돌 줄. 프레임마다 다시 채우는 재사용 버퍼
         EditorTimelineState                    _replayTimeline;         ///< 리플레이 프레임 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
@@ -134,6 +133,7 @@ namespace sw::editor
         float32                                _testVibrationLeft;
         float32                                _testVibrationRight;
         float2                                 _virtualStick;
+        fixed_string<constant::buffer::kMax64> _actionFilter; ///< 액션 목록의 검색어
         InputActionValueType                   _newActionValueType;
         int32                                  _newLayerPriority;
         int32                                  _keyToInject;

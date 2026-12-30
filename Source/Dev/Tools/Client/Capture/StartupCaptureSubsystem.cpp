@@ -99,8 +99,8 @@ namespace sw
         , _pendingPath{}
         , _pendingTicket{ 0 }
         , _frameCounter{ 0 }
-        , _shotCount{ 0 }
         , _waitStart{}
+        , _shotCount{ 0 }
         , _bGameViewStarted{ SW_FALSE }
         , _bGameViewFinished{ SW_FALSE }
         , _bGameViewFailed{ SW_FALSE }

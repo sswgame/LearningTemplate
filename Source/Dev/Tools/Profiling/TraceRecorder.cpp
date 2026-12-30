@@ -47,10 +47,10 @@ namespace sw
         : _profiler{ profiler }
         , _longCapture{}
         , _longCaptureRequest{}
+        , _slowFramesUntilSave{ 0 }
         , _slowCooldownEnd{}
         , _slowBeginNanos{ 0 }
         , _slowEndNanos{ 0 }
-        , _slowFramesUntilSave{ 0 }
         , _slowSavedFileCount{ 0 }
         , _slowTimeline{}
     {

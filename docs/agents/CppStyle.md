@@ -45,7 +45,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - 초기값은 한 곳에. 생성자가 있으면 모든 필드를 거기서 선언 순서대로, 중괄호로, 한 줄에 하나, 앞 쉼표로 초기화한다(반복자 쌍은 소괄호). 선언 기본값이 있는 필드는 초기화된 것으로 본다.
 - 헤더 기본값은 `PROPERTY` 상수, `= default` · inline 기본 생성자, 위임 생성자, 생성자 없는 형식에만(`cpp-style` 강제). 비트 필드 깃발 · 생성자 인자로 계산한 값 · 여러 생성자 중 하나에서 선언 기본값과 다른 상수는 생성자 목록에 둔다. 값을 정하지 않는 필드는 모든 생성자(복사 · 이동 포함)에서 값을 주거나 헤더 기본값을 준다(바이트 버퍼 제외).
-- **Bit packing**: 패딩이 최소가 되게 놓고 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(규칙 2 · 6). 집합체는 `bool _bX{ false }`, 주소를 쓰거나 atomic 인 칸은 `NOLINT(sw-bool-flag): <이유>`.
+- **Bit packing**: 패딩이 최소가 되게 놓고(`py -3 -m Scripts struct-padding --folders <폴더>` 가 잰다) 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(규칙 2 · 6). 집합체는 `bool _bX{ false }`, 주소를 쓰거나 atomic 인 칸은 `NOLINT(sw-bool-flag): <이유>`.
 - 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드(규칙 1).
 
 ### Types, strings, functions

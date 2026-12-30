@@ -142,11 +142,11 @@ namespace sw::editor
         , _sheet{ MemorySheetType::Tags }
         , _sortColumn{ MemorySheetSchema::find( MemorySheetType::Tags )._sizeColumn }
         , _nameFilter{}
-        , _filterIndex{ 0 }
         , _statusLine{}
         , _visibleRowCount{ 0 }
         , _finishedExportCount{ 0 }
         , _exportJob{}
+        , _filterIndex{ 0 }
         , _sortOrder{ SortOrder::Descending }
         , _mutationGeneration{ 1 }
     {

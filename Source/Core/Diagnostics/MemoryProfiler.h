@@ -468,13 +468,12 @@ namespace sw
         atomic<bool> _bInitialized;
         atomic<bool> _bTrackingEnabled;
         atomic<bool> _bDetailedTrackingEnabled;
+        Subscription _trackerRegistration; ///< 할당기에 건 등록. 엔진 기록기가 먼저 걸린 뒤의 지역 프로파일러(테스트)는 빈 구독이다
 
         ShardArray<Shard>  _shard;                          ///< 스레드 슬롯마다 모든 태그의 값. 할당 · 해제는 지금 스레드 슬롯만 고친다
         mutable TagSummary _arrTagSummary[kMemoryTagCount]; ///< 태그마다 최고치 · 예산. 합을 읽는 const 함수도 최고치를 올리므로 mutable
 
         LeakSpan _leakSpan; ///< 누수 측정 창. 태그 합계는 위 `_shard` 칸에 둔다(그래서 `_shard` 뒤에 선언한다)
-
-        Subscription _trackerRegistration; ///< 할당기에 건 등록. 엔진 기록기가 먼저 걸린 뒤의 지역 프로파일러(테스트)는 빈 구독이다
 
         // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다). 키는 스택과 태그를 함께 섞은 값이다
         mutable mutex                                                      _stackMapMutex;

@@ -90,6 +90,7 @@ namespace sw::editor
         , _listPinTypeColor{}
         , _listNodeIssue{}
         , _addNodeFilter{}
+        , _currentNodeID{ 0 }
         , _listAddType{}
         , _listAddTypeIndex{}
         , _addNodePosition{}
@@ -104,7 +105,6 @@ namespace sw::editor
         , _viewMax{}
         , _viewBarSize{}
         , _pendingAlign{}
-        , _currentNodeID{ 0 }
         , _pendingFocusNodeID{}
         , _pinDragSource{ 0 }
         , _autoLinkPin{ 0 }

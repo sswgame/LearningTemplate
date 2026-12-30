@@ -85,11 +85,11 @@ namespace sw::editor
         KeyboardTarget                                   _keyboardTarget{};
         HitSample                                        _hitSample{};
         uint32                                           _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
-        uint32                                           _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
         EditorLayoutStability                            _layoutStability{};              ///< 창 배치 서명(`sampleLayoutSignature`)의 프레임 표본과 기다림 번호(`isLayoutStableAfter`)
         vector<WindowPlace>                              _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(배치 서명의 재료) — 바뀐 창을 이름으로 알린다
         string                                           _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
         string                                           _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
+        uint32                                           _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
         float2                                           _heldMousePosition{};
         uint32                                           _heldMouseViewportID{ 0 };
         float2                                           _hoverPoint{}; ///< 마지막으로 `Reachable` 로 판정한 점(`moveByOffset` 의 기준)

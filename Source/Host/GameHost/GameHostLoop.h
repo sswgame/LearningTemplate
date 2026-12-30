@@ -227,6 +227,8 @@ namespace sw
 
         /** @brief 이번 프레임에 고정한 모듈 상태입니다. */
         ModuleFrameState _frameState;
+        /** @brief `shutdown` 이 이미 돌았으면 1 입니다. 호스트 서비스의 내리기와 소멸자가 차례로 불러도 내리기는 한 번이다. */
+        uint8 _bShutDown : 1;
         /** @brief 이번 프레임에 호스트 모듈이 요청한 뷰입니다(호스트 모듈이 없으면 늘 비어 있다). */
         FrameViewports _views;
 
@@ -234,7 +236,5 @@ namespace sw
         unique_ptr<IGameModuleLoader> _moduleLoader;
         /** @brief 호스트 모듈(에디터)입니다. 없으면 기본 답을 쓴다(게임이 늘 돌고 월드는 루프가 켠다). */
         unique_ptr<IHostModule> _hostModule;
-        /** @brief `shutdown` 이 이미 돌았으면 1 입니다. 호스트 서비스의 내리기와 소멸자가 차례로 불러도 내리기는 한 번이다. */
-        uint8 _bShutDown : 1;
     };
 } // namespace sw

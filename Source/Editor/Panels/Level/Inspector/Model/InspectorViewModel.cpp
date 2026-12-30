@@ -56,9 +56,9 @@ namespace sw::editor
         uint64                               _historyGeneration;   ///< 마지막으로 본 되돌리기 내역 세대 — 되돌리기 · 다시 하기가 바꾼 값을 바로 다시 견준다
         InspectorMixedScan                   _activeScan;          ///< 활성 칸의 혼합 판정
         InspectorMultiSelection::ActiveState _activeState;         ///< 활성 칸
+        uint8                                _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
         uint32                               _mixedCallCount;      ///< 이번 gather 뒤 `updateMixed` 를 부른 수
         uint32                               _mixedValuesPerStep;  ///< 이번 프레임의 `updateMixed` 하나가 견줄 값 수
-        uint8                                _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
 
         MultiSelectionComponents()
             : _listMixedScan{}
@@ -69,9 +69,9 @@ namespace sw::editor
             , _historyGeneration{ 0 }
             , _activeScan{}
             , _activeState{}
+            , _bShown{ SW_FALSE }
             , _mixedCallCount{ 0 }
             , _mixedValuesPerStep{ 0 }
-            , _bShown{ SW_FALSE }
         {
         }
 
@@ -185,8 +185,7 @@ namespace sw::editor
     }
 
     InspectorViewState::InspectorViewState()
-        : _content{ InspectorContent::NothingSelected }
-        , _objectID{ 0 }
+        : _objectID{ 0 }
         , _lockedObjectID{ 0 }
         , _objectName{}
         , _parentName{}
@@ -199,6 +198,7 @@ namespace sw::editor
         , _listComponent{}
         , _listFavorite{}
         , _previewSceneName{}
+        , _content{ InspectorContent::NothingSelected }
         , _selectedCount{ 0 }
         , _unsharedCount{ 0 }
         , _bSceneEditsAllowed{ SW_TRUE }

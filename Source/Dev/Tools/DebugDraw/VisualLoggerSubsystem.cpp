@@ -32,10 +32,10 @@ namespace sw
         uint64 _object{ 0 };
         PROPERTY( Required )
         hashed_string _category{};
-        PROPERTY( Required )
-        VisualLogShape _shape{ VisualLogShape::Text };
         PROPERTY()
         string _text{}; ///< 도형의 설명은 빌 수 있다
+        PROPERTY( Required )
+        VisualLogShape _shape{ VisualLogShape::Text };
         PROPERTY( Required )
         float32 _radius{ 0.0f };
         PROPERTY( Required )

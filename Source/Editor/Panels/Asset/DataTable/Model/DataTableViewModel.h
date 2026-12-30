@@ -287,7 +287,6 @@ namespace sw::editor
         string                                                                 _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
         Delegate<EditInteraction()>                                            _readInteraction;    ///< 생성자의 @p readInteraction
         string                                                                 _localizationToolStatus;
-        LocalizationTool                                                       _runningTool;
         const DocumentEditRecorder*                                            _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
         LocalizationSheet                                                      _localizationSheet;
         vector<string>                                                         _listLocalizationProject;
@@ -296,6 +295,7 @@ namespace sw::editor
         EditorBackgroundJob<string, LocalizationSheet>                         _localizationJob; ///< 프로젝트 읽기(워커, `EditorLocalizationCommands::loadLocalizationJob`)
         EditorBackgroundJob<vector<GameDataFolder>, vector<GameDataFileEntry>> _gameDataJob;     ///< XML 목록 읽기(워커, `EditorLocalizationCommands::collectGameDataJob`)
         ListSelection                                                          _selectedProjectIndex;
+        LocalizationTool                                                       _runningTool;
         int32                                                                  _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
         uint32                                                                 _sheetRevision;         ///< `getSheetRevision`
         uint8                                                                  _bLocalizationLoaded : 1;

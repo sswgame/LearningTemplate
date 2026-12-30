@@ -54,10 +54,10 @@ namespace sw::editor
     private:
         string                     _selectedPrefabPath;
         string                     _selectedInstanceName;
-        string                     _lastScanKey;       ///< 지난 훑기의 포커스 열쇠(`EditorAssetTypeRegistry::syncWorkspaceFocusKey`)
-        uint32                     _scannedEditSerial; ///< 지난 훑기의 씬 편집 번호
+        string                     _lastScanKey; ///< 지난 훑기의 포커스 열쇠(`EditorAssetTypeRegistry::syncWorkspaceFocusKey`)
         vector<PrefabOverrideItem> _listOverride;
         vector<string>             _listNestedPrefab;
+        uint32                     _scannedEditSerial; ///< 지난 훑기의 씬 편집 번호
         uint8                      _bShowOnlyModified;
     };
 } // namespace sw::editor

@@ -118,8 +118,8 @@ namespace sw::editor
         struct ChannelOrigin
         {
             NetAddress _remote{};
-            SecretText _token{};
             bool       _bValid{ false };
+            SecretText _token{};
         };
 
     private:

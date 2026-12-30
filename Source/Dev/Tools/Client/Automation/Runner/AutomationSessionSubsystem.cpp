@@ -151,10 +151,10 @@ namespace sw
         , _runPolicyError{}
         , _maxShutdownLeakBytes{ 0 }
         , _startWindowWidth{ 0 }
-        , _startWindowHeight{ 0 }
         , _listStartVariable{}
         , _stageSnapshot{}
         , _reproduceInput{}
+        , _startWindowHeight{ 0 }
         , _loadRequest{}
         , _listLaterScale{}
         , _screenshotBaseline{ 0 }

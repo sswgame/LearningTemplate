@@ -148,9 +148,9 @@ namespace sw::editor
         {
             EditorAssetMatchMode     _mode{ EditorAssetMatchMode::EngineType };
             EditorAssetMatchPriority _priority{ EditorAssetMatchPriority::Suffix };
-            const AssetTypeDesc*     _pEngineType{ nullptr }; ///< `EngineType` · `CookableSource` 의 엔진 종류. 그 밖의 방식은 nullptr
-            const string_view*       _pSuffix{ nullptr };     ///< `EndsWith` · `Extension` 의 접미사. 그 밖의 방식은 nullptr
             uint32                   _suffixCount{ 0 };
+            const AssetTypeDesc*     _pEngineType{ nullptr };        ///< `EngineType` · `CookableSource` 의 엔진 종류. 그 밖의 방식은 nullptr
+            const string_view*       _pSuffix{ nullptr };            ///< `EndsWith` · `Extension` 의 접미사. 그 밖의 방식은 nullptr
             bool ( *_pfnAcceptPath )( string_view path ){ nullptr }; ///< 접미사가 맞은 뒤 더 보는 조건(높이장 원본 위치). nullptr 이면 접미사만 본다
             string_view      _importSourceFolder{};                  ///< `ImportSource` 의 원본 폴더 이름("textures", 원본 id `raw/…/textures/…` 의 구간. 임포터가 선언한다). 그 밖의 방식은 빈 글
             AssetReloadRoute _reload{};                              ///< 이 규칙의 파일을 핫 리로드가 다시 읽는 길. 비면 핫 리로드 대상이 아니다

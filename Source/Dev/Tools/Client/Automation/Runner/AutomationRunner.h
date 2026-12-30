@@ -73,6 +73,7 @@ namespace sw
         uint32                          _assetStableFrameCount; ///< `<Screenshot>` 앞에서 에셋 일이 0 인 채로 지난 프레임 수입니다
         /// `<Screenshot stability="Render">` 의 렌더 정착(에셋 일 + 정착 조건)이 선 때의 `_holdFrameCount`(서지 않았으면 `kNotStable`) — 그다음 프레임부터 화면 덮개 · 뒤 프레임을 센다
         uint32                  _stableHoldFrame;
+        uint32                  _holdFrameCount;           ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
         AutomationStallDetector _stabilityStallClock;      ///< 렌더 정착 조건의 진척이 그대로인 그린 프레임 수(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames` 와 견준다)
         uint64                  _stabilityPresentedFrames; ///< 정지 시한을 마지막으로 센 때의 그린 프레임 수(`RenderPresentCounter`) — 그리지 않은 프레임은 세지 않는다
         /// 렌더 정착 대기가 뷰 기록을 새로 시작했으면, 새 기록의 첫 프레임까지 그렸을 때의 그린 프레임 수(`RenderPresentCounter`)입니다. 이 대기에서 아직 새로 시작하지 않았으면 비어 있다
@@ -80,7 +81,6 @@ namespace sw
         unique_ptr<IAutomationStepState> _pHeldStepState;       ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
         const AutomationStep*            _pHeldStateStep;       ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
         unique_ptr<IAutomationStepState> _pRetiredStepState;    ///< 걷은 상태(`clearHeldStepState`)가 대기 함수가 돌아올 때까지 사는 칸. `AutomationRunner::onFrameEnd` 가 대기 함수 뒤에 비운다
-        uint32                           _holdFrameCount;       ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
         MonotonicNanoseconds             _holdStart;            ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWall>` 의 시한 기준)
         AutomationStallWatchdog          _wallStallClock;       ///< `<WaitUntil timeoutWall>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다)
         uint32                           _clockHoldFrameCount;  ///< 시계 잡기 조건이 이어서 붙잡은 프레임
@@ -528,39 +528,39 @@ namespace sw
         [[nodiscard]] bool hasPendingScreenshot() const { return _run.hasPendingScreenshot(); }
 
     private:
-        AutomationScenario     _scenario;
-        VirtualInputScript     _inputScript;
-        Subscription           _startPause;        ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
-        Subscription           _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
-        Subscription           _assetWaitPause;    ///< 에셋 일 0 을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilAssetsReady`)
-        Subscription           _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
-        AutomationEvaluator    _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
-        AutomationStepTimeline _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
-        AbsolutePath           _reportPath;        ///< JSON 보고를 쓸 경로(`AutomationReportParams::write`). 비면 쓰지 않는다 — 행 감시도 같은 자리에 쓴다
-        AutomationTimeline     _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
-        AbsolutePath           _outputFolder;
-        Subscription           _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::registerWriteFilter` — `endRun` 이나 소멸자가 놓는다)
-        uint8                  _bStarted        : 1;
-        uint8                  _bEnded          : 1;
-        uint8                  _bHangWatchArmed : 1; ///< `armHangWatchdog` 를 불렀다(실제 프로세스를 끝낼 수 있는 감시라 세션만 켠다)
-        /// 시나리오의 입력이 끝까지 쥔 채 남기는 컨트롤이 있다(`VirtualInputScript::hasHeldControlAtEnd`, `prepare` 가 정한다) — 배속을 걸지 않는다
-        uint8                         _bInputHoldsControl : 1;
-        uint8                         _bLoadCheckStarted  : 1; ///< 재지 않는 부하 실행이 창을 열었다(`<BeginLoadWindow/>`)
-        [[maybe_unused]] uint8        _reserved           : 3;
-        string                        _startedAt;       ///< 벽시계 시작 지역 시각 글(`2026-10-26 14:03:11`). 얻지 못하면 빈 글
-        AutomationReproduceInput      _reproduceInput;  ///< 보고의 재현 명령 재료(`setReproduceInput`). 이 시나리오의 `<Launch>` 변수는 보고를 쓸 때 더한다
-        AutomationHangPayload         _hangPayload;     ///< 감시 스레드에 넘기는 스냅샷의 게임 스레드 쪽 사본(바뀌지 않는 칸은 시작할 때 한 번 채운다)
-        AutomationHangWatchdog        _hangWatchdog;    ///< 프레임이 멈춘 행을 잡는 감시 스레드(`armHangWatchdog` 로 켠 실행만)
-        InputSubsystem*               _pInputSubsystem; ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
-        int64                         _startedUnixMs;   ///< 시작 시각의 유닉스 밀리초(보고용)
-        Duration                      _wallLimit;       ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeout` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimit`)
-        string                        _startScenePath;  ///< 시작 조건 전에 열 씬(`requireStartScene`). 열렸으면 비운다
-        TaskFuture<SceneHandle>       _startSceneLoad;  ///< 시작 씬의 로드 요청(요청 전이면 무효)
-        optional<AutomationRunResult> _runResult;       ///< 끝난 판정(도는 중이면 없다 — `isActive`). 결과 · 종류 · 까닭이 한 값이라 따로 놀지 않는다
-        AutomationFrameStats          _frameStats{};    ///< 벤치마크 구간의 프레임 시간(`BeginFrameStats` … `EndFrameStats`)
+        AutomationScenario            _scenario;
+        VirtualInputScript            _inputScript;
+        Subscription                  _startPause;        ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
+        Subscription                  _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
+        Subscription                  _assetWaitPause;    ///< 에셋 일 0 을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilAssetsReady`)
+        Subscription                  _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
+        AutomationEvaluator           _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
+        AutomationStepTimeline        _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
+        AbsolutePath                  _reportPath;        ///< JSON 보고를 쓸 경로(`AutomationReportParams::write`). 비면 쓰지 않는다 — 행 감시도 같은 자리에 쓴다
+        AutomationTimeline            _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
+        AbsolutePath                  _outputFolder;
+        Subscription                  _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::registerWriteFilter` — `endRun` 이나 소멸자가 놓는다)
+        string                        _startedAt;               ///< 벽시계 시작 지역 시각 글(`2026-10-26 14:03:11`). 얻지 못하면 빈 글
+        AutomationReproduceInput      _reproduceInput;          ///< 보고의 재현 명령 재료(`setReproduceInput`). 이 시나리오의 `<Launch>` 변수는 보고를 쓸 때 더한다
+        AutomationHangPayload         _hangPayload;             ///< 감시 스레드에 넘기는 스냅샷의 게임 스레드 쪽 사본(바뀌지 않는 칸은 시작할 때 한 번 채운다)
+        AutomationHangWatchdog        _hangWatchdog;            ///< 프레임이 멈춘 행을 잡는 감시 스레드(`armHangWatchdog` 로 켠 실행만)
+        InputSubsystem*               _pInputSubsystem;         ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
+        int64                         _startedUnixMs;           ///< 시작 시각의 유닉스 밀리초(보고용)
+        Duration                      _wallLimit;               ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeout` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimit`)
+        string                        _startScenePath;          ///< 시작 조건 전에 열 씬(`requireStartScene`). 열렸으면 비운다
+        TaskFuture<SceneHandle>       _startSceneLoad;          ///< 시작 씬의 로드 요청(요청 전이면 무효)
+        optional<AutomationRunResult> _runResult;               ///< 끝난 판정(도는 중이면 없다 — `isActive`). 결과 · 종류 · 까닭이 한 값이라 따로 놀지 않는다
+        AutomationFrameStats          _frameStats{};            ///< 벤치마크 구간의 프레임 시간(`BeginFrameStats` … `EndFrameStats`)
         /// 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`: 정지 시한 · 정착 조건의 문턱). 렌더 정착 · 활동 수가 있는 벽시계 감시 값을 처음 기다릴 때 읽으므로(`loadRunPolicy`) 둘을 기다리지 않는 재생(데모)은 그 파일이 없어도 돈다
         optional<AutomationRunPolicy> _runPolicy{};
-        AutomationLoadRequest         _loadRequest{}; ///< 띄운 쪽이 정한 부하 실행(`startFromPath`)
+        uint8                         _bStarted        : 1;
+        uint8                         _bEnded          : 1;
+        uint8                         _bHangWatchArmed : 1; ///< `armHangWatchdog` 를 불렀다(실제 프로세스를 끝낼 수 있는 감시라 세션만 켠다)
+        /// 시나리오의 입력이 끝까지 쥔 채 남기는 컨트롤이 있다(`VirtualInputScript::hasHeldControlAtEnd`, `prepare` 가 정한다) — 배속을 걸지 않는다
+        uint8                  _bInputHoldsControl : 1;
+        uint8                  _bLoadCheckStarted  : 1; ///< 재지 않는 부하 실행이 창을 열었다(`<BeginLoadWindow/>`)
+        [[maybe_unused]] uint8 _reserved           : 3;
+        AutomationLoadRequest  _loadRequest{}; ///< 띄운 쪽이 정한 부하 실행(`startFromPath`)
         /// 단계가 덮어쓰기 전에 맡긴 (절대 경로, 원본 글) — 끝(`endRun` · 소멸자)이나 `<RestoreOverwrites/>` 가 되돌린다(`restoreFileAtEnd`)
         vector<pair<AbsolutePath, string>> _listFileRestore{};
     };

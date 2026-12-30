@@ -45,8 +45,8 @@ SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendValue )
 {
     const sw::vector<sw::AutomationRecord> listSame{
-        {300, "Nile.Month",   "3"},
-        {300, "Nile.Money", "120"}
+        {"Nile.Month",   "3", 300},
+        {"Nile.Money", "120", 300}
     };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
                                                                         {"dx11", listSame},
@@ -55,8 +55,8 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendV
                         .empty() );
 
     const sw::vector<sw::AutomationRecord> listDifferent{
-        {300, "Nile.Month",   "3"},
-        {300, "Nile.Money", "118"}
+        {"Nile.Month",   "3", 300},
+        {"Nile.Money", "118", 300}
     };
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
@@ -75,14 +75,14 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendV
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLines )
 {
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
-                                                                        { "dx12", { { 1, "A", "1" } } }
+                                                                        { "dx12", { { "A", "1", 1 } } }
     } )
                         .empty() );
 
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
-            {"dx11", { { 1, "A", "1" }, { 2, "B", "2" } }},
-            {  "gl",                  { { 1, "C", "1" } }}
+            {"dx11", { { "A", "1", 1 }, { "B", "2", 2 } }},
+            {  "gl",                  { { "C", "1", 1 } }}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() );
     if ( listMismatch.size() == 2 )
@@ -98,8 +98,8 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
 {
     const auto measured = []( const char* pValue )
-    { return sw::AutomationRecord{ 60, "Save.CaptureMs", pValue, true }; };
-    const sw::AutomationRecord month{ 60, "Nile.Month", "3" };
+    { return sw::AutomationRecord{ "Save.CaptureMs", pValue, 60, true }; };
+    const sw::AutomationRecord month{ "Nile.Month", "3", 60 };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
                                                                         {"dx11", { measured( "1.25" ), month }},
                                                                         {  "vk", { measured( "0.75" ), month }}
@@ -109,7 +109,7 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
             {"dx11",                     { measured( "1.25" ), month }},
-            {  "vk", { measured( "0.75" ), { 60, "Nile.Month", "4" } }},
+            {  "vk", { measured( "0.75" ), { "Nile.Month", "4", 60 } }},
             {  "gl",                                         { month }}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() ); // #1 은 gl 에 측정 줄 대신 결정 줄이 있다, #2 는 vk 의 결정 값이 다르다

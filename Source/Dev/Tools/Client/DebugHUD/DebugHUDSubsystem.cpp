@@ -652,11 +652,11 @@ namespace sw
         , _listShownSection{}
         , _listHiddenSection{}
         , _profilerRequest{}
-        , _seenSectionStateGeneration{ 0 }
         , _bSectionsNeedProfiler{ SW_FALSE }
         , _bRunVisibilityRead{ SW_FALSE }
         , _bOffScreenRun{ SW_FALSE }
         , _reserved{ 0 }
+        , _seenSectionStateGeneration{ 0 }
     {
     }
 

@@ -83,8 +83,8 @@ namespace sw
             Luminance,   ///< 휘도(nits = cd/m²) — 화면 출력(`DisplayOutputDesc`)
         };
 
-        ReflectUnitType _type;
         const utf8*     _pName;
+        ReflectUnitType _type;
         Dimension       _dimension;
         float64         _toBase;
 
@@ -117,7 +117,7 @@ namespace sw
 
     /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( type )` 가 `type - 1` 로 짚는다). */
     inline constexpr ReflectUnit kArrReflectUnit[] = {
-#define SW_REFLECT_UNIT_ROW( type, name, dimension, toBase ) { ReflectUnitType::type, name, ReflectUnit::Dimension::dimension, toBase },
+#define SW_REFLECT_UNIT_ROW( type, name, dimension, toBase ) { name, ReflectUnitType::type, ReflectUnit::Dimension::dimension, toBase },
         SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_ROW )
 #undef SW_REFLECT_UNIT_ROW
     };

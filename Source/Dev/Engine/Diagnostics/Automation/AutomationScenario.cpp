@@ -66,10 +66,10 @@ namespace sw
         optional<uint32> _startTimeoutFrames{};
         PROPERTY( Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
         optional<Duration> _wallTimeout{};
-        PROPERTY( Name = "startAfter" )
-        optional<AutomationStartCondition> _startCondition{};
         PROPERTY( Name = "input", Tooltip = "exclusive (default) or mixed" )
         string _inputMode{};
+        PROPERTY( Name = "startAfter" )
+        optional<AutomationStartCondition> _startCondition{};
         PROPERTY( Name = "requireForeground", Tooltip = "Needs the window in the foreground; needs input=\"mixed\"" )
         optional<bool> _bRequiresForeground{};
         PROPERTY( Name = "editor", Tooltip = "Runs with the editor enabled" )
@@ -474,8 +474,8 @@ namespace sw
         , _testParams{}
         , _name{}
         , _sourcePath{}
-        , _fixedDelta{ constant::time::kDefaultFixedStepSeconds }
         , _wallTimeout{ AutomationTimeLimits::kDefaultWallTimeout }
+        , _fixedDelta{ constant::time::kDefaultFixedStepSeconds }
         , _timeoutFrames{ AutomationScenarioInternal::kDefaultTimeoutFrames }
         , _startTimeoutFrames{ AutomationScenarioInternal::kDefaultStartTimeoutFrames }
         , _startCondition{ AutomationStartCondition::ScenePlaying }

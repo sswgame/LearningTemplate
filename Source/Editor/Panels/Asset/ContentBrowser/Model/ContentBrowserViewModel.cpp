@@ -98,12 +98,12 @@ namespace sw::editor
 
     ContentBrowserViewModel::TypeFilter::TypeFilter()
         : _listFilter{}
-        , _selectedType{}
-        , _selectedIndex{}
         , _generation{ 0 }
-        , _revision{ 1 }
+        , _selectedType{}
         , _bSelectedOther{ SW_FALSE }
         , _bBuilt{ SW_FALSE }
+        , _selectedIndex{}
+        , _revision{ 1 }
     {
         _selectedIndex.select( 0 ); // 목록이 오기 전에도 All 이다
     }

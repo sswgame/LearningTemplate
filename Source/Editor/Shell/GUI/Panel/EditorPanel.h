@@ -227,10 +227,10 @@ namespace sw::editor
             , _bClosedWhileDrawing{ SW_FALSE }
             , _bGatherTimed{ SW_FALSE }
             , _bGatherGenerationValid{ SW_FALSE }
+            , _contentLineCount{ 0.0f }
             , _gatherNanoseconds{ 0 }
             , _lastGatherGeneration{ 0 }
             , _skippedGatherCount{ 0 }
-            , _contentLineCount{ 0.0f }
             , _contentColumnCount{ 0.0f }
             , _windowID{ 0 }
         {
@@ -309,10 +309,10 @@ namespace sw::editor
         uint8            _bClosedWhileDrawing    : 1; ///< 이번 `draw()` 안에서 닫혔다
         uint8            _bGatherTimed           : 1; ///< 이번 `draw()` 의 `gatherViewState` 시간을 잰다(`setGatherTimed`)
         uint8            _bGatherGenerationValid : 1; ///< `_lastGatherGeneration` 이 한 번 이상 채워졌다
+        float32          _contentLineCount;           ///< 마지막으로 그린 draw 의 내용 영역 높이 / 글자 줄 높이
         uint64           _gatherNanoseconds;          ///< `gatherViewState` 로 잰 시간(ns, `takeGatherNanoseconds` 가 비운다)
         uint64           _lastGatherGeneration;       ///< 지난 모으기의 건너뛰기 세대
         uint64           _skippedGatherCount;         ///< 세대가 같아 건너뛴 모으기 수
-        float32          _contentLineCount;           ///< 마지막으로 그린 draw 의 내용 영역 높이 / 글자 줄 높이
         float32          _contentColumnCount;         ///< 마지막으로 그린 draw 의 내용 영역 폭 / 숫자 "0" 너비
         uint32           _windowID;                   ///< 이 패널 창의 ImGui 창 id(`getWindowID`)
     };

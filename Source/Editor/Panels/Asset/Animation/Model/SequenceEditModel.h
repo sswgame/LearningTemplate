@@ -292,10 +292,10 @@ namespace sw::editor
     private:
         ListSelection          _itemSelection;   ///< 고른 구간 항목
         ListSelection          _trackSelection;  ///< 고른 키 트랙
-        uint32                 _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
         vector<KeyRef>         _listSelectedKey; ///< 고른 키(트랙 · 프레임)
         vector<CopiedKey>      _listCopiedKey;   ///< 복사한 키(`copySelectedKeys`)
         SequenceTrackItem      _copiedItem;      ///< 복사한 항목(`copySelectedItem`)
+        uint32                 _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
         int32                  _viewFirstFrame;  ///< 보이는 첫 프레임(맞춘 상태면 쓰지 않는다)
         int32                  _viewFrameSpan;   ///< 보이는 폭(0 이하면 타임라인 전체 — 타임라인 길이가 바뀌어도 따라간다)
         uint8                  _bItemDraft  : 1; ///< `_itemEdit` 이 아직 문서에 없는 초안입니다

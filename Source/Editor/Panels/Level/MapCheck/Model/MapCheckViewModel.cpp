@@ -218,9 +218,11 @@ namespace sw::editor
         _toastSceneGeneration = generation;
         if ( _statusCounts._errorCount == 0 )
             return;
-        const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast",
-                                                TextArgumentList().addInteger( "errorCount", _statusCounts._errorCount ).addInteger( "warningCount", _statusCounts._warningCount ) );
-        editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationType::Warning, MapCheckViewModelInternal::kToast } );
+        const string           message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast",
+                                                          TextArgumentList().addInteger( "errorCount", _statusCounts._errorCount ).addInteger( "warningCount", _statusCounts._warningCount ) );
+        EditorNotificationDesc toast{ "Map Check", message.c_str(), NotificationType::Warning };
+        toast._duration = MapCheckViewModelInternal::kToast;
+        editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( toast );
     }
 
     void MapCheckViewModel::gather( MapCheckViewState& outState )

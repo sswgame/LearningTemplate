@@ -57,8 +57,8 @@ namespace sw
         void finish();
 
     private:
-        Phase                   _phase;
         string                  _scenePath;
+        Phase                   _phase;
         uint32                  _totalRounds;     ///< 워밍업 + 측정 회차 수(대조 회차는 따로)
         uint32                  _round;           ///< 지금 회차(0 이 대조 회차, 1 부터 로드 회차)
         uint32                  _stabilityFrames; ///< `Stabilizing` 에서 지난 프레임 수

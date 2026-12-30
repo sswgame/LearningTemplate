@@ -132,8 +132,8 @@ namespace sw
         , _bIsBitField{ SW_FALSE }
         , _bExactName{ SW_FALSE }
         , _reservedFlags{ 0 }
-        , _offset{ 0 }
         , _bitMask{ MathUtil::kMaxUInt8 }
+        , _offset{ 0 }
     {
     }
 

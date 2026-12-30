@@ -36,8 +36,8 @@ namespace sw::editor
     {
         float64                _begin;
         float64                _end;
-        uint32                 _color;  ///< 고르지 않았을 때의 칠(ImGui 32 비트 색)
         const utf8*            _pLabel; ///< 칸 안에 적을 글(칸보다 길면 잘린다). 없으면 nullptr
+        uint32                 _color;  ///< 고르지 않았을 때의 칠(ImGui 32 비트 색)
         uint8                  _bSelected : 1;
         [[maybe_unused]] uint8 _reserved  : 7;
 

@@ -35,7 +35,9 @@ namespace sw::editor
                     return DevCommandFailure::make( "the duration must be a positive number of seconds" );
                 StringBuilder<constant::buffer::kMax512> message;
                 StringUtil::appendJoined( message, span<const string>( listArgument ).subspan( 1 ), " " );
-                pNotifications->push( { "notify.push", message.view(), NotificationType::Info, Duration::fromSeconds( durationSec ) } );
+                EditorNotificationDesc desc{ "notify.push", message.view(), NotificationType::Info };
+                desc._duration = Duration::fromSeconds( durationSec );
+                pNotifications->push( desc );
                 return DevCommandReply::ok( "pushed" );
             }
 

@@ -66,7 +66,7 @@ namespace sw::editor
     private:
         string _text{};
         Key    _key{};
-        uint32 _revision{ 0 };
         bool   _bFilled{ false };
+        uint32 _revision{ 0 };
     };
 } // namespace sw::editor

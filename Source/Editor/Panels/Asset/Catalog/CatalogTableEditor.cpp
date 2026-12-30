@@ -66,7 +66,6 @@ namespace sw::editor
         , _listProbeCurve{}
         , _mapRowHasCurve{}
         , _pProbeDocument{ nullptr }
-        , _probeGeneration{ 0 }
         , _cellText{}
         , _listSample{}
         , _listGradientColor{}
@@ -75,13 +74,14 @@ namespace sw::editor
         , _curveOwner{}
         , _childOwner{}
         , _graphCurveLabel{}
+        , _probeGeneration{ 0 }
         , _openCurvePopup{}
         , _openChildPopup{}
         , _editText{}
         , _lastActionText{}
-        , _editID{ 0 }
         , _pending{}
         , _graphState{}
+        , _editID{ 0 }
         , _rowFilter{}
     {
     }

@@ -93,7 +93,6 @@ namespace sw::editor
         , _document{ getDocumentEditRecorder() }
         , _newActionName{ "" }
         , _newLayerName{ "" }
-        , _actionFilter{}
         , _listVisibleAction{}
         , _listActionConflictView{}
         , _replayTimeline{}
@@ -101,6 +100,7 @@ namespace sw::editor
         , _testVibrationLeft{ 0.5f }
         , _testVibrationRight{ 0.5f }
         , _virtualStick{}
+        , _actionFilter{}
         , _newActionValueType{ InputActionValueType::Boolean }
         , _newLayerPriority{ 0 }
         , _keyToInject{ 1 }

@@ -563,7 +563,7 @@ namespace sw::editor
                 if ( pScene == nullptr || pScene->getSourcePath().empty() )
                     return;
                 const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-                outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), pWorkspace != nullptr && pWorkspace->isSceneUnsaved(), {} } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
+                outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), {}, pWorkspace != nullptr && pWorkspace->isSceneUnsaved() } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
             }
 
             /** @brief `showInFileExplorer` 가 실행할 명령줄입니다(경로가 비면 빈 문자열). 실행 없이 인자를 단언할 수 있게 따로 둔다. */

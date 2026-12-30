@@ -158,7 +158,6 @@ namespace sw::editor
         RenderBufferContent       _bufferContent{};
         BufferViewLayout          _bufferLayout{};
         optional<uint32>          _selectedBuffer{};
-        uint8                     _bBufferReading{ SW_FALSE }; ///< 고른 버퍼를 읽는 중이다
         // 가림 · 스트리밍
         OcclusionTileStats                      _occlusion{};
         shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};
@@ -168,7 +167,8 @@ namespace sw::editor
         RenderFrameStats            _stats{}; ///< 주 시점이 낸 메시 · 머티리얼 합(그 탭을 보는 동안만 센다)
         vector<RenderViewCullStats> _listCullView{};
         // 머티리얼 변경
-        vector<MaterialChangeRow> _listMaterialChange{}; ///< 최근 것부터
+        vector<MaterialChangeRow> _listMaterialChange{};       ///< 최근 것부터
+        uint8                     _bBufferReading{ SW_FALSE }; ///< 고른 버퍼를 읽는 중이다
         uint8                     _bMaterialRecording{ SW_FALSE };
         RenderDebuggerTab         _tab{ RenderDebuggerTab::FrameDebugger };
     };

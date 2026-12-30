@@ -139,7 +139,6 @@ namespace sw
          *          루프백 주소는 세지 않는다. 같은 기계의 부하 봇 · 테스트 클러스터는 한 주소에서 수백 개를 열고, 바깥에서 루프백 출발 주소는 운영체제가 버린다.
          */
         int32 _maxConnectionsPerRemote{ 8 };
-        int32 _maxBytesPerSecond{ 100000 }; ///< 연결마다 보내는 바이트 상한(토큰 버킷, 언리얼 `NetSpeed` 기본값과 같다). 다 쓰면 메시지는 기다리고 확인과 연결 유지 패킷만 나간다. 패킷 하나(1200바이트)보다 작은 값은 패킷 하나 크기로 올려 쓴다.
         /**
          * @brief 송신 속도 조절(AIMD, `NetSendThrottle`)의 계수입니다. 비어 있으면 상한 고정 버킷입니다.
          * @details 게임 세션(`NetSessionSubsystem::initialize`)은 엔진 설정 `_netSendThrottle` 로 늘 채운다(틀리면 엔진 설정 읽기가 기동을 멈춘다).
@@ -147,7 +146,8 @@ namespace sw
          *          채우면 `initialize` 가 `NetSendThrottle::validate` 로 검사하고, 틀리면 false 다.
          */
         optional<NetSendThrottleDesc> _sendThrottle{};
-        NetSecurityDesc               _security{}; ///< 암호화와 토큰 결속 설정(기본값은 꺼짐). 양쪽이 같아야 연결된다.
+        NetSecurityDesc               _security{};                  ///< 암호화와 토큰 결속 설정(기본값은 꺼짐). 양쪽이 같아야 연결된다.
+        int32                         _maxBytesPerSecond{ 100000 }; ///< 연결마다 보내는 바이트 상한(토큰 버킷, 언리얼 `NetSpeed` 기본값과 같다). 다 쓰면 메시지는 기다리고 확인과 연결 유지 패킷만 나간다. 패킷 하나(1200바이트)보다 작은 값은 패킷 하나 크기로 올려 쓴다.
         NetDebugHold                  _debugHold{ NetDebugHold::WhenDebuggerAttached };
     };
 
@@ -807,9 +807,9 @@ namespace sw
         {
             vector<uint8>        _datagram{}; ///< 보낸 끊김 알림 그대로(봉인된 채 — 키는 닫을 때 지웠다)
             NetAddress           _address{};
+            uint32               _connectionToken{ 0 }; ///< 데이터 패킷에 실리는 연결 값(아래 32 비트)
             MonotonicNanoseconds _expireTime{};
             MonotonicNanoseconds _nextSendTime{};
-            uint32               _connectionToken{ 0 }; ///< 데이터 패킷에 실리는 연결 값(아래 32 비트)
         };
 
         /** @brief 끊김 알림을 보내고 닫은 연결의 표입니다. 닫힌 줄 모르는 상대에게 알림을 언제 다시 보낼지 정합니다(간격을 두고, 정한 시간까지만). */
@@ -962,6 +962,7 @@ namespace sw
         OutgoingPacketWriter _outgoing                          SW_GUARDED_BY( _mutex ); ///< 보낼 패킷과 프로토콜 ID.
         ClientConnection _client                                SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용.
         UpdateSchedule _schedule                                SW_GUARDED_BY( _mutex );
+        atomic<uint32>                                          _updateDepth;                   ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
         ThreadRole                                              _updateThread;                  ///< `update` 를 도는 스레드 역할 — 아래 넷은 그 스레드만 잠금 밖에서 만진다(잠금이 아니라 분석용 능력)
         vector<NetReceivedDatagram> _listReceived               SW_GUARDED_BY( _updateThread ); ///< 잠금 밖에서 받은 배치(버퍼를 다시 쓴다).
         OutgoingBatch _flushBatch                               SW_GUARDED_BY( _updateThread ); ///< 잠금 밖에서 보내는 배치.
@@ -983,7 +984,6 @@ namespace sw
         DevCounter                                 _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(테스트가 개발 구성 칸으로 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
         MonotonicNanoseconds _lastUpdateTime       SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
         MonotonicNanoseconds _nextDebuggerPollTime SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
-        atomic<uint32>                             _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
         atomic<uint32>                             _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.
         NetPeerRole _role                          SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )

@@ -67,9 +67,9 @@ namespace sw::editor
     }
 
     EditorUICommandQueueSubsystem::EditorUICommandQueueSubsystem()
-        : _queue{}
-        , _collectingFrame{ 1 }
+        : _collectingFrame{ 1 }
         , _droppedCount{ 0 }
+        , _queue{}
         , _listTaken{}
         , _listDue{}
     {

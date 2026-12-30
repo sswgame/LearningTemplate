@@ -37,8 +37,8 @@ namespace sw::editor
         RenderTargetHistogram    _histogram{};               ///< 스냅샷 값의 분포(`_bHasHistogram` 이 참일 때만 뜻이 있다)
         float4                   _probedPixel{};             ///< 마지막으로 읽은 픽셀 값
         int2                     _probedTexel{};             ///< 마지막으로 읽은 픽셀 좌표
-        uint32                   _mip{ 0 };                  ///< 읽어 보는 밉(고른 타깃의 밉 수 안)
         FrameDebuggerSettings    _frameDebugger{};           ///< 프레임 디버거의 멈춤 지점(렌더 디버거 창과 같은 우편함 — 이 그림이 그 지점까지 그린 것인지)
+        uint32                   _mip{ 0 };                  ///< 읽어 보는 밉(고른 타깃의 밉 수 안)
         uint8                    _bHasSnapshot{ SW_FALSE };  ///< 고른 타깃의 CPU 스냅샷이 있다
         uint8                    _bHasHistogram{ SW_FALSE }; ///< `_histogram` 이 지금 고른 이미지 · 보기에서 센 것이다
         uint8                    _bAutoRefresh{ SW_FALSE };  ///< 일정 간격으로 스냅샷을 다시 읽는다

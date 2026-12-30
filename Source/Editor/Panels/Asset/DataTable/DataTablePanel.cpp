@@ -82,7 +82,6 @@ namespace sw::editor
     DataTablePanel::DataTablePanel()
         : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _model{ getDocumentEditRecorder(), getDocumentCommandStack(), SW_DELEGATE_FUNCTION( Delegate<EditInteraction()>, &EditorWidgets::getEditInteraction ) } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
-        , _localizationFilter{}
         , _newKeyBuffer{}
         , _listVisibleLocalizationIndex{}
         , _listCultureProgress{}
@@ -93,6 +92,7 @@ namespace sw::editor
         , _seenGameDataLoadCount{ 0 }
         , _progressRevision{ 0 }
         , _visibleRevision{ 0 }
+        , _localizationFilter{}
         , _bGameDataRaw{ SW_FALSE }
         , _bNeedsWorkOnly{ SW_FALSE }
         , _bVisibleNeedsWorkOnly{ SW_FALSE }

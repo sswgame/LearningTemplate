@@ -109,12 +109,12 @@ namespace sw
             uint64                  _id{ 0 };
             string                  _path;
             ComparableDiskPath      _comparablePath;
+            unique_ptr<FileWatcher> _pWatcher;       ///< 감시를 잃었으면 비어 있다(다시 걸어도 같은 실패라 두지 않는다)
+            shared_ptr<RootScan>    _pScan;          ///< 스냅숏과 일감(잡이 함께 든다 — 루트가 먼저 사라져도 잡은 유효한 메모리에 쓰고 끝난다)
+            vector<FileChangeEvent> _listPending;    ///< 조용해지기를 기다리는 사건
+            MonotonicNanoseconds    _firstPending{}; ///< 모으기 시작한 시각
+            MonotonicNanoseconds    _lastEvent{};    ///< 마지막으로 사건을 받은 시각
             ScanDepth               _depth{ ScanDepth::Recursive };
-            unique_ptr<FileWatcher> _pWatcher;                ///< 감시를 잃었으면 비어 있다(다시 걸어도 같은 실패라 두지 않는다)
-            shared_ptr<RootScan>    _pScan;                   ///< 스냅숏과 일감(잡이 함께 든다 — 루트가 먼저 사라져도 잡은 유효한 메모리에 쓰고 끝난다)
-            vector<FileChangeEvent> _listPending;             ///< 조용해지기를 기다리는 사건
-            MonotonicNanoseconds    _firstPending{};          ///< 모으기 시작한 시각
-            MonotonicNanoseconds    _lastEvent{};             ///< 마지막으로 사건을 받은 시각
             bool                    _bRescanPending{ false }; ///< 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
             bool                    _bScanRunning{ false };   ///< 워커가 `_pScan` 을 들고 있다
             bool                    _bBuildPending{ false };  ///< 첫 스냅숏을 다음 `update` 가 낸다(`watch` 는 작업 시스템을 쓰지 않는다)

@@ -217,7 +217,7 @@ namespace sw::editor
             labelBuilder.appendFormat( "%# [%#]", remote.toString(), _hashChannel );
         if ( loadFromReport( sourceIndex, labelBuilder.view(), body ) == false )
             return false;
-        _arrChannel[sourceIndex] = ChannelOrigin{ remote, SecretText( token ), true };
+        _arrChannel[sourceIndex] = ChannelOrigin{ remote, true, SecretText( token ) };
         return true;
     }
 

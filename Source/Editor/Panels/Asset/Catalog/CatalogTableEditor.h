@@ -106,7 +106,6 @@ namespace sw::editor
         vector<CatalogCurve>                    _listProbeCurve;    ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
         unordered_map<int32, bool>              _mapRowHasCurve;    ///< 원소 번호 → 곡선이 있나. 문서가 바뀌면(`_pProbeDocument` · `_probeGeneration`) 비운다
         const CatalogDocument*                  _pProbeDocument;    ///< `_mapRowHasCurve` 가 물은 문서(주소만 견준다)
-        uint32                                  _probeGeneration;   ///< `_mapRowHasCurve` 가 물은 문서 세대
         string                                  _cellText;          ///< 칸 입력 버퍼 재사용(칸마다 사본을 짓지 않는다)
         vector<float32>                         _listSample;        ///< 곡선 표본 재사용 버퍼
         vector<float4>                          _listGradientColor; ///< 그래디언트 표본 재사용 버퍼
@@ -115,13 +114,14 @@ namespace sw::editor
         optional<int32>                         _curveOwner;        ///< 곡선 창이 보는 원소(비면 닫힘)
         optional<int32>                         _childOwner;        ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
         string                                  _graphCurveLabel;   ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
+        uint32                                  _probeGeneration;   ///< `_mapRowHasCurve` 가 물은 문서 세대
         EditorDeferredPopup                     _openCurvePopup;    ///< 다음 그리기에서 창을 연다
         EditorDeferredPopup                     _openChildPopup;    ///< 다음 그리기에서 자식 창을 연다
         string                                  _editText;
         string                                  _lastActionText;
-        uint32                                  _editID;
         CatalogTableEditModel                   _pending;    ///< 표를 다 그린 뒤 반영할 편집 하나
         EditorCurveEditorState                  _graphState; ///< 곡선 창 그래프(키 끌기 · 메뉴) 상태 — 놓을 때 `SetCurveKeys` 편집 하나가 된다
+        uint32                                  _editID;
         fixed_string<constant::buffer::kMax128> _rowFilter;
     };
 } // namespace sw::editor

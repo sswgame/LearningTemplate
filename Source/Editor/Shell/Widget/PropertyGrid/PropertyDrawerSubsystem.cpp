@@ -88,10 +88,10 @@ namespace sw::editor
         /** @brief 에셋 선택 팝업의 상태입니다. 위젯 하나가 열린 팝업 하나의 상태를 든다(열린 팝업은 한 번에 하나다). */
         struct AssetPickerState
         {
-            vector<EditorAssetIndexEntry>          _listEntry; ///< 팝업을 열 때 한 번 모은 에셋이다. 파일 목록을 프레임마다 스캔하지 않는다
-            fixed_string<constant::buffer::kMax64> _search;
+            vector<EditorAssetIndexEntry>          _listEntry;      ///< 팝업을 열 때 한 번 모은 에셋이다. 파일 목록을 프레임마다 스캔하지 않는다
             vector<uint32>                         _listShownIndex; ///< 검색에 맞는 `_listEntry` 자리. 검색 글이 바뀔 때만 다시 거른다(에셋 수천 개)
-            fixed_string<constant::buffer::kMax64> _shownSearch;    ///< `_listShownIndex` 를 거른 검색 글
+            fixed_string<constant::buffer::kMax64> _search;
+            fixed_string<constant::buffer::kMax64> _shownSearch; ///< `_listShownIndex` 를 거른 검색 글
             bool                                   _bShownStale{ true };
 
             /** @brief 에셋을 다시 모았거나 검색 글이 바뀌었으면 보일 자리를 다시 거릅니다. */

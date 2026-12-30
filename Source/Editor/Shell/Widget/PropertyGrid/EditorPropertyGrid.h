@@ -263,7 +263,6 @@ namespace sw::editor
             vector<PropertyGridMethodArgumentSlot> _listSlot;
         };
 
-        fixed_string<constant::buffer::kMax64>              _propertyFilter;           ///< 프로퍼티 검색 필터
         unordered_map<uint64, MethodArgumentSlots>          _mapMethodArgumentSlot;    ///< FUNCTION() 인자 슬롯. 키는 타입 · 메서드 이름 원문의 해시(행마다 프레임마다 힙 글을 짓지 않는다)
         unordered_map<uint64, LocalizedFormatCache<string>> _mapRunLabel;              ///< 인자 없는 메서드 단추의 "실행" 글. 키는 단추 이름의 해시이고 칸 안의 키 글이 이름이라 해시가 부딪혀도 글은 틀리지 않는다
         EditorTextFieldDraft                                _containerAddDraft;        ///< 치는 중인 컨테이너 "추가" 입력란의 글(한 번에 하나만 친다 — 칸마다 버퍼를 두지 않는다. Enter 나 칸을 떠날 때 더한다)
@@ -280,6 +279,7 @@ namespace sw::editor
         vector<ScopedEditorID>                              _listRowIDScope;           ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)
         vector<ScopedEditorChrome>                          _listRowDisabledScope;     ///< 열린 행마다 연 막힘 구간(`_listOpenScope` 와 같은 순서)
         string                                              _pendingEditText;          ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)
+        fixed_string<constant::buffer::kMax64>              _propertyFilter;           ///< 프로퍼티 검색 필터
         PendingRowEdit                                      _pendingEdit;              ///< 미룬 편집
         uint32                                              _pendingEditRowID;         ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)
         uint32                                              _pendingEditIndex;         ///< 미룬 편집의 원소 · 항목 자리

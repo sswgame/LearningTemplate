@@ -75,8 +75,8 @@ namespace sw::editor
         , _language{}
         , _viewParams{}
         , _animation{}
-        , _viewport{}
         , _pointer{}
+        , _viewport{}
         , _pointerTracker{}
         , _focus{}
         , _pLocalization{}

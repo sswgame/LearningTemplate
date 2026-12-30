@@ -78,9 +78,9 @@ namespace sw::editor
         , _uniqueLockedObjectID{}
         , _gizmoOperation{ GizmoOperation::Translate }
         , _pendingSceneAction{ EditorPendingSceneAction::None }
-        , _sceneEditSerial{ 0 }
         , _bGizmoLocalSpace{ SW_TRUE }
         , _reservedWorkspace{ 0 }
+        , _sceneEditSerial{ 0 }
     {
     }
 
@@ -328,17 +328,17 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::requestLoadScene( string_view path )
     {
-        _sceneFileRequestQueue.push( SceneFileRequest{ EditorSceneFileRequestType::Open, string{ path } } );
+        _sceneFileRequestQueue.push( SceneFileRequest{ string{ path }, EditorSceneFileRequestType::Open } );
     }
 
     void EditorWorkspaceSubsystem::requestSaveSceneAs( string_view absPath )
     {
-        _sceneFileRequestQueue.push( SceneFileRequest{ EditorSceneFileRequestType::SaveAs, string{ absPath } } );
+        _sceneFileRequestQueue.push( SceneFileRequest{ string{ absPath }, EditorSceneFileRequestType::SaveAs } );
     }
 
     void EditorWorkspaceSubsystem::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        _sceneFileRequestQueue.push( SceneFileRequest{ EditorSceneFileRequestType::UnsavedChoice, string{}, choice } );
+        _sceneFileRequestQueue.push( SceneFileRequest{ string{}, EditorSceneFileRequestType::UnsavedChoice, choice } );
     }
 
     bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<SceneFileRequest>& outListRequest )

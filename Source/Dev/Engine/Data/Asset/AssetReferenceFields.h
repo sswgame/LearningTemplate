@@ -71,10 +71,9 @@ namespace sw
         string _keyPath; ///< 점으로 이은 키(`_cookRules._listAlwaysCook._listPattern`). 가는 길의 배열은 원소마다 내려간다
 
         PROPERTY( Required )
-        AssetConfigPatternType _type{ AssetConfigPatternType::AssetID };
-
-        PROPERTY( Required )
         string _withinKey; ///< 비지 않으면 같은 객체의 이 칸 패턴(비었으면 조건 없음)에도 맞는 에셋만 센다. 담기 패턴 밖만 가리키는 뺄 패턴은 아무것도 빼지 않는다
+        PROPERTY( Required )
+        AssetConfigPatternType _type{ AssetConfigPatternType::AssetID };
 
         PROPERTY( Required )
         bool _bMayMatchNothing{ SW_FALSE }; ///< 참이면 지금 맞는 에셋이 없어도 된다

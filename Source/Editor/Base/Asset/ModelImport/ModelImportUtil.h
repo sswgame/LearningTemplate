@@ -68,8 +68,8 @@ namespace sw::editor
             vector<const cgltf_material*> _listTriangleMaterial;
             /** @brief 삼각형마다 그 프리미티브의 glTF 메시입니다. VRM 1인칭 가시성(메시마다 정해진다)으로 구간을 나눌 때 씁니다. */
             vector<const cgltf_mesh*> _listTriangleSourceMesh;
-            uint32                    _skippedPrimitiveCount{ 0 };
             string                    _baseColorTextureURI;
+            uint32                    _skippedPrimitiveCount{ 0 };
             /** @brief 머티리얼의 baseColorFactor 를 정점 색에 곱할지 정합니다. VRM 은 머티리얼이 색을 가지고 있으므로 끕니다. 두 번 곱하지 않기 위해서입니다. */
             bool _bBakeMaterialColor{ true };
         };

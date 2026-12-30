@@ -39,11 +39,11 @@ namespace sw
         }
         /** @brief 주인 없이 만듭니다. 주인이 생기면 `registerOwner` 를 부른다. 그 전에 `set` 하면 단언이다. */
         explicit ToolState( T startValue, mutex* pOwnerLock = nullptr )
-            : _start{ startValue }
+            : _pOwnerLock{ pOwnerLock }
+            , _start{ startValue }
             , _value{ std::move( startValue ) }
-            , _pOwnerLock{ pOwnerLock }
-            , _revision{ 0u }
             , _bOverridden{ SW_FALSE }
+            , _revision{ 0u }
         {
         }
 
@@ -121,10 +121,10 @@ namespace sw
         bool isOverridden() const { return _bOverridden.load( std::memory_order_relaxed ) != SW_FALSE; }
 
     private:
+        mutex*                                    _pOwnerLock;
         T                                         _start;
         std::conditional_t<kAtomic, atomic<T>, T> _value;
-        mutex*                                    _pOwnerLock;
+        atomic<uint8>                             _bOverridden; ///< 작은 `T` 의 두 값 바로 뒤에 둬 `_revision` 앞의 빈칸을 채운다
         atomic<uint32>                            _revision;
-        atomic<uint8>                             _bOverridden;
     };
 } // namespace sw

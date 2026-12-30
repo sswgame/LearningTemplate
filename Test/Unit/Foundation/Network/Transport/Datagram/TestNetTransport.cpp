@@ -91,9 +91,9 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
     // 일괄 보내기 · 받기 — 크기가 맞지 않는 데이터그램은 손실로 세고, 나머지는 보낸 순서대로 도착한다.
     NetDatagramView arrView[3];
     const uint8     arrBig[kNetMaxPacketSize + 1]{};
-    arrView[0] = NetDatagramView{ serverAddress, arrData, 5 };
-    arrView[1] = NetDatagramView{ serverAddress, arrBig, kNetMaxPacketSize + 1 }; // 한도 초과 — 손실
-    arrView[2] = NetDatagramView{ serverAddress, arrData, 3 };
+    arrView[0] = NetDatagramView{ serverAddress, 5, arrData };
+    arrView[1] = NetDatagramView{ serverAddress, kNetMaxPacketSize + 1, arrBig }; // 한도 초과 — 손실
+    arrView[2] = NetDatagramView{ serverAddress, 3, arrData };
     SW_EXPECT_EQUAL( 2, client.sendBatch( arrView, 3 ) );
     NetReceivedDatagram arrReceived[8];
     int32               batchReceived = 0;
@@ -110,7 +110,7 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
 
     // 묶음 가운데 하나를 운영체제가 거절해도 그것만 손실이고 뒤의 데이터그램은 간다. 거절은 SO_BROADCAST 없는 소켓의 브로드캐스트다(Windows WSAEACCES, Linux EACCES).
     // 포트 0 은 Windows sendto 가 받아 버려 거절 경로를 지나지 않는다.
-    arrView[1] = NetDatagramView{ NetAddress::make( 255, 255, 255, 255, serverAddress._port ), arrData, 4 };
+    arrView[1] = NetDatagramView{ NetAddress::make( 255, 255, 255, 255, serverAddress._port ), 4, arrData };
     SW_EXPECT_EQUAL( 2, client.sendBatch( arrView, 3 ) );
     batchReceived = 0;
     (void)receiveUDPTestDatagramWithin( server, [&]()

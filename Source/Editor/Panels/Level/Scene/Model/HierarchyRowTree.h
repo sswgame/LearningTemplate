@@ -152,11 +152,13 @@ namespace sw::editor
         vector<GameObject*>                     _listRoot;            ///< 형제 순서의 루트(삭제 대기 제외). 지을 때의 구조 세대에서만 유효해 `rebuildRows` 만 읽는다
         unordered_set<uint64>                   _uniqueFilterMatchID; ///< 자기나 후손이 필터에 걸린 오브젝트 id. 필터가 꺼져 있으면 비어 있다
         fixed_string<constant::buffer::kMax128> _filterText;          ///< 지을 때의 필터 글
-        const GameObjectManager*                _pManager;            ///< 지을 때의 매니저
+        uint8                                   _bFilterActive : 1;
+        uint8                                   _bRowsDirty    : 1; ///< 펼침이 바뀌어 행을 다시 펴야 한다
+        uint32                                  _rebuildCount;      ///< 다시 지은 횟수(감시 값 `Editor.HierarchyRowRebuildCount`)
+        const GameObjectManager*                _pManager;          ///< 지을 때의 매니저
         uint64                                  _structureGeneration;
         uint64                                  _tagGeneration;
         uint64                                  _hiddenRootID; ///< 지을 때 뺀 루트(에디터 카메라)
-        uint32                                  _rebuildCount; ///< 다시 지은 횟수(감시 값 `Editor.HierarchyRowRebuildCount`)
 
         // 펼침 · 편 행
         unordered_set<uint64> _uniqueExpandedObjectID;    ///< 펼친 오브젝트 id
@@ -164,7 +166,5 @@ namespace sw::editor
         vector<TreeRow>       _listRow;                   ///< 편 행(위에서 아래)
         uint32                _objectRowCount;            ///< 편 행 중 오브젝트 행 수
         uint32                _visibleRootCount;          ///< 필터를 지난 루트 수
-        uint8                 _bFilterActive : 1;
-        uint8                 _bRowsDirty    : 1; ///< 펼침이 바뀌어 행을 다시 펴야 한다
     };
 } // namespace sw::editor

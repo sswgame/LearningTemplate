@@ -50,9 +50,9 @@ namespace sw
         , _listLogLine{}
         , _listenerSubscription{}
         , _listFrameStart{}
-        , _droppedLineCount{ 0 }
         , _gapTracker{}
         , _maxLogLine{ maxLogLine }
+        , _droppedLineCount{ 0 }
         , _warningErrorCount{ 0 }
     {
     }

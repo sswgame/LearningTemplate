@@ -119,11 +119,11 @@ namespace sw::editor
     private:
         EditorThumbnailCache _atlasThumbnail;      ///< 타일셋 아틀라스 이미지
         TileMapCanvasView    _canvasView;          ///< 캔버스의 확대 · 이동
+        int32                _newDataLayerDefault; ///< 새 데이터 레이어의 기본값 입력란
         vector<const utf8*>  _listLayerName;       ///< 레이어 콤보 이름(프레임마다 채우는 재사용 저장 공간)
         vector<int2>         _listLineCell;        ///< Line 도구 미리보기 칸(프레임마다 채우는 재사용 저장 공간)
         string               _hoverText;           ///< 커서 아래 칸의 값(캔버스 머리에 보인다)
         string               _newDataLayerName;    ///< 새 데이터 레이어 이름 입력란
-        int32                _newDataLayerDefault; ///< 새 데이터 레이어의 기본값 입력란
     };
 
     SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, TileMap );
@@ -138,11 +138,11 @@ namespace sw::editor
         : EditorModelDocumentPanel{ EditorAssetType{ TileMapData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _atlasThumbnail{}
         , _canvasView{}
+        , _newDataLayerDefault{ 0 }
         , _listLayerName{}
         , _listLineCell{}
         , _hoverText{}
         , _newDataLayerName{}
-        , _newDataLayerDefault{ 0 }
     {
     }
 

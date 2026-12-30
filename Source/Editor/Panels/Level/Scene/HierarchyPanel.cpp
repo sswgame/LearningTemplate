@@ -66,7 +66,7 @@ namespace sw::editor
                 } );
 
                 EditorInputGUI::DropResult objectDrop{};
-                if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject }, nullptr, EditorDropPhase::Hover }, objectDrop ) )
+                if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject }, EditorDropPhase::Hover }, objectDrop ) )
                 {
                     const ImVec2            rowMin = ImGui::GetItemRectMin();
                     const ImVec2            rowMax = ImGui::GetItemRectMax();
@@ -83,7 +83,7 @@ namespace sw::editor
             static void acceptPrefabDrop( HierarchyViewModel& viewModel, uint64 parentID )
             {
                 EditorInputGUI::DropResult assetDrop{};
-                if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, kPrefabAssetExtension }, assetDrop ) )
+                if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, EditorDropPhase::Delivered, kPrefabAssetExtension }, assetDrop ) )
                     viewModel.spawnPrefab( assetDrop._name.c_str(), parentID );
             }
 
@@ -192,9 +192,9 @@ namespace sw::editor
         , _listOpenNode{}
         , _listTypeFilterName{}
         , _lastDrawnRootID{ 0 }
-        , _filterBuffer{}
         , _renameBuffer{}
         , _drawnRootCount{ 0 }
+        , _filterBuffer{}
         , _bFocusRenameInput{ SW_FALSE }
         , _bSkipOffscreenRows{ SW_TRUE }
     {

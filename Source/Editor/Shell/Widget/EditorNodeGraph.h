@@ -337,6 +337,7 @@ namespace sw::editor
         vector<Color>                          _listPinTypeColor;     ///< 핀 타입 번호에 대응하는 색
         vector<EditorGraphNodeIssue>           _listNodeIssue;        ///< 이번 프레임의 문제 노드
         fixed_string<constant::buffer::kMax64> _addNodeFilter;        ///< 노드 검색어
+        uint32                                 _currentNodeID;        ///< 지금 연 노드(beginNode ~ endNode)
         vector<EditorGraphNodeType>            _listAddType;          ///< 열린 노드 검색 팝업의 종류(팝업이 열린 프레임에만 모은다)
         vector<uint32>                         _listAddTypeIndex;     ///< 검색어에 맞는 `_listAddType` 자리(팝업이 열린 프레임마다 다시 거른다)
         float2                                 _addNodePosition;      ///< 노드 검색 팝업을 연 위치(캔버스 좌표)
@@ -351,7 +352,6 @@ namespace sw::editor
         float2                                 _viewMax;
         float2                                 _viewBarSize;        ///< 앞 프레임 보기 막대 크기 — 오른쪽 끝에 붙인다
         optional<EditorGraphAlign>             _pendingAlign;       ///< 다음 프레임에 할 정렬(비면 없다)
-        uint32                                 _currentNodeID;      ///< 지금 연 노드(beginNode ~ endNode)
         optional<uint32>                       _pendingFocusNodeID; ///< 다음 프레임에 화면 가운데로 옮길 노드(미니맵). 비어 있으면 없다
         uint32                                 _pinDragSource;      ///< 빈 곳에 놓은 끌기의 시작 핀. 노드 검색 팝업이 열려 있는 동안 남는다
         uint32                                 _autoLinkPin;        ///< 새 노드에 이을 핀. 0 이면 없다

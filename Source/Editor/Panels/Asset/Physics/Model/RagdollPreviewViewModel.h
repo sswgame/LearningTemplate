@@ -192,8 +192,8 @@ namespace sw::editor
         vector<BodyRow>         _listBodyRow;
         EditorPreviewPrefabSlot _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
         string                  _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
+        ListSelection           _selectedBody;     ///< 표에서 고른 바디 번호(-1 이면 없음)
         float32                 _impulse;
-        ListSelection           _selectedBody; ///< 표에서 고른 바디 번호(-1 이면 없음)
         uint8                   _bDrawSkeleton;
         uint8                   _bDrawBodies;
         uint8                   _bDrawJoints;

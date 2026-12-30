@@ -156,17 +156,17 @@ namespace sw
         DevOverlayScreensSubsystem*                _pOverlay;
         UserSettingsSubsystem*                     _pSettings;
         hashed_string                              _toggleAction;
-        DevOverlayOwnedScreen                      _screen;                     ///< HUD 화면입니다(개발 화면 목록이 들고 있으며, 없으면 무효).
-        UIOwnedScreen                              _window;                     ///< 설정 창입니다(모달이며, 없으면 무효).
-        MonotonicNanoseconds                       _lastFrame;                  ///< 지난 `update` 시각입니다(프레임 시간 기록).
-        uint64                                     _seenSectionRevision;        ///< `refreshSectionCache` 가 마지막으로 본 레지스트리 판 번호입니다(처음은 아무 판과도 다른 값).
-        vector<const DebugHUDSectionRegistration*> _listShownSection;           ///< 켜진 사용자 섹션입니다(`refreshSectionCache`).
-        vector<const DebugHUDSectionRegistration*> _listHiddenSection;          ///< 꺼졌지만 걷는 부름을 받는 섹션입니다(`DebugHUDSectionFlag::DrawsWhileHidden`).
-        FrameProfilerEnableRequest                 _profilerRequest;            ///< 프로파일러 섹션을 보이는 동안 건 켜 둘 요청입니다(감출 때 놓습니다).
-        uint32                                     _seenSectionStateGeneration; ///< `refreshSectionCache` 가 마지막으로 본 `gv_debugHUDSections` 의 세대입니다(프레임마다 글을 복사하지 않는다).
-        uint8                                      _bSectionsNeedProfiler : 1;  ///< 켜진 섹션 중 프로파일러를 쓰는 것이 있는지의 캐시입니다(판 번호 · 상태 글이 같으면 다시 세지 않습니다).
-        uint8                                      _bRunVisibilityRead    : 1;  ///< `readRunVisibility` 가 읽었다
-        uint8                                      _bOffScreenRun         : 1;  ///< 창을 띄우지 않는 무인 실행이다 — 실행 상태 섹션을 그리지 않는다
+        DevOverlayOwnedScreen                      _screen;                    ///< HUD 화면입니다(개발 화면 목록이 들고 있으며, 없으면 무효).
+        UIOwnedScreen                              _window;                    ///< 설정 창입니다(모달이며, 없으면 무효).
+        MonotonicNanoseconds                       _lastFrame;                 ///< 지난 `update` 시각입니다(프레임 시간 기록).
+        uint64                                     _seenSectionRevision;       ///< `refreshSectionCache` 가 마지막으로 본 레지스트리 판 번호입니다(처음은 아무 판과도 다른 값).
+        vector<const DebugHUDSectionRegistration*> _listShownSection;          ///< 켜진 사용자 섹션입니다(`refreshSectionCache`).
+        vector<const DebugHUDSectionRegistration*> _listHiddenSection;         ///< 꺼졌지만 걷는 부름을 받는 섹션입니다(`DebugHUDSectionFlag::DrawsWhileHidden`).
+        FrameProfilerEnableRequest                 _profilerRequest;           ///< 프로파일러 섹션을 보이는 동안 건 켜 둘 요청입니다(감출 때 놓습니다).
+        uint8                                      _bSectionsNeedProfiler : 1; ///< 켜진 섹션 중 프로파일러를 쓰는 것이 있는지의 캐시입니다(판 번호 · 상태 글이 같으면 다시 세지 않습니다).
+        uint8                                      _bRunVisibilityRead    : 1; ///< `readRunVisibility` 가 읽었다
+        uint8                                      _bOffScreenRun         : 1; ///< 창을 띄우지 않는 무인 실행이다 — 실행 상태 섹션을 그리지 않는다
         [[maybe_unused]] uint8                     _reserved              : 5;
+        uint32                                     _seenSectionStateGeneration; ///< `refreshSectionCache` 가 마지막으로 본 `gv_debugHUDSections` 의 세대입니다(프레임마다 글을 복사하지 않는다).
     };
 } // namespace sw

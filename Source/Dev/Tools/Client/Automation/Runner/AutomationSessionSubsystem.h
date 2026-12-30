@@ -196,10 +196,10 @@ namespace sw
         string                              _runPolicyError;             ///< 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)을 읽지 못한 까닭(읽었으면 빈 글) — 단계마다 읽기 오류로 끝낸다
         uint32                              _maxShutdownLeakBytes;       ///< 종료 누수 한도(대기 정책의 같은 이름 칸). 정책을 읽지 못한 실행은 단계가 이미 져서 쓰이지 않는다
         uint32                              _startWindowWidth;           ///< 시작할 때의 주 창 클라이언트 너비(둘째 단계부터 이 크기에서 시작한다, 창이 없으면 0)
-        uint32                              _startWindowHeight;          ///< 시작할 때의 주 창 클라이언트 높이
         vector<pair<string, string>>        _listStartVariable;          ///< 세션 시작 때의 전역 변수(이름, 값 글) — 둘째 단계부터 이 값에서 시작한다
         AutomationScenarioSnapshot          _stageSnapshot;              ///< 마지막 단계 시작의 상태 지문(`captureStageAndDescribeLeaks`)
         AutomationReproduceInput            _reproduceInput;             ///< 재현 명령 재료(게임 · 시작 때 백엔드 · 에디터 · 시나리오 목록) — 단계마다 실행기에 넘긴다
+        uint32                              _startWindowHeight;          ///< 시작할 때의 주 창 클라이언트 높이
         AutomationLoadRequest               _loadRequest;                ///< 부하 시나리오의 규모 · 프레임 수 · 재지 않고 돌리기(명령줄, 단계마다 실행기에 넘긴다)
         vector<uint32>                      _listLaterScale;             ///< 지금 부하 시나리오가 이어 잴 규모(작은 값부터). 비지 않았으면 다음 단계가 첫 값을 잰다
         uint32                              _screenshotBaseline;         ///< 단계가 시작할 때 렌더 스레드가 이미 쓴 스크린샷 수

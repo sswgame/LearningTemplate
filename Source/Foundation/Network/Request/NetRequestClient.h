@@ -69,8 +69,8 @@ namespace sw
     struct NetResponse
     {
         const uint8*     _pBody{ nullptr };
-        int32            _bodySize{ 0 };
         uint64           _requestID{ 0 };
+        int32            _bodySize{ 0 };
         uint16           _method{ 0 };
         NetRequestStatus _status{ NetRequestStatus::Ok };
     };

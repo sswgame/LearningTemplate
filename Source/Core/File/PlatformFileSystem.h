@@ -34,9 +34,9 @@ namespace sw
         /** @brief `queryStatus` 의 결과입니다. 시각은 1601-01-01 기원 100 ns 눈금(Windows FILETIME)으로 플랫폼이 같다. */
         struct FileStatus
         {
-            FileType _type{ FileType::Other };
             uint64   _size{ 0 };
             int64    _writeTicks{ 0 };
+            FileType _type{ FileType::Other };
             bool     _bReadOnly{ false }; ///< 쓰기 권한이 없다(Windows 읽기 전용 속성, POSIX 소유자 쓰기 비트 없음)
             bool     _bLink{ false };     ///< 경로 자체가 링크(심볼릭 링크 · Windows 정션)다. 나머지 필드는 가리키는 쪽의 것이다
         };

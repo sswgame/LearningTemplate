@@ -31,9 +31,9 @@ namespace sw::editor
         : _selectedPrefabPath{}
         , _selectedInstanceName{}
         , _lastScanKey{}
-        , _scannedEditSerial{ 0 }
         , _listOverride{}
         , _listNestedPrefab{}
+        , _scannedEditSerial{ 0 }
         , _bShowOnlyModified{ SW_TRUE }
     {
         rescan();

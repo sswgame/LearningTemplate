@@ -102,9 +102,9 @@ namespace sw::editor
             float4                    _color{ 1.0f, 1.0f, 1.0f, 1.0f };
             string                    _text;
             EditorVisualizerStatSlot  _statSlot{ EditorVisualizerStatSlot::None };
+            bool                      _bShadow{ true };
             EditorVisualizerColorRole _colorRole{ EditorVisualizerColorRole::Explicit };
             EditorThemeColorKey       _themeKey{}; ///< `ThemeToken` 역할의 테마 토큰 이름(`SW_THEME_COLOR_KEY`)
-            bool                      _bShadow{ true };
         };
 
         /**

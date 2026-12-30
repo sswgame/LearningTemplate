@@ -96,14 +96,14 @@ namespace sw::editor
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
         PROPERTY( Name = "translation" )
         float32 _arrTranslation[3]{ 0.0f, 0.0f, 0.0f };
+        PROPERTY( Min = 0.000001, Max = 240 )
+        float32 _animationSampleRate{ 30.0f }; ///< 초당 표본 수. 상한은 모션 캡처 장비의 높은 표본율(240 Hz)이다 — 그 위는 자릿수 오타로 보고 설정 오류다
         PROPERTY( Name = "clips" )
         vector<string> _listClipName{}; ///< 가져올 클립 이름(비면 모두 — 원본에 없는 이름은 임포트 오류)
         PROPERTY( DefaultName )
         string _animationCodec{ "acl" }; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
         PROPERTY()
         string _rootMotionBone{}; ///< 루트 모션 트랙이 될 본(비면 없음)
-        PROPERTY( Min = 0.000001, Max = 240 )
-        float32 _animationSampleRate{ 30.0f }; ///< 초당 표본 수. 상한은 모션 캡처 장비의 높은 표본율(240 Hz)이다 — 그 위는 자릿수 오타로 보고 설정 오류다
         PROPERTY( Min = 0.000001 )
         float32 _animationPrecision{ 0.0001f }; ///< 코덱 정밀도(`AnimationCodecSettings`)
         PROPERTY( Min = 0.000001 )

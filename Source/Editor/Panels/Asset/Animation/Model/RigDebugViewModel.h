@@ -79,15 +79,15 @@ namespace sw::editor
                 uint8  _bGizmoOn{ SW_FALSE }; ///< 이 대상에 기즈모를 놓았다
             };
 
-            RigDebugContent              _content{ RigDebugContent::NoRig };
             vector<NodeRow>              _listNode{};
             vector<TargetRow>            _listTarget{};
-            vector<RigDebugAttributeRow> _listAttribute{};      ///< 고른 노드의 칸(이름 · 종류 · 가중치 · 켜짐 밖). 변형 리그가 물려받기만 한 노드는 비어 있다
-            vector<string>               _listBoneName{};       ///< 유닛 스켈레톤의 본 이름(본 고르기 목록, 본 번호 순)
-            vector<string>               _listTargetName{};     ///< 리그의 대상 이름(대상 고르기 목록)
-            vector<string>               _listNodeType{};       ///< 더할 수 있는 노드 종류(틀이 있는 등록 종류)
-            string                       _status{};             ///< "Save to rig" · 노드 저작 결과 줄
-            string                       _targetStatus{};       ///< 대상 기즈모 저장 결과 줄
+            vector<RigDebugAttributeRow> _listAttribute{};  ///< 고른 노드의 칸(이름 · 종류 · 가중치 · 켜짐 밖). 변형 리그가 물려받기만 한 노드는 비어 있다
+            vector<string>               _listBoneName{};   ///< 유닛 스켈레톤의 본 이름(본 고르기 목록, 본 번호 순)
+            vector<string>               _listTargetName{}; ///< 리그의 대상 이름(대상 고르기 목록)
+            vector<string>               _listNodeType{};   ///< 더할 수 있는 노드 종류(틀이 있는 등록 종류)
+            string                       _status{};         ///< "Save to rig" · 노드 저작 결과 줄
+            string                       _targetStatus{};   ///< 대상 기즈모 저장 결과 줄
+            RigDebugContent              _content{ RigDebugContent::NoRig };
             optional<uint32>             _selectedNode;         ///< 고른 노드 번호(없으면 비어 있다)
             uint8                        _bCanSave{ SW_FALSE }; ///< 리그 파일 경로가 있다
             uint8                        _bLive{ SW_FALSE };    ///< 줄이 플레이 중인 컴포넌트의 인스턴스다. 아니면 창이 리그 파일을 묶어 본 것이라 가중치 · 켜짐 · 기즈모는 고치지 못한다

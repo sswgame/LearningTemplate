@@ -65,13 +65,13 @@ namespace sw::editor
         string                  _lastLine;
         AbsolutePath            _tracePath;
         NetEmulationReport      _emulationReport{};          ///< 마지막으로 받은 `net.emulation stats` 의 답
-        uint32                  _emulationReportCount{ 0 };  ///< 받은 보고 수 — 새 보고가 왔는지 이 값으로 본다
         NetStatsReport          _statsReport{};              ///< 마지막으로 받은 `net.stats` 의 답(Profiler 탭)
+        uint32                  _emulationReportCount{ 0 };  ///< 받은 보고 수 — 새 보고가 왔는지 이 값으로 본다
         uint32                  _statsReportCount{ 0 };      ///< 받은 `net.stats` 보고 수
         vector<StateHashSample> _listStateHash{};            ///< 마지막으로 받은 `state.hashline` 의 답(Sync 탭의 클라이언트 원천)
-        uint32                  _stateHashReportCount{ 0 };  ///< 받은 이력 답 수 — 새 답이 왔는지 이 값으로 본다
         vector<GameObjectHash>  _listObjectHash{};           ///< 마지막으로 받은 `state.objectline` 의 오브젝트별 해시(Sync 탭의 클라이언트 칸)
         uint64                  _objectHashTick{ 0 };        ///< 그 답이 단 틱
+        uint32                  _stateHashReportCount{ 0 };  ///< 받은 이력 답 수 — 새 답이 왔는지 이 값으로 본다
         uint32                  _objectHashReportCount{ 0 }; ///< 받은 오브젝트 해시 답 수 — 새 답이 왔는지 이 값으로 본다
         int32                   _processID{ 0 };
         optional<int32>         _exitCode{}; ///< 거둔 프로세스의 종료 코드 — 돌고 있거나 기다리지 못했으면 없다(까닭은 `_lastLine`)

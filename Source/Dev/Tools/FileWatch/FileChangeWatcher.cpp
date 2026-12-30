@@ -41,12 +41,12 @@ namespace sw
         };
 
         // 만들 때 정하고 바꾸지 않는다.
-        DiskPath  _rootFolder;
-        string    _rootPath;
-        ScanDepth _depth{ ScanDepth::Recursive };
+        DiskPath _rootFolder;
+        string   _rootPath;
 
         // 잡이 도는 동안 워커만 만진다.
         unordered_map<string, Entry> _mapEntry; ///< 키는 비교용 상대 경로(`makeComparableDiskPath` — Windows 는 대소문자를 접는다)
+        ScanDepth                    _depth{ ScanDepth::Recursive };
         uint32                       _mark{ 0 };
         vector<FileChangeEvent>      _listInput;
         vector<FileChangeEvent>      _listOutput;

@@ -155,10 +155,10 @@ namespace sw
         , _pFileReadDiagnostics{ make_unique<FileReadDiagnostics>() }
         , _leakBaselineDetailQuery{ MemoryProfiler::registerLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ) } // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
         , _frameHitchInjection{}
+        , _sessionInputBeginFrame{ 0 }
         , _sceneLoadLeakCheck{}
         , _sessionInput{}
         , _sessionInputPlayback{}
-        , _sessionInputBeginFrame{ 0 }
         , _pDevFeatures{ nullptr }
     {
     }

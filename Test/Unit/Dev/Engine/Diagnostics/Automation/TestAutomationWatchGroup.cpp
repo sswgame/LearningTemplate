@@ -62,10 +62,10 @@ namespace
 SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
 {
     const AutomationWatchRegistration arrWatch[] = {
-        {     "WatchGroupTest.A", "", &readOne,    nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
-        {     "WatchGroupTest.B", "",  nullptr, &readQuery, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
-        {     "WatchGroupTest.C", "", &readOne,    nullptr, false, false,  true, nullptr, nullptr, false, AutomationReadSource::Simulation},
-        {"WatchGroupTestOther.D", "", &readOne,    nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
+        {     "WatchGroupTest.A", "", &readOne, nullptr, nullptr, nullptr, nullptr, nullptr, AutomationReadSource::Simulation},
+        {     "WatchGroupTest.B", "",  nullptr, &readQuery, nullptr, nullptr, nullptr, nullptr, AutomationReadSource::Simulation},
+        {     "WatchGroupTest.C", "", &readOne, nullptr, nullptr, nullptr, nullptr, nullptr, AutomationReadSource::Simulation, false, false, true},
+        {"WatchGroupTestOther.D", "", &readOne, nullptr, nullptr, nullptr, nullptr, nullptr, AutomationReadSource::Simulation},
     };
     Subscription arrRegistration[SW_COUNT_OF( arrWatch )];
     for ( size_t index = 0; index < SW_COUNT_OF( arrWatch ); ++index )
@@ -90,17 +90,17 @@ SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
 SW_TEST_CASE( AutomationWatchGroupTest, NonFiniteNumberIsNoValue )
 {
     const AutomationWatchQuery        query = AutomationWatchQuery::make( nullptr, {}, {} );
-    const AutomationWatchRegistration finite{ "WatchFiniteTest.A", "", &readOne, nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
+    const AutomationWatchRegistration finite{ "WatchFiniteTest.A", "", &readOne, nullptr, nullptr, nullptr, nullptr, nullptr, AutomationReadSource::Simulation };
     AutomationWatchValue              value;
     SW_REQUIRE_TRUE( AutomationWatchRegistry::read( finite, query, value ) );
     SW_EXPECT_EQUAL( 1.0, value._number );
 
-    const AutomationWatchRegistration notANumber{ "WatchFiniteTest.B", "", &readNaN, nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
+    const AutomationWatchRegistration notANumber{ "WatchFiniteTest.B", "", &readNaN, nullptr, nullptr, nullptr, nullptr, nullptr, AutomationReadSource::Simulation };
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( notANumber, query, value ) );
     SW_EXPECT_TRUE( value._bText );
     SW_EXPECT_TRUE( value.getText().find( "유한하지 않은" ) != string::npos );
 
-    const AutomationWatchRegistration infinite{ "WatchFiniteTest.C", "", nullptr, &readInfinity, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation };
+    const AutomationWatchRegistration infinite{ "WatchFiniteTest.C", "", nullptr, &readInfinity, nullptr, nullptr, nullptr, nullptr, AutomationReadSource::Simulation };
     AutomationWatchValue              infiniteValue;
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( infinite, query, infiniteValue ) );
     SW_EXPECT_TRUE( infiniteValue._bText );
