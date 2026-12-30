@@ -5,6 +5,8 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_AsymmetricHorror`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          생존자 0 은 늘 사람이고, 나머지는 그 생존자의 입력이 처음 온 때부터 사람이 잡는다(한 화면 협동의 중간 참가) — 그 전에는 봇이다. 자동 플레이면 모두 봇이다.
  *          판이 끝나면 결과를 잠시 보이고 미니게임을 `win` · `draw` · `lose` 로 끝낸다. 자리는 모두 절대 자리다.
+ *          넷 세션이 열려 있으면 서버(리슨 호스트)가 판 스냅샷(`AsymmetricHorrorSnapshot`)을 간격(`_netSendInterval`)마다, 판이 끝난 걸음에는 간격과 무관하게 보낸다(`MatchNetSession`).
+ *          클라이언트는 자기 판을 그대로 돌리고 받은 마지막 스냅샷만 든다 — 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다.
  *          시나리오: `dev/game/automation/asymmetric_horror/asymmetric_horror_slice.scenario.xml`.
  */
 #pragma once
@@ -23,8 +25,10 @@
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorBot.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorMatch.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorRules.h"
+#include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -47,6 +51,9 @@ namespace sw
         explicit AsymmetricHorrorGameModeComponent( GameObject& owner );
         ~AsymmetricHorrorGameModeComponent() override;
 
+        /** @brief 넷 처리기를 닫고 판을 끝냅니다. */
+        void onEndPlay() override;
+
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
@@ -68,6 +75,9 @@ namespace sw
         static AbsolutePosition toAbsolute( const float3& stagePosition ) { return AbsolutePosition{ stagePosition }; }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔으면 0). */
         int32 countRemainingGenerators() const { return requireMatch().countRemainingGenerators(); }
+        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "AsymmetricHorrorNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -128,6 +138,8 @@ namespace sw
         hashed_string _checkPassedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Failed Sound" )
         hashed_string _checkFailedSound;
+        PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two snapshots the host sends", Min = 0.02, Units = s )
+        Duration _netSendInterval{ Duration::fromMilliseconds( 200 ) };
 
         PROPERTY( RuntimeState )
         uint32                                      _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
@@ -144,6 +156,8 @@ namespace sw
         Countdown _killerRelease{};
         PROPERTY( NoSave )
         uint8 _bKillerFrozen{ SW_FALSE }; ///< 개발 명령이 세운 살인마 봇
+        PROPERTY( NoSave )
+        MatchNetSession<AsymmetricHorrorSnapshot> _session{}; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

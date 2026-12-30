@@ -48,6 +48,12 @@ namespace sw
 
     MechArenaGameModeComponent::~MechArenaGameModeComponent() = default;
 
+    void MechArenaGameModeComponent::onEndPlay()
+    {
+        _session.close();
+        MatchGameModeComponent::onEndPlay();
+    }
+
     bool MechArenaGameModeComponent::addPilot( MechArenaSimulation& inoutWorld, const MechPilotDesc& config )
     {
         const expected<int32> added = inoutWorld.addPilot( config );
@@ -116,7 +122,7 @@ namespace sw
         _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, kBotSalt ) );
         _listAIState.assign( static_cast<size_t>( requireSimulation().getPilotCount() ), MechArenaAIState{} );
         _command = MechInput{};
-        return true;
+        return _session.open();
     }
 
     bool MechArenaGameModeComponent::openHangar()
@@ -377,6 +383,17 @@ namespace sw
             requireSimulation().update( stepTime );
         }
         settle();
+        if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
+            return;
+        MechArenaSnapshot snapshot;
+        requireSimulation().makeSnapshot( snapshot );
+        _session.send( snapshot, isMatchEnded() );
+    }
+
+    optional<int32> MechArenaGameModeComponent::findNetSnapshotTick() const
+    {
+        const MechArenaSnapshot* const pSnapshot = _session.findRemote();
+        return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
     }
 
     void MechArenaGameModeComponent::serializeGameState( StateIO& io )

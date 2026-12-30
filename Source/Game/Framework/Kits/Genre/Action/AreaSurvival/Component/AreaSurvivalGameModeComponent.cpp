@@ -24,8 +24,16 @@ namespace sw
 
     AreaSurvivalGameModeComponent::~AreaSurvivalGameModeComponent() = default;
 
+    void AreaSurvivalGameModeComponent::onEndPlay()
+    {
+        _session.close();
+        MatchGameModeComponent::onEndPlay();
+    }
+
     bool AreaSurvivalGameModeComponent::submitPlayerCommand( SurvivalCommand command )
     {
+        if ( _session.isClient() )
+            return isAcceptingInput() && _session.sendCommand( _match, command ); // 판에는 서버가 받아들인 뒤에 들어온다
         command._survivor = getLocalPlayer();
         return isAcceptingInput() && _match.submit( command );
     }
@@ -39,7 +47,10 @@ namespace sw
         if ( restartMatch() == false )
             return false;
         _timer.reset();
-        return applyPlayerBot();
+        if ( applyPlayerBot() == false || _session.open( *_pCatalog ) == false )
+            return false;
+        // 클라이언트의 판은 서버의 기록만 받는다 — 시작하며 넣은 자동 플레이 명령을 버리고 다시 연다.
+        return _session.isClient() == false || restartMatch();
     }
 
     bool AreaSurvivalGameModeComponent::applyPlayerBot()
@@ -56,12 +67,16 @@ namespace sw
 
     void AreaSurvivalGameModeComponent::advanceMatch( GameSeconds frameTime )
     {
+        if ( _session.advanceClient( _match, frameTime.count() ) )
+            return;
+        _session.applyRequests( _match );
         (void)applyPlayerBot(); // 자동 플레이는 판 도중에도 켜고 끈다. 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
         const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();
         }
+        _session.sendProgress( _match );
     }
 
     void AreaSurvivalGameModeComponent::updateMatch( GameSeconds frameTime )

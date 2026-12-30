@@ -19,7 +19,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
-#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
@@ -171,6 +170,12 @@ namespace sw
 
     BossRaidGameModeComponent::~BossRaidGameModeComponent() = default;
 
+    void BossRaidGameModeComponent::onEndPlay()
+    {
+        _session.close();
+        PreparedMatchGameModeComponent::onEndPlay();
+    }
+
     bool BossRaidGameModeComponent::startGame()
     {
         if ( followBoundCatalog( _pCatalog ) == false || loadRequiredSnapshot( _tripodTreePath.path(), _pTrees ) == false )
@@ -204,7 +209,14 @@ namespace sw
         _bFollowingHost = SW_FALSE;
         _bSpectator     = SW_FALSE;
         _bInputServed   = SW_FALSE;
-        return true;
+
+        _sentInput        = BossRaidMemberInput{};
+        _sendTick         = 0;
+        _seenTick         = 0;
+        _remoteInputCount = 0;
+        _seatTable.initialize( 1, BossRaidEncounter::kPartySize );
+        _inputPacer.reset();
+        return _session.open();
     }
 
     vector<BossRaidGameModeComponent::Row> BossRaidGameModeComponent::collectRows() const
@@ -336,11 +348,100 @@ namespace sw
 
     void BossRaidGameModeComponent::updateMatch( GameSeconds frameTime )
     {
+        if ( _session.isClient() )
+        {
+            // 호스트의 판이 정본이다 — 첫 판이 오기 전에도 이쪽 규칙(자동 출정 포함)을 돌리지 않는다
+            if ( const BossRaidSnapshot* const pRemote = _session.findRemote() )
+                followHost( *pRemote, frameTime );
+            return;
+        }
+        applyRemoteInputs();
         for ( NetInputAck& ack : _arrInputAck )
         {
             ack.advance( frameTime ); // 준비 화면 · 쓰러진 동안에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다
         }
         PreparedMatchGameModeComponent::updateMatch( frameTime );
+        if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
+            return;
+        BossRaidSnapshot snapshot;
+        snapshot._tick = ++_sendTick;
+        if ( tryMakeHostSnapshot( snapshot ) )
+            sendToMembers( snapshot );
+    }
+
+    void BossRaidGameModeComponent::sendToMembers( BossRaidSnapshot& snapshot )
+    {
+        const vector<uint32> listInputAck = makeInputAcks();
+        _session.collectInWorld( _listConnection );
+        for ( const int32 connectionID : _listConnection )
+        {
+            const int32 member    = _seatTable.assign( connectionID )._seat;
+            const bool  bSeated   = member != RemoteSeat::kNoSeat;
+            snapshot._localMember = bSeated ? member : BossRaidSnapshot::kNoMember; // 자리가 다 찼으면 구경만 한다
+            snapshot._inputAck    = bSeated ? listInputAck[static_cast<size_t>( member )] : 0u;
+            _session.sendTo( connectionID, snapshot, isMatchEnded() );
+        }
+    }
+
+    void BossRaidGameModeComponent::applyRemoteInputs()
+    {
+        _session.takeInputs( _listRemoteInput );
+        for ( const MatchReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
+        {
+            if ( remote._bLeft == SW_TRUE )
+                _seatTable.release( remote._connection );
+        }
+        for ( int32 member = 1; member < BossRaidEncounter::kPartySize; ++member )
+        {
+            if ( _seatTable.isSeated( member ) == false )
+                releaseMember( member );
+        }
+        for ( const MatchReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
+        {
+            // 공격대원은 보낸 연결의 자리가 정한다(메시지의 값을 믿지 않는다). 자리 없는 연결(구경 · 떠남 · 아직 판을 받지 못함)의 조작은 버린다
+            const RemoteSeat* const pSeat = _seatTable.find( remote._connection );
+            if ( pSeat == nullptr || pSeat->_seat == RemoteSeat::kNoSeat )
+                continue;
+            applyMemberInput( pSeat->_seat, remote._input );
+            _remoteInputCount += remote._input._bAutoPlay == SW_FALSE ? 1 : 0;
+        }
+    }
+
+    void BossRaidGameModeComponent::followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime )
+    {
+        // 같은 차례는 한 번만 덮는다. 거절된 판(`applyHostSnapshot` 이 경고를 남긴다)도 그 차례는 다시 읽지 않는다. 형식이 다른 빌드의 판은 세션이 읽지 않아 여기 오지 않는다
+        if ( snapshot._tick != _seenTick )
+        {
+            _seenTick = snapshot._tick;
+            (void)applyHostSnapshot( snapshot, _netSendInterval );
+        }
+        followServerClock();
+        _inputPacer.advance( frameTime );
+        sendChangedInput();
+        predictLocalMember( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
+    }
+
+    void BossRaidGameModeComponent::sendChangedInput()
+    {
+        // 쉬다가 처음 누른 조작은 그 걸음에 바로 나간다
+        const BossRaidMemberInput input = makeMemberInput();
+        if ( _inputPacer.isDue( input.hasPress() || input.isSameAs( _sentInput ) == false ) == false )
+            return;
+        if ( _session.sendInput( input ) == false )
+            return; // 신뢰 창이 찼다 — 누름을 든 채 다음 걸음에 다시 올린다
+        clearMemberPresses();
+        _sentInput = input;
+        _inputPacer.markSent();
+    }
+
+    optional<int32> BossRaidGameModeComponent::findNetSnapshotTick() const
+    {
+        return _seenTick != 0 ? optional<int32>( static_cast<int32>( _seenTick ) ) : nullopt;
+    }
+
+    optional<int32> BossRaidGameModeComponent::findNetLocalMember() const
+    {
+        return _seenTick != 0 ? optional<int32>( getLocalMember() ) : nullopt;
     }
 
     void BossRaidGameModeComponent::updateEncounter( GameSeconds frameTime )

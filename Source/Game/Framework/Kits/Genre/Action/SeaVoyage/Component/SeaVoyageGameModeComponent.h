@@ -3,6 +3,8 @@
  * @brief 항해 키트(`Game_SeaVoyage`)의 디렉터 — 씬의 물리 배 두 척과 규칙(`SeaVoyageSimulation`)을 잇고 판을 돌립니다.
  * @details 배의 움직임은 `BoatComponent` · `BuoyancyComponent` 가 내고, 디렉터는 자세를 읽어 규칙에 넣은 뒤 조타 · 돛 · 닻 · 칸 침수를 돌려줍니다.
  *          적선을 가라앉히거나 빼앗으면 이기고, 내 배가 가라앉거나 플레이어가 쓰러지면 집니다. 시나리오: `dev/game/automation/sea_voyage/voyage.scenario.xml`.
+ *          넷 세션이 열려 있으면 서버(리슨 호스트)가 배 상태(`SeaVoyageSnapshot`)를 간격(`_netSendInterval`)마다, 판이 끝난 걸음에는 간격과 무관하게 보내고 클라이언트는 그 상태를 자기 판에 덮는다
+ *          (`MatchNetSession`). 클라이언트는 조작(`SeaCrewInput`)을 올리고 호스트 판이 자기 조작과 합쳐 배를 몬다(배를 모는 것은 호스트 하나). 갑판 위의 사람은 배 로컬 좌표라 배가 옮겨 가도 따라간다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -10,12 +12,15 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaCrewRoster.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 
@@ -24,14 +29,13 @@
 
 namespace sw
 {
-    class Duration;
     class GameObjectManager;
 
     /**
      * @class SeaVoyageGameModeComponent
      * @brief 파일 머리말 참고.
      */
-    REFLECT( Category = "SeaVoyage", DisplayName = "Sea Voyage Game Mode", Tooltip = "Runs a naval match on two physics boats: hull damage and flooding, broadsides, boarding, sea chart, docking and diving" )
+    REFLECT( Category = "SeaVoyage", DisplayName = "Sea Voyage Game Mode", Tooltip = "Runs a naval match on two physics boats: hull damage and flooding, broadsides, boarding, sea chart, docking and diving. With an open net session the host sends the ship state and joined clients show it" )
     class SW_KIT_API SeaVoyageGameModeComponent : public MatchGameModeComponent
     {
     public:
@@ -51,6 +55,9 @@ namespace sw
 
         explicit SeaVoyageGameModeComponent( GameObject& owner );
         ~SeaVoyageGameModeComponent() override;
+
+        /** @brief 넷 처리기를 닫고 판을 끝냅니다. */
+        void onEndPlay() override;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 걷기 · 조타 입력(길이 1 이하)입니다. 다음 갱신까지 유지합니다. @p helm 은 x 키, y 추력입니다. */
@@ -75,6 +82,9 @@ namespace sw
         const SeaVoyageSimulation& getSimulation() const { return _simulation; }
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
         optional<ShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
+        /** @brief 서버가 보낸 마지막 배 상태의 걸음 번호입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "SeaVoyageNet.SnapshotTick", Tooltip = "Tick of the last ship state received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const;
 
         // ---- 그릴 자세(호스트를 따르는 판은 받은 표본 사이를 이은 값이고 플레이어는 내 걷기를 예측한 값, 스스로 돌리는 판은 규칙의 값 그대로) ----
         SeaFighter makeShownPlayer() const;
@@ -88,6 +98,12 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+
+    private:
+        /** @brief 이 판의 규칙을 한 걸음 돌립니다(혼자 하는 판 · 호스트). */
+        void stepVoyage( GameSeconds frameTime );
+        /** @brief 클라이언트: 모인 조작을 때(`MatchInputPacer`)에 맞춰 올립니다. */
+        void sendInput( GameSeconds frameTime );
         /**
          * @brief 규칙을 돌리는 대신 호스트가 보낸 상태를 덮습니다(클라이언트). 침수를 폰툰에 싣고, 판이 끝났으면 결과를 냅니다. 프레임마다 부릅니다.
          * @details 규칙은 받은 상태 그대로이고, 배 두 척과 갑판 위의 사람은 월드 서버 시계를 따라 표본 사이를 이은 자세로 보인다(`NetPoseTrack`). @p sendInterval 은 호스트가 보내는 간격이다.
@@ -106,8 +122,6 @@ namespace sw
         SeaCrewInput makeCrewInput() const;
         /** @brief 한 번짜리 요청(깃발 · 닻 · 돌린 돛)을 비웁니다. 축은 다음 입력까지 남습니다. */
         void clearCrewRequests();
-
-    private:
         /** @brief 받은 표본 사이를 이은 플레이어입니다(예측 앞). */
         SeaFighter makeTrackedPlayer() const;
         /** @brief 두 배의 자세를 규칙에 넣습니다. 배가 없으면 false 입니다. */
@@ -134,6 +148,8 @@ namespace sw
         hashed_string _playerShipType{};
         PROPERTY( Required, Category = "Ships", DisplayName = "Enemy Ship Type" )
         hashed_string _enemyShipType{};
+        PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two ship states the host sends", Min = 0.02, Units = s )
+        Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
 
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
         PROPERTY( RuntimeState )
@@ -158,6 +174,18 @@ namespace sw
         float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
         PROPERTY( RuntimeState )
         float32 _sailTrim{ 0.5f };
+        PROPERTY( NoSave )
+        MatchNetSession<SeaVoyageSnapshot, SeaCrewInput> _session{}; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        PROPERTY( NoSave )
+        vector<MatchReceivedInput<SeaCrewInput>> _listCrewInput{}; ///< 서버: 이번 걸음에 꺼낸 선원 조작
+        PROPERTY( NoSave )
+        vector<int32> _listConnection{}; ///< 서버: 이번 상태를 받을 연결
+        PROPERTY( NoSave )
+        SeaCrewInput _sentInput{}; ///< 클라이언트: 마지막으로 올린 조작
+        PROPERTY( NoSave )
+        MatchInputPacer _inputPacer{}; ///< 클라이언트: 조작을 올릴 때
+        PROPERTY( NoSave )
+        uint32 _sendTick{ 0 }; ///< 보낸 스냅샷의 걸음 번호. 세션과 함께 `startGame` 이 다시 센다
         PROPERTY( NoSave )
         uint8 _bAnchorToggled : 1;
         PROPERTY( RuntimeState )

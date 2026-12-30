@@ -83,6 +83,12 @@ namespace sw
 
     BattleRoyaleGameModeComponent::~BattleRoyaleGameModeComponent() = default;
 
+    void BattleRoyaleGameModeComponent::onEndPlay()
+    {
+        _session.close();
+        MatchGameModeComponent::onEndPlay();
+    }
+
     optional<BattleRoyaleMatch> BattleRoyaleGameModeComponent::makeMatch() const
     {
         optional<BattleRoyaleMatch> match = BattleRoyaleMatch::make( *_pCatalog, *_pItemCatalog, _pLootCatalog.get(), _matchSeed, _terrain );
@@ -171,7 +177,7 @@ namespace sw
         _command     = Command{};
         _bFireQueued = SW_FALSE;
         resetField();
-        return true;
+        return _session.open();
     }
 
     void BattleRoyaleGameModeComponent::onGameStarted()
@@ -838,6 +844,14 @@ namespace sw
                 stepBattle( stepTime );
             settle();
         }
+        if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) )
+            _session.send( requireMatch().getZone().getState(), isMatchEnded() );
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findNetZoneRadius() const
+    {
+        const BattleRoyaleZoneState* const pState = _session.findRemote();
+        return pState != nullptr ? optional<float32>( pState->_radius ) : nullopt;
     }
 
     void BattleRoyaleGameModeComponent::serializeGameState( StateIO& io )

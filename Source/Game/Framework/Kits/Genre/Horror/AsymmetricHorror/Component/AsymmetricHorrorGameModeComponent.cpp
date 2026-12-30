@@ -31,6 +31,12 @@ namespace sw
 
     AsymmetricHorrorGameModeComponent::~AsymmetricHorrorGameModeComponent() = default;
 
+    void AsymmetricHorrorGameModeComponent::onEndPlay()
+    {
+        _session.close();
+        MatchGameModeComponent::onEndPlay();
+    }
+
     AsymmetricHorrorMatchRules AsymmetricHorrorGameModeComponent::makeSettings() const
     {
         AsymmetricHorrorMatchRules settings;
@@ -71,7 +77,7 @@ namespace sw
         _bot.initialize( _botSettings );
         _listCommand.assign( _stage._listSurvivorStart.size(), AsymmetricHorrorCommand{} );
         _killerRelease.start( _killerReleaseDuration );
-        return true;
+        return _session.open();
     }
 
     void AsymmetricHorrorGameModeComponent::onGameStarted()
@@ -193,6 +199,17 @@ namespace sw
             _bot.stepKiller( match, _stage, deltaTime );
         match.update( frameTime );
         settle();
+        if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
+            return;
+        AsymmetricHorrorSnapshot snapshot;
+        match.makeSnapshot( snapshot );
+        _session.send( snapshot, isMatchEnded() );
+    }
+
+    optional<int32> AsymmetricHorrorGameModeComponent::findNetSnapshotTick() const
+    {
+        const AsymmetricHorrorSnapshot* const pSnapshot = _session.findRemote();
+        return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
     }
 
     void AsymmetricHorrorGameModeComponent::settle()

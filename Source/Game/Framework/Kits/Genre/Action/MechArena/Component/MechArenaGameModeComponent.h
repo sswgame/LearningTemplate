@@ -6,6 +6,8 @@
  *          조종사 번호는 플레이어(0) → 동료 → 적 순서다. 기체는 게임 기능이 건 `MechCatalog`, 무기 · 탄은 게임 범위의 `WeaponCatalog` · `ProjectileCatalog`, 근접 기술은 씬이 가리키는 `MoveCatalog` 다.
  *          씬이 개발 트리(`_hangarTreePath`)를 걸면 플레이어 덱은 개발한 기체만 출격하고, 판이 끝날 때 개발 포인트를 받는다(`MechHangar`). 소유는 플랫폼 클라우드 저장에 남는다.
  *          판이 끝나면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_winReward`). 자동 플레이면 플레이어도 컴퓨터가 쥔다.
+ *          넷 세션이 열려 있으면 서버(리슨 호스트)가 판 스냅샷(`MechArenaSnapshot`)을 간격(`_netSendInterval`)마다, 판이 끝난 걸음에는 간격과 무관하게 보낸다(`MatchNetSession`). 클라이언트는
+ *          자기 판을 그대로 돌리고 받은 마지막 스냅샷만 든다 — 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다.
  *          장르 완결 루프 시나리오: `dev/game/automation/mech_arena/mech_arena_slice.scenario.xml`.
  */
 #pragma once
@@ -26,10 +28,12 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
+#include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechHangar.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
@@ -78,6 +82,9 @@ namespace sw
         explicit MechArenaGameModeComponent( GameObject& owner );
         ~MechArenaGameModeComponent() override;
 
+        /** @brief 넷 처리기를 닫고 판을 끝냅니다. */
+        void onEndPlay() override;
+
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
@@ -109,6 +116,9 @@ namespace sw
         int32                    getPlayerGauge() const { return requireSimulation().getTeamGauge( kPlayerTeam ); }
         /** @brief 플레이어가 지금 탄 기체에 입힌 도색입니다. 판이 없거나 고르지 않았거나 도색 표에 없는 id 면 nullptr 입니다. */
         const LiveryDef* findPlayerLivery() const;
+        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "MechArenaNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -173,6 +183,8 @@ namespace sw
         EnumArray<MechArenaEventType, hashed_string> _arrEventSound;
         PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
         float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
+        PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two snapshots the host sends", Min = 0.02, Units = s )
+        Duration _netSendInterval{ Duration::fromMilliseconds( 200 ) };
 
         BoundAssetRef<MechCatalog>         _pMechs;
         BoundAssetRef<WeaponCatalog>       _pWeapons;
@@ -195,6 +207,8 @@ namespace sw
         vector<MechArenaEvent> _listEvent;
         PROPERTY( RuntimeState )
         MechInput _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
+        PROPERTY( NoSave )
+        MatchNetSession<MechArenaSnapshot> _session{}; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

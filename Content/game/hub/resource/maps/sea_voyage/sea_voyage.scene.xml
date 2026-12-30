@@ -65,7 +65,7 @@
 		<node id="8" name="SeaVoyageGameMode">
 			<GameObject _schemaVersion="0" _name="SeaVoyageGameMode" _bActive="true">
 				<_listComponent>
-					<NetSeaVoyageGameModeComponent _localID="11840725591330984021" _playerShip="6" _enemyShip="7" _playerShipType="brig" _enemyShipType="raider" _resultHold="5" _winReward="60" />
+					<SeaVoyageGameModeComponent _localID="11840725591330984021" _playerShip="6" _enemyShip="7" _playerShipType="brig" _enemyShipType="raider" _resultHold="5" _winReward="60" />
 					<SeaVoyageViewComponent _localID="3052718846619750137" _helmAction="SeaVoyage.Helm" _fireAction="SeaVoyage.Fire" _attackAction="SeaVoyage.Attack" _anchorAction="SeaVoyage.Anchor" _dockAction="SeaVoyage.Dock" _diveAction="SeaVoyage.Dive" _trimAction="SeaVoyage.Trim" _fishAction="SeaVoyage.Fish" _upgradeAction="SeaVoyage.Upgrade" _islandColor="0.8,0.72,0.5,1" _camera="1" _boxPrefab="guid:d2d9056c68a15eabd00a04317606c0de" _playerBody="guid:1a5c9e3f7b2d4a86b0e4c7d19f3a5c21" _crewBody="guid:2b6daf408c3e5b97c1f5d8e2a04b6d32" _enemyBody="guid:3c7eb0519d4f6ca8d206e9f3b15c7e43" _ballColor="0.1,0.1,0.1,1" _portColor="0.2,0.7,0.3,1" _wreckColor="0.6,0.45,0.2,1" />
 					<HUDControllerComponent _localID="6035712984471520913" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>
