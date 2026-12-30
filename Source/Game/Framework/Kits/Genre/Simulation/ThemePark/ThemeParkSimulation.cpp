@@ -852,19 +852,20 @@ namespace sw
         ParkExhibit* const pExhibit = VectorUtil::findBy<&ParkExhibit::_rideIndex>( _listExhibit, rideIndex );
         if ( pExhibit == nullptr )
             return false;
-        ParkHabitat&  habitat = pExhibit->_habitat;
-        float32*      arrValue[ParkHabitat::kFeatureCount]{ &habitat._grass, &habitat._foliage, &habitat._water };
-        const float32 arrWanted[ParkHabitat::kFeatureCount]{ pExhibit->_preferred._grass, pExhibit->_preferred._foliage, pExhibit->_preferred._water };
-        int32         worst = 0;
-        for ( int32 index = 1; index < ParkHabitat::kFeatureCount; ++index )
+        // 선호와 가장 많이 어긋난 구성 항목 하나를 고친다(같으면 앞의 것).
+        static constexpr float32 ParkHabitat::* kArrFeature[ParkHabitat::kFeatureCount] = { &ParkHabitat::_grass, &ParkHabitat::_foliage, &ParkHabitat::_water };
+        ParkHabitat&                            habitat                                 = pExhibit->_habitat;
+        const ParkHabitat&                      preferred                               = pExhibit->_preferred;
+        float32 ParkHabitat::* pWorst                                                   = kArrFeature[0];
+        for ( float32 ParkHabitat::* const pFeature : kArrFeature )
         {
-            if ( MathUtil::abs( *arrValue[index] - arrWanted[index] ) > MathUtil::abs( *arrValue[worst] - arrWanted[worst] ) )
-                worst = index;
+            if ( MathUtil::abs( habitat.*pFeature - preferred.*pFeature ) > MathUtil::abs( habitat.*pWorst - preferred.*pWorst ) )
+                pWorst = pFeature;
         }
-        const float32 gap = arrWanted[worst] - *arrValue[worst];
+        const float32 gap = preferred.*pWorst - habitat.*pWorst;
         if ( gap == 0.0f || _pWallet->trySpend( _settings._currency, _settings._habitatImproveCost ) == false )
             return false;
-        *arrValue[worst] += MathUtil::clamp( gap, -ThemeParkSimulationInternal::kHabitatStep, ThemeParkSimulationInternal::kHabitatStep );
+        habitat.*pWorst += MathUtil::clamp( gap, -ThemeParkSimulationInternal::kHabitatStep, ThemeParkSimulationInternal::kHabitatStep );
         return true;
     }
 

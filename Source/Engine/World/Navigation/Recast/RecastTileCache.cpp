@@ -3,6 +3,7 @@
 #include "Engine/World/Navigation/Recast/RecastTileCache.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Serialization/ByteReader.h"
@@ -56,8 +57,12 @@ namespace sw
             static constexpr size_t kLayerGridCount      = 3;
             static constexpr size_t kLayerConnectionGrid = 2;
             /** @brief 층 칸의 연결 방향 넷이 가리키는 이웃 칸의 차이입니다 — 연결 비트 n 이 방향 n 이다(Detour `getDirOffsetX` · `getDirOffsetY`: -x, +y, +x, -y). */
-            static constexpr int32 kArrConnectionOffsetX[] = { -1, 0, 1, 0 };
-            static constexpr int32 kArrConnectionOffsetY[] = { 0, 1, 0, -1 };
+            static constexpr int2 kArrConnectionOffset[] = {
+                int2{-1,  0},
+                int2{ 0,  1},
+                int2{ 1,  0},
+                int2{ 0, -1}
+            };
             /** @brief 묶음 하나가 싣는 링크 수의 상한입니다. Detour 가 링크 폴리곤 번호를 unsigned short 로 적는다(`dtOffMeshConnection::poly`). */
             static constexpr uint32 kMaxPackLinkCount = 0xffff;
 
@@ -93,10 +98,10 @@ namespace sw
                     for ( int32 x = 0; x < header.width; ++x )
                     {
                         const uint8 connection = pConnection[static_cast<size_t>( y ) * header.width + static_cast<size_t>( x )];
-                        for ( uint32 direction = 0; direction < SW_COUNT_OF( kArrConnectionOffsetX ); ++direction )
+                        for ( uint32 direction = 0; direction < SW_COUNT_OF( kArrConnectionOffset ); ++direction )
                         {
-                            const int32 neighbourX = x + kArrConnectionOffsetX[direction];
-                            const int32 neighbourY = y + kArrConnectionOffsetY[direction];
+                            const int32 neighbourX = x + kArrConnectionOffset[direction]._x;
+                            const int32 neighbourY = y + kArrConnectionOffset[direction]._y;
                             const bool  bConnected = ( connection & ( 1u << direction ) ) != 0;
                             const bool  bInsideX   = 0 <= neighbourX && neighbourX < header.width;
                             const bool  bInsideY   = 0 <= neighbourY && neighbourY < header.height;

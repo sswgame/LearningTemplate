@@ -16,8 +16,6 @@
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
-
 namespace sw
 {
     namespace
@@ -126,12 +124,12 @@ namespace sw
                         return;
                     StringBuilder<constant::buffer::kMax128> builder;
                     builder.appendFormat( "%#%#%#", slot._pTypeName, slot._pPart != nullptr ? "." : "", slot._pPart != nullptr ? slot._pPart : "" );
-                    for ( uint32 index = 0; index < SW_COUNT_OF( kArrUIStyleStateName ); ++index )
+                    for ( const UIStyleStateName& row : kArrUIStyleStateName )
                     {
-                        if ( EnumUtil::hasAnyFlag( slot._states, static_cast<UIStyleState>( BitUtil::bit( index ) ) ) )
-                            builder.appendFormat( ":%#", kArrUIStyleStateName[index] );
+                        if ( EnumUtil::hasAnyFlag( slot._states, row._state ) )
+                            builder.appendFormat( ":%#", row._pName );
                     }
-                    builder.appendFormat( " %#", WidgetStyle::StaticType()->getProperties()[static_cast<size_t>( field )]._name.view() );
+                    builder.appendFormat( " %#", UIStyleFieldTable::getName( field ) );
                     _missing = builder.toString();
                 }
             };

@@ -5,6 +5,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/DynamicBitset.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/SlotHandle.h"
@@ -819,11 +820,18 @@ namespace sw
 
     const SerializeContext& SerializeContext::getDefault( SerializePurpose purpose )
     {
-        // 목적마다 문맥 하나이고 처리기 표는 모두 `getBuiltinContext` 한 벌을 빌린다. 칸 순서가 열거 값 순서다 — 값을 더하면 아래 단언이 멈춘다.
-        static_assert( static_cast<uint8>( SerializePurpose::SaveGame ) == 2, "목적마다 칸 하나" );
-        static const SerializeContext s_arrContext[] = { deriveFromDefault( SerializePurpose::Authoring ), deriveFromDefault( SerializePurpose::Snapshot ),
-                                                         deriveFromDefault( SerializePurpose::SaveGame ) };
-        return s_arrContext[static_cast<uint8>( purpose )];
+        // 목적마다 문맥 하나이고 처리기 표는 모두 `getBuiltinContext` 한 벌을 빌린다.
+        static const vector<SerializeContext> s_listContext = []
+        {
+            vector<SerializeContext> listContext;
+            listContext.reserve( kEnumCount<SerializePurpose> );
+            for ( const SerializePurpose each : EnumRange<SerializePurpose>{} )
+            {
+                listContext.push_back( deriveFromDefault( each ) );
+            }
+            return listContext;
+        }();
+        return s_listContext[static_cast<size_t>( purpose )];
     }
 
 } // namespace sw

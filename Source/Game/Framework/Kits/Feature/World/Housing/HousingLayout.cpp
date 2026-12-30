@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -25,11 +26,6 @@ namespace sw
     {
         struct HousingLayoutInternal
         {
-            /** @brief 방을 채울 때 보는 네 이웃 칸입니다(대각선으로는 벽 사이를 지나지 않는다). */
-            static constexpr int32 kNeighbourCount            = 4;
-            static constexpr int32 kArrStepX[kNeighbourCount] = { 1, -1, 0, 0 };
-            static constexpr int32 kArrStepZ[kNeighbourCount] = { 0, 0, 1, -1 };
-
             /** @brief 내린 칸 좌표를 정수로 바꿉니다. 날 자리(자유 배치 · 지면 투영 · 개발 명령)는 범위가 없어 int32 로 넘치지 않게 부지 한 칸 밖까지로 먼저 자른다(그래도 `OutOfPlot`). NaN 은 -1 이다. */
             static int32 toCellCoordinate( float32 cell, int32 cellCount )
             {
@@ -461,7 +457,6 @@ namespace sw
         outListRoom.clear();
         if ( _pCatalog == nullptr )
             return;
-        using Internal      = HousingLayoutInternal;
         const int32   sizeX = getSizeX();
         const int32   sizeZ = getSizeZ();
         vector<uint8> listVisited;
@@ -492,9 +487,10 @@ namespace sw
                         if ( owner != 0 )
                             room._listPlacementID.push_back( owner );
                     }
-                    for ( int32 direction = 0; direction < Internal::kNeighbourCount; ++direction )
+                    // 직교 이웃 넷만 본다(대각선으로는 벽 사이를 지나지 않는다)
+                    for ( int32 direction = 0; direction < GridTopology::kOrthogonalCount; ++direction )
                     {
-                        const int2 next{ current._x + Internal::kArrStepX[direction], current._y + Internal::kArrStepZ[direction] };
+                        const int2 next    = GridTopology::getNeighbor( current, direction );
                         const bool bInside = 0 <= next._x && next._x < sizeX && 0 <= next._y && next._y < sizeZ;
                         if ( bInside && findOwner( HousingPartLayer::Structure, level, next._x, next._y ) != 0 )
                             continue; // 벽 · 문

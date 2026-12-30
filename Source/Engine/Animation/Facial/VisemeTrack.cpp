@@ -262,14 +262,21 @@ namespace sw
             context.addError( "LipSync.LipSyncSettingsFrameRate", "_frameRate must be positive and _fullRms above _silenceRms" );
             return;
         }
-        const float2      arrBandHz[3]{ _lowBandHz, _midBandHz, _highBandHz };
-        const utf8* const arrBandName[3]{ "_lowBandHz", "_midBandHz", "_highBandHz" };
-        for ( uint32 bandIndex = 0; bandIndex < 3; ++bandIndex )
+        struct NamedBand
         {
-            const float2& band = arrBandHz[bandIndex];
+            const float2& _band;
+            const utf8*   _pName;
+        };
+        for ( const NamedBand& named : {
+                  NamedBand{ _lowBandHz,  "_lowBandHz"},
+                  NamedBand{ _midBandHz,  "_midBandHz"},
+                  NamedBand{_highBandHz, "_highBandHz"}
+        } )
+        {
+            const float2& band = named._band;
             if ( band._x <= 0.0f || band._y <= band._x )
             {
-                context.addError( "LipSync.LipSyncSettingsMust", "%# must be \"low,high\" Hz with 0 < low < high", arrBandName[bandIndex] );
+                context.addError( "LipSync.LipSyncSettingsMust", "%# must be \"low,high\" Hz with 0 < low < high", named._pName );
                 return;
             }
         }

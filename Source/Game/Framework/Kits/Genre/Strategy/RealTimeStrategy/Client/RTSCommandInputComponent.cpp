@@ -242,17 +242,11 @@ namespace sw
     {
         static constexpr const utf8* kOwner = "RTSCommandInputComponent";
         bool                         bValid = true;
-        if ( _listBuildAction.size() != _listBuildUnitID.size() )
+        for ( const RTSBuildShortcut& shortcut : _listBuildShortcut )
         {
-            SW_LOG_ERROR_ID( "RTSCommandInput.BuildActionsButBuild", "%#: %# build actions but %# build units - they pair by index", kOwner, static_cast<uint32>( _listBuildAction.size() ),
-                             static_cast<uint32>( _listBuildUnitID.size() ) );
-            bValid = false;
-        }
-        for ( const CatalogKey<RTSUnitDef>& unitID : _listBuildUnitID )
-        {
-            if ( director.findCatalog()->find( unitID ) != nullptr ) // 열린 판은 카탈로그를 쥐고 있다
+            if ( director.findCatalog()->find( shortcut._unitID ) != nullptr ) // 열린 판은 카탈로그를 쥐고 있다
                 continue;
-            SW_LOG_ERROR_ID( "RTSCommandInput.BuildUnitNot", "%#: build unit '%#' is not in the game mode's unit catalog", kOwner, unitID.c_str() );
+            SW_LOG_ERROR_ID( "RTSCommandInput.BuildUnitNot", "%#: build unit '%#' is not in the game mode's unit catalog", kOwner, shortcut._unitID.c_str() );
             bValid = false;
         }
         // 관전 카메라 프리셋은 씬 데이터가 준다(코드에 기본 이름이 없다). 카탈로그에 있는지는 카메라가 시작할 때 본다(`CameraDirectorComponent::startWithPreset`).
@@ -274,7 +268,10 @@ namespace sw
                                    bValid;
         bValid                   = inputMap.getDef().hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
         bValid                   = inputMap.getDef().hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
-        bValid                   = inputMap.getDef().hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
+        for ( const RTSBuildShortcut& shortcut : _listBuildShortcut )
+        {
+            bValid = inputMap.getDef().hasAllActions( { &shortcut._action }, kOwner ) && bValid;
+        }
         return bValid;
     }
 
@@ -371,11 +368,11 @@ namespace sw
             }
             if ( inputMap.wasActionTriggered( _cancelTrainAction ) )
                 cancelTrainFromPrimary( director );
-            // 건설 단축키 표는 씬 데이터다(액션 · 지을 유닛 id 가 같은 자리). 길이가 같은지는 판이 열릴 때 봤다.
-            for ( size_t buildIndex = 0; bPointValid && buildIndex < _listBuildAction.size(); ++buildIndex )
+            // 건설 단축키 표는 씬 데이터다(줄마다 액션과 지을 유닛 id).
+            for ( const RTSBuildShortcut& shortcut : _listBuildShortcut )
             {
-                if ( inputMap.wasActionTriggered( _listBuildAction[buildIndex] ) )
-                    orderBuild( director, _listBuildUnitID[buildIndex].key(), point );
+                if ( bPointValid && inputMap.wasActionTriggered( shortcut._action ) )
+                    orderBuild( director, shortcut._unitID.key(), point );
             }
         }
 

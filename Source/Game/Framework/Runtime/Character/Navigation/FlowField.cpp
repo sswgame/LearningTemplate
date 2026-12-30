@@ -87,7 +87,7 @@ namespace sw
                 {
                     if ( grid.canStep( int2{ x, y }, direction ) == false )
                         continue;
-                    const float32 neighborDistance = _listDistance[static_cast<size_t>( _topology.toIndex( x + GridTopology::kArrOffsetX[direction], y + GridTopology::kArrOffsetY[direction] ) )];
+                    const float32 neighborDistance = _listDistance[static_cast<size_t>( _topology.toIndex( GridTopology::getNeighbor( int2{ x, y }, direction ) ) )];
                     if ( 0.0f <= neighborDistance && neighborDistance < bestDistance )
                     {
                         bestDistance  = neighborDistance;

@@ -459,14 +459,12 @@ namespace sw::editor
                     return read;
 
                 // 칸 초기값이 효과 없는 값이다.
-                const Vrm0MtoonFloatParams& floats       = outProperties._float;
-                const Vrm0MtoonFloatParams  neutral      = {};
-                const float32* const        arrRead[]    = { &floats._lightColorAttenuation, &floats._outlineCullMode };
-                const float32* const        arrNeutral[] = { &neutral._lightColorAttenuation, &neutral._outlineCullMode };
-                for ( size_t index = 0; index < SW_COUNT_OF( arrRead ); ++index )
+                const Vrm0MtoonFloatParams& floats  = outProperties._float;
+                const Vrm0MtoonFloatParams  neutral = {};
+                for ( float32 Vrm0MtoonFloatParams::* const pValue : { &Vrm0MtoonFloatParams::_lightColorAttenuation, &Vrm0MtoonFloatParams::_outlineCullMode } )
                 {
-                    if ( MathUtil::abs( *arrRead[index] - *arrNeutral[index] ) > MathUtil::kLooseEpsilon )
-                        appendFieldKey( floats, arrRead[index], kFloatSource, {}, pOutListIgnored );
+                    if ( MathUtil::abs( floats.*pValue - neutral.*pValue ) > MathUtil::kLooseEpsilon )
+                        appendFieldKey( floats, &( floats.*pValue ), kFloatSource, {}, pOutListIgnored );
                 }
                 // 텍스처 타일링 [x, y, 크기 x, 크기 y] 는 [0, 0, 1, 1] 이어야 한다. 다르면 지원하지 않는 타일링이다.
                 const Vrm0MtoonVectorParams& vectors     = outProperties._vector;

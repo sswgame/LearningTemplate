@@ -110,15 +110,28 @@ namespace sw
                 const GamepadButton button = static_cast<GamepadButton>( controlIndex );
                 if ( button == GamepadButton::Count )
                     return "?";
-                // 앞면 버튼(A · B · X · Y 열거자 순)의 스타일별 표기. 닌텐도 배치는 Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다.
-                static constexpr const utf8* kArrPlayStationFace[] = { "X", "Circle", "Square", "Triangle" };
-                static constexpr const utf8* kArrSwitchFace[]      = { "B", "A", "Y", "X" };
-                const size_t                 faceIndex             = static_cast<size_t>( button );
-                const bool                   bFaceButton           = faceIndex < SW_COUNT_OF( kArrSwitchFace );
-                if ( bFaceButton && style == InputGlyphStyle::GamepadPlayStation )
-                    return kArrPlayStationFace[faceIndex];
-                if ( bFaceButton && style == InputGlyphStyle::GamepadSwitch )
-                    return kArrSwitchFace[faceIndex];
+                /** @brief 앞면 버튼의 스타일별 표기입니다. 닌텐도 배치는 Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다. */
+                struct FaceGlyph
+                {
+                    const utf8*   _pPlayStation;
+                    const utf8*   _pSwitch;
+                    GamepadButton _button;
+                };
+                static constexpr FaceGlyph kArrFaceGlyph[] = {
+                    {       "X", "B", GamepadButton::A},
+                    {  "Circle", "A", GamepadButton::B},
+                    {  "Square", "Y", GamepadButton::X},
+                    {"Triangle", "X", GamepadButton::Y},
+                };
+                for ( const FaceGlyph& face : kArrFaceGlyph )
+                {
+                    if ( face._button != button )
+                        continue;
+                    if ( style == InputGlyphStyle::GamepadPlayStation )
+                        return face._pPlayStation;
+                    if ( style == InputGlyphStyle::GamepadSwitch )
+                        return face._pSwitch;
+                }
                 return EnumNameCache::getEnumName( button );
             }
 

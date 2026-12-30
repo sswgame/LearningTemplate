@@ -778,8 +778,8 @@ static float3 MeshDeform::curveSculpt( float3 location, float3 surfaceNormal, in
 }
 
 /**
- * CurveSculptLayered — 공용 Shape 곡선(param 0..7) 뒤에 층 표(param 8: 항목 수 · 원소 4 = u v 반경 높이 · 평탄한 값), 그 뒤에 층마다 낙하 곡선 표본(float4 8 개)이 층 수만큼 이어진다.
- * 자기 곡선이 없는 층은 CPU 쪽 싣기가 공용 곡선을 채워 놓았다.
+ * CurveSculptLayered — 공용 Shape 곡선(param 0..7) 뒤에 층 표(param 8: 항목 수 · 원소 5 = u v 반경 높이 곡선 번호 · 평탄한 값), 그 뒤에 층마다 낙하 곡선 표본(float4 8 개)이 층 수만큼 이어진다.
+ * 층이 가리키는 곡선은 CPU 쪽 싣기가 골라 층마다 채워 놓았다 — 곡선 번호는 여기서 읽지 않는다.
  */
 static float3 MeshDeform::curveSculptLayered( float3 location, float3 surfaceNormal, inout ModifierContext context )
 {
@@ -793,11 +793,11 @@ static float3 MeshDeform::curveSculptLayered( float3 location, float3 surfaceNor
         const ModifierAxisPoint lower     = MeshDeform::toAxisPoint( context._boundsMin, axis );
         const float             ratioU    = MeshModifierMath::computeSculptLayerRatio( axisPoint._u, lower._u, size._u );
         const float             ratioV    = MeshModifierMath::computeSculptLayerRatio( axisPoint._v, lower._v, size._v );
-        const uint              curveBase = 9u + layerCount; // 층 표 머리(1) + 원소 layerCount * 4 / 4 개 뒤
+        const uint              curveBase = 9u + ( layerCount * 5u + 3u ) / 4u; // 층 표 머리(1) + 원소 layerCount * 5 개를 float4 로 올림한 뒤
         float                   height    = 0.0f;
         for ( uint layer = 0u; layer < layerCount; ++layer )
         {
-            const uint  item     = layer * 4u;
+            const uint  item     = layer * 5u;
             const float radius   = context.listValue( 8u, item + 2u );
             const float distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, context.listValue( 8u, item ), context.listValue( 8u, item + 1u ), radius );
             height               = MeshModifierMath::addSculptLayerHeight( height, radius, distance, context.listValue( 8u, item + 3u ),

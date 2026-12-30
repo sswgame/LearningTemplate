@@ -5,6 +5,7 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
+#include "Core/Container/EnumArray.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <unistd.h>
@@ -138,14 +139,13 @@ namespace sw
         const HANDLE consoleHandle = static_cast<HANDLE>( _pCachedConsoleHandle );
         if ( bUseColor )
         {
-            static constexpr WORD arrLevelColor[] =
-                {
-                    FOREGROUND_RED | FOREGROUND_INTENSITY,
-                    FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY,
-                    FOREGROUND_GREEN | FOREGROUND_INTENSITY,
-                    FOREGROUND_INTENSITY,
-            };
-            SetConsoleTextAttribute( consoleHandle, arrLevelColor[static_cast<int32>( level )] );
+            static constexpr auto kArrLevelColor = EnumArray<LogLevel, WORD>::makeKeyed( {
+                {  LogLevel::Error,                    FOREGROUND_RED | FOREGROUND_INTENSITY},
+                {LogLevel::Warning, FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY},
+                {   LogLevel::Info,                  FOREGROUND_GREEN | FOREGROUND_INTENSITY},
+                {  LogLevel::Trace,                                     FOREGROUND_INTENSITY},
+            } );
+            SetConsoleTextAttribute( consoleHandle, kArrLevelColor[level] );
         }
         (void)std::fputs( pMessage, stdout );
         if ( ConsoleLogOutputInternal::shouldFlush( level ) )
@@ -155,27 +155,29 @@ namespace sw
         else
             OutputDebugStringA( pMessage );
 #elif defined( SW_PLATFORM_ANDROID )
-        // 앱의 표준 출력은 /dev/null 이다 — logcat 이 콘솔이다(언리얼 Android 도 __android_log). 수준은 Error · Warning · Info · Trace 순서다.
-        static constexpr int32 arrPriority[] = { ANDROID_LOG_ERROR, ANDROID_LOG_WARN, ANDROID_LOG_INFO, ANDROID_LOG_VERBOSE };
-        const int32            index         = static_cast<int32>( level );
-        const int32            priority      = ( 0 <= index && index < static_cast<int32>( LogLevel::Count ) ) ? arrPriority[index] : ANDROID_LOG_INFO;
+        // 앱의 표준 출력은 /dev/null 이다 — logcat 이 콘솔이다(언리얼 Android 도 __android_log).
+        static constexpr auto kArrPriority = EnumArray<LogLevel, int32>::makeKeyed( {
+            {  LogLevel::Error,   ANDROID_LOG_ERROR},
+            {LogLevel::Warning,    ANDROID_LOG_WARN},
+            {   LogLevel::Info,    ANDROID_LOG_INFO},
+            {  LogLevel::Trace, ANDROID_LOG_VERBOSE},
+        } );
+        const int32           priority     = level < LogLevel::Count ? kArrPriority[level] : ANDROID_LOG_INFO;
         __android_log_write( priority, "SW", pMessage );
 #elif defined( SW_PLATFORM_POSIX )
         // ANSI 이스케이프: 굵은 빨강(Error), 굵은 노랑(Warning), 굵은 초록(Info), 회색(Trace). 터미널이 아니면(웹은 늘) 색 없이 쓴다.
-        static constexpr const utf8* arrAnsiColor[] =
-            {
-                "\033[1;31m", // Error: 굵은 빨강
-                "\033[1;33m", // Warning: 굵은 노랑
-                "\033[1;32m", // Info: 굵은 초록
-                "\033[0;90m", // Trace: 회색
-        };
-        static constexpr const utf8* kAnsiReset = "\033[0m";
+        static constexpr auto        kArrAnsiColor = EnumArray<LogLevel, const utf8*>::makeKeyed( {
+            {  LogLevel::Error, "\033[1;31m"},
+            {LogLevel::Warning, "\033[1;33m"},
+            {   LogLevel::Info, "\033[1;32m"},
+            {  LogLevel::Trace, "\033[0;90m"},
+        } );
+        static constexpr const utf8* kAnsiReset    = "\033[0m";
 
-        const int32 index              = static_cast<int32>( level );
-        const bool  bCanPrintAnsiColor = _bHasConsole && 0 <= index && index < static_cast<int32>( LogLevel::Count );
+        const bool bCanPrintAnsiColor = _bHasConsole && level < LogLevel::Count;
         if ( bCanPrintAnsiColor )
         {
-            (void)std::fputs( arrAnsiColor[index], stdout );
+            (void)std::fputs( kArrAnsiColor[level], stdout );
             (void)std::fputs( pMessage, stdout );
             (void)std::fputs( kAnsiReset, stdout );
         }

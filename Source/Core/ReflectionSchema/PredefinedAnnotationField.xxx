@@ -196,7 +196,7 @@ REGISTER_PROPERTY_FLAG( RuntimeState, _bRuntimeState )
 REGISTER_PROPERTY_FIELD( CustomSave, Flag, _bCustomSave, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_PROPERTY_FLAG( Interp, _bInterp )
-// 이름 칸(hashed_string 과 그 vector)이 고르는 이름 표의 출처(`PropertyNameSource` 에 올린 이름: CollisionProfile · CollisionChannel · PhysicsMaterial · SortingLayer · NavArea · AudioBus · PostProcessValue).
+// 이름 칸(hashed_string 과 그 vector)이 고르는 이름 표의 출처(`PropertyNameSource` 에 올린 이름: CollisionProfile · CollisionChannel · PhysicsMaterial · SortingLayer · NavArea).
 // 리플렉션 검증이 값이 표에 있는지 보고, 인스펙터는 그 표에서 고르게 한다. 언리얼 meta=(GetOptions=Fn) 자리이고, 검증도 같은 줄이 맡는다(에디터 단위는 타입 등록과 따로 붙어 런타임 메타데이터에 둔다)
 REGISTER_PROPERTY_TEXT( NameSource, Name, _nameSource )
 // 허용 범위입니다. 숫자 하나, 또는 따옴표 안에 쉼표로 나눈 숫자 · 앞선 필드 이름 목록("-_halfSize, 0, -_halfSize")을 적습니다. 수학 타입은 원소마다 적습니다.

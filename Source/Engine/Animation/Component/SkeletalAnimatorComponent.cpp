@@ -1692,14 +1692,10 @@ namespace sw
 
         // 커브 — 두 칸의 값을 섞는다. 한쪽에만 있는 커브는 그쪽 가중치만큼입니다.
         _curves.clear();
-        const IAnimationPlayable* arrPlayable[2] = { pCurrent, pNext };
-        const float32             arrWeight[2]   = { 1.0f - alpha, alpha };
-        const float32             arrTime[2]     = { player.getCurrentTime(), player.getNextTime() };
-        for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
-        {
-            if ( arrPlayable[slotIndex] != nullptr )
-                accumulatePlayableCurves( *arrPlayable[slotIndex], arrTime[slotIndex], arrWeight[slotIndex] );
-        }
+        if ( pCurrent != nullptr )
+            accumulatePlayableCurves( *pCurrent, player.getCurrentTime(), 1.0f - alpha );
+        if ( pNext != nullptr )
+            accumulatePlayableCurves( *pNext, player.getNextTime(), alpha );
     }
 
     void SkeletalAnimatorComponent::updateLODFades( float32 deltaSeconds )

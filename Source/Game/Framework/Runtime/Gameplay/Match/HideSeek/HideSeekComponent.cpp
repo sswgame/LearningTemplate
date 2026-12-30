@@ -3,6 +3,8 @@
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
@@ -27,6 +29,8 @@
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class HideSeekSystem final : public ComponentFrameSystem<HideSeekSystem, HideSeekComponent, &HideSeekComponent::advancePending>
@@ -38,31 +42,43 @@ namespace sw
 
     namespace
     {
+        /** @brief 참가자가 누르는 일입니다. `HideSeekViewComponent` 가 적어 두는 비트 자리다. */
+        ENUM()
+        enum class HideSeekAction : uint8
+        {
+            Pick,
+            Paint,
+            Pose,
+            Clone,
+            Whistle,
+            Place,
+            SaveMap,
+            LoadMap,
+            Count,
+        };
+
         struct HideSeekComponentInternal
         {
-            // 폰 버튼 차례이자 `HideSeekViewComponent` 가 적어 두는 비트다. 처리도 이 차례라 한 번에 누른 따기 · 칠하기가 이어진다.
-            static constexpr uint32 kPick        = 0;
-            static constexpr uint32 kPaint       = 1;
-            static constexpr uint32 kPose        = 2;
-            static constexpr uint32 kClone       = 3;
-            static constexpr uint32 kWhistle     = 4;
-            static constexpr uint32 kPlace       = 5;
-            static constexpr uint32 kSaveMap     = 6;
-            static constexpr uint32 kLoadMap     = 7;
-            static constexpr uint32 kActionCount = 8;
-
             // 버튼 이름은 공통 입력 맵의 액션 이름이다(`CommonInputActions` — 맵 파일에서 만든다). 맵 저장 · 불러오기는 호스트만 누른다.
-            static constexpr const utf8* kArrButtonName[kActionCount] = { CommonInputActions::kHSPick, CommonInputActions::kHSPaint, CommonInputActions::kHSPose, CommonInputActions::kHSClone,
-                                                                          CommonInputActions::kHSWhistle, CommonInputActions::kHSPlace, CommonInputActions::kHSSaveMap, CommonInputActions::kHSLoadMap };
-            static constexpr float32     kNoYaw                       = 0.0f;
-            static constexpr float32     kBrushSpacing                = 0.5f; ///< 앞 자국에서 반지름의 이 비율 안이면 더하지 않는다
+            static constexpr auto    kArrButtonName = EnumArray<HideSeekAction, const utf8*>::makeKeyed( {
+                {   HideSeekAction::Pick,    CommonInputActions::kHSPick},
+                {  HideSeekAction::Paint,   CommonInputActions::kHSPaint},
+                {   HideSeekAction::Pose,    CommonInputActions::kHSPose},
+                {  HideSeekAction::Clone,   CommonInputActions::kHSClone},
+                {HideSeekAction::Whistle, CommonInputActions::kHSWhistle},
+                {  HideSeekAction::Place,   CommonInputActions::kHSPlace},
+                {HideSeekAction::SaveMap, CommonInputActions::kHSSaveMap},
+                {HideSeekAction::LoadMap, CommonInputActions::kHSLoadMap},
+            } );
+            static constexpr float32 kNoYaw         = 0.0f;
+            static constexpr float32 kBrushSpacing  = 0.5f; ///< 앞 자국에서 반지름의 이 비율 안이면 더하지 않는다
 
             static constexpr const utf8*    kUserMapSlot = "hideseek/usermap";
             static constexpr LocalStoreSeal kUserMapSeal = LocalStoreSeal::None; ///< 읽을 때 `HideSeekUserMap` 이 개수 · 범위를 검사한다
             static constexpr const utf8*    kPropName    = "HideSeekProp";
             static constexpr float3         kRevealColor{ 1.0f, 0.6f, 0.0f }; ///< 드러난 참가자의 테두리 색
 
-            static bool has( uint32 bits, uint32 action ) { return ( bits & ( 1u << action ) ) != 0; }
+            static bool has( uint32 bits, HideSeekAction action ) { return ( bits & EnumUtil::bit<uint32>( action ) ) != 0; }
 
             /** @brief @p prefab 을 @p position 에 세우고 색 @p color 를 넣습니다. 지면 nullptr 입니다(까닭은 프리팹 캐시가 남긴다). */
             static GameObject* spawnPainted( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const float3& position, const float3& color )
@@ -367,10 +383,10 @@ namespace sw
             const PawnComponent*   pPawn   = pPlayer->getComponent<PawnComponent>();
             if ( pAvatar == nullptr || pPawn == nullptr )
                 continue;
-            for ( uint32 action = 0; action < HideSeekComponentInternal::kActionCount; ++action )
+            for ( const HideSeekAction action : EnumRange<HideSeekAction>{} )
             {
                 if ( pPawn->wasButtonTriggered( pPawn->findButton( hashed_string( HideSeekComponentInternal::kArrButtonName[action] ) ) ) )
-                    pAvatar->_pendingActions |= 1u << action;
+                    pAvatar->_pendingActions |= EnumUtil::bit<uint32>( action );
             }
             PaintColorComponent* pPaint    = pPlayer->getComponent<PaintColorComponent>();
             const bool           bCanPaint = pPaint != nullptr && _winner == kNoTeam && isSeeker( pPlayer->getObjectID() ) == false;
@@ -391,28 +407,28 @@ namespace sw
 
             using Internal              = HideSeekComponentInternal;
             PaintColorComponent* pPaint = pPlayer->getComponent<PaintColorComponent>();
-            // 몸을 꾸미고 복제하는 것은 숨는 사람만이다.
+            // 몸을 꾸미고 복제하는 것은 숨는 사람만이다. 따기가 칠하기보다 앞이라 한 번에 누른 둘이 이어진다.
             if ( _winner == kNoTeam && isSeeker( pPlayer->getObjectID() ) == false )
             {
-                const optional<float3> picked = Internal::has( bits, Internal::kPick ) ? findSurfaceColor( *pPlayer ) : nullopt;
+                const optional<float3> picked = Internal::has( bits, HideSeekAction::Pick ) ? findSurfaceColor( *pPlayer ) : nullopt;
                 if ( picked.has_value() )
                     pAvatar->_brush = *picked;
-                if ( Internal::has( bits, Internal::kPaint ) && pPaint != nullptr )
+                if ( Internal::has( bits, HideSeekAction::Paint ) && pPaint != nullptr )
                     pPaint->setColor( pAvatar->_brush );
-                if ( Internal::has( bits, Internal::kPose ) )
+                if ( Internal::has( bits, HideSeekAction::Pose ) )
                     lockPose( *pPlayer, *pAvatar, ( pAvatar->_pose + 1 ) % ( static_cast<int32>( pAvatar->_listPoseScale.size() ) + 1 ) );
-                if ( Internal::has( bits, Internal::kClone ) )
+                if ( Internal::has( bits, HideSeekAction::Clone ) )
                     spawnClone( manager, *pPlayer, *pAvatar );
-                if ( Internal::has( bits, Internal::kWhistle ) )
+                if ( Internal::has( bits, HideSeekAction::Whistle ) )
                     HideSeekState::startReveal( _revealTime, pAvatar->_quietElapsed, pAvatar->_revealLeft );
             }
             // 사용자 맵은 누구나 꾸민다.
-            const optional<float3> position = Internal::has( bits, Internal::kPlace ) ? pPlayer->findWorldPosition() : nullopt;
+            const optional<float3> position = Internal::has( bits, HideSeekAction::Place ) ? pPlayer->findWorldPosition() : nullopt;
             if ( position.has_value() )
                 placeProp( manager, *position, pAvatar->_brush );
-            if ( Internal::has( bits, Internal::kSaveMap ) )
+            if ( Internal::has( bits, HideSeekAction::SaveMap ) )
                 saveUserMap( manager );
-            if ( Internal::has( bits, Internal::kLoadMap ) )
+            if ( Internal::has( bits, HideSeekAction::LoadMap ) )
                 loadUserMap();
         }
     }

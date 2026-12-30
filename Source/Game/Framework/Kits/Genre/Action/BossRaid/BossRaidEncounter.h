@@ -40,6 +40,27 @@ namespace sw
         Wiped,
     };
 
+    /** @brief 기믹의 기둥입니다(위에서 본 방위). 번호는 판 상태(`_listOrder` · `_lastPillar`)가 쓴다. */
+    ENUM()
+    enum class BossRaidPillar : uint8
+    {
+        North = 0,
+        East,
+        South,
+        West,
+        Count
+    };
+
+    /** @brief 색 기믹이 대원에게 주는 색입니다. 같은 번호의 기둥이 그 색을 입는다. */
+    ENUM()
+    enum class BossRaidColor : uint8
+    {
+        Red = 0,
+        Blue,
+        Green,
+        Count
+    };
+
     /** @brief 플레이어(공격대 0 번)의 이번 걸음 명령입니다. */
     struct BossRaidCommand
     {
@@ -139,9 +160,9 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr int32   kPartySize    = 4;
-        static constexpr int32   kPillarCount  = 4;
+        static constexpr int32   kPillarCount  = static_cast<int32>( BossRaidPillar::Count );
         static constexpr int32   kOrderLength  = 3;
-        static constexpr int32   kColorCount   = 3;
+        static constexpr int32   kColorCount   = static_cast<int32>( BossRaidColor::Count );
         static constexpr float32 kArenaRadius  = 11.0f;
         static constexpr float32 kBossRadius   = 1.5f;
         static constexpr float32 kBossSpeed    = 2.0f; ///< 보스가 대상에게 다가가는 속력(m/s)

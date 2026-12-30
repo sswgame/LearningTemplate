@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/DX/DX11/D3D11RHICommandContext.h"
 
+#include "Core/Container/array.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -724,20 +725,23 @@ namespace sw
         const bool          bRebindSameBuffer = bShadowed == false || pShadowBuffer == nullptr || pShadowBuffer == pCb;
         ID3D11Buffer* const pNull             = nullptr;
         const bool          bNullFirst        = bWhole == false && _bNullBeforeOffsetRebind != SW_FALSE && bRebindSameBuffer;
-        // 스테이지마다 같은 모양의 호출 한 쌍(전체 · 구간)이라 멤버 함수 포인터 표로 고른다. 순서는 kVSStage..kDSStage 다.
+        // 스테이지마다 같은 모양의 호출 한 쌍(전체 · 구간)이라 멤버 함수 포인터 표로 고른다. 줄마다 제 스테이지 번호의 칸에 넣는다.
         struct StageSetter
         {
             void ( STDMETHODCALLTYPE ID3D11DeviceContext::*_setWhole )( UINT, UINT, ID3D11Buffer* const* );
             void ( STDMETHODCALLTYPE ID3D11DeviceContext1::*_setRange )( UINT, UINT, ID3D11Buffer* const*, const UINT*, const UINT* );
         };
-        static const StageSetter arrStageSetter[D3D11RHIDevice::RecordingState::ConstantBufferBindings::kStageCount] = {
-            {&ID3D11DeviceContext::VSSetConstantBuffers, &ID3D11DeviceContext1::VSSetConstantBuffers1},
-            {&ID3D11DeviceContext::PSSetConstantBuffers, &ID3D11DeviceContext1::PSSetConstantBuffers1},
-            {&ID3D11DeviceContext::CSSetConstantBuffers, &ID3D11DeviceContext1::CSSetConstantBuffers1},
-            {&ID3D11DeviceContext::HSSetConstantBuffers, &ID3D11DeviceContext1::HSSetConstantBuffers1},
-            {&ID3D11DeviceContext::DSSetConstantBuffers, &ID3D11DeviceContext1::DSSetConstantBuffers1},
-        };
-        const StageSetter& setter = arrStageSetter[stage];
+        static constexpr auto kArrStageSetter = []()
+        {
+            array<StageSetter, D3D11RHIDevice::RecordingState::ConstantBufferBindings::kStageCount> arrSetter{};
+            arrSetter[kVSStage] = StageSetter{ &ID3D11DeviceContext::VSSetConstantBuffers, &ID3D11DeviceContext1::VSSetConstantBuffers1 };
+            arrSetter[kPSStage] = StageSetter{ &ID3D11DeviceContext::PSSetConstantBuffers, &ID3D11DeviceContext1::PSSetConstantBuffers1 };
+            arrSetter[kCSStage] = StageSetter{ &ID3D11DeviceContext::CSSetConstantBuffers, &ID3D11DeviceContext1::CSSetConstantBuffers1 };
+            arrSetter[kHSStage] = StageSetter{ &ID3D11DeviceContext::HSSetConstantBuffers, &ID3D11DeviceContext1::HSSetConstantBuffers1 };
+            arrSetter[kDSStage] = StageSetter{ &ID3D11DeviceContext::DSSetConstantBuffers, &ID3D11DeviceContext1::DSSetConstantBuffers1 };
+            return arrSetter;
+        }();
+        const StageSetter& setter = kArrStageSetter[stage];
         if ( bNullFirst )
             ( _pContext->*setter._setWhole )( slot, 1, &pNull );
         if ( bWhole )

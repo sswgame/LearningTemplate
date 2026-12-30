@@ -78,12 +78,18 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        GameObjectHandle* const arrHandle[] = { &_baseObject, &_fillObject };
-        const utf8* const       arrSuffix[] = { "AreaBase", "AreaFill" };
-        for ( uint32 layer = 0; layer < 2; ++layer )
+        struct BandObject
+        {
+            GameObjectHandle& _handle;
+            const utf8*       _pSuffix;
+        };
+        for ( const BandObject& band : {
+                  BandObject{_baseObject, "AreaBase"},
+                  BandObject{_fillObject, "AreaFill"}
+        } )
         {
             StringBuilder<constant::buffer::kMax128> name;
-            name.appendFormat( "%#_%#", getOwner().getName().c_str(), arrSuffix[layer] );
+            name.appendFormat( "%#_%#", getOwner().getName().c_str(), band._pSuffix );
             GameObject* pLayer = pManager->createGameObject( hashed_string( name.view() ) );
             if ( pLayer == nullptr )
                 continue;
@@ -92,7 +98,7 @@ namespace sw
             if ( pMesh != nullptr )
                 pMesh->setMaterialPath( _materialPath );
             pLayer->setActive( false );
-            *arrHandle[layer] = pLayer->getHandle();
+            band._handle = pLayer->getHandle();
         }
         if ( _bActivateOnBeginPlay == SW_TRUE )
             activate();

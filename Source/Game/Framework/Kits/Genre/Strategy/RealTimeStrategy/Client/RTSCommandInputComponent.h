@@ -98,6 +98,20 @@ namespace sw
     class SkirmishGameModeComponent;
 
     /**
+     * @struct RTSBuildShortcut
+     * @brief 건설 단축키 하나입니다 — 누르는 액션과 그 액션이 짓는 건물이 한 줄이다(목록의 차례를 바꿔도 짝이 바뀌지 않는다).
+     */
+    REFLECT()
+    struct RTSBuildShortcut
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, DisplayName = "Action", Tooltip = "Input action that places the building" )
+        hashed_string _action{};
+        PROPERTY( Required, DisplayName = "Unit", Tooltip = "Unit catalog id of the building the action places" )
+        CatalogKey<RTSUnitDef> _unitID{};
+    };
+
+    /**
      * @class RTSCommandInputComponent
      * @brief 이 화면의 고르기와 명령 입력입니다. 구경(모두 컴퓨터)이면 카메라 이동 · 속도 · 현황만 받습니다.
      */
@@ -220,10 +234,8 @@ namespace sw
         hashed_string _cancelTrainAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Group Actions", Tooltip = "One action per control group (0..9)" )
         vector<hashed_string> _listGroupAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Build Actions", Tooltip = "Build hotkey actions; Build Units holds the building each one places" )
-        vector<hashed_string> _listBuildAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Build Units", Tooltip = "Unit catalog id placed by the build action at the same index" )
-        vector<CatalogKey<RTSUnitDef>> _listBuildUnitID{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Build Shortcuts", Tooltip = "Input action and the building it places, one row per building" )
+        vector<RTSBuildShortcut> _listBuildShortcut{};
 
         PROPERTY( RuntimeState )
         RTSSelection _selection{}; ///< 읽기 전에 상한을 건다 — 상한을 넘는 고르기(꾸민 바이트)는 제 코덱이 거절한다

@@ -437,18 +437,22 @@ namespace sw::editor
         const float32 middleX = ( left + right ) * 0.5f;
         const float32 middleY = ( top + bottom ) * 0.5f;
         // 잡는 폭은 글자 높이의 1/4 이다(DPI 를 따른다). 표시는 가장자리 가운데 작은 사각형이다.
-        const float32 reach            = ImGui::GetFontSize() * kEdgeGrabFontRatio;
-        const float2  arrEdgeCenter[4] = {
-            float2{   left, middleY},
-            float2{middleX,     top},
-            float2{  right, middleY},
-            float2{middleX,  bottom}
-        };
-        const utf8* const arrEdgeMark[4] = { "spriteClip.frameEdge.left", "spriteClip.frameEdge.top", "spriteClip.frameEdge.right", "spriteClip.frameEdge.bottom" };
-        for ( uint32 edge = 0; edge < 4; ++edge )
+        const float32 reach = ImGui::GetFontSize() * kEdgeGrabFontRatio;
+        struct EdgeMark
         {
-            const float2& center = arrEdgeCenter[edge];
-            EditorAutomationTags::recordRect( arrEdgeMark[edge], float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
+            float2      _center;
+            const utf8* _pName;
+        };
+        const EdgeMark arrEdgeMark[] = {
+            {  float2{ left, middleY },   "spriteClip.frameEdge.left"},
+            {   float2{ middleX, top },    "spriteClip.frameEdge.top"},
+            { float2{ right, middleY },  "spriteClip.frameEdge.right"},
+            {float2{ middleX, bottom }, "spriteClip.frameEdge.bottom"},
+        };
+        for ( const EdgeMark& mark : arrEdgeMark )
+        {
+            const float2& center = mark._center;
+            EditorAutomationTags::recordRect( mark._pName, float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
         }
         const bool bInsideY = top - reach <= mouse._y && mouse._y <= bottom + reach;
         const bool bInsideX = left - reach <= mouse._x && mouse._x <= right + reach;

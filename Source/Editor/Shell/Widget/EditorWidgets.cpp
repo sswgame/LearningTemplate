@@ -531,31 +531,25 @@ namespace sw::editor
 
     optional<GizmoToolState> EditorWidgets::drawGizmoOperationControls( const utf8* pMarkScope, const GizmoToolState& current, bool bVertical )
     {
-        // 값은 `GizmoOperation` 번호다. 여기 숫자는 그 표현일 뿐이고, 뜻은 워크스페이스가 정한다(ImGuizmo OPERATION 과 짝이다).
         // 세 엔진 모두 이동 · 회전 · 크기를 아이콘 단추로 둔다 — 글자 라디오는 좁은 뷰포트에서 잘린다.
         struct GizmoButton
         {
             const utf8*    _pID{};
             EditorIconName _pIconName;
             const utf8*    _pMarkSuffix{};
+            const utf8*    _pTooltipKey{}; ///< 지금 문화권의 글은 그릴 때 찾는다
         };
-        static constexpr GizmoButton kArrGizmoButton[] = {
-            {"##gizmoTranslate", SW_EDITOR_ICON_NAME( "Translate" ), ".translate"},
-            {   "##gizmoRotate",    SW_EDITOR_ICON_NAME( "Rotate" ),    ".rotate"},
-            {    "##gizmoScale",     SW_EDITOR_ICON_NAME( "Scale" ),     ".scale"},
-        };
-        // 툴팁은 지금 문화권의 글이라 상수 테이블에 넣지 않고 그릴 때 찾는다.
-        const utf8* const arrTooltip[] = {
-            SW_LOCKEY( "EdCommon", "GizmoTranslate" ),
-            SW_LOCKEY( "EdCommon", "GizmoRotate" ),
-            SW_LOCKEY( "EdCommon", "GizmoScale" ),
-        };
+        static constexpr auto    kArrGizmoButton = EnumArray<GizmoOperation, GizmoButton>::makeKeyed( {
+            {GizmoOperation::Translate, { "##gizmoTranslate", SW_EDITOR_ICON_NAME( "Translate" ), ".translate", SW_LOCKEYREF( "EdCommon", "GizmoTranslate" ) }},
+            {   GizmoOperation::Rotate,             { "##gizmoRotate", SW_EDITOR_ICON_NAME( "Rotate" ), ".rotate", SW_LOCKEYREF( "EdCommon", "GizmoRotate" ) }},
+            {    GizmoOperation::Scale,                 { "##gizmoScale", SW_EDITOR_ICON_NAME( "Scale" ), ".scale", SW_LOCKEYREF( "EdCommon", "GizmoScale" ) }},
+        } );
         optional<GizmoToolState> changed;
-        for ( int32 index = 0; index < static_cast<int32>( GizmoOperation::Count ); ++index )
+        for ( const GizmoOperation buttonOperation : EnumRange<GizmoOperation>{} )
         {
-            const GizmoButton&   button          = kArrGizmoButton[index]; // 단추 표는 GizmoOperation 순서다
-            const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
-            if ( drawButton( { EditorButtonType::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
+            const GizmoButton& button   = kArrGizmoButton[buttonOperation];
+            const utf8* const  pTooltip = LocalizedText::find( button._pTooltipKey, button._pTooltipKey );
+            if ( drawButton( { EditorButtonType::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), pTooltip } ) )
                 changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
             EditorAutomationTags::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
