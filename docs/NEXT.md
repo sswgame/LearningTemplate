@@ -39,7 +39,9 @@
   - (3) 열거자 옆 구조체 값: 인자 나누기(`AnnotationLookup.cpp`)가 괄호 깊이를 세게 고치고, 저장 · 데이터 글에 쓰여 열거로 남은 약 60 형식을 묶음으로 옮긴다.
   - (4) 저장 · 상태 바이트 · 해시가 따로 정하는 값 형식 판정을 한 곳으로 모은다. 순서가 바뀌면 바이트가 바뀌므로 고정 테스트가 그대로 통과해야 한다. (5) `TypeRegistry` · `TypeInfo` 를 friend 없는 내부 클래스로 나눈다. (6) 생성기를 산출물별로 나누고 `DevCommand` · `Watch` 검사를 검사기로 옮긴다.
   - (7) 핸들 전환(위 `ComponentHandle` 줄)과 `Foundation/Reflection` 의 다섯 폴더(선언 매크로 · 서술자와 정보 · 등록 · 값 · 도구) 나누기를 Object 폴더 이동과 한 번에 한다. 먼저 핸들의 파일 id 변환이 내장 색인에 기대는지 본다.
-- 리플렉션 파서를 지금보다 2 배 빠르게 한다(사용자 지시 2026-12-30). 측정과 계획을 먼저 세워 보고한다. 계획자가 도는 중이다.
+- 리플렉션 파서를 지금보다 2 배 빠르게 한다(사용자 지시 2026-12-30, 계획: `reports/plan-parserperf.md`). 구현은 사용자 승인을 받고 시작한다. 끝 판정: 생성물 해시가 전후 같고, 전체 45.8 초 → 22.9 초 이하, GameFramework 헤더 하나를 고쳤을 때 12.5 초 → 6.2 초 이하.
+  - ① libclang 의 위치 찾기를 파일마다 한 번만 한다. ② 스탬프의 의존 목록을 묶음마다 한 벌만 둔다. ③ 키트들이 PCH 하나를 함께 쓴다. ④ Engine 을 먼저 돌리고 헤더 묶음과 `.cpp` 를 동시에 돌린다. ⑤ (여유분) 큰 타깃의 `.cpp` 가 헤더 AST PCH 를 쓴다.
+  - ① · ④ 는 위 구조 개편과 상관없이 할 수 있다. ② · ③ 은 개편이 정할 스탬프 · 타깃 경계를 먼저 확인하고, ⑤ 는 개편 뒤에 한다.
 - DX12 에서 놓인 텍스처의 전송 시리얼 칸이 남던 결함(`656213aff9a`)에 회귀 테스트가 없다: 증상이 내부 표뿐이라 장치 없이 `D3D12RHIDevice` 를 세우는 창구가 먼저다(`reports/w-nexttests.md` 남긴 것 2).
 - 컴포넌트를 손으로 등록하는 목록 일곱이 남았다(자리와 까닭은 `reports/w-complist.md` 「남긴 것」). 에미터 · 내비게이션 · 리스너는 자동 등록으로 옮겼다. 어댑터 객체 둘: `IAnimationLODClient`(`PROPERTY( Interface )` 포트로 바꾸면 옮길 수 있다) · `INavGeometrySource`(등록 순서가 우선순위다). 바로 등록하는 목록 다섯: `AnimationSubsystem::registerMesh` · `ScenePhysicsSubsystem::registerComponent` · `registerCollider2D`(순서가 바뀌면 물리 결정성을 봐야 한다) · `UIWidgetComponentSubsystem::registerComponent` · `GameFeatureComponentSubsystem::addReceiver`.
 - 단일화 묶음에서 합치지 않고 남긴 세 곳을 다시 본다(`reports/w-unify.md` 「남긴 것」): 명령 기록 넷 판의 `startGame` 에서 판을 다시 여는 몇 줄(여는 함수가 판마다 다르다) · 문서 패널 위임을 옮기지 못한 패널 8 개(모델 API 가 다르거나 문서 글이 모델 밖 값에 달렸다) · 카드 간격 둘(손패 1.2 m, 갈림길 1.1 m — 맞추면 그림이 바뀐다).
