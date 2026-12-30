@@ -6,10 +6,14 @@
 #include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureComponent.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+#include "Engine/World/Destruction/Fracture/PolygonFractureUtil.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -22,6 +26,41 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
+namespace sw
+{
+    /** @brief 2 m 벽을 자산 파일 없이 쪼개고, 붙은 조각의 형태가 바뀌었다는 알림을 세는 테스트 파괴물입니다. */
+    REFLECT( HideInMenu )
+    class AnchoredShapeCountTestComponent : public FractureBaseComponent
+    {
+    public:
+        REFLECT_BODY();
+        uint32 _changeCount{ 0 }; ///< `onAnchoredShapeChanged` 를 받은 수
+
+        explicit AnchoredShapeCountTestComponent( GameObject& owner )
+            : FractureBaseComponent( owner )
+        {
+        }
+
+    protected:
+        bool uses2DPhysics() const override { return true; }
+        void onAnchoredShapeChanged() override { ++_changeCount; }
+
+        shared_ptr<const FractureAsset> loadFracture() override
+        {
+            const vector<float2> listBorder{
+                float2{-1.0f, 0.0f},
+                float2{ 1.0f, 0.0f},
+                float2{ 1.0f, 2.0f},
+                float2{-1.0f, 2.0f}
+            };
+            FractureSettings settings;
+            settings._pieceCount            = 12;
+            shared_ptr<FractureAsset> asset = sw::make_shared<FractureAsset>();
+            return PolygonFractureUtil::fracture( listBorder, settings, *asset ).has_value() ? asset : nullptr;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestFractureComponent )
 using namespace sw;
 
@@ -33,8 +72,12 @@ namespace
         static constexpr const utf8* kMakeEventGroupPose = "makeEventGroupPose";
         static constexpr const utf8* kFindGroupOfBody = "findGroupOfBody";
 
-        static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin ) { return test::ReflectedMethod<optional<FractureGroupPose>( const FractureGroupState*, const WorldOrigin& )>::callStatic<FractureBaseComponent>( kMakeEventGroupPose, pHit, origin ); }
-        static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return test::ReflectedMethod<optional<uint32>( PhysicsBodyHandle )>::call( self, kFindGroupOfBody, body ); }
+        using GroupBodies = FractureBaseComponent::GroupBodies;
+        using GroupState  = GroupBodies::GroupState;
+
+        static const GroupBodies&          getGroupBodies( const FractureBaseComponent& self ) { return test::ReflectedFieldRead::readReference<GroupBodies>( self, "_groupBodies" ); }
+        static optional<FractureGroupPose> makeEventGroupPose( const GroupState* pHit, const WorldOrigin& origin ) { return test::ReflectedMethod<optional<FractureGroupPose>( const GroupState*, const WorldOrigin& )>::callStatic<GroupBodies>( kMakeEventGroupPose, pHit, origin ); }
+        static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return test::ReflectedMethod<optional<uint32>( const DestructionState&, PhysicsBodyHandle )>::call( getGroupBodies( self ), kFindGroupOfBody, self.getState(), body ); }
     };
 } // namespace
 
@@ -57,7 +100,7 @@ SW_TEST_CASE( FractureComponentTest, UnknownBodyHasNoGroup )
 SW_TEST_CASE( FractureComponentTest, EventGroupPoseIsEmptyWithoutFallenGroup )
 {
     SW_EXPECT_FALSE( FractureBaseComponentTestAccess::makeEventGroupPose( nullptr, sw::WorldOrigin{} ).has_value() );
-    sw::FractureGroupState runtime;
+    FractureBaseComponentTestAccess::GroupState runtime;
     runtime._groupID   = 4;
     runtime._position  = sw::float3{ 1.0f, 2.0f, 3.0f };
     runtime._bAnchored = SW_TRUE;
@@ -125,29 +168,30 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     bool    bSawCompound = false;
     float32 worstError   = 0.0f; // 조각 자세와 그룹 자세로 다시 구한 값의 가장 큰 차이(메시 공간)
     float32 farthestMove = 0.0f;
+    using GroupState                                      = FractureBaseComponentTestAccess::GroupState;
+    const FractureBaseComponent::GroupBodies& groupBodies = FractureBaseComponentTestAccess::getGroupBodies( *pFracture );
     for ( uint32 frame = 0; frame < 300; ++frame )
     {
         test::PhysicsTestBodies::runFrames( manager, 1 );
-        for ( const FractureGroupState& runtime : test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" ) )
+        for ( const GroupState& group : test::ReflectedFieldRead::readReference<vector<GroupState>>( groupBodies, "_listGroup" ) )
         {
-            bSawCompound = bSawCompound || runtime._shape.isValid();
-            SW_EXPECT_TRUE( runtime._body.isValid() || runtime._shape.isValid() == false );
+            bSawCompound = bSawCompound || group._shape.isValid();
+            SW_EXPECT_TRUE( group._body.isValid() || group._shape.isValid() == false );
         }
         if ( pFracture->isFractured() == false )
             continue;
-        const vector<FractureGroupState>& listRuntime    = test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" );
-        const vector<uint32>&             listLeafGroup  =test::ReflectedFieldRead::readReference<vector<uint32>>( *pFracture, "_listRuntimeOfLeaf" );
-        const float3                      objectPosition = test::ReflectedFieldRead::readReference<float3>( *pFracture, "_objectPosition" );
-        const quaternion                  inverseObject  = test::ReflectedFieldRead::readReference<quaternion>( *pFracture, "_objectRotation" ).inverse();
-        const float32                     objectScale    = test::ReflectedFieldRead::readReference<float32>( *pFracture, "_objectScale" );
-        const vector<BoneTransform>&      listPose       = pFracture->getPiecePoses();
+        const vector<GroupState>&                listGroup     = test::ReflectedFieldRead::readReference<vector<GroupState>>( groupBodies, "_listGroup" );
+        const vector<uint32>&                    listGroupIndex = test::ReflectedFieldRead::readReference<vector<uint32>>( groupBodies, "_listGroupOfLeaf" );
+        const FractureBaseComponent::ObjectPose& objectPose    = groupBodies.getObjectPose();
+        const quaternion                         inverseObject = objectPose._rotation.inverse();
+        const vector<BoneTransform>&             listPose      = pFracture->getPiecePoses();
         SW_REQUIRE_TRUE( listPose.size() == listRest.size() );
-        for ( size_t leaf = 0; leaf < listPose.size() && leaf < listLeafGroup.size(); ++leaf )
+        for ( size_t leaf = 0; leaf < listPose.size() && leaf < listGroupIndex.size(); ++leaf )
         {
-            if ( listLeafGroup[leaf] >= listRuntime.size() )
+            if ( listGroupIndex[leaf] >= listGroup.size() )
                 continue;
-            const FractureGroupState& group    = listRuntime[listLeafGroup[leaf]];
-            const float3              offset   = float3::transform( group._position - objectPosition, inverseObject ) / objectScale;
+            const GroupState&         group    = listGroup[listGroupIndex[leaf]];
+            const float3              offset   = float3::transform( group._position - objectPose._position, inverseObject ) / objectPose._scale;
             const float3              expected = float3::transform( listRest[leaf]._translation, inverseObject * group._rotation ) + offset;
             const float32             scale    = group._bGone == SW_TRUE ? 0.0f : group._fade;
             worstError                         = MathUtil::max( worstError, float3::getDistance( expected, listPose[leaf]._translation ) );
@@ -162,4 +206,43 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     SW_EXPECT_EQUAL( pFracture->getDynamicBodyCount(), 0u );
 }
 
+/**
+ * @brief [FractureComponentTest] 결함: 스냅샷(세이브 · 네트워크)으로 부서진 벽은 붙은 조각의 형태가 바뀌었다고 알리지 않아 내비메시가 온전한 벽으로 남았다
+ * @details 음성 대조: `applySnapshotNow` 가 `onAnchoredShapeChanged` 를 부르지 않으면 받은 쪽의 수가 0 에 머문다.
+ */
+SW_TEST_CASE( FractureComponentTest, AppliedSnapshotReportsTheAnchoredShape )
+{
+    using namespace sw;
+    GameObjectManager                manager;
+    AnchoredShapeCountTestComponent* pSource   = manager.createGameObject( hashed_string( "Source" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    AnchoredShapeCountTestComponent* pReceiver = manager.createGameObject( hashed_string( "Receiver" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSource );
+    SW_REQUIRE_NOT_NULL( pReceiver );
+    for ( AnchoredShapeCountTestComponent* pWall : { pSource, pReceiver } )
+    {
+        pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+        pWall->setAnchorMode( FractureAnchorMode::Bottom );
+    }
+    pReceiver->setAuthority( false );
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 2 );
+    SW_REQUIRE_TRUE( pSource->isStateReady() && pReceiver->isStateReady() );
+
+    pSource->applyRadialDamageAtWorld( float3{ 1.0f, 2.0f, 0.0f }, 0.6f, 100000.0f, 0.0f );
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+    SW_REQUIRE_TRUE( pSource->isFractured() );
+    SW_EXPECT_EQUAL( pSource->_changeCount, 1u );
+    SW_EXPECT_EQUAL( pReceiver->_changeCount, 0u );
+
+    vector<uint8> snapshot;
+    pSource->makeNetworkSnapshot( snapshot );
+    pReceiver->applyNetworkSnapshot( snapshot.data(), snapshot.size() );
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+    SW_REQUIRE_TRUE( pReceiver->isFractured() );
+    SW_EXPECT_EQUAL( pReceiver->_changeCount, 1u );
+    SW_EXPECT_EQUAL( pReceiver->getStaticBodyCount(), pSource->getStaticBodyCount() );
+}
+
 SW_TEST_FILE_END()
+
+#include "TestFractureComponent.cpp.gen.inl"

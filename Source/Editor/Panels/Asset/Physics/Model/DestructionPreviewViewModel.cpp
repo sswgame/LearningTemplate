@@ -93,7 +93,7 @@ namespace sw::editor
             static constexpr uint32 kArrAxisBit[]   = { 1u, 2u, 4u };
 
             /**
-             * @brief 조각 @p piece 의 메시 공간 점 @p point 가 지금 놓인 자리입니다 — 본 로컬 변환의 뜻 그대로다(`FractureRenderUnits::makeBoneTransform`: 회전( p − 무게 중심 ) × 배율 + 이동).
+             * @brief 조각 @p piece 의 메시 공간 점 @p point 가 지금 놓인 자리입니다 — 본 로컬 변환의 뜻 그대로다(`FractureBaseComponent::RenderUnits::makeBoneTransform`: 회전( p − 무게 중심 ) × 배율 + 이동).
              *        @p pPose 가 없으면(상태를 시작하기 전) 쪼개기 전 자리 그대로다.
              */
             static float3 placePoint( const FractureAsset& asset, const BoneTransform* pPose, uint32 piece, const float3& point )

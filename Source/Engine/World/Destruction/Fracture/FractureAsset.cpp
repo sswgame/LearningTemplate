@@ -115,7 +115,7 @@ namespace sw
                     entryIO.value( piece._firstHullPoint );
                     entryIO.value( piece._hullPointCount );
                 } );
-                // 탄젠트는 싣지 않는다. 조각 메시는 `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다(`FractureRenderUnits`).
+                // 탄젠트는 싣지 않는다. 조각 메시는 `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다(`FractureBaseComponent::RenderUnits`).
                 elements( io, inoutAsset._listVertex, counts._vertex, []( StateIO& entryIO, MeshVertex& vertex )
                 {
                     for ( float32& value : vertex._arrPosition )

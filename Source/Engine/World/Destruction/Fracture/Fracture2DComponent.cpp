@@ -10,7 +10,6 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
-#include "Engine/World/Destruction/Fracture/FractureRenderUnits.h"
 #include "Engine/World/Destruction/Fracture/FractureSettings.h"
 #include "Engine/World/Destruction/Fracture/PolygonFractureUtil.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -103,7 +102,7 @@ namespace sw
 
     void Fracture2DComponent::onBeginPlay()
     {
-        FractureBaseComponent::onBeginPlay();
+        PhysicsComponent::onBeginPlay();
         ensureFracture();
         GameObject& owner = getOwner();
         if ( _asset2D == nullptr )
@@ -114,9 +113,9 @@ namespace sw
         vector<BoneTransform> listRest( _asset2D->getPieceCount() );
         for ( uint32 piece = 0; piece < _asset2D->getPieceCount(); ++piece )
         {
-            listRest[piece] = FractureRenderUnits::makeBoneTransform( _asset2D->_graph._listNode[piece]._centroid, quaternion::Identity, float3{}, 1.0f );
+            listRest[piece] = RenderUnits::makeBoneTransform( _asset2D->_graph._listNode[piece]._centroid, quaternion::Identity, float3{}, 1.0f );
         }
-        shared_ptr<Mesh> intact = FractureRenderUnits::createBakedMesh( *_asset2D, FractureSurfaceSlot::Outer, listRest );
+        shared_ptr<Mesh> intact = RenderUnits::createBakedMesh( *_asset2D, FractureSurfaceSlot::Outer, listRest );
         MeshComponent*   pMesh  = owner.addComponent<MeshComponent>();
         if ( pMesh != nullptr && intact != nullptr )
             pMesh->setMesh( std::move( intact ) );
