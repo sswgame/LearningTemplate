@@ -60,7 +60,7 @@
 - 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`waitUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
 - 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `State/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
-- `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]" everyBackend="true"/>`(`dev/editor/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
+- `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `Scenario.editor` 체인의 `<EditorSelfTest>` 두 시나리오(`dev/editor/automation/engine/editor/`)가 로그 게이트와 함께 돌린다. `self_tests` 는 `[editorApp],-[everyBackend]` 를 백엔드 하나에서, `self_tests_gpu` 는 `[everyBackend]` 를 모든 백엔드에서 돈다. 판정이 백엔드에 달린 케이스(GPU 수명 결함 · GPU 값)는 `SW_TEST_CASE_STEPPED( …, ._pTags = EditorSelfTestCase::kEveryBackendTags )` 로 적는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
 
 ### 부하 시나리오
 
@@ -97,7 +97,7 @@
 
 - 로그 게이트: 시나리오 구간의 Warning · Error 는 `<ExpectLog>`(기대)나 `<AllowLog>`(허용, 사유 필수)가 없으면 실패다. id 없는 줄은 허용할 수 없으니 소스에 id 를 붙인다.
 - 사건은 `<ExpectLog id="영역.사건">` 로만 센다. 세려는 줄은 소스에서 `SW_LOG_*_ID` 로 쓴다. `contains` 는 그 id 줄의 값(경로 · 수)을 좁힐 때만 붙인다. `<DevCommand>` 는 명령 결과로 판정한다. 명령이 실패하면 단계가 지고, 거절을 확인하는 단계는 `expect="Failed"` 를 적는다. 답 글(`DevCommand.Reply`)을 찾아 성공을 짐작하지 않는다. 명령이 바꾼 상태는 감시 값으로 본다.
-- `<Record watch="…"/>` 는 값을 보고 `records[]` 에 남기고, 부모 App(`AutomationPerBackend`)이 통과한 백엔드들의 기록을 순번대로 견준다. 다르면 실행이 실패(10)이고 `record mismatch - <시나리오>: …` 가 남는다. `<Record>` 가 있는 시나리오는 `-scenario-backend-split=independent` 에서도 모든 백엔드에서 돈다.
+- `<Record watch="…"/>` 는 값을 보고 `records[]` 에 남기고, 부모 App(`AutomationPerBackend`)이 통과한 백엔드들의 기록을 순번대로 견준다. 다르면 실행이 실패(10)이고 `record mismatch - <시나리오>: …` 가 남는다. `<Record>` 가 있는 시나리오는 `-scenario-backend-split=independent` 에서도 백엔드 둘에서 돈다(견줄 상대가 있으면 된다. 렌더 판정이 함께 있으면 모든 백엔드).
 - 산출물(사진 · 보고)은 `Automation/<시나리오>/<프로세스>/`. 무인 실행은 사용자 설정 파일을 읽지도 쓰지도 않고 사양 자동 프리셋을 쓰지 않는다.
 - 실행마다 `[Scenario] <이름> timeline:` 줄(프레임 종류별 ms · 무거운 단계 · 가장 긴 대기)과 단계 사이 `stage reset took` 이 남는다. 무엇이 느린지는 새로 재지 말고 이 줄을 모은다.
 
@@ -132,8 +132,8 @@
 - 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오는 제 머리에 `chain="shooter3d"` 처럼 적는다(다른 목록에 적지 않는다). 체인 맨 뒤에 둘 시나리오(모듈 리로드), 겹쳐 돌 혼자 도는 시나리오(`_overlap` — 전경 · 커서 · OS 입력 · 빌드 트리 · 장치 제거 · 벽시계 판정에 닿지 않는 것)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
 - 항목은 프로세스 인자가 다를 때만 나눈다. 단계마다 다시 걸 수 있는 값(전역 변수 · 첫 씬 · 부하 규모)은 `<Launch>` · `<Load>` 에 적고 같은 체인에 둔다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/<체인 이름>.<백엔드>.log` 의 `chain stage i/n`.
-- 게임 · 편집기 체인은 `independent` 나누기로 돈다: 판정이 백엔드에 달린 시나리오만 모든 백엔드에서 돌고 나머지는 날마다 돌아가며 하나에서 돈다(전부 × 모든 백엔드는 주기 검증). 달린 것은 `<ExpectImage>` · `<ExpectImagesDiffer>` · `<Record>` · `<SimulateAppSuspend>`(표면을 놓고 다시 짓는다), `everyBackend="true"`, 렌더 감시 값(`Render` 로 등록한 값과 `RHI.*` · `GPU.*` · `Render.*` · `RenderView.*` · `VFX.*` · `Texture.*` · `Display.*` · `Shader.*` · `Window.*`)을 읽는 단계다. `<WaitUntil watch="Assets.Pending">` 은 준비라 세지 않는다(`AutomationPerBackend::assignScenarios`).
-- Windows 에서는 그 나누기를 ctest 항목 둘이 한 몫씩 돈다: `Scenario.<체인>`(`-scenario-backend-split=every-backend`, 슬롯 넷)과 `Scenario.<체인>.onebackend`(`one-backend`, 슬롯 `_oneBackendSlots`). 두 항목은 같은 목록을 받고 어느 시나리오가 어느 몫인지는 부모 App 이 정한다(합치면 `independent` 의 배정). 한 시나리오를 다시 돌릴 때는 `App -scenario=<경로>` 나 스크립트(`changed` · `scenario-bisect`)를 쓴다 — 스크립트의 단계 묶음은 `independent` 로 두 몫을 한 프로세스에서 돈다. 체인 항목을 격리(`Quarantine.json`)할 때는 두 이름을 다 적는다.
+- 게임 · 편집기 체인은 `independent` 나누기로 돈다: 판정이 백엔드에 달린 시나리오만 모든 백엔드에서, CPU 값을 견주는 `<Record>` 시나리오는 둘에서, 나머지는 날마다 돌아가며 하나에서 돈다(전부 × 모든 백엔드는 주기 검증). 모든 백엔드에 달린 것은 `<ExpectImage>` · `<ExpectImagesDiffer>` · `<SimulateAppSuspend>`(표면을 놓고 다시 짓는다), `everyBackend="true"`, 렌더 감시 값(`Render` 로 등록한 값과 `RHI.*` · `GPU.*` · `Render.*` · `RenderView.*` · `VFX.*` · `Texture.*` · `Display.*` · `Shader.*` · `Window.*`)을 읽는 단계다. `<WaitUntil watch="Assets.Pending">` 은 준비라 세지 않는다(`AutomationPerBackend::assignScenarios`).
+- Windows 에서는 그 나누기를 ctest 항목 둘이 한 몫씩 돈다: `Scenario.<체인>`(`-scenario-backend-split=every-backend` — 둘 이상의 백엔드에서 도는 시나리오, 슬롯 넷)과 `Scenario.<체인>.onebackend`(`one-backend`, 슬롯 `_oneBackendSlots`). 두 항목은 같은 목록을 받고 어느 시나리오가 어느 몫인지는 부모 App 이 정한다(합치면 `independent` 의 배정). 한 시나리오를 다시 돌릴 때는 `App -scenario=<경로>` 나 스크립트(`changed` · `scenario-bisect`)를 쓴다 — 스크립트의 단계 묶음은 `independent` 로 두 몫을 한 프로세스에서 돈다. 체인 항목을 격리(`Quarantine.json`)할 때는 두 이름을 다 적는다.
 - 감시 값의 등록 원천 `DrawnFrame` 은 그려야 바뀌지만 CPU 가 셈해 백엔드마다 같은 값이다(`Log.Count` · 에디터 뷰가 모은 선분 수 · `UI.Subtitle*`). 기다리는 법은 `Render` 와 같고 백엔드 판정으로 세지 않는다 — 이름이 위의 렌더 묶음이어도(`RenderView.OverflowCount` · `VFX.ParticlesInBox`) 등록이 앞선다. 그 값으로 렌더러 · GPU 가 남긴 것을 판정하는 시나리오는 그 백엔드 감시 값(`RHI.*` · `GPU.*` · `Render.*`)을 함께 읽어 모든 백엔드에서 돈다.
 - 렌더 판정 한 줄이 시나리오 전체를 네 번 돌린다. 긴 게임 규칙 시나리오에는 넣지 않고 작은 시나리오로 뗀다(`hub_portals` 의 자막 글꼴 두 줄이 백엔드당 107 초를 네 번 돌렸다 → `hub/minigame_theme`).
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(이 폴더 `CMakeLists.txt` 의 `sw_add_scenario_chain_internal( … SLOTS 1 )`)로 차례로 돈다.

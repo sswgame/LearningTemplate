@@ -141,7 +141,7 @@ function(sw_add_scenario_chain_internal test_name stage_seconds)
 	endif()
 	# 백엔드 하나에서만 도는 시나리오는 자식 넷을 겹칠 까닭이 없다 — 넷을 쥔 체인은 `ctest -j`(Scripts/verify/Verify.json `_ctestJobs`)의 자리가 넷 날 때까지 밀린다.
 	# 그 몫을 `_oneBackendSlots` 개만 쥐는 항목으로 돌리면 다른 체인이 슬롯 넷을 쥔 동안 남는 슬롯에서 돈다. `all` 체인은 통째로 그 몫이고,
-	# `independent` 체인은 같은 목록을 두 항목이 한 몫씩 돈다: 이 항목이 모든 백엔드 몫(`every-backend`), `<이름>.onebackend` 가 돌아가며 하나에서 도는 몫(`one-backend`)이다.
+	# `independent` 체인은 같은 목록을 두 항목이 한 몫씩 돈다: 이 항목이 둘 이상의 백엔드 몫(`every-backend`), `<이름>.onebackend` 가 돌아가며 하나에서 도는 몫(`one-backend`)이다.
 	# 어느 시나리오가 어느 몫인지는 부모 App 이 정한다(`AutomationPerBackend::assignScenarios` — 두 몫을 합치면 `independent` 의 배정이라 빠지는 시나리오가 없다).
 	# SLOTS 를 적은 체인(GPU 가 무거워 차례로 도는 묶음)과 백엔드가 그 수 이하인 플랫폼(Linux 둘)은 그대로 한 항목이다.
 	set(one_backend_test "")

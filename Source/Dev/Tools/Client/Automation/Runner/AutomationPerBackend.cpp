@@ -67,6 +67,7 @@ namespace sw
         struct AutomationPerBackendInternal
         {
             static constexpr uint32      kTileColumnCount  = 2;            ///< 자식 창 바둑판의 열 수 — 백엔드 넷이면 2×2
+            static constexpr size_t      kCrossCheckCount  = 2;            ///< `CrossCheck` 시나리오를 맡는 백엔드 수 — 둘이면 기록을 견준다
             static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `requestChildDump`)
             /** @brief 자식 로그가 자랐는지 다시 보는 간격입니다(`observeProgress`). 파일이 자란 것을 알리는 사건이 없어 표본으로 본다 — 정지 시한이 이만큼 늦게 걸릴 수 있다. */
             static constexpr Duration kProgressSampleInterval = Duration::fromSeconds( 1 );
@@ -140,7 +141,7 @@ namespace sw
             /**
              * @brief 값이 렌더러 · 백엔드에서 나오는 감시 값의 이름 묶음입니다(`<묶음>.<값>`) — 그 값을 보는 단계(`Expect` · `WaitUntil` · `SkipUnless` …)가 있는 시나리오도 백엔드마다 다를 수 있다.
              *        렌더 품질 단(`RenderQuality.*`)은 설정 파일에서 온 값이라 들지 않는다.
-             *        게임 · 물리 · UI 값은 CPU 에서만 정해지므로 백엔드 하나에서 보면 된다(같아야 하는 값은 `Record` 로 남긴다).
+             *        게임 · 물리 · UI 값은 CPU 에서만 정해지므로 백엔드 하나에서 보면 된다(같아야 하는 값은 `Record` 로 남긴다 — 둘에서 견준다).
              */
             static constexpr string_view kArrBackendWatchGroup[] = { "RHI", "GPU", "Render", "RenderView", "VFX", "Texture", "Display", "Shader", "Window" };
 
@@ -158,21 +159,21 @@ namespace sw
             }
 
             /**
-             * @brief 단계 @p step 의 판정이 백엔드에 달렸는지입니다. 이런 단계가 있는 시나리오는 백엔드마다 결과가 다를 수 있어 나눌 때도 모든 백엔드에서 돈다.
-             * @details 종류 전체가 그러면 등록이 말한다(`AutomationStepDesc::_bBackendEvaluation`). 에디터 단계는 이 프로세스(에디터 모듈을 올리지 않는 부모)에 등록이 없어 데이터의 `everyBackend` 로만 안다 —
+             * @brief 단계 @p step 의 판정이 백엔드에 얼마나 달렸는지입니다. 시나리오는 단계 가운데 가장 큰 값만큼의 백엔드에서 돈다.
+             * @details 종류 전체가 그러면 등록이 말한다(`AutomationStepDesc::_backendEvaluation`). 에디터 단계는 이 프로세스(에디터 모듈을 올리지 않는 부모)에 등록이 없어 데이터의 `everyBackend` 로만 안다 —
              *          렌더러가 만든 그림의 캡처(`CaptureEditorUI`)와, GPU 수명 결함이 검증 레이어 로그로만 드러나는 자체 테스트(`EditorSelfTest`)가 적는다.
+             *          렌더러 감시 값을 읽는 단계는 종류와 무관하게 `EveryBackend` 다(`<Record watch="Render.…">` 포함).
              */
-            static bool isEvaluatedPerBackend( const AutomationStep& step )
+            static AutomationBackendEvaluation computeStepEvaluation( const AutomationStep& step )
             {
                 const expected<AutomationEveryBackendParams> every = step.readPart<AutomationEveryBackendParams>();
                 if ( every.has_value() == false || every->_bEveryBackend.value_or( false ) ) // 읽지 못한 값은 모든 백엔드로 본다
-                    return true;
-                const AutomationStepRegistration* const pStep = AutomationStepRegistry::find( step._type );
-                if ( pStep != nullptr && pStep->_bBackendEvaluation )
-                    return true;
-                const expected<AutomationRecordParams> watched = step.readPart<AutomationRecordParams>();
+                    return AutomationBackendEvaluation::EveryBackend;
+                const AutomationStepRegistration* const pStep          = AutomationStepRegistry::find( step._type );
+                const AutomationBackendEvaluation       stepEvaluation = pStep != nullptr ? pStep->_backendEvaluation : AutomationBackendEvaluation::OneBackend;
+                const expected<AutomationRecordParams>  watched        = step.readPart<AutomationRecordParams>();
                 if ( watched.has_value() == false )
-                    return false;
+                    return stepEvaluation;
                 const string_view watch{ watched->_watch };
                 // 렌더 스레드 · GPU 가 낸다고 등록한 감시 값(`AutomationReadSource::Render`)은 묶음 표에 없어도 백엔드마다 돈다 — 새 렌더 감시 값이 표를 고치지 않아도 빠지지 않는다.
                 // 표는 시뮬레이션 · 호스트 프레임으로 등록됐어도 값이 백엔드를 따르는 묶음(RHI · Display …)과 이 프로세스가 올리지 않은 모듈의 감시 값을 위한 것이다.
@@ -181,14 +182,27 @@ namespace sw
                 // 백엔드마다의 에셋 정착은 사진을 찍는 시나리오의 렌더 정착이 모든 백엔드에서 지난다. 같은 값을 단언하는 `<Expect>` 는 판정이라 아래 줄이 모두에게 준다.
                 const bool bStableWait = pStep != nullptr && pStep->isWaitOnly() && pRegistration != nullptr && pRegistration->_bRenderStableOrder;
                 if ( bStableWait )
-                    return false;
+                    return stepEvaluation;
                 // 그려야 바뀌어도 CPU 가 셈하는 값(`AutomationReadSource::DrawnFrame` — `Log.Count` · 에디터 뷰의 선분 수 · UI 배치)은 백엔드마다 같아 세지 않는다.
                 // 등록이 그렇게 말하면 묶음 표보다 앞선다(`VFX.ParticlesInBox` · `RenderView.OverflowCount` 는 표의 묶음 안에 있는 CPU 값이다).
                 if ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::DrawnFrame )
-                    return false;
-                if ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render )
-                    return true;
-                return VectorUtil::contains( kArrBackendWatchGroup, watch.substr( 0, watch.find( '.' ) ) );
+                    return stepEvaluation;
+                const bool bRendererWatch = ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render ) ||
+                                            VectorUtil::contains( kArrBackendWatchGroup, watch.substr( 0, watch.find( '.' ) ) );
+                return bRendererWatch ? AutomationBackendEvaluation::EveryBackend : stepEvaluation;
+            }
+
+            /** @brief 시나리오 @p scenario 의 단계 가운데 가장 큰 백엔드 판정입니다. */
+            static AutomationBackendEvaluation computeScenarioEvaluation( const AutomationScenario& scenario )
+            {
+                AutomationBackendEvaluation evaluation = AutomationBackendEvaluation::OneBackend;
+                for ( const AutomationStep& step : scenario.getSteps() )
+                {
+                    const AutomationBackendEvaluation stepEvaluation = computeStepEvaluation( step );
+                    if ( evaluation < stepEvaluation )
+                        evaluation = stepEvaluation;
+                }
+                return evaluation;
             }
 
             /** @brief 자식 하나의 상태입니다. 출력 파이프는 스레드 하나가 끝까지 비운다 — 비우지 않으면 파이프가 찬 자식이 멈춘다. */
@@ -552,21 +566,27 @@ namespace sw
     {
         using Internal = AutomationPerBackendInternal;
         vector<string> listScenarioList( params._listBackend.size() );
-        size_t         nextBackend = static_cast<size_t>( MathUtil::max<int32>( 0, params._splitOffset ) );
-        // 판정이 백엔드에 달린 시나리오를 가려 모두에게 주는 나누기 — Independent 와 그 두 몫. 두 몫은 같은 판정 · 같은 돌림 차례를 쓰므로 합치면 Independent 의 배정이다.
-        const bool bChecksBackendEvaluation = params._split == AutomationBackendSplit::Independent || params._split == AutomationBackendSplit::EveryBackendPart ||
-                                              params._split == AutomationBackendSplit::OneBackendPart;
+        const size_t   backendCount = listScenarioList.size();
+        size_t         nextBackend  = static_cast<size_t>( MathUtil::max<int32>( 0, params._splitOffset ) );
         for ( const string& path : AutomationScenarioChain::splitList( params._scenarioPath ) )
         {
-            const AutomationScenario* const pScenario   = Internal::findScenario( table, path );
-            const bool                      bLoaded     = pScenario != nullptr;
-            const bool                      bPerBackend = bChecksBackendEvaluation && bLoaded && ContainerUtil::containsIf( pScenario->getSteps(), &Internal::isEvaluatedPerBackend );
-            const bool                      bSplit      = params._split != AutomationBackendSplit::None && bLoaded && bPerBackend == false;
+            const AutomationScenario* const pScenario = Internal::findScenario( table, path );
+            // 나누지 않거나 읽지 못한 시나리오는 모두에게 준다. All 은 판정을 보지 않고 하나에게 준다.
+            // Independent 와 그 두 몫은 같은 판정 · 같은 돌림 차례를 쓰므로 두 몫을 합치면 Independent 의 배정이다.
+            AutomationBackendEvaluation evaluation = AutomationBackendEvaluation::EveryBackend;
+            if ( pScenario != nullptr && params._split != AutomationBackendSplit::None )
+                evaluation = params._split == AutomationBackendSplit::All ? AutomationBackendEvaluation::OneBackend : Internal::computeScenarioEvaluation( *pScenario );
+            size_t runCount = backendCount;
+            if ( evaluation == AutomationBackendEvaluation::OneBackend )
+                runCount = 1;
+            else if ( evaluation == AutomationBackendEvaluation::CrossCheck )
+                runCount = MathUtil::min( Internal::kCrossCheckCount, backendCount );
             // 몫 하나만 도는 실행은 다른 몫의 시나리오를 아무에게도 주지 않는다(돌림 차례는 그대로 센다)
-            const bool bInPart = bSplit ? params._split != AutomationBackendSplit::EveryBackendPart : params._split != AutomationBackendSplit::OneBackendPart;
-            for ( size_t i = 0; i < listScenarioList.size(); ++i )
+            const bool bInPart = evaluation == AutomationBackendEvaluation::OneBackend ? params._split != AutomationBackendSplit::EveryBackendPart
+                                                                                       : params._split != AutomationBackendSplit::OneBackendPart;
+            for ( size_t i = 0; i < backendCount; ++i )
             {
-                const bool bOwnTurn = bSplit == false || i == nextBackend % listScenarioList.size();
+                const bool bOwnTurn = ( i + backendCount - nextBackend % backendCount ) % backendCount < runCount;
                 if ( bInPart && bOwnTurn )
                 {
                     if ( listScenarioList[i].empty() == false )
@@ -574,8 +594,8 @@ namespace sw
                     listScenarioList[i] += path;
                 }
             }
-            if ( bSplit )
-                ++nextBackend;
+            if ( runCount < backendCount )
+                nextBackend += runCount; // 맡은 수만큼 넘긴다 — 둘에게 준 다음 시나리오가 같은 둘에 몰리지 않는다
         }
         return listScenarioList;
     }

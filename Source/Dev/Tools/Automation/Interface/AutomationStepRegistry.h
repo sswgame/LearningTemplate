@@ -78,6 +78,18 @@ namespace sw
     };
 
     /**
+     * @brief 단계 판정이 백엔드에 얼마나 달렸는지입니다. 뒤의 값일수록 백엔드가 더 필요해, 나누기는 시나리오 단계 가운데 가장 큰 값을 따릅니다(`AutomationPerBackend::assignScenarios`).
+     * @details 언리얼 · 유니티는 기능 테스트를 RHI 하나에서, 스크린샷 테스트를 RHI 마다 돈다. CPU 값의 결정성 대조는 백엔드 둘이면 견준다.
+     */
+    ENUM()
+    enum class AutomationBackendEvaluation : uint8
+    {
+        OneBackend,   ///< 백엔드 하나에서 보면 된다
+        CrossCheck,   ///< CPU 값을 백엔드 사이에 견준다(`<Record>`) — 둘이면 된다
+        EveryBackend, ///< 그린 화소 · 렌더러 값 · 표면 — 백엔드마다 다를 수 있다
+    };
+
+    /**
      * @struct AutomationStepDesc
      * @brief 단계 등록의 선택 항목입니다. 없으면 씬 틱 뒤에 돌고 준비 · 차례 함수와 벽시계 몫이 없습니다. 조합마다 매크로를 두지 않으려는 자리입니다(C++17 이라 지정 초기화 대신 잇는 함수).
      * @details 등록 항목(`AutomationStepRegistration`)이 이것을 기반으로 들어 칸을 한 번만 선언한다. 실행기 · 시작 검사가 단계마다 다르게 다루는 자리는 이름이 아니라
@@ -125,8 +137,8 @@ namespace sw
         bool _bWritesImage{ false };
         /// `first` · `second` 속성의 두 사진을 견준다 — 두 사진이 렌더 정착 뒤 같은 차례로 찍히는지 시작 검사가 본다
         bool _bImageComparison{ false };
-        /// 판정이 백엔드에 달렸다(그린 화소 · 백엔드 사이에 견주는 기록). 이 단계가 있는 시나리오는 나눠도 모든 백엔드에서 돈다(`AutomationPerBackend::assignScenarios`)
-        bool _bBackendEvaluation{ false };
+        /// 판정이 백엔드에 얼마나 달렸는지 — 나눠도 그만큼의 백엔드에서 돈다(`AutomationPerBackend::assignScenarios`)
+        AutomationBackendEvaluation _backendEvaluation{ AutomationBackendEvaluation::OneBackend };
 
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
         [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const { return withField( &AutomationStepDesc::_pPrepare, pPrepare ); }
@@ -164,8 +176,8 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const { return withField( &AutomationStepDesc::_bWritesImage, true ); }
         /** @brief `first` · `second` 속성의 두 사진을 견줍니다(`AutomationStepRegistration::_bImageComparison`). */
         [[nodiscard]] constexpr AutomationStepDesc withImageComparison() const { return withField( &AutomationStepDesc::_bImageComparison, true ); }
-        /** @brief 판정이 백엔드에 달린 단계입니다(`AutomationStepRegistration::_bBackendEvaluation`). */
-        [[nodiscard]] constexpr AutomationStepDesc withBackendEvaluation() const { return withField( &AutomationStepDesc::_bBackendEvaluation, true ); }
+        /** @brief 판정이 백엔드에 달린 단계입니다(`AutomationStepRegistration::_backendEvaluation`). */
+        [[nodiscard]] constexpr AutomationStepDesc withBackendEvaluation( AutomationBackendEvaluation evaluation ) const { return withField( &AutomationStepDesc::_backendEvaluation, evaluation ); }
 
     private:
         /** @brief 칸 하나만 바꾼 사본입니다. 잇는 함수들의 몸통입니다. */
