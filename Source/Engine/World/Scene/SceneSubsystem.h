@@ -9,7 +9,6 @@
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
@@ -314,11 +313,6 @@ namespace sw
          *          먼저 이것을 불러 둘이 겹치지 않게 한다. 짓는 동안 표가 바뀌지 않으니 세대 비교(`_typeTableGeneration`)의 다시 짓기는 기다린 뒤의 등록에서만 일어난다.
          */
         void waitForPendingLoad() const;
-        /**
-         * @brief 씬 로드를 되풀이해 누수 곡선을 잽니다(`LoadLeakCheck`). 프레임마다 `update` 가 진행하고 끝나면 판정을 로그로 남깁니다.
-         * @return 시작하지 못하면 false 입니다(이미 도는 중 · 프로파일러 없음 · 경로 없음).
-         */
-        [[nodiscard]] bool startLoadLeakCheck( string_view path, uint32 measuredRounds ) { return _leakCheck.start( path, measuredRounds ); }
         /** @brief 로드된 씬을 모두 반환합니다. */
         const vector<unique_ptr<Scene>>& getLoadedScenes() const { return _listLoadedScene; }
         /**
@@ -354,61 +348,6 @@ namespace sw
         SceneLoadRequestedDelegate& onSceneLoadRequested() { return _onSceneLoadRequested; }
 
     private:
-        /**
-         * @class LoadLeakCheck
-         * @brief 씬 로드 곡선 감시 값입니다. `SceneSubsystem` 가 하나 들고 프레임마다 `update` 를 부릅니다(메인 스레드).
-         * @details 언리얼의 `memreport` 를 로드 전후로 되풀이해 보는 일, 유니티 메모리 프로파일러의 스냅샷 비교에 해당하는 일을 한 명령으로 묶는다.
-         *          한 회차는 "창 열기 → 씬 로드 → 빈 씬으로 교체(로드한 씬 언로드) → 몇 프레임 기다림 → 창 닫기" 이고, 창이 닫힐 때 아직 살아 있는 블록이 그 회차의 남은 양이다.
-         *          빈 씬 자체도 창 안에서 태어나므로 로드 없이 빈 씬만 만든 대조 회차를 먼저 재어 그 양을 뺀다. 점은 대조를 뺀 남은 양의 누적 합이라 회차마다 같은 양이 새면
-         *          기울기가 그 양으로 나온다(회차 하나씩만 보면 일정한 누수가 평평하게 보인다). 로드가 프레임을 돌아야 끝나므로(스트리밍 · 업로드) 프레임마다 `update` 가 상태를 한 칸씩 옮긴다.
-         *          기준선 창(`captureMemoryLeakBaseline`)이 열려 있으면 닫고 시작하며, 끝나면 `TagTotals` 창을 다시 열어 종료 보고가 비지 않게 한다.
-         */
-        class SW_API LoadLeakCheck
-        {
-        public:
-            LoadLeakCheck();
-
-            /**
-             * @brief 측정을 시작합니다. 워밍업(`LeakCurveCriteria::kDefaultWarmupRounds`)과 @p measuredRounds 회의 로드를 되풀이합니다.
-             * @return 이미 도는 중이거나 프로파일러 · 경로가 없으면 false 입니다(이유는 로그).
-             */
-            [[nodiscard]] bool start( string_view scenePath, uint32 measuredRounds );
-            /** @brief 측정이 도는 중이면 true 입니다. */
-            bool isRunning() const { return _phase != Phase::Idle; }
-            /** @brief 프레임마다 한 칸 진행합니다. 끝나면 판정을 로그로 남기고 `TagTotals` 창을 다시 엽니다. */
-            void update( SceneSubsystem& manager );
-
-        private:
-            ENUM()
-            enum class Phase : uint8
-            {
-                Idle,
-                Loading,     ///< 씬 로드 요청이 끝나기를 기다린다(대조 회차는 건너뛴다)
-                Stabilizing, ///< 빈 씬으로 바꾼 뒤 지연 해제가 다 돌 프레임(`kSceneLoadLeakCheckStabilityFrames`)을 기다린다
-            };
-
-            /** @brief 회차 하나를 시작합니다 — 창을 열고(대조 회차가 아니면) 로드를 요청합니다. */
-            void beginRound( SceneSubsystem& manager );
-            /** @brief 회차 하나를 마칩니다 — 창을 닫아 남은 양을 점으로 모으고 다음 회차나 끝으로 갑니다. */
-            void endRound();
-            /** @brief 모든 회차가 끝났다 — 판정하고 로그를 남기고 `TagTotals` 창을 다시 엽니다. */
-            void finish();
-
-        private:
-            Phase                   _phase;
-            string                  _scenePath;
-            uint32                  _totalRounds;     ///< 워밍업 + 측정 회차 수(대조 회차는 따로)
-            uint32                  _round;           ///< 지금 회차(0 이 대조 회차, 1 부터 로드 회차)
-            uint32                  _stabilityFrames; ///< `Stabilizing` 에서 지난 프레임 수
-            uint64                  _controlBytes;    ///< 대조 회차에서 남은 바이트(빈 씬 몫)
-            uint64                  _controlBlocks;   ///< 대조 회차에서 남은 블록 수
-            uint64                  _sumBytes;        ///< 대조를 뺀 남은 바이트의 누적 합
-            uint64                  _sumBlocks;       ///< 대조를 뺀 남은 블록 수의 누적 합
-            TaskFuture<SceneHandle> _loadFuture;
-            vector<LeakCurvePoint>  _listPoint;
-            LeakCurveResult         _result;
-        };
-
         // 프레임 틱은 엔진 루프만 부른다(`Engine::Frame::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
         friend class Engine;
         /** @brief 활성 씬을 @p absPath 에 쓰고, @p sourceID 가 있으면 씬의 소스로 삼습니다. 저장이 막혔거나 활성 씬이 없으면 false 입니다. */
@@ -462,7 +401,6 @@ namespace sw
         SceneActivatedDelegate         _onSceneActivated;         ///< `onSceneActivated`
         SceneNetContext                _netLink;                  ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetContext`). 비어 있으면 올리지 않는다
 
-        LoadLeakCheck                 _leakCheck;        ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
         unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot; ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`stashPlaySnapshot`). 없으면 nullptr
 #if defined( SW_DO_CHECKS )
         optional<Duration> _activeLoadDuration; ///< `findActiveSceneLoadDuration`

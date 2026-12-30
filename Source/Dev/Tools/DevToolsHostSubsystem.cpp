@@ -48,8 +48,8 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Launch/Engine.h"
-#include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -156,6 +156,7 @@ namespace sw
         , _pFileReadDiagnostics{ make_unique<FileReadDiagnostics>() }
         , _leakBaselineDetailQuery{ MemoryProfiler::registerLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ) } // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
         , _frameHitchInjection{}
+        , _sceneLoadLeakCheck{}
         , _sessionInput{}
         , _sessionInputPlayback{}
         , _sessionInputBeginFrame{ 0 }
@@ -326,6 +327,9 @@ namespace sw
         // 세션 입력 기록(`bugreport.input.start`) — 입력 프레임을 닫기 전이라 이번 `beginFrame` 의 이벤트가 아직 있다.
         if ( context._pInput != nullptr )
             updateSessionInput( *context._pInput, context._unscaledDeltaTime );
+        // 씬 로드 누수 곡선(`scene.leakcurve`) — 패킷을 낸 뒤라 빈 씬으로 바꾼 프레임부터 세는 기다림이 옛 씬의 마지막 패킷부터의 프레임 수다. 활성 씬이 없는 프레임에도 진행한다(로드 사이).
+        if ( _sceneLoadLeakCheck.isRunning() )
+            _sceneLoadLeakCheck.update( engine::EngineScopeUtil::getSubsystem<SceneSubsystem>() );
         // 프레임 프로파일 측정 — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 목표를 채우면 보고하고 통과 코드로 끝낸다(창 닫힘의 관찰자 코드가 이긴다).
         EngineFrameExit exitCode = kEngineFrameRunning;
         if ( FrameProfileSessionSubsystem* const pProfileSession = engine::EngineScopeUtil::findSubsystem<FrameProfileSessionSubsystem>() )

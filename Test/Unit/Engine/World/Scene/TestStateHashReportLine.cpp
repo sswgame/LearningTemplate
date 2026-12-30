@@ -6,6 +6,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/World/Scene/GameObjectHash.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"

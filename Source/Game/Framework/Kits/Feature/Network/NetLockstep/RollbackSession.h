@@ -22,7 +22,7 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/World/Scene/GameObjectHash.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h"

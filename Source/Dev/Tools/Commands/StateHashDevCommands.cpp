@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 namespace sw
 {

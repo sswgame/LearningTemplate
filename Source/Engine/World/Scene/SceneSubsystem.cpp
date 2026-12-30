@@ -355,7 +355,6 @@ namespace sw
         , _onWorldPlayChanged{}
         , _onSceneActivated{}
         , _netLink{}
-        , _leakCheck{}
         , _heldPlaySnapshot{}
         , _activeUpdateSuspensionTarget{}
     {
@@ -1239,8 +1238,6 @@ namespace sw
     void SceneSubsystem::update( GameSeconds deltaTime )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        if ( _leakCheck.isRunning() )
-            _leakCheck.update( *this ); // 활성 씬이 없는 프레임에도 진행한다(로드 사이)
         if ( _pActiveScene == nullptr || _activeUpdateSuspensionTarget.hasSubscription() )
             return;
 

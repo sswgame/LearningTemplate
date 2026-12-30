@@ -770,7 +770,7 @@ namespace sw
             arch >> cell._contentOffset >> cell._contentSize >> cell._hlodFileID;
             arch >> cell._contentBounds._minX >> cell._contentBounds._minZ >> cell._contentBounds._maxX >> cell._contentBounds._maxZ;
             const bool bFileIDsRead = SceneDocumentInternal::readFileIDList( arch, cell._listFileID );
-            // NaN · 무한 경계(손댄 파일)는 `Archive` 의 실수 읽기가 오류로 막는다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginSubLevel`)이 메모리 문서와 함께 본다.
+            // NaN · 무한 경계(손댄 파일)는 `Archive` 의 실수 읽기가 오류로 막는다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::Grid::begin`)이 메모리 문서와 함께 본다.
             const bool bCellRead = bLayersRead && bFileIDsRead;
             if ( bCellRead == false || arch.isError() )
             {

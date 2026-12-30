@@ -788,9 +788,9 @@ SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsFollowsTheMove )
 {
     Scene                   scene{ "RemapProbe" };
     Scene::AssemblySnapshot snapshot = scene.captureAssembly();
-    snapshot._baseScenePath          = "scratch/remap/base.scene.xml";
-    snapshot._mapSceneInstance.insert_or_assign( uint64{ 7 }, Scene::SceneInstanceAnchor{ "scratch/remap/inner.scene.xml" } );
-    snapshot._mapSceneInstance.insert_or_assign( uint64{ 8 }, Scene::SceneInstanceAnchor{ "scratch/remap/kept.scene.xml" } );
+    snapshot._assembly._baseScenePath = "scratch/remap/base.scene.xml";
+    snapshot._assembly._mapSceneInstance.insert_or_assign( uint64{ 7 }, Scene::SceneInstanceAnchor{ "scratch/remap/inner.scene.xml" } );
+    snapshot._assembly._mapSceneInstance.insert_or_assign( uint64{ 8 }, Scene::SceneInstanceAnchor{ "scratch/remap/kept.scene.xml" } );
     scene.restoreAssembly( std::move( snapshot ) );
     scene.setGameObjectPrefabPath( 9, "scratch/remap/crate.prefab.xml", 77 );
 
@@ -825,7 +825,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
 
     GameObject* pSnow = objects.findGameObjectByName( hashed_string( "Snow" ) );
     SW_REQUIRE_TRUE( pSnow != nullptr && pSnow->getPrimarySceneComponent() != nullptr );
-    SW_EXPECT_TRUE( layers.isGroupObject( pSnow->getObjectID() ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pSnow, Scene::PartType::DataLayer ) != nullptr );
     pSnow->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
     StateHashTestComponent* pState = pSnow->addComponent<StateHashTestComponent>();
     SW_REQUIRE_NOT_NULL( pState );
@@ -1035,7 +1035,41 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSnow.size() );
     SW_REQUIRE_TRUE( listSnow[0]->getPrimarySceneComponent() != nullptr );
     SW_EXPECT_EQUAL( 5.0f, listSnow[0]->getPrimarySceneComponent()->getLocalPosition()._x );
-    SW_EXPECT_TRUE( layers.isGroupObject( listSnow[0]->getObjectID() ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( listSnow[0], Scene::PartType::DataLayer ) != nullptr );
+}
+
+/** @brief [ScenePartMembershipTest] 오브젝트는 한 묶음에만 든다 — 다시 넣으면 옮고, 조상 걷기는 가장 가까운 묶음이나 물은 종류의 묶음을 준다 */
+SW_TEST_CASE( ScenePartMembershipTest, ObjectBelongsToOnePart )
+{
+    Scene             scene{ "Parts" };
+    GameObject* const pRoot  = scene.getObjectManager()->createGameObject( hashed_string( "Root" ) );
+    GameObject* const pChild = scene.getObjectManager()->createGameObject( hashed_string( "Child" ) );
+    SW_REQUIRE_TRUE( pRoot != nullptr && pChild != nullptr );
+    SW_REQUIRE_NOT_NULL( pRoot->addComponent<SceneComponent>() );
+    SW_REQUIRE_NOT_NULL( pChild->addComponent<SceneComponent>() );
+    SW_REQUIRE_TRUE( pChild->attachToParent( pRoot ) );
+    const uint64 rootID  = pRoot->getObjectID();
+    const uint64 childID = pChild->getObjectID();
+
+    Scene::PartMembership membership;
+    membership.set( rootID, Scene::Part{ rootID, 0, Scene::PartType::SubLevel } );
+    SW_EXPECT_TRUE( membership.find( childID ) == nullptr ); // 자신만 본다
+    SW_REQUIRE_NOT_NULL( membership.findInChain( pChild ) );
+    SW_EXPECT_TRUE( membership.findInChain( pChild )->_type == Scene::PartType::SubLevel );
+
+    membership.set( vector<uint64>{ childID }, Scene::Part{ rootID, 3, Scene::PartType::Cell } );
+    SW_EXPECT_TRUE( membership.findInChain( pChild )->_type == Scene::PartType::Cell );
+    SW_EXPECT_TRUE( membership.findInChain( pChild, Scene::PartType::SubLevel ) == membership.find( rootID ) );
+    SW_EXPECT_TRUE( membership.findInChain( pChild, Scene::PartType::DataLayer ) == nullptr );
+
+    membership.set( childID, Scene::Part{ 0, 1, Scene::PartType::DataLayer } ); // 옮긴다
+    SW_EXPECT_TRUE( membership.findInChain( pChild, Scene::PartType::Cell ) == nullptr );
+    const optional<Scene::Part> taken = membership.take( childID );
+    SW_REQUIRE_TRUE( taken.has_value() );
+    SW_EXPECT_EQUAL( 1u, taken->_index );
+    SW_EXPECT_FALSE( membership.take( childID ).has_value() );
+    membership.erase( vector<uint64>{ rootID, childID } );
+    SW_EXPECT_TRUE( membership.findInChain( pChild ) == nullptr );
 }
 
 /** @brief [SceneFileIDTableTest] 두 방향이 함께 바뀐다 — 파일 id 를 바꾸거나 지우면 옛 파일 id 로 찾히지 않고, 같은 파일 id 를 나중에 받은 오브젝트는 앞 오브젝트를 지워도 남는다 */
@@ -1057,7 +1091,7 @@ SW_TEST_CASE( SceneFileIDTableTest, BothDirectionsChangeTogether )
     SW_EXPECT_EQUAL( uint64{ 12 }, table.findObjectID( 2 ) );
     table.erase( 12 );
     SW_EXPECT_EQUAL( uint64{ 0 }, table.findObjectID( 2 ) );
-    table.clear();
+    table.erase( 10 );
     SW_EXPECT_TRUE( table.getFileIDs().empty() );
     SW_EXPECT_EQUAL( uint64{ 0 }, table.findObjectID( 3 ) );
 }
@@ -1083,7 +1117,7 @@ SW_TEST_CASE( SceneFileIDTableTest, MaxUsedIDNeverDropsAndSkipsWideIDs )
     SW_EXPECT_EQUAL( uint64{ 9 }, table.getMaxUsedFileID() );
 
     const Scene::FileIDTable copy = table; // 되돌리기 스냅숏이 함께 든다
-    table.clear();
+    table                         = Scene::FileIDTable{};
     SW_EXPECT_EQUAL( uint64{ 0 }, table.getMaxUsedFileID() );
     SW_EXPECT_EQUAL( uint64{ 9 }, copy.getMaxUsedFileID() );
 }
@@ -1109,9 +1143,6 @@ SW_TEST_CASE( GameObjectDataLayerTableTest, EveryChangeRaisesTheRevision )
     SW_EXPECT_EQUAL( revision, table.getRevision() );
     table.erase( 10 );
     SW_EXPECT_TRUE( table.getRevision() > revision );
-    revision = table.getRevision();
-    table.clear(); // 이미 비었다
-    SW_EXPECT_EQUAL( revision, table.getRevision() );
 
     table.set( 11, { "A" } );
     revision = table.getRevision();
@@ -1120,12 +1151,13 @@ SW_TEST_CASE( GameObjectDataLayerTableTest, EveryChangeRaisesTheRevision )
     SW_EXPECT_TRUE( table.find( 11 ) == nullptr );
 
     table.set( 12, { "A" } );
-    const GameObjectDataLayerTable::Map captured = table.get();
-    revision                                      = table.getRevision();
-    table.clear();
+    const GameObjectDataLayerTable captured = table;
+    revision                                = table.getRevision();
+    table                                   = GameObjectDataLayerTable{}; // 비우기도 대입이다
     SW_EXPECT_TRUE( table.getRevision() > revision );
+    SW_EXPECT_TRUE( table.find( 12 ) == nullptr );
     revision = table.getRevision();
-    table.assign( captured ); // 복원은 옛 번호로 돌아가지 않는다
+    table    = captured; // 복원은 옛 번호로 돌아가지 않는다
     SW_EXPECT_TRUE( table.getRevision() > revision );
     SW_EXPECT_TRUE( table.find( 12 ) != nullptr );
 }

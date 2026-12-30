@@ -254,7 +254,7 @@ namespace sw
          * @brief 호스트, 설정, 월드 격자, 정책을 받아 시작합니다.
          * @details 설정이 범위 밖이거나, 나가는 반경이 들어오는 반경보다 작거나, 격자가 만들어지지 않았거나(`StreamingCellGrid::tryCreate` 를 지나지 않은 기본값),
          *          나가는 반경이 격자의 로딩 반경보다 크면 오류를 남기고 false 를 반환한다. 거절된 복제기는 호스트가 없는 복제기와 같다. `update` 가 아무것도 보내지 않는다.
-         *          스트리밍하는 씬은 `SceneStreamingSubsystem::getGrid()` 를, 스트리밍하지 않는 게임은 자기 데이터의 `StreamingCellGridDef` 로 만든 격자를 넘긴다.
+         *          스트리밍하는 씬은 `SceneStreamingSubsystem::Grid::getCellGrid()` 을, 스트리밍하지 않는 게임은 자기 데이터의 `StreamingCellGridDef` 로 만든 격자를 넘긴다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy = nullptr );
         /**
@@ -390,7 +390,7 @@ namespace sw
      * @details 동적 복제 객체는 `Entered` · `Left`(게임이 스폰 · 지운다), 셀에 놓인 복제 객체는 `Bound` · `Unbound`(이미 있는 셀 오브젝트 `_staticObjectID` 에 묶고 푼다 — 지우지 않는다).
      *          종류가 달라 `Entered` 에만 스폰하는 게임은 셀 오브젝트를 두 번 만들 수 없다.
      *          `Entered` 로 세운 오브젝트는 존재를 복제가 정한다(`Left` 에 지운다) — 스트리밍 씬이 그 오브젝트를 런타임 스폰으로 셀에 넣어 셀과 함께 지우지 않게
-     *          `GameObject::setAlwaysLoaded( true )` 로 세운다(서버 생성 번호 `NetObjectTableSubsystem::registerSpawnedWithID` 를 묶은 오브젝트는 이미 빠진다 — `SceneStreamingSubsystem::regroupObjects`).
+     *          `GameObject::setAlwaysLoaded( true )` 로 세운다(서버 생성 번호 `NetObjectTableSubsystem::registerSpawnedWithID` 를 묶은 오브젝트는 이미 빠진다 — `SceneStreamingSubsystem::Grid::regroupObjects`).
      */
     struct MMOClientEvent
     {
@@ -429,7 +429,7 @@ namespace sw
 
     /**
      * @class MMOSceneClientWorld
-     * @brief 씬 하나가 클라이언트 월드입니다 — 셀은 그 씬의 스트리밍(`SceneStreamingSubsystem::isCellStreamingCompleted`), 정적 복제 객체는 씬의 파일 id 표(`Scene::findObjectIDByFileID`).
+     * @brief 씬 하나가 클라이언트 월드입니다 — 셀은 그 씬의 스트리밍(`SceneStreamingSubsystem::Grid::isCellStreamingCompleted`), 정적 복제 객체는 씬의 파일 id 표(`Scene::findObjectIDByFileID`).
      * @details 씬을 바꾸면 새 월드를 `MMOClientView::setWorld` 로 다시 건다.
      */
     class SW_KIT_API MMOSceneClientWorld final : public INetClientWorld

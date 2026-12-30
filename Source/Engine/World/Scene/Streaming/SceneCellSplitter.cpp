@@ -520,7 +520,7 @@ namespace sw
                     root.setAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
                     root.setAttribute( GameObject::kNameKey, string_view( proxy._name ) );
                     root.setAttribute( GameObject::kActiveKey, "true" );
-                    root.setAttribute( GameObject::kAlwaysLoadedKey, "true" ); // 셀에 들지 않는다 — 원점 자리라 런타임 스폰으로 셀에 넣지 않게(`SceneStreamingSubsystem::regroupObjects`)
+                    root.setAttribute( GameObject::kAlwaysLoadedKey, "true" ); // 셀에 들지 않는다 — 원점 자리라 런타임 스폰으로 셀에 넣지 않게(`SceneStreamingSubsystem::Grid::regroupObjects`)
                     // 지역 id 를 적는다 — 루트 씬 컴포넌트는 1, 묶음 컴포넌트는 2 부터. 부착은 루트의 id 키다(`ComponentStableKey`).
                     constexpr uint32 kRootLocalID  = 1;
                     uint32           nextLocalID   = kRootLocalID + 1;

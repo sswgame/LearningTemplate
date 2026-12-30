@@ -183,7 +183,7 @@ SW_TEST_CASE( SceneSubLevelTest, AnchorBelongsToTheSubLevelWhileBuilding )
     objects.mergePendingAdds();
     const GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
     SW_REQUIRE_TRUE( pAnchor != nullptr );
-    SW_EXPECT_TRUE( subLevels.isSubLevelObject( pAnchor->getObjectID() ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pAnchor, Scene::PartType::SubLevel ) != nullptr );
 }
 
 /** @brief [SceneSubLevelTest] 더한 씬은 다음 갱신에 앵커 아래로 펼쳐 서고(자리 · 부착 · 늘 올라 있음), 빼면 앵커와 멤버가 모두 내려간다 */
@@ -222,8 +222,8 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
     SW_EXPECT_TRUE( pAnchor->isAlwaysLoaded() ); // 스트리밍 셀이 삼키지 않는다
     SW_EXPECT_EQUAL( 100.0f, Util::worldPosition( objects, "Shop/Box" )._x );
     SW_EXPECT_EQUAL( 1.0f, Util::worldPosition( objects, "Shop/Box" )._y );
-    SW_EXPECT_TRUE( subLevels.isSubLevelObject( pLid->getObjectID() ) );
-    SW_EXPECT_FALSE( subLevels.isSubLevelObject( objects.findGameObjectByName( hashed_string( "Ground" ) )->getObjectID() ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pLid, Scene::PartType::SubLevel ) != nullptr );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( objects.findGameObjectByName( hashed_string( "Ground" ) ) ) == nullptr );
     SW_EXPECT_TRUE( subLevels.isObjectInSubLevel( "Shop", pLid->getObjectID() ) );
     SW_EXPECT_FALSE( subLevels.isObjectInSubLevel( "other", pLid->getObjectID() ) );
     SW_EXPECT_FALSE( subLevels.isObjectInSubLevel( "Shop", objects.findGameObjectByName( hashed_string( "Ground" ) )->getObjectID() ) );
@@ -402,7 +402,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
     const GameObject* pLid    = objects.findGameObjectByName( hashed_string( "Shop/Lid" ) );
     SW_REQUIRE_TRUE( pAnchor != nullptr && pLid != nullptr );
     SW_EXPECT_TRUE( pAnchor->isAlwaysLoaded() );
-    SW_EXPECT_TRUE( subLevels.isSubLevelObject( pLid->getObjectID() ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pLid, Scene::PartType::SubLevel ) != nullptr );
 }
 
 /**
@@ -729,7 +729,8 @@ SW_TEST_CASE( SceneSubLevelTest, CellSubLevelStreamsOnItsOwnGrid )
     SW_EXPECT_NEAR( 102.0f, Util::worldPosition( objects, "Annex/Near" )._x, 0.01f );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Far" ) );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Near" ) ); // 호스트의 같은 좌표 셀은 원점이 멀다
-    SW_EXPECT_TRUE( streaming.isCellObject( pNear->getObjectID() ) );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pNear, Scene::PartType::Cell ) != nullptr );
+    SW_EXPECT_TRUE( scene.getPartMembership().findInChain( pNear, Scene::PartType::SubLevel ) != nullptr ); // 셀 몫이면서 앵커를 거쳐 하위 레벨 몫이다
     SW_EXPECT_TRUE( streaming.isFloorMissing( float3{ 132.0f, 0.0f, 5.0f } ) );
     SW_EXPECT_FALSE( streaming.isFloorMissing( float3{ 102.0f, 0.0f, 5.0f } ) );
 
@@ -739,8 +740,90 @@ SW_TEST_CASE( SceneSubLevelTest, CellSubLevelStreamsOnItsOwnGrid )
 
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Annex" ) );
     subLevels.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_TRUE( streaming.findWorld( "Annex" ) == nullptr );
+    SW_EXPECT_TRUE( streaming.findSubLevelGrid( "Annex" ) == nullptr );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Far" ) );
+}
+
+/**
+ * @brief [SceneSubLevelTest] 바닥 번호는 격자를 어느 길로 놓아도(빼기 · 비우기 · 씬 내리기) 오르기만 한다
+ * @details 변이: 놓은 격자의 번호를 합치지 않으면 번호가 줄었다가 옛 값을 다시 지나, 물리가 지난 답(쥔 바디)을 그대로 믿는다.
+ */
+SW_TEST_CASE( SceneSubLevelTest, FloorSerialNeverFallsWhenGridsGo )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Scene                                    scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeCellDocument( "Host" ) ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem&  subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    const float3             viewer{ 102.0f, 0.0f, 5.0f };
+
+    Util::addCellSubLevel( domain, scene );
+    Util::stream( scene, viewer );
+    uint64 serial = streaming.getFloorSerial();
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Annex" ) );
+    subLevels.update( GameSeconds{ 0.0f } );
+    SW_REQUIRE_TRUE( streaming.findSubLevelGrid( "Annex" ) == nullptr );
+    SW_EXPECT_TRUE( streaming.getFloorSerial() > serial );
+
+    Util::addCellSubLevel( domain, scene );
+    Util::stream( scene, viewer );
+    SW_REQUIRE_TRUE( streaming.findSubLevelGrid( "Annex" ) != nullptr );
+    serial = streaming.getFloorSerial();
+    streaming.endScene(); // 하위 레벨 격자가 선 채 씬을 내린다
+    SW_EXPECT_TRUE( streaming.findSubLevelGrid( "Annex" ) == nullptr );
+    SW_EXPECT_FALSE( streaming.hasStreamingCells() );
+    SW_EXPECT_TRUE( streaming.getFloorSerial() > serial );
+}
+
+/**
+ * @brief [SceneSubLevelTest] 앵커에서 뗀 하위 레벨의 셀 오브젝트는 자리가 있는 루트여도 호스트의 셀로 옮지 않고, 호스트의 셀이 내려가도 남는다
+ * @details 변이: 호스트가 다른 묶음에 든 루트를 런타임 스폰으로 보면 한 오브젝트가 두 셀에 들어, 호스트의 셀과 함께 지워지고 세이브에 두 번 실린다.
+ */
+SW_TEST_CASE( SceneSubLevelTest, DetachedSubLevelCellObjectStaysOutOfHostCells )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Scene                                    scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeCellDocument( "Host" ) ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    Util::addCellSubLevel( domain, scene );
+    // 하위 레벨의 Near(102)와 호스트의 Far(32)를 함께 올린다
+    StreamingSource arrSource[] = {
+        StreamingSource{ float3{ 102.0f, 0.0f, 5.0f }, 6.0f, Priority::Normal},
+        StreamingSource{  float3{ 32.0f, 0.0f, 5.0f }, 6.0f, Priority::Normal}
+    };
+    const auto stream = [&]()
+    {
+        SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
+        for ( uint32 frame = 0; frame < 8; ++frame )
+        {
+            objects.getSubsystem<SceneSubLevelSubsystem>().update( GameSeconds{ 0.0f } );
+            streaming.update( GameSeconds{ 0.0f } );
+            objects.mergePendingAdds();
+        }
+    };
+    stream();
+    GameObject* const pNear = objects.findGameObjectByName( hashed_string( "Annex/Near" ) );
+    SW_REQUIRE_NOT_NULL( pNear );
+    SW_REQUIRE_EQUAL( 1u, Util::countNamed( objects, "Far" ) );
+    pNear->detachFromParent( AttachRule::KeepWorld ); // 게임이 앵커에서 뗐다
+    pNear->getPrimarySceneComponent()->setLocalPosition( float3{ 500.0f, 0.0f, 5.0f } ); // 모든 원점의 반경 밖
+    const uint64             nearID = pNear->getObjectID();
+    const Scene::Part* const pPart  = scene.getPartMembership().find( nearID );
+    SW_REQUIRE_NOT_NULL( pPart );
+    const uint64 anchorObjectID = pPart->_anchorObjectID;
+    SW_EXPECT_TRUE( anchorObjectID != 0 );
+
+    arrSource[1]._position = float3{ 2.0f, 0.0f, 5.0f }; // 호스트의 Far 셀이 내려간다 — 이때 루트의 소속을 다시 본다
+    stream();
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Far" ) );
+    SW_EXPECT_TRUE( objects.findGameObjectByID( nearID ) != nullptr );
+    const Scene::Part* const pAfter = scene.getPartMembership().find( nearID );
+    SW_REQUIRE_NOT_NULL( pAfter );
+    SW_EXPECT_EQUAL( anchorObjectID, pAfter->_anchorObjectID );
 }
 
 /** @brief [SceneSubLevelTest] 셀 오브젝트의 상태는 떠 두었다 다시 더해도, 세이브 바이트를 거쳐 복원해도 남는다 */

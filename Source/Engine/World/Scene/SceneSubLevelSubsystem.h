@@ -21,14 +21,14 @@
  * [상태 보존 · 따라잡기] `stashSubLevel` 로 내리면 지금 상태를 떠 두고, 같은 이름 · 씬 · 자리를 다시 더하면 문서 대신 그 상태로 짓는다(언리얼 월드 파티션의 셀 상태 보존 자리).
  * 다 지은 뒤 내려가 있던 세계 시간에 배속을 곱해 `ITimeCatchUp` 에 넘긴다. `removeSubLevel` 은 상태를 버린다. 둘은 세이브에 함께 실린다.
  *
- * [세이브 — 데이터 레이어 묶음과 같은 꼴] 세이브 봉투는 하위 레벨 오브젝트를 씬 섹션에서 빼고(`isSubLevelObject`) 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태(목적 `Snapshot`)를 싣는다.
+ * [세이브 — 데이터 레이어 묶음과 같은 꼴] 세이브 봉투는 하위 레벨 오브젝트를 씬 섹션에서 빼고(`Scene::PartMembership`) 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태(목적 `Snapshot`)를 싣는다.
  * 복원은 매니저를 비우면(`onSceneCleared`) 하위 레벨을 모두 버리고, 세이브에 실린 것을 그 상태로 다시 세운다(`applySaveState` — 문서를 다시 읽지 않는다. 아직 읽는 중에 저장한 것만 다시 읽는다).
  * 세운 하위 레벨은 복원 자리에서 바로 짓는다(`instantiateRestoredSubLevels` — 다시 읽는 것은 그 읽기를 기다린다).
  *
  * [스트리밍 · 복제] 하위 레벨은 셀에 들지 않는다(앵커가 늘 올라 있고 멤버는 앵커의 자식이다). 더하기 · 빼기는 프로세스마다의 일이다 — 서버의 복제(`NetObjectTableSubsystem` 번호 · MMO 관심 영역)는
  * 게임이 하위 레벨 오브젝트에 번호를 매길 때만 따르고, 클라이언트는 같은 이름으로 같은 하위 레벨을 더한다(언리얼도 스트리밍 레벨 상태를 게임이 클라이언트에 맞춘다).
  *
- * [셀을 나눈 하위 레벨] 상시 노드는 멤버로 짓고, 다 선 뒤 셀을 세계마다의 격자(`SceneStreamingSubsystem::addSubLevel`)에 넘긴다. 내리기 · 떠 두기 · 세이브가 그 셀 상태를 함께 다룬다.
+ * [셀을 나눈 하위 레벨] 상시 노드는 멤버로 짓고, 다 선 뒤 셀을 하위 레벨마다의 격자(`SceneStreamingSubsystem::addSubLevel`)에 넘긴다. 내리기 · 떠 두기 · 세이브가 그 셀 상태를 함께 다룬다.
  * 회전해 놓을 수 없다(격자가 축에 나란하다). shortcut: 스냅숏 복원(`restoreState`)은 셀 격자를 되살리지 않는다 — 에디터 플레이 중 하위 레벨 셀이 필요해지면 캡처에 싣는다.
  *
  * [받지 않는 하위 레벨] 데이터 레이어를 쓰는 씬은 하위 레벨로 받지 않는다(오류).
@@ -50,7 +50,6 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/World/Scene/GameObjectGroupTable.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSettings.h"
@@ -137,16 +136,12 @@ namespace sw
 #endif
         /** @brief 하위 레벨 이름을 더한 순서로 채웁니다(비우고 채운다). */
         void collectSubLevelNames( vector<string>& outListName ) const;
-        /** @brief 오브젝트(또는 그 조상)가 하위 레벨의 앵커 · 멤버면 true 입니다 — 세이브의 씬 섹션 · 씬 문서 쓰기가 빼는 오브젝트입니다. */
-        bool isSubLevelObject( uint64 objectID ) const { return findAnchorObjectID( objectID ).has_value(); }
         /** @brief 오브젝트(또는 그 조상)가 이름 @p name 의 하위 레벨의 앵커 · 멤버면 true 입니다. 그 하위 레벨이 없거나 아직 서지 않았으면 false 입니다. */
         bool isObjectInSubLevel( string_view name, uint64 objectID ) const;
         /** @brief 오브젝트(또는 그 조상)가 든 하위 레벨의 이름입니다. 하위 레벨에 들지 않았으면(바탕 씬) 빈 글입니다. 돌려준 글은 다음 갱신까지 유효합니다. */
         string_view findSubLevelName( uint64 objectID ) const;
-        /** @brief 오브젝트 자신이 이 서비스의 목록에 들어 있으면 true 입니다(조상은 보지 않는다) — 조상이 다른 묶음에 든 오브젝트를 두 번 뜨지 않게 가린다(`Scene::collectCellGroup`). */
-        bool isListedObject( uint64 objectID ) const;
-        /** @brief 멤버 @p objectID 를 하위 레벨의 목록에서 뺍니다 — 하위 레벨을 내려도 남습니다(`Scene::releaseFromParts`). 든 적이 없으면 할 일이 없습니다. */
-        void releaseObject( uint64 objectID );
+        /** @brief 소속 표에서 뺀 멤버 @p objectID 를 앵커 @p anchorObjectID 의 하위 레벨 목록에서도 뺍니다 — 하위 레벨을 내려도 남습니다(`Scene::releaseFromParts`). */
+        void releaseObject( uint64 anchorObjectID, uint64 objectID );
 
         /** @brief 노드 목록을 그 자리에서 멤버로 옮깁니다(`makeMemberNodes` · 셀 내용이 같은 규칙). */
         static void rebaseMembers( vector<SceneDocument::GameObjectNode>& inoutListNode, string_view name, uint64 anchorFileID );
@@ -191,7 +186,7 @@ namespace sw
         /**
          * @brief `applySaveState` 가 다시 세운 하위 레벨을 예산 없이 지금 짓습니다. 문서를 다시 읽는 것(읽는 중에 저장했다)은 그 읽기를 기다린 뒤 짓습니다.
          * @details 세이브 · 리플레이 키 복원이 씬 섹션 오브젝트를 세운 뒤 부른다. 다음 갱신에 맡기면 하위 레벨이 프레임 끝(`DestroyPost`)에 서서,
-         *          그 앞의 물리 스텝이 하위 레벨 바디 없이 돌고 리플레이 키의 물리 상태도 그 바디를 짝짓지 못한다(`SceneStreamingSubsystem::instantiateRestoredCells` 와 같은 자리).
+         *          그 앞의 물리 스텝이 하위 레벨 바디 없이 돌고 리플레이 키의 물리 상태도 그 바디를 짝짓지 못한다(`SceneStreamingSubsystem::Grid::instantiateRestoredCells` 와 같은 자리).
          */
         void instantiateRestoredSubLevels();
 
@@ -273,13 +268,15 @@ namespace sw
         /** @brief 이 서비스가 세운 앵커를 id 목록 앞에 넣습니다(이미 있거나 앵커가 없으면 그대로). 짓기가 끝난 뒤 · 내리기 전에 부른다. */
         void includeAnchorObject( SubLevel& subLevel );
         /** @brief 다 선 하위 레벨의 셀을 격자에 넘기고 떠 둔 셀 상태를 얹습니다. */
-        void addCellWorld( SubLevel& subLevel );
+        void addCellGrid( SubLevel& subLevel );
         /** @brief 지금 셀 상태입니다 — 격자가 서 있으면 떠 오고, 아니면 얹기를 기다리는 것입니다. */
         [[nodiscard]] bool captureCells( const SubLevel& subLevel, SceneStreamingSubsystem::SaveState& outState ) const;
         /** @brief 하위 레벨의 오브젝트를 내리고 표에서 뺍니다. */
         void unloadSubLevel( SubLevel& subLevel );
-        /** @brief 오브젝트 표(`_objectSubLevels`)를 하위 레벨의 id 목록으로 다시 만듭니다. */
-        void rebuildObjectMap();
+        /** @brief 하위 레벨의 앵커와 드러난 멤버를 소속 표(`Scene::PartMembership`)에 넣습니다. */
+        void addMembership( const SubLevel& subLevel );
+        /** @brief 하위 레벨 목록 · 떠 둔 상태를 비우고 소속 표에서 뺍니다. 오브젝트는 건드리지 않습니다 — 부르는 쪽이 이미 지웠거나 갈아 끼웁니다. */
+        void clearSubLevels();
         /** @brief 오브젝트(또는 그 조상)가 든 하위 레벨의 앵커 오브젝트 id 입니다. 하위 레벨에 들지 않았으면 nullopt 입니다. */
         optional<uint64> findAnchorObjectID( uint64 objectID ) const;
         /** @brief 이름 @p name 의 하위 레벨 앵커의 파일 id 입니다 — 넓은 값이라 씬 파일의 작은 id 와 겹치지 않고, 프로세스가 달라도 같다. */
@@ -298,7 +295,6 @@ namespace sw
         TaskGroupHandle              _readTaskGroup; ///< 이 서비스가 낸 문서 읽기 전부(결정적 실행 · 소멸이 기다린다)
         vector<unique_ptr<SubLevel>> _listSubLevel;
         vector<HeldSubLevel>         _listHeldSubLevel; ///< 내려가 상태만 남은 것(이름마다 하나)
-        GameObjectGroupTable<uint64> _objectSubLevels;  ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
         uint64                       _contentSerial;    ///< `getContentSerial`
     };
 } // namespace sw

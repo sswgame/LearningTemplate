@@ -259,7 +259,7 @@ namespace sw
                     return true; // 씬이 없으면 몫도 없다(빈 섹션). 쓰기 실패가 아니다
                 ScenePart part;
                 // 한 몫이라도 컴포넌트 상태를 못 떴으면 몫을 비워 두지 않고 실패로 돌려준다(이유는 코덱이 알렸다) — 일부만 뜬 셀 · 레이어 · 하위 레벨이 세이브 · 리플레이 키로 나가지 않게.
-                const bool bPartCaptured = pManager->getSubsystem<SceneStreamingSubsystem>().captureSaveState( part._streaming ) && pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers ) &&
+                const bool bPartCaptured = pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().captureSaveState( part._streaming ) && pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers ) &&
                                            pManager->getSubsystem<SceneSubLevelSubsystem>().captureSaveState( part._subLevels );
                 if ( bPartCaptured == false )
                     return false;
@@ -331,7 +331,7 @@ namespace sw
                 scene.rebindRestoredFileIDs( listFileID );
                 // 켜진 레이어가 먼저다. 스트리밍 셀 조각도 레이어로 오른다.
                 scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().applySaveState( std::move( inoutPart._dataLayers ) );
-                scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().applySaveState( std::move( inoutPart._streaming ) );
+                scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid().applySaveState( std::move( inoutPart._streaming ) );
                 scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>().applySaveState( scene, std::move( inoutPart._subLevels ) );
             }
 
@@ -345,7 +345,7 @@ namespace sw
             {
                 GameObjectManager& manager = *scene.getObjectManager();
                 manager.getSubsystem<SceneDataLayerSubsystem>().update( GameSeconds{ 0.0f } ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
-                manager.getSubsystem<SceneStreamingSubsystem>().instantiateRestoredCells();
+                manager.getSubsystem<SceneStreamingSubsystem>().getHostGrid().instantiateRestoredCells();
                 manager.getSubsystem<SceneSubLevelSubsystem>().instantiateRestoredSubLevels();
                 for ( const SceneDocument::StateReference& entry : listSavedFileID )
                 {
@@ -803,20 +803,17 @@ namespace sw
 
     GameStateSnapshot::GameObjectWrite GameStateSnapshot::serializeGameObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
     {
-        GameObjectManager* pObjectManager = game::ActiveSceneUtil::findActiveObjectManager();
-        if ( pObjectManager == nullptr )
+        const Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
+        if ( pScene == nullptr )
             return GameObjectWrite::NoScene;
 
         // 살아 있는 것만 담는다. `forEachGameObject` 가 파괴 대기 오브젝트를 이미 건너뛴다. 실행 중에 세운 파생 오브젝트(`isTransient`)는 세운 쪽이 다시 세운다.
-        // 스트리밍 셀 · 데이터 레이어 묶음에 든 오브젝트는 그 상태로 따로 싣는다(씬 몫) — 여기에 실으면 복원 뒤 셀 · 묶음이 다시 지을 때 겹친다.
-        const SceneStreamingSubsystem& streaming  = pObjectManager->getSubsystem<SceneStreamingSubsystem>();
-        const SceneDataLayerSubsystem& dataLayers = pObjectManager->getSubsystem<SceneDataLayerSubsystem>();
-        const SceneSubLevelSubsystem&  subLevels  = pObjectManager->getSubsystem<SceneSubLevelSubsystem>();
-        vector<GameObject*>            listValidObject;
-        pObjectManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &streaming, &dataLayers, &subLevels]( GameObject* pSavedObject )
+        // 스트리밍 셀 · 데이터 레이어 묶음 · 하위 레벨에 든 오브젝트는 그 상태로 따로 싣는다(씬 몫) — 여기에 실으면 복원 뒤 그 묶음이 다시 지을 때 겹친다.
+        const Scene::PartMembership& partMembership = pScene->getPartMembership();
+        vector<GameObject*>          listValidObject;
+        pScene->getObjectManager()->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &partMembership]( GameObject* pSavedObject )
         {
-            const bool bPartOwned = streaming.isCellObject( pSavedObject->getObjectID() ) || dataLayers.isGroupObject( pSavedObject->getObjectID() ) || subLevels.isSubLevelObject( pSavedObject->getObjectID() );
-            if ( pSavedObject->isTransient() == false && bPartOwned == false )
+            if ( pSavedObject->isTransient() == false && partMembership.findInChain( pSavedObject ) == nullptr )
                 listValidObject.push_back( pSavedObject );
         } );
 

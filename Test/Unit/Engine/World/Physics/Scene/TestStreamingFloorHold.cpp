@@ -99,7 +99,7 @@ namespace
 
         static void setSource( SceneStreamingSubsystem& streaming, const float3& position )
         {
-            const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
+            const StreamingSource source{ position, streaming.getHostGrid().getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         }
 
@@ -147,7 +147,7 @@ SW_TEST_CASE( StreamingFloorHoldTest, BodyOverUnloadedCellIsHeldUntilTheCellLoad
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     Util::advance( objects, 60 );
-    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( streaming.isFloorMissing( pOverCell->getWorldPosition() ) );
     SW_EXPECT_FALSE( Util::isHeld( pOverCell ) );
     SW_EXPECT_TRUE( pOverCell->getWorldPosition()._y < 4.0f ); // 풀려 다시 시뮬레이션된다(셀에는 바닥 바디가 없어 늘 올라 있는 땅으로 떨어진다)
@@ -202,7 +202,7 @@ SW_TEST_CASE( StreamingFloorHoldTest, FloorIsAskedOnlyForMovedBodies )
     SW_REQUIRE_TRUE( Util::isHeld( pCrate ) );
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     Util::advance( objects, 10 );
-    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( Util::isHeld( pCrate ) );
 }
 

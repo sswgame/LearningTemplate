@@ -631,7 +631,7 @@ namespace sw
         const SceneStreamingSubsystem& streaming = recording._manager.getSubsystem<SceneStreamingSubsystem>();
         if ( streaming.getChangeSerial() != recording._streamingSerial )
         {
-            streaming.collectLoadedCellKeysSince( recording._streamingSerial, recording._listArrival );
+            streaming.getHostGrid().collectLoadedCellKeysSince( recording._streamingSerial, recording._listArrival );
             recording._streamingSerial = streaming.getChangeSerial();
             for ( const uint64 cellKey : recording._listArrival )
             {

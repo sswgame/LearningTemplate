@@ -17,7 +17,7 @@
  *
  * [상태 보존 — 스트리밍 셀과 같다(설계 "스트리밍 셀 경계 정합 · 저장")]
  * 레이어를 꺼 묶음을 내릴 때 오브젝트의 지금 상태를 떠 두고(`Scene::captureCellNodes` — 목적 `Snapshot`, 런타임 칸까지) 다시 켜면 그 상태로 짓는다(`_listHeldNode`).
- * 세이브 복원이 매니저를 비우면(`onSceneCleared`) 묶음 · 켜진 레이어를 지키고 지은 표시만 지운다 — 다음 갱신이 다시 짓는다. 세이브 봉투는 묶음 오브젝트를 씬 섹션에서 빼고(`isGroupObject`)
+ * 세이브 복원이 매니저를 비우면(`onSceneCleared`) 묶음 · 켜진 레이어를 지키고 지은 표시만 지운다 — 다음 갱신이 다시 짓는다. 세이브 봉투는 묶음 오브젝트를 씬 섹션에서 빼고(`Scene::PartMembership`)
  * 켜진 레이어와 묶음마다의 상태를 씬 몫에 싣는다(`captureSaveState` · `readSaveState` · `applySaveState`).
  *
  * [저장]
@@ -34,7 +34,6 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/World/Scene/GameObjectGroupTable.h"
 #include "Engine/World/Scene/SceneDataLayerState.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSettings.h"
@@ -148,12 +147,8 @@ namespace sw
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 켜진 레이어 · 묶음 상태를 얹습니다(매니저를 비운 뒤). 다음 갱신이 켜진 묶음을 그 상태로 짓습니다. 문서에 없는 묶음 · 선언하지 않은 레이어는 오류를 남기고 건너뜁니다. */
         void applySaveState( SaveState state );
-        /** @brief 오브젝트(또는 그 조상)가 지은 묶음에 들어 있으면 true 입니다 — 세이브의 씬 섹션이 빼는 오브젝트입니다(묶음 몫은 `captureSaveState` 가 싣는다). */
-        bool isGroupObject( uint64 objectID ) const;
-        /** @brief 오브젝트 자신이 이 서비스의 목록에 들어 있으면 true 입니다(조상은 보지 않는다) — 조상이 다른 묶음에 든 오브젝트를 두 번 뜨지 않게 가린다(`Scene::collectCellGroup`). */
-        bool isListedObject( uint64 objectID ) const;
-        /** @brief 오브젝트 @p objectID 를 묶음의 목록에서 뺍니다 — 묶음을 내려도 남습니다(`Scene::releaseFromParts`). 든 적이 없으면 할 일이 없습니다. */
-        void releaseObject( uint64 objectID );
+        /** @brief 소속 표에서 뺀 오브젝트 @p objectID 를 묶음 @p groupIndex 의 목록에서도 뺍니다 — 묶음을 내려도 남습니다(`Scene::releaseFromParts`). */
+        void releaseObject( uint32 groupIndex, uint64 objectID );
 
         /** @brief 지금 상태를 값으로 찍습니다. */
         [[nodiscard]] State captureState() const;
@@ -163,20 +158,21 @@ namespace sw
     private:
         /** @brief 바라는 상태와 다른 묶음을 내리고 짓습니다. 큰 집합을 먼저 내리고 작은 집합을 먼저 짓습니다. */
         void applyGroups();
-        /** @brief 묶음 오브젝트 표(`_objectGroups`)를 묶음의 id 목록으로 다시 만듭니다. */
-        void rebuildObjectGroupMap();
+        /** @brief 모든 묶음의 오브젝트를 소속 표(`Scene::PartMembership`)에서 뺍니다. 목록을 비우거나 바꾸기 앞에 부릅니다. */
+        void removeMembership();
+        /** @brief 묶음 @p groupIndex 의 오브젝트를 소속 표에 넣습니다. */
+        void addMembership( uint32 groupIndex );
         /** @brief 켜진 레이어 집합을 바꾼 뒤 부릅니다. 번호(`getActiveSerial`)를 올리고 에셋 태그 `layer` 축으로 넣습니다. 에셋의 `<_when _if="layer.Winter">` 가 읽고, 그 태그에 기댄 에셋은 다음 프레임에 다시 읽힌다. */
         void publishActiveLayers();
 
     private:
-        Scene*                       _pScene; ///< 받은 씬(빌림)
-        SceneSettings                _settings;
-        vector<Group>                _listGroup;
-        unordered_set<string>        _uniqueActiveLayer;
-        GameObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
-        Subscription                 _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
-        uint64                       _activeSerial; ///< `getActiveSerial`
-        uint64                       _groupSerial;  ///< `getGroupSerial`
-        uint8                        _bDirty : 1;   ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
+        Scene*                _pScene; ///< 받은 씬(빌림)
+        SceneSettings         _settings;
+        vector<Group>         _listGroup;
+        unordered_set<string> _uniqueActiveLayer;
+        Subscription          _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
+        uint64                _activeSerial; ///< `getActiveSerial`
+        uint64                _groupSerial;  ///< `getGroupSerial`
+        uint8                 _bDirty : 1;   ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
     };
 } // namespace sw

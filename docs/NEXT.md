@@ -31,7 +31,6 @@
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
 - `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
   - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다.
-  - (8) `SceneComponent` 의 자식 목록(`_listChild` · `_childIndex`)을 `TrackedList` 로 바꾼다(`w-scene` 병합 뒤, 물리는 바꿨다). 더티 루트 목록은 두고 쓴다: 스레드별 목록을 이어 붙이고 빈 칸을 남겨 `TrackedList` 의 규칙과 맞지 않는다.
 - Engine 의 나머지 폴더(Rendering · World 의 Object 밖 · Data · UI · Text · Animation · Audio · Platform · Network · Base · Diagnostics · Gameplay · System)도 Object 폴더처럼 구조를 개편한다(사용자 지시 2026-12-30). 파일 정리가 아니라 구조(책임 · 소유 · 형식 관계 · 불필요한 층 · 폴더 구성) 개편이다. 계획자 여섯이 계획을 내는 중이고, 계획이 모이면 겹치지 않는 묶음으로 나눠 구현한다. Engine 다음 차례는 Game 폴더, 그다음은 Editor 의 구조 개편이다. Game 에서 함께 고칠 것: `ScheduleActivityRegistry` 의 등록 함수가 비공개라 게임이 AI 일정의 활동을 더할 수 없다(`reports/w-fit.md` 「남긴 것」).
 - 리플렉션 전체의 구조를 개편한다(사용자 결정 2026-12-30, 계획: `reports/plan-reflection.md`). 단계마다 0 에서 잰 값보다 느려지지 않아야 한다. 값의 꼴과 두기로 한 것도 정했다: 열거자 값은 `ENUMERATOR( Data = { … } )` 에 C++ 초기값 그대로 · 서술자와 정보 객체는 두 단계로 두고 값 묶음만 공유(합치면 핫 리로드 때 내려간 모듈의 메모리를 가리킨다) · `TypeInfo` 의 Engine 칸 셋은 둔다 · 상태 코덱과 값 함수 표는 판정만 한 곳으로.
   - (0) 등록 시간(`Reflection.RegisterBatchTime`) · 직렬화 · 상태 해시를 재고 생성물 사본을 둔다. (1) `REFLECT_CONTAINER`(쓰는 곳 0, 파서 픽스처 넷)와 없는 키 `ENUM( Removed = … )` 를 설명하는 주석을 지운다. 생성물이 같아야 한다.

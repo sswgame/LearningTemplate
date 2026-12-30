@@ -167,7 +167,7 @@ namespace
 
         static void setSource( SceneStreamingSubsystem& streaming, const float3& position )
         {
-            const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
+            const StreamingSource source{ position, streaming.getHostGrid().getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         }
 
@@ -536,7 +536,7 @@ SW_TEST_CASE( NavTileStreamingTest, ServerObserversLeaveGapsTheAgentCrossesVirtu
     NavMeshAgentComponent*    pAgent     = Util::spawnAgent( world.getObjects(), "Courier", float3{ 0.0f, 0.5f, 0.0f }, 10.0f );
     SW_REQUIRE_NOT_NULL( pAgent );
     world.getObjects().beginPlay();
-    const float32         radius       = world.getStreaming().getLoadingRadius();
+    const float32         radius       = world.getStreaming().getHostGrid().getLoadingRadius();
     const StreamingSource arrObserver[2] = {
         StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal},
         StreamingSource{float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal}
@@ -574,7 +574,7 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
 
     NavStripWorld recorded;
     SW_REQUIRE_TRUE( recorded.prepare() );
-    const float32         radius       = recorded.getStreaming().getLoadingRadius();
+    const float32         radius       = recorded.getStreaming().getHostGrid().getLoadingRadius();
     const StreamingSource arrObserver[2] = {
         StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal},
         StreamingSource{float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal}

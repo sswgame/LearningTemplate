@@ -92,14 +92,14 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyShownOnlyWhileFragmentIsNotLoaded )
 
     Internal::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f }, Priority::Normal );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( Internal::isProxyActive( scene, 0 ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 2 ) );
 
     Internal::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f }, Priority::Normal );
     streaming.update( GameSeconds{ 0.0f } ); // 같은 갱신에서 셀 0 을 내리고 셀 2 를 짓는다 — 대리도 같은 프레임에 맞춘다
-    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 0 ) );
     SW_EXPECT_FALSE( Internal::isProxyActive( scene, 2 ) );
 }
@@ -119,10 +119,10 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyStaysUntilFragmentIsBuilt )
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_FALSE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 0 ) );
     streaming.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_TRUE( streaming.getHostGrid().isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( Internal::isProxyActive( scene, 0 ) );
 }
 
@@ -137,12 +137,12 @@ SW_TEST_CASE( SceneStreamingHLODTest, PriorityAtMatchesCellLoadPriority )
         StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 3.0f, 1.0f, 7.0f } ) == Priority::Low );
-    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 57.0f, 0.0f, 2.0f } ) == Priority::Highest );
-    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 25.0f, 0.0f, 5.0f } ) == Priority::Lowest );
+    SW_EXPECT_TRUE( streaming.getHostGrid().computePriorityAt( float3{ 3.0f, 1.0f, 7.0f } ) == Priority::Low );
+    SW_EXPECT_TRUE( streaming.getHostGrid().computePriorityAt( float3{ 57.0f, 0.0f, 2.0f } ) == Priority::Highest );
+    SW_EXPECT_TRUE( streaming.getHostGrid().computePriorityAt( float3{ 25.0f, 0.0f, 5.0f } ) == Priority::Lowest );
 
     const Scene flat{ "HLODPlain" }; // 셀을 받지 않았다
-    SW_EXPECT_TRUE( flat.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().computePriorityAt( float3{} ) == Priority::Normal );
+    SW_EXPECT_TRUE( flat.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid().computePriorityAt( float3{} ) == Priority::Normal );
 }
 
 SW_TEST_FILE_END()

@@ -30,7 +30,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/World/Scene/GameObjectHash.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"

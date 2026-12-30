@@ -545,8 +545,8 @@ namespace sw
 
     bool MMOSceneClientWorld::isPositionStreamed( const AbsolutePosition& position ) const
     {
-        const SceneStreamingSubsystem& streaming = _scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-        return streaming.isStreaming() == false || streaming.isCellStreamingCompleted( streaming.getGrid().computeCell( position._value ) );
+        const SceneStreamingSubsystem::Grid& streaming = _scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid();
+        return streaming.isStreaming() == false || streaming.isCellStreamingCompleted( streaming.getCellGrid().computeCell( position._value ) );
     }
 
     uint64 MMOSceneClientWorld::findStaticObject( uint64 staticID ) const

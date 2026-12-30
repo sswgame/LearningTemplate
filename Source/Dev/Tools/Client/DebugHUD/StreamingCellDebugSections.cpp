@@ -42,12 +42,12 @@ namespace sw
                 if ( pCamera == nullptr )
                     return;
                 // 격자 · 스트리밍 원점은 절대 자리다 — 카메라를 절대로 옮겨 묻고, 선은 큐가 다시 옮긴다.
-                const WorldOrigin&             worldOrigin = scene.getObjectManager()->getWorldOrigin();
-                const float3                   origin      = worldOrigin.toAbsolute( pCamera->getWorldPosition() );
-                const SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-                const float32                  cellSize    = grid.getCellSize();
-                const int32                    reach       = static_cast<int32>( grid.getLoadingRadius() / cellSize ) + kExtraCellCount;
-                const StreamingCellCoord       center      = grid.computeCell( origin );
+                const WorldOrigin&                   worldOrigin = scene.getObjectManager()->getWorldOrigin();
+                const float3                         origin      = worldOrigin.toAbsolute( pCamera->getWorldPosition() );
+                const SceneStreamingSubsystem::Grid& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid();
+                const float32                        cellSize    = grid.getCellSize();
+                const int32                          reach       = static_cast<int32>( grid.getLoadingRadius() / cellSize ) + kExtraCellCount;
+                const StreamingCellCoord             center      = grid.computeCell( origin );
                 // 스트리밍 중이면 실제 원점(원점마다 반경)으로, 셀을 받지 않은 씬(에디터 XML)은 카메라 원점(격자 로딩 반경)으로 범위를 칠한다 — 카메라 원점의 정의가 그 반경이다.
                 const StreamingSource             cameraSource{ origin, grid.getLoadingRadius(), Priority::Normal };
                 const span<const StreamingSource> listSource = streaming.isStreaming() ? streaming.getActiveSources() : span<const StreamingSource>( &cameraSource, 1 );

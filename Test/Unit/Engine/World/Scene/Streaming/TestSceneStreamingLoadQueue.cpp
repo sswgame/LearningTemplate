@@ -69,19 +69,19 @@ SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder
     streaming.update( GameSeconds{ 0.0f } ); // 셀 5 만 짓는다 — 셀 0 은 내용을 든 채 짓기를 기다린다
 
     vector<SceneStreamingSubsystem::LoadQueueEntry> listEntry;
-    streaming.collectLoadQueue( listEntry );
+    streaming.getHostGrid().collectLoadQueue( listEntry );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
     SW_EXPECT_TRUE( listEntry[0]._cell == ( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( listEntry[0]._priority == Priority::Low );
     SW_EXPECT_EQUAL( 0.0f, listEntry[0]._distance );
     SW_EXPECT_TRUE( listEntry[0]._state == StreamingCellState::Ready );
-    SW_EXPECT_EQUAL( 1u, streaming.getHLODCount() );
-    SW_EXPECT_EQUAL( 1u, streaming.getShownHLODCount() );
+    SW_EXPECT_EQUAL( 1u, streaming.getHostGrid().getHLODCount() );
+    SW_EXPECT_EQUAL( 1u, streaming.getHostGrid().getShownHLODCount() );
 
     streaming.update( GameSeconds{ 0.0f } );
-    streaming.collectLoadQueue( listEntry );
+    streaming.getHostGrid().collectLoadQueue( listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
-    SW_EXPECT_EQUAL( 0u, streaming.getShownHLODCount() );
+    SW_EXPECT_EQUAL( 0u, streaming.getHostGrid().getShownHLODCount() );
 }
 
 SW_TEST_FILE_END()
