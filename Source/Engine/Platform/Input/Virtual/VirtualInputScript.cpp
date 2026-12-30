@@ -265,4 +265,16 @@ namespace sw
         }
         return false;
     }
+
+    bool VirtualInputScript::hasControlStartingAt( uint32 frameIndex ) const
+    {
+        for ( const Entry& entry : _listEntry )
+        {
+            const bool bStartsHere = entry._frameIndex == frameIndex && frameIndex <= entry._firstFrameIndex; // 시작이 없는 항목은 kNoPress(가장 큰 값)다
+            const bool bBeginsHold = entry._event._type != RawInputEventType::TouchMove && entry._event.isControlHeldAfter();
+            if ( bStartsHere && bBeginsHold )
+                return true;
+        }
+        return false;
+    }
 } // namespace sw

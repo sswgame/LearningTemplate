@@ -452,7 +452,7 @@ namespace sw
             // 전경에서 켜지게. 시작 뒤의 단계로는 늦다(게임의 첫 틱이 먼저 돈다). 시작 시한까지 얻지 못하면 이 세션에서 볼 수 없는 시나리오라 건너뛴다.
             const bool bForegroundMissing = _scenario.getTestParams()._bRequiresForeground && bringToForeground() == false;
             // 앞 시나리오(체인)가 남긴 백그라운드 작업이 끝나야 시작한다 — 그 결과 줄이 이 시나리오 창에 떨어지지 않게. 시작 시한은 세지 않는다(벽시계 시한이 본다).
-            if ( holdClockForBackgroundJobs( input ) )
+            if ( holdClockForBlockers( input ) )
                 return;
             // 시작 씬이 서기 전에는 시작 조건(씬 플레이)을 보지 않는다 — 앞 단계의 씬이 플레이 중이어도 그 씬으로 시작하지 않게.
             if ( holdForStartScene() )
@@ -506,7 +506,7 @@ namespace sw
             SW_LOG_INFO_ID( "Automation.StartedAfterFrame", "[Scenario] %# started after %# frame(s)", _scenario.getName().c_str(), _run._waitFrameCount );
             updateCrashContext( "started" );
         }
-        else if ( holdClockForBackgroundJobs( input ) || holdClockForScreenshot( input ) )
+        else if ( holdClockForBlockers( input ) || holdClockForScreenshot( input ) )
         {
             return; // 이 프레임은 단계를 돌리지 않는다(`onFrameEnd` 도 `_run._bClockHeld` 를 본다)
         }
@@ -1245,15 +1245,17 @@ namespace sw
         const bool bHoldsFrame       = bWaitsForPacket && ( bRenderStableShot || _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) );
         if ( bHoldsFrame == false )
             return false;
-        _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBackgroundJobs` 가 푼다
-        // 이 프레임에 낼 입력 이벤트를 한 프레임 밀어 시나리오 프레임과 맞춘다(`holdClockForBackgroundJobs` 와 같다).
+        _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBlockers` 가 푼다
+        // 이 프레임에 낼 입력 이벤트를 한 프레임 밀어 시나리오 프레임과 맞춘다(`holdClockForBlockers` 와 같다).
         _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         return true;
     }
 
-    bool AutomationRunner::holdClockForBackgroundJobs( InputSubsystem& input )
+    bool AutomationRunner::holdClockForBlockers( InputSubsystem& input )
     {
-        const utf8* pHolder = AutomationBlocker::findWaiting( AutomationBlockScope::Clock )._pName;
+        // 누름이 시작하는 프레임은 시작 차단 조건(로딩 화면)도 본다. 막힌 동안 시작한 누름은 막힘이 풀린 뒤 쥔 채여도 발동하지 않는다. 누름이 없는 프레임은 로딩 중에도 단계가 돈다.
+        const bool  bControlStarts = _bStarted == SW_TRUE && _inputScript.hasControlStartingAt( input.getVirtualFrameIndex( _inputScript ) );
+        const utf8* pHolder        = AutomationBlocker::findWaiting( bControlStarts ? AutomationBlockScope::Start : AutomationBlockScope::Clock )._pName;
         if ( pHolder == nullptr )
         {
             if ( _run._clockHoldFrameCount > 0 )
