@@ -137,7 +137,7 @@ namespace sw
         , _listFrameSecond{}
         , _listHitch{}
         , _frameNumber{ 0 }
-        , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase,
+        , _registration{ RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase,
                          SW_DELEGATE_METHOD( RegistrationList<const DebugHUDSectionRegistration>::ReleaseFunction, &DebugHUDRegistrySubsystem::releaseEntry, this ) }
     {
     }

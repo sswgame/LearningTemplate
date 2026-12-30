@@ -583,7 +583,7 @@ namespace sw
         SW_STATIC_REGISTRATION( animationNotifyHandler, MotionWarpHandler, AnimationNotifyHandlerAutoRegister, MotionWarp, );
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( IAnimationNotifyHandler::getEntries, const IAnimationNotifyHandler, "AnimationNotifyHandlerRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( IAnimationNotifyHandler::getEntries, const IAnimationNotifyHandler, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     const IAnimationNotifyHandler* AnimationNotifyDef::findHandler() const
     {

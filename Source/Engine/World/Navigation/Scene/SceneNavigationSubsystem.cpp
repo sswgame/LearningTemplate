@@ -326,7 +326,7 @@ namespace sw
         , _pCookedAsset{}
         , _stateTable{ _settings }
         , _listSurfaceAgentTypeScratch{}
-        , _listGeometrySource{ "SceneNavigationSubsystem.GeometrySource", SW_DELEGATE_METHOD( RegistrationList<INavGeometrySource>::ReleaseFunction, &SceneNavigationSubsystem::releaseGeometrySource, this ) }
+        , _listGeometrySource{ SW_DELEGATE_METHOD( RegistrationList<INavGeometrySource>::ReleaseFunction, &SceneNavigationSubsystem::releaseGeometrySource, this ) }
         , _listFailedAgentType{}
         , _listAreaCostOverride{}
         , _dirtyAreas{}

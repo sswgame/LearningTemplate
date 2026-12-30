@@ -35,7 +35,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( ActionEntry::getEntries, const ActionEntry, "ActionRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ActionEntry::getEntries, const ActionEntry, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     GameActionCall::GameActionCall()
         : _pEntry{ nullptr }

@@ -242,7 +242,7 @@ namespace sw
         executor( FramePassExecuteContext{ *this, _state, _psoManager, graphContext } );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( FramePassExecuteContext::getPassExecutorEntries, FramePassExecutorRegistration::EntryList, "Frame pass executor", RegistrationOrder::Insertion, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRATION_LIST( FramePassExecuteContext::getPassExecutorEntries, FramePassExecutorRegistration::EntryList, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( const hashed_string& type )
     {

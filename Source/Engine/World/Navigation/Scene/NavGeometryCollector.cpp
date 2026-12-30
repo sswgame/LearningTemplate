@@ -36,7 +36,7 @@
 namespace sw
 {
     // 기하 기여 등록 목록(`NavGeometryContribution.h`)은 읽는 쪽인 이 파일이 정의한다.
-    SW_DEFINE_REGISTRATION_LIST( NavGeometryContribution::getEntries, const NavGeometryContribution, "NavGeometryContributorRegistry", RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRATION_LIST( NavGeometryContribution::getEntries, const NavGeometryContribution, RegistrationOrder::Insertion )
 
     namespace
     {

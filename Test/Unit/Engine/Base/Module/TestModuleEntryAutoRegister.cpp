@@ -18,7 +18,7 @@ namespace
         /** @brief 등록을 소유하는 구독을 돌려주는(`subscribeEntry`) 레지스트리입니다. */
         struct FakeSubscriptionRegistry
         {
-            RegistrationList<const int32> _list{ "Test.ModuleEntrySubscribed" };
+            RegistrationList<const int32> _list{};
 
             [[nodiscard]] Subscription subscribeEntry( const int32* pEntry ) { return _list.subscribe( pEntry, "Test module entry" ); }
         };

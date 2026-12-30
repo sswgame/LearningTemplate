@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( ScheduleActivityEntry::getEntries, const ScheduleActivityEntry, "ScheduleActivityRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ScheduleActivityEntry::getEntries, const ScheduleActivityEntry, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, GoTo, "GoTo", "Idle", ScheduleActivityTarget::kPlace );                // 장소로 가서 선다
     SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, JobAt, "WorkAt", "Work", ScheduleActivityTarget::kPlace );             // 장소에서 일한다

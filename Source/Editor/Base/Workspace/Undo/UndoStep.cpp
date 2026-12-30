@@ -44,7 +44,7 @@ namespace sw::editor
         struct UndoStepInternal
         {
             /** @brief 처리기 줄 목록입니다(올린 순서, 이름 없음 — 같은 해시가 여러 DLL 에서 올 수 있다). 편집기 UI 스레드와 DLL 적재 · 해제(같은 스레드)만 만진다. */
-            static SW_DEFINE_REGISTRATION_LIST( getHandlers, const UndoStepHandler, "UndoStepRegistry" )
+            static SW_DEFINE_REGISTRATION_LIST( getHandlers, const UndoStepHandler )
         };
     } // namespace
 

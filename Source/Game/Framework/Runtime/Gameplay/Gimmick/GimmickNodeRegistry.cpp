@@ -41,7 +41,7 @@ namespace sw
             static RegistrationList<const GimmickNodeEntry>& getEntries();
         };
 
-        SW_DEFINE_REGISTRATION_LIST( GimmickNodeEntry::getEntries, const GimmickNodeEntry, "GimmickNodeEntry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
+        SW_DEFINE_REGISTRATION_LIST( GimmickNodeEntry::getEntries, const GimmickNodeEntry, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
         /** @brief 내장 노드 종류의 정적 등록자입니다. */
         SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( GimmickNodeAutoRegister, GimmickNodeEntry );
@@ -1258,7 +1258,7 @@ namespace sw
     }
 
     GimmickNodeRegistry::GimmickNodeRegistry()
-        : _registry{ "GimmickNodeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
+        : _registry{ RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _mapTypeName{}
     {
     }

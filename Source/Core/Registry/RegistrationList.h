@@ -28,7 +28,7 @@ namespace sw
 {
     /**
      * @class RegistrationListBase
-     * @brief `RegistrationList` 에서 항목 형식과 무관한 몫입니다 — 목록 이름, 이름 색인의 해시 · 비교, 소유 항목, 모든 목록이 함께 보는 설정(`setStorageKeptOnGrowth`).
+     * @brief `RegistrationList` 에서 항목 형식과 무관한 몫입니다 — 이름 색인의 해시 · 비교, 소유 항목, 모든 목록이 함께 보는 설정(`setStorageKeptOnGrowth`).
      */
     class SW_API RegistrationListBase
     {
@@ -49,9 +49,6 @@ namespace sw
 
         RegistrationListBase( const RegistrationListBase& )            = delete;
         RegistrationListBase& operator=( const RegistrationListBase& ) = delete;
-
-        /** @brief 목록의 이름입니다(만든 곳이 정한 영문 식별자 — 정적 테이블은 소유 레지스트리 이름, 인스턴스 테이블은 멤버 역할). */
-        const utf8* getListName() const { return _pListName; }
 
         /**
          * @brief 이 뒤로 목록이 저장소를 키울 때 처음 저장소를 보관할지 정합니다(`RegistrationList::keepStorageBeforeGrowth`). 앞의 값을 돌려줍니다.
@@ -148,17 +145,11 @@ namespace sw
             int32  _order;
         };
 
-        explicit RegistrationListBase( const utf8* pListName )
-            : _pListName{ pListName }
-        {
-        }
+        RegistrationListBase()  = default;
         ~RegistrationListBase() = default;
 
         /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
         static bool isStorageKeptOnGrowth();
-
-    private:
-        const utf8* _pListName;
     };
 
     /** @brief 목록이 항목을 늘어놓는 순서입니다. */
@@ -185,7 +176,7 @@ namespace sw
      *          저장소를 보관하고(`keepStorageBeforeGrowth`), 빼기는 제자리에서 지우며 키운 뒤 오른 항목이 다 빠지면 보관한 저장소로 돌아가고(`returnToKeptStorage`) 비면
      *          놓습니다. 줄이려고 다시 잡지 않습니다 — 다시 잡으면 남은 항목이 창 안에서 태어난 새 블록으로 옮겨 갑니다(종료 때만 부르는 반납 함수도 없습니다).
      *
-     *          목록마다 이름을 하나 받습니다(`RegistrationListBase::getListName`). 복사 · 이동은 막혀 있으니 목록은 멤버나 함수 지역 정적으로 둡니다.
+     *          복사 · 이동은 막혀 있으니 목록은 멤버나 함수 지역 정적으로 둡니다.
      *
      *          잠금은 들지 않습니다. 여러 스레드가 만지는 레지스트리(카메라 · 빛 · 모듈 언로드 리스너)는 자기 잠금 안에서 부릅니다 — 그 잠금이
      *          "가장 안쪽" 이라는 각자의 규칙을 그대로 지키게 하려는 것입니다.
@@ -206,12 +197,9 @@ namespace sw
         /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 주인이 자기 잠금 안에서 `remove` 하고 뒷정리한다. */
         using ReleaseFunction = typename Subscription::Target<T>::ReleaseFunction;
 
-        /**
-         * @brief 등록 순서 · 이름 선택인 빈 목록입니다.
-         * @param pListName 목록 이름입니다(`getListName`). 문자열 리터럴이어야 합니다.
-         */
-        explicit RegistrationList( const utf8* pListName )
-            : RegistrationList( pListName, RegistrationOrder::Insertion, false, TextCase::Exact, ReleaseFunction{} )
+        /** @brief 등록 순서 · 이름 선택인 빈 목록입니다. */
+        RegistrationList()
+            : RegistrationList( RegistrationOrder::Insertion, false, TextCase::Exact, ReleaseFunction{} )
         {
         }
 
@@ -219,22 +207,20 @@ namespace sw
         // (예전 bool 인자는 순서를 고른 호출처가 모두 true 를 넘겼다).
 
         /**
-         * @param pListName 목록 이름입니다(`getListName`). 문자열 리터럴이어야 합니다.
          * @param order 늘어놓는 순서입니다.
          * @param nameCase 이름 찾기 · 중복 판정이 대소문자를 보는지입니다(콘솔 명령처럼 사람이 치는 이름은 `IgnoreCase`).
          */
-        RegistrationList( const utf8* pListName, RegistrationOrder order, TextCase nameCase = TextCase::Exact )
-            : RegistrationList( pListName, order, true, nameCase, ReleaseFunction{} )
+        explicit RegistrationList( RegistrationOrder order, TextCase nameCase = TextCase::Exact )
+            : RegistrationList( order, true, nameCase, ReleaseFunction{} )
         {
         }
 
         /**
          * @brief 구독으로 올리는(`subscribe`) 등록 순서 · 이름 선택인 빈 목록입니다.
-         * @param pListName 목록 이름입니다(`getListName`). 문자열 리터럴이어야 합니다.
          * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다(주인이 `remove` 하고 뒷정리한다).
          */
-        RegistrationList( const utf8* pListName, const ReleaseFunction& onRelease )
-            : RegistrationList( pListName, RegistrationOrder::Insertion, false, TextCase::Exact, onRelease )
+        explicit RegistrationList( const ReleaseFunction& onRelease )
+            : RegistrationList( RegistrationOrder::Insertion, false, TextCase::Exact, onRelease )
         {
         }
 
@@ -242,15 +228,15 @@ namespace sw
          * @brief 이름이 곧 id 이고 구독으로 올리는(`subscribe`) 빈 목록입니다.
          * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다(주인이 `remove` 하고 뒷정리한다).
          */
-        RegistrationList( const utf8* pListName, RegistrationOrder order, TextCase nameCase, const ReleaseFunction& onRelease )
-            : RegistrationList( pListName, order, true, nameCase, onRelease )
+        RegistrationList( RegistrationOrder order, TextCase nameCase, const ReleaseFunction& onRelease )
+            : RegistrationList( order, true, nameCase, onRelease )
         {
         }
 
     private:
         /** @brief 위 생성자들이 부르는 몸통입니다. @p bRequireName 은 순서를 고른 목록이면 true 다. */
-        RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, TextCase nameCase, const ReleaseFunction& onRelease )
-            : RegistrationListBase( pListName )
+        RegistrationList( RegistrationOrder order, bool bRequireName, TextCase nameCase, const ReleaseFunction& onRelease )
+            : RegistrationListBase{}
             , _listItem{}
             , _listKey{}
             , _listKeptItem{}
@@ -743,7 +729,8 @@ namespace sw
     class RegistrationList<build::AbsentInShipping<T>, kDuplicatePolicy> final
     {
     public:
-        explicit RegistrationList( const utf8*, RegistrationOrder = RegistrationOrder::Insertion, TextCase = TextCase::Exact ) noexcept {}
+        RegistrationList() noexcept = default;
+        explicit RegistrationList( RegistrationOrder, TextCase = TextCase::Exact ) noexcept {}
 
         [[nodiscard]] Subscription            subscribe( T*, const utf8*, string_view = {}, int32 = 0 ) { return {}; }
         [[nodiscard]] static constexpr uint32 getCount() noexcept { return 0; }
@@ -764,7 +751,7 @@ namespace sw
         /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 함수입니다(이 목록이 잠금을 잡고 뺀다). */
         using ReleaseFunction = typename Subscription::Target<T>::ReleaseFunction;
 
-        /** @brief 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자)입니다. */
+        /** @brief 인자는 `RegistrationList` 생성자 인자(순서 · 대소문자)입니다. */
         template <typename... TArgs>
         explicit LockedRegistrationList( TArgs&&... args )
             : _mutex{}
@@ -872,7 +859,7 @@ namespace sw
  *          `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_SUBSCRIPTION_TARGET`(하나만 받는 대상) · `SW_DEFINE_REGISTRATION_CHAIN`(할당 없는 침입형 사슬) 으로만 둔다(린트 `code-patterns` 의 mutableStatics) — 나머지 런타임 상태 · 정책 · 신호는 엔진 · 에디터 서브시스템이 든다.
  *          클래스 안에서는 앞에 `static` 을 붙인다(`static SW_DEFINE_REGISTRATION_LIST( getList, ... )`).
  * @param T 항목 형식, 또는 겹침 정책을 고른 목록 형식의 별칭(`using FatalList = RegistrationList<Item, DuplicateNamePolicy::Fatal>;`). 매크로 인자에는 쉼표를 둘 수 없어 별칭으로 받는다.
- *          나머지 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자 · 해제 함수)입니다.
+ *          나머지 인자는 `RegistrationList` 생성자 인자(순서 · 대소문자 · 해제 함수)입니다.
  */
 #define SW_DEFINE_REGISTRATION_LIST( getName, T, ... )                          \
     ::sw::RegistrationListBase::ListTypeOf<T>& getName()                        \

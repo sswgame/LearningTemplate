@@ -30,7 +30,7 @@ namespace sw
         SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %# (body %#): %# - logged once per push and reason", relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, "online push relay", RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRATION_LIST( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, RegistrationOrder::ByOrderThenName )
 
     OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 type, FullyQualifiedNameFunction pGetPushFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName,
                                                 ConvertFunction pConvert, source_location site )

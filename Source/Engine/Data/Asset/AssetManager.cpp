@@ -234,7 +234,7 @@ namespace sw
     }
 
     AssetManager::CacheRegistry::CacheRegistry()
-        : _listEntry{ "AssetManager.AssetCache" }
+        : _listEntry{}
         , _reloadEpoch{ 0 }
     {
         // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — 레지스트리는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).

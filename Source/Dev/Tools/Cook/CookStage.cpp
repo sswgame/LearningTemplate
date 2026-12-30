@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( CookStage::getEntries, const CookStage, "CookStage", RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRATION_LIST( CookStage::getEntries, const CookStage, RegistrationOrder::ByOrderThenName )
 
     bool CookStage::runAll( const CookStageContext& context )
     {
