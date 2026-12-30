@@ -33,119 +33,11 @@
 
 namespace sw
 {
-    /**
-     * @brief 객체 하나의 경로 상태 전부(경로 표 · 붙인 디스크 도메인 · 푼 경로 캐시)입니다 — 예전에는 이 파일의 프로세스 정적이었다.
-     * @details 정적이던 때는 서비스가 서기 전(콘텐츠 루트 단계 · `setHostTarget` · `AssetManager::initializeSubsystem`)과 엔진 없는 도구가 같은 한 벌을 나눠 썼고,
-     *          캐시만 떼어 서비스로 보내면 한 상태가 두 주인으로 갈렸다. 이제 주인은 이 객체를 가진 쪽(`ContentRootSubsystem` · 도구) 하나다.
-     */
-    struct AssetPaths::State
-    {
-        /**
-         * @brief 경로 표 하나(프로젝트 · 콘텐츠 루트, 검색 우선순위 · 검색 루트, 호스트가 읽지 않는 에셋 묶음)입니다. 만든 뒤 바꾸지 않는다.
-         * @details 읽는 쪽(로더 · 디코드 워커 · 게임 스레드)은 지금 표를 원자 포인터로 한 번 잡아 잠금 없이 읽는다 — 쓰는 쪽이 칸을 제자리에서 고치던 때는 읽는 쪽이
-         *          반쯤 고친 벡터를 볼 수 있었다. 쓰기는 사본을 고쳐 새 표로 갈아 끼운다(`AssetPathsInternal::publishTable`).
-         */
-        struct AssetPathTable
-        {
-            AbsolutePath          _contentRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
-            vector<string>        _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
-            vector<AbsolutePath>  _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
-            optional<BuildTarget> _excludingHostTarget{};   ///< 읽지 않는 에셋 묶음이 있는 호스트 대상(`isExcludedForTarget` 로 판정한다). 빼는 묶음이 없으면 비어 판정을 건너뛴다
-            AbsolutePath          _cookedOverlayFolder{};   ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
-        };
-
-        /**
-         * @brief 푼 경로 캐시의 한 칸입니다. `_path` 가 비면 "디스크에 없다" 를 기억한 칸(음성 결과)입니다.
-         * @details 없는 파일은 나중에 생길 수 있으므로 음성 칸은 기억한 때의 `FileUtil::getCreationEpoch` 가 지금과 같은 동안만 믿는다. 있는 파일은 나중에 지워질 수 있으므로
-         *          양성 칸은 기억한 때의 `FileUtil::getRemovalEpoch` 가 지금과 같은 동안만 믿는다(`_epoch` 는 칸의 종류에 맞는 쪽 값이다). 이 프로세스가 파일을 만들면(지우면)
-         *          에포크가 올라 모든 음성(양성) 칸이 한꺼번에 낡는다. 검색 목록이 바뀔 때(`clearPathCache`)는 모든 칸을 버린다.
-         */
-        struct ResolvedEntry
-        {
-            AbsolutePath _path{};
-            uint64       _epoch{ 0 };
-        };
-
-        /**
-         * @brief 해석을 시작한 때의 세대입니다. 저장은 이 값을 들고서만 할 수 있습니다(`storeResolved`) — 해석하는 동안 검색 목록이 바뀌었으면(`clearPathCache`) 옛 목록으로 푼
-         *        결과를 새 캐시에 넣지 않는다. 찾기 전에 한 번 잡고(`captureGeneration`) 찾은 뒤 저장에 넘긴다.
-         */
-        struct PathCacheGeneration
-        {
-            uint64 _layoutGeneration{ 0 };
-            uint64 _creationEpoch{ 0 };
-            uint64 _removalEpoch{ 0 };
-        };
-
-        /** @brief `mountDiskDomain` 으로 붙인 도메인 하나입니다. */
-        struct MountedDiskDomain
-        {
-            string       _domain; ///< 소문자 도메인 이름(`/` 없음)
-            AbsolutePath _folder; ///< 디스크 폴더(끝 `/` 없음)
-        };
-
-        /** @brief 에셋 id 하나가 가리키는 디스크 자리입니다 — 도메인 루트 폴더와 그 아래 키(빈 키는 도메인 루트 자신). */
-        struct DomainLocation
-        {
-            AbsolutePath _root;
-            string       _key;
-
-            /** @brief 가리키는 디스크 경로입니다. */
-            AbsolutePath makePath() const { return _root.join( _key ); }
-        };
-
-        // --- 푼 경로 캐시 ---
-        mutex                                                 _cacheMutex{};
-        uint64 _layoutGeneration                              SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 검색 목록 · 루트 · 마운트가 바뀔 때마다 오른다(`clearPathCache`)
-        unordered_map<string, ResolvedEntry> _mapResolvedPath SW_GUARDED_BY( _cacheMutex ){};
-
-        // --- 경로 표 ---
-        /**
-         * @brief 지금 경로 표와 지난 표들입니다. 지난 표는 놓지 않는다 — 읽는 쪽이 잡은 표의 참조(`getRootFolderPath` 의 `const string&` 따위)가 이 객체가 사는 동안 유효해야 한다.
-         * @details 표는 기동 · 설정 로드 · 호스트 타깃 때만 새로 생겨 몇 개뿐이다.
-         */
-        AssetPathTable                                         _initialTable{};
-        atomic<const AssetPathTable*>                          _pCurrentTable{ &_initialTable };
-        mutex                                                  _publishMutex{};
-        vector<unique_ptr<AssetPathTable>> _listPublishedTable SW_GUARDED_BY( _publishMutex ){};
-
-        // --- 붙인 디스크 도메인 ---
-        mutex                                     _diskDomainMutex{};
-        vector<MountedDiskDomain> _listDiskDomain SW_GUARDED_BY( _diskDomainMutex ){};
-        atomic<uint64>                            _diskDomainGeneration{ 0 };        ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
-        uint32 _missingEntryCount                 SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 캐시의 "없음" 칸 수(`kMaxMissingEntries` 까지만 쌓는다)
-        atomic<uint32>                            _diskDomainCount{ 0 };             ///< `_listDiskDomain` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
-        DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};          ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
-
-        // --- 콘텐츠 소스 ---
-        DiskContentFileSource                                                          _diskFileSource{};         ///< 데스크톱의 기본 소스
-        Subscription::Target<const IContentFileSource, Subscription::Capacity::Single> _fileSourceTarget{};       ///< 건 소스(`setFileSource`). 읽기 스레드가 잠금 없이 읽는다
-        bool                                                                           _bInitialized{ SW_FALSE }; ///< `initialize()` 가 성공했는지(소유자가 직렬 구간에서만 쓴다)
-
-        // --- 쿠킹 세션 ---
-        atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
-
-        // --- 읽기 문맥 ---
-        atomic<uint64>                                         _readContextRevision{ 0 }; ///< 같은 id 가 다른 결과로 읽히게 바뀐 횟수(`markReadContextChanged`)
-        mutex                                                  _readContextMutex{};
-        unordered_map<string, uint64> _mapChangedKeyToRevision SW_GUARDED_BY( _readContextMutex ){}; ///< 문맥 키 → 마지막으로 바뀐 번호
-
-        // --- 쓰기 정책 ---
-        Subscription _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
-        Subscription _checkoutRuleSubscription{}; ///< 콘텐츠 트리의 읽기 전용은 체크아웃하지 않은 파일(`initialize` 가 건다)
-    };
-
     namespace
     {
         /** @brief 콘텐츠 배치 표(생성 헤더 `ContentRoots.gen.h` — `ContentFolders.json`)와, 에셋 id ↔ 콘텐츠 뿌리 기준 경로를 바꾸는 규칙입니다. 파이썬 짝은 `Scripts/common/content_layout.py` 의 `ContentLayout` 이다. */
         struct AssetPathsInternal
         {
-            using State               = AssetPaths::State;
-            using AssetPathTable      = State::AssetPathTable;
-            using PathCacheGeneration = State::PathCacheGeneration;
-            using MountedDiskDomain   = State::MountedDiskDomain;
-            using DomainLocation      = State::DomainLocation;
-
             struct TypeRow
             {
                 ContentRootType _type;
@@ -325,67 +217,6 @@ namespace sw
                 return listName;
             }
 
-            /** @brief 경로 캐시의 할당 태그입니다 — 캐시는 에셋 색인의 몫이라 부르는 쪽(스플래시 · 모듈 · 워커)의 태그가 아니다(재해시가 어디서 일어나든). */
-            static constexpr MemoryTag kCacheMemoryTag = MemoryTag::Asset;
-
-            /** @brief "없음" 칸의 상한입니다. 없는 이름은 바깥 글(모드 · 콘솔 · 데이터 오타)이 끝없이 만들 수 있다. 넘으면 기억하지 않고 매번 훑는다. */
-            static constexpr uint32 kMaxMissingEntries = 4096;
-
-            /** @brief 지금 경로 표입니다. 한 번 잡아 그 안에서 읽는다(칸마다 다시 잡으면 둘 사이에 표가 바뀔 수 있다). */
-            static const AssetPathTable& getTable( const State& state ) { return *state._pCurrentTable.load( std::memory_order_acquire ); }
-
-            /**
-             * @brief 지금 표의 사본을 @p edit 로 고쳐 새 표로 갈아 끼웁니다. 쓰는 API(직렬 구간)만 부른다. @p edit 안에서 다시 갈아 끼우지 않는다.
-             * @return 새 표입니다.
-             */
-            template <typename TEdit>
-            static const AssetPathTable& publishTable( State& state, TEdit&& edit )
-            {
-                scoped_lock<mutex>         lock( state._publishMutex );
-                unique_ptr<AssetPathTable> next = make_unique<AssetPathTable>( getTable( state ) );
-                edit( *next );
-                // 같은 내용의 표가 이미 있으면 그것으로 되돌린다 — 같은 설정을 다시 넣을 때 표가 쌓이지 않게. 지난 표를 놓지 않는 대신 늘어나는 것은
-                // 서로 다른 내용뿐이다. 놓는 훅은 두지 않는다 — 읽는 쪽이 쥔 참조를 끊는 길이 된다.
-                const AssetPathTable* pNext = isSameTable( state._initialTable, *next ) ? &state._initialTable : nullptr;
-                for ( size_t index = 0; pNext == nullptr && index < state._listPublishedTable.size(); ++index )
-                {
-                    if ( isSameTable( *state._listPublishedTable[index], *next ) )
-                        pNext = state._listPublishedTable[index].get();
-                }
-                if ( pNext == nullptr )
-                {
-                    pNext = next.get();
-                    state._listPublishedTable.push_back( std::move( next ) );
-                }
-                state._pCurrentTable.store( pNext, std::memory_order_release );
-                return *pNext;
-            }
-
-            /** @brief 두 표의 내용이 같으면 true 입니다(`publishTable` 이 같은 표를 다시 쓴다). */
-            static bool isSameTable( const AssetPathTable& left, const AssetPathTable& right )
-            {
-                return left._contentRootFolderPath == right._contentRootFolderPath &&
-                       left._listSearchPriority == right._listSearchPriority && left._listAssetFolder == right._listAssetFolder &&
-                       left._excludingHostTarget == right._excludingHostTarget && left._cookedOverlayFolder == right._cookedOverlayFolder;
-            }
-
-            /**
-             * @brief 콘텐츠 도메인 루트 @p root 의 키 @p key 를 쿠킹 폴더의 같은 에셋 id 자리에서 찾습니다. 덮는 층이 없거나 @p root 가 콘텐츠 뿌리 밖(붙인 도메인 · 작업 도메인)이거나
-             *        그 자리에 파일이 없으면 빈 경로입니다. 폴더는 덮지 않는다(쿠킹 폴더에도 같은 이름의 폴더가 생겨 폴더 id 가 산출물 쪽으로 풀린다).
-             * @details 찾는 차례는 쿠킹 폴더 → 콘텐츠 루트다. 언리얼 pak 마운트 우선순위(패치 pak 이 같은 경로를 덮는다)와 같고, 유니티 Library 처럼 산출물을 원본과 다른 폴더에 둔다.
-             */
-            static AbsolutePath findInCookedOverlay( const AssetPathTable& table, const AbsolutePath& root, string_view key )
-            {
-                const bool bHasOverlay = table._cookedOverlayFolder.empty() == false && table._contentRootFolderPath.empty() == false;
-                if ( bHasOverlay == false )
-                    return {};
-                const string assetID = AssetPaths::toContentAssetID( table._contentRootFolderPath, root.join( key ).str() );
-                if ( assetID.empty() || AssetPaths::isScratchAssetID( assetID ) )
-                    return {};
-                const AbsolutePath cooked = table._cookedOverlayFolder.join( assetID );
-                return FileUtil::exists( cooked ) && FileUtil::isFolder( cooked ) == false ? cooked : AbsolutePath{};
-            }
-
             /** @brief @p root 아래 도메인의 디스크 폴더입니다. 없으면 빈 경로입니다(새 표를 짓는 동안 그 표의 루트로 푼다). */
             static AbsolutePath findDomainFolderUnder( const AbsolutePath& root, string_view domainName )
             {
@@ -398,11 +229,10 @@ namespace sw
             /** @brief @p root 와 우선순위 @p listPriority 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). 도메인을 이름으로 풀고 `dlc` · `dev/dlc` 는 디스크의 DLC 전부로 펼친다. */
             static vector<AbsolutePath> makeAssetFolders( const AbsolutePath& root, const vector<string>& listPriority )
             {
-                using Layout = AssetPathsInternal;
                 vector<AbsolutePath> listFolder;
                 if ( root.empty() )
                     return listFolder;
-                const vector<string> listDLC = Layout::collectDLCNames( root );
+                const vector<string> listDLC = collectDLCNames( root );
                 listFolder.reserve( listPriority.size() + listDLC.size() );
                 // 순서는 우선순위 그대로 두고 같은 폴더는 한 번만 넣는다.
                 const auto addDomain = [&root, &listFolder]( string_view domain )
@@ -414,7 +244,7 @@ namespace sw
                 for ( const string& tokenRaw : listPriority )
                 {
                     const string token = PathUtil::normalizePath( tokenRaw ).str();
-                    if ( Layout::isMark( Layout::stripDevelopmentPrefix( token ), SW_CONTENT_DLC_DOMAIN ) == false )
+                    if ( isMark( stripDevelopmentPrefix( token ), SW_CONTENT_DLC_DOMAIN ) == false )
                     {
                         addDomain( token );
                         continue;
@@ -425,71 +255,6 @@ namespace sw
                     }
                 }
                 return listFolder;
-            }
-
-            /** @brief 칸이 믿을 만한지 가르는 에포크입니다. 음성 칸(@p path 가 빔)은 만든 횟수, 양성 칸은 지운 횟수입니다. */
-            static uint64 selectEpoch( const AbsolutePath& path, uint64 creationEpoch, uint64 removalEpoch ) { return path.empty() ? creationEpoch : removalEpoch; }
-
-            /** @brief 푼 경로 캐시의 계측 칸입니다(`AssetPath`: 적중 = 캐시가 답함, 실패 = 디스크를 훑음). 계측 레지스트리의 손잡이라 객체 상태가 아니다. */
-            static const CacheStatsHandle& getPathStats()
-            {
-                static const CacheStatsHandle s_stats = CacheStats::getOrCreate( "AssetPath" );
-                return s_stats;
-            }
-            /** @brief 음성 결과의 계측 칸입니다(`AssetPathMissing`: 적중 = 기억한 "없음" 으로 답함, 실패 = 디스크를 훑었더니 없었음). 실패가 많고 적중이 적으면 음성 캐시가 헛돈다. */
-            static const CacheStatsHandle& getMissingStats()
-            {
-                static const CacheStatsHandle s_stats = CacheStats::getOrCreate( "AssetPathMissing" );
-                return s_stats;
-            }
-
-            /** @brief 해석을 시작하는 지금의 세대를 잡습니다. 찾기 전에 한 번 잡는다. */
-            static PathCacheGeneration captureGeneration( State& state )
-            {
-                scoped_lock<mutex> lock( state._cacheMutex );
-                return PathCacheGeneration{ state._layoutGeneration, FileUtil::getCreationEpoch(), FileUtil::getRemovalEpoch() };
-            }
-
-            /** @brief 캐시에서 찾습니다. 찾았으면 true 이고 @p outPath 가 비면 "없음" 입니다. 기억한 뒤 파일이 만들어졌거나(음성 칸) 지워진(양성 칸) 낡은 칸은 없는 것으로 칩니다. */
-            [[nodiscard]] static bool tryGetResolved( State& state, const string& cacheKey, AbsolutePath& outPath )
-            {
-                const uint64       creationEpoch = FileUtil::getCreationEpoch();
-                const uint64       removalEpoch  = FileUtil::getRemovalEpoch();
-                scoped_lock<mutex> lock( state._cacheMutex );
-                const auto         it = state._mapResolvedPath.find( cacheKey );
-                if ( it == state._mapResolvedPath.end() )
-                    return false;
-                if ( it->second._epoch != selectEpoch( it->second._path, creationEpoch, removalEpoch ) )
-                    return false; // 기억한 뒤 파일이 만들어지거나 지워졌다 — 다시 훑는다
-                outPath = it->second._path;
-                return true;
-            }
-
-            /** @brief 푼 결과(@p path 가 비면 "없음")를 저장합니다. @p generation 의 검색 목록 세대가 이미 낡았으면 저장하지 않습니다. */
-            static void storeResolved( State& state, string&& cacheKey, const AbsolutePath& path, const PathCacheGeneration& generation )
-            {
-                const ScopedMemoryTag   memoryScope{ kCacheMemoryTag };
-                const CacheStatsHandle& stats = getPathStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
-                scoped_lock<mutex>      lock( state._cacheMutex );
-                if ( generation._layoutGeneration != state._layoutGeneration )
-                    return;
-                const bool bMissing = path.empty();
-                auto       it       = state._mapResolvedPath.find( cacheKey );
-                if ( it == state._mapResolvedPath.end() )
-                {
-                    if ( bMissing && state._missingEntryCount >= kMaxMissingEntries )
-                        return;
-                    it = state._mapResolvedPath.try_emplace( std::move( cacheKey ) ).first;
-                    stats.addItemCount( 1 );
-                }
-                else if ( it->second._path.empty() )
-                {
-                    --state._missingEntryCount;
-                }
-                it->second._path  = path;
-                it->second._epoch = selectEpoch( path, generation._creationEpoch, generation._removalEpoch );
-                if ( bMissing )
-                    ++state._missingEntryCount;
             }
 
             /**
@@ -503,41 +268,6 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-
-            /** @brief 소문자 id 의 첫 성분이 붙인 도메인이면 그 폴더와 나머지 키입니다. */
-            [[nodiscard]] static optional<DomainLocation> findMountedDiskDomain( State& state, string_view lowerRel )
-            {
-                // 도메인 이름만인 id(`testproject`)는 그 폴더 자신이다 — 콘텐츠 트리의 도메인(`engine` · `game`)이 빈 키로 뿌리를 가리키는 것과 같다.
-                const size_t firstSlash    = lowerRel.find( '/' );
-                const bool   bNoDiskDomain = state._diskDomainCount.load( std::memory_order_acquire ) == 0;
-                const bool   bNoDomainPart = firstSlash == 0 || lowerRel.empty();
-                if ( bNoDiskDomain || bNoDomainPart )
-                    return nullopt;
-                const string_view  domain = lowerRel.substr( 0, firstSlash );
-                const string       key    = firstSlash == string_view::npos ? string{} : string( lowerRel.substr( firstSlash + 1 ) );
-                scoped_lock<mutex> lock{ state._diskDomainMutex };
-                for ( const MountedDiskDomain& mounted : state._listDiskDomain )
-                {
-                    if ( mounted._domain == domain )
-                        return DomainLocation{ mounted._folder, key };
-                }
-                return nullopt;
-            }
-
-            /** @brief 절대 경로 @p absolutePath 가 붙인 디스크 도메인 폴더 아래면 그 도메인의 id(`<도메인>/<폴더 아래 경로>`)를 적고 true 입니다. */
-            [[nodiscard]] static bool tryGetDiskDomainID( State& state, const DiskPath& absolutePath, string& outID )
-            {
-                scoped_lock<mutex> lock{ state._diskDomainMutex };
-                for ( const MountedDiskDomain& mounted : state._listDiskDomain )
-                {
-                    string relative;
-                    if ( PathUtil::tryMakePathUnderRoot( mounted._folder.str(), absolutePath.str(), relative ) == false ) // 대소문자는 OS 규칙
-                        continue;
-                    outID = AssetPaths::makeAssetID( mounted._domain, relative );
-                    return true;
-                }
-                return false;
-            }
 
             /**
              * @brief 에셋 id 글에 `:` · NUL 이 있으면 true 입니다(`normalizeAssetID` · `findLooseFile` · `collectLooseFolders` 의 입구 검사).
@@ -554,37 +284,6 @@ namespace sw
             {
                 SW_LOG_ASSERT( TaskSubsystem::isInParallelBody() == false && TaskSubsystem::isOnPoolWorkerThread() == false,
                                "AssetPaths::%# swaps the lock-free path table and must run in a serial phase (not on a worker or inside a parallel body)", pAPIName );
-            }
-
-            /**
-             * @brief 전역 ID(붙인 디스크 도메인 · 작업 도메인 · `engine/…` · `dev/game/…` 같은 콘텐츠 도메인)를 도메인 루트로 매핑합니다.
-             * @param lowerRel normalizePath 한 상대 키
-             * @return 알려진 전역 ID 이고 그 루트가 있으면 도메인 루트와 그 아래 키입니다(도메인 이름만 있으면 빈 키).
-             */
-            [[nodiscard]] static optional<DomainLocation> mapGlobalIDToRoot( State& state, string_view lowerRel )
-            {
-                // 0. 붙인 디스크 도메인(`mountDiskDomain`)은 콘텐츠 루트와 무관하게 그 폴더로 푼다.
-                const bool bAssetID = lowerRel.empty() == false && PathUtil::isAbsolutePath( lowerRel ) == false;
-                if ( bAssetID )
-                {
-                    optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerRel );
-                    if ( mounted.has_value() )
-                        return mounted;
-                }
-                // 에셋 id 구간 판정은 접은 키 형식으로 한다(`PathKey` — 이미 접은 글이라 다시 접어도 같다).
-                const PathKey key = PathUtil::normalizePath( lowerRel );
-                // 작업 도메인은 실행 뿌리 아래다(`getScratchFolderPath`) — 처음 쓸 때 생기는 폴더라 아직 없어도 도메인이다(빈 트리의 첫 쓰기가 상대 키로 거절되지 않게).
-                const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
-                if ( bAssetID && key.isAtOrUnderComponent( scratchDomain ) )
-                    return DomainLocation{ AssetPaths::getScratchFolderPath(), key.getSuffixAfterComponent( scratchDomain ) };
-
-                const AbsolutePath&                         contentRoot = getTable( state )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
-                const optional<AssetPathsInternal::IDParts> parts       = AssetPathsInternal::splitAssetID( lowerRel );
-                if ( contentRoot.empty() || parts.has_value() == false )
-                    return nullopt;
-                // 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키).
-                DomainLocation location{ contentRoot.join( AssetPathsInternal::makeTypeFolder( *parts ) ), string( parts->_relative ) };
-                return FileUtil::isFolder( location._root ) ? optional<DomainLocation>{ std::move( location ) } : nullopt;
             }
 
             /**
@@ -620,60 +319,6 @@ namespace sw
             }
 
             /**
-             * @brief 캐시를 보지 않고 @p assetID(접은 글 @p lowerFile)를 디스크에서 풉니다. @p bCookedOverlay 면 콘텐츠 루트 자리마다 쿠킹 폴더를 먼저 본다.
-             * @return 찾은 경로입니다. 없으면 빈 경로입니다.
-             */
-            static AbsolutePath resolveLoose( State& state, [[maybe_unused]] string_view assetID, const string& lowerFile, bool bCookedOverlay )
-            {
-                const AssetPathTable&          table = getTable( state ); // 표 하나를 잡아 그 안에서 읽는다
-                AbsolutePath                   found;
-                const optional<DomainLocation> location = mapGlobalIDToRoot( state, lowerFile );
-                if ( location.has_value() )
-                {
-                    found = bCookedOverlay ? findInCookedOverlay( table, location->_root, location->_key ) : AbsolutePath{};
-                    if ( found.empty() )
-                        found = findUnderRoot( location->_root, location->_key );
-#if defined( SW_PLATFORM_POSIX )
-                    // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다. 키는 접은 글의 끝 조각이라 같은 길이로 원문에서 뗀다 —
-                    // 붙인 디스크 도메인은 `scratch/raw` 처럼 `/` 를 담을 수 있어 첫 `/` 뒤를 키로 볼 수 없다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
-                    const string raw       = PathUtil::normalizeSeparators( assetID );
-                    const bool   bRetryRaw = found.empty() && lowerFile != assetID && raw.size() == lowerFile.size();
-                    if ( bRetryRaw )
-                    {
-                        const string rawKey = raw.substr( raw.size() - location->_key.size() );
-                        found               = rejectUppercaseContentFile( assetID, findUnderRoot( location->_root, rawKey ) );
-                    }
-                    // 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있고, 기록해 둔 id(쿠킹 입력 등)는 소문자뿐이라 원래 표기가 없다 — 폴더를 훑어 소문자가 같은 항목으로 푼다.
-                    // 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않는다(없는 파일을 묻는 호출이 훑기를 부르지 않게).
-                    if ( found.empty() )
-                    {
-                        const optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerFile );
-                        if ( mounted.has_value() )
-                        {
-                            const AbsolutePath hit = FileUtil::findPathIgnoringCase( mounted->_root, mounted->_key );
-                            if ( hit.empty() == false && FileUtil::exists( hit ) )
-                                found = hit;
-                        }
-                    }
-#endif
-                    return found;
-                }
-                for ( const AbsolutePath& root : table._listAssetFolder )
-                {
-                    found = bCookedOverlay ? findInCookedOverlay( table, root, lowerFile ) : AbsolutePath{};
-                    if ( found.empty() )
-                        found = findUnderRoot( root, lowerFile );
-                    if ( found.empty() == false )
-                        return found;
-                }
-#if defined( SW_PLATFORM_POSIX )
-                if ( lowerFile != assetID )
-                    found = rejectUppercaseContentFile( assetID, findAmongRoots( table._listAssetFolder, assetID ) );
-#endif
-                return found;
-            }
-
-            /**
              * @brief 원래 표기로만 찾은 @p found 가 콘텐츠 트리의 대문자 이름이면 오류를 남기고 빈 경로를 돌려줍니다(대소문자를 가리는 파일 시스템의 재시도 자리).
              * @details 콘텐츠 트리 이름은 소문자 규칙이고 만들 때 `validateLowercaseAssetName` 이 막는다. 손으로 넣은 대문자 파일을 원래 표기로 찾아 주면
              *          Windows(대소문자 무시)와 답이 갈린다 — 같은 규칙으로 거절해 로드 오류로 멈춘다(언리얼 쿠커의 대소문자 불일치 경고 자리). 붙인 디스크 도메인은 규칙 밖이다.
@@ -697,6 +342,444 @@ namespace sw
         static_assert( string_view{ SW_CONTENT_FOLDER } == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match _contentFolder of ContentFolders.json" );
     } // namespace
 
+    /**
+     * @brief 객체 하나의 경로 상태 전부입니다 — 예전에는 이 파일의 프로세스 정적이었다. 묶음마다 제 잠금과 규칙을 가진 클래스 하나이고, 둘 이상을 함께 보는 해석만 여기 함수다.
+     * @details 정적이던 때는 서비스가 서기 전(콘텐츠 루트 단계 · `setHostTarget` · `AssetManager::initializeSubsystem`)과 엔진 없는 도구가 같은 한 벌을 나눠 썼고,
+     *          캐시만 떼어 서비스로 보내면 한 상태가 두 주인으로 갈렸다. 이제 주인은 이 객체를 가진 쪽(`ContentRootSubsystem` · 도구) 하나다.
+     */
+    struct AssetPaths::State
+    {
+        /**
+         * @brief 경로 표(프로젝트 · 콘텐츠 루트, 검색 우선순위 · 검색 루트, 호스트가 읽지 않는 에셋 묶음)를 들고 갈아 끼웁니다.
+         * @details 표는 만든 뒤 바꾸지 않는다. 읽는 쪽(로더 · 디코드 워커 · 게임 스레드)은 지금 표를 원자 포인터로 한 번 잡아 잠금 없이 읽는다 — 쓰는 쪽이 칸을 제자리에서 고치던 때는
+         *          읽는 쪽이 반쯤 고친 벡터를 볼 수 있었다. 쓰기는 사본을 고쳐 새 표로 갈아 끼운다(`publish`).
+         */
+        class PathTables
+        {
+        public:
+            /** @brief 경로 표 하나입니다. */
+            struct Table
+            {
+                AbsolutePath          _contentRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
+                vector<string>        _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
+                vector<AbsolutePath>  _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
+                optional<BuildTarget> _excludingHostTarget{};   ///< 읽지 않는 에셋 묶음이 있는 호스트 대상(`isExcludedForTarget` 로 판정한다). 빼는 묶음이 없으면 비어 판정을 건너뛴다
+                AbsolutePath          _cookedOverlayFolder{};   ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
+
+                bool operator==( const Table& other ) const
+                {
+                    return _contentRootFolderPath == other._contentRootFolderPath && _listSearchPriority == other._listSearchPriority && _listAssetFolder == other._listAssetFolder &&
+                           _excludingHostTarget == other._excludingHostTarget && _cookedOverlayFolder == other._cookedOverlayFolder;
+                }
+            };
+
+            /** @brief 지금 경로 표입니다. 한 번 잡아 그 안에서 읽는다(칸마다 다시 잡으면 둘 사이에 표가 바뀔 수 있다). 표는 놓지 않으므로 참조는 이 객체가 사는 동안 유효하다. */
+            const Table& get() const { return *_pCurrent.load( std::memory_order_acquire ); }
+
+            /** @brief 지금 표의 사본을 @p edit 로 고쳐 새 표로 갈아 끼웁니다. 쓰는 API(직렬 구간)만 부른다. @p edit 안에서 다시 갈아 끼우지 않는다. */
+            template <typename TEdit>
+            void publish( TEdit&& edit )
+            {
+                scoped_lock<mutex> lock( _mutex );
+                unique_ptr<Table>  next = make_unique<Table>( get() );
+                edit( *next );
+                // 같은 내용의 표가 이미 있으면 그것으로 되돌린다 — 같은 설정을 다시 넣을 때 표가 쌓이지 않게. 지난 표를 놓지 않는 대신 늘어나는 것은
+                // 서로 다른 내용뿐이다. 놓는 훅은 두지 않는다 — 읽는 쪽이 쥔 참조를 끊는 길이 된다.
+                const Table* pNext = _initial == *next ? &_initial : nullptr;
+                for ( size_t index = 0; pNext == nullptr && index < _listPublished.size(); ++index )
+                {
+                    if ( *_listPublished[index] == *next )
+                        pNext = _listPublished[index].get();
+                }
+                if ( pNext == nullptr )
+                {
+                    pNext = next.get();
+                    _listPublished.push_back( std::move( next ) );
+                }
+                _pCurrent.store( pNext, std::memory_order_release );
+            }
+
+        private:
+            Table                _initial{};
+            atomic<const Table*> _pCurrent{ &_initial };
+            mutex                _mutex{};
+            /**
+             * @brief 갈아 끼운 표 전부입니다. 지난 표는 놓지 않는다 — 읽는 쪽이 잡은 표의 참조(`getRootFolderPath` 의 `const AbsolutePath&` 따위)가 이 객체가 사는 동안 유효해야 한다.
+             * @details 표는 기동 · 설정 로드 · 호스트 타깃 때만 새로 생겨 몇 개뿐이다.
+             */
+            vector<unique_ptr<Table>> _listPublished SW_GUARDED_BY( _mutex ){};
+        };
+
+        /** @brief 푼 경로 캐시입니다. 원문 id → 디스크 경로("없음" 포함). 제 잠금을 가진다. */
+        class ResolvedPathCache
+        {
+        public:
+            /**
+             * @brief 해석을 시작한 때의 세대입니다. 저장은 이 값을 들고서만 할 수 있습니다(`store`) — 해석하는 동안 검색 목록이 바뀌었으면(`clear`) 옛 목록으로 푼
+             *        결과를 새 캐시에 넣지 않는다. 못 찾은 조회(`find`)가 준다.
+             */
+            struct Generation
+            {
+                uint64 _layoutGeneration{ 0 };
+                uint64 _creationEpoch{ 0 };
+                uint64 _removalEpoch{ 0 };
+            };
+
+            /** @brief 조회 한 번의 답입니다. `_bHit` 이면 `_path` 가 답(비면 "없음")이고, 아니면 디스크에서 푼 뒤 `_generation` 과 함께 저장한다. */
+            struct Lookup
+            {
+                AbsolutePath _path{};
+                Generation   _generation{};
+                bool         _bHit{ false };
+            };
+
+            /** @brief 캐시에서 찾습니다. 기억한 뒤 파일이 만들어졌거나(음성 칸) 지워진(양성 칸) 낡은 칸은 없는 것으로 칩니다. */
+            Lookup find( const string& cacheKey ) const
+            {
+                Lookup             lookup;
+                scoped_lock<mutex> lock( _mutex );
+                lookup._generation = Generation{ _layoutGeneration, FileUtil::getCreationEpoch(), FileUtil::getRemovalEpoch() };
+                const auto it      = _mapEntry.find( cacheKey );
+                if ( it == _mapEntry.end() || it->second._epoch != selectEpoch( it->second._path, lookup._generation ) )
+                    return lookup; // 기억한 뒤 파일이 만들어지거나 지워졌으면 다시 훑는다
+                lookup._path = it->second._path;
+                lookup._bHit = true;
+                return lookup;
+            }
+
+            /** @brief 푼 결과(@p path 가 비면 "없음")를 저장합니다. @p generation 의 검색 목록 세대가 이미 낡았으면 저장하지 않습니다. */
+            void store( string&& cacheKey, const AbsolutePath& path, const Generation& generation )
+            {
+                const ScopedMemoryTag   memoryScope{ kMemoryTag };
+                const CacheStatsHandle& stats = getStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
+                scoped_lock<mutex>      lock( _mutex );
+                if ( generation._layoutGeneration != _layoutGeneration )
+                    return;
+                const bool bMissing = path.empty();
+                auto       it       = _mapEntry.find( cacheKey );
+                if ( it == _mapEntry.end() )
+                {
+                    if ( bMissing && _missingCount >= kMaxMissingEntries )
+                        return;
+                    it = _mapEntry.try_emplace( std::move( cacheKey ) ).first;
+                    stats.addItemCount( 1 );
+                }
+                else if ( it->second._path.empty() )
+                {
+                    --_missingCount;
+                }
+                it->second._path  = path;
+                it->second._epoch = selectEpoch( path, generation );
+                if ( bMissing )
+                    ++_missingCount;
+            }
+
+            /** @brief 칸과 그 저장소를 모두 놓고 세대를 올립니다. */
+            void clear()
+            {
+                const CacheStatsHandle& stats = getStats();
+                scoped_lock<mutex>      lock( _mutex );
+                // `clear()` 는 버킷 · 밀집 배열을 남긴다 — 검색 목록이 바뀐 뒤의 캐시가 자란 만큼 남지 않게 저장소까지 놓는다. 끝의 반납은 이 객체의 소멸이 한다.
+                // 세대를 올려, 이 순간 이전의 검색 목록으로 풀던 호출이 결과를 새 캐시에 넣지 못하게 한다(`store`).
+                ++_layoutGeneration;
+                stats.addItemCount( -static_cast<int64>( _mapEntry.size() ) );
+                stats.recordClear();
+                _mapEntry     = unordered_map<string, Entry>{};
+                _missingCount = 0;
+            }
+
+            /** @brief 캐시의 계측 칸입니다(`AssetPath`: 적중 = 캐시가 답함, 실패 = 디스크를 훑음). 계측 레지스트리의 손잡이라 객체 상태가 아니다. */
+            static const CacheStatsHandle& getStats()
+            {
+                static const CacheStatsHandle s_stats = CacheStats::getOrCreate( "AssetPath" );
+                return s_stats;
+            }
+            /** @brief 음성 결과의 계측 칸입니다(`AssetPathMissing`: 적중 = 기억한 "없음" 으로 답함, 실패 = 디스크를 훑었더니 없었음). 실패가 많고 적중이 적으면 음성 캐시가 헛돈다. */
+            static const CacheStatsHandle& getMissingStats()
+            {
+                static const CacheStatsHandle s_stats = CacheStats::getOrCreate( "AssetPathMissing" );
+                return s_stats;
+            }
+
+        private:
+            /**
+             * @brief 한 칸입니다. `_path` 가 비면 "디스크에 없다" 를 기억한 칸(음성 결과)입니다.
+             * @details 없는 파일은 나중에 생길 수 있으므로 음성 칸은 기억한 때의 `FileUtil::getCreationEpoch` 가 지금과 같은 동안만 믿는다. 있는 파일은 나중에 지워질 수 있으므로
+             *          양성 칸은 기억한 때의 `FileUtil::getRemovalEpoch` 가 지금과 같은 동안만 믿는다(`_epoch` 는 칸의 종류에 맞는 쪽 값이다). 이 프로세스가 파일을 만들면(지우면)
+             *          에포크가 올라 모든 음성(양성) 칸이 한꺼번에 낡는다. 검색 목록이 바뀔 때(`clear`)는 모든 칸을 버린다.
+             */
+            struct Entry
+            {
+                AbsolutePath _path{};
+                uint64       _epoch{ 0 };
+            };
+
+            /** @brief 칸이 믿을 만한지 가르는 에포크입니다. 음성 칸(@p path 가 빔)은 만든 횟수, 양성 칸은 지운 횟수입니다. */
+            static uint64 selectEpoch( const AbsolutePath& path, const Generation& generation ) { return path.empty() ? generation._creationEpoch : generation._removalEpoch; }
+
+            /** @brief 할당 태그입니다 — 캐시는 에셋 색인의 몫이라 부르는 쪽(스플래시 · 모듈 · 워커)의 태그가 아니다(재해시가 어디서 일어나든). */
+            static constexpr MemoryTag kMemoryTag = MemoryTag::Asset;
+            /** @brief "없음" 칸의 상한입니다. 없는 이름은 바깥 글(모드 · 콘솔 · 데이터 오타)이 끝없이 만들 수 있다. 넘으면 기억하지 않고 매번 훑는다. */
+            static constexpr uint32 kMaxMissingEntries = 4096;
+
+            mutable mutex                          _mutex{};
+            unordered_map<string, Entry> _mapEntry SW_GUARDED_BY( _mutex ){};
+            uint64 _layoutGeneration               SW_GUARDED_BY( _mutex ){ 0 }; ///< 검색 목록 · 루트 · 마운트가 바뀔 때마다 오른다
+            uint32 _missingCount                   SW_GUARDED_BY( _mutex ){ 0 }; ///< "없음" 칸 수
+        };
+
+        /** @brief 에셋 id 하나가 가리키는 디스크 자리입니다 — 도메인 루트 폴더와 그 아래 키(빈 키는 도메인 루트 자신). */
+        struct DomainLocation
+        {
+            AbsolutePath _root;
+            string       _key;
+
+            /** @brief 가리키는 디스크 경로입니다. */
+            AbsolutePath makePath() const { return _root.join( _key ); }
+        };
+
+        /** @brief `mountDiskDomain` 으로 붙인 디스크 도메인 목록입니다. 제 잠금을 가진다. */
+        class DiskDomainTable
+        {
+        public:
+            /** @brief 붙인 것이 없으면 true 입니다. 잠그지 않는다 — id 를 정규화하기 전에 묻는다. */
+            bool empty() const { return _count.load( std::memory_order_acquire ) == 0; }
+            /** @brief 붙이고 뗄 때마다 오르는 세대입니다. */
+            uint64 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
+
+            /** @brief @p domain(소문자)을 @p folder 에 붙입니다. 이미 같은 이름이 있으면 바꾸지 않고 그 폴더를 돌려준다(새로 붙였으면 없음). */
+            [[nodiscard]] optional<AbsolutePath> add( const string& domain, const AbsolutePath& folder )
+            {
+                scoped_lock<mutex>   lock{ _mutex };
+                const Mounted* const pMounted = VectorUtil::findIf( _listMounted, [&domain]( const Mounted& mounted )
+                { return mounted._domain == domain; } );
+                if ( pMounted != nullptr )
+                    return pMounted->_folder;
+                _listMounted.push_back( Mounted{ domain, folder } );
+                markChangedLocked();
+                return nullopt;
+            }
+
+            /** @brief @p domain 을 뗍니다. 붙어 있지 않았으면 false 입니다. */
+            [[nodiscard]] bool remove( const string& domain )
+            {
+                scoped_lock<mutex> lock{ _mutex };
+                const size_t       previousCount = _listMounted.size();
+                VectorUtil::removeIf( _listMounted, [&domain]( const Mounted& mounted )
+                { return mounted._domain == domain; } );
+                if ( _listMounted.size() == previousCount )
+                    return false;
+                markChangedLocked();
+                return true;
+            }
+
+            /** @brief 소문자 id 의 첫 성분이 붙인 도메인이면 그 폴더와 나머지 키입니다. */
+            [[nodiscard]] optional<DomainLocation> find( string_view lowerRel ) const
+            {
+                // 도메인 이름만인 id(`testproject`)는 그 폴더 자신이다 — 콘텐츠 트리의 도메인(`engine` · `game`)이 빈 키로 뿌리를 가리키는 것과 같다.
+                const size_t firstSlash    = lowerRel.find( '/' );
+                const bool   bNoDomainPart = firstSlash == 0 || lowerRel.empty();
+                if ( empty() || bNoDomainPart )
+                    return nullopt;
+                const string_view  domain = lowerRel.substr( 0, firstSlash );
+                const string       key    = firstSlash == string_view::npos ? string{} : string( lowerRel.substr( firstSlash + 1 ) );
+                scoped_lock<mutex> lock{ _mutex };
+                for ( const Mounted& mounted : _listMounted )
+                {
+                    if ( mounted._domain == domain )
+                        return DomainLocation{ mounted._folder, key };
+                }
+                return nullopt;
+            }
+
+            /** @brief 절대 경로 @p absolutePath 가 붙인 디스크 도메인 폴더 아래면 그 도메인의 id(`<도메인>/<폴더 아래 경로>`)입니다. */
+            [[nodiscard]] optional<string> findMountedID( const DiskPath& absolutePath ) const
+            {
+                scoped_lock<mutex> lock{ _mutex };
+                for ( const Mounted& mounted : _listMounted )
+                {
+                    string relative;
+                    if ( PathUtil::tryMakePathUnderRoot( mounted._folder.str(), absolutePath.str(), relative ) ) // 대소문자는 OS 규칙
+                        return AssetPaths::makeAssetID( mounted._domain, relative );
+                }
+                return nullopt;
+            }
+
+            /** @brief 붙인 도메인 이름을 붙인 순서로 더합니다. */
+            void collectDomains( vector<string>& outListDomain ) const
+            {
+                scoped_lock<mutex> lock{ _mutex };
+                for ( const Mounted& mounted : _listMounted )
+                {
+                    outListDomain.push_back( mounted._domain );
+                }
+            }
+
+        private:
+            struct Mounted
+            {
+                string       _domain; ///< 소문자 도메인 이름(`/` 없음)
+                AbsolutePath _folder; ///< 디스크 폴더(끝 `/` 없음)
+            };
+
+            void markChangedLocked() SW_REQUIRES_LOCK( _mutex )
+            {
+                _count.store( static_cast<uint32>( _listMounted.size() ), std::memory_order_release );
+                _generation.fetch_add( 1, std::memory_order_release );
+            }
+
+        private:
+            mutable mutex                _mutex{};
+            vector<Mounted> _listMounted SW_GUARDED_BY( _mutex ){};
+            atomic<uint64>               _generation{ 0 };
+            atomic<uint32>               _count{ 0 }; ///< `_listMounted` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
+        };
+
+        /** @brief 같은 id 가 다른 결과로 읽히게 바뀐 기록(`markReadContextChanged`)입니다. 제 잠금을 가진다. */
+        class ReadContextHistory
+        {
+        public:
+            uint64 getRevision() const { return _revision.load( std::memory_order_acquire ); }
+
+            bool isChanged( const string& key, uint64 sinceRevision ) const
+            {
+                scoped_lock<mutex> lock{ _mutex };
+                const auto         it = _mapKeyToRevision.find( key );
+                return it != _mapKeyToRevision.end() && it->second > sinceRevision;
+            }
+
+            void record( const vector<string>& listKey )
+            {
+                scoped_lock<mutex> lock{ _mutex };
+                const uint64       revision = _revision.fetch_add( 1, std::memory_order_acq_rel ) + 1;
+                for ( const string& key : listKey )
+                {
+                    _mapKeyToRevision[key] = revision;
+                }
+            }
+
+        private:
+            mutable mutex                                   _mutex{};
+            unordered_map<string, uint64> _mapKeyToRevision SW_GUARDED_BY( _mutex ){}; ///< 문맥 키 → 마지막으로 바뀐 번호
+            atomic<uint64>                                  _revision{ 0 };
+        };
+
+        PathTables         _tables{};
+        ResolvedPathCache  _pathCache{};
+        DiskDomainTable    _diskDomains{};
+        ReadContextHistory _readContextHistory{};
+
+        DiskDomainUnmountedEvent                                                       _onDiskDomainUnmounted{};    ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
+        DiskContentFileSource                                                          _diskFileSource{};           ///< 데스크톱의 기본 소스
+        Subscription::Target<const IContentFileSource, Subscription::Capacity::Single> _fileSourceTarget{};         ///< 건 소스(`setFileSource`). 읽기 스레드가 잠금 없이 읽는다
+        Subscription                                                                   _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
+        Subscription                                                                   _checkoutRuleSubscription{}; ///< 콘텐츠 트리의 읽기 전용은 체크아웃하지 않은 파일(`initialize` 가 건다)
+        atomic<int32>                                                                  _cookSessionDepth{ 0 };      ///< 열린 `CookSession` 수(`openCookSession`)
+        bool                                                                           _bInitialized{ SW_FALSE };   ///< `initialize()` 가 성공했는지(소유자가 직렬 구간에서만 쓴다)
+
+        /**
+         * @brief 전역 ID(붙인 디스크 도메인 · 작업 도메인 · `engine/…` · `dev/game/…` 같은 콘텐츠 도메인)를 도메인 루트로 매핑합니다.
+         * @param lowerRel normalizePath 한 상대 키
+         * @return 알려진 전역 ID 이고 그 루트가 있으면 도메인 루트와 그 아래 키입니다(도메인 이름만 있으면 빈 키).
+         */
+        [[nodiscard]] optional<DomainLocation> mapGlobalIDToRoot( string_view lowerRel ) const
+        {
+            // 0. 붙인 디스크 도메인(`mountDiskDomain`)은 콘텐츠 루트와 무관하게 그 폴더로 푼다.
+            const bool bAssetID = lowerRel.empty() == false && PathUtil::isAbsolutePath( lowerRel ) == false;
+            if ( bAssetID )
+            {
+                optional<DomainLocation> mounted = _diskDomains.find( lowerRel );
+                if ( mounted.has_value() )
+                    return mounted;
+            }
+            // 에셋 id 구간 판정은 접은 키 형식으로 한다(`PathKey` — 이미 접은 글이라 다시 접어도 같다).
+            const PathKey key = PathUtil::normalizePath( lowerRel );
+            // 작업 도메인은 실행 뿌리 아래다(`getScratchFolderPath`) — 처음 쓸 때 생기는 폴더라 아직 없어도 도메인이다(빈 트리의 첫 쓰기가 상대 키로 거절되지 않게).
+            const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
+            if ( bAssetID && key.isAtOrUnderComponent( scratchDomain ) )
+                return DomainLocation{ AssetPaths::getScratchFolderPath(), key.getSuffixAfterComponent( scratchDomain ) };
+
+            const AbsolutePath&                         contentRoot = _tables.get()._contentRootFolderPath;
+            const optional<AssetPathsInternal::IDParts> parts       = AssetPathsInternal::splitAssetID( lowerRel );
+            if ( contentRoot.empty() || parts.has_value() == false )
+                return nullopt;
+            // 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키).
+            DomainLocation location{ contentRoot.join( AssetPathsInternal::makeTypeFolder( *parts ) ), string( parts->_relative ) };
+            return FileUtil::isFolder( location._root ) ? optional<DomainLocation>{ std::move( location ) } : nullopt;
+        }
+
+        /**
+         * @brief 콘텐츠 도메인 루트 @p root 의 키 @p key 를 쿠킹 폴더의 같은 에셋 id 자리에서 찾습니다. 덮는 층이 없거나 @p root 가 콘텐츠 뿌리 밖(붙인 도메인 · 작업 도메인)이거나
+         *        그 자리에 파일이 없으면 빈 경로입니다. 폴더는 덮지 않는다(쿠킹 폴더에도 같은 이름의 폴더가 생겨 폴더 id 가 산출물 쪽으로 풀린다).
+         * @details 찾는 차례는 쿠킹 폴더 → 콘텐츠 루트다. 언리얼 pak 마운트 우선순위(패치 pak 이 같은 경로를 덮는다)와 같고, 유니티 Library 처럼 산출물을 원본과 다른 폴더에 둔다.
+         */
+        static AbsolutePath findInCookedOverlay( const PathTables::Table& table, const AbsolutePath& root, string_view key )
+        {
+            const bool bHasOverlay = table._cookedOverlayFolder.empty() == false && table._contentRootFolderPath.empty() == false;
+            if ( bHasOverlay == false )
+                return {};
+            const string assetID = AssetPaths::toContentAssetID( table._contentRootFolderPath, root.join( key ).str() );
+            if ( assetID.empty() || AssetPaths::isScratchAssetID( assetID ) )
+                return {};
+            const AbsolutePath cooked = table._cookedOverlayFolder.join( assetID );
+            return FileUtil::exists( cooked ) && FileUtil::isFolder( cooked ) == false ? cooked : AbsolutePath{};
+        }
+
+        /**
+         * @brief 캐시를 보지 않고 @p assetID(접은 글 @p lowerFile)를 디스크에서 풉니다. @p bCookedOverlay 면 콘텐츠 루트 자리마다 쿠킹 폴더를 먼저 본다.
+         * @return 찾은 경로입니다. 없으면 빈 경로입니다.
+         */
+        AbsolutePath resolveLoose( [[maybe_unused]] string_view assetID, const string& lowerFile, bool bCookedOverlay ) const
+        {
+            const PathTables::Table&       table = _tables.get(); // 표 하나를 잡아 그 안에서 읽는다
+            AbsolutePath                   found;
+            const optional<DomainLocation> location = mapGlobalIDToRoot( lowerFile );
+            if ( location.has_value() )
+            {
+                found = bCookedOverlay ? findInCookedOverlay( table, location->_root, location->_key ) : AbsolutePath{};
+                if ( found.empty() )
+                    found = AssetPathsInternal::findUnderRoot( location->_root, location->_key );
+#if defined( SW_PLATFORM_POSIX )
+                // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다. 키는 접은 글의 끝 조각이라 같은 길이로 원문에서 뗀다 —
+                // 붙인 디스크 도메인은 `scratch/raw` 처럼 `/` 를 담을 수 있어 첫 `/` 뒤를 키로 볼 수 없다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
+                const string raw       = PathUtil::normalizeSeparators( assetID );
+                const bool   bRetryRaw = found.empty() && lowerFile != assetID && raw.size() == lowerFile.size();
+                if ( bRetryRaw )
+                {
+                    const string rawKey = raw.substr( raw.size() - location->_key.size() );
+                    found               = AssetPathsInternal::rejectUppercaseContentFile( assetID, AssetPathsInternal::findUnderRoot( location->_root, rawKey ) );
+                }
+                // 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있고, 기록해 둔 id(쿠킹 입력 등)는 소문자뿐이라 원래 표기가 없다 — 폴더를 훑어 소문자가 같은 항목으로 푼다.
+                // 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않는다(없는 파일을 묻는 호출이 훑기를 부르지 않게).
+                if ( found.empty() )
+                {
+                    const optional<DomainLocation> mounted = _diskDomains.find( lowerFile );
+                    if ( mounted.has_value() )
+                    {
+                        const AbsolutePath hit = FileUtil::findPathIgnoringCase( mounted->_root, mounted->_key );
+                        if ( hit.empty() == false && FileUtil::exists( hit ) )
+                            found = hit;
+                    }
+                }
+#endif
+                return found;
+            }
+            for ( const AbsolutePath& root : table._listAssetFolder )
+            {
+                found = bCookedOverlay ? findInCookedOverlay( table, root, lowerFile ) : AbsolutePath{};
+                if ( found.empty() )
+                    found = AssetPathsInternal::findUnderRoot( root, lowerFile );
+                if ( found.empty() == false )
+                    return found;
+            }
+#if defined( SW_PLATFORM_POSIX )
+            if ( lowerFile != assetID )
+                found = AssetPathsInternal::rejectUppercaseContentFile( assetID, AssetPathsInternal::findAmongRoots( table._listAssetFolder, assetID ) );
+#endif
+            return found;
+        }
+    };
+
     AssetPaths::AssetPaths()
         : _pState{ make_unique<State>() }
     {
@@ -708,8 +791,8 @@ namespace sw
     {
         AssetPathsInternal::assertSerialPhase( "openCookSession" );
         const AbsolutePath  folder  = cookedFolder.empty() ? AbsolutePath{} : cookedFolder.join( {} );
-        const AbsolutePath& root    = AssetPathsInternal::getTable( *_pState )._contentRootFolderPath;
-        const AbsolutePath& current = AssetPathsInternal::getTable( *_pState )._cookedOverlayFolder;
+        const AbsolutePath& root    = _pState->_tables.get()._contentRootFolderPath;
+        const AbsolutePath& current = _pState->_tables.get()._cookedOverlayFolder;
         if ( folder.empty() )
         {
             SW_LOG_ERROR_ID( "AssetPaths.CookedFolderMissing", "Cannot open a cook session - the cooked folder is not an absolute path" );
@@ -731,7 +814,7 @@ namespace sw
             _pState->_cookSessionDepth.fetch_add( 1, std::memory_order_acq_rel );
             return true;
         }
-        (void)AssetPathsInternal::publishTable( *_pState, [&folder]( State::AssetPathTable& table )
+        _pState->_tables.publish( [&folder]( State::PathTables::Table& table )
         { table._cookedOverlayFolder = folder; } );
         clearPathCache();
         _pState->_cookSessionDepth.fetch_add( 1, std::memory_order_acq_rel );
@@ -748,7 +831,7 @@ namespace sw
         }
         if ( _pState->_cookSessionDepth.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
-        (void)AssetPathsInternal::publishTable( *_pState, []( State::AssetPathTable& table )
+        _pState->_tables.publish( []( State::PathTables::Table& table )
         { table._cookedOverlayFolder = AbsolutePath{}; } );
         clearPathCache();
     }
@@ -760,24 +843,17 @@ namespace sw
 
     uint64 AssetPaths::getReadContextRevision() const
     {
-        return _pState->_readContextRevision.load( std::memory_order_acquire );
+        return _pState->_readContextHistory.getRevision();
     }
 
     bool AssetPaths::isReadContextChanged( const string& key, uint64 sinceRevision ) const
     {
-        scoped_lock<mutex> lock{ _pState->_readContextMutex };
-        const auto         it = _pState->_mapChangedKeyToRevision.find( key );
-        return it != _pState->_mapChangedKeyToRevision.end() && it->second > sinceRevision;
+        return _pState->_readContextHistory.isChanged( key, sinceRevision );
     }
 
     void AssetPaths::markReadContextChanged( const vector<string>& listKey )
     {
-        scoped_lock<mutex> lock{ _pState->_readContextMutex };
-        const uint64       revision = _pState->_readContextRevision.fetch_add( 1, std::memory_order_acq_rel ) + 1;
-        for ( const string& key : listKey )
-        {
-            _pState->_mapChangedKeyToRevision[key] = revision;
-        }
+        _pState->_readContextHistory.record( listKey );
     }
 
     bool AssetPaths::isAssetIDChar( utf8 ch )
@@ -964,7 +1040,7 @@ namespace sw
         // 패키지에는 `Content` 가 없다(팩만) - 그때 느슨한 콘텐츠 루트는 비어 있다.
         const AbsolutePath contentRootFolderPath = FileUtil::isFolder( ProcessRoots::get()._content ) ? ProcessRoots::get()._content : AbsolutePath{};
 
-        vector<string> listSearchPriority = AssetPathsInternal::getTable( *_pState )._listSearchPriority;
+        vector<string> listSearchPriority = _pState->_tables.get()._listSearchPriority;
         if ( listSearchPriority.empty() )
         {
             // 설정을 읽기 전이라 소유자가 베이크한 설정 사본의 검색 순서를 넘긴다. 실행 중 값은 `AssetManager::ContentMount::mountContent` 가 다시 넣는다.
@@ -978,7 +1054,7 @@ namespace sw
 
         // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다). 기동 때는 게임 프리셋 전이라 활성 팩이 없다.
         vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( contentRootFolderPath, listSearchPriority );
-        (void)AssetPathsInternal::publishTable( *_pState, [&]( State::AssetPathTable& table )
+        _pState->_tables.publish( [&]( State::PathTables::Table& table )
         {
             table._contentRootFolderPath = contentRootFolderPath;
             table._listSearchPriority    = std::move( listSearchPriority );
@@ -1004,33 +1080,30 @@ namespace sw
         if ( bUnderRoot == false || AssetPathsInternal::hasForbiddenIDChar( assetID ) )
             return nullopt;
 
-        State& state = *_pState;
+        using PathCache = State::ResolvedPathCache;
         // 원문 키다 — 해시만 비교하면 충돌한 다른 파일의 경로를 조용히 돌려준다.
         string cacheKey( assetID );
 
-        // 세대는 찾기 전에 잡는다 — 찾는 동안 검색 목록이 바뀌었거나 파일이 만들어졌으면 이 결과는 낡은 채로 저장되지 못하거나(목록) 다음 조회에서 버려진다(음성).
-        const State::PathCacheGeneration generation = AssetPathsInternal::captureGeneration( state );
+        // 못 찾은 조회가 세대를 준다 — 푸는 동안 검색 목록이 바뀌었거나 파일이 만들어졌으면 이 결과는 낡은 채로 저장되지 못하거나(목록) 다음 조회에서 버려진다(음성).
+        PathCache::Lookup lookup = _pState->_pathCache.find( cacheKey );
+        if ( lookup._bHit )
         {
-            AbsolutePath cached;
-            if ( AssetPathsInternal::tryGetResolved( state, cacheKey, cached ) )
-            {
-                AssetPathsInternal::getPathStats().recordHit();
-                if ( cached.empty() )
-                    AssetPathsInternal::getMissingStats().recordHit();
-                return cached.empty() ? nullopt : optional<DiskPath>{ std::move( cached ) };
-            }
+            PathCache::getStats().recordHit();
+            if ( lookup._path.empty() )
+                PathCache::getMissingStats().recordHit();
+            return lookup._path.empty() ? nullopt : optional<DiskPath>{ std::move( lookup._path ) };
         }
-        AssetPathsInternal::getPathStats().recordMiss();
+        PathCache::getStats().recordMiss();
 
         // 쿠킹 폴더를 덮는 동안의 칸은 덮는 층을 켜고 끌 때(`openCookSession` · `closeCookSession` 의 `clearPathCache`) 버려진다. 쿠킹이 새로 쓴 산출물은
         // `FileUtil` 의 만든 횟수가 올라 "없음" 칸이 낡는다. 파일 감시(`FileChangeWatcher`)는 콘텐츠 트리만 보지만 쿠킹 폴더는 이 프로세스가 쓰므로 감시가 필요 없다.
         const string lowerFile = PathUtil::normalizePath( assetID ).str();
-        AbsolutePath found     = AssetPathsInternal::resolveLoose( state, assetID, lowerFile, true );
+        AbsolutePath found     = _pState->resolveLoose( assetID, lowerFile, true );
 
         if ( found.empty() )
-            AssetPathsInternal::getMissingStats().recordMiss();
+            PathCache::getMissingStats().recordMiss();
         // 없음도 저장한다(음성 결과) — 같은 없는 파일을 묻는 호출(선택적 파일 · 팩에만 있는 에셋)이 매번 모든 검색 루트를 훑지 않게.
-        AssetPathsInternal::storeResolved( state, std::move( cacheKey ), found, generation );
+        _pState->_pathCache.store( std::move( cacheKey ), found, lookup._generation );
         return found.empty() ? nullopt : optional<DiskPath>{ std::move( found ) };
     }
 
@@ -1040,9 +1113,9 @@ namespace sw
         const bool bUnderRoot = folderID.empty() == false && PathUtil::isAbsolutePath( folderID ) == false && PathUtil::hasParentComponent( folderID ) == false;
         if ( bUnderRoot == false || AssetPathsInternal::hasForbiddenIDChar( folderID ) )
             return;
-        State&       state       = *_pState;
+        const State& state       = *_pState;
         const string lowerFolder = PathUtil::normalizePath( folderID ).str();
-        if ( AssetPathsInternal::mapGlobalIDToRoot( state, lowerFolder ).has_value() )
+        if ( state.mapGlobalIDToRoot( lowerFolder ).has_value() )
         {
             // 도메인이 정해진 id 는 폴더가 하나다 — 대소문자 처리까지 하는 `findLooseFile` 로 푼다.
             const optional<DiskPath> found = findLooseFile( folderID );
@@ -1051,7 +1124,7 @@ namespace sw
             return;
         }
         const string rawFolder = PathUtil::normalizeSeparators( folderID );
-        for ( const AbsolutePath& root : AssetPathsInternal::getTable( state )._listAssetFolder )
+        for ( const AbsolutePath& root : state._tables.get()._listAssetFolder )
         {
             // 콘텐츠 트리는 소문자 규칙이다. 원래 표기는 대소문자를 가리는 파일시스템에서 소문자로 못 찾았을 때만 본다.
             AbsolutePath found = AssetPathsInternal::findUnderRoot( root, lowerFolder );
@@ -1072,10 +1145,10 @@ namespace sw
         string underScratch;
         if ( PathUtil::tryMakePathUnderRoot( getScratchFolderPath().str(), absolutePath.str(), underScratch ) )
             return makeAssetID( getDomainName( AssetDomainRole::Scratch ), underScratch );
-        string domainID;
         // 붙인 디스크 도메인(시나리오의 `automation/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
-        if ( AssetPathsInternal::tryGetDiskDomainID( *_pState, absolutePath, domainID ) )
-            return domainID;
+        optional<string> domainID = _pState->_diskDomains.findMountedID( absolutePath );
+        if ( domainID.has_value() )
+            return std::move( *domainID );
         return normalizeAssetID( toContentAssetID( getRootFolderPath(), absolutePath.str() ) );
     }
 
@@ -1112,17 +1185,17 @@ namespace sw
         }
         // 이미 있는 파일이면 그 디스크 경로가 답이다(덮어쓸 자리). 상대 키는 읽기가 검색 순서로 고른 그 파일이다.
         // 쿠킹 폴더를 덮는 동안에는 덮는 층을 빼고 찾는다(층은 읽기 전용이다. 원본 자리에 쓴다).
-        const bool         bCookedOverlay = AssetPathsInternal::getTable( *_pState )._cookedOverlayFolder.empty() == false;
+        const bool         bCookedOverlay = _pState->_tables.get()._cookedOverlayFolder.empty() == false;
         optional<DiskPath> existing       = bCookedOverlay ? optional<DiskPath>{} : findLooseFile( id );
         if ( bCookedOverlay )
         {
-            AbsolutePath source = AssetPathsInternal::resolveLoose( *_pState, id, id, false );
+            AbsolutePath source = _pState->resolveLoose( id, id, false );
             if ( source.empty() == false )
                 existing = std::move( source );
         }
         if ( existing.has_value() )
             return existing;
-        const optional<State::DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( *_pState, id );
+        const optional<State::DomainLocation> location = _pState->mapGlobalIDToRoot( id );
         if ( location.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetPaths.WriteRelativeKeyMissing", "'%#' is a relative key with no file yet - give the domain (e.g. game/%#) to create it", assetID, id );
@@ -1133,7 +1206,7 @@ namespace sw
         // 있는 성분은 디스크 표기를 쓰고 없는 성분부터는 id 의 표기를 쓴다. 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않고 새 성분도 소문자다(Windows 도 그대로 소문자로 잇는다).
         if constexpr ( AssetPathsInternal::kCaseSensitiveFileSystem )
         {
-            const optional<State::DomainLocation> mounted = AssetPathsInternal::findMountedDiskDomain( *_pState, id );
+            const optional<State::DomainLocation> mounted = _pState->_diskDomains.find( id );
             if ( mounted.has_value() )
                 result = FileUtil::makePathIgnoringCase( mounted->_root, mounted->_key );
         }
@@ -1160,39 +1233,18 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetPaths.MountFolderMissing", "Cannot mount disk domain '%#' - '%#' is not an existing absolute folder", domainName, diskFolder.str() );
             return false;
         }
-        const AbsolutePath& root = AssetPathsInternal::getTable( *_pState )._contentRootFolderPath;
+        const AbsolutePath& root = _pState->_tables.get()._contentRootFolderPath;
         if ( root.empty() == false && PathUtil::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot ) )
         {
             SW_LOG_ERROR_ID( "AssetPaths.MountInsideContentRoot", "Cannot mount disk domain '%#' - '%#' is inside the content root (packs-only builds would read loose assets)", domainName, diskFolder.str() );
             return false;
         }
-        // 락 안에서는 목록만 만지고, 오류는 이미 붙은 폴더를 적어 두었다가 락을 놓은 뒤에 남긴다(락을 쥔 채 로그를 부르지 않는다 — 로그 백엔드가 무엇을 하든
-        // 이 락과 얽히지 않게 한다).
-        State&       state = *_pState;
-        AbsolutePath conflictFolder;
-        bool         bConflict{ false };
+        const optional<AbsolutePath> mountedFolder = _pState->_diskDomains.add( domain, folder );
+        if ( mountedFolder.has_value() )
         {
-            scoped_lock<mutex> lock{ state._diskDomainMutex };
-            for ( const State::MountedDiskDomain& mounted : state._listDiskDomain )
-            {
-                if ( mounted._domain != domain )
-                    continue;
-                if ( mounted._folder.isSamePath( folder ) ) // 디스크 폴더다 — 접은 키로 견주면 리눅스에서 대소문자만 다른 폴더가 같아진다
-                    return true;
-                conflictFolder = mounted._folder;
-                bConflict      = true;
-                break;
-            }
-            if ( bConflict == false )
-            {
-                state._listDiskDomain.push_back( State::MountedDiskDomain{ domain, folder } );
-                state._diskDomainCount.store( static_cast<uint32>( state._listDiskDomain.size() ), std::memory_order_release );
-                state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
-            }
-        }
-        if ( bConflict )
-        {
-            SW_LOG_ERROR_ID( "AssetPaths.MountConflict", "Cannot mount disk domain '%#' at '%#' - it is already mounted at '%#'", domainName, diskFolder.str(), conflictFolder.str() );
+            if ( mountedFolder->isSamePath( folder ) ) // 디스크 폴더다 — 접은 키로 견주면 리눅스에서 대소문자만 다른 폴더가 같아진다
+                return true;
+            SW_LOG_ERROR_ID( "AssetPaths.MountConflict", "Cannot mount disk domain '%#' at '%#' - it is already mounted at '%#'", domainName, diskFolder.str(), mountedFolder->str() );
             return false;
         }
         clearPathCache();
@@ -1202,29 +1254,13 @@ namespace sw
     bool AssetPaths::unmountDiskDomain( string_view domainName )
     {
         const string domain = PathUtil::normalizePath( domainName ).str();
-        State&       state  = *_pState;
-        bool         bFound{ false };
-        {
-            scoped_lock<mutex> lock{ state._diskDomainMutex };
-            for ( auto it = state._listDiskDomain.begin(); it != state._listDiskDomain.end(); ++it )
-            {
-                if ( it->_domain == domain )
-                {
-                    state._listDiskDomain.erase( it );
-                    state._diskDomainCount.store( static_cast<uint32>( state._listDiskDomain.size() ), std::memory_order_release );
-                    state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
-                    bFound = true;
-                    break;
-                }
-            }
-        }
-        if ( bFound == false )
+        if ( _pState->_diskDomains.remove( domain ) == false )
         {
             SW_LOG_ERROR_ID( "AssetPaths.DomainNotMounted", "Cannot unmount disk domain '%#' - it is not mounted", domainName );
             return false;
         }
         clearPathCache();
-        state._onDiskDomainUnmounted.broadcast( domain );
+        _pState->_onDiskDomainUnmounted.broadcast( domain );
         return true;
     }
 
@@ -1256,25 +1292,21 @@ namespace sw
 
     bool AssetPaths::isMountedDiskDomainID( string_view assetID ) const
     {
-        if ( _pState->_diskDomainCount.load( std::memory_order_acquire ) == 0 )
+        if ( _pState->_diskDomains.empty() )
             return false;
         return assetID.empty() == false && PathUtil::isAbsolutePath( assetID ) == false &&
-               AssetPathsInternal::findMountedDiskDomain( *_pState, PathUtil::normalizePath( assetID ).str() ).has_value();
+               _pState->_diskDomains.find( PathUtil::normalizePath( assetID ).str() ).has_value();
     }
 
     uint64 AssetPaths::getDiskDomainGeneration() const
     {
-        return _pState->_diskDomainGeneration.load( std::memory_order_acquire );
+        return _pState->_diskDomains.getGeneration();
     }
 
     void AssetPaths::collectMountedDiskDomains( vector<string>& outListDomain ) const
     {
         outListDomain.clear();
-        scoped_lock<mutex> lock{ _pState->_diskDomainMutex };
-        for ( const State::MountedDiskDomain& mounted : _pState->_listDiskDomain )
-        {
-            outListDomain.push_back( mounted._domain );
-        }
+        _pState->_diskDomains.collectDomains( outListDomain );
     }
 
     const AbsolutePath& AssetPaths::getScratchFolderPath()
@@ -1286,7 +1318,7 @@ namespace sw
 
     const AbsolutePath& AssetPaths::getRootFolderPath() const
     {
-        return AssetPathsInternal::getTable( *_pState )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
+        return _pState->_tables.get()._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
     }
 
     bool AssetPaths::setSearchPriority( const vector<string>& listPriority )
@@ -1299,8 +1331,8 @@ namespace sw
             AssetPathsInternal::assertSerialPhase( "setSearchPriority" );
 
         // 검색 루트는 디스크를 보고 짓는다 — 잠금 밖에서 지은 뒤 우선순위와 함께 한 표로 갈아 끼운다.
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority );
-        (void)AssetPathsInternal::publishTable( *_pState, [&]( State::AssetPathTable& table )
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( _pState->_tables.get()._contentRootFolderPath, listPriority );
+        _pState->_tables.publish( [&]( State::PathTables::Table& table )
         {
             table._listSearchPriority = listPriority;
             if ( table._contentRootFolderPath.empty() == false )
@@ -1312,21 +1344,12 @@ namespace sw
 
     const vector<string>& AssetPaths::getSearchPriority() const
     {
-        return AssetPathsInternal::getTable( *_pState )._listSearchPriority;
+        return _pState->_tables.get()._listSearchPriority;
     }
 
     void AssetPaths::clearPathCache()
     {
-        State&                  state = *_pState;
-        const CacheStatsHandle& stats = AssetPathsInternal::getPathStats();
-        scoped_lock<mutex>      lock( state._cacheMutex );
-        // `clear()` 는 버킷 · 밀집 배열을 남긴다 — 검색 목록이 바뀐 뒤의 캐시가 자란 만큼 남지 않게 저장소까지 놓는다. 끝의 반납은 이 객체의 소멸이 한다.
-        // 세대를 올려, 이 순간 이전의 검색 목록으로 풀던 호출이 결과를 새 캐시에 넣지 못하게 한다(`storeResolved`).
-        ++state._layoutGeneration;
-        stats.addItemCount( -static_cast<int64>( state._mapResolvedPath.size() ) );
-        stats.recordClear();
-        state._mapResolvedPath   = unordered_map<string, State::ResolvedEntry>{};
-        state._missingEntryCount = 0;
+        _pState->_pathCache.clear();
     }
 
     void AssetPaths::setHostTarget( BuildTarget target )
@@ -1337,7 +1360,7 @@ namespace sw
         SW_TARGET_EXCLUDED_GROUP_TABLE( SW_COUNT_HOST_EXCLUDED_GROUP )
 #undef SW_COUNT_HOST_EXCLUDED_GROUP
         const optional<BuildTarget> excludingTarget = excludedCount > 0 ? optional<BuildTarget>{ target } : nullopt;
-        (void)AssetPathsInternal::publishTable( *_pState, [&excludingTarget]( State::AssetPathTable& table )
+        _pState->_tables.publish( [&excludingTarget]( State::PathTables::Table& table )
         { table._excludingHostTarget = excludingTarget; } );
         if ( excludedCount > 0 )
             SW_LOG_INFO_ID( "AssetPaths.HostTargetDoesNot", "Host target %# does not read %# asset groups", BuildTargetInfo::getName( target ), excludedCount );
@@ -1345,7 +1368,7 @@ namespace sw
 
     bool AssetPaths::isExcludedForHost( string_view assetPath ) const
     {
-        const optional<BuildTarget>& excludingTarget = AssetPathsInternal::getTable( *_pState )._excludingHostTarget; // 표 하나를 잡아 그 안에서 읽는다
+        const optional<BuildTarget>& excludingTarget = _pState->_tables.get()._excludingHostTarget; // 표 하나를 잡아 그 안에서 읽는다
         return excludingTarget.has_value() && isExcludedForTarget( *excludingTarget, assetPath );
     }
 
