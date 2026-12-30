@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   구역 생존 서버 권위 복제의 클라이언트(팀 1 첫 생존자) — 이동 입력(W)이 명령이 되어 서버를 거쳐 자기 판의 기록에 들어온다.
-  클라이언트 판의 기록은 서버가 받아들인 것뿐이라 RemoteCommands 가 오르면 왕복이 된 것이다. 어긋나면 로그 id `AreaSurvivalNet.Desync` 가 오류로 남는다.
+  클라이언트 판의 기록은 서버가 받아들인 것뿐이라 RemoteCommands 가 오르면 왕복이 된 것이다. 어긋나면 로그 id `MatchNet.Desync` 가 오류로 남는다.
   자리를 받기 전의 입력은 클라이언트가 버리므로 키를 누른 채 기다린다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_area_survival_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -9,6 +9,6 @@
 	<Press slot="Key.W"/>
 	<WaitUntil watch="AreaSurvivalNet.RemoteCommands" atLeast="1" timeout="180"/>
 	<Release slot="Key.W"/>
-	<Expect watch="Log.SimulationCount" key="AreaSurvivalNet.Desync" equals="0"/>
+	<Expect watch="Log.SimulationCount" key="MatchNet.Desync" equals="0"/>
 	<Pass/>
 </Scenario>

@@ -1,7 +1,7 @@
 /**
  * @file NetBattleRoyaleGameModeComponent.cpp
  * @brief 배틀로얄 미니게임(battleroyale)의 디렉터 — 혼자 하면 키트의 디렉터 그대로이고, 넷 세션이 열려 있으면 서버(리슨 호스트)의 자기장 상태를 붙은 클라이언트에 주기로 보냅니다.
- * @details 배틀로얄 키트(`Game_BattleRoyale`)와 허브의 넷 메시지 표(`HubMatchNetMessage`)를 섞는 게임 몫이다(키트는 넷 세션을 모른다). 자기장의 설정과 시드는 양쪽 씬이 같으므로
+ * @details 규칙은 `BattleRoyaleGameModeComponent` 가 하고 여기는 자기장을 공용 세션(`MatchNetSession`)에 잇는다. 자기장의 설정과 시드는 양쪽 씬이 같으므로
  *          원 상태(`BattleRoyaleZone::writeState`)만 싣는다. 클라이언트는 자기 판을 그대로 돌리고 받은 마지막 자기장만 든다.
  */
 #include "pch.h"
@@ -11,7 +11,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
-#include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two zone states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession<BattleRoyaleZoneState> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        MatchNetSession<BattleRoyaleZoneState> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
 
     NetBattleRoyaleGameModeComponent::NetBattleRoyaleGameModeComponent( GameObject& owner )

@@ -1,8 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/MatchNet/AreaSurvivalNetSession.h"
-
-#include "Core/Log/Logger.h"
+#include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalNetSession.h"
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalCatalog.h"
 
@@ -93,20 +91,5 @@ namespace sw
         command._type     = SurvivalCommandType::SetBot;
         command._value    = bBot ? 1 : 0;
         return command;
-    }
-
-    void AreaSurvivalNetTraits::reportSeated( int32 connectionID, int32 survivor )
-    {
-        SW_LOG_INFO_ID( "AreaSurvivalNet.PeerJoined", "[AreaSurvivalNet] connection %# took the remote seat of survivor %#", connectionID, survivor );
-    }
-
-    void AreaSurvivalNetTraits::reportPeerLeft( int32 connectionID )
-    {
-        SW_LOG_INFO_ID( "AreaSurvivalNet.PeerLeft", "[AreaSurvivalNet] connection %# left the match world", connectionID );
-    }
-
-    void AreaSurvivalNetTraits::reportDesync( uint32 step )
-    {
-        SW_LOG_ERROR_ID( "AreaSurvivalNet.Desync", "[AreaSurvivalNet] the server's command of step %# does not apply here - the matches diverged", step );
     }
 } // namespace sw

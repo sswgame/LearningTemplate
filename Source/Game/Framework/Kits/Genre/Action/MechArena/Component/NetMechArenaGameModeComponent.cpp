@@ -1,7 +1,7 @@
 /**
  * @file NetMechArenaGameModeComponent.cpp
  * @brief 기체 대전 미니게임(mecharena)의 디렉터 — 혼자 하면 키트의 디렉터 그대로이고, 넷 세션이 열려 있으면 서버(리슨 호스트)의 판 스냅샷을 붙은 클라이언트에 주기로 보냅니다.
- * @details 메카 키트(`Game_MechArena`)와 허브의 넷 메시지 표(`HubMatchNetMessage`)를 섞는 게임 몫이다(키트는 넷 세션을 모른다). 클라이언트는 자기 판을 그대로 돌리고 받은 마지막 스냅샷만 든다.
+ * @details 규칙은 `MechArenaGameModeComponent` 가 하고 여기는 스냅샷을 공용 세션(`MatchNetSession`)에 잇는다. 클라이언트는 자기 판을 그대로 돌리고 받은 마지막 스냅샷만 든다.
  *          스냅샷은 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다(`MechArenaSnapshot`).
  */
 #include "pch.h"
@@ -11,7 +11,8 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/Component/MechArenaGameModeComponent.h"
-#include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
+#include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -45,7 +46,7 @@ namespace sw
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two snapshots the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 200 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession<MechArenaSnapshot> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        MatchNetSession<MechArenaSnapshot> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
 
     NetMechArenaGameModeComponent::NetMechArenaGameModeComponent( GameObject& owner )

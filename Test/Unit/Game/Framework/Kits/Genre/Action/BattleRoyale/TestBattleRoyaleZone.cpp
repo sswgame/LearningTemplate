@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Character/Movement/SkydiveBody.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -297,7 +298,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, ArchiveRoundTripResumes )
 }
 
 /**
- * @brief [BattleRoyaleZoneTest] 결함: 받은 음수 남은 시간(시간을 늘린다) · 없는 단계를 받아들였다. 무한 · NaN 과 함께 거절하고 상태를 그대로 둔다. 반지름 · 자리의 범위는 본문 선언이 본다(`HubMatchNetSessionTest`)
+ * @brief [BattleRoyaleZoneTest] 결함: 받은 음수 남은 시간(시간을 늘린다) · 없는 단계를 받아들였다. 무한 · NaN 과 함께 거절하고 상태를 그대로 둔다. 반지름 · 자리의 범위는 본문 선언이 본다(`ZoneBodyIsStrict`)
  */
 SW_TEST_CASE( BattleRoyaleZoneTest, AppliedStateMustFitTheSettings )
 {
@@ -328,6 +329,32 @@ SW_TEST_CASE( BattleRoyaleZoneTest, AppliedStateMustFitTheSettings )
     SW_EXPECT_TRUE( remote.getPhase() == Stage::Final );
     SW_EXPECT_NEAR( zone.getRadius(), remote.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( zone.getNextRadius(), remote.getNextRadius(), kZoneTolerance );
+}
+
+/** @brief [BattleRoyaleZoneTest] 자기장 상태의 바이트는 그대로 돌아오고 잘린 바이트 · 남는 바이트를 거절하며, 음수 반지름 · 단계 상한 초과 · 유한하지 않은 자리는 쓰지 않는다 */
+SW_TEST_CASE( BattleRoyaleZoneTest, ZoneBodyIsStrict )
+{
+    using Util        = test::NetBodyTestUtil;
+    using ZoneMessage = Util::MessageOf<BattleRoyaleZoneState>;
+
+    BattleRoyaleZoneState state;
+    state._phaseIndex = 2;
+    state._stage      = BattleRoyaleZonePhase::Shrinking;
+    state._center     = float2{ 450.0f, 512.5f };
+    state._radius     = 100.0f;
+    state._nextRadius = 50.0f;
+    Util::expectStrict<ZoneMessage>( state );
+
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    BattleRoyaleZoneState negative = state;
+    negative._radius               = -1.0f;
+    Util::expectWriteRefused<ZoneMessage>( negative );
+    BattleRoyaleZoneState late = state;
+    late._phaseIndex           = 2000;
+    Util::expectWriteRefused<ZoneMessage>( late );
+    BattleRoyaleZoneState nowhere = state;
+    nowhere._center._x            = std::numeric_limits<float32>::infinity();
+    Util::expectWriteRefused<ZoneMessage>( nowhere );
 }
 
 /**

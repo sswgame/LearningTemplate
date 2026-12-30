@@ -1,14 +1,13 @@
 /**
  * @file NetBossRaidGameModeComponent.cpp
  * @brief 잿불 성채 레이드 미니게임(emberkeep)의 디렉터 — 혼자 하면 키트의 디렉터 그대로이고, 넷 세션이 열려 있으면 서버(리슨 호스트)의 판이 정본이라 사람 여럿이 같은 보스 · 단계 · 보상을 봅니다.
- * @details 레이드 키트(`Game_BossRaid`)와 허브의 넷 메시지 표(`HubMatchNetMessage`)를 섞는 게임 몫이다(키트는 넷 세션을 모른다).
+ * @details 규칙은 `BossRaidGameModeComponent` 가 하고 여기는 판(`BossRaidSnapshot`)과 조작을 공용 세션(`MatchNetSession`)에 잇는다.
  *          호스트는 공격대 0 번이고 원격 사람은 온 차례대로 1 번부터 맡는다. 원격 사람의 조작(`BossRaidMemberInput`)은 호스트 판의 그 공격대원을 몰고,
  *          자동 플레이를 켠 사람과 떠난 사람의 자리는 동료 판단이 다시 맡는다. 준비 화면(관문 · 편성)은 호스트가 고른다(공격대장이 관문을 정하는 로스트아크와 같다).
  *          shortcut: 원격 사람의 직업 · 갈래는 호스트가 정한 편성의 동료 자리 그대로다, 준비 화면을 사람마다 따로 복제할 때 자리별 빌드를 싣는다.
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/Duration.h"
@@ -16,7 +15,8 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.h"
-#include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
+#include "Game/Framework/Runtime/Base/Network/RemoteSeatTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -52,7 +52,7 @@ namespace sw
     private:
         /** @brief 클라이언트: 새로 온 판을 덮고, 조작을 올리고, 내 공격대원을 그 조작으로 바로 움직여 보입니다. */
         void followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime );
-        /** @brief 클라이언트: 모인 조작을 때(`HubInputPacer`)에 맞춰 올립니다. */
+        /** @brief 클라이언트: 모인 조작을 때(`MatchInputPacer`)에 맞춰 올립니다. */
         void sendChangedInput();
         /** @brief 호스트: 떠난 사람의 공격대원을 동료 판단에 돌려주고 받은 조작을 겁니다. */
         void applyRemoteInputs();
@@ -63,17 +63,17 @@ namespace sw
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two raid states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession<BossRaidSnapshot, BossRaidMemberInput> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        MatchNetSession<BossRaidSnapshot, BossRaidMemberInput> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
-        HubRemoteSeatTable _seatTable; ///< 서버: 원격 연결이 맡은 공격대원
+        RemoteSeatTable<> _seatTable; ///< 서버: 원격 연결이 맡은 공격대원
         PROPERTY( NoSave )
-        vector<HubReceivedInput<BossRaidMemberInput>> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
+        vector<MatchReceivedInput<BossRaidMemberInput>> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
         PROPERTY( NoSave )
         vector<int32> _listConnection; ///< 서버: 이번 판을 받을 연결
         PROPERTY( NoSave )
         BossRaidMemberInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
         PROPERTY( NoSave )
-        HubInputPacer _inputPacer; ///< 클라이언트: 조작을 올릴 때
+        MatchInputPacer _inputPacer; ///< 클라이언트: 조작을 올릴 때
         PROPERTY( NoSave )
         uint32 _sendTick; ///< 서버: 보낸 판의 차례. 세션과 함께 `startGame` 이 다시 센다
         PROPERTY( NoSave )
@@ -109,7 +109,7 @@ namespace sw
         _sendTick         = 0;
         _seenTick         = 0;
         _remoteInputCount = 0;
-        _seatTable.clear();
+        _seatTable.initialize( 1, BossRaidEncounter::kPartySize );
         _inputPacer.reset();
         return BossRaidGameModeComponent::startGame() && _session.open();
     }
@@ -139,8 +139,8 @@ namespace sw
         _session.collectInWorld( _listConnection );
         for ( const int32 connectionID : _listConnection )
         {
-            const int32 member    = _seatTable.assign( connectionID, BossRaidEncounter::kPartySize );
-            const bool  bSeated   = member != constant::InvalidIndex::kInt32;
+            const int32 member    = _seatTable.assign( connectionID )._seat;
+            const bool  bSeated   = member != RemoteSeat::kNoSeat;
             snapshot._localMember = bSeated ? member : BossRaidSnapshot::kNoMember; // 자리가 다 찼으면 구경만 한다
             snapshot._inputAck    = bSeated ? listInputAck[static_cast<size_t>( member )] : 0u;
             _session.sendTo( connectionID, snapshot, isMatchEnded() );
@@ -150,7 +150,7 @@ namespace sw
     void NetBossRaidGameModeComponent::applyRemoteInputs()
     {
         _session.takeInputs( _listRemoteInput );
-        for ( const HubReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
+        for ( const MatchReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
         {
             if ( remote._bLeft == SW_TRUE )
                 _seatTable.release( remote._connection );
@@ -160,20 +160,20 @@ namespace sw
             if ( _seatTable.isSeated( member ) == false )
                 releaseMember( member );
         }
-        for ( const HubReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
+        for ( const MatchReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
         {
             // 공격대원은 보낸 연결의 자리가 정한다(메시지의 값을 믿지 않는다). 자리 없는 연결(구경 · 떠남 · 아직 판을 받지 못함)의 조작은 버린다
-            const int32 member = _seatTable.getSeat( remote._connection );
-            if ( member == constant::InvalidIndex::kInt32 )
+            const RemoteSeat* const pSeat = _seatTable.find( remote._connection );
+            if ( pSeat == nullptr || pSeat->_seat == RemoteSeat::kNoSeat )
                 continue;
-            applyMemberInput( member, remote._input );
+            applyMemberInput( pSeat->_seat, remote._input );
             _remoteInputCount += remote._input._bAutoPlay == SW_FALSE ? 1 : 0;
         }
     }
 
     void NetBossRaidGameModeComponent::followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime )
     {
-        // 같은 차례는 한 번만 덮는다. 거절된 판(`applyHostSnapshot` 이 경고를 남긴다)도 그 차례는 다시 읽지 않는다 — 콘텐츠가 다른 빌드는 세션의 와이어 판이 이미 끊는다
+        // 같은 차례는 한 번만 덮는다. 거절된 판(`applyHostSnapshot` 이 경고를 남긴다)도 그 차례는 다시 읽지 않는다. 형식이 다른 빌드의 판은 세션이 읽지 않아 여기 오지 않는다
         if ( snapshot._tick != _seenTick )
         {
             _seenTick = snapshot._tick;

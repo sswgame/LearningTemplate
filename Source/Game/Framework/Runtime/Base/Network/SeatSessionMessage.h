@@ -18,6 +18,8 @@
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
+#include "Game/Framework/Runtime/Base/Network/RemoteSeatTable.h"
+
 #include "Foundation/Compression/VoiceChatFormat.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
@@ -146,8 +148,9 @@ namespace sw
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct SeatSessionVoiceMessage, 5, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatVoiceBody>, NetRequestLimit::kPerTick>,
                                            NetMessageBodyDesc<struct SeatSessionHeardMessage, 6, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatHeardBody>>;
 
-        static constexpr int32   kMaxSeatCount       = SeatWelcomeBody::kMaxSeatCount;
-        static constexpr int32   kNoSeat             = SeatWelcomeBody::kNoSeat;
+        static constexpr int32 kMaxSeatCount = SeatWelcomeBody::kMaxSeatCount;
+        static constexpr int32 kNoSeat       = SeatWelcomeBody::kNoSeat;
+        static_assert( kNoSeat == RemoteSeat::kNoSeat, "the welcome body carries the seat table's value" );
         static constexpr int32   kMaxStateBytes      = SeatStateBody::kMaxStateBytes;
         static constexpr int32   kMaxRecordBytes     = SeatRecord::kMaxRecordBytes;
         static constexpr int32   kMaxUnreliableState = 1000; ///< 넘으면 신뢰 채널(조각)로 보낸다
@@ -192,11 +195,9 @@ namespace sw
         void publishRecord( uint32 key, const vector<uint8>& bytes );
 
     private:
-        struct Peer
+        struct Peer : RemoteSeat
         {
             SeatInput _input{};
-            int32     _connectionID{ 0 };
-            int32     _seat{ SeatSessionMessage::kNoSeat };
             uint32    _stateSequence{ 0 };
             uint32    _voiceSequence{ 0 }; ///< 마지막으로 받은 음성 순번
             uint32    _voiceEpoch{ 0 };    ///< 이 연결의 말하는 흐름 번호
@@ -204,19 +205,15 @@ namespace sw
             uint8     _bNeedsWelcome{ SW_TRUE };
         };
 
-        Peer*       findPeerByConnection( int32 connectionID );
-        const Peer* findPeerBySeat( int32 seat ) const;
-        void        sendRecord( int32 connectionID, const SeatRecord& record );
+        void sendRecord( int32 connectionID, const SeatRecord& record );
 
     private:
-        vector<Peer>          _listPeer;
+        RemoteSeatTable<Peer> _peerTable;
         vector<SeatAction>    _listAction;
         vector<SeatHeardBody> _listVoice;
         vector<SeatRecord>    _listRecord;
         NetMessageWriter      _writer;
         INetPeers*            _pPeers;
-        int32                 _seatCount;
-        int32                 _firstRemoteSeat;
         uint32                _lastVoiceEpoch; ///< 들어온 연결마다 하나씩 올린다(0 은 호스트)
     };
 

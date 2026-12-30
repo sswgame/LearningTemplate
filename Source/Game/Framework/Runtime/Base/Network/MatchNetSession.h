@@ -1,14 +1,13 @@
 /**
- * @file HubMatchNetSession.h
- * @brief 허브 미니게임(배틀로얄 · 메카 아레나 · 비대칭 호러 · 항해 · 레이드)의 호스트 권위 상태를 같은 세션의 클라이언트에 알리는 처리기입니다.
- * @details 서버(리슨 호스트)의 판이 상태를 주기로 보내고, 붙은 클라이언트는 마지막 값을 들고 있다. 클라이언트가 올리는 것은 항해 선원 · 레이드 공격대원의 조작뿐이고 요청 상한(`NetRequestLimit`)과 대기 상한을 건다.
- *          - 판의 디렉터가 `HubMatchNetSession<상태, 조작>` 을 들고, 보내기 · 받기 · 들고 있기는 이 템플릿 하나가 한다. 메시지는 표(`HubMatchNetMessage::Table`)의 줄이다.
- *          - 항해 상태(`SeaVoyageSnapshot`)와 레이드 판(`BossRaidSnapshot`)은 연결마다 다른 칸(조작을 어디까지 치렀는지 · 맡은 자리)이 있어 디렉터가 연결마다 채워 보낸다(`sendTo`).
+ * @file MatchNetSession.h
+ * @brief 호스트 권위 판의 상태를 같은 세션의 클라이언트에 알리고 참가자의 조작을 받는 처리기입니다(배틀로얄 · 메카 아레나 · 비대칭 호러 · 항해 · 레이드).
+ * @details 서버(리슨 호스트)의 판이 상태를 주기로 보내고, 붙은 클라이언트는 마지막 값을 들고 있다. 클라이언트가 올리는 것은 조작뿐이고 요청 상한(`NetRequestLimit`)과 대기 상한을 건다.
+ *          - 판의 디렉터가 `MatchNetSession<상태, 조작>` 을 들고, 보내기 · 받기 · 들고 있기는 이 템플릿 하나가 한다. 두 형식은 `REFLECT` 구조체이고 표(`MatchNetMessage`)에 적지 않는다.
+ *          - 상태에 연결마다 다른 칸(조작을 어디까지 치렀는지 · 맡은 자리)이 있으면 디렉터가 연결마다 채워 보낸다(`sendTo`). 맡은 자리는 `RemoteSeatTable` 이 센다.
  *          - 판마다 한 처리기만 단다. 혼자 하는 판(넷 세션 없음)이면 아무것도 하지 않는다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -17,8 +16,8 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Runtime/Base/Network/MatchNetMessage.h"
 #include "Game/Framework/Runtime/Base/Network/NetMatchLink.h"
-#include "Game/Samples/Hub/MatchNet/HubMatchNetMessage.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
@@ -26,17 +25,18 @@
 #include "Foundation/Network/Message/NetMessageWriter.h"
 
 #include <type_traits>
+#include <utility>
 
 namespace sw
 {
-    /** @brief 클라이언트가 조작을 올리지 않는 판의 자리입니다(`HubMatchNetSession` 의 둘째 인자). */
-    struct HubMatchNoInput
+    /** @brief 클라이언트가 조작을 올리지 않는 판의 자리입니다(`MatchNetSession` 의 둘째 인자). */
+    struct MatchNoInput
     {
     };
 
     /** @brief 서버가 받은 조작 하나이거나, 그 연결이 떠났다는 알림입니다. */
     template <typename TInput>
-    struct HubReceivedInput
+    struct MatchReceivedInput
     {
         TInput _input{};
         int32  _connection{ 0 };
@@ -44,48 +44,22 @@ namespace sw
     };
 
     /**
-     * @class HubRemoteSeatTable
-     * @brief 서버가 원격 연결에 맡긴 자리입니다. 0 번은 호스트이고 원격은 온 차례대로 빈 번호 가운데 가장 앞을 맡습니다.
+     * @class MatchInputPacer
+     * @brief 클라이언트가 호스트에 조작을 올릴 때를 정합니다. 바뀐 조작은 `kInterval` 을 띄워 올리고, 바뀌지 않아도 `kRefresh` 마다 올립니다.
      */
-    class HubRemoteSeatTable
-    {
-    public:
-        /** @brief @p connectionID 의 자리입니다. 없으면 @p seatCount 안의 빈 번호를 맡깁니다. 자리가 다 찼으면 `constant::InvalidIndex::kInt32` 입니다. */
-        int32 assign( int32 connectionID, int32 seatCount );
-        /** @brief @p connectionID 의 자리입니다. 맡은 적이 없으면 `constant::InvalidIndex::kInt32` 입니다. */
-        int32 getSeat( int32 connectionID ) const;
-        bool  isSeated( int32 seat ) const { return VectorUtil::containsBy<&RemoteSeat::_seat>( _listSeat, seat ); }
-        void  release( int32 connectionID ) { (void)VectorUtil::removeSingleBy<&RemoteSeat::_connection>( _listSeat, connectionID ); }
-        void  clear() { _listSeat.clear(); }
-
-    private:
-        struct RemoteSeat
-        {
-            int32 _connection{ 0 };
-            int32 _seat{ 0 };
-        };
-
-    private:
-        vector<RemoteSeat> _listSeat{};
-    };
-
-    /**
-     * @class HubInputPacer
-     * @brief 클라이언트가 호스트에 조작을 올릴 때를 정합니다(항해 선원 · 레이드 공격대원). 바뀐 조작은 `kInterval` 을 띄워 올리고, 바뀌지 않아도 `kRefresh` 마다 올립니다.
-     */
-    class HubInputPacer
+    class MatchInputPacer
     {
     public:
         static constexpr Duration kInterval = Duration::fromMilliseconds( 50 );
         static constexpr Duration kRefresh  = Duration::fromSeconds( 1 ); ///< 호스트가 판을 다시 열거나 조작을 버려도 이 안에 잡은 축과 맡은 자리를 다시 안다
 
-        HubInputPacer()
+        MatchInputPacer()
             : _sinceSent{ 0.0f }
             , _bSent{ SW_FALSE }
         {
         }
 
-        void reset() { *this = HubInputPacer{}; }
+        void reset() { *this = MatchInputPacer{}; }
         void advance( GameSeconds frameTime ) { _sinceSent += frameTime.count(); }
         /** @brief 지금 올릴 차례이면 true 입니다. 첫 조작은 바뀌지 않아도 바로 올립니다(사람인지 자동 플레이인지 알린다). @p bChanged 는 마지막으로 올린 것과 다르거나 누름이 있다는 뜻입니다. */
         bool isDue( bool bChanged ) const
@@ -106,26 +80,26 @@ namespace sw
     };
 
     /**
-     * @class HubMatchNetSession
+     * @class MatchNetSession
      * @brief 넷 세션에 처리기를 달고(`open`), 서버면 상태를 보내고 클라이언트면 받은 마지막 값을 듭니다. 게임 스레드에서 씁니다.
-     * @tparam TState 서버가 보내는 판 상태(표의 `StateRow`)
-     * @tparam TInput 클라이언트가 올리는 조작(표의 `InputRow`). 올리지 않는 판은 비운다
+     * @tparam TState 서버가 보내는 판 상태
+     * @tparam TInput 클라이언트가 올리는 조작. 올리지 않는 판은 비운다
      */
-    template <typename TState, typename TInput = HubMatchNoInput>
-    class HubMatchNetSession
-        : public NetTableHandler<HubMatchNetSession<TState, TInput>, HubMatchNetMessage::Table, NetMessageDirection::Both>
+    template <typename TState, typename TInput = MatchNoInput>
+    class MatchNetSession
+        : public NetTableHandler<MatchNetSession<TState, TInput>, MatchNetMessage::Table, NetMessageDirection::Both>
     {
     public:
-        using ReceivedInput = HubReceivedInput<TInput>;
+        using ReceivedInput = MatchReceivedInput<TInput>;
 
         static constexpr int32 kMaxPendingInput = 64; ///< 판이 꺼내지 않은 조작의 상한. 연결마다 센다 — 자리 없는 연결이 남의 조작을 밀어내지 않는다
 
-        HubMatchNetSession()           = default;
-        ~HubMatchNetSession() override = default;
+        MatchNetSession()           = default;
+        ~MatchNetSession() override = default;
 
         // 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
-        HubMatchNetSession( const HubMatchNetSession& )            = delete;
-        HubMatchNetSession& operator=( const HubMatchNetSession& ) = delete;
+        MatchNetSession( const MatchNetSession& )            = delete;
+        MatchNetSession& operator=( const MatchNetSession& ) = delete;
 
         /** @brief 앞 판의 값을 잊고, 넷 세션이 열려 있으면 처리기를 답니다. 반환값은 `NetMatchLink::attach` 와 같습니다. */
         [[nodiscard]] bool open()
@@ -175,7 +149,7 @@ namespace sw
         /** @brief 클라이언트: 조작을 서버에 보냅니다. 신뢰 창이 차 넣지 못했거나 서버 · 세션 없음이면 false 이고, 부른 쪽이 한 번짜리 요청을 들고 있다가 다시 보냅니다. */
         [[nodiscard]] bool sendInput( const TInput& input )
         {
-            return isClient() && _writer.template writeMessage<HubMatchNetMessage::Table, TInput>( input ) &&
+            return isClient() && MatchNetMessage::write<MatchInputMessage>( _writer, input ) &&
                    _writer.send( _link.getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
         }
         /** @brief 서버: 지난 번 뒤에 받은 조작과 떠났다는 알림을 온 차례대로 @p outListInput 에 옮깁니다. */
@@ -185,29 +159,47 @@ namespace sw
             outListInput.swap( _listInput );
         }
 
-        /** @brief 이 판의 상태는 마지막 값으로 들고 조작은 줄에 세웁니다. 표를 함께 쓰는 다른 판의 것은 버립니다. */
-        template <typename TBody>
-        NetHandleResult receive( NetMessageKey<TBody>, [[maybe_unused]] const NetMessageContext& context, [[maybe_unused]] const TBody& body )
+        /** @brief 클라이언트: 받은 상태를 마지막 값으로 듭니다. 형식이 다르거나 깨졌으면 앞 값이 그대로입니다. */
+        NetHandleResult receive( NetMessageKey<MatchStateMessage>, const NetMessageContext& /*context*/, const MatchStateBody& body )
         {
-            if constexpr ( std::is_same_v<TBody, TState> )
+            TState state;
+            if ( MatchNetMessage::read( body._bytes, state ) == false )
+                return NetHandleResult::Malformed;
+            _remote = std::move( state );
+            return NetHandleResult::Handled;
+        }
+        /** @brief 서버: 받은 조작을 줄에 세웁니다. */
+        NetHandleResult receive( NetMessageKey<MatchInputMessage>, [[maybe_unused]] const NetMessageContext& context, [[maybe_unused]] const MatchInputBody& body )
+        {
+            if constexpr ( std::is_same_v<TInput, MatchNoInput> )
             {
-                _remote = body;
+                return NetHandleResult::Malformed;
             }
-            else if constexpr ( std::is_same_v<TBody, TInput> )
+            else
             {
+                ReceivedInput received;
+                received._connection = context._connectionID;
+                if ( MatchNetMessage::read( body._bytes, received._input ) == false )
+                    return NetHandleResult::Malformed;
                 // 판이 꺼내지 않는 동안 쌓이지 않게 상한을 넘는 것은 버린다(다음 조작이 지금 값을 다시 싣는다)
                 if ( VectorUtil::countBy<&ReceivedInput::_connection>( _listInput, context._connectionID ) < kMaxPendingInput )
-                    _listInput.push_back( ReceivedInput{ body, context._connectionID, SW_FALSE } );
+                    _listInput.push_back( std::move( received ) );
+                return NetHandleResult::Handled;
             }
-            return NetHandleResult::Handled;
+        }
+        /** @brief 명령 기록을 보내는 판의 줄입니다. 같은 월드의 상대는 같은 판을 돌리므로 올 일이 없다. */
+        template <typename TKey, typename TBody>
+        NetHandleResult receive( NetMessageKey<TKey>, const NetMessageContext& /*context*/, const TBody& /*body*/ )
+        {
+            return NetHandleResult::Malformed;
         }
         /** @brief 새 월드입니다 — 앞 월드의 값을 잊습니다. */
         void onWorldOpened( uint32 /*generation*/ ) override { reset(); }
         /** @brief 서버: 클라이언트가 이 월드를 떠났습니다. 아직 꺼내지 않은 그 연결의 조작은 떠났다는 알림으로 바뀝니다. */
         void onPeerLeftWorld( int32 connectionID ) override
         {
-            SW_LOG_INFO_ID( "HubMatchNet.PeerLeft", "[HubMatchNet] connection %# left the match world", connectionID ); // 두 프로세스 시나리오가 호스트를 끝내는 신호다
-            if constexpr ( std::is_same_v<TInput, HubMatchNoInput> == false )
+            SW_LOG_INFO_ID( "MatchNet.PeerLeft", "[MatchNet] 연결 %# 가 판의 월드를 떠났습니다", connectionID ); // 두 프로세스 시나리오가 호스트를 끝내는 신호다
+            if constexpr ( std::is_same_v<TInput, MatchNoInput> == false )
             {
                 // 이 알림은 상한과 무관하게 싣는다 — 버리면 판이 떠난 사람의 조작으로 계속 돈다
                 (void)VectorUtil::removeIf( _listInput, [connectionID]( const ReceivedInput& received )
@@ -225,8 +217,8 @@ namespace sw
          */
         void sendState( NetSendTarget target, const TState& state, bool bFinal )
         {
-            // 범위 밖 값이면 코덱이 오류를 남기고 false 다(보내지 않는다)
-            if ( canSend() && _writer.template writeMessage<HubMatchNetMessage::Table, TState>( state ) )
+            // 범위 밖 값이면 쓰기가 오류를 남기고 false 다(보내지 않는다)
+            if ( canSend() && MatchNetMessage::write<MatchStateMessage>( _writer, state ) )
                 (void)_writer.send( _link.getPeers(), target, bFinal ? NetSendMode{} : NetSendMode::failOnFull() );
         }
         void reset()

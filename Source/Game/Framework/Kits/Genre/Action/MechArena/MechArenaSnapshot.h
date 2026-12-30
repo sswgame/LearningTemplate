@@ -5,7 +5,7 @@
  *          범위 밖 정수, 255 개를 넘는 목록, `Step` 없는 실수의 범위 밖 값(1 보다 작은 판 크기)은 잘라 쓰지 않고 쓰기가 실패합니다.
  *          `Step` 이 붙은 실수(위치 0.01 m, 체력 0.1, 비율 0.001, 시간 0.01 초)는 손실 인코딩이므로 범위 밖 값을 경계로 잘라 씁니다.
  *          필드 순서가 와이어 형식입니다. 위치 범위가 `_arenaHalfSize` · `_ceiling` 이므로 그 둘이 목록보다 앞에 있습니다.
- *          장르 키트는 넷 키트를 include 하지 않습니다. 게임이 `MechArenaSimulation::makeSnapshot` 의 값을 넷 메시지 표의 본문(`NetMessageBodyDesc`)으로 싣습니다(허브 `HubMatchNetMessage`).
+ *          넷 판의 디렉터(`NetMechArenaGameModeComponent`)가 `MechArenaSimulation::makeSnapshot` 의 값을 `MatchNetSession` 으로 싣습니다.
  *          메시지 판이 이 형식의 스키마 해시라 배치가 다른 빌드와는 라우터가 끊습니다.
  */
 #pragma once

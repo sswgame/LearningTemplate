@@ -7,6 +7,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutSerializerTestAccess.h"
 
@@ -14,6 +19,19 @@ namespace sw::test
 {
     struct NetBodyTestUtil
     {
+        /** @brief 메시지 표에 줄이 없는 형식(판 복제가 바이트로 싣는 상태 · 명령)을 아래 확인에 넘길 때의 서술자입니다. */
+        template <typename TBody>
+        using MessageOf = NetMessageBodyDesc<TBody, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TBody>;
+
+        /** @brief @p payload 를 스키마 해시와 함께 쓴 바이트입니다(판 복제 메시지가 본문의 바이트 칸에 싣는 것). */
+        template <typename TPayload>
+        static vector<uint8> packPayload( const TPayload& payload )
+        {
+            BitWriter writer;
+            SW_EXPECT_TRUE( LayoutSerializer::write( payload, writer ) );
+            return writer.getBytes();
+        }
+
         /** @brief 종류 바이트 없이 본문만 쓴 바이트입니다. 쓰지 못하면 확인이 진다. */
         template <typename TMessage>
         static vector<uint8> write( const typename TMessage::Body& body )

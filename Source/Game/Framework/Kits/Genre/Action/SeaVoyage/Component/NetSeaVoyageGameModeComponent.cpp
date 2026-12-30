@@ -1,7 +1,7 @@
 /**
  * @file NetSeaVoyageGameModeComponent.cpp
  * @brief 항해 미니게임(seavoyage)의 디렉터 — 혼자 하면 키트의 디렉터 그대로이고, 넷 세션이 열려 있으면 서버(리슨 호스트)가 배 상태를 주기로 보내고 클라이언트는 그 상태를 자기 판에 덮습니다.
- * @details 항해 키트(`Game_SeaVoyage`)와 허브의 넷 메시지 표(`HubMatchNetMessage`)를 섞는 게임 몫이다(키트는 넷 세션을 모른다). 갑판 위의 사람은 배 로컬 좌표라 배가 옮겨 가도 그대로 따라간다.
+ * @details 규칙은 `SeaVoyageGameModeComponent` 가 하고 여기는 배 상태(`SeaVoyageSnapshot`)와 조작을 공용 세션(`MatchNetSession`)에 잇는다. 갑판 위의 사람은 배 로컬 좌표라 배가 옮겨 가도 그대로 따라간다.
  *          클라이언트는 조작(`SeaCrewInput`)을 올리고, 호스트 판이 자기 조작과 합쳐 배를 몬다(배를 모는 것은 호스트 하나).
  */
 #include "pch.h"
@@ -17,7 +17,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/Component/SeaVoyageGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
-#include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -48,22 +48,22 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
 
     private:
-        /** @brief 클라이언트: 모인 조작을 때(`HubInputPacer`)에 맞춰 올립니다. */
+        /** @brief 클라이언트: 모인 조작을 때(`MatchInputPacer`)에 맞춰 올립니다. */
         void sendInput( GameSeconds frameTime );
 
     private:
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two ship states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession<SeaVoyageSnapshot, SeaCrewInput> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        MatchNetSession<SeaVoyageSnapshot, SeaCrewInput> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
-        vector<HubReceivedInput<SeaCrewInput>> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
+        vector<MatchReceivedInput<SeaCrewInput>> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
         PROPERTY( NoSave )
         vector<int32> _listConnection; ///< 서버: 이번 상태를 받을 연결
         PROPERTY( NoSave )
         SeaCrewInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
         PROPERTY( NoSave )
-        HubInputPacer _inputPacer; ///< 클라이언트: 조작을 올릴 때
+        MatchInputPacer _inputPacer; ///< 클라이언트: 조작을 올릴 때
         PROPERTY( NoSave )
         uint32 _sendTick; ///< 보낸 스냅샷의 걸음 번호. 세션과 함께 `startGame` 이 다시 센다
     };
@@ -97,7 +97,7 @@ namespace sw
 
     void NetSeaVoyageGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 판이 맞지 않는 상태(카탈로그가 다른 빌드)는 메시지 판이 이미 끊는다.
+        // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 형식이 다른 빌드의 상태는 세션이 읽지 않고, 카탈로그가 달라 맞지 않는 상태는 `applyHostSnapshot` 이 거절한다.
         const SeaVoyageSnapshot* const pRemote = _session.findRemote();
         if ( pRemote != nullptr && applyHostSnapshot( *pRemote, _netSendInterval ) )
         {
@@ -106,7 +106,7 @@ namespace sw
             return;
         }
         _session.takeInputs( _listCrewInput );
-        for ( const HubReceivedInput<SeaCrewInput>& remote : _listCrewInput )
+        for ( const MatchReceivedInput<SeaCrewInput>& remote : _listCrewInput )
         {
             if ( remote._bLeft == SW_TRUE )
                 releaseCrew( remote._connection );

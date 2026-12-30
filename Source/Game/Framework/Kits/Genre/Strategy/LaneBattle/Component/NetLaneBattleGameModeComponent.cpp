@@ -9,7 +9,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/Component/LaneBattleGameModeComponent.h"
-#include "Game/Samples/Hub/MatchNet/LaneBattleNetSession.h"
+#include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

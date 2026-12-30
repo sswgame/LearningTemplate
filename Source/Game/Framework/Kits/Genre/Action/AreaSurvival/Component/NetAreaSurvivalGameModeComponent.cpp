@@ -8,8 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalNetSession.h"
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/Component/AreaSurvivalGameModeComponent.h"
-#include "Game/Samples/Hub/MatchNet/AreaSurvivalNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
