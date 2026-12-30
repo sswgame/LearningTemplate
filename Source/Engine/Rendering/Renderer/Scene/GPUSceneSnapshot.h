@@ -20,9 +20,9 @@
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderProxy.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/GPUSpriteInstanceData.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceCustomData.h"
+#include "Engine/Rendering/Renderer/Scene/GPUSpriteInstanceData.h"
 #include "Engine/Rendering/Renderer/VFX/VFXParticleOrder.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 

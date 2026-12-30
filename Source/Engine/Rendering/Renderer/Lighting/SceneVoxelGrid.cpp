@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Lighting/SceneVoxelGrid.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelGrid.h"
 
 namespace sw
 {

@@ -12,9 +12,9 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Rendering/Graphics/Lighting/SceneVoxelGrid.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelGrid.h"
 #include "Engine/Rendering/Renderer/Lighting/SceneVoxelizer.h"
 
 namespace sw::test

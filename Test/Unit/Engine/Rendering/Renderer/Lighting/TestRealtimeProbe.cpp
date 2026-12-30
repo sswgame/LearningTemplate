@@ -6,25 +6,25 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Graphics/Lighting/SceneVoxelGrid.h"
-#include "Engine/World/Environment/Sky/SkyGradient.h"
-#include "Engine/Rendering/Graphics/Lighting/SceneVoxelizeInput.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
+#include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelGrid.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelizeInput.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelizer.h"
+#include "Engine/Rendering/Visual/Component/LightProbeVolumeComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
-#include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
-#include "Engine/Rendering/Renderer/Lighting/SceneVoxelizer.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/Rendering/Visual/Component/LightProbeVolumeComponent.h"
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/SH9ColorTestAccess.h"
@@ -42,11 +42,11 @@ namespace
     /** @struct RealtimeProbeUpdaterTestAccess @brief `RealtimeProbeUpdater` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RealtimeProbeUpdaterTestAccess
     {
-        static constexpr const utf8* kPlanLayout = "planLayout";
-        static constexpr const utf8* kProjectSky = "projectSky";
+        static constexpr const utf8* kPlanLayout    = "planLayout";
+        static constexpr const utf8* kProjectSky    = "projectSky";
         static constexpr const utf8* kMakeParamRows = "makeParamRows";
         static constexpr const utf8* kMakeInputRows = "makeInputRows";
-        static constexpr const utf8* kComputeError = "computeError";
+        static constexpr const utf8* kComputeError  = "computeError";
 
         static void     planLayout( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeHistoryAllocator& history, RealtimeProbeLayout& outLayout ) { test::ReflectedMethod<void( const vector<RealtimeProbeRequest>&, const RealtimeProbeHistoryAllocator&, RealtimeProbeLayout& )>::callStatic<RealtimeProbeUpdater>( kPlanLayout, listRequest, history, outLayout ); }
         static SH9Color projectSky( const SkyGradient& sky, bool bHasSky ) { return test::ReflectedMethod<SH9Color( const SkyGradient&, bool )>::callStatic<RealtimeProbeUpdater>( kProjectSky, sky, bHasSky ); }
@@ -338,7 +338,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_REQUIRE_NOT_NULL( pWall );
     sw::SceneVoxelizeInput painted    = sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f );
     sw::SceneVoxelizeInput current    = painted;
-    sw::vector<uint32>     listWord      = paintWhole( painted )._listWord;
+    sw::vector<uint32>     listWord   = paintWhole( painted )._listWord;
     uint64                 generation = registry.getMeshChangeGeneration();
     sw::vector<uint32>     listChanged;
 
@@ -380,7 +380,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
 
     // 같은 장면이면 할 일이 없다.
     SW_EXPECT_TRUE( planOnce( {
-                                                       sw::SceneVoxelizeTarget{ &current, &current, 0u, sw::SceneVoxelizer::kNoEmission }
+                                  sw::SceneVoxelizeTarget{ &current, &current, 0u, sw::SceneVoxelizer::kNoEmission }
     } )
                         .isEmpty() );
 }
@@ -411,9 +411,9 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
     sw::SceneVoxelizeInput painted    = sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f );
     uint64                 generation = registry.getMeshChangeGeneration();
     const uint32           wordCount  = painted._grid.getWordCount();
-    sw::vector<uint32>     listWord      = paintWhole( painted )._listWord;
+    sw::vector<uint32>     listWord   = paintWhole( painted )._listWord;
     listWord.resize( static_cast<size_t>( wordCount ) * 2u, 0u ); // 뒤 절반은 정적 사본 자리
-    const sw::SceneVoxelizeInput* pPainted = nullptr;          // 정적 사본이 처음 생기는 프레임은 자리가 바뀌어 전체를 칠한다
+    const sw::SceneVoxelizeInput* pPainted = nullptr;             // 정적 사본이 처음 생기는 프레임은 자리가 바뀌어 전체를 칠한다
     sw::SceneVoxelizeInput        current  = painted;
 
     for ( const float32 x : { -0.5f, 0.0f, 0.5f } )
@@ -585,8 +585,8 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
 SW_TEST_CASE( SceneVoxelizerTest, SliceCountFollowsTriangleSize )
 {
     const sw::SceneVoxelGrid grid   = sw::SceneVoxelGrid::make( sw::AABB{
-                                                                  sw::float3{  0.0f,  0.0f,   0.0f},
-                                                                  sw::float3{128.0f, 16.0f, 128.0f}
+                                                                    sw::float3{  0.0f,  0.0f,   0.0f},
+                                                                    sw::float3{128.0f, 16.0f, 128.0f}
     },
                                                                 1.0f );
     const sw::AABB           bounds = grid.getBounds();
@@ -595,10 +595,10 @@ SW_TEST_CASE( SceneVoxelizerTest, SliceCountFollowsTriangleSize )
     SW_EXPECT_EQUAL( 1u, sw::SceneVoxelizer::computeSliceCount( grid, grid.getFullRange(), bounds, 128u * 128u ) );
     sw::SceneVoxelGrid::CellRange range{};
     SW_REQUIRE_TRUE( grid.tryGetCellRange( sw::AABB{
-                                             sw::float3{4.5f, 4.5f, 4.5f},
-                                             sw::float3{7.5f, 5.5f, 4.6f}
+                                               sw::float3{4.5f, 4.5f, 4.5f},
+                                               sw::float3{7.5f, 5.5f, 4.6f}
     },
-                                         range ) );
+                                           range ) );
     SW_EXPECT_EQUAL( 4u, sw::SceneVoxelizer::computeSliceCount( grid, range, bounds, 1u ) ); // 다시 칠할 구간의 줄만 나눈다
 }
 
@@ -608,8 +608,8 @@ SW_TEST_CASE( SceneVoxelizerTest, SliceCountFollowsTriangleSize )
 SW_TEST_CASE( SceneVoxelizerTest, PlanSharesMeshesAndRepaintsWholeOnShapeChange )
 {
     sw::SceneVoxelizeInput scene;
-    scene._grid                           = makeFourMeterGrid();
-    const sw::shared_ptr<sw::Mesh>   cube = sw::PrimitiveMeshBuilder::createBuiltinCube();
+    scene._grid                                          = makeFourMeterGrid();
+    const sw::shared_ptr<sw::Mesh>                  cube = sw::PrimitiveMeshBuilder::createBuiltinCube();
     sw::vector<sw::SceneVoxelizeInput::VoxelSource> listSource;
     for ( uint32 index = 0; index < 2u; ++index )
     {
@@ -1109,8 +1109,8 @@ SW_TEST_CASE( RealtimeProbeTest, InputRowsFollowLightsAndSky )
         RealtimeProbeUpdaterTestAccess::makeInputRows( listRequest, sw::SH9ColorTestAccess::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( listLight.data(), listLight.size() ), listResult );
         return listResult;
     };
-    const sw::vector<sw::float4> listRow   = makeRows( listLight );
-    const auto                   isSame = [&listRow]( const sw::vector<sw::float4>& listOther )
+    const sw::vector<sw::float4> listRow = makeRows( listLight );
+    const auto                   isSame  = [&listRow]( const sw::vector<sw::float4>& listOther )
     { return listRow.size() == listOther.size() && sw::Memory::compare( listRow.data(), listOther.data(), listRow.size() * sizeof( sw::float4 ) ) == 0; };
 
     sw::vector<sw::GPULight> listChanged  = listLight;
@@ -1191,8 +1191,8 @@ SW_TEST_CASE( RealtimeProbeTest, EmissionFollowsMaterialInstanceOverrides )
     pVolume->setSpacing( 2.0f );
     pVolume->setRealtime( true );
     sw::AnimatedValue intensity{};
-    intensity._channelCount = 1;
-    intensity._arrChannel[0]  = 1.0;
+    intensity._channelCount  = 1;
+    intensity._arrChannel[0] = 1.0;
     SW_REQUIRE_TRUE( pVolume->writeAnimatedValue( "_realtimeEmissiveIntensity", intensity ) );
     sw::MeshComponent* pEmitter = addCube( pObjects, "Emitter", sw::float3{ 0.0f, 0.0f, 0.0f }, emissive.get(), true );
     SW_REQUIRE_NOT_NULL( pEmitter );
@@ -1333,9 +1333,9 @@ SW_TEST_CASE( RealtimeProbeTest, ReleaseClearsProbeUAVDenial )
     SW_EXPECT_LOG( "RHI.BindlessRegisterFailed" ); // UAV 등록 실패를 장치 쪽도 남긴다
     sw::test::FakeRHIDevice device;
     device._bFailBufferUAV = SW_TRUE;
-    const sw::vector<sw::GPULight>                    listEmpty;
+    const sw::vector<sw::GPULight>                     listEmpty;
     const sw::shared_ptr<const sw::vector<sw::float4>> pProbe = sw::make_shared<const sw::vector<sw::float4>>( size_t( 9 ), sw::float4{} );
-    sw::GPULightBuffer                                lightBuffer;
+    sw::GPULightBuffer                                 lightBuffer;
     lightBuffer.populate( listEmpty, listEmpty, listEmpty, pProbe, true );
     {
         const sw::RHIUploadPhase phase = sw::RHIUploadPhaseTestAccess::open( device );

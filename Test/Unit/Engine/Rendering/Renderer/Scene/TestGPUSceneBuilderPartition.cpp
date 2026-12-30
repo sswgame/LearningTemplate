@@ -15,17 +15,17 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
-#include "Engine/Rendering/Graphics/Core/RenderState.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/Rendering/Renderer/Scene/GPUInstanceHighlight.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
@@ -74,7 +74,9 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     using Access                        = GPUSceneBuilderTestAccess;
     const shared_ptr<Mesh>     pMesh    = Mesh::create( MeshCPUAccess::Keep );
     const shared_ptr<Material> material = Material::create();
-    const uint32               outline  = GPUInstanceHighlight::pack( InstanceHighlight{ InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f } } );
+    const uint32               outline  = GPUInstanceHighlight::pack( InstanceHighlight{
+        InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f }
+    } );
     constexpr uint32           kAbsent  = Access::kAbsent;
 
     GPUSceneBuilder builder;
@@ -82,7 +84,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
 
     // 강조 없는 칸 1 이 빠지고 칸 4 가 들어온다.
     const vector<uint32> listFirst{ 0u, kAbsent, outline, 0u, 0u };
-    GPUSceneSnapshot previous = Access::capture( builder );
+    GPUSceneSnapshot     previous = Access::capture( builder );
     SW_EXPECT_FALSE( Access::populateSlots( builder, pMesh, material, listFirst, true, vector<uint32>{ 4u }, vector<uint32>{ 1u } ) );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
     SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
@@ -247,7 +249,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSerial )
 {
-    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 거짓이면 `FrameJob` 이 그 자리에서 돌려 합류를 빼도 통과한다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() );                      // 거짓이면 `FrameJob` 이 그 자리에서 돌려 합류를 빼도 통과한다
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
 
     constexpr uint32         kSourceCount = 6000u;
@@ -273,8 +275,8 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
         GPUSkinPaletteCollector::PaletteSource& source = listSource[index];
-        source._pListPalette                               = &listPalette[index];
-        source._pListMorphWeight                           = &listWeight[index];
+        source._pListPalette                           = &listPalette[index];
+        source._pListMorphWeight                       = &listWeight[index];
         source._pOwner                                 = nullptr;
         source._method                                 = index % 7u == 0u ? SkinningMethod::DualQuaternion : SkinningMethod::Linear;
         listExpectedFirstRow.push_back( static_cast<uint32>( listExpectedRow.size() ) );
@@ -380,9 +382,9 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParticleViewOrdersRewriteTheTailAfte
     sorter.clear( particles );
 
     // CPU 방출기 하나와 GPU 방출기 하나, 둘 다 뷰마다 순서를 만든다. 먼 쪽(GPU)이 앞에 선다.
-    GPUParticleBatch& cpuBatch = particles._listBatch.emplace_back();
-    cpuBatch._source           = shared_ptr<const vector<GPUParticle>>( make_shared<vector<GPUParticle>>( kParticleCount ) );
-    cpuBatch._sortMode         = VFXSortMode::ViewDepth;
+    GPUParticleBatch& cpuBatch     = particles._listBatch.emplace_back();
+    cpuBatch._source               = shared_ptr<const vector<GPUParticle>>( make_shared<vector<GPUParticle>>( kParticleCount ) );
+    cpuBatch._sortMode             = VFXSortMode::ViewDepth;
     shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
     pDef->_maxParticles            = kPoolSize;
     VFXGPUEmitterRequest request;

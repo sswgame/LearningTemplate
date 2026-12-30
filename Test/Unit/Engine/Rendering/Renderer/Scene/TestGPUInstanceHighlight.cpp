@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
+#include "Engine/Rendering/Renderer/Scene/GPUInstanceHighlight.h"
 
 #include "Framework/TestCaseRegistration.h"
 

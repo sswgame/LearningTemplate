@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Visual/PlanarReflectionComponent.h"
+#include "Engine/Rendering/Visual/Component/PlanarReflectionComponent.h"
 
 #include "Core/Log/Logger.h"
 
