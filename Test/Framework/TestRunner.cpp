@@ -3,6 +3,7 @@
 #include "Framework/TestRunner.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/SourcePathUtil.h"
@@ -488,10 +489,12 @@ namespace sw::test
                 return fromClock;
             }
 
-            /** @brief 이 실행 파일을 @p listArgument 로 자식으로 띄워 끝까지 기다립니다. 시한을 넘기면 죽이고 `_bTimedOut` 이다. 띄우지 못하면 실패로 적는다(케이스 안에서만 부른다). */
+            /** @brief @p roleName 의 자식 역할 등록 줄입니다. 없으면 nullptr 입니다. */
+            [[nodiscard]] static const TestCaseRegistration* findChildRole( string_view roleName );
             /** @brief 자식이 여는 모듈 인자입니다 — 그 케이스가 등록된 이미지의 이름(`_location.file_name()` 은 그 이미지의 글자다). 자식은 그 모듈과 의존만 연다(`--test-child-module`). */
             [[nodiscard]] static string makeChildModuleArgument( const TestCaseRegistration& testCase );
-            static void                 launchSelf( vector<string> listArgument, Duration timeout, ChildRunResult& outResult );
+            /** @brief 이 실행 파일을 @p listArgument 로 자식으로 띄워 끝까지 기다립니다. 시한을 넘기면 죽이고 `_bTimedOut` 이다. 띄우지 못하면 실패로 적는다(케이스 안에서만 부른다). */
+            static void launchSelf( vector<string> listArgument, Duration timeout, ChildRunResult& outResult );
             /** @brief 격리 케이스(`._bIsolated`) 하나를 자식에서 돌리고 결과를 지금 케이스에 적습니다. 자식이 0 이 아닌 종료 코드면 출력 꼬리와 함께 실패다. */
             static void runIsolated( const TestCaseRegistration& testCase, Duration timeout );
         };
@@ -717,17 +720,8 @@ namespace sw::test
 
     ChildRunResult ChildRunResult::runChildRole( string_view roleName, string_view argument, Duration timeout )
     {
-        ChildRunResult              result;
-        const TestCaseRegistration* pRole = nullptr;
-        {
-            TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
-            scoped_lock<mutex>            lock{ registry._mutex };
-            for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
-            {
-                if ( pCase->_bChildRole && roleName == pCase->_pName )
-                    pRole = pCase;
-            }
-        }
+        ChildRunResult                    result;
+        const TestCaseRegistration* const pRole = TestRunnerInternal::findChildRole( roleName );
         if ( pRole == nullptr )
         {
             StringBuilder<constant::buffer::kMax256> message;
@@ -751,6 +745,27 @@ namespace sw::test
         }
         TestRunnerInternal::launchSelf( std::move( listArgument ), timeout, result );
         return result;
+    }
+
+    const TestCaseRegistration* TestRunnerInternal::findChildRole( string_view roleName )
+    {
+        Registry&          registry = getRegistry();
+        scoped_lock<mutex> lock{ registry._mutex };
+        for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
+        {
+            if ( pCase->_bChildRole && roleName == pCase->_pName )
+                return pCase;
+        }
+        return nullptr;
+    }
+
+    bool TestRunner::isCoreChildRole( string_view roleName )
+    {
+        const TestCaseRegistration* const pRole = TestRunnerInternal::findChildRole( roleName );
+        if ( build::kStaticModules || pRole == nullptr )
+            return false;
+        const source_location frameworkSite = source_location::current(); // 파일 이름 글자가 이 이미지에 있다
+        return sw::DynamicLibraryTestAccess::findImageNameContaining( pRole->_location.file_name() ) == sw::DynamicLibraryTestAccess::findImageNameContaining( frameworkSite.file_name() );
     }
 
     string TestRunnerInternal::makeChildModuleArgument( const TestCaseRegistration& testCase )
