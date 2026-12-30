@@ -425,13 +425,13 @@
 		<entry key="EdPlugin.BTreeLinkNotAllowed"
 		       source="That link is not allowed (the root cannot move; a leaf or a full decorator cannot take a child; no loops)">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.BTreeLinkNotDeletable"
 		       source="Links cannot be deleted - delete the node or link it to another parent">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.BTreeLoaded" source="Loaded">
@@ -442,12 +442,12 @@
 		<entry key="EdPlugin.BTreeNodeCannotTakeChild"
 		       source="That node cannot take a child here (a leaf, a decorator that already has one, or the depth limit)">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.BTreeNotSavedRefused" source="Not saved - the file is read-only or changed on disk">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.BTreeReadFailed" source="The file could not be read">
@@ -457,22 +457,22 @@
 		</entry>
 		<entry key="EdPlugin.BTreeSaved" source="Saved">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.BTreeSavedWithProblems" source="Saved with problems - the game will not load this tree">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.BTreeSelectParentFirst" source="Select the parent node first">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.BTreeWriteFailed" source="The file could not be written">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.ClearTarget" source="Clear target">

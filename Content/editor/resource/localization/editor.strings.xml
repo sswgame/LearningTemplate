@@ -2465,7 +2465,7 @@
 		<entry key="EdFormat.MaskMissingBones"
 		       source="Not in the skeleton: {bones}. The game drops this mask until they are fixed.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Max"
@@ -2819,7 +2819,7 @@
 		</entry>
 		<entry key="EdFormat.UsedByLayer" source="Used by layer ''{layer}''">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.ValidationFailedWarnings"
@@ -3396,7 +3396,7 @@
 		</entry>
 		<entry key="EdSection.BoneMasks" source="Bone Masks">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.CPUScopes" source="CPU Scopes">
@@ -3531,7 +3531,6 @@
 		</entry>
 		<entry key="EdSection.Layers" source="Layers">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
@@ -3613,7 +3612,7 @@
 		</entry>
 		<entry key="EdSection.SkeletonView" source="Skeleton view">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.State" source="State">
@@ -4135,7 +4134,7 @@
 		</entry>
 		<entry key="EdText.AddBone" source="Add Bone">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.AddDataLayer" source="Add Data Layer">
@@ -4155,12 +4154,12 @@
 		</entry>
 		<entry key="EdText.AddLayer" source="Add Layer">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.AddMask" source="Add Mask">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.AddRow" source="Add row">
@@ -5517,7 +5516,7 @@
 		</entry>
 		<entry key="EdVerb.Remove" source="Remove">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
@@ -5530,7 +5529,7 @@
 		</entry>
 		<entry key="EdVerb.Reset" source="Reset">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp</item>
@@ -5720,12 +5719,12 @@
 		</entry>
 		<entry key="EdWidget.Blend" source="Blend">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Clip" source="Clip">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Collapse" source="Collapse">
@@ -5765,7 +5764,7 @@
 		</entry>
 		<entry key="EdWidget.HalfLife" source="Half Life">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.ItemName" source="Item Name">
@@ -5795,17 +5794,17 @@
 		</entry>
 		<entry key="EdWidget.Loop" source="Loop">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Mask" source="Mask">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Name" source="Name">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
@@ -5873,7 +5872,7 @@
 		</entry>
 		<entry key="EdWidget.Preset" source="Preset">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Preview" source="Preview">
@@ -5913,7 +5912,7 @@
 		</entry>
 		<entry key="EdWidget.Skeleton" source="Skeleton">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Sources" source="Sources">
@@ -5953,12 +5952,12 @@
 		</entry>
 		<entry key="EdWidget.Weight" source="Weight">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.WeightParam" source="Weight Param">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Edit" source="Edit" context="EditorMenuText._label">
@@ -5969,13 +5968,13 @@
 		<entry key="EditorAnimationGraph.AddBoneMaskTip"
 		       source="Add a bone mask. It starts at the root bone of the picked skeleton; without one, rename its bones to match your skeleton.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.AddLayerTip"
 		       source="Add a layer. Layers stack in list order; the last one is on top.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.AddPoseNodeSection" source="Pose nodes">
@@ -6003,13 +6002,13 @@
 		<entry key="EditorAnimationGraph.BoneMaskChildrenTip"
 		       source="Checked: the weight spreads to every child bone. Unchecked: only this bone.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.BoneMaskPresetTip"
 		       source="Drop a .bonemask.xml preset to use it; its bones are then read-only here. Clear it to keep the bones in this graph.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.ConditionOpTip"
@@ -6037,42 +6036,42 @@
 		<entry key="EditorAnimationGraph.LayerBlendTip"
 		       source="Override replaces the masked bones; Additive adds the clip's difference from its first frame.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.LayerClipTip" source="Clip this layer plays (its name in the clip folder).">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.LayerHalfLifeTip"
 		       source="When the layer restarts, blend out of the interrupted pose with this half-life. 0 switches at once.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.LayerMaskTip"
 		       source="Bones the layer affects. (all bones) applies it to the whole skeleton.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.LayerOrderTip"
 		       source="Move the selected layer up or down. Order changes the result: later layers are applied on top.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.LayerWeightParamTip"
 		       source="Animator parameter that drives the weight every frame (clamped to 0..1). Leave empty to use Weight.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.LayerWeightTip"
 		       source="How much of the layer pose is applied. Ignored while Weight Param is set.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.LinkSelectedTip"
@@ -6089,51 +6088,51 @@
 		<entry key="EditorAnimationGraph.MaskNoSkeletonHint"
 		       source="Enter a skeleton to see the weight of every bone and paint it.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.MaskPickBoneHint" source="Pick a bone above to paint its weight.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.MaskSkeletonTip"
 		       source="Skeleton to check and paint this mask against. It is not saved in the graph.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.NoBoneMasksHint"
 		       source="No bone masks. A mask chooses the bones a layer affects and how strongly.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.NoLayersHint"
 		       source="No layers. A layer plays one clip over the state machine pose, on the bones of its mask.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.PaintBone" source="Paint bone">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.PaintBoneTip"
 		       source="Set this weight on this bone only. Its children keep their weight.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.PaintSubtree" source="Paint subtree">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.PaintSubtreeTip" source="Set this weight on the bone and every child bone.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.PlayTip"
@@ -6198,7 +6197,7 @@
 		<entry key="EditorAnimationGraph.ResetBoneTip"
 		       source="Remove this bone's entries so it takes its parent's weight again.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.SaveTip" source="Write the graph and its node layout to the asset file.">

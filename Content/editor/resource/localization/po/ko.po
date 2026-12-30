@@ -2463,7 +2463,7 @@ msgctxt "EdFormat.LeftTrigger"
 msgid "Left Trigger:  {leftTrigger}"
 msgstr "왼쪽 트리거:  {leftTrigger}"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdFormat.MaskMissingBones"
 msgid "Not in the skeleton: {bones}. The game drops this mask until they are fixed."
 msgstr "스켈레톤에 없는 본: {bones}. 고치기 전까지 게임은 이 마스크를 버립니다."
@@ -2803,7 +2803,7 @@ msgctxt "EdFormat.UsedByFileS"
 msgid "{sW_EDITORICON} Used by {referrerCount, plural, one {# file} other {# files}}. They will name a missing asset."
 msgstr "{sW_EDITORICON} 파일 {referrerCount}개가 씁니다. 그 파일들은 없는 에셋을 가리키게 됩니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdFormat.UsedByLayer"
 msgid "Used by layer ''{layer}''"
 msgstr "레이어 ''{layer}'' 가 씁니다"
@@ -3370,7 +3370,7 @@ msgctxt "EdSection.Bindings"
 msgid "Bindings"
 msgstr "바인딩"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdSection.BoneMasks"
 msgid "Bone Masks"
 msgstr "뼈 마스크"
@@ -3505,7 +3505,6 @@ msgctxt "EdSection.KeyboardStatus"
 msgid "Keyboard Status"
 msgstr "키보드 상태"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdSection.Layers"
 msgid "Layers"
@@ -3587,7 +3586,7 @@ msgctxt "EdSection.Sections"
 msgid "Sections"
 msgstr "구역"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdSection.SkeletonView"
 msgid "Skeleton view"
 msgstr "스켈레톤 보기"
@@ -4099,7 +4098,7 @@ msgctxt "EdText.AddAnimation"
 msgid "Add Animation"
 msgstr "애니메이션 추가"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdText.AddBone"
 msgid "Add Bone"
 msgstr "뼈 추가"
@@ -4119,12 +4118,12 @@ msgctxt "EdText.AddKey"
 msgid "Add key"
 msgstr "키 추가"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdText.AddLayer"
 msgid "Add Layer"
 msgstr "레이어 추가"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdText.AddMask"
 msgid "Add Mask"
 msgstr "마스크 추가"
@@ -5434,7 +5433,7 @@ msgctxt "EdVerb.Reload"
 msgid "Reload"
 msgstr "다시 읽기"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Asset/Catalog/CatalogGraphPanel.cpp
 #: Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp
 #: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
@@ -5447,7 +5446,7 @@ msgctxt "EdVerb.Remove"
 msgid "Remove"
 msgstr "제거"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
 #: Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp
 #: Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp
@@ -5628,12 +5627,12 @@ msgctxt "EdWidget.Auto"
 msgid "Auto"
 msgstr "자동"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.Blend"
 msgid "Blend"
 msgstr "블렌드"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.Clip"
 msgid "Clip"
 msgstr "클립"
@@ -5673,7 +5672,7 @@ msgctxt "EdWidget.Freeze"
 msgid "Freeze"
 msgstr "멈추기"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.HalfLife"
 msgid "Half Life"
 msgstr "반감기"
@@ -5703,17 +5702,17 @@ msgctxt "EdWidget.Lines"
 msgid "lines"
 msgstr "줄"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.Loop"
 msgid "Loop"
 msgstr "반복"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.Mask"
 msgid "Mask"
 msgstr "마스크"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 msgctxt "EdWidget.Name"
@@ -5781,7 +5780,7 @@ msgctxt "EdWidget.Prefab"
 msgid "Prefab"
 msgstr "프리팹"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.Preset"
 msgid "Preset"
 msgstr "프리셋"
@@ -5821,7 +5820,7 @@ msgctxt "EdWidget.Simulating"
 msgid "Simulating"
 msgstr "시뮬레이트 중"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.Skeleton"
 msgid "Skeleton"
 msgstr "스켈레톤"
@@ -5861,12 +5860,12 @@ msgctxt "EdWidget.Variables"
 msgid "variables"
 msgstr "변수"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.Weight"
 msgid "Weight"
 msgstr "가중치"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EdWidget.WeightParam"
 msgid "Weight Param"
 msgstr "가중치 매개변수"
@@ -5877,12 +5876,12 @@ msgctxt "Edit"
 msgid "Edit"
 msgstr "편집"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.AddBoneMaskTip"
 msgid "Add a bone mask. It starts at the root bone of the picked skeleton; without one, rename its bones to match your skeleton."
 msgstr "본 마스크를 더합니다. 고른 스켈레톤의 루트 본에서 시작하고, 고르지 않았으면 본 이름을 스켈레톤에 맞게 고칩니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.AddLayerTip"
 msgid "Add a layer. Layers stack in list order; the last one is on top."
 msgstr "레이어를 더합니다. 레이어는 목록 순서대로 얹히고 마지막 것이 맨 위입니다."
@@ -5907,12 +5906,12 @@ msgctxt "EditorAnimationGraph.AdvanceTip"
 msgid "Step the preview to the next state by one transition."
 msgstr "미리보기를 전이 하나만큼 다음 상태로 넘깁니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.BoneMaskChildrenTip"
 msgid "Checked: the weight spreads to every child bone. Unchecked: only this bone."
 msgstr "켜면 가중치가 모든 자식 본에 퍼지고, 끄면 이 본 하나만 바꿉니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.BoneMaskPresetTip"
 msgid "Drop a .bonemask.xml preset to use it; its bones are then read-only here. Clear it to keep the bones in this graph."
 msgstr ".bonemask.xml 프리셋을 놓으면 그것을 쓰고, 그 본은 여기서 읽기만 합니다. 비우면 본을 이 그래프에 바로 적습니다."
@@ -5937,37 +5936,37 @@ msgctxt "EditorAnimationGraph.ContextCreateFailed"
 msgid "Failed to create Animation Graph editor context."
 msgstr "애니메이션 그래프 편집기 컨텍스트를 만들지 못했습니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerBlendTip"
 msgid "Override replaces the masked bones; Additive adds the clip's difference from its first frame."
 msgstr "Override 는 마스크의 본을 바꾸고, Additive 는 클립의 첫 프레임과의 차이를 더합니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerClipTip"
 msgid "Clip this layer plays (its name in the clip folder)."
 msgstr "이 레이어가 재생할 클립입니다(클립 폴더의 이름)."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerHalfLifeTip"
 msgid "When the layer restarts, blend out of the interrupted pose with this half-life. 0 switches at once."
 msgstr "레이어가 다시 시작할 때 끊긴 포즈에서 이 반감기로 이어 갑니다. 0 이면 바로 바뀝니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerMaskTip"
 msgid "Bones the layer affects. (all bones) applies it to the whole skeleton."
 msgstr "레이어가 움직이는 본입니다. (all bones) 면 스켈레톤 전체입니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerOrderTip"
 msgid "Move the selected layer up or down. Order changes the result: later layers are applied on top."
 msgstr "고른 레이어를 위나 아래로 옮깁니다. 순서가 결과를 바꿉니다. 뒤의 레이어가 위에 얹힙니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerWeightParamTip"
 msgid "Animator parameter that drives the weight every frame (clamped to 0..1). Leave empty to use Weight."
 msgstr "매 프레임 가중치를 정하는 애니메이터 파라미터입니다(0..1 로 자릅니다). 비우면 Weight 를 씁니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerWeightTip"
 msgid "How much of the layer pose is applied. Ignored while Weight Param is set."
 msgstr "레이어 포즈를 얼마나 섞을지입니다. Weight Param 이 있으면 쓰지 않습니다."
@@ -5982,47 +5981,47 @@ msgctxt "EditorAnimationGraph.LoadTip"
 msgid "Reload the graph from disk, discarding unsaved edits."
 msgstr "저장하지 않은 편집을 버리고 디스크에서 그래프를 다시 읽습니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.MaskNoSkeletonHint"
 msgid "Enter a skeleton to see the weight of every bone and paint it."
 msgstr "스켈레톤을 적으면 본마다 가중치를 보고 칠할 수 있습니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.MaskPickBoneHint"
 msgid "Pick a bone above to paint its weight."
 msgstr "위에서 본을 고르면 가중치를 칠할 수 있습니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.MaskSkeletonTip"
 msgid "Skeleton to check and paint this mask against. It is not saved in the graph."
 msgstr "이 마스크를 맞춰 보고 칠할 스켈레톤입니다. 그래프에 저장하지 않습니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.NoBoneMasksHint"
 msgid "No bone masks. A mask chooses the bones a layer affects and how strongly."
 msgstr "본 마스크가 없습니다. 마스크는 레이어가 움직일 본과 그 세기를 고릅니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.NoLayersHint"
 msgid "No layers. A layer plays one clip over the state machine pose, on the bones of its mask."
 msgstr "레이어가 없습니다. 레이어는 상태 기계 포즈 위에 클립 하나를 마스크의 본에만 얹습니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.PaintBone"
 msgid "Paint bone"
 msgstr "본만 칠하기"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.PaintBoneTip"
 msgid "Set this weight on this bone only. Its children keep their weight."
 msgstr "이 본에만 가중치를 줍니다. 자식 본은 제 값을 지킵니다."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.PaintSubtree"
 msgid "Paint subtree"
 msgstr "자손까지 칠하기"
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.PaintSubtreeTip"
 msgid "Set this weight on the bone and every child bone."
 msgstr "이 본과 모든 자식 본에 이 가중치를 줍니다."
@@ -6082,7 +6081,7 @@ msgctxt "EditorAnimationGraph.PoseNodeWeightTip"
 msgid "Float parameter that blends the inputs (0 = first, 1 = second)."
 msgstr "입력을 섞는 실수 파라미터입니다(0 = 첫째, 1 = 둘째)."
 
-#: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.ResetBoneTip"
 msgid "Remove this bone's entries so it takes its parent's weight again."
 msgstr "이 본의 항목을 지워 다시 부모의 값을 물려받게 합니다."
