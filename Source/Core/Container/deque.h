@@ -9,10 +9,10 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/IndexIterator.h"
-#include "Core/Container/is_bitwise_relocatable.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/is_bitwise_relocatable.h"
 
 namespace sw
 {

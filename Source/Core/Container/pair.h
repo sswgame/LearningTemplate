@@ -13,7 +13,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/is_bitwise_relocatable.h"
+#include "Core/Memory/is_bitwise_relocatable.h"
 
 #include <tuple>
 #include <type_traits>

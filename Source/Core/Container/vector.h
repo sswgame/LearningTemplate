@@ -11,9 +11,9 @@
 #pragma once
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Container/is_bitwise_relocatable.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/is_bitwise_relocatable.h"
 
 namespace sw
 {
