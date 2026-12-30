@@ -5,20 +5,16 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
-#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
-#include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -30,16 +26,16 @@ namespace sw
     struct UILayoutContext;
     struct UIPaintContext;
     struct UIPointerEvent;
+    struct UIPointerResult;
     struct WorldWidgetHit;
 
     class CameraComponent;
     class GameObjectManager;
     class SceneComponent;
-    class UICanvasOutput;
     class UIScreen;
+    class UIScreenMarkers;
     class UIWidgetComponentSubsystem;
     class Widget;
-    class WidgetTree;
 
     /** @brief 위젯 컴포넌트가 그리는 방식입니다. */
     ENUM()
@@ -83,7 +79,7 @@ namespace sw
      *          (게임 틱과 트랜스폼 적용 뒤, 병렬 틱 밖)이 오브젝트의 월드 점을 게임 카메라로 투영해 그 위젯의 화면 앵커(`UIScreenMarkers::setAnchor`)를 옮긴다.
      *          위젯은 피벗이 앵커 점에 오도록 원점 기준으로 배치 · 칠하고, 위치와 거리 배율은 캔버스 셰이더가 앵커로 적용한다. 그래서 마커가 움직여도
      *          다시 배치 · 칠하지 않고 사각형 버퍼도 다시 올리지 않는다(RTS 이름 2,000 개 기준). 마커 내용은 자르기를 쓸 수 없다.
-     *          World: 위젯 트리를 렌더 텍스처에 그려 사각형 메시에 붙인다(렌더 텍스처 경로는 `getRenderTargetPath`).
+     *          World: 위젯 트리를 렌더 텍스처(`rendertarget/widget_<컴포넌트 id>`)에 그려 사각형 메시에 붙인다.
      *
      *          위젯은 시작할 때 문서(`_documentPath`, 없으면 파생 클래스의 `getDefaultDocument`)로 만들거나 `setContent` 로 코드가 넘긴다(넘긴 것이 있으면 문서를 읽지 않는다). 화면 마커는 `_drawSize` 가 있으면 그 크기로 고정해 레이아웃 경계가 되고,
      *          없으면 위젯의 원하는 크기를 쓴다. 기준점은 주 씬 컴포넌트의 위치 + `_worldOffset`(월드 축, 머리 위 HP 바)이다(씬 컴포넌트가 없으면 시작할 때 오류를 남긴다).
@@ -139,12 +135,8 @@ namespace sw
 
         WidgetSpace getSpace() const { return _space; }
         void        setSpace( WidgetSpace space ) { _space = space; }
-        void        setPivot( const float2& pivot )
-        {
-            _pivot         = pivot;
-            _bGPUSlotDirty = SW_TRUE;
-        }
-        void setWorldOffset( const float3& offset ) { _worldOffset = offset; }
+        void        setPivot( const float2& pivot ) { _pivot = pivot; }
+        void        setWorldOffset( const float3& offset ) { _worldOffset = offset; }
         /** @brief 화면 마커를 숨깁니다(코드의 보이기 정책이며 저장하지 않습니다). 다음 `updateScreenMarker` 가 접습니다. */
         void setHidden( bool bHidden ) { _bHidden = bHidden ? SW_TRUE : SW_FALSE; }
 
@@ -175,9 +167,9 @@ namespace sw
 
         // --- World 입력(광선으로 사건 보내기) ------------------------------------------
         /** @brief 광선으로 이 위젯에 포인터를 보낼 수 있는지 나타냅니다(World 이고 입력을 켰고 트리가 있을 때). */
-        bool canAcceptWorldInput() const { return _space == WidgetSpace::World && _bAcceptsInput && _worldTree != nullptr; }
+        bool canAcceptWorldInput() const { return _bAcceptsInput && hasWorldContent(); }
         /**
-         * @brief 광선이 이 위젯의 사각형을 맞히는 자리를 위젯 좌표로 구합니다. 사각형은 오브젝트의 주 씬 컴포넌트 월드 행렬에 `_worldSize` 를 곱한 것입니다(`createWorldQuad` 와 같다).
+         * @brief 광선이 이 위젯의 사각형을 맞히는 자리를 위젯 좌표로 구합니다. 사각형은 오브젝트의 주 씬 컴포넌트 월드 행렬에 `_worldSize` 를 곱한 것입니다(`WorldCanvas::createQuad` 와 같다).
          * @param bRequireInside false 면 사각형 밖의 평면 점도 돌려줍니다(포인터를 잡은 위젯의 끌기).
          * @return 입력을 받지 않거나, 맞히지 않았거나, 물리 씬이 광선을 사각형보다 가까이에서 막으면(`_bOccludedByPhysics`) false 입니다.
          */
@@ -187,7 +179,7 @@ namespace sw
         /** @brief 이 위젯의 호버를 모두 풉니다(포인터가 떠났다). 잡은 위젯이 있으면 유지합니다. */
         void clearWorldHover();
         /** @brief 이 위젯 안의 위젯이 포인터를 잡고 있으면 true 입니다(끌기 중에는 광선이 벗어나도 이벤트를 이 위젯이 받는다). */
-        bool isWorldPointerCaptured() const { return _worldPointer.getCaptureTree() != nullptr; }
+        bool isWorldPointerCaptured() const;
 
     protected:
         /** @brief 문서 칸(`_documentPath`)을 적지 않았을 때 쓸 엔진 문서입니다. 비면 문서 없이 시작합니다(내용은 코드가 넘긴다). */
@@ -212,28 +204,74 @@ namespace sw
         void         setClampToScreenEdge( bool bClamp ) { _bClampToScreenEdge = bClamp; }
 
     private:
-        /** @brief 마커 화면 @p pScreen 의 내 위젯에 위치를 적습니다(`applyPlacement`). */
-        void applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement );
+        /**
+         * @brief 마커 화면에 붙인 위젯 하나입니다(Screen). 붙인 표 · 위젯 번호와 투영하는 쪽(CPU · GPU)의 상태를 들고, 받은 위치를 앵커와 위젯에 적습니다.
+         * @details 어디에 놓을지(카메라 · 보이기 규칙 · 물리 가림)와 그리기 크기 · 피벗은 컴포넌트가 정해 넘긴다. 마커마다 프레임마다 돌아 헤더에 두고 컴포넌트가 값으로 든다.
+         *          표가 먼저 사라지면(`onWidgetSubsystemRemoved`) 빈 값으로 바꿔 알림 없이 잊는다.
+         */
+        class ScreenMarker
+        {
+        public:
+            ScreenMarker();
+
+            bool isAttached() const { return _pMarkers != nullptr; }
+            /** @brief @p content 를 접은 채 마커 화면에 붙입니다. 첫 위치를 놓을 때 보입니다. */
+            void attach( UIScreenMarkers& markers, unique_ptr<Widget> content );
+            /** @brief 마커 위젯을 떼어 지웁니다. 붙이지 않았으면 아무것도 하지 않습니다. */
+            void detach();
+            /** @brief 붙인 위젯입니다(없으면 nullptr). */
+            Widget* findWidget() const;
+
+            /** @brief CPU 가 투영한 자리에 놓고 보입니다. 놓은 위젯을 반환합니다(마커 화면 @p pScreen 에 없으면 nullptr). */
+            Widget* place( const UIScreen* pScreen, const WidgetMarkerPlacement& placement, const float2& drawSize, const float2& pivot );
+            /** @brief 마커 화면 @p pScreen 의 위젯을 접습니다. */
+            void hide( const UIScreen* pScreen );
+            /** @brief GPU 가 투영할 기록을 싣습니다. 위젯은 접혔다 보이거나 그리기 크기 · 피벗이 바뀔 때만 만집니다. */
+            void placeOnGPU( const CanvasMarkerRecord& record, const float2& drawSize, const float2& pivot );
+            /** @brief GPU 투영 마커를 접고 기록을 내립니다. 이미 접혔으면 아무것도 하지 않습니다. */
+            void hideOnGPU();
+            /** @brief GPU 투영에서 CPU 투영으로 돌아갑니다(기록을 내린다). GPU 투영이 아니면 아무것도 하지 않습니다. */
+            void releaseGPU();
+
+        private:
+            /** @brief GPU 투영의 위젯 쪽 상태입니다. */
+            ENUM()
+            enum class GPUState : uint8
+            {
+                Off,     ///< CPU 가 투영합니다.
+                Hidden,  ///< 접었고 기록이 없습니다.
+                Visible, ///< 보이고 기록을 싣습니다.
+            };
+
+            /** @brief 위젯의 슬롯을 정합니다. 피벗이 앵커 점(원점)에 오고, 그리기 크기가 없으면 위젯의 원하는 크기를 씁니다. */
+            static void applySlot( Widget& widget, const float2& drawSize, const float2& pivot );
+
+        private:
+            UIScreenMarkers*  _pMarkers;    ///< 붙인 표입니다(붙이지 않았으면 nullptr).
+            WidgetID          _widget;      ///< 붙인 위젯입니다.
+            WidgetMarkerCache _cache;       ///< `_widget` 찾기의 지난 답입니다(`place` · `hide`).
+            float2            _gpuDrawSize; ///< `Visible` 인 위젯의 슬롯에 적은 그리기 크기입니다.
+            float2            _gpuPivot;    ///< `Visible` 인 위젯의 슬롯에 적은 피벗입니다.
+            uint32            _gpuAnchor;   ///< 앵커 번호입니다(`_gpuState` 가 `Off` 가 아닐 때 뜻이 있다).
+            GPUState          _gpuState;
+        };
+
+        class WorldCanvas;
+
         /** @brief 문서로 내용을 만들어 넘깁니다. 문서가 없으면 아무것도 하지 않습니다. */
         void createDocumentContent( UIWidgetComponentSubsystem& service );
-        /** @brief 콘텐츠를 UI 시스템의 마커 화면에 붙입니다(등록과 콘텐츠가 모두 있을 때). */
-        void attachMarker();
-        /** @brief 마커 위젯을 떼어 지웁니다. */
-        void detachMarker();
-        /** @brief GPU 투영 마커의 한 프레임분입니다 — 보이기 규칙은 CPU 가 정하고(상태가 바뀔 때만 위젯을 만진다), 월드 점만 앵커 기록에 싣는다. */
-        void updateGPUMarker( const SceneComponent* pScene, bool bMarkerHidden );
-        /** @brief GPU 투영 마커가 CPU 로 돌아가거나 떼질 때 앵커 기록을 내리고 상태를 되돌립니다. */
-        void releaseGPUMarker();
-        /** @brief 마커 위젯의 슬롯(고정 크기 · 피벗)을 정합니다 — `applyPlacement` 와 GPU 투영이 같은 규칙을 쓴다. */
-        void applyMarkerSlot( Widget& marker );
-        /** @brief World 사각형(자식 오브젝트: 스프라이트 사각형 메시와, 렌더 텍스처를 읽는 프리멀티플라이 스프라이트 머티리얼 인스턴스)을 만듭니다. */
-        void createWorldQuad();
-        /** @brief World 사각형 오브젝트를 지웁니다. */
-        void destroyWorldQuad();
-        /** @brief 사각형 메시의 로컬 배율입니다. 그리기(`createWorldQuad`) · 광선 판정(`tryComputeWorldQuadMatrix`) · 크기 변경이 모두 이 값을 쓴다. */
+        /** @brief 콘텐츠를 `_space` 에 따라 마커 화면이나 World 트리에 붙입니다(등록과 콘텐츠가 모두 있을 때). */
+        void attachContent();
+        /** @brief 붙인 콘텐츠를 떼어 지웁니다. */
+        void detachContent();
+        /** @brief GPU 가 투영할 기록을 만듭니다. 월드 점과 보이기 규칙만 싣고 화면 좌표는 렌더러의 컴퓨트가 낸다. */
+        CanvasMarkerRecord makeGPUMarkerRecord( const SceneComponent& scene ) const;
+        /** @brief World 실행 상태입니다. 처음 부를 때 만듭니다. */
+        WorldCanvas& getOrCreateWorldCanvas();
+        /** @brief World 이고 칠할 내용이 있으면 true 입니다. */
+        bool hasWorldContent() const;
+        /** @brief 사각형 메시의 로컬 배율입니다. 그리기(`WorldCanvas::createQuad`) · 광선 판정(`tryComputeWorldQuadMatrix`) · 크기 변경이 모두 이 값을 쓴다. */
         float3 getWorldQuadScale() const { return float3{ _worldSize._x, _worldSize._y, 1.0f }; }
-        /** @brief 만든 사각형 메시에 지금 `_worldSize` 를 다시 겁니다(없으면 아무것도 하지 않는다). */
-        void applyWorldQuadScale();
         /** @brief 사각형(단위 → 월드) 행렬입니다. 주 씬 컴포넌트가 없으면 false 입니다. */
         bool tryComputeWorldQuadMatrix( float4x4& outMatrix ) const;
         /** @brief @p origin 에서 @p direction(길이 1)으로 @p distance 보다 가까이에서 물리 바디가 광선을 막으면 true 입니다(이 오브젝트 자신은 보지 않는다). 물리 씬이 없으면 false 입니다. */
@@ -244,8 +282,6 @@ namespace sw
          *          언리얼 위젯 컴포넌트의 일괄 월드 UI · 유니티 UI Toolkit 월드 스페이스처럼 위치는 GPU 가 투영하고 위젯은 한 번 배치한다.
          */
         bool isGPUProjected() const;
-        /** @brief World 일 때 위젯을 그리는 렌더 텍스처 경로입니다(`rendertarget/widget_<컴포넌트 id>`). */
-        string getRenderTargetPath() const;
 
         /**
          * @brief 화면 마커의 위치를 계산합니다(순수 함수이며 테스트가 직접 부릅니다).
@@ -261,35 +297,22 @@ namespace sw
          * @brief 등록할 위젯 컴포넌트 서비스를 바꿉니다. 기존 서비스에서 마커를 떼고 등록을 해제한 뒤, 새 서비스에 등록하고 마커를 붙입니다. nullptr 이면 해제만 합니다.
          * @details 시작할 때 씬이 받은 엔진 범위의 서비스로 부르고(서버처럼 없으면 아무것도 하지 않는다), 끝날 때 nullptr 로 부른다. 테스트는 자기 서비스를 넘긴다.
          */
+        FUNCTION( TestCallable )
         void linkWidgetSubsystem( UIWidgetComponentSubsystem* pService );
         /** @brief World 의 렌더 텍스처 크기입니다(픽셀 = UI 단위, 배율 1). `_drawSize` 를 쓰며, 없으면 기본 256 × 128 입니다. */
         float2 getWorldTextureSize() const;
 
     private:
         PROPERTY( NoSave )
-        unique_ptr<Widget> _pendingContent; ///< 아직 마커 화면에 붙이지 않은 위젯입니다.
-        WidgetID           _markerWidget;   ///< 마커 화면에 붙인 위젯입니다(없으면 무효).
+        unique_ptr<Widget> _pendingContent; ///< 아직 붙이지 않은 콘텐츠입니다.
         PROPERTY( NoSave )
-        WidgetMarkerCache _markerCache; ///< `_markerWidget` 찾기의 지난 답입니다.
-        PROPERTY( NoSave )
-        UIPointerState              _worldPointer;     ///< World 위젯 트리의 호버와 포인터 잡기 상태입니다(광선 입력).
         UIWidgetComponentSubsystem* _pWidgetSubsystem; ///< 등록한 위젯 컴포넌트 서비스입니다(없으면 nullptr).
         PROPERTY( NoSave )
-        unique_ptr<WidgetTree> _worldTree; ///< World 위젯 트리입니다(루트는 콘텐츠).
+        ScreenMarker _marker; ///< Screen 의 실행 상태입니다.
         PROPERTY( NoSave )
-        unique_ptr<UICanvasOutput> _pWorldOutput; ///< World 의 그리기 목록 · 내용 번호입니다(텍스처 픽셀). 첫 World 트리를 세울 때 만든다.
-        PROPERTY( NoSave )
-        hashed_string _worldTargetName; ///< 렌더 텍스처 경로(`getRenderTargetPath`)의 이름입니다. `_pWorldOutput` 을 만들 때 정한다.
-        PROPERTY( NoSave )
-        GameObjectHandle _worldQuad; ///< World 의 사각형 자식 오브젝트입니다.
-        PROPERTY( NoSave )
-        uint32 _gpuAnchor; ///< GPU 투영 마커의 앵커 번호입니다(`_gpuState` 가 `Off` 가 아닐 때 뜻이 있다).
+        unique_ptr<WorldCanvas> _pWorldCanvas; ///< World 의 실행 상태입니다(Screen 만 쓰는 컴포넌트에는 없다). 만든 뒤에는 컴포넌트와 함께 산다 — 내용 번호가 되돌아가면 렌더러가 옛 텍스처를 새 내용으로 본다.
         PROPERTY( NoSave )
         uint8 _bHidden; ///< 코드가 숨겼는지 나타냅니다(`setHidden`, 저장하지 않습니다).
-        PROPERTY( NoSave )
-        uint8 _gpuState; ///< GPU 투영의 위젯 쪽 상태입니다(0 꺼짐 · 1 접힘 · 2 보임). 상태가 바뀔 때만 위젯을 만진다.
-        PROPERTY( NoSave )
-        uint8 _bGPUSlotDirty; ///< GPU 투영 마커의 슬롯을 다시 정해야 합니다(그리기 크기 · 피벗이 바뀌었거나 처음).
         PROPERTY( DisplayName = "Document", Tooltip = "UI document to show; empty = the component's own default (or content set by code)" )
         AssetRef<UIDocumentAsset> _documentPath;
         PROPERTY( DisplayName = "Space" )
