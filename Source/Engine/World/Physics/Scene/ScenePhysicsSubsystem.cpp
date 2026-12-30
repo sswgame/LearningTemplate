@@ -37,7 +37,7 @@
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Scene/Collider2DSweep.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 namespace sw
@@ -1321,7 +1321,7 @@ namespace sw
             return;
         const uint32 index = body.getSlot().index();
         if ( index >= _listPoseSlotOfBody.size() )
-            _listPoseSlotOfBody.resize( static_cast<size_t>( index ) + 1, PhysicsPoseStorageSubsystem::kInvalidSlot );
+            _listPoseSlotOfBody.resize( static_cast<size_t>( index ) + 1, PhysicsBodyStorageSubsystem::kInvalidSlot );
         _listPoseSlotOfBody[index] = poseSlot;
     }
 
@@ -1330,22 +1330,22 @@ namespace sw
     {
         const uint32 index = body.getSlot().index();
         if ( index < _listPoseSlotOfBody.size() && _listPoseSlotOfBody[index] == poseSlot )
-            _listPoseSlotOfBody[index] = PhysicsPoseStorageSubsystem::kInvalidSlot;
+            _listPoseSlotOfBody[index] = PhysicsBodyStorageSubsystem::kInvalidSlot;
     }
 
     template <typename TDimension>
     void ScenePhysicsSubsystem::BodyPoseReader<TDimension>::readMoved( const IPhysicsScene<TDimension>& scene, uint64 stepSerial )
     {
-        using Pool = PhysicsPoseStorageSubsystem::Pool<TDimension>;
+        using Pool = PhysicsBodyStorageSubsystem::Pool<TDimension>;
         using Page = PhysicsBodyPage<TDimension>;
-        Pool& pool = engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>();
+        Pool& pool = engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>().getPool<TDimension>();
         _listBody.clear();
         _listPoseSlot.clear();
         for ( const PhysicsBodyHandle body : scene.getMovedBodies() )
         {
             const uint32 index    = body.getSlot().index();
-            const uint32 poseSlot = index < _listPoseSlotOfBody.size() ? _listPoseSlotOfBody[index] : PhysicsPoseStorageSubsystem::kInvalidSlot;
-            if ( poseSlot == PhysicsPoseStorageSubsystem::kInvalidSlot )
+            const uint32 poseSlot = index < _listPoseSlotOfBody.size() ? _listPoseSlotOfBody[index] : PhysicsBodyStorageSubsystem::kInvalidSlot;
+            if ( poseSlot == PhysicsBodyStorageSubsystem::kInvalidSlot )
                 continue;
             // 칸 번호가 같아도 세대가 다르면 다른 바디다(파괴 · 래그돌이 만든 주인 없는 바디도 이 목록에 든다).
             const Page* pPage = pool.findPage( poseSlot );

@@ -7,7 +7,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"

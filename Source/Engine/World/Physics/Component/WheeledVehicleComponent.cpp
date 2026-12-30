@@ -2,18 +2,18 @@
 
 #include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
     WheeledVehicleComponent::WheeledVehicleComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Joint }
-        , _inputSlot{ this }
+        , _inputSlot{ this, engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>() }
         , _state{}
         , _vehicle{}
         , _vehicleChassis{}

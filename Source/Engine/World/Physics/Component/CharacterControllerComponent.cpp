@@ -20,7 +20,6 @@
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -28,7 +27,7 @@ namespace sw
     CharacterControllerComponent::CharacterControllerComponent( GameObject& owner )
         : CharacterControllerBaseComponent{ owner }
         , _state{}
-        , _commandSlot{ this }
+        , _commandSlot{ this, engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>() }
         , _frameRootMotionVelocity{}
         , _frameSurfaceVelocity{}
         , _frameMoveScale{ 1.0f }

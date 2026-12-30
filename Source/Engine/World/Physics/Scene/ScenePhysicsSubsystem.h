@@ -305,7 +305,7 @@ namespace sw
     public:
         /**
          * @class BodyPoseReader
-         * @brief 스텝마다 깨어 있던 바디의 자세를 그 주인 강체 칸(`PhysicsPoseStorageSubsystem`)에 옮깁니다. 바디 칸 번호 → 강체 칸 번호 표를 듭니다.
+         * @brief 스텝마다 깨어 있던 바디의 자세를 그 주인 강체 칸(`PhysicsBodyStorageSubsystem`)에 옮깁니다. 바디 칸 번호 → 강체 칸 번호 표를 듭니다.
          * @details 백엔드가 준 움직인 바디 목록(`getMovedBodies`)만 본다 — 정적 · 잠든 바디는 스텝마다 건드리지 않는다. 강체 칸의 바디 핸들과 세대까지 같을 때만 쓴다.
          */
         template <typename TDimension>
@@ -326,7 +326,7 @@ namespace sw
             void readMoved( const IPhysicsScene<TDimension>& scene, uint64 stepSerial );
 
         private:
-            vector<uint32>                       _listPoseSlotOfBody; ///< 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`)
+            vector<uint32>                       _listPoseSlotOfBody; ///< 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsBodyStorageSubsystem::kInvalidSlot`)
             vector<PhysicsBodyHandle>            _listBody;           ///< 이번에 읽을 바디. 아래 둘과 같은 자리끼리 짝이고 용량을 스텝마다 다시 쓴다
             vector<uint32>                       _listPoseSlot;
             vector<PhysicsBodyState<TDimension>> _listState;

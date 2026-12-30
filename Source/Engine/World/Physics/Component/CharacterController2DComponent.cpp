@@ -5,12 +5,12 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -18,7 +18,7 @@ namespace sw
     CharacterController2DComponent::CharacterController2DComponent( GameObject& owner )
         : CharacterControllerBaseComponent{ owner }
         , _state{}
-        , _commandSlot{ this }
+        , _commandSlot{ this, engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>() }
         , _previousPosition{}
         , _worldPosition{}
         , _worldRotation{}

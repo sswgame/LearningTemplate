@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -113,7 +113,7 @@ namespace sw
         , _heldLinearVelocity{}
         , _heldAngularVelocity{}
         , _timeScale{ 1.0f }
-        , _poseSlot{ engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage ) } // 할당이 앞에 선언한 `_pPosePage` 도 채운다
+        , _poseSlot{ engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage ) } // 할당이 앞에 선언한 `_pPosePage` 도 채운다
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ SW_FALSE }
         , _bSurfaceMoving{ SW_FALSE }
@@ -123,7 +123,7 @@ namespace sw
     template <typename TDimension>
     RigidBodyMotion<TDimension>::~RigidBodyMotion()
     {
-        engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().freeSlot( _poseSlot );
+        engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>().getPool<TDimension>().freeSlot( _poseSlot );
     }
 
     template <typename TDimension>

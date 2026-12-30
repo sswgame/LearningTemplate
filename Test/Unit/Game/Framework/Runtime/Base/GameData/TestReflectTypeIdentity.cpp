@@ -34,7 +34,7 @@
 #include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
-#include "Engine/World/Physics/Scene/PhysicsCommandSlot.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 

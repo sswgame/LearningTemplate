@@ -30,7 +30,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 강체 칸(`PhysicsPoseStorageSubsystem`)을 받습니다(`RigidBodyMotion`). */
+        /** @brief 강체 칸(`PhysicsBodyStorageSubsystem`)을 받습니다(`RigidBodyMotion`). */
         explicit RigidBody2DComponent( GameObject& owner );
         ~RigidBody2DComponent() override = default;
 

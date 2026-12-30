@@ -34,7 +34,7 @@ namespace sw
 
     /**
      * @class RigidBodyMotion
-     * @brief 강체 하나의 바디 몸통입니다(차원 @p TDimension). 강체 칸(`PhysicsPoseStorageSubsystem`)을 들고, 바디 만들기 · 트랜스폼 맞추기 · 키네마틱 이동 ·
+     * @brief 강체 하나의 바디 몸통입니다(차원 @p TDimension). 강체 칸(`PhysicsBodyStorageSubsystem`)을 들고, 바디 만들기 · 트랜스폼 맞추기 · 키네마틱 이동 ·
      *        명령 주기 · 보간한 자세 쓰기 · 속도 상태 바이트를 3D · 2D 가 같은 코드로 합니다.
      * @details 정의는 `RigidBodyBaseComponent.cpp` 에 두고 두 차원을 명시 인스턴스화한다(헤더가 물리 서비스 헤더를 끌어오지 않게). 주인 컴포넌트의 속성과
      *          물리 컴포넌트의 보호 함수(`consumeTransformChange` 등)는 주인의 friend 로 읽는다.
@@ -139,7 +139,7 @@ namespace sw
         Rotation                     _kinematicStartRotation;
         Rotation                     _kinematicTargetRotation;
         RigidBodyBaseComponent&      _owner;
-        PhysicsBodyPage<TDimension>* _pPosePage;     ///< 강체 칸이 든 페이지(바디 핸들 · 스텝 자세 · 속도 · 명령, `PhysicsPoseStorageSubsystem`)
+        PhysicsBodyPage<TDimension>* _pPosePage;     ///< 강체 칸이 든 페이지(바디 핸들 · 스텝 자세 · 속도 · 명령, `PhysicsBodyStorageSubsystem`)
         float3                       _worldPosition; ///< 마지막으로 읽은 월드 자리(2D 는 Z 를 쓴다)
         float3                       _worldScale;    ///< 마지막으로 읽은 월드 배율
         Vector                       _kinematicStartPosition;
