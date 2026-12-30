@@ -415,7 +415,7 @@ def _matches_segments(list_pattern: list[re.Pattern[str] | None], pattern_index:
 
 @functools.cache   # 패턴은 설정의 몇십 개뿐인데 `lint --all` 이 파일 수 × 패턴 수(약 140 만 번)만큼 묻는다. 부를 때마다 정규식을 지으면 린트 시간의 2 할이었다
 def _compile_path_pattern(pattern: str) -> Callable[[str], bool]:
-    """C++ `StringUtil::matchesPathPattern` 과 같은 판정 함수 — `/` 없는 패턴은 파일 이름에, 있으면 마디별로. `*` · `?` 는 마디를 넘지 않고 마디 `**` 만 넘는다. 대소문자 무시."""
+    """C++ `AssetImportRules::matchesPathPattern` 과 같은 판정 함수 — `/` 없는 패턴은 파일 이름에, 있으면 마디별로. `*` · `?` 는 마디를 넘지 않고 마디 `**` 만 넘는다. 대소문자 무시."""
     if "/" not in pattern:
         name = _wildcard_to_regex(pattern)
         return lambda path: bool(name.fullmatch(path.rsplit("/", 1)[-1]))

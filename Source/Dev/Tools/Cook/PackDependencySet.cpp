@@ -14,6 +14,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/DataCatalogKeyTable.h"
 #include "Dev/Tools/Cook/Interface/PackConfig.h"
@@ -230,7 +231,7 @@ namespace sw
                             continue; // 자동화 없는 배포 - 시나리오는 읽히지 않는다
                         if ( rule._scope.isApplicableTo( matched ) == false )
                             continue; // 이 팩에는 닿지 않는 규칙이다(다른 게임의 규칙 · 이 게임이 덮은 엔진 규칙)
-                        if ( StringUtil::matchesAnyPathPattern( rule._listPattern, patternID ) && StringUtil::matchesAnyPathPattern( rule._listExcludePattern, patternID ) == false )
+                        if ( AssetImportRules::matchesAnyPathPattern( rule._listPattern, patternID ) && AssetImportRules::matchesAnyPathPattern( rule._listExcludePattern, patternID ) == false )
                             return true;
                     }
                     return false;
@@ -244,7 +245,7 @@ namespace sw
                     for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
                         const bool bAutomationRule = rule._bAutomationOnly && rule._scope.isApplicableTo( assetID );
-                        if ( bAutomationRule && StringUtil::matchesAnyPathPattern( rule._listPattern, assetID ) )
+                        if ( bAutomationRule && AssetImportRules::matchesAnyPathPattern( rule._listPattern, assetID ) )
                             return true;
                     }
                     return false;

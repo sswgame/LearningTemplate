@@ -112,12 +112,6 @@ SW_TEST_CASE( DebugReplyLineTest, MultiByteCharactersAreNeverSplitAtTheLimit )
             SW_EXPECT_TRUE( DebugReplyLine::canFit( line.size() ) );
             SW_EXPECT_TRUE( StringUtil::isValidUTF8( line.substr( 0, mark ).c_str() ) );
             SW_EXPECT_EQUAL( line.substr( mark + string( DebugReplyLine::kTruncatedMarker ).size() ), to_string( static_cast<uint64>( text.size() ) ) );
-
-            // 꼬리를 글자 경계로 자르는 길도 같다.
-            string tail( 10 + padding, 'a' );
-            DebugReplyLine::appendWithinBytes( tail, text, tail.size() + 4 );
-            SW_EXPECT_TRUE( StringUtil::isValidUTF8( tail.c_str() ) );
-            SW_EXPECT_TRUE( tail.size() <= 10 + padding + 4 );
         }
     }
 }

@@ -501,7 +501,7 @@ SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsInitTimeAndLogs
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "First", vector<const utf8*>{} ) );
         SubsystemTimingReport::enableTiming( collection, "Timed" );
         SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
-        const vector<SubsystemCollection::SubsystemTiming>& listInitTiming = collection.getInitTimings();
+        const vector<SubsystemCollection::SubsystemTiming>& listInitTiming = SubsystemCollectionTestAccess::getInitTimings( collection );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listInitTiming.size() );
         SW_EXPECT_EQUAL( string( "First" ), string( listInitTiming[0]._pName ) ); // 초기화한 순서
         SW_EXPECT_EQUAL( string( "Second" ), string( listInitTiming[1]._pName ) );
@@ -511,7 +511,7 @@ SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsInitTimeAndLogs
         SubsystemCollection untimed;
         untimed.add( sw::make_unique<RecordingSubsystem>( recorder, "Untimed", vector<const utf8*>{} ) );
         SW_REQUIRE_TRUE( untimed.initializeAll( kTestClient ) );
-        SW_EXPECT_TRUE( untimed.getInitTimings().empty() );
+        SW_EXPECT_TRUE( SubsystemCollectionTestAccess::getInitTimings( untimed ).empty() );
         untimed.shutdownAll();
     }
     logger.shutdown();
@@ -528,18 +528,6 @@ SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsInitTimeAndLogs
     {
         SW_EXPECT_TRUE_MSG( StringUtil::contains( listStepLine[index], arrExpected[index] ), listStepLine[index].c_str() );
     }
-}
-
-/** @brief [SubsystemTimingReportTest] 요약 글은 오래 걸린 순 `이름=ms` 이고 1 ms 미만은 뺀다 */
-SW_TEST_CASE( SubsystemTimingReportTest, DescribeSortsByCostAndDropsSubMillisecond )
-{
-    const vector<SubsystemCollection::SubsystemTiming> listTiming = {
-        {"Fast",  3000},
-        {"Tiny",   999},
-        {"Slow", 12500}
-    };
-    SW_EXPECT_EQUAL( string( "Slow=12, Fast=3" ), SubsystemTimingReport::describe( listTiming ) );
-    SW_EXPECT_TRUE( SubsystemTimingReport::describe( {} ).empty() );
 }
 
 /**

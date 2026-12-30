@@ -1,18 +1,9 @@
-// MarkupToken — BBCode 꼴 표기 토큰(여는 · 닫는 태그 · [[ · 글), 태그 모양이 아닌 [ 는 글, 태그 열 비교.
+// MarkupToken — BBCode 꼴 표기 토큰(여는 · 닫는 태그 · [[ · 글), 태그 모양이 아닌 [ 는 글.
 #include "pch.h"
 
 #include "Core/String/MarkupToken.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct MarkupTokenTestAccess @brief `MarkupToken` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MarkupTokenTestAccess
-    {
-        static void collectTagSequence( string_view markup, vector<string>& outListTag ) { MarkupToken::collectTagSequence( markup, outListTag ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMarkupToken )
 
@@ -37,21 +28,6 @@ SW_TEST_CASE( MarkupTokenTest, ReadsTokensInOrder )
     SW_EXPECT_TRUE( listToken[4]._type == MarkupToken::Type::EscapedBracket );
     SW_EXPECT_TRUE( listToken[5]._type == MarkupToken::Type::Text && listToken[5]._text == "c [1] [" );
     SW_EXPECT_EQUAL( markup.size(), offset );
-}
-
-/** @brief [MarkupTokenTest] 태그 열은 이름 · 순서만 본다(값은 뺀다) — 번역 검사의 근거 */
-SW_TEST_CASE( MarkupTokenTest, ComparesTagSequences )
-{
-    vector<string> listTag;
-    MarkupTokenTestAccess::collectTagSequence( "[b]x[/b][color=red]y[/color]", listTag );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listTag.size() ) );
-    SW_EXPECT_EQUAL( string( "b" ), listTag[0] );
-    SW_EXPECT_EQUAL( string( "/b" ), listTag[1] );
-    SW_EXPECT_EQUAL( string( "color" ), listTag[2] );
-    SW_EXPECT_TRUE( MarkupToken::hasSameTags( "[b]Start[/b]", "[b]시작[/b]" ) );
-    SW_EXPECT_TRUE( MarkupToken::hasSameTags( "[color=red]a[/color]", "[color=blue]b[/color]" ) );
-    SW_EXPECT_FALSE( MarkupToken::hasSameTags( "[b]Start[/b]", "시작" ) );
-    SW_EXPECT_FALSE( MarkupToken::hasSameTags( "[b][i]a[/i][/b]", "[i][b]a[/b][/i]" ) );
 }
 
 SW_TEST_FILE_END()

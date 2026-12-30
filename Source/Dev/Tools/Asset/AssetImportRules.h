@@ -1,6 +1,6 @@
 /**
  * @file AssetImportRules.h
- * @brief 임포터 · 에디터 · 쿠커만 묻는 정체성 규칙입니다 — 임포트 원본의 확장자, 장부 자리, 원본 → 산출물 짝짓기, 디스크 파일에 새 정체성을 주거나 지키는 일.
+ * @brief 임포터 · 에디터 · 쿠커만 묻는 정체성 규칙입니다 — 임포트 원본의 확장자, 장부 자리, 원본 → 산출물 짝짓기, 디스크 파일에 새 정체성을 주거나 지키는 일, 임포트 · 팩 설정의 경로 패턴 매칭.
  * @details 규칙 표와 런타임도 쓰는 자리 계산(산출물 ↔ 원본, GUID 읽기)은 엔진의 `AssetIdentityRules` 다. 이 형식은 그 표를 빌려 답만 하고 값을 따로 들지 않는다.
  *          배포는 원본을 임포트하거나 에셋을 새로 만들지 않아 DevTools 에 있다(유니티 AssetDatabase 의 에디터 전용 함수 자리).
  */
@@ -94,6 +94,15 @@ namespace sw
         [[nodiscard]] bool replaceContentKeepingIdentity( const AbsolutePath& targetAbs, string_view targetID, const AbsolutePath& newContentAbs ) const;
         /** @brief 서술 @p inoutMeta 를 원본을 @p sourcePath 로 옮긴 것으로 고칩니다 — 이름만 바꾸고 GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로입니다(읽은 서술에만 부른다). */
         static void renameSource( AssetMeta& inoutMeta, string_view sourcePath );
+
+        /**
+         * @brief 경로 패턴 @p pattern 이 @p path(`/` 구분, 호출부가 구분자를 맞춘다)에 맞는지 봅니다. 팩 쿠커 · 설정 파일 참조 검사 · 에디터 임포트 규칙이 함께 쓰는 마디 매칭입니다.
+         * @details `/` 없는 패턴은 파일 이름에만 맞춥니다. `/` 가 있으면 경로를 마디(폴더 이름 · 파일 이름) 단위로 맞춥니다.
+         *          마디 안의 `*` · `?` 는 마디를 넘지 않고, 마디 하나가 통째로 `**` 이면 0 개 이상의 마디에 맞습니다. 대소문자는 가리지 않습니다.
+         */
+        [[nodiscard]] static bool matchesPathPattern( string_view pattern, string_view path );
+        /** @brief @p listPattern 가운데 하나라도 @p path 에 맞으면 true 입니다(`matchesPathPattern`). 빈 목록은 아무것에도 맞지 않는다. */
+        [[nodiscard]] static bool matchesAnyPathPattern( const vector<string>& listPattern, string_view path );
 
     private:
         static void assertSourceFolder( bool bFound, string_view sourceFolder );

@@ -60,7 +60,7 @@ SW_TEST_CASE( PositionWelderTest, WeldsWithinToleranceToFirstSeenPoint )
     // 같은 위치, 오차 안의 위치는 첫 점으로 합쳐지고 대표 위치는 처음 넣은 값이다.
     SW_EXPECT_EQUAL( first, welder.weld( sw::float3{ 1.0f, 2.0f, 3.0f } ) );
     SW_EXPECT_EQUAL( first, welder.weld( sw::float3{ 1.0f + 5.0e-6f, 2.0f, 3.0f } ) );
-    SW_EXPECT_TRUE( isSamePoint( welder.getPoint( first ), sw::float3{ 1.0f, 2.0f, 3.0f } ) );
+    SW_EXPECT_TRUE( isSamePoint( welder.getPoints()[first], sw::float3{ 1.0f, 2.0f, 3.0f } ) );
     // 오차 밖은 새 점이다.
     const uint32 farPoint = welder.weld( sw::float3{ 1.0f + 1.0e-4f, 2.0f, 3.0f } );
     SW_EXPECT_EQUAL( 1u, farPoint );
@@ -129,7 +129,7 @@ SW_TEST_CASE( PositionWelderTest, SameInputGivesSameOutput )
     SW_REQUIRE_EQUAL( welderA.getPointCount(), welderB.getPointCount() );
     for ( uint32 index = 0; index < welderA.getPointCount(); ++index )
     {
-        SW_EXPECT_TRUE( isSamePoint( welderA.getPoint( index ), welderB.getPoint( index ) ) );
+        SW_EXPECT_TRUE( isSamePoint( welderA.getPoints()[index], welderB.getPoints()[index] ) );
     }
     // 대표 점은 그 번호를 처음 받은 입력 위치 그대로다.
     sw::vector<uint8> listSeen( welderA.getPointCount(), 0 );
@@ -139,7 +139,7 @@ SW_TEST_CASE( PositionWelderTest, SameInputGivesSameOutput )
         if ( listSeen[pointIndex] != 0 )
             continue;
         listSeen[pointIndex] = 1;
-        SW_EXPECT_TRUE( isSamePoint( welderA.getPoint( pointIndex ), listPosition[index] ) );
+        SW_EXPECT_TRUE( isSamePoint( welderA.getPoints()[pointIndex], listPosition[index] ) );
     }
 }
 

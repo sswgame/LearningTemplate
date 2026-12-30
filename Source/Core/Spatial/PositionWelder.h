@@ -36,9 +36,7 @@ namespace sw
         /** @brief @p listPosition 을 차례로 넣고, 위치마다 대표 점 번호를 @p outListRemap 에 씁니다(크기는 입력과 같다). */
         void weldAll( span<const float3> listPosition, vector<uint32>& outListRemap );
 
-        /** @brief 번호 @p index 의 대표 점입니다. */
-        const float3& getPoint( uint32 index ) const { return _listPoint[index]; }
-        /** @brief 지금까지 생긴 대표 점입니다(번호 순서). */
+        /** @brief 지금까지 생긴 대표 점입니다(번호 순서 — `weld` 가 돌려준 번호가 자리다). */
         const vector<float3>& getPoints() const { return _listPoint; }
         uint32                getPointCount() const { return static_cast<uint32>( _listPoint.size() ); }
 

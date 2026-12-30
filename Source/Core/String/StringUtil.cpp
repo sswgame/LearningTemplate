@@ -443,28 +443,6 @@ namespace sw
                 return 0;
             }
         };
-
-        /** @brief 패턴 마디 @p patternIndex 부터가 경로 마디 @p textIndex 부터에 모두 맞는지 봅니다. 마디 `**` 만 폴더를 넘습니다. */
-        bool matchesPathSegmentsInternal( const vector<string_view>& listPattern, size_t patternIndex, const vector<string_view>& listText, size_t textIndex )
-        {
-            while ( patternIndex < listPattern.size() )
-            {
-                if ( listPattern[patternIndex] == "**" )
-                {
-                    for ( size_t skipIndex = textIndex; skipIndex <= listText.size(); ++skipIndex )
-                    {
-                        if ( matchesPathSegmentsInternal( listPattern, patternIndex + 1, listText, skipIndex ) )
-                            return true;
-                    }
-                    return false;
-                }
-                if ( textIndex >= listText.size() || StringUtil::matchesWildcard( listPattern[patternIndex], listText[textIndex] ) == false )
-                    return false;
-                ++patternIndex;
-                ++textIndex;
-            }
-            return textIndex == listText.size();
-        }
     } // namespace
 
     string StringUtil::toString( const Error& error )
@@ -828,27 +806,6 @@ namespace sw
             ++patternIndex;
         }
         return patternIndex == pattern.size();
-    }
-
-    bool StringUtil::matchesPathPattern( string_view pattern, string_view path )
-    {
-        if ( pattern.find( '/' ) == string_view::npos )
-        {
-            const size_t lastSlash = path.rfind( '/' );
-            return matchesWildcard( pattern, lastSlash == string_view::npos ? path : path.substr( lastSlash + 1 ) );
-        }
-
-        return matchesPathSegmentsInternal( split( pattern, "/", kSplitDropEmpty ), 0, split( path, "/", kSplitDropEmpty ), 0 );
-    }
-
-    bool StringUtil::matchesAnyPathPattern( const vector<string>& listPattern, string_view path )
-    {
-        for ( const string& pattern : listPattern )
-        {
-            if ( matchesPathPattern( pattern, path ) )
-                return true;
-        }
-        return false;
     }
 
     string_view StringUtil::trimStart( string_view input )

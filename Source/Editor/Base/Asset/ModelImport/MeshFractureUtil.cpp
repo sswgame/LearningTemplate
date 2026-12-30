@@ -75,7 +75,11 @@ namespace sw::editor
              * @details 셀 꼭짓점(세 평면이 만나는 점)은 서로 다른 모서리에서 따로 구해져 1e-7 m 쯤 어긋난 두 점이 된다.
              *          그대로 두면 아주 짧은 변이 생기고, 다음 자르기에서 그 둘을 다른 점으로 다뤄 한 모서리에 면이 넷 붙은 조각이 남는다.
              */
-            static float3 weldPosition( PositionWelder& inoutWelder, const float3& position ) { return inoutWelder.getPoint( inoutWelder.weld( position ) ); }
+            static float3 weldPosition( PositionWelder& inoutWelder, const float3& position )
+            {
+                const uint32 pointIndex = inoutWelder.weld( position );
+                return inoutWelder.getPoints()[pointIndex];
+            }
 
             /** @brief 허용 오차 안의 위치를 처음 본 위치로 맞춥니다(입력 메시). */
             static void weldPositions( vector<MeshVertex>& inoutListVertex )

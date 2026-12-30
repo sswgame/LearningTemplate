@@ -18,6 +18,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Asset/AssetConfigPatternText.h"
+#include "Dev/Tools/Asset/AssetImportRules.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
@@ -309,13 +310,13 @@ namespace sw
 
     bool AssetReferenceFields::isConfigReferrer( string_view projectRelativePath ) const
     {
-        return StringUtil::matchesAnyPathPattern( _config._listConfigFile, projectRelativePath );
+        return AssetImportRules::matchesAnyPathPattern( _config._listConfigFile, projectRelativePath );
     }
 
     bool AssetReferenceFields::hasConfigPatterns( string_view projectRelativePath ) const
     {
         return ContainerUtil::containsIf( _config._listConfigPattern, [projectRelativePath]( const AssetReferenceConfigPattern& entry )
-        { return StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ); } );
+        { return AssetImportRules::matchesPathPattern( entry._filePattern, projectRelativePath ); } );
     }
 
     bool AssetReferenceFields::isWriteTarget( string_view field ) const
@@ -331,7 +332,7 @@ namespace sw
         for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
         {
             const bool bMustMatch = entry._bMayMatchNothing == false && entry._type != AssetConfigPatternType::FileName;
-            if ( bMustMatch && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
+            if ( bMustMatch && AssetImportRules::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listEntry.push_back( &entry );
         }
         if ( listEntry.empty() )
@@ -364,7 +365,7 @@ namespace sw
                 for ( const string& pattern : values._listPattern )
                 {
                     const bool bMatched = ContainerUtil::containsIf( listCandidate, [&pattern, &listWithin]( const string& candidate )
-                    { return StringUtil::matchesPathPattern( pattern, candidate ) && ( listWithin.empty() || StringUtil::matchesAnyPathPattern( listWithin, candidate ) ); } );
+                    { return AssetImportRules::matchesPathPattern( pattern, candidate ) && ( listWithin.empty() || AssetImportRules::matchesAnyPathPattern( listWithin, candidate ) ); } );
                     if ( bMatched == false )
                         listMiss.push_back( PatternMiss{ pEntry->_keyPath, StringUtil::toLower( pattern ) } );
                 }
@@ -401,7 +402,7 @@ namespace sw
         vector<string_view> listDeclared;
         for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
         {
-            if ( StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
+            if ( AssetImportRules::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listDeclared.push_back( entry._keyPath );
         }
         // 파일의 JSON 글마다 찾는 반복 안이라(큰 설정 파일은 글이 수만) 정렬해 이진 탐색으로 찾는다.
@@ -434,7 +435,7 @@ namespace sw
         vector<const AssetReferenceConfigPattern*> listEntry;
         for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
         {
-            if ( entry._type == AssetConfigPatternType::AssetID && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
+            if ( entry._type == AssetConfigPatternType::AssetID && AssetImportRules::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listEntry.push_back( &entry );
         }
         if ( listEntry.empty() || AssetConfigPatternText::parse( inoutText ).has_value() == false )

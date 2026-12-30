@@ -39,6 +39,20 @@ namespace
             text.remove_prefix( rightToLeftOverride.size() );
         return text.empty() == false && text.front() == '[' && text.find( ']' ) != sw::string_view::npos;
     }
+
+    /** @brief 표기 글의 태그 토큰 원문(값 포함)을 순서대로 모읍니다. */
+    sw::vector<sw::string> collectTags( sw::string_view markup )
+    {
+        sw::vector<sw::string> listTag;
+        size_t                 offset{ 0 };
+        sw::MarkupToken        token{};
+        while ( sw::MarkupToken::read( markup, offset, token ) )
+        {
+            if ( token._type == sw::MarkupToken::Type::OpenTag || token._type == sw::MarkupToken::Type::CloseTag )
+                listTag.emplace_back( token._text );
+        }
+        return listTag;
+    }
 } // namespace
 
 /**
@@ -125,7 +139,7 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoLocalizerKeepsTags )
     const sw::string_view source = "[b]Start[/b] [color=accent]now[/color]";
     const sw::string      pseudo = sw::PseudoLocalizer::transform( source, sw::PseudoLocaleMode::Accented );
     SW_EXPECT_TRUE( isPseudoText( pseudo ) );
-    SW_EXPECT_TRUE_MSG( sw::MarkupToken::hasSameTags( source, pseudo ), pseudo.c_str() );
+    SW_EXPECT_TRUE_MSG( collectTags( source ) == collectTags( pseudo ), pseudo.c_str() );
     SW_EXPECT_TRUE( pseudo.find( "Start" ) == sw::string::npos ); // 글은 바뀐다
 
     sw::RichTextParseResult parsed{};

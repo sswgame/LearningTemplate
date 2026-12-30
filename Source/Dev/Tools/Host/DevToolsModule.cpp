@@ -1,13 +1,14 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/PhaseTimings.h"
-#include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -40,13 +41,33 @@ namespace sw
 {
     namespace
     {
-        // 시동 요약 로그가 읽는 엔진의 두 범위(초기화 시간).
+        // 시동 요약 로그가 읽는 엔진의 두 범위와 범위가 잰 초기화 시간.
         template <typename TName>
         constexpr UnboundPrivateField kStartupScopeField{};
         template <>
         constexpr PrivateField<&Engine::_sharedScope> kStartupScopeField<struct EngineSharedScope>{};
         template <>
         constexpr PrivateField<&Engine::_startup> kStartupScopeField<struct EngineStartupScope>{};
+        template <>
+        constexpr PrivateField<&SubsystemCollection::_listInitTiming> kStartupScopeField<struct ScopeInitTimings>{};
+
+        /** @brief 시간 목록을 오래 걸린 순으로 `이름=ms` 로 잇습니다(1 ms 미만은 뺀다). */
+        string describeInitTimings( vector<SubsystemCollection::SubsystemTiming> listTiming )
+        {
+            VectorUtil::sort( listTiming, []( const SubsystemCollection::SubsystemTiming& lhs, const SubsystemCollection::SubsystemTiming& rhs )
+            { return lhs._micros > rhs._micros; } );
+            StringBuilder text;
+            for ( const SubsystemCollection::SubsystemTiming& timing : listTiming )
+            {
+                const int64 millis = timing._micros / constant::time::kMicrosecondsPerMillisecond;
+                if ( millis < 1 )
+                    break; // 오래 걸린 순이라 뒤는 모두 1 ms 미만이다
+                if ( text.size() > 0 )
+                    text.append( ", " );
+                text.append( timing._pName ).append( '=' ).append( millis );
+            }
+            return text.toString();
+        }
 
         /** @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)입니다. 명령이 게임이 올린 개발 명령 · 변수를 부른다 — 게임 뒤에 서고 게임보다 먼저 내려간다. */
         class DevConsoleHostSubsystem final : public Subsystem
@@ -209,10 +230,10 @@ namespace sw
             void logStartupPhases() override
             {
                 // 시동 요약 한 줄 — 단계별 ms 와 오래 걸린 서브시스템(공용 범위 · 기동 범위).
-                vector<SubsystemCollection::SubsystemTiming>        listTiming  = kStartupScopeField<EngineSharedScope>.read( *_pEngine ).getInitTimings();
-                const vector<SubsystemCollection::SubsystemTiming>& listStartup = kStartupScopeField<EngineStartupScope>.read( *_pEngine ).getInitTimings();
+                vector<SubsystemCollection::SubsystemTiming>        listTiming  = kStartupScopeField<ScopeInitTimings>.read( kStartupScopeField<EngineSharedScope>.read( *_pEngine ) );
+                const vector<SubsystemCollection::SubsystemTiming>& listStartup = kStartupScopeField<ScopeInitTimings>.read( kStartupScopeField<EngineStartupScope>.read( *_pEngine ) );
                 listTiming.insert( listTiming.end(), listStartup.begin(), listStartup.end() );
-                SW_LOG_INFO_ID( "App.StartupPhasesHostScopeMs", "Startup phases: %# | subsystems: %#", _startupPhases.describe().c_str(), SubsystemTimingReport::describe( std::move( listTiming ) ).c_str() );
+                SW_LOG_INFO_ID( "App.StartupPhasesHostScopeMs", "Startup phases: %# | subsystems: %#", _startupPhases.describe().c_str(), describeInitTimings( std::move( listTiming ) ).c_str() );
             }
             void onMainLoopEntered() override
             {

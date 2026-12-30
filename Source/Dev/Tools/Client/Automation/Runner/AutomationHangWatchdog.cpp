@@ -109,7 +109,7 @@ namespace sw
             return 0;
         }
         // 실행기 보고(`AutomationReportParams::write`)처럼 줄바꿈으로 끝낸다.
-        uint32 length = static_cast<uint32>( writer.getWrittenSize() );
+        uint32 length = static_cast<uint32>( string_view{ pOutText }.size() ); // 고정 버퍼 쓰기기는 늘 0 으로 끝내고 JSON 글에는 0 바이트가 없다
         if ( length + 1 < capacity )
         {
             pOutText[length++] = '\n';
