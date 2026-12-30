@@ -300,7 +300,8 @@ namespace sw::editor
 
         private:
             optional<MonotonicNanoseconds> _importDeadline; ///< 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 비었다)
-            MonotonicNanoseconds           _markerDeadline; ///< 표지 사건을 포기하는 단조 시계 시각
+            MonotonicNanoseconds           _lastPollTime;   ///< 표지를 기다리며 마지막으로 돌린 단조 시계 시각
+            Duration                       _markerWait;     ///< 표지 사건을 기다린 시간(한 번에 `kFenceMaxPollStep` 까지만 센다)
             uint64                         _prepareCount;   ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
             uint64                         _armedCount;     ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
             uint8                          _bWaiting : 1;   ///< 표지 사건을 기다리는 중이다

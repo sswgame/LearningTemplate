@@ -9,6 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -73,6 +74,11 @@ namespace sw::editor
             static constexpr const utf8* kFenceFileName = "contentfence.tmp";
             /** @brief 표지 사건을 기다리는 시한입니다. 감시는 보통 몇 ms 안에 알린다. */
             static constexpr Duration kFenceTimeout = Duration::fromSeconds( 5 );
+            /**
+             * @brief 울타리를 한 번 돌릴 때 기다린 시간으로 세는 상한입니다.
+             * @details 표지 사건은 프레임 끝의 감시 갱신이 모으고 훑고 나눠 줘야 온다(갱신 세 번). 벽시계로 재면 씬을 바꾸는 몇 초짜리 프레임 하나가 시한을 다 써, 감시가 돌 기회 없이 포기했다.
+             */
+            static constexpr Duration kFenceMaxPollStep = Duration::fromMilliseconds( 100 );
             /** @brief 표지 사건 뒤에 사본이 일으킨 임포트가 끝나기를 기다리는 시한입니다. 텍스처 압축은 큰 이미지 하나에 수십 초 걸릴 수 있다. */
             static constexpr Duration kFenceImportTimeout = Duration::fromSeconds( 120 );
 
@@ -1087,7 +1093,8 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     AssetHotReloadSubsystem::ContentWatchFence::ContentWatchFence()
         : _importDeadline{}
-        , _markerDeadline{}
+        , _lastPollTime{}
+        , _markerWait{}
         , _prepareCount{ AutomationScratchWorkspace::getPrepareCount() }
         , _armedCount{ 0 }
         , _bWaiting{ SW_FALSE }
@@ -1113,12 +1120,15 @@ namespace sw::editor
                 _prepareCount = prepareCount;
                 return false;
             }
-            _bWaiting       = SW_TRUE;
-            _markerDeadline = MonotonicClock::now() + Internal::kFenceTimeout;
+            _bWaiting     = SW_TRUE;
+            _lastPollTime = MonotonicClock::now();
+            _markerWait   = Duration::zero();
             return true;
         }
-        const bool bTimedOut = MonotonicClock::now() >= _markerDeadline;
-        if ( _bSeen == false && bTimedOut == false )
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        _markerWait += MathUtil::min( now - _lastPollTime, Internal::kFenceMaxPollStep );
+        _lastPollTime = now;
+        if ( _bSeen == false && _markerWait < Internal::kFenceTimeout )
             return true;
         if ( _bSeen == false )
         {
@@ -1127,7 +1137,6 @@ namespace sw::editor
         else if ( bImportBusy )
         {
             // 표지 앞의 사본 쓰기가 일으킨 원본 임포트가 워커에서 돈다. 임포트가 끝나기 전에 시작하면 시나리오가 낡은 결과(옛 DDS · 메시)를 읽는다.
-            const MonotonicNanoseconds now = MonotonicClock::now();
             if ( _importDeadline.has_value() == false )
                 _importDeadline = now + Internal::kFenceImportTimeout;
             if ( now < *_importDeadline )
