@@ -384,6 +384,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumAliasDoesNotOverwriteAnotherEnum )
 
     sw::TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumA" ); // 같은 열거형으로 다시 거는 것(핫 리로드)은 받는다
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldAliasEnum" ) ) == pA );
+
+    // 이름만 적은 별칭이 만드는 네임스페이스까지 적은 꼴도 같은 규칙이다(위 `EnumAliasConflict` 가 이것도 받는다).
+    sw::TypeRegistryTestAccess::registerEnumAlias( registry, "swtest::QualifiedOldAliasEnum", "swtest::AliasEnumA" );
+    sw::TypeRegistryTestAccess::registerEnumAlias( registry, "QualifiedOldAliasEnum", "swtest::AliasEnumB" );
+    SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "swtest::QualifiedOldAliasEnum" ) ) == pA );
 }
 
 /**

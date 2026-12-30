@@ -24,16 +24,16 @@ namespace sw
 
     const EnumInfo* EnumNameCache::find( const hashed_string& enumTypeFullyQualifiedName ) const
     {
-        const TypeRegistry* const pRegistry = TypeRegistry::findBound();
-        if ( pRegistry == nullptr )
+        if ( TypeRegistry::isBound() == false )
             return nullptr;
         // 세대는 찾기 전에 읽는다. 찾는 사이 등록이나 해제가 끼면 옛 세대가 남아 다음 호출이 다시 찾는다.
         const uint32    generation = TypeRegistry::getGeneration();
         const EnumInfo* pCached    = nullptr;
         if ( _slot.tryGet( generation, pCached ) )
             return pCached;
-        const EnumInfo* pInfo = pRegistry->findEnumByTypeFullyQualifiedName( enumTypeFullyQualifiedName );
-        _slot.set( generation, pInfo );
+        const EnumInfo* pInfo = nullptr;
+        if ( TypeRegistry::tryFindBoundEnum( enumTypeFullyQualifiedName, pInfo ) )
+            _slot.set( generation, pInfo );
         return pInfo;
     }
 
@@ -44,7 +44,7 @@ namespace sw
             return pText;
         const utf8* pReason = "the value is not a declared enumerator or the enum gives no ENUMERATOR( Text )";
         if ( pInfo == nullptr )
-            pReason = TypeRegistry::findBound() != nullptr ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)";
+            pReason = TypeRegistry::isBound() ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)";
         FatalFormat::reportFatalError( "enum '%#' has no text for value %# - %#", enumTypeFullyQualifiedName.c_str(), value, pReason );
         return pText;
     }
@@ -53,7 +53,7 @@ namespace sw
     {
         const utf8* pReason = nullptr;
         if ( pInfo == nullptr )
-            pReason = TypeRegistry::findBound() != nullptr ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)";
+            pReason = TypeRegistry::isBound() ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)";
         else if ( pInfo->_pData == nullptr )
             pReason = "the enum gives no ENUMERATOR( Data )";
         else if ( pInfo->_dataTypeKey != typeKey )
@@ -67,7 +67,7 @@ namespace sw
 
     void EnumNameCache::reportMissing( const hashed_string& enumTypeFullyQualifiedName )
     {
-        const bool bBound = TypeRegistry::findBound() != nullptr;
+        const bool bBound = TypeRegistry::isBound();
         SW_LOG_ERROR_ID( "Reflection.EnumInfoMissing", "enum '%#' cannot read text - %#", enumTypeFullyQualifiedName.c_str(),
                          bBound ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)" );
     }

@@ -11,12 +11,12 @@ namespace sw
         {
             return type._castHeader._ancestorDepth.load( std::memory_order_acquire ) < constant::reflection::kAncestorDisplayDepth;
         }
-        /** @brief 자기 이름 맵이 지어져 있으면 true 입니다. */
-        static bool isLookupCacheBuilt( const TypeInfo& type ) { return type._derived._bIsCacheBuilt != SW_FALSE; }
+        /** @brief 자기 이름 색인이 지어져 있으면 true 입니다(선형으로 찾는 작은 목록은 지을 것이 없어 true). */
+        static bool isLookupCacheBuilt( const TypeInfo& type ) { return type._derived._ownNameIndex.isBuilt( type ); }
         /** @brief 직렬화나 복사에서 memcpy POD 경로를 쓸 수 있다는 판정이 켜져 있으면 true 입니다(판정을 구한 타입만). */
         static bool usesPODCopyFastPath( const TypeInfo& type )
         {
-            return EnumUtil::hasAnyFlag( type._derived._derivedFlags.load( std::memory_order_acquire ), TypeDerivedFlag::PODFastPath );
+            return EnumUtil::hasAnyFlag( type._derived._derivedFlags.load(), TypeDerivedFlag::PODFastPath );
         }
     };
 } // namespace sw

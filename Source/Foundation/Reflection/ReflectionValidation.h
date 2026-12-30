@@ -191,7 +191,7 @@ namespace sw
         [[nodiscard]] static ValidationContext validateRead( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry );
         /**
          * @brief 이 타입(기반 · 값으로 든 구조체 포함)에 검증 함수가 하나라도 있으면 true 입니다. 없으면 `validateObject` 를 부를 까닭이 없다.
-         * @details 형식에 묶인 검사(읽기 검사 · 이름 칸)는 `TypeInfo` 의 판정 비트로 본다. 등록 · 해제가 바뀐 타입과 자손만 다시 구한다(`TypeRegistry::relinkAffectedLocked` → `TypeInfo::computeDerivedFlags`).
+         * @details 형식에 묶인 검사(읽기 검사 · 이름 칸)는 `TypeInfo` 의 판정 비트로 본다. 등록 · 해제가 바뀐 타입과 자손만 다시 구한다(`TypeRegistry::InheritanceCacheBuilder::rebuild` → `TypeInfo::computeDerivedFlags`).
          *          데이터 검증 등록은 형식 등록 뒤(개발 모듈 적재)에 붙어 비트에 넣지 못하므로 부를 때 사슬과 값 멤버 타입을 내려가며 찾는다. 등록이 없는 구성(배포)은 목록이 비어 바로 끝난다.
          */
         static bool hasValidator( const TypeInfo& type, const TypeRegistry& registry );
