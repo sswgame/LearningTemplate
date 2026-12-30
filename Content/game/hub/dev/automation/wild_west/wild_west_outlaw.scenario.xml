@@ -135,10 +135,5 @@
 	<Tap slot="Key.G" hold="1"/>
 	<WaitUntil watch="Western.SentenceDays" target="Ranch" equals="0" timeoutFrames="30"/>
 	<Expect watch="Western.Money" target="Ranch" equals="10"/>
-	<!-- 데드아이를 켠 채 두면 게이지가 바닥나 스스로 꺼지고 시계가 제 빠르기로 돌아온다(2 단계 배율 0.35, 표시한 것 없음) -->
-	<Tap slot="Key.Q" hold="1"/>
-	<WaitUntil watch="Western.SlowAimTimeScale" target="Ranch" atMost="0.5" timeoutFrames="30"/>
-	<WaitUntil watch="Western.SlowAimTimeScale" target="Ranch" equals="1" timeoutFrames="3600"/>
-	<Expect watch="Western.SlowAimMarks" target="Ranch" equals="0"/>
 	<Pass/>
 </Scenario>

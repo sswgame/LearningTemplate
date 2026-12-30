@@ -27,6 +27,7 @@
 	<Expect watch="RuinTrial.BossHealth" near="1" tolerance="0.01"/>
 	<Action name="RuinTrial.Roll"/>
 	<WaitUntil watch="RuinTrial.Rolls" equals="1" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.Criticals" equals="0"/>
 	<AdvanceSimulation frames="60"/> <!-- 구르기가 끝나는 시간(시간이 내용) -->
 	<Action name="RuinTrial.Message"/>
 	<WaitUntil watch="RuinTrial.Messages" equals="1" timeoutFrames="30"/>
