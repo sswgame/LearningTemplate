@@ -238,6 +238,40 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ReplayFollowsTheEffectsQuality )
 }
 
 /**
+ * @brief [VFXSimulationSpaceTest] 이펙트 품질이 바뀌어 다시 지은 재생에서도 끈 방출기는 꺼진 채다 — 켜진 방출기만 새 배율로 낸다
+ * @details 변이: `play` 가 방출기째 다시 만들면 끈 방출기가 다시 켜져 진다.
+ */
+SW_TEST_CASE( VFXSimulationSpaceTest, ReplayAtNewQualityKeepsDisabledEmitters )
+{
+    GlobalVariableInfo* const pScale = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
+    SW_REQUIRE_NOT_NULL( pScale );
+    shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
+    pEffect->_listEmitter.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
+    pEffect->_listEmitter.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
+
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Effect" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    VFXComponent* const pComponent = pObject->addComponent<VFXComponent>();
+    SW_REQUIRE_NOT_NULL( pComponent );
+    manager.mergePendingAdds();
+    const test::ScopedGlobalVariableValue full{ *pScale, "1" };
+    pComponent->setEffect( pEffect );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pComponent->setEmitterEnabled( 0, false ) );
+
+    const test::ScopedGlobalVariableValue half{ *pScale, "0.5" };
+    pComponent->play();
+    manager.update( GameSeconds{ 0.1f } ); // 한 프레임이 도는 걸음 한도(8) 안
+    SW_EXPECT_FALSE( pComponent->isEmitterEnabled( 0 ) );
+    SW_EXPECT_TRUE( pComponent->isEmitterEnabled( 1 ) );
+    SW_EXPECT_NULL( pComponent->findEmitterGPURequest( 0 ) );
+    const VFXGPUEmitterRequest* const pRequest = pComponent->findEmitterGPURequest( 1 );
+    SW_REQUIRE_NOT_NULL( pRequest );
+    SW_EXPECT_NEAR( 0.5f, pRequest->_spawnScale, 1.0e-6f );
+}
+
+/**
  * @brief [VFXSimulationSpaceTest] 되풀이하는 효과는 다시 재생하지 않아도 이펙트 품질을 따른다 — 비처럼 끝나지 않는 효과가 씬이 끝날 때까지 옛 품질에 남지 않는다
  * @details 변이: `onTick` 이 배율을 견주지 않으면 배율 0 에서도 입자가 나와 진다.
  */
