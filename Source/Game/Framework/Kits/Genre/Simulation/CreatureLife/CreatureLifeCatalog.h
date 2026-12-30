@@ -17,7 +17,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -104,14 +103,17 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _chance{ 0.5f }; ///< 조건이 맞는 시간마다 찾아올 확률
 
-        // 아래 목록과 방문 조건은 손으로 읽는다(`habitats` · `abilities` · `requests` · `phases` · `weathers`). 선물 취향은 호감도 데이터의 `<Taste>` 다.
+        // 선물 취향은 호감도 데이터의 `<Taste>` 다.
         PROPERTY( Name = "habitats" )
         vector<hashed_string> _listHabitat{}; ///< 좋아하는 서식지이다(이 서식지가 생기면 찾아온다)
         PROPERTY( Name = "abilities" )
         vector<hashed_string> _listAbility{};
         PROPERTY( Name = "requests" )
-        vector<hashed_string> _listRequest{};    ///< 이 생물이 하는 부탁이다(퀘스트 id)
-        ScheduleCondition     _visitCondition{}; ///< 찾아오는 때(`phases`)와 날씨(`weathers`)이며 비어 있으면 언제나 온다. NPC 일정과 같은 조건 판정을 쓴다
+        vector<hashed_string> _listRequest{}; ///< 이 생물이 하는 부탁이다(퀘스트 id)
+        PROPERTY( Name = "phases" )
+        vector<DayPhase> _listPhase{}; ///< 찾아오는 때이다. 비어 있으면 언제나 온다
+        PROPERTY( Name = "weathers" )
+        vector<hashed_string> _listWeather{}; ///< 찾아오는 날씨이다. 비어 있으면 가리지 않는다
 
         bool isFavoriteHabitat( const hashed_string& habitatID ) const;
         bool canOfferRequest( const hashed_string& questID ) const;

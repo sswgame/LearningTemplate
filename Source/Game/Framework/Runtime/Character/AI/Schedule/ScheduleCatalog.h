@@ -34,9 +34,6 @@ namespace sw
     class XMLNode;
 
     struct ScheduleLocation;
-    struct XMLSourceText;
-    template <typename TDef>
-    struct PropertyReadResult;
 
     /** @brief 일정이 가는 장소 하나입니다. */
     REFLECT()
@@ -90,18 +87,9 @@ namespace sw
         int32 _timeoutMinutes{ 0 }; ///< 이만큼 지나면 저절로 끝난다. 0 이면 게임이 끝낼 때까지 간다
     };
 
-    /** @brief 원소의 `id` 글만 읽는 칸입니다(항목 읽기가 실패해도 오류 문장에 이름을 적는다). */
-    REFLECT()
-    struct ScheduleElementIDParams
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _id{};
-    };
-
     /** @brief 일정 블록 하나입니다. 그 시간에 할 활동을 담습니다. */
     REFLECT()
-    struct ScheduleBlockDef
+    struct ScheduleBlockDef : public ScheduleConditionParams
     {
         REFLECT_BODY();
 
@@ -139,13 +127,14 @@ namespace sw
 
     /** @brief 루틴입니다. 조건이 맞는 날 쓰는 일정 블록의 목록입니다. */
     REFLECT()
-    struct SW_GAME_API ScheduleRoutineDef
+    struct SW_GAME_API ScheduleRoutineDef : public ScheduleConditionParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string            _id{};
-        ScheduleCondition        _condition{};
+        hashed_string     _id{};
+        ScheduleCondition _condition{};
+        PROPERTY( XMLForm = Repeated, Name = "Block" )
         vector<ScheduleBlockDef> _listBlock{};
         PROPERTY()
         int32 _priority{ 0 };
@@ -160,7 +149,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        hashed_string              _parent{};
+        hashed_string _parent{};
+        PROPERTY( XMLForm = Repeated, Name = "Routine" )
         vector<ScheduleRoutineDef> _listRoutine{};
     };
 
@@ -181,7 +171,8 @@ namespace sw
         PROPERTY( Name = "idle" )
         hashed_string _idleActivity{}; ///< 어느 블록도 없는 시간의 활동(기본 `StayHome`)
         PROPERTY( Name = "tags" )
-        vector<TagID>              _listTag{};     ///< 처음 태그(직업, 성격)
+        vector<TagID> _listTag{}; ///< 처음 태그(직업, 성격)
+        PROPERTY( XMLForm = Repeated, Name = "Routine" )
         vector<ScheduleRoutineDef> _listRoutine{}; ///< 자기 루틴 다음에 아키타입 체인의 루틴이 온다
         PROPERTY( Name = "speed", Min = 0.01 )
         float32 _unitsPerMinute{ 60.0f };
@@ -189,7 +180,7 @@ namespace sw
 
     /** @brief 축제나 행사입니다. 조건이 맞는 날 참가자의 그 시간을 덮는 블록입니다. */
     REFLECT()
-    struct SW_GAME_API ScheduleEventDef
+    struct SW_GAME_API ScheduleEventDef : public ScheduleConditionParams
     {
         REFLECT_BODY();
 
@@ -199,7 +190,8 @@ namespace sw
         PROPERTY( Name = "npcs" )
         vector<hashed_string> _listNPC{}; ///< 참가 NPC id
         PROPERTY( Name = "archetypes" )
-        vector<hashed_string>    _listArchetype{}; ///< 참가 아키타입(체인 어디에 있어도 된다). NPC 와 아키타입이 둘 다 비면 모두 참가한다
+        vector<hashed_string> _listArchetype{}; ///< 참가 아키타입(체인 어디에 있어도 된다). NPC 와 아키타입이 둘 다 비면 모두 참가한다
+        PROPERTY( XMLForm = Repeated, Name = "Block" )
         vector<ScheduleBlockDef> _listBlock{};
         PROPERTY()
         int32 _priority{ 100 };
@@ -207,7 +199,7 @@ namespace sw
 
     /** @brief 약속입니다. 두 NPC 이상의 일정이 함께 가리키는 만남(시간과 장소)이며, 참가자는 `Meet` 블록이 이 약속을 가리키는 NPC 입니다. */
     REFLECT()
-    struct SW_GAME_API ScheduleAppointmentDef
+    struct SW_GAME_API ScheduleAppointmentDef : public ScheduleConditionParams
     {
         REFLECT_BODY();
 
@@ -256,7 +248,7 @@ namespace sw
      *          엄격도(카탈로그 공통 계약 — docs/agents/AssetLoading.md "데이터 파일 읽기"):
      *          - 같은 파일의 id 연결(장소 · 약속 · 아키타입 · NPC — 약속 장소, NPC 집 · 아키타입, 아키타입 부모, 행사 참가자, 블록의 장소 · 약속)은 참조 표
      *            (`engine/settings/data_catalog_references.xml` 의 `Schedules`)가 보고, 깨지면 로드 · 쿠킹 실패다.
-     *          - 코드 등록 이름(활동 — 블록 `activity` · NPC `idle`)은 표로 적을 수 없어 이 카탈로그가 본다(`validateActivityNames`). 모르면 오류이고 로드 실패다.
+     *          - 코드 등록 이름(활동 — 블록 `activity` · NPC `idle`)은 표로 적을 수 없어 이 카탈로그가 본다(`compileBlock` · `loadNPC`). 모르면 오류이고 로드 실패다.
      *          - 원소 자기 칸의 오류(모르는 속성 · 원소, 요일 · 계절 · 날씨, 시각, 시작 ≥ 끝, 겹치는 블록)는 경고하고 그 항목을 뺀다. 아키타입 순환은 부모를 끊는다.
      */
     class SW_GAME_API ScheduleCatalog : public XMLCatalog<ScheduleCatalog>
@@ -264,10 +256,7 @@ namespace sw
         friend class XMLCatalog<ScheduleCatalog>;
 
     public:
-        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
-        static constexpr const utf8* kPlaceElement   = "Place";
-        static constexpr const utf8* kRoutineElement = "Routine";
-        static constexpr const utf8* kBlockElement   = "Block";
+        static constexpr const utf8* kPlaceElement = "Place"; ///< 원소 이름이다(카탈로그가 읽고 편집 모델이 찾는다)
 
         /** @brief 이 데이터 종류입니다(등록은 `ScheduleCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ScheduleCatalog>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "schedules", AssetTypeDesc::PathRule{ {}, {}, ".schedules.xml" }, {} );
@@ -299,50 +288,36 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "Schedules"; ///< 루트 원소(`XMLCatalog`)
 
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        /** @brief 원소 종류별 읽기입니다. 더했으면 true 입니다. 잘못된 원소는 오류를 남기고 더하지 않습니다(그 오류로 카탈로그 전체가 실패한다). */
-        [[nodiscard]] bool loadCalendar( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadPlace( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        [[nodiscard]] bool loadSpot( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        [[nodiscard]] bool loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        [[nodiscard]] bool loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        [[nodiscard]] bool loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
-        [[nodiscard]] bool loadNPC( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
-        [[nodiscard]] bool loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
-        /** @brief `Routine` 자식을 모두 읽어 @p outListRoutine 에 더합니다. 틀린 루틴이나 모르는 자식(`XMLElementReadResult::readChildren`)이 있으면 false 입니다. */
-        [[nodiscard]] bool readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
-        /** @brief `Block` 자식을 모두 `readBlock` 으로 읽습니다(행사 · 루틴). 모르는 자식이 있으면 false 입니다. */
-        [[nodiscard]] bool readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
-        /** @brief 루틴 하나를 새 값으로 읽어 돌려줍니다. id 가 없거나 우선순위 · 조건이 깨졌으면 오류를 남기고 `_bValid` 가 false 입니다(부르는 쪽이 넣지 않는다). */
-        [[nodiscard]] PropertyReadResult<ScheduleRoutineDef> readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const;
+        /** @brief 읽은 뒤 바꾸거나 대조할 것이 있는 원소의 읽기입니다. 더했으면 true 입니다. 잘못된 원소는 오류를 남기고 더하지 않습니다(그 오류로 카탈로그 전체가 실패한다). */
+        [[nodiscard]] bool loadAppointment( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadArchetype( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadNPC( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadEvent( const XMLNode& node, ValidationContext& context );
+        /** @brief 읽은 루틴의 조건을 컴파일하고 일정 블록을 `compileBlocks` 로 바꿉니다. 틀린 조건이 있으면 false 입니다. */
+        [[nodiscard]] bool compileRoutines( vector<ScheduleRoutineDef>& inoutListRoutine, ValidationContext& context, string_view ownerName ) const;
         /**
-         * @brief 블록을 읽어 @p inoutListBlock 에 더합니다. 쓸 수 없는 블록이면 경고하고 더하지 않습니다. @p bInRoutine 이면 `Meet` 를 받습니다.
-         * @details 자정을 넘는 블록(`overnight="true" start="22:00" end="6:00"`)은 `[22:00, 24:00)` 과 `[0:00, 6:00)` 두 블록으로 나눠 더합니다.
+         * @brief 읽은 블록을 쓸 수 있는 꼴로 바꿉니다. 쓸 수 없는 블록은 까닭을 @p context 에 적고 뺍니다(오류면 카탈로그 읽기가 실패한다). @p bInRoutine 이면 `Meet` 를 받습니다.
+         * @details 자정을 넘는 블록(`overnight="true" start="22:00" end="6:00"`)은 `[22:00, 24:00)` 과 `[0:00, 6:00)` 두 블록으로 나눕니다.
          *          조건은 두 블록이 같고, 각 블록이 그날에 대해 따로 판정합니다.
          *          `overnight` 표시가 없는 start ≥ end 는 실수라서 경고하고 뺍니다.
          */
-        void readBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
-        /** @brief 블록 하나를 읽습니다. 자정을 넘는 블록이면 @p outTailEndMinute 에 다음 날 새벽 블록의 끝(분)을 적고 `outBlock` 은 24:00 에서 끝납니다. 아니면 -1 입니다. */
-        [[nodiscard]] bool readSingleBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, ScheduleBlockDef& outBlock,
-                                            int32& outTailEndMinute ) const;
+        void compileBlocks( vector<ScheduleBlockDef>& inoutListBlock, ValidationContext& context, string_view ownerName, bool bInRoutine ) const;
+        /** @brief 블록 하나의 조건 · 동작 · 시각을 바꿉니다. 자정을 넘는 블록이면 @p outTailEndMinute 에 다음 날 새벽 블록의 끝(분)을 적고 @p inoutBlock 은 24:00 에서 끝납니다. 아니면 -1 입니다. */
+        [[nodiscard]] bool compileBlock( ScheduleBlockDef& inoutBlock, ValidationContext& context, string_view ownerName, bool bInRoutine, int32& outTailEndMinute ) const;
         void               warnOverlappingBlocks( const vector<ScheduleBlockDef>& listBlock, ValidationContext& context, string_view ownerName ) const;
-        /**
-         * @brief 원문의 모든 `Block` 의 `activity` 가 활동 레지스트리에 있는지 봅니다(NPC 의 `idle` 은 `loadNPC` 가 보고 `_bUnknownIdleActivity` 에 적는다).
-         * @return 모르는 이름이 있으면 오류를 남기고 false 입니다(로드 실패 — 코드 등록 이름은 참조 표에 적을 수 없다).
-         */
-        [[nodiscard]] bool validateActivityNames( const XMLNode& root, ValidationContext& context ) const;
         /** @brief NPC 마다 아키타입 체인의 루틴을 이어 붙이고 약속 참가자를 모읍니다. 순환이나 모르는 이름은 경고합니다. */
         void resolveReferences( ValidationContext& context );
 
     private:
-        GameCatalog<SchedulePlaceDef>       _placeCatalog;
-        GameCatalog<ScheduleSpotDef>        _spotCatalog;
-        GameCatalog<ScheduleInterruptDef>   _interruptCatalog;
-        GameCatalog<ScheduleAppointmentDef> _appointmentCatalog;
-        GameCatalog<ScheduleArchetypeDef>   _archetypeCatalog;
-        GameCatalog<NPCScheduleDef>         _npcCatalog;
-        GameCatalog<ScheduleEventDef>       _eventCatalog;
-        ScheduleConditionSchema             _conditionSchema;
-        uint8                               _bUnknownIdleActivity : 1; ///< 이번 읽기에서 집 활동이 아닌 `idle` 을 만났다 — 로드 실패다(`loadRoot` 가 지우고 본다)
+        XMLCatalogFieldList<ScheduleCatalog> _elementRows{};
+        ScheduleConditionSchema              _conditionSchema{ _elementRows.addUncounted<&ScheduleCatalog::_conditionSchema>( "Calendar" ) };
+        GameCatalog<SchedulePlaceDef>        _placeCatalog{ _elementRows.addUncounted<&ScheduleCatalog::_placeCatalog>( kPlaceElement ) };
+        GameCatalog<ScheduleSpotDef>         _spotCatalog{ _elementRows.addUncounted<&ScheduleCatalog::_spotCatalog>( "Spot" ) };
+        GameCatalog<ScheduleInterruptDef>    _interruptCatalog{ _elementRows.addUncounted<&ScheduleCatalog::_interruptCatalog>( "Interrupt" ) };
+        GameCatalog<ScheduleAppointmentDef>  _appointmentCatalog{};
+        GameCatalog<ScheduleArchetypeDef>    _archetypeCatalog{};
+        GameCatalog<NPCScheduleDef>          _npcCatalog{};
+        GameCatalog<ScheduleEventDef>        _eventCatalog{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ScheduleCatalog>::load` 로 한 벌을 받습니다. */

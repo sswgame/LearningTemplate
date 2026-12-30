@@ -1,8 +1,10 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
@@ -32,6 +34,13 @@ namespace
         return context;
     }
 
+    /** @brief 조건을 물려받은 정의(루틴)로 원소 @p document 를 읽어 @p outCondition 에 컴파일합니다. */
+    [[nodiscard]] bool loadCondition( const sw::XMLDocument& document, const sw::ScheduleConditionSchema& conditionSchema, sw::ValidationContext& issues, sw::ScheduleCondition& outCondition )
+    {
+        const auto [routine, bRead] = sw::XMLFields::readProperties<sw::ScheduleRoutineDef>( document.getRoot(), issues );
+        return outCondition.compile( routine, conditionSchema, issues, routine._id.view() ) && bRead;
+    }
+
     /** @brief 속성 글 @p pAttributes 로 조건을 읽습니다. 절은 데이터가 적는 줄임말에서 나온다. */
     sw::ScheduleCondition readCondition( const char* pAttributes )
     {
@@ -41,7 +50,7 @@ namespace
         sw::ScheduleCondition condition;
         sw::ValidationContext issues( "test" );
         if ( document.parse( text.view() ) )
-            (void)condition.load( document.getRoot(), sw::ScheduleConditionSchema{}, issues, "test" ); // 오류는 issues 에 있다 — 아래 report 가 낸다
+            (void)loadCondition( document, sw::ScheduleConditionSchema{}, issues, condition ); // 오류는 issues 에 있다 — 아래 report 가 낸다
         (void)issues.report(); // 틀린 읽기는 오류 로그가 테스트를 깬다
         return condition;
     }
@@ -183,7 +192,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     SW_EXPECT_TRUE( document.parse( R"(<Routine id="rainy" days="Sat,Sun" weathers="rain" daysOfSeason="1,2,5,6,7,8,9" weeks="1,3" fromSeason="Spring" fromDay="20" toSeason="Summer" toDay="5" phases="Dawn,Day" minAffinity="2"/>)" ) );
     sw::ScheduleCondition condition;
     sw::ValidationContext issues( "test" );
-    SW_EXPECT_TRUE( condition.load( document.getRoot(), conditionSchema, issues, "rainy" ) );
+    SW_EXPECT_TRUE( loadCondition( document, conditionSchema, issues, condition ) );
     SW_EXPECT_EQUAL( size_t( 7 ), condition._listClause.size() ); // 요일 · 날씨 · 계절의 날 · 주 · 날짜 · 때 · 호감도
 
     // 적은 날만 참이다.
@@ -198,7 +207,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     sw::XMLDocument inverted;
     SW_EXPECT_TRUE( inverted.parse( R"(<Routine id="never" minAffinity="5" maxAffinity="2"/>)" ) );
     sw::ScheduleCondition invertedCondition;
-    SW_EXPECT_FALSE( invertedCondition.load( inverted.getRoot(), conditionSchema, issues, "never" ) );
+    SW_EXPECT_FALSE( loadCondition( inverted, conditionSchema, issues, invertedCondition ) );
 
     SW_EXPECT_LOG( "Schedule.FlagsInvalid" );
     SW_EXPECT_LOG( "ConditionExpr.Invalid" ); // 식을 읽는 쪽이 어디가 틀렸는지 먼저 알린다
@@ -206,7 +215,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     sw::test::TestRunner::declareTestFlags( { "bridgeFixed" } );
     SW_EXPECT_TRUE( brokenFlags.parse( R"(<Routine id="broken" flags="bridgeFixed &amp;&amp;"/>)" ) );
     sw::ScheduleCondition brokenCondition;
-    SW_EXPECT_FALSE( brokenCondition.load( brokenFlags.getRoot(), conditionSchema, issues, "broken" ) );
+    SW_EXPECT_FALSE( loadCondition( brokenFlags, conditionSchema, issues, brokenCondition ) );
 
     // 깨진 때 이름 · 범위 밖 주 · 날 없는 날짜는 버리지 않고 오류다 — 버리면 남은 값이 없을 때 절이 사라져 조건이 늘 맞는다.
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
@@ -218,7 +227,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
         sw::XMLDocument typo;
         SW_EXPECT_TRUE( typo.parse( pText ) );
         sw::ScheduleCondition typoCondition;
-        SW_EXPECT_FALSE( typoCondition.load( typo.getRoot(), conditionSchema, issues, "typo" ) );
+        SW_EXPECT_FALSE( loadCondition( typo, conditionSchema, issues, typoCondition ) );
     }
     (void)issues.report();
 }
@@ -235,7 +244,7 @@ SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
     sw::XMLDocument declared;
     SW_REQUIRE_TRUE( declared.parse( R"(<Routine id="declared" flags="bridgeFixed &amp;&amp; !festival"/>)" ) );
     sw::ScheduleCondition declaredCondition;
-    SW_REQUIRE_TRUE( declaredCondition.load( declared.getRoot(), conditionSchema, issues, "declared" ) );
+    SW_REQUIRE_TRUE( loadCondition( declared, conditionSchema, issues, declaredCondition ) );
     sw::GameFlags                flags;
     sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
     context._pFlags                      = &flags;
@@ -248,7 +257,7 @@ SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
     sw::XMLDocument typo;
     SW_REQUIRE_TRUE( typo.parse( R"(<Routine id="typo" flags="bridgeFixd"/>)" ) );
     sw::ScheduleCondition typoCondition;
-    SW_EXPECT_FALSE( typoCondition.load( typo.getRoot(), conditionSchema, issues, "typo" ) );
+    SW_EXPECT_FALSE( loadCondition( typo, conditionSchema, issues, typoCondition ) );
     (void)issues.report();
 }
 

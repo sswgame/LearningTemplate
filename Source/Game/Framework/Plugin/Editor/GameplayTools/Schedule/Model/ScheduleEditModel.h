@@ -108,8 +108,8 @@ namespace sw::editor
 
     private:
         void rebuildRows() override;
-        /** @brief @p parent 의 `<Block>` 자식 가운데 시각을 적은 것을 @p outListBlock 에 담습니다(먼저 비운다). */
-        void collectBlocks( int32 parent, vector<BlockRow>& outListBlock ) const;
+        /** @brief 종류 @p type 의 주인이 칸을 담는 원소 @p parent 의 `<Block>` 자식 가운데 시각을 적은 것을 @p outListBlock 에 담습니다(먼저 비운다). */
+        void collectBlocks( int32 parent, ScheduleOwnerType type, vector<BlockRow>& outListBlock ) const;
 
     private:
         vector<OwnerRow> _listOwner; ///< NPC · 아키타입 · 행사(문서 순서)

@@ -11215,7 +11215,7 @@
     "getMain": "getMainJob — FFXIV · 저장소 데모",
     "getSub": "getSecondaryJob — FFXIV · 저장소 데모",
     "setSubJob": "setSecondaryJob — FFXIV · 저장소 데모",
-    "SkillTreeHeadParams": "SkillTreeHeaderParams — C++ 업계 \"header\"(저장소 `HTTP2FrameHeader`)",
+    "SkillTreeHeadParams": "SkillTreeDef — 과분할 형식: 트리 원소의 속성은 정의가 칸으로 갖는다",
     "LoadBotStepHead": "LoadBotStepHeader — C++ 업계 \"header\"(저장소 `HTTP2FrameHeader`)",
     "LoadBotParentStepHead": "LoadBotParentStepHeader — C++ 업계 \"header\"(저장소 `HTTP2FrameHeader`)",
     "getBalanceNotification": "getBalanceListener — 형식 이름, Listener/Delegate 관례",

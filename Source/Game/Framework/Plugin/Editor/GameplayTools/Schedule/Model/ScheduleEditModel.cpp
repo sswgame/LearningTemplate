@@ -25,6 +25,12 @@ namespace sw::editor
             /** @brief 새 칸의 길이(분)입니다. */
             static constexpr int32 kNewBlockMinutes = constant::time::kMinutesPerHour;
 
+            /** @brief 종류 @p type 의 주인이 하루 칸을 적는 원소 이름입니다. 행사는 칸이 바로 달리고 나머지는 루틴 아래에 달린다. */
+            static string getBlockElementName( ScheduleOwnerType type )
+            {
+                return type == ScheduleOwnerType::Event ? XMLFields::getFieldAttributeName( &ScheduleEventDef::_listBlock ) : XMLFields::getFieldAttributeName( &ScheduleRoutineDef::_listBlock );
+            }
+
             /** @brief 그날의 분을 데이터의 시계 글 `H:MM`(0:00..24:00)으로 씁니다. */
             static CatalogXMLNewAttribute makeClock( string_view name, int32 minute )
             {
@@ -68,7 +74,7 @@ namespace sw::editor
             return;
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listRoutine;
-        const string          rowIDName     = XMLFields::getFieldAttributeName( &ScheduleElementIDParams::_id ); // 장소 · 대상 · 행사의 id
+        const string          rowIDName     = XMLFields::getFieldAttributeName( &SchedulePlaceDef::_id ); // 장소 · 대상 · 행사의 id
         const string          routineIDName = XMLFields::getFieldAttributeName( &ScheduleRoutineDef::_id );
         for ( const int32 element : parsed.getRowIndices() )
         {
@@ -95,17 +101,19 @@ namespace sw::editor
                     owner._listRoutine.emplace_back();
                     owner._listRoutine.back()._id      = owner._id;
                     owner._listRoutine.back()._element = element;
-                    collectBlocks( element, owner._listRoutine.back()._listBlock );
+                    collectBlocks( element, type, owner._listRoutine.back()._listBlock );
                 }
                 else
                 {
-                    collectChildren( element, ScheduleCatalog::kRoutineElement, listRoutine );
+                    const string routineName = type == ScheduleOwnerType::NPC ? XMLFields::getFieldAttributeName( &NPCScheduleDef::_listRoutine )
+                                                                              : XMLFields::getFieldAttributeName( &ScheduleArchetypeDef::_listRoutine );
+                    collectChildren( element, routineName, listRoutine );
                     for ( const int32 routineElement : listRoutine )
                     {
                         owner._listRoutine.emplace_back();
                         owner._listRoutine.back()._id      = string( parsed.getElement( routineElement ).getAttributeValue( routineIDName ) );
                         owner._listRoutine.back()._element = routineElement;
-                        collectBlocks( routineElement, owner._listRoutine.back()._listBlock );
+                        collectBlocks( routineElement, type, owner._listRoutine.back()._listBlock );
                     }
                 }
                 _listOwner.push_back( std::move( owner ) );
@@ -113,12 +121,12 @@ namespace sw::editor
         }
     }
 
-    void ScheduleEditModel::collectBlocks( int32 parent, vector<BlockRow>& outListBlock ) const
+    void ScheduleEditModel::collectBlocks( int32 parent, ScheduleOwnerType type, vector<BlockRow>& outListBlock ) const
     {
         using Internal = ScheduleEditModelInternal;
         outListBlock.clear();
         vector<int32> listBlock;
-        collectChildren( parent, ScheduleCatalog::kBlockElement, listBlock );
+        collectChildren( parent, Internal::getBlockElementName( type ), listBlock );
         const CatalogXMLText& parsed        = getDocument().getParsed();
         const string          startName     = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText );
         const string          endName       = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText );
@@ -213,7 +221,7 @@ namespace sw::editor
             { return Internal::isOverlapping( block, start, end ); } ) == false;
             if ( bFree )
             {
-                return addElement( row._element, ScheduleCatalog::kBlockElement,
+                return addElement( row._element, Internal::getBlockElementName( _listOwner[owner]._type ),
                                    {
                                        Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText ), start ),
                                        Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText ), end ),
