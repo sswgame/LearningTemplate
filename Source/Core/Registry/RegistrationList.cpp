@@ -2,10 +2,13 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/spin_lock.h"
+#include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/MemoryBackend.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/String/StringBuilder.h"
 
@@ -13,40 +16,37 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @struct RegistrationListChain
-         * @brief 살아 있는 목록의 연결 목록 머리와 그 잠금입니다. 둘 다 상수 초기화라 다른 번역 단위의 정적 초기화가 먼저 와도 안전합니다.
-         * @details 잠금은 연결과 끊기, 열거 동안만 잡는 `spin_lock` 입니다(임계 구역은 포인터 몇 개, 상수 초기화 · 교착 검출기를 거치지 않는다). 로그를 남기지 않습니다 — 로거의 정적 리스너 목록도 이 길을 지납니다.
-         */
-        struct RegistrationListChain
-        {
-            spin_lock                           _lock;
-            IntrusiveList<RegistrationListBase> _listRegistration;
-            uint32                              _count{ 0 };
-            /// @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다(`RegistrationListBase::setStorageKeptOnGrowth`). 각 목록이 자기 소유자 잠금 안에서 읽는다.
-            atomic<bool> _bStorageKeptOnGrowth{ false };
-        };
-
-        RegistrationListChain s_chain; // 모든 멤버가 상수 초기화다(정적 초기화 순서와 무관)
+        /// @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다(`RegistrationListBase::setStorageKeptOnGrowth`). 각 목록이 자기 소유자 잠금 안에서 읽는다. 상수 초기화다.
+        atomic<bool> s_bStorageKeptOnGrowth{ false };
 
         /**
          * @struct StaticRegistrationState
-         * @brief 살아 있는 정적 등록자(`StaticAutoRegisterSite`)의 사슬과, 겹친 이름으로 거절된 정적 등록의 수 · 앞의 몇 줄입니다.
+         * @brief 살아 있는 정적 등록자 목록(`getLiveAutoRegisters`)의 잠금과, 겹친 이름으로 거절된 정적 등록의 수 · 앞의 몇 줄입니다.
          * @details 시작 단계가 거절 줄을 읽어 로드 오류로 멈춘다(`RegistrationListBase::collectRejectedStaticRegistrations`). 정적 초기화 중에 쓰므로 할당하지 않는 고정 칸이고 상수 초기화다 —
          *          칸은 한 번 쓰면 바꾸지 않는다(수가 칸을 넘으면 수만 센다).
          */
         struct StaticRegistrationState
         {
-            static constexpr uint32               kKeptLineCount = 16;
-            static constexpr uint32               kLineBytes     = 512;
-            spin_lock                             _chainLock;
-            IntrusiveList<StaticAutoRegisterSite> _listSite;
-            spin_lock                             _rejectedLock;
-            uint32                                _rejectedCount{ 0 };
-            utf8                                  _arrRejectedLine[kKeptLineCount][kLineBytes]{};
+            static constexpr uint32 kKeptLineCount = 16;
+            static constexpr uint32 kLineBytes     = 512;
+            spin_lock               _liveLock; ///< `getLiveAutoRegisters` 의 목록을 지킨다
+            spin_lock               _rejectedLock;
+            uint32                  _rejectedCount{ 0 };
+            utf8                    _arrRejectedLine[kKeptLineCount][kLineBytes]{};
         };
 
         StaticRegistrationState s_staticRegistration; // 모든 멤버가 상수 초기화다
+
+        /**
+         * @brief 살아 있는 정적 등록자입니다. 오른 차례이고 `_liveLock` 안에서만 만집니다.
+         * @details 함수 정적이라 첫 등록자의 생성자가 짓는다. 등록자보다 먼저 완성되므로 등록자보다 늦게 사라진다(다른 TU · DLL 의 정적 초기화가 먼저 와도 같다).
+         *          버퍼는 `Memory` 를 지나지 않는다 — 기준선 뒤에 오른 모듈이 키운 버퍼가 종료 누수로 잡히지 않고, 잠금 안의 할당이 할당 관찰자를 부르지 않는다.
+         */
+        vector<const StaticAutoRegisterSite*, MemoryBackendAllocator<const StaticAutoRegisterSite*>>& getLiveAutoRegisters()
+        {
+            static vector<const StaticAutoRegisterSite*, MemoryBackendAllocator<const StaticAutoRegisterSite*>> s_listLive;
+            return s_listLive;
+        }
 
         /// @brief 이 스레드가 지금 올리는 중인 정적 등록자(등록 함수를 부르는 동안만). 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
         thread_local const StaticAutoRegisterSite* t_pActiveAutoRegister{ nullptr };
@@ -96,14 +96,19 @@ namespace sw
         , _site{ site }
         , _attachTiming{ attachTiming }
     {
-        scoped_lock<spin_lock> lock{ s_staticRegistration._chainLock };
-        s_staticRegistration._listSite.pushFront( _link );
+        scoped_lock<spin_lock> lock{ s_staticRegistration._liveLock };
+        getLiveAutoRegisters().push_back( this );
     }
 
     StaticAutoRegisterSite::~StaticAutoRegisterSite()
     {
-        scoped_lock<spin_lock> lock{ s_staticRegistration._chainLock };
-        s_staticRegistration._listSite.remove( _link );
+        scoped_lock<spin_lock> lock{ s_staticRegistration._liveLock };
+        auto&                  listLive = getLiveAutoRegisters();
+        // 정적 객체는 만든 차례의 거꾸로 사라진다 — 뒤에서부터 찾으면 대개 첫 칸이다.
+        const optional<size_t> liveIndex = VectorUtil::findLastIndexIf( listLive, [this]( const StaticAutoRegisterSite* pSite )
+        { return pSite == this; } );
+        if ( liveIndex.has_value() )
+            VectorUtil::removeAt( listLive, *liveIndex );
     }
 
     const StaticAutoRegisterSite* StaticAutoRegisterSite::beginRegistration() const
@@ -129,12 +134,13 @@ namespace sw
     {
         if ( pItem == nullptr )
             return nullopt;
-        scoped_lock<spin_lock>              lock{ s_staticRegistration._chainLock };
-        const StaticAutoRegisterSite* const pSite = s_staticRegistration._listSite.findIf( [pItem]( const StaticAutoRegisterSite& site )
-        { return site._pItem == pItem; } );
-        if ( pSite == nullptr )
+        scoped_lock<spin_lock> lock{ s_staticRegistration._liveLock };
+        const auto&            listLive  = getLiveAutoRegisters();
+        const optional<size_t> liveIndex = VectorUtil::findLastIndexIf( listLive, [pItem]( const StaticAutoRegisterSite* pSite )
+        { return pSite->_pItem == pItem; } );
+        if ( liveIndex.has_value() == false )
             return nullopt;
-        return pSite->_site;
+        return listLive[*liveIndex]->_site;
     }
 
     vector<string> RegistrationListBase::collectRejectedStaticRegistrations()
@@ -201,54 +207,13 @@ namespace sw
         }
     }
 
-    RegistrationListBase::RegistrationListBase( const utf8* pListName )
-        : _pListName{ pListName }
-    {
-        scoped_lock<spin_lock> lock{ s_chain._lock };
-        s_chain._listRegistration.pushFront( _link );
-        ++s_chain._count;
-    }
-
-    RegistrationListBase::~RegistrationListBase()
-    {
-        unlink();
-    }
-
-    void RegistrationListBase::unlink()
-    {
-        scoped_lock<spin_lock> lock{ s_chain._lock };
-        if ( s_chain._listRegistration.contains( _link ) == false )
-            return;
-        s_chain._listRegistration.remove( _link );
-        --s_chain._count;
-    }
-
-    void RegistrationListBase::collect( vector<const RegistrationListBase*>& outListRegistration )
-    {
-        outListRegistration.clear();
-        // 잠금 안에서 할당하지 않는다 — 할당 경로가 목록을 만들면 교착한다. 용량을 잠금 밖에서 잡고, 그 사이 늘어난 목록은 이번 열거에서 뺀다.
-        outListRegistration.reserve( getListCount() );
-        scoped_lock<spin_lock> lock{ s_chain._lock };
-        for ( const IntrusiveList<RegistrationListBase>::Link* pLink = s_chain._listRegistration.getHead(); pLink != nullptr && outListRegistration.size() < outListRegistration.capacity();
-              pLink                                                  = pLink->getNext() )
-        {
-            outListRegistration.push_back( pLink->getOwner() );
-        }
-    }
-
-    uint32 RegistrationListBase::getListCount()
-    {
-        scoped_lock<spin_lock> lock{ s_chain._lock };
-        return s_chain._count;
-    }
-
     bool RegistrationListBase::setStorageKeptOnGrowth( bool bKeep )
     {
-        return s_chain._bStorageKeptOnGrowth.exchange( bKeep, std::memory_order_relaxed );
+        return s_bStorageKeptOnGrowth.exchange( bKeep, std::memory_order_relaxed );
     }
 
     bool RegistrationListBase::isStorageKeptOnGrowth()
     {
-        return s_chain._bStorageKeptOnGrowth.load( std::memory_order_relaxed );
+        return s_bStorageKeptOnGrowth.load( std::memory_order_relaxed );
     }
 } // namespace sw

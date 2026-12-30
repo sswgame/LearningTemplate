@@ -8,9 +8,11 @@
 
 #include "Core/Delegate/Subscription.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/spin_lock.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/MemoryBackend.h"
 
 namespace sw
@@ -19,7 +21,7 @@ namespace sw
      * @class Subscription::Control
      * @brief 대상 하나의 구독 목록과 그 잠금을 든 제어 블록입니다. 구독이 하나도 없던 대상은 할당이 없습니다.
      * @details 참조 수 = 대상 1 + 블록을 가리키는 구독 수. 마지막 참조가 블록을 지운다. 정의는 이 파일에만 둔다(헤더가 spin_lock 을 끌어오지 않는다).
-     *          블록은 `Memory` 를 지나지 않고 `MemoryBackend` 에서 바로 잡는다. 할당 관찰자를 거는 일이 할당으로 그 관찰자를 부르지 않고, 프로세스 끝까지 걸린 등록
+     *          블록과 목록 버퍼는 `Memory` 를 지나지 않고 `MemoryBackend` 에서 바로 잡는다. 할당 관찰자를 거는 일이 할당으로 그 관찰자를 부르지 않고, 프로세스 끝까지 걸린 등록
      *          (종료 누수 보고를 받는 쪽 자신)이 태그별 누수 검사에 새는 블록으로 잡히지 않는다.
      */
     class Subscription::Control final
@@ -38,12 +40,12 @@ namespace sw
         static thread_local const ReleaseFrame*                t_pCurrentRelease;   ///< 이 스레드가 지금 안에 든 가장 안쪽 해제
         static thread_local const TargetBase::ScopedBroadcast* t_pCurrentBroadcast; ///< 이 스레드가 지금 안에 든 가장 안쪽 방송
 
-        spin_lock                   _lock;                ///< 아래 `_pTarget` · 목록과 구독의 `_link` · `_key` 를 지킨다
-        TargetBase*                 _pTarget{ nullptr };  ///< 구독을 낸 대상. 끊기면 nullptr
-        IntrusiveList<Subscription> _listSubscription;    ///< 살아 있는 구독의 침입형 목록
-        atomic<uint32>              _refCount{ 1 };       ///< 대상 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
-        atomic<uint32>              _activeCount{ 0 };    ///< 목록의 구독 수. 잠금 없이 묻는 쪽(`Target::hasSubscription`)이 읽는다
-        atomic<uint32>              _releasingCount{ 0 }; ///< 해제 함수 안에 있는 구독 수. 맨 위 비트는 `kCloseWaiterBit`
+        spin_lock                                                    _lock;                ///< 아래 `_pTarget` · 목록과 구독의 `_listIndex` · `_key` 를 지킨다
+        TargetBase*                                                  _pTarget{ nullptr };  ///< 구독을 낸 대상. 끊기면 nullptr
+        vector<Subscription*, MemoryBackendAllocator<Subscription*>> _listSubscription;    ///< 살아 있는 구독. 구독이 제 칸 번호(`_listIndex`)를 들어 빼기 · 옮기기가 상수 시간이다(차례는 지키지 않는다)
+        atomic<uint32>                                               _refCount{ 1 };       ///< 대상 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
+        atomic<uint32>                                               _activeCount{ 0 };    ///< 목록의 구독 수. 잠금 없이 묻는 쪽(`Target::hasSubscription`)이 읽는다
+        atomic<uint32>                                               _releasingCount{ 0 }; ///< 해제 함수 안에 있는 구독 수. 맨 위 비트는 `kCloseWaiterBit`
 
         /** @brief @p pTarget 의 블록을 만듭니다. 참조 하나(대상의 것)를 든 채 돌려줍니다. */
         [[nodiscard]] static Control* create( TargetBase* pTarget ) noexcept;
@@ -104,29 +106,33 @@ namespace sw
         subscription._key      = key;
         {
             scoped_lock<spin_lock> lock{ _lock };
-            _listSubscription.pushFront( subscription._link );
+            subscription._listIndex = static_cast<uint32>( _listSubscription.size() );
+            _listSubscription.push_back( &subscription );
             _activeCount.fetch_add( 1, std::memory_order_release );
         }
-        // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록 자리를 새 객체로 고친다.
+        // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록의 칸을 새 객체로 고친다.
         return subscription;
     }
 
     bool Subscription::Control::isLinkedLocked( const Subscription& subscription ) const noexcept
     {
-        return _listSubscription.contains( subscription._link );
+        return subscription._listIndex != constant::InvalidIndex::kUint32;
     }
 
     void Subscription::Control::unlinkLocked( Subscription& subscription ) noexcept
     {
-        _listSubscription.remove( subscription._link );
+        VectorUtil::removeAtSwapTracked( _listSubscription, subscription, &Subscription::_listIndex, constant::InvalidIndex::kUint32 );
         subscription._key = 0;
         _activeCount.fetch_sub( 1, std::memory_order_release );
     }
 
     void Subscription::Control::unlinkAllLocked() noexcept
     {
-        _listSubscription.forEach( []( Subscription& subscription )
-        { subscription._key = 0; } );
+        for ( Subscription* const pSubscription : _listSubscription )
+        {
+            pSubscription->_key       = 0;
+            pSubscription->_listIndex = constant::InvalidIndex::kUint32;
+        }
         _listSubscription.clear();
         _activeCount.store( 0, std::memory_order_release );
     }
@@ -218,8 +224,9 @@ namespace sw
         other._pControl = nullptr;
         if ( pControl->isLinkedLocked( other ) )
         {
-            _key = other._key;
-            pControl->_listSubscription.replace( other._link, _link );
+            _key                                    = other._key;
+            _listIndex                              = std::exchange( other._listIndex, constant::InvalidIndex::kUint32 );
+            pControl->_listSubscription[_listIndex] = this;
         }
         other._key = 0;
     }
@@ -287,10 +294,10 @@ namespace sw
         if ( Control::isOpen( pControl ) == false )
             return;
         scoped_lock<spin_lock> lock{ pControl->_lock };
-        Subscription* const    pFound = pControl->_listSubscription.findIf( [key]( const Subscription& subscription )
-        { return subscription._key == key; } );
-        if ( pFound != nullptr )
-            pControl->unlinkLocked( *pFound );
+        const optional<size_t> foundIndex = VectorUtil::findLastIndexIf( pControl->_listSubscription, [key]( const Subscription* pSubscription )
+        { return pSubscription->_key == key; } );
+        if ( foundIndex.has_value() )
+            pControl->unlinkLocked( *pControl->_listSubscription[*foundIndex] );
     }
 
     void Subscription::TargetBase::detachAllKeys() noexcept

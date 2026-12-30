@@ -1,9 +1,8 @@
-// RegistrationList — 중복 · nullptr 거절과 빼기의 순서, 저장소 유지 · 보관 저장소로 돌아가기, 이름 사본 · 이름 중복, (순서, 이름) 정렬, 전역 열거.
+// RegistrationList — 중복 · nullptr 거절과 빼기의 순서, 저장소 유지 · 보관 저장소로 돌아가기, 이름 사본 · 이름 중복, (순서, 이름) 정렬.
 // 구독으로 올리기(`subscribe`): 구독이 풀리면 주인의 해제 함수가 그 항목으로 불리고, 거절은 빈 구독이며, 목록이 먼저 사라지면 구독이 무효가 된다.
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Registry/NamedEntryRegistry.h"
@@ -13,16 +12,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
-
-namespace sw
-{
-    /** @struct RegistrationListBaseTestAccess @brief `RegistrationListBase` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RegistrationListBaseTestAccess
-    {
-        static void   collect( vector<const RegistrationListBase*>& outListRegistration ) { RegistrationListBase::collect( outListRegistration ); }
-        static uint32 getListCount() { return RegistrationListBase::getListCount(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRegistrationList )
 
@@ -361,51 +350,6 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     SW_EXPECT_NULL( ignoreCase.findByName( "foo" ) );
     SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::Added );
     SW_EXPECT_EQUAL( &lower, ignoreCase.findByName( "Foo" ) );
-}
-
-/**
- * @brief [RegistrationListTest] 목록은 살아 있는 동안만 전역 열거(`RegistrationListBase::collect`)에 이름 · 항목 수와 함께 나오고, 사라지면 빠진다
- * @details 열거는 모듈 로드 · 언로드 뒤 항목이 빠졌는지, 같은 이름이 둘 올랐는지를 한곳에서 보는 길이다.
- */
-SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive )
-{
-    const uint32 listCountBefore = RegistrationListBaseTestAccess::getListCount();
-    {
-        RegistrationTestItem                   first{ 1 };
-        RegistrationTestItem                   second{ 2 };
-        RegistrationList<RegistrationTestItem> list{ "EnumerationProbeList" };
-        SW_EXPECT_TRUE( list.add( &first, "first" ) == RegistrationResult::Added );
-        SW_EXPECT_TRUE( list.add( &second, "second" ) == RegistrationResult::Added );
-        SW_EXPECT_EQUAL( listCountBefore + 1u, RegistrationListBaseTestAccess::getListCount() );
-
-        vector<const RegistrationListBase*> listRegistration;
-        RegistrationListBaseTestAccess::collect( listRegistration );
-        SW_REQUIRE_EQUAL( static_cast<size_t>( listCountBefore + 1u ), listRegistration.size() );
-
-        const RegistrationListBase* pFound = nullptr;
-        for ( const RegistrationListBase* pList : listRegistration )
-        {
-            if ( string_view{ pList->getListName() } == "EnumerationProbeList" )
-                pFound = pList;
-        }
-        SW_REQUIRE_NOT_NULL( pFound );
-        SW_EXPECT_EQUAL( 2u, pFound->getCount() );
-        SW_EXPECT_TRUE( string_view{ pFound->getNameAt( 0 ) } == "first" );
-        SW_EXPECT_TRUE( string_view{ pFound->getNameAt( 1 ) } == "second" );
-
-        // 살아 있는 모든 목록에서 같은 이름이 둘 오르지 않았다(리로드 표지 밖의 중복은 목록이 거절한다).
-        for ( const RegistrationListBase* pList : listRegistration )
-        {
-            unordered_set<string> uniqueName; // 테스트 케이스 목록만 1 만 줄이 넘는다 — 이름 쌍마다 견주지 않는다
-            for ( uint32 index = 0; index < pList->getCount(); ++index )
-            {
-                const string& name = pList->getNameAt( index );
-                if ( name.empty() == false )
-                    SW_EXPECT_TRUE_MSG( uniqueName.insert( name ).second, pList->getListName() );
-            }
-        }
-    }
-    SW_EXPECT_EQUAL( listCountBefore, RegistrationListBaseTestAccess::getListCount() );
 }
 
 // ------------------------------------------------------------------------------
