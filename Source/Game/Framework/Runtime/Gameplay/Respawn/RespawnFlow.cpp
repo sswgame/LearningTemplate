@@ -62,7 +62,7 @@ namespace sw
 
     void RespawnFlow::reset()
     {
-        _listUses.assign( _rules._listPolicy.size(), 0 );
+        _listUseCount.assign( _rules._listPolicy.size(), 0 );
         _deathPosition = float3{};
         _deathYaw      = 0.0f;
         _delay.clear();
@@ -156,7 +156,7 @@ namespace sw
     RespawnRequestResult RespawnFlow::evaluateEntryAvailability( int32 entryIndex, const RespawnContext& context ) const
     {
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( entryIndex )];
-        if ( entry._maxUses > 0 && _listUses[static_cast<size_t>( entryIndex )] >= entry._maxUses )
+        if ( entry._maxUses > 0 && _listUseCount[static_cast<size_t>( entryIndex )] >= entry._maxUses )
             return RespawnRequestResult::UsesExhausted;
         const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
         return bCannotAfford ? RespawnRequestResult::CannotAfford : RespawnRequestResult::Accepted;
@@ -312,7 +312,7 @@ namespace sw
         result._policy                 = entry._type;
         result._experiencePenaltyRatio = _rules._penaltyExperienceRatio;
         result._durabilityPenaltyRatio = _rules._penaltyDurabilityRatio;
-        ++_listUses[static_cast<size_t>( _pendingEntry )];
+        ++_listUseCount[static_cast<size_t>( _pendingEntry )];
         if ( context._pWallet != nullptr )
         {
             if ( entry._costAmount > 0 )
@@ -350,16 +350,16 @@ namespace sw
     int32 RespawnFlow::getPolicyUses( RespawnPolicyType type ) const
     {
         const optional<int32> index = _rules.findPolicyIndex( type );
-        return index.has_value() ? _listUses[static_cast<size_t>( *index )] : 0;
+        return index.has_value() ? _listUseCount[static_cast<size_t>( *index )] : 0;
     }
 
     bool RespawnFlow::isStateConsistent() const
     {
         const int32 policyCount     = static_cast<int32>( _rules._listPolicy.size() );
         const bool  bEntriesInRange = _cursor <= policyCount && _pendingEntry < policyCount && _choiceEntry < policyCount;
-        if ( static_cast<int32>( _listUses.size() ) != policyCount || bEntriesInRange == false )
+        if ( static_cast<int32>( _listUseCount.size() ) != policyCount || bEntriesInRange == false )
             return false;
-        for ( const int32 uses : _listUses )
+        for ( const int32 uses : _listUseCount )
         {
             if ( uses < 0 )
                 return false;

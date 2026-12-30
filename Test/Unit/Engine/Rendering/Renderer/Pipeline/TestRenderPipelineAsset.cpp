@@ -2656,7 +2656,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
     const string_view resources = resourcesBuilder.view();
     const string      passes    = "<RenderGraphPassDesc _name=\"DepthHistory\" _type=\"DepthHistory\"><_listOutput><item>DepthHistory</item></_listOutput></RenderGraphPassDesc>"
                                   "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listInput><item>InstanceBuffer</item><item>DepthHistory</item></_listInput>"
-                                  "<_listOutput><item>CullResults</item></_listOutput><_listIndirectArgs><item>CullArgs</item></_listIndirectArgs>"
+                                  "<_listOutput><item>CullResults</item></_listOutput><_listIndirectArgument><item>CullArgs</item></_listIndirectArgument>"
                                   "<_listCopySource><item>HZB</item></_listCopySource><_listCopyDestination><item>Readback</item></_listCopyDestination></RenderGraphPassDesc>";
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, FrameGraphTestUtil::makeXML( resources, passes ) ) );
     SW_EXPECT_TRUE( asset.getDesc()._listResource[0]._viewable == RHIViewableType::Buffer ); // 기본은 버퍼
@@ -2683,6 +2683,18 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
     SW_EXPECT_TRUE( findAccess( "CullArgs" )._access == RenderGraphAccess::IndirectArgs );
     SW_EXPECT_TRUE( findAccess( "HZB" )._access == RenderGraphAccess::CopySource );
     SW_EXPECT_TRUE( findAccess( "Readback" )._access == RenderGraphAccess::CopyDestination );
+}
+
+/** @brief [RenderPipelineAssetTest] 간접 인자 목록을 옛 이름으로 적은 파일도 읽는다(`PROPERTY( Alias )`) — 별칭이 빠지면 모르는 칸이라 읽기가 진다 */
+SW_TEST_CASE( RenderPipelineAssetTest, IndirectArgListReadsItsOldName )
+{
+    RenderPipelineAsset asset;
+    const string        oldName = "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listInput><item>InstanceBuffer</item></_listInput><_listOutput><item>CullResults</item></_listOutput>"
+                                  "<_listIndirectArgs><item>HZB</item></_listIndirectArgs></RenderGraphPassDesc>"; // keep-old-name
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, FrameGraphTestUtil::makeXML( FrameGraphTestUtil::kResources, oldName ) ) );
+    const vector<hashed_string>& listIndirectArgument = asset.getDesc()._listFramePass[0]._listIndirectArgument;
+    SW_REQUIRE_EQUAL( size_t( 1 ), listIndirectArgument.size() );
+    SW_EXPECT_TRUE( listIndirectArgument[0] == hashed_string( "HZB" ) );
 }
 
 /**
@@ -2712,7 +2724,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassRejectsTwoAccessesOfOneName )
     StringBuilder<constant::buffer::kMax512> textureResource;
     textureResource.appendFormat( "%#<RenderGraphResourceDesc _name=\"DepthHistory\" _type=\"Persistent\" _viewable=\"Texture\"/>", Util::kResources );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load(
-        asset, Util::makeXML( textureResource.view(), "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listIndirectArgs><item>DepthHistory</item></_listIndirectArgs></RenderGraphPassDesc>" ) ) );
+        asset, Util::makeXML( textureResource.view(), "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listIndirectArgument><item>DepthHistory</item></_listIndirectArgument></RenderGraphPassDesc>" ) ) );
     // 규칙 밖 목록도 선언한 자원이다.
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load(
         asset, Util::makeXML( Util::kResources, "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listCopyDestination><item>Nowhere</item></_listCopyDestination></RenderGraphPassDesc>" ) ) );

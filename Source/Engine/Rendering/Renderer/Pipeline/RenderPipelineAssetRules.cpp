@@ -391,7 +391,7 @@ namespace sw
                         }
                     }
                     // 규칙 밖 접근(간접 인자 · 복사)도 선언한 자원이고, 간접 인자는 버퍼다.
-                    for ( const vector<hashed_string>* pListName : { &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
+                    for ( const vector<hashed_string>* pListName : { &pass._listIndirectArgument, &pass._listCopySource, &pass._listCopyDestination } )
                     {
                         for ( const hashed_string& name : *pListName )
                         {
@@ -401,9 +401,9 @@ namespace sw
                                 SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassAccessNotResource", "[%#] frame graph '%#': indirect-args or copy name '%#' is not in _listResource", sourcePath, pass._name, name );
                                 ++issueCount;
                             }
-                            else if ( pListName == &pass._listIndirectArgs && pResource->_viewable != RHIViewableType::Buffer )
+                            else if ( pListName == &pass._listIndirectArgument && pResource->_viewable != RHIViewableType::Buffer )
                             {
-                                SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassIndirectArgsNotBuffer", "[%#] frame graph '%#': _listIndirectArgs names a texture - indirect arguments are a buffer", sourcePath, pass._name );
+                                SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassIndirectArgsNotBuffer", "[%#] frame graph '%#': _listIndirectArgument names a texture - indirect arguments are a buffer", sourcePath, pass._name );
                                 ++issueCount;
                             }
                         }
@@ -411,7 +411,7 @@ namespace sw
                     // 한 패스의 한 이름은 접근 하나다 — 둘이면 어느 상태로 둘지 정할 수 없다(그래프의 `Renderer.GraphDuplicateAccess` 와 같은 규칙을 로드에서 먼저 막는다).
                     {
                         vector<hashed_string> listSeen;
-                        for ( const vector<hashed_string>* pListName : { &pass._listInput, &pass._listOutput, &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
+                        for ( const vector<hashed_string>* pListName : { &pass._listInput, &pass._listOutput, &pass._listIndirectArgument, &pass._listCopySource, &pass._listCopyDestination } )
                         {
                             for ( const hashed_string& name : *pListName )
                             {
@@ -907,10 +907,10 @@ namespace sw
                     ++issueCount;
                 }
                 // 간접 인자 · 복사 목록은 프레임 자원의 접근이다 — 뷰 패스의 입출력은 첨부라 규칙 밖 접근이 없다.
-                const bool bHasFrameAccess = pass._listIndirectArgs.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDestination.empty() == false;
+                const bool bHasFrameAccess = pass._listIndirectArgument.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDestination.empty() == false;
                 if ( bHasFrameAccess )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _listIndirectArgs, _listCopySource and _listCopyDestination are only for frame passes (_listFramePass)", sourcePath,
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _listIndirectArgument, _listCopySource and _listCopyDestination are only for frame passes (_listFramePass)", sourcePath,
                                      pass._name );
                     ++issueCount;
                 }
