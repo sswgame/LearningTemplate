@@ -11,15 +11,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestNetSimulationBench )
@@ -62,7 +61,7 @@ namespace
             NetSimulationDesc      desc{};
             desc._hostSettings._maxConnections          = static_cast<int32>( clientCount );
             desc._hostSettings._maxConnectionsPerRemote = 0; // 상한 없음 — 클라이언트가 모두 한 주소에서 온다
-            if ( harness.initialize( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), desc, &game ) == false )
+            if ( harness.initialize( engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), desc, &game ) == false )
                 return false;
             for ( uint32 index = 0; index < clientCount; ++index )
             {
@@ -72,7 +71,7 @@ namespace
             if ( NetSimulationHarnessTestAccess::stepUntil( harness, &isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() == false )
                 return false;
 
-            const MonotonicNanoseconds start = ClockReference::realTime().now(); // 게임 층은 OS 시계 헤더(`Stopwatch`)를 보지 않는다 — 측정은 실제 시계를 이름으로 고른다
+            const MonotonicNanoseconds start = ClockReference::realTime().now();
             harness.stepTicks( kStepCount );
             const int64 totalMicros = ( ClockReference::realTime().now() - start ).toMicroseconds();
             SW_LOG_INFO_ID( "NetSimulationBenchTest.StepCost", "%# client world(s): %# steps %# us (%# us per step)", clientCount, kStepCount, totalMicros, totalMicros / kStepCount );

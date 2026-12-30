@@ -12,8 +12,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -22,6 +22,7 @@
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
+#include "Game/Samples/Hub/Network/Dev/MinigameNetSimulationMap.h"
 
 namespace sw
 {
@@ -154,7 +155,7 @@ namespace sw
 
     unique_ptr<INetSimulationSession> MeadowNetSimulationGame::createSession( NetSimulationWorld& world )
     {
-        if ( world.instantiateMinigameMap( kMinigame ) == false )
+        if ( MinigameNetSimulationMap::instantiate( world, kMinigame ) == false )
             return nullptr; // 이유는 월드가 남겼다
         return make_unique<MeadowNetSimulationSession>( world.getObjectManager() );
     }

@@ -164,12 +164,14 @@ def _deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: B
 
 
 def _require_active_dependencies(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
-    """켜진 모듈의 의존은 매니페스트가 있고 · 켜져 있고 · `_minVersion` 이상이어야 한다. 아니면 구성을 세운다."""
+    """켜진 모듈의 의존은 매니페스트가 있고 · 개발 기능(DevFeature)이 아니고 · 켜져 있고 · `_minVersion` 이상이어야 한다. 아니면 구성을 세운다."""
     for name in resolution.list_active:
         manifest = map_by_name[name]
         for dependency, min_version in zip(manifest.list_dependency, manifest.list_dependency_min_version):
             if dependency not in map_by_name:
                 raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which has no manifest (missing module)")
+            if map_by_name[dependency].category == "DevFeature":
+                raise GeneratorError(manifest.path, f"모듈 '{name}' 이 개발 기능 '{dependency}' 에 의존한다 — 개발 기능은 혼자 핫 리로드하고 의존한 모듈까지 내리게 된다. 부르는 코드를 EngineDev 로 옮기거나 런타임 창구로 부른다")
             if dependency in resolution.map_reason:
                 # 게임 매니페스트에 적지 않은 키트도 게임 의존이다 — 고칠 곳은 게임이 아니라 그 키트의 매니페스트다.
                 hint = (f" — 키트는 적지 않아도 게임 의존이다. 게임이 늘 싣지 못하는 키트는 {describe_path(map_by_name[dependency].path)} 에 `{GAME_DEPENDENCY_KEY}: false` 를 적는다"

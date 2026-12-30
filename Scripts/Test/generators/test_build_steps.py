@@ -521,14 +521,26 @@ class ActivationReasonTest(unittest.TestCase):
         for name in ("ExtFirst", "ExtSecond", "DevFeature_Kit"):
             self.assertTrue(resolution.map_reason[name].startswith("needs "), resolution.map_reason)
 
-    def test_dev_only_shared_module_and_old_dependency(self) -> None:
-        list_manifest = [_project(), _make("GameFramework", "GameFramework"), _make("GameFrameworkDev", "GameFramework", ("GameFramework",), configurations=("Dev",))]
+    def test_dev_only_module_and_old_dependency(self) -> None:
+        list_manifest = [_project(), _make("GameFramework", "GameFramework"), _make("GameFrameworkDev", "DevFeature", ("GameFramework",), configurations=("Dev",))]
         self.assertIn("GameFrameworkDev", resolve_build_modules(list_manifest, DEV_CLIENT).list_load_order)
         shipping = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Shipping", "Client", "Hub"))
         self.assertEqual(shipping.map_reason["GameFrameworkDev"], "not built for Shipping")
         old = [_project(), replace(_make("A", "Kit", ("B",)), list_dependency_min_version=("2.0.0",)), _make("B", "Kit")]
         with self.assertRaisesRegex(GeneratorError, "2.0.0 or later"):
             resolve_build_modules(old, DEV_CLIENT)
+
+    def test_nothing_else_depends_on_a_dev_feature(self) -> None:
+        # 개발 기능에 의존한 모듈은 그 리로드에 딸려 내려간다 — GameFrameworkDev 를 에디터 확장 넷이 의존해 리로드할 수 없던 꼴이다.
+        list_feature = [_make("GameFramework", "GameFramework"), _make("GameFrameworkDev", "DevFeature", ("GameFramework",), configurations=("Dev",))]
+        for category in ("Kit", "EditorExtension", "DevFeature"):
+            with self.subTest(category=category), self.assertRaisesRegex(GeneratorError, "GameFrameworkDev"):
+                resolve_build_modules([_project(), *list_feature, _make("User", category, ("GameFrameworkDev",), configurations=("Dev",))], DEV_CLIENT)
+
+    def test_repository_game_framework_dev_is_a_dev_feature(self) -> None:
+        map_manifest = {manifest.name: manifest for manifest in read_module_manifests(get_project_root() / "Source")}
+        self.assertEqual(map_manifest["GameFrameworkDev"].category, "DevFeature")
+        self.assertEqual([name for name, manifest in map_manifest.items() if "GameFrameworkDev" in manifest.list_dependency], [])
 
 
 class ModuleTableTest(unittest.TestCase):

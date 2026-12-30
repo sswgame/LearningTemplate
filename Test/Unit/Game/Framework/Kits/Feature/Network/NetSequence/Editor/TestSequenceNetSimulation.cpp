@@ -16,8 +16,8 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
-#include "Unit/Dev/Game/Base/Network/NetSimulationLinkConditionsTestAccess.h"
+#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Engine/Network/Session/NetSimulationLinkConditionsTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceNetSimulation )
@@ -86,9 +86,9 @@ namespace
         /** @brief 클라이언트 월드의 왕복 시간 평활값이 @p pContext(`RttQuery`)의 값에 닿았으면 참입니다. */
         static bool hasMeasuredRtt( const NetSimulationHarness& harness, void* pContext )
         {
-            const RttQuery&    query  = *static_cast<const RttQuery*>( pContext );
+            const RttQuery&     query  = *static_cast<const RttQuery*>( pContext );
             NetSimulationWorld* pWorld = NetSimulationHarnessTestAccess::findClient( harness, query._worldIndex );
-            NetConnectionStats stats;
+            NetConnectionStats  stats;
             if ( pWorld == nullptr )
                 return false;
             const SceneNetContextSubsystem& link = pWorld->getObjectManager().getSubsystem<SceneNetContextSubsystem>();
@@ -98,9 +98,9 @@ namespace
         /** @brief 서버 월드의 감시 값(`INetSimulationSession::readValue`)입니다. 없으면 −1 입니다. */
         static float64 readServerValue( NetSimulationHarness& harness, string_view key )
         {
-            AutomationWatchValue  value{};
+            AutomationWatchValue         value{};
             const INetSimulationSession* pSession   = NetSimulationHarnessTestAccess::getServer( harness ).getSession();
-            const bool            bValueRead = pSession != nullptr && pSession->readValue( key, value );
+            const bool                   bValueRead = pSession != nullptr && pSession->readValue( key, value );
             if ( bValueRead == false || value._bText )
                 return -1.0;
             return value._number;
@@ -112,8 +112,8 @@ namespace
     {
         SequenceNetSimulationGame _game{ SequenceNetSimulationSchedule::Manual };
         NetSimulationHarness      _harness{};
-        int32              _firstClient{ 0 };
-        int32              _secondClient{ 0 };
+        int32                     _firstClient{ 0 };
+        int32                     _secondClient{ 0 };
 
         SequenceHarnessFixture()
         {
@@ -140,7 +140,7 @@ namespace
 SW_TEST_CASE( SequenceNetSimulationTest, EveryonePlaysForAllAndLateJoinFollowsTheServerFrame, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
-    NetSimulationHarness&         harness = fixture._harness;
+    NetSimulationHarness&  harness = fixture._harness;
     SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kEveryoneTrigger, 1 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kEveryoneDirector, true, 60 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimulationGame::kEveryoneDirector, true, 60 ) );
@@ -175,7 +175,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, EveryonePlaysForAllAndLateJoinFollowsTh
 SW_TEST_CASE( SequenceNetSimulationTest, StartsCatchUpWithTheServerClock, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
-    NetSimulationHarness&         harness = fixture._harness;
+    NetSimulationHarness&  harness = fixture._harness;
     NetEmulationConditions slow;
     slow._latency = Duration::fromSeconds( 0.2 ); // 30 fps 로 여섯 프레임
     NetSimulationHarnessTestAccess::setLinkConditions( harness, fixture._firstClient, NetSimulationLinkConditionsTestAccess::makeSymmetric( slow ) );
@@ -201,7 +201,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, StartsCatchUpWithTheServerClock, ._time
 SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysOnlyForThatPlayerAndRecordsPerPlayer, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
-    NetSimulationHarness&         harness = fixture._harness;
+    NetSimulationHarness&  harness = fixture._harness;
     SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 2 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimulationGame::kPlayerDirector, true, 60 ) );
     harness.stepTicks( 10 ); // 첫 클라이언트에는 오지 않는다(일어나지 않음 — 시간이 내용)
@@ -227,7 +227,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysOnlyForThatPlayerAndRecor
 SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysRunSideBySide, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
-    NetSimulationHarness&         harness = fixture._harness;
+    NetSimulationHarness&  harness = fixture._harness;
     SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
     SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 2 ) ); // 같은 갱신 — 둘 다 보낸다
     SW_EXPECT_FALSE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 1 ) ); // 자기 재생 중 재진입
@@ -257,7 +257,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysRunSideBySide, ._timeout 
 SW_TEST_CASE( SequenceNetSimulationTest, SkipRequestIsCheckedAgainstTheOwningConnection, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
-    NetSimulationHarness&         harness = fixture._harness;
+    NetSimulationHarness&  harness = fixture._harness;
     SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kPlayerDirector, true, 60 ) );
 

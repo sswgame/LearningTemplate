@@ -3,7 +3,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -11,18 +11,18 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekNetSessionComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekViewComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekViewComponent.h"
-#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekComponent.h"
-#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekNetSessionComponent.h"
-#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
-#include "Unit/Dev/Game/Base/Network/NetSimulationLinkConditionsTestAccess.h"
+#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Engine/Network/Session/NetSimulationLinkConditionsTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestHideSeekNetSimulation )
@@ -97,11 +97,12 @@ namespace
         return NetSimulationLinkConditionsTestAccess::makeSymmetric( conditions );
     }
 
-    float32 getPlayerX( NetSimulationWorld& world, uint32 index ) { return HideSeekNetSimulationGame::findPlayer( world, index )->getPrimarySceneComponent()->getWorldPosition()._x; }
+    float32 getPlayerX( NetSimulationWorld& world, uint32 index )
+    { return HideSeekNetSimulationGame::findPlayer( world, index )->getPrimarySceneComponent()->getWorldPosition()._x; }
 
     void setPlayerX( NetSimulationWorld& world, uint32 index, float32 x )
     {
-        SceneComponent* pScene = HideSeekNetSimulationGame::findPlayer( world, index )->getPrimarySceneComponent();
+        SceneComponent* pScene   = HideSeekNetSimulationGame::findPlayer( world, index )->getPrimarySceneComponent();
         float3          position = pScene->getWorldPosition();
         position._x              = x;
         pScene->setLocalPosition( position );
@@ -120,7 +121,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBrushReachesItsSeatAfterAPlayerLe
 
     HideSeekNetSimulationGame game;
     NetSimulationHarness      harness;
-    SceneSubsystem&    sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
+    SceneSubsystem&           sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( client.has_value() );
@@ -168,7 +169,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBodyIsInterpolatedBetweenStates, 
 
     HideSeekNetSimulationGame game;
     NetSimulationHarness      harness;
-    SceneSubsystem&    sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
+    SceneSubsystem&           sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 80 ) );
     SW_REQUIRE_TRUE( client.has_value() );
@@ -233,8 +234,8 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
 
     HideSeekNetSimulationGame game;
     game._bClientPawn = true;
-    NetSimulationHarness   harness;
-    SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
+    NetSimulationHarness harness;
+    SceneSubsystem&      sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 100 ) );
     SW_REQUIRE_TRUE( client.has_value() );
@@ -281,8 +282,8 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
     {
         advance();
     }
-    const SeatPawnReplicationClient& replicationClient  = test::ReflectedFieldRead::readReference<SeatPawnReplicationClient>( *pClientNet, "_replicationClient" );
-    const uint32           sequence = test::ReflectedFieldRead::read<uint32>( replicationClient, "_predictedSequence" );
+    const SeatPawnReplicationClient& replicationClient = test::ReflectedFieldRead::readReference<SeatPawnReplicationClient>( *pClientNet, "_replicationClient" );
+    const uint32                     sequence          = test::ReflectedFieldRead::read<uint32>( replicationClient, "_predictedSequence" );
     SW_EXPECT_NEAR( base + kStep * static_cast<float32>( sequence ) + kPush, getPlayerX( *pClient, 1 ), kMatchTolerance );
 }
 

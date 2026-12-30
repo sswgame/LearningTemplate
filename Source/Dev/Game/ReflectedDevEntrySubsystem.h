@@ -32,7 +32,7 @@ namespace sw
 
     /**
      * @class ReflectedDevEntrySubsystem
-     * @brief 파일 머리말 참고. 개발 기반 모듈(GameFrameworkDev)의 프로세스 범위 모듈 서브시스템이다. 모듈을 올리고 내리는 스레드 · 게임 스레드에서만 쓴다.
+     * @brief 파일 머리말 참고. 개발 기능 모듈(GameFrameworkDev)의 프로세스 범위 모듈 서브시스템이다. 모듈을 올리고 내리는 스레드 · 게임 스레드에서만 쓴다.
      */
     REFLECT( DevReflect )
     class ReflectedDevEntrySubsystem final : public Subsystem

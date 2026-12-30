@@ -18,7 +18,7 @@
 | `Engine` | 런타임 엔진 기능 |
 | `Game` | `Framework`(장르 공통 틀 · 키트) + `Samples`(게임 프로젝트 Hub, 언리얼 `Samples/Games` 자리) |
 | `Editor` | 에디터 |
-| `Dev` | `Engine`(EngineDev) · `Tools`(DevTools) · `Game`(GameFrameworkDev) · `Features`(영역 · 키트마다 따로 짓는 개발 기능 DLL, 키트의 개발 몫은 `Features/<키트>/`). Game 을 include 하는 것은 `Dev/Game` · `Dev/Features` 뿐이다(TargetLayers 가드) |
+| `Dev` | `Engine`(EngineDev) · `Tools`(DevTools) · `Game`(GameFrameworkDev — GameFramework 의 개발 기능 DLL) · `Features`(영역 · 키트마다 따로 짓는 개발 기능 DLL, 키트의 개발 몫은 `Features/<키트>/`). Game 을 include 하는 것은 `Dev/Game` · `Dev/Features` 뿐이다(TargetLayers 가드) |
 | `Host` | App · Server · GameHost |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 

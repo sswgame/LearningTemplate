@@ -3,7 +3,7 @@
  * @brief 테스트가 `NetSimulationHarness` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
  */
 #pragma once
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -17,12 +17,12 @@ namespace sw
     /** @struct NetSimulationHarnessTestAccess @brief `NetSimulationHarness` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct NetSimulationHarnessTestAccess
     {
-        static constexpr const utf8* kStep = "step";
-        static constexpr const utf8* kRemoveClient = "removeClient";
-        static constexpr const utf8* kServerField = "_pServer";
-        static constexpr const utf8* kListClientField = "_listClient";
+        static constexpr const utf8* kStep              = "step";
+        static constexpr const utf8* kRemoveClient      = "removeClient";
+        static constexpr const utf8* kServerField       = "_pServer";
+        static constexpr const utf8* kListClientField   = "_listClient";
         static constexpr const utf8* kSetLinkConditions = "setLinkConditions";
-        static constexpr const utf8* kFindClient = "findClient";
+        static constexpr const utf8* kFindClient        = "findClient";
 
         static optional<uint32> stepUntil( NetSimulationHarness& self, bool ( *pPredicate )( const NetSimulationHarness&, void* ), void* pContext, uint32 maxTicks )
         {

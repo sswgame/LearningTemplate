@@ -17,7 +17,6 @@ include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 #   ENGINE(`SW_API`) · MODULE · MODULE_SHARED(진입점 `SW_MODULE_API`)는 표지(`SW_EXPORTS` · `SW_IMPORTS` · `SW_MODULE_EXPORTS`)를 주고 Macros.h 가 고른다.
 #   Core 헤더는 Engine 을 링크하지 않는 도구도 읽기 때문이다.
 #   매크로는 DLL 마다 하나다. EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
-#   DEV_GAME(GameFrameworkDev.dll)은 호스트가 올리는 공유 모듈이라 SHARED 면 C-ABI 진입점(`SW_MODULE_EXPORTS`)도 함께 내보낸다(EDITOR 와 같은 자리).
 # ------------------------------------------------------------------------------
 # sw_get_dll_api_macros — 종류 TYPE 의 매크로 목록. 아래 표의 줄 하나가 종류 하나이고, 종류를 더하면 이 표에 한 줄만 더한다(받는 종류의 목록을 다른 곳에 다시 적지 않는다).
 #   표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
@@ -32,7 +31,6 @@ function(sw_get_dll_api_macros OUT_VAR TYPE)
 		SW_KIT_BASE_API SW_KIT_BASE_API_EXTERN_TEMPLATE SW_KIT_BASE_CLIENT_API SW_KIT_BASE_CLIENT_API_EXTERN_TEMPLATE SW_ONLINE_CORE_SERVER_API)
 	set(macros_DEV_TOOLS SW_DEV_TOOLS_API)
 	set(macros_DEV_ENGINE SW_DEV_ENGINE_API)
-	set(macros_DEV_GAME SW_DEV_GAME_API)
 	set(macros_GAMEHOST SW_GAMEHOST_API)
 	set(macros_EDITOR SW_EDITOR_API)
 	if(NOT DEFINED macros_${TYPE})
@@ -73,8 +71,8 @@ function(sw_configure_dll_exports TARGET_NAME LIB_TYPE TYPE)
 		endif()
 		return()
 	endif()
-	# 동적으로 올리는 모듈(RHI · 게임 · 에디터 · 에디터 확장 · GameFrameworkDev)의 C-ABI 진입점. EditorModule 은 확장 모듈이 링크하는 에디터 API(SW_EDITOR_API)도 함께 내보낸다.
-	if((TYPE MATCHES "^(MODULE|MODULE_SHARED|EDITOR)$" AND NOT LIB_TYPE STREQUAL "STATIC") OR (TYPE STREQUAL "DEV_GAME" AND LIB_TYPE STREQUAL "SHARED"))
+	# 동적으로 올리는 모듈(RHI · 게임 · 에디터 · 에디터 확장 · 개발 기능)의 C-ABI 진입점. EditorModule 은 확장 모듈이 링크하는 에디터 API(SW_EDITOR_API)도 함께 내보낸다.
+	if(TYPE MATCHES "^(MODULE|MODULE_SHARED|EDITOR)$" AND NOT LIB_TYPE STREQUAL "STATIC")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULE_EXPORTS)
 	endif()
 

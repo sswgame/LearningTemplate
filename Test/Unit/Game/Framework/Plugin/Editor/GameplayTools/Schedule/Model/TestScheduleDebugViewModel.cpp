@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleDebugText.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
@@ -51,7 +52,7 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     ScheduleSimulation system;
     SW_REQUIRE_TRUE( system.initialize( catalog, ScheduleSimulationRules{}, 8 * 60 ) );
 
-    ScheduleDebugViewModel model;
+    ScheduleDebugViewModel        model;
     ScheduleDebugViewModel::State state;
     SW_REQUIRE_TRUE( selectTestSystem( model, state ) );
     SW_EXPECT_TRUE( state._bHasSystem == SW_TRUE );
@@ -68,8 +69,10 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     SW_REQUIRE_TRUE( state._selectedNPC.has_value() );
     SW_EXPECT_EQUAL( string( "schedule_debug_test_npc" ), state._listNPC[static_cast<size_t>( *state._selectedNPC )] );
     SW_EXPECT_FALSE( state._listRow.empty() );
-    SW_EXPECT_FALSE( state._explanation.empty() );
-    SW_EXPECT_FALSE( state._rawTimeline.empty() );
+    // 글은 GameFrameworkDev 가 건다. 이 모듈만 올린 테스트 자식에는 없다
+    const bool bHasDebugText = IScheduleDebugText::find() != nullptr;
+    SW_EXPECT_EQUAL( bHasDebugText, state._explanation.empty() == false );
+    SW_EXPECT_EQUAL( bHasDebugText, state._rawTimeline.empty() == false );
     SW_EXPECT_EQUAL( 10 * 60, state._previewMinute );
     SW_EXPECT_TRUE( state._bFollowClock == SW_FALSE );
     SW_EXPECT_EQUAL( static_cast<uint32>( state._listRow.size() ), model.getPublished()._timelineRowCount );

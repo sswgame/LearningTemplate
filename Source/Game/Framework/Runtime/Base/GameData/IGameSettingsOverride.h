@@ -4,7 +4,7 @@
  * @details 구현은 개발 전용 모듈 GameFrameworkDev(`Dev/Game/GameSettingsLaunchOverride.cpp` — 로컬 수신기 · 로컬 서버로 끝점을 돌리는 실행 인자)가 정적 등록으로 하나 건다.
  *          배포는 그 소스를 짓지 않아 창구가 없고, 게임은 팩의 gamesettings 그대로 선다(`IGameInstanceClientHook` 과 같은 갈림).
  *          언리얼이 설정 값을 명령줄로 덮어쓰는 길(`-ini:`)을 배포 구성에서 닫는 것과 같은 자리다(기억에 의존).
- *          GameFramework 는 리로드하지 않는 공유 모듈이라 등록은 이미지 수명 동안 하나다.
+ *          GameFrameworkDev 는 핫 리로드한다. 내려가면 등록자가 떼고 다시 오르면 새 구현을 건다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

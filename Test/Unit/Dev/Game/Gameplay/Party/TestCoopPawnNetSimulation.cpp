@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Game/Base/Network/NetSimulationHarness.h"
+#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
 
 #include "Engine/Gameplay/Time/RewindComponent.h"
 #include "Engine/Gameplay/Time/TimeClockComponent.h"
@@ -29,7 +29,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -195,8 +195,8 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, SeatInputDrivesItsOwnPawnAndBodiesReach
 
     CoopPawnNetSimulationGame game;
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
-    NetSimulationHarness   harness;
-    SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
+    NetSimulationHarness harness;
+    SceneSubsystem&      sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> first = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( first.has_value() );
@@ -254,8 +254,8 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, ServerPickupRemovalReachesClients, ._ti
 
     CoopPawnNetSimulationGame game;
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
-    NetSimulationHarness   harness;
-    SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
+    NetSimulationHarness harness;
+    SceneSubsystem&      sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> first = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( first.has_value() );
@@ -503,7 +503,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
     };
     SW_EXPECT_TRUE( readBack( state ) );
 
-    CoopPawnNetState farBody      = state;
+    CoopPawnNetState farBody       = state;
     farBody._listBody[0]._position = float3{ CoopPawnNetState::kMaxPosition * 2.0f, 0.0f, 0.0f };
     SW_EXPECT_FALSE( readBack( farBody ) );
 
