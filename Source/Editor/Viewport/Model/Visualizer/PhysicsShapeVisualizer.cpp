@@ -92,6 +92,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( PhysicsShapes, "physics_shapes", PhysicsShapeVisualizer::kVisualizerOrder, SW_EDITOR_ICON_NAME( "Collider" ),
-                                 SW_LOCKEYREF( "EdVisualizer", "PhysicsShapesLabel" ), SW_LOCKEYREF( "EdVisualizer", "PhysicsShapesTip" ), false, &PhysicsShapeVisualizer::gather );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, PhysicsShapes, { "physics_shapes", PhysicsShapeVisualizer::kVisualizerOrder }, SW_EDITOR_ICON_NAME( "Collider" ), false,
+                        SW_LOCKEYREF( "EdVisualizer", "PhysicsShapesLabel" ), SW_LOCKEYREF( "EdVisualizer", "PhysicsShapesTip" ), &PhysicsShapeVisualizer::gather );
 } // namespace sw::editor

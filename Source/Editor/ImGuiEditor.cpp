@@ -942,7 +942,7 @@ namespace sw::editor
         openFrame();
 
         // 프레임 안의 일(단축키 → 에셋 리로드 → 패널 → 자체 테스트 → 창 제목 → 스크린샷)은 등록된 단계가 `_order` 순서로 한다(`EditorFrameStepRegistration.h`).
-        // 셸은 단계를 모른다. 새 단계는 자기 .cpp 의 `SW_EDITOR_FRAME_STEP` 한 줄이다. 셸이 아는 단계는 `EditorFrameSteps.cpp` 에 있다.
+        // 셸은 단계를 모른다. 새 단계는 자기 .cpp 의 `EditorFrameStepRegistration` 등록 한 줄이다. 셸이 아는 단계는 `EditorFrameSteps.cpp` 에 있다.
         if ( _editorScope != nullptr )
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.frameSteps" );
@@ -1188,8 +1188,8 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorFrameStepRegistration )
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorGameStepRegistration )
+    SW_DEFINE_REGISTRY( EditorFrameStepRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRY( EditorGameStepRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )
 } // namespace sw::editor
 
 // ==============================================================================

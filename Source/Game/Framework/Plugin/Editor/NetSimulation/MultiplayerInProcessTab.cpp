@@ -136,5 +136,5 @@ namespace sw::editor
         int32                                _clientCount{ 2 };
     };
 
-    SW_EDITOR_MULTIPLAYER_TAB( MultiplayerInProcessTab, "inprocess", 600, "In process" );
+    SW_EDITOR_REGISTER( EditorMultiplayerTabRegistration, MultiplayerInProcessTab, { "inprocess", 600 }, "In process", &EditorExtensionRegistration::makeExtension<MultiplayerInProcessTab> );
 } // namespace sw::editor

@@ -379,5 +379,5 @@ namespace sw::editor
                     "Open a scene file without the unsaved-changes prompt (an asset id, or a path relative to the working folder)",
                     &EditorSceneFileCommandsInternal::runOpenScene );
 
-    SW_EDITOR_GAME_STEP( SceneSession, "sceneSession", EditorGameStepOrder::kSceneSession, &EditorSceneFileCommandsInternal::run );
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, SceneSession, { "sceneSession", EditorGameStepOrder::kSceneSession }, &EditorSceneFileCommandsInternal::run );
 } // namespace sw::editor

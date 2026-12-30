@@ -1,6 +1,6 @@
 /**
  * @file EditorMapCheck.h
- * @brief 맵 검사의 등록점입니다(`SW_EDITOR_MAP_CHECK`) — 오브젝트 하나로 판정할 수 없는 검사(카탈로그 파일 · 키트 데이터)를 Check Map 단추가 함께 돌립니다. ImGui 를 모릅니다.
+ * @brief 맵 검사의 등록점입니다(`EditorMapCheckRegistration`) — 오브젝트 하나로 판정할 수 없는 검사(카탈로그 파일 · 키트 데이터)를 Check Map 단추가 함께 돌립니다. ImGui 를 모릅니다.
  * @details 오브젝트마다의 검증은 컴포넌트의 검증 함수(`ObjectValidation`)가 한다 — 여기는 그 밖의 것만 둔다(언리얼 `UEditorValidatorBase` 등록 자리). 결과는 같은 표(`SceneValidationIssuesSubsystem`)에
  *          검사 id 를 출처로 남아, 다시 돌리면 그 검사의 결과만 바뀐다. 키트는 자기 Editor 확장에서 등록한다 — 확장을 내리면 검사도 빠진다.
  */
@@ -22,7 +22,10 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 맵 검사 하나의 등록 항목입니다. 검사의 .cpp 가 `SW_EDITOR_MAP_CHECK` 로 둡니다. */
+    /**
+     * @brief 맵 검사 하나의 등록 항목입니다. 검사의 .cpp 가 한 줄 둡니다. id 는 종류 안에서 유일한 결과의 출처이고, 순서는 도는 순서다.
+     * @code SW_EDITOR_REGISTER( EditorMapCheckRegistration, CatalogFiles, { "catalog.files", kOrder }, &validateCatalogs ); @endcode
+     */
     struct EditorMapCheckRegistration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "mapCheck" );
@@ -73,7 +76,3 @@ namespace sw::editor
         static uint64 makeSourceID( string_view registrationID );
     };
 } // namespace sw::editor
-
-/** @brief 맵 검사 하나를 등록합니다. @p pID 는 종류 안에서 유일한 id(결과의 출처), @p order 는 도는 순서입니다. */
-#define SW_EDITOR_MAP_CHECK( name, pID, order, pfnCheck ) \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorMapCheckRegistration, MapCheck_##name, { pID, order }, pfnCheck )

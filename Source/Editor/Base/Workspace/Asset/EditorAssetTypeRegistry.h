@@ -186,7 +186,7 @@ namespace sw::editor
      * @param pID 종류의 id. 엔진 포맷이 있으면 `X::kAssetType.getNameText()`, 없으면 `EditorAssetTypeIDs::k…`
      * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
      */
-#define SW_EDITOR_ASSET_TYPE( name, pID, order, ... ) SW_EDITOR_REGISTER( ::sw::editor::EditorAssetTypeRegistration, AssetType_##name, { pID, order }, __VA_ARGS__ )
+#define SW_EDITOR_ASSET_TYPE( name, pID, order, ... ) SW_EDITOR_REGISTER( EditorAssetTypeRegistration, name, { pID, order }, __VA_ARGS__ )
 
     /** @brief 콘텐츠 브라우저 타입 필터의 항목 하나입니다. */
     struct EditorAssetBrowserFilter

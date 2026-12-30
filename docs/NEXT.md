@@ -45,7 +45,6 @@
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
-- `Source` 의 매크로 446 개를 319 개로 합친다(사용자 지시 2026-12-30, 계획: `reports/plan-macro.md`). 많이 쓰는 등록 이름과 전역 변수 범위 판은 둔다.
 - 스칼라뿐인 머티리얼 원소 5 개(`post_process_painterly` · `post_process_screen_filter` · `hand_written_stripes` · `nan_source` · 그래프 `custom_nodes`)의 끝 채움 8 B 를 뺀다. 16 의 배수로 적은 규칙(`binding.hlsli` 9 절)과 머티리얼 그래프 생성기(`MaterialGraphCompileResult.cpp`)를 함께 바꾸고 그래프를 다시 굽는다.
 
 ## 3. 게임

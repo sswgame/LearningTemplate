@@ -1,6 +1,6 @@
 /**
  * @file DevFeatureRegistrySubsystem.h
- * @brief 개발 기능 DLL(매니페스트 종류 `DevFeature`)이 `SW_DEV_FEATURE` 로 등록한 붙이기 함수의 등록부입니다. 등록되면 붙이고, 빠지면 해제 토큰 묶음을 풉니다.
+ * @brief 개발 기능 DLL(매니페스트 종류 `DevFeature`)이 `SW_STATIC_REGISTRATION( DevFeatureEntry, … )` 로 등록한 붙이기 함수의 등록부입니다. 등록되면 붙이고, 빠지면 해제 토큰 묶음을 풉니다.
  * @details 개발 기반 DLL(DevTools — 등록부 · 모듈 리로드 · 파일 감시, 리로드하지 않는다)과 영역별 개발 기능 DLL(핫 리로드한다)의 이음매다.
  *          기능 DLL 은 런타임 코드를 고치지 않고 관찰자 · 단일 칸 · 개발 명령으로만 붙는다(언리얼 Developer 모듈 · Gameplay Debugger 의 확장 자리).
  *          붙이기 · 풀기는 목록의 살아 있는 줄과 맞추는 한 길(`reconcile`)이다. 리로드에서 옛 이미지가 먼저 떨어지면 풀고 새 이미지가 오를 때 붙는다.
@@ -46,7 +46,7 @@ namespace sw
         /** @brief 개발 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(기능 DLL)의 정적 저장소에 있습니다. */
         struct Registration
         {
-            /** @brief `SW_DEV_FEATURE` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryAutoRegister`). */
+            /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryAutoRegister`). */
             using AutoRegister = ModuleEntryAutoRegister<DevFeatureRegistrySubsystem, const Registration*>;
 
             const utf8*              _pName;   ///< 기능 이름(대소문자 무시, 로그 · 감시 값에 나온다)
@@ -104,13 +104,11 @@ namespace sw
         RegistrationList<const Registration> _registration SW_GUARDED_BY( _mutex );
     };
 
-    /** @brief 등록 매크로가 정적 이름의 앞머리로 쓰는 한 낱말 이름입니다(`##` 는 `A::B` 를 잇지 못한다). */
+    /**
+     * @brief 등록 줄이 쓰는 한 낱말 이름입니다(`##` 는 `A::B` 를 잇지 못한다). 기능 DLL 의 `.cpp` 에서 `namespace sw` 안, 함수 밖에 적습니다.
+     * @code
+     *     SW_STATIC_REGISTRATION( DevFeatureEntry, RHIValidation, "RHIValidation", &RHIValidationDevFeature::attach );
+     * @endcode
+     */
     using DevFeatureEntry = DevFeatureRegistrySubsystem::Registration;
 } // namespace sw
-
-/**
- * @brief 개발 기능의 붙이기 함수를 기능 DLL 의 `.cpp` 에서 등록합니다(`namespace sw` 안, 함수 밖). 개발 구성만 짓는 DLL 이라 배포 분기가 없다.
- * @param name    기능 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다
- * @param pAttach `bool( DevFeatureCleanupList& )` 붙이기 함수
- */
-#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( DevFeatureEntry, name, #name, pAttach )

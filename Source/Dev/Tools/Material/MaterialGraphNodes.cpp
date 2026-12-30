@@ -13,19 +13,19 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( Constant4, "Constant", "", "Out:float4=%Value", "Value:float4=0 0 0 1" );
 
     // 파라미터 — 머티리얼 칸이 되어 `.material` 이 `_base` 로 값만 바꾼다(언리얼 Material Instance).
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%Parameter", "Parameter:string=_value|Default:float=0|Min:float=0|Max:float=1", "float:Range" );
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( VectorParameter, "Parameter", "", "Out:float4=%Parameter|XYZ:float3=$Out.xyz", "Parameter:string=_vector|Default:float4=0 0 0 0", "float4:Float4" );
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( ColorParameter,  "Parameter", "", "RGBA:float4=%Parameter|RGB:float3=$RGBA.rgb|A:float=$RGBA.a", "Parameter:string=_color|Default:float4=1 1 1 1", "float4:Color" );
+    SW_MATERIAL_GRAPH_NODE( ScalarParameter, "Parameter", "", "Out:float=%Parameter", "Parameter:string=_value|Default:float=0|Min:float=0|Max:float=1", "float:Range" );
+    SW_MATERIAL_GRAPH_NODE( VectorParameter, "Parameter", "", "Out:float4=%Parameter|XYZ:float3=$Out.xyz", "Parameter:string=_vector|Default:float4=0 0 0 0", "float4:Float4" );
+    SW_MATERIAL_GRAPH_NODE( ColorParameter,  "Parameter", "", "RGBA:float4=%Parameter|RGB:float3=$RGBA.rgb|A:float=$RGBA.a", "Parameter:string=_color|Default:float4=1 1 1 1", "float4:Color" );
 
     // 텍스처 — 칸은 바인드리스 번호다. 핀 UV 를 잇지 않으면 메시 UV 를 쓴다.
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( TextureSample, "Texture", "UV:float2=context._uv", "RGBA:float4=MaterialTexture::sampleIndex( %Parameter, $UV )|RGB:float3=$RGBA.rgb|R:float=$RGBA.r|G:float=$RGBA.g|B:float=$RGBA.b|A:float=$RGBA.a", "Parameter:string=_texture|SRGB:float=1", "uint:Texture2D" );
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( NormalMap,     "Texture", "UV:float2=context._uv|Scale:float=1", "Out:float3=applyNormalMap( %Parameter, $Scale, $UV, context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) )", "Parameter:string=_normalMap|SRGB:float=0", "uint:Texture2D" );
+    SW_MATERIAL_GRAPH_NODE( TextureSample, "Texture", "UV:float2=context._uv", "RGBA:float4=MaterialTexture::sampleIndex( %Parameter, $UV )|RGB:float3=$RGBA.rgb|R:float=$RGBA.r|G:float=$RGBA.g|B:float=$RGBA.b|A:float=$RGBA.a", "Parameter:string=_texture|SRGB:float=1", "uint:Texture2D" );
+    SW_MATERIAL_GRAPH_NODE( NormalMap,     "Texture", "UV:float2=context._uv|Scale:float=1", "Out:float3=applyNormalMap( %Parameter, $Scale, $UV, context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) )", "Parameter:string=_normalMap|SRGB:float=0", "uint:Texture2D" );
     // 세 축 투영 표본(언리얼 WorldAlignedTexture, Godot Triplanar). Tiling 은 월드 1 m 당 반복 수다.
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( TriplanarSample, "Texture", "Position:float3=context._worldPosition|Normal:float3=context._normal|Sharpness:float=4|Tiling:float=1", "RGBA:float4=SurfaceFunction::sampleTriplanar( %Parameter, $Position, $Normal, SurfaceFunction::computeTriplanarWeights( $Normal, $Sharpness ), $Tiling )|RGB:float3=$RGBA.rgb|A:float=$RGBA.a", "Parameter:string=_triplanar|SRGB:float=1", "uint:Texture2D" );
+    SW_MATERIAL_GRAPH_NODE( TriplanarSample, "Texture", "Position:float3=context._worldPosition|Normal:float3=context._normal|Sharpness:float=4|Tiling:float=1", "RGBA:float4=SurfaceFunction::sampleTriplanar( %Parameter, $Position, $Normal, SurfaceFunction::computeTriplanarWeights( $Normal, $Sharpness ), $Tiling )|RGB:float3=$RGBA.rgb|A:float=$RGBA.a", "Parameter:string=_triplanar|SRGB:float=1", "uint:Texture2D" );
     // 시차 오클루전(언리얼 ParallaxOcclusionMapping 의 Height Ratio · Reference Plane · Min/Max Steps). 낸 UV 를 다른 텍스처 노드의 UV 에 잇는다. 높이 맵은 R 이고 1 이 위다.
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( ParallaxOcclusion, "Texture", "UV:float2=context._uv|HeightRatio:float=0.05|ReferencePlane:float=1|MinSteps:float=8|MaxSteps:float=32", "UV:float2=SurfaceFunction::computeParallaxOcclusionUV( %Parameter, $UV, ddx( $UV ), ddy( $UV ), computeTangentView( View::computeToView( context._worldPosition ), context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) ), $HeightRatio, $ReferencePlane, $MinSteps, $MaxSteps )", "Parameter:string=_heightMap|SRGB:float=0", "uint:Texture2D" );
+    SW_MATERIAL_GRAPH_NODE( ParallaxOcclusion, "Texture", "UV:float2=context._uv|HeightRatio:float=0.05|ReferencePlane:float=1|MinSteps:float=8|MaxSteps:float=32", "UV:float2=SurfaceFunction::computeParallaxOcclusionUV( %Parameter, $UV, ddx( $UV ), ddy( $UV ), computeTangentView( View::computeToView( context._worldPosition ), context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) ), $HeightRatio, $ReferencePlane, $MinSteps, $MaxSteps )", "Parameter:string=_heightMap|SRGB:float=0", "uint:Texture2D" );
     // 탄젠트 공간 단위 노멀. 출력 Normal 핀은 월드 노멀이라(NormalMap 노드와 같다) BlendNormalRNM 으로 얹은 뒤 TangentToWorld 를 거쳐 잇는다.
-    SW_MATERIAL_GRAPH_PARAMETER_NODE( TangentNormalMap, "Texture", "UV:float2=context._uv|Scale:float=1", "Out:float3=normalize( decodeTangentNormal( MaterialTexture::sampleIndex( %Parameter, $UV ), $Scale ) )", "Parameter:string=_detailNormal|SRGB:float=0", "uint:Texture2D" );
+    SW_MATERIAL_GRAPH_NODE( TangentNormalMap, "Texture", "UV:float2=context._uv|Scale:float=1", "Out:float3=normalize( decodeTangentNormal( MaterialTexture::sampleIndex( %Parameter, $UV ), $Scale ) )", "Parameter:string=_detailNormal|SRGB:float=0", "uint:Texture2D" );
 
     // 문맥
     SW_MATERIAL_GRAPH_NODE( UV,            "Input", "", "Out:float2=context._uv", "" );
@@ -132,12 +132,12 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( Scanlines,       "Surface Function", "Density:float=40|Speed:float=1", "Out:float=SurfaceFunction::computeScanlines( context._worldPosition, $Density, $Speed, g_SwMaterialTime )", "" );
 
     // 화면 입력 — 후처리 그래프만 읽는다(등록의 영역 `MaterialGraphNodeDomain::PostProcess`, 다른 그래프는 컴파일러가 DomainMismatch 로 거절한다). post_process_material.hlsli 의 PostProcessInput, 걸린 역할만 값이 있다.
-    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( SceneColor,       "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleSceneColor( $UV )" );
-    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( SceneDepth,       "UV:float2=context._uv", "Out:float=PostProcessInput::computeLinearDepth( $UV )" );
-    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferAlbedo,    "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferAlbedo( $UV )" );
-    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferNormal,    "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferNormal( $UV )" );
-    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferRoughness, "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferRoughness( $UV )" );
-    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferMetallic,  "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferMetallic( $UV )" );
+    SW_MATERIAL_GRAPH_NODE( SceneColor, "Post Process", "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleSceneColor( $UV )", "", MaterialGraphNodeDomain::PostProcess );
+    SW_MATERIAL_GRAPH_NODE( SceneDepth, "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::computeLinearDepth( $UV )", "", MaterialGraphNodeDomain::PostProcess );
+    SW_MATERIAL_GRAPH_NODE( GBufferAlbedo, "Post Process", "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferAlbedo( $UV )", "", MaterialGraphNodeDomain::PostProcess );
+    SW_MATERIAL_GRAPH_NODE( GBufferNormal, "Post Process", "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferNormal( $UV )", "", MaterialGraphNodeDomain::PostProcess );
+    SW_MATERIAL_GRAPH_NODE( GBufferRoughness, "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferRoughness( $UV )", "", MaterialGraphNodeDomain::PostProcess );
+    SW_MATERIAL_GRAPH_NODE( GBufferMetallic, "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferMetallic( $UV )", "", MaterialGraphNodeDomain::PostProcess );
 
     // 출력 · 하위 그래프 — 역할이 컴파일을 정한다. 출력 핀 이름은 `material_graph.hlsli` 의 `MaterialGraphOutput` 칸과 같다.
     // 앞 여섯 핀은 모든 셰이딩 모델이 받고, 뒤 핀은 그 핀을 읽는 모델에서만 적는다(MaterialGraphCompileResult.cpp kArrOutputPinUse — 언리얼 출력 핀 이름을 따른다).

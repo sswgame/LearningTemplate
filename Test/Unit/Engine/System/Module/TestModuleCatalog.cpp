@@ -139,7 +139,7 @@ SW_TEST_CASE( ModuleCatalogTest, SelectKeepsTableOrderAndFollowsTheHostTarget )
     SW_EXPECT_FALSE( server.isActive( "ClientOnly" ) );
 }
 
-// 매니페스트에서 끈 개발 기능은 로드 목록에 들지 않는다 — DLL 이 오르지 않아 등록(`SW_DEV_FEATURE`)이 없고 붙은 것도 없다(풀기는 `DevFeatureRegistryTest` 가 본다).
+// 매니페스트에서 끈 개발 기능은 로드 목록에 들지 않는다 — DLL 이 오르지 않아 등록(`DevFeatureEntry`)이 없고 붙은 것도 없다(풀기는 `DevFeatureRegistryTest` 가 본다).
 SW_TEST_CASE( ModuleCatalogTest, DisabledDevFeatureIsNotLoaded )
 {
     ModuleCatalog catalog;

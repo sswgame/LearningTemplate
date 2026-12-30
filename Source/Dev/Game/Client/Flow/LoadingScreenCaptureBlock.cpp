@@ -33,5 +33,5 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_BLOCKER( screenFade, "ScreenFade", &getScreenFadeReadiness, Capture );
+    SW_STATIC_REGISTRATION( AutomationBlocker, screenFade, "ScreenFade", &getScreenFadeReadiness, AutomationBlockScope::Capture );
 } // namespace sw

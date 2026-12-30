@@ -51,9 +51,9 @@ from verify.verify_record import (FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEE
 # ------------------------------------------------------------------------------
 SOURCE = """
 SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
-SW_DEV_SCENE_COMMAND( clearScene, "dev.clearScene", "", "Clears", &clear );
+SW_DEV_COMMAND( clearScene, "dev.clearScene", "", "Clears", &clear, DevCommandTrait::renderStable() );
     SW_AUTOMATION_WATCH( rhiBackend, "RHI.Backend", "tooltip", &read, Render );
-SW_AUTOMATION_COMPONENT_WATCH( hp, "Player.Health", "tip", HealthComponent, &read, Scene );
+SW_AUTOMATION_PANEL_WATCH( hp, "Player.Health", "tip", HealthPanel, &HealthPanel::getHealth, Simulation );
 SW_DEBUG_HUD_SECTION( net, "Net", "Network", 10, 0, &draw );
 SW_AUTOMATION_WATCH( joined, "RHI." "Joined", "tip", &read, Render );
 #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc ) static_assert( false, "" )

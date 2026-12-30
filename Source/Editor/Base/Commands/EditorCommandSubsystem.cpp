@@ -497,7 +497,7 @@ namespace sw::editor
     }
 
     // 에디터 코어의 명령 표시 파일. 코어 파일들의 등록 줄이 쓰고, 확장 모듈은 자기 파일을 등록한다.
-    SW_EDITOR_COMMAND_INFO( EditorCore, "editor.commands", "editor/commands/editor.commands.xml" );
+    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, EditorCore, { "editor.commands", 0 }, "editor/commands/editor.commands.xml" );
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
 
@@ -505,9 +505,9 @@ namespace sw::editor
                     &EditorCommandSubsystemInternal::runEditorCommand );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorCommandRegistration )
+    SW_DEFINE_REGISTRY( EditorCommandRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )
 
-    SW_EDITOR_GAME_STEP( SceneCommands, "sceneCommands", EditorGameStepOrder::kSceneCommands, &EditorCommandSubsystemInternal::run );
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, SceneCommands, { "sceneCommands", EditorGameStepOrder::kSceneCommands }, &EditorCommandSubsystemInternal::run );
 
     SW_EDITOR_SUBSYSTEM( EditorCommandSubsystem );
 } // namespace sw::editor

@@ -55,9 +55,9 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_SCENE_COMMAND( AbilityApply, "ability.apply", "ability.apply <effect id>",
-                          "Apply an effect from the catalog to the debug target's ability component (test control; the ability debugger shows it as from devcommand)",
-                          &AbilityEffectDevCommandsInternal::runApply );
-    SW_DEV_SCENE_COMMAND( AbilityActivate, "ability.activate", "ability.activate <ability id>",
-                          "Activate a granted ability on the debug target's ability component through its activation checks (test control)", &AbilityEffectDevCommandsInternal::runActivate );
+    SW_DEV_COMMAND( AbilityApply, "ability.apply", "ability.apply <effect id>",
+                    "Apply an effect from the catalog to the debug target's ability component (test control; the ability debugger shows it as from devcommand)",
+                    &AbilityEffectDevCommandsInternal::runApply );
+    SW_DEV_COMMAND( AbilityActivate, "ability.activate", "ability.activate <ability id>",
+                    "Activate a granted ability on the debug target's ability component through its activation checks (test control)", &AbilityEffectDevCommandsInternal::runActivate );
 } // namespace sw

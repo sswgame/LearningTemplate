@@ -1,6 +1,6 @@
 /**
  * @file EditorExtensionRegistration.h
- * @brief 에디터 확장(패널, 팝업, 인스펙터, 뷰포트 시각화) 등록 줄의 기반 · 종류 매크로 · 모듈 등록자입니다. 읽기와 올리기는 공용 `NamedEntryRegistry<종류>` 로 한다.
+ * @brief 에디터 확장(패널, 팝업, 인스펙터, 뷰포트 시각화) 등록 줄의 기반 · 모듈 등록자 · 등록 매크로(`SW_EDITOR_REGISTER`)입니다. 읽기와 올리기는 공용 `NamedEntryRegistry<종류>` 로 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
@@ -28,15 +29,21 @@ namespace sw::editor
      */
     struct EditorExtensionRegistration
     {
+        const utf8* _pID;   ///< 종류 안에서 유일한 id. 같은 id 의 두 번째 등록은 거절된다
+        int32       _order; ///< 표시 순서. 작을수록 앞이고, 같으면 id 사전순이다
+
         /** @brief 모듈을 내릴 때 떼는 차례(`ModuleObjectAutoRegister::getDetachPass`)입니다. 다른 등록의 인스턴스가 쓰는 종류만 키운다. */
         static constexpr uint32 kDetachPass = 0;
         /** @brief 떼기 직전에 불립니다(`EditorExtensionAutoRegister::detach`). 기본은 할 일이 없다 — 종류가 같은 이름으로 가린다(환경설정은 저장한다). */
         static void onDetaching( const EditorExtensionRegistration& /*registration*/ ) {}
         /** @brief 목록에 붙은 직후(`attach`) 부릅니다. 종류가 같은 이름의 정적 함수로 덮는다(붙는 순간 할 일 — 예: 결속기는 이미 있는 UI 컨텍스트를 건다). */
         static void onAttached( const EditorExtensionRegistration& /*registration*/ ) {}
-
-        const utf8* _pID;   ///< 종류 안에서 유일한 id. 같은 id 의 두 번째 등록은 거절된다
-        int32       _order; ///< 표시 순서. 작을수록 앞이고, 같으면 id 사전순이다
+        /** @brief 확장 하나를 기본 생성자로 만드는 함수입니다. 만들기 칸(`_pCreate`)이 있는 종류의 등록 줄이 `&EditorExtensionRegistration::makeExtension<TExtension>` 로 넘긴다. @p TBase 는 그 칸의 형식에서 나온다. */
+        template <typename TExtension, typename TBase>
+        [[nodiscard]] static unique_ptr<TBase> makeExtension()
+        {
+            return make_unique<TExtension>();
+        }
 
         /** @brief `NamedEntryRegistry` 가 찾기 · 겹침에 쓰는 이름(id)입니다. */
         const utf8* getEntryName() const { return _pID; }
@@ -55,15 +62,12 @@ namespace sw::editor
     /**
      * @brief 등록 줄 종류 구조체 안에 둡니다. 종류 이름 `kEntryType`(거절 로그 · 목록 덤프)과 그 종류의 목록을 돌려주는 내보낸 함수 `getEntries` 를 선언한다.
      * @details 종류는 공용 `NamedEntryRegistry<종류>` 로 읽고 올린다. 목록은 EditorModule 이미지에 하나다. 템플릿 안 함수 정적이면 DLL 마다 사본이 생겨 확장의 등록이
-     *          EditorModule 에 보이지 않으므로, 정의는 종류의 .cpp(EditorModule)에서 `SW_DEFINE_EDITOR_EXTENSION_TYPE` 로 한다. 목록은 EditorModule 을 언로드할 때 사라지고,
+     *          EditorModule 에 보이지 않으므로, 정의는 종류의 .cpp(EditorModule)에서 `SW_DEFINE_REGISTRY( X::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )` 로 한다. 목록은 EditorModule 을 언로드할 때 사라지고,
      *          확장 모듈은 EditorModule 에 의존하므로 늘 먼저 내려간다.
      */
 #define SW_EDITOR_EXTENSION_TYPE( pTypeName )                                                   \
     static constexpr const utf8*                                        kEntryType = pTypeName; \
     SW_EDITOR_API static ::sw::editor::EditorExtensionRegistrationList& getEntries()
-
-    /** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 저장소 공통 틀 `SW_DEFINE_REGISTRY`). */
-#define SW_DEFINE_EDITOR_EXTENSION_TYPE( TRegistration ) SW_DEFINE_REGISTRY( TRegistration::getEntries, ::sw::RegistrationList<const ::sw::editor::EditorExtensionRegistration>, ::sw::RegistrationOrder::ByOrderThenName )
 
     /**
      * @class EditorExtensionAutoRegister
@@ -71,7 +75,7 @@ namespace sw::editor
      * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectAutoRegister`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
      *          빼면 목록의 세대가 오르고, 떼기 차례가 끝날 때(`ModulePhase::ObjectsDetached`) 에디터가 그 줄로 만든 인스턴스를 거둔다 — 코드 주소로 고르지 않는다.
      *          EditorModule 과 확장 모듈은 DLL 이므로 소스의 오브젝트 파일이 모두 링크된다. 아무도 참조하지 않는 등록자도 버려지지 않는다.
-     *          직접 쓰지 말고 `SW_EDITOR_PANEL` 같은 종류별 매크로를 쓴다. 붙은 뒤 `TRegistration::onAttached`, 빼기 전에 `TRegistration::onDetaching` 을 부른다.
+     *          직접 쓰지 말고 `SW_EDITOR_REGISTER` 나 그것을 감싼 매크로(`SW_EDITOR_PANEL` · `SW_EDITOR_COMMAND`)를 쓴다. 붙은 뒤 `TRegistration::onAttached`, 빼기 전에 `TRegistration::onDetaching` 을 부른다.
      */
     template <typename TRegistration>
     class EditorExtensionAutoRegister : public ModuleObjectAutoRegister
@@ -112,14 +116,20 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 등록 항목 하나를 이 파일의 정적 등록자로 둡니다. `name` 은 파일 안에서 유일한 식별자 조각이며 보통 타입 이름입니다.
- * @details 유니티 빌드가 여러 .cpp 를 한 번역 단위로 합치므로 변수 이름에 `name` 을 붙여 겹치지 않게 합니다.
+ * @brief 등록 항목 하나를 이 파일의 정적 등록자로 둡니다(`namespace sw::editor` 안, 함수 밖). 패널 · 명령 · 서브시스템 · 에셋 종류 · 화면 도구는 이것을 감싼 매크로를 쓰고, 나머지 종류는 이 줄을 바로 씁니다.
+ * @param TRegistration 종류의 한 낱말 이름입니다. 정적 이름의 앞머리로도 써서 종류가 다르면 @p name 이 같아도 부딪히지 않는다.
+ * @param name 종류 안에서 유일한 식별자 조각이며 보통 타입 이름입니다. 유니티 빌드가 여러 .cpp 를 한 번역 단위로 합친다.
+ * @param ...  항목의 칸입니다. 첫째는 `{ id, 순서 }`(순서를 쓰지 않는 종류는 0)이고 나머지는 종류의 칸 차례다.
+ * @code
+ *     SW_EDITOR_REGISTER( EditorFrameStepRegistration, Panels, { "panels", EditorFrameStepOrder::kPanels }, &runPanels );
+ *     SW_EDITOR_REGISTER( EditorPopupRegistration, QuickSearchPopup, { QuickSearchPopup::kPopupID, 100 }, &EditorExtensionRegistration::makeExtension<QuickSearchPopup> );
+ * @endcode
  */
-#define SW_EDITOR_REGISTER( TRegistration, name, ... )                                           \
-    static ::sw::editor::EditorExtensionAutoRegister<TRegistration> sw_editorAutoRegister_##name \
-    {                                                                                            \
-        TRegistration                                                                            \
-        {                                                                                        \
-            __VA_ARGS__                                                                          \
-        }                                                                                        \
+#define SW_EDITOR_REGISTER( TRegistration, name, ... )                                          \
+    static ::sw::editor::EditorExtensionAutoRegister<TRegistration> sw_##TRegistration##_##name \
+    {                                                                                           \
+        TRegistration                                                                           \
+        {                                                                                       \
+            __VA_ARGS__                                                                         \
+        }                                                                                       \
     }

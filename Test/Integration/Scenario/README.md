@@ -41,7 +41,7 @@
 | 그린 프레임 자체가 내용(`<BeginFrameStats>` ~ `<EndFrameStats>` · `<Load>` 측정 창 · 에디터 UI 가 그려야 도는 입력) | `<AdvanceSimulation frames="N" render="true"/>`. 뒤에 읽는 단계도 `<Load>` 도 없으면 읽기 오류 |
 | 에디터가 멈출 때까지 | `<EditorWaitStable/>` (아래) |
 
-- 렌더 정착 조건은 그 상태를 만든 기능이 세 값(준비됨 · 해당 없음 · 진행 중 + 진척)으로 등록한다(`SW_AUTOMATION_STABILITY_CONDITION`). 문턱 · 정지 시한 · 반복 실패 한도는 `Config/Dev/DevConfig.json:_scenarioRun`. 진척이 `_stallFrames` 동안 그대로면 `WaitStalled`, 한 체인에서 같은 대기 실패가 `_repeatedFailureLimit` 번이면 체인이 `RepeatedFailure` 로 멈춘다.
+- 렌더 정착 조건은 그 상태를 만든 기능이 세 값(준비됨 · 해당 없음 · 진행 중 + 진척)으로 등록한다(`AutomationBlocker`, `AutomationBlockScope::RenderStable`). 문턱 · 정지 시한 · 반복 실패 한도는 `Config/Dev/DevConfig.json:_scenarioRun`. 진척이 `_stallFrames` 동안 그대로면 `WaitStalled`, 한 체인에서 같은 대기 실패가 `_repeatedFailureLimit` 번이면 체인이 `RepeatedFailure` 로 멈춘다.
 - `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeout`(게임 초) · `timeoutWall`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
 - 감시 값이 다시 바뀌지 않는 실패 상태를 가지면 `failIs="<그 값의 글>"` 을 함께 적는다(`<WaitUntil watch="Editor.PackagingState" is="Succeeded" failIs="Failed" timeoutWall="300"/>`). 그 값이 되면 시한을 기다리지 않고 그 자리에서 진다.
 - 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 · 로컬 저장소의 쓰기와 읽기 — `Scene.Transitioning` · `Assets.Pending` · `Save.Written`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다(반사 감시 값은 `FUNCTION( WallWatch = "…" )` — 필드에는 이 키가 없으니 함수로 올린다). 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWall` 가 아니면 로드 오류다.
@@ -55,7 +55,7 @@
 
 ### 에디터 시나리오
 
-- `<EditorWaitStable/>` 은 화면(창 크기 반영 · 도크 배치 끝 · 밀린 흉내 입력 없음 · 앞 단계 뒤 그린 화면이 두 번 연속 같은 배치) · 씬(전환 없음) · 에셋(씬이 기다리는 로드 · 업로드 · PSO 없음) · 끝 차단(`SW_AUTOMATION_BLOCKER( …, Finish )` — 비동기 일을 새로 만들면 그 모듈이 등록한다)이 모두 멈출 때까지 기다린다.
+- `<EditorWaitStable/>` 은 화면(창 크기 반영 · 도크 배치 끝 · 밀린 흉내 입력 없음 · 앞 단계 뒤 그린 화면이 두 번 연속 같은 배치) · 씬(전환 없음) · 에셋(씬이 기다리는 로드 · 업로드 · PSO 없음) · 끝 차단(`AutomationBlocker` 의 `AutomationBlockScope::Finish` — 비동기 일을 새로 만들면 그 모듈이 등록한다)이 모두 멈출 때까지 기다린다.
 - 일어나지 않음을 보는 단언(`sameAs` · 실패 수 0)은 `<EditorWaitStable/>` 뒤에 둔다. 다른 프로세스의 답(넷플레이)은 받은 수 감시 값을 `Remember` 하고 바뀔 때까지 벽시계로 기다린다.
 - 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`waitUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.

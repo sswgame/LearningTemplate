@@ -54,9 +54,10 @@ REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|ENUMERATOR|EV
 STATIC_ASSERT = re.compile(r"\bstatic_assert\s*\(")
 # 형식 별칭(`using Table = NetMessageTable<…, NetMessageBodyDesc<struct NetSessionServerTickMessage, 0x00, …>>;`)은 별칭 이름과 줄의 이름표가 템플릿 인자의 뜻을 말한다.
 TYPE_ALIAS = re.compile(r"^\s*using\s+\w+\s*=")
-# 네임스페이스 범위의 매크로 문장(`SW_EDITOR_POPUP( A, 300 );` · `SW_GLOBAL_VARIABLE( int32, gv_x, 30, "…" );`)은 선언이다 — 함수 몸통
+# 네임스페이스 범위의 매크로 문장(`SW_EDITOR_REGISTER( T, A, { "a", 300 } );` · `SW_GLOBAL_VARIABLE( int32, gv_x, 30, "…" );`)은 선언이다 — 함수 몸통
 # 밖이라 실행문일 수 없고 첫 인자들이 이름을 준다. 등록 줄이 이름 · 순서 · 기본값을 한 줄에 적는 표의 행이다. 매크로 목록을 두지 않고 자리로 가른다(매크로를 더해도 고칠 곳이 없다).
-SCOPE_MACRO = re.compile(r"^\s*SW_[A-Z0-9_]+\s*\(")
+# 매크로 없이 적은 등록자 객체(`static const EditorPreferencesAutoRegister<T> s_t{ "a", "A", 100, nullptr };`)도 같은 등록 줄이다.
+SCOPE_REGISTRATION = re.compile(r"^\s*(?:SW_[A-Z0-9_]+\s*\(|static\s+const\s+\w*AutoRegister\b)")
 NAMESPACE_HEAD = re.compile(r"\b(?:namespace|extern)\b[^;{}()=]*$")   # `extern "C"` 는 문자열이 지워져 `extern` 만 남는다
 STATEMENT_BREAK = re.compile(r"[;{}]")
 # 열거자에 적은 값(`ReliableOverflow = 10,`)은 와이어 · 저장 형식 번호다. 열거자 이름이 뜻을 말하고, 줄 순서에 묻히지 않게 일부러 적는다.
@@ -112,7 +113,7 @@ def _find_statement_place(line: str, b_namespace_scope: bool = False) -> str | N
     """
     문장 머리가 제 값의 이름 · 뜻을 말하는 문장의 장소입니다(아니면 None). 문장이 여러 줄이면 닫힐 때까지 그 장소가 이어진다 —
     줄마다 따로 보던 때는 이름 붙은 표의 둘째 줄 · 여러 줄 `PROPERTY` 의 뒷줄 · 여러 줄 `static_assert` 가 일반 코드로 세였다.
-    @p b_namespace_scope 는 줄이 함수 · 클래스 몸통 밖에서 시작한다는 뜻이다(`SCOPE_MACRO`).
+    @p b_namespace_scope 는 줄이 함수 · 클래스 몸통 밖에서 시작한다는 뜻이다(`SCOPE_REGISTRATION`).
     """
     if REFLECTION_META.search(line) is not None:
         return "reflection-meta"
@@ -120,7 +121,7 @@ def _find_statement_place(line: str, b_namespace_scope: bool = False) -> str | N
         return "static-assert"
     if NAMED_DEFINITION.search(line) is not None or TYPE_ALIAS.match(line) is not None:
         return "named-definition"
-    if b_namespace_scope and SCOPE_MACRO.match(line) is not None:
+    if b_namespace_scope and SCOPE_REGISTRATION.match(line) is not None:
         return "registration"
     return None
 
@@ -257,7 +258,7 @@ class MagicLiteralsRule(LintRule):
         assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolSelfTests.cpp", "x = 42;") == "test", "an editor self test is a test wherever it lives"
         assert _classify_place("Source/Game/Kits/Admin/Editor/AdminToolPanel.cpp", "x = 42;") == "code", "only the self-test file name is a test"
         assert _classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
-        assert _classify_place("Source/Engine/Foo.cpp", "SW_EDITOR_POPUP( A, 300 );") == "code", "a macro statement is a registration only at namespace scope"
+        assert _classify_place("Source/Engine/Foo.cpp", "SW_EDITOR_REGISTER( T, A, { kID, 300 } );") == "code", "a macro statement is a registration only at namespace scope"
 
         assert _list_magic_literals(SourceFile("Source/Sample.cpp", "int32 a = 0;\nx = speed * 0.35f;\n")) == [[2, "float", "0.35f"]], "a counted literal carries its line"
 
@@ -305,10 +306,12 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("static_assert( sizeof( PackHeader ) == 96, \"text\" );") == [], "a static_assert pins a layout value"
         assert counted_values("static_assert( kSlotA == kSlot0 + 10 &&\n               kSlotB == kSlot0 + 11,\n               \"text\" );\nx = 11;") == ["11"], "a wrapped static_assert ends at its parenthesis"
         assert counted_values("using Table = NetMessageTable<kRange,\n    NetMessageBodyDesc<struct TickMessage, 0x0E, NetChannelType::Unreliable, Body>>;") == [], "a type alias names its template arguments"
-        assert counted_values("namespace sw\n{\n    namespace\n    {\n        SW_EDITOR_POPUP( EditorAboutPopup, 9500 );\n    }\n}") == [], "a namespace-scope macro statement is a registration"
+        assert counted_values("namespace sw\n{\n    namespace\n    {\n        SW_EDITOR_REGISTER( T, EditorAboutPopup, { kID, 9500 } );\n    }\n}") == [], "a namespace-scope macro statement is a registration"
+        assert counted_values("namespace sw\n{\n    static const FooAutoRegister<Bar> s_bar{ kID, 300 };\n}") == [], "a namespace-scope registrar object is a registration"
+        assert counted_values("void f()\n{\n    static const FooAutoRegister<Bar> s_bar{ kID, 300 };\n}") == ["300"], "a registrar object in a function body is not a registration"
         assert counted_values("SW_GLOBAL_VARIABLE_RANGE( int32, gv_holdFrames, 120,\n                          \"text\", 0, 100 );\nvoid f()\n{\n    g( 120 );\n}") == ["120"], \
             "a global variable macro names its default, and the registration ends at its parenthesis"
-        assert counted_values("namespace sw\n{\n    void f()\n    {\n        SW_ASSERT( count < 16 );\n    }\n    SW_EDITOR_POPUP( A, 300 );\n}") == ["16"], \
+        assert counted_values("namespace sw\n{\n    void f()\n    {\n        SW_ASSERT( count < 16 );\n    }\n    SW_EDITOR_REGISTER( T, A, { kID, 300 } );\n}") == ["16"], \
             "a macro call in a function body is code, and the scope closes with the body"
         assert counted_values("namespace sw\n{\n    struct A\n    {\n        SW_SLOT( 16 );\n    };\n}") == ["16"], "a macro in a class body is not a registration"
         assert counted_values("extern \"C\"\n{\n    SW_EXPORT_TABLE( kTable, 64 );\n}") == [], "an extern block is namespace scope"

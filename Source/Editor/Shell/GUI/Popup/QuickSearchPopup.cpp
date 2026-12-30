@@ -199,8 +199,8 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_POPUP( QuickSearchPopup, 100 );
-    SW_AUTOMATION_BLOCKER( quickLauncherIndexing, "QuickSearchIndexing", &QuickSearchPopupInternal::getIndexingReadiness, Clock );
+    SW_EDITOR_REGISTER( EditorPopupRegistration, QuickSearchPopup, { QuickSearchPopup::kPopupID, 100 }, &EditorExtensionRegistration::makeExtension<QuickSearchPopup> );
+    SW_STATIC_REGISTRATION( AutomationBlocker, quickLauncherIndexing, "QuickSearchIndexing", &QuickSearchPopupInternal::getIndexingReadiness, AutomationBlockScope::Clock );
 
     QuickSearchPopup::QuickSearchPopup()
         : _listItem{}

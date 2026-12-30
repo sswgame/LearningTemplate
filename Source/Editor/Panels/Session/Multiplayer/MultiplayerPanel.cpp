@@ -1,6 +1,6 @@
 /**
  * @file MultiplayerPanel.cpp
- * @brief Multiplayer 창 — 멀티 프로세스 재생을 보는 창 하나입니다. 위쪽의 대상 고르기와, 등록된 탭(`SW_EDITOR_MULTIPLAYER_TAB`)을 그립니다.
+ * @brief Multiplayer 창 — 멀티 프로세스 재생을 보는 창 하나입니다. 위쪽의 대상 고르기와, 등록된 탭(`EditorMultiplayerTabRegistration`)을 그립니다.
  * @details 언리얼 Network Insights · 유니티 Multiplayer Play Mode 창 + Network Simulator 에 해당합니다. 세션은 `editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>()` 하나이고,
  *          툴바의 Net Mode 드롭다운과 이 창이 같은 세션을 봅니다. 창은 세션을 `MultiplayerSessionViewModel` 로만 보고, 프레임 첫머리에 모은 값과 함께 탭에 넘깁니다(MVVM 계약). 탭은 이 폴더의 `Multiplayer<이름>Tab.cpp` 가 한 줄로 더하고(Session · Conditions),
  *          서버 디버깅의 다음 단위와 확장 모듈도 같은 줄을 씁니다.
@@ -153,5 +153,5 @@ namespace sw::editor
     SW_EDITOR_PANEL( MultiplayerPanel, MultiplayerPanel::kPanelID, EditorPanelCategory::Tool, Multiplayer );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorMultiplayerTabRegistration )
+    SW_DEFINE_REGISTRY( EditorMultiplayerTabRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )
 } // namespace sw::editor

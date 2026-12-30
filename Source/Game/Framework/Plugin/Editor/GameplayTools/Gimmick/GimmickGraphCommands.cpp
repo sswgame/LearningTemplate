@@ -13,7 +13,8 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL_OPEN_COMMAND( GimmickGraphOpen, "gimmick.openGraphPanel", GimmickGraphPanel );
+    SW_EDITOR_REGISTER( EditorCommandRegistration, GimmickGraphOpen,
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<GimmickGraphPanel>>( "gimmick.openGraphPanel" ) );
 
-    SW_EDITOR_COMMAND_INFO( GameplayTools, "gameplaytools.commands", "editor/commands/gameplay_tools.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, GameplayTools, { "gameplaytools.commands", 0 }, "editor/commands/gameplay_tools.commands.xml" ); // 이 모듈 명령의 표시 · 배치
 } // namespace sw::editor

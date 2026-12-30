@@ -39,7 +39,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorMapCheckRegistration );
+    SW_DEFINE_REGISTRY( EditorMapCheckRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName );
 
     EditorMapCheckRegistration::Report::Report( const vector<string>& listPackAsset )
         : _pListPackAsset{ &listPackAsset }

@@ -50,7 +50,7 @@ namespace sw::editor
         void requestStart() { _startRequested.store( true, std::memory_order_release ); }
         /** @brief 베이크를 멈춥니다. 다 구운 대상은 남고 나머지는 버립니다. 알림에 @p pReason 을 적습니다. */
         void cancel( const utf8* pReason );
-        /** @brief 게임 스레드 단계 — 시작 요청이 있으면 시작하고 이번 프레임의 몫을 굽습니다(`SW_EDITOR_GAME_STEP`). */
+        /** @brief 게임 스레드 단계 — 시작 요청이 있으면 시작하고 이번 프레임의 몫을 굽습니다(`EditorGameStepRegistration`). */
         void update( const EditorPlaySessionWriteKey& key );
 
         bool isRunning() const { return _bRunning == SW_TRUE; }
@@ -61,7 +61,7 @@ namespace sw::editor
         /** @brief 활성 씬 세대에서 끝난(취소 포함) 베이크 횟수입니다(`getFinishedRunCount`). */
         uint32 getActiveSceneFinishedRunCount() const;
 
-        /** @brief 게임 단계 함수입니다(`SW_EDITOR_GAME_STEP`). */
+        /** @brief 게임 단계 함수입니다(`EditorGameStepRegistration`). */
         template <class TBake>
         static void runFrame( const EditorPlaySessionWriteKey& key )
         {

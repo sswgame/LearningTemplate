@@ -26,7 +26,7 @@ namespace sw::editor
     } // namespace
 
     // 클라이언트 답 시한 환경설정 — 값은 `MultiplayerSyncViewModel` 이 읽는다.
-    SW_EDITOR_PREFERENCES( EditorSyncPreferences, "multiplayer_sync", "Editor/Multiplayer Sync", 370, nullptr );
+    static const EditorPreferencesAutoRegister<EditorSyncPreferences> s_editorSyncPreferences{ "multiplayer_sync", "Editor/Multiplayer Sync", 370, nullptr };
 
     /**
      * @class MultiplayerSyncTab
@@ -209,5 +209,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_MULTIPLAYER_TAB( MultiplayerSyncTab, "sync", 400, "Sync" );
+    SW_EDITOR_REGISTER( EditorMultiplayerTabRegistration, MultiplayerSyncTab, { "sync", 400 }, "Sync", &EditorExtensionRegistration::makeExtension<MultiplayerSyncTab> );
 } // namespace sw::editor

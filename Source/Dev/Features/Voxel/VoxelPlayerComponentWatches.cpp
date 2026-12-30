@@ -29,5 +29,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( voxelWalkedDistance, "Voxel.WalkedDistance", "Horizontal distance of the player body from where it was first placed", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::tryGetWalkedDistance, Simulation );
+    SW_AUTOMATION_WATCH( voxelWalkedDistance, "Voxel.WalkedDistance", "Horizontal distance of the player body from where it was first placed",
+                         &AutomationComponentWatch::read<&VoxelPlayerComponentWatchesInternal::tryGetWalkedDistance>, Simulation );
 } // namespace sw

@@ -54,5 +54,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_MAP_CHECK( HousingPartPrefabs, "housing.partPrefabs", HousingMapCheckInternal::kOrder, &HousingMapCheckInternal::validatePartPrefabs );
+    SW_EDITOR_REGISTER( EditorMapCheckRegistration, HousingPartPrefabs, { "housing.partPrefabs", HousingMapCheckInternal::kOrder }, &HousingMapCheckInternal::validatePartPrefabs );
 } // namespace sw::editor

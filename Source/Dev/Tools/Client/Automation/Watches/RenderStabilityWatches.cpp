@@ -151,9 +151,10 @@ namespace sw
     SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );
 
     // 사진 앞 렌더 정착 — 이력을 든 렌더러 곁에서 등록한다(실행기는 조건 이름만 안다).
-    SW_AUTOMATION_STABILITY_CONDITION( renderTemporalAccumulation, "RenderTemporalAccumulation", &getTemporalAccumulationReadiness, &configureTemporalAccumulation );
-    SW_AUTOMATION_STABILITY_CONDITION( renderAutoExposure, "RenderAutoExposure", &getAutoExposureReadiness, &configureAutoExposure );
-    SW_AUTOMATION_STABILITY_CONDITION( renderRealtimeGI, "RenderRealtimeGI", &getRealtimeGIReadiness, &configureRealtimeGI );
-    SW_AUTOMATION_STABILITY_CONDITION( renderHistoryConvergence, "RenderHistoryConvergence", &getHistoryConvergenceReadiness, &configureHistoryConvergence );
-    SW_AUTOMATION_STABILITY_CONDITION( renderExtraViewDraw, "RenderExtraViewDraw", &getExtraViewDrawReadiness, nullptr );
+    SW_STATIC_REGISTRATION( AutomationBlocker, renderTemporalAccumulation, "RenderTemporalAccumulation", &getTemporalAccumulationReadiness, AutomationBlockScope::RenderStable,
+                            &configureTemporalAccumulation );
+    SW_STATIC_REGISTRATION( AutomationBlocker, renderAutoExposure, "RenderAutoExposure", &getAutoExposureReadiness, AutomationBlockScope::RenderStable, &configureAutoExposure );
+    SW_STATIC_REGISTRATION( AutomationBlocker, renderRealtimeGI, "RenderRealtimeGI", &getRealtimeGIReadiness, AutomationBlockScope::RenderStable, &configureRealtimeGI );
+    SW_STATIC_REGISTRATION( AutomationBlocker, renderHistoryConvergence, "RenderHistoryConvergence", &getHistoryConvergenceReadiness, AutomationBlockScope::RenderStable, &configureHistoryConvergence );
+    SW_STATIC_REGISTRATION( AutomationBlocker, renderExtraViewDraw, "RenderExtraViewDraw", &getExtraViewDrawReadiness, AutomationBlockScope::RenderStable );
 } // namespace sw

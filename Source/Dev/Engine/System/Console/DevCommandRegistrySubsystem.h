@@ -143,12 +143,29 @@ namespace sw
 
     /** @brief 개발 명령 하나의 본문입니다. @p listArgument 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다). */
     using DevCommandFunction = DevCommandResult ( * )( const vector<string>& listArgument );
-    /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다(틱 코드는 열쇠가 없다, `SceneIterationKey`). */
+    /** @brief 씬 전체를 도는 개발 명령의 본문입니다. 레지스트리가 순회 열쇠를 넘긴다(틱 코드는 열쇠가 없다, `SceneIterationKey`). */
     using DevSceneCommandFunction = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
 
     struct DevCommandRegistration;
     /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
     using DevBoundCommandFunction = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
+
+    /** @brief 드문 명령만 갖는 성질입니다. 등록 줄의 맨 뒤에 `DevCommandTrait::secretArguments<1u << 3>()` 처럼 적습니다. */
+    struct DevCommandTrait
+    {
+        uint32 _secretArgumentMask{ 0 };     ///< `DevCommandRegistration::_secretArgumentMask`
+        bool   _bRenderStableOrder{ false }; ///< `DevCommandRegistration::_bRenderStableOrder`
+
+        /** @brief 비밀(비밀번호 · 토큰 · 티켓)을 받는 명령입니다. 비트 i 가 가릴 i 번째 인자다(명령 이름 뒤 1 부터). */
+        template <uint32 kArgumentMask>
+        [[nodiscard]] static constexpr DevCommandTrait secretArguments()
+        {
+            static_assert( kArgumentMask != 0, "비밀 명령은 가릴 인자를 하나 이상 밝힌다" );
+            return DevCommandTrait{ kArgumentMask, false };
+        }
+        /** @brief 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 명령입니다(`camera.cut`). */
+        [[nodiscard]] static constexpr DevCommandTrait renderStable() { return DevCommandTrait{ 0, true }; }
+    };
 
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
@@ -362,21 +379,37 @@ namespace sw
         const utf8*             _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `ArgumentCounts` 다.
         const utf8*             _pHelp;      ///< 설명 한 줄입니다.
         DevCommandFunction      _pFunc;      ///< 보통 명령
-        DevSceneCommandFunction _pSceneFunc; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
+        DevSceneCommandFunction _pSceneFunc; ///< 씬 전체를 도는 명령
         DevBoundCommandFunction _pBoundFunc; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
         const void*             _pContext;   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
         /**
-         * @brief 로그 · 입력 기록에서 가릴 인자 자리입니다. 비트 i 가 i 번째 인자(명령 이름 뒤 1 부터)다(`SW_DEV_SECRET_COMMAND`).
+         * @brief 로그 · 입력 기록에서 가릴 인자 자리입니다. 비트 i 가 i 번째 인자(명령 이름 뒤 1 부터)다(`DevCommandTrait::secretArguments`).
          * @details 사용법의 자리 이름으로 짐작하면 `<token>` · `<ticket>` 처럼 적은 비밀이 그대로 남는다. 등록한 쪽이 자리를 밝힌다.
          */
         uint32 _secretArgumentMask;
         /// 사용법 글이 받는 인자 개수입니다. 생성자가 `_pUsage` 에서 구한다 — 개수를 따로 적는 칸을 두면 사용법 글과 어긋난다.
         ArgumentCounts _argumentCounts;
-        /// 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 명령이다(`SW_DEV_RENDER_STABLE_COMMAND`, 예 `camera.cut`). 시나리오 시작 검사가 사진 앞 정착 차례에 센다
+        /// 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 명령이다(`DevCommandTrait::renderStable`, 예 `camera.cut`). 시나리오 시작 검사가 사진 앞 정착 차례에 센다
         uint8 _bRenderStableOrder : 1;
 
-        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunction pFunc, DevSceneCommandFunction pSceneFunc = nullptr,
-                                          DevBoundCommandFunction pBoundFunc = nullptr, const void* pContext = nullptr, uint32 secretArgumentMask = 0, bool bRenderStableOrder = false )
+        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunction pFunc, DevCommandTrait trait = {} )
+            : DevCommandRegistration{ pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, trait }
+        {
+        }
+        /** @brief 씬 전체를 도는 명령입니다. */
+        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevSceneCommandFunction pSceneFunc, DevCommandTrait trait = {} )
+            : DevCommandRegistration{ pName, pUsage, pHelp, nullptr, pSceneFunc, nullptr, nullptr, trait }
+        {
+        }
+        /** @brief 실행 중에 지은 줄입니다. 본문이 줄 자신을 받아 @p pContext 를 읽는다. */
+        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevBoundCommandFunction pBoundFunc, const void* pContext )
+            : DevCommandRegistration{ pName, pUsage, pHelp, nullptr, nullptr, pBoundFunc, pContext, DevCommandTrait{} }
+        {
+        }
+
+    private:
+        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunction pFunc, DevSceneCommandFunction pSceneFunc, DevBoundCommandFunction pBoundFunc,
+                                          const void* pContext, DevCommandTrait trait )
             : _pName{ pName }
             , _pUsage{ pUsage }
             , _pHelp{ pHelp }
@@ -384,9 +417,9 @@ namespace sw
             , _pSceneFunc{ pSceneFunc }
             , _pBoundFunc{ pBoundFunc }
             , _pContext{ pContext }
-            , _secretArgumentMask{ secretArgumentMask }
+            , _secretArgumentMask{ trait._secretArgumentMask }
             , _argumentCounts{ ArgumentCounts::parse( pName, pUsage ) }
-            , _bRenderStableOrder{ bRenderStableOrder ? SW_TRUE : SW_FALSE }
+            , _bRenderStableOrder{ trait._bRenderStableOrder ? SW_TRUE : SW_FALSE }
         {
         }
     };
@@ -491,14 +524,6 @@ namespace sw
     #define SW_DEV_COMMAND_REGISTRATION 1
 #endif
 
-// 세 공개 등록이 함께 펼치는 몸통이다. 검사 셋(개발 소스 경로 · MVVM View 금지 · 사용법 글 문법)을 여기 한 곳에 두어 공개 이름마다 빠뜨리지 않는다. 등록 줄의 초기화 인자만 다르다.
-#define SW_DEV_COMMAND_INTERNAL( macroName, varName, pName, pUsage, ... )                                                                             \
-    SW_DEV_REGISTRATION_PATH_CHECK( macroName );                                                                                                      \
-    static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
-    static_assert( ::sw::DevCommandRegistration::ArgumentCounts::parse( pName, pUsage ).isValid(),                                                    \
-                   "개발 명령 " pName ": 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts) - " pUsage );                                       \
-    SW_STATIC_REGISTRATION( DevCommandRegistration, varName, pName, pUsage, __VA_ARGS__ )
-
 /**
  * @brief 개발 명령을 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에서 등록합니다(언리얼 `FAutoConsoleCommand` 처럼 기능 곁의 개발 폴더에 둔다).
  *        배포 구성에는 이 헤더가 없다 — 배포가 짓는 TU 에 개발 명령 본문을 둘 수 없다. 파일 이름으로 배포에서 빼지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
@@ -506,25 +531,11 @@ namespace sw
  * @param pName   콘솔에 치는 이름(리터럴)
  * @param pUsage  사용법 한 줄
  * @param pHelp   설명 한 줄
- * @param pFunc   `DevCommandResult( const vector<string>& )` 본문
+ * @param ...     본문 `DevCommandResult( const vector<string>& )` 입니다. 씬 전체를 도는 명령(`scene.tree`)은 `const SceneIterationKey&` 를 앞에 더 받는다. 비밀 인자 · 렌더 정착처럼 드문 성질은 그 뒤에 `DevCommandTrait` 로 적는다.
  */
-#define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc ) SW_DEV_COMMAND_INTERNAL( "SW_DEV_COMMAND", varName, pName, pUsage, pHelp, pFunc, nullptr )
-
-/**
- * @brief 비밀(비밀번호 · 토큰 · 티켓)을 받는 개발 명령을 등록합니다. 인자는 `SW_DEV_COMMAND` 와 같고 @p secretArgumentMask 는 가릴 인자 자리(`DevCommandRegistration::_secretArgumentMask`)입니다.
- */
-#define SW_DEV_SECRET_COMMAND( varName, pName, pUsage, pHelp, pFunc, secretArgumentMask )                                       \
-    static_assert( ( secretArgumentMask ) != 0, "dev command " pName ": a secret command names at least one secret argument" ); \
-    SW_DEV_COMMAND_INTERNAL( "SW_DEV_SECRET_COMMAND", varName, pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, ( secretArgumentMask ) )
-
-/**
- * @brief 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 개발 명령을 등록합니다(`camera.cut`). 인자는 `SW_DEV_COMMAND` 와 같습니다.
- * @details 시나리오 시작 검사가 두 사진의 렌더 정착 차례를 견줄 때 이 명령을 정착 단계로 센다(`DevCommandRegistration::_bRenderStableOrder`).
- */
-#define SW_DEV_RENDER_STABLE_COMMAND( varName, pName, pUsage, pHelp, pFunc ) \
-    SW_DEV_COMMAND_INTERNAL( "SW_DEV_RENDER_STABLE_COMMAND", varName, pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, 0, true )
-
-/**
- * @brief 씬 전체를 도는 개발 명령을 등록합니다(`scene.tree` 처럼). 인자는 `SW_DEV_COMMAND` 와 같고 @p pFunc 는 `DevCommandResult( SceneIterationKey, const vector<string>& )` 입니다.
- */
-#define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc ) SW_DEV_COMMAND_INTERNAL( "SW_DEV_SCENE_COMMAND", varName, pName, pUsage, pHelp, nullptr, pFunc )
+#define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, ... )                                                                                          \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_COMMAND" );                                                                                               \
+    static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
+    static_assert( ::sw::DevCommandRegistration::ArgumentCounts::parse( pName, pUsage ).isValid(),                                                    \
+                   "개발 명령 " pName ": 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts) - " pUsage );                                       \
+    SW_STATIC_REGISTRATION( DevCommandRegistration, varName, pName, pUsage, pHelp, __VA_ARGS__ )

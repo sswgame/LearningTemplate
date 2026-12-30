@@ -69,5 +69,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( CameraComponent, &InspectorComponentEditModel::getCameraComponentType, CameraComponentInspector );
+    SW_EDITOR_REGISTER( EditorInspectorRegistration, CameraComponentInspector, { "CameraComponent", 0 }, &InspectorComponentEditModel::getCameraComponentType,
+                        &EditorExtensionRegistration::makeExtension<CameraComponentInspector> );
 } // namespace sw::editor

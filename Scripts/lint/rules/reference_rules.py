@@ -1346,7 +1346,7 @@ class FeatureRefsRule(LintRule):
                                                 'SW_DEV_COMMAND( e, "cmd.sent", "cmd.sent", "tip", &run );\n'
                                                 # 설명 글의 `;` · 괄호에 등록 줄이 끊기지 않는다(끊기면 정의로 세지 않아 참조 0 이 통과했다). 씬 명령도 명령이다.
                                                 'SW_AUTOMATION_WATCH( s, "A.Semicolon", "shown; -1 when closed (see)", &read );\n'
-                                                'SW_DEV_SCENE_COMMAND( sc, "cmd.scene", "cmd.scene", "tip", &run );\n'
+                                                'SW_DEV_COMMAND( sc, "cmd.scene", "cmd.scene", "tip", &run );\n'
                                                 # 정의한 파일의 답 글은 제 명령의 참조가 아니다.
                                                 'SW_DEV_COMMAND( r, "cmd.reply", "cmd.reply", "tip", &run );\nDevCommandResult reply() { return ok( "cmd.reply done" ); }\n'
                                                 'SW_AUTOMATION_STEP( u, "UsedStep", &run, schema, desc, Simulation );\nSW_AUTOMATION_STEP( v, "LonelyStep", &run, schema, desc, Simulation );\n'

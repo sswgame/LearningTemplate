@@ -1,6 +1,6 @@
 /**
  * @file EditorAutomationScenarioReset.cpp
- * @brief 체인의 다음 단계 앞에서 편집기를 새 프로세스처럼 되돌립니다(`SW_AUTOMATION_SCENARIO_RESET`).
+ * @brief 체인의 다음 단계 앞에서 편집기를 새 프로세스처럼 되돌립니다(`AutomationScenarioResetRegistration`).
  * @details 세션은 씬 · 전역 변수 · 게임을 되돌리지만 편집기 상태는 모른다. 앞 단계가 연 팝업(Quick Open · 메뉴)은 다음 단계의 클릭을 삼키고,
  *          패널이 쥔 검색 칸 · 필터 · 뷰포트 토글과 닫힌 핵심 패널이 남아, 혼자 돌면 통과하는 시나리오가 체인에서 졌다(편집기 체인 2026-10-30, 27 개).
  *          새 프로세스와 같은 자리로: 재생을 멈추고 → 팝업 · 입력 초점 · 탭 막대 선택 · 떠 있는 창의 기억을 풀고 → 하위 객체가 스스로 되돌리고(`EditorSubsystem::resetAllToFreshEditor`) → 패널을 모두 새로 만들고 → 기본 배치로 둔다.
@@ -98,5 +98,5 @@ namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_SCENARIO_RESET( editorSession, "editor (play, net play, popups, panels, layout)", &editor::EditorAutomationScenarioResetInternal::resetEditor );
+    SW_STATIC_REGISTRATION( AutomationScenarioResetRegistration, editorSession, "editor (play, net play, popups, panels, layout)", &editor::EditorAutomationScenarioResetInternal::resetEditor );
 } // namespace sw

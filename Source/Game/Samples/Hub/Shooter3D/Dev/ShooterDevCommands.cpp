@@ -378,15 +378,15 @@ namespace sw
                     "Load a projectile into the current weapon of every shooter player (no id: the weapon's own projectile)", &ShooterDevCommandsInternal::runProjectile );
     SW_DEV_COMMAND( ShooterAttach, "cheat.shooter.attach", "cheat.shooter.attach <attachment id>", "Attach a weapon attachment to the current weapon of every shooter player",
                     &ShooterDevCommandsInternal::runAttach );
-    SW_AUTOMATION_SCENE_WATCH( shooterEffectsShowing, "Shooter.EffectsShowing", "Hit and flash spheres and tracers showing now (pool instances whose lifetime ran out are hidden)",
-                               &ShooterDevCommandsInternal::readEffectsShowing, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance (m) from the first shooter player's eye to the nearest enemy chest; no value without enemies",
-                                   ShooterPlayerComponent, &ShooterDevCommandsInternal::readNearestEnemyDistance, Simulation );
+    SW_AUTOMATION_WATCH( shooterEffectsShowing, "Shooter.EffectsShowing", "Hit and flash spheres and tracers showing now (pool instances whose lifetime ran out are hidden)",
+                         &ShooterDevCommandsInternal::readEffectsShowing, Simulation );
+    SW_AUTOMATION_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance (m) from the first shooter player's eye to the nearest enemy chest; no value without enemies",
+                         &AutomationComponentWatch::read<&ShooterDevCommandsInternal::readNearestEnemyDistance>, Simulation );
 
-    SW_AUTOMATION_COMPONENT_WATCH( shooterHandReachError, "Shooter.HandReachError",
-                                   "Largest reach error of the first shooter body's active two-bone IK hand nodes (m; 0 = every hand reaches its gun grip or support), absent until the rig is bound",
-                                   ShooterViewComponent, &ShooterDevCommandsInternal::readHandReachError, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterBodyPoseDrift, "Shooter.BodyPoseDrift",
-                                   "Distance the first shooter body moved after its rig was solved this frame (m; 0 = the drawn hands sit where the rig put them on the view gun), absent until the rig is bound",
-                                   ShooterViewComponent, &ShooterDevCommandsInternal::readBodyPoseDrift, Simulation );
+    SW_AUTOMATION_WATCH( shooterHandReachError, "Shooter.HandReachError",
+                         "Largest reach error of the first shooter body's active two-bone IK hand nodes (m; 0 = every hand reaches its gun grip or support), absent until the rig is bound",
+                         &AutomationComponentWatch::read<&ShooterDevCommandsInternal::readHandReachError>, Simulation );
+    SW_AUTOMATION_WATCH( shooterBodyPoseDrift, "Shooter.BodyPoseDrift",
+                         "Distance the first shooter body moved after its rig was solved this frame (m; 0 = the drawn hands sit where the rig put them on the view gun), absent until the rig is bound",
+                         &AutomationComponentWatch::read<&ShooterDevCommandsInternal::readBodyPoseDrift>, Simulation );
 } // namespace sw

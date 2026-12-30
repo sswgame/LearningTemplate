@@ -25,5 +25,5 @@ namespace sw::editor
 
     SW_EDITOR_COMMAND( AdminToolOpen, "admin.openToolPanel", &openAdminToolPanel, nullptr, NoScene, nullptr );
 
-    SW_EDITOR_COMMAND_INFO( OnlineAdmin, "onlineadmin.commands", "editor/commands/online_admin.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, OnlineAdmin, { "onlineadmin.commands", 0 }, "editor/commands/online_admin.commands.xml" ); // 이 모듈 명령의 표시 · 배치
 } // namespace sw::editor

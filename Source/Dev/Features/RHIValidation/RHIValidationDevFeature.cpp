@@ -39,6 +39,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_FEATURE( RHIValidation, &RHIValidationDevFeature::attach );
+    SW_STATIC_REGISTRATION( DevFeatureEntry, RHIValidation, "RHIValidation", &RHIValidationDevFeature::attach );
     SW_DEV_COMMAND( RHIValidationDevFeature, "rhi.validation", "rhi.validation", "Report whether the RHI validation dev feature turned bindless validation on, and the held token count", &RHIValidationDevFeature::runValidation );
 } // namespace sw

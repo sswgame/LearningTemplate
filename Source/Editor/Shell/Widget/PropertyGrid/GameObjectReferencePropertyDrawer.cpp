@@ -123,5 +123,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PROPERTY_DRAWER( GameObjectReference, "GameObjectReference", GameObjectReferencePropertyDrawer );
+    SW_EDITOR_REGISTER( EditorPropertyDrawerRegistration, GameObjectReference, { "GameObjectReference", 0 }, &EditorExtensionRegistration::makeExtension<GameObjectReferencePropertyDrawer> );
 } // namespace sw::editor

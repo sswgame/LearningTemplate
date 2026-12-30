@@ -392,5 +392,6 @@ namespace sw::editor
     }
 
     SW_EDITOR_PANEL( AudioGraphPanel, AudioGraphPanel::kPanelID, EditorPanelCategory::Tool, AudioGraph );
-    SW_EDITOR_PANEL_OPEN_COMMAND( AudioGraphOpen, "window.audioGraph", AudioGraphPanel );
+    SW_EDITOR_REGISTER( EditorCommandRegistration, AudioGraphOpen,
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioGraphPanel>>( "window.audioGraph" ) );
 } // namespace sw::editor

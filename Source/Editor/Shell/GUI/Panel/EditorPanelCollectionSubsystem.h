@@ -246,7 +246,7 @@ namespace sw::editor
         void collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
         void collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
 
-        /** @brief 창 열기 명령의 동작입니다(`SW_EDITOR_PANEL_OPEN_COMMAND`). 모델을 바꾸지 않고 창만 연다. */
+        /** @brief 창 열기 명령의 동작입니다(`EditorCommandRegistration::makeWindowCommand`). 모델을 바꾸지 않고 창만 연다. */
         template <typename TPanel>
         static void runOpenCommand()
         {
@@ -298,16 +298,7 @@ namespace sw::editor
      * @param category Panel 메뉴의 그룹입니다.
      * @param order    Panel 메뉴와 그리기 순서 `EditorPanelOrder` 의 열거자 이름입니다(앞 이름공간 없이). 수는 받지 않는다.
      */
-#define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                          \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
-                        []() -> ::sw::unique_ptr<::sw::editor::EditorPanel> { return ::sw::make_unique<TPanel>(); } )
+#define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                    \
+    SW_EDITOR_REGISTER( EditorPanelRegistration, TPanel, { pID, static_cast<::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
+                        &::sw::editor::EditorExtensionRegistration::makeExtension<TPanel> )
 } // namespace sw::editor
-
-/**
- * @brief 창 @p TPanel 을 여는 명령(`window.*`)을 등록합니다. 모델을 바꾸지 않으므로 패널 등록(`SW_EDITOR_PANEL`) 옆 View 에 둔다.
- * @code SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel ); @endcode
- */
-#define SW_EDITOR_PANEL_OPEN_COMMAND( name, pID, TPanel )                                                                                                          \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                                                       \
-                        ::sw::editor::EditorCommandSubsystem::toAction<&::sw::editor::EditorPanelCollectionSubsystem::runOpenCommand<TPanel>>(), nullptr, nullptr, \
-                        ::sw::editor::EditorCommandEdit::NoScene, nullptr )

@@ -1,6 +1,6 @@
 /**
  * @file EditorPreferencesStore.h
- * @brief 에디터 환경설정 섹션 등록(`SW_EDITOR_PREFERENCES`)과 저장 파일 `State/Editor/EditorPreferences.json` 의 읽기와 쓰기를 담당합니다. ImGui 에 의존하지 않습니다.
+ * @brief 에디터 환경설정 섹션 등록(`EditorPreferencesAutoRegister`)과 저장 파일 `State/Editor/EditorPreferences.json` 의 읽기와 쓰기를 담당합니다. ImGui 에 의존하지 않습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -27,10 +27,11 @@ namespace sw::editor
 {
     /**
      * @struct EditorPreferencesRegistration
-     * @brief 환경설정 섹션 하나(리플렉션 구조체 하나)의 등록 항목입니다. 그 구조체의 .cpp 가 `SW_EDITOR_PREFERENCES` 로 둡니다.
+     * @brief 환경설정 섹션 하나(리플렉션 구조체 하나)의 등록 항목입니다. 그 구조체의 .cpp 가 `EditorPreferencesAutoRegister<T>` 정적 객체로 둡니다.
      * @details id 는 저장 파일의 키(`"viewport"`)이고, 라벨은 창 왼쪽 목록에 보이는 이름(`"Editor/Viewport"`)이다. '/' 앞이 그룹이다.
      *          값(`_pInstance`)과 기본값(`_pDefault`)은 이 항목의 소유자인 `EditorPreferencesAutoRegister<T>` 가 든다 — 등록하는 DLL 안에 있고 등록과 함께 생기고 사라진다.
      *          확장 모듈도 섹션을 등록할 수 있다.
+     *          값의 주인이 이 파일 밖에 있으면(디버그 HUD 는 엔진 사용자 설정이 주인이다) 그리기 함수 하나로 된 페이지를 `SW_EDITOR_REGISTER` 로 바로 올린다. 형 정보 칸은 `EditorPreferencesPageNone::getType`, 값 · 기본값은 nullptr 이다.
      */
     struct EditorPreferencesRegistration : EditorExtensionRegistration
     {
@@ -44,11 +45,11 @@ namespace sw::editor
 
         const utf8* _pLabel;
         const TypeInfo* ( *_pfnGetType )();
-        void*       _pInstance;                                                       ///< 지금 값. 소유자(`EditorPreferencesAutoRegister`)의 멤버다. 페이지 방식(`SW_EDITOR_PREFERENCES_PAGE`)은 nullptr 이다
+        void*       _pInstance;                                                       ///< 지금 값. 소유자(`EditorPreferencesAutoRegister`)의 멤버다. 페이지 방식(`_pfnDrawPage`)은 nullptr 이다
         const void* _pDefault;                                                        ///< 기본값. 위와 같이 소유자의 멤버이고 페이지 방식은 nullptr 이다
         void ( *_pfnOnChanged )( const EditorPreferencesRegistration& registration ); ///< 값이 바뀐 뒤에 바뀐 항목으로 호출한다(파일을 여는 때는 에디터 범위가 없다). 창에서 고쳤거나, 파일을 다시 읽었거나, 섹션을 되돌렸을 때다. nullptr 이면 호출하지 않는다
         /**
-         * @brief 리플렉션 구조체가 아닌 페이지를 그리는 함수입니다(`SW_EDITOR_PREFERENCES_PAGE`). 이 페이지는 타입이 없어(`_pfnGetType` 이 nullptr) 이 파일에 저장하지 않습니다.
+         * @brief 리플렉션 구조체가 아닌 페이지를 그리는 함수입니다. 이 페이지는 타입이 없어(`_pfnGetType` 이 nullptr) 이 파일에 저장하지 않습니다.
          *        값의 주인이 따로 있기 때문입니다. 예를 들어 디버그 HUD 는 엔진 사용자 설정이 주인입니다. nullptr 이면 리플렉션 그리드를 그립니다.
          */
         void ( *_pfnDrawPage )();
@@ -60,7 +61,7 @@ namespace sw::editor
         mutable uint8 _bFileValueApplied;
     };
 
-    /** @brief 그리기 함수 방식(`SW_EDITOR_PREFERENCES_PAGE`)의 타입 함수입니다. nullptr 을 반환합니다 — 값이 없는 페이지입니다. */
+    /** @brief 그리기 함수 방식(`EditorPreferencesRegistration::_pfnDrawPage`)의 타입 함수입니다. nullptr 을 반환합니다 — 값이 없는 페이지입니다. */
     struct EditorPreferencesPageNone
     {
         static const TypeInfo* getType() { return nullptr; }
@@ -68,9 +69,11 @@ namespace sw::editor
 
     /**
      * @class EditorPreferencesAutoRegister
-     * @brief 환경설정 섹션 하나의 소유자입니다. 값과 기본값을 멤버로 들고, 그 값을 가리키는 등록 항목을 레지스트리에 올립니다(`SW_EDITOR_PREFERENCES` 가 파일 범위에 둡니다).
+     * @brief 환경설정 섹션 하나의 소유자입니다. 값과 기본값을 멤버로 들고, 그 값을 가리키는 등록 항목을 레지스트리에 올립니다. 섹션 구조체의 .cpp 가 파일 범위에 하나 둡니다.
+     * @code static const EditorPreferencesAutoRegister<EditorViewportPreferences> s_editorViewportPreferences{ "viewport", "Editor/Viewport", 300, nullptr }; @endcode
      * @details 값의 수명은 등록의 수명과 같다 — 등록자가 만들어질 때 값이 생기고(등록 전에), 소멸할 때 등록이 먼저 빠지고 값이 사라진다.
      *          그래서 확장 모듈을 내리면 그 섹션의 값도 같이 사라지고(떼기 직전에 저장한다 — `EditorPreferencesRegistration::onDetaching`), 다시 올라오면 항목이 새로 생겨 파일 값을 다시 읽는다.
+     *          값과 등록은 환경설정 창 · 모듈 적재가 고치므로 `mutable` 이고, 객체 자체는 `const` 다. 기본 생성자가 만든 값이 기본값이다.
      *          전에는 함수 정적 변수(`EditorSettingsInstance<T>`)라 등록과 별개의 숨은 전역이었고, 등록되지 않은 섹션을 읽으면 조용히 기본값을 돌려줬다.
      */
     template <typename TPreferences>
@@ -89,9 +92,9 @@ namespace sw::editor
         EditorPreferencesAutoRegister& operator=( const EditorPreferencesAutoRegister& ) = delete;
 
     private:
-        TPreferences                                               _instance;
-        const TPreferences                                         _default;
-        EditorExtensionAutoRegister<EditorPreferencesRegistration> _autoRegister; ///< 값 다음에 선언한다 — 소멸은 역순이라 등록이 먼저 빠진다
+        mutable TPreferences                                               _instance;
+        const TPreferences                                                 _default;
+        mutable EditorExtensionAutoRegister<EditorPreferencesRegistration> _autoRegister; ///< 값 다음에 선언한다 — 소멸은 역순이라 등록이 먼저 빠진다
     };
 
     /**
@@ -180,21 +183,3 @@ namespace sw::editor
         AbsolutePath _filePath; ///< 연 파일. 열지 않았으면 비어 있다
     };
 } // namespace sw::editor
-
-/**
- * @brief 환경설정 섹션 하나를 등록합니다. 예: `SW_EDITOR_PREFERENCES( EditorViewportPreferences, "viewport", "Editor/Viewport", 300, nullptr );`
- * @param TPreferences 리플렉션 구조체(`REFLECT()`, `PROPERTY()`)입니다. 기본 생성자가 만든 값이 기본값입니다.
- */
-#define SW_EDITOR_PREFERENCES( TPreferences, pID, pLabel, order, pfnOnChanged )                          \
-    static ::sw::editor::EditorPreferencesAutoRegister<TPreferences> sw_editorPreferences_##TPreferences \
-    {                                                                                                    \
-        pID, pLabel, order, pfnOnChanged                                                                 \
-    }
-
-/**
- * @brief 그리기 함수 하나로 된 환경설정 페이지를 등록합니다. 값의 주인이 에디터 환경설정 파일 밖에 있을 때 씁니다.
- * @code SW_EDITOR_PREFERENCES_PAGE( DebugHUDSubsystem, "debug_hud", "Editor/Debug HUD", 360, &draw ); @endcode
- */
-#define SW_EDITOR_PREFERENCES_PAGE( name, pID, pLabel, order, pfnDraw )                                          \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPreferencesRegistration, Preferences_##name, { pID, order }, pLabel, \
-                        &::sw::editor::EditorPreferencesPageNone::getType, nullptr, nullptr, nullptr, pfnDraw, SW_FALSE )

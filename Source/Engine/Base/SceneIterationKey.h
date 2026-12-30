@@ -5,7 +5,7 @@
  *          순서 없이 돈다. 그래서 순회는 열쇠를 받고, 열쇠는 아래 주인만 만든다 — 컴포넌트 코드에는 열쇠를 얻는 길이 없어 틱에서 씬을 도는 코드는 컴파일되지 않는다
  *          (예전 린트 `tick-scene-walk` 자리). 틱이 쓸 것은 `docs/agents/Gameplay.md` — 찾기는 `ComponentRegistry`, 이름은 `collectGameObjectsByBaseName`,
  *          자리는 씬 공간 색인(`SceneSpatialGridSubsystem`), 씬 전체 집계는 프레임 시스템이다.
- *          - 틀이 인자로 넘긴다: 감시 값(`SW_AUTOMATION_SCENE_WATCH`), 개발 명령(`SW_DEV_SCENE_COMMAND`), 디버그 HUD 섹션(`DebugHUDSectionWriter::getSceneIterationKey` — 글쓴이를 만드는 HUD 틀은 개발 도구 · 에디터 공급자나 `hud.print` 명령의 열쇠를 쓴다),
+ *          - 틀이 인자로 넘긴다: 감시 값(`SW_AUTOMATION_WATCH`) · 개발 명령(`SW_DEV_COMMAND`)의 열쇠를 받는 함수, 디버그 HUD 섹션(`DebugHUDSectionWriter::getSceneIterationKey` — 글쓴이를 만드는 HUD 틀은 개발 도구 · 에디터 공급자나 `hud.print` 명령의 열쇠를 쓴다),
  *            저장(GameFramework 저장 틀의 캡처 · 복원 함수), 넷 세션 시작(GameFramework 넷 세션 컴포넌트의 시작 훅. 넷 번호표를 잡는다)이 받는다 — 그 틀만 열쇠를 만든다.
  *          - 엔진 주인: 씬 저장 · 로드 · 틱 등록 · 렌더 묶기 · 내비 기하 · 스트리밍 셀 경계 — 아래 친구 목록, 줄마다 까닭.
  *          - 위 층 주인과 테스트는 `PassKeyAccess<SceneIterationKey>` 를 물려받은 접근 형식이 연다. 이 헤더는 그 형식 이름을 모른다.

@@ -64,5 +64,6 @@ namespace sw::editor
     }
 
     SW_EDITOR_SUBSYSTEM( CharacterEditorStoreSubsystem );
-    SW_EDITOR_FRAME_STEP( CharacterEditorStoreSubsystem, "charactereditor.localStore", EditorFrameStepOrder::kSourceControl + 50, &CharacterEditorStoreSubsystemInternal::pollCompletions );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, CharacterEditorStoreSubsystem, { "charactereditor.localStore", EditorFrameStepOrder::kSourceControl + 50 },
+                        &CharacterEditorStoreSubsystemInternal::pollCompletions );
 } // namespace sw::editor

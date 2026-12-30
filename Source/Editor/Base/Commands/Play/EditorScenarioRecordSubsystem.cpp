@@ -120,7 +120,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorRecordedStepCount, "Editor.RecordedStepCount", "Steps of the last recorded scenario file, read back from disk (fails when it does not parse)",
                          &EditorScenarioRecordSubsystemInternal::tryGetRecordedStepCount, Simulation );
 
-    SW_EDITOR_FRAME_STEP( ScenarioRecord, "scenarioRecord", EditorFrameStepOrder::kCommands - 50, &EditorScenarioRecordSubsystemInternal::runFrame );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, ScenarioRecord, { "scenarioRecord", EditorFrameStepOrder::kCommands - 50 }, &EditorScenarioRecordSubsystemInternal::runFrame );
 
     SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", &EditorScenarioRecordSubsystemInternal::runToggle, nullptr, NoScene, nullptr );
 

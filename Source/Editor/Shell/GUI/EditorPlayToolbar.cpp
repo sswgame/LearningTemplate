@@ -176,7 +176,7 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 게임이 자동 플레이를 등록했으면(`SW_GAME_AUTOPLAY`) 켜고 끄는 단추를 그립니다. */
+            /** @brief 게임이 자동 플레이를 등록했으면(`GameAutoplayRegistration`) 켜고 끄는 단추를 그립니다. */
             static void drawAutoplayButton( EditorPlayToolbarViewModel& model )
             {
                 const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();

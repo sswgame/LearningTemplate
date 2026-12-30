@@ -206,5 +206,6 @@ namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_BLOCKER( editorUICaptureWrites, "EditorUICaptureWrites", &editor::EditorCaptureAutomationStepsInternal::getCaptureFileWritesReadiness, Finish );
+    SW_STATIC_REGISTRATION( AutomationBlocker, editorUICaptureWrites, "EditorUICaptureWrites", &editor::EditorCaptureAutomationStepsInternal::getCaptureFileWritesReadiness,
+                            AutomationBlockScope::Finish );
 } // namespace sw

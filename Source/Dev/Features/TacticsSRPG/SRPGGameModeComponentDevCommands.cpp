@@ -96,9 +96,9 @@ namespace sw
     SW_DEV_COMMAND( SRPGConfirm, "srpg.confirm", "srpg.confirm <x> <y>", "Confirm a cell like the cursor does: select, wait, move or attack", &SRPGGameModeComponentDevCommandsInternal::runConfirm );
     SW_DEV_COMMAND( SRPGEndPhase, "srpg.endPhase", "srpg.endPhase", "End the player phase", &SRPGGameModeComponentDevCommandsInternal::runEndPhase );
 
-    SW_AUTOMATION_COMPONENT_WATCH( srpgActiveUnit, "SRPG.ActiveUnit", "Unit slot whose turn it is in the individual turn mode (-1 in the phase mode)", SRPGGameModeComponent,
-                                   &SRPGGameModeComponentDevCommandsInternal::tryGetActiveUnit, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( srpgMoveCells, "SRPG.MoveCells", "Cells the selected unit can stop on, its own cell included; none without a selection", SRPGGameModeComponent,
-                                   &SRPGGameModeComponentDevCommandsInternal::tryGetMoveCellCount, Simulation );
+    SW_AUTOMATION_WATCH( srpgActiveUnit, "SRPG.ActiveUnit", "Unit slot whose turn it is in the individual turn mode (-1 in the phase mode)",
+                         &AutomationComponentWatch::read<&SRPGGameModeComponentDevCommandsInternal::tryGetActiveUnit>, Simulation );
+    SW_AUTOMATION_WATCH( srpgMoveCells, "SRPG.MoveCells", "Cells the selected unit can stop on, its own cell included; none without a selection",
+                         &AutomationComponentWatch::read<&SRPGGameModeComponentDevCommandsInternal::tryGetMoveCellCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( srpgUnitHP, "SRPG.UnitHP", "HP of the unit slot key (roster first, then enemies)", &SRPGGameModeComponentDevCommandsInternal::readUnitHP, false, true, Simulation );
 } // namespace sw

@@ -226,6 +226,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PROPERTY_DRAWER( TagID, "TagID", DeclaredNamePropertyDrawer<TagID> );
-    SW_EDITOR_PROPERTY_DRAWER( FlagName, FlagName::kTypeName, DeclaredNamePropertyDrawer<FlagName> );
+    SW_EDITOR_REGISTER( EditorPropertyDrawerRegistration, TagID, { "TagID", 0 }, &EditorExtensionRegistration::makeExtension<DeclaredNamePropertyDrawer<TagID>> );
+    SW_EDITOR_REGISTER( EditorPropertyDrawerRegistration, FlagName, { FlagName::kTypeName, 0 }, &EditorExtensionRegistration::makeExtension<DeclaredNamePropertyDrawer<FlagName>> );
 } // namespace sw::editor

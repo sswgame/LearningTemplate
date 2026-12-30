@@ -115,7 +115,7 @@ namespace sw::editor
         _pStack->clear();
     }
 
-    SW_EDITOR_GAME_STEP( UndoHistory, "undoHistory", EditorGameStepOrder::kUndoHistory, &EditorUndoHistorySubsystemInternal::run );
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, UndoHistory, { "undoHistory", EditorGameStepOrder::kUndoHistory }, &EditorUndoHistorySubsystemInternal::run );
 
     SW_EDITOR_SUBSYSTEM( EditorUndoHistorySubsystem );
 } // namespace sw::editor

@@ -444,5 +444,6 @@ namespace sw::editor
     }
 
     SW_EDITOR_PANEL( MaterialGraphPanel, MaterialGraphPanel::kPanelID, EditorPanelCategory::Tool, MaterialGraph );
-    SW_EDITOR_PANEL_OPEN_COMMAND( MaterialGraphOpen, "window.materialGraph", MaterialGraphPanel );
+    SW_EDITOR_REGISTER( EditorCommandRegistration, MaterialGraphOpen,
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<MaterialGraphPanel>>( "window.materialGraph" ) );
 } // namespace sw::editor

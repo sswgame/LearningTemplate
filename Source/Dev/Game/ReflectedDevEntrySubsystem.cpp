@@ -195,7 +195,7 @@ namespace sw
 
             /**
              * @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. 필드는 수 · bool 만 온다(리플렉션 파서가 본다).
-             * @details 컴포넌트 감시 값은 `target` 을 적으면 그 오브젝트를 읽고(못 찾으면 값이 없다), 적지 않으면 씬의 첫 컴포넌트를 읽는다(`SW_AUTOMATION_GETTER_WATCH` 자리).
+             * @details 컴포넌트 감시 값은 `target` 을 적으면 그 오브젝트를 읽고(못 찾으면 값이 없다), 적지 않으면 씬의 첫 컴포넌트를 읽는다(`AutomationComponentWatch::read` 자리).
              *          서브시스템 감시 값과 정적 감시 함수는 대상을 받지 않는다 — 실행기는 항목 함수 감시 값의 `target` 을 여기에 맡긴다.
              */
             static bool readWatch( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -275,7 +275,7 @@ namespace sw
         , _help{}
         , _typeName{}
         , _memberName{}
-        , _command{ nullptr, nullptr, nullptr, nullptr } // 명령 줄이면 `addModule` 이 글 주소가 정해진 뒤 다시 짓는다
+        , _command{ nullptr, nullptr, nullptr, nullptr, nullptr } // 명령 줄이면 `addModule` 이 글 주소가 정해진 뒤 다시 짓는다
         , _watch{}
         , _registration{}
         , _bComponent{ SW_FALSE }
@@ -393,7 +393,7 @@ namespace sw
             else if ( pCommands != nullptr )
             {
                 // 칸을 하나씩 고치지 않고 줄을 통째로 짓는다 — 받는 인자 개수는 생성자가 사용법 글에서 구한다.
-                entry._command      = DevCommandRegistration{ entry._name.c_str(), entry._usage.c_str(), entry._help.c_str(), nullptr, nullptr, &ReflectedDevEntrySubsystemInternal::runCommand, &entry };
+                entry._command      = DevCommandRegistration{ entry._name.c_str(), entry._usage.c_str(), entry._help.c_str(), &ReflectedDevEntrySubsystemInternal::runCommand, &entry };
                 entry._registration = pCommands->subscribeEntry( &entry._command );
             }
         }

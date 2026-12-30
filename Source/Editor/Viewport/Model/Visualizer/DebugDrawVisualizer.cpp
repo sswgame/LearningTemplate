@@ -93,8 +93,8 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( DebugDraw, "debug_draw", 300, SW_EDITOR_ICON_NAME( "Bug" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawLabel" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawTip" ),
-                                 true, &DebugDrawVisualizerInternal::gather );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, DebugDraw, { "debug_draw", 300 }, SW_EDITOR_ICON_NAME( "Bug" ), true, SW_LOCKEYREF( "EdVisualizer", "DebugDrawLabel" ),
+                        SW_LOCKEYREF( "EdVisualizer", "DebugDrawTip" ), &DebugDrawVisualizerInternal::gather );
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
 

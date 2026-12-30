@@ -25,7 +25,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_FRAME_STEP( FileDropExpiry, "fileDropExpiry", EditorFileDropInternal::kFrameStepOrder, &EditorFileDropInternal::runFrame );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, FileDropExpiry, { "fileDropExpiry", EditorFileDropInternal::kFrameStepOrder }, &EditorFileDropInternal::runFrame );
 
     void EditorFileDrop::post( const WindowFileDropEvent& event )
     {

@@ -58,7 +58,7 @@ namespace sw::editor
     /**
      * @class MultiplayerSessionViewModel
      * @brief Multiplayer 창의 세션 ViewModel 입니다. 파일 머리말 참고. 상태가 없고 세션을 부를 때마다 찾습니다.
-     * @details 확장 모듈의 탭(`SW_EDITOR_MULTIPLAYER_TAB`)도 탭 문맥으로 이 명령을 받으므로 EditorModule 밖으로 내보낸다.
+     * @details 확장 모듈의 탭(`EditorMultiplayerTabRegistration`)도 탭 문맥으로 이 명령을 받으므로 EditorModule 밖으로 내보낸다.
      */
     class SW_EDITOR_API MultiplayerSessionViewModel
     {

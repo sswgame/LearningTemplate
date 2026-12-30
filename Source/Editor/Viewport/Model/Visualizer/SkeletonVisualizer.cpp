@@ -136,8 +136,8 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( SelectedOnly, EditorViewportVisualizerArgs::kSelectedOnlyID, SkeletonVisualizerInternal::kSelectedOnlyOrder, ::sw::editor::EditorIconName{},
-                                 SW_LOCKEYREF( "EdVisualizer", "SelectedOnlyLabel" ), SW_LOCKEYREF( "EdVisualizer", "SelectedOnlyTip" ), true, nullptr );
-    SW_EDITOR_VISUALIZER_GATHER( Skeleton, "skeleton", SkeletonVisualizerInternal::kSkeletonOrder, SW_EDITOR_ICON_NAME( "Skeleton" ), SW_LOCKEYREF( "EdVisualizer", "SkeletonLabel" ),
-                                 SW_LOCKEYREF( "EdVisualizer", "SkeletonTip" ), false, &SkeletonVisualizerInternal::gather );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, SelectedOnly, { EditorViewportVisualizerArgs::kSelectedOnlyID, SkeletonVisualizerInternal::kSelectedOnlyOrder }, ::sw::editor::EditorIconName{},
+                        true, SW_LOCKEYREF( "EdVisualizer", "SelectedOnlyLabel" ), SW_LOCKEYREF( "EdVisualizer", "SelectedOnlyTip" ), nullptr );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, Skeleton, { "skeleton", SkeletonVisualizerInternal::kSkeletonOrder }, SW_EDITOR_ICON_NAME( "Skeleton" ), false,
+                        SW_LOCKEYREF( "EdVisualizer", "SkeletonLabel" ), SW_LOCKEYREF( "EdVisualizer", "SkeletonTip" ), &SkeletonVisualizerInternal::gather );
 } // namespace sw::editor

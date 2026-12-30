@@ -1,6 +1,6 @@
 /**
  * @file AutomationComponentWatch.h
- * @brief 컴포넌트를 읽는 감시 값 도구입니다 — 씬의 첫 컴포넌트 감시 값(`AutomationComponentWatch` · 매크로)과 대상 오브젝트의 컴포넌트를 찾는 템플릿(`AutomationWatchQuery::findTargetComponent` · `AutomationTarget::findComponent*`)의 정의.
+ * @brief 컴포넌트를 읽는 감시 값 도구입니다 — 씬의 첫 컴포넌트 감시 값(`AutomationComponentWatch`)과 대상 오브젝트의 컴포넌트를 찾는 템플릿(`AutomationWatchQuery::findTargetComponent` · `AutomationTarget::findComponent*`)의 정의.
  * @details 게임마다 `findProbeDirector` 와 그것을 부르는 `read*` 함수 대여섯을 손으로 적었다(다섯 게임). 찾기 규칙(첫 것 · 없으면 값 없음)을 한 곳에 둔다.
  *          `AutomationWatchRegistry.h` 는 에디터 창(View)이 include 해도 되는 `Dev/Tools/Client/` 헤더(`AutomationLogCapture.h`)가 include 하므로 씬 헤더(GameObject)를 끌어오지 않는다(EditorLayers.toml panelViewGuard).
  *          컴포넌트를 찾는 감시 값 · 개발 명령 · 단계(.cpp)만 이 헤더를 include 한다.
@@ -21,30 +21,49 @@
 
 namespace sw
 {
-    /** @brief 컴포넌트 감시 값의 몸통입니다. 매크로(`SW_AUTOMATION_COMPONENT_WATCH`)가 씁니다. */
+    /**
+     * @brief 씬의 첫 컴포넌트를 읽는 감시 값 함수입니다. `SW_AUTOMATION_WATCH` 의 함수 자리에 씁니다.
+     * @code
+     *     static bool readNearestEnemyDistance( const ShooterPlayerComponent& player, float64& outValue ); // 적이 없으면 false(값 없음)
+     *     SW_AUTOMATION_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "…", &AutomationComponentWatch::read<&readNearestEnemyDistance>, Simulation );
+     *     SW_AUTOMATION_WATCH( cityBuildCount, "City.BuildCount", "…", &AutomationComponentWatch::read<&CityBuilderGameModeComponent::getBuildCount>, Simulation );
+     * @endcode
+     */
     struct AutomationComponentWatch
     {
-
-        /** @brief 첫 @p TComponent 에서 @p TRead(`bool( const TComponent&, float64& )`, 열거를 내면 `AutomationWatchValue&`)로 읽습니다. 컴포넌트가 없거나 @p TRead 가 false 면 값이 없습니다. */
-        template <typename TComponent, auto TRead>
+        /**
+         * @brief 첫 컴포넌트를 @p TRead 로 읽습니다. 컴포넌트가 없거나 @p TRead 가 false 면 값이 없습니다.
+         * @details @p TRead 는 `bool( const TComponent&, float64& )`(열거를 내면 `AutomationWatchValue&` 로 `setEnum`)이거나 인자 없는 const 게터(수 · bool · 열거 · `DevCounter`)입니다. 컴포넌트 형식은 그 서명에서 나온다.
+         */
+        template <auto TRead>
         [[nodiscard]] static bool read( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
         {
-            const TComponent* pComponent = findFirst<TComponent>( key, pManager );
-            return pComponent != nullptr && AutomationWatchValue::readWatch<TRead>( outValue, *pComponent );
-        }
-
-        /** @brief 첫 @p TComponent 의 인자 없는 const 게터(수 · bool · 열거 · `DevCounter`) @p TGetter 값입니다. 컴포넌트가 없으면 값이 없습니다. */
-        template <typename TComponent, auto TGetter>
-        [[nodiscard]] static bool readGetter( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
-        {
-            const TComponent* pComponent = findFirst<TComponent>( key, pManager );
+            const auto* const pComponent = findFirst<typename ReadOwner<decltype( TRead )>::Type>( key, pManager );
             if ( pComponent == nullptr )
                 return false;
-            outValue.setValue( ( pComponent->*TGetter )() );
-            return true;
+            if constexpr ( std::is_member_function_pointer_v<decltype( TRead )> )
+            {
+                outValue.setValue( ( pComponent->*TRead )() );
+                return true;
+            }
+            else
+            {
+                return AutomationWatchValue::readWatch<TRead>( outValue, *pComponent );
+            }
         }
 
     private:
+        /** @brief 읽기 함수 · 게터 서명의 컴포넌트 형식입니다. */
+        template <typename TRead>
+        struct ReadOwner : AutomationGetterOwner<TRead>
+        {
+        };
+        template <typename TComponent, typename TValue>
+        struct ReadOwner<bool ( * )( const TComponent&, TValue& )>
+        {
+            using Type = TComponent;
+        };
+
         /** @brief 씬의 첫 @p TComponent(파생 포함)입니다. 없거나 씬이 없으면 nullptr 입니다. 도는 것은 그 형식의 컴포넌트뿐입니다(타입별 버킷) — 열쇠는 감시 값 레지스트리가 넘긴다. */
         template <typename TComponent>
         static const TComponent* findFirst( const SceneIterationKey& key, const GameObjectManager* pManager )
@@ -115,20 +134,3 @@ namespace sw
         return *found;
     }
 } // namespace sw
-
-/**
- * @brief 씬의 첫 @p TComponent 에서 값을 읽는 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p pRead 는 `bool ( const TComponent&, float64& )` 이고, 열거를 내면 `bool ( const TComponent&, AutomationWatchValue& )` 로 `setEnum` 을 부릅니다.
- * @code
- *     static bool readNearestEnemyDistance( const ShooterPlayerComponent& player, float64& outValue ); // 적이 없으면 false(값 없음)
- *     SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance to the nearest enemy chest; no value without enemies", ShooterPlayerComponent, &readNearestEnemyDistance, Simulation );
- * @endcode
- */
-#define SW_AUTOMATION_COMPONENT_WATCH( id, pName, pTooltip, TComponent, pRead, source ) SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, (&::sw::AutomationComponentWatch::read<TComponent, pRead>), source )
-
-/**
- * @brief 씬의 첫 @p TComponent 의 const 게터 하나를 그대로 읽는 감시 값을 등록합니다. 열거 게터는 열거자 이름을 냅니다(시나리오는 `is="Name"`). 값을 가공하거나 "값 없음" 을 고르면 `SW_AUTOMATION_COMPONENT_WATCH` 를 씁니다.
- * @code
- *     SW_AUTOMATION_GETTER_WATCH( cityBuildCount, "City.BuildCount", "Roads and buildings placed this game", CityBuilderGameModeComponent, &CityBuilderGameModeComponent::getBuildCount, Simulation );
- * @endcode
- */
-#define SW_AUTOMATION_GETTER_WATCH( id, pName, pTooltip, TComponent, pGetter, source ) SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, (&::sw::AutomationComponentWatch::readGetter<TComponent, pGetter>), source )

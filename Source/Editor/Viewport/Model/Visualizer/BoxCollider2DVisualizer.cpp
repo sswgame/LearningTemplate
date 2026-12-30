@@ -42,6 +42,6 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( BoxCollider2D, "box_collider_2d", 100, SW_EDITOR_ICON_NAME( "Collider" ), SW_LOCKEYREF( "EdVisualizer", "BoxCollider2DLabel" ),
-                                 SW_LOCKEYREF( "EdVisualizer", "BoxCollider2DTip" ), true, &gatherBoxCollider2DWire );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, BoxCollider2D, { "box_collider_2d", 100 }, SW_EDITOR_ICON_NAME( "Collider" ), true, SW_LOCKEYREF( "EdVisualizer", "BoxCollider2DLabel" ),
+                        SW_LOCKEYREF( "EdVisualizer", "BoxCollider2DTip" ), &gatherBoxCollider2DWire );
 } // namespace sw::editor

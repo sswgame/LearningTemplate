@@ -26,16 +26,20 @@ namespace sw::editor
 {
     /**
      * @struct EditorInspectorRegistration
-     * @brief 컴포넌트 인스펙터 확장 하나의 등록 항목입니다. 확장의 .cpp 가 `SW_EDITOR_INSPECTOR` 로 둡니다.
+     * @brief 컴포넌트 인스펙터 확장 하나의 등록 항목입니다. 확장의 .cpp 가 한 줄 둡니다.
      * @details id 는 컴포넌트 클래스 이름이다. 컴포넌트 하나에 확장은 하나이고, 두 번째 등록은 거절된다. 그리는 순서는 등록 순서가
      *          아니라 타입 계층(기반에서 파생 순서)이 정하므로 `_order` 는 쓰지 않는다.
+     *          MVVM View(`docs/agents/EditorUI.md`)인 확장은 컴포넌트 헤더를 보지 않으므로 형 정보 함수는 edit model 이 준다(`InspectorComponentEditModel`).
+     * @code
+     *     SW_EDITOR_REGISTER( EditorInspectorRegistration, ZoneVolumeInspector, { "ZoneVolumeComponent", 0 }, &ZoneVolumeComponent::StaticType, &EditorExtensionRegistration::makeExtension<ZoneVolumeInspector> );
+     * @endcode
      */
     struct EditorInspectorRegistration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "inspector" );
 
         const TypeInfo* ( *_pGetComponentType )();
-        unique_ptr<IComponentInspector> ( *_pCreate )();
+        unique_ptr<IComponentInspector> ( *_pCreate )(); ///< 기본 생성자로 만든다(`makeExtension`)
     };
 
     /** @brief 컴포넌트 타입별 인스펙터 UI 를 관리합니다. 에디터 범위가 소유합니다. */
@@ -80,7 +84,7 @@ namespace sw::editor
         };
 
         IComponentInspector* find( string_view typeName ) const;
-        /** @brief `SW_EDITOR_INSPECTOR` 로 등록된 확장을 모두 만들어 둡니다. */
+        /** @brief 등록된 확장(`EditorInspectorRegistration`)을 모두 만들어 둡니다. */
         FUNCTION( TestCallable )
         void registerDefaults();
 
@@ -97,13 +101,3 @@ namespace sw::editor
         uint32                                                _cacheTypeGeneration; ///< `_mapTypeInspector` 를 모은 타입 레지스트리 세대
     };
 } // namespace sw::editor
-
-/**
- * @brief 컴포넌트 인스펙터 확장을 그 확장의 .cpp 에서 등록합니다. 예: `SW_EDITOR_INSPECTOR( ZoneVolumeComponent, &ZoneVolumeComponent::StaticType, ZoneVolumeInspector );`
- * @param TComponent 등록 id 가 되는 컴포넌트 이름입니다.
- * @param pfnGetComponentType 컴포넌트의 형 정보 함수입니다. MVVM View(`docs/agents/EditorUI.md`)인 확장은 컴포넌트 헤더를 보지 않으므로 edit model 이 준다(`InspectorComponentEditModel`).
- * @param TInspector 기본 생성자가 있는 `IComponentInspector` 구현입니다.
- */
-#define SW_EDITOR_INSPECTOR( TComponent, pfnGetComponentType, TInspector )                                     \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorInspectorRegistration, Inspector_##TInspector, { #TComponent, 0 }, \
-                        pfnGetComponentType, []() -> ::sw::unique_ptr<::sw::editor::IComponentInspector> { return ::sw::make_unique<TInspector>(); } )

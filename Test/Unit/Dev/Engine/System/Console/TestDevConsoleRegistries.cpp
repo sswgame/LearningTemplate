@@ -29,7 +29,7 @@ namespace
     /** @brief 인자 없는 명령 줄입니다(사용법 글이 이름뿐이다). */
     DevCommandRegistration makeCommand( const utf8* pName )
     {
-        return DevCommandRegistration{ pName, pName, "help", &doNothingCommand, nullptr };
+        return DevCommandRegistration{ pName, pName, "help", &doNothingCommand };
     }
 
     /// 개수 집합을 견줄 때 0 부터 이 개수까지 넣어 본다(가변 인자가 한 칸으로 모이는 31 을 넘긴다).
@@ -78,17 +78,17 @@ namespace
 SW_TEST_CASE( DevConsoleRegistryTest, MaskedLineHidesSecretArguments )
 {
     // 틀리면: 가리지 않으면 비밀번호가 로그 파일에 남고, 자리를 하나 어긋나 세면 계정 이름이 가려지고 비밀번호가 남는다.
-    const DevCommandRegistration login{ "net.login", "net.login <host:port> <account> <password> [build]", "help", &doNothingCommand, nullptr, nullptr, nullptr, 1u << 3 };
+    const DevCommandRegistration login{ "net.login", "net.login <host:port> <account> <password> [build]", "help", &doNothingCommand, DevCommandTrait::secretArguments<1u << 3>() };
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** 1.0.0" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice hunter2 1.0.0" ) );
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice ***" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice \"two words\"" ) );
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** *** ***" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice two words 1.0.0" ) );
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1" ) );
 
     // 자리 이름으로 짐작하던 때는 `password` · `secret` 이 아닌 이름의 토큰 · 티켓이 로그에 그대로 남았다.
-    const DevCommandRegistration redeem{ "net.redeem", "net.redeem <ticket> <server>", "help", &doNothingCommand, nullptr, nullptr, nullptr, 1u << 1 };
+    const DevCommandRegistration redeem{ "net.redeem", "net.redeem <ticket> <server>", "help", &doNothingCommand, DevCommandTrait::secretArguments<1u << 1>() };
     SW_EXPECT_EQUAL( string( "net.redeem *** eu-1" ), DevCommandRegistrySubsystem::makeMaskedLine( redeem, "net.redeem 0123abcd eu-1" ) );
 
-    const DevCommandRegistration plain{ "teleport", "teleport <object> <x>", "help", &doNothingCommand, nullptr };
+    const DevCommandRegistration plain{ "teleport", "teleport <object> <x>", "help", &doNothingCommand };
     SW_EXPECT_EQUAL( string( "teleport  Player  \"1\"" ), DevCommandRegistrySubsystem::makeMaskedLine( plain, "teleport  Player  \"1\"" ) );
 }
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, UsageTextGivesArgumentCounts )
 SW_TEST_CASE( DevConsoleRegistryTest, RunRejectsWrongArgumentCountBeforeTheBody )
 {
     SW_EXPECT_LOG( "DevCommand.UsageGrammar" );
-    const DevCommandRegistration teleport{ "teleport", "teleport <object> <x> [y]", "help", &doNothingCommand, nullptr };
+    const DevCommandRegistration teleport{ "teleport", "teleport <object> <x> [y]", "help", &doNothingCommand };
     SW_EXPECT_TRUE( DevCommandRegistrySubsystemTestAccess::run( teleport, { "Player", "1" } ).has_value() );
     SW_EXPECT_TRUE( DevCommandRegistrySubsystemTestAccess::run( teleport, { "Player", "1", "2" } ).has_value() );
     for ( const vector<string>& listWrong : {
@@ -189,7 +189,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, RunRejectsWrongArgumentCountBeforeTheBody 
     SW_EXPECT_FALSE( DevCommandRegistrySubsystem::runTokens( teleport, { "teleport", "Player" } ).has_value() );
 
     DevCommandRegistrySubsystem  registry;
-    const DevCommandRegistration malformed{ "broken", "broken <x", "help", &doNothingCommand, nullptr };
+    const DevCommandRegistration malformed{ "broken", "broken <x", "help", &doNothingCommand };
     SW_EXPECT_FALSE( registry.subscribeEntry( &malformed ).isActive() );
     SW_EXPECT_TRUE( registry.findCommand( "broken" ) == nullptr );
     SW_EXPECT_FALSE( DevCommandRegistrySubsystemTestAccess::run( malformed, {} ).has_value() );

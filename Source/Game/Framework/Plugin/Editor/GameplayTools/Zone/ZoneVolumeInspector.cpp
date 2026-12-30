@@ -224,5 +224,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( ZoneVolumeComponent, &ZoneVolumeComponent::StaticType, ZoneVolumeInspector );
+    SW_EDITOR_REGISTER( EditorInspectorRegistration, ZoneVolumeInspector, { "ZoneVolumeComponent", 0 }, &ZoneVolumeComponent::StaticType,
+                        &EditorExtensionRegistration::makeExtension<ZoneVolumeInspector> );
 } // namespace sw::editor

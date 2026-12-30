@@ -26,5 +26,5 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_BLOCKER( localStoreRequests, "LocalStoreRequests", &getLocalStoreRequestsReadiness, Finish );
+    SW_STATIC_REGISTRATION( AutomationBlocker, localStoreRequests, "LocalStoreRequests", &getLocalStoreRequestsReadiness, AutomationBlockScope::Finish );
 } // namespace sw

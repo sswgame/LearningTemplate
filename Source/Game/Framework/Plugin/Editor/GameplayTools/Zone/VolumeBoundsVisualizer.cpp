@@ -63,6 +63,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( Volumes, "gameplay.volumes", VolumeBoundsVisualizerInternal::kVisualizerOrder, SW_EDITOR_ICON_NAME( "Cube" ), SW_LOCKEYREF( "EdPluginVisualizer", "VolumesLabel" ),
-                                 SW_LOCKEYREF( "EdPluginVisualizer", "VolumesTip" ), false, &VolumeBoundsVisualizerInternal::gatherBounds );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, Volumes, { "gameplay.volumes", VolumeBoundsVisualizerInternal::kVisualizerOrder }, SW_EDITOR_ICON_NAME( "Cube" ), false,
+                        SW_LOCKEYREF( "EdPluginVisualizer", "VolumesLabel" ), SW_LOCKEYREF( "EdPluginVisualizer", "VolumesTip" ), &VolumeBoundsVisualizerInternal::gatherBounds );
 } // namespace sw::editor

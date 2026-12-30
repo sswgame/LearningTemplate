@@ -87,7 +87,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_MAP_CHECK( CatalogFiles, "catalog.files", CatalogValidationInternal::kOrder, &CatalogValidationInternal::validateCatalogs );
+    SW_EDITOR_REGISTER( EditorMapCheckRegistration, CatalogFiles, { "catalog.files", CatalogValidationInternal::kOrder }, &CatalogValidationInternal::validateCatalogs );
 
     bool CatalogValidation::validate( const AssetTypeDesc& type, string_view assetID, vector<string>& outListWarning )
     {

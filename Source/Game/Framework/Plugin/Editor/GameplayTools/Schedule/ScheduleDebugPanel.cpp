@@ -247,8 +247,8 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( ScheduleDebugPanel, ScheduleDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
-                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugViewModel::WatchValues::_npcCount, Simulation );
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorScheduleTimelineRowCount, "Editor.ScheduleTimelineRowCount", "Rows of today's timeline for the NPC picked in the NPC Schedule window",
-                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugViewModel::WatchValues::_timelineRowCount, Simulation );
+    SW_AUTOMATION_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
+                         (&EditorPanelWatch::readAnyField<&ScheduleDebugPanel::getPublished, &ScheduleDebugViewModel::WatchValues::_npcCount>), Simulation );
+    SW_AUTOMATION_WATCH( editorScheduleTimelineRowCount, "Editor.ScheduleTimelineRowCount", "Rows of today's timeline for the NPC picked in the NPC Schedule window",
+                         (&EditorPanelWatch::readAnyField<&ScheduleDebugPanel::getPublished, &ScheduleDebugViewModel::WatchValues::_timelineRowCount>), Simulation );
 } // namespace sw::editor

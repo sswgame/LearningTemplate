@@ -115,5 +115,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PROPERTY_DRAWER( FloatCurve, "FloatCurve", FloatCurvePropertyDrawer );
+    SW_EDITOR_REGISTER( EditorPropertyDrawerRegistration, FloatCurve, { "FloatCurve", 0 }, &EditorExtensionRegistration::makeExtension<FloatCurvePropertyDrawer> );
 } // namespace sw::editor

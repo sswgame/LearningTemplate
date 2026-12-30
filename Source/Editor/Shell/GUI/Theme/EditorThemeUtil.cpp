@@ -58,7 +58,7 @@ namespace sw::editor
             static constexpr float32 kMaxTabRounding                 = 8.0f;
 
             /**
-             * @brief 환경설정 섹션 Appearance 의 값을 고칠 수 있게 돌려줍니다. 값은 등록 줄(`SW_EDITOR_PREFERENCES`)이 가리키는 그 인스턴스 하나다 —
+             * @brief 환경설정 섹션 Appearance 의 값을 고칠 수 있게 돌려줍니다. 값은 등록 줄(`EditorPreferencesAutoRegister`)이 가리키는 그 인스턴스 하나다 —
              *        테마를 저장할 때(`saveToConfig`)만 쓴다. 읽기는 `EditorPreferencesFile::get<EditorAppearanceConfig>()` 다.
              */
             static EditorAppearanceConfig& editAppearance() { return EditorSubsystem::getInEditorScope<EditorPreferencesFile>().edit<EditorAppearanceConfig>(); }
@@ -625,7 +625,7 @@ namespace sw::editor
     }
 
     // 테마는 환경설정 섹션 "Editor/Appearance" 다. 저장은 EditorPreferences.json 하나에 하고, 값을 고치면(창에서 편집하거나 파일을 다시 읽으면) 테마를 다시 적용한다.
-    SW_EDITOR_PREFERENCES( EditorAppearanceConfig, "appearance", "Editor/Appearance", 200, &EditorThemeUtilInternal::onAppearanceChanged );
+    static const EditorPreferencesAutoRegister<EditorAppearanceConfig> s_editorAppearanceConfig{ "appearance", "Editor/Appearance", 200, &EditorThemeUtilInternal::onAppearanceChanged };
 
     ImVec4 EditorColorUtil::toImVec4( const Color& color )
     {

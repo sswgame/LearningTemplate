@@ -272,5 +272,5 @@ namespace sw::editor
     }
 
     // 셸(EditorFrameSteps.cpp)이 자체 테스트를 모르게 이 단계는 자체 테스트 쪽이 등록한다(언리얼 Automation 이 Developer 모듈에서 틱을 거는 자리).
-    SW_EDITOR_FRAME_STEP( SelfTest, "selfTest", EditorFrameStepOrder::kSelfTest, &runFrame );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, SelfTest, { "selfTest", EditorFrameStepOrder::kSelfTest }, &runFrame );
 } // namespace sw::editor

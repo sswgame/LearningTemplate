@@ -180,5 +180,5 @@ namespace sw::editor
         drawReplicaRates();
     }
 
-    SW_EDITOR_MULTIPLAYER_TAB( MultiplayerProfilerTab, "profiler", 300, "Profiler" );
+    SW_EDITOR_REGISTER( EditorMultiplayerTabRegistration, MultiplayerProfilerTab, { "profiler", 300 }, "Profiler", &EditorExtensionRegistration::makeExtension<MultiplayerProfilerTab> );
 } // namespace sw::editor

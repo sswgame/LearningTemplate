@@ -2,7 +2,7 @@
  * @file EditorCommandInfo.h
  * @brief 에디터 명령의 표시 · 배치 데이터(라벨 · 아이콘 · 분류 · 툴팁 · 설명 · 단축키 액션 · 메뉴 · 맥락 메뉴 · 팔레트)입니다. 코드는 id 와 동작만 든다.
  * @details 명령 하나는 코드의 동작(`SW_EDITOR_COMMAND` · 명령 표)과 데이터의 한 줄(`*.commands.xml`)이 id 로 짝을 이룬다. 모듈마다 자기 파일을 등록한다
- *          (`SW_EDITOR_COMMAND_INFO`). 짝이 없는 쪽(코드만 · 데이터만 있는 id)은 오류다.
+ *          (`EditorCommandInfoRegistration`). 짝이 없는 쪽(코드만 · 데이터만 있는 id)은 오류다.
  *          언리얼 `FUICommandInfo` 는 라벨을 코드(`UI_COMMAND`)에 두지만, 이 저장소는 정책 · 표시 값을 데이터에 둔다(설정 파일 규칙).
  */
 #pragma once
@@ -70,7 +70,10 @@ namespace sw::editor
         string _label{};
     };
 
-    /** @brief 모듈 하나가 명령 표시 파일을 더하는 등록 줄입니다(`SW_EDITOR_COMMAND_INFO`). */
+    /**
+     * @brief 모듈 하나가 명령 표시 파일을 더하는 등록 줄입니다. 그 모듈의 명령 .cpp 하나에 한 줄 둡니다.
+     * @code SW_EDITOR_REGISTER( EditorCommandInfoRegistration, ThemePark, { "themepark.commands", 0 }, "editor/commands/theme_park.commands.xml" ); @endcode
+     */
     struct EditorCommandInfoRegistration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "commandText" );
@@ -105,9 +108,3 @@ namespace sw::editor
         unordered_map<string, uint32> _mapRowIndex;  ///< 명령 id → `_listRow` 번호. 명령마다 줄 전체를 훑으면 명령 수²다
     };
 } // namespace sw::editor
-
-/**
- * @brief 모듈의 명령 표시 파일 하나를 등록합니다. 그 모듈의 명령 .cpp 하나에 한 줄 둡니다.
- * @code SW_EDITOR_COMMAND_INFO( ParkCommands, "themepark.commands", "editor/commands/theme_park.commands.xml" ); @endcode
- */
-#define SW_EDITOR_COMMAND_INFO( name, pID, pAssetPath ) SW_EDITOR_REGISTER( ::sw::editor::EditorCommandInfoRegistration, CommandText_##name, { pID, 0 }, pAssetPath )

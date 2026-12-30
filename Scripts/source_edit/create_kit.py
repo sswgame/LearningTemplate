@@ -728,7 +728,7 @@ namespace sw::editor
         }};
     }} // namespace
 
-    SW_EDITOR_MAP_CHECK( {name}Entries, "{lower_camel}.entries", {name}MapCheckInternal::kOrder, &{name}MapCheckInternal::validateEntries );
+    SW_EDITOR_REGISTER( EditorMapCheckRegistration, {name}Entries, {{ "{lower_camel}.entries", {name}MapCheckInternal::kOrder }}, &{name}MapCheckInternal::validateEntries );
 }} // namespace sw::editor
 '''
     return files

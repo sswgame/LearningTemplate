@@ -588,7 +588,7 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorPanelRegistration )
+    SW_DEFINE_REGISTRY( EditorPanelRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )
 
     SW_AUTOMATION_WATCH( editorPanelDrawUs, "Editor.PanelDrawUs", "Microseconds the panel named by gv_editorWatchPanel took to draw last frame (gather included)",
                          &EditorPanelCollectionSubsystemInternal::tryGetWatchedPanel<EditorPanelCollectionSubsystemInternal::PanelTimeField::DrawMicroseconds>, Simulation );

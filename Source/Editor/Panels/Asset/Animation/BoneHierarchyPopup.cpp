@@ -53,7 +53,7 @@ namespace sw::editor
         BoneHierarchyViewModel::State _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
-    SW_EDITOR_POPUP( BoneHierarchyPopup, 300 );
+    SW_EDITOR_REGISTER( EditorPopupRegistration, BoneHierarchyPopup, { BoneHierarchyPopup::kPopupID, 300 }, &EditorExtensionRegistration::makeExtension<BoneHierarchyPopup> );
 
     BoneHierarchyPopup::BoneHierarchyPopup()
         : EditorPopup{ false }
