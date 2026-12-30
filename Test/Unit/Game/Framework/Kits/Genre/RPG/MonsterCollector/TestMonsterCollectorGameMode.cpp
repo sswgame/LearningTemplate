@@ -39,6 +39,20 @@ namespace
 
         static int32 getPartySize( const MonsterCollectorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetPartySize ); }
         static int32 getLeaderXP( const MonsterCollectorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetLeaderXP ); }
+
+        static constexpr const utf8* kFieldMonsterField = "_fieldMonster";
+
+        static int32 getFieldMonsterCount( const MonsterCollectorGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<MonsterInstance>( self, kFieldMonsterField )._speciesID.empty() ? 0 : 1; }
+        static int32 getFoeHP( const MonsterCollectorGameModeComponent& self )
+        {
+            if ( self.getPhase() != MonsterCollectorPhase::Battle )
+                return 0;
+            // 2:2 에서 첫 자리가 비었으면 남은 상대의 HP 다.
+            const MonsterBattle& battle   = self.getBattle();
+            const int32          position = battle.isStanding( kEnemyTeam ) ? kEnemyTeam : MonsterBattle::computePosition( kEnemyTeam, battle.getSlotCount() - 1 );
+            return battle.getActive( position )._hp;
+        }
+        static int32 getFoeStandingCount( const MonsterCollectorGameModeComponent& self ) { return self.getPhase() == MonsterCollectorPhase::Battle ? self.getBattle().countStanding( kEnemyTeam ) : 0; }
     };
 
     // 시작 개체는 늘 먼저 움직이고(스피드) 야생(레벨 3)을 한 번에 쓰러뜨린다. 야생의 포획률 255 × 볼 3 은 반드시 잡는다.
@@ -138,7 +152,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CommandsBeforeTheOutingOpensAreRefus
     SW_EXPECT_FALSE( pGameMode->submitUseStone() );
     SW_EXPECT_FALSE( pGameMode->submitTrade() );
     SW_EXPECT_NULL( pGameMode->findLead() );
-    SW_EXPECT_EQUAL( 0, pGameMode->getFoeHP() );
+    SW_EXPECT_EQUAL( 0, MonsterCollectorGameModeComponentTestAccess::getFoeHP( *pGameMode ) );
 }
 
 /** @brief [MonsterCollectorGameModeTest] 씬이 상성표를 적지 않았으면 오류를 남기고 판을 열지 않는다 — C++ 기본값으로 열지 않는다 */
@@ -177,7 +191,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, WinsAndCapturesLeadToVictory )
 
     fixture.walkToEncounter();
     SW_REQUIRE_EQUAL( MonsterCollectorPhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_TRUE( fixture._pGameMode->getFoeHP() > 0 );
+    SW_EXPECT_TRUE( MonsterCollectorGameModeComponentTestAccess::getFoeHP( *fixture._pGameMode ) > 0 );
     SW_EXPECT_FALSE( fixture._pGameMode->submitAttack( 1 ) ); // 빈 슬롯
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
@@ -212,7 +226,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowThe
     SW_EXPECT_FALSE( fixture._pGameMode->submitDeposit() );    // 싸울 수 있는 개체가 하나뿐이다
     SW_EXPECT_FALSE( fixture._pGameMode->submitWithdraw() );    // 보관함이 비었다
     SW_EXPECT_FALSE( fixture._pGameMode->submitSwapLead() ); // 파티가 하나뿐이다
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->findBoxSize().value() );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( fixture._pGameMode->getStorage().getBox().size() ) );
 
     SW_REQUIRE_TRUE( fixture._pGameMode->submitUseStone() );
     SW_REQUIRE_NOT_NULL( fixture._pGameMode->findLead() );
@@ -275,14 +289,14 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ThrowFromBehindCatchesTheVisibleWild
     SW_REQUIRE_TRUE( fixture.initialize( domain, "_throwRange=\"5\" _fieldMonsterPosition=\"-4,0\" _fieldMonsterFacing=\"-1,0\" _backHitMultiplier=\"2\" " ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
-    SW_REQUIRE_EQUAL( 1, fixture._pGameMode->getFieldMonsterCount() );
+    SW_REQUIRE_EQUAL( 1, MonsterCollectorGameModeComponentTestAccess::getFieldMonsterCount( *fixture._pGameMode ) );
 
     SW_REQUIRE_TRUE( fixture._pGameMode->submitThrowBall() );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getCaptureCount() );
     SW_EXPECT_EQUAL( 2, MonsterCollectorGameModeComponentTestAccess::getPartySize( *fixture._pGameMode ) );
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getRemainingBallCount() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getFieldMonsterCount() );
+    SW_EXPECT_EQUAL( 0, MonsterCollectorGameModeComponentTestAccess::getFieldMonsterCount( *fixture._pGameMode ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitThrowBall() ); // 더 던질 상대가 없다
     fixture._manager.endPlay();
 }
@@ -299,7 +313,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, TrainerSendsTheNextMonsterAfterAFain
     SW_REQUIRE_TRUE( fixture._pGameMode->submitChallenge() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getFoeStandingCount() );
+    SW_EXPECT_EQUAL( 1, MonsterCollectorGameModeComponentTestAccess::getFoeStandingCount( *fixture._pGameMode ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTrainerWinCountField ) );
@@ -315,12 +329,12 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, TradeHandsOverALeadAndTriggersTradeE
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->findDexCaught().value() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getStorage().getCaughtCount() );
 
     SW_REQUIRE_TRUE( fixture._pGameMode->submitTrade() );
     SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "amberwing" ) );
     SW_EXPECT_EQUAL( 10, fixture._pGameMode->findLead()->_level );
-    SW_EXPECT_EQUAL( 3, fixture._pGameMode->findDexCaught().value() ); // fernling · ambermite · amberwing
+    SW_EXPECT_EQUAL( 3, fixture._pGameMode->getStorage().getCaughtCount() ); // fernling · ambermite · amberwing
     SW_EXPECT_FALSE( fixture._pGameMode->submitTrade() );              // 한 번뿐이고 원하는 종도 아니다
     fixture._manager.endPlay();
 }
@@ -452,7 +466,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, BattleStateSurvivesARoundTrip )
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, restored._pGameMode->getPhase() );
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );
     SW_REQUIRE_EQUAL( MonsterCollectorPhase::Battle, restored._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( source._pGameMode->getFoeHP(), restored._pGameMode->getFoeHP() );
+    SW_EXPECT_EQUAL( MonsterCollectorGameModeComponentTestAccess::getFoeHP( *source._pGameMode ), MonsterCollectorGameModeComponentTestAccess::getFoeHP( *restored._pGameMode ) );
     SW_EXPECT_EQUAL( source._pGameMode->getPlayerX(), restored._pGameMode->getPlayerX() );
     SW_REQUIRE_TRUE( restored._pGameMode->submitBall() );
     SW_EXPECT_EQUAL( 1, restored._pGameMode->getCaptureCount() );
