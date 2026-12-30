@@ -33,7 +33,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderStage.h"
 #include "Engine/Rendering/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"

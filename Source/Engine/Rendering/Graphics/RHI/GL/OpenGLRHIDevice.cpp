@@ -20,7 +20,6 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include <glad/gl.h>

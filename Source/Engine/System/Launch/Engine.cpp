@@ -67,7 +67,6 @@
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"

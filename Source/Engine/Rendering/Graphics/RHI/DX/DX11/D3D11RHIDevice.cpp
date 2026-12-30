@@ -28,7 +28,6 @@
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapterUtil.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGITearingUtil.h"
-    #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
     #include "Engine/System/Config/EngineDefaultAssets.h"
 
 namespace sw

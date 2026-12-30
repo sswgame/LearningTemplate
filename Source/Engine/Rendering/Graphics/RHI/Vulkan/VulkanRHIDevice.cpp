@@ -19,7 +19,6 @@
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceCapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include <vulkan/vulkan.h>

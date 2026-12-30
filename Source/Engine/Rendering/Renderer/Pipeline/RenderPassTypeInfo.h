@@ -41,7 +41,7 @@ namespace sw
     struct EngineDefaultAssets;
     struct ComputeShaderParameter;
     struct ComputeShaderParameterTable;
-    enum class ShaderStage : uint8; // ShaderCompiler.h — 스테이지 목록(`RenderPassTypeInfo::ShaderStages::Stage`)만 쓰므로 컴파일러 헤더를 끌어오지 않는다
+    enum class ShaderStage : uint8; // ShaderStage.h — 스테이지 목록(`RenderPassTypeInfo::ShaderStages::Stage`)의 칸 형식으로만 쓴다
 
     // 종류마다의 패스 define(`SW_PASS_GBUFFER=1` 류)은 표의 줄(`_passDefine`)이 적는다. 여기에는 종류와 상관없이 코드가 붙이는 define 만 둔다.
 

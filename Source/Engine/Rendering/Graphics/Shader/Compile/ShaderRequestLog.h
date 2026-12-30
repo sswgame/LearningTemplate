@@ -9,10 +9,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/CoreFwd.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -31,7 +32,7 @@ namespace sw
      *          파일의 줄은 요청 줄 뒤에 `\t#<의존 키 hex16>` 을 붙인다. 의존 키는 성공한 컴파일의 `CookRecord::_key`(주 소스 · 연 include · 없던 후보의 내용 해시와 작업 설정)다.
      *          셰이더 DDC 가 낡음을 판정하는 그 값이라 따로 해시를 셈하지 않는다.
      *          엔진 설정 사본 · 디버그 코드젠은 적지 않는다 — 데우는 쪽이 자기 사본과 최적화 코드젠(쿠킹 · 실시간 기본과 같은 바이트)으로 컴파일한다.
-     *          잠금이 없다 — 여러 스레드가 쓰면 주인(`ShaderCacheSubsystem`)이 자기 잠금으로 지킨다.
+     *          잠금이 없다 — 여러 스레드가 적는 실행의 기록은 `ShaderRequestRecorder` 가 잠근다.
      */
     REFLECT( DevReflect )
     class SW_API ShaderRequestLog
@@ -67,11 +68,11 @@ namespace sw
         static void removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outListMissing );
         /**
          * @brief 폴더 @p folder 의 기록을 합쳐(`readFolder`) 엔진 설정에서 뜬 사본으로 컴파일하고(`compileAll`) 수를 한 줄로 남깁니다 — `App --cook-shaders -shader-request-dir=<폴더>`.
-         * @details 게임 · 기동 스레드에서 부른다(엔진 설정 사본을 뜬다). 기록이 없으면 할 일이 없다고 남기고 true 다. 기록을 읽지 못했거나 `_failedCount` 가 0 이 아니면 false 입니다.
+         * @details 굽기 명령이 증표 @p key 를 낸다. 게임 · 기동 스레드에서 부른다(엔진 설정 사본을 뜬다). 기록이 없으면 할 일이 없다고 남기고 true 다. 기록을 읽지 못했거나 `_failedCount` 가 0 이 아니면 false 입니다.
          *          의존 입력이 그대로인데 지는 컴파일은 지금 환경의 오류다(시나리오보다 먼저 드러난다). 낡은 요청으로는 지지 않는다.
          *          통과하면 읽은 파일을 하나(`baked.shaderrequests`)로 합쳐 쓰고 나머지를 지운다 — 실행마다 늘던 파일이 쌓이지 않고, 소스를 고친 뒤의 굽기도 같은 요청을 다시 굽는다.
          */
-        [[nodiscard]] static bool warmFromFolder( const AbsolutePath& folder );
+        [[nodiscard]] static bool warmFromFolder( const ShaderCompileKey& key, const AbsolutePath& folder );
 
     private:
         /** @brief 요청 하나의 줄입니다. */
@@ -85,7 +86,7 @@ namespace sw
          *          진 요청은 기록 뒤에 의존 입력이 바뀌었으면 낡은 요청(경고, `_staleCount`), 그대로면 실패(오류, `_failedCount`)이고, 둘 다 요청(소스 · 진입점 · 형식)을 로그에 적는다.
          *          바뀐 소스도 컴파일한다. 데우기의 쓸모가 고친 셰이더의 캐시 미스를 시간 재는 실행 앞에서 치우는 데 있어서다(언리얼 PSO 캐시도 지금 셰이더와 맞지 않는 항목만 건너뛴다).
          */
-        [[nodiscard]] ShaderWarmSummary compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const;
+        [[nodiscard]] ShaderWarmSummary compileAll( const ShaderCompileKey& key, const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const;
         /** @brief 파일 글입니다(머리 줄 + 정렬한 줄, 요청의 의존 키마다 한 줄). */
         [[nodiscard]] FUNCTION( TestCallable )
         string makeText() const;
@@ -120,5 +121,30 @@ namespace sw
 
     private:
         map<string, vector<uint64>> _mapLine; ///< 요청 줄(정렬 — 파일 글이 결정적이다) → 그 요청이 성공했을 때의 의존 키들(모르면 0)
+    };
+
+    /**
+     * @class ShaderRequestRecorder
+     * @brief 이 실행이 만난 요청을 기록 파일 하나에 적습니다(`ShaderCacheSubsystem` 이 하나 든다). 로드 워커가 함께 불러 스스로 잠근다.
+     * @details `start` 앞에는 아무것도 적지 않는다. 쿠킹본 정책과 테스트의 캐시는 시작하지 않는다.
+     */
+    class SW_API ShaderRequestRecorder
+    {
+    public:
+        ShaderRequestRecorder();
+
+        /** @brief 이제부터 폴더 @p folder 에 적습니다. 파일은 첫 요청을 적을 때 만든다. */
+        void start( const AbsolutePath& folder );
+        /**
+         * @brief 처음 만난 요청 @p desc 를 의존 키 @p dependencyKey 와 함께 기록 파일에 덧붙입니다. 다시 풀 수 없는 소스(작업 도메인)는 적지 않는다.
+         * @details 만난 자리에서 바로 쓴다. 굽지 않은 엔진 패스는 치명적 오류로 이어져 종료 때 쓰면 그 요청이 남지 않는다. 파일을 쓰므로 부르는 쪽은 자기 잠금 밖에서 부른다.
+         */
+        void record( const ShaderCompileDesc& desc, uint64 dependencyKey );
+
+    private:
+        mutex                        _mutex;
+        AbsolutePath _folder         SW_GUARDED_BY( _mutex ); ///< 기록 폴더(비었으면 적지 않는다)
+        AbsolutePath _path           SW_GUARDED_BY( _mutex ); ///< 이 실행의 기록 파일. 첫 요청을 적을 때 정한다
+        ShaderRequestLog _requestLog SW_GUARDED_BY( _mutex ); ///< 적은 요청(백엔드 교체로 셰이더 캐시를 비워도 남아 두 번 적지 않는다)
     };
 } // namespace sw

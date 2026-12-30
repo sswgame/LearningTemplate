@@ -23,8 +23,6 @@
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
 #include <vulkan/vulkan.h>
 

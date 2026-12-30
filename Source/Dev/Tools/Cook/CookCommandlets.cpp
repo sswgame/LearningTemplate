@@ -29,6 +29,7 @@
 #include "Engine/Platform/Input/Map/InputMapSourceList.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderRequestLog.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -48,7 +49,7 @@ namespace sw
     namespace
     {
         /** @brief 쿠킹 명령줄(`--cook-*` · `--verify-shaders` · `-make-patch`)의 헤드리스 작업입니다. 배포 구성은 DevTools 를 짓지 않아 굽지 않는다 — 배포 팩은 호스트 개발 빌드가 굽는다(cmake/Modules/Build/CookTargets.cmake). */
-        struct CookCommandletsInternal
+        struct CookCommandletsInternal : private PassKeyAccess<ShaderCompileKey> // 요청 기록 굽기는 명시한 굽기라 컴파일 증표를 여기서 낸다
         {
             /**
              * @brief 등록된 쿠킹 단계(`CookStage` — 씬 · 프리팹 · VAT · 내비메시 · 이진 번역 표)를 모두 @p cookedDir 에 베이크합니다. 하나라도 실패하면 false 입니다. 모두 성공하면 이번 쿠킹이 요청하지 않은 옛 출력(사라진 소스의 것)을 스테이징에서 지웁니다.
@@ -269,7 +270,7 @@ namespace sw
                 // `-shader-request-dir` 는 모든 퍼뮤테이션 대신 실행이 굽지 않아 진 요청의 기록만 컴파일해 셰이더 DDC 를 채운다 — 쿠킹본(스테이징 · 매니페스트 · 스탬프)은 쓰지 않는다.
                 AbsolutePath requestDir;
                 if ( commandLine.tryGetArgument( DevToolsArguments::kShaderRequestDir, requestDir ) )
-                    return ShaderRequestLog::warmFromFolder( requestDir );
+                    return ShaderRequestLog::warmFromFolder( makeKey(), requestDir );
                 // `-cook-development-shaders` 는 개발 실행이 쓰는 변형을 열거해 같은 DDC 를 채운다. 실행은 캐시 미스를 컴파일하지 않으므로 검증이 시작에 한 번 돌린다.
                 if ( commandLine.isFlagGiven( DevToolsArguments::kCookDevelopmentShaders ) )
                 {

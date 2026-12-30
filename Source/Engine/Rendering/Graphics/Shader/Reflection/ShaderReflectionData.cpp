@@ -7,9 +7,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/WebGPUShaderContainer.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
+#include "Engine/System/Config/RHIBackend.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

@@ -19,7 +19,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderStage.h"
 
 #include "sw/config/CookContract.gen.h"
 

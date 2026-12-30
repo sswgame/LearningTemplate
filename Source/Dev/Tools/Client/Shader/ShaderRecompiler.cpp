@@ -204,15 +204,12 @@ namespace sw
         // 셰이더 DDC 는 켜 둔 채로 돈다. 소스가 안 바뀐 셰이더는 컴파일러 안에서 DDC 에 맞아 컴파일러를
         // 타지 않는다. DDC 항목은 소스와 자기가 연 헤더의 내용(의존 기록)을 보므로, 바뀐 헤더를
         // 연 셰이더만 실제로 다시 컴파일된다. 한 번에 묶어 워커에서 컴파일한다 — 공용 헤더를 고치면 수백 개가 낡아, 하나씩 하면 게임 스레드가 그 합만큼 멈춘다.
-        // 캐시의 실시간 컴파일과 같은 요청으로 컴파일한다(진단 정책의 디버그 코드젠). 요청 그대로 컴파일하면 리로드한
-        // 셰이더만 디버그 정보를 잃는다.
-        // 엔진 설정 값은 지금 캐시의 사본으로 싣는다 — 모은 요청에는 그 항목을 넣을 때의 사본이 실려 있다.
+        // 캐시가 공급자에 넘기는 것과 같은 요청(지금 엔진 설정 · 진단 정책의 디버그 코드젠)으로 컴파일한다. 요청 그대로 컴파일하면 리로드한 셰이더만 디버그 정보를 잃는다.
         vector<ShaderCompileDesc> listLiveDesc;
         listLiveDesc.reserve( listToCompile.size() );
         for ( const ShaderCompileDesc& desc : listToCompile )
         {
-            listLiveDesc.push_back( ShaderCacheSubsystem::makeLiveCompileDesc( desc, shaderCache.isRuntimeDebugCodegen() ) );
-            listLiveDesc.back()._enginePolicy = shaderCache.findEnginePolicy();
+            listLiveDesc.push_back( shaderCache.makeLiveCompileDesc( desc ) );
         }
         const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( *pKey, listLiveDesc, ShaderRecordScope::Request );
         vector<ReloadFailure>             listFailure;

@@ -9880,7 +9880,7 @@
     "GameServerTickBody": "NetServerTickBody — NamingCpp 층 낱말 접두 금지, 언리얼 `FNet…`",
     "GameAssetDigestBody": "NetAssetDigestBody — NamingCpp 층 낱말 접두 금지, 언리얼 `FNet…`",
     "LiveShaderBytecodeProvider": "RuntimeShaderBytecodeProvider — NamingCpp \"Live 는 LiveOps 만\"",
-    "isLiveDebugCodegen": "isRuntimeDebugCodegen — NamingCpp \"Live 는 LiveOps 만\"",
+    "isLiveDebugCodegen": "ShaderCacheSubsystem::makeLiveCompileDesc — 코드젠과 엔진 설정을 정하는 규칙 하나다",
     "recordTextureStateDetour": "recordTemporaryStateTransition — D3D12 transition barrier, Vulkan layout transition",
     "recordLayoutDetour": "recordTemporaryLayoutTransition — D3D12 transition barrier, Vulkan layout transition",
     "DialogueCheckEdge": "DialogueRollMode — D&D 5e advantage/disadvantage roll",
@@ -14280,6 +14280,9 @@
     "updateTextureLoadCompletion": "GPUSceneBuilder::StaticShadowTracker::updateTextures(2026-12-30)",
     "FrameProfilerToolEnableRequest": "ProfilerLaunchSubsystem::CommandRequests — 자동화 단계 사이에 놓는 요청은 개발 도구의 도구 상태 칸이다(2026-12-30)",
     "getTraceSession": "ProfilerLaunchSubsystem::getTraceRecorder — 캡처 상태는 개발 도구가 든다(2026-12-30)",
+    "isRuntimeDebugCodegen": "ShaderCacheSubsystem::makeLiveCompileDesc — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
+    "findEnginePolicy": "ShaderCacheSubsystem::makeLiveCompileDesc — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
+    "makeLoadDescLocked": "ShaderCacheSubsystem::makeLiveCompileDescLocked — 셰이더 캐시가 요청의 엔진 설정과 코드젠을 한 번에 정한다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

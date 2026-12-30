@@ -5,11 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -31,16 +29,6 @@
 
 namespace sw
 {
-    ShaderCompileDesc ShaderCacheSubsystem::makeLiveCompileDesc( const ShaderCompileDesc& desc, bool bDebugCodegen )
-    {
-        // 기본(최적화 코드젠)은 쿠킹과 같은 바이트라 그림이 셰이더를 어디서 얻었느냐(캐시 · 컴파일 · 쿠킹본)나 빌드 구성에 달리지 않는다 — 골든 비교가 그것에 기댄다.
-        // 디버그 코드젠은 진단 정책이 켤 때만이다(언리얼 `r.Shaders.Optimize=0` 과 같은 자리). 깃발은 부르는 쪽이 사본으로 넘긴다 — 워커가 진단 정책을 직접 읽지 않는다.
-        ShaderCompileDesc liveDesc = desc;
-        if ( bDebugCodegen )
-            liveDesc._bDebugCodegen = SW_TRUE;
-        return liveDesc;
-    }
-
     ShaderCacheSubsystem::LoadOperation::LoadOperation( ShaderCacheSubsystem* pCache, const ShaderCompileDesc& desc, string cacheKey, uint64 replaceCountAtStart )
         : AssetLoadOperation{ "Shader", desc._source.str(), ShaderCacheSubsystem::kSubsystemMemoryTag }
         , _pCache{ pCache }
@@ -53,24 +41,10 @@ namespace sw
 
     expected<void> ShaderCacheSubsystem::LoadOperation::runLoad()
     {
-        shared_ptr<const ShaderCompileResult> pResult = _pCache->loadOrCompile( _desc, _cacheKey, _replaceCountAtStart );
-        {
-            // 이 로드 작업의 칸일 때만 뺀다(캐시를 비운 뒤 같은 요청이 새 로드 작업을 넣었을 수 있다).
-            scoped_lock<mutex> lock{ _pCache->_mutexCache };
-            const auto         it       = _pCache->_mapLoading.find( _cacheKey );
-            const bool         bOwnSlot = it != _pCache->_mapLoading.end() && ( it->second.expired() || it->second.lock().get() == this );
-            if ( bOwnSlot )
-                _pCache->_mapLoading.erase( it );
-            // 읽는 동안 재컴파일이 이 항목을 바꿨다(핫 리로드) — 이 로드는 옛 소스를 읽었을 수 있어 바뀐 항목을 답으로 쓴다. 칸을 빼는 것과 한 잠금이라 합류한 요청도 새 답을 받는다.
-            const auto entryIt = _pCache->_mapCache.find( _cacheKey );
-            if ( entryIt != _pCache->_mapCache.end() && entryIt->second._replaceSerial > _replaceCountAtStart )
-                pResult = entryIt->second._pResult;
-        }
-        expected<void> loaded = {};
-        if ( pResult->_bSuccess == false )
-            loaded = unexpected( Error{ Error::Type::ExternalFailure, "the shader could not be compiled or found", pResult->_errorMessage } ); // 컴파일러 글은 대상(앞 `Error::kDetailCapacity` 바이트)
-        _pResult = std::move( pResult );
-        return loaded;
+        _pResult = _pCache->finishLoad( *this, _cacheKey, _replaceCountAtStart, _pCache->loadOrCompile( _desc, _cacheKey, _replaceCountAtStart ) );
+        if ( _pResult->_bSuccess == false )
+            return unexpected( Error{ Error::Type::ExternalFailure, "the shader could not be compiled or found", _pResult->_errorMessage } ); // 컴파일러 글은 대상(앞 `Error::kDetailCapacity` 바이트)
+        return {};
     }
 
     ShaderCacheSubsystem::ShaderCacheSubsystem()
@@ -82,9 +56,7 @@ namespace sw
         , _mutexCache{}
         , _enginePolicy{}
         , _replaceCount{ 0 }
-        , _mutexRequestLog{}
-        , _requestLog{}
-        , _requestLogPath{}
+        , _requestRecorder{}
         , _setEditedSource{}
         , _configReloadedSubscription{}
         , _memoryHitCount{}
@@ -93,7 +65,6 @@ namespace sw
         , _compileRetryPrompt{}
         , _bEditCompileAllowed{ SW_TRUE }
         , _bLiveDebugCodegen{ SW_FALSE }
-        , _bRecordsRequests{ SW_FALSE }
     {
     }
 
@@ -105,10 +76,11 @@ namespace sw
     bool ShaderCacheSubsystem::initialize()
     {
         // 콘텐츠 정책은 기동 때 정해지고(에셋 매니저 - 이 서브시스템이 그 뒤에 선다) 실행 중 바뀌지 않는다 - 공급자를 한 번 고른다.
-        // 디버그 코드젠도 여기(기동 스레드)서 한 번 뜬다 — 컴파일 워커는 공급자가 든 사본만 본다.
+        // 디버그 코드젠도 여기(기동 스레드)서 한 번 뜬다 — 컴파일 워커는 요청에 실린 값만 본다(`makeLiveCompileDesc`).
         _bLiveDebugCodegen      = RenderDiagnostics::get()._bShaderDebugCodegen == SW_TRUE ? SW_TRUE : SW_FALSE;
-        const bool bInitialized = AssetIO::getContentSource() == ContentSource::Cooked ? initializeWithProvider( make_unique<CookedShaderBytecodeProvider>() )
-                                                                                       : initializeWithProvider( make_unique<RuntimeShaderBytecodeProvider>( isRuntimeDebugCodegen(), RuntimeShaderBytecodeProvider::kSessionSpan ) );
+        const bool bCooked      = AssetIO::getContentSource() == ContentSource::Cooked;
+        const bool bInitialized = bCooked ? initializeWithProvider( make_unique<CookedShaderBytecodeProvider>() )
+                                          : initializeWithProvider( make_unique<RuntimeShaderBytecodeProvider>( RuntimeShaderBytecodeProvider::kSessionSpan ) );
         if ( bInitialized == false )
             return false;
         // 셰이더에 들어가는 설정 값은 여기(기동 스레드)와 다시 읽기 알림(게임 스레드)에서만 뜬다 — 컴파일 워커는 요청에 실린 사본만 본다.
@@ -125,7 +97,8 @@ namespace sw
         }
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &ShaderCacheSubsystem::onConfigReloaded, this ) );
         // 굽지 않은 요청은 소스 정책에서만 적는다. 쿠킹본에 없는 셰이더는 굽기가 아니라 쿠킹 계획의 결함이다.
-        _bRecordsRequests = AssetIO::getContentSource() == ContentSource::Cooked ? SW_FALSE : SW_TRUE;
+        if ( bCooked == false )
+            _requestRecorder.start( ShaderRequestLog::getFolderPath() );
         return true;
     }
 
@@ -138,10 +111,21 @@ namespace sw
         _enginePolicy = policy;
     }
 
-    optional<ShaderEnginePolicy> ShaderCacheSubsystem::findEnginePolicy() const
+    ShaderCompileDesc ShaderCacheSubsystem::makeLiveCompileDesc( const ShaderCompileDesc& desc ) const
     {
         scoped_lock<mutex> lock{ _mutexCache };
-        return _enginePolicy;
+        return makeLiveCompileDescLocked( desc );
+    }
+
+    ShaderCompileDesc ShaderCacheSubsystem::makeLiveCompileDescLocked( const ShaderCompileDesc& desc ) const
+    {
+        // 기본(최적화 코드젠)은 쿠킹과 같은 바이트라 그림이 셰이더를 어디서 얻었느냐(캐시 · 컴파일 · 쿠킹본)나 빌드 구성에 달리지 않는다 — 골든 비교가 그것에 기댄다.
+        // 디버그 코드젠은 진단 정책이 켤 때만이다(언리얼 `r.Shaders.Optimize=0` 과 같은 자리).
+        ShaderCompileDesc liveDesc = desc;
+        liveDesc._enginePolicy     = _enginePolicy;
+        if ( _bLiveDebugCodegen != SW_FALSE )
+            liveDesc._bDebugCodegen = SW_TRUE;
+        return liveDesc;
     }
 
     bool ShaderCacheSubsystem::initializeWithProvider( unique_ptr<IShaderBytecodeProvider>&& pProvider )
@@ -207,19 +191,11 @@ namespace sw
             if ( pOperation != nullptr )
                 return Handle{ std::move( pOperation ) };
             // 인메모리 적중도 로드 단계가 본다 — 적중인지는 소스 해시를 구해야 알고, 그 계산(파일 읽기)은 잠금 밖에서 한다.
-            pOperation            = sw::make_shared<LoadOperation>( this, makeLoadDescLocked( desc ), cacheKey, _replaceCount );
+            pOperation            = sw::make_shared<LoadOperation>( this, desc, cacheKey, _replaceCount );
             _mapLoading[cacheKey] = pOperation;
         }
         AssetLoadOperation::startLoad( pOperation, placement );
         return Handle{ std::move( pOperation ) };
-    }
-
-    ShaderCompileDesc ShaderCacheSubsystem::makeLoadDescLocked( const ShaderCompileDesc& desc ) const
-    {
-        // 로드 워커는 설정을 직접 읽지 않는다(제자리 덮기의 울타리는 렌더 스레드만 기다린다). 실행 중 컴파일의 적중 판정도 이 사본이 없으면 늘 빗나간다.
-        ShaderCompileDesc loadDesc = desc;
-        loadDesc._enginePolicy     = _enginePolicy;
-        return loadDesc;
     }
 
     shared_ptr<const ShaderCompileResult> ShaderCacheSubsystem::getOrCompile( const ShaderCompileDesc& desc )
@@ -229,17 +205,17 @@ namespace sw
         {
             const string                          cacheKey = makeCacheKey( desc );
             shared_ptr<const ShaderCompileResult> pCached;
-            ShaderCompileDesc                     currentDesc;
+            ShaderCompileDesc                     liveDesc;
             {
                 scoped_lock<mutex> lock{ _mutexCache };
                 const auto         iter = _mapCache.find( cacheKey );
                 if ( iter != _mapCache.end() )
                 {
-                    pCached     = iter->second._pResult;
-                    currentDesc = makeLoadDescLocked( desc );
+                    pCached  = iter->second._pResult;
+                    liveDesc = makeLiveCompileDescLocked( desc );
                 }
             }
-            if ( pCached != nullptr && takeMemoryHit( *pCached, currentDesc ) ) // 이 길은 `GT.Load.sync` 밖이다
+            if ( pCached != nullptr && takeMemoryHit( *pCached, liveDesc ) ) // 이 길은 `GT.Load.sync` 밖이다
                 return pCached;
         }
         const Handle handle = requestWith( desc, TaskExecutionThread::CallingThread );
@@ -254,11 +230,11 @@ namespace sw
         return pFailed;
     }
 
-    bool ShaderCacheSubsystem::takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& desc )
+    bool ShaderCacheSubsystem::takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& liveDesc )
     {
         // 동기 로드(`GT.Load.sync`) 안의 몫을 가른다 — 실행 중 컴파일의 적중 판정은 기록의 include 마다 파일을 찾고 도장을 본다.
         SW_PROFILE_SCOPE( "Shader.memoryHitCheck" );
-        if ( getProvider().isCurrent( cached, desc ) == false )
+        if ( getProvider().isCurrent( cached, liveDesc ) == false )
             return false;
         _memoryHitCount.add();
         return true;
@@ -303,15 +279,18 @@ namespace sw
 
         // 0) 인메모리 캐시 조회 — 공급자가 지금도 맞다고 할 때만(실행 중 컴파일은 기록의 입력이 모두 그대로인지). 파일을 보는 일이라 잠금 밖에서 한다.
         // 항목은 결과 포인터만 꺼낸다 — 요청 · 바이트코드를 베끼지 않는다.
+        // 공급자는 지금 설정을 실은 요청만 받는다. 로드 워커가 설정을 직접 읽지 않는다(제자리 덮기의 울타리는 렌더 스레드만 기다린다). 표와 기록에는 받은 요청을 둔다.
         shared_ptr<const ShaderCompileResult> pCached;
+        ShaderCompileDesc                     liveDesc;
         {
             scoped_lock<mutex> lock{ _mutexCache };
             const auto         iter = _mapCache.find( cacheKey );
             if ( iter != _mapCache.end() )
                 pCached = iter->second._pResult;
+            liveDesc = makeLiveCompileDescLocked( desc );
         }
         const bool bCached = pCached != nullptr;
-        if ( bCached && takeMemoryHit( *pCached, desc ) )
+        if ( bCached && takeMemoryHit( *pCached, liveDesc ) )
             return pCached;
 
         // 1) 공급자 — 쿠킹본 정책은 팩의 쿠킹본, 소스 정책은 셰이더 DDC 에 구워 둔 것.
@@ -323,7 +302,7 @@ namespace sw
             ScopedBusyTime busy{ _compileBusy };
             // 사용자가 고친 소스만 컴파일한다. 그 밖의 요청은 구워 둔 것만 쓴다(사용자 결정 2026-12-27).
             pCompileKey = findCompileKeyFor( desc._source );
-            result      = pCompileKey != nullptr ? provider.compile( *pCompileKey, desc ) : provider.load( desc );
+            result      = pCompileKey != nullptr ? provider.compile( *pCompileKey, liveDesc ) : provider.load( liveDesc );
             // 마지막 성공 판이 없는 실패만 묻는다(있으면 아래가 그 판으로 그린다). 창이 떠 있는 시간도 컴파일 시간으로 센다 — 행 감시 · 자동화 시한이 이 몫을 뺀다.
             if constexpr ( build::kShipping == false )
             {
@@ -332,7 +311,7 @@ namespace sw
                 const bool bCompileFailed = result._bSuccess == false && result._bNotBaked == false;
                 const bool bNeedsDialog   = bNoLastSuccess && AssetPaths::isScratchAssetID( desc._source.str() ) == false;
                 if ( bCompileFailed && bNeedsDialog )
-                    result = retryFailedCompile( provider, desc, cacheKey, std::move( result ) );
+                    result = retryFailedCompile( provider, liveDesc, cacheKey, std::move( result ) );
             }
         }
         // 낡은 항목이 있으면(편집하다 깨진 소스) 마지막 성공 판으로 그린다 — 언리얼 · 유니티도 컴파일이 깨진 셰이더는 이전 판을 쓴다. 오류는 위에서 이미 남겼다.
@@ -345,7 +324,7 @@ namespace sw
         shared_ptr<const ShaderCompileResult> pResult = sw::make_shared<const ShaderCompileResult>( std::move( result ) );
         // 굽지 않아 진 요청과 편집하며 컴파일한 요청을 적는다. 다음 굽기가 모든 백엔드의 것을 굽는다.
         if ( pResult->_bNotBaked || pCompileKey != nullptr )
-            recordRequest( desc, pResult->_record._key );
+            _requestRecorder.record( desc, pResult->_record._key );
         ScopedDeferredLog  deferredLog; // 아래 잠금 안에서 남기는 줄은 잠금을 놓은 뒤 나간다
         scoped_lock<mutex> lock{ _mutexCache };
         if ( pResult->_bSuccess == false )
@@ -360,7 +339,7 @@ namespace sw
             return pResult;
         }
         _mapFailedLoad.erase( cacheKey );
-        // 읽는 동안 재컴파일이 바꾼 항목은 덮지 않는다(답은 `LoadOperation::runLoad` 가 그 항목으로 바꾼다).
+        // 읽는 동안 재컴파일이 바꾼 항목은 덮지 않는다(답은 `finishLoad` 가 그 항목으로 바꾼다).
         const auto iter = _mapCache.find( cacheKey );
         if ( iter != _mapCache.end() && iter->second._replaceSerial > replaceCountAtStart )
             return pResult;
@@ -368,18 +347,32 @@ namespace sw
         return pResult;
     }
 
-    ShaderCompileResult ShaderCacheSubsystem::retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& desc, const string& cacheKey, ShaderCompileResult failed )
+    shared_ptr<const ShaderCompileResult> ShaderCacheSubsystem::finishLoad( const LoadOperation& operation, const string& cacheKey, uint64 replaceCountAtStart, shared_ptr<const ShaderCompileResult> pResult )
+    {
+        scoped_lock<mutex> lock{ _mutexCache };
+        // 이 로드 작업의 칸일 때만 뺀다(캐시를 비운 뒤 같은 요청이 새 로드 작업을 넣었을 수 있다).
+        const auto it       = _mapLoading.find( cacheKey );
+        const bool bOwnSlot = it != _mapLoading.end() && ( it->second.expired() || it->second.lock().get() == &operation );
+        if ( bOwnSlot )
+            _mapLoading.erase( it );
+        const auto entryIt = _mapCache.find( cacheKey );
+        if ( entryIt != _mapCache.end() && entryIt->second._replaceSerial > replaceCountAtStart )
+            return entryIt->second._pResult;
+        return pResult;
+    }
+
+    ShaderCompileResult ShaderCacheSubsystem::retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& liveDesc, const string& cacheKey, ShaderCompileResult failed )
     {
         ShaderCompileResult result = std::move( failed );
         while ( result._bSuccess == false )
         {
-            if ( _compileRetryPrompt.ask( desc, cacheKey, result._errorMessage ) == ShaderCompileRetryAction::Skip )
+            if ( _compileRetryPrompt.ask( liveDesc, cacheKey, result._errorMessage ) == ShaderCompileRetryAction::Skip )
                 return result;
             // 실패한 컴파일은 DDC 에 남지 않으므로 다시 얻기는 소스를 다시 읽어 컴파일한다(고친 글이 전에 컴파일한 글이면 DDC 에 맞는다).
-            SW_LOG_INFO_ID( "ShaderCacheSubsystem.RetryCompile", "Shader '%#' (%#): compiling again (retry)", desc._source.c_str(), desc._entryPoint.c_str() );
+            SW_LOG_INFO_ID( "ShaderCacheSubsystem.RetryCompile", "Shader '%#' (%#): compiling again (retry)", liveDesc._source.c_str(), liveDesc._entryPoint.c_str() );
             // 창의 "다시" 는 사용자가 시킨 컴파일이다.
             const ShaderCompileKey* const pKey = findEditCompileKey();
-            result                             = pKey != nullptr ? provider.compile( *pKey, desc ) : provider.load( desc );
+            result                             = pKey != nullptr ? provider.compile( *pKey, liveDesc ) : provider.load( liveDesc );
         }
         return result;
     }
@@ -394,7 +387,7 @@ namespace sw
     {
         const ShaderCompileKey* const pKey = findEditCompileKey();
         // 디버그 코드젠은 사람이 인자로 켜는 진단이고 그 바이트는 굽지 않는다.
-        const bool bNeverBaked = isRuntimeDebugCodegen() || AssetPaths::isScratchAssetID( source.str() );
+        const bool bNeverBaked = _bLiveDebugCodegen != SW_FALSE || AssetPaths::isScratchAssetID( source.str() );
         if ( pKey == nullptr || bNeverBaked )
             return pKey;
         scoped_lock<mutex> lock{ _mutexCache };
@@ -406,22 +399,6 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         scoped_lock<mutex>    lock{ _mutexCache };
         _setEditedSource.insert( source.str() );
-    }
-
-    void ShaderCacheSubsystem::recordRequest( const ShaderCompileDesc& desc, uint64 dependencyKey )
-    {
-        // 작업 도메인의 소스는 이 실행과 함께 사라져 다음 굽기가 풀지 못한다.
-        if ( _bRecordsRequests == SW_FALSE || AssetPaths::isScratchAssetID( desc._source.str() ) )
-            return;
-        ScopedDeferredLog  deferredLog; // 잠금 안의 파일 쓰기가 남기는 줄은 잠금을 놓은 뒤 나간다
-        scoped_lock<mutex> lock{ _mutexRequestLog };
-        if ( _requestLog.add( desc, dependencyKey ) == false )
-            return;
-        // 실행마다 새 파일이다. 여러 백엔드가 함께 돌고, 굽기가 읽은 파일만 지운다.
-        if ( _requestLogPath.empty() )
-            _requestLogPath = FileUtil::reserveUniquePath( ShaderRequestLog::getFolderPath().join( to_string( Process::getCurrentProcessID() ) ), ShaderRequestLog::kFileExtension, FileEntryType::File );
-        if ( FileUtil::writeFile( _requestLogPath, ShaderRequestLog::makeAppendText( desc, dependencyKey ), FileUtil::WriteParams{ FileUtil::WriteParams::Mode::Append } ).has_value() == false )
-            SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RequestLogNotWritten", "Could not write the shader request log '%#' - the next bake does not cover this run", _requestLogPath.str() );
     }
 
     void ShaderCacheSubsystem::clearCache()
@@ -446,9 +423,9 @@ namespace sw
         for ( const auto& [cacheKey, weakOperation] : _mapLoading )
         {
             const shared_ptr<LoadOperation> pOperation = weakOperation.lock();
-            const bool                      bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || ContainerUtil::contains( _mapCache, cacheKey );
+            const bool                      bListed    = pOperation == nullptr || pOperation->getDesc()._source.isEmpty() || ContainerUtil::contains( _mapCache, cacheKey );
             if ( bListed == false )
-                outListDesc.push_back( pOperation->_desc );
+                outListDesc.push_back( pOperation->getDesc() );
         }
         for ( const auto& [cacheKey, failed] : _mapFailedLoad )
         {
@@ -493,7 +470,7 @@ namespace sw
             return false;
         }
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 바꿔 넣는 바이트코드 사본도 처음 읽을 때와 같은 줄에서 센다
-        recordRequest( desc, result._record._key );
+        _requestRecorder.record( desc, result._record._key );
         Entry              entry{ desc, 0, sw::make_shared<const ShaderCompileResult>( result ) };
         string             cacheKey = makeCacheKey( desc );
         scoped_lock<mutex> lock{ _mutexCache };

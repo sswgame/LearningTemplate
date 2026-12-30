@@ -155,6 +155,35 @@ SW_TEST_CASE( ShaderRequestLogTest, AppendedRequestsReadAsOneLog )
 }
 
 /**
+ * @brief [ShaderRequestLogTest] 실행의 기록기는 시작한 뒤에 처음 만난 요청만 파일 하나에 적고, 작업 도메인 소스는 적지 않는다
+ * @details 변이: 시작 전에도 적거나 같은 요청을 다시 적으면 파일 글이 달라지고, 작업 도메인을 거르지 않으면 요청 수가 셋이 된다.
+ */
+SW_TEST_CASE( ShaderRequestLogTest, RecorderWritesEachRequestOnceAfterStart )
+{
+    const AbsolutePath      folder = sw::test::TestRunner::makeScratchPath( "RecordedShaderRequests" );
+    const ShaderCompileDesc first  = makeRequestDesc( "engine/shaders/surface/decal.hlsl", RHIBackend::OpenGL );
+    const ShaderCompileDesc second = makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", RHIBackend::Vulkan );
+    ShaderRequestRecorder   recorder;
+    recorder.record( first, kDependencyKey ); // 시작 전이라 적지 않는다
+    recorder.start( folder );
+    recorder.record( second, kDependencyKey );
+    recorder.record( second, kDependencyKey );
+    recorder.record( first, kDependencyKey );
+    recorder.record( makeRequestDesc( "scratch/shaders/material_graph/preview.hlsl", RHIBackend::Vulkan ), kDependencyKey );
+
+    vector<AbsolutePath>             listFile;
+    const expected<ShaderRequestLog> written = ShaderRequestLogTestAccess::readFolder( folder, &listFile );
+    SW_REQUIRE_TRUE( written.has_value() );
+    SW_EXPECT_EQUAL( size_t( 2 ), written->size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFile.size() );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( listFile[0], text ).has_value() );
+    string expectedText = ShaderRequestLog::makeAppendText( second, kDependencyKey );
+    expectedText += ShaderRequestLog::makeAppendText( first, kDependencyKey );
+    SW_EXPECT_EQUAL( expectedText, text );
+}
+
+/**
  * @brief [ShaderRequestLogTest] 머리 줄이 다르거나 줄 하나가 틀리면(의존 키가 없는 새 형식 줄 포함) 오류이고, 그 글의 다른 줄도 더하지 않는다
  * @details 판이 다른 기록을 일부만 읽으면 데우기가 무엇을 빠뜨렸는지 알 수 없다.
  */
