@@ -3,7 +3,7 @@
   편집기 부하 시나리오 — 큐브 {scale*400} 개 씬의 계층 · 선택 비용. 씬은 커밋하지 않고 빈 씬에서 명령으로 짓는다(select.multiply 는 고른 것마다 모두 N 개가 되게 복제하고 다 고른다).
   규모 1 은 큐브 400 개다(트리의 루트 하나 = 마디 20 × 잎 20). 5 · 20 이 큐브 2000 · 8000 이다.
   ① 루트로 늘어놓은 큐브. 행 다시 짓기 · 전체 선택을 보고 지운다(생성 · 삭제).
-  ② 루트 {scale} × 마디 20 × 잎 20 트리: 루트(NavMeshModifierComponent 표지) 아래 마디(TagComponent 표지) 아래 잎(큐브)을 잎 · 마디 · 루트 차례로 늘린다(복제는 하위를 함께 옮긴다).
+  ② 루트 {scale} × 마디 20 × 잎 20 트리: 루트(NavMeshModifierComponent 표지) 아래 마디(SignificanceSourceComponent 표지) 아래 잎(큐브)을 잎 · 마디 · 루트 차례로 늘린다(복제는 하위를 함께 옮긴다).
      표지 컴포넌트는 층마다 select.type 으로 그 층만 고르려는 것이다(편집기에서는 아무 일도 하지 않는다).
   측정 창은 트리를 다 지은 자리에서 연다: 아무것도 안 하는 프레임(계층 정지) 뒤 Ctrl+A(전체 선택). 구조가 그대로면 행을 다시 짓지 않는다.
   실행: ctest -L ^load$ -R editor.load.hierarchy · App -EnableEditor -gv_traceSlowTickMs=100 -scenario=dev/editor/automation/engine/editor/load/hierarchy.scenario.xml -scenario-scale=20 -memory-tracking -unattended
@@ -53,14 +53,14 @@
 	<DevCommand line="editor scene.object.create"/>
 	<DevCommand line="component.add NavMeshModifierComponent"/>
 	<DevCommand line="editor scene.object.createChild"/>
-	<DevCommand line="component.add TagComponent"/>
+	<DevCommand line="component.add SignificanceSourceComponent"/>
 	<DevCommand line="editor scene.object.createChild"/>
 	<DevCommand line="component.add MeshComponent"/>
 	<EditorWaitStable/>
 	<DevCommand line="select.type MeshComponent"/>
 	<DevCommand line="select.multiply 20"/>
 	<EditorWaitStable/>
-	<DevCommand line="select.type TagComponent"/>
+	<DevCommand line="select.type SignificanceSourceComponent"/>
 	<Expect watch="Editor.SelectionCount" equals="1"/>
 	<DevCommand line="select.multiply 20"/>
 	<EditorWaitStable/>
@@ -70,7 +70,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="select.type MeshComponent"/>
 	<Expect watch="Editor.SelectionCount" equals="{scale*400}"/>
-	<DevCommand line="select.type TagComponent"/>
+	<DevCommand line="select.type SignificanceSourceComponent"/>
 	<Expect watch="Editor.SelectionCount" equals="{scale*20}"/>
 	<DevCommand line="select.type NavMeshModifierComponent"/>
 	<Expect watch="Editor.SelectionCount" equals="{scale}"/>

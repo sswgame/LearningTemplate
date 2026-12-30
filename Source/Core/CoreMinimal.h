@@ -28,6 +28,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h" // 읽기 상한 — 문서 입구 · 자산 · 리플렉션 사슬 헤더(TypeInfo.h)가 함께 써서 pch 에 둔다
 #include "Core/String/FormatString.h"
+#include "Core/String/Name/TagID.h" // 태그 — GameObject 가 태그 집합을 값으로 들어 씬을 보는 헤더가 모두 쓴다(잎 헤더)
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

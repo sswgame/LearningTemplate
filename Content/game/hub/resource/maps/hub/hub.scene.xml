@@ -12,17 +12,15 @@
 	<gameObjects>
 		<node id="4" name="Player">
 			<PrefabOverrides>
+				<Object>
+					<_tags>
+						<_listTag>
+							<item>Player</item>
+						</_listTag>
+					</_tags>
+				</Object>
 				<Add after="#a359bedb2b11b548">
 					<AIStimulusSourceComponent _localID="7318405526120394117" _team="0" _bVisible="true" />
-				</Add>
-				<Add after="#a359bedb2b11b548">
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>Player</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 				</Add>
 				<Add after="#a359bedb2b11b548">
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,1.9,0" _bShowDamageNumbers="false" />

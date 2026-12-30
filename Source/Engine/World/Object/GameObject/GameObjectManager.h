@@ -243,7 +243,7 @@ namespace sw
 
         /**
          * @brief 태그 → 오브젝트 색인입니다. 태그로 오브젝트를 찾는 곳은 씬을 훑지 않고 `getTagIndex().findObjectsWithTags( required, 버퍼 )` 를 씁니다.
-         * @details 카메라 · 프리미티브 레지스트리와 같은 자리입니다. 태그 컴포넌트가 등록 · 해제 · 태그 쓰기마다 칸을 맞춥니다(TagIndex.h).
+         * @details 카메라 · 프리미티브 레지스트리와 같은 자리입니다. 오브젝트의 태그를 읽거나 쓸 때마다 칸을 맞춥니다(`registerObjectTags`, TagIndex.h).
          */
         TagIndex& getTagIndex();
         /** @brief 태그 → 오브젝트 색인입니다. */
@@ -309,6 +309,11 @@ namespace sw
         void registerComponent( Component& comp );
         /** @brief 값을 다 읽은 컴포넌트의 `onPostLoad` 를 부릅니다(`ObjectStateBatch`). 미루는 중이면 줄에 세우고, 씬 밖 매니저면 부르지 않습니다. 스레드 규칙은 `registerComponent` 와 같다. */
         void postLoadComponent( Component& comp );
+        /**
+         * @brief 오브젝트의 지금 태그를 색인에 맞추고 듣는 쪽(`GameObjectEvents::_tagsChanged`)에 알립니다. 태그를 바꾼 쪽(`GameObject`)과 읽은 쪽(`ObjectStateBatch`)만 부릅니다.
+         * @details 미루는 중이면 컴포넌트 등록과 같은 줄에 세우고, 씬 밖 매니저면 아무것도 하지 않습니다. 스레드 규칙은 `registerComponent` 와 같다.
+         */
+        void registerObjectTags( GameObject& object );
         /** @brief 씬 밖 매니저(`TransientTag`)면 true 입니다. 읽은 뒤 검증(`ObjectStateBatch::finish`)이 건너뛴다 — 그 상태를 받는 산 오브젝트가 다시 검증한다. */
         bool isTransient() const { return _bTransient == SW_TRUE; }
 

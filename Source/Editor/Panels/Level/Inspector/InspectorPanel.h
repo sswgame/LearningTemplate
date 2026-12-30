@@ -59,6 +59,8 @@ namespace sw::editor
     private:
         /** @brief 현재 선택 섹션을 그립니다. */
         void drawSelectionSection();
+        /** @brief 오브젝트 자신의 프로퍼티(태그 · 씬 밖 유지 등)와 메서드를 그립니다. 메인 씬과 미리보기 창이 같이 씁니다. */
+        void drawObjectProperties( EditorPropertyGridScope scope );
         /** @brief 플레이 중이면 "편집은 Stop 에 되돌아간다" 안내를 그립니다. 단일 · 다중 선택이 함께 씁니다. */
         void drawPlayModeBanner() const;
         /** @brief 둘 이상 선택했을 때의 영역을 그립니다. 공통 컴포넌트만 그리고, 다른 값은 혼합으로 보여 주며, 고친 프로퍼티를 나머지에 적용합니다(언리얼 · 유니티와 같다). */

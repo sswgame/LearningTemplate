@@ -1,5 +1,6 @@
 <Prefab formatVersion="0" name="PlayerBody">
 	<GameObject _schemaVersion="0" _name="PlayerBody" _bActive="true">
+		<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
 		<_listComponent>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 			                       _bActive="true"
@@ -18,9 +19,6 @@
 			                       _updateRateDivisor="1"
 			                       _bFollowParentPose="false"
 			                       _visibilityBasedTickOption="AlwaysTickPose" />
-			<TagComponent _localID="6620915487213350917" _componentName="TagComponent" _bActive="true">
-				<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
-			</TagComponent>
 			<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
 			                           _bActive="true"
 			                           _animationGraphPath="guid:8cebced63ca8ff97b480861e215c639c"

@@ -9,7 +9,6 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -255,9 +254,8 @@ namespace sw
             WorldRayHit hit;
             if ( query.raycast( start, to, groundLayer, ignore, hit ) == false )
                 return false;
-            const GameObject*   pHit = manager.findGameObjectByID( hit._objectID );
-            const TagComponent* pTag = pHit != nullptr ? pHit->getComponent<TagComponent>() : nullptr;
-            if ( pTag == nullptr || pTag->getTags().hasAnyTag( _targetTags ) == false )
+            const GameObject* pHit = manager.findGameObjectByID( hit._objectID );
+            if ( pHit == nullptr || pHit->getTags().hasAnyTag( _targetTags ) == false )
             {
                 outHeight = hit._point._y;
                 return true;

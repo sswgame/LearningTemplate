@@ -28,6 +28,11 @@
 		<!-- 사람: 처음 팀 0(공격). Move 로 걷고 E(Interact)를 누르고 있어 설치 · 해체한다. -->
 		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
+				<_tags>
+					<_listTag>
+						<item>Bomb.Attacker</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
@@ -42,13 +47,6 @@
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="4" _sprintSpeed="4" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>Bomb.Attacker</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -56,6 +54,11 @@
 		     원점은 발이다. 상호작용의 눈(`_eyeOffset` 1.6 m)이 원점 위에 놓여, 원점이 몸 가운데면 지점이 손 닿는 거리(3 m) 밖이 된다. -->
 		<node id="4" name="Bot">
 			<GameObject _schemaVersion="0" _name="Bot" _bActive="true">
+				<_tags>
+					<_listTag>
+						<item>Bomb.Defender</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,0,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
@@ -64,13 +67,6 @@
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<InteractorComponent _localID="7301592846105370002" />
 					<InteractionBotComponent _localID="7301592846105370003" _reactionDelay="8" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>Bomb.Defender</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

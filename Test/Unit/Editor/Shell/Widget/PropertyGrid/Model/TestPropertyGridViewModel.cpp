@@ -6,9 +6,9 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -47,15 +47,15 @@ SW_TEST_CASE( PropertyGridViewModelTest, FreeTargetBindsItsInstanceAndIsNotAFavo
     sw::GameObjectManager manager;
     sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Owner" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    sw::TagComponent* pTag = pObject->addComponent<sw::TagComponent>();
-    SW_REQUIRE_NOT_NULL( pTag );
+    sw::CameraComponent* pCamera = pObject->addComponent<sw::CameraComponent>();
+    SW_REQUIRE_NOT_NULL( pCamera );
 
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget target{};
-    target._pInstance = pTag;
-    target._pType     = pTag->getTypeInfo();
+    target._pInstance = pCamera;
+    target._pType     = pCamera->getTypeInfo();
     SW_REQUIRE_TRUE( model.beginTarget( target ) );
-    SW_EXPECT_TRUE( model.getType() == pTag->getTypeInfo() );
+    SW_EXPECT_TRUE( model.getType() == pCamera->getTypeInfo() );
     SW_EXPECT_FALSE( model.isMultiEdit() );
 
     sw::editor::PropertyGridFavorites favorites{ sw::editor::PropertyGridFavorites::kPropertyFileName };
@@ -64,17 +64,17 @@ SW_TEST_CASE( PropertyGridViewModelTest, FreeTargetBindsItsInstanceAndIsNotAFavo
     params._window._bSkipOffscreen = SW_FALSE;
     sw::editor::PropertyGridViewState state;
     model.gather( params, state );
-    const sw::editor::PropertyValueRow* pRow = findPropertyValueRow( state, "_tags" );
+    const sw::editor::PropertyValueRow* pRow = findPropertyValueRow( state, "_priority" );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_bFavoriteTarget == SW_FALSE );
     sw::MutableObjectAddress instance{ nullptr };
     const sw::PropertyInfo*  pProp = nullptr;
     SW_REQUIRE_TRUE( model.tryGetRowValue( pRow->_rowID, instance, pProp ) );
-    SW_EXPECT_TRUE( instance.get() == static_cast<void*>( pTag ) );
+    SW_EXPECT_TRUE( instance.get() == static_cast<void*>( pCamera ) );
 
     // 씬 밖 대상은 고를 씬이 없다 — 활성 씬으로 넓히지 않는다.
     sw::editor::PropertyGridHandleState handleState{};
-    const auto                          described = model.describeComponentHandle( pTag->getTypeInfo()->_fullyQualifiedName, pTag->getHandle(), handleState );
+    const auto                          described = model.describeComponentHandle( pCamera->getTypeInfo()->_fullyQualifiedName, pCamera->getHandle(), handleState );
     SW_REQUIRE_TRUE( described.has_value() == false );
     SW_EXPECT_EQUAL( sw::string( "(no scene: cannot pick a component)" ), described.error() );
 
@@ -358,17 +358,17 @@ SW_TEST_CASE( PropertyGridViewModelTest, HandleStateSelectsTheComboWarning )
     sw::GameObjectManager manager;
     sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Owner" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    sw::TagComponent* pTag = pObject->addComponent<sw::TagComponent>();
-    SW_REQUIRE_NOT_NULL( pTag );
-    const sw::TypeInfo* pTagType = pTag->getTypeInfo();
-    SW_REQUIRE_NOT_NULL( pTagType );
-    const sw::ComponentHandle handle = pTag->getHandle();
+    sw::SignificanceSourceComponent* pSource = pObject->addComponent<sw::SignificanceSourceComponent>();
+    SW_REQUIRE_NOT_NULL( pSource );
+    const sw::TypeInfo* pSourceType = pSource->getTypeInfo();
+    SW_REQUIRE_NOT_NULL( pSourceType );
+    const sw::ComponentHandle handle = pSource->getHandle();
 
-    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, sw::ComponentHandle{} ) == State::Empty );
-    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, handle ) == State::Valid );
+    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pSourceType, sw::ComponentHandle{} ) == State::Empty );
+    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pSourceType, handle ) == State::Valid );
     SW_EXPECT_TRUE( Choice::computeHandleState( manager, *sw::CameraComponent::StaticType(), handle ) == State::WrongType );
     const sw::ComponentHandle gone = sw::ComponentHandle::makeOwned( handle.objectID(), handle.getComponentID() + 1000 );
-    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, gone ) == State::Missing );
+    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pSourceType, gone ) == State::Missing );
 }
 
 SW_TEST_FILE_END()

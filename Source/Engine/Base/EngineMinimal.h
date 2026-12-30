@@ -12,4 +12,5 @@
 
 #include "Engine/Base/EngineConstants.h"
 
+#include "Foundation/Base/GameObjectHandle.h"           // 오브젝트를 보관하는 헤더가 모두 쓴다(잎 헤더)
 #include "Foundation/Reflection/ReflectionEnumMacros.h" // 열거형 표식은 어느 헤더에서나 쓴다(잎 헤더, include 없음)

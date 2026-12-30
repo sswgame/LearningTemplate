@@ -164,7 +164,7 @@ namespace sw
          * @details 함께 내려가지 않는 오브젝트와 맺은 관계(탑승 · 쥠)를 여기서 푼다 — 뜬 뒤에 풀면 떠 둔 상태는 "맺어져 있다" 로 남아, 다시 오를 때 그 사이 떠난 상대를 되잡는다.
          */
         MulticastDelegate<void( const GameObjectUnloadInfo& )> _unloading;
-        /** @brief 이 오브젝트의 태그가 바뀌었다(인자는 바뀐 뒤의 태그). `TagComponent` 가 게임 스레드의 틱 밖에서 낸다. */
+        /** @brief 이 오브젝트의 태그가 바뀌었다(인자는 바뀐 뒤의 태그). `GameObjectManager::registerObjectTags` 가 게임 스레드의 틱 밖에서 낸다. */
         MulticastDelegate<void( const TagContainer& )> _tagsChanged;
         /**
          * @brief 이 오브젝트를 1인칭으로 보게 되었거나 그만두었다(인자는 지금 1인칭인지, 언리얼 `BecomeViewTarget` 자리). `MeshComponent::setFirstPersonViewOnObject` 가 게임 스레드의 틱 밖에서 낸다.

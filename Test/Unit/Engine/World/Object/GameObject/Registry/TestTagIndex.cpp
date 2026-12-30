@@ -3,7 +3,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -80,53 +79,54 @@ SW_TEST_CASE( TagIndexTest, AncestorBucketsRefreshWithTheChild )
     SW_EXPECT_TRUE( findSorted( manager, "Faction" ).empty() );
 }
 
-// 칸은 오브젝트마다 그 칸에 넣은 태그 컴포넌트 수를 센다 — 한 컴포넌트를 빼도 다른 컴포넌트가 넣은 줄은 남고, 질의는 오브젝트를 한 번만 돌려준다.
-// 많은 오브젝트가 한 칸을 나눠도 하나를 빼면 그것만 빠진다. 변이: 수를 세지 않고 오브젝트를 지우면 첫 `remove` 뒤 질의가 비어 진다.
-SW_TEST_CASE( TagIndexTest, BucketCountsEachTagComponentOfAnOwner )
+// 많은 오브젝트가 한 칸을 나눠도 하나를 빼면(태그 쓰기 · 파괴) 그것만 빠진다. 지운 오브젝트가 칸에 남으면 질의가 해제된 메모리를 돌려준다.
+SW_TEST_CASE( TagIndexTest, SharedBucketDropsOnlyTheRemovedObject )
 {
     GameObjectManager manager;
-    GameObject*       pShared = manager.createGameObject( hashed_string( "Shared" ) );
-    GameObject*       pOther  = manager.createGameObject( hashed_string( "Other" ) );
-    SW_REQUIRE_NOT_NULL( pShared );
-    SW_REQUIRE_NOT_NULL( pOther );
-    const TagContainer tags{ test::TestRunner::declareTestTag( "Count.Shared" ) };
-    GameObject firstOwner;
-    const TagComponent first{ firstOwner };
-    GameObject secondOwner;
-    const TagComponent second{ secondOwner };
-    GameObject thirdOwner;
-    const TagComponent third{ thirdOwner };
-    TagIndex           index;
-    index.update( first, pShared, tags );
-    index.update( second, pShared, tags );
-    index.update( third, pOther, tags );
+    GameObject*       pFirst  = manager.createGameObject( hashed_string( "First" ) );
+    GameObject*       pSecond = manager.createGameObject( hashed_string( "Second" ) );
+    GameObject*       pThird  = manager.createGameObject( hashed_string( "Third" ) );
+    SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr && pThird != nullptr );
+    const TagID tag = test::TestRunner::declareTestTag( "Count.Shared" );
+    pFirst->addTag( tag );
+    pSecond->addTag( tag );
+    pThird->addTag( tag );
+    SW_EXPECT_TRUE( findSorted( manager, "Count.Shared" ) == sorted( { pFirst, pSecond, pThird } ) );
 
-    vector<GameObject*> listObject;
-    index.findObjectsWithTags( tags, listObject );
-    SW_EXPECT_TRUE( sorted( listObject ) == sorted( { pShared, pOther } ) );
+    pThird->removeTag( tag );
+    SW_EXPECT_TRUE( findSorted( manager, "Count.Shared" ) == sorted( { pFirst, pSecond } ) );
 
-    index.remove( first );
-    index.findObjectsWithTags( tags, listObject );
-    SW_EXPECT_TRUE( sorted( listObject ) == sorted( { pShared, pOther } ) );
-
-    index.remove( third );
-    index.findObjectsWithTags( tags, listObject );
-    SW_EXPECT_TRUE( listObject == vector<GameObject*>{ pShared } );
-
-    index.remove( second );
-    index.findObjectsWithTags( tags, listObject );
-    SW_EXPECT_TRUE( listObject.empty() );
+    manager.destroyGameObject( pFirst );
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 미룬 파괴가 돈다
+    SW_EXPECT_TRUE( findSorted( manager, "Count.Shared" ) == vector<GameObject*>{ pSecond } );
 }
 
-// 풀 반환은 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 저작한 태그는 남긴다 — 실행 중에 붙은 태그 컴포넌트가 풀을 거절하게 하지 않는다.
+// 등록을 미루는 동안(씬 짓기 · 워커 로드) 쓴 태그는 컴포넌트 등록과 같은 줄에 서고, 바깥 짝이 끝날 때 색인에 든다. 그 전에 지운 오브젝트는 들지 않는다.
+SW_TEST_CASE( TagIndexTest, DeferredTagsEnterTheIndexWhenTheDeferralEnds )
+{
+    GameObjectManager manager;
+    const TagID       tag = test::TestRunner::declareTestTag( "Deferred.Unit" );
+    manager.beginDeferredRegistration();
+    GameObject* pObject = manager.createGameObject( hashed_string( "Unit" ) );
+    GameObject* pGone   = manager.createGameObject( hashed_string( "Gone" ) );
+    SW_REQUIRE_TRUE( pObject != nullptr && pGone != nullptr );
+    pObject->addTag( tag );
+    pGone->addTag( tag );
+    SW_EXPECT_TRUE( pObject->getTags().hasTag( tag ) );
+    SW_EXPECT_TRUE( findSorted( manager, "Deferred.Unit" ).empty() );
+    manager.destroyGameObject( pGone );
+    manager.endDeferredRegistration();
+    SW_EXPECT_TRUE( findSorted( manager, "Deferred.Unit" ) == vector<GameObject*>{ pObject } );
+}
+
+// 풀 반환은 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 처음 쓰기 전의 태그는 남긴다.
 SW_TEST_CASE( TagIndexTest, SpawnResetDropsRuntimeTags )
 {
     GameObjectManager manager;
     GameObject*       pEnemy = manager.createGameObject( hashed_string( "Enemy" ) );
+    SW_REQUIRE_NOT_NULL( pEnemy );
     pEnemy->addTag( "State.Test"_tag );
-    TagComponent* pTags = pEnemy->getComponent<TagComponent>();
-    SW_REQUIRE_NOT_NULL( pTags );
-    SW_EXPECT_TRUE( pTags->resetToSpawnState() == SpawnStateReset::Reset );
+    pEnemy->resetTagsToSpawnState();
     SW_EXPECT_FALSE( pEnemy->getTags().hasTag( "State.Test"_tag ) );
     SW_EXPECT_TRUE( findSorted( manager, "State.Test" ).empty() ); // 색인도 맞췄다
     pEnemy->addTag( "State.Test"_tag );
@@ -142,25 +142,25 @@ SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Loaded" ) );
     const bool        bLoaded = ObjectStateSerializer::load( pObject,
-                                                             R"(<GameObject _schemaVersion="0" _name="Loaded" _bActive="true"><_listComponent>)"
-                                                                    R"(<TagComponent><_tags><_listTag><item>Load.First</item><item>Load.Second</item><item>Load.First</item></_listTag></_tags></TagComponent>)"
-                                                                    R"(</_listComponent></GameObject>)",
+                                                             R"(<GameObject _schemaVersion="0" _name="Loaded" _bActive="true">)"
+                                                                    R"(<_tags><_listTag><item>Load.First</item><item>Load.Second</item><item>Load.First</item></_listTag></_tags>)"
+                                                                    R"(<_listComponent /></GameObject>)",
                                                              SerializeFormat::XML,
                                                              ObjectLoadContext{ SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( bLoaded );
-    const TagComponent* pTags = pObject->getComponent<TagComponent>();
-    SW_REQUIRE_NOT_NULL( pTags );
-    const vector<TagID>& listTag = pTags->getTags().getTags();
+    const TagContainer&  tags    = pObject->getTags();
+    const vector<TagID>& listTag = tags.getTags();
     SW_EXPECT_EQUAL( size_t{ 2 }, listTag.size() );
     SW_EXPECT_TRUE( std::is_sorted( listTag.begin(), listTag.end() ) );
-    SW_EXPECT_TRUE( pTags->getTags().hasTag( first, TagMatch::Exact ) );
-    SW_EXPECT_TRUE( pTags->getTags().hasTag( second, TagMatch::Exact ) );
+    SW_EXPECT_TRUE( tags.hasTag( first, TagMatch::Exact ) );
+    SW_EXPECT_TRUE( tags.hasTag( second, TagMatch::Exact ) );
+    SW_EXPECT_TRUE( findSorted( manager, "Load.First" ) == vector<GameObject*>{ pObject } ); // 읽기 끝이 색인에 넣었다
 
     const TagContainer withInvalid{ TagID{}, first };
     SW_EXPECT_EQUAL( 1u, withInvalid.getTagCount() );
 }
 
-// 결함: 정렬은 TagComponent 의 onPostLoad 만 해서, 다른 칸(TurretComponent `_targetTags` 등)의 태그 목록은 적힌 차례로 남았다.
+// 결함: 정렬은 오브젝트 태그의 로드 뒤 처리만 해서, 다른 칸(TurretComponent `_targetTags` 등)의 태그 목록은 적힌 차례로 남았다.
 // 이제 TagContainer 의 읽은 뒤 처리기가 어느 칸이든 읽기 끝에서 세운다.
 SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
 {

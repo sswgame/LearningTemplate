@@ -242,6 +242,12 @@
 		</node>
 		<node id="17" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
+				<_tags>
+					<_listTag>
+						<item>Player</item>
+						<item>Tool.Axe</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
@@ -269,14 +275,6 @@
 							<EmoteDef _button="Outdoors.Greet" _state="Interact" _loopMode="Once" />
 						</_listEmote>
 					</EmoteComponent>
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>Player</item>
-								<item>Tool.Axe</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:772d2fe8bb2a4a2ab5e16f434628f66a" />
 					<MinimapComponent _localID="14348804441869400080" _panelName="Minimap" _range="20" _bRotateWithView="false" _captureCamera="19" />
 				</_listComponent>

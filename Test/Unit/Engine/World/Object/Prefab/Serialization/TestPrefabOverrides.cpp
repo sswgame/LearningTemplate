@@ -155,6 +155,24 @@ SW_TEST_CASE( PrefabOverridesTest, ChangedChildElementReplacesOnlyItself )
     SW_EXPECT_TRUE( string_view( light.findAttribute( "_intensity" ) ) == "1" );
 }
 
+// 오브젝트 자기 칸의 자식 원소(태그 목록)도 덮어쓰기로 왕복한다 — 프리팹에 없는 것이면 더하고, 다시 구해도 같다.
+SW_TEST_CASE( PrefabOverridesTest, ObjectTagsRoundTripAsAnObjectOverride )
+{
+    string instance = Util::kBase;
+    instance.replace( instance.find( "<Extra" ), 6, "<_tags><_listTag><item>Player</item></_listTag></_tags><Extra" );
+    const string overrides = Util::makeOverrides( instance, Util::kBase );
+    SW_REQUIRE_TRUE( overrides.find( "<Object>" ) != string::npos );
+
+    XMLDocument doc;
+    Util::populate( doc, overrides );
+    SW_EXPECT_TRUE( string_view( doc.getRoot().findChild( "_tags" ).findChild( "_listTag" ).findChild( "item" ).getText() ) == "Player" );
+    SW_EXPECT_EQUAL( 3u, Util::countComponents( doc ) );
+
+    string rebuilt;
+    SW_REQUIRE_TRUE( PrefabOverrides::tryMakeInstanceState( Util::kBase, overrides, "Inst", rebuilt ) );
+    SW_EXPECT_TRUE( Util::makeOverrides( rebuilt, Util::kBase ) == overrides );
+}
+
 SW_TEST_CASE( PrefabOverridesTest, RemovedComponentStaysRemoved )
 {
     const string instance = R"(<GameObject _schemaVersion="0" _name="Base" _bActive="true" _tag="a">

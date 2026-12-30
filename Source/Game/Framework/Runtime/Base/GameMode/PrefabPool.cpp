@@ -68,6 +68,7 @@ namespace sw
             if ( bAttached && pComponent->resetToSpawnState() == SpawnStateReset::Unsupported )
                 return pComponent;
         }
+        object.resetTagsToSpawnState(); // 컴포넌트의 되돌리기가 태그를 쓸 수 있어 뒤에 한다
         vector<GameObject*> listChild;
         object.getChildren( listChild );
         for ( GameObject* pChild : listChild )

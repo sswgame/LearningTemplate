@@ -16,6 +16,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/Tick/TickItem.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
@@ -28,13 +29,11 @@ namespace sw
     struct float3;
     struct GameObjectEvents;
     struct ObjectIdentity;
-    struct TagID;
 
     class GameObjectManager;
     class ObjectStateSerializer;
     class PoolAllocator;
     class SceneComponent;
-    class TagContainer;
     class TickContext;
     class TickRegistry;
 
@@ -330,17 +329,19 @@ namespace sw
         /** @brief primary SceneComponent 의 월드 위치입니다. 씬 컴포넌트가 없으면 비어 있습니다. */
         [[nodiscard]] optional<float3> findWorldPosition() const;
 
-        /** @brief 태그를 추가합니다. TagComponent 가 없으면 만듭니다. */
+        /** @brief 태그를 추가하고 태그 색인(`TagIndex`)을 맞춥니다. 틱 중이면 틱 뒤로 미룹니다. */
         void addTag( TagID tag );
-        /** @brief 태그를 제거합니다. TagComponent 가 없으면 아무것도 하지 않습니다. */
+        /** @brief 태그를 제거하고 태그 색인을 맞춥니다. 틱 중이면 틱 뒤로 미룹니다. */
         void removeTag( TagID tag );
+        /** @brief 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 처음 쓰기 전의 태그로 되돌립니다(풀 반환). 쓴 적이 없으면 그대로입니다. 틱 밖 게임 스레드에서 부른다. */
+        void resetTagsToSpawnState();
         /**
-         * @brief TagComponent 의 태그 컨테이너입니다. 없으면 빈 컨테이너입니다. 읽기 전용이며, 쓰기는 `addTag`, `removeTag`, `clearTags` 로만 합니다.
+         * @brief 이 오브젝트의 태그 컨테이너입니다(언리얼 `AActor::Tags` · 유니티 `GameObject.tag` 자리). 읽기 전용이며, 쓰기는 `addTag`, `removeTag` 로만 합니다.
          * @details 질의는 이 컨테이너 하나에 한다(`getTags().hasTag( tag, match )` · `query.matches( getTags() )`). 오브젝트에 같은 뜻의 질의 함수를 따로 두지 않는다.
          *          태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로 병렬 틱에서 남의 오브젝트를 읽어도 된다.
          *          컨테이너를 쓰기용으로 내주지 않는다. 내주면 미루기 규칙을 거치지 않고 살아 있는 컨테이너에 쓰게 된다.
          */
-        const TagContainer& getTags() const;
+        const TagContainer& getTags() const { return _tags; }
 
         /**
          * @brief 타입 T 컴포넌트를 추가합니다.
@@ -551,8 +552,8 @@ namespace sw
 
         /** @brief componentID 로 소유 컴포넌트를 찾습니다. */
         Component* findComponentByID( uint64 componentID, bool bIncludePendingDestroy = false ) const;
-        /** @brief 상태를 되돌리는 로드가 컴포넌트를 모두 해제합니다. 컴포넌트 틱 중이면 `removeComponent` 처럼 틱 뒤로 미룹니다. */
-        void clearComponents( const StateLoadKey& /*key*/ ) { clearComponents(); }
+        /** @brief 상태를 되돌리는 로드가 읽기 전에 컴포넌트를 모두 해제하고 태그를 비웁니다. 컴포넌트 틱 중이면 컴포넌트 해제는 `removeComponent` 처럼 틱 뒤로 미룹니다. */
+        void clearState( const StateLoadKey& key );
 
         /** @brief 게임 오브젝트를 해제합니다. */
         ~GameObject();
@@ -574,6 +575,10 @@ namespace sw
         static void countComponentLookup();
         /** @brief 이 오브젝트의 틱 멤버십이 바뀌었다고 레지스트리에 알립니다. 다음 틱 전에 항목을 다시 만듭니다. */
         void markTickOrderDirty();
+        /** @brief 실행 중의 첫 태그 쓰기 앞에서 지금 태그를 스폰 태그로 적습니다. 저작 값은 직렬화기가 `_tags` 를 직접 채우므로 이 길을 지나지 않습니다. */
+        void captureSpawnTags();
+        /** @brief 태그 색인의 칸을 지금 태그에 맞춥니다(매니저가 없으면 할 일이 없다). `_tags` 를 바꾸는 곳은 모두 이 함수를 부릅니다. */
+        void syncTagIndex();
         /**
          * @brief 삭제 예정 표시를 이 호출이 처음으로 했는지 반환합니다. 표시하기 전에 모든 컴포넌트를 삭제 예정으로 표시합니다.
          * @details `isPendingDestroy()` 로 확인한 뒤 표시하는 두 단계는 원자적이지 않다. 두 스레드가 그 사이를 동시에 통과하면 파괴 목록에 같은
@@ -667,6 +672,9 @@ namespace sw
         atomic<bool>           _bIsPendingDestroy;    ///< 삭제 예정(묘비) 표시
         atomic<bool>           _bRenderHidden;        ///< `setRenderHidden` — 저장하지 않는다
         uint32                 _managerIndex;         ///< 저장소(`GameObjectManager`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
+        PROPERTY()
+        TagContainer             _tags{};     ///< 태그(`getTags`)
+        unique_ptr<TagContainer> _pSpawnTags; ///< 실행 중에 처음 쓰기 전의 태그다(`resetTagsToSpawnState`). 쓴 적이 없으면 nullptr 이다
         /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다.
         /// 바이너리 스트림과 배치 해시가 칸의 형식 이름을 담으므로(`BinarySerializer` · `TypeInfo::getSchemaLayoutHash`) 다른 형식의 칸으로 옮기면 세이브 · 쿠킹본이 달라진다.
         PROPERTY()

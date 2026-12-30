@@ -10,9 +10,9 @@
 
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -196,10 +196,10 @@ SW_TEST_CASE( InspectorMultiSelectionTest, UnsharedCountIgnoresSecondComponentOf
     sw::vector<sw::editor::EditorMultiEditGroup> listCommon;
 
     // 둘 다 같은 타입을 둘씩 가졌다 — 공통 하나, 공통 아닌 것 없음
-    SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::TagComponent>() );
-    SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::TagComponent>() );
-    SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::TagComponent>() );
-    SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::TagComponent>() );
+    SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::SignificanceSourceComponent>() );
+    SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::SignificanceSourceComponent>() );
+    SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::SignificanceSourceComponent>() );
+    SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::SignificanceSourceComponent>() );
     sw::editor::EditorMultiEditGroup::collectCommonComponents( listObject, listCommon );
     SW_REQUIRE_EQUAL( listCommon.size(), size_t{ 1 } );
     SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pFirst, listCommon ), size_t{ 0 } );

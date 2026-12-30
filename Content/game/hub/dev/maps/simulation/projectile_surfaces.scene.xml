@@ -91,12 +91,10 @@
 		</node>
 		<node id="8" name="PierceTarget">
 			<GameObject _schemaVersion="0" _name="PierceTarget" _bActive="true">
+				<_tags><_listTag><item>Player</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,1,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags><_listTag><item>Player</item></_listTag></_tags>
-					</TagComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -129,12 +127,10 @@
 		</node>
 		<node id="11" name="BlastTarget">
 			<GameObject _schemaVersion="0" _name="BlastTarget" _bActive="true">
+				<_tags><_listTag><item>Player</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="10.5,1,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.6" _gpuSpinSeed="0" _bVisible="true" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags><_listTag><item>Player</item></_listTag></_tags>
-					</TagComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

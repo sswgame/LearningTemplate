@@ -30,6 +30,11 @@
 		<!-- 마을 앞 보급 상자 — 기수가 R(West.Carry)로 들고 다시 눌러 내려놓는다(automation/wildwest_carry). 시작 자리 화면 밖이고 다른 시나리오의 순간이동 자리와 떨어져 있다. 층 Debris 라 든 동안 기수를 밀지 않는다. -->
 		<node id="116" name="SupplyCrate">
 			<GameObject _schemaVersion="0" _name="SupplyCrate" _bActive="true" _bAlwaysLoaded="true">
+				<_tags>
+					<_listTag>
+						<item>West.Carryable</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 					                    _bActive="true"
@@ -63,13 +68,6 @@
 					               _boundsRadius="0.257"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>West.Carryable</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

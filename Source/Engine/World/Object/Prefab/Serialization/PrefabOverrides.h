@@ -35,10 +35,10 @@ namespace sw
      * @details 그래서 프리팹을 고치면 다음 로드에서 놓인 인스턴스에 퍼지고, 인스턴스가 덮어쓴 값은 그대로 남습니다.
      *
      *          형식(`<PrefabOverrides>`)은 네 종류의 자식을 둡니다.
-     *          - `<Object _bActive="false"/>` — 오브젝트 자기 칸 가운데 프리팹과 다른 것. 이름(`_name`)은 씬 오브젝트가 들고 있어 넣지 않습니다.
+     *          - `<Object _bActive="false"><_tags>…</_tags></Object>` — 오브젝트 자기 칸(속성 값 · 자식 원소) 가운데 프리팹과 다른 것. 이름(`_name`)은 씬 오브젝트가 들고 있어 넣지 않습니다.
      *          - `<Remove key="#9db080fc534fcdd9"/>` — 프리팹에 있는데 인스턴스가 지운 컴포넌트.
      *          - `<Override key="#edcbb43a3dfead50"><SpriteComponent _localPosition="1,0,0"/></Override>` — 프리팹 컴포넌트 가운데 값이 다른 칸만.
-     *          - `<Add after="#0244d8c8807cd288"><TagComponent _localID="…" .../></Add>` — 인스턴스가 더한 컴포넌트(전체 상태). `after` 는 인스턴스 목록에서 바로 앞에 있던
+     *          - `<Add after="#0244d8c8807cd288"><AudioComponent _localID="…" .../></Add>` — 인스턴스가 더한 컴포넌트(전체 상태). `after` 는 인스턴스 목록에서 바로 앞에 있던
      *            물려받은 컴포넌트의 키이고, 얹을 때 그 뒤에 들어갑니다. 앞에 물려받은 것이 없으면 `after` 가 없고 맨 앞에, 그 키가 프리팹에서 사라졌으면 끝에 붙습니다.
      *          - `<Part path="#<노드 id>/#<노드 id>"><PrefabOverrides>…</PrefabOverrides></Part>` — 인스턴스 안 중첩 부품에 덮어쓴 것(`PrefabPartOverride`). 루트 상태를 만드는
      *            `tryMakeInstanceState` 는 읽지 않고, 부품을 스폰하는 `PrefabCache::spawnNestedInstances` 가 읽습니다. 씬 오브젝트와 프리팹의 중첩 노드가 같은 형식을 씁니다.
