@@ -268,9 +268,7 @@ namespace sw
         painter.setDrawList( outCanvas );
         outCanvas.appendDrawList( output );
         state._bOutputStale = SW_FALSE;
-        // 그리기 목록은 이번 순회가 다 봤다(안 보이는 위젯 아래는 비트가 남아 다시 보일 때 칠한다).
-        state._listDirty.clear();
-        // 글리프 래스터화 예산이 차서 글리프를 미룬 위젯은 다음 프레임에 다시 칠한다. 위 비움 뒤에 무효화해야 목록과 트리의 "바뀜" 표시가 남는다.
+        // 글리프 래스터화 예산이 차서 글리프를 미룬 위젯은 다음 프레임에 다시 칠한다. 위에서 내린 뒤에 무효화해야 트리의 "바뀜" 표시가 남는다.
         for ( const UIPaintRepaintItem& item : buffers._listRepaint )
         {
             if ( item._deferredGlyphCount == 0 )

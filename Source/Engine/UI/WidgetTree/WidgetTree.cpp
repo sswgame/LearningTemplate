@@ -61,7 +61,6 @@ namespace sw
         }
         _layout._listDirtyRoot.clear();
         _style._listDirty.clear();
-        _paint._listDirty.clear();
         _root = std::move( root );
         if ( _root != nullptr )
         {
@@ -116,9 +115,6 @@ namespace sw
         _paint._bOutputStale = SW_TRUE; // 무엇이든 바뀌면 다음 그리기는 트리를 순회한다(자식을 떼기만 한 경우도 포함하며, 레이아웃만 무효화한다)
         if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Visibility ) )
             widget._dirtyFlags |= WidgetDirty::Layout | WidgetDirty::Paint; // Collapsed 를 오가면 위치가 바뀌므로 보수적으로 레이아웃도 무효화한다
-        const WidgetDirty kPaintLike = WidgetDirty::Paint | WidgetDirty::Transform | WidgetDirty::Opacity;
-        if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, kPaintLike ) && EnumUtil::hasAnyFlag( previous, kPaintLike ) == false )
-            _paint._listDirty.push_back( widget._id );
         if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Style ) && EnumUtil::hasAnyFlag( previous, WidgetDirty::Style ) == false )
             _style._listDirty.push_back( widget._id );
         // 배치만: 크기는 그대로라 위로 번지지 않는다. 이 위젯을 지난 위치에 다시 배치할 루트로 적는다(스크롤 오프셋).
@@ -161,7 +157,6 @@ namespace sw
         }
         _layout._listDirtyRoot.clear();
         _style._listDirty.clear();
-        _paint._listDirty.clear();
         _paint._bOutputStale = SW_TRUE;
     }
 

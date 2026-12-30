@@ -47,7 +47,6 @@ namespace
         static constexpr const utf8* kMapIDToWidgetField = "_mapIDToWidget";
         static constexpr const utf8* kLayoutField        = "_layout";
         static constexpr const utf8* kStyleField         = "_style";
-        static constexpr const utf8* kPaintField         = "_paint";
         static constexpr const utf8* kClearAllDirty      = "clearAllDirty";
 
         static uint32 getWidgetCount( const WidgetTree& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<WidgetID, Widget*>>( self, kMapIDToWidgetField ).size() ); }
@@ -55,10 +54,9 @@ namespace
         static bool hasPendingJobs( const WidgetTree& self )
         {
             const bool bLayout = test::ReflectedFieldRead::readReference<WidgetTree::LayoutState>( self, kLayoutField )._listDirtyRoot.empty() == false;
-            const bool bStyle  = test::ReflectedFieldRead::readReference<WidgetTree::StyleState>( self, kStyleField )._listDirty.empty() == false;
-            return bLayout || bStyle || getPaintDirtyWidgets( self ).empty() == false;
+            return bLayout || getStyleDirtyWidgets( self ).empty() == false;
         }
-        static const vector<WidgetID>& getPaintDirtyWidgets( const WidgetTree& self ) { return test::ReflectedFieldRead::readReference<WidgetTree::PaintState>( self, kPaintField )._listDirty; }
+        static const vector<WidgetID>& getStyleDirtyWidgets( const WidgetTree& self ) { return test::ReflectedFieldRead::readReference<WidgetTree::StyleState>( self, kStyleField )._listDirty; }
         static void                    clearAllDirty( WidgetTree& self ) { test::ReflectedMethod<void()>::call( self, kClearAllDirty ); }
     };
 
@@ -884,10 +882,13 @@ SW_TEST_CASE( WidgetTreeTest, InvalidationCollectsJobsUntilCleared )
     SW_EXPECT_FALSE( WidgetTreeTestAccess::hasPendingJobs( grid._tree ) );
 
     grid._pA->invalidate( WidgetDirty::Paint );
+    SW_EXPECT_TRUE( WidgetTestAccess::getDirtyFlags( *grid._pA ) == WidgetDirty::Paint ); // 그리기는 비트만 보고 순회하므로 목록에 적지 않는다
+    SW_EXPECT_FALSE( WidgetTreeTestAccess::hasPendingJobs( grid._tree ) );
+    grid._pA->invalidate( WidgetDirty::Style );
     SW_EXPECT_TRUE( WidgetTreeTestAccess::hasPendingJobs( grid._tree ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, WidgetTreeTestAccess::getPaintDirtyWidgets( grid._tree ).size() );
-    grid._pA->invalidate( WidgetDirty::Paint );
-    SW_EXPECT_EQUAL( size_t{ 1 }, WidgetTreeTestAccess::getPaintDirtyWidgets( grid._tree ).size() ); // 같은 위젯은 한 번이다
+    SW_EXPECT_EQUAL( size_t{ 1 }, WidgetTreeTestAccess::getStyleDirtyWidgets( grid._tree ).size() );
+    grid._pA->invalidate( WidgetDirty::Style );
+    SW_EXPECT_EQUAL( size_t{ 1 }, WidgetTreeTestAccess::getStyleDirtyWidgets( grid._tree ).size() ); // 같은 위젯은 한 번이다
 
     WidgetTreeTestAccess::clearAllDirty( grid._tree );
     SW_EXPECT_FALSE( WidgetTreeTestAccess::hasPendingJobs( grid._tree ) );

@@ -87,7 +87,6 @@ namespace sw
         /** @struct PaintState @brief 그리기 순회가 프레임 사이에 트리에 남기는 값입니다(`UIPaintPass`). 지난 출력을 그대로 낼 수 있는지를 이것으로 판정합니다. */
         struct PaintState
         {
-            vector<WidgetID>           _listDirty{};             ///< 그리기 무효화가 걸린 위젯입니다.
             unique_ptr<CanvasDrawList> _output{};                ///< 지난 순회가 이어 붙인 트리 전체의 목록입니다(바뀐 것이 없으면 순회하지 않고 이것을 냅니다).
             float32                    _uiScale{ 0.0f };         ///< 지난 순회의 UI 배율입니다(바뀌면 픽셀이 바뀌므로 모든 그리기 캐시를 다시 만듭니다).
             uint32                     _atlasGeneration{ 0 };    ///< 지난 순회의 글리프 아틀라스 세대입니다(바뀌면 텍스트 위젯을 다시 칠합니다).
