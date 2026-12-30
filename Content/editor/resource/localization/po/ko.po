@@ -5715,6 +5715,7 @@ msgstr "마스크"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp
+#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 msgctxt "EdWidget.Name"
 msgid "Name"
 msgstr "이름"

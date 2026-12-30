@@ -694,13 +694,13 @@
 		</entry>
 		<entry key="EdPlugin.RetargetLoaded" source="Loaded">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.RetargetNewProfile"
 		       source="New profile - set both skeletons and the root and pelvis pairs, then save">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.RetargetNotSaved" source="Not saved: {reason}">
@@ -715,12 +715,12 @@
 		</entry>
 		<entry key="EdPlugin.RetargetUndoStepUnreadable" source="This undo step could not be read - see the log">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.RetargetUnreadable" source="The retarget profile could not be read - see the log">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.RetargetWriteFailed" source="The profile could not be written (see the log)">

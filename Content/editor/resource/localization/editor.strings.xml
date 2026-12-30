@@ -5807,6 +5807,7 @@
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.NewActionName" source="New Action Name">
