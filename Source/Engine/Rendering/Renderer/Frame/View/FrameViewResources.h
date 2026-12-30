@@ -1,6 +1,6 @@
 /**
  * @file FrameViewResources.h
- * @brief 뷰 하나의 GPU 자원 수명입니다 — 트랜지언트 첨부 풀(파이프라인이 선언한 것을 뷰 크기로), TAA · 깊이 히스토리, 가림 타일, 후처리 기록, 프레임마다의 패스 고르기.
+ * @brief 뷰 하나의 GPU 자원 수명입니다 — 트랜지언트 첨부 풀(파이프라인이 선언한 것을 뷰 크기로), TAA · 깊이 히스토리, 가림 타일, 후처리 기록, 컬링 상수, 투명 차례, 프레임마다의 패스 고르기.
  * @details 첨부는 구성이 바뀔 때만 다시 만들어진다(뷰 크기 · 파이프라인 · 그림자 품질). 소유는 뷰의 `TransientAttachmentPool` 이 하고 여기서는 "무엇을 얼마나 만들지" 를
  *          파이프라인 선언에서 읽어 채운다. 모두 셋업 단계(기록 전)의 일이다 — 기록 중에는 버퍼 · 텍스처 생성과 bindless 등록을 할 수 없다.
  *          언리얼 RDG 의 뷰별 외부 텍스처(`FSceneViewState` 의 히스토리)와 트랜지언트 풀을 한 자리에 둔 것과 같다.
@@ -26,8 +26,10 @@ namespace sw
     class FrameAutoExposure;
     class FrameUpscale;
     class FrameViewHistory;
+    class GPUScene;
     class IRHIDevice;
     class RenderPipelineAsset;
+    class RHIUploadPhase;
     class TransientAttachmentPool;
 
     /**
@@ -102,6 +104,17 @@ namespace sw
         const FrameViewCapture& getViewCapture() const { return _viewCapture; }
         /** @brief 뷰 하나의 트랜지언트 · 히스토리 · 가림 타일 · 후처리 기록을 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */
         void releaseViewTransients( FrameViewTarget& view );
+        /** @brief 뷰 @p view 의 컬링 · 정렬 · 그림자 컬링 상수 버퍼를 갖춥니다(주 시점 · 추가 뷰 같음). 만들지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool ensureViewCullBuffers( FrameViewTarget& view );
+        /**
+         * @brief 스냅샷(@p gpuScene)에 든 이 뷰의 투명 순서를 뷰 자원(순번 테이블, 슬롯 스트림, 배치 순서)에 옮깁니다. 없으면 주 순서로 그립니다.
+         * @details GPU 정렬 백엔드는 순번 테이블을 정렬 디스패치에 쓰고, 컬링이 없는 백엔드는 배치 안을 뷰 순서로 다시 배치한 슬롯 스트림을 드로우에 쓴다. 업로드 뒤, 기록 전에 부른다.
+         */
+        void applyViewTransparentOrder( const RHIUploadPhase& phase, const GPUScene& gpuScene, FrameViewTarget& view );
+        /** @brief 컬링 · 정렬 상수 버퍼와 투명 차례를 놓습니다 — 풀 크기와 무관한 뷰 자원이라 셰이더 핫 리로드처럼 패스 자원만 다시 만드는 때도 놓는다. 디바이스가 없으면 핸들만 잊습니다. */
+        void releaseViewDrawInputs( FrameViewTarget& view );
+        /** @brief 추가 뷰 하나를 통째로 놓습니다 — 트랜지언트 · 컬링 상수 · 투명 차례 · 직렬 커맨드 리스트 · 빌린 렌더 텍스처. */
+        void releaseView( FrameViewTarget& view );
         /**
          * @brief 이 뷰가 이번 프레임에 기록할 풀스크린 패스를 고릅니다. 꺼진 효과는 출력이 원본을 가리키거나(`BypassesToSource`) 없고(`OmittedWhenOff`),
          *        읽는 패스가 모두 빠진 풀스크린 패스(블룸이 꺼진 뷰의 BloomDownsample)도 빠집니다. 도는 패스가 쓰는 첨부는 처음이면 만들고, 오래 쓰지 않은 첨부는 놓습니다.
@@ -162,11 +175,13 @@ namespace sw
         const RenderFrameSettings& _frameSettings; ///< 렌더러의 프레임 설정 사본(`FrameRenderState::_settings`) — 후처리 품질 · 모션 블러 · 그림자 맵 크기
         FrameAutoExposure&         _autoExposure;
         FrameUpscale&              _upscale;
-        FrameViewCapture           _viewCapture;                    ///< 찍는 뷰의 첨부를 되읽는다 — 그 뷰의 첨부를 놓을 때 함께 버린다
-        SharedTransientTexturePool _sharedTransientPool;            ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
-        vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
-        vector<uint8>              _listScratchNeededIfVisible;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
-        vector<uint8>              _listScratchWrittenAttachment;   ///< 선언한 첨부 자리마다 "이번 프레임에 도는 패스가 쓴다"(뷰마다 다시 쓴다)
-        uint32                     _skyCloudResolutionDivisor{ 0 }; ///< 볼륨 구름 첨부의 나눗수(`setSkyCloudResolutionDivisor`). 볼륨 구름이 있는 프레임의 하늘 적용이 정한 뒤에만 첨부를 만든다
+        FrameViewCapture           _viewCapture;                  ///< 찍는 뷰의 첨부를 되읽는다 — 그 뷰의 첨부를 놓을 때 함께 버린다
+        SharedTransientTexturePool _sharedTransientPool;          ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
+        vector<uint8>              _listScratchNeededAttachment;  ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
+        vector<uint8>              _listScratchNeededIfVisible;   ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
+        vector<uint8>              _listScratchWrittenAttachment; ///< 선언한 첨부 자리마다 "이번 프레임에 도는 패스가 쓴다"(뷰마다 다시 쓴다)
+        /// @brief 컬링이 없는 백엔드에서 추가 뷰의 꼬리 슬롯을 만드는 임시 배열입니다(`applyViewTransparentOrder`, 뷰마다 다시 쓴다).
+        vector<uint32> _listScratchTailSlot;
+        uint32         _skyCloudResolutionDivisor{ 0 }; ///< 볼륨 구름 첨부의 나눗수(`setSkyCloudResolutionDivisor`). 볼륨 구름이 있는 프레임의 하늘 적용이 정한 뒤에만 첨부를 만든다
     };
 } // namespace sw

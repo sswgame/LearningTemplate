@@ -48,49 +48,49 @@ namespace sw
 
     void HZBOcclusion::registerFrameResources( RenderGraphImportedResourceTable& table, uint32 viewSlot, const FrameViewTarget& target )
     {
-        if ( target._hzb.isValid() == false || target._occlusionTiles.isValid() == false )
+        if ( target._depthHistory.hasHZB() == false )
             return;
         // 프레임 시작의 상태는 셰이더 읽기다(지난 프레임 컬링 · 반사가 읽었다) — 아니어도 첫 사용(짓기, UAV)이 달라 전이는 늘 나간다.
-        table.registerBuffer( ViewGraphResource::getHZB()._name, viewSlot, target._hzb, RenderGraphAccess::ShaderRead );
-        table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, viewSlot, target._occlusionTiles, RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::getHZB()._name, viewSlot, target._depthHistory._hzb, RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, viewSlot, target._depthHistory._occlusionTiles, RenderGraphAccess::ShaderRead );
     }
 
     bool HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
                                const float4x4& viewProj, bool bWriteTiles, FrameViewTarget& target ) const
     {
-        target._bHZBValid = SW_FALSE;
+        target._depthHistory._bHZBValid = SW_FALSE;
         // 버퍼가 없는 뷰는 등록하지 않았다(`registerFrameResources`) 짓지 않는다. 있는데 선언 · 등록이 없으면 그래프가 전이를 내지 않았으므로 짓지 않는다(오류는 문맥이 남겼다).
         // 프레임 패스는 파이프라인 XML 의 `HZBBuild` 가, 뷰 패스는 부르는 패스 종류가 두 이름을 UAV 로 선언한다.
         const RenderGraphBufferUAV pyramid     = ViewGraphResource::getHZB();
-        const bool                 bHasBuffers = target._hzb.isValid() && target._occlusionTiles.isValid();
+        const bool                 bHasBuffers = target._depthHistory.hasHZB();
         const bool                 bDeclared   = bHasBuffers && graphContext.getBuffer( pyramid, viewSlot ) != nullptr && graphContext.getBuffer( ViewGraphResource::getOcclusionTiles(), viewSlot ) != nullptr;
         if ( graphContext.getCommandList() == nullptr || bDeclared == false )
             return false;
         IRHIPassCommandList& cmd    = *graphContext.getCommandList();
         const HZBLayout      layout = HZBLayout::make( depthWidth, depthHeight );
-        const bool           bReady = pipeline.isValid() && target._depthHistory.isValid();
+        const bool           bReady = pipeline.isValid() && target._depthHistory._copy.isValid();
         if ( bReady == false || layout._mipCount == 0 )
             return false;
-        if ( layout._texelCount > target._hzb._capacityElements )
+        if ( layout._texelCount > target._depthHistory._hzb._capacityElements )
         {
             // 버퍼는 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`) — 사각형은 그보다 크지 않다. 여기 오면 두 곳의 크기가 어긋났다.
             SW_LOG_ERROR_ONCE_ID( "HZBOcclusion.PyramidOverCapacity", "HZB pyramid for %#x%# needs %# texels but the buffer holds %# - this view builds no HZB", depthWidth, depthHeight,
-                                  layout._texelCount, target._hzb._capacityElements );
+                                  layout._texelCount, target._depthHistory._hzb._capacityElements );
             return false;
         }
 
         // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
         ComputeShaderParameters<HZBBuildShader> parameters;
-        parameters._hzb        = target._hzb._uav;
-        parameters._tileDepths = target._occlusionTiles._uav;
+        parameters._hzb        = target._depthHistory._hzb._uav;
+        parameters._tileDepths = target._depthHistory._occlusionTiles._uav;
         if ( parameters.apply( cmd, pipeline ) == false )
             return false;
         shadermath::HZBBuildRootConstants constants{};
-        constants._depthIndex  = cmd.bindComputeRWTexture( HZBBuildShader::kDepthHistorySlot, target._depthHistory._uav );
+        constants._depthIndex  = cmd.bindComputeRWTexture( HZBBuildShader::kDepthHistorySlot, target._depthHistory._copy._uav );
         constants._depthWidth  = depthWidth;
         constants._depthHeight = depthHeight;
-        constants._tileColumns = bWriteTiles ? target._occlusionColumns : 0u;
-        constants._tileRows    = bWriteTiles ? target._occlusionRows : 0u;
+        constants._tileColumns = bWriteTiles ? target._depthHistory._occlusionColumns : 0u;
+        constants._tileRows    = bWriteTiles ? target._depthHistory._occlusionRows : 0u;
         for ( uint32 mip = 0; mip < layout._mipCount; ++mip )
         {
             // 밉 m 은 밉 m-1 을 읽는다 — 앞 디스패치의 쓰기가 끝나야 한다(같은 버퍼라 상태 전이로는 알 수 없다).
@@ -99,14 +99,14 @@ namespace sw
             constants._mip               = mip;
             const HZBLayout::Mip& level  = layout._arrMip[mip];
             const bool            bTiles = mip == HZBLayout::kTileMip && constants._tileColumns > 0;
-            const uint32          countX = bTiles && target._occlusionColumns > level._width ? target._occlusionColumns : level._width;
-            const uint32          countY = bTiles && target._occlusionRows > level._height ? target._occlusionRows : level._height;
+            const uint32          countX = bTiles && target._depthHistory._occlusionColumns > level._width ? target._depthHistory._occlusionColumns : level._width;
+            const uint32          countY = bTiles && target._depthHistory._occlusionRows > level._height ? target._depthHistory._occlusionRows : level._height;
             cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
             cmd.dispatchThreads( countX, countY, 1 );
         }
-        target._hzbLayout   = layout;
-        target._hzbViewProj = viewProj;
-        target._bHZBValid   = SW_TRUE;
+        target._depthHistory._hzbLayout   = layout;
+        target._depthHistory._hzbViewProj = viewProj;
+        target._depthHistory._bHZBValid   = SW_TRUE;
         return true;
     }
 
@@ -177,9 +177,9 @@ namespace sw
         }
 
         // 이번 프레임에 타일을 짓지 않았으면 복사할 것이 없다. 격자 크기가 바뀌었으면 읽기 버퍼를 다시 만든다.
-        if ( view._bOcclusionTilesThisFrame == SW_FALSE || view._occlusionTiles.isValid() == false )
+        if ( view._depthHistory._bOcclusionTilesThisFrame == SW_FALSE || view._depthHistory._occlusionTiles.isValid() == false )
             return;
-        const uint32 elementCount = view._occlusionColumns * view._occlusionRows;
+        const uint32 elementCount = view._depthHistory._occlusionColumns * view._depthHistory._occlusionRows;
         const bool   bResized     = _readback.isInitialized() && _readback.getElementCount() != elementCount;
         if ( bResized )
         {
@@ -190,20 +190,20 @@ namespace sw
             return; // 만들지 못했다 — 이유는 initialize 가 남겼다. 가림을 보지 않는 채로 둔다.
 
         ReadbackMeta meta{};
-        meta._viewProj    = view._hzbViewProj;
-        meta._columns     = view._occlusionColumns;
-        meta._rows        = view._occlusionRows;
-        meta._depthWidth  = static_cast<float32>( view._hzbLayout._depthWidth ); // 타일을 지은 사각형과 같다(지난 사각형)
-        meta._depthHeight = static_cast<float32>( view._hzbLayout._depthHeight );
+        meta._viewProj    = view._depthHistory._hzbViewProj;
+        meta._columns     = view._depthHistory._occlusionColumns;
+        meta._rows        = view._depthHistory._occlusionRows;
+        meta._depthWidth  = static_cast<float32>( view._depthHistory._hzbLayout._depthWidth ); // 타일을 지은 사각형과 같다(지난 사각형)
+        meta._depthHeight = static_cast<float32>( view._depthHistory._hzbLayout._depthHeight );
         meta._bValid      = view._bHistoryReset == SW_FALSE ? SW_TRUE : SW_FALSE;
         // 프레임 그래프가 끝나 타일은 등록 접근(셰이더 읽기, `registerFrameResources`)이다. 복사 뒤에도 그 상태로 되돌린다.
-        if ( _readback.request( cmd, view._occlusionTiles._buffer, RHIBufferState::ShaderResource, meta ) == false )
+        if ( _readback.request( cmd, view._depthHistory._occlusionTiles._buffer, RHIBufferState::ShaderResource, meta ) == false )
             return; // 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 다음 프레임이 다시 요청한다(기다리지 않는다).
     }
 
     bool HZBOcclusion::usesOcclusion( const FrameViewTarget& view )
     {
-        return view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
+        return view._depthHistory._bHZBValid == SW_TRUE && view._depthHistory._hzbLayout._mipCount > 0;
     }
 
     void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, shadermath::GPUCullView& inoutParams )
@@ -212,10 +212,10 @@ namespace sw
         inoutParams._hzbControl[3] = bOccludes ? config._footprintTexels : 0u;
         if ( bOccludes == false )
             return;
-        inoutParams._hzbViewProj   = view._hzbViewProj;
-        inoutParams._hzbControl[0] = view._hzbLayout._depthWidth;
-        inoutParams._hzbControl[1] = view._hzbLayout._depthHeight;
-        inoutParams._hzbControl[2] = view._hzbLayout._mipCount;
+        inoutParams._hzbViewProj   = view._depthHistory._hzbViewProj;
+        inoutParams._hzbControl[0] = view._depthHistory._hzbLayout._depthWidth;
+        inoutParams._hzbControl[1] = view._depthHistory._hzbLayout._depthHeight;
+        inoutParams._hzbControl[2] = view._depthHistory._hzbLayout._mipCount;
         inoutParams._hzbDepthBias  = config._depthBias;
     }
 } // namespace sw

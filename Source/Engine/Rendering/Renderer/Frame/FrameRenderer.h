@@ -412,14 +412,8 @@ namespace sw
         void ensureTransientResources( const RHIUploadPhase& phase );
         /** @brief HDR 출력의 두 RT 를 지금 백버퍼 색 공간과 화면 크기에 맞추고, RT 가 바뀌면 렌더 타깃 목록을 다시 싣습니다. */
         void prepareDisplayEncode();
-        /** @brief 추가 뷰 하나를 통째로 해제합니다. 트랜지언트, 컬링 상수 버퍼, 리스트, 빌린 렌더 텍스처가 해당합니다. */
-        void releaseExtraView( FrameViewTarget& view );
         /** @brief 추가 뷰를 모두 놓고 목록에 주 시점만 남깁니다. */
         void releaseExtraViews();
-        /** @brief 뷰 @p view 의 컬링 · 정렬 · 그림자 컬링 상수 버퍼를 갖춥니다(주 시점 · 추가 뷰 같음). 만들지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool ensureViewCullBuffers( FrameViewTarget& view );
-        /** @brief 뷰 @p view 의 컬링 · 정렬 · 그림자 컬링 상수 버퍼를 놓습니다. */
-        void releaseViewCullBuffers( FrameViewTarget& view );
         /**
          * @brief 이번 프레임의 추가 뷰 요청을 뷰 상태에 반영합니다. 새 뷰를 만들고, 사라진 뷰를 해제하고, 출력 텍스처, 풀 크기, 컬링 입력을 맞추고,
          *        GPUScene 의 컬링 슬롯 수를 정합니다. 업로드 전에(셋업 단계) 불러야 합니다. 버퍼와 텍스처 생성은 기록 중에 할 수 없습니다.
@@ -441,13 +435,6 @@ namespace sw
         FrameViewTarget& getOrCreateExtraView( uint64 viewID );
         /** @brief 요청 하나로 추가 뷰 @p view(`getOrCreateExtraView` 가 준 것)를 준비합니다(설정 · 출력 · 렌더 텍스처 빌리기 · 컬링 상수버퍼 · 트랜지언트). 준비하지 못하면 이번 프레임에 그리지 않습니다. */
         void prepareExtraView( const RHIUploadPhase& phase, FrameViewTarget& view, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState );
-        /**
-         * @brief 스냅샷에 든 이 뷰의 투명 순서를 뷰 자원(순번 테이블, 슬롯 스트림, 배치 순서)에 옮깁니다. 없으면 주 순서로 그립니다.
-         * @details GPU 정렬 백엔드는 순번 테이블을 정렬 디스패치에 쓰고, 컬링이 없는 백엔드는 배치 안을 뷰 순서로 다시 배치한 슬롯 스트림을 드로우에 쓴다. 업로드 뒤, 기록 전에 부른다.
-         */
-        void applyViewTransparentOrder( const RHIUploadPhase& phase, FrameViewTarget& view );
-        /** @brief 뷰 하나의 투명 순서 자원(순번 테이블, 슬롯 스트림)을 해제합니다. 디바이스가 없으면 핸들만 잊습니다. */
-        void releaseViewTransparentOrder( FrameViewTarget& view );
         /** @brief 트랜지언트 텍스처를 해제합니다. */
         void releaseTransientResources();
 
@@ -557,8 +544,6 @@ namespace sw
         vector<float4x4> _listScratchGridViewProj;   ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
         /// @brief GPU 방출기의 파티클 라이트 슬롯 범위입니다. 라이트 버퍼의 GPU 구간 크기를 정하는 데만 쓴다(범위는 시뮬레이션이 같은 함수로 다시 얻는다).
         vector<VFXGPULightRange> _listScratchGPULightRange;
-        /// @brief 컬링이 없는 백엔드에서 추가 뷰의 꼬리 슬롯을 만드는 임시 배열입니다(`applyViewTransparentOrder`, 뷰마다 다시 쓴다).
-        vector<uint32> _listScratchTailSlot;
 
         /// @brief 캡처 · 되읽기입니다(개발 도구가 없는 구성은 nullptr). `_pDevice` · 주 시점 풀 · 파이프라인을 빌려 쓰므로 그 셋보다 뒤에 선언한다.
         unique_ptr<IFrameCapture> _pCapture;

@@ -148,8 +148,7 @@ namespace sw
         _bLatePhaseRan     = 0;
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
-            pView->_bOcclusionTilesThisFrame = SW_FALSE;
-            pView->_bHZBValid                = SW_FALSE;
+            pView->_depthHistory.clearHZBState();
         }
         collectCullJobs( _state._gpuScene.getInstanceOrderCount() );
     }
@@ -413,7 +412,7 @@ namespace sw
             const bool bOccludes = pView != nullptr && view._hzbControl[3] != 0u; // 대상 없는 슬롯(그림자)은 `fillCullParams` 가 가림을 켜지 않는다
             SW_ASSERT( bOccludes == false || jobCount == 1 );
             if ( bOccludes )
-                occlusionSRV = pView->_hzb._srv;
+                occlusionSRV = pView->_depthHistory._hzb._srv;
             const bool bMainView = pView == &_state.getMainView();
             // 차례 표시를 갖췄는지(2 단계 가림 켬 · 인자 버퍼 · 용량)는 프레임 시작에 `collectCullJobs` 가 정했다.
             const bool bRowEarly = bMainView && bOccludes && _bOccludedOrdersReady != 0 && _lateCullCb.isValid();
@@ -531,7 +530,7 @@ namespace sw
             params._hzbDepthBias = row._hzbDepthBias;
             Memory::copy( params._hzbControl, row._hzbControl, sizeof( params._hzbControl ) );
             if ( row._hzbControl[3] != 0u )
-                hzbSRV = pOcclusionView->_hzb._srv;
+                hzbSRV = pOcclusionView->_depthHistory._hzb._srv;
         }
         constants.update( cmd, &params, sizeof( params ) );
 
@@ -573,16 +572,16 @@ namespace sw
             shadermath::GPUSortParams sortParams{};
             // 셰이더는 인스턴스 번호로 정렬한다(정렬 기준은 CPU 한 곳이며 정렬 레이어와 시선 축을 쓴다). 추가 뷰는 CPU 가 그 뷰의 시점으로 다시 정한 순번(t2)으로 정렬한다.
             // 카메라 위치는 상수 버퍼 레이아웃을 지키려고 그대로 싣는다.
-            const bool bViewRank            = pView != nullptr && pView->_bHasTransparentRank == SW_TRUE;
+            const bool bViewRank            = pView != nullptr && pView->_transparentOrder._bHasRank == SW_TRUE;
             sortParams._cameraPosition      = float4{ renderView._position, 0.0f };
             sortParams._instanceCount       = instanceCount;
             sortParams._batchCount          = batchCount;
             sortParams._bUseViewRank        = bViewRank ? 1u : 0u;
-            sortParams._transparentTailBase = bViewRank ? pView->_transparentTailBase : 0u;
+            sortParams._transparentTailBase = bViewRank ? pView->_transparentOrder._tailBase : 0u;
             const GPUCullLayout& layout     = _state._gpuScene.getCullLayout();
             sortParams._segment[0]          = layout.getArgsBase( job._cullViewIndex );
             sortParams._segment[1]          = layout.getVisibleBase( job._cullViewIndex );
-            const RHIBufferSRVIndex rankSRV = bViewRank ? pView->_transparentRank._srv : _transparentRankPlaceholder._srv;
+            const RHIBufferSRVIndex rankSRV = bViewRank ? pView->_transparentOrder._rank._srv : _transparentRankPlaceholder._srv;
             // 정렬 상수 버퍼도 뷰마다 자기 것이다. 뷰마다 다른 값(눈 위치)을 싣으므로 나눠 쓰면 뒤 업로드가 앞 디스패치의 내용을 덮어쓴다.
             renderView._sortCb.update( cmd, &sortParams, sizeof( sortParams ) );
 
@@ -746,7 +745,7 @@ namespace sw
         shadermath::GPUCullView& row = params._views[0];
         fillCullParams( cullViewIndex, renderView, &view, _bLateLODReset != 0, row );
         row._cullPhase                 = kCullPhaseLate;
-        const RHIBufferSRVIndex hzbSRV = row._hzbControl[3] != 0u ? view._hzb._srv : _occlusion.getPlaceholderSRV();
+        const RHIBufferSRVIndex hzbSRV = row._hzbControl[3] != 0u ? view._depthHistory._hzb._srv : _occlusion.getPlaceholderSRV();
         _lateCullCb.update( cmd, &params, sizeof( params ) );
         // 매개변수는 앞 단계와 같은 표다(dispatchCullGroup). 뷰 표는 주 시점 한 행이다.
         ComputeShaderParameters<GPUCullShader> parameters = makeCullParameters( scene, _lateCullCb );

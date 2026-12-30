@@ -26,6 +26,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
+#include "Engine/Rendering/Renderer/VFX/VFXGPUSimulation.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -154,8 +155,7 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
         // GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수(자동화 감시 값 `VFX.GPUMesh*`)
-        _state._particleRenderer.getGPUSimulation().collectMeshProbeSources( _listScratchMeshProbeSource );
-        _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
+        _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _state._particleRenderer.getGPUSimulation(), _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
                                                  _gpuCulling.isGPUCullingActive() );
         _gpuCulling.requestVisibilityReadback( cmd );
     }
@@ -172,12 +172,12 @@ namespace sw
 
     bool FramePassRecorder::canCopyDepthHistory( const FrameViewTarget& view ) const
     {
-        return view._bLastFrameDepthValid == SW_TRUE && canCopySceneDepth( view );
+        return view._depthHistory._bLastFrameDepthValid == SW_TRUE && canCopySceneDepth( view );
     }
 
     bool FramePassRecorder::canCopySceneDepth( const FrameViewTarget& view ) const
     {
-        const bool bHasTarget = view._depthHistory.isValid() && _psoManager.getEnginePSO( "DepthHistory" ) != nullptr;
+        const bool bHasTarget = view._depthHistory._copy.isValid() && _psoManager.getEnginePSO( "DepthHistory" ) != nullptr;
         return bHasTarget && view.findSceneDepth()._texture != nullptr;
     }
 
@@ -196,7 +196,7 @@ namespace sw
             if ( canCopyDepthHistory( view ) == false )
                 continue;
             table.registerTexture( FrameGraphResource::getPreviousSceneDepth()._name, viewIndex, view.findSceneDepth()._texture, RenderGraphAccess::DepthWrite );
-            table.registerTexture( ViewGraphResource::getDepthHistory()._name, viewIndex, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
+            table.registerTexture( ViewGraphResource::getDepthHistory()._name, viewIndex, view._depthHistory._copy._texture, RenderGraphAccess::UnorderedAccessRead );
         }
         // 비 가림 맵 — 깊이는 지난 프레임의 그리기가 셰이더 읽기로 남겼다(뷰 다음 칸).
         if ( canCopyRainOcclusion() )
@@ -227,7 +227,7 @@ namespace sw
 
     void FramePassRecorder::drawSceneDepthCopy( IRHIPassCommandList& cmd, const FrameViewTarget& target ) const
     {
-        drawDepthCopy( cmd, target.findSceneDepth()._srv, target._depthHistory );
+        drawDepthCopy( cmd, target.findSceneDepth()._srv, target._depthHistory._copy );
     }
 
     void FramePassRecorder::drawDepthCopy( IRHIPassCommandList& cmd, RHITextureSRVIndex sourceSRV, const RHITextureSlot& target ) const
@@ -245,14 +245,10 @@ namespace sw
 
     void FramePassRecorder::rememberDepthHistoryViews()
     {
-        // 장면 깊이 첨부가 있는 뷰만 — 히스토리가 없으면(2D 파이프라인) 짝을 적을 필요가 없다.
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
-            if ( pView->_bRenderThisFrame == SW_FALSE || pView->_depthHistory.isValid() == false )
-                continue;
-            pView->_depthHistoryViewProj = pView->_cullInput._viewProj;
-            pView->_depthHistoryEye      = pView->_cullInput._position;
-            pView->_bLastFrameDepthValid = SW_TRUE;
+            if ( pView->_bRenderThisFrame == SW_TRUE )
+                pView->_depthHistory.rememberSceneDepth( pView->_cullInput );
         }
     }
 
@@ -274,13 +270,13 @@ namespace sw
         if ( canCopyDepthHistory( _state.getMainView() ) )
         {
             const TransientAttachmentPool::Attachment& depth = _state.getMainView().findSceneDepth();
-            input._depth._texture                            = _state.getMainView()._depthHistory._texture;
-            input._depth._uav                                = _state.getMainView()._depthHistory._uav;
+            input._depth._texture                            = _state.getMainView()._depthHistory._copy._texture;
+            input._depth._uav                                = _state.getMainView()._depthHistory._copy._uav;
             // 지난 프레임 사각형 크기다(자동 렌더 배율) — 셰이더가 화면 UV 에 곱해 사각형 안 텍셀만 읽는다.
             input._depth._width    = _state.getMainView().scaleToPreviousRect( depth._width, true );
             input._depth._height   = _state.getMainView().scaleToPreviousRect( depth._height, false );
-            input._depth._viewProj = _state.getMainView()._depthHistoryViewProj;
-            input._depth._eye      = _state.getMainView()._depthHistoryEye;
+            input._depth._viewProj = _state.getMainView()._depthHistory._viewProj;
+            input._depth._eye      = _state.getMainView()._depthHistory._eye;
         }
         // 비 가림 맵을 읽는 강수는 지난 프레임의 맵이다(없는 프레임은 가려지지 않는다 — 장면 깊이와 같은 규칙).
         if ( canCopyRainOcclusion() )
@@ -290,16 +286,16 @@ namespace sw
 
     bool FramePassRecorder::registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB )
     {
-        const bool bHZBReady      = view._hzb.isValid() && view._occlusionTiles.isValid() && canCopySceneDepth( view );
+        const bool bHZBReady      = view._depthHistory.hasHZB() && canCopySceneDepth( view );
         const bool bLateOcclusion = bHZBReady && _gpuCulling.registerLatePhaseResources( table, view );
         // 이번 장면 깊이로 HZB 를 짓는 패스(뒤 단계 · 화면 공간 반사)가 쓰는 깊이 사본 · 피라미드 · 가림 타일 — 짓는 패스가 없는 뷰는 등록하지 않는다(그래프가 쓰지 않는 자원에 전이를 내지 않게).
         // 등록 접근은 프레임 그래프가 남긴 상태다 — 뷰 그래프가 들이고 끝에 되돌린다(`RenderGraph::importResources`).
         const bool bBuildsHZB = bLateOcclusion || bBuildsSceneDepthHZB;
         if ( bBuildsHZB && bHZBReady )
         {
-            table.registerTexture( ViewGraphResource::getDepthHistory()._name, 0, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
-            table.registerBuffer( ViewGraphResource::getHZB()._name, 0, view._hzb, RenderGraphAccess::ShaderRead );
-            table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, 0, view._occlusionTiles, RenderGraphAccess::ShaderRead );
+            table.registerTexture( ViewGraphResource::getDepthHistory()._name, 0, view._depthHistory._copy._texture, RenderGraphAccess::UnorderedAccessRead );
+            table.registerBuffer( ViewGraphResource::getHZB()._name, 0, view._depthHistory._hzb, RenderGraphAccess::ShaderRead );
+            table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, 0, view._depthHistory._occlusionTiles, RenderGraphAccess::ShaderRead );
         }
         if ( bLateOcclusion == false )
             return false;
@@ -316,7 +312,7 @@ namespace sw
         const bool bNoRecorder = graphContext.getCommandList() == nullptr || _pDevice == nullptr;
         if ( bNoRecorder || bRegistered == false )
         {
-            view._bHZBValid = SW_FALSE;
+            view._depthHistory._bHZBValid = SW_FALSE;
             return false;
         }
         // 깊이 히스토리 텍스처를 사본 자리로 다시 쓴다 — 지난 깊이는 프레임 처음 프레임 패스(입자 충돌 · 지난 HZB)가 다 읽었고, 다음 프레임 처음에 다시 채운다.

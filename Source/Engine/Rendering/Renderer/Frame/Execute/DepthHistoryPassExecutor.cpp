@@ -71,7 +71,7 @@ namespace sw
                     return false;
                 const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
                 return recorder._gpuCulling.getOcclusion().record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
-                                                                   view._depthHistoryViewProj, bWriteTiles, view );
+                                                                   view._depthHistory._viewProj, bWriteTiles, view );
             };
             // 주 시점만 가림 타일(16 px 밉)도 쓴다 — 게임 스레드의 가림 질의가 되읽는다(복사는 그래프 뒤 `endFrame`).
             for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( recorder._state._listView.size() ); ++viewIndex )
@@ -81,7 +81,7 @@ namespace sw
                     continue;
                 const bool bMainView = &view == &recorder._state.getMainView();
                 if ( recordView( view, viewIndex, bMainView ) && bMainView )
-                    view._bOcclusionTilesThisFrame = SW_TRUE;
+                    view._depthHistory._bOcclusionTilesThisFrame = SW_TRUE;
             }
         }
 

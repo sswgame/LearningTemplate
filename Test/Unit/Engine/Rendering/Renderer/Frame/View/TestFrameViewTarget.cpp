@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
@@ -7,7 +8,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 SW_TEST_FILE_BEGIN( TestFrameViewTarget )
 
@@ -152,25 +152,25 @@ SW_TEST_CASE( FrameViewTargetTest, KeptHistoryAlternatesAndSurvivesIdleFrames )
 {
     FrameViewTarget view;
     view.beginViewHistory();
-    SW_EXPECT_TRUE( view._autoExposureHistory.isReset() ); // 쓴 적이 없다
-    const RHITextureSlot* pFirst = &view._autoExposureHistory.getCurrent();
-    view._autoExposureHistory.markWritten();
-    SW_EXPECT_TRUE( &view._autoExposureHistory.getCurrent() != pFirst );
-    SW_EXPECT_TRUE( &view._autoExposureHistory.getPrevious() == pFirst );
+    SW_EXPECT_TRUE( view._exposure._history.isReset() ); // 쓴 적이 없다
+    const RHITextureSlot* pFirst = &view._exposure._history.getCurrent();
+    view._exposure._history.markWritten();
+    SW_EXPECT_TRUE( &view._exposure._history.getCurrent() != pFirst );
+    SW_EXPECT_TRUE( &view._exposure._history.getPrevious() == pFirst );
 
     view.beginViewHistory(); // 재지 않은 프레임
     view.beginViewHistory();
-    SW_EXPECT_FALSE( view._autoExposureHistory.isReset() );
-    SW_EXPECT_FALSE( view._autoExposureHistory.isWritten() );
+    SW_EXPECT_FALSE( view._exposure._history.isReset() );
+    SW_EXPECT_FALSE( view._exposure._history.isWritten() );
     view._settings._bCut = SW_TRUE;
     view.beginViewHistory();
-    SW_EXPECT_TRUE( view._autoExposureHistory.isReset() );
+    SW_EXPECT_TRUE( view._exposure._history.isReset() );
 
     view._settings._bCut = SW_FALSE;
-    view._autoExposureHistory.markWritten();
-    view._autoExposureHistory.release( nullptr ); // 텍스처를 다시 만든다 — 새 텍스처의 값은 읽지 않는다
+    view._exposure._history.markWritten();
+    view._exposure._history.release( nullptr ); // 텍스처를 다시 만든다 — 새 텍스처의 값은 읽지 않는다
     view.beginViewHistory();
-    SW_EXPECT_TRUE( view._autoExposureHistory.isReset() );
+    SW_EXPECT_TRUE( view._exposure._history.isReset() );
 }
 
 /**
@@ -206,17 +206,17 @@ SW_TEST_CASE( FrameViewTargetTest, InstantExposureResetsOnlyExposureHistory )
     FrameViewHistory& taaHistory                           = *view.findAttachmentHistory( hashed_string( "TAAColor" ) );
     view.beginViewHistory();
     taaHistory.markWritten();
-    view._autoExposureHistory.markWritten();
+    view._exposure._history.markWritten();
     view._settings._bInstantExposure = SW_TRUE;
     view.beginViewHistory();
-    SW_EXPECT_TRUE( view._autoExposureHistory.isReset() );
+    SW_EXPECT_TRUE( view._exposure._history.isReset() );
     SW_EXPECT_TRUE( view._bHistoryReset == SW_FALSE );
     SW_EXPECT_FALSE( taaHistory.isReset() );
 
-    view._autoExposureHistory.markWritten();
+    view._exposure._history.markWritten();
     view._settings._bInstantExposure = SW_FALSE;
     view.beginViewHistory();
-    SW_EXPECT_FALSE( view._autoExposureHistory.isReset() );
+    SW_EXPECT_FALSE( view._exposure._history.isReset() );
 }
 
 /**
@@ -227,23 +227,23 @@ SW_TEST_CASE( FrameViewTargetTest, ExposureAdaptationHasNoValueAfterAHistoryRese
 {
     FrameViewTarget view;
     view.beginViewHistory();
-    SW_EXPECT_FALSE( view._exposureAdaptationEv.has_value() ); // 아직 잰 적이 없다
-    view._autoExposureHistory.markWritten();
-    view._exposureAdaptationEv = 0.0f; // 되읽었다
+    SW_EXPECT_FALSE( view._exposure._adaptationEv.has_value() ); // 아직 잰 적이 없다
+    view._exposure._history.markWritten();
+    view._exposure._adaptationEv = 0.0f; // 되읽었다
     view.beginViewHistory();
-    SW_EXPECT_TRUE( view._exposureAdaptationEv.has_value() );
+    SW_EXPECT_TRUE( view._exposure._adaptationEv.has_value() );
 
-    view._autoExposureHistory.markWritten();
+    view._exposure._history.markWritten();
     view._settings._bCut = SW_TRUE;
     view.beginViewHistory();
-    SW_EXPECT_FALSE( view._exposureAdaptationEv.has_value() );
+    SW_EXPECT_FALSE( view._exposure._adaptationEv.has_value() );
 
-    view._autoExposureHistory.markWritten();
+    view._exposure._history.markWritten();
     view._settings._bCut             = SW_FALSE;
-    view._exposureAdaptationEv       = 0.0f;
+    view._exposure._adaptationEv     = 0.0f;
     view._settings._bInstantExposure = SW_TRUE; // 렌더 정착 사진의 패킷은 노출 기록만 버린다
     view.beginViewHistory();
-    SW_EXPECT_FALSE( view._exposureAdaptationEv.has_value() );
+    SW_EXPECT_FALSE( view._exposure._adaptationEv.has_value() );
 }
 
 /**
@@ -257,7 +257,7 @@ SW_TEST_CASE( FrameViewTargetTest, FreshViewTargetStartsWithoutHistory )
     view.beginViewHistory();
     SW_EXPECT_TRUE( view._bHistoryReset == SW_TRUE );
     SW_EXPECT_TRUE( view.findAttachmentHistory( hashed_string( "TrailColor" ) )->isReset() );
-    SW_EXPECT_TRUE( view._autoExposureHistory.isReset() );
+    SW_EXPECT_TRUE( view._exposure._history.isReset() );
     SW_EXPECT_EQUAL( 0u, view._stillFrameCount );
     SW_EXPECT_EQUAL( 0u, view._cameraStillFrameCount );
 }
@@ -276,7 +276,7 @@ SW_TEST_CASE( FrameViewTargetTest, HistoryWithoutTextureIsNotReadable )
     SW_EXPECT_FALSE( history.isReadable() ); // 텍스처가 없다
 
     test::FakeRHIDevice device;
-    device._nextTexture = 1;
+    device._nextTexture       = 1;
     const RHITextureDesc desc = RHITextureDesc::makeColorTarget( 16, 16, RHIFormat::R16G16B16A16_FLOAT );
     SW_REQUIRE_TRUE( history.ensure( device, desc, "History" ) );
     SW_EXPECT_FALSE( history.isReadable() ); // 새 텍스처는 내용이 없어 이번 프레임은 버린다

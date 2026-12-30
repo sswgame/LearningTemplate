@@ -25,7 +25,6 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshBatchBinding.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -43,6 +42,8 @@ namespace sw
     class FrameUpscale;
     class FrameGPUCulling;
     class FramePSOManager;
+    struct GPUMeshBatch;
+    struct GPUMeshBatchBinding;
     struct GPUMeshBatchPSO;
     class IRHICommandList;
     class IRHIDevice;

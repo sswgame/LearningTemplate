@@ -6,7 +6,7 @@
  *             몇 프레임 늦게 CPU 로 되읽는다(`requestReadback` · `getSnapshot` — 게임 스레드의 가림 질의).
  *          2) 깊이 프리패스 뒤(2 단계 가림의 뒤 단계 패스 `LateOcclusion`, `FramePassRecorder::recordSceneDepthHZB`) — 이번 프레임에 앞 단계가 그린 깊이. 뒤 단계 컬링이 읽는다.
  *          3) 화면 공간 반사 앞(`FramePassRecorder::recordSceneDepthHZB`) — 이번 프레임 불투명을 다 그린 깊이. hi-z trace 가 최소 깊이를 읽는다.
- *          버퍼는 뷰마다 하나이고 짓는 때마다 덮는다 — 읽는 쪽은 늘 바로 앞에 지은 것을 읽는다(그래서 무엇을 그린 깊이인지 · 배치를 뷰가 함께 든다: `FrameViewTarget::_hzbLayout`).
+ *          버퍼는 뷰마다 하나이고 짓는 때마다 덮는다 — 읽는 쪽은 늘 바로 앞에 지은 것을 읽는다(그래서 무엇을 그린 깊이인지 · 배치를 뷰가 함께 든다: `FrameViewDepthHistory::_hzbLayout`).
  *          명령 리스트 · 디바이스 · PSO 는 짓는 쪽(`FramePassRecorder` 와 그 원형)이 넘긴다 — 이 객체는 되읽기 고리 · 우편함 · 자리표만 든다.
  */
 #pragma once
@@ -53,7 +53,7 @@ namespace sw
         static void registerFrameResources( RenderGraphImportedResourceTable& table, uint32 viewSlot, const FrameViewTarget& target );
 
         /**
-         * @brief 뷰 @p target 의 깊이 사본(이미 채운 `_depthHistory`)으로 피라미드를 짓는 디스패치를 기록하고, 지은 배치 · 뷰-투영을 뷰에 적습니다(`_bHZBValid`).
+         * @brief 뷰 @p target 의 깊이 사본(이미 채운 `FrameViewDepthHistory::_copy`)으로 피라미드를 짓는 디스패치를 기록하고, 지은 배치 · 뷰-투영을 뷰에 적습니다(`_bHZBValid`).
          * @details 프레임 패스 `HZBBuild` 와 뷰 그래프 패스(2 단계 가림의 뒤 단계 · 화면 공간 반사 앞, 칸 0)가 함께 부른다. 앞 UAV 전이는 그래프 레벨 콜백이 냈고,
          *          밉 사이 의존은 선언한 UAV 핸들의 `uavBarrier` 다. 같은 뷰 패스가 피라미드를 읽으면 부르는 쪽이 끝에 셰이더 읽기로 `transition` 한다.
          *          깊이 사본은 생산자(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB`)가 RW 텍스처 상태로 넘겨 둔다.

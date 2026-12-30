@@ -39,7 +39,7 @@ namespace sw
             // 톤맵 앞 · 뒤 자리에 그릴 것이 없는 뷰는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection`) — 기록하지 않는다.
             if ( bReplaces == false && recorder.getActivePool().isForwarded( target ) )
                 return;
-            const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = recorder._pActiveView->_listPostProcessMaterialPass;
+            const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = recorder._pActiveView->_postProcess._listMaterialPass;
             if ( bReplaces && recorder.hasPostProcessMaterialDraw( *recorder._pActiveView, location ) == false )
                 return; // 톤맵 출력이 이미 맞다
             FramePassContext&                              context      = input._context;

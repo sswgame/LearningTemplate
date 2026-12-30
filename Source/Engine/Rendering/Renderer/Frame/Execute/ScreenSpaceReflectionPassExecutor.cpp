@@ -43,9 +43,9 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SSRWithoutHZB", "Screen space reflection is on but this view has no HZB (depth history, HZBBuild PSO or buffer missing) - reflections are not drawn" );
                 return;
             }
-            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
-                                                                                                                                 static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
-            recorder.executeFullscreenOverOutput( input, pso, view._hzb._srv );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._depthHistory._hzbLayout._depthWidth ), static_cast<float32>( view._depthHistory._hzbLayout._depthHeight ),
+                                                                                                                                 static_cast<float32>( view._depthHistory._hzbLayout._mipCount ), 0.0f } );
+            recorder.executeFullscreenOverOutput( input, pso, view._depthHistory._hzb._srv );
         }
 
         static inline const ViewPassExecutorRegistration s_screenSpaceReflectionExecutor{ "ScreenSpaceReflection", &PassExecutorBody<ScreenSpaceReflectionPassExecutor>::executeScreenSpaceReflectionPass };

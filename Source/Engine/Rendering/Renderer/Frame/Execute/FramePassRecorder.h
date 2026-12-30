@@ -17,7 +17,6 @@
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
-#include "Engine/Rendering/Renderer/VFX/VFXGPUSimulation.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,6 +36,7 @@ namespace sw
     struct FrameRenderState;
     struct FrameViewTarget;
     struct RHITextureSlot;
+    struct VFXSimulationFrameInput;
 
     /**
      * @class FramePassRecorder
@@ -145,7 +145,5 @@ namespace sw
         /// @brief 인스턴스 칸을 읽는 마커가 없는 프레임의 마커 투영이 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 원소 크기가 셰이더의 `InstanceData` 와 같아야 DX11 이 받는다.
         ///        라이트 버퍼가 없는 프레임의 프로브 갱신도 라이트 칸에 이것을 건다(라이트 수 0 이라 읽지 않는다).
         RHIStructuredBuffer _instancePlaceholder{};
-        /// @brief GPU 메시 입자 되읽기의 이번 프레임 출처입니다(`endFrame`). 프레임마다 다시 쓰고 용량은 지닌다.
-        vector<VFXGPUSimulation::MeshProbeSource> _listScratchMeshProbeSource;
     };
 } // namespace sw
