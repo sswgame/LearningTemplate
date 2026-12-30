@@ -812,6 +812,11 @@ msgid "Depth"
 msgstr "깊이"
 
 #: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Emissive"
+msgid "Emissive"
+msgstr "발광"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.ExposureFalseColor"
 msgid "Exposure False Color"
 msgstr "노출 폴스 컬러"
@@ -845,6 +850,11 @@ msgstr "조명"
 msgctxt "Enum.RenderViewMode.MarkerSlots"
 msgid "Marker Slots"
 msgstr "표지 칸"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.MaterialAmbientOcclusion"
+msgid "Material Ambient Occlusion"
+msgstr "머티리얼 앰비언트 오클루전"
 
 #: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Metallic"
@@ -882,6 +892,11 @@ msgid "Shaded Wireframe"
 msgstr "셰이드 와이어프레임"
 
 #: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ShaderComplexity"
+msgid "Shader Complexity"
+msgstr "셰이더 복잡도"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.ShadingPath"
 msgid "Shading Path"
 msgstr "셰이딩 경로"
@@ -890,6 +905,11 @@ msgstr "셰이딩 경로"
 msgctxt "Enum.RenderViewMode.ShadowCascades"
 msgid "Shadow Cascades"
 msgstr "그림자 캐스케이드"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.TexelDensity"
+msgid "Texel Density"
+msgstr "텍셀 밀도"
 
 #: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Unlit"
@@ -905,6 +925,11 @@ msgstr "속도"
 msgctxt "Enum.RenderViewMode.Wireframe"
 msgid "Wireframe"
 msgstr "와이어프레임"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.WorldPosition"
+msgid "World Position"
+msgstr "월드 위치"
 
 #: Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h
 msgctxt "Enum.RuinTrialCue.Feint"

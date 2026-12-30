@@ -56,7 +56,7 @@ namespace sw
          * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-gv_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
          *          명령줄은 열거자 이름만 받는다(숫자는 오류). 렌더러 기동 때 한 번 읽는다.
          */
-        SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (Lit / Unlit / Wireframe / Normals / Depth / Overdraw / LightingOnly / Roughness / Metallic / Mipmaps / LightComplexity / ShadedWireframe / LODLevel / LODFadeCode / MarkerSlots / ShadingPath / ShadowCascades / BaseColor / AmbientOcclusion / Velocity / PreTonemapHDRColor / ExposureFalseColor)" );
+        SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (RenderViewMode 열거자 이름, 예: Wireframe)" );
 
         /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
         RenderPipelineRequest loadChosenPipeline()

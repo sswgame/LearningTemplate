@@ -56,7 +56,7 @@ struct GBufferLobes
 };
 
 /**
- * @brief G버퍼에 싣는 셰이딩 값 — 셰이딩 모델 번호 · 반사율 · 가림 · 사용자 칸 · 자체 발광(G버퍼 명세 판 3). 포워드 출력은 읽지 않는다.
+ * @brief G버퍼에 싣는 셰이딩 값 — 셰이딩 모델 번호 · 반사율 · 가림 · 사용자 칸 · 자체 발광(G버퍼 명세 판 3). 포워드에서는 색을 덮는 보기 모드만 읽는다.
  * @details 사용자 칸의 뜻은 번호마다 다르다(shading_model_ids.hlsli 표). 자체 발광은 G버퍼 패스가 장면 색(LitColor)에 미리 적고 디퍼드 조명이 그 위에 더한다
  *          — 그래서 발광 머티리얼도 디퍼드로 그린다(언리얼이 베이스 패스에서 발광을 장면 색에 쓰는 것과 같다).
  */
@@ -86,6 +86,25 @@ struct SurfaceShading
     static float          findBrightest( float3 color ); // 가장 밝은 채널
     static float          packChroma( float3 color );    // 색조를 8 비트 칸 하나에 — 밝기는 findBrightest 가 따로 든다
     static float3         unpackColor( float brightest, float packedChroma );
+};
+
+/** @brief 보기 모드가 바꾸는 색. 값은 SurfaceShading 이 나르므로 새 모드가 표면 값을 하나 더 읽어도 함수 인자는 그대로다. */
+struct ViewMode
+{
+    static float4 computeMipColor( float lod );
+#if defined( SW_NO_TEXTURE_LOD_QUERY ) && defined( SW_VIEW_MODE_MIPMAPS )
+    static float computeTextureLOD( Texture2D textureObject, float2 uv ); // WGSL 에 LOD 조회가 없다 — 크기와 미분으로(binding_texture.hlsli)
+#endif
+    static float3 computeLightComplexityColor( uint visitCount );
+    static float3 computeLODLevelColor( uint entry );
+    static float3 computeLODFadeColor( uint entry );
+    static float3 computeShadingPathColor( uint shadingModel ); // 보기 모드 ShadingPath — 이 변형이 그리는 셰이딩 경로의 색
+    static uint   computeLobeCount( uint shadingModel );        // 보기 모드 ShaderComplexity
+    static float3 computeTexelDensityColor( float density );    // 보기 모드 TexelDensity
+    static float4 computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading );
+    static float3 overrideLightingAlbedo( float3 albedo ); // LightingOnly 만 표면 색을 회색으로 바꾼다
+    static void   applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, inout SurfaceShading inoutShading );
+    static float3 computeShadowCascadeColor( float3 worldPosition, float3 albedo ); // 보기 모드 ShadowCascades
 };
 
 struct SurfaceOutput
@@ -196,13 +215,21 @@ static uint LightGrid::computeVisitCount( float3 worldPosition )
 // 보기 모드 Unlit · Normals · Depth · Overdraw — 조명 · 그림자 · 림 · 반사를 컴파일 아웃한다. 조명을 하는 셰이더는 **모두** 이 매크로로 가르고,
 // 내보낼 색은 SurfaceOutput::store 가 보기 모드대로 바꾼다(ViewMode::computeColor). C++ 정본은 RenderViewMode.h 의 보기 모드 표다 —
 // 이름이 어긋나면 컴파일은 되고 그림만 안 바뀌므로 RenderPassTypeInfoTest.PassAndViewModeDefinesAreReadByTheirShaders 가 표의 이름을 셰이더 글과 견준다.
-#if defined( SW_VIEW_MODE_UNLIT ) || defined( SW_VIEW_MODE_NORMALS ) || defined( SW_VIEW_MODE_DEPTH ) || defined( SW_VIEW_MODE_OVERDRAW ) ||                 \
-    defined( SW_VIEW_MODE_ROUGHNESS ) || defined( SW_VIEW_MODE_METALLIC ) || defined( SW_VIEW_MODE_MIPMAPS ) || defined( SW_VIEW_MODE_LIGHT_COMPLEXITY ) ||  \
-    defined( SW_VIEW_MODE_WIRE_OVERLAY ) || defined( SW_VIEW_MODE_LOD_LEVEL ) || defined( SW_VIEW_MODE_LOD_FADE ) || defined( SW_VIEW_MODE_SHADING_PATH ) || \
-    defined( SW_VIEW_MODE_SHADOW_CASCADE ) || defined( SW_VIEW_MODE_BASE_COLOR )
+#if defined( SW_VIEW_MODE_UNLIT ) || defined( SW_VIEW_MODE_NORMALS ) || defined( SW_VIEW_MODE_DEPTH ) || defined( SW_VIEW_MODE_OVERDRAW ) ||                          \
+    defined( SW_VIEW_MODE_ROUGHNESS ) || defined( SW_VIEW_MODE_METALLIC ) || defined( SW_VIEW_MODE_MIPMAPS ) || defined( SW_VIEW_MODE_LIGHT_COMPLEXITY ) ||           \
+    defined( SW_VIEW_MODE_WIRE_OVERLAY ) || defined( SW_VIEW_MODE_LOD_LEVEL ) || defined( SW_VIEW_MODE_LOD_FADE ) || defined( SW_VIEW_MODE_SHADING_PATH ) ||          \
+    defined( SW_VIEW_MODE_SHADOW_CASCADE ) || defined( SW_VIEW_MODE_BASE_COLOR ) || defined( SW_VIEW_MODE_EMISSIVE ) || defined( SW_VIEW_MODE_MATERIAL_OCCLUSION ) || \
+    defined( SW_VIEW_MODE_WORLD_POSITION ) || defined( SW_VIEW_MODE_SHADER_COMPLEXITY ) || defined( SW_VIEW_MODE_TEXEL_DENSITY )
     #define SW_VIEW_MODE_SKIPS_LIGHTING 1
 #else
     #define SW_VIEW_MODE_SKIPS_LIGHTING 0
+#endif
+
+// 겹친 층을 더하는 모드 — PSO 가 더하기 블렌드다(RenderViewModeInfo::_bAdditiveNoDepth). G버퍼 출력이 이것으로 갈린다(SurfaceOutput::pack).
+#if defined( SW_VIEW_MODE_OVERDRAW ) || defined( SW_VIEW_MODE_SHADER_COMPLEXITY )
+    #define SW_VIEW_MODE_ADDS_LAYERS 1
+#else
+    #define SW_VIEW_MODE_ADDS_LAYERS 0
 #endif
 
 // 보기 모드 LightingOnly — 조명은 그대로 계산하고 표면 색만 이 회색으로 바꾼다(언리얼 Lighting Only). 포워드는 Lighting::shadeLights 가,
@@ -235,10 +262,13 @@ static float3 ViewMode::overrideLightingAlbedo( float3 albedo )
     #define SW_LOD_DEBUG_READ( input ) 0xFFFFFFFFu
 #endif
 
-static const float  kViewModeDepthRange         = 100.0f;                        // Depth 보기: 이 뷰 공간 깊이(m)에서 흰색
-static const float  kViewModeOverdrawStep       = 0.08f;                         // Overdraw 보기: 한 번 그릴 때 더하는 밝기(12 겹이면 흰색)
-static const float  kViewModeLightComplexityMax = 16.0f;                         // Light Complexity 보기: 이 라이트 수부터 빨강
-static const float3 kViewModeWireOverlayColor   = float3( 0.02f, 0.02f, 0.02f ); // ShadedWireframe 의 선 색(셰이딩한 면 위에 겹친다)
+static const float  kViewModeDepthRange           = 100.0f;                        // Depth 보기: 이 뷰 공간 깊이(m)에서 흰색
+static const float  kViewModeOverdrawStep         = 0.08f;                         // Overdraw 보기: 한 번 그릴 때 더하는 밝기(12 겹이면 흰색)
+static const float  kViewModeLightComplexityMax   = 16.0f;                         // Light Complexity 보기: 이 라이트 수부터 빨강
+static const float3 kViewModeWireOverlayColor     = float3( 0.02f, 0.02f, 0.02f ); // ShadedWireframe 의 선 색(셰이딩한 면 위에 겹친다)
+static const float  kViewModeWorldPositionPeriod  = 10.0f;                         // World Position 보기: 색이 한 바퀴 도는 거리(m)
+static const float  kViewModeShaderComplexityStep = 0.02f;                         // Shader Complexity 보기: 비용 1 에 더하는 밝기(50 이면 빨강이 꽉 찬다)
+static const float  kViewModeTexelDensityTarget   = 512.0f;                        // Texel Density 보기: 초록으로 보일 텍셀 / m(3 인칭 게임이 흔히 잡는 기준)
 
 /** @brief 라이트 수를 색 띠로 바꿉니다 — 0 은 검정, 1 부터 파랑 · 초록 · 노랑 · 빨강(kViewModeLightComplexityMax 이상)이다. */
 static float3 ViewMode::computeLightComplexityColor( uint visitCount )
@@ -279,23 +309,52 @@ static float3 ViewMode::computeLODFadeColor( uint entry )
 /**
  * @brief 보기 모드 ShadingPath 의 색 — 이 셰이더 변형이 어느 경로로 그리는지는 컴파일 때 정해진다(패스 define · 머티리얼 define).
  * @details 디퍼드 G버퍼 조명 파랑 · G버퍼 조명 없음 청회색 · 포워드 전용(MATERIAL_FORWARD_ONLY — 디퍼드가 G버퍼에서 뺀 배치) 주황 · 반투명 보라 · 포워드 초록 · 포워드 조명 없음 짙은 초록.
- *          C++ 정본은 RenderViewSettings.h 의 `RenderViewMode::ShadingPath` 설명이다.
+ *          조명 없음은 셰이딩 모델 번호로 본다 — SW_MATERIAL_UNLIT 은 이 파일을 include 한 뒤에 정의하는 셰이더가 있어 여기서는 늘 꺼져 보인다.
+ *          C++ 정본은 RenderViewMode.h 의 `RenderViewMode::ShadingPath` 설명이다.
  */
-static float3 ViewMode::computeShadingPathColor()
+#if defined( SW_PASS_GBUFFER )
+static float3 ViewMode::computeShadingPathColor( uint shadingModel )
 {
-#if defined( SW_PASS_GBUFFER ) && defined( SW_MATERIAL_UNLIT )
-    return float3( 0.35f, 0.55f, 0.60f );
-#elif defined( SW_PASS_GBUFFER )
-    return float3( 0.20f, 0.45f, 0.95f );
+    return shadingModel == SW_SHADING_MODEL_ID_UNLIT ? float3( 0.35f, 0.55f, 0.60f ) : float3( 0.20f, 0.45f, 0.95f );
+}
 #elif defined( MATERIAL_BLEND_TRANSLUCENT )
+static float3 ViewMode::computeShadingPathColor( uint shadingModel )
+{
     return float3( 0.75f, 0.35f, 0.90f );
+}
 #elif defined( MATERIAL_FORWARD_ONLY )
+static float3 ViewMode::computeShadingPathColor( uint shadingModel )
+{
     return float3( 0.95f, 0.55f, 0.15f );
-#elif defined( SW_MATERIAL_UNLIT )
-    return float3( 0.10f, 0.45f, 0.20f );
+}
 #else
-    return float3( 0.25f, 0.80f, 0.35f );
+static float3 ViewMode::computeShadingPathColor( uint shadingModel )
+{
+    return shadingModel == SW_SHADING_MODEL_ID_UNLIT ? float3( 0.10f, 0.45f, 0.20f ) : float3( 0.25f, 0.80f, 0.35f );
+}
 #endif
+
+/**
+ * @brief 보기 모드 ShaderComplexity 가 라이트 하나에 세는 엽 수입니다 — 조명 없음 0, 기본 PBR 1, 엽 하나를 더한 모델 2, 머리카락(R · TT · TRT)과 코트판 3 이다.
+ * @details 셰이딩 모델 번호가 없는 자체 조명(툰 · 물)은 기본 PBR 번호라 1 로 센다.
+ */
+static uint ViewMode::computeLobeCount( uint shadingModel )
+{
+    // 한 줄에 여러 case 를 거는 switch 는 쓰지 않는다 — tint 의 SPIR-V 읽기가 거절한다("switch fallthrough not supported").
+    const bool bThreeLobes  = shadingModel == SW_SHADING_MODEL_ID_HAIR || shadingModel == SW_SHADING_MODEL_ID_SUBSURFACE_COAT || shadingModel == SW_SHADING_MODEL_ID_CLOTH_COAT ||
+                              shadingModel == SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT;
+    const uint litLobeCount = shadingModel == SW_SHADING_MODEL_ID_DEFAULT_LIT ? 1u : ( bThreeLobes ? 3u : 2u );
+    return shadingModel == SW_SHADING_MODEL_ID_UNLIT ? 0u : litLobeCount;
+}
+
+static const float3 kViewModeTexelDensityColor[5] = { float3( 0.20f, 0.40f, 1.00f ), float3( 0.15f, 0.80f, 0.90f ), float3( 0.20f, 0.90f, 0.20f ), float3( 1.00f, 0.90f, 0.15f ),
+                                                      float3( 1.00f, 0.15f, 0.10f ) };
+
+/** @brief 텍셀 밀도(텍셀 / m)를 기준(kViewModeTexelDensityTarget)의 배수로 색칠합니다 — 1/4 이하 파랑 · 1/2 청록 · 같음 초록 · 2 배 노랑 · 4 배 이상 빨강. 0 은 읽은 텍스처가 없어 회색이다. */
+static float3 ViewMode::computeTexelDensityColor( float density )
+{
+    const float octave = clamp( round( log2( max( density, 1e-6f ) / kViewModeTexelDensityTarget ) ), -2.0f, 2.0f );
+    return density > 0.0f ? kViewModeTexelDensityColor[(uint)( octave + 2.0f )] : float3( 0.5f, 0.5f, 0.5f );
 }
 
 static uint ShadowCascade::count()
@@ -345,86 +404,120 @@ static float3 ViewMode::computeShadowCascadeColor( float3 worldPosition, float3 
  *          Depth 는 클립 w(원근 카메라의 뷰 공간 깊이)다. 직교 카메라는 w 가 1 이라 한 색이다.
  */
 #if defined( SW_VIEW_MODE_ROUGHNESS )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     return float4( saturate( roughness ).xxx, 1.0f );
 }
 #elif defined( SW_VIEW_MODE_METALLIC )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     return float4( saturate( metallic ).xxx, 1.0f );
 }
 #elif defined( SW_VIEW_MODE_NORMALS )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     return float4( normalize( worldNormal ) * 0.5f + 0.5f, 1.0f );
 }
 #elif defined( SW_VIEW_MODE_DEPTH )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     const float viewDepth = Transform::computeClipPosition( float4( worldPosition, 1.0f ), g_ViewProj ).w;
     return float4( saturate( viewDepth / kViewModeDepthRange ).xxx, 1.0f );
 }
 #elif defined( SW_VIEW_MODE_OVERDRAW )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     return float4( kViewModeOverdrawStep, kViewModeOverdrawStep * 0.5f, kViewModeOverdrawStep * 0.15f, 0.0f );
 }
 #elif defined( SW_VIEW_MODE_LOD_LEVEL )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
-    return float4( ViewMode::computeLODLevelColor( lodEntry ), 1.0f );
+    return float4( ViewMode::computeLODLevelColor( shading._lodEntry ), 1.0f );
 }
 #elif defined( SW_VIEW_MODE_LOD_FADE )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
-    return float4( ViewMode::computeLODFadeColor( lodEntry ), 1.0f );
+    return float4( ViewMode::computeLODFadeColor( shading._lodEntry ), 1.0f );
 }
 #elif defined( SW_VIEW_MODE_WIRE_OVERLAY )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     // ShadedWireframe 의 두 번째 드로우 — PSO 가 삼각형을 선으로 그리므로 단색이면 외곽선이다.
     return float4( kViewModeWireOverlayColor, 1.0f );
 }
 #elif defined( SW_VIEW_MODE_SHADING_PATH )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
-    return float4( ViewMode::computeShadingPathColor(), 1.0f );
+    return float4( ViewMode::computeShadingPathColor( shading._shadingModel ), 1.0f );
+}
+#elif defined( SW_VIEW_MODE_EMISSIVE )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
+{
+    return float4( saturate( shading._emissive ), 1.0f );
+}
+#elif defined( SW_VIEW_MODE_MATERIAL_OCCLUSION )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
+{
+    return float4( saturate( shading._occlusion ).xxx, 1.0f );
+}
+#elif defined( SW_VIEW_MODE_WORLD_POSITION )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
+{
+    return float4( frac( worldPosition / kViewModeWorldPositionPeriod ), 1.0f );
+}
+#elif defined( SW_VIEW_MODE_SHADER_COMPLEXITY )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
+{
+    // 층 하나의 비용 = 표면 평가 1 + 조명 식이 도는 라이트 수 × 셰이딩 모델의 엽 수. 알파 0 은 더하기다(Overdraw 와 같은 PSO).
+    const float cost = 1.0f + (float)( LightGrid::computeVisitCount( worldPosition ) * ViewMode::computeLobeCount( shading._shadingModel ) );
+    return float4( float3( 1.0f, 0.5f, 0.15f ) * ( cost * kViewModeShaderComplexityStep ), 0.0f );
+}
+#elif defined( SW_VIEW_MODE_TEXEL_DENSITY )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
+{
+    // 픽셀 하나가 덮는 텍셀 수(알베도 알파 - 1, MaterialTexture::sampleTexelFootprint) ÷ 같은 픽셀이 덮는 월드 길이(m).
+    const float3 worldArea  = cross( ddx( worldPosition ), ddy( worldPosition ) );
+    const float  pixelTexel = max( albedo.a - 1.0f, 0.0f );
+    return float4( ViewMode::computeTexelDensityColor( pixelTexel / max( sqrt( length( worldArea ) ), 1e-6f ) ), 1.0f );
 }
 #elif defined( SW_VIEW_MODE_SHADOW_CASCADE )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     return float4( ViewMode::computeShadowCascadeColor( worldPosition, albedo.rgb ), 1.0f );
 }
 #elif defined( SW_VIEW_MODE_BASE_COLOR )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     // 톤맵을 건너뛰는 표면 값 보기라(_bShowsBuffer) 알베도가 화면에 그대로 간다. Unlit 은 같은 알베도를 톤맵한다.
     return float4( albedo.rgb, 1.0f );
 }
 #elif defined( SW_VIEW_MODE_LIGHT_COMPLEXITY )
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     // 조명 식이 이 위치에서 도는 라이트 수 — 커서(LightCursor::begin)와 같은 그리드를 읽는다. 표면에서 세므로 디퍼드도 G버퍼가 색을 넘긴다.
     return float4( ViewMode::computeLightComplexityColor( LightGrid::computeVisitCount( worldPosition ) ), 1.0f );
 }
 #else
-static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
     // Unlit — 셰이더가 조명 없이 만든 색(알베도) 그대로.
     return float4( albedo.rgb, shadedColor.a );
 }
 #endif
 
-/** @brief 보기 모드가 표면의 색을 바꾼다 — 색을 덮는 모드(SW_VIEW_MODE_SKIPS_LIGHTING)는 최종 색과 알베도를 그 모드의 색으로, LightingOnly 는 알베도만 회색으로. */
+/**
+ * @brief 보기 모드가 표면의 색을 바꾼다 — 색을 덮는 모드(SW_VIEW_MODE_SKIPS_LIGHTING)는 최종 색과 알베도를 그 모드의 색으로, LightingOnly 는 알베도만 회색으로.
+ * @details 색을 덮는 모드는 발광도 지운다. G버퍼 패스가 발광을 장면 색에 적고 디퍼드 조명이 그 위에 더하므로, 남기면 발광 머티리얼의 노멀 · 거칠기 색에 발광이 섞인다.
+ */
 #if SW_VIEW_MODE_SKIPS_LIGHTING
-static void ViewMode::applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static void ViewMode::applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, inout SurfaceShading inoutShading )
 {
-    inoutLitColor = ViewMode::computeColor( inoutLitColor, inoutAlbedo, worldNormal, worldPosition, roughness, metallic, lodEntry );
-    inoutAlbedo   = float4( inoutLitColor.rgb, inoutAlbedo.a );
+    inoutLitColor          = ViewMode::computeColor( inoutLitColor, inoutAlbedo, worldNormal, worldPosition, roughness, metallic, inoutShading );
+    inoutAlbedo            = float4( inoutLitColor.rgb, inoutAlbedo.a );
+    inoutShading._emissive = float3( 0.0f, 0.0f, 0.0f );
 }
 #else
-static void ViewMode::applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry )
+static void ViewMode::applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, inout SurfaceShading inoutShading )
 {
     inoutAlbedo = float4( ViewMode::overrideLightingAlbedo( inoutAlbedo.rgb ), inoutAlbedo.a );
 }
@@ -635,15 +728,31 @@ static float4 SurfaceOutput::encodeGbufferMaterial( float roughness, float metal
  * @details 포워드는 셰이딩한 색 하나, G버퍼는 알베도(알파 = 셰이딩 모델) · 월드 노멀 · 머티리얼(금속도 · 거칠기) 셋. 노멀 인코딩은 한 군데뿐이어야
  *          한다 — 쓰는 쪽(여기)과 읽는 쪽(deferred_lighting)이 어긋나면 조명이 조용히 틀린다.
  *          보기 모드(Unlit · Normals · Depth · Overdraw)의 색도 여기서 바꾼다. G버퍼는 그 색을 알베도 칸에 셰이딩 모델 Unlit 으로 적어
- *          디퍼드 조명 패스가 그대로 낸다 — 조명 패스는 보기 모드 변형이 없다.
+ *          디퍼드 조명 패스가 그대로 낸다 — 조명 패스는 보기 모드 변형이 없다. 층을 더하는 모드(SW_VIEW_MODE_ADDS_LAYERS)만 장면 색에 바로 더한다.
  */
 static SurfaceOutput SurfaceOutput::store( float4 litColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading )
 {
-    ViewMode::applyToSurface( litColor, albedo, worldNormal, worldPosition, roughness, metallic, shading._lodEntry );
+    ViewMode::applyToSurface( litColor, albedo, worldNormal, worldPosition, roughness, metallic, shading );
     return SurfaceOutput::pack( litColor, albedo, worldNormal, roughness, metallic, shading );
 }
 
-#if defined( SW_PASS_GBUFFER )
+#if defined( SW_PASS_GBUFFER ) && SW_VIEW_MODE_ADDS_LAYERS
+/**
+ * @brief 층을 더하는 보기 모드의 G버퍼 — 색을 장면 색(LitColor)에만 더하고 번호 칸은 클리어 값(NONE)으로 남겨 디퍼드 조명 패스가 건너뛰게 한다.
+ * @details 알베도 칸에 적으면 알파(번호 · 조명 채널)가 블렌드 계수가 되어 앞 층을 덮고, 겹칠 때마다 번호가 더해져 다른 셰이딩 모델로 풀린다.
+ */
+static SurfaceOutput SurfaceOutput::pack( float4 litColor, float4 albedo, float3 worldNormal, float roughness, float metallic, SurfaceShading shading )
+{
+    SurfaceOutput output;
+    output._albedo     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    output._normal     = float2( 0.0f, 0.0f );
+    output._material   = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    output._velocity   = float2( 0.0f, 0.0f );
+    output._customData = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    output._sceneColor = litColor;
+    return output;
+}
+#elif defined( SW_PASS_GBUFFER )
 static SurfaceOutput SurfaceOutput::pack( float4 litColor, float4 albedo, float3 worldNormal, float roughness, float metallic, SurfaceShading shading )
 {
     SurfaceOutput output;

@@ -74,7 +74,7 @@ namespace sw
         BaseColor ENUMERATOR( DisplayName = "Base Color", Data = { "SW_VIEW_MODE_BASE_COLOR=1", false, false, true, false } ),
         /**
          * @brief 화면 공간 가림(SSAO · GTAO 결과, 역할 AmbientOcclusion)을 회색으로 보인다(언리얼 Buffer Visualization AmbientOcclusion). 합성 패스가 가림을 읽지 않는 파이프라인에서는 고를 수 없고, 가림을 끈 품질은 흰색이다.
-         * @details 이 줄부터 넷은 화면 버퍼 값이라 셰이더 define 이 없다. 장면은 Lit 그대로 그리고 톤맵하는 패스가 출력만 바꾼다(`RenderViewModeInfo::_screenBuffer`).
+         * @details 여기부터 ExposureFalseColor 까지는 화면 버퍼 값이라 셰이더 define 이 없다. 장면은 Lit 그대로 그리고 톤맵하는 패스가 출력만 바꾼다(`RenderViewModeInfo::_screenBuffer`).
          */
         AmbientOcclusion ENUMERATOR( DisplayName = "Ambient Occlusion", Data = { nullptr, false, false, false, false, RenderViewScreenBuffer::AmbientOcclusion, RenderViewModePass::ScreenBuffer } ),
         /// 화면 속도(역할 Velocity)를 색으로 보인다. 멈춘 곳은 회색, 빨강 축이 가로, 초록 축이 세로 움직임이다(언리얼 Buffer Visualization Velocity).
@@ -86,6 +86,31 @@ namespace sw
          * @details -6 EV 이하 보라, -4 파랑, -2 청록, 0 회색, +2 초록, +4 노랑, +6 이상 빨강. 자동 노출 · 노출 보정을 조절할 때 장면이 어느 범위에 몰렸는지 본다.
          */
         ExposureFalseColor ENUMERATOR( DisplayName = "Exposure False Color", Data = { nullptr, false, false, false, false, RenderViewScreenBuffer::ExposureFalseColor, RenderViewModePass::Tonemap } ),
+        /**
+         * @brief 표면의 자체 발광을 조명 · 후처리 · 톤맵 없이 [0,1] 로 잘라 보인다(언리얼 Buffer Visualization Emissive). 발광이 없는 표면은 검정이다.
+         * @details 디퍼드 · 포워드 모두 셰이딩 값(`SurfaceShading::_emissive`)을 읽는다. Unlit 머티리얼의 발광은 표면 색에 이미 합쳐져 있어 Base Color 에 보인다.
+         */
+        Emissive ENUMERATOR( DisplayName = "Emissive", Data = { "SW_VIEW_MODE_EMISSIVE=1", false, false, true, false } ),
+        /**
+         * @brief 머티리얼이 준 가림(AO 맵, 그래프의 AmbientOcclusion 핀)을 회색으로 보인다(언리얼 Buffer Visualization Material AO). 화면에서 계산한 가림은 AmbientOcclusion 이다.
+         * @details 가림을 싣지 않는 머티리얼은 흰색이다. 가림을 알베도에 곱하는 셰이더(appearance_lit · environment_surface)도 여기서는 흰색이고 Base Color 에 보인다.
+         */
+        MaterialAmbientOcclusion ENUMERATOR( DisplayName = "Material Ambient Occlusion", Data = { "SW_VIEW_MODE_MATERIAL_OCCLUSION=1", false, false, true, false } ),
+        /// 월드 위치의 x · y · z 를 빨강 · 초록 · 파랑으로 보이며 10 m(`kViewModeWorldPositionPeriod`)마다 되풀이한다(언리얼 Buffer Visualization WorldPosition). 원점 이동이 켜진 씬은 옮긴 원점 기준이다.
+        WorldPosition ENUMERATOR( DisplayName = "World Position", Data = { "SW_VIEW_MODE_WORLD_POSITION=1", false, false, true, false } ),
+        /**
+         * @brief 픽셀에 겹친 층마다의 셰이딩 비용을 더해 보인다(언리얼 Shader Complexity & Quads 자리). 어두울수록 싸고 주황 · 노랑으로 밝을수록 비싸다.
+         * @details 층의 비용 = 표면 평가 1 + 조명 식이 도는 라이트 수(LightComplexity 와 같은 수) × 셰이딩 모델의 엽 수(`ViewMode::computeLobeCount`)다. 셰이더 명령 수는 백엔드마다 다르고
+         *          웹 · GL 은 알려 주지 않아 쓰지 않는다. 그래서 텍스처 읽기 · 절차 무늬가 많은 표면의 차이는 보이지 않는다. Overdraw 는 층 수만, LightComplexity 는 앞면의 라이트 수만 센다.
+         *          층을 세는 PSO 는 Overdraw 와 같아 깊이 프리패스가 있는 파이프라인에서는 보이는 불투명 면과 반투명 층만 센다. 디퍼드의 가려진 면은 조명을 받지 않지만 여기서는 조명까지 센다.
+         */
+        ShaderComplexity ENUMERATOR( DisplayName = "Shader Complexity", Data = { "SW_VIEW_MODE_SHADER_COMPLEXITY=1", false, true, true, false } ),
+        /**
+         * @brief 알베도 텍스처의 밀도(텍셀 / m)를 기준 512(`kViewModeTexelDensityTarget`)의 배수로 색칠한다. 1/4 이하 파랑 · 1/2 청록 · 같음 초록 · 2 배 노랑 · 4 배 이상 빨강이고 텍스처가 없으면 회색이다.
+         * @details 밀도 = 픽셀이 덮는 텍셀 수 ÷ 픽셀이 덮는 월드 길이다. 카메라 거리와 무관해 에셋끼리 해상도를 맞출 때 쓴다(거리까지 본 밉 단계는 Mipmaps).
+         *          텍셀 수를 알베도 알파로 나르므로(binding_texture.hlsli `MaterialTexture::sampleTexelFootprint`) 알파를 상수로 두는 셰이더는 회색이다. 스트리밍 중이면 올라와 있는 밉의 크기로 잰다.
+         */
+        TexelDensity ENUMERATOR( DisplayName = "Texel Density", Data = { "SW_VIEW_MODE_TEXEL_DENSITY=1", false, false, true, false } ),
 
         Count,
     };
@@ -122,7 +147,7 @@ namespace sw
     {
         const utf8* _pShaderDefine{ nullptr };  ///< nullptr 이면 셰이더를 바꾸지 않는다(Lit, Wireframe). `.hlsl` 의 `#if defined(...)` 와 이름이 같아야 한다.
         bool        _bWireframe{ false };       ///< 채우기 모드를 와이어프레임으로 하고 컬링을 끈다.
-        bool        _bAdditiveNoDepth{ false }; ///< Overdraw 용이다. 더하기 블렌드(알파 0 의 프리멀티플라이), 깊이 쓰기 끔(클리어 값 1이 남아 모든 면이 통과), 컬링 끔
+        bool        _bAdditiveNoDepth{ false }; ///< 겹친 층을 더한다(Overdraw, ShaderComplexity). 셰이더 쪽 목록은 binding_output.hlsli `SW_VIEW_MODE_ADDS_LAYERS` 다. 더하기 블렌드(알파 0 의 프리멀티플라이), 깊이 쓰기 끔(클리어 값 1이 남아 모든 면이 통과), 컬링 끔
         bool        _bShowsBuffer{ false };     ///< 표면 값을 그대로 보인다(Normals, Depth, Overdraw). 후처리, 톤맵, 외곽선 껍질을 건너뛴다.
         /**
          * @brief 겹침 모드다(ShadedWireframe). 배치를 Lit PSO 로 먼저 그리고, 이 모드의 PSO 로 한 번 더 그린다.

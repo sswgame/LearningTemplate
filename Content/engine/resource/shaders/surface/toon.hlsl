@@ -107,6 +107,9 @@ struct MaterialVaryings
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS ) && !defined( SW_PASS_MESH_OUTLINE )
     #define SW_MATERIAL_USES_TANGENT
 #endif
+#if !defined( SW_PASS_MESH_OUTLINE )
+    #define SW_MATERIAL_EMISSIVE
+#endif
 #include "common/normal_map.hlsli"
 #include "material/material_shader.hlsli"
 
@@ -354,6 +357,13 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
+/** @brief 발광 — 조명 훅이 색에 더하고, 보기 모드 Emissive 가 이것만 보인다. */
+float3 computeMaterialEmissive( PixelContext context )
+{
+    const MaterialData material = context._material;
+    return material._emissiveColor.rgb * material._emissiveStrength * MaterialTexture::sampleIndex( material._emissiveMap, computeAnimatedUV( material, context._uv ) ).rgb;
+}
+
     #if SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
@@ -407,7 +417,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
         color += material._hairBandColor.rgb * ( material._hairBandColor.a * band ) * ( directLighting + ambient );
     }
 
-    color += material._emissiveColor.rgb * material._emissiveStrength * MaterialTexture::sampleIndex( material._emissiveMap, uv ).rgb;
+    context.addEmissive( color );
     return float4( color, litColor.a );
 }
     #endif

@@ -2432,6 +2432,8 @@
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 다른 씬을 열까요?" />
 		<entry source="Scene has unsaved changes. Play anyway?"
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 플레이할까요?" />
+		<entry source="Scene view mode (the game view always draws Lit)"
+		       text="씬 뷰 보기 모드 (게임 뷰는 늘 Lit)" />
 		<entry source="Scene view mode: Lit / Unlit / Wireframe / Normals / Depth / Overdraw (the game view always draws Lit)"
 		       text="씬 뷰 보기 모드 — Lit / Unlit / Wireframe / Normals / Depth / Overdraw (게임 뷰는 늘 Lit)" />
 		<entry source="Scenes" text="씬" />
