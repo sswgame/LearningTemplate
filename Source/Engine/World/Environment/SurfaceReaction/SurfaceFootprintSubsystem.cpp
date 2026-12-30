@@ -98,12 +98,6 @@ namespace sw
         updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
     }
 
-    const SurfaceFootprintSubsystem::FootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const
-    {
-        const auto found = _mapObjectRecord.find( objectID );
-        return found != _mapObjectRecord.end() ? &found->second : nullptr;
-    }
-
     void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceTypeCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
     {
         if ( ownerObjectID == 0 )

@@ -21,8 +21,11 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "Foundation/Reflection/ReflectedFieldRead.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Surface/SurfaceDeformGridTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
@@ -33,6 +36,17 @@ using namespace sw;
 
 namespace
 {
+    /** @brief `SurfaceFootprintSubsystem` 의 비공개 칸을 읽습니다. */
+    struct SurfaceFootprintSubsystemTestAccess
+    {
+        using FootstepRecord = SurfaceFootprintSubsystem::FootstepRecord;
+
+        static uint32                getPlacedCount( const SurfaceFootprintSubsystem& self ) { return ReflectedFieldRead::read<uint32>( self, "_placedCount" ); }
+        static uint32                getWetPrintCount( const SurfaceFootprintSubsystem& self ) { return ReflectedFieldRead::read<uint32>( self, "_wetPrintCount" ); }
+        static const FootstepRecord& getSceneRecord( const SurfaceFootprintSubsystem& self ) { return ReflectedFieldRead::readReference<FootstepRecord>( self, "_sceneRecord" ); }
+        static bool                  hasObjectRecord( const SurfaceFootprintSubsystem& self, uint64 objectID ) { return ReflectedFieldRead::readReference<unordered_map<uint64, FootstepRecord>>( self, "_mapObjectRecord" ).count( objectID ) > 0; }
+    };
+
     struct SurfaceFootprintTestUtil
     {
         static constexpr const utf8* kSocketXML = R"(<SocketSet><Socket name="foot_l" translation="2 0 0" type="Attach"/></SocketSet>)";
@@ -116,13 +130,13 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepPlaysItsRowOnceWithoutTheDecal )
 
     SW_EXPECT_EQUAL( 1, soundPlayer.countPosted( "Step.Snow" ) );
     SW_EXPECT_EQUAL( 1u, manager.getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( pStep->_effect.get() ) ) );
-    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<SurfaceFootprintSubsystem>().getPlacedCount() );
+    SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( manager.getSubsystem<SurfaceFootprintSubsystem>() ) );
     const GameObject* const pEffect = manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) );
     SW_REQUIRE_NOT_NULL( pEffect );
     SW_EXPECT_EQUAL( clock, pEffect->getTimeClock() );
     const SurfaceReactionSubsystem& reactions = manager.getSubsystem<SurfaceReactionSubsystem>();
-    SW_EXPECT_EQUAL( 0u, reactions.getDecalSpawnedCount() );
-    SW_EXPECT_TRUE( reactions.getLastReactionSound().empty() );
+    SW_EXPECT_EQUAL( 0u, ReflectedFieldRead::read<uint32>( reactions, "_decalSpawnedCount" ) );
+    SW_EXPECT_TRUE( ReflectedFieldRead::readReference<hashed_string>( reactions, "_lastReactionSound" ).empty() );
 }
 
 /**
@@ -174,7 +188,7 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsR
     SW_REQUIRE_NOT_NULL( pStep );
     SW_EXPECT_EQUAL( 1, soundPlayer.countPosted( "Footstep.Snow" ) );
     SW_EXPECT_EQUAL( 1u, manager.getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( pStep->_effect.get() ) ) );
-    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<SurfaceFootprintSubsystem>().getPlacedCount() );
+    SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( manager.getSubsystem<SurfaceFootprintSubsystem>() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pNotify->getActions().size() );
     const AnimationNotifyComponent::Action& action = pNotify->getActions()[0];
     SW_EXPECT_TRUE( action._detail == hashed_string( "Snow" ) );
@@ -202,14 +216,14 @@ SW_TEST_CASE( SurfaceFootprintTest, OnlyFootprintRowsStampTheLayer )
     const SurfaceTypeDef       silentStone = SurfaceFootprintTestUtil::makeSilent( *pStone );
     SurfaceFootprintSubsystem& footprints  = manager.getSubsystem<SurfaceFootprintSubsystem>();
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, nullptr );
-    SW_EXPECT_EQUAL( 0u, footprints.getPlacedCount() );
+    SW_EXPECT_EQUAL( 0u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( footprints ) );
     SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 2.0f ), 1.0e-6f );
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentSnow, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, nullptr );
-    SW_EXPECT_EQUAL( 1u, footprints.getPlacedCount() );
+    SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( footprints ) );
     const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pSnowStep );
     SW_EXPECT_TRUE( deform.getHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
-    SW_EXPECT_EQUAL( 1u, footprints.getSceneRecord().getCount( hashed_string( "Snow" ) ) );
+    SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getSceneRecord( footprints ).getCount( hashed_string( "Snow" ) ) );
 }
 
 /**
@@ -233,33 +247,33 @@ SW_TEST_CASE( SurfaceFootprintTest, WetFeetLeaveFadingWetPrintsThatDry )
     {
         // 젖은 자국도 보이는 것뿐이다 — 전용 서버는 층을 두지 않는다.
         footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ), *pTable, 0.0f, pPerson );
-        SW_EXPECT_EQUAL( 0u, footprints.getWetPrintCount() );
+        SW_EXPECT_EQUAL( 0u, SurfaceFootprintSubsystemTestAccess::getWetPrintCount( footprints ) );
         return;
     }
     // 젖은 땅(문턱 이상)의 걸음은 자국을 남기지 않지만 젖은 발의 걸음 하나를 쓴다.
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 0.5f }, 1.0f ), *pTable, 0.0f, pPerson );
-    SW_EXPECT_EQUAL( 0u, footprints.getWetPrintCount() );
+    SW_EXPECT_EQUAL( 0u, SurfaceFootprintSubsystemTestAccess::getWetPrintCount( footprints ) );
     const uint32 steps = pTable->_wetFeetSteps + 2;
     for ( uint32 step = 0; step < steps; ++step )
     {
         footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 1.0f + static_cast<float32>( step ) }, 0.0f ), *pTable, 0.0f, pPerson );
     }
-    SW_EXPECT_EQUAL( pTable->_wetFeetSteps - 1, footprints.getWetPrintCount() );
-    const float32 first = deform.getGrid().getWetnessAt( 0.0f, 1.0f );
-    const float32 later = deform.getGrid().getWetnessAt( 0.0f, 2.0f );
+    SW_EXPECT_EQUAL( pTable->_wetFeetSteps - 1, SurfaceFootprintSubsystemTestAccess::getWetPrintCount( footprints ) );
+    const float32 first = test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 0.0f, 1.0f );
+    const float32 later = test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 0.0f, 2.0f );
     SW_EXPECT_TRUE( first > 0.0f );
     SW_EXPECT_TRUE( 0.0f < later && later < first );
-    SW_EXPECT_NEAR( 0.0f, deform.getGrid().getWetnessAt( 0.0f, 1.0f + static_cast<float32>( steps - 1 ) ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 0.0f, 1.0f + static_cast<float32>( steps - 1 ) ), 1.0e-6f );
     // 걸은 오브젝트를 모르면 젖은 발이 없다.
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, nullptr );
-    SW_EXPECT_NEAR( 0.0f, deform.getGrid().getWetnessAt( 3.0f, 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 3.0f, 0.0f ), 1.0e-6f );
     // 마름: 가장 젖은 자국(≤ 1)도 1 / _wetPrintDrySpeed 초 뒤면 마른다.
     const uint32 frames = static_cast<uint32>( 60.0f / pTable->_wetPrintDrySpeed ) + 2;
     for ( uint32 frame = 0; frame < frames; ++frame )
     {
         deform.update( GameSeconds{ 1.0f / 60.0f } );
     }
-    SW_EXPECT_EQUAL( 0u, deform.getGrid().countWetTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countWetTexels( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ) ) );
 }
 
 /**
@@ -285,10 +299,10 @@ SW_TEST_CASE( SurfaceFootprintTest, VanishedObjectRecordsAreRemoved )
     const uint64 goneID = pGone->getObjectID();
     footprints.addFootstep( stoneStep, *pTable, 0.0f, pGone );
     manager.destroyGameObject( pGone );
-    SW_REQUIRE_NOT_NULL( footprints.findObjectRecord( goneID ) ); // 소멸 대기 중에는 아직 찾을 수 있는 오브젝트다
+    SW_REQUIRE_TRUE( SurfaceFootprintSubsystemTestAccess::hasObjectRecord( footprints, goneID ) ); // 소멸 대기 중에는 아직 찾을 수 있는 오브젝트다
     manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
-    SW_EXPECT_TRUE( footprints.findObjectRecord( goneID ) == nullptr );
-    SW_EXPECT_NOT_NULL( footprints.findObjectRecord( pAlive->getObjectID() ) );
+    SW_EXPECT_FALSE( SurfaceFootprintSubsystemTestAccess::hasObjectRecord( footprints, goneID ) );
+    SW_EXPECT_TRUE( SurfaceFootprintSubsystemTestAccess::hasObjectRecord( footprints, pAlive->getObjectID() ) );
 }
 
 /**
@@ -306,22 +320,22 @@ SW_TEST_CASE( SurfaceFootprintTest, WaterFootstepRaisesARippleThatDiesDown )
     const SurfaceTypeDef silentStone = SurfaceFootprintTestUtil::makeSilent( *pStone );
     const SurfaceTypeDef silentWater = SurfaceFootprintTestUtil::makeSilent( pTable->getWaterType() );
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, nullptr );
-    SW_EXPECT_EQUAL( 0u, deform.getRippleCount() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformSubsystemTestAccess::getRippleCount( deform ) );
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentWater, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), *pTable, 0.0f, nullptr );
     if constexpr ( build::kWithClientCode == false )
     {
         // 물결도 보이는 것뿐이다 — 전용 서버는 층을 두지 않는다.
-        SW_EXPECT_EQUAL( 0u, deform.getRippleCount() );
+        SW_EXPECT_EQUAL( 0u, test::SurfaceDeformSubsystemTestAccess::getRippleCount( deform ) );
         return;
     }
-    SW_EXPECT_EQUAL( 1u, deform.getRippleCount() );
-    SW_EXPECT_TRUE( deform.getGrid().getRippleHeightAt( 0.0f, 0.0f ) < 0.0f );
-    SW_EXPECT_TRUE( deform.getGrid().countRippleTexels() > 0 );
+    SW_EXPECT_EQUAL( 1u, test::SurfaceDeformSubsystemTestAccess::getRippleCount( deform ) );
+    SW_EXPECT_TRUE( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getRippleHeightAt( 0.0f, 0.0f ) < 0.0f );
+    SW_EXPECT_TRUE( test::SurfaceDeformGridTestAccess::countRippleTexels( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ) ) > 0 );
     for ( uint32 frame = 0; frame < 600; ++frame )
     {
         deform.update( GameSeconds{ 1.0f / 60.0f } );
     }
-    SW_EXPECT_EQUAL( 0u, deform.getGrid().countRippleTexels() );
+    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countRippleTexels( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ) ) );
 }
 
 SW_TEST_FILE_END()

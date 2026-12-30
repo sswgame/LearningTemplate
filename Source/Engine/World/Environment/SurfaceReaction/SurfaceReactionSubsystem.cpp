@@ -304,16 +304,6 @@ namespace sw
         _decalSpawnedCount = 0;
     }
 
-    uint32 SurfaceReactionSubsystem::countActiveDecals() const
-    {
-        uint32 count = 0;
-        for ( const GameObjectHandle& handle : _listDecal )
-        {
-            count += _manager.resolveGameObject( handle ) != nullptr ? 1u : 0u;
-        }
-        return count;
-    }
-
     void SurfaceReactionSubsystem::update( GameSeconds deltaTime )
     {
         if ( build::kWithClientCode == false )

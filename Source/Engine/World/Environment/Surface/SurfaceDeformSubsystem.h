@@ -29,6 +29,8 @@
 #include "Engine/World/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObjectManager;
@@ -37,9 +39,11 @@ namespace sw
      * @class SurfaceDeformSubsystem
      * @brief 씬마다 하나 있는 표면 변형 층입니다(파일 머리말 참고).
      */
+    REFLECT( DevReflect )
     class SW_API SurfaceDeformSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 표면 변형 텍스처는 그리기 전용이다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -92,10 +96,6 @@ namespace sw
         uint32 getStampCount() const { return _stampCount; }
         /** @brief 지금 붙잡힌 도장 수입니다. */
         uint32 getPersistentStampCount() const;
-        /** @brief 이 씬에서 수면에 낸 물결 수입니다(누적). */
-        uint32 getRippleCount() const { return _rippleCount; }
-        /** @brief 높이 격자입니다(감시 값 · 테스트가 읽는다). */
-        const SurfaceDeformGrid& getGrid() const { return _grid; }
 
     private:
         /** @brief 붙잡은 도장 하나입니다. */
@@ -121,7 +121,8 @@ namespace sw
         float4 makeShaderParams() const;
 
     private:
-        GameObjectManager*                                        _pManager;
+        GameObjectManager* _pManager;
+        PROPERTY( NoSave )
         SurfaceDeformGrid                                         _grid;
         SlotHandleTable<PersistentStamp, SlotTableSync::External> _persistentStampTable; ///< 붙잡은 도장(칸 번호 + 세대) — 게임 스레드만 쓴다. 비워도 세대를 이어 가 옛 핸들이 새 도장에 닿지 않는다
         vector<uint8>                                             _listTexelByte;        ///< 보낼 칸의 RGBA8(다시 쓰는 버퍼)
@@ -130,6 +131,7 @@ namespace sw
         TextureHandle                                             _texture; ///< 렌더러에 거는 핸들(`update` 가 환경 칸 `SceneEnvironmentSubsystem` 에 쓴다) — 텍스처의 참조 하나를 쥔다
         float32                                                   _depthRange;
         uint32                                                    _stampCount;
-        uint32                                                    _rippleCount;
+        PROPERTY( NoSave )
+        uint32 _rippleCount;
     };
 } // namespace sw

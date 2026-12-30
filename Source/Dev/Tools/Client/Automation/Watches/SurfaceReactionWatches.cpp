@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
@@ -18,10 +19,23 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
+#include "Foundation/Base/GameObjectHandle.h"
+
 namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kSurfaceReactionWatchField{};
+        template <>
+        constexpr PrivateField<&SurfaceReactionSubsystem::_pResolver> kSurfaceReactionWatchField<struct Resolver>{};
+        template <>
+        constexpr PrivateField<&SurfaceReactionSubsystem::_listDecal> kSurfaceReactionWatchField<struct Decals>{};
+        template <>
+        constexpr PrivateField<&SurfaceReactionSubsystem::_lastReactionSound> kSurfaceReactionWatchField<struct LastReactionSound>{};
+        template <>
+        constexpr PrivateField<&SurfaceReactionSubsystem::_decalSpawnedCount> kSurfaceReactionWatchField<struct DecalSpawnedCount>{};
+
         struct SurfaceReactionWatchesInternal
         {
             static constexpr float32 kProbeLength = 0.1f; ///< 데칼 자리에서 위 축으로 띄운 뒤 되쏘는 거리(m). 면 앞의 다른 물체를 맞히지 않을 만큼 짧다
@@ -36,8 +50,9 @@ namespace sw
                 const SurfaceReactionSubsystem* const pReaction = query.findSceneSubsystem<SurfaceReactionSubsystem>();
                 if ( pReaction == nullptr )
                     return false;
-                const GameObject* const     pDecal = query._pManager->resolveGameObject( pReaction->getLastDecal() );
-                const SceneComponent* const pScene = pDecal != nullptr ? pDecal->getPrimarySceneComponent() : nullptr;
+                const vector<GameObjectHandle>& listDecal = kSurfaceReactionWatchField<Decals>.read( *pReaction );
+                const GameObject* const         pDecal    = listDecal.empty() ? nullptr : query._pManager->resolveGameObject( listDecal.back() );
+                const SceneComponent* const     pScene    = pDecal != nullptr ? pDecal->getPrimarySceneComponent() : nullptr;
                 if ( pScene == nullptr )
                 {
                     outValue.setText( "no reaction decal alive" );
@@ -64,24 +79,50 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `Decal.HitActive` 입니다. 지금 살아 있는 반응 데칼 수이고, 수명 · 비로 스스로 사라진 것과 상한으로 지운 것은 빠진다. */
+            [[nodiscard]] static bool tryGetActiveDecalCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                const SurfaceReactionSubsystem* const pReaction = ISceneSubsystem::findSceneSubsystem<SurfaceReactionSubsystem>( pManager );
+                if ( pReaction == nullptr )
+                    return false;
+                uint32 count = 0;
+                for ( const GameObjectHandle& handle : kSurfaceReactionWatchField<Decals>.read( *pReaction ) )
+                {
+                    count += pManager->resolveGameObject( handle ) != nullptr ? 1u : 0u;
+                }
+                outValue = static_cast<float64>( count );
+                return true;
+            }
+
+            /** @brief 감시 값 `Surface.ReactionLoops` 입니다. 지금 잡은 반복 소리 수이고, 해석기가 없는 씬(엔진 설정 없음)은 0 입니다. */
+            [[nodiscard]] static bool tryGetLoopCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                const SurfaceReactionSubsystem* const pReaction = ISceneSubsystem::findSceneSubsystem<SurfaceReactionSubsystem>( pManager );
+                if ( pReaction == nullptr )
+                    return false;
+                const unique_ptr<RigidBodyReactionResolver>& pResolver = kSurfaceReactionWatchField<Resolver>.read( *pReaction );
+                outValue                                               = pResolver != nullptr ? static_cast<float64>( pResolver->getLoopCount() ) : 0.0;
+                return true;
+            }
+
             /** @brief 감시 값 `Surface.LastReaction` 입니다. 마지막에 낸 반응 소리(충돌 · 반복 시작)의 이벤트 이름이고, 낸 적이 없으면 "none" 입니다. */
             [[nodiscard]] static bool tryGetLastReaction( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SurfaceReactionSubsystem* const pReaction = query.findSceneSubsystem<SurfaceReactionSubsystem>();
                 if ( pReaction == nullptr )
                     return false;
-                const hashed_string& sound = pReaction->getLastReactionSound();
+                const hashed_string& sound = kSurfaceReactionWatchField<LastReactionSound>.read( *pReaction );
                 outValue.setText( sound.empty() ? "none" : sound.c_str() );
                 return true;
             }
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::getDecalSpawnedCount>, DrawnFrame );
-    SW_AUTOMATION_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::countActiveDecals>, DrawnFrame );
+    SW_AUTOMATION_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &AutomationWatchUtil::tryGetSceneSubsystemField<&kSurfaceReactionWatchField<DecalSpawnedCount>>, DrawnFrame );
+    SW_AUTOMATION_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &SurfaceReactionWatchesInternal::tryGetActiveDecalCount, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( decalHitAngleError, "Decal.HitAngleError", "Angle (degrees) between the last reaction decal's up axis and the normal a physics ray finds on the surface under it",
                                &SurfaceReactionWatchesInternal::tryGetDecalAngleError, false, false, DrawnFrame );
-    SW_AUTOMATION_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::getLoopCount>, Simulation );
+    SW_AUTOMATION_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &SurfaceReactionWatchesInternal::tryGetLoopCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastReaction, "Surface.LastReaction", "Audio event of the last impact or loop start the surface reactions played (none before the first)",
                                &SurfaceReactionWatchesInternal::tryGetLastReaction, false, false, Simulation );
 } // namespace sw

@@ -51,6 +51,12 @@ namespace sw
         constexpr PrivateField<&AnimationSubsystem::_poseEvaluatedBoneCount> kAnimationWatchField<struct PoseEvaluatedBoneCount>{};
         template <>
         constexpr PrivateField<&AnimationSubsystem::LODBudget::_expectedEvaluationMicroseconds> kAnimationWatchField<struct ExpectedEvaluation>{};
+        template <>
+        constexpr PrivateField<&SocketPartPoolSubsystem::_takeHitCount> kAnimationWatchField<struct SocketPartTakeHitCount>{};
+        template <>
+        constexpr PrivateField<&SocketPartPoolSubsystem::_takeMissCount> kAnimationWatchField<struct SocketPartTakeMissCount>{};
+        template <>
+        constexpr PrivateField<&SocketPartPoolSubsystem::_storedCount> kAnimationWatchField<struct SocketPartStoredCount>{};
 
         struct AnimationWatchesInternal
         {
@@ -237,8 +243,8 @@ namespace sw
                                Simulation );
 
     SW_AUTOMATION_WATCH( socketPartPoolTakeHits, "SocketPartPoolSubsystem.TakeHits", "Appearance parts the socket part pool handed out from rest (cumulative)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeHitCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemField<&kAnimationWatchField<SocketPartTakeHitCount>>, Simulation );
     SW_AUTOMATION_WATCH( socketPartPoolTakeMisses, "SocketPartPoolSubsystem.TakeMisses", "Appearance part requests the socket part pool could not serve (the part was spawned new, cumulative)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeMissCount>, Simulation );
-    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getStoredCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemField<&kAnimationWatchField<SocketPartTakeMissCount>>, Simulation );
+    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &AutomationWatchUtil::tryGetSceneSubsystemField<&kAnimationWatchField<SocketPartStoredCount>>, Simulation );
 } // namespace sw

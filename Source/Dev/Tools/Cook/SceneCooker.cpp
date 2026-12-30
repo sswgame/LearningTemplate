@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 #include "Dev/Tools/Cook/CookCache.h"
@@ -58,6 +59,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kSceneCookerField{};
+        template <>
+        constexpr PrivateField<&MissingComponent::_originalTypeName> kSceneCookerField<struct OriginalTypeName>{};
+
         /**
          * @brief 씬 하나의 원본 읽기와 곁 출력용 짓기를 그 씬을 굽는 작업들(씬 · 프리로드 목록 · HLOD 메시 · 쿠킹 변환 곁 출력)이 나눠 쓰는 묶음입니다.
          *        작업마다 같은 파일을 다시 읽고 변환마다 같은 씬을 다시 짓던 것을 씬마다 한 번으로 줄인다.
@@ -183,7 +189,7 @@ namespace sw
                         if ( pComp == nullptr || pComp->getTypeInfo() != MissingComponent::StaticType() )
                             continue;
                         SW_LOG_ERROR_ID( "SceneCooker.SceneCookComponentType", "Scene cook: '%#' has a component of type '%#' that no loaded module registers", pObject->getName().c_str(),
-                                         static_cast<const MissingComponent*>( pComp )->getOriginalTypeName().c_str() );
+                                         kSceneCookerField<OriginalTypeName>.read( *static_cast<const MissingComponent*>( pComp ) ).c_str() );
                         ++missingCount;
                     }
                 }

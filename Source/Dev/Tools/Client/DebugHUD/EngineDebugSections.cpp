@@ -64,6 +64,8 @@ namespace sw
         constexpr UnboundPrivateField kEngineDebugField{};
         template <>
         constexpr PrivateField<&InputSubsystem::_rawEvents> kEngineDebugField<struct RawEvents>{};
+        template <>
+        constexpr PrivateField<&SceneTransformHierarchy::_listDirtyRoot> kEngineDebugField<struct DirtyTransformRoots>{};
 
         /**
          * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
@@ -205,7 +207,7 @@ namespace sw
                 const DebugSceneStatLines::ObjectCount& count = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
                 writer.addLineFormat( "objects", "%#", count._objectCount );
                 writer.addLineFormat( "components", "%#", count._componentCount );
-                writer.addLineFormat( "dirty transform roots", "%#", static_cast<uint32>( pManager->getTransformHierarchy().getDirtyRootCount() ) );
+                writer.addLineFormat( "dirty transform roots", "%#", static_cast<uint32>( kEngineDebugField<DirtyTransformRoots>.read( pManager->getTransformHierarchy() ).size() ) );
             }
 
             static void writePhysics( DebugHUDSectionWriter& writer )

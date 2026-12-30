@@ -21,6 +21,8 @@
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct SurfaceTypeCatalog;
@@ -34,9 +36,11 @@ namespace sw
      * @class SurfaceFootprintSubsystem
      * @brief 씬마다 하나 있는 발걸음 고르기 · 기록입니다(파일 머리말 참고).
      */
+    REFLECT( DevReflect )
     class SW_API SurfaceFootprintSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 발걸음 기록 한 벌입니다 — 종류마다 센 수와 마지막 발걸음의 반응(종류 · 마름/젖음 · 소리 · 효과). 씬 전체 한 벌과 걸은 오브젝트마다 한 벌을 둔다
          *        (여럿이 함께 걸어도 한 오브젝트의 반응을 따로 본다 — 감시 값 `Surface.Object*`).
@@ -89,15 +93,6 @@ namespace sw
          */
         void addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, const GameObject* pOwner );
 
-        /** @brief 이 씬에서 찍은 발자국 수입니다(누적). */
-        uint32 getPlacedCount() const { return _placedCount; }
-        /** @brief 이 씬에서 찍은 젖은 자국 수입니다(누적). */
-        uint32 getWetPrintCount() const { return _wetPrintCount; }
-        /** @brief 씬 전체의 발걸음 기록입니다. */
-        const FootstepRecord& getSceneRecord() const { return _sceneRecord; }
-        /** @brief 오브젝트 @p objectID 의 발걸음 기록입니다. 걸은 적이 없으면 nullptr 입니다. */
-        const FootstepRecord* findObjectRecord( uint64 objectID ) const;
-
     private:
         /** @brief 걸은 오브젝트 하나의 젖은 발입니다. */
         struct WetFeetState
@@ -110,11 +105,15 @@ namespace sw
         void updateWetFeet( const SurfaceTypeCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID );
 
     private:
-        GameObjectManager*                    _pManager;
-        FootstepRecord                        _sceneRecord;
+        GameObjectManager* _pManager;
+        PROPERTY( NoSave )
+        FootstepRecord _sceneRecord;
+        PROPERTY( NoSave )
         unordered_map<uint64, FootstepRecord> _mapObjectRecord; ///< 걸은 오브젝트 id → 그 오브젝트의 기록(놓인 오브젝트는 `onObjectsDestroyed` 가 지운다)
         unordered_map<uint64, WetFeetState>   _mapWetFeet;      ///< 걸은 오브젝트 id → 젖은 발(자국을 다 남기거나 오브젝트가 놓이면 지운다)
-        uint32                                _placedCount;
-        uint32                                _wetPrintCount;
+        PROPERTY( NoSave )
+        uint32 _placedCount;
+        PROPERTY( NoSave )
+        uint32 _wetPrintCount;
     };
 } // namespace sw

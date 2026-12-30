@@ -186,14 +186,6 @@ namespace sw
         /** @brief 되돌린 벤 자리로 셀 보이기를 맞춥니다(상태 코덱, 게임 스레드, 틱 밖). */
         void onStateApplied( bool bRestored ) override;
 
-        /** @brief 지금 보이는 임포스터 배치 수입니다(셀 거리가 레이어의 `_impostorStart` 를 넘은 셀). */
-        uint32 getVisibleImpostorBatchCount() const;
-        /**
-         * @brief 지금 보이는 배치가 그리는 삼각형 수의 합입니다(배치의 구간 삼각형 수 × 보이는 항목 수, LOD 0 · GPU 컬링 전). 임포스터는 항목마다 둘이다.
-         * @details 감시 값 `Foliage.VisibleTriangles` 가 임포스터 켬 · 끔의 그리기 양을 견준다.
-         */
-        uint64 getVisibleTriangleCount() const;
-
         /**
          * @brief @p foliageMesh 의 구간 목록이 @p mesh 를 그릴 수 있는 모양인지 봅니다. 문제가 있으면 첫 문제를 @p outError 에 담고 false 입니다.
          * @details 구간 있는 메시는 구간마다 한 번씩(이름 · 머티리얼 필수, 겹침 없음) 적어야 하고, 구간 없는 메시는 목록이 비어야 한다(레이어 머티리얼로 그린다).

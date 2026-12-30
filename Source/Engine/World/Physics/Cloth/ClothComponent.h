@@ -91,9 +91,6 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
-        /** @brief LOD 등급 1 부터의 반복 수 목록(`_listLODIterationCount`)입니다. */
-        const vector<uint32>& getLODIterationCounts() const { return _listLODIterationCount; }
-
         /// @brief 솔버 반복 수의 범위입니다. 솔버는 0 반복을 받지 않아 범위 밖은 자르고(`computeLODIterationCount`) 데이터 검증(EngineDev `ClothDataValidators.cpp`)이 알린다.
         static constexpr uint32 kMinIterationCount = 1;
         static constexpr uint32 kMaxIterationCount = 32;

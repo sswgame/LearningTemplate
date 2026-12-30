@@ -165,8 +165,6 @@ namespace sw
         uint64 getGeneration() const { return _dirtyGeneration.load( std::memory_order_relaxed ); }
         /** @brief 플러시할 루트가 하나라도 있으면 true 입니다. 목록만 보고 판단하며 루트를 순회하지 않습니다. */
         bool hasDirty() const { return _listDirtyRoot.empty() == false; }
-        /** @brief 지금 플러시를 기다리는 루트 수입니다. */
-        size_t getDirtyRootCount() const { return _listDirtyRoot.size(); }
 
         /** @brief 더티 루트의 월드 캐시를 계층 순서로 갱신하고 목록을 비웁니다. 루트 수가 임계값을 넘으면 병렬로 처리합니다. */
         void flush();

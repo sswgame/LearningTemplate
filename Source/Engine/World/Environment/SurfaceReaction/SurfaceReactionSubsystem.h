@@ -179,16 +179,6 @@ namespace sw
          * @return 세운 데칼입니다. 세우지 않았으면 nullptr 입니다.
          */
         GameObject* spawnDecal( const string& prefabPath, const float4x4& world );
-        /** @brief 지금 잡은 반복 소리 수입니다(감시 값 · 테스트). */
-        uint32 getLoopCount() const { return _pResolver != nullptr ? _pResolver->getLoopCount() : 0; }
-        /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */
-        uint32 getDecalSpawnedCount() const { return _decalSpawnedCount; }
-        /** @brief 지금 살아 있는 반응 데칼 수입니다 — 수명 · 비로 스스로 사라진 것과 상한으로 지운 것은 빠진다(감시 값 `Decal.HitActive`). */
-        uint32 countActiveDecals() const;
-        /** @brief 마지막에 세운 반응 데칼입니다(없으면 빈 핸들 — 감시 값 `Decal.HitAngleError`). 사라졌으면 핸들이 풀리지 않는다. */
-        GameObjectHandle getLastDecal() const { return _listDecal.empty() ? GameObjectHandle{} : _listDecal.back(); }
-        /** @brief 발걸음 밖에서 마지막에 낸 반응 소리의 이벤트 이름입니다(감시 값 `Surface.LastReaction`). 낸 적이 없으면 빈 이름입니다. 발걸음의 것은 `SurfaceFootprintSubsystem` 이 적는다. */
-        const hashed_string& getLastReactionSound() const { return _lastReactionSound; }
 
     private:
         /** @brief 잡은 반복 소리 하나입니다. */
@@ -216,9 +206,12 @@ namespace sw
         vector<SurfaceReactionRequest>               _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
         WaterEntryTracker                            _waterEntryTracker; ///< 물 위에 있던 강체를 기억한다
         vector<PhysicsContactEvent3D>                _listWaterEntry;    ///< 프레임마다 다시 쓰는 입수 사건
-        vector<GameObjectHandle>                     _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
-        hashed_string                                _lastReactionSound; ///< 마지막에 낸 반응 소리(씬을 비우면 빈 이름)
-        float64                                      _now;               ///< 이 씬의 반응 시계(초)
-        uint32                                       _decalSpawnedCount; ///< 세운 반응 데칼 누계(씬을 비우면 0)
+        PROPERTY( NoSave )
+        vector<GameObjectHandle> _listDecal; ///< 세운 반응 데칼(오래된 것부터)
+        PROPERTY( NoSave )
+        hashed_string _lastReactionSound; ///< 마지막에 낸 반응 소리(씬을 비우면 빈 이름)
+        float64       _now;               ///< 이 씬의 반응 시계(초)
+        PROPERTY( NoSave )
+        uint32 _decalSpawnedCount; ///< 세운 반응 데칼 누계(씬을 비우면 0)
     };
 } // namespace sw

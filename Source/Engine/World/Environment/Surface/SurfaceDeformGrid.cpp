@@ -583,24 +583,6 @@ namespace sw
         _activeRect = TexelRect{ static_cast<uint32>( minX ), static_cast<uint32>( minZ ), static_cast<uint32>( maxX ), static_cast<uint32>( maxZ ) };
     }
 
-    uint32 SurfaceDeformGrid::RippleField::countActiveCells() const
-    {
-        if ( _activeRect.isEmpty() )
-            return 0;
-        const GridTopology grid( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
-        uint32             activeCount = 0;
-        for ( uint32 z = _activeRect._minZ; z < _activeRect._maxZ; ++z )
-        {
-            for ( uint32 x = _activeRect._minX; x < _activeRect._maxX; ++x )
-            {
-                const size_t offset  = grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) );
-                const bool   bActive = _listHeight[offset] != 0.0f || _listPrevious[offset] != 0.0f;
-                activeCount += bActive ? 1u : 0u;
-            }
-        }
-        return activeCount;
-    }
-
     void SurfaceDeformGrid::setRippleMedium( float32 speed, float32 damping )
     {
         if ( isReady() )
@@ -913,43 +895,6 @@ namespace sw
     {
         uint32 index = 0;
         return tryGetIndexAt( x, z, index ) ? _listTexel[index]._wet : 0.0f;
-    }
-
-    uint32 SurfaceDeformGrid::countWetTexels() const
-    {
-        // 젖은 칸은 자국이 남은 타일에만 있다.
-        uint32       wetCount  = 0;
-        const uint32 tileCount = getTileCount();
-        for ( uint32 tile = 0; tile < static_cast<uint32>( _listActiveTile.size() ); ++tile )
-        {
-            if ( _listActiveTile[tile] == SW_FALSE )
-                continue;
-            const TexelRect rect = getTileRect( tile % tileCount, tile / tileCount );
-            for ( uint32 z = rect._minZ; z < rect._maxZ; ++z )
-            {
-                for ( uint32 x = rect._minX; x < rect._maxX; ++x )
-                {
-                    wetCount += _listTexel[toIndex( x, z )]._wet > 0.0f ? 1u : 0u;
-                }
-            }
-        }
-        return wetCount;
-    }
-
-    float32 SurfaceDeformGrid::computeMaxDepthNear( float32 centerX, float32 centerZ, float32 halfSize ) const
-    {
-        if ( isReady() == false )
-            return 0.0f;
-        const TexelRect reach   = computeReachRect( centerX, centerZ, halfSize ); // 창과 겹치지 않으면 빈 사각형이라 아래가 돌지 않는다
-        float32         deepest = 0.0f;
-        for ( uint32 z = reach._minZ; z < reach._maxZ; ++z )
-        {
-            for ( uint32 x = reach._minX; x < reach._maxX; ++x )
-            {
-                deepest = MathUtil::max( deepest, -_listTexel[toIndex( x, z )]._height );
-            }
-        }
-        return deepest;
     }
 
     void SurfaceDeformGrid::writeTexels( const TexelRect& rect, float32 depthRange, vector<uint8>& outListByte ) const
