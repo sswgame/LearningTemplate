@@ -18,7 +18,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Text/FontCatalogDef.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphCache.h"

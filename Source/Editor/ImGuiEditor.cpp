@@ -67,7 +67,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"

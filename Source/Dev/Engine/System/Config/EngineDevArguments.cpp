@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 
 #include "Core/CommandLine/CommandLine.h"
 
@@ -18,7 +18,7 @@ namespace sw
         const CommandLineOptionAutoRegister s_arrAutoRegister[] = {
 /** @brief EngineDevArgumentList.xxx 한 줄을 등록자 하나로 펼칩니다. */
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionAutoRegister{ EngineDevArguments::k##name, valueSample },
-#include "Engine/System/Subsystem/EngineDevArgumentList.xxx"
+#include "Engine/System/Config/EngineDevArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
         };

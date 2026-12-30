@@ -11,7 +11,7 @@
 
 #include "Dev/Tools/DevToolsArguments.h"
 
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"

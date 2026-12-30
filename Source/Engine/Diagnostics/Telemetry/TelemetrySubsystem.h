@@ -22,7 +22,7 @@
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/Frame/EngineFrameHooks.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"

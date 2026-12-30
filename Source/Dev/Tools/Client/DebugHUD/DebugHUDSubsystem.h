@@ -14,7 +14,7 @@
 
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"

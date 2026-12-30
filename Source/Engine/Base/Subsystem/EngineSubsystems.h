@@ -1,6 +1,6 @@
 /**
  * @file EngineSubsystems.h
- * @brief 엔진 범위의 서브시스템 창구 `EngineScopeUtil::getSubsystem<T>()`(반드시 있음) · `findSubsystem<T>()`(없을 수 있음)의 본문입니다. 선언은 `EngineSubsystemHost.h` 에 있습니다.
+ * @brief 엔진 범위의 서브시스템 창구 `EngineScopeUtil::getSubsystem<T>()`(반드시 있음) · `findSubsystem<T>()`(없을 수 있음)의 본문입니다. 선언은 `EngineScopeUtil.h` 에 있습니다.
  *
  * @details 서브시스템 접근은 소유 수명마다 한 창구, 한 어휘입니다. `get` 은 `T&` 를 돌려주고 비었으면 멈추며, `find` 는 `T*` 를 돌려준다.
  *          | 수명 | 창구 |
@@ -21,7 +21,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 
 #include <type_traits>
 

@@ -13,7 +13,7 @@
 #include "Engine/Platform/Window/PlatformInputEvent.h"
 #include "Engine/Platform/Window/WindowMonitor.h"
 #include "Engine/Platform/Window/WindowPlatform.h"
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 
 #include <cstdlib>
 #include <cstring>

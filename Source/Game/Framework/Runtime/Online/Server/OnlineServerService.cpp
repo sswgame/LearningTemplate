@@ -7,7 +7,7 @@
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Network/Server/IServerService.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigReader.h"

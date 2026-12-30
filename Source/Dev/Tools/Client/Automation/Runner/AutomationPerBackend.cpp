@@ -38,7 +38,7 @@
 #include "Engine/Base/PathRemovalType.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 

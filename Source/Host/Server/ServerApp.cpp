@@ -45,7 +45,7 @@
 #include "Engine/Base/Module/IServerDebugControl.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"

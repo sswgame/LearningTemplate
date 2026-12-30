@@ -19,7 +19,7 @@
     "argument": {
         "files": [
             "Source/Core/CommandLine/ArgumentList.xxx",
-            "Source/Engine/System/Subsystem/EngineDevArgumentList.xxx",
+            "Source/Engine/System/Config/EngineDevArgumentList.xxx",
             "Source/Dev/Tools/DevToolsArgumentList.xxx",
             "Source/Dev/Engine/Network/HTTP/FileServeArgumentList.xxx",
             "Source/Host/Server/ServerArgumentList.xxx"

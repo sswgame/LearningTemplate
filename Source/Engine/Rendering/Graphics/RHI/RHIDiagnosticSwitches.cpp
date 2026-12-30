@@ -4,7 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 
 namespace sw
 {

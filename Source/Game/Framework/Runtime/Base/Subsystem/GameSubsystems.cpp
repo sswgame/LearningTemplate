@@ -4,7 +4,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"

@@ -20,7 +20,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsEngineHandlers.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsFileContent.h"

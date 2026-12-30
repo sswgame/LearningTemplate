@@ -8,7 +8,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 
 namespace sw::test
 {

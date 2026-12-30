@@ -24,7 +24,7 @@
 #include "Engine/Audio/IAudioRenderListener.h"
 #include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"

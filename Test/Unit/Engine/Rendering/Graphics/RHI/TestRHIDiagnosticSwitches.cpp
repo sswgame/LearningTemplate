@@ -4,7 +4,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDiagnosticSwitches.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -32,7 +32,7 @@
 #include "Dev/Tools/Diagnostics/CrashInjector.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
@@ -48,8 +48,8 @@
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Launch/Engine.h"
-#include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
