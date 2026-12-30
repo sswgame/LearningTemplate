@@ -177,15 +177,16 @@ namespace sw
             // 그릴 것이 없으면 렌더 패스를 열지 않는다. 대상 전체가 뷰포트다(화면 사각형 설정과 무관).
             FramePassContext&                  context = input._context;
             const FrameRecorder::PresentTarget target  = recorder.resolvePresentTarget( false );
-            const bool                         bDraw   = recorder._state._canvasFrame.getMainOutput().isEmpty() == false && target._width > 0 && target._height > 0;
+            const CanvasFrameData&             frame   = recorder._state._canvasRenderer.getFrame();
+            const bool                         bDraw   = frame.getMainOutput().isEmpty() == false && target._width > 0 && target._height > 0;
             if ( bDraw )
             {
-                const CanvasDrawList& list     = recorder._state._canvasFrame.getMainOutput();
+                const CanvasDrawList& list     = frame.getMainOutput();
                 const uint32          quadBase = recorder._state._canvasRenderer.getMainQuadBase();
-                recorder.drawCanvasTo( context, target, list, quadBase, recorder._state._canvasFrame._colorVisionMode );
+                recorder.drawCanvasTo( context, target, list, quadBase, frame._colorVisionMode );
                 // 미리 돌린 화면은 캡처를 복사로 옮길 수 없어 화면에 한 번 더 그린다(Present 가 화면에도 그렸다).
                 if ( recorder.shouldDrawCaptureOnScreen( target ) )
-                    recorder.drawCanvasTo( context, recorder.resolveScreenTarget( target ), list, quadBase, recorder._state._canvasFrame._colorVisionMode );
+                    recorder.drawCanvasTo( context, recorder.resolveScreenTarget( target ), list, quadBase, frame._colorVisionMode );
             }
             recorder.copyCaptureAndDrawDevOverlay( context, input._passDesc, target );
         }

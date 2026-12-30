@@ -66,8 +66,9 @@ namespace sw
             const bool bReadable = recorder.declarePassHistoryWeight( context, input._passDesc, recorder._fog.getHistoryWeight() );
             context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeTemporal ), recorder._fog.makeTemporalParams( bReadable ) );
             // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
-            if ( recorder._state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
-                context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, recorder._state._localFogVolumeBuffer );
+            const RHIStructuredBuffer& volumeBuffer = recorder._fog.getLocalVolumeBuffer();
+            if ( volumeBuffer._srv != kInvalidDescriptorIndex )
+                context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, volumeBuffer );
             recorder.executeFullscreenInto( context, recorder._psoManager.getPassPSO( input._passDesc ), target );
         }
 

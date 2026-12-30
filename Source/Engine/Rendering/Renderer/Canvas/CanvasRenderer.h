@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasGlyphAtlasTexture.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasQuadBuffer.h"
@@ -19,10 +20,6 @@
 namespace sw
 {
     struct ComputePipeline;
-    class CanvasQuadBuffer;
-    struct CanvasDrawList;
-    struct CanvasFrameData;
-    struct CanvasTextureRef;
 
     class IRHICommandList;
     class IRHIPassCommandList;
@@ -47,16 +44,20 @@ namespace sw
         CanvasRenderer( const CanvasRenderer& )            = delete;
         CanvasRenderer& operator=( const CanvasRenderer& ) = delete;
 
+        /** @brief 이번 프레임의 캔버스를 맞바꾸기로 받습니다(지난 프레임의 저장소가 @p inoutFrame 으로 돌아간다). */
+        void acceptFrame( CanvasFrameData& inoutFrame ) { std::swap( _frame, inoutFrame ); }
+        /** @brief 이번 프레임에 그릴 캔버스입니다. */
+        const CanvasFrameData& getFrame() const { return _frame; }
         /**
-         * @brief 프레임의 캔버스를 그릴 준비를 합니다. 기록 시작 전에 부릅니다(버퍼와 텍스처 생성, bindless 등록은 기록 중에 할 수 없습니다).
-         * @details 아틀라스 업로드를 미러에 반영하고(소비한 업로드는 @p inoutFrame 에서 비웁니다), 페이지 텍스처를 만들거나(없으면) 바뀐 구간의 업로드를 내고
+         * @brief 받은 캔버스를 그릴 준비를 합니다. 기록 시작 전에 부릅니다(버퍼와 텍스처 생성, bindless 등록은 기록 중에 할 수 없습니다).
+         * @details 페이지 텍스처를 만들거나(없으면) 바뀐 구간의 업로드를 내고
          *          (GPU 완료를 기다리지 않는다 — 새 페이지는 첫 업로드가 끝난 이후 프레임부터 그려진다),
          *          사각형 버퍼를 갱신합니다. 주 출력 다음에 렌더 텍스처 대상들을 이어 한 버퍼에 담아(같은 프레임에 버퍼를 두 번 갱신하지 않게) 갱신하고, 대상마다 시작 위치는
          *          `CanvasQuadBuffer::getTargetQuadBase` 로 얻습니다. 프로파일 항목은 RT.Canvas.Upload 입니다.
          *          그 앞에 렌더 텍스처 대상을 `TextureCache` 에서 빌리고(위젯이 그리기 크기를 바꾸면 다시 만듭니다) 목록에서 사라진 대상은 돌려줍니다.
          *          대상 포맷의 캔버스 PSO 가 셋업(@p psoCache, `FramePSOManager::createOutputPSOs`)에 없으면 그 대상은 처음 빌릴 때 오류로 거절하고 그리지 않습니다.
          */
-        void prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache );
+        void prepareFrame( const RHIUploadPhase& phase, const RenderPSOCache& psoCache );
         /**
          * @brief 글리프 아틀라스 업로드 @p inoutListUpload 를 거울에 옮기고 비웁니다. 디바이스가 없어도 된다(거울은 CPU 바이트다).
          * @details 업로드는 차분이라 그리지 않고 버리는 패킷의 것도 받아야 한다 — 렌더 스레드가 패킷 차분(`RenderFramePacketDeltas`)을 받자마자 부른다(`RenderThread::executePacket`).
@@ -78,7 +79,7 @@ namespace sw
          *          셋업에 없는 포맷의 대상은 등록(`prepareFrame`)이 이미 거절하고 알렸으므로 여기서는 그리지 않는다(다른 포맷의 PSO 로 대신 그리지 않는다).
          *          그린 텍스처는 셰이더가 읽으므로(머티리얼, 에디터 이미지) 읽기 상태로 둔다.
          */
-        void drawTargets( IRHICommandList& cmd, const CanvasFrameData& frame, const RenderPSOCache& psoCache );
+        void drawTargets( IRHICommandList& cmd, const RenderPSOCache& psoCache );
         /**
          * @brief 화면 마커 투영 컴퓨트(`canvas_marker.hlsl`)를 기록합니다. 마커 입력(`CanvasFrameData::_listMarker`)이 있는 프레임에만 돌고, 렌더 패스 밖(프레임 그래프)에서 부릅니다 —
          *        `prepareFrame` 이 사각형 버퍼에 올린 앵커 원소 중 켜진 마커의 것을 화면 좌표 · 배율로 덮어쓰고, 캔버스 그리기(셰이더 읽기)를 위해 읽기 상태로 돌려놓는다.
@@ -152,6 +153,7 @@ namespace sw
         bool hasAllTextures( const CanvasDrawList& list ) const;
 
     private:
+        CanvasFrameData         _frame;      ///< 이번 프레임의 캔버스(`acceptFrame`)
         CanvasGlyphAtlasTexture _atlas;      ///< 글리프 아틀라스 페이지의 CPU 미러와 GPU 텍스처
         CanvasTextureReferences _textures;   ///< `TextureCache` 에서 빌린 경로 이미지와 렌더 텍스처 대상
         CanvasQuadBuffer        _quadBuffer; ///< 앵커 · 주 출력 · 대상 사각형을 이은 구조 버퍼

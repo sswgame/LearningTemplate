@@ -43,8 +43,6 @@
 
 namespace sw
 {
-    struct CanvasFrameData;
-    struct FogSettings;
     struct FramePassContext;
     struct FrameViewTarget;
     struct RHIPipelineStateDesc;
@@ -52,7 +50,6 @@ namespace sw
     struct RenderFramePacket;
     struct RenderFramePacketDeltas;
     struct RenderPassTypeInfo;
-    struct SkyGradient;
     class TransientAttachmentPool;
 
     class CameraComponent;
@@ -356,12 +353,6 @@ namespace sw
         /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
         void linkSubsystemSlots( TaskSubsystem* pTaskManager );
         /**
-         * @brief 다음 프레임부터 그릴 캔버스(화면 2D)를 받습니다. 렌더러가 가진 것과 맞바꾸므로 버퍼 용량은 서로 넘어갑니다.
-         * @details 패킷 경로에서는 `executePacket` 이 패킷의 `_canvas` 로 같은 일을 한다. 씬 직접 경로(에디터, 테스트)는 이 함수로 넣으며, 바꾸기 전까지 매 프레임
-         *          그 목록을 그린다. 아틀라스 업로드는 한 번만 반영하고 반영한 뒤에는 비운다.
-         */
-        void setCanvasFrame( CanvasFrameData& inoutFrame );
-        /**
          * @brief 화면에 나간 첨부의 이름입니다. Present 패스가 입력으로 받는 첨부이며, 없으면 빈 문자열입니다.
          * @details 저장하려는 것은 항상 "지금 보이는 이미지" 이므로 파이프라인에 물어본다.
          *          주의: `"SceneColor"` 같은 리터럴을 직접 쓰면, 그 이름이 없는 파이프라인(디퍼드)에서는 읽기 실패 로그만 남고 파일이 만들어지지 않는다.
@@ -482,23 +473,21 @@ namespace sw
          * @brief 엔진 상수 값(EngineConstantValues)을 채웁니다. 업로드와 바인딩은 ShaderParameterBinder 가 합니다.
          * @param mainViewProj 주 시점 카메라의 뷰-투영입니다. 카메라가 없는 프레임은 여기까지 오지 않습니다(기본 카메라로 대신 그리지 않는다).
          */
-        void updateEngineConstants( const RHIUploadPhase& phase, FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
+        void updateEngineConstants( FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
          * @brief 뷰 패스 고르기가 보는 이번 프레임의 씬 상태를 준비해 값으로 냅니다 — 주 시점과 추가 뷰가 같은 값을 쓴다. 프레임에 한 번, 스냅샷을 적용한 뒤 부른다.
-         * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
+         * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록 · 지역 안개 볼륨)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
-        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, const RenderFramePacket& packet );
+        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, RenderFramePacket& packet );
         /**
          * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum) · 렌더 레이어(@p viewLayerMask)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
-         * @details 데칼은 뷰 레이어에 들고 상자(`GPUDecal::overlaps`)가 닿는 것이 없으면, 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
+         * @details 데칼은 뷰 레이어에 들고 닿는 것이 없으면(`FrameDecals::overlapsView`), 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
          *          닿지 않으면 그 뷰의 화면에 덮거나 곱할 픽셀이 없어 그림이 바뀌지 않는다. 주 시점과 추가 뷰가 같은 함수를 쓴다.
          */
         [[nodiscard]] FrameViewResources::ViewPassSceneState narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum, uint32 viewLayerMask ) const;
 
-        /** @brief 이번 프레임의 하늘(`_state._frameSky` · `_state._bHasFrameSky`)을 정합니다. 씬 직접 경로와 패킷 경로가 같은 규칙으로 부릅니다. */
-        void applyFrameSky( bool bHasSky, const SkyGradient& sky, const SkyLightConstants& skyLight );
         /**
-         * @brief 실시간 라이트 프로브 갱신의 버퍼와 입력을 갖춥니다(`_state._listFrameRealtimeProbe`). 기록 전에 부릅니다 - 라이트 버퍼가 올라간 뒤(프로브 버퍼의 UAV가 정해진 뒤)다.
+         * @brief 실시간 라이트 프로브 갱신의 버퍼와 입력을 갖춥니다(요청은 `RealtimeProbeUpdater::acceptRequests` 가 받아 두었다). 기록 전에 부릅니다 - 라이트 버퍼가 올라간 뒤(프로브 버퍼의 UAV가 정해진 뒤)다.
          * @details 못 켜는 이유(컴퓨트 PSO · 프로브 버퍼 UAV · 버퍼 할당)는 갱신기가 한 번만 오류로 남기고, 실시간 볼륨은 검게 남는다(베이크로 대신하지 않는다).
          */
         void prepareRealtimeProbes( const RHIUploadPhase& phase );
@@ -529,18 +518,6 @@ namespace sw
          *          GPU 생산자면 그리드 채우기는 커맨드 리스트가 열린 뒤 `dispatchLightGrid` 가 한다.
          */
         void updateLightBuffer( const RHIUploadPhase& phase );
-        /**
-         * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만들고, 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다.
-         * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다. 버퍼를 못 만들거나 못 올리면 그리기 목록을 비운다.
-         *          @p packet 의 주 시점과 그리는 추가 뷰 어디에도 닿지 않는 데칼(`GPUDecal::overlapsAny`)은 목록에 넣지 않는다 — 올리는 바이트와 그리는 인스턴스가 씬의 데칼 수가 아니라
-         *          보이는 수를 따른다(언리얼이 뷰마다 보이는 데칼 목록을 만드는 자리). 텍스처는 거르기 전에 청해, 카메라가 돌 때 다시 읽느라 데칼이 늦게 뜨지 않는다.
-         */
-        void prepareFrameDecals( const RHIUploadPhase& phase, const RenderFramePacket& packet );
-        /**
-         * @brief (셋업) 이번 프레임 지역 안개 볼륨 가운데 주 시점 화면에 걸린 것을 상한(`VolumetricFogSettings::_maxLocalVolumeCount`)까지 구조 버퍼(`FrameRenderState::_localFogVolumeBuffer`)에 올립니다.
-         * @details 볼륨 안개가 돌지 않는 프레임은 올리지 않는다. 올린 수는 froxel 주입 상수(`FrameFog::setLocalVolumeCount`)로 간다 — 0 이면 셰이더가 버퍼를 읽지 않는다.
-         */
-        void uploadLocalFogVolumes( const RHIUploadPhase& phase, const float4x4& mainViewProj, bool bVolumetricFog );
         /** @brief GPU 장면(인스턴스 · 배치 표)을 올립니다 — 간접 인자 방식 · 모프 풀 · 정점 풀을 먼저 맞춘다(그리는 패킷 · 그리지 않는 패킷 공통). */
         void uploadGPUScene( const RHIUploadPhase& phase );
         /**

@@ -433,7 +433,7 @@ namespace sw
             drawRainOcclusion();      // 컬링 뒤 · 모든 뷰 앞 — 이번 프레임의 뷰가 같은 맵을 읽는다
             drawVirtualShadowPages(); // 같은 자리 — 모든 뷰가 같은 페이지 풀을 읽는다
             // 월드 공간 UI 의 렌더 텍스처다. 장면 뷰가 그 텍스처를 읽기 전에 먼저 제출하는 프리패스 리스트(같은 큐)로 그린다.
-            _state._canvasRenderer.drawTargets( *_pCmd, _state._canvasFrame, _psoManager.getCache() );
+            _state._canvasRenderer.drawTargets( *_pCmd, _psoManager.getCache() );
             // 2D 빛 쿠키 아틀라스 — 새로 칸을 받은 쿠키만 그 칸에 그린다. 빛 받는 스프라이트 패스가 읽기 전에 같은 프리패스 리스트에서 끝난다.
             drawLightCookieAtlas();
             // UV 공간 층 굽기(피부 화장 · 문신 · 번짐) — 구운 텍스처를 머티리얼이 읽기 전에 같은 프리패스 리스트에서 끝난다.
@@ -716,7 +716,7 @@ namespace sw
         const float32 viewAspect = pool.getHeight() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getHeight() ) : 0.0f;
         // 색각 보정은 화면 · 호스트 출력 뷰만 건다. 렌더 텍스처는 주 화면에 그려진 뒤 그 뷰의 톤맵에서 보정된다(두 번 걸지 않는다).
         const bool    bScreenOutput   = view._pOutputTexture == nullptr;
-        const float32 colorVisionMode = bScreenOutput ? static_cast<float32>( _state._canvasFrame._colorVisionMode ) : 0.0f;
+        const float32 colorVisionMode = bScreenOutput ? static_cast<float32>( _state._canvasRenderer.getFrame()._colorVisionMode ) : 0.0f;
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraFrame ), float4{ MathUtil::max( 0.0f, post._letterboxAspectRatio ), viewAspect, colorVisionMode, 0.0f } );
         // 카메라 가림 구멍(binding.hlsli Appearance::computeHoleMask) — 뷰마다다. 구멍을 걸지 않은 카메라는 반지름 0 이라 구멍 방식 메시를 버리지 않는다.
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraOcclusionHole ), view._settings._occlusionHole );
@@ -3515,7 +3515,7 @@ namespace sw
         // (창이 보이는 실행의 Scenario HUD 는 단계 · 프레임 글이 장마다 달라, 들면 회전 시나리오의 같은 그림 판정이 진다).
         if ( _state._settings._bScreenshotFromBackBuffer != SW_FALSE )
             return;
-        const CanvasDrawList& list = _state._canvasFrame.getDevOverlay();
+        const CanvasDrawList& list = _state._canvasRenderer.getFrame().getDevOverlay();
         // 화면 대상은 장치에 묻는다(`getTargetTransform` · `getUITargetFormat`). 겹칠 것이 없는 프레임(배포 · 대부분)은 묻지 않도록 값싼 조건을 먼저 본다.
         const bool bCanOverlay = list.isEmpty() == false && isLastSwapchainWriter( passDesc ) && _pActiveView == _pMainOutputCanvasView && target._bOwnOutput == SW_FALSE &&
                                  target._width > 0 && target._height > 0;

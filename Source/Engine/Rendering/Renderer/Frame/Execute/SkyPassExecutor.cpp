@@ -1,7 +1,7 @@
 /**
  * @file SkyPassExecutor.cpp
  * @brief 하늘 · 구름의 실행 원형입니다 — 하늘(깊이 1 의 풀스크린), 볼륨 구름(고정 기록 비율), 먼 구름 맵 굽기(열 묶음 가위).
- * @details 셋 다 CPU 의 하늘 상태(`FrameRenderState::_frameSky` · HDRI · 열 묶음 번호)를 읽어 일반 풀스크린 원형으로 돌 수 없다.
+ * @details 셋 다 CPU 의 하늘 상태(`FrameSky` · 열 묶음 번호)를 읽어 일반 풀스크린 원형으로 돌 수 없다.
  */
 #include "pch.h"
 
@@ -9,7 +9,6 @@
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
-#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
@@ -45,8 +44,7 @@ namespace sw
             // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
             recorder.registerDeclaredInputs( context, input._passDesc );
             // HDRI 하늘은 텍스처를 원본(SourceColor) 역할로 건다 — 쿠키 블릿과 같은 길이라 네 백엔드에 칸을 더하지 않는다. 다 읽기 전이면 걸지 않고 셰이더가 검게 칠한다.
-            const Texture2D* pHdri = recorder._state._skyHdriLoad.isReady() ? recorder._state._skyHdriLoad.getOperation()->getTexture() : nullptr;
-            if ( pHdri != nullptr && pHdri->isRHIValid() )
+            if ( const Texture2D* const pHdri = recorder._state._sky.findReadyHdri() )
                 context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, pHdri->getHandle(), pHdri->getSRV() );
             if ( recorder.beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
                 return;
@@ -62,7 +60,7 @@ namespace sw
             const hashed_string& target   = input._listDeclaredColor[0]._attachment;
             recorder.registerDeclaredInputs( context, input._passDesc );
             // 기록 칸 · 표본은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 지난 프레임에 구름이 없음)은 기록 비율을 0 으로 둬 새로 채우기만 한다.
-            float4     volume    = recorder._state._frameSky._cloudVolume;
+            float4     volume    = recorder._state._sky.getConstants()._cloudVolume;
             const bool bReadable = recorder.declarePassHistoryWeight( context, input._passDesc, volume._z );
             volume._z            = bReadable ? volume._z : 0.0f;
             context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudVolume ), volume );

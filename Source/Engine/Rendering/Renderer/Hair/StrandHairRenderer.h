@@ -48,10 +48,14 @@ namespace sw
         StrandHairRenderer( const StrandHairRenderer& )            = delete;
         StrandHairRenderer& operator=( const StrandHairRenderer& ) = delete;
 
-        /** @brief 불투명 패스와 @p listPass 의 깊이 프리패스 · 그림자 패스 PSO 에 맞춰 그리기 PSO 를 갖춥니다. @p bHasHair 가 거짓이면 잊습니다. */
-        void ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass, bool bHasHair );
-        /** @brief 그룸의 버퍼와 이번 걸음의 매개변수를 갖춥니다. 목록에 없는 그룸의 버퍼는 놓습니다. 기록 시작 전에 부릅니다. */
-        void prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& listDraw, float32 time, const float4& wind );
+        /** @brief 이번 프레임의 그룸을 맞바꾸기로 받습니다(지난 프레임의 저장소가 @p inoutListDraw 로 돌아간다). @p bEnabled 가 거짓이면(`gv_strandHair`) 그룸이 없는 것과 같습니다. */
+        void acceptDraws( vector<StrandHairDrawData>& inoutListDraw, bool bEnabled );
+        /** @brief 이번 프레임에 받은 그룸이 있으면 true 입니다. */
+        bool hasDraws() const { return _listDraw.empty() == false; }
+        /** @brief 불투명 패스와 @p listPass 의 깊이 프리패스 · 그림자 패스 PSO 에 맞춰 그리기 PSO 를 갖춥니다. 받은 그룸이 없으면 잊습니다. */
+        void ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass );
+        /** @brief 받은 그룸의 버퍼와 이번 걸음의 매개변수를 갖춥니다. 받지 않은 그룸의 버퍼는 놓습니다. 기록 시작 전에 부릅니다. */
+        void prepareFrame( const RHIUploadPhase& phase, float32 time, const float4& wind );
         /** @brief 그룸마다 한 걸음을 디스패치합니다(프레임 시작, 렌더 패스 밖). */
         void simulate( IRHICommandList& cmd, const ComputePipeline& pipeline );
         /** @brief 열린 렌더 패스에 그룸마다 드로우 하나를 냅니다. PSO 와 PassCB 는 부르는 쪽이 걸어 둔다. */
@@ -102,11 +106,12 @@ namespace sw
         static void               releaseBuffers( IRHIDevice* pDevice, Instance& instance );
 
     private:
-        vector<Instance>       _listInstance;
-        vector<DepthPSO>       _listDepthPSO;
-        atomic<uint32>         _shadowDrawCount;
-        RHIPipelineStateHandle _psoSource;
-        uint64                 _psoDescHash;
-        float32                _previousTime;
+        vector<StrandHairDrawData> _listDraw; ///< 이번 프레임의 그룸(`acceptDraws`)
+        vector<Instance>           _listInstance;
+        vector<DepthPSO>           _listDepthPSO;
+        atomic<uint32>             _shadowDrawCount;
+        RHIPipelineStateHandle     _psoSource;
+        uint64                     _psoDescHash;
+        float32                    _previousTime;
     };
 } // namespace sw

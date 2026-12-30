@@ -1,7 +1,7 @@
 /**
  * decal_data.hlsli — DBuffer 데칼 원소 하나(DecalData, decal.hlsl 의 g_SwDecals). 셰이더와 C++ 가 이 선언 하나를 컴파일한다.
  *
- * C++ 는 `sw::shadermath::DecalData` 를 `FrameRenderState::GPUDecal` 이 물려받는다. 굽기 크기 표(shaderslot::kArrGPUStructSize)는 이 sizeof 로 채운다.
+ * C++ 는 `sw::shadermath::DecalData` 를 `FrameDecals::GPUDecal` 이 물려받는다. 굽기 크기 표(shaderslot::kArrGPUStructSize)는 이 sizeof 로 채운다.
  * 칸은 행렬 둘과 float4 둘, uint 넷(176 바이트, 행렬은 행 우선 -Zpr)이다. 두 언어 갈래는 shader_shared.hlsli 가 고른다.
  */
 

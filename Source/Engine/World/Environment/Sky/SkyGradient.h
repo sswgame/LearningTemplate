@@ -100,7 +100,7 @@ namespace sw
         [[nodiscard]] float32 computeMieBeta() const;
         /**
          * @brief 눈 바로 위 @p heightAboveObserverKm 의 점에서 해까지의 전달률(rgb)입니다. 행성이 해를 가리면 0 입니다.
-         * @details 전달률 LUT 텍셀 하나와 같은 적분이다(`kTransmittanceStepCount` 구간). 볼륨 구름은 층 가운데 높이의 값을 해 빛에 곱한다(`FrameRenderer::applyFrameSky`).
+         * @details 전달률 LUT 텍셀 하나와 같은 적분이다(`kTransmittanceStepCount` 구간). 볼륨 구름은 층 가운데 높이의 값을 해 빛에 곱한다(`FrameSky::applyFrameSky`).
          */
         [[nodiscard]] float3 computeSunTransmittance( const float3& toSun, float32 heightAboveObserverKm ) const;
         /**

@@ -178,7 +178,7 @@ namespace sw
         // 겹친 데칼은 차례가 큰 것이 위다(언리얼 Sort Order). 같은 차례는 등록 순서(안정 정렬).
         VectorUtil::sort<SortStability::Stable>( packet._listDecal, []( const DecalDrawData& left, const DecalDrawData& right )
         { return left._sortOrder < right._sortOrder; } );
-        // 지역 안개 볼륨은 등록 순서다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameRenderer::uploadLocalFogVolumes`).
+        // 지역 안개 볼륨은 등록 순서다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameFog::uploadLocalVolumes`).
         RenderPacketSceneCollectorInternal::collectDrawData<LocalFogVolumeComponent>( activeScene, packet._listLocalFogVolume );
         RenderPacketSceneCollectorInternal::collectSmokeHoles( activeScene, packet._listSmokeHole );
         StrandHairColliderUtil::collectDrawData( activeScene, packet._listStrandHair );

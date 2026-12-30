@@ -60,7 +60,7 @@ namespace sw
         /** @brief 열린 그림자 패스의 타일마다 가닥을 그립니다(@p bLocalShadow 면 점광 · 스폿 타일, 아니면 캐스케이드). */
         static void drawStrandHairShadows( FrameRecorder& recorder, FramePassContext& context, bool bLocalShadow )
         {
-            if ( recorder._state._listFrameStrandHair.empty() )
+            if ( recorder._state._strandHairRenderer.hasDraws() == false )
                 return;
             const ViewShadowData& shadow    = recorder._pActiveView->_shadow;
             const uint32          tileCount = bLocalShadow ? static_cast<uint32>( recorder._state._frameShadow._listLocalTile.size() )

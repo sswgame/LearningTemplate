@@ -6,7 +6,7 @@
  * 내 LessEqual 을 통과한다(비트까지 같은 깊이 — 위치를 만드는 코드가 뼈대 한 곳뿐이다).
  * 그림자를 끈 머티리얼(MATERIAL_TAG_SHADOW_CAST_OFF)의 배치는 그림자 패스가 그리지 않는다(RenderPassTypeInfo::getDefaultMaterialFilter). 모양을 머티리얼 코드가 정하는 배치(알파 컷오프 · 변위 · 정점 변형)의 깊이는
  * 두 깊이 패스 모두 머티리얼 셰이더가 그린다(RenderPassTypeInfo::usesMaterialShaderForDepth).
- * 픽셀 스테이지는 등장 디더 변형에만 붙는다(FrameRendererUtil::needsFadeDitherPixelStage) — 기본 패스와 같은 픽셀을 버려 프리패스 · 그림자가 맞는다.
+ * 픽셀 스테이지는 등장 디더 변형에만 붙는다(RenderPassTypeInfo::needsFadeDitherPixelStage) — 기본 패스와 같은 픽셀을 버려 프리패스 · 그림자가 맞는다.
  */
 #include "lighting/lighting.hlsli"
 
