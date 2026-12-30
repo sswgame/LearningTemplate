@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -34,10 +35,11 @@ namespace sw
 
         /** @brief 맞은 점에서 가장 가까운 부위에 피해를 줍니다(`HitReceiverPort`). */
         void receiveHit( const HitInfo& hit );
+        /** @brief 이름이 @p partName 인 자식 부위에 피해를 줍니다. 그런 부위가 없으면 false 입니다. */
+        [[nodiscard]] bool damagePart( const hashed_string& partName, float32 amount );
 
     private:
         /** @brief 부위 하나에 피해를 주고, 단계가 바뀌면 주행 손상에 더해 차에 먹입니다. */
-        FUNCTION( TestCallable )
         void damage( VehiclePartComponent& part, float32 amount );
         /** @brief 지금 손상을 같은 오브젝트의 차 · 램프에 먹입니다. */
         void applyToVehicle();

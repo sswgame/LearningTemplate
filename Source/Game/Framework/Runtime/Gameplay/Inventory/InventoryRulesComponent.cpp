@@ -159,4 +159,16 @@ namespace sw
         applyBag( makeAppliedRules() );
         return true;
     }
+
+    int32 InventoryRulesComponent::countSlots() const
+    {
+        const Inventory* const pBag = findBag();
+        return pBag != nullptr ? pBag->getSlotCount() : 0;
+    }
+
+    int32 InventoryRulesComponent::countOverflow() const
+    {
+        const Inventory* const pBag = findBag();
+        return pBag != nullptr ? static_cast<int32>( pBag->getOverflow().size() ) : 0;
+    }
 } // namespace sw

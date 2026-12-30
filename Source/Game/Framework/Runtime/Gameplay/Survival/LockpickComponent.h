@@ -34,6 +34,11 @@ namespace sw
         void onBeginPlay() override;
         void onStateApplied( bool bRestored ) override;
 
+        /** @brief 자물쇠가 열렸으면 true 입니다. */
+        bool isOpen() const { return _state._bOpen == SW_TRUE; }
+        /** @brief 지금 따개로 시도한 횟수입니다. */
+        int32 getWear() const { return _state._wear; }
+
     private:
         void handleUsed( const GameObject& user ) { (void)tryPick( user ); }
         /** @brief 보상을 가방에 넣습니다. 가방이 차 있으면 남겨 다음 E 에 다시 줍니다. */

@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
-#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TimeAbilityComponent.h"
 
@@ -10,19 +9,9 @@
 
 namespace sw
 {
-    namespace
-    {
-        template <typename TName>
-        constexpr UnboundPrivateField kTimeAbilityField{};
-        template <>
-        constexpr PrivateField<&TimeAbilityComponent::_mode> kTimeAbilityField<struct Mode>{};
-        template <>
-        constexpr PrivateField<&TimeAbilityComponent::_charge> kTimeAbilityField<struct Charge>{};
-    } // namespace
-
     /**
      * @struct TimeAbilityDevEntries
-     * @brief `TimeAbilityComponent` 의 감시 값 가운데 개발 도구만 부르는 것입니다. 게임도 부르는 것은 그 형식에 있다.
+     * @brief `TimeAbilityComponent` 의 감시 값입니다. 값은 그 형식의 공개 함수가 낸다.
      */
     REFLECT()
     struct TimeAbilityDevEntries final : DevEntryExtension<TimeAbilityDevEntries, TimeAbilityComponent>
@@ -30,9 +19,9 @@ namespace sw
         REFLECT_BODY();
 
         FUNCTION( Watch = "TimeAbility.Mode", Tooltip = "Idle, Frozen or Rewinding" )
-        string describeMode() const { return string{ EnumNameCache::getEnumName( kTimeAbilityField<Mode>.read( getTarget() ) ) }; }
+        string describeMode() const { return string{ EnumNameCache::getEnumName( getTarget().getMode() ) }; }
         FUNCTION( Watch = "TimeAbility.Charge", Tooltip = "Stored impulse magnitude while frozen (N s)" )
-        float32 getChargeMagnitude() const { return kTimeAbilityField<Charge>.read( getTarget() ).getMagnitude(); }
+        float32 getChargeMagnitude() const { return getTarget().getChargeMagnitude(); }
     };
 } // namespace sw
 

@@ -94,6 +94,43 @@ namespace sw
         { return pScenes->preloadScene( path ) == ScenePreloadResult::NoList; } );
     }
 
+    bool DomainDirectorComponent::declareByName( const hashed_string& casterName, const hashed_string& domainID )
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        const GameObject* const  pCaster  = pManager != nullptr ? pManager->findGameObjectByName( casterName ) : nullptr;
+        return pCaster != nullptr && declareDomain( *pCaster, domainID );
+    }
+
+    bool DomainDirectorComponent::closeByName( const hashed_string& casterName )
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        const GameObject* const  pCaster  = pManager != nullptr ? pManager->findGameObjectByName( casterName ) : nullptr;
+        const uint32             serial   = pCaster != nullptr ? _tree.findByCaster( pCaster->getHandle() ) : 0;
+        if ( serial == 0 )
+            return false;
+        close( *pManager, serial );
+        return true;
+    }
+
+    uint32 DomainDirectorComponent::countOpenDomains() const
+    {
+        uint32 count = 0;
+        for ( const DomainState& domain : _tree.getDomains() )
+        {
+            count += domain._phase == DomainPhase::Open ? 1u : 0u;
+        }
+        return count;
+    }
+
+    optional<int32> DomainDirectorComponent::findDepth( const hashed_string& objectName ) const
+    {
+        const GameObjectManager* const pManager = getOwner().getManager();
+        const GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( objectName ) : nullptr;
+        if ( pObject == nullptr )
+            return nullopt;
+        return _tree.computeDepth( _tree.findHolder( pObject->getHandle() ) );
+    }
+
     bool DomainDirectorComponent::declareDomain( const GameObject& caster, const hashed_string& defID )
     {
         GameObjectManager* const pManager = findMutableManager();

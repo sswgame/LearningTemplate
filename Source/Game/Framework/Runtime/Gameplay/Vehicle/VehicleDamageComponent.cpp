@@ -48,6 +48,21 @@ namespace sw
             damage( *pNearest, hit._damage * hit._damageMultiplier );
     }
 
+    bool VehicleDamageComponent::damagePart( const hashed_string& partName, float32 amount )
+    {
+        vector<GameObject*> listChild;
+        getOwner().getChildren( listChild );
+        for ( GameObject* pChild : listChild )
+        {
+            VehiclePartComponent* pPart = pChild->getName() == partName ? pChild->getComponent<VehiclePartComponent>() : nullptr;
+            if ( pPart == nullptr )
+                continue;
+            damage( *pPart, amount );
+            return true;
+        }
+        return false;
+    }
+
     void VehicleDamageComponent::damage( VehiclePartComponent& part, float32 amount )
     {
         // 떼어지기 전에 읽는다 — 좌우는 차 기준 자리다

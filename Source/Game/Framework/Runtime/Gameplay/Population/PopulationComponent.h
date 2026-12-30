@@ -43,6 +43,11 @@ namespace sw
         /** @brief 세운 것을 지웁니다. */
         void onEndPlay() override;
 
+        /** @brief 지금 유지하는 보행자 수입니다. */
+        int32 getCrowdCount() const { return static_cast<int32>( _listCrowd.size() ); }
+        /** @brief 지금 유지하는 통행 차 수입니다. */
+        int32 getTrafficCount() const { return static_cast<int32>( _listTraffic.size() ); }
+
     private:
         /** @brief 한 주기의 일입니다(틱 뒤). 사라진 것을 빼고, 거두고, 모자라면 세우고, 멈춘 보행자를 다시 걷게 합니다. */
         void update( GameObjectManager& manager );

@@ -54,6 +54,10 @@ namespace sw
         /** @brief 지나온 길을 @p seconds 만큼 거슬러 갑니다. 기록이 없거나 다른 일을 하면 false 입니다. */
         FUNCTION( Category = "Time", DevCommand )
         bool recall( float32 seconds );
+        /** @brief 지금 하는 일입니다. */
+        TimeAbilityMode getMode() const { return _mode; }
+        /** @brief 멈춘 동안 모은 충격량의 크기(N s)입니다. */
+        float32 getChargeMagnitude() const { return _charge.getMagnitude(); }
 
     private:
         [[nodiscard]] bool begin( TimeAbilityMode mode, float32 seconds );

@@ -42,6 +42,8 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 내려가 있던 시간만큼 다음 틱이 되메웁니다. */
         void catchUpTime( GameSeconds away ) { _pendingStep += away.count(); }
+        /** @brief 마지막 틱에 쓴 되메움 속도(m/s, 강설 몫 포함)입니다. */
+        float32 getCurrentRefillSpeed() const { return _currentRefillSpeed; }
 
     private:
         /** @brief 대상마다 걷는 속도를 늦추고 지나간 칸을 팝니다(틱 뒤 게임 스레드). */

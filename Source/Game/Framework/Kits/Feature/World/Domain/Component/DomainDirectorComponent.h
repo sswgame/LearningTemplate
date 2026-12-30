@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @class DomainDirectorComponent
-     * @brief 파일 머리말 참고. 선언은 개발 명령 `domain.declare`(`declareDomain`)로, 거두기는 `domain.close`(`close`)로 합니다.
+     * @brief 파일 머리말 참고. 선언은 `declareByName`(개발 명령 `domain.declare`)으로, 거두기는 `closeByName`(`domain.close`)으로 합니다.
      */
     REFLECT( Category = "Domain", DisplayName = "Domain Director", Tooltip = "Declares and runs domains: separate worlds or in-place fields around a caster" )
     class SW_KIT_API DomainDirectorComponent : public Component
@@ -49,6 +49,15 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
+        /** @brief 이름이 @p casterName 인 오브젝트가 카탈로그의 영역 @p domainID 를 엽니다(게임 스레드 · 틱 밖). 오브젝트가 없거나 규칙이 거절하면 false 입니다. */
+        [[nodiscard]] bool declareByName( const hashed_string& casterName, const hashed_string& domainID );
+        /** @brief @p casterName 이 연 가장 깊은 영역을 닫습니다. 없으면 false 입니다. */
+        [[nodiscard]] bool closeByName( const hashed_string& casterName );
+        /** @brief 참가자가 든 영역 수입니다(여는 중은 빼고). */
+        uint32 countOpenDomains() const;
+        /** @brief @p objectName 이 든 가장 깊은 영역의 깊이입니다(바탕 세계 0). 없는 오브젝트면 값이 없습니다. */
+        optional<int32> findDepth( const hashed_string& objectName ) const;
+
     private:
         /** @brief 틱 뒤에 영역마다 시전자 · 시한 · 경계 · 읽기를 봅니다. */
         void advance( GameObjectManager& manager );
@@ -61,7 +70,6 @@ namespace sw
         /** @brief 새 세계를 읽었으면 들이고, 읽지 못했으면 영역을 지웁니다. */
         void pollOpening( GameObjectManager& manager, DomainState& domain );
         /** @brief 영역 @p serial 과 그 안의 영역을 깊은 것부터 닫습니다. */
-        FUNCTION( TestCallable )
         void close( GameObjectManager& manager, uint32 serial );
 
         /** @brief 영역 @p serial 이 연 새 세계(하위 레벨)의 이름입니다. */
@@ -71,8 +79,7 @@ namespace sw
         /** @brief 새 세계의 참가자를 들기 전 자리와 세계로 돌려보냅니다. */
         static void sendBack( GameObjectManager& manager, GameObject& object, const DomainMember& member );
         /** @brief @p caster 가 영역 @p defID 를 엽니다(게임 스레드 · 틱 밖). 규칙이 거절하면 까닭을 남기고 false 입니다. 새 세계는 하위 레벨을 다 읽은 뒤에 참가자가 옮겨집니다. */
-        [[nodiscard]] FUNCTION( TestCallable )
-        bool declareDomain( const GameObject& caster, const hashed_string& defID );
+        [[nodiscard]] bool declareDomain( const GameObject& caster, const hashed_string& defID );
 
     private:
         PROPERTY( Category = "Domain", DisplayName = "Catalog", Tooltip = "Domain catalog (<DomainCatalog>)", Required )

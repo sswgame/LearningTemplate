@@ -15,13 +15,11 @@ namespace sw
         constexpr UnboundPrivateField kDeformableGroundField{};
         template <>
         constexpr PrivateField<&DeformableGroundComponent::_listCellDepth> kDeformableGroundField<struct CellDepth>{};
-        template <>
-        constexpr PrivateField<&DeformableGroundComponent::_currentRefillSpeed> kDeformableGroundField<struct CurrentRefillSpeed>{};
     } // namespace
 
     /**
      * @struct DeformableGroundDevEntries
-     * @brief `DeformableGroundComponent` 의 감시 값 가운데 개발 도구만 부르는 것입니다. 게임도 부르는 것은 그 형식에 있다.
+     * @brief `DeformableGroundComponent` 의 감시 값입니다. 파인 칸 수는 검사에만 쓰여 여기서 센다.
      */
     REFLECT()
     struct DeformableGroundDevEntries final : DevEntryExtension<DeformableGroundDevEntries, DeformableGroundComponent>
@@ -39,9 +37,8 @@ namespace sw
             }
             return count;
         }
-        /** @brief 마지막 틱에 쓴 되메움 속도(m/s, 강설 몫 포함)입니다. */
         FUNCTION( Watch = "DeepGround.RefillSpeed", Tooltip = "Refill speed of the first deep ground component, snowfall included" )
-        float32 getCurrentRefillSpeed() const { return kDeformableGroundField<CurrentRefillSpeed>.read( getTarget() ); }
+        float32 getCurrentRefillSpeed() const { return getTarget().getCurrentRefillSpeed(); }
     };
 } // namespace sw
 

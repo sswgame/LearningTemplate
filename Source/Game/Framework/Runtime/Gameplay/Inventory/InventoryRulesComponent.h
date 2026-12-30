@@ -52,10 +52,15 @@ namespace sw
         /** @brief 칸 수를 @p delta 만큼 늘리거나 줄입니다. 가방이 없거나 결과가 음수이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Inventory", DevCommand )
         bool addBagSlots( int32 delta );
+        /** @brief 지금 과적 단계입니다(0 은 과적 아님). */
+        int32 getEncumbranceTier() const { return _tier; }
+        /** @brief 가방의 지금 칸 수입니다. 가방이 없으면 0 입니다. */
+        int32 countSlots() const;
+        /** @brief 자리가 없어 넘친 아이템 칸 수입니다. */
+        int32 countOverflow() const;
 
     private:
         /** @brief 같은 오브젝트의 시작한 가방입니다. 없으면 nullptr 입니다. */
-        FUNCTION( TestCallable )
         const Inventory* findBag() const;
         /** @brief 데이터 규칙에 게임 옵션의 켜고 끄기를 덮은 규칙입니다. */
         InventoryRules makeAppliedRules() const;
