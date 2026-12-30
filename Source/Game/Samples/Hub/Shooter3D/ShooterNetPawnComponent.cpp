@@ -295,10 +295,6 @@ namespace sw
         _bSeatsReported  = SW_FALSE;
         _matchSave       = SaveState{};
         pMovement->setNetDriven( true );
-        // 클라이언트가 알리는 서버 틱을 읽는 바닥이 이 틱 뒤에 돌게 한다(바닥 서브틱의 선행 조건).
-        ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner().getManager() ) : nullptr;
-        if ( pControl != nullptr )
-            pControl->setServerTickSource( getTickHandle() );
         SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _session.isServer() ? "server-authoritative" : "predicted", MathUtil::roundToInt<int32>( 1.0f / _net.getTickDeltaTime() ) );
     }
 
@@ -317,9 +313,6 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager(); // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
         if ( bServer && pManager != nullptr )
             MeleeSweepHistory::release( *pManager );
-        ControlSystem* pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
-        if ( pControl != nullptr && pControl->getServerTickSource() == getTickHandle() )
-            pControl->setServerTickSource( SubTickHandle{} );
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement != nullptr )
         {
@@ -337,6 +330,7 @@ namespace sw
         _listServerPawn.clear();
         _listClaim.clear();
         _predictedPawn.clearTriggers();
+        ControlSystem* const pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
         if ( pControl != nullptr )
             pControl->publishViewTick( ControlViewTick::makePresent() );
     }
