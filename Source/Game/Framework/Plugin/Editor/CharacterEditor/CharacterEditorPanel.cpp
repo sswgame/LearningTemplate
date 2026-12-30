@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
@@ -162,6 +163,66 @@ namespace sw::editor
                 return pPanel->isThumbnailCapturePending() ? AutomationReadiness::waiting( 0, "the Character Editor thumbnail capture is not collected yet" ) : AutomationReadiness::ready();
             }
         };
+
+        /** @brief 꾸미기 매개변수 한 줄의 위젯입니다. 값 꼴마다 함수 하나이고, 고치면 바로 외형 모델에 적는다. */
+        struct CustomizationRowWidgets
+        {
+            /** @brief 스키마의 줄을 차례로 그리는 동안 이어지는 상태입니다. */
+            struct State
+            {
+                AppearanceEditModel&          _appearance;
+                const CustomizationSchemaDef& _schema;
+                bool                          _bAnyActive{ false };        ///< 지금 쥐고 있는 위젯이 있다
+                bool                          _bFirstSliderDrawn{ false }; ///< 첫 슬라이더의 자동화 자리를 적었다
+            };
+
+            static void drawNumber( const CustomizationParamDef& param, const CustomizationValue* pValue, State& inoutState )
+            {
+                float32 number = pValue != nullptr ? pValue->_number._x : param._default;
+                EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
+                if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, param._min, param._max ) )
+                    inoutState._appearance.setNumberSymmetric( inoutState._schema._listParameter, param, number );
+                inoutState._bAnyActive = inoutState._bAnyActive || ImGui::IsItemActive();
+                if ( inoutState._bFirstSliderDrawn == false )
+                    EditorAutomationTags::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)
+                inoutState._bFirstSliderDrawn = true;
+            }
+
+            static void drawColor( const CustomizationParamDef& param, const CustomizationValue* pValue, State& inoutState )
+            {
+                const float4 current     = pValue != nullptr ? pValue->_number : param._defaultColor;
+                float32      arrColor[4] = { current._x, current._y, current._z, current._w };
+                EditorWidgets::drawPropertyRowLabel( param._name.c_str() );
+                if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##value" ), arrColor ) )
+                {
+                    const float4 edited{ arrColor[0], arrColor[1], arrColor[2], arrColor[3] };
+                    inoutState._appearance.setColorSymmetric( inoutState._schema._listParameter, param, edited );
+                }
+                inoutState._bAnyActive = inoutState._bAnyActive || ImGui::IsItemActive();
+            }
+
+            static void drawOption( const CustomizationParamDef& param, const CustomizationValue* pValue, State& inoutState )
+            {
+                const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
+                if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
+                {
+                    for ( const CustomizationParamDef::OptionDef& option : param._listChoice )
+                    {
+                        if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
+                            (void)inoutState._appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다
+                    }
+                }
+            }
+        };
+
+        using CustomizationRowDraw = void ( * )( const CustomizationParamDef& param, const CustomizationValue* pValue, CustomizationRowWidgets::State& inoutState );
+
+        /// @brief 값 꼴 → 위젯입니다. 값 꼴의 런타임 줄(`CustomizationValueTypeInfo`)은 ImGui 를 모르는 층이라 위젯은 여기에 둔다. 줄이 빠지면 컴파일이 멈춘다.
+        constexpr EnumArray<CustomizationValueType, CustomizationRowDraw> kArrCustomizationRowDraw = EnumArray<CustomizationValueType, CustomizationRowDraw>::makeKeyed( {
+            {CustomizationValueType::Number, &CustomizationRowWidgets::drawNumber},
+            { CustomizationValueType::Color,  &CustomizationRowWidgets::drawColor},
+            {CustomizationValueType::Option, &CustomizationRowWidgets::drawOption},
+        } );
     } // namespace
 
     EditInteraction CharacterEditorPanel::readEditInteraction() const
@@ -1293,10 +1354,9 @@ namespace sw::editor
         }
         CustomizationValueSet normalized;
         (void)pSchema->normalize( selection._customization, normalized, nullptr ); // 옛 판 값도 올려 보인다. 더 새 판이면 기본값
-        bool          bAnyActive   = false;
-        bool          bFirstSlider = true;
-        hashed_string category{};
-        bool          bFirst = true;
+        CustomizationRowWidgets::State rowState{ appearance, *pSchema };
+        hashed_string                  category{};
+        bool                           bFirst = true;
         for ( const CustomizationParamDef& param : pSchema->_listParameter )
         {
             if ( param.isActive( *pSchema, normalized ) == false )
@@ -1309,53 +1369,9 @@ namespace sw::editor
             }
             const CustomizationValue* pValue = normalized.findValue( param._name );
             const ScopedEditorID      idScope( param._name.c_str() );
-            switch ( CustomizationTypeInfo::find( param._type )._valueType )
-            {
-                case CustomizationValueType::Number:
-                {
-                    float32 number = pValue != nullptr ? pValue->_number._x : param._default;
-                    EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
-                    if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, param._min, param._max ) )
-                        appearance.setNumberSymmetric( pSchema->_listParameter, param, number );
-                    bAnyActive = bAnyActive || ImGui::IsItemActive();
-                    if ( bFirstSlider )
-                        EditorAutomationTags::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)
-                    bFirstSlider = false;
-                    break;
-                }
-                case CustomizationValueType::Color:
-                {
-                    const float4 current     = pValue != nullptr ? pValue->_number : param._defaultColor;
-                    float32      arrColor[4] = { current._x, current._y, current._z, current._w };
-                    EditorWidgets::drawPropertyRowLabel( param._name.c_str() );
-                    if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##value" ), arrColor ) )
-                    {
-                        const float4 edited{ arrColor[0], arrColor[1], arrColor[2], arrColor[3] };
-                        appearance.setColorSymmetric( pSchema->_listParameter, param, edited );
-                    }
-                    bAnyActive = bAnyActive || ImGui::IsItemActive();
-                    break;
-                }
-                case CustomizationValueType::Option:
-                {
-                    const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
-                    if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
-                    {
-                        for ( const CustomizationParamDef::OptionDef& option : param._listChoice )
-                        {
-                            if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
-                                (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다
-                        }
-                    }
-                    break;
-                }
-                case CustomizationValueType::Count:
-                {
-                    break;
-                }
-            }
+            kArrCustomizationRowDraw[CustomizationTypeInfo::find( param._type )._valueType]( param, pValue, rowState );
         }
-        _bCustomizationActive = bAnyActive;
+        _bCustomizationActive = rowState._bAnyActive;
     }
 
     void CharacterEditorPanel::drawExplanation()
