@@ -193,8 +193,8 @@ namespace sw
         IRHIPassCommandList* getCommandList() const;
         /** @brief 이 패스를 기록할 리스트를 싣습니다 — 그래프 실행(`recordPassBody`) · 실행기 · 테스트가 부른다. 다시 꺼내는 길은 패스 기록 면(`getCommandList`)뿐이다. */
         void setCommandList( IRHICommandList* pCmdList ) { _pCommandList = pCmdList; }
-        /** @brief 패스 안 전이의 끝 접근을 적을 자리(선언 순서, `RenderGraph::Node::_listExitAccess`)를 싣습니다 — 그래프 실행(`recordPassBody`)이 부른다. */
-        void setExitAccesses( vector<RenderGraphAccess>* pListExitAccess ) { _pListExitAccess = pListExitAccess; }
+        /** @brief 패스 안 전이가 옮긴 접근을 적을 목록(`RenderGraph::Node::_listExitAccess`)을 싣습니다 — 그래프 실행(`recordPassBody`)이 부른다. */
+        void setExitAccesses( vector<RenderGraphResourceAccess>* pListExitAccess ) { _pListExitAccess = pListExitAccess; }
         /**
          * @brief 이 패스가 쓰기로 선언한 자원 @p handle(뷰 칸 @p slot)을 패스 안에서 접근 @p access 로 옮깁니다 — 패스 안 왕복(UAV 로 쓰고 같은 패스가 셰이더 읽기로 읽는다).
          * @details 읽기 접근 핸들로는 부를 수 없다(형식 — 읽기 선언은 그래프가 레벨 앞에서 옮긴다). 선언하지 않은 이름은 `getTexture` 와 같은 오류를 남기고 아무것도 내지 않는다.
@@ -230,8 +230,8 @@ namespace sw
     private:
         /// @brief 실행기의 개발 보기(`FrameRecorder::prepareVisualizedAttachment` — `gpu.show` 가 선언 밖 첨부를 읽는 유일한 길)만 전체 리스트에 닿는다. 패스 몸통은 닿지 않는다.
         friend class FrameRecorder;
-        IRHICommandList*           _pCommandList{ nullptr };    ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
-        vector<RenderGraphAccess>* _pListExitAccess{ nullptr }; ///< 선언(`_pListAccess`)마다 이 패스가 남긴 끝 접근. 이 패스를 기록하는 스레드만 쓴다
+        IRHICommandList*                   _pCommandList{ nullptr };    ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
+        vector<RenderGraphResourceAccess>* _pListExitAccess{ nullptr }; ///< 이 패스가 옮긴 접근. 이 패스를 기록하는 스레드만 쓴다
     };
 
     using RenderGraphPassExecuteFunction = Delegate<void( const RenderGraphPassContext& )>;
@@ -374,7 +374,7 @@ namespace sw
             vector<hashed_string>             _listInput;                       ///< 입력으로 읽는 자원 해시 목록(쓰기가 아닌 접근)
             vector<hashed_string>             _listOutput;                      ///< 출력으로 만드는 자원 해시 목록(쓰기 접근)
             vector<RenderGraphResourceAccess> _listAccess;                      ///< 선언한 접근 전부 — 전이는 이것에서 추론한다
-            vector<RenderGraphAccess>         _listExitAccess;                  ///< 이번 기록이 남긴 끝 접근(`_listAccess` 와 같은 번호). 패스 안 전이(`RenderGraphPassContext::transition`)가 고친다
+            vector<RenderGraphResourceAccess> _listExitAccess;                  ///< 이번 기록의 패스 안 전이(`RenderGraphPassContext::transition`)가 옮긴 접근, 옮긴 차례(같은 자원은 뒤의 것이 끝 접근)
             RenderGraphPassExecuteFunction    _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
             RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
             uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
@@ -684,7 +684,7 @@ namespace sw
         /** @brief 자원 하나를 접근 @p access 로 요구합니다. 같은 자원을 여러 패스가 요구해도 레벨의 배리어는 한 번만 냅니다(읽기와 쓰기가 겹치면 쓰기를 남깁니다). */
         void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access );
         /** @brief 기록한 패스 @p node 가 패스 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 기록(병렬이면 합류) 뒤 한 스레드에서 부릅니다. */
-        static void applyExitAccesses( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess );
+        static void applyExitAccesses( RenderGraphExecutionContext& context, const Node& node );
         /** @brief 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 `_listLevelBarrier` 에 모읍니다(마지막 패스 뒤). */
         void collectReturnBarriers( RenderGraphExecutionContext& context );
         /** @brief 레벨 @p level 의 패스 @p passIndex 가 자원을 읽거나 썼음을 수명 표에 적습니다. 처음 보는 자원이면 항목을 만듭니다. */

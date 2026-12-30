@@ -344,6 +344,10 @@ namespace sw
                 (void)_stash.useQuest( offer._id );
                 break;
             }
+            case ExtractionRaidOfferType::Count:
+            {
+                break;
+            }
         }
     }
 

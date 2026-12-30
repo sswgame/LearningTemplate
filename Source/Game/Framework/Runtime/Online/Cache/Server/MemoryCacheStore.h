@@ -78,10 +78,7 @@ namespace sw
         ScoreSetEntry* findScoreSet( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 만료된 값 · 정렬 집합을 모두 지우고 다음 청소 문턱을 정합니다. */
         void removeExpired( MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
-        void executeValue( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
-        void executeScore( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 발행은 시각을 쓰지 않습니다. 세 갈래가 같은 꼴이어야 `execute` 가 연산 목록의 키 종류 칸으로 부릅니다. */
-        void executePublish( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
+        struct OperationOps; ///< 연산(`CacheOperation`)마다 하는 일의 줄(.cpp)
 
     private:
         const ClockReference _clock;

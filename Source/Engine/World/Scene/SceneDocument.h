@@ -304,6 +304,12 @@ namespace sw
         SW_API size_t computeTotalGameObjectCount() const;
 
     private:
+        struct FileFormat; ///< `load` · `save` 가 받는 형식마다 읽기 · 쓰기 줄(.cpp). 받는 형식을 더하면 그 표에 한 줄을 더한다
+
+        /** @brief 에셋 id 의 XML 을 읽습니다(`load` 의 `XML`). */
+        [[nodiscard]] bool readXMLAsset( const AssetID& assetID );
+        /** @brief 에셋 id 의 쿠킹본을 읽습니다(`load` 의 `Binary`). */
+        [[nodiscard]] bool readBinaryAsset( const AssetID& assetID );
         /**
          * @brief XML 읽기 입구 둘(`load` · `loadFromFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 글이 어느 쪽으로도 흘러간다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다.
