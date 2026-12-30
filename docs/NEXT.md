@@ -21,14 +21,13 @@
 - 시나리오만 쓰는 사용자 설정 기준값(`UserSettingsSubsystem` 의 `captureScenarioBaseline` · `restoreScenarioBaseline` · `_listScenarioBaseline`)을 Dev 로 옮긴다. 기준값은 엔진 기동 중에 떠야 하니, 런타임의 이벤트에 Dev 가 등록해 그 자리에서 뜨는 방식으로 한다.
 - 임포터만 쓰는 `MeshImpostor` 굽기(약 350 줄)를 런타임에서 에디터 · Dev 로 옮기고, devrender · devrenderkit 병합 뒤 남은 런타임의 개발 전용 항목을 다시 센다.
 - `Hook` 이 붙은 형식 · 파일 이름을 바꾼다(사용자 결정 2026-12-30, NamingCpp): 알림은 `…Listener`(`LockHook` · `AllocationHook` · `TaskProfileHook` · `IAnimationFrameHook` · `EngineFrameHooks` 류), 값 출력은 `…Sink`, 결과를 바꾸는 것은 하는 일 이름(`AssetReadRemapHook` → `AssetReadRemapper`, `OutfitAtlasMergeHook` → `OutfitAtlasMerger`). 몸통을 읽고 가른다. 도는 갈래가 합쳐진 뒤 `rename-symbol` 로 한 번에 하고 금지 이름 표에 올린다.
-- Source(Test 제외)의 지나치게 나뉜 .h · .cpp · .inl · 함수를 합친다(사용자 지시 2026-12-29 · 2026-12-30). 중점은 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 한 파일에 붙이지 않는다. A2 ~ A4 · A6 · A7 은 끝났다. 남은 몫은 `reports/w-filemerge.md` 의 A1 · A5 잔여, 표 B 의 파일 11, 표 C 의 37(이름이 남았는지만 봤다. 일부러 둔 내부 형식 파일은 뺀다)이고, 도는 갈래가 합쳐진 뒤 다시 센다.
+- 지나치게 나뉜 .h · .cpp · .inl · 함수를 Source(Test 제외)에서 합친다(사용자 지시 2026-12-29 · 2026-12-30). 중점은 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 한 파일에 붙이지 않는다. A2 ~ A4 · A6 · A7 은 끝났다. 남은 몫은 `reports/w-filemerge.md` 의 A1 · A5 잔여, 표 B 의 파일 11, 표 C 의 37(이름이 남았는지만 봤다. 일부러 둔 내부 형식 파일은 뺀다)이고, 도는 갈래가 합쳐진 뒤 다시 센다.
 - code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 다시 보지 않는 것과 두기로 한 까닭 · 묶음마다 덮은 범위는 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
   - 렌더 데이터 · 셰이더에 남은 같은 묶음(`reports/w-simplpass.md` 남긴 것 1 ~ 4): (1) `forward_pipeline.xml` 과 `deferred_pipeline.xml` 에 같은 패스가 아직 있다(109 · 74 · 51 · 50 줄: 블룸 피라미드, 피사계 심도 ~ 모션 블러, 사본 · 왜곡, 볼륨 안개 근처). 공통 뼈대를 `scene_view.pipelinebase.xml` 에 두고 고유 패스를 `_before` 로 끼우면 고치는 곳이 1 이 된다. 먼저 장면 색 첨부 이름 `LitColor` · `SceneColor` 를 하나로 해야 하고, `LitColor` 는 C++ 6 파일과 셰이더가 안다. 골든을 돌릴 수 있는 갈래에서 한다. (2) 반투명 누적 · 합성 패스 29 줄이 `forward_order_independent` 와 `deferred_order_independent` 에 있다(부모가 하나뿐이고 renderfeature 는 뷰 패스를 싣지 않는다 — 실을 수 있게 하면 모인다). (3) `lighting.hlsli` 와 `shading_model.hlsli` 의 `SurfaceBRDF` 선언 · 초기화 27 줄. (4) 빛 커서 고리(`hair_shading.hlsli` · `toon.hlsl`) · 에뮬 바인딩 `switch`(`binding_texture.hlsli`) · 머티리얼 칸 구조체 · DBuffer 첨부 3 줄의 반복. (3) · (4)는 셰이더마다 몸통이나 칸 순서가 달라 모을 수 있는지부터 본다.
   - 열셋 묶음이 줄 단위로 보지 않은 곳을 같은 기준(단일화 / 공통화 · 과설계 · 과분할 · 이름 · 컨벤션 · 헤더와 cpp 합치기 · 어긋난 주석)으로 본다:
     - 에셋 참조가 걸리는 `Source` 826 파일의 주석 · 과설계: 799 파일을 아직 전문으로 읽지 않았다(읽은 27 개와 세는 스크립트는 `reports/w-simplwatch.md`). `Engine/Data` 에서는 `AssetIO` 와 `Asset/Cook` · `Asset/Image` 가 남았다.
 - 코딩 컨벤션 위반에서 남은 것을 고친다(`reports/w-convention2.md` 「남긴 것」, 나머지는 고치고 린트로 올렸다):
   - 함수 하나짜리 TU 도우미 구조체 `XxxInternal` 359 곳과 함수 없이 형식만 든 21 곳을 자유 함수로 바꾼다(CppStyle "Internal 규칙"). 기계 작업이라 다른 갈래가 적을 때 한 번에 한다.
-  - 저장 형식에 쓰인 복수 이름 둘(`_listIndirectArgs` · `_listUses`)을 단수로 바꾼다. 옛 이름을 읽는 별칭이 함께 있어야 한다.
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점의 남은 몫을 줄인다(`reports/w-extpoints.md` 「남긴 것」): (1) 저장 · 데이터 글에 쓰여 열거로 남는 종류 약 60 형식 — 아래 리플렉션 구조 개편의 (3) 단계에서 한다. (2) `XMLFields` 를 넓혀(되풀이 목록 하나뿐인 구조체 칸을 감싼 원소 없이 읽기 · 읽은 뒤 처리) 손으로 읽는 원소를 칸으로 옮긴다(`readChildrenInto` 12 줄과 `ItemStackList` · AI 감독 · 퀘스트 · 스킬 · 일정 · `DefenseRules` 의 원소). (3) 리플렉션이 없는 Core 의 글 표 셋(`LogLevel` · `CrashReportConsent` · `CrashReportState`). RHI 백엔드 · 플랫폼 OS · 서드파티 값 대응은 예외다(CommonStructures).
 - 미니게임 등록에서 남은 것(`reports/w-minigame.md`): (1) 입력 맵 줄은 설정 파일에 남았다. 미니게임 줄로 옮기려면 쿠커 · 편집기 입력 맵 패널이 읽는 목록을 엔진이 등록받는 구조가 먼저 필요하다. (2) `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다.
 - 허브 글 원문의 남은 몫(`reports/w-hublang.md`): 개발 도메인의 한글 화면 글 12 줄(`city.dispatch.xml` 9 · `walk_talk.scene.xml` 2 · `voice_log.scene.xml` 1). 이 도메인은 글을 수집하지 않아 영어로만 바꾸면 한국어 표시가 사라진다.
@@ -46,12 +45,9 @@
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - Dev DLL 로 개발 기능을 더 넘길 수 있는 구조를 만든다(사용자 지시 2026-12-30). 엔진에는 연결 창구만 두고 Dev 를 모르게 한다. 설계: `reports/plan-devmove.md`, 위의 런타임 공개 함수 줄을 이 구조로 푼다. 감시 값 · 개발 명령은 Dev 쪽 짝 클래스로 옮기고(Metroidvania 로 빌드 · 기동 시간을 먼저 잰다), 실행 중 그 자리에서 일하는 개발 기능 가운데 패스 · 서브시스템 단위로만 불리는 것은 런타임의 인터페이스 자리에 Dev 가 등록하게 바꾼다(사용자 결정 2026-12-30).
 - 키트에 남은 감시 값 · 명령 가운데 .cpp 안 형식에 기대는 137 개를 Dev 로 옮길 수 있게 한다(w-devkits 보고).
-- 도구 코드가 비공개 칸 이름을 `requireCodeProperty` 에 글로 적은 17 곳(파일 11, `reports/w-devcheck.md` 「남긴 것」 1)을 `PrivateField` 로 옮긴다. 형식 정보나 비트 필드가 필요한 곳은 그대로 둔다.
-- 위젯 분기 하나가 남았다: `CustomizationValueType` 의 위젯 switch(`CharacterEditorPanel.cpp`). 런타임 표에 ImGui 를 담으면 층을 거슬러 에디터 쪽 표가 필요하다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
-- 스칼라뿐인 머티리얼 원소 5 개(`post_process_painterly` · `post_process_screen_filter` · `hand_written_stripes` · `nan_source` · 그래프 `custom_nodes`)의 끝 채움 8 B 를 뺀다. 16 의 배수로 적은 규칙(`binding.hlsli` 9 절)과 머티리얼 그래프 생성기(`MaterialGraphCompileResult.cpp`)를 함께 바꾸고 그래프를 다시 굽는다.
 
 ## 3. 게임
 
@@ -151,7 +147,7 @@
 - 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
 - 저장소 밖에 둔 서버 설정에 새 필수 칸 넷을 적는다(`reports/w-onlineleft.md`, 없으면 서버가 뜨지 않는다): 경제 `_policy` 의 `_maxPendingReceiptPerAccount` · `_maxPendingReceiptCount`, 라이브 운영의 `_eventReloadPeriod` · `_eventStartGrace`.
 - 서버 목록 화면(`ServerBrowserScreen`)과 핑 휠을 여는 시나리오를 만든다(`reports/w-diagui.md` — 뷰모델을 정본으로 모은 뒤 이 두 화면만 돌린 적이 없다).
-- Debug 앱에서 렌더 스레드를 세우고 풀 때 `ThreadRole` 단언이 나지 않는지 본다(`reports/w-simplserver.md`). 운영 서버의 금칙어 파일이 UTF-8 인지 확인한다 — CP949 면 이제 채팅 서버가 서지 않는다.
+- 렌더 스레드를 Debug 앱에서 세우고 풀 때 `ThreadRole` 단언이 나지 않는지 본다(`reports/w-simplserver.md`). 운영 서버의 금칙어 파일이 UTF-8 인지 확인한다 — CP949 면 이제 채팅 서버가 서지 않는다.
 - Linux-Fuzz 프리셋에서 `Test/Integration/Fuzz/FuzzJSONDocument.cpp` 를 짓고(Windows 는 구문 검사만 했다), 빈 `Tools` 에서 `setup --install` 을 돌려 `extracted_archive` 로 모은 압축 풀기를 본다(`reports/w-simpldata.md`).
 - 접속한 허브에서 I 가 가방을 열고 L 이 가까운 바닥 아이템을 줍는지 화면으로 본다(`reports/w-bagclient.md`, 단위 테스트는 통과했다. 그 단계가 있는 시나리오가 없다). 앞 빌드의 서버 · 클라이언트와는 접속되지 않는다(둘 다 새로 짓는다).
 - 가라앉은 사원의 늑대 몸을 화면으로 본다(`reports/w-temple.md`): 방향(+Z 를 앞으로 보았다) · 크기 · 걷기 섞임. `sunken_shrine_slice` 에는 사진 단계가 없다.
