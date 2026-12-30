@@ -331,6 +331,10 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
         pFirst = ref.get();
     }
     SW_EXPECT_TRUE( pCache->isCached( id ) ); // 캐시가 쥐고 있다
+    vector<AssetMemoryEntry> listEntry;
+    pCache->collectMemoryEntries( listEntry );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
+    SW_EXPECT_EQUAL( 0u, listEntry[0]._referenceCount ); // 캐시 자신의 몫은 쥔 쪽으로 세지 않는다
     const uint64 missCount = pStats->getMissCount();
 
     // 파일이 그대로면 쥐어 둔 객체를 준다.

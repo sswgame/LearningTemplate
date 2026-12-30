@@ -9,10 +9,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/mutex.h"
-#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
@@ -51,66 +48,6 @@ namespace sw
         [[nodiscard]] static bool load( const AssetID& assetID, AssetType& outAsset ) { return kDef._loader._pLoadInto( assetID, &outAsset ); }
     };
 
-    /**
-     * @struct SharedAssetCache::RetainedTable
-     * @brief 캐시가 쥐어 둔 값(`loadRetained`)과 그 값을 읽으며 기댄 파일입니다. 열쇠는 표의 열쇠다.
-     * @details 잠금은 잎이다 — 쥔 채로 읽거나(파일 대조 · 로드) 값을 놓지 않는다(마지막 참조면 소멸자가 값 표를 잠근다).
-     */
-    template <typename AssetType>
-    struct SharedAssetCache<AssetType>::RetainedTable
-    {
-        /** @brief 쥔 값 하나입니다. */
-        struct Entry
-        {
-            shared_ptr<const AssetType> _pAsset{};
-            AssetReadDigest             _digest{}; ///< 이 값을 읽으며 기댄 파일
-        };
-
-        /** @brief @p key 의 칸을 떼어 돌려줍니다. 없으면 빈 칸입니다. */
-        [[nodiscard]] Entry take( const string& key )
-        {
-            Entry              taken;
-            scoped_lock<mutex> lock{ _mutex };
-            const auto         it = _mapKeyToEntry.find( key );
-            if ( it != _mapKeyToEntry.end() )
-            {
-                taken = std::move( it->second );
-                _mapKeyToEntry.erase( it );
-            }
-            return taken;
-        }
-
-        /** @brief @p key 에 쥔 값이 @p pAsset 이면 그 값이 기댄 파일입니다. 쥐지 않았거나 다른 값이면 없음입니다. */
-        [[nodiscard]] optional<AssetReadDigest> findDigest( const string& key, const AssetType* pAsset ) const
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            const auto         it = _mapKeyToEntry.find( key );
-            if ( it == _mapKeyToEntry.end() || it->second._pAsset.get() != pAsset )
-                return nullopt;
-            return it->second._digest;
-        }
-
-        /** @brief @p key 에 @p entry 를 쥡니다. 밀려난 값은 잠금 밖에서 놓입니다. */
-        void assign( const string& key, Entry entry )
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            std::swap( _mapKeyToEntry[key], entry );
-        }
-
-        /** @brief 쥔 값을 모두 놓습니다(잠금 밖에서). */
-        void clear()
-        {
-            unordered_map<string, Entry> mapReleased;
-            scoped_lock<mutex>           lock{ _mutex };
-            mapReleased    = std::move( _mapKeyToEntry );
-            _mapKeyToEntry = unordered_map<string, Entry>{};
-        }
-
-    private:
-        mutable mutex                               _mutex;
-        unordered_map<string, Entry> _mapKeyToEntry SW_GUARDED_BY( _mutex );
-    };
-
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::request( string_view path )
     {
@@ -134,7 +71,7 @@ namespace sw
         if ( bAcquiredWhileRecording && readDigest.empty() )
         {
             const SharedAssetCache&         cache          = toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) );
-            const optional<AssetReadDigest> retainedDigest = cache._pRetained->findDigest( SharedAssetLoadPolicy<AssetType>::makeKey( path ), pAsset.get() );
+            const optional<AssetReadDigest> retainedDigest = cache._pTable->findHeldDigest( path, pAsset.get() );
             if ( retainedDigest.has_value() )
                 AssetReadTrace::replay( *retainedDigest );
             else
@@ -148,24 +85,23 @@ namespace sw
     SharedAssetRef<AssetType> SharedAssetCache<AssetType>::loadRetained( string_view path )
     {
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag }; // 쥔 값의 칸 · 지문도 이 캐시의 용도로 센다
-        SharedAssetCacheLookup::ensureMainThread();                                       // 아래 `take` → `assign` 사이가 원자적이지 않다
-        RetainedTable& retained = *toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) )._pRetained;
-        const string   key      = SharedAssetLoadPolicy<AssetType>::makeKey( path );
+        SharedAssetCacheLookup::ensureMainThread();                                       // 아래 `takeHeld` → `hold` 사이가 원자적이지 않다
+        Table& table = *toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) )._pTable;
         // 쥔 값이 낡았으면 요청 전에 놓는다 — 아무도 쥐지 않으면 표에서 사라져 아래 요청이 새로 읽는다. 그대로면 요청이 끝날 때까지 쥐어 적중하게 한다.
-        typename RetainedTable::Entry kept = retained.take( key );
-        if ( kept._pAsset != nullptr && kept._digest.isCurrent() == false )
-            kept = typename RetainedTable::Entry{};
+        typename Table::HeldValue kept = table.takeHeld( path );
+        if ( kept._pValue != nullptr && kept._digest.isCurrent() == false )
+            kept = typename Table::HeldValue{};
         AssetReadDigest             readDigest;
         shared_ptr<const AssetType> pAsset = loadRecorded( path, readDigest );
         if ( pAsset != nullptr && readDigest.empty() == false )
         {
             // 이 자리에서 읽었다 — 읽은 파일은 바깥 기록에도 이미 적혔다.
-            retained.assign( key, typename RetainedTable::Entry{ pAsset, std::move( readDigest ) } );
+            table.hold( path, typename Table::HeldValue{ pAsset, std::move( readDigest ) } );
         }
-        else if ( pAsset != nullptr && pAsset == kept._pAsset )
+        else if ( pAsset != nullptr && pAsset == kept._pValue )
         {
             AssetReadTrace::replay( kept._digest ); // 쥐어 둔 값을 그대로 받았다 — 바깥 기록은 그 값이 기댄 파일을 그대로 안다
-            retained.assign( key, std::move( kept ) );
+            table.hold( path, std::move( kept ) );
         }
         else if ( pAsset != nullptr )
         {
@@ -234,7 +170,6 @@ namespace sw
     SharedAssetCache<AssetType>::SharedAssetCache()
         : AssetCacheBase{ AssetCacheBase::Tracking::counted( kAssetTypeName ) }
         , _pTable{ make_unique<Table>( SharedAssetCacheType<AssetType>::kMemoryTag ) }
-        , _pRetained{ make_unique<RetainedTable>() }
     {
     }
 
@@ -288,7 +223,6 @@ namespace sw
     template <typename AssetType>
     void SharedAssetCache<AssetType>::clear()
     {
-        _pRetained->clear();
         _pTable->clear(); // 자기 표를 비운다 — 매니저 종료 때도 불려 서브시스템 칸을 거치지 않는다
         getCacheStats().recordClear();
     }
@@ -296,7 +230,7 @@ namespace sw
     template <typename AssetType>
     void SharedAssetCache<AssetType>::dropRetention()
     {
-        _pRetained->clear();
+        _pTable->dropRetention();
     }
 
     /**
