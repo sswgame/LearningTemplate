@@ -78,6 +78,7 @@ class VerifyHistoryCommand(Command):
         changed_parser.add_argument("--base", default=PUSHED_BASE, help="돈 적이 있는 쪽(기본 origin/main — push 는 검증한 커밋만 한다)")
         changed_parser.add_argument("--full", action="store_true", help="앞 실행의 기록(build/<프리셋>/verify.changed_record.json)을 보지 않고 기준 뒤 전부를 네 백엔드에서 본다(기본은 앞 실행 뒤 바뀐 것과 못 끝낸 몫만, 시나리오는 체인의 백엔드 나누기대로)")
         changed_parser.add_argument("--every-scenario", action="store_true", help="주기 검증: 바뀐 것이 아니라 시나리오 전부를 모든 백엔드에서 돌고 사진을 찍는 것은 결정성까지 본다. 묶음 끝의 기록은 건드리지 않고 --base 뒤 바뀐 시나리오부터 돈다(preflight periodic 이 띄운다)")
+        changed_parser.add_argument("--gpu-release-scenarios", type=Path, default=None, metavar="파일", help="이어 도는 gpu-release 가 돌 시나리오(줄마다 하나, preflight 가 적는다) — 고른 것이 많으면 이 가운데 것은 그 단계에 맡긴다. 없으면 모두 여기서 돈다")
         for name, text in (("skip", "단계 통과 기록으로 건너뛸 수 있으면 0, 아니면 1"), ("pass", "단계 통과를 적는다(build/Verify/stages.json)")):
             record_parser = sub.add_parser(name, help=text)
             record_parser.add_argument("stage")
@@ -110,7 +111,8 @@ class VerifyHistoryCommand(Command):
         if args.command == "failures":
             return run_failures(project_root, args.new)
         if args.command == "changed":
-            return run_changed(project_root, args.preset, args.base, full=args.full, every_scenario=args.every_scenario)
+            return run_changed(project_root, args.preset, args.base, full=args.full, every_scenario=args.every_scenario,
+                               set_gpu_scenario=frozenset(args.gpu_release_scenarios.read_text(encoding="utf-8").split()) if args.gpu_release_scenarios else frozenset())
         connection = open_database(project_root / DEFAULT_DATABASE)
         if args.command == "ingest":
             list_report = read_reports(args.roots)

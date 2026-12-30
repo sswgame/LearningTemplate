@@ -11,6 +11,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable, Mapping
 
 from common.config_file import ConfigError, require_table
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, GAME_NAME
@@ -309,6 +310,8 @@ _SCENARIO_COMMENT = re.compile(r"<!--.*?-->", re.S)
 _SCENARIO_WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
 _SCENARIO_COMMAND_LINE_USE = re.compile(r'\bline="([^"]+)"')
 _SCENARIO_LOG_USE = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*?\bid="([^"]*)"')
+_SCENARIO_IMAGE_USE = re.compile(r"<ExpectImage\b([^>]*)", re.I)
+_GOLDEN_ATTRIBUTE = re.compile(r"\bgolden\s*=\s*[\"']([^\"']+)[\"']", re.I)
 _SCENARIO_STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 LAYOUT = get_content_layout(get_project_root())
 #: 픽스처 도메인을 붙이는 소스 트리 폴더(C++ `kAutomationFixtureFolder` 와 같은 글)
@@ -403,6 +406,28 @@ def read_scenario_name_text(text: str) -> str | None:
     """시나리오 글의 `<Scenario name>`. 없으면 없음(시나리오 읽기 검사가 잡는다)."""
     match = SCENARIO_NAME.search(text)
     return match.group(1) if match is not None else None
+
+
+def find_unrecorded_goldens(root: Path, map_scenario_text: Mapping[str, str], list_golden: Iterable[str]) -> dict[str, list[str]]:
+    """
+    시나리오(에셋 id → 글) → Windows 골든이 덜 갖춰진 `<ExpectImage>` 의 골든 열쇠(`GoldenImageName.key`). 모두 갖춘 시나리오는 싣지 않는다.
+    @p list_golden 은 추적하는 골든 저장소 경로다. 갖출 백엔드는 거기 나오는 꼬리 전부로 본다 — 백엔드 하나에서만 도는 시나리오도 덜 갖춘 쪽에 든다(부르는 쪽은 기록 실행에 남긴다).
+    """
+    map_tag: dict[str, set[str]] = {}
+    for path in list_golden:
+        image = parse_golden_image(path)
+        if image is not None and image.platform == "Windows":
+            map_tag.setdefault(image.key, set()).add(image.backend_tag)
+    set_every_tag = set().union(*map_tag.values())
+    map_missing: dict[str, list[str]] = {}
+    for scenario, text in map_scenario_text.items():
+        for attributes in _SCENARIO_IMAGE_USE.findall(_SCENARIO_COMMENT.sub(" ", text)):
+            golden = _GOLDEN_ATTRIBUTE.search(attributes)
+            file_name = f"{read_scenario_name_text(text)}.{golden.group(1) if golden is not None else ''}".lower()
+            key = f"{make_golden_folder(make_scenario_path(scenario))}/{file_name}"
+            if key not in map_tag or map_tag[key] != set_every_tag:
+                map_missing.setdefault(scenario, []).append(key)
+    return map_missing
 
 
 @dataclass(frozen=True)

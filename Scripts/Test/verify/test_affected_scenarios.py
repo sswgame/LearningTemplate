@@ -35,7 +35,7 @@ from verify.affected_tests import (Reach, extract_tokens, find_asset_reach, find
 from verify.changed_tests import (ChangedFile, ChangedRow, ChangedRun, PASSED_TESTS_FILE, ScenarioBatch, accumulate_passed, list_passed_batch_scenarios,
                                   list_passed_whole_tests, list_session_scenarios, select_carried_passed)  # noqa: E402
 from verify.ctest_items import CtestItem  # noqa: E402
-from verify.stage_scope import (GpuPlan, apply_changed_passed, decide_scope, list_stage_results, merge_pending, read_changed_passed, read_failed_chain_stages,
+from verify.stage_scope import (GpuPlan, apply_changed_passed, decide_scope, list_plan_scenarios, list_stage_results, merge_pending, read_changed_passed, read_failed_chain_stages,
                                 read_gpu_plan, read_scope_inputs)  # noqa: E402
 from verify.stage_context import read_ctest_seconds  # noqa: E402
 from verify.verify_record import BackendRun, PARENT_REPORT_NAME  # noqa: E402
@@ -355,6 +355,13 @@ class GpuScopeTest(unittest.TestCase):
                      "Scripts/verify/LoadBudgets.json"):   # 예산 표만 바뀌어도 Scripts.LoadBudget(nogpu)은 돈다
             with self.subTest(path=path):
                 self.assertEqual(_scope(path)[:2], (["UnitTests.0", "Import.Assets"], []))
+
+    def test_plan_scenarios_are_what_the_plan_runs(self) -> None:
+        """changed 가 맡길 수 있는 것 — 돌 항목의 시나리오에서 체인에서 뺀 단계를 뺀다. 뺄 단계 표는 체인만 읽어 쌍은 통째로 남고, 재기만 하는 항목은 들지 않는다."""
+        list_pair = [f"{GAME}/automation/sequence/s.{number}.scenario.xml" for number in (1, 2)]
+        plan = GpuPlan(("UnitTests.0", "Scenario.hub", PAIR.name, NET.name, LOAD.name), (), "범위", (B, list_pair[0]))
+        self.assertEqual(list_plan_scenarios(plan, ITEMS, NET_TESTS), tuple(sorted([A, *list_pair, N])))
+        self.assertEqual(list_plan_scenarios(GpuPlan(None, (), "전체"), ITEMS, NET_TESTS), ())
 
     def test_content_only_runs_units_and_reached_items(self) -> None:
         list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/tree.material")
