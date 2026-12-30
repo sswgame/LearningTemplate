@@ -149,7 +149,7 @@ namespace sw
          */
         struct LayoutType
         {
-            /** @brief 레이아웃 스키마에서 값 하나를 어떤 꼴로 인코딩하는지 나타냅니다. */
+            /** @brief 레이아웃 스키마에서 값 하나를 어떤 꼴로 인코딩하는지 나타냅니다. 종류마다의 성질과 코드젠은 `LayoutSchemaGenerator.cpp` 의 표 하나(`getValueTypeInfo`)입니다. */
             enum class ValueType : uint8
             {
                 Ineligible, ///< 인코딩 표 밖입니다. 그 필드를 가진 타입은 스키마가 없습니다(`LayoutType::_reason`)
@@ -164,6 +164,7 @@ namespace sw
                 StaticArray, ///< `T[N]` · `std::array<T, N>` 입니다. 개수 없이 원소 N 개를 씁니다
                 Reflect,     ///< 다른 `REFLECT` 타입입니다. 그 타입의 필드를 씁니다
                 Bitset,      ///< `DynamicBitset` 입니다. 가변 길이라 `MaxCount` 가 필요하고, 비트를 값으로 읽고 씁니다(원소 주소가 없습니다)
+                Count
             };
 
             string                       _typeName;           ///< 정규 타입 이름입니다. 생성 코드의 타입 철자와 진단에 씁니다
@@ -183,6 +184,8 @@ namespace sw
 
             /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
             const LayoutType& getLeaf() const noexcept;
+            /** @brief 범위와 간격이 견줄 성분 하나의 종류입니다. 수학 타입이면 성분 멤버의 종류(Integer · Float32)이고, 나머지는 `_type` 그대로입니다. */
+            ValueType getComponentType() const noexcept;
         };
 
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */

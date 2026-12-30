@@ -150,6 +150,13 @@ namespace sw
         return *pType;
     }
 
+    ParsedPropertyInfo::LayoutType::ValueType ParsedPropertyInfo::LayoutType::getComponentType() const noexcept
+    {
+        if ( _type != ValueType::Math )
+            return _type;
+        return _bIntegerMath == SW_TRUE ? ValueType::Integer : ValueType::Float32;
+    }
+
     ParsedPropertyInfo::ParsedPropertyInfo() noexcept
         : _name{}
         , _memberName{}

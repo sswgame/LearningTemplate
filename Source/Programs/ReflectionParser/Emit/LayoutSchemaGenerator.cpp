@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
@@ -128,6 +129,37 @@ namespace sw
 
         struct LayoutSchemaGeneratorInternal
         {
+            using ValueType = ParsedPropertyInfo::LayoutType::ValueType;
+
+            /** @brief 값의 종류 하나의 성질과 코드젠입니다. */
+            struct ValueTypeInfo
+            {
+                void ( *_emit )( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode ); ///< 정규 문자열과 서술자 칸을 낸다. nullptr 이면 인코딩 표 밖이다
+                bool _bNumber;                                                                                                                                                                                                             ///< 수 하나다. `Min` · `Max` 를 받고 다른 필드의 범위 이름이 될 수 있다
+                bool _bVariableLength;                                                                                                                                                                                                     ///< 길이가 실행 중에 정해진다. `MaxCount` 를 받는다
+                bool _bContainer;                                                                                                                                                                                                          ///< 원소 타입(`LayoutType::_element`)이 있어야 한다
+            };
+
+            static const ValueTypeInfo& getValueTypeInfo( const ValueType type )
+            {
+                using Internal                 = LayoutSchemaGeneratorInternal;
+                static constexpr auto kArrInfo = EnumArray<ValueType, ValueTypeInfo>::makeKeyed( {
+                    { ValueType::Ineligible,                   { nullptr, false, false, false }},
+                    {       ValueType::Bool,       { &Internal::emitBool, false, false, false }},
+                    {    ValueType::Integer,     { &Internal::emitInteger, true, false, false }},
+                    {    ValueType::Float32,     { &Internal::emitFloat32, true, false, false }},
+                    {    ValueType::Float64,     { &Internal::emitFloat64, true, false, false }},
+                    {       ValueType::Enum,       { &Internal::emitEnum, false, false, false }},
+                    {     ValueType::String,      { &Internal::emitString, false, true, false }},
+                    {       ValueType::Math,       { &Internal::emitMath, false, false, false }},
+                    {     ValueType::Vector,       { &Internal::emitVector, false, true, true }},
+                    {ValueType::StaticArray, { &Internal::emitStaticArray, false, false, true }},
+                    {    ValueType::Reflect,    { &Internal::emitReflect, false, false, false }},
+                    {     ValueType::Bitset,      { &Internal::emitBitset, false, true, false }},
+                } );
+                return kArrInfo[type];
+            }
+
             static constexpr const utf8* kBaseFieldName = "(base)";
 
             /** @brief 칸 트리를 평평한 표 글로 폅니다. 묶음의 자식은 이어진 칸이고, 부모 칸 글 뒤에 첫 칸 번호(묶음이면 개수도)가 붙습니다. */
@@ -254,8 +286,7 @@ namespace sw
             /** @brief 가변 길이 단계 수입니다(vector · 문자열). 중첩 REFLECT 타입 안은 그 타입의 키가 맡으므로 세지 않습니다. */
             static int32 countVariableLengthLevels( const ParsedPropertyInfo::LayoutType& type )
             {
-                const bool bVariable = type._type == ParsedPropertyInfo::LayoutType::ValueType::Vector || type._type == ParsedPropertyInfo::LayoutType::ValueType::String || type._type == ParsedPropertyInfo::LayoutType::ValueType::Bitset;
-                int32      count     = bVariable ? 1 : 0;
+                int32 count = getValueTypeInfo( type._type )._bVariableLength ? 1 : 0;
                 if ( type._element != nullptr )
                     count += countVariableLengthLevels( *type._element );
                 return count;
@@ -264,11 +295,12 @@ namespace sw
             /** @brief 원소 타입까지 내려가 인코딩 표 밖의 것을 찾습니다. 없으면 빈 문자열입니다. */
             static string findIneligibleReason( const ParsedPropertyInfo::LayoutType& type )
             {
-                if ( type._type == ParsedPropertyInfo::LayoutType::ValueType::Ineligible )
+                const ValueTypeInfo& info = getValueTypeInfo( type._type );
+                if ( info._emit == nullptr )
                     return type._reason;
                 if ( type._element != nullptr )
                     return findIneligibleReason( *type._element );
-                if ( type._type == ParsedPropertyInfo::LayoutType::ValueType::Vector || type._type == ParsedPropertyInfo::LayoutType::ValueType::StaticArray )
+                if ( info._bContainer )
                     return "container element type is unknown";
                 return {};
             }
@@ -310,7 +342,7 @@ namespace sw
                 return LayoutSchemaGenerator::Tables::Node( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
             }
 
-            static LayoutSchemaGenerator::Tables::Node makeFloat( const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType::ValueType type, const LayoutSchemaBound& minBound, const LayoutSchemaBound& maxBound )
+            static LayoutSchemaGenerator::Tables::Node makeFloat( const LayoutSchemaSite& site, const ValueType type, const LayoutSchemaBound& minBound, const LayoutSchemaBound& maxBound )
             {
                 const ParsedPropertyInfo&                 prop = *site._pProp;
                 StringBuilder<constant::buffer::kMax2048> call;
@@ -320,7 +352,7 @@ namespace sw
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, static_cast<float32>( %# )", site._offsetExpr, makeFloatBound( minBound, true ),
                                        makeFloatBound( maxBound, true ), CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
                 }
-                else if ( type == ParsedPropertyInfo::LayoutType::ValueType::Float32 )
+                else if ( type == ValueType::Float32 )
                 {
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, 0.0f", site._offsetExpr, makeFloatBound( minBound, false ),
                                        makeFloatBound( maxBound, false ) );
@@ -352,8 +384,10 @@ namespace sw
                 return LayoutSchemaGenerator::Tables::Node( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
             }
 
-            static bool emitEnum( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedLayoutEnum& enumInfo, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            static void emitEnum( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
             {
+                const ParsedLayoutEnum& enumInfo = *type._enum;
+                appendEnumCanonical( outCanonical, enumInfo );
                 StringBuilder<constant::buffer::kMax256> enumTypeText;
                 enumTypeText.appendFormat( "::%#", enumInfo._fullyQualifiedName );
                 const string_view                         enumType = enumTypeText.view();
@@ -371,7 +405,7 @@ namespace sw
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFlagEnum( %#, ::sw::LayoutFieldDesc::getLayoutScalarType< %# >(), %#", site._offsetExpr, enumType,
                                        mask.size() > 0 ? mask.view() : string_view( "0" ) );
                     outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
-                    return true;
+                    return;
                 }
 
                 // 범위는 [가장 작은 열거자, Count - 1] 이고, `Count` 가 없으면 [가장 작은 열거자, 가장 큰 열거자] 입니다. 기반 타입 전체 폭으로
@@ -393,7 +427,7 @@ namespace sw
                     fixed_string<constant::buffer::kMax512> message;
                     formatstring( message, "enum '%#' has no enumerators besides its count to bound the range", enumInfo._fullyQualifiedName );
                     state.reportError( *site._pProp, message.view() );
-                    return false;
+                    return;
                 }
                 const uint64 width = static_cast<uint64>( pMax->_value ) - static_cast<uint64>( pMin->_value );
                 if ( width > static_cast<uint64>( std::numeric_limits<uint32>::max() ) )
@@ -402,7 +436,7 @@ namespace sw
                     fixed_string<constant::buffer::kMax512> message;
                     formatstring( message, "enum '%#' spans more than 32 bits of values", enumInfo._fullyQualifiedName );
                     state.reportError( *site._pProp, message.view() );
-                    return false;
+                    return;
                 }
                 state.addEnum( enumInfo );
                 const uint32                             valueCount = static_cast<uint32>( listValue.size() );
@@ -414,7 +448,6 @@ namespace sw
                 call.appendFormat( "::sw::LayoutFieldDesc::makeEnum( %#, ::sw::LayoutFieldDesc::getLayoutScalarType< %# >(), static_cast<int64>( %#::%# ), %#, %#, %#u", site._offsetExpr, enumType, enumType,
                                    pMin->_name, maxExpr.view(), LayoutSchemaGeneratorInternal::makeEnumValueTableName( enumInfo ), valueCount );
                 outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
-                return true;
             }
 
             static LayoutSchemaSite makeElementSite( const LayoutSchemaSite& parent )
@@ -429,16 +462,24 @@ namespace sw
                 return child;
             }
 
-            static void emitContainer( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            static void emitVector( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
             {
-                const bool                                bVector = type._type == ParsedPropertyInfo::LayoutType::ValueType::Vector;
                 StringBuilder<constant::buffer::kMax2048> call;
-                if ( bVector )
-                    call.appendFormat( "::sw::LayoutFieldDesc::makeVector( %#, %#u, &::sw::LayoutVectorOpsOf< %# >::kInstance", site._offsetExpr, site._pProp->_maxCount, site._typeExpr );
-                else
-                    call.appendFormat( "::sw::LayoutFieldDesc::makeStaticArray( %#, &::sw::LayoutArrayOpsOf< %# >::kInstance", site._offsetExpr, site._typeExpr );
-                LayoutSchemaGenerator::Tables::Node node( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::Element );
-                outCanonical.append( bVector ? "vec<" : "arr<" );
+                call.appendFormat( "::sw::LayoutFieldDesc::makeVector( %#, %#u, &::sw::LayoutVectorOpsOf< %# >::kInstance", site._offsetExpr, site._pProp->_maxCount, site._typeExpr );
+                emitContainer( state, site, type, call.view(), "vec<", outCanonical, outListNode );
+            }
+
+            static void emitStaticArray( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                StringBuilder<constant::buffer::kMax2048> call;
+                call.appendFormat( "::sw::LayoutFieldDesc::makeStaticArray( %#, &::sw::LayoutArrayOpsOf< %# >::kInstance", site._offsetExpr, site._typeExpr );
+                emitContainer( state, site, type, call.view(), "arr<", outCanonical, outListNode );
+            }
+
+            static void emitContainer( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, const string_view call, const string_view canonicalHead, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                LayoutSchemaGenerator::Tables::Node node( string( call ), LayoutSchemaGenerator::Tables::Node::ChildArgs::Element );
+                outCanonical.append( canonicalHead );
                 emitValue( state, makeElementSite( site ), *type._element, outCanonical, node._listChild );
                 outCanonical.append( '>' );
                 outListNode.push_back( std::move( node ) );
@@ -490,87 +531,77 @@ namespace sw
                 outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
             }
 
+            static void emitBool( LayoutSchemaEmitState&, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType&, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                outCanonical.append( "bool" );
+                outListNode.push_back( makeBool( site ) );
+            }
+
+            static void emitInteger( LayoutSchemaEmitState&, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType&, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                outCanonical.append( "int" );
+                outListNode.push_back( makeInteger( site, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
+            }
+
+            static void emitFloat32( LayoutSchemaEmitState&, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType&, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                outCanonical.append( "f32" );
+                outListNode.push_back( makeFloat( site, ValueType::Float32, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
+            }
+
+            static void emitFloat64( LayoutSchemaEmitState&, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType&, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                outCanonical.append( "f64" );
+                outListNode.push_back( makeFloat( site, ValueType::Float64, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
+            }
+
+            static void emitMath( LayoutSchemaEmitState&, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                const vector<string>& listMember = type._listMathMember;
+                outCanonical.appendFormat( "math(%#)", type._typeName );
+                StringBuilder<constant::buffer::kMax512> call;
+                call.appendFormat( "::sw::LayoutFieldDesc::makeMath( %#", site._offsetExpr );
+                LayoutSchemaGenerator::Tables::Node node( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::Group );
+                for ( size_t memberIndex = 0; memberIndex < listMember.size(); ++memberIndex )
+                {
+                    LayoutSchemaSite                         child = makeElementSite( site );
+                    StringBuilder<constant::buffer::kMax256> expr;
+                    expr.appendFormat( "offsetof( ::sw::%#, %# )", type._typeName, listMember[memberIndex] );
+                    child._offsetExpr = expr.toString();
+                    expr.clear();
+                    expr.appendFormat( "decltype( ::sw::%#::%# )", type._typeName, listMember[memberIndex] );
+                    child._typeExpr                   = expr.toString();
+                    const LayoutSchemaBound& minBound = pickBound( site._listMin, memberIndex );
+                    const LayoutSchemaBound& maxBound = pickBound( site._listMax, memberIndex );
+                    if ( type._bIntegerMath == SW_TRUE )
+                        node._listChild.push_back( makeInteger( child, minBound, maxBound ) );
+                    else
+                        node._listChild.push_back( makeFloat( child, ValueType::Float32, minBound, maxBound ) );
+                }
+                outListNode.push_back( std::move( node ) );
+            }
+
+            static void emitString( LayoutSchemaEmitState&, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType&, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                outCanonical.append( "str" );
+                StringBuilder<constant::buffer::kMax512> call;
+                call.appendFormat( "::sw::LayoutFieldDesc::makeString( %#, %#u", site._offsetExpr, site._pProp->_maxCount );
+                outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
+            }
+
+            static void emitBitset( LayoutSchemaEmitState&, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType&, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
+            {
+                outCanonical.append( "bits" );
+                StringBuilder<constant::buffer::kMax512> call;
+                call.appendFormat( "::sw::LayoutFieldDesc::makeBitset( %#, %#u", site._offsetExpr, site._pProp->_maxCount );
+                outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
+            }
+
             static void emitValue( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedPropertyInfo::LayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaGenerator::Tables::Node>& outListNode )
             {
-                switch ( type._type )
-                {
-                    case ParsedPropertyInfo::LayoutType::ValueType::Ineligible:
-                    {
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::Bool:
-                    {
-                        outCanonical.append( "bool" );
-                        outListNode.push_back( makeBool( site ) );
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::Integer:
-                    {
-                        outCanonical.append( "int" );
-                        outListNode.push_back( makeInteger( site, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::Float32:
-                    case ParsedPropertyInfo::LayoutType::ValueType::Float64:
-                    {
-                        outCanonical.append( type._type == ParsedPropertyInfo::LayoutType::ValueType::Float32 ? "f32" : "f64" );
-                        outListNode.push_back( makeFloat( site, type._type, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::Math:
-                    {
-                        const vector<string>& listMember = type._listMathMember;
-                        outCanonical.appendFormat( "math(%#)", type._typeName );
-                        StringBuilder<constant::buffer::kMax512> call;
-                        call.appendFormat( "::sw::LayoutFieldDesc::makeMath( %#", site._offsetExpr );
-                        LayoutSchemaGenerator::Tables::Node node( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::Group );
-                        for ( size_t memberIndex = 0; memberIndex < listMember.size(); ++memberIndex )
-                        {
-                            LayoutSchemaSite                         child = makeElementSite( site );
-                            StringBuilder<constant::buffer::kMax256> expr;
-                            expr.appendFormat( "offsetof( ::sw::%#, %# )", type._typeName, listMember[memberIndex] );
-                            child._offsetExpr = expr.toString();
-                            expr.clear();
-                            expr.appendFormat( "decltype( ::sw::%#::%# )", type._typeName, listMember[memberIndex] );
-                            child._typeExpr                   = expr.toString();
-                            const LayoutSchemaBound& minBound = pickBound( site._listMin, memberIndex );
-                            const LayoutSchemaBound& maxBound = pickBound( site._listMax, memberIndex );
-                            if ( type._bIntegerMath == SW_TRUE )
-                                node._listChild.push_back( makeInteger( child, minBound, maxBound ) );
-                            else
-                                node._listChild.push_back( makeFloat( child, ParsedPropertyInfo::LayoutType::ValueType::Float32, minBound, maxBound ) );
-                        }
-                        outListNode.push_back( std::move( node ) );
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::Enum:
-                    {
-                        appendEnumCanonical( outCanonical, *type._enum );
-                        (void)emitEnum( state, site, *type._enum, outListNode );
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::String:
-                    case ParsedPropertyInfo::LayoutType::ValueType::Bitset:
-                    {
-                        const bool                               bString = type._type == ParsedPropertyInfo::LayoutType::ValueType::String;
-                        StringBuilder<constant::buffer::kMax512> call;
-                        outCanonical.append( bString ? "str" : "bits" );
-                        call.appendFormat( "::sw::LayoutFieldDesc::%#( %#, %#u", bString ? "makeString" : "makeBitset", site._offsetExpr, site._pProp->_maxCount );
-                        outListNode.emplace_back( call.toString(), LayoutSchemaGenerator::Tables::Node::ChildArgs::None );
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::Vector:
-                    case ParsedPropertyInfo::LayoutType::ValueType::StaticArray:
-                    {
-                        emitContainer( state, site, type, outCanonical, outListNode );
-                        break;
-                    }
-                    case ParsedPropertyInfo::LayoutType::ValueType::Reflect:
-                    {
-                        emitReflect( state, site, type, outCanonical, outListNode );
-                        break;
-                    }
-                }
+                const ValueTypeInfo& info = getValueTypeInfo( type._type );
+                if ( info._emit != nullptr )
+                    info._emit( state, site, type, outCanonical, outListNode );
             }
 
             /**
@@ -586,25 +617,21 @@ namespace sw
                     state.markIneligible( prop, "field type was not classified" );
                     return;
                 }
-                const ParsedPropertyInfo::LayoutType&           type         = *prop._layoutType;
-                const ParsedPropertyInfo::LayoutType&           leaf         = type.getLeaf();
-                const ParsedPropertyInfo::LayoutType::ValueType leafType     = leaf._type;
-                const int32                                     variable     = countVariableLengthLevels( type );
-                const bool                                      bNumeric     = leafType == ParsedPropertyInfo::LayoutType::ValueType::Integer || leafType == ParsedPropertyInfo::LayoutType::ValueType::Float32 || leafType == ParsedPropertyInfo::LayoutType::ValueType::Float64 ||
-                                                                               leafType == ParsedPropertyInfo::LayoutType::ValueType::Math;
-                const bool                                      bHasRange    = prop._minRangeExpr._text.empty() == false || prop._maxRangeExpr._text.empty() == false;
-                const bool                                      bMath        = leafType == ParsedPropertyInfo::LayoutType::ValueType::Math;
-                const size_t                                    elementCount = bMath ? leaf._listMathMember.size() : 1;
-                const bool                                      bIntegerMath = bMath && leaf._bIntegerMath == SW_TRUE;
+                const ParsedPropertyInfo::LayoutType& type          = *prop._layoutType;
+                const ParsedPropertyInfo::LayoutType& leaf          = type.getLeaf();
+                const ValueType                       componentType = leaf.getComponentType();
+                const int32                           variable      = countVariableLengthLevels( type );
+                const bool                            bNumeric      = getValueTypeInfo( componentType )._bNumber;
+                const bool                            bHasRange     = prop._minRangeExpr._text.empty() == false || prop._maxRangeExpr._text.empty() == false;
+                const size_t                          elementCount  = leaf._listMathMember.empty() ? 1 : leaf._listMathMember.size();
 
                 // 1) 키 검사. 생성 오류입니다
-                const bool bRangeOnNonNumeric = bHasRange && bNumeric == false && leafType != ParsedPropertyInfo::LayoutType::ValueType::Ineligible;
+                const bool bRangeOnNonNumeric = bHasRange && bNumeric == false && componentType != ValueType::Ineligible;
                 if ( bRangeOnNonNumeric )
                     state.reportError( prop, "Min/Max apply to integer, floating-point and math fields only" );
                 if ( prop._bHasStep == SW_TRUE )
                 {
-                    const bool bFloat32 = leafType == ParsedPropertyInfo::LayoutType::ValueType::Float32 || ( leafType == ParsedPropertyInfo::LayoutType::ValueType::Math && bIntegerMath == false );
-                    if ( bFloat32 == false )
+                    if ( componentType != ValueType::Float32 )
                         state.reportError( prop, "Step applies to float32 fields (and float32 math types) only" );
                     else if ( ( prop._step > 0.0f ) == false )
                         state.reportError( prop, "Step must be greater than zero" );
@@ -630,7 +657,7 @@ namespace sw
                 {
                     // 시간 길이의 경계는 `Units` 의 단위로 센 수라 소수(0.5 ms)도 받는다 — 아래에서 정수 나노초로 바꾼다.
                     const bool bDuration = leaf._bDuration == SW_TRUE;
-                    const bool bInteger  = ( leafType == ParsedPropertyInfo::LayoutType::ValueType::Integer && bDuration == false ) || bIntegerMath;
+                    const bool bInteger  = componentType == ValueType::Integer && bDuration == false;
                     if ( state.tryResolveBounds( prop, prop._minRangeExpr._text, bInteger, bDuration, site._listMin ) == false ||
                          state.tryResolveBounds( prop, prop._maxRangeExpr._text, bInteger, bDuration, site._listMax ) == false )
                         return;
@@ -699,7 +726,7 @@ namespace sw
                     state.markIneligible( prop, "variable-length value without MaxCount" );
                     return;
                 }
-                if ( leafType == ParsedPropertyInfo::LayoutType::ValueType::Enum && leaf._enum->collectDistinctValues().empty() )
+                if ( componentType == ValueType::Enum && leaf._enum->collectDistinctValues().empty() )
                 {
                     state.markIneligible( prop, "enum has no enumerators" );
                     return;
@@ -1012,10 +1039,11 @@ namespace sw
                     reportError( prop, message.view() );
                     return ReadResult::Invalid;
                 }
-                const ParsedPropertyInfo::LayoutType::ValueType type      = candidate._layoutType != nullptr ? candidate._layoutType->_type : ParsedPropertyInfo::LayoutType::ValueType::Ineligible;
-                const bool                                      bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
-                const bool                                      bNumeric  = type == ParsedPropertyInfo::LayoutType::ValueType::Integer || type == ParsedPropertyInfo::LayoutType::ValueType::Float32 || type == ParsedPropertyInfo::LayoutType::ValueType::Float64;
-                const bool                                      bStored   = candidate._bNoSave == SW_FALSE && candidate._bIsBitField == SW_FALSE;
+                using ValueType           = ParsedPropertyInfo::LayoutType::ValueType;
+                const ValueType type      = candidate._layoutType != nullptr ? candidate._layoutType->_type : ValueType::Ineligible;
+                const bool      bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
+                const bool      bNumeric  = LayoutSchemaGeneratorInternal::getValueTypeInfo( type )._bNumber;
+                const bool      bStored   = candidate._bNoSave == SW_FALSE && candidate._bIsBitField == SW_FALSE;
                 // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
                 if ( bDuration != bDurationSite )
                 {
@@ -1032,7 +1060,7 @@ namespace sw
                     reportError( prop, message.view() );
                     return ReadResult::Invalid;
                 }
-                if ( bIntegerSite && type != ParsedPropertyInfo::LayoutType::ValueType::Integer )
+                if ( bIntegerSite && type != ValueType::Integer )
                 {
                     fixed_string<constant::buffer::kMax512> message;
                     formatstring( message, "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
