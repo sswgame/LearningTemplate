@@ -5,19 +5,13 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/Name/DeclaredNameRegistry.h"
 #include "Core/String/Name/TagRegistry.h"
 
 namespace sw
 {
-    namespace
-    {
-        using TagNameTable = DeclaredNameRegistry<TagID, hashed_string::computeHash( "Tag" )>;
-    } // namespace
-
     bool TagID::isSubtagOf( const TagID& parentTag ) const
     {
-        return getID() == parentTag.getID() || TagNameTable::hasAncestor( getID(), parentTag.getID() );
+        return getID() == parentTag.getID() || TagRegistry::hasAncestor( *this, parentTag );
     }
 
     expected<TagID::DeclareResult> TagRegistry::declare( TagID parent, string_view leafName )
@@ -33,53 +27,14 @@ namespace sw
             fullName.push_back( '.' );
         }
         fullName.append( leafName );
-        return TagNameTable::declare( string_view( fullName ), parent.getID() );
-    }
-
-    optional<TagID> TagRegistry::find( string_view name )
-    {
-        return TagNameTable::find( name );
-    }
-
-    expected<TagID> TagRegistry::resolve( string_view name, string_view sourceName )
-    {
-        const optional<TagID> tag = find( name );
-        if ( tag.has_value() )
-            return *tag;
-        SW_LOG_ERROR_ID( "TagRegistry.Undeclared", "%#: tag '%#' is not declared in the tag tables (*.tags.xml) - declare it there or fix the spelling", sourceName, name );
-        return unexpected( Error{ Error::Type::NotFound, "the tag is not declared", name } );
+        return DeclaredNameRegistry::declare( string_view( fullName ), parent );
     }
 
     TagID TagRegistry::requireNative( const HashedNameLiteral& name )
     {
-        const optional<TagID> tag = TagNameTable::findNative( name );
+        const optional<TagID> tag = findNative( name );
         if ( tag.has_value() == false )
             FatalFormat::reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (*.tags.xml) do not declare it", name._pName );
         return *tag;
-    }
-
-    bool TagRegistry::containsSelfOrDescendant( const vector<TagID>& listTag, TagID parent )
-    {
-        return TagNameTable::containsSelfOrDescendant( listTag, parent.getID() );
-    }
-
-    TagID TagRegistry::getParent( TagID tag )
-    {
-        return TagNameTable::getParent( tag );
-    }
-
-    size_t TagRegistry::getCount()
-    {
-        return TagNameTable::getCount();
-    }
-
-    void TagRegistry::collectAll( vector<TagID>& outListTag )
-    {
-        TagNameTable::collectAll( outListTag );
-    }
-
-    expected<void> TagRegistry::remove( TagID tag )
-    {
-        return TagNameTable::remove( tag );
     }
 } // namespace sw

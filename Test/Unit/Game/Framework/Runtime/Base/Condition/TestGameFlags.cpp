@@ -137,7 +137,7 @@ SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
     flags.setFlag( test::TestRunner::declareTestFlag( "hasKey" ) );
 
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
-    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
     SW_EXPECT_FALSE( XTestUtil::check( flags, "!hasKye" ) ); // 오타를 0 으로 읽으면 참이 된다
     SW_EXPECT_FALSE( XTestUtil::check( flags, "other" ) );
     SW_EXPECT_FALSE( XTestUtil::check( flags, "hasKey && flag(other)" ) );
@@ -155,7 +155,7 @@ SW_TEST_CASE( GameFlagsTest, TagCallNeedsDeclaredTag )
 {
     ConditionExpr expr;
     SW_EXPECT_TRUE( ConditionExpr::tryCompile( "tag(Ammo.Rifle)", expr, ConditionNameResolver::none() ).has_value() );
-    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "tag(Ammo.Arow)", expr, ConditionNameResolver::none() ).has_value() );
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "!tag(Ammo.Arow)", expr, GameFlags::makeNameResolver() ).has_value() );
 }
@@ -177,7 +177,7 @@ SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
     GameActionCall call;
     SW_EXPECT_TRUE( GameActionCallTestAccess::tryCompileText( "flag.set(hasKey)", call ).has_value() );
     SW_EXPECT_TRUE( GameActionCallTestAccess::tryCompileText( "flag.add(flag=count, delta=2)", call ).has_value() );
-    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
     SW_EXPECT_FALSE( GameActionCallTestAccess::tryCompileText( "flag.set(hasKye)", call ).has_value() );
     SW_EXPECT_FALSE( call.isValid() );
     SW_EXPECT_FALSE( GameActionCallTestAccess::tryCompileText( "flag.add(hasKye, 1)", call ).has_value() );

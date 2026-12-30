@@ -601,7 +601,7 @@ SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
     SW_EXPECT_FALSE( compileDamage( "20 * (1 - target.FireResist)" ) );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Targt, FireResist)" ) );
-    SW_EXPECT_LOG( "AttributeRegistry.Undeclared" );
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
     SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Target, FireResit)" ) );
     SW_EXPECT_TRUE( compiled.isEmpty() );
 

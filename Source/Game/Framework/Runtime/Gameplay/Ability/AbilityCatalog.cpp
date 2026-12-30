@@ -4,13 +4,14 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/DeclaredNameRegistry.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Gameplay/Behavior/AttributeRegistry.h"
+#include "Engine/Gameplay/Behavior/AttributeName.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -333,7 +334,7 @@ namespace sw
                 const bool bRangeInverted = entry._minValue.has_value() && entry._maxValue.has_value() && ( *entry._minValue <= *entry._maxValue ) == false;
                 if ( bRangeInverted )
                     return unexpected( Error{ Error::Type::InvalidArgument, "어트리뷰트 범위가 뒤바뀌었거나 NaN 이다(어트리뷰트)", entry._attribute.c_str() } );
-                const expected<AttributeName::DeclareResult> declared = AttributeRegistry::declare( entry._attribute );
+                const expected<AttributeName::DeclareResult> declared = AttributeRegistry::declare( entry._attribute.view() );
                 if ( declared.has_value() == false )
                     return unexpected( declared.error() );
             }

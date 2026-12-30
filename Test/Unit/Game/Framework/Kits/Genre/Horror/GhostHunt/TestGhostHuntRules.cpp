@@ -339,7 +339,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesDuplicateRoom )
  */
 SW_TEST_CASE( GhostHuntTest, CatalogRefusesUndeclaredLightFlag )
 {
-    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     sw::test::TestRunner::declareTestFlags( { "ghostHuntTest.lit" } );
     GhostCatalog typo;

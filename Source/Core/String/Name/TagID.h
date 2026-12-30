@@ -24,6 +24,9 @@ namespace sw
      */
     struct SW_API TagID : DeclaredName<TagID, TagRegistry>
     {
+        static constexpr const utf8* kTypeName   = "TagID";               ///< 선언 표를 가르는 종류 이름(`DeclaredNameRegistry`)
+        static constexpr const utf8* kDeclaredIn = "태그 표(*.tags.xml)"; ///< 선언하는 곳(선언되지 않은 이름의 오류 로그)
+
         constexpr TagID() = default;
 
         /** @brief @p parentTag 가 자신이거나 등록 표의 부모 사슬에 있으면 true 입니다. 판정은 이름 글자가 아니라 표의 부모 링크로 한다. */

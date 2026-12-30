@@ -306,7 +306,7 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
 {
     SW_EXPECT_LOG( "GameAction.Invalid" );
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
-    SW_EXPECT_LOG( "FlagRegistry.Undeclared" ); // flag.set(dialogueNeverDeclared) — 플래그 칸(`FlagName`)의 읽기가 표와 대조한다
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" ); // flag.set(dialogueNeverDeclared) — 플래그 칸(`FlagName`)의 읽기가 표와 대조한다
     test::TestRunner::declareTestFlags( { "plain", "count", "gone", "odd" } );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeType::Start );

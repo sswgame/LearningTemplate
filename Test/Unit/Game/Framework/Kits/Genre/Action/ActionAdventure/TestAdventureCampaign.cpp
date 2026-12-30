@@ -183,7 +183,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
 SW_TEST_CASE( AdventureCampaignTest, RegionFlagsMustBeDeclaredAndPresent )
 {
     test::TestRunner::declareTestFlags( { "adventureTest.visited.hearth" } );
-    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Adventure.RegionBeaconFlagMissing" );
     SW_EXPECT_LOG( "Adventure.RegionClearedFlagMissing" );

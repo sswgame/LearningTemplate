@@ -11,6 +11,9 @@
 
 namespace sw
 {
+    template <typename TName>
+    class DeclaredNameRegistry;
+
     /**
      * @class DeclaredName
      * @brief 선언 표 @p TRegistry 의 이름 하나입니다. 기본값은 빈 이름입니다.
@@ -23,7 +26,7 @@ namespace sw
     public:
         using Registry = TRegistry; ///< 이 이름을 만드는 표(직렬화 처리기가 `Registry::resolve` 로 푼다)
 
-        /** @brief 선언 표만 이름 값을 짓는 통로입니다. 정의는 `DeclaredNameRegistry.h` 에 있어 그 머리를 include 하는 표의 .cpp 만 부른다. */
+        /** @brief 선언 표만 이름 값을 짓는 통로입니다. 정의는 `DeclaredNameRegistry.h` 에 있고 표의 몸통만 부른다. */
         struct Access;
 
         /** @brief 선언 한 번의 결과입니다. 세션 중에 붙는 팩이 내릴 때 뺄 이름은 `_bAdded` 인 것뿐이다(`DeclarationCatalogSubsystem::removeNames`). */

@@ -1,7 +1,7 @@
 /**
  * @file DeclaredNameRegistry.h
- * @brief 선언 표(태그 · 게임 플래그) 한 벌의 몸통입니다. 줄은 이름 풀이 들고(`HashedStringPool::findDeclaredNameTable`), 표마다 다른 것은 이름 형식과 종류 키(종류 이름의 해시)뿐이다.
- * @details 공개 입구는 `TagRegistry` · `FlagRegistry` 다. 그 둘의 .cpp 만 이 머리를 include 한다(템플릿 몸통을 공개 머리에 끌지 않는다).
+ * @brief 선언된 이름(태그 · 게임 플래그 · 어트리뷰트)의 선언 표입니다. 줄은 이름 풀이 들고(`HashedStringPool::findDeclaredNameTable`), 표마다 다른 것은 이름 형식뿐이다.
+ * @details 이름을 묻는 쪽은 종류의 표(`TagRegistry` · `FlagRegistry` · `AttributeRegistry`)로 부른다. 제 규칙(태그의 계층 · 플래그의 수명)이 있는 표만 이 형식을 상속하고, 없으면 별칭이다.
  *          이름은 대소문자를 무시한다(이름 풀의 같음과 같은 규칙). 언리얼 `UGameplayTagsManager` 의 선언 표 자리이고, 표 종류마다 사본을 두지 않는다.
  */
 #pragma once
@@ -12,6 +12,7 @@
 #include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/Name/DeclaredName.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
@@ -30,24 +31,22 @@ namespace sw
 
     /**
      * @class DeclaredNameRegistry
-     * @brief 종류 키 @p kDomainKey 의 선언 표입니다(전부 static, 어느 스레드에서 불러도 된다). 줄마다 부모 링크를 들고, 계층 없는 표는 늘 뿌리(부모 0)다.
-     * @tparam TName 표가 짓는 이름 형식입니다.
-     * @tparam kDomainKey 종류 이름의 `hashed_string::computeHash`(`hashed_string::computeHash( "Tag" )`)입니다. Core 가 위 층의 종류를 이름으로 알지 않게 쓰는 쪽이 정한다.
+     * @brief 이름 형식 @p TName 의 선언 표 하나입니다(전부 static, 어느 스레드에서 불러도 된다). 줄마다 부모 링크를 들고, 계층 없는 표는 늘 뿌리(부모 0)다.
+     * @details 줄은 이름 풀이 들어 글자와 수명이 같다. 엔진을 다시 세우면 빈 표에서 다시 선언된다.
+     * @tparam TName 표가 짓는 이름 형식입니다. 종류의 사실을 이 형식이 든다: `kTypeName`(표를 가르는 종류 이름)과 `kDeclaredIn`(어디에 선언하는지, 오류 로그에 싣는다). Core 는 위 층의 종류를 모른다.
      */
-    template <typename TName, uint32 kDomainKey>
+    template <typename TName>
     class DeclaredNameRegistry
     {
     public:
-        using Table = HashedStringPool::DeclaredNameTable;
-        using Entry = HashedStringPool::DeclaredNameEntry;
-
         /**
-         * @brief 전체 이름 @p fullName 을 부모 id @p parentID 아래로 선언합니다. 같은 철자로 이미 있으면 그 이름이고 `_bAdded` 는 false 다(여러 팩의 표가 공용 뿌리를 함께 선언한다).
+         * @brief 전체 이름 @p fullName 을 @p parent 아래로 선언합니다(빈 이름이면 뿌리). 같은 철자로 이미 있으면 그 이름이고 `_bAdded` 는 false 다(여러 팩의 표가 공용 뿌리를 함께 선언한다).
          * @details 더했는지는 표 잠금 안의 삽입 결과다. 잠금 밖에서 수 · 있음을 앞뒤로 묻는 판정은 다른 스레드의 선언과 겹치면 틀린다.
          * @param payload 줄에 함께 두는 값입니다(뜻은 표 종류가 정한다 — 플래그 표는 수명). 같은 이름을 다른 값으로 다시 선언하면 어느 쪽이 맞는지 모르므로 오류다.
-         * @return 풀이 서지 않았으면 `Unsupported`, 같은 이름이 다른 철자(대소문자) · 다른 값으로 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
+         * @return 비었거나 빈 이름의 철자("None")면 `InvalidArgument`, 풀이 서지 않았으면 `Unsupported`, 같은 이름이 다른 철자(대소문자) · 다른 값으로 있거나 다른 이름과 해시가 부딪히면
+         *         `AlreadyExists` 이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<typename TName::DeclareResult> declare( string_view fullName, uint64 parentID, uint32 payload = 0 )
+        [[nodiscard]] static expected<typename TName::DeclareResult> declare( string_view fullName, TName parent = {}, uint32 payload = 0 )
         {
             Table* pTable = findTable();
             if ( pTable == nullptr )
@@ -59,7 +58,7 @@ namespace sw
             const uint64           id = hashName( fullName );
             const ScopedMemoryTag  poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
             unique_lock<spin_lock> lock{ pTable->_mutex };
-            const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parentID, payload } );
+            const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parent.getID(), payload } );
             // 철자가 다르면 어느 쪽이 맞는지 모르므로 오류이고, 이름이 다르면 해시가 부딪힌 것이다.
             if ( bInserted == false && string_view( it->second._pName ) != fullName )
             {
@@ -84,8 +83,23 @@ namespace sw
             return pEntry->_payload;
         }
 
-        /** @brief 선언된 이름 @p name 입니다. 없으면 비었습니다. */
+        /** @brief 선언된 이름 @p name(전체 이름)입니다. 없으면 비었습니다. 사람이 친 글(에디터 칸 · 개발 명령)처럼 없을 수 있는 이름을 묻습니다. */
         [[nodiscard]] static optional<TName> find( string_view name ) { return findDeclared( name, nullptr ); }
+        /** @brief @p name 이 선언된 이름이면 true 입니다(조건식의 이름 판정 `ConditionNameResolver::declared` 가 함수로 받는다). */
+        [[nodiscard]] static bool isDeclared( string_view name ) { return find( name ).has_value(); }
+
+        /**
+         * @brief 데이터가 적은 이름 @p name 을 풉니다. 선언되지 않았으면 오류 로그(`DeclaredNameRegistry.Undeclared`, @p sourceName · 종류 · 이름)를 남기고 `NotFound` 입니다.
+         * @details 읽는 쪽은 실패를 로드 실패로 올린다. 빈 이름으로 바꿔 읽기를 잇지 않는다 — 오타가 "없음" 으로 조용히 읽히는 길이 그것이다.
+         */
+        [[nodiscard]] static expected<TName> resolve( string_view name, string_view sourceName )
+        {
+            const optional<TName> declared = find( name );
+            if ( declared.has_value() )
+                return *declared;
+            SW_LOG_ERROR_ID( "DeclaredNameRegistry.Undeclared", "%#: %# '%#' 는 선언되지 않았다 - %#에 더하거나 철자를 고친다", sourceName, TName::kTypeName, name, TName::kDeclaredIn );
+            return unexpected( Error{ Error::Type::NotFound, "the name is not declared", name } );
+        }
 
         /**
          * @brief 코드가 아는 이름 @p name(리터럴 상수)입니다. 풀이 쥔 값이 이 이름의 것이면 잠금 없이 돌려주고, 아니면(처음 · 풀이 비거나 선언이 빠진 뒤 · 칸을 다른 이름이 쥠) 표에서 찾아 칸에 쥔다.
@@ -101,27 +115,27 @@ namespace sw
             return findDeclared( name._pName, &name._hash );
         }
 
-        /** @brief id @p id 의 부모 사슬에 @p ancestorID 가 있으면 true 입니다(자신은 보지 않는다). 판정은 표의 부모 링크로 한다. */
-        [[nodiscard]] static bool hasAncestor( uint64 id, uint64 ancestorID )
+        /** @brief @p name 의 부모 사슬에 @p ancestor 가 있으면 true 입니다(자신은 보지 않는다). 판정은 표의 부모 링크로 한다. */
+        [[nodiscard]] static bool hasAncestor( TName name, TName ancestor )
         {
             const Table* pTable = findTable();
-            if ( ancestorID == 0 || pTable == nullptr )
+            if ( ancestor.isValid() == false || pTable == nullptr )
                 return false;
             shared_lock<spin_lock> lock{ pTable->_mutex };
-            return hasAncestorLocked( *pTable, id, ancestorID );
+            return hasAncestorLocked( *pTable, name.getID(), ancestor.getID() );
         }
 
         /**
-         * @brief @p listName 가운데 id 가 @p ancestorID 이거나 그 자손인 이름이 있으면 true 입니다. 표 잠금은 한 번만 잡는다.
+         * @brief @p listName 가운데 @p ancestor 이거나 그 자손인 이름이 있으면 true 입니다. @p ancestor 가 빈 이름이면 false 입니다. 표 잠금은 한 번만 잡는다.
          * @details 이름마다 `hasAncestor` 를 부르면 목록 길이만큼 잠금을 잡는다(태그 집합의 계층 판정이 매 틱 그렇게 돌았다).
          */
-        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TName>& listName, uint64 ancestorID )
+        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TName>& listName, TName ancestor )
         {
-            if ( ancestorID == 0 )
+            if ( ancestor.isValid() == false )
                 return false;
             for ( const TName& name : listName )
             {
-                if ( name.getID() == ancestorID )
+                if ( name == ancestor )
                     return true;
             }
             const Table* pTable = findTable();
@@ -130,7 +144,7 @@ namespace sw
             shared_lock<spin_lock> lock{ pTable->_mutex };
             for ( const TName& name : listName )
             {
-                if ( hasAncestorLocked( *pTable, name.getID(), ancestorID ) )
+                if ( hasAncestorLocked( *pTable, name.getID(), ancestor.getID() ) )
                     return true;
             }
             return false;
@@ -150,17 +164,7 @@ namespace sw
             return pParent != nullptr ? TName::Access::make( pEntry->_parentID, pParent->_pName ) : TName{};
         }
 
-        /** @brief 선언된 이름 수입니다. */
-        [[nodiscard]] static size_t getCount()
-        {
-            const Table* pTable = findTable();
-            if ( pTable == nullptr )
-                return 0;
-            shared_lock<spin_lock> lock{ pTable->_mutex };
-            return pTable->_mapEntry.size();
-        }
-
-        /** @brief 선언된 이름을 이름순(대소문자 무시)으로 @p outListName 에 채웁니다(먼저 비운다). */
+        /** @brief 선언된 이름을 이름순(대소문자 무시)으로 @p outListName 에 채웁니다(먼저 비운다). 에디터의 이름 선택기가 읽는다. */
         static void collectAll( vector<TName>& outListName )
         {
             outListName.clear();
@@ -179,7 +183,7 @@ namespace sw
             { return StringUtil::compare( lhs.getString(), rhs.getString(), TextCase::IgnoreCase ) < 0; } );
         }
 
-        /** @brief @p name 의 선언을 뺍니다. 선언되지 않았으면 `NotFound`, 아직 자식이 선언돼 있으면 `InvalidArgument` 이고 표는 그대로입니다. */
+        /** @brief @p name 의 선언을 뺍니다. 세션 중에 붙었다 떨어지는 팩(모드)만 쓴다(`DeclarationCatalogSubsystem::removeNames`). 선언되지 않았으면 `NotFound`, 아직 자식이 선언돼 있으면 `InvalidArgument` 이고 표는 그대로입니다. */
         [[nodiscard]] static expected<void> remove( TName name )
         {
             Table* pTable = findTable();
@@ -203,6 +207,11 @@ namespace sw
         }
 
     private:
+        using Table = HashedStringPool::DeclaredNameTable;
+        using Entry = HashedStringPool::DeclaredNameEntry;
+
+        static constexpr uint32 kDomainKey = hashed_string::computeHash( TName::kTypeName ); ///< 이름 풀에서 이 종류의 표를 가르는 키
+
         /**
          * @brief 선언된 이름 @p name 입니다. @p pCacheHash 가 있으면 찾은 값을 그 해시의 칸에 쥔다(`findNative`).
          * @details 칸 쓰기를 표 공유 잠금 안에서 한다: `remove` 가 독점 잠금 안에서 칸을 비우므로, 뺀 이름을 든 칸이 비운 뒤에 쓰이는 길이 없다.

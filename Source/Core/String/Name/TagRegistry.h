@@ -10,7 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/vector.h"
+#include "Core/String/Name/DeclaredNameRegistry.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -18,10 +18,9 @@ namespace sw
 {
     /**
      * @class TagRegistry
-     * @brief 프로세스 하나의 태그 표입니다(전부 static, 어느 스레드에서 불러도 된다). 이름은 대소문자를 무시한다.
-     * @details 몸통은 `DeclaredNameRegistry<TagID, hashed_string::computeHash( "Tag" )>` 이고 줄은 이름 풀이 든다(`HashedStringPool::findDeclaredNameTable`). 글자와 수명이 같아 엔진을 다시 세우면 빈 표에서 다시 선언된다.
+     * @brief 프로세스 하나의 태그 표입니다. 찾기 · 풀기 · 계층 판정 · 빼기는 선언 표(`DeclaredNameRegistry`)의 것이고, 태그만의 규칙(부모 아래 한 칸씩 선언 · 코드가 아는 태그)을 더한다.
      */
-    class SW_API TagRegistry
+    class SW_API TagRegistry : public DeclaredNameRegistry<TagID>
     {
     public:
         /**
@@ -30,38 +29,11 @@ namespace sw
          *         @p parent 가 선언되지 않았으면 `InvalidArgument`, 같은 태그가 다른 철자(대소문자)로 이미 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
          */
         [[nodiscard]] static expected<TagID::DeclareResult> declare( TagID parent, string_view leafName );
-        /** @brief 선언된 태그 @p name(전체 이름)입니다. 없으면 비었습니다. 사람이 친 글(에디터 칸 · 개발 명령)처럼 없을 수 있는 이름을 묻습니다. */
-        [[nodiscard]] static optional<TagID> find( string_view name );
-        /**
-         * @brief 데이터가 적은 태그 이름 @p name 을 풉니다. 선언되지 않았으면 오류 로그(`TagRegistry.Undeclared`, @p sourceName 과 이름)를 남기고 `NotFound` 입니다.
-         * @details 읽는 쪽은 실패를 로드 실패로 올린다. 빈 태그로 바꿔 읽기를 잇지 않는다 — 오타가 "태그 없음" 으로 조용히 읽히는 길이 그것이다.
-         */
-        [[nodiscard]] static expected<TagID> resolve( string_view name, string_view sourceName );
         /**
          * @brief 코드가 아는 태그 @p name 입니다(`State.Dead`). 선언되지 않았으면 멈춘다 — 코드와 태그 표가 어긋난 것이고 대신 쓸 태그가 없다.
          * @details 값을 함수 정적으로 쥐지 않는다(엔진을 다시 세우면 표가 새로 선다). 풀이 표와 같은 수명으로 풀어 둔 값을 쥐므로(`DeclaredNameRegistry::findNative`) 틱 · 후보마다 불러도 표 잠금을 잡지 않는다.
          *          이름은 리터럴 상수 하나다(`HashedNameLiteral`) — 글 변수를 넘기지 못하게 해 부를 때마다 이름을 해시하는 길이 없다.
          */
         [[nodiscard]] static TagID requireNative( const HashedNameLiteral& name );
-        /**
-         * @brief @p listTag 가운데 @p parent 이거나 그 하위 태그(`TagID::isSubtagOf`)가 있으면 true 입니다. @p parent 가 빈 태그면 false 입니다.
-         * @details 표 잠금을 한 번만 잡는다. 태그 집합의 계층 판정(`TagContainer::hasTag`)은 태그마다 `isSubtagOf` 를 부르지 않고 이것을 쓴다.
-         */
-        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TagID>& listTag, TagID parent );
-        /** @brief @p tag 의 부모입니다. 뿌리 태그 · 빈 태그 · 선언되지 않은 태그면 빈 태그입니다. */
-        [[nodiscard]] static TagID getParent( TagID tag );
-        /** @brief 선언된 태그를 전체 이름순(대소문자 무시)으로 @p outListTag 에 채웁니다(먼저 비운다). 에디터의 태그 선택기가 읽는다. */
-        static void collectAll( vector<TagID>& outListTag );
-        /**
-         * @brief @p tag 의 선언을 뺍니다. 모드를 내릴 때 그 모드가 더한 태그를 선언의 역순으로 뺀다(`DeclarationCatalogSubsystem::removeNames`).
-         * @return 선언되지 않았으면 `NotFound`, 아직 자식이 선언돼 있으면 `InvalidArgument` 이고 표는 그대로입니다.
-         */
-        [[nodiscard]] static expected<void> remove( TagID tag );
-
-    private:
-        friend struct TagRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /** @brief 선언된 태그 수입니다. */
-        [[nodiscard]] static size_t getCount();
     };
 } // namespace sw
