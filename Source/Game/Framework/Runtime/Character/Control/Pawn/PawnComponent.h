@@ -21,6 +21,8 @@
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "sw/config/CommonInputActions.gen.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <utility>

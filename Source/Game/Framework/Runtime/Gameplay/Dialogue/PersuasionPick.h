@@ -10,6 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 설득 접근입니다. */

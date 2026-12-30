@@ -36,6 +36,7 @@
 namespace sw
 {
     class FrameGraphExecutor;
+    enum class EngineTextureRole : uint8; // `ShaderBindingSlots.h`
     struct ExtensionFramePass;
     struct FramePassContext;
 

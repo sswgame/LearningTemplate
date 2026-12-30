@@ -740,6 +740,10 @@ def collect_provided_names(text: str) -> dict:
     forward: set[str] = set()
     for statement in re.split(r"[;{}]", flat):
         statement = statement.strip()
+        alias = re.search(r"\busing\s+(\w+)\s*=", statement)   # 형식 머리보다 먼저 본다 — `using VkDevice = struct VkDevice_T*` 도 별칭이다
+        if alias:
+            others.add(alias.group(1))
+            continue
         if statement == "" or TYPE_HEAD.search(ATTRIBUTE.sub(" ", statement)) and re.search(r"\b(class|struct|union|enum)\s+[\w\s]*$", statement) is None:
             continue
         if re.match(r"^(?:using\s+namespace|namespace)\b", statement):
@@ -747,10 +751,6 @@ def collect_provided_names(text: str) -> dict:
         declared = re.search(r"\b(?:class|struct|union)\s+(\w+)\s*$", statement)
         if declared:
             forward.add(declared.group(1))
-            continue
-        alias = re.search(r"\busing\s+(\w+)\s*=", statement)
-        if alias:
-            others.add(alias.group(1))
             continue
         names = [word for word in re.findall(r"(\w+)\s*\(", statement) if word not in KEYWORDS and MACRO_NAME.match(word) is None]
         if names:

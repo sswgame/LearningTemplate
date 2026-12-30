@@ -29,6 +29,11 @@ namespace sw
     class IRHIDevice;
     struct FrameViewTarget;
 
+    namespace shadermath
+    {
+        struct GPUCullView; // `shared/scene/scene_compute_params.hlsli`(`ShaderBindingSlots.h`)
+    } // namespace shadermath
+
     /**
      * @class HZBOcclusion
      * @brief HZB 짓기 · 가림 타일 되읽기 · 컬링 상수입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다(`getSnapshot` 은 어느 스레드든).

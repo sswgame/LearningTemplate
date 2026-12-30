@@ -54,7 +54,6 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/World/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/World/Environment/Surface/ZoneProfileAssetType.h"
-#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -62,6 +61,7 @@
 namespace sw
 {
     class MaterialParameterCollection;
+    class TagContainer;
 
     /** @brief 표면이 받는 사건의 종류입니다. 반응 표(`SurfaceTypeDef::_listReaction`)의 줄이 하나를 고른다. */
     ENUM()

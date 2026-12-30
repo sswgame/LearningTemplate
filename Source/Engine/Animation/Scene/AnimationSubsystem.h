@@ -24,6 +24,7 @@
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/IAnimationFrameHook.h"
+#include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -34,8 +35,6 @@ namespace sw
     class AnimationPlayer;
     class Component;
     class GameObjectManager;
-    struct LODView;
-    struct LODViewSet;
     class SkeletalMeshComponent;
     class SkeletonBoneLOD;
     class SkeletonBoneLODMaskCache;

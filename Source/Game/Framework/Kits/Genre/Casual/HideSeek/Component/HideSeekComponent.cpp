@@ -29,6 +29,8 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
+#include "sw/config/CommonInputActions.gen.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

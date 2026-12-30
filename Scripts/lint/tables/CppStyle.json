@@ -1,6 +1,8 @@
 {
     "_comment": "Scripts/lint/rules/cpp_statements.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다. facilityOwner 는 규칙 23 ~ 26 의 시설 구현('경로|종류' → 까닭)이다. 종류는 cpp_statements.py 의 BANNED_FACILITY 열쇠이고 손 split 은 split 이다. forwardDeclaration 은 규칙 28 에서 완전한 형식이 필요한데 판정이 못 보는 include('헤더|Source 기준 include' → 까닭)다. splitNamespace 는 규칙 32 에서 블록 둘을 합칠 수 없는 곳('경로|이름공간' → 까닭)이다. freeFunction 은 규칙 33 에서 헤더에 두는 자유 함수('경로|함수' → 까닭)다.",
     "_unusedInclude": {
+        "Source/Foundation/Reflection/TypeInfo.h": "`T::StaticType()->_name` 은 형식 이름을 적지 않고 TypeInfo 의 칸을 읽는다. 완전한 정의가 필요하다",
+        "Source/Engine/Data/Asset/Cache/SharedAssetLoadOperation.h": "핸들(`SharedAssetHandle<T>`)을 값으로 드는 헤더는 별칭이 가리키는 작업 형식의 완전한 정의가 필요하다. 별칭은 `SharedAssetCache.h` 가 주므로 이름으로는 보이지 않는다",
         "Source/Engine/Base/EnginePlatformHeaders.h": "OS · 그래픽 API 시스템 헤더의 이름을 준다. 판정은 저장소 파일의 이름만 본다",
         "Source/Core/Base/PlatformOSHeaders.h": "OS 시스템 헤더의 이름을 준다. 판정은 저장소 파일의 이름만 본다",
         "Source/Core/Base/X11MacroUndef.h": "이름을 주지 않고 X11 매크로를 지우는 것이 일이다",

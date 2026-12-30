@@ -20,6 +20,8 @@
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "sw/config/CommonInputActions.gen.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

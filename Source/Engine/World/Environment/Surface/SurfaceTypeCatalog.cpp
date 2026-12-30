@@ -17,6 +17,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 namespace sw
 {

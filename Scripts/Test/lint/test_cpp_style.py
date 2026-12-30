@@ -484,6 +484,9 @@ class UnusedIncludeTest(unittest.TestCase):
         self.assertFalse(self.unused("class Loader {};", pch_closure=frozenset({"Host/Catalog.h"})), "the PCH already reads it")
         self.assertFalse(self.unused("class Loader {};", name="Host/LoaderFwd.h"), "an umbrella header")
 
+    def test_struct_pointer_alias_is_a_provided_name(self) -> None:
+        self.assertEqual(collect_provided_names("using VkDevice = struct VkDevice_T*;")["others"], ["VkDevice"])
+
 
 class ForwardDeclarationTest(unittest.TestCase):
     """규칙 28: 앞 선언으로 충분한 include 만 후보다. 완전한 형식이 필요한 쓰임이 하나라도 있으면 후보가 아니다(거짓 후보가 커밋을 막는다)."""

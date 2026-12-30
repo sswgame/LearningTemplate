@@ -17,6 +17,7 @@
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanOwned.h"
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
 #include <tuple>
 

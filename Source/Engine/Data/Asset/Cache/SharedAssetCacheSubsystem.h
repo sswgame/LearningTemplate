@@ -18,6 +18,7 @@
 #include "Engine/Data/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"

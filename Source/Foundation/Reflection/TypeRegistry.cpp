@@ -17,6 +17,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Reflection/DescAutoRegister.h"
+#include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
