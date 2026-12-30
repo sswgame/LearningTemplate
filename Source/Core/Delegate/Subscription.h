@@ -431,18 +431,13 @@ namespace sw
 } // namespace sw
 
 /**
- * @brief `SW_DEFINE_SUBSCRIPTION_TARGET` 이 정의하는 함수의 선언(세미콜론 앞까지)입니다. 선언이 따로 필요한 쪽(클래스 멤버 · 다른 TU)만 쓴다.
- * @details 대상은 정적 초기화(등록자 생성자)에서 불려 던지면 잡을 곳이 없으므로 `noexcept` 가 계약이다. 정의 매크로가 같은 매크로를 지나므로 선언과 정의가 어긋날 수 없다.
- */
-#define SW_DECLARE_SUBSCRIPTION_TARGET( getName, T ) ::sw::Subscription::Target<T, ::sw::Subscription::Capacity::Single>& getName() noexcept
-
-/**
  * @brief 하나만 받는 대상을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서). 다른 이미지가 정적 등록자로 거는 창구가 쓴다(`RegistrationUtil::bindOrLogError`).
- * @details 함수 정적 가변 변수는 이 매크로와 `SW_DEFINE_REGISTRATION_LIST` 류로만 둔다(린트 `code-patterns`). 나머지 런타임 상태는 엔진 · 에디터 서브시스템이 든다.
+ * @details 함수 정적 가변 변수는 이 매크로와 `SW_DEFINE_REGISTRY` 로만 둔다(린트 `code-patterns`). 나머지 런타임 상태는 엔진 · 에디터 서브시스템이 든다.
+ *          대상은 정적 초기화(등록자 생성자)에서 불려 던지면 잡을 곳이 없으므로 `noexcept` 가 계약이다. 헤더의 선언은 `Subscription::Target<T, Subscription::Capacity::Single>& getName() noexcept;` 다(어긋나면 컴파일되지 않는다).
  * @param T 거는 항목의 형식입니다. @param pTargetName 거절 · 빈 창구 보고에 나오는 이름(문자열 리터럴)입니다.
  */
 #define SW_DEFINE_SUBSCRIPTION_TARGET( getName, T, pTargetName )                                            \
-    SW_DECLARE_SUBSCRIPTION_TARGET( getName, T )                                                            \
+    ::sw::Subscription::Target<T, ::sw::Subscription::Capacity::Single>& getName() noexcept                 \
     {                                                                                                       \
         static ::sw::Subscription::Target<T, ::sw::Subscription::Capacity::Single> s_target{ pTargetName }; \
         return s_target;                                                                                    \

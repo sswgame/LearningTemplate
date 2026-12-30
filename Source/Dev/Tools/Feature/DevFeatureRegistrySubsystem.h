@@ -46,6 +46,9 @@ namespace sw
         /** @brief 개발 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(기능 DLL)의 정적 저장소에 있습니다. */
         struct Registration
         {
+            /** @brief `SW_DEV_FEATURE` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryAutoRegister`). */
+            using AutoRegister = ModuleEntryAutoRegister<DevFeatureRegistrySubsystem, const Registration*>;
+
             const utf8*              _pName;   ///< 기능 이름(대소문자 무시, 로그 · 감시 값에 나온다)
             DevFeatureAttachFunction _pAttach; ///< 붙이기 함수
         };
@@ -101,8 +104,8 @@ namespace sw
         RegistrationList<const Registration> _registration SW_GUARDED_BY( _mutex );
     };
 
-    /** @brief `SW_DEV_FEATURE` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryAutoRegister`). */
-    using DevFeatureAutoRegister = ModuleEntryAutoRegister<DevFeatureRegistrySubsystem, const DevFeatureRegistrySubsystem::Registration*>;
+    /** @brief 등록 매크로가 정적 이름의 앞머리로 쓰는 한 낱말 이름입니다(`##` 는 `A::B` 를 잇지 못한다). */
+    using DevFeatureEntry = DevFeatureRegistrySubsystem::Registration;
 } // namespace sw
 
 /**
@@ -110,4 +113,4 @@ namespace sw
  * @param name    기능 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다
  * @param pAttach `bool( DevFeatureCleanupList& )` 붙이기 함수
  */
-#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( devFeature, ::sw::DevFeatureRegistrySubsystem::Registration, ::sw::DevFeatureAutoRegister, name, #name, pAttach )
+#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( DevFeatureEntry, name, #name, pAttach )

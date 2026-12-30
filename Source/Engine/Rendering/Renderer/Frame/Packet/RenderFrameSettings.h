@@ -44,6 +44,9 @@ namespace sw
      */
     struct RenderFrameSettings
     {
+        /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
+        using AutoRegister = SubscribeAutoRegister<RenderFrameSettings, RenderFrameSettingsOverride>;
+
         RenderDiagnosticsPolicy _diagnostics{};                                   ///< 이 프레임의 진단 정책(`RenderDiagnostics::get` 의 그 프레임 값 — 라이트 그리드 생산자 · 안개 진단 · 메시지 예산)
         DisplayOutputDesc       _displayOutput{};                                 ///< 화면 출력 장치 값(`-gv_displayOutput` · 사용자 설정 display.hdr — 주 패킷은 엔진 렌더러가 능력에 맞춘 값으로 덮는다)
         float32                 _upscalerSharpness{ 0.2f };                       ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 변수 정의가 거절한다 — `-gv_upscalerSharpness`)
@@ -92,19 +95,16 @@ namespace sw
          */
         [[nodiscard]] SW_API static RenderFrameSettings capture();
         /** @brief 덮는 함수를 붙이고 그 붙임을 소유하는 구독을 돌려줍니다. 이미 붙어 있으면 오류를 남기고 빈 구독입니다. */
-        [[nodiscard]] SW_API static Subscription subscribeOverride( RenderFrameSettingsOverride settingsOverride );
+        [[nodiscard]] SW_API static Subscription subscribe( RenderFrameSettingsOverride settingsOverride );
     };
-
-    /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
-    SW_DEFINE_STATIC_AUTO_REGISTER( RenderFrameSettingsOverrideAutoRegister, RenderFrameSettingsOverride, &RenderFrameSettings::subscribeOverride );
 } // namespace sw
 
 /**
  * @brief 렌더 설정 사본을 덮는 함수를 붙입니다(개발 전용 .cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
  * @details 진단 · 비교 스위치(컬링 끄기 · 배치 묶기 끄기 …)를 런타임 파일의 일반 변수로 두면 배포 바이너리가 그 스위치를 받는다 — 변수는 개발 도구에만 있고 런타임은 이 창구만 둔다.
  */
-#define SW_RENDER_FRAME_SETTINGS_OVERRIDE( id, settingsOverride )                          \
-    static const ::sw::RenderFrameSettingsOverrideAutoRegister sw_renderFrameSettings_##id \
-    {                                                                                      \
-        settingsOverride                                                                   \
+#define SW_RENDER_FRAME_SETTINGS_OVERRIDE( id, settingsOverride )                    \
+    static const ::sw::RenderFrameSettings::AutoRegister sw_renderFrameSettings_##id \
+    {                                                                                \
+        settingsOverride                                                             \
     }

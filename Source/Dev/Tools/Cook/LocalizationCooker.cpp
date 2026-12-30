@@ -109,5 +109,5 @@ namespace sw
         };
     } // namespace
 
-    SW_STATIC_REGISTRATION( cookStage, CookStage, CookStageAutoRegister, localizationTables, "localization tables", 500, SW_FALSE, &LocalizationCooker::cookAll );
+    SW_STATIC_REGISTRATION( CookStage, localizationTables, "localization tables", 500, SW_FALSE, &LocalizationCooker::cookAll );
 } // namespace sw

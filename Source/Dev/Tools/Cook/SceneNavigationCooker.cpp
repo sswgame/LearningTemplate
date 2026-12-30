@@ -138,5 +138,5 @@ namespace sw
         };
     } // namespace
 
-    SW_STATIC_REGISTRATION( cookStage, CookStage, CookStageAutoRegister, navmeshes, "navmeshes", 400, SW_FALSE, &SceneNavigationCooker::cookAll );
+    SW_STATIC_REGISTRATION( CookStage, navmeshes, "navmeshes", 400, SW_FALSE, &SceneNavigationCooker::cookAll );
 } // namespace sw

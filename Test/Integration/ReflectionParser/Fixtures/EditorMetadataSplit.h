@@ -7,7 +7,7 @@
 // EXPECT-META: { Row::Target::Property, Row::PropertyField::Tooltip, "_health", "Hit points" }
 // EXPECT-META: { Row::Target::Property, Row::PropertyField::UIMax, "_health", nullptr, nullptr, 50.0f }
 // EXPECT-META: { Row::Target::Property, Row::PropertyField::Inspector, "_health", "Custom" }
-// EXPECT-META: TypeEditorMetadataAutoRegister
+// EXPECT-META: TypeEditorMetadataSource::AutoRegister
 // EXPECT-TYPE: sw::fixture::EditorMetadataSplitRecord
 #pragma once
 #include "Core/Base/TypeAliases.h"

@@ -632,9 +632,9 @@ namespace sw
         }
         return bValid;
     }
-} // namespace sw
 
-// 표는 코드가 이름으로 읽는다 — 배포 런타임의 카탈로그 읽기도 같은 검사를 하므로 엔진 팩에 담는다.
-SW_ASSET_COOK_ROOT( DataCatalogReferenceTable, ::sw::DataCatalogReferenceRules::kTableAssetID );
+    // 표는 코드가 이름으로 읽는다 — 배포 런타임의 카탈로그 읽기도 같은 검사를 하므로 엔진 팩에 담는다.
+    SW_ASSET_COOK_ROOT( DataCatalogReferenceTable, DataCatalogReferenceRules::kTableAssetID );
+} // namespace sw
 
 #include "DataCatalogReferenceRules.cpp.gen.inl"

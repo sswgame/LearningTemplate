@@ -70,7 +70,7 @@ namespace sw
             }
 
             /** @brief 장치 백엔드 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getAutoRegisterChain, AudioBackendAutoRegister )
+            static SW_DEFINE_REGISTRY( getAutoRegisterChain, RegistrationChain<AudioBackendAutoRegister> )
 
                 // 사용자 설정 핸들러(`audio.busVolume` — param 은 버스, `audio.mute`, `audio.speakerMode`). 사용자 설정 폴더는 오디오를 모르고 아래 정적 등록으로 스스로 오른다.
                 // 오디오 서비스가 없으면(하네스) 값을 읽기만 하고 넣지 않는다.

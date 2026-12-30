@@ -146,5 +146,5 @@ namespace sw
         };
     } // namespace
 
-    SW_STATIC_REGISTRATION( cookStage, CookStage, CookStageAutoRegister, vertexAnimations, "vertex animations", 300, SW_FALSE, &VertexAnimationCooker::cookAll );
+    SW_STATIC_REGISTRATION( CookStage, vertexAnimations, "vertex animations", 300, SW_FALSE, &VertexAnimationCooker::cookAll );
 } // namespace sw

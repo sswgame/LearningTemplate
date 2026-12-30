@@ -187,7 +187,7 @@ namespace sw
     } // namespace
 
     // 함수 정적이라 다른 .cpp 의 정적 초기화가 먼저 와도 비어 있는 채로 만들어진다.
-    SW_DEFINE_REGISTRATION_LIST( ComponentStateCodec::getEntries, const ComponentStateCodec )
+    SW_DEFINE_REGISTRY( ComponentStateCodec::getEntries, RegistrationList<const ComponentStateCodec> )
 
     bool ComponentStateCodec::isEntryValid() const
     {

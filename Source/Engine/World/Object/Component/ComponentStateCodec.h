@@ -41,6 +41,9 @@ namespace sw
      */
     struct SW_API ComponentStateCodec
     {
+        /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentAutoRegister` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
+        using AutoRegister = NamedEntryAutoRegister<ComponentStateCodec>;
+
         /** @brief @p T 가 `SW_DEFERRED_STATE_RESTORE` 로 늦은 적용을 선언했는지 봅니다(C++17 이라 `requires` 를 쓰지 않는다). */
         template <typename T, typename = void>
         struct IsDeferred : std::false_type
@@ -88,7 +91,7 @@ namespace sw
         bool ( *_pWrite )( Component& component, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord );
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap );
 
-        // ---- 정적 등록(`ComponentStateCodecAutoRegister`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
+        // ---- 정적 등록(`ComponentStateCodec::AutoRegister`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
         // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`subscribe`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
 
         static constexpr const utf8* kEntryType = "Component state codec";
@@ -189,11 +192,8 @@ namespace sw
             restoreComponent( static_cast<TComponent&>( component ), std::move( bytes ), pRemap );
         }
     };
-
-    /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentAutoRegister` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ComponentStateCodecAutoRegister, ComponentStateCodec );
 } // namespace sw
 
 /** @brief 엔진 컴포넌트 @p Type 의 상태 코덱을 등록합니다(그 컴포넌트의 .cpp, 파일 범위, `namespace sw` 안). */
 #define SW_COMPONENT_STATE_CODEC( Type ) \
-    SW_STATIC_REGISTRATION( componentStateCodec, ::sw::ComponentStateCodec, ::sw::ComponentStateCodecAutoRegister, Type, ::sw::ComponentStateCodec::make<Type>( #Type ) );
+    SW_STATIC_REGISTRATION( ComponentStateCodec, Type, ::sw::ComponentStateCodec::make<Type>( #Type ) );

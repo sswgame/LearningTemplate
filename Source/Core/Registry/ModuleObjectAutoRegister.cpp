@@ -25,7 +25,7 @@ namespace sw
         return t_imageLoadDepth > 0;
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( ModuleObjectAutoRegister::getChain, ModuleObjectAutoRegister )
+    SW_DEFINE_REGISTRY( ModuleObjectAutoRegister::getChain, RegistrationChain<ModuleObjectAutoRegister> )
 
     ModuleObjectAutoRegister::ModuleObjectAutoRegister( AttachTiming attachTiming ) noexcept
         : _pNext{ attachTiming == AttachTiming::Deferred ? getChain().pushFront( this ) : nullptr }

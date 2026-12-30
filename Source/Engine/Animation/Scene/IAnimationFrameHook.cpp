@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AnimationFrameHookRegistration::getEntries, build::PresentInDev<const AnimationFrameHookRegistration>, RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRY( AnimationFrameHookRegistration::getEntries, RegistrationList<build::PresentInDev<const AnimationFrameHookRegistration>>, RegistrationOrder::ByOrderThenName )
 
     void AnimationFrameHookRegistry::createAll( vector<unique_ptr<IAnimationFrameHook>>& outListHook )
     {

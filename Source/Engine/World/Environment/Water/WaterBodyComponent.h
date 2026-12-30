@@ -79,10 +79,12 @@ namespace sw
         /** @brief @p water 의 수면 기하를 오너 원점 @p origin 기준 로컬로 @p outData 에 짓습니다(깊이는 @p pTerrain 에서, 없으면 깊은 물). 지을 것이 없으면 false 입니다. */
         [[nodiscard]] virtual bool buildSurface( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, MeshAssetData& outData ) const = 0;
 
-        /** @struct AutoRegister @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, IWaterSurfacePreview*, &IWaterSurfacePreview::subscribe );
+        /** @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        using AutoRegister = SubscribeAutoRegister<IWaterSurfacePreview, IWaterSurfacePreview*>;
 
     private:
+        friend AutoRegister;
+
         /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription subscribe( IWaterSurfacePreview* pPreview );
     };

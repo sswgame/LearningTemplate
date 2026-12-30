@@ -223,6 +223,9 @@ namespace sw
      */
     struct AutomationStepRegistration : AutomationStepDesc
     {
+        /** @brief `SW_AUTOMATION_STEP` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<AutomationStepRegistration>;
+
         const utf8*            _pType{};  ///< 요소 이름입니다.
         AutomationStepFunction _pRun{};   ///< nullptr 이면 프레임에 할 일이 없습니다(입력 단계 — 준비에서 가상 입력으로 옮긴다).
         AutomationStepSchema   _schema{}; ///< 인자 형식과 의미 검사
@@ -282,6 +285,9 @@ namespace sw
      */
     struct AutomationBlocker
     {
+        /** @brief `SW_AUTOMATION_BLOCKER` · `SW_AUTOMATION_STABILITY_CONDITION` 이 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<AutomationBlocker>;
+
         /** @brief 지금 기다리는 조건 하나(이름 · 무엇 · 진척)입니다. 기다리는 것이 없으면 이름이 nullptr 입니다. */
         struct WaitingCondition
         {
@@ -341,6 +347,9 @@ namespace sw
      */
     struct AutomationScenarioResetRegistration
     {
+        /** @brief `SW_AUTOMATION_SCENARIO_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<AutomationScenarioResetRegistration>;
+
         static constexpr const utf8* kEntryType = "Automation stage reset";
 
         const utf8*                     _pName;     ///< 무엇을 되돌리는지(로그 · 중복 검사)
@@ -363,20 +372,12 @@ namespace sw
         SW_DEV_ENGINE_API static uint32 resetAll();
     };
 
-    /** @brief `SW_AUTOMATION_SCENARIO_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutomationScenarioResetAutoRegister, AutomationScenarioResetRegistration );
-
     /**
      * @typedef AutomationStepRegistry
      * @brief 단계 종류 레지스트리입니다. 엔진 단계(`Tap`, `Expect` 등, `AutomationRunnerSteps.cpp`)도 여기 등록하므로 그 이름과 같은 등록은 중복으로 거절합니다.
      *        모듈을 언로드하면 그 모듈의 단계도 빠집니다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다).
      */
     using AutomationStepRegistry = NamedEntryRegistry<AutomationStepRegistration>;
-
-    /** @brief `SW_AUTOMATION_STEP` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutomationStepAutoRegister, AutomationStepRegistration );
-    /** @brief `SW_AUTOMATION_BLOCKER` · `SW_AUTOMATION_STABILITY_CONDITION` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutomationBlockerAutoRegister, AutomationBlocker );
 } // namespace sw
 
 /**
@@ -391,7 +392,7 @@ namespace sw
  */
 #define SW_AUTOMATION_STEP( id, pType, pRun, schema, desc, source ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );         \
-    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepAutoRegister, id, desc, "" pType, pRun, schema, ::sw::AutomationReadSource::source )
+    SW_STATIC_REGISTRATION( AutomationStepRegistration, id, desc, "" pType, pRun, schema, ::sw::AutomationReadSource::source )
 
 /**
  * @brief 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 @p scope 가 정한 것을 미룬다.
@@ -400,7 +401,7 @@ namespace sw
  */
 #define SW_AUTOMATION_BLOCKER( id, pName, pReadiness, scope )  \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_BLOCKER" ); \
-    SW_STATIC_REGISTRATION( automationBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerAutoRegister, id, pName, pReadiness, ::sw::AutomationBlockScope::scope )
+    SW_STATIC_REGISTRATION( AutomationBlocker, id, pName, pReadiness, ::sw::AutomationBlockScope::scope )
 
 /**
  * @brief 사진 앞 렌더 정착 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그 상태(TAA 기록 · 노출 적응)를 만든 기능이 제 폴더에서 등록한다(`AutomationBlockScope::RenderStable`).
@@ -408,10 +409,10 @@ namespace sw
  */
 #define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STABILITY_CONDITION" );     \
-    SW_STATIC_REGISTRATION( automationStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerAutoRegister, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
+    SW_STATIC_REGISTRATION( AutomationBlocker, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
 
 // 배포 분기는 두지 않는다. EngineDev 를 링크하지 않는 타깃(배포 · 키트 · 게임)은 `SW_DEV_ENGINE_API` 가 없어 컴파일에서 멈춘다(키트는 TargetLayers 가드가 `Dev/` include 부터 막는다).
 /** @brief 단계 되돌리기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
 #define SW_AUTOMATION_SCENARIO_RESET( id, pName, pFunction )          \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENARIO_RESET" ); \
-    SW_STATIC_REGISTRATION( automationStageReset, ::sw::AutomationScenarioResetRegistration, ::sw::AutomationScenarioResetAutoRegister, id, pName, pFunction )
+    SW_STATIC_REGISTRATION( AutomationScenarioResetRegistration, id, pName, pFunction )

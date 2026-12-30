@@ -23,6 +23,9 @@ namespace sw
     /** @struct UIScreenSwitchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct UIScreenSwitchRegistration
     {
+        /** @brief `SW_UI_SCREEN_SWITCH` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<UIScreenSwitchRegistration>;
+
         static constexpr const utf8* kEntryType = "UI screen switch";
 
         const utf8*            _pName; ///< 스위치 이름(예: `UIDemo`). `UISubsystem` 이 연 화면을 이 이름으로 기억합니다.
@@ -56,13 +59,10 @@ namespace sw
          */
         SW_API static UIScreenHandle syncBoolSwitch( UISubsystem& uiSystem, UIScreenHandle current, bool bWanted, UIScreenHandle ( *pOpen )( UISubsystem& uiSystem ) );
     };
-
-    /** @brief `SW_UI_SCREEN_SWITCH` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( UIScreenSwitchAutoRegister, UIScreenSwitchRegistration );
 } // namespace sw
 
 /**
  * @brief 화면 스위치를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
  * @details 거는 화면은 개발 전용 폴더에만 있다. 배포의 목록은 저장 없이 늘 비었다(`build::PresentInDev`).
  */
-#define SW_UI_SCREEN_SWITCH( id, pName, order, pFunction ) SW_STATIC_REGISTRATION( uiScreenSwitch, ::sw::UIScreenSwitchRegistration, ::sw::UIScreenSwitchAutoRegister, id, pName, order, pFunction )
+#define SW_UI_SCREEN_SWITCH( id, pName, order, pFunction ) SW_STATIC_REGISTRATION( UIScreenSwitchRegistration, id, pName, order, pFunction )

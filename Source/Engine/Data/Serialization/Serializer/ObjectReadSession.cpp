@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( SerializePostReadEntry::getEntries, const SerializePostReadEntry, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( SerializePostReadEntry::getEntries, LockedRegistrationList<const SerializePostReadEntry>, RegistrationOrder::Insertion )
 
     namespace
     {

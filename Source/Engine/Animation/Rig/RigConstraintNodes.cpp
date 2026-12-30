@@ -205,9 +205,9 @@ namespace sw
             uint8                  _bRotation{ SW_TRUE };
             uint8                  _bCaptured{ SW_FALSE };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, CopyTransform, "CopyTransform", &RigNodeEntry::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform>, R"(<item bone="{bone}" target="{target}" />)" );
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, Position, "Position", &RigNodeEntry::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position>, R"(<item bone="{bone}" target="{target}" />)" );
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, Rotation, "Rotation", &RigNodeEntry::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation>, R"(<item bone="{bone}" target="{target}" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, CopyTransform, "CopyTransform", &RigNodeEntry::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform>, R"(<item bone="{bone}" target="{target}" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, Position, "Position", &RigNodeEntry::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position>, R"(<item bone="{bone}" target="{target}" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, Rotation, "Rotation", &RigNodeEntry::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation>, R"(<item bone="{bone}" target="{target}" />)" );
 
         /**
          * @brief 부모 바꾸기(공간 전환)입니다. 키는 `bone`, `parents`(대상 이름들), `initial`(처음 부모 번호), `settle`(바꾼 뒤 새 부모 위치로
@@ -315,7 +315,7 @@ namespace sw
             uint8                 _bCaptured{ SW_FALSE };
             uint8                 _bSwitchPending{ SW_FALSE };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, ParentSwitch, "ParentSwitch", &RigNodeEntry::create<RigParentSwitchNode>, R"(<item bone="{bone}"><parents><item>{target}</item></parents></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, ParentSwitch, "ParentSwitch", &RigNodeEntry::create<RigParentSwitchNode>, R"(<item bone="{bone}"><parents><item>{target}</item></parents></item>)" );
 
         /** @brief 거리 제한입니다. 키는 `bone`, `target`, `min`, `max` 이며, 본을 대상에서 [min, max] 거리 안으로 옮깁니다. */
         class RigDistanceNode final : public RigNode
@@ -355,7 +355,7 @@ namespace sw
             uint32            _bone{ 0 };
             uint32            _target{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, Distance, "Distance", &RigNodeEntry::create<RigDistanceNode>, R"(<item bone="{bone}" target="{target}" max="1" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, Distance, "Distance", &RigNodeEntry::create<RigDistanceNode>, R"(<item bone="{bone}" target="{target}" max="1" />)" );
 
         /** @brief 회전 범위 제한입니다. 키는 `bone`, `min_degrees`, `max_degrees`([피치, 요, 롤], 레퍼런스 로컬 회전 기준)입니다. */
         class RigLimitRotationNode final : public RigNode
@@ -402,7 +402,7 @@ namespace sw
             quaternion             _reference{};
             uint32                 _bone{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, LimitRotation, "LimitRotation", &RigNodeEntry::create<RigLimitRotationNode>, R"(<item bone="{bone}" min_degrees="-45,-45,-45" max_degrees="45,45,45" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, LimitRotation, "LimitRotation", &RigNodeEntry::create<RigLimitRotationNode>, R"(<item bone="{bone}" min_degrees="-45,-45,-45" max_degrees="45,45,45" />)" );
 
         /**
          * @brief 트위스트 분배(팔뚝 비틀림)입니다. 키는 `source`(손), `axis`(본 로컬 비틀림 축, 기본 +Y), `bones`(`[{ "bone", "weight" }]`)입니다.
@@ -488,7 +488,7 @@ namespace sw
             float32           _ancestorWeight{ 0.0f };
             uint32            _source{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, TwistDistribution, "TwistDistribution", &RigNodeEntry::create<RigTwistDistributionNode>, R"(<item source="{bone}"><bones><item bone="{bone1}" weight="0.5" /></bones></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, TwistDistribution, "TwistDistribution", &RigNodeEntry::create<RigTwistDistributionNode>, R"(<item source="{bone}"><bones><item bone="{bone1}" weight="0.5" /></bones></item>)" );
 
         /**
          * @brief 본 스케일입니다. 키는 `bone`, `scale`(로컬 스케일에 곱할 [x, y, z], 기본 0)입니다.
@@ -524,7 +524,7 @@ namespace sw
             RigScaleBoneParams _params{};
             uint32             _bone{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, ScaleBone, "ScaleBone", &RigNodeEntry::create<RigScaleBoneNode>, R"(<item bone="{bone}" scale="1,1,1" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, ScaleBone, "ScaleBone", &RigNodeEntry::create<RigScaleBoneNode>, R"(<item bone="{bone}" scale="1,1,1" />)" );
     } // namespace
 } // namespace sw
 

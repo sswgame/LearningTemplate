@@ -31,6 +31,9 @@ namespace sw
          */
         struct GimmickNodeEntry
         {
+            /** @brief 내장 노드 종류의 정적 등록자입니다. */
+            using AutoRegister = NamedEntryAutoRegister<GimmickNodeEntry>;
+
             static constexpr const utf8* kEntryType = "Gimmick node type";
 
             string_view _name;
@@ -41,10 +44,7 @@ namespace sw
             static RegistrationList<const GimmickNodeEntry>& getEntries();
         };
 
-        SW_DEFINE_REGISTRATION_LIST( GimmickNodeEntry::getEntries, const GimmickNodeEntry, RegistrationOrder::Insertion, TextCase::IgnoreCase )
-
-        /** @brief 내장 노드 종류의 정적 등록자입니다. */
-        SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( GimmickNodeAutoRegister, GimmickNodeEntry );
+        SW_DEFINE_REGISTRY( GimmickNodeEntry::getEntries, RegistrationList<const GimmickNodeEntry>, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
         /** @brief 내장 노드 종류가 함께 쓰는 것입니다. 포트 번호는 종류를 만들 때 적은 이름의 순서와 같습니다. */
         struct GimmickNodeRegistryInternal
@@ -201,7 +201,7 @@ namespace sw
                 return withScene( type, { {}, nullptr, false, TargetNeed::OverlapSensor, nullptr, nullptr, &Scene::readVolume, nullptr } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Volume, "Volume", &GimmickVolumeNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Volume, "Volume", &GimmickVolumeNode::create );
 
         /** @brief PressurePlate 는 무게를 읽는다. 출력은 Pressed, OnPress, OnRelease 이고, 매개변수는 threshold 와 latch 이다. 상태 int[0] 은 눌림 여부이다. */
         struct GimmickPressurePlateNode : GimmickNodeRegistryInternal
@@ -226,7 +226,7 @@ namespace sw
                 return withScene( type, { {}, nullptr, false, TargetNeed::OverlapSensor, nullptr, &Scene::samplePlateWeight, &Scene::readPressurePlate, nullptr } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, PressurePlate, "PressurePlate", &GimmickPressurePlateNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, PressurePlate, "PressurePlate", &GimmickPressurePlateNode::create );
 
         /** @brief Laser 는 값이 0.5 이상이면(가려지면) 켜진 것으로 본다. 매개변수는 range 와 direction 이다. */
         struct GimmickLaserNode : GimmickNodeRegistryInternal
@@ -247,7 +247,7 @@ namespace sw
                 } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Laser, "Laser", &GimmickLaserNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Laser, "Laser", &GimmickLaserNode::create );
 
         /** @brief Signal 은 값이 0.5 이상이면 켜진 것으로 본다. */
         struct GimmickSignalNode : GimmickNodeRegistryInternal
@@ -261,7 +261,7 @@ namespace sw
                 return withScene( type, { {}, nullptr, false, TargetNeed::Trigger, nullptr, nullptr, &Scene::readSignal, nullptr } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Signal, "Signal", &GimmickSignalNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Signal, "Signal", &GimmickSignalNode::create );
 
         /** @brief Proximity 의 값은 가장 가까운 대상까지의 거리이다. 출력은 Near, Far, OnApproach, OnLeave 이고, 매개변수는 radius 이다. */
         struct GimmickProximityNode : GimmickNodeRegistryInternal
@@ -284,7 +284,7 @@ namespace sw
                 } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Proximity, "Proximity", &GimmickProximityNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Proximity, "Proximity", &GimmickProximityNode::create );
 
         /** @brief Timer 의 입력은 Enable 과 Reset, 출력은 OnTick 과 Running, 매개변수는 interval, startEnabled, repeat 이다. 상태 int[0] 은 지난 스텝 수이고, int[1] 은 울렸는지 여부이다. */
         struct GimmickTimerNode : GimmickNodeRegistryInternal
@@ -323,7 +323,7 @@ namespace sw
                                  &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Timer, "Timer", &GimmickTimerNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Timer, "Timer", &GimmickTimerNode::create );
 
         /**
          * @brief Damage 의 충격은 이번 피해이다. 입력은 Reset, 출력은 OnDamaged 와 Broken, 매개변수는 threshold 와 health 이다. 상태 float[0] 은 누적 피해, int[0] 은 부서짐 여부, int[1] 은 아직 내지 않은 OnDamaged 수이다.
@@ -362,7 +362,7 @@ namespace sw
                 return withScene( type, { {}, nullptr, false, TargetNeed::Trigger, nullptr, nullptr, &Scene::readDamage, nullptr } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Damage, "Damage", &GimmickDamageNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Damage, "Damage", &GimmickDamageNode::create );
 
         /**
          * @brief Interaction 의 충격은 사용 횟수이다. 출력은 OnUsed 와 Toggled 이다. 상태 int[0] 은 뒤집힘 여부, int[1] 은 아직 내지 않은 사용 수이다.
@@ -387,7 +387,7 @@ namespace sw
                 return withScene( type, { {}, nullptr, false, TargetNeed::Trigger, nullptr, nullptr, &Scene::readInteraction, nullptr } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Interaction, "Interaction", &GimmickInteractionNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Interaction, "Interaction", &GimmickInteractionNode::create );
 
         /** @brief Constant 의 출력 Out 은 value 가 0 이 아니면 참이다. */
         struct GimmickConstantNode : GimmickNodeRegistryInternal
@@ -402,7 +402,7 @@ namespace sw
                                  0, 0, nullptr, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Constant, "Constant", &GimmickConstantNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Constant, "Constant", &GimmickConstantNode::create );
 
         // ------------------------------------------------------------------------------
         // 연산자
@@ -424,7 +424,7 @@ namespace sw
                                  0, 0, nullptr, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, And, "And", &GimmickAndNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, And, "And", &GimmickAndNode::create );
 
         /** @brief Or 는 입력 하나라도 참이면 참이다. */
         struct GimmickOrNode : GimmickNodeRegistryInternal
@@ -439,7 +439,7 @@ namespace sw
                                  0, 0, nullptr, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Or, "Or", &GimmickOrNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Or, "Or", &GimmickOrNode::create );
 
         /** @brief Xor 는 참인 입력이 홀수 개이면 참이다. */
         struct GimmickXorNode : GimmickNodeRegistryInternal
@@ -454,7 +454,7 @@ namespace sw
                                  0, 0, nullptr, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Xor, "Xor", &GimmickXorNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Xor, "Xor", &GimmickXorNode::create );
 
         /** @brief Not 은 입력을 뒤집는다. */
         struct GimmickNotNode : GimmickNodeRegistryInternal
@@ -469,7 +469,7 @@ namespace sw
                                  0, 0, nullptr, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Not, "Not", &GimmickNotNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Not, "Not", &GimmickNotNode::create );
 
         /** @brief Toggle 은 In 이 오를 때마다 값을 뒤집고, Reset 이 오르면 처음 값으로 돌아간다. 매개변수는 start 이다. */
         struct GimmickToggleNode : GimmickNodeRegistryInternal
@@ -491,7 +491,7 @@ namespace sw
                                  0, 1, &initializeStartBit, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Toggle, "Toggle", &GimmickToggleNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Toggle, "Toggle", &GimmickToggleNode::create );
 
         /** @brief Latch 는 Set 이면 참으로, Reset 이면 거짓으로 유지한다. 둘 다 켜지면 Reset 이 우선한다. 매개변수는 start 이다. */
         struct GimmickLatchNode : GimmickNodeRegistryInternal
@@ -513,7 +513,7 @@ namespace sw
                                  0, 1, &initializeStartBit, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Latch, "Latch", &GimmickLatchNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Latch, "Latch", &GimmickLatchNode::create );
 
         /**
          * @brief Counter 는 Count 가 오르면 +1, Down 이 오르면 −1(0 아래로 내려가지 않음), Reset 이 오르면 0 으로 만든다. 출력은 Reached(target 이상), OnReached, OnFail 이다.
@@ -565,7 +565,7 @@ namespace sw
                                  0, 2, nullptr, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Counter, "Counter", &GimmickCounterNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Counter, "Counter", &GimmickCounterNode::create );
 
         /**
          * @brief Delay 는 입력의 변화(오름과 내림)를 seconds 만큼(스텝 수 기준) 뒤에 출력에 옮깁니다. 고리를 끊는 노드입니다.
@@ -618,7 +618,7 @@ namespace sw
                                  &isStateInRange );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Delay, "Delay", &GimmickDelayNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Delay, "Delay", &GimmickDelayNode::create );
 
         /** @brief Pulse 는 In 이 오르면 seconds 동안 Out 이 참이다. 그 사이에 다시 오르면 처음부터 센다. 상태 int[0] 은 남은 스텝 수이다. */
         struct GimmickPulseNode : GimmickNodeRegistryInternal
@@ -640,7 +640,7 @@ namespace sw
                                  0, 1, nullptr, &step );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Pulse, "Pulse", &GimmickPulseNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Pulse, "Pulse", &GimmickPulseNode::create );
 
         /**
          * @brief Sequence 는 In0..In(count−1) 이 차례로 올라야 Done 이 되고 그 상태가 유지된다. 틀린 입력이 오르면 OnFail 이 나오고 처음부터 다시 한다.
@@ -694,7 +694,7 @@ namespace sw
                                  &isStateInRange );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Sequence, "Sequence", &GimmickSequenceNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Sequence, "Sequence", &GimmickSequenceNode::create );
 
         // ------------------------------------------------------------------------------
         // 액추에이터: 상태 float[0] 이 오브젝트에 적용하는 값이다(열림, 거리, 높이, 각도)
@@ -749,7 +749,7 @@ namespace sw
                 } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Door, "Door", &GimmickDoorNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Door, "Door", &GimmickDoorNode::create );
 
         /**
          * @brief Mover 는 경로(호 길이)를 따라 speed(m/s)로 움직입니다. 입력은 Enable(수준, 연결이 없으면 autoStart), Reverse(수준), Restart(오름)이고,
@@ -917,7 +917,7 @@ namespace sw
                 return withScene( type, { { "faceForward" }, nullptr, false, TargetNeed::Nothing, &Scene::bindMover, nullptr, nullptr, &Scene::applyMover } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Mover, "Mover", &GimmickMoverNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Mover, "Mover", &GimmickMoverNode::create );
 
         /** @brief Elevator 의 입력은 Up, Down, Call0..Call3(오름)이고, 출력은 Moving, OnArrive, AtBottom, AtTop 이다. 상태 float[0] 은 높이, [1..] 은 층별 높이, int[0] 은 목표 층이다. */
         struct GimmickElevatorNode : GimmickNodeRegistryInternal
@@ -981,7 +981,7 @@ namespace sw
                 return withScene( type, { { "axis" }, nullptr, false, TargetNeed::Nothing, nullptr, nullptr, nullptr, &Scene::applyElevator } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Elevator, "Elevator", &GimmickElevatorNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Elevator, "Elevator", &GimmickElevatorNode::create );
 
         /**
          * @brief Rotator 의 입력은 Enable(수준, 연결이 없으면 autoStart)과 Reverse(수준)이고, 출력은 Rotating, AtTarget, AtRest 이다. 상태 float[0] 은 각도(도)이다.
@@ -1024,7 +1024,7 @@ namespace sw
                 return withScene( type, { { "axis" }, nullptr, false, TargetNeed::Nothing, nullptr, nullptr, nullptr, &Scene::applyRotator } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Rotator, "Rotator", &GimmickRotatorNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Rotator, "Rotator", &GimmickRotatorNode::create );
 
         /**
          * @brief Spawner 의 입력은 Spawn 과 Reset(오름)이고, 출력은 OnSpawn 과 Exhausted 이다. 매개변수는 maxCount · prefab · offset · maxAlive(둘 다 1..kMaxSpawnerCount)이다. 상태 int[0] 은 Reset 뒤로 스폰한 수이다.
@@ -1079,7 +1079,7 @@ namespace sw
                 } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Spawner, "Spawner", &GimmickSpawnerNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Spawner, "Spawner", &GimmickSpawnerNode::create );
 
         /**
          * @brief Hazard 의 입력은 Enable(수준, 연결이 없으면 startEnabled)이고, 출력은 Active, OnActivate, OnDamageTick 이다. onTime 동안 켜지고 offTime 동안 꺼지는 것을
@@ -1138,7 +1138,7 @@ namespace sw
                 return withScene( type, { { "damage" }, "OnDamageTick", true, TargetNeed::OverlapSensor, nullptr, nullptr, nullptr, &Scene::applyHazard } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Hazard, "Hazard", &GimmickHazardNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Hazard, "Hazard", &GimmickHazardNode::create );
 
         /** @brief Light 의 출력은 Lit 이다(`stepSwitch`). 매개변수는 startOn 과 intensity 다. */
         struct GimmickLightNode : GimmickNodeRegistryInternal
@@ -1153,7 +1153,7 @@ namespace sw
                 return withScene( type, { { "intensity" }, "Lit", false, TargetNeed::Nothing, nullptr, nullptr, nullptr, &Scene::applyLight } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Light, "Light", &GimmickLightNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Light, "Light", &GimmickLightNode::create );
 
         /** @brief Sound 의 입력은 Play(오름)이고, 출력은 OnPlay 이다. 소리 경로(sound)는 씬 쪽이 정한다. */
         struct GimmickSoundNode : GimmickNodeRegistryInternal
@@ -1169,7 +1169,7 @@ namespace sw
                 return withScene( type, { { "sound" }, "OnPlay", true, TargetNeed::Nothing, nullptr, nullptr, nullptr, &Scene::applySound } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Sound, "Sound", &GimmickSoundNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Sound, "Sound", &GimmickSoundNode::create );
 
         /** @brief Enable 의 출력은 Enabled 이다(`stepSwitch`). 씬 쪽이 대상 오브젝트를 켜고 끈다. */
         struct GimmickEnableNode : GimmickNodeRegistryInternal
@@ -1190,7 +1190,7 @@ namespace sw
                 return withScene( type, { {}, "Enabled", false, TargetNeed::Nothing, nullptr, nullptr, nullptr, &Scene::applyEnable } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Enable, "Enable", &GimmickEnableNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Enable, "Enable", &GimmickEnableNode::create );
 
         /** @brief Flag 의 출력 On 은 입력 In 그대로다. 회로를 돌리는 쪽이 On 이 바뀔 때 게임 플래그 `flag` 를 1 · 0 으로 쓴다(소스 엔진 env_global 자리). */
         struct GimmickFlagNode : GimmickNodeRegistryInternal
@@ -1211,7 +1211,7 @@ namespace sw
                 return withScene( type, { {}, nullptr, false, TargetNeed::Nothing, nullptr, nullptr, nullptr, nullptr, "flag" } );
             }
         };
-        SW_STATIC_REGISTRATION( gimmickNode, GimmickNodeEntry, GimmickNodeAutoRegister, Flag, "Flag", &GimmickFlagNode::create );
+        SW_STATIC_REGISTRATION( GimmickNodeEntry, Flag, "Flag", &GimmickFlagNode::create );
     } // namespace
 
     int32 GimmickNodeContext::toSteps( float32 seconds, int32 minSteps ) const

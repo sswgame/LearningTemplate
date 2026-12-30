@@ -93,6 +93,9 @@ namespace sw
      */
     struct SW_API ComputeShaderRegistration
     {
+        /** @brief `SW_COMPUTE_SHADER` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<ComputeShaderRegistration>;
+
         static constexpr const utf8* kEntryType = "Compute shader";
 
         const utf8*                 _pName{ nullptr };
@@ -102,9 +105,6 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). 정적 초기화와 패스 종류 표 로드(게임 스레드)에서만 만진다. */
         static RegistrationList<const ComputeShaderRegistration>& getEntries();
     };
-
-    /** @brief `SW_COMPUTE_SHADER` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ComputeShaderAutoRegister, ComputeShaderRegistration );
 
     /**
      * @class ComputeShaderBindings
@@ -188,6 +188,6 @@ namespace sw
  *     SW_COMPUTE_SHADER( GPUCullShader );
  * @endcode
  */
-#define SW_COMPUTE_SHADER( ShaderType )                                                                                               \
-    SW_STATIC_REGISTRATION( computeShader, ::sw::ComputeShaderRegistration, ::sw::ComputeShaderAutoRegister, ShaderType, #ShaderType, \
+#define SW_COMPUTE_SHADER( ShaderType )                                         \
+    SW_STATIC_REGISTRATION( ComputeShaderRegistration, ShaderType, #ShaderType, \
                             ::sw::ComputeShaderParameterTable::ofType<::sw::ShaderType>() )

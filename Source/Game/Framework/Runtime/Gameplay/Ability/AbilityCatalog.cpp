@@ -203,10 +203,10 @@ namespace sw
             }
         };
 
-        SW_STATIC_REGISTRATION( abilityExecution, AbilityExecutionEntry, AbilityExecutionAutoRegister, Damage, "Damage", &AbilityCatalogInternal::createDamageExecution );
+        SW_STATIC_REGISTRATION( AbilityExecutionEntry, Damage, "Damage", &AbilityCatalogInternal::createDamageExecution );
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( AbilityExecutionEntry::getEntries, const AbilityExecutionEntry, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRY( AbilityExecutionEntry::getEntries, LockedRegistrationList<const AbilityExecutionEntry>, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     AbilityClassRegistry::AbilityClassRegistry()
         : _abilityFactories{ RegistrationOrder::Insertion, TextCase::IgnoreCase }

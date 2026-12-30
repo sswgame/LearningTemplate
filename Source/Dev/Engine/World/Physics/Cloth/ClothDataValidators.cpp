@@ -32,7 +32,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, ClothLODIterationCount, "ClothComponent._listLODIterationCount",
-                        &::sw::TypeCastUtil::findStaticType<::sw::ClothComponent>, "_listLODIterationCount", &::sw::ClothDataValidatorsInternal::validateLODIterationCounts );
+    SW_STATIC_REGISTRATION( DataValidator, ClothLODIterationCount, "ClothComponent._listLODIterationCount",
+                            &TypeCastUtil::findStaticType<ClothComponent>, "_listLODIterationCount", &ClothDataValidatorsInternal::validateLODIterationCounts );
+} // namespace sw

@@ -20,6 +20,9 @@ namespace sw
      */
     struct SW_API ProfileStatGroup
     {
+        /** @brief `SW_DEFINE_PROFILE_STAT_GROUP` 이 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<ProfileStatGroup>;
+
         static constexpr const utf8* kEntryType = "Profile stat group";
 
         const utf8*   _pName;
@@ -34,9 +37,6 @@ namespace sw
         static const ProfileStatGroup kGPUFrame;     ///< 프레임의 첫 GPU 명령부터 마지막 패스 끝까지
         static const ProfileStatGroup kGPUCompute;   ///< 패스 앞 컴퓨트 구간 전체
     };
-
-    /** @brief `SW_DEFINE_PROFILE_STAT_GROUP` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ProfileStatGroupAutoRegister, ProfileStatGroup );
 } // namespace sw
 
 /**
@@ -45,9 +45,9 @@ namespace sw
  *     SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kGPUPass, GPUPass, ProcessorType::GPU );
  * @endcode
  */
-#define SW_DEFINE_PROFILE_STAT_GROUP( qualifiedName, id, device )                        \
-    const ::sw::ProfileStatGroup                    qualifiedName{ #id, device };        \
-    static const ::sw::ProfileStatGroupAutoRegister sw_profileStatGroupAutoRegister_##id \
-    {                                                                                    \
-        &( qualifiedName ), ::sw::source_location::current()                             \
+#define SW_DEFINE_PROFILE_STAT_GROUP( qualifiedName, id, device )                          \
+    const ::sw::ProfileStatGroup                      qualifiedName{ #id, device };        \
+    static const ::sw::ProfileStatGroup::AutoRegister sw_profileStatGroupAutoRegister_##id \
+    {                                                                                      \
+        &( qualifiedName ), ::sw::source_location::current()                               \
     }

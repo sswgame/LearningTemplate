@@ -33,7 +33,7 @@ namespace sw
         StatefulComponentAutoRegister& operator=( const StatefulComponentAutoRegister& ) = delete;
 
     private:
-        ComponentStateCodec             _codec;        ///< 표에 오르는 줄(이 등록자와 수명이 같다)
-        ComponentStateCodecAutoRegister _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        ComponentStateCodec               _codec;        ///< 표에 오르는 줄(이 등록자와 수명이 같다)
+        ComponentStateCodec::AutoRegister _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw

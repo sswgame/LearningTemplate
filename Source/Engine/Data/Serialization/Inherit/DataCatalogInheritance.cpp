@@ -471,9 +471,9 @@ namespace sw
         outbFlattened = true;
         return flatten( text, sourceName, schema, source, outText );
     }
-} // namespace sw
 
-// 표는 코드가 이름으로 읽는다 — 배포 런타임이 덮어쓰기 층을 얹을 때 읽으므로 엔진 팩에 담는다.
-SW_ASSET_COOK_ROOT( DataCatalogInheritanceTable, ::sw::DataCatalogInheritance::kTableAssetID );
+    // 표는 코드가 이름으로 읽는다 — 배포 런타임이 덮어쓰기 층을 얹을 때 읽으므로 엔진 팩에 담는다.
+    SW_ASSET_COOK_ROOT( DataCatalogInheritanceTable, DataCatalogInheritance::kTableAssetID );
+} // namespace sw
 
 #include "DataCatalogInheritance.cpp.gen.inl"

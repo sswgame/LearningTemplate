@@ -236,7 +236,7 @@ namespace sw
                 {kParamSocket, AnimationNotifyParamType::Name, false},
             };
         };
-        SW_STATIC_REGISTRATION( animationNotifyHandler, PlaySoundHandler, AnimationNotifyHandlerAutoRegister, PlaySound, );
+        SW_STATIC_REGISTRATION( PlaySoundHandler, PlaySound, );
 
         /** @class SpawnPrefabHandler @brief 소켓 변환에 프리팹을 스폰합니다(이펙트, 탄피). `attach` 면 오브젝트에 붙입니다. */
         class SpawnPrefabHandler final : public AnimationNotifyHandlerBase
@@ -283,7 +283,7 @@ namespace sw
                 {kParamAttach,   AnimationNotifyParamType::Bool, false},
             };
         };
-        SW_STATIC_REGISTRATION( animationNotifyHandler, SpawnPrefabHandler, AnimationNotifyHandlerAutoRegister, SpawnPrefab, );
+        SW_STATIC_REGISTRATION( SpawnPrefabHandler, SpawnPrefab, );
 
         /**
          * @class FootstepHandler
@@ -328,7 +328,7 @@ namespace sw
                 { kParamDistance, AnimationNotifyParamType::Float, false, 0.5f },
             };
         };
-        SW_STATIC_REGISTRATION( animationNotifyHandler, FootstepHandler, AnimationNotifyHandlerAutoRegister, Footstep, );
+        SW_STATIC_REGISTRATION( FootstepHandler, Footstep, );
 
         /**
          * @class HitWindowHandler
@@ -464,7 +464,7 @@ namespace sw
                 { kParamTrailEnd, AnimationNotifyParamType::Name, false },
             };
         };
-        SW_STATIC_REGISTRATION( animationNotifyHandler, HitWindowHandler, AnimationNotifyHandlerAutoRegister, HitWindow, );
+        SW_STATIC_REGISTRATION( HitWindowHandler, HitWindow, );
 
         /** @class CameraShakeHandler @brief 카메라 충격을 요청합니다(같은 씬의 `CameraRegistry::getShakeChannel` 을 듣는 카메라가 받는다). */
         class CameraShakeHandler final : public AnimationNotifyHandlerBase
@@ -502,7 +502,7 @@ namespace sw
                 { kParamSocket, AnimationNotifyParamType::Name, false },
             };
         };
-        SW_STATIC_REGISTRATION( animationNotifyHandler, CameraShakeHandler, AnimationNotifyHandlerAutoRegister, CameraShake, );
+        SW_STATIC_REGISTRATION( CameraShakeHandler, CameraShake, );
 
         /** @class AbilityEventHandler @brief 같은 오브젝트의 알림 사건(`GameObjectEvents::_animationNotify`)을 냅니다(구간이면 시작과 끝). */
         class AbilityEventHandler final : public AnimationNotifyHandlerBase
@@ -532,7 +532,7 @@ namespace sw
                 { kParamEvent, AnimationNotifyParamType::Name, true },
             };
         };
-        SW_STATIC_REGISTRATION( animationNotifyHandler, AbilityEventHandler, AnimationNotifyHandlerAutoRegister, AbilityEvent, );
+        SW_STATIC_REGISTRATION( AbilityEventHandler, AbilityEvent, );
 
         /**
          * @class MotionWarpHandler
@@ -580,10 +580,10 @@ namespace sw
                 { kParamVertical, AnimationNotifyParamType::Bool, false },
             };
         };
-        SW_STATIC_REGISTRATION( animationNotifyHandler, MotionWarpHandler, AnimationNotifyHandlerAutoRegister, MotionWarp, );
+        SW_STATIC_REGISTRATION( MotionWarpHandler, MotionWarp, );
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( IAnimationNotifyHandler::getEntries, const IAnimationNotifyHandler, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRY( IAnimationNotifyHandler::getEntries, LockedRegistrationList<const IAnimationNotifyHandler>, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     const IAnimationNotifyHandler* AnimationNotifyDef::findHandler() const
     {

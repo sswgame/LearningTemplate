@@ -13,7 +13,7 @@ namespace sw
         struct UserSettingsHandlerRegistryInternal
         {
             /** @brief 핸들러 묶음 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getAutoRegisterChain, UserSettingsHandlerSetAutoRegister )
+            static SW_DEFINE_REGISTRY( getAutoRegisterChain, RegistrationChain<UserSettingsHandlerSetAutoRegister> )
 
                 /**
                  * @brief 이름의 항목을 사본으로 돌려줍니다. 없으면 델리게이트가 비어 있는 항목입니다.

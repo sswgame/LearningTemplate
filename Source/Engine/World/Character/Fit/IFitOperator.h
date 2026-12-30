@@ -32,7 +32,7 @@ namespace sw
     {
     public:
         /** @brief 정적 객체로 둔 연산을 올립니다. 모듈의 등록자는 모듈이 내려갈 때 뗍니다. */
-        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, const IFitOperator*, &IFitOperator::subscribe );
+        using AutoRegister = SubscribeAutoRegister<IFitOperator, const IFitOperator*>;
 
         /** @brief 연산 한 번이 받는 쌍입니다. 안쪽 부품과 바깥 부품(입력 순서 번호), 그리고 그 항목을 담습니다. */
         struct PairContext

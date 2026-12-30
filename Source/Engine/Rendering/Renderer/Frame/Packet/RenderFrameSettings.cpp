@@ -139,7 +139,7 @@ namespace sw
         return settings;
     }
 
-    Subscription RenderFrameSettings::subscribeOverride( RenderFrameSettingsOverride settingsOverride )
+    Subscription RenderFrameSettings::subscribe( RenderFrameSettingsOverride settingsOverride )
     {
         return RegistrationUtil::bindOrLogError( getOverrideTarget(), settingsOverride, "Render frame settings override" );
     }

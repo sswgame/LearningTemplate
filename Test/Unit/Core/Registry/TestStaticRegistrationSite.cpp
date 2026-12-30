@@ -30,10 +30,10 @@ namespace
     {
         static Subscription subscribe( const DuplicateTestItem* pItem ) { return getList().subscribe( pItem, "Duplicate probe", pItem->_pName ); }
 
-        static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateTestItem, RegistrationOrder::Insertion )
+        static SW_DEFINE_REGISTRY( getList, RegistrationList<const DuplicateTestItem>, RegistrationOrder::Insertion )
     };
 
-    SW_DEFINE_STATIC_AUTO_REGISTER( DuplicateTestAutoRegister, const DuplicateTestItem*, &DuplicateTestRegistry::subscribe );
+    using DuplicateTestAutoRegister = SubscribeAutoRegister<DuplicateTestRegistry, const DuplicateTestItem*>;
 
     /** @brief 올리는 동안 다른 정적 등록자를 세웠다 내리고, 그 뒤에도 "올리는 중" 자리가 바깥 등록자(@p pItem 의 `_siteLine`)인지 봅니다. */
     Subscription subscribeWithNestedAutoRegister( const DuplicateTestItem* pItem )
@@ -148,7 +148,7 @@ SW_TEST_CASE( StaticRegistrationTest, AutoRegisterBuiltWhileAModuleImageLoadsWai
     SW_EXPECT_NULL( DuplicateTestRegistry::getList().findByName( "immediate" ) );
 }
 
-/** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_AUTO_REGISTER` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
+/** @brief [StaticRegistrationTest] `SubscribeAutoRegister` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
 SW_TEST_CASE( StaticRegistrationTest, DefinedAutoRegisterRecordsTheLineThatBuiltIt )
 {
     const DuplicateTestItem         testItem{ "sited" };

@@ -11,7 +11,7 @@ namespace sw
         struct UIAccessibilityBridgeFactoryInternal
         {
             /** @brief 플랫폼 브리지 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getAutoRegisterChain, UIAccessibilityBridgeAutoRegister )
+            static SW_DEFINE_REGISTRY( getAutoRegisterChain, RegistrationChain<UIAccessibilityBridgeAutoRegister> )
         };
     } // namespace
 

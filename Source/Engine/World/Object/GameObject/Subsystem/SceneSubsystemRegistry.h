@@ -27,6 +27,9 @@ namespace sw
     /** @struct SceneSubsystemRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있고, 그 주소가 서브시스템을 찾는 키입니다. */
     struct SceneSubsystemRegistration
     {
+        /** @brief `SW_SCENE_SUBSYSTEM` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
+        using AutoRegister = NamedEntryAutoRegister<SceneSubsystemRegistration>;
+
         static constexpr const utf8* kEntryType = "Scene subsystem";
 
         /**
@@ -66,9 +69,6 @@ namespace sw
         static const vector<const SceneSubsystemRegistration*>& getAll() { return SceneSubsystemRegistration::getEntries().getItems(); }
     };
 
-    /** @brief `SW_SCENE_SUBSYSTEM` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( SceneSubsystemAutoRegister, SceneSubsystemRegistration );
-
     /** @brief 형식 @p T 가 `kSimulationState` 를 선언했고 그 선언이 멤버(`writeSimulationState` · `restoreSimulationState`)와 맞으면 true 입니다(`SW_SCENE_SUBSYSTEM` 이 거는 검사). */
     template <typename T, typename = void>
     inline constexpr bool kSceneSubsystemSimulationStateMatches = false;
@@ -92,12 +92,12 @@ namespace sw
 #define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess ) SW_SCENE_SUBSYSTEM_REGISTRATION( Type, frameStep, updateAccess, ::sw::SceneFrameStep::completeStep, jobAccess )
 
 /** @brief 위 두 매크로의 몸통입니다. @p completeStep 은 마치는 단계의 값(넘기는 일이 없으면 `nullopt`)이다. 직접 쓰지 않는다. */
-#define SW_SCENE_SUBSYSTEM_REGISTRATION( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                                   \
-    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                                               \
-                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );                                                                 \
-    SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemAutoRegister, Type, #Type, &::sw::SceneSubsystemRegistration::createSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
-                            completeStep, jobAccess );                                                                                                                                                                              \
-    const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                                                   \
-    {                                                                                                                                                                                                                               \
-        return sw_sceneService_##Type;                                                                                                                                                                                              \
+#define SW_SCENE_SUBSYSTEM_REGISTRATION( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                             \
+    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                         \
+                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );           \
+    SW_STATIC_REGISTRATION( SceneSubsystemRegistration, Type, #Type, &::sw::SceneSubsystemRegistration::createSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
+                            completeStep, jobAccess );                                                                                                                        \
+    const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                             \
+    {                                                                                                                                                                         \
+        return sw_SceneSubsystemRegistration_##Type;                                                                                                                          \
     }

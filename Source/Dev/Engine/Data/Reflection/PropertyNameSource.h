@@ -2,7 +2,7 @@
  * @file PropertyNameSource.h
  * @brief 이름 칸(`PROPERTY( NameSource = <출처> )` 인 `hashed_string` 칸과 그 `vector`)이 가리키는 이름 표의 등록 줄입니다. 리플렉션 검증과 인스펙터 고르기 목록이 같은 줄을 읽습니다.
  * @details 출처는 데이터 표의 이름 목록이다(충돌 프로필 · 충돌 채널 · 물리 재질 · 2D 정렬 레이어 · 내비 영역). 표를 가진 기능이 자기 개발 전용 소스에 줄 하나를 올리고
- *          (`SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, … )`), 리플렉션 검증(`ReflectionValidation::validateObject`)이
+ *          (`SW_STATIC_REGISTRATION( PropertyNameSource, … )`), 리플렉션 검증(`ReflectionValidation::validateObject`)이
  *          칸 값이 목록에 있는지 본다. 칸마다 손으로 쓰는 검증 함수와 칸 이름 글을 이 한 곳이 대신한다.
  *          언리얼 `UPROPERTY( meta = ( GetOptions = Fn ) )` 은 고르기 목록만 주고 검증은 `IsDataValid` 에 따로 쓴다. 여기는 줄 하나가 둘을 맡아 목록과 검증이 어긋나지 않는다.
  *          런타임은 모르는 이름을 쓰는 순간에야 로그를 남기므로(그때 하는 일은 출처마다 `_pFallback`), 검증은 생성자 기본값까지 본다(데이터에 적힌 값만 보는 에셋 검증 규칙 `component_reference` 가 못 보는 자리).
@@ -34,6 +34,9 @@ namespace sw
     /** @struct PropertyNameSource @brief 이름 표 출처 하나의 등록 줄과 그 표입니다(파일 머리말). 줄은 올린 모듈이 소유한다. */
     struct SW_DEV_ENGINE_API PropertyNameSource
     {
+        /** @brief 이름 표 출처 하나를 올리는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<PropertyNameSource>;
+
         /** @brief 출처의 이름을 표 차례로 @p outListName 에 담습니다(먼저 비운다). */
         using CollectFunction = void ( * )( vector<hashed_string>& outListName );
 
@@ -71,7 +74,4 @@ namespace sw
          */
         static void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache );
     };
-
-    /** @brief 이름 표 출처 하나를 올리는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( PropertyNameSourceAutoRegister, PropertyNameSource );
 } // namespace sw

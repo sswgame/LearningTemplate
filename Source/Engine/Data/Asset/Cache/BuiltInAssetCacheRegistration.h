@@ -66,6 +66,9 @@ namespace sw
     /** @struct BuiltInAssetCacheRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct BuiltInAssetCacheRegistration
     {
+        /** @brief `SW_BUILT_IN_ASSET_CACHE` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
+        using AutoRegister = NamedEntryAutoRegister<BuiltInAssetCacheRegistration>;
+
         static constexpr const utf8* kEntryType = "Built-in asset cache";
 
         const utf8*              _pName;   ///< 등록 식별자(`SW_BUILT_IN_ASSET_CACHE` 의 id — 겹치면 두 자리와 함께 거절한다)
@@ -78,9 +81,6 @@ namespace sw
         SW_API static RegistrationList<const BuiltInAssetCacheRegistration>& getEntries();
     };
 
-    /** @brief `SW_BUILT_IN_ASSET_CACHE` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( BuiltInAssetCacheAutoRegister, BuiltInAssetCacheRegistration );
-
 } // namespace sw
 
 /**
@@ -89,4 +89,4 @@ namespace sw
  * @details 리로드 함수는 형식이 정한다(`AssetCacheRegistrationUtil::getReloadFunction`) — 다시 읽을 파일이 없는 캐시(`AssetCacheSource::Built` 정책)는 저절로 없다.
  */
 #define SW_BUILT_IN_ASSET_CACHE( id, Type ) \
-    SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheAutoRegister, id, #id, &::sw::AssetCacheRegistrationUtil::createBuiltIn<Type>, ::sw::AssetCacheRegistrationUtil::getReloadFunction<Type>() )
+    SW_STATIC_REGISTRATION( BuiltInAssetCacheRegistration, id, #id, &::sw::AssetCacheRegistrationUtil::createBuiltIn<Type>, ::sw::AssetCacheRegistrationUtil::getReloadFunction<Type>() )

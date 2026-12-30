@@ -15,6 +15,9 @@ namespace sw
     /** @brief 조건 이름 하나의 등록 줄입니다. 글자는 등록한 이미지의 정적 저장소에 있습니다. */
     struct ConditionEntry
     {
+        /** @brief `SW_CONDITION` 이 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<ConditionEntry>;
+
         static constexpr const utf8* kEntryType = "Condition";
 
         const utf8*               _pName;
@@ -38,9 +41,6 @@ namespace sw
 
     /** @brief 이름 → 조건 표입니다(대소문자 구분). 프레임마다 도는 경로가 아니다(읽을 때만 찾는다). */
     using ConditionRegistry = NamedEntryRegistry<ConditionEntry>;
-
-    /** @brief `SW_CONDITION` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ConditionAutoRegister, ConditionEntry );
 } // namespace sw
 
 /**
@@ -50,4 +50,4 @@ namespace sw
  * @param pFunction `float64( const GameplayContext&, const TArgs& )` 함수의 주소(참거짓 반환도 된다)
  */
 #define SW_CONDITION( name, TArgs, pFunction ) \
-    SW_STATIC_REGISTRATION( condition, ::sw::ConditionEntry, ::sw::ConditionAutoRegister, name, #name, &::sw::InstancedStructOps::of<TArgs>(), &::sw::ConditionThunk<TArgs, pFunction>::call )
+    SW_STATIC_REGISTRATION( ConditionEntry, name, #name, &::sw::InstancedStructOps::of<TArgs>(), &::sw::ConditionThunk<TArgs, pFunction>::call )

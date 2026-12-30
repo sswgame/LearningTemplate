@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( OnlineServerKitFactory::getEntries, const OnlineServerKitFactory, RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRY( OnlineServerKitFactory::getEntries, RegistrationList<const OnlineServerKitFactory>, RegistrationOrder::ByOrderThenName )
 
     expected<void> IOnlineServerKit::registerServerService( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, IOnlineServerService* pService )
     {

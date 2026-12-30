@@ -24,7 +24,7 @@ namespace
     /** @brief 배포 구성의 칸 모양입니다(칸 형식만 배포의 것). */
     struct ShippingShapedValue
     {
-        static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, ::sw::build::AbsentInShipping<const ShippingShapedValue> );
+        static Subscription::Target<build::AbsentInShipping<const ShippingShapedValue>, Subscription::Capacity::Single>& getDevOnline() noexcept;
     };
 
     SW_DEFINE_SUBSCRIPTION_TARGET( ShippingShapedValue::getDevOnline, ::sw::build::AbsentInShipping<const ShippingShapedValue>, "ShippingShapedValue" )

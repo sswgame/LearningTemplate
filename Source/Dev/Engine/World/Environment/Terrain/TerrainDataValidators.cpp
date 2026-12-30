@@ -34,7 +34,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, TerrainPlacement, "TerrainComponent._size", &::sw::TypeCastUtil::findStaticType<::sw::TerrainComponent>, "_size",
-                        &::sw::TerrainDataValidatorsInternal::validatePlacement );
+    SW_STATIC_REGISTRATION( DataValidator, TerrainPlacement, "TerrainComponent._size", &TypeCastUtil::findStaticType<TerrainComponent>, "_size",
+                            &TerrainDataValidatorsInternal::validatePlacement );
+} // namespace sw

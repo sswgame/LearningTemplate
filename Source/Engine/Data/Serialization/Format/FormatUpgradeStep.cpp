@@ -102,7 +102,7 @@ namespace sw
         { return runStep( format._pSteps[version], inoutBody ) ? StepResult::Done : StepResult::Failed; } ); // 판이 단계 수라 `version` 의 단계는 늘 있다
     }
 
-    SW_DEFINE_REGISTRATION_LIST( FormatUpgradeStep::getEntries, const FormatUpgradeStep, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( FormatUpgradeStep::getEntries, RegistrationList<const FormatUpgradeStep>, RegistrationOrder::Insertion )
 
     string FormatUpgradeStep::getEntryName() const
     {

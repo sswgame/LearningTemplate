@@ -105,6 +105,9 @@ namespace sw
     class SW_API RenderDiagnostics
     {
     public:
+        /** @brief `SW_RENDER_DIAGNOSTICS_PROVIDER` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
+        using AutoRegister = SubscribeAutoRegister<RenderDiagnostics, RenderDiagnosticsProvider>;
+
         /** @brief 마지막으로 내보낸(`publish`) 진단 정책입니다. 어느 스레드에서든 부른다. 채우는 쪽이 없으면 기본값이고, Shipping 은 늘 기본값(상수)입니다. 실행 중에 바뀐 개발 변수는 다음 `publish`(다음 프레임)부터 든다. */
         [[nodiscard]] static RenderDiagnosticsPolicy get()
         {
@@ -125,19 +128,16 @@ namespace sw
          * @brief 채우는 함수를 붙이고 그 붙임을 소유하는 구독을 돌려줍니다. 이미 붙어 있으면 오류를 남기고 빈 구독입니다. 붙이면 한 번 내보낸다.
          * @details 구독이 풀리면 칸만 비운다. 내보낸 사본은 다음 `publish`(다음 프레임의 `RenderFrameSettings::capture`)가 기본값으로 바꾼다. 사본은 값이라 뗀 이미지를 가리키지 않는다.
          */
-        [[nodiscard]] static Subscription subscribeProvider( RenderDiagnosticsProvider provider );
+        [[nodiscard]] static Subscription subscribe( RenderDiagnosticsProvider provider );
 
     private:
         static RenderDiagnosticsPolicy loadPublished();
     };
-
-    /** @brief `SW_RENDER_DIAGNOSTICS_PROVIDER` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
-    SW_DEFINE_STATIC_AUTO_REGISTER( RenderDiagnosticsAutoRegister, RenderDiagnosticsProvider, &RenderDiagnostics::subscribeProvider );
 } // namespace sw
 
 /** @brief 진단 정책을 채우는 함수를 붙입니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_RENDER_DIAGNOSTICS_PROVIDER( id, provider )                         \
-    static const ::sw::RenderDiagnosticsAutoRegister sw_renderDiagnostics_##id \
-    {                                                                          \
-        provider                                                               \
+#define SW_RENDER_DIAGNOSTICS_PROVIDER( id, provider )                           \
+    static const ::sw::RenderDiagnostics::AutoRegister sw_renderDiagnostics_##id \
+    {                                                                            \
+        provider                                                                 \
     }

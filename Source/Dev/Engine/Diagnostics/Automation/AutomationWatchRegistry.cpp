@@ -97,7 +97,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEFINE_REGISTRATION_LIST( AutomationWatchRegistration::getEntries, const AutomationWatchRegistration, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( AutomationWatchRegistration::getEntries, RegistrationList<const AutomationWatchRegistration>, RegistrationOrder::Insertion )
 
     bool AutomationWatchUtil::tryGetScopeMilliseconds( const utf8* pScopeName, bool bPeak, float64& outValue )
     {

@@ -73,7 +73,7 @@ namespace sw
 } // namespace sw
 
 /** @brief 값 타입 @p Type 의 클래스 본문에서 확장점 칸 `getDevOnline()` 을 선언합니다. 배포는 이름만 든 빈 대상입니다. */
-#define SW_DECLARE_DEV_ONLINE_EXTENSION( Type ) static SW_DECLARE_SUBSCRIPTION_TARGET( getDevOnline, ::sw::build::PresentInDev<const Type> )
+#define SW_DECLARE_DEV_ONLINE_EXTENSION( Type ) static ::sw::Subscription::Target<::sw::build::PresentInDev<const Type>, ::sw::Subscription::Capacity::Single>& getDevOnline() noexcept
 
 /**
  * @brief 값 타입 @p Type 의 확장점 칸 `Type::getDevOnline()` 을 정의합니다. 그 타입을 쓰는 기능의 `.cpp`(배포도 짓는 파일)의 `namespace sw` 안에서 한 번 씁니다.
@@ -89,9 +89,9 @@ namespace sw
 #if defined( SW_SHIPPING )
     #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value ) [[maybe_unused]] static constexpr const Type* s_devOnlineShippingUnused##Type = &( Value )
 #else
-    #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value )                                          \
-        const ::sw::StaticAutoRegister<const Type*> s_devOnlineAutoRegister##Type                    \
-        {                                                                                            \
-            &( Value ), &::sw::DevOnlineExtension<Type>::subscribe, ::sw::source_location::current() \
+    #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value )                                                          \
+        const ::sw::SubscribeAutoRegister<::sw::DevOnlineExtension<Type>, const Type*> s_devOnlineAutoRegister##Type \
+        {                                                                                                            \
+            &( Value )                                                                                               \
         }
 #endif

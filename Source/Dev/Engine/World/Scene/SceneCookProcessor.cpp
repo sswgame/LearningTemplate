@@ -118,8 +118,8 @@ namespace sw
         };
     } // namespace
 
-    SW_DEFINE_REGISTRATION_LIST( SceneCookProcessor::getEntries, const SceneCookProcessor, RegistrationOrder::ByOrderThenName )
-    SW_DEFINE_REGISTRATION_LIST( RenderFeatureSource::getEntries, const RenderFeatureSource, RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRY( SceneCookProcessor::getEntries, RegistrationList<const SceneCookProcessor>, RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRY( RenderFeatureSource::getEntries, RegistrationList<const RenderFeatureSource>, RegistrationOrder::ByOrderThenName )
 
     string SceneCookProcessor::makeOutputID( string_view cookedPath ) const
     {

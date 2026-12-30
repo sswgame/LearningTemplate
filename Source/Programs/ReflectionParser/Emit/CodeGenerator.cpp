@@ -198,7 +198,7 @@ namespace sw
                 emit.line( "};" );
                 emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kArrRow_%#, %#u } };", pType, id, CodeEmit::quoted( fullyQualifiedName ), id,
                             static_cast<uint32>( listRow.size() ) );
-                emit.linef( "static const ::sw::%#EditorMetadataAutoRegister s_%#_editorMetadataAutoRegister{ &s_%#_editorMetadata };", pType, id, id );
+                emit.linef( "static const ::sw::%#EditorMetadataSource::AutoRegister s_%#_editorMetadataAutoRegister{ &s_%#_editorMetadata };", pType, id, id );
                 emit.blank();
                 return true;
             }

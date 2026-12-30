@@ -607,9 +607,9 @@ namespace sw
 
     /** @brief 비즘 트랙 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_ASSET_TYPE( VisemeTrack, VisemeTrack::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<VisemeTrack>() ) );
-} // namespace sw
 
-// 팩에 담긴 음성에서 그 트랙으로 가는 고리다. 런타임은 트랙이 있으면 쓴다(`FacialAnimationComponent::speak`).
-SW_ASSET_COMPANION( VoiceVisemeTrack, &::sw::VisemeTrack::makePathForAudio );
+    // 팩에 담긴 음성에서 그 트랙으로 가는 고리다. 런타임은 트랙이 있으면 쓴다(`FacialAnimationComponent::speak`).
+    SW_ASSET_COMPANION( VoiceVisemeTrack, &VisemeTrack::makePathForAudio );
+} // namespace sw
 
 #include "VisemeTrack.cpp.gen.inl"

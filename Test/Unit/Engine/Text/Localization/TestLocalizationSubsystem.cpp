@@ -98,7 +98,7 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsFollowTheirRegistration )
     const size_t linkedCount = loc.getMountedProjectNames().size();
     {
         const sw::LocalizationModuleProject          project{ projectID.c_str() };
-        const sw::LocalizationModuleProjectAutoRegister autoRegister{ &project };
+        const sw::LocalizationModuleProject::AutoRegister autoRegister{ &project };
         SW_REQUIRE_TRUE( loc.syncModuleProjects() );
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
         SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( loc.findStringByText( "ui.title" ) ) );
@@ -141,8 +141,8 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
 
     const sw::LocalizationModuleProject             first{ listID[0].c_str() };
     const sw::LocalizationModuleProject             second{ listID[1].c_str() };
-    const sw::LocalizationModuleProjectAutoRegister registerFirst{ &first };
-    const sw::LocalizationModuleProjectAutoRegister registerSecond{ &second };
+    const sw::LocalizationModuleProject::AutoRegister registerFirst{ &first };
+    const sw::LocalizationModuleProject::AutoRegister registerSecond{ &second };
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
     SW_EXPECT_EQUAL( uint32( 1 ), notifiedCount );
     SW_EXPECT_EQUAL( sw::string( "first" ), Internal::text( loc.findStringByText( "first.key" ) ) );

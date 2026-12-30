@@ -196,11 +196,14 @@ namespace sw
      *          (`supportsState` 거짓)에 구간 알림이 오면 시작에서 `onNotify` 한 번입니다. 구간 처리기도 길이 없는 알림은 `onNotify` 로 받습니다
      *          (칼 궤적은 한 순간의 칼날 판정, 이벤트는 순간 이벤트).
      *          처리기를 정의한 .cpp 가 클래스 바로 뒤의 한 줄로 올린다(게임 · 키트도 같다). 엔진 처리기는 `AnimationNotifyCatalog.cpp` 에 있다.
-     *          `SW_STATIC_REGISTRATION( animationNotifyHandler, PlaySoundHandler, AnimationNotifyHandlerAutoRegister, PlaySound, );`
+     *          `SW_STATIC_REGISTRATION( PlaySoundHandler, PlaySound, );`
      */
     class SW_API IAnimationNotifyHandler
     {
     public:
+        /** @brief 알림 처리기의 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<IAnimationNotifyHandler>;
+
         static constexpr const utf8* kEntryType = "Animation notify handler";
 
         /** @brief 처리기 한 번의 호출 문맥입니다. */
@@ -245,9 +248,6 @@ namespace sw
 
     /** @brief 이름 → 알림 처리기 표입니다. 표를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
     using AnimationNotifyHandlerRegistry = NamedEntryRegistry<IAnimationNotifyHandler>;
-
-    /** @brief 알림 처리기의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AnimationNotifyHandlerAutoRegister, IAnimationNotifyHandler );
 
     /**
      * @brief 알림 테이블을 읽어 나눠 줍니다("AnimationNotifyCatalog"). 모르는 처리기나 인자는 오류입니다. 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다).

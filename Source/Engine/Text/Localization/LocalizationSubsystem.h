@@ -42,6 +42,9 @@ namespace sw
      */
     struct SW_API LocalizationModuleProject
     {
+        /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
+        using AutoRegister = NamedEntryAutoRegister<LocalizationModuleProject>;
+
         static constexpr const utf8* kEntryType = "Localization module project";
 
         const utf8* _pProjectPath; ///< 프로젝트 에셋 id(`common/localization/kits/chat/chat.locproject.xml`)
@@ -50,9 +53,6 @@ namespace sw
         /** @brief 등록 목록입니다. 함수 정적이라 다른 DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 모듈 로더 스레드가 올려 잠금을 든다. */
         static LockedRegistrationList<const LocalizationModuleProject>& getEntries();
     };
-
-    /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( LocalizationModuleProjectAutoRegister, LocalizationModuleProject );
 
     /**
      * @class LocalizationSubsystem
@@ -302,4 +302,4 @@ namespace sw
  *     SW_LOCALIZATION_PROJECT( Chat, "common/localization/kits/chat/chat.locproject.xml" );
  * @endcode
  */
-#define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( localizationProject, ::sw::LocalizationModuleProject, ::sw::LocalizationModuleProjectAutoRegister, id, ProjectPathLiteral )
+#define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( LocalizationModuleProject, id, ProjectPathLiteral )

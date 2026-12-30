@@ -272,7 +272,7 @@ namespace sw
     SW_CONDITION( contactNormal, EmptyParams, &ZoneCompiledBehaviorInternal::readSampleField<&ZoneSample::_contactNormalUp> );
     SW_CONDITION( zoneAttribute, ZoneAttributeArgument, &ZoneCompiledBehaviorInternal::readAttribute );
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( IZoneBehavior::getEntries, const IZoneBehavior, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( IZoneBehavior::getEntries, LockedRegistrationList<const IZoneBehavior>, RegistrationOrder::Insertion )
 
     const ZoneCompiledBehavior::Param* ZoneCompiledBehavior::findParam( const hashed_string& name ) const
     {

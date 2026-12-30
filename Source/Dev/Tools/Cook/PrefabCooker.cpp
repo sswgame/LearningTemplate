@@ -178,5 +178,5 @@ namespace sw
         return result;
     }
 
-    SW_STATIC_REGISTRATION( cookStage, CookStage, CookStageAutoRegister, prefabs, "prefabs", 200, SW_FALSE, &PrefabCooker::cookAll );
+    SW_STATIC_REGISTRATION( CookStage, prefabs, "prefabs", 200, SW_FALSE, &PrefabCooker::cookAll );
 } // namespace sw

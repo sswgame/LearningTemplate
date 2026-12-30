@@ -85,6 +85,9 @@ namespace sw
     /** @struct CanvasOverlayRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct CanvasOverlayRegistration
     {
+        /** @brief `SW_CANVAS_OVERLAY` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<CanvasOverlayRegistration>;
+
         static constexpr const utf8* kEntryType = "canvas overlay";
 
         const utf8*                _pName; ///< 겹치기 이름(예: `DebugDraw`)
@@ -111,11 +114,8 @@ namespace sw
         /** @brief 등록된 겹치기를 순서대로, 등록마다 그 층(`CanvasOverlayRegistration::_layer`)에 칠합니다. */
         SW_API static void paintAll( const CanvasOverlayContext& context, CanvasOverlayTarget& target );
     };
-
-    /** @brief `SW_CANVAS_OVERLAY` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( CanvasOverlayAutoRegister, CanvasOverlayRegistration );
 } // namespace sw
 
 /** @brief 캔버스 겹치기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
 #define SW_CANVAS_OVERLAY( id, pName, order, layer, pFunction ) \
-    SW_STATIC_REGISTRATION( canvasOverlay, ::sw::CanvasOverlayRegistration, ::sw::CanvasOverlayAutoRegister, id, pName, order, layer, pFunction )
+    SW_STATIC_REGISTRATION( CanvasOverlayRegistration, id, pName, order, layer, pFunction )

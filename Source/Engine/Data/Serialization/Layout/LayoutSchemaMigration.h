@@ -22,6 +22,9 @@ namespace sw
      */
     struct SW_API LayoutSchemaMigration
     {
+        /** @brief `SW_LAYOUT_SCHEMA_MIGRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<LayoutSchemaMigration>;
+
         static constexpr const utf8* kEntryType = "Layout schema migration";
 
         const utf8*                   _pTypeFullyQualifiedName; ///< `TypeInfo::_fullyQualifiedName` 과 같은 글
@@ -37,10 +40,7 @@ namespace sw
         /** @brief (타입, 해시)의 마이그레이션입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] static const LayoutSchemaMigration* find( const hashed_string& typeFullyQualifiedName, uint64 fromSchemaHash );
     };
-
-    /** @brief `SW_LAYOUT_SCHEMA_MIGRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( LayoutSchemaMigrationAutoRegister, LayoutSchemaMigration );
 } // namespace sw
 
 /** @brief 타입 @p typeFullyQualifiedName(글)의 옛 스키마 해시 @p fromSchemaHash 바이트를 읽는 마이그레이션 @p pFunction(`LayoutSchemaMigrationFunction`)을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). */
-#define SW_LAYOUT_SCHEMA_MIGRATION( id, typeFullyQualifiedName, fromSchemaHash, pFunction ) SW_STATIC_REGISTRATION( layoutSchemaMigration, ::sw::LayoutSchemaMigration, ::sw::LayoutSchemaMigrationAutoRegister, id, typeFullyQualifiedName, fromSchemaHash, pFunction )
+#define SW_LAYOUT_SCHEMA_MIGRATION( id, typeFullyQualifiedName, fromSchemaHash, pFunction ) SW_STATIC_REGISTRATION( LayoutSchemaMigration, id, typeFullyQualifiedName, fromSchemaHash, pFunction )

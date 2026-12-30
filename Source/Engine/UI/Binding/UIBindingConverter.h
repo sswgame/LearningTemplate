@@ -18,10 +18,13 @@ namespace sw
      * @struct UIBindingConverter
      * @brief 변환기 하나의 등록 줄입니다. 받는 종류, 내는 종류, 함수를 가집니다(종류는 바인딩을 연결할 때 타입 검사에 씁니다).
      * @details 변환 함수를 둔 .cpp 가 한 줄로 올린다(게임 · 키트도 같다). 엔진 변환기는 `UIBindingConverter.cpp` 에 있다.
-     *          `SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Invert, "Invert", &convertInvert, ReflectBuiltinType::Bool, ReflectBuiltinType::Bool );`
+     *          `SW_STATIC_REGISTRATION( UIBindingConverter, Invert, "Invert", &convertInvert, ReflectBuiltinType::Bool, ReflectBuiltinType::Bool );`
      */
     struct UIBindingConverter
     {
+        /** @brief 변환기의 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<UIBindingConverter>;
+
         static constexpr const utf8* kEntryType = "UI binding converter";
 
         string_view              _name{};
@@ -40,7 +43,4 @@ namespace sw
      * @details 바인딩은 변환기를 값으로 복사한다. 목록의 세대(`getList().getGeneration()`)가 바뀌면 다시 묶어야 한다(`UISubsystem::updateBindings`) — 그래서 변환기를 올린 모듈을 내려도 낡은 함수를 부르지 않는다.
      */
     using UIBindingConverterRegistry = NamedEntryRegistry<UIBindingConverter>;
-
-    /** @brief 변환기의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( UIBindingConverterAutoRegister, UIBindingConverter );
 } // namespace sw
