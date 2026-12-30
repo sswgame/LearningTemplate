@@ -583,8 +583,8 @@ namespace sw
         if ( request._level > 1 )
         {
             const float32           levelScale  = 1.0f + _statScalePerLevel * static_cast<float32>( request._level - 1 );
-            const optional<float32> maxHealth   = pAbilitySystem->getAttributeBaseValue( CombatAttributes::maxHealth() );
-            const optional<float32> attackPower = pAbilitySystem->getAttributeBaseValue( CombatAttributes::attackPower() );
+            const optional<float32> maxHealth   = pAbilitySystem->attributes().findBaseValue( CombatAttributes::maxHealth() );
+            const optional<float32> attackPower = pAbilitySystem->attributes().findBaseValue( CombatAttributes::attackPower() );
             if ( maxHealth.has_value() == false || attackPower.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ArenaGameMode.AbilitySetGivesNo", "[Arena] ability set '%#' gives no MaxHealth / AttackPower - the unit is not spawned", setID.c_str() );

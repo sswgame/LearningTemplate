@@ -36,7 +36,7 @@ namespace sw
                     return;
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - 1 ); // 첫 줄(target)을 뺀 몫
                 uint32 effectLineCount = 0;
-                for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
+                for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->effects().getList() )
                 {
                     const bool bLiveEffect = pEffect != nullptr && pEffect->_bPendingRemove != SW_TRUE && pEffect->_spec._pDef != nullptr;
                     if ( bLiveEffect == false )
@@ -59,8 +59,8 @@ namespace sw
                 StringUtil::appendJoined( tags, pAbility->getOwnedTagCounts().getTags().getTags(), ", ", []( const TagID& tag )
                 { return tag.getString() != nullptr ? tag.getString() : "?"; } );
                 writer.addLine( "tags", tags.empty() ? string_view( "-" ) : string_view( tags ) );
-                vector<AbilitySystemComponent::EffectLogEntry> listLog;
-                pAbility->collectEffectLog( listLog );
+                vector<AbilitySystemComponent::EffectLog::Entry> listLog;
+                pAbility->effectLog().collect( listLog );
                 for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
                 {
                     fixed_string<constant::buffer::kMax32> label;

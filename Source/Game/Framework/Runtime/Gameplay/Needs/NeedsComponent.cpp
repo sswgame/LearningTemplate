@@ -264,7 +264,7 @@ namespace sw
             {
                 if ( stage._effect.empty() )
                     continue;
-                const ActiveEffectHandle handle  = pAbility->findActiveEffectByID( stage._effect );
+                const ActiveEffectHandle handle  = pAbility->effects().findByID( stage._effect );
                 const bool               bWanted = VectorUtil::contains( listWanted, stage._effect );
                 if ( bWanted && handle.isValid() == false )
                 {

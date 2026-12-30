@@ -388,7 +388,7 @@ namespace sw
         AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         if ( pAbility == nullptr || delta == 0 )
             return;
-        const optional<float32> base = pAbility->getAttributeBaseValue( statID );
+        const optional<float32> base = pAbility->attributes().findBaseValue( statID );
         if ( base.has_value() )
             (void)pAbility->setAttributeBaseValue( statID, *base + static_cast<float32>( delta ) ); // 자르는 규칙은 어트리뷰트 세트의 것
     }

@@ -44,7 +44,7 @@ namespace sw
                 AbilitySystemComponent* const pAbility = GameplayDebugTarget::findInActiveScene<AbilitySystemComponent>( key );
                 if ( pAbility == nullptr )
                     return DevCommandFailure::make( "ability.activate: no ability component in the active scene" );
-                const AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( hashed_string( listArgument[0] ) );
+                const AbilitySpecHandle handle = pAbility->abilities().findHandle( hashed_string( listArgument[0] ) );
                 if ( handle.isValid() == false )
                     return DevCommandFailure::makeFormat( "ability.activate: '%#' is not granted to the target", listArgument[0] );
                 const AbilityActivationResult result = pAbility->tryActivateAbility( handle );

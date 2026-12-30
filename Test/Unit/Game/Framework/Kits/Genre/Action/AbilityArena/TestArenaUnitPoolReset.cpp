@@ -51,7 +51,7 @@ SW_TEST_CASE( ArenaUnitPoolResetTest, FallenGruntAndItsAIComeBackFresh )
     SW_REQUIRE_TRUE( bodyPool.acquire( manager, "ArenaGrunt" ) == pBody );
     SW_REQUIRE_TRUE( aiPool.acquire( manager, "ArenaGruntAI" ) == pAIBody );
     SW_EXPECT_FALSE( pAbility->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) );
-    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::findAttributeSetFor( *pAbility, CombatAttributes::health() ) == nullptr );
+    SW_EXPECT_TRUE( pAbility->attributes().findSetFor( CombatAttributes::health() ) == nullptr );
     SW_EXPECT_FALSE( pPawn->isPossessed() );
     SW_EXPECT_EQUAL( uint64{ 1 }, bodyPool.getCreatedCount().get() );
     SW_EXPECT_EQUAL( uint64{ 1 }, aiPool.getCreatedCount().get() );

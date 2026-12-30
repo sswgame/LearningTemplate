@@ -297,7 +297,7 @@ namespace sw
         const AbilitySystemComponent* const pAbilitySystem = getOwner().getComponent<AbilitySystemComponent>();
         if ( pIndicator == nullptr || pAbilitySystem == nullptr )
             return;
-        const Ability* const pAbility = pAbilitySystem->findAbility( pAbilitySystem->findAbilitySpecHandleByInput( _aimingInputID ) );
+        const Ability* const pAbility = pAbilitySystem->abilities().findAbility( pAbilitySystem->abilities().findHandleByInput( _aimingInputID ) );
         AreaShape            shape;
         if ( pAbility != nullptr && tryMakeAimShape( *pAbility, GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>(), shape ) )
             pIndicator->showPreview( manager, shape );

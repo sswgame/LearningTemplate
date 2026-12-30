@@ -132,7 +132,7 @@ namespace sw
     {
         if ( _pAbilitySystem == nullptr || _def._pCooldownEffect == nullptr )
             return 0.0f;
-        return _pAbilitySystem->findLongestRemainingTimeWithGrantedTags( _def._pCooldownEffect->_grantedTags );
+        return _pAbilitySystem->effects().findLongestRemainingTimeWithGrantedTags( _def._pCooldownEffect->_grantedTags );
     }
 
     void Ability::endAbility()
@@ -180,7 +180,7 @@ namespace sw
         if ( _pAbilitySystem == nullptr || spec.isValid() == false )
             return ActiveEffectHandle{};
         if ( isRestoringActivation() )
-            return _pAbilitySystem->findActiveEffectFromSource( spec._pDef->_id, spec._context._sourceName );
+            return _pAbilitySystem->effects().findFromSource( spec._pDef->_id, spec._context._sourceName );
         return _pAbilitySystem->applyEffectSpecToSelf( spec );
     }
 

@@ -147,7 +147,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CharacterGrowthComponent.NoAbilitySystem", "Character growth of '%#': no AbilitySystemComponent on this object, so nothing is applied", getOwnerName().c_str() );
             return;
         }
-        _abilityEndedSubscription = pAbility->registerAbilityEnded( SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEndedDelegate, &CharacterGrowthComponent::handleAbilityEnded, this ) );
+        _abilityEndedSubscription = pAbility->events().registerAbilityEnded( SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEndedDelegate, &CharacterGrowthComponent::handleAbilityEnded, this ) );
         submitLinkRecord();
         refreshLinks();
     }
@@ -724,7 +724,7 @@ namespace sw
     {
         if ( effectID.empty() )
             return;
-        const ActiveEffectHandle handle = ability.findActiveEffectFromSource( effectID, hashed_string( kEffectSource ) );
+        const ActiveEffectHandle handle = ability.effects().findFromSource( effectID, hashed_string( kEffectSource ) );
         if ( handle.isValid() )
         {
             (void)ability.setActiveEffectLevel( handle, level );
@@ -752,7 +752,7 @@ namespace sw
         }
         // 트리 랭크가 없는 어빌리티(트리 밖, 다른 경로로 배운 것)는 있는 스펙의 레벨만 맞춘다.
         // shortcut: 그 레벨은 숙련 레벨이 정한다(세트가 1 보다 높게 준 것은 덮는다). 그런 세트가 생기면 세트 레벨을 더한다.
-        const AbilitySpecHandle handle = ability.findAbilitySpecHandle( abilityID );
+        const AbilitySpecHandle handle = ability.abilities().findHandle( abilityID );
         if ( handle.isValid() )
             (void)ability.setAbilityLevel( handle, proficiencyLevel );
     }

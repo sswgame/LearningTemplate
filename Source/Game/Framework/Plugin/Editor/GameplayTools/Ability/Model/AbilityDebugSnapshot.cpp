@@ -24,7 +24,7 @@ namespace sw::editor
         outSnapshot.clear();
         outSnapshot._time = abilitySystem.getTime();
 
-        for ( const unique_ptr<AttributeSet>& pSet : abilitySystem.getAttributeSets() )
+        for ( const unique_ptr<AttributeSet>& pSet : abilitySystem.attributes().getSets() )
         {
             if ( pSet == nullptr )
                 continue;
@@ -41,7 +41,7 @@ namespace sw::editor
             }
         }
 
-        for ( const unique_ptr<ActiveEffect>& pEffect : abilitySystem.getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : abilitySystem.effects().getList() )
         {
             if ( pEffect == nullptr || pEffect->_bPendingRemove != SW_FALSE )
                 continue;
@@ -64,10 +64,10 @@ namespace sw::editor
         }
 
         vector<AbilitySpecHandle> listHandle;
-        abilitySystem.getAbilitySpecHandles( listHandle );
+        abilitySystem.abilities().collectHandles( listHandle );
         for ( const AbilitySpecHandle& handle : listHandle )
         {
-            const Ability* pAbility = abilitySystem.findAbility( handle );
+            const Ability* pAbility = abilitySystem.abilities().findAbility( handle );
             if ( pAbility == nullptr )
                 continue;
             AbilityRow           row;
@@ -78,8 +78,8 @@ namespace sw::editor
             outSnapshot._listAbility.push_back( std::move( row ) );
         }
 
-        vector<AbilitySystemComponent::EffectLogEntry> listLog;
-        abilitySystem.collectEffectLog( listLog );
+        vector<AbilitySystemComponent::EffectLog::Entry> listLog;
+        abilitySystem.effectLog().collect( listLog );
         for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
         {
             LogRow row;

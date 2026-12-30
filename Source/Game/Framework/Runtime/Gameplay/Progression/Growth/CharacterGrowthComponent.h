@@ -144,7 +144,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CharacterGrowthComponent );
 
-        static constexpr const utf8* kEffectSource = "CharacterGrowth"; ///< 성장 이펙트를 건 길(`findActiveEffectFromSource`)
+        static constexpr const utf8* kEffectSource = "CharacterGrowth"; ///< 성장 이펙트를 건 길(`ActiveEffectContainer::findFromSource`)
 
         explicit CharacterGrowthComponent( GameObject& owner );
         ~CharacterGrowthComponent() override;

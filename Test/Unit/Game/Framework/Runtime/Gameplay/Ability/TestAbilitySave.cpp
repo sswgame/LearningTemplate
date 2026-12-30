@@ -150,7 +150,7 @@ namespace
             return AbilitySystemComponentTestAccess::giveAbility( *_pTarget, std::move( pTargetAbility ), 1, AbilitySpecHandle::kNoInputID );
         }
 
-        static float32 base( const AbilitySystemComponent& abilities, const hashed_string& name ) { return abilities.getAttributeBaseValue( name ).value_or( -9999.0f ); }
+        static float32 base( const AbilitySystemComponent& abilities, const hashed_string& name ) { return abilities.attributes().findBaseValue( name ).value_or( -9999.0f ); }
         static float32 current( const AbilitySystemComponent& abilities, const hashed_string& name ) { return abilities.getAttributeValue( name ).value_or( -9999.0f ); }
     };
 } // namespace
@@ -172,7 +172,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsHealthAboveDefaultMax )
     SW_EXPECT_NEAR( 170.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::mana() ), 1.0e-4f );
     SW_EXPECT_NEAR( 100.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::maxMana() ), 1.0e-4f );
     SW_EXPECT_NEAR( 200.0f, AbilitySaveFixture::current( *fixture._pTarget, CombatAttributes::maxMana() ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 1u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, fixture._pTarget->effects().getCount() );
 }
 
 SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsCooldownAndDot )
@@ -190,20 +190,20 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsCooldownAndDot )
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
     SW_EXPECT_NEAR( 85.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 2u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 2u, fixture._pTarget->effects().getCount() );
     // 부여 태그는 다시 걸린 이펙트가 붙인 하나뿐이다(세이브의 이펙트 밖 몫에 섞이면 둘이 된다).
     SW_EXPECT_EQUAL( 1, fixture._pTarget->getOwnedTagCounts().getCount( cooldownTag ) );
     SW_EXPECT_EQUAL( 1, fixture._pTarget->getOwnedTagCounts().getCount( looseTag ) );
     TagContainer cooldownTags;
     cooldownTags.addTag( cooldownTag );
-    SW_EXPECT_NEAR( 7.0f, fixture._pTarget->findLongestRemainingTimeWithGrantedTags( cooldownTags ), 1.0e-3f );
+    SW_EXPECT_NEAR( 7.0f, fixture._pTarget->effects().findLongestRemainingTimeWithGrantedTags( cooldownTags ), 1.0e-3f );
 
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 1.0f } );
     SW_EXPECT_NEAR( 80.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ), 1.0e-3f );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 7.0f } ); // 화상은 6 초에 끝나고(5 · 6 초에 더), 쿨다운은 10 초에 끝난다
     SW_EXPECT_NEAR( 70.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ), 1.0e-3f );
     SW_EXPECT_EQUAL( 0, fixture._pTarget->getOwnedTagCounts().getCount( cooldownTag ) );
-    SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pTarget->effects().getCount() );
 }
 
 /** @brief [AbilitySystemTest] 어빌리티 도중에 뜬 상태를 받은 쪽이 같은 단계로 이어 간다 — 다음 틱마다 태그 · 이펙트 · 체력과 끝나는 틱이 저장한 쪽과 같다 */
@@ -227,7 +227,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesRunningAbilityAtSameStage )
     SW_REQUIRE_TRUE( fixture.roundTrip() );
     SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
     SW_EXPECT_EQUAL( 1, fixture._pTarget->getOwnedTagCounts().getCount( activationTag ) ); // 다시 세운 발동이 붙인 하나뿐이다
-    SW_EXPECT_EQUAL( 2u, fixture._pTarget->getActiveEffectCount() );                       // 쿨다운 · 돌진 — 다시 세운 발동은 커밋 · 이펙트를 또 걸지 않는다
+    SW_EXPECT_EQUAL( 2u, fixture._pTarget->effects().getCount() );                       // 쿨다운 · 돌진 — 다시 세운 발동은 커밋 · 이펙트를 또 걸지 않는다
 
     int32 sourceEndStep = -1;
     int32 targetEndStep = -1;
@@ -269,7 +269,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesEventTriggeredAbilityWithIt
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
     SW_REQUIRE_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
-    SW_EXPECT_EQUAL( 1u, fixture._pTarget->getActiveEffectCount() ); // 다시 세운 발동은 돌진을 또 걸지 않는다
+    SW_EXPECT_EQUAL( 1u, fixture._pTarget->effects().getCount() ); // 다시 세운 발동은 돌진을 또 걸지 않는다
 
     for ( int32 step = 0; step < 10; ++step )
     {
@@ -279,7 +279,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesEventTriggeredAbilityWithIt
         SW_EXPECT_EQUAL( fixture._pSource->getOwnedTagCounts().getCount( effectTag ), fixture._pTarget->getOwnedTagCounts().getCount( effectTag ) );
     }
     SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isAbilityActive( *fixture._pTarget, targetHandle ) );
-    SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() ); // 받은 핸들이 복원한 이펙트를 가리켜 끝날 때 떼었다
+    SW_EXPECT_EQUAL( 0u, fixture._pTarget->effects().getCount() ); // 받은 핸들이 복원한 이펙트를 가리켜 끝날 때 떼었다
 }
 
 /** @brief [AbilitySystemTest] 받는 쪽에 부여되지 않은 어빌리티가 실행 중이던 상태는 통째로 거절한다 — 체력도 바뀌지 않는다 */
@@ -330,7 +330,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveDropsEffectsOfTransientOwners )
     SW_EXPECT_EQUAL( 1, fixture._pSource->getOwnedTagCounts().getCount( lockTag ) );
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
-    SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pTarget->effects().getCount() );
     SW_EXPECT_EQUAL( 0, fixture._pTarget->getOwnedTagCounts().getCount( lockTag ) );
 }
 
@@ -351,9 +351,9 @@ SW_TEST_CASE( AbilitySystemTest, ApplyEffectActionHoldsOneInfiniteEffectPerSourc
     };
     applyFrom( "volume:Swamp" );
     applyFrom( "volume:Swamp" ); // 불러온 뒤의 진입
-    SW_EXPECT_EQUAL( 1u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, fixture._pTarget->effects().getCount() );
     applyFrom( "volume:Bog" ); // 다른 영역의 것은 따로다
-    SW_EXPECT_EQUAL( 2u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 2u, fixture._pTarget->effects().getCount() );
 }
 
 SW_TEST_CASE( AbilitySystemTest, SaveRejectsTruncatedOrUnknownStateWithoutChanges )
@@ -368,7 +368,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsTruncatedOrUnknownStateWithoutChange
     Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( StateIO::readInPlace( *fixture._pTarget, truncated ) );
     SW_EXPECT_NEAR( 100.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pTarget->effects().getCount() );
 
     // 카탈로그에 없는 이펙트는 조용히 빼지 않고 통째로 거절한다 — 체력도 바뀌지 않는다.
     AbilityCatalog emptyCatalog;
@@ -378,7 +378,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsTruncatedOrUnknownStateWithoutChange
     SW_EXPECT_FALSE( StateIO::readInPlace( *fixture._pTarget, reading ) );
     fixture._pTarget->setCatalog( &fixture._catalog ); // 지역 카탈로그를 가리킨 채 남기지 않는다
     SW_EXPECT_NEAR( 100.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ), 1.0e-4f );
-    SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pTarget->effects().getCount() );
 }
 
 /** @brief [AbilitySystemTest] 결함: 세이브 · 리플레이 키의 주기 타이머 · 남은 시간을 정의와 대조하지 않아 조작한 값이 갱신 루프를 멈추지 않게 했다 — 정의의 주기 · 지속보다 큰 타이머는 거절한다 */
@@ -401,7 +401,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsEffectTimersOutsideTheDefinition )
     SW_EXPECT_LOG( "AbilitySystemComponent.SavedEffectTimerOutOfRange" );
     SW_EXPECT_FALSE( StateIO::readInPlace( *fixture._pTarget, reading ) );
     fixture._pTarget->setCatalog( &fixture._catalog );
-    SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pTarget->effects().getCount() );
 }
 
 /** @brief [AbilitySystemTest] 결함: 세이브의 스택 수를 정의와 대조하지 않아 쌓지 않는 이펙트가 스택 3 으로 걸려 모디파이어가 세 배가 됐다 — 정의의 상한을 넘는 스택은 거절한다 */
@@ -420,7 +420,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsStackCountOverTheDefinition )
     {
         handle = fixture._pSource->applyEffectToSelf( hashed_string( "GE_Poison" ) );
     }
-    SW_REQUIRE_EQUAL( 3, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pSource, handle ) );
+    SW_REQUIRE_EQUAL( 3, fixture._pSource->effects().getStackCount( handle ) );
     Archive written;
     StateIO::writeObject( *fixture._pSource, written );
     fixture._pSource->setCatalog( &fixture._catalog );
@@ -429,7 +429,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsStackCountOverTheDefinition )
     Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_LOG( "AbilitySystemComponent.SavedEffectStackOutOfRange" );
     SW_EXPECT_FALSE( StateIO::readInPlace( *fixture._pTarget, reading ) );
-    SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pTarget->effects().getCount() );
 }
 
 SW_TEST_FILE_END()

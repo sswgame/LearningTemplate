@@ -111,12 +111,12 @@ SW_TEST_CASE( SpellbookTest, CastPaysManaAndKeepsComposedDuration )
     const float32 cost = fixture._pBook->getSpellCost();
 
     SW_REQUIRE_TRUE( SpellbookComponentTestAccess::cast( *fixture._pBook ) );
-    SW_EXPECT_NEAR( 100.0f - cost, fixture._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_NEAR( 100.0f - cost, fixture._pAbility->attributes().findBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
     SW_EXPECT_NEAR( 140.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbility, GameSeconds{ 4.0f } ); // 정의의 1 초가 아니라 만든 5 초
-    SW_EXPECT_EQUAL( 1u, fixture._pAbility->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1u, fixture._pAbility->effects().getCount() );
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbility, GameSeconds{ 2.0f } );
-    SW_EXPECT_EQUAL( 0u, fixture._pAbility->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbility->effects().getCount() );
 }
 
 SW_TEST_CASE( SpellbookTest, CastWithoutEnoughManaSpendsNothing )
@@ -127,8 +127,8 @@ SW_TEST_CASE( SpellbookTest, CastWithoutEnoughManaSpendsNothing )
     SW_REQUIRE_TRUE( fixture._pBook->getSpellCost() > 100.0f );
 
     SW_EXPECT_TRUE( SpellbookComponentTestAccess::cast( *fixture._pBook ) == false );
-    SW_EXPECT_NEAR( 100.0f, fixture._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
-    SW_EXPECT_EQUAL( 0u, fixture._pAbility->getActiveEffectCount() );
+    SW_EXPECT_NEAR( 100.0f, fixture._pAbility->attributes().findBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbility->effects().getCount() );
 }
 
 SW_TEST_CASE( SpellbookTest, ShoutNeedsLearnedWordsAndRests )

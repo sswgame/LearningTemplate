@@ -88,7 +88,7 @@ namespace sw
         const ActiveEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
                                                  const vector<ActiveEffectHandle>& listClaimed )
         {
-            for ( const unique_ptr<ActiveEffect>& pEffect : ability.getActiveEffects() )
+            for ( const unique_ptr<ActiveEffect>& pEffect : ability.effects().getList() )
             {
                 const bool bSame = pEffect->_bPendingRemove == SW_FALSE && pEffect->_spec._context._sourceName == source && pEffect->_spec._pDef->_id == effectID;
                 if ( bSame && VectorUtil::contains( listClaimed, pEffect->_handle ) == false )
@@ -378,14 +378,14 @@ namespace sw
             return;
         }
         if ( _bStarted == SW_TRUE && _effectRemovedSubscription.isActive() == false )
-            _effectRemovedSubscription = pAbility->registerEffectRemoved( SW_DELEGATE_METHOD( AbilitySystemComponent::EffectDelegate, &CharacterEquipmentComponent::handleEffectRemoved, this ) );
+            _effectRemovedSubscription = pAbility->events().registerEffectRemoved( SW_DELEGATE_METHOD( AbilitySystemComponent::EffectDelegate, &CharacterEquipmentComponent::handleEffectRemoved, this ) );
         _bSyncingEffects = SW_TRUE;
         vector<ActiveEffectHandle> listKept;
         syncStatEffect( *pAbility, listKept );
         syncWornEffects( *pAbility, listKept );
         // 새 것을 모두 건 뒤에 남는 것을 거둔다 — 먼저 거두면 최대치가 잠깐 내려가 체력이 잘린 채 남는다.
         vector<ActiveEffectHandle> listStale;
-        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->effects().getList() )
         {
             const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
             if ( bEquipment && VectorUtil::contains( listKept, pEffect->_handle ) == false )
@@ -440,7 +440,7 @@ namespace sw
             for ( const ItemStatAttributeDef& mapping : _equipment->getCatalog().getStatAttributes() )
             {
                 const float32 value = stats.getValue( mapping._id );
-                if ( MathUtil::abs( value ) <= MathUtil::kLooseEpsilon || ability.hasAttribute( mapping._attribute ) == false )
+                if ( MathUtil::abs( value ) <= MathUtil::kLooseEpsilon || ability.attributes().has( mapping._attribute ) == false )
                     continue;
                 AbilityEffectModifier modifier;
                 modifier._attribute                    = mapping._attribute;
@@ -488,7 +488,7 @@ namespace sw
             return 0;
         const hashed_string statSource( kStatSource );
         int32               count = 0;
-        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->effects().getList() )
         {
             const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
             if ( bEquipment && pEffect->_spec._context._sourceName != statSource )
