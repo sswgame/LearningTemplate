@@ -146,10 +146,10 @@ namespace sw
         NetHandleResult dispatch( NetPeerRole role, const NetMessageContext& context, const uint8* pData, int32 size );
         /**
          * @brief @p peers 에 쌓인 연결 사건과 받은 메시지를 모두 꺼내 사건부터 나눠 줍니다. 반환값은 꺼낸 메시지 수입니다.
-         * @param pOutUnhandled 처리기가 없는 메시지를 뒤에 붙입니다(nullptr 이면 버립니다).
+         * @param pOutListUnhandled 처리기가 없는 메시지를 뒤에 붙입니다(nullptr 이면 버립니다).
          * @param pOutListEvent 꺼낸 사건을 뒤에 붙입니다(처리기 말고도 게임이 알아야 할 때 씁니다).
          */
-        int32 poll( INetPeers& peers, vector<ReceivedMessage>* pOutUnhandled = nullptr, vector<NetEndpointEvent>* pOutListEvent = nullptr );
+        int32 poll( INetPeers& peers, vector<ReceivedMessage>* pOutListUnhandled = nullptr, vector<NetEndpointEvent>* pOutListEvent = nullptr );
         /**
          * @brief 서버가 받은 메시지를 보낸 연결을 뺀 모두에게 받은 채널 그대로 다시 보냅니다. 클라이언트에서는 하지 않고 0을 반환합니다. 반환값은 보낸 수입니다.
          * @details 처리기 안에서 부른다(@p context 의 메시지 바이트는 처리기 호출 동안만 유효하다).

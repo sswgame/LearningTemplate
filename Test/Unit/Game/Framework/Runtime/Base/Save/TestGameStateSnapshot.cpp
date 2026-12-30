@@ -95,7 +95,7 @@ namespace
         static inline sw::vector<uint8> s_listRestoredPair{};
 
         static uint8 makeOwnerByte( const sw::Component& component ) { return static_cast<uint8>( component.getOwner().getName().c_str()[0] ); }
-        static bool  write( sw::Component& component, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pObjectIDRecord*/ )
+        static bool  write( sw::Component& component, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pListObjectIDRecord*/ )
         {
             outBytes.assign( 1, makeOwnerByte( component ) );
             return true;
@@ -106,7 +106,7 @@ namespace
             s_listRestoredPair.push_back( bytes.size() == 1 ? bytes[0] : uint8{ 0 } );
         }
         /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
-        static bool writeFailing( sw::Component& /*component*/, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pObjectIDRecord*/ )
+        static bool writeFailing( sw::Component& /*component*/, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pListObjectIDRecord*/ )
         {
             outBytes.clear();
             return false;
@@ -122,7 +122,7 @@ namespace
         static inline uint64 s_restoredOwnerID{ 0 };
         static inline uint64 s_restoredUnknownID{ 0 };
 
-        static bool write( sw::Component& component, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pObjectIDRecord*/ )
+        static bool write( sw::Component& component, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pListObjectIDRecord*/ )
         {
             sw::Archive archive;
             sw::StateIO io( archive );

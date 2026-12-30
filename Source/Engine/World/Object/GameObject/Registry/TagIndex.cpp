@@ -134,18 +134,18 @@ namespace sw
         if ( listRequired.empty() )
             return;
         // 잠그지 않는다 — 스냅샷은 내면 고치지 않는다(파일 머리말의 "세대 스냅샷").
-        const Snapshot&            snapshot  = getSnapshot();
-        const vector<GameObject*>* pSmallest = nullptr;
+        const Snapshot&            snapshot      = getSnapshot();
+        const vector<GameObject*>* pListSmallest = nullptr;
         for ( const TagID& tag : listRequired )
         {
             const auto bucketIt = snapshot._mapKeyToObject.find( tag.getID() );
             if ( bucketIt == snapshot._mapKeyToObject.end() )
                 return;
-            if ( pSmallest == nullptr || bucketIt->second->size() < pSmallest->size() )
-                pSmallest = bucketIt->second.get();
+            if ( pListSmallest == nullptr || bucketIt->second->size() < pListSmallest->size() )
+                pListSmallest = bucketIt->second.get();
         }
         const bool bCheckOtherTags = listRequired.size() > 1;
-        for ( GameObject* pObject : *pSmallest )
+        for ( GameObject* pObject : *pListSmallest )
         {
             const bool bSkipObject = pObject->isPendingDestroy() || ( bCheckOtherTags && pObject->getTags().hasAllTags( required ) == false );
             if ( bSkipObject == false )

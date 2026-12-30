@@ -349,10 +349,10 @@ namespace sw
             }
 
             /**
-             * @brief `makeWeldedGeometry` 의 몸입니다. @p pOnlyWeighted 가 있으면 그 가중치가 0 이 아닌 이름의 모프 타깃만 펴고, 없으면 모든 타깃을 폅니다.
+             * @brief `makeWeldedGeometry` 의 몸입니다. @p pListOnlyWeighted 가 있으면 그 가중치가 0 이 아닌 이름의 모프 타깃만 펴고, 없으면 모든 타깃을 폅니다.
              * @details 타깃 하나는 형상 정점 수만큼 위치 · 노멀 델타를 편 배열이다. 몸처럼 타깃이 많은 메시에서 걸지 않을 타깃까지 펴면 그것이 용접 비용의 대부분이다.
              */
-            static void weldMesh( const Mesh& mesh, const vector_reference<const RigNamedWeight>* pOnlyWeighted, AppearanceGeometry& outGeometry )
+            static void weldMesh( const Mesh& mesh, const vector_reference<const RigNamedWeight>* pListOnlyWeighted, AppearanceGeometry& outGeometry )
             {
                 outGeometry.clear();
                 const vector<MeshVertex>&     listVertex = mesh.getCPUView().getVertices();
@@ -387,7 +387,7 @@ namespace sw
                 outGeometry._listMorph.reserve( mesh.getMorphTargetCount() );
                 for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
                 {
-                    if ( pOnlyWeighted != nullptr && isBaked( target._name, *pOnlyWeighted ) == false )
+                    if ( pListOnlyWeighted != nullptr && isBaked( target._name, *pListOnlyWeighted ) == false )
                         continue;
                     AppearanceGeometry::MorphTarget morph;
                     morph._name = target._name;

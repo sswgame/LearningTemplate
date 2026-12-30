@@ -62,7 +62,7 @@ namespace sw
         , _pInput{ nullptr }
         , _keyboardFocus{}
         , _shownOutputRevision{ 0 }
-        , _arrActionName{}
+        , _listActionName{}
         , _layerName{}
         , _bOpen{ SW_FALSE }
         , _bShellMapChecked{ SW_FALSE }
@@ -113,7 +113,7 @@ namespace sw
         if ( validateConsoleActions( shellMap ) )
         {
             const auto wasTriggered = [this, &shellMap]( const utf8* DevConsoleActions::* pAction )
-            { return shellMap.wasActionTriggered( _arrActionName[DevConsoleActionRows::getIndex( kDevConsoleActions, pAction )] ); };
+            { return shellMap.wasActionTriggered( _listActionName[DevConsoleActionRows::getIndex( kDevConsoleActions, pAction )] ); };
             const bool bToggle = wasTriggered( &DevConsoleActions::_pToggle );
             const bool bClose  = isOpen() && wasTriggered( &DevConsoleActions::_pClose );
             if ( bToggle || bClose )
@@ -227,11 +227,11 @@ namespace sw
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo", "Shell input map has no '%#' layer - the dev console cannot be opened with keys", DefaultInputActions::Layer::kDevConsole );
             _bShellMapComplete = SW_FALSE;
         }
-        _arrActionName.clear();
+        _listActionName.clear();
         for ( const utf8* const pActionName : DevConsoleActionRows::view( kDevConsoleActions ) )
         {
-            _arrActionName.push_back( hashed_string( pActionName ) );
-            if ( shellMap.getDef().hasAction( _arrActionName.back() ) )
+            _listActionName.push_back( hashed_string( pActionName ) );
+            if ( shellMap.getDef().hasAction( _listActionName.back() ) )
                 continue;
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo2", "Shell input map has no '%#' action - the dev console cannot be opened with keys", pActionName );
             _bShellMapComplete = SW_FALSE;

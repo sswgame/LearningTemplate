@@ -186,23 +186,23 @@ namespace sw
              */
             static void scheduleLevels( const vector<RenderGraph::Node>& listNode, DependencyGraph& graph, vector<vector<hashed_string>>& outListLevel )
             {
-                deque<size_t> queueReady;
+                deque<size_t> listReady;
                 for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
                 {
                     if ( graph._listInDegree[nodeIndex] == 0 )
-                        queueReady.push_back( nodeIndex );
+                        listReady.push_back( nodeIndex );
                 }
 
-                while ( queueReady.empty() == false )
+                while ( listReady.empty() == false )
                 {
-                    const size_t           levelSize = queueReady.size();
+                    const size_t           levelSize = listReady.size();
                     vector<hashed_string>& listLevel = outListLevel.emplace_back();
                     listLevel.reserve( levelSize );
 
                     for ( size_t levelSlot = 0; levelSlot < levelSize; ++levelSlot )
                     {
-                        const size_t nodeIndex = queueReady.front();
-                        queueReady.pop_front();
+                        const size_t nodeIndex = listReady.front();
+                        listReady.pop_front();
                         listLevel.push_back( listNode[nodeIndex]._name );
 
                         for ( size_t consumerIndex : graph._listAdjacent[nodeIndex] )
@@ -211,7 +211,7 @@ namespace sw
                             if ( degree > 0 )
                                 --degree;
                             if ( degree == 0 )
-                                queueReady.push_back( consumerIndex );
+                                listReady.push_back( consumerIndex );
                         }
                     }
                 }

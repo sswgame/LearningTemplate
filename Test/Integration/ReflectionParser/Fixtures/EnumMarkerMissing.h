@@ -1,5 +1,5 @@
-// EXPECT-ERROR: ENUM( Count = Total ) 가 가리키는 열거자가 'sw::fixture::UncountedPhase' 에 없다
-// EXPECT-ERROR: ENUM( Invalid = Missing ) 가 가리키는 열거자가 'sw::fixture::UnmarkedPhase' 에 없다
+// EXPECT-ERROR: ENUM( Count = 'Total' ) 가 가리키는 열거자가 'sw::fixture::UncountedPhase' 에 없다
+// EXPECT-ERROR: ENUM( Invalid = 'Missing' ) 가 가리키는 열거자가 'sw::fixture::UnmarkedPhase' 에 없다
 #pragma once
 #include "Core/Base/TypeAliases.h"
 

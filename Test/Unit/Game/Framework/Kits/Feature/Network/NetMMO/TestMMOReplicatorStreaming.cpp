@@ -214,7 +214,7 @@ namespace
             float3{  5.0f, 0.0f, 10.0f},
             float3{150.0f, 0.0f, 10.0f}
         };
-        bool _arrClientStreams[kClientCount]{ true, true };
+        bool _arrClientStreamEnabled[kClientCount]{ true, true };
 
         [[nodiscard]] bool initialize()
         {
@@ -308,7 +308,7 @@ namespace
                     {
                         SW_EXPECT_TRUE( NetHandleResult::Malformed != test::NetTestUtil::dispatchTo( _arrView[index], connectionID, buffer, channel ) );
                     }
-                    if ( _arrClientStreams[index] )
+                    if ( _arrClientStreamEnabled[index] )
                     {
                         // 클라이언트 원점 = 자기 아바타(카메라 자리, 격자 로딩 반경)
                         SceneStreamingSubsystem& clientStreaming = getStreaming( *_arrClientScene[index] );
@@ -588,7 +588,7 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_REQUIRE_TRUE( fixture._arrView[1].setWorld( worldB, MMOReplicatorStreamingTestInternal::makeViewConfig() ) );
 
     // 1) A 는 셀 0(x 5), B 는 셀 7(x 150). B 의 클라이언트 씬은 아직 스트리밍하지 않는다(셀이 늦게 오른다).
-    fixture._arrClientStreams[1] = false;
+    fixture._arrClientStreamEnabled[1] = false;
     fixture.runTicks( 10 );
     // 서버: A 둘레 25 m = 셀 0 · 1, B 둘레 = 셀 6 · 7 · 8 — 합집합만 올랐다.
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ) | ( 1u << 6 ) | ( 1u << 7 ) | ( 1u << 8 ), NetMMOStreamingFixture::collectLoadedMask( fixture._serverScene ) );
@@ -607,7 +607,7 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( fixture._arrView[1] ) );
 
     // 2) B 의 셀이 오르면 보류가 풀려 보인다.
-    fixture._arrClientStreams[1] = true;
+    fixture._arrClientStreamEnabled[1] = true;
     fixture.runTicks( 3 );
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( fixture._arrView[1] ) );
     SW_EXPECT_TRUE( fixture._arrView[1].findNetObject( NetMMOStreamingFixture::kAvatarB ) != nullptr );

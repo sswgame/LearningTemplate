@@ -348,11 +348,11 @@ namespace sw
     {
         for ( uint32 index = kPriorityCount; index > 0; --index )
         {
-            deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
-            while ( queue.empty() == false )
+            deque<shared_ptr<AsyncReadRequest>>& listRequest = _arrQueue[index - 1];
+            while ( listRequest.empty() == false )
             {
-                shared_ptr<AsyncReadRequest> pRequest = std::move( queue.front() );
-                queue.pop_front();
+                shared_ptr<AsyncReadRequest> pRequest = std::move( listRequest.front() );
+                listRequest.pop_front();
                 if ( pRequest->_state.load( std::memory_order_acquire ) != AsyncReadState::Queued )
                     continue; // 큐에 있는 동안 취소했다(`cancel`) — 그 전달은 취소가 이미 냈다
                 pRequest->_state.store( AsyncReadState::InFlight, std::memory_order_release );

@@ -13,8 +13,8 @@ namespace sw
     /** @brief 시각 하나의 앞뒤 프레임입니다. 몸마다 같으므로 `collectAt` 은 한 번만 찾는다. */
     struct LagCompensationHistory::FramePair
     {
-        const vector<LagRecord>* _pLow{ nullptr };
-        const vector<LagRecord>* _pHigh{ nullptr };
+        const vector<LagRecord>* _pListLow{ nullptr };
+        const vector<LagRecord>* _pListHigh{ nullptr };
         uint32                   _lowTick{ 0 };
         uint32                   _highTick{ 0 };
         float64                  _tick{ 0.0 }; ///< 기억 범위로 자른 시각
@@ -56,11 +56,11 @@ namespace sw
         const uint32 newestTick = _listFrame.getNewest();
         const uint32 oldestTick = _listFrame.computeOldest();
         FramePair    frames;
-        frames._tick     = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
-        frames._lowTick  = static_cast<uint32>( frames._tick ); // 기억 범위(uint32 틱)로 잘랐다
-        frames._highTick = MathUtil::min( newestTick, frames._lowTick + 1u );
-        frames._pLow     = _listFrame.find( frames._lowTick );
-        frames._pHigh    = _listFrame.find( frames._highTick );
+        frames._tick      = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
+        frames._lowTick   = static_cast<uint32>( frames._tick ); // 기억 범위(uint32 틱)로 잘랐다
+        frames._highTick  = MathUtil::min( newestTick, frames._lowTick + 1u );
+        frames._pListLow  = _listFrame.find( frames._lowTick );
+        frames._pListHigh = _listFrame.find( frames._highTick );
         return frames;
     }
 
@@ -69,8 +69,8 @@ namespace sw
         const optional<FramePair> frames = findFrames( tick );
         if ( frames.has_value() == false )
             return false;
-        const LagRecord* pLowRecord  = frames->_pLow != nullptr ? findRecord( *frames->_pLow, netObjectID ) : nullptr;
-        const LagRecord* pHighRecord = frames->_pHigh != nullptr ? findRecord( *frames->_pHigh, netObjectID ) : nullptr;
+        const LagRecord* pLowRecord  = frames->_pListLow != nullptr ? findRecord( *frames->_pListLow, netObjectID ) : nullptr;
+        const LagRecord* pHighRecord = frames->_pListHigh != nullptr ? findRecord( *frames->_pListHigh, netObjectID ) : nullptr;
         return tryInterpolate( *frames, pLowRecord, pHighRecord, outRecord );
     }
 
@@ -104,8 +104,8 @@ namespace sw
 
     void LagCompensationHistory::collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const
     {
-        const vector<LagRecord>*  pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
-        const optional<FramePair> found   = pNewest != nullptr ? findFrames( tick ) : nullopt;
+        const vector<LagRecord>*  pListNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
+        const optional<FramePair> found       = pListNewest != nullptr ? findFrames( tick ) : nullopt;
         if ( found.has_value() == false )
         {
             outListRecord.clear();
@@ -117,12 +117,12 @@ namespace sw
         size_t lowCursor    = 0;
         size_t highCursor   = 0;
         size_t writtenCount = 0;
-        for ( const LagRecord& current : *pNewest )
+        for ( const LagRecord& current : *pListNewest )
         {
             if ( current._netObjectID == ignoreNetObjectID )
                 continue;
-            const LagRecord* pLowRecord  = findRecordFrom( frames._pLow, lowCursor, current._netObjectID );
-            const LagRecord* pHighRecord = findRecordFrom( frames._pHigh, highCursor, current._netObjectID );
+            const LagRecord* pLowRecord  = findRecordFrom( frames._pListLow, lowCursor, current._netObjectID );
+            const LagRecord* pHighRecord = findRecordFrom( frames._pListHigh, highCursor, current._netObjectID );
             if ( outListRecord.size() <= writtenCount )
                 outListRecord.emplace_back();
             if ( tryInterpolate( frames, pLowRecord, pHighRecord, outListRecord[writtenCount] ) )
@@ -131,13 +131,13 @@ namespace sw
         outListRecord.resize( writtenCount );
     }
 
-    const LagRecord* LagCompensationHistory::findRecordFrom( const vector<LagRecord>* pFrame, size_t& inoutCursor, uint32 netObjectID )
+    const LagRecord* LagCompensationHistory::findRecordFrom( const vector<LagRecord>* pListFrame, size_t& inoutCursor, uint32 netObjectID )
     {
-        if ( pFrame == nullptr )
+        if ( pListFrame == nullptr )
             return nullptr;
-        const LagRecord* pFound = inoutCursor < pFrame->size() && ( *pFrame )[inoutCursor]._netObjectID == netObjectID ? &( *pFrame )[inoutCursor] : findRecord( *pFrame, netObjectID );
+        const LagRecord* pFound = inoutCursor < pListFrame->size() && ( *pListFrame )[inoutCursor]._netObjectID == netObjectID ? &( *pListFrame )[inoutCursor] : findRecord( *pListFrame, netObjectID );
         if ( pFound != nullptr )
-            inoutCursor = static_cast<size_t>( pFound - pFrame->data() ) + 1;
+            inoutCursor = static_cast<size_t>( pFound - pListFrame->data() ) + 1;
         return pFound;
     }
 

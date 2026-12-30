@@ -15,7 +15,7 @@ namespace sw
      */
     struct SocketPoseView
     {
-        vector_reference<const CharacterBoneArray* const> _listUnitBones{};
+        vector_reference<const CharacterBoneArray* const> _listUnitBoneArray{};
         vector_reference<const float4x4>                  _listUnitWorld{};
     };
 

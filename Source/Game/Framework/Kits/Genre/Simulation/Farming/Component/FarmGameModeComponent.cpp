@@ -184,7 +184,7 @@ namespace sw
         , _field{}
         , _shipment{}
         , _listSeed{}
-        , _arrButtonName{}
+        , _listButtonName{}
         , _arrToolButtonName{}
         , _playerPosition{ _playerStart }
         , _shippingBinPosition{}
@@ -201,7 +201,7 @@ namespace sw
     {
         for ( const utf8* const pButtonName : FarmButtonRows::view( kFarmButtons ) )
         {
-            _arrButtonName.push_back( hashed_string( pButtonName ) );
+            _listButtonName.push_back( hashed_string( pButtonName ) );
         }
         for ( size_t toolIndex = 0; toolIndex < kEnumCount<FarmTool>; ++toolIndex )
         {
@@ -456,7 +456,7 @@ namespace sw
         optional<int32> arrButtonIndex[FarmButtonRows::kCount];
         for ( size_t buttonIndex = 0; buttonIndex < FarmButtonRows::kCount; ++buttonIndex )
         {
-            arrButtonIndex[buttonIndex] = pawn.findButton( _arrButtonName[buttonIndex] );
+            arrButtonIndex[buttonIndex] = pawn.findButton( _listButtonName[buttonIndex] );
         }
         const auto wasTriggered = [&intent, &arrButtonIndex]( const utf8* FarmButtons::* pButton )
         { return intent.wasTriggered( arrButtonIndex[FarmButtonRows::getIndex( kFarmButtons, pButton )] ); };

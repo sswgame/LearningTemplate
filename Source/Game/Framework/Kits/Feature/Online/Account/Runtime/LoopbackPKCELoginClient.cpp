@@ -38,7 +38,7 @@ namespace sw
     LoopbackPKCELoginClient::LoopbackPKCELoginClient( ClockReference clock )
         : _redirectServer{ clock }
         , _httpClient{ clock }
-        , _listProviderSettings{}
+        , _listProviderDesc{}
         , _listPending{}
         , _exchangeTable{}
         , _resultBuffer{}
@@ -55,13 +55,13 @@ namespace sw
 
     bool LoopbackPKCELoginClient::initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
                                               const StreamTransportDesc& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
-                                              const vector<ProviderDesc>& listProviderSettings, Duration redirectRequestTimeout )
+                                              const vector<ProviderDesc>& listProviderDesc, Duration redirectRequestTimeout )
     {
         if ( pProvider == nullptr || pBrowser == nullptr )
             return false;
-        _pProvider            = pProvider;
-        _pBrowser             = pBrowser;
-        _listProviderSettings = listProviderSettings;
+        _pProvider        = pProvider;
+        _pBrowser         = pBrowser;
+        _listProviderDesc = listProviderDesc;
         HTTPServer::Desc serverSettings; // 127.0.0.1:0 으로 연다. 다른 기계에서 닿지 않고 포트는 OS 가 고른다
         serverSettings._requestTimeout = redirectRequestTimeout;
         if ( _redirectServer.initialize( std::move( serverTransport ), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &LoopbackPKCELoginClient::onHTTPRequest, this ) ) == false )
@@ -241,7 +241,7 @@ namespace sw
 
     const LoopbackPKCELoginClient::ProviderDesc* LoopbackPKCELoginClient::findSettings( string_view provider ) const
     {
-        return VectorUtil::findBy<&ProviderDesc::_provider>( _listProviderSettings, provider );
+        return VectorUtil::findBy<&ProviderDesc::_provider>( _listProviderDesc, provider );
     }
 
     bool LoopbackPKCELoginClient::tryMakeRandomText( int32 byteCount, SecretText& outText )

@@ -427,7 +427,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, SurfaceVelocityDoesNotScaleWithTheFrame
     using Internal = CharacterCommandStoreTestInternal;
     constexpr uint32  kStepCount          = 60;
     constexpr float32 kSurfaceSpeed       = 2.0f;
-    constexpr uint32  kArrFramesPerStep[] = { 1, 4 };
+    constexpr uint32  kArrFrameCountPerStep[] = { 1, 4 };
     float32           arrCarried[]        = { 0.0f, 0.0f };
     for ( uint32 index = 0; index < 2; ++index )
     {
@@ -435,7 +435,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, SurfaceVelocityDoesNotScaleWithTheFrame
         CharacterControllerComponent* pRider = Internal::addCharacter( manager, "Rider", float3{ 0.0f, 50.0f, 0.0f } );
         SW_REQUIRE_NOT_NULL( pRider );
         manager.beginPlay();
-        const uint32  framesPerStep = kArrFramesPerStep[index];
+        const uint32  framesPerStep = kArrFrameCountPerStep[index];
         const float32 frame         = Internal::kFrame / static_cast<float32>( framesPerStep );
         for ( uint32 frameIndex = 0; frameIndex < kStepCount * framesPerStep; ++frameIndex )
         {

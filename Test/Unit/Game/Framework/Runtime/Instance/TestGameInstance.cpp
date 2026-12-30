@@ -70,8 +70,8 @@ namespace
         uint32                         getShutdownCount() const { return _shutdownCount; }
         uint32                         getFirstSceneCount() const { return _firstSceneCount; }
         const sw::SubsystemCollection& getOwnScope() { return getGameScope(); }
-        /** @brief 파생 프레임 훅이 불린 차례를 @p pOrder 에 적습니다. */
-        void recordUpdateOrder( sw::vector<sw::string>* pOrder ) { _pUpdateOrder = pOrder; }
+        /** @brief 파생 프레임 훅이 불린 차례를 @p pListOrder 에 적습니다. */
+        void recordUpdateOrder( sw::vector<sw::string>* pListOrder ) { _pListUpdateOrder = pListOrder; }
 
     protected:
         bool loadGameSettings() override
@@ -110,8 +110,8 @@ namespace
         void onUpdate( sw::GameSeconds deltaTime ) override
         {
             (void)deltaTime;
-            if ( _pUpdateOrder != nullptr )
-                _pUpdateOrder->push_back( "derived" );
+            if ( _pListUpdateOrder != nullptr )
+                _pListUpdateOrder->push_back( "derived" );
         }
 
     private:
@@ -135,7 +135,7 @@ namespace
         uint32                           _shutdownCount;
         uint32                           _firstSceneCount{ 0 };
         LifecycleTestStep                _step;
-        sw::vector<sw::string>*          _pUpdateOrder{ nullptr };
+        sw::vector<sw::string>*          _pListUpdateOrder{ nullptr };
     };
 
     /** @brief 모듈이 게임 인스턴스 범위에 등록한 부분들이 불린 차례입니다. 테스트 범위에 걸고 부분이 찾아 적는다(등록은 기본 생성이라 넘길 자리가 없다). */

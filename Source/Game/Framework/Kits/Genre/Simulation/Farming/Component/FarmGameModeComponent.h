@@ -287,7 +287,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
         PROPERTY( NoSave )
-        vector<hashed_string> _arrButtonName; ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
+        vector<hashed_string> _listButtonName; ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
         PROPERTY( NoSave )
         EnumArray<FarmTool, hashed_string> _arrToolButtonName; ///< 도구를 고르는 폰 버튼의 해시 이름(생성자가 도구 표에서 짓는다)
         PROPERTY( RuntimeState )

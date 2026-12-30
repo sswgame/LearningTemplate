@@ -202,15 +202,15 @@ SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
     constexpr size_t                listSize = sizeof( sw::vector<sw::NestedInner> );
     const sw::NestedContainerDesc   listOfB{ sw::ContainerCategory::Sequence, nullptr, "swtest::LeafCycleB", nullptr, pList->_container._pWrapper, nullptr };
     const sw::NestedContainerDesc   listOfA{ sw::ContainerCategory::Sequence, nullptr, "swtest::LeafCycleA", nullptr, pList->_container._pWrapper, nullptr };
-    const sw::PropertyDesc          arrPropertiesA[] = {
+    const sw::PropertyDesc          arrPropertyA[] = {
         { "_listB", "vector<swtest::LeafCycleB>", 0u, nullptr, &listOfB },
         { "_leaf", "int32", listSize },
     };
-    const sw::PropertyDesc arrPropertiesB[] = {
+    const sw::PropertyDesc arrPropertyB[] = {
         { "_listA", "vector<swtest::LeafCycleA>", 0u, nullptr, &listOfA },
     };
-    registry.registerType( sw::TypeDesc{ "LeafCycleA", "swtest::LeafCycleA", "", "TestLeafCycle", listSize + sizeof( int32 ) }.withProperties( arrPropertiesA ) );
-    registry.registerType( sw::TypeDesc{ "LeafCycleB", "swtest::LeafCycleB", "", "TestLeafCycle", listSize }.withProperties( arrPropertiesB ) );
+    registry.registerType( sw::TypeDesc{ "LeafCycleA", "swtest::LeafCycleA", "", "TestLeafCycle", listSize + sizeof( int32 ) }.withProperties( arrPropertyA ) );
+    registry.registerType( sw::TypeDesc{ "LeafCycleB", "swtest::LeafCycleB", "", "TestLeafCycle", listSize }.withProperties( arrPropertyB ) );
     const sw::TypeInfo* pA = registry.findType( sw::hashed_string( "swtest::LeafCycleA" ) );
     const sw::TypeInfo* pB = registry.findType( sw::hashed_string( "swtest::LeafCycleB" ) );
     SW_REQUIRE_NOT_NULL( pA );

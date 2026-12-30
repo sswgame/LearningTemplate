@@ -25,7 +25,7 @@ namespace sw
 
     AchievementTracker::AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
         : _listUnlocked{}
-        , _mapWatchers{}
+        , _mapWatcher{}
         , _statSubscription{}
         , _unlockMulticast{}
         , _catalog{ catalog }
@@ -37,7 +37,7 @@ namespace sw
         {
             for ( const AchievementCondition& condition : listAchievement[index]._listCondition )
             {
-                VectorUtil::addUnique( _mapWatchers[condition._statID], index );
+                VectorUtil::addUnique( _mapWatcher[condition._statID], index );
             }
         }
         _statSubscription = stats.registerChangeListener( SW_DELEGATE_METHOD( PlayerStats::ChangeDelegate, &AchievementTracker::onStatChanged, this ) );
@@ -124,8 +124,8 @@ namespace sw
     {
         if ( _platform.setStat( change._id.c_str(), PlayerStats::toCount( change._newValue ) ) == false )
             SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedStat", "Platform '%#' refused stat '%#'", _platform.getStoreName(), change._id.c_str() );
-        const auto itWatchers = _mapWatchers.find( change._id );
-        if ( itWatchers == _mapWatchers.end() )
+        const auto itWatchers = _mapWatcher.find( change._id );
+        if ( itWatchers == _mapWatcher.end() )
             return;
         const vector<AchievementDef>& listAchievement = _catalog.getAchievements();
         for ( const uint32 index : itWatchers->second )

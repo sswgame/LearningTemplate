@@ -599,7 +599,7 @@ namespace sw
         void applyMeshletJobs();
         /** @brief 배치 @p batchIndex 를 meshlet 단위로 걸러도 되는지입니다(불투명 · 정적 · 머티리얼 define · 올라간 meshlet). */
         bool isMeshletBatch( uint32 batchIndex ) const;
-        /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
+        /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgument` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
         /**
          * @brief 움직임 기록을 한 걸음 나아가게 합니다(CPU 만, 올리기는 `uploadMotionHistory`). 스냅샷마다 한 번 부른다(내용이 그대로여도). 멈춘 물체의 지난 행렬이 이번 것이 되어야 속도가 0 이 된다.
@@ -704,7 +704,7 @@ namespace sw
         /// @brief 슬롯마다 LOD 전환 상태 구간의 내용이 정해지지 않았으면 1 입니다(버퍼를 새로 만들었거나 구간이 옮겨졌다). 다음 컬링이 비운다(`takeLODStateReset`).
         ///        칸을 다른 물체가 받은 것은 상태에 함께 적은 차례(`GPUInstance::_slotSerial`)로 컬링이 알아채므로 배치를 다시 나눠도 비우지 않는다.
         vector<uint8>                         _listLODStateUndefined = vector<uint8>( static_cast<size_t>( kCullSlotsPerView ), SW_TRUE );
-        vector<RHIDrawIndexedIndirectCommand> _listScratchSlotArgs;                                                                            ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
+        vector<RHIDrawIndexedIndirectCommand> _listScratchSlotArgument;                                                                        ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
         vector<GPUCullSlotVisibility>         _listSlotVisibility = vector<GPUCullSlotVisibility>( static_cast<size_t>( kCullSlotsPerView ) ); ///< 슬롯마다의 패스 · 레이어(`setCullSlots`, 길이가 슬롯 수)
         CPUFilteredSlots                      _cpuFiltered;                                                                                    ///< 컬링이 없는 길의 슬롯별 목록과 버퍼(`getCPUFilteredInstanceList`)
         RHIStructuredBuffer                   _batchInfo;

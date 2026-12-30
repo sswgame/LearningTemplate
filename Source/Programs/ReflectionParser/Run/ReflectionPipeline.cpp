@@ -1082,9 +1082,9 @@ namespace sw
             appendPaths( record._manifest->_listDependency );
             for ( const uint64 listHash : record._manifest->_listSharedDependency )
             {
-                const vector<ManifestDependency>* pShared = uniqueListHash.insert( listHash ).second ? _sharedDependency.find( listHash ) : nullptr;
-                if ( pShared != nullptr ) // 읽지 못한 목록은 이번 실행에 실패한 입력의 옛 스탬프만 가리킨다 - 실패는 이미 오류로 셌다
-                    appendPaths( *pShared );
+                const vector<ManifestDependency>* pListShared = uniqueListHash.insert( listHash ).second ? _sharedDependency.find( listHash ) : nullptr;
+                if ( pListShared != nullptr ) // 읽지 못한 목록은 이번 실행에 실패한 입력의 옛 스탬프만 가리킨다 - 실패는 이미 오류로 셌다
+                    appendPaths( *pListShared );
             }
         }
         if ( _pParams->_bFlagOps )

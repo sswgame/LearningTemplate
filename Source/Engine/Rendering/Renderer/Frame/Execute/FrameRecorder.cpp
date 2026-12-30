@@ -106,8 +106,8 @@ namespace sw
         span<const uint32>                                 _listVariant{};        ///< 배치 번호 → 변형 조건 번호
         vector_reference<const GPUMeshBatchBinding>        _listBinding{};        ///< `_listBatch` 와 같은 구간의 렌더 쪽 값(`GPUScene::getOpaqueBatchBindings`)
         vector_reference<const GPUTransparentParticleSlot> _listParticleSlot{};
-        const vector<uint32>*                              _pOrder{ nullptr }; ///< 추가 뷰의 투명 패스가 도는 배치 순서(없으면 배치 번호 순서)
-        RHIPipelineStateHandle                             _boundPSO{ 0 };     ///< 묶음이 슬롯 1 과 함께 건 PSO(배치마다 다를 수 있어 바뀔 때만 다시 건다). 패스 PSO 로 채우지 않는다 — 첫 묶음이 슬롯 1 을 걸어야 한다
+        const vector<uint32>*                              _pListOrder{ nullptr }; ///< 추가 뷰의 투명 패스가 도는 배치 순서(없으면 배치 번호 순서)
+        RHIPipelineStateHandle                             _boundPSO{ 0 };         ///< 묶음이 슬롯 1 과 함께 건 PSO(배치마다 다를 수 있어 바뀔 때만 다시 건다). 패스 PSO 로 채우지 않는다 — 첫 묶음이 슬롯 1 을 걸어야 한다
         RHIBufferHandle                                    _boundVertexBuffer{ 0 };
         RHIBufferHandle                                    _slotStream{ 0 }; ///< 인스턴스 슬롯 스트림(슬롯 1)
         RHIBufferHandle                                    _argsBuffer{ 0 }; ///< 모든 컬링 슬롯의 간접 인자
@@ -2483,13 +2483,13 @@ namespace sw
     FrameRecorder::DrawGroup FrameRecorder::countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const
     {
         const uint32 batchCount = static_cast<uint32>( state._listBatch.size() );
-        const uint32 batchIndex = ( state._pOrder != nullptr ) ? ( *state._pOrder )[orderIndex] : orderIndex;
+        const uint32 batchIndex = ( state._pListOrder != nullptr ) ? ( *state._pListOrder )[orderIndex] : orderIndex;
         uint32       groupCount = 1;
         while ( orderIndex + groupCount < batchCount )
         {
             if ( state._bMerge == false )
                 return DrawGroup{ groupCount, DrawGroupBreak::NoMultiDraw };
-            const uint32 nextBatchIndex = ( state._pOrder != nullptr ) ? ( *state._pOrder )[orderIndex + groupCount] : orderIndex + groupCount;
+            const uint32 nextBatchIndex = ( state._pListOrder != nullptr ) ? ( *state._pListOrder )[orderIndex + groupCount] : orderIndex + groupCount;
             // 다음 입자의 자리가 묶음 안에 들면 멀티 드로우 묶음을 그 자리에서 끊는다.
             const bool bParticleInside = bDrawsParticles && state._particleSlotCursor < state._listParticleSlot.size() &&
                                          state._listParticleSlot[state._particleSlotCursor]._drawPosition <= orderIndex + groupCount;
@@ -2519,7 +2519,7 @@ namespace sw
                 inoutState._boundPSO          = nullptr;
                 inoutState._boundVertexBuffer = nullptr;
             }
-            const uint32               batchIndex       = ( inoutState._pOrder != nullptr ) ? ( *inoutState._pOrder )[orderIndex] : orderIndex;
+            const uint32               batchIndex       = ( inoutState._pListOrder != nullptr ) ? ( *inoutState._pListOrder )[orderIndex] : orderIndex;
             const GPUMeshBatch&        head             = inoutState._listBatch[batchIndex];
             const GPUMeshBatchBinding& headBinding      = inoutState._listBinding[batchIndex];
             const bool                 bHeadNotDrawable = headBinding.hasGeometry() == false || head.hasDrawSlots() == false || shouldDrawBatchInPass( *inoutState._pMaterialFilter, head, headBinding ) == false ||
@@ -2595,7 +2595,7 @@ namespace sw
         const bool bExtraView     = isRenderingExtraView();
         const bool bUsesViewOrder = bTransparentPass && bExtraView && _pActiveView->_listTransparentBatchOrder.size() == state._listBatch.size();
         if ( bUsesViewOrder )
-            state._pOrder = &_pActiveView->_listTransparentBatchOrder;
+            state._pListOrder = &_pActiveView->_listTransparentBatchOrder;
         // 인스턴스 슬롯 스트림(슬롯 1). 씬 드로우는 모두 이 스트림에서 자기 자리를 읽는다 — PSO 를 걸 때마다 메시 스트림과 함께 다시 건다(drawBatchGroup).
         // 컬링 없는 백엔드의 추가 뷰는 꼬리를 그 뷰 순서로 다시 놓은 자기 스트림을 쓴다(GPU 정렬 백엔드는 늘 공용 스트림).
         state._slotStream = ( bExtraView && _pActiveView->_bUsesViewSlotStream == SW_TRUE ) ? _pActiveView->_instanceSlotStream._buffer : _state._gpuScene.getInstanceSlotStream();

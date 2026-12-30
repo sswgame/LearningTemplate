@@ -94,10 +94,10 @@ SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
  */
 SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
 {
-    const uint32 arrChannels[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
+    const uint32 arrChannelMask[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
     for ( const ShadingModelID shadingModelID : EnumRange<ShadingModelID>{} )
     {
-        for ( const uint32 channels : arrChannels )
+        for ( const uint32 channels : arrChannelMask )
         {
             const float32 encoded   = shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( shadingModelID ), channels );
             const float32 quantized = static_cast<float32>( MathUtil::roundToInt<uint32>( encoded * 255.0f ) ) / 255.0f; // RGBA8 에 적고 읽은 값

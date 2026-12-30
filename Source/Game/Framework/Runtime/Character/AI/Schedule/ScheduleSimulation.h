@@ -345,8 +345,8 @@ namespace sw
         // 상태
         ScheduleLocation computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const;
         NPCSchedulePhase computePhase( const NPCState& npc, int32 segmentIndex, float32 minuteOfDay, float32& outFraction ) const;
-        /** @brief 구간의 @p fraction 지점입니다. 위치는 @p pKnownRoute 가 있으면 그 점 목록으로, 없으면 계획 경로를 만들어 잰다. 지역은 늘 계획 경로의 것이다. */
-        ScheduleLocation        computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction, const vector<float3>* pKnownRoute ) const;
+        /** @brief 구간의 @p fraction 지점입니다. 위치는 @p pListKnownRoute 가 있으면 그 점 목록으로, 없으면 계획 경로를 만들어 잰다. 지역은 늘 계획 경로의 것이다. */
+        ScheduleLocation        computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction, const vector<float3>* pListKnownRoute ) const;
         bool                    isAttendeePresent( int32 npcIndex, int32 appointmentIndex ) const;
         const ScheduleLocation& getStartLocation( const NPCState& npc, int32 segmentIndex ) const;
 

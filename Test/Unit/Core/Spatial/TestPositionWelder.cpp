@@ -112,14 +112,14 @@ SW_TEST_CASE( PositionWelderTest, SameInputGivesSameOutput )
     {
         listPosition.push_back( sw::float3{ static_cast<float32>( step ) * 0.5e-5f, 0.25f, -0.25f } );
     }
-    const sw::span<const sw::float3> input{ listPosition.data(), listPosition.size() };
+    const sw::span<const sw::float3> listInput{ listPosition.data(), listPosition.size() };
 
     sw::PositionWelder welderA;
     sw::vector<uint32> listRemapA;
-    welderA.weldAll( input, listRemapA );
+    welderA.weldAll( listInput, listRemapA );
     sw::PositionWelder welderB;
     sw::vector<uint32> listRemapB;
-    welderB.weldAll( input, listRemapB );
+    welderB.weldAll( listInput, listRemapB );
 
     SW_REQUIRE_EQUAL( listRemapA.size(), listRemapB.size() );
     for ( size_t index = 0; index < listRemapA.size(); ++index )

@@ -27,7 +27,7 @@ namespace
         context._weather      = sw::hashed_string( "Sunny" );
         context._dayOfSeason  = 3;
         context._day          = 2;
-        context._pSeasonOrder = &listSeasonOrder;
+        context._pListSeasonOrder = &listSeasonOrder;
         context._phase        = sw::DayPhase::Day;
         return context;
     }
@@ -134,7 +134,7 @@ SW_TEST_CASE( ScheduleConditionTest, DateRangeAcrossSeasonsAndYear )
     SW_EXPECT_FALSE( winterBreak.matches( context ) );
 
     context._season       = sw::hashed_string( "Spring" );
-    context._pSeasonOrder = nullptr;
+    context._pListSeasonOrder = nullptr;
     SW_EXPECT_TRUE( winterBreak.evaluate( context ).hasFailed( sw::ScheduleConditionClause::DateRange ) );
 }
 

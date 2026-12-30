@@ -193,9 +193,9 @@ namespace sw
                 if ( pSchedule == nullptr )
                     return false;
                 // 날짜를 (계절 번호, 날) 열쇠로 바꿔 비교한다. 계절 순서를 모르면(문맥에 없으면) 거짓이다.
-                const optional<int32> currentSeason = findSeasonIndex( pSchedule->_pSeasonOrder, pSchedule->_season );
-                const optional<int32> fromSeason    = args._fromDay > 0 ? findSeasonIndex( pSchedule->_pSeasonOrder, args._fromSeason ) : optional<int32>{ 0 }; // 날이 없으면 쓰지 않는 칸이다
-                const optional<int32> toSeason      = args._toDay > 0 ? findSeasonIndex( pSchedule->_pSeasonOrder, args._toSeason ) : optional<int32>{ 0 };
+                const optional<int32> currentSeason = findSeasonIndex( pSchedule->_pListSeasonOrder, pSchedule->_season );
+                const optional<int32> fromSeason    = args._fromDay > 0 ? findSeasonIndex( pSchedule->_pListSeasonOrder, args._fromSeason ) : optional<int32>{ 0 }; // 날이 없으면 쓰지 않는 칸이다
+                const optional<int32> toSeason      = args._toDay > 0 ? findSeasonIndex( pSchedule->_pListSeasonOrder, args._toSeason ) : optional<int32>{ 0 };
                 const bool            bSeasonsKnown = currentSeason.has_value() && fromSeason.has_value() && toSeason.has_value();
                 if ( bSeasonsKnown == false )
                     return false;
@@ -362,7 +362,7 @@ namespace sw
         _day                    = day;
         _dayOfSeason            = day % rules._daysPerSeason + 1;
         _season                 = seasonCount != 0 ? rules._listSeason[static_cast<size_t>( ( day / rules._daysPerSeason ) % seasonCount )] : hashed_string{};
-        _pSeasonOrder           = &rules._listSeason;
+        _pListSeasonOrder       = &rules._listSeason;
     }
 
     void ScheduleConditionContext::fillGameplayContext( GameplayContext& outContext ) const

@@ -946,14 +946,14 @@ namespace sw
         return NPCSchedulePhase::Traveling;
     }
 
-    ScheduleLocation ScheduleSimulation::computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction, const vector<float3>* pKnownRoute ) const
+    ScheduleLocation ScheduleSimulation::computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction, const vector<float3>* pListKnownRoute ) const
     {
         const ScheduleSegment&  segment = npc._listSegment[static_cast<size_t>( segmentIndex )];
         const ScheduleLocation& from    = getStartLocation( npc, segmentIndex );
-        if ( pKnownRoute == nullptr )
+        if ( pListKnownRoute == nullptr )
             return _services._pPlanning->computeLocationAt( from, segment._target, fraction );
         ScheduleLocation location;
-        location._position = ISchedulePathing::computePointAlong( *pKnownRoute, fraction );
+        location._position = ISchedulePathing::computePointAlong( *pListKnownRoute, fraction );
         location._area     = _services._pPlanning->computeAreaAt( from, segment._target, fraction );
         return location;
     }

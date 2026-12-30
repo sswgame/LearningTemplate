@@ -103,9 +103,9 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
     sw::StringBuilder<>::emplaceFormatTo( listLongerName, "-%#Name", userSettingsFile );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::findSharedStateArgument( listLongerName ).has_value() );
 
-    sw::vector<sw::string> listSettings;
-    sw::StringBuilder<>::emplaceFormatTo( listSettings, "-%#=a.json", userSettingsFile );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( listSettings ).has_value() );
+    sw::vector<sw::string> listArgument;
+    sw::StringBuilder<>::emplaceFormatTo( listArgument, "-%#=a.json", userSettingsFile );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( listArgument ).has_value() );
 }
 
 /**

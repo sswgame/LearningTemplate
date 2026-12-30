@@ -398,9 +398,9 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAt
     SkeletonMirrorBoneMap boneMap;
     boneMap.setTable( table );
     Skeleton              skeleton = Util::makeArmSkeleton();
-    const vector<uint32>* pFirst   = boneMap.getOrCreateBoneMap( skeleton, "arms" );
-    SW_REQUIRE_NOT_NULL( pFirst );
-    SW_EXPECT_EQUAL( 2u, ( *pFirst )[1] );
+    const vector<uint32>* pListFirst   = boneMap.getOrCreateBoneMap( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pListFirst );
+    SW_EXPECT_EQUAL( 2u, ( *pListFirst )[1] );
 
     // 같은 객체에 본 차례가 다른 스켈레톤을 담는다(척추가 앞).
     Skeleton reordered;
@@ -409,11 +409,11 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAt
     (void)reordered.addBone( hashed_string( "arm_l" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
     (void)reordered.addBone( hashed_string( "arm_r" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
     skeleton                     = reordered;
-    const vector<uint32>* pAgain = boneMap.getOrCreateBoneMap( skeleton, "arms" );
-    SW_REQUIRE_NOT_NULL( pAgain );
-    SW_EXPECT_EQUAL( 1u, ( *pAgain )[1] ); // 척추는 자기 자신
-    SW_EXPECT_EQUAL( 3u, ( *pAgain )[2] );
-    SW_EXPECT_EQUAL( 2u, ( *pAgain )[3] );
+    const vector<uint32>* pListAgain = boneMap.getOrCreateBoneMap( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pListAgain );
+    SW_EXPECT_EQUAL( 1u, ( *pListAgain )[1] ); // 척추는 자기 자신
+    SW_EXPECT_EQUAL( 3u, ( *pListAgain )[2] );
+    SW_EXPECT_EQUAL( 2u, ( *pListAgain )[3] );
 }
 
 /**
@@ -503,8 +503,8 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( *table, Util::kArmMirrorTable, "arms" ) );
     SkeletonMirrorBoneMap boneMap;
     boneMap.setTable( table );
-    const vector<uint32>* pMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
-    SW_REQUIRE_NOT_NULL( pMirrored );
+    const vector<uint32>* pListMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pListMirrored );
 
     Util::RecordingSampler sampler;
     AnimationParameterSet  parameter;
@@ -513,7 +513,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     params._pSampler          = &sampler;
     params._pParameter        = &parameter;
     params._pSkeleton         = &skeleton;
-    params._pListMirroredBone = pMirrored;
+    params._pListMirroredBone = pListMirrored;
 
     // 레퍼런스 포즈는 거울상이라 그대로다.
     sampler._pose.setToReference( skeleton );
@@ -539,9 +539,9 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 
     // 표를 다시 읽으면(내용 토큰이 바뀐다) 짝 번호 표를 다시 만든다 — 짝이 없어진 표는 모든 본이 자기 자신이다.
     SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( *table, "<SkeletonMirrorTable><_listPair></_listPair></SkeletonMirrorTable>", "arms" ) );
-    pMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
-    SW_REQUIRE_NOT_NULL( pMirrored );
-    SW_EXPECT_EQUAL( 1u, ( *pMirrored )[1] );
+    pListMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pListMirrored );
+    SW_EXPECT_EQUAL( 1u, ( *pListMirrored )[1] );
 }
 
 /**
@@ -634,10 +634,10 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
     shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
     SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( *table, Util::kArmMirrorTable, "arms" ) );
     SkeletalMeshMirrorTestAccess::setMirrorTable( *pMesh, table );
-    const vector<uint32>* pMirrored = pMesh->getOrCreateMirroredBones();
-    SW_REQUIRE_NOT_NULL( pMirrored );
-    SW_EXPECT_EQUAL( 2u, ( *pMirrored )[1] );
-    SW_EXPECT_EQUAL( 1u, ( *pMirrored )[2] );
+    const vector<uint32>* pListMirrored = pMesh->getOrCreateMirroredBones();
+    SW_REQUIRE_NOT_NULL( pListMirrored );
+    SW_EXPECT_EQUAL( 2u, ( *pListMirrored )[1] );
+    SW_EXPECT_EQUAL( 1u, ( *pListMirrored )[2] );
 
     // 다른 스켈레톤(짝 본이 없다)으로 바꾸면 다시 만들다 오류 — 한 번만 알리고 없음이다.
     pMesh->setSkeleton( make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) ) );

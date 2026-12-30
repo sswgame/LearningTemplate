@@ -424,8 +424,8 @@ namespace sw
         /** @brief CPU 시뮬레이션의 입자입니다. GPU 시뮬레이션이면 nullptr 입니다. */
         const vector<GPUParticle>* findCPUParticles() const
         {
-            const shared_ptr<const vector<GPUParticle>>* pShared = std::get_if<shared_ptr<const vector<GPUParticle>>>( &_source );
-            return pShared != nullptr ? pShared->get() : nullptr;
+            const shared_ptr<const vector<GPUParticle>>* pListShared = std::get_if<shared_ptr<const vector<GPUParticle>>>( &_source );
+            return pListShared != nullptr ? pListShared->get() : nullptr;
         }
         /** @brief GPU 시뮬레이션의 요청입니다. CPU 시뮬레이션이면 nullptr 입니다. */
         const VFXGPUEmitterRequest* findGPURequest() const { return std::get_if<VFXGPUEmitterRequest>( &_source ); }

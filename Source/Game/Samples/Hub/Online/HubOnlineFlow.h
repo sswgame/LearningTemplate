@@ -191,7 +191,7 @@ namespace sw
         /** @brief 매치 세션의 걸음입니다. */
         HubMatchState getMatchState() const;
         /** @brief 마지막으로 받은 순위표 상위 목록입니다. */
-        const vector<LeaderboardEntry>& getTopKills() const { return _listTopKills; }
+        const vector<LeaderboardEntry>& getTopKills() const { return _listTopKill; }
         /** @brief 서버가 적용했다고 답한 점수 제출 수입니다. */
         int32 getSubmittedScoreCount() const { return _submittedScoreCount; }
         /** @brief 순위표가 클라이언트 제출이라 거절한 수입니다. */
@@ -218,7 +218,7 @@ namespace sw
     private:
         vector<AccountClientReply>              _listReplyScratch;
         vector<AccountRevokedPush>              _listRevokedScratch;
-        vector<LeaderboardEntry>                _listTopKills;
+        vector<LeaderboardEntry>                _listTopKill;
         vector<AccountSanctionView>             _listSanction;
         HubSessionKickClient                    _sessionKick; ///< 게임 서버 세션의 명단 · 내보낸 사유
         LoginServiceResult                      _lastAccountResult;

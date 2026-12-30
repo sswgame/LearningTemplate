@@ -621,7 +621,7 @@ namespace sw
         {
             GameObjectManager*         _pManager{ nullptr };
             const SceneTransformWrite* _pWrite{ nullptr };
-            const vector<uint32>*      _pBucket{ nullptr };
+            const vector<uint32>*      _pListBucket{ nullptr };
             atomic<uint32>             _changedCount{ 0 };
 
             void applyRange( uint32 start, uint32 end )
@@ -629,7 +629,7 @@ namespace sw
                 uint32 bucketChanged = 0;
                 for ( uint32 bucket = start; bucket < end; ++bucket )
                 {
-                    for ( const uint32 writeIndex : std::as_const( _pBucket[bucket] ) )
+                    for ( const uint32 writeIndex : std::as_const( _pListBucket[bucket] ) )
                     {
                         const SceneTransformWrite& write         = _pWrite[writeIndex];
                         SceneComponent*            pScene        = SceneTransformHierarchyInternal::resolveSceneComponent( *_pManager, write._handle );
@@ -643,9 +643,9 @@ namespace sw
             }
         };
         BucketWriteJob job{};
-        job._pManager = &manager;
-        job._pWrite   = pWrite;
-        job._pBucket  = _listBatchBucket.data();
+        job._pManager    = &manager;
+        job._pWrite      = pWrite;
+        job._pListBucket = _listBatchBucket.data();
         EngineThreadAccess::parallelFor( bucketCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BucketWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }

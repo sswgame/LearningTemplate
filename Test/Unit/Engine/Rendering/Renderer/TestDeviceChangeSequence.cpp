@@ -41,13 +41,13 @@ namespace
             return sequence;
         }
 
-        /** @brief 기록이 @p expected 와 같은 낱말 · 같은 순서인지입니다. */
-        static bool isSameOrder( const vector<const utf8*>& listEvent, std::initializer_list<const utf8*> expected )
+        /** @brief 기록이 @p listExpected 와 같은 낱말 · 같은 순서인지입니다. */
+        static bool isSameOrder( const vector<const utf8*>& listEvent, std::initializer_list<const utf8*> listExpected )
         {
-            if ( listEvent.size() != expected.size() )
+            if ( listEvent.size() != listExpected.size() )
                 return false;
             size_t index = 0;
-            for ( const utf8* pExpected : expected )
+            for ( const utf8* pExpected : listExpected )
             {
                 if ( listEvent[index] != pExpected )
                     return false;

@@ -425,12 +425,12 @@ namespace sw
         const bool bInvalidReported = bCountMissing && enumInfo._invalidEnumerator == enumInfo._countEnumerator; // Invalid 를 적지 않으면 Count 의 이름을 물려받는다
         if ( bCountMissing )
         {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMCountNotFound", enumInfo._site, "ENUM( Count = %# ) 가 가리키는 열거자가 '%#' 에 없다.", enumInfo._countEnumerator, enumInfo._fullyQualifiedName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMCountNotFound", enumInfo._site, "ENUM( Count = '%#' ) 가 가리키는 열거자가 '%#' 에 없다.", enumInfo._countEnumerator, enumInfo._fullyQualifiedName );
             bValid = false;
         }
         if ( bInvalidMissing && bInvalidReported == false )
         {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMInvalidNotFound", enumInfo._site, "ENUM( Invalid = %# ) 가 가리키는 열거자가 '%#' 에 없다.", enumInfo._invalidEnumerator, enumInfo._fullyQualifiedName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMInvalidNotFound", enumInfo._site, "ENUM( Invalid = '%#' ) 가 가리키는 열거자가 '%#' 에 없다.", enumInfo._invalidEnumerator, enumInfo._fullyQualifiedName );
             bValid = false;
         }
         const bool bNeedsForwardDeclaration = enumInfo._bIsBitFlag && enumInfo._bNamespaceScope == SW_TRUE;

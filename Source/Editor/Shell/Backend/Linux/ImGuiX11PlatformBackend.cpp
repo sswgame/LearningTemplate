@@ -381,8 +381,8 @@ namespace sw::editor
             }
             // `_MOTIF_WM_HINTS` 의 다섯 칸(flags · functions · decorations · input_mode · status) - flags 의 1 번 비트가 "decorations 칸을 봐라" 이고 그 값 0 이 장식 없음이다. EWMH 에는 장식을 끄는 힌트가 없어 GLFW · SDL · Godot 모두 이것을 쓴다.
             constexpr long kMotifHintsDecorations = 1L << 1;
-            const long     arrMotifHints[5]       = { kMotifHintsDecorations, 0, 0, 0, 0 };
-            XChangeProperty( _pDisplay, window, motifHints, motifHints, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrMotifHints ), 5 );
+            const long     arrMotifHintField[5]   = { kMotifHintsDecorations, 0, 0, 0, 0 };
+            XChangeProperty( _pDisplay, window, motifHints, motifHints, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrMotifHintField ), 5 );
         }
 
         /** @brief 아직 매핑하지 않은 창의 `_NET_WM_STATE` 를 @p flags 가 켜는 원자들로 통째로 씁니다(없으면 빈 목록 — 매핑 전에는 속성으로 쓰고 매핑 뒤에는 `sendStateChange`). */

@@ -63,8 +63,8 @@ namespace sw
         struct FramePair;
 
         static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID );
-        /** @brief @p pFrame 에서 @p inoutCursor 칸을 먼저 보고 아니면 처음부터 찾습니다. 찾으면 커서를 그다음 칸으로 옮깁니다. 몸 id 는 한 프레임 안에서 유일하다(`record` 의 계약). */
-        static const LagRecord* findRecordFrom( const vector<LagRecord>* pFrame, size_t& inoutCursor, uint32 netObjectID );
+        /** @brief @p pListFrame 에서 @p inoutCursor 칸을 먼저 보고 아니면 처음부터 찾습니다. 찾으면 커서를 그다음 칸으로 옮깁니다. 몸 id 는 한 프레임 안에서 유일하다(`record` 의 계약). */
+        static const LagRecord* findRecordFrom( const vector<LagRecord>* pListFrame, size_t& inoutCursor, uint32 netObjectID );
         /** @brief @p tick 의 앞뒤 프레임입니다. 기록이 없으면 비어 있습니다. */
         [[nodiscard]] optional<FramePair> findFrames( float64 tick ) const;
         /** @brief 앞뒤 프레임의 같은 몸 @p pLowRecord · @p pHighRecord 를 보간합니다(`trySampleAt` 의 몸통). 그 시각에 없던 몸이면 false 입니다. */
