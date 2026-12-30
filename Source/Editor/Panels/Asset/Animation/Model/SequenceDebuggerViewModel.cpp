@@ -7,7 +7,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
+#include "Dev/Tools/Diagnostics/Interface/SequencePlaybackHistory.h"
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"

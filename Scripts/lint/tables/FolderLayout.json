@@ -56,7 +56,6 @@
         "Test/Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/TestLedgerStore.cpp": "키트의 `LedgerAuditReport` 로 원장을 감사한다",
         "Test/Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/TestServiceMailStore.cpp": "키트의 `LedgerAuditReport` 로 원장을 감사한다",
         "Test/Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/TestServiceStore.cpp": "키트의 `ServiceIdempotency` 가 있어야 돈다",
-        "Test/Unit/Game/Framework/Plugin/Editor/NetSimulation/TestNetSimulationEditorSubsystem.cpp": "표본 게임(`Sample/`)을 함께 쓴다(Model 은 Sample 을 include 하지 못한다)",
         "Test/Unit/Game/Framework/Runtime/Online/Bus/Server/TestServerBus.cpp": "서버 구현(`CacheServerBus` · `LocalServerBus`)으로 버스를 본다",
         "Test/Unit/Game/Framework/Runtime/Online/HTTP/TestHTTPClient.cpp": "GameFramework 의 서비스 찾기(`GameInstanceSubsystem::findSubsystem`)를 쓴다"
     },

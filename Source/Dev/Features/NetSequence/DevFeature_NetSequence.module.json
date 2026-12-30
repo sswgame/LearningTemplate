@@ -1,0 +1,19 @@
+{
+    "_name": "DevFeature_NetSequence",
+    "_type": "DevFeature",
+    "_description": "키트 Game_NetSequence 의 개발 몫 — 본보기 게임 `Sample: cutscene`(서버 판정 · 그 플레이어만 / 전원 · 늦게 들어온 클라이언트 · 건너뛰기 검증)을 한 프로세스 재생의 게임 목록(`NetSimulationGameRegistry`)에 올린다",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_NetSequence"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev"
+    ],
+    "_listTarget": [
+        "Client"
+    ]
+}

@@ -1,14 +1,14 @@
 #include "pch.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
-#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
+#include "Dev/Tools/Diagnostics/Interface/SequencePlaybackHistory.h"
 
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/SequenceNetSimulationGame.h"
+#include "Dev/Features/NetSequence/SequenceNetSimulationGame.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -23,7 +23,7 @@
 SW_TEST_FILE_BEGIN( TestSequenceNetSimulation )
 
 // SequenceNetSimulationTest — 컷씬 재생 복제(Game_NetSequence)를 화면 없는 하니스(서버 1 + 클라이언트 N)로 본다: 서버만 판정, 전원 재생 · 늦게 들어온 클라이언트는 서버 프레임부터,
-// 그 플레이어만 재생과 플레이어별 진행 플래그, 건너뛰기 요청은 소유 연결로 검증(에디터 케이스).
+// 그 플레이어만 재생과 플레이어별 진행 플래그, 건너뛰기 요청은 소유 연결로 검증.
 
 using namespace sw;
 

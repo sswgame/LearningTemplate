@@ -117,24 +117,16 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 # 에디터 확장 모듈(종류 `EditorExtension`)에서 View 가드를 받지 않는 폴더 · .cpp(Source 기준) → 까닭. 확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고
 # (`<확장>PanelView` 부분이 짓는다) 여기 오른 것만 확장 본체가 짓는다. 파일을 하나도 빼지 않는 줄은 구성이 멈춘다.
 [extensionViewExempt]
-"Game/Framework/Kits/Feature/Network/NetSequence/Editor" = "샘플 게임과 테스트뿐이고 패널 View 가 없다"
-"Game/Framework/Kits/Genre/Casual/HideSeek/Editor" = "샘플 게임과 테스트뿐이고 패널 View 가 없다"
 "Game/Framework/Plugin/Editor/NetSimulation/NetSimulationWatches.cpp" = "감시 값 등록 줄"
-"Game/Framework/Plugin/Editor/NetSimulation/Sample" = "샘플 게임이라 씬을 만든다"
 "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "자체 테스트 단계"
-"Game/Framework/Kits/Feature/World/Housing/Editor" = "맵 검사와 뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
 "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp" = "맥락 메뉴 명령 등록 줄"
-"Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.cpp" = "배치 미리보기 서브시스템이라 씬을 쥔다"
 "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "자체 테스트 단계"
-"Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp" = "뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
 "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "자체 테스트 단계"
 "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "자체 테스트 단계"
-"Game/Framework/Plugin/Editor/GameplayTools/World" = "스플라인 시각화와 그 테스트라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
-"Game/Framework/Plugin/Editor/GameplayTools/Zone" = "구역 인스펙터와 그 테스트라 컴포넌트를 쥔다. 아직 ViewModel 로 나누지 않았다"
 "Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 
 # MVVM Model · ViewModel(`Model` 폴더의 파일)은 View 헤더를 include 하지 못한다. View 헤더는 모든 에디터 층에서 `Model` 폴더 밖에 있는 헤더이고,

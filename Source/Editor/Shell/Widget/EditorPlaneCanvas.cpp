@@ -131,10 +131,29 @@ namespace sw::editor
         ImGui::GetWindowDrawList()->AddRect( ImVec2( screenMin._x, screenMin._y ), ImVec2( screenMax._x, screenMax._y ), color );
     }
 
+    void EditorPlaneCanvas::drawFilledRectangle( const float2& min, const float2& max, uint32 color ) const
+    {
+        const float2 screenMin = toScreen( float2{ min._x, max._y } );
+        const float2 screenMax = toScreen( float2{ max._x, min._y } );
+        ImGui::GetWindowDrawList()->AddRectFilled( ImVec2( screenMin._x, screenMin._y ), ImVec2( screenMax._x, screenMax._y ), color );
+    }
+
     void EditorPlaneCanvas::drawCircle( const float2& center, float32 radius, uint32 color ) const
     {
         const float2 screenCenter = toScreen( center );
         ImGui::GetWindowDrawList()->AddCircle( ImVec2( screenCenter._x, screenCenter._y ), radius * _scale, color, kCanvasCircleSegmentCount );
+    }
+
+    optional<float2> EditorPlaneCanvas::drawPressArea()
+    {
+        const float2 screenMin = toScreen( float2{ _viewMin._x, _viewMax._y } );
+        const float2 screenMax = toScreen( float2{ _viewMax._x, _viewMin._y } );
+        ImGui::SetCursorScreenPos( ImVec2( screenMin._x, screenMin._y ) );
+        (void)EditorWidgets::invisibleButton( "##press", EditorSize::measured( MathUtil::max( screenMax._x - screenMin._x, 1.0f ), MathUtil::max( screenMax._y - screenMin._y, 1.0f ) ) );
+        if ( EditorInputGUI::wasItemClicked() == false )
+            return nullopt;
+        const ImVec2 mouse = ImGui::GetMousePos();
+        return float2{ _viewMin._x + ( mouse.x - screenMin._x ) / _scale, _viewMax._y - ( mouse.y - screenMin._y ) / _scale };
     }
 
     EditorPlaneCanvas::HandleResult EditorPlaneCanvas::drawHandle( int32 handleID, const float2& position, bool bSelected )

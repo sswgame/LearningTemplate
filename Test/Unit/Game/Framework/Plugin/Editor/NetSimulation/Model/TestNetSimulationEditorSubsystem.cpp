@@ -3,10 +3,10 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/MultiplayerInProcessViewModel.h"
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimulationSampleGame.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -50,6 +50,12 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
 
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )
 {
+    // 본보기 게임은 다른 모듈(DevFeature_NetSimulation)이 올린다. 여기서는 만들어지지 않는 게임 하나를 올려 수 검사까지만 간다.
+    const NetSimulationGameEntry entry{ "NetSimulationEditorSubsystemTest", []() -> unique_ptr<INetSimulationGame>
+    { return nullptr; } };
+    const Subscription           registration = NetSimulationGameRegistry::subscribeEntry( &entry );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
     NetSimulationEditorSubsystem       session;
     NetSimulationEditorSubsystem::Desc settings;
     settings._gameName           = "no such game";
@@ -58,8 +64,7 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeav
     SW_EXPECT_TRUE( unknown.error().detail() == "no such game" );
     SW_EXPECT_FALSE( session.isRunning() );
 
-    settings._gameName = NetSimulationSampleGame::kName; // 이 확장이 올린다
-    SW_REQUIRE_NOT_NULL( NetSimulationGameRegistry::find( settings._gameName ) );
+    settings._gameName = entry._name;
     for ( const int32 clientCount : { 0, -1, NetSimulationEditorSubsystem::kMaxClients + 1 } )
     {
         settings._clientCount        = clientCount;
@@ -68,17 +73,6 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeav
         SW_EXPECT_FALSE( started.error().message().empty() );
         SW_EXPECT_FALSE( session.isRunning() );
     }
-}
-
-/** @brief 본보기 게임이 등록할 때 뷰포트에 아레나 전체를 잡아 준다(기본 조정 값의 아레나). */
-SW_TEST_CASE( NetSimulationEditorSubsystemTest, SampleGameFramesItsArena )
-{
-    const NetSimulationSampleGame::Settings settings;
-    const NetSimulationGameEntry*           pEntry = NetSimulationGameRegistry::find( NetSimulationSampleGame::kName );
-    SW_REQUIRE_NOT_NULL( pEntry );
-    SW_REQUIRE_TRUE( pEntry->_framing.has_value() );
-    SW_EXPECT_NEAR( settings._arenaHalfSize * 3.0f, pEntry->_framing->_distance, 0.001f );
-    SW_EXPECT_TRUE( pEntry->_framing->_floorSize > settings._arenaHalfSize * 2.0f ); // 바닥이 벽 밖으로 더 나간다
 }
 
 SW_TEST_FILE_END()

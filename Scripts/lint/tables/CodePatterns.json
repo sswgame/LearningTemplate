@@ -127,7 +127,7 @@
         "Source/Engine/Data/Content/AssetTypeRegistry.cpp|s_types": "정적 등록 표 — 본 목록과 거절 목록을 한 객체로 두어 함께 서고 함께 죽게 한다(내리기가 거절 목록을 다시 올린다). 목록 하나짜리 틀(SW_DEFINE_REGISTRY)로는 두 목록의 수명을 엮지 못한다.",
         "Source/Engine/Base/DevCallTable.h|s_table": "개발 구현의 표 — 런타임의 여러 층이 여러 스레드에서 문맥 없이 부르고 개발 모듈이 정적으로 거는 대상(Subscription::Target)을 한 구조체에 모은다. 상수 초기화이고 배포는 빈 형식이다. 대상을 더해도 이 줄은 늘지 않는다.",
         "Source/Engine/Rendering/Graphics/RHI/IShaderResourceSink.h|s_target": "RHI 알림 바닥 — 머티리얼 · 씬 · 바인더 · 구조 버퍼가 여러 스레드에서 문맥 없이 알린다. 개발 모듈이 첫 버퍼 앞에 거는 칸 하나(Subscription::Target)이고 배포는 빈 형식이다.",
-        "Source/Dev/Tools/Diagnostics/SequencePlaybackHistory.cpp|s_sequencePlaybackRecorder": "개발 구현의 표(DevCallTable)에 건 컷씬 기록 — 플레이어마다의 기록을 객체 멤버 대신 구현이 든다. 정적 등록자가 이 객체를 가리키고 이미지와 수명이 같다.",
+        "Source/Dev/Tools/Diagnostics/Interface/SequencePlaybackHistory.cpp|s_sequencePlaybackRecorder": "개발 구현의 표(DevCallTable)에 건 컷씬 기록 — 플레이어마다의 기록을 객체 멤버 대신 구현이 든다. 정적 등록자가 이 객체를 가리키고 이미지와 수명이 같다.",
         "Source/Dev/Tools/World/SceneLoadTimeRegistry.cpp|s_sceneLoadTimeRecorder": "개발 구현의 표(DevCallTable)에 건 로드 시간 — 씬 · 하위 레벨마다의 시각을 객체 멤버 대신 구현이 든다. 위와 같은 까닭이다.",
         "Source/Dev/Tools/World/ExternalObjectPoolRegistry.cpp|s_externalObjectPoolRecorder": "개발 구현의 표(DevCallTable)에 건 바깥 풀 사용량 — 매니저마다의 목록을 객체 멤버 대신 구현이 든다. 위와 같은 까닭이다.",
         "Source/Dev/Tools/Validation/StateRestoreValidator.cpp|s_stateRestoreValidator": "개발 구현의 표(DevCallTable)에 건 복원 검사 — 다시 세우기 앞의 바이트를 끝까지 든다. 위와 같은 까닭이다.",

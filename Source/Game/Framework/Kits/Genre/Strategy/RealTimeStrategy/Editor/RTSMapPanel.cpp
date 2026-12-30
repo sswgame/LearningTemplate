@@ -11,7 +11,7 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Widget/EditorPlaneCanvas.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -55,8 +55,9 @@ namespace sw::editor
             static ImU32 findCellColor( uint8 cell );
 
         private:
-            RTSMapViewModel        _viewModel;
-            RTSMapViewModel::State _viewState;
+            RTSMapViewModel          _viewModel;
+            RTSMapViewModel::State   _viewState;
+            EditorPlaneCanvas::State _mapState; ///< 지도 캔버스가 프레임 사이에 드는 칸
         };
     } // namespace
 
@@ -92,6 +93,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed )
         , _viewModel{}
         , _viewState{}
+        , _mapState{}
     {
     }
 
@@ -147,37 +149,31 @@ namespace sw::editor
 
     void RTSMapPanel::drawGrid()
     {
-        const ImVec2  area   = ImGui::GetContentRegionAvail();
-        const float32 cell   = MathUtil::max( 1.0f, MathUtil::min( area.x / static_cast<float32>( _viewState._width ), area.y / static_cast<float32>( _viewState._height ) ) );
-        const ImVec2  origin = ImGui::GetCursorScreenPos();
-        const ImVec2  size{ cell * static_cast<float32>( _viewState._width ), cell * static_cast<float32>( _viewState._height ) };
-        EditorWidgets::invisibleButton( "##RTSMapCanvas", EditorSize::measured( size ), ImGuiButtonFlags_MouseButtonLeft );
-        const bool bPressed = EditorInputGUI::wasItemClicked();
-        EditorAutomationTags::record( "rts.map.canvas" );
-
-        ImDrawList* pDraw = ImGui::GetWindowDrawList();
-        // 화면의 아래가 y 0 이다(월드 Z 가 위로 는다)
-        const auto computeCorner = [this, origin, cell]( int32 x, int32 y )
-        { return ImVec2{ origin.x + static_cast<float32>( x ) * cell, origin.y + static_cast<float32>( _viewState._height - 1 - y ) * cell }; };
+        const float2 mapSize{ static_cast<float32>( _viewState._width ), static_cast<float32>( _viewState._height ) };
+        // 창이 낮아도 칸 하나가 세로 1 px 아래로 줄지 않는다(넘치면 창이 스크롤된다)
+        EditorPlaneCanvas canvas( "##RTSMapCanvas", EditorHeight::measured( MathUtil::max( ImGui::GetContentRegionAvail().y, mapSize._y ) ), float2{}, mapSize, _mapState );
+        // 칸 (x, y) 는 평면의 [x, x + 1] × [y, y + 1] 이다 — 화면의 아래가 y 0 이다(월드 Z 가 위로 는다)
         for ( int32 y = 0; y < _viewState._height; ++y )
         {
             for ( int32 x = 0; x < _viewState._width; ++x )
             {
-                const ImVec2 corner = computeCorner( x, y );
-                pDraw->AddRectFilled( corner, ImVec2{ corner.x + cell, corner.y + cell }, findCellColor( _viewState._listCell[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
+                const float2 corner{ static_cast<float32>( x ), static_cast<float32>( y ) };
+                canvas.drawFilledRectangle( corner, float2{ corner._x + 1.0f, corner._y + 1.0f }, findCellColor( _viewState._listCell[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
             }
         }
         for ( const int2& start : _viewState._listStart )
         {
-            const ImVec2 corner = computeCorner( start._x, start._y );
-            pDraw->AddRect( corner, ImVec2{ corner.x + cell, corner.y + cell }, ImGui::GetColorU32( ImGuiCol_Text ) );
+            const float2 corner{ static_cast<float32>( start._x ), static_cast<float32>( start._y ) };
+            canvas.drawRectangle( corner, float2{ corner._x + 1.0f, corner._y + 1.0f }, ImGui::GetColorU32( ImGuiCol_Text ) );
         }
 
-        if ( bPressed )
+        const optional<float2> pressed = canvas.drawPressArea();
+        EditorAutomationTags::record( "rts.map.canvas" );
+        if ( pressed.has_value() )
         {
-            const ImVec2 mouse = ImGui::GetMousePos();
-            const int32  x     = static_cast<int32>( ( mouse.x - origin.x ) / cell );
-            const int32  y     = _viewState._height - 1 - static_cast<int32>( ( mouse.y - origin.y ) / cell );
+            // 맨 위 · 오른쪽 끝 픽셀은 값이 지도 크기와 같다 — 끝 칸으로 본다
+            const int32 x = MathUtil::clamp( static_cast<int32>( pressed->_x ), 0, _viewState._width - 1 );
+            const int32 y = MathUtil::clamp( static_cast<int32>( pressed->_y ), 0, _viewState._height - 1 );
             _viewModel.paintCell( int2{ x, y } );
         }
     }
