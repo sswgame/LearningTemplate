@@ -899,7 +899,7 @@ class RunTest(PreflightTest):
     def test_order_per_arguments(self) -> None:
         self.assertEqual(self.order(), [*self.BUILD, *self.REST, *self.AFTER, self.PERIODIC])
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST, self.PERIODIC])
-        self.assertLess(self.BUILD.index("-cook-development-shaders"), self.BUILD.index("startup-check"),"주 창은 구운 셰이더만 쓴다 - 굽기 전에 띄우면 셰이더를 바꾼 묶음의 기동 확인이 진다")
+        self.assertLess(self.BUILD.index("-cook-development-shaders"), self.BUILD.index("startup-check"), "주 창은 구운 셰이더만 쓴다 - 굽기 전에 띄우면 셰이더를 바꾼 묶음의 기동 확인이 진다")
         self.assertLess(self.BUILD.index("startup-check"), self.BUILD.index(self.COOK), "기동이 지면 App 을 띄우는 팩 굽기를 시작하지 않는다")
         inputs = ["--preset Ninja-Release", "-L import", "--preset Ninja-Release-Server"]   # 건너뛴 build 가 만드는 것 가운데 뒤 단계의 입력만, build 의 차례대로
         shipping = [*self.REST[:2], "shipping-check", *self.REST[2:]]
