@@ -27,6 +27,8 @@ from generators.generator_output import GeneratorError, add_source_table_argumen
 # — 그 형식의 `_base` 파일은 속성을 덮고 목록을 통째로 바꾼다.
 # ------------------------------------------------------------------------------
 REFLECT_MARKER = re.compile(r"\bREFLECT\s*\(")   # 표가 볼 글의 표지
+#: 글 처리기를 스스로 등록하는 형식(`SecretText`)은 칸이 있어도 데이터에 글 하나로 적혀 안쪽을 합치지 않는다(`ValueSerializer::findNestedObjectType` 이 nullptr).
+TEXT_VALUE_MARKER = "static void registerSerializeHandler("
 TEXT_KEY = "#text"   # `DataInheritanceSchema::kTextKey`
 BARE_TYPE = re.compile(r"(?:const\s+)?(?:\w+::)*(\w+)\s*&?")
 #: 원소를 차례로 드는 컨테이너 — 리플렉션의 `ContainerCategory::Sequence`(`optional` 도 원소 하나짜리 시퀀스다). 사전은 규칙에 들지 않는다.
@@ -34,6 +36,13 @@ SEQUENCE_TYPE = re.compile(r"(?:const\s+)?(?:\w+::)*(?:vector|array|deque|set|un
 CONTAINER_HEAD = re.compile(r"(?:const\s+)?(?:\w+::)*(?:vector|array|deque|set|unordered_set|optional|EnumArray|RingBuffer|map|unordered_map|hash_map)\s*<")
 
 Row = tuple[str, str, str, str]   # (형식, 칸, 열쇠, 칸의 형식)
+
+
+def _read_rule_schema(map_source: Mapping[str, str]) -> Schema:
+    """합칠 칸을 가진 형식만 담은 스키마. 글 하나로 적히는 형식(`TEXT_VALUE_MARKER`)은 뺀다."""
+    schema = read_schema(map_source)
+    schema.types = {name: item for name, item in schema.types.items() if TEXT_VALUE_MARKER not in map_source[item.path][item.body[0]:item.body[1]]}
+    return schema
 
 
 def _split_element(cpp_type: str) -> str | None:
@@ -87,10 +96,10 @@ def collect_rules(map_source: Mapping[str, str]) -> list[Row]:
     """소스 글(저장소 기준 경로 → 글)의 모든 리플렉션 형식의 규칙 줄. 형식 이름 차례다(C++ 가 이진 탐색한다).
 
     문서의 루트 이름은 형식 이름 하나라, 같은 이름의 두 형식이 규칙이 다르면 `GeneratorError` 다."""
-    schema = read_schema(map_source)
+    schema = _read_rule_schema(map_source)
     list_row = [row for type_name in sorted(schema.types) for row in _make_rows(schema, type_name)]
     for path, text in map_source.items():
-        for name, reflected in read_schema({path: text}).types.items():
+        for name, reflected in _read_rule_schema({path: text}).types.items():
             if reflected.path == schema.types[name].path:
                 continue
             shadow = Schema()

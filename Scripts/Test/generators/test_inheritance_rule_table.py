@@ -112,6 +112,28 @@ class CollectRulesTest(unittest.TestCase):
             ("Part", "", "", ""),
         ])
 
+    def test_type_written_as_one_text_is_not_merged_inside(self) -> None:
+        """글 처리기를 스스로 등록하는 형식은 칸이 있어도 합치지 않는다."""
+        secret = """
+REFLECT()
+class Secret
+{
+    REFLECT_BODY();
+    static void registerSerializeHandler( SerializeContext& context );
+    PROPERTY()
+    string _text;
+};
+
+REFLECT()
+struct Login
+{
+    REFLECT_BODY();
+    PROPERTY()
+    Secret _password;
+};
+"""
+        self.assertEqual(collect_rules({"Source/A.h": secret}), [("Login", "", "", "")])
+
     def test_same_name_with_another_rule_is_refused(self) -> None:
         other = "REFLECT()\nstruct Part\n{\n    REFLECT_BODY();\n    PROPERTY()\n    Named _owner;\n};\n"
         with self.assertRaises(GeneratorError):
