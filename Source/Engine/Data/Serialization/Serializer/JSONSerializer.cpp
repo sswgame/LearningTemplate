@@ -492,11 +492,11 @@ namespace sw
                 } );
             }
 
-            /** @brief 시간 길이 칸의 수 글 @p numberText 를 JSON 수로 @p parent 의 @p keyName 키에 씁니다(`requestTimeout: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다. */
-            static void writeKeyUnitNumber( JSONValue parent, string_view keyName, const string& numberText )
+            /** @brief 칸 글 @p fieldText(`true` · `1500`)를 JSON 값으로 @p parent 의 @p keyName 키에 씁니다(`requestTimeout: 1500`). 글은 XML 과 같은 것 하나다(`PropertySerializer::formatPropertyText`). */
+            static void writeFieldText( JSONValue parent, string_view keyName, const string& fieldText )
             {
                 JSONDocument parsed;
-                if ( numberText.empty() == false && parsed.tryParse( numberText ) )
+                if ( fieldText.empty() == false && parsed.tryParse( fieldText ) )
                     parent.set( keyName ).assignFrom( parsed.getRoot() );
             }
 
@@ -515,119 +515,68 @@ namespace sw
             /** @brief 칸 @p prop 하나를 @p parent 의 @p keyName 키에 씁니다. 키 이름은 부르는 쪽의 규칙이다(직렬화기는 칸 이름, `JSONFields` 는 속성 이름). */
             static void writeProperty( JSONValue parent, string_view keyName, const PropertyInfo& prop, const ObjectAddress instance, const SerializeContext& context )
             {
-                const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
-                switch ( PropertySerializer::classifyProperty( prop ) )
+                // optional 의 빈 값은 키를 쓰지 않는다 — 읽기가 없는 키를 빈 값으로 받는다(`applyPropertyDefault`).
+                if ( PropertySerializer::isOptionalEmpty( prop, instance ) )
+                    return;
+                if ( PropertySerializer::usesFieldText( prop ) )
                 {
-                    case PropertyFieldCategory::BitField:
-                    {
-                        parent.set( keyName ).setBool( prop.getValue<bool>( instance.get() ) );
-                        break;
-                    }
-                    case PropertyFieldCategory::Optional:
-                    {
-                        // optional 은 원소를 칸의 값으로 쓴다. 빈 값은 키를 쓰지 않는다 — 읽기가 없는 키를 빈 값으로 받는다(`applyPropertyDefault`).
-                        const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
-                        if ( propValue.get() == nullptr || pOptional->getSize( propValue.get() ) == 0 )
-                            break;
-                        const ValueAddress element{ pOptional->getElementConst( propValue.get(), 0 ) };
-                        if ( prop.getDurationKeyUnit() != 0 )
-                            writeKeyUnitNumber( parent, keyName, PropertySerializer::formatKeyUnitDuration( prop, element ) );
-                        else
-                            writeJSONValue( parent.set( keyName ), element, prop._container._elementTypeName, prop.findElementBinding(), context );
-                        break;
-                    }
-                    case PropertyFieldCategory::Container:
-                    {
-                        // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
-                        const NestedContainerInfo& shape = prop._container;
-                        ContainerWriter            writer( parent.set( keyName ), context, shape );
-                        ContainerVisitor::write( propValue, shape, writer, context );
-                        break;
-                    }
-                    case PropertyFieldCategory::KeyUnitDuration:
-                    {
-                        writeKeyUnitNumber( parent, keyName, PropertySerializer::formatKeyUnitDuration( prop, instance ) );
-                        break;
-                    }
-                    case PropertyFieldCategory::Value:
-                    {
-                        if ( RawJSONText::isRawType( prop._typeName ) )
-                        {
-                            writeRawJSON( parent, keyName, static_cast<const RawJSONText*>( propValue.get() )->_text );
-                            break;
-                        }
-                        writeJSONValue( parent.set( keyName ), propValue, prop._typeName, prop.findValueBinding(), context );
-                        break;
-                    }
+                    writeFieldText( parent, keyName, PropertySerializer::formatPropertyText( prop, instance, context ) );
+                    return;
                 }
+                const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
+                if ( PropertySerializer::classifyProperty( prop ) == PropertyFieldCategory::Container )
+                {
+                    // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
+                    const NestedContainerInfo& shape = prop._container;
+                    ContainerWriter            writer( parent.set( keyName ), context, shape );
+                    ContainerVisitor::write( propValue, shape, writer, context );
+                    return;
+                }
+                if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
+                {
+                    if ( propValue.get() != nullptr )
+                        writeJSONValue( parent.set( keyName ), ValueAddress{ pOptional->getElementConst( propValue.get(), 0 ) }, prop._container._elementTypeName, prop.findElementBinding(), context );
+                    return;
+                }
+                if ( RawJSONText::isRawType( prop._typeName ) )
+                    writeRawJSON( parent, keyName, static_cast<const RawJSONText*>( propValue.get() )->_text );
+                else
+                    writeJSONValue( parent.set( keyName ), propValue, prop._typeName, prop.findValueBinding(), context );
             }
 
-            /** @brief 시간 길이 칸은 칸의 `Units` 로 센 수만 받습니다. */
-            [[nodiscard]] static FieldReadResult readKeyUnitNumber( const JSONValue& field, const PropertyInfo& prop, const MutableValueAddress value )
+            /** @brief 칸의 규칙이 글을 정하는 칸(`PropertySerializer::usesFieldText`)을 읽습니다. 시간 길이 칸은 칸의 `Units` 로 센 수만 받습니다. */
+            [[nodiscard]] static FieldReadResult readFieldText( const JSONValue& field, const PropertyInfo& prop, const MutableObjectAddress instance, const SerializeContext& context )
             {
-                if ( field.isNumber() == false )
+                if ( prop.getDurationKeyUnit() != 0 && field.isNumber() == false )
                     return FieldReadResult::FieldFailed;
-                const expected<string> numberText = field.dump();
-                return ContainerVisitor::makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, value, *numberText ) );
+                const expected<string> text = field.isString() ? expected<string>{ field.asString() } : field.dump();
+                return ContainerVisitor::makeFieldResult( text.has_value() && PropertySerializer::applyPropertyText( prop, instance, *text, context ) );
             }
 
             [[nodiscard]] static FieldReadResult readProperty( const JSONValue& field, const PropertyInfo& prop, const MutableObjectAddress instance, const SerializeContext& context,
                                                                vector<SchemaOrphanValue>* pOutListOrphan = nullptr )
             {
-                const MutableValueAddress propValue{ prop.getRawPointer( instance.get() ) };
-                switch ( PropertySerializer::classifyProperty( prop ) )
+                const MutableValueAddress              propValue{ prop.getRawPointer( instance.get() ) };
+                const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
+                if ( pOptional != nullptr && field.isNull() )
                 {
-                    case PropertyFieldCategory::BitField:
-                    {
-                        // 불리언 · 정수 · 불리언 글만 받는다. 그 밖의 것("ture" · 0.5 · 오브젝트 · null)은 실패다.
-                        bool bFlag = false;
-                        if ( field.isBool() )
-                        {
-                            bFlag = field.read<bool>() == true;
-                        }
-                        else if ( field.isNumber() )
-                        {
-                            const optional<int64> number = field.read<int64>();
-                            if ( number.has_value() == false )
-                                return FieldReadResult::FieldFailed;
-                            bFlag = *number != 0;
-                        }
-                        else if ( field.isString() == false || StringUtil::tryParseBool( field.asString(), bFlag ) == false )
-                        {
-                            return FieldReadResult::FieldFailed;
-                        }
-                        prop.setValue<bool>( instance.get(), bFlag );
-                        return FieldReadResult::Read;
-                    }
-                    case PropertyFieldCategory::Optional:
-                    {
-                        const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
-                        if ( propValue.get() == nullptr )
-                            return FieldReadResult::FieldFailed;
-                        pOptional->clear( propValue.get() );
-                        if ( field.isNull() )
-                            return FieldReadResult::Read; // null 도 빈 값이다
-                        pOptional->addDefaultElement( propValue.get() );
-                        const MutableValueAddress element{ pOptional->getElement( propValue.get(), 0 ) };
-                        if ( prop.getDurationKeyUnit() == 0 )
-                            return readJSONValue( element, prop._container._elementTypeName, prop.findElementBinding(), field, context );
-                        return readKeyUnitNumber( field, prop, element );
-                    }
-                    case PropertyFieldCategory::Container:
-                    {
-                        ContainerReader reader( field, context, pOutListOrphan, prop );
-                        return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop._container, reader, context ) );
-                    }
-                    case PropertyFieldCategory::KeyUnitDuration:
-                    {
-                        return readKeyUnitNumber( field, prop, propValue );
-                    }
-                    case PropertyFieldCategory::Value:
-                    {
-                        return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
-                    }
+                    PropertySerializer::applyPropertyDefault( prop, instance ); // null 도 빈 값이다
+                    return FieldReadResult::Read;
                 }
-                return FieldReadResult::FieldFailed;
+                if ( PropertySerializer::usesFieldText( prop ) )
+                    return readFieldText( field, prop, instance, context );
+                if ( PropertySerializer::classifyProperty( prop ) == PropertyFieldCategory::Container )
+                {
+                    ContainerReader reader( field, context, pOutListOrphan, prop );
+                    return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop._container, reader, context ) );
+                }
+                if ( pOptional == nullptr )
+                    return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
+                if ( propValue.get() == nullptr )
+                    return FieldReadResult::FieldFailed;
+                pOptional->clear( propValue.get() );
+                pOptional->addDefaultElement( propValue.get() );
+                return readJSONValue( MutableValueAddress{ pOptional->getElement( propValue.get(), 0 ) }, prop._container._elementTypeName, prop.findElementBinding(), field, context );
             }
         };
 

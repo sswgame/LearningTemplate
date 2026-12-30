@@ -4,9 +4,12 @@
 #include "Core/Base/expected.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -14,9 +17,6 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
-#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -170,8 +170,8 @@ SW_TEST_CASE( PrefabVariantTest, SaveOmitsDefaultValues )
     SW_EXPECT_EQUAL( before, after );
 }
 
-/** @brief [PrefabVariantTest] JSON 상태의 프리팹을 XML 원본으로 쓰면 바깥 오브젝트를 가리키는 핸들은 빠진다 — 저장한 실행의 런타임 id 가 파일에 남지 않는다 */
-SW_TEST_CASE( PrefabVariantTest, JSONStateSavedAsXMLDropsOutsideReference )
+/** @brief [PrefabVariantTest] 오브젝트에서 만든 프리팹에는 바깥 오브젝트를 가리키는 핸들이 빠진다 — 저장한 실행의 런타임 id 가 파일에 남지 않는다 */
+SW_TEST_CASE( PrefabVariantTest, PrefabFromObjectDropsOutsideReference )
 {
     const test::ScopedScratchDomain domain;
     GameObjectManager               manager;
@@ -180,15 +180,16 @@ SW_TEST_CASE( PrefabVariantTest, JSONStateSavedAsXMLDropsOutsideReference )
     SW_REQUIRE_TRUE( pOutside != nullptr && pMonitor != nullptr );
     CameraComponent* pCamera = pMonitor->addComponent<CameraComponent>();
     SW_REQUIRE_TRUE( pCamera != nullptr );
-    CameraRenderOutput output  = pCamera->getRenderOutput();
-    output._visibilityObject = pOutside->getHandle();
+    CameraRenderOutput output = pCamera->getRenderOutput();
+    output._visibilityObject  = pOutside->getHandle();
     pCamera->setRenderOutput( output );
-    const expected<string> state = ObjectStateSerializer::save( pMonitor, SerializeFormat::JSON, ObjectSaveParams{ SerializePurpose::Authoring } );
+    const expected<string> state = ObjectStateSerializer::save( pMonitor, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( state.has_value() );
     SW_REQUIRE_TRUE( state->find( "_visibilityObject" ) != string::npos ); // 원본 상태에는 참조가 있다
 
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.setNameAndState( "Monitor", *state, SerializeFormat::JSON ) );
+    asset.setFromGameObject( pMonitor );
+    SW_REQUIRE_TRUE( asset.isValid() );
     const AbsolutePath savedPath = domain.makeDiskPath( "monitor.prefab.xml" );
     SW_REQUIRE_TRUE( asset.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
 

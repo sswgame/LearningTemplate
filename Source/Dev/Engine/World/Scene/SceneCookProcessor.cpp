@@ -194,7 +194,7 @@ namespace sw
             const uint64 partIndex = listObject[index]._key;
             if ( partIndex == 0 )
             {
-                if ( inoutAsset.setNameAndState( inoutAsset.getName(), *state, SerializeFormat::XML ) == false )
+                if ( inoutAsset.setNameAndState( inoutAsset.getName(), *state ) == false )
                     return false;
                 continue;
             }

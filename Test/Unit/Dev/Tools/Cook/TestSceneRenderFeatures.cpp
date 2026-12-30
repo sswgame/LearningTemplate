@@ -9,6 +9,9 @@
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
+#include "Engine/Rendering/Visual/Component/DecalComponent.h"
+#include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
+#include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
@@ -17,9 +20,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
-#include "Engine/Rendering/Visual/Component/DecalComponent.h"
-#include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
-#include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -75,7 +75,7 @@ SW_TEST_CASE( SceneRenderFeatureTest, PrefabNestedDecalIsAFeature )
     SW_REQUIRE_TRUE( rootState.has_value() && decalState.has_value() );
 
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.setNameAndState( "Gun", *rootState, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( asset.setNameAndState( "Gun", *rootState ) );
     vector<RenderPipelineFeature> listFeature;
     SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
     SW_EXPECT_TRUE( listFeature.empty() );

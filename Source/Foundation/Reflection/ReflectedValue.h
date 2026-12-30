@@ -74,10 +74,7 @@ namespace sw
             const ReflectBuiltinTraits traits = get( builtinIndex );
             if ( traits.hasRole( State ) == false )
                 return true;
-            const ReflectBuiltinStateForm stateForm = traits.getStateForm();
-            if ( stateForm == ReflectBuiltinStateForm::Hand )
-                return hasStateHandHandler( builtinIndex );
-            return stateForm != ReflectBuiltinStateForm::NotCarried;
+            return traits.hasStateComponents() || ( traits.getStateForm() == ReflectBuiltinStateForm::Hand && hasStateHandHandler( builtinIndex ) );
         }
 
         /** @brief @p builtinIndex 의 모양 · 역할입니다. 표 밖(`kNone`)이면 모양 None · 역할 없음입니다. */
@@ -201,6 +198,50 @@ namespace sw
         }
 
         /**
+         * @brief State 줄의 값 하나(@p pValue)를 성분마다 @p visitComponent( 성분& ) 에 넘깁니다. num 은 그 산술 타입 하나, f32 · angle · i32 는 float32 · int32 를 성분 수만큼입니다.
+         * @details 싣는 길(`ReflectBuiltinStateForm`)로 가르는 곳은 여기 하나다 — 상태 직렬화 · 상태 해시 · 그 테스트가 함께 쓴다.
+         * @return 성분으로 싣는 줄이 아니면(손 처리기 줄 · State 아님 · 표 밖) 부르지 않고 false 입니다.
+         */
+        template <typename TVoid, typename TVisitor>
+        static bool visitStateComponents( const ReflectBuiltinIndex builtinIndex, TVoid* pValue, TVisitor&& visitComponent )
+        {
+            static_assert( std::is_void_v<TVoid>, "pass the address of the value as void* or const void*" );
+            const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
+            if ( traits.hasStateComponents() == false )
+                return false;
+            switch ( traits.getStateForm() )
+            {
+                case ReflectBuiltinStateForm::Number:
+                {
+                    using NumberVisitor                                = void ( * )( TVoid*, std::remove_reference_t<TVisitor>& );
+                    static constexpr NumberVisitor kArrNumberVisitor[] = {
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... ) pickStateNumberVisitor<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).isStateNumber(), TVoid, std::remove_reference_t<TVisitor>>(),
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
+#undef SW_REFLECT_BUILTIN_TYPE
+                    };
+                    kArrNumberVisitor[static_cast<size_t>( builtinIndex )]( pValue, visitComponent );
+                    return true;
+                }
+                case ReflectBuiltinStateForm::Float32s:
+                {
+                    visitStateArray<float32>( pValue, getBuiltinComponentCount( builtinIndex ), visitComponent );
+                    return true;
+                }
+                case ReflectBuiltinStateForm::Int32s:
+                {
+                    visitStateArray<int32>( pValue, getBuiltinComponentCount( builtinIndex ), visitComponent );
+                    return true;
+                }
+                case ReflectBuiltinStateForm::NotCarried:
+                case ReflectBuiltinStateForm::Hand:
+                {
+                    break;
+                }
+            }
+            return false;
+        }
+
+        /**
          * @brief @p T 의 갈래입니다. 새 갈래의 타입은 여기에 분기를 더한다(분기가 없으면 Other 라 숫자로 읽히지 않는다).
          * @details 상수 식이라 표를 짓는 곳(`if constexpr`)이 쓴다. 런타임 질의는 `ReflectBuiltinInfo::getBuiltinType` 가 같은 값을 돌려줍니다.
          */
@@ -217,6 +258,37 @@ namespace sw
                 return PackedValueTraits<T>::kComponentCount == 1 ? ReflectBuiltinType::Number : ReflectBuiltinType::Other;
             else
                 return ReflectBuiltinType::Other;
+        }
+
+    private:
+        /** @brief @p TVoid 가 const 면 const @p T 입니다(`visitStateComponents` 가 읽기 · 쓰기에 같이 쓴다). */
+        template <typename TVoid, typename T>
+        using StateComponent = std::conditional_t<std::is_const_v<TVoid>, const T, T>;
+
+        template <typename T, typename TVoid, typename TVisitor>
+        static void visitStateArray( TVoid* pValue, const uint8 componentCount, TVisitor& visitComponent )
+        {
+            StateComponent<TVoid, T>* const pComponent = static_cast<StateComponent<TVoid, T>*>( pValue );
+            for ( uint8 index = 0; index < componentCount; ++index )
+            {
+                visitComponent( pComponent[index] );
+            }
+        }
+
+        template <typename T, typename TVoid, typename TVisitor>
+        static void visitStateNumber( TVoid* pValue, TVisitor& visitComponent )
+        {
+            visitComponent( *static_cast<StateComponent<TVoid, T>*>( pValue ) );
+        }
+
+        /** @brief State 역할인 num 줄이면 그 타입의 걷기, 아니면 nullptr 입니다. 산술이 아닌 타입은 걷기를 인스턴스화하지 않는다. */
+        template <typename T, bool bNumber, typename TVoid, typename TVisitor>
+        static constexpr auto pickStateNumberVisitor() -> void ( * )( TVoid*, TVisitor& )
+        {
+            if constexpr ( bNumber )
+                return &visitStateNumber<T, TVoid, TVisitor>;
+            else
+                return nullptr;
         }
     };
 
