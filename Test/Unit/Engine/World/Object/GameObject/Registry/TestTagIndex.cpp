@@ -2,16 +2,21 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/atomic.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Framework/TestWait.h"
 
 SW_TEST_FILE_BEGIN( TestTagIndex )
 
@@ -117,6 +122,36 @@ SW_TEST_CASE( TagIndexTest, DeferredTagsEnterTheIndexWhenTheDeferralEnds )
     manager.destroyGameObject( pGone );
     manager.endDeferredRegistration();
     SW_EXPECT_TRUE( findSorted( manager, "Deferred.Unit" ) == vector<GameObject*>{ pObject } );
+}
+
+// 워커가 세운 임시 씬(셀 나누기)은 미룬 줄을 그 워커에서 끝낸다. 태그만 스레드 단언에 걸려 스트리밍 씬 로드가 죽었다.
+SW_TEST_CASE( TagIndexTest, DeferredTagsEnterTheIndexOnTheWorkerThatBuiltTheManager )
+{
+    const TagID    tag = test::TestRunner::declareTestTag( "Deferred.Worker" );
+    atomic<uint32> foundCount{ 0 };
+    atomic<bool>   bOnWorker{ false };
+    atomic<bool>   bDone{ false };
+    const auto     body = [&foundCount, &bOnWorker, &bDone, tag]()
+    {
+        GameObjectManager manager;
+        manager.beginDeferredRegistration();
+        GameObject* const pObject = manager.createGameObject( hashed_string( "Unit" ) );
+        if ( pObject != nullptr )
+            pObject->addTag( tag );
+        manager.endDeferredRegistration();
+        vector<GameObject*> listObject;
+        manager.getTagIndex().findObjectsWithTags( TagContainer{ tag }, listObject );
+        foundCount.store( static_cast<uint32>( listObject.size() ) );
+        bOnWorker.store( TaskSubsystem::isOnPoolWorkerThread() );
+        bDone.store( true );
+    };
+    FrameJob job{ "TestTagIndex" };
+    job.launch( SW_DELEGATE_LAMBDA( Delegate<void()>, body ) );
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&bDone]()
+    { return bDone.load(); } ) ); // `job.wait` 를 먼저 부르면 이 스레드가 대신 돌 수 있다
+    job.wait();
+    SW_EXPECT_TRUE( bOnWorker.load() );
+    SW_EXPECT_EQUAL( 1u, foundCount.load() );
 }
 
 // 풀 반환은 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 처음 쓰기 전의 태그는 남긴다.

@@ -1994,6 +1994,11 @@ namespace sw
             return;
         }
         SW_ASSERT( _bBuiltOnWorker == SW_FALSE || TaskSubsystem::isOnPoolWorkerThread() == false ); // `registerComponent` 와 같은 규칙
+        applyObjectTags( object );
+    }
+
+    void GameObjectManager::applyObjectTags( GameObject& object )
+    {
         getTagIndex().update( object );
         GameObjectEvents::broadcast( object, &GameObjectEvents::_tagsChanged, object.getTags() );
     }
@@ -2073,7 +2078,7 @@ namespace sw
             {
                 GameObject* const pObject = findGameObjectByID( handle.objectID() );
                 if ( pObject != nullptr && pObject->isPendingDestroy() == false )
-                    registerObjectTags( *pObject );
+                    applyObjectTags( *pObject ); // 컴포넌트처럼 바로 부른다 — 워커가 세운 임시 씬(`SceneCellSplitter`)은 미룬 줄도 워커에서 끝낸다
                 continue;
             }
             Component* const pComp = resolveComponent( handle );

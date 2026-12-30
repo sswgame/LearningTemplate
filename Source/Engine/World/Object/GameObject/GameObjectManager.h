@@ -852,6 +852,8 @@ namespace sw
     private:
         /** @brief 줄에 선 등록 · 로드 뒤 처리를 @p maxCount 개까지(0 은 한도 없음), @p budget 이 닳을 때까지(하나는 부른다) 부릅니다. 다 불렀으면 true 입니다. */
         [[nodiscard]] bool processQueuedRegistration( uint32 maxCount, const FrameTimeBudget& budget );
+        /** @brief 색인을 맞추고 알리는 `registerObjectTags` 의 몸통입니다. */
+        void applyObjectTags( GameObject& object );
 
     private:
         // 단위들은 소유만 한다. 선언 순서가 생성 순서다 — 뒤 단위가 앞 단위를 참조로 받는다(틱 디스패치 → 계층 · 레지스트리 · 틱 중 규칙,
