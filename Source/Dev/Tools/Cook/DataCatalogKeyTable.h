@@ -1,7 +1,7 @@
 /**
  * @file DataCatalogKeyTable.h
  * @brief 카탈로그 밖(씬 · 프리팹 · 다른 카탈로그)에서 항목을 가리키는 칸 `CatalogKey<Tag>` 의 표와, 그 표로 문서를 훑는 쿠커 · 에디터의 함수입니다.
- * @details 런타임은 키를 리플렉션 칸으로 읽으므로 이 표를 쓰지 않는다. 쿠커는 게임 모듈의 리플렉션을 보지 못해, 빌드가 C++ 선언과 카탈로그 읽기 코드에서 줄(`DataCatalogKeyRows`)을 만들어
+ * @details 런타임은 키를 리플렉션 칸으로 읽으므로 이 표를 쓰지 않는다. 쿠커가 올리는 모듈의 리플렉션은 대상마다 달라(서버는 Server 대상만), 빌드가 C++ 선언과 카탈로그 읽기 코드에서 줄(`DataCatalogKeyRows`)을 만들어
  *          DevTools 에 굽는다(`CatalogKeyTable.gen.h`, `Scripts/generators/catalog_key_table.py`). 칸을 더할 때 고치는 곳은 그 선언 하나다.
  *          쿠커는 쿠킹하는 팩들의 카탈로그 항목을 모으고(`DataCatalogKeyCheck`) 칸 값이 그 안에 있는지 대조해 없으면 쿠킹 실패다. 만든 줄이 리플렉션과 같은지는
  *          `DataCatalogKeyTableTest.FieldTableMatchesReflection` 이 본다. 같은 파일 안의 참조 규칙은 런타임도 읽는 `DataCatalogReferenceRules` 다.

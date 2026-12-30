@@ -2,12 +2,12 @@
  * @file DataCatalogReferenceRules.h
  * @brief 카탈로그 안의 id 참조 규칙("이 원소의 이 속성은 저 원소의 id 다")을 데이터 표 한 벌로 적고, 런타임 · 쿠커 · 에디터가 같은 표로 봅니다.
  *
- * @details 예전에는 규칙이 카탈로그 .cpp 의 멤버 포인터 표(`XMLCatalogReference`)라 게임 모듈을 올리기 전에 도는 팩 쿠킹이 볼 수 없었고, 깨진 참조는 로그만 남긴 채
+ * @details 예전에는 규칙이 카탈로그 .cpp 의 멤버 포인터 표(`XMLCatalogReference`)라 GameFramework 를 링크하지 않는 팩 쿠커가 볼 수 없었고, 깨진 참조는 로그만 남긴 채
  *          로드가 성공했다. 이제 규칙은 에셋 표(`kTableAssetID`)이고 XML 원문 위에서 본다 — 쿠커(`PackCooker`)는 팩에 담기 전에, 카탈로그 읽기(`XMLCatalogLoader`)는
  *          펼친(`_base`) 문서 위에서 같은 함수(`validateDocument`)를 부른다. 필수 참조가 깨지면 로드 · 쿠킹 실패다. 선택 참조(`optional="true"`)는 경고만 하고 넘어간다 —
  *          다른 팩 · 코드 등록이 채우는 id 처럼 이 파일 안에서 다 볼 수 없는 연결에만 쓴다. 빈 값은 적지 않은 것이라 보지 않는다(필수 칸은 리플렉션 `Required` 가 본다).
  *          언리얼 데이터 검증(`UEditorValidatorSubsystem` · 쿠커의 에셋 참조 검사)이 쿠킹 전에 같은 규칙을 돌리는 자리다(기억). 에셋인 까닭은 `DataCatalogInheritance` 와 같다 —
- *          쿠킹이 모듈 코드를 볼 수 없고 배포 런타임도 읽는다.
+ *          쿠커가 카탈로그 코드를 볼 수 없고 배포 런타임도 읽는다.
  * @code
  *     <DataCatalogReferenceTable>
  *       <Catalog root="GhostHunt">

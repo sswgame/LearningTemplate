@@ -20,7 +20,7 @@ from generators.generator_output import GeneratorError, add_source_table_argumen
 
 # ------------------------------------------------------------------------------
 # 표는 `DataInheritanceSchema::makeFromType`(Source/Engine/Data/Serialization/Inherit/DataInheritance.cpp)이 리플렉션에서 만드는 규칙과 같다.
-# 팩 쿠커는 게임 모듈을 올리기 전에 돌고 구성마다 짓는 형식이 달라(서버는 Renderer 를 짓지 않는다) 리플렉션 대신 선언의 글을 읽는다.
+# 팩 쿠커는 대상마다 올리는 모듈과 짓는 형식이 달라(서버는 Server 대상 모듈만 올리고 Renderer 를 짓지 않는다) 리플렉션 대신 선언의 글을 읽는다.
 # 두 쪽이 같은지는 `AssetComposerTest.DeclaredRulesMatchReflection` 이 본다. 합치는 규칙을 바꾸면 그 함수와 여기를 함께 고친다.
 #
 # 줄은 (형식, 칸, 열쇠, 칸의 형식)이다. 구조체 칸은 열쇠가 비고, 글이 열쇠인 글 목록은 칸의 형식이 빈다. 합칠 칸이 없는 형식도 빈 줄 하나를 둔다

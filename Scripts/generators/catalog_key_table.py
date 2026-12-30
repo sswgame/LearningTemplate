@@ -775,8 +775,8 @@ class CatalogKeyTableCommand(Command):
     """
     카탈로그 키 표 — `CatalogKey<Tag>` 칸이 어느 카탈로그 원소를 가리키는지 — 를 C++ 선언과 카탈로그 읽기 코드에서 만들어 C++ 헤더로 쓴다.
 
-    - 누가 쓰는가: 엔진 빌드(`Source/Engine/CMakeLists.txt`)가 단계를 만들고 DevTools 의 `DataCatalogKeyTable::makeBuilt` 가 제 이미지에 구운 표를 읽는다. 쿠킹은 게임 모듈을 올리기 전에 돌아
-      리플렉션을 볼 수 없다. 키 칸을 더할 때 고치는 곳은 그 선언 하나다. 손으로 적던 표 354 줄이 선언과 어긋난 채 빠진 줄은 쿠킹이 조용히 보지 않았다.
+    - 누가 쓰는가: 엔진 빌드(`Source/Engine/CMakeLists.txt`)가 단계를 만들고 DevTools 의 `DataCatalogKeyTable::makeBuilt` 가 제 이미지에 구운 표를 읽는다. 쿠커가 올리는 모듈은 대상마다 달라
+      (서버는 Server 대상만) 올라온 리플렉션으로 표를 만들지 않는다. 키 칸을 더할 때 고치는 곳은 그 선언 하나다. 손으로 적던 표 354 줄이 선언과 어긋난 채 빠진 줄은 쿠킹이 조용히 보지 않았다.
     - 읽기 코드를 따라가지 못하면 자리를 적고 멈춘다(빠진 표로 대신하지 않는다).
 
       python -m Scripts catalog-key-table --sources <소스 목록 파일> --output <빌드>/CatalogKeyTable.gen.h --cache <빌드 트리 안 json>

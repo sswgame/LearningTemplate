@@ -63,7 +63,7 @@ namespace sw
 
     bool GameSettings::loadRoot( const XMLCatalogRoot& root, ValidationContext& issues )
     {
-        // 엔진 칸(`<Engine>`)은 `PackEngineSettings` 가, 입력 맵 묶음(`<inputMap>`)은 `InputMapSourceList` 이 같은 파일에서 읽는다(게임 시작 · 쿠킹 · 패널이 같은 길을 쓴다).
+        // 엔진 칸(`<Engine>`)은 `PackEngineSettings` 가, 입력 맵 줄(`<inputMap>`)은 `InputMapSourceList` 이 같은 파일에서 읽는다(게임 시작 · 쿠킹 · 패널이 같은 길을 쓴다).
         using Element                          = XMLCatalogElement<GameSettings>;
         static constexpr Element kArrElement[] = {
             Element::of<&GameSettings::readRequiredData>( RequiredDataParams::kElementName ).uncounted(),
@@ -75,7 +75,7 @@ namespace sw
         if ( bPropertiesRead == false || bElementsRead == false )
             return false;
         // 손 읽기인 까닭: 묶음 줄의 꼴과 오류는 엔진의 `InputMapSourceList` 하나가 안다 — 표의 줄로 다시 적지 않고 연 루트를 넘겨, 게임 인스턴스가 파일을 묶음용으로 다시 열지 않게 한다.
-        if ( InputMapSourceList::collectAssets( root.getRawNode(), issues.getSourceLabel(), _listInputMap ) == false )
+        if ( InputMapSourceList::readSettingsLines( root.getRawNode(), issues.getSourceLabel(), _listInputMap ) == false )
             return false;
 
         SW_LOG_INFO_ID( "GameSettings.LoadedStart", "Loaded from %# (start=%#)", issues.getSourceLabel(), _startMap.c_str() );
@@ -134,6 +134,7 @@ namespace sw
         if ( pRead == nullptr )
             return false;         // 읽기가 까닭을 남겼다
         _data = pRead->_settings; // 베낀다 — 부른 쪽이 덮어써도(`IGameSettingsOverride`) 쥐어 둔 것은 파일 그대로다
-        return true;
+        // 쥐어 둔 값이 아니라 사본에 잇는다 — 미니게임 정의가 바뀌면 설정 파일은 그대로여도 묶음이 달라진다.
+        return InputMapSourceList::appendRegistered( _packRoot.get(), _data._listInputMap );
     }
 } // namespace sw

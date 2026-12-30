@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/Map/InputMapSourceList.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -83,7 +84,7 @@ namespace
     };
 
     constexpr string_view kValidXML = R"(<Minigame name="arcade" map="testproject/minigame/arcade.scene.xml" entry="SceneSwitch" features="TestFeature"
-        inputContexts="arcade,menu" ui="testproject/minigame/hud.ui.xml" uiTheme="pixel"/>)";
+        inputMap="testproject/input/arcade.input.xml" inputContexts="arcade,menu" ui="testproject/minigame/hud.ui.xml" uiTheme="pixel"/>)";
 
     /** @brief 정의 줄 @p linesXML 을 목록 파일(`<Minigames>`)의 글로 감쌉니다. */
     string makeCatalogText( string_view linesXML )
@@ -142,6 +143,7 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
     SW_EXPECT_TRUE( definition._entry == MinigameEntry::SceneSwitch );
     SW_REQUIRE_TRUE( definition._listFeature.size() == 1 );
     SW_EXPECT_TRUE( definition._listFeature[0] == hashed_string( "TestFeature" ) );
+    SW_EXPECT_EQUAL( string( "testproject/input/arcade.input.xml" ), definition._inputMap.get() );
     SW_REQUIRE_TRUE( definition._listInputContext.size() == 2 );
     SW_EXPECT_TRUE( definition._listInputContext[1] == hashed_string( "menu" ) );
     SW_REQUIRE_TRUE( definition._listUI.size() == 1 );
@@ -179,6 +181,35 @@ SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
     SW_REQUIRE_NOT_NULL( pFreshDefinition );
     SW_EXPECT_EQUAL( 2, pFreshDefinition->_portalSlot );
     SW_EXPECT_FALSE( pHeldDefinition->hasPortal() ); // 쥔 판은 바뀌지 않는다
+}
+
+/**
+ * @brief [MinigameTest] 정의가 적은 입력 맵은 게임 설정의 줄 뒤에 정의 차례로 붙고, 여럿이 적은 맵은 한 번만 든다 — 설정 파일에는 미니게임의 맵을 적지 않는다
+ * @details 쿠킹 · 입력 맵 패널이 받는 목록(`InputMapSourceList::collectAssets`)과 게임이 설 때의 이어 붙이기(`appendRegistered`)를 함께 본다. 음성 대조: 등록 줄이 없으면 설정 줄 하나만 남는다.
+ */
+SW_TEST_CASE( MinigameTest, InputMapsFollowTheSettingsLines )
+{
+    constexpr const utf8*            kSettingsFile = "definitions/arcade.gamesettings.xml";
+    constexpr const utf8*            kMinigameFile = "definitions/arcade.minigames.xml";
+    const test::ScopedScratchPack    pack;
+    const test::ScopedScratchDomain& domain = pack.getDomain();
+    (void)domain.makeDiskFolder( "definitions" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kSettingsFile ), R"(<GameSettings><inputMap path="testproject/input/common.input.xml"/></GameSettings>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kMinigameFile ), makeCatalogText( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" inputMap="testproject/input/shared.input.xml"/>
+        <Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch"/>
+        <Minigame name="c" map="a/c.scene.xml" entry="SceneSwitch" inputMap="testproject/input/shared.input.xml"/>
+        <Minigame name="d" map="a/d.scene.xml" entry="SceneSwitch" inputMap="testproject/input/own.input.xml"/>)" ) )
+                         .has_value() );
+    SW_REQUIRE_TRUE( pack.declareData( { kSettingsFile, kMinigameFile } ) );
+
+    const vector<AssetID> listExpected{ AssetID{ "testproject/input/common.input.xml" }, AssetID{ "testproject/input/shared.input.xml" }, AssetID{ "testproject/input/own.input.xml" } };
+    vector<AssetID>       listAsset;
+    SW_REQUIRE_TRUE( InputMapSourceList::collectAssets( test::ScopedScratchDomain::makeID( kSettingsFile ), listAsset ) );
+    SW_EXPECT_TRUE( listAsset == listExpected );
+
+    vector<AssetID> listGameStart{ listExpected.front() };
+    SW_REQUIRE_TRUE( InputMapSourceList::appendRegistered( test::ScopedScratchDomain::kDomain, listGameStart ) );
+    SW_EXPECT_TRUE( listGameStart == listExpected );
 }
 
 /** @brief [MinigameTest] 한 파일에 겹친 이름은 읽기 오류다 — 파일째 거절하고 앞 내용을 그대로 둔다 */

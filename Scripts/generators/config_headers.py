@@ -776,7 +776,7 @@ class InputActionTable(NamedTuple):
     prefix: str        # 그 맵의 액션 이름이 모두 갖는 앞부분. 상수 이름에서는 뗀다(`UI.Accept` → `kAccept`)
 
 
-#: 코드가 액션 · 레이어 이름을 적는 입력 맵. C++ 는 `EngineDefaultAssets` 의 맵 칸(`_uiInputMap` · `_debugKeyInputMap` …)과 게임 설정의 `<inputMap>` 줄로 읽는다.
+#: 코드가 액션 · 레이어 이름을 적는 입력 맵. C++ 는 `EngineDefaultAssets` 의 맵 칸(`_uiInputMap` · `_debugKeyInputMap` …)과 게임의 입력 맵 묶음(`InputMapSourceList`)으로 읽는다.
 #: 미니게임 차이 맵(`game/input/<미니게임>/`)은 키트 코드가 폰 버튼 이름을 적는 것만 든다(게임은 Hub 하나고 키트는 그 미니게임으로 돈다). 그 밖의 미니게임 액션은
 #: 뷰 · 폰의 PROPERTY 칸이 데이터로 받아 코드에 이름이 없다.
 INPUT_ACTION_TABLES = (

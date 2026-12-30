@@ -1,11 +1,15 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Platform/Input/Map/InputMapSourceList.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -182,6 +186,26 @@ SW_TEST_CASE( GameSettingsTest, PackSettingsAreReadOnceAndCopied )
     SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
     SW_EXPECT_EQUAL( language, second._data._defaultLanguage );
     SW_EXPECT_TRUE( second._data._startMap.isSet() );
+}
+
+/**
+ * @brief [GameSettingsTest] 게임 팩을 읽으면 입력 맵 묶음에 미니게임이 적은 맵까지 들고, 쿠킹 · 입력 맵 패널이 설정 파일에서 받는 목록과 같다
+ * @details 미니게임 맵은 정의 줄에만 있다 — 등록이 빠지면 쿠킹 검사가 설정 줄만 보고 조용히 지나간다. 사격장 맵으로 등록이 살아 있는지 본다.
+ */
+SW_TEST_CASE( GameSettingsTest, PackInputMapsIncludeTheMinigames )
+{
+    sw::GamePack pack;
+    SW_REQUIRE_TRUE( sw::PropertyTestUtil::applyText( pack, "_packRoot", "game" ) );
+    SW_REQUIRE_TRUE( pack.load() );
+    SW_REQUIRE_FALSE( pack._data._listInputMap.empty() );
+    SW_EXPECT_EQUAL( sw::string( "common/input/common.input.xml" ), pack._data._listInputMap.front().str() );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( pack._data._listInputMap, sw::AssetID{ "game/input/shooter_3d/shooter.input.xml" } ) );
+
+    sw::string settingsPath;
+    SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeTypePath( "game", sw::constant::path::kGameSettingsType, settingsPath ).has_value() );
+    sw::vector<sw::AssetID> listFromFile;
+    SW_REQUIRE_TRUE( sw::InputMapSourceList::collectAssets( sw::AssetID{ settingsPath }, listFromFile ) );
+    SW_EXPECT_TRUE( pack._data._listInputMap == listFromFile );
 }
 
 SW_TEST_FILE_END()
