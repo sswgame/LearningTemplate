@@ -35,7 +35,7 @@ from assets.move_asset import (ScenarioRename, apply_file_moves, find_files_leav
 
 
 # ------------------------------------------------------------------------------
-# 에셋 정체성 공통 사례(`Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`) — 파이썬 판정(`asset_guid.evaluate_identities`)이 C++ `AssetDatabase::build` 와 같은 사례 파일에서
+# 에셋 정체성 공통 사례(`Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`) — 파이썬 판정(`asset_guid.evaluate_identities`)이 C++ `AssetIdentityScan::create` 와 같은 사례 파일에서
 # 같은 결함 · GUID 표를 내는지 본다(C++ 쪽은 `AssetIdentityProjectRulesTest.SharedCasesMatchThePythonTool`). 규칙은 프로젝트 정책 `Config/Dev/AssetIdentity.json` 이다.
 # ------------------------------------------------------------------------------
 IDENTITY_CASES_PATH = Path("Test/Unit/Engine/Data/Asset/AssetIdentityCases.json")

@@ -15,7 +15,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 
 #include "Framework/TestCaseRegistration.h"

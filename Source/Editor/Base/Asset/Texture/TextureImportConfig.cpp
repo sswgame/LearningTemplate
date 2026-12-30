@@ -18,7 +18,7 @@
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 #include "Foundation/Reflection/EnumInfo.h"

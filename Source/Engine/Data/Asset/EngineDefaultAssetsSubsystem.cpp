@@ -12,7 +12,7 @@
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"

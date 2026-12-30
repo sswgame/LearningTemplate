@@ -23,7 +23,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 

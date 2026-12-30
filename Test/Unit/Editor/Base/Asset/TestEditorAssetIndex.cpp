@@ -15,7 +15,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetScanCache.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/PlatformFileUtilTestAccess.h"

@@ -19,7 +19,8 @@
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"

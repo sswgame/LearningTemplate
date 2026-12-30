@@ -12,7 +12,7 @@
 #include "Editor/Base/Asset/EditorContentScan.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/System/Config/ConfigReader.h"
 
 namespace sw::editor

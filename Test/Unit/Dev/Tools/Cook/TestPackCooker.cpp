@@ -15,7 +15,7 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Pack/PackConfig.h"

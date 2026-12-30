@@ -18,7 +18,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 
 namespace sw
 {

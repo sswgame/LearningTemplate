@@ -12,7 +12,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
@@ -85,7 +85,7 @@ namespace sw
         AssetMeta                 meta;
         const optional<AssetGUID> guid = meta.parseXML( text, relativePath );
         if ( guid.has_value() )
-            inoutIndex._listEntry.push_back( AssetPackIndex::Entry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
+            inoutIndex._listEntry.push_back( AssetIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
     }
 
     bool ModPackBuilder::addMaterialTags( const string& relativePath, const vector<uint8>& bytes, const AbsolutePath& sourcePath, MaterialTagIndex& inoutIndex )

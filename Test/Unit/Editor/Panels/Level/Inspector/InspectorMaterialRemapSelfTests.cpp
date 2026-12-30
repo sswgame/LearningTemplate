@@ -18,7 +18,7 @@
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 
 #include "Unit/Editor/Base/Asset/ModelImport/ModelImportMaterialTestAccess.h"
 #include "Unit/Editor/Base/Asset/ModelImport/ModelMaterialExtractTestAccess.h"

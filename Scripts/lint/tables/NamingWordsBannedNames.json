@@ -13023,7 +13023,7 @@
     "AssetImportedSource": "AssetIdentityRules::ImportedSource — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "AssetMetaPendingWrite": "AssetImportSummary::MetaPendingWrite — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "AssetOverwriteRefusal": "AssetImportSummary::OverwriteRefusal — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "AssetPackIndexEntry": "AssetPackIndex::Entry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "AssetPackIndexEntry": "AssetIndexEntry — GUID + 전체 에셋 id 한 줄은 Engine/Data/Content/AssetIndex 의 AssetIndexEntry 하나다",
     "AssetPathRule": "AssetTypeDesc::PathRule — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "AssetPathValue": "ComponentAssetPathUtil::Value — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "AssetPathVisitor": "ComponentAssetPathUtil::Visitor — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",

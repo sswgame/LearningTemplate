@@ -28,7 +28,7 @@
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 
 namespace sw::editor
@@ -187,7 +187,7 @@ namespace sw::editor
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
             static string makeKey( string_view displayPath ) { return PathUtil::normalizePath( displayPath ).str(); }
 
-            /** @brief 원본 @p absPath 곁의 `.meta` 를 읽습니다. 없거나 읽지 못하면 false 입니다(정체성 없음 — 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다). */
+            /** @brief 원본 @p absPath 곁의 `.meta` 를 읽습니다. 없거나 읽지 못하면 false 입니다(정체성 없음 — 결함 알림은 `asset-ids` · `AssetIdentityScan` 가 한다). */
             static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == ReadResult::Read; }
 
             /**
@@ -352,7 +352,7 @@ namespace sw::editor
                 if ( pText != nullptr )
                     EditorAssetIndex::extractLinks( *pText, content._listLink, listMountedDomain );
                 if ( pMetaText != nullptr )
-                    content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다
+                    content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetIdentityScan` 가 한다
                 return content;
             }
         };

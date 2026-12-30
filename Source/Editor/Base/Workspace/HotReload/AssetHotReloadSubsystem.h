@@ -27,7 +27,7 @@ namespace sw
     class AssetManager;
     class GameObjectManager;
 
-    struct AssetIdentityRules; // Engine/Data/Serialization/Reference/AssetDatabase.h — 엔진 이름 공간이다
+    struct AssetIdentityRules; // Engine/Data/Serialization/Reference/AssetIdentityRules.h — 엔진 이름 공간이다
     struct AssetIndexEntry;    // Engine/Data/Content/AssetIndex.h
 
     class IModuleStateTable;

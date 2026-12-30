@@ -2,7 +2,7 @@
  * @file AssetScanCache.h
  * @brief 도장 열쇠 디스크 캐시입니다 — 파일마다 (크기 · 쓰기 시각 도장, 그 파일에서 뽑은 바이트)를 들고 도장이 같으면 파일을 열지 않습니다.
  * @details 기동 훑기가 파일을 모두 열면 콘텐츠 수에 비례해 기동이 늘어난다. 언리얼 `CachedAssetRegistry.bin`(패키지마다 시각 도장), 유니티 `Library/SourceAssetDB`, Godot `filesystem_cache` 와 같은
- *          자리다. 뽑은 바이트의 뜻은 쓰는 쪽의 것이다 — 정체성 색인(`AssetDatabase::scan`)은 머리 글, 에디터 색인(`EditorAssetIndex::scan`)은 GUID 와 참조 줄, 내용 해시 캐시(`ContentHashCacheSubsystem`)는 해시 8 바이트를 둔다.
+ *          자리다. 뽑은 바이트의 뜻은 쓰는 쪽의 것이다 — 정체성 색인(`AssetIdentityScan::run`)은 머리 글, 에디터 색인(`EditorAssetIndex::scan`)은 GUID 와 참조 줄, 내용 해시 캐시(`ContentHashCacheSubsystem`)는 해시 8 바이트를 둔다.
  *          파일이 없거나 판이 다르면 빈 캐시다(모두 다시 읽는다) — 캐시라 폴백이 아니다. 막 쓴 파일은 두지 않는다(`ContentHash::isStatStable`).
  */
 #pragma once
