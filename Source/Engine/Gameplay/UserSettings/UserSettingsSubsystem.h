@@ -23,7 +23,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsEngineHandlers.h"
-#include "Engine/Gameplay/UserSettings/UserSettingsFileEntry.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsFileContent.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -37,6 +37,8 @@ namespace sw
 
     struct HardwareDetectionResult;
     struct InputKey;
+
+    class IEngineRenderer;
 
     /** @brief 키 바인딩이 겹칠 때의 처리입니다. */
     ENUM()
@@ -85,7 +87,7 @@ namespace sw
      * @class UserSettingsSubsystem
      * @brief 엔진 서비스(`engine::getUserSettingsManager`, 게임에서도 보입니다)입니다. 스키마, 값, 사용자 파일, 핸들러 레지스트리를 가집니다.
      * @details 게임 스레드 전용이다. 대상 적용은 게임 스레드에서 일어나고, 창과 스왑체인 변경은 화면 요청으로 미뤄 호스트가 프레임 맨 앞에서
-     *          처리한다(`consumeDisplayRequest`). 모듈이 등록한 통보와 핸들러는 모듈을 언로드하기 전에 제거한다(언로드 처리기).
+     *          처리한다(`applyDisplayRequest`). 상태는 셋으로 나눠 든다 — 값(`ValueTable`), 확인 대기(`ConfirmCountdown`), 사용자 파일(`UserFile`). 모듈이 등록한 통보와 핸들러는 모듈을 언로드하기 전에 제거한다(언로드 처리기).
      */
     REFLECT( DevReflect )
     class SW_API UserSettingsSubsystem : public Subsystem
@@ -132,6 +134,54 @@ namespace sw
             hashed_string _action{};
         };
 
+        /**
+         * @class ValueTable
+         * @brief 설정마다 기본 · 확정 · 보류 · 기동 값을 듭니다. 순번은 `UserSettingsSchema::getSettings` 와 같습니다.
+         * @details 값끼리의 규칙을 여기서 지킨다: 확정과 같은 값을 보류하면 보류가 풀리고, 확정이 기본값 그대로면 기본값을 따라간다. 대상 적용 · 통보 · 저장은 서브시스템이 한다.
+         *          공개인 것은 테스트가 리플렉션 칸(`_valueTable`)으로 읽기 때문이다.
+         */
+        class ValueTable
+        {
+        public:
+            uint32        getCount() const { return static_cast<uint32>( _listRow.size() ); }
+            const string& getDefault( uint32 settingIndex ) const { return _listRow[settingIndex]._defaultValue; }
+            const string& getCommitted( uint32 settingIndex ) const { return _listRow[settingIndex]._committedValue; }
+            const string& getStartup( uint32 settingIndex ) const { return _listRow[settingIndex]._startupValue; }
+            /** @brief 메뉴가 보일 값입니다. 보류 값이 있으면 그것이고 없으면 확정 값입니다. */
+            const string& getEffective( uint32 settingIndex ) const;
+            bool          isPending( uint32 settingIndex ) const { return _listRow[settingIndex]._pendingValue.has_value(); }
+
+            /** @brief 설정 하나를 더합니다. 확정 값도 기본값으로 시작합니다. */
+            void append( const string& defaultValue );
+            void clear() { _listRow.clear(); }
+            /** @brief 기본값을 바꿉니다. 확정 값이 옛 기본값 그대로였으면(플레이어가 바꾸지 않았다) 함께 바꿉니다. */
+            void setDefault( uint32 settingIndex, const string& value );
+            /** @brief 확정 값을 바꿉니다. 보류 값은 그대로다. */
+            void setCommitted( uint32 settingIndex, const string& value ) { _listRow[settingIndex]._committedValue = value; }
+            /** @brief 지금 확정 값을 기동 값(이번 실행에 넣은 값)으로 적습니다. */
+            void captureStartup( uint32 settingIndex );
+            /** @brief 보류 값을 넣습니다. 확정 값과 같으면 보류가 아니다(메뉴의 "바뀐 것 있음" 표시가 꺼진다). */
+            void setPending( uint32 settingIndex, const string& value );
+            /** @brief 보류 값을 확정합니다(보류가 있을 때만 부른다). */
+            void commitPending( uint32 settingIndex );
+            /** @brief 보류 값을 버립니다. 버린 값이 확정 값과 달랐으면 true 입니다(미리 적용했으면 되돌려야 한다). */
+            bool discardPending( uint32 settingIndex );
+            /** @brief 보류를 모두 버리고 확정 값을 기본값으로 둡니다(사용자 파일을 읽기 직전). 기동 값은 그대로다. */
+            void resetToDefaults();
+
+        private:
+            /** @brief 설정 하나의 값입니다. */
+            struct Row
+            {
+                string           _defaultValue{};   ///< 기본값입니다(게임 프리셋 덮어쓰기 포함).
+                string           _committedValue{}; ///< 확정 값입니다.
+                string           _startupValue{};   ///< 기동 적용 때 넣은 값(`NeedsRestart` 판정)
+                optional<string> _pendingValue{};   ///< 보류 값(없으면 보류가 아니다)
+            };
+
+            vector<Row> _listRow;
+        };
+
         REFLECT_BODY( DevReflect );
         UserSettingsSubsystem();
         ~UserSettingsSubsystem() override;
@@ -171,8 +221,8 @@ namespace sw
         // 2) 사용자 파일: 세이브 게임과 별개이며, 버전 번호와 버전 올리기 단계가 있는 플레이어 데이터
         // ------------------------------------------------------------------------------
         /** @brief `applyPending` 이 저장할 경로입니다. 비면 저장하지 않습니다(테스트와 헤드리스). 초기화 전에 정하면(기동 확장) 초기화가 그 자리를 읽고 쓴다. */
-        void                setUserFilePath( const AbsolutePath& filePath ) { _userFilePath = filePath; }
-        const AbsolutePath& getUserFilePath() const { return _userFilePath; }
+        void                setUserFilePath( const AbsolutePath& filePath ) { _userFile._path = filePath; }
+        const AbsolutePath& getUserFilePath() const { return _userFile._path; }
 
         // ------------------------------------------------------------------------------
         // 3) 기동: 품질 자동 선택과 전체 적용
@@ -271,27 +321,73 @@ namespace sw
         [[nodiscard]] Subscription registerEventListener( const UserSettingEventListener& listener );
         /** @brief 화면 설정의 지금 요청입니다(기동 때 창과 스왑체인을 만드는 쪽이 읽습니다). */
         const DisplaySettingsRequest& getDisplayRequest() const { return _engineHandlers.getDisplayRequest(); }
-        /** @brief 실행 중에 바뀐 화면 요청을 꺼냅니다(호스트가 프레임 맨 앞에서). */
-        bool consumeDisplayRequest( DisplaySettingsRequest& outRequest ) { return _engineHandlers.consumeDisplayRequest( outRequest ); }
+        /**
+         * @brief 실행 중에 바뀐 화면 요청(창 방식 · 해상도 · VSync)이 있으면 꺼내 적용합니다. 호스트가 프레임 맨 앞(OS 메시지 처리 직후 — OS 리사이즈와 같은 자리)에서 부릅니다.
+         * @details 순서: 렌더 스레드를 기다린다(`IEngineRenderer::waitRenderThreadIdle`) → VSync(`RHI::setVSync`) → 창 방식 · 크기(`GenericWindow::setDisplayMode`). 창 크기 통보는
+         *          `Engine::onMainWindowResize` 로 가서 그곳이 스왑체인을 바꾼다 — 스왑체인을 바꾸는 길은 OS 리사이즈와 하나다.
+         *          언리얼 `UGameUserSettings::ApplySettings` 가 Engine 모듈에서 해상도 · VSync 를 적용하는 자리다.
+         * @param pEngineRenderer 렌더 창구입니다. 없거나 장치가 서지 않았으면(헤드리스 · 렌더러 없는 구성) 요청을 버립니다.
+         */
+        void applyDisplayRequest( IEngineRenderer* pEngineRenderer, GenericWindow& window );
 
     private:
-        /** @brief 키 바인딩 대상 맵의 구독이 풀렸습니다. 맵을 뗍니다(주소로만 찾는다 — 역참조하지 않는다). */
-        void releaseKeyBindingInputMap( const InputMap* pInputMap );
-
-    public:
-        /** @brief 설정 하나의 값 상태입니다. `UserSettingsSchema::getSettings` 와 같은 순번입니다. */
-        struct SettingState
+        /**
+         * @class ConfirmCountdown
+         * @brief 확인 대기 하나입니다. 남은 시간과, 확인하지 않으면 되돌릴 값을 함께 듭니다.
+         * @details 둘을 한 곳에 두어 한쪽만 비는 일이 없다(되돌릴 값만 남으면 그 뒤의 저장이 옛 값을 계속 쓴다). 비우기는 `_confirm = {}` 다.
+         */
+        class ConfirmCountdown
         {
-            string _defaultValue{};   ///< 기본값입니다(게임 프리셋 덮어쓰기 포함).
-            string _committedValue{}; ///< 확정 값입니다.
-            string _pendingValue{};   ///< 보류 값(`_bPending` 일 때)
-            string _revertValue{};    ///< 확인 대기 중 되돌릴 값(`_bUnconfirmed` 일 때)
-            string _startupValue{};   ///< 기동 적용 때 넣은 값(`NeedsRestart` 판정)
-            bool   _bPending{ false };
-            bool   _bUnconfirmed{ false };
+        public:
+            /** @brief 확인 대기 중인 설정과 확인 전 값입니다. */
+            struct HeldValue
+            {
+                uint32 _settingIndex{ 0 };
+                string _value{};
+            };
+
+            bool    isActive() const { return _countdown.isActive(); }
+            float32 getRemaining() const { return _countdown.getRemaining(); }
+            /** @brief 설정 @p settingIndex 의 되돌릴 값을 듭니다. 이미 들고 있으면 처음 값을 지킨다 — 두 번 바꾸고 시간이 다 되면 처음 화면으로 돌아가야 한다. */
+            void hold( uint32 settingIndex, const string& confirmedValue );
+            void start( Duration duration ) { _countdown.start( duration ); }
+            /** @brief 시간을 진행합니다. 이번에 다 됐으면 true 이고, 부르는 쪽이 `release` 로 되돌릴 값을 꺼냅니다. */
+            [[nodiscard]] bool update( RealSeconds deltaTime ) { return _countdown.update( deltaTime ); }
+            /** @brief 설정 @p settingIndex 의 되돌릴 값입니다. 확인 대기 중이 아니면 nullptr 입니다. */
+            const string* findHeldValue( uint32 settingIndex ) const;
+            /** @brief 확인 대기를 끝내고 되돌릴 값을 돌려줍니다. */
+            [[nodiscard]] vector<HeldValue> release();
+
+        private:
+            RealCountdown     _countdown; ///< 메뉴가 게임을 멈춰도 흐르는 실제 시간입니다.
+            vector<HeldValue> _listHeld;
         };
 
-    private:
+        /** @brief 사용자 파일의 자리와, 읽은 파일에서 이 빌드가 모르는 몫입니다. 파일의 읽기 · 치우기 · 쓰기를 맡고, 값의 검사와 기본값과의 비교는 서브시스템이 한다. */
+        struct UserFile
+        {
+            AbsolutePath            _path{};    ///< 비면 읽지도 저장하지도 않습니다(테스트와 헤드리스).
+            UserSettingsFileContent _carried{}; ///< 이 빌드가 모르는 키 · 주인입니다. 저장이 원문 그대로 다시 쓴다.
+
+            /** @brief 파일의 글입니다. 파일이 없으면(첫 실행이며 오류가 아니다) 비었고, 읽지 못하면 치운 뒤(`moveAside`) 비었습니다. */
+            [[nodiscard]] optional<string> readText() const;
+            /**
+             * @brief JSON 글을 풀어 스키마에 있는 줄만 @p outListEntry 에 채우고, 모르는 키 · 주인은 `_carried` 에 둡니다. `Read` 가 아니면 둘 다 바꾸지 않습니다.
+             * @details 모르는 키는 다른 구성(Dev 의 debughud) · 다른 판 빌드의 것일 수 있어 버리지 않는다.
+             */
+            [[nodiscard]] UserSettingsFileReadResult parse( string_view jsonText, string_view sourceName, const UserSettingsSchema& schema, vector<UserSettingsFileEntry>& outListEntry );
+            /**
+             * @brief 쓰지 못할 파일을 치우고 알립니다. 새 판 파일(`NewerThanBuild`)은 `<경로>.newer`(경고), 깨진 파일은 `<경로>.corrupt`(오류)로 옮깁니다.
+             * @details 사용자 파일은 엔진 필수 데이터와 달리 복구가 필요하다. 조용히 기본값으로 덮지 않아야 사용자가 무엇이 있었는지 볼 수 있고, 다음 저장이 새 파일을 만든다.
+             *          새 판 파일을 읽은 값에 옛 판 번호를 붙여 다시 쓰면 새 빌드가 멱등이 아닌 올림(`Scale`)을 또 돌린다.
+             */
+            void moveAside( UserSettingsFileReadResult reason ) const;
+            /** @brief @p listEntry 와 보관분을 파일에 씁니다. 글을 못 만들면(잘못된 UTF-8 값) 있던 파일을 덮지 않습니다. 실패는 경고로 남기고 false 입니다. */
+            [[nodiscard]] bool write( const UserSettingsSchema& schema, const vector<UserSettingsFileEntry::WriteEntry>& listEntry ) const;
+        };
+
+        /** @brief 키 바인딩 대상 맵의 구독이 풀렸습니다. 맵을 뗍니다(주소로만 찾는다 — 역참조하지 않는다). */
+        void releaseKeyBindingInputMap( const InputMap* pInputMap );
         FUNCTION( TestCallable )
         bool appendSchema( bool bLoaded );
         /**
@@ -312,7 +408,6 @@ namespace sw
         [[nodiscard]] optional<uint32> resolveKeyIndex( const hashed_string& settingID, UserSettingType expectedType ) const;
         /** @brief 핸들이 가리키는 지금 값입니다. 다른 스키마에서 푼 핸들이면 단언으로 멈춥니다. */
         const string&        getKeyValue( const hashed_string& settingID, uint32 settingIndex ) const;
-        const string&        getEffectiveValue( uint32 settingIndex ) const;
         bool                 isEnabledAt( uint32 settingIndex ) const;
         bool                 isAvailableAt( uint32 settingIndex ) const;
         [[nodiscard]] bool   applyToTarget( uint32 settingIndex, const string& value, bool bStartup );
@@ -333,23 +428,17 @@ namespace sw
         /** @brief 두 키 바인딩 설정이 한 번의 누름에 함께 발화할 수 있으면(같은 문맥이거나 함께 켜진 레이어) true 입니다. 재배치 겹침이 이것으로 본다. */
         [[nodiscard]] bool isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const;
         void               broadcast( const hashed_string& settingID, UserSettingEventType type );
-        [[nodiscard]] bool saveIfPathSet();
+        /** @brief 기본값과 다른 확정 값만 사용자 파일에 씁니다(경로가 비면 쓰지 않고 false). 확인 대기 중인 설정은 되돌릴 값(옛 값)을 씁니다 — 확인 전에 꺼지면 다음 실행은 확인된 화면으로 뜬다. */
+        [[nodiscard]] bool saveIfPathSet() const;
         /** @brief 확인받지 못한 값을 확인 전 값으로 되돌려 적용 · 저장하고 시간 만료 알림을 보냅니다(`update` 의 만료 · `revertChangesNow`). */
         void revertUnconfirmedChanges();
         /** @brief 스키마 XML 을 덧붙이고 검사합니다. 실패하면 덧붙인 것을 버리고 false 입니다. 새 설정은 기본값으로 시작합니다. */
         [[nodiscard]] bool loadSchema( const AssetID& assetID );
         /**
          * @brief 사용자 파일을 읽어 확정 값으로 씁니다. 파일이 없으면 false 입니다(첫 실행이며 오류가 아닙니다).
-         *        파일이 깨졌으면(읽기 · JSON 실패) 오류를 남기고 `<경로>.corrupt` 로 치운 뒤 false 입니다 — 다음 저장이 새 파일을 만듭니다.
-         *        이 빌드보다 새 판 파일이면 덮지 않고 `<경로>.newer` 로 옮겨 보관한 뒤 기본값으로 시작하고 false 입니다(언리얼 `GameUserSettings` 도 판이 다르면 기본값).
-         * @details 이전 판 파일은 스키마 주인별 `<Upgrade>` 단계로 올린다. 모르는 키 · 주인은 원문 그대로 보관해 다음 저장에 다시 쓰고, 범위 밖 값은 맞춰 넣고(경고),
-         *          형식이 틀린 값은 기본값으로 둔다.
+         *        깨졌거나 이 빌드보다 새 판이면 치우고(`UserFile::moveAside`) 기본값으로 시작하며 false 입니다(언리얼 `GameUserSettings` 도 판이 다르면 기본값).
          */
-        [[nodiscard]] bool loadUserFile( const AbsolutePath& filePath );
-        /** @brief 기본값과 다른 확정 값만 사용자 파일에 씁니다. 확인 대기 중인 설정은 되돌릴 값(옛 값)을 씁니다. */
-        [[nodiscard]] bool saveUserFile( const AbsolutePath& filePath ) const;
-        /** @brief `saveUserFile` 이 쓰는 JSON 글입니다. 값에 잘못된 UTF-8 이 있으면 오류입니다(`UserSettingsFileEntry::makeJSON`). */
-        [[nodiscard]] expected<string> makeUserJSON() const;
+        [[nodiscard]] bool loadUserFile();
         /** @brief 사양에 맞는 품질 프리셋 이름입니다(첫 품질 번들에서 규칙 순서대로 첫 일치를 고르고, 없으면 `autoDetectFallback`). 번들이 없으면 빈 이름입니다. */
         hashed_string detectScalabilityPreset( const HardwareDetectionResult& probe ) const;
         /** @brief 자동 선택한 프리셋을 확정 값으로 씁니다(적용과 저장은 하지 않으며, 이어지는 `reapplyAll` 이 넣습니다). */
@@ -367,7 +456,11 @@ namespace sw
          */
         [[nodiscard]] FUNCTION( TestCallable )
         bool setGameDefault( const hashed_string& settingID, string_view value );
-        /** @brief 위와 같되 JSON 글에서 읽습니다. `Read` 가 아니면 상태를 바꾸지 않습니다. */
+        /**
+         * @brief 사용자 파일의 JSON 글을 확정 값으로 씁니다(`loadUserFile` 의 본문). `Read` 가 아니면 상태를 바꾸지 않습니다.
+         * @details 이전 판 글은 스키마 주인별 `<Upgrade>` 단계로 올린다. 모르는 키 · 주인은 원문 그대로 보관해 다음 저장에 다시 쓰고, 범위 밖 값은 맞춰 넣고(경고),
+         *          형식이 틀린 값은 기본값으로 둔다.
+         */
         [[nodiscard]] FUNCTION( TestCallable )
         UserSettingsFileReadResult loadUserFromDetachedText( string_view jsonText, string_view sourceName );
         /**
@@ -385,11 +478,10 @@ namespace sw
         UserSettingsHandlerRegistry _registry;
         UserSettingsEngineHandlers  _engineHandlers;
         PROPERTY( NoSave )
-        vector<SettingState>                    _listState;
-        UserSettingsFileContent                 _carriedFile; ///< 읽은 사용자 파일에서 이 빌드가 모르는 키 · 주인입니다. 저장이 원문 그대로 다시 쓴다.
+        ValueTable                              _valueTable;
+        UserFile                                _userFile;
+        ConfirmCountdown                        _confirm;
         UserSettingEventDelegate                _onEvent;
-        AbsolutePath                            _userFilePath;
-        RealCountdown                           _confirm;               ///< 확인 대기 남은 시간입니다(메뉴가 게임을 멈춰도 흐르는 실제 시간).
         uint8                                   _bStartupApplied : 1;   ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
         vector<DataPath EngineDefaultAssets::*> _listStartupSchemaPath; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
         vector<ScalabilityPresetValue>          _listScenarioBaseline;  ///< 자동화 단계 경계의 기준 확정 값(`captureScenarioBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다

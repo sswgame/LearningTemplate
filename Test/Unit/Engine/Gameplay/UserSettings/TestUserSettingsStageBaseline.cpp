@@ -1,8 +1,8 @@
-// UserSettingsStageBaselineTest — 자동화 단계 경계의 사용자 설정 되돌리기(핸들러 대상 · 대상 없는 값)와 언어 설정 빈 값("게임 기본")으로 돌아가기, 핸들러 레지스트리 콜백이 자기 줄을 지울 때(nogpu).
+// UserSettingsStageBaselineTest — 자동화 단계 경계의 사용자 설정 되돌리기(핸들러 대상 · 대상 없는 값), 확인 대기의 되돌릴 값, 언어 설정 빈 값("게임 기본")으로 돌아가기, 핸들러 레지스트리 콜백이 자기 줄을 지울 때(nogpu).
 #include "pch.h"
 
-#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
@@ -34,6 +34,10 @@ namespace
                                             "<Setting id=\"test.handled\" category=\"test\" type=\"String\" default=\"\" targetType=\"Handler\" target=\"test.sink\"/>"
                                             "<Setting id=\"test.plain\" category=\"test\" type=\"Bool\" default=\"true\"/>"
                                             "</UserSettingsSchema>";
+
+    constexpr const char* kConfirmSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"test\"/>"
+                                              "<Setting id=\"test.mode\" category=\"test\" type=\"Enum\" default=\"a\" confirm=\"15\"><Option value=\"a\"/><Option value=\"b\"/><Option value=\"c\"/></Setting>"
+                                              "</UserSettingsSchema>";
 
     constexpr const char* kLanguageSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"language\"/>"
                                                "<Setting id=\"language.text\" category=\"language\" type=\"Enum\" default=\"\" optionsFrom=\"localization.languages\" apply=\"Immediate\" "
@@ -74,14 +78,15 @@ namespace
 
     UserSettingOptionProviderDelegate makeSelfReleasingProvider( const SelfReleasingCallback& callback )
     {
-        return SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [callback]( vector<UserSettingOption>& ) { callback.run(); } );
+        return SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [callback]( vector<UserSettingOption>& )
+        { callback.run(); } );
     }
 } // namespace
 
 /** @brief [UserSettingsStageBaselineTest] 단계 경계는 앞 단계가 바꾼 확정 값을 기준으로 되돌리고 핸들러 대상에도 다시 넣는다 — 바뀐 것이 없으면 아무것도 부르지 않는다 */
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTargets )
 {
-    UserSettingsSubsystem    manager;
+    UserSettingsSubsystem        manager;
     UserSettingsHandlerTestState testState;
     const Subscription           registration = UserSettingsSubsystemTestAccess::getRegistry( manager ).registerHandler( hashed_string( "test.sink" ),
                                                                                                                          SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
@@ -109,7 +114,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
 /** @brief [UserSettingsStageBaselineTest] 보류만 한 값(`Immediate` 미리 보기로 이미 대상에 들어간 값)도 되돌린다 */
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
 {
-    UserSettingsSubsystem    manager;
+    UserSettingsSubsystem        manager;
     UserSettingsHandlerTestState testState;
     const Subscription           registration = UserSettingsSubsystemTestAccess::getRegistry( manager ).registerHandler( hashed_string( "test.sink" ),
                                                                                                                          SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
@@ -120,6 +125,37 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
     SW_EXPECT_EQUAL( uint32( 1 ), manager.restoreScenarioBaseline() );
     SW_EXPECT_FALSE( manager.hasPendingChanges() );
     SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.plain" ) ) == "true" );
+}
+
+/** @brief [UserSettingsConfirmTest] 확인 대기 중에 다시 바꿔도 되돌릴 값은 처음 확정 값이다. 단계 경계 · 사용자 파일 읽기는 카운트다운과 되돌릴 값을 함께 끝낸다 */
+SW_TEST_CASE( UserSettingsConfirmTest, HeldValueLivesAndEndsWithTheCountdown )
+{
+    const hashed_string   settingID( "test.mode" );
+    UserSettingsSubsystem manager;
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kConfirmSchemaXML, "test" ) );
+    const auto applyMode = [&manager, &settingID]( string_view value )
+    {
+        SW_EXPECT_TRUE( manager.setPendingValue( settingID, value ) == UserSettingSetResult::Accepted );
+        SW_EXPECT_TRUE( manager.applyPending()._bAwaitingConfirm );
+    };
+
+    applyMode( "b" );
+    applyMode( "c" );
+    manager.update( RealSeconds{ 20.0f } );
+    SW_EXPECT_FALSE( manager.isAwaitingConfirm() );
+    SW_EXPECT_TRUE( manager.getAppliedValue( settingID ) == "a" );
+
+    UserSettingsSubsystemTestAccess::captureScenarioBaseline( manager );
+    applyMode( "b" );
+    SW_EXPECT_EQUAL( uint32( 1 ), manager.restoreScenarioBaseline() );
+    SW_EXPECT_FALSE( manager.isAwaitingConfirm() );
+    SW_EXPECT_TRUE( manager.getAppliedValue( settingID ) == "a" );
+
+    applyMode( "b" );
+    SW_EXPECT_TRUE( UserSettingsSubsystemTestAccess::loadUserFromDetachedText( manager, R"({ "versions": { "engine": 1 }, "values": { "test.mode": "c" } })", "test" ) == UserSettingsFileReadResult::Read );
+    SW_EXPECT_FALSE( manager.isAwaitingConfirm() );
+    manager.update( RealSeconds{ 20.0f } );
+    SW_EXPECT_TRUE( manager.getAppliedValue( settingID ) == "c" );
 }
 
 /** @brief [UserSettingsStageBaselineTest] 언어 설정의 빈 값은 "게임 기본 언어" 다 — 다른 언어를 골랐다가 빈 값을 고르면 처음 정한 언어로 돌아온다 */
@@ -153,7 +189,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLangua
 /** @brief [UserSettingsApplyValueTest] 설정 하나만 확정한다 — 다른 설정의 보류 값은 그대로 보류다(시점 순환 키가 메뉴의 보류를 확정하지 않는다) */
 SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 {
-    UserSettingsSubsystem    manager;
+    UserSettingsSubsystem        manager;
     UserSettingsHandlerTestState testState;
     const Subscription           registration = UserSettingsSubsystemTestAccess::getRegistry( manager ).registerHandler( hashed_string( "test.sink" ),
                                                                                                                          SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
@@ -231,8 +267,10 @@ SW_TEST_CASE( UserSettingsHandlerRegistryTest, ReleasedOverrideRestoresEarlierEn
     SW_EXPECT_EQUAL( uint32( 1 ), engineState._callCount );
 
     int32              seen           = 0;
-    const Subscription engineProvider = registry.registerOptionProvider( name, SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [&seen]( vector<UserSettingOption>& ) { seen = 1; } ) );
-    Subscription       moduleProvider = registry.registerOptionProvider( name, SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [&seen]( vector<UserSettingOption>& ) { seen = 2; } ) );
+    const Subscription engineProvider = registry.registerOptionProvider( name, SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [&seen]( vector<UserSettingOption>& )
+    { seen = 1; } ) );
+    Subscription       moduleProvider = registry.registerOptionProvider( name, SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [&seen]( vector<UserSettingOption>& )
+    { seen = 2; } ) );
     moduleProvider.reset();
     vector<UserSettingOption> listChoice;
     SW_EXPECT_TRUE( registry.collectChoices( name, listChoice ) );

@@ -90,7 +90,7 @@ SW_TEST_CASE( AreaGraphTest, UndeclaredFlagNameFailsToLoad )
 {
     test::TestRunner::declareTestFlags( { "vaultOpen" } );
     SW_EXPECT_LOG( "AreaGraph.LinkConditionInvalid" );
-    SW_EXPECT_LOG( "FlagRegistry.Undeclared" ); // `flag(vaultOpn)` 의 인자는 칸 형식(`FlagName`)이 거절한다
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" ); // `flag(vaultOpn)` 의 인자는 칸 형식(`FlagName`)이 거절한다
     AreaGraph graph;
     SW_EXPECT_FALSE( graph.loadFromDetachedText( R"(<AreaGraph><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/>
   <Link from="hall" to="vault" requires="vaultOpn"/></AreaGraph>)",

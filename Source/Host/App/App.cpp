@@ -35,7 +35,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
-#include "Engine/Gameplay/UserSettings/UserSettingsHost.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -225,8 +225,7 @@ namespace sw
         /** @brief 주 창입니다(관찰 포인터). 소유자는 엔진 범위의 `MainWindowSubsystem` 이라 엔진 종료 때 창이 파괴된다. `ensureMainWindow` 가 채운다. */
         GenericWindow* _pWindow;
 
-        FrameClock       _frameClock;
-        UserSettingsHost _userSettingsHost;
+        FrameClock _frameClock;
         /** @brief 런타임 UI 의 호스트 훅(스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIHooks`(`initialize` 가 더한다)가 세우고 내린다. */
         UIPlatformBinding _uiPlatformBinding;
 
@@ -288,7 +287,6 @@ namespace sw
         : _launch{}
         , _pWindow{ nullptr }
         , _frameClock{}
-        , _userSettingsHost{}
         , _uiPlatformBinding{}
         , _sceneViewCameraProvider{}
         , _configReloadedSubscription{}
@@ -390,18 +388,10 @@ namespace sw
             return false;
         markStartupPhase( "window" );
 
-        // 3. 호스트 서브시스템(게임 · 에디터 인스턴스, 교체기, 사용자 설정, 런타임 UI 훅, 개발 콘솔)을 의존 순서로 세운다. 내리는 것은 `shutdown` 의 역순 한 줄이다.
+        // 3. 호스트 서브시스템(게임 · 에디터 인스턴스, 교체기, 런타임 UI 훅, 개발 콘솔)을 의존 순서로 세운다. 내리는 것은 `shutdown` 의 역순 한 줄이다.
         splash.updateStatus( "Loading Modules & Compiling Shaders...", kSplashModuleProgress );
         _launch.addGameHostSubsystem( _pWindow, {} );
         SubsystemCollection& hostSubsystems = _launch.getHostSubsystems();
-        // 사용자 설정의 화면 적용.
-        (void)hostSubsystems.addStep(
-            "UserSettings", HostLaunch::kMemoryTag, {}, [this]()
-        {
-            _userSettingsHost.initialize( _launch.getEngine().getEngineRenderer(), _pWindow );
-            return true;
-        }, [this]()
-        { _userSettingsHost.shutdown(); } );
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
         (void)hostSubsystems.addStep(
             "RuntimeUIHooks", HostLaunch::kMemoryTag, {}, [this, pCommandLine]()
@@ -667,7 +657,9 @@ namespace sw
     void App::Frame::applyDisplayChanges()
     {
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
-        _app._userSettingsHost.update( _frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
+        UserSettingsSubsystem& userSettings = engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
+        userSettings.update( _frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다. 시간이 다 돼 되돌린 화면 값도 바로 아래에서 적용한다
+        userSettings.applyDisplayRequest( _app._launch.getEngine().getEngineRenderer(), *_app._pWindow );
         // 메시지 처리와 화면 설정이 모은 크기 변경은 마지막 크기로 한 번 적용한다. 멈춘 틱은 여기에 오지 않아 표면이 없는 동안에는 미룬다.
         _app._pWindow->applyPendingResize();
     }

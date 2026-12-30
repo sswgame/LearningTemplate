@@ -37,6 +37,8 @@ namespace sw
     public:
         /** @brief 리플렉션 형식 이름입니다(직렬화 처리기가 이 이름으로 등록된다). */
         static constexpr const utf8* kTypeName = "FlagName";
+        /** @brief 플래그를 선언하는 곳입니다(선언되지 않은 이름의 오류 로그, `DeclaredNameRegistry::resolve`). */
+        static constexpr const utf8* kDeclaredIn = "플래그 표(*.flags.xml)";
 
         constexpr FlagName() = default;
 

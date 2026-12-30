@@ -14,6 +14,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/String/Name/DeclaredNameRegistry.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
@@ -30,7 +31,7 @@
 #include "Engine/Data/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
-#include "Engine/Gameplay/Behavior/AttributeRegistry.h"
+#include "Engine/Gameplay/Behavior/AttributeName.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
 #include "Foundation/Base/ComponentHandle.h"

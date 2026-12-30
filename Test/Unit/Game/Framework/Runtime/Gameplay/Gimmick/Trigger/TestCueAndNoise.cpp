@@ -82,7 +82,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     SW_EXPECT_NEAR( 2.0f, sink._lastPosition._x, 1e-5f );
     SW_EXPECT_NEAR( 1.0f, sink._lastPosition._y, 1e-5f );
 
-    (void)"Test.Cue.Unlisted"_tag; // 선언은 됐지만 큐 표에 없는 태그다 — 선언 안 된 이름은 태그 표가 오류로 거절한다(`TagRegistry.Undeclared`)
+    (void)"Test.Cue.Unlisted"_tag; // 선언은 됐지만 큐 표에 없는 태그다 — 선언 안 된 이름은 태그 표가 오류로 거절한다(`DeclaredNameRegistry.Undeclared`)
     GimmickUtil::sendCue( *pBarrel, hashed_string( "Test.Cue.Unlisted" ), float3{}, 0.0f );
     SW_EXPECT_EQUAL( 2, eventCount );
     SW_EXPECT_EQUAL( 1, sink._presentCount );

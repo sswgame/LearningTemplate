@@ -8,7 +8,6 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Gameplay/UserSettings/UserSettingsHost.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
@@ -39,9 +38,6 @@ namespace
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, RealSeconds> );
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, GameSeconds> == false );
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, float32> == false );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, RealSeconds> );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, GameSeconds> == false );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, float32> == false );
 
     /** @brief 커밋된 엔진 설정 스키마를 @p pPlatformTag 기기가 읽는 글(`_when` 을 푼 것)입니다. 읽지 못하면 빈 글입니다. */
     string readEngineSchemaText( const char* pPlatformTag )
@@ -169,7 +165,10 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
 SW_TEST_CASE( UserSettingsScalabilityTest, GyroAimDefaultFollowsDeviceType )
 {
     constexpr const char* kPlatformAndDefault[][2] = {
-        { "platform.windows", "WhileAiming" }, { "platform.linux", "WhileAiming" }, { "platform.android", "Off" }, { "platform.web", "Off" }
+        {"platform.windows", "WhileAiming"},
+        {  "platform.linux", "WhileAiming"},
+        {"platform.android",         "Off"},
+        {    "platform.web",         "Off"}
     };
     for ( const auto& [pPlatformTag, pExpected] : kPlatformAndDefault )
     {
