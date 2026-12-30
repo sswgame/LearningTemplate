@@ -26,7 +26,7 @@ namespace
     {
         // 뜻한 형식 · 칸 변경이면 `App --test --test-filter=CookedBytesGoldenTest.*` 를 돌려 실패 글의 `actual` 값을 여기에 적는다.
         // 입력에 쓴 엔진 컴포넌트(`SceneComponent` · `InstancedMeshComponent`)의 칸을 바꿔도 값이 바뀐다.
-        static constexpr const utf8* kSceneHash  = "8b637ba2add491d1";
+        static constexpr const utf8* kSceneHash  = "75bcf58532c7d357";
         static constexpr const utf8* kPrefabHash = "cff4694a475023c5";
 
         /** @brief 지역 id 1 의 씬 컴포넌트를 가진 오브젝트 상태입니다. 지역 id 를 모두 적어 난수 · 실행 순서에 기대는 값이 없다. */
