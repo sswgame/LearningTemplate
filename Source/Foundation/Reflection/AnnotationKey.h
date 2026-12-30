@@ -26,64 +26,34 @@ namespace sw::reflect::attr
         }
     };
 
-    // 표 한 줄 → 스코프 하나의 키. `SW_ATTR_IN_<Scope>` 다섯을 블록마다 고른 스코프만 펼치게 다시 정의한다.
-#define REGISTER_ANNOTATION_FIELD( Scope, Key, Member, Emit )        SW_ATTR_IN_##Scope( Key )
-#define REGISTER_ANNOTATION_FIELD_FN( Scope, Key, Member, Fn, Emit ) SW_ATTR_IN_##Scope( Key )
-#define SW_ATTR_MEMBER( Key )                                        static constexpr AnnotationKey Key{};
-#define SW_ATTR_SKIP( Key )
-
-#define SW_ATTR_IN_Reflect    SW_ATTR_MEMBER
-#define SW_ATTR_IN_Enum       SW_ATTR_SKIP
-#define SW_ATTR_IN_Enumerator SW_ATTR_SKIP
-#define SW_ATTR_IN_Property   SW_ATTR_SKIP
-#define SW_ATTR_IN_Function   SW_ATTR_SKIP
     /** @brief `REFLECT( … )` 의 키입니다. */
     struct ReflectKeys
     {
+#define REGISTER_REFLECT_FIELD( Key, Type, Member, Emit ) static constexpr AnnotationKey Key{};
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
-#undef SW_ATTR_IN_Reflect
-#define SW_ATTR_IN_Reflect SW_ATTR_SKIP
 
-#undef SW_ATTR_IN_Enum
-#define SW_ATTR_IN_Enum SW_ATTR_MEMBER
     /** @brief `ENUM( … )` 의 키입니다. */
     struct EnumKeys
     {
+#define REGISTER_ENUM_FIELD( Key, Type, Member, Emit ) static constexpr AnnotationKey Key{};
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
-#undef SW_ATTR_IN_Enum
-#define SW_ATTR_IN_Enum SW_ATTR_SKIP
 
-#undef SW_ATTR_IN_Property
-#define SW_ATTR_IN_Property SW_ATTR_MEMBER
     /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)는 멤버로 두지 않는다. 값 자리의 모르는 이름은 미뤄지고, 철자는 ReflectionParser 가 `kArrReflectUnit` 으로 검사한다. */
     struct PropertyKeys
     {
+#define REGISTER_PROPERTY_FIELD( Key, Type, Member, Emit ) static constexpr AnnotationKey Key{};
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
-#undef SW_ATTR_IN_Property
-#define SW_ATTR_IN_Property SW_ATTR_SKIP
 
-#undef SW_ATTR_IN_Function
-#define SW_ATTR_IN_Function SW_ATTR_MEMBER
     /** @brief `FUNCTION( … )` 의 키와 넷 역할 이름(단독 토큰 `Server` 등)입니다. 표의 `NetRole` 줄도 멤버가 되지만 소스에는 역할 이름을 적는다. */
     struct FunctionKeys
     {
+#define REGISTER_FUNCTION_FIELD( Key, Type, Member, Emit ) static constexpr AnnotationKey Key{};
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
 #define REGISTER_FUNCTION_NET_ROLE( Name ) static constexpr AnnotationKey Name{};
 #include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 #undef REGISTER_FUNCTION_NET_ROLE
     };
-#undef SW_ATTR_IN_Function
-
-#undef SW_ATTR_IN_Reflect
-#undef SW_ATTR_IN_Enum
-#undef SW_ATTR_IN_Enumerator
-#undef SW_ATTR_IN_Property
-
-#undef REGISTER_ANNOTATION_FIELD
-#undef REGISTER_ANNOTATION_FIELD_FN
-#undef SW_ATTR_MEMBER
-#undef SW_ATTR_SKIP
 } // namespace sw::reflect::attr

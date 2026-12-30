@@ -114,7 +114,7 @@ namespace sw
 
     const string* PropertyInfo::findCustomMeta( const hashed_string& key ) const noexcept
     {
-        return _metadata->getEditor().findCustomMeta( key );
+        return _metadata->getEditor()._customMeta.find( key );
     }
 
     PropertyInfo::PropertyInfo() noexcept

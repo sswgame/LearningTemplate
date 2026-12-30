@@ -17,7 +17,7 @@ namespace sw
     {
         const utf8* _pMacroName; ///< 소스 매크로 철자(REFLECT)
         const utf8* _pPrefix;    ///< annotate("...") 머리 글(`SW_REFLECT_ANNOTATION_REFLECT`)
-        const utf8* _pScope;     ///< 스코프 이름(오류 글 · `PredefinedAnnotationField.xxx` 의 Scope)
+        const utf8* _pFieldEnum; ///< 에디터 줄의 칸 열거 이름(`EditorMetadataRowTable::Row` 안의 `ReflectField` …)
     };
 
     // ------------------------------------------------------------------------------
@@ -26,11 +26,11 @@ namespace sw
     namespace annotation
     {
         /** @brief `k<ID>` 는 그 애노테이션의 설명자 한 벌입니다. 접두사와 매크로 철자를 따로 들고 다니지 않게 합니다. */
-        inline constexpr ReflectAnnotationDesc kReflect{ "REFLECT", SW_REFLECT_ANNOTATION_REFLECT, "REFLECT" };
-        inline constexpr ReflectAnnotationDesc kEnum{ "ENUM", SW_REFLECT_ANNOTATION_ENUM, "ENUM" };
-        inline constexpr ReflectAnnotationDesc kEnumerator{ "ENUMERATOR", SW_REFLECT_ANNOTATION_ENUMERATOR, "ENUMERATOR" };
-        inline constexpr ReflectAnnotationDesc kProperty{ "PROPERTY", SW_REFLECT_ANNOTATION_PROPERTY, "PROPERTY" };
-        inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", SW_REFLECT_ANNOTATION_FUNCTION, "FUNCTION" };
+        inline constexpr ReflectAnnotationDesc kReflect{ "REFLECT", SW_REFLECT_ANNOTATION_REFLECT, "ReflectField" };
+        inline constexpr ReflectAnnotationDesc kEnum{ "ENUM", SW_REFLECT_ANNOTATION_ENUM, "EnumField" };
+        inline constexpr ReflectAnnotationDesc kEnumerator{ "ENUMERATOR", SW_REFLECT_ANNOTATION_ENUMERATOR, "EnumeratorField" };
+        inline constexpr ReflectAnnotationDesc kProperty{ "PROPERTY", SW_REFLECT_ANNOTATION_PROPERTY, "PropertyField" };
+        inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", SW_REFLECT_ANNOTATION_FUNCTION, "FunctionField" };
 
         /**
          * @brief 넷 역할 필드의 정규 이름입니다.

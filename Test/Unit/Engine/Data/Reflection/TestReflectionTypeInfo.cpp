@@ -43,7 +43,7 @@ namespace sw
     {
         static const string* findCustomMeta( const FunctionInfo& self, const hashed_string& key )
         {
-            return self._metadata->getEditor().findCustomMeta( key );
+            return self._metadata->getEditor()._customMeta.find( key );
         }
     };
 } // namespace sw
@@ -93,7 +93,7 @@ namespace
     {
         static const string* findCustomMeta( const EnumInfo& self, const hashed_string& key )
         {
-            return self._pEditor != nullptr ? self._pEditor->findCustomMeta( key ) : nullptr;
+            return self._pEditor != nullptr ? self._pEditor->_customMeta.find( key ) : nullptr;
         }
     };
 } // namespace
@@ -263,7 +263,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
 {
     static constexpr const utf8*                    kAlias[] = { "oldValue" };
     static constexpr sw::PropertyDesc::BindingDesc  kBinding{ nullptr, kAlias, 1u };
-    static constexpr sw::PropertyDesc::MetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
+    static constexpr sw::PropertyDesc::MetadataDesc kMeta{ { sw::PropertyMetadataFlag::NoSave } };
     static constexpr sw::PropertyDesc               kArrProperty[] = {
         { "value", "int32", 4u, nullptr, nullptr, &kBinding },
         { "flagged", "bool", 8u, &kMeta },
@@ -293,7 +293,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty )
 {
-    static constexpr sw::PropertyDesc::MetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
+    static constexpr sw::PropertyDesc::MetadataDesc kMeta{ { sw::PropertyMetadataFlag::NoSave } };
     static constexpr sw::PropertyDesc               kArrProperty[] = {
         { "value", "int32", 0u }
     };
@@ -318,8 +318,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
         {  &sw::PropertyMetadata::_assetType, "Atlas"},
         {  &sw::PropertyMetadata::_repNotify, "onRep"},
     };
-    static constexpr sw::PropertyDesc::MetadataDesc kDesc{ sw::PropertyMetadataFlag::HasMinRange | sw::PropertyMetadataFlag::Replicated, 2.0f, 1.0f,
-                                                           sw::ReflectUnitType::None, 12u, kText, 3u };
+    static constexpr sw::PropertyDesc::MetadataDesc kDesc{ { sw::PropertyMetadataFlag::HasMinRange | sw::PropertyMetadataFlag::Replicated, 2.0f, 1.0f, sw::ReflectUnitType::None, 12u }, kText, 3u };
     sw::PropertyMetadata                            metadata;
     kDesc.applyTo( metadata );
     SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::HasMinRange ) );
@@ -655,7 +654,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RegisterTypeDescAliasesAndInheritedMet
         {"play", "play", "void", nullptr, nullptr, 0u, kInvoke},
     };
     static constexpr sw::FunctionDesc kArrDerivedMethod[] = {
-        { "play", "play", "void", nullptr, nullptr, 0u, kInvoke, nullptr, sw::FunctionMetadataFlag::Const },
+        { "play", "play", "void", nullptr, nullptr, 0u, kInvoke, nullptr, { sw::FunctionMetadataFlag::Const } },
         { "rewind", "rewind", "void", nullptr, nullptr, 0u, kInvoke },
     };
     static constexpr const utf8*  kArrAlias[] = { "swtest::OldDescBase" };
@@ -829,7 +828,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
         { "delta", "int32", "1", &sw::ReflectTypeOpsOf<int32>::kOps, nullptr, "1" },
     };
     static constexpr sw::FunctionDesc kArrMethod[] = {
-        { "addScore", "addScore", "int32", &sw::ReflectTypeOpsOf<int32>::kOps, kArrParam, 1u, &MethodTableTestSubject::invokeAddScore, nullptr, sw::FunctionMetadataFlag::Const },
+        { "addScore", "addScore", "int32", &sw::ReflectTypeOpsOf<int32>::kOps, kArrParam, 1u, &MethodTableTestSubject::invokeAddScore, nullptr, { sw::FunctionMetadataFlag::Const } },
         sw::FunctionDesc::defaultConstructor<MethodTableTestSubject>( "$ctor", "void" ),
     };
 
@@ -978,8 +977,8 @@ SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
     const sw::FunctionInfo* pMethod = pType->findMethod( sw::hashed_string( "resetHealth" ), sw::TypeInfo::Scope::Own );
     SW_REQUIRE_NOT_NULL( pMethod );
 
-    SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bCallInEditor == SW_TRUE );
-    SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bDevCommand == SW_TRUE );
+    SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bCallInEditor );
+    SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._devCommand.has_value() );
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._displayName == "Reset Health" );
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._category == "Actions" );
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._tooltip == "Resets health to 100" );
@@ -1018,8 +1017,8 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
     const sw::EnumeratorEditorMetadata& first = pEnumInfo->findEnumeratorEditorMetadata( sw::hashed_string( "First" ) );
     SW_EXPECT_TRUE( first._displayName == "First Choice" );
     SW_EXPECT_TRUE( first._tooltip == "The first one" );
-    SW_EXPECT_TRUE( first._bHidden == SW_FALSE );
-    const sw::string* pIcon = first.findCustomMeta( sw::hashed_string( "Icon" ) );
+    SW_EXPECT_FALSE( first._bHidden );
+    const sw::string* pIcon = first._customMeta.find( sw::hashed_string( "Icon" ) );
     SW_REQUIRE_NOT_NULL( pIcon );
     SW_EXPECT_TRUE( *pIcon == "One" );
     // 값으로 찾는 길(`EnumNameCache::getEnumeratorEditorMetadata`)이 이름으로 찾는 것과 같은 칸을 준다. 음성 대조: 생성기가 두 키를 줄로 내지 않으면 빈 칸이라 진다.
@@ -1028,7 +1027,7 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
     SW_EXPECT_TRUE( first._color == sw::hashed_string( "Signal.Error" ) );
     SW_EXPECT_TRUE( first._unit == "B/s" );
 
-    SW_EXPECT_TRUE( pEnumInfo->findEnumeratorEditorMetadata( sw::hashed_string( "Legacy" ) )._bHidden != SW_FALSE );
+    SW_EXPECT_TRUE( pEnumInfo->findEnumeratorEditorMetadata( sw::hashed_string( "Legacy" ) )._bHidden );
     const sw::EnumeratorEditorMetadata& second = pEnumInfo->findEnumeratorEditorMetadata( sw::hashed_string( "Second" ) );
     SW_EXPECT_TRUE( second._displayName.empty() ); // 적지 않은 열거자는 기본값
     SW_EXPECT_TRUE( &second == &sw::EnumeratorEditorMetadata::getDefault() );

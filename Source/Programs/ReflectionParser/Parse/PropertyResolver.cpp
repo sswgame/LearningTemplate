@@ -162,20 +162,20 @@ namespace sw
             }
 
             /**
-             * @brief `MaxCount = 상수 이름` 의 상수를 선언에서 찾아 값을 `_maxCount` 에 넣습니다. 숫자로 적었으면(`_maxCountName` 이 비었으면) 할 일이 없습니다.
+             * @brief `MaxCount = 상수 이름` 의 상수를 선언에서 찾아 값을 `AnnotationFieldType::Count::_value` 에 넣습니다. 숫자로 적었으면(`_constantName` 이 비었으면) 할 일이 없습니다.
              * @details 상한의 기준을 C++ 상수 하나로 둡니다. 생성기가 그 값을 읽으므로 스키마 · 정규 문자열(스키마 해시) · `PropertyMetadata::_maxCount` 가
              *          모두 같은 수를 봅니다. 상수를 바꾸면 그 헤더를 읽는 생성물이 다시 만들어집니다(depfile). 이름 찾기는 `findNamedConstant` 입니다.
              *          찾지 못했거나 정수 상수가 아니거나 1 이상의 32 비트 값이 아니면 생성 오류입니다 — 상한을 조용히 빼면 그 필드는 스키마 없이 넘어갑니다.
              */
             [[nodiscard]] static bool resolveMaxCountName( const CXCursor memberCursor, ParsedPropertyInfo& prop, const string_view owner )
             {
-                if ( prop._maxCountName.empty() )
+                if ( prop._maxCount._constantName.empty() )
                     return true;
-                const CXCursor found = findNamedConstant( memberCursor, prop._maxCountName );
+                const CXCursor found = findNamedConstant( memberCursor, prop._maxCount._constantName );
                 if ( clang_Cursor_isNull( found ) != 0 )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant", CursorReader::makeSourceSite( memberCursor ),
-                                            "PROPERTY() '%#': MaxCount constant '%#' is not declared in this type or an enclosing scope", owner, prop._maxCountName.c_str() );
+                                            "PROPERTY() '%#': MaxCount constant '%#' is not declared in this type or an enclosing scope", owner, prop._maxCount._constantName );
                     return false;
                 }
 
@@ -185,11 +185,10 @@ namespace sw
                 if ( bWithinLimit == false )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant2", CursorReader::makeSourceSite( memberCursor ),
-                                            "PROPERTY() '%#': MaxCount constant '%#' must be an integer constant between 1 and 4294967295", owner, prop._maxCountName.c_str() );
+                                            "PROPERTY() '%#': MaxCount constant '%#' must be an integer constant between 1 and 4294967295", owner, prop._maxCount._constantName );
                     return false;
                 }
-                prop._maxCount     = static_cast<uint32>( *value );
-                prop._bHasMaxCount = SW_TRUE;
+                prop._maxCount._value = static_cast<uint32>( *value );
                 return true;
             }
 
@@ -202,23 +201,22 @@ namespace sw
             {
                 struct Side
                 {
-                    ParsedPropertyInfo::RangeExpr* _pExpr;
-                    bool                           _bMax;
-                    string_view                    _label;
+                    AnnotationFieldType::Range* _pExpr;
+                    string_view                 _label;
                 };
                 const Side arrListSide[] = {
-                    {&prop._minRangeExpr, false, "Min"},
-                    {&prop._maxRangeExpr,  true, "Max"}
+                    {&prop._minRangeExpr, "Min"},
+                    {&prop._maxRangeExpr, "Max"}
                 };
                 for ( const Side& side : arrListSide )
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
-                    for ( const ParsedPropertyInfo::RangeExpr::Term& term : ParsedPropertyInfo::RangeExpr::splitTerms( side._pExpr->_text ) )
+                    for ( const AnnotationFieldType::Range::Term& term : AnnotationFieldType::Range::splitTerms( side._pExpr->_text ) )
                     {
                         if ( resolved.size() > 0 )
                             resolved.append( ", " );
-                        if ( term._type != ParsedPropertyInfo::RangeExpr::Term::Type::Constant )
+                        if ( term._type != AnnotationFieldType::Range::Term::Type::Constant )
                         {
                             resolved.append( term._text );
                             continue;
@@ -246,18 +244,8 @@ namespace sw
                         continue;
                     side._pExpr->_text = resolved.toString();
                     float32 parsed{ 0.0f };
-                    if ( StringUtil::parseFloat( resolved.view(), parsed ) == false )
-                        continue;
-                    if ( side._bMax )
-                    {
-                        prop._maxRange     = parsed;
-                        prop._bHasMaxRange = SW_TRUE;
-                    }
-                    else
-                    {
-                        prop._minRange     = parsed;
-                        prop._bHasMinRange = SW_TRUE;
-                    }
+                    if ( StringUtil::parseFloat( resolved.view(), parsed ) )
+                        side._pExpr->_number = parsed;
                 }
                 return true;
             }
@@ -392,7 +380,7 @@ namespace sw
     bool PropertyResolver::resolveAssetPathProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner, const string& site )
     {
         // 글 칸에 경로 표시를 달아 에셋을 가리키면 종류 검사도 GUID 저장도 없다 — 형식이 말하게 하고, 표시는 손으로 적지 못하게 막는다.
-        if ( prop._bAssetPath == SW_TRUE || prop._assetType.empty() == false )
+        if ( prop._bAssetPath || prop._assetType.empty() == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWritesAssetPath", site,
                                     "PROPERTY() '%#' (%#) writes AssetPath or AssetType by hand. Point at an asset with AssetRef<T>, and at a file without a type or a folder with "
@@ -410,7 +398,7 @@ namespace sw
                                         prop._typeName );
                 return false;
             }
-            prop._bAssetPath = SW_TRUE;
+            prop._bAssetPath = true;
             return true;
         }
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kAssetRef ) == false )
@@ -425,7 +413,7 @@ namespace sw
         }
         PropertyResolverInternal::normalizeTypedValue( prop, bSingleValue, "AssetRef" );
         prop._assetType  = target;
-        prop._bAssetPath = SW_TRUE;
+        prop._bAssetPath = true;
         return true;
     }
 

@@ -1007,7 +1007,7 @@ namespace sw::editor
         // 생성자 호출기는 초기화되지 않은 저장 공간(placement new)을 기대한다. 살아 있는 인스펙터 인스턴스에 호출하면 안전하지 않아 어느 보기에도 들지 않는다.
         if ( method._metadata->hasFlag( FunctionMetadataFlag::Constructor ) )
             return false;
-        return method._metadata->getEditor()._bCallInEditor != SW_FALSE || _bShowAllMethods == SW_TRUE;
+        return method._metadata->getEditor()._bCallInEditor || _bShowAllMethods == SW_TRUE;
     }
 
     void EditorPropertyGrid::drawTypeMethod( const TypeInfo* pTypeInfo, const FunctionInfo& method )
@@ -1020,7 +1020,7 @@ namespace sw::editor
         // 네트워크 함수(Server · Client · Multicast)를 여기서 부르면 RPC 경로(`RemoteCall`)를 지나지 않고 이 프로세스에서 바로 돈다 — 툴팁이 그렇게 알린다.
         const bool bNetRole = method._metadata->_netRole != FunctionNetRole::Local;
 
-        if ( method._metadata->getEditor()._bCallInEditor != SW_FALSE && paramCount == 0 )
+        if ( method._metadata->getEditor()._bCallInEditor && paramCount == 0 )
         {
             // 강조색을 쓰지 않는다 — 앱 화면 규칙상 강조는 데이터 · 선택에만 둔다(전에는 패널 전용 파란 단추였다).
             {
@@ -1043,7 +1043,7 @@ namespace sw::editor
         drawMethodFavoriteToggle( pTypeInfo, method );
         ImGui::Text( "%s (%s)", pLabelName,
                      method._returnTypeName.empty() ? "?" : method._returnTypeName.c_str() );
-        if ( method._metadata->getEditor()._bCallInEditor == SW_FALSE )
+        if ( method._metadata->getEditor()._bCallInEditor == false )
         {
             // 진단 보기에서만 보이는 줄이다 — 실행 안전성을 선언하지 않은 함수라는 표시를 색이 아니라 글로 단다.
             ImGui::SameLine();

@@ -1,7 +1,7 @@
 /**
  * @file PropertyMetadata.h
  * @brief `REFLECT()` · `PROPERTY()` · `FUNCTION()` 에 적은 런타임 메타데이터(속성 키 표)입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
- * @details 속성 키를 더할 때마다 바뀌는 구조라 `TypeInfo.h` 에서 갈랐습니다. `TypeInfo.h` 는
+ * @details 깃발 비트와 글 멤버는 애노테이션 키 표(`PredefinedAnnotationField.xxx`)의 줄이 만든다. 속성 키를 더할 때마다 바뀌는 구조라 `TypeInfo.h` 에서 갈랐습니다. `TypeInfo.h` 는
  *          `ReflectMetadataBox` 로 이 구조를 값처럼 들 뿐 정의를 모르므로, `GameObject.h` · `Component.h` 를 거쳐 그 헤더를 읽는 TU 는
  *          이 파일이 바뀌어도 다시 컴파일되지 않습니다. 메타데이터 칸(`info._metadata->hasFlag( … )` 등)을 읽거나 쓰는 TU 만 이 파일을 include 합니다.
  *          생성 코드는 `Foundation/Reflection/GeneratedCodeFoundationIncludes.h` 가 include 합니다.
@@ -12,6 +12,8 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/CoreFwd.h"
 #include "Core/Math/PackedValues.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -65,8 +67,19 @@ namespace sw
     };
 
     /**
-     * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadata::_flags` · `PropertyDesc::MetadataDesc::_flags`).
-     * @details 이름은 생성기 표(`PredefinedAnnotationField.xxx`)의 멤버 `_b<X>` 의 X 다 — 생성기가 그 이름으로 `PropertyMetadataFlag::<X>` 를 낸다.
+     * @brief 런타임 프로퍼티 깃발의 비트 자리입니다. 표(`PredefinedAnnotationField.xxx`)의 FLAG 줄이 줄 순서대로 앞 자리 다음을 하나씩 갖는다.
+     * @details 자리가 모자라면 `PropertyMetadataFlag` 의 상수 식이 컴파일되지 않는다. 비트 값을 저장하거나 해시하는 곳은 없어 줄을 더하거나 옮겨도 데이터가 바뀌지 않는다.
+     */
+    enum class PropertyMetadataFlagBit : uint8
+    {
+        LastFixed = 4, ///< 표 밖 깃발(`PropertyMetadataFlag` 의 앞 다섯)이 쓰는 마지막 자리
+#define REGISTER_PROPERTY_FLAG( Key, Member ) Key,
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+    };
+
+    /**
+     * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadataValues::_flags`).
+     * @details 애노테이션 키의 깃발은 표(`PredefinedAnnotationField.xxx`)의 FLAG 줄에서 나오고 이름이 키 철자다. 뜻은 그 줄의 설명에 있다. 여기 적은 다섯은 값이 있는 키 · 칸 형식에서 생성기가 정하는 깃발이다.
      *          진단(`TypeRegistry::describeType`)은 열거자 이름을 그대로 찍는다(`ENUM()` — 이름 표를 따로 두지 않는다). 비트를 OR 한 값도 이 형식이다
      *          (`EnumUtil`, 연산자는 `FlagOps.gen.h` 를 받는 위층 TU 에만 열린다 — 이 헤더와 Foundation `.cpp` 는 `EnumUtil` 만 쓴다).
      */
@@ -81,109 +94,62 @@ namespace sw
          */
         HasMinRange = 1u << 0,
         HasMaxRange = 1u << 1,
-        ReadOnly    = 1u << 2,
-        AssetPath   = 1u << 3,
-        /** @brief 직렬화(JSON, XML, 바이너리, Diff)의 저장과 로드 대상에서 뺍니다(`NoSave`). */
-        NoSave = 1u << 4,
-        /** @brief 네트워크 복제 대상입니다(`Replicated`, `RepNotify`). 네트워크 계층이 `PropertyRoleUtil::collectReplicatedProperties` 로 모읍니다. */
-        Replicated = 1u << 7,
-        /**
-         * @brief 데이터 파일이 반드시 적어야 하는 칸입니다(`PROPERTY( Required )`). 빠지면 엄격한 읽기(`XMLFields::readProperties`)가 이름과 함께 오류를 냅니다.
-         * @details 초기값은 형식일 뿐 기본값이 아니라는 표시다. 표시가 없는 칸은 초기값이 스키마 기본값이다.
-         */
-        Required = 1u << 8,
-        /**
-         * @brief 이 칸이 목록 원소의 열쇠입니다(`PROPERTY( InheritKey )`). 부모를 가리키는 데이터(`_base`)가 이 원소의 목록을 이 칸의 값으로 합칩니다(`DataInheritance`).
-         * @details 열쇠가 없는 목록은 합치지 않고 자식이 적으면 통째로 바뀝니다. 언리얼은 배열 원소에 열쇠가 없어 통째로 델타를 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋납니다 — 이름으로 짚으면 둘 다 없습니다.
-         */
-        InheritKey = 1u << 9,
-        /**
-         * @brief 세이브 대상입니다(`SaveGame`).
-         * @details 타입(기반 포함)에 `SaveGame` 프로퍼티가 하나라도 있으면 세이브 직렬화(`SerializePurpose::SaveGame`)는 그 프로퍼티만 쓴다.
-         *          하나도 없는 타입은 모든 프로퍼티를 쓴다(`TypeInfo::hasSaveGameProperty`).
-         */
-        SaveGame = 1u << 10,
-        /** @brief 시퀀서 값 트랙이 섞을 수 있는 프로퍼티입니다(`Interp`). 숫자, float2, float3, float4, quaternion 만 허용하며 파서가 나머지를 막습니다. */
-        Interp = 1u << 11,
-        /**
-         * @brief 플레이 중에만 의미가 있는 상태입니다(`RuntimeState`). 저작 저장(`SerializePurpose::Authoring`)은 쓰지 않고, 스냅샷과 세이브는 씁니다.
-         * @details 판정 표는 `PropertySerializer::shouldSerializeProperty` 한 곳이다. 저작 파일을 읽을 때 이 칸이 있으면 로드 오류다(옛 데이터를 다시 쓴다).
-         *          `NoSave` · `Required` 와 함께 붙이면 파서가 멈춘다.
-         */
-        RuntimeState = 1u << 12,
-        /**
-         * @brief 바깥 문서(`JSONFields::readExternal` · `overlayExternal`)가 글 칸에 정수를, 수 칸에 숫자 글을 적어도 받습니다(`PROPERTY( LooseNumber )`).
-         * @details 바깥 문서는 칸 형식과 JSON 형식이 맞아야 읽는다(글 칸은 글, 정수 칸은 정수, 불리언 칸은 true · false). 같은 키를 숫자로도 글로도 보내는 공급자(스팀 주문 번호 · 구글 int64)만 그 칸에 단다.
-         *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
-         */
-        LooseNumber = 1u << 15,
         /** @brief 선언하지 않은 이름의 속성 · 키를 모두 받는 목록 칸입니다(칸 형식 `ExtraAttributeList<T>`). 원소 구조체의 첫 칸이 이름, 둘째 칸이 값이다(`XMLFields::readProperties` · `JSONFields`). */
-        ExtraAttributes = 1u << 16,
-        /**
-         * @brief 형식의 기본이 속성인 칸(글 · 수 목록, 칸이 하나인 구조체)을 XML 에서 자식 원소로 적습니다(`PROPERTY( ChildElement )`). 구조체는 원소 하나, 목록은 감싼 원소 안의 줄(`PropertyMetadata::_itemElement`)이다.
-         * @details 칸이 둘 이상인 구조체와 그 목록은 표시 없이 자식 원소다(`XMLFields::readProperties`). JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
-         */
-        ChildElement = 1u << 17,
+        ExtraAttributes = 1u << 2,
         /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( XMLForm = Repeated )`). 원소 이름은 칸 이름이다. */
-        RepeatedElement = 1u << 18,
-        /** @brief 반드시 적고 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`, `Required` 가 함께 켜진다). 빈 목록은 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
-        NonEmpty = 1u << 19,
+        RepeatedElement = 1u << 3,
         /**
          * @brief XML 원소의 본문 글이 값인 칸입니다(`PROPERTY( XMLForm = Text )`, `<layer name="cost">1 2 3</layer>`). 형식마다 하나다.
          * @details 빈 본문은 적지 않은 것이다. 목록 칸은 속성 글 목록과 같은 구분자로 낱말을 잇는다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
-        ElementText = 1u << 20,
+        ElementText = 1u << 4,
+#define REGISTER_PROPERTY_FLAG( Key, Member ) Key = 1u << static_cast<uint32>( PropertyMetadataFlagBit::Key ),
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
 
-    /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
-    struct SW_API PropertyMetadata
+    /** @brief 런타임 프로퍼티 메타데이터 가운데 상수로 옮길 수 있는 값입니다. 서술자(`PropertyDesc::MetadataDesc`)와 등록된 정보(`PropertyMetadata`)가 이 묶음을 함께 써서 등록은 대입 한 번이다. */
+    struct PropertyMetadataValues
     {
-        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
-        const PropertyEditorMetadata* _pEditor;
-        /** @brief 에셋 칸의 대상 종류입니다(파서가 `AssetRef<T>` 칸에 적는다). */
-        string _assetType;
-        /** @brief `CatalogKey<T>` 칸의 항목 종류 이름 `T` 입니다(파서가 적는다). 빌드가 구운 항목 종류 줄(`DataCatalogReferenceRules::findKeyTarget`)로 카탈로그를 찾는다. 아니면 빈 글이다. */
-        string _catalogKeyTag;
-        /** @brief `RepNotify = fn` 에 적은 메서드 이름입니다. 받은 값으로 바꾼 뒤 이 메서드를 부르며, 호출은 `PropertyInfo::_pRepNotify` 가 맡습니다. */
-        hashed_string _repNotify;
-        /**
-         * @brief `NameSource = …` 에 적은 이름 표의 출처입니다(`PropertyNameSource`). 비면 이름 칸이 아니거나 표가 없다.
-         * @details 검증(`ReflectionValidation`)과 인스펙터 고르기 목록이 함께 읽어서 에디터 메타데이터가 아니라 런타임 메타데이터에 둔다. 에디터 단위는 타입 등록과 따로 붙는다.
-         */
-        hashed_string _nameSource;
-        /** @brief 자식 원소로 적는 목록 칸의 줄 이름입니다(`PROPERTY( ItemElement = "node" )`). 비면 `item` 이다. */
-        string _itemElement;
-        /**
-         * @brief 필드 이름 꼴 허용 범위(`PROPERTY( Min = "-_halfSize", Max = "_halfSize" )`)의 아래 · 위 경계를 인스턴스에서 읽는 함수입니다. 없으면 nullptr 입니다.
-         * @details 경계가 실행 시간에 정해지므로 숫자(`_minRange`) 하나로는 담지 못한다. 생성기가 같은 타입의 필드 하나를 가리키는 경계에만 만든다.
-         *          이름을 실행 시간에 찾지 않고 컴파일된 멤버 읽기라, 이름이 틀리면 생성된 코드가 컴파일되지 않는다. 숫자 경계(`HasMinRange`)와 함께 있지 않다.
-         *          읽기 공통 끝도 이 경계를 지키므로 Shipping 에도 있다(`computeAllowedRange`).
-         *          바깥 타입의 필드를 가리키는 경계와 성분 목록(`"-_a, 0, -_a"`)은 레이아웃 스키마만 쓴다(인스펙터는 바깥 인스턴스를 모르고 벡터 성분에 범위를 두지 않는다).
-         */
-        PropertyRangeReadFunction _pReadMinRange;
-        PropertyRangeReadFunction _pReadMaxRange;
-        /**
-         * @brief `EditCondition` · `VisibleCondition` 식을 판정하는 함수입니다. 조건이 없으면 nullptr 입니다. 글(`PropertyEditorMetadata::_editCondition` · `_visibleCondition`)은 거짓일 때 막을지 숨길지를 정한다.
-         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `DescProvider<T>` 안에서 나가야 해서
-         *          에디터 메타데이터 단위가 아니라 등록 단위에 있다(포인터 하나).
-         */
-        PropertyEditConditionFunction _pEditCondition;
-        float32                       _minRange;
-        float32                       _maxRange;
+        PropertyMetadataFlag _flags{ PropertyMetadataFlag::None }; ///< 켜진 `PropertyMetadataFlag` 비트
+        float32              _minRange{ 0.0f };
+        float32              _maxRange{ 1.0f };
+        /** @brief `PROPERTY( Units = … )` 의 저장 단위입니다(없으면 None). 표 · 변환은 `ReflectUnit.h`. 자유 글 단위(`Meta = "Units=HP"`)는 커스텀 메타로 남는다. */
+        ReflectUnitType _unit{};
         /**
          * @brief 문자열 · 컨테이너 최대 길이입니다(`PROPERTY( MaxCount = 32 )`, `MaxCount = kMaxSlotCount`). 적지 않았으면 0 입니다.
          * @details 레이아웃 스키마가 쓰기와 읽기에서 지키는 상한과 같은 값이고, JSON · XML · 이진 읽기는 읽기 공통 끝(`PropertyConstraints::isReadAccepted`)이 넘는 길이를 거절한다.
          *          세는 길이는 `PropertyInfo::readMaxCountLength` 이다. 상수 이름으로 적으면 생성기가 그 상수의 값을 넣으므로
          *          상한을 C++ 상수와 애노테이션 두 곳에 숫자로 적지 않습니다.
          */
-        uint32 _maxCount;
-        /** @brief `PROPERTY( Units = … )` 의 저장 단위입니다(없으면 None). 표 · 변환은 `ReflectUnit.h`. 자유 글 단위(`Meta = "Units=HP"`)는 커스텀 메타로 남는다. */
-        ReflectUnitType _unit;
-        /** @brief 켜진 플래그(`PropertyMetadataFlag`) 비트입니다. 서술자(`PropertyDesc::MetadataDesc::_flags`)와 같은 비트라 등록이 그대로 옮긴다. */
-        PropertyMetadataFlag _flags;
+        uint32 _maxCount{ 0 };
+        /**
+         * @brief 필드 이름 꼴 허용 범위(`PROPERTY( Min = "-_halfSize", Max = "_halfSize" )`)의 아래 · 위 경계를 인스턴스에서 읽는 함수입니다. 없으면 nullptr 입니다.
+         * @details 경계가 실행 시간에 정해지므로 숫자(`_minRange`) 하나로는 담지 못한다. 생성기가 같은 타입의 필드 하나를 가리키는 경계에만 만든다.
+         *          이름을 실행 시간에 찾지 않고 컴파일된 멤버 읽기라, 이름이 틀리면 생성된 코드가 컴파일되지 않는다. 숫자 경계(`HasMinRange`)와 함께 있지 않다.
+         *          읽기 공통 끝도 이 경계를 지키므로 Shipping 에도 있다(`PropertyMetadata::computeAllowedRange`).
+         *          바깥 타입의 필드를 가리키는 경계와 성분 목록(`"-_a, 0, -_a"`)은 레이아웃 스키마만 쓴다(인스펙터는 바깥 인스턴스를 모르고 벡터 성분에 범위를 두지 않는다).
+         */
+        PropertyRangeReadFunction _pReadMinRange{ nullptr };
+        PropertyRangeReadFunction _pReadMaxRange{ nullptr };
+        /**
+         * @brief `EditCondition` · `VisibleCondition` 식을 판정하는 함수입니다. 조건이 없으면 nullptr 입니다. 글(`PropertyEditorMetadata::_editCondition` · `_visibleCondition`)은 거짓일 때 막을지 숨길지를 정한다.
+         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `DescProvider<T>` 안에서 나가야 해서
+         *          에디터 메타데이터 단위가 아니라 등록 단위에 있다(포인터 하나).
+         */
+        PropertyEditConditionFunction _pEditCondition{ nullptr };
+    };
 
-        /** @brief 범위와 플래그를 끈 기본값으로 만듭니다. */
-        PropertyMetadata() noexcept;
+    /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
+    struct SW_API PropertyMetadata : PropertyMetadataValues
+    {
+        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
+        const PropertyEditorMetadata* _pEditor{ nullptr };
+
+        // 글 멤버(`_assetType` · `_repNotify` …) — 표의 TEXT 줄이 만든다. 뜻은 그 줄의 설명에 있고, 적지 않은 칸은 빈 글이다.
+        using Text = string;
+        using Name = hashed_string;
+#define REGISTER_PROPERTY_TEXT( Key, Type, Member ) Type Member{};
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
 
         /** @brief @p flag(`PropertyMetadataFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
         bool hasFlag( const PropertyMetadataFlag flag ) const noexcept { return EnumUtil::hasAnyFlag( _flags, flag ); }
@@ -226,34 +192,43 @@ namespace sw
         const PropertyEditorMetadata& getEditor() const noexcept;
     };
 
-    /** @brief 런타임 메서드 메타데이터의 플래그 비트입니다(`FunctionMetadata::_flags` · `FunctionDesc::_flags`, 이름 약속은 `PropertyMetadataFlag`). */
+    /** @brief 런타임 메서드 깃발의 비트 자리입니다(규칙은 `PropertyMetadataFlagBit`). */
+    enum class FunctionMetadataFlagBit : uint8
+    {
+        LastFixed = 2, ///< 표 밖 깃발(`FunctionMetadataFlag` 의 앞 셋)이 쓰는 마지막 자리
+#define REGISTER_FUNCTION_FLAG( Key, Member ) Key,
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+    };
+
+    /** @brief 런타임 메서드 메타데이터의 플래그 비트입니다(`FunctionMetadataValues::_flags`). 애노테이션 키의 깃발은 표의 FLAG 줄에서 나오고, 여기 적은 셋은 선언에서 읽은 사실이다. */
     ENUM( Flags )
     enum class FunctionMetadataFlag : uint8
     {
         None        = 0,
-        Reliable    = 1u << 0,
-        Validate    = 1u << 1,
-        Constructor = 1u << 2, ///< REFLECT 타입의 생성자 호출기다. objPtr 에 placement new 한다
-        Static      = 1u << 3, ///< C++ static 멤버 함수(`TypeDescFlag::Static` 의 함수 라이브러리 타입과 다르다)
-        Const       = 1u << 4, ///< const 멤버 함수
-        Command     = 1u << 5, ///< `FUNCTION( Command )` — 명령 트랙의 바이트(리플레이 — 바깥 입력)가 이름으로 부를 수 있다(`GameCommandCall`)
+        Constructor = 1u << 0, ///< REFLECT 타입의 생성자 호출기다. objPtr 에 placement new 한다
+        Static      = 1u << 1, ///< C++ static 멤버 함수(`TypeDescFlag::Static` 의 함수 라이브러리 타입과 다르다)
+        Const       = 1u << 2, ///< const 멤버 함수
+#define REGISTER_FUNCTION_FLAG( Key, Member ) Key = 1u << static_cast<uint32>( FunctionMetadataFlagBit::Key ),
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
 
-    /// @brief `FUNCTION()` 에 적은 런타임 메타데이터입니다. NetRole, static, const 를 담습니다.
-    struct SW_API FunctionMetadata
+    /** @brief 런타임 메서드 메타데이터의 값입니다. 서술자(`FunctionDesc::_metadata`)와 등록된 정보(`FunctionMetadata`)가 함께 쓴다. */
+    struct FunctionMetadataValues
     {
-        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
-        const FunctionEditorMetadata* _pEditor;
+        FunctionMetadataFlag _flags{ FunctionMetadataFlag::None }; ///< 켜진 `FunctionMetadataFlag` 비트
+        FunctionNetRole      _netRole{ FunctionNetRole::Local };
         /**
          * @brief `MaxCallsPerSecond = N` — 원격 호출 서버가 연결마다 이 함수에 거는 초당 상한(`RemoteCallServer`). 0 은 적지 않았다는 뜻이다.
          * @details 적지 않은 함수는 연결 상한(`RemoteCallServer::Desc`)만 받는다 — 함수 상한의 기본값이 아니라 "함수 상한 없음" 이라는 계약이다.
          */
-        uint32               _maxCallsPerSecond;
-        FunctionNetRole      _netRole;
-        FunctionMetadataFlag _flags; ///< 켜진 `FunctionMetadataFlag` 비트
+        uint32 _maxCallsPerSecond{ 0 };
+    };
 
-        /** @brief 플래그를 끈 기본값으로 만듭니다. */
-        FunctionMetadata() noexcept;
+    /// @brief `FUNCTION()` 에 적은 런타임 메타데이터입니다. NetRole, static, const 를 담습니다.
+    struct SW_API FunctionMetadata : FunctionMetadataValues
+    {
+        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
+        const FunctionEditorMetadata* _pEditor{ nullptr };
 
         /** @brief @p flag(`FunctionMetadataFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
         bool hasFlag( const FunctionMetadataFlag flag ) const noexcept { return EnumUtil::hasAnyFlag( _flags, flag ); }

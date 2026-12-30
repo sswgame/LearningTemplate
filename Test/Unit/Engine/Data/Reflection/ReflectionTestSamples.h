@@ -734,7 +734,7 @@ namespace sw
 
     /**
      * @brief `Abstract = true` — 단독 토큰이 아니라 대입 꼴로 적은 표본입니다.
-     * @details 플래그 줄(`PredefinedAnnotationField.xxx` 의 uint8 멤버)은 단독 토큰과 `X = true` 를 둘 다 받아야 합니다 — 한쪽만 받으면 이 꼴이 버려집니다.
+     * @details 플래그 줄(`PredefinedAnnotationField.xxx` 의 Flag)은 단독 토큰과 `X = true` 를 둘 다 받아야 합니다 — 한쪽만 받으면 이 꼴이 버려집니다.
      */
     REFLECT( Abstract = true )
     struct AssignedAbstractBase

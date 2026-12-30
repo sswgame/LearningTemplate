@@ -1,10 +1,9 @@
 /**
  * @file AnnotationLookup.h
  * @brief 애노테이션 철자의 토큰을 필드 표(`PredefinedAnnotationField.xxx`)로 Parsed* 필드에 넣습니다. 소스 글을 다시 읽지 않습니다.
- * @details `.xxx` 한 줄이 필드 하나의 적용 · 코드젠 · 검증을 모두 정합니다. 스코프(REFLECT · ENUM · PROPERTY · FUNCTION)마다 표가 하나 있고,
- *          수집 DTO 타입이 고릅니다(표는 AnnotationLookup.cpp 안에 있다). 토큰을 넣는 쪽(`AnnotationLookup::apply`)과 생성 코드를 쓰는 쪽
- *          (`CodeGenerator`)이 같은 표를 돌고, 둘 다 필드 이름을 손으로 들지 않습니다. 그래서 `.xxx` 한 줄과 DTO 멤버만 더하면 읽기와 코드젠이
- *          함께 따라옵니다(코드젠이 필드를 손으로 나열하면 파서는 값을 읽고 코드젠은 아무 말 없이 버린다).
+ * @details `.xxx` 한 줄이 필드 하나의 중간 자료 멤버(`ParsedHeader.h`) · 적용 · 코드젠 · 검증을 모두 정합니다. 스코프(REFLECT · ENUM · ENUMERATOR · PROPERTY · FUNCTION)마다
+ *          표가 하나 있고, 수집 DTO 타입이 고릅니다(표는 AnnotationLookup.cpp 안에 있다). 토큰을 넣는 쪽(`AnnotationLookup::apply`)과 생성 코드를 쓰는 쪽
+ *          (`CodeGenerator`)이 같은 표를 돌고, 둘 다 필드 이름을 손으로 들지 않습니다(코드젠이 필드를 손으로 나열하면 파서는 값을 읽고 코드젠은 아무 말 없이 버린다).
  *          커서에서 철자를 찾는 일은 `CursorReader` 가 한다. 이 머리는 libclang 을 읽지 않는다(Emit 이 함께 읽는다).
  */
 #pragma once
@@ -16,13 +15,14 @@ namespace sw
 {
     struct ReflectAnnotationDesc;
 
-    /** @brief 필드 줄들이 모은 코드젠 값입니다 — 생성 코드의 상수 표(플래그 비트 · 글 줄)가 된다. 플래그 이름은 엔진 쪽 상수 이름이다(멤버 `_b<X>` 의 X). */
+    /** @brief 필드 줄들이 모은 코드젠 값입니다 — 생성 코드의 상수 표(플래그 비트 · 글 줄)가 된다. 이름은 키 철자이고, 런타임 글만 `PropertyMetadata` 의 멤버 이름(`_x`)이다. */
     struct AnnotationOutput
     {
-        vector<string>               _listFlag; ///< 켜진 플래그의 이름
-        vector<pair<string, string>> _listText; ///< 글 칸 → 글. 칸은 Runtime 이면 `PropertyMetadata` 의 멤버 이름(`_x`), Editor 면 `EditorMetadataRowTable::Row::Field` 의 이름(X)
-        vector<pair<string, string>> _listCustomMeta;
-        FunctionNetRole              _netRole{ FunctionNetRole::Local };
+        const utf8*                   _pFieldEnum{ nullptr }; ///< 에디터 줄의 칸 열거 이름(`ReflectAnnotationDesc::_pFieldEnum`)
+        vector<string>                _listFlag;              ///< 켜진 플래그의 이름
+        vector<pair<string, string>>  _listText;              ///< 이름 → 글
+        vector<pair<string, string>>  _listCustomMeta;        ///< 커스텀 메타의 키 → 값
+        vector<pair<string, float32>> _listNumber;            ///< 이름 → 숫자
 
         /** @brief Runtime 필드를 표 순서대로 모읍니다(등록 단위 .gen.cpp 의 상수 표). 프로퍼티 · 메서드만 Runtime 필드를 갖는다(AnnotationLookup.cpp 의 `static_assert`). */
         template <typename TParsed>

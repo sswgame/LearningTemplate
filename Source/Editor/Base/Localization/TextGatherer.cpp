@@ -661,7 +661,7 @@ namespace sw
             /** @brief `LocalizableIf` 가 가리키는 불리언 칸이 @p node 에 거짓으로 적혔는지 봅니다. 적지 않았거나 바인딩 식이면 번역한다. */
             static bool isTurnedOff( const XMLNode& node, const TypeInfo& type, const PropertyInfo& property )
             {
-                const string* pSwitchName = property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaLocalizableIf ) );
+                const string* pSwitchName = property._metadata->getEditor()._customMeta.find( hashed_string( TextGatherer::kMetaLocalizableIf ) );
                 if ( pSwitchName == nullptr )
                     return false;
                 const PropertyInfo& switchProperty = type.requireCodeProperty( hashed_string( pSwitchName->c_str() ) ); // 메타의 이름은 코드가 적었다
@@ -673,18 +673,18 @@ namespace sw
             static void gatherValue( const PropertyInfo& property, string_view value, string_view context, bool bTurnedOff, string_view originName, TextGatherer& gatherer )
             {
                 const PropertyEditorMetadata& editorMeta = property._metadata->getEditor();
-                if ( editorMeta.findCustomMeta( hashed_string( TextGatherer::kMetaLocalizable ) ) != nullptr )
+                if ( editorMeta._customMeta.find( hashed_string( TextGatherer::kMetaLocalizable ) ) != nullptr )
                 {
                     if ( bTurnedOff )
                         return;
-                    const string* pMaxLength = editorMeta.findCustomMeta( hashed_string( TextGatherer::kMetaMaxLength ) );
+                    const string* pMaxLength = editorMeta._customMeta.find( hashed_string( TextGatherer::kMetaMaxLength ) );
                     int32         maxLength{ 0 };
                     if ( pMaxLength != nullptr && StringUtil::parseInt( *pMaxLength, maxLength ) == false )
                         maxLength = 0;
                     gatherer.addTextOrKey( value, context, originName, static_cast<uint32>( maxLength > 0 ? maxLength : 0 ) );
                     return;
                 }
-                const bool bExempt = editorMeta.findCustomMeta( hashed_string( TextGatherer::kMetaNotLocalizable ) ) != nullptr;
+                const bool bExempt = editorMeta._customMeta.find( hashed_string( TextGatherer::kMetaNotLocalizable ) ) != nullptr;
                 if ( bExempt == false && TextGatherer::isLikelyUserFacingText( value ) )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
@@ -732,7 +732,7 @@ namespace sw
              */
             static void gatherTextList( const XMLNode& node, const TypeInfo& type, const PropertyInfo& property, string_view originName, TextGatherer& gatherer )
             {
-                const bool bLocalizable = property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaLocalizable ) ) != nullptr;
+                const bool bLocalizable = property._metadata->getEditor()._customMeta.find( hashed_string( TextGatherer::kMetaLocalizable ) ) != nullptr;
                 if ( bLocalizable == false || property.findFlatSequence() == nullptr )
                     return;
                 StringBuilder<constant::buffer::kMax256> context; // 번역 표에 남는 맥락이라 자르지 않는다
@@ -765,7 +765,7 @@ namespace sw
                         // `{` 로 시작하는 값은 UI 문서의 바인딩 식이다(`{bind:_health}`). 텍스트가 아니다.
                         if ( value.empty() || value.front() == '{' )
                             return;
-                        if ( property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaGameActionList ) ) != nullptr )
+                        if ( property._metadata->getEditor()._customMeta.find( hashed_string( TextGatherer::kMetaGameActionList ) ) != nullptr )
                         {
                             gatherActionList( value, originName, gatherer );
                             return;

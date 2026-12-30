@@ -160,13 +160,13 @@ namespace sw::editor
         range._clampMax                    = allowed._max;
 
         const PropertyEditorMetadata& editor = meta.getEditor();
-        range._bHasWidgetMin                 = editor._bHasUIMinRange != SW_FALSE || range._bHasClampMin;
-        range._bHasWidgetMax                 = editor._bHasUIMaxRange != SW_FALSE || range._bHasClampMax;
-        range._widgetMin                     = editor._bHasUIMinRange != SW_FALSE ? static_cast<float64>( editor._uiMinRange ) : range._clampMin;
-        range._widgetMax                     = editor._bHasUIMaxRange != SW_FALSE ? static_cast<float64>( editor._uiMaxRange ) : range._clampMax;
+        range._bHasWidgetMin                 = editor._uiMinRange.has_value() || range._bHasClampMin;
+        range._bHasWidgetMax                 = editor._uiMaxRange.has_value() || range._bHasClampMax;
+        range._widgetMin                     = editor._uiMinRange.has_value() ? static_cast<float64>( *editor._uiMinRange ) : range._clampMin;
+        range._widgetMax                     = editor._uiMaxRange.has_value() ? static_cast<float64>( *editor._uiMaxRange ) : range._clampMax;
 
         static const hashed_string s_sliderKey{ "Slider" }; // 행마다 intern 표를 찾지 않는다
-        const bool                 bSliderMeta = editor.findCustomMeta( s_sliderKey ) != nullptr;
+        const bool                 bSliderMeta = editor._customMeta.find( s_sliderKey ) != nullptr;
         const bool                 bFullClamp  = range._bHasClampMin && range._bHasClampMax;
         range._bSlider                         = editor.hasFullUIRange() || ( bFullClamp && bSliderMeta );
         return range;
@@ -183,7 +183,7 @@ namespace sw::editor
 
     bool PropertyGridLayout::isColorRequested( const PropertyInfo& prop )
     {
-        if ( prop._metadata->getEditor()._bColorHDR != SW_FALSE )
+        if ( prop._metadata->getEditor()._bColorHDR )
             return true;
         return StringUtil::contains( prop._name.view(), "color", TextCase::IgnoreCase );
     }

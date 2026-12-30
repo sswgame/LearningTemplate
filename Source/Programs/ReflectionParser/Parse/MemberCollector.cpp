@@ -36,8 +36,8 @@ namespace sw
         , _reserved{ 0 }
     {
         // 개발 전용 형식은 이름으로 만드는 길이 없다(비공개 칸 · 메서드를 읽는 선언일 뿐) — 생성자 인자 형식이 반사 형식이 아니어도 등록이 서게 생성자를 모으지 않는다.
-        const bool bNeverCreated = type._bAbstract == SW_TRUE || type._bStatic == SW_TRUE;
-        if ( bNeverCreated || type._bDevReflect == SW_TRUE )
+        const bool bNeverCreated = type._bAbstract || type._bStatic;
+        if ( bNeverCreated || type._bDevReflect )
             _bSkipConstructors = SW_TRUE;
     }
 
@@ -122,8 +122,8 @@ namespace sw
             ParsedEnumInfo annotated;
             vector<string> listUnknownToken; // 그 열거형의 헤더를 수집할 때 알립니다. 여기서 다시 알리지 않습니다
             sw::AnnotationLookup::apply( spelling, annotated, listUnknownToken );
-            result->_bIsBitFlag      = annotated._bIsBitFlag;
-            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::getScopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag != SW_FALSE );
+            result->_bIsBitFlag      = annotated._bIsBitFlag ? SW_TRUE : SW_FALSE;
+            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::getScopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag );
             return result;
         }
 
@@ -253,7 +253,7 @@ namespace sw
                 ParsedTypeInfo annotated;
                 vector<string> listUnknownToken; // 그 형식의 헤더를 수집할 때 알린다
                 sw::AnnotationLookup::apply( CursorReader::findPreviousSiblingMarker( declaration, annotation::kReflect ), annotated, listUnknownToken );
-                if ( annotated._bValue == SW_TRUE )
+                if ( annotated._bValue )
                     return makeOutsideTableType( result );
                 result->_type               = ParsedPropertyInfo::LayoutType::ValueType::Reflect;
                 result->_fullyQualifiedName = CursorReader::makeFullyQualifiedName( declaration );
@@ -997,7 +997,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        if ( method._bTestCallable == SW_TRUE )
+        if ( method._bTestCallable )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONTestCallableAlone", CursorReader::makeSourceSite( cursor ),
                                     "FUNCTION( TestCallable ) '%#' is written alone - a dev method has no other key (its parameters are not reflected, so no display, net role or command applies).", owner );
@@ -1019,7 +1019,7 @@ namespace sw
         method._name          = CursorReader::getCursorSpelling( cursor );
         method._bStatic       = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bConst        = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
-        method._bTestCallable = SW_TRUE;
+        method._bTestCallable = true;
         _pType->_listDevMethod.push_back( std::move( method ) );
     }
 
@@ -1159,7 +1159,7 @@ namespace sw
             (void)PropertyResolver::tryResolveAliasSpelling( field._type, session, resolvedSpelling ); // 벗겼든 아니든 표기를 쓴다
             prop._typeName    = session._typeNameMap.normalize( resolvedSpelling );
             prop._bIsBitField = clang_Cursor_isBitField( field._cursor ) != 0 ? SW_TRUE : SW_FALSE;
-            prop._bNoSave     = SW_TRUE; // 병합 목록 밖이라 칸 걷기가 보지 않지만, 칸 하나를 직렬화기에 넘겨도 싣지 않게 표시해 둔다
+            prop._bNoSave     = true; // 병합 목록 밖이라 칸 걷기가 보지 않지만, 칸 하나를 직렬화기에 넘겨도 싣지 않게 표시해 둔다
             // 자리만 든 칸은 컨테이너 정보를 읽지 않는다 — 원소가 반사 형식이 아니어도(반사 안 된 구조체의 vector) 칸이 된다.
             if ( category == DevPropertyCategory::Value && PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
                 continue;
@@ -1195,7 +1195,7 @@ namespace sw
         bool         bStateType = isDerivedFromComponent( recordCursor, _pSession->_config );
         for ( const ParsedPropertyInfo& prop : _pType->_listProperty )
         {
-            bStateType = bStateType || prop._bRuntimeState == SW_TRUE || prop._bSaveGame == SW_TRUE;
+            bStateType = bStateType || prop._bRuntimeState || prop._bSaveGame;
         }
         const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isCheckSkipped( headerPath );
         const bool bSerializer        = bStateType && MemberCollectorInternal::hasStateSerializer( recordCursor );
@@ -1248,7 +1248,7 @@ namespace sw
     bool MemberCollector::validateInterfaces()
     {
         bool bValid = true;
-        if ( _pType->_bInterface == SW_TRUE )
+        if ( _pType->_bInterface )
         {
             // 상태가 붙으면 인터페이스가 아니다(`I` 붙은 상태 베이스가 다시 생기지 않게) — 생성 코드의 `static_assert` 보다 먼저 고칠 자리를 말한다.
             if ( _listMember.empty() == false )

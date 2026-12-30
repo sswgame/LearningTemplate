@@ -2,6 +2,7 @@
  * @file PropertyEditorMetadata.h
  * @brief 에디터 · 문서만 읽는 리플렉션 메타데이터(카테고리 · 표시 이름 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)와 그 옆 표입니다.
  * @details 런타임 메타데이터(`PropertyMetadata.h`)와 떼어 둔다 — 그 구조체는 이 데이터를 포인터 하나(`_pEditor`)로만 가리켜 배치가 구성마다 같다.
+ *          칸은 애노테이션 키 표(`PredefinedAnnotationField.xxx`)의 Display · Editor 줄이 만든다. 줄 표의 칸 이름과 줄을 넣는 코드도 같은 줄에서 나온다.
  *          값은 생성기가 헤더마다 내는 개발 전용 단위(`<이름>.gen.meta.cpp`)가 정적 등록으로 올리고(`TypeEditorMetadataSource`), 타입을 등록할 때
  *          `TypeRegistry` 가 정규 이름으로 찾아 붙인다(`TypeEditorMetadataRegistry::find`). 배포 구성은 그 단위를 짓지 않아 포인터가 비고, 읽는 쪽은 기본값을 본다.
  *          언리얼 `WITH_METADATA`(UMetaData 를 패키지 옆 표에 두고 배포에서 뺀다)와 같은 자리다 — 다만 `#if` 로 칸을 가르지 않고 빌드 단위로 가른다.
@@ -9,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Registry/NamedEntryRegistry.h"
@@ -16,47 +18,17 @@
 
 namespace sw
 {
-    /**
-     * @brief 다섯 에디터 메타데이터(타입 · 프로퍼티 · 함수 · 열거형 · 열거자)가 함께 드는 커스텀 메타 표입니다(언리얼 `UMetaData` 의 키 → 값 맵).
-     * @details 어느 대상이든 `Key = "값"` 으로 적은 커스텀 메타를 같은 맵 · 같은 조회로 읽는다. 대상마다 다른 칸은 파생 형식이 든다.
-     */
-    struct SW_API EditorMetadata
+    /** @brief 커스텀 메타 표입니다(언리얼 `UMetaData` 의 키 → 값 맵). 어느 대상이든 `Meta = "Key=Value"` 로 적은 것을 같은 맵 · 같은 조회로 읽는다. */
+    struct SW_API EditorCustomMeta
     {
-        unordered_map<hashed_string, string> _mapCustomMeta;
+        unordered_map<hashed_string, string> _mapValue;
 
         /** @brief 커스텀 메타데이터를 조회합니다. 없으면 nullptr 입니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
+        const string* find( const hashed_string& key ) const noexcept;
     };
 
-    /** @brief 표시 이름 · 툴팁을 드는 에디터 메타데이터입니다(타입 · 프로퍼티 · 함수 · 열거자). 표의 Display 줄(`PredefinedAnnotationField.xxx`)이 여기에 들어간다. */
-    struct SW_API EditorDisplayMetadata : EditorMetadata
-    {
-        string _displayName;
-        string _tooltip;
-    };
-
-    /** @brief 범주까지 드는 에디터 메타데이터입니다(타입 · 프로퍼티 · 함수). 범주를 적지 않으면 기본 범주다. */
-    struct SW_API EditorCategoryMetadata : EditorDisplayMetadata
-    {
-        string _category;
-
-        EditorCategoryMetadata() noexcept;
-    };
-
-    /** @brief `REFLECT()` 에 적은 에디터 메타데이터입니다. 멤버 이름은 생성기 DTO(`ParsedTypeInfo`)와 같다 — 생성 코드가 이름으로 넣는다. */
-    struct SW_API TypeEditorMetadata : EditorCategoryMetadata
-    {
-        uint8                  _bHideInMenu   : 1; ///< "Add Component" 메뉴에서 숨긴다
-        [[maybe_unused]] uint8 _reservedFlags : 7;
-
-        TypeEditorMetadata() noexcept;
-
-        /** @brief 아무것도 적지 않은 기본값입니다(배포 구성 · 메타데이터 없는 타입처럼 포인터가 빈 타입이 읽는다). */
-        static const TypeEditorMetadata& getDefault() noexcept;
-    };
-
-    /** @brief `PROPERTY()` 에 적은 에디터 메타데이터입니다. 이벤트(멀티캐스트 델리게이트 PROPERTY)도 같은 형식의 표시 칸을 쓴다. */
-    struct SW_API PropertyEditorMetadata : EditorCategoryMetadata
+    /** @brief 표의 Type 칸이 에디터 메타데이터에서 갖는 형식입니다. 이름이 표의 낱말이라, 여기 없는 종류를 Display · Editor 로 적으면 컴파일이 멈춘다. */
+    struct EditorFieldType
     {
         /** @brief 인스펙터가 칸을 반사 칸으로 그리는지입니다(`PROPERTY( Inspector = … )`). 열거자 이름이 그 키의 낱말이다. */
         enum class InspectorMode : uint8
@@ -66,41 +38,56 @@ namespace sw
             Custom,  ///< 인스펙터 확장이 그리는 칸이라 확장이 그려질 때만 반사 칸에서 뺀다
         };
 
-        /** @brief `EditCondition = "…"` 에 적은 글입니다(문서 · 덤프). 판정은 생성된 `PropertyMetadata::_pEditCondition` 이 합니다. */
-        string _editCondition;
-        /** @brief `VisibleCondition = "…"` 에 적은 글입니다. 비어 있지 않으면 `_pEditCondition` 이 거짓일 때 막지 않고 숨긴다. */
-        string _visibleCondition;
-        /** @brief `FileFilter = "*.png;*.dds"` 로 적은, 경로 필드가 받는 파일 형식입니다. */
-        string _fileFilter;
-        string _watch; ///< `PROPERTY( Watch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
-        /** @brief `UIMin` 과 `UIMax` 로 정한 인스펙터 슬라이더와 드래그 범위입니다. 허용 범위(`PropertyMetadata::_minRange`)와는 별개입니다. */
-        float32                _uiMinRange;
-        float32                _uiMaxRange;
-        InspectorMode          _inspector;
-        uint8                  _bHasUIMinRange  : 1;
-        uint8                  _bHasUIMaxRange  : 1;
-        uint8                  _bColorHDR       : 1; ///< 색을 HDR 로 편집한다. 1 을 넘는 값을 허용한다
-        uint8                  _bMultiline      : 1; ///< 여러 줄 텍스트 필드
-        [[maybe_unused]] uint8 _reservedDisplay : 4;
+        using Flag         = bool;
+        using Text         = string;
+        using Name         = hashed_string;    ///< 그리거나 찾을 때 해시로 견주는 이름(테마 색 토큰)
+        using OptionalText = optional<string>; ///< 값이 있으면 키를 적은 것이다. 단독으로 적었으면 빈 글이다
+        using Number       = optional<float32>;
+        using CustomMeta   = EditorCustomMeta;
+    };
+
+#define SW_EDITOR_MEMBER_Display( Type, Member ) EditorFieldType::Type Member{};
+#define SW_EDITOR_MEMBER_Editor( Type, Member )  EditorFieldType::Type Member{};
+#define SW_EDITOR_MEMBER_Runtime( Type, Member )
+#define SW_EDITOR_MEMBER_Manual( Type, Member )
+
+    /** @brief `REFLECT()` 에 적은 에디터 메타데이터입니다. 범주를 적지 않으면 기본 범주다. */
+    struct SW_API TypeEditorMetadata
+    {
+#define REGISTER_REFLECT_FIELD( Key, Type, Member, Emit ) SW_EDITOR_MEMBER_##Emit( Type, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+
+        TypeEditorMetadata() noexcept;
+
+        /** @brief 아무것도 적지 않은 기본값입니다(배포 구성 · 메타데이터 없는 타입처럼 포인터가 빈 타입이 읽는다). */
+        static const TypeEditorMetadata& getDefault() noexcept;
+    };
+
+    /**
+     * @brief `PROPERTY()` 에 적은 에디터 메타데이터입니다. 이벤트(멀티캐스트 델리게이트 PROPERTY)도 같은 형식의 표시 칸을 쓴다. 범주를 적지 않으면 기본 범주다.
+     * @details `_editCondition` · `_visibleCondition` 은 글일 뿐이다(문서 · 덤프). 판정은 생성된 `PropertyMetadata::_pEditCondition` 이 하고, `_visibleCondition` 이 있으면 거짓일 때 막지 않고 숨긴다.
+     *          슬라이더 범위(`_uiMinRange` · `_uiMaxRange`)는 허용 범위(`PropertyMetadata::_minRange`)와 별개다.
+     */
+    struct SW_API PropertyEditorMetadata
+    {
+        using InspectorMode = EditorFieldType::InspectorMode;
+
+#define REGISTER_PROPERTY_FIELD( Key, Type, Member, Emit ) SW_EDITOR_MEMBER_##Emit( Type, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
 
         PropertyEditorMetadata() noexcept;
 
         /** @brief 슬라이더 범위(`UIMin`, `UIMax`)가 모두 있으면 true 입니다. */
-        bool hasFullUIRange() const noexcept { return _bHasUIMinRange != SW_FALSE && _bHasUIMaxRange != SW_FALSE; }
+        bool hasFullUIRange() const noexcept { return _uiMinRange.has_value() && _uiMaxRange.has_value(); }
         /** @brief 아무것도 적지 않은 기본값입니다. */
         static const PropertyEditorMetadata& getDefault() noexcept;
     };
 
-    /** @brief `FUNCTION()` 에 적은 에디터 메타데이터입니다. */
-    struct SW_API FunctionEditorMetadata : EditorCategoryMetadata
+    /** @brief `FUNCTION()` 에 적은 에디터 메타데이터입니다. 범주를 적지 않으면 기본 범주다. 개발 명령 · 감시 값은 `ReflectedDevEntrySubsystem` 이 읽는다. */
+    struct SW_API FunctionEditorMetadata
     {
-        string                 _editorPreview;     ///< `FUNCTION( EditorPreview = "..." )` 의 값이다. 에디터 뷰포트 미리보기가 이 값으로 메서드를 찾는다
-        string                 _devCommand;        ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntrySubsystem`). 이름을 적지 않은 개발 명령은 비어 있다
-        string                 _watch;             ///< `FUNCTION( Watch | WallWatch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
-        uint8                  _bCallInEditor : 1; ///< 에디터 인스펙터에 실행 버튼을 보여 준다
-        uint8                  _bDevCommand   : 1; ///< `DevCommand` 를 적었다 — 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
-        uint8                  _bWallClock    : 1; ///< `WallWatch` 로 적었다 — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값)
-        [[maybe_unused]] uint8 _reserved      : 5;
+#define REGISTER_FUNCTION_FIELD( Key, Type, Member, Emit ) SW_EDITOR_MEMBER_##Emit( Type, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
 
         FunctionEditorMetadata() noexcept;
 
@@ -108,23 +95,22 @@ namespace sw
         static const FunctionEditorMetadata& getDefault() noexcept;
     };
 
-    /** @brief 열거자 하나 뒤에 적은 `ENUMERATOR( … )` 의 에디터 메타데이터입니다(언리얼 `UMETA` — DisplayName · ToolTip · Hidden). 멤버 이름은 생성기 DTO(`ParsedEnumeratorInfo`)와 같다. */
-    struct SW_API EnumeratorEditorMetadata : EditorDisplayMetadata // _displayName 은 현지화 원문이다. 그릴 글은 `LocalizedText::findEnum` 이 표에서 찾는다
+    /** @brief 열거자 하나 뒤에 적은 `ENUMERATOR( … )` 의 에디터 메타데이터입니다(언리얼 `UMETA` — DisplayName · ToolTip · Hidden). */
+    struct SW_API EnumeratorEditorMetadata // _displayName 은 현지화 원문이다. 그릴 글은 `LocalizedText::findEnum` 이 표에서 찾는다
     {
-        hashed_string          _color;             ///< 테마 색 토큰 이름(`Signal.Error`). 그릴 때 해시로 찾으므로 해시 이름으로 든다
-        string                 _unit;              ///< 값 옆에 붙는 단위 글(`B/s`)
-        uint8                  _bHidden       : 1; ///< 에디터 선택지에서 숨긴다. 값은 그대로 읽고 쓴다
-        [[maybe_unused]] uint8 _reservedFlags : 7;
-
-        EnumeratorEditorMetadata() noexcept;
+#define REGISTER_ENUMERATOR_FIELD( Key, Type, Member, Emit ) SW_EDITOR_MEMBER_##Emit( Type, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
 
         /** @brief 아무것도 적지 않은 기본값입니다(메타데이터 없는 열거자 · 배포 구성). */
         static const EnumeratorEditorMetadata& getDefault() noexcept;
     };
 
     /** @brief `ENUM()` 에 적은 에디터 메타데이터(커스텀 메타)와 열거자마다의 표시 메타입니다. */
-    struct SW_API EnumEditorMetadata : EditorMetadata
+    struct SW_API EnumEditorMetadata
     {
+#define REGISTER_ENUM_FIELD( Key, Type, Member, Emit ) SW_EDITOR_MEMBER_##Emit( Type, Member )
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+
         unordered_map<hashed_string, EnumeratorEditorMetadata> _mapEnumerator; ///< 열거자 이름 → `ENUMERATOR( … )`. 적은 열거자만 있다
 
         /** @brief 생성 코드가 열거자 줄을 채울 칸입니다. */
@@ -132,6 +118,11 @@ namespace sw
         /** @brief 열거자의 표시 메타입니다. 적지 않았으면 기본값입니다. */
         const EnumeratorEditorMetadata& findEnumerator( const hashed_string& name ) const noexcept;
     };
+
+#undef SW_EDITOR_MEMBER_Display
+#undef SW_EDITOR_MEMBER_Editor
+#undef SW_EDITOR_MEMBER_Runtime
+#undef SW_EDITOR_MEMBER_Manual
 
     /**
      * @struct TypeEditorMetadataSet
@@ -173,38 +164,55 @@ namespace sw
                 Enumerator,
             };
 
-            /** @brief 에디터 메타데이터 줄의 칸입니다. 이름은 멤버 `_<x>` · `_b<X>` 의 X 다 — 생성기가 표(`PredefinedAnnotationField.xxx`)의 멤버 이름으로 짓는다. */
-            enum class Field : uint8
+            // 줄의 칸 — 스코프마다 표의 키 철자 그대로다. 줄에 실리는 것은 Display · Editor 키뿐이고, 나머지 키의 줄은 `fill` 이 멈춘다.
+            /** @brief `Target::Type` 줄의 칸입니다. */
+            enum class ReflectField : uint8
             {
-                Category,
-                DisplayName,
-                Tooltip,
-                CustomMeta, ///< 글이 값이고 열쇠 칸이 키다
-                EditCondition,
-                VisibleCondition,
-                FileFilter,
-                EditorPreview,
-                HideInMenu,
-                Inspector, ///< 글은 `PropertyEditorMetadata::InspectorMode` 의 열거자 이름이다
-                ColorHDR,
-                Multiline,
-                CallInEditor,
-                DevCommand,
-                Watch,
-                WallWatch, ///< `_watch` 에 넣고 `FunctionEditorMetadata::_bWallClock` 을 켠다
-                Hidden,
-                Color,
-                Unit,
-                UIMinRange, ///< 숫자 칸
-                UIMaxRange, ///< 숫자 칸
+#define REGISTER_REFLECT_FIELD( Key, Type, Member, Emit ) Key,
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+            };
+            /** @brief `Target::Property` · `Target::Event` 줄의 칸입니다. */
+            enum class PropertyField : uint8
+            {
+#define REGISTER_PROPERTY_FIELD( Key, Type, Member, Emit ) Key,
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+            };
+            /** @brief `Target::Function` 줄의 칸입니다. */
+            enum class FunctionField : uint8
+            {
+#define REGISTER_FUNCTION_FIELD( Key, Type, Member, Emit ) Key,
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+            };
+            /** @brief `Target::Enum` 줄의 칸입니다. */
+            enum class EnumField : uint8
+            {
+#define REGISTER_ENUM_FIELD( Key, Type, Member, Emit ) Key,
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
+            };
+            /** @brief `Target::Enumerator` 줄의 칸입니다. */
+            enum class EnumeratorField : uint8
+            {
+#define REGISTER_ENUMERATOR_FIELD( Key, Type, Member, Emit ) Key,
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
             };
 
-            Target      _target{};
-            Field       _field{};
-            const utf8* _pName{};          ///< 프로퍼티 · 이벤트 이름, 메서드의 찾는 이름, 열거자 이름. 타입 · 열거형 자신이면 nullptr
-            const utf8* _pText{ nullptr }; ///< 글 칸의 글(플래그 칸이면 nullptr — 줄이 있으면 켠다)
-            const utf8* _pKey{ nullptr };  ///< 커스텀 메타의 키
-            float32     _number{ 0.0f };   ///< 숫자 칸의 값
+            Target      _target;
+            uint8       _field;  ///< 대상의 칸 열거(`ReflectField` · `PropertyField` …)의 값
+            const utf8* _pName;  ///< 프로퍼티 · 이벤트 이름, 메서드의 찾는 이름, 열거자 이름. 타입 · 열거형 자신이면 nullptr
+            const utf8* _pText;  ///< 글 칸의 글(깃발 · 숫자 칸이면 nullptr — 깃발은 줄이 있으면 켠다)
+            const utf8* _pKey;   ///< 커스텀 메타의 키
+            float32     _number; ///< 숫자 칸의 값
+
+            template <typename TField>
+            constexpr Row( const Target target, const TField field, const utf8* pName, const utf8* pText = nullptr, const utf8* pKey = nullptr, const float32 number = 0.0f ) noexcept
+                : _target{ target }
+                , _field{ static_cast<uint8>( field ) }
+                , _pName{ pName }
+                , _pText{ pText }
+                , _pKey{ pKey }
+                , _number{ number }
+            {
+            }
         };
 
         const utf8* _pFullyQualifiedName; ///< 타입 · 열거형 정규 이름(`TypeInfo::_fullyQualifiedName`)

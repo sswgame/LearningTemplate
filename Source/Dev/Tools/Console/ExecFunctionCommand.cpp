@@ -41,7 +41,7 @@ namespace sw
                 continue;
             const TypeInfo*     pType     = pComponent->getCachedTypeInfo();
             const FunctionInfo* pFunction = pType != nullptr ? pType->findMethod( name ) : nullptr;
-            if ( pFunction == nullptr || pFunction->_metadata->getEditor()._bDevCommand == SW_FALSE )
+            if ( pFunction == nullptr || pFunction->_metadata->getEditor()._devCommand.has_value() == false )
                 continue;
             ReflectedValue          returned;
             const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned, firstArgument );

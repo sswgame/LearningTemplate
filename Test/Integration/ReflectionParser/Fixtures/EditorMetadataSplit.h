@@ -1,12 +1,12 @@
-// EXPECT-GEN: PropertyDesc::MetadataDesc kMeta0{ PropertyMetadataFlag::HasMinRange | PropertyMetadataFlag::HasMaxRange, 0.0f, 100.0f }
+// EXPECT-GEN: PropertyDesc::MetadataDesc kMeta0{ { PropertyMetadataFlag::HasMinRange | PropertyMetadataFlag::HasMaxRange, 0.0f, 100.0f } }
 // EXPECT-NOT-GEN: SW_SHIPPING
 // EXPECT-NOT-GEN: Tooltip
 // EXPECT-NOT-GEN: UIMaxRange
 // EXPECT-NOT-GEN: Inspector
-// EXPECT-META: { Target::Type, Field::Tooltip, nullptr, "Split fixture" }
-// EXPECT-META: { Target::Property, Field::Tooltip, "_health", "Hit points" }
-// EXPECT-META: { Target::Property, Field::UIMaxRange, "_health", nullptr, nullptr, 50.0f }
-// EXPECT-META: { Target::Property, Field::Inspector, "_health", "Custom" }
+// EXPECT-META: { Row::Target::Type, Row::ReflectField::Tooltip, nullptr, "Split fixture" }
+// EXPECT-META: { Row::Target::Property, Row::PropertyField::Tooltip, "_health", "Hit points" }
+// EXPECT-META: { Row::Target::Property, Row::PropertyField::UIMax, "_health", nullptr, nullptr, 50.0f }
+// EXPECT-META: { Row::Target::Property, Row::PropertyField::Inspector, "_health", "Custom" }
 // EXPECT-META: TypeEditorMetadataAutoRegister
 // EXPECT-TYPE: sw::fixture::EditorMetadataSplitRecord
 #pragma once

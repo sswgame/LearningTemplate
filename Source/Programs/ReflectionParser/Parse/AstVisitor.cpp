@@ -366,7 +366,7 @@ namespace sw
             }
             // 순수 가상 함수가 있는 추상 클래스이면 UCLASS(Abstract) 처럼 Abstract 플래그를 켠다
             if ( clang_CXXRecord_isAbstract( cursor ) != 0 )
-                typeInfo._bAbstract = SW_TRUE;
+                typeInfo._bAbstract = true;
         }
 
         bool bBodyDevReflect = false;
@@ -385,7 +385,7 @@ namespace sw
             // 추상 타입(REFLECT(Abstract) · C++ 추상)은 팩토리를 내지 않는다 — 팩토리는 `addComponent<T>()` 로 T 를 만든다. 공통 기반
             // 컴포넌트(`LightComponent`)가 그 예다. `NotPlaceable` 도 내지 않는다 — 데이터로 놓는 길을 막고 코드의 정본 생성 길만 남긴다(`RemoteControllerComponent`).
             const bool bRequiresFactory = MemberCollector::isDerivedFromComponent( cursor, _pSession->_config );
-            const bool bFactory         = bRequiresFactory && typeInfo._bAbstract == SW_FALSE && typeInfo._bNotPlaceable == SW_FALSE;
+            const bool bFactory         = bRequiresFactory && typeInfo._bAbstract == false && typeInfo._bNotPlaceable == false;
             typeInfo._bReflectBody      = collector.isBodyFound() ? SW_TRUE : SW_FALSE;
             bBodyDevReflect             = collector.isBodyDevReflect();
             typeInfo._bComponentFactory = bFactory ? SW_TRUE : SW_FALSE;
@@ -410,7 +410,7 @@ namespace sw
         }
 
         // 컴포넌트의 팩토리 · 틱 · 물리 등록은 배포에도 들어 개발 구성 전용으로 뺄 수 없다. 개발 전용은 컴포넌트가 아닌 형식의 비공개 칸을 읽으려는 선언이다.
-        if ( typeInfo._bDevReflect == SW_TRUE && typeInfo._bComponent == SW_TRUE )
+        if ( typeInfo._bDevReflect && typeInfo._bComponent == SW_TRUE )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevReflectComponent", typeInfo._site,
                                     "REFLECT( DevReflect ) on component '%#' - a component's factory and tick registration are in the shipping build, so it cannot be development-only.",
@@ -435,7 +435,7 @@ namespace sw
         }
 
         // 배포에서 빠지는 쪽이 등록(`REFLECT`)과 몸통(`REFLECT_BODY`)에서 갈리면, 등록은 있는데 `StaticType()` 이 없거나 그 반대가 된다.
-        if ( ( typeInfo._bDevReflect == SW_TRUE ) != bBodyDevReflect )
+        if ( typeInfo._bDevReflect != bBodyDevReflect )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevReflectBodyMismatch", typeInfo._site, "'%#' writes DevReflect in only one of REFLECT( DevReflect ) and REFLECT_BODY( DevReflect ) - write it in both or in neither.",
                                     typeInfo._fullyQualifiedName );
@@ -524,7 +524,7 @@ namespace sw
                 markHeaderError( outHeader );
                 return;
             }
-            enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._listEnumerator, enumInfo._bIsBitFlag != SW_FALSE );
+            enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._listEnumerator, enumInfo._bIsBitFlag );
             if ( enumInfo._countEnumerator.empty() == false && enumInfo._invalidEnumerator.empty() )
                 enumInfo._invalidEnumerator = enumInfo._countEnumerator;
             const bool bRedirectsValid = DeclarationValidator::validateEnumeratorRedirects( enumInfo );

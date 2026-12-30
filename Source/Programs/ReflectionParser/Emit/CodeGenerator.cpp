@@ -157,19 +157,25 @@ namespace sw
                 for ( const auto& [field, text] : output._listText )
                 {
                     StringBuilder<constant::buffer::kMax512> row;
-                    row.appendFormat( "{ Target::%#, Field::%#, %#, %# },", pTarget, field, nameExpr, CodeEmit::quoted( text ) );
+                    row.appendFormat( "{ Row::Target::%#, Row::%#::%#, %#, %# },", pTarget, output._pFieldEnum, field, nameExpr, CodeEmit::quoted( text ) );
                     append( row.view() );
                 }
                 for ( const string& flag : output._listFlag )
                 {
                     StringBuilder<constant::buffer::kMax256> row;
-                    row.appendFormat( "{ Target::%#, Field::%#, %# },", pTarget, flag, nameExpr );
+                    row.appendFormat( "{ Row::Target::%#, Row::%#::%#, %# },", pTarget, output._pFieldEnum, flag, nameExpr );
                     append( row.view() );
                 }
                 for ( const auto& [key, value] : output._listCustomMeta )
                 {
                     StringBuilder<constant::buffer::kMax512> row;
-                    row.appendFormat( "{ Target::%#, Field::CustomMeta, %#, %#, %# },", pTarget, nameExpr, CodeEmit::quoted( value ), CodeEmit::quoted( key ) );
+                    row.appendFormat( "{ Row::Target::%#, Row::%#::Meta, %#, %#, %# },", pTarget, output._pFieldEnum, nameExpr, CodeEmit::quoted( value ), CodeEmit::quoted( key ) );
+                    append( row.view() );
+                }
+                for ( const auto& [field, number] : output._listNumber )
+                {
+                    StringBuilder<constant::buffer::kMax256> row;
+                    row.appendFormat( "{ Row::Target::%#, Row::%#::%#, %#, nullptr, nullptr, %# },", pTarget, output._pFieldEnum, field, nameExpr, CodeEmit::floatLiteral( number ) );
                     append( row.view() );
                 }
             }
@@ -181,7 +187,7 @@ namespace sw
                     return false;
                 const string id = CodeGenerator::sanitizeIdentifier( fullyQualifiedName );
                 emit.linef( "// ── %#", fullyQualifiedName );
-                emit.linef( "static constexpr ::sw::EditorMetadataRowTable::Row kArrRow_%#[] =", id );
+                emit.linef( "static constexpr Row kArrRow_%#[] =", id );
                 emit.line( "{" );
                 emit.push();
                 for ( const string& row : listRow )
@@ -212,8 +218,8 @@ namespace sw
              */
             static const ParsedPropertyInfo* findOwnRangeField( const ParsedTypeInfo& typeInfo, const string& text, bool& outbNegate )
             {
-                const vector<ParsedPropertyInfo::RangeExpr::Term> listTerm = ParsedPropertyInfo::RangeExpr::splitTerms( text );
-                if ( listTerm.size() != 1 || listTerm.front()._type != ParsedPropertyInfo::RangeExpr::Term::Type::Field )
+                const vector<AnnotationFieldType::Range::Term> listTerm = AnnotationFieldType::Range::splitTerms( text );
+                if ( listTerm.size() != 1 || listTerm.front()._type != AnnotationFieldType::Range::Term::Type::Field )
                     return nullptr;
                 const ParsedPropertyInfo* pField = typeInfo.findProperty( listTerm.front()._name );
                 if ( pField != nullptr )
@@ -374,7 +380,7 @@ namespace sw
             buffer.append( "#include \"Engine/Data/Serialization/Serializer/StateIO.h\"\n\n" );
         // 값 형식의 함수 표(`REFLECT( Value )`)도 그런 타입이 있는 산출물만 넣는다.
         const bool bValueType = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
-        { return typeInfo._bValue == SW_TRUE; } );
+        { return typeInfo._bValue; } );
         if ( bValueType )
             buffer.append( "#include \"Foundation/Reflection/ReflectValueOps.h\"\n\n" );
         // 개발 메서드 표(`FUNCTION( TestCallable )`)가 있는 산출물만 서명 키 틀을 넣는다.
@@ -419,7 +425,7 @@ namespace sw
     {
         // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 NoSave 만 빼고 실린다(`StateIO.cpp` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
         // 상태 코덱(`StateIO`)은 Engine 이다 — 그 아래 층 산출물은 묶지 않는다.
-        const bool bNotCarried = _session._bBelowEngine || prop._bNoSave == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
+        const bool bNotCarried = _session._bBelowEngine || prop._bNoSave || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
         if ( bNotCarried )
             return false;
         return _session._typeNameMap.findTraits( prop.getLeafTypeName() ) == nullptr;
@@ -506,8 +512,8 @@ namespace sw
                 emit.line( emitdirective::kIfNotShipping );
             listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._listParameter, _session, true ) );
             // 상수가 0 이면 "함수 상한 없음" 과 구별되지 않는다 — 컴파일에서 멈춘다.
-            if ( method._maxCallsPerSecondName.empty() == false )
-                emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecondName );
+            if ( method._maxCallsPerSecond._constantName.empty() == false )
+                emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecond._constantName );
             if ( bDevOnlyRow )
                 emit.line( emitdirective::kEndif );
         }
@@ -559,11 +565,11 @@ namespace sw
                 output._listFlag.emplace_back( "Const" );
             // 함수별 초당 상한 — 상수 이름이면 그 이름을 그대로 쓴다(생성 코드에서 보이지 않으면 컴파일 오류로 멈춘다, 조용히 0 이 되지 않게).
             StringBuilder<constant::buffer::kMax256> maxCalls;
-            if ( method._maxCallsPerSecondName.empty() )
-                maxCalls.appendFormat( "%#u", method._maxCallsPerSecond );
+            if ( method._maxCallsPerSecond._constantName.empty() )
+                maxCalls.appendFormat( "%#u", method._maxCallsPerSecond._value );
             else
-                maxCalls.appendFormat( "static_cast<::uint32>( %# )", method._maxCallsPerSecondName );
-            emit.linef( "%#, %#, %#", CodeEmit::flagExpr( output._listFlag, "FunctionMetadataFlag" ), CodeEmit::enumeratorExpr( "sw::FunctionNetRole", ReflectionNameUtil::toString( output._netRole ) ),
+                maxCalls.appendFormat( "static_cast<::uint32>( %# )", method._maxCallsPerSecond._constantName );
+            emit.linef( "{ %#, %#, %# },", CodeEmit::flagExpr( output._listFlag, "FunctionMetadataFlag" ), CodeEmit::enumeratorExpr( "sw::FunctionNetRole", ReflectionNameUtil::toString( method._netRole ) ),
                         maxCalls.view() );
             emit.pop();
             emit.line( "}," );
@@ -636,7 +642,7 @@ namespace sw
         string       keyDeclaration;
         const string descProviderKey = CodeGeneratorInternal::makeDescProviderKey( typeInfo._bHidden == SW_TRUE, false, typeIdentifier, typeInfo._fullyQualifiedName, keyDeclaration );
         // 개발 전용 형식(`REFLECT( DevReflect )`)은 등록기 전체가 개발 구성에만 든다 — 배포 구성의 등록 · 형식 정보 · 레이아웃 스키마는 그대로다.
-        if ( typeInfo._bDevReflect == SW_TRUE )
+        if ( typeInfo._bDevReflect )
             outBuffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
         outBuffer.append( keyDeclaration );
         outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct DescProvider<%#>\n\t{\n\t\tstatic const ::sw::TypeDesc& getDesc()\n\t\t{\n\t\t\tusing Self = %#;\n",
@@ -717,9 +723,9 @@ namespace sw
             listFlag.emplace_back( "Abstract" );
         if ( typeInfo._bStatic )
             listFlag.emplace_back( "Static" );
-        if ( typeInfo._bDevReflect == SW_TRUE )
+        if ( typeInfo._bDevReflect )
             listFlag.emplace_back( "DevReflect" ); // 런타임 이름 조회 · 순회가 이 형식을 건너뛴다(`TypeDescFlag::DevReflect`)
-        if ( typeInfo._bInterface == SW_TRUE )
+        if ( typeInfo._bInterface )
         {
             listFlag.emplace_back( "Interface" );
             // 리플렉션 인터페이스는 상태 없는 계약이다 — 칸이 붙으면(크기가 vptr 하나를 넘으면) 컴파일이 멈춘다(파서의 데이터 멤버 검사가 놓친 기반 · 정렬까지).
@@ -730,13 +736,14 @@ namespace sw
         if ( listFlag.empty() == false )
             listPart.push_back( CodeGeneratorInternal::makeCall( "withFlags", CodeEmit::flagExpr( listFlag, "TypeDescFlag" ) ) );
         // 타입의 저장 판(`REFLECT( Version = … )`) — 상수 이름이면 그 이름을 그대로 쓴다(값은 컴파일러가 푼다)
-        if ( typeInfo._versionName.empty() == false || typeInfo._version != 0 )
+        const string& versionName = typeInfo._version._constantName;
+        if ( versionName.empty() == false || typeInfo._version._value != 0 )
         {
             StringBuilder<constant::buffer::kMax256> version;
-            if ( typeInfo._versionName.empty() == false )
-                version.appendFormat( "static_cast<::uint32>( %# )", typeInfo._versionName );
+            if ( versionName.empty() == false )
+                version.appendFormat( "static_cast<::uint32>( %# )", versionName );
             else
-                version.appendFormat( "%#u", typeInfo._version );
+                version.appendFormat( "%#u", typeInfo._version._value );
             listPart.push_back( CodeGeneratorInternal::makeCall( "withVersion", version.view() ) );
         }
         // 내보낸 인터페이스 한 줄 = 표 한 칸(이름, 포트 오프셋). 포트가 그 인터페이스를 잇는지는 컴파일러가 본다 — 오프셋으로 되돌리는 캐스트의 전제다.
@@ -772,7 +779,7 @@ namespace sw
             listPart.push_back( CodeGeneratorInternal::makeCall( "withReadValidate", "kReadValidate" ) );
         }
         // 값 하나로 싣는 형식은 함수 표를 잇는다. 표가 있는 형식은 런타임이 구조체로 풀지 않는다(`TypeInfo::isStruct`).
-        if ( typeInfo._bValue == SW_TRUE )
+        if ( typeInfo._bValue )
             listPart.push_back( CodeGeneratorInternal::makeCall( "withValueOps", "&::sw::ReflectValueOpsOf<Self>::kOps" ) );
         const auto addTextTable = [&emit, &listPart]( const utf8* pTableName, const utf8* pWith, const vector<string>& listText )
         {
@@ -831,7 +838,7 @@ namespace sw
         }
         emit.pop();
         outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeAutoRegister s_%#_autoRegister{ &DescProvider<%#>::getDesc };\n", typeIdentifier, descProviderKey );
-        if ( typeInfo._bDevReflect == SW_TRUE )
+        if ( typeInfo._bDevReflect )
             outBuffer.appendFormat( "%#\n", emitdirective::kEndif );
         outBuffer.append( "\n" );
     }
@@ -984,7 +991,7 @@ namespace sw
         // 비트 연산자는 enum 마다 만들지 않고 `Core/Base/EnumUtil.h` 의 `sw::EnumUtil::IsBitFlagEnum<E>` 특수화 한 줄로 켠다(우산 `FlagOps.gen.h` 가 낸다).
         for ( const ParsedEnumInfo& enumInfo : _header._listEnum )
         {
-            if ( enumInfo._bIsBitFlag == SW_FALSE )
+            if ( enumInfo._bIsBitFlag == false )
                 continue;
 
             if ( enumInfo._bNamespaceScope == SW_FALSE )
@@ -1131,8 +1138,7 @@ namespace sw
                        "#include \"Foundation/Reflection/PropertyEditorMetadata.h\"\n\n"
                        "namespace sw::generated::editormetadata\n"
                        "{\n"
-                       "using Target = ::sw::EditorMetadataRowTable::Row::Target;\n"
-                       "using Field  = ::sw::EditorMetadataRowTable::Row::Field;\n\n" );
+                       "using Row = ::sw::EditorMetadataRowTable::Row;\n\n" );
         CodeEmit emit( buffer );
         bool     bAny = false;
         for ( const ParsedTypeInfo& typeInfo : _header._listType )
@@ -1167,19 +1173,7 @@ namespace sw
         // 이름은 등록 단위와 같다 — 프로퍼티 · 이벤트는 이름, 메서드는 찾는 이름(`FunctionInfo::_hashName`, 생성자는 `makeCtorLookupName`).
         const auto appendProperty = [&outListRow]( const ParsedPropertyInfo& prop, const utf8* pTarget )
         {
-            AnnotationOutput output = AnnotationOutput::collectEditor( prop );
-            const string     name   = CodeEmit::quoted( prop._name );
-            CodeGeneratorInternal::appendEditorRows( outListRow, pTarget, name, output );
-            const auto appendNumber = [&outListRow, &name, pTarget]( const utf8* pField, const float32 value )
-            {
-                StringBuilder<constant::buffer::kMax256> row;
-                row.appendFormat( "{ Target::%#, Field::%#, %#, nullptr, nullptr, %# },", pTarget, pField, name, CodeEmit::floatLiteral( value ) );
-                outListRow.push_back( row.toString() );
-            };
-            if ( prop._bHasUIMinRange != SW_FALSE )
-                appendNumber( "UIMinRange", prop._uiMinRange );
-            if ( prop._bHasUIMaxRange != SW_FALSE )
-                appendNumber( "UIMaxRange", prop._uiMaxRange );
+            CodeGeneratorInternal::appendEditorRows( outListRow, pTarget, CodeEmit::quoted( prop._name ), AnnotationOutput::collectEditor( prop ) );
         };
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
         {
@@ -1202,9 +1196,11 @@ namespace sw
         AnnotationOutput output = AnnotationOutput::collectRuntime( prop );
         // 범위는 경계마다 값과 "있음" 표시가 함께 가는 Manual 필드다. 적힌 쪽만 낸다 — 표시가 하나면 `Min` 만 적어도
         // 위 경계(기본 1)까지 나가 인스펙터가 그 값을 1 에서 막는다.
-        if ( prop._bHasMinRange != SW_FALSE )
+        const optional<float32>& minRange = prop._minRangeExpr._number;
+        const optional<float32>& maxRange = prop._maxRangeExpr._number;
+        if ( minRange.has_value() )
             output._listFlag.emplace_back( "HasMinRange" );
-        if ( prop._bHasMaxRange != SW_FALSE )
+        if ( maxRange.has_value() )
             output._listFlag.emplace_back( "HasMaxRange" );
         // 칸 형식 · `XMLForm` 의 낱말에서 온 XML 자리다(낱말은 `DeclarationValidator::validatePropertyFlags` 가 먼저 봤다).
         if ( prop._bExtraAttributes != SW_FALSE )
@@ -1214,7 +1210,7 @@ namespace sw
         if ( prop.isElementText() )
             output._listFlag.emplace_back( "ElementText" );
 
-        string textTable( "nullptr" );
+        string textCells; // 값 묶음 뒤에 잇는 글 표 칸(`, 표, 개수`)
         if ( output._listText.empty() == false )
         {
             StringBuilder<constant::buffer::kMax64> tableName;
@@ -1225,13 +1221,13 @@ namespace sw
                 rows.appendFormat( "{ &PropertyMetadata::%#, %# }, ", member, CodeEmit::quoted( text ) );
             }
             emit.linef( "static constexpr PropertyDesc::MetadataDesc::Text %#[] = { %#};", tableName.view(), rows.view() );
-            textTable = tableName.toString();
+            StringBuilder<constant::buffer::kMax64> cellText;
+            cellText.appendFormat( ", %#, %#u", tableName.view(), static_cast<uint32>( output._listText.size() ) );
+            textCells = cellText.toString();
         }
 
         StringBuilder<constant::buffer::kMax128> maxCount;
-        maxCount.appendFormat( "%#u", prop._bHasMaxCount != SW_FALSE ? prop._maxCount : 0u ); // 상한은 스키마가 지키는 값 그대로다(상수 이름으로 적었으면 `PropertyResolver` 가 푼 값)
-        StringBuilder<constant::buffer::kMax64> textCount;
-        textCount.appendFormat( "%#u", static_cast<uint32>( output._listText.size() ) );
+        maxCount.appendFormat( "%#u", prop._maxCount._value ); // 상한은 스키마가 지키는 값 그대로다(상수 이름으로 적었으면 `PropertyResolver` 가 푼 값)
         // 단위는 상수 문맥에서 철자를 열거로 바꾼다 — 표에서 빠진 철자는 컴파일 오류다(검증은 `applyDisplayMeta` 가 먼저 했다).
         string unit( "ReflectUnitType::None" );
         if ( prop._units.empty() == false )
@@ -1251,23 +1247,21 @@ namespace sw
             editCondition = b.toString();
         }
 
-        // 칸 차례는 엔진 `PropertyDesc::MetadataDesc` 와 같다. 슬라이더 범위는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`collectTypeEditorRows`).
+        // 칸 차례는 엔진 `PropertyMetadataValues` 와 같다. 글 표는 그 묶음 뒤의 `PropertyDesc::MetadataDesc` 칸이다. 슬라이더 범위는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`collectTypeEditorRows`).
         // 숫자가 아닌 경계 중 이 타입의 필드 하나를 가리키는 것은 인스턴스에서 읽는 함수다(인스펙터와 읽기 공통 끝이 그 값으로 막는다).
         const string cells = CodeEmit::cellList( {
             { CodeEmit::flagExpr( output._listFlag, "PropertyMetadataFlag" ), "PropertyMetadataFlag::None" },
-            { prop._bHasMinRange != SW_FALSE ? CodeEmit::floatLiteral( prop._minRange ) : string( "0.0f" ), "0.0f" },
-            { prop._bHasMaxRange != SW_FALSE ? CodeEmit::floatLiteral( prop._maxRange ) : string( "1.0f" ), "1.0f" },
+            { minRange.has_value() ? CodeEmit::floatLiteral( *minRange ) : string( "0.0f" ), "0.0f" },
+            { maxRange.has_value() ? CodeEmit::floatLiteral( *maxRange ) : string( "1.0f" ), "1.0f" },
             { unit, "ReflectUnitType::None" },
             { maxCount.toString(), "0u" },
-            { textTable, "nullptr" },
-            { textCount.toString(), "0u" },
             { CodeGeneratorInternal::makeRangeReader( typeInfo, prop, prop._minRangeExpr._text ), "nullptr" },
             { CodeGeneratorInternal::makeRangeReader( typeInfo, prop, prop._maxRangeExpr._text ), "nullptr" },
             { editCondition, "nullptr" },
         } );
-        if ( cells.empty() )
+        if ( cells.empty() && output._listText.empty() )
             return string( "nullptr" ); // 적은 것이 없는 프로퍼티는 공유 기본값을 쓴다(힙 없음, `ReflectMetadataBox`)
-        emit.linef( "static constexpr PropertyDesc::MetadataDesc kMeta%#{ %# };", propIndex, cells );
+        emit.linef( "static constexpr PropertyDesc::MetadataDesc kMeta%#{ %#%#%#%# };", propIndex, cells.empty() ? "{" : "{ ", cells, cells.empty() ? "}" : " }", textCells );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kMeta%#", propIndex );
         return address.toString();
@@ -1403,7 +1397,7 @@ namespace sw
             {                                                                    setBit, "nullptr"},
             {prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
             {                                                                stateValue, "nullptr"},
-            {                       string( prop._bExactName == SW_TRUE ? "1u" : "0u" ),      "0u"},
+            {                  string( prop._exactName.empty() == false ? "1u" : "0u" ),      "0u"},
         } );
         if ( cells.empty() )
             return string( "nullptr" );

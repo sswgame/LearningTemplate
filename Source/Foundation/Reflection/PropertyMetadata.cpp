@@ -26,24 +26,6 @@ namespace sw
         return _pEditor != nullptr ? *_pEditor : TypeEditorMetadata::getDefault();
     }
 
-    PropertyMetadata::PropertyMetadata() noexcept
-        : _pEditor{ nullptr }
-        , _assetType{}
-        , _catalogKeyTag{}
-        , _repNotify{}
-        , _nameSource{}
-        , _itemElement{}
-        , _pReadMinRange{ nullptr }
-        , _pReadMaxRange{ nullptr }
-        , _pEditCondition{ nullptr }
-        , _minRange{ 0.0f }
-        , _maxRange{ 1.0f }
-        , _maxCount{ 0 }
-        , _unit{}
-        , _flags{ PropertyMetadataFlag::None }
-    {
-    }
-
     const PropertyEditorMetadata& PropertyMetadata::getEditor() const noexcept
     {
         return _pEditor != nullptr ? *_pEditor : PropertyEditorMetadata::getDefault();
@@ -61,14 +43,6 @@ namespace sw
         range._min     = _pReadMinRange != nullptr ? _pReadMinRange( pOwner ) : static_cast<float64>( _minRange );
         range._max     = _pReadMaxRange != nullptr ? _pReadMaxRange( pOwner ) : static_cast<float64>( _maxRange );
         return range;
-    }
-
-    FunctionMetadata::FunctionMetadata() noexcept
-        : _pEditor{ nullptr }
-        , _maxCallsPerSecond{ 0 }
-        , _netRole{ FunctionNetRole::Local }
-        , _flags{ FunctionMetadataFlag::None }
-    {
     }
 
     const FunctionEditorMetadata& FunctionMetadata::getEditor() const noexcept
