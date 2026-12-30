@@ -6168,6 +6168,16 @@ msgid "Draw every recorded character's skeleton, not only the selected one."
 msgstr "선택한 캐릭터뿐 아니라 기록된 모든 캐릭터의 스켈레톤을 그립니다."
 
 #: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
+msgctxt "EditorAnimationRewind.Layers"
+msgid "Layers (applied top to bottom)"
+msgstr "층 (위에서 아래로 얹습니다)"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
+msgctxt "EditorAnimationRewind.LayersTip"
+msgid "A lower row replaces only the bones of its mask (for example the upper body). Bones in no mask, such as the legs, stay with the rows above. '-' in Mask means all bones."
+msgstr "아래 줄은 자기 마스크의 본(예: 상체)만 바꿉니다. 어느 마스크에도 없는 본(다리 등)은 위 줄의 애니메이션 그대로입니다. Mask 칸의 '-' 는 모든 본입니다."
+
+#: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
 msgctxt "EditorAnimationRewind.NothingRecorded"
 msgid "Nothing recorded yet. Turn recording on and play (PIE) - or 'anim.rewind on' in the console."
 msgstr "아직 기록이 없습니다. 기록을 켜고 플레이(PIE)하거나 콘솔에서 'anim.rewind on' 을 입력합니다."

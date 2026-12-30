@@ -139,6 +139,29 @@ namespace sw::editor
         }
     }
 
+    void AnimationRewindPanel::drawLayers( const AnimationDebugState& state )
+    {
+        ImGui::TextUnformatted( SW_LOCKEY( "EditorAnimationRewind", "Layers" ) );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "LayersTip" ) );
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##RewindLayers", { { "Layer" }, { "Mask" }, { "Weight" }, { "Clips" }, { "Fade" } }, ImGuiTableFlags_SizingFixedFit ) )
+        {
+            for ( const AnimationDebugLayer& layer : state._listLayer )
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( layer._name.c_str() );
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( layer._mask.empty() ? "-" : layer._mask.c_str() );
+                ImGui::TableNextColumn();
+                ImGui::Text( "%.2f", static_cast<float64>( layer._weight ) );
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( layer.makeClipText().c_str() );
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( layer.makeTransitionText().c_str() );
+            }
+        }
+    }
+
     void AnimationRewindPanel::drawFrame() const
     {
         const AnimationDebugState& state = _viewState._frameState;
@@ -146,6 +169,8 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateS", TextArgumentList().addText( "stateName", state._stateName.empty() ? "-" : state._stateName.c_str() ).addDecimal( "stateTime", static_cast<float64>( state._stateTime ), 2 ) ).c_str() );
         if ( state._spriteFrame.has_value() )
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpriteFrame", TextArgumentList().addInteger( "spriteFrame", static_cast<int64>( *state._spriteFrame ) ) ).c_str() );
+        if ( state._listLayer.empty() == false )
+            drawLayers( state );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RootMotion", TextArgumentList().addDecimal( "rootMotionTranslationX", static_cast<float64>( state._rootMotionTranslation._x ), 3 ).addDecimal( "rootMotionTranslationY", static_cast<float64>( state._rootMotionTranslation._y ), 3 ).addDecimal( "rootMotionTranslationZ", static_cast<float64>( state._rootMotionTranslation._z ), 3 ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "BonesPoseB", TextArgumentList().addInteger( "boneCount", static_cast<int64>( _viewState._boneCount ) ).addInteger( "poseByteCount", static_cast<int64>( _viewState._poseByteCount ) ) ).c_str() );
         if ( state._listNotify.empty() == false )

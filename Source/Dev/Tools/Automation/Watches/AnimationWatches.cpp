@@ -19,12 +19,14 @@
 #include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Console/Interface/DebugHUDSectionWriter.inl"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/GameplayDebugTarget.h"
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -192,7 +194,27 @@ namespace sw
                 return true;
             }
 
-            /** @brief 디버그 HUD 범주 `animation` — 군중 묶음 · 예산이 예상한 평가 비용입니다(감시 값 `Animation.*` 이 아래에 붙는다). */
+            /**
+             * @brief 대상(`debug.target`) 애니메이터의 층(몸 부위)마다 한 줄씩 — 가중치, 본 마스크, 섞이는 클립, 섞임 진행입니다.
+             * @details 되감기 기록을 켜지 않아도 게임이 도는 중에 지금 값이 보인다. 범주가 꺼져 있으면 모으지 않는다.
+             */
+            static void writeLayerLines( DebugHUDSectionWriter& writer, const GameObjectManager& manager )
+            {
+                const SkeletalAnimatorComponent* pAnimator = GameplayDebugTarget::findTargetOrLowestIDComponent<SkeletalAnimatorComponent>( writer.getSceneIterationKey(), manager );
+                GameplayDebugTarget::addTargetLine( writer, pAnimator, "no skeletal animator" );
+                const SkeletalMeshComponent* pMesh = pAnimator != nullptr ? pAnimator->getOwner().getComponent<SkeletalMeshComponent>() : nullptr;
+                if ( pMesh == nullptr )
+                    return;
+                AnimationDebugState state;
+                pMesh->collectDebugState( state );
+                for ( const AnimationDebugLayer& layer : state._listLayer )
+                {
+                    writer.addLineFormat( layer._name.c_str(), "%.2f [%#] %# %#", static_cast<float64>( layer._weight ), layer._mask.empty() ? "all bones" : layer._mask.c_str(),
+                                          layer.makeClipText().c_str(), layer.makeTransitionText().c_str() );
+                }
+            }
+
+            /** @brief 디버그 HUD 범주 `animation` — 대상의 층별 재생, 군중 묶음, 예산이 예상한 평가 비용입니다(감시 값 `Animation.*` 이 아래에 붙는다). */
             static void writeSection( DebugHUDSectionWriter& writer )
             {
                 const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
@@ -201,6 +223,7 @@ namespace sw
                     writer.addLine( "animation", "no active scene" );
                     return;
                 }
+                writeLayerLines( writer, *pManager );
                 const AnimationSubsystem& animation = pManager->getSubsystem<AnimationSubsystem>();
                 uint32                    visibleMemberCount{ 0 };
                 for ( const unique_ptr<AnimationCrowdBucket>& pBucket : animation.getCrowd().getBuckets() )
@@ -214,7 +237,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_CATEGORY( animation, "animation", "Animation (crowd, budget)", AnimationWatchesInternal::kSectionOrder, DebugHUDSectionFlag::None, &AnimationWatchesInternal::writeSection, nullptr, "Animation" );
+    SW_DEBUG_HUD_CATEGORY( animation, "animation", "Animation (layers, crowd, budget)", AnimationWatchesInternal::kSectionOrder, DebugHUDSectionFlag::None, &AnimationWatchesInternal::writeSection, nullptr, "Animation" );
     SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame",
                          &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::Shared>, DrawnFrame );
     SW_AUTOMATION_WATCH( animationCrowdSoloMeshes, "Animation.CrowdSoloMeshes", "Crowd-sharing meshes that evaluated alone last frame (a state that cannot be shared)",

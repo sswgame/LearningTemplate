@@ -42,6 +42,8 @@
 		       text="자체 테스트과 시나리오가 쓰는 커맨드 — 로그 한 줄을 남깁니다" />
 		<entry source="A frame with a border needs the atlas size in pixels"
 		       text="테두리가 있는 프레임에는 아틀라스 픽셀 크기가 필요합니다" />
+		<entry source="A lower row replaces only the bones of its mask (for example the upper body). Bones in no mask, such as the legs, stay with the rows above. '-' in Mask means all bones."
+		       text="아래 줄은 자기 마스크의 본(예: 상체)만 바꿉니다. 어느 마스크에도 없는 본(다리 등)은 위 줄의 애니메이션 그대로입니다. Mask 칸의 '-' 는 모든 본입니다." />
 		<entry source="A profile keeps at least one threshold"
 		       text="프로필에는 문턱이 하나 이상 있어야 합니다" />
 		<entry source="A recommended accent color. Click to apply it."
@@ -1166,6 +1168,7 @@
 		<entry source="Layer the canvas shows and the tools paint: Visual (height and tint), Warp (exits to other maps), Tile (tile set brushes) or one of the gameplay flag layers."
 		       text="캔버스가 보여 주고 도구가 칠할 레이어입니다. Visual(높이와 틴트), Warp(다른 맵으로 가는 출구), Tile(타일셋 브러시), 또는 게임플레이 플래그 레이어 중 하나입니다." />
 		<entry source="Layers" text="레이어" />
+		<entry source="Layers (applied top to bottom)" text="층 (위에서 아래로 얹습니다)" />
 		<entry source="Layout" text="배치" />
 		<entry source="Layout rects" text="배치 사각형" />
 		<entry source="Layouts" text="레이아웃" />

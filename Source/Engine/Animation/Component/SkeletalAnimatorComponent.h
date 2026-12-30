@@ -193,6 +193,8 @@ namespace sw
         const AnimationClip* findClip( const hashed_string& clipName ) const;
         /** @brief 표의 클립 @p pClip 을 소유 포인터로 냅니다. 표에 없으면 비어 있습니다. */
         shared_ptr<const AnimationClip> findSnapshot( const AnimationClip* pClip ) const;
+        /** @brief @p pClip 의 표 이름입니다(진단 표시). @p preferredName 이 그 클립이면 그 이름이고(같은 파일을 여러 이름이 쓸 수 있다), 표에 없으면 클립 파일의 이름입니다. */
+        hashed_string findClipName( const AnimationClip& clip, const hashed_string& preferredName ) const;
         /**
          * @brief 클립 이름에서 파일 경로를 찾습니다(셋의 표). 셋에 없으면 빈 글입니다 — 노드 이름이 클립이 아닌 상태가 있다.
          * @details 시퀀서 애니메이션 구간도 이 규칙으로 클립을 푼다 — 가져온 클립 파일은 내용 해시 이름이라 손으로 적는 시퀀스는 셋의 클립 이름을 쓴다.
@@ -505,6 +507,8 @@ namespace sw
         void                            onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const;
         void                            collectDebugState( AnimationDebugState& inoutState ) const;
+        /** @brief 진단 상태에 층 하나를 더합니다. 재생할 것이 없는 플레이어(비어 있는 슬롯)는 더하지 않습니다. */
+        void appendDebugLayer( const hashed_string& layerName, const hashed_string& maskName, float32 weight, const AnimationPlayer& player, AnimationDebugState& inoutState ) const;
         /** @brief 루트 모션 수정자 등록의 구독이 풀렸습니다. 그 수정자를 뺍니다(주소로만 찾는다). */
         void releaseRootMotionModifier( IRootMotionModifier* pModifier ) { VectorUtil::removeSingle( _listRootMotionModifier, pModifier ); }
         /** @brief 시퀀서 덮어쓰기 자리의 구독이 풀렸습니다. 그 자리만 뺍니다. */
@@ -587,7 +591,8 @@ namespace sw
 
         class PoseNodeRootMotionSource;
 
-        class PoseNodeCurveSink;
+        template <typename TClipVisit>
+        class PlayableClipSink;
 
         /** @brief 레이어 하나의 실행 상태입니다. */
         struct LayerState

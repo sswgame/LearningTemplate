@@ -6286,6 +6286,17 @@
 				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorAnimationRewind.Layers" source="Layers (applied top to bottom)">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationRewind.LayersTip"
+		       source="A lower row replaces only the bones of its mask (for example the upper body). Bones in no mask, such as the legs, stay with the rows above. '-' in Mask means all bones.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorAnimationRewind.NothingRecorded"
 		       source="Nothing recorded yet. Turn recording on and play (PIE) - or 'anim.rewind on' in the console.">
 			<origins>

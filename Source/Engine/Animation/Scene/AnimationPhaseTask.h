@@ -179,7 +179,7 @@ namespace sw
         FindSharedPoseClipSlot _findSharedPoseClip{};
         /** @brief 유닛이 사라지거나 작업이 해제됐을 때 부릅니다. 보관하던 유닛 포인터를 놓습니다. */
         AnimationPhaseSlot<void, void, SkeletalMeshComponent&> _meshDetached{};
-        /** @brief 진단 상태(그래프 상태, 알림, 커브, 루트 모션)를 채웁니다. 되감기 기록기와 패널이 읽습니다(게임 스레드, 평가 뒤). */
+        /** @brief 진단 상태(그래프 상태, 층별 클립 · 가중치 · 섞임, 알림, 커브, 루트 모션)를 채웁니다. 되감기 기록기 · 패널 · 디버그 HUD 가 읽습니다(게임 스레드, 평가 뒤). */
         AnimationPhaseSlot<const void, void, AnimationDebugState&> _debugState{};
 
         /**
