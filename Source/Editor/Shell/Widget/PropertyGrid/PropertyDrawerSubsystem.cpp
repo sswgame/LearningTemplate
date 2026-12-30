@@ -14,7 +14,7 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
+#include "Dev/Tools/Validation/PropertyNameSource.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetIndexEntry.h"
 #include "Editor/Base/Commands/EditorCommandIDs.h"

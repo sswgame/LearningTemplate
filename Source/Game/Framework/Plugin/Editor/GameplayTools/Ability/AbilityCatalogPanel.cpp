@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Panels/Asset/Catalog/CatalogPanelBase.h"
 #include "Editor/Shell/GUI/EditorChrome.h"

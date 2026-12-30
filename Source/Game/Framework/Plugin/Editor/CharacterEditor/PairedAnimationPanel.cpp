@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Shell/GUI/EditorChrome.h"

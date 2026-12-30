@@ -25,12 +25,12 @@ namespace sw
 
     namespace
     {
-        /** @brief 이름 칸 검사 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
+        /** @brief 이름 칸 검사 창구의 자리입니다(이미지에 하나, DevTools 의 정적 등록자가 건다). */
         SW_DEFINE_SUBSCRIPTION_TARGET( getNameCheckTarget, build::PresentInDev<const IPropertyNameValidator>, "PropertyNameCheck" )
 
         struct ReflectionValidationInternal
         {
-            /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. 판정은 창구가 걸렸는지 보지 않고 구성으로만 정한다(타입 등록이 EngineDev 보다 먼저 돌 수 있다). */
+            /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. 판정은 창구가 걸렸는지 보지 않고 구성으로만 정한다(타입 등록이 DevTools 보다 먼저 돌 수 있다). */
             static bool hasNameSourceValidator( const PropertyInfo& prop )
             {
                 return build::kShipping == false && prop._metadata->_nameSource.empty() == false;

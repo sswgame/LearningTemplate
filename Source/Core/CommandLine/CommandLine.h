@@ -108,10 +108,10 @@ namespace sw
     /**
      * @struct CommandLineOptionAutoRegister
      * @brief 층이 자기 인자를 명령줄 표에 올리는 정적 등록자입니다(`GlobalVariableAutoRegister` 와 같은 침입형 사슬).
-     * @details 호스트에 링크된 이미지(EngineDev · DevTools · Host/Server)의 정적 변수로만 둔다 — 그 이미지는 프로세스가 끝날 때까지 내려가지 않는다.
+     * @details 호스트에 링크된 이미지(DevTools · Host/Server)의 정적 변수로만 둔다 — 그 이미지는 프로세스가 끝날 때까지 내려가지 않는다.
      *          사슬은 등록자를 빼지 않으므로 동적 모듈(Editor · 게임 모듈)이 선언하면 내려간 뒤에 끊긴 포인터가 남는다. 모듈이 읽는 인자는 아래 층이 선언한다.
      *          `CommandLine::initialize` 는 사슬을 걷지 않고 읽는다(`getHead`) — 몇 번을 불러도 같은 표가 되고, 단위 테스트의 지역 `CommandLine` 도 같은 인자를 받는다.
-     *          Shipping 은 등록자를 가진 이미지(EngineDev · DevTools)를 링크하지 않아 그 인자는 "알 수 없는 인자" 로 거절된다.
+     *          Shipping 은 등록자를 가진 이미지(DevTools)를 링크하지 않아 그 인자는 "알 수 없는 인자" 로 거절된다.
      */
     struct SW_API CommandLineOptionAutoRegister
     {

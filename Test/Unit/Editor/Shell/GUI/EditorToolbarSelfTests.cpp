@@ -7,7 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/System/Config/GameAutoplay.h"
+#include "Dev/Tools/Diagnostics/Interface/GameAutoplay.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/EditorSelfTestCase.h"

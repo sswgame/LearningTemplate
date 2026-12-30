@@ -1,7 +1,7 @@
 /**
  * @file IAnimationPoseValidator.h
  * @brief 유닛(`SkeletalMeshComponent`)이 만든 포즈와 스킨 팔레트를 검사하는 개발 구현의 인터페이스입니다. 유닛은 단계마다 알리기만 하고 무엇을 검사하는지 모릅니다.
- * @details 거는 대상은 `EngineDevTable::_animationPose` 이고 구현은 `Dev/Engine/Animation/Scene/AnimationPoseValidator.cpp` 다. 워커 여럿이 서로 다른 유닛으로 함께 부른다.
+ * @details 거는 대상은 `DevCallTable::_animationPose` 이고 구현은 `Dev/Tools/Validation/AnimationPoseValidator.cpp` 다. 워커 여럿이 서로 다른 유닛으로 함께 부른다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

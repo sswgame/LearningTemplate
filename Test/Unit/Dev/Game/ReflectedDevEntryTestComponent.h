@@ -8,7 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

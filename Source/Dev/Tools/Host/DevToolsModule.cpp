@@ -10,8 +10,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/AssetReload/ContentFolderWatcher.h"
+#include "Dev/Tools/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
@@ -24,7 +24,7 @@
 #include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/IHostModule.h"
 
@@ -180,7 +180,7 @@ namespace sw
                 if ( _pAutomation != nullptr )
                     return _pAutomation->start( *_pEngine, commandLine );
                 string     value;
-                const bool bAsked = commandLine.tryGetArgument( EngineDevArguments::kScenario, value ) || commandLine.tryGetArgument( DevToolsArguments::kScenarioRecord, value );
+                const bool bAsked = commandLine.tryGetArgument( DevOnlyArguments::kScenario, value ) || commandLine.tryGetArgument( DevToolsArguments::kScenarioRecord, value );
                 if ( bAsked )
                     SW_LOG_ERROR_ID( "DevToolsModule.ScenarioNeedsRunner", "-scenario / -scenario-record need the automation runner, which this configuration does not build" );
                 return bAsked == false;

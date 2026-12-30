@@ -4,15 +4,15 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
 
 #include "Engine/System/Config/ConfigReader.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/Diagnostics/Automation/AutomationStepTestUtil.h"
+#include "Unit/Dev/Tools/Automation/AutomationStepTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationHotReloadSteps )
 

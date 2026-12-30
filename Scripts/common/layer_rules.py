@@ -391,8 +391,15 @@ def read_guard_rules(table: dict, rule_file: Path, project_root: Path, list_modu
     return map_rule
 
 
+ANY_DEPTH_MARK = "/**/"   # 여는 줄에서 폴더와 그 아래 폴더 이름을 가른다
+
+
 def _is_under_prefix(header: str, prefix: str) -> bool:
-    """@p header 가 @p prefix 폴더 안이거나 @p prefix 그 파일이면 참이다(`[guard]` 줄은 폴더도, 헤더 한 장도 된다)."""
+    """@p header 가 @p prefix 폴더 안이거나 @p prefix 그 파일이면 참이다(`[guard]` 줄은 폴더도, 헤더 한 장도 된다).
+    `[allow]` · `[devAllow]` 의 `<폴더>/**/<이름>` 은 그 폴더 아래 어느 깊이든 이름이 같은 폴더의 헤더를 모두 뜻한다(`Dev/Tools/**/Interface`)."""
+    base, wildcard, folder_name = prefix.partition(ANY_DEPTH_MARK)
+    if wildcard:
+        return header.startswith(f"{base}/") and folder_name in header[len(base) + 1:].split("/")[:-1]
     return header == prefix or header.startswith(prefix + "/")
 
 
@@ -460,7 +467,8 @@ def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str
     list_unknown_allow = [guard_name for guard_name in map_allow if guard_name not in map_rule]
     if list_unknown_allow:
         raise ConfigError(rule_file, f"[allow] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_allow))}")
-    list_missing_allow = [header for list_allowed in map_allow.values() for header in list_allowed if header not in set_file]
+    list_missing_allow = [allowed for list_allowed in map_allow.values() for allowed in list_allowed
+                          if (not any(_is_under_prefix(header, allowed) for header in list_header) if ANY_DEPTH_MARK in allowed else allowed not in set_file)]
     if list_missing_allow:
         raise ConfigError(rule_file, f"[allow] 의 헤더가 없다: {', '.join(sorted(set(list_missing_allow)))} — 표를 고치세요")
     list_unknown_folder_guard = [guard_name for guard_name in map_folder if guard_name not in map_rule]
@@ -472,7 +480,7 @@ def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str
         raise ConfigError(rule_file, f"[guardFolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(list_stale_folder)))} — 표에서 지우세요")
     map_guard: dict[str, list[str]] = {}
     for guard_name, list_prefix in map_rule.items():
-        set_allowed = set(map_allow.get(guard_name, []))
+        set_allowed = {header for header in list_header if any(_is_under_prefix(header, allowed) for allowed in map_allow.get(guard_name, []))}
         set_folder_name = set(map_folder.get(guard_name, []))
         map_guard[guard_name] = [header for header in list_header
                                  if (any(is_blocked_by(header, guard_name, prefix) for prefix in list_prefix) or _is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
@@ -484,7 +492,8 @@ def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str
 
 def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dict[str, list[str]], map_guard: dict[str, list[str]], rule_file: Path) -> dict[str, list[str]]:
     """가드 이름 → `Dev/` · 테스트 파일에 여는 헤더(`[devAllow]` 접두어 아래 막힌 헤더). 가드가 막지 않는 접두어는 낡은 줄이라 멈춘다."""
-    list_stale = [f"{guard_name}: {prefix}" for guard_name, list_prefix in map_dev_allow.items() for prefix in list_prefix if prefix not in map_rule.get(guard_name, [])]
+    list_stale = [f"{guard_name}: {prefix}" for guard_name, list_prefix in map_dev_allow.items() for prefix in list_prefix
+                  if prefix.partition(ANY_DEPTH_MARK)[0] not in map_rule.get(guard_name, [])]
     if list_stale:
         raise ConfigError(rule_file, f"[devAllow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
     return {guard_name: [header for header in map_guard[guard_name] if any(_is_under_prefix(header, prefix) for prefix in list_prefix)]

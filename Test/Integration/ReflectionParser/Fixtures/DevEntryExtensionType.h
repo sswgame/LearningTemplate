@@ -1,11 +1,11 @@
 // EXPECT-GEN: struct DescProvider<sw::fixture::FixtureDevEntries>
 // EXPECT-META: "Fixture.TargetCount"
 // EXPECT-META: "fixture.reset"
-// TARGET-DEFINE: SW_DEV_ENGINE_API=
+// TARGET-DEFINE: SW_DEV_TOOLS_API=
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

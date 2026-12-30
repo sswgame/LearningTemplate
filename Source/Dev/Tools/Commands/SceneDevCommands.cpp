@@ -8,11 +8,11 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/World/Scene/StreamingCellPreview.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Diagnostics/SceneHLODCount.h"
+#include "Dev/Tools/World/StreamingCellPreview.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"

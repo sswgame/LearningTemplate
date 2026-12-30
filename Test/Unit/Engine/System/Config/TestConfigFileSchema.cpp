@@ -159,7 +159,7 @@ namespace
         /** @brief 앞의 줄이 먼저 맞습니다. */
         static constexpr ConfigType kArrType[] = {
             {               "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
-            {                 "Config/Engine/PackConfig.json",                      "PackConfigTest reads it, every key is Required (EngineDev type)",                          nullptr},
+            {                 "Config/Engine/PackConfig.json",                      "PackConfigTest reads it, every key is Required (DevTools type)",                          nullptr},
             {              "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
             {                "Config/Build/CookContract.json",                                     "Scripts/generators/run_generators.py (configure)",                          nullptr},
             {            "Config/Build/ProcessExitCodes.json",                                     "Scripts/generators/config_headers.py (configure)",                          nullptr},

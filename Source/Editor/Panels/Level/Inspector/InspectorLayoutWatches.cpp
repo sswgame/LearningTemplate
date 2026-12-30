@@ -8,7 +8,7 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Panels/Level/Inspector/InspectorPanel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"

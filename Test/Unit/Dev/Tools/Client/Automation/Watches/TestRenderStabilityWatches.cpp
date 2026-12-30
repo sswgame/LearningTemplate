@@ -3,8 +3,8 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 

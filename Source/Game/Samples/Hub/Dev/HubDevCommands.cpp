@@ -11,10 +11,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/System/Config/GameAutoplay.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Diagnostics/Interface/GameAutoplay.h"
 
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

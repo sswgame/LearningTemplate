@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Tools/Automation/Interface/AutomationResult.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
 #include "Framework/TestCaseRegistration.h"

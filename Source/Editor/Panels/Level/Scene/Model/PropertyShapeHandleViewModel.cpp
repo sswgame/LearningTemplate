@@ -12,7 +12,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

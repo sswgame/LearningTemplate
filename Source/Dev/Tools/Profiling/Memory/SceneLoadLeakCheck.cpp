@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

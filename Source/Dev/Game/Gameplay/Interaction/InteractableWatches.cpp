@@ -9,8 +9,8 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 

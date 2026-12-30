@@ -9,10 +9,10 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Render/GPUTimingRow.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

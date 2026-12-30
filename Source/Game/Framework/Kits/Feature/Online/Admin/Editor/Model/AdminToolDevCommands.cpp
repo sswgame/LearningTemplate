@@ -8,8 +8,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 

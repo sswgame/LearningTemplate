@@ -14,9 +14,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
-#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
-#include "Dev/Engine/System/Config/Pack/PackConfig.h"
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
+#include "Dev/Tools/Cook/DataCatalogKeyTable.h"
+#include "Dev/Tools/Cook/Interface/PackConfig.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Base/EngineConstants.h"

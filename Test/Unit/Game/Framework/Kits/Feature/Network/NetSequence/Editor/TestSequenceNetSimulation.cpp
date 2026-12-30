@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
+#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
 
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -16,8 +16,8 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
-#include "Unit/Dev/Engine/Network/Session/NetSimulationLinkConditionsTestAccess.h"
+#include "Unit/Dev/Tools/Network/Session/Interface/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Tools/Network/Session/Interface/NetSimulationLinkConditionsTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceNetSimulation )

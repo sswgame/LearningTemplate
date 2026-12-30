@@ -1,7 +1,7 @@
 // EditorUndoCoverageDevCommands — 규모 무대 명령(`editor.undoScaleScene`)이 개수 인자를 공용 개수 읽기의 상한까지만 받는지.
 #include "pch.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 

@@ -11,10 +11,10 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/World/Navigation/NavDebugViewSubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
+#include "Dev/Tools/World/NavDebugViewSubsystem.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"

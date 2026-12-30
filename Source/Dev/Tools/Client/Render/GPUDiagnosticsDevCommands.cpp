@@ -13,11 +13,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/GPUTimingRow.h"
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

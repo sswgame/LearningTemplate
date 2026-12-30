@@ -21,7 +21,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"

@@ -5,9 +5,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDSectionWriter.inl"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 

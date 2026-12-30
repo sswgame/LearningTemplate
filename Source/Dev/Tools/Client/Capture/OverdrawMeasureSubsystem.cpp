@@ -9,10 +9,10 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
+#include "Dev/Tools/Console/Interface/DebugHUDSectionWriter.inl"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

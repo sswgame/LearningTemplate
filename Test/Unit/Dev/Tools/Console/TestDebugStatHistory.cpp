@@ -6,7 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Console/DebugStatHistory.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 

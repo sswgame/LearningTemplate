@@ -21,7 +21,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Panels/Asset/Catalog/CatalogPanelBase.h"

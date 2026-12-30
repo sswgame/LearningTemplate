@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
 #include "Editor/Panels/Asset/Haptic/Model/HapticEffectEditModel.h"

@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"

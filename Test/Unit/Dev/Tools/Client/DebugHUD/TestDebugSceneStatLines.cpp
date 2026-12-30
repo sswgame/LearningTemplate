@@ -10,8 +10,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 
 #include "Engine/Audio/AudioPublishedState.h"

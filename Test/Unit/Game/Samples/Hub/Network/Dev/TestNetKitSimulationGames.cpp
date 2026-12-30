@@ -6,16 +6,16 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
-#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
 
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Tools/Network/Session/Interface/NetSimulationHarnessTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNetKitSimulationGames )
 

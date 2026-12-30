@@ -1,7 +1,7 @@
 /**
  * @file DataValidator.h
  * @brief 리플렉션 형식의 에디터 데이터 검증 함수를 형식 · 프로퍼티별로 올리는 등록 줄입니다. 리플렉션 검증(`ReflectionValidation::validateObject`)이 이 목록을 찾아 부릅니다.
- * @details 검증 본문은 개발 전용 모듈(EngineDev · GameFrameworkDev · 키트의 `Dev/`)이 올리고, 엔진은 창구(이 목록)만 둔다. 배포 구성은 그 모듈을 짓지 않아 목록이 비고 검증도 없다.
+ * @details 검증 본문은 개발 전용 모듈(DevTools · GameFrameworkDev · 키트의 `Dev/`)이 올리고, 엔진은 창구(이 목록)만 둔다. 배포 구성은 그 모듈을 짓지 않아 목록이 비고 검증도 없다.
  *          언리얼 DataValidation 플러그인의 `UEditorValidatorBase`(에디터 모듈이 클래스별 검증기를 올린다)와 같은 자리다. `UObject::IsDataValid` · 유니티 `OnValidate` ·
  *          Godot `_get_configuration_warnings` 처럼 형식의 멤버로 두면 본문이 그 형식의 DLL 에 함께 지어져 개발 전용 모듈로 떼지 못한다.
  *          검증은 결과를 적기만 하고 값을 고치지 않는다(고침은 `ValidationPropertyEdit` 로 적어 에디터가 사람 확인 뒤 적용한다). 그래서 배포에서 빠져도 런타임 동작은 같다.

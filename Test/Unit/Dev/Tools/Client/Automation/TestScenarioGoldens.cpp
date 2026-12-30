@@ -4,8 +4,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Tools/Automation/AutomationRunnerParams.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

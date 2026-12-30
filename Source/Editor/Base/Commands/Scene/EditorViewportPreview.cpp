@@ -7,8 +7,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

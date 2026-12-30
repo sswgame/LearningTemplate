@@ -21,10 +21,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
+#include "Dev/Tools/Automation/Interface/AutomationResult.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/IAutomationStepContext.h"
 
 #include "Editor/Automation/EditorScenarioStepValidation.h"
 #include "Editor/Automation/EditorStabilityWait.h"

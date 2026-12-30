@@ -8,8 +8,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

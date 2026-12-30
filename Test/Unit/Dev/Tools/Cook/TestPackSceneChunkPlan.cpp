@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Dev/Engine/System/Config/Pack/PackConfig.h"
+#include "Dev/Tools/Cook/Interface/PackConfig.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 

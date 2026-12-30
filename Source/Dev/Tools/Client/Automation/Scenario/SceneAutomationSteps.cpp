@@ -18,12 +18,12 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
+#include "Dev/Tools/Automation/Interface/AutomationResult.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/IAutomationStepContext.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

@@ -14,9 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Audio/AudioDumpSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
@@ -30,9 +28,11 @@
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 #include "Dev/Tools/Console/DevConsoleController.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/CrashInjector.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -48,8 +48,8 @@
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
@@ -366,7 +366,7 @@ namespace sw
             /** @brief 사람이 지켜보는 에디터 실행(`-EnableEditor` 이고 무인 실행이 아님)인지 봅니다. 단언 창과 셰이더 컴파일 실패 창이 같은 판정을 쓴다. */
             [[nodiscard]] static bool isInteractiveEditorRun( const CommandLine& commandLine )
             {
-                return commandLine.isFlagGiven( EngineDevArguments::kEnableEditor ) && commandLine.isAutomatedRun() == false;
+                return commandLine.isFlagGiven( DevOnlyArguments::kEnableEditor ) && commandLine.isAutomatedRun() == false;
             }
 
             /** @brief 사람이 지켜보는 에디터 실행이면 단언 대화상자를 겁니다. Windows 검사 구성이 아니면 아무것도 하지 않습니다. 첫 프레임 끝에 한 번 부릅니다(`onFrameEnd`). */

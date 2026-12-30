@@ -8,10 +8,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/GameplayDebugTarget.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"

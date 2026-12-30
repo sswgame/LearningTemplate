@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"

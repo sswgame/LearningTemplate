@@ -13,9 +13,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
+#include "Dev/Tools/Automation/IAutomationRuntime.h"
+#include "Dev/Tools/Automation/Interface/AutomationResult.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioSnapshot.h"
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"

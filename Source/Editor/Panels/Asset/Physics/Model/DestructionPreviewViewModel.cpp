@@ -8,7 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/World/Destruction/FractureBodyCount.h"
+#include "Dev/Tools/World/FractureBodyCount.h"
 
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/AssetWriter.h"

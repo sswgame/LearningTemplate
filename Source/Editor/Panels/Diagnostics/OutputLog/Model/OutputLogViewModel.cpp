@@ -7,8 +7,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

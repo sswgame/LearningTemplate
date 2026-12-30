@@ -14,7 +14,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

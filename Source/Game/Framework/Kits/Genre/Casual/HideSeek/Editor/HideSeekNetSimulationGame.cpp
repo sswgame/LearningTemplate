@@ -10,10 +10,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
-#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

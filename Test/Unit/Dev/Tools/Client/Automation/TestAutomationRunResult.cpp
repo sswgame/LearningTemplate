@@ -3,7 +3,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Tools/Automation/Interface/AutomationResult.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"

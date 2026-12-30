@@ -14,7 +14,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"

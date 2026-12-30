@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugSnapshot.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"

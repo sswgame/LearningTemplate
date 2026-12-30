@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.h"
 

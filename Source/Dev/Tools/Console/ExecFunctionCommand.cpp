@@ -4,9 +4,9 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

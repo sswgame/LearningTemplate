@@ -13,8 +13,8 @@
 #include "Core/Task/TaskArgs.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
-#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
+#include "Dev/Tools/Cook/DataCatalogKeyTable.h"
+#include "Dev/Tools/Validation/PropertyNameSource.h"
 
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Commands/Asset/EditorAssetClassifier.h"

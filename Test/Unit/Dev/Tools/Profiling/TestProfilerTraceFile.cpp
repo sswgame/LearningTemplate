@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 #include "Dev/Tools/Profiling/TraceRecorder.h"
@@ -14,7 +14,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Dev/Engine/System/Console/DevCommandRegistrySubsystemTestAccess.h"
+#include "Unit/Dev/Tools/Console/Interface/DevCommandRegistrySubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 

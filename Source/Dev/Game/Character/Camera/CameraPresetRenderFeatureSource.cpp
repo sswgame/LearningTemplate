@@ -3,7 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/World/Scene/SceneCookProcessor.h"
+#include "Dev/Tools/Cook/Interface/SceneCookProcessor.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"

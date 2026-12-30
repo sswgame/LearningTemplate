@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Level/Scene/Model/StreamingCellsViewModel.h"
 
-#include "Dev/Engine/World/Scene/StreamingCellPreview.h"
+#include "Dev/Tools/World/StreamingCellPreview.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"

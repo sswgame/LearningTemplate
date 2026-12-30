@@ -1,8 +1,8 @@
 // ExecFunctionCommandTest — `exec` 는 FUNCTION( DevCommand ) 를 단 메서드만 부르고, 인자 글을 그 형식으로 바꾸며, 틀린 인자 · 허용하지 않은 메서드는 까닭과 함께 거절한다(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/ExecFunctionCommand.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"

@@ -86,7 +86,7 @@ namespace sw
 
         /**
          * @brief 개발 구성이면 반드시 걸려 있어야 하는 창구(`build::PresentInDev`)의 항목입니다. 배포 구성은 그 개발 모듈을 짓지 않아 nullptr 이다.
-         * @details 개발 구성에서 비었으면 멈춘다. 개발 모듈(EngineDev 등)을 링크하지 않은 호스트가 검사를 조용히 건너뛰지 않게 한다.
+         * @details 개발 구성에서 비었으면 멈춘다. 개발 모듈(DevTools 등)을 링크하지 않은 호스트가 검사를 조용히 건너뛰지 않게 한다.
          */
         template <typename T>
         [[nodiscard]] static T* getDevRequired( const Subscription::Target<T, Subscription::Capacity::Single>& target )

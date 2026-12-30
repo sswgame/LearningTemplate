@@ -6,10 +6,10 @@
 #include "Core/String/FormatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Module/HotReload/BuiltModuleImageSource.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"

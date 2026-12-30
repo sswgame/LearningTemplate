@@ -22,8 +22,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Engine/Data/Content/CookOutputResult.h"
-#include "Dev/Engine/Data/Content/CookSourceRules.h"
+#include "Dev/Tools/Cook/CookSourceRules.h"
+#include "Dev/Tools/Cook/Interface/CookOutputResult.h"
 
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Content/CookJob.h"

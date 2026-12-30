@@ -28,7 +28,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
+#include "Dev/Tools/Cook/DataCatalogKeyTable.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

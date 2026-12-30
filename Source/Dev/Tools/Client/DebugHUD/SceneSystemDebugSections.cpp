@@ -9,11 +9,11 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/System/Console/DebugHUDCountTable.h"
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDCountTable.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDSectionWriter.inl"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

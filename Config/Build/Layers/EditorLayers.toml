@@ -74,7 +74,7 @@ patterns = [
     "^Engine/World/Physics/PhysicsSubsystem[.]h", # 물리 서비스 — 충돌 응답 창은 설정 경로를 모델에서 받는다(`CollisionResponseEditModel::getProjectDocumentPath`)
     "^Editor/Panels/Asset/UIPreview/Model/UIOffscreenScreensSubsystem[.]h", # 화면 밖 UI 화면과 테마 서비스는 ViewModel 이 찾는다(`UIPreviewViewModel::syncPreview` · `collectThemeNames`)
     "^Engine/UI/Style/UIThemeSubsystem[.]h",
-    "^Dev/Engine/System/Console/DevCommandRegistrySubsystem[.]h", # 개발 명령 레지스트리 — Output Log 는 개발 콘솔(`DevConsole`)로만 명령을 부른다
+    "^Dev/Tools/Console/Interface/DevCommandRegistrySubsystem[.]h", # 개발 명령 레지스트리 — Output Log 는 개발 콘솔(`DevConsole`)로만 명령을 부른다
     "^Dev/Tools/AssetReload/ConfigHotReloadSubsystem[.]h", # 설정 핫 리로드 서비스는 프로젝트 설정 모델이 부른다(`ProjectSettingsPage`)
     "^Engine/System/Config/Config(Reader|Subsystem)[.]h", # 설정 읽기 함수 · 서비스는 모델이 부른다. 값 헤더는 읽기 결과(`Core/Base/ReadResult.h`)만 본다
     "^Dev/Tools/Client/Render/RenderDebugRegistrySubsystem[.]h", # 렌더 디버그 우편함은 ViewModel 이 찾는다(`RenderDebuggerViewModel` · `RenderTargetViewModel`). View 는 값 헤더(`FrameDebugDrawEvent.h` · `RenderBufferEntry.h`)만 본다
@@ -181,6 +181,10 @@ Base = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토대
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]
+"Dev/Tools/Diagnostics/Interface/GameAutoplay.h" = "자동 플레이 등록 줄(이름)을 재생 막대가 그린다. 켜는 서브시스템은 이 헤더에 없다"
+"Dev/Tools/Network/NetEmulationDirection.h" = "회선 흉내 방향 값을 Multiplayer 창이 그린다"
+"Dev/Tools/Network/NetEmulationPresetTable.h" = "회선 흉내 프리셋 값을 Multiplayer 창이 그린다"
+"Dev/Tools/Validation/PropertyNameSource.h" = "이름 칸의 출처 목록을 속성 격자가 고르기 목록으로 그린다"
 "Engine/Base/EngineMinimal.h" = "엔진 최소 머리(형식 · 매크로)"
 "Engine/pch.h" = "모든 번역 단위의 미리 컴파일 머리 — CoreMinimal · EngineMinimal · EngineSharedPCH 만 담는다"
 "Engine/Base/EngineSharedPCH.h" = "엔진 기초 형식(핸들 · 값) — Engine/pch.h 가 담는다"
@@ -227,10 +231,10 @@ Base = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토대
 # 기본 금지 폴더(`[panelViewGuard] defaultGuard`) 안에서 View 가 include 해도 되는 폴더(접두, `/` 로 끝난다) → 까닭. 값 · 정의 헤더의 폴더다 — 서비스 헤더는 `patterns` 가 따로 막는다.
 # 줄을 더하기 전에 그 폴더의 서비스 · 매니저 헤더를 `patterns` 에 올린다.
 [panelViewAllowedFolders]
-"Dev/Engine/" = "엔진 개발 라이브러리(EngineDev — 감시 값 · 자동화 단계 등록 줄)를 창 파일이 등록한다. 기본 금지가 최상위 폴더 단위라 `Dev/` 로 막고 이 하위만 연다. 개발 명령 레지스트리는 위 patterns 가 막는다"
+"Dev/Tools/Automation/" = "감시 값 · 자동화 단계 등록 줄을 창 파일이 등록한다. 기본 금지가 최상위 폴더 단위라 `Dev/` 로 막고 이 하위만 연다"
 "Dev/Tools/AssetReload/" = "리로드 결과 집계 값(HotReloadTrackerSubsystem 의 상태 열거)을 감시 값 · 표가 읽는다. 설정 핫 리로드 서비스는 위 patterns 가 막는다"
 "Dev/Tools/Client/" = "자동화 실행기 값(시나리오 결과 · 단계 이름)을 Test Runner 창이 그린다. 렌더 디버그 우편함(RenderDebugRegistrySubsystem)은 위 patterns 가 막는다"
-"Dev/Tools/Console/" = "개발 콘솔 줄 값을 Output Log 가 그린다"
+"Dev/Tools/Console/" = "개발 콘솔 줄 값을 Output Log 가 그린다. 개발 명령 레지스트리는 위 patterns 가 막는다"
 "Dev/Tools/Material/" = "머티리얼 그래프 노드 서술(값)을 그래프 창이 그린다 — 에셋 컴파일러는 쿠킹과 공유한다(검토 B 10)"
 "Dev/Tools/Profiling/" = "프로파일러 백엔드 이름 · 표본 값"
 "Dev/Tools/RenderDoc/" = "캡처 상태 값"

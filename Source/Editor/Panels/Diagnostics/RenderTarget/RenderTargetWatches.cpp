@@ -1,7 +1,7 @@
 /**
  * @file RenderTargetWatches.cpp
  * @brief 렌더 타깃 패널의 자동화 감시 값입니다 — `Editor.RenderTarget*`.
- * @details 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 합니다. 창이 열려 있지 않으면 값을 내지 않습니다.
+ * @details 감시 값 레지스트리(`Dev/Tools/Automation/Interface/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 합니다. 창이 열려 있지 않으면 값을 내지 않습니다.
  */
 #include "pch.h"
 

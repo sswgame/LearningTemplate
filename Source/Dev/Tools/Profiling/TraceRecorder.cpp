@@ -10,7 +10,7 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

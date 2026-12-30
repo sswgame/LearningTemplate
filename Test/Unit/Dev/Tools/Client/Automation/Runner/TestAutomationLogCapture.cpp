@@ -4,9 +4,9 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"

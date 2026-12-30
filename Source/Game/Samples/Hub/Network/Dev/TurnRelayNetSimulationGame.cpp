@@ -16,9 +16,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
-#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
 

@@ -1,7 +1,7 @@
 /**
  * @file SequenceDiagnosticRegistry.h
  * @brief 컷씬 재생 기록의 종류(`SequenceHistoryType`)와 키트가 컷씬 디버거에 보태는 진단 제공자(`SW_STATIC_REGISTRATION`)입니다.
- * @details 기록: 플레이어는 `ISequencePlaybackListener` 로 알리기만 하고, 담는 것은 개발 구현(`Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h`)이다.
+ * @details 기록: 플레이어는 `ISequencePlaybackListener` 로 알리기만 하고, 담는 것은 개발 구현(`Dev/Tools/Diagnostics/SequencePlaybackHistory.h`)이다.
  *          제공자: 엔진 시퀀서는 키트를 모른다. 키트(게임 프레임워크의 시네마틱 카메라 · 외형)가 정적 등록자를 자기 모듈에 두면, 디버거가 고른 플레이어마다
  *          그 키트의 해석(실제 블렌드 가중치 · 적용한 외형)을 한 줄씩 붙인다. 등록자는 모듈 이미지의 정적 객체라 모듈이 내려가거나(언로드 · 핫 리로드) 키트가 꺼지면
  *          소멸자가 빼낸다 — 내려간 DLL 의 함수 포인터가 목록에 남지 않는다(`SW_AUTOMATION_WATCH` 와 같은 수명). 별도 키트 로더를 두지 않는다(`ModuleCatalog` 가 이미 정한다).

@@ -1,10 +1,10 @@
-// LoadingScreenSubscriptionTest — UI 가 없는 호스트의 로딩 화면 컨트롤러와, 내려간 뒤 남는 구독 수(EngineDev 의 `EngineStateCounts` 로 센다).
+// LoadingScreenSubscriptionTest — UI 가 없는 호스트의 로딩 화면 컨트롤러와, 내려간 뒤 남는 구독 수(DevTools 의 `EngineStateCounts` 로 센다).
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Dev/Engine/Diagnostics/EngineStateCounts.h"
+#include "Dev/Tools/Diagnostics/Interface/EngineStateCounts.h"
 
 #include "Game/Framework/Client/Flow/LoadingScreenSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"

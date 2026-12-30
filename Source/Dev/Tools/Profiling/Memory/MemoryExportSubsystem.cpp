@@ -9,9 +9,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"

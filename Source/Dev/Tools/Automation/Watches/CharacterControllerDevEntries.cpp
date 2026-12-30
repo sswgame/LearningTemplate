@@ -3,8 +3,8 @@
 #include "Core/Base/atomic.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 

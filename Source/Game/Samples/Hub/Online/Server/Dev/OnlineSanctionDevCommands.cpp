@@ -7,7 +7,7 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 

@@ -43,7 +43,7 @@ namespace sw
 
 SW_TEST_FILE_BEGIN( TestObjectValidation )
 
-// ObjectValidationTest — 오브젝트 로드 · 저장 · 인스펙터 편집이 엔진 입구(`ObjectValidation`)로 컴포넌트 검증 함수를 돌리는 길. 월드의 결과 표는 EngineDev 테스트(`SceneValidationIssuesTest`)가 본다.
+// ObjectValidationTest — 오브젝트 로드 · 저장 · 인스펙터 편집이 엔진 입구(`ObjectValidation`)로 컴포넌트 검증 함수를 돌리는 길. 월드의 결과 표는 DevTools 테스트(`SceneValidationIssuesTest`)가 본다.
 
 /**
  * @brief [ObjectValidationTest] 오브젝트 저장 · 로드가 검증 결과를 로그로 남기고, 검증 결과는 그 오브젝트를 출처로 적으며, 고치면 결과가 없다

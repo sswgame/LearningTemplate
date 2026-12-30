@@ -14,7 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
+#include "Dev/Tools/Client/UI/UIResolutionPresetTable.h"
 
 #include "Editor/Panels/Asset/UIPreview/Model/UIPreviewLogic.h"
 

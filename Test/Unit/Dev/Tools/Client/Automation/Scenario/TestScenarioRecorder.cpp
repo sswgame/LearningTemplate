@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"

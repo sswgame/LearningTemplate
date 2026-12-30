@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerCaptureViewModel.h"

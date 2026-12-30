@@ -6,9 +6,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h"
-#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
+#include "Dev/Tools/Diagnostics/SequencePlaybackHistory.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"

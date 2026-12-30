@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"

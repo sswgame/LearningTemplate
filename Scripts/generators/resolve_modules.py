@@ -171,7 +171,7 @@ def _require_active_dependencies(map_by_name: dict[str, ModuleManifest], resolut
             if dependency not in map_by_name:
                 raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which has no manifest (missing module)")
             if map_by_name[dependency].category == "DevFeature":
-                raise GeneratorError(manifest.path, f"모듈 '{name}' 이 개발 기능 '{dependency}' 에 의존한다 — 개발 기능은 혼자 핫 리로드하고 의존한 모듈까지 내리게 된다. 부르는 코드를 EngineDev 로 옮기거나 런타임 창구로 부른다")
+                raise GeneratorError(manifest.path, f"모듈 '{name}' 이 개발 기능 '{dependency}' 에 의존한다 — 개발 기능은 혼자 핫 리로드하고 의존한 모듈까지 내리게 된다. 부르는 코드를 DevTools 로 옮기거나 런타임 창구로 부른다")
             if dependency in resolution.map_reason:
                 # 게임 매니페스트에 적지 않은 키트도 게임 의존이다 — 고칠 곳은 게임이 아니라 그 키트의 매니페스트다.
                 hint = (f" — 키트는 적지 않아도 게임 의존이다. 게임이 늘 싣지 못하는 키트는 {describe_path(map_by_name[dependency].path)} 에 `{GAME_DEPENDENCY_KEY}: false` 를 적는다"

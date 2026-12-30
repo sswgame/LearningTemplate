@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Commands/EditorCommandIDs.h"
 #include "Editor/Shell/GUI/EditorChrome.h"

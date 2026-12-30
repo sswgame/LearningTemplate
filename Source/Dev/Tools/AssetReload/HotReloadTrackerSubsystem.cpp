@@ -8,8 +8,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 

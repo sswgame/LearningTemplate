@@ -2,8 +2,8 @@
 
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Capture/ScreenshotPath.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 

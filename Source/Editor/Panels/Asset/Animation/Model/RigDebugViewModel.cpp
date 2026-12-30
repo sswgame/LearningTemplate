@@ -7,9 +7,9 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Editor/Base/Commands/Asset/RigSaveParams.h"
 #include "Editor/Base/EditorNaming.h"

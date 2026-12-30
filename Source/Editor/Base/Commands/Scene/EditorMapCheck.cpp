@@ -8,7 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Tools/Validation/SceneValidationIssuesSubsystem.h"
 
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Config/EditorPaths.h"

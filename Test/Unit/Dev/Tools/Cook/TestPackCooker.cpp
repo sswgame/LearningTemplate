@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/System/Config/Pack/PackConfig.h"
+#include "Dev/Tools/Cook/Interface/PackConfig.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 #include "Dev/Tools/Cook/ShaderCookRequest.h"

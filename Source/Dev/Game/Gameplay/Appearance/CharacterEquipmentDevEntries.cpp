@@ -3,8 +3,8 @@
 #include "Core/String/Name/DeclaredNameRegistry.h"
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"

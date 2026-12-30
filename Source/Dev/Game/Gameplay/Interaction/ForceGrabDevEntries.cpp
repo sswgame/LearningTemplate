@@ -2,7 +2,7 @@
 
 #include "Core/Math/OrientationUtil.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/ForceGrabComponent.h"
 

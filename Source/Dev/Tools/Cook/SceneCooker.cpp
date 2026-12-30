@@ -13,14 +13,14 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
-#include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/CookStage.h"
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
+#include "Dev/Tools/Cook/Interface/SceneCookProcessor.h"
 #include "Dev/Tools/Cook/SceneHLODMeshCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetCookPath.h"

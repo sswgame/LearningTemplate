@@ -26,7 +26,7 @@
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
-#include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
+#include "Dev/Tools/Feature/Interface/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 #include "Dev/Tools/Maintenance/OutputCleanupSubsystem.h"

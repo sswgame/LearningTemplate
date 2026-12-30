@@ -431,7 +431,7 @@ namespace sw
     /**
      * @class ICharacterMoveListener
      * @brief 캐릭터 컨트롤러의 물리 스텝 하나가 끝날 때마다 받는 창구입니다. 이동 디버거의 스텝 기록(`movement.history`)이 건다.
-     * @details 기록(캐릭터마다 고리 · 켜고 끄기)은 개발 도구 `Dev/Engine/World/Physics/CharacterMoveHistorySubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
+     * @details 기록(캐릭터마다 고리 · 켜고 끄기)은 개발 도구 `Dev/Tools/World/Interface/CharacterMoveHistorySubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
      *          스텝마다 칸 읽기 하나로 끝난다(언리얼 CharacterMovement `p.VisualizeMovement` 자리). 물리 워커에서 캐릭터마다 동시에 불릴 수 있다.
      */
     class SW_API ICharacterMoveListener

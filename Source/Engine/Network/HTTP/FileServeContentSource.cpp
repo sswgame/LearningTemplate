@@ -36,7 +36,7 @@ namespace sw
         {
             static string_view toText( const vector<uint8>& bytes ) { return StringUtil::viewBytes( bytes ); }
 
-            /** @brief 기동 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
+            /** @brief 기동 창구의 자리입니다(이미지에 하나, DevTools 의 정적 등록자가 건다). */
             static SW_DEFINE_SUBSCRIPTION_TARGET( getMountTarget, build::PresentInDev<const IFileServeMount>, "FileServeMount" )
         };
     } // namespace

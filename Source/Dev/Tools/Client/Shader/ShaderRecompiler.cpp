@@ -11,8 +11,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

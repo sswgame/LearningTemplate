@@ -10,9 +10,9 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
-#include "Dev/Engine/World/Navigation/NavDebugViewSubsystem.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/NavDebugViewSubsystem.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"

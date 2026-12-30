@@ -11,7 +11,7 @@
 
 #include "Dev/Tools/DevToolsArguments.h"
 
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
@@ -153,8 +153,8 @@ namespace sw
         if ( backendFlag.empty() == false )
             StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", backendFlag );
         if ( bEditor )
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", EngineDevArguments::kEnableEditor._pSpelling );
-        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", DevOnlyArguments::kEnableEditor._pSpelling );
+        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#=%#", DevOnlyArguments::kScenario._pSpelling, scenarioPath );
         StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
         return listArgument;
     }

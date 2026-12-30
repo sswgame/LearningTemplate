@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/World/Scene/StateHashHistoryReport.h"
+#include "Dev/Tools/World/StateHashHistoryReport.h"
 
 #include "Editor/Base/Workspace/NetPlay/EditorStateHashComparer.h"
 

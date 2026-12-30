@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
-#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Tools/Validation/SceneValidationIssuesSubsystem.h"
 
 #include "Editor/Base/Commands/Scene/EditorMapCheck.h"
 

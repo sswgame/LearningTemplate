@@ -11,8 +11,8 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Network/Session/NetSimulationGameRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

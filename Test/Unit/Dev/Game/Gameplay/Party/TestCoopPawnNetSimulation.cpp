@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
 
 #include "Engine/Gameplay/Time/RewindComponent.h"
 #include "Engine/Gameplay/Time/TimeClockComponent.h"
@@ -29,7 +29,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-#include "Unit/Dev/Engine/Network/Session/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Tools/Network/Session/Interface/NetSimulationHarnessTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

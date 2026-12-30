@@ -8,7 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/World/Navigation/NavDebugViewSubsystem.h"
+#include "Dev/Tools/World/NavDebugViewSubsystem.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"

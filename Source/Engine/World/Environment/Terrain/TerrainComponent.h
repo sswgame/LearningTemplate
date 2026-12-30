@@ -73,8 +73,8 @@ namespace sw
 
     /**
      * @brief 지형 원본 높이 위에 덮는 비파괴 덮개입니다. 지형은 덮개가 있는 동안 원본 사본을 들고, 원본 쓰기(`writeHeights`)마다 덮개를 거친 높이를 그린다.
-     * @details 구현은 개발 전용 레이어 스택(EngineDev `TerrainHeightLayerStack`, 언리얼 Landscape Edit Layers 자리) 하나다. Engine 은 그 형식을 모르므로
-     *          (의존은 EngineDev → Engine 한 방향) 합치기만 가상으로 부른다. 배포에는 덮개를 넣는 코드가 없어 지형은 원본 한 벌만 든다.
+     * @details 구현은 개발 전용 레이어 스택(DevTools `TerrainHeightLayerStack`, 언리얼 Landscape Edit Layers 자리) 하나다. Engine 은 그 형식을 모르므로
+     *          (의존은 DevTools → Engine 한 방향) 합치기만 가상으로 부른다. 배포에는 덮개를 넣는 코드가 없어 지형은 원본 한 벌만 든다.
      *          @p pType 는 구현의 정적 주소다. 덮개를 꺼내 쓰는 쪽이 자기 형식인지 `getType` 로 본 뒤에 내려 쓴다.
      */
     class SW_API TerrainHeightOverlay

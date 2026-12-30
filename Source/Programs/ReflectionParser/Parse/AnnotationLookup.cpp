@@ -590,7 +590,7 @@ namespace sw
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORValidateKeyRemoved", site,
                                         "%#() on '%#' has '%#', but editor data validation is not an annotation key. Register the check in a development module "
-                                        "(EngineDev, GameFrameworkDev or the kit's Dev/ folder) with SW_STATIC_REGISTRATION( DataValidator, ... ) "
+                                        "(DevTools, GameFrameworkDev or the kit's Dev/ folder) with SW_STATIC_REGISTRATION( DataValidator, ... ) "
                                         "from Foundation/Reflection/DataValidator.h.",
                                         desc._pMacroName, owner, token );
                 continue;

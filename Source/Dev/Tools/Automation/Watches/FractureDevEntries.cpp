@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
-#include "Dev/Engine/World/Destruction/FractureBodyCount.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/World/FractureBodyCount.h"
 
 #include "Engine/World/Destruction/FractureBaseComponent.h"
 

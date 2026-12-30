@@ -70,11 +70,11 @@ function(sw_add_bin_library TARGET_NAME LIB_TYPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_add_engine_library — 매니페스트가 없는 엔진 계열 라이브러리 하나(Engine · EngineDev · DevTools · GameHost). 이름은 이 선언 줄에서 `SW_ENGINE_LIBRARY_NAMES` 로 읽힌다(ModuleOutputs.cmake) — 글자로 적는다.
+# sw_add_engine_library — 매니페스트가 없는 엔진 계열 라이브러리 하나(Engine · DevTools · GameHost). 이름은 이 선언 줄에서 `SW_ENGINE_LIBRARY_NAMES` 로 읽힌다(ModuleOutputs.cmake) — 글자로 적는다.
 #   동적 모듈 구성은 SHARED(정적 등록 · 상태가 이미지 하나에 한 벌), 정적 모듈 구성(SW_STATIC_MODULES)은 STATIC 이다.
 #   유니티 묶음 · 리플렉션은 소스가 다 붙은 뒤 부르는 쪽이 건다(`sw_set_unity_build` · `sw_add_reflection_step`).
 #
-#   EXPORTS     ENGINE | DEV_ENGINE | DEV_TOOLS | GAMEHOST   내보내기 매크로(`sw_configure_dll_exports`)
+#   EXPORTS     ENGINE | DEV_TOOLS | GAMEHOST   내보내기 매크로(`sw_configure_dll_exports`)
 #   FOLDER      IDE 폴더
 #   LOG_TAG     로그 태그(기본 타깃 이름)
 #   SOURCES · LINK_PUBLIC · LINK_PRIVATE · DEFINITIONS   LINK_PRIVATE 끝에 sw_global_options 가 붙고 DEFINITIONS 는 PRIVATE 다
@@ -222,8 +222,8 @@ function(sw_add_module_library TARGET_NAME)
 		sw_add_shared_pch_owner(sw_game_pch "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
 			LINK Engine GameFramework sw_global_options
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
-		# 게임은 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
-		sw_link_dev_library(sw_game_pch EngineDev)
+		# 게임은 DevTools 를 링크해 INTERFACE 정의 `SW_DEV_TOOLS_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
+		sw_link_dev_library(sw_game_pch DevTools)
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
@@ -419,7 +419,7 @@ function(sw_add_layer_parts MODULE_NAME)
 	endforeach()
 endfunction()
 
-# sw_link_dev_library — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 DEV_TARGET(EngineDev)을 링크한다.
+# sw_link_dev_library — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 DEV_TARGET(DevTools)을 링크한다.
 #   그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`). 핫 리로드하는 개발 기능 DLL(GameFrameworkDev · `DevFeature_*`)은 링크하지 않는다 — 링크하면 그 리로드가 게임까지 내린다.
 #   배포 구성은 그 타깃도 `Dev/` 도 짓지 않으므로 링크할 것이 없다. PCH 를 끈 구성에는 PCH 소유자가 없다.
 function(sw_link_dev_library TARGET_NAME DEV_TARGET)

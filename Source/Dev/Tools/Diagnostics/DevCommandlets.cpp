@@ -5,7 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
+#include "Dev/Tools/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/ReflectionDocWriter.h"
 #include "Dev/Tools/Diagnostics/UnitTestRun.h"

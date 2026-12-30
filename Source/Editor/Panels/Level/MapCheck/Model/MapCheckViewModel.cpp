@@ -10,8 +10,8 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/Validation/SceneValidationIssuesSubsystem.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Commands/Scene/EditorMapCheck.h"

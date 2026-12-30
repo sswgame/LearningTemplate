@@ -11,9 +11,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Client/UI/Document/Serialization/UIDocumentWriter.h"
-#include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Client/UI/UIDocumentWriter.h"
+#include "Dev/Tools/Client/UI/UIResolutionPresetTable.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 

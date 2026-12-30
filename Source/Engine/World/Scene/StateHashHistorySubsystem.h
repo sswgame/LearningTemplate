@@ -3,7 +3,7 @@
  * @brief 활성 씬 상태 해시(`GameObjectHash`)의 틱별 이력입니다 — 두 프로세스의 상태가 처음 어긋난 틱을 찾는 데 씁니다.
  * @details 엔진 서비스 하나이고 게임 스레드만 씁니다. 용량 0(기본)이면 꺼져 있어 해시를 계산하지 않습니다(`-gv_stateHashHistory=N`).
  *          전용 서버는 자기 틱 번호로, 클라이언트(App)는 서버가 알린 틱 번호(`NetSessionSubsystem` 의 프레임 끝 훅)로 남겨 두 이력의 틱이 같은 뜻이다.
- *          읽기와 답 글(개발 명령 `state.hash*` · 에디터 Sync 탭)은 EngineDev 의 `StateHashHistoryReport` 가 한다.
+ *          읽기와 답 글(개발 명령 `state.hash*` · 에디터 Sync 탭)은 DevTools 의 `StateHashHistoryReport` 가 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

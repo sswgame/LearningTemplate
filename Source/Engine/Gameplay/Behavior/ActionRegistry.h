@@ -54,7 +54,7 @@ namespace sw
     /**
      * @class IActionCallListener
      * @brief 동작 호출이 끝날 때마다 받는 창구입니다. 대화 · 스케줄 · 보상 · 행동 트리 · 퀘스트의 동작이 모두 `GameActionCall::invoke` 를 지난다.
-     * @details 추적(고리 · 켜고 끄기 · HUD 섹션 `action`)은 개발 도구 `Dev/Engine/Gameplay/Behavior/ActionTraceSubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
+     * @details 추적(고리 · 켜고 끄기 · HUD 섹션 `action`)은 개발 도구 `Dev/Tools/Diagnostics/ActionTraceSubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
      *          호출마다 칸 읽기 하나로 끝난다(언리얼 Gameplay Debugger 의 행동 기록 · Visual Logger 자리).
      */
     class SW_API IActionCallListener

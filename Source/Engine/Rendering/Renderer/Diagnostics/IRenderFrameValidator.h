@@ -1,7 +1,7 @@
 /**
  * @file IRenderFrameValidator.h
  * @brief 렌더 스레드의 개발 검사를 실행기(`FrameGraphExecutor`)에 붙이는 인터페이스입니다 — 패스 출력 NaN 감시, 주 렌더러는 메시 정점 대조 · RHI 계약 · 그래프 밖 버퍼 읽기까지입니다.
- * @details 장치 자원(카운터 버퍼 · 되읽기)을 쥐어 실행기마다 하나씩 만든다. 이미지에 하나만 거는 `EngineDevTable` 이 아니라 만들기 함수를 거는 까닭이다.
+ * @details 장치 자원(카운터 버퍼 · 되읽기)을 쥐어 실행기마다 하나씩 만든다. 이미지에 하나만 거는 `DevCallTable` 이 아니라 만들기 함수를 거는 까닭이다.
  *          프레임 기록 · 통계는 자원이 없어 표의 `IRenderFrameSink` 로 간다.
  */
 #pragma once

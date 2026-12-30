@@ -1,12 +1,12 @@
 /**
  * @file ScopedSequenceHistory.h
  * @brief 컷씬 재생기가 알린 기록을 플레이어마다 종류별로 세는 가드입니다(Tests 폴더라 배포에 없다).
- * @details 사는 동안 `EngineDevTable::_sequencePlayback` 에 걸린 개발 구현을 떼고 자신을 겁니다. 재생하기 전에 만듭니다.
+ * @details 사는 동안 `DevCallTable::_sequencePlayback` 에 걸린 개발 구현을 떼고 자신을 겁니다. 재생하기 전에 만듭니다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/EngineDevTable.h"
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Gameplay/Sequencer/ISequencePlaybackListener.h"
 
 namespace sw::test
@@ -16,7 +16,7 @@ namespace sw::test
     public:
         ScopedSequenceHistory()
             : _listEntry{}
-            , _suspension{ EngineDevTable::s_table._sequencePlayback }
+            , _suspension{ DevCallTable::s_table._sequencePlayback }
             , _autoRegister{ this }
         {
         }
@@ -39,8 +39,8 @@ namespace sw::test
         void onPlayerDestroyed( const SequencePlayerComponent& /*player*/ ) override {}
 
     private:
-        using Suspension   = decltype( EngineDevTable::_sequencePlayback )::Suspension;
-        using AutoRegister = EngineDevRegistration<&EngineDevTable::_sequencePlayback>::AutoRegister;
+        using Suspension   = decltype( DevCallTable::_sequencePlayback )::Suspension;
+        using AutoRegister = DevCallRegistration<&DevCallTable::_sequencePlayback>::AutoRegister;
 
         struct Entry
         {

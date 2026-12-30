@@ -14,9 +14,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
+#include "Dev/Tools/Automation/Interface/AutomationScenario.h"
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationTimeLimits.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
@@ -45,7 +45,7 @@
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/IHostModule.h"
@@ -289,7 +289,7 @@ namespace sw
         _reproduceInput._scenarioArgument     = string( scenarioArgument );
         _reproduceInput._failurePolicy        = failurePolicy;
         const CommandLine& commandLine        = engine::EngineScopeUtil::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
-        _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
+        _reproduceInput._bEditor              = commandLine.isFlagGiven( DevOnlyArguments::kEnableEditor );
         _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
         _loadRequest                          = readLoadRequest( commandLine );
         // 녹화(`Automation/…`)를 id(`automation/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
@@ -763,7 +763,7 @@ namespace sw
         const ScenarioFailurePolicy failurePolicy   = commandLine.isArgumentProvided( DevToolsArguments::kScenarioKeepGoing ) ? ScenarioFailurePolicy::KeepGoing
                                                                                                                               : ScenarioFailurePolicy::StopAtFailure;
         _owner._bUnattended                         = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
-        const bool bScenario                        = commandLine.readText( EngineDevArguments::kScenario, scenarioPath );
+        const bool bScenario                        = commandLine.readText( DevOnlyArguments::kScenario, scenarioPath );
         const bool bStarted                         = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
         _owner._pEngineRenderer                     = pEngineRenderer;
         if ( bStarted )
@@ -787,7 +787,7 @@ namespace sw
             return nullptr;
         const string     lastStage = _owner._pRunner != nullptr ? _owner._pRunner->getScenario().getName() : string( _owner._pChain->getCurrentPath() );
         optional<uint64> maxLeakedBytes{ nullopt };
-        if ( engine::EngineScopeUtil::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kMemoryTracking ) )
+        if ( engine::EngineScopeUtil::getSubsystem<CommandLine>().isFlagGiven( DevOnlyArguments::kMemoryTracking ) )
             maxLeakedBytes = _owner._maxShutdownLeakBytes;
         return make_unique<AutomationShutdownWatch>( lastStage, maxLeakedBytes );
     }
@@ -812,7 +812,7 @@ namespace sw
             inoutState._failureExitCode.emplace( AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError ) );
         };
         AutomationPerBackendParams params;
-        commandLine.overrideIfGiven( EngineDevArguments::kScenario, params._scenarioPath );
+        commandLine.overrideIfGiven( DevOnlyArguments::kScenario, params._scenarioPath );
         commandLine.overrideIfGiven( CommandLineArgument::LOG_FILE, params._logFilePath );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioReport, params._reportPath );
         params._executablePath          = FileUtil::getExecutablePath();

@@ -2,7 +2,7 @@
 
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
 
-#include "Dev/Engine/Rendering/Graphics/RHI/RHIComputeBindingLog.h"
+#include "Dev/Tools/RHI/RHIComputeBindingLog.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"

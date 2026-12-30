@@ -61,7 +61,7 @@ extern "C" void android_main( android_app* pApp )
     const sw::AndroidAssetFileReader   assetReader{ pApp->activity->assetManager };
     const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs, sw::constant::path::kPacksFolder };
     const sw::IContentFileSource*      pPackSource = &packSource;
-    // 개발 구성은 `-fileserve=<주소>` 면 팩을 PC 서버에서 받는다. 창구는 EngineDev 의 정적 등록이라 배포는 nullptr 이다. 소스는 `AppEntry::run` 동안 산다.
+    // 개발 구성은 `-fileserve=<주소>` 면 팩을 PC 서버에서 받는다. 창구는 DevTools 의 정적 등록이라 배포는 nullptr 이다. 소스는 `AppEntry::run` 동안 산다.
     const sw::IFileServeMount*                   pFileServeMount = sw::IFileServeMount::find();
     const sw::unique_ptr<sw::IContentFileSource> pFileServe =
         pFileServeMount != nullptr ? pFileServeMount->mount( static_cast<int32>( listArgument.size() ), listArgumentPointer.data(), sw::FileUtil::toDiskPath( pApp->activity->internalDataPath ) ) : nullptr;

@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 
-#include "Dev/Engine/Data/Serialization/XML/XMLWriter.h"
+#include "Dev/Tools/Asset/XMLWriter.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 

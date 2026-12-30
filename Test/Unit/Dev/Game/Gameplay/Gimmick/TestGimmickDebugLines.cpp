@@ -1,7 +1,7 @@
 // GimmickDebugLinesTest — 기믹 디버거 줄: 스텝 머리 줄, 노드마다 켜진 포트 이름, 최근 출력 전이(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Game/Gameplay/Gimmick/GimmickDebugLines.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"

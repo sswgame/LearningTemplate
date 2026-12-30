@@ -7,7 +7,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/System/Config/GameAutoplay.h"
+#include "Dev/Tools/Diagnostics/Interface/GameAutoplay.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Base/Config/EditorIconGlyphTable.h"

@@ -10,7 +10,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleDebugText.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"

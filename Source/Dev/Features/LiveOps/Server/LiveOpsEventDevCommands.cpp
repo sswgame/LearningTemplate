@@ -8,7 +8,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"

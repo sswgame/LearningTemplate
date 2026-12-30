@@ -91,7 +91,7 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
-        /// @brief 솔버 반복 수의 범위입니다. 솔버는 0 반복을 받지 않아 범위 밖은 자르고(`computeLODIterationCount`) 데이터 검증(EngineDev `ClothDataValidators.cpp`)이 알린다.
+        /// @brief 솔버 반복 수의 범위입니다. 솔버는 0 반복을 받지 않아 범위 밖은 자르고(`computeLODIterationCount`) 데이터 검증(DevTools `ClothDataValidators.cpp`)이 알린다.
         static constexpr uint32 kMinIterationCount = 1;
         static constexpr uint32 kMaxIterationCount = 32;
 

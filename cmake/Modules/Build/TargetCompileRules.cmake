@@ -16,7 +16,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 #   (언리얼도 모듈 소스는 그 모듈만 짓는다). 그런 타깃은 라이브러리를 링크하거나 OBJECT 부분으로 그 DLL 에 넣는다.
 #   ENGINE(`SW_API`) · MODULE · MODULE_SHARED(진입점 `SW_MODULE_API`)는 표지(`SW_EXPORTS` · `SW_IMPORTS` · `SW_MODULE_EXPORTS`)를 주고 Macros.h 가 고른다.
 #   Core 헤더는 Engine 을 링크하지 않는 도구도 읽기 때문이다.
-#   매크로는 DLL 마다 하나다. EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
+#   매크로는 DLL 마다 하나다. 한 매크로를 둘이 나눠 쓰면 한쪽을 링크한 DLL 이 그 형식까지 dllexport 하게 된다.
 # ------------------------------------------------------------------------------
 # sw_get_dll_api_macros — 종류 TYPE 의 매크로 목록. 아래 표의 줄 하나가 종류 하나이고, 종류를 더하면 이 표에 한 줄만 더한다(받는 종류의 목록을 다른 곳에 다시 적지 않는다).
 #   표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
@@ -30,7 +30,6 @@ function(sw_get_dll_api_macros OUT_VAR TYPE)
 	set(macros_KIT SW_KIT_API SW_KIT_API_EXTERN_TEMPLATE SW_KIT_CLIENT_API SW_KIT_SERVER_API SW_KIT_SERVER_API_EXTERN_TEMPLATE
 		SW_KIT_BASE_API SW_KIT_BASE_API_EXTERN_TEMPLATE SW_KIT_BASE_CLIENT_API SW_KIT_BASE_CLIENT_API_EXTERN_TEMPLATE SW_ONLINE_CORE_SERVER_API)
 	set(macros_DEV_TOOLS SW_DEV_TOOLS_API)
-	set(macros_DEV_ENGINE SW_DEV_ENGINE_API)
 	set(macros_GAMEHOST SW_GAMEHOST_API)
 	set(macros_EDITOR SW_EDITOR_API)
 	if(NOT DEFINED macros_${TYPE})

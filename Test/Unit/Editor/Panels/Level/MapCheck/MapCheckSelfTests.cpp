@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Tools/Validation/SceneValidationIssuesSubsystem.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

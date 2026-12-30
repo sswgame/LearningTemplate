@@ -13,7 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Diagnostics/TimeLabelFolder.h"
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"

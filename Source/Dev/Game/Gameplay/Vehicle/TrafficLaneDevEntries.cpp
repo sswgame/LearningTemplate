@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/Data/Reflection/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneComponent.h"
 

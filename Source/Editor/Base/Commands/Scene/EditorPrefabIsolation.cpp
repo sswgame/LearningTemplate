@@ -4,7 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 

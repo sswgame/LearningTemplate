@@ -1,13 +1,13 @@
 /**
  * @file TestRenderFrameSink.cpp
- * @brief 렌더러의 개발 창구 둘(`EngineDevTable::_renderFrame` · `IRenderFrameValidator`)에 개발 도구의 구현이 걸려 있고, 프레임 기록이 켠 것만 렌더러에 시키는지 확인하는 테스트입니다(GPU 없음).
+ * @brief 렌더러의 개발 창구 둘(`DevCallTable::_renderFrame` · `IRenderFrameValidator`)에 개발 도구의 구현이 걸려 있고, 프레임 기록이 켠 것만 렌더러에 시키는지 확인하는 테스트입니다(GPU 없음).
  */
 #include "pch.h"
 
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
-#include "Engine/Base/EngineDevTable.h"
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameSink.h"
 #include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameValidator.h"
@@ -24,7 +24,7 @@ using namespace sw;
 /** @brief [RenderFrameSinkTest] 개발 도구가 프레임 기록과 렌더 검사를 걸었다. 변이: 어느 쪽이든 등록 줄을 빼면 빈다 */
 SW_TEST_CASE( RenderFrameSinkTest, DevToolsBindTheRendererTargets )
 {
-    SW_EXPECT_NOT_NULL( EngineDevTable::s_table._renderFrame.get() );
+    SW_EXPECT_NOT_NULL( DevCallTable::s_table._renderFrame.get() );
     SW_EXPECT_TRUE( IRenderFrameValidator::create() != nullptr );
 }
 

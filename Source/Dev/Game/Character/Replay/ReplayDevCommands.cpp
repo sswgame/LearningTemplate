@@ -12,7 +12,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/Duration.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/Scene.h"

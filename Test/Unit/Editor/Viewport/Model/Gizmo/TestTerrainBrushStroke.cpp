@@ -4,7 +4,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"

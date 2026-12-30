@@ -301,7 +301,6 @@ class LayerGridTest(unittest.TestCase):
             "Foundation/Reflection/TypeInfo.h": "Foundation.Runtime",
             "Engine/System/Module/ReflectionSubsystem.h": "Engine.Runtime",
             "Foundation/Base/GameObjectHandle.h": "Foundation.Runtime",
-            "Dev/Engine/Diagnostics/Automation/X.h": "Engine.Dev",
             "Dev/Tools/Console/X.h": "Engine.Dev",
             "Editor/Panels/X.h": "Engine.Editor",
             "Dev/Game/Character/AI/Director/X.cpp": "Game.Dev",
@@ -329,7 +328,7 @@ class LayerGridTest(unittest.TestCase):
 # 저장소의 실제 표 · 매니페스트 · 헤더 목록을 읽고, 위반하는 파일은 include 글로만 만든다(파일을 쓰지 않는다).
 DEBUG_DRAW = "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 MONOTONIC_CLOCK = "Core/Time/MonotonicClock.h"
-ENGINE_DEV = "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+DEV_TOOLS_INTERFACE = "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 DEV_TOOLS = "Dev/Tools/DevToolsHostSubsystem.h"
 RHI_HANDLE = "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 GAME = "Source/Game/Samples/Hub"
@@ -390,15 +389,24 @@ class TargetRuleTest(unittest.TestCase):
         self.assertIn(f"{MODULE_GUARD_GROUP}/{kit.name}", message)
 
     def test_development_headers_open_only_to_development_files(self) -> None:
-        self.require_none(f"{GAME}/Dev/Fake.cpp", DEBUG_DRAW, ENGINE_DEV)
-        self.require_one(ENGINE_DEV, f"{GAME}/Fake.cpp", ENGINE_DEV)
+        self.require_none(f"{GAME}/Dev/Fake.cpp", DEBUG_DRAW, DEV_TOOLS_INTERFACE)
+        self.require_one(DEV_TOOLS_INTERFACE, f"{GAME}/Fake.cpp", DEV_TOOLS_INTERFACE)
         self.require_one(DEV_TOOLS, f"{GAME}/Dev/Fake.cpp", DEV_TOOLS)
         # 배포 소스가 게임 `Dev/` 헤더를 거쳐 개발 모듈에 닿는다
-        self.require_one(ENGINE_DEV, f"{GAME}/Fake.cpp", "Game/Samples/Hub/Dev/Fake.h", **{f"{GAME}/Dev/Fake.h": [ENGINE_DEV]})
+        self.require_one(DEV_TOOLS_INTERFACE, f"{GAME}/Fake.cpp", "Game/Samples/Hub/Dev/Fake.h", **{f"{GAME}/Dev/Fake.h": [DEV_TOOLS_INTERFACE]})
         kit_folder = self.find_type_folder("Kit")
         for path in ("Source/Engine/Fake.cpp", "Source/Game/Framework/Runtime/Fake.cpp", f"Source/{kit_folder}/Fake.cpp"):
             with self.subTest(path=path):
-                self.require_one(ENGINE_DEV, path, ENGINE_DEV)
+                self.require_one(DEV_TOOLS_INTERFACE, path, DEV_TOOLS_INTERFACE)
+
+    def test_dev_tools_opens_only_interface_folders_to_other_dev_modules(self) -> None:
+        feature = self.find_type_folder("DevFeature")
+        for path in ("Source/Dev/Game/Fake.cpp", f"Source/{feature}/Fake.cpp", f"Test/Unit/{feature}/Fake.cpp"):
+            with self.subTest(path=path):
+                self.require_none(path, DEV_TOOLS_INTERFACE)
+                self.require_one(DEV_TOOLS, path, DEV_TOOLS)
+                self.require_one(DEV_TOOLS, path, DEV_TOOLS_INTERFACE, **{f"Source/{DEV_TOOLS_INTERFACE}": [DEV_TOOLS]})   # 창구 헤더가 도구 내부를 끌어온다
+        self.require_none("Source/Dev/Tools/Fake.cpp", DEV_TOOLS)
 
     def test_os_clock_is_denied_to_game_layers(self) -> None:
         self.require_one(MONOTONIC_CLOCK, f"{GAME}/Fake.cpp", MONOTONIC_CLOCK)
@@ -421,7 +429,7 @@ class TargetRuleTest(unittest.TestCase):
             for path in ("Source/Foundation/Fake.cpp", "Source/Engine/Fake.cpp", "Source/Host/App/Fake.cpp", "Source/Host/Server/Fake.cpp", f"{GAME}/Fake.cpp"):
                 with self.subTest(header=header, path=path):
                     self.require_one(header, path, header)
-            for path in ("Source/Dev/Engine/Fake.cpp", "Source/Editor/Fake.cpp", f"Source/{extension}/Fake.cpp", f"{GAME}/Dev/Fake.cpp", "Test/Unit/Engine/Fake.cpp"):
+            for path in ("Source/Dev/Tools/Fake.cpp", "Source/Editor/Fake.cpp", f"Source/{extension}/Fake.cpp", f"{GAME}/Dev/Fake.cpp", "Test/Unit/Engine/Fake.cpp"):
                 with self.subTest(header=header, path=path):
                     self.require_none(path, header)
         server = next(header for header in sorted(self.rules.map_guard["clientbuild"]) if header.startswith("Engine/Network/Server/"))
@@ -443,7 +451,7 @@ class TargetRuleTest(unittest.TestCase):
     def test_grid_upper_cells_need_no_guard_row(self) -> None:
         # 표에 적지 않은 위 칸(높이 · 종류)은 격자에서 가드에 더해진다 — 직접 include 만 보는 격자 갈래가 못 보는 단위 테스트에도 걸린다
         self.require_one(DEV_TOOLS, "Test/Unit/Engine/Fake.cpp", DEV_TOOLS)
-        self.require_one(ENGINE_DEV, f"Source/{self.find_type_folder('Kit')}/Fake.cpp", ENGINE_DEV)
+        self.require_one(DEV_TOOLS_INTERFACE, f"Source/{self.find_type_folder('Kit')}/Fake.cpp", DEV_TOOLS_INTERFACE)
         self.assertNotIn("Editor", require_config(get_project_root() / TARGET_LAYERS_FILE)["guard"]["engine"])
 
     def test_folder_without_guard_row_fails(self) -> None:
@@ -459,6 +467,7 @@ class TargetRuleTest(unittest.TestCase):
         cases = (
             ("Engine/NoSuchMovedFolder", {**map_rule, "engine": [*map_rule["engine"], "Engine/NoSuchMovedFolder"]}, allow, folder),
             ("Engine/NoSuchMovedHeader.h", map_rule, {**allow, "engine": ["Engine/NoSuchMovedHeader.h"]}, folder),
+            ("Dev/Tools/**/NoSuchFolder", map_rule, {**allow, "devfeature": ["Dev/Tools/**/NoSuchFolder"]}, folder),
             ("NoSuchFolderName", map_rule, allow, {**folder, "engine": ["NoSuchFolderName"]}),
         )
         list_source_file = [path.removeprefix("Source/") for path in list_repo_files(root) if path.startswith("Source/")]

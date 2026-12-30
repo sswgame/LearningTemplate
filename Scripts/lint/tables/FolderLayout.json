@@ -24,7 +24,7 @@
         "Visualizers": "종류 폴더 이름은 담는 형식의 끝말과 같다 — `Visualizer`"
     },
     "_singleFolderExemptNames": ["Client", "Server", "Editor", "Headless", "Dev", "Model", "Serialization", "Interface", "Component", "Module", "Watches", "Commands", "AssetTypeActions"],
-    "_mirrorRoots": ["Source/Dev/Engine/", "Source/Dev/Game/", "Source/Dev/Tools/Client/"],
+    "_mirrorRoots": ["Source/Dev/Game/", "Source/Dev/Tools/Client/"],
     "_singleFolderExceptions": {
         "Source/Engine/Animation/Codec/ACL/": "서드파티 경계(ACL)",
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL/": "서드파티 경계(OpenSSL)",
@@ -33,7 +33,7 @@
         "Source/Game/Samples/Hub/": "게임 모듈 자리(`Samples/<게임>`)"
     },
     "_testPlacementExceptions": {
-        "Test/Unit/Dev/Engine/Diagnostics/Automation/TestAutomationReadiness.cpp": "EngineDev 의 정지 감시 · 감시 값 등록과 함께 본다",
+        "Test/Unit/Dev/Tools/Automation/TestAutomationReadiness.cpp": "DevTools 의 정지 감시 · 감시 값 등록과 함께 본다",
         "Test/Unit/Dev/Features/LiveOps/Server/TestPushNotificationDispatcher.cpp": "개발 기능의 가짜 발송자(`FakePushProvider`)가 있어야 돈다",
         "Test/Unit/Editor/Shell/Widget/TestEditorNodeGraphRules.cpp": "View 의 `EditorNodeGraph.h` 를 함께 쓴다(Model 은 View 를 include 하지 못한다)",
         "Test/Unit/Engine/Data/Content/Android/TestAndroidAssetFileReader.cpp": "Engine 의 `AssetPaths` · 서브시스템이 있어야 돈다",
@@ -62,9 +62,7 @@
     },
     "_categoryRoots": [
         "Source/Engine/",
-        "Source/Dev/Engine/",
-        "Test/Unit/Engine/",
-        "Test/Unit/Dev/Engine/"
+        "Test/Unit/Engine/"
     ],
     "_engineCategories": {
         "Base": "층 바닥(공용 형식)",
@@ -112,8 +110,8 @@
         "Source/Core/Math/MatrixMath.h": "HLSL 철자의 값 형식 `float4x4` · `quaternion` 과 그 연산을 일부러 한 헤더에 모았다 — 형식마다 나누면 수학 include 가 형식 수만큼 는다",
         "Source/Core/Math/PackedValues.h": "압축 값 형식(`half` · `unorm` · `snorm` · `RGB10A2` …)과 그 특성 표를 일부러 한 헤더에 모았다 — 작은 값 형식을 형식마다 나누지 않는다",
         "Source/Core/Math/VectorMath.h": "벡터 값 형식 `float2` · `float3` · `float4` · `int2` · `double3` 가 기반 `VectorBase` 하나를 나눠 쓴다 — 일부러 한 헤더에 모았다",
-        "Source/Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h": "시나리오 실행기가 반사로 읽는 단계 인자(`Automation…Params`) 묶음이다 — 단계마다 헤더를 두면 구조체 하나짜리 헤더가 수십 개가 된다",
-        "Source/Dev/Engine/Diagnostics/Automation/AutomationStepParams.h": "단계 등록 파일들이 함께 쓰는 단계 인자(`Automation…Params`) 묶음이다 — 까닭은 AutomationRunnerParams.h 와 같다",
+        "Source/Dev/Tools/Automation/AutomationRunnerParams.h": "시나리오 실행기가 반사로 읽는 단계 인자(`Automation…Params`) 묶음이다 — 단계마다 헤더를 두면 구조체 하나짜리 헤더가 수십 개가 된다",
+        "Source/Dev/Tools/Automation/Interface/AutomationStepParams.h": "단계 등록 파일들이 함께 쓰는 단계 인자(`Automation…Params`) 묶음이다 — 까닭은 AutomationRunnerParams.h 와 같다",
         "Source/Editor/Base/Config/EditorPreferences.h": "`EditorPreferences.json` 의 섹션 형식 여섯(`Editor…Preferences`)을 한 헤더에 모았다 — 섹션마다 나누면 형식 하나짜리 헤더가 된다",
         "Source/Editor/Base/Workspace/EditorSubsystems.h": "`EditorSubsystem::getSubsystem` · `findSubsystem` 의 본문과 씬 · 포커스 바로가기를 View 가 못 보게 따로 둔 헤더다 — 주 형식이 없다",
         "Source/Engine/Animation/Graph/AnimationGraphParams.h": "애니메이션 그래프 XML 을 읽는 반사 칸 묶음(`AnimationGraph…Params`)이다 — 읽는 쪽 하나가 함께 쓴다",

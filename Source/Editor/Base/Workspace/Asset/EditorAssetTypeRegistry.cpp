@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Data/Content/CookSourceRules.h"
+#include "Dev/Tools/Cook/CookSourceRules.h"
 
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

@@ -6,9 +6,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/CookStage.h"
+#include "Dev/Tools/Cook/Interface/SceneCookProcessor.h"
 #include "Dev/Tools/Cook/SceneCooker.h"
 
 #include "Engine/Data/Content/AssetCookPath.h"

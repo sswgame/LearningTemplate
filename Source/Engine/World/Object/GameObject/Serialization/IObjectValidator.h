@@ -1,6 +1,6 @@
 /**
  * @file IObjectValidator.h
- * @brief 오브젝트 검증의 구현 창구 `IObjectValidator` 입니다. 엔진은 입구(`ObjectValidation`)만 부르고 구현은 EngineDev 의 정적 등록 하나다(배포에는 창구가 없다).
+ * @brief 오브젝트 검증의 구현 창구 `IObjectValidator` 입니다. 엔진은 입구(`ObjectValidation`)만 부르고 구현은 DevTools 의 정적 등록 하나다(배포에는 창구가 없다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -26,10 +26,10 @@ namespace sw
         virtual uint32 reportEmptyRequired( const Component& component ) const                          = 0;
         virtual void   removeGameObjectIssues( GameObjectManager* pManager, uint64 objectID ) const     = 0;
 
-        /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`RegistrationUtil::getDevRequired`). */
+        /** @brief 걸린 창구입니다. 배포는 DevTools 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`RegistrationUtil::getDevRequired`). */
         [[nodiscard]] static const IObjectValidator* find();
 
-        /** @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        /** @brief DevTools 가 정적 객체로 창구를 겁니다(이미지에 하나). */
         using AutoRegister = SubscribeAutoRegister<IObjectValidator, const IObjectValidator*>;
 
     private:

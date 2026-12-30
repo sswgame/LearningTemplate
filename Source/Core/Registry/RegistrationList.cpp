@@ -167,7 +167,7 @@ namespace sw
 
     void RegistrationUtil::reportDevRegistrationMissing( const utf8* pTargetName )
     {
-        FatalFormat::reportFatalError( "The registration target '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pTargetName );
+        FatalFormat::reportFatalError( "The registration target '%#' is empty in a development build - the host does not link the development module that registers it (DevTools)", pTargetName );
     }
 
     void RegistrationUtil::reportSecondSingle( const utf8* pTypes, const utf8* pFirstName, const utf8* pSecondName )

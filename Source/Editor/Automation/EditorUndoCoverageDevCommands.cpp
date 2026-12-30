@@ -11,7 +11,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"

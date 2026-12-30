@@ -325,7 +325,7 @@ class MagicLiteralsRule(LintRule):
 # - `k-shipping`: 코드의 `build::kShipping`
 # - `dev-only-function`: 코드의 `SW_DEV_ONLY_FUNCTION`(정의하는 `#define` 줄은 세지 않는다)
 #
-# 개발 기능은 매크로로 배포에서 접지 않고 배포에 들지 않는 Dev 모듈(EngineDev · DevTools · GameFrameworkDev, 표의 `Dev/` 폴더)로 옮긴다(docs/agents/CppStyle.md "Build configuration switches").
+# 개발 기능은 매크로로 배포에서 접지 않고 배포에 들지 않는 Dev 모듈(DevTools · GameFrameworkDev, 표의 `Dev/` 폴더)로 옮긴다(docs/agents/CppStyle.md "Build configuration switches").
 # 옮기기 전까지 수가 기준선(`Scripts/lint/tables/DevMacrosBaseline.json`)보다 늘면 커밋이 멈추고, 줄면 `--ratchet` 으로 낮춘다(`Baseline` 형식).
 # `#if SW_DO_CHECKS` 와 `SW_PROFILE_*` 는 세지 않는다. 핫 경로에서 지우는 검사 · 계측이라 매크로로 남긴다(언리얼 `DO_CHECK` · `STATS` 자리).
 #
@@ -335,7 +335,7 @@ class MagicLiteralsRule(LintRule):
 #     py -3 -m Scripts lint dev-macros --ratchet          # 줄어든 파일의 기준선을 낮춘다
 #     py -3 -m Scripts lint dev-macros --self-check
 # ------------------------------------------------------------------------------
-DEV_MACRO_GROWN_ADVICE = "개발 기능은 Dev 모듈(EngineDev · DevTools · GameFrameworkDev)이나 DevFolders.json 의 `Dev/` 폴더로 옮긴다. 핫 경로 검사는 SW_DO_CHECKS 로 둔다"
+DEV_MACRO_GROWN_ADVICE = "개발 기능은 Dev 모듈(DevTools · GameFrameworkDev)이나 DevFolders.json 의 `Dev/` 폴더로 옮긴다. 핫 경로 검사는 SW_DO_CHECKS 로 둔다"
 DEV_MACRO_TYPES = ("if-shipping", "k-shipping", "dev-only-function")
 
 IF_SHIPPING = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef|elif)\b[^\n]*\bSW_SHIPPING\b", re.M)

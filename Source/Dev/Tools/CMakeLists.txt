@@ -1,16 +1,19 @@
 # ==============================================================================
 # @file Source/Dev/Tools/CMakeLists.txt
-# @brief 개발 도구 공유 라이브러리(DevTools.dll) — 배포 게임이 쓰지 않는 개발 기능(리로드 · OS 파일 감시 · 콘솔 · HUD · 회선 흉내)을 엔진 밖에 둔다.
+# @brief 개발 도구 공유 라이브러리(DevTools.dll) — 배포 게임이 쓰지 않는 개발 기능(리로드 · OS 파일 감시 · 콘솔 · HUD · 회선 흉내 · 쿠킹 · 자동화 · 데이터 검증)을 엔진 밖에 둔다.
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
 # DevTools — 엔진 확장점(기동 확장 델리게이트 · 프레임 훅 `EngineFrameHooks`)에 붙는다(`DevToolsHostSubsystem`). 엔진은 이 단위를 모른다.
-# 링크하는 쪽: 개발 App · Server(호스트 개발 계층 `createDevToolsModule` · 서버 개발 조종), EditorModule(설정 · 에셋 감시), GameFramework 의 개발 감시.
+# Engine 창구(`IWaterSurfacePreview` · `IObjectValidator` 같은 `StaticAutoRegister` 등록 틀 · `DevCallTable`)의 개발 구현과 개발 명령 · 감시 값 · 시나리오 단계의 등록부도 여기 있다.
+# 링크하는 쪽: 개발 App · Server(호스트 개발 계층 `createDevToolsModule` · 서버 개발 조종), EditorModule(설정 · 에셋 감시), 에디터 확장, GameFrameworkDev, 개발 기능 DLL, 게임 모듈(`sw_link_dev_library` — 그 `Dev/` · 테스트 소스만 헤더를 본다).
+# GameFrameworkDev · 개발 기능 DLL · 게임 `Dev/` 가 include 하는 헤더는 기능 폴더의 `Interface/` 에 둔다. 나머지 헤더는 도구 내부라 린트 `layers` 가 막는다(TargetLayers `[allow]` · `[devAllow]`).
+# 다시 로드하지 않는 이미지다 — 등록부 · 모듈 리로드 · 파일 감시를 들고 있어, 리로드하는 모듈(개발 기능 DLL · 키트 · 게임)이 내려가도 남아야 한다.
 # 모듈 핫 리로드(`Module/HotReload/` — ModuleHotReloadManager · 핫 리로드 컨트롤러)와 호스트 개발 계층(`Host/`)은 Engine 의 모듈 창구를 구현하고 GameHost 를 링크하지 않는다.
 # 동적 구성의 적재기(`Module/HotReload/DynamicGameModuleLoader`)는 `IGameModuleLoader` 를, 에디터 호스트 모듈(`Host/Client/EditorHostModule`)은 `IHostModule` 을 구현하고
 # 루프는 `IHostLoop` 로만 본다. 부팅 열(`HostLaunch`)이 `IDevToolsModule` 로 받아 `GameHostLoop` 에 끼운다(언리얼 HotReload 가 Core `FModuleManager` 위의 Developer 모듈인 자리).
 # 동적 모듈 라이브러리 올리기(`Module/ModuleLibrary`) · 매니페스트 읽기(`Module/ModuleCatalogLoader`)도 개발 구성만 쓰므로 여기 둔다.
-# 배포 구성은 타깃을 세우지 않는다(EngineDev · GameFrameworkDev 와 같다). `Source/Dev/` 전체가 개발 폴더라 배포에서 소스가 하나도 남지 않는다.
+# 배포 구성은 타깃을 세우지 않는다(GameFrameworkDev 와 같다). `Source/Dev/` 전체가 개발 폴더라 배포에서 소스가 하나도 남지 않는다.
 # 공유 라이브러리다 — 여러 이미지(App · EditorModule · GameFramework)가 링크하므로 정적이면 정적 등록이 이미지마다 돈다(언리얼 Developer 모듈도 DLL).
 # include 경로는 `Dev/Tools/...` 다.
 # ------------------------------------------------------------------------------
@@ -46,10 +49,7 @@ set_target_properties(DevTools PROPERTIES EXCLUDE_FROM_ALL ON)
 if(WIN32)
 	target_link_libraries(DevTools PRIVATE dbghelp.lib)
 endif()
-# Engine 개발 전용(쿠킹 변환 표 · 수면 미리보기) — PUBLIC 이라 DevTools 를 링크하는 개발 호스트 · 에디터가 그 정적 등록을 함께 올린다. 배포 구성에는 타깃이 없다.
-if(TARGET EngineDev)
-	target_link_libraries(DevTools PUBLIC EngineDev)
-endif()
+target_include_directories(DevTools PRIVATE "${SW_GENERATED_DIR}/engineabi") # 카탈로그 키 표(아래) — 리플렉션 단계도 이 경로로 읽는다
 sw_set_unity_build(DevTools)
 
 # Tracy — 엔진 프로파일러의 외부 출력(`Profiling/Tracy/TracyProfilerBackend`, 엔진은 `IProfilerBackend` 만 안다). 헤더는 Profiling/Tracy 에서만 include 한다.
@@ -93,4 +93,9 @@ if(NOT SW_SHIPPING_BUILD)
 	sw_add_reflection_step(DevTools
 		MODULE DevTools
 	)
+
+	# 카탈로그 키 표(`DataCatalogKeyTable::makeBuilt`)의 생성 단계는 상속 규칙 표와 소스 목록을 함께 쓰므로 Source/Engine/CMakeLists.txt 가 만든다. 파서도 .cpp 를 읽으므로 헤더가 먼저 있어야 한다.
+	set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Cook/DataCatalogKeyTable.cpp" PROPERTIES OBJECT_DEPENDS "${SW_GENERATED_DIR}/engineabi/CatalogKeyTable.gen.h")
+	add_dependencies(DevTools SwCatalogKeyTable)
+	add_dependencies(DevTools_ReflectionGen SwCatalogKeyTable)
 endif()

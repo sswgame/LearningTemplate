@@ -2,7 +2,7 @@
 
 #include "Game/Samples/Hub/Network/Dev/MinigameNetSimulationMap.h"
 
-#include "Dev/Engine/Network/Session/NetSimulationHarness.h"
+#include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
 
 #include "Engine/System/Config/GameConfig.h"
 

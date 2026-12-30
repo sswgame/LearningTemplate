@@ -11,16 +11,16 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
-#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
+#include "Dev/Tools/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
+#include "Dev/Tools/RHI/RHIBackendCommandLine.h"
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/System/Config/EngineDevArguments.h"
+#include "Engine/System/Config/DevOnlyArguments.h"
 
 namespace sw
 {
@@ -194,7 +194,7 @@ namespace sw
         if ( bScenarioInArgs == false )
         {
             namedArgument.clear();
-            namedArgument.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, input._scenarioArgument );
+            namedArgument.appendFormat( "-%#=%#", DevOnlyArguments::kScenario._pSpelling, input._scenarioArgument );
             appendArgument( command, namedArgument.view() );
         }
         if ( input._failurePolicy == ScenarioFailurePolicy::KeepGoing && hasInOriginal( "scenario-keep-going" ) == false )

@@ -23,12 +23,12 @@ file(WRITE "${declaration_tree}/Source/Engine/CMakeLists.txt" "sw_add_engine_lib
 file(WRITE "${declaration_tree}/Source/Dev/Probe/CMakeLists.txt" "\tsw_add_engine_library( ProbeDev EXPORTS DEV_TOOLS)\nsw_set_module_bin_output(\${target})\n")
 file(WRITE "${declaration_tree}/Source/Host/Probe/CMakeLists.txt" "sw_add_host_executable(ProbeHost probe_code Main.cpp)\n")
 file(WRITE "${declaration_tree}/Test/Integration/Probe/CMakeLists.txt" "sw_set_module_bin_output(ProbeCore) # 프로그램 모듈\n")
-sw_read_declared_libraries("${declaration_tree}" list_program_module list_dev_engine_library list_engine_library)
-if(NOT "${list_program_module}|${list_dev_engine_library}|${list_engine_library}" STREQUAL "ProbeCore|ProbeDev|Engine;ProbeHostMain")
-	sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: declared libraries differ\n  got:      ${list_program_module}|${list_dev_engine_library}|${list_engine_library}\n  expected: ProbeCore|ProbeDev|Engine;ProbeHostMain")
+sw_read_declared_libraries("${declaration_tree}" list_program_module list_dev_library list_engine_library)
+if(NOT "${list_program_module}|${list_dev_library}|${list_engine_library}" STREQUAL "ProbeCore|ProbeDev|Engine;ProbeHostMain")
+	sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: declared libraries differ\n  got:      ${list_program_module}|${list_dev_library}|${list_engine_library}\n  expected: ProbeCore|ProbeDev|Engine;ProbeHostMain")
 endif()
 # 이 트리의 선언: 구성이 선언하지 않는 것(테스트 전용 FuzzSaveHeaderCore · 개발 전용 DevTools)도 든다.
-foreach(expected IN ITEMS "SW_PROGRAM_MODULE_NAMES:FuzzSaveHeaderCore" "SW_DEV_ENGINE_LIBRARY_NAMES:DevTools" "SW_ENGINE_LIBRARY_NAMES:AppMain" "SW_ENGINE_LIBRARY_NAMES:DevTools")
+foreach(expected IN ITEMS "SW_PROGRAM_MODULE_NAMES:FuzzSaveHeaderCore" "SW_DEV_LIBRARY_NAMES:DevTools" "SW_ENGINE_LIBRARY_NAMES:AppMain" "SW_ENGINE_LIBRARY_NAMES:DevTools")
 	string(REPLACE ":" ";" expected "${expected}")
 	list(GET expected 0 list_name)
 	list(GET expected 1 library)
@@ -36,10 +36,10 @@ foreach(expected IN ITEMS "SW_PROGRAM_MODULE_NAMES:FuzzSaveHeaderCore" "SW_DEV_E
 		sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: ${library} is not in ${list_name} (${${list_name}}) - the declaration lines of this tree were not read")
 	endif()
 endforeach()
-sw_get_module_group(EngineDev engine_dev_group)
+sw_get_module_group(DevTools dev_tools_group)
 sw_get_module_group(GameHost game_host_group)
-if(NOT engine_dev_group STREQUAL "Dev" OR NOT game_host_group STREQUAL "Engine")
-	sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: output group differs - EngineDev '${engine_dev_group}' (Dev), GameHost '${game_host_group}' (Engine)")
+if(NOT dev_tools_group STREQUAL "Dev" OR NOT game_host_group STREQUAL "Engine")
+	sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: output group differs - DevTools '${dev_tools_group}' (Dev), GameHost '${game_host_group}' (Engine)")
 endif()
 
 set(CMAKE_BINARY_DIR "${WORK_DIR}")
@@ -62,7 +62,7 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 		"${bin}/Modules/RHI/${PREFIX}RHI_Off${IMAGE_SUFFIX}"  # 꺼진 모듈(플랫폼 접두 이름)
 		"${bin}/Modules/Game_On${IMAGE_SUFFIX}"               # 성격 폴더를 두기 전의 자리
 		"${bin}/Modules/Engine${IMAGE_SUFFIX}"
-		"${bin}/Modules/Dev/Engine${IMAGE_SUFFIX}"            # 다른 성격 폴더
+		"${bin}/Modules/Game/Engine${IMAGE_SUFFIX}"            # 다른 성격 폴더
 		"${bin}/GameFramework${IMAGE_SUFFIX}"                 # `Bin` 의 옛 자리
 		"${bin}/OnlineLoadBotCore${IMAGE_SUFFIX}"             # 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)의 `Bin` 옛 자리
 		"${bin}/ClientOnlyTypes.json"                         # 옛 자리 파일(`SW_RETIRED_BIN_FILES`)

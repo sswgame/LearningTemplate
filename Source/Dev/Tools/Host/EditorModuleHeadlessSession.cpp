@@ -22,7 +22,7 @@
 #if SW_WITH_DYNAMIC_MODULES
     #include "Core/Module/DynamicLibrary.h"
 
-    #include "Dev/Engine/Data/Content/ScopedLocalContentHashCache.h"
+    #include "Dev/Tools/Cook/ScopedLocalContentHashCache.h"
     #include "Dev/Tools/Diagnostics/UnitTestRun.h"
     #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
