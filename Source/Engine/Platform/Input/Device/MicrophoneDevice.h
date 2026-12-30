@@ -45,7 +45,7 @@ namespace sw
         bool     _bFired{ false }; ///< NOLINT(sw-bool-flag): 선언 기본값이 필요한 한 칸이다
     };
 
-    struct MicrophoneDeviceImpl;
+    class IMicrophoneBackend;
 
     /**
      * @class MicrophoneDevice
@@ -74,6 +74,7 @@ namespace sw
         float32 pollLevel( vector<int16>* pOutListSample = nullptr );
 
     private:
-        unique_ptr<MicrophoneDeviceImpl> _impl;
+        unique_ptr<IMicrophoneBackend> _pBackend;
+        float32                        _level; ///< 마지막으로 읽은 세기(`pollLevel`)
     };
 } // namespace sw
