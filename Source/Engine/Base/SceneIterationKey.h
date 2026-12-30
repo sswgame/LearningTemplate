@@ -28,7 +28,6 @@ namespace sw
     class SceneRHISubsystem;         // 씬 렌더 기본값 묶기(씬을 받을 때 한 번)
     class SceneNavigationSubsystem;  // 내비 메시 기하 모으기(굽기)
     class SceneStreamingSubsystem;   // 셀 경계 — 내릴 때 셀 밖 런타임 스폰 찾기, 바닥 셀이 없는 물리 쥐기
-    class NavTileRebaker;            // 내비 타일 다시 굽기(더러운 영역)
     struct GameObjectReference;      // 에디터의 "이 오브젝트를 가리키는 곳" 찾기
 
     /**
@@ -46,7 +45,6 @@ namespace sw
         friend class SceneRHISubsystem;
         friend class SceneNavigationSubsystem;
         friend class SceneStreamingSubsystem;
-        friend class NavTileRebaker;
         friend struct GameObjectReference;
         friend class PassKeyAccess<SceneIterationKey>; // 위 층 · 테스트의 접근 형식
         explicit SceneIterationKey() = default;

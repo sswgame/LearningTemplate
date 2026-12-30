@@ -1,7 +1,7 @@
 // NavTileStreamingTest — 스트리밍 씬의 내비메시 타일 스트리밍(감사 A-13): 씬 셀과 같은 원점 · 반경으로 쿠킹본 타일을 올리고 내린다(Detour `addTile` · `removeTile`).
 // 타일마다 그 영역의 입력 해시를 쿠킹 때와 견주어 다른 타일만 지금 기하로 다시 굽고, 셀이 오르내리면 그 구역 타일의 입력을 다시 잰다.
 // 쿠킹본은 메모리로 주고(`SceneNavigationSubsystem::setCookedAsset`), 씬 기하는 기하 소스(`INavGeometrySource`)가 낸다.
-// 먼 경로(`NavStreamRoute`) — 오르지 않은 타일 너머 목적지로 출발해 타일이 오를 때마다 이어 가고, 내려간 구역은 대략 그래프로 가상 이동하며, 관찰자 둘(전용 서버 구성)에서도 닿는다.
+// 먼 경로(`NavMeshState::StreamTileSet`) — 오르지 않은 타일 너머 목적지로 출발해 타일이 오를 때마다 이어 가고, 내려간 구역은 대략 그래프로 가상 이동하며, 관찰자 둘(전용 서버 구성)에서도 닿는다.
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
@@ -16,6 +16,7 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -344,7 +345,7 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
 SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
 {
     SW_EXPECT_LOG( "RecastNavMesh.TileBytesMalformed" ); // 표가 깨진 바이트는 Detour 에 닿기 전에 걸린다
-    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavTileStreamFailed" );
+    SW_EXPECT_LOG( "NavMeshState.TileStreamFailed" );
     const NavMeshSettings settings  = Util::makeSettings();
     const hashed_string   agentName = settings._listAgentType[0]._name;
     const vector<Box>     listGround = {

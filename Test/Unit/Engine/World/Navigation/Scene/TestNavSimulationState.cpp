@@ -18,6 +18,7 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

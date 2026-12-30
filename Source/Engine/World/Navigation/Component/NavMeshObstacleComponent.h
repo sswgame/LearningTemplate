@@ -56,15 +56,19 @@ namespace sw
 
     private:
         friend class NavDebugView;
-        friend class NavTileRebaker;
         friend class SceneNavigationSubsystem;
 
         /**
          * @brief 따르는 트랜스폼(칸의 변경 번호)이나 모양이 바뀌었으면 `_volume` 을 지금 자세로 다시 만들고 true 입니다.
-         * @details 그대로면 아무것도 만들지 않고 false 다 — 서 있는 장애물은 프레임마다 행렬 · 부피를 다시 만들지 않는다(`NavTileRebaker::updateObstacles`).
+         * @details 그대로면 아무것도 만들지 않고 false 다 — 서 있는 장애물은 프레임마다 행렬 · 부피를 다시 만들지 않는다(`tryCarve`).
          *          오브젝트나 씬 컴포넌트가 없으면 부피를 비우고 false 다.
          */
         bool refreshVolume();
+        /**
+         * @brief 처음이거나 @p moveThreshold 넘게 움직였거나 돌았거나 모양이 바뀌었으면 지금 자세를 뚫린 자리로 적고 true 입니다 — 부른 쪽이 옛 자리 · 새 자리(`_carvedBounds`)를 내비메시에 알린다.
+         * @param outReleasedBounds true 일 때 앞서 뚫려 있던 자리. 처음 뚫는 것이면 빈 상자(`AABB::empty`)
+         */
+        [[nodiscard]] bool tryCarve( float32 moveThreshold, AABB& outReleasedBounds );
 
     private:
         PROPERTY( Category = "Obstacle", Tooltip = "Footprint shape" )

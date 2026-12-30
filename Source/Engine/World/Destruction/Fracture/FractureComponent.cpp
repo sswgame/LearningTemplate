@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 

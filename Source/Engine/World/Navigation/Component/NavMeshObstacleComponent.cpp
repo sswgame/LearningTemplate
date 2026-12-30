@@ -3,6 +3,7 @@
 #include "Engine/World/Navigation/Component/NavMeshObstacleComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
@@ -18,6 +19,8 @@ namespace sw
         {
             /** @brief 원기둥을 뚫는 다각형의 꼭짓점 수입니다. */
             static constexpr uint32 kCylinderSideCount = 8;
+            /** @brief 회전이 이보다 바뀌면 다시 뚫습니다(라디안). */
+            static constexpr float32 kTurnThreshold = 0.1f;
 
             /** @brief 장애물 크기에 쓰는 월드 배율입니다. 행렬 축 길이 대신 계층 배율로 맞춘 값이라 회전해도 저작한 크기 그대로 뚫는다. */
             static float3 readWorldScale( const SceneComponent& scene )
@@ -70,7 +73,7 @@ namespace sw
 
     void NavMeshObstacleComponent::onUnregister( GameObjectManager& manager )
     {
-        manager.getSubsystem<SceneNavigationSubsystem>().onObstacleUnregistered( *this );
+        manager.getSubsystem<SceneNavigationSubsystem>().releaseObstacle( *this );
         Component::onUnregister( manager );
     }
 
@@ -163,6 +166,31 @@ namespace sw
         }
         _volume._minY = static_cast<float32>( static_cast<float64>( _volume._minY ) + origin._position._y );
         _volume._maxY = static_cast<float32>( static_cast<float64>( _volume._maxY ) + origin._position._y );
+        return true;
+    }
+
+    bool NavMeshObstacleComponent::tryCarve( float32 moveThreshold, AABB& outReleasedBounds )
+    {
+        // 따르는 트랜스폼(칸의 변경 번호)도 모양도 그대로인 뚫린 장애물은 부피를 다시 만들지 않고 건너뛴다 — 정수 비교 하나다.
+        const bool bVolumeChanged = refreshVolume();
+        if ( bVolumeChanged == false && _bCarved == SW_TRUE )
+            return false;
+        if ( _volume._listPoint.size() < 2 )
+            return false;
+        const AABB    bounds   = _volume.computeBounds();
+        const float3  center   = ( bounds._min + bounds._max ) * 0.5f;
+        const float32 yaw      = OrientationUtil::computeYaw( _volume._listPoint[1] - _volume._listPoint[0] );
+        const bool    bMoved   = ( center - _carvedPosition ).getLength() > moveThreshold;
+        const bool    bTurned  = MathUtil::abs( MathUtil::wrapAngle( yaw - _carvedYaw ) ) > NavMeshObstacleComponentInternal::kTurnThreshold;
+        const bool    bChanged = _bCarved == SW_FALSE || _bShapeDirty == SW_TRUE || bMoved || bTurned;
+        if ( bChanged == false )
+            return false;
+        outReleasedBounds = _bCarved == SW_TRUE ? _carvedBounds : AABB::empty();
+        _carvedBounds     = bounds;
+        _carvedPosition   = center;
+        _carvedYaw        = yaw;
+        _bCarved          = SW_TRUE;
+        _bShapeDirty      = SW_FALSE;
         return true;
     }
 

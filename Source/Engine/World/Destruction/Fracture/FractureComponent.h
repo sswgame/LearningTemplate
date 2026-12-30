@@ -13,7 +13,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
-#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

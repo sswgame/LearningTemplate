@@ -1,13 +1,12 @@
-// 군중 결과 쓰기(`NavAgentCrowdSync::writeAgentResult`)의 일괄 길(부모 없는 에이전트 → `applyTransformBatch` 한 번)이 예전 세터 길(`setWorldPosition` · `setLocalRotation`)과
+// 군중 결과 쓰기(`NavMeshState::writeAgentResult`)의 일괄 길(부모 없는 에이전트 → `applyTransformBatch` 한 번)이 예전 세터 길(`setWorldPosition` · `setLocalRotation`)과
 // 같은 트랜스폼을 낸다. 쓰는 쪽: 게임 스레드(`SceneNavigationSubsystem::completeFrameJob` — 군중 일을 기다린 뒤). 읽는 쪽: 군중 상태는 워커의 군중 진행이 썼고 게임 스레드가 읽는다.
 #include "pch.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/INavMesh.h"
-#include "Engine/World/Navigation/Scene/NavAgentCrowdSync.h"
+#include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/Scene/NavMeshState.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -20,8 +19,9 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-SW_TEST_FILE_BEGIN( TestNavAgentCrowdSync )
+SW_TEST_FILE_BEGIN( TestNavMeshState )
 
 using namespace sw;
 
@@ -86,30 +86,32 @@ namespace
     };
 
     /** @brief `completeFrameJob` 처럼 결과를 쓰고 게임 스레드 일을 마친 뒤 트랜스폼 쓰기를 @p inoutListWrite 에 모읍니다. */
-    bool writeAndFinish( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
+    bool writeAndFinish( NavMeshAgentComponent& agent, NavMeshState& navMeshState, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
     {
-        const NavAgentWriteResult result = NavAgentCrowdSync::writeAgentResult( agent, runtime, deltaTime );
+        const NavAgentWriteResult result = navMeshState.writeAgentResult( agent, deltaTime );
         if ( result._bWritten == false )
             return false;
-        NavAgentCrowdSync::finishAgentResult( agent, runtime, result );
+        navMeshState.finishAgentResult( agent, result );
         if ( result._write.getValueMask() != SceneTransformPage::LocalValueBit::None )
             inoutListWrite.push_back( result._write );
         return true;
     }
+
+    void recordWrittenTransform( NavMeshAgentComponent& agent ) { test::ReflectedMethod<void()>::call( agent, "recordWrittenTransform" ); }
 } // namespace
 
 /**
- * @brief [NavAgentCrowdSyncTest] 부모 없는 에이전트는 쓰기 목록 한 건으로, 원점 부모 아래 에이전트는 세터로 쓰는데 두 길의 자리 · 회전이 같다
+ * @brief [NavMeshStateTest] 부모 없는 에이전트는 쓰기 목록 한 건으로, 원점 부모 아래 에이전트는 세터로 쓰는데 두 길의 자리 · 회전이 같다
  * @details 원점 · 회전 없는 부모 아래라 월드 = 로컬이므로 예전 세터 길과 같은 값이 나와야 한다. 자리는 군중의 자리, 회전은 속도 쪽으로 한 프레임만큼 돈 각이다.
  */
-SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
+SW_TEST_CASE( NavMeshStateTest, BatchedWriteMatchesSetterWrite )
 {
     NavCrowdAgentState state;
     state._position   = float3{ 3.0f, 0.5f, -2.0f };
     state._velocity   = float3{ 2.0f, 0.0f, 0.0f };
     state._bOnNavMesh = true;
-    NavMeshState runtime;
-    runtime._pCrowd = make_unique<FixedStateCrowd>( state );
+    NavMeshState navMeshState{ NavAgentTypeDef{}, nullptr, NavQueryFilter{} };
+    navMeshState.setCrowd( make_unique<FixedStateCrowd>( state ) );
 
     GameObjectManager manager;
     GameObject*       pLoose = manager.createGameObject( hashed_string( "Loose" ) );
@@ -133,16 +135,16 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
     // `SceneNavigationSubsystem::completeFrameJob` 과 같은 차례: 쓰기 → 일괄 적용 → 펼치기 → 쓴 번호 적기.
     constexpr float32           kDeltaTime = 0.1f;
     vector<SceneTransformWrite> listWrite;
-    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pLooseAgent, *runtime._pCrowd ) );
-    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pChildAgent, *runtime._pCrowd ) == false ); // 세터로 쓰므로 게임 스레드 몫이다
-    SW_REQUIRE_TRUE( writeAndFinish( *pLooseAgent, runtime, kDeltaTime, listWrite ) );
-    SW_REQUIRE_TRUE( writeAndFinish( *pChildAgent, runtime, kDeltaTime, listWrite ) );
+    SW_EXPECT_TRUE( navMeshState.canWriteOnWorker( *pLooseAgent ) );
+    SW_EXPECT_TRUE( navMeshState.canWriteOnWorker( *pChildAgent ) == false ); // 세터로 쓰므로 게임 스레드 몫이다
+    SW_REQUIRE_TRUE( writeAndFinish( *pLooseAgent, navMeshState, kDeltaTime, listWrite ) );
+    SW_REQUIRE_TRUE( writeAndFinish( *pChildAgent, navMeshState, kDeltaTime, listWrite ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listWrite.size() ); // 부모 있는 쪽은 세터로 이미 썼다
     (void)manager.applyTransformBatch( listWrite.data(), static_cast<uint32>( listWrite.size() ) );
     if ( manager.hasDirtySceneTransforms() )
         manager.flushSceneTransforms();
-    NavAgentCrowdSync::recordWrittenTransform( *pLooseAgent );
-    NavAgentCrowdSync::recordWrittenTransform( *pChildAgent );
+    recordWrittenTransform( *pLooseAgent );
+    recordWrittenTransform( *pChildAgent );
 
     const float3 loosePosition = pLooseScene->getWorldPosition();
     const float3 childPosition = pChildScene->getWorldPosition();
@@ -165,21 +167,18 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
 }
 
 /**
- * @brief [NavAgentCrowdSyncTest] 결함: `Transform` 에이전트를 바깥이 0.5 m 보다 작게 밀면(넉백 · 컨베이어) 군중이 모른 채 제자리로 되돌렸고, 그보다 짧은 순간이동은 길을 다시 찾지 않았다
+ * @brief [NavMeshStateTest] 결함: `Transform` 에이전트를 바깥이 0.5 m 보다 작게 밀면(넉백 · 컨베이어) 군중이 모른 채 제자리로 되돌렸고, 그보다 짧은 순간이동은 길을 다시 찾지 않았다
  *        — 밀림은 군중이 받아들이고, 순간이동이라고 알리면 거리와 무관하게 그 자리에서 다시 찾는다
  */
-SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
+SW_TEST_CASE( NavMeshStateTest, OutsidePushAndTeleportReachTheCrowd )
 {
     NavCrowdAgentState state;
     state._position   = float3{ 3.0f, 0.0f, -2.0f };
     state._bOnNavMesh = true;
-    vector<unique_ptr<NavMeshState>> listRuntime;
-    listRuntime.push_back( make_unique<NavMeshState>() );
-    NavMeshState& runtime                  = *listRuntime.back();
-    runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
+    NavMeshState navMeshState{ NavAgentTypeDef{}, nullptr, NavQueryFilter{} };
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
-    runtime._pCrowd                        = std::move( ownedCrowd );
+    navMeshState.setCrowd( std::move( ownedCrowd ) );
 
     GameObjectManager      manager;
     GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
@@ -187,13 +186,13 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
     NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
     const auto             step    = [&]()
     {
-        NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+        navMeshState.syncAgent( *pAgent );
         vector<SceneTransformWrite> listWrite;
-        SW_EXPECT_TRUE( writeAndFinish( *pAgent, runtime, 0.1f, listWrite ) );
+        SW_EXPECT_TRUE( writeAndFinish( *pAgent, navMeshState, 0.1f, listWrite ) );
         (void)manager.applyTransformBatch( listWrite.data(), static_cast<uint32>( listWrite.size() ) );
         if ( manager.hasDirtySceneTransforms() )
             manager.flushSceneTransforms();
-        NavAgentCrowdSync::recordWrittenTransform( *pAgent );
+        recordWrittenTransform( *pAgent );
     };
     step(); // 군중에 들었다
     step(); // 스스로 쓴 자리는 바깥의 이동이 아니다
@@ -216,32 +215,29 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
 }
 
 /**
- * @brief [NavAgentCrowdSyncTest] 결함: 군중에 든 뒤 몸 · 움직임 값을 바꾸면 갱신 쪽이 이웃 · 지름길 범위를 채우지 않아 0 이 되었다(DetourCrowd 회피 · 분리 · 지름길이 꺼짐)
+ * @brief [NavMeshStateTest] 결함: 군중에 든 뒤 몸 · 움직임 값을 바꾸면 갱신 쪽이 이웃 · 지름길 범위를 채우지 않아 0 이 되었다(DetourCrowd 회피 · 분리 · 지름길이 꺼짐)
  *        — 반지름 0(에이전트 종류 값)이어도 들 때와 바꾼 뒤의 범위가 같고 0 보다 크다. 인스펙터 편집(`onPropertyChanged`)도 군중 값을 다시 넣는다
  */
-SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
+SW_TEST_CASE( NavMeshStateTest, ParamsUpdateKeepsQueryRanges )
 {
     NavCrowdAgentState state;
     state._bOnNavMesh = true;
-    vector<unique_ptr<NavMeshState>> listRuntime;
-    listRuntime.push_back( make_unique<NavMeshState>() );
-    NavMeshState& runtime                  = *listRuntime.back();
-    runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
+    NavMeshState navMeshState{ NavAgentTypeDef{}, nullptr, NavQueryFilter{} };
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
-    runtime._pCrowd                        = std::move( ownedCrowd );
+    navMeshState.setCrowd( std::move( ownedCrowd ) );
 
     GameObjectManager      manager;
     GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
     NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
     SW_REQUIRE_NOT_NULL( pAgent );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    navMeshState.syncAgent( *pAgent );
     const NavCrowdAgentParams added = pCrowd->_receivedParams;
     SW_EXPECT_TRUE( added._collisionQueryRange > 0.0f );
     SW_EXPECT_TRUE( added._pathOptimizationRange > 0.0f );
 
     pAgent->setMaxSpeed( 5.0f );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    navMeshState.syncAgent( *pAgent );
     SW_EXPECT_EQUAL( 1u, pCrowd->_paramsUpdateCount );
     SW_EXPECT_EQUAL( 5.0f, pCrowd->_receivedParams._maxSpeed );
     SW_EXPECT_EQUAL( added._radius, pCrowd->_receivedParams._radius );
@@ -250,20 +246,20 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
     SW_EXPECT_EQUAL( added._pathOptimizationRange, pCrowd->_receivedParams._pathOptimizationRange );
 
     pAgent->onPropertyChanged( pAgent->getTypeInfo()->requireCodeProperty( hashed_string( "_maxAcceleration" ) ).getPropertyName() );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    navMeshState.syncAgent( *pAgent );
     SW_EXPECT_EQUAL( 2u, pCrowd->_paramsUpdateCount );
 }
 
-/** @brief [NavAgentCrowdSyncTest] 워커가 부르는 `writeAgentResult` 는 군중을 바꾸지 않는다 — 닿은 에이전트의 목표 풀기는 `finishAgentResult` 가 한다 */
-SW_TEST_CASE( NavAgentCrowdSyncTest, ArrivalReleasesTheCrowdTargetOnlyWhenFinished )
+/** @brief [NavMeshStateTest] 워커가 부르는 `writeAgentResult` 는 군중을 바꾸지 않는다 — 닿은 에이전트의 목표 풀기는 `finishAgentResult` 가 한다 */
+SW_TEST_CASE( NavMeshStateTest, ArrivalReleasesTheCrowdTargetOnlyWhenFinished )
 {
     NavCrowdAgentState state;
     state._bOnNavMesh = true;
     state._moveState  = NavMoveStatus::Arrived;
-    NavMeshState runtime;
+    NavMeshState navMeshState{ NavAgentTypeDef{}, nullptr, NavQueryFilter{} };
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
-    runtime._pCrowd                        = std::move( ownedCrowd );
+    navMeshState.setCrowd( std::move( ownedCrowd ) );
 
     GameObjectManager      manager;
     GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
@@ -271,29 +267,29 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ArrivalReleasesTheCrowdTargetOnlyWhenFinish
     SW_REQUIRE_NOT_NULL( pAgent );
     pAgent->setDestination( float3{ 0.0f, 0.0f, 0.0f } );
 
-    const NavAgentWriteResult result = NavAgentCrowdSync::writeAgentResult( *pAgent, runtime, 0.1f );
+    const NavAgentWriteResult result = navMeshState.writeAgentResult( *pAgent, 0.1f );
     SW_EXPECT_TRUE( result._bArrived );
     SW_EXPECT_TRUE( pAgent->getMoveStatus() == NavMoveStatus::Arrived );
     SW_EXPECT_EQUAL( 0u, pCrowd->_resetTargetCount );
-    NavAgentCrowdSync::finishAgentResult( *pAgent, runtime, result );
+    navMeshState.finishAgentResult( *pAgent, result );
     SW_EXPECT_EQUAL( 1u, pCrowd->_resetTargetCount );
 }
 
 /**
- * @brief [NavAgentCrowdSyncTest] 결함: 컨트롤러 방식 에이전트의 결과 쓰기가 모두 게임 스레드에 남아 캐릭터 수만큼 직렬이었다
+ * @brief [NavMeshStateTest] 결함: 컨트롤러 방식 에이전트의 결과 쓰기가 모두 게임 스레드에 남아 캐릭터 수만큼 직렬이었다
  *        — 걷는 중이면 워커가 쓰고(속도는 컨트롤러의 잠근 입력 칸에 든다), 링크를 건너는 중이면 게임 스레드가 쓴다(부모 아래 에이전트는 `BatchedWriteMatchesSetterWrite` 가 본다)
  */
-SW_TEST_CASE( NavAgentCrowdSyncTest, ControllerAgentWritesOnWorkerUnlessOnLink )
+SW_TEST_CASE( NavMeshStateTest, ControllerAgentWritesOnWorkerUnlessOnLink )
 {
     NavCrowdAgentState groundState;
     groundState._bOnNavMesh = true;
     groundState._velocity   = float3{ 1.5f, 0.0f, -0.5f };
-    NavMeshState runtime;
-    runtime._pCrowd                 = make_unique<FixedStateCrowd>( groundState );
+    NavMeshState navMeshState{ NavAgentTypeDef{}, nullptr, NavQueryFilter{} };
+    navMeshState.setCrowd( make_unique<FixedStateCrowd>( groundState ) );
     NavCrowdAgentState crossingLink = groundState;
     crossingLink._bOnOffMeshLink    = true;
-    NavMeshState linkRuntime;
-    linkRuntime._pCrowd = make_unique<FixedStateCrowd>( crossingLink );
+    NavMeshState linkNavMeshState{ NavAgentTypeDef{}, nullptr, NavQueryFilter{} };
+    linkNavMeshState.setCrowd( make_unique<FixedStateCrowd>( crossingLink ) );
 
     GameObjectManager             manager;
     GameObject*                   pObject     = manager.createGameObject( hashed_string( "Walker" ) );
@@ -303,26 +299,23 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ControllerAgentWritesOnWorkerUnlessOnLink )
     SW_REQUIRE_NOT_NULL( pAgent );
     pAgent->setDriveMode( NavAgentDriveMode::CharacterController );
 
-    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pAgent, *runtime._pCrowd ) );
-    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pAgent, *linkRuntime._pCrowd ) == false ); // 컨트롤러를 군중의 자리로 옮긴다(세터)
-    const NavAgentWriteResult result = NavAgentCrowdSync::writeAgentResult( *pAgent, runtime, 0.1f );
+    SW_EXPECT_TRUE( navMeshState.canWriteOnWorker( *pAgent ) );
+    SW_EXPECT_TRUE( linkNavMeshState.canWriteOnWorker( *pAgent ) == false ); // 컨트롤러를 군중의 자리로 옮긴다(세터)
+    const NavAgentWriteResult result = navMeshState.writeAgentResult( *pAgent, 0.1f );
     SW_EXPECT_TRUE( result._bWritten );
     const float3 requested = pController->getRequestedMoveVelocity();
     SW_EXPECT_EQUAL( groundState._velocity._x, requested._x );
     SW_EXPECT_EQUAL( groundState._velocity._z, requested._z );
 }
 
-/** @brief [NavAgentCrowdSyncTest] 결함: 군중에 들기 전에 건 순간이동(풀에서 꺼낸 직후)이 드는 갱신에서 버려졌다 */
-SW_TEST_CASE( NavAgentCrowdSyncTest, WarpBeforeJoiningMovesTheAgent )
+/** @brief [NavMeshStateTest] 결함: 군중에 들기 전에 건 순간이동(풀에서 꺼낸 직후)이 드는 갱신에서 버려졌다 */
+SW_TEST_CASE( NavMeshStateTest, WarpBeforeJoiningMovesTheAgent )
 {
-    NavCrowdAgentState               state;
-    vector<unique_ptr<NavMeshState>> listRuntime;
-    listRuntime.push_back( make_unique<NavMeshState>() );
-    NavMeshState& runtime                  = *listRuntime.back();
-    runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
+    NavCrowdAgentState state;
+    NavMeshState navMeshState{ NavAgentTypeDef{}, nullptr, NavQueryFilter{} };
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
-    runtime._pCrowd                        = std::move( ownedCrowd );
+    navMeshState.setCrowd( std::move( ownedCrowd ) );
 
     GameObjectManager      manager;
     GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
@@ -330,14 +323,14 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, WarpBeforeJoiningMovesTheAgent )
     NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
     SW_REQUIRE_NOT_NULL( pAgent );
     pAgent->warp( float3{ 4.0f, 0.0f, 1.0f } );
-    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    navMeshState.syncAgent( *pAgent );
     SW_EXPECT_EQUAL( 1u, pCrowd->_teleportCount );
     SW_EXPECT_NEAR( 4.0f, pCrowd->_receivedPosition._x, 1.0e-4f );
     SW_EXPECT_NEAR( 4.0f, pScene->getWorldPosition()._x, 1.0e-4f );
 }
 
-/** @brief [NavAgentCrowdSyncTest] 걸어 둔 목적지는 상태로 남는다 — 되살린 에이전트가 같은 곳으로 걷고(월드 원점이 옮겨졌어도 같은 절대 자리), 멈춘 에이전트는 쓰는 것이 없다 */
-SW_TEST_CASE( NavAgentCrowdSyncTest, DestinationSurvivesRestore )
+/** @brief [NavMeshStateTest] 걸어 둔 목적지는 상태로 남는다 — 되살린 에이전트가 같은 곳으로 걷고(월드 원점이 옮겨졌어도 같은 절대 자리), 멈춘 에이전트는 쓰는 것이 없다 */
+SW_TEST_CASE( NavMeshStateTest, DestinationSurvivesRestore )
 {
     GameObjectManager      manager;
     GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );

@@ -138,7 +138,7 @@ namespace sw
         /** @brief 모든 타일과 질의 객체를 놓습니다. */
         virtual void shutdown() = 0;
 
-        // 타일 격자 · 베이크 · 교체. 쿠킹(`NavMeshAsset`), 재베이크 워커(`NavMeshState::TileBakeJob`), 편집기 베이크 명령이 쓴다.
+        // 타일 격자 · 베이크 · 교체. 쿠킹(`NavMeshAsset`), 재베이크 워커(`NavMeshState::TileBaker`), 편집기 베이크 명령이 쓴다.
         /** @brief 타일 격자입니다(`initialize` 전에는 빈 격자). */
         virtual const NavTileGrid& getTileGrid() const = 0;
         /** @brief 베이크하는 에이전트 종류입니다. */

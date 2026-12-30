@@ -23,14 +23,14 @@ namespace sw
         static constexpr const utf8* kFindCrowd = "findCrowd";
         static constexpr const utf8* kIsLoadedFromCooked = "isLoadedFromCooked";
         static constexpr const utf8* kGetPendingTileCount = "getPendingTileCount";
-        static constexpr const utf8* kTileRebakerField = "_tileRebaker";
+        static constexpr const utf8* kRebakedTileCountField = "_rebakedTileCount";
         static constexpr const utf8* kSetSourcePath = "setSourcePath";
         static constexpr const utf8* kEnsureNavMesh = "ensureNavMesh";
 
         static INavCrowd*        findCrowd( const SceneNavigationSubsystem& self, const hashed_string& agentType ) { return test::ReflectedMethod<INavCrowd*( const hashed_string& )>::call( self, kFindCrowd, agentType ); }
         static bool              isLoadedFromCooked( const SceneNavigationSubsystem& self, const hashed_string& agentType ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kIsLoadedFromCooked, agentType ); }
         static uint32            getPendingTileCount( const SceneNavigationSubsystem& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetPendingTileCount ); }
-        static const DevCounter& getRebakedTileCount( const SceneNavigationSubsystem& self ) { return test::ReflectedFieldRead::readReference<NavTileRebaker>( self, kTileRebakerField ).getRebakedTileCount(); }
+        static const DevCounter& getRebakedTileCount( const SceneNavigationSubsystem& self ) { return test::ReflectedFieldRead::readReference<DevCounter>( self, kRebakedTileCountField ); }
         static void              setSourcePath( SceneNavigationSubsystem& self, string_view path ) { test::ReflectedMethod<void( string_view )>::call( self, kSetSourcePath, path ); }
         static const INavMesh*   ensureNavMesh( SceneNavigationSubsystem& self, const hashed_string& agentType ) { return test::ReflectedMethod<const INavMesh*( const hashed_string& )>::call( self, kEnsureNavMesh, agentType ); }
     };

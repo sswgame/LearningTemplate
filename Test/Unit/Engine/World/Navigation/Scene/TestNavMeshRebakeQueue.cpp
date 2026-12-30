@@ -1,13 +1,18 @@
-// 씬 내비게이션 조각의 순수 로직 — 베이크 경계 자르기, 재베이크 줄 중복 거절, 알린 영역 모으기. 엔진 · 씬 없이 부른다.
+// 씬 내비게이션 조각의 순수 로직 — 베이크 경계 자르기, 재베이크 줄 중복 거절, 알린 영역 모으기. 엔진 없이 부른다.
 #include "pch.h"
 
 #include "Core/Math/AABB.h"
 
+#include "Engine/World/Navigation/INavMesh.h"
+#include "Engine/World/Navigation/NavMeshGeometry.h"
+#include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/Scene/NavGeometryCollector.h"
 #include "Engine/World/Navigation/Scene/NavMeshState.h"
-#include "Engine/World/Navigation/Scene/NavTileRebaker.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNavMeshRebakeQueue )
@@ -52,50 +57,47 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, BakeBoundsAreClippedToTheSurfaceBox )
     SW_EXPECT_NEAR( 60.0f, fallback._max._z, 1.0e-6f );
 }
 
-SW_TEST_CASE( NavMeshRebakeQueueTest, DirtyTileIsQueuedOnceAndInFlightTileIsSeen )
+/** @brief [NavMeshRebakeQueueTest] 같은 타일은 줄에 한 번만 서고, 굽는 중인 타일을 다시 넣으면 그 일이 끝날 때까지 줄에 남는다(같은 타일을 둘이 굽지 않는다) */
+SW_TEST_CASE( NavMeshRebakeQueueTest, DirtyTileIsQueuedOnceAndInFlightTileWaits )
 {
-    sw::NavMeshState runtime;
-    runtime.addDirtyTile( sw::int2{ 1, 2 } );
-    runtime.addDirtyTile( sw::int2{ 1, 2 } );
-    runtime.addDirtyTile( sw::int2{ 2, 1 } );
-    SW_EXPECT_EQUAL( size_t{ 2 }, runtime._listDirtyTile.size() );
+    const NavMeshSettings      settings = test::NavTestSettings::makeSingleAgent();
+    const unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
+    SW_REQUIRE_TRUE( pNavMesh->initialize( settings._listAgentType[0], settings, AABB{ float3{ -20.0f, -1.0f, -20.0f }, float3{ 20.0f, 3.0f, 20.0f } } ) );
+    NavMeshState::TileBaker tileBaker{ *pNavMesh };
+    tileBaker.setGeometry( make_shared<NavMeshGeometry>() );
 
-    sw::unique_ptr<sw::NavMeshState::TileBakeJob> pJob = sw::make_unique<sw::NavMeshState::TileBakeJob>();
-    pJob->_tileX                            = 3;
-    pJob->_tileZ                            = 4;
-    runtime._listJob.push_back( std::move( pJob ) );
-    SW_EXPECT_TRUE( runtime.isTileInFlight( sw::int2{ 3, 4 } ) );
-    SW_EXPECT_FALSE( runtime.isTileInFlight( sw::int2{ 4, 3 } ) );
+    tileBaker.addTile( int2{ 0, 1 } );
+    tileBaker.addTile( int2{ 0, 1 } );
+    tileBaker.addTile( int2{ 1, 0 } );
+    SW_EXPECT_EQUAL( 2u, tileBaker.getPendingCount() );
+
+    tileBaker.launch( 1 ); // (0, 1) 만 굽는다. 끼우기 전까지는 굽는 중이다
+    SW_EXPECT_EQUAL( 2u, tileBaker.getPendingCount() );
+    tileBaker.addTile( int2{ 0, 1 } );
+    SW_EXPECT_EQUAL( 3u, tileBaker.getPendingCount() );
+    tileBaker.launch( 4 ); // (1, 0) 만 넘어간다
+    tileBaker.addTile( int2{ 0, 1 } );
+    SW_EXPECT_EQUAL( 3u, tileBaker.getPendingCount() ); // 넘어갔다면 줄이 비어 하나 더 선다
 }
 
 SW_TEST_CASE( NavMeshRebakeQueueTest, InvalidatedAreasAreCountedUntilCleared )
 {
-    sw::NavTileRebaker rebaker;
-    SW_EXPECT_EQUAL( 0u, rebaker.getPendingAreaCount() );
+    using TestAccess = SceneNavigationSubsystemTestAccess;
+    GameObjectManager         manager;
+    SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
+    SW_EXPECT_EQUAL( 0u, TestAccess::getPendingTileCount( navigation ) );
 
     // 뒤집힌 상자(빈 경계)는 버린다.
-    rebaker.invalidateArea( sw::AABB{
-                                sw::float3{1.0f, 1.0f, 1.0f},
-                                sw::float3{0.0f, 0.0f, 0.0f}
-    },
-                            false );
-    SW_EXPECT_EQUAL( 0u, rebaker.getPendingAreaCount() );
+    navigation.invalidateArea( AABB{ float3{ 1.0f, 1.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }, false );
+    SW_EXPECT_EQUAL( 0u, TestAccess::getPendingTileCount( navigation ) );
 
-    rebaker.invalidateArea( sw::AABB{
-                                sw::float3{0.0f, 0.0f, 0.0f},
-                                sw::float3{1.0f, 1.0f, 1.0f}
-    },
-                            false );
-    rebaker.invalidateArea( sw::AABB{
-                                sw::float3{2.0f, 0.0f, 2.0f},
-                                sw::float3{3.0f, 1.0f, 3.0f}
-    },
-                            true );
-    SW_EXPECT_EQUAL( 2u, rebaker.getPendingAreaCount() );
+    navigation.invalidateArea( AABB{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 1.0f, 1.0f } }, false );
+    navigation.invalidateArea( AABB{ float3{ 2.0f, 0.0f, 2.0f }, float3{ 3.0f, 1.0f, 3.0f } }, true );
+    SW_EXPECT_EQUAL( 2u, TestAccess::getPendingTileCount( navigation ) );
 
-    rebaker.clear();
-    SW_EXPECT_EQUAL( 0u, rebaker.getPendingAreaCount() );
-    SW_EXPECT_EQUAL( uint64{ 0 }, rebaker.getRebakedTileCount().get() );
+    navigation.onSceneCleared();
+    SW_EXPECT_EQUAL( 0u, TestAccess::getPendingTileCount( navigation ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, TestAccess::getRebakedTileCount( navigation ).get() );
 }
 
 SW_TEST_FILE_END()

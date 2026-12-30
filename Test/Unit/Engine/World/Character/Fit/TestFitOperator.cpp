@@ -200,7 +200,7 @@ SW_TEST_CASE( FitOperatorTest, DefaultOperatorsDeclarePhaseAndArguments )
     SW_EXPECT_TRUE( pPush->getPhase() == FitPhase::Deform );
     SW_EXPECT_TRUE( pCut->getPhase() == FitPhase::Coverage );
     SW_EXPECT_TRUE( pReport->getPhase() == FitPhase::Validate );
-    SW_EXPECT_TRUE( pShrink->getName() == hashed_string( "Shrink" ) );
+    SW_EXPECT_TRUE( pShrink->getName() == "Shrink" );
 
     for ( const utf8* pName : { "strength", "margin", "searchDistance", "falloffWidth" } )
     {

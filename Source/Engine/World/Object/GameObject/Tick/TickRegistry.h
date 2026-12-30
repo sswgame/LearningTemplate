@@ -339,7 +339,7 @@ namespace sw
         uint32                            _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다
         vector<uint64> _listDirtyObjectID SW_GUARDED_BY( _dirtyLock );    ///< 다시 훑을 오브젝트 id 다. 사라졌으면 해석 결과가 비어 건너뛴다
         vector<uint64>                    _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
-        spin_lock                         _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
+        spin_lock                         _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`SceneNavigationSubsystem::DirtyAreaSet::_areaLock` 과 같은 모양)
         atomic<uint8>                     _bAllDirty;                     ///< 전부 다시 훑을지 여부
         PROPERTY( NoSave )
         uint32                     _prerequisiteCount; ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
