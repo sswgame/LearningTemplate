@@ -56,46 +56,6 @@ namespace sw
         io.end();
     }
 
-    int32 EstateGameModeComponent::getUsedContribution() const
-    {
-        return _pCatalog != nullptr ? _state.computeUsedContribution( *_pCatalog ) : 0;
-    }
-
-    int32 EstateGameModeComponent::findConnected( const hashed_string& node ) const
-    {
-        return _pCatalog != nullptr && _state.isConnected( *_pCatalog, node ) ? 1 : 0;
-    }
-
-    int32 EstateGameModeComponent::findTownStock( const hashed_string& town ) const
-    {
-        int32 count = 0;
-        for ( const EstateStock& stock : _state._listStock )
-        {
-            if ( stock._town == town )
-                count += stock._count;
-        }
-        return count;
-    }
-
-    int32 EstateGameModeComponent::findStock( const hashed_string& item ) const
-    {
-        int32 count = 0;
-        for ( const EstateStock& stock : _state._listStock )
-        {
-            if ( stock._item == item )
-                count += stock._count;
-        }
-        return count;
-    }
-
-    optional<int32> EstateGameModeComponent::findWorkerStamina( const hashed_string& worker ) const
-    {
-        const EstateHiredWorker* const pHired = VectorUtil::findBy<&EstateHiredWorker::_worker>( _state._listHire, worker );
-        if ( pHired == nullptr )
-            return nullopt;
-        return pHired->_stamina;
-    }
-
     bool EstateGameModeComponent::connectNode( const hashed_string& node )
     {
         return _pCatalog != nullptr && finish( "connect", _state.connect( *_pCatalog, node ) );
