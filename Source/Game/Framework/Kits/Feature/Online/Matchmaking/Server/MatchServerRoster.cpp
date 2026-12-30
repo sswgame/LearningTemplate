@@ -21,11 +21,16 @@ namespace sw
     MatchServerRoster::MatchServerRoster()
         : _mutex{}
         , _mapAccountToExpireTime{}
+        , _mapAccountToReadCount{}
+        , _startedReadCount{ 0 }
+        , _finishedReadCount{ 0 }
         , _mapRecordToExpireTime{}
         , _mapAccountToSeat{}
         , _pRouter{ nullptr }
         , _replyOwner{}
         , _serverID{ 0 }
+        , _pendingRecordCount{ 0 }
+        , _bReadFailed{ SW_FALSE }
         , _bListPending{ SW_FALSE }
         , _bReadRequested{ SW_FALSE }
         , _seatCapacity{ 0 }
@@ -64,8 +69,9 @@ namespace sw
         _replyOwner.reset(); // 기다리던 답이 이 객체를 부르지 않게 지운다
         _mapRecordToExpireTime.clear();
         _mapAccountToSeat.clear();
-        _bListPending = SW_FALSE;
-        _pRouter      = nullptr;
+        _bListPending       = SW_FALSE;
+        _pendingRecordCount = 0;
+        _pRouter            = nullptr;
     }
 
     string MatchServerRoster::getAssignTopic() const
@@ -221,7 +227,9 @@ namespace sw
         {
             scoped_lock<mutex> lock{ _mutex };
             _bReadRequested = SW_FALSE; // 이 읽기가 지금까지의 요청을 덮는다
+            ++_startedReadCount;
         }
+        _bReadFailed  = SW_FALSE;
         _nextListRead = _now + _policy._recordRefresh;
         _bListPending = SW_TRUE;
         _pRouter->submit( CacheRequest::makeScoreRange( MatchQueueLogic::MatchListKey{ _serverID }.view(), 0, _policy._maxRecordCount ), _replyOwner, [this]( const CacheReply& reply )
@@ -230,9 +238,16 @@ namespace sw
 
     void MatchServerRoster::onListReply( const CacheReply& reply )
     {
-        _bListPending = SW_FALSE;
-        if ( reply._result != ServiceStoreResult::Ok )
-            return; // 목록이 없거나(배정이 없다) 캐시에 닿지 못했다. 다음 주기에 다시 읽는다
+        if ( reply._result == ServiceStoreResult::Unavailable )
+            _bReadFailed = SW_TRUE; // 캐시에 닿지 못했다. 기다리는 계정은 다음 주기의 읽기가 정한다
+        if ( reply._result == ServiceStoreResult::Ok )
+            requestNewRecords( reply );
+        _bListPending = SW_FALSE; // 기록을 모두 청한 뒤에 내린다 — 답이 바로 오는 기록이 읽기를 끝난 것으로 세지 않게 한다
+        finishRead();             // 목록이 없으면(배정이 없다) 읽을 기록도 없다
+    }
+
+    void MatchServerRoster::requestNewRecords( const CacheReply& reply )
+    {
         const MatchQueueLogic::MatchListKey listKey{ _serverID };
         for ( const CacheReply::ScoredMember& member : reply._listMember )
         {
@@ -243,6 +258,7 @@ namespace sw
             }
             if ( _mapRecordToExpireTime.try_emplace( member._member, UnixMilliseconds{ member._score } ).second == false )
                 continue;
+            ++_pendingRecordCount;
             _pRouter->submit( CacheRequest::makeGet( MatchQueueLogic::MatchRecordKey{ _serverID, member._member }.view() ), _replyOwner, [this, recordName = member._member]( const CacheReply& recordReply )
             { onRecordReply( recordName, recordReply ); } );
         }
@@ -250,11 +266,19 @@ namespace sw
 
     void MatchServerRoster::onRecordReply( const string& recordName, const CacheReply& reply )
     {
+        --_pendingRecordCount;
+        acceptRecord( recordName, reply );
+        finishRead();
+    }
+
+    void MatchServerRoster::acceptRecord( const string& recordName, const CacheReply& reply )
+    {
         const auto recordIt = _mapRecordToExpireTime.find( recordName );
         if ( recordIt == _mapRecordToExpireTime.end() )
             return; // 읽는 사이에 시한이 지났다
         if ( reply._result == ServiceStoreResult::Unavailable )
         {
+            _bReadFailed = SW_TRUE;
             _mapRecordToExpireTime.erase( recordIt ); // 다음 주기에 다시 읽는다
             return;
         }
@@ -269,12 +293,29 @@ namespace sw
         acceptMatch( match, recordIt->second );
     }
 
-    bool MatchServerRoster::isAccepted( AccountID accountID ) const
+    void MatchServerRoster::finishRead()
+    {
+        const bool bReading = _bListPending != SW_FALSE || _pendingRecordCount > 0;
+        if ( bReading || _bReadFailed != SW_FALSE )
+            return;
+        scoped_lock<mutex> lock{ _mutex };
+        // 앞 읽기로 이미 판정이 났는데 다시 묻지 않은 계정은 접속을 그만둔 것이다. 남기면 다음 접속이 새로 읽지 않고 거절된다.
+        ContainerUtil::removeIf( _mapAccountToReadCount, [lastCount = _finishedReadCount]( const auto& entry )
+        { return entry.second <= lastCount; } );
+        _finishedReadCount = _startedReadCount;
+    }
+
+    NetAuthenticationResult MatchServerRoster::evaluateAdmission( AccountID accountID ) const
     {
         scoped_lock<mutex> lock{ _mutex };
-        const bool         bAccepted = ContainerUtil::contains( _mapAccountToExpireTime, accountID );
-        if ( bAccepted == false )
+        if ( ContainerUtil::contains( _mapAccountToExpireTime, accountID ) )
+            return NetAuthenticationResult::Accepted;
+        const auto [readIt, bFirst] = _mapAccountToReadCount.try_emplace( accountID, _startedReadCount + 1 );
+        if ( bFirst )
             _bReadRequested = SW_TRUE; // 한 틱에 목록 읽기 하나뿐이다(기다리는 읽기가 있으면 더 내지 않는다)
-        return bAccepted;
+        if ( _finishedReadCount < readIt->second )
+            return NetAuthenticationResult::Pending;
+        _mapAccountToReadCount.erase( readIt ); // 다음 접속은 다시 읽고 정한다
+        return NetAuthenticationResult::Rejected;
     }
 } // namespace sw

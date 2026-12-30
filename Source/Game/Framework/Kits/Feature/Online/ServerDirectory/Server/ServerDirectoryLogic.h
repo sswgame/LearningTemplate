@@ -154,7 +154,7 @@ namespace sw
             void replaceSpans( const vector<MaintenanceSpan>& listSpan );
             void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
 
-            bool isAccepted( AccountID accountID ) const override;
+            NetAuthenticationResult evaluateAdmission( AccountID accountID ) const override;
             /** @brief 점검 표를 한 번이라도 읽었으면 true 입니다. */
             bool isLoaded() const;
 

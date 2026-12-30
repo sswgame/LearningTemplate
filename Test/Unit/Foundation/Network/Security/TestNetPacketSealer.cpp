@@ -51,25 +51,28 @@ namespace
     public:
         int32 _callCount{ 0 };
 
-        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override
+        NetAuthenticationResult authenticate( const uint8*, int32, NetSessionSecret&, uint64& ) override
         {
             ++_callCount;
-            return false;
+            return NetAuthenticationResult::Rejected;
         }
     };
 
-    /** @brief 어떤 토큰이든 정해 둔 세션 비밀과 주체로 받아들입니다. */
+    /** @brief 어떤 토큰이든 정해 둔 세션 비밀과 주체로 받아들입니다(`_result` 를 보류로 바꾸면 미룬다). */
     class FixedPrincipalAuthenticator final : public INetConnectAuthenticator
     {
     public:
-        NetSessionSecret _secret{};
-        uint64           _principalID{ 0 };
+        NetSessionSecret        _secret{};
+        uint64                  _principalID{ 0 };
+        int32                   _callCount{ 0 };
+        NetAuthenticationResult _result{ NetAuthenticationResult::Accepted };
 
-        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret& outSecret, uint64& outPrincipalID ) override
+        NetAuthenticationResult authenticate( const uint8*, int32, NetSessionSecret& outSecret, uint64& outPrincipalID ) override
         {
+            ++_callCount;
             outSecret      = _secret;
             outPrincipalID = _principalID;
-            return true;
+            return _result;
         }
     };
 
@@ -571,6 +574,87 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
     run( 30 );
     SW_EXPECT_EQUAL( 2, authenticator._callCount );
+}
+
+/**
+ * @brief [NetPacketSealerTest] 인증기가 보류한 응답에는 답하지 않고, 받을 수 있게 되면 같은 접속이 새 티켓 없이 붙는다. 쏟아부은 되풀이는 다시 묻지 않고, 증명이 틀리면 보류 중에도 거절한다
+ * @details 고치기 전에는 배정 명단을 읽기 전에 온 접속이 거절돼 클라이언트가 티켓을 새로 받아야 했다.
+ */
+SW_TEST_CASE( NetPacketSealerTest, PendingAuthenticationWaitsForTheSameResponse )
+{
+    using PacketType = NetEndpoint::PacketType;
+    using test::NetTestUtil;
+    SW_EXPECT_LOG( "Net.ServerRefused" ); // 마지막 접속은 세션 비밀이 틀려 거절된다
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    FixedPrincipalAuthenticator authenticator;
+    authenticator._secret._arrByte[0] = 0x17;
+    authenticator._principalID        = 7;
+    authenticator._result             = NetAuthenticationResult::Pending;
+    NetEndpointDesc settings;
+    settings._debugHold                      = NetDebugHold::Off;
+    settings._security._mode                 = NetSecurityMode::Encrypted;
+    settings._security._pProvider            = &provider;
+    NetEndpointDesc serverSettings           = settings;
+    serverSettings._security._pAuthenticator = &authenticator;
+    LoopbackNetwork             network;
+    test::RecordingTransport    serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackNetwork::Transport* pClient = network.createEndpoint( 5000 );
+    test::RecordingTransport    clientTransport( pClient );
+    NetEndpoint                 server;
+    NetEndpoint                 client;
+    SW_REQUIRE_TRUE( server.initialize( &serverTransport, serverSettings ) );
+    SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
+    SW_REQUIRE_TRUE( server.listen() );
+    NetConnectCredentials credentials;
+    credentials._arrToken[0] = 0x42;
+    credentials._tokenSize   = 8;
+    credentials._secret      = authenticator._secret;
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
+    MonotonicNanoseconds time = MonotonicNanoseconds{};
+    const auto           run  = [&]( int32 frameCount )
+    {
+        for ( int32 frame = 0; frame < frameCount; ++frame )
+        {
+            time += Duration::fromSeconds( 1 ) / 60;
+            client.update( time );
+            server.update( time );
+        }
+    };
+    run( 60 );
+    SW_EXPECT_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connecting );
+    SW_EXPECT_EQUAL( 0, serverTransport.sumSent( PacketType::Denied )._sentCount );
+    SW_EXPECT_TRUE( authenticator._callCount > 1 ); // 되풀이한 응답마다 다시 물었다
+    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), server.getCounters()._authenticationFailureCount );
+
+    const vector<uint8> response = clientTransport.findLastSent( PacketType::ChallengeResponse );
+    SW_REQUIRE_TRUE( response.empty() == false );
+    const int32 callCount = authenticator._callCount;
+    NetTestUtil::sendRaw( *pClient, response, 50 );
+    run( 1 );
+    SW_EXPECT_TRUE( authenticator._callCount <= callCount + 1 );
+
+    authenticator._result = NetAuthenticationResult::Accepted;
+    run( 30 );
+    SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( uint64( 7 ), server.getConnectionPrincipal( 0 ) );
+
+    // 엿본 토큰만 가진 쪽은 세션 비밀이 없어 증명이 틀린다.
+    authenticator._result = NetAuthenticationResult::Pending;
+    test::RecordingTransport otherTransport( network.createEndpoint( 5001 ) );
+    NetEndpoint              other;
+    SW_REQUIRE_TRUE( other.initialize( &otherTransport, settings ) );
+    credentials._secret._arrByte[0] = 0x18;
+    SW_REQUIRE_TRUE( other.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
+    for ( int32 frame = 0; frame < 30; ++frame )
+    {
+        time += Duration::fromSeconds( 1 ) / 60;
+        other.update( time );
+        client.update( time );
+        server.update( time );
+    }
+    SW_EXPECT_TRUE( other.getConnectionState( 0 ) == NetConnectionState::Disconnected );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), server.getCounters()._authenticationFailureCount );
 }
 
 /**

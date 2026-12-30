@@ -24,6 +24,15 @@ namespace sw
         Encrypted,        ///< X25519 + AEAD. 인증기가 있으면 세션 비밀에 묶이고(중간자 불가), 없으면 일회 키만(도청만 막는다 — 개발 빌드 전용, Shipping 서버는 listen 실패)
     };
 
+    /** @brief 접속 인증의 결과입니다. */
+    ENUM()
+    enum class NetAuthenticationResult : uint8
+    {
+        Rejected = 0, ///< 모르는 토큰이거나 받지 않는 주체다.
+        Pending,      ///< 토큰은 맞지만 받을지 아직 모른다(배정 명단을 읽는 중). 서버는 답하지 않고, 클라이언트가 되풀이한 응답에 다시 묻는다(언리얼 `PreLoginAsync` 가 답을 미루는 자리)
+        Accepted,
+    };
+
     /**
      * @class INetConnectAuthenticator
      * @brief 서버 — 클라이언트가 내민 세션 토큰으로 세션 비밀과 주체(계정)를 찾습니다(로그인 키트가 구현).
@@ -38,8 +47,8 @@ namespace sw
         INetConnectAuthenticator( const INetConnectAuthenticator& )            = delete;
         INetConnectAuthenticator& operator=( const INetConnectAuthenticator& ) = delete;
 
-        /** @brief 모르는 토큰이면 false 입니다. */
-        [[nodiscard]] virtual bool tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) = 0;
+        /** @brief 토큰을 보고 받을지 정합니다. `Rejected` 가 아니면 @p outSecret 을 채웁니다(엔드포인트가 보류한 응답의 증명도 확인한다). @p outPrincipalID 는 `Accepted` 일 때만 채웁니다. */
+        [[nodiscard]] virtual NetAuthenticationResult authenticate( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) = 0;
     };
 
     /** @brief `NetEndpointDesc::_security` 입니다. */

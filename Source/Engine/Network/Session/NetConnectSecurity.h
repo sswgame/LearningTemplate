@@ -7,7 +7,7 @@
  *            묶이지 않은 채 온 접속(내려가며 푼 뒤)은 거절한다(모르는 토큰과 같다).
  *          - 암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 이 모른다 — GameFramework 의 게임 인스턴스가 설 때 `setProvider` 로 넣는다.
  *          - 서버 설정 `ServerConfig::_bGameConnectTicket` 이 켜졌을 때만 세션이 이 자리를 쓴다(그때 게임 포트는 암호화 · 토큰 결속이다).
- * @warning `tryGetSessionSecret` 은 네트워크 스레드에서 `NetEndpoint` 잠금을 쥔 채 불린다. 묶기 · 풀기와는 이 객체의 잠금 하나로 맞물린다
+ * @warning `authenticate` 은 네트워크 스레드에서 `NetEndpoint` 잠금을 쥔 채 불린다. 묶기 · 풀기와는 이 객체의 잠금 하나로 맞물린다
  *          (푼 뒤에는 옛 인증기를 부르지 않으므로, 푼 쪽이 바로 인증기를 내려도 된다).
  */
 #pragma once
@@ -45,7 +45,7 @@ namespace sw
         void unregisterAuthenticator( INetConnectAuthenticator* pAuthenticator );
         bool isAuthenticatorBound() const;
 
-        [[nodiscard]] bool tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) override;
+        [[nodiscard]] NetAuthenticationResult authenticate( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) override;
 
     private:
         mutable mutex                             _mutex;

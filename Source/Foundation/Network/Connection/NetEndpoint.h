@@ -348,7 +348,7 @@ namespace sw
         [[nodiscard]] virtual bool tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const = 0;
         virtual NetAddress         getConnectionAddress( int32 connectionID ) const                                = 0;
         /**
-         * @brief 서버에서 접속 인증기가 이 연결에 지정한 주체(로그인 계정, `INetConnectAuthenticator::tryGetSessionSecret`)입니다. 자격 없이 붙은 연결 · 클라이언트는 0 입니다.
+         * @brief 서버에서 접속 인증기가 이 연결에 지정한 주체(로그인 계정, `INetConnectAuthenticator::authenticate`)입니다. 자격 없이 붙은 연결 · 클라이언트는 0 입니다.
          *        끊긴 연결도 끊김 사건을 꺼낼 때까지 그대로 답합니다(남은 메시지와 미뤄 둔 요청은 보낸 사람의 것이다). 살아 있는지는 `getConnectionState` 로 봅니다.
          * @details 게임 서버가 연결을 계정에 잇는 유일한 길이다 — 클라이언트가 보낸 이름 · 번호로 계정을 고르지 않는다(남의 계정을 주장할 수 있다).
          */
@@ -834,10 +834,11 @@ namespace sw
         /** @brief 키 교환 · 증명 확인까지 간 챌린지 값 하나입니다. */
         struct ConsumedChallenge
         {
-            uint64               _token{ 0 };
-            MonotonicNanoseconds _expireTime{};
-            NetDisconnectReason  _deniedReason{ NetDisconnectReason::None }; ///< 거절로 끝났으면 그 이유. 되풀이한 응답에 계산 없이 같은 거절을 다시 보낸다
-            bool                 _bOpenedSlot{ false };                      ///< 슬롯을 열었다. 목록이 차면 이것은 마지막에 버린다
+            uint64                         _token{ 0 };
+            MonotonicNanoseconds           _expireTime{};
+            NetDisconnectReason            _deniedReason{ NetDisconnectReason::None }; ///< 거절로 끝났으면 그 이유. 되풀이한 응답에 계산 없이 같은 거절을 다시 보낸다
+            bool                           _bOpenedSlot{ false };                      ///< 슬롯을 열었다. 목록이 차면 이것은 마지막에 버린다
+            optional<MonotonicNanoseconds> _recheckTime{};                             ///< 인증기가 보류했다(`NetAuthenticationResult::Pending`). 이 시각 뒤에 되풀이한 응답은 다시 묻고, 그 전 것은 계산 없이 버린다
         };
 
         /**
@@ -854,7 +855,7 @@ namespace sw
 
             void clear() { _listConsumed.clear(); }
             /** @brief @p token 이 @p now 에 아직 유효한, 이미 쓴 값이면 그 기록이고 아니면 nullptr 입니다. */
-            [[nodiscard]] const ConsumedChallenge* find( MonotonicNanoseconds now, uint64 token ) const;
+            [[nodiscard]] ConsumedChallenge* find( MonotonicNanoseconds now, uint64 token );
             /** @brief @p token 을 쓴 값으로 기록하고 그 기록을 돌려줍니다. 다음 기록을 넣기 전까지만 참조가 유효하다. */
             ConsumedChallenge& consume( MonotonicNanoseconds now, uint64 token );
 

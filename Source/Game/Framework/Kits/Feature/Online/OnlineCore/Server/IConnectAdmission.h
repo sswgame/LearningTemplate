@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
+
 namespace sw
 {
     /**
@@ -30,8 +32,10 @@ namespace sw
         IConnectAdmission( const IConnectAdmission& )            = delete;
         IConnectAdmission& operator=( const IConnectAdmission& ) = delete;
 
-        /** @brief 티켓이 맞는 @p accountID 를 이 서버가 받아들이면 true 입니다. 아무 스레드에서나 불립니다. */
-        virtual bool isAccepted( AccountID accountID ) const = 0;
+        /** @brief 티켓이 맞는 @p accountID 를 이 서버가 받아들일지입니다. 아직 모르면 `Pending` 이고 클라이언트가 응답을 되풀이할 때 다시 불립니다. 아무 스레드에서나 불립니다. */
+        virtual NetAuthenticationResult evaluateAdmission( AccountID accountID ) const = 0;
+        /** @brief 지금 @p accountID 를 받아들이면 true 입니다(보류는 false). */
+        bool isAccepted( AccountID accountID ) const { return evaluateAdmission( accountID ) == NetAuthenticationResult::Accepted; }
         /** @brief 클라이언트가 이 서버의 id 만 알고 접속하는 정책(매칭 배정)이면 true 입니다. 그때 티켓 이름은 서버 id 여야 하므로 조립이 기동 때 확인합니다. */
         virtual bool needsServerIDTicketName() const { return false; }
     };

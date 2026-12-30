@@ -29,12 +29,14 @@ namespace
     class AllowOneAccount final : public IConnectAdmission
     {
     public:
+        NetAuthenticationResult _otherResult{ NetAuthenticationResult::Rejected }; ///< 다른 계정에 내는 답이다
+
         explicit AllowOneAccount( AccountID accountID )
             : _accountID{ accountID }
         {
         }
 
-        bool isAccepted( AccountID accountID ) const override { return accountID == _accountID; }
+        NetAuthenticationResult evaluateAdmission( AccountID accountID ) const override { return accountID == _accountID ? NetAuthenticationResult::Accepted : _otherResult; }
 
     private:
         AccountID _accountID;
@@ -79,7 +81,7 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, IssuedTicketFindsSecretAndAccount
 
     NetSessionSecret secret;
     uint64           principalID = 0;
-    SW_REQUIRE_TRUE( authenticator.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_REQUIRE_TRUE( authenticator.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Accepted );
     SW_EXPECT_EQUAL( kAccount, principalID );
     for ( int32 index = 0; index < NetGameTicket::kSecretSize; ++index )
     {
@@ -97,16 +99,16 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, ExpiredOtherServerOrOtherKeyIsRej
 
     AccountConnectAuthenticator expired( &fixture._authority, hashed_string( "game-1" ), kListAcceptAll );
     expired.setNow( kExpires ); // 시한과 같은 시각부터 지난 것이다
-    SW_EXPECT_FALSE( expired.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( expired.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
 
     AccountConnectAuthenticator otherServer( &fixture._authority, hashed_string( "game-2" ), kListAcceptAll );
     otherServer.setNow( kNow );
-    SW_EXPECT_FALSE( otherServer.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( otherServer.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
 
     TicketFixture               otherKey( 77 );
     AccountConnectAuthenticator otherKeyServer( &otherKey._authority, hashed_string( "game-1" ), kListAcceptAll );
     otherKeyServer.setNow( kNow );
-    SW_EXPECT_FALSE( otherKeyServer.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( otherKeyServer.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 }
 
@@ -122,13 +124,13 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, TamperedOrMisSizedTokenIsRejected
 
     NetGameTicket tampered = fixture._ticket;
     tampered._arrToken[0] ^= 0x01; // 계정 id 의 낮은 바이트
-    SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( tampered._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
-    SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize - 1, secret, principalID ) );
-    SW_EXPECT_FALSE( authenticator.tryGetSessionSecret( nullptr, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( authenticator.authenticate( tampered._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
+    SW_EXPECT_TRUE( authenticator.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize - 1, secret, principalID ) == NetAuthenticationResult::Rejected );
+    SW_EXPECT_TRUE( authenticator.authenticate( nullptr, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
 
     AccountConnectAuthenticator noAuthority( nullptr, hashed_string( "game-1" ), kListAcceptAll );
     noAuthority.setNow( kNow );
-    SW_EXPECT_FALSE( noAuthority.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( noAuthority.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 }
 
@@ -144,14 +146,14 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, AdmissionPolicyAcceptsValidTicket
     const IConnectAdmission* const arrOther[] = { &acceptOther };
     AccountConnectAuthenticator    closed( &fixture._authority, hashed_string( "game-1" ), arrOther );
     closed.setNow( kNow );
-    SW_EXPECT_FALSE( closed.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( closed.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 
     const AllowOneAccount          acceptThis( kAccount );
     const IConnectAdmission* const arrThis[] = { &acceptThis };
     AccountConnectAuthenticator    open( &fixture._authority, hashed_string( "game-1" ), arrThis );
     open.setNow( kNow );
-    SW_EXPECT_TRUE( open.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( open.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Accepted );
     SW_EXPECT_EQUAL( kAccount, principalID );
 }
 
@@ -168,14 +170,27 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, EveryAdmissionPolicyMustAccept )
     const IConnectAdmission* const arrBoth[] = { &assigned, &maintenanceAllowsOther };
     AccountConnectAuthenticator    blocked( &fixture._authority, hashed_string( "game-1" ), arrBoth );
     blocked.setNow( kNow );
-    SW_EXPECT_FALSE( blocked.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( blocked.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
+    SW_EXPECT_EQUAL( uint64( 0 ), principalID );
+
+    // 하나라도 보류하면 보류한다. 거절은 보류보다 앞선다.
+    AllowOneAccount waiting( kAccount + 1 );
+    waiting._otherResult                             = NetAuthenticationResult::Pending;
+    const IConnectAdmission* const arrWaiting[]      = { &waiting, &assigned };
+    const IConnectAdmission* const arrWaitingBlock[] = { &waiting, &maintenanceAllowsOther };
+    AccountConnectAuthenticator    pending( &fixture._authority, hashed_string( "game-1" ), arrWaiting );
+    AccountConnectAuthenticator    pendingBlocked( &fixture._authority, hashed_string( "game-1" ), arrWaitingBlock );
+    pending.setNow( kNow );
+    pendingBlocked.setNow( kNow );
+    SW_EXPECT_TRUE( pending.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Pending );
+    SW_EXPECT_TRUE( pendingBlocked.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 
     const AllowOneAccount          maintenanceAllowsThis( kAccount );
     const IConnectAdmission* const arrOpen[] = { &assigned, &maintenanceAllowsThis };
     AccountConnectAuthenticator    open( &fixture._authority, hashed_string( "game-1" ), arrOpen );
     open.setNow( kNow );
-    SW_EXPECT_TRUE( open.tryGetSessionSecret( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
+    SW_EXPECT_TRUE( open.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Accepted );
     SW_EXPECT_EQUAL( kAccount, principalID );
 }
 

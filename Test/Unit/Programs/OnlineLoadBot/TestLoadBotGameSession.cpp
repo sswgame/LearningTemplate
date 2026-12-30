@@ -35,16 +35,16 @@ namespace
     class OneTokenAuthenticator final : public INetConnectAuthenticator
     {
     public:
-        bool tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipal ) override
+        NetAuthenticationResult authenticate( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipal ) override
         {
             if ( tokenSize != kTokenSize || pToken[0] != kKnownToken )
-                return false;
+                return NetAuthenticationResult::Rejected;
             for ( uint8& byte : outSecret._arrByte )
             {
                 byte = kSecretByte;
             }
             outPrincipal = kPrincipalID;
-            return true;
+            return NetAuthenticationResult::Accepted;
         }
     };
 
