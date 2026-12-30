@@ -31,7 +31,7 @@ namespace sw
         }
     } // namespace
 
-    SW_CANVAS_OVERLAY( DevScreens, "DevScreens", kDevScreensOrder, CanvasOverlayLayer::DevOverlay, &paintDevScreens );
+    SW_STATIC_REGISTRATION( CanvasOverlayRegistration, DevScreens, "DevScreens", kDevScreensOrder, CanvasOverlayLayer::DevOverlay, &paintDevScreens );
 
     DevOverlayOwnedScreen::DevOverlayOwnedScreen( DevOverlayScreensSubsystem& owner, Subscription release, uint64 key ) noexcept
         : _release{ std::move( release ) }

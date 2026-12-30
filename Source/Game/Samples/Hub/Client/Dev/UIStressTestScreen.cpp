@@ -36,7 +36,7 @@ namespace sw
      *          측정할 구간은 `GT.UI.*`, `RT.Canvas.*` 이고, 카운터는 `UI.LayoutWidgets`, `UI.PaintWidgets`, `Text.GlyphsRasterized` 다(값은 per_frame 열에 있다).
      *          `gv_stressTestUiOpacityPulse` 는 프레임마다 화면 루트의 불투명도를 바꿔 조상의 `kTransform` 으로 보이는 자손 전체를 다시 칠하게 한다(그림 캐시를 캐시 밖에서 곱하는 구조가
      *          이기는지 판단하는 측정용이다).
-     *          .cpp 의 화면 스위치(`SW_UI_SCREEN_SWITCH`)가 `gv_stressTestUiWidgets` 를 보고 열고 닫는다(HUD 레이어이며 포커스와 입력을 받지 않는다).
+     *          .cpp 의 화면 스위치(`UIScreenSwitchRegistration`)가 `gv_stressTestUiWidgets` 를 보고 열고 닫는다(HUD 레이어이며 포커스와 입력을 받지 않는다).
      */
     REFLECT( Abstract )
     class UIStressTestScreen final : public UIScreen
@@ -103,7 +103,7 @@ namespace sw
         void   onTick( float32 deltaSeconds ) override;
         uint32 getCellCount() const { return static_cast<uint32>( _listCellText.size() ); }
 
-        /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). 파일 범위의 등록(`SW_UI_SCREEN_SWITCH`)이 주소를 잡아 공개다. */
+        /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). 파일 범위의 등록(`UIScreenSwitchRegistration`)이 주소를 잡아 공개다. */
         static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
         {
             const uint32              wanted    = static_cast<uint32>( gv_stressTestUiWidgets );
@@ -122,7 +122,7 @@ namespace sw
         uint32           _frameIndex;   ///< 바꾼 텍스트에 넣는 프레임 번호입니다.
     };
 
-    SW_UI_SCREEN_SWITCH( UIBench, "UIBench", 1, &UIStressTestScreen::syncSwitch );
+    SW_STATIC_REGISTRATION( UIScreenSwitchRegistration, UIBench, "UIBench", 1, &UIStressTestScreen::syncSwitch );
 
     unique_ptr<UIStressTestScreen> UIStressTestScreen::create( uint32 cellCount )
     {

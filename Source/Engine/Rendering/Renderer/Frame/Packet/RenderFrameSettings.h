@@ -35,7 +35,7 @@ namespace sw
         TAA,  ///< 시간 누적(taa.hlsl). TAA 패스가 없는 파이프라인(모바일 · 2D)은 FXAA 로 그린다(`resolveAntiAliasing`)
     };
 
-    /** @brief 뜬 사본의 진단 · 비교 칸을 덮는 함수입니다(개발 도구의 `SW_RENDER_FRAME_SETTINGS_OVERRIDE`). 게임 스레드의 `RenderFrameSettings::capture` 만 부른다. */
+    /** @brief 뜬 사본의 진단 · 비교 칸을 덮는 함수입니다(개발 도구의 `RenderFrameSettings::AutoRegister`). 게임 스레드의 `RenderFrameSettings::capture` 만 부른다. */
     using RenderFrameSettingsOverride = void ( * )( RenderFrameSettings& inoutSettings );
 
     /**
@@ -44,7 +44,10 @@ namespace sw
      */
     struct RenderFrameSettings
     {
-        /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
+        /**
+         * @brief 덮는 함수를 붙이는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). 개발 전용 .cpp 가 `const` 객체 하나로 둡니다.
+         * @details 진단 · 비교 스위치(컬링 끄기 · 배치 묶기 끄기 …)를 런타임 파일의 일반 변수로 두면 배포 바이너리가 그 스위치를 받는다 — 변수는 개발 도구에만 있고 런타임은 이 창구만 둔다.
+         */
         using AutoRegister = SubscribeAutoRegister<RenderFrameSettings, RenderFrameSettingsOverride>;
 
         RenderDiagnosticsPolicy _diagnostics{};                                   ///< 이 프레임의 진단 정책(`RenderDiagnostics::get` 의 그 프레임 값 — 라이트 그리드 생산자 · 안개 진단 · 메시지 예산)
@@ -98,13 +101,3 @@ namespace sw
         [[nodiscard]] SW_API static Subscription subscribe( RenderFrameSettingsOverride settingsOverride );
     };
 } // namespace sw
-
-/**
- * @brief 렌더 설정 사본을 덮는 함수를 붙입니다(개발 전용 .cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
- * @details 진단 · 비교 스위치(컬링 끄기 · 배치 묶기 끄기 …)를 런타임 파일의 일반 변수로 두면 배포 바이너리가 그 스위치를 받는다 — 변수는 개발 도구에만 있고 런타임은 이 창구만 둔다.
- */
-#define SW_RENDER_FRAME_SETTINGS_OVERRIDE( id, settingsOverride )                    \
-    static const ::sw::RenderFrameSettings::AutoRegister sw_renderFrameSettings_##id \
-    {                                                                                \
-        settingsOverride                                                             \
-    }

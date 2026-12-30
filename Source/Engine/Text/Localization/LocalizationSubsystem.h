@@ -36,7 +36,7 @@ namespace sw
 
     /**
      * @struct LocalizationModuleProject
-     * @brief 키트 모듈 하나가 실행 중에 올리는 현지화 프로젝트입니다(`SW_LOCALIZATION_PROJECT`). 그 모듈이 올라온 동안만 글이 조회 사슬에 든다.
+     * @brief 키트 모듈 하나가 실행 중에 올리는 현지화 프로젝트입니다(`SW_STATIC_REGISTRATION`). 그 모듈이 올라온 동안만 글이 조회 사슬에 든다.
      * @details 언리얼 플러그인의 현지화 타깃(`.uplugin` 의 LocalizationTargets — 플러그인이 켜지면 그 표를 붙인다)과 같은 자리다. 배포본은 매니페스트 없이 켜진 키트만
      *          링크하므로 등록 줄이 곧 "그 키트가 있다" 이다. 등록자는 정적 초기화에서 목록에 올리기만 하고, 관리자가 단계 경계(`ModuleLoadStage` · 엔진 기본 에셋)에서 올린다.
      */
@@ -295,11 +295,3 @@ namespace sw
         SW_SUBSYSTEM_SLOT( LocalizationSubsystem, Required, GameVisible );
     };
 } // namespace sw
-
-/**
- * @brief 키트 모듈의 현지화 프로젝트를 등록합니다(그 모듈의 .cpp, 파일 범위). @p id 는 정적 이름 조각이고 @p ProjectPathLiteral 은 프로젝트 에셋 id 입니다.
- * @code
- *     SW_LOCALIZATION_PROJECT( Chat, "common/localization/kits/chat/chat.locproject.xml" );
- * @endcode
- */
-#define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( LocalizationModuleProject, id, ProjectPathLiteral )

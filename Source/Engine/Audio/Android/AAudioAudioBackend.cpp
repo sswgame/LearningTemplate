@@ -188,5 +188,5 @@ namespace sw
         return deviceCount + _impl->_renderThread.getUnderrunCount();
     }
 
-    SW_REGISTER_AUDIO_BACKEND( AAudioAudioBackend ); // Android 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
+    const AudioBackendAutoRegister s_aAudioAudioBackendAutoRegister{ "AAudioAudioBackend", &AudioBackendAutoRegister::createBackend<AAudioAudioBackend> }; // Android 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
 } // namespace sw

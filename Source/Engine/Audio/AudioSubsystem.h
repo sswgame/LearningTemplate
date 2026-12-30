@@ -46,7 +46,7 @@ namespace sw
      * @class AudioSubsystem
      * @brief 오디오 재생과 관리를 위한 서비스입니다. 플랫폼 장치(XAudio2 · ALSA · AAudio · AudioWorklet)는 멤버 `IAudioOutputDevice` 이고, 장치가 없으면(전용 서버 · 테스트) 그 칸이 빈다.
      * @details 오디오 밖(엔진 루프 · 애니메이션 · 시퀀서 · 게임 코드)은 이 클래스를 모르고 창구로 부른다 — 프레임은 `IEngineAudio`, 소리는 `ISoundPlayer`(멤버 `AudioSubsystem::SoundPlayer`),
-     *          볼륨 · 음소거 · 스피커 모드는 사용자 설정 핸들러 묶음(`SW_USER_SETTINGS_HANDLER_SET( Audio, … )`). 전용 서버는 오디오 폴더를 짓지 않아 칸이 모두 빈다.
+     *          볼륨 · 음소거 · 스피커 모드는 사용자 설정 핸들러 묶음(`UserSettingsHandlerSetAutoRegister`). 전용 서버는 오디오 폴더를 짓지 않아 칸이 모두 빈다.
      */
     REFLECT( DevReflect )
     class SW_API AudioSubsystem final : public Subsystem
@@ -405,8 +405,8 @@ namespace sw
 
     /**
      * @struct AudioBackendAutoRegister
-     * @brief 플랫폼 장치 백엔드가 스스로 오르는 정적 등록자입니다(`SW_REGISTER_AUDIO_BACKEND` — RHI 백엔드의 `RHIStaticBackendAutoRegister` 와 같은 모양).
-     * @details 플랫폼 백엔드 파일(`Audio/Windows/` · `Audio/Linux/` · `Audio/Android/`)이 그 플랫폼 클라이언트 빌드에서만 등록자를 둔다 — 고르는 쪽(`AudioSubsystem::create`)에는 `#if` 가 없다.
+     * @brief 플랫폼 장치 백엔드가 스스로 오르는 정적 등록자입니다(RHI 백엔드의 `RHIStaticBackendAutoRegister` 와 같은 모양).
+     * @details 플랫폼 백엔드 파일(`Audio/Windows/` · `Audio/Linux/` · `Audio/Android/`)이 그 플랫폼 클라이언트 빌드에서만 이 형식의 `const` 객체 하나를 둔다 — 고르는 쪽(`AudioSubsystem::create`)에는 `#if` 가 없다.
      *          정적 초기화 때 머리에 이어 붙는다(배포의 정적 링크는 Engine 을 통째로 넣는다 — `cmake/Modules/Build/ExecutableTargets.cmake`).
      */
     struct SW_API AudioBackendAutoRegister
@@ -416,7 +416,7 @@ namespace sw
         const AudioBackendAutoRegister* _pNext;
 
         AudioBackendAutoRegister( const utf8* pName, AudioOutputDeviceCreateFunction pCreate );
-        /** @brief 장치 @p TBackend 를 만드는 함수입니다(`SW_REGISTER_AUDIO_BACKEND` 가 넘긴다). */
+        /** @brief 장치 @p TBackend 를 만드는 함수입니다(생성자의 `pCreate` 로 넘긴다). */
         template <typename TBackend>
         static unique_ptr<IAudioOutputDevice> createBackend( AudioSubsystem& service )
         {
@@ -424,12 +424,3 @@ namespace sw
         }
     };
 } // namespace sw
-
-/**
- * @brief 오디오 출력 장치 @p Type(`IAudioOutputDevice` 파생, `AudioSubsystem&` 하나를 받는 생성자)을 등록합니다. 그 백엔드의 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
- */
-#define SW_REGISTER_AUDIO_BACKEND( Type )                                 \
-    const ::sw::AudioBackendAutoRegister s_audioBackendAutoRegister##Type \
-    {                                                                     \
-        #Type, &::sw::AudioBackendAutoRegister::createBackend<Type>       \
-    }

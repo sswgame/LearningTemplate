@@ -88,8 +88,8 @@ namespace sw
 
     /**
      * @struct UIAccessibilityBridgeAutoRegister
-     * @brief 플랫폼 브리지가 스스로 오르는 정적 등록자입니다(`SW_REGISTER_UI_ACCESSIBILITY_BRIDGE`). 정적 초기화 때 머리에 이어 붙는다.
-     * @details 플랫폼 브리지 파일(`Accessibility/Windows/` · `Accessibility/Linux/`)이 그 플랫폼 클라이언트 빌드에서만 등록자를 둔다.
+     * @brief 플랫폼 브리지가 스스로 오르는 정적 등록자입니다. 정적 초기화 때 머리에 이어 붙는다.
+     * @details 플랫폼 브리지 파일(`Accessibility/Windows/` · `Accessibility/Linux/`)이 그 플랫폼 클라이언트 빌드에서만 이 형식의 `const` 객체 하나를 둔다.
      */
     struct SW_API UIAccessibilityBridgeAutoRegister
     {
@@ -102,12 +102,3 @@ namespace sw
         UIAccessibilityBridgeAutoRegister( const utf8* pName, CreateFunction pCreate );
     };
 } // namespace sw
-
-/**
- * @brief 플랫폼 브리지를 만드는 함수 @p pCreate(`CreateFunction` 모양)를 이름 @p Name 으로 등록합니다. 그 브리지의 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
- */
-#define SW_REGISTER_UI_ACCESSIBILITY_BRIDGE( Name, pCreate )                          \
-    const ::sw::UIAccessibilityBridgeAutoRegister s_uiAccessibilityBridgeAutoRegister \
-    {                                                                                 \
-        Name, pCreate                                                                 \
-    }

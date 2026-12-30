@@ -1,6 +1,6 @@
 /**
  * @file LayoutSchemaMigration.h
- * @brief 스키마 결합형 바이트의 마이그레이션 표입니다(`SW_LAYOUT_SCHEMA_MIGRATION`). 등록하는 .cpp 와 `LayoutSerializer.cpp` 만 읽는다.
+ * @brief 스키마 결합형 바이트의 마이그레이션 표입니다(`SW_STATIC_REGISTRATION`). 등록하는 .cpp 와 `LayoutSerializer.cpp` 만 읽는다.
  * @details `LayoutSerializer.h` 는 넷 · 롤백 · 상태 헤더 여럿이 읽어 등록 표 헤더를 끌지 않게 여기 따로 둔다.
  */
 #pragma once
@@ -17,12 +17,12 @@ namespace sw
      * @struct LayoutSchemaMigration
      * @brief 스키마 결합형 바이트의 마이그레이션 하나 — (타입 정규 이름, 기록된 스키마 해시)의 바이트를 지금 타입으로 읽는 함수입니다(등록 항목).
      * @details 스키마 해시가 다르면 `LayoutSerializer::read` 가 이 표를 보고, 없으면 `SchemaMismatch` 로 거절한다. 같은 (타입, 해시) 두 번 등록은 거절한다.
-     *          스키마 결합형은 같은 빌드끼리의 바이트라 보통 마이그레이션이 없다 — 판 사슬(`SW_TYPE_VERSION_PATCH`)이 아니라 해시 하나에서 지금으로 바로 가는 까닭이다
+     *          스키마 결합형은 같은 빌드끼리의 바이트라 보통 마이그레이션이 없다 — 판 사슬(`FormatUpgradeStep::makeTypePatch`)이 아니라 해시 하나에서 지금으로 바로 가는 까닭이다
      *          (언리얼 `FRepLayout` 은 같은 빌드만 받고, 옛 데이터는 자기 기술형이 맡는다).
      */
     struct SW_API LayoutSchemaMigration
     {
-        /** @brief `SW_LAYOUT_SCHEMA_MIGRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
         using AutoRegister = NamedEntryAutoRegister<LayoutSchemaMigration>;
 
         static constexpr const utf8* kEntryType = "Layout schema migration";
@@ -41,6 +41,3 @@ namespace sw
         [[nodiscard]] static const LayoutSchemaMigration* find( const hashed_string& typeFullyQualifiedName, uint64 fromSchemaHash );
     };
 } // namespace sw
-
-/** @brief 타입 @p typeFullyQualifiedName(글)의 옛 스키마 해시 @p fromSchemaHash 바이트를 읽는 마이그레이션 @p pFunction(`LayoutSchemaMigrationFunction`)을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). */
-#define SW_LAYOUT_SCHEMA_MIGRATION( id, typeFullyQualifiedName, fromSchemaHash, pFunction ) SW_STATIC_REGISTRATION( LayoutSchemaMigration, id, typeFullyQualifiedName, fromSchemaHash, pFunction )

@@ -30,7 +30,7 @@ namespace sw
         /// 그림자 맵 한 변의 상한 — 밉 상한을 넘는 한 변은 첨부를 만들지 못한다.
         constexpr int32 kMaxShadowMapResolution = static_cast<int32>( 1u << ( constant::render::kMaxTextureMipCount - 1 ) );
 
-        // --- 렌더 품질 · 성능 설정(그림은 같거나 품질만 다르다 — 배포에도 있다). 진단 · 비교 스위치는 개발 도구가 사본을 덮는다(`SW_RENDER_FRAME_SETTINGS_OVERRIDE`) ---
+        // --- 렌더 품질 · 성능 설정(그림은 같거나 품질만 다르다 — 배포에도 있다). 진단 · 비교 스위치는 개발 도구가 사본을 덮는다(`RenderFrameSettings::AutoRegister`) ---
 
         /**
          * @brief `-gv_occlusionCulling=1`: GPU 컬링이 지난 프레임 장면 깊이로 가려진 인스턴스를 거릅니다(가림 타일). 컬링이 없는 백엔드(DX11)는 보지 않습니다.

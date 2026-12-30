@@ -139,7 +139,7 @@ namespace sw
         };
     } // namespace
 
-    SW_USER_SETTINGS_HANDLER_SET( Audio, &AudioSubsystemInternal::registerUserSettingsHandlers );
+    const UserSettingsHandlerSetAutoRegister s_audioUserSettingsHandlerSetAutoRegister{ "Audio", &AudioSubsystemInternal::registerUserSettingsHandlers };
 
     AudioBackendAutoRegister::AudioBackendAutoRegister( const utf8* pName, AudioOutputDeviceCreateFunction pCreate )
         : _pName{ pName }

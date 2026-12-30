@@ -156,11 +156,15 @@ class LintRuleTest(unittest.TestCase):
     def test_shared_module_part_used_by_one_rule_widens_one_rule(self) -> None:
         """여러 규칙이 import 하는 모듈에서 한 규칙만 쓰는 정의를 고치면 그 규칙이 저장소 전체를 보고, 함께 쓰는 정의면 아무도 넓히지 않는다."""
         map_rule = find_rules(PROJECT_ROOT)
+        # 이 파일의 표본 규칙(`WordRule`)은 빼고 센다. 이 파일은 `lint.lint` 를 import 해 그것이 거쳐 쓰는 정의가 모두 한 번 더 세어진다.
+        with mock.patch.object(LintRule, "__subclasses__", return_value=[type(rule) for rule in map_rule.values()]):
+            counter = lint_rule.count_definition_users.__wrapped__()
         for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", ["code-patterns"]), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
                                           ("Scripts/common/content_layout.py", "find_scenario_uses", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
                                           ("Scripts/common/cpp_text.py", "strip_comments_and_strings", [])):
-            with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})):
-                self.assertIn((path, name), lint_rule.count_definition_users())
+            with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})), \
+                    mock.patch.object(lint_rule, "count_definition_users", return_value=counter):
+                self.assertIn((path, name), counter)
                 self.assertEqual([rule.id for rule in map_rule.values() if rule.touches_own_code(LintScope((path,), (), False))], list_expected)
 
     def test_changed_definitions_ignore_comments(self) -> None:

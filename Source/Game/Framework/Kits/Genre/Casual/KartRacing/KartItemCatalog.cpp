@@ -160,7 +160,7 @@ namespace sw
         return bValid && GameDataXML::validateAdded( addRankTable( range._fromPlace, range._toPlace, listEntry ), context );
     }
 
-    SW_GAME_ITEM_FRAGMENT( KartItem, KartItemFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, KartItem, ItemFragmentRegistration::of<KartItemFragment>() );
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartItemCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( KartItemCatalog, KartItemCatalog, SW_KIT_API, KartItemCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<KartItemCatalog>( MemoryTag::Game ) ) );

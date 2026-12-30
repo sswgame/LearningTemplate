@@ -3,7 +3,7 @@
  * @brief 레코드 표(`ServiceRecordTable` — `ServiceStore.h`)의 바이트 코덱입니다. 표에 레코드를 쓰고 읽는 TU 가 이 헤더를 읽는다(이름만 넘기는 TU 는 읽지 않아도 된다).
  * @details 표 종류는 넷이다.
  *          - `ServiceRecordTable<T>`: `REFLECT` 레코드 하나(`ServiceRecordUtil` — 판 머리, 자기 기술형 A, 모르는 칸 보존, 선언 범위 검사). 판은 레코드 타입의 `REFLECT( Version )`
- *            하나이고(출시 전이라 모두 0), 칸 추가 · 삭제는 판 없이 읽힌다. 뜻을 바꿀 때만 판을 올리고 `SW_TYPE_VERSION_PATCH` 로 옛 판을 올린다.
+ *            하나이고(출시 전이라 모두 0), 칸 추가 · 삭제는 판 없이 읽힌다. 뜻을 바꿀 때만 판을 올리고 `FormatUpgradeStep::makeTypePatch` 로 옛 판을 올린다.
  *          - `ServiceIndexTable`: 값 없는 줄(키가 곧 내용 — TTL 색인 · 역방향 색인 · 차지 표시).
  *          - `ServiceLinkTable`: 다른 레코드의 id 하나(게스트 → 계정, 계정 → 세션). 0 과 깨진 값은 오류다.
  *          - `ServiceOpaqueTable`: 이 서버가 뜻을 읽지 않는 바이트(봉인된 비밀 · 저장해 둔 응답).

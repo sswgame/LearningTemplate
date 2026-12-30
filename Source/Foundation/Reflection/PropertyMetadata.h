@@ -33,7 +33,7 @@ namespace sw
         /**
          * @brief `REFLECT( Version = N )` 의 저장 판입니다. 적지 않으면 첫 판(0)이다.
          * @details 판은 타입 한 곳에 둔다(ezEngine 의 타입 판 · 언리얼 `FCustomVersion` 자리). 이 타입을 싣는 그릇(상태 바이트 · 서비스 레코드)은 그릇마다 판을 따로 두지 않고
-         *          이 값을 머리에 싣고, 옛 판은 이 타입에 등록한 패치 사슬(`SW_TYPE_VERSION_PATCH`)이 올린다.
+         *          이 값을 머리에 싣고, 옛 판은 이 타입에 등록한 패치 사슬(`FormatUpgradeStep::makeTypePatch`)이 올린다.
          */
         uint32 _version;
 

@@ -554,5 +554,5 @@ namespace sw
         return performance.GlitchesSinceEngineStarted + _impl->_renderThread.getUnderrunCount();
     }
 
-    SW_REGISTER_AUDIO_BACKEND( XAudio2AudioBackend ); // Windows 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
+    const AudioBackendAutoRegister s_xAudio2AudioBackendAutoRegister{ "XAudio2AudioBackend", &AudioBackendAutoRegister::createBackend<XAudio2AudioBackend> }; // Windows 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
 } // namespace sw

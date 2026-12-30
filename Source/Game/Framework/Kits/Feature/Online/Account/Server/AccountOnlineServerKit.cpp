@@ -203,5 +203,5 @@ namespace sw
 
     SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevExtension, "the Account kit development settings (_bLightPasswordHash, _listSeedTestAccount, empty _ticketKeySecretEnvironment; DevFeature_Server_Account)" )
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( AccountOnlineServerKit, OnlineServerKitName::kAccount );
+    const OnlineServerKitAutoRegister<AccountOnlineServerKit> s_accountOnlineServerKitAutoRegister{ OnlineServerKitName::kAccount };
 } // namespace sw

@@ -424,7 +424,7 @@ namespace sw::editor
     } // namespace
 
     SW_GAME_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface", SW_MODIFIER_CONFORM );
-    SW_GAME_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORM_MULTI );
+    const MeshModifierRegistration s_conformMultiRegistration{ "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORM_MULTI };
 } // namespace sw::editor
 
 #include "ConformModifier.cpp.gen.inl"

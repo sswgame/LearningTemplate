@@ -1,6 +1,6 @@
 /**
  * @file CanvasOverlays.h
- * @brief 캔버스(런타임 UI) 위에 겹쳐 칠하는 등록입니다 — 칠하는 쪽이 `SW_CANVAS_OVERLAY` 한 줄로 스스로 등록하고, 패킷의 캔버스 채우기는 등록을 순서대로 돌기만 합니다.
+ * @brief 캔버스(런타임 UI) 위에 겹쳐 칠하는 등록입니다 — 칠하는 쪽이 `SW_STATIC_REGISTRATION` 한 줄로 스스로 등록하고, 패킷의 캔버스 채우기는 등록을 순서대로 돌기만 합니다.
  * @details 디버그 드로우 겹치기 · 캔버스 테스트 그림 같은 개발 겹치기는 개발 도구(`Dev/Tools/Client`)가 등록한다 — 엔진은 무엇이 붙었는지 모르고, 배포본에는 등록이 없어 사본도 만들지 않는다.
  *          예전에는 패킷 채우기가 두 개발 스위치를 직접 읽었다. 언리얼 `UDebugDrawService::Register`(뷰포트 위 디버그 칠하기 등록)와 같은 자리다.
  *          등록마다 칠할 층(`CanvasOverlayLayer`)을 밝힌다: 개발 그림(디버그 드로우)은 사진 캡처 뒤의 개발 겹치기 층 — 스크린샷 · 골든에 들지 않는다(유니티 기즈모가
@@ -85,7 +85,7 @@ namespace sw
     /** @struct CanvasOverlayRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct CanvasOverlayRegistration
     {
-        /** @brief `SW_CANVAS_OVERLAY` 가 두는 정적 등록자입니다. */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
         using AutoRegister = NamedEntryAutoRegister<CanvasOverlayRegistration>;
 
         static constexpr const utf8* kEntryType = "canvas overlay";
@@ -115,7 +115,3 @@ namespace sw
         SW_API static void paintAll( const CanvasOverlayContext& context, CanvasOverlayTarget& target );
     };
 } // namespace sw
-
-/** @brief 캔버스 겹치기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_CANVAS_OVERLAY( id, pName, order, layer, pFunction ) \
-    SW_STATIC_REGISTRATION( CanvasOverlayRegistration, id, pName, order, layer, pFunction )

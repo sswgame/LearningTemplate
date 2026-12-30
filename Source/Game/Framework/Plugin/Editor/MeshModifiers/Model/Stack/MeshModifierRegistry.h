@@ -24,6 +24,7 @@ namespace sw::editor
      * @struct MeshModifierRegistration
      * @brief 모디파이어 종류 하나의 등록 항목입니다. 모듈을 올릴 때 목록에 오르고(`attach`, 등록을 소유하는 구독을 든다) 내리기 전에 그 구독을 놓아 빠집니다(`detach`).
      * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectAutoRegister`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
+     *          같은 형식을 시작 값만 바꿔 다른 id 로 올릴 때(3ds Max FFD 2x2x2 · 3x3x3 · 4x4x4)는 값만 다른 파생 형식을 만들지 않고, 만드는 함수를 넘긴 `const` 객체를 모디파이어 .cpp 에 직접 둔다.
      */
     struct MeshModifierRegistration final : ModuleObjectAutoRegister
     {
@@ -41,7 +42,7 @@ namespace sw::editor
         void detach( const ISubsystemLocator& scope ) override;
 
     private:
-        Subscription _subscription; ///< 목록에 오른 등록. 목록이 먼저 사라지면(종료) 구독이 무효가 되어 놓을 것이 없다
+        mutable Subscription _subscription; ///< 목록에 오른 등록(등록 객체는 `const` 라 이 칸만 `mutable` 이다). 목록이 먼저 사라지면(종료) 구독이 무효가 되어 놓을 것이 없다
     };
 
     /** @brief 등록 목록을 읽고 모디파이어를 만드는 도우미입니다. */
@@ -62,16 +63,8 @@ namespace sw::editor
  * @param pCategory 패널 추가 메뉴 묶음
  * @param gpuType GPU 프로그램의 종류 번호(`SW_MODIFIER_*`) 또는 CPU 전용 · 묶음이면 `nullopt`. 빼면 컴파일되지 않는다
  */
-#define SW_GAME_MESH_MODIFIER( TModifier, pID, pDisplayName, pCategory, gpuType ) \
-    SW_GAME_MESH_MODIFIER_PRESET( TModifier, pID, pDisplayName, pCategory, []() -> ::sw::unique_ptr<::sw::editor::MeshModifier> { return ::sw::make_unique<TModifier>(); }, gpuType )
-
-/**
- * @brief 같은 모디파이어 형식을 시작 값만 바꿔 다른 id 로 하나 더 등록합니다(3ds Max FFD 2x2x2 · 3x3x3 · 4x4x4 처럼). 값만 다른 파생 형식을 만들지 않으려고 둔다.
- * @param Tag 등록 객체 이름의 꼬리(파일 안에서 유일)
- * @param pCreateFn 시작 값을 넣어 모디파이어를 만드는 `MeshModifierCreateFunction`
- */
-#define SW_GAME_MESH_MODIFIER_PRESET( Tag, pID, pDisplayName, pCategory, pCreateFn, gpuType ) \
-    static ::sw::editor::MeshModifierRegistration sw_meshModifierRegistration_##Tag           \
-    {                                                                                         \
-        pID, pDisplayName, pCategory, pCreateFn, gpuType                                      \
+#define SW_GAME_MESH_MODIFIER( TModifier, pID, pDisplayName, pCategory, gpuType )                                                              \
+    static const ::sw::editor::MeshModifierRegistration sw_meshModifierRegistration_##TModifier                                                \
+    {                                                                                                                                          \
+        pID, pDisplayName, pCategory, []() -> ::sw::unique_ptr<::sw::editor::MeshModifier> { return ::sw::make_unique<TModifier>(); }, gpuType \
     }

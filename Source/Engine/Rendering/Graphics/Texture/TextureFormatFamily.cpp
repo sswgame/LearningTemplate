@@ -32,7 +32,7 @@ namespace sw
             };
 
             /**
-             * @brief 묶음마다 쿠킹 변형 접미사입니다. 곁 파일 등록(`SW_ASSET_COMPANION`, 정적 등록)과 "이미 변형인가" 판정, 표 풀기가 이 목록 하나를 읽는다.
+             * @brief 묶음마다 쿠킹 변형 접미사입니다. 곁 파일 등록(`AssetCompanionRule`, 정적 등록)과 "이미 변형인가" 판정, 표 풀기가 이 목록 하나를 읽는다.
              * @details 곁 파일 규칙은 설정을 읽기 전에 등록되므로 접미사는 표가 아니라 코드가 정한다. Godot 도 형식 접미사(`.s3tc.ctex` · `.etc2.ctex`)를 엔진 코드에 둔다.
              */
             static constexpr FamilyVariant kArrFamilyVariant[] = {
@@ -230,6 +230,6 @@ namespace sw
     }
 
     // 쿠킹 변형은 칸이 아니라 이름 규칙으로 찾는다. 원본 DDS 가 쓰이면 곁에 있는 변형을 함께 담는다(접미사가 있는 묶음마다 하나).
-    SW_ASSET_COMPANION( TextureFormatASTC, &TextureFormatFamilyInternal::makeVariantCompanion<1> );
-    SW_ASSET_COMPANION( TextureFormatETC2, &TextureFormatFamilyInternal::makeVariantCompanion<2> );
+    SW_STATIC_REGISTRATION( AssetCompanionRule, TextureFormatASTC, "TextureFormatASTC", &TextureFormatFamilyInternal::makeVariantCompanion<1> );
+    SW_STATIC_REGISTRATION( AssetCompanionRule, TextureFormatETC2, "TextureFormatETC2", &TextureFormatFamilyInternal::makeVariantCompanion<2> );
 } // namespace sw

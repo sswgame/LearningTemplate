@@ -84,7 +84,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
 - 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
 - 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식은 주인 형식에 선언과 `kExtension` 을 하나씩 둔다. 게임이 남기는 바이트(세이브 · 상태 · 리플레이 · 세션 스냅샷 · 저장소 레코드)는 `static constexpr StateFormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)이고 판은 올리기 단계 배열의 길이다(숫자 판은 컴파일 오류, `StateIO` 는 이 형식만 받는다). 다시 만드는 바이트(쿠킹 에셋 · 캐시 · 도구 상태)는 `FormatDesc` 이고 숫자를 올린다. 머리 쓰기 · 검사 · 거절은 `FormatDesc` 가 맡고, 손으로 짠 매직 · 버전 비교는 금지.
-- 판의 첫 값은 0 이다. 배포 전에는 옛 판을 읽는 이전 경로(판 분기 · 올리기 단계 · `SW_TYPE_VERSION_PATCH` · `SW_ASSET_FORMAT_UPGRADE`)를 두지 않고 옛 파일은 오류로 멈춘다. 판은 정하는 방식으로 가른다.
+- 판의 첫 값은 0 이다. 배포 전에는 옛 판을 읽는 이전 경로(판 분기 · 올리기 단계 · `FormatUpgradeStep::makeTypePatch` · `FormatUpgradeStep::makeAssetXML`)를 두지 않고 옛 파일은 오류로 멈춘다. 판은 정하는 방식으로 가른다.
   - 게임이 남기는 형식(`StateFormatDesc`)과 리플렉션 타입의 판(`REFLECT( Version )`)은 배포 전 0 이고 바이트가 바뀌어도 올리지 않는다(보관하는 옛 파일이 없다). 0 이 아닌 값은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만(사용자 결정).
   - 다시 만들 수 있는 파생 데이터의 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDesc::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
@@ -305,5 +305,5 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 2. **한 사실을 두 곳이 안다**: 주인 하나, 다른 쪽은 읽는다.
 3. **실패 · 잘림을 값으로 돌려주지 않는다**: `sw::expected` / `[[nodiscard]]`.
 4. **빼먹어도 컴파일되는 플랫폼 훅**: 순수 가상.
-5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`, `StateFormatDesc` 단계, `SW_ASSET_FORMAT_UPGRADE`(배포부터. 배포 전 판은 [Constants](#constants), `serialization-compat-check` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )`.
+5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `FormatUpgradeStep::makeTypePatch`, `StateFormatDesc` 단계, `FormatUpgradeStep::makeAssetXML`(배포부터. 배포 전 판은 [Constants](#constants), `serialization-compat-check` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )`.
 6. **호출 순서 규칙으로 다루는 상태 변화**: 상태를 다음 단계가 읽는 값에 담는다.

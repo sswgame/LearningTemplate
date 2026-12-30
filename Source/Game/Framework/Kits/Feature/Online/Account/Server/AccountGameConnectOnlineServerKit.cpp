@@ -120,5 +120,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( AccountGameConnectOnlineServerKit, OnlineServerKitName::kGameConnect );
+    const OnlineServerKitAutoRegister<AccountGameConnectOnlineServerKit> s_accountGameConnectOnlineServerKitAutoRegister{ OnlineServerKitName::kGameConnect };
 } // namespace sw

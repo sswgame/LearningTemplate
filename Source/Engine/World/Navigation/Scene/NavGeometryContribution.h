@@ -3,7 +3,7 @@
  * @brief 메시 · 강체로 모양을 알 수 없는 것이 내비메시 베이크 기하를 직접 내는 두 길입니다 — 컴포넌트 종류마다 두는 함수의 레지스트리(`NavGeometryContribution`)와 컴포넌트가 내보내는 인터페이스(`INavGeometrySource`).
  * @details 종류 레지스트리는 위층 컴포넌트(지형 높이장)가 등록합니다. 기하 모으기(`NavGeometryCollector`)는 오브젝트를 훑다가 등록된 종류의 컴포넌트를 만나면 그 함수를 부릅니다. 런타임 베이크와 쿠킹이 같은 길을
  *          지나므로 플레이 전(쿠킹)에도 들어갑니다. 내비게이션(Object 층)은 위층 타입(Environment)을 include 하지 않고, 위층이 자기 .cpp 에서
- *          `SW_NAV_GEOMETRY_CONTRIBUTOR` 한 줄로 등록합니다 — `SW_SCENE_SUBSYSTEM` 와 같은 방향입니다.
+ *          `SW_STATIC_REGISTRATION` 한 줄로 등록합니다 — `SW_SCENE_SUBSYSTEM` 와 같은 방향입니다.
  *          언리얼 `INavRelevantInterface::GetNavigationData`(컴포넌트가 내비 기하를 낸다)에 해당합니다.
  *
  *          `INavGeometrySource`(그 오브젝트의 기하를 대신 내는 컴포넌트의 포트, 파괴 오브젝트)와 다른 점: 이것은 종류 단위 규칙이고,
@@ -72,7 +72,7 @@ namespace sw
     /** @struct NavGeometryContribution @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct NavGeometryContribution
     {
-        /** @brief `SW_NAV_GEOMETRY_CONTRIBUTOR` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
         using AutoRegister = NamedEntryAutoRegister<NavGeometryContribution>;
 
         static constexpr const utf8* kEntryType = "Nav geometry contributor";
@@ -87,10 +87,3 @@ namespace sw
         SW_API static RegistrationList<const NavGeometryContribution>& getEntries();
     };
 } // namespace sw
-
-/**
- * @brief 컴포넌트 종류 @p Type 의 베이크 기하 함수 @p function(`NavGeometryContributeFunction`)을 등록합니다(그 기능의 .cpp, 파일 범위, `namespace sw` 안).
- *        @p Type 은 리플렉션 타입이어야 합니다(`TypeCastUtil::findStaticType<Type>()`).
- */
-#define SW_NAV_GEOMETRY_CONTRIBUTOR( Type, function ) \
-    SW_STATIC_REGISTRATION( NavGeometryContribution, Type, #Type, []() { return ::sw::TypeCastUtil::findStaticType<Type>(); }, function );

@@ -1,7 +1,7 @@
 /**
  * @file AudioDumpSubsystem.cpp
  * @brief `-gv_audioDumpPath=<파일>.wav` — 장치 없는 오프라인 렌더를 스트림이 끝날 때(서비스를 내릴 때 · 레이아웃을 바꿀 때) WAV(채널 마스크 포함, 최대 60 초)로 남기는 개발 리스너입니다.
- * @details 개발 도구 소스다(DevTools — 배포 구성이 짓지 않는다. 언리얼 Developer 모듈 자리). 오디오 서비스는 이 파일을 모르고 렌더한 블록을 리스너 등록(`SW_AUDIO_RENDER_LISTENER`)에 넘길 뿐이다.
+ * @details 개발 도구 소스다(DevTools — 배포 구성이 짓지 않는다. 언리얼 Developer 모듈 자리). 오디오 서비스는 이 파일을 모르고 렌더한 블록을 리스너 등록(`AudioRenderListenerRegistration`)에 넘길 뿐이다.
  *          5.1 · 7.1 의 결정적 오프라인 렌더를 파일로 남겨 분석할 때 쓴다(언리얼 `ISubmixBufferListener` 로 마스터 출력을 녹음하는 자리).
  */
 #include "pch.h"
@@ -85,5 +85,5 @@ namespace sw
         AudioDumpListener s_audioDumpListener;
     } // namespace
 
-    SW_AUDIO_RENDER_LISTENER( AudioDump, "AudioDump", &s_audioDumpListener );
+    SW_STATIC_REGISTRATION( AudioRenderListenerRegistration, AudioDump, "AudioDump", &s_audioDumpListener );
 } // namespace sw

@@ -181,7 +181,7 @@ namespace sw
 
         /**
          * @class AnimationRewindHook
-         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`SW_ANIMATION_FRAME_HOOK`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
+         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`AnimationFrameHookRegistration`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
          *        평가 뒤에 이번 프레임을 기록합니다.
          */
         class AnimationRewindHook final : public IAnimationFrameHook
@@ -310,7 +310,7 @@ namespace sw
         return &getFrame( low > 0 ? low - 1 : 0 );
     }
 
-    SW_ANIMATION_FRAME_HOOK( AnimationRewind, AnimationRewindHook::kHookName, &createRewindHook );
+    SW_STATIC_REGISTRATION( AnimationFrameHookRegistration, AnimationRewind, AnimationRewindHook::kHookName, &createRewindHook );
 
     AnimationRewindRecorder* AnimationRewindRecorder::find( AnimationSubsystem& system )
     {

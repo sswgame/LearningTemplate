@@ -151,7 +151,7 @@ namespace
 } // namespace
 
 /**
- * @brief [LayoutSerializerTest] 스키마 해시 식의 값을 고정한다. 세이브 머리와 마이그레이션 표(`SW_LAYOUT_SCHEMA_MIGRATION`)가 이 값을 기록한다
+ * @brief [LayoutSerializerTest] 스키마 해시 식의 값을 고정한다. 세이브 머리와 마이그레이션 표(`LayoutSchemaMigration`)가 이 값을 기록한다
  * @details 판(8 바이트), 정규 글(길이 없이), 중첩 해시(8 바이트)를 FNV-1a 64 로 차례로 접은 값이다. 해시 빌더를 고쳐 값이 움직이면 옛 세이브가 모두 `SchemaMismatch` 가 된다.
  */
 SW_TEST_CASE( LayoutSerializerTest, SchemaHashFormulaIsPinned )
@@ -396,7 +396,7 @@ SW_TEST_CASE( LayoutSerializerTest, DurationFieldReadsAsKeyUnitNumber )
     SW_EXPECT_EQUAL( int64( 16'700'000 ), sample._timeout.toNanoseconds() );
 }
 
-SW_LAYOUT_SCHEMA_MIGRATION( layoutSampleStatOld, "sw::LayoutSampleStat", kLayoutSampleStatOldHash, &readLayoutSampleStatOld );
+SW_STATIC_REGISTRATION( LayoutSchemaMigration, layoutSampleStatOld, "sw::LayoutSampleStat", kLayoutSampleStatOldHash, &readLayoutSampleStatOld );
 
 /**
  * @brief [LayoutSerializerTest] 다른 스키마 해시의 바이트는 (타입, 해시)에 등록한 마이그레이션으로 읽고, 마이그레이션이 없는 해시는 `SchemaMismatch` 로 거절하며 대상은 그대로다(감사 11)

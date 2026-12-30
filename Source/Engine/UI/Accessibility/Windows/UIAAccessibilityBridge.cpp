@@ -663,5 +663,5 @@ namespace sw
         return make_unique<Bridge>( ui, window );
     }
 
-    SW_REGISTER_UI_ACCESSIBILITY_BRIDGE( "UIAutomation", &UIAAccessibility::createBridge ); // Windows 클라이언트의 브리지(`UIAccessibilityBridgeFactory` 가 등록표에서 고른다)
+    const UIAccessibilityBridgeAutoRegister s_uiAutomationBridgeAutoRegister{ "UIAutomation", &UIAAccessibility::createBridge }; // Windows 클라이언트의 브리지(`UIAccessibilityBridgeFactory` 가 등록표에서 고른다)
 } // namespace sw

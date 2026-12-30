@@ -53,8 +53,7 @@ namespace
     }
 } // namespace
 
-SW_TYPE_VERSION_PATCH( serviceRecordTest0To1, "sw::ServiceRecordTestRecord", 0, 1,
-                       (&ServiceRecordUtil::upgradeRecordBody<ServiceRecordTestShape0, ServiceRecordTestRecord, &ServiceRecordUtilTestPatches::convertShape0>));
+SW_STATIC_REGISTRATION( FormatUpgradeStep, serviceRecordTest0To1, FormatUpgradeStep::makeTypePatch<&ServiceRecordUtil::upgradeRecordBody<ServiceRecordTestShape0, ServiceRecordTestRecord, &ServiceRecordUtilTestPatches::convertShape0>>( "sw::ServiceRecordTestRecord", 0 ) );
 
 /**
  * @brief [ServiceRecordUtilTest] 판은 레코드 타입의 `REFLECT( Version )` 이고, 쓴 레코드는 그 판으로 다시 읽힌다

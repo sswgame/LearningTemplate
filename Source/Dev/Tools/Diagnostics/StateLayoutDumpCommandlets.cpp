@@ -68,5 +68,5 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( stateLayouts, "StateLayouts", CommandletPriority::kStateLayouts, SubsystemHostMask::All, Direct, Any, &StateLayoutDumpCommandletsInternal::isRequested, &StateLayoutDumpCommandletsInternal::run );
+    SW_STATIC_REGISTRATION( CommandletRegistration, stateLayouts, "StateLayouts", CommandletPriority::kStateLayouts, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &StateLayoutDumpCommandletsInternal::isRequested, &StateLayoutDumpCommandletsInternal::run );
 } // namespace sw

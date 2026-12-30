@@ -31,10 +31,10 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_ITEM_FRAGMENT( ExtractionRaidAmmo, ExtractionRaidAmmoFragment );
-    SW_GAME_ITEM_FRAGMENT( ExtractionRaidArmor, ExtractionRaidArmorFragment );
-    SW_GAME_ITEM_FRAGMENT( ExtractionRaidWeapon, ExtractionRaidWeaponFragment );
-    SW_GAME_ITEM_FRAGMENT( ExtractionRaidHeal, ExtractionRaidHealFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, ExtractionRaidAmmo, ItemFragmentRegistration::of<ExtractionRaidAmmoFragment>() );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, ExtractionRaidArmor, ItemFragmentRegistration::of<ExtractionRaidArmorFragment>() );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, ExtractionRaidWeapon, ItemFragmentRegistration::of<ExtractionRaidWeaponFragment>() );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, ExtractionRaidHeal, ItemFragmentRegistration::of<ExtractionRaidHealFragment>() );
 
     string ExtractionRaidRules::makeGearLayout() const
     {

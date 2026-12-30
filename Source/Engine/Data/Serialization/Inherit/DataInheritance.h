@@ -206,13 +206,13 @@ namespace sw
 
         /**
          * @brief @p text 의 부모 사슬을 위(부모가 없는 문서)부터 @p text 까지 모읍니다. 칸을 합치지 않습니다.
-         * @details 층마다의 차이가 덮어쓰기가 아니라 쌓임이어서 칸으로 합칠 수 없는 형식의 합치기 함수(`SW_DATA_INHERITANCE_MERGE`)가 쓴다. 순환 · 깊이 초과 · 없는 부모는 `flatten` 과 같은 오류입니다. 형식은 부르는 쪽이 층마다 봅니다.
+         * @details 층마다의 차이가 덮어쓰기가 아니라 쌓임이어서 칸으로 합칠 수 없는 형식의 합치기 함수(`SW_DATA_INHERITANCE_SCHEMA`)가 쓴다. 순환 · 깊이 초과 · 없는 부모는 `flatten` 과 같은 오류입니다. 형식은 부르는 쪽이 층마다 봅니다.
          */
         [[nodiscard]] static bool collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<Layer>& outListLayer );
 
         /** @brief 규칙을 돌려주는 함수입니다. Engine 의 손 XML 형식이 `SW_DATA_INHERITANCE_SCHEMA` 로 올립니다. */
         using MakeSchemaFunction = DataInheritanceSchema ( * )();
-        /** @brief 칸 규칙으로 풀리지 않는 형식의 합치기입니다. @p text 를 사슬 끝까지 합쳐 부모가 없는 한 벌을 씁니다(부모와 루트 형식이 달라도 된다). Engine 형식이 `SW_DATA_INHERITANCE_MERGE` 로 올립니다. */
+        /** @brief 칸 규칙으로 풀리지 않는 형식의 합치기입니다. @p text 를 사슬 끝까지 합쳐 부모가 없는 한 벌을 씁니다(부모와 루트 형식이 달라도 된다). Engine 형식이 `SW_DATA_INHERITANCE_SCHEMA` 로 올립니다. */
         using MergeFunction = bool ( * )( string_view text, string_view sourceName, DataInheritanceSource& source, string& outText );
 
         /**

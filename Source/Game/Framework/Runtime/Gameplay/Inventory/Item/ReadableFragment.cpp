@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_GAME_ITEM_FRAGMENT( Readable, ReadableFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, Readable, ItemFragmentRegistration::of<ReadableFragment>() );
 
     string ReadableFragment::makeVisibleText( int32 level ) const
     {

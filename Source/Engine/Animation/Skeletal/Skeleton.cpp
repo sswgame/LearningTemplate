@@ -440,7 +440,7 @@ namespace sw
         return ReflectedXMLFile::saveDesc( absPath, *this );
     }
 
-    SW_DATA_INHERITANCE_MERGE( SkeletonVariant, &Skeleton::mergeVariantText );
+    SW_DATA_INHERITANCE_SCHEMA( SkeletonVariant, &Skeleton::mergeVariantText );
 
     SW_SHARED_ASSET_CACHE( Skeleton, Skeleton, Skeleton::kAssetType.withLoader( AssetTypeLoader::of<Skeleton>( MemoryTag::Animation ) ) );
 } // namespace sw

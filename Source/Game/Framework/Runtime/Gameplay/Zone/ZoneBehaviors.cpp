@@ -649,13 +649,13 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_ZONE_BEHAVIOR( Action, ZoneActionBehavior );
-    SW_GAME_ZONE_BEHAVIOR( PhysicsField, ZonePhysicsFieldBehavior );
-    SW_GAME_ZONE_BEHAVIOR( Blackboard, ZoneBlackboardBehavior );
-    SW_GAME_ZONE_BEHAVIOR( NeedsEnvironment, ZoneNeedsEnvironmentBehavior );
-    SW_GAME_ZONE_BEHAVIOR( NavArea, ZoneNavAreaBehavior );
-    SW_GAME_ZONE_BEHAVIOR( SurfaceChannel, ZoneSurfaceChannelBehavior );
-    SW_GAME_ZONE_BEHAVIOR( SurfaceStamp, ZoneSurfaceStampBehavior );
+    SW_STATIC_REGISTRATION( ZoneActionBehavior, Action, );
+    SW_STATIC_REGISTRATION( ZonePhysicsFieldBehavior, PhysicsField, );
+    SW_STATIC_REGISTRATION( ZoneBlackboardBehavior, Blackboard, );
+    SW_STATIC_REGISTRATION( ZoneNeedsEnvironmentBehavior, NeedsEnvironment, );
+    SW_STATIC_REGISTRATION( ZoneNavAreaBehavior, NavArea, );
+    SW_STATIC_REGISTRATION( ZoneSurfaceChannelBehavior, SurfaceChannel, );
+    SW_STATIC_REGISTRATION( ZoneSurfaceStampBehavior, SurfaceStamp, );
 } // namespace sw
 
 #include "ZoneBehaviors.cpp.gen.inl"

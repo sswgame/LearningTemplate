@@ -213,5 +213,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( MatchmakingOnlineServerKit, OnlineServerKitName::kMatchmaking );
+    const OnlineServerKitAutoRegister<MatchmakingOnlineServerKit> s_matchmakingOnlineServerKitAutoRegister{ OnlineServerKitName::kMatchmaking };
 } // namespace sw

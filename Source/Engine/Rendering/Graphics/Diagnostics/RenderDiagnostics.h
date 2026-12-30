@@ -1,7 +1,7 @@
 /**
  * @file RenderDiagnostics.h
  * @brief 렌더러 진단 정책입니다 — 진단 패스(셰이더 assert · NaN 감시) · 셰이더 컴파일 옵션 · 검증 수준 · 비교용 생산자 · 진단 보기를 값 하나(`RenderDiagnosticsPolicy`)로 묻는 창구입니다.
- * @details 런타임(RHI · 셰이더 캐시 · 렌더러)은 `RenderDiagnostics::get` 만 묻고 누가 값을 채우는지 모른다. 개발 도구가 `SW_RENDER_DIAGNOSTICS_PROVIDER` 한 줄로
+ * @details 런타임(RHI · 셰이더 캐시 · 렌더러)은 `RenderDiagnostics::get` 만 묻고 누가 값을 채우는지 모른다. 개발 도구가 `RenderDiagnostics::AutoRegister` 객체 하나로
  *          채우는 함수를 붙이고(실행 인자 · 콘솔 · 에디터 창이 바꾸는 개발 변수를 읽는다), 아무것도 붙지 않으면 기본값(진단 없음, GPU 라이트 그리드)이다.
  *          Shipping 은 `get` 이 상수 기본값이라 진단 분기가 접혀 바이너리에서 빠진다. 진단마다 setter · 변수를 늘리지 않고 이 구조체에 칸을 더한다.
  *          스레드: 채우는 함수(개발 변수를 읽는다)는 게임 스레드만 부른다(`publish`). 렌더 스레드 · 기록 워커 · 셰이더 컴파일은 `publish` 가 내보낸
@@ -105,7 +105,7 @@ namespace sw
     class SW_API RenderDiagnostics
     {
     public:
-        /** @brief `SW_RENDER_DIAGNOSTICS_PROVIDER` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
+        /** @brief 채우는 함수를 붙이는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). 개발 도구의 .cpp 가 `const` 객체 하나로 둡니다. */
         using AutoRegister = SubscribeAutoRegister<RenderDiagnostics, RenderDiagnosticsProvider>;
 
         /** @brief 마지막으로 내보낸(`publish`) 진단 정책입니다. 어느 스레드에서든 부른다. 채우는 쪽이 없으면 기본값이고, Shipping 은 늘 기본값(상수)입니다. 실행 중에 바뀐 개발 변수는 다음 `publish`(다음 프레임)부터 든다. */
@@ -134,10 +134,3 @@ namespace sw
         static RenderDiagnosticsPolicy loadPublished();
     };
 } // namespace sw
-
-/** @brief 진단 정책을 채우는 함수를 붙입니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_RENDER_DIAGNOSTICS_PROVIDER( id, provider )                           \
-    static const ::sw::RenderDiagnostics::AutoRegister sw_renderDiagnostics_##id \
-    {                                                                            \
-        provider                                                                 \
-    }

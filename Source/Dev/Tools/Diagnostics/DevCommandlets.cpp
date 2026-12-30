@@ -97,9 +97,8 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( unitTest, "UnitTest", CommandletPriority::kUnitTest, SubsystemHostMask::All, Direct, Any, &DevCommandletsInternal::isUnitTestRequested, &DevCommandletsInternal::runUnitTestTask );
-    SW_COMMANDLET( scenarioPerBackend, "ScenarioPerBackend", CommandletPriority::kScenarioPerBackend, SubsystemHostMask::All, ShadowCopy, Any, &DevCommandletsInternal::isScenarioPerBackendRequested,
-                   &DevCommandletsInternal::runScenarioPerBackendTask );
-    SW_COMMANDLET( reflectionDocs, "ReflectionDocs", CommandletPriority::kReflectionDocs, SubsystemHostMask::All, Direct, Any, &DevCommandletsInternal::isReflectionDocsRequested, &DevCommandletsInternal::runReflectionDocsTask );
-    SW_COMMANDLET( bakeRetarget, "BakeRetarget", CommandletPriority::kBakeRetarget, SubsystemHostMask::All, Direct, Source, &DevCommandletsInternal::isBakeRetargetRequested, &DevCommandletsInternal::runBakeRetargetTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, unitTest, "UnitTest", CommandletPriority::kUnitTest, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &DevCommandletsInternal::isUnitTestRequested, &DevCommandletsInternal::runUnitTestTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, scenarioPerBackend, "ScenarioPerBackend", CommandletPriority::kScenarioPerBackend, SubsystemHostMask::All, ModuleOpenMode::ShadowCopy, CommandletContent::Any, &DevCommandletsInternal::isScenarioPerBackendRequested, &DevCommandletsInternal::runScenarioPerBackendTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, reflectionDocs, "ReflectionDocs", CommandletPriority::kReflectionDocs, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &DevCommandletsInternal::isReflectionDocsRequested, &DevCommandletsInternal::runReflectionDocsTask );
+    SW_STATIC_REGISTRATION( CommandletRegistration, bakeRetarget, "BakeRetarget", CommandletPriority::kBakeRetarget, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Source, &DevCommandletsInternal::isBakeRetargetRequested, &DevCommandletsInternal::runBakeRetargetTask );
 } // namespace sw

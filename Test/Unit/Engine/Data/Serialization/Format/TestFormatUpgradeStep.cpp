@@ -52,8 +52,8 @@ namespace
     };
 } // namespace
 
-SW_ASSET_FORMAT_UPGRADE( formatUpgradeTest0, FormatUpgradeTestSteps::kType, 0, 1, &FormatUpgradeTestSteps::renameSpeed );
-SW_ASSET_FORMAT_UPGRADE( formatUpgradeTest1, FormatUpgradeTestSteps::kType, 1, 2, &FormatUpgradeTestSteps::addRunSpeed );
+SW_STATIC_REGISTRATION( FormatUpgradeStep, formatUpgradeTest0, FormatUpgradeStep::makeAssetXML( FormatUpgradeTestSteps::kType, 0, &FormatUpgradeTestSteps::renameSpeed ) );
+SW_STATIC_REGISTRATION( FormatUpgradeStep, formatUpgradeTest1, FormatUpgradeStep::makeAssetXML( FormatUpgradeTestSteps::kType, 1, &FormatUpgradeTestSteps::addRunSpeed ) );
 
 /**
  * @brief [FormatUpgradeTest] 옛 판을 현재 판까지 한 판씩 순서대로 올린다 — 같은 판은 그대로다

@@ -131,5 +131,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( AdminOnlineServerKit, OnlineServerKitName::kAdmin );
+    const OnlineServerKitAutoRegister<AdminOnlineServerKit> s_adminOnlineServerKitAutoRegister{ OnlineServerKitName::kAdmin };
 } // namespace sw

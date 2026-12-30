@@ -2,7 +2,7 @@
  * @file OnlineClientFactory.h
  * @brief 키트 클라이언트의 정적 등록입니다. 모듈이 올라오면 클라이언트 팩토리가 오르고, 게임 세션(`OnlineSessionSubsystem`)이 올라온 키트의 클라이언트를 만들어 묶습니다.
  * @details 키트는 클라이언트 `.cpp` 에 `SW_GAME_REGISTER_ONLINE_CLIENT( XClient );` 한 줄을 둡니다. 게임은 키트를 매니페스트 의존으로 싣고 `session.get<XClient>()` 만 부르면 되며,
- *          등록을 빠뜨려 응답이 안 오는 길이 없습니다. 서버 키트의 `SW_GAME_REGISTER_ONLINE_SERVER_KIT` 와 같은 모양이고, 언리얼 Online Services 의 인터페이스 등록 자리입니다(기억에 의존).
+ *          등록을 빠뜨려 응답이 안 오는 길이 없습니다. 서버 키트의 `OnlineServerKitAutoRegister` 와 같은 모양이고, 언리얼 Online Services 의 인터페이스 등록 자리입니다(기억에 의존).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -80,16 +80,9 @@ namespace sw
     };
 } // namespace sw
 
-/** @brief 키트 클라이언트 타입을 등록합니다. 그 타입을 정의하는 `.cpp` 의 `namespace sw` 안에서 한 번 씁니다. 등록 전에 타입이 완전해야 하므로 클라이언트 헤더를 include 한 뒤에 씁니다. */
-#define SW_GAME_REGISTER_ONLINE_CLIENT( Type )                                  \
+/** @brief 키트 클라이언트 타입을 등록합니다. 그 타입을 정의하는 `.cpp` 의 `namespace sw` 안에서 한 번 씁니다. 등록 전에 타입이 완전해야 하므로 클라이언트 헤더를 include 한 뒤에 씁니다. 만듦 함수가 따로 있으면 이어 적습니다(`OnlineClientAutoRegister` 의 `pCreate`). */
+#define SW_GAME_REGISTER_ONLINE_CLIENT( Type, ... )                             \
     const ::sw::OnlineClientAutoRegister<Type> s_onlineClientAutoRegister##Type \
     {                                                                           \
-        #Type                                                                   \
-    }
-
-/** @brief `SW_GAME_REGISTER_ONLINE_CLIENT` 와 같고 만듦 함수 @p pCreate 를 받습니다. */
-#define SW_GAME_REGISTER_ONLINE_CLIENT_WITH( Type, pCreate )                    \
-    const ::sw::OnlineClientAutoRegister<Type> s_onlineClientAutoRegister##Type \
-    {                                                                           \
-        #Type, pCreate                                                          \
+        #Type, __VA_ARGS__                                                      \
     }

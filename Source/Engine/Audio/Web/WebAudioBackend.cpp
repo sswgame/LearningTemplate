@@ -219,5 +219,5 @@ namespace sw
         stopOutput();
     }
 
-    SW_REGISTER_AUDIO_BACKEND( WebAudioBackend ); // 웹 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
+    const AudioBackendAutoRegister s_webAudioBackendAutoRegister{ "WebAudioBackend", &AudioBackendAutoRegister::createBackend<WebAudioBackend> }; // 웹 클라이언트의 장치 백엔드(`AudioSubsystem::create` 가 등록표에서 고른다)
 } // namespace sw

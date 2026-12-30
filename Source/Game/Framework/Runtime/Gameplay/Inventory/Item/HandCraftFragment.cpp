@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_GAME_ITEM_FRAGMENT( HandCraft, HandCraftFragment );
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, HandCraft, ItemFragmentRegistration::of<HandCraftFragment>() );
 
     struct HandCraftFragment::QualityResult
     {

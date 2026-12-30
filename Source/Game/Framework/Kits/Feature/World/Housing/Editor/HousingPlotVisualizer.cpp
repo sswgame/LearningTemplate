@@ -24,7 +24,7 @@
 namespace sw
 {
     // Housing 키트의 글(에디터 현지화 폴더의 `plugins/housing/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( HousingKit, "editor/localization/plugins/housing/housing.locproject.xml" );
+    SW_STATIC_REGISTRATION( LocalizationModuleProject, HousingKit, "editor/localization/plugins/housing/housing.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

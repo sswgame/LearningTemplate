@@ -45,7 +45,7 @@ ROW = re.compile(r"\bof\s*<\s*&\s*(?P<member>[\w:]+)\s*(?:<\s*&\s*(?P<target>[\w
 FIELD_ROW = re.compile(r"_elementRows\.add\w*\s*<\s*&\s*(?P<member>[\w:]+)\s*>\s*\(")
 ID_ASSIGN = re.compile(r"(?<![\w.])(?P<target>\w+)\._id\s*=\s*(?P<source>\w+)(?:\._value)?\._id\s*;")
 TYPED_LOCAL = re.compile(r"(?:\bauto\s*&?\s*\[\s*(?P<binding>\w+)[^\]]*\]|(?P<name>\w+))\s*=\s*[^;=]*?\bread\w*\s*<\s*(?P<type>[^;()&]*?)\s*>\s*\(")
-FRAGMENT = re.compile(r"^\s*SW_GAME_ITEM_FRAGMENT\s*\(\s*(\w+)\s*,\s*(?:\w+::)*(\w+)\s*\)", re.M)
+FRAGMENT = re.compile(r"^\s*SW_STATIC_REGISTRATION\s*\(\s*ItemFragmentRegistration\s*,\s*(\w+)\s*,\s*ItemFragmentRegistration::of<\s*(?:\w+::)*(\w+)\s*>\s*\(\s*\)\s*\)", re.M)
 FRAGMENT_CATALOG, FRAGMENT_PARENT = "ItemCatalog", ("Item",)   # 조각은 아이템 카탈로그가 등록부의 이름으로 `<Item>` 의 자식을 읽는다
 #: 함수 이름 → (노드 인자, 목적지 인자). 형식 인자가 있으면(`readDef<T>`) 그것이 형식이고 목적지는 보지 않는다.
 TYPED_READ = {"readProperties": (0, None), "readPropertiesAndReport": (0, None), "readDef": (0, None), "readLeafDef": (0, None),
@@ -751,7 +751,7 @@ def _make_target(tracer: ReadTracer, schema: Schema, tag: str, owner: str) -> tu
 # 헤더와 빌드 단계
 # ------------------------------------------------------------------------------
 # 표가 볼 글의 표지 — 헤더는 모두 본다(칸 · 상속의 형식이 어느 헤더에나 있다). 표지가 없는 .cpp 는 카탈로그를 읽지도 리플렉션 형식을 적지도 않는다.
-SOURCE_MARKER = re.compile(r"^#pragma once\b|\bREFLECT\s*\(|\bXML(?:Node|CatalogRoot|Document)\b|\bloadFromAsset\b|\bSW_GAME_ITEM_FRAGMENT\b", re.M)
+SOURCE_MARKER = re.compile(r"^#pragma once\b|\bREFLECT\s*\(|\bXML(?:Node|CatalogRoot|Document)\b|\bloadFromAsset\b|\bItemFragmentRegistration\b", re.M)
 SKIP_SOURCE = re.compile(rf"^{SOURCE_ROOT}(?:{EDITOR_FOLDER}|{DEV_FOLDER})/|/{EDITOR_FOLDER}/")   # 에디터 · 개발 도구의 형식은 배포 데이터에 적히지 않는다(이름이 겹치는 형식을 부른다)
 ARRAYS = (("targets", "DataCatalogKeyTarget", "kArrCatalogKeyTarget"), ("fields", "DataCatalogKeyField", "kArrCatalogKeyField"),
           ("structs", "DataCatalogKeyStruct", "kArrCatalogKeyStruct"), ("elements", "DataCatalogKeyElement", "kArrCatalogKeyElement"),

@@ -1,5 +1,5 @@
 <LocalizationProject name="sidescrollconquest" sourceCulture="en">
-	<!-- 키트 Genre/Strategy/SideScrollConquest 의 에디터 확장 글 — 확장 모듈이 실행 중에 붙인다(SW_LOCALIZATION_PROJECT). 엔진 키는 의존 프로젝트에서 빌려 쓴다. -->
+	<!-- 키트 Genre/Strategy/SideScrollConquest 의 에디터 확장 글 — 확장 모듈이 실행 중에 붙인다(LocalizationModuleProject). 엔진 키는 의존 프로젝트에서 빌려 쓴다. -->
 	<cultures>
 		<item>ko</item>
 		<item>ja</item>

@@ -31,7 +31,7 @@ namespace sw::editor
 
     void EditorModuleUnloadSubsystem::syncExtensionRegistrations()
     {
-        // 확장 모듈이 올린 현지화 프로젝트(`SW_LOCALIZATION_PROJECT`)를 붙인다 — 확장은 에디터 범위가 선 뒤에 올라오고 내려가므로 기동 순서에 기대지 않고 프레임 앞마다 맞춘다.
+        // 확장 모듈이 올린 현지화 프로젝트(`LocalizationModuleProject`)를 붙인다 — 확장은 에디터 범위가 선 뒤에 올라오고 내려가므로 기동 순서에 기대지 않고 프레임 앞마다 맞춘다.
         // 등록 번호가 같으면 아무것도 하지 않는다. 못 올린 프로젝트는 그 읽기가 이유를 남겼다(프레임마다 되풀이하지 않는다).
         if ( LocalizationSubsystem* const pLocalization = editor::EditorSubsystem::findSubsystem<LocalizationSubsystem>() )
             (void)pLocalization->syncModuleProjects();

@@ -85,5 +85,5 @@ namespace sw
         inoutPolicy._psoVariantDelayFrames  = static_cast<uint32>( static_cast<int32>( gv_psoVariantDelayFrames ) );
     }
 
-    SW_RENDER_DIAGNOSTICS_PROVIDER( DevToolsVariables, &RenderDiagnosticsVariablesInternal::fill );
+    const RenderDiagnostics::AutoRegister s_renderDiagnosticsAutoRegister{ &RenderDiagnosticsVariablesInternal::fill };
 } // namespace sw

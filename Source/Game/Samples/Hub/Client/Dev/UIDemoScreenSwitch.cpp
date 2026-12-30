@@ -59,5 +59,5 @@ namespace sw
         };
     } // namespace
 
-    SW_UI_SCREEN_SWITCH( UIDemo, "UIDemo", 0, &UIDemoScreenSwitchInternal::syncSwitch );
+    SW_STATIC_REGISTRATION( UIScreenSwitchRegistration, UIDemo, "UIDemo", 0, &UIDemoScreenSwitchInternal::syncSwitch );
 } // namespace sw

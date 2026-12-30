@@ -1,6 +1,6 @@
 /**
  * @file Engine/Animation/Scene/IAnimationFrameHook.h
- * @brief 애니메이션 시스템의 프레임 관찰자 등록입니다 — 평가 앞에서 그 프레임을 대신하거나(기록된 포즈 걸기) 평가 뒤에 결과를 보는(기록) 개발 도구가 `SW_ANIMATION_FRAME_HOOK`
+ * @brief 애니메이션 시스템의 프레임 관찰자 등록입니다 — 평가 앞에서 그 프레임을 대신하거나(기록된 포즈 걸기) 평가 뒤에 결과를 보는(기록) 개발 도구가 `SW_STATIC_REGISTRATION`
  *        한 줄로 스스로 등록하고, `AnimationSubsystem` 은 만들 때 등록마다 관찰자 하나를 만들어 들고 돌리기만 합니다.
  * @details 되감기 기록기(`Dev/Tools/Client/Animation/AnimationRewindRecorder` — 배포 구성이 짓지 않는다)가 등록한다. 배포본에는 등록이 없어 시스템은 관찰자 없이 평가만 한다.
  *          예전에는 `AnimationSubsystem` 이 `#if !SW_SHIPPING` 으로 기록기 칸을 들고 테스트용 전역 변수를 읽었다. 언리얼 Rewind Debugger 의
@@ -42,7 +42,7 @@ namespace sw
     /** @struct AnimationFrameHookRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AnimationFrameHookRegistration
     {
-        /** @brief `SW_ANIMATION_FRAME_HOOK` 가 두는 정적 등록자입니다. */
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 정적 등록자입니다. */
         using AutoRegister = NamedEntryAutoRegister<AnimationFrameHookRegistration>;
 
         static constexpr const utf8* kEntryType = "animation frame observer";
@@ -67,6 +67,3 @@ namespace sw
         SW_API static void createAll( vector<unique_ptr<IAnimationFrameHook>>& outListHook );
     };
 } // namespace sw
-
-/** @brief 애니메이션 프레임 관찰자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_ANIMATION_FRAME_HOOK( id, pName, pCreate ) SW_STATIC_REGISTRATION( AnimationFrameHookRegistration, id, pName, pCreate )

@@ -170,5 +170,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ChatOnlineServerKit, OnlineServerKitName::kChat );
+    const OnlineServerKitAutoRegister<ChatOnlineServerKit> s_chatOnlineServerKitAutoRegister{ OnlineServerKitName::kChat };
 } // namespace sw

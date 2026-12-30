@@ -16,7 +16,7 @@ namespace sw
      *          등록 검사(`SceneSubsystemList::validateJobs`)가 단계를 `<` 로 견주므로 순서를 바꾸면 뜻이 바뀝니다.
      *          - 단계 본문은 매니저의 `runFrameStep( step, deltaTime )` 의 switch 칸 하나입니다(본문 없는 단계도 칸이 있어 열거자를 더하면 -Wswitch 가 칸을 요구한다).
      *            프로파일 스코프(`GT.Scene.tick.*`)는 본문이 듭니다.
-     *          - 모든 단계 본문 앞에서 그 단계에 마치기로 한 씬 서브시스템의 프레임 일(`SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB`)을 마칩니다(모두 기다린 뒤 `completeFrameJob` 이 결과를 쓴다).
+     *          - 모든 단계 본문 앞에서 그 단계에 마치기로 한 씬 서브시스템의 프레임 일(`SW_SCENE_SUBSYSTEM`)을 마칩니다(모두 기다린 뒤 `completeFrameJob` 이 결과를 쓴다).
      *          - 모든 단계 끝에 매니저가 그 단계에 등록한 씬 서브시스템(`SW_SCENE_SUBSYSTEM( Type, 단계, 접근 )`)의 `update` 를 부릅니다. 본문은 서비스를 부르지 않으므로
      *            어느 단계에 등록해도 돈다. 한 단계 안에서는 프레임 일을 넘기는 서비스가 먼저 돈다(일이 같은 단계의 뒤 서비스와 겹친다).
      *          - 언리얼 `UWorld::Tick` 이 `RunTickGroup( TG_PrePhysics … TG_PostUpdateJob )` 사이에 물리 · 내비게이션 · 애니메이션을 끼우는 것과 같은 자리이고,

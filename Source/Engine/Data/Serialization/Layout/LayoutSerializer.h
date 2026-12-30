@@ -10,7 +10,7 @@
  *          해시는 생성기가 만든 정규 문자열(필드 이름, 순서, 타입, 범위 키, 열거자)과 `kVersion` 에서 나옵니다.
  *          그래서 필드 순서만 바꿔도 다른 빌드가 쓴 바이트는 `SchemaMismatch` 로 거절됩니다. 필드 순서가 와이어 형식입니다.
  *          롤백과 스냅샷처럼 같은 빌드끼리만 오가는 데이터에 씁니다. 세이브와 에셋은 자기 기술형(`BinarySerializer`)에 둡니다.
- *          다른 해시의 바이트를 읽어야 하는 타입(남겨 둔 스키마 결합형 바이트)은 (타입, 기록된 해시)마다 마이그레이션 함수를 등록한다(`SW_LAYOUT_SCHEMA_MIGRATION`) — 없으면 거절이다.
+ *          다른 해시의 바이트를 읽어야 하는 타입(남겨 둔 스키마 결합형 바이트)은 (타입, 기록된 해시)마다 마이그레이션 함수를 등록한다(`LayoutSchemaMigration`) — 없으면 거절이다.
  *
  *          읽기는 원자적입니다. 대상을 복사한 임시 객체에 읽고, 끝까지 성공했을 때만 옮깁니다. 실패하면 대상은 그대로입니다.
  *          스키마에 없는 필드(NoSave, 포인터)는 복사본에서 이어집니다.
@@ -243,7 +243,7 @@ namespace sw
         /** @brief 스키마가 없다는 오류를 남기고 프로세스를 멈춥니다. 모든 구성에서 돌아오지 않습니다. */
         [[noreturn]] static void  stopForMissingSchema( const hashed_string& fullyQualifiedName, const Error& reason );
         [[nodiscard]] static bool writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer );
-        /** @brief 머리의 스키마 해시가 다르면 (@p typeFullyQualifiedName, 그 해시)의 마이그레이션(`SW_LAYOUT_SCHEMA_MIGRATION`)으로 읽고, 없으면 `SchemaMismatch` 입니다. */
+        /** @brief 머리의 스키마 해시가 다르면 (@p typeFullyQualifiedName, 그 해시)의 마이그레이션(`LayoutSchemaMigration`)으로 읽고, 없으면 `SchemaMismatch` 입니다. */
         [[nodiscard]] static LayoutReadResult readWithSchema( const LayoutSchema& schema, const hashed_string& typeFullyQualifiedName, BitReader& reader, void* pObject );
         [[nodiscard]] FUNCTION( TestCallable )
         static bool equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB );

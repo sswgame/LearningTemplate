@@ -1157,5 +1157,5 @@ namespace sw
         return signature;
     }
 
-    SW_NAV_GEOMETRY_CONTRIBUTOR( TerrainComponent, &TerrainComponentInternal::contributeNavGeometry )
+    SW_STATIC_REGISTRATION( NavGeometryContribution, TerrainComponent, "TerrainComponent", &TypeCastUtil::findStaticType<TerrainComponent>, &TerrainComponentInternal::contributeNavGeometry );
 } // namespace sw

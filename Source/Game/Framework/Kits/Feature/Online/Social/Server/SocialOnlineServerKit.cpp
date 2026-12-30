@@ -204,5 +204,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( SocialOnlineServerKit, OnlineServerKitName::kSocial );
+    const OnlineServerKitAutoRegister<SocialOnlineServerKit> s_socialOnlineServerKitAutoRegister{ OnlineServerKitName::kSocial };
 } // namespace sw

@@ -28,7 +28,7 @@ namespace sw
         Engine = 0,
         Game,
         Editor, ///< 에디터 UI 문구입니다. 에디터 모듈이 로드하고 언로드하며 배포본에는 없습니다.
-        Module, ///< 키트 모듈이 올린 프로젝트입니다(`SW_LOCALIZATION_PROJECT`). 모듈이 내려가면 `LocalizationSubsystem::syncModuleProjects` 가 뗀다
+        Module, ///< 키트 모듈이 올린 프로젝트입니다(`LocalizationModuleProject`). 모듈이 내려가면 `LocalizationSubsystem::syncModuleProjects` 가 뗀다
     };
 
     /**

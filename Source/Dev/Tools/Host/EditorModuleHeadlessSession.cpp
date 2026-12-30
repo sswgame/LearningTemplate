@@ -382,12 +382,9 @@ namespace sw
     // 엔진의 `Headless` 단계에 올리는 줄 — 호스트 값마다 하나이고 무엇이 청해졌는지는 위 표가 답한다(새 작업은 표에만 더한다).
     using CommandletEntry = EditorModuleCommandletEntry;
     // 표의 작업은 모두 소스를 읽는다(임포트 원본 `raw/…` · 글 수집 · 참조 검사 · 에디터 테스트의 데이터).
-    SW_COMMANDLET( editorModuleTasks, "EditorModuleTasks", CommandletPriority::kEditorTools, SubsystemHostMask::All, Direct, Source, &CommandletEntry::isRequestedOnHost<SubsystemHostMask::All>,
-                   &CommandletEntry::enterHeadless );
-    SW_COMMANDLET( editorModuleClientTasks, "EditorModuleClientTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kClient, Direct, Source,
-                   &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kClient>, &CommandletEntry::enterHeadless );
-    SW_COMMANDLET( editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kServer, Direct, Source,
-                   &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kServer>, &CommandletEntry::enterHeadless );
+    SW_STATIC_REGISTRATION( CommandletRegistration, editorModuleTasks, "EditorModuleTasks", CommandletPriority::kEditorTools, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Source, &CommandletEntry::isRequestedOnHost<SubsystemHostMask::All>, &CommandletEntry::enterHeadless );
+    SW_STATIC_REGISTRATION( CommandletRegistration, editorModuleClientTasks, "EditorModuleClientTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kClient, ModuleOpenMode::Direct, CommandletContent::Source, &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kClient>, &CommandletEntry::enterHeadless );
+    SW_STATIC_REGISTRATION( CommandletRegistration, editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kServer, ModuleOpenMode::Direct, CommandletContent::Source, &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kServer>, &CommandletEntry::enterHeadless );
 
     bool EditorModuleCommandlet::runRequested( const CommandLine& commandLine )
     {

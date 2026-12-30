@@ -66,7 +66,7 @@ namespace
     }
 } // namespace
 
-SW_TYPE_VERSION_PATCH( stateIOReflectedTest0To1, "sw::StateIOReflectedTestVersioned", 0, 1, &StateIOReflectedTestPatches::convertHealthAndAddSpeed );
+SW_STATIC_REGISTRATION( FormatUpgradeStep, stateIOReflectedTest0To1, FormatUpgradeStep::makeTypePatch<&StateIOReflectedTestPatches::convertHealthAndAddSpeed>( "sw::StateIOReflectedTestVersioned", 0 ) );
 
 /**
  * @brief [StateIOReflectedTest] 상태 칸은 형식마다 모두 왕복하고(구조체 · 구조체 시퀀스 · 비트필드 포함), 상태가 아닌 칸은 실리지 않아 읽는 쪽의 값 그대로다
@@ -132,7 +132,7 @@ SW_TEST_CASE( StateIOReflectedTest, SameVersionWithAnotherLayoutIsRefused )
 }
 
 /**
- * @brief [StateIOReflectedTest] 첫 판(0) 본문은 그 타입의 패치 사슬(`SW_TYPE_VERSION_PATCH`)로 올라 읽히고, 새 판(2)은 거절한다 — 판은 그릇이 아니라 타입에 있다
+ * @brief [StateIOReflectedTest] 첫 판(0) 본문은 그 타입의 패치 사슬(`FormatUpgradeStep::makeTypePatch`)로 올라 읽히고, 새 판(2)은 거절한다 — 판은 그릇이 아니라 타입에 있다
  */
 SW_TEST_CASE( StateIOReflectedTest, OldVersionIsPatchedThroughTheTypeChain )
 {

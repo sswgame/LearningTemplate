@@ -196,5 +196,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( EconomyOnlineServerKit, OnlineServerKitName::kEconomy );
+    const OnlineServerKitAutoRegister<EconomyOnlineServerKit> s_economyOnlineServerKitAutoRegister{ OnlineServerKitName::kEconomy };
 } // namespace sw

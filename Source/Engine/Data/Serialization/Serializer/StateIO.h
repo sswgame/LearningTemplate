@@ -273,7 +273,7 @@ namespace sw
         /**
          * @brief @p inoutObject 의 리플렉션 상태 칸(`PROPERTY( RuntimeState )`, 기반부터 선언 순서)을 씁니다 · 읽습니다. `serializeState` 의 기본 본문입니다.
          * @details 머리는 타입의 판(`REFLECT( Version = N )`, 없으면 0)과 칸 배치 해시(`computeReflectedLayoutHash`)다. 읽을 때
-         *          - 판이 옛것이면 그 타입의 패치 사슬(`SW_TYPE_VERSION_PATCH`)로 머리 뒤 바이트를 올리고 이어 읽는다(`header` 와 같은 길 — 올린 바이트에서 바깥 칸도 읽힌다).
+         *          - 판이 옛것이면 그 타입의 패치 사슬(`FormatUpgradeStep::makeTypePatch`)로 머리 뒤 바이트를 올리고 이어 읽는다(`header` 와 같은 길 — 올린 바이트에서 바깥 칸도 읽힌다).
          *          - 판이 같은데 배치 해시가 다르면 칸을 바꾸고 판을 올리지 않은 것이다 — 틀리게 읽지 않고 타입 이름과 함께 거절한다.
          *          - 새 판(내리기)이거나 단계가 빠졌으면 거절한다.
          *          칸 형식: 수 · bool · 비트필드 깃발(잇닿은 것을 8 개까지 한 바이트에 묶는다) · 열거(이름이 아닌 값, 열거자 밖은 거절) · `string` · `hashed_string` · float2/3/4 · quaternion · int2 · 반사 구조체(그 구조체의 NoSave 가 아닌 칸 전부를

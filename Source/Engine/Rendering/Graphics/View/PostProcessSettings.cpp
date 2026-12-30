@@ -69,8 +69,8 @@ namespace sw
         , _bHighlightsOffset{ SW_FALSE }
         , _bShadowsMax{ SW_FALSE }
         , _bHighlightsMin{ SW_FALSE }
-        , _bToneCurve{ SW_FALSE }
         , _bColorGradingLUT{ SW_FALSE }
+        , _bToneCurve{ SW_FALSE }
         , _bColorGradingLUTIntensity{ SW_FALSE }
         , _bChromaticAberrationIntensity{ SW_FALSE }
         , _bChromaticAberrationStart{ SW_FALSE }
@@ -78,8 +78,8 @@ namespace sw
         , _bSharpen{ SW_FALSE }
         , _bFilmGrainIntensity{ SW_FALSE }
         , _bFilmGrainSize{ SW_FALSE }
-        , _bBloomDirtMask{ SW_FALSE }
         , _bBloomDirtMaskIntensity{ SW_FALSE }
+        , _bBloomDirtMask{ SW_FALSE }
         , _bLensFlareIntensity{ SW_FALSE }
         , _bLensFlareThreshold{ SW_FALSE }
         , _bLensFlareTint{ SW_FALSE }

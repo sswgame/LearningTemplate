@@ -15,9 +15,9 @@
 | 꾸미기 매개변수 추가(기본값은 늘 있다) · 새 상태 타입 | 단계 없이 통과 |
 | 꾸미기 매개변수 제거(같은 종류의 새 이름이 없다) | 추론할 수 있다 — `--fix` 가 `<Remove parameter>` 단계와 판 올림을 소스에 적는다(디자이너가 판 번호를 손으로 올리지 않는다) |
 | 이름 바꾸기로 보이는 것(사라진 이름 + 같은 종류의 새 이름) · 종류 바꾸기 | 추론할 수 없다 — 명시 단계(Rename · Split · PaletteIndexToColor · Remove)가 없으면 오류와 적을 줄을 안내한다 |
-| 상태 배치가 다른데 판이 그대로 · 판이 출시 판보다 낮다 | 오류 — `REFLECT( Version )` 을 올리고 `SW_TYPE_VERSION_PATCH` 를 더한다 |
+| 상태 배치가 다른데 판이 그대로 · 판이 출시 판보다 낮다 | 오류 — `REFLECT( Version )` 을 올리고 `FormatUpgradeStep::makeTypePatch` 를 더한다 |
 | 레코드 칸 더하기 · 빼기 · 차례 바꾸기 · 새 레코드 형식 | 단계 없이 통과 |
-| 레코드의 같은 이름 칸 형식 바꾸기(안쪽 구조체 칸 포함) · 판이 출시 판보다 낮다 | 오류 — `REFLECT( Version )` 을 올리고 `SW_TYPE_VERSION_PATCH`(`ServiceRecordUtil::upgradeRecordBody`)를 더한다 |
+| 레코드의 같은 이름 칸 형식 바꾸기(안쪽 구조체 칸 포함) · 판이 출시 판보다 낮다 | 오류 — `REFLECT( Version )` 을 올리고 `FormatUpgradeStep::makeTypePatch`(`ServiceRecordUtil::upgradeRecordBody`)를 더한다 |
 
 언리얼 `FCustomVersion` 은 판을 사람이 올리고 Serialize 분기를 손으로 쓰며, 유니티는 `FormerlySerializedAs` 를 손으로 단다 — 둘 다 빠뜨리면 조용히 값을 잃는다.
 
@@ -226,7 +226,7 @@ def compare_states(released: dict[str, dict], current: dict[str, dict]) -> list[
         if new_version < old_version:
             issues.append(f"state '{name}' version {new_version} is lower than the released {old_version}")
         elif new_version == old_version and new_layout != old_layout:
-            issues.append(f"state '{name}' changed its RuntimeState fields without raising REFLECT( Version ) - raise it and add SW_TYPE_VERSION_PATCH ({old_layout} -> {new_layout})")
+            issues.append(f"state '{name}' changed its RuntimeState fields without raising REFLECT( Version ) - raise it and add FormatUpgradeStep::makeTypePatch ({old_layout} -> {new_layout})")
     return issues
 
 
@@ -264,7 +264,7 @@ def compare_records(released: dict[str, dict], current: dict[str, dict]) -> list
         new_fields = _split_layout(after[StateLayoutKey.layout])
         changed = [field for field, category in old_fields.items() if field in new_fields and new_fields[field] != category]
         if changed:
-            issues.append(f"record '{name}' changed the type of {', '.join(changed)} without raising REFLECT( Version ) - raise it and add SW_TYPE_VERSION_PATCH (ServiceRecordUtil::upgradeRecordBody)")
+            issues.append(f"record '{name}' changed the type of {', '.join(changed)} without raising REFLECT( Version ) - raise it and add FormatUpgradeStep::makeTypePatch (ServiceRecordUtil::upgradeRecordBody)")
     return issues
 
 

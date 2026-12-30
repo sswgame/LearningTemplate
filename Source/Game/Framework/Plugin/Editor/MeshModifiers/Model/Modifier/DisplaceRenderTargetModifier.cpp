@@ -129,5 +129,5 @@ namespace sw::editor
     };
 
     SW_GAME_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data", SW_MODIFIER_DISPLACE_RENDER_TARGET );
-    SW_GAME_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset, SW_MODIFIER_DISPLACE_WEB_CAM );
+    const MeshModifierRegistration s_displaceWebCamRegistration{ "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset, SW_MODIFIER_DISPLACE_WEB_CAM };
 } // namespace sw::editor

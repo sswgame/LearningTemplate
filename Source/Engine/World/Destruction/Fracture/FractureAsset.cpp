@@ -326,5 +326,5 @@ namespace sw
         return StringUtil::endsWith( assetID, MeshAssetFormat::kExtension, TextCase::IgnoreCase ) ? makePathForMesh( assetID ) : string{};
     }
 
-    SW_ASSET_COMPANION( MeshFracture, &FractureAsset::makeCompanionPath );
+    SW_STATIC_REGISTRATION( AssetCompanionRule, MeshFracture, "MeshFracture", &FractureAsset::makeCompanionPath );
 } // namespace sw

@@ -609,7 +609,7 @@ namespace sw
     SW_ASSET_TYPE( VisemeTrack, VisemeTrack::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<VisemeTrack>() ) );
 
     // 팩에 담긴 음성에서 그 트랙으로 가는 고리다. 런타임은 트랙이 있으면 쓴다(`FacialAnimationComponent::speak`).
-    SW_ASSET_COMPANION( VoiceVisemeTrack, &VisemeTrack::makePathForAudio );
+    SW_STATIC_REGISTRATION( AssetCompanionRule, VoiceVisemeTrack, "VoiceVisemeTrack", &VisemeTrack::makePathForAudio );
 } // namespace sw
 
 #include "VisemeTrack.cpp.gen.inl"

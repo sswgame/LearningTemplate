@@ -1,7 +1,7 @@
 /**
  * @file CanvasTestPattern.cpp
  * @brief 캔버스 개발 테스트 이미지입니다. 위젯(UI 단계)이 생기기 전에 Canvas 패스, 셰이더, 아틀라스를 네 백엔드에서 눈으로 확인하는 경로입니다(`-gv_canvasTestPattern=1`).
- * @details 개발 도구의 캔버스 겹치기(`SW_CANVAS_OVERLAY`)로 붙는다 — 예전에는 엔진 `Graphics/Canvas` 에 있어 패킷 채우기가 스위치를 직접 읽었다.
+ * @details 개발 도구의 캔버스 겹치기(`CanvasOverlayRegistration`)로 붙는다 — 예전에는 엔진 `Graphics/Canvas` 에 있어 패킷 채우기가 스위치를 직접 읽었다.
  */
 #include "pch.h"
 
@@ -124,5 +124,5 @@ namespace sw
     } // namespace
 
     // 주 출력 층 — 이 그림은 Canvas 패스 자체를 보는 확인 대상이라 사진 캡처 · 골든에 들어야 한다(개발 그림의 기본 층은 개발 겹치기다).
-    SW_CANVAS_OVERLAY( CanvasTestPattern, "CanvasTestPattern", 1, CanvasOverlayLayer::MainOutput, &CanvasTestPattern::paintOverlay );
+    SW_STATIC_REGISTRATION( CanvasOverlayRegistration, CanvasTestPattern, "CanvasTestPattern", 1, CanvasOverlayLayer::MainOutput, &CanvasTestPattern::paintOverlay );
 } // namespace sw

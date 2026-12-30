@@ -1,7 +1,7 @@
 /**
  * @file SceneDocument.h
  * @brief 씬 문서 모델과 XML/바이너리 직렬화입니다(씬 이름, 월드 설정, 씬 오브젝트 노드 목록, 프리팹 · 임베디드 상태, 쿠킹본의 스트리밍 셀).
- * @details 씬 형식 판(`SceneDocument::kAssetType._formatVersion`)보다 옛 XML 은 등록된 판 올림 단계(`SW_ASSET_FORMAT_UPGRADE`)로 올려 읽고, 사슬이 끊기거나 새 판이면
+ * @details 씬 형식 판(`SceneDocument::kAssetType._formatVersion`)보다 옛 XML 은 등록된 판 올림 단계(`FormatUpgradeStep::makeAssetXML`)로 올려 읽고, 사슬이 끊기거나 새 판이면
  *          읽지 않습니다. 판을 올릴 때 저장소의 씬도 한 번에 다시 쓴다.
  *
  *          조립 칸(씬 인스턴스 `scene` · 씬 상속 `_base` · 데이터 레이어 `layers` · `<SceneSettings>` 의 `_listDataLayer`)은 없어도 되는 칸이라 판을 올리지 않았다 — 이미 있는 씬은 그대로 읽힌다.

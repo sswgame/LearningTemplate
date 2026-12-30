@@ -90,5 +90,5 @@ namespace sw
         };
     } // namespace
 
-    SW_RENDER_FRAME_SETTINGS_OVERRIDE( DevToolsVariables, &RenderFrameVariablesInternal::apply );
+    const RenderFrameSettings::AutoRegister s_renderFrameSettingsAutoRegister{ &RenderFrameVariablesInternal::apply };
 } // namespace sw

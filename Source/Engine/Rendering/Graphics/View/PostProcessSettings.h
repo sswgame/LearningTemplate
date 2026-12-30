@@ -371,9 +371,9 @@ namespace sw
         PROPERTY()
         uint8 _bHighlightsMin : 1;
         PROPERTY()
-        uint8 _bToneCurve : 1;
-        PROPERTY()
         uint8 _bColorGradingLUT : 1;
+        PROPERTY()
+        uint8 _bToneCurve : 1;
         PROPERTY()
         uint8 _bColorGradingLUTIntensity : 1;
         PROPERTY()
@@ -389,9 +389,9 @@ namespace sw
         PROPERTY()
         uint8 _bFilmGrainSize : 1;
         PROPERTY()
-        uint8 _bBloomDirtMask : 1;
-        PROPERTY()
         uint8 _bBloomDirtMaskIntensity : 1;
+        PROPERTY()
+        uint8 _bBloomDirtMask : 1;
         PROPERTY()
         uint8 _bLensFlareIntensity : 1;
         PROPERTY()
