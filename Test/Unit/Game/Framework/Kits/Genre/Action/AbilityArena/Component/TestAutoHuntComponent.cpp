@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -26,6 +27,10 @@ namespace
         static constexpr const utf8* kSetOn = "setOn";
 
         static void setOn( AutoHuntComponent& self, bool bOn ) { test::ReflectedMethod<void( bool )>::call( self, kSetOn, bOn ); }
+
+        static constexpr const utf8* kStopReasonField = "_stopReason";
+
+        static AutoHuntStopReason getStopReason( const AutoHuntComponent& self ) { return test::ReflectedFieldRead::readReference<AutoHuntStopReason>( self, kStopReasonField ); }
     };
 
     /** @brief 칸 하나짜리 가방과 자동 사냥, 블랙보드를 갖춘 판입니다. */
@@ -82,14 +87,14 @@ SW_TEST_CASE( AutoHuntTest, ManualInputReturnsControl )
     AutoHuntComponent&                   hunt = *world._pHunt;
 
     hunt.applyPlayerInput( false, true, 1.0f );
-    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::None );
+    SW_EXPECT_TRUE( AutoHuntComponentTestAccess::getStopReason( hunt ) == AutoHuntStopReason::None );
     hunt.applyPlayerInput( true, false, 0.0f );
     SW_REQUIRE_TRUE( hunt.isOn() );
     hunt.applyPlayerInput( false, false, 0.1f ); // 데드존 안의 흔들림은 조작이 아니다
     SW_EXPECT_TRUE( hunt.isOn() );
     hunt.applyPlayerInput( false, false, 0.5f );
     SW_EXPECT_TRUE( hunt.isOn() == false );
-    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::Manual );
+    SW_EXPECT_TRUE( AutoHuntComponentTestAccess::getStopReason( hunt ) == AutoHuntStopReason::Manual );
     hunt.applyPlayerInput( true, false, 0.0f );
     hunt.applyPlayerInput( false, true, 0.0f );
     SW_EXPECT_TRUE( hunt.isOn() == false );
@@ -106,11 +111,11 @@ SW_TEST_CASE( AutoHuntTest, StopsOnDeathAndLeash )
     SW_EXPECT_TRUE( hunt.isInLeash( float3{ 11.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( hunt.isInLeash( float3{ 13.0f, 0.0f, 0.0f } ) == false );
     world.update( float3{ 13.0f, 0.0f, 0.0f }, true );
-    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::OutOfRange );
+    SW_EXPECT_TRUE( AutoHuntComponentTestAccess::getStopReason( hunt ) == AutoHuntStopReason::OutOfRange );
 
     AutoHuntComponentTestAccess::setOn( hunt, true );
     world.update( float3{}, false );
-    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::Died );
+    SW_EXPECT_TRUE( AutoHuntComponentTestAccess::getStopReason( hunt ) == AutoHuntStopReason::Died );
 }
 
 /** @brief [AutoHuntTest] 꺼져 있으면 줍지 않고, 켜면 먼 것은 칸에 적고 닿으면 가방에 넣으며, 가방이 받지 않으면 멈춘다 */
@@ -136,7 +141,7 @@ SW_TEST_CASE( AutoHuntTest, LootsAndStopsWhenBagIsFull )
 
     world.dropItem( float3{ 2.5f, 0.0f, 0.0f } );
     world.update( float3{ 2.5f, 0.0f, 0.0f }, true );
-    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::BagFull );
+    SW_EXPECT_TRUE( AutoHuntComponentTestAccess::getStopReason( hunt ) == AutoHuntStopReason::BagFull );
 }
 
 SW_TEST_FILE_END()

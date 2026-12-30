@@ -354,31 +354,10 @@ namespace sw
         return true;
     }
 
-    optional<float32> ArenaGameModeComponent::findPlayerX() const
-    {
-        float3 position{};
-        if ( tryGetUnitPosition( _playerObject, position ) == false )
-            return nullopt;
-        return position._x;
-    }
-
-    optional<float32> ArenaGameModeComponent::findPlayerZ() const
-    {
-        float3 position{};
-        if ( tryGetUnitPosition( _playerObject, position ) == false )
-            return nullopt;
-        return position._z;
-    }
-
     bool ArenaGameModeComponent::tryGetNearestHostilePosition( GameObjectHandle from, float3& outPosition ) const
     {
         const ArenaUnitSnapshot* pNearest = findNearestHostileView( from, _hostileSearchRadius );
         return pNearest != nullptr && tryGetUnitPosition( pNearest->_object, outPosition );
-    }
-
-    optional<PawnControllerType> ArenaGameModeComponent::findPlayerControllerType() const
-    {
-        return ControlSystem::findControllerType( findPlayerPawn() );
     }
 
     const PawnComponent* ArenaGameModeComponent::findPlayerPawn() const

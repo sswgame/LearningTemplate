@@ -144,14 +144,6 @@ namespace sw
         GameObjectHandle getPlayerObject() const { return _playerObject; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaSquashOnDeathComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpan; }
-        /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerType`). 폰이 없으면 값이 없다. */
-        FUNCTION( Watch = "Arena.PlayerControllerType", Tooltip = "PawnControllerType name of who holds the player (AI is the auto battle AI)" )
-        optional<PawnControllerType> findPlayerControllerType() const;
-        /** @brief 플레이어 몸의 월드 X · Z 입니다(`tryGetUnitPosition`). 몸이 없으면 값이 없다. */
-        FUNCTION( Watch = "Arena.PlayerX", Tooltip = "World X of the arena player" )
-        optional<float32> findPlayerX() const;
-        FUNCTION( Watch = "Arena.PlayerZ", Tooltip = "World Z of the arena player" )
-        optional<float32> findPlayerZ() const;
 
         /**
          * @brief 유닛 오브젝트의 컴포넌트 @p unitPart(어빌리티 시스템 · 폰)가 따르는 디렉터를 반환합니다. 같은 오브젝트의 `ArenaUnitComponent` 가 가진 핸들로 씬에서 찾으며, 없으면 nullptr 입니다.
@@ -240,6 +232,7 @@ namespace sw
         /** @brief 유닛 하나를 걷습니다 — 적은 몸 · AI 조종자를 풀에 돌려주고(`_enemyPool` · `_enemyAIPool`, 0 이면 지운다), 플레이어 몸은 지웁니다. 핸들을 비웁니다. */
         void retireUnit( GameObjectManager& manager, Unit& inoutUnit );
         /** @brief 현재 스냅샷의 플레이어 폰을 반환합니다. 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const PawnComponent* findPlayerPawn() const;
         /** @brief 자동 전투 AI 가 플레이어 폰을 쥐어야 하면 true 입니다(자동 플레이 스위치나 플레이어의 자동 사냥). */
         bool isAIDriving() const;
